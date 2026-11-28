@@ -154,17 +154,17 @@ FORNIX_DIVE_MM = 2.5
 # degrees about the globe centre, +x nasal, +y up.
 VORTEX_EXITS_DEG = ((45, 116), (135, 119), (-45, 111), (-135, 112))
 # Each crosses the sclera obliquely, its canal ~3.5 mm long from the inner opening (toward the
-# limbus) [S], seen from outside as a deep bluish shadow; outside it is cut short, a stub ~0.8 mm
+# limbus) [S], seen from outside as a deep bluish shadow; outside it is cut short, a stub ~0.6 mm
 # wide [S: 0.5 to 1.2 mm] heading back toward the orbit, under Tenon's capsule [M].
 VORTEX_CANAL_MM = 3.5
 # Seen through the sclera at one depth while its blood rises out of the inner opening (a canal
 # stepping through the depth levels bands), then up to the stub's depth over the last stretch [M].
 VORTEX_CANAL_DEPTH_MM = 0.3
 VORTEX_CANAL_RISE_MM = 0.6
-VORTEX_WIDTH_MM = 0.8
+VORTEX_WIDTH_MM = 0.6  # [S: 0.5 to 1.2 mm]; 0.8 drew a slab four times a trunk's width [M]
 VORTEX_STUB_MM = 1.2
-VORTEX_STUB_DEPTH_MM = 0.12
-VORTEX_STUB_LEAVES_MM = 0.5
+VORTEX_STUB_DEPTH_MM = 0.2  # under Tenon's capsule, below the conjunctiva's superficial layer (SUPERFICIAL_DEPTH_MM): no sharp cap in alpha [M]
+VORTEX_STUB_LEAVES_MM = 1.2  # tapers, dives and fades over the whole stub
 # Taken as one straight double pass, a vein this wide would be black; its wall and the light
 # scattered inside it keep it a dark red: the share of that path that counts [M].
 VORTEX_BLOOD_SHARE = 0.35
@@ -819,7 +819,7 @@ def vortex_veins(rng, traits, nerve_dir, ring):
         alpha = math.radians(alpha_deg + rng.normal(0, 1.5))
         exit_dir = direction(alpha, phi)
         canal = [direction(a, phi) for a in np.linspace(alpha - VORTEX_CANAL_MM / GLOBE_RADIUS_MM, alpha, 40)]
-        line = vessel(canal, np.linspace(0.65, VORTEX_WIDTH_MM, 40), VORTEX_BLOOD_SHARE, frozenset(), 0.0, True)
+        line = vessel(canal, np.linspace(0.5, VORTEX_WIDTH_MM, 40), VORTEX_BLOOD_SHARE, frozenset(), 0.0, True)
         along = np.linspace(0.0, VORTEX_CANAL_MM, 40)
         rise = smooth(along, VORTEX_CANAL_MM - VORTEX_CANAL_RISE_MM, VORTEX_CANAL_MM)
         line['depths'] = VORTEX_CANAL_DEPTH_MM + (VORTEX_STUB_DEPTH_MM - VORTEX_CANAL_DEPTH_MM) * rise
@@ -831,7 +831,8 @@ def vortex_veins(rng, traits, nerve_dir, ring):
         stub = vessel(stub, np.full(16, VORTEX_WIDTH_MM), VORTEX_BLOOD_SHARE, frozenset(), VORTEX_STUB_DEPTH_MM, True)
         # Cut where it turns off the surface into the orbit: narrower and gone over its last part.
         leaving = smooth(np.linspace(VORTEX_STUB_MM, 0, 16), 0.0, VORTEX_STUB_LEAVES_MM)
-        stub['widths'] = stub['widths'] * (0.5 + 0.5 * leaving)
+        stub['widths'] = stub['widths'] * (0.25 + 0.75 * leaving)
+        stub['depths'] = stub['depths'] + DIVE_DEPTH_MM * (1.0 - leaving)
         stub['fades'] = leaving
         lines.append(stub)
         count = int(rng.integers(VORTEX_TRIBUTARIES[0], VORTEX_TRIBUTARIES[1] + 1))
