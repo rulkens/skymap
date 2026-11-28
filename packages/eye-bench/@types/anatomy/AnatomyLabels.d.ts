@@ -16,8 +16,8 @@ export type AnatomyLabels = {
       readonly avoidPx: PxRect | null;
     },
     nowMs: number,
-    /** Which sub-layers are drawn: a part's label shows only while its own is. */
-    subLayers: EyeDrawFlags['subLayers'],
+    /** What is drawn: a part's label shows only while its sub-layer is and its anchor is not cut away. */
+    flags: EyeDrawFlags,
   ) => void;
   readonly draw: (pass: GPURenderPassEncoder) => void;
 };

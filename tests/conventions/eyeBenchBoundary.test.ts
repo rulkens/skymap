@@ -33,6 +33,10 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/layers/eye/globe/data/pupilRadiusMaxMm.constant.ts',
   'src/layers/eye/globe/data/pupilRadiusMinMm.constant.ts',
   'src/layers/eye/globe/data/pupilRadiusRestMm.constant.ts',
+  // The retina wall's frame, so the fovea and optic disc labels sit where the maps put them.
+  'src/layers/eye/globe/@types/retinaOct/EyeRetinaWallFrame.d.ts',
+  'src/layers/eye/globe/data/retinaOct/eyeFoveaPit.constant.ts',
+  'src/layers/eye/globe/utils/retinaOct/retinaWallFrame.ts',
   // The bench's own present shader, in the one shader tree.
   'src/services/gpu/shaders/eyeBench/vertex.wesl',
   'src/services/gpu/shaders/eyeBench/fragment.wesl',

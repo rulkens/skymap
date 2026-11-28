@@ -32,7 +32,7 @@ export function drawEyeFrame(
         avoidPx: panelRectPx(panel, canvas),
       },
       nowMs,
-      flags.subLayers,
+      flags,
     );
   }
   const encoder = device.createCommandEncoder({ label: 'eye-bench-frame' });

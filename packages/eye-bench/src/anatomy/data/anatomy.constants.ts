@@ -28,6 +28,11 @@ export const VESSEL_AZIMUTH_RANGE_DEG: readonly [number, number] = [-5, 60];
 /** The vessel scan's resolution: the map is reduced to this many texels a side. */
 export const VESSEL_SCAN_SIZE = 1024;
 
+/** The optic disc on the retina ellipsoid, polar angle from the back pole and azimuth from +x: the
+ * retina bake's own numbers (`retina_disc.json` disc.psiDeg / phiDeg, from buildRetinaMap.py), nasal = +x. */
+export const OPTIC_DISC_PSI_DEG = 24.24;
+export const OPTIC_DISC_PHI_DEG = 5.73;
+
 /** The cornea as one sphere air to aqueous, for where a point behind it appears: the apex at the origin,
  * the radius and indices the eye shader's `leaveCornea` uses (optics.wesl, CORNEA_EQUIVALENT_RADIUS_MM, AQUEOUS_INDEX). */
 export const CORNEA_EQUIVALENT_RADIUS_MM = 7.35;

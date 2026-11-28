@@ -42,6 +42,7 @@ import {
 } from '../data/anatomy.constants';
 import { apparentThroughCornea } from '../utils/apparentThroughCornea';
 import { facingAlpha } from '../utils/facingAlpha';
+import { isPartShown } from '../utils/isPartShown';
 import { layoutLabels } from '../utils/layoutLabels';
 import { projectToPx } from '../utils/projectToPx';
 import { createLeaderRenderer } from './createLeaderRenderer';
@@ -96,7 +97,7 @@ export function createAnatomyLabels(
   let projection: OutputProjection | null = null;
 
   return {
-    update(view, pupilRadiusMm, canvas, nowMs, subLayers) {
+    update(view, pupilRadiusMm, canvas, nowMs, flags) {
       const { width, height, pxScale, avoidPx } = canvas;
       if (pupilRadiusMm !== anchorsPupilMm) {
         anchors = parts.map((part) => part.anchor(frame, pupilRadiusMm));
@@ -126,7 +127,8 @@ export function createAnatomyLabels(
           ? (focalPx * SILHOUETTE_RADIUS_MM) / Math.sqrt(range ** 2 - SILHOUETTE_RADIUS_MM ** 2)
           : width;
 
-      const shown = parts.filter((part) => subLayers[part.subLayer]);
+      const isShown = parts.map((part, i) => isPartShown(flags, part.subLayer, anchors[i]!.at));
+      const shown = parts.filter((_, i) => isShown[i]);
       const targets = shown.map((part) => {
         const i = parts.indexOf(part);
         const anchor = anchors[i]!;
@@ -220,9 +222,9 @@ export function createAnatomyLabels(
           ]);
         }
       });
-      // A part whose sub-layer is off is not laid out: hide it and forget its easing.
+      // A part that is off or cut away is not laid out: hide it and forget its easing.
       parts.forEach((part, i) => {
-        if (subLayers[part.subLayer]) return;
+        if (isShown[i]) return;
         states.delete(part.id);
         records.f32[i * LABEL_RECORD_WORDS + W.alpha] = 0;
       });

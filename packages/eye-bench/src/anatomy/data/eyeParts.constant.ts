@@ -7,9 +7,13 @@ import {
   EYE_GLB_NODES,
   EYE_MUSCLE_BELLY_MATERIAL,
 } from '../../../../../src/layers/eye/globe/data/eyeGlbNodes.constants';
+import type { EyeRetinaWallFrame } from '../../../../../src/layers/eye/globe/@types/retinaOct/EyeRetinaWallFrame';
+import { EYE_FOVEA_PIT } from '../../../../../src/layers/eye/globe/data/retinaOct/eyeFoveaPit.constant';
+import { retinaWallFrame } from '../../../../../src/layers/eye/globe/utils/retinaOct/retinaWallFrame';
 import { PUPIL_RADIUS_REST_MM } from '../../../../../src/layers/eye/globe/data/pupilRadiusRestMm.constant';
 import { pupilRemap } from '../../../../../src/layers/eye/globe/utils/pupilRemap';
 import { EYE_CENTRE_MM } from '../../data/eyeBench.constants';
+import { OPTIC_DISC_PHI_DEG, OPTIC_DISC_PSI_DEG } from './anatomy.constants';
 import { dilatedIrisRadius } from '../utils/dilatedIrisRadius';
 import { directionFromPolar } from '../utils/directionFromPolar';
 import { irisFrontZ } from '../utils/irisFrontZ';
@@ -56,6 +60,12 @@ const onNode = (frame: AnatomyFrame, subLayer: EyeSubLayerId, node: string): Eye
   const belly = own.filter((surface) => surface.material === EYE_MUSCLE_BELLY_MATERIAL);
   return surfacePointNearCentroid(belly.length > 0 ? belly : own);
 };
+
+/** A point on the model's smooth retina; its inward normal is the side a viewer sees it from. */
+const onRetinaWall = (wall: EyeRetinaWallFrame): EyeAnchor => ({
+  at: wall.pointMm,
+  normal: wall.inward,
+});
 
 /** A part per GLB node of the muscles sub-layer. */
 const musclePart = (id: string, name: string, node: string): EyePart => ({
@@ -182,6 +192,18 @@ export const EYE_PARTS: readonly EyePart[] = [
         EYE_CENTRE_MM,
         directionFromPolar(150 * DEG, -60 * DEG),
       ),
+  },
+  {
+    id: 'fovea',
+    name: 'Fovea',
+    subLayer: 'retina',
+    anchor: () => onRetinaWall(EYE_FOVEA_PIT),
+  },
+  {
+    id: 'opticDisc',
+    name: 'Optic disc',
+    subLayer: 'retina',
+    anchor: () => onRetinaWall(retinaWallFrame(OPTIC_DISC_PSI_DEG * DEG, OPTIC_DISC_PHI_DEG * DEG)),
   },
   {
     id: 'ciliaryBody',
