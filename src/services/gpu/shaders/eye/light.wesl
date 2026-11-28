@@ -23,6 +23,13 @@ struct WindowHit {
   reachMm: f32,
 };
 
+// SH irradiance split by band: the mean, the cosine (band 1) and the quadratic (band 2) term.
+struct IrradianceBands {
+  mean: vec3<f32>,
+  cosine: vec3<f32>,
+  quadratic: vec3<f32>,
+};
+
 // A window seen from a point: the unit direction to its centre and the solid angle it fills.
 struct WindowSight {
   dir: vec3<f32>,
@@ -102,15 +109,21 @@ fn envRadiance(dir: vec3<f32>, sigma: f32) -> vec3<f32> {
   return textureSampleLevel(envCube, envSampler, envDirection(dir), mip).rgb * eye.envLight.z;
 }
 
-// Irradiance on a unit normal from the SH terms (`environmentIrradianceTerms`, already exposed);
-// order-2 SH rings below zero opposite a sun, hence the floor.
-fn envIrradiance(normal: vec3<f32>) -> vec3<f32> {
+// The SH irradiance on a unit normal, band by band (`environmentIrradianceTerms`, already exposed).
+fn envIrradianceBands(normal: vec3<f32>) -> IrradianceBands {
   let axis = envDirection(normal);
-  return max(eye.envIrradiance[0].rgb + eye.envIrradiance[1].rgb * axis.x + eye.envIrradiance[2].rgb * axis.y
-    + eye.envIrradiance[3].rgb * axis.z + eye.envIrradiance[4].rgb * (axis.x * axis.y)
+  return IrradianceBands(eye.envIrradiance[0].rgb,
+    eye.envIrradiance[1].rgb * axis.x + eye.envIrradiance[2].rgb * axis.y + eye.envIrradiance[3].rgb * axis.z,
+    eye.envIrradiance[4].rgb * (axis.x * axis.y)
     + eye.envIrradiance[5].rgb * (axis.x * axis.z) + eye.envIrradiance[6].rgb * (axis.y * axis.z)
     + eye.envIrradiance[7].rgb * (3.0 * axis.z * axis.z - 1.0)
-    + eye.envIrradiance[8].rgb * (axis.x * axis.x - axis.y * axis.y), vec3<f32>(0.0));
+    + eye.envIrradiance[8].rgb * (axis.x * axis.x - axis.y * axis.y));
+}
+
+// Order-2 SH rings below zero opposite a sun, hence the floor.
+fn envIrradiance(normal: vec3<f32>) -> vec3<f32> {
+  let bands = envIrradianceBands(normal);
+  return max(bands.mean + bands.cosine + bands.quadratic, vec3<f32>(0.0));
 }
 
 fn skyRadiance(dir: vec3<f32>) -> vec3<f32> {
@@ -120,6 +133,29 @@ fn skyRadiance(dir: vec3<f32>) -> vec3<f32> {
 // The dome's irradiance on a unit normal, as a hemisphere blend.
 fn domeIrradiance(normal: vec3<f32>) -> vec3<f32> {
   return PI * mix(GROUND_RADIANCE, SKY_RADIANCE, 0.5 + 0.5 * normal.y);
+}
+
+// Irradiance under a surface that carries light `angle` radians round its curve per channel (its
+// diffusion length over its radius of curvature), keeping `reliefShare` of the relief's shading
+// per channel. A Gaussian of that width on the sphere scales SH band l by exp(-l (l + 1) angle² / 2)
+// (The Order: 1886, SIGGRAPH 2013): the mean light stays, the terminator softens. The windows take
+// the wrap whose band-1 scale matches, 2 (1 - band 1 scale) for small angles, over (1 + wrap) so
+// the wrap adds no light; the dome is band 1 only.
+fn scatteredIrradiance(
+  point: vec3<f32>, normal: vec3<f32>, relief: vec3<f32>, angle: vec3<f32>, reliefShare: vec3<f32>,
+) -> vec3<f32> {
+  let bandOne = exp(-angle * angle);
+  if (envLit()) {
+    let even = envIrradianceBands(normal);
+    let bumped = envIrradianceBands(relief);
+    return max(even.mean + bandOne * mix(even.cosine, bumped.cosine, reliefShare)
+      + bandOne * bandOne * bandOne * mix(even.quadratic, bumped.quadratic, reliefShare), vec3<f32>(0.0));
+  }
+  let wrap = 2.0 * (1.0 - bandOne);
+  let up = 0.5 + 0.5 * bandOne * mix(vec3<f32>(normal.y), vec3<f32>(relief.y), reliefShare);
+  let windows = mix(windowIrradiance(WINDOWS[0], point, normal, wrap) + windowIrradiance(WINDOWS[1], point, normal, wrap),
+    windowIrradiance(WINDOWS[0], point, relief, wrap) + windowIrradiance(WINDOWS[1], point, relief, wrap), reliefShare);
+  return PI * mix(GROUND_RADIANCE, SKY_RADIANCE, up) + windows / (1.0 + wrap);
 }
 
 // A box of half-width `halfWidth` blurred by a box of half-width `blur`: exact, so a blur wider than

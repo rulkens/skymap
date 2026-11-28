@@ -3,11 +3,14 @@
 // striated belly turns to pearly tendon over a few mm, and its melt (`tendonMelt`, which laid the
 // insertion onto the globe) how far it has become sclera: there it shades exactly as
 // scleraFragment.wesl does (same map read, relief and film; keep the two in step). One map read.
+// Light scatters under both (`scatteredIrradiance`): red far in the belly, all three short in tendon.
 
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
 import package::eye::io::eye;
 import package::eye::io::EyeFibreVertexOut;
+import package::eye::light::SCLERA_DIFFUSION_MM;
+import package::eye::light::scatteredIrradiance;
 import package::eye::sclera::scleraMap;
 import package::eye::sclera::scleraMapUv;
 import package::eye::sclera::scleraRadiance;
@@ -16,19 +19,29 @@ import package::eye::sclera::scleraSampler;
 import package::eye::tissue::Tissue;
 import package::eye::tissue::detailFade;
 import package::eye::tissue::surfaceGradientDir;
-import package::eye::tissue::tissueRadiance;
+import package::eye::tissue::shadeTissueLit;
 import package::eye::tissue::tissueRelief;
 import package::eye::tissue::valueNoise;
 import package::eye::tissue::valueNoise3;
 import package::lib::math::TAU;
 
-// Linear albedo. Fresh extraocular muscle: deep red-brown, darker than limb muscle [M]; the
-// perimysium between fascicles paler [M]; tendon pearly white, a touch warmer than the sclera [M].
-const BELLY_ALBEDO = vec3<f32>(0.19, 0.024, 0.017);
-const PERIMYSIUM_ALBEDO = vec3<f32>(0.40, 0.17, 0.13);
-const TENDON_ALBEDO = vec3<f32>(0.64, 0.60, 0.53);
-// A fascicle's shade varies by this share, slowly along it.
-const FASCICLE_SHADE_SPREAD: f32 = 0.22;
+// Linear albedo. Living belly: crimson, between the half-deoxygenated (0.23, 0.04, 0.06) and the
+// oxygenated (0.40-0.58, 0.04-0.12, 0.06-0.16) estimates from Jacques 2013 / Bergmann 2021's optics
+// [M: the point between, matched to the surgery photos]; the perimysium between fascicles pale
+// pink [M]; tendon pearly white, faintly pink, near the sclera [M].
+const BELLY_ALBEDO = vec3<f32>(0.30, 0.035, 0.04);
+const PERIMYSIUM_ALBEDO = vec3<f32>(0.36, 0.08, 0.08);
+const TENDON_ALBEDO = vec3<f32>(0.70, 0.65, 0.62);
+// A fascicle's shade varies by this share, slowly along it: low contrast, as in the photos [M].
+const FASCICLE_SHADE_SPREAD: f32 = 0.15;
+// How far light spreads under the belly, mm, R G B: 1 / sqrt(3 mua (mua + mus')) [S: 2.7-5.9 /
+// 0.4-0.9 / 0.5-0.9 from Bergmann 2021 and Jacques 2013 with haemoglobin after Prahl]; tendon's
+// collagen takes the sclera's (Bashkatov 2009, its absorption borrowed). The section's curvature
+// radius, one for every part [M: a belly ~3 x 10 mm], turns it into an angle round the curve, and
+// the relief's grooves (fascicle-wide [S: 0.3-1 mm]) keep width / (width + length) of their shading.
+const BELLY_DIFFUSION_MM = vec3<f32>(3.0, 0.6, 0.6);
+const SECTION_CURVATURE_MM: f32 = 6.0;
+const GROOVE_WIDTH_MM: f32 = 0.8;
 // Fascicles round the section: ~0.8 mm wide on a belly ~25 mm round [S: EOM fascicles 0.3–1 mm];
 // fibre bundles within, ~0.15 mm [M]; tendon collagen fascicles ~0.1 mm [M]. Integers: the
 // counts close round the section.
@@ -111,7 +124,10 @@ fn fs(in: EyeFibreVertexOut) -> @location(0) vec4<f32> {
   let tendonAlbedo = TENDON_ALBEDO * (1.0 - 0.05 * (0.5 + 0.5 * fibres) * tendonFade - 0.04 * shade * fascicleFade);
   let surface = mix(BELLY_SURFACE, TENDON_SURFACE, tendon);
   let tissue = Tissue(mix(bellyAlbedo, tendonAlbedo, tendon), surface.x, surface.y, surface.z, surface.w, fibre);
-  let radiance = tissueRadiance(point, normal, relief, view, tissue, spread);
+  let diffusionMm = mix(BELLY_DIFFUSION_MM, SCLERA_DIFFUSION_MM, tendon);
+  let irradiance = scatteredIrradiance(point, normal, relief, diffusionMm / SECTION_CURVATURE_MM,
+    GROOVE_WIDTH_MM / (GROOVE_WIDTH_MM + diffusionMm));
+  let radiance = shadeTissueLit(point, normal, relief, view, tissue, spread, false, irradiance);
   let onGlobe = scleraRadiance(point, normal, relief, view, scleraTexel, footprintMm, spread);
   return vec4<f32>(mix(radiance, onGlobe, scleraShare), 1.0);
 }

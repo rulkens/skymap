@@ -124,6 +124,16 @@ fn shadeTissue(
   point: vec3<f32>, smoothNormal: vec3<f32>, relief: vec3<f32>, view: vec3<f32>, tissue: Tissue, spread: f32,
   insideGlobe: bool,
 ) -> vec3<f32> {
+  return shadeTissueLit(point, smoothNormal, relief, view, tissue, spread, insideGlobe,
+    diffuseIrradiance(point, relief, vec3<f32>(0.0)));
+}
+
+// `shadeTissue` under a diffuse `irradiance` the caller chose: a tissue whose light scatters
+// under its surface passes `scatteredIrradiance` (light.wesl).
+fn shadeTissueLit(
+  point: vec3<f32>, smoothNormal: vec3<f32>, relief: vec3<f32>, view: vec3<f32>, tissue: Tissue, spread: f32,
+  insideGlobe: bool, irradiance: vec3<f32>,
+) -> vec3<f32> {
   let toEye = -view;
   let cosine = max(dot(toEye, relief), 0.0);
   let reflectance = schlick(tissue.f0, cosine);
@@ -134,7 +144,7 @@ fn shadeTissue(
   let bent = normalize(mix(relief, cross(across, tissue.fibre), tissue.anisotropy));
   let lobeDir = reflect(view, bent);
   let lobeOpen = select(1.0, globeOpening(point, lobeDir), insideGlobe);
-  var radiance = tissue.albedo / PI * diffuseIrradiance(point, relief, vec3<f32>(0.0)) * (1.0 - reflectance)
+  var radiance = tissue.albedo / PI * irradiance * (1.0 - reflectance)
     + reflectance * lobeOpen * glossyRadiance(point, lobeDir, roughness * (1.0 + tissue.anisotropy));
   if (tissue.film > 0.0) {
     let filmReflectance = fresnelDielectric(max(dot(toEye, smoothNormal), 0.0), TEAR_INDEX);
