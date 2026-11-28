@@ -6,6 +6,7 @@
  * give; through the pupil the ray meets the margin's roll or the lens front (io.wesl). The view's
  * pupil radius reshapes the iris each draw (`pupilRemap`). The light is the analytic windows or an
  * HDR environment cube (`setLight`). A cut (`clipPlane`) also draws the back faces, as inner walls.
+ * The inner parts' meshes (retina, iris, lens…) are two-sided and only show through a cut.
  * Uniform layout: shaders/eye/io.wesl.
  */
 
@@ -32,6 +33,10 @@ import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { pupilRemap } from '../utils/pupilRemap';
 import { createEyeballDraw } from './subLayers/createEyeballDraw';
 import { createMusclesDraw } from './subLayers/createMusclesDraw';
+import { createRetinaDraw } from './subLayers/createRetinaDraw';
+import { createCiliaryDraw } from './subLayers/createCiliaryDraw';
+import { createIrisDraw } from './subLayers/createIrisDraw';
+import { createLensDraw } from './subLayers/createLensDraw';
 import { drawEyeMesh } from '../utils/drawEyeMesh';
 
 const UNIFORM_BYTES = 528;
@@ -53,6 +58,10 @@ const VEC3_BYTES = 12;
 const SUB_LAYER_FACTORIES: Record<EyeSubLayerId, EyeSubLayerFactory> = {
   eyeball: createEyeballDraw,
   muscles: createMusclesDraw,
+  retina: createRetinaDraw,
+  ciliary: createCiliaryDraw,
+  iris: createIrisDraw,
+  lens: createLensDraw,
 };
 const DEFAULT_FLAGS: EyeDrawFlags = {
   subLayers: Object.fromEntries(EYE_SUB_LAYERS.map((row) => [row.id, row.default])) as Record<
@@ -310,7 +319,7 @@ export function createEyeRenderer(
       const drawn = subLayers.filter(({ id }) => flags.subLayers[id]);
       for (const { draw } of drawn) draw.draw(pass);
       if (clipPlane[0] === 0 && clipPlane[1] === 0 && clipPlane[2] === 0) return;
-      for (const { draw } of drawn) {
+      for (const { draw } of drawn.filter(({ draw }) => !draw.twoSided)) {
         for (const mesh of draw.meshes) drawEyeMesh(pass, innerWallPipeline, mesh);
       }
     },

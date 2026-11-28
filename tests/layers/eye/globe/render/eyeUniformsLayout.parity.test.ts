@@ -51,7 +51,9 @@ const part = {
 const GEOMETRY: EyeGeometry = {
   cornea: part,
   sclera: part,
-  surfaces: { eyeball: [], muscles: [] },
+  surfaces: Object.fromEntries(
+    EYE_SUB_LAYERS.map((row) => [row.id, []]),
+  ) as unknown as EyeGeometry['surfaces'],
   irisProfileZ: Float32Array.from({ length: IRIS_PROFILE_BINS }, (_, i) => -4 + 0.01 * i),
   irisRootRadiusMm: 6.652,
   irisMargin: { centreRadiusMm: 2, centreZMm: 301, tubeRadiusMm: 302 },

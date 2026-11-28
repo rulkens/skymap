@@ -32,6 +32,7 @@ export function createMusclesDraw({
       for (const { pipeline, mesh } of draws) drawEyeMesh(pass, pipeline, mesh);
     },
     meshes: draws.map(({ mesh }) => mesh),
+    twoSided: false,
     destroy() {
       for (const { mesh } of draws) for (const buffer of mesh.buffers) buffer.destroy();
     },

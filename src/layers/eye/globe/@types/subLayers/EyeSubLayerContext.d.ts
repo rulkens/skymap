@@ -9,11 +9,12 @@ export type EyeSubLayerContext = {
   readonly device: GPUDevice;
   readonly geometry: EyeGeometry;
   /** An opaque pipeline over the shared vertex stage and bind group layout; `constants` fills the
-   * fragment's `override`s. */
+   * fragment's `override`s; `cullMode` 'none' draws both faces (default 'back'). */
   readonly pipeline: (
     label: string,
     fragmentCode: string,
     constants?: Record<string, number>,
+    cullMode?: GPUCullMode,
   ) => GPURenderPipeline;
   /** Uploads a part; the sub-layer destroys its buffers. */
   readonly uploadMesh: (label: string, part: EyeMeshPart) => EyeGpuMesh;

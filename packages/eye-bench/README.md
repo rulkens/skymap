@@ -18,7 +18,8 @@ shell, RTK slices, sagas, props-only components under `containers/`.
   per control or readout (id, label, section, kind, range, default, unit, link key). The panel, the
   link, the defaults and the store all read it, so a new knob is one row plus the renderer reading its
   id from `params.values`. Sections: Eye (pupil, labels), Model (one toggle per row of the renderer's
-  sub-layer table, `src/layers/eye/globe/data/eyeSubLayers.constant.ts`: `eyeball=0`, `muscles=0`), Cut (one plane: `cut=x|y|z`, `cutmm=<mm from the eye centre>`,
+  sub-layer table, `src/layers/eye/globe/data/eyeSubLayers.constant.ts`: `eyeball=0`, `muscles=0`, `retina=0`, `ciliary=0`, `iris=0`, `lens=0`; the inner parts are
+  plain two-sided colours, seen only through a cut), Cut (one plane: `cut=x|y|z`, `cutmm=<mm from the eye centre>`,
   `cutflip=1` keeps the other half; the shaders discard the removed half and draw the back faces
   as a dark inner wall), Lighting (the analytic windows or one of
   the HDR environments, `env=<id>`, and its turn about the eye's vertical, `envrot=<deg>`; an

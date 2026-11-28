@@ -21,4 +21,32 @@ export const EYE_SUB_LAYERS = [
     default: true,
     nodes: [...EYE_GLB_NODES.muscles, EYE_GLB_NODES.trochlea, EYE_GLB_NODES.annulus],
   },
+  {
+    id: 'retina',
+    label: 'Retina',
+    urlKey: 'retina',
+    default: true,
+    nodes: [EYE_GLB_NODES.retina],
+  },
+  {
+    id: 'ciliary',
+    label: 'Ciliary body',
+    urlKey: 'ciliary',
+    default: true,
+    nodes: [EYE_GLB_NODES.ciliary],
+  },
+  {
+    id: 'iris',
+    label: 'Iris',
+    urlKey: 'iris',
+    default: true,
+    nodes: [EYE_GLB_NODES.iris],
+  },
+  {
+    id: 'lens',
+    label: 'Lens',
+    urlKey: 'lens',
+    default: true,
+    nodes: [EYE_GLB_NODES.lens],
+  },
 ] as const satisfies readonly EyeSubLayer[];

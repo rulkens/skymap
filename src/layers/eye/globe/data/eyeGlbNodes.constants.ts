@@ -5,6 +5,8 @@ export const EYE_GLB_NODES = {
   shell: 'outer shell',
   iris: 'iris',
   lens: 'lens',
+  retina: 'retina',
+  ciliary: 'ciliary body (guess)',
   muscles: [
     'medial rectus',
     'lateral rectus',
@@ -24,3 +26,6 @@ export const EYE_SHELL_MATERIALS = {
 
 /** A muscle node's contractile primitive; its tendon, the trochlea and the annulus are pale. */
 export const EYE_MUSCLE_BELLY_MATERIAL = 'extraocular muscle';
+
+/** The iris node's pigmented back primitive; its front is material `iris`. */
+export const EYE_IRIS_BACK_MATERIAL = 'iris back';

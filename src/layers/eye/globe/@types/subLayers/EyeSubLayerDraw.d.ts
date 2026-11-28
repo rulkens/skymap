@@ -3,7 +3,9 @@ import type { EyeGpuMesh } from '../EyeGpuMesh';
 /** One sub-layer's GPU side: records its meshes into the eye's pass, and frees them. */
 export type EyeSubLayerDraw = {
   readonly draw: (pass: GPURenderPassEncoder) => void;
-  /** Its meshes, which the renderer draws again as inner walls while a cut is active. */
   readonly meshes: readonly EyeGpuMesh[];
+  /** Its own draw shades both faces, so a cut's dark inner-wall pass skips its meshes; otherwise
+   * the renderer draws their back faces again as inner walls while a cut is active. */
+  readonly twoSided: boolean;
   readonly destroy: () => void;
 };
