@@ -9,16 +9,15 @@ import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
-import package::eye::light::diffuseIrradiance;
 import package::eye::oraSerrata::retinaShare;
 import package::eye::retina::CENTRE_Z_MM;
 import package::eye::retina::ORA_Z_MM;
 import package::eye::retina::retinaChart;
 import package::eye::retina::retinaMaterialMap;
 import package::eye::retina::retinaReflectance;
+import package::eye::retina::retinaRadiance;
 import package::eye::retina::retinaReliefMap;
 import package::eye::sclera::scleraSampler;
-import package::lib::math::PI;
 
 // Set per pipeline from eye/retina-material.json (`createRetinaDraw`).
 override NORMAL_SCALE: f32 = 0.0;
@@ -68,6 +67,5 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let view = in.positionMm - eye.cameraPosMm;
   let facing = cutBevel(in.positionMm, select(shading, -shading, dot(inward, view) > 0.0));
 
-  let radiance = reflectance / PI * diffuseIrradiance(in.positionMm, facing, vec3<f32>(0.0));
-  return vec4<f32>(radiance, 1.0);
+  return vec4<f32>(retinaRadiance(in.positionMm, facing, reflectance), 1.0);
 }

@@ -29,15 +29,13 @@ const OUTSIDE_BAND: u32 = 6u;
 const MACULAR_BANDS: u32 = 3u;
 
 // Where the scan sits (`createRetinaLayersDraw`): the pit in volume texels, the lateral and axial
-// pitch in mm, the flat row BM lies on, the codes of the vitreous and of the brightest tissue, BM's
-// depth under the smooth wall, and the wall's osculating sphere at the back pole.
+// pitch in mm, the flat row BM lies on, BM's depth under the smooth wall, and the wall's osculating
+// sphere at the back pole.
 override SCAN_PIT_X: f32 = 0.0;
 override SCAN_PIT_Y: f32 = 0.0;
 override SCAN_PX_MM: f32 = 0.0;
 override SCAN_ROW_MM: f32 = 0.0;
 override SCAN_BM_ROW: f32 = 0.0;
-override SCAN_VITREOUS_CODE: f32 = 0.0;
-override SCAN_TOP_CODE: f32 = 0.0;
 override BM_BELOW_WALL_MM: f32 = 0.0;
 override WALL_RADIUS_MM: f32 = 0.0;
 override WALL_CENTRE_Z_MM: f32 = 0.0;
@@ -47,10 +45,7 @@ override WALL_CENTRE_Z_MM: f32 = 0.0;
 @group(1) @binding(0) var scanVolume: texture_3d<f32>;
 @group(1) @binding(1) var scanSampler: sampler;
 
-// The code is log backscatter. Seen from the vitreous it is scatter: from the vitreous's code
-// (clear) to the brightest tissue's, raised to SCATTER_POWER [M]. FLAT_SCATTER stands in for both
-// readings until the volume lands.
-const SCATTER_POWER: f32 = 2.0;
+// The code is log backscatter; FLAT_SCATTER stands in for its readings until the volume lands.
 const FLAT_SCATTER: f32 = 0.5;
 // In a section it is reflectance over this scan's band levels [S] (parafoveal mean A-scan): the
 // outer nuclear layer, 98-106, is the clearest tissue, the ellipsoid and interdigitation zones,
@@ -130,16 +125,6 @@ fn scanCode(texel: vec3<f32>, lod: f32) -> f32 {
     return -1.0;
   }
   return textureSampleLevel(scanVolume, scanSampler, (texel + 0.5) / size, lod).r * 255.0;
-}
-
-// How milky the tissue is at `texel` seen from the vitreous, 0 to 1: one read.
-fn scanScatter(texel: vec3<f32>, lod: f32) -> f32 {
-  let code = scanCode(texel, lod);
-  if (code < 0.0) {
-    return FLAT_SCATTER;
-  }
-  let share = clamp((code - SCAN_VITREOUS_CODE) / (SCAN_TOP_CODE - SCAN_VITREOUS_CODE), 0.0, 1.0);
-  return pow(share, SCATTER_POWER);
 }
 
 // What the macular pigment lets through at `texel` over `passes` crossings of its layer.

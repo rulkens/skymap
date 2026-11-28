@@ -17,7 +17,6 @@ import package::eye::iris::irisTextureUv;
 import package::eye::iris::irisUvGradients;
 import package::eye::lensBody::ellipsoidSpan;
 import package::eye::lensBody::keptSpan;
-import package::eye::light::diffuseIrradiance;
 import package::eye::light::glossyRadiance;
 import package::eye::optics::AQUEOUS_INDEX;
 import package::eye::optics::IRIS_MEAN_Z;
@@ -34,10 +33,10 @@ import package::eye::retina::ORA_Z_MM;
 import package::eye::retina::retinaChart;
 import package::eye::retina::retinaMaterialMap;
 import package::eye::retina::retinaReflectance;
+import package::eye::retina::retinaRadiance;
 import package::eye::retina::retinaReliefMap;
 import package::eye::sclera::scleraSampler;
 import package::lib::analyticSphere::UvGradients;
-import package::lib::math::PI;
 
 // Set per pipeline (`refractionConstants`): the retina's radius round the map's centre, mm.
 override RETINA_RADIUS_MM: f32 = 0.0;
@@ -200,5 +199,5 @@ fn sightRadiance(sight: Sight, footprint: SightFootprint) -> vec3<f32> {
   let relief = textureSampleGrad(retinaReliefMap, scleraSampler, uv, gradients.ddx, gradients.ddy);
   let reflectance = retinaReflectance(material, relief, footprint.retinaShare);
   let inward = normalize(vec3<f32>(0.0, 0.0, CENTRE_Z_MM) - sight.point);
-  return reflectance / PI * diffuseIrradiance(sight.point, inward, vec3<f32>(0.0));
+  return retinaRadiance(sight.point, inward, reflectance);
 }

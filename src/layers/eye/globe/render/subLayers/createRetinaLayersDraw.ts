@@ -51,7 +51,7 @@ export function createRetinaLayersDraw({
   });
   device.queue.writeBuffer(bandBuffer, 0, bands);
   const { oct } = retinaOct;
-  const { originPx, bmFlatRow, vitreousCode, valueRange } = oct.volume;
+  const { originPx, bmFlatRow } = oct.volume;
   // The rim reads the retina maps; the ora's override never reaches this entry point, and the
   // linker drops it, so passing it would fail pipeline creation.
   const { ORA_Z_MM: _ora, ...retinaMap } = retinaMapConstants(retinaMaterial, geometry.surfaces);
@@ -67,8 +67,6 @@ export function createRetinaLayersDraw({
     SCAN_PX_MM: oct.umPerPx / UM_PER_MM,
     SCAN_ROW_MM: oct.umPerRow / UM_PER_MM,
     SCAN_BM_ROW: bmFlatRow,
-    SCAN_VITREOUS_CODE: vitreousCode,
-    SCAN_TOP_CODE: valueRange[1],
     BM_BELOW_WALL_MM: bmBelowWallMm,
     WALL_RADIUS_MM,
     WALL_CENTRE_Z_MM: RETINA_POLE_Z_MM + WALL_RADIUS_MM,
