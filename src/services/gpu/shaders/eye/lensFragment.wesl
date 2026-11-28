@@ -12,13 +12,13 @@ import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
-import package::eye::lensBody::LENS_F0;
 import package::eye::lensBody::LENS_ROUGHNESS;
-import package::eye::lensBody::SCATTER_ALBEDO;
 import package::eye::lensBody::ellipsoidSpan;
 import package::eye::lensBody::faceOpacity;
 import package::eye::lensBody::keptSpan;
 import package::eye::lensBody::lensBackFace;
+import package::eye::lensBody::lensF0;
+import package::eye::lensBody::lensScatterAlbedo;
 import package::eye::light::diffuseIrradiance;
 import package::eye::light::glossyRadiance;
 import package::eye::optics::AQUEOUS_INDEX;
@@ -49,7 +49,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let view = normalize(point - eye.cameraPosMm);
   let outward = cutBevel(point, normalize(in.normal));
   let normal = select(outward, -outward, dot(outward, view) > 0.0);
-  let reflectance = schlick(LENS_F0, max(dot(-view, normal), 0.0));
+  let reflectance = schlick(lensF0(), max(dot(-view, normal), 0.0));
   let roughness = LENS_ROUGHNESS + ROUGHNESS_PER_SPREAD * length(fwidth(normal));
   let specular = reflectance * glossyRadiance(point, reflect(view, normal), roughness);
   let centre = vec3<f32>(0.0, 0.0, LENS_CENTRE_Z);
@@ -57,7 +57,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let body = ellipsoidSpan(eye.cameraPosMm, view, centre, radii);
   let kept = keptSpan(eye.cameraPosMm, view, body);
   let opacity = faceOpacity(kept.y - kept.x) * (1.0 - reflectance);
-  let scattered = SCATTER_ALBEDO / PI * diffuseIrradiance(point, normal, vec3<f32>(0.0));
+  let scattered = lensScatterAlbedo() / PI * diffuseIrradiance(point, normal, vec3<f32>(0.0));
   let face = vec4<f32>(specular + opacity * scattered, opacity);
   if (!refracting()) {
     return face;

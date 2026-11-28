@@ -417,6 +417,8 @@ periods and contrast, in eye-frame mm; only the random values differ, and the br
 - The iris front and back keep the index against the aqueous they meet (1.40 / 1.336), where the browser's mesh views give the
   stroma and pigment the reflectance of tissue in air (F0 0.02, 0.03); the lens stays clear glass, no scattering body.
 - Light: the HDRIs only. The bench's analytic windows (`env=analytic`) are not modelled; such a link falls back to `studio_small_09`.
+  Nor is the bench's inside light (`light.wesl` `headlampIrradiance`) and in-situ lens: they exist only with the camera inside the
+  eye, where no reference render goes.
 
 **Eevee** (`--engine eevee`, about 10 s) is a quick look, not the reference: Cycles stays the truth. The clear surfaces link
 their Material Output's Thickness to 0, which Cycles ignores (left unlinked, Eevee takes a sphere the object's size and the cornea

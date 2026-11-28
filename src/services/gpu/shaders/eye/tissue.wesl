@@ -8,6 +8,7 @@ import package::eye::io::eye;
 import package::eye::light::EYE_CENTRE_MM;
 import package::eye::light::GLOBE_RADIUS_MM;
 import package::eye::light::diffuseIrradiance;
+import package::eye::light::headlampIrradiance;
 import package::eye::light::occludedGlossyRadiance;
 import package::eye::light::occludedIrradiance;
 import package::eye::optics::TEAR_INDEX;
@@ -135,13 +136,17 @@ fn globeOpening(point: vec3<f32>, dir: vec3<f32>) -> f32 {
 }
 
 // `tissueRadiance`, or with `insideGlobe` for a part inside the eye (the ciliary body): its
-// reflections see the room only through the cut (`globeOpening`), else the dark wall, taken as black.
+// reflections see the room only through the cut (`globeOpening`), else the dark wall, taken as black;
+// a camera inside the eye lights it with its lamp (light.wesl `headlampIrradiance`).
 fn shadeTissue(
   point: vec3<f32>, smoothNormal: vec3<f32>, relief: vec3<f32>, view: vec3<f32>, tissue: Tissue, spread: f32,
   insideGlobe: bool,
 ) -> vec3<f32> {
-  return shadeTissueLit(point, smoothNormal, relief, view, tissue, spread, insideGlobe,
-    diffuseIrradiance(point, relief, vec3<f32>(0.0)), 1.0, 1.0);
+  var irradiance = diffuseIrradiance(point, relief, vec3<f32>(0.0));
+  if (insideGlobe) {
+    irradiance += headlampIrradiance(point, relief);
+  }
+  return shadeTissueLit(point, smoothNormal, relief, view, tissue, spread, insideGlobe, irradiance, 1.0, 1.0);
 }
 
 // `shadeTissue` under a diffuse `irradiance` the caller chose (a tissue whose light scatters

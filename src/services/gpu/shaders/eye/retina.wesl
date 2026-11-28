@@ -4,6 +4,7 @@
 // the back pole (-z); +x right and +y up seen from inside, v = 0 the top row.
 
 import package::eye::light::diffuseIrradiance;
+import package::eye::light::headlampIrradiance;
 import package::eye::oraSerrata::ORA_ALBEDO;
 import package::lib::math::PI;
 
@@ -55,7 +56,7 @@ fn retinaReflectance(material: vec4<f32>, relief: vec4<f32>, share: f32) -> vec3
 }
 
 // The fundus's radiance: a measured reflectance, Lambertian, lit with no lobe of its own (the
-// photo's material holds no gloss), facing `normal`.
+// photo's material holds no gloss), facing `normal`; with the camera inside, by its lamp too.
 fn retinaRadiance(point: vec3<f32>, normal: vec3<f32>, reflectance: vec3<f32>) -> vec3<f32> {
-  return reflectance / PI * diffuseIrradiance(point, normal, vec3<f32>(0.0));
+  return reflectance / PI * (diffuseIrradiance(point, normal, vec3<f32>(0.0)) + headlampIrradiance(point, normal));
 }

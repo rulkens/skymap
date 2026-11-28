@@ -4,7 +4,9 @@
 // the eye).
 
 import package::eye::io::eye;
+import package::eye::optics::IRIS_MEAN_Z;
 import package::lib::math::PI;
+import package::lib::util::raySphere;
 
 // An upright rectangle facing the eye centre, its frame spelled out so no fragment rebuilds it.
 struct WindowLight {
@@ -84,6 +86,25 @@ const SCLERA_DIFFUSION_ANGLE = SCLERA_DIFFUSION_MM / GLOBE_RADIUS_MM;
 // diffusion length keeps about width / (width + length) of its slope, red least.
 const RELIEF_TRUNK_MM: f32 = 0.1;
 const SCLERA_RELIEF_SHADING = RELIEF_TRUNK_MM / (RELIEF_TRUNK_MM + SCLERA_DIFFUSION_MM);
+
+// The inside light: a lamp the camera carries once it is inside the eye, as a fundus camera's
+// ring light or an endoilluminator, since the room reaches the fundus only through the pupil. It
+// fades in as the camera's z passes from the cornea's back to the pupil, and only within the globe:
+// outside it is exactly zero.
+const CORNEA_BACK_Z_MM: f32 = -0.5;
+const INSIDE_GLOBE_FADE_MM: f32 = 1.0;
+// Irradiance where the view's centre meets the fundus, white like a fundus camera's flash [M]. It
+// is held there at any distance (an auto-exposing fundus camera): plain inverse square would blow
+// the fovea out at 2 mm and leave it dim from mid-vitreous.
+const HEADLAMP_IRRADIANCE: f32 = 12.0;
+// Where the view's centre lands: the fundus's osculating sphere at its back pole
+// (eyeRetinaEllipsoid.constants.ts: pole z -23.0, curvature 11.29² / 10.04 mm).
+const FUNDUS_POLE_Z_MM: f32 = -23.0;
+const FUNDUS_CURVATURE_MM: f32 = 12.7;
+// Full out to 30° off the view axis (the 30° view's corners sit at 28°), gone by 55°.
+const HEADLAMP_CONE_COS = vec2<f32>(cos(radians(55.0)), cos(radians(30.0)));
+// A surface nearer than the view's centre is brighter by inverse square, up to this.
+const HEADLAMP_MAX_GAIN: f32 = 4.0;
 
 @group(0) @binding(5) var envCube: texture_cube<f32>;
 @group(0) @binding(6) var envSampler: sampler;
@@ -275,6 +296,33 @@ fn occludedIrradiance(point: vec3<f32>, normal: vec3<f32>, wrap: vec3<f32>, occl
   }
   return occlusion * domeIrradiance(normal) + windowIrradiance(WINDOWS[0], point, normal, wrap)
     + windowIrradiance(WINDOWS[1], point, normal, wrap);
+}
+
+// How far the camera is inside the eye, 0 to 1 (the inside light's fade).
+fn insideShare() -> f32 {
+  let camera = eye.cameraPosMm;
+  let passage = 1.0 - smoothstep(IRIS_MEAN_Z, CORNEA_BACK_Z_MM, camera.z);
+  let globe = 1.0 - smoothstep(GLOBE_RADIUS_MM - INSIDE_GLOBE_FADE_MM, GLOBE_RADIUS_MM, distance(camera, EYE_CENTRE_MM));
+  return passage * globe;
+}
+
+// The inside light's irradiance on a unit normal at `point`: a soft cone round the view axis from
+// the camera, inverse square relative to the view's centre, Lambert's cosine. Zero outside the eye.
+fn headlampIrradiance(point: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
+  let share = insideShare();
+  if (share <= 0.0) {
+    return vec3<f32>(0.0);
+  }
+  // Clip w is the depth along the view, so viewProj's w row is the camera's forward axis.
+  let forward = normalize(vec3<f32>(eye.viewProj[0].w, eye.viewProj[1].w, eye.viewProj[2].w));
+  let fundus = vec3<f32>(0.0, 0.0, FUNDUS_POLE_Z_MM + FUNDUS_CURVATURE_MM);
+  let centreMm = max(raySphere(eye.cameraPosMm, forward, fundus, FUNDUS_CURVATURE_MM).y, 0.0);
+  let toLamp = eye.cameraPosMm - point;
+  let reachSq = max(dot(toLamp, toLamp), 1e-8);
+  let toLampDir = toLamp * inverseSqrt(reachSq);
+  let cone = smoothstep(HEADLAMP_CONE_COS.x, HEADLAMP_CONE_COS.y, -dot(toLampDir, forward));
+  let gain = min(centreMm * centreMm / reachSq, HEADLAMP_MAX_GAIN);
+  return vec3<f32>(share * HEADLAMP_IRRADIANCE * cone * gain * max(dot(normal, toLampDir), 0.0));
 }
 
 fn scleraDiffuse(
