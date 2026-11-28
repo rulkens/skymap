@@ -2,8 +2,9 @@
 // (packages/eye-bench/scripts/README.md "Retina map"; retinaMaterial.py is the reference): what the
 // fundus reflects under any light, so no flash colour is baked in. Two texture reads: the material
 // (albedo, vessel optical depth) and the relief (oxygenation, tangent normal), placed and decoded by
-// retina.wesl; a third, the capillary map, only round the fovea seen up close. The map is placed by position, not mesh UVs, so it holds whatever the mesh's
-// topology. Two-sided, lit as an open surface: light through the pupil alone is out of scope.
+// retina.wesl; two more, the fovea's vessel map at the surface and at its deep sheet, only round
+// the fovea seen up close. The map is placed by position, not mesh UVs, so it holds whatever the
+// mesh's topology. Two-sided, lit as an open surface: light through the pupil alone is out of scope.
 
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;

@@ -4,7 +4,8 @@
 // dither; every sub-layer fragment calls both, so a new one gets the edge for free. All zero is no
 // cut and a crisp edge: one dot product and a never-taken discard, the normal untouched. And the
 // far ends (`endFaded`): the muscles, the optic nerve and the annulus thin out to nothing, so they
-// read as running on rather than cut off; each caller gives its own distance to its end.
+// read as running on rather than cut off; each caller gives its own distance to its end. And a
+// clear surface the camera passes through (`nearPresence`).
 
 import package::eye::io::eye;
 import package::eye::light::EYE_CENTRE_MM;
@@ -24,6 +25,15 @@ const DITHER_SCALE: f32 = 52.9829189;
 // Linear albedo of the walls a cut opens: a dark, warm pigment, like the choroid behind the
 // retina; any darker and the bowl's curvature no longer reads under the studio light.
 const INNER_WALL_ALBEDO = vec3<f32>(0.15, 0.09, 0.075);
+// A clear surface fades out over this range of its distance from the camera, mm: gone before the
+// bench's 0.05 mm near plane would cut it, and its reflection and shading with it.
+const NEAR_FADE_MM = vec2<f32>(0.1, 0.6);
+
+// 1 beyond the fade (so far views are untouched), 0 at the camera; the same either way through, so
+// wheeling in and out mirror each other.
+fn nearPresence(pointMm: vec3<f32>) -> f32 {
+  return smoothstep(NEAR_FADE_MM.x, NEAR_FADE_MM.y, distance(pointMm, eye.cameraPosMm));
+}
 
 // `fragPx` is the fragment's pixel position (`@builtin(position).xy`): the dither cell.
 fn cutAway(pointMm: vec3<f32>, fragPx: vec2<f32>) -> bool {

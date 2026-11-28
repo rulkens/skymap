@@ -18,7 +18,7 @@ const OCCLUSION_SLOT = 2;
 
 /** The globe from outside: sclera, the optic nerve's sheath and cut end (their own tissue, the
  * sheath turning into the sclera at its foot), each dimmed by its baked occlusion, then the cornea
- * whose fragment traces the iris. */
+ * whose fragment traces the iris; again, blended, where it fades round the camera. */
 export function createEyeballDraw({
   device,
   geometry,
@@ -52,6 +52,14 @@ export function createEyeballDraw({
       occlusion: uploadVertexBuffer(device, `${label}-occlusion`, surfaceOcclusion(parts)),
     }));
   const corneaPipeline = pipeline('eye-cornea', corneaFragmentCode);
+  const corneaNearPipeline = pipeline(
+    'eye-cornea-near',
+    corneaFragmentCode,
+    { NEAR_PASS: 1 },
+    'back',
+    undefined,
+    { blended: true },
+  );
   const cornea = uploadMesh('eye-cornea', geometry.cornea);
   const meshes = [...occludedDraws.map(({ mesh }) => mesh), cornea];
   return {
@@ -61,6 +69,9 @@ export function createEyeballDraw({
         drawEyeMesh(pass, pipeline, mesh);
       }
       drawEyeMesh(pass, corneaPipeline, cornea);
+    },
+    drawNear(pass) {
+      drawEyeMesh(pass, corneaNearPipeline, cornea);
     },
     meshes,
     twoSided: false,

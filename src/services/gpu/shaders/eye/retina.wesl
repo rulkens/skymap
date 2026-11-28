@@ -13,9 +13,9 @@ import package::lib::math::PI;
 
 @group(0) @binding(7) var retinaMaterialMap: texture_2d<f32>;
 @group(0) @binding(8) var retinaReliefMap: texture_2d<f32>;
-// buildFoveaDetail.py's map: R, G the distance to the nearest superficial, deep capillary centreline
-// over FOVEA_DIST_RANGE_UM; B the superficial line's flow share; A the local mean blood chord over
-// FOVEA_MEAN_CHORD_RANGE_UM. The draw's own group, a 1-texel stand-in (no lines) until it lands.
+// buildFoveaDetail.py's map: R the signed distance to the nearest superficial vessel's wall, B its
+// radius, G the deep plexus's blood chord (softened by the tissue above), A the local mean chord, each
+// over its FOVEA_* range. The draw's own group, a 1-texel stand-in (no vessels) until it lands.
 @group(1) @binding(3) var foveaDetailMap: texture_2d<f32>;
 
 // Set per pipeline from eye/retina-material.json (`retinaMapConstants`), the bake's own numbers.
@@ -40,13 +40,24 @@ const AXIS_GUARD_MM: f32 = 1e-6;
 // and blue in the retina map's ratios; a capillary's blood half oxygenated [M].
 const BLOOD_GREEN_PER_MM: f32 = 25.0;
 const CAPILLARY_OXYGENATION: f32 = 0.5;
-// The fovea map: a square this wide on the pit, its ranges, and a capillary's radius by its line's
-// flow share, 5-9 um across [S, within the parafovea's 5-10 um], the deep plexus's the mid one
-// (buildFoveaDetail.py, eyeFoveaDetail.parity.test.ts).
+// The fovea map: a square this wide on the pit and its channels' ranges; each plexus this far under
+// the ILM, deepening over this span off the pit [M]; tissue scattering a sheet over this share of
+// its path past the superficial's head-on one [S] (buildFoveaDetail.py, which blurs the deep sheet
+// head-on; eyeFoveaDetail.parity.test.ts). Seen from the vitreous (1.336) through retina (1.36).
 const FOVEA_DETAIL_SPAN_MM: f32 = 2.8;
-const FOVEA_DIST_RANGE_UM: f32 = 20.0;
+const FOVEA_WALL_RANGE_UM = vec2<f32>(-20.0, 24.0);
+const FOVEA_RADIUS_RANGE_UM: f32 = 20.0;
+const FOVEA_DEEP_CHORD_RANGE_UM: f32 = 8.0;
 const FOVEA_MEAN_CHORD_RANGE_UM: f32 = 8.0;
-const CAPILLARY_RADIUS_UM = vec2<f32>(2.5, 4.5);
+const SUPERFICIAL_DEPTH_UM = vec2<f32>(35.0, 85.0);
+const DEEP_DEPTH_UM = vec2<f32>(70.0, 160.0);
+const PLEXUS_DEPTH_RAMP_MM = vec2<f32>(0.1, 1.0);
+const SCATTER_PER_UM: f32 = 0.06;
+const VITREOUS_OVER_RETINA: f32 = 1.336 / 1.36;
+// Past 60 deg in the tissue a ray's offset and path stop growing: a grazing view cannot run away.
+const MIN_SLANT_COS: f32 = 0.5;
+// A mip level L blurs by about 2^L half-texels (its box and the bilinear tent).
+const MIP_SIGMA_TEXELS: f32 = 0.5;
 // The net thins out over most of the scan's radius (1.4 mm at its nearest edge) [M]: the map round
 // it has no capillaries at this scale, so a rim would draw a disc.
 const FOVEA_EDGE_MM = vec2<f32>(0.45, 1.38);
@@ -58,6 +69,8 @@ const CAPILLARY_FADE_UM = vec2<f32>(4.0, 12.0);
 const CAPILLARY_NEAR_MM = vec2<f32>(3.0, 8.0);
 // A third of the footprint is about half a pixel: the tube widens by that, its blood kept.
 const PIXEL_SPREAD_SHARE: f32 = 1.0 / 3.0;
+// Off every vessel (radius 0) a tube with no spread would divide by zero.
+const EMPTY_TUBE_UM2: f32 = 1e-6;
 const UM_PER_MM: f32 = 1000.0;
 
 // A point's place on the maps: `psi` its polar angle from the back pole, `around` its unit
@@ -91,11 +104,34 @@ fn bloodTransmittance(columnMm: f32) -> vec3<f32> {
   return exp(-BLOOD_GREEN_PER_MM * relative * columnMm);
 }
 
-// What the fovea's two capillary plexuses let through at `point` (`chart` its place), crossed on
-// the way in and out: each line a tube, its chord of blood; within a pixel the tube widens with
-// its blood kept, so a line thins out rather than shimmers. The local mean chord comes off, as the
-// photo already holds the capillaries' mean blood: the net keeps the map's tone, so its fade shows
-// no tone step. Exactly 1, and no read, where it is out of reach (a far view is unchanged).
+// The view ray refracted into the retina at `point` (Snell scales its tangential part): its
+// sideways run per um of depth as a fovea map uv step, and the cosine of its slant in the tissue.
+// The bowl's normal near the pole is the ellipsoid centre's direction; the map runs along x, y there.
+struct TissueRay {
+  uvPerUm: vec2<f32>,
+  slant: f32,
+};
+
+fn tissueRay(point: vec3<f32>) -> TissueRay {
+  let up = normalize(vec3<f32>(0.0, 0.0, CENTRE_Z_MM) - point);
+  let view = normalize(point - eye.cameraPosMm);
+  let down = -dot(view, up);
+  let across = (view + up * down) * VITREOUS_OVER_RETINA;
+  let slant = sqrt(max(1.0 - dot(across, across), MIN_SLANT_COS * MIN_SLANT_COS));
+  let runPerUm = across.xy * sign(down) / (slant * UM_PER_MM * FOVEA_DETAIL_SPAN_MM);
+  return TissueRay(runPerUm * vec2<f32>(1.0, -1.0), slant);
+}
+
+// What the fovea's vessels let through at `point` (`chart` its place), crossed on the way in and
+// out. Each plexus is read where the refracted view meets its depth, so the sheets slide against
+// each other and the surface as the camera moves. A superficial vessel is a tube round its wall
+// distance: a slanted ray crosses one lying across the view wider, one along it over a longer
+// path; with no direction to hand, each takes half of both (the root of the slant), so its blood
+// grows by the slant as the deep sheet's and the mean's do. Tissue above blurs a sheet by its path past the superficial's head-on
+// one (a tube widened, its blood kept; the deep sheet a coarser mip), so a grazing view softens.
+// Within a pixel a tube widens the same way, so it thins out rather than shimmers. The local mean
+// capillary chord comes off, as the photo holds it: the net keeps the map's tone, its fade shows
+// no step. Exactly 1, and no read, where it is out of reach (a far view is unchanged); else two.
 fn foveaCapillaries(point: vec3<f32>, chart: RetinaChart, footprintMm: f32) -> vec3<f32> {
   let footprintUm = footprintMm * UM_PER_MM;
   let offPitMm = chart.psi * length(point - vec3<f32>(0.0, 0.0, CENTRE_Z_MM));
@@ -108,13 +144,23 @@ fn foveaCapillaries(point: vec3<f32>, chart: RetinaChart, footprintMm: f32) -> v
   let uv = vec2<f32>(0.5) + offPitMm / FOVEA_DETAIL_SPAN_MM * vec2<f32>(chart.around.x, -chart.around.y);
   let texelUm = FOVEA_DETAIL_SPAN_MM * UM_PER_MM / f32(textureDimensions(foveaDetailMap).x);
   let lod = log2(max(footprintUm / (2.0 * texelUm), 1.0));
-  let lines = textureSampleLevel(foveaDetailMap, scleraSampler, uv, lod);
-  let distanceUm = lines.rg * FOVEA_DIST_RANGE_UM;
-  let radiusUm = mix(vec2<f32>(CAPILLARY_RADIUS_UM.x), vec2<f32>(CAPILLARY_RADIUS_UM.y), vec2<f32>(lines.b, 0.5));
+  let ray = tissueRay(point);
+  let ramp = smoothstep(PLEXUS_DEPTH_RAMP_MM.x, PLEXUS_DEPTH_RAMP_MM.y, offPitMm);
+  let depthUm = mix(vec2<f32>(SUPERFICIAL_DEPTH_UM.x, DEEP_DEPTH_UM.x), vec2<f32>(SUPERFICIAL_DEPTH_UM.y, DEEP_DEPTH_UM.y), ramp);
+  let scatterUm = SCATTER_PER_UM * max(depthUm / ray.slant - depthUm.x, vec2<f32>(0.0));
+  let bakedUm = SCATTER_PER_UM * (depthUm.y - depthUm.x);
+  let deepAddedUm = sqrt(max(scatterUm.y * scatterUm.y - bakedUm * bakedUm, 0.0));
+  let deepLod = max(lod, log2(max(deepAddedUm / (MIP_SIGMA_TEXELS * texelUm), 1.0)));
+  let vessels = textureSampleLevel(foveaDetailMap, scleraSampler, uv + ray.uvPerUm * depthUm.x, lod);
+  let deep = textureSampleLevel(foveaDetailMap, scleraSampler, uv + ray.uvPerUm * depthUm.y, deepLod).g;
+  let radiusUm = vessels.b * FOVEA_RADIUS_RANGE_UM;
+  let distanceUm = max(mix(FOVEA_WALL_RANGE_UM.x, FOVEA_WALL_RANGE_UM.y, vessels.r) + radiusUm, 0.0);
   let spreadUm = PIXEL_SPREAD_SHARE * footprintUm;
-  let tubeSq = radiusUm * radiusUm + spreadUm * spreadUm;
-  let chordUm = 2.0 * sqrt(max(tubeSq - distanceUm * distanceUm, vec2<f32>(0.0))) * radiusUm * radiusUm / tubeSq;
-  let aboveMeanUm = chordUm.x + chordUm.y - lines.a * FOVEA_MEAN_CHORD_RANGE_UM;
+  let tubeSq = max(radiusUm * radiusUm + spreadUm * spreadUm + scatterUm.x * scatterUm.x, EMPTY_TUBE_UM2);
+  let halfSlant = sqrt(ray.slant);
+  let acrossUm = distanceUm * halfSlant;
+  let chordUm = 2.0 * sqrt(max(tubeSq - acrossUm * acrossUm, 0.0)) * radiusUm * radiusUm / (tubeSq * halfSlant);
+  let aboveMeanUm = chordUm + (deep * FOVEA_DEEP_CHORD_RANGE_UM - vessels.a * FOVEA_MEAN_CHORD_RANGE_UM) / ray.slant;
   return bloodTransmittance(2.0 * weight * aboveMeanUm / UM_PER_MM);
 }
 

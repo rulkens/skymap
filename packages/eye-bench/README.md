@@ -28,7 +28,7 @@ shell, RTK slices, sagas, props-only components under `containers/`.
   per control or readout (id, label, section, kind, range, default, unit, link key). The panel, the
   link, the defaults and the store all read it, so a new knob is one row plus the renderer reading its
   id from `params.values`. Sections: Eye (pupil, labels), Model (one toggle per row of the renderer's
-  sub-layer table, `src/layers/eye/globe/data/eyeSubLayers.constant.ts`: `eyeball=0`, `muscles=0`, `retina=0`, `ciliary=0`, `iris=0`, `lens=0`; the inner parts are
+  sub-layer table, `src/layers/eye/globe/data/eyeSubLayers.constant.ts`: `eyeball=0`, `muscles=0`, `retina=0`, `ciliary=0`, `iris=0`, `lens=0`, and `retinaLayers=1` for the OCT patch round the fovea, which the renderer draws anyway once the camera is inside the globe (the toggle forces it on from outside, for cut views); the inner parts are
   plain two-sided colours, seen only through a cut), Cut (one plane: `cut=x|y|z`, `cutmm=<mm from the eye centre>`,
   `cutflip=1` keeps the other half, `cutedge=crisp|rounded|ghost` the edge: a knife edge, a rounded lip
   or a dithered fade past the plane; the shaders discard the removed half and draw the back faces

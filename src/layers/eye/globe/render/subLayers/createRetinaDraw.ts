@@ -4,7 +4,7 @@ import type { EyeSubLayerDraw } from '../../@types/subLayers/EyeSubLayerDraw';
 import { FOVEA_DETAIL_BINDING } from '../../data/retinaOct/foveaDetailBinding.constant';
 import {
   EYE_RETINA_PATCH_RADIUS_MM,
-  EYE_RETINA_PATCH_RIM_TUCK_MM,
+  EYE_RETINA_PATCH_HOLE_INSET_MM,
 } from '../../data/retinaOct/eyeRetinaPatchDisc.constants';
 import { drawEyeMesh } from '../../utils/drawEyeMesh';
 import { mergeMeshParts } from '../../utils/mergeMeshParts';
@@ -46,7 +46,7 @@ export function createRetinaDraw({
     return detailGroup;
   };
   const variant = { ownGroup: detailLayout };
-  const holeArcMm = EYE_RETINA_PATCH_RADIUS_MM - EYE_RETINA_PATCH_RIM_TUCK_MM;
+  const holeArcMm = EYE_RETINA_PATCH_RADIUS_MM - EYE_RETINA_PATCH_HOLE_INSET_MM;
   const whole = pipeline('eye-retina', retinaFragmentCode, constants, 'none', undefined, variant);
   const holed = pipeline(
     'eye-retina-holed',

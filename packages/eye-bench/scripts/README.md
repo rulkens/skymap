@@ -415,10 +415,13 @@ periods and contrast, in eye-frame mm; only the random values differ, and the br
   above the floor, mm behind the root); Blender's white noise stands in for the per-process hash, and a cut process shows no section
   (the browser paints the back faces as one).
 - The iris front and back keep the index against the aqueous they meet (1.40 / 1.336), where the browser's mesh views give the
-  stroma and pigment the reflectance of tissue in air (F0 0.02, 0.03); the lens stays clear glass, no scattering body.
+  stroma and pigment the reflectance of tissue in air (F0 0.02, 0.03); the lens stays clear glass with the browser's yellow
+  absorption (`lensBody.wesl` `LENS_ABSORPTION_PER_MM`, a Volume Absorption), no scattering body.
 - Light: the HDRIs only. The bench's analytic windows (`env=analytic`) are not modelled; such a link falls back to `studio_small_09`.
-  Nor is the bench's inside light (`light.wesl` `headlampIrradiance`) and in-situ lens: they exist only with the camera inside the
-  eye, where no reference render goes.
+  Nor is the bench's inside light (`light.wesl` `headlampIrradiance`): it exists only with the camera inside the eye, where no
+  reference render goes.
+- The bench fades a clear surface out within 0.6 mm of the camera (`clip.wesl` `nearPresence`: cornea, lens faces) so a camera
+  passing through it sees no step; no twin here, since no reference camera comes that close.
 - Bloom: the bench's bloom (the app's post pass, Passes > Bloom) has no twin here; compare against the reference with `bloom=0`.
 
 **Eevee** (`--engine eevee`, about 10 s) is a quick look, not the reference: Cycles stays the truth. The clear surfaces link

@@ -105,6 +105,9 @@ const FUNDUS_CURVATURE_MM: f32 = 12.7;
 const HEADLAMP_CONE_COS = vec2<f32>(cos(radians(55.0)), cos(radians(30.0)));
 // A surface nearer than the view's centre is brighter by inverse square, up to this.
 const HEADLAMP_MAX_GAIN: f32 = 4.0;
+// The globe is an integrating sphere: sclera and choroid scatter the lamp's light back round it,
+// so this share of it reaches a surface at any angle to the lamp, not by Lambert's cosine [S].
+const HEADLAMP_FILL_SHARE: f32 = 0.6;
 
 @group(0) @binding(5) var envCube: texture_cube<f32>;
 @group(0) @binding(6) var envSampler: sampler;
@@ -307,7 +310,8 @@ fn insideShare() -> f32 {
 }
 
 // The inside light's irradiance on a unit normal at `point`: a soft cone round the view axis from
-// the camera, inverse square relative to the view's centre, Lambert's cosine. Zero outside the eye.
+// the camera, inverse square relative to the view's centre, Lambert's cosine but for its fill
+// share. Zero outside the eye.
 fn headlampIrradiance(point: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
   let share = insideShare();
   if (share <= 0.0) {
@@ -322,7 +326,8 @@ fn headlampIrradiance(point: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
   let toLampDir = toLamp * inverseSqrt(reachSq);
   let cone = smoothstep(HEADLAMP_CONE_COS.x, HEADLAMP_CONE_COS.y, -dot(toLampDir, forward));
   let gain = min(centreMm * centreMm / reachSq, HEADLAMP_MAX_GAIN);
-  return vec3<f32>(share * HEADLAMP_IRRADIANCE * cone * gain * max(dot(normal, toLampDir), 0.0));
+  let facing = mix(max(dot(normal, toLampDir), 0.0), 1.0, HEADLAMP_FILL_SHARE);
+  return vec3<f32>(share * HEADLAMP_IRRADIANCE * cone * gain * facing);
 }
 
 fn scleraDiffuse(

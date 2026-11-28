@@ -15,6 +15,9 @@ export type EyeSubLayerDraw = {
   /** Its pipelines blend (`EyePipelineVariant.blended`): recorded after every opaque draw and the
    * cut face, so what it covers is already there. */
   readonly blended?: boolean;
+  /** Its surfaces where they fade out round the camera (clip.wesl `nearPresence`), blended:
+   * recorded after every other draw, since the camera is passing through them. */
+  readonly drawNear?: (pass: GPURenderPassEncoder) => void;
   /** True while a file its draws asked for is still on its way (the shot hook waits on it). */
   readonly loading?: () => boolean;
   readonly destroy: () => void;

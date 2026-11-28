@@ -52,6 +52,7 @@ CORNEA_INDEX = 1.376
 AQUEOUS_INDEX = 1.336
 TEAR_INDEX = 1.337
 LENS_INDEX = 1.386
+LENS_ABSORPTION_PER_MM = (0.002, 0.006, 0.03)  # lensBody.wesl: the young lens's yellow, R G B
 STROMA_INDEX = 1.40  # [M] against the aqueous it reflects ~0.02 %: the iris has no real specular
 LIMBUS_INNER_MM = 6.0
 LIMBUS_OUTER_MM = 6.75
@@ -1316,12 +1317,19 @@ def principled(g, label, at, albedo, roughness=0.5, ior=1.5):
     return bsdf
 
 
-def interface(name, ior, label):
-    """A clear surface between two media; ior = n(behind the normal) / n(in front of it)."""
+def interface(name, ior, label, absorption=None):
+    """A clear surface between two media; ior = n(behind the normal) / n(in front of it). An
+    `absorption` (1/mm, R G B) tints the medium behind the normal: Cycles absorbs density × (1 − colour)."""
     mat, g, surface = material(name)
     glass = g.add('ShaderNodeBsdfGlass', label, (500, 0))
     glass.inputs['IOR'].default_value, glass.inputs['Roughness'].default_value = ior, 0.0
     g.feed(surface, glass.outputs[0])
+    if absorption is not None:
+        density = max(absorption)
+        pigment = g.add('ShaderNodeVolumeAbsorption', 'Pigment', (500, -200))
+        pigment.inputs['Color'].default_value = (*(1 - a / density for a in absorption), 1)
+        pigment.inputs['Density'].default_value = density
+        g.feed(surface.node.inputs['Volume'], pigment.outputs[0])
     refracts(mat, g, surface)
     return mat
 
@@ -1481,33 +1489,60 @@ def tissue_bsdf(g, label, at, albedo, lobe, ior, film, anisotropy, height_mm, ta
 
 
 def fovea_capillaries(g, offset, around, psi, blood):
-    """retina.wesl foveaCapillaries: the fovea map's centreline distances as tubes of half-oxygenated
-    blood, crossed twice, faded at the scan's edge and with the camera's distance. A render samples
-    its pixels, so the shader's footprint terms (fade and widening) are left out."""
-    span_mm, range_um, mean_range_um, radius_um, edge_mm, near_mm = 2.8, 20.0, 8.0, (2.5, 4.5), (0.45, 1.38), (3.0, 8.0)
-    g.section('Fovea capillaries: tubes round the map\'s centrelines, near the pit and the camera')
+    """retina.wesl foveaCapillaries: each plexus read where the refracted view meets its depth
+    (tissueRay), the superficial vessels as tubes round their wall distance crossed at the slant
+    (half wider, half longer) and blurred by the tissue above, the deep sheet's chord and the mean
+    along the slanted path; half-oxygenated blood crossed twice, faded at the scan's edge and with
+    the camera's distance. A render samples its pixels, so the shader's footprint terms (fade and
+    widening) are left out, and Cycles picks no mip, so the deep sheet's added slant blur is too."""
+    span_mm, wall_um, radius_range_um, deep_range_um, mean_range_um, edge_mm, near_mm = 2.8, (-20.0, 24.0), 20.0, 8.0, 8.0, (0.45, 1.38), (3.0, 8.0)
+    superficial_um, deep_um, depth_ramp_mm, scatter_per_um, refraction, min_slant_cos = (35.0, 85.0), (70.0, 160.0), (0.1, 1.0), 0.06, 1.336 / 1.36, 0.5
+    g.section('Tissue ray: the view refracted into the retina (tangential part scaled), the slant capped')
+    geometry = g.add('ShaderNodeNewGeometry', 'Geometry (view)', (-2400, 1700))
+    incoming = g.add('ShaderNodeVectorTransform', 'Toward the camera, eye frame', (-2200, 1700), vector_type='VECTOR', convert_from='WORLD', convert_to='OBJECT')
+    g.feed(incoming.inputs[0], geometry.outputs['Incoming'])
+    view = vector(g, 'NORMALIZE', 'View (into the tissue)', (-2000, 1700), vector(g, 'SCALE', '− incoming', (-2100, 1750), incoming.outputs[0], scale=-1.0))
+    up = vector(g, 'NORMALIZE', 'Up (toward the centre)', (-2000, 1600), vector(g, 'SCALE', '− offset', (-2100, 1600), offset, scale=-1.0))
+    down = g.math('MULTIPLY', 'down = −view · up', (-1800, 1650), vector(g, 'DOT_PRODUCT', 'view · up', (-1900, 1650), view, up), -1.0)
+    across = vector(g, 'SCALE', 'Across, refracted', (-1600, 1700), vector(g, 'ADD', 'view + up · down', (-1700, 1700), view, vector(g, 'SCALE', 'up · down', (-1800, 1750), up, scale=down)), scale=refraction)
+    slant = g.math('SQRT', 'slant', (-1400, 1650), g.math('MAXIMUM', 'max(·, min²)', (-1500, 1650), g.math('SUBTRACT', '1 − across²', (-1550, 1600), 1.0, vector(g, 'DOT_PRODUCT', 'across²', (-1600, 1600), across, across)), min_slant_cos ** 2))
+    run_per_um = g.math('DIVIDE', 'uv per um of depth', (-1200, 1700), g.math('SIGN', 'sign(down)', (-1450, 1750), down), g.math('MULTIPLY', 'slant · 1000 · span', (-1300, 1650), slant, 1000.0 * span_mm))
+    run = vector(g, 'SCALE', 'Run per um', (-1100, 1700), vector(g, 'MULTIPLY', 'across x y', (-1200, 1850), across, (1, 1, 0)), scale=run_per_um)
+
+    g.section('Fovea vessels: each sheet read at its depth along the ray, near the pit and the camera')
     detail_map = image(RETINA_DIR / 'fovea_detail.png')
     detail_map.colorspace_settings.name = 'Non-Color'
     off_pit = g.math('MULTIPLY', 'Off the pit (mm)', (-2000, 1300), psi, vector(g, 'LENGTH', '|P − centre|', (-2200, 1300), offset))
     uv = vector(g, 'MULTIPLY_ADD', 'Fovea map uv', (-1800, 1400), around, g.math('DIVIDE', 'off pit / span', (-1800, 1250), off_pit, span_mm), (0.5, 0.5, 0))
-    tex = g.add('ShaderNodeTexImage', detail_map.name, (-1600, 1400), image=detail_map, extension='EXTEND')
-    g.feed(tex.inputs['Vector'], uv)
-    rgb = g.add('ShaderNodeSeparateXYZ', 'd superficial, d deep, share', (-1350, 1450))
-    g.feed(rgb.inputs[0], tex.outputs['Color'])
-    chords = []
-    for k, (d, s) in enumerate(((rgb.outputs['X'], rgb.outputs['Z']), (rgb.outputs['Y'], 0.5))):
-        y = 1500 - 200 * k
-        r = g.math('MULTIPLY_ADD', 'radius (um)', (-1150, y), s, radius_um[1] - radius_um[0], radius_um[0])
-        d_um = g.math('MULTIPLY', 'distance (um)', (-1150, y - 100), d, range_um)
-        inside = g.math('SUBTRACT', 'r² − d²', (-950, y), g.math('MULTIPLY', 'r²', (-1000, y + 50), r, r), g.math('MULTIPLY', 'd²', (-1000, y - 50), d_um, d_um))
-        chords.append(g.math('MULTIPLY', 'chord (um)', (-750, y), g.math('SQRT', '√', (-850, y), g.math('MAXIMUM', 'max(·, 0)', (-900, y), inside, 0.0)), 2.0))
+    ramp = smooth(g, 'Depth ramp', (-1600, 1900), off_pit, *depth_ramp_mm)
+    sheets = []
+    for k, (label, depth) in enumerate((('superficial', superficial_um), ('deep', deep_um))):
+        y = 1450 + 350 * k
+        depth_um = lerp(g, f'{label} depth (um)', (-1400, y + 100), depth[0], depth[1], ramp)
+        tex = g.add('ShaderNodeTexImage', f'{detail_map.name} ({label})', (-850, y), image=detail_map, extension='EXTEND')
+        g.feed(tex.inputs['Vector'], vector(g, 'MULTIPLY_ADD', f'{label} sheet uv', (-1000, y), run, depth_um, uv))
+        rgb = g.add('ShaderNodeSeparateXYZ', 'wall, deep chord, radius', (-650, y))
+        g.feed(rgb.inputs[0], tex.outputs['Color'])
+        sheets.append((depth_um, tex, rgb))
+    (surface_um, tex, rgb), (_, _, deep_rgb) = sheets
+    scatter = g.math('MULTIPLY', 'Scatter (um)', (-650, 1250), g.math('SUBTRACT', 'path past head-on', (-800, 1250), g.math('DIVIDE', 'depth / slant', (-950, 1250), surface_um, slant), surface_um), scatter_per_um)
+    r = g.math('MULTIPLY', 'radius (um)', (-450, 1500), rgb.outputs['Z'], radius_range_um)
+    wall = g.math('MULTIPLY_ADD', 'wall distance (um)', (-450, 1400), rgb.outputs['X'], wall_um[1] - wall_um[0], wall_um[0])
+    half = g.math('SQRT', '√slant', (-450, 1300), slant)
+    across_um = g.math('MULTIPLY', 'across (um)', (-250, 1400), g.math('MAXIMUM', 'distance (um)', (-300, 1450), g.math('ADD', 'wall + r', (-350, 1400), wall, r), 0.0), half)
+    r_sq = g.math('MULTIPLY', 'r²', (-300, 1550), r, r)
+    tube_sq = g.math('MAXIMUM', 'tube²', (-150, 1550), g.math('MULTIPLY_ADD', 'r² + scatter²', (-200, 1600), scatter, scatter, r_sq), 1e-6)
+    inside = g.math('SUBTRACT', 'tube² − across²', (-50, 1500), tube_sq, g.math('MULTIPLY', 'across²', (-100, 1400), across_um, across_um))
+    chord = g.math('MULTIPLY', 'chord (um)', (150, 1500), g.math('MULTIPLY', '2 √', (50, 1500), g.math('SQRT', '√', (0, 1500), g.math('MAXIMUM', 'max(·, 0)', (-25, 1450), inside, 0.0)), 2.0),
+                   g.math('DIVIDE', 'r² / (tube² √slant)', (50, 1350), r_sq, g.math('MULTIPLY', 'tube² √slant', (0, 1300), tube_sq, half)))
+    deep_minus_mean = g.math('MULTIPLY_ADD', 'deep − mean (um)', (-450, 1800), deep_rgb.outputs['Y'], deep_range_um, g.math('MULTIPLY', '− mean', (-500, 1700), tex.outputs['Alpha'], -mean_range_um))
     to_world = g.add('ShaderNodeVectorTransform', 'One mm, world', (-1350, 1000), vector_type='VECTOR', convert_from='OBJECT', convert_to='WORLD')
     to_world.inputs[0].default_value = (1.0, 0.0, 0.0)
     camera = g.add('ShaderNodeCameraData', 'Camera', (-1350, 850))
     camera_mm = g.math('DIVIDE', 'Camera distance (mm)', (-1150, 900), camera.outputs['View Distance'], vector(g, 'LENGTH', 'World units per mm', (-1150, 1000), to_world.outputs[0]))
     weight = g.math('MULTIPLY', 'weight', (-750, 1000), smooth(g, 'Edge fade', (-950, 1100), off_pit, edge_mm[1], edge_mm[0]), smooth(g, 'Near fade', (-950, 950), camera_mm, near_mm[1], near_mm[0]))
     # Both ways through the net, um to mm, less the local mean the photo already holds.
-    above_mean = g.math('MULTIPLY_ADD', 'chords − mean', (-600, 1350), tex.outputs['Alpha'], -mean_range_um, g.math('ADD', 'chords', (-700, 1400), chords[0], chords[1]))
+    above_mean = g.math('ADD', 'chords − mean', (300, 1350), chord, g.math('DIVIDE', 'along the slant', (200, 1700), deep_minus_mean, slant))
     column = g.math('MULTIPLY', 'Column, in and out (mm)', (-550, 1200), above_mean, g.math('MULTIPLY', '2 · weight / 1000', (-600, 1050), weight, 0.002))
     relative = 0.5 * (np.array(blood['oxy']) + np.array(blood['deoxy']))
     return vector(g, 'POWER', 'Capillary transmission', (-250, 1200), (math.e,) * 3, vector(g, 'SCALE', '−25/mm · relative · column', (-400, 1200), tuple(-25.0 * relative), scale=column))
@@ -1620,7 +1655,7 @@ def build_materials(sclera_group, k):
 
     # The cornea back's normals face the cornea (+z), the lens's face out into the aqueous.
     interface('cornea back', AQUEOUS_INDEX / CORNEA_INDEX, 'Cornea to aqueous')
-    interface('lens', LENS_INDEX / AQUEOUS_INDEX, 'Aqueous to lens cortex')
+    interface('lens', LENS_INDEX / AQUEOUS_INDEX, 'Aqueous to lens cortex', LENS_ABSORPTION_PER_MM)
 
     mat, g, surface = material('sclera outer')
     tissue = g.add('ShaderNodeGroup', 'Sclera surface', (500, 0), node_tree=sclera_group)

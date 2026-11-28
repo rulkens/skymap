@@ -39,7 +39,7 @@ fn retinaPatchHolds(point: vec3<f32>) -> bool {
 // retina map's reflectance there under the fovea's capillary net, exactly as the retina mesh round
 // it shades it (retinaFragment.wesl), so the disc top is the same tissue and only its shape is the
 // scan's: nothing steps at the rim. Two map reads, their mip from the pixel's footprint
-// (`footprintMm`) over the map's texel there, and the capillary map's.
+// (`footprintMm`) over the map's texel there, and the vessel map's two round the fovea.
 fn retinaPatchTop(point: vec3<f32>, footprintMm: f32) -> vec3<f32> {
   let chart = retinaChart(point);
   let mapTexelMm = 2.0 * EDGE_PSI_RAD * length(point - vec3<f32>(0.0, 0.0, CENTRE_Z_MM))

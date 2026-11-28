@@ -79,6 +79,7 @@ const MATERIAL_TWINS: ReadonlyArray<
     ],
   ],
   [`${SHADERS}optics.wesl`, ['ROLL_JOIN_SIN', 'PUPIL_EDGE_REACH_MM']],
+  [`${SHADERS}lensBody.wesl`, ['LENS_ABSORPTION_PER_MM']],
   [
     `${SHADERS}irisBackFragment.wesl`,
     [

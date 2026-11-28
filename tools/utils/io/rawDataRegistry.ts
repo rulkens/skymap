@@ -2357,7 +2357,7 @@ export const RAW_DATA = {
     kind: 'file',
     source: 'gitignored',
     description:
-      'The fovea’s capillary net for a close look, 1400² RGBA8 linear over 2.8 mm square on the pit, 2 um per texel: R, G = distance to the nearest superficial, deep capillary centreline over 20 um; B, A = that line’s flow share (all data). Traced from OCTA-500 subject 10334’s plexus flow (eye.retinaOct) plus a ring closing its GT_FAZ outline, by packages/eye-bench/scripts/buildFoveaDetail.py.',
+      'The fovea’s vessel net for a close look, 1400² RGBA8 linear over 2.8 mm square on the pit, 2 um per texel (all data): R = signed distance to the nearest superficial vessel wall over -20..12 um, B = that vessel’s radius over 20 um, G = the deep plexus’s blood chord (softened by the tissue above) over 8 um, A = the local mean capillary chord over 8 um. Smooth tubes traced from OCTA-500 subject 10334’s plexus flow and GT_LargeVessel (eye.retinaOct) plus a ring closing its GT_FAZ outline, by packages/eye-bench/scripts/buildFoveaDetail.py.',
     readme: 'eye.readme',
   },
   'eye.retinaOct': {

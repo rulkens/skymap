@@ -11,6 +11,7 @@
 
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
+import package::eye::clip::nearPresence;
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
 import package::eye::iris::PUPIL_RADIANCE;
@@ -41,9 +42,16 @@ const SCLERA_WHITE = vec3<f32>(0.70, 0.67, 0.62);
 const ANGLE_LIGHT_SHARE: f32 = 0.15;
 const ANGLE_TISSUE_ALBEDO = SCLERA_WHITE * ANGLE_LIGHT_SHARE * exp(-(LIMBUS_OUTER_MM - LIMBUS_INNER_MM) / SCLERA_DIFFUSION_MM);
 
+// Set per pipeline. Near the camera (clip.wesl `nearPresence`) the cornea fades out over the inner
+// parts' own draws, so passing through it brings them up rather than cutting from this trace to
+// them: the opaque pass shades it where it is wholly present, the near pass (blended, after every
+// other draw) where it fades.
+override NEAR_PASS: bool = false;
+
 @fragment
 fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
-  if (cutAway(in.positionMm, in.clip.xy)) {
+  let presence = nearPresence(in.positionMm);
+  if (cutAway(in.positionMm, in.clip.xy) || ((presence < 1.0) != NEAR_PASS)) {
     discard;
   }
   let normal = cutBevel(in.positionMm, normalize(in.normal));
@@ -83,5 +91,5 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
     let texel = textureSampleGrad(scleraMap, scleraSampler, scleraUv, scleraUvDx, scleraUvDy);
     opaque = scleraRadiance(in.positionMm, normal, normal, view, texel, footprintMm, spread, 1.0);
   }
-  return vec4<f32>(mix(clear, opaque, limbus), 1.0);
+  return vec4<f32>(mix(clear, opaque, limbus), 1.0) * presence;
 }

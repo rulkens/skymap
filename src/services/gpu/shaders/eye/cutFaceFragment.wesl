@@ -28,6 +28,7 @@ import package::eye::lensBody::SCATTER_ALBEDO;
 import package::eye::lensBody::ellipsoidSpan;
 import package::eye::lensBody::faceOpacity;
 import package::eye::lensBody::lensBackFace;
+import package::eye::lensBody::lensTransmission;
 import package::eye::optics::CORNEA_INDEX;
 import package::eye::optics::LENS_INDEX;
 import package::eye::optics::irisRestPoint;
@@ -248,10 +249,12 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   }
   var sight = Sight(SIGHT_NONE, in.positionMm, inward);
   var farFace = vec4<f32>(0.0);
+  var transmission = vec3<f32>(1.0);
   if (inLens) {
     let through = sightThroughLens(in.positionMm, inward, LENS_CENTRE, LENS_RADII);
     sight = through.sight;
     farFace = lensBackFace(through.exit, inward, through.outward, through.spanMm);
+    transmission = lensTransmission(through.spanMm);
   } else {
     let exit = corneaExit(in.positionMm, inward, depth, NOMINAL_THICKNESS_MM[shadedRow]);
     if (exit.leaves && exit.intoAir) {
@@ -262,7 +265,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   }
   let footprint = sightFootprint(sight);
   if (sight.kind != SIGHT_NONE) {
-    let seen = farFace.rgb + (1.0 - farFace.a) * sightRadiance(sight, footprint);
+    let seen = farFace.rgb + (1.0 - farFace.a) * transmission * sightRadiance(sight, footprint);
     clear = vec4<f32>(clear.rgb + (1.0 - clear.a) * seen, 1.0);
   }
   return mix(vec4<f32>(solid, 1.0), clear, clarity);

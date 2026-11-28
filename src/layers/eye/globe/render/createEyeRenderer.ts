@@ -54,6 +54,7 @@ import { createCiliaryDraw } from './subLayers/createCiliaryDraw';
 import { createIrisDraw } from './subLayers/createIrisDraw';
 import { createLensDraw } from './subLayers/createLensDraw';
 import { createRetinaLayersDraw } from './subLayers/createRetinaLayersDraw';
+import { retinaLayersDrawn } from '../utils/retinaOct/retinaLayersDrawn';
 import { createCutFaceDraw } from './createCutFaceDraw';
 import { drawEyeMesh } from '../utils/drawEyeMesh';
 
@@ -425,7 +426,10 @@ export function createEyeRenderer(
         ENV_LIGHT_OFFSET_FLOATS,
       );
     },
-    draw(pass: GPURenderPassEncoder, view: EyeView, flags: EyeDrawFlags = DEFAULT_FLAGS): void {
+    draw(pass: GPURenderPassEncoder, view: EyeView, asked: EyeDrawFlags = DEFAULT_FLAGS): void {
+      const flags = retinaLayersDrawn(asked.subLayers.retinaLayers, view.cameraPosMm)
+        ? { ...asked, subLayers: { ...asked.subLayers, retinaLayers: true } }
+        : asked;
       uniforms.set(view.viewProj, 0);
       uniforms.set(view.cameraPosMm, CAMERA_POS_OFFSET_FLOATS);
       uniforms[END_FADE_OFFSET_FLOATS] = flags.endFadeMm ?? EYE_END_FADE_MM;
@@ -466,9 +470,9 @@ export function createEyeRenderer(
       for (const mesh of walls) drawEyeMesh(pass, innerWallClearPipeline, mesh);
       for (const { draw } of drawn) if (draw.blended) draw.draw(pass, flags);
       if (cut) cutFace.drawClear(pass);
+      for (const { draw } of drawn) draw.drawNear?.(pass);
     },
-    loading: () =>
-      foveaDetail.loading() || subLayers.some(({ draw }) => draw.loading?.() ?? false),
+    loading: () => foveaDetail.loading() || subLayers.some(({ draw }) => draw.loading?.() ?? false),
     destroy(): void {
       for (const { draw } of subLayers) draw.destroy();
       foveaDetail.destroy();
