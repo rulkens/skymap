@@ -1,19 +1,22 @@
 // eye/cutFaceFragment.wesl — the solid tissue a cut exposes, read from the tissue map: the eye's
 // meridian section over (r from the optical axis, z), so a point on the plane maps to
 // (length(p.xy), p.z) (buildTissueMap.py; the eye as a solid of revolution). Each tissue's matte look
-// (`EYE_TISSUES`) carries its structure (tissueStructure.wesl); fluids are discarded so the hollow eye
-// shows through. Two reads: one nearest texel for the ids and its raw distance, one filtered for the
-// depth through the tissue and, within a texel of a border, the distance whose zero places the border
-// between texels (tissueMapProofs.py `sample`). With a rounded cut edge the rim leans (clip.wesl).
+// (`EYE_TISSUES`) carries its structure and the cut's relief (tissueStructure.wesl), lit as wet tissue
+// (tissue.wesl); fluids are discarded so the hollow eye shows through. Two reads: one nearest texel
+// for the ids and its raw distance, one filtered for the depth through the tissue and, within a texel
+// of a border, the distance whose zero places the border between texels (tissueMapProofs.py
+// `sample`). With a rounded cut edge the rim leans (clip.wesl).
 
 import package::eye::clip::bevelToward;
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
-import package::eye::light::diffuseIrradiance;
+import package::eye::tissue::Tissue;
+import package::eye::tissue::tissueRadiance;
+import package::eye::tissue::tissueRelief;
 import package::eye::tissueStructure::NOMINAL_THICKNESS_MM;
+import package::eye::tissueStructure::TISSUE_SURFACE;
 import package::eye::tissueStructure::TissueCoords;
-import package::eye::tissueStructure::tissueAlbedo;
-import package::lib::math::PI;
+import package::eye::tissueStructure::tissueSection;
 
 // Map layout and encoding (buildTissueMap.py, parity test): texel (col, row) centres at
 // r = (col + 0.5) T, z = Z_TOP - (row + 0.5) T; G is (byte - 128) / 127 of the distance range.
@@ -39,6 +42,8 @@ const LENS_NUCLEUS: u32 = 8u;
 // (buildTissueMap.py DEPTH_FACES, parity test). A face toward any other id is its inner one.
 const OUTER_NEIGHBOURS = array<u32, 13>(0x0u, 0x1u, 0x1u, 0x4u, 0x8u, 0x4u, 0x202u, 0x1e40u, 0x80u, 0x0u, 0x0u, 0x400u, 0x0u);
 const SIDE_NEIGHBOURS = array<u32, 13>(0x0u, 0x4u, 0x2u, 0x20u, 0x20u, 0x5au, 0x20u, 0x0u, 0x0u, 0x0u, 0x0u, 0xa0u, 0x0u);
+// The relief eases to the plane over this much of a border, so neither side's height steps there.
+const RELIEF_BORDER_MM: f32 = 0.02;
 
 // Per tissue id: linear albedo, and w = 1 while its face shows (`createCutFaceDraw`).
 struct CutFaceTissues {
@@ -98,16 +103,17 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let centreZ = select(GLOBE_CENTRE_Z_MM, LENS_CENTRE_Z_MM, inLens);
   let polarRad = atan2(axisMm, in.positionMm.z - centreZ);
   let alongMm = polarRad * select(GLOBE_ARC_RADIUS_MM, LENS_ARC_RADIUS_MM, inLens);
-  let coords = TissueCoords(depth, fwidth(depth), alongMm, fwidth(alongMm), axisMm, polarRad);
+  let radial = normalize(in.positionMm - vec3<f32>(0.0, 0.0, centreZ));
+  let coords = TissueCoords(depth, fwidth(depth), alongMm, axisMm, polarRad, in.positionMm, radial, pixelMm);
 
   if ((lowerWins && !showLower) || (!lowerWins && !showUpper)) {
     discard;
   }
   // The losing side of a border between two shown tissues keeps its flat look over its share.
-  let structured = tissueAlbedo(shaded, select(upperLook.rgb, lowerLook.rgb, lowerWins), coords);
-  var albedo = structured;
+  let section = tissueSection(shaded, select(upperLook.rgb, lowerLook.rgb, lowerWins), coords);
+  var albedo = section.albedo;
   if (showLower && showUpper) {
-    albedo = mix(select(structured, upperLook.rgb, lowerWins), select(lowerLook.rgb, structured, lowerWins), lowerCover);
+    albedo = mix(select(section.albedo, upperLook.rgb, lowerWins), select(lowerLook.rgb, section.albedo, lowerWins), lowerCover);
   }
   let towardCamera = dot(in.normal, eye.cameraPosMm - in.positionMm) > 0.0;
   var normal = select(-in.normal, in.normal, towardCamera);
@@ -119,8 +125,15 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let filteredInto = abs(signedDistanceMm(filtered.g));
   let rimMm = select(nearestInto, filteredInto, abs(filteredInto - nearestInto) < MAP_TEXEL_MM);
   if (select(!showLower, !showUpper, lowerWins)) {
-    let radial = normalize(in.positionMm - vec3<f32>(0.0, 0.0, centreZ));
     normal = bevelToward(normal, select(-radial, radial, outerFace), rimMm);
   }
-  return vec4<f32>(albedo / PI * diffuseIrradiance(in.positionMm, normal, vec3<f32>(0.0)), 1.0);
+  // The relief's normal from its height's screen derivatives: no pattern is evaluated twice.
+  let relief = tissueRelief(in.positionMm, normal, section.reliefMm * smoothstep(0.0, RELIEF_BORDER_MM, intoShaded));
+  let surface = TISSUE_SURFACE[shadedRow];
+  // The lobe stretches along the wall: in the plane, across the radial.
+  let along = cross(normal, radial);
+  let fibre = select(normal, normalize(along), dot(along, along) > 1e-6);
+  let tissue = Tissue(albedo, surface.x, surface.y, surface.z, surface.w, fibre);
+  let view = normalize(in.positionMm - eye.cameraPosMm);
+  return vec4<f32>(tissueRadiance(in.positionMm, normal, relief, view, tissue, length(fwidth(relief))), 1.0);
 }
