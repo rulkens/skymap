@@ -24,9 +24,16 @@ export function createEyeSlot(device: GPUDevice, options: EyeRendererOptions): E
     slot: createAssetSlot<EyeAssets, void>({
       name: 'eye',
       fetch: eyeFetcher,
-      commit: async ({ geometry, maps, retinaMaterial }) => {
+      commit: async ({ geometry, maps, retinaMaterial, blueNoiseMask }) => {
         renderer?.destroy(); // a reload commits again over a live renderer
-        renderer = createEyeRenderer(device, options, geometry, maps, retinaMaterial);
+        renderer = createEyeRenderer(
+          device,
+          options,
+          geometry,
+          maps,
+          retinaMaterial,
+          blueNoiseMask,
+        );
       },
       dispose: closeMaps,
       onRelease: (assets) => {

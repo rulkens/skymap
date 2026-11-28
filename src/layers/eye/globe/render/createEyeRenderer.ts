@@ -28,6 +28,10 @@ import type { EyeSubLayerFactory } from '../@types/subLayers/EyeSubLayerFactory'
 import type { EyeSubLayerId } from '../@types/subLayers/EyeSubLayerId';
 import type { EyePipelineVariant } from '../@types/subLayers/EyePipelineVariant';
 import type { EyeView } from '../@types/EyeView';
+import {
+  BLUE_NOISE_MASK_SIZE,
+  BLUE_NOISE_MASK_SLICES,
+} from '../../../../data/volume/blueNoiseMask';
 import { EYE_SUB_LAYERS } from '../data/eyeSubLayers.constant';
 import { EYE_CUT_EDGES } from '../data/cutFace/eyeCutEdges.constant';
 import { environmentIrradianceTerms } from '../utils/environmentIrradianceTerms';
@@ -86,6 +90,7 @@ export function createEyeRenderer(
   geometry: EyeGeometry,
   maps: EyeMaps,
   retinaMaterial: EyeRetinaMaterial,
+  blueNoiseMask: ArrayBuffer,
 ): EyeRenderer {
   const vertexModule = createShaderModuleWithDevLog(device, vertexCode, 'eye-vertex');
   const bindGroupLayout = device.createBindGroupLayout({
@@ -100,6 +105,7 @@ export function createEyeRenderer(
       { binding: 6, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
       { binding: 7, visibility: GPUShaderStage.FRAGMENT, texture: {} },
       { binding: 8, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+      { binding: 9, visibility: GPUShaderStage.FRAGMENT, texture: {} },
     ],
   });
   const layout = device.createPipelineLayout({
@@ -210,6 +216,21 @@ export function createEyeRenderer(
   const retinaMaterialTexture = mapTexture('eye-retina-material-map', maps.retinaMaterial);
   const retinaReliefTexture = mapTexture('eye-retina-relief-map', maps.retinaRelief, 'rgba8unorm');
 
+  // Only the cut's ghost edge reads it; the slices are stacked down the one 2D texture, as the
+  // density Layer's march reads them.
+  const blueNoiseTexture = device.createTexture({
+    label: 'eye-blue-noise-mask',
+    size: [BLUE_NOISE_MASK_SIZE, BLUE_NOISE_MASK_SIZE * BLUE_NOISE_MASK_SLICES],
+    format: 'r8unorm',
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+  });
+  device.queue.writeTexture(
+    { texture: blueNoiseTexture },
+    blueNoiseMask,
+    { bytesPerRow: BLUE_NOISE_MASK_SIZE },
+    [BLUE_NOISE_MASK_SIZE, BLUE_NOISE_MASK_SIZE * BLUE_NOISE_MASK_SLICES],
+  );
+
   const uniforms = new Float32Array(UNIFORM_BYTES / Float32Array.BYTES_PER_ELEMENT);
   const { irisMargin, lensFront } = geometry;
   // The roll's waist follows the pupil, so of the fitted torus only its height and tube stay.
@@ -273,6 +294,7 @@ export function createEyeRenderer(
         { binding: 6, resource: envSampler },
         { binding: 7, resource: retinaMaterialTexture.createView() },
         { binding: 8, resource: retinaReliefTexture.createView() },
+        { binding: 9, resource: blueNoiseTexture.createView() },
       ],
     });
   let bindGroup = bindGroupOf(placeholderCube);
@@ -368,6 +390,7 @@ export function createEyeRenderer(
       scleraTexture.destroy();
       retinaMaterialTexture.destroy();
       retinaReliefTexture.destroy();
+      blueNoiseTexture.destroy();
       placeholderCube.destroy();
       environmentTexture?.destroy();
     },

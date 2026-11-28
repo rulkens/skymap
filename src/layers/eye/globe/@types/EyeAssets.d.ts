@@ -7,4 +7,6 @@ export type EyeAssets = {
   readonly geometry: EyeGeometry;
   readonly maps: EyeMaps;
   readonly retinaMaterial: EyeRetinaMaterial;
+  /** The shared blue-noise mask's r8 bytes (`BLUE_NOISE_MASK_*`), read by the cut's ghost edge. */
+  readonly blueNoiseMask: ArrayBuffer;
 };
