@@ -151,7 +151,7 @@ export const DATA_FAMILIES: readonly DataFamily[] = [
     label: 'eye-map',
     dir: 'eye',
     fileName:
-      /^(?:iris-polar-relief|sclera-disc|nerve-sheath|retina-material|retina-relief|tissue-map)\.png$/,
+      /^(?:iris-polar-relief|sclera-disc|nerve-sheath|retina-material|retina-relief|retina-oct-flow|tissue-map)\.png$/,
     transport: 'wrangler',
     // PNG: already deflated.
     gzipOnWire: false,

@@ -2,7 +2,8 @@ import type { VolumePyramidFormat } from '../../../../../@types/data/volume/Volu
 import type { EyeRetinaOctLevelFile } from './EyeRetinaOctLevelFile';
 
 /** `eye/retina-oct.json`, written by tools/eye/bakeRetinaOct.ts: how to place and decode the
- *  retina's OCT layers (`layers.file`) and its flattened cross-section volume (`volume.levels`). */
+ *  retina's OCT layers (`layers.file`), its flattened cross-section volume (`volume.levels`) and
+ *  its capillary flow maps (`flow.file`, on the volume's x y grid). */
 export type EyeRetinaOct = {
   readonly subject: number;
   readonly eye: 'OD';
@@ -38,5 +39,12 @@ export type EyeRetinaOct = {
       readonly dims: readonly [number, number, number];
       readonly files: Readonly<Record<VolumePyramidFormat, EyeRetinaOctLevelFile>>;
     }[];
+  };
+  readonly flow: {
+    readonly file: string;
+    /** What R and G hold; B is 0, A is 255. */
+    readonly channels: readonly [string, string];
+    readonly value: string;
+    readonly tails: string;
   };
 };

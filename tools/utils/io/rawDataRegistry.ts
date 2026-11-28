@@ -2349,7 +2349,7 @@ export const RAW_DATA = {
     kind: 'directory',
     source: 'gitignored',
     description:
-      'OCTA-500 subject 10334 around the fovea: oct-10334-flat.npy (f32 [160, 300, 300], the OCT flattened to Bruch’s membrane and denoised), oct-10334-layers.npy (f32 [6, 304, 304] fractional rows: six smoothed boundaries, BM last and also the flattening reference) and oct-10334.json (geometry). Produced from data/raw/eye/octa500/extracted by packages/eye-bench/scripts/buildRetinaOct.py.',
+      'OCTA-500 subject 10334 around the fovea: oct-10334-flat.npy (f32 [160, 300, 300], the OCT flattened to Bruch’s membrane and denoised), oct-10334-layers.npy (f32 [6, 304, 304] fractional rows: six smoothed boundaries, BM last and also the flattening reference), oct-10334-flow.npy (f32 [2, 300, 300], the superficial and deep capillary plexus flow shares from the OCTA volume, on the flattened volume’s grid) and oct-10334.json (geometry). Produced from data/raw/eye/octa500/extracted by packages/eye-bench/scripts/buildRetinaOct.py.',
     readme: 'eye.readme',
   },
   'eye.env': {

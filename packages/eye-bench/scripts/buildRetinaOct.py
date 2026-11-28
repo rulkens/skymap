@@ -2,11 +2,13 @@
 """buildRetinaOct.py: the retina's OCT scan around the fovea, flattened and denoised, for build-eye.
 
 In: OCTA-500 subject 10334 (data/raw/eye/octa500/extracted, layout in NOTES.md there): 304 B-scans
-of 304 A-scans x 640 rows, and its six GT_Layers boundaries. Out, in data/raw/eye/octa500/derived/:
-oct-<id>-flat.npy (f32 [depth, B-scan, A-scan], 160 x 300 x 300, codes 0..255, flattened to the
-smoothed BM), oct-<id>-layers.npy (f32 [6, 304, 304] fractional rows: the six boundaries smoothed,
-the last, BM, also the flattening reference), oct-<id>.json (geometry). tools/eye/bakeRetinaOct.ts encodes and ships them. Python because the
-denoise needs scipy and scikit-image (non-local means): python3 -I <this> [--selftest]
+of 304 A-scans x 640 rows, its OCTA flow volume, six GT_Layers boundaries and GT_FAZ / GT_LargeVessel.
+Out, in data/raw/eye/octa500/derived/: oct-<id>-flat.npy (f32 [depth, B-scan, A-scan], 160 x 300 x 300,
+codes 0..255, flattened to the smoothed BM), oct-<id>-layers.npy (f32 [6, 304, 304] fractional rows:
+the six boundaries smoothed, the last, BM, also the flattening reference), oct-<id>-flow.npy (f32 [2,
+300, 300], the superficial and deep plexus flow, 0..1, on the volume's grid), oct-<id>.json (geometry).
+tools/eye/bakeRetinaOct.ts encodes and ships them. Python because the denoise needs scipy and
+scikit-image (non-local means): python3 -I <this> [--selftest]
 """
 import argparse
 import json
@@ -26,6 +28,18 @@ VITREOUS_CODE = 68  # the scan's background level (NOTES.md), fills rows outside
 # 30 um: takes most of the labels' 3.125 um row steps off (1 px left terraces in a shaded relief);
 # the pit's curvature is gentle at that scale, so the boundaries stay on their edges.
 BOUNDARY_SMOOTH_PX = 3.0
+# The two capillary plexuses, as slabs between boundaries (indices into the six): superficial ILM to
+# IPL|INL, deep IPL|INL to OPL (the usual SCP / DCP split). Below OPL the flow is projection only.
+SLABS = ((0, 1), (1, 2))
+# Flow share 0 = the FAZ's median (avascular: the noise floor), 1 = this percentile off the FAZ [M].
+FLOW_TOP_PERCENTILE = 99.5
+# Projection tails: the superficial map's excess over its median in this window (250 um, wider than
+# the largest vessel here) is what casts them; subtracted from the deep map, scaled so the deep map's
+# mean on GT_LargeVessel equals its mean off it (cheap slab subtraction) [M].
+TAIL_BACKGROUND_PX = 25
+# The large vessels (GT_LargeVessel, grown this many px) leave the superficial map: the retina map
+# under the patch already draws its photo's own, and the scan's would stop at the disc's edge [M].
+LARGE_VESSEL_GROW_PX = 1
 
 
 def sample_rows(vol, rows, fill):
@@ -84,11 +98,38 @@ def smooth_boundaries(layer):
     return np.maximum.accumulate(s, axis=0)
 
 
+def slab_mean(vol, top, bottom):
+    """vol [B, row, A] averaged over rows [top, bottom) per column, rows fractional ([B, A]): each row
+    weighs its overlap with the slab, so a smoothed boundary does not step the map at whole rows."""
+    d = np.arange(vol.shape[1], dtype=np.float64)[None, :, None]
+    w = np.clip(np.minimum(d + 1, bottom[:, None, :]) - np.maximum(d, top[:, None, :]), 0, 1)
+    return (vol * w).sum(1) / np.maximum(w.sum(1), 1e-6)
+
+
+def flow_maps(octa, boundaries, faz, large):
+    """The superficial and deep plexus as shares of flow, [2, B, A], the deep one with the superficial
+    vessels' projection tails taken off (TAIL_BACKGROUND_PX), the superficial one without its large
+    vessels (LARGE_VESSEL_GROW_PX); returns the maps and the tail scale."""
+    from scipy import ndimage as ndi
+    sup, deep = (slab_mean(octa, boundaries[a], boundaries[b]) for a, b in SLABS)
+    excess = np.maximum(sup - ndi.median_filter(sup, TAIL_BACKGROUND_PX), 0)
+    off = ~large & ~faz
+    tail = (deep[large].mean() - deep[off].mean()) / (excess[large].mean() - excess[off].mean())
+    deep = deep - tail * excess
+    shares = [np.clip((m - np.median(m[faz])) / (np.percentile(m[~faz], FLOW_TOP_PERCENTILE) - np.median(m[faz])), 0, 1)
+              for m in (sup, deep)]
+    shares[0] = np.where(ndi.binary_dilation(large, iterations=LARGE_VESSEL_GROW_PX), 0, shares[0])
+    return np.stack(shares), tail
+
+
 def build():
     import scipy.io
     from PIL import Image
-    folder = OCTA / f'vol/OCTA_3mm/OCT/{SUBJECT}'
-    vol = np.stack([np.asarray(Image.open(folder / f'{n}.bmp').convert('L')) for n in range(1, 305)])
+    read = lambda kind: np.stack([np.asarray(Image.open(OCTA / f'vol/OCTA_3mm/{kind}/{SUBJECT}/{n}.bmp').convert('L'))
+                                  for n in range(1, 305)])
+    # En-face labels are transposed against the volume (NOTES.md): .T gives [B-scan, A-scan].
+    label = lambda kind: np.asarray(Image.open(OCTA / f'Label/{kind}/{SUBJECT}.bmp').convert('L')).T > 127
+    vol = read('OCT')
     layer = scipy.io.loadmat(OCTA / f'Label/GT_Layers/{SUBJECT}.mat')['Layer'].astype(np.int64)
     if vol.shape != (304, 640, 304) or layer.shape != (6, 304, 304):
         raise SystemExit(f'unexpected shapes: volume {vol.shape}, layers {layer.shape}')
@@ -100,12 +141,20 @@ def build():
     c = slice(CROP, 304 - CROP)
     flat = flatten(vol, bm, VITREOUS_CODE)[c, :, c]
     den = denoise(flat)
+    flow, tail = flow_maps(read('OCTA').astype(np.float64), boundaries, label('GT_FAZ'), label('GT_LargeVessel'))
     OUT.mkdir(parents=True, exist_ok=True)
     np.save(OUT / f'oct-{SUBJECT}-flat.npy', np.ascontiguousarray(den.transpose(1, 0, 2)))
     np.save(OUT / f'oct-{SUBJECT}-layers.npy', boundaries.astype(np.float32))
+    np.save(OUT / f'oct-{SUBJECT}-flow.npy', np.ascontiguousarray(flow[:, c, c].astype(np.float32)))
     meta = dict(subject=SUBJECT, bscans=304, ascans=304, scanRows=640, bmFlatRow=BM_FLAT_ROW, depth=DEPTH,
                 crop=CROP, vitreousCode=VITREOUS_CODE, thickestRows=thickest, boundarySmoothPx=BOUNDARY_SMOOTH_PX,
-                denoise='f2: registered 5-B-scan mean (+-3 rows), lateral Gaussian sigma 1.5 px, non-local means h 0.03 (patch 5, distance 6)')
+                denoise='f2: registered 5-B-scan mean (+-3 rows), lateral Gaussian sigma 1.5 px, non-local means h 0.03 (patch 5, distance 6)',
+                flowSlabs=[list(s) for s in SLABS],
+                flow=f'OCTA mean over each slab (rows weighed by their overlap with it); share 0 = the FAZ median, '
+                     f'1 = the {FLOW_TOP_PERCENTILE}th percentile off the FAZ',
+                flowTails=f'deep minus {tail:.3f} x the superficial map\'s excess over its {TAIL_BACKGROUND_PX} px median '
+                          '(slab subtraction, scaled so the deep mean on GT_LargeVessel equals the mean off it); '
+                          f'superficial zero on GT_LargeVessel grown {LARGE_VESSEL_GROW_PX} px (capillaries only)')
     (OUT / f'oct-{SUBJECT}.json').write_text(json.dumps(meta, indent=2) + '\n')
     print(f'buildRetinaOct: wrote {OUT} (flat {den.shape[::-1]}, codes {den.min():.1f}..{den.max():.1f}, thickest {thickest} rows)')
 
@@ -125,6 +174,9 @@ def selftest():
     held = back >= 0
     assert np.allclose(back[held], vol[held]), 'unflatten moved rows'
     assert np.all(np.abs(held.sum(1) - DEPTH) <= 1), 'a column lost rows'
+    rows = np.broadcast_to(np.arange(nr, dtype=np.float64)[None, :, None] + 0.5, (nb, nr, na))  # row centres
+    top, bottom = np.full((nb, na), 10.25), np.full((nb, na), 20.75)
+    assert np.allclose(slab_mean(rows, top, bottom), 15.5), 'slab mean is not the slab\'s centre'
     print('buildRetinaOct selftest: ok')
 
 

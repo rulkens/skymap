@@ -1,4 +1,4 @@
-/** `oct-<id>.json`, the geometry buildRetinaOct.py writes beside its two `.npy` files. */
+/** `oct-<id>.json`, the geometry buildRetinaOct.py writes beside its three `.npy` files. */
 export type RetinaOctDerived = {
   readonly subject: number;
   readonly bscans: number;
@@ -11,4 +11,8 @@ export type RetinaOctDerived = {
   readonly thickestRows: number;
   readonly boundarySmoothPx: number;
   readonly denoise: string;
+  /** Each flow map's slab, as [top, bottom] boundary indices. */
+  readonly flowSlabs: readonly (readonly [number, number])[];
+  readonly flow: string;
+  readonly flowTails: string;
 };

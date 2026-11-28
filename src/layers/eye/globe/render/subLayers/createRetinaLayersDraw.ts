@@ -13,6 +13,7 @@ import {
   EYE_RETINA_PATCH_RADIUS_MM,
   EYE_RETINA_PATCH_RIM_TUCK_MM,
 } from '../../data/retinaOct/eyeRetinaPatchDisc.constants';
+import { loadRetinaOctFlow } from '../../load/loadRetinaOctFlow';
 import { loadRetinaOctVolume } from '../../load/loadRetinaOctVolume';
 import { drawEyeMesh } from '../../utils/drawEyeMesh';
 import { retinaMapConstants } from '../../utils/retinaMapConstants';
@@ -26,9 +27,9 @@ const WALL_RADIUS_MM = RETINA_SEMI_AXIS_EQ_MM ** 2 / RETINA_SEMI_AXIS_Z_MM;
 
 /** The retina's layers round the fovea from the OCT scan, a solid at true scale shaded from the
  * scan itself (shaders/eye/retinaLayersFragment.wesl): one two-sided draw, band codes on the
- * eye pipeline's third vertex buffer, the scan volume in its own group 1. The volume (7-16 MB) is
- * fetched on the first draw, so only a view that switches the sub-layer on pays for it; until it
- * lands a 1-texel stand-in is bound and the bands draw flat. */
+ * eye pipeline's third vertex buffer, the scan volume and its capillary flow maps in its own group
+ * 1. Both (7-16 MB, 0.2 MB) are fetched on the first draw, so only a view that switches the
+ * sub-layer on pays for them; until each lands a 1-texel stand-in is bound (flat bands, no vessels). */
 export function createRetinaLayersDraw({
   device,
   geometry,
@@ -76,6 +77,7 @@ export function createRetinaLayersDraw({
     entries: [
       { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension: '3d' } },
       { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+      { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: {} },
     ],
   });
   const sampler = device.createSampler({
@@ -84,44 +86,60 @@ export function createRetinaLayersDraw({
     minFilter: 'linear',
     mipmapFilter: 'linear',
   });
-  const standIn = device.createTexture({
-    label: 'eye-retina-oct-stand-in',
-    size: [1, 1, 1],
-    dimension: '3d',
-    format: 'r8unorm',
-    usage: GPUTextureUsage.TEXTURE_BINDING,
-  });
-  const scanGroupOf = (texture: GPUTexture): GPUBindGroup =>
+  // 1-texel stand-ins until the loads land: the shader reads the volume's as "no scan" (flat
+  // bands), the flow's zero as no vessels.
+  const standIns = {
+    volume: device.createTexture({
+      label: 'eye-retina-oct-stand-in',
+      size: [1, 1, 1],
+      dimension: '3d',
+      format: 'r8unorm',
+      usage: GPUTextureUsage.TEXTURE_BINDING,
+    }),
+    flow: device.createTexture({
+      label: 'eye-retina-oct-flow-stand-in',
+      size: [1, 1],
+      format: 'rg8unorm',
+      usage: GPUTextureUsage.TEXTURE_BINDING,
+    }),
+  };
+  const bound = { ...standIns };
+  const scanGroupOf = (): GPUBindGroup =>
     device.createBindGroup({
       label: 'eye-retina-oct-group',
       layout: scanLayout,
       entries: [
-        { binding: 0, resource: texture.createView({ dimension: '3d' }) },
+        { binding: 0, resource: bound.volume.createView({ dimension: '3d' }) },
         { binding: 1, resource: sampler },
+        { binding: 2, resource: bound.flow.createView() },
       ],
     });
-  let scanGroup = scanGroupOf(standIn);
-  let volume: GPUTexture | null = null;
+  let scanGroup = scanGroupOf();
   let loading: AbortController | null = null;
-  let settled = false;
-  // One attempt: a failed load keeps the flat bands rather than refetching every frame.
+  let pending = 0;
+  // One attempt each: a failed load keeps its stand-in rather than refetching every frame.
   const startLoading = (): AbortController => {
     const controller = new AbortController();
-    loadRetinaOctVolume(device, oct, controller.signal).then(
-      (texture) => {
-        settled = true;
-        if (controller.signal.aborted) {
-          texture.destroy(); // destroyed while the last write settled
-          return;
-        }
-        volume = texture;
-        scanGroup = scanGroupOf(texture);
-      },
-      (error: unknown) => {
-        settled = true;
-        if (!controller.signal.aborted) console.warn('eye: retina OCT volume', error);
-      },
-    );
+    const land = (slot: keyof typeof bound, load: Promise<GPUTexture>): void => {
+      pending++;
+      load.then(
+        (texture) => {
+          pending--;
+          if (controller.signal.aborted) {
+            texture.destroy(); // destroyed while the last write settled
+            return;
+          }
+          bound[slot] = texture;
+          scanGroup = scanGroupOf();
+        },
+        (error: unknown) => {
+          pending--;
+          if (!controller.signal.aborted) console.warn(`eye: retina OCT ${slot}`, error);
+        },
+      );
+    };
+    land('volume', loadRetinaOctVolume(device, oct, controller.signal));
+    land('flow', loadRetinaOctFlow(device, oct, controller.signal));
     return controller;
   };
   const layersPipeline = pipeline(
@@ -144,11 +162,12 @@ export function createRetinaLayersDraw({
     },
     meshes: [mesh],
     twoSided: true,
-    loading: () => loading !== null && !settled,
+    loading: () => loading !== null && pending > 0,
     destroy() {
       loading?.abort();
-      volume?.destroy();
-      standIn.destroy();
+      for (const texture of new Set([...Object.values(bound), ...Object.values(standIns)])) {
+        texture.destroy();
+      }
       bandBuffer.destroy();
       for (const buffer of mesh.buffers) buffer.destroy();
     },

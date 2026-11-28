@@ -3,6 +3,13 @@
 // either side of it, so one two-sided draw shows the solid's outside and, through a cut, the band
 // the cut plane passes through; the scan says how milky each point of its band is.
 
+import package::eye::retina::DEOXY_B;
+import package::eye::retina::DEOXY_G;
+import package::eye::retina::DEOXY_R;
+import package::eye::retina::OXY_B;
+import package::eye::retina::OXY_G;
+import package::eye::retina::OXY_R;
+
 // Band colours where the scan is brightest, linear, from `EYE_RETINA_OCT_BANDS`.
 override BAND_0_R: f32 = 0.5;
 override BAND_0_G: f32 = 0.5;
@@ -44,6 +51,20 @@ override WALL_CENTRE_Z_MM: f32 = 0.0;
 // the volume lands.
 @group(1) @binding(0) var scanVolume: texture_3d<f32>;
 @group(1) @binding(1) var scanSampler: sampler;
+// The capillary plexuses' OCTA flow share on the volume's x y grid: R the superficial plexus, which
+// lies in band 0, G the deep, in band 1 (the bake checks the slabs); a zero stand-in until it lands.
+@group(1) @binding(2) var flowMap: texture_2d<f32>;
+
+// OCTA saturates, so a capillary's share overstates its blood: the blood column through a slab is
+// the share to FLOW_GAMMA times the column at share 1, the widest superficial vessel here (~100 um)
+// and a dense deep capillary tangle (~15 um) [M]; over this scan's median slab depths, 38 and 19
+// rows [S], a section's lumen share. Blood absorbs 25 /mm in green [S, oxy-Hb at 540-560 nm in
+// 150 g/L blood, Prahl, rounded], red and blue in the retina map's ratios, half oxygenated [M].
+const FLOW_GAMMA: f32 = 2.2;
+const FULL_COLUMN_MM = vec2<f32>(0.1, 0.015);
+const SLAB_DEPTH_MM = vec2<f32>(0.119, 0.06);
+const BLOOD_GREEN_PER_MM: f32 = 25.0;
+const CAPILLARY_OXYGENATION: f32 = 0.5;
 
 // The code is log backscatter; FLAT_SCATTER stands in for its readings until the volume lands.
 const FLAT_SCATTER: f32 = 0.5;
@@ -127,6 +148,21 @@ fn scanCode(texel: vec3<f32>, lod: f32) -> f32 {
   return textureSampleLevel(scanVolume, scanSampler, (texel + 0.5) / size, lod).r * 255.0;
 }
 
+// The blood column (mm) through each plexus's slab at `texel`, superficial then deep: one read, its
+// mip from the axial `lod` moved to the map's lateral pitch.
+fn capillaryColumnMm(texel: vec3<f32>, lod: f32) -> vec2<f32> {
+  let size = vec2<f32>(textureDimensions(flowMap));
+  let lateralLod = max(lod - log2(SCAN_PX_MM / SCAN_ROW_MM), 0.0);
+  let share = textureSampleLevel(flowMap, scanSampler, (texel.xy + 0.5) / size, lateralLod).rg;
+  return pow(share, vec2<f32>(FLOW_GAMMA)) * FULL_COLUMN_MM;
+}
+
+// What blood lets through over `columnMm` of it, per channel.
+fn bloodTransmittance(columnMm: f32) -> vec3<f32> {
+  let relative = mix(vec3<f32>(DEOXY_R, DEOXY_G, DEOXY_B), vec3<f32>(OXY_R, OXY_G, OXY_B), CAPILLARY_OXYGENATION);
+  return exp(-BLOOD_GREEN_PER_MM * relative * columnMm);
+}
+
 // What the macular pigment lets through at `texel` over `passes` crossings of its layer.
 fn macularTransmittance(texel: vec3<f32>, passes: f32) -> vec3<f32> {
   let eccentricity = length(texel.xy - vec2<f32>(SCAN_PIT_X, SCAN_PIT_Y)) * SCAN_PX_MM / MACULAR_RADIUS_MM;
@@ -135,7 +171,9 @@ fn macularTransmittance(texel: vec3<f32>, passes: f32) -> vec3<f32> {
 }
 
 // A band's tissue at `texel`, as a section or a side wall shows it: the scan's code, sharpened
-// against its local mean (two reads), carried from the band's dark end to its colour.
+// against its local mean (two reads), carried from the band's dark end to its colour. In the two
+// plexus bands a third read: the flow map has no depth, so its lumens fill the band's column at
+// their blood share of it.
 fn bandAlbedoAt(band: u32, texel: vec3<f32>, lod: f32) -> vec3<f32> {
   let code = scanCode(texel, lod);
   var reflectance = FLAT_SCATTER;
@@ -150,6 +188,9 @@ fn bandAlbedoAt(band: u32, texel: vec3<f32>, lod: f32) -> vec3<f32> {
     albedo = bandAlbedo(band) * mix(RPE_SPREAD.x, RPE_SPREAD.y, reflectance);
   } else if (band == CHOROID_BAND) {
     albedo = mix(LUMEN_ALBEDO, bandAlbedo(band), stroma);
+  } else if (band < 2u) {
+    let lumen = clamp(capillaryColumnMm(texel, lod) / SLAB_DEPTH_MM, vec2<f32>(0.0), vec2<f32>(1.0));
+    albedo = mix(albedo, LUMEN_ALBEDO, select(lumen.y, lumen.x, band == 0u));
   }
   return select(albedo, albedo * macularTransmittance(texel, SECTION_MACULAR_PASSES), band < MACULAR_BANDS);
 }

@@ -5,7 +5,8 @@
 // from inside a band, which only a cut allows, a face stands for the band's section in the cut
 // plane: the scan at the plane point, the plane's normal, at the plane along the ray (back-face
 // capping), so the stack reads as a flat cut and wins over the cut face drawn into the same plane
-// later. Two volume reads, a band's code and its local mean; from the vitreous two map reads.
+// later. Two volume reads, a band's code and its local mean, and the flow map in the two plexus
+// bands; from the vitreous two map reads and the flow map.
 
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;

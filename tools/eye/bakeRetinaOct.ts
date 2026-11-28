@@ -2,11 +2,15 @@
  * bakeRetinaOct — the retina's OCT scan (OCTA-500, from buildRetinaOct.py's derived files) as
  * `eye/retina-oct-layers.r16` (six 304² uint16 boundary depth maps), the flattened, denoised volume as
  * three mips in each volume-pyramid format (`retina-oct.<format>.L<mip>.bin`, headerless blocks,
- * z-slices en face) and `eye/retina-oct.json`, which says how to place, decode and un-flatten them.
+ * z-slices en face), the two capillary plexuses' flow as `retina-oct-flow.png` (R superficial, G
+ * deep, on the volume's x y grid; mips made on the GPU, as for the retina maps) and
+ * `eye/retina-oct.json`, which says how to place, decode and un-flatten them.
  * The pit centre comes from the relief bake's sidecar, so the layers land on the relief's pit.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import sharp from 'sharp';
 
 import type { Vec3 } from '../../packages/shared/src/@types/math/Vec3';
 import type { VolumePyramidFormat } from '../../src/@types/data/volume/VolumePyramidFormat';
@@ -17,6 +21,7 @@ import type { EyeRetinaOctLevelFile } from '../../src/layers/eye/globe/@types/re
 import { readNpy } from '../parsers/npyReader';
 import { blockAlignedLevel } from '../utils/eye/blockAlignedLevel';
 import { encodeOctLayerCodes } from '../utils/eye/encodeOctLayerCodes';
+import { encodeRgbaPngLossless } from '../utils/eye/encodeRgbaPngLossless';
 import { halveOctVolume } from '../utils/eye/halveOctVolume';
 import { padSlicesToBlocks } from '../utils/eye/padSlicesToBlocks';
 import { rawDataPath } from '../utils/io/rawDataRegistry';
@@ -105,6 +110,28 @@ export async function bakeRetinaOct(): Promise<Record<string, Buffer> | null> {
     levels.push({ dims: level.dims, files });
   }
 
+  // The shader reads flow channel c inside band c, the band between boundaries c and c + 1.
+  if (derived.flowSlabs.some(([top, bottom], c) => top !== c || bottom !== c + 1)) {
+    throw new Error(`flow slabs ${JSON.stringify(derived.flowSlabs)} are not bands 0 and 1`);
+  }
+  const flow = npy(`${stem}-flow.npy`);
+  if (flow.shape.join('x') !== `2x${side}x${side}`) {
+    throw new Error(`flow shape ${flow.shape.join('x')}`);
+  }
+  const shares = toR8(flow.values.map((share) => share * 255));
+  const texels = side * side;
+  const rgba = Buffer.alloc(texels * 4);
+  for (let i = 0; i < texels; i++) {
+    rgba[4 * i] = shares[i]!;
+    rgba[4 * i + 1] = shares[texels + i]!;
+    rgba[4 * i + 3] = 255;
+  }
+  out['retina-oct-flow.png'] = await encodeRgbaPngLossless(
+    await sharp(rgba, { raw: { width: side, height: side, channels: 4 } })
+      .png()
+      .toBuffer(),
+  );
+
   const sidecar: EyeRetinaOct = {
     subject: derived.subject,
     eye: 'OD',
@@ -151,6 +178,15 @@ export async function bakeRetinaOct(): Promise<Record<string, Buffer> | null> {
       vitreousCode: derived.vitreousCode,
       denoise: derived.denoise,
       levels,
+    },
+    flow: {
+      file: 'retina-oct-flow.png',
+      channels: [
+        'superficial capillary plexus: ILM to IPL/INL (band 0)',
+        'deep capillary plexus: IPL/INL to OPL (band 1)',
+      ],
+      value: `OCTA flow share, unorm, texel (x, y) = volume voxel (x, y); ${derived.flow}`,
+      tails: derived.flowTails,
     },
   };
   out['retina-oct.json'] = Buffer.from(`${JSON.stringify(sidecar, null, 2)}\n`);

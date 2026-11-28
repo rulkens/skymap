@@ -41,6 +41,7 @@ const TRACKED: [string, typeof GALAXY][] = [
   ['eye/retina-material.json', EYE_MAP_SIDECAR],
   ['eye/retina-oct.a3f19c2e.json', EYE_MAP_SIDECAR],
   ['eye/retina-oct-layers.r16', EYE_OCT],
+  ['eye/retina-oct-flow.a3f19c2e.png', EYE_MAP],
   ['eye/retina-oct.astc6.L0.a3f19c2e.bin', EYE_OCT],
   ['eye/retina-oct.r8.L2.bin', EYE_OCT],
   ['eye/env/environments.json', EYE_ENV],
