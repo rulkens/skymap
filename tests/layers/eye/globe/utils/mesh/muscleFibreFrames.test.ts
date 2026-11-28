@@ -28,6 +28,7 @@ function tube(node: string, material: string, uFrom: number, uTo: number): EyeSu
     positions: Float32Array.from(positions),
     normals: new Float32Array(positions.length),
     uvs: Float32Array.from(uvs),
+    occlusion: null,
     indices: new Uint32Array(0),
   };
 }

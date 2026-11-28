@@ -11,9 +11,10 @@
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
 import package::eye::io::eye;
-import package::eye::io::EyeVertexOut;
+import package::eye::io::EyeOccludedVertexOut;
 import package::eye::iris::irisSampler;
 import package::eye::light::EYE_CENTRE_MM;
+import package::eye::light::ambientOcclusion;
 import package::eye::light::scleraDiffuse;
 import package::eye::sclera::ROUGHNESS_PER_SPREAD;
 import package::eye::sclera::scleraReliefNormal;
@@ -59,7 +60,7 @@ fn seamless(slope: f32, slopeTurned: f32) -> f32 {
 }
 
 @fragment
-fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
+fn fs(in: EyeOccludedVertexOut) -> @location(0) vec4<f32> {
   if (cutAway(in.positionMm, in.clip.xy)) {
     discard;
   }
@@ -81,6 +82,8 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let dry = smoothstep(SHEATH_DRY_FROM_MM, SHEATH_DRY_TO_MM, length(in.positionMm - EYE_CENTRE_MM));
   let blur = mix(film.blur, DURA_BLUR, dry);
   let widened = length(fwidth(relief)) * ROUGHNESS_PER_SPREAD;
-  let sheen = scleraSheen(in.positionMm, normalize(mix(film.normal, relief, dry)), view, sqrt(blur * blur + widened * widened));
-  return vec4<f32>(scleraDiffuse(in.positionMm, normal, relief, texel.rgb) + sheen, 1.0);
+  let occlusion = ambientOcclusion(in.occlusion);
+  let sheen = scleraSheen(in.positionMm, normalize(mix(film.normal, relief, dry)), view, sqrt(blur * blur + widened * widened),
+    occlusion);
+  return vec4<f32>(scleraDiffuse(in.positionMm, normal, relief, texel.rgb, occlusion) + sheen, 1.0);
 }

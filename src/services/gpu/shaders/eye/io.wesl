@@ -20,7 +20,9 @@
 //   512..527 clipPlane    (vec4<f32>: the cut, unit normal xyz and offset w in mm; all zero for none, clip.wesl)
 //   528..543 cutEdge      (vec4<f32>: the cut's rounded lip and ghost widths in mm, all zero a crisp
 //                          edge (`EYE_CUT_EDGES`, clip.wesl); 1 when the cut's clear sections
-//                          refract (refraction.wesl `refracting`), else 0; unused)
+//                          refract (refraction.wesl `refracting`), else 0; 1 while the muscles
+//                          draw, so their baked occlusion shades the globe (light.wesl
+//                          `ambientOcclusion`), else 0)
 
 struct EyeUniforms {
   viewProj: mat4x4<f32>,
@@ -55,10 +57,20 @@ struct EyeCiliaryVertexOut {
 };
 
 // A fibrous part's varyings (vertexFibre.wesl): `fibre.xyz` as `muscleFibreFrames` writes it, `w`
-// the vertex's melt into the sclera (`tendonMelt`).
+// the vertex's melt into the sclera (`tendonMelt`); `occlusion` as in EyeOccludedVertexOut.
 struct EyeFibreVertexOut {
   @builtin(position) clip: vec4<f32>,
   @location(0) positionMm: vec3<f32>,
   @location(1) normal: vec3<f32>,
   @location(2) fibre: vec4<f32>,
+  @location(3) occlusion: vec2<f32>,
+};
+
+// An occluded part's varyings (vertexOccluded.wesl): `occlusion` is the baked ambient occlusion
+// without the muscles and with them (`EyeSurface.occlusion`, light.wesl `ambientOcclusion`).
+struct EyeOccludedVertexOut {
+  @builtin(position) clip: vec4<f32>,
+  @location(0) positionMm: vec3<f32>,
+  @location(1) normal: vec3<f32>,
+  @location(2) occlusion: vec2<f32>,
 };

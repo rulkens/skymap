@@ -11,6 +11,7 @@ import json
 import math
 import os
 import sys
+import time
 from pathlib import Path
 
 import bmesh
@@ -20,6 +21,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ambient_occlusion  # noqa: E402
 import apply_bench_link  # noqa: E402
 import ciliary_body  # noqa: E402
 import eye_reference  # noqa: E402
@@ -1243,9 +1245,18 @@ own = np.array([v.normal for v in applied.vertices])
 normals = w * normals + (1 - w) * own
 normals /= np.linalg.norm(normals, axis=1, keepdims=True)
 applied.normals_split_custom_set_from_vertices(normals.tolist())
-cage = shell_obj.data
+# The muscles and pulleys go out as their subdivided meshes too, so the occlusion bake writes a value
+# on every vertex the file carries; each object gets its cage back after the export.
+cages = {shell_obj: shell_obj.data}
 shell_obj.data = applied
-shell_obj.modifiers['Subdivision'].show_viewport = False
+for obj in GROUPS['muscles'][0].objects:
+    cages[obj] = obj.data
+    obj.data = bpy.data.meshes.new_from_object(obj.evaluated_get(depsgraph))
+for obj in cages:
+    obj.modifiers['Subdivision'].show_viewport = False
+started = time.time()
+ambient_occlusion.bake(applied, [obj.data for obj in GROUPS['muscles'][0].objects])
+print(f'ambient occlusion baked in {time.time() - started:.1f} s')
 depsgraph.update()
 for obj in bpy.data.objects:
     obj.select_set(obj.name in whole.all_objects)
@@ -1256,10 +1267,12 @@ bpy.ops.export_scene.gltf(
     export_apply=True,
     export_yup=False,
     export_materials='EXPORT',
+    export_attributes=True,  # `_OCCLUSION`; the only underscore attribute the meshes carry
 )
-applied, shell_obj.data = shell_obj.data, cage
-shell_obj.modifiers['Subdivision'].show_viewport = True
-bpy.data.meshes.remove(applied)
+for obj, cage in cages.items():
+    applied, obj.data = obj.data, cage
+    obj.modifiers['Subdivision'].show_viewport = True
+    bpy.data.meshes.remove(applied)
 # Everything from here on is Blender's own: the GLB is already written.
 if not EXPORT_ONLY:
     eye_reference.build(whole, section, marks, ref)

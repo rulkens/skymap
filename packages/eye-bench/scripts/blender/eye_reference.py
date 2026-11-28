@@ -108,7 +108,8 @@ FURROW_SPAN_MM = (0.15, 0.3, 0.8, 1.2)
 CREST_LIFT = 0.8
 PIGMENT_ROUGHNESS = 0.5
 # Extraocular muscles (muscleFragment.wesl): linear albedos [M]; fascicles ~0.8 mm, bundles ~0.15 mm,
-# tendon fibres ~0.1 mm round the section [S: EOM fascicles 0.3-1 mm]; mm along unless a count round.
+# tendon bundles ~0.4 mm round the section [S: EOM fascicles 0.3-1 mm; hamstring tendons 0.3-1 mm]; mm along
+# unless a count round.
 BELLY_ALBEDO = (0.30, 0.035, 0.04)
 PERIMYSIUM_ALBEDO = (0.36, 0.08, 0.08)
 TENDON_ALBEDO = (0.70, 0.65, 0.62)
@@ -119,16 +120,17 @@ FASCICLE_SHADE_SPREAD = 0.15
 BELLY_DIFFUSION_MM = (3.0, 0.6, 0.6)
 FASCICLES_ROUND = 30.0
 BUNDLES_ROUND = 160.0
-TENDON_FIBRES_ROUND = 220.0
-FASCICLE_SHADE_MM = 6.0
+TENDON_FIBRES_ROUND = 60.0
+FASCICLE_SHADE_MM = 10.0
 WEAVE_MM = 11.0
 WEAVE_FASCICLES = 0.35
 WEAVE_ROUND = 2.0
 WIDTH_JITTER = 0.7
 JITTER_ROUND = 12.0
-FASCICLE_RELIEF_MM = 0.015
-BUNDLE_RELIEF_MM = 0.004
-TENDON_RELIEF_MM = 0.002
+FASCICLE_RELIEF_MM = 0.05
+BUNDLE_RELIEF_MM = 0.008
+TENDON_RELIEF_MM = 0.006
+GROOVE_OCCLUSION = 0.7  # a groove's cavity: this share of its light, diffuse and reflection, at its deepest
 JUNCTION_BLEND_MM = 2.5
 SHARE_NOISE_MM = 1.8
 SHARE_NOISE_SPAN = 1.0
@@ -137,20 +139,24 @@ RIDGE_DEPTH = (0.35, 1.4)
 RIDGE_SKEW = 0.7
 STRIA_COUNT_SPREAD = 0.35
 BUNDLE_STRENGTH_MIN = 0.3
-# The wet sheath's one lobe, water's F0 (the tissue's own reflection under water dropped); sharp in sparse
-# pools, where the wetness noise passes POOL_WETNESS; the film keeps FILM_RELIEF_SHARE of the relief.
-BELLY_SURFACE = (0.35, 0.021, 0.0, 0.1)  # lobe (rad), F0, film, anisotropy
-TENDON_SURFACE = (0.2, 0.03, 0.0, 0.5)
-POOL_LOBE = 0.05
-POOL_ROUND = 20.0
-POOL_MM = 2.5
-POOL_WETNESS = (0.6, 0.72)
+# No line runs the belly's length: grooves and striae show in runs, cells this many mm along, staggered per
+# line, each a random share (≥ RUN_SHARE_MIN) of its cell [S: beef flank photo]; tendon bundles run unbroken;
+# shades meet over SHADE_MEET of a fascicle.
+FASCICLE_RUN_MM = 14.0
+STRIA_RUN_MM = 3.0
+RUN_SHARE_MIN = 0.5
+SHADE_MEET = (0.2, 0.5)
+# The wet film's one lobe, narrow and everywhere, water's F0 (the tissue's own reflection under water
+# dropped); the film keeps FILM_RELIEF_SHARE of the relief, and the sheath under it undulates gently.
+BELLY_SURFACE = (0.08, 0.021, 0.0, 0.1)  # lobe (rad), F0, film, anisotropy
+TENDON_SURFACE = (0.1, 0.021, 0.0, 0.3)
 FILM_RELIEF_SHARE = 0.5
-# Fascia veil: mix(belly, veil, 1 − exp(−depth / cos view)), depth patchy in VEIL_MM cells in model space.
+SHEATH_WAVE_MM = 2.5
+SHEATH_WAVE_RELIEF_MM = 0.12
+# Fascia veil: mix(belly, veil, 1 − exp(−depth)), not grown by the view's slant (that reads as velvet), depth
+# following each fascicle's shade: bands along the fibres, not blotches.
 VEIL_ALBEDO = (0.72, 0.36, 0.40)
-VEIL_MM = 3.0
-VEIL_DEPTH = (0.02, 0.35)
-VEIL_COS_FLOOR = 0.1
+VEIL_DEPTH = (0.1, 0.5)
 # The insertion melts into the sclera (tendonMelt.ts): over 4 mm along the midline (or up to a shorter
 # tendon's belly), the tendon's side edges wherever it lies on the globe, where its column (a face vertex
 # and the underside one under it) lies on the globe, the gap under it gathered per 0.5 mm along, 16
@@ -744,8 +750,8 @@ def set_melted(mesh, frame, melt, co, normals):
 
 def muscle_surface_group():
     """muscleFragment.wesl in nodes, for the belly's slot and the tendon's alike (the junction is blended,
-    not cut): crimson fascicles in paler perimysium under a patchy fascia veil, fibre bundles, one wet lobe
-    sharp in sparse pools, pale fibrous tendon past the junction,
+    not cut): crimson fascicles in paler perimysium under a patchy fascia veil, grooves and fibre bundles in
+    runs, one narrow wet lobe everywhere, pale fibrous tendon past the junction,
     then the sclera where the insertion melts; light random-walks under it. Feature sizes are the shader's,
     in mm and turns round the section; the browser's detail fade is left out (Cycles filters by sampling)."""
     tree = bpy.data.node_groups.new('Extraocular muscle surface', 'ShaderNodeTree')
@@ -763,9 +769,21 @@ def muscle_surface_group():
     tendon = smooth(g, 'Tendon share, ±2.5 mm round the junction', (-2600, 0), junction, JUNCTION_BLEND_MM, -JUNCTION_BLEND_MM)
 
     g.section('Fascicles: woven, widths jittered, a shade each drifting along; bundles, tendon fibres, patches')
+
+    def strand_run(label, at, strand, run_mm):
+        """How far a line shows along it: runs in staggered cells of run_mm, each a random share of its cell."""
+        x, y = at
+        cell_at = g.math('MULTIPLY_ADD', f'{label}: cell at', (x - 600, y), along, 1 / run_mm, white_noise(g, f'{label}: stagger', (x - 750, y), strand, 4.0))
+        cell = g.math('FLOOR', f'{label}: cell', (x - 450, y), cell_at)
+        share = lerp(g, f'{label}: share', (x - 300, y + 80), RUN_SHARE_MIN, 1.0, white_noise(g, f'{label}: share hash', (x - 450, y + 80), strand, g.math('MULTIPLY_ADD', '3 cell + 5', (x - 600, y + 80), cell, 3.0, 5.0)))
+        start = g.math('MULTIPLY', f'{label}: start', (x - 300, y - 80), g.math('SUBTRACT', '1 − share', (x - 450, y - 160), 1.0, share), white_noise(g, f'{label}: start hash', (x - 450, y - 80), strand, g.math('MULTIPLY_ADD', '3 cell + 6', (x - 600, y - 80), cell, 3.0, 6.0)))
+        run = g.math('DIVIDE', f'{label}: through the run', (x - 150, y), g.math('SUBTRACT', '− start', (x - 250, y), g.math('SUBTRACT', 'in the cell', (x - 350, y), cell_at, cell), start), share)
+        run.node.use_clamp = True
+        return smooth(g, label, at, g.math('SINE', 'sin π run', (x - 50, y), g.math('MULTIPLY', 'π run', (x - 100, y - 60), run, math.pi)), 0.0, 0.7)
+
     weave_phase = g.math('MULTIPLY_ADD', 'along / 11 + 2 turns', (-2400, 700), turns, WEAVE_ROUND, g.math('DIVIDE', 'along / 11', (-2600, 700), along, WEAVE_MM))
     weave = g.math('MULTIPLY', 'Weave', (-2050, 700), g.math('SINE', 'sin', (-2200, 700), g.math('MULTIPLY', '2π ·', (-2300, 640), weave_phase, 2 * math.pi)), WEAVE_FASCICLES)
-    jitter_noise = noise(g, 'Width noise', (-2200, 550), g.math('MULTIPLY', 'turns · 12', (-2400, 550), turns, JITTER_ROUND), g.math('DIVIDE', 'along / 11 ', (-2400, 480), along, WEAVE_MM), JITTER_ROUND)
+    jitter_noise = noise(g, 'Width noise', (-2200, 550), g.math('MULTIPLY', 'turns · 12', (-2400, 550), turns, JITTER_ROUND), g.math('DIVIDE', 'along / 6 ', (-2400, 480), along, FASCICLE_SHADE_MM), JITTER_ROUND)
     jitter = g.math('MULTIPLY_ADD', 'Jitter', (-2050, 550), jitter_noise, WIDTH_JITTER, -0.5 * WIDTH_JITTER)
     fascicle_at = g.math('MULTIPLY_ADD', 'Fascicle at', (-1850, 600), turns, FASCICLES_ROUND, g.math('ADD', 'weave + jitter', (-1900, 520), weave, jitter))
     fascicle = g.math('FLOOR', 'Fascicle', (-1650, 650), fascicle_at)
@@ -774,52 +792,65 @@ def muscle_surface_group():
     lean_power = g.math('POWER', '2^(skew (2 lean − 1))', (-1450, 1100), 2.0, g.math('MULTIPLY_ADD', 'skew (2 lean − 1)', (-1600, 1100), lean, 2 * RIDGE_SKEW, -RIDGE_SKEW))
     across = g.math('POWER', 'Across, leaning', (-1500, 550), g.math('MAXIMUM', 'max(·, 1e-4)', (-1650, 480), g.math('FRACT', 'frac', (-1800, 480), fascicle_at), 1e-4), lean_power)
     ridge = g.math('SINE', 'Ridge = sin(π across)', (-1300, 550), g.math('MULTIPLY', 'π across', (-1400, 550), across, math.pi))
-    depth = lerp(g, 'Groove depth', (-1300, 1000), RIDGE_DEPTH[0], RIDGE_DEPTH[1], noise(g, 'Depth noise', (-1450, 900), g.math('MULTIPLY_ADD', 'fascicle · 13 + 7', (-1600, 900), fascicle, 13.0, 7.0), g.math('DIVIDE', 'along / 6  ', (-1600, 970), along, FASCICLE_SHADE_MM), FASCICLES_ROUND * 13.0))
-    shade = noise(g, 'Shade', (-1450, 750), g.math('MULTIPLY', 'fascicle · 13', (-1600, 750), fascicle, 13.0), g.math('DIVIDE', 'along / 6', (-1600, 820), along, FASCICLE_SHADE_MM), FASCICLES_ROUND * 13.0)
+    # The groove nearest, switched at the crest: its depth, its run, the two shades meeting over it.
+    past = g.math('GREATER_THAN', 'Past the crest', (-1300, 1300), across, 0.5)
+    boundary = g.math('ADD', 'Groove nearest', (-1150, 1300), fascicle, past)
+    depth = lerp(g, 'Groove depth', (-1300, 1000), RIDGE_DEPTH[0], RIDGE_DEPTH[1], noise(g, 'Depth noise', (-1450, 900), g.math('MULTIPLY_ADD', 'groove · 13 + 7', (-1600, 900), boundary, 13.0, 7.0), g.math('DIVIDE', 'along / 6  ', (-1600, 970), along, FASCICLE_SHADE_MM), FASCICLES_ROUND * 13.0))
+    groove_run = strand_run('Groove run', (-850, 1600), g.math('FLOORED_MODULO', 'Groove id (wraps)', (-1650, 1600), boundary, FASCICLES_ROUND), FASCICLE_RUN_MM)
+    shade_meet = lerp(g, 'Shades meet over', (-700, 1600), SHADE_MEET[1], SHADE_MEET[0], groove_run)
+    along_shade = g.math('DIVIDE', 'along / 6', (-1600, 820), along, FASCICLE_SHADE_MM)
+    shade = lerp(g, 'Shade', (-1150, 750),
+                 noise(g, 'Shade before the groove', (-1450, 750), g.math('MULTIPLY_ADD', '(groove − 1) · 13', (-1600, 750), boundary, 13.0, -13.0), along_shade, FASCICLES_ROUND * 13.0),
+                 noise(g, 'Shade after the groove', (-1450, 650), g.math('MULTIPLY', 'groove · 13', (-1600, 650), boundary, 13.0), along_shade, FASCICLES_ROUND * 13.0),
+                 smooth(g, 'Across the groove', (-1300, 600), g.math('SUBTRACT', 'across − past', (-1450, 580), across, past), g.math('MULTIPLY', '− meet', (-1450, 520), shade_meet, -1.0), shade_meet))
     stria_count = g.math('MULTIPLY_ADD', 'Striae count share', (-1300, 1150), white_noise(g, 'Count hash', (-1450, 1200), fascicle_id, 2.0), 2 * STRIA_COUNT_SPREAD, 1 - STRIA_COUNT_SPREAD)
 
-    def striation(label, y, count, cells, cell_mm, wobble):
-        """Striae counted across each fascicle (pitch follows its width), taken to zero at its edges by the ridge."""
+    def striation(label, y, count, cells, cell_mm, wobble, strands):
+        """Striae counted across each fascicle (pitch follows its width), taken to zero at its edges by the ridge;
+        each belly stria (a sine cycle, keyed by fascicle and cycle) in runs of its own (`strands` its hash key)."""
         wander = noise(g, f'{label} wander', (-2200, y), g.math('MULTIPLY', f'turns · {cells:g}', (-2400, y), turns, cells), g.math('DIVIDE', f'along / {cell_mm:g}', (-2400, y - 70), along, cell_mm), cells)
         striae = g.math('MULTIPLY', f'across · count · {count / FASCICLES_ROUND:g}', (-1150, y - 70), g.math('MULTIPLY', 'across · count', (-1200, y - 140), across, stria_count), count / FASCICLES_ROUND)
         phase = g.math('MULTIPLY_ADD', f'{label} phase', (-1050, y), wander, wobble, g.math('ADD', '+ lean', (-1100, y - 70), striae, lean))
-        return g.math('MULTIPLY', label, (-850, y), ridge, g.math('SINE', 'sin', (-950, y), g.math('MULTIPLY', '2π ·', (-1000, y - 70), phase, 2 * math.pi)))
-    bundles = striation('Bundles', 300, BUNDLES_ROUND, 40.0, 2.0, 0.8)
-    fibres = striation('Tendon fibres', 100, TENDON_FIBRES_ROUND, 30.0, 1.5, 0.6)
+        if strands is None:  # tendon bundles run unbroken
+            return g.math('MULTIPLY', label, (-850, y), ridge, g.math('SINE', 'sin', (-950, y), g.math('MULTIPLY', '2π ·', (-1000, y - 70), phase, 2 * math.pi)))
+        strand = g.math('ADD', f'{label} strand', (-1000, y - 200), g.math('MULTIPLY_ADD', f'{strands:g} + 16 fascicle', (-1150, y - 200), fascicle_id, 16.0, strands), g.math('FLOOR', f'{label} cycle', (-1150, y - 260), phase))
+        run = strand_run(f'{label} run', (-850, y - 200), strand, STRIA_RUN_MM)
+        sine = g.math('SINE', 'sin', (-950, y), g.math('MULTIPLY', '2π ·', (-1000, y - 70), phase, 2 * math.pi))
+        return g.math('MULTIPLY', label, (-750, y), g.math('MULTIPLY', f'{label}: ridge · sin', (-850, y), ridge, sine), run)
+    bundles = striation('Bundles', 300, BUNDLES_ROUND, 40.0, 2.0, 0.8, 1000.0)
+    fibres = striation('Tendon fibres', 100, TENDON_FIBRES_ROUND, 30.0, 1.5, 0.6, None)
     patchy = g.math('MULTIPLY', 'Patches · fascicle strength', (-1650, -100), noise(g, 'Patches', (-1850, -100), g.math('MULTIPLY', 'turns · 12 ', (-2050, -100), turns, JITTER_ROUND), g.math('MULTIPLY_ADD', 'along / 6 + 4', (-2050, -170), along, 1 / FASCICLE_SHADE_MM, 4.0), JITTER_ROUND),
                     lerp(g, 'Fascicle strength', (-1850, -250), BUNDLE_STRENGTH_MIN, 1.0, white_noise(g, 'Strength hash', (-2050, -250), fascicle_id, 3.0)))
 
     g.section('Relief (mm) and albedo, belly to tendon')
-    deep_ridge = g.math('MULTIPLY', 'ridge · depth', (-1400, 400), ridge, depth)
-    belly_height = g.math('MULTIPLY_ADD', 'Belly relief', (-1200, 300), deep_ridge, FASCICLE_RELIEF_MM, g.math('MULTIPLY', 'bundles · patches · 0.004', (-1400, 250), g.math('MULTIPLY', 'bundles · patches', (-1600, 250), bundles, patchy), BUNDLE_RELIEF_MM))
-    tendon_height = g.math('MULTIPLY_ADD', 'Tendon relief', (-1200, 100), g.math('MULTIPLY', 'fibres · patches', (-1600, 100), fibres, patchy), TENDON_RELIEF_MM, g.math('MULTIPLY', 'ridge · depth · 0.3 · 0.015', (-1400, 50), deep_ridge, 0.3 * FASCICLE_RELIEF_MM))
+    groove_depth = g.math('MULTIPLY', 'depth · run', (-1550, 400), depth, groove_run)
+    groove_height = g.math('MULTIPLY', 'Groove relief', (-1400, 400), g.math('MULTIPLY', '(ridge − 1) depth run', (-1550, 450), g.math('SUBTRACT', 'ridge − 1', (-1700, 450), ridge, 1.0), groove_depth), FASCICLE_RELIEF_MM)
+    belly_height = g.math('MULTIPLY_ADD', 'Belly relief', (-1200, 300), g.math('MULTIPLY', 'bundles · patches', (-1600, 250), bundles, patchy), BUNDLE_RELIEF_MM, groove_height)
+    tendon_height = g.math('MULTIPLY_ADD', 'Tendon relief', (-1200, 100), g.math('MULTIPLY', 'fibres · patches', (-1600, 100), fibres, patchy), TENDON_RELIEF_MM, g.math('MULTIPLY', 'groove relief · 0.3', (-1400, 50), groove_height, 0.3))
     height = lerp(g, 'Relief (mm)', (-1000, 200), belly_height, tendon_height, tendon)
-    groove = g.math('MULTIPLY', 'Groove = (1 − ridge)² depth', (-1100, 700), g.math('POWER', '(1 − ridge)²', (-1200, 700), g.math('SUBTRACT', '1 − ridge', (-1350, 700), 1.0, ridge), 2.0), depth)
+    groove = g.math('MULTIPLY', 'Groove = (1 − ridge)² depth run', (-1100, 700), g.math('POWER', '(1 − ridge)²', (-1200, 700), g.math('SUBTRACT', '1 − ridge', (-1350, 700), 1.0, ridge), 2.0), groove_depth)
     belly_gain = g.math('MULTIPLY_ADD', '1 + 0.22 (2 shade − 1) + 0.06 bundles', (-1200, 900), shade, 2 * FASCICLE_SHADE_SPREAD, g.math('MULTIPLY_ADD', '1 − 0.22 + 0.06 bundles', (-1350, 900), bundles, 0.06, 1 - FASCICLE_SHADE_SPREAD))
     belly = lerp(g, 'Belly albedo', (-850, 850), vector(g, 'SCALE', 'Belly · gain', (-1050, 900), BELLY_ALBEDO, scale=belly_gain), PERIMYSIUM_ALBEDO, g.math('MULTIPLY', '0.25 groove', (-1050, 750), groove, 0.25))
     tendon_gain = g.math('MULTIPLY_ADD', '1 − 0.05 (0.5 + 0.5 fibres) − 0.04 shade', (-1200, 500), fibres, -0.025, g.math('MULTIPLY_ADD', '0.975 − 0.04 shade', (-1350, 500), shade, -0.04, 0.975))
     position = g.add('ShaderNodeTexCoord', 'Eye-frame position', (-900, -350))
-    veil_noise = g.add('ShaderNodeGroup', 'Veil noise', (-1250, 1250), node_tree=value_noise_group(3))
-    g.feed(veil_noise.inputs[0], vector(g, 'SCALE', 'position / 3 mm', (-1400, 1250), position.outputs['Object'], scale=1 / VEIL_MM))
-    veil_depth = lerp(g, 'Veil depth', (-950, 1250), VEIL_DEPTH[0], VEIL_DEPTH[1], smooth(g, 'Thin → thick', (-1100, 1250), veil_noise.outputs[0], 0.35, 0.85))
-    geometry = g.add('ShaderNodeNewGeometry', 'Geometry', (-1250, 1450))
-    cos_view = g.math('MAXIMUM', 'max(cos view, 0.1)', (-950, 1400), vector(g, 'DOT_PRODUCT', 'cos view', (-1100, 1400), geometry.outputs['Normal'], geometry.outputs['Incoming']), VEIL_COS_FLOOR)
-    veil = g.math('SUBTRACT', 'Veil = 1 − exp(−depth / cos)', (-650, 1300), 1.0, g.math('EXPONENT', 'exp', (-750, 1300), g.math('DIVIDE', '−depth / cos', (-800, 1350), g.math('MULTIPLY', '−depth', (-850, 1250), veil_depth, -1.0), cos_view)))
+    veil_depth = lerp(g, 'Veil depth, by the fascicle shade', (-950, 1250), VEIL_DEPTH[0], VEIL_DEPTH[1], shade)
+    veil = g.math('SUBTRACT', 'Veil = 1 − exp(−depth)', (-650, 1300), 1.0, g.math('EXPONENT', 'exp', (-750, 1300), g.math('MULTIPLY', '−depth', (-850, 1250), veil_depth, -1.0)))
     veiled = lerp(g, 'Belly under its veil', (-650, 950), belly, VEIL_ALBEDO, veil)
     albedo = lerp(g, 'Albedo', (-650, 700), veiled, vector(g, 'SCALE', 'Tendon · gain', (-1050, 550), TENDON_ALBEDO, scale=tendon_gain), tendon)
     lobe, f0, film, anisotropy = (lerp(g, label, (-850, 300 - 70 * i), b, t, tendon) for i, (label, b, t) in enumerate(zip(('Lobe (rad)', 'F0', 'Film', 'Anisotropy'), BELLY_SURFACE, TENDON_SURFACE)))
-    g.section('Pools: two octaves of wetness past a high threshold, a sharp isotropic lobe on a smooth film')
-    wetness = lerp(g, 'Wetness', (-1100, -600), noise(g, 'Wet coarse', (-1300, -550), g.math('MULTIPLY', 'turns · 20', (-1500, -550), turns, POOL_ROUND), g.math('DIVIDE', 'along / 2.5', (-1500, -620), along, POOL_MM), POOL_ROUND),
-                   noise(g, 'Wet fine', (-1300, -700), g.math('MULTIPLY', 'turns · 40', (-1500, -700), turns, 2 * POOL_ROUND), g.math('MULTIPLY_ADD', '2 along / 2.5 + 9', (-1500, -770), along, 2 / POOL_MM, 9.0), 2 * POOL_ROUND), 0.35)
-    pool = smooth(g, 'Pool', (-950, -600), wetness, POOL_WETNESS[0], POOL_WETNESS[1])
-    lobe = lerp(g, 'Lobe, pooled', (-700, 300), lobe, POOL_LOBE, pool)
-    anisotropy = g.math('MULTIPLY', 'Anisotropy, none in a pool', (-700, 100), anisotropy, g.math('SUBTRACT', '1 − pool', (-850, -450), 1.0, pool))
+    wave = g.add('ShaderNodeGroup', 'Sheath wave', (-1100, -550), node_tree=value_noise_group(3))
+    g.feed(wave.inputs[0], vector(g, 'ADD', 'position / 2.5 mm + 17', (-1250, -550), vector(g, 'SCALE', 'position / 2.5 mm', (-1400, -550), position.outputs['Object'], scale=1 / SHEATH_WAVE_MM), 17.0))
+    height = g.math('MULTIPLY_ADD', 'Relief + sheath wave', (-950, 200), wave.outputs[0], SHEATH_WAVE_RELIEF_MM, height)
     # Cycles has one normal for the diffuse and the lobe: it takes the film's share of the relief (the
     # random walk blurs the diffuse's anyway). GGX masking dims the rim on its own (the browser's schlickTo).
-    height = g.math('MULTIPLY', 'Relief under the film', (-850, 200), height, g.math('MULTIPLY', 'film share', (-850, -350), g.math('SUBTRACT', '1 − pool ', (-1000, -350), 1.0, pool), FILM_RELIEF_SHARE))
+    height = g.math('MULTIPLY', 'Relief under the film', (-850, 200), height, FILM_RELIEF_SHARE)
     ior = g.math('DIVIDE', 'IOR = (1 + √F0) / (1 − √F0)', (-500, 230), g.math('ADD', '1 + √F0', (-650, 260), g.math('SQRT', '√F0', (-750, 230), f0), 1.0), g.math('SUBTRACT', '1 − √F0', (-650, 190), 1.0, g.math('SQRT', '√F0 ', (-750, 160), f0)))
     along_fibres = g.add('ShaderNodeTangent', 'Along the fibres (u)', (-650, -50), direction_type='UV_MAP', uv_map='UVMap')
-    bsdf = tissue_bsdf(g, 'Muscle', (-250, 400), albedo, lobe, ior, film, anisotropy, height, along_fibres.outputs[0])
+    occlusion_share = lerp(g, 'Occlusion share, 0.3 in tendon', (-950, 430), GROOVE_OCCLUSION / RIDGE_DEPTH[1], 0.3 * GROOVE_OCCLUSION / RIDGE_DEPTH[1], tendon)
+    cavity_depth = g.math('MULTIPLY', '(1 − ridge) depth run', (-950, 500), g.math('SUBTRACT', '1 − ridge ', (-1100, 520), 1.0, ridge), groove_depth)
+    cavity = g.math('SUBTRACT', 'Cavity = 1 − occlusion', (-650, 500), 1.0, g.math('MULTIPLY', 'Groove occlusion', (-800, 500), cavity_depth, occlusion_share))
+    bsdf = tissue_bsdf(g, 'Muscle', (-250, 400), vector(g, 'SCALE', 'Albedo · cavity', (-450, 650), albedo, scale=cavity), lobe, ior, film, anisotropy, height, along_fibres.outputs[0])
+    g.feed(bsdf.inputs['Specular IOR Level'], g.math('MULTIPLY', 'Reflection · cavity', (-450, 500), cavity, 0.5))  # 0.5 = the IOR's own
     bsdf.inputs['Anisotropic Rotation'].default_value = 0.25  # the lobe stretches across the fibres
     bsdf.subsurface_method = 'RANDOM_WALK'
     # The melted insertion lies in the sclera's own volume: a second random walk there would leave a grey seam.

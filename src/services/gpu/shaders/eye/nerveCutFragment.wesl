@@ -4,11 +4,12 @@
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
 import package::eye::io::eye;
-import package::eye::io::EyeVertexOut;
+import package::eye::io::EyeOccludedVertexOut;
 import package::eye::light::EYE_CENTRE_MM;
+import package::eye::light::ambientOcclusion;
 import package::eye::tissue::Tissue;
 import package::eye::tissue::detailFade;
-import package::eye::tissue::tissueRadiance;
+import package::eye::tissue::occludedTissueRadiance;
 import package::eye::tissue::tissueRelief;
 import package::lib::util::hash21Hq;
 
@@ -44,7 +45,7 @@ fn cellBorder(point: vec2<f32>) -> f32 {
 }
 
 @fragment
-fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
+fn fs(in: EyeOccludedVertexOut) -> @location(0) vec4<f32> {
   if (cutAway(in.positionMm, in.clip.xy)) {
     discard;
   }
@@ -62,6 +63,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let septum = (1.0 - smoothstep(SEPTUM_MM, SEPTUM_MM + footprintMm, borderMm)) * fade;
   let relief = tissueRelief(point, normal, FASCICLE_RELIEF_MM * min(borderMm / FASCICLE_MM, 0.5) * fade);
   let tissue = Tissue(mix(FASCICLE_ALBEDO, SEPTUM_ALBEDO, septum), NERVE_CUT_SURFACE.x, NERVE_CUT_SURFACE.y, NERVE_CUT_SURFACE.z, NERVE_CUT_SURFACE.w, side);
-  let radiance = tissueRadiance(point, normal, relief, view, tissue, length(fwidth(relief)));
+  let radiance = occludedTissueRadiance(point, normal, relief, view, tissue, length(fwidth(relief)),
+    ambientOcclusion(in.occlusion));
   return vec4<f32>(radiance, 1.0);
 }

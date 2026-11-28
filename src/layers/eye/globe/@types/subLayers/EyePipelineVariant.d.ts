@@ -6,6 +6,9 @@ export type EyePipelineVariant = {
   /** With `fibres`, a fourth at location 3, one f32 per vertex: a muscle's melt into the sclera
    * (`tendonMelt`). */
   readonly melt?: boolean;
+  /** The last vertex buffer (slot 2, or 4 after fibres and melt), at location 4, two f32 per vertex:
+   * the baked occlusion (`surfaceOcclusion`; shaders/eye/vertexOccluded.wesl, vertexFibre.wesl). */
+  readonly occluded?: boolean;
   /** Premultiplied-alpha blending over what is drawn, depth tested but not written; for a draw
    * marked `blended`, which the renderer records after every opaque draw. */
   readonly blended?: boolean;

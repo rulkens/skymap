@@ -4,13 +4,14 @@
 // insertion onto the globe) how far it has become sclera: there it shades exactly as
 // scleraFragment.wesl does (same map read, relief and film; keep the two in step). One map read.
 // Light scatters under both (`scatteredIrradiance`): red far in the belly, all three short in tendon.
-// The only gloss is the wet sheath's one lobe: dull and broad, sharp in sparse pools of fluid.
+// The only gloss is the wet film's one lobe: narrow, everywhere, broken into streaks by the relief.
 
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
 import package::eye::io::eye;
 import package::eye::io::EyeFibreVertexOut;
 import package::eye::light::SCLERA_DIFFUSION_MM;
+import package::eye::light::ambientOcclusion;
 import package::eye::light::scatteredIrradiance;
 import package::eye::sclera::scleraMap;
 import package::eye::sclera::scleraMapUv;
@@ -45,24 +46,31 @@ const BELLY_DIFFUSION_MM = vec3<f32>(3.0, 0.6, 0.6);
 const SECTION_CURVATURE_MM: f32 = 6.0;
 const GROOVE_WIDTH_MM: f32 = 0.8;
 // Fascicles round the section: ~0.8 mm wide on a belly ~25 mm round [S: EOM fascicles 0.3–1 mm];
-// fibre bundles within, ~0.15 mm [M]; tendon collagen fascicles ~0.1 mm [M]. Integers: the
+// fibre bundles within, ~0.15 mm [M]; tendon collagen bundles ~0.4 mm, straight and full length
+// [S: hamstring-tendons-harvested-fibre-bundles-pmc13595184-fig1, 0.3-1 mm]. Integers: the
 // counts close round the section.
 const FASCICLES_ROUND: f32 = 30.0;
 const BUNDLES_ROUND: f32 = 160.0;
-const TENDON_FIBRES_ROUND: f32 = 220.0;
-// Along the muscle: a fascicle's shade drifts over ~6 mm [M], its course weaves sideways by a
+const TENDON_FIBRES_ROUND: f32 = 60.0;
+// Along the muscle: a fascicle's shade drifts over ~10 mm, 10-20 times its width [S: beef-flank-
+// steak-fibre-grain-fresh-animal-commons-pannet, bands stretched along], its course weaves by a
 // third of its width over ~11 mm, twice round the section (integer, seamless).
-const FASCICLE_SHADE_MM: f32 = 6.0;
+const FASCICLE_SHADE_MM: f32 = 10.0;
 const WEAVE_MM: f32 = 11.0;
 const WEAVE_FASCICLES: f32 = 0.35;
 const WEAVE_ROUND: f32 = 2.0;
-// Fascicle widths vary: their boundaries drift by up to this many fascicles, a noise 12 cells round.
+// Fascicle widths vary: their boundaries drift by up to this many fascicles, a noise 12 cells round
+// and FASCICLE_SHADE_MM along, so no groove runs straight.
 const WIDTH_JITTER: f32 = 0.7;
 const JITTER_ROUND: f32 = 12.0;
-// Relief heights, mm: grooves of the perimysium, bundle striation, tendon fibres.
-const FASCICLE_RELIEF_MM: f32 = 0.015;
-const BUNDLE_RELIEF_MM: f32 = 0.004;
-const TENDON_RELIEF_MM: f32 = 0.002;
+// Relief heights, mm: grooves of the perimysium (rounded bundles, ~10 degrees at their flanks
+// [S: beef flank photo]), bundle striation (plain at 1/5 their spacing, ibid.), tendon fibres. A groove's cavity occludes up to
+// GROOVE_OCCLUSION of its light, diffuse and wet reflection alike, deepest in the deepest grooves:
+// the perimysium reads as a dark shadow line [S: beef flank photo; M: the share].
+const FASCICLE_RELIEF_MM: f32 = 0.05;
+const BUNDLE_RELIEF_MM: f32 = 0.008;
+const TENDON_RELIEF_MM: f32 = 0.006;
+const GROOVE_OCCLUSION: f32 = 0.7;
 // Belly to tendon over ±2.5 mm round the junction [M].
 const JUNCTION_BLEND_MM: f32 = 2.5;
 // Tendon to sclera as the melt, shifted by noise in blobs ~2 mm across by up to ± half in the
@@ -77,28 +85,45 @@ const RIDGE_DEPTH = vec2<f32>(0.35, 1.4);
 const RIDGE_SKEW: f32 = 0.7;
 const STRIA_COUNT_SPREAD: f32 = 0.35;
 const BUNDLE_STRENGTH_MIN: f32 = 0.3;
-// The wet sheath's one lobe (lobe rad, F0, film, anisotropy): water's F0 [S: ((1.337 - 1) / 2.337)²
-// = 0.021]; the tissue's own inner reflection, F0 ~0.0007 under water, is dropped [D]. Belly dull
-// and broad [M]; tendon a satin collagen sheen across its fibres [M].
-const BELLY_SURFACE = vec4<f32>(0.35, 0.021, 0.0, 0.1);
-const TENDON_SURFACE = vec4<f32>(0.2, 0.03, 0.0, 0.5);
-// Pools of fluid: a sharp isotropic lobe where the sheath's wetness (noise in cells round the
-// section and mm along, longer along: fluid runs down the grooves) passes a high threshold, so a
-// few small patches [M]. The film keeps a share of the relief: it rides the fascicles and fills
-// finer bundles; a pool fills all [M].
-const POOL_LOBE: f32 = 0.05;
-const POOL_ROUND: f32 = 20.0;
-const POOL_MM: f32 = 2.5;
-const POOL_WETNESS = vec2<f32>(0.6, 0.72);
+// No line runs the belly's length: each groove and stria shows in runs, cells of this many mm
+// along it, staggered per line, each run a random share of its cell (at least RUN_SHARE_MIN), rising
+// and sinking over its first and last quarter: 10-20 times the line's spacing, en echelon
+// [S: beef-flank-steak-fibre-grain-fresh-animal-commons-pannet]. Tendon bundles run unbroken.
+const FASCICLE_RUN_MM: f32 = 14.0;
+const STRIA_RUN_MM: f32 = 3.0;
+const RUN_SHARE_MIN: f32 = 0.5;
+// A fascicle's shade meets its neighbour's over this share of a fascicle either side of their
+// groove, and all the way across where the groove has sunk (the two merge) [M].
+const SHADE_MEET = vec2<f32>(0.2, 0.5);
+// The wet film's one lobe (lobe rad, F0, film, anisotropy): living muscle is wet all over, and the
+// film levels the tissue's micro-roughness, so a narrow lobe [M: 0.06-0.12 rad] at water's F0
+// [S: ((1.337 - 1) / 2.337)² = 0.021]; the tissue's own inner reflection, F0 ~0.0007 under water,
+// is dropped [D]. Tendon's lobe stretched a little across its fibres [M]. The film keeps a share of
+// the relief: it rides the fascicles and fills finer bundles [M], so the highlight runs in streaks.
+const BELLY_SURFACE = vec4<f32>(0.08, 0.021, 0.0, 0.1);
+const TENDON_SURFACE = vec4<f32>(0.1, 0.021, 0.0, 0.3);
 const FILM_RELIEF_SHARE: f32 = 0.5;
-// Fascia veil over the belly: mix(albedo, veil, 1 - exp(-depth / cos view)) [S: research's
-// thin-layer form, depth ~0.2 M], its depth patchy in cells of VEIL_MM in model space (noise
-// 0.35 to 0.85 spans thin to thick; the fibre frame's grid would ring the muscle in bands), so the
-// belly runs from pale salmon to deep red [M: colour matched to the surgery photos].
+// The sheath undulates gently under the film: noise in model-space cells of this many mm, of this
+// height, tilting it by up to ~0.07 rad [M], so the highlight wanders instead of running as one band.
+const SHEATH_WAVE_MM: f32 = 2.5;
+const SHEATH_WAVE_RELIEF_MM: f32 = 0.12;
+// Fascia veil over the belly: mix(albedo, veil, 1 - exp(-depth)) [S: research's thin-layer form,
+// depth ~0.2 M], not grown by the view's slant: a scattering veil lit from all sides would turn
+// every rim pale, a matte velvet [M]. Its depth follows each fascicle's shade, so the belly runs
+// from pale salmon to deep red in bands along the fibres, not in blotches [M: surgery photos].
 const VEIL_ALBEDO = vec3<f32>(0.72, 0.36, 0.40);
-const VEIL_MM: f32 = 3.0;
-const VEIL_DEPTH = vec2<f32>(0.02, 0.35);
-const VEIL_COS_FLOOR: f32 = 0.1;
+const VEIL_DEPTH = vec2<f32>(0.1, 0.5);
+
+// How far a line (`strand`, a hash key) shows at `alongMm`: 0 between its runs, 1 mid-run. Zero
+// at a run's ends, so a line's cell may change wherever the line itself is zero.
+fn strandRun(strand: f32, alongMm: f32, runMm: f32) -> f32 {
+  let cellAt = alongMm / runMm + hash21Hq(vec2<f32>(strand, 4.0));
+  let cell = floor(cellAt);
+  let share = mix(RUN_SHARE_MIN, 1.0, hash21Hq(vec2<f32>(strand, 3.0 * cell + 5.0)));
+  let start = (1.0 - share) * hash21Hq(vec2<f32>(strand, 3.0 * cell + 6.0));
+  let run = clamp((cellAt - cell - start) / share, 0.0, 1.0);
+  return smoothstep(0.0, 0.7, sin(0.5 * TAU * run));
+}
 
 @fragment
 fn fs(in: EyeFibreVertexOut) -> @location(0) vec4<f32> {
@@ -125,7 +150,7 @@ fn fs(in: EyeFibreVertexOut) -> @location(0) vec4<f32> {
   let tendonFade = detailFade(mmPerTurn / TENDON_FIBRES_ROUND, footprintMm);
 
   let weave = WEAVE_FASCICLES * sin(TAU * (alongMm / WEAVE_MM + WEAVE_ROUND * turns));
-  let jitter = WIDTH_JITTER * (valueNoise(vec2<f32>(turns * JITTER_ROUND, alongMm / WEAVE_MM), JITTER_ROUND) - 0.5);
+  let jitter = WIDTH_JITTER * (valueNoise(vec2<f32>(turns * JITTER_ROUND, alongMm / FASCICLE_SHADE_MM), JITTER_ROUND) - 0.5);
   let fascicleAt = turns * FASCICLES_ROUND + weave + jitter;
   let fascicle = floor(fascicleAt);
   // The fascicle's own index wraps round the section, so its hashes meet across the seam.
@@ -133,51 +158,64 @@ fn fs(in: EyeFibreVertexOut) -> @location(0) vec4<f32> {
   let lean = hash21Hq(vec2<f32>(fascicleId, 1.0));
   let across = pow(max(fascicleAt - fascicle, 1e-4), exp2(RIDGE_SKEW * (2.0 * lean - 1.0)));
   let ridge = sin(0.5 * TAU * across);
+  // The groove nearest, switched at the crest where (1 - ridge) is zero: its depth and run.
+  let past = select(0.0, 1.0, across > 0.5);
+  let boundary = fascicle + past;
   let depth = mix(RIDGE_DEPTH.x, RIDGE_DEPTH.y,
-    valueNoise(vec2<f32>(fascicle * 13.0 + 7.0, alongMm / FASCICLE_SHADE_MM), FASCICLES_ROUND * 13.0));
-  let shade = valueNoise(vec2<f32>(fascicle * 13.0, alongMm / FASCICLE_SHADE_MM), FASCICLES_ROUND * 13.0);
+    valueNoise(vec2<f32>(boundary * 13.0 + 7.0, alongMm / FASCICLE_SHADE_MM), FASCICLES_ROUND * 13.0));
+  let grooveRun = strandRun(boundary - FASCICLES_ROUND * floor(boundary / FASCICLES_ROUND), alongMm, FASCICLE_RUN_MM);
+  let grooveHeight = FASCICLE_RELIEF_MM * depth * grooveRun * (ridge - 1.0) * fascicleFade;
+  let shadeMeet = mix(SHADE_MEET.y, SHADE_MEET.x, grooveRun);
+  let shade = mix(valueNoise(vec2<f32>((boundary - 1.0) * 13.0, alongMm / FASCICLE_SHADE_MM), FASCICLES_ROUND * 13.0),
+    valueNoise(vec2<f32>(boundary * 13.0, alongMm / FASCICLE_SHADE_MM), FASCICLES_ROUND * 13.0),
+    smoothstep(-shadeMeet, shadeMeet, across - past));
   // Striae counted across each fascicle, so their pitch follows its width; the ridge takes them to
-  // zero at its edges, where the next fascicle's count and phase take over.
+  // zero at its edges, where the next fascicle's count and phase take over. Each belly stria (a
+  // sine cycle, keyed by fascicle and cycle) runs on its own.
   let striaCount = 1.0 + STRIA_COUNT_SPREAD * (2.0 * hash21Hq(vec2<f32>(fascicleId, 2.0)) - 1.0);
-  let bundles = ridge * sin(TAU * (across * striaCount * BUNDLES_ROUND / FASCICLES_ROUND + lean
-    + 0.8 * valueNoise(vec2<f32>(turns * 40.0, alongMm / 2.0), 40.0)));
-  let fibres = ridge * sin(TAU * (across * striaCount * TENDON_FIBRES_ROUND / FASCICLES_ROUND + lean
-    + 0.6 * valueNoise(vec2<f32>(turns * 30.0, alongMm / 1.5), 30.0)));
+  let bundlePhase = across * striaCount * BUNDLES_ROUND / FASCICLES_ROUND + lean
+    + 0.8 * valueNoise(vec2<f32>(turns * 40.0, alongMm / 2.0), 40.0);
+  let bundles = ridge * sin(TAU * bundlePhase)
+    * strandRun(1000.0 + 16.0 * fascicleId + floor(bundlePhase), alongMm, STRIA_RUN_MM);
+  let fibrePhase = across * striaCount * TENDON_FIBRES_ROUND / FASCICLES_ROUND + lean
+    + 0.6 * valueNoise(vec2<f32>(turns * 30.0, alongMm / 1.5), 30.0);
+  let fibres = ridge * sin(TAU * fibrePhase);
   // Striation comes and goes in patches and by fascicle, so no stretch of muscle reads as combed.
   let patchy = valueNoise(vec2<f32>(turns * JITTER_ROUND, alongMm / FASCICLE_SHADE_MM + 4.0), JITTER_ROUND)
     * mix(BUNDLE_STRENGTH_MIN, 1.0, hash21Hq(vec2<f32>(fascicleId, 3.0)));
-  let bellyHeight = FASCICLE_RELIEF_MM * depth * ridge * fascicleFade + BUNDLE_RELIEF_MM * bundles * patchy * bundleFade;
-  let tendonHeight = TENDON_RELIEF_MM * fibres * patchy * tendonFade + 0.3 * FASCICLE_RELIEF_MM * depth * ridge * fascicleFade;
+  let bellyHeight = grooveHeight + BUNDLE_RELIEF_MM * bundles * patchy * bundleFade;
+  let tendonHeight = TENDON_RELIEF_MM * fibres * patchy * tendonFade + 0.3 * grooveHeight;
   let fibre = surfaceGradientDir(normal, pointDx, pointDy, dpdxFine(alongMm), dpdyFine(alongMm), normal);
   let melt = in.fibre.w;
   let shareNoise = SHARE_NOISE_SPAN * (valueNoise3(point / SHARE_NOISE_MM) - 0.5) * 4.0 * melt * (1.0 - melt);
   let scleraShare = clamp(melt + shareNoise, 0.0, 1.0);
   let scleraTexel = textureSample(scleraMap, scleraSampler, scleraMapUv(point));
-  let muscleHeight = mix(bellyHeight, tendonHeight, tendon);
+  let muscleHeight = mix(bellyHeight, tendonHeight, tendon) + SHEATH_WAVE_RELIEF_MM * valueNoise3(point / SHEATH_WAVE_MM + 17.0);
   let relief = tissueRelief(point, normal, mix(muscleHeight, scleraReliefMm(scleraTexel), scleraShare));
   let spread = length(fwidth(relief));
 
-  let groove = (1.0 - ridge) * (1.0 - ridge) * depth * fascicleFade;
+  let groove = (1.0 - ridge) * (1.0 - ridge) * depth * grooveRun * fascicleFade;
   let bellyAlbedo = mix(BELLY_ALBEDO * (1.0 + FASCICLE_SHADE_SPREAD * (2.0 * shade - 1.0) * fascicleFade
     + 0.06 * bundles * bundleFade), PERIMYSIUM_ALBEDO, 0.25 * groove);
-  let veilDepth = mix(VEIL_DEPTH.x, VEIL_DEPTH.y, smoothstep(0.35, 0.85, valueNoise3(point / VEIL_MM)));
-  let veil = 1.0 - exp(-veilDepth / max(dot(-view, normal), VEIL_COS_FLOOR));
+  let veil = 1.0 - exp(-mix(VEIL_DEPTH.x, VEIL_DEPTH.y, shade));
   let tendonAlbedo = TENDON_ALBEDO * (1.0 - 0.05 * (0.5 + 0.5 * fibres) * tendonFade - 0.04 * shade * fascicleFade);
   let albedo = mix(mix(bellyAlbedo, VEIL_ALBEDO, veil), tendonAlbedo, tendon);
-  // Two octaves, so a pool's edge is not the cell grid's.
-  let wetness = mix(valueNoise(vec2<f32>(turns * POOL_ROUND, alongMm / POOL_MM), POOL_ROUND),
-    valueNoise(vec2<f32>(turns * 2.0 * POOL_ROUND, 2.0 * alongMm / POOL_MM + 9.0), 2.0 * POOL_ROUND), 0.35);
-  let pool = smoothstep(POOL_WETNESS.x, POOL_WETNESS.y, wetness);
-  let filmShare = FILM_RELIEF_SHARE * (1.0 - pool);
-  let filmNormal = normalize(mix(normal, relief, filmShare));
+  let filmNormal = normalize(mix(normal, relief, FILM_RELIEF_SHARE));
   let surface = mix(BELLY_SURFACE, TENDON_SURFACE, tendon);
-  let tissue = Tissue(albedo, mix(surface.x, POOL_LOBE, pool), surface.y, surface.z, surface.w * (1.0 - pool), fibre);
+  // The tendon keeps its grooves' 0.3 share of relief, so of their cavity.
+  let cavity = 1.0 - GROOVE_OCCLUSION / RIDGE_DEPTH.y * (1.0 - ridge) * depth * grooveRun * fascicleFade
+    * mix(1.0, 0.3, tendon);
+  let tissue = Tissue(albedo * cavity, surface.x, surface.y * cavity, surface.z, surface.w, fibre);
   let diffusionMm = mix(BELLY_DIFFUSION_MM, SCLERA_DIFFUSION_MM, tendon);
+  // Baked before the melt sank the insertion: there the tendon is sclera, which the tendon no
+  // longer buries (the bake leaves laid triangles out), so its occlusion fades out with the melt.
+  let occlusion = mix(ambientOcclusion(in.occlusion), 1.0, melt);
   let irradiance = scatteredIrradiance(point, normal, relief, diffusionMm / SECTION_CURVATURE_MM,
-    GROOVE_WIDTH_MM / (GROOVE_WIDTH_MM + diffusionMm));
+    GROOVE_WIDTH_MM / (GROOVE_WIDTH_MM + diffusionMm), occlusion);
   // A rough sheen's rim stays dim (`schlickTo`); the lobe is GGX alpha, its root the roughness.
-  let rimCap = max(1.0 - sqrt(tissue.roughness), tissue.f0);
-  let radiance = shadeTissueLit(point, normal, filmNormal, view, tissue, spread * filmShare, false, irradiance, rimCap);
-  let onGlobe = scleraRadiance(point, normal, relief, view, scleraTexel, footprintMm, spread);
+  let rimCap = cavity * max(1.0 - sqrt(surface.x), surface.y);
+  let radiance = shadeTissueLit(point, normal, filmNormal, view, tissue, spread * FILM_RELIEF_SHARE, false, irradiance, rimCap,
+    occlusion);
+  let onGlobe = scleraRadiance(point, normal, relief, view, scleraTexel, footprintMm, spread, occlusion);
   return vec4<f32>(mix(radiance, onGlobe, scleraShare), 1.0);
 }

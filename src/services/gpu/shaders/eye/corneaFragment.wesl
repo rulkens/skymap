@@ -68,7 +68,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
       // The cut took the iris there; the ray goes on into the eye's dark interior.
       behind = PUPIL_RADIANCE;
     } else if (!ray.crosses || iris.radiusMm >= eye.pupil.y) {
-      behind = scleraDiffuse(in.positionMm, normal, normal, ANGLE_TISSUE_ALBEDO);
+      behind = scleraDiffuse(in.positionMm, normal, normal, ANGLE_TISSUE_ALBEDO, 1.0);
     } else if (iris.profileRadiusMm < rollJoinRadius()) {
       // Front and roll meet at the join in position, normal and texel, so the switch needs no blend.
       let rimOrigin = ray.origin + ray.dir * ((rollJoinZ() - ray.origin.z) / ray.dir.z);
@@ -81,7 +81,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   var opaque = vec3<f32>(0.0);
   if (limbus > 0.0) {
     let texel = textureSampleGrad(scleraMap, scleraSampler, scleraUv, scleraUvDx, scleraUvDy);
-    opaque = scleraRadiance(in.positionMm, normal, normal, view, texel, footprintMm, spread);
+    opaque = scleraRadiance(in.positionMm, normal, normal, view, texel, footprintMm, spread, 1.0);
   }
   return vec4<f32>(mix(clear, opaque, limbus), 1.0);
 }

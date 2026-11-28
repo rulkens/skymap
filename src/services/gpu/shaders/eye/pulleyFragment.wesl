@@ -5,10 +5,11 @@
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
 import package::eye::io::eye;
-import package::eye::io::EyeVertexOut;
+import package::eye::io::EyeOccludedVertexOut;
+import package::eye::light::ambientOcclusion;
 import package::eye::tissue::Tissue;
 import package::eye::tissue::detailFade;
-import package::eye::tissue::tissueRadiance;
+import package::eye::tissue::occludedTissueRadiance;
 import package::eye::tissue::tissueRelief;
 import package::eye::tissue::valueNoise;
 
@@ -26,7 +27,7 @@ const STREAK_RELIEF_MM: f32 = 0.006;
 const NO_PERIOD: f32 = 65536.0;
 
 @fragment
-fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
+fn fs(in: EyeOccludedVertexOut) -> @location(0) vec4<f32> {
   if (cutAway(in.positionMm, in.clip.xy)) {
     discard;
   }
@@ -38,6 +39,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let streak = valueNoise(vec2<f32>(dot(point, STREAK_SIDE) / STREAK_ACROSS_MM, dot(point, STREAK_AXIS) / STREAK_ALONG_MM), NO_PERIOD);
   let relief = tissueRelief(point, normal, STREAK_RELIEF_MM * streak * fade);
   let tissue = Tissue(PULLEY_ALBEDO * (1.0 - 0.1 * streak * fade), PULLEY_SURFACE.x, PULLEY_SURFACE.y, PULLEY_SURFACE.z, PULLEY_SURFACE.w, normal);
-  let radiance = tissueRadiance(point, normal, relief, view, tissue, length(fwidth(relief)));
+  let radiance = occludedTissueRadiance(point, normal, relief, view, tissue, length(fwidth(relief)),
+    ambientOcclusion(in.occlusion));
   return vec4<f32>(radiance, 1.0);
 }

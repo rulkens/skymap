@@ -68,6 +68,8 @@ const HORIZON_BLEND_Y = vec2<f32>(-0.3, 0.6);
 const MIRROR_BLUR_MM: f32 = 2.0;
 // A glossy reflection's blur grows with the distance to the window, but not below this one.
 const GLOSSY_MIN_REACH_MM: f32 = 1.0;
+// How much of the baked occlusion a reflection takes (`specularOcclusion`) [M].
+const SPECULAR_OCCLUSION_SHARE: f32 = 0.5;
 
 // The sclera's light diffuses under its surface: Bashkatov 2009's coefficients (R G B at 620 /
 // 540 / 460 nm, 1/cm; mirrored in growScleraVessels.py, parity test) give a diffusion length
@@ -135,6 +137,18 @@ fn domeIrradiance(normal: vec3<f32>) -> vec3<f32> {
   return PI * mix(GROUND_RADIANCE, SKY_RADIANCE, 0.5 + 0.5 * normal.y);
 }
 
+// The unoccluded share of a vertex's ambient light (blender/ambient_occlusion.py; the varying's x
+// without the muscles, y with them, picked by io.wesl `cutEdge.w`). An `occlusion` argument below is
+// this share: it dims the environment, or the windows' dome, never a window's direct light; 1 is none.
+fn ambientOcclusion(occlusion: vec2<f32>) -> f32 {
+  return mix(occlusion.x, occlusion.y, eye.cutEdge.w);
+}
+
+// A reflection looks one way where the bake averages the hemisphere: it keeps this share [M].
+fn specularOcclusion(occlusion: f32) -> f32 {
+  return mix(1.0, occlusion, SPECULAR_OCCLUSION_SHARE);
+}
+
 // Irradiance under a surface that carries light `angle` radians round its curve per channel (its
 // diffusion length over its radius of curvature), keeping `reliefShare` of the relief's shading
 // per channel. A Gaussian of that width on the sphere scales SH band l by exp(-l (l + 1) angle² / 2)
@@ -143,19 +157,20 @@ fn domeIrradiance(normal: vec3<f32>) -> vec3<f32> {
 // the wrap adds no light; the dome is band 1 only.
 fn scatteredIrradiance(
   point: vec3<f32>, normal: vec3<f32>, relief: vec3<f32>, angle: vec3<f32>, reliefShare: vec3<f32>,
+  occlusion: f32,
 ) -> vec3<f32> {
   let bandOne = exp(-angle * angle);
   if (envLit()) {
     let even = envIrradianceBands(normal);
     let bumped = envIrradianceBands(relief);
-    return max(even.mean + bandOne * mix(even.cosine, bumped.cosine, reliefShare)
+    return occlusion * max(even.mean + bandOne * mix(even.cosine, bumped.cosine, reliefShare)
       + bandOne * bandOne * bandOne * mix(even.quadratic, bumped.quadratic, reliefShare), vec3<f32>(0.0));
   }
   let wrap = 2.0 * (1.0 - bandOne);
   let up = 0.5 + 0.5 * bandOne * mix(vec3<f32>(normal.y), vec3<f32>(relief.y), reliefShare);
   let windows = mix(windowIrradiance(WINDOWS[0], point, normal, wrap) + windowIrradiance(WINDOWS[1], point, normal, wrap),
     windowIrradiance(WINDOWS[0], point, relief, wrap) + windowIrradiance(WINDOWS[1], point, relief, wrap), reliefShare);
-  return PI * mix(GROUND_RADIANCE, SKY_RADIANCE, up) + windows / (1.0 + wrap);
+  return occlusion * PI * mix(GROUND_RADIANCE, SKY_RADIANCE, up) + windows / (1.0 + wrap);
 }
 
 // A box of half-width `halfWidth` blurred by a box of half-width `blur`: exact, so a blur wider than
@@ -237,28 +252,39 @@ fn mirrorRadiance(origin: vec3<f32>, dir: vec3<f32>) -> vec3<f32> {
 }
 
 fn glossyRadiance(origin: vec3<f32>, dir: vec3<f32>, roughness: f32) -> vec3<f32> {
+  return occludedGlossyRadiance(origin, dir, roughness, 1.0);
+}
+
+fn occludedGlossyRadiance(origin: vec3<f32>, dir: vec3<f32>, roughness: f32, occlusion: f32) -> vec3<f32> {
+  let specular = specularOcclusion(occlusion);
   if (envLit()) {
-    return envRadiance(dir, roughness);
+    return specular * envRadiance(dir, roughness);
   }
-  let sky = skyRadiance(dir);
+  let sky = specular * skyRadiance(dir);
   return sky + glossyWindow(WINDOWS[0], origin, dir, roughness, sky)
     + glossyWindow(WINDOWS[1], origin, dir, roughness, sky);
 }
 
 fn diffuseIrradiance(point: vec3<f32>, normal: vec3<f32>, wrap: vec3<f32>) -> vec3<f32> {
+  return occludedIrradiance(point, normal, wrap, 1.0);
+}
+
+fn occludedIrradiance(point: vec3<f32>, normal: vec3<f32>, wrap: vec3<f32>, occlusion: f32) -> vec3<f32> {
   if (envLit()) {
-    return envIrradiance(normal);
+    return occlusion * envIrradiance(normal);
   }
-  return domeIrradiance(normal) + windowIrradiance(WINDOWS[0], point, normal, wrap)
+  return occlusion * domeIrradiance(normal) + windowIrradiance(WINDOWS[0], point, normal, wrap)
     + windowIrradiance(WINDOWS[1], point, normal, wrap);
 }
 
-fn scleraDiffuse(point: vec3<f32>, normal: vec3<f32>, relief: vec3<f32>, albedo: vec3<f32>) -> vec3<f32> {
+fn scleraDiffuse(
+  point: vec3<f32>, normal: vec3<f32>, relief: vec3<f32>, albedo: vec3<f32>, occlusion: f32,
+) -> vec3<f32> {
   // SH irradiance is a cosine lobe over the whole sky, already wider than the diffusion length:
   // the scattered terminator has nothing left to soften. The relief keeps its share per channel.
   if (envLit()) {
-    return albedo / PI * mix(envIrradiance(normal), envIrradiance(relief), SCLERA_RELIEF_SHADING);
+    return occlusion * albedo / PI * mix(envIrradiance(normal), envIrradiance(relief), SCLERA_RELIEF_SHADING);
   }
-  return albedo / PI * (domeIrradiance(normal)
+  return albedo / PI * (occlusion * domeIrradiance(normal)
     + scleraWindow(WINDOWS[0], point, normal, relief) + scleraWindow(WINDOWS[1], point, normal, relief));
 }

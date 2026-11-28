@@ -72,6 +72,7 @@ const PREMULTIPLIED_OVER: GPUBlendState = {
 const CUBE_FACES = 6;
 const F16_RGBA_BYTES = 8;
 const VEC3_BYTES = 12;
+const VEC2_BYTES = 8;
 const F32_BYTES = 4;
 
 // A new sub-layer is a row in EYE_SUB_LAYERS, a file in subLayers/ and an entry here.
@@ -155,6 +156,14 @@ export function createEyeRenderer(
                 {
                   arrayStride: F32_BYTES,
                   attributes: [{ shaderLocation: 3, offset: 0, format: 'float32' as const }],
+                },
+              ]
+            : []),
+          ...(variant.occluded
+            ? [
+                {
+                  arrayStride: VEC2_BYTES,
+                  attributes: [{ shaderLocation: 4, offset: 0, format: 'float32x2' as const }],
                 },
               ]
             : []),
@@ -418,7 +427,8 @@ export function createEyeRenderer(
       uniforms.set(clipPlane, CLIP_PLANE_OFFSET_FLOATS);
       const { bevelMm, ghostMm } = EYE_CUT_EDGES[flags.cutEdge ?? 'rounded'];
       const refracting = flags.refraction === false ? 0 : 1;
-      uniforms.set([bevelMm, ghostMm, refracting], CUT_EDGE_OFFSET_FLOATS);
+      const musclesDrawn = flags.subLayers.muscles ? 1 : 0;
+      uniforms.set([bevelMm, ghostMm, refracting, musclesDrawn], CUT_EDGE_OFFSET_FLOATS);
       device.queue.writeBuffer(uniformBuffer, 0, uniforms);
       pass.setBindGroup(0, bindGroup);
       const drawn = subLayers.filter(({ id }) => flags.subLayers[id]);

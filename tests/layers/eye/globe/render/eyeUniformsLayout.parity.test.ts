@@ -52,7 +52,7 @@ const part = {
 };
 const GEOMETRY: EyeGeometry = {
   cornea: part,
-  sclera: part,
+  sclera: { ...part, node: 'outer shell', material: 'sclera outer', uvs: null, occlusion: null },
   opticNerve: [],
   surfaces: Object.fromEntries(
     EYE_SUB_LAYERS.map((row) => [row.id, []]),
@@ -174,7 +174,8 @@ it('every field the WGSL struct declares lands at its offset', () => {
     envLight: [Math.cos(rotation), Math.sin(rotation), exposure, 1],
     envIrradiance: environmentIrradianceTerms(ENVIRONMENT.shRadiance, exposure),
     clipPlane: CLIP_PLANE,
-    cutEdge: [EYE_CUT_EDGES.ghost.bevelMm, EYE_CUT_EDGES.ghost.ghostMm, 1],
+    // Refracting, and the muscles drawn (their occlusion shades the globe).
+    cutEdge: [EYE_CUT_EDGES.ghost.bevelMm, EYE_CUT_EDGES.ghost.ghostMm, 1, 1],
   };
   const struct = weslStructLayout(io, 'EyeUniforms', 'uniform');
   for (const { name, offset } of struct.fields) {

@@ -62,6 +62,7 @@ function band(liftMm: number): { part: EyeSurface; frames: Float32Array } {
     positions: Float32Array.from(positions),
     normals: Float32Array.from(normals),
     uvs: new Float32Array(2 * RINGS * 8),
+    occlusion: null,
     indices: new Uint32Array(0),
   };
   return { part, frames: Float32Array.from(frames) };

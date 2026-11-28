@@ -60,13 +60,14 @@ export function parseEyeGlb(bytes: ArrayBuffer): EyeGeometry {
   const surfacesOf = (node: string): EyeSurface[] =>
     primitivesOf(node).map((primitive) => {
       if (primitive.indices === undefined) throw new Error(`parseEyeGlb: '${node}' is not indexed`);
-      const { POSITION, NORMAL, TEXCOORD_0 } = primitive.attributes;
+      const { POSITION, NORMAL, TEXCOORD_0, _OCCLUSION } = primitive.attributes;
       return {
         node,
         material: doc.materials?.[primitive.material ?? -1]?.name ?? null,
         positions: floats(node, 'POSITION', POSITION),
         normals: floats(node, 'NORMAL', NORMAL),
         uvs: TEXCOORD_0 === undefined ? null : floats(node, 'TEXCOORD_0', TEXCOORD_0),
+        occlusion: _OCCLUSION === undefined ? null : floats(node, '_OCCLUSION', _OCCLUSION),
         indices: Uint32Array.from(readGlbAccessor(doc, bin, primitive.indices)),
       };
     });

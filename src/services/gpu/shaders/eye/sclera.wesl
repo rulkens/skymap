@@ -8,7 +8,7 @@
 
 import package::eye::light::EYE_CENTRE_MM;
 import package::eye::light::SCLERA_ABSORPTION;
-import package::eye::light::glossyRadiance;
+import package::eye::light::occludedGlossyRadiance;
 import package::eye::light::scleraDiffuse;
 import package::eye::optics::CORNEA_INDEX;
 import package::eye::optics::TEAR_INDEX;
@@ -150,10 +150,10 @@ fn tearFilm(point: vec3<f32>, normal: vec3<f32>, footprintMm: f32) -> TearFilm {
 }
 
 // The film's reflection, `roughness` radians of blur; its normal carries the relief that breaks
-// the windows' reflection into streaks.
-fn scleraSheen(point: vec3<f32>, normal: vec3<f32>, view: vec3<f32>, roughness: f32) -> vec3<f32> {
+// the windows' reflection into streaks. `occlusion` as light.wesl `ambientOcclusion` gives it.
+fn scleraSheen(point: vec3<f32>, normal: vec3<f32>, view: vec3<f32>, roughness: f32, occlusion: f32) -> vec3<f32> {
   let reflectance = fresnelDielectric(max(dot(-view, normal), 0.0), TEAR_INDEX);
-  return reflectance * glossyRadiance(point, reflect(view, normal), roughness);
+  return reflectance * occludedGlossyRadiance(point, reflect(view, normal), roughness, occlusion);
 }
 
 // The albedo under the film: the deep layer filtered by the superficial vessels' blood, both seen
@@ -169,14 +169,16 @@ fn scleraAlbedo(normal: vec3<f32>, view: vec3<f32>, texel: vec4<f32>) -> vec3<f3
 
 // Diffuse over the map's albedo (scleraAlbedo) plus the film's sheen. `relief` is the normal with the vessels'
 // relief (the plain `normal` where the caller has none); `spread` is its change over a pixel.
-// Both, and `footprintMm`, come from derivatives the caller takes in uniform flow.
+// Both, and `footprintMm`, come from derivatives the caller takes in uniform flow. `occlusion` as
+// light.wesl `ambientOcclusion` gives it, 1 for none.
 fn scleraRadiance(
   point: vec3<f32>, normal: vec3<f32>, relief: vec3<f32>, view: vec3<f32>, texel: vec4<f32>,
-  footprintMm: f32, spread: f32,
+  footprintMm: f32, spread: f32, occlusion: f32,
 ) -> vec3<f32> {
   let film = tearFilm(point, relief, footprintMm);
   let widened = spread * ROUGHNESS_PER_SPREAD;
   let roughness = sqrt(film.blur * film.blur + widened * widened);
   let albedo = scleraAlbedo(normal, view, texel);
-  return scleraDiffuse(point, normal, relief, albedo) + scleraSheen(point, film.normal, view, roughness);
+  return scleraDiffuse(point, normal, relief, albedo, occlusion)
+    + scleraSheen(point, film.normal, view, roughness, occlusion);
 }

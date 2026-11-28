@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseEyeGlb } from '../../../../../src/layers/eye/globe/load/parseEyeGlb';
+import { surfaceOcclusion } from '../../../../../src/layers/eye/globe/utils/mesh/surfaceOcclusion';
 
 const FLOAT = 5126;
 const USHORT = 5123;
@@ -10,6 +11,7 @@ type Primitive = {
   indices: number[];
   material?: string;
   uvs?: number[];
+  occlusion?: number[];
 };
 
 /** A GLB the way `whole_eye.py` writes one: named nodes, primitives keyed by material, one buffer. */
@@ -30,11 +32,13 @@ function glbOf(meshes: Record<string, Primitive | Primitive[]>): ArrayBuffer {
   };
   const floats = (values: number[], width: number, type: string) =>
     add(new Uint8Array(Float32Array.from(values).buffer), FLOAT, values.length / width, type);
-  const primitiveOf = ({ positions, normals, indices, material, uvs }: Primitive) => ({
+  const primitiveOf = ({ positions, normals, indices, material, uvs, occlusion }: Primitive) => ({
     attributes: {
       POSITION: floats(positions, 3, 'VEC3'),
       NORMAL: floats(normals, 3, 'VEC3'),
       ...(uvs === undefined ? {} : { TEXCOORD_0: floats(uvs, 2, 'VEC2') }),
+      // As blender/ambient_occlusion.py's point attribute comes out of the glTF exporter.
+      ...(occlusion === undefined ? {} : { _OCCLUSION: floats(occlusion, 2, 'VEC2') }),
     },
     indices: add(
       new Uint8Array(Uint16Array.from(indices).buffer),
@@ -132,6 +136,32 @@ describe('parseEyeGlb', () => {
       ['medial rectus', 'extraocular muscle', 0.5],
       ['medial rectus', 'extraocular tendon', undefined],
       ['trochlea', 'trochlea', undefined],
+    ]);
+  });
+
+  it('reads the baked occlusion where the file has it, and unoccluded buffers fill in where not', () => {
+    const occlusion = [1, 0.9, 0.8, 0.4, 0.7, 0.2];
+    const geometry = parseEyeGlb(
+      glbOf({
+        'outer shell': [
+          triangle(0, 'cornea front'),
+          { ...triangle(-3, 'sclera outer'), occlusion },
+        ],
+        iris: IRIS,
+        lens: LENS,
+        'medial rectus': { ...triangle(-10, 'extraocular muscle'), uvs: [0, 0, 0.5, 0, 1, 1] },
+      }),
+    );
+    expect([...geometry.sclera.occlusion!]).toEqual(occlusion.map(Math.fround));
+    expect(geometry.surfaces.muscles[0]!.occlusion).toBeNull();
+    expect([...surfaceOcclusion([geometry.surfaces.muscles[0]!, geometry.sclera])]).toEqual([
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      ...occlusion.map(Math.fround),
     ]);
   });
 

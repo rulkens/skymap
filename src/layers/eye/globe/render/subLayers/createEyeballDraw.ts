@@ -2,17 +2,25 @@ import corneaFragmentCode from '../../../../../services/gpu/shaders/eye/corneaFr
 import nerveCutFragmentCode from '../../../../../services/gpu/shaders/eye/nerveCutFragment.wesl?static';
 import nerveSheathFragmentCode from '../../../../../services/gpu/shaders/eye/nerveSheathFragment.wesl?static';
 import scleraFragmentCode from '../../../../../services/gpu/shaders/eye/scleraFragment.wesl?static';
+import vertexOccludedCode from '../../../../../services/gpu/shaders/eye/vertexOccluded.wesl?static';
 import type { EyeSubLayerContext } from '../../@types/subLayers/EyeSubLayerContext';
 import type { EyeSubLayerDraw } from '../../@types/subLayers/EyeSubLayerDraw';
 import { EYE_SHELL_MATERIALS } from '../../data/eyeGlbNodes.constants';
 import { drawEyeMesh } from '../../utils/drawEyeMesh';
 import { meshCentroid } from '../../utils/mesh/meshCentroid';
+import { surfaceOcclusion } from '../../utils/mesh/surfaceOcclusion';
 import { mergeMeshParts } from '../../utils/mergeMeshParts';
 import { nerveSheathChartConstants } from '../../utils/nerveSheathChartConstants';
+import { uploadVertexBuffer } from '../../utils/mesh/uploadVertexBuffer';
+
+// Where an occluded pipeline takes its occlusion buffer (`EyePipelineVariant.occluded`).
+const OCCLUSION_SLOT = 2;
 
 /** The globe from outside: sclera, the optic nerve's sheath and cut end (their own tissue, the
- * sheath turning into the sclera at its foot), then the cornea whose fragment traces the iris. */
+ * sheath turning into the sclera at its foot), each dimmed by its baked occlusion, then the cornea
+ * whose fragment traces the iris. */
 export function createEyeballDraw({
+  device,
   geometry,
   nerveSheathChart,
   pipeline,
@@ -23,7 +31,8 @@ export function createEyeballDraw({
   const sheath = nerve.filter((surface) => surface.material !== EYE_SHELL_MATERIALS.nerveCut);
   // The nerve's axis runs from the globe centre to its cut end's centroid.
   const [cutX, cutY, cutZ] = meshCentroid(cut.length > 0 ? cut : nerve);
-  const nerveDraws = [
+  const occludedDraws = [
+    { label: 'eye-sclera', parts: [geometry.sclera], code: scleraFragmentCode },
     {
       label: 'eye-nerve-sheath',
       parts: sheath,
@@ -39,23 +48,25 @@ export function createEyeballDraw({
   ]
     .filter(({ parts }) => parts.length > 0)
     .map(({ label, parts, code, constants }) => ({
-      pipeline: pipeline(label, code, constants),
+      pipeline: pipeline(label, code, constants, 'back', vertexOccludedCode, { occluded: true }),
       mesh: uploadMesh(label, mergeMeshParts(parts)),
+      occlusion: uploadVertexBuffer(device, `${label}-occlusion`, surfaceOcclusion(parts)),
     }));
   const corneaPipeline = pipeline('eye-cornea', corneaFragmentCode);
-  const scleraPipeline = pipeline('eye-sclera', scleraFragmentCode);
   const cornea = uploadMesh('eye-cornea', geometry.cornea);
-  const sclera = uploadMesh('eye-sclera', geometry.sclera);
-  const meshes = [sclera, ...nerveDraws.map(({ mesh }) => mesh), cornea];
+  const meshes = [...occludedDraws.map(({ mesh }) => mesh), cornea];
   return {
     draw(pass) {
-      drawEyeMesh(pass, scleraPipeline, sclera);
-      for (const { pipeline, mesh } of nerveDraws) drawEyeMesh(pass, pipeline, mesh);
+      for (const { pipeline, mesh, occlusion } of occludedDraws) {
+        pass.setVertexBuffer(OCCLUSION_SLOT, occlusion);
+        drawEyeMesh(pass, pipeline, mesh);
+      }
       drawEyeMesh(pass, corneaPipeline, cornea);
     },
     meshes,
     twoSided: false,
     destroy() {
+      for (const { occlusion } of occludedDraws) occlusion.destroy();
       for (const mesh of meshes) for (const buffer of mesh.buffers) buffer.destroy();
     },
   };

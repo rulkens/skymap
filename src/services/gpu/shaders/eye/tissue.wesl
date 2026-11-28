@@ -8,7 +8,8 @@ import package::eye::io::eye;
 import package::eye::light::EYE_CENTRE_MM;
 import package::eye::light::GLOBE_RADIUS_MM;
 import package::eye::light::diffuseIrradiance;
-import package::eye::light::glossyRadiance;
+import package::eye::light::occludedGlossyRadiance;
+import package::eye::light::occludedIrradiance;
 import package::eye::optics::TEAR_INDEX;
 import package::eye::optics::fresnelDielectric;
 import package::eye::sclera::scleraReliefNormal;
@@ -113,6 +114,15 @@ fn tissueRadiance(
   return shadeTissue(point, smoothNormal, relief, view, tissue, spread, false);
 }
 
+// `tissueRadiance` under its baked `occlusion` (light.wesl `ambientOcclusion`).
+fn occludedTissueRadiance(
+  point: vec3<f32>, smoothNormal: vec3<f32>, relief: vec3<f32>, view: vec3<f32>, tissue: Tissue, spread: f32,
+  occlusion: f32,
+) -> vec3<f32> {
+  return shadeTissueLit(point, smoothNormal, relief, view, tissue, spread, false,
+    occludedIrradiance(point, relief, vec3<f32>(0.0), occlusion), 1.0, occlusion);
+}
+
 // The share of a ray from `point` inside the globe that leaves it through the cut: past the plane
 // where it meets the globe's sphere it reaches the room, short of it the eye's own dark wall. With
 // no cut the plane is all zero, so nothing leaves (light through the pupil is out of scope).
@@ -131,15 +141,16 @@ fn shadeTissue(
   insideGlobe: bool,
 ) -> vec3<f32> {
   return shadeTissueLit(point, smoothNormal, relief, view, tissue, spread, insideGlobe,
-    diffuseIrradiance(point, relief, vec3<f32>(0.0)), 1.0);
+    diffuseIrradiance(point, relief, vec3<f32>(0.0)), 1.0, 1.0);
 }
 
 // `shadeTissue` under a diffuse `irradiance` the caller chose (a tissue whose light scatters
 // under its surface passes `scatteredIrradiance`, light.wesl), its lobe rising to `grazing` at
-// the rim (`schlickTo`; 1 is plain Schlick).
+// the rim (`schlickTo`; 1 is plain Schlick); `occlusion` (1 for none) dims its reflections, the
+// irradiance carries its own.
 fn shadeTissueLit(
   point: vec3<f32>, smoothNormal: vec3<f32>, relief: vec3<f32>, view: vec3<f32>, tissue: Tissue, spread: f32,
-  insideGlobe: bool, irradiance: vec3<f32>, grazing: f32,
+  insideGlobe: bool, irradiance: vec3<f32>, grazing: f32, occlusion: f32,
 ) -> vec3<f32> {
   let toEye = -view;
   let cosine = max(dot(toEye, relief), 0.0);
@@ -152,13 +163,13 @@ fn shadeTissueLit(
   let lobeDir = reflect(view, bent);
   let lobeOpen = select(1.0, globeOpening(point, lobeDir), insideGlobe);
   var radiance = tissue.albedo / PI * irradiance * (1.0 - reflectance)
-    + reflectance * lobeOpen * glossyRadiance(point, lobeDir, roughness * (1.0 + tissue.anisotropy));
+    + reflectance * lobeOpen * occludedGlossyRadiance(point, lobeDir, roughness * (1.0 + tissue.anisotropy), occlusion);
   if (tissue.film > 0.0) {
     let filmReflectance = fresnelDielectric(max(dot(toEye, smoothNormal), 0.0), TEAR_INDEX);
     let filmRoughness = sqrt(FILM_ROUGHNESS * FILM_ROUGHNESS + widened * widened);
     let filmDir = reflect(view, smoothNormal);
     let filmOpen = select(1.0, globeOpening(point, filmDir), insideGlobe);
-    radiance += tissue.film * filmReflectance * filmOpen * glossyRadiance(point, filmDir, filmRoughness);
+    radiance += tissue.film * filmReflectance * filmOpen * occludedGlossyRadiance(point, filmDir, filmRoughness, occlusion);
   }
   return radiance;
 }

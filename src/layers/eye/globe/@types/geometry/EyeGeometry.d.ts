@@ -9,7 +9,7 @@ export type EyeGeometry = {
   /** The outer shell's cornea primitive. */
   readonly cornea: EyeMeshPart;
   /** The outer shell's sclera primitive. */
-  readonly sclera: EyeMeshPart;
+  readonly sclera: EyeSurface;
   /** The outer shell's other primitives: the optic nerve's sheath and its cut end
    * (`EYE_SHELL_MATERIALS`); empty where the file has no nerve. */
   readonly opticNerve: readonly EyeSurface[];
