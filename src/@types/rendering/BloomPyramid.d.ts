@@ -4,7 +4,7 @@
  * look's streak and veil passes. It owns pipelines, sampler and uniforms but
  * NO textures (`renderTargets` rows, recreated on resize): each method records
  * one draw into a pass the caller opened. `srcTexelSize` is `1 / source-pixel-size`,
- * so tap offsets are in the SOURCE level's texels. `runBloom` holds the pass order.
+ * so tap offsets are in the SOURCE level's texels. `encodeBloom` holds the pass order.
  */
 
 import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';

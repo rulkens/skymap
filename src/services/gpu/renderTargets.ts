@@ -164,7 +164,7 @@ export function renderTargetRows(swapFormat: GPUTextureFormat): readonly RenderT
       }),
     ),
     // The film look's streak (quarter-res, beside bloom1, its source) and veil
-    // (1/32-res, beside bloom4) ping-pongs. `runBloom` gates its passes on the
+    // (1/32-res, beside bloom4) ping-pongs. `encodeBloom` gates its passes on the
     // SAME predicates, so no pass reads a released row.
     ...(['streak0', 'streak1'] as const).map(
       (id): RenderTargetSpec => ({
