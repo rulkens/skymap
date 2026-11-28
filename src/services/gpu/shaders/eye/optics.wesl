@@ -43,6 +43,12 @@ const ROLL_HIT_MM: f32 = 2e-4;
 // stands back where it is dark (iris.wesl `pupilEdge`): the margin's crenations [M: 0.05-0.15 mm].
 // Under the join's span (0.66 tube radii, 0.11 mm), so the edge map below stays one-to-one.
 const PUPIL_EDGE_REACH_MM: f32 = 0.06;
+// Rest mm past the join over which the iris mesh's roll shift gives way to the remap (`irisMove`).
+// The two disagree by up to 0.09 mm at the join, and narrower than this folds the mesh at the
+// widest pupil (4 mm, whose remap squeezes the tissue there to half).
+const REMAP_EASE_MM: f32 = 0.6;
+// Newton steps of `irisMoveRestRadius` across that ease.
+const IRIS_MOVE_STEPS: i32 = 3;
 // The lens's anterior cortex (Gullstrand); against the aqueous it reflects about 0.03 %.
 const LENS_INDEX: f32 = 1.386;
 // Light leaving the aqueous crosses both cornea surfaces; one sphere through the apex, aqueous
@@ -81,6 +87,15 @@ struct IrisRest {
 struct IrisSegment {
   ends: vec4<f32>,
   fraction: f32,
+};
+
+// Where the iris mesh moves tissue from a rest radius, before the pupil's edge: its radius and
+// height change, each with its rate per rest mm.
+struct IrisMove {
+  radiusMm: f32,
+  radiusRate: f32,
+  liftMm: f32,
+  liftRate: f32,
 };
 
 // A trace onto the roll: the distance along the ray, and how near it came (0 on a hit).
@@ -206,6 +221,67 @@ fn irisTableAtRest(restMm: f32) -> f32 {
   }
   let ends = eye.irisSegments[lower];
   return f32(lower) + (restMm - ends.z) / (ends.w - ends.z);
+}
+
+// The iris mesh's move of tissue at `restMm` (vertexIris.wesl). Inward of the join the margin's roll
+// shifts whole, as the traced torus does; outward, the radius eases onto the remap's, and the height
+// takes the traced front's change there, so the iris keeps its thickness and the rim stays closed.
+fn irisMove(restMm: f32) -> IrisMove {
+  let shiftMm = eye.pupil.x - PUPIL_RADIUS_REST_MM;
+  let restJoinMm = rollJoinRadius() - shiftMm;
+  // The remap's radius and the rest front's profile, held at the join inward of it.
+  let along = irisTableAtRest(max(restMm, restJoinMm));
+  let segment = irisSegmentAt(along);
+  let ends = segment.ends;
+  let remappedMm = eye.pupil.x + along / eye.pupil.z;
+  let remappedRate = 1.0 / ((ends.w - ends.z) * eye.pupil.z);
+  let restProfile = IrisHeight(mix(ends.x, ends.y, segment.fraction), (ends.y - ends.x) / (ends.w - ends.z));
+
+  let ease = saturate((restMm - restJoinMm) / REMAP_EASE_MM);
+  let blend = ease * ease * (3.0 - 2.0 * ease);
+  let blendRate = 6.0 * ease * (1.0 - ease) / REMAP_EASE_MM;
+  let shiftedMm = restMm + shiftMm;
+  let radiusMm = mix(shiftedMm, remappedMm, blend);
+  let radiusRate = mix(1.0, remappedRate, blend) + (remappedMm - shiftedMm) * blendRate;
+
+  // The traced front here less the rest front there: zero on the roll and wherever the radius is
+  // the remap's, since both then read the same table entry.
+  let front = irisFront(radiusMm);
+  let restFront = irisFrontFromPupil(restMm - PUPIL_RADIUS_REST_MM, restProfile);
+  return IrisMove(radiusMm, radiusRate, front.zMm - restFront.zMm, front.slope * radiusRate - restFront.slope);
+}
+
+// The rest radius of the tissue `irisMove` puts at `radiusMm`: exact on the roll's shift and on the
+// remap (`irisRestRadius`), Newton steps across the ease between, where the move is monotone.
+fn irisMoveRestRadius(radiusMm: f32) -> f32 {
+  let shiftMm = eye.pupil.x - PUPIL_RADIUS_REST_MM;
+  let restJoinMm = rollJoinRadius() - shiftMm;
+  let shiftedMm = radiusMm - shiftMm;
+  let remappedMm = irisRestRadius(radiusMm).radiusMm;
+  if (shiftedMm <= restJoinMm) {
+    return shiftedMm;
+  }
+  if (remappedMm >= restJoinMm + REMAP_EASE_MM) {
+    return remappedMm;
+  }
+  var restMm = clamp(0.5 * (shiftedMm + remappedMm), restJoinMm, restJoinMm + REMAP_EASE_MM);
+  for (var step = 0; step < IRIS_MOVE_STEPS; step++) {
+    let carried = irisMove(restMm);
+    restMm = clamp(restMm - (carried.radiusMm - radiusMm) / carried.radiusRate, restJoinMm, restJoinMm + REMAP_EASE_MM);
+  }
+  return restMm;
+}
+
+// Where the iris tissue the mesh moved to `point` sat at rest, before the pupil's edge; past the
+// root, where nothing moves, the point itself. The cut face reads the rest iris there. At the rest
+// pupil the move is the identity, which the tables' round trip misses by ~1e-6 mm: skipped.
+fn irisRestPoint(point: vec3<f32>) -> vec3<f32> {
+  let radiusMm = length(point.xy);
+  if (eye.pupil.x == PUPIL_RADIUS_REST_MM || radiusMm >= eye.pupil.y || radiusMm < ON_AXIS_MM) {
+    return point;
+  }
+  let restMm = irisMoveRestRadius(radiusMm);
+  return vec3<f32>(point.xy * (restMm / radiusMm), point.z - irisMove(restMm).liftMm);
 }
 
 // The iris front at current radius `radiusMm`. From the join outward it bends from the roll's arc

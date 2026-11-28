@@ -30,6 +30,7 @@ import package::eye::lensBody::faceOpacity;
 import package::eye::lensBody::lensBackFace;
 import package::eye::optics::CORNEA_INDEX;
 import package::eye::optics::LENS_INDEX;
+import package::eye::optics::irisRestPoint;
 import package::eye::refraction::SIGHT_NONE;
 import package::eye::refraction::Sight;
 import package::eye::refraction::refracting;
@@ -64,6 +65,7 @@ const FAR_MM: f32 = 1.0;
 const LENS_CENTRE_Z_MM: f32 = -5.865;
 const LENS_ARC_RADIUS_MM: f32 = 4.0;
 const SCLERA: u32 = 2u;
+const IRIS: u32 = 6u;
 const LENS_CORTEX: u32 = 7u;
 const LENS_NUCLEUS: u32 = 8u;
 // Set per pipeline: the clear tissues' pass, or the solid ones'.
@@ -116,9 +118,18 @@ fn lookOf(tissue: u32, limbus: f32) -> vec4<f32> {
 
 @fragment
 fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
-  let pixelMm = max(length(fwidth(in.positionMm)), 1e-6);
-  let axisMm = length(in.positionMm.xy);
-  let texel = vec2<f32>(axisMm, MAP_Z_TOP_MM - in.positionMm.z) / MAP_TEXEL_MM;
+  // The map holds the iris at the rest pupil: where the pupil has moved it, read where the mesh's
+  // tissue sat (`irisRestPoint`) when the filtered read's four texels there hold iris, so its border
+  // filters as at rest; iris the pupil has drawn off a point is aqueous now.
+  let restPoint = irisRestPoint(in.positionMm);
+  let restPixelMm = max(length(fwidth(restPoint)), 1e-6);
+  let restUv = vec2<f32>(length(restPoint.xy), MAP_Z_TOP_MM - restPoint.z) / (MAP_TEXEL_MM * MAP_SIZE);
+  let restIds = vec4<u32>(round(textureGather(0, tissueMap, tissueSampler, restUv) * 255.0)) >> vec4<u32>(4u);
+  let atRest = any(restIds == vec4<u32>(IRIS)) || all(restPoint == in.positionMm);
+  let mapMm = select(in.positionMm, restPoint, atRest);
+  let pixelMm = select(max(length(fwidth(in.positionMm)), 1e-6), restPixelMm, atRest);
+  let axisMm = length(mapMm.xy);
+  let texel = vec2<f32>(axisMm, MAP_Z_TOP_MM - mapMm.z) / MAP_TEXEL_MM;
   if (texel.y < 0.0 || any(texel >= MAP_SIZE)) {
     discard;
   }
@@ -163,12 +174,12 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let depth = mix(filtered.b, select(1.0 - faceDepth, faceDepth, outerFace), nearFace);
   let inLens = shaded == LENS_CORTEX || shaded == LENS_NUCLEUS;
   let centreZ = select(GLOBE_CENTRE_Z_MM, LENS_CENTRE_Z_MM, inLens);
-  let polarRad = atan2(axisMm, in.positionMm.z - centreZ);
+  let polarRad = atan2(axisMm, mapMm.z - centreZ);
   let alongMm = polarRad * select(GLOBE_ARC_RADIUS_MM, LENS_ARC_RADIUS_MM, inLens);
-  let radial = normalize(in.positionMm - vec3<f32>(0.0, 0.0, centreZ));
-  let coords = TissueCoords(depth, fwidth(depth), alongMm, axisMm, polarRad, in.positionMm, radial, pixelMm);
+  let radial = normalize(mapMm - vec3<f32>(0.0, 0.0, centreZ));
+  let coords = TissueCoords(depth, fwidth(depth), alongMm, axisMm, polarRad, mapMm, radial, pixelMm);
 
-  if ((lowerWins && !showLower) || (!lowerWins && !showUpper)) {
+  if ((lowerWins && !showLower) || (!lowerWins && !showUpper) || (shaded == IRIS && !atRest)) {
     discard;
   }
   // The losing side of a border between two drawn tissues keeps its flat look over its share.
