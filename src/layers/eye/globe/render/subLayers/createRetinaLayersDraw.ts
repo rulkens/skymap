@@ -1,4 +1,5 @@
 import fragmentCode from '../../../../../services/gpu/shaders/eye/retinaLayersFragment.wesl?static';
+import sectionFragmentCode from '../../../../../services/gpu/shaders/eye/retinaLayersSectionFragment.wesl?static';
 import vertexCode from '../../../../../services/gpu/shaders/eye/vertexRetinaLayers.wesl?static';
 import type { EyeSubLayerContext } from '../../@types/subLayers/EyeSubLayerContext';
 import type { EyeSubLayerDraw } from '../../@types/subLayers/EyeSubLayerDraw';
@@ -16,6 +17,7 @@ import {
 import { FOVEA_DETAIL_BINDING } from '../../data/retinaOct/foveaDetailBinding.constant';
 import { loadRetinaOctFlow } from '../../load/loadRetinaOctFlow';
 import { loadRetinaOctVolume } from '../../load/loadRetinaOctVolume';
+import { isCut } from '../../utils/cutFace/isCut';
 import { drawEyeMesh } from '../../utils/drawEyeMesh';
 import { retinaMapConstants } from '../../utils/retinaMapConstants';
 import { buildRetinaLayersMesh } from '../../utils/retinaOct/buildRetinaLayersMesh';
@@ -27,7 +29,7 @@ const UM_PER_MM = 1000;
 const WALL_RADIUS_MM = RETINA_SEMI_AXIS_EQ_MM ** 2 / RETINA_SEMI_AXIS_Z_MM;
 
 /** The retina's layers round the fovea from the OCT scan, a solid at true scale shaded from the
- * scan itself (shaders/eye/retinaLayersFragment.wesl): one two-sided draw, band codes on the
+ * scan itself (shaders/eye/retinaLayersSurface.wesl): one two-sided draw, band codes on the
  * eye pipeline's third vertex buffer, the scan volume and its capillary flow maps in its own group
  * 1. Both (7-16 MB, 0.2 MB) are fetched on the first draw, so only a view that switches the
  * sub-layer on pays for them; until each lands a 1-texel stand-in is bound (flat bands, no vessels). */
@@ -147,19 +149,14 @@ export function createRetinaLayersDraw({
     land('flow', loadRetinaOctFlow(device, oct, controller.signal));
     return controller;
   };
-  const layersPipeline = pipeline(
-    'eye-retina-layers',
-    fragmentCode,
-    constants,
-    'none',
-    vertexCode,
-    {
-      fibres: true,
-      ownGroup: scanLayout,
-    },
-  );
+  // The faces at their own depth, then under a cut the sections it pulls forward: only those
+  // write a depth, which is per pixel (retinaLayersFragment.wesl says why that matters).
+  const layersPipeline = (label: string, code: string) =>
+    pipeline(label, code, constants, 'none', vertexCode, { fibres: true, ownGroup: scanLayout });
+  const surfacePipeline = layersPipeline('eye-retina-layers', fragmentCode);
+  const sectionPipeline = layersPipeline('eye-retina-layers-sections', sectionFragmentCode);
   return {
-    draw(pass) {
+    draw(pass, { clipPlane }) {
       loading ??= startLoading();
       if (foveaDetail.texture() !== boundDetail) {
         boundDetail = foveaDetail.texture();
@@ -167,7 +164,8 @@ export function createRetinaLayersDraw({
       }
       pass.setBindGroup(1, scanGroup);
       pass.setVertexBuffer(2, bandBuffer);
-      drawEyeMesh(pass, layersPipeline, mesh);
+      drawEyeMesh(pass, surfacePipeline, mesh);
+      if (isCut(clipPlane)) drawEyeMesh(pass, sectionPipeline, mesh);
     },
     meshes: [mesh],
     twoSided: true,

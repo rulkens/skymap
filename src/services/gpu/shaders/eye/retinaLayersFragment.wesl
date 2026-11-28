@@ -1,95 +1,17 @@
-// eye/retinaLayersFragment.wesl — the OCT patch as a solid of tissue under the shared tissue light,
-// each band's colour scaled by the scan's backscatter where the fragment stands (retinaLayers.wesl).
-// From the vitreous the ILM shows the nearly clear retina over the fundus, the retina map lit as
-// the mesh round it is (retinaPatch.wesl `retinaPatchTop`); from outside a side wall shows the band behind it. Seen
-// from inside a band, which only a cut allows, a face stands for the band's section in the cut
-// plane: the scan at the plane point, the plane's normal, at the plane along the ray (back-face
-// capping), so the stack reads as a flat cut and wins over the cut face drawn into the same plane
-// later. Two volume reads, a band's code and its local mean, and the flow map in the two plexus
-// bands; from the vitreous two map reads and, up close, the capillary map.
+// eye/retinaLayersFragment.wesl — the OCT patch where it keeps its own depth (retinaLayersSurface.wesl),
+// left to the rasterizer. A written depth is one per pixel, taken at its centre, while 4x MSAA
+// shades a fragment where any sample is covered: the rim's wall, edge-on from the vitreous (its first
+// face 117 um deep over 0.45 px at 10 mm), read at that centre a depth extrapolated off the
+// triangle, over 0.1 mm nearer than the wall, and beat the retina mesh lying 1 um above it at the
+// samples it covered: a dotted ring round the patch. Only the sections a cut pulls forward write
+// their depth (retinaLayersSectionFragment.wesl).
 
-import package::eye::clip::cutAway;
-import package::eye::clip::cutBevel;
-import package::eye::io::eye;
-import package::eye::retina::retinaChart;
-import package::eye::retinaLayers::OUTSIDE_BAND;
 import package::eye::retinaLayers::RetinaLayersVertexOut;
-import package::eye::retinaLayers::bandAlbedoAt;
-import package::eye::retinaLayers::scanLod;
-import package::eye::retinaLayers::scanTexel;
-import package::eye::retinaPatch::retinaPatchHolds;
-import package::eye::retinaPatch::retinaPatchTop;
-import package::eye::tissue::Tissue;
-import package::eye::tissue::tissueRadiance;
-import package::lib::analyticSphere::UvGradients;
+import package::eye::retinaLayersSurface::retinaLayersSurface;
 
-// Wet, cut soft tissue: a broad faint sheen [M].
-const BAND_ROUGHNESS: f32 = 0.35;
-const BAND_HEAD_ON_REFLECTANCE: f32 = 0.02;
-// Within PULL / SHARE (3.2 mm) behind the plane a fragment of the patch takes this share of its
-// distance past it, pulled this far in front of it: the order along a ray holds, so the first face
-// hit decides (an inside face first means the plane cuts that band), all of it ahead of the cut
-// face. Farther back it keeps its depth, so a far cut leaves the parts in front of it in front.
-const SECTION_DEPTH_SHARE: f32 = 0.0625;
-const SECTION_PULL_MM: f32 = 0.2;
-// A ray closer than this to parallel with the plane has no stable crossing.
-const PARALLEL_GUARD: f32 = 1e-4;
-// A section's footprint stretches as 1 / cos of the view's tilt off its normal, capped here.
-const SECTION_GRAZING_COS: f32 = 0.2;
-
-struct RetinaLayersOut {
-  @location(0) colour: vec4<f32>,
-  @builtin(frag_depth) depth: f32,
-};
+const OWN_DEPTH = false;
 
 @fragment
-fn fs(in: RetinaLayersVertexOut) -> RetinaLayersOut {
-  // Before any branch: the pixel's footprint picks the scan's mip. A section's face lies behind
-  // the plane, often edge-on, so its own footprint would blur the cut: it takes the pixel's angle.
-  var footprintMm = length(fwidth(in.positionMm));
-  let pixelRad = length(fwidth(normalize(in.positionMm - eye.cameraPosMm)));
-  // The top's map gradients, as the retina mesh takes them; only the top reads at this point.
-  let chart = retinaChart(in.positionMm);
-  let gradients = UvGradients(dpdx(chart.uv), dpdy(chart.uv));
-  if (cutAway(in.positionMm, in.clip.xy)) {
-    discard;
-  }
-  let toFragment = in.positionMm - eye.cameraPosMm;
-  let distanceMm = length(toFragment);
-  let view = toFragment / distanceMm;
-  let faceNormal = normalize(in.normal);
-  let cameraInFront = dot(faceNormal, view) < 0.0;
-  let nearBand = select(in.bands.y, in.bands.x, cameraInFront);
-  let farBand = select(in.bands.x, in.bands.y, cameraInFront);
-  var out: RetinaLayersOut;
-  out.depth = in.clip.z;
-  var point = in.positionMm;
-  var normal = cutBevel(point, select(-faceNormal, faceNormal, cameraInFront));
-  var band = farBand;
-  let plane = eye.clipPlane;
-  let across = dot(plane.xyz, view);
-  let reachMm = (plane.w - dot(plane.xyz, eye.cameraPosMm)) / across;
-  let pastMm = distanceMm - reachMm;
-  if (abs(across) > PARALLEL_GUARD && reachMm > 0.0 && pastMm > 0.0 && pastMm < SECTION_PULL_MM / SECTION_DEPTH_SHARE
-      && retinaPatchHolds(eye.cameraPosMm + view * reachMm)) {
-    let behindMm = pastMm * SECTION_DEPTH_SHARE - SECTION_PULL_MM;
-    let pulled = eye.cameraPosMm + view * (reachMm + max(behindMm, -0.5 * reachMm));
-    let pulledClip = eye.viewProj * vec4<f32>(pulled, 1.0);
-    out.depth = clamp(pulledClip.z / pulledClip.w, 0.0, 1.0);
-    if (nearBand != OUTSIDE_BAND) {
-      point = eye.cameraPosMm + view * reachMm;
-      normal = select(plane.xyz, -plane.xyz, across > 0.0);
-      band = nearBand;
-      footprintMm = pixelRad * reachMm / max(abs(across), SECTION_GRAZING_COS);
-    }
-  }
-  if (band == 0u && nearBand == OUTSIDE_BAND && in.bands.z == 0u) {
-    out.colour = vec4<f32>(retinaPatchTop(point, chart, gradients, footprintMm), 1.0);
-    return out;
-  }
-  let texel = scanTexel(point);
-  let lod = scanLod(footprintMm);
-  let tissue = Tissue(bandAlbedoAt(band, texel, lod), BAND_ROUGHNESS, BAND_HEAD_ON_REFLECTANCE, 0.0, 0.0, normal);
-  out.colour = vec4<f32>(tissueRadiance(point, normal, normal, view, tissue, 0.0), 1.0);
-  return out;
+fn fs(in: RetinaLayersVertexOut) -> @location(0) vec4<f32> {
+  return retinaLayersSurface(in, OWN_DEPTH).colour;
 }
