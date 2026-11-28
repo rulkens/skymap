@@ -2270,6 +2270,49 @@ export const RAW_DATA = {
     description: 'Provenance and licences for the live cloud bake inputs.',
   },
 
+  // ─── Eye (photoreal eye Layer) — all hand-run, read by tools/eye/buildEyeAssets.ts ───
+
+  'eye.model': {
+    path: 'data/raw/eye/rloct/whole-eye-de98.glb',
+    kind: 'file',
+    source: 'gitignored',
+    description:
+      'The whole-eye model (1 unit = 1 mm, +z out of the eye, cornea apex at the origin): the RLOCT scan eye assembled and exported from data/raw/eye/rloct/whole-eye-de98.blend by the Blender scripts in data/raw/eye/rloct/scripts/. Hand-run; no fetcher.',
+    readme: 'eye.readme',
+  },
+  'eye.irisRelief': {
+    path: 'data/raw/eye/iris/polar_relief.png',
+    kind: 'file',
+    source: 'gitignored',
+    description:
+      'The iris as a polar strip: RGB colour, ALPHA = relief height (data, not coverage). Produced from the iris photograph by packages/eye-bench/scripts/deriveIrisRelief.py.',
+    readme: 'eye.readme',
+  },
+  'eye.scleraDisc': {
+    path: 'data/raw/eye/sclera/sclera_disc.png',
+    kind: 'file',
+    source: 'gitignored',
+    description:
+      'The sclera disc map: RGB albedo, ALPHA = vessel relief (data, not coverage). Produced by packages/eye-bench/scripts/growScleraVessels.py.',
+    readme: 'eye.readme',
+  },
+  'eye.env': {
+    path: 'data/raw/eye/env',
+    kind: 'directory',
+    source: 'gitignored',
+    description:
+      'Prefiltered HDR environment cube maps: environments.json (the index) plus per-environment `<id>.cube.f16`, `<id>.json` and `<id>.preview.png`, baked from Poly Haven CC0 equirects in env/src/ by packages/eye-bench/scripts/bakeEnvironments.py. The build copies the indexed files only.',
+    upstream: 'https://polyhaven.com/hdris',
+    readme: 'eye.readme',
+  },
+  'eye.readme': {
+    path: 'data/raw/eye/README.md',
+    kind: 'file',
+    source: 'committed',
+    description:
+      'Provenance for the eye inputs: where each file comes from, the script that regenerates it, licences.',
+  },
+
   // ─── StarNet++ weights (famous-galaxy curator) ────────────────────────
 
   'starnet.weights': {

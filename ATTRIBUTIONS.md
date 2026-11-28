@@ -2552,6 +2552,80 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
   downsampled, and rescaled to the seed albedo.
 - **Checked:** 2026-10-30: <https://naif.jpl.nasa.gov/pub/naif/pds/pds4/orex/orex_spice/spice_kernels/dsk/>
 
+### The eye model (Reality Labs whole-eye OCT)
+
+<!-- attribution: id=eye-model; keys=eye.model,eye.readme -->
+
+- **What:** The whole-eye model `whole-eye-de98.glb`. Its front (cornea and
+  iris profiles) is fitted to one OCT point cloud from the Reality Labs
+  whole-eye OCT data; its back is built from published measurements
+  (`packages/eye-bench/scripts/blender/whole_eye.py` lists them).
+- **By:** The OCT data: Reality Labs. The model: Alexander Rulkens.
+- **Licence:** The research notes record the OCT data as CC BY-NC
+  (`docs/research/2026-11-28-photoreal-eye-rendering.md`, "internal reference
+  at most"). The licence page itself was not read for this entry.
+- **Use:** Non-commercial only
+- **Attribution:** Not yet decided; the OCT dataset's own citation request is
+  to be added once its page is read.
+- **Upstream:** Reality Labs whole-eye OCT dataset (link to be added).
+- **Enters skymap:** Hand-run Blender scripts → `data/raw/eye/rloct/` →
+  `npm run build-eye` → `public/data/eye/whole-eye.glb`.
+- **Modified:** Yes. A surface fitted to the measurements, joined to a model
+  of the rest of the eye.
+- **Checked:** 2026-11-28: the research notes only; no dataset page opened.
+- **Not verified:** the licence text, whether a fitted model counts as a
+  derivative under it, and the citation wording. Owner ruling needed before
+  `public/data/eye/` is synced to R2.
+
+### Eye photographs (iris and sclera maps)
+
+<!-- attribution: id=eye-photos; keys=eye.irisRelief,eye.scleraDisc -->
+
+- **What:** The iris polar map is derived from the Wikimedia Commons
+  photograph `Iris_16032014.jpg`; the sclera map is grown from the photographs
+  `Beccas_Oga.JPG` and `Right_upper_lacrimal_punctum.jpg` (both in
+  `data/raw/eye/sclera/`).
+- **By:** The iris photograph: uploaded by Mattis2412, EXIF names Mathias
+  Appel; the author is unconfirmed. The two sclera photographs: not recorded.
+- **Licence:** The iris photograph: CC BY-SA 3.0, per the research notes
+  (`docs/research/2026-11-28-photoreal-eye-rendering.md`); only the derived
+  texture file carries the share-alike condition (owner's ruling in the same
+  notes). The sclera photographs' licences are not recorded anywhere in the
+  repository.
+- **Use:** Ask the holder
+- **Attribution:** To be written with the confirmed author, once the sclera
+  photographs' terms are known.
+- **Upstream:** <https://commons.wikimedia.org/wiki/File:Iris_16032014.jpg>
+- **Enters skymap:** `packages/eye-bench/scripts/deriveIrisRelief.py` and
+  `packages/eye-bench/scripts/growScleraVessels.py` → `data/raw/eye/` →
+  `npm run build-eye` → `public/data/eye/{iris-polar-relief,sclera-disc}.png`.
+- **Modified:** Yes. Unwrapped to a polar strip, filled, relief derived; the
+  sclera map grown and vessel-textured.
+- **Checked:** 2026-11-28: the research notes only; no Commons page opened.
+- **Not verified:** the iris author and licence on Commons; the origin and
+  licence of both sclera photographs. Owner ruling needed before
+  `public/data/eye/` is synced to R2.
+
+### Poly Haven HDR environments (eye lighting)
+
+<!-- attribution: id=polyhaven; keys=eye.env -->
+
+- **What:** Five 2k HDRIs (`studio_small_09`, `lebombo`, `kloofendal_overcast`,
+  `noon_grass`, `cobblestone_street_night`) baked into prefiltered cube maps
+  that light the eye.
+- **By:** Sergej Majboroda, Greg Zaal, and Jenelle van Heerden, as Poly Haven
+  lists them (`bakeEnvironments.py` records each author).
+- **Licence:** CC0, as the bake's index records for each one.
+- **Use:** Free, no credit asked
+- **Attribution:** None required; credited in the index anyway.
+- **Upstream:** <https://polyhaven.com/hdris>
+- **Enters skymap:** `packages/eye-bench/scripts/bakeEnvironments.py` →
+  `data/raw/eye/env/` → `npm run build-eye` → `public/data/eye/env/`.
+- **Modified:** Yes. Downsampled and convolved to cube maps.
+- **Checked:** 2026-11-28: the licence field written by the bake script; no
+  Poly Haven page opened.
+- **Not verified:** the licence on each Poly Haven page.
+
 ## Fonts
 
 All three are under the SIL Open Font License 1.1, whose second condition

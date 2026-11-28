@@ -650,6 +650,16 @@ export const DATA_SOURCE_NOTES: Readonly<Record<string, DataSourceNote>> = {
     scene: 'planets-and-their-moons',
     view: { to: 'focus=body-bennu&t=2026-10-20T00:00:00Z', label: 'Open Bennu' },
   },
+  'eye-model': {
+    description: 'The OCT scan of a human eye that shapes the front of our model eye.',
+  },
+  'eye-photos': {
+    description:
+      'The photographs of an iris and of the white of an eye that our model eye’s maps come from.',
+  },
+  polyhaven: {
+    description: 'Five open-licence panoramas that light the model eye in the eye bench.',
+  },
   skraafoto: {
     description:
       'The aerial photographs and the laser scan from which we rebuilt Søndermarken as a 3D model.',

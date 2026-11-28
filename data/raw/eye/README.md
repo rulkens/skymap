@@ -1,0 +1,12 @@
+# Eye inputs
+
+Git-ignored files for the photoreal eye Layer and its bench, all produced by hand-run
+scripts (no fetchers). `npm run build-eye` ([`tools/eye/buildEyeAssets.ts`](../../../tools/eye/buildEyeAssets.ts))
+turns them into `public/data/eye/`; the registry rows are `eye.*` in
+[`rawDataRegistry.ts`](../../../tools/utils/io/rawDataRegistry.ts).
+
+- `rloct/whole-eye-de98.glb`: whole-eye model, exported from `rloct/whole-eye-de98.blend` by the scripts in `rloct/scripts/`. 1 unit = 1 mm.
+- `iris/polar_relief.png`: iris polar strip, RGB colour + alpha relief. `packages/eye-bench/scripts/deriveIrisRelief.py`.
+- `sclera/sclera_disc.png`: sclera albedo + alpha vessel relief. `packages/eye-bench/scripts/growScleraVessels.py`.
+- `retina/retina_disc.png` + `.json`: fundus colour + alpha vessel mask, from HRF image `03_h` (CC BY 4.0, `retina/src/hrf/SOURCE.md`) by `packages/eye-bench/scripts/buildRetinaMap.py`.
+- `env/`: `environments.json` + per-environment `<id>.cube.f16`, `<id>.json`, `<id>.preview.png`, baked from `env/src/<id>/<id>_2k.hdr` (Poly Haven, CC0, https://polyhaven.com/hdris) by `packages/eye-bench/scripts/bakeEnvironments.py`.

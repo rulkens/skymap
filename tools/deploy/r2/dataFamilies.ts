@@ -138,4 +138,30 @@ export const DATA_FAMILIES: readonly DataFamily[] = [
     transport: 'wrangler',
     gzipOnWire: false,
   },
+  // The eye's bake (tools/eye/buildEyeAssets.ts): fixed logical names under eye/ and eye/env/.
+  {
+    label: 'eye-model',
+    dir: 'eye',
+    fileName: /^whole-eye\.glb$/,
+    transport: 'wrangler',
+    // Measured (gzip -6, 2026-11-28): 5.3 → 2.8 MB.
+    gzipOnWire: true,
+  },
+  {
+    label: 'eye-map',
+    dir: 'eye',
+    fileName: /^(?:iris-polar-relief|sclera-disc)\.png$/,
+    transport: 'wrangler',
+    // PNG: already deflated.
+    gzipOnWire: false,
+  },
+  {
+    // `.cube.f16` is a float16 mip chain per environment; `.json` is each sidecar and the `environments` index.
+    label: 'eye-environment',
+    dir: 'eye/env',
+    fileName: /^[a-z0-9_-]+\.(?:cube\.f16|json|preview\.png)$/,
+    transport: 'wrangler',
+    // Measured (gzip -6, 2026-11-28): cube 4.19 → 2.6 MB; the small preview PNGs gain nothing and lose nothing.
+    gzipOnWire: true,
+  },
 ];
