@@ -1,4 +1,5 @@
 import type { PxRect } from './PxRect';
+import type { EyeDrawFlags } from '../../../../src/layers/eye/globe/@types/subLayers/EyeDrawFlags';
 import type { EyeView } from '../../../../src/layers/eye/globe/@types/EyeView';
 
 /** The anatomy labels' host: laid out on the CPU each frame, drawn into the present pass. */
@@ -15,6 +16,8 @@ export type AnatomyLabels = {
       readonly avoidPx: PxRect | null;
     },
     nowMs: number,
+    /** Which sub-layers are drawn: a part's label shows only while its own is. */
+    subLayers: EyeDrawFlags['subLayers'],
   ) => void;
   readonly draw: (pass: GPURenderPassEncoder) => void;
 };

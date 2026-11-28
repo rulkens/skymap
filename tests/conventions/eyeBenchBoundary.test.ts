@@ -25,6 +25,9 @@ const ALLOWED: ReadonlySet<string> = new Set([
   // The sub-layer table the Model toggles derive from, and the draw flags they feed.
   'src/layers/eye/globe/data/eyeSubLayers.constant.ts',
   'src/layers/eye/globe/@types/subLayers/EyeDrawFlags.d.ts',
+  // The sub-layer ids a label belongs to, and the GLB node names its anchors are read from.
+  'src/layers/eye/globe/@types/subLayers/EyeSubLayerId.d.ts',
+  'src/layers/eye/globe/data/eyeGlbNodes.constants.ts',
   'src/layers/eye/globe/load/loadEyeEnvironment.ts',
   'src/layers/eye/globe/@types/EyeEnvironment.d.ts',
   'src/layers/eye/globe/data/pupilRadiusMaxMm.constant.ts',

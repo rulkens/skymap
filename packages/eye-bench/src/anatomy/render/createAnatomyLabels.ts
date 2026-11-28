@@ -96,7 +96,7 @@ export function createAnatomyLabels(
   let projection: OutputProjection | null = null;
 
   return {
-    update(view, pupilRadiusMm, canvas, nowMs) {
+    update(view, pupilRadiusMm, canvas, nowMs, subLayers) {
       const { width, height, pxScale, avoidPx } = canvas;
       if (pupilRadiusMm !== anchorsPupilMm) {
         anchors = parts.map((part) => part.anchor(frame, pupilRadiusMm));
@@ -126,7 +126,9 @@ export function createAnatomyLabels(
           ? (focalPx * SILHOUETTE_RADIUS_MM) / Math.sqrt(range ** 2 - SILHOUETTE_RADIUS_MM ** 2)
           : width;
 
-      const targets = parts.map((part, i) => {
+      const shown = parts.filter((part) => subLayers[part.subLayer]);
+      const targets = shown.map((part) => {
+        const i = parts.indexOf(part);
         const anchor = anchors[i]!;
         const seenAt = anchor.behindCornea
           ? apparentThroughCornea(view.cameraPosMm, anchor.at)
@@ -139,10 +141,10 @@ export function createAnatomyLabels(
         };
       });
       const placed = layoutLabels(
-        targets.map((target, i) => ({
+        targets.map((target) => ({
           id: target.id,
           anchorPx: target.px ?? states.get(target.id)?.anchorPx ?? centrePx,
-          widthPx: widthsAtlasPx[i]! * atlasToPx,
+          widthPx: widthsAtlasPx[parts.findIndex((part) => part.id === target.id)]! * atlasToPx,
           previousSide: states.get(target.id)?.side ?? null,
         })),
         {
@@ -217,6 +219,12 @@ export function createAnatomyLabels(
             state.alpha,
           ]);
         }
+      });
+      // A part whose sub-layer is off is not laid out: hide it and forget its easing.
+      parts.forEach((part, i) => {
+        if (subLayers[part.subLayer]) return;
+        states.delete(part.id);
+        records.f32[i * LABEL_RECORD_WORDS + W.alpha] = 0;
       });
       markRecordsDirty(records, 0, parts.length);
       labelRenderer.set(records);
