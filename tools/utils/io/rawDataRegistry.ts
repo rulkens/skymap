@@ -2344,6 +2344,14 @@ export const RAW_DATA = {
       'The eye’s meridian section, 512 x 1024 RGBA8 over (r, z), 25 um per texel: R = tissue id << 4 | nearest other id (never filtered), G = signed border distance, B = depth through the tissue, ALPHA = polar angle (all data). Layout and id table in tissue-map.json beside it, mirrored in shaders/eye/cutFaceFragment.wesl and eyeTissues.constant.ts. Produced by packages/eye-bench/scripts/buildTissueMap.py.',
     readme: 'eye.readme',
   },
+  'eye.muscleDetail': {
+    path: 'data/raw/eye/muscle/muscle_detail.png',
+    kind: 'file',
+    source: 'gitignored',
+    description:
+      'The extraocular muscles’ tiling fine-detail map, 512² RGBA8 linear over 1 mm across x 4 mm along the fibres: R = single-fibre slope across, G = cross-wrinkle slope along (128 = flat), B = crease occlusion between fibres, ALPHA = glint mask (all data). Generated, seeded, from no input by packages/eye-bench/scripts/buildMuscleDetail.py.',
+    readme: 'eye.readme',
+  },
   'eye.retinaOct': {
     path: 'data/raw/eye/octa500/derived',
     kind: 'directory',

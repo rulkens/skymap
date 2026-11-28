@@ -11,15 +11,17 @@ export type ToggleParamRowProps = {
 
 function ToggleParamRow({ param, on, onChange }: ToggleParamRowProps): ReactNode {
   return (
-    <label className={styles.root} title={param.title}>
-      <span>{param.label}</span>
-      <input
-        type="checkbox"
-        className={styles.toggle}
-        aria-label={param.label}
-        checked={on}
-        onChange={(e) => onChange(e.target.checked)}
-      />
+    <label className={styles.root}>
+      <span className={styles.label}>{param.label}</span>
+      <span className={styles.control}>
+        <input
+          type="checkbox"
+          className={styles.toggle}
+          aria-label={param.label}
+          checked={on}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+      </span>
     </label>
   );
 }

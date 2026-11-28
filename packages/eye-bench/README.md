@@ -37,14 +37,16 @@ Screenshots: `npm run shot -- '?yaw=45&pitch=0&dist=60&pupil=2#' --url http://lo
 - `src/store/` store factory, root reducer and saga, typed hooks (react-redux only here and in App).
 - `src/params/` the parameter table and what derives from it (link parse and write, defaults, clamps).
 - `src/state/` `paramsSlice` (every table value; gestures arrive as raw pixel deltas and it owns the camera
-  maths and limits), `loadSlice`, and sagas (`load/watchLoadSaga`, `load/watchEnvironmentSaga`,
-  `url/watchUrlSyncSaga`).
+  maths and limits), `loadSlice`, `foldsSlice` (which panel sections and groups are open), and sagas
+  (`load/watchLoadSaga`, `load/watchEnvironmentSaga`, `url/watchUrlSyncSaga`, and
+  `folds/watchFoldsSaga`, the one place that touches localStorage: key `skymap.eyeBench.folds.v1`).
 - `src/anatomy/` the part table, anchors, label layout and the label and leader renderers.
 - `src/render/` presenter, GPU pass timer, the load and per-frame draw. `Viewport` owns the rAF loop
   and reads the store each frame; the GPU objects live in a `resources` bag the store cannot hold.
-- `src/ui/` props-only components; `containers/` holds every store touch.
+- `src/ui/` props-only components; `containers/` holds every store touch. The panel is a sidebar on
+  the MCPM workbench's grid (`ui/params/panelGrid.module.css`) and shared tokens.
 - `tests/conventions/eyeBenchBoundary.test.ts` lists the few files the bench may import from outside
-  itself and `packages/shared`: the eye slot and environment URLs, the pupil bounds, `Panel`, `Select` and `DebugSection`, the app's label renderer, its present and leader shaders.
+  itself and `packages/shared`: the eye slot and environment URLs, the pupil bounds, `Select`, the app's label renderer, its present and leader shaders.
 
 ## Inputs
 

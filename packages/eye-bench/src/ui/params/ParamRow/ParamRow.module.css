@@ -1,0 +1,4 @@
+.root {
+  composes: row from '../panelGrid.module.css';
+  align-items: center;
+}

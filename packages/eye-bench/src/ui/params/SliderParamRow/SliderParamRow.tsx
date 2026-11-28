@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import Slider from '../../../../../shared/src/components/common/Slider/Slider';
 import type { SliderParam } from '../../../../@types/params/SliderParam';
 import { formatParamValue } from '../../../params/utils/formatParamValue';
+import styles from './SliderParamRow.module.css';
 
 export type SliderParamRowProps = {
   readonly param: SliderParam;
@@ -12,7 +13,7 @@ export type SliderParamRowProps = {
 
 function SliderParamRow({ param, value, onChange }: SliderParamRowProps): ReactNode {
   return (
-    <div title={param.title}>
+    <div className={styles.root}>
       <Slider
         label={param.label}
         value={value}

@@ -1,18 +1,33 @@
+/* Its own two columns across the label and control columns, not the subgrid: a long option list
+   would otherwise widen every row's control column and cut the other rows' labels. The select still
+   ends on the control edge. */
 .root {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  grid-column: label-start / control-end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--panel-column-gap);
+  row-gap: var(--space-2);
+  align-items: center;
+}
+
+/* With a credit line, the row's rows through subgrid, so the row's ⓘ centres on the first line. */
+.root:has(> .credit) {
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+}
+
+.label {
+  composes: label from '../panelGrid.module.css';
 }
 
 .control {
+  justify-self: end;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
 }
 
 .credit {
-  align-self: flex-end;
+  grid-column: 1 / -1;
+  justify-self: end;
   color: var(--color-fg-tertiary);
   font-size: var(--font-size-sm);
 }

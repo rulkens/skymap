@@ -22,4 +22,7 @@ export const EYE_NERVE_SHEATH_CHART_FILE = 'eye/nerve-sheath.json';
 /** The retina's OCT sidecar (`EyeRetinaOct`); its boundary maps are the file it names beside it. */
 export const EYE_RETINA_OCT_FILE = 'eye/retina-oct.json';
 
+/** The muscles' tiling fine-detail map (shaders/eye/muscleFragment.wesl), fetched on their first draw. */
+export const EYE_MUSCLE_DETAIL_FILE = 'eye/muscle-detail.png';
+
 export const EYE_ENVIRONMENT_DIR = 'eye/env';

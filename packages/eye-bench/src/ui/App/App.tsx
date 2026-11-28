@@ -1,7 +1,7 @@
 /**
  * App — the eye bench shell. Builds the store once (seeded from the link) and mounts the redux
- * `<Provider>` here, the store's construction site. The canvas fills the window; the parameter
- * panel floats over it.
+ * `<Provider>` here, the store's construction site. The parameter panel owns the left column and
+ * the canvas fills the rest, so the eye and its labels lay out beside the panel, never under it.
  */
 import { useMemo, type ReactNode } from 'react';
 import { Provider } from 'react-redux';
@@ -29,14 +29,9 @@ function App(): ReactNode {
 
   return (
     <Provider store={store}>
-      <Viewport store={store} resources={resources} />
-      <div
-        className={styles.panelCorner}
-        ref={(element) => {
-          resources.panel = element;
-        }}
-      >
+      <div className={styles.root}>
         <ParamPanelContainer />
+        <Viewport store={store} resources={resources} />
       </div>
     </Provider>
   );

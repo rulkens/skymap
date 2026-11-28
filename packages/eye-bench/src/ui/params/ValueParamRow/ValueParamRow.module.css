@@ -1,18 +1,18 @@
 .root {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
+  composes: labelled from '../panelGrid.module.css';
 }
 
 .label {
-  color: var(--color-fg-muted);
+  composes: label from '../panelGrid.module.css';
 }
 
-/* Monospace and tabular, in a column wide enough for the longest value, so no digit moves the row. */
+/* Tabular, in a column wide enough for the longest value, so no digit moves the row. */
 .value {
+  grid-column: control;
+  justify-self: end;
   min-width: 11ch;
-  text-align: right;
+  text-align: end;
+  font-size: var(--font-size-md);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

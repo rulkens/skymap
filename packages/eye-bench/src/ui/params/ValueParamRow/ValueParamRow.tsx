@@ -11,7 +11,7 @@ export type ValueParamRowProps = {
 
 function ValueParamRow({ param, value }: ValueParamRowProps): ReactNode {
   return (
-    <div className={styles.root} title={param.title}>
+    <div className={styles.root}>
       <span className={styles.label}>{param.label}</span>
       <output className={styles.value}>{formatParamValue(param, value)}</output>
     </div>

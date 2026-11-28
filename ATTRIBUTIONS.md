@@ -2644,6 +2644,26 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
 - **Not verified:** both licences and their citation wording. Owner ruling
   needed before `public/data/eye/` is synced to R2.
 
+### Muscle detail map (generated)
+
+<!-- attribution: id=eye-muscle-detail; keys=eye.muscleDetail -->
+
+- **What:** The extraocular muscles' tiling fine-detail map: single fibres,
+  the sheath's cross wrinkles and glint specks, as slopes, crease occlusion
+  and a mask. Filtered seeded noise; no photograph or dataset goes in. Its
+  feature sizes were measured by eye on the beef flank photo
+  (`data/raw/eye/reference/muscle-photos/`); no pixel of it is used.
+- **By:** Alexander Rulkens (the generator script).
+- **Licence:** Ours (MIT).
+- **Use:** Ours (MIT)
+- **Attribution:** None.
+- **Upstream:** None; generated.
+- **Enters skymap:** `packages/eye-bench/scripts/buildMuscleDetail.py` →
+  `data/raw/eye/muscle/muscle_detail.png` → `npm run build-eye` →
+  `public/data/eye/muscle-detail.png`.
+- **Modified:** Not applicable.
+- **Checked:** 2026-11-28: the generator script.
+
 ### Poly Haven HDR environments (eye lighting)
 
 <!-- attribution: id=polyhaven; keys=eye.env -->

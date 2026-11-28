@@ -1,9 +1,14 @@
 .root {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  composes: labelled from '../panelGrid.module.css';
   cursor: pointer;
+}
+
+.label {
+  composes: label from '../panelGrid.module.css';
+}
+
+.control {
+  composes: control from '../panelGrid.module.css';
 }
 
 .toggle {

@@ -1,0 +1,11 @@
+/* A grid, so the button fills the row; one size down, as the workbench's reset and clear trace,
+   set here and inherited (the Button takes `font: inherit`). */
+.root {
+  grid-column: label-start / control-end;
+  display: grid;
+  font-size: var(--font-size-sm);
+}
+
+.button {
+  composes: blockButton from '../../../../../shared/src/components/common/shared.module.css';
+}

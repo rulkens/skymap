@@ -8,6 +8,7 @@
  *   eye/nerve-sheath.png, .json  same, and its chart copied
  *   eye/retina-*.png, .json    the retina material maps halved, plus their decode (bakeRetinaAssets)
  *   eye/tissue-map.png         lossless re-encode, all four channels data, verified bit-exact
+ *   eye/muscle-detail.png      same
  *   eye/retina-oct*            the OCT's layer depths, flattened volume mips and sidecar (bakeRetinaOct)
  *   eye/env/environments.json  the bake's index, plus per-environment cube/meta/preview
  *
@@ -66,6 +67,7 @@ export async function buildEyeAssets(dataDir: string): Promise<void> {
   copy(outDir, 'nerve-sheath.json', rawDataPath('eye.nerveSheathChart'));
   for (const [name, bytes] of Object.entries(await bakeRetinaAssets())) write(outDir, name, bytes);
   write(outDir, 'tissue-map.png', await encodeRgbaPngLossless(rawDataPath('eye.tissueMap')));
+  write(outDir, 'muscle-detail.png', await encodeRgbaPngLossless(rawDataPath('eye.muscleDetail')));
   const oct = await bakeRetinaOct();
   if (oct) for (const [name, bytes] of Object.entries(oct)) write(outDir, name, bytes);
   else

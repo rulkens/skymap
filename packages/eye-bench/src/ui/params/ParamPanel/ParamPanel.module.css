@@ -1,13 +1,54 @@
-.sections {
+/* The MCPM workbench's sidebar: its own column at the window's left, the sections scrolling
+   inside it. In a narrow window (as App's layout) it runs under the canvas instead. */
+.root {
+  composes: metrics from '../panelGrid.module.css';
+  flex: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  min-block-size: 0;
+  inline-size: min(340px, 90vw);
+  background: var(--surface-panel);
+  border-inline-end: 1px solid var(--border-default);
+  color: var(--color-fg-base);
+  font: var(--font-size-md) / var(--line-height-base) var(--font-family-mono);
 }
 
-/* A section's groups, set in so their titles read as a level below the section's. */
-.groups {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding-inline-start: var(--space-4);
+@media (width < 640px) {
+  .root {
+    inline-size: auto;
+    max-block-size: 50%;
+    border-inline-end: none;
+    border-block-start: 1px solid var(--border-default);
+  }
+}
+
+.header {
+  flex: none;
+  padding-block: var(--space-8) var(--space-3);
+  padding-inline: var(--panel-inset);
+  user-select: none;
+}
+
+/* The workbench's display-serif headline: twice the largest text token, as no token is 32px. */
+.title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: calc(var(--font-size-input) * 2);
+  font-weight: 600;
+  letter-spacing: var(--letter-spacing-tight);
+  color: var(--color-fg);
+}
+
+/* A stable gutter, so a panel that starts to scroll keeps its columns where they were. The wheel
+   scrolls the sections; only the canvas zooms on it. */
+.sections {
+  composes: grid from '../panelGrid.module.css';
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-control) transparent;
+  padding-block-end: var(--space-8);
 }

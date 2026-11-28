@@ -1,0 +1,37 @@
+/* Flex, not a line box: an inline ⓘ's strut would make its row taller than its neighbours. */
+.root {
+  grid-row: 1;
+  grid-column: info;
+  justify-self: center;
+  display: flex;
+}
+
+.icon {
+  composes: infoIcon from '../../../../../shared/src/components/common/ParamSlider/ParamSlider.module.css';
+  transition:
+    color var(--duration-color) var(--ease-standard),
+    opacity var(--duration-color) var(--ease-standard);
+}
+
+/* Pointing at or focusing into the row lights its ⓘ; the ⓘ's own hover goes one step brighter. */
+@media (hover: hover) {
+  :hover > .root .icon {
+    opacity: 1;
+    color: var(--color-fg-base);
+  }
+}
+
+:focus-within > .root .icon {
+  opacity: 1;
+  color: var(--color-fg-base);
+}
+
+.root .icon:is(:hover, :focus-visible) {
+  color: var(--color-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon {
+    transition: none;
+  }
+}

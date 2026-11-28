@@ -1,0 +1,55 @@
+/* The panel's one track definition, the MCPM workbench sidebar's (its panelGrid.module.css): a
+   gutter the fold chevrons hang in, then label, control and ⓘ columns. Every row, header and
+   group takes the tracks through `subgrid`, so all labels start and all controls end on one line. */
+
+/* The gutter, once; also on the panel, so its title starts on the rows' edge through `--panel-inset`. */
+.metrics {
+  --panel-gutter: var(--space-8);
+  --panel-column-gap: var(--space-4);
+  --panel-inset: calc(var(--panel-gutter) + var(--panel-column-gap));
+}
+
+.grid {
+  composes: metrics;
+  display: grid;
+  grid-template-columns:
+    [full-start gutter-start] var(--panel-gutter)
+    [gutter-end content-start label-start] minmax(0, 1fr)
+    [label-end control-start] auto
+    [control-end info-start] var(--space-10)
+    [info-end content-end] var(--space-6)
+    [full-end];
+  column-gap: var(--panel-column-gap);
+  align-content: start;
+}
+
+/* No alignment here: a module's own rule may load before a class it composes, so a composer sets
+   it instead of overriding it. */
+.row {
+  grid-column: full;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+/* A control that spans the label and control columns, its own items on the same tracks. */
+.labelled {
+  grid-column: label-start / control-end;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+/* The slider pill's label, so plain labels read like the ones inside the pills. */
+.label {
+  composes: label from '../../../../shared/src/components/common/Slider/Slider.module.css';
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.control {
+  grid-column: control;
+  justify-self: end;
+  display: flex;
+}

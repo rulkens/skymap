@@ -1,0 +1,4 @@
+.root {
+  grid-column: label-start / control-end;
+  min-width: 0;
+}

@@ -7,6 +7,7 @@ import type { EyeDrawFlags } from '../../@types/subLayers/EyeDrawFlags';
 import type { EyeSubLayerContext } from '../../@types/subLayers/EyeSubLayerContext';
 import type { EyeSubLayerDraw } from '../../@types/subLayers/EyeSubLayerDraw';
 import { EYE_MUSCLE_BELLY_MATERIAL } from '../../data/eyeGlbNodes.constants';
+import { loadMuscleDetail } from '../../load/loadMuscleDetail';
 import { drawEyeMesh } from '../../utils/drawEyeMesh';
 import { mergeMeshParts } from '../../utils/mergeMeshParts';
 import { muscleFibreFrames } from '../../utils/mesh/muscleFibreFrames';
@@ -25,7 +26,8 @@ const PULLEY_OCCLUSION_SLOT = 2;
  * blends one into the other (shaders/eye/muscleFragment.wesl), their insertions melted into the
  * sclera (`tendonMelt`, which keeps the vertex order the occlusion follows), and the trochlea and
  * annulus, which carry no uv, as plain fibrous connective tissue (pulleyFragment.wesl). All
- * dimmed by their baked occlusion. A draw's `muscleLook` sets the muscle fragment's overrides. */
+ * dimmed by their baked occlusion. A draw's `muscleLook` sets the muscle fragment's overrides; its
+ * fine-detail map (group 1) is fetched on the first draw, a flat stand-in bound until it lands. */
 export function createMusclesDraw({
   device,
   geometry,
@@ -50,7 +52,70 @@ export function createMusclesDraw({
     muscleMesh && uploadVertexBuffer(device, 'eye-muscles-occlusion', surfaceOcclusion(muscles));
   const pulleyOcclusion =
     pulleyMesh && uploadVertexBuffer(device, 'eye-pulleys-occlusion', surfaceOcclusion(pulleys));
-  const muscleVariant = { fibres: true, melt: true, occluded: true };
+  const detailLayout = device.createBindGroupLayout({
+    label: 'eye-muscle-detail-layout',
+    entries: [
+      { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+    ],
+  });
+  const detailSampler = device.createSampler({
+    label: 'eye-muscle-detail-sampler',
+    addressModeU: 'repeat',
+    addressModeV: 'repeat',
+    magFilter: 'linear',
+    minFilter: 'linear',
+    mipmapFilter: 'linear',
+    maxAnisotropy: 8, // the map is stretched along the fibres and seen at a slant round the belly
+  });
+  // Until the map lands: one flat texel (128 is a zero slope), no creases, no glints.
+  const detailStandIn = device.createTexture({
+    label: 'eye-muscle-detail-stand-in',
+    size: [1, 1],
+    format: 'rgba8unorm',
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+  });
+  device.queue.writeTexture(
+    { texture: detailStandIn },
+    new Uint8Array([128, 128, 0, 0]),
+    {},
+    [1, 1],
+  );
+  const detailGroupOf = (texture: GPUTexture): GPUBindGroup =>
+    device.createBindGroup({
+      label: 'eye-muscle-detail-group',
+      layout: detailLayout,
+      entries: [
+        { binding: 0, resource: texture.createView() },
+        { binding: 1, resource: detailSampler },
+      ],
+    });
+  let detail = detailStandIn;
+  let detailGroup = detailGroupOf(detail);
+  let detailLoad: AbortController | null = null;
+  let detailPending = false;
+  // One attempt: a failed load keeps the stand-in rather than refetching every frame.
+  const startDetailLoad = (): AbortController => {
+    const controller = new AbortController();
+    detailPending = true;
+    loadMuscleDetail(device, controller.signal).then(
+      (texture) => {
+        detailPending = false;
+        if (controller.signal.aborted) {
+          texture.destroy(); // destroyed while the last write settled
+          return;
+        }
+        detail = texture;
+        detailGroup = detailGroupOf(texture);
+      },
+      (error: unknown) => {
+        detailPending = false;
+        if (!controller.signal.aborted) console.warn('eye: muscle detail', error);
+      },
+    );
+    return controller;
+  };
+  const muscleVariant = { fibres: true, melt: true, occluded: true, ownGroup: detailLayout };
   let musclePipeline =
     muscleMesh &&
     pipeline('eye-muscles', muscleFragmentCode, undefined, 'back', vertexFibreCode, muscleVariant);
@@ -93,6 +158,8 @@ export function createMusclesDraw({
         if (!compiling) compile();
       }
       if (muscleMesh && musclePipeline && fibreBuffer && meltBuffer && muscleOcclusion) {
+        detailLoad ??= startDetailLoad();
+        pass.setBindGroup(1, detailGroup);
         pass.setVertexBuffer(FIBRE_SLOT, fibreBuffer);
         pass.setVertexBuffer(MELT_SLOT, meltBuffer);
         pass.setVertexBuffer(MUSCLE_OCCLUSION_SLOT, muscleOcclusion);
@@ -105,8 +172,11 @@ export function createMusclesDraw({
     },
     meshes,
     twoSided: false,
-    loading: () => compiling,
+    loading: () => compiling || detailPending,
     destroy() {
+      detailLoad?.abort();
+      if (detail !== detailStandIn) detail.destroy();
+      detailStandIn.destroy();
       fibreBuffer?.destroy();
       meltBuffer?.destroy();
       muscleOcclusion?.destroy();

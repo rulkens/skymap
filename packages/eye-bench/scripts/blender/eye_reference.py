@@ -19,6 +19,7 @@ IRIS_MAP = EYE_RAW / 'iris' / 'polar_relief.png'
 SCLERA_MAP = EYE_RAW / 'sclera' / 'sclera_disc.png'
 SHEATH_MAP = EYE_RAW / 'sclera' / 'nerve_sheath.png'  # growScleraVessels.py, from a build's -nerve.json
 SHEATH_CHART = SHEATH_MAP.with_suffix('.json')
+MUSCLE_DETAIL_MAP = EYE_RAW / 'muscle' / 'muscle_detail.png'  # buildMuscleDetail.py
 RETINA_DIR = EYE_RAW / 'retina'  # retina_disc.json names its material's maps and decodes them
 ENV_DIR = EYE_RAW / 'env'
 
@@ -73,7 +74,29 @@ SCLERA_ABSORPTION = (0.35, 0.81, 2.23)
 SCLERA_DIFFUSION_MM = tuple(10 / math.sqrt(3 * a * (a + s)) for a, s in zip(SCLERA_ABSORPTION, SCLERA_REDUCED_SCATTERING))
 SCLERA_ROUGHNESS = 0.18  # GGX alpha = 0.03 rad, inside the tear film's 0.018-0.05 rad blur
 PIGMENT_EPITHELIUM_ALBEDO = (0.03, 0.018, 0.012)  # the iris back's
-CILIARY_ALBEDO = (0.03, 0.02, 0.015)  # [M] pigmented, near black
+# Ciliary body (ciliaryFragment.wesl; the ora's colour oraSerrata.wesl's): see the shader for the sources.
+CILIARY_HEAD_HEIGHT_MM = 0.9
+CILIARY_PLICATA_MM = 2.0
+CILIARY_CREST_ALBEDO = (0.3, 0.225, 0.205)
+CILIARY_FLANK_ALBEDO = (0.09, 0.055, 0.042)
+CILIARY_VALLEY_ALBEDO = (0.03, 0.02, 0.015)
+CILIARY_PLANA_ALBEDO = (0.05, 0.031, 0.021)
+ORA_ALBEDO = (0.040, 0.018, 0.011)
+CILIARY_ORA_BAND_MM = 1.75
+CILIARY_PROCESS_COUNT = 74.0
+CILIARY_STRIA_WIDTH_MM = 0.05
+CILIARY_STRIA_DARKENING = 0.35
+CILIARY_STRIA_WANDER = 0.4
+CILIARY_BLOTCH_CELL_MM = 0.45
+CILIARY_PALLOR = 0.3
+CILIARY_PROCESS_TONE = 0.35
+CILIARY_LOBE_CELL_MM = 0.09
+CILIARY_LOBE_HEIGHT_MM = 0.035
+CILIARY_BEAD_CONTRAST = 0.5
+CILIARY_VALLEY_LIGHT = 0.55
+CILIARY_WET_F0 = 0.02
+CILIARY_ROUGHNESS = (0.15, 0.25)  # pars plana, processes
+CILIARY_VITREOUS_BASE_MM = 2.0
 
 # Tissue lighting (tissue.wesl): a lobe blur in radians is GGX alpha, so Blender roughness = its root;
 # a head-on reflectance F0 is the IOR (1 + √F0) / (1 − √F0); the wet film is the coat, n of tears.
@@ -130,9 +153,39 @@ WEAVE_ROUND = 2.0
 WIDTH_JITTER = 0.7
 JITTER_ROUND = 12.0
 FASCICLE_RELIEF_MM = 0.05
-BUNDLE_RELIEF_MM = 0.008
+BUNDLE_RELIEF_MM = 0.012
 TENDON_RELIEF_MM = 0.006
 GROOVE_OCCLUSION = 0.7  # a groove's cavity: this share of its light, diffuse and reflection, at its deepest
+BUNDLE_OCCLUSION = 0.4  # a bundle crease's, at its deepest
+# Bundle creases sink by a random share each; a bundle's shade drifts by a share along it.
+BUNDLE_DEPTH = (0.5, 1.5)
+BUNDLE_SHADE_SPREAD = 0.12
+BUNDLE_SHADE_MM = 2.5
+# The fine map (buildMuscleDetail.py): a whole count of tiles round the belly's girth,
+# slopes as tilts, crease occlusion, glints narrowing the lobe; strengths are the bench sliders' defaults.
+DETAIL_TILE_MM = 1.0
+DETAIL_STRETCH = 4.0
+BELLY_ROUND_MM = 24.0
+FIBRE_TILT = 0.4
+CRINKLE_TILT = 0.5
+FINE_OCCLUSION = 0.5
+FIBRE_STRENGTH = 1.0
+GLINT_SHARPNESS = 0.7
+# The sheath's wrinkles across the fibres: analytic folds every WRINKLE_SCALE_MM and FOLD_OCTAVE times
+# finer (V creases, warped, in stretches), the map's crinkles below, bunched by the sheath wave.
+WRINKLE_STRENGTH = 1.0
+FOLD_STRENGTH = 1.0
+CRINKLE_STRENGTH = 1.0
+WRINKLE_SCALE_MM = 1.5
+CREASE_OCCLUSION = 0.35
+FOLD_OCTAVE = 3.3
+FOLD_RELIEF_MM = (0.06, 0.025)
+WRINKLE_BUNCH = (0.35, 1.4)
+FOLD_SHARPNESS = 0.15
+FOLD_WANDER = 1.0
+FOLD_WARP_PITCHES = 2.5
+FOLD_STRETCH_PITCHES = 4.0
+FOLD_SHOWN = (0.3, 0.55)
 JUNCTION_BLEND_MM = 2.5
 SHARE_NOISE_MM = 1.8
 SHARE_NOISE_SPAN = 1.0
@@ -145,7 +198,7 @@ BUNDLE_STRENGTH_MIN = 0.3
 # line, each a random share (≥ RUN_SHARE_MIN) of its cell [S: beef flank photo]; tendon bundles run unbroken;
 # shades meet over SHADE_MEET of a fascicle.
 FASCICLE_RUN_MM = 14.0
-STRIA_RUN_MM = 3.0
+STRIA_RUN_MM = 2.0
 RUN_SHARE_MIN = 0.5
 SHADE_MEET = (0.2, 0.5)
 # The wet film's one lobe, narrow and everywhere, water's F0 (the tissue's own reflection under water
@@ -758,7 +811,7 @@ def set_melted(mesh, frame, melt, co, normals):
 def muscle_surface_group():
     """muscleFragment.wesl in nodes, for the belly's slot and the tendon's alike (the junction is blended,
     not cut): crimson fascicles in paler perimysium under a patchy fascia veil, grooves and fibre bundles in
-    runs, one narrow wet lobe everywhere, pale fibrous tendon past the junction,
+    runs, single fibres, sheath wrinkles and glints from the fine map, one narrow wet lobe everywhere, pale fibrous tendon past the junction,
     then the sclera where the insertion melts; light random-walks under it. Feature sizes are the shader's,
     in mm and turns round the section; the browser's detail fade is left out (Cycles filters by sampling)."""
     tree = bpy.data.node_groups.new('Extraocular muscle surface', 'ShaderNodeTree')
@@ -812,31 +865,43 @@ def muscle_surface_group():
                  smooth(g, 'Across the groove', (-1300, 600), g.math('SUBTRACT', 'across − past', (-1450, 580), across, past), g.math('MULTIPLY', '− meet', (-1450, 520), shade_meet, -1.0), shade_meet))
     stria_count = g.math('MULTIPLY_ADD', 'Striae count share', (-1300, 1150), white_noise(g, 'Count hash', (-1450, 1200), fascicle_id, 2.0), 2 * STRIA_COUNT_SPREAD, 1 - STRIA_COUNT_SPREAD)
 
-    def striation(label, y, count, cells, cell_mm, wobble, strands):
-        """Striae counted across each fascicle (pitch follows its width), taken to zero at its edges by the ridge;
-        each belly stria (a sine cycle, keyed by fascicle and cycle) in runs of its own (`strands` its hash key)."""
+    def stria_phase(label, y, count, cells, cell_mm, wobble):
+        """Striae counted across each fascicle (pitch follows its width), leaning with it and wandering."""
         wander = noise(g, f'{label} wander', (-2200, y), g.math('MULTIPLY', f'turns · {cells:g}', (-2400, y), turns, cells), g.math('DIVIDE', f'along / {cell_mm:g}', (-2400, y - 70), along, cell_mm), cells)
         striae = g.math('MULTIPLY', f'across · count · {count / FASCICLES_ROUND:g}', (-1150, y - 70), g.math('MULTIPLY', 'across · count', (-1200, y - 140), across, stria_count), count / FASCICLES_ROUND)
-        phase = g.math('MULTIPLY_ADD', f'{label} phase', (-1050, y), wander, wobble, g.math('ADD', '+ lean', (-1100, y - 70), striae, lean))
-        if strands is None:  # tendon bundles run unbroken
-            return g.math('MULTIPLY', label, (-850, y), ridge, g.math('SINE', 'sin', (-950, y), g.math('MULTIPLY', '2π ·', (-1000, y - 70), phase, 2 * math.pi)))
-        strand = g.math('ADD', f'{label} strand', (-1000, y - 200), g.math('MULTIPLY_ADD', f'{strands:g} + 16 fascicle', (-1150, y - 200), fascicle_id, 16.0, strands), g.math('FLOOR', f'{label} cycle', (-1150, y - 260), phase))
-        run = strand_run(f'{label} run', (-850, y - 200), strand, STRIA_RUN_MM)
-        sine = g.math('SINE', 'sin', (-950, y), g.math('MULTIPLY', '2π ·', (-1000, y - 70), phase, 2 * math.pi))
-        return g.math('MULTIPLY', label, (-750, y), g.math('MULTIPLY', f'{label}: ridge · sin', (-850, y), ridge, sine), run)
-    bundles = striation('Bundles', 300, BUNDLES_ROUND, 40.0, 2.0, 0.8, 1000.0)
-    fibres = striation('Tendon fibres', 100, TENDON_FIBRES_ROUND, 30.0, 1.5, 0.6, None)
+        return g.math('MULTIPLY_ADD', f'{label} phase', (-1050, y), wander, wobble, g.math('ADD', '+ lean', (-1100, y - 70), striae, lean))
     patchy = g.math('MULTIPLY', 'Patches · fascicle strength', (-1650, -100), noise(g, 'Patches', (-1850, -100), g.math('MULTIPLY', 'turns · 12 ', (-2050, -100), turns, JITTER_ROUND), g.math('MULTIPLY_ADD', 'along / 6 + 4', (-2050, -170), along, 1 / FASCICLE_SHADE_MM, 4.0), JITTER_ROUND),
                     lerp(g, 'Fascicle strength', (-1850, -250), BUNDLE_STRENGTH_MIN, 1.0, white_noise(g, 'Strength hash', (-2050, -250), fascicle_id, 3.0)))
+    # Tendon bundles run unbroken, a sine taken to zero at the fascicle's edges by the ridge.
+    fibre_phase = stria_phase('Tendon fibres', 100, TENDON_FIBRES_ROUND, 30.0, 1.5, 0.6)
+    fibres = g.math('MULTIPLY', 'Tendon fibres', (-850, 100), ridge, g.math('SINE', 'sin', (-950, 100), g.math('MULTIPLY', '2π ·', (-1000, 30), fibre_phase, 2 * math.pi)))
+    # Belly bundles: a rounded crest per cycle, creased between; each crease (keyed by fascicle and crease)
+    # sinks in runs of its own, so two bundles merge where it has surfaced; each bundle's shade drifts along it.
+    bundle_phase = stria_phase('Bundles', 300, BUNDLES_ROUND, 40.0, 2.0, 0.8)
+    bundle_across = g.math('FRACT', 'Across the bundle', (-950, 300), bundle_phase)
+    bundle_crest = g.math('SINE', 'Bundle crest = sin(π across)', (-800, 300), g.math('MULTIPLY', 'π across ', (-850, 360), bundle_across, math.pi))
+    bundle_past = g.math('GREATER_THAN', 'Past the bundle crest', (-800, 380), bundle_across, 0.5)
+    crease = g.math('ADD', 'Crease nearest', (-650, 380), g.math('MULTIPLY_ADD', '1000 + 64 fascicle', (-800, 450), fascicle_id, 64.0, 1000.0), g.math('ADD', 'cycle + past', (-700, 420), g.math('FLOOR', 'Bundle cycle', (-850, 420), bundle_phase), bundle_past))
+    crease_run = strand_run('Crease run', (-450, 450), crease, STRIA_RUN_MM)
+    crease_sink = g.math('MULTIPLY', 'Crease sink', (-300, 400), g.math('MULTIPLY', 'depth · run', (-400, 400), lerp(g, 'Crease depth', (-500, 350), BUNDLE_DEPTH[0], BUNDLE_DEPTH[1], white_noise(g, 'Crease depth hash', (-650, 330), crease, 7.0)), crease_run),
+                         g.math('MULTIPLY', 'ridge · patches', (-450, 300), ridge, patchy))
+    bundles = g.math('MULTIPLY', 'Bundles = (crest − 1) sink', (-200, 350), g.math('SUBTRACT', 'crest − 1', (-350, 330), bundle_crest, 1.0), crease_sink)
+    bundle_meet = lerp(g, 'Bundle shades meet over', (-300, 550), SHADE_MEET[1], SHADE_MEET[0], crease_run)
+    along_bundle_shade = g.math('DIVIDE', 'along / bundle shade', (-650, 600), along, BUNDLE_SHADE_MM)
+    bundle_shade = lerp(g, 'Bundle shade', (-150, 600),
+                        noise(g, 'Bundle shade before the crease', (-450, 650), g.math('MULTIPLY_ADD', '(crease − 1) · 13', (-600, 650), crease, 13.0, -13.0), along_bundle_shade, NO_PERIOD),
+                        noise(g, 'Bundle shade after the crease', (-450, 550), g.math('MULTIPLY', 'crease · 13', (-600, 550), crease, 13.0), along_bundle_shade, NO_PERIOD),
+                        smooth(g, 'Across the crease', (-300, 650), g.math('SUBTRACT', 'across − past ', (-450, 720), bundle_across, bundle_past), g.math('MULTIPLY', '− meet ', (-450, 760), bundle_meet, -1.0), bundle_meet))
 
     g.section('Relief (mm) and albedo, belly to tendon')
     groove_depth = g.math('MULTIPLY', 'depth · run', (-1550, 400), depth, groove_run)
     groove_height = g.math('MULTIPLY', 'Groove relief', (-1400, 400), g.math('MULTIPLY', '(ridge − 1) depth run', (-1550, 450), g.math('SUBTRACT', 'ridge − 1', (-1700, 450), ridge, 1.0), groove_depth), FASCICLE_RELIEF_MM)
-    belly_height = g.math('MULTIPLY_ADD', 'Belly relief', (-1200, 300), g.math('MULTIPLY', 'bundles · patches', (-1600, 250), bundles, patchy), BUNDLE_RELIEF_MM, groove_height)
+    belly_height = g.math('MULTIPLY_ADD', 'Belly relief', (-1200, 300), bundles, BUNDLE_RELIEF_MM, groove_height)
     tendon_height = g.math('MULTIPLY_ADD', 'Tendon relief', (-1200, 100), g.math('MULTIPLY', 'fibres · patches', (-1600, 100), fibres, patchy), TENDON_RELIEF_MM, g.math('MULTIPLY', 'groove relief · 0.3', (-1400, 50), groove_height, 0.3))
     height = lerp(g, 'Relief (mm)', (-1000, 200), belly_height, tendon_height, tendon)
     groove = g.math('MULTIPLY', 'Groove = (1 − ridge)² depth run', (-1100, 700), g.math('POWER', '(1 − ridge)²', (-1200, 700), g.math('SUBTRACT', '1 − ridge', (-1350, 700), 1.0, ridge), 2.0), groove_depth)
-    belly_gain = g.math('MULTIPLY_ADD', '1 + 0.22 (2 shade − 1) + 0.06 bundles', (-1200, 900), shade, 2 * FASCICLE_SHADE_SPREAD, g.math('MULTIPLY_ADD', '1 − 0.22 + 0.06 bundles', (-1350, 900), bundles, 0.06, 1 - FASCICLE_SHADE_SPREAD))
+    belly_gain = g.math('MULTIPLY_ADD', '1 + spread (2 shade − 1) + bundle spread (2 bundle shade − 1)', (-1200, 900), shade, 2 * FASCICLE_SHADE_SPREAD,
+                        g.math('MULTIPLY_ADD', '1 − spreads + 2 bundle spread · bundle shade', (-1350, 900), bundle_shade, 2 * BUNDLE_SHADE_SPREAD, 1 - FASCICLE_SHADE_SPREAD - BUNDLE_SHADE_SPREAD))
     belly = lerp(g, 'Belly albedo', (-850, 850), vector(g, 'SCALE', 'Belly · gain', (-1050, 900), BELLY_ALBEDO, scale=belly_gain), PERIMYSIUM_ALBEDO, g.math('MULTIPLY', '0.25 groove', (-1050, 750), groove, 0.25))
     tendon_gain = g.math('MULTIPLY_ADD', '1 − 0.05 (0.5 + 0.5 fibres) − 0.04 shade', (-1200, 500), fibres, -0.025, g.math('MULTIPLY_ADD', '0.975 − 0.04 shade', (-1350, 500), shade, -0.04, 0.975))
     position = g.add('ShaderNodeTexCoord', 'Eye-frame position', (-900, -350))
@@ -855,8 +920,71 @@ def muscle_surface_group():
     along_fibres = g.add('ShaderNodeTangent', 'Along the fibres (u)', (-650, -50), direction_type='UV_MAP', uv_map='UVMap')
     occlusion_share = lerp(g, 'Occlusion share, 0.3 in tendon', (-950, 430), GROOVE_OCCLUSION / RIDGE_DEPTH[1], 0.3 * GROOVE_OCCLUSION / RIDGE_DEPTH[1], tendon)
     cavity_depth = g.math('MULTIPLY', '(1 − ridge) depth run', (-950, 500), g.math('SUBTRACT', '1 − ridge ', (-1100, 520), 1.0, ridge), groove_depth)
-    cavity = g.math('SUBTRACT', 'Cavity = 1 − occlusion', (-650, 500), 1.0, g.math('MULTIPLY', 'Groove occlusion', (-800, 500), cavity_depth, occlusion_share))
+    groove_cavity = g.math('SUBTRACT', 'Groove cavity = 1 − occlusion', (-650, 500), 1.0, g.math('MULTIPLY', 'Groove occlusion', (-800, 500), cavity_depth, occlusion_share))
+    belly_share = g.math('SUBTRACT', '1 − tendon', (-800, 560), 1.0, tendon)
+
+    g.section('Fine map: single fibres, sheath wrinkles, glints (buildMuscleDetail.py), stretched along the fibres')
+    detail_round = max(round(BELLY_ROUND_MM / DETAIL_TILE_MM), 1)
+    detail_uv = g.add('ShaderNodeCombineXYZ', 'Detail uv', (-1600, -800))
+    g.feed(detail_uv.inputs['X'], g.math('MULTIPLY', f'turns · {detail_round}', (-1750, -780), turns, float(detail_round)))
+    g.feed(detail_uv.inputs['Y'], g.math('DIVIDE', 'along / tile length', (-1750, -850), along, DETAIL_TILE_MM * DETAIL_STRETCH))
+    detail_map = image(MUSCLE_DETAIL_MAP)
+    detail_map.colorspace_settings.name = 'Non-Color'
+    detail_map.alpha_mode = 'CHANNEL_PACKED'  # alpha is the glint mask, not coverage
+    detail = g.add('ShaderNodeTexImage', MUSCLE_DETAIL_MAP.name, (-1400, -800), image=detail_map, extension='REPEAT')
+    g.feed(detail.inputs['Vector'], detail_uv.outputs[0])
+    texel = g.add('ShaderNodeSeparateColor', 'R G B', (-1200, -800))
+    g.feed(texel.inputs[0], detail.outputs['Color'])
+
+    def slope(label, at, channel, tilt):
+        """A slope channel (128 = flat) times its tilt."""
+        decoded = g.math('MULTIPLY_ADD', f'{label}: (255 c − 128) / 127', (at[0] - 150, at[1]), channel, 255 / 127, -128 / 127)
+        return g.math('MULTIPLY', label, at, decoded, tilt)
+
+    def sheath_fold(label, y, pitch_mm, seed):
+        """muscleFragment.wesl sheathFold: 1 on a fold's crease floor, 0 on the crests between."""
+        warp_mm = FOLD_WARP_PITCHES * pitch_mm
+        warp_round = max(round(BELLY_ROUND_MM / warp_mm), 1)
+        warp = noise(g, f'{label} warp', (-2400, y), g.math('MULTIPLY', f'turns · {warp_round}', (-2600, y), turns, float(warp_round)), g.math('MULTIPLY_ADD', 'along / warp cell + seed', (-2600, y - 70), along, 1 / warp_mm, seed), float(warp_round))
+        phase = g.math('MULTIPLY_ADD', f'{label} phase', (-2050, y), along, 1 / pitch_mm, g.math('MULTIPLY_ADD', 'wander (2 warp − 1)', (-2200, y - 70), warp, 2 * FOLD_WANDER, -FOLD_WANDER))
+        count = g.math('ROUND', f'{label} crease count', (-1900, y - 70), phase)
+        crest = math.exp(-0.5 / FOLD_SHARPNESS)
+        falloff = g.math('EXPONENT', 'exp(−|from crease| / sharpness)', (-1750, y), g.math('MULTIPLY', '−|·| / sharpness', (-1850, y), g.math('ABSOLUTE', '|phase − count|', (-1950, y), g.math('SUBTRACT', 'phase − count', (-2000, y + 70), phase, count)), -1 / FOLD_SHARPNESS))
+        crease = g.math('MULTIPLY_ADD', f'{label} crease', (-1600, y), falloff, 1 / (1 - crest), -crest / (1 - crest))
+        stretch_round = max(round(BELLY_ROUND_MM / (FOLD_STRETCH_PITCHES * pitch_mm)), 1)
+        stretch = noise(g, f'{label} stretch', (-1750, y - 150), g.math('MULTIPLY', f'turns · {stretch_round}', (-1900, y - 150), turns, float(stretch_round)), g.math('MULTIPLY_ADD', '7.31 count + seed', (-1900, y - 220), count, 7.31, seed), float(stretch_round))
+        return g.math('MULTIPLY', label, (-1450, y), crease, smooth(g, f'{label} shown', (-1600, y - 150), stretch, FOLD_SHOWN[0], FOLD_SHOWN[1]))
+    wrinkled = g.math('MULTIPLY', 'Wrinkled = strength · bunch · belly', (-1650, -1150), belly_share, g.math('MULTIPLY', 'strength · bunch', (-1800, -1150), lerp(g, 'Bunched by the sheath wave', (-1950, -1150), WRINKLE_BUNCH[0], WRINKLE_BUNCH[1], wave.outputs[0]), WRINKLE_STRENGTH))
+    folds = [g.math('MULTIPLY', f'{label} · strength · wrinkled', (-1300, y), sheath_fold(label, y, pitch, seed), g.math('MULTIPLY', 'fold strength · wrinkled', (-1450, y - 80), wrinkled, FOLD_STRENGTH))
+             for label, y, pitch, seed in (('Large folds', -1300, WRINKLE_SCALE_MM, 31.0), ('Main wrinkles', -1600, WRINKLE_SCALE_MM / FOLD_OCTAVE, 57.0))]
+    fold_height = g.math('MULTIPLY_ADD', 'Fold relief (mm)', (-1100, -1400), folds[0], -FOLD_RELIEF_MM[0], g.math('MULTIPLY', 'main · relief', (-1200, -1500), folds[1], -FOLD_RELIEF_MM[1]))
+    fold_lines = g.math('ADD', 'fold⁴ + main⁴', (-1100, -1250), *(g.math('POWER', f'{label}⁴', (-1200, y), fold, 4.0) for label, y, fold in (('fold', -1250, folds[0]), ('main', -1300, folds[1]))))
+    fold_lines.node.use_clamp = True
+    fold_cavity = g.math('SUBTRACT', 'Fold cavity', (-950, -1250), 1.0, g.math('MULTIPLY', 'crease dark · lines', (-1000, -1200), fold_lines, CREASE_OCCLUSION))
+    across_slope = slope('Fibre slope (across)', (-850, -750), texel.outputs[0], g.math('MULTIPLY', 'fibre tilt · belly', (-1000, -810), belly_share, FIBRE_TILT * FIBRE_STRENGTH))
+    along_slope = slope('Crinkle slope (along)', (-850, -900), texel.outputs[1], g.math('MULTIPLY', 'crinkle tilt · wrinkled', (-1000, -960), wrinkled, CRINKLE_TILT * CRINKLE_STRENGTH))
+    # Tangent space: x along the fibres (uv u), y across (uv v); the surface tilts against each slope.
+    tilted = g.add('ShaderNodeCombineXYZ', '(−along, −across, 1)', (-650, -800))
+    g.feed(tilted.inputs['X'], g.math('MULTIPLY', '− along', (-700, -900), along_slope, -1.0))
+    g.feed(tilted.inputs['Y'], g.math('MULTIPLY', '− across', (-700, -750), across_slope, -1.0))
+    tilted.inputs['Z'].default_value = 1.0
+    fine_colour = vector(g, 'MULTIPLY_ADD', 'Normal as colour', (-350, -800), vector(g, 'NORMALIZE', 'normalize', (-500, -800), tilted.outputs[0]), 0.5, 0.5)
+    fine_normal = g.add('ShaderNodeNormalMap', 'Fine normal', (-200, -800), space='TANGENT', uv_map='UVMap')
+    g.feed(fine_normal.inputs['Color'], fine_colour)
+    fine_cavity = g.math('SUBTRACT', 'Fine crease cavity', (-650, -650), 1.0, g.math('MULTIPLY', 'Fine occlusion', (-800, -650), texel.outputs[2], g.math('MULTIPLY', 'occlusion · belly', (-950, -650), belly_share, CREASE_OCCLUSION * FINE_OCCLUSION)))
+    bundle_cavity = g.math('SUBTRACT', 'Bundle cavity', (-650, -550), 1.0, g.math('MULTIPLY', 'Bundle occlusion', (-800, -550),
+                           g.math('MULTIPLY', '(1 − crest)² sink', (-950, -550), g.math('POWER', '(1 − crest)²', (-1100, -550), g.math('SUBTRACT', '1 − crest', (-1250, -550), 1.0, bundle_crest), 2.0), crease_sink),
+                           g.math('MULTIPLY', 'occlusion share · belly', (-950, -500), belly_share, BUNDLE_OCCLUSION / BUNDLE_DEPTH[1])))
+    # Each scale darkens its own creases, so the shares multiply; the glints narrow the lobe.
+    cavity = g.math('MULTIPLY', 'Cavity', (-500, 500), groove_cavity, g.math('MULTIPLY', 'bundle · fine · fold cavity', (-500, -600), bundle_cavity, g.math('MULTIPLY', 'fine · fold cavity', (-650, -700), fine_cavity, fold_cavity)))
+    # The folds are the sheath's own: the film keeps all of their relief.
+    height = g.math('ADD', 'Relief under the film + folds', (-700, 200), height, fold_height)
+    lobe = g.math('MULTIPLY', 'Lobe, glints narrowed', (-650, 300), lobe, g.math('SUBTRACT', '1 − sharpness · glint', (-800, -450), 1.0,
+                  g.math('MULTIPLY', 'sharpness · glint · belly', (-950, -450), detail.outputs['Alpha'], g.math('MULTIPLY', 'sharpness · belly', (-1100, -450), belly_share, GLINT_SHARPNESS))))
+    g.frame = None
     bsdf = tissue_bsdf(g, 'Muscle', (-250, 400), vector(g, 'SCALE', 'Albedo · cavity', (-450, 650), albedo, scale=cavity), lobe, ior, film, anisotropy, height, along_fibres.outputs[0])
+    # The fine tilt is the sheath's own: under the coarse relief's bump, whole.
+    g.feed(bsdf.inputs['Normal'].links[0].from_node.inputs['Normal'], fine_normal.outputs['Normal'])
     g.feed(bsdf.inputs['Specular IOR Level'], g.math('MULTIPLY', 'Reflection · cavity', (-450, 500), cavity, 0.5))  # 0.5 = the IOR's own
     bsdf.inputs['Anisotropic Rotation'].default_value = 0.25  # the lobe stretches across the fibres
     bsdf.subsurface_method = 'RANDOM_WALK'
@@ -965,6 +1093,75 @@ def iris_back_material(k):
     albedo = vector(g, 'SCALE', 'Albedo', (100, 450), PIGMENT_EPITHELIUM_ALBEDO, scale=g.math('MULTIPLY_ADD', '1 + 0.8 crest share', (-50, 550), lift, CREST_LIFT, 1.0))
     bsdf = tissue_bsdf(g, 'Pigment epithelium', (500, 200), albedo, PIGMENT_ROUGHNESS, STROMA_INDEX / AQUEOUS_INDEX, 0.0, 0.0, height)
     g.frame = None
+    g.feed(surface, bsdf.outputs[0])
+
+
+def ciliary_material():
+    """ciliaryFragment.wesl's front faces: the processes pale by their height above the floor (uv x, mm),
+    knobbly, blotched and toned per process, the valleys dark; behind the pars plicata (uv y, mm behind the
+    root) the pars plana with its striae, darkening into the band at the ora. The browser paints a back face
+    seen through a cut as the process's section; Blender's half is the bisected surface, with no back to see."""
+    retina = bpy.data.objects.get('retina')
+    rim = [v.co.z for v in (retina or bpy.data.objects['ciliary body']).data.vertices]
+    ora_z = max(rim) if retina else min(rim)  # oraSerrataZMm: the retina's front rim
+    mat, g, surface = material('ciliary body')
+
+    def noise3(label, at, vec):
+        node = g.add('ShaderNodeGroup', label, at, node_tree=value_noise_group(3))
+        g.feed(node.inputs[0], vec)
+        return node.outputs[0]
+
+    g.section('Height above the floor and distance behind the root (uv, mm); the process pitch round the axis')
+    uv = g.add('ShaderNodeSeparateXYZ', 'height, along', (-2400, 500))
+    g.feed(uv.inputs[0], g.add('ShaderNodeUVMap', 'UVMap', (-2600, 500), uv_map='UVMap').outputs[0])
+    stand = g.math('DIVIDE', 'Stand = height / head height', (-2200, 550), uv.outputs['X'], CILIARY_HEAD_HEIGHT_MM)
+    plicata = smooth(g, 'Plicata: 1 → 0 over 2-2.4 mm', (-2200, 400), uv.outputs['Y'], CILIARY_PLICATA_MM + 0.4, CILIARY_PLICATA_MM)
+    crest = g.math('MULTIPLY', 'Crest', (-2000, 500), smooth(g, 'Standing 0.01-0.12', (-2000, 650), stand, 0.01, 0.12), plicata)
+    position = g.add('ShaderNodeTexCoord', 'Eye-frame position', (-2600, 100)).outputs['Object']
+    xyz = g.add('ShaderNodeSeparateXYZ', 'x y z', (-2400, 100))
+    g.feed(xyz.inputs[0], position)
+    around = g.math('MULTIPLY', 'Around (pitches)', (-2000, 150), g.math('ARCTAN2', 'Angle', (-2200, 150), xyz.outputs['Y'], xyz.outputs['X']), CILIARY_PROCESS_COUNT / (2 * math.pi))
+    radius = vector(g, 'LENGTH', 'Off the axis', (-2200, 0), vector(g, 'MULTIPLY', 'x y 0', (-2400, 0), position, (1, 1, 0)))
+    pitch = g.math('MULTIPLY', 'Pitch (mm)', (-2000, 0), radius, 2 * math.pi / CILIARY_PROCESS_COUNT)
+
+    g.section('Lobes (relief, paler tops) and blotches about a process wide (pallor; the striae wander and patch)')
+    lobe = noise3('Lobe', (-1700, 500), vector(g, 'SCALE', 'position / lobe cell', (-1900, 500), position, scale=1 / CILIARY_LOBE_CELL_MM))
+    blotch = noise3('Blotch', (-1700, 300), vector(g, 'ADD', '+ 31', (-1850, 300), vector(g, 'SCALE', 'position / blotch cell', (-2000, 300), position, scale=1 / CILIARY_BLOTCH_CELL_MM), 31.0))
+    knobbly = g.math('MULTIPLY', 'Knobbly', (-1500, 650), smooth(g, 'Standing 0-0.4', (-1700, 650), stand, 0.0, 0.4), plicata)
+    height = g.math('MULTIPLY', 'Relief (mm)', (-1300, 600), knobbly, g.math('MULTIPLY', 'lobe² · height', (-1500, 550), g.math('POWER', 'lobe²', (-1500, 450), lobe, 2.0), CILIARY_LOBE_HEIGHT_MM))
+
+    g.section('Striae on the pars plana: one per process, on the valleys, wandering, patchy')
+    at_stria = g.math('MULTIPLY_ADD', 'around + wander (blotch − ½)', (-1500, 150), blotch, CILIARY_STRIA_WANDER, g.math('SUBTRACT', 'around − wander / 2', (-1700, 100), around, 0.5 * CILIARY_STRIA_WANDER))
+    off_valley = g.math('MULTIPLY', 'Off the valley (mm)', (-1100, 150), g.math('ABSOLUTE', '|fract − ½|', (-1250, 150), g.math('SUBTRACT', 'fract − ½', (-1350, 150), g.math('FRACT', 'fract', (-1450, 50), at_stria), 0.5)), pitch)
+    stria = g.math('MULTIPLY', 'Stria', (-900, 150), smooth(g, 'On the valley', (-1000, 250), off_valley, CILIARY_STRIA_WIDTH_MM, 0.0), blotch)
+
+    g.section('Tone per process: a hash per process, blended across the valley between two')
+    process = g.math('FLOOR', 'Process', (-1700, -200), around)
+    hashes = [white_noise(g, f'Hash {name}', (-1250, -150 - 150 * i), g.math('WRAP', f'{name} mod count', (-1450, -150 - 150 * i), g.math('ADD', f'{name} process', (-1550, -150 - 150 * i), process, float(i)), CILIARY_PROCESS_COUNT, 0.0), 3.0)
+              for i, name in enumerate(('this', 'next'))]
+    tone = lerp(g, 'Tone', (-1000, -200), hashes[0], hashes[1], smooth(g, 'Across the pitch', (-1250, -450), g.math('SUBTRACT', 'around − process', (-1450, -450), around, process), 0.0, 1.0))
+
+    g.section('Albedo: crests (pallor by tone, blotch, lobe), flanks, valleys; plana and the ora band; valley light')
+    pallor = g.math('MULTIPLY', 'Pallor', (-600, 100), g.math('MULTIPLY', 'tone · blotch', (-750, 150),
+                                                             g.math('MULTIPLY_ADD', '1 ± tone', (-900, 0), tone, 2 * CILIARY_PROCESS_TONE, 1 - CILIARY_PROCESS_TONE),
+                                                             g.math('MULTIPLY_ADD', '1 ± pallor', (-900, -100), blotch, 2 * CILIARY_PALLOR, 1 - CILIARY_PALLOR)),
+                    g.math('MULTIPLY_ADD', '1 ± bead', (-900, -200), lobe, CILIARY_BEAD_CONTRAST, 1 - 0.5 * CILIARY_BEAD_CONTRAST))
+    side = lerp(g, 'Valley → flank', (-600, 400), CILIARY_VALLEY_ALBEDO, CILIARY_FLANK_ALBEDO, smooth(g, 'Standing 0-0.35', (-800, 450), stand, 0.0, 0.35))
+    processes = lerp(g, 'Processes', (-400, 300), side, vector(g, 'SCALE', 'Crest · pallor', (-450, 150), CILIARY_CREST_ALBEDO, scale=pallor), crest)
+    from_ora = g.math('SUBTRACT', 'From the ora (mm)', (-1000, -600), xyz.outputs['Z'], ora_z)
+    band = lerp(g, 'Ora band → plana', (-600, -500), ORA_ALBEDO, CILIARY_PLANA_ALBEDO, smooth(g, 'Out of the band', (-800, -550), from_ora, 0.0, CILIARY_ORA_BAND_MM))
+    striae = g.math('MULTIPLY_ADD', '1 − darkening · stria', (-600, -350), g.math('MULTIPLY', 'stria past 0.3-1 mm', (-750, -350), stria, smooth(g, 'Past 0.3-1 mm', (-900, -400), from_ora, 0.3, 1.0)), -CILIARY_STRIA_DARKENING, 1.0)
+    plana = vector(g, 'SCALE', 'Plana', (-400, -400), band, scale=striae)
+    light = lerp(g, 'Valley light', (-400, 600), 1.0, lerp(g, 'By standing', (-600, 650), CILIARY_VALLEY_LIGHT, 1.0, smooth(g, 'Standing 0-0.25', (-800, 700), stand, 0.0, 0.25)), plicata)
+    albedo = vector(g, 'SCALE', 'Albedo', (-100, 200), lerp(g, 'Plana → processes', (-250, 0), plana, processes, plicata), scale=light)
+
+    g.section('Wet over the processes, matte under the vitreous base at the ora')
+    wet = smooth(g, 'Wet past the vitreous base', (-600, -750), from_ora, 0.0, CILIARY_VITREOUS_BASE_MM)
+    f0 = g.math('MULTIPLY', 'F0', (-250, -700), g.math('MULTIPLY', 'wet · light', (-400, -700), wet, light), CILIARY_WET_F0)
+    ior = g.math('DIVIDE', 'IOR = (1 + √F0) / (1 − √F0)', (-50, -650), g.math('ADD', '1 + √F0', (-150, -600), g.math('SQRT', '√F0', (-250, -600), f0), 1.0), g.math('SUBTRACT', '1 − √F0', (-150, -750), 1.0, g.math('SQRT', '√F0 ', (-250, -800), f0)))
+    lobe_rad = lerp(g, 'Lobe (rad)', (-50, -450), CILIARY_ROUGHNESS[0], CILIARY_ROUGHNESS[1], crest)
+    g.frame = None
+    bsdf = tissue_bsdf(g, 'Ciliary epithelium', (300, 0), albedo, lobe_rad, ior, 0.0, 0.0, height)
     g.feed(surface, bsdf.outputs[0])
 
 
@@ -1276,8 +1473,7 @@ def build_materials(sclera_group, k):
 
     retina_material()
     iris_back_material(k)
-    mat, g, surface = material('ciliary body (guess)')
-    g.feed(surface, principled(g, 'ciliary body (guess)', (500, 0), CILIARY_ALBEDO, 0.6, STROMA_INDEX / AQUEOUS_INDEX).outputs[0])
+    ciliary_material()
 
 
 def build_worlds():

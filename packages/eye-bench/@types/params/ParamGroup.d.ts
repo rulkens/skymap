@@ -3,5 +3,7 @@
 export type ParamGroup =
   | 'Fascicles (low)'
   | 'Fibre bundles (mid)'
+  | 'Fibres and glints (high)'
+  | 'Wrinkles'
   | 'Wet sheath and gloss'
   | 'Colour';

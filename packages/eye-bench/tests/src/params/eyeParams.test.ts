@@ -38,7 +38,12 @@ describe('EYE_PARAMS', () => {
 
   it('puts every shown row in a known section', () => {
     for (const param of EYE_PARAMS) {
-      if ('section' in param) expect(PARAM_SECTIONS, param.id).toContain(param.section);
+      if ('section' in param) {
+        expect(
+          PARAM_SECTIONS.map(({ name }) => name),
+          param.id,
+        ).toContain(param.section);
+      }
     }
   });
 

@@ -1,7 +1,7 @@
 /**
  * packages/eye-bench may import itself and packages/shared freely, but any other repo file only
  * from the list below, which is the bench's whole point: the eye Layer's slot (the one loading path) and environment URLs, the
- * pupil bounds, the shared Panel card and the shader tree's present shader. Like the MCPM
+ * pupil bounds, the app's Select and the shader tree's present shader. Like the MCPM
  * workbench's ratchet (mcpmWorkbenchBoundary.test.ts, ADR 0017) a new import of an unlisted file
  * fails, and so does a listed file nothing imports any more. Bare specifiers and the package's
  * own tests are not checked.
@@ -46,10 +46,8 @@ const ALLOWED: ReadonlySet<string> = new Set([
   // The dilation maps the anchors follow, so a label points at the tissue the renderer draws.
   'src/layers/eye/globe/utils/irisRestRadius.ts',
   'src/layers/eye/globe/utils/pupilRemap.ts',
-  // The app's glass card, its dropdown and the debug panel's collapsible section: the panel's chrome.
-  'src/components/common/Panel/Panel.tsx',
+  // The app's dropdown, for the panel's choices.
   'src/components/common/Select/Select.tsx',
-  'src/components/DebugPanel/DebugSection.tsx',
   // The app's own label renderer and what it takes: the anatomy labels are drawn by it.
   'src/services/gpu/renderers/labels/labelRenderer.ts',
   'src/services/gpu/labelLayout/loadFontAtlases.ts',

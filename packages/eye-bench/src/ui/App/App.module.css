@@ -1,5 +1,14 @@
-.panelCorner {
+/* The panel's column, then the canvas in the rest (Viewport sizes its drawing buffer from the
+   canvas's own box each frame). In a narrow window the canvas stacks over the panel, since a
+   340px column would leave it no room; ParamPanel narrows at the same width. */
+.root {
   position: fixed;
-  top: var(--space-6);
-  left: var(--space-6);
+  inset: 0;
+  display: flex;
+}
+
+@media (width < 640px) {
+  .root {
+    flex-direction: column-reverse;
+  }
 }

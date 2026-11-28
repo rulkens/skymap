@@ -1,7 +1,8 @@
-/** ActionParamRow — a table row of kind `action`: the shared Button. */
+/** ActionParamRow — a table row of kind `action`: the shared Button across the label and control columns. */
 import type { ReactNode } from 'react';
 import Button from '../../../../../shared/src/components/common/Button/Button';
 import type { ActionParam } from '../../../../@types/params/ActionParam';
+import styles from './ActionParamRow.module.css';
 
 export type ActionParamRowProps = {
   readonly param: ActionParam;
@@ -10,9 +11,11 @@ export type ActionParamRowProps = {
 
 function ActionParamRow({ param, onRun }: ActionParamRowProps): ReactNode {
   return (
-    <Button onClick={onRun} title={param.title}>
-      {param.label}
-    </Button>
+    <div className={styles.root}>
+      <Button className={styles.button} onClick={onRun}>
+        {param.label}
+      </Button>
+    </div>
   );
 }
 
