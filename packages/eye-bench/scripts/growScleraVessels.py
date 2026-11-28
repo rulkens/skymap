@@ -64,7 +64,7 @@ SUPERSAMPLED_BELOW_MM = 0.08
 # deeper over its last DIVE_MM, blurring, paling and bluing as it goes, its blood gone by the end.
 # A vessel that merges into another needs neither.
 TAPER_MM = 0.5
-DIVE_MM = 0.8
+DIVE_MM = 1.2
 DIVE_DEPTH_MM = 0.4
 # Light that crossed a vessel leaves the surface up to a diffusion length away, so blood tints
 # the tissue round it: a weak tail of this fraction, blurred by half a diffusion length.
@@ -78,6 +78,12 @@ HALO_SIGMA_PER_DIFFUSION = 0.5
 # second read: it keeps them in its RGB, and levels its relief over FILM_LEVELLING_MM (about the
 # epithelium's thickness) as sclera.wesl's mip read levels the disc's.
 SUPERFICIAL_DEPTH_MM = (0.10, 0.14)
+# A vessel that dives or surfaces hands over along its path, not at that depth: its superficial share is
+# smoothed along it by a Gaussian HANDOVER_SIGMA_MM wide (10 to 90 % over ~2.5 sigma), so the deep share
+# starts while the vessel is still shallow, nearly sharp, and blurs on as it sinks; top + deep stays its
+# blood [M]. A branch starts at its parent's depth and one that joins another ends at that one's, each
+# reaching its own over DIVE_MM, so no step in depth hands over at a fork.
+HANDOVER_SIGMA_MM = 0.35
 RELIEF_PER_BLOOD = 0.1
 FILM_LEVELLING_MM = 0.04
 # The white's mottle as value noise in space, so it has no pole on the globe: cells (mm) and weights,
@@ -228,20 +234,20 @@ class Field:
     def key(self, p):
         return tuple(np.floor(p * GLOBE_RADIUS_MM / CELL_MM).astype(int))
 
-    def add(self, p, width, vessel):
-        self.cells.setdefault(self.key(p), []).append((p, width, vessel))
+    def add(self, p, width, depth, vessel):
+        self.cells.setdefault(self.key(p), []).append((p, width, depth, vessel))
 
     def near(self, p, width, family):
-        """A point of another vessel close enough to merge into, or None."""
+        """A point of another vessel close enough to merge into and its depth there, or None."""
         kx, ky, kz = self.key(p)
         for dx in (-1, 0, 1):
             for dy in (-1, 0, 1):
                 for dz in (-1, 0, 1):
-                    for q, w, vessel in self.cells.get((kx + dx, ky + dy, kz + dz), ()):
+                    for q, w, depth, vessel in self.cells.get((kx + dx, ky + dy, kz + dz), ()):
                         if vessel in family:
                             continue
                         if np.linalg.norm(q - p) * GLOBE_RADIUS_MM < JOIN_MM + 0.5 * (w + width):
-                            return q
+                            return q, depth
         return None
 
 
@@ -266,6 +272,10 @@ def grow(rng, traits, field, seeds, kind, ring):
         p, t, w = s['p'], s['t'], s['w']
         depth = s['depth'] if 'depth' in s else traits.uniform(*kind['depth'])
         venous = s['venous'] if 'venous' in s else traits.random() < kind['venous']
+        # From its parent's depth to its own (see HANDOVER_SIGMA_MM), by mm walked.
+        from_depth = s.get('from_depth', depth)
+        depth_at = lambda walked, depth=depth, from_depth=from_depth: depth + (from_depth - depth) * (1.0 - smooth(walked, 0.0, DIVE_MM))
+        join_depth = None
         kappa, kink, calibre, walked, arcade = 0.0, 0.0, 0.0, 0.0, s.get('arcade', 0.0)
         points, widths, calibres = [p], [w], [0.0]
         thin = min(1.0, W_MIN_MM / w * 2.0)
@@ -317,6 +327,7 @@ def grow(rng, traits, field, seeds, kind, ring):
             joined = field.near(p, w, family) if walked > 0.4 and w < 0.045 else None
             if joined is not None:
                 # Run on into the other vessel, so the two touch instead of stopping short.
+                joined, join_depth = joined
                 points.append(joined)
                 widths.append(w)
                 calibres.append(calibre)
@@ -334,19 +345,23 @@ def grow(rng, traits, field, seeds, kind, ring):
                     # A branch runs near its parent's depth and carries its blood.
                     child_depth = float(np.clip(depth + traits.normal(0, 0.015), *kind['depth']))
                     stack.append(dict(p=p, t=child_t, w=child_w, budget=s['budget'] - walked,
-                                      family=family, depth=child_depth, venous=venous))
+                                      family=family, depth=child_depth, venous=venous, from_depth=float(depth_at(walked))))
                 if w < W_MIN_MM:
                     break
         kernel = np.ones(CALIBRE_SMOOTHING_NODES) / CALIBRE_SMOOTHING_NODES
         padded = np.pad(calibres, CALIBRE_SMOOTHING_NODES // 2, mode='edge')
         widths = list(np.array(widths) * np.exp(np.convolve(padded, kernel, mode='valid')))
-        for q, width in zip(points[::4], widths[::4]):
-            field.add(q, width, vessel_id)
         line = vessel(points, widths, rng.uniform(*kind['strength']), family, depth, venous)
+        along = arc_length(line)
+        line['depths'] = depth_at(along)
+        if join_depth is not None:
+            line['depths'] += (join_depth - line['depths']) * (1.0 - smooth(along[-1] - along, 0.0, DIVE_MM))
         line['ending'] = ending
         soften(line, ending, from_start=False)
         if 'family' not in s or not s['family']:
             soften(line, kind['first_end'], from_start=True)
+        for q, width, at in zip(points[::4], widths[::4], line['depths'][::4]):
+            field.add(q, width, at, vessel_id)
         lines.append(line)
     return lines
 
@@ -359,11 +374,7 @@ def vessel(points, widths, strength, family, depth, venous):
 
 def soften(line, ending, from_start):
     """Let one end of `line` taper or dive (see TAPER_MM) instead of stopping short."""
-    if 'surface' in line:
-        steps = np.linalg.norm(np.diff(line['surface'], axis=0), axis=1)
-    else:
-        steps = np.linalg.norm(np.diff(np.array(line['points']), axis=0), axis=1) * GLOBE_RADIUS_MM
-    along = np.concatenate([[0.0], np.cumsum(steps)])
+    along = arc_length(line)
     to_end = along if from_start else along[-1] - along
     if ending == 'taper':
         reach = smooth(to_end, 0.0, TAPER_MM)
@@ -373,6 +384,29 @@ def soften(line, ending, from_start):
         reach = DIVE_MM if ending == 'dive' else FORNIX_DIVE_MM
         line['depths'] = line['depths'] + DIVE_DEPTH_MM * (1.0 - smooth(to_end, 0.0, reach))
         line['fades'] = line['fades'] * smooth(to_end, 0.0, 0.5 * reach)
+
+
+def arc_length(line):
+    """Per point, mm along the vessel from its start (on the sheath's surface if it has one)."""
+    if 'surface' in line:
+        steps = np.linalg.norm(np.diff(line['surface'], axis=0), axis=1)
+    else:
+        steps = np.linalg.norm(np.diff(np.array(line['points']), axis=0), axis=1) * GLOBE_RADIUS_MM
+    return np.concatenate([[0.0], np.cumsum(steps)])
+
+
+def along_path_blur(values, along, sigma_mm):
+    """`values` per point blurred along the path by a Gaussian sigma_mm wide, resampled to an even
+    step for it; the ends held, so a constant stays itself."""
+    if np.ptp(values) < 1e-6 or along[-1] <= 0:
+        return values
+    per_sigma = 8
+    step = sigma_mm / per_sigma
+    grid = np.arange(0.0, along[-1] + step, step)
+    radius = 3 * per_sigma
+    kernel = np.exp(-0.5 * (np.arange(-radius, radius + 1) / per_sigma) ** 2)
+    blurred = np.convolve(np.pad(np.interp(grid, along, values), radius, mode='edge'), kernel / kernel.sum(), mode='valid')
+    return np.interp(along, grid, blurred)
 
 
 def seeds_round(rng, count, alpha_range, width_range, spread_deg, budget, weight):
@@ -429,7 +463,7 @@ def drain_seeds(rng, tributaries, count, exits, weight):
         angle = math.radians(rng.uniform(-30, 30))
         seeds.append(dict(p=p, t=to_pole * math.cos(angle) + np.cross(p, to_pole) * math.sin(angle),
                           w=w * rng.uniform(*DRAIN_WIDTH), budget=30.0, family=frozenset({-2}), venous=True,
-                          depth=float(np.clip(line['depths'][i], 0.02, 0.12))))
+                          depth=float(np.clip(line['depths'][i], 0.02, 0.12)), from_depth=float(line['depths'][i])))
     return seeds
 
 
@@ -450,7 +484,7 @@ def sprouts(rng, lines, count):
         angle = rng.choice([-1, 1]) * math.radians(rng.uniform(50, 110))
         seeds.append(dict(p=p, t=t * math.cos(angle) + np.cross(p, t) * math.sin(angle),
                           w=min(widths[i] * rng.uniform(0.35, 0.7), 0.06),
-                          budget=rng.uniform(2.0, 6.0), family=family, venous=venous))
+                          budget=rng.uniform(2.0, 6.0), family=family, venous=venous, from_depth=float(line['depths'][i])))
     return seeds
 
 
@@ -616,7 +650,7 @@ def add_segments(line, texel_mm):
     width, depth, fade = mean(line['widths']), mean(line['depths']), mean(line['fades'])
     coverage = width / mean(line['drawn'])
     line['blood'] = 2.0 * width * line['strength'] * fade * coverage
-    superficial = 1.0 - smooth(depth, *SUPERFICIAL_DEPTH_MM)
+    superficial = mean(along_path_blur(1.0 - smooth(line['depths'], *SUPERFICIAL_DEPTH_MM), arc_length(line), HANDOVER_SIGMA_MM))
     line['top_blood'] = line['blood'] * superficial
     line['shares'] = [np.interp(depth, DEPTH_LEVELS_MM, unit_level) * (1.0 - superficial)
                       for unit_level in np.eye(len(DEPTH_LEVELS_MM))]
