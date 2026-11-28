@@ -11,11 +11,12 @@ const RETINA_CLEARANCE_MM = 0.15;
 
 /**
  * SITE_FRAMES — the places the site arm can orbit; everything site-specific is in its row.
- * The fovea: the pit on the back wall, up its inward normal (+z, so north is +y and the upright
- * heading 180°). Its 0.3 mm extent frames the pit on arrival (2.8 mm off) and puts the engage band
- * at 12 mm, inside the 13 mm release that leaves the camera on the axis 2 mm behind the lens (it
- * ends at z -7.95). The bowl is the retina ellipsoid's inscribed sphere (its polar semi-axis about
- * its centre, tangent at the pit); 3 mm of pan spans the macula and floats 0.1 mm off the retina.
+ * The fovea: the pit on the back wall, up its inward normal (+z, so north is +y). Its 0.3 mm
+ * extent frames the pit on arrival (2.8 mm off) and puts the engage band at 12 mm, inside the
+ * 13 mm release that leaves the camera on the axis 2 mm behind the lens (it ends at z -7.95). The
+ * bowl is the retina ellipsoid's inscribed sphere (its polar semi-axis about its centre, tangent
+ * at the pit); 3 mm of pan spans the macula and floats 0.1 mm off the retina. The opening is the
+ * pupil at rest: its plane (z -4.4) 18.6 mm up the axis, 2 mm in radius.
  */
 export const SITE_FRAMES: readonly SiteFrame[] = [
   {
@@ -27,10 +28,10 @@ export const SITE_FRAMES: readonly SiteFrame[] = [
       (EYE_FOVEA_PIT.pointMm[2] - EYE_CENTRE_MM[2]) / MM_PER_M,
     ],
     upRoot: EYE_FOVEA_PIT.inward,
-    uprightHeadingRad: Math.PI,
     extentM: 0.3e-3,
     standoffRadii: 1.5,
     releaseRangeM: 13e-3,
+    opening: { rangeM: 18.6e-3, radiusM: 2e-3 },
     bowlRadiusM: (RETINA_SEMI_AXIS_Z_MM - RETINA_CLEARANCE_MM) / MM_PER_M,
     panRadiusM: 3e-3,
   },

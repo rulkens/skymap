@@ -1,5 +1,5 @@
 """Blender: set the reference .blend to an eye-bench link (camera, pupil, environment), optionally
-render it and tone-map it as the bench does. Keys: yaw pitch dist tx ty tz (the body arm), site
+render it and tone-map it as the bench does. Keys: yaw pitch roll dist tx ty tz (the body arm), site
 heading elev range (the site arm), pupil env envrot.
 
 Blender --background --factory-startup data/raw/eye/rloct/whole-eye-de98.blend \
@@ -24,7 +24,7 @@ import eye_reference  # noqa: E402
 
 # packages/eye-bench/src/data/eyeBench.constants.ts and eyeParams.constant.ts
 BENCH_FOV_Y_DEG = 30
-BENCH_DIST_MIN_MM = 0.5
+BENCH_DIST_MIN_MM = 0.4
 BENCH_DIST_MAX_MM = 300
 BENCH_PITCH_LIMIT_DEG = 89
 BENCH_PAN_LIMIT_MM = 30
@@ -35,7 +35,7 @@ FOVEA_UP = (0.0, 0.0, 1.0)
 FOVEA_NORTH = (0.0, 1.0, 0.0)
 FOVEA_EAST = (1.0, 0.0, 0.0)
 SITES = dict(fovea=(FOVEA_POINT_MM, FOVEA_UP, FOVEA_NORTH, FOVEA_EAST))
-DEFAULTS = dict(yaw=0.0, pitch=0.0, dist=60.0, tx=0.0, ty=0.0, tz=0.0, site='', heading=180.0, elev=90.0, range=3.0, pupil=eye_reference.PUPIL_RADIUS_REST_MM, env='analytic', envrot=0.0)
+DEFAULTS = dict(yaw=0.0, pitch=0.0, roll=0.0, dist=60.0, tx=0.0, ty=0.0, tz=0.0, site='', heading=180.0, elev=90.0, range=3.0, pupil=eye_reference.PUPIL_RADIUS_REST_MM, env='analytic', envrot=0.0)
 
 
 def parse_link(link):
@@ -63,7 +63,7 @@ def site_camera(pose):
 
 
 def camera_in_eye_frame(pose):
-    """bodyFixedOfBenchPose.ts: the orbit about the panned eye centre, looking at it with +y up; or
+    """bodyFixedOfBenchPose.ts: the orbit about the panned eye centre, looking at it, +y up turned by the roll; or
     the site arm's camera when the link names a site."""
     if pose['site']:
         eye, forward, up = site_camera(pose)
@@ -73,8 +73,11 @@ def camera_in_eye_frame(pose):
         target = Vector(eye_reference.EYE_CENTRE_MM) + Vector((pose['tx'], pose['ty'], pose['tz']))
         eye = target + pose['dist'] * Vector((math.cos(pitch) * math.sin(yaw), math.sin(pitch), math.cos(pitch) * math.cos(yaw)))
         forward = (target - eye).normalized()
-        right = forward.cross(Vector((0, 1, 0))).normalized()
-        up = right.cross(forward)
+        level = forward.cross(Vector((0, 1, 0))).normalized()
+        plumb = level.cross(forward)
+        roll = math.radians(pose['roll'])
+        right = math.cos(roll) * level + math.sin(roll) * plumb
+        up = math.cos(roll) * plumb - math.sin(roll) * level
     # A Blender camera looks down its local -z with +y up.
     return Matrix.Translation(eye) @ Matrix((right, up, -forward)).transposed().to_4x4()
 

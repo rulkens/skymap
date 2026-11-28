@@ -39,47 +39,44 @@ const expectSameView = (a: BodyFixedPose, b: BodyFixedPose, mm = 1e-9, basis = 1
   va.eyeMm.forEach((x, i) => expect(Math.abs(x - vb.eyeMm[i]!)).toBeLessThanOrEqual(mm));
   va.basis.forEach((x, i) => expect(Math.abs(x - vb.basis[i]!)).toBeLessThanOrEqual(basis));
 };
-const engages = (arm: BodyFixedPose) =>
-  siteCameraArm.engage(arm, 'fovea', FOVEA, DEFAULT_CAMERA_TUNING);
+const engages = (arm: BodyFixedPose) => siteCameraArm.engage(arm, FOVEA, DEFAULT_CAMERA_TUNING);
 /** The body orbit straight down the optical axis, `distMm` off the eye centre. */
-const onAxis = (distMm: number) =>
-  bodyFixedOfBenchPose({ yawDeg: 0, pitchDeg: 0, distMm, panMm: [0, 0, 0] });
+const onAxis = (distMm: number, rollDeg = 0) =>
+  bodyFixedOfBenchPose({ yawDeg: 0, pitchDeg: 0, rollDeg, distMm, panMm: [0, 0, 0] });
 
 describe('the site arm on the fovea', () => {
-  // Heading 180° is where the turntable's roll (about the optical axis) and the orbit's (about +y)
-  // agree: the plane below the axis, through the zenith every arrival and departure crosses.
-  it('hands over exactly: the same eye, view and roll in the other arm, both ways', () => {
-    for (const pose of [site(180, 60, 5), site(180, 30, 1), site(180, 75, 9), site(180, 89, 12)]) {
+  it('hands over exactly from any turntable pose: the same eye, view and roll, both ways', () => {
+    const poses = [site(180, 60, 5), site(90, 50, 6), site(0, 70, 4), site(-140, 30, 1)];
+    for (const pose of [...poses, { ...site(35, 55, 3), panM: [1e-3, -2e-3] as [number, number] }]) {
       const turntable = sitePoseToBodyArm(pose, FOVEA);
       const orbit = bodyFixedOfBenchPose(benchPoseOfBodyFixed(turntable));
       expectSameView(turntable, orbit, 1e-9, 1e-9);
-      const back = sitePoseFromBodyArm(orbit, FOVEA);
-      expectSameView(sitePoseToBodyArm(back, FOVEA), orbit, 1e-9, 1e-9);
+      if (pose.panM !== undefined) continue;
+      expect(engages(orbit)).toBe(true);
+      expectSameView(sitePoseToBodyArm(sitePoseFromBodyArm(orbit, FOVEA), FOVEA), orbit);
     }
   });
 
-  it('keeps the eye and the view elsewhere, where only the two arms’ rolls differ', () => {
-    for (const pose of [site(90, 50, 6), site(0, 70, 4)]) {
-      const turntable = sitePoseToBodyArm(pose, FOVEA);
-      const orbit = bodyFixedOfBenchPose(benchPoseOfBodyFixed(turntable));
-      const [a, b] = [viewOf(turntable), viewOf(orbit)];
-      a.eyeMm.forEach((x, i) => expect(x).toBeCloseTo(b.eyeMm[i]!, 9));
-      a.basis.slice(6).forEach((x, i) => expect(x).toBeCloseTo(b.basis[6 + i]!, 9));
-      // …so the band never engages there: the refold would turn the picture.
-      expect(engages(orbit)).toBe(false);
+  it('takes the roll of a camera straight above as its heading, and gives it back', () => {
+    for (const rollDeg of [0, 70, -160]) {
+      const above = onAxis(0.75, rollDeg);
+      expectSameView(sitePoseToBodyArm(sitePoseFromBodyArm(above, FOVEA), FOVEA), above);
     }
+  });
+
+  it('does not engage a camera the turntable would have to roll', () => {
+    const rolled = benchPoseOfBodyFixed(sitePoseToBodyArm(site(90, 50, 6), FOVEA));
+    expect(engages(bodyFixedOfBenchPose({ ...rolled, rollDeg: rolled.rollDeg + 20 }))).toBe(false);
   });
 
   it('engages inside the band only, and lets go past the ceiling: a hysteresis of 12 to 13 mm', () => {
     // On the axis the range to the pit is the distance plus the pit's 10.75 mm behind the centre.
     expect(engages(onAxis(1.75))).toBe(false); // 12.5 mm
     expect(engages(onAxis(0.75))).toBe(true); // 11.5 mm
-    const release = (pose: BenchSitePose, focus = 'fovea') =>
-      siteCameraArm.release(pose, focus, FOVEA, DEFAULT_CAMERA_TUNING);
-    expect(release(site(180, 89.9, 12.5))).toBe(false);
-    expect(release(site(180, 89.9, 13.5))).toBe(true);
-    expect(release(site(180, 89.9, 5), 'eye')).toBe(true);
-    expect(siteCameraArm.engage(onAxis(0.75), 'eye', FOVEA, DEFAULT_CAMERA_TUNING)).toBe(false);
+    const release = (pose: BenchSitePose) =>
+      siteCameraArm.release(pose, FOVEA, DEFAULT_CAMERA_TUNING);
+    expect(release(site(180, 90, 12.5))).toBe(false);
+    expect(release(site(180, 90, 13.5))).toBe(true);
   });
 
   it('never captures a camera close to the eye’s outside, nor one looking past the fovea', () => {
@@ -89,6 +86,7 @@ describe('the site arm on the fovea', () => {
       return bodyFixedOfBenchPose({
         yawDeg: Math.atan2(d[0]!, d[2]!) / DEG,
         pitchDeg: Math.asin(d[1]! / distMm) / DEG,
+        rollDeg: 0,
         distMm,
         panMm: targetMm.map((x, i) => x - EYE_CENTRE_MM[i]!) as [number, number, number],
       });

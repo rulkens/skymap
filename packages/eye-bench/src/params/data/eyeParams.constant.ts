@@ -646,6 +646,19 @@ export const EYE_PARAMS = [
     decimals: 1,
     urlKey: 'pitch',
   },
+  // Off the +y-up picture, about the view axis: a site's heading leaves it on a release.
+  {
+    id: 'rollDeg',
+    label: 'Roll',
+    kind: 'value',
+    min: -180,
+    max: 180,
+    default: 0,
+    unit: '°',
+    decimals: 2,
+    wraps: true,
+    urlKey: 'roll',
+  },
   {
     id: 'distMm',
     label: 'Distance',

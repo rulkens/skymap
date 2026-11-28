@@ -1,38 +1,31 @@
-/** A wheel out of the fovea never meets a wall: the turntable eases onto the optical axis, hands the
- * camera to the body arm with the eye focused, and the orbit zooms on out to the whole eye, no
- * notch jumping the eye, the view direction or the roll on the way. */
+/** A wheel out of the fovea never meets a wall: the turntable eases onto the optical axis, hands
+ * the camera to the body arm where it stands, roll and all, and the orbit zooms on out to the whole
+ * eye at the same rate; a wheel back in returns to the turntable with the heading it left. */
 import { describe, expect, it } from 'vitest';
-import type { BodyFixedPose } from '../../../../../../src/@types/camera/pose/BodyFixedPose';
-import { bodyFixedEyeM } from '../../../../../../src/utils/camera/surfaceFrame/bodyFixedEyeM';
 import type { BenchSitePose } from '../../../../@types/camera/BenchSitePose';
 import type { ParamsSlice } from '../../../../@types/state/ParamsSlice';
-import { bodyFixedOf } from '../../../../src/camera/utils/bodyFixedOf';
 import { siteFrameOf } from '../../../../src/camera/utils/siteFrameOf';
-import { cameraOf } from '../../../../src/params/utils/cameraOf';
 import { defaultParamValues } from '../../../../src/params/utils/defaultParamValues';
 import { putCamera } from '../../../../src/params/utils/putCamera';
-import { paramsSlice, zoomBy } from '../../../../src/state/params/paramsSlice';
+import { zoomBy } from '../../../../src/state/params/paramsSlice';
+import { cameraSteps } from './cameraSteps';
 
 const FOVEA = siteFrameOf('fovea');
 const DEG = Math.PI / 180;
 const NOTCH = 1 / 0.97;
+const STEP = Math.log(NOTCH);
 
 function onTurntable(pose: Omit<BenchSitePose, 'siteId'>): ParamsSlice {
   const values = defaultParamValues();
   putCamera(values, { arm: 'site', pose: { siteId: FOVEA.id, ...pose } });
-  return { values, focus: 'fovea', flight: null };
+  return { values, flight: null };
 }
-
-/** The angle of the turn between two camera bases (rad): where it looks and how it rolls. */
-function turnRad(a: BodyFixedPose, b: BodyFixedPose): number {
-  const [p, q] = [a.basisLocal, b.basisLocal];
-  const trace = p.reduce((sum, x, i) => sum + x * q[i]!, 0);
-  return Math.acos(Math.min(1, Math.max(-1, (trace - 1) / 2)));
-}
+const wholeEye = (state: ParamsSlice) =>
+  state.values.siteId === '' && (state.values.distMm as number) >= 60;
 
 describe('wheeling out of the fovea', () => {
   it.each([
-    ['the zenith', { headingRad: 180 * DEG, elevationRad: 89.9 * DEG, rangeM: 3e-3 }],
+    ['the zenith', { headingRad: 180 * DEG, elevationRad: 90 * DEG, rangeM: 3e-3 }],
     ['a tilted view', { headingRad: 150 * DEG, elevationRad: 45 * DEG, rangeM: 5e-3 }],
     ['upside down', { headingRad: 0, elevationRad: 30 * DEG, rangeM: 3e-3 }],
     ['the bowl limit', { headingRad: 60 * DEG, elevationRad: 12 * DEG, rangeM: 4e-3 }],
@@ -45,32 +38,35 @@ describe('wheeling out of the fovea', () => {
         panM: [2e-3, -2e-3] as [number, number],
       },
     ],
-  ])('from %s, notch by notch to the whole eye', (_, pose) => {
-    let state = onTurntable(pose);
-    let before = bodyFixedOf(cameraOf(state.values));
-    let worst = { travel: 0, turn: 0 };
-    // The body rows sit at their defaults (60 mm) while the turntable holds the camera.
-    const out = () => state.values.siteId === '' && (state.values.distMm as number) >= 60;
-    for (let i = 0; i < 400 && !out(); i++) {
-      state = paramsSlice.reducer(state, zoomBy(NOTCH));
-      const after = bodyFixedOf(cameraOf(state.values));
-      const [a, b] = [bodyFixedEyeM(before), bodyFixedEyeM(after)];
-      const range = Math.hypot(...a.map((m, k) => m - FOVEA.pointRootM[k]!));
-      worst = {
-        travel: Math.max(worst.travel, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / range),
-        turn: Math.max(worst.turn, turnRad(before, after)),
-      };
-      before = after;
-    }
-    // A 3 % notch moves the eye under a tenth of its range and turns the view under 0.1 rad, the
-    // app's cap on a notch's settle; a hand-over that popped would turn it by the roll it lost.
-    expect(worst.travel).toBeLessThan(0.1);
-    expect(worst.turn).toBeLessThan(0.1);
-    expect(state.focus).toBe('eye');
-    expect(state.values).toMatchObject({ siteId: '', distMm: expect.closeTo(60, -1) });
-    // Out along the optical axis: the orbit looks into the eye from the front, round its centre.
+  ])('from %s, notch by notch to the whole eye and back in', (_, pose) => {
+    const out = cameraSteps(onTurntable(pose), () => zoomBy(NOTCH), wholeEye);
+    expect(wholeEye(out.state)).toBe(true);
+    // The funnel lifts the camera onto the axis at most 2.5° a notch, and never rolls it: the
+    // heading it had goes out as the orbit's roll.
+    for (const step of out.steps) expect(step.turnRad).toBeLessThan(0.045);
+    expect(Math.cos((out.state.values.rollDeg as number) * DEG + pose.headingRad)).toBeCloseTo(-1);
     for (const id of ['yawDeg', 'pitchDeg', 'targetXMm', 'targetYMm', 'targetZMm'] as const) {
-      expect(Math.abs(state.values[id] as number)).toBeLessThan(0.1);
+      expect(Math.abs(out.state.values[id] as number)).toBeLessThan(1e-9);
+    }
+    // No change of rate where the body arm takes over (the last of a pan still closing shifts the
+    // range to the pit a few percent), nor after it.
+    const released = out.steps.findIndex((step) => step.arm === 'body');
+    // The releasing notch is still the turntable's.
+    for (const step of out.steps.slice(released - 3, released + 1)) {
+      expect(Math.abs(step.zoom / STEP - 1)).toBeLessThan(0.1);
+    }
+    for (const step of out.steps.slice(released + 1)) expect(step.zoom).toBeCloseTo(STEP, 9);
+
+    const back = cameraSteps(
+      out.state,
+      () => zoomBy(1 / NOTCH),
+      (s) => s.values.siteId !== '',
+    );
+    expect(back.state.values).toMatchObject({ siteId: 'fovea', elevationDeg: 90 });
+    expect(back.state.values.headingDeg as number).toBeCloseTo(pose.headingRad / DEG, 6);
+    for (const step of back.steps) {
+      expect(-step.zoom).toBeCloseTo(STEP, 9);
+      expect(step.turnRad).toBeLessThan(1e-7);
     }
   });
 });

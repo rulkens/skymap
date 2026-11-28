@@ -11,6 +11,7 @@ const DEG = Math.PI / 180;
 const CAMERA_IDS = [
   'yawDeg',
   'pitchDeg',
+  'rollDeg',
   'distMm',
   'targetXMm',
   'targetYMm',
@@ -33,9 +34,10 @@ export function putCamera(values: ParamValues, camera: BenchCamera): void {
   const defaults = defaultParamValues();
   for (const id of CAMERA_IDS) values[id] = defaults[id];
   if (camera.arm === 'body') {
-    const { yawDeg, pitchDeg, distMm, panMm } = camera.pose;
+    const { yawDeg, pitchDeg, rollDeg, distMm, panMm } = camera.pose;
     put(values, 'yawDeg', yawDeg);
     put(values, 'pitchDeg', pitchDeg);
+    put(values, 'rollDeg', rollDeg);
     put(values, 'distMm', distMm);
     put(values, 'targetXMm', panMm[0]);
     put(values, 'targetYMm', panMm[1]);

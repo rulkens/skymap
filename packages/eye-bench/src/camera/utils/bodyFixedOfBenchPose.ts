@@ -11,7 +11,7 @@ const DEG = Math.PI / 180;
 const SCREEN_UP: Vec3 = [0, 1, 0];
 
 /** The body arm's orbit as the app's body pose: anchored at the orbit target (the pan, from the
- * eye centre), looking at it with +y up. The pitch limit keeps +y off the view axis. */
+ * eye centre), looking at it, +y up turned by the roll. The pitch limit keeps +y off the view axis. */
 export function bodyFixedOfBenchPose(pose: BenchPose): BodyFixedPose {
   const yaw = pose.yawDeg * DEG;
   const pitch = pose.pitchDeg * DEG;
@@ -21,8 +21,11 @@ export function bodyFixedOfBenchPose(pose: BenchPose): BodyFixedPose {
     Math.cos(pitch) * Math.cos(yaw),
   ];
   const forward: Vec3 = [-dir[0], -dir[1], -dir[2]];
-  const right = normalize3(cross3(forward, SCREEN_UP));
-  const up = cross3(right, forward);
+  const level = normalize3(cross3(forward, SCREEN_UP));
+  const plumb = cross3(level, forward);
+  const [c, s] = [Math.cos(pose.rollDeg * DEG), Math.sin(pose.rollDeg * DEG)];
+  const right = [0, 1, 2].map((i) => c * level[i]! + s * plumb[i]!);
+  const up = [0, 1, 2].map((i) => c * plumb[i]! - s * level[i]!);
   const distM = pose.distMm / MM_PER_M;
   return {
     bodyId: EYE_BODY_ID,

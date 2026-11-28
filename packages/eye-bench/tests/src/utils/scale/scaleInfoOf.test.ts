@@ -7,6 +7,7 @@ describe('scaleInfoOf', () => {
   it('measures at the orbit target on the body arm, in mm', () => {
     const pose = {
       yawDeg: 0,
+      rollDeg: 0,
       pitchDeg: 0,
       distMm: 60,
       panMm: [0, 0, 0] as [number, number, number],

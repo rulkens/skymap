@@ -16,9 +16,12 @@ import { steppedSitePose } from '../../camera/arms/site/utils/steppedSitePose';
 import { arrivalLegs } from '../../camera/utils/arrivalLegs';
 import { bandStepped } from '../../camera/utils/bandStepped';
 import { departureLegs } from '../../camera/utils/departureLegs';
+import { FLIGHT_MS_PER_LENGTH } from '../../camera/data/flightMsPerLength.constant';
+import { bodyFixedOfBenchPose } from '../../camera/utils/bodyFixedOfBenchPose';
 import { flightCameraAt } from '../../camera/utils/flightCameraAt';
-import { legMoves } from '../../camera/utils/legMoves';
+import { legLength } from '../../camera/utils/legLength';
 import { siteFrameOf } from '../../camera/utils/siteFrameOf';
+import { zoomedBenchPose } from '../../camera/utils/zoomedBenchPose';
 import { BENCH_FOV_Y_DEG, ORBIT_RAD_PER_PX, PAN_PER_DIST_PX } from '../../data/eyeBench.constants';
 import { EYE_PARAMS } from '../../params/data/eyeParams.constant';
 import { cameraOf } from '../../params/utils/cameraOf';
@@ -47,28 +50,29 @@ function steppedSite(values: ParamValues, input: InputStep, viewportPx: Vec2): b
   return true;
 }
 
-/** Hands the camera to the arm the band test picks (the app's engage / release each frame). A
- * release focuses the eye, so the wheel that carried the camera out does not pull it back in. */
+/** Hands the camera to the arm the band test picks (the app's engage / release each frame). */
 function settleBand(state: ParamsSlice): void {
   const camera = cameraOf(state.values);
-  const settled = bandStepped(camera, state.focus);
-  if (settled === camera) return;
-  putCamera(state.values, settled);
-  if (settled.arm === 'body') state.focus = 'eye';
+  const settled = bandStepped(camera);
+  if (settled !== camera) putCamera(state.values, settled);
 }
 
+/** One move over all the legs, its time by their length within the app's bounds on a focus move. */
 function startFlight(state: ParamsSlice, legs: readonly FlightLeg[]): void {
-  const legMs = legs.map((leg) => (legMoves(leg) ? DEFAULT_FOCUS_MOVES.eased.durationMs : 0));
-  state.flight = { legs, legMs, elapsedMs: 0 };
+  const legLengths = legs.map(legLength);
+  const total = legLengths.reduce((sum, length) => sum + length, 0);
+  const { minMs, maxMs } = DEFAULT_FOCUS_MOVES.geodesic;
+  const durationMs = Math.min(maxMs, Math.max(minMs, total * FLIGHT_MS_PER_LENGTH));
+  state.flight = total === 0 ? null : { legs, legLengths, durationMs, elapsedMs: 0 };
 }
 
-const initialState: ParamsSlice = { values: defaultParamValues(), focus: 'eye', flight: null };
+const initialState: ParamsSlice = { values: defaultParamValues(), flight: null };
 
 /**
  * paramsSlice — every value of the parameter table, keyed by id (`EYE_PARAMS`); its seed is the
  * table's defaults or a link's, and every write is clamped by the row's range. Gestures arrive as
  * raw pixel deltas or zoom factors and go to the arm that holds the camera: the body arm's orbit
- * round the eye, or the site arm's turntable round the focused site. After each, the band test
+ * round the eye, or the site arm's turntable round its site. After each, the band test
  * hands the camera over. A focus move is advanced by the frame loop; any gesture drops it.
  */
 export const paramsSlice = createSlice({
@@ -93,13 +97,20 @@ export const paramsSlice = createSlice({
         }
       }
     },
-    // Left button: the eye turns with the pointer, as on a turntable.
+    // Left button: the eye turns with the pointer, as on a turntable. The drag is read in the
+    // unrolled picture, so under a roll the eye still follows the pointer.
     orbitBy: (state, action: PayloadAction<DragPayload>) => {
       const { dxPx, dyPx, viewportPx } = action.payload;
       state.flight = null;
       const drag: InputStep = { kind: 'drag', mode: 'orbit', startPx: [0, 0], endPx: [dxPx, dyPx] };
       if (!steppedSite(state.values, drag, viewportPx)) {
-        const { dYaw, dPitch } = orbitDragDelta(dxPx, dyPx, ORBIT_RAD_PER_PX);
+        const roll = (state.values.rollDeg as number) * DEG;
+        const [c, s] = [Math.cos(roll), Math.sin(roll)];
+        const { dYaw, dPitch } = orbitDragDelta(
+          dxPx * c + dyPx * s,
+          dyPx * c - dxPx * s,
+          ORBIT_RAD_PER_PX,
+        );
         put(state.values, 'yawDeg', (state.values.yawDeg as number) - dYaw / DEG);
         put(state.values, 'pitchDeg', (state.values.pitchDeg as number) + dPitch / DEG);
       }
@@ -113,30 +124,17 @@ export const paramsSlice = createSlice({
       state.flight = null;
       const drag: InputStep = { kind: 'drag', mode: 'pan', startPx: [0, 0], endPx: [dxPx, dyPx] };
       if (!steppedSite(state.values, drag, viewportPx)) {
-        const yaw = (state.values.yawDeg as number) * DEG;
-        const pitch = (state.values.pitchDeg as number) * DEG;
-        const [cosY, sinY, cosP, sinP] = [
-          Math.cos(yaw),
-          Math.sin(yaw),
-          Math.cos(pitch),
-          Math.sin(pitch),
-        ];
-        const k = (state.values.distMm as number) * PAN_PER_DIST_PX;
-        put(
-          state.values,
-          'targetXMm',
-          (state.values.targetXMm as number) + (-cosY * dxPx - sinP * sinY * dyPx) * k,
-        );
-        put(state.values, 'targetYMm', (state.values.targetYMm as number) + cosP * dyPx * k);
-        put(
-          state.values,
-          'targetZMm',
-          (state.values.targetZMm as number) + (sinY * dxPx - sinP * cosY * dyPx) * k,
+        const pose = poseOf(state.values);
+        const b = bodyFixedOfBenchPose(pose).basisLocal;
+        const k = pose.distMm * PAN_PER_DIST_PX;
+        (['targetXMm', 'targetYMm', 'targetZMm'] as const).forEach((id, i) =>
+          put(state.values, id, pose.panMm[i]! + (b[3 + i]! * dyPx - b[i]! * dxPx) * k),
         );
       }
       settleBand(state);
     },
-    // Wheel or pinch: the aggregator's factor, exponential in travel.
+    // Wheel or pinch: the aggregator's factor, exponential in travel. On the body arm a view
+    // aimed at a site heads into it (`zoomedBenchPose`).
     zoomBy: (state, action: PayloadAction<number>) => {
       state.flight = null;
       const zoom: InputStep = {
@@ -146,20 +144,19 @@ export const paramsSlice = createSlice({
         cursorPx: null,
       };
       if (!steppedSite(state.values, zoom, [1, 1])) {
-        put(state.values, 'distMm', (state.values.distMm as number) * action.payload);
+        const pose = zoomedBenchPose(poseOf(state.values), action.payload);
+        putCamera(state.values, { arm: 'body', pose });
       }
       settleBand(state);
     },
     resetCamera: (state) => {
-      state.focus = 'eye';
       state.flight = null;
       putCamera(state.values, { arm: 'body', pose: poseOf(defaultParamValues()) });
     },
-    /** Focuses the eye or a site and flies there, as the app's double-tap: the Fovea button, or a
-     * double-click on the fovea (in), or elsewhere on the eye (back out to the whole eye). */
+    /** Flies to the eye or a site, as the app's double-tap: the Fovea button, or a double-click
+     * on the fovea (in), or elsewhere on the eye (back out to the whole eye). */
     flewTo: (state, action: PayloadAction<ViewTarget>) => {
       const camera = cameraOf(state.values);
-      state.focus = action.payload;
       startFlight(
         state,
         action.payload === 'eye'
@@ -172,7 +169,7 @@ export const paramsSlice = createSlice({
       if (state.flight === null) return;
       const elapsedMs = state.flight.elapsedMs + action.payload;
       putCamera(state.values, flightCameraAt(state.flight, elapsedMs));
-      if (elapsedMs < state.flight.legMs.reduce((sum, ms) => sum + ms, 0)) {
+      if (elapsedMs < state.flight.durationMs) {
         state.flight = { ...state.flight, elapsedMs };
         return;
       }

@@ -11,16 +11,16 @@ export type SiteFrame = {
   readonly pointRootM: Vec3;
   /** The ground's unit normal at the point, toward the side the camera stands on. */
   readonly upRoot: Vec3;
-  /** The heading whose roll, straight above the site, is the body arm's upright: arrivals land on
-   * it, and a release is eased onto it. */
-  readonly uprightHeadingRad: number;
   /** The site's size: the engage band and the floors are rated in it. */
   readonly extentM: number;
   /** The closest range, in extents. */
   readonly standoffRadii: number;
-  /** For a site inside something, whose way out is up its normal: past this range the site arm
-   * lets go, and below it the turntable is eased onto that axis, upright and unpanned. */
+  /** For a site inside something, whose way in and out is its normal: past this range the site
+   * arm lets go, and toward it, from either side, the camera is eased onto that axis, unpanned. */
   readonly releaseRangeM?: number;
+  /** The hole that way leads through, a disc this far up the normal: from beyond it, only a view
+   * through it is aimed at the site. */
+  readonly opening?: { readonly rangeM: number; readonly radiusM: number };
   /** A ground that curves up round the site, as a sphere this radius tangent at the point: the
    * camera stays inside it. */
   readonly bowlRadiusM?: number;

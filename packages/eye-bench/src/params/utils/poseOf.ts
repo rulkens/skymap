@@ -6,6 +6,7 @@ export function poseOf(values: ParamValues): BenchPose {
   return {
     yawDeg: values.yawDeg as number,
     pitchDeg: values.pitchDeg as number,
+    rollDeg: values.rollDeg as number,
     distMm: values.distMm as number,
     panMm: [values.targetXMm as number, values.targetYMm as number, values.targetZMm as number],
   };

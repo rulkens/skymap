@@ -1,8 +1,9 @@
 /**
  * host body arm → site, the engage, as the app's `sitePoseFromBodyArm` with the site as data.
- * Range and elevation come from the eye. Below the elevation ceiling the HEADING is the eye's own
- * azimuth, so the eye does not move whatever roll the body arm had; at the zenith that azimuth is
- * float noise and the basis's right carries it, as the app reads it at every tilt. It lands unpanned.
+ * Range and elevation come from the eye. Off the zenith the HEADING is the eye's own azimuth, so
+ * the eye does not move whatever roll the body arm had; within the app's 1 mrad of the zenith that
+ * azimuth is noise and the basis's right carries it, as the app reads it at every tilt, so a
+ * camera straight above keeps its roll as the heading. It lands unpanned.
  */
 
 import type { BodyFixedPose } from '../../../../../../../src/@types/camera/pose/BodyFixedPose';

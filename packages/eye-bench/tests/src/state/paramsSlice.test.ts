@@ -26,7 +26,7 @@ const start = () => ({ values: defaultParamValues() });
 const reduce = (
   state: Pick<ParamsSlice, 'values'>,
   action: Parameters<typeof paramsSlice.reducer>[1],
-) => paramsSlice.reducer({ flight: null, focus: 'eye', ...state }, action).values;
+) => paramsSlice.reducer({ flight: null, ...state }, action).values;
 
 describe('paramsSlice camera', () => {
   it('turns the eye with the pointer: dragging right lowers yaw, dragging down raises pitch', () => {
@@ -45,10 +45,22 @@ describe('paramsSlice camera', () => {
     ).toBeCloseTo(-178.1, 1);
   });
 
-  it('zooms by the gesture factor and stops at both ends', () => {
-    expect(reduce(start(), zoomBy(2)).distMm).toBe(120);
-    expect(reduce(start(), zoomBy(1e6)).distMm).toBe(BENCH_DIST_MAX_MM);
-    expect(reduce(start(), zoomBy(1e-6)).distMm).toBe(BENCH_DIST_MIN_MM);
+  it('zooms a view from the side by the gesture factor and stops at both ends', () => {
+    const side = () => ({ values: { ...defaultParamValues(), yawDeg: 90 } });
+    expect(reduce(side(), zoomBy(2)).distMm).toBe(120);
+    expect(reduce(side(), zoomBy(1e6)).distMm).toBe(BENCH_DIST_MAX_MM);
+    expect(reduce(side(), zoomBy(1e-6)).distMm).toBe(BENCH_DIST_MIN_MM);
+  });
+
+  it('turns the eye with the pointer under a roll too', () => {
+    // Rolled a quarter turn, the picture's right is the eye's +y: a drag right lowers the pitch.
+    const rolled = { values: { ...defaultParamValues(), rollDeg: 90 } };
+    const values = reduce(rolled, orbitBy({ dxPx: 100, dyPx: 0, viewportPx: VIEWPORT }));
+    expect(values.yawDeg as number).toBeCloseTo(0, 9);
+    expect(values.pitchDeg as number).toBeCloseTo(-28.65, 1);
+    const panned = reduce(rolled, panBy({ dxPx: 100, dyPx: 0, viewportPx: VIEWPORT }));
+    expect(panned.targetXMm as number).toBeCloseTo(0, 9);
+    expect(panned.targetYMm as number).toBeCloseTo(-100 * 60 * 0.0016);
   });
 
   it('pans along the camera axes so the world follows the pointer', () => {
@@ -84,11 +96,10 @@ describe('paramsSlice camera', () => {
   it('flies into the fovea on its turntable and back out to the whole eye on the body arm', () => {
     const side: ParamsSlice = {
       values: { ...defaultParamValues(), yawDeg: 170, targetXMm: 4 },
-      focus: 'eye',
       flight: null,
     };
     let state = paramsSlice.reducer(side, flewTo('fovea'));
-    for (let i = 0; i < 100; i++) state = paramsSlice.reducer(state, flightStepped(16));
+    for (let i = 0; i < 150; i++) state = paramsSlice.reducer(state, flightStepped(16));
     expect(state.flight).toBeNull();
     expect(state.values).toMatchObject({ siteId: 'fovea', yawDeg: 0, targetXMm: 0 });
     expect(state.values.rangeMm as number).toBeCloseTo(2.8, 1);

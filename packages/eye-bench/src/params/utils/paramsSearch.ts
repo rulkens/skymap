@@ -16,8 +16,12 @@ export function paramsSearch(values: ParamValues): string {
         pairs.push(`${param.urlKey}=${encodeURIComponent(String(value))}`);
       }
     } else if ((param.kind === 'slider' || param.kind === 'value') && typeof value === 'number') {
-      if (value !== param.default) {
-        pairs.push(`${param.urlKey}=${value.toFixed(Math.max(param.decimals, 2))}`);
+      // Compared as written: a value off its default by less than the link's precision (the
+      // 1e-15 a refold leaves on a target or a roll) is the default.
+      const decimals = Math.max(param.decimals, 2);
+      const written = Number(value.toFixed(decimals));
+      if (written !== Number(param.default.toFixed(decimals))) {
+        pairs.push(`${param.urlKey}=${written.toFixed(decimals)}`);
       }
     }
   }

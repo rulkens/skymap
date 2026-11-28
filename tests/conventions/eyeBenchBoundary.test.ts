@@ -42,9 +42,9 @@ const ALLOWED: ReadonlySet<string> = new Set([
   // The retina ellipsoid and the OCT patch's disc: the fovea site's bowl, and what a double-click hits.
   'src/layers/eye/globe/data/retinaOct/eyeRetinaEllipsoid.constants.ts',
   'src/layers/eye/globe/data/retinaOct/eyeRetinaPatchDisc.constants.ts',
-  // The app's focus move (its time and ease) and its body arrival framing, so a bench flight
-  // moves as the app's double-click does.
-  'src/utils/math/easeOutCubic.ts',
+  // The app's bounds on a focus move's time, an ease in and out, and its body arrival framing,
+  // so a bench flight moves as the app's double-click does.
+  'src/utils/math/smootherstep.ts',
   'src/data/camera/focusMoveDefaults.ts',
   'src/data/selection/bodyFocus.ts',
   // The app's camera arms, reused as is where they take plain values: the bench's site arm
