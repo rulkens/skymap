@@ -50,7 +50,10 @@ describe('paramsSlice camera', () => {
     expect(facing.targetYMm as number).toBeCloseTo(50 * k);
     expect(facing.targetZMm as number).toBeCloseTo(0);
     // From the side (yaw 90) the camera's right is -z: a rightward drag moves the target +z.
-    const side = reduce({ values: { ...defaultParamValues(), yawDeg: 90 } }, panBy({ dxPx: 100, dyPx: 0 }));
+    const side = reduce(
+      { values: { ...defaultParamValues(), yawDeg: 90 } },
+      panBy({ dxPx: 100, dyPx: 0 }),
+    );
     expect(side.targetXMm as number).toBeCloseTo(0);
     expect(side.targetZMm as number).toBeCloseTo(100 * k);
   });

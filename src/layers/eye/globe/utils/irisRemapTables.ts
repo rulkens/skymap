@@ -21,7 +21,9 @@ export function irisRemapTables(irisProfileZ: Float32Array, remap: PupilRemap): 
       Math.max(0, (rest - IRIS_PROFILE_INNER_MM) / IRIS_PROFILE_STEP_MM),
     );
     const lower = Math.min(Math.floor(along), IRIS_PROFILE_BINS - 2);
-    return irisProfileZ[lower]! + (along - lower) * (irisProfileZ[lower + 1]! - irisProfileZ[lower]!);
+    return (
+      irisProfileZ[lower]! + (along - lower) * (irisProfileZ[lower + 1]! - irisProfileZ[lower]!)
+    );
   });
   return { profileZ, restRadiusMm, entriesPerMm: 1 / stepMm };
 }

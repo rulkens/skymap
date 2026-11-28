@@ -14,7 +14,8 @@ export function surfacePointToward(
     const dx = part.positions[i]! - centre[0];
     const dy = part.positions[i + 1]! - centre[1];
     const dz = part.positions[i + 2]! - centre[2];
-    const dot = (dx * direction[0] + dy * direction[1] + dz * direction[2]) / Math.hypot(dx, dy, dz);
+    const dot =
+      (dx * direction[0] + dy * direction[1] + dz * direction[2]) / Math.hypot(dx, dy, dz);
     if (dot > bestDot) {
       bestDot = dot;
       best = i;
@@ -22,5 +23,8 @@ export function surfacePointToward(
   }
   const p = part.positions;
   const n = part.normals;
-  return { at: [p[best]!, p[best + 1]!, p[best + 2]!], normal: [n[best]!, n[best + 1]!, n[best + 2]!] };
+  return {
+    at: [p[best]!, p[best + 1]!, p[best + 2]!],
+    normal: [n[best]!, n[best + 1]!, n[best + 2]!],
+  };
 }

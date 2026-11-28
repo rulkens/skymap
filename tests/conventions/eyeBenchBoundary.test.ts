@@ -1,6 +1,6 @@
 /**
  * packages/eye-bench may import itself and packages/shared freely, but any other repo file only
- * from the list below, which is the bench's whole point: the eye Layer's renderer and loader, the
+ * from the list below, which is the bench's whole point: the eye Layer's slot (the one loading path) and environment URLs, the
  * pupil bounds, the shared Panel card and the shader tree's present shader. Like the MCPM
  * workbench's ratchet (mcpmWorkbenchBoundary.test.ts, ADR 0017) a new import of an unlisted file
  * fails, and so does a listed file nothing imports any more. Bare specifiers and the package's
@@ -18,8 +18,8 @@ const FREE = [`${PACKAGE}/`, 'packages/shared/'];
 
 const ALLOWED: ReadonlySet<string> = new Set([
   // The renderer under test and what hosting it needs.
-  'src/layers/eye/globe/render/createEyeRenderer.ts',
-  'src/layers/eye/globe/load/parseEyeGlb.ts',
+  'src/layers/eye/globe/load/createEyeSlot.ts',
+  'src/layers/eye/globe/load/eyeEnvironmentUrls.ts',
   'src/layers/eye/globe/@types/EyeView.d.ts',
   'src/layers/eye/globe/@types/EyeRenderer.d.ts',
   'src/layers/eye/globe/load/loadEyeEnvironment.ts',

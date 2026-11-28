@@ -17,7 +17,10 @@ export function surfacePointAt(
     const x = part.positions[i]!;
     const y = part.positions[i + 1]!;
     const r = Math.hypot(x, y);
-    const turn = Math.atan2(Math.sin(Math.atan2(y, x) - azimuthRad), Math.cos(Math.atan2(y, x) - azimuthRad));
+    const turn = Math.atan2(
+      Math.sin(Math.atan2(y, x) - azimuthRad),
+      Math.cos(Math.atan2(y, x) - azimuthRad),
+    );
     const cost = (r - radiusMm) ** 2 + (radiusMm * turn) ** 2;
     if (cost < bestCost) {
       bestCost = cost;
@@ -27,5 +30,8 @@ export function surfacePointAt(
   if (best < 0) throw new Error('surfacePointAt: no vertex in front of the cut');
   const p = part.positions;
   const n = part.normals;
-  return { at: [p[best]!, p[best + 1]!, p[best + 2]!], normal: [n[best]!, n[best + 1]!, n[best + 2]!] };
+  return {
+    at: [p[best]!, p[best + 1]!, p[best + 2]!],
+    normal: [n[best]!, n[best + 1]!, n[best + 2]!],
+  };
 }

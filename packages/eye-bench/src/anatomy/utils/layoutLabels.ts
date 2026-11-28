@@ -56,7 +56,10 @@ export function layoutLabels(inputs: readonly LayoutInput[], frame: LayoutFrame)
     });
     // A label whose text reaches under the panel stays below it. Judged per label and after the
     // slots are assigned, since the text's width and column edge decide whether it does.
-    const below = frame.avoidPx === null ? -Infinity : frame.avoidPx.bottom + frame.padPx + frame.lineHeightPx / 2;
+    const below =
+      frame.avoidPx === null
+        ? -Infinity
+        : frame.avoidPx.bottom + frame.padPx + frame.lineHeightPx / 2;
     const floors = placed.map(({ input, leftPx }) =>
       frame.avoidPx !== null &&
       leftPx < frame.avoidPx.right + frame.padPx &&
@@ -68,7 +71,10 @@ export function layoutLabels(inputs: readonly LayoutInput[], frame: LayoutFrame)
       ys[i] = Math.max(ys[i]!, floor, i === 0 ? -Infinity : ys[i - 1]! + gap);
     });
     for (let i = ys.length - 1; i >= 0; i--) {
-      ys[i] = Math.max(floors[i]!, Math.min(i === ys.length - 1 ? bottom : ys[i + 1]! - gap, ys[i]!));
+      ys[i] = Math.max(
+        floors[i]!,
+        Math.min(i === ys.length - 1 ? bottom : ys[i + 1]! - gap, ys[i]!),
+      );
     }
     placed.forEach(({ input, leftPx }, i) => {
       results.push({ id: input.id, side, yPx: ys[i]!, leftPx });

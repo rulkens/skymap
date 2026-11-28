@@ -1,13 +1,3 @@
-
-/** The model and its maps, git-ignored under data/raw/; the dev server serves them as files. */
-export const EYE_BENCH_ASSETS = {
-  glb: '/data/raw/eye/rloct/whole-eye-de98.glb',
-  irisMap: '/data/raw/eye/iris/polar_relief.png',
-  scleraMap: '/data/raw/eye/sclera/sclera_disc.png',
-  /** `<id>.json` and `<id>.cube.f16` per environment (packages/eye-bench/scripts/README.md). */
-  environments: '/data/raw/eye/env',
-} as const;
-
 /** The light choice that keeps the renderer's analytic windows instead of an environment. */
 export const ANALYTIC_LIGHT = 'analytic';
 

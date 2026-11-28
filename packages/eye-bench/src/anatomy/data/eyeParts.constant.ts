@@ -20,7 +20,12 @@ const FRONT_Z_MM = -6;
 
 /** A point on the iris's tissue that sat `restRadiusMm` out at the rest pupil: dilation moves it to
  * the radius the renderer's remap gives, and the front profile is read at the rest radius it carries. */
-const onIris = (frame: AnatomyFrame, pupilMm: number, restRadiusMm: number, azimuthDeg: number): EyeAnchor => {
+const onIris = (
+  frame: AnatomyFrame,
+  pupilMm: number,
+  restRadiusMm: number,
+  azimuthDeg: number,
+): EyeAnchor => {
   const a = azimuthDeg * DEG;
   const radiusMm = dilatedIrisRadius(restRadiusMm, pupilMm, frame.geometry.irisRootRadiusMm);
   return {
@@ -62,7 +67,8 @@ export const EYE_PARTS: readonly EyePart[] = [
   {
     id: 'vessels',
     name: 'Conjunctival vessels',
-    anchor: (frame) => onSclera(frame, frame.vesselDirection ?? directionFromPolar(50 * DEG, 25 * DEG)),
+    anchor: (frame) =>
+      onSclera(frame, frame.vesselDirection ?? directionFromPolar(50 * DEG, 25 * DEG)),
   },
   {
     id: 'iris',
@@ -90,7 +96,11 @@ export const EYE_PARTS: readonly EyePart[] = [
     anchor: (frame, pupilMm) => {
       const rimMm = pupilRemap(pupilMm, frame.geometry.irisRootRadiusMm).pupilRadiusMm;
       return {
-        at: [-rimMm * Math.cos(20 * DEG), -rimMm * Math.sin(20 * DEG), frame.geometry.irisMargin.centreZMm],
+        at: [
+          -rimMm * Math.cos(20 * DEG),
+          -rimMm * Math.sin(20 * DEG),
+          frame.geometry.irisMargin.centreZMm,
+        ],
         normal: AXIS,
         behindCornea: true,
       };
@@ -115,7 +125,11 @@ export const EYE_PARTS: readonly EyePart[] = [
     anchor: (frame) => {
       const { centreZMm, radiusMm } = frame.geometry.lensFront;
       const r = 1.1;
-      return { at: [0, -r, centreZMm + Math.sqrt(radiusMm ** 2 - r ** 2)], normal: AXIS, behindCornea: true };
+      return {
+        at: [0, -r, centreZMm + Math.sqrt(radiusMm ** 2 - r ** 2)],
+        normal: AXIS,
+        behindCornea: true,
+      };
     },
   },
 ];

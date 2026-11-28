@@ -9,7 +9,10 @@
  */
 import { ATLAS_FONT_SIZE, FONT_IDS } from '../../../../../src/data/fonts';
 import { LABEL_EM_PX_RETUNE } from '../../../../../src/data/labels/labelSizingDefaults';
-import { LABEL_RECORD as W, LABEL_RECORD_WORDS } from '../../../../../src/data/labels/labelRecordLayout';
+import {
+  LABEL_RECORD as W,
+  LABEL_RECORD_WORDS,
+} from '../../../../../src/data/labels/labelRecordLayout';
 import { LABEL_STYLES } from '../../../../../src/data/labels/labelStyles';
 import { createLabelRenderer } from '../../../../../src/services/gpu/renderers/labels/labelRenderer';
 import { textLayoutOf } from '../../../../../src/services/gpu/labelLayout/textLayoutOf';
@@ -68,7 +71,14 @@ export function createAnatomyLabels(
       alignY: 'center',
     });
     writeGlyphInstances(quads, i, FONT_IDS.indexOf(row.font), records, glyph);
-    writeLabelRecord(records, i, { text: part.name, position: [0, 0, 0], color: LABEL_COLOR }, STYLE, glyph, quads.length);
+    writeLabelRecord(
+      records,
+      i,
+      { text: part.name, position: [0, 0, 0], color: LABEL_COLOR },
+      STYLE,
+      glyph,
+      quads.length,
+    );
     inkLeftAtlasPx.push(bbox?.minX ?? 0);
     widthsAtlasPx.push((bbox?.maxX ?? 0) - (bbox?.minX ?? 0));
     glyph += quads.length;
@@ -99,8 +109,12 @@ export function createAnatomyLabels(
 
       const textPx = LABEL_TEXT_CSS_PX * pxScale;
       const atlasToPx = textPx / ATLAS_FONT_SIZE;
-      const centrePx = projectToPx(view.viewProj, EYE_CENTRE_MM, width, height) ?? [width / 2, height / 2];
-      const splitXPx = projectToPx(view.viewProj, SPLIT_POINT_MM, width, height)?.[0] ?? centrePx[0];
+      const centrePx = projectToPx(view.viewProj, EYE_CENTRE_MM, width, height) ?? [
+        width / 2,
+        height / 2,
+      ];
+      const splitXPx =
+        projectToPx(view.viewProj, SPLIT_POINT_MM, width, height)?.[0] ?? centrePx[0];
       const focalPx = height / 2 / Math.tan((BENCH_FOV_Y_DEG * DEG) / 2);
       const range = Math.hypot(
         view.cameraPosMm[0] - EYE_CENTRE_MM[0],
@@ -108,11 +122,15 @@ export function createAnatomyLabels(
         view.cameraPosMm[2] - EYE_CENTRE_MM[2],
       );
       const silhouetteRadiusPx =
-        range > SILHOUETTE_RADIUS_MM ? (focalPx * SILHOUETTE_RADIUS_MM) / Math.sqrt(range ** 2 - SILHOUETTE_RADIUS_MM ** 2) : width;
+        range > SILHOUETTE_RADIUS_MM
+          ? (focalPx * SILHOUETTE_RADIUS_MM) / Math.sqrt(range ** 2 - SILHOUETTE_RADIUS_MM ** 2)
+          : width;
 
       const targets = parts.map((part, i) => {
         const anchor = anchors[i]!;
-        const seenAt = anchor.behindCornea ? apparentThroughCornea(view.cameraPosMm, anchor.at) : anchor.at;
+        const seenAt = anchor.behindCornea
+          ? apparentThroughCornea(view.cameraPosMm, anchor.at)
+          : anchor.at;
         const px = projectToPx(view.viewProj, seenAt, width, height);
         return {
           id: part.id,
@@ -150,14 +168,22 @@ export function createAnatomyLabels(
         pxScale,
       };
       // The depth at which the style's text height comes out at `textPx`: height = em * retune * focal / D.
-      const depth = (row.textHeight as { mpc: number }).mpc * LABEL_EM_PX_RETUNE * projection.focalPx / textPx;
+      const depth =
+        ((row.textHeight as { mpc: number }).mpc * LABEL_EM_PX_RETUNE * projection.focalPx) /
+        textPx;
       const leaderRows: number[][] = [];
 
       placed.forEach((slot) => {
         const target = targets.find((candidate) => candidate.id === slot.id)!;
         let state = states.get(slot.id);
         if (state === undefined) {
-          state = { side: slot.side, leftPx: slot.leftPx, yPx: slot.yPx, alpha: 0, anchorPx: centrePx };
+          state = {
+            side: slot.side,
+            leftPx: slot.leftPx,
+            yPx: slot.yPx,
+            alpha: 0,
+            anchorPx: centrePx,
+          };
           states.set(slot.id, state);
         }
         state.side = slot.side;
@@ -176,14 +202,31 @@ export function createAnatomyLabels(
 
         if (state.alpha > 0.01 && target.px !== null) {
           const gap = LEADER_TEXT_GAP_CSS_PX * pxScale;
-          const textEnd = state.side === 'left' ? state.leftPx + widthsAtlasPx[partIndex]! * atlasToPx + gap : state.leftPx - gap;
-          leaderRows.push([textEnd, state.yPx, target.px[0], target.px[1], LABEL_COLOR[0], LABEL_COLOR[1], LABEL_COLOR[2], state.alpha]);
+          const textEnd =
+            state.side === 'left'
+              ? state.leftPx + widthsAtlasPx[partIndex]! * atlasToPx + gap
+              : state.leftPx - gap;
+          leaderRows.push([
+            textEnd,
+            state.yPx,
+            target.px[0],
+            target.px[1],
+            LABEL_COLOR[0],
+            LABEL_COLOR[1],
+            LABEL_COLOR[2],
+            state.alpha,
+          ]);
         }
       });
       markRecordsDirty(records, 0, parts.length);
       labelRenderer.set(records);
       records.dirtyFrom = records.dirtyTo;
-      leaders.set(leaderRows, [width, height], LEADER_WIDTH_CSS_PX * pxScale, LEADER_DOT_RADIUS_CSS_PX * pxScale);
+      leaders.set(
+        leaderRows,
+        [width, height],
+        LEADER_WIDTH_CSS_PX * pxScale,
+        LEADER_DOT_RADIUS_CSS_PX * pxScale,
+      );
     },
     draw(pass) {
       if (projection === null) return;

@@ -39,17 +39,22 @@ Screenshots: `npm run shot -- '?yaw=45&pitch=0&dist=60&pupil=2#' --url http://lo
   and reads the store each frame; the GPU objects live in a `resources` bag the store cannot hold.
 - `src/ui/` props-only components; `containers/` holds every store touch.
 - `tests/conventions/eyeBenchBoundary.test.ts` lists the few files the bench may import from outside
-  itself and `packages/shared`: the eye renderer and loaders, the pupil bounds, `Panel`, `Select` and `DebugSection`, the app's label renderer, its present and leader shaders.
+  itself and `packages/shared`: the eye slot and environment URLs, the pupil bounds, `Panel`, `Select` and `DebugSection`, the app's label renderer, its present and leader shaders.
 
 ## Inputs
 
-Git-ignored files under `data/raw/`, fetched as plain files (`vite/serveDataRawPlugin.ts` serves
-them on the bench's own server); a missing one fails with a message on the page. The Python
-generators for the two maps are in `scripts/` (how they are made: `scripts/README.md`).
+The same files and the same loading path as the app's eye Layer: `createEyeSlot`
+(`src/layers/eye/globe/load/createEyeSlot.ts`) fetches the model and maps through `dataUrl`,
+builds the renderer when it commits and destroys it on release; `src/render/loadEyeBenchGpu.ts`
+loads that one slot. The files are `public/data/eye/` (built by `npm run build-eye` from
+`data/raw/eye/`, see `docs/DATA.md` "Eye"), served by the dev server like any app data and
+resolved through the data manifest. A missing file is the slot's error state, shown on the page.
 
-- `data/raw/eye/rloct/whole-eye-de98.glb`: the whole-eye model (1 unit = 1 mm, +z out of the eye,
-  cornea apex at the origin).
-- `data/raw/eye/iris/polar_relief.png`: the iris as a polar strip; RGB colour, alpha relief.
-- `data/raw/eye/sclera/sclera_disc.png`: the sclera disc map; RGB albedo, alpha relief.
-- `data/raw/eye/env/<id>.json` and `<id>.cube.f16`: the HDR environments (Poly Haven, CC0; the
-  panel shows the credit while one is chosen), baked by `scripts/bakeEnvironments.py`.
+- `eye/whole-eye.glb`: the whole-eye model (1 unit = 1 mm, +z out of the eye, cornea apex at the origin).
+- `eye/iris-polar-relief.png`: the iris as a polar strip; RGB colour, alpha relief.
+- `eye/sclera-disc.png`: the sclera disc map; RGB albedo, alpha relief.
+- `eye/env/<id>.json` and `<id>.cube.f16`: the HDR environments (Poly Haven, CC0; the panel shows
+  the credit while one is chosen), loaded on demand through `eyeEnvironmentUrls`.
+
+The Python generators for the maps and environments are in `scripts/` (how they are made:
+`scripts/README.md`).

@@ -24,6 +24,7 @@ import type { EyeView } from '../@types/EyeView';
 import { environmentIrradianceTerms } from '../utils/environmentIrradianceTerms';
 import { irisRemapTables } from '../utils/irisRemapTables';
 import { ENVIRONMENT_MEAN_RADIANCE } from '../data/environmentMeanRadiance.constant';
+import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { pupilRemap } from '../utils/pupilRemap';
 
 const UNIFORM_BYTES = 512;
@@ -80,7 +81,11 @@ export function createEyeRenderer(
         targets: [{ format: options.colorFormat }],
       },
       primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode: 'back' },
-      depthStencil: { format: options.depthFormat, depthWriteEnabled: true, depthCompare: 'less' },
+      depthStencil: {
+        format: options.depthFormat,
+        depthWriteEnabled: true,
+        depthCompare: resolveDepthCompare('nearer', options.reversedZ),
+      },
       multisample: { count: options.sampleCount },
     });
   const corneaPipeline = pipelineFor('eye-cornea', corneaFragmentCode);

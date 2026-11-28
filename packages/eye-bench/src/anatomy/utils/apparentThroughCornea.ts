@@ -7,7 +7,8 @@ import {
 
 const CENTRE: Vec3 = [0, 0, -RADIUS];
 const sub = (a: Readonly<Vec3>, b: Readonly<Vec3>): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a: Readonly<Vec3>, b: Readonly<Vec3>): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const dot = (a: Readonly<Vec3>, b: Readonly<Vec3>): number =>
+  a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = (a: Readonly<Vec3>): Vec3 => {
   const length = Math.hypot(a[0], a[1], a[2]);
   return [a[0] / length, a[1] / length, a[2] / length];
@@ -38,7 +39,8 @@ export function apparentThroughCornea(camera: Readonly<Vec3>, target: Readonly<V
     const outward = unit(sub(point, CENTRE));
     const incident = unit(sub(point, camera));
     const cosIncident = -dot(incident, outward);
-    const bend = eta * cosIncident - Math.sqrt(Math.max(1 - eta * eta * (1 - cosIncident * cosIncident), 0));
+    const bend =
+      eta * cosIncident - Math.sqrt(Math.max(1 - eta * eta * (1 - cosIncident * cosIncident), 0));
     const refracted: Vec3 = [
       eta * incident[0] + bend * outward[0],
       eta * incident[1] + bend * outward[1],

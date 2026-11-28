@@ -15,6 +15,10 @@ export function* watchUrlSyncSaga() {
     yield* delay(URL_SYNC_DEBOUNCE_MS);
     const values = yield* select((s: RootState) => s.params.values);
     const search = paramsSearch(values);
-    window.history.replaceState(null, '', `${search === '' ? '' : `?${search}`}${window.location.hash}`);
+    window.history.replaceState(
+      null,
+      '',
+      `${search === '' ? '' : `?${search}`}${window.location.hash}`,
+    );
   });
 }

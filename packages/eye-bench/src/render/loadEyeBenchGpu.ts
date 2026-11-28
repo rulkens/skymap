@@ -1,6 +1,5 @@
 import { initGpu } from '../../../shared/src/services/gpu/device';
-import { createEyeRenderer } from '../../../../src/layers/eye/globe/render/createEyeRenderer';
-import { parseEyeGlb } from '../../../../src/layers/eye/globe/load/parseEyeGlb';
+import { createEyeSlot } from '../../../../src/layers/eye/globe/load/createEyeSlot';
 import { loadFontAtlases } from '../../../../src/services/gpu/labelLayout/loadFontAtlases';
 import type { EyeBenchGpu } from '../../@types/render/EyeBenchGpu';
 import { createAnatomyLabels } from '../anatomy/render/createAnatomyLabels';
@@ -9,40 +8,28 @@ import {
   BENCH_DEPTH_FORMAT,
   BENCH_SAMPLE_COUNT,
   BENCH_SCENE_FORMAT,
-  EYE_BENCH_ASSETS,
 } from '../data/eyeBench.constants';
-import { fetchBenchAsset } from '../utils/net/fetchBenchAsset';
 import { createBenchPresenter } from './createBenchPresenter';
 import { createGpuPassTimer } from './createGpuPassTimer';
 
-/** The device, the eye renderer with its model and maps, the anatomy labels, and the bench's presenter and timers. */
+/** The device, the eye renderer with its model and maps (the eye slot), the anatomy labels, and the bench's presenter and timers. */
 export async function loadEyeBenchGpu(canvas: HTMLCanvasElement): Promise<EyeBenchGpu> {
   const gpu = await initGpu(canvas);
   const { device, context } = gpu;
-  // Both maps' alpha is data (blur, relief), not coverage: premultiplying would darken their colour.
-  const bitmapOf = (url: string): Promise<ImageBitmap> =>
-    fetchBenchAsset(url)
-      .then((r) => r.blob())
-      .then((blob) =>
-        createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }),
-      );
-  const [glb, iris, sclera, atlases] = await Promise.all([
-    fetchBenchAsset(EYE_BENCH_ASSETS.glb).then((r) => r.arrayBuffer()),
-    bitmapOf(EYE_BENCH_ASSETS.irisMap),
-    bitmapOf(EYE_BENCH_ASSETS.scleraMap),
-    loadFontAtlases(),
-  ]);
-  const geometry = parseEyeGlb(glb);
-  const renderer = createEyeRenderer(
-    device,
-    {
-      colorFormat: BENCH_SCENE_FORMAT,
-      depthFormat: BENCH_DEPTH_FORMAT,
-      sampleCount: BENCH_SAMPLE_COUNT,
-    },
-    geometry,
-    { iris, sclera },
-  );
+  const eye = createEyeSlot(device, {
+    colorFormat: BENCH_SCENE_FORMAT,
+    depthFormat: BENCH_DEPTH_FORMAT,
+    sampleCount: BENCH_SAMPLE_COUNT,
+    reversedZ: false,
+  });
+  // The slot never throws: a failed fetch or commit is its error state.
+  const [, atlases] = await Promise.all([eye.slot.load(), loadFontAtlases()]);
+  const state = eye.slot.state();
+  const renderer = eye.renderer();
+  if (state.kind !== 'ready' || !renderer) {
+    throw state.kind === 'error' ? state.error : new Error('eye bench: the eye did not load');
+  }
+  const { geometry, maps } = state.value;
   const presenter = createBenchPresenter(device, context);
   return {
     device,
@@ -52,7 +39,7 @@ export async function loadEyeBenchGpu(canvas: HTMLCanvasElement): Promise<EyeBen
     labels: createAnatomyLabels(
       gpu,
       atlases,
-      { geometry, vesselDirection: findVesselDirection(sclera) },
+      { geometry, vesselDirection: findVesselDirection(maps.sclera) },
       presenter.overlayFormat,
     ),
     timer: createGpuPassTimer(device),

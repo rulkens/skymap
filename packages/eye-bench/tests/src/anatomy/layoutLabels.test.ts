@@ -15,7 +15,12 @@ const FRAME: LayoutFrame = {
   padPx: 28,
   avoidPx: null,
 };
-const input = (id: string, x: number, y: number, side: 'left' | 'right' | null = null): LayoutInput => ({
+const input = (
+  id: string,
+  x: number,
+  y: number,
+  side: 'left' | 'right' | null = null,
+): LayoutInput => ({
   id,
   anchorPx: [x, y],
   widthPx: 120,
@@ -23,7 +28,9 @@ const input = (id: string, x: number, y: number, side: 'left' | 'right' | null =
 });
 
 describe('layoutLabels', () => {
-  const anchors = Array.from({ length: 10 }, (_, i) => input(`p${i}`, 700 + (i % 3) * 60, 420 + i * 4));
+  const anchors = Array.from({ length: 10 }, (_, i) =>
+    input(`p${i}`, 700 + (i % 3) * 60, 420 + i * 4),
+  );
   const placed = layoutLabels(anchors, FRAME);
 
   it('places every label, outside the silhouette and inside the frame', () => {
@@ -41,7 +48,10 @@ describe('layoutLabels', () => {
 
   it('keeps labels of one column a line apart', () => {
     for (const side of ['left', 'right']) {
-      const ys = placed.filter((s) => s.side === side).map((s) => s.yPx).sort((a, b) => a - b);
+      const ys = placed
+        .filter((s) => s.side === side)
+        .map((s) => s.yPx)
+        .sort((a, b) => a - b);
       for (let i = 1; i < ys.length; i++) {
         expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(22 * LABEL_LINE_GAP - 1e-6);
       }
@@ -62,7 +72,10 @@ describe('layoutLabels with a panel', () => {
     const frame = { ...FRAME, avoidPx: panel };
     const slot = layoutLabels([input('a', 700, 100, 'left')], frame)[0]!;
     expect(slot.yPx).toBeGreaterThanOrEqual(panel.bottom + 28 + 11 - 1e-6);
-    const clear = layoutLabels([input('b', 700, 100, 'left')], { ...frame, avoidPx: { ...panel, right: 100 } })[0]!;
+    const clear = layoutLabels([input('b', 700, 100, 'left')], {
+      ...frame,
+      avoidPx: { ...panel, right: 100 },
+    })[0]!;
     expect(clear.yPx).toBeCloseTo(100);
   });
 });

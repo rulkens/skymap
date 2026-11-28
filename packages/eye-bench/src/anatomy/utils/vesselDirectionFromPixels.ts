@@ -1,8 +1,5 @@
 import type { Vec3 } from '../../../../shared/src/@types/math/Vec3';
-import {
-  VESSEL_AZIMUTH_RANGE_DEG,
-  VESSEL_POLAR_RANGE_DEG,
-} from '../data/anatomy.constants';
+import { VESSEL_AZIMUTH_RANGE_DEG, VESSEL_POLAR_RANGE_DEG } from '../data/anatomy.constants';
 import { directionFromPolar } from './directionFromPolar';
 
 const DEG = Math.PI / 180;

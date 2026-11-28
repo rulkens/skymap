@@ -14,6 +14,10 @@ import { initialAppState } from '../../../src/store/initialAppState';
 
 const loadEyeBenchGpu = vi.hoisted(() => vi.fn());
 vi.mock('../../../src/render/loadEyeBenchGpu', () => ({ loadEyeBenchGpu }));
+vi.mock('../../../../shared/src/services/loading/dataManifest', () => ({
+  loadDataManifest: () => Promise.resolve(),
+  resolveDataPath: (path: string) => path,
+}));
 const loadEyeEnvironment = vi.hoisted(() => vi.fn());
 vi.mock('../../../../../src/layers/eye/globe/load/loadEyeEnvironment', () => ({
   loadEyeEnvironment,
@@ -59,8 +63,8 @@ describe('watchEnvironmentSaga', () => {
     store.dispatch(setParam({ id: 'environment', value: 'lebombo' }));
     await vi.waitFor(() => expect(bag.environment).toBe(lebombo));
     expect(loadEyeEnvironment).toHaveBeenCalledExactlyOnceWith(
-      '/data/raw/eye/env/lebombo.json',
-      '/data/raw/eye/env/lebombo.cube.f16',
+      '/data/eye/env/lebombo.json',
+      '/data/eye/env/lebombo.cube.f16',
     );
     store.dispatch(setParam({ id: 'environment', value: 'analytic' }));
     await vi.waitFor(() => expect(bag.environment).toBeNull());

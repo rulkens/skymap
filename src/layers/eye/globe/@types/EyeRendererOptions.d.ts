@@ -4,4 +4,6 @@ export type EyeRendererOptions = {
   readonly colorFormat: GPUTextureFormat;
   readonly depthFormat: GPUTextureFormat;
   readonly sampleCount: number;
+  /** The host's depth convention: true clears depth to 0 and keeps the greater value. */
+  readonly reversedZ: boolean;
 };

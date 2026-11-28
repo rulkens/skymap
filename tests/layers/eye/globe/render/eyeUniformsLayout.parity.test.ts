@@ -67,7 +67,7 @@ it('every field the WGSL struct declares lands at its offset', () => {
   const bitmap = { width: 1, height: 1 } as ImageBitmap;
   const renderer = createEyeRenderer(
     device,
-    { colorFormat: 'rgba16float', depthFormat: 'depth24plus', sampleCount: 1 },
+    { colorFormat: 'rgba16float', depthFormat: 'depth24plus', sampleCount: 1, reversedZ: false },
     GEOMETRY,
     { iris: bitmap, sclera: bitmap },
   );

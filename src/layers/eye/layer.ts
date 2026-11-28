@@ -1,14 +1,13 @@
 /**
- * The eye Layer: a stand-in human eyeball at true scale, lying in Søndermarken looking up, for
- * testing the camera down to millimetres before the photoreal eye replaces its mesh. Drawn
- * through core's one mesh handle (glints through its own renderer); off by default, switched on by `layers=eye` or the Debug
+ * The eye Layer: a human eyeball at true scale, lying in Søndermarken looking up, for testing the
+ * camera down to millimetres. Drawn by the photoreal renderer once its slot has loaded, by core's
+ * stand-in sphere until then (glints through its own renderer); off by default, switched on by `layers=eye` or the Debug
  * panel's go-to. It owns the `eye` selection kind (unpicked, uncaptioned); its card is the body card.
  */
 
 import { defineLayer } from '../../services/engine/layer/defineLayer';
 import { EYE_BODY_ROWS } from './bodies/eyeBodyRows';
-import { meshPresentationsOf } from '../../utils/meshBodies/meshPresentationsOf';
-import { meshAssetRow } from '../../services/engine/wiring/meshAssetRow';
+import { eyeAssetRows } from './globe/load/eyeAssetRows';
 import { eyeLayerSettings } from './state/slices';
 import { eyeVisibility } from './visibility';
 import { create } from './create';
@@ -29,10 +28,9 @@ export const eyeLayer = defineLayer({
   visibility: eyeVisibility,
   create,
   destroy,
-  assets: (runtime) =>
-    meshPresentationsOf(EYE_BODY_ROWS).map((p) => meshAssetRow(runtime.meshBodies, p)),
+  assets: eyeAssetRows,
   passes: (runtime) => [
-    eyeMeshesPass,
+    eyeMeshesPass(runtime),
     glintsPassOver('eye-glints', EYE_ROSTER, runtime.glintRenderer),
   ],
   selection: { kinds: eyeSelectionKinds, rows: () => [eyeSelectionRow()] },

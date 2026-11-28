@@ -49,7 +49,12 @@ describe('meshAssetRow', () => {
 describe('mesh Layers', () => {
   const MESH_LAYERS = [bodyLayer, missionsLayer, earthScenesLayer, probeSpheresLayer, eyeLayer];
   // Enough runtime for every mesh Layer's `assets`; the body Layer's texture rows read the rest.
-  const runtime = { meshBodies: NO_SINK, textureSlots: new Map(), atlasSlot: {} } as never;
+  const runtime = {
+    meshBodies: NO_SINK,
+    textureSlots: new Map(),
+    atlasSlot: {},
+    eye: { slot: {} },
+  } as never;
   const meshKeysOf = (layer: (typeof MESH_LAYERS)[number]) =>
     (layer.assets?.(runtime) ?? [])
       .map((row) => String(row.key))

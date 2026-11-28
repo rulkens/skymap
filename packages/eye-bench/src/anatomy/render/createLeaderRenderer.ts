@@ -19,9 +19,7 @@ export function createLeaderRenderer(
   capacity: number,
 ): LeaderRenderer {
   const bindGroupLayout = device.createBindGroupLayout({
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-    ],
+    entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } }],
   });
   const layout = device.createPipelineLayout({ bindGroupLayouts: [bindGroupLayout] });
   const vertexModule = createShaderModuleWithDevLog(device, vertexCode, 'eye-bench-leader-vs');

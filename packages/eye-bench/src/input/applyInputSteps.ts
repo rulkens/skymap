@@ -7,7 +7,10 @@ import type { AppDispatch } from '../../@types/store/AppDispatch';
 export function applyInputSteps(steps: readonly InputStep[], dispatch: AppDispatch): void {
   for (const step of steps) {
     if (step.kind === 'drag') {
-      const delta = { dxPx: step.endPx[0] - step.startPx[0], dyPx: step.endPx[1] - step.startPx[1] };
+      const delta = {
+        dxPx: step.endPx[0] - step.startPx[0],
+        dyPx: step.endPx[1] - step.startPx[1],
+      };
       dispatch(step.mode === 'pan' ? panBy(delta) : orbitBy(delta));
     } else if (step.kind === 'zoom') {
       dispatch(zoomBy(step.factor));
