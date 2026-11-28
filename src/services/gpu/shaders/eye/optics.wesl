@@ -8,6 +8,8 @@
 // Millimetres, eye frame; a hit distance of -1 is a miss.
 
 import package::eye::io::eye;
+import package::lib::math::PI;
+import package::lib::math::TAU;
 
 const CORNEA_INDEX: f32 = 1.376;
 const AQUEOUS_INDEX: f32 = 1.336;
@@ -248,6 +250,25 @@ fn rollHit(origin: vec3<f32>, dir: vec3<f32>, limitAlong: f32) -> RollHit {
     along += distance;
   }
   return RollHit(along, closest);
+}
+
+// How far round the tube `point` on the roll lies from the join, in mm of arc, growing past the
+// waist and on round the back, so it suits a point seen from either side. The quarter under the
+// front counts back from the join; the outer back quarter carries on past the back's.
+fn rollArcMm(point: vec3<f32>) -> f32 {
+  let section = vec2<f32>(length(point.xy) - rollCentreRadius(), point.z - eye.irisMargin.x);
+  let join = vec2<f32>(ROLL_JOIN_COS, ROLL_JOIN_SIN);
+  let turn = atan2(join.x * section.y - join.y * section.x, dot(join, section));
+  return eye.irisMargin.y * select(turn, turn + TAU, turn < -0.5 * PI);
+}
+
+// Where tissue `arcMm` round the roll from the join sat at rest, as the front would carry on: the
+// remap extended at its rate at the join, where the front leaves along the tube, ROLL_JOIN_SIN mm
+// inward per mm of arc. So the photo runs on round the margin with no kink.
+fn rollRestRadius(arcMm: f32) -> f32 {
+  let segment = irisSegmentAt(irisTableAt(rollJoinRadius()));
+  let restPerArc = ROLL_JOIN_SIN * (segment.ends.w - segment.ends.z) * eye.pupil.z;
+  return mix(segment.ends.z, segment.ends.w, segment.fraction) - arcMm * restPerArc;
 }
 
 // The roll's unit normal at a point on it, out of the tissue.

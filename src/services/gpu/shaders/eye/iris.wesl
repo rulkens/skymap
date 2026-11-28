@@ -19,9 +19,11 @@ import package::eye::optics::irisRestRadius;
 import package::eye::optics::leaveCornea;
 import package::eye::optics::lensFrontHit;
 import package::eye::optics::lensFrontNormal;
+import package::eye::optics::rollArcMm;
 import package::eye::optics::rollHit;
 import package::eye::optics::rollJoinRadius;
 import package::eye::optics::rollNormal;
+import package::eye::optics::rollRestRadius;
 import package::lib::analyticSphere::UvGradients;
 import package::lib::math::PI;
 import package::lib::math::TAU;
@@ -60,10 +62,15 @@ const IRIS_WRAP = vec3<f32>(0.15);
 const CORNEA_TRANSMISSION: f32 = 0.96;
 // Seen through the pupil: the dark interior with a trace of red fundus glow.
 const PUPIL_RADIANCE = vec3<f32>(0.004, 0.0015, 0.0012);
-// The pupillary ruff, the pigment epithelium curling round the margin's back: near-black brown.
+// The pupillary ruff: the posterior pigment epithelium, near-black brown, lines the iris's back
+// and wraps forward round the margin "for a short distance" onto the front (Snell & Lemp,
+// Clinical Anatomy of the Eye); no width is published. It starts this far round the roll past
+// the join (rad; 135 deg from the tube's outer side), so head-on it is a rim 0.29 tube radii
+// (0.05 mm) wide, as the Blender reference's back pigment is. Stroma gives way to it over the
+// feather (mm of arc) either side: several pixels close up.
 const PUPIL_RUFF_ALBEDO = vec3<f32>(0.03, 0.018, 0.012);
-// Stroma gives way to ruff below the roll's waist, over this fraction of the tube radius.
-const PUPIL_RUFF_BLEND: f32 = 0.35;
+const PUPIL_RUFF_ONSET_TURN: f32 = radians(25.0);
+const PUPIL_RUFF_FEATHER_MM: f32 = 0.02;
 // The lens capsule is no optical mirror: its reflection (Purkinje III) is blurred this much (rad).
 const LENS_ROUGHNESS: f32 = 0.03;
 
@@ -161,12 +168,17 @@ fn rimRadiance(origin: vec3<f32>, dir: vec3<f32>, footprintMm: f32, gradients: U
     return interior;
   }
   let rollPoint = origin + dir * roll.along;
-  // The photo saw the roll from the front, so the roll reads the texture by its own radius, as
-  // the front does: continuous over the join, stretched only at the waist where the ruff starts.
-  let stroma = textureSampleGrad(irisMap, irisSampler,
-    irisTextureUv(rollPoint, irisRestRadius(length(rollPoint.xy)).radiusMm), gradients.ddx, gradients.ddy).rgb;
-  let downRoll = (rollPoint.z - eye.irisMargin.x) / eye.irisMargin.y;
-  let rollAlbedo = mix(PUPIL_RUFF_ALBEDO, stroma, smoothstep(-PUPIL_RUFF_BLEND, 0.0, downRoll));
-  let rollRadiance = rollAlbedo / PI * diffuseIrradiance(rollPoint, rollNormal(rollPoint), IRIS_WRAP) * CORNEA_TRANSMISSION;
+  let rollRadiance = rollAlbedo(rollPoint, gradients) / PI
+    * diffuseIrradiance(rollPoint, rollNormal(rollPoint), IRIS_WRAP) * CORNEA_TRANSMISSION;
   return mix(interior, rollRadiance, rollCover);
+}
+
+// The roll's albedo at `point` on it, seen from any side: the photo carried round from the join
+// by arc length, giving way to the ruff. One iris read.
+fn rollAlbedo(point: vec3<f32>, gradients: UvGradients) -> vec3<f32> {
+  let arcMm = rollArcMm(point);
+  let stroma = textureSampleGrad(irisMap, irisSampler, irisTextureUv(point, rollRestRadius(arcMm)),
+    gradients.ddx, gradients.ddy).rgb;
+  let pastOnsetMm = arcMm - PUPIL_RUFF_ONSET_TURN * eye.irisMargin.y;
+  return mix(stroma, PUPIL_RUFF_ALBEDO, smoothstep(-PUPIL_RUFF_FEATHER_MM, PUPIL_RUFF_FEATHER_MM, pastOnsetMm));
 }
