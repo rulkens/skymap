@@ -14,6 +14,8 @@ from pathlib import Path
 import bmesh
 import bpy
 import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import apply_bench_link  # noqa: E402
@@ -221,17 +223,12 @@ CAP_N = 6  # base cage: the pole cap is CAP_N x CAP_N quads, rings have 4 * CAP_
 SUBDIV_LEVELS = 3  # Catmull-Clark levels on top of the cage (each level doubles the segments)
 
 
-def quad_cap(prof, verts, faces):
-    """All-quad pole cap for a profile that starts on the axis: a square grid mapped to a disc
-    (relaxed inside, equal angles on its rim), so no triangles meet at the pole.
-    Returns the rim's vertex indices by ring position, and the profile left beyond the cap."""
-    n, segs = CAP_N, 4 * CAP_N
-    r = prof[:, 0]
-    falls = np.nonzero(np.diff(r) <= 0)[0]
-    mono = prof[: (falls[0] + 1 if len(falls) else len(prof))]
-    r_cap = 0.35 * mono[-1, 0]
-    base = len(verts)
-    ring = [None] * segs
+def disc_grid(n):
+    """An n x n quad grid mapped to the unit disc (relaxed inside, equal angles on its rim): the
+    all-quad cap of a ring of 4n vertices. Returns the (n+1, n+1, 2) grid and, per ring position k
+    (angle 2 pi k / 4n), the (i, j) of the rim vertex there."""
+    segs = 4 * n
+    rim = [None] * segs
     grid = np.zeros((n + 1, n + 1, 2))
     for i in range(n + 1):
         for j in range(n + 1):
@@ -248,18 +245,34 @@ def quad_cap(prof, verts, faces):
             squircle = 0.5 + 0.5 * math.sqrt(0.5) / max(abs(math.cos(phi)), abs(math.sin(phi)))
             grid[i, j] = rad * squircle * math.cos(phi), rad * squircle * math.sin(phi)
             if rad == 1:
-                ring[round(phi / (2 * math.pi) * segs) % segs] = base + i * (n + 1) + j
+                rim[round(phi / (2 * math.pi) * segs) % segs] = (i, j)
     for _ in range(400):
         grid[1:-1, 1:-1] = (grid[:-2, 1:-1] + grid[2:, 1:-1] + grid[1:-1, :-2] + grid[1:-1, 2:]) / 4
+    return grid, rim
+
+
+def grid_faces(n, index):
+    """The n x n cap's quads, index(i, j) giving each grid vertex's mesh index."""
+    return [(index(i, j), index(i + 1, j), index(i + 1, j + 1), index(i, j + 1)) for i in range(n) for j in range(n)]
+
+
+def quad_cap(prof, verts, faces):
+    """All-quad pole cap for a profile that starts on the axis (disc_grid), so no triangles meet at
+    the pole. Returns the rim's vertex indices by ring position, and the profile left beyond the cap."""
+    n = CAP_N
+    r = prof[:, 0]
+    falls = np.nonzero(np.diff(r) <= 0)[0]
+    mono = prof[: (falls[0] + 1 if len(falls) else len(prof))]
+    r_cap = 0.35 * mono[-1, 0]
+    base = len(verts)
+    grid, rim = disc_grid(n)
+    ring = [base + i * (n + 1) + j for i, j in rim]
     for i in range(n + 1):
         for j in range(n + 1):
             x, y = grid[i, j] * r_cap
             z = float(np.interp(math.hypot(x, y), np.r_[0, mono[:, 0]], np.r_[mono[0, 1], mono[:, 1]]))
             verts.append((x, y, z))
-    for i in range(n):
-        for j in range(n):
-            q = base + i * (n + 1) + j
-            faces.append((q, q + n + 1, q + n + 2, q + 1))
+    faces += grid_faces(n, lambda i, j: base + i * (n + 1) + j)
     first_beyond = int(np.argmax(r > r_cap * 1.03))
     return ring, prof[first_beyond:]
 
@@ -281,12 +294,18 @@ def resampled(line, segs, factor, closed):
     return np.c_[np.interp(picks, along, line[:, 0]), np.interp(picks, along, line[:, 1])], picks
 
 
-def fit_cage_to_surface(obj, targets):
+def fit_cage_to_surface(obj, targets, movable=None):
     """Catmull-Clark pulls the smooth surface inside its cage. Move the cage until the subdivided
-    surface passes through the target points (the measured profile): a fixed-point iteration."""
+    surface passes through the target points (the measured profile): a fixed-point iteration.
+    movable: the vertices allowed to move (default all); the rest keep their cage positions."""
     mesh = obj.data
     n = len(mesh.vertices)
-    cage = targets.copy()
+    if movable is None:
+        cage = targets.copy()
+        movable = np.ones(n, bool)
+    else:
+        cage = np.array([v.co for v in mesh.vertices])
+        cage[movable] = targets[movable]
     worst = 0.0
     for _ in range(8):
         mesh.vertices.foreach_set('co', cage.ravel())
@@ -299,10 +318,20 @@ def fit_cage_to_surface(obj, targets):
         dense.vertices.foreach_get('co', limit)
         evaluated.to_mesh_clear()
         limit = limit.reshape(-1, 3)[:n]  # the subdivided mesh lists the cage's own vertices first
-        miss = targets - limit
+        miss = (targets - limit)[movable]
         worst = float(np.abs(miss).max())
-        cage += miss
+        cage[movable] += miss
     return worst
+
+
+def profile_fraction(co, piece):
+    """Per vertex, the arc-length fraction along the profile of its nearest profile point (the
+    azimuthal UVs' radius)."""
+    prof = np.asarray(piece, dtype=float)
+    seg_len = np.r_[0, np.cumsum(np.hypot(*np.diff(prof, axis=0).T))]
+    rad = np.hypot(co[:, 0], co[:, 1])
+    nearest = np.argmin((rad[:, None] - prof[None, :, 0]) ** 2 + (co[:, 2][:, None] - prof[None, :, 1]) ** 2, axis=1)
+    return seg_len[nearest] / seg_len[-1]
 
 
 def build(name, part, half, coll):
@@ -353,8 +382,8 @@ def build(name, part, half, coll):
         # Iris: faces on the front part of the loop take material 0, the pigmented back takes 1.
         back = name.startswith('iris') and (ring_along[i_lo] or 0) >= IRIS_FRONT_LEN - 1e-6
         face_mat += [1 if back else piece_of_ring[i_hi]] * segs
-    if half:  # keep y >= 0; grid rows and ring edges lie on y = 0, so the cut is clean
-        keep = [i for i, f in enumerate(faces) if sum(verts[v][1] for v in f) / 4 > 1e-6]
+    if half:  # keep the nasal half, x >= 0; grid rows and ring edges lie on x = 0, so the cut is clean
+        keep = [i for i, f in enumerate(faces) if sum(verts[v][0] for v in f) / 4 > 1e-6]
         faces, face_mat = [faces[i] for i in keep], [face_mat[i] for i in keep]
         used = sorted({v for f in faces for v in f})
         remap = {v: i for i, v in enumerate(used)}
@@ -371,12 +400,7 @@ def build(name, part, half, coll):
     rad, ang = np.hypot(co[:, 0], co[:, 1]), np.arctan2(co[:, 1], co[:, 0]) % (2 * math.pi)
     # One s per piece: the limbus ring is s = 1 for the cornea's faces and s = 0 for the sclera's, as
     # when they were two meshes (their texture discs both start at their own pole or rim).
-    s_by_piece = []
-    for piece in pieces:
-        prof = np.asarray(piece, dtype=float)
-        seg_len = np.r_[0, np.cumsum(np.hypot(*np.diff(prof, axis=0).T))]
-        nearest = np.argmin((rad[:, None] - prof[None, :, 0]) ** 2 + (co[:, 2][:, None] - prof[None, :, 1]) ** 2, axis=1)
-        s_by_piece.append(seg_len[nearest] / seg_len[-1])
+    s_by_piece = [profile_fraction(co, piece) for piece in pieces]
     uv_layer = mesh.uv_layers.new(name='UVMap')
     for poly, m in zip(mesh.polygons, face_mat):
         s_norm = s_by_piece[m if len(pieces) > 1 else 0]
@@ -397,22 +421,32 @@ def build(name, part, half, coll):
     for poly, m in zip(mesh.polygons, face_mat):
         poly.use_smooth = True
         poly.material_index = m
+    add_slots(mesh, materials)
+    return cage_object(mesh, coll, co)
+
+
+def add_slots(mesh, materials):
     for slot, colour in materials.items():
         mat = bpy.data.materials.get(slot) or bpy.data.materials.new(slot)
         mat.diffuse_color = colour
         mesh.materials.append(mat)
+
+
+def cage_object(mesh, coll, targets, fit=True):
+    """The cage as a Subdivision-surfaced object whose smooth surface passes through targets."""
     bm = bmesh.new()
     bm.from_mesh(mesh)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(mesh)
     bm.free()
-    obj = bpy.data.objects.new(name, mesh)
+    obj = bpy.data.objects.new(mesh.name, mesh)
     coll.objects.link(obj)
     sub = obj.modifiers.new('Subdivision', 'SUBSURF')
     sub.levels = sub.render_levels = SUBDIV_LEVELS
-    miss = fit_cage_to_surface(obj, co)
+    miss = fit_cage_to_surface(obj, targets) if fit else 0.0
     non_quads = sum(1 for poly in mesh.polygons if len(poly.vertices) != 4)
-    print(f'mesh {name}: cage {len(mesh.polygons)} faces, {non_quads} non-quads, surface misses the profile by {miss * 1000:.1f} um at most')
+    fitted = f', surface misses the profile by {miss * 1000:.1f} um at most' if fit else ''
+    print(f'mesh {mesh.name}: cage {len(mesh.polygons)} faces, {non_quads} non-quads{fitted}')
     return obj
 
 
@@ -421,6 +455,550 @@ section = collection('section (half)')
 for name, part in PARTS.items():
     build(name, part, False, whole)
     build(name + ' ·half', part, True, section)
+
+# --- Back of the globe: optic nerve, disc cup, extraocular muscles ------------------------------
+# No open scan of the back of a globe exists. Eye frame, right eye: +x nasal, +y up, +z out. The nerve is
+# grafted into the outer shell's cage (the sclera stays one mesh), the cup into the retina's; muscles are
+# their own cages, laid on what lies below them, along a real orbit's measured centre lines.
+DISC_PSI_DEG, DISC_PHI_DEG = 24.24, 5.73  # the retina map's disc (retina_disc.json, buildRetinaMap.py)
+DISC_MAP_DIAMETER = 2.08  # same
+CUP_DISC_RATIO, CUP_DEPTH = 0.3, 0.3  # healthy disc [S]; cup depth [M]
+SHEATH_RADIUS = [(0.0, 2.7), (3.0, 2.55), (8.0, 2.2), (30.0, 1.75)]  # ONSD 5.10 at 3 mm, 4.37 at 8 mm (MRI) [S]; ~3.5 at the apex (BodyParts3D)
+SHEATH_FOOT = 3.4  # the dura's flare into the sclera [M]
+NERVE_S_BOW = 1.5  # sideways sag of the slack nerve [M]; more swings it into the lateral rectus at the apex
+GLOBE_CENTRE = np.array([0.0, 0.0, -12.25])  # eye_reference.EYE_CENTRE_MM
+MUSCLE_CLEARANCE = 0.05  # gap left under a muscle where it lies on the globe or another muscle
+MUSCLE_MAX_LIFT = 3.0  # over a crossing belly at most; beyond this an overlap is the path's to fix
+# The muscles' paths, widths and thicknesses: BodyParts3D 4.0's right-eye muscles (one adult male; CC BY-SA
+# 2.1 JP) measured into centre lines (data/raw/eye/reference/, git-ignored; reference only, no geometry
+# copied), scaled from its globe to this one. Rectus insertions move back to the spiral of Tillaux.
+REFERENCE = json.load(open(Path(__file__).resolve().parents[4] / 'data/raw/eye/reference/muscle-measurements.json'))
+GLOBE_RADIUS = (outer[:, 0].max() - outer[-1, 1] / 2) / 2  # mean of the equator radius and the half length
+REF_SCALE = GLOBE_RADIUS / REFERENCE['globe']['radius_mm']
+
+
+def from_reference(points):
+    return GLOBE_CENTRE + REF_SCALE * np.asarray(points, float)
+
+
+# (reference key, insertion from the limbus, tendon length): Volkmann/Fink tables via EntoKey and EyeWiki [S]
+RECTI = {
+    'medial rectus': ('medial_rectus', 5.5, 3.7),
+    'inferior rectus': ('inferior_rectus', 6.5, 5.5),
+    'superior rectus': ('superior_rectus', 7.7, 5.8),
+    'lateral rectus': ('lateral_rectus', 6.9, 8.8),
+}
+SO_DIRECT_TENDON = 10.0  # the superior oblique turns tendon this far before the trochlea [S]
+IO_TENDON = 1.5  # [S]
+TENDON_EDGE = 0.6  # the insertion thins to nothing over this length, into the sclera [M]
+TENDON_BAND = 0.45  # thickness cap of a flat tendon band lying on the globe (BodyParts3D's are ~2 mm) [M]
+RECTUS_ORIGINS = np.array([from_reference(REFERENCE['muscles'][key]['centreline_origin_to_insertion_eye_frame_mm'][0]) for key, _, _ in RECTI.values()])
+ORBIT_APEX = RECTUS_ORIGINS.mean(axis=0)  # the annulus of Zinn: the recti arise round it, the nerve runs through
+ANNULUS_RADIUS, ANNULUS_TUBE = float(np.linalg.norm(RECTUS_ORIGINS - ORBIT_APEX, axis=1).mean()), 0.35
+NERVE_REFERENCE = from_reference(REFERENCE['optic_nerve']['centreline_globe_end_to_apex_eye_frame_mm'])
+_near = int(np.argmin(np.linalg.norm(NERVE_REFERENCE - ORBIT_APEX, axis=1)))
+CANAL_DIRECTION = NERVE_REFERENCE[min(_near + 1, len(NERVE_REFERENCE) - 1)] - NERVE_REFERENCE[max(_near - 1, 0)]
+MUSCLE_COLOURS = {'extraocular muscle': (0.45, 0.08, 0.07, 1.0), 'extraocular tendon': (0.85, 0.82, 0.74, 1.0)}
+
+CZ_V = np.array([0.0, 0.0, CZ])
+
+
+def unit(v):
+    return np.asarray(v, float) / np.linalg.norm(v)
+
+
+def polar_surface(rho):
+    """The surface rho(polar angle from +z about CZ) as a function of any point's direction."""
+    def at(p):
+        d = unit(np.asarray(p, float) - CZ_V)
+        return CZ_V + float(np.interp(math.acos(np.clip(d[2], -1, 1)), al, rho)) * d
+    return at
+
+
+shell_at, retina_at = polar_surface(rho_outer), polar_surface(rho_inner)
+
+
+def surface_normal(at, p):
+    d = unit(np.asarray(p, float) - CZ_V)
+    t1 = unit(np.cross(d, [0.3, 0.9, 0.1]))
+    t2 = np.cross(d, t1)
+    e = 1e-3
+    n = unit(np.cross(at(CZ_V + d + e * t1) - at(CZ_V + d - e * t1), at(CZ_V + d + e * t2) - at(CZ_V + d - e * t2)))
+    return n if n @ d > 0 else -n
+
+
+def transported(frames_t, u0):
+    """Rotation-minimising frames: u carried along the tangents with no twist."""
+    us = [unit(u0 - (u0 @ frames_t[0]) * frames_t[0])]
+    for t in frames_t[1:]:
+        us.append(unit(us[-1] - (us[-1] @ t) * t))
+    return us
+
+
+def limit_positions(obj):
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph.update()
+    dense = obj.evaluated_get(depsgraph).to_mesh()
+    co = np.array([v.co for v in dense.vertices])
+    obj.evaluated_get(depsgraph).to_mesh_clear()
+    return co
+
+
+def graft(obj, centre, normal, n_loop, rings, cap, tube_mat, cap_mat, profile, fitted_rings=None):
+    """Cut the cage faces around centre out (a hole whose rim has n_loop = 4m vertices), then grow
+    rings[1:] from its rim and close the last ring with an m x m grid: all quads, the rim's
+    neighbours untouched. rings[j](theta, e1, e2) -> (n_loop, 3) target points; rings[0] places the
+    rim itself. cap(grid_xy) -> points. The cage is re-fitted so untouched vertices keep their surface,
+    and so the surface passes through the first fitted_rings rings (default all, cap included)."""
+    mesh = obj.data
+    held = limit_positions(obj)[: len(mesh.vertices)]
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    orig = bm.verts.layers.int.new('orig')
+    for v in bm.verts:
+        v[orig] = v.index
+    ref_face = max(bm.faces, key=lambda f: (f.calc_center_median() - Vector(centre)).length)
+    ref_normal = ref_face.normal.copy()
+    for r_sel in np.arange(0.5, 8.0, 0.02):
+        hole = {f for f in bm.faces if (f.calc_center_median() - Vector(centre)).length < r_sel}
+        edges = [e for f in hole for e in f.edges if sum(g in hole for g in e.link_faces) == 1]
+        verts = {v for e in edges for v in e.verts}
+        if len(edges) == n_loop and len(verts) == n_loop and all(sum(e in edges for e in v.link_edges) == 2 for v in verts):
+            break
+    else:
+        raise RuntimeError(f'{obj.name}: no hole with a {n_loop}-vertex rim')
+    loop, left = [edges[0].verts[0]], set(edges)
+    while len(loop) < n_loop:
+        e = next(e for e in left if loop[-1] in e.verts)
+        left.discard(e)
+        loop.append(e.other_vert(loop[-1]))
+    e1 = unit(np.cross(normal, np.cross(np.array(loop[0].co) - centre, normal)))
+    e2 = np.cross(normal, e1)
+    if (np.array(loop[1].co) - centre) @ e2 < (np.array(loop[-1].co) - centre) @ e2:
+        loop = [loop[0]] + loop[:0:-1]
+    theta = 2 * math.pi * np.arange(n_loop) / n_loop
+    pts = [f(theta, e1, e2) for f in rings]
+    inner = {v for f in hole for v in f.verts} - set(loop)
+    bmesh.ops.delete(bm, geom=list(hole), context='FACES_ONLY')
+    bmesh.ops.delete(bm, geom=list(inner), context='VERTS')
+    targets = {}
+    for v, p in zip(loop, pts[0]):
+        v.co = p
+        targets[v] = p
+    ring_verts = [loop]
+    fitted = set(loop)
+    for j, ring in enumerate(pts[1:], 1):
+        ring_verts.append([bm.verts.new(p) for p in ring])
+        for v, p in zip(ring_verts[-1], ring):
+            v[orig], targets[v] = -1, p
+            if fitted_rings is None or j < fitted_rings:
+                fitted.add(v)
+    new_faces = []
+    for lo, hi in zip(ring_verts, ring_verts[1:]):
+        for k in range(n_loop):
+            new_faces.append((bm.faces.new((lo[k], lo[(k + 1) % n_loop], hi[(k + 1) % n_loop], hi[k])), tube_mat))
+    m = n_loop // 4
+    grid, rim = disc_grid(m)
+    grid_vert = {ij: ring_verts[-1][k] for k, ij in enumerate(rim)}
+    for i in range(1, m):
+        for j in range(1, m):
+            p = cap(grid[i, j])
+            grid_vert[i, j] = bm.verts.new(p)
+            grid_vert[i, j][orig], targets[grid_vert[i, j]] = -1, p
+            if fitted_rings is None:
+                fitted.add(grid_vert[i, j])
+    for n_face, quad in enumerate(grid_faces(m, lambda i, j: grid_vert[i, j])):
+        new_faces.append((bm.faces.new(quad), cap_mat(divmod(n_face, m))))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.normal_update()
+    if ref_face.normal.dot(ref_normal) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    uv = bm.loops.layers.uv.active
+    for f, mat in new_faces:
+        f.material_index, f.smooth = mat, True
+        co = np.array([l.vert.co for l in f.loops])
+        s = profile_fraction(co, profile)
+        for l, s_at in zip(f.loops, s):
+            ang = math.atan2(l.vert.co.y, l.vert.co.x)
+            l[uv].uv = (0.5 + 0.5 * s_at * math.cos(ang), 0.5 + 0.5 * s_at * math.sin(ang))
+    bm.verts.index_update()
+    reach = np.linalg.norm(pts[0] - centre, axis=1).max() + 2.5
+    goal = np.zeros((len(bm.verts), 3))
+    movable = np.zeros(len(bm.verts), bool)
+    for v in bm.verts:
+        if v[orig] >= 0 and v not in targets:
+            goal[v.index] = held[v[orig]]
+            movable[v.index] = (np.array(v.co) - centre) @ (np.array(v.co) - centre) < reach**2
+        else:
+            goal[v.index], movable[v.index] = targets[v], v in fitted
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+    miss = fit_cage_to_surface(obj, goal, movable)
+    non_quads = sum(1 for poly in mesh.polygons if len(poly.vertices) != 4)
+    print(f'graft {obj.name}: {n_loop}-vertex rim, {len(new_faces)} new faces, cage {len(mesh.polygons)} faces, {non_quads} non-quads, misses {miss * 1000:.1f} um')
+
+
+def radius_at(table, s):
+    return float(np.interp(s, *zip(*table)))
+
+
+# The disc: centre and wall normal where the retina map puts it; the nerve leaves straight through.
+psi, phi = math.radians(DISC_PSI_DEG), math.radians(DISC_PHI_DEG)
+disc_dir = np.array([math.sin(psi) * math.cos(phi), math.sin(psi) * math.sin(phi), -math.cos(psi)])
+disc_centre = retina_at(CZ_V + disc_dir)
+disc_normal = surface_normal(retina_at, disc_centre)  # outward, into the wall
+exit_centre = shell_at(CZ_V + disc_dir)
+exit_normal = surface_normal(shell_at, exit_centre)
+
+
+def bezier_point(p0, p1, p2, p3, t):
+    t = np.asarray(t)[:, None]
+    return (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t**2 * p2 + t**3 * p3
+
+
+def nerve_path():
+    """Exit -> canal: a cubic leaving along the wall normal, plus a sideways S (the nerve is slack)."""
+    t = np.linspace(0, 1, 801)
+    chord = ORBIT_APEX - exit_centre
+    reach = np.linalg.norm(chord) / 3
+    base = bezier_point(exit_centre, exit_centre + reach * exit_normal, ORBIT_APEX - reach * unit(CANAL_DIRECTION), ORBIT_APEX, t)
+    side = unit(np.cross(chord, [0, 1, 0]) + np.cross(chord, [1, 0, 0]) * 0.5)
+    path = base + NERVE_S_BOW * np.sin(2 * math.pi * t)[:, None] * np.sin(math.pi * t)[:, None] * side
+    along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+    return path, along
+
+
+nerve_line, nerve_along = nerve_path()
+NERVE_LENGTH = float(nerve_along[-1])
+print(f'optic nerve: exit {np.round(exit_centre, 3)}, intraorbital length {NERVE_LENGTH:.1f} mm (straight {np.linalg.norm(ORBIT_APEX - exit_centre):.1f})')
+
+
+def along_nerve(s):
+    i = np.clip(np.searchsorted(nerve_along, s), 1, len(nerve_along) - 1)
+    p = np.array([np.interp(s, nerve_along, nerve_line[:, k]) for k in range(3)])
+    return p, unit(nerve_line[i] - nerve_line[i - 1])
+
+
+def nerve_rings():
+    stations = [1.0, 3.0, 5.5, 8.5, 12.0, 15.5, 19.0, 22.5, 26.0, NERVE_LENGTH - 0.35, NERVE_LENGTH]
+    frames = [along_nerve(s) for s in stations]
+    def foot(theta, e1, e2):
+        return np.array([shell_at(exit_centre + SHEATH_FOOT * (math.cos(a) * e1 + math.sin(a) * e2)) for a in theta])
+    def ring(j):
+        def at(theta, e1, e2):
+            u = transported([exit_normal] + [t for _, t in frames[: j + 1]], e1)[-1]
+            c, t = frames[j]
+            v = np.cross(t, u)
+            r = radius_at(SHEATH_RADIUS, stations[j])
+            return np.array([c + r * (math.cos(a) * u + math.sin(a) * v) for a in theta])
+        return at
+    return [foot] + [ring(j) for j in range(len(stations))], frames, stations
+
+
+def graft_nerve(shell):
+    rings, frames, stations = nerve_rings()
+    c_end, t_end = frames[-1]
+    r_end = radius_at(SHEATH_RADIUS, stations[-1])
+    held = {}
+    def last_ring(theta, e1, e2):  # remember the end frame so the cap grid lines up with the ring
+        held['u'] = transported([exit_normal] + [t for _, t in frames], e1)[-1]
+        return rings[-1](theta, e1, e2)
+    def cap(xy):
+        u = held['u']
+        return c_end + r_end * (xy[0] * u + xy[1] * np.cross(t_end, u))
+    n_mat = len(shell.data.materials)
+    add_slots(shell.data, {'optic nerve sheath': (0.9, 0.88, 0.82, 1.0), 'optic nerve': (0.95, 0.93, 0.85, 1.0)})
+    core = range(1, 3)  # the 4 x 4 cut's middle 2 x 2: the nerve inside its sheath
+    graft(shell, exit_centre, exit_normal, 16, rings[:-1] + [last_ring], cap, n_mat,
+          lambda ij: n_mat + 1 if ij[0] in core and ij[1] in core else n_mat, outer[limbus_i:], fitted_rings=2)
+
+
+def graft_cup(obj):
+    rim_r, cup_r = DISC_MAP_DIAMETER / 2, CUP_DISC_RATIO * DISC_MAP_DIAMETER / 2
+    def ring(radius, lift, on_surface=False):
+        def at(theta, e1, e2):
+            pts = [disc_centre + radius * (math.cos(a) * e1 + math.sin(a) * e2) for a in theta]
+            if on_surface:
+                return np.array([retina_at(p) for p in pts])
+            return np.array([retina_at(p) - lift * disc_normal for p in pts])
+        return at
+    held = {}
+    def cup_wall(theta, e1, e2):
+        held['e'] = e1, e2
+        return ring(cup_r, -0.75 * CUP_DEPTH)(theta, e1, e2)
+    def cap(xy):
+        e1, e2 = held['e']
+        return retina_at(disc_centre) + CUP_DEPTH * disc_normal + 0.6 * cup_r * (xy[0] * e1 + xy[1] * e2)
+    # the neuroretinal rim out to the disc's edge, raised 0.05 mm, then the cup's wall and floor
+    # (cup / disc diameter = CDR)
+    rings = [ring(1.75, 0, True), ring(rim_r, 0.05), ring(0.5 * (rim_r + cup_r), 0.03), cup_wall]
+    graft(obj, disc_centre, disc_normal, 8, rings, cap, 0, lambda ij: 0, retina)
+
+
+shell_obj = bpy.data.objects['outer shell']
+graft_nerve(shell_obj)
+graft_nerve(bpy.data.objects['outer shell ·half'])
+graft_cup(bpy.data.objects['retina'])
+graft_cup(bpy.data.objects['retina ·half'])
+
+
+OUTER_ARC = np.r_[0, np.cumsum(np.hypot(*np.diff(outer, axis=0).T))]
+
+
+def from_limbus(p):
+    """Distance behind the limbus along the outer surface's meridian, of the surface point toward p."""
+    return float(np.interp(math.acos(np.clip(unit(p - CZ_V)[2], -1, 1)), al, OUTER_ARC) - OUTER_ARC[limbus_i])
+
+
+def reference_muscle(key, insertion_from_limbus=None):
+    """Insertion -> origin: the reference centre line scaled to this globe, resampled every 0.25 mm and,
+    for a rectus, cut back to the published insertion. Returns the line, its offset into the reference
+    line, and width and thickness as functions of the distance from the (new) insertion."""
+    m = REFERENCE['muscles'][key]
+    pts = from_reference(m['centreline_origin_to_insertion_eye_frame_mm'])[::-1]
+    knots = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
+    fine = np.linspace(0, knots[-1], int(knots[-1] / 0.25) + 1)
+    line = np.stack([np.interp(fine, knots, pts[:, k]) for k in range(3)], 1)
+    trim = 0.0
+    if insertion_from_limbus is not None:
+        behind = np.array([from_limbus(p) for p in line])
+        start = int(np.argmax(behind >= insertion_from_limbus))
+        line, trim = line[start:], fine[start]
+    width = REF_SCALE * np.array(m['width_mm_along_centreline'])[::-1]
+    thick = REF_SCALE * np.array(m['thickness_mm_along_centreline'])[::-1]
+    return line, trim, knots, (lambda s: float(np.interp(s + trim, knots, width))), (lambda s: float(np.interp(s + trim, knots, thick)))
+
+
+def contact_length(line, thick_at):
+    """How far from the insertion the muscle's underside stays within 1 mm of the globe."""
+    along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+    for p, s in zip(line, along):
+        if np.linalg.norm(p - GLOBE_CENTRE) - 0.5 * thick_at(s) > np.linalg.norm(shell_at(p) - GLOBE_CENTRE) + 1.0:
+            return float(s)
+    return float(along[-1])
+
+
+def thin_tendon(s, tendon):
+    """A tendon's thickness: tapering into the sclera at the insertion, a flat band behind it."""
+    return lerp(0.08, 0.3, s / TENDON_EDGE) + lerp(0, TENDON_BAND - 0.3, s / tendon)
+
+
+def polyline_at(line, s):
+    along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+    i = int(np.clip(np.searchsorted(along, s), 1, len(along) - 1))
+    p = np.array([np.interp(s, along, line[:, k]) for k in range(3)])
+    return p, unit(line[i] - line[i - 1]), along[-1]
+
+
+def outermost(bvhs, direction):
+    """Radius (from the globe centre) of the outermost surface met along this direction."""
+    best = 0.0
+    for tree in bvhs:
+        hit = tree.ray_cast(Vector(GLOBE_CENTRE + 25 * direction), Vector(-direction), 25)
+        if hit[0] is not None:
+            best = max(best, 25 - hit[3])
+    return best
+
+
+# A muscle's cross-section: 8 cage vertices round a flat ribbon (across, up from its underside).
+SECTION_ACROSS = np.array([1, 0.55, 0, -0.55, -1, -0.55, 0, 0.55]) / 2
+SECTION_UP = np.array([0.5, 1, 1, 1, 0.5, 0, 0, 0])
+
+
+def muscle_cage(line, contact, stations, profile, below, clear):
+    """Rings of SECTION vertices along the line; on the arc of contact the underside is laid on the
+    outermost surface below (globe or an earlier muscle) plus clear[station]; off it, the underside is
+    only pushed out to that surface plus clear[station]. Ends closed by 2 x 2 grids."""
+    b = None
+    verts, faces, face_mat, rings = [], [], [], []
+    for s, lift in zip(stations, clear):
+        p, t, _ = polyline_at(line, s)
+        on_globe = s <= contact + 1e-6
+        b = surface_normal(shell_at, p) if on_globe or b is None else b
+        b = unit(b - (b @ t) * t)
+        across = np.cross(t, b)
+        w, h, _ = profile(s)
+        ring = []
+        for a, up in zip(SECTION_ACROSS * w, SECTION_UP * h):
+            base = p - 0.5 * h * b * (not on_globe) + a * across
+            d = unit(base - GLOBE_CENTRE)
+            if np.linalg.norm(base - GLOBE_CENTRE) < 19:  # near the globe: laid on (or kept above) what is below
+                floor = outermost(below, d) + MUSCLE_CLEARANCE
+                rho = floor if on_globe else max(floor, np.linalg.norm(base - GLOBE_CENTRE))
+                base = GLOBE_CENTRE + (rho + lift - MUSCLE_CLEARANCE) * d
+            ring.append(len(verts))
+            verts.append(base + up * (d if on_globe else b))
+        rings.append(ring)
+    for j, (lo, hi) in enumerate(zip(rings, rings[1:])):
+        mat = profile(0.5 * (stations[j] + stations[j + 1]))[2]
+        faces += [(lo[k], lo[(k + 1) % 8], hi[(k + 1) % 8], hi[k]) for k in range(8)]
+        face_mat += [mat] * 8
+    grid, rim = disc_grid(2)
+    for ring, mat in ((rings[0], profile(stations[0])[2]), (rings[-1], profile(stations[-1])[2])):
+        centre = len(verts)
+        verts.append(0.5 * (verts[ring[2]] + verts[ring[6]]))  # mid-thickness, on the laid underside
+        where = {ij: ring[k] for k, ij in enumerate(rim)} | {(1, 1): centre}
+        faces += grid_faces(2, lambda i, j: where[i, j])
+        face_mat += [mat] * 4
+    return np.array(verts), faces, face_mat
+
+
+def cage_mesh(name, verts, faces, face_mat, slots):
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts.tolist(), [], faces)
+    for poly, m in zip(mesh.polygons, face_mat):
+        poly.use_smooth, poly.material_index = True, m
+    add_slots(mesh, slots)
+    return mesh
+
+
+def nasal_half(verts, faces, face_mat):
+    """The section's cut: faces whose centre is nasal (x > 0), or None when nothing is left."""
+    keep = [i for i, f in enumerate(faces) if verts[list(f), 0].mean() > 1e-6]
+    if not keep:
+        return None
+    used = sorted({v for i in keep for v in faces[i]})
+    remap = {v: n for n, v in enumerate(used)}
+    return verts[used], [tuple(remap[v] for v in faces[i]) for i in keep], [face_mat[i] for i in keep]
+
+
+def bvh(obj):
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph.update()
+    return BVHTree.FromObject(obj, depsgraph)
+
+
+def clearance(obj, below):
+    """Gaps between the smooth muscle's vertices near the globe and the smooth surfaces under them
+    (negative = inside), with those vertices."""
+    co = limit_positions(obj)
+    co = co[np.linalg.norm(co - GLOBE_CENTRE, axis=1) < 16]
+    gaps = np.full(len(co), math.inf)
+    for tree in below:
+        for n, c in enumerate(co):
+            loc, normal, _, dist = tree.find_nearest(Vector(c), 3.0)
+            if loc is not None:
+                gaps[n] = min(gaps[n], (Vector(c) - loc).dot(normal))
+    close = gaps < math.inf
+    return gaps[close], co[close]
+
+
+def add_muscle(name, line, contact, stations, profile, below):
+    clear, obj = np.full(len(stations), MUSCLE_CLEARANCE), None
+    along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+    for _ in range(8):  # the smooth surface sags between cage rings: lift the rings there until it clears
+        if obj is not None:
+            mesh = obj.data
+            bpy.data.objects.remove(obj)
+            bpy.data.meshes.remove(mesh)
+        verts, faces, face_mat = muscle_cage(line, contact, stations, profile, below, clear)
+        obj = cage_object(cage_mesh(name, verts, faces, face_mat, MUSCLE_COLOURS), whole, verts, fit=False)
+        gaps, where = clearance(obj, below)
+        gap = gaps.min() if len(gaps) else math.inf
+        if gap >= 0.8 * MUSCLE_CLEARANCE:
+            break
+        at = np.array([along[np.argmin(np.linalg.norm(line - c, axis=1))] for c in where])
+        nearest = np.argmin(np.abs(stations[None, :] - at[:, None]), axis=1)
+        for k in range(len(stations)):
+            short = gaps[nearest == k]
+            if len(short) and short.min() < MUSCLE_CLEARANCE:
+                clear[k] = min(clear[k] + MUSCLE_CLEARANCE - short.min(), MUSCLE_MAX_LIFT)
+    length = polyline_at(line, 0)[2]
+    print(f'{name}: path {length:.1f} mm, arc of contact {contact:.1f} mm, smallest gap to what lies below {gap * 1000:.0f} um (rings lifted {clear.min() * 1000:.0f}-{clear.max() * 1000:.0f} um)')
+    half = nasal_half(verts, faces, face_mat)
+    if half is not None:
+        cage_object(cage_mesh(name + ' ·half', *half, MUSCLE_COLOURS), section, half[0], fit=False)
+    return obj
+
+
+def stations_along(contact, total, keys=(), arc_step=2.0, free_step=6.0):
+    free = np.linspace(contact, total, max(2, math.ceil((total - contact) / free_step) + 1))[1:]
+    leaving = contact + np.array([1.5, 3.5])  # denser where the muscle lifts off the globe
+    free = free[np.min(np.abs(free[:, None] - leaving[None, :]), axis=1) > 1.0]
+    s = np.unique(np.r_[np.linspace(0, contact, max(2, math.ceil(contact / arc_step) + 1)), leaving, free])
+    for key in keys:  # a station exactly at each key (a tendon's end, the trochlea), replacing the nearest
+        s[np.argmin(np.abs(s[1:-1] - key)) + 1] = key
+    return np.unique(s)
+
+
+def lerp(a, b, x):
+    return a + (b - a) * np.clip(x, 0, 1)
+
+
+def rectus(name):
+    key, insertion, tendon = RECTI[name]
+    line, trim, _, width, thick = reference_muscle(key, insertion)
+    contact, total = contact_length(line, thick), polyline_at(line, 0)[2]
+
+    def profile(s):  # the reference's width and thickness, a thin tendon blending into its belly
+        w, h = width(s) * lerp(0.92, 1, s / TENDON_EDGE), thick(s)
+        if s <= tendon + 2.0:
+            h = lerp(thin_tendon(s, tendon), h, (s - tendon) / 2.0)
+        return w, h, int(s <= tendon)
+    print(f'{name}: reference cut back {trim:.1f} mm to the insertion; path {total:.1f} mm vs published muscle + tendon {REFERENCE_LENGTHS[name]:.1f}')
+    return line, contact, stations_along(contact, total, (TENDON_EDGE, tendon), free_step=3.0), profile
+
+
+def superior_oblique():
+    line, _, knots, width, thick = reference_muscle('superior_oblique')
+    pts = np.array([polyline_at(line, k)[0] for k in knots])
+    turn = [math.acos(np.clip(unit(pts[i] - pts[i - 1]) @ unit(pts[i + 1] - pts[i]), -1, 1)) for i in range(1, len(pts) - 1)]
+    at_trochlea = float(knots[1 + int(np.argmax(turn))])  # the reference's sharpest turn
+    contact, total = contact_length(line, thick), polyline_at(line, 0)[2]
+    tendon_end = at_trochlea + SO_DIRECT_TENDON
+
+    def profile(s):  # a thin fanned band on the globe and under the superior rectus, a cord at the trochlea
+        w, h = width(s) * lerp(0.92, 1, s / TENDON_EDGE), thick(s)
+        if s < at_trochlea - 4.0:
+            h = min(h, thin_tendon(s, at_trochlea - 4.0))
+        return w, h, int(s <= tendon_end)
+    print(f'superior oblique: reflected tendon {at_trochlea:.1f} mm vs published 19.5, direct part {total - at_trochlea:.1f} vs 42.0')
+    keys = (TENDON_EDGE, at_trochlea - 2.0, at_trochlea, at_trochlea + 2.0, tendon_end)
+    return line, contact, stations_along(contact, total, keys, free_step=3.0), profile, polyline_at(line, at_trochlea + 1.5)
+
+
+def inferior_oblique():
+    line, _, _, width, thick = reference_muscle('inferior_oblique')
+    contact, total = contact_length(line, thick), polyline_at(line, 0)[2]
+
+    def profile(s):
+        w, h = width(s) * lerp(0.92, 1, s / TENDON_EDGE), thick(s)
+        if s <= IO_TENDON + 2.0:
+            h = lerp(thin_tendon(s, IO_TENDON), h, (s - IO_TENDON) / 2.0)
+        return w, h, int(s <= IO_TENDON)
+    print(f'inferior oblique: path {total:.1f} mm vs published 37.0')
+    return line, contact, stations_along(contact, total, (TENDON_EDGE, IO_TENDON), free_step=3.0), profile
+
+
+def torus(name, centre, axis, radius, tube, slot, segments=(16, 6)):
+    """A ring cage: segments[0] round the ring, segments[1] round its tube; no caps, all quads."""
+    nu, nv = segments
+    u = unit(np.cross(axis, [0.3, 1, 0.2]))
+    v = np.cross(axis, u)
+    verts = []
+    for i in range(nu):
+        out = math.cos(2 * math.pi * i / nu) * u + math.sin(2 * math.pi * i / nu) * v
+        verts += [centre + radius * out + tube * (math.cos(2 * math.pi * j / nv) * out + math.sin(2 * math.pi * j / nv) * axis) for j in range(nv)]
+    faces = [(i * nv + j, ((i + 1) % nu) * nv + j, ((i + 1) % nu) * nv + (j + 1) % nv, i * nv + (j + 1) % nv) for i in range(nu) for j in range(nv)]
+    verts = np.array(verts)
+    cage_object(cage_mesh(name, verts, faces, [0] * len(faces), slot), whole, verts, fit=False)
+    if verts[:, 0].min() > 0:
+        cage_object(cage_mesh(name + ' ·half', verts, faces, [0] * len(faces), slot), section, verts, fit=False)
+
+
+# Built bottom to top: a muscle is laid on the globe and on every muscle built before it (the
+# superior oblique's tendon under the superior rectus, the inferior oblique under the lateral rectus).
+REFERENCE_LENGTHS = {'medial rectus': 44.5, 'inferior rectus': 45.5, 'superior rectus': 47.6, 'lateral rectus': 49.4}  # [S]
+below = [bvh(shell_obj)]
+*so_build, (trochlea_at, trochlea_axis, _) = superior_oblique()
+for name, make in (('medial rectus', lambda: rectus('medial rectus')), ('inferior rectus', lambda: rectus('inferior rectus')),
+                   ('superior oblique', lambda: so_build), ('superior rectus', lambda: rectus('superior rectus')),
+                   ('inferior oblique', inferior_oblique), ('lateral rectus', lambda: rectus('lateral rectus'))):
+    below.append(bvh(add_muscle(name, *make(), below)))
+torus('annulus of Zinn', ORBIT_APEX, unit(CANAL_DIRECTION), ANNULUS_RADIUS, ANNULUS_TUBE, {'annulus of Zinn': (0.85, 0.82, 0.74, 1.0)})
+torus('trochlea', trochlea_at, trochlea_axis, 1.2, 0.3, {'trochlea': (0.8, 0.85, 0.9, 1.0)}, (8, 6))
+print(f'reference scale {REF_SCALE:.5f}; annulus of Zinn at {np.round(ORBIT_APEX, 2)}, radius {ANNULUS_RADIUS:.2f} mm; reference nerve passes {np.linalg.norm(NERVE_REFERENCE[_near] - ORBIT_APEX):.2f} mm from it')
 
 # Markers on the retina: fovea at the back pole (its offset from the axis is unsettled), disc nasal.
 marks = collection('marks')
@@ -521,8 +1099,14 @@ applied = bpy.data.meshes.new_from_object(shell_obj.evaluated_get(depsgraph))
 co = np.array([v.co for v in applied.vertices])
 rad = np.hypot(co[:, 0], co[:, 1])
 idx = np.array([np.argmin((shell_fine[:, 0] - r) ** 2 + (shell_fine[:, 1] - z) ** 2) for r, z in zip(rad, co[:, 2])])
-unit = co[:, :2] / np.maximum(rad, 1e-9)[:, None]
-normals = np.c_[unit * norm_rz[idx, 0:1], norm_rz[idx, 1]]
+radial = co[:, :2] / np.maximum(rad, 1e-9)[:, None]
+normals = np.c_[radial * norm_rz[idx, 0:1], norm_rz[idx, 1]]
+# The grafted nerve is no surface of revolution: it and its foot keep their own normals.
+off_profile = np.hypot(shell_fine[idx, 0] - rad, shell_fine[idx, 1] - co[:, 2])
+w = (smoothstep(SHEATH_FOOT + 0.5, SHEATH_FOOT + 2.5, np.linalg.norm(co - exit_centre, axis=1)) * (1 - smoothstep(0.05, 0.3, off_profile)))[:, None]
+own = np.array([v.normal for v in applied.vertices])
+normals = w * normals + (1 - w) * own
+normals /= np.linalg.norm(normals, axis=1, keepdims=True)
 applied.normals_split_custom_set_from_vertices(normals.tolist())
 cage = shell_obj.data
 shell_obj.data = applied

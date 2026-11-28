@@ -318,6 +318,16 @@ def material(name):
     return mat, g, out.inputs['Surface']
 
 
+def refracts(mat, g, surface):
+    """Eevee settings, which Cycles ignores. Left unlinked, Eevee's Thickness is about the object's
+    size: the ray leaves a sphere that big far behind the iris and the cornea renders opaque. 0 makes
+    the surface one interface, as each of these is. Eevee refracts once: what lies behind the cornea
+    front (its back, the lens) is not seen through it."""
+    mat.use_raytrace_refraction = True
+    g.frame = None
+    g.feed(surface.node.inputs['Thickness'], g.value('Eevee thickness: one interface', (700, -250), 0.0))
+
+
 def principled(g, label, at, albedo, roughness=0.5, ior=1.5):
     bsdf = g.add('ShaderNodeBsdfPrincipled', label, at)
     bsdf.inputs['Base Color'].default_value = (*albedo, 1)
@@ -331,7 +341,7 @@ def interface(name, ior, label):
     glass = g.add('ShaderNodeBsdfGlass', label, (500, 0))
     glass.inputs['IOR'].default_value, glass.inputs['Roughness'].default_value = ior, 0.0
     g.feed(surface, glass.outputs[0])
-    mat.use_raytrace_refraction = True
+    refracts(mat, g, surface)
     return mat
 
 
@@ -361,7 +371,7 @@ def build_materials(sclera_group, k):
     g.feed(blend.inputs[1], clear.outputs[0])
     g.feed(blend.inputs[2], tissue.outputs[0])
     g.feed(surface, blend.outputs[0])
-    mat.use_raytrace_refraction = True
+    refracts(mat, g, surface)
 
     # The cornea back's normals face the cornea (+z), the lens's face out into the aqueous.
     interface('cornea back', AQUEOUS_INDEX / CORNEA_INDEX, 'Cornea to aqueous')
@@ -435,6 +445,26 @@ def build_worlds():
         g.feed(out.inputs['Surface'], mix.outputs[0])
 
 
+def build_back_materials():
+    """The back of the globe: wet, scattering tissue. Albedos and scattering radii (mm) are plausible
+    guesses [M], not measured: nothing here is mirrored by the browser."""
+    tissues = {  # albedo, subsurface weight, radius R G B (mm), roughness
+        'extraocular muscle': ((0.35, 0.05, 0.04), 0.6, (1.2, 0.35, 0.2), 0.35),
+        'extraocular tendon': ((0.82, 0.78, 0.70), 0.4, (0.6, 0.45, 0.35), 0.3),
+        'annulus of Zinn': ((0.82, 0.78, 0.70), 0.4, (0.6, 0.45, 0.35), 0.3),
+        'trochlea': ((0.82, 0.84, 0.85), 0.5, (0.8, 0.7, 0.6), 0.25),
+        'optic nerve sheath': ((0.85, 0.82, 0.76), 0.4, (0.7, 0.5, 0.4), 0.3),
+        'optic nerve': ((0.88, 0.85, 0.74), 0.3, (0.5, 0.4, 0.3), 0.4),
+    }
+    for name, (albedo, weight, radius, roughness) in tissues.items():
+        mat, g, surface = material(name)
+        bsdf = principled(g, name, (500, 0), albedo, roughness, TEAR_INDEX)
+        bsdf.subsurface_method = 'RANDOM_WALK'
+        bsdf.inputs['Subsurface Weight'].default_value = weight
+        bsdf.inputs['Subsurface Radius'].default_value = radius
+        g.feed(surface, bsdf.outputs[0])
+
+
 def build(whole, section, marks, points):
     scene = bpy.context.scene
     rig = bpy.data.objects.new('eye frame (+y up, +z out)', None)
@@ -452,6 +482,7 @@ def build(whole, section, marks, points):
         modifier.node_group = group
     check_dilation(bpy.data.objects['iris'], k)
     build_materials(sclera_surface_group(), k)
+    build_back_materials()
     build_worlds()
 
     cam = bpy.data.objects.new('bench camera', bpy.data.cameras.new('bench camera'))
