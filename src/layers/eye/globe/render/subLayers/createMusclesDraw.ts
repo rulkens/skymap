@@ -2,6 +2,8 @@ import muscleFragmentCode from '../../../../../services/gpu/shaders/eye/muscleFr
 import pulleyFragmentCode from '../../../../../services/gpu/shaders/eye/pulleyFragment.wesl?static';
 import vertexFibreCode from '../../../../../services/gpu/shaders/eye/vertexFibre.wesl?static';
 import vertexOccludedCode from '../../../../../services/gpu/shaders/eye/vertexOccluded.wesl?static';
+import { sameNumberRecord } from '../../../../../utils/object/sameNumberRecord';
+import type { EyeDrawFlags } from '../../@types/subLayers/EyeDrawFlags';
 import type { EyeSubLayerContext } from '../../@types/subLayers/EyeSubLayerContext';
 import type { EyeSubLayerDraw } from '../../@types/subLayers/EyeSubLayerDraw';
 import { EYE_MUSCLE_BELLY_MATERIAL } from '../../data/eyeGlbNodes.constants';
@@ -23,11 +25,12 @@ const PULLEY_OCCLUSION_SLOT = 2;
  * blends one into the other (shaders/eye/muscleFragment.wesl), their insertions melted into the
  * sclera (`tendonMelt`, which keeps the vertex order the occlusion follows), and the trochlea and
  * annulus, which carry no uv, as plain fibrous connective tissue (pulleyFragment.wesl). All
- * dimmed by their baked occlusion. */
+ * dimmed by their baked occlusion. A draw's `muscleLook` sets the muscle fragment's overrides. */
 export function createMusclesDraw({
   device,
   geometry,
   pipeline,
+  pipelineAsync,
   uploadMesh,
 }: EyeSubLayerContext): EyeSubLayerDraw {
   const surfaces = geometry.surfaces.muscles;
@@ -47,13 +50,36 @@ export function createMusclesDraw({
     muscleMesh && uploadVertexBuffer(device, 'eye-muscles-occlusion', surfaceOcclusion(muscles));
   const pulleyOcclusion =
     pulleyMesh && uploadVertexBuffer(device, 'eye-pulleys-occlusion', surfaceOcclusion(pulleys));
-  const musclePipeline =
+  const muscleVariant = { fibres: true, melt: true, occluded: true };
+  let musclePipeline =
     muscleMesh &&
-    pipeline('eye-muscles', muscleFragmentCode, undefined, 'back', vertexFibreCode, {
-      fibres: true,
-      melt: true,
-      occluded: true,
-    });
+    pipeline('eye-muscles', muscleFragmentCode, undefined, 'back', vertexFibreCode, muscleVariant);
+  // A new look compiles in the background while the old one draws; one compile at a time, and when
+  // it lands the latest wanted look starts next, so a slider drag costs at most one in flight.
+  let wanted: EyeDrawFlags['muscleLook'];
+  let tried: EyeDrawFlags['muscleLook'];
+  let compiling = false;
+  const compile = (): void => {
+    const look = wanted;
+    tried = look;
+    compiling = true;
+    pipelineAsync(
+      'eye-muscles',
+      muscleFragmentCode,
+      { ...look },
+      'back',
+      vertexFibreCode,
+      muscleVariant,
+    )
+      .then((built) => {
+        musclePipeline = built;
+      })
+      .catch((error: unknown) => console.error('eye-muscles: look rebuild failed', error))
+      .finally(() => {
+        compiling = false;
+        if (!sameNumberRecord(wanted, tried)) compile();
+      });
+  };
   const pulleyPipeline =
     pulleyMesh &&
     pipeline('eye-pulleys', pulleyFragmentCode, undefined, 'back', vertexOccludedCode, {
@@ -61,7 +87,11 @@ export function createMusclesDraw({
     });
   const meshes = [muscleMesh, pulleyMesh].filter((mesh) => mesh !== null);
   return {
-    draw(pass) {
+    draw(pass, { muscleLook }) {
+      if (muscleMesh && muscleLook !== undefined && !sameNumberRecord(muscleLook, wanted)) {
+        wanted = muscleLook;
+        if (!compiling) compile();
+      }
       if (muscleMesh && musclePipeline && fibreBuffer && meltBuffer && muscleOcclusion) {
         pass.setVertexBuffer(FIBRE_SLOT, fibreBuffer);
         pass.setVertexBuffer(MELT_SLOT, meltBuffer);
@@ -75,6 +105,7 @@ export function createMusclesDraw({
     },
     meshes,
     twoSided: false,
+    loading: () => compiling,
     destroy() {
       fibreBuffer?.destroy();
       meltBuffer?.destroy();

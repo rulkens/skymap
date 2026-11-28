@@ -1,8 +1,8 @@
 /** ParamPanelContainer — store boundary for the parameter panel; hidden by `ui=0`. */
 import { memo, useCallback, type ReactNode } from 'react';
-import type { ParamActionName } from '../../../../@types/params/ParamActionName';
+import type { ActionParam } from '../../../../@types/params/ActionParam';
 import type { ParamId } from '../../../../@types/params/ParamId';
-import { resetCamera, setParam } from '../../../state/params/paramsSlice';
+import { resetCamera, resetGroup, setParam } from '../../../state/params/paramsSlice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import ParamPanel from '../../params/ParamPanel/ParamPanel';
 
@@ -14,8 +14,9 @@ function ParamPanelContainer(): ReactNode {
     [dispatch],
   );
   const onAction = useCallback(
-    (action: ParamActionName) => {
+    ({ action, group }: ActionParam) => {
       if (action === 'resetCamera') dispatch(resetCamera());
+      else if (action === 'resetGroup' && group !== undefined) dispatch(resetGroup(group));
     },
     [dispatch],
   );

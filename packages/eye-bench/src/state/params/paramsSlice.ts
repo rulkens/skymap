@@ -1,10 +1,12 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { ParamId } from '../../../@types/params/ParamId';
+import type { ParamGroup } from '../../../@types/params/ParamGroup';
 import type { ParamValues } from '../../../@types/params/ParamValues';
 import type { SliderParam } from '../../../@types/params/SliderParam';
 import type { ValueParam } from '../../../@types/params/ValueParam';
 import { orbitDragDelta } from '../../../../../tools/utils/camera/orbitDragDelta';
 import { ORBIT_RAD_PER_PX, PAN_PER_DIST_PX } from '../../data/eyeBench.constants';
+import { EYE_PARAMS } from '../../params/data/eyeParams.constant';
 import { clampParamValue } from '../../params/utils/clampParamValue';
 import { defaultParamValues } from '../../params/utils/defaultParamValues';
 import { paramOf } from '../../params/utils/paramOf';
@@ -87,7 +89,17 @@ export const paramsSlice = createSlice({
       const defaults = defaultParamValues();
       for (const id of CAMERA_IDS) state.values[id] = defaults[id];
     },
+    /** Every row of a panel group back to its default. */
+    resetGroup: (state, action: PayloadAction<ParamGroup>) => {
+      const defaults = defaultParamValues();
+      for (const param of EYE_PARAMS) {
+        if ('group' in param && param.group === action.payload) {
+          state.values[param.id] = defaults[param.id];
+        }
+      }
+    },
   },
 });
 
-export const { setParam, setMeasured, orbitBy, panBy, zoomBy, resetCamera } = paramsSlice.actions;
+export const { setParam, setMeasured, orbitBy, panBy, zoomBy, resetCamera, resetGroup } =
+  paramsSlice.actions;

@@ -8,10 +8,11 @@ import { delay, select, takeLatest } from 'typed-redux-saga';
 import type { RootState } from '../../../@types/store/RootState';
 import { URL_SYNC_DEBOUNCE_MS } from '../../data/eyeBench.constants';
 import { paramsSearch } from '../../params/utils/paramsSearch';
-import { orbitBy, panBy, resetCamera, setParam, zoomBy } from '../params/paramsSlice';
+import { orbitBy, panBy, resetCamera, resetGroup, setParam, zoomBy } from '../params/paramsSlice';
 
 export function* watchUrlSyncSaga() {
-  yield* takeLatest(isAnyOf(setParam, orbitBy, panBy, zoomBy, resetCamera), function* () {
+  const edits = isAnyOf(setParam, orbitBy, panBy, zoomBy, resetCamera, resetGroup);
+  yield* takeLatest(edits, function* () {
     yield* delay(URL_SYNC_DEBOUNCE_MS);
     const values = yield* select((s: RootState) => s.params.values);
     const search = paramsSearch(values);

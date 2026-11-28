@@ -1,3 +1,4 @@
+import type { MuscleOverride } from './MuscleOverride';
 import type { ParamBase } from './ParamBase';
 
 /** A number the panel edits with a slider. `min`, `max`, `step` and `format` are the fields of the
@@ -12,4 +13,6 @@ export type SliderParam = ParamBase & {
   readonly unit: string;
   /** Decimals the pill and the link keep. */
   readonly decimals: number;
+  /** The muscle look constant it tunes (`muscleLookOf`); its default must make the shader's. */
+  readonly muscleOverride?: MuscleOverride;
 };

@@ -117,7 +117,9 @@ FASCICLE_SHADE_SPREAD = 0.15
 # Random-walk radius, R G B mm: the belly's diffusion length [S: Bergmann 2021, Jacques 2013], the
 # tendon's the sclera's; Cycles carries the light itself, so the shader's curvature and groove
 # share have no twin here.
-BELLY_DIFFUSION_MM = (3.0, 0.6, 0.6)
+BELLY_DIFFUSION_R_MM = 3.0
+BELLY_DIFFUSION_GB_MM = 0.6
+BELLY_DIFFUSION_MM = (BELLY_DIFFUSION_R_MM, BELLY_DIFFUSION_GB_MM, BELLY_DIFFUSION_GB_MM)
 FASCICLES_ROUND = 30.0
 BUNDLES_ROUND = 160.0
 TENDON_FIBRES_ROUND = 60.0
@@ -148,7 +150,10 @@ RUN_SHARE_MIN = 0.5
 SHADE_MEET = (0.2, 0.5)
 # The wet film's one lobe, narrow and everywhere, water's F0 (the tissue's own reflection under water
 # dropped); the film keeps FILM_RELIEF_SHARE of the relief, and the sheath under it undulates gently.
-BELLY_SURFACE = (0.08, 0.021, 0.0, 0.1)  # lobe (rad), F0, film, anisotropy
+BELLY_LOBE_RAD = 0.08
+BELLY_F0 = 0.021
+BELLY_ANISOTROPY = 0.1
+BELLY_SURFACE = (BELLY_LOBE_RAD, BELLY_F0, 0.0, BELLY_ANISOTROPY)  # lobe (rad), F0, film, anisotropy
 TENDON_SURFACE = (0.1, 0.021, 0.0, 0.3)
 FILM_RELIEF_SHARE = 0.5
 SHEATH_WAVE_MM = 2.5
@@ -156,7 +161,9 @@ SHEATH_WAVE_RELIEF_MM = 0.12
 # Fascia veil: mix(belly, veil, 1 − exp(−depth)), not grown by the view's slant (that reads as velvet), depth
 # following each fascicle's shade: bands along the fibres, not blotches.
 VEIL_ALBEDO = (0.72, 0.36, 0.40)
-VEIL_DEPTH = (0.1, 0.5)
+VEIL_DEPTH_MIN = 0.1
+VEIL_DEPTH_MAX = 0.5
+VEIL_DEPTH = (VEIL_DEPTH_MIN, VEIL_DEPTH_MAX)
 # The insertion melts into the sclera (tendonMelt.ts): over 4 mm along the midline (or up to a shorter
 # tendon's belly), the tendon's side edges wherever it lies on the globe, where its column (a face vertex
 # and the underside one under it) lies on the globe, the gap under it gathered per 0.5 mm along, 16

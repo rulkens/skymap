@@ -39,10 +39,10 @@ const python = (source: string, name: string): number[] => {
   return captured.split(',').map(Number);
 };
 
-/** The numbers of a WESL `const NAME: f32 = x;`, `const NAME = vecN<f32>(…);` or `radians(deg)` (in degrees). */
+/** The numbers of a WESL `const NAME: f32 = x;` (or `override`), `const NAME = vecN<f32>(…);` or `radians(deg)` (in degrees). */
 const wesl = (source: string, name: string): number[] => {
   const captured = new RegExp(
-    `const ${name}(?:: f32)? = (?:vec[234]<f32>\\(|radians\\()?([-0-9., ]+)\\)?;`,
+    `(?:const|override) ${name}(?:: f32)? = (?:vec[234]<f32>\\(|radians\\()?([-0-9., ]+)\\)?;`,
   ).exec(source)?.[1];
   if (captured === undefined) throw new Error(`no WESL constant ${name}`);
   return captured.split(',').map(Number);
@@ -119,9 +119,12 @@ const MATERIAL_TWINS: ReadonlyArray<
       'JUNCTION_BLEND_MM',
       'SHARE_NOISE_MM',
       'SHARE_NOISE_SPAN',
-      'BELLY_SURFACE',
+      'BELLY_LOBE_RAD',
+      'BELLY_F0',
+      'BELLY_ANISOTROPY',
       'TENDON_SURFACE',
-      'BELLY_DIFFUSION_MM',
+      'BELLY_DIFFUSION_R_MM',
+      'BELLY_DIFFUSION_GB_MM',
       'RIDGE_DEPTH',
       'RIDGE_SKEW',
       'STRIA_COUNT_SPREAD',
@@ -135,7 +138,8 @@ const MATERIAL_TWINS: ReadonlyArray<
       'SHEATH_WAVE_RELIEF_MM',
       'GROOVE_OCCLUSION',
       'VEIL_ALBEDO',
-      'VEIL_DEPTH',
+      'VEIL_DEPTH_MIN',
+      'VEIL_DEPTH_MAX',
     ],
   ],
   [

@@ -124,67 +124,71 @@ export function createEyeRenderer(
     label: 'eye-pipeline-layout',
     bindGroupLayouts: [bindGroupLayout],
   });
-  const pipelineFor = (
+  const descriptorFor = (
     label: string,
     fragmentCode: string,
     constants?: Record<string, number>,
     cullMode: GPUCullMode = 'back',
     ownVertexCode?: string,
     variant: EyePipelineVariant = {},
-  ): GPURenderPipeline =>
-    device.createRenderPipeline({
-      label,
-      layout: variant.ownGroup
-        ? device.createPipelineLayout({
-            label: `${label}-layout`,
-            bindGroupLayouts: [bindGroupLayout, variant.ownGroup],
-          })
-        : layout,
-      vertex: {
-        module:
-          ownVertexCode === undefined
-            ? vertexModule
-            : createShaderModuleWithDevLog(device, ownVertexCode, `${label}-vertex`),
-        entryPoint: 'vs',
-        buffers: [
-          ...(variant.fibres ? [0, 1, 2] : [0, 1]).map((location) => ({
-            arrayStride: VEC3_BYTES,
-            attributes: [{ shaderLocation: location, offset: 0, format: 'float32x3' as const }],
-          })),
-          ...(variant.melt
-            ? [
-                {
-                  arrayStride: F32_BYTES,
-                  attributes: [{ shaderLocation: 3, offset: 0, format: 'float32' as const }],
-                },
-              ]
-            : []),
-          ...(variant.occluded
-            ? [
-                {
-                  arrayStride: VEC2_BYTES,
-                  attributes: [{ shaderLocation: 4, offset: 0, format: 'float32x2' as const }],
-                },
-              ]
-            : []),
-        ],
-      },
-      fragment: {
-        module: createShaderModuleWithDevLog(device, fragmentCode, label),
-        entryPoint: 'fs',
-        ...(constants && { constants }),
-        targets: [
-          { format: options.colorFormat, ...(variant.blended && { blend: PREMULTIPLIED_OVER }) },
-        ],
-      },
-      primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode },
-      depthStencil: {
-        format: options.depthFormat,
-        depthWriteEnabled: !variant.blended,
-        depthCompare: resolveDepthCompare('nearer', options.reversedZ),
-      },
-      multisample: { count: options.sampleCount },
-    });
+  ): GPURenderPipelineDescriptor => ({
+    label,
+    layout: variant.ownGroup
+      ? device.createPipelineLayout({
+          label: `${label}-layout`,
+          bindGroupLayouts: [bindGroupLayout, variant.ownGroup],
+        })
+      : layout,
+    vertex: {
+      module:
+        ownVertexCode === undefined
+          ? vertexModule
+          : createShaderModuleWithDevLog(device, ownVertexCode, `${label}-vertex`),
+      entryPoint: 'vs',
+      buffers: [
+        ...(variant.fibres ? [0, 1, 2] : [0, 1]).map((location) => ({
+          arrayStride: VEC3_BYTES,
+          attributes: [{ shaderLocation: location, offset: 0, format: 'float32x3' as const }],
+        })),
+        ...(variant.melt
+          ? [
+              {
+                arrayStride: F32_BYTES,
+                attributes: [{ shaderLocation: 3, offset: 0, format: 'float32' as const }],
+              },
+            ]
+          : []),
+        ...(variant.occluded
+          ? [
+              {
+                arrayStride: VEC2_BYTES,
+                attributes: [{ shaderLocation: 4, offset: 0, format: 'float32x2' as const }],
+              },
+            ]
+          : []),
+      ],
+    },
+    fragment: {
+      module: createShaderModuleWithDevLog(device, fragmentCode, label),
+      entryPoint: 'fs',
+      ...(constants && { constants }),
+      targets: [
+        { format: options.colorFormat, ...(variant.blended && { blend: PREMULTIPLIED_OVER }) },
+      ],
+    },
+    primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode },
+    depthStencil: {
+      format: options.depthFormat,
+      depthWriteEnabled: !variant.blended,
+      depthCompare: resolveDepthCompare('nearer', options.reversedZ),
+    },
+    multisample: { count: options.sampleCount },
+  });
+  const pipelineFor = (...args: Parameters<typeof descriptorFor>): GPURenderPipeline =>
+    device.createRenderPipeline(descriptorFor(...args));
+  const pipelineAsyncFor = (
+    ...args: Parameters<typeof descriptorFor>
+  ): Promise<GPURenderPipeline> => device.createRenderPipelineAsync(descriptorFor(...args));
   const upload = (label: string, data: Float32Array | Uint32Array, usage: number): GPUBuffer => {
     const buffer = device.createBuffer({
       label,
@@ -211,6 +215,7 @@ export function createEyeRenderer(
       retinaOct,
       nerveSheathChart,
       pipeline: pipelineFor,
+      pipelineAsync: pipelineAsyncFor,
       uploadMesh: meshOf,
     }),
   }));
@@ -432,7 +437,7 @@ export function createEyeRenderer(
       device.queue.writeBuffer(uniformBuffer, 0, uniforms);
       pass.setBindGroup(0, bindGroup);
       const drawn = subLayers.filter(({ id }) => flags.subLayers[id]);
-      for (const { draw } of drawn) if (!draw.blended) draw.draw(pass, flags.subLayers);
+      for (const { draw } of drawn) if (!draw.blended) draw.draw(pass, flags);
       const cut = clipPlane[0] !== 0 || clipPlane[1] !== 0 || clipPlane[2] !== 0;
       const walls = cut
         ? drawn.filter(({ draw }) => !draw.twoSided).flatMap(({ draw }) => draw.meshes)
@@ -441,7 +446,7 @@ export function createEyeRenderer(
       if (cut) cutFace.drawOpaque(pass, flags.subLayers);
       // The cornea's inside is the farthest clear surface on any ray through the cut: first.
       for (const mesh of walls) drawEyeMesh(pass, innerWallClearPipeline, mesh);
-      for (const { draw } of drawn) if (draw.blended) draw.draw(pass, flags.subLayers);
+      for (const { draw } of drawn) if (draw.blended) draw.draw(pass, flags);
       if (cut) cutFace.drawClear(pass);
     },
     loading: () => subLayers.some(({ draw }) => draw.loading?.() ?? false),

@@ -9,6 +9,10 @@ export const EYE_EXTENT_MM = 40;
 /** How far the cut slides from the eye centre along its axis: just past the globe's 12.25 mm. */
 export const BENCH_CUT_REACH_MM = 13;
 
+/** A rectus belly's girth, mm (muscleFragment.wesl: fascicles ~0.8 mm wide, 30 round): turns the
+ * Muscle section's widths into the shader's counts round the section. */
+export const MUSCLE_SECTION_ROUND_MM = 24;
+
 /** How far a pan may carry the orbit target from the eye centre, per axis. */
 export const BENCH_PAN_LIMIT_MM = 30;
 /** From 0.5 mm off the orbit target (the retina's 0.3 mm section then fills the view) to 300 mm. */

@@ -39,7 +39,7 @@ export function createRetinaDraw({
   );
   const mesh = uploadMesh('eye-retina', mergeMeshParts(surfaces));
   return {
-    draw(pass, subLayers) {
+    draw(pass, { subLayers }) {
       drawEyeMesh(pass, subLayers.retinaLayers ? holed : whole, mesh);
     },
     meshes: [mesh],

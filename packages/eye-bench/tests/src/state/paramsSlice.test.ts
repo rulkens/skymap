@@ -11,6 +11,7 @@ import {
   panBy,
   paramsSlice,
   resetCamera,
+  resetGroup,
   setMeasured,
   setParam,
   zoomBy,
@@ -70,6 +71,14 @@ describe('paramsSlice camera', () => {
     const reset = reduce({ values: edited }, resetCamera());
     expect(reset.yawDeg).toBe(0);
     expect(reset.pupilRadiusMm).toBe(3);
+  });
+
+  it('resets one panel group and nothing else, not even its section’s other groups', () => {
+    const groove = reduce(start(), setParam({ id: 'muscleGrooveDepthMm', value: 0.1 }));
+    const edited = reduce({ values: groove }, setParam({ id: 'muscleGlossLobeRad', value: 0.2 }));
+    const reset = reduce({ values: edited }, resetGroup('Fascicles (low)'));
+    expect(reset.muscleGrooveDepthMm).toBe(0.05);
+    expect(reset.muscleGlossLobeRad).toBe(0.2);
   });
 });
 

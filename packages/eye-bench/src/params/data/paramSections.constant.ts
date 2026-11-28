@@ -6,6 +6,7 @@ export const PARAM_SECTIONS: readonly ParamSection[] = [
   'Model',
   'Cut',
   'Lighting',
+  'Muscle',
   'Camera',
   'Passes',
 ];

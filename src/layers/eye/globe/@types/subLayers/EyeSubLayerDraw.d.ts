@@ -3,8 +3,9 @@ import type { EyeDrawFlags } from './EyeDrawFlags';
 
 /** One sub-layer's GPU side: records its meshes into the eye's pass, and frees them. */
 export type EyeSubLayerDraw = {
-  /** `subLayers` is what else this draw includes: a sub-layer may make room for another's. */
-  readonly draw: (pass: GPURenderPassEncoder, subLayers: EyeDrawFlags['subLayers']) => void;
+  /** `flags` is the whole draw's: its `subLayers` say what else it includes (a sub-layer may make
+   * room for another's). */
+  readonly draw: (pass: GPURenderPassEncoder, flags: EyeDrawFlags) => void;
   readonly meshes: readonly EyeGpuMesh[];
   /** Its own draw shades both faces, so a cut's dark inner-wall pass skips its meshes; otherwise
    * the renderer draws their back faces again as inner walls while a cut is active. */

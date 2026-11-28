@@ -14,6 +14,7 @@ import { createInputAggregator } from '../../../../../tools/utils/input/createIn
 import { FRAME_SMOOTHING, MEASURE_PUSH_INTERVAL_MS } from '../../data/eyeBench.constants';
 import { applyInputSteps } from '../../input/applyInputSteps';
 import { cutPlaneOf } from '../../params/utils/cutPlaneOf';
+import { muscleLookOf } from '../../params/utils/muscleLookOf';
 import { poseOf } from '../../params/utils/poseOf';
 import { subLayerFlagsOf } from '../../params/utils/subLayerFlagsOf';
 import { drawEyeFrame } from '../../render/drawEyeFrame';
@@ -67,6 +68,7 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
           clipPlane: cutPlaneOf(values),
           cutEdge: values.cutEdge as EyeDrawFlags['cutEdge'],
           refraction: values.refraction === true,
+          muscleLook: muscleLookOf(values),
         },
         values.labels === true,
         values.exposureEv as number,
