@@ -6,12 +6,14 @@ frame's straight crop; top clean, bottom with the limit dotted), -model-vs-photo
 region: photo | the look model's re-render of the real graph | difference), -graph (real vessels
 and grown ones by kind), -wrapped (the map on the ellipsoid from the lens), -periphery, -statistics
 (real vs grown), the material's -params, -relit-white|warm|cool, -seam-relit, -refit-vs-photo and
--illumination, the relief's -height, -grazing, -relief-crops and -profile, and -unchanged.
+-illumination, the relief's -height, -grazing, -relief-crops and -profile, -unchanged and
+-disc-before-after (the disc at true exposure against an earlier material).
 """
 import math
 
 import numpy as np
 from PIL import Image, ImageDraw
+from scipy import ndimage
 
 import growRetinaVessels
 import retinaMaterial
@@ -174,8 +176,9 @@ def relit(encoded, relief8, decode, constants, light=(1.0, 1.0, 1.0)):
 
 def refit_rms(encoded, relief8, decode, constants, m):
     """The photo against the decoded material re-lit by the photo's own flash (photo / albedo per
-    texel), relative rms per channel on the full-weight region: all texels, vessel texels only."""
-    full = m.weight > 0.999
+    texel), relative rms per channel on the full-weight region: all texels, vessel texels only. The
+    rebuilt red (m.rebuilt) is left out: there the photo is clipped, the material is not."""
+    full = (m.weight > 0.999) & (m.rebuilt == 0)
     render = m.rgb[full] / np.maximum(m.albedo[full], 1e-9) * relit(encoded[full], relief8[full], decode, constants)
     rms = lambda sel: np.round(np.sqrt(((render - m.rgb[full])[sel] ** 2).mean(0)) / m.rgb[full][sel].mean(0), 4).tolist()
     return dict(all=rms(slice(None)), vesselTexels=rms(encoded[full][:, 3] > 0))
@@ -335,6 +338,37 @@ def unchanged(path, rgba8, m, backup):
     Image.fromarray(show).resize((1024, 1024), Image.NEAREST).save(path, quality=92)
     return dict(fullWeightTexels=int(full.sum()), fullWeightTexelsChanged=int((full & differs).sum()),
                 fadeBandTexels=int(((m.weight > 0) & ~full).sum()))
+
+
+def disc_exposure(path, encoded, relief8, decode, constants, m, before, panel=512):
+    """The disc at true exposure, white light, before | after the rebuilt red: top at the gain that
+    puts the background albedo (ALBEDO_ANCHOR) at 18 % grey, bottom at a quarter of it (unclipped
+    hue, edges). before = (old material, old decode). Returns G > R shares and the outside check."""
+    gain = 0.18 / float(retinaMaterial.ALBEDO_ANCHOR @ [0.2126, 0.7152, 0.0722])
+    half = int(1.6 * m.disc_r_px)
+    box = np.s_[int(m.dy) - half:int(m.dy) + half, int(m.dx) - half:int(m.dx) + half]
+    rows = []
+    for g in (gain, gain / 4):
+        cells = [to_srgb(np.clip(g * relit(mat[box], relief8[box], dec, constants), 0, 1)) for mat, dec in (before, (encoded, decode))]
+        rows.append(np.hstack([np.asarray(Image.fromarray(np.round(c * 255).astype(np.uint8)).resize((panel, panel), Image.LANCZOS)) for c in cells]))
+    sheet = Image.fromarray(np.vstack(rows))
+    draw = ImageDraw.Draw(sheet)
+    for i, label in enumerate((f'before, gain {gain:.2f} (background 18 % grey)', f'after, gain {gain:.2f}', f'before, gain {gain / 4:.2f}', f'after, gain {gain / 4:.2f}')):
+        draw.text((panel * (i % 2) + 6, panel * (i // 2) + 6), label, fill=(255, 255, 255))
+    sheet.save(path, quality=92)
+    gy, gx = np.mgrid[:m.size, :m.size]
+    disc = np.hypot(gx - m.dx, gy - m.dy) < m.disc_r_px
+    old, new = (retinaMaterial.decode(mat, relief8, dec)[0] for mat, dec in (before, (encoded, decode)))
+    redone = np.round(to_srgb(np.clip(old / decode['albedoScale'], 0, 1)) * 255).astype(int)
+    off = np.abs(redone - encoded[..., :3]).max(-1)
+    outside = m.rebuilt == 0
+    # Vessel texels near the disc may move: their albedo is inpainted from around them (compose).
+    moved = outside & (off > 1)
+    away = ndimage.distance_transform_edt(outside)[moved]
+    return dict(gain=round(gain, 3), discGreaterGThanR=[round(float((a[disc][:, 1] > a[disc][:, 0]).mean()), 3) for a in (old, new)],
+                outsideTexels=int(outside.sum()), outsideOver1Lsb=int(away.size), outsideOver1LsbVessel=int((encoded[..., 3][moved] > 0).sum()),
+                outsideMaxLsb=int(off[outside].max()),
+                outsideOver1LsbMaxTexelsAway=round(float(away.max()), 1) if away.size else 0, alphaChanged=int((before[0][..., 3] != encoded[..., 3]).sum()))
 
 
 def periphery(path, full, size, az_deg=135.0, psi_deg=(75.0, 108.0)):

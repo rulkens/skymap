@@ -11,8 +11,9 @@ its off-plane residual is 12% rms (log), half of it the flash's colour, the rest
 import math
 
 import numpy as np
+from scipy import ndimage
 
-from retinaMapGeometry import to_linear, to_srgb
+from retinaMapGeometry import blur, push_pull, to_linear, to_srgb
 
 # Mean background reflectance per band, R ~590-680, G ~500-580, B ~420-500 nm [assumption]: inside
 # van Norren & Tiemeijer 1986 (Vision Res. 26:313; 0.1% at 419 nm, 10% at 711 nm); plausible
@@ -24,6 +25,10 @@ ALBEDO_ANCHOR = np.array([0.06, 0.015, 0.008])
 ILLUMINATION_DEGREE = 6
 # Source bytes at or above this are clipped (2% of R, none of G or B): not background evidence.
 CLIP_BYTE = 250
+# Clipped R (the disc) rebuilt from G and B: the local R/G, R/B of unclipped vessel-free pixels
+# UNCLIP_RIM_PX from the clip (not nearer: JPEG ringing), smoothed over UNCLIP_SMOOTH_PX, filled
+# inward coarse to fine, blended over UNCLIP_FEATHER_PX outside the clip (photo pixels).
+UNCLIP_RIM_PX, UNCLIP_SMOOTH_PX, UNCLIP_FEATHER_PX = (2.0, 16.0), 8.0, 3.0
 # Vessel absorbance (G) above this is a vessel texel; the blood shapes use the wide ones.
 VESSEL_MIN, SHAPE_MIN = 0.01, 0.15
 # Encoding: d scaled to this percentile; albedo to its maximum (the disc), sRGB-coded so G/B keep steps.
@@ -41,6 +46,23 @@ def flash(photo, background, u, v):
     coef = np.linalg.lstsq(monomials(u[background], v[background]), log[background], rcond=None)[0]
     field = np.exp(monomials(u, v) @ coef)
     return (field * np.median(photo[background] / field[background], 0) / ALBEDO_ANCHOR).astype(np.float32)
+
+
+def unclip_red(albedo, clipped, sources):
+    """(albedo with R rebuilt where `clipped`, rebuilt share per pixel, R/G and R/B used, source
+    pixels): there the measured R is a lower bound, G and B are not. R = the lower of G x R/G and
+    B x R/B, local ratios of the unclipped `sources` near the clip, never below the measured R;
+    the lower, as the cup's higher B/G (it is whiter) would turn R/B into more red than the rim has."""
+    dist = ndimage.distance_transform_edt(~clipped)
+    source = sources & (dist > UNCLIP_RIM_PX[0]) & (dist <= UNCLIP_RIM_PX[1])
+    log_ratio = np.log(np.maximum(albedo[..., :1], 1e-6) / np.maximum(albedo[..., 1:], 1e-6))
+    weight = blur(source.astype(np.float32), UNCLIP_SMOOTH_PX)
+    ratio = push_pull(blur(log_ratio * source[..., None], UNCLIP_SMOOTH_PX), weight)
+    estimate = np.exp((np.log(np.maximum(albedo[..., 1:], 1e-6)) + ratio).min(-1))
+    share = np.clip((UNCLIP_FEATHER_PX + 1 - dist) / UNCLIP_FEATHER_PX, 0, 1).astype(np.float32)
+    out = albedo.copy()
+    out[..., 0] += share * np.maximum(estimate - albedo[..., 0], 0)
+    return out, share, np.exp(ratio).astype(np.float32), source
 
 
 def vessels(rgb, background, artery, vein, real):

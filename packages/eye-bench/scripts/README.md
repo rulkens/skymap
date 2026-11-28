@@ -146,7 +146,8 @@ position, not mesh UVs. 4096 texels across puts 0.019 mm in a texel at the front
 #    URL: https://www5.cs.fau.de/fileadmin/research/datasets/fundus-images/<file>; see src/hrf/SOURCE.md
 #    and the OCTA-500 labels for the relief: data/raw/eye/octa500/extracted/Label/ (GT_Layers, GT_LargeVessel; NOTES.md there)
 # 2. build (about 90 s; numpy, Pillow, scipy, scikit-image; matplotlib for the statistics and relief proofs)
-python3 -I packages/eye-bench/scripts/buildRetinaMap.py --proofs <dir> [--proof-prefix P] [--seed S] [--baseline <old retina_disc.png>]
+python3 -I packages/eye-bench/scripts/buildRetinaMap.py --proofs <dir> [--proof-prefix P] [--seed S] [--baseline <old retina_disc.png>] \
+  [--baseline-material <old retina_material.png, its retina_disc.json beside it>]
 ```
 
 One real photograph, HRF `03_h`: a healthy **right** eye, matching the model, which puts the disc at +x (nasal); the photo is not
@@ -161,7 +162,7 @@ statistics and says so (`retina_disc.json`, `retina_vessels.json`).
 | `retinaVesselLook.py` | how a vessel looks in this photo (median cross-section per kind and width), measured, then drawn |
 | `growRetinaVessels.py` | the vessels the data limit cuts, grown on to the ora by space colonisation, at the measured density |
 | `retinaFundusTexture.py` | the photo's mottling, measured (spectrum, colour covariance) and synthesised as random-phase texture |
-| `retinaMaterial.py` | the material: the photo's flash divided out per channel, vessel optical depth and oxygenation; encode / decode |
+| `retinaMaterial.py` | the material: the photo's flash divided out per channel, the disc's clipped red rebuilt, vessel optical depth and oxygenation; encode / decode |
 | `retinaRelief.py` | the inner surface's relief: an OCT's foveal pit and ridges over the larger vessels, height and normals |
 | `retinaMapProofs.py` | the `--proofs` images |
 
@@ -221,15 +222,26 @@ height = (relief.a * 255 - heightZero) * heightStepUm    // um, + toward the vit
 channel (a degree-6 log-polynomial over the image circle, fitted on vessel-free background with the macula, the disc and clipped
 pixels left out), so the camera's colour cast and chromatic vignetting go, then scaled so the background's median is the anchor.
 The surround is composed in albedo, so the photographed region leaves no footprint under any light (proofs `-relit-white|warm|cool`,
-`-seam-relit`). Re-lit by its own flash the material gives back the photo to 2.0 / 2.2 / 6.1 % rms (R G B; vessel texels
-4.9 / 6.4 / 16 %, the one-parameter vessel model); edge ring to fill 2-5° outside, per 45° sector: R 0.97-1.01, G 0.93-1.05, B 0.97-1.06.
+`-seam-relit`). Re-lit by its own flash the material gives back the photo to 1.1 / 1.8 / 4.0 % rms (R G B; vessel texels
+2.7 / 4.5 / 11 %, the one-parameter vessel model), the rebuilt disc left out (there the photo is clipped); edge ring to fill 2-5°
+outside, per 45° sector: R 0.97-1.01, G 0.93-1.05, B 0.97-1.06.
+
+**Disc red, rebuilt (not measured).** The photo's R is clipped (byte ≥ 250) on 2 % of its pixels, 75 % of them in the disc, where
+G and B are not: divided by the flash, the disc came out with G > R (cyan at true exposure). Within 1.25 disc radii, R is rebuilt as
+the lower of G × R/G and B × R/B, local ratios of the unclipped, vessel-free neuroretinal rim 2-16 px from the clip and inside
+0.85 disc radii (R/G 1.49, R/B 3.65 median; 1.67 / 3.82 in the cup), smoothed over 8 px and filled inward coarse to fine
+(`retinaMaterial.unclip_red`), never below the clipped value, blended over 3 px. The disc's outer band (R/G ~2.2) and the
+peripapillary retina (2.6-3.2) are left out of the ratio: they would make the cup pinker than the rim. Disc texels with G > R:
+24.7 % → 0. The R `albedoScale` rises 0.0839 → 0.265; outside the rebuilt texels decoded albedo is unchanged to 1 LSB except 3.5 k
+texels within 41 texels of the disc, 99 % of them vessel texels (their albedo is inpainted from around them). Sidecar:
+`material.discRedRebuilt` (ratios, pixel and texel counts). Clipped specks elsewhere stay as measured (R a lower bound).
 
 | | Measured (this photo) | Assumed |
 | --- | --- | --- |
 | Albedo pattern | relative albedo: macula, disc, mottling, vessels | background uniform at > ~4°: its large-scale colour is taken as the camera's |
 | Albedo level | | median background R G B = 0.06, 0.015, 0.008 (ranges 0.03-0.10, 0.007-0.03, 0.003-0.015): within van Norren & Tiemeijer 1986 (0.1 % at 419 nm, 10 % at 711 nm); the per-band values are not from a cited table. It sets the material's white balance |
 | Vessels | `OXY` / `DEOXY` shapes: median absorbance of the photo's own arteries and veins; `d` per texel | `s` from the artery / vein call per tree (`retinaVesselGraph.py`) |
-| Disc | | 2 % of the photo's pixels have R clipped (75 % in the disc): the disc's R albedo is a lower bound |
+| Disc | G and B albedo; R where unclipped | R where the photo clipped it: rebuilt from the rim's R/G, R/B (cup as pink as the rim, likely paler in truth) |
 
 A physical split (melanin + choroidal blood under a grey base) was tried and rejected: re-rendered it missed the photo by 19 / 3 / 24 %
 with negative blood, because half its off-model residual is the flash's colour (smooth, not radial) and the rest JPEG noise in the
@@ -266,7 +278,9 @@ triangular dither, so gentle slopes do not band; height 0.45 µm per step, byte 
 **Proofs** (`--proofs DIR`, prefix `retina` by default): `-map`, `-centre`, `-check` (data limit, ora, disc), `-seam` (1:1 across the
 limit), `-model-vs-photo` (vessel look), `-graph` (real and grown vessels), `-wrapped` (the map on the ellipsoid), `-periphery`,
 `-statistics` (real vs grown density, forks, widths), `-params` (albedo | d | s), `-relit-white|warm|cool`, `-seam-relit`,
-`-refit-vs-photo` (photo | material under its flash | difference x4), `-illumination` (the flash per channel), `-unchanged`;
+`-refit-vs-photo` (photo | material under its flash | difference x4), `-illumination` (the flash per channel), `-unchanged`,
+`-disc-before-after` (with `--baseline-material`: the disc at true exposure, white light, the gain that puts the background at 18 %
+grey and a quarter of it, earlier | this material);
 relief: `-height` (µm, colour bar), `-grazing` (white light 20° above the surface from +x and from +y, whole map), `-relief-crops`
 (1:1 at fovea, disc and a seam azimuth, both lights), `-profile` (map height through the fovea vs the OCT's raw ILM and BM).
 

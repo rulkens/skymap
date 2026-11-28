@@ -57,6 +57,12 @@ FLAT_SIGMA_PX = 200.0
 MACULA_EXCLUDE_PX = 300.0
 DISC_EXCLUDE_DIAMETERS = 1.0
 GAIN_RANGE = (0.8, 4.0)
+# Clipped R is rebuilt within UNCLIP_DISC_RADII[1] disc radii (the clip spills past the outline),
+# from the ratios of the neuroretinal rim inside [0] (R/G ~1.5). The outline's outer band, where
+# vessels and peripapillary tissue come in, is redder (R/G ~2.2, 2.6-3.2 outside): it would make the
+# cup pinker than the rim. Clipped specks elsewhere stay as measured (R a lower bound, G and B
+# below it). CUP_RADII: the central zone the cup's ratio is reported on.
+UNCLIP_DISC_RADII, CUP_RADII = (0.85, 1.25), 0.4
 FLAT_REFERENCE_PERCENTILE = 95
 # Fill past the photo: per azimuth, the median vessel-free colour of the ring RING_DEPTH_DEG inside
 # the data limit (deg; deeper than the dark rim, measured flat from ~4.5 deg in), blurred over
@@ -100,6 +106,15 @@ def sample_photo(size):
     flash_q = retinaMaterial.flash(block_mean(photo, q), evidence, (xq - cx) / radius, (yq - cy) / radius)
     albedo_photo = photo / resize(flash_q, (w, h))
     clipped_share = round(float(clipped[covered].mean()), 4)
+    disc_radii = np.hypot(xx - DISC_PX[0], yy - DISC_PX[1]) / (DISC_DIAMETER_PX / 2)
+    rim_ok = fov & covered & (blur(vessels, 2) < 0.05) & (disc_radii < UNCLIP_DISC_RADII[0])
+    albedo_photo, rebuilt_px, ratio, rim = retinaMaterial.unclip_red(albedo_photo, clipped & (disc_radii < UNCLIP_DISC_RADII[1]), rim_ok)
+    cup = (rebuilt_px >= 1) & (disc_radii < CUP_RADII)
+    unclip = dict(rimRatioRG=round(float(np.median(albedo_photo[rim, 0] / albedo_photo[rim, 1])), 3),
+                  rimRatioRB=round(float(np.median(albedo_photo[rim, 0] / albedo_photo[rim, 2])), 3), rimPixels=int(rim.sum()),
+                  cupRatioRG=round(float(np.median(ratio[cup, 0])), 3), cupRatioRB=round(float(np.median(ratio[cup, 1])), 3),
+                  photoPixels=int((rebuilt_px > 0).sum()))
+    del disc_radii, rim_ok, ratio, rim, cup
     luminance = photo @ np.array([0.2126, 0.7152, 0.0722], np.float32)
     wq = block_mean(background.astype(np.float32), q)
     level = blur(block_mean(luminance * background, q), FLAT_SIGMA_PX / q) / np.maximum(blur(wq, FLAT_SIGMA_PX / q), 1e-6)
@@ -118,6 +133,7 @@ def sample_photo(size):
         photo = small_blur(photo, 0.5 * ratio)
         vessels = small_blur(vessels, 0.5 * ratio)
         albedo_photo = small_blur(albedo_photo, 0.5 * ratio)
+        rebuilt_px = small_blur(rebuilt_px, 0.5 * ratio)
 
     # --- where real data ends, per azimuth ---
     az = np.arange(LIMIT_AZIMUTHS) / LIMIT_AZIMUTHS * 2 * math.pi
@@ -132,6 +148,7 @@ def sample_photo(size):
     # --- sample the photo into the map ---
     rgb = np.zeros((size, size, 3), np.float32)
     albedo = np.zeros((size, size, 3), np.float32)
+    rebuilt = np.zeros((size, size), np.float32)
     vessel_map = np.zeros((size, size), np.float32)
     weight = np.zeros((size, size), np.float32)
     cover = np.zeros((size, size), bool)
@@ -146,6 +163,7 @@ def sample_photo(size):
         sx, sy = cam.pixel_of(d / np.linalg.norm(d, axis=-1, keepdims=True))
         rgb[r0 : r0 + 256] = bilinear(photo, sx, sy)
         albedo[r0 : r0 + 256] = bilinear(albedo_photo, sx, sy)
+        rebuilt[r0 : r0 + 256] = bilinear(rebuilt_px, sx, sy)
         vessel_map[r0 : r0 + 256] = bilinear(vessels, sx, sy)
         t = np.clip((limit - psi) / fade, 0, 1)
         weight[r0 : r0 + 256] = np.where(near, t * t * (3 - 2 * t), 0)
@@ -164,7 +182,7 @@ def sample_photo(size):
 
 SAMPLED = ('size', 'cam', 'cx', 'cy', 'radius', 'texel_mm', 'pixel_mm', 'ratio', 'az', 'psi_limit', 'rgb', 'vessel_map',
            'weight', 'cover', 'depth', 'clean', 'disc_psi', 'disc_phi', 'dx', 'dy', 'disc_r_px', 'photo_flat', 'vessel_mask', 'fov',
-           'albedo', 'flash_q', 'clipped_share')
+           'albedo', 'flash_q', 'clipped_share', 'rebuilt', 'unclip')
 
 
 def surround(m, colour, texture):
@@ -198,6 +216,7 @@ def main():
     ap.add_argument('--proofs', type=Path, help='write the proof images (retinaMapProofs.py) here')
     ap.add_argument('--proof-prefix', default='retina')
     ap.add_argument('--baseline', type=Path, help='the map before any generation: proof that full-weight real data is unchanged')
+    ap.add_argument('--baseline-material', type=Path, help='an earlier retina_material.png (its retina_disc.json beside it): the disc at true exposure, before | after')
     args = ap.parse_args()
     size = args.size
     m = sample_photo(size)
@@ -245,6 +264,11 @@ def main():
                                                'shading normal y (along b)', 'height (um, + toward the vitreous)']},
                 'decode': decode, 'constants': constants, 'albedoAnchor': retinaMaterial.ALBEDO_ANCHOR.tolist(),
                 'clippedSourceShare': m.clipped_share,
+                'discRedRebuilt': dict(m.unclip, mapTexels=int((m.rebuilt > 0).sum()), mapTexelsFull=int((m.rebuilt >= 1).sum()),
+                                       note='albedo R NOT measured here: the photo\'s R is clipped at the disc, so R = the lower of G x R/G and B x R/B, '
+                                            f'the local ratios of the unclipped, vessel-free neuroretinal rim within {UNCLIP_DISC_RADII[0]} disc radii (rim* = their medians, '
+                                            f'cup* = the ratio used in the central {CUP_RADII} disc radii), never below the clipped value, '
+                                            f'blended over {retinaMaterial.UNCLIP_FEATHER_PX:g} photo px; mapTexels: where rebuilt (Full: entirely)'),
                 'refitRmsRelative': retinaMapProofs.refit_rms(encoded, relief8, decode, constants, m),
                 'note': ' '.join(retinaMaterial.__doc__.split('\n')[2:]).strip(),
                 'relief': {
@@ -342,6 +366,9 @@ def main():
         retinaMapProofs.statistics(args.proofs / f'{args.proof_prefix}-statistics.png', vessels, sidecar['vessels'], m)
         if args.baseline:
             print('unchanged real data:', retinaMapProofs.unchanged(args.proofs / f'{args.proof_prefix}-unchanged.png', rgba8, m, args.baseline))
+        if args.baseline_material:
+            before = np.asarray(Image.open(args.baseline_material)), json.loads(args.baseline_material.with_name(OUT.with_suffix('.json').name).read_text())['material']['decode']
+            print('disc at true exposure:', retinaMapProofs.disc_exposure(args.proofs / f'{args.proof_prefix}-disc-before-after.jpg', encoded, relief8, decode, constants, m, before))
     print('material:', {k: material[k] for k in ('refitRmsRelative', 'decode', 'clippedSourceShare')})
 
 
