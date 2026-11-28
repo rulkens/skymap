@@ -19,6 +19,7 @@ export function createEyeballDraw({
       drawEyeMesh(pass, scleraPipeline, sclera);
       drawEyeMesh(pass, corneaPipeline, cornea);
     },
+    meshes: [sclera, cornea],
     destroy() {
       for (const buffer of [...cornea.buffers, ...sclera.buffers]) buffer.destroy();
     },

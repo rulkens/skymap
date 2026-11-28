@@ -4,6 +4,7 @@ import type { ParamSection } from '../../../@types/params/ParamSection';
 export const PARAM_SECTIONS: readonly ParamSection[] = [
   'Eye',
   'Model',
+  'Cut',
   'Lighting',
   'Camera',
   'Passes',

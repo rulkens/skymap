@@ -2,6 +2,7 @@
 // eye/sclera.wesl. The cornea's limbus band ends in exactly this shading, so the seam has nothing
 // to show (the map carries no relief that near the limbus, and the band has none).
 
+import package::eye::clip::cutAway;
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
 import package::eye::sclera::scleraMap;
@@ -13,6 +14,9 @@ import package::eye::sclera::scleraSampler;
 
 @fragment
 fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
+  if (cutAway(in.positionMm)) {
+    discard;
+  }
   let normal = normalize(in.normal);
   let view = normalize(in.positionMm - eye.cameraPosMm);
   let texel = textureSample(scleraMap, scleraSampler, scleraMapUv(in.positionMm));

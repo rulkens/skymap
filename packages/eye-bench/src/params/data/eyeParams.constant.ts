@@ -8,6 +8,7 @@ import {
   BENCH_DIST_MAX_MM,
   BENCH_DIST_MIN_MM,
   BENCH_PAN_LIMIT_MM,
+  BENCH_CUT_REACH_MM,
   BENCH_PITCH_LIMIT_DEG,
 } from '../../data/eyeBench.constants';
 
@@ -56,6 +57,42 @@ export const EYE_PARAMS = [
     default: row.default,
     urlKey: row.urlKey,
   })),
+  // The cut view, one plane at a time (`cutPlaneOf`).
+  {
+    id: 'cutAxis',
+    label: 'Axis',
+    section: 'Cut',
+    kind: 'choice',
+    options: [
+      { value: 'off', label: 'Off' },
+      { value: 'x', label: 'X' },
+      { value: 'y', label: 'Y' },
+      { value: 'z', label: 'Z' },
+    ],
+    default: 'off',
+    urlKey: 'cut',
+  },
+  {
+    id: 'cutMm',
+    label: 'Position',
+    section: 'Cut',
+    kind: 'slider',
+    min: -BENCH_CUT_REACH_MM,
+    max: BENCH_CUT_REACH_MM,
+    step: 0.01,
+    default: 0,
+    unit: 'mm',
+    decimals: 2,
+    urlKey: 'cutmm',
+  },
+  {
+    id: 'cutFlip',
+    label: 'Flip',
+    section: 'Cut',
+    kind: 'toggle',
+    default: false,
+    urlKey: 'cutflip',
+  },
   {
     id: 'environment',
     label: 'Light',

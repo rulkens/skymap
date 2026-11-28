@@ -8,6 +8,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { createEyeRenderer } from '../../../../../src/layers/eye/globe/render/createEyeRenderer';
+import { EYE_SUB_LAYERS } from '../../../../../src/layers/eye/globe/data/eyeSubLayers.constant';
+import type { EyeDrawFlags } from '../../../../../src/layers/eye/globe/@types/subLayers/EyeDrawFlags';
 import { ENVIRONMENT_MEAN_RADIANCE } from '../../../../../src/layers/eye/globe/data/environmentMeanRadiance.constant';
 import { IRIS_PROFILE_BINS } from '../../../../../src/layers/eye/globe/data/irisProfile.constants';
 import type { EyeEnvironment } from '../../../../../src/layers/eye/globe/@types/EyeEnvironment';
@@ -55,6 +57,7 @@ const GEOMETRY: EyeGeometry = {
   irisMargin: { centreRadiusMm: 2, centreZMm: 301, tubeRadiusMm: 302 },
   lensFront: { centreZMm: 303, radiusMm: 304 },
 };
+const CLIP_PLANE = [401, 402, 403, 404] as const;
 const ENVIRONMENT: EyeEnvironment = {
   faceSize: 1,
   mipCount: 1,
@@ -88,6 +91,12 @@ it('every field the WGSL struct declares lands at its offset', () => {
       drawIndexed: vi.fn(),
     } as unknown as GPURenderPassEncoder,
     view,
+    {
+      subLayers: Object.fromEntries(
+        EYE_SUB_LAYERS.map((row) => [row.id, true]),
+      ) as EyeDrawFlags['subLayers'],
+      clipPlane: CLIP_PLANE,
+    },
   );
 
   const write = vi
@@ -114,6 +123,7 @@ it('every field the WGSL struct declares lands at its offset', () => {
     ]),
     envLight: [Math.cos(rotation), Math.sin(rotation), exposure, 1],
     envIrradiance: environmentIrradianceTerms(ENVIRONMENT.shRadiance, exposure),
+    clipPlane: CLIP_PLANE,
   };
   const struct = weslStructLayout(io, 'EyeUniforms', 'uniform');
   for (const { name, offset } of struct.fields) {

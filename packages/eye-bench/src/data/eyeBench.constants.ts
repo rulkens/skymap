@@ -6,6 +6,8 @@ export const EYE_CENTRE_MM = [0, 0, -12.25] as const;
 /** The model's reach from the eye centre plus a margin: what the near and far planes must keep in
  * front. The optic nerve and the muscles run back to the orbit's apex, about 37 mm out. */
 export const EYE_EXTENT_MM = 40;
+/** How far the cut slides from the eye centre along its axis: just past the globe's 12.25 mm. */
+export const BENCH_CUT_REACH_MM = 13;
 
 /** How far a pan may carry the orbit target from the eye centre, per axis. */
 export const BENCH_PAN_LIMIT_MM = 30;

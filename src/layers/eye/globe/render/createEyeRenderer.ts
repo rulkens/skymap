@@ -5,10 +5,12 @@
  * only ever seen through the cornea, along a refracted ray the iris mesh's screen position cannot
  * give; through the pupil the ray meets the margin's roll or the lens front (io.wesl). The view's
  * pupil radius reshapes the iris each draw (`pupilRemap`). The light is the analytic windows or an
- * HDR environment cube (`setLight`). Uniform layout: shaders/eye/io.wesl.
+ * HDR environment cube (`setLight`). A cut (`clipPlane`) also draws the back faces, as inner walls.
+ * Uniform layout: shaders/eye/io.wesl.
  */
 
 import vertexCode from '../../../../services/gpu/shaders/eye/vertex.wesl?static';
+import innerWallFragmentCode from '../../../../services/gpu/shaders/eye/innerWallFragment.wesl?static';
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { generateMipChain, mipLevelCount } from '../../../../services/gpu/lib/generateMipChain';
 import type { EyeDrawFlags } from '../@types/subLayers/EyeDrawFlags';
@@ -30,8 +32,9 @@ import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { pupilRemap } from '../utils/pupilRemap';
 import { createEyeballDraw } from './subLayers/createEyeballDraw';
 import { createMusclesDraw } from './subLayers/createMusclesDraw';
+import { drawEyeMesh } from '../utils/drawEyeMesh';
 
-const UNIFORM_BYTES = 512;
+const UNIFORM_BYTES = 528;
 const CAMERA_POS_OFFSET_FLOATS = 16;
 const IRIS_MARGIN_OFFSET_FLOATS = 20;
 const LENS_FRONT_OFFSET_FLOATS = 22;
@@ -40,6 +43,8 @@ const IRIS_SEGMENTS_OFFSET_FLOATS = 28;
 const FLOATS_PER_SEGMENT = 4;
 const ENV_LIGHT_OFFSET_FLOATS = 88;
 const ENV_IRRADIANCE_OFFSET_FLOATS = 92;
+const CLIP_PLANE_OFFSET_FLOATS = 128;
+const NO_CUT = [0, 0, 0, 0] as const;
 const CUBE_FACES = 6;
 const F16_RGBA_BYTES = 8;
 const VEC3_BYTES = 12;
@@ -83,6 +88,7 @@ export function createEyeRenderer(
     label: string,
     fragmentCode: string,
     constants?: Record<string, number>,
+    cullMode: GPUCullMode = 'back',
   ): GPURenderPipeline =>
     device.createRenderPipeline({
       label,
@@ -101,7 +107,7 @@ export function createEyeRenderer(
         ...(constants && { constants }),
         targets: [{ format: options.colorFormat }],
       },
-      primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode: 'back' },
+      primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode },
       depthStencil: {
         format: options.depthFormat,
         depthWriteEnabled: true,
@@ -135,6 +141,13 @@ export function createEyeRenderer(
       uploadMesh: meshOf,
     }),
   }));
+  // Every mesh is one open or closed shell, so with a cut its back faces are the inside.
+  const innerWallPipeline = pipelineFor(
+    'eye-inner-wall',
+    innerWallFragmentCode,
+    undefined,
+    'front',
+  );
 
   // Both maps are sRGB-decoded by the format (alpha stays linear); mips, because at 300 mm the
   // iris map's 4096 columns shrink to a few hundred pixels round the ring.
@@ -290,9 +303,16 @@ export function createEyeRenderer(
           IRIS_SEGMENTS_OFFSET_FLOATS + entry * FLOATS_PER_SEGMENT,
         );
       }
+      const clipPlane = flags.clipPlane ?? NO_CUT;
+      uniforms.set(clipPlane, CLIP_PLANE_OFFSET_FLOATS);
       device.queue.writeBuffer(uniformBuffer, 0, uniforms);
       pass.setBindGroup(0, bindGroup);
-      for (const { id, draw } of subLayers) if (flags.subLayers[id]) draw.draw(pass);
+      const drawn = subLayers.filter(({ id }) => flags.subLayers[id]);
+      for (const { draw } of drawn) draw.draw(pass);
+      if (clipPlane[0] === 0 && clipPlane[1] === 0 && clipPlane[2] === 0) return;
+      for (const { draw } of drawn) {
+        for (const mesh of draw.meshes) drawEyeMesh(pass, innerWallPipeline, mesh);
+      }
     },
     destroy(): void {
       for (const { draw } of subLayers) draw.destroy();

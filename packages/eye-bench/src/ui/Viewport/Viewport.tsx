@@ -12,6 +12,7 @@ import { attachOrbitControls } from '../../../../../tools/utils/input/attachOrbi
 import { createInputAggregator } from '../../../../../tools/utils/input/createInputAggregator';
 import { FRAME_SMOOTHING, MEASURE_PUSH_INTERVAL_MS } from '../../data/eyeBench.constants';
 import { applyInputSteps } from '../../input/applyInputSteps';
+import { cutPlaneOf } from '../../params/utils/cutPlaneOf';
 import { poseOf } from '../../params/utils/poseOf';
 import { subLayerFlagsOf } from '../../params/utils/subLayerFlagsOf';
 import { drawEyeFrame } from '../../render/drawEyeFrame';
@@ -60,7 +61,7 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
         canvas,
         poseOf(values),
         values.pupilRadiusMm as number,
-        subLayerFlagsOf(values),
+        { ...subLayerFlagsOf(values), clipPlane: cutPlaneOf(values) },
         values.labels === true,
         now,
         resources.panel,
