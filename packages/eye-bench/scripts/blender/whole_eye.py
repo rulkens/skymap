@@ -1,6 +1,6 @@
 """Blender: a whole eye at true scale. Front = radial profiles of one OCT point cloud (measured);
 back = literature shape (see SOURCES). 1 unit = 1 mm, corneal apex at the origin, +z out of the eye.
-Exports <out>.glb (the browser's model) first, then adds the render reference (eye_reference.py).
+Exports <out>-shell.glb (the browser's model) first, then adds the render reference (eye_reference.py).
 
 B=packages/eye-bench/scripts/blender W=data/raw/eye/rloct
 Blender --background --factory-startup --python $B/whole_eye.py -- \
@@ -192,15 +192,15 @@ iris = np.vstack([iris_f, iris_b[::-1]])  # closed loop: front (margin -> root),
 IRIS_FRONT_LEN = float(np.hypot(*np.diff(iris_f, axis=0).T).sum())
 json.dump({k: np.asarray(v).tolist() for k, v in dict(outer=outer, inner=inner, retina=retina, ciliary=ciliary, lens=lens, iris=iris, cornea_b=cornea_b).items()}, open(png_path + '.profiles.json', 'w'))
 limbus_i = int(np.argmin(np.abs(al - limbus_al)))
-# name: (profile, colour, uv mode, closed loop, ring spacing factor)
+# name: (profile pieces, material colours, uv mode, closed loop, ring spacing factor). The outer shell is
+# one surface in two pieces that share the limbus ring: a piece per material slot (cornea, then sclera).
 PARTS = {
-    'cornea front': (outer[: limbus_i + 1], (0.6, 0.8, 1.0, 0.3), 'azimuthal', False, 1.0),
-    'cornea back': (cornea_b, (0.4, 0.6, 0.95, 0.3), 'azimuthal', False, 1.0),
-    'sclera outer': (outer[limbus_i:], (0.93, 0.9, 0.85, 1.0), 'azimuthal', False, 1.0),
-    'retina': (retina, (0.75, 0.25, 0.12, 1.0), 'azimuthal', False, 1.0),
-    'ciliary body (guess)': (ciliary, (0.2, 0.12, 0.1, 1.0), 'polar', False, 1.0),
-    'iris': (iris, (0.35, 0.45, 0.55, 1.0), 'polar', True, 0.45),
-    'lens': (lens, (1.0, 0.95, 0.7, 0.45), 'azimuthal', False, 1.0),
+    'outer shell': ((outer[: limbus_i + 1], outer[limbus_i:]), {'cornea front': (0.6, 0.8, 1.0, 0.3), 'sclera outer': (0.93, 0.9, 0.85, 1.0)}, 'azimuthal', False, 1.0),
+    'cornea back': ((cornea_b,), {'cornea back': (0.4, 0.6, 0.95, 0.3)}, 'azimuthal', False, 1.0),
+    'retina': ((retina,), {'retina': (0.75, 0.25, 0.12, 1.0)}, 'azimuthal', False, 1.0),
+    'ciliary body (guess)': ((ciliary,), {'ciliary body (guess)': (0.2, 0.12, 0.1, 1.0)}, 'polar', False, 1.0),
+    'iris': ((iris,), {'iris': (0.35, 0.45, 0.55, 1.0), 'iris back': (0.08, 0.05, 0.04, 1.0)}, 'polar', True, 0.45),
+    'lens': ((lens,), {'lens': (1.0, 0.95, 0.7, 0.45)}, 'azimuthal', False, 1.0),
 }
 IRIS_TEXTURE_RADII = (2.00, 5.62)  # true radii the iris texture's rows span (iris_unwrap.py)
 
@@ -306,32 +306,44 @@ def fit_cage_to_surface(obj, targets):
 
 
 def build(name, part, half, coll):
-    profile, colour, uv_mode, closed, factor = part
+    pieces, materials, uv_mode, closed, factor = part
     segs = 4 * CAP_N
-    mid = np.asarray(profile, dtype=float)
     verts, faces, face_mat = [], [], []
+    mids = [np.asarray(piece, dtype=float) for piece in pieces]
     ring_start = ring_end = None
-    if not closed and mid[0, 0] < 0.3:
-        ring_start, mid = quad_cap(mid, verts, faces)
-    if not closed and mid[-1, 0] < 0.3:
-        ring_end, rest = quad_cap(mid[::-1], verts, faces)
-        mid = rest[::-1]
+    if not closed and mids[0][0, 0] < 0.3:
+        ring_start, mids[0] = quad_cap(mids[0], verts, faces)
     face_mat += [0] * len(faces)
-    mid, along = resampled(mid, segs, factor, closed)
+    if not closed and mids[-1][-1, 0] < 0.3:
+        ring_end, rest = quad_cap(mids[-1][::-1], verts, faces)
+        mids[-1] = rest[::-1]
+    face_mat += [len(pieces) - 1] * (len(faces) - len(face_mat))
+    # Each piece is resampled on its own; a piece starts on the ring its predecessor ended on, so that
+    # ring is made once and the faces on either side of it differ only in material.
+    mid, along, ring_piece = np.empty((0, 2)), np.empty(0), []
+    for n, piece in enumerate(mids):
+        sampled, at = resampled(piece, segs, factor, closed)
+        if n:
+            sampled, at = sampled[1:], at[1:]
+        mid, along = np.vstack([mid, sampled]), np.r_[along, at]
+        ring_piece += [n] * len(sampled)
     if ring_start:
-        mid, along = mid[1:], along[1:]
+        mid, along, ring_piece = mid[1:], along[1:], ring_piece[1:]
     if ring_end:
-        mid, along = mid[:-1], along[:-1]
+        mid, along, ring_piece = mid[:-1], along[:-1], ring_piece[:-1]
     rings = [ring_start] if ring_start else []
     ring_along = [None] if ring_start else []
-    for (r, z), s_at in zip(mid, along):
+    piece_of_ring = [0] if ring_start else []
+    for (r, z), s_at, n in zip(mid, along, ring_piece):
         base = len(verts)
         verts += [(r * math.cos(2 * math.pi * k / segs), r * math.sin(2 * math.pi * k / segs), z) for k in range(segs)]
         rings.append(list(range(base, base + segs)))
         ring_along.append(float(s_at))
+        piece_of_ring.append(n)
     if ring_end:
         rings.append(ring_end)
         ring_along.append(None)
+        piece_of_ring.append(len(pieces) - 1)
     pairs = list(zip(range(len(rings)), range(1, len(rings))))
     if closed:
         pairs.append((len(rings) - 1, 0))
@@ -340,7 +352,7 @@ def build(name, part, half, coll):
         faces += [(lo[k], lo[(k + 1) % segs], hi[(k + 1) % segs], hi[k]) for k in range(segs)]
         # Iris: faces on the front part of the loop take material 0, the pigmented back takes 1.
         back = name.startswith('iris') and (ring_along[i_lo] or 0) >= IRIS_FRONT_LEN - 1e-6
-        face_mat += [1 if back else 0] * segs
+        face_mat += [1 if back else piece_of_ring[i_hi]] * segs
     if half:  # keep y >= 0; grid rows and ring edges lie on y = 0, so the cut is clean
         keep = [i for i, f in enumerate(faces) if sum(verts[v][1] for v in f) / 4 > 1e-6]
         faces, face_mat = [faces[i] for i in keep], [face_mat[i] for i in keep]
@@ -357,12 +369,17 @@ def build(name, part, half, coll):
     # pole cap. polar: u = angle, v = position along the profile (iris: v = radius in the
     # texture's span), written per face corner so the angle seam does not crack the mesh.
     rad, ang = np.hypot(co[:, 0], co[:, 1]), np.arctan2(co[:, 1], co[:, 0]) % (2 * math.pi)
-    prof = np.asarray(profile, dtype=float)
-    seg_len = np.r_[0, np.cumsum(np.hypot(*np.diff(prof, axis=0).T))]
-    nearest = np.argmin((rad[:, None] - prof[None, :, 0]) ** 2 + (co[:, 2][:, None] - prof[None, :, 1]) ** 2, axis=1)
-    s_norm = seg_len[nearest] / seg_len[-1]
+    # One s per piece: the limbus ring is s = 1 for the cornea's faces and s = 0 for the sclera's, as
+    # when they were two meshes (their texture discs both start at their own pole or rim).
+    s_by_piece = []
+    for piece in pieces:
+        prof = np.asarray(piece, dtype=float)
+        seg_len = np.r_[0, np.cumsum(np.hypot(*np.diff(prof, axis=0).T))]
+        nearest = np.argmin((rad[:, None] - prof[None, :, 0]) ** 2 + (co[:, 2][:, None] - prof[None, :, 1]) ** 2, axis=1)
+        s_by_piece.append(seg_len[nearest] / seg_len[-1])
     uv_layer = mesh.uv_layers.new(name='UVMap')
-    for poly in mesh.polygons:
+    for poly, m in zip(mesh.polygons, face_mat):
+        s_norm = s_by_piece[m if len(pieces) > 1 else 0]
         us = ang[list(poly.vertices)] / (2 * math.pi)
         wraps = us.max() - us.min() > 0.5
         for loop_index, v, u in zip(poly.loop_indices, poly.vertices, us):
@@ -380,14 +397,10 @@ def build(name, part, half, coll):
     for poly, m in zip(mesh.polygons, face_mat):
         poly.use_smooth = True
         poly.material_index = m
-    base_name = name.replace(' ·half', '')
-    mat = bpy.data.materials.get(base_name) or bpy.data.materials.new(base_name)
-    mat.diffuse_color = colour
-    mesh.materials.append(mat)
-    if base_name == 'iris':
-        back_mat = bpy.data.materials.get('iris back') or bpy.data.materials.new('iris back')
-        back_mat.diffuse_color = (0.08, 0.05, 0.04, 1.0)
-        mesh.materials.append(back_mat)
+    for slot, colour in materials.items():
+        mat = bpy.data.materials.get(slot) or bpy.data.materials.new(slot)
+        mat.diffuse_color = colour
+        mesh.materials.append(mat)
     bm = bmesh.new()
     bm.from_mesh(mesh)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -450,12 +463,12 @@ whole.hide_render = True
 ref.hide_render = True
 bpy.ops.render.render(write_still=True)
 # Second picture: the cornea from the front, the smooth surface with its low-poly cage drawn on it.
-smooth = bpy.data.objects['cornea front'].copy()
+smooth = bpy.data.objects['outer shell'].copy()
 scene.collection.objects.link(smooth)
 smooth.data = smooth.data.copy()
 smooth.data.materials.clear()
-smooth.data.materials.append(bpy.data.materials['sclera outer'])
-wire = bpy.data.objects['cornea front'].copy()
+smooth.data.materials.append(bpy.data.materials['sclera outer'])  # one slot: both slots' faces take it
+wire = bpy.data.objects['outer shell'].copy()
 wire.data = wire.data.copy()
 scene.collection.objects.link(wire)
 wire.modifiers.clear()
@@ -478,9 +491,9 @@ bpy.data.objects.remove(wire)
 bpy.data.objects.remove(smooth)
 for c in (section, marks):
     c.hide_render = False
-# Cornea and sclera are two open subdivision surfaces: each bends its own way at the shared rim,
-# which shades as a crease (4.5 degrees). For the export only, both get the normals of the one
-# profile they were cut from. Holds while the shell is a surface of revolution.
+# The measured bins are noisy in slope (Catmull-Clark of the cage would shade that ripple, worst at
+# the apex, where every reflection shows it). For the export only, the shell takes the normals of
+# the profile smoothed over 0.8 mm. Holds while the shell is a surface of revolution.
 def gaussian_filter1d(values, sigma, mode):
     # Both ends of the profile are poles: across a pole dr/ds mirrors evenly and dz/ds oddly.
     # Padding dz/ds with its end value instead tilts the normals there into a cone (a dent).
@@ -503,45 +516,31 @@ norm_rz *= np.sign((norm_rz * (shell_fine - [0, CZ])).sum(1, keepdims=True))  # 
 norm_rz /= np.linalg.norm(norm_rz, axis=1, keepdims=True)
 norm_rz[0] = (0, 1)
 depsgraph = bpy.context.evaluated_depsgraph_get()
-cages = {}
-for name in ('cornea front', 'sclera outer'):
-    obj = bpy.data.objects[name]
-    applied = bpy.data.meshes.new_from_object(obj.evaluated_get(depsgraph))
-    co = np.array([v.co for v in applied.vertices])
-    rad = np.hypot(co[:, 0], co[:, 1])
-    if name == 'cornea front':
-        # The open rim bulges past the seam ring and folds back (6 um): back-facing slivers that
-        # catch a highlight. Pull everything past the seam onto it.
-        rim_r, rim_z = shell[limbus_i]
-        past = rad > rim_r
-        co[past, :2] *= (rim_r / rad[past])[:, None]
-        co[past, 2] = rim_z
-        applied.vertices.foreach_set('co', co.ravel())
-        print(f'cornea rim: pulled {int(past.sum())} vertices back, by {1000 * (rad[past].max() - rim_r) if past.any() else 0:.1f} um at most')
-        rad = np.hypot(co[:, 0], co[:, 1])
-    idx = np.array([np.argmin((shell_fine[:, 0] - r) ** 2 + (shell_fine[:, 1] - z) ** 2) for r, z in zip(rad, co[:, 2])])
-    unit = co[:, :2] / np.maximum(rad, 1e-9)[:, None]
-    normals = np.c_[unit * norm_rz[idx, 0:1], norm_rz[idx, 1]]
-    applied.normals_split_custom_set_from_vertices(normals.tolist())
-    cages[name] = obj.data
-    obj.data = applied
-    obj.modifiers['Subdivision'].show_viewport = False
+shell_obj = bpy.data.objects['outer shell']
+applied = bpy.data.meshes.new_from_object(shell_obj.evaluated_get(depsgraph))
+co = np.array([v.co for v in applied.vertices])
+rad = np.hypot(co[:, 0], co[:, 1])
+idx = np.array([np.argmin((shell_fine[:, 0] - r) ** 2 + (shell_fine[:, 1] - z) ** 2) for r, z in zip(rad, co[:, 2])])
+unit = co[:, :2] / np.maximum(rad, 1e-9)[:, None]
+normals = np.c_[unit * norm_rz[idx, 0:1], norm_rz[idx, 1]]
+applied.normals_split_custom_set_from_vertices(normals.tolist())
+cage = shell_obj.data
+shell_obj.data = applied
+shell_obj.modifiers['Subdivision'].show_viewport = False
 depsgraph.update()
 for obj in bpy.data.objects:
     obj.select_set(obj.name in whole.objects)
 bpy.ops.export_scene.gltf(
-    filepath=blend_path.replace('.blend', '.glb'),
+    filepath=blend_path.replace('.blend', '-shell.glb'),
     export_format='GLB',
     use_selection=True,
     export_apply=True,
     export_yup=False,
     export_materials='EXPORT',
 )
-for name, cage in cages.items():
-    obj = bpy.data.objects[name]
-    applied, obj.data = obj.data, cage
-    obj.modifiers['Subdivision'].show_viewport = True
-    bpy.data.meshes.remove(applied)
+applied, shell_obj.data = shell_obj.data, cage
+shell_obj.modifiers['Subdivision'].show_viewport = True
+bpy.data.meshes.remove(applied)
 # Everything from here on is Blender's own: the GLB is already written.
 eye_reference.build(whole, section, marks, ref)
 apply_bench_link.apply_link(scene, '')

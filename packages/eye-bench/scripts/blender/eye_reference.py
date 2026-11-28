@@ -435,37 +435,6 @@ def build_worlds():
         g.feed(out.inputs['Surface'], mix.outputs[0])
 
 
-def outer_shell(whole, rig):
-    """Cornea front and sclera joined into one closed render object. Scattering stays within an
-    object, so across two the limbal seam loses light and draws a dark ring. The two parts keep
-    their names for the GLB and stay in the viewport; only the shell renders."""
-    tree = bpy.data.node_groups.new('Outer shell', 'GeometryNodeTree')
-    tree.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
-    g = Graph(tree)
-    join = g.add('GeometryNodeJoinGeometry', 'Join', (0, 0))
-    for y, name in ((100, 'cornea front'), (-100, 'sclera outer')):
-        info = g.add('GeometryNodeObjectInfo', name, (-250, y), transform_space='ORIGINAL')
-        info.inputs['Object'].default_value = bpy.data.objects[name]
-        g.feed(join.inputs[0], info.outputs['Geometry'])
-        bpy.data.objects[name].hide_render = True
-    weld = g.add('GeometryNodeMergeByDistance', 'Weld the limbal seam', (200, 0))
-    weld.inputs['Distance'].default_value = 1e-3
-    g.feed(weld.inputs['Geometry'], join.outputs[0])
-    # One more level across the welded seam smooths its 4.5 deg crease, which shades as a ring.
-    smooth = g.add('GeometryNodeSubdivisionSurface', 'Smooth the seam', (400, 0))
-    smooth.inputs['Level'].default_value = 1
-    g.feed(smooth.inputs['Mesh'], weld.outputs[0])
-    g.feed(g.add('NodeGroupOutput', 'Group Output', (600, 0)).inputs[0], smooth.outputs[0])
-    shell = bpy.data.objects.new('outer shell (render)', bpy.data.meshes.new('outer shell (render)'))
-    whole.objects.link(shell)
-    shell.parent = rig
-    for name in ('cornea front', 'sclera outer'):
-        shell.data.materials.append(bpy.data.materials[name])
-    shell.modifiers.new('Outer shell', 'NODES').node_group = tree
-    shell.hide_set(True)
-    return shell
-
-
 def build(whole, section, marks, points):
     scene = bpy.context.scene
     rig = bpy.data.objects.new('eye frame (+y up, +z out)', None)
@@ -484,7 +453,6 @@ def build(whole, section, marks, points):
     check_dilation(bpy.data.objects['iris'], k)
     build_materials(sclera_surface_group(), k)
     build_worlds()
-    outer_shell(whole, rig)
 
     cam = bpy.data.objects.new('bench camera', bpy.data.cameras.new('bench camera'))
     scene.collection.objects.link(cam)
