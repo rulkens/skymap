@@ -271,7 +271,7 @@ npm run bake-horizon -- --body earth|moon|mars
 
 `npm run build-eye` ([`buildEyeAssets.ts`](../tools/eye/buildEyeAssets.ts)) turns the hand-made inputs under `data/raw/eye/` (registry keys `eye.*`, provenance in [`data/raw/eye/README.md`](../data/raw/eye/README.md)) into `public/data/eye/`, the one place the eye Layer and the [eye bench](../packages/eye-bench/README.md) read from, through `dataUrl('eye/…')`. Unversioned folder: the names are fixed and the files hashed, so a change ships as new bytes under the same logical name.
 
-- `eye/whole-eye.glb`: the Blender export, copied as is. The renderer parses glTF itself (`parseEyeGlb`); baking to `.mesh` would need that parser and the Layer's mesh reads rewritten for no gain.
+- `eye/whole-eye.glb`: the Blender export `rloct/whole-eye-de98-shell.glb`, copied as is. The renderer parses glTF itself (`parseEyeGlb`): node `outer shell` split by material (`cornea front`, then `sclera outer` with the optic nerve's primitives drawn as sclera), `iris` and `lens` for the fitted surfaces, and the nodes each sub-layer owns (`eyeSubLayers.constant.ts`; the muscle nodes are optional). Baking to `.mesh` would need that parser and the Layer's mesh reads rewritten for no gain.
 - `eye/iris-polar-relief.png`, `eye/sclera-disc.png`: RGBA PNG, **alpha is relief data**, never coverage. Re-encoded losslessly with sharp and checked byte-for-byte on all four channels in the build ([`encodeRgbaPngLossless`](../tools/utils/eye/encodeRgbaPngLossless.ts)); lossy WebP is out, and never pass sharp `effort` (it quantises to a palette).
 - `eye/env/environments.json` + `<id>.cube.f16`, `<id>.json`, `<id>.preview.png`: the environment bake copied verbatim, only what the index lists. Absent index: skipped with a message.
 

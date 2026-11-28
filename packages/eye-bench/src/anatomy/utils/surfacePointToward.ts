@@ -1,4 +1,4 @@
-import type { EyeMeshPart } from '../../../../../src/layers/eye/globe/@types/EyeMeshPart';
+import type { EyeMeshPart } from '../../../../../src/layers/eye/globe/@types/geometry/EyeMeshPart';
 import type { Vec3 } from '../../../../shared/src/@types/math/Vec3';
 import type { EyeAnchor } from '../../../@types/anatomy/EyeAnchor';
 

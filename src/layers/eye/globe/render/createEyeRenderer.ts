@@ -14,10 +14,10 @@ import scleraFragmentCode from '../../../../services/gpu/shaders/eye/scleraFragm
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { generateMipChain, mipLevelCount } from '../../../../services/gpu/lib/generateMipChain';
 import type { EyeEnvironment } from '../@types/EyeEnvironment';
-import type { EyeGeometry } from '../@types/EyeGeometry';
+import type { EyeGeometry } from '../@types/geometry/EyeGeometry';
 import type { EyeGpuMesh } from '../@types/EyeGpuMesh';
 import type { EyeMaps } from '../@types/EyeMaps';
-import type { EyeMeshPart } from '../@types/EyeMeshPart';
+import type { EyeMeshPart } from '../@types/geometry/EyeMeshPart';
 import type { EyeRenderer } from '../@types/EyeRenderer';
 import type { EyeRendererOptions } from '../@types/EyeRendererOptions';
 import type { EyeView } from '../@types/EyeView';

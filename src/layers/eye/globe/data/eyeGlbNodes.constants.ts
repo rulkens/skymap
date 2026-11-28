@@ -1,8 +1,23 @@
-/** Node names in the whole-eye GLB (`whole_eye.py`). The iris node's first primitive is its front,
- * its second the pigmented back. */
+/** Node and material names in the whole-eye GLB (`whole_eye.py`). The outer shell is one node whose
+ * primitives are split by material: the cornea, then the sclera with the optic nerve grafted on.
+ * The iris node's first primitive is its front, its second the pigmented back. */
 export const EYE_GLB_NODES = {
-  cornea: 'cornea front',
-  sclera: 'sclera outer',
+  shell: 'outer shell',
   iris: 'iris',
   lens: 'lens',
+  muscles: [
+    'medial rectus',
+    'lateral rectus',
+    'superior rectus',
+    'inferior rectus',
+    'superior oblique',
+    'inferior oblique',
+  ],
+  trochlea: 'trochlea',
+  annulus: 'annulus of Zinn',
+} as const;
+
+export const EYE_SHELL_MATERIALS = {
+  cornea: 'cornea front',
+  sclera: 'sclera outer',
 } as const;

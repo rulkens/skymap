@@ -1,4 +1,4 @@
-import type { EyeGeometry } from '../../../../src/layers/eye/globe/@types/EyeGeometry';
+import type { EyeGeometry } from '../../../../src/layers/eye/globe/@types/geometry/EyeGeometry';
 import type { Vec3 } from '../../../shared/src/@types/math/Vec3';
 
 /** What an anchor is computed from: the loaded model's fits, and a vessel found in the sclera map. */

@@ -1,4 +1,4 @@
-import type { EyeGeometry } from './EyeGeometry';
+import type { EyeGeometry } from './geometry/EyeGeometry';
 import type { EyeMaps } from './EyeMaps';
 
 /** What the eye slot fetches and holds while resident: the parsed model and the decoded maps. */

@@ -6,8 +6,10 @@ export type GlbDocument = {
     readonly primitives: readonly {
       readonly attributes: Readonly<Record<string, number>>;
       readonly indices?: number;
+      readonly material?: number;
     }[];
   }[];
+  readonly materials?: readonly { readonly name?: string }[];
   readonly accessors: readonly {
     readonly bufferView: number;
     readonly byteOffset?: number;

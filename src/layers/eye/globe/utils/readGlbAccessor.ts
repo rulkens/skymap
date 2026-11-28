@@ -1,4 +1,4 @@
-import type { GlbDocument } from '../@types/GlbDocument';
+import type { GlbDocument } from '../@types/geometry/GlbDocument';
 
 const COMPONENT_ARRAYS = {
   5123: Uint16Array,

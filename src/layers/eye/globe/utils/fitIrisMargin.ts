@@ -1,4 +1,4 @@
-import type { EyeIrisMargin } from '../@types/EyeIrisMargin';
+import type { EyeIrisMargin } from '../@types/geometry/EyeIrisMargin';
 import { IRIS_MARGIN_FIT_MM } from '../data/pupilFit.constants';
 
 /**

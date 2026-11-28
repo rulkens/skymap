@@ -30,8 +30,8 @@ const ALLOWED: ReadonlySet<string> = new Set([
   // The bench's own present shader, in the one shader tree.
   'src/services/gpu/shaders/eyeBench/vertex.wesl',
   'src/services/gpu/shaders/eyeBench/fragment.wesl',
-  'src/layers/eye/globe/@types/EyeGeometry.d.ts',
-  'src/layers/eye/globe/@types/EyeMeshPart.d.ts',
+  'src/layers/eye/globe/@types/geometry/EyeGeometry.d.ts',
+  'src/layers/eye/globe/@types/geometry/EyeMeshPart.d.ts',
   'src/layers/eye/globe/data/irisProfile.constants.ts',
   // The dilation maps the anchors follow, so a label points at the tissue the renderer draws.
   'src/layers/eye/globe/utils/irisRestRadius.ts',

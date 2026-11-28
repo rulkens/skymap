@@ -2556,7 +2556,7 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
 
 <!-- attribution: id=eye-model; keys=eye.model,eye.readme -->
 
-- **What:** The whole-eye model `whole-eye-de98.glb`. Its front (cornea and
+- **What:** The whole-eye model `whole-eye-de98-shell.glb`. Its front (cornea and
   iris profiles) is fitted to one OCT point cloud from the Reality Labs
   whole-eye OCT data; its back is built from published measurements
   (`packages/eye-bench/scripts/blender/whole_eye.py` lists them).

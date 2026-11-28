@@ -11,7 +11,7 @@ import { createEyeRenderer } from '../../../../../src/layers/eye/globe/render/cr
 import { ENVIRONMENT_MEAN_RADIANCE } from '../../../../../src/layers/eye/globe/data/environmentMeanRadiance.constant';
 import { IRIS_PROFILE_BINS } from '../../../../../src/layers/eye/globe/data/irisProfile.constants';
 import type { EyeEnvironment } from '../../../../../src/layers/eye/globe/@types/EyeEnvironment';
-import type { EyeGeometry } from '../../../../../src/layers/eye/globe/@types/EyeGeometry';
+import type { EyeGeometry } from '../../../../../src/layers/eye/globe/@types/geometry/EyeGeometry';
 import type { EyeView } from '../../../../../src/layers/eye/globe/@types/EyeView';
 import { environmentIrradianceTerms } from '../../../../../src/layers/eye/globe/utils/environmentIrradianceTerms';
 import { irisRemapTables } from '../../../../../src/layers/eye/globe/utils/irisRemapTables';
@@ -49,6 +49,7 @@ const part = {
 const GEOMETRY: EyeGeometry = {
   cornea: part,
   sclera: part,
+  surfaces: { eyeball: [], muscles: [] },
   irisProfileZ: Float32Array.from({ length: IRIS_PROFILE_BINS }, (_, i) => -4 + 0.01 * i),
   irisRootRadiusMm: 6.652,
   irisMargin: { centreRadiusMm: 2, centreZMm: 301, tubeRadiusMm: 302 },

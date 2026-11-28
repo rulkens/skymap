@@ -2273,11 +2273,11 @@ export const RAW_DATA = {
   // ─── Eye (photoreal eye Layer) — all hand-run, read by tools/eye/buildEyeAssets.ts ───
 
   'eye.model': {
-    path: 'data/raw/eye/rloct/whole-eye-de98.glb',
+    path: 'data/raw/eye/rloct/whole-eye-de98-shell.glb',
     kind: 'file',
     source: 'gitignored',
     description:
-      'The whole-eye model (1 unit = 1 mm, +z out of the eye, cornea apex at the origin): the RLOCT scan eye assembled and exported from data/raw/eye/rloct/whole-eye-de98.blend by the Blender scripts in packages/eye-bench/scripts/blender/. Hand-run; no fetcher.',
+      'The whole-eye model (1 unit = 1 mm, +z out of the eye, cornea apex at the origin): the RLOCT scan eye assembled by packages/eye-bench/scripts/blender/whole_eye.py, which writes this GLB beside data/raw/eye/rloct/whole-eye-de98.blend. Cornea and sclera (with the optic nerve grafted on) are one node, `outer shell`, split by material; the extraocular muscles and the trochlea are nodes of their own. Hand-run; no fetcher.',
     readme: 'eye.readme',
   },
   'eye.irisRelief': {

@@ -1,4 +1,4 @@
-import type { EyeLensFront } from '../@types/EyeLensFront';
+import type { EyeLensFront } from '../@types/geometry/EyeLensFront';
 import { LENS_FRONT_FIT_MM } from '../data/pupilFit.constants';
 
 /**

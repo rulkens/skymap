@@ -3,8 +3,9 @@ export const ANALYTIC_LIGHT = 'analytic';
 
 /** Half the model's 24.49 mm outer length behind the cornea apex. */
 export const EYE_CENTRE_MM = [0, 0, -12.25] as const;
-/** The globe's outer radius plus a margin: what the near and far planes must keep in front. */
-export const EYE_EXTENT_MM = 14;
+/** The model's reach from the eye centre plus a margin: what the near and far planes must keep in
+ * front. The optic nerve and the muscles run back to the orbit's apex, about 37 mm out. */
+export const EYE_EXTENT_MM = 40;
 
 /** How far a pan may carry the orbit target from the eye centre, per axis. */
 export const BENCH_PAN_LIMIT_MM = 30;
