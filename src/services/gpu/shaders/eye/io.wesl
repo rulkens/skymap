@@ -18,8 +18,9 @@
 //   368..511 envIrradiance (9 x vec4<f32>: rgb weights of the SH irradiance terms, exposed;
 //                          `environmentIrradianceTerms`)
 //   512..527 clipPlane    (vec4<f32>: the cut, unit normal xyz and offset w in mm; all zero for none, clip.wesl)
-//   528..543 cutEdge      (vec4<f32>: the cut's rounded lip and ghost widths in mm, then unused; all
-//                          zero is a crisp edge, `EYE_CUT_EDGES`, clip.wesl)
+//   528..543 cutEdge      (vec4<f32>: the cut's rounded lip and ghost widths in mm, all zero a crisp
+//                          edge (`EYE_CUT_EDGES`, clip.wesl); 1 when the cut's clear sections
+//                          refract (refraction.wesl `refracting`), else 0; unused)
 
 struct EyeUniforms {
   viewProj: mat4x4<f32>,

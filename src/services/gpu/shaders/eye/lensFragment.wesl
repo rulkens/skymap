@@ -3,7 +3,10 @@
 // mirror-smooth reflection by Fresnel and half the body's faint yellow scattering (lensBody.wesl),
 // whose opacity grows with the view's chord through an ellipsoid fitted to the mesh, cut to the
 // kept side: where the cut is the ray's way in, the section (cutFaceFragment.wesl) takes the other
-// half. No refraction: what shows through is not displaced or magnified.
+// half. A face the view enters by refracts it (aqueous to lens): out of that ellipsoid's far face
+// the bent ray is traced on (refraction.wesl), and this face draws the far one and what lies past
+// it, displaced, over the back-face draw. Where the trace meets nothing it can shade, both faces
+// keep the plain blend, so what shows through there is not displaced.
 
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
@@ -15,8 +18,18 @@ import package::eye::lensBody::SCATTER_ALBEDO;
 import package::eye::lensBody::ellipsoidSpan;
 import package::eye::lensBody::faceOpacity;
 import package::eye::lensBody::keptSpan;
+import package::eye::lensBody::lensBackFace;
 import package::eye::light::diffuseIrradiance;
 import package::eye::light::glossyRadiance;
+import package::eye::optics::AQUEOUS_INDEX;
+import package::eye::optics::LENS_INDEX;
+import package::eye::refraction::LensSight;
+import package::eye::refraction::SIGHT_NONE;
+import package::eye::refraction::Sight;
+import package::eye::refraction::refracting;
+import package::eye::refraction::sightFootprint;
+import package::eye::refraction::sightRadiance;
+import package::eye::refraction::sightThroughLens;
 import package::eye::tissue::schlick;
 import package::lib::math::PI;
 
@@ -39,10 +52,26 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let reflectance = schlick(LENS_F0, max(dot(-view, normal), 0.0));
   let roughness = LENS_ROUGHNESS + ROUGHNESS_PER_SPREAD * length(fwidth(normal));
   let specular = reflectance * glossyRadiance(point, reflect(view, normal), roughness);
-  let body = ellipsoidSpan(eye.cameraPosMm, view, vec3<f32>(0.0, 0.0, LENS_CENTRE_Z),
-    vec3<f32>(LENS_RADIUS, LENS_RADIUS, LENS_HALF_THICKNESS));
+  let centre = vec3<f32>(0.0, 0.0, LENS_CENTRE_Z);
+  let radii = vec3<f32>(LENS_RADIUS, LENS_RADIUS, LENS_HALF_THICKNESS);
+  let body = ellipsoidSpan(eye.cameraPosMm, view, centre, radii);
   let kept = keptSpan(eye.cameraPosMm, view, body);
   let opacity = faceOpacity(kept.y - kept.x) * (1.0 - reflectance);
   let scattered = SCATTER_ALBEDO / PI * diffuseIrradiance(point, normal, vec3<f32>(0.0));
-  return vec4<f32>(specular + opacity * scattered, opacity);
+  let face = vec4<f32>(specular + opacity * scattered, opacity);
+  if (!refracting()) {
+    return face;
+  }
+  let inside = refract(view, normal, AQUEOUS_INDEX / LENS_INDEX);
+  var through = LensSight(Sight(SIGHT_NONE, point, inside), point, normal, 0.0);
+  if (dot(outward, view) < 0.0) {
+    through = sightThroughLens(point, inside, centre, radii);
+  }
+  let footprint = sightFootprint(through.sight);
+  if (through.sight.kind == SIGHT_NONE) {
+    return face;
+  }
+  let far = lensBackFace(through.exit, inside, through.outward, through.spanMm);
+  let seen = far.rgb + (1.0 - far.a) * sightRadiance(through.sight, footprint);
+  return vec4<f32>(face.rgb + (1.0 - face.a) * seen, 1.0);
 }

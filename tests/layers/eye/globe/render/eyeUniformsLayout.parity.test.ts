@@ -174,7 +174,7 @@ it('every field the WGSL struct declares lands at its offset', () => {
     envLight: [Math.cos(rotation), Math.sin(rotation), exposure, 1],
     envIrradiance: environmentIrradianceTerms(ENVIRONMENT.shRadiance, exposure),
     clipPlane: CLIP_PLANE,
-    cutEdge: [EYE_CUT_EDGES.ghost.bevelMm, EYE_CUT_EDGES.ghost.ghostMm],
+    cutEdge: [EYE_CUT_EDGES.ghost.bevelMm, EYE_CUT_EDGES.ghost.ghostMm, 1],
   };
   const struct = weslStructLayout(io, 'EyeUniforms', 'uniform');
   for (const { name, offset } of struct.fields) {

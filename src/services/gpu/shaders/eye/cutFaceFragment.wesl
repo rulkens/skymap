@@ -6,10 +6,10 @@
 // for the ids and its raw distance, one filtered for the depth through the tissue and, within a texel
 // of a border, the distance whose zero places the border between texels (tissueMapProofs.py
 // `sample`). With a rounded cut edge the rim leans (clip.wesl).
-// Two pipelines (`CLEAR_PASS`, `createCutFaceDraw`): the opaque one draws the solid tissues among
-// the opaque draws; the clear one draws lens and cornea last, blended, as the lens surface's glass:
-// a sharp mirror over a faint scatter that grows with the refracted ray's path through the body
-// behind, structure only modulating it. Over the limbus cornea and sclera grade from one to the other.
+// Two pipelines (`CLEAR_PASS`, `createCutFaceDraw`): the solid tissues among the opaque draws; lens
+// and cornea last, blended, as the lens surface's glass: a sharp mirror over a faint scatter along
+// the refracted ray's path, structure only modulating it, and past the body what that ray meets
+// (refraction.wesl), else the plain blend. Over the limbus cornea and sclera grade into each other.
 
 import package::eye::clip::bevelToward;
 import package::eye::corneaShell::CORNEA;
@@ -17,6 +17,7 @@ import package::eye::corneaShell::CORNEA_CENTRE;
 import package::eye::corneaShell::CORNEA_SCATTER_PER_MM;
 import package::eye::corneaShell::GLOBE_ARC_RADIUS_MM;
 import package::eye::corneaShell::GLOBE_CENTRE_Z_MM;
+import package::eye::corneaShell::corneaExit;
 import package::eye::corneaShell::corneaPathMm;
 import package::eye::corneaShell::limbusGrade;
 import package::eye::io::eye;
@@ -26,8 +27,17 @@ import package::eye::lensBody::LENS_ROUGHNESS;
 import package::eye::lensBody::SCATTER_ALBEDO;
 import package::eye::lensBody::ellipsoidSpan;
 import package::eye::lensBody::faceOpacity;
+import package::eye::lensBody::lensBackFace;
 import package::eye::optics::CORNEA_INDEX;
 import package::eye::optics::LENS_INDEX;
+import package::eye::refraction::SIGHT_NONE;
+import package::eye::refraction::Sight;
+import package::eye::refraction::refracting;
+import package::eye::refraction::roomSight;
+import package::eye::refraction::sightFootprint;
+import package::eye::refraction::sightInAqueous;
+import package::eye::refraction::sightRadiance;
+import package::eye::refraction::sightThroughLens;
 import package::eye::tissue::Tissue;
 import package::eye::tissue::schlick;
 import package::eye::tissue::tissueRadiance;
@@ -218,6 +228,31 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let reflectance = schlick(headOn, max(dot(-view, normal), 0.0));
   // The tissue lobe scales the albedo by (1 - reflectance), so the cover's share of it rides in it.
   let glass = Tissue(scatterAlbedo * cover, LENS_ROUGHNESS, headOn, 0.0, 0.0, normal);
-  let clear = vec4<f32>(tissueRadiance(in.positionMm, normal, normal, view, glass, smoothSpread), cover * (1.0 - reflectance));
+  var clear = vec4<f32>(tissueRadiance(in.positionMm, normal, normal, view, glass, smoothSpread), cover * (1.0 - reflectance));
+
+  // Past the body: out of the lens's far face (whose own mirror and scatter this draw covers), or
+  // out of the cornea into the room or the aqueous.
+  if (!refracting()) {
+    return mix(vec4<f32>(solid, 1.0), clear, clarity);
+  }
+  var sight = Sight(SIGHT_NONE, in.positionMm, inward);
+  var farFace = vec4<f32>(0.0);
+  if (inLens) {
+    let through = sightThroughLens(in.positionMm, inward, LENS_CENTRE, LENS_RADII);
+    sight = through.sight;
+    farFace = lensBackFace(through.exit, inward, through.outward, through.spanMm);
+  } else {
+    let exit = corneaExit(in.positionMm, inward, depth, NOMINAL_THICKNESS_MM[shadedRow]);
+    if (exit.leaves && exit.intoAir) {
+      sight = roomSight(exit.point, exit.dir);
+    } else if (exit.leaves) {
+      sight = sightInAqueous(exit.point, exit.dir, LENS_CENTRE, LENS_RADII);
+    }
+  }
+  let footprint = sightFootprint(sight);
+  if (sight.kind != SIGHT_NONE) {
+    let seen = farFace.rgb + (1.0 - farFace.a) * sightRadiance(sight, footprint);
+    clear = vec4<f32>(clear.rgb + (1.0 - clear.a) * seen, 1.0);
+  }
   return mix(vec4<f32>(solid, 1.0), clear, clarity);
 }

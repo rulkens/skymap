@@ -108,6 +108,14 @@ export const EYE_PARAMS = [
     title: 'A knife edge, a slightly rounded lip, or the removed half dissolving past the plane.',
   },
   {
+    id: 'refraction',
+    label: 'Refraction',
+    section: 'Cut',
+    kind: 'toggle',
+    default: true,
+    urlKey: 'refract',
+  },
+  {
     id: 'environment',
     label: 'Light',
     section: 'Lighting',

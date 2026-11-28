@@ -42,6 +42,7 @@ import { irisRemapTables } from '../utils/irisRemapTables';
 import { ENVIRONMENT_MEAN_RADIANCE } from '../data/environmentMeanRadiance.constant';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { pupilRemap } from '../utils/pupilRemap';
+import { refractionConstants } from '../utils/refractionConstants';
 import { createEyeballDraw } from './subLayers/createEyeballDraw';
 import { createMusclesDraw } from './subLayers/createMusclesDraw';
 import { createRetinaDraw } from './subLayers/createRetinaDraw';
@@ -223,7 +224,13 @@ export function createEyeRenderer(
     );
   const innerWallPipeline = innerWallFor(false);
   const innerWallClearPipeline = innerWallFor(true);
-  const cutFace = createCutFaceDraw(device, options, bindGroupLayout, maps.tissue);
+  const cutFace = createCutFaceDraw(
+    device,
+    options,
+    bindGroupLayout,
+    maps.tissue,
+    refractionConstants(retinaMaterial, geometry.surfaces),
+  );
 
   // Colour maps are sRGB-decoded by the format (alpha stays linear), so mips average in linear
   // light; the retina relief is all data. Mips, because at 300 mm the iris map's 4096 columns
@@ -410,7 +417,8 @@ export function createEyeRenderer(
       const clipPlane = flags.clipPlane ?? NO_CUT;
       uniforms.set(clipPlane, CLIP_PLANE_OFFSET_FLOATS);
       const { bevelMm, ghostMm } = EYE_CUT_EDGES[flags.cutEdge ?? 'rounded'];
-      uniforms.set([bevelMm, ghostMm], CUT_EDGE_OFFSET_FLOATS);
+      const refracting = flags.refraction === false ? 0 : 1;
+      uniforms.set([bevelMm, ghostMm, refracting], CUT_EDGE_OFFSET_FLOATS);
       device.queue.writeBuffer(uniformBuffer, 0, uniforms);
       pass.setBindGroup(0, bindGroup);
       const drawn = subLayers.filter(({ id }) => flags.subLayers[id]);

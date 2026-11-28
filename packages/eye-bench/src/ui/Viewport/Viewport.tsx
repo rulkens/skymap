@@ -66,6 +66,7 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
           ...subLayerFlagsOf(values),
           clipPlane: cutPlaneOf(values),
           cutEdge: values.cutEdge as EyeDrawFlags['cutEdge'],
+          refraction: values.refraction === true,
         },
         values.labels === true,
         values.exposureEv as number,

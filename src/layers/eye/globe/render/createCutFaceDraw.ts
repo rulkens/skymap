@@ -3,7 +3,8 @@
  * meridian tissue map (shaders/eye/cutFaceFragment.wesl). Its own bind group 1 holds the map, its
  * sampler and the per-tissue look table; group 0 is the eye's. The map's bytes are ids and signed
  * distances, so the texture is plain unorm with no mips: one level, linear only for the distance.
- * Two pipelines over one fragment (`CLEAR_PASS`): the solid tissues opaque, the clear ones blended.
+ * Two pipelines over one fragment (`CLEAR_PASS`): the solid tissues opaque, the clear ones blended;
+ * `refraction` is the overrides of the trace the clear ones see through (`refractionConstants`).
  */
 
 import vertexCode from '../../../../services/gpu/shaders/eye/vertexCutFace.wesl?static';
@@ -23,6 +24,7 @@ export function createCutFaceDraw(
   options: EyeRendererOptions,
   eyeBindGroupLayout: GPUBindGroupLayout,
   tissueMap: ImageBitmap,
+  refraction: Record<string, number>,
 ): EyeCutFaceDraw {
   const layout = device.createBindGroupLayout({
     label: 'eye-cut-face-bind-group-layout',
@@ -46,7 +48,7 @@ export function createCutFaceDraw(
       fragment: {
         module: fragmentModule,
         entryPoint: 'fs',
-        constants: { CLEAR_PASS: clear ? 1 : 0 },
+        constants: { ...refraction, CLEAR_PASS: clear ? 1 : 0 },
         targets: [
           { format: options.colorFormat, ...(clear && { blend: PREMULTIPLIED_OVER_BLEND }) },
         ],

@@ -4,6 +4,10 @@
 // optical axis; a cut keeps only the span on its kept side.
 
 import package::eye::io::eye;
+import package::eye::light::diffuseIrradiance;
+import package::eye::light::glossyRadiance;
+import package::eye::tissue::schlick;
+import package::lib::math::PI;
 
 // A dissected lens in air, n ~1.40 [S: Gullstrand cortex 1.386, nucleus 1.406]: F0 ~0.028. In situ,
 // against aqueous and vitreous (1.336), it would be ~0.0005: the bench shows it cut open.
@@ -40,4 +44,15 @@ fn keptSpan(origin: vec3<f32>, dir: vec3<f32>, span: vec2<f32>) -> vec2<f32> {
 // The opacity one of the two faces a ray crosses takes of the body's scattering over `spanMm`.
 fn faceOpacity(spanMm: f32) -> f32 {
   return 1.0 - exp(-0.5 * SCATTER_PER_MM * max(spanMm, 0.0));
+}
+
+// The far face a ray crosses leaving the lens at `point` along `dir` (outward normal `outward`), as
+// the back-face draw shades it: its mirror back into the lens and its half of the scatter over
+// `spanMm`, premultiplied. A refracting view draws it where that draw is covered.
+fn lensBackFace(point: vec3<f32>, dir: vec3<f32>, outward: vec3<f32>, spanMm: f32) -> vec4<f32> {
+  let reflectance = schlick(LENS_F0, max(dot(dir, outward), 0.0));
+  let specular = reflectance * glossyRadiance(point, reflect(dir, outward), LENS_ROUGHNESS);
+  let opacity = faceOpacity(spanMm) * (1.0 - reflectance);
+  let scattered = SCATTER_ALBEDO / PI * diffuseIrradiance(point, -outward, vec3<f32>(0.0));
+  return vec4<f32>(specular + opacity * scattered, opacity);
 }
