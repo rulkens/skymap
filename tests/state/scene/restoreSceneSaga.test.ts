@@ -71,6 +71,7 @@ function makeSnapshot(
       flow: { ...f.flow, flowSpeed: 7 },
       localBubble: { ...f.localBubble, enabled: !f.localBubble.enabled },
       probeSpheres: { ...f.probeSpheres, enabled: !f.probeSpheres.enabled },
+      eye: f.eye,
       constellations: { ...f.constellations, enabled: !f.constellations.enabled },
       orbitTrails: { ...f.orbitTrails, enabled: !f.orbitTrails.enabled },
       surfaceTileDebug: f.surfaceTileDebug,

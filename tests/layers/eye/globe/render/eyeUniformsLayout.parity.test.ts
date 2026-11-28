@@ -1,0 +1,131 @@
+/**
+ * EyeUniforms WESL↔renderer parity: `createEyeRenderer` packs the struct by float index, so a
+ * field added or reordered in io.wesl would shift every later field silently. This lays out the
+ * struct from the shader, drives the real `setLight` and `draw` with a distinct value per field,
+ * and checks each lands where the struct says.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, it, vi } from 'vitest';
+import { createEyeRenderer } from '../../../../../src/layers/eye/globe/render/createEyeRenderer';
+import { ENVIRONMENT_MEAN_RADIANCE } from '../../../../../src/layers/eye/globe/data/environmentMeanRadiance.constant';
+import { IRIS_PROFILE_BINS } from '../../../../../src/layers/eye/globe/data/irisProfile.constants';
+import type { EyeEnvironment } from '../../../../../src/layers/eye/globe/@types/EyeEnvironment';
+import type { EyeGeometry } from '../../../../../src/layers/eye/globe/@types/EyeGeometry';
+import type { EyeView } from '../../../../../src/layers/eye/globe/@types/EyeView';
+import { environmentIrradianceTerms } from '../../../../../src/layers/eye/globe/utils/environmentIrradianceTerms';
+import { irisRemapTables } from '../../../../../src/layers/eye/globe/utils/irisRemapTables';
+import { pupilRemap } from '../../../../../src/layers/eye/globe/utils/pupilRemap';
+import { weslStructLayout } from '../../../../helpers/wesl/weslStructLayout';
+
+vi.mock('../../../../../src/services/gpu/lib/generateMipChain', () => ({
+  generateMipChain: vi.fn(),
+  mipLevelCount: () => 1,
+}));
+
+const io = readFileSync(join(process.cwd(), 'src/services/gpu/shaders/eye/io.wesl'), 'utf-8');
+
+function mockDevice(): GPUDevice {
+  return {
+    createTexture: vi.fn(() => ({ createView: vi.fn(() => ({})), destroy: vi.fn() })),
+    createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
+    createSampler: vi.fn(() => ({})),
+    createShaderModule: vi.fn(() => ({
+      getCompilationInfo: () => Promise.resolve({ messages: [] }),
+    })),
+    createBindGroupLayout: vi.fn(() => ({})),
+    createPipelineLayout: vi.fn(() => ({})),
+    createRenderPipeline: vi.fn(() => ({})),
+    createBindGroup: vi.fn(() => ({})),
+    queue: { writeBuffer: vi.fn(), writeTexture: vi.fn(), copyExternalImageToTexture: vi.fn() },
+  } as unknown as GPUDevice;
+}
+
+const part = {
+  positions: new Float32Array(3),
+  normals: new Float32Array(3),
+  indices: new Uint32Array(3),
+};
+const GEOMETRY: EyeGeometry = {
+  cornea: part,
+  sclera: part,
+  irisProfileZ: Float32Array.from({ length: IRIS_PROFILE_BINS }, (_, i) => -4 + 0.01 * i),
+  irisRootRadiusMm: 6.652,
+  irisMargin: { centreRadiusMm: 2, centreZMm: 301, tubeRadiusMm: 302 },
+  lensFront: { centreZMm: 303, radiusMm: 304 },
+};
+const ENVIRONMENT: EyeEnvironment = {
+  faceSize: 1,
+  mipCount: 1,
+  cube: new ArrayBuffer(48),
+  shRadiance: Array.from({ length: 9 }, (_, i) => [500 + i, 600 + i, 700 + i] as const),
+  exposureScale: 3,
+};
+
+it('every field the WGSL struct declares lands at its offset', () => {
+  const device = mockDevice();
+  const bitmap = { width: 1, height: 1 } as ImageBitmap;
+  const renderer = createEyeRenderer(
+    device,
+    { colorFormat: 'rgba16float', depthFormat: 'depth24plus', sampleCount: 1 },
+    GEOMETRY,
+    { iris: bitmap, sclera: bitmap },
+  );
+  const rotation = 0.7;
+  renderer.setLight(ENVIRONMENT, rotation);
+  const view: EyeView = {
+    viewProj: Float32Array.from({ length: 16 }, (_, i) => 100 + i),
+    cameraPosMm: [201, 202, 203],
+    pupilRadiusMm: 2.5,
+  };
+  renderer.draw(
+    {
+      setBindGroup: vi.fn(),
+      setPipeline: vi.fn(),
+      setVertexBuffer: vi.fn(),
+      setIndexBuffer: vi.fn(),
+      drawIndexed: vi.fn(),
+    } as unknown as GPURenderPassEncoder,
+    view,
+  );
+
+  const write = vi
+    .mocked(device.queue.writeBuffer)
+    .mock.calls.find(
+      (call) => call[2] instanceof Float32Array && (call[2] as Float32Array).length > 16,
+    );
+  if (!write) throw new Error('draw wrote no uniforms');
+  const scratch = write[2] as Float32Array;
+  const remap = pupilRemap(view.pupilRadiusMm, GEOMETRY.irisRootRadiusMm);
+  const tables = irisRemapTables(GEOMETRY.irisProfileZ, remap);
+  const exposure = ENVIRONMENT.exposureScale * ENVIRONMENT_MEAN_RADIANCE;
+  const sentinels: Record<string, ArrayLike<number>> = {
+    viewProj: view.viewProj,
+    cameraPosMm: view.cameraPosMm,
+    irisMargin: [301, 302],
+    lensFront: [303, 304],
+    pupil: [remap.pupilRadiusMm, remap.rootRadiusMm, tables.entriesPerMm],
+    irisSegments: Array.from(tables.profileZ.slice(0, -1)).flatMap((z, i) => [
+      z,
+      tables.profileZ[i + 1]!,
+      tables.restRadiusMm[i]!,
+      tables.restRadiusMm[i + 1]!,
+    ]),
+    envLight: [Math.cos(rotation), Math.sin(rotation), exposure, 1],
+    envIrradiance: environmentIrradianceTerms(ENVIRONMENT.shRadiance, exposure),
+  };
+  const struct = weslStructLayout(io, 'EyeUniforms', 'uniform');
+  for (const { name, offset } of struct.fields) {
+    if (name.startsWith('_pad')) continue;
+    const expected = sentinels[name];
+    if (!expected) throw new Error(`no sentinel for field '${name}'`);
+    const at = offset / 4;
+    expect(Array.from(scratch.subarray(at, at + expected.length)), name).toEqual(
+      Array.from(expected, (v) => Math.fround(v)),
+    );
+  }
+  expect(scratch.byteLength).toBe(struct.size);
+  const created = vi.mocked(device.createBuffer).mock;
+  const index = created.results.findIndex((result) => result.value === write[0]);
+  expect(created.calls[index]?.[0].size).toBe(struct.size);
+});

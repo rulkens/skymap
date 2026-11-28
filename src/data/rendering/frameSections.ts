@@ -223,6 +223,7 @@ export const SCENE: FrameSection = {
         'mission-glints',
         'earth-scene-glints',
         'probe-sphere-glints',
+        'eye-glints',
         'black-hole-marker',
       ],
       slot: 'POST_LENSING',
@@ -268,6 +269,7 @@ export const SCENE: FrameSection = {
         'body-meshes',
         'earth-scene-meshes',
         'probe-sphere-meshes',
+        'eye-meshes',
       ],
     },
     // Aerial-perspective apply, on the enclosing body's painter row (the row that

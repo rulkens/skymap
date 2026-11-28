@@ -112,6 +112,7 @@ describe('expandFrameOrder', () => {
       'mission-glints',
       'earth-scene-glints',
       'probe-sphere-glints',
+      'eye-glints',
       'black-hole-marker',
     ]);
     // The merged step bills the bare group key, as today: the roster line
@@ -367,6 +368,7 @@ describe('expandFrameOrder — the per-frame fan-outs', () => {
       'body-meshes',
       'earth-scene-meshes',
       'probe-sphere-meshes',
+      'eye-meshes',
     ]);
   });
 

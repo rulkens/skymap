@@ -75,6 +75,7 @@ import { initialState as filamentsInitialState } from '../../../src/layers/cosmi
 import { initialState as localBubbleInitialState } from '../../../src/layers/localBubble/state/localBubble/initialState';
 import { initialState as stellarStreamsInitialState } from '../../../src/layers/stellarStreams/state/stellarStreams/initialState';
 import { initialState as probeSpheresInitialState } from '../../../src/layers/probeSpheres/state/probeSpheres/initialState';
+import { initialState as eyeInitialState } from '../../../src/layers/eye/state/eye/initialState';
 import { initialState as satellitesInitialState } from '../../../src/layers/satellites/state/satellites/initialState';
 import { initialState as satelliteTuningInitialState } from '../../../src/layers/satellites/state/satelliteTuning/initialState';
 import { initialState as asteroidsInitialState } from '../../../src/layers/asteroids/state/asteroids/initialState';
@@ -135,6 +136,7 @@ export function makeSettingsFixture(
     cosmicWebFilaments: { ...filamentsInitialState },
     localBubble: { ...localBubbleInitialState },
     probeSpheres: { ...probeSpheresInitialState },
+    eye: { ...eyeInitialState },
     satellites: { ...satellitesInitialState },
     satelliteTuning: { ...satelliteTuningInitialState },
     asteroids: { ...asteroidsInitialState, items: { ...asteroidsInitialState.items } },

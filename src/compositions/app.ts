@@ -22,6 +22,7 @@ import { lightTimeLayer } from '../layers/lightTime/layer';
 import { localBubbleLayer } from '../layers/localBubble/layer';
 import { milkyWayLayer } from '../layers/milkyWay/layer';
 import { probeSpheresLayer } from '../layers/probeSpheres/layer';
+import { eyeLayer } from '../layers/eye/layer';
 import { missionsLayer } from '../layers/missions/layer';
 import { satellitesLayer } from '../layers/satellites/layer';
 import { starCatalogLayer } from '../layers/starCatalog/layer';
@@ -51,6 +52,7 @@ export const APP_COMPOSITION = {
     bodyLayer,
     earthScenesLayer,
     probeSpheresLayer,
+    eyeLayer,
   ] as const,
   home: APP_HOME,
 } satisfies EngineComposition<
@@ -75,5 +77,6 @@ export const APP_COMPOSITION = {
     typeof bodyLayer,
     typeof earthScenesLayer,
     typeof probeSpheresLayer,
+    typeof eyeLayer,
   ]
 >;

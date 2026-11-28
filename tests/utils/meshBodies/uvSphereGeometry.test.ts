@@ -43,18 +43,36 @@ describe('uvSphereGeometry', () => {
   it('indexes whole triangles inside the vertex buffer, none of them degenerate', () => {
     // Two triangles per quad, less one per quad on each pole row.
     expect(g.indexCount).toBe(6 * SEGMENTS * (RINGS - 1));
-    expect(g.indices).toHaveLength(g.indexCount);
-    for (let i = 0; i < g.indexCount; i += 3) {
-      const [a, b, c] = [0, 1, 2].map((k) => vec(g.positions, g.indices[i + k]!, 3));
-      const ab = a!.map((x, k) => b![k]! - x);
-      const ac = a!.map((x, k) => c![k]! - x);
-      const area = Math.hypot(
-        ab[1]! * ac[2]! - ab[2]! * ac[1]!,
-        ab[2]! * ac[0]! - ab[0]! * ac[2]!,
-        ab[0]! * ac[1]! - ab[1]! * ac[0]!,
-      );
-      expect(area).toBeGreaterThan(1e-6);
+    expectWholeTriangles(g);
+  });
+
+  it('leaves an opened cap off the +Z pole, its rim a full ring of triangles', () => {
+    const openingRad = 0.2;
+    const opened = uvSphereGeometry(RADIUS_M, SEGMENTS, RINGS, openingRad);
+    const rimZ = RADIUS_M * Math.cos(openingRad);
+    for (let i = 0; i < opened.vertexCount; i++) {
+      expect(opened.positions[i * 3 + 2]!).toBeLessThanOrEqual(rimZ + 1e-4);
     }
-    expect(Math.max(...g.indices)).toBeLessThan(g.vertexCount);
+    expect(opened.positions[2]).toBeCloseTo(rimZ, 4);
+    expect(opened.uvs[1]).toBeCloseTo(openingRad / Math.PI, 6);
+    // Only the -Z pole row still drops its zero-area half.
+    expect(opened.indexCount).toBe(6 * SEGMENTS * RINGS - 3 * SEGMENTS);
+    expectWholeTriangles(opened);
   });
 });
+
+function expectWholeTriangles(geometry: typeof g): void {
+  expect(geometry.indices).toHaveLength(geometry.indexCount);
+  for (let i = 0; i < geometry.indexCount; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => vec(geometry.positions, geometry.indices[i + k]!, 3));
+    const ab = a!.map((x, k) => b![k]! - x);
+    const ac = a!.map((x, k) => c![k]! - x);
+    const area = Math.hypot(
+      ab[1]! * ac[2]! - ab[2]! * ac[1]!,
+      ab[2]! * ac[0]! - ab[0]! * ac[2]!,
+      ab[0]! * ac[1]! - ab[1]! * ac[0]!,
+    );
+    expect(area).toBeGreaterThan(1e-6);
+  }
+  expect(Math.max(...geometry.indices)).toBeLessThan(geometry.vertexCount);
+}

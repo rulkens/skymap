@@ -129,6 +129,12 @@ export const DOCS_DEBUG_SECTIONS: readonly DocsDebugSection[] = [
     file: 'src/layers/probeSpheres/spheres/ui/ProbeSpheresTuningSectionContainer.tsx',
   },
   {
+    heading: 'Eye',
+    shows:
+      'One button that shows a stand-in human eye, 24 mm across, lying in Søndermarken and looking up, and flies to it, for testing how close the camera gets. layers=eye in the link shows it too.',
+    file: 'src/layers/eye/globe/ui/EyeSectionContainer.tsx',
+  },
+  {
     heading: 'Debug Overlays',
     shows:
       'Two pictures laid over the scene: the buffer a click is looked up in, and the stand-in shapes of the orbit trails.',

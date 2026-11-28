@@ -24,6 +24,7 @@ import { satellitesLayerSettings } from '../layers/satellites/state/slices';
 import { asteroidsLayerSettings } from '../layers/asteroids/state/slices';
 import { cosmicHorizonLayerSettings } from '../layers/cosmicHorizon/state/slices';
 import { probeSpheresLayerSettings } from '../layers/probeSpheres/state/slices';
+import { eyeLayerSettings } from '../layers/eye/state/slices';
 
 export const APP_SETTINGS_SLICE_REGISTRY = [
   ...blackHolesLayerSettings,
@@ -45,4 +46,5 @@ export const APP_SETTINGS_SLICE_REGISTRY = [
   ...asteroidsLayerSettings,
   ...cosmicHorizonLayerSettings,
   ...probeSpheresLayerSettings,
+  ...eyeLayerSettings,
 ] as const;

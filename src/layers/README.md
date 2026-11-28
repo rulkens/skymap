@@ -120,7 +120,7 @@ exhibit states its id in its type (`Exhibit<'solarSystem'>`); `ExhibitId` follow
 `galaxyCatalog`, `starCatalog`, `cosmicWebFilaments`, `cosmicWebDensity`,
 `flow`, `zoneOfAvoidance`, `localBubble`, `constellations`, `blackHoles`,
 `milkyWay`, `lightTime`, `cosmicHorizon`, `structure`, `stellarStreams`, `satellites`, `asteroids`,
-`probeSpheres`, `missions` and `body` are formed.
+`probeSpheres`, `eye`, `missions` and `body` are formed.
 `cosmicHorizon` draws the particle-horizon shell and carries the Observable Universe exhibit. `body` draws
 Earth, the planets, moons and rings: its own renderers, texture slots, passes and
 atmosphere computes, with its Earth and planet slab rows declared in `layer.ts`; its

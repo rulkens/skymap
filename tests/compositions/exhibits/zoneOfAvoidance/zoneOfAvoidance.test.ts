@@ -2,7 +2,7 @@
  * The zone-of-avoidance stop's copy talks only about the band and the galaxies behind it, so any
  * other kind a click reaches opens a card the copy never mentions. Every composed kind gets one
  * stub pick, so a kind added to the app later must be named in the exhibit's off list or fail here.
- * Earth scenes and probe spheres keep their real rows: they have no pick surface, so the list
+ * Earth scenes, probe spheres and the eye keep their real rows: they have no pick surface, so the list
  * need not name them.
  */
 
@@ -13,6 +13,7 @@ import { composeSelectionRows } from '../../../../src/services/engine/selection/
 import { layerSelectionKinds } from '../../../../src/utils/layer/layerSelectionKinds';
 import { earthSceneSelectionRow } from '../../../../src/layers/earthScenes/selection/earthSceneSelectionRow';
 import { probeSphereSelectionRow } from '../../../../src/layers/probeSpheres/selection/probeSphereSelectionRow';
+import { eyeSelectionRow } from '../../../../src/layers/eye/selection/eyeSelectionRow';
 import type { SelectionKindRow } from '../../../../src/@types/engine/layer/SelectionKindRow';
 
 const types = layerSelectionKinds(APP_COMPOSITION.layers).map((kind) => kind.type);
@@ -21,11 +22,13 @@ const rows = types.map((type, code) =>
     ? earthSceneSelectionRow()
     : type === 'probeSphere'
       ? probeSphereSelectionRow()
-      : ({
-          type,
-          pickSources: [code],
-          resolvePick: () => ({ type }),
-        } as unknown as SelectionKindRow),
+      : type === 'eye'
+        ? eyeSelectionRow()
+        : ({
+            type,
+            pickSources: [code],
+            resolvePick: () => ({ type }),
+          } as unknown as SelectionKindRow),
 );
 
 describe('zoneOfAvoidance exhibit', () => {

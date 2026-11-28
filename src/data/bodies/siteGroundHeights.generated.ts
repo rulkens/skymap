@@ -17,6 +17,7 @@ export const SITE_GROUND_HEIGHTS: Readonly<Record<string, number>> = {
   soendermarken: 18.53,
   'probe-sphere-soendermarken': 31.782645399274255,
   'probe-sphere-jezero': 4262.193508312706,
+  eye: 31.399999618530273,
 };
 
 /** Site id -> the ground's up in the site's radial (east, north, up) frame,
@@ -29,4 +30,5 @@ export const SITE_GROUND_UPS_ENU: Readonly<Record<string, Readonly<Vec3>>> = {
   soendermarken: [0.00005304356556104682, -2.617993873899241e-7, 0.9999999985931558],
   'probe-sphere-soendermarken': [-0.0019999654826169766, 0, 0.9999980000670343],
   'probe-sphere-jezero': [0.17479659746468046, -0.08623444198913192, 0.9808209676233443],
+  eye: [0, 0, 1],
 };

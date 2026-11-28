@@ -45,9 +45,10 @@ export async function siteRestingSeat(
       z,
     );
 
-  // Without a surface-locked pose the mesh's -Z is not the ground's down.
+  // Without a surface-locked pose the mesh's -Z is not the ground's down. A mesh built in the
+  // browser (the eye) has no baked contacts to read: it keeps the footprint rule.
   const row = rotationRowById(site.id);
-  const pose = row?.kind === 'surfaceLocked' ? row : null;
+  const pose = row?.kind === 'surfaceLocked' && body.buildMesh === undefined ? row : null;
   let contacts: Vec3[] = [];
   if (pose !== null) {
     if (body.tierCeiling === undefined) {

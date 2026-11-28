@@ -1,0 +1,214 @@
+// eye/light.wesl — the eye's light: analytic emitters, mirror-sharp at any distance and data in
+// this file alone, or an HDR environment (a prefiltered cube and its SH irradiance, chosen per draw
+// in `eye.envLight`). Radiance in linear relative units; eye frame, millimetres (+y up, +z out of
+// the eye).
+
+import package::eye::io::eye;
+import package::eye::optics::fresnelDielectric;
+import package::eye::optics::TEAR_INDEX;
+import package::lib::math::PI;
+
+// An upright rectangle facing the eye centre, its frame spelled out so no fragment rebuilds it.
+struct WindowLight {
+  centreMm: vec3<f32>,
+  facing: vec3<f32>,
+  right: vec3<f32>,
+  upAxis: vec3<f32>,
+  halfSizeMm: vec2<f32>,
+  radiance: vec3<f32>,
+};
+
+const EYE_CENTRE_MM = vec3<f32>(0.0, 0.0, -12.25);
+const WORLD_UP = vec3<f32>(0.0, 1.0, 0.0);
+// Key: a tall window up and to the left, about 2 m away.
+const KEY_CENTRE_MM = vec3<f32>(-900.0, 700.0, 1900.0);
+const KEY_FACING = normalize(EYE_CENTRE_MM - KEY_CENTRE_MM);
+const KEY_RIGHT = normalize(cross(KEY_FACING, WORLD_UP));
+// Fill: a smaller, cooler, dimmer one low on the right.
+const FILL_CENTRE_MM = vec3<f32>(1300.0, -200.0, 1500.0);
+const FILL_FACING = normalize(EYE_CENTRE_MM - FILL_CENTRE_MM);
+const FILL_RIGHT = normalize(cross(FILL_FACING, WORLD_UP));
+const WINDOWS = array<WindowLight, 2>(
+  WindowLight(KEY_CENTRE_MM, KEY_FACING, KEY_RIGHT, cross(KEY_RIGHT, KEY_FACING),
+    vec2<f32>(300.0, 450.0), vec3<f32>(40.0, 39.0, 37.0)),
+  WindowLight(FILL_CENTRE_MM, FILL_FACING, FILL_RIGHT, cross(FILL_RIGHT, FILL_FACING),
+    vec2<f32>(200.0, 280.0), vec3<f32>(7.0, 7.4, 8.0)),
+);
+// Window bars: a centre post and a transom above the middle, seen only in the sharp reflection.
+const BAR_HALF_WIDTH_MM: f32 = 14.0;
+const TRANSOM_HEIGHT_MM: f32 = 90.0;
+const FRAME_RADIANCE = vec3<f32>(0.03, 0.028, 0.026);
+const WINDOW_BOTTOM_GAIN: f32 = 0.6;
+// A dim studio: what the dome adds is a faint sheen, never a second key.
+const SKY_RADIANCE = vec3<f32>(0.10, 0.11, 0.13);
+const GROUND_RADIANCE = vec3<f32>(0.025, 0.022, 0.02);
+// Edge blur of a mirror reflection, mm at the window: about 1 mrad, enough to keep it unaliased.
+const MIRROR_BLUR_MM: f32 = 2.0;
+
+// The sclera's light diffuses under its surface: Bashkatov 2009's coefficients (R G B at 620 /
+// 540 / 460 nm, 1/cm; mirrored in growScleraVessels.py, parity test) give a diffusion length
+// 1 / sqrt(3 mua (mua + mus')) of 1.35 / 0.80 / 0.42 mm, as an angle on the globe 0.11 / 0.066 /
+// 0.034 rad: how far round the curve light carries past the terminator.
+const SCLERA_REDUCED_SCATTERING = vec3<f32>(52.1, 63.6, 84.5);
+const SCLERA_ABSORPTION = vec3<f32>(0.35, 0.81, 2.23);
+const GLOBE_RADIUS_MM: f32 = 12.1;
+const SCLERA_DIFFUSION_MM = 10.0 / sqrt(3.0 * SCLERA_ABSORPTION * (SCLERA_ABSORPTION + SCLERA_REDUCED_SCATTERING));
+const SCLERA_DIFFUSION_ANGLE = SCLERA_DIFFUSION_MM / GLOBE_RADIUS_MM;
+// The same diffusion smooths the vessel relief's shading: a 0.1 mm trunk under a blur of a
+// diffusion length keeps about width / (width + length) of its slope, red least.
+const RELIEF_TRUNK_MM: f32 = 0.1;
+const SCLERA_RELIEF_SHADING = RELIEF_TRUNK_MM / (RELIEF_TRUNK_MM + SCLERA_DIFFUSION_MM);
+
+@group(0) @binding(5) var envCube: texture_cube<f32>;
+@group(0) @binding(6) var envSampler: sampler;
+// Mip m >= 1 is the environment blurred by a Gaussian lobe of ENV_SIGMA_MIP0 · 2^m radians.
+const ENV_SIGMA_MIP0: f32 = 0.01;
+const ENV_MIP_MAX: f32 = 8.0;
+
+// The light is chosen per draw, so each branch on it below is uniform: a fragment pays for the
+// windows or for the environment, never both.
+fn envLit() -> bool {
+  return eye.envLight.w > 0.5;
+}
+
+// The cube lookup for a direction: turned by -angle about +y, so the world turns by +angle.
+fn envDirection(dir: vec3<f32>) -> vec3<f32> {
+  let turn = eye.envLight.xy;
+  return vec3<f32>(turn.x * dir.x - turn.y * dir.z, dir.y, turn.y * dir.x + turn.x * dir.z);
+}
+
+// The environment along `dir` blurred by a lobe of `sigma` radians; 0 is the mirror image. One read.
+fn envRadiance(dir: vec3<f32>, sigma: f32) -> vec3<f32> {
+  let mip = clamp(log2(max(sigma, 1e-6) / ENV_SIGMA_MIP0), 0.0, ENV_MIP_MAX);
+  return textureSampleLevel(envCube, envSampler, envDirection(dir), mip).rgb * eye.envLight.z;
+}
+
+// Irradiance on a unit normal from the SH terms (`environmentIrradianceTerms`, already exposed);
+// order-2 SH rings below zero opposite a sun, hence the floor.
+fn envIrradiance(normal: vec3<f32>) -> vec3<f32> {
+  let axis = envDirection(normal);
+  return max(eye.envIrradiance[0].rgb + eye.envIrradiance[1].rgb * axis.x + eye.envIrradiance[2].rgb * axis.y
+    + eye.envIrradiance[3].rgb * axis.z + eye.envIrradiance[4].rgb * (axis.x * axis.y)
+    + eye.envIrradiance[5].rgb * (axis.x * axis.z) + eye.envIrradiance[6].rgb * (axis.y * axis.z)
+    + eye.envIrradiance[7].rgb * (3.0 * axis.z * axis.z - 1.0)
+    + eye.envIrradiance[8].rgb * (axis.x * axis.x - axis.y * axis.y), vec3<f32>(0.0));
+}
+
+fn skyRadiance(dir: vec3<f32>) -> vec3<f32> {
+  return mix(GROUND_RADIANCE, SKY_RADIANCE, smoothstep(-0.3, 0.6, dir.y));
+}
+
+// A box of half-width `halfWidth` blurred by a box of half-width `blur`: exact, so a blur wider than
+// the window dims the peak instead of widening it at full brightness.
+fn blurredBox(offset: f32, halfWidth: f32, blur: f32) -> f32 {
+  return min(clamp((halfWidth + blur - abs(offset)) / (2.0 * blur), 0.0, 1.0), min(1.0, halfWidth / blur));
+}
+
+// Where the ray meets the window's plane: (right, up) offset from its centre in mm, and the
+// distance; distance < 0 when the ray never gets there.
+fn windowLocal(win: WindowLight, origin: vec3<f32>, dir: vec3<f32>) -> vec3<f32> {
+  let approach = dot(dir, win.facing);
+  let reach = select(-1.0, dot(win.centreMm - origin, win.facing) / approach, approach < -1e-4);
+  let offset = origin + dir * max(reach, 0.0) - win.centreMm;
+  return vec3<f32>(dot(offset, win.right), dot(offset, win.upAxis), reach);
+}
+
+// One window as a mirror at `origin` sees it along `dir`, over what lies behind it (`behind`).
+fn mirroredWindow(win: WindowLight, origin: vec3<f32>, dir: vec3<f32>, behind: vec3<f32>) -> vec3<f32> {
+  let local = windowLocal(win, origin, dir);
+  let cover = select(0.0, blurredBox(local.x, win.halfSizeMm.x, MIRROR_BLUR_MM)
+    * blurredBox(local.y, win.halfSizeMm.y, MIRROR_BLUR_MM), local.z > 0.0);
+  let glass = (1.0 - blurredBox(local.x, BAR_HALF_WIDTH_MM, MIRROR_BLUR_MM))
+    * (1.0 - blurredBox(local.y - TRANSOM_HEIGHT_MM, BAR_HALF_WIDTH_MM, MIRROR_BLUR_MM));
+  // Brighter sky at the top of the pane, darker land at the bottom; averages to `win.radiance`.
+  let skyward = mix(WINDOW_BOTTOM_GAIN, 2.0 - WINDOW_BOTTOM_GAIN, clamp(0.5 + 0.5 * local.y / win.halfSizeMm.y, 0.0, 1.0));
+  return mix(behind, mix(FRAME_RADIANCE, win.radiance * skyward, glass), cover);
+}
+
+// One window's added radiance in a reflection blurred by `roughness` radians; bars lost in the blur.
+fn glossyWindow(win: WindowLight, origin: vec3<f32>, dir: vec3<f32>, roughness: f32, sky: vec3<f32>) -> vec3<f32> {
+  let local = windowLocal(win, origin, dir);
+  let blur = roughness * max(local.z, 1.0);
+  let cover = select(0.0, blurredBox(local.x, win.halfSizeMm.x, blur)
+    * blurredBox(local.y, win.halfSizeMm.y, blur), local.z > 0.0);
+  return (win.radiance - sky) * cover;
+}
+
+// One window's irradiance as a small source of its solid angle. `wrap` (per channel) softens
+// the terminator; the cubic 2x^2 - x^3 meets zero with zero slope, where a plain clamp leaves a
+// visible kink (and is cheaper than a per-channel pow).
+fn windowIrradiance(win: WindowLight, point: vec3<f32>, normal: vec3<f32>, wrap: vec3<f32>) -> vec3<f32> {
+  let toward = windowToward(win, point);
+  let lit = clamp((vec3<f32>(dot(normal, toward.xyz)) + wrap) / (vec3<f32>(1.0) + wrap), vec3<f32>(0.0), vec3<f32>(1.0));
+  return win.radiance * toward.w * lit * lit * (vec3<f32>(2.0) - lit);
+}
+
+// The direction to a window's centre (xyz) and the solid angle it fills (w).
+fn windowToward(win: WindowLight, point: vec3<f32>) -> vec4<f32> {
+  let toWindow = win.centreMm - point;
+  let reach = length(toWindow);
+  let dir = toWindow / reach;
+  return vec4<f32>(dir, 4.0 * win.halfSizeMm.x * win.halfSizeMm.y * max(-dot(dir, win.facing), 0.0) / (reach * reach));
+}
+
+// The clamped cosine convolved along the surface with a Laplace kernel whose scale `angle` is
+// the diffusion length in radians. Near the terminator the cosine is the angle x past it, and
+// there the convolution of max(x, 0) is exactly max(x, 0) + angle / 2 * exp(-|x| / angle): light
+// carried across the terminator, none added. Away from it the tail vanishes: plain Lambert.
+fn scatteredCosine(cosine: vec3<f32>, angle: vec3<f32>) -> vec3<f32> {
+  return max(cosine, vec3<f32>(0.0)) + 0.5 * angle * exp(-abs(cosine) / angle);
+}
+
+// One window on the sclera: per channel, the cosine on a normal between the smooth one and the
+// vessel relief's, the relief kept in proportion to how little that channel diffuses.
+fn scleraWindow(win: WindowLight, point: vec3<f32>, normal: vec3<f32>, relief: vec3<f32>) -> vec3<f32> {
+  let toward = windowToward(win, point);
+  let cosine = mix(vec3<f32>(dot(normal, toward.xyz)), vec3<f32>(dot(relief, toward.xyz)), SCLERA_RELIEF_SHADING);
+  return win.radiance * toward.w * scatteredCosine(cosine, SCLERA_DIFFUSION_ANGLE);
+}
+
+// The sums below name each window at a constant index, so the compiler folds each window's
+// frame; a new window adds one term to each.
+fn mirrorRadiance(origin: vec3<f32>, dir: vec3<f32>) -> vec3<f32> {
+  if (envLit()) {
+    return envRadiance(dir, 0.0);
+  }
+  let pastFirst = mirroredWindow(WINDOWS[0], origin, dir, skyRadiance(dir));
+  return mirroredWindow(WINDOWS[1], origin, dir, pastFirst);
+}
+
+fn glossyRadiance(origin: vec3<f32>, dir: vec3<f32>, roughness: f32) -> vec3<f32> {
+  if (envLit()) {
+    return envRadiance(dir, roughness);
+  }
+  let sky = skyRadiance(dir);
+  return sky + glossyWindow(WINDOWS[0], origin, dir, roughness, sky)
+    + glossyWindow(WINDOWS[1], origin, dir, roughness, sky);
+}
+
+// The windows plus the dome as a hemisphere blend.
+fn diffuseIrradiance(point: vec3<f32>, normal: vec3<f32>, wrap: vec3<f32>) -> vec3<f32> {
+  if (envLit()) {
+    return envIrradiance(normal);
+  }
+  return PI * mix(GROUND_RADIANCE, SKY_RADIANCE, 0.5 + 0.5 * normal.y)
+    + windowIrradiance(WINDOWS[0], point, normal, wrap)
+    + windowIrradiance(WINDOWS[1], point, normal, wrap);
+}
+
+fn scleraDiffuse(point: vec3<f32>, normal: vec3<f32>, relief: vec3<f32>, albedo: vec3<f32>) -> vec3<f32> {
+  // SH irradiance is a cosine lobe over the whole sky, already wider than the diffusion length:
+  // the scattered terminator has nothing left to soften. The relief keeps its share per channel.
+  if (envLit()) {
+    return albedo / PI * mix(envIrradiance(normal), envIrradiance(relief), SCLERA_RELIEF_SHADING);
+  }
+  return albedo / PI * (PI * mix(GROUND_RADIANCE, SKY_RADIANCE, 0.5 + 0.5 * normal.y)
+    + scleraWindow(WINDOWS[0], point, normal, relief) + scleraWindow(WINDOWS[1], point, normal, relief));
+}
+
+// The tear film over the conjunctiva, `roughness` radians of blur; its normal carries the relief
+// that breaks the windows' reflection into streaks (eye/sclera.wesl).
+fn scleraSheen(point: vec3<f32>, normal: vec3<f32>, view: vec3<f32>, roughness: f32) -> vec3<f32> {
+  let reflectance = fresnelDielectric(max(dot(-view, normal), 0.0), TEAR_INDEX);
+  return reflectance * glossyRadiance(point, reflect(view, normal), roughness);
+}

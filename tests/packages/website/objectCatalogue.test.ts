@@ -17,6 +17,7 @@ import { APP_TOUR_REGISTRY } from '../../../src/compositions/appTours';
 import { BODY_PICK_ROWS } from '../../../src/data/bodies/bodyPickRows';
 import { SCENE_MESH_BODIES } from '../../../src/data/bodies/sceneMeshBodies';
 import { PROBE_SPHERE_ROSTER } from '../../../src/layers/probeSpheres/spheres/data/probeSphereRoster';
+import { EYE_ROSTER } from '../../../src/layers/eye/globe/data/eyeRoster';
 import { SEEDED_STAR_CATALOGS } from '../../../src/layers/starCatalog/seededStars/data/seededStarCatalogs';
 import { APP_EXHIBIT_REGISTRY } from '../../../src/compositions/appExhibits';
 import { EARTH_PLACES } from '../../../src/data/palette/earthPlaces';
@@ -103,7 +104,9 @@ describe('object catalogue', () => {
     expect(ids('planet', 'moon', 'spacecraft', 'model')).toEqual(
       prefixed(BODY_FOCUS_PREFIX, [
         ...Object.values(BODY_PICK_ROWS).flat(),
-        ...SCENE_MESH_BODIES.filter((body) => !PROBE_SPHERE_ROSTER.has(body.id)),
+        ...SCENE_MESH_BODIES.filter(
+          (body) => !PROBE_SPHERE_ROSTER.has(body.id) && !EYE_ROSTER.has(body.id),
+        ),
       ]),
     );
     expect(ids('sun', 'star', 'sStar')).toEqual(

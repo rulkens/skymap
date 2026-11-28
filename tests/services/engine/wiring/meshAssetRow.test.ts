@@ -11,6 +11,7 @@ import { bodyLayer } from '../../../../src/layers/body/layer';
 import { missionsLayer } from '../../../../src/layers/missions/layer';
 import { earthScenesLayer } from '../../../../src/layers/earthScenes/layer';
 import { probeSpheresLayer } from '../../../../src/layers/probeSpheres/layer';
+import { eyeLayer } from '../../../../src/layers/eye/layer';
 import type { MeshAsset } from '../../../../src/@types/data/mesh/MeshAsset';
 
 const NO_SINK = { setMesh: () => {}, clearMesh: () => {} };
@@ -46,7 +47,7 @@ describe('meshAssetRow', () => {
 });
 
 describe('mesh Layers', () => {
-  const MESH_LAYERS = [bodyLayer, missionsLayer, earthScenesLayer, probeSpheresLayer];
+  const MESH_LAYERS = [bodyLayer, missionsLayer, earthScenesLayer, probeSpheresLayer, eyeLayer];
   // Enough runtime for every mesh Layer's `assets`; the body Layer's texture rows read the rest.
   const runtime = { meshBodies: NO_SINK, textureSlots: new Map(), atlasSlot: {} } as never;
   const meshKeysOf = (layer: (typeof MESH_LAYERS)[number]) =>
