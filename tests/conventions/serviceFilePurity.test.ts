@@ -59,7 +59,6 @@ const ALLOWED: Readonly<Record<string, number>> = {
   'frame/expandFrameOrder': 5,
   'frame/pickProgram': 5,
   'frame/projectFramePose': 1,
-  'frame/runBloom': 1,
   'frame/runFrame': 1,
   'frame/sceneOccluderSpheres': 1,
   'frame/slabs': 18,
