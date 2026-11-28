@@ -20,6 +20,7 @@ import { bodyFixedOf } from '../../camera/utils/bodyFixedOf';
 import { eyeViewOf } from '../../camera/utils/eyeViewOf';
 import { cameraOf } from '../../params/utils/cameraOf';
 import { subLayerFlagsOf } from '../../params/utils/subLayerFlagsOf';
+import { bloomOf } from '../../params/utils/bloomOf';
 import { drawEyeFrame } from '../../render/drawEyeFrame';
 import { viewportMounted } from '../../state/load/viewportMounted';
 import { flewTo, flightStepped, setMeasured } from '../../state/params/paramsSlice';
@@ -102,6 +103,7 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
         },
         values.labels === true,
         values.exposureEv as number,
+        bloomOf(values),
         now,
         resources.panel,
       );
@@ -112,6 +114,7 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
             eyePassMs: times.eyeAverage,
             eyePassNowMs: times.eyeLast,
             presentPassMs: times.presentAverage,
+            bloomPassMs: times.bloomAverage,
             frameMs,
             fps: frameMs === null ? null : 1000 / frameMs,
             renderWidthPx: canvas.width,

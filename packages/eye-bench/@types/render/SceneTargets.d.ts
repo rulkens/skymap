@@ -7,4 +7,9 @@ export type SceneTargets = {
   readonly resolve: GPUTextureView;
   readonly depth: GPUTextureView;
   readonly bindGroup: GPUBindGroup;
+  /** The bloom's targets under the app's row names: `hdr` (the resolve) and `bloom0`..`bloom4`. */
+  readonly bloom: ReadonlyMap<
+    string,
+    { readonly texture: GPUTexture; readonly view: GPUTextureView }
+  >;
 };

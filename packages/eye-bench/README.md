@@ -34,8 +34,10 @@ shell, RTK slices, sagas, props-only components under `containers/`.
   or a dithered fade past the plane; the shaders discard the removed half and draw the back faces
   as a dark inner wall, clear glass on the cornea), Lighting (the analytic windows or one of
   the HDR environments, `env=<id>`, and its turn about the eye's vertical, `envrot=<deg>`; an
-  environment loads when chosen), Camera (reset), Passes (GPU ms of the eye
-  and present passes where the device has `timestamp-query`, frame ms, fps, render size).
+  environment loads when chosen), Camera (reset), Passes (GPU ms of the eye, bloom
+  and present passes where the device has `timestamp-query`, frame ms, fps, render size; and the
+  app's bloom, `src/services/gpu/passes/encodeBloom.ts`, on the HDR scene before the tone map with
+  the app's defaults: `bloom=0|1`, `bloomstr`, `bloomthr`).
 - Labels: the app's MSDF label renderer draws the names (`src/anatomy/render/createAnatomyLabels.ts`);
   the leaders and dots are the bench's own small renderer. Parts and anchors are data in
   `src/anatomy/data/eyeParts.constant.ts`.
@@ -58,7 +60,7 @@ Screenshots: `npm run shot -- '?yaw=45&pitch=0&dist=60&pupil=2#' --url http://lo
 - `src/ui/` props-only components; `containers/` holds every store touch. The panel is a sidebar on
   the MCPM workbench's grid (`ui/params/panelGrid.module.css`) and shared tokens.
 - `tests/conventions/eyeBenchBoundary.test.ts` lists the few files the bench may import from outside
-  itself and `packages/shared`: the eye slot and environment URLs, the pupil bounds, `Select`, the app's label renderer and scale bar, its present and leader shaders.
+  itself and `packages/shared`: the eye slot and environment URLs, the pupil bounds, `Select`, the app's label renderer, scale bar and bloom, its present and leader shaders.
 
 ## Inputs
 

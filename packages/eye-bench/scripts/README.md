@@ -419,6 +419,7 @@ periods and contrast, in eye-frame mm; only the random values differ, and the br
 - Light: the HDRIs only. The bench's analytic windows (`env=analytic`) are not modelled; such a link falls back to `studio_small_09`.
   Nor is the bench's inside light (`light.wesl` `headlampIrradiance`) and in-situ lens: they exist only with the camera inside the
   eye, where no reference render goes.
+- Bloom: the bench's bloom (the app's post pass, Passes > Bloom) has no twin here; compare against the reference with `bloom=0`.
 
 **Eevee** (`--engine eevee`, about 10 s) is a quick look, not the reference: Cycles stays the truth. The clear surfaces link
 their Material Output's Thickness to 0, which Cycles ignores (left unlinked, Eevee takes a sphere the object's size and the cornea

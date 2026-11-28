@@ -108,6 +108,17 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'tools/utils/camera/orbitDragDelta.ts',
   'tools/utils/input/attachOrbitControls.ts',
   'tools/utils/input/createInputAggregator.ts',
+  // The app's bloom, called as is so the eye's highlights glow as they will in the app: its pass
+  // sequence and pyramid, its targets' depth and sizes, its film default (off), its settings and
+  // the Display panel's defaults and Threshold ceiling the Bloom rows copy.
+  'src/services/gpu/passes/encodeBloom.ts',
+  'src/services/gpu/passes/bloomPyramid.ts',
+  'src/data/bloomConstants.ts',
+  'src/utils/gpu/reducedTargetSize.ts',
+  'src/data/film/filmDefaults.ts',
+  'src/@types/settings/BloomSettings.d.ts',
+  'src/data/defaults.ts',
+  'src/data/starRenderConstants.ts',
   // Tool helpers.
   'tools/utils/vite/weslStaticPlugin.ts',
 ]);

@@ -1,10 +1,17 @@
 /**
  * createBenchPresenter — the bench's stand-in for the app's frame: a multisampled linear HDR
- * scene the eye draws into, resolved and tone-mapped onto the canvas through its -srgb view.
+ * scene the eye draws into, resolved, bloomed by the app's own pass sequence and pyramid on
+ * targets named and sized as the app's rows, and tone-mapped onto the canvas through its -srgb view.
+ * The film look's streak and veil rows are not hosted: with the look on, `encodeBloom` asks for them and throws.
  */
 
 import vertexCode from '../../../../src/services/gpu/shaders/eyeBench/vertex.wesl?static';
 import fragmentCode from '../../../../src/services/gpu/shaders/eyeBench/fragment.wesl?static';
+import { createBloomPyramid } from '../../../../src/services/gpu/passes/bloomPyramid';
+import { encodeBloom } from '../../../../src/services/gpu/passes/encodeBloom';
+import { BLOOM_LEVELS, bloomScale } from '../../../../src/data/bloomConstants';
+import { DEFAULT_FILM } from '../../../../src/data/film/filmDefaults';
+import { reducedTargetSize } from '../../../../src/utils/gpu/reducedTargetSize';
 import { createShaderModuleWithDevLog } from '../../../shared/src/services/gpu/shaderCompileLogger';
 import type { BenchPresenter } from '../../@types/render/BenchPresenter';
 import type { SceneTargets } from '../../@types/render/SceneTargets';
@@ -46,11 +53,18 @@ export function createBenchPresenter(device: GPUDevice, context: GPUCanvasContex
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
   const exposureData = new Float32Array(4);
+  const pyramid = createBloomPyramid(device, BENCH_SCENE_FORMAT);
+  const transparentBlack: GPUColorDict = { r: 0, g: 0, b: 0, a: 0 };
 
   let targets: SceneTargets | null = null;
   const allocate = (width: number, height: number): SceneTargets => {
-    const make = (label: string, format: GPUTextureFormat, sampleCount: number, usage: number) =>
-      device.createTexture({ label, size: [width, height], format, sampleCount, usage });
+    const make = (
+      label: string,
+      format: GPUTextureFormat,
+      sampleCount: number,
+      usage: number,
+      size: [number, number] = [width, height],
+    ) => device.createTexture({ label, size, format, sampleCount, usage });
     const color = make(
       'eye-bench-scene-msaa',
       BENCH_SCENE_FORMAT,
@@ -69,13 +83,29 @@ export function createBenchPresenter(device: GPUDevice, context: GPUCanvasContex
       BENCH_SAMPLE_COUNT,
       GPUTextureUsage.RENDER_ATTACHMENT,
     );
+    const bloomLevels = Array.from({ length: BLOOM_LEVELS }, (_unused, level) =>
+      make(
+        `eye-bench-bloom${level}`,
+        BENCH_SCENE_FORMAT,
+        1,
+        GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+        reducedTargetSize(width, height, bloomScale(level)),
+      ),
+    );
+    const bloomTargets = [
+      ['hdr', resolve] as const,
+      ...bloomLevels.map((texture, level) => [`bloom${level}`, texture] as const),
+    ];
     return {
       width,
       height,
-      textures: [color, resolve, depth],
+      textures: [color, resolve, depth, ...bloomLevels],
       color: color.createView(),
       resolve: resolve.createView(),
       depth: depth.createView(),
+      bloom: new Map(
+        bloomTargets.map(([id, texture]) => [id, { texture, view: texture.createView() }]),
+      ),
       bindGroup: device.createBindGroup({
         label: 'eye-bench-present',
         layout: pipeline.getBindGroupLayout(0),
@@ -120,6 +150,24 @@ export function createBenchPresenter(device: GPUDevice, context: GPUCanvasContex
       });
     },
     overlayFormat: srgbFormat,
+    bloom(encoder, { threshold, strength }, timestampWrites) {
+      const scene = current();
+      const target = (id: string) => {
+        const found = scene.bloom.get(id);
+        if (found === undefined) throw new Error(`eye bench: no bloom target '${id}'`);
+        return found;
+      };
+      encodeBloom(encoder, {
+        pyramid,
+        viewOf: (id) => target(id).view,
+        clearOf: () => transparentBlack,
+        texelOf: (id) => [1 / target(id).texture.width, 1 / target(id).texture.height],
+        threshold,
+        strength,
+        film: DEFAULT_FILM,
+        timestamps: timestampWrites,
+      });
+    },
     present(encoder, exposureEv, drawOverlay, timestampWrites) {
       exposureData[0] = 2 ** exposureEv;
       device.queue.writeBuffer(exposureBuffer, 0, exposureData);

@@ -17,4 +17,6 @@ export type EyeBenchGpu = {
   readonly timer: GpuPassTimer | null;
   /** Times the present pass (tone-map copy and labels) apart from the eye's own pass. */
   readonly presentTimer: GpuPassTimer | null;
+  /** Times the bloom, its bright pass to its fold, as the app's `'bloom'` slot does. */
+  readonly bloomTimer: GpuPassTimer | null;
 };

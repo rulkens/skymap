@@ -45,5 +45,6 @@ export async function loadEyeBenchGpu(canvas: HTMLCanvasElement): Promise<EyeBen
     ),
     timer: createGpuPassTimer(device),
     presentTimer: createGpuPassTimer(device),
+    bloomTimer: createGpuPassTimer(device),
   };
 }

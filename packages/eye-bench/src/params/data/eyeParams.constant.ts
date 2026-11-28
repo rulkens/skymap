@@ -3,6 +3,12 @@ import { PUPIL_RADIUS_MIN_MM } from '../../../../../src/layers/eye/globe/data/pu
 import { PUPIL_RADIUS_REST_MM } from '../../../../../src/layers/eye/globe/data/pupilRadiusRestMm.constant';
 import { EYE_SUB_LAYERS } from '../../../../../src/layers/eye/globe/data/eyeSubLayers.constant';
 import { EYE_END_FADE_MM } from '../../../../../src/layers/eye/globe/data/eyeEndFadeMm.constant';
+import {
+  DEFAULT_BLOOM_ENABLED,
+  DEFAULT_BLOOM_STRENGTH,
+  DEFAULT_BLOOM_THRESHOLD,
+} from '../../../../../src/data/defaults';
+import { STAR_EMISSIVE } from '../../../../../src/data/starRenderConstants';
 import type { EyeParam } from '../../../@types/params/EyeParam';
 import { SITE_FRAMES } from '../../camera/data/siteFrames.constant';
 import {
@@ -25,6 +31,7 @@ const FINE = { section: 'Muscle', group: 'Fibres and glints (high)', kind: 'slid
 const WRINKLES = { section: 'Muscle', group: 'Wrinkles', kind: 'slider' } as const;
 const SHEATH = { section: 'Muscle', group: 'Wet sheath and gloss', kind: 'slider' } as const;
 const COLOUR = { section: 'Muscle', group: 'Colour', kind: 'slider' } as const;
+const BLOOM = { section: 'Passes', group: 'Bloom' } as const;
 
 /**
  * EYE_PARAMS — the bench's parameter table. One row makes a control or a readout in the panel, a
@@ -781,6 +788,14 @@ export const EYE_PARAMS = [
   },
   {
     ...PASS,
+    id: 'bloomPassMs',
+    label: 'Bloom pass',
+    max: 1000,
+    unit: 'ms',
+    title: 'GPU time of the app’s bloom, from its bright pass to its fold, averaged.',
+  },
+  {
+    ...PASS,
     id: 'frameMs',
     label: 'Frame',
     max: 1000,
@@ -791,6 +806,43 @@ export const EYE_PARAMS = [
   { ...PASS, id: 'fps', label: 'Frame rate', max: 1000, unit: 'fps', decimals: 0 },
   { ...PASS, id: 'renderWidthPx', label: 'Render width', max: 16384, unit: 'px', decimals: 0 },
   { ...PASS, id: 'renderHeightPx', label: 'Render height', max: 16384, unit: 'px', decimals: 0 },
+  // The app's bloom (its Display panel's Bloom section): the same defaults, ranges and steps.
+  {
+    ...BLOOM,
+    id: 'bloomEnabled',
+    label: 'On',
+    kind: 'toggle',
+    default: DEFAULT_BLOOM_ENABLED,
+    urlKey: 'bloom',
+  },
+  {
+    ...BLOOM,
+    id: 'bloomStrength',
+    label: 'Strength',
+    kind: 'slider',
+    min: 0,
+    max: 2,
+    step: 0.05,
+    default: DEFAULT_BLOOM_STRENGTH,
+    unit: '',
+    decimals: 2,
+    urlKey: 'bloomstr',
+  },
+  {
+    ...BLOOM,
+    id: 'bloomThreshold',
+    label: 'Threshold',
+    kind: 'slider',
+    min: 0,
+    max: STAR_EMISSIVE,
+    step: 0.1,
+    default: DEFAULT_BLOOM_THRESHOLD,
+    unit: '',
+    decimals: 1,
+    urlKey: 'bloomthr',
+    title: 'The scene level above which a pixel glows, before the exposure gain.',
+  },
+  { ...BLOOM, kind: 'action', id: 'resetBloom', label: 'Reset', action: 'resetGroup' },
   {
     id: 'ui',
     label: 'Panel',
