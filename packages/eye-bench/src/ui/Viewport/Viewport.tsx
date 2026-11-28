@@ -63,6 +63,7 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
         values.pupilRadiusMm as number,
         { ...subLayerFlagsOf(values), clipPlane: cutPlaneOf(values) },
         values.labels === true,
+        values.exposureEv as number,
         now,
         resources.panel,
       );

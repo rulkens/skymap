@@ -14,6 +14,7 @@ export function drawEyeFrame(
   pupilRadiusMm: number,
   flags: EyeDrawFlags,
   labelsOn: boolean,
+  exposureEv: number,
   nowMs: number,
   panel: HTMLElement | null,
 ): PassTimes {
@@ -40,6 +41,7 @@ export function drawEyeFrame(
   timer?.resolve(encoder);
   presenter.present(
     encoder,
+    exposureEv,
     labelsOn ? (overlay) => labels.draw(overlay) : undefined,
     presentTimer?.timestampWrites,
   );

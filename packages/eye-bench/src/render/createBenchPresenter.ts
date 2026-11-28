@@ -39,6 +39,14 @@ export function createBenchPresenter(device: GPUDevice, context: GPUCanvasContex
     primitive: { topology: 'triangle-list' },
   });
 
+  // One f32 gain (2^EV) for the present shader; padded to the 16-byte uniform minimum.
+  const exposureBuffer = device.createBuffer({
+    label: 'eye-bench-exposure',
+    size: 16,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  });
+  const exposureData = new Float32Array(4);
+
   let targets: SceneTargets | null = null;
   const allocate = (width: number, height: number): SceneTargets => {
     const make = (label: string, format: GPUTextureFormat, sampleCount: number, usage: number) =>
@@ -71,7 +79,10 @@ export function createBenchPresenter(device: GPUDevice, context: GPUCanvasContex
       bindGroup: device.createBindGroup({
         label: 'eye-bench-present',
         layout: pipeline.getBindGroupLayout(0),
-        entries: [{ binding: 0, resource: resolve.createView() }],
+        entries: [
+          { binding: 0, resource: resolve.createView() },
+          { binding: 1, resource: { buffer: exposureBuffer } },
+        ],
       }),
     };
   };
@@ -109,7 +120,9 @@ export function createBenchPresenter(device: GPUDevice, context: GPUCanvasContex
       });
     },
     overlayFormat: srgbFormat,
-    present(encoder, drawOverlay, timestampWrites) {
+    present(encoder, exposureEv, drawOverlay, timestampWrites) {
+      exposureData[0] = 2 ** exposureEv;
+      device.queue.writeBuffer(exposureBuffer, 0, exposureData);
       const pass = encoder.beginRenderPass({
         label: 'eye-bench-present',
         colorAttachments: [
