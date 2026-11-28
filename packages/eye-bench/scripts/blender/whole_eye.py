@@ -500,6 +500,8 @@ RECTI = {
 }
 SO_DIRECT_TENDON = 10.0  # the superior oblique turns tendon this far before the trochlea [S]
 IO_TENDON = 1.5  # [S]
+IO_INSERTION_WIDTH = 9.4  # dimensions.md [S]
+IO_BELLY_RISE = 5.0  # the short tendon thickens into the belly over this far [M]
 TENDON_EDGE = 0.6  # the insertion thins to nothing over this length, into the sclera [M]
 TENDON_BAND = 0.45  # thickness cap of a flat tendon band lying on the globe (BodyParts3D's are ~2 mm) [M]
 RECTUS_ORIGINS = np.array([from_reference(REFERENCE['muscles'][key]['centreline_origin_to_insertion_eye_frame_mm'][0]) for key, _, _ in RECTI.values()])
@@ -850,20 +852,21 @@ def from_limbus(p):
     return float(np.interp(math.acos(np.clip(unit(p - CZ_V)[2], -1, 1)), al, OUTER_ARC) - OUTER_ARC[limbus_i])
 
 
-def reference_muscle(key, insertion_from_limbus=None):
-    """Insertion -> origin: the reference centre line scaled to this globe, resampled every 0.25 mm and,
-    for a rectus, cut back to the published insertion. Returns the line, its offset into the reference
-    line, and width and thickness as functions of the distance from the (new) insertion."""
+def reference_muscle(key, insertion_from_limbus=None, cut_mm=0.0):
+    """Insertion -> origin: the reference centre line scaled to this globe, resampled every 0.25 mm and
+    cut back to the published insertion (a rectus) or by cut_mm. Returns the line, its offset into the
+    reference line, the reference's knots, and width and thickness as functions of the distance from
+    the (new) insertion."""
     m = REFERENCE['muscles'][key]
     pts = from_reference(m['centreline_origin_to_insertion_eye_frame_mm'])[::-1]
     knots = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
     fine = np.linspace(0, knots[-1], int(knots[-1] / 0.25) + 1)
     line = np.stack([np.interp(fine, knots, pts[:, k]) for k in range(3)], 1)
-    trim = 0.0
+    start = int(np.argmax(fine >= cut_mm - 1e-9))
     if insertion_from_limbus is not None:
         behind = np.array([from_limbus(p) for p in line])
         start = int(np.argmax(behind >= insertion_from_limbus))
-        line, trim = line[start:], fine[start]
+    line, trim = line[start:], fine[start]
     width = REF_SCALE * np.array(m['width_mm_along_centreline'])[::-1]
     thick = REF_SCALE * np.array(m['thickness_mm_along_centreline'])[::-1]
     return line, trim, knots, (lambda s: float(np.interp(s + trim, knots, width))), (lambda s: float(np.interp(s + trim, knots, thick)))
@@ -977,8 +980,9 @@ def clearance(obj, below):
     for tree in below:
         for n, c in enumerate(co):
             loc, normal, _, dist = tree.find_nearest(Vector(c), 3.0)
-            if loc is not None:
-                gaps[n] = min(gaps[n], (Vector(c) - loc).dot(normal))
+            if loc is not None:  # inside lies along the inward normal; beside a thin band's edge, below its plane, is not
+                gap = (Vector(c) - loc).dot(normal)
+                gaps[n] = min(gaps[n], gap if gap >= 0 or gap <= -0.7 * dist else dist)
     close = gaps < math.inf
     return gaps[close], co[close]
 
@@ -1032,8 +1036,14 @@ def stations_along(contact, total, keys=(), arc_step=2.0, free_step=6.0):
     leaving = contact + np.array([1.5, 3.5])  # denser where the muscle lifts off the globe
     free = free[np.min(np.abs(free[:, None] - leaving[None, :]), axis=1) > 1.0]
     s = np.unique(np.r_[np.linspace(0, contact, max(2, math.ceil(contact / arc_step) + 1)), leaving, free])
+    placed = []
     for key in keys:  # a station exactly at each key (a tendon's end, the trochlea), replacing the nearest
-        s[np.argmin(np.abs(s[1:-1] - key)) + 1] = key
+        i = int(np.argmin(np.abs(s[1:-1] - key))) + 1
+        if s[i] in placed:  # keys closer than a step (a short tendon's edge and end): both stay
+            s = np.sort(np.r_[s, key])
+        else:
+            s[i] = key
+        placed.append(key)
     return np.unique(s)
 
 
@@ -1075,16 +1085,20 @@ def superior_oblique():
 
 
 def inferior_oblique():
-    line, _, _, width, thick = reference_muscle('inferior_oblique')
+    # The reference's last knot is its attachment strip's centroid, forward of the belly (the insertion
+    # runs obliquely), so its centre line hooks 66° back on itself there: the insertion is the knot before.
+    _, _, knots, _, _ = reference_muscle('inferior_oblique')
+    line, _, _, width, thick = reference_muscle('inferior_oblique', cut_mm=knots[1])
     contact, total = contact_length(line, thick), polyline_at(line, 0)[2]
 
-    def profile(s):
-        w, h = width(s) * lerp(0.92, 1, s / TENDON_EDGE), thick(s)
-        if s <= IO_TENDON + 2.0:
-            h = lerp(thin_tendon(s, IO_TENDON), h, (s - IO_TENDON) / 2.0)
+    def profile(s):  # the reference fans to 11 mm in its last 3 mm; capped at the published insertion
+        w, h = min(width(s), IO_INSERTION_WIDTH) * lerp(0.92, 1, s / TENDON_EDGE), thick(s)
+        if s <= IO_TENDON + IO_BELLY_RISE:
+            h = lerp(thin_tendon(s, IO_TENDON), h, (s - IO_TENDON) / IO_BELLY_RISE)
         return w, h, int(s <= IO_TENDON)
     print(f'inferior oblique: path {total:.1f} mm vs published 37.0')
-    return line, contact, stations_along(contact, total, (TENDON_EDGE, IO_TENDON), free_step=3.0), profile
+    keys = (TENDON_EDGE, IO_TENDON, IO_TENDON + IO_BELLY_RISE)
+    return line, contact, stations_along(contact, total, keys, free_step=3.0), profile
 
 
 def torus(name, centre, axis, radius, tube, slot, segments=(16, 6)):

@@ -76,7 +76,10 @@ export function tendonMelt(
     const side =
       smoothstep(SIDE_FROM, 1, Math.abs(Math.cos(2 * Math.PI * frames[3 * vertex + 2]!))) *
       smoothstep(0, -EDGE_TENDON_MM, frames[3 * vertex + 1]!);
-    fused[vertex] = Math.max(1 - smoothstep(0, FUSION_MM, alongMm), side);
+    // A tendon shorter than the ramp (the inferior oblique's 1.5 mm) fuses only up to its belly: a
+    // belly melted into the globe stands there as a sclera-coloured hump.
+    const fusionMm = Math.min(FUSION_MM, alongMm - frames[3 * vertex + 1]!);
+    fused[vertex] = Math.max(1 - smoothstep(0, fusionMm, alongMm), side);
     if (fused[vertex] === 0) continue;
     const at = 3 * vertex;
     const foot = footOf([positions[at]!, positions[at + 1]!, positions[at + 2]!]);

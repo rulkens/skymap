@@ -110,6 +110,19 @@ it('melts belly and tendon alike where their two surfaces share the junction rin
   belly.forEach((weight, k) => expect(tendon[k]).toBeCloseTo(weight, 6));
 });
 
+it('ends the fusion at the belly when the tendon is shorter than the fusion ramp', () => {
+  // The inferior oblique: a 1.5 mm tendon, its belly lying on the globe right behind it.
+  const { part, frames } = band(0);
+  const shortTendon = frames.map((value, index) =>
+    index % 3 === 1 ? frames[index - 1]! - 1.5 : value,
+  );
+  const { part: melted, melt } = tendonMelt([part], shortTendon, sphere(128, 256));
+  const mid = 8 * (2.5 / RING_STEP_MM) + 2;
+  expect(melt[mid]).toBe(0);
+  expect(radiusOf(melted.positions, mid)).toBeCloseTo(radiusOf(part.positions, mid), 5);
+  expect(melt[8 * (0.75 / RING_STEP_MM) + 2]).toBeGreaterThan(0.3);
+});
+
 it('leaves a band that rides clear of the globe untouched', () => {
   const { part, frames } = band(1.5);
   const { part: melted, melt } = tendonMelt([part], frames, sphere(128, 256));

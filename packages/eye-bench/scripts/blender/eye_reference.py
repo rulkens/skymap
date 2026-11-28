@@ -123,7 +123,8 @@ SHARE_NOISE_MM = 1.8
 SHARE_NOISE_SPAN = 1.0
 BELLY_SURFACE = (0.3, 0.028, 0.3, 0.2)  # lobe (rad), F0, film, anisotropy
 TENDON_SURFACE = (0.10, 0.035, 0.7, 0.4)
-# The insertion melts into the sclera (tendonMelt.ts): over 4 mm along the midline, the tendon's side
+# The insertion melts into the sclera (tendonMelt.ts): over 4 mm along the midline (or up to a shorter
+# tendon's belly), the tendon's side
 # edges wherever it lies on the globe, where its column (a face vertex and the underside one under it)
 # lies on the globe, the gap under it gathered per 0.5 mm along, 16 columns across a half section [M].
 # Blender only shades the melt: the tendon keeps its shape.
@@ -565,7 +566,7 @@ def tendon_melt(sclera, co, along, from_junction, turns):
     they lie, times its column's contact with the globe (the lowest gap under it per 0.5 mm along,
     interpolated between the bins either side)."""
     side = smoothstep(SIDE_FROM, 1.0, np.abs(np.cos(2 * math.pi * turns))) * smoothstep(0.0, -EDGE_TENDON_MM, from_junction)
-    fused = np.maximum(1 - smoothstep(0.0, FUSION_MM, along), side)
+    fused = np.maximum(1 - smoothstep(0.0, np.minimum(FUSION_MM, along - from_junction), along), side)  # up to the belly at most
     heights = np.full(len(co), math.inf)
     for i in np.flatnonzero(fused > 0):
         foot, normal, _, _ = sclera.find_nearest(Vector(co[i]), REACH_MM)
