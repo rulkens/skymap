@@ -1,0 +1,53 @@
+import { resizeCanvasToDisplay } from '../../../shared/src/services/gpu/device';
+import type { EyeBenchGpu } from '../../@types/render/EyeBenchGpu';
+import type { PassTimes } from '../../@types/render/PassTimes';
+import type { BenchPose } from '../../@types/pose/BenchPose';
+import { panelRectPx } from '../utils/dom/panelRectPx';
+import { orbitEyeView } from '../utils/pose/orbitEyeView';
+
+/** Draws and presents one frame (the labels over it when `labelsOn`); returns the passes' GPU times. */
+export function drawEyeFrame(
+  { device, renderer, presenter, labels, timer, presentTimer }: EyeBenchGpu,
+  canvas: HTMLCanvasElement,
+  pose: BenchPose,
+  pupilRadiusMm: number,
+  labelsOn: boolean,
+  nowMs: number,
+  panel: HTMLElement | null,
+): PassTimes {
+  resizeCanvasToDisplay(canvas);
+  presenter.resize(canvas.width, canvas.height);
+  const view = orbitEyeView(pose, pupilRadiusMm, canvas.width / canvas.height);
+  if (labelsOn) {
+    labels.update(
+      view,
+      pupilRadiusMm,
+      {
+        width: canvas.width,
+        height: canvas.height,
+        pxScale: canvas.width / canvas.clientWidth,
+        avoidPx: panelRectPx(panel, canvas),
+      },
+      nowMs,
+    );
+  }
+  const encoder = device.createCommandEncoder({ label: 'eye-bench-frame' });
+  const pass = presenter.beginScene(encoder, timer?.timestampWrites);
+  renderer.draw(pass, view);
+  pass.end();
+  timer?.resolve(encoder);
+  presenter.present(
+    encoder,
+    labelsOn ? (overlay) => labels.draw(overlay) : undefined,
+    presentTimer?.timestampWrites,
+  );
+  presentTimer?.resolve(encoder);
+  device.queue.submit([encoder.finish()]);
+  timer?.collect();
+  presentTimer?.collect();
+  return {
+    eyeAverage: timer?.averageMs() ?? null,
+    eyeLast: timer?.lastMs() ?? null,
+    presentAverage: presentTimer?.averageMs() ?? null,
+  };
+}

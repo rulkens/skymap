@@ -1,0 +1,110 @@
+/**
+ * packages/eye-bench may import itself and packages/shared freely, but any other repo file only
+ * from the list below, which is the bench's whole point: the eye Layer's renderer and loader, the
+ * pupil bounds, the shared Panel card and the shader tree's present shader. Like the MCPM
+ * workbench's ratchet (mcpmWorkbenchBoundary.test.ts, ADR 0017) a new import of an unlisted file
+ * fails, and so does a listed file nothing imports any more. Bare specifiers and the package's
+ * own tests are not checked.
+ */
+import { existsSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { cssSpecifiers } from '../helpers/conventions/cssSpecifiers';
+import { tsSpecifiers } from '../helpers/conventions/tsSpecifiers';
+import { walkFiles } from '../helpers/conventions/walkFiles';
+
+const PACKAGE = 'packages/eye-bench';
+const FREE = [`${PACKAGE}/`, 'packages/shared/'];
+
+const ALLOWED: ReadonlySet<string> = new Set([
+  // The renderer under test and what hosting it needs.
+  'src/layers/eye/globe/render/createEyeRenderer.ts',
+  'src/layers/eye/globe/load/parseEyeGlb.ts',
+  'src/layers/eye/globe/@types/EyeView.d.ts',
+  'src/layers/eye/globe/@types/EyeRenderer.d.ts',
+  'src/layers/eye/globe/load/loadEyeEnvironment.ts',
+  'src/layers/eye/globe/@types/EyeEnvironment.d.ts',
+  'src/layers/eye/globe/data/pupilRadiusMaxMm.constant.ts',
+  'src/layers/eye/globe/data/pupilRadiusMinMm.constant.ts',
+  'src/layers/eye/globe/data/pupilRadiusRestMm.constant.ts',
+  // The bench's own present shader, in the one shader tree.
+  'src/services/gpu/shaders/eyeBench/vertex.wesl',
+  'src/services/gpu/shaders/eyeBench/fragment.wesl',
+  'src/layers/eye/globe/@types/EyeGeometry.d.ts',
+  'src/layers/eye/globe/@types/EyeMeshPart.d.ts',
+  'src/layers/eye/globe/data/irisProfile.constants.ts',
+  // The dilation maps the anchors follow, so a label points at the tissue the renderer draws.
+  'src/layers/eye/globe/utils/irisRestRadius.ts',
+  'src/layers/eye/globe/utils/pupilRemap.ts',
+  // The app's glass card, its dropdown and the debug panel's collapsible section: the panel's chrome.
+  'src/components/common/Panel/Panel.tsx',
+  'src/components/common/Select/Select.tsx',
+  'src/components/DebugPanel/DebugSection.tsx',
+  // The app's own label renderer and what it takes: the anatomy labels are drawn by it.
+  'src/services/gpu/renderers/labels/labelRenderer.ts',
+  'src/services/gpu/labelLayout/loadFontAtlases.ts',
+  'src/services/gpu/labelLayout/textLayoutOf.ts',
+  'src/services/gpu/labelLayout/writeGlyphInstances.ts',
+  'src/utils/labels/createLabelRecords.ts',
+  'src/utils/labels/markRecordsDirty.ts',
+  'src/utils/labels/writeLabelRecord.ts',
+  'src/data/fonts.ts',
+  'src/data/labels/labelRecordLayout.ts',
+  'src/data/labels/labelSizingDefaults.ts',
+  'src/data/labels/labelStyles.ts',
+  'src/@types/rendering/LoadedFontAtlases.d.ts',
+  'src/@types/rendering/OutputProjection.d.ts',
+  // The leader renderer's shaders (the app has no screen-space line renderer a label could borrow),
+  // and the blend it shares with the app's overlays.
+  'src/services/gpu/shaders/eyeBench/leader/vertex.wesl',
+  'src/services/gpu/shaders/eyeBench/leader/fragment.wesl',
+  'src/services/gpu/lib/blendStates.ts',
+  // The automation hook's type, so `npm run shot` reads the page like the app's.
+  'src/@types/automation/SkymapHook.d.ts',
+  // The workbenches' gesture recognizer, aggregator and drag maths, shared with the MCPM workbench.
+  'tools/utils/camera/orbitDragDelta.ts',
+  'tools/utils/input/attachOrbitControls.ts',
+  'tools/utils/input/createInputAggregator.ts',
+  // Tool helpers.
+  'tools/utils/vite/weslStaticPlugin.ts',
+]);
+
+const isFile = (path: string) => existsSync(path) && statSync(path).isFile();
+
+// Repo-relative file a relative specifier names; `?static`/`?worker` and an omitted extension allowed.
+function targetOf(file: string, spec: string): string {
+  const base = relative(process.cwd(), resolve(join(dirname(file), spec.replace(/\?.*$/, ''))));
+  const path = ['', '.ts', '.tsx', '.d.ts', '/index.ts'].map((ext) => base + ext).find(isFile);
+  return (path ?? base).replace(/\\/g, '/');
+}
+
+function outsideTargets(file: string): string[] {
+  return (file.endsWith('.css') ? cssSpecifiers(file) : tsSpecifiers(file))
+    .filter((spec) => spec.startsWith('.'))
+    .map((spec) => targetOf(file, spec))
+    .filter((target) => !FREE.some((root) => target.startsWith(root)));
+}
+
+const files = walkFiles(PACKAGE, ['.ts', '.tsx', '.css']).filter(
+  (file) => !file.startsWith(`${PACKAGE}/tests/`) && !file.includes('/dist/'),
+);
+const imported = new Set(files.flatMap(outsideTargets));
+
+describe('packages/eye-bench imports from outside itself and packages/shared only what is listed', () => {
+  expect(files.length).toBeGreaterThan(0);
+
+  it.each(files)('%s', (file) => {
+    expect(
+      outsideTargets(file).filter((target) => !ALLOWED.has(target)),
+      'Import it from packages/shared (move it there with its own imports), or keep the bench ' +
+        'to the renderer, the Panel and the shader tree it already reaches.',
+    ).toEqual([]);
+  });
+
+  it('lists only files the bench still imports', () => {
+    expect(
+      [...ALLOWED].filter((path) => !imported.has(path)),
+      'Nothing imports these any more: delete them from ALLOWED.',
+    ).toEqual([]);
+  });
+});

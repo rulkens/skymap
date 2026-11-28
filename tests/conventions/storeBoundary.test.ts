@@ -31,6 +31,14 @@ const SCOPES: readonly Scope[] = [
     compositionRoots: ['packages/mcpm-workbench/src/ui/App/App.tsx'],
     allowed: [],
   },
+  {
+    name: 'eye-bench',
+    roots: ['packages/eye-bench/src/ui'],
+    containers: ['packages/eye-bench/src/ui/containers'],
+    storeModules: ['packages/eye-bench/src/store/hooks', 'react-redux'],
+    compositionRoots: ['packages/eye-bench/src/ui/App/App.tsx'],
+    allowed: [],
+  },
 ];
 
 /** The store modules `file` imports or re-exports; a relative specifier is resolved first. */

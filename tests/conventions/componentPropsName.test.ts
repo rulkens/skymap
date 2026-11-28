@@ -20,6 +20,7 @@ type Scope = {
 
 const SCOPES: readonly Scope[] = [
   { name: 'mcpm-workbench', roots: ['packages/mcpm-workbench/src/ui'], allowed: [] },
+  { name: 'eye-bench', roots: ['packages/eye-bench/src/ui'], allowed: [] },
   {
     name: 'app components and layers',
     roots: ['src/components', 'src/layers'],

@@ -1,0 +1,12 @@
+.root {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  cursor: pointer;
+}
+
+.toggle {
+  composes: pillToggle from '../../../../../shared/src/components/SettingsPanel/pillToggle.module.css';
+  margin: 0;
+}

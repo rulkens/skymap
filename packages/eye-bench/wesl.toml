@@ -1,0 +1,8 @@
+# WESL linker configuration for the eye bench: the runtime's one shader tree
+# (src/services/gpu/shaders) is the root, so the eye Layer's `package::eye::…` and the bench's
+# own present shader (shaders/eyeBench) link exactly as they do in the app. vite.config.ts passes
+# this file's path explicitly; the MCPM workbench's config says why.
+
+edition = "unstable_2025"
+include = ["../../src/services/gpu/shaders/**/*.wesl"]
+root = "../../src/services/gpu/shaders"

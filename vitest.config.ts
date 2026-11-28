@@ -24,6 +24,7 @@ export default defineConfig({
       'packages/move-files/tests/**/*.test.ts',
       'packages/shared/tests/**/*.test.{ts,tsx}',
       'packages/mcpm-workbench/tests/**/*.test.{ts,tsx}',
+      'packages/eye-bench/tests/**/*.test.{ts,tsx}',
     ],
     setupFiles: ['tests/setup/webgpuGlobals.ts', 'tests/setup/reactTestEnv.ts'],
   },

@@ -5,8 +5,9 @@
     "src",
     "packages/shared/src",
     "packages/mcpm-workbench",
+    "packages/eye-bench",
     "packages/move-files/src",
     "packages/move-files/tests"
   ],
-  "exclude": ["tools/stars-rs/target", "packages/mcpm-workbench/tests"]
+  "exclude": ["tools/stars-rs/target", "packages/mcpm-workbench/tests", "packages/eye-bench/tests"]
 }

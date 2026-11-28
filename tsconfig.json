@@ -22,7 +22,8 @@
     "tests",
     "packages/shared/src",
     "packages/shared/tests",
-    "packages/mcpm-workbench/tests"
+    "packages/mcpm-workbench/tests",
+    "packages/eye-bench/tests"
   ],
   "exclude": ["tools"]
 }

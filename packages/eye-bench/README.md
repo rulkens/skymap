@@ -1,0 +1,55 @@
+# Eye bench
+
+A dev-only page for judging the eye Layer's look up close: the Layer's own renderer
+(`src/layers/eye/globe/render/createEyeRenderer.ts`, shaders in `src/services/gpu/shaders/eye/`)
+on a dark stage with a free orbit camera, plus one Panel with a pupil-radius Slider. The bench
+only hosts the renderer; the look lives in the Layer. It is built like the MCPM workbench: React
+shell, RTK slices, sagas, props-only components under `containers/`.
+
+## Open it
+
+- Its own server: `npm run eye-bench` (port 5900), page at `/`.
+- The app's dev server, with no extra step: `http://localhost:<port>/packages/eye-bench/`.
+- Left drag orbits, right or middle drag pans, the wheel zooms (the MCPM workbench's gestures).
+- The query fixes the state, so a link reproduces a view: `?yaw=45&pitch=0&dist=60&pupil=2&labels=1`,
+  plus `tx`, `ty`, `tz` for the pan target (mm from the eye centre). `&ui=0` hides the panel, for
+  shots of the eye alone; labels stay. The address bar follows the state (debounced `replaceState`).
+- The panel is generated from the parameter table, `src/params/data/eyeParams.constant.ts`: one row
+  per control or readout (id, label, section, kind, range, default, unit, link key). The panel, the
+  link, the defaults and the store all read it, so a new knob is one row plus the renderer reading its
+  id from `params.values`. Sections: Eye (pupil, labels), Lighting (the analytic windows or one of
+  the HDR environments, `env=<id>`, and its turn about the eye's vertical, `envrot=<deg>`; an
+  environment loads when chosen), Camera (reset), Passes (GPU ms of the eye
+  and present passes where the device has `timestamp-query`, frame ms, fps, render size).
+- Labels: the app's MSDF label renderer draws the names (`src/anatomy/render/createAnatomyLabels.ts`);
+  the leaders and dots are the bench's own small renderer. Parts and anchors are data in
+  `src/anatomy/data/eyeParts.constant.ts`.
+
+Screenshots: `npm run shot -- '?yaw=45&pitch=0&dist=60&pupil=2#' --url http://localhost:<port>/packages/eye-bench`.
+
+## Layout
+
+- `src/store/` store factory, root reducer and saga, typed hooks (react-redux only here and in App).
+- `src/params/` the parameter table and what derives from it (link parse and write, defaults, clamps).
+- `src/state/` `paramsSlice` (every table value; gestures arrive as raw pixel deltas and it owns the camera
+  maths and limits), `loadSlice`, and sagas (`load/watchLoadSaga`, `load/watchEnvironmentSaga`,
+  `url/watchUrlSyncSaga`).
+- `src/anatomy/` the part table, anchors, label layout and the label and leader renderers.
+- `src/render/` presenter, GPU pass timer, the load and per-frame draw. `Viewport` owns the rAF loop
+  and reads the store each frame; the GPU objects live in a `resources` bag the store cannot hold.
+- `src/ui/` props-only components; `containers/` holds every store touch.
+- `tests/conventions/eyeBenchBoundary.test.ts` lists the few files the bench may import from outside
+  itself and `packages/shared`: the eye renderer and loaders, the pupil bounds, `Panel`, `Select` and `DebugSection`, the app's label renderer, its present and leader shaders.
+
+## Inputs
+
+Git-ignored files under `data/raw/`, fetched as plain files (`vite/serveDataRawPlugin.ts` serves
+them on the bench's own server); a missing one fails with a message on the page. The Python
+generators for the two maps are in `scripts/` (how they are made: `scripts/README.md`).
+
+- `data/raw/eye/rloct/whole-eye-de98.glb`: the whole-eye model (1 unit = 1 mm, +z out of the eye,
+  cornea apex at the origin).
+- `data/raw/eye/iris/polar_relief.png`: the iris as a polar strip; RGB colour, alpha relief.
+- `data/raw/eye/sclera/sclera_disc.png`: the sclera disc map; RGB albedo, alpha relief.
+- `data/raw/eye/env/<id>.json` and `<id>.cube.f16`: the HDR environments (Poly Haven, CC0; the
+  panel shows the credit while one is chosen), baked by `scripts/bakeEnvironments.py`.

@@ -14,6 +14,7 @@ const ROOTS = [
   'packages/shared/tests',
   'tools',
   'packages/mcpm-workbench',
+  'packages/eye-bench',
   'packages/website/src',
   'packages/desktop/src',
   'packages/desktop/scripts',

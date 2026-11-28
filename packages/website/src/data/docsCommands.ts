@@ -170,6 +170,11 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         manual: DATA,
       },
       {
+        scripts: ['build-eye'],
+        does: 'Turns the eye’s hand-made model, iris and sclera maps and lighting environments into the files the eye Layer and the eye bench load.',
+        manual: DATA,
+      },
+      {
         scripts: ['bake-lidar', 'bake-splats', 'bake-mesh', 'crop-mesh', 'repack-atlas'],
         does: 'Reconstruct a place from a laser scan and aerial photographs: a point cloud, Gaussian splats, a textured mesh, the mesh cut to an outline, and its texture packed again at a set size.',
         manual: SCENE,
@@ -332,6 +337,7 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
           'scene-workbench',
           'curate-famous',
           'albedo-bench',
+          'eye-bench',
         ],
         does: 'Each serves one workbench from the source, on a port of its own.',
         manual: 'tools/utils/io/devPorts.ts',
@@ -408,6 +414,10 @@ export const DOCS_COMMANDS_UNLISTED: readonly { why: string; scripts: readonly s
   {
     why: 'build runs them',
     scripts: ['galaxy-renderer:build', 'mcpm-workbench:build', 'flow-workbench:build'],
+  },
+  {
+    why: 'it only proves a dev-only bench compiles',
+    scripts: ['eye-bench:build'],
   },
   {
     why: 'the Live datasets workflow runs them',

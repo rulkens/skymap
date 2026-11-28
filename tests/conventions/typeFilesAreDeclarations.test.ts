@@ -16,6 +16,7 @@ const TYPES_DIRS = [
   'packages/shared/src',
   'tools',
   'packages/mcpm-workbench',
+  'packages/eye-bench',
   'packages/website/src',
   'packages/desktop/src',
 ].flatMap((root) => dirsNamed(root, '@types'));

@@ -1,0 +1,89 @@
+/** Reducer contracts: gesture directions, the camera limits, the pan frame, edits and measurements. */
+import { describe, expect, it } from 'vitest';
+import {
+  BENCH_DIST_MAX_MM,
+  BENCH_DIST_MIN_MM,
+  BENCH_PAN_LIMIT_MM,
+  BENCH_PITCH_LIMIT_DEG,
+} from '../../../src/data/eyeBench.constants';
+import {
+  orbitBy,
+  panBy,
+  paramsSlice,
+  resetCamera,
+  setMeasured,
+  setParam,
+  zoomBy,
+} from '../../../src/state/params/paramsSlice';
+import { defaultParamValues } from '../../../src/params/utils/defaultParamValues';
+
+const start = () => ({ values: defaultParamValues() });
+const reduce = (
+  state: ReturnType<typeof start>,
+  action: Parameters<typeof paramsSlice.reducer>[1],
+) => paramsSlice.reducer(state, action).values;
+
+describe('paramsSlice camera', () => {
+  it('turns the eye with the pointer: dragging right lowers yaw, dragging down raises pitch', () => {
+    const values = reduce(start(), orbitBy({ dxPx: 100, dyPx: 50 }));
+    expect(values.yawDeg as number).toBeCloseTo(-28.65, 1);
+    expect(values.pitchDeg as number).toBeCloseTo(14.32, 1);
+  });
+
+  it('stops pitch short of the pole and wraps yaw', () => {
+    expect(reduce(start(), orbitBy({ dxPx: 0, dyPx: 1e6 })).pitchDeg).toBe(BENCH_PITCH_LIMIT_DEG);
+    const near = { values: { ...defaultParamValues(), yawDeg: 179 } };
+    expect(reduce(near, orbitBy({ dxPx: -10, dyPx: 0 })).yawDeg as number).toBeCloseTo(-178.1, 1);
+  });
+
+  it('zooms by the gesture factor and stops at both ends', () => {
+    expect(reduce(start(), zoomBy(2)).distMm).toBe(120);
+    expect(reduce(start(), zoomBy(1e6)).distMm).toBe(BENCH_DIST_MAX_MM);
+    expect(reduce(start(), zoomBy(1e-6)).distMm).toBe(BENCH_DIST_MIN_MM);
+  });
+
+  it('pans along the camera axes so the world follows the pointer', () => {
+    // Facing the eye (yaw 0, pitch 0): camera right is +x, up is +y.
+    const k = 60 * 0.0016;
+    const facing = reduce(start(), panBy({ dxPx: 100, dyPx: 50 }));
+    expect(facing.targetXMm as number).toBeCloseTo(-100 * k);
+    expect(facing.targetYMm as number).toBeCloseTo(50 * k);
+    expect(facing.targetZMm as number).toBeCloseTo(0);
+    // From the side (yaw 90) the camera's right is -z: a rightward drag moves the target +z.
+    const side = reduce({ values: { ...defaultParamValues(), yawDeg: 90 } }, panBy({ dxPx: 100, dyPx: 0 }));
+    expect(side.targetXMm as number).toBeCloseTo(0);
+    expect(side.targetZMm as number).toBeCloseTo(100 * k);
+  });
+
+  it('keeps the target within the pan limit', () => {
+    const values = reduce(start(), panBy({ dxPx: 1e6, dyPx: -1e6 }));
+    expect(values.targetXMm).toBe(-BENCH_PAN_LIMIT_MM);
+    expect(values.targetYMm).toBe(-BENCH_PAN_LIMIT_MM);
+  });
+
+  it('resets only the camera', () => {
+    const moved = reduce(start(), orbitBy({ dxPx: 40, dyPx: 40 }));
+    const edited = reduce({ values: moved }, setParam({ id: 'pupilRadiusMm', value: 3 }));
+    const reset = reduce({ values: edited }, resetCamera());
+    expect(reset.yawDeg).toBe(0);
+    expect(reset.pupilRadiusMm).toBe(3);
+  });
+});
+
+describe('paramsSlice edits', () => {
+  it('clamps a slider to its range and takes a toggle as a boolean', () => {
+    expect(reduce(start(), setParam({ id: 'pupilRadiusMm', value: 50 })).pupilRadiusMm).toBe(4);
+    expect(reduce(start(), setParam({ id: 'pupilRadiusMm', value: 0 })).pupilRadiusMm).toBe(1);
+    expect(reduce(start(), setParam({ id: 'labels', value: true })).labels).toBe(true);
+  });
+
+  it('does not let a control write a read-only value', () => {
+    expect(reduce(start(), setParam({ id: 'yawDeg', value: 90 })).yawDeg).toBe(0);
+  });
+
+  it('takes pass measurements and nothing else through setMeasured', () => {
+    const values = reduce(start(), setMeasured({ fps: 60, yawDeg: 99, eyePassMs: null }));
+    expect(values.fps).toBe(60);
+    expect(values.yawDeg).toBe(0);
+  });
+});

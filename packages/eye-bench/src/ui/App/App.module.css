@@ -1,0 +1,5 @@
+.panelCorner {
+  position: fixed;
+  top: var(--space-6);
+  left: var(--space-6);
+}

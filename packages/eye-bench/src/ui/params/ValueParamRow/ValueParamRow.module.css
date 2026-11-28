@@ -1,0 +1,18 @@
+.root {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.label {
+  color: var(--color-fg-muted);
+}
+
+/* Monospace and tabular, in a column wide enough for the longest value, so no digit moves the row. */
+.value {
+  min-width: 11ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

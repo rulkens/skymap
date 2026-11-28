@@ -1,0 +1,18 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.credit {
+  align-self: flex-end;
+  color: var(--color-fg-tertiary);
+  font-size: var(--font-size-sm);
+}

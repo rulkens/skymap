@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["src", "vite", "vite.config.ts", "../../src", "../../tools/utils"],
+  // Empty exclude is load-bearing — see tools/galaxy-renderer/tsconfig.json.
+  "exclude": []
+}

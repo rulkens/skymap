@@ -15,6 +15,7 @@ const ROOTS = [
   'packages/website/src',
   'packages/desktop/src/control',
   'packages/desktop/src/brand',
+  'packages/eye-bench/src',
 ];
 
 // A page entry (`main.tsx`) is a script whose statements are its job (createRoot, the asset table).

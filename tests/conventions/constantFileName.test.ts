@@ -25,6 +25,7 @@ const SCOPES: readonly Scope[] = [
     roots: ['packages/mcpm-workbench/src'],
     allowed: [],
   },
+  { name: 'eye-bench', roots: ['packages/eye-bench/src'], allowed: [] },
 ];
 
 const SCREAMING_SNAKE = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/;

@@ -15,6 +15,7 @@ const SKIP_PATHS = new Set([
   'tools/stars-rs/target',
   'tools/vendor-types',
   'packages/mcpm-workbench/tests',
+  'packages/eye-bench/tests',
 ]);
 
 function sourceFilesUnder(root: string): string[] {
@@ -37,6 +38,7 @@ const files = [
   ...sourceFilesUnder('packages/shared/src'),
   ...sourceFilesUnder('tools'),
   ...sourceFilesUnder('packages/mcpm-workbench'),
+  ...sourceFilesUnder('packages/eye-bench'),
   ...sourceFilesUnder('packages/website/src'),
   ...sourceFilesUnder('packages/desktop/src'),
   ...sourceFilesUnder('packages/desktop/scripts'),
