@@ -41,9 +41,15 @@ const OPENING_SOFT_MM: f32 = 1.0;
 
 // Schlick's approximation; the tissue lobes are too blurred for the full dielectric form to show.
 fn schlick(headOn: f32, cosine: f32) -> f32 {
-  let grazing = 1.0 - clamp(cosine, 0.0, 1.0);
-  let grazing2 = grazing * grazing;
-  return headOn + (1.0 - headOn) * grazing2 * grazing2 * grazing;
+  return schlickTo(headOn, 1.0, cosine);
+}
+
+// Schlick rising to `grazing` rather than 1: a rough lobe's masking keeps its rim dim
+// (Fdez-Agüera 2019, grazing = max(1 - perceptual roughness, F0)).
+fn schlickTo(headOn: f32, grazing: f32, cosine: f32) -> f32 {
+  let past = 1.0 - clamp(cosine, 0.0, 1.0);
+  let past2 = past * past;
+  return headOn + (grazing - headOn) * past2 * past2 * past;
 }
 
 // 1 while a detail of `pitchMm` spans many pixels of `footprintMm`, 0 before it can alias.
@@ -125,18 +131,19 @@ fn shadeTissue(
   insideGlobe: bool,
 ) -> vec3<f32> {
   return shadeTissueLit(point, smoothNormal, relief, view, tissue, spread, insideGlobe,
-    diffuseIrradiance(point, relief, vec3<f32>(0.0)));
+    diffuseIrradiance(point, relief, vec3<f32>(0.0)), 1.0);
 }
 
-// `shadeTissue` under a diffuse `irradiance` the caller chose: a tissue whose light scatters
-// under its surface passes `scatteredIrradiance` (light.wesl).
+// `shadeTissue` under a diffuse `irradiance` the caller chose (a tissue whose light scatters
+// under its surface passes `scatteredIrradiance`, light.wesl), its lobe rising to `grazing` at
+// the rim (`schlickTo`; 1 is plain Schlick).
 fn shadeTissueLit(
   point: vec3<f32>, smoothNormal: vec3<f32>, relief: vec3<f32>, view: vec3<f32>, tissue: Tissue, spread: f32,
-  insideGlobe: bool, irradiance: vec3<f32>,
+  insideGlobe: bool, irradiance: vec3<f32>, grazing: f32,
 ) -> vec3<f32> {
   let toEye = -view;
   let cosine = max(dot(toEye, relief), 0.0);
-  let reflectance = schlick(tissue.f0, cosine);
+  let reflectance = schlickTo(tissue.f0, grazing, cosine);
   let widened = spread * ROUGHNESS_PER_SPREAD;
   let roughness = sqrt(tissue.roughness * tissue.roughness + widened * widened);
   // Filament's bent normal: microfacets turned about the fibre axis spread the lobe across it.
