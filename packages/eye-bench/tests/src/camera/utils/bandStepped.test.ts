@@ -67,7 +67,8 @@ describe('the band hand-over under the wheel', () => {
       expect(worst.travel).toBeLessThan(0.05);
       expect(worst.turn).toBeLessThan(2e-3);
     }
-    // Below the axis the turntable takes over; to the side its roll differs and the orbit keeps it.
-    expect(zoomIn.arms.has('site')).toBe(heading === 180);
+    // On the axis the turntable takes over. Off it the orbit keeps the camera: to the side the
+    // rolls differ, and below the axis the release band leaves the turntable no tilt this far out.
+    expect(zoomIn.arms.has('site')).toBe(elev > 89);
   });
 });

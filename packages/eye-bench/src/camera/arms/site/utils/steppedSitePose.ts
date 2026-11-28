@@ -8,6 +8,7 @@
 
 import type { InputStep } from '../../../../../../shared/src/@types/camera/input/InputStep';
 import type { Vec2 } from '../../../../../../shared/src/@types/math/Vec2';
+import type { Vec3 } from '../../../../../../shared/src/@types/math/Vec3';
 import { ORBIT_MAX_RAD_PER_PX } from '../../../../../../../src/services/engine/camera/input/utils/orbitRadPerPixel';
 import { spentZoomFactor } from '../../../../../../../src/services/engine/camera/input/utils/spentZoomFactor';
 import { dot3 } from '../../../../../../../src/utils/math/dot3';
@@ -30,7 +31,7 @@ export function steppedSitePose(
     const [dx, dy] = [input.endPx[0] - input.startPx[0], input.endPx[1] - input.startPx[1]];
     const b = sitePoseToBodyArm(pose, site).basisLocal;
     // The pivot moves against the pointer (screen y runs down), read along the pivot's ground.
-    const move = [0, 1, 2].map((i) => (b[3 + i]! * dy - b[i]! * dx) * k) as [number, number, number];
+    const move = [0, 1, 2].map((i) => (b[3 + i]! * dy - b[i]! * dx) * k) as Vec3;
     const { frame } = sitePivotOf(site, pose.panM);
     const [e, n] = pose.panM ?? [0, 0];
     return clampedSitePose(

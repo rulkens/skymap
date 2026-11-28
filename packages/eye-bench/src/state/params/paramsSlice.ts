@@ -47,11 +47,14 @@ function steppedSite(values: ParamValues, input: InputStep, viewportPx: Vec2): b
   return true;
 }
 
-/** Hands the camera to the arm the band test picks (the app's engage / release each frame). */
+/** Hands the camera to the arm the band test picks (the app's engage / release each frame). A
+ * release focuses the eye, so the wheel that carried the camera out does not pull it back in. */
 function settleBand(state: ParamsSlice): void {
   const camera = cameraOf(state.values);
   const settled = bandStepped(camera, state.focus);
-  if (settled !== camera) putCamera(state.values, settled);
+  if (settled === camera) return;
+  putCamera(state.values, settled);
+  if (settled.arm === 'body') state.focus = 'eye';
 }
 
 function startFlight(state: ParamsSlice, legs: readonly FlightLeg[]): void {
@@ -103,8 +106,8 @@ export const paramsSlice = createSlice({
       settleBand(state);
     },
     // Right or middle button: the target slides along the camera's right and up axes, at the
-    // MCPM workbench's rate, so the world follows the pointer. The turntable has no pan: there
-    // every drag orbits, as in the app.
+    // MCPM workbench's rate, so the world follows the pointer. On the turntable the pivot slides
+    // across the site's ground where its row allows a pan; elsewhere every drag orbits, as in the app.
     panBy: (state, action: PayloadAction<DragPayload>) => {
       const { dxPx, dyPx, viewportPx } = action.payload;
       state.flight = null;

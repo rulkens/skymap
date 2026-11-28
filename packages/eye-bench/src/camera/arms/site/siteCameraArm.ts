@@ -27,7 +27,8 @@ export const siteCameraArm = {
   release(pose: BenchSitePose, focusId: string, site: SiteFrame, tuning: CameraTuning): boolean {
     return (
       focusId !== site.id ||
-      pose.rangeM > Math.min(tuning.siteDisengageR * site.extentM, site.releaseRangeM ?? Infinity) ||
+      pose.rangeM >
+        Math.min(tuning.siteDisengageR * site.extentM, site.releaseRangeM ?? Infinity) ||
       !siteFloorsHold(pose, site)
     );
   },

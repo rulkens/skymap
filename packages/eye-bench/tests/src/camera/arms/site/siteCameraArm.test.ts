@@ -3,7 +3,6 @@
 import { describe, expect, it } from 'vitest';
 import type { InputStep } from '../../../../../../shared/src/@types/camera/input/InputStep';
 import type { BodyFixedPose } from '../../../../../../../src/@types/camera/pose/BodyFixedPose';
-import type { SitePose } from '../../../../../../../src/@types/camera/pose/SitePose';
 import { DEFAULT_CAMERA_TUNING } from '../../../../../../../src/data/camera/cameraTuning';
 import { bodyFixedEyeM } from '../../../../../../../src/utils/camera/surfaceFrame/bodyFixedEyeM';
 import {
@@ -11,7 +10,9 @@ import {
   RETINA_SEMI_AXIS_EQ_MM,
   RETINA_SEMI_AXIS_Z_MM,
 } from '../../../../../../../src/layers/eye/globe/data/retinaOct/eyeRetinaEllipsoid.constants';
+import type { BenchSitePose } from '../../../../../@types/camera/BenchSitePose';
 import { siteCameraArm } from '../../../../../src/camera/arms/site/siteCameraArm';
+import { sitePivotOf } from '../../../../../src/camera/arms/site/utils/sitePivotOf';
 import { sitePoseFromBodyArm } from '../../../../../src/camera/arms/site/utils/sitePoseFromBodyArm';
 import { sitePoseToBodyArm } from '../../../../../src/camera/arms/site/utils/sitePoseToBodyArm';
 import { steppedSitePose } from '../../../../../src/camera/arms/site/utils/steppedSitePose';
@@ -22,7 +23,7 @@ import { EYE_CENTRE_MM } from '../../../../../src/data/eyeBench.constants';
 
 const FOVEA = siteFrameOf('fovea');
 const DEG = Math.PI / 180;
-const site = (headingDeg: number, elevationDeg: number, rangeMm: number): SitePose => ({
+const site = (headingDeg: number, elevationDeg: number, rangeMm: number): BenchSitePose => ({
   siteId: FOVEA.id,
   headingRad: headingDeg * DEG,
   elevationRad: elevationDeg * DEG,
@@ -73,7 +74,7 @@ describe('the site arm on the fovea', () => {
     // On the axis the range to the pit is the distance plus the pit's 10.75 mm behind the centre.
     expect(engages(onAxis(1.75))).toBe(false); // 12.5 mm
     expect(engages(onAxis(0.75))).toBe(true); // 11.5 mm
-    const release = (pose: SitePose, focus = 'fovea') =>
+    const release = (pose: BenchSitePose, focus = 'fovea') =>
       siteCameraArm.release(pose, focus, FOVEA, DEFAULT_CAMERA_TUNING);
     expect(release(site(180, 89.9, 12.5))).toBe(false);
     expect(release(site(180, 89.9, 13.5))).toBe(true);
@@ -109,6 +110,7 @@ describe('the site arm on the fovea', () => {
       { kind: 'zoom', factor: 2, duringGesture: false, cursorPx: null },
       { kind: 'drag', mode: 'orbit', startPx: [0, 0], endPx: [400, 0] },
       { kind: 'drag', mode: 'orbit', startPx: [0, 0], endPx: [0, -300] },
+      { kind: 'drag', mode: 'pan', startPx: [0, 0], endPx: [700, -500] },
       { kind: 'zoom', factor: 0.5, duringGesture: false, cursorPx: null },
     ];
     let pose = site(180, 80, 3);
@@ -116,5 +118,30 @@ describe('the site arm on the fovea', () => {
       pose = steppedSitePose(pose, steps[i % steps.length]!, FOVEA, [1600, 900], 30 * DEG);
       expect(inside(viewOf(sitePoseToBodyArm(pose, FOVEA)).eyeMm), JSON.stringify(pose)).toBe(true);
     }
+  });
+
+  it('slides the pivot under a pan drag so the retina follows the pointer, up to its radius', () => {
+    const pose = site(150, 70, 3);
+    const pan = (endPx: [number, number], from: BenchSitePose = pose) =>
+      steppedSitePose(
+        from,
+        { kind: 'drag', mode: 'pan', startPx: [0, 0], endPx },
+        FOVEA,
+        [1600, 900],
+        30 * DEG,
+      );
+    const panned = pan([100, -50]);
+    expect(panned).toMatchObject({ headingRad: pose.headingRad, rangeM: pose.rangeM });
+    // A pixel spans range · fovY / height of ground: the pivot moves against the pointer.
+    const mPerPx = (3e-3 * 30 * DEG) / 900;
+    const b = sitePoseToBodyArm(pose, FOVEA).basisLocal;
+    const p0 = sitePivotOf(FOVEA, pose.panM).pointRootM;
+    const p1 = sitePivotOf(FOVEA, panned.panM).pointRootM;
+    for (let i = 0; i < 3; i++) {
+      const expected = (-b[i]! * 100 - b[3 + i]! * 50) * mPerPx;
+      // The screen's up leans off the ground at 70°, so its share lands foreshortened.
+      expect(Math.abs(p1[i]! - p0[i]! - expected)).toBeLessThan(0.4 * 50 * mPerPx);
+    }
+    expect(Math.hypot(...pan([1e5, 0]).panM!)).toBeCloseTo(FOVEA.panRadiusM!, 12);
   });
 });

@@ -36,11 +36,22 @@ describe('wheeling out of the fovea', () => {
     ['a tilted view', { headingRad: 150 * DEG, elevationRad: 45 * DEG, rangeM: 5e-3 }],
     ['upside down', { headingRad: 0, elevationRad: 30 * DEG, rangeM: 3e-3 }],
     ['the bowl limit', { headingRad: 60 * DEG, elevationRad: 12 * DEG, rangeM: 4e-3 }],
+    [
+      'a panned view',
+      {
+        headingRad: 120 * DEG,
+        elevationRad: 50 * DEG,
+        rangeM: 3e-3,
+        panM: [2e-3, -2e-3] as [number, number],
+      },
+    ],
   ])('from %s, notch by notch to the whole eye', (_, pose) => {
     let state = onTurntable(pose);
     let before = bodyFixedOf(cameraOf(state.values));
     let worst = { travel: 0, turn: 0 };
-    for (let i = 0; i < 400 && (state.values.distMm as number) < 60; i++) {
+    // The body rows sit at their defaults (60 mm) while the turntable holds the camera.
+    const out = () => state.values.siteId === '' && (state.values.distMm as number) >= 60;
+    for (let i = 0; i < 400 && !out(); i++) {
       state = paramsSlice.reducer(state, zoomBy(NOTCH));
       const after = bodyFixedOf(cameraOf(state.values));
       const [a, b] = [bodyFixedEyeM(before), bodyFixedEyeM(after)];
@@ -51,9 +62,10 @@ describe('wheeling out of the fovea', () => {
       };
       before = after;
     }
-    // A 3 % notch moves the eye a few % of its range, and turns the view a few degrees at most.
+    // A 3 % notch moves the eye under a tenth of its range and turns the view under 0.1 rad, the
+    // app's cap on a notch's settle; a hand-over that popped would turn it by the roll it lost.
     expect(worst.travel).toBeLessThan(0.1);
-    expect(worst.turn).toBeLessThan(0.12);
+    expect(worst.turn).toBeLessThan(0.1);
     expect(state.focus).toBe('eye');
     expect(state.values).toMatchObject({ siteId: '', distMm: expect.closeTo(60, -1) });
     // Out along the optical axis: the orbit looks into the eye from the front, round its centre.

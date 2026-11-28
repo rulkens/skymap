@@ -15,10 +15,14 @@ shell, RTK slices, sagas, props-only components under `containers/`.
   plus `tx`, `ty`, `tz` for the pan target (mm from the eye centre). `&ui=0` hides the panel, for
   shots of the eye alone; labels stay. The address bar follows the state (debounced `replaceState`).
 - Two camera arms, as in the app (`src/camera/`, the app's site arm with the site as data): the body
-  arm orbits the eye (the keys above); the site arm is a turntable round a site, `site=fovea&heading=<°>&elev=<°>&range=<mm>`.
+  arm orbits the eye (the keys above); the site arm is a turntable round a site, `site=fovea&heading=<°>&elev=<°>&range=<mm>`,
+  plus `pe`, `pn` for a pan (mm east and north across the retina; a right drag slides it, up to the
+  row's 3 mm, and the retina follows the pointer).
   A double-click on the fovea, or the Fovea button, focuses it and flies in: an orbit to straight
   above it, then a dolly down the optical axis through the pupil; the site arm takes over by the
-  app's band test. A double-click elsewhere on the eye flies back out the same way. Sites are rows of
+  app's band test. A double-click elsewhere on the eye flies back out the same way, and so does the
+  wheel: from about 4 mm out the turntable eases onto the optical axis, upright and unpanned, and at
+  13 mm the body arm takes over with the eye focused. Sites are rows of
   `src/camera/data/siteFrames.constant.ts`.
 - The panel is generated from the parameter table, `src/params/data/eyeParams.constant.ts`: one row
   per control or readout (id, label, section, kind, range, default, unit, link key). The panel, the

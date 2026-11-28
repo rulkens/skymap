@@ -51,6 +51,7 @@ const ALLOWED: ReadonlySet<string> = new Set([
   // (src/camera/arms/site) is the app's with the site as data, and moves back there.
   'src/@types/camera/pose/BodyFixedPose.d.ts',
   'src/@types/camera/pose/SitePose.d.ts',
+  'src/@types/camera/pose/EyeFrame.d.ts',
   'src/@types/camera/orbitCamera/CameraTuning.d.ts',
   'src/@types/scene/SceneBodyId.d.ts',
   'src/@types/scene/SurfaceSiteId.d.ts',

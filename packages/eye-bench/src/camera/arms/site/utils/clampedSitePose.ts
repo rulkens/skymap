@@ -4,7 +4,7 @@
  * the camera inside a sphere of radius ρ tangent at the pivot, centred up its normal: at range r
  * that holds iff r ≤ 2ρ·sin(elevation). Toward a release range the turntable keeps less freedom,
  * none there: tilt off the zenith, heading off upright and pan shrink to zero, so the body arm's
- * roll-less orbit takes the camera over exactly. Only a limit that binds rewrites its field.
+ * roll-less orbit takes the camera over exactly. A wheel back in loosens them and moves nothing.
  */
 
 import { SITE_CAMERA_ARM } from '../../../../../../../src/services/engine/camera/arms/site/data/siteCameraArm';

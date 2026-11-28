@@ -723,6 +723,23 @@ export const EYE_PARAMS = [
     decimals: 2,
     urlKey: 'range',
   },
+  // The turntable's pan across the site's ground, east and north; the site row bounds it.
+  {
+    ...TARGET,
+    id: 'panEastMm',
+    label: 'Pan east',
+    min: -BENCH_PAN_LIMIT_MM,
+    max: BENCH_PAN_LIMIT_MM,
+    urlKey: 'pe',
+  },
+  {
+    ...TARGET,
+    id: 'panNorthMm',
+    label: 'Pan north',
+    min: -BENCH_PAN_LIMIT_MM,
+    max: BENCH_PAN_LIMIT_MM,
+    urlKey: 'pn',
+  },
   {
     id: 'resetCamera',
     label: 'Reset camera',
