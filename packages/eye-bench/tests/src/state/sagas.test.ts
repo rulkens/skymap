@@ -12,6 +12,7 @@ import { orbitBy, setParam } from '../../../src/state/params/paramsSlice';
 import { createEyeBenchStore } from '../../../src/store/createEyeBenchStore';
 import { initialAppState } from '../../../src/store/initialAppState';
 
+const VIEWPORT: [number, number] = [1600, 900];
 const loadEyeBenchGpu = vi.hoisted(() => vi.fn());
 vi.mock('../../../src/render/loadEyeBenchGpu', () => ({ loadEyeBenchGpu }));
 vi.mock('../../../../shared/src/services/loading/dataManifest', () => ({
@@ -86,8 +87,8 @@ describe('watchUrlSyncSaga', () => {
 
   it('writes once after a burst of gestures, with the final state', async () => {
     const store = createEyeBenchStore(resources(null), initialAppState('?yaw=10&ui=0'));
-    store.dispatch(orbitBy({ dxPx: 10, dyPx: 0 }));
-    store.dispatch(orbitBy({ dxPx: 10, dyPx: 0 }));
+    store.dispatch(orbitBy({ dxPx: 10, dyPx: 0, viewportPx: VIEWPORT }));
+    store.dispatch(orbitBy({ dxPx: 10, dyPx: 0, viewportPx: VIEWPORT }));
     store.dispatch(setParam({ id: 'pupilRadiusMm', value: 3 }));
     expect(replaceState).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(URL_SYNC_DEBOUNCE_MS);

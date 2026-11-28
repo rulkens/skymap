@@ -1,0 +1,37 @@
+import type { SurfaceSiteId } from '../../../../../src/@types/scene/SurfaceSiteId';
+import { EYE_FOVEA_PIT } from '../../../../../src/layers/eye/globe/data/retinaOct/eyeFoveaPit.constant';
+import { RETINA_SEMI_AXIS_Z_MM } from '../../../../../src/layers/eye/globe/data/retinaOct/eyeRetinaEllipsoid.constants';
+import type { SiteFrame } from '../../../@types/camera/SiteFrame';
+import { EYE_CENTRE_MM } from '../../data/eyeBench.constants';
+import { EYE_BODY_ID } from './eyeBodyId.constant';
+import { MM_PER_M } from './mmPerM.constant';
+
+/** The foveal rim stands about 0.1 mm proud of the pit: the bowl keeps this much inside the wall. */
+const RETINA_CLEARANCE_MM = 0.15;
+
+/**
+ * SITE_FRAMES — the places the site arm can orbit; everything site-specific is in its row.
+ * The fovea: the pit on the back wall, up its inward normal (+z, so north is +y and the upright
+ * heading 180°). Its 0.3 mm extent frames the pit on arrival (2.8 mm off) and puts the engage band
+ * at 12 mm, inside the 13 mm release that leaves the camera on the axis 2 mm behind the lens (it
+ * ends at z -7.95). The bowl is the retina ellipsoid's inscribed sphere (its polar semi-axis about
+ * its centre, tangent at the pit); 3 mm of pan spans the macula and floats 0.1 mm off the retina.
+ */
+export const SITE_FRAMES: readonly SiteFrame[] = [
+  {
+    id: 'fovea' as SurfaceSiteId,
+    rootHostId: EYE_BODY_ID,
+    pointRootM: [
+      (EYE_FOVEA_PIT.pointMm[0] - EYE_CENTRE_MM[0]) / MM_PER_M,
+      (EYE_FOVEA_PIT.pointMm[1] - EYE_CENTRE_MM[1]) / MM_PER_M,
+      (EYE_FOVEA_PIT.pointMm[2] - EYE_CENTRE_MM[2]) / MM_PER_M,
+    ],
+    upRoot: EYE_FOVEA_PIT.inward,
+    uprightHeadingRad: Math.PI,
+    extentM: 0.3e-3,
+    standoffRadii: 1.5,
+    releaseRangeM: 13e-3,
+    bowlRadiusM: (RETINA_SEMI_AXIS_Z_MM - RETINA_CLEARANCE_MM) / MM_PER_M,
+    panRadiusM: 3e-3,
+  },
+];

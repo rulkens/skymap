@@ -2,7 +2,8 @@
  * Viewport — owns the <canvas>, its input and the rAF frame loop. The loop reads the parameter
  * values from the store each frame and draws with the GPU objects the load saga leaves in
  * `resources`; the canvas never waits on React. Gestures are the MCPM workbench's (left orbits,
- * right or middle pans, wheel and pinch zoom) and reach paramsSlice as raw deltas to clamp. The
+ * right or middle pans, wheel and pinch zoom) and reach paramsSlice as raw deltas to clamp; a
+ * double-click focuses what it hits and starts the focus move the loop advances. The
  * pass measurements go back to the store at most every MEASURE_PUSH_INTERVAL_MS.
  */
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -15,11 +16,17 @@ import { FRAME_SMOOTHING, MEASURE_PUSH_INTERVAL_MS } from '../../data/eyeBench.c
 import { applyInputSteps } from '../../input/applyInputSteps';
 import { cutPlaneOf } from '../../params/utils/cutPlaneOf';
 import { muscleLookOf } from '../../params/utils/muscleLookOf';
-import { poseOf } from '../../params/utils/poseOf';
+import { bodyFixedOf } from '../../camera/utils/bodyFixedOf';
+import { eyeViewOf } from '../../camera/utils/eyeViewOf';
+import { cameraOf } from '../../params/utils/cameraOf';
 import { subLayerFlagsOf } from '../../params/utils/subLayerFlagsOf';
 import { drawEyeFrame } from '../../render/drawEyeFrame';
 import { viewportMounted } from '../../state/load/viewportMounted';
-import { setMeasured } from '../../state/params/paramsSlice';
+import { flewTo, flightStepped, setMeasured } from '../../state/params/paramsSlice';
+import { scaleChanged } from '../../state/scale/scaleSlice';
+import { doubleClickTargetOf } from '../../utils/pick/doubleClickTargetOf';
+import { rayThroughPx } from '../../utils/pick/rayThroughPx';
+import { scaleInfoOf } from '../../utils/scale/scaleInfoOf';
 import styles from './Viewport.module.css';
 
 export type ViewportProps = {
@@ -37,7 +44,26 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
     // The workbench's recognizer and aggregator: gestures queue in DOM handlers and are applied
     // once per frame below, so the camera has one writer.
     const aggregator = createInputAggregator();
-    const detach = attachOrbitControls(canvas, (event) => aggregator.push(event));
+    // A double-click flies to the fovea when it lands on it, else back to the whole eye.
+    const onDoubleClick = (xCss: number, yCss: number): void => {
+      if (!resources.gpu) return;
+      const { values } = store.getState().params;
+      const box = canvas.getBoundingClientRect();
+      const pupilRadiusMm = values.pupilRadiusMm as number;
+      const view = eyeViewOf(bodyFixedOf(cameraOf(values)), pupilRadiusMm, box.width / box.height);
+      const target = doubleClickTargetOf(
+        rayThroughPx(view, xCss - box.left, yCss - box.top, box.width, box.height),
+        {
+          pupilZMm: resources.gpu.geometry.irisMargin.centreZMm,
+          pupilRadiusMm,
+          clipPlane: cutPlaneOf(values),
+        },
+      );
+      if (target !== null) store.dispatch(flewTo(target));
+    };
+    const detach = attachOrbitControls(canvas, (event) => aggregator.push(event), {
+      onDoubleClick,
+    });
     store.dispatch(viewportMounted());
 
     let raf = 0;
@@ -46,14 +72,17 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
     let frameMs: number | null = null;
     const frame = (now: number): void => {
       raf = requestAnimationFrame(frame);
-      applyInputSteps(aggregator.drain(), store.dispatch);
+      applyInputSteps(aggregator.drain(), store.dispatch, [canvas.clientWidth, canvas.clientHeight]);
       if (!Number.isNaN(lastFrameMs)) {
         const dt = now - lastFrameMs;
         frameMs = frameMs === null ? dt : frameMs + (dt - frameMs) * FRAME_SMOOTHING;
+        if (store.getState().params.flight !== null) store.dispatch(flightStepped(dt));
       }
       lastFrameMs = now;
       if (!resources.gpu) return;
       const { values } = store.getState().params;
+      const camera = cameraOf(values);
+      store.dispatch(scaleChanged(scaleInfoOf(camera, canvas.clientWidth, canvas.clientHeight)));
       resources.gpu.renderer.setLight(
         resources.environment,
         ((values.envRotationDeg as number) * Math.PI) / 180,
@@ -61,13 +90,14 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
       const times = drawEyeFrame(
         resources.gpu,
         canvas,
-        poseOf(values),
+        bodyFixedOf(camera),
         values.pupilRadiusMm as number,
         {
           ...subLayerFlagsOf(values),
           clipPlane: cutPlaneOf(values),
           cutEdge: values.cutEdge as EyeDrawFlags['cutEdge'],
           refraction: values.refraction === true,
+          endFadeMm: values.muscleEndFadeMm as number,
           muscleLook: muscleLookOf(values),
         },
         values.labels === true,

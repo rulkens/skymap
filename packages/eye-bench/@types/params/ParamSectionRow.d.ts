@@ -6,4 +6,6 @@ import type { ParamSection } from './ParamSection';
 export type ParamSectionRow = {
   readonly name: ParamSection;
   readonly icon: (props: Pick<IconProps, 'size'>) => ReactNode;
+  /** Starts folded until the person opens it; sections start open otherwise. */
+  readonly folded?: true;
 };

@@ -39,11 +39,11 @@ afterEach(() => {
 });
 
 describe('watchFoldsSaga', () => {
-  it('opens every section and only its first group when nothing is saved', () => {
+  it('opens every section not marked folded and only its first group when nothing is saved', () => {
     stubStorage(null);
     const { open } = createEyeBenchStore(resources()).getState().folds;
-    for (const { name: section } of PARAM_SECTIONS) {
-      expect(open[foldKeyOf(section)]).toBe(true);
+    for (const { name: section, folded } of PARAM_SECTIONS) {
+      expect(open[foldKeyOf(section)]).toBe(!folded);
       groupsOf(section).forEach((group, i) => {
         expect(open[foldKeyOf(section, group)]).toBe(i === 0);
       });

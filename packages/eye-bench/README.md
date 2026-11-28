@@ -14,6 +14,12 @@ shell, RTK slices, sagas, props-only components under `containers/`.
 - The query fixes the state, so a link reproduces a view: `?yaw=45&pitch=0&dist=60&pupil=2&labels=1`,
   plus `tx`, `ty`, `tz` for the pan target (mm from the eye centre). `&ui=0` hides the panel, for
   shots of the eye alone; labels stay. The address bar follows the state (debounced `replaceState`).
+- Two camera arms, as in the app (`src/camera/`, the app's site arm with the site as data): the body
+  arm orbits the eye (the keys above); the site arm is a turntable round a site, `site=fovea&heading=<°>&elev=<°>&range=<mm>`.
+  A double-click on the fovea, or the Fovea button, focuses it and flies in: an orbit to straight
+  above it, then a dolly down the optical axis through the pupil; the site arm takes over by the
+  app's band test. A double-click elsewhere on the eye flies back out the same way. Sites are rows of
+  `src/camera/data/siteFrames.constant.ts`.
 - The panel is generated from the parameter table, `src/params/data/eyeParams.constant.ts`: one row
   per control or readout (id, label, section, kind, range, default, unit, link key). The panel, the
   link, the defaults and the store all read it, so a new knob is one row plus the renderer reading its
@@ -29,6 +35,8 @@ shell, RTK slices, sagas, props-only components under `containers/`.
 - Labels: the app's MSDF label renderer draws the names (`src/anatomy/render/createAnatomyLabels.ts`);
   the leaders and dots are the bench's own small renderer. Parts and anchors are data in
   `src/anatomy/data/eyeParts.constant.ts`.
+- Scale bar: the app's `ScaleBar` and `computeScaleInfo`, measured at the orbit target (body arm)
+  or the site (site arm), from tens of mm down to µm at the fovea (`src/utils/scale/scaleInfoOf.ts`).
 
 Screenshots: `npm run shot -- '?yaw=45&pitch=0&dist=60&pupil=2#' --url http://localhost:<port>/packages/eye-bench`.
 
@@ -46,7 +54,7 @@ Screenshots: `npm run shot -- '?yaw=45&pitch=0&dist=60&pupil=2#' --url http://lo
 - `src/ui/` props-only components; `containers/` holds every store touch. The panel is a sidebar on
   the MCPM workbench's grid (`ui/params/panelGrid.module.css`) and shared tokens.
 - `tests/conventions/eyeBenchBoundary.test.ts` lists the few files the bench may import from outside
-  itself and `packages/shared`: the eye slot and environment URLs, the pupil bounds, `Select`, the app's label renderer, its present and leader shaders.
+  itself and `packages/shared`: the eye slot and environment URLs, the pupil bounds, `Select`, the app's label renderer and scale bar, its present and leader shaders.
 
 ## Inputs
 

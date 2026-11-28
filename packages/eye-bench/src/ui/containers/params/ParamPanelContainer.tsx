@@ -3,7 +3,7 @@ import { memo, useCallback, type ReactNode } from 'react';
 import type { ActionParam } from '../../../../@types/params/ActionParam';
 import type { ParamId } from '../../../../@types/params/ParamId';
 import { foldToggled } from '../../../state/folds/foldsSlice';
-import { resetCamera, resetGroup, setParam } from '../../../state/params/paramsSlice';
+import { flewTo, resetCamera, resetGroup, setParam } from '../../../state/params/paramsSlice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import ParamPanel from '../../params/ParamPanel/ParamPanel';
 
@@ -18,6 +18,7 @@ function ParamPanelContainer(): ReactNode {
   const onAction = useCallback(
     ({ action, group }: ActionParam) => {
       if (action === 'resetCamera') dispatch(resetCamera());
+      else if (action === 'flyToFovea') dispatch(flewTo('fovea'));
       else if (action === 'resetGroup' && group !== undefined) dispatch(resetGroup(group));
     },
     [dispatch],

@@ -1,4 +1,5 @@
 import type { EyeRenderer } from '../../../../src/layers/eye/globe/@types/EyeRenderer';
+import type { EyeGeometry } from '../../../../src/layers/eye/globe/@types/geometry/EyeGeometry';
 import type { AnatomyLabels } from '../anatomy/AnatomyLabels';
 import type { BenchPresenter } from './BenchPresenter';
 import type { GpuPassTimer } from './GpuPassTimer';
@@ -8,6 +9,8 @@ export type EyeBenchGpu = {
   readonly device: GPUDevice;
   readonly context: GPUCanvasContext;
   readonly renderer: EyeRenderer;
+  /** The loaded model's surfaces and fits: the double-click reads the pupil's plane off it. */
+  readonly geometry: EyeGeometry;
   readonly presenter: BenchPresenter;
   readonly labels: AnatomyLabels;
   /** Null when the device has no `timestamp-query`. */

@@ -1,4 +1,4 @@
-import type { BenchPose } from '../../../@types/pose/BenchPose';
+import type { BenchPose } from '../../../@types/camera/BenchPose';
 import type { ParamValues } from '../../../@types/params/ParamValues';
 
 /** The camera rows as the pose the renderer's view maths takes. */

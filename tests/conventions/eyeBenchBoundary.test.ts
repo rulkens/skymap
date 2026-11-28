@@ -33,10 +33,38 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/layers/eye/globe/data/pupilRadiusMaxMm.constant.ts',
   'src/layers/eye/globe/data/pupilRadiusMinMm.constant.ts',
   'src/layers/eye/globe/data/pupilRadiusRestMm.constant.ts',
+  // The far ends' fade the renderer draws with no flag, the End fade slider's default.
+  'src/layers/eye/globe/data/eyeEndFadeMm.constant.ts',
   // The retina wall's frame, so the fovea and optic disc labels sit where the maps put them.
   'src/layers/eye/globe/@types/retinaOct/EyeRetinaWallFrame.d.ts',
   'src/layers/eye/globe/data/retinaOct/eyeFoveaPit.constant.ts',
   'src/layers/eye/globe/utils/retinaOct/retinaWallFrame.ts',
+  // The retina ellipsoid and the OCT patch's disc: the fovea site's bowl, and what a double-click hits.
+  'src/layers/eye/globe/data/retinaOct/eyeRetinaEllipsoid.constants.ts',
+  'src/layers/eye/globe/data/retinaOct/eyeRetinaPatchDisc.constants.ts',
+  // The app's focus move (its time and ease) and its body arrival framing, so a bench flight
+  // moves as the app's double-click does.
+  'src/utils/math/easeOutCubic.ts',
+  'src/data/camera/focusMoveDefaults.ts',
+  'src/data/selection/bodyFocus.ts',
+  // The app's camera arms, reused as is where they take plain values: the bench's site arm
+  // (src/camera/arms/site) is the app's with the site as data, and moves back there.
+  'src/@types/camera/pose/BodyFixedPose.d.ts',
+  'src/@types/camera/pose/SitePose.d.ts',
+  'src/@types/camera/orbitCamera/CameraTuning.d.ts',
+  'src/@types/scene/SceneBodyId.d.ts',
+  'src/@types/scene/SurfaceSiteId.d.ts',
+  'src/@types/math/Mat3.d.ts',
+  'src/data/camera/cameraTuning.ts',
+  'src/services/engine/camera/arms/site/data/siteCameraArm.ts',
+  'src/services/engine/camera/arms/utils/siteEyeFrame.ts',
+  'src/services/engine/camera/input/utils/orbitRadPerPixel.ts',
+  'src/services/engine/camera/input/utils/spentZoomFactor.ts',
+  'src/utils/camera/surfaceFrame/bodyFixedEyeM.ts',
+  'src/utils/camera/surfaceFrame/canonicalBasisAt.ts',
+  'src/utils/math/dot3.ts',
+  'src/utils/math/wrapRad.ts',
+  'src/utils/object/findByIdOrThrow.ts',
   // The bench's own present shader, in the one shader tree.
   'src/services/gpu/shaders/eyeBench/vertex.wesl',
   'src/services/gpu/shaders/eyeBench/fragment.wesl',
@@ -69,6 +97,12 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/services/gpu/lib/blendStates.ts',
   // The automation hook's type, so `npm run shot` reads the page like the app's.
   'src/@types/automation/SkymapHook.d.ts',
+  // The app's scale bar, its maths and its width, so the bench's legend reads as the app's does.
+  'src/components/ScaleBar/ScaleBar.tsx',
+  'src/services/engine/helpers/scaleBar.ts',
+  'src/@types/engine/ScaleInfo.d.ts',
+  'src/data/layout/scaleTargetPx.ts',
+  'src/data/scaleUnits.ts',
   // The workbenches' gesture recognizer, aggregator and drag maths, shared with the MCPM workbench.
   'tools/utils/camera/orbitDragDelta.ts',
   'tools/utils/input/attachOrbitControls.ts',

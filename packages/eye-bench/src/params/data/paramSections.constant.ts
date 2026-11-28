@@ -13,7 +13,7 @@ export const PARAM_SECTIONS: readonly ParamSectionRow[] = [
   { name: 'Model', icon: LayersIcon },
   { name: 'Cut', icon: CutIcon },
   { name: 'Lighting', icon: LightIcon },
-  { name: 'Muscle', icon: MuscleIcon },
+  { name: 'Muscle', icon: MuscleIcon, folded: true },
   { name: 'Camera', icon: CameraIcon },
   { name: 'Passes', icon: GaugeIcon },
 ];

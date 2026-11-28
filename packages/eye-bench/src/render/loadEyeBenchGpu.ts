@@ -35,6 +35,7 @@ export async function loadEyeBenchGpu(canvas: HTMLCanvasElement): Promise<EyeBen
     device,
     context,
     renderer,
+    geometry,
     presenter,
     labels: createAnatomyLabels(
       gpu,

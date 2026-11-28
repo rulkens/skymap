@@ -7,6 +7,8 @@ import {
   BENCH_PITCH_LIMIT_DEG,
 } from '../../../src/data/eyeBench.constants';
 import {
+  flewTo,
+  flightStepped,
   orbitBy,
   panBy,
   paramsSlice,
@@ -17,24 +19,30 @@ import {
   zoomBy,
 } from '../../../src/state/params/paramsSlice';
 import { defaultParamValues } from '../../../src/params/utils/defaultParamValues';
+import type { ParamsSlice } from '../../../@types/state/ParamsSlice';
 
+const VIEWPORT: [number, number] = [1600, 900];
 const start = () => ({ values: defaultParamValues() });
 const reduce = (
-  state: ReturnType<typeof start>,
+  state: Pick<ParamsSlice, 'values'>,
   action: Parameters<typeof paramsSlice.reducer>[1],
-) => paramsSlice.reducer(state, action).values;
+) => paramsSlice.reducer({ flight: null, focus: 'eye', ...state }, action).values;
 
 describe('paramsSlice camera', () => {
   it('turns the eye with the pointer: dragging right lowers yaw, dragging down raises pitch', () => {
-    const values = reduce(start(), orbitBy({ dxPx: 100, dyPx: 50 }));
+    const values = reduce(start(), orbitBy({ dxPx: 100, dyPx: 50, viewportPx: VIEWPORT }));
     expect(values.yawDeg as number).toBeCloseTo(-28.65, 1);
     expect(values.pitchDeg as number).toBeCloseTo(14.32, 1);
   });
 
   it('stops pitch short of the pole and wraps yaw', () => {
-    expect(reduce(start(), orbitBy({ dxPx: 0, dyPx: 1e6 })).pitchDeg).toBe(BENCH_PITCH_LIMIT_DEG);
+    expect(reduce(start(), orbitBy({ dxPx: 0, dyPx: 1e6, viewportPx: VIEWPORT })).pitchDeg).toBe(
+      BENCH_PITCH_LIMIT_DEG,
+    );
     const near = { values: { ...defaultParamValues(), yawDeg: 179 } };
-    expect(reduce(near, orbitBy({ dxPx: -10, dyPx: 0 })).yawDeg as number).toBeCloseTo(-178.1, 1);
+    expect(
+      reduce(near, orbitBy({ dxPx: -10, dyPx: 0, viewportPx: VIEWPORT })).yawDeg as number,
+    ).toBeCloseTo(-178.1, 1);
   });
 
   it('zooms by the gesture factor and stops at both ends', () => {
@@ -46,31 +54,61 @@ describe('paramsSlice camera', () => {
   it('pans along the camera axes so the world follows the pointer', () => {
     // Facing the eye (yaw 0, pitch 0): camera right is +x, up is +y.
     const k = 60 * 0.0016;
-    const facing = reduce(start(), panBy({ dxPx: 100, dyPx: 50 }));
+    const facing = reduce(start(), panBy({ dxPx: 100, dyPx: 50, viewportPx: VIEWPORT }));
     expect(facing.targetXMm as number).toBeCloseTo(-100 * k);
     expect(facing.targetYMm as number).toBeCloseTo(50 * k);
     expect(facing.targetZMm as number).toBeCloseTo(0);
     // From the side (yaw 90) the camera's right is -z: a rightward drag moves the target +z.
     const side = reduce(
       { values: { ...defaultParamValues(), yawDeg: 90 } },
-      panBy({ dxPx: 100, dyPx: 0 }),
+      panBy({ dxPx: 100, dyPx: 0, viewportPx: VIEWPORT }),
     );
     expect(side.targetXMm as number).toBeCloseTo(0);
     expect(side.targetZMm as number).toBeCloseTo(100 * k);
   });
 
   it('keeps the target within the pan limit', () => {
-    const values = reduce(start(), panBy({ dxPx: 1e6, dyPx: -1e6 }));
+    const values = reduce(start(), panBy({ dxPx: 1e6, dyPx: -1e6, viewportPx: VIEWPORT }));
     expect(values.targetXMm).toBe(-BENCH_PAN_LIMIT_MM);
     expect(values.targetYMm).toBe(-BENCH_PAN_LIMIT_MM);
   });
 
   it('resets only the camera', () => {
-    const moved = reduce(start(), orbitBy({ dxPx: 40, dyPx: 40 }));
+    const moved = reduce(start(), orbitBy({ dxPx: 40, dyPx: 40, viewportPx: VIEWPORT }));
     const edited = reduce({ values: moved }, setParam({ id: 'pupilRadiusMm', value: 3 }));
     const reset = reduce({ values: edited }, resetCamera());
     expect(reset.yawDeg).toBe(0);
     expect(reset.pupilRadiusMm).toBe(3);
+  });
+
+  it('flies into the fovea on its turntable and back out to the whole eye on the body arm', () => {
+    const side: ParamsSlice = {
+      values: { ...defaultParamValues(), yawDeg: 170, targetXMm: 4 },
+      focus: 'eye',
+      flight: null,
+    };
+    let state = paramsSlice.reducer(side, flewTo('fovea'));
+    for (let i = 0; i < 100; i++) state = paramsSlice.reducer(state, flightStepped(16));
+    expect(state.flight).toBeNull();
+    expect(state.values).toMatchObject({ siteId: 'fovea', yawDeg: 0, targetXMm: 0 });
+    expect(state.values.rangeMm as number).toBeCloseTo(2.8, 1);
+    state = paramsSlice.reducer(state, flewTo('eye'));
+    for (let i = 0; i < 150; i++) state = paramsSlice.reducer(state, flightStepped(16));
+    expect(state.values).toEqual(defaultParamValues());
+    const flying = paramsSlice.reducer(
+      paramsSlice.reducer(side, flewTo('fovea')),
+      flightStepped(16),
+    );
+    expect(paramsSlice.reducer(flying, zoomBy(1.1)).flight).toBeNull();
+  });
+
+  it('keeps the free body orbit close to the eye outside while the eye is focused', () => {
+    // A muscle close-up: 8 mm off a target panned onto the back of the globe.
+    const close = { values: { ...defaultParamValues(), yawDeg: 110, pitchDeg: 15, distMm: 8 } };
+    const panned = { values: { ...close.values, targetXMm: 9, targetZMm: -6 } };
+    const zoomed = reduce(panned, zoomBy(0.9));
+    expect(zoomed).toMatchObject({ siteId: '', yawDeg: 110, targetXMm: 9 });
+    expect(zoomed.distMm as number).toBeCloseTo(7.2);
   });
 
   it('resets one panel group and nothing else, not even its section’s other groups', () => {

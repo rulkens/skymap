@@ -1,0 +1,29 @@
+import type { SceneBodyId } from '../../../../src/@types/scene/SceneBodyId';
+import type { SurfaceSiteId } from '../../../../src/@types/scene/SurfaceSiteId';
+import type { Vec3 } from '../../../shared/src/@types/math/Vec3';
+
+/** A place the site arm can orbit, resolved in its root host's fixed frame (SI metres): the row
+ * the app's site arm reads instead of a mesh body on a planet's sphere (desk survey, prep 2). */
+export type SiteFrame = {
+  readonly id: SurfaceSiteId;
+  /** The body whose arm hands the camera over; `BodyFixedPose.bodyId` must match it. */
+  readonly rootHostId: SceneBodyId;
+  readonly pointRootM: Vec3;
+  /** The ground's unit normal at the point, toward the side the camera stands on. */
+  readonly upRoot: Vec3;
+  /** The heading whose roll, straight above the site, is the body arm's upright: arrivals land on
+   * it, and a release is eased onto it. */
+  readonly uprightHeadingRad: number;
+  /** The site's size: the engage band and the floors are rated in it. */
+  readonly extentM: number;
+  /** The closest range, in extents. */
+  readonly standoffRadii: number;
+  /** For a site inside something, whose way out is up its normal: past this range the site arm
+   * lets go, and below it the turntable is eased onto that axis, upright and unpanned. */
+  readonly releaseRangeM?: number;
+  /** A ground that curves up round the site, as a sphere this radius tangent at the point: the
+   * camera stays inside it. */
+  readonly bowlRadiusM?: number;
+  /** How far a pan may carry the pivot across the ground; absent, every drag orbits, as in the app. */
+  readonly panRadiusM?: number;
+};

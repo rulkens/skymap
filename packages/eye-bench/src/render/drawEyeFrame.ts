@@ -2,15 +2,15 @@ import { resizeCanvasToDisplay } from '../../../shared/src/services/gpu/device';
 import type { EyeDrawFlags } from '../../../../src/layers/eye/globe/@types/subLayers/EyeDrawFlags';
 import type { EyeBenchGpu } from '../../@types/render/EyeBenchGpu';
 import type { PassTimes } from '../../@types/render/PassTimes';
-import type { BenchPose } from '../../@types/pose/BenchPose';
+import type { BodyFixedPose } from '../../../../src/@types/camera/pose/BodyFixedPose';
+import { eyeViewOf } from '../camera/utils/eyeViewOf';
 import { panelRectPx } from '../utils/dom/panelRectPx';
-import { orbitEyeView } from '../utils/pose/orbitEyeView';
 
 /** Draws and presents one frame (the labels over it when `labelsOn`); returns the passes' GPU times. */
 export function drawEyeFrame(
   { device, renderer, presenter, labels, timer, presentTimer }: EyeBenchGpu,
   canvas: HTMLCanvasElement,
-  pose: BenchPose,
+  camera: BodyFixedPose,
   pupilRadiusMm: number,
   flags: EyeDrawFlags,
   labelsOn: boolean,
@@ -20,7 +20,7 @@ export function drawEyeFrame(
 ): PassTimes {
   resizeCanvasToDisplay(canvas);
   presenter.resize(canvas.width, canvas.height);
-  const view = orbitEyeView(pose, pupilRadiusMm, canvas.width / canvas.height);
+  const view = eyeViewOf(camera, pupilRadiusMm, canvas.width / canvas.height);
   if (labelsOn) {
     labels.update(
       view,
