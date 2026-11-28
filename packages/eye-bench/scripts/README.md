@@ -1,0 +1,302 @@
+# Eye bench environment maps
+
+`bakeEnvironments.py` turns Poly Haven equirect HDRIs into the lighting files the eye bench loads:
+a prefiltered specular cube map, 9 spherical-harmonic (SH) coefficients for diffuse light,
+brightness statistics and a preview. Output goes to `data/raw/eye/env/` (git-ignored).
+
+## Run
+
+```bash
+# 1. download (2k .hdr, ~6 MB each, ~32 MB total), one directory per slug under data/raw/eye/env/src/
+#    URL: https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/<slug>_2k.hdr
+#    The API asks for a User-Agent that names the client (we send "eye-bench-asset-fetch") and a visible Poly Haven credit.
+# 2. bake (about 1 minute per environment) and check
+python3 -I packages/eye-bench/scripts/bakeEnvironments.py            # all five, writes environments.json
+python3 -I packages/eye-bench/scripts/bakeEnvironments.py --only lebombo
+python3 -I packages/eye-bench/scripts/bakeEnvironments.py --selftest # synthetic checks + face dumps in env/selftest/
+```
+
+Needs numpy and Pillow. The source files are treated as data only; nothing from them is executed.
+
+## Environments (CC0, from [Poly Haven](https://polyhaven.com))
+
+| id (slug)                  | label              | author                         |
+| -------------------------- | ------------------ | ------------------------------ |
+| `studio_small_09`          | Studio softboxes   | Sergej Majboroda               |
+| `lebombo`                  | Window room        | Greg Zaal                      |
+| `kloofendal_overcast`      | Overcast outdoors  | Greg Zaal                      |
+| `noon_grass`               | Clear sun          | Greg Zaal                      |
+| `cobblestone_street_night` | Night street lamps | Greg Zaal, Jenelle van Heerden |
+
+Source page of each: `https://polyhaven.com/a/<slug>`. Anything that shows these in a UI should credit Poly Haven.
+`environments.json` lists id, label, files, licence, source URL and author for the loader.
+
+## Files per environment (`<id>` = slug)
+
+- `<id>.cube.f16`: the cube map, headerless. `<id>.json`: sizes and lighting numbers. `<id>.preview.png`: 1024x512 sRGB equirect.
+- Size on disk: 4,192,320 bytes per cube file plus about 3 KB JSON and a 0.5 to 1 MB preview, so about 4.5 MB each, 22 MB for five.
+
+### Cube data (`*.cube.f16`)
+
+Little-endian float16, RGBA (A = 1), linear RGB in Rec.709 primaries, scene-referred (1.0 is not white, values go far above 1).
+Order: for mip 0..8, for face 0..5, rows top to bottom, texels left to right, 4 halves per texel.
+Mip m is `256 >> m` square (256, 128, ... 2, 1), 9 mips. Mip 0 is the mirror image; values are clamped only at 65000 (float16 range), never otherwise.
+Upload as a 6-layer 2D texture (`rgba16float`, `mipLevelCount: 9`, view `dimension: "cube"`), one `writeTexture` per (mip, layer);
+`writeTexture` has no 256-byte row alignment rule, so rows can be tightly packed (`bytesPerRow = size * 8`).
+
+Face order is `+x, -x, +y, -y, +z, -z`, the WebGPU `texture_cube` layer order and its sampling convention
+(`textureSample(cube, samp, dir)` with the eye-space direction as is, no flips). For a face texel at column i, row j of n:
+`a = (i+0.5)/n*2-1`, `b = (j+0.5)/n*2-1`, direction is
+`+x:(1,-b,-a)  -x:(-1,-b,a)  +y:(a,1,b)  -y:(a,-1,-b)  +z:(a,-b,1)  -z:(-a,-b,-1)`.
+
+### Eye space
+
+`+y` up, `+z` out of the eye toward the viewer, `+x` completes a right-handed frame. Cube lookups take directions in this frame, so
+the bench's rotation slider is a rotation of the lookup direction about `y` (rotate by `-angle` to turn the world by `+angle`).
+The preview PNG is what an observer at the origin sees looking along `+z` with `+y` up: image centre is `+z` (toward the viewer),
+image left is `+x`, image right is `-x`, top is `+y`. The photo is not mirrored.
+Equirect to direction: `phi = (0.5-u)*2pi`, `theta = v*pi`, `d = (sin t sin p, cos t, sin t cos p)`.
+
+### Roughness per mip
+
+Mip m is the environment convolved with a spherical Gaussian (von Mises-Fisher) lobe about each texel's direction:
+`w(d) = exp((cos(angle) - 1) / sigma^2)`, normalised, where `sigma` is the lobe's angular standard deviation in radians:
+
+`sigma(m) = 0.01 * 2^m` for m >= 1 (0.02, 0.04, 0.08, 0.16, 0.32, 0.64, 1.28, 2.56 rad) and mip 0 is unfiltered.
+Shader: `mip = clamp(log2(sigma / 0.01), 0.0, 8.0)`, then `textureSampleLevel(cube, samp, dir, mip)`; trilinear interpolation between
+neighbouring mips is accurate because sigma doubles each mip. `sigma` for a surface blur of half-angle `t` radians is about `t`;
+for GGX roughness `r` (alpha = r\*r) a fair match is `sigma ~ alpha` for the specular lobe's width about the reflection vector.
+The same numbers are in the JSON as `mipSigmaRadians`.
+
+### Diffuse: SH irradiance
+
+`sh.radianceCoefficients` is 9 RGB triples `L_lm` = integral of radiance times the real SH basis `Y_lm`, order `l*l + l + m`
+(L00, L1-1, L10, L11, L2-2, L2-1, L20, L21, L22), basis in the eye frame (x, y, z as above):
+`Y00=0.282095`, `Y1-1=0.488603 y`, `Y10=0.488603 z`, `Y11=0.488603 x`, `Y2-2=1.092548 xy`, `Y2-1=1.092548 yz`,
+`Y20=0.315392(3zz-1)`, `Y21=1.092548 xz`, `Y22=0.546274(xx-yy)`.
+These are radiance coefficients, not yet cosine-convolved. Irradiance E(n) (units of radiance times pi; a white Lambert surface
+reflects `E/pi`) is the Ramamoorthi and Hanrahan 2001 formula, n a unit vector:
+
+```wgsl
+fn irradiance(L: array<vec3<f32>, 9>, n: vec3<f32>) -> vec3<f32> {
+  return 0.429043 * L[8] * (n.x*n.x - n.y*n.y) + 0.743125 * L[6] * n.z*n.z + 0.886227 * L[0] - 0.247708 * L[6]
+    + 2.0 * 0.429043 * (L[4]*n.x*n.y + L[7]*n.x*n.z + L[5]*n.y*n.z)
+    + 2.0 * 0.511664 * (L[3]*n.x + L[1]*n.y + L[2]*n.z);
+}
+```
+
+Computed from the unclamped 2k map, so suns count in full. The bench rotates the world by rotating `n` the same way as the cube lookup.
+
+### Statistics and exposure (JSON)
+
+`meanRadiance` (RGB) and `meanLuminance` (Rec.709) are solid-angle weighted over the sphere; the mean irradiance over all normals is `pi * mean`.
+`maxLuminance` and `maxComponent` are the brightest texel (the sun or lamps). `exposureScale = 1 / meanLuminance` brings every
+environment to mean radiance luminance 1.0, so the mean diffuse irradiance matches across the five.
+Multiply cube samples and SH by it. `maxLuminanceAfterExposure` shows how hot the highlights are after that: a night street
+scales up a lot, so tone-map before display or its lamps will clip.
+
+### Sparkle
+
+No clamp is needed: each rough mip is an area-filtered, deterministic convolution (taps spaced a quarter of sigma apart on a source
+equirect whose texel matches that spacing, or every texel of a source about sigma/6 wide for the big lobes), not random sampling, so a one-texel sun cannot twinkle.
+The selftest checks that no texel in mips 1 to 6 exceeds 3 times its 3x3 neighbourhood mean (worst seen about 1.1).
+
+## Selftest
+
+`--selftest` checks: a constant environment gives constant mips (error under 1e-4), `L00 = L*sqrt(4pi)` and `E(n) = pi*L`;
+a single bright texel lands on the face and texel that the Vulkan/WebGPU cube lookup rule gives (within 1 texel, 9 directions)
+and the SH irradiance is larger toward it than away; a small Gaussian blob becomes the stated lobe with the stated sigma at mips 1 to 5
+(within 8% where the lobe is above 5% of its peak); gradient per unit angle falls at every mip on a real map; and no sparkle texels.
+It also writes `+z` face dumps (mips 0, 3, 5) of the first real environment to `data/raw/eye/env/selftest/`.
+
+# Iris and sclera maps
+
+Both need numpy and Pillow, read and write under `data/raw/eye/` (git-ignored), and `npm run build-eye` publishes the outputs to `public/data/eye/`.
+
+## Iris relief: `deriveIrisRelief.py`
+
+```bash
+python3 -I packages/eye-bench/scripts/deriveIrisRelief.py   # about 2 s
+```
+
+In: `data/raw/eye/iris/polar_filled.png` (from `iris_unwrap.py`), a polar strip: column = angle, row = true radius 2.00 to 5.62 mm.
+Out: `polar_relief.png` beside it, same RGB, alpha = relief. Relief is log luminance less its 0.25 mm blur, so pigment is not height;
+dark structure sunk up to 0.15 mm (crypts, furrows), bright cords raised up to 0.05 mm, the collarette traced per angle and raised 0.09 mm,
+zero mean round every ring. The renderer stretches the strip radially onto the model, first row at the rest pupil (2.01 mm), last at the
+iris root read off the GLB (6.65 mm), a factor 1.28. The last ~0.5 mm of the photo is limbal haze with scleral vessels, not stroma,
+and lands under the limbus. The alpha encoding is mirrored in `eye/corneaFragment.wesl` (parity test).
+
+## Sclera vessels: `growScleraVessels.py`
+
+```bash
+python3 -I packages/eye-bench/scripts/growScleraVessels.py   # about 50 s; --seed, --size
+```
+
+Out: `data/raw/eye/sclera/sclera_disc.png`. RGB is albedo: each vessel's blood absorption seen from its depth through the sclera's
+measured scattering (deeper is softer and bluer), a few venous ones darker; no vessel stops short (a free end tapers, one at the limbal
+ring dives out of sight, one that meets another runs into it). Alpha is the superficial vessels' bulge; the tear film's sway is analytic,
+in `eye/sclera.wesl`. It is a disc round the optical axis (radius = polar angle about the globe centre / 2 pi), so the shader maps by
+position, not mesh UVs. 4096 texels across puts 0.019 mm in a texel at the front, enough for the finest 0.02 mm vessels.
+
+## Retina map: `buildRetinaMap.py`
+
+```bash
+# 1. download the HRF healthy set (~21 MB, CC BY 4.0) into data/raw/eye/retina/src/hrf/ and unzip it there:
+#    healthy.zip -> images/, healthy_manualsegm.zip -> manual/, healthy_fovmask.zip -> mask/, plus optic_disk_centers.xls
+#    URL: https://www5.cs.fau.de/fileadmin/research/datasets/fundus-images/<file>; see src/hrf/SOURCE.md
+# 2. build (about 60 s; numpy, Pillow, scipy, scikit-image; matplotlib for the statistics proof)
+python3 -I packages/eye-bench/scripts/buildRetinaMap.py --proofs <dir> [--proof-prefix P] [--seed S] [--baseline <old retina_disc.png>]
+```
+
+One real photograph, HRF `03_h`: a healthy **right** eye, matching the model, which puts the disc at +x (nasal); the photo is not
+mirrored. Inside the photographed region everything is the photo's; past it, to the ora, the map is generated from the photo's own
+statistics and says so (`retina_disc.json`, `retina_vessels.json`).
+
+| Script | Does |
+| --- | --- |
+| `buildRetinaMap.py` | samples the photo onto the map, composes the surround, writes every output |
+| `retinaMapGeometry.py` | the retina ellipsoid, the camera (pixel ↔ ray ↔ retina point), the map projection, image helpers |
+| `retinaVesselGraph.py` | the real vessel tree from the experts' mask: skeleton, widths, forks vs crossings, artery / vein / unknown |
+| `retinaVesselLook.py` | how a vessel looks in this photo (median cross-section per kind and width), measured, then drawn |
+| `growRetinaVessels.py` | the vessels the data limit cuts, grown on to the ora by space colonisation, at the measured density |
+| `retinaFundusTexture.py` | the photo's mottling, measured (spectrum, colour covariance) and synthesised as random-phase texture |
+| `retinaMaterial.py` | the material: the photo's flash divided out per channel, vessel optical depth and oxygenation |
+| `retinaMapProofs.py` | the `--proofs` images |
+
+**Out** (`data/raw/eye/retina/`):
+
+| File | What |
+| --- | --- |
+| `retina_disc.png` | 4096², RGBA8: the photo's colour as lit by its flash (sRGB, one luminance flat field), alpha = vessel coverage |
+| `retina_material.png` | 4096², RGBA8: RGB = vessel-free fundus **albedo**, A = vessel optical depth `d` |
+| `retina_oxygenation.png` | 4096², L8: vessel oxygenation share `s` (artery 1, vein 0, 0.5 off vessels and for unknown kind) |
+| `retina_disc.json` | every number below: mapping, real-data limit per degree of azimuth, texture, vessel counts, `material` decode |
+| `retina_vessels.json` | the vessel graph, real and grown, per vessel |
+
+**Mapping.** A disc about the retina ellipsoid's centre `C = (0, 0, -12.96)` mm (semi-axes 11.29, 11.29, 10.04; `whole_eye.py`),
+azimuthal equidistant from the back pole, `EDGE = 112°` at the rim (the ora is at 110.25°, the GLB retina's largest angle). Seen from
+inside the eye looking at the back wall: +x right, +y up, the fovea at the centre texel, the disc to its right.
+
+- 3D point P → uv: `d = P - C`, `psi = atan2(length(d.xy), -d.z)`, `uv = 0.5 + 0.5 * (psi / EDGE) * vec2(d.x, -d.y) / length(d.xy)`
+  (`v = 0` is the top row, as WebGPU samples it). It reads direction only, so it holds on the mesh past 75°, where the GLB retina
+  leaves the ellipsoid by up to 0.26 mm. Note the sclera map's v runs the other way (+y down); this one is +y up.
+- uv → P: `s = 2 * (u - 0.5)`, `t = 2 * (0.5 - v)`, `psi = length(s, t) * EDGE`, `phi = atan2(t, s)`,
+  `n = (sin psi cos phi, sin psi sin phi, -cos psi)`, `P = C + n / sqrt((sin psi / 11.29)^2 + (cos psi / 10.04)^2)`.
+- Not the mesh UVs: those are arc length along the profile (`whole_eye.py`), a different radial scale.
+- Fovea: centre texel, psi 0 (the model's assumption; the real fovea sits ~5° off the optical axis). Disc: texel (2489, 2004),
+  psi 24.24°, phi 5.7° (above the horizontal): the model's disc marker has the same psi (24.16°) but sits on y = 0, ~0.44 mm lower.
+
+**Photo to retina.** Each photo pixel is a visual angle, equidistant about the image centre (60° across the fitted image circle,
+the CF-60UVi's field), rotated so the fovea's ray is -z, then carried through Le Grand's second nodal point (z = -7.51 mm) to the
+ellipsoid. At the fovea 1° = 0.270 mm; a map texel is 9.6 µm, a photo pixel 5.0 µm (the photo is prefiltered to the texel).
+
+**What is real.** The photograph covers psi 30.6° (below the fovea, where the frame crops it) to 46.6° (temporal); it is used in full
+up to 2.5° inside that limit (`realData.limitDegByAzimuth`) and fades out across those 2.5°. Full-weight texels are the photo's,
+byte for byte (`--baseline` proves it). Past the limit: a fill that continues the edge ring's colour per direction (median over
+4.5-8° inside the limit, past the dark rim), times a random-phase texture with the photo's measured spectrum and colour covariance,
+with the cut vessels grown on (generated: no feature is copied). Across the fade the photo's own low frequencies (its dark rim) are
+traded for the fill's, so no line is left.
+
+**`retina_disc.png`** is the photo as its flash lit it: flat-fielded by one luminance gain (vessel-free background over 200 px,
+macula and disc left out), so the camera's colour cast stays. Specular light the camera caught is baked in (the inner limiting
+membrane's sheen, the foveolar reflex, vessel wall reflexes). **Alpha** is vessel coverage: the HRF experts' mask times the
+real-data weight, plus the drawn vessels (real up to the cut, grown past it) times the rest.
+
+**Material** (`retina_material.png` + `retina_oxygenation.png`): what the tissue reflects, for any light. Two texture reads:
+
+```
+albedo = albedoScale * srgbToLinear(material.rgb)       // per channel, json material.decode
+d      = material.a * dMax                               // G-band absorbance units
+s      = oxygenation.r
+reflectance = light * albedo * exp(-d * (s * OXY + (1 - s) * DEOXY))   // OXY, DEOXY: json material.constants
+```
+
+`retinaMaterial.reflectance` is the reference; the shader mirrors it. The albedo is the photo over its flash, one smooth field per
+channel (a degree-6 log-polynomial over the image circle, fitted on vessel-free background with the macula, the disc and clipped
+pixels left out), so the camera's colour cast and chromatic vignetting go, then scaled so the background's median is the anchor.
+The surround is composed in albedo, so the photographed region leaves no footprint under any light (proofs `-relit-white|warm|cool`,
+`-seam-relit`). Re-lit by its own flash the material gives back the photo to 2.0 / 2.2 / 6.1 % rms (R G B; vessel texels
+4.9 / 6.4 / 16 %, the one-parameter vessel model); edge ring to fill 2-5° outside, per 45° sector: R 0.97-1.01, G 0.93-1.05, B 0.97-1.06.
+
+| | Measured (this photo) | Assumed |
+| --- | --- | --- |
+| Albedo pattern | relative albedo: macula, disc, mottling, vessels | background uniform at > ~4°: its large-scale colour is taken as the camera's |
+| Albedo level | | median background R G B = 0.06, 0.015, 0.008 (ranges 0.03-0.10, 0.007-0.03, 0.003-0.015): within van Norren & Tiemeijer 1986 (0.1 % at 419 nm, 10 % at 711 nm); the per-band values are not from a cited table. It sets the material's white balance |
+| Vessels | `OXY` / `DEOXY` shapes: median absorbance of the photo's own arteries and veins; `d` per texel | `s` from the artery / vein call per tree (`retinaVesselGraph.py`) |
+| Disc | | 2 % of the photo's pixels have R clipped (75 % in the disc): the disc's R albedo is a lower bound |
+
+A physical split (melanin + choroidal blood under a grey base) was tried and rejected: re-rendered it missed the photo by 19 / 3 / 24 %
+with negative blood, because half its off-model residual is the flash's colour (smooth, not radial) and the rest JPEG noise in the
+dark G and B channels (bytes 44 and 32 at the median), which a per-texel pigment fit cannot hold. A flash whose colour may vary
+with radius only was tried too: it left a G/B crescent round the disc (nerve fibre sheen or a decentred pupil, view-dependent
+either way) as a 35 % colour patch across the photographed region, so the flash's colour is free.
+
+**Proofs** (`--proofs DIR`, prefix `retina` by default): `-map`, `-centre`, `-check` (data limit, ora, disc), `-seam` (1:1 across the
+limit), `-model-vs-photo` (vessel look), `-graph` (real and grown vessels), `-wrapped` (the map on the ellipsoid), `-periphery`,
+`-statistics` (real vs grown density, forks, widths), `-params` (albedo | d | s), `-relit-white|warm|cool`, `-seam-relit`,
+`-refit-vs-photo` (photo | material under its flash | difference x4), `-illumination` (the flash per channel), `-unchanged`.
+
+**Sources.** HRF image database, healthy image `03_h` with its expert vessel mask, FOV mask and disc centre (Budai et al. 2013;
+Odstrcilik et al. 2013), CC BY 4.0: credit "HRF database, FAU Erlangen-Nürnberg" wherever the map ships. Reflectance range:
+van Norren D., Tiemeijer L. F. "Spectral reflectance of the human eye", Vision Res. 26:313-320 (1986).
+
+# Blender reference: `blender/`
+
+A Cycles ground truth to hold the browser look against, built by script only: the `.blend` is a build output, never edited by hand.
+Needs Blender 5.2 (`/Applications/Blender.app/Contents/MacOS/Blender`); always pass `--factory-startup` so no user add-on loads.
+
+```bash
+B=packages/eye-bench/scripts/blender W=data/raw/eye/rloct
+# build (about 10 s): the GLB first, then the reference; writes $W/whole-eye-de98.blend, $W/whole-eye-de98-shell.glb and the preview pngs
+Blender --background --factory-startup --python $B/whole_eye.py -- \
+  $W/sample/de9804546cbe_007_point_cloud.npy $B/fit_de98.json $W/whole-eye-de98.blend $W/renders/whole_de98.png
+# apply a bench link (full URL, ?query or bare keys), render Cycles (about 30 s at 1600x900, 128 samples on Metal) or Eevee
+Blender --background --factory-startup $W/whole-eye-de98.blend --python $B/apply_bench_link.py -- \
+  '?yaw=45&pitch=0&dist=60&pupil=2&env=lebombo&envrot=0' --render $W/renders/yaw45.png [--engine eevee] [--size 1600x900] [--samples 128] [--save]
+```
+
+`--render x.png` writes `x.exr` (linear) and `x.png`, tone-mapped as the bench presents (exposure 1, `applyAces`, sRGB). `--save` keeps
+the link in the `.blend`. Shoot the same link in the bench with `npm run shot -- '?<link>&ui=0#' --url <bench> --dpr 1`: same framing.
+The browser still reads `whole-eye-de98.glb` (two nodes, `cornea front` and `sclera outer`); the build no longer writes it. It writes
+`whole-eye-de98-shell.glb`, the same model with one node `outer shell`: primitives cornea and sclera, which share their limbus-ring
+positions and normals exactly, then the optic nerve sheath and the nerve's cut; the back-of-globe parts below are nodes of their own.
+`check_glb_normals.py <glb> 'outer shell'` prints the normals the browser shades with (first primitive).
+
+**Back of the globe** (modelled from published dimensions; no open scan exists). The optic nerve is grafted into the `outer shell`
+cage at the disc the retina map places (`retina_disc.json`): a hole whose 16-vertex rim grows into the sheath, an S-bent tube to the
+orbital apex closed by a 4 x 4 quad grid (the nerve in its sheath), so the sclera stays one mesh; the retina's cage gets the disc's
+cup the same way. Six extraocular muscles (`medial/lateral/superior/inferior rectus`, `superior/inferior oblique`) are their own
+ribbon cages swept along a real orbit's measured centre lines (BodyParts3D, measured into
+`data/raw/eye/reference/muscle-measurements.json`, which the build reads; no reference geometry is copied), scaled to this globe,
+cut back to the published insertions and laid, ring by ring, on the globe and on the muscles under them; `annulus of Zinn` and
+`trochlea` are small ring cages. Every number and its source sits beside it in `whole_eye.py`. The hidden `section (half)`
+collection is the nasal half (x ≥ 0) of every part, cut on cage edges at the vertical plane through the optical axis; muscles
+crossing that plane are cut on their faces' centres, so their cut is stepped.
+
+**Frames.** Every object hangs under the empty `eye frame (+y up, +z out)`, a +90° turn about x: its children's coordinates are the
+eye frame (the GLB's and the browser's), and Blender's Front view is the bench at yaw 0. The camera is parented to it too, so its
+transform reads in eye-frame mm. Worlds turn the lookup by `90° − envrot` about Blender z: Blender's equirect has +x at its centre,
+the bench's eye +z (Blender −y); at envrot 0 a panorama from the eye centre matches `<id>.preview.png`, upright and not mirrored.
+
+**Shared with the browser.** The model (the GLB's meshes), `polar_relief.png` and `sclera_disc.png` with their alpha decodings, the
+pupil remap (constants in `eye_reference.py`), the indices, the limbus band, the bench camera (orbit, 30° vertical field) and the five
+HDRIs at the bench's `exposureScale`. `tests/services/gpu/shaders/eyeBlenderReference.parity.test.ts` keeps the numbers in step.
+
+**Deliberately different (physical where the browser is fast).**
+
+- The cornea refracts through its real back surface (the mesh, n 1.376 to 1.336) where the browser uses a fitted conic; the tear film
+  reflects with n 1.337, the stroma refracts with 1.376. The lens is one clear surface (1.386 in aqueous), no gradient index.
+- The iris is a mesh. The `Pupil dilation` node group moves it with the browser's area-preserving map, solved forward by bisection
+  (the build checks it against the TS map at 1 and 4 mm); the margin's roll moves rigidly, as the browser's torus does. Its relief is a
+  full-strength bump (the browser tilts by 0.3 of it and adds parallax); its texture row is the rest radius stored before the move.
+- The sclera scatters (Christensen-Burley, radius = Bashkatov's diffusion length per channel) instead of the browser's analytic
+  terminator blur; the cornea and sclera are one object, `outer shell`: one subdivision surface in two material slots, so scattering and
+  shading run through the limbus (two objects drew a dark ring there). Retina, ciliary body and pigment epithelium are plain dark diffuse.
+- Light: the HDRIs only. The bench's analytic windows (`env=analytic`) are not modelled; such a link falls back to `studio_small_09`.
+
+**Eevee** (`--engine eevee`, about 10 s) is a quick look, not the reference: Cycles stays the truth. The clear surfaces link
+their Material Output's Thickness to 0, which Cycles ignores (left unlinked, Eevee takes a sphere the object's size and the cornea
+renders opaque). Eevee refracts once, through the cornea front, in screen space: the cornea back and lens are not seen, the iris
+blurs a little, and from yaw ~80 the iris, hidden behind the sclera on screen, is lost. The eye's inside is lit by the whole world, so
+the pupil shows the fundus dark red where Cycles has black; there are no caustics, the softbox's corneal reflection is faint, and the
+iris lacks Cycles' dark rim.
