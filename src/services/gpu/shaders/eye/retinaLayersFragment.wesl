@@ -1,7 +1,7 @@
 // eye/retinaLayersFragment.wesl — the OCT patch as a solid of tissue under the shared tissue light,
 // each band's colour scaled by the scan's backscatter where the fragment stands (retinaLayers.wesl).
 // From the vitreous the ILM shows the nearly clear retina over the fundus, the retina map lit as
-// the mesh round it is (retinaRadiance); from outside a side wall shows the band behind it. Seen
+// the mesh round it is (retinaPatch.wesl `retinaPatchTop`); from outside a side wall shows the band behind it. Seen
 // from inside a band, which only a cut allows, a face stands for the band's section in the cut
 // plane: the scan at the plane point, the plane's normal, at the plane along the ray (back-face
 // capping), so the stack reads as a flat cut and wins over the cut face drawn into the same plane
@@ -11,7 +11,7 @@
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
 import package::eye::io::eye;
-import package::eye::retina::retinaRadiance;
+import package::eye::retina::retinaChart;
 import package::eye::retinaLayers::OUTSIDE_BAND;
 import package::eye::retinaLayers::RetinaLayersVertexOut;
 import package::eye::retinaLayers::bandAlbedoAt;
@@ -21,6 +21,7 @@ import package::eye::retinaPatch::retinaPatchHolds;
 import package::eye::retinaPatch::retinaPatchTop;
 import package::eye::tissue::Tissue;
 import package::eye::tissue::tissueRadiance;
+import package::lib::analyticSphere::UvGradients;
 
 // Wet, cut soft tissue: a broad faint sheen [M].
 const BAND_ROUGHNESS: f32 = 0.35;
@@ -47,6 +48,9 @@ fn fs(in: RetinaLayersVertexOut) -> RetinaLayersOut {
   // the plane, often edge-on, so its own footprint would blur the cut: it takes the pixel's angle.
   var footprintMm = length(fwidth(in.positionMm));
   let pixelRad = length(fwidth(normalize(in.positionMm - eye.cameraPosMm)));
+  // The top's map gradients, as the retina mesh takes them; only the top reads at this point.
+  let chart = retinaChart(in.positionMm);
+  let gradients = UvGradients(dpdx(chart.uv), dpdy(chart.uv));
   if (cutAway(in.positionMm, in.clip.xy)) {
     discard;
   }
@@ -80,7 +84,7 @@ fn fs(in: RetinaLayersVertexOut) -> RetinaLayersOut {
     }
   }
   if (band == 0u && nearBand == OUTSIDE_BAND && in.bands.z == 0u) {
-    out.colour = vec4<f32>(retinaRadiance(point, normal, retinaPatchTop(point, footprintMm)), 1.0);
+    out.colour = vec4<f32>(retinaPatchTop(point, chart, gradients, footprintMm), 1.0);
     return out;
   }
   let texel = scanTexel(point);

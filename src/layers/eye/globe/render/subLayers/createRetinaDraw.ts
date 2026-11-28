@@ -24,10 +24,7 @@ export function createRetinaDraw({
 }: EyeSubLayerContext): EyeSubLayerDraw {
   const surfaces = geometry.surfaces.retina;
   if (surfaces.length === 0) return { draw() {}, meshes: [], twoSided: true, destroy() {} };
-  const constants = {
-    ...retinaMapConstants(material, geometry.surfaces),
-    NORMAL_SCALE: material.normalScale,
-  };
+  const constants = retinaMapConstants(material, geometry.surfaces);
   const detailLayout = device.createBindGroupLayout({
     label: 'eye-fovea-detail-layout',
     entries: [{ binding: FOVEA_DETAIL_BINDING, visibility: GPUShaderStage.FRAGMENT, texture: {} }],

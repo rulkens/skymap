@@ -1,21 +1,19 @@
 // eye/retinaPatch.wesl — where the OCT patch's disc lies (`buildRetinaLayersMesh`, radius mirrored
 // from `EYE_RETINA_PATCH_RADIUS_MM`, parity test), for the patch's fragment: whether a point is
-// inside its solid, and the albedo of its top, the retina map's under the fovea's capillary net, as
-// the retina mesh outside the disc shows it (retinaFragment.wesl, which leaves the patch its disc).
+// inside its solid, and the radiance of its top, the fundus as the retina mesh outside the disc
+// shows it (retinaFragment.wesl, which leaves the patch its disc).
 
-import package::eye::retina::CENTRE_Z_MM;
-import package::eye::retina::EDGE_PSI_RAD;
+import package::eye::io::eye;
+import package::eye::retina::RetinaChart;
 import package::eye::retina::foveaCapillaries;
-import package::eye::retina::retinaChart;
-import package::eye::retina::retinaMaterialMap;
-import package::eye::retina::retinaReflectance;
-import package::eye::retina::retinaReliefMap;
+import package::eye::retina::fundusRadiance;
 import package::eye::retinaLayers::SCAN_PIT_X;
 import package::eye::retinaLayers::SCAN_PIT_Y;
 import package::eye::retinaLayers::SCAN_PX_MM;
+import package::eye::retinaLayers::WALL_CENTRE_Z_MM;
 import package::eye::retinaLayers::scanTexel;
 import package::eye::retinaLayers::scanVolume;
-import package::eye::sclera::scleraSampler;
+import package::lib::analyticSphere::UvGradients;
 
 const PATCH_RADIUS_MM: f32 = 1.35;
 // Far from the ora: the retina map at full weight (oraSerrata.wesl `retinaShare`).
@@ -35,17 +33,13 @@ fn retinaPatchHolds(point: vec3<f32>) -> bool {
   return patchRadiusMm(texel) <= PATCH_RADIUS_MM && texel.z >= 0.0 && texel.z <= floorRow;
 }
 
-// The ILM's albedo seen from the vitreous: the nearly clear retina over the fundus, which is the
-// retina map's reflectance there under the fovea's capillary net, exactly as the retina mesh round
-// it shades it (retinaFragment.wesl), so the disc top is the same tissue and only its shape is the
-// scan's: nothing steps at the rim. Two map reads, their mip from the pixel's footprint
-// (`footprintMm`) over the map's texel there, and the vessel map's two round the fovea.
-fn retinaPatchTop(point: vec3<f32>, footprintMm: f32) -> vec3<f32> {
-  let chart = retinaChart(point);
-  let mapTexelMm = 2.0 * EDGE_PSI_RAD * length(point - vec3<f32>(0.0, 0.0, CENTRE_Z_MM))
-    / f32(textureDimensions(retinaMaterialMap).x);
-  let lod = log2(max(footprintMm / mapTexelMm, 1.0));
-  let material = textureSampleLevel(retinaMaterialMap, scleraSampler, chart.uv, lod);
-  let relief = textureSampleLevel(retinaReliefMap, scleraSampler, chart.uv, lod);
-  return retinaReflectance(material, relief, FULL_RETINA) * foveaCapillaries(point, chart, footprintMm);
+// The ILM seen from the vitreous: the nearly clear retina over the fundus, shaded by the retina
+// mesh's own `fundusRadiance` with its inputs: the map's relief, which holds the pit, laid on the
+// smooth wall (the scan's sphere, within 0.1 degrees of the mesh's ellipsoid here) rather than on
+// the scan's surface, which holds it too; so nothing steps at the rim. Two map reads over
+// `gradients`, and the vessel map's two round the fovea.
+fn retinaPatchTop(point: vec3<f32>, chart: RetinaChart, gradients: UvGradients, footprintMm: f32) -> vec3<f32> {
+  let wall = point - vec3<f32>(0.0, 0.0, WALL_CENTRE_Z_MM);
+  return fundusRadiance(point, chart, normalize(wall), point - eye.cameraPosMm, gradients, FULL_RETINA,
+    foveaCapillaries(point, chart, footprintMm));
 }

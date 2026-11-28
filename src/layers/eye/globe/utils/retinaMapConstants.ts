@@ -2,8 +2,9 @@ import type { EyeGeometry } from '../@types/geometry/EyeGeometry';
 import type { EyeRetinaMaterial } from '../@types/EyeRetinaMaterial';
 import { oraSerrataZMm } from './mesh/oraSerrataZMm';
 
-/** The retina maps' placement and decode as the overrides of shaders/eye/retina.wesl, for every
- * pipeline that reads the maps: the retina's own and the clear tissues that see it refracted. */
+/** The retina maps' placement and decode, relief included, as the overrides of
+ * shaders/eye/retina.wesl, for every pipeline that shades the fundus from them: the retina's own,
+ * the OCT patch top and the clear tissues that see it refracted. */
 export function retinaMapConstants(
   material: EyeRetinaMaterial,
   surfaces: EyeGeometry['surfaces'],
@@ -14,6 +15,7 @@ export function retinaMapConstants(
     ALBEDO_SCALE_G: albedoG,
     ALBEDO_SCALE_B: albedoB,
     DEPTH_MAX: material.dMax,
+    NORMAL_SCALE: material.normalScale,
     OXY_R: material.oxy[0],
     OXY_G: material.oxy[1],
     OXY_B: material.oxy[2],
