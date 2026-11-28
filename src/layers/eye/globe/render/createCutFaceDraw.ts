@@ -11,7 +11,7 @@ import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import type { EyeCutFaceDraw } from '../@types/cutFace/EyeCutFaceDraw';
 import type { EyeRendererOptions } from '../@types/EyeRendererOptions';
-import { EYE_TISSUES } from '../data/eyeTissues.constant';
+import { EYE_TISSUES } from '../data/cutFace/eyeTissues.constant';
 
 const FLOATS_PER_TISSUE = 4;
 const QUAD_VERTICES = 6;

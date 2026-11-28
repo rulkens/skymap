@@ -1,0 +1,41 @@
+// eye/pulleyFragment.wesl — the trochlea and the annulus of Zinn: dense fibrous connective tissue
+// and fibrocartilage, pale and slightly glossy. The file gives them no uv, so their fibres are
+// streaks of noise in position, all one way: both are a few mm across and seldom seen up close.
+
+import package::eye::clip::cutAway;
+import package::eye::clip::cutBevel;
+import package::eye::io::eye;
+import package::eye::io::EyeVertexOut;
+import package::eye::tissue::Tissue;
+import package::eye::tissue::detailFade;
+import package::eye::tissue::tissueRadiance;
+import package::eye::tissue::tissueRelief;
+import package::eye::tissue::valueNoise;
+
+// Linear albedo, a little greyer than tendon [M].
+const PULLEY_ALBEDO = vec3<f32>(0.58, 0.55, 0.49);
+// Streaks ~0.1 mm across and ~1 mm long [M], along an arbitrary fixed axis.
+const STREAK_ACROSS_MM: f32 = 0.1;
+const STREAK_ALONG_MM: f32 = 1.0;
+const STREAK_AXIS = vec3<f32>(0.6, 0.0, 0.8);
+const STREAK_SIDE = vec3<f32>(0.0, 1.0, 0.0);
+const STREAK_RELIEF_MM: f32 = 0.006;
+// A non-repeating noise: its period lies far past the part.
+const NO_PERIOD: f32 = 65536.0;
+
+@fragment
+fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
+  if (cutAway(in.positionMm, in.clip.xy)) {
+    discard;
+  }
+  let point = in.positionMm;
+  let normal = cutBevel(point, normalize(in.normal));
+  let view = normalize(point - eye.cameraPosMm);
+  let footprintMm = length(abs(dpdxFine(point)) + abs(dpdyFine(point)));
+  let fade = detailFade(STREAK_ACROSS_MM, footprintMm);
+  let streak = valueNoise(vec2<f32>(dot(point, STREAK_SIDE) / STREAK_ACROSS_MM, dot(point, STREAK_AXIS) / STREAK_ALONG_MM), NO_PERIOD);
+  let relief = tissueRelief(point, normal, STREAK_RELIEF_MM * streak * fade);
+  let tissue = Tissue(PULLEY_ALBEDO * (1.0 - 0.1 * streak * fade), 0.14, 0.03, 0.4, 0.0, normal);
+  let radiance = tissueRadiance(point, normal, relief, view, tissue, length(fwidth(relief)));
+  return vec4<f32>(radiance, 1.0);
+}

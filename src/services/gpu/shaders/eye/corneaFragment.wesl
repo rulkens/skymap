@@ -10,6 +10,7 @@
 // band (one cube read more).
 
 import package::eye::clip::cutAway;
+import package::eye::clip::cutBevel;
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
 import package::eye::iris::PUPIL_RADIANCE;
@@ -42,10 +43,10 @@ const ANGLE_TISSUE_ALBEDO = SCLERA_WHITE * ANGLE_LIGHT_SHARE * exp(-(LIMBUS_OUTE
 
 @fragment
 fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
-  if (cutAway(in.positionMm)) {
+  if (cutAway(in.positionMm, in.clip.xy)) {
     discard;
   }
-  let normal = normalize(in.normal);
+  let normal = cutBevel(in.positionMm, normalize(in.normal));
   let view = normalize(in.positionMm - eye.cameraPosMm);
   let reflectance = fresnelDielectric(clamp(dot(-view, normal), 0.0, 1.0), TEAR_INDEX);
   let ray = intoAqueous(in.positionMm, view, normal);
@@ -63,7 +64,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   var clear = vec3<f32>(0.0);
   if (limbus < 1.0) {
     var behind = vec3<f32>(0.0);
-    if (ray.crosses && cutAway(iris.point)) {
+    if (ray.crosses && cutAway(iris.point, in.clip.xy)) {
       // The cut took the iris there; the ray goes on into the eye's dark interior.
       behind = PUPIL_RADIANCE;
     } else if (!ray.crosses || iris.radiusMm >= eye.pupil.y) {

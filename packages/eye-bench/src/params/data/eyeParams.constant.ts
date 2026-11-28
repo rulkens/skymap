@@ -94,6 +94,20 @@ export const EYE_PARAMS = [
     urlKey: 'cutflip',
   },
   {
+    id: 'cutEdge',
+    label: 'Edge',
+    section: 'Cut',
+    kind: 'choice',
+    options: [
+      { value: 'crisp', label: 'Crisp' },
+      { value: 'rounded', label: 'Rounded' },
+      { value: 'ghost', label: 'Ghost' },
+    ],
+    default: 'crisp',
+    urlKey: 'cutedge',
+    title: 'A knife edge, a slightly rounded lip, or the removed half dissolving past the plane.',
+  },
+  {
     id: 'environment',
     label: 'Light',
     section: 'Lighting',

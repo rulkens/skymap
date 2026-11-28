@@ -26,8 +26,10 @@ import type { EyeRendererOptions } from '../@types/EyeRendererOptions';
 import type { EyeRetinaMaterial } from '../@types/EyeRetinaMaterial';
 import type { EyeSubLayerFactory } from '../@types/subLayers/EyeSubLayerFactory';
 import type { EyeSubLayerId } from '../@types/subLayers/EyeSubLayerId';
+import type { EyePipelineVariant } from '../@types/subLayers/EyePipelineVariant';
 import type { EyeView } from '../@types/EyeView';
 import { EYE_SUB_LAYERS } from '../data/eyeSubLayers.constant';
+import { EYE_CUT_EDGES } from '../data/cutFace/eyeCutEdges.constant';
 import { environmentIrradianceTerms } from '../utils/environmentIrradianceTerms';
 import { irisRemapTables } from '../utils/irisRemapTables';
 import { ENVIRONMENT_MEAN_RADIANCE } from '../data/environmentMeanRadiance.constant';
@@ -42,7 +44,7 @@ import { createLensDraw } from './subLayers/createLensDraw';
 import { createCutFaceDraw } from './createCutFaceDraw';
 import { drawEyeMesh } from '../utils/drawEyeMesh';
 
-const UNIFORM_BYTES = 528;
+const UNIFORM_BYTES = 544;
 const CAMERA_POS_OFFSET_FLOATS = 16;
 const IRIS_MARGIN_OFFSET_FLOATS = 20;
 const LENS_FRONT_OFFSET_FLOATS = 22;
@@ -52,7 +54,12 @@ const FLOATS_PER_SEGMENT = 4;
 const ENV_LIGHT_OFFSET_FLOATS = 88;
 const ENV_IRRADIANCE_OFFSET_FLOATS = 92;
 const CLIP_PLANE_OFFSET_FLOATS = 128;
+const CUT_EDGE_OFFSET_FLOATS = 132;
 const NO_CUT = [0, 0, 0, 0] as const;
+const PREMULTIPLIED_OVER: GPUBlendState = {
+  color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+  alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+};
 const CUBE_FACES = 6;
 const F16_RGBA_BYTES = 8;
 const VEC3_BYTES = 12;
@@ -104,14 +111,19 @@ export function createEyeRenderer(
     fragmentCode: string,
     constants?: Record<string, number>,
     cullMode: GPUCullMode = 'back',
+    ownVertexCode?: string,
+    variant: EyePipelineVariant = {},
   ): GPURenderPipeline =>
     device.createRenderPipeline({
       label,
       layout,
       vertex: {
-        module: vertexModule,
+        module:
+          ownVertexCode === undefined
+            ? vertexModule
+            : createShaderModuleWithDevLog(device, ownVertexCode, `${label}-vertex`),
         entryPoint: 'vs',
-        buffers: [0, 1].map((location) => ({
+        buffers: (variant.fibres ? [0, 1, 2] : [0, 1]).map((location) => ({
           arrayStride: VEC3_BYTES,
           attributes: [{ shaderLocation: location, offset: 0, format: 'float32x3' as const }],
         })),
@@ -120,12 +132,14 @@ export function createEyeRenderer(
         module: createShaderModuleWithDevLog(device, fragmentCode, label),
         entryPoint: 'fs',
         ...(constants && { constants }),
-        targets: [{ format: options.colorFormat }],
+        targets: [
+          { format: options.colorFormat, ...(variant.blended && { blend: PREMULTIPLIED_OVER }) },
+        ],
       },
       primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode },
       depthStencil: {
         format: options.depthFormat,
-        depthWriteEnabled: true,
+        depthWriteEnabled: !variant.blended,
         depthCompare: resolveDepthCompare('nearer', options.reversedZ),
       },
       multisample: { count: options.sampleCount },
@@ -332,15 +346,19 @@ export function createEyeRenderer(
       }
       const clipPlane = flags.clipPlane ?? NO_CUT;
       uniforms.set(clipPlane, CLIP_PLANE_OFFSET_FLOATS);
+      const { bevelMm, ghostMm } = EYE_CUT_EDGES[flags.cutEdge ?? 'crisp'];
+      uniforms.set([bevelMm, ghostMm], CUT_EDGE_OFFSET_FLOATS);
       device.queue.writeBuffer(uniformBuffer, 0, uniforms);
       pass.setBindGroup(0, bindGroup);
       const drawn = subLayers.filter(({ id }) => flags.subLayers[id]);
-      for (const { draw } of drawn) draw.draw(pass);
-      if (clipPlane[0] === 0 && clipPlane[1] === 0 && clipPlane[2] === 0) return;
-      for (const { draw } of drawn.filter(({ draw }) => !draw.twoSided)) {
-        for (const mesh of draw.meshes) drawEyeMesh(pass, innerWallPipeline, mesh);
+      for (const { draw } of drawn) if (!draw.blended) draw.draw(pass);
+      if (clipPlane[0] !== 0 || clipPlane[1] !== 0 || clipPlane[2] !== 0) {
+        for (const { draw } of drawn.filter(({ draw }) => !draw.twoSided)) {
+          for (const mesh of draw.meshes) drawEyeMesh(pass, innerWallPipeline, mesh);
+        }
+        cutFace.draw(pass, flags.subLayers);
       }
-      cutFace.draw(pass, flags.subLayers);
+      for (const { draw } of drawn) if (draw.blended) draw.draw(pass);
     },
     destroy(): void {
       for (const { draw } of subLayers) draw.destroy();

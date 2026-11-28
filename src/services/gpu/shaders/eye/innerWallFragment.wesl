@@ -3,6 +3,7 @@
 // under the same diffuse light, its normal turned to face the inside.
 
 import package::eye::clip::cutAway;
+import package::eye::clip::cutBevel;
 import package::eye::io::EyeVertexOut;
 import package::eye::light::diffuseIrradiance;
 import package::lib::math::PI;
@@ -13,9 +14,9 @@ const INNER_WALL_ALBEDO = vec3<f32>(0.15, 0.09, 0.075);
 
 @fragment
 fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
-  if (cutAway(in.positionMm)) {
+  if (cutAway(in.positionMm, in.clip.xy)) {
     discard;
   }
-  let irradiance = diffuseIrradiance(in.positionMm, -normalize(in.normal), vec3<f32>(0.0));
+  let irradiance = diffuseIrradiance(in.positionMm, cutBevel(in.positionMm, -normalize(in.normal)), vec3<f32>(0.0));
   return vec4<f32>(INNER_WALL_ALBEDO / PI * irradiance, 1.0);
 }

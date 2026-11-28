@@ -170,24 +170,48 @@ fn rollJoinZ() -> f32 {
   return eye.irisMargin.x + eye.irisMargin.y * ROLL_JOIN_SIN;
 }
 
+// Where tissue that sat at `restMm` lies in the remap tables now: `irisRestRadius` inverted, exactly,
+// as both columns are linear between entries. A binary search of the rest column (4 reads); past
+// the root it carries on along the last segment.
+fn irisTableAtRest(restMm: f32) -> f32 {
+  var lower = 0;
+  var upper = IRIS_PROFILE_BINS - 2;
+  while (lower < upper) {
+    let middle = (lower + upper) / 2;
+    if (eye.irisSegments[middle].w < restMm) {
+      lower = middle + 1;
+    } else {
+      upper = middle;
+    }
+  }
+  let ends = eye.irisSegments[lower];
+  return f32(lower) + (restMm - ends.z) / (ends.w - ends.z);
+}
+
 // The iris front at current radius `radiusMm`. From the join outward it bends from the roll's arc
 // onto the remapped profile (C1: at the join it is the arc, in height and slope); inward of the
 // join it is flat at the join's height, which a ray reaches only on its way into the pupil
 // (`irisHit`), and the roll takes over there.
 fn irisFront(radiusMm: f32) -> IrisHeight {
+  return irisFrontFromPupil(radiusMm - eye.pupil.x, irisProfileAt(irisTableAt(max(radiusMm, rollJoinRadius()))));
+}
+
+// `irisFront` `fromPupilMm` outward of any pupil's waist, given `profile` there (or at the join,
+// inward of it): the roll's arc moves with the pupil, so only the profile depends on which. The
+// iris mesh reads the front at the rest pupil through it (vertexIris.wesl).
+fn irisFrontFromPupil(fromPupilMm: f32, profile: IrisHeight) -> IrisHeight {
   let tube = eye.irisMargin.y;
-  let join = rollJoinRadius();
+  let join = tube * (1.0 + ROLL_JOIN_COS);
   let blendSpan = ROLL_BLEND_TUBES * tube;
-  let radius = max(radiusMm, join);
-  let profile = irisProfileAt(irisTableAt(radius));
-  let fromCentre = min(radius, join + blendSpan) - rollCentreRadius();
+  let fromWaist = max(fromPupilMm, join);
+  let fromCentre = min(fromWaist, join + blendSpan) - tube;
   let arcRise = sqrt(tube * tube - fromCentre * fromCentre);
   let arc = IrisHeight(eye.irisMargin.x + arcRise, -fromCentre / arcRise);
-  let along = saturate((radius - join) / blendSpan);
+  let along = saturate((fromWaist - join) / blendSpan);
   let blend = along * along * (3.0 - 2.0 * along);
   let blendRate = 6.0 * along * (1.0 - along) / blendSpan;
   let slope = mix(arc.slope, profile.slope, blend) + (profile.zMm - arc.zMm) * blendRate;
-  return IrisHeight(mix(arc.zMm, profile.zMm, blend), select(slope, 0.0, radiusMm < join));
+  return IrisHeight(mix(arc.zMm, profile.zMm, blend), select(slope, 0.0, fromPupilMm < join));
 }
 
 // Where a ray in the aqueous (dir.z < 0) meets the iris front: the mean plane, then fixed-point

@@ -10,6 +10,7 @@ import { expect, it, vi } from 'vitest';
 import { createEyeRenderer } from '../../../../../src/layers/eye/globe/render/createEyeRenderer';
 import { EYE_SUB_LAYERS } from '../../../../../src/layers/eye/globe/data/eyeSubLayers.constant';
 import type { EyeDrawFlags } from '../../../../../src/layers/eye/globe/@types/subLayers/EyeDrawFlags';
+import { EYE_CUT_EDGES } from '../../../../../src/layers/eye/globe/data/cutFace/eyeCutEdges.constant';
 import { ENVIRONMENT_MEAN_RADIANCE } from '../../../../../src/layers/eye/globe/data/environmentMeanRadiance.constant';
 import { IRIS_PROFILE_BINS } from '../../../../../src/layers/eye/globe/data/irisProfile.constants';
 import type { EyeEnvironment } from '../../../../../src/layers/eye/globe/@types/EyeEnvironment';
@@ -51,6 +52,7 @@ const part = {
 const GEOMETRY: EyeGeometry = {
   cornea: part,
   sclera: part,
+  opticNerve: [],
   surfaces: Object.fromEntries(
     EYE_SUB_LAYERS.map((row) => [row.id, []]),
   ) as unknown as EyeGeometry['surfaces'],
@@ -108,6 +110,7 @@ it('every field the WGSL struct declares lands at its offset', () => {
         EYE_SUB_LAYERS.map((row) => [row.id, true]),
       ) as EyeDrawFlags['subLayers'],
       clipPlane: CLIP_PLANE,
+      cutEdge: 'ghost',
     },
   );
 
@@ -136,6 +139,7 @@ it('every field the WGSL struct declares lands at its offset', () => {
     envLight: [Math.cos(rotation), Math.sin(rotation), exposure, 1],
     envIrradiance: environmentIrradianceTerms(ENVIRONMENT.shRadiance, exposure),
     clipPlane: CLIP_PLANE,
+    cutEdge: [EYE_CUT_EDGES.ghost.bevelMm, EYE_CUT_EDGES.ghost.ghostMm],
   };
   const struct = weslStructLayout(io, 'EyeUniforms', 'uniform');
   for (const { name, offset } of struct.fields) {

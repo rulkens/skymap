@@ -1,7 +1,7 @@
 /**
  * parseEyeGlb — the whole-eye model (`whole_eye.py`'s shell GLB, millimetres, +z out of the eye)
  * as the renderer's geometry: every primitive of the nodes each sub-layer owns, the outer shell
- * split by material into the cornea and the rest (sclera and grafted optic nerve, shaded alike),
+ * split by material into the cornea, the sclera and the grafted optic nerve's primitives,
  * the iris front reduced to its radial profile and its root radius, its pupil margin to a torus
  * and the lens front to a sphere. Reads only what that exporter writes: untransformed nodes,
  * float32 attributes, uint16 or uint32 indices.
@@ -17,7 +17,6 @@ import { fitIrisMargin } from '../utils/fitIrisMargin';
 import { fitLensFront } from '../utils/fitLensFront';
 import { irisFrontProfile } from '../utils/irisFrontProfile';
 import { irisRootRadius } from '../utils/irisRootRadius';
-import { mergeMeshParts } from '../utils/mergeMeshParts';
 import { readGlbAccessor } from '../utils/readGlbAccessor';
 
 const GLB_MAGIC = 0x46546c67; // 'glTF'
@@ -83,15 +82,9 @@ export function parseEyeGlb(bytes: ArrayBuffer): EyeGeometry {
     return part;
   };
   const cornea = shellPart(EYE_SHELL_MATERIALS.cornea);
-  // The nerve sheath is grafted into the sclera's cage: one surface, so it shades as sclera.
-  const sclera = mergeMeshParts([
-    shellPart(EYE_SHELL_MATERIALS.sclera),
-    ...shell.filter(
-      (surface) =>
-        surface.material !== EYE_SHELL_MATERIALS.cornea &&
-        surface.material !== EYE_SHELL_MATERIALS.sclera,
-    ),
-  ]);
+  const sclera = shellPart(EYE_SHELL_MATERIALS.sclera);
+  // The nerve sheath is grafted into the sclera's cage; drawn apart, it meets it vertex for vertex.
+  const opticNerve = shell.filter((surface) => surface !== cornea && surface !== sclera);
   const [irisFront] = requiredPrimitivesOf(EYE_GLB_NODES.iris);
   const [lens] = requiredPrimitivesOf(EYE_GLB_NODES.lens);
   const irisPositions = floats(EYE_GLB_NODES.iris, 'POSITION', irisFront!.attributes.POSITION);
@@ -99,6 +92,7 @@ export function parseEyeGlb(bytes: ArrayBuffer): EyeGeometry {
   return {
     cornea,
     sclera,
+    opticNerve,
     surfaces,
     irisProfileZ: irisFrontProfile(irisPositions),
     irisRootRadiusMm: irisRootRadius(irisPositions),

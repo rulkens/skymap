@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { EYE_TISSUES } from '../../../../src/layers/eye/globe/data/eyeTissues.constant';
+import { EYE_TISSUES } from '../../../../src/layers/eye/globe/data/cutFace/eyeTissues.constant';
 
 const read = (path: string): string => readFileSync(join(process.cwd(), path), 'utf8');
 const SCRIPTS = 'packages/eye-bench/scripts/';
@@ -42,6 +42,27 @@ it('the cut face square covers the whole map in any plane', () => {
   expect(centreZ).toBeCloseTo(zTopMm! - halfLengthMm, 6);
   const [reachMm] = wesl(VERTEX, 'MAP_REACH_MM');
   expect(reachMm).toBeGreaterThanOrEqual(Math.hypot(width! * texelMm!, halfLengthMm));
+});
+
+it('the cut face knows each tissue’s outer and sideways neighbours as the depth channel does', () => {
+  const ids = new Map(EYE_TISSUES.map(({ key }, id) => [key as string, id]));
+  const maskOf = (names: string): number =>
+    [...names.matchAll(/'(\w+)'/g)].reduce((mask, [, name]) => mask | (1 << ids.get(name!)!), 0);
+  const expected = { outer: EYE_TISSUES.map(() => 0), side: EYE_TISSUES.map(() => 0) };
+  const faces = /^DEPTH_FACES = \{\n([\s\S]*?)\n\}/m.exec(BUILD)?.[1] ?? '';
+  for (const [, key, outer, side] of faces.matchAll(
+    /'(\w+)': \((\{[^}]*\}), (set\(\)|\{[^}]*\})\)/g,
+  )) {
+    expected.outer[ids.get(key!)!] = maskOf(outer!);
+    expected.side[ids.get(key!)!] = maskOf(side!);
+  }
+  const masks = (name: string): number[] =>
+    (new RegExp(`const ${name} = array<u32, \\d+>\\(([^)]*)\\)`).exec(FRAGMENT)?.[1] ?? '')
+      .split(',')
+      .map((word) => Number.parseInt(word.trim(), 16));
+  expect(expected.outer.some((mask) => mask > 0)).toBe(true);
+  expect(masks('OUTER_NEIGHBOURS')).toEqual(expected.outer);
+  expect(masks('SIDE_NEIGHBOURS')).toEqual(expected.side);
 });
 
 it('the look table follows the generator’s tissue ids', () => {

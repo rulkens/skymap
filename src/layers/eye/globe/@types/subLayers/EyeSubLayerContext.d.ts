@@ -2,6 +2,7 @@ import type { EyeGeometry } from '../geometry/EyeGeometry';
 import type { EyeGpuMesh } from '../EyeGpuMesh';
 import type { EyeMeshPart } from '../geometry/EyeMeshPart';
 import type { EyeRetinaMaterial } from '../EyeRetinaMaterial';
+import type { EyePipelineVariant } from './EyePipelineVariant';
 
 /** What `createEyeRenderer` hands each sub-layer's factory. The renderer binds group 0 (the eye
  * uniforms, maps and light, shaders/eye/io.wesl) before any sub-layer draws, so a draw only sets
@@ -11,13 +12,16 @@ export type EyeSubLayerContext = {
   readonly geometry: EyeGeometry;
   /** The retina maps' decode and projection, for the retina's pipeline `override`s. */
   readonly retinaMaterial: EyeRetinaMaterial;
-  /** An opaque pipeline over the shared vertex stage and bind group layout; `constants` fills the
-   * fragment's `override`s; `cullMode` 'none' draws both faces (default 'back'). */
+  /** An opaque pipeline over the shared bind group layout and vertex stage (or `ownVertexCode`'s,
+   * same buffers and varyings); `constants` fills the fragment's `override`s; `cullMode` 'none'
+   * draws both faces (default 'back'); `variant` adds a fibre buffer or blending. */
   readonly pipeline: (
     label: string,
     fragmentCode: string,
     constants?: Record<string, number>,
     cullMode?: GPUCullMode,
+    ownVertexCode?: string,
+    variant?: EyePipelineVariant,
   ) => GPURenderPipeline;
   /** Uploads a part; the sub-layer destroys its buffers. */
   readonly uploadMesh: (label: string, part: EyeMeshPart) => EyeGpuMesh;

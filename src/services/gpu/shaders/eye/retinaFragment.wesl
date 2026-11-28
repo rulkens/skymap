@@ -6,6 +6,7 @@
 // surface: light through the pupil alone is out of scope.
 
 import package::eye::clip::cutAway;
+import package::eye::clip::cutBevel;
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
 import package::eye::light::diffuseIrradiance;
@@ -39,7 +40,7 @@ const POLE_GUARD_RAD: f32 = 1e-4;
 
 @fragment
 fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
-  if (cutAway(in.positionMm)) {
+  if (cutAway(in.positionMm, in.clip.xy)) {
     discard;
   }
   // The bake's projection: azimuthal equidistant about the ellipsoid centre from the back pole
@@ -73,7 +74,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let shading = normalize(slope.x * tangent + slope.y * bitangent + lift * inward);
   // Seen from outside the bowl, the back face takes the mirrored normal.
   let view = in.positionMm - eye.cameraPosMm;
-  let facing = select(shading, -shading, dot(inward, view) > 0.0);
+  let facing = cutBevel(in.positionMm, select(shading, -shading, dot(inward, view) > 0.0));
 
   let radiance = reflectance / PI * diffuseIrradiance(in.positionMm, facing, vec3<f32>(0.0));
   return vec4<f32>(radiance, 1.0);

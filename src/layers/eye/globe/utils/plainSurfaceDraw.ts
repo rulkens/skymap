@@ -6,10 +6,12 @@ import { drawEyeMesh } from './drawEyeMesh';
 import { mergeMeshParts } from './mergeMeshParts';
 
 /** A two-sided sub-layer of flat-coloured pieces (shaders/eye/plainSurfaceFragment.wesl), one
- * pipeline per piece; a piece whose surfaces the file lacks is left out. */
+ * pipeline per piece, over the shared vertex stage or `vertexCode`; a piece whose surfaces the
+ * file lacks is left out. */
 export function plainSurfaceDraw(
   { pipeline, uploadMesh }: EyeSubLayerContext,
   pieces: readonly EyePlainPiece[],
+  vertexCode?: string,
 ): EyeSubLayerDraw {
   const draws = pieces
     .filter(({ surfaces }) => surfaces.length > 0)
@@ -24,6 +26,7 @@ export function plainSurfaceDraw(
           GLOSS: look.gloss,
         },
         'none',
+        vertexCode,
       ),
       mesh: uploadMesh(label, mergeMeshParts(surfaces)),
     }));

@@ -6,6 +6,7 @@
  * pass measurements go back to the store at most every MEASURE_PUSH_INTERVAL_MS.
  */
 import { useEffect, useRef, type ReactNode } from 'react';
+import type { EyeDrawFlags } from '../../../../../src/layers/eye/globe/@types/subLayers/EyeDrawFlags';
 import type { EyeBenchResources } from '../../../@types/render/EyeBenchResources';
 import type { EyeBenchStore } from '../../../@types/store/EyeBenchStore';
 import { attachOrbitControls } from '../../../../../tools/utils/input/attachOrbitControls';
@@ -61,7 +62,11 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
         canvas,
         poseOf(values),
         values.pupilRadiusMm as number,
-        { ...subLayerFlagsOf(values), clipPlane: cutPlaneOf(values) },
+        {
+          ...subLayerFlagsOf(values),
+          clipPlane: cutPlaneOf(values),
+          cutEdge: values.cutEdge as EyeDrawFlags['cutEdge'],
+        },
         values.labels === true,
         values.exposureEv as number,
         now,

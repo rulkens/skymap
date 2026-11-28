@@ -88,7 +88,7 @@ const IRIS: Primitive = {
 const LENS: Primitive = { ...triangle(-5), positions: [0, 0, -4.25, 1, 0, -4.3, 0, 0, -8] };
 
 describe('parseEyeGlb', () => {
-  it('splits the outer shell by material, the nerve joining the sclera, and widens indices', () => {
+  it('splits the outer shell by material, the nerve apart from the sclera, and widens indices', () => {
     const geometry = parseEyeGlb(
       glbOf({
         'outer shell': [
@@ -102,12 +102,10 @@ describe('parseEyeGlb', () => {
       }),
     );
     expect([...geometry.cornea.positions]).toEqual(triangle(0).positions);
-    expect([...geometry.sclera.positions]).toEqual([
-      ...triangle(-3).positions,
-      ...triangle(-30).positions,
-    ]);
+    expect([...geometry.sclera.positions]).toEqual(triangle(-3).positions);
+    expect(geometry.opticNerve.map((surface) => surface.material)).toEqual(['optic nerve sheath']);
     expect(geometry.cornea.indices).toBeInstanceOf(Uint32Array);
-    expect([...geometry.sclera.indices]).toEqual([0, 1, 2, 3, 4, 5]);
+    expect([...geometry.opticNerve[0]!.indices]).toEqual([0, 1, 2]);
     expect(geometry.surfaces.muscles).toEqual([]);
     expect(geometry.irisProfileZ[15]).toBeCloseTo(-4.1, 5);
     expect(geometry.irisRootRadiusMm).toBeCloseTo(3.5, 5);

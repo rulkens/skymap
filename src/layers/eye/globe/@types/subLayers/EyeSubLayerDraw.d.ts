@@ -7,5 +7,8 @@ export type EyeSubLayerDraw = {
   /** Its own draw shades both faces, so a cut's dark inner-wall pass skips its meshes; otherwise
    * the renderer draws their back faces again as inner walls while a cut is active. */
   readonly twoSided: boolean;
+  /** Its pipelines blend (`EyePipelineVariant.blended`): recorded after every opaque draw and the
+   * cut face, so what it covers is already there. */
+  readonly blended?: boolean;
   readonly destroy: () => void;
 };

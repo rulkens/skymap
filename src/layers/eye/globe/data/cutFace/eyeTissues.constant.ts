@@ -1,5 +1,5 @@
-import type { EyeTissue } from '../@types/cutFace/EyeTissue';
-import { EYE_PLAIN_LOOKS } from './eyePlainLooks.constants';
+import type { EyeTissue } from '../../@types/cutFace/EyeTissue';
+import { EYE_PLAIN_LOOKS } from '../eyePlainLooks.constants';
 
 /**
  * EYE_TISSUES — the tissue map's id table (index = id), with the flat look of each tissue's cut face

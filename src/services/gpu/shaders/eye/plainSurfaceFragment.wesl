@@ -4,6 +4,7 @@
 // is its own colour from either side. Placeholder looks; the retina has its own (retinaFragment).
 
 import package::eye::clip::cutAway;
+import package::eye::clip::cutBevel;
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
 import package::eye::light::diffuseIrradiance;
@@ -21,12 +22,12 @@ const SHEEN_ROUGHNESS: f32 = 0.15;
 
 @fragment
 fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
-  if (cutAway(in.positionMm)) {
+  if (cutAway(in.positionMm, in.clip.xy)) {
     discard;
   }
   let view = normalize(in.positionMm - eye.cameraPosMm);
   let outward = normalize(in.normal);
-  let normal = select(outward, -outward, dot(outward, view) > 0.0);
+  let normal = cutBevel(in.positionMm, select(outward, -outward, dot(outward, view) > 0.0));
   let albedo = vec3<f32>(ALBEDO_R, ALBEDO_G, ALBEDO_B);
   var radiance = albedo / PI * diffuseIrradiance(in.positionMm, normal, vec3<f32>(0.0));
   if (GLOSS > 0.0) {
