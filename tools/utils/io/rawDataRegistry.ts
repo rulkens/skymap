@@ -2328,6 +2328,14 @@ export const RAW_DATA = {
       'The eye’s meridian section, 512 x 1024 RGBA8 over (r, z), 25 um per texel: R = tissue id << 4 | nearest other id (never filtered), G = signed border distance, B = depth through the tissue, ALPHA = polar angle (all data). Layout and id table in tissue-map.json beside it, mirrored in shaders/eye/cutFaceFragment.wesl and eyeTissues.constant.ts. Produced by packages/eye-bench/scripts/buildTissueMap.py.',
     readme: 'eye.readme',
   },
+  'eye.retinaOct': {
+    path: 'data/raw/eye/octa500/derived',
+    kind: 'directory',
+    source: 'gitignored',
+    description:
+      'OCTA-500 subject 10334 around the fovea: oct-10334-flat.npy (f32 [160, 300, 300], the OCT flattened to Bruch’s membrane and denoised), oct-10334-layers.npy (f32 [6, 304, 304] fractional rows: six smoothed boundaries, BM last and also the flattening reference) and oct-10334.json (geometry). Produced from data/raw/eye/octa500/extracted by packages/eye-bench/scripts/buildRetinaOct.py.',
+    readme: 'eye.readme',
+  },
   'eye.env': {
     path: 'data/raw/eye/env',
     kind: 'directory',

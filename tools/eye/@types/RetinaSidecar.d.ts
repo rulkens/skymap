@@ -12,5 +12,8 @@ export type RetinaSidecar = {
       readonly oxy: readonly [number, number, number];
       readonly deoxy: readonly [number, number, number];
     };
+    readonly relief: {
+      readonly pit: { readonly subject: number; readonly pitCentrePx: readonly [number, number] };
+    };
   };
 };

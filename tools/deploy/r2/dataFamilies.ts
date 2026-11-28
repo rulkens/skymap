@@ -159,10 +159,19 @@ export const DATA_FAMILIES: readonly DataFamily[] = [
     // The retina maps' decode constants, written beside them.
     label: 'eye-map-sidecar',
     dir: 'eye',
-    fileName: /^retina-material\.json$/,
+    fileName: /^retina-(?:material|oct)\.json$/,
     transport: 'wrangler',
-    // A few hundred bytes.
+    // A few kB at most.
     gzipOnWire: false,
+  },
+  {
+    // The retina's OCT (bakeRetinaOct.ts): uint16 boundary depths, and three mips of the volume per format.
+    label: 'eye-oct',
+    dir: 'eye',
+    fileName: /^retina-oct(?:-layers\.r16|\.(?:astc6|bc4|r8)\.L[0-2]\.bin)$/,
+    transport: 'wrangler',
+    // Measured (gzip -6, 2026-11-28): layers 1.11 → 0.54 MB; L0 astc6 6.4 → 5.0, bc4 7.2 → 4.9, r8 14.4 → 4.0 MB.
+    gzipOnWire: true,
   },
   {
     // `.cube.f16` is a float16 mip chain per environment; `.json` is each sidecar and the `environments` index.

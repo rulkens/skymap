@@ -2611,11 +2611,13 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
 
 ### Retina fundus photograph and relief (eye retina maps)
 
-<!-- attribution: id=eye-retina; keys=eye.retinaMaterial,eye.retinaRelief,eye.retinaDisc -->
+<!-- attribution: id=eye-retina; keys=eye.retinaMaterial,eye.retinaRelief,eye.retinaDisc,eye.retinaOct -->
 
 - **What:** The retina material maps: albedo and vessels from the HRF database's
   healthy fundus image `03_h` with its expert vessel mask, FOV mask and disc
   centre; the relief's foveal pit and vessel ridges from OCTA-500 layer labels.
+  The retina's OCT around the fovea: OCTA-500 subject 10334's 3 mm OCT volume
+  and its six layer labels (`GT_Layers`).
 - **By:** HRF database, FAU Erlangen-Nürnberg (Budai et al. 2013; Odstrcilik
   et al. 2013); OCTA-500, Li M. et al. (IEEE Trans. Med. Imaging 2020).
 - **Licence:** To be ruled by the owner. The scripts README
@@ -2629,10 +2631,13 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
 - **Enters skymap:** `packages/eye-bench/scripts/buildRetinaMap.py` →
   `data/raw/eye/retina/` → `npm run build-eye` →
   `public/data/eye/{retina-material,retina-relief}.png` +
-  `retina-material.json`.
+  `retina-material.json`; `packages/eye-bench/scripts/buildRetinaOct.py` →
+  `data/raw/eye/octa500/derived/` → `npm run build-eye` →
+  `public/data/eye/retina-oct*`.
 - **Modified:** Yes. Re-projected onto the model's retina, the photo's flash
   divided out, the surround and vessels past the photo generated, halved to
-  2048².
+  2048². The OCT: cropped to 300², flattened to Bruch's membrane, denoised,
+  block-compressed; its layer labels smoothed.
 - **Checked:** 2026-11-28: the scripts README only; no dataset page opened.
 - **Not verified:** both licences and their citation wording. Owner ruling
   needed before `public/data/eye/` is synced to R2.

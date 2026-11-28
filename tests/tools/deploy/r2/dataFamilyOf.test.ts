@@ -28,6 +28,7 @@ const EYE_MODEL = { label: 'eye-model', transport: 'wrangler', gzipOnWire: true 
 const EYE_MAP = { label: 'eye-map', transport: 'wrangler', gzipOnWire: false };
 const EYE_MAP_SIDECAR = { label: 'eye-map-sidecar', transport: 'wrangler', gzipOnWire: false };
 const EYE_ENV = { label: 'eye-environment', transport: 'wrangler', gzipOnWire: true };
+const EYE_OCT = { label: 'eye-oct', transport: 'wrangler', gzipOnWire: true };
 
 const TRACKED: [string, typeof GALAXY][] = [
   ['eye/whole-eye.glb', EYE_MODEL],
@@ -36,6 +37,10 @@ const TRACKED: [string, typeof GALAXY][] = [
   ['eye/sclera-disc.png', EYE_MAP],
   ['eye/retina-relief.a3f19c2e.png', EYE_MAP],
   ['eye/retina-material.json', EYE_MAP_SIDECAR],
+  ['eye/retina-oct.a3f19c2e.json', EYE_MAP_SIDECAR],
+  ['eye/retina-oct-layers.r16', EYE_OCT],
+  ['eye/retina-oct.astc6.L0.a3f19c2e.bin', EYE_OCT],
+  ['eye/retina-oct.r8.L2.bin', EYE_OCT],
   ['eye/env/environments.json', EYE_ENV],
   ['eye/env/environments.a3f19c2e.json', EYE_ENV],
   ['eye/env/studio_small_09.cube.f16', EYE_ENV],
@@ -98,6 +103,8 @@ const UNTRACKED = [
   'whole-eye.glb',
   'sclera-disc.png',
   'eye/notes.json',
+  'eye/retina-oct.r8.L3.bin',
+  'eye/oct-10334-flat.npy',
   // Un-tiered legacy bins are offline DisPerSE inputs, never browser-fetched.
   'glade.bin',
   'sdss.bin',
