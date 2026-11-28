@@ -31,7 +31,7 @@ ismMap/     createIsmMapDustCdfScanDebugSample, orientationCoherenceStats —
 model/     createGalaxyModel — what a galaxy IS: the v1 sprites, bubbles and
            readback diagnostics, plus what the field host is tuned from
 frame/     deriveFrameView, fieldHostRender + the pure per-frame arithmetic
-post/      encodeBloomPyramid, packGradeUniforms, gradeIsActive
+post/      toBloomPassInputs (feeds the app's encodeBloom), packGradeUniforms, gradeIsActive
 gpu/       createGalaxyRenderTargets, readTextureChannelSum — the field/ISM
            render targets stay HERE, tool-owned
 camera/    orbit input
