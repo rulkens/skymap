@@ -8,8 +8,14 @@ import {
   RETINA_SEMI_AXIS_EQ_MM,
   RETINA_SEMI_AXIS_Z_MM,
 } from '../../data/retinaOct/eyeRetinaEllipsoid.constants';
+import {
+  EYE_RETINA_PATCH_BLEND_MM,
+  EYE_RETINA_PATCH_RADIUS_MM,
+  EYE_RETINA_PATCH_RIM_TUCK_MM,
+} from '../../data/retinaOct/eyeRetinaPatchDisc.constants';
 import { loadRetinaOctVolume } from '../../load/loadRetinaOctVolume';
 import { drawEyeMesh } from '../../utils/drawEyeMesh';
+import { retinaMapConstants } from '../../utils/retinaMapConstants';
 import { buildRetinaLayersMesh } from '../../utils/retinaOct/buildRetinaLayersMesh';
 
 const CHANNELS = ['R', 'G', 'B'] as const;
@@ -25,11 +31,18 @@ const WALL_RADIUS_MM = RETINA_SEMI_AXIS_EQ_MM ** 2 / RETINA_SEMI_AXIS_Z_MM;
  * lands a 1-texel stand-in is bound and the bands draw flat. */
 export function createRetinaLayersDraw({
   device,
+  geometry,
+  retinaMaterial,
   retinaOct,
   pipeline,
   uploadMesh,
 }: EyeSubLayerContext): EyeSubLayerDraw {
-  const { part, bands, bmBelowWallMm } = buildRetinaLayersMesh(retinaOct);
+  const { part, bands, bmBelowWallMm } = buildRetinaLayersMesh(
+    retinaOct,
+    EYE_RETINA_PATCH_RADIUS_MM,
+    EYE_RETINA_PATCH_BLEND_MM,
+    EYE_RETINA_PATCH_RIM_TUCK_MM,
+  );
   const mesh = uploadMesh('eye-retina-layers', part);
   const bandBuffer = device.createBuffer({
     label: 'eye-retina-layers-bands',
@@ -39,7 +52,11 @@ export function createRetinaLayersDraw({
   device.queue.writeBuffer(bandBuffer, 0, bands);
   const { oct } = retinaOct;
   const { originPx, bmFlatRow, vitreousCode, valueRange } = oct.volume;
+  // The rim reads the retina maps; the ora's override never reaches this entry point, and the
+  // linker drops it, so passing it would fail pipeline creation.
+  const { ORA_Z_MM: _ora, ...retinaMap } = retinaMapConstants(retinaMaterial, geometry.surfaces);
   const constants = {
+    ...retinaMap,
     ...Object.fromEntries(
       EYE_RETINA_OCT_BANDS.flatMap(({ albedo }, band) =>
         albedo.map((value, channel) => [`BAND_${band}_${CHANNELS[channel]}`, value]),

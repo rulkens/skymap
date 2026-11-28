@@ -47,13 +47,31 @@ override WALL_CENTRE_Z_MM: f32 = 0.0;
 @group(1) @binding(0) var scanVolume: texture_3d<f32>;
 @group(1) @binding(1) var scanSampler: sampler;
 
-// The code is log backscatter, read from the vitreous's code (clear) to the brightest tissue's and
-// raised to SCATTER_POWER, which reopens part of the log scale's squeezed contrast so only the
-// strongest scatterers turn milky [M]; brightness never drops below TRANSLUCENT_FLOOR, the light a
-// clear nuclear layer still returns [M]. FLAT_SCATTER stands in until the volume lands.
+// The code is log backscatter. Seen from the vitreous it is scatter: from the vitreous's code
+// (clear) to the brightest tissue's, raised to SCATTER_POWER [M]. FLAT_SCATTER stands in for both
+// readings until the volume lands.
 const SCATTER_POWER: f32 = 2.0;
-const TRANSLUCENT_FLOOR: f32 = 0.15;
 const FLAT_SCATTER: f32 = 0.5;
+// In a section it is reflectance over this scan's band levels [S] (parafoveal mean A-scan): the
+// outer nuclear layer, 98-106, is the clearest tissue, the ellipsoid and interdigitation zones,
+// 180-190, the milkiest; the gamma keeps the nuclear layers clear and spreads the plexiform ones
+// [M]. Choroid: blood-filled lumens about 100, stroma up to the choriocapillaris rim's 150 [S].
+const CLEAREST_CODE: f32 = 98.0;
+const MILKIEST_CODE: f32 = 205.0;
+const REFLECTANCE_GAMMA: f32 = 1.25;
+const LUMEN_CODE: f32 = 100.0;
+const STROMA_CODE: f32 = 150.0;
+// Local contrast: the code pushed off its mean LOCAL_LOD_STEP mips coarser (about 3 texels), which
+// lifts the one-row ELM and the photoreceptor dips the build's denoise softened [M].
+const LOCAL_CONTRAST: f32 = 1.0;
+const LOCAL_LOD_STEP: f32 = 1.5;
+// The dark ends, where `bandAlbedo` is the bright one: a clear neural band, near black on the dark
+// behind it; the RPE's melanin, which its scatter barely changes; blood in a lumen [M].
+const CLEAR_ALBEDO = vec3<f32>(0.06, 0.045, 0.05);
+const RPE_SPREAD = vec2<f32>(0.7, 1.3);
+const LUMEN_ALBEDO = vec3<f32>(0.16, 0.012, 0.01);
+const RPE_BAND: u32 = 4u;
+const CHOROID_BAND: u32 = 5u;
 // Macular pigment: peak optical density 0.5 at 460 nm [S] (Bone et al. 1988), a Gaussian of 1/e
 // radius 0.5 mm round the pit, about 1.4 deg half width [M, after Hammond et al. 1997]; absorbance
 // per channel relative to the peak, lutein and zeaxanthin taking blue only [S, rounded].
@@ -105,13 +123,21 @@ fn scanLod(footprintMm: f32) -> f32 {
   return log2(max(footprintMm / SCAN_ROW_MM, 1.0));
 }
 
-// How milky the tissue is at `texel`, 0 to 1: one trilinear read.
-fn scanScatter(texel: vec3<f32>, lod: f32) -> f32 {
+// The scan's 8-bit code at `texel`, one trilinear read; negative while the stand-in is bound.
+fn scanCode(texel: vec3<f32>, lod: f32) -> f32 {
   let size = vec3<f32>(textureDimensions(scanVolume));
   if (size.z <= 1.0) {
+    return -1.0;
+  }
+  return textureSampleLevel(scanVolume, scanSampler, (texel + 0.5) / size, lod).r * 255.0;
+}
+
+// How milky the tissue is at `texel` seen from the vitreous, 0 to 1: one read.
+fn scanScatter(texel: vec3<f32>, lod: f32) -> f32 {
+  let code = scanCode(texel, lod);
+  if (code < 0.0) {
     return FLAT_SCATTER;
   }
-  let code = textureSampleLevel(scanVolume, scanSampler, (texel + 0.5) / size, lod).r * 255.0;
   let share = clamp((code - SCAN_VITREOUS_CODE) / (SCAN_TOP_CODE - SCAN_VITREOUS_CODE), 0.0, 1.0);
   return pow(share, SCATTER_POWER);
 }
@@ -123,9 +149,22 @@ fn macularTransmittance(texel: vec3<f32>, passes: f32) -> vec3<f32> {
   return pow(vec3<f32>(10.0), -density * MACULAR_ABSORBANCE);
 }
 
-// A band's tissue at `texel`, as a section or a side wall shows it: its colour times how much
-// light the scan says it scatters back.
+// A band's tissue at `texel`, as a section or a side wall shows it: the scan's code, sharpened
+// against its local mean (two reads), carried from the band's dark end to its colour.
 fn bandAlbedoAt(band: u32, texel: vec3<f32>, lod: f32) -> vec3<f32> {
-  let albedo = bandAlbedo(band) * mix(TRANSLUCENT_FLOOR, 1.0, scanScatter(texel, lod));
+  let code = scanCode(texel, lod);
+  var reflectance = FLAT_SCATTER;
+  var stroma = FLAT_SCATTER;
+  if (code >= 0.0) {
+    let sharp = code + LOCAL_CONTRAST * (code - scanCode(texel, lod + LOCAL_LOD_STEP));
+    reflectance = pow(clamp((sharp - CLEAREST_CODE) / (MILKIEST_CODE - CLEAREST_CODE), 0.0, 1.0), REFLECTANCE_GAMMA);
+    stroma = clamp((sharp - LUMEN_CODE) / (STROMA_CODE - LUMEN_CODE), 0.0, 1.0);
+  }
+  var albedo = mix(CLEAR_ALBEDO, bandAlbedo(band), reflectance);
+  if (band == RPE_BAND) {
+    albedo = bandAlbedo(band) * mix(RPE_SPREAD.x, RPE_SPREAD.y, reflectance);
+  } else if (band == CHOROID_BAND) {
+    albedo = mix(LUMEN_ALBEDO, bandAlbedo(band), stroma);
+  }
   return select(albedo, albedo * macularTransmittance(texel, SECTION_MACULAR_PASSES), band < MACULAR_BANDS);
 }

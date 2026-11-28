@@ -422,7 +422,7 @@ export function createEyeRenderer(
       device.queue.writeBuffer(uniformBuffer, 0, uniforms);
       pass.setBindGroup(0, bindGroup);
       const drawn = subLayers.filter(({ id }) => flags.subLayers[id]);
-      for (const { draw } of drawn) if (!draw.blended) draw.draw(pass);
+      for (const { draw } of drawn) if (!draw.blended) draw.draw(pass, flags.subLayers);
       const cut = clipPlane[0] !== 0 || clipPlane[1] !== 0 || clipPlane[2] !== 0;
       const walls = cut
         ? drawn.filter(({ draw }) => !draw.twoSided).flatMap(({ draw }) => draw.meshes)
@@ -431,7 +431,7 @@ export function createEyeRenderer(
       if (cut) cutFace.drawOpaque(pass, flags.subLayers);
       // The cornea's inside is the farthest clear surface on any ray through the cut: first.
       for (const mesh of walls) drawEyeMesh(pass, innerWallClearPipeline, mesh);
-      for (const { draw } of drawn) if (draw.blended) draw.draw(pass);
+      for (const { draw } of drawn) if (draw.blended) draw.draw(pass, flags.subLayers);
       if (cut) cutFace.drawClear(pass);
     },
     loading: () => subLayers.some(({ draw }) => draw.loading?.() ?? false),

@@ -1,11 +1,15 @@
+import { RETINA_SEMI_AXIS_Z_MM } from '../../data/retinaOct/eyeRetinaEllipsoid.constants';
 import { retinaWallFrame } from './retinaWallFrame';
 
 const TABLE_STEPS = 2000;
+// Headroom on the meridian table: near the pole psi is about arc / the polar semi-axis.
+const PSI_TABLE_HEADROOM = 2;
 
 /** The polar angle at which a meridian of the retina ellipsoid has run `arcMm` from the back pole,
- *  up to `maxPsiRad`; meridians are the surface's geodesics from the pole, so (arc, azimuth) are
- *  the geodesic polar coordinates the retina relief bake lays the OCT on (retinaRelief.py). */
-export function createRetinaPsiOfArc(maxPsiRad: number): (arcMm: number) => number {
+ *  for arcs up to `maxArcMm`; meridians are the surface's geodesics from the pole, so (arc,
+ *  azimuth) are the geodesic polar coordinates the retina relief bake lays the OCT on (retinaRelief.py). */
+export function createRetinaPsiOfArc(maxArcMm: number): (arcMm: number) => number {
+  const maxPsiRad = (PSI_TABLE_HEADROOM * maxArcMm) / RETINA_SEMI_AXIS_Z_MM;
   const arcs = new Float64Array(TABLE_STEPS + 1);
   let previous = retinaWallFrame(0, 0).pointMm;
   for (let step = 1; step <= TABLE_STEPS; step++) {

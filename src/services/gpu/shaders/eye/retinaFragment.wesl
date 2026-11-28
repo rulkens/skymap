@@ -22,6 +22,10 @@ import package::lib::math::PI;
 
 // Set per pipeline from eye/retina-material.json (`createRetinaDraw`).
 override NORMAL_SCALE: f32 = 0.0;
+// While the OCT patch draws, the retina leaves it its disc round the pole: polar angle (radians)
+// of its rim (`createRetinaDraw`). Off, the test compiles out.
+override PATCH_HOLE: bool = false;
+override PATCH_HOLE_PSI_RAD: f32 = 0.0;
 
 // A normal byte decodes as (byte - 128) / 127 · NORMAL_SCALE, here on unorm texels.
 const NORMAL_ZERO: f32 = 128.0 / 255.0;
@@ -35,6 +39,9 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
     discard;
   }
   let chart = retinaChart(in.positionMm);
+  if (PATCH_HOLE && chart.psi < PATCH_HOLE_PSI_RAD) {
+    discard;
+  }
   let psi = chart.psi;
   let around = chart.around;
   let fromCentre = in.positionMm - vec3<f32>(0.0, 0.0, CENTRE_Z_MM);

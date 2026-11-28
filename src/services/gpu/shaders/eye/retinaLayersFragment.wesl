@@ -4,7 +4,8 @@
 // shows the band behind it. Seen from inside a band, which only a cut allows, a face stands for
 // the band's section in the cut plane: the scan at the plane point, the plane's normal, at the
 // plane along the ray (back-face capping), so the stack reads as a flat cut and wins over the cut
-// face drawn into the same plane later. One volume read, two on the ILM from the vitreous.
+// face drawn into the same plane later. Two volume reads: a band's code and its local mean, or the
+// ILM's two taps from the vitreous.
 
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
@@ -17,6 +18,8 @@ import package::eye::retinaLayers::macularTransmittance;
 import package::eye::retinaLayers::scanLod;
 import package::eye::retinaLayers::scanScatter;
 import package::eye::retinaLayers::scanTexel;
+import package::eye::retinaPatch::retinaPatchHolds;
+import package::eye::retinaPatch::retinaPatchRim;
 import package::eye::tissue::Tissue;
 import package::eye::tissue::tissueRadiance;
 
@@ -83,7 +86,8 @@ fn fs(in: RetinaLayersVertexOut) -> RetinaLayersOut {
   let across = dot(plane.xyz, view);
   let reachMm = (plane.w - dot(plane.xyz, eye.cameraPosMm)) / across;
   let pastMm = distanceMm - reachMm;
-  if (abs(across) > PARALLEL_GUARD && reachMm > 0.0 && pastMm > 0.0 && pastMm < SECTION_PULL_MM / SECTION_DEPTH_SHARE) {
+  if (abs(across) > PARALLEL_GUARD && reachMm > 0.0 && pastMm > 0.0 && pastMm < SECTION_PULL_MM / SECTION_DEPTH_SHARE
+      && retinaPatchHolds(eye.cameraPosMm + view * reachMm)) {
     let behindMm = pastMm * SECTION_DEPTH_SHARE - SECTION_PULL_MM;
     let pulled = eye.cameraPosMm + view * (reachMm + max(behindMm, -0.5 * reachMm));
     let pulledClip = eye.viewProj * vec4<f32>(pulled, 1.0);
@@ -102,6 +106,7 @@ fn fs(in: RetinaLayersVertexOut) -> RetinaLayersOut {
     tissue.albedo = innerSurfaceAlbedo(texel, lod);
     tissue.film = ILM_FILM;
     tissue.f0 = 0.0;
+    tissue = retinaPatchRim(tissue, point, texel, footprintMm);
   } else {
     tissue.albedo = bandAlbedoAt(band, texel, lod);
   }

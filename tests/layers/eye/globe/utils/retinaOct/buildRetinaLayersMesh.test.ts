@@ -1,13 +1,16 @@
 /**
  * The OCT patch lands where the relief bake puts the pit (on the map fovea, nasal = eye +x, low
- * B-scan = eye +y) at true scale: a synthetic scan with a 217 um pit and one raised corner, whose
- * placement errors (axis flips, px vs row scale, depth sign) each move a checked vertex.
+ * B-scan = eye +y) at true scale, as a disc seated in the wall: a synthetic scan with a 217 um pit
+ * rising to 300 um and one raised spot, whose placement errors (axis flips, px vs row scale, depth
+ * sign, a proud or sunken rim) each move a checked vertex.
  */
 import { describe, expect, it } from 'vitest';
 import type { EyeRetinaOct } from '../../../../../../src/layers/eye/globe/@types/retinaOct/EyeRetinaOct';
+import { EYE_FOVEA_PIT } from '../../../../../../src/layers/eye/globe/data/retinaOct/eyeFoveaPit.constant';
 import {
   RETINA_CENTRE_Z_MM,
-  RETINA_POLE_Z_MM,
+  RETINA_SEMI_AXIS_EQ_MM,
+  RETINA_SEMI_AXIS_Z_MM,
 } from '../../../../../../src/layers/eye/globe/data/retinaOct/eyeRetinaEllipsoid.constants';
 import { buildRetinaLayersMesh } from '../../../../../../src/layers/eye/globe/utils/retinaOct/buildRetinaLayersMesh';
 
@@ -22,10 +25,17 @@ const SHARES = [0, 0.3, 0.45, 0.75, 0.93, 1];
 const OUTSIDE = SHARES.length;
 const VOLUME_ROWS = 160;
 const BM_FLAT_ROW = 120;
+const RADIUS_MM = 0.18;
+const BLEND_MM = 0.04;
+const TUCK_MM = 0.001;
+const RAMP_PX = 10;
+const SPOT = [PIT + 7, PIT - 7] as const;
 
-// ILM to BM in um: 217 at the pit, 300 from 10 px out, 350 at the nasal-superior corner.
+// ILM to BM in um: 217 at the pit, 300 from RAMP_PX out, plus a 50 um spot nasal and superior.
 const thicknessUm = (x: number, y: number): number =>
-  x === SIZE - 1 && y === 0 ? 350 : 217 + 83 * Math.min(Math.hypot(x - PIT, y - PIT) / 10, 1) ** 2;
+  217 +
+  83 * Math.min(Math.hypot(x - PIT, y - PIT) / RAMP_PX, 1) ** 2 +
+  50 * Math.exp(-((x - SPOT[0]) ** 2 + (y - SPOT[1]) ** 2) / 4);
 
 function syntheticScan() {
   const codes = new Uint16Array(SHARES.length * SIZE * SIZE);
@@ -49,27 +59,49 @@ function syntheticScan() {
     },
     volume: { dims: [SIZE, SIZE, VOLUME_ROWS], bmFlatRow: BM_FLAT_ROW },
   } as unknown as EyeRetinaOct;
-  return buildRetinaLayersMesh({ oct, codes });
+  return buildRetinaLayersMesh({ oct, codes }, RADIUS_MM, BLEND_MM, TUCK_MM);
 }
 
-const { part, bands } = syntheticScan();
+const { part, bands, bmBelowWallMm } = syntheticScan();
 const vertices = Array.from({ length: part.positions.length / 3 }, (_, i) => ({
   p: [part.positions[3 * i]!, part.positions[3 * i + 1]!, part.positions[3 * i + 2]!],
   front: bands[3 * i]!,
   back: bands[3 * i + 1]!,
+  wall: bands[3 * i + 2]!,
 }));
-const ilm = vertices.filter((v) => v.front === OUTSIDE && v.back === 0);
-const bm = vertices.filter((v) => v.front === OUTSIDE - 2 && v.back === OUTSIDE - 1);
-const floor = vertices.filter((v) => v.front === OUTSIDE - 1 && v.back === OUTSIDE);
+const surface = vertices.filter((v) => v.wall === 0);
+const ilm = surface.filter((v) => v.front === OUTSIDE && v.back === 0);
+const bm = surface.filter((v) => v.front === OUTSIDE - 2 && v.back === OUTSIDE - 1);
+const floor = surface.filter((v) => v.front === OUTSIDE - 1 && v.back === OUTSIDE);
 const offAxis = (v: { p: number[] }) => Math.hypot(v.p[0]!, v.p[1]!);
 const nearestAxis = <T extends { p: number[] }>(list: T[]) =>
   list.reduce((best, v) => (offAxis(v) < offAxis(best) ? v : best));
+// Height above the smooth ellipsoid along the ray from its centre: within 0.1 um of the normal's here.
+const aboveWallMm = ({ p }: { p: number[] }) => {
+  const dz = p[2]! - RETINA_CENTRE_Z_MM;
+  const psi = Math.atan2(Math.hypot(p[0]!, p[1]!), -dz);
+  const wall =
+    1 / Math.hypot(Math.sin(psi) / RETINA_SEMI_AXIS_EQ_MM, Math.cos(psi) / RETINA_SEMI_AXIS_Z_MM);
+  return wall - Math.hypot(p[0]!, p[1]!, dz);
+};
+const rimMm = Math.max(...ilm.map(offAxis));
 
 describe('buildRetinaLayersMesh', () => {
-  it('puts the pit on the fovea with its ILM just above the smooth wall', () => {
+  it('is a disc of the given radius round the axis', () => {
+    expect(rimMm).toBeCloseTo(RADIUS_MM, 3);
+  });
+
+  it('tucks the ILM just under the smooth wall at the rim, no step', () => {
+    const rim = ilm.filter((v) => offAxis(v) > rimMm - 1e-4);
+    expect(rim.length).toBeGreaterThan(100);
+    for (const v of rim) expect(aboveWallMm(v)).toBeCloseTo(-TUCK_MM, 4);
+  });
+
+  it("lays BM the rim's mean thickness under the wall, the pit on the fovea", () => {
+    expect(bmBelowWallMm).toBeCloseTo(0.3, 3);
     const pit = nearestAxis(ilm);
     expect(offAxis(pit)).toBeLessThan(1e-6);
-    expect(pit.p[2]).toBeCloseTo(RETINA_POLE_Z_MM + 0.003, 4);
+    expect(pit.p[2]).toBeCloseTo(EYE_FOVEA_PIT.pointMm[2] - (0.3 - 0.217), 4);
   });
 
   it('keeps the measured ILM to BM thickness at the pit', () => {
@@ -82,17 +114,20 @@ describe('buildRetinaLayersMesh', () => {
   });
 
   it('lays nasal on eye +x and low B-scan on eye +y', () => {
-    const fromCentre = (v: { p: number[] }) =>
-      Math.hypot(v.p[0]!, v.p[1]!, v.p[2]! - RETINA_CENTRE_Z_MM);
-    const raised = ilm.reduce((best, v) => (fromCentre(v) < fromCentre(best) ? v : best));
-    expect(raised.p[0]).toBeGreaterThan(0.15);
-    expect(raised.p[1]).toBeGreaterThan(0.15);
+    const raised = ilm.reduce((best, v) => (aboveWallMm(v) > aboveWallMm(best) ? v : best));
+    expect(raised.p[0]).toBeGreaterThan(0.04);
+    expect(raised.p[1]).toBeGreaterThan(0.04);
   });
 
   it('spaces scan pixels at their lateral pitch', () => {
-    const nasal = ilm
-      .filter((v) => Math.abs(v.p[1]!) < 1e-6)
-      .reduce((a, b) => (b.p[0]! > a.p[0]! ? b : a));
-    expect(nasal.p[0]).toBeCloseTo(((SIZE - 1 - PIT) * UM_PER_PX) / 1000, 2);
+    const at = (list: typeof ilm) =>
+      list
+        .filter((v) => Math.abs(v.p[1]!) < 1e-6 && v.p[0]! > 0)
+        .reduce((a, b) => (Math.abs(b.p[0]! - 0.05) < Math.abs(a.p[0]! - 0.05) ? b : a));
+    const ilmAt = at(ilm);
+    const bmAt = at(bm);
+    const px = (Math.hypot(ilmAt.p[0]!, ilmAt.p[1]!) * 1000) / UM_PER_PX;
+    const expected = 217 + 83 * (px / RAMP_PX) ** 2;
+    expect((aboveWallMm(ilmAt) - aboveWallMm(bmAt)) * 1000).toBeCloseTo(expected, 0);
   });
 });

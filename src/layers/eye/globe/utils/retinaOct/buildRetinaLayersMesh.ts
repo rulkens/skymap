@@ -4,18 +4,14 @@ import { normalize3 } from '../../../../../../packages/shared/src/utils/math/nor
 import { dot3 } from '../../../../../utils/math/dot3';
 import type { EyeRetinaLayersMesh } from '../../@types/retinaOct/EyeRetinaLayersMesh';
 import type { EyeRetinaOctLayers } from '../../@types/retinaOct/EyeRetinaOctLayers';
-import { RETINA_SEMI_AXIS_Z_MM } from '../../data/retinaOct/eyeRetinaEllipsoid.constants';
 import { createRetinaPsiOfArc } from './createRetinaPsiOfArc';
 import { retinaWallFrame } from './retinaWallFrame';
 
-// Every other scan pixel (20 um): the maps are smoothed over 3 px, so finer adds vertices, not shape.
-const STEP_PX = 2;
-// The thinnest point's ILM stands this far into the vitreous, so the smooth retina mesh never
-// covers the measured surface (it would bury the pit) and the two never share a depth.
-const ILM_LIFT_MM = 0.003;
+// About two scan pixels (20 um) per ring and between spokes at the rim: the maps are smoothed over
+// 3 px, so finer adds vertices, not shape.
+const RING_STEP_MM = 0.02;
+const SPOKES = 360;
 const UM_PER_MM = 1000;
-// Headroom on the meridian table: near the pole psi is about arc / the polar semi-axis.
-const PSI_TABLE_HEADROOM = 2;
 
 const minus = (a: Readonly<Vec3>, b: Readonly<Vec3>): Vec3 => [
   a[0] - b[0],
@@ -27,53 +23,76 @@ const scaled = (v: Readonly<Vec3>, factor: number): Vec3 => [
   v[1] * factor,
   v[2] * factor,
 ];
+const smoothstep = (low: number, high: number, x: number): number => {
+  const t = Math.min(Math.max((x - low) / (high - low), 0), 1);
+  return t * t * (3 - 2 * t);
+};
 
 /**
- * The OCT patch as a solid at true scale on the model's retina: each boundary map a surface, the
- * choroid the scan volume holds under BM a slab below them, the four sides closed by walls, a band code pair per vertex (`EyeRetinaLayersMesh`). Placed as the
- * retina relief bake lays the pit: its centre on the map fovea, scan px out along geodesic polar
- * coordinates (+x nasal = eye +x, low B-scan = eye +y), depth along the wall's normal, Bruch's
- * membrane parallel to the smooth wall (the scan's own bow cancels).
+ * The OCT patch as a solid at true scale seated in the model's retina: a disc of `radiusMm` round
+ * the pit, each boundary map a surface, the choroid the scan volume holds under BM a slab below
+ * them, the rim closed by a wall, a band code pair per vertex (`EyeRetinaLayersMesh`). Laid as the
+ * relief bake lays the pit: its centre on the map fovea, scan px out along geodesic polar
+ * coordinates (+x nasal = eye +x, low B-scan = eye +y), depth along the wall's normal, BM parallel
+ * to the wall at the rim's mean thickness under it, so the rim's ILM is the wall on average; over
+ * the outer `blendMm` it eases to `rimTuckMm` under the wall, where the retina mesh takes over.
  */
-export function buildRetinaLayersMesh({ oct, codes }: EyeRetinaOctLayers): EyeRetinaLayersMesh {
+export function buildRetinaLayersMesh(
+  { oct, codes }: EyeRetinaOctLayers,
+  radiusMm: number,
+  blendMm: number,
+  rimTuckMm: number,
+): EyeRetinaLayersMesh {
   const { width, height, names, codesPerRow } = oct.layers;
   const boundaryCount = names.length;
   const pixelCount = width * height;
-  const bmAt = (boundaryCount - 1) * pixelCount;
   const pxMm = oct.umPerPx / UM_PER_MM;
   const codeMm = oct.umPerRow / codesPerRow / UM_PER_MM;
   const [pitX, pitY] = oct.pitCentrePx;
-  const samplesOf = (size: number): number[] => {
-    const samples = Array.from({ length: Math.ceil(size / STEP_PX) }, (_, i) => i * STEP_PX);
-    if (samples.at(-1) !== size - 1) samples.push(size - 1);
-    return samples;
+  // Bilinear in the boundary maps, rows of the scan going toward eye -y.
+  const codeAt = (k: number, eastMm: number, northMm: number): number => {
+    const x = Math.min(Math.max(pitX + eastMm / pxMm, 0), width - 1);
+    const y = Math.min(Math.max(pitY - northMm / pxMm, 0), height - 1);
+    const x0 = Math.min(Math.floor(x), width - 2);
+    const y0 = Math.min(Math.floor(y), height - 2);
+    const fx = x - x0;
+    const fy = y - y0;
+    const at = (dx: number, dy: number) => codes[k * pixelCount + (y0 + dy) * width + x0 + dx]!;
+    return (
+      (at(0, 0) * (1 - fx) + at(1, 0) * fx) * (1 - fy) + (at(0, 1) * (1 - fx) + at(1, 1) * fx) * fy
+    );
   };
-  const columns = samplesOf(width);
-  const rows = samplesOf(height);
-  const gridOf = (row: number, column: number): number => row * columns.length + column;
-  const pixelOf = (g: number): number =>
-    rows[Math.floor(g / columns.length)]! * width + columns[g % columns.length]!;
-  const gridCount = columns.length * rows.length;
 
-  let thinnest = Infinity;
-  for (let pixel = 0; pixel < pixelCount; pixel++) {
-    thinnest = Math.min(thinnest, codes[bmAt + pixel]! - codes[pixel]!);
-  }
-  const bmDepthMm = thinnest * codeMm - ILM_LIFT_MM;
-
-  const farthestMm =
-    Math.hypot(Math.max(pitX, width - 1 - pitX), Math.max(pitY, height - 1 - pitY)) * pxMm;
-  const psiOfArc = createRetinaPsiOfArc((PSI_TABLE_HEADROOM * farthestMm) / RETINA_SEMI_AXIS_Z_MM);
-  const frames = Array.from({ length: gridCount }, (_, g) => {
-    const eastMm = (columns[g % columns.length]! - pitX) * pxMm;
-    const northMm = -(rows[Math.floor(g / columns.length)]! - pitY) * pxMm;
-    return retinaWallFrame(psiOfArc(Math.hypot(eastMm, northMm)), Math.atan2(northMm, eastMm));
+  // Vertex 0 is the pit, then ring by ring (from 1), spoke by spoke.
+  const rings = Math.max(1, Math.round(radiusMm / RING_STEP_MM));
+  const gridCount = 1 + rings * SPOKES;
+  const gridOf = (ring: number, spoke: number): number =>
+    ring === 0 ? 0 : 1 + (ring - 1) * SPOKES + (((spoke % SPOKES) + SPOKES) % SPOKES);
+  const polar = Array.from({ length: gridCount }, (_, g) => {
+    if (g === 0) return { arcMm: 0, phi: 0 };
+    return {
+      arcMm: (Math.ceil(g / SPOKES) * radiusMm) / rings,
+      phi: (((g - 1) % SPOKES) * 2 * Math.PI) / SPOKES,
+    };
   });
+  const lateral = polar.map(({ arcMm, phi }) => [arcMm * Math.cos(phi), arcMm * Math.sin(phi)]);
+  const thicknessMm = (g: number): number =>
+    (codeAt(boundaryCount - 1, lateral[g]![0]!, lateral[g]![1]!) -
+      codeAt(0, lateral[g]![0]!, lateral[g]![1]!)) *
+    codeMm;
+  let rimSum = 0;
+  for (let spoke = 0; spoke < SPOKES; spoke++) rimSum += thicknessMm(gridOf(rings, spoke));
+  const bmDepthMm = rimSum / SPOKES;
+
+  const psiOfArc = createRetinaPsiOfArc(radiusMm);
+  const frames = polar.map(({ arcMm, phi }) => retinaWallFrame(psiOfArc(arcMm), phi));
   const measured = Array.from({ length: boundaryCount }, (_, k) =>
     frames.map(({ pointMm, inward }, g): Vec3 => {
-      const pixel = pixelOf(g);
-      const aboveWallMm =
-        (codes[bmAt + pixel]! - codes[k * pixelCount + pixel]!) * codeMm - bmDepthMm;
+      const [eastMm, northMm] = lateral[g]!;
+      const bmCode = codeAt(boundaryCount - 1, eastMm!, northMm!);
+      const measuredMm = (bmCode - codeAt(k, eastMm!, northMm!)) * codeMm - bmDepthMm;
+      const rim = k === 0 ? smoothstep(radiusMm - blendMm, radiusMm, polar[g]!.arcMm) : 0;
+      const aboveWallMm = measuredMm * (1 - rim) - rimTuckMm * rim;
       return [
         pointMm[0] + inward[0] * aboveWallMm,
         pointMm[1] + inward[1] * aboveWallMm,
@@ -89,21 +108,13 @@ export function buildRetinaLayersMesh({ oct, codes }: EyeRetinaOctLayers): EyeRe
   ];
   const outside = boundaries.length - 1;
 
-  const sides = [
-    columns.map((_, column) => gridOf(0, column)),
-    columns.map((_, column) => gridOf(rows.length - 1, column)),
-    rows.map((_, row) => gridOf(row, 0)),
-    rows.map((_, row) => gridOf(row, columns.length - 1)),
-  ];
-  const sideSamples = 2 * (columns.length + rows.length);
-  const vertexCount = boundaries.length * gridCount + sideSamples * 2 * outside;
-  const quadCount =
-    boundaries.length * (columns.length - 1) * (rows.length - 1) +
-    (sideSamples - sides.length) * outside;
+  const trianglesPerSurface = SPOKES + (rings - 1) * SPOKES * 2;
+  const vertexCount = boundaries.length * gridCount + SPOKES * 2 * outside;
+  const triangleCount = boundaries.length * trianglesPerSurface + SPOKES * 2 * outside;
   const positions = new Float32Array(vertexCount * 3);
   const normals = new Float32Array(vertexCount * 3);
   const bands = new Float32Array(vertexCount * 3);
-  const indices = new Uint32Array(quadCount * 6);
+  const indices = new Uint32Array(triangleCount * 3);
   let vertexAt = 0;
   let indexAt = 0;
   const pushVertex = (
@@ -118,57 +129,64 @@ export function buildRetinaLayersMesh({ oct, codes }: EyeRetinaOctLayers): EyeRe
     bands.set([front, back, wall], vertexAt * 3);
     vertexAt++;
   };
-  const pushQuad = (a: number, b: number, c: number, d: number): void => {
-    indices.set([a, b, c, a, c, d], indexAt);
-    indexAt += 6;
+  const pushTriangle = (a: number, b: number, c: number): void => {
+    indices.set([a, b, c], indexAt);
+    indexAt += 3;
   };
 
   boundaries.forEach((points, k) => {
     const first = vertexAt;
     points.forEach((point, g) => {
-      const row = Math.floor(g / columns.length);
-      const column = g % columns.length;
-      const across = minus(
-        points[gridOf(row, Math.min(column + 1, columns.length - 1))]!,
-        points[gridOf(row, Math.max(column - 1, 0))]!,
-      );
-      const along = minus(
-        points[gridOf(Math.min(row + 1, rows.length - 1), column)]!,
-        points[gridOf(Math.max(row - 1, 0), column)]!,
-      );
-      const normal = normalize3(cross3(across, along));
+      let normal = frames[0]!.inward;
+      if (g > 0) {
+        const ring = Math.ceil(g / SPOKES);
+        const spoke = (g - 1) % SPOKES;
+        const along = minus(
+          points[gridOf(Math.min(ring + 1, rings), spoke)]!,
+          points[gridOf(ring - 1, spoke)]!,
+        );
+        const around = minus(points[gridOf(ring, spoke + 1)]!, points[gridOf(ring, spoke - 1)]!);
+        normal = normalize3(cross3(along, around));
+      }
       const up = dot3(normal, frames[g]!.inward) >= 0 ? normal : scaled(normal, -1);
       pushVertex(point, up, k === 0 ? outside : k - 1, k, 0);
     });
-    for (let row = 0; row + 1 < rows.length; row++) {
-      for (let column = 0; column + 1 < columns.length; column++) {
-        const g = first + gridOf(row, column);
-        pushQuad(g, g + 1, g + 1 + columns.length, g + columns.length);
+    for (let spoke = 0; spoke < SPOKES; spoke++) {
+      pushTriangle(first, first + gridOf(1, spoke), first + gridOf(1, spoke + 1));
+      for (let ring = 1; ring < rings; ring++) {
+        const a = first + gridOf(ring, spoke);
+        const b = first + gridOf(ring + 1, spoke);
+        const c = first + gridOf(ring + 1, spoke + 1);
+        const d = first + gridOf(ring, spoke + 1);
+        pushTriangle(a, b, c);
+        pushTriangle(a, c, d);
       }
     }
   });
 
-  // A wall's normal runs across its edge, out of the patch.
-  const centre = frames[gridOf(rows.length >> 1, columns.length >> 1)]!.pointMm;
-  for (const side of sides) {
-    const outward = side.map((g, i) => {
-      const tangent = minus(
-        frames[side[Math.min(i + 1, side.length - 1)]!]!.pointMm,
-        frames[side[Math.max(i - 1, 0)]!]!.pointMm,
-      );
-      const normal = normalize3(cross3(tangent, frames[g]!.inward));
-      return dot3(normal, minus(frames[g]!.pointMm, centre)) >= 0 ? normal : scaled(normal, -1);
+  // The rim's wall, its normal across the rim, out of the patch.
+  const rim = Array.from({ length: SPOKES }, (_, spoke) => gridOf(rings, spoke));
+  const outward = rim.map((g, spoke) => {
+    const tangent = minus(
+      frames[gridOf(rings, spoke + 1)]!.pointMm,
+      frames[gridOf(rings, spoke - 1)]!.pointMm,
+    );
+    const normal = normalize3(cross3(tangent, frames[g]!.inward));
+    return dot3(normal, minus(frames[g]!.pointMm, frames[0]!.pointMm)) >= 0
+      ? normal
+      : scaled(normal, -1);
+  });
+  for (let k = 0; k < outside; k++) {
+    const first = vertexAt;
+    rim.forEach((g, spoke) => {
+      pushVertex(boundaries[k]![g]!, outward[spoke]!, outside, k, 1);
+      pushVertex(boundaries[k + 1]![g]!, outward[spoke]!, outside, k, 1);
     });
-    for (let k = 0; k < outside; k++) {
-      const first = vertexAt;
-      side.forEach((g, i) => {
-        pushVertex(boundaries[k]![g]!, outward[i]!, outside, k, 1);
-        pushVertex(boundaries[k + 1]![g]!, outward[i]!, outside, k, 1);
-      });
-      for (let i = 0; i + 1 < side.length; i++) {
-        const top = first + 2 * i;
-        pushQuad(top, top + 2, top + 3, top + 1);
-      }
+    for (let spoke = 0; spoke < SPOKES; spoke++) {
+      const top = first + 2 * spoke;
+      const next = first + 2 * ((spoke + 1) % SPOKES);
+      pushTriangle(top, next, next + 1);
+      pushTriangle(top, next + 1, top + 1);
     }
   }
   return { part: { positions, normals, indices }, bands, bmBelowWallMm: bmDepthMm };
