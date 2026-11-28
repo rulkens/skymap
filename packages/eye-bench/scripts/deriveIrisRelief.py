@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""deriveIrisRelief.py: the iris map for the eye bench, its relief derived from the photo's strip.
+
+In: data/raw/eye/iris/polar_filled.png (column = angle, row = true radius 2.00 to 5.62 mm).
+Out: polar_relief.png beside it: the same RGB, alpha = height over the measured front profile,
+linear (encoding below; eye/corneaFragment.wesl decodes it).
+Brightness is not height: log luminance minus its 0.25 mm blur drops the pigment (a pale patch
+is a ratio, not a hill), the local contrast is evened out so one vivid patch does not dominate,
+then dark structure (crypts, furrows) is sunk deeper than bright cords stand proud, and the
+collarette is traced per angle and raised as the highest ring. numpy + Pillow only:
+python3 -I packages/eye-bench/scripts/deriveIrisRelief.py
+"""
+import argparse
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+REPO = Path(__file__).resolve().parents[3]
+INNER_MM, OUTER_MM = 2.00, 5.62
+# Encoding: height = (alpha * 255 - ALPHA_ZERO) / 255 * ALPHA_RANGE_MM, clipped; mirrored in
+# eye/corneaFragment.wesl (parity test). One step is 1.3 um, and a dither of half a step turns
+# the 8-bit terraces into noise the shading normal does not band on.
+ALPHA_RANGE_MM = 0.34
+ALPHA_ZERO = 128
+NOISE_SIGMA_MM = 0.012
+PIGMENT_SIGMA_MM = 0.25
+CONTRAST_SIGMA_MM = 0.4
+CRYPT_DEPTH_MM = 0.14
+CORD_HEIGHT_MM = 0.05
+# The collarette: searched for between these radii, raised by a ring this high and wide.
+COLLARETTE_SEARCH_MM = (2.45, 3.6)
+COLLARETTE_HEIGHT_MM = 0.09
+COLLARETTE_HALF_WIDTH_MM = 0.18
+# The relief fades out over the pupil margin (the shader's own rounded rim) and the blurred root.
+MARGIN_FADE_MM = (2.05, 2.25)
+ROOT_FADE_MM = (5.0, 5.5)
+
+
+def blur(field, sigma_row_px, sigma_col_px):
+    """Gaussian blur: periodic along columns (the angle wraps), sigma per row; mirrored rows."""
+    rows, cols = field.shape
+    freq = np.fft.rfftfreq(cols)
+    sigma_col = np.broadcast_to(np.asarray(sigma_col_px, float).reshape(-1, 1), (rows, 1))
+    spectrum = np.fft.rfft(field, axis=1) * np.exp(-2 * (np.pi * freq[None, :] * sigma_col) ** 2)
+    across = np.fft.irfft(spectrum, n=cols, axis=1)
+    padded = np.concatenate([across[::-1], across, across[::-1]], axis=0)
+    freq_r = np.fft.rfftfreq(3 * rows)
+    down = np.fft.irfft(
+        np.fft.rfft(padded, axis=0) * np.exp(-2 * (np.pi * freq_r[:, None] * sigma_row_px) ** 2)[:, :1],
+        n=3 * rows,
+        axis=0,
+    )
+    return down[rows : 2 * rows]
+
+
+def smoothstep(edge0, edge1, x):
+    t = np.clip((x - edge0) / (edge1 - edge0), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('--src', default=REPO / 'data/raw/eye/iris/polar_filled.png', type=Path)
+    parser.add_argument('--out', default=REPO / 'data/raw/eye/iris/polar_relief.png', type=Path)
+    args = parser.parse_args()
+
+    rgb = np.asarray(Image.open(args.src).convert('RGB'))
+    rows, cols = rgb.shape[:2]
+    srgb = rgb.astype(np.float64) / 255
+    linear = np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
+    luminance = linear @ np.array([0.2126, 0.7152, 0.0722])
+    radius = INNER_MM + (np.arange(rows) + 0.5) / rows * (OUTER_MM - INNER_MM)
+    row_mm = (OUTER_MM - INNER_MM) / rows
+    col_mm = 2 * np.pi * radius / cols  # a column's width grows with radius
+
+    def blur_mm(field, sigma_mm):
+        return blur(field, sigma_mm / row_mm, sigma_mm / col_mm)
+
+    log_lum = blur_mm(np.log(luminance + 0.004), NOISE_SIGMA_MM)
+    structure = log_lum - blur_mm(log_lum, PIGMENT_SIGMA_MM)
+    structure /= np.sqrt(blur_mm(structure**2, CONTRAST_SIGMA_MM)) + 0.05
+    shaped = np.tanh(0.6 * structure)
+    height = np.where(shaped < 0, CRYPT_DEPTH_MM, CORD_HEIGHT_MM) * shaped
+
+    # Collarette: per column, the brightest ring of the pigment-scale field in the search band
+    # (the pupillary zone's ruff of cords), smoothed round the circle so it zigzags, not jitters.
+    band = (radius > COLLARETTE_SEARCH_MM[0]) & (radius < COLLARETTE_SEARCH_MM[1])
+    coarse = blur(log_lum, 0.12 / row_mm, 0.3 / col_mm)
+    ring_row = np.argmax(coarse[band], axis=0) + np.argmax(band)
+    ring_mm = radius[ring_row]
+    ring_mm = blur(ring_mm[None, :], 0.0, 0.5 / (2 * np.pi * 3.0 / cols))[0]
+    offset = (radius[:, None] - ring_mm[None, :]) / COLLARETTE_HALF_WIDTH_MM
+    height += COLLARETTE_HEIGHT_MM * np.exp(-offset * offset)
+
+    # Zero mean round every ring: the measured profile stays the iris's average surface.
+    height -= height.mean(axis=1, keepdims=True)
+    fade = smoothstep(*MARGIN_FADE_MM, radius) * (1 - smoothstep(*ROOT_FADE_MM, radius))
+    height *= fade[:, None]
+    dither = np.random.default_rng(1).uniform(-0.5, 0.5, height.shape)
+    alpha = np.clip(np.round(ALPHA_ZERO + height / ALPHA_RANGE_MM * 255 + dither), 0, 255)
+
+    rgba = np.dstack([rgb, alpha.astype(np.uint8)])
+    Image.fromarray(rgba, 'RGBA').save(args.out, optimize=False, compress_level=6)
+    print(
+        f'{args.out}: relief {1000 * height.min():.0f} to {1000 * height.max():.0f} um, '
+        f'p5-p95 {1000 * np.percentile(height, 5):.0f} to {1000 * np.percentile(height, 95):.0f} um, '
+        f'collarette {ring_mm.min():.2f} to {ring_mm.max():.2f} mm'
+    )
+
+
+if __name__ == '__main__':
+    main()
