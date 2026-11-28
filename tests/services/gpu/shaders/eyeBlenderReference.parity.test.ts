@@ -28,6 +28,7 @@ const LINK = read('packages/eye-bench/scripts/blender/apply_bench_link.py');
 const SHADERS = 'src/services/gpu/shaders/eye/';
 const OPTICS = read(`${SHADERS}optics.wesl`);
 const CORNEA = read(`${SHADERS}corneaFragment.wesl`);
+const IRIS = read(`${SHADERS}iris.wesl`);
 const SCLERA = read(`${SHADERS}sclera.wesl`);
 const LIGHT = read(`${SHADERS}light.wesl`);
 
@@ -66,12 +67,10 @@ it('the materials use the shaders’ indices, map encodings and sclera scatterin
   for (const name of ['CORNEA_INDEX', 'AQUEOUS_INDEX', 'TEAR_INDEX', 'LENS_INDEX']) {
     expect(python(REFERENCE, name)).toEqual(wesl(OPTICS, name));
   }
-  for (const name of [
-    'IRIS_RELIEF_RANGE_MM',
-    'IRIS_RELIEF_ZERO',
-    'LIMBUS_INNER_MM',
-    'LIMBUS_OUTER_MM',
-  ]) {
+  for (const name of ['IRIS_RELIEF_RANGE_MM', 'IRIS_RELIEF_ZERO']) {
+    expect(python(REFERENCE, name)).toEqual(wesl(IRIS, name));
+  }
+  for (const name of ['LIMBUS_INNER_MM', 'LIMBUS_OUTER_MM']) {
     expect(python(REFERENCE, name)).toEqual(wesl(CORNEA, name));
   }
   expect(python(REFERENCE, 'SCLERA_RELIEF_RANGE_MM')).toEqual(

@@ -1,4 +1,4 @@
-/** The iris under one pupil, as the shader reads it (io.wesl `irisProfile`, `irisRest`): entry i
+/** The iris under one pupil, as the shader reads it (io.wesl `irisSegments`): entry i
  * at current radius pupil + i / entriesPerMm, out to the root. */
 export type IrisRemapTables = {
   /** The front's height (mm) there: the measured profile at the tissue's rest radius. */

@@ -2277,7 +2277,7 @@ export const RAW_DATA = {
     kind: 'file',
     source: 'gitignored',
     description:
-      'The whole-eye model (1 unit = 1 mm, +z out of the eye, cornea apex at the origin): the RLOCT scan eye assembled and exported from data/raw/eye/rloct/whole-eye-de98.blend by the Blender scripts in data/raw/eye/rloct/scripts/. Hand-run; no fetcher.',
+      'The whole-eye model (1 unit = 1 mm, +z out of the eye, cornea apex at the origin): the RLOCT scan eye assembled and exported from data/raw/eye/rloct/whole-eye-de98.blend by the Blender scripts in packages/eye-bench/scripts/blender/. Hand-run; no fetcher.',
     readme: 'eye.readme',
   },
   'eye.irisRelief': {

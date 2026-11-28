@@ -1,5 +1,9 @@
 // eyeBench/leader/io.wesl — the anatomy leaders: a line and an end dot per label, in device px.
 
+// Room around the ink for the dark casing and its edge fade: the vertex stage widens the quad by
+// it, the fragment fades the casing out at its edge.
+const CASING_PX: f32 = 1.5;
+
 // Group 0 binding 0: the target's size and the two thicknesses, all device px.
 struct LeaderUniforms {
   viewportPx: vec2<f32>,

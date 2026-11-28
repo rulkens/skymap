@@ -1,6 +1,6 @@
 /**
  * The iris map's relief is encoded into its alpha by `deriveIrisRelief.py` and decoded in
- * `eye/corneaFragment.wesl`: a drift in either constant raises or sinks the whole iris, which
+ * `eye/iris.wesl`: a drift in either constant raises or sinks the whole iris, which
  * still looks plausible, so nothing else would catch it.
  */
 import { readFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { expect, it } from 'vitest';
 
 const read = (path: string): string => readFileSync(join(process.cwd(), path), 'utf8');
 const SCRIPT = read('packages/eye-bench/scripts/deriveIrisRelief.py');
-const FRAGMENT = read('src/services/gpu/shaders/eye/corneaFragment.wesl');
+const FRAGMENT = read('src/services/gpu/shaders/eye/iris.wesl');
 
 const valueOf = (source: string, pattern: RegExp): number => {
   const match = pattern.exec(source);

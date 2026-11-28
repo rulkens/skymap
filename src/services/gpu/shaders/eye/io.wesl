@@ -1,7 +1,7 @@
-// eye/io.wesl — the eye renderer's uniforms and varyings, shared by its two fragments.
+// eye/io.wesl — the eye renderer's uniforms and varyings; the byte layout is a contract with TS.
 // Millimetres in the eye's own frame: cornea apex at the origin, +z out along the optical axis,
-// +y up (the model's frame, data/raw/eye/rloct/scripts/whole_eye.py). The CPU rebases the camera
-// into it, so nothing here is ever far from the origin.
+// +y up (the model's frame, packages/eye-bench/scripts/blender/whole_eye.py). The CPU rebases
+// the camera into it, so nothing here is ever far from the origin.
 //
 // Byte layout (uniform address space), 512 bytes, packed by `createEyeRenderer` (parity test):
 //   0..63    viewProj     (mat4x4<f32>, eye mm to clip)

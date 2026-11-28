@@ -1,11 +1,11 @@
 // eye/optics.wesl — a view ray's path from air through cornea and aqueous onto the iris, the
 // pupil margin and the lens, from outside. Surfaces are subject de98's measured fits
-// (data/raw/eye/rloct/scripts/fit_de98.json): the cornea front is the drawn mesh, its back the
-// conic below, the iris front a radial profile read off the mesh, the pupil margin and the lens
+// (packages/eye-bench/scripts/blender/fit_de98.json): the cornea front is the drawn mesh, its back
+// the conic below, the iris front a radial profile read off the mesh, the pupil margin and the lens
 // front fitted to the mesh at load (io.wesl). The pupil dilates by a remap of the iris's rest
 // radii the CPU tabulates per frame (`irisRemapTables`), so here it is two table lookups; one
 // surface carries it: the profile bends onto the margin's roll, a torus whose waist is the pupil.
-// Millimetres, eye frame.
+// Millimetres, eye frame; a hit distance of -1 is a miss.
 
 import package::eye::io::eye;
 
@@ -43,6 +43,45 @@ const LENS_INDEX: f32 = 1.386;
 // to air, of the pair's power stands in: 0.376 / 7.21 - 0.040 / 6.13 mm = 45.7 D, so
 // 0.336 / 45.7 D = 7.35 mm. Paths off the view ray (the lens's reflection) use it.
 const CORNEA_EQUIVALENT_RADIUS_MM: f32 = 7.35;
+// A refracted ray that sinks slower than this (-dir.z) skims the iris into the angle's tissue.
+const MIN_AQUEOUS_DEPTH_RATE: f32 = 0.05;
+const STRAIGHT_BACK = vec3<f32>(0.0, 0.0, -1.0);
+// Farther than any surface of the eye: the distance of a miss, and a trace with no limit.
+const BEYOND_EYE_MM: f32 = 1e3;
+// Closer to the optical axis than this, a point has no radial direction.
+const ON_AXIS_MM: f32 = 1e-4;
+
+// The view ray inside the aqueous: from the back surface (`origin`) along `dir`. When it does not
+// cross (`crosses` false), `dir` is straight back and the ray ends in the angle's tissue.
+struct AqueousRay {
+  origin: vec3<f32>,
+  dir: vec3<f32>,
+  crosses: bool,
+};
+
+// The iris front at one radius: its height and dz/dr.
+struct IrisHeight {
+  zMm: f32,
+  slope: f32,
+};
+
+// Where tissue now at a radius sat at rest, and d(rest r²)/d(r²): how much it has bunched up.
+struct IrisRest {
+  radiusMm: f32,
+  bunching: f32,
+};
+
+// One remap-table segment (io.wesl `irisSegments`) and how far along it a table position falls.
+struct IrisSegment {
+  ends: vec4<f32>,
+  fraction: f32,
+};
+
+// A trace onto the roll: the distance along the ray, and how near it came (0 on a hit).
+struct RollHit {
+  along: f32,
+  missMm: f32,
+};
 
 // Unpolarised Fresnel reflectance of a dielectric, `relativeIndex` = n(far side) / n(near side).
 fn fresnelDielectric(cosIncident: f32, relativeIndex: f32) -> f32 {
@@ -56,7 +95,7 @@ fn fresnelDielectric(cosIncident: f32, relativeIndex: f32) -> f32 {
   return 0.5 * (perpendicular * perpendicular + parallel * parallel);
 }
 
-// Distance from `origin` (in front of the back surface) along `dir` to it, or -1 on a miss.
+// Distance from `origin` (in front of the back surface) along `dir` to it.
 fn corneaBackHit(origin: vec3<f32>, dir: vec3<f32>) -> f32 {
   let flatness = 1.0 + CORNEA_BACK_CONIC;
   let depth = CORNEA_BACK_APEX_Z - origin.z;
@@ -79,28 +118,41 @@ fn corneaBackNormal(point: vec3<f32>) -> vec3<f32> {
   return normalize(vec3<f32>(point.xy, CORNEA_BACK_RADIUS - (1.0 + CORNEA_BACK_CONIC) * depth));
 }
 
-// Where `radiusMm` (current, mm) falls in the remap tables, which run from the pupil to the root:
-// (fractional entry, clamped to the tables).
+// The view ray along `view` refracted through the cornea front at `point` (the mesh, with its
+// `normal`) and the back conic. A miss past the back edge, total internal reflection (refract
+// gives 0) or a ray skimming the iris does not cross.
+fn intoAqueous(point: vec3<f32>, view: vec3<f32>, normal: vec3<f32>) -> AqueousRay {
+  let inCornea = refract(view, normal, 1.0 / CORNEA_INDEX);
+  let backAlong = corneaBackHit(point, inCornea);
+  let backPoint = point + inCornea * max(backAlong, 0.0);
+  let inAqueous = refract(inCornea, corneaBackNormal(backPoint), CORNEA_INDEX / AQUEOUS_INDEX);
+  let crosses = backAlong > 0.0 && length(backPoint.xy) < CORNEA_BACK_EDGE_MM && inAqueous.z < -MIN_AQUEOUS_DEPTH_RATE;
+  return AqueousRay(backPoint, select(STRAIGHT_BACK, inAqueous, crosses), crosses);
+}
+
+// Where `radiusMm` (current) falls in the remap tables, which run from the pupil to the root:
+// a fractional entry, clamped to the tables.
 fn irisTableAt(radiusMm: f32) -> f32 {
   return clamp((radiusMm - eye.pupil.x) * eye.pupil.z, 0.0, f32(IRIS_PROFILE_BINS - 1));
 }
 
-// The remapped profile at a table position: (height, dz/dr), linear between entries, so the slope
-// is the segment's own and costs no second lookup.
-fn irisProfileAt(along: f32) -> vec2<f32> {
+fn irisSegmentAt(along: f32) -> IrisSegment {
   let lower = min(i32(along), IRIS_PROFILE_BINS - 2);
-  let ends = eye.irisSegments[lower].xy;
-  return vec2<f32>(mix(ends.x, ends.y, along - f32(lower)), (ends.y - ends.x) * eye.pupil.z);
+  return IrisSegment(eye.irisSegments[lower], along - f32(lower));
 }
 
-// Where iris tissue now at `radiusMm` sat at rest (`irisRestRadius` in TS, tabulated), and
-// d(rest r²)/d(r²), how much the tissue there has bunched up.
-fn irisRestRadius(radiusMm: f32) -> vec2<f32> {
-  let along = irisTableAt(radiusMm);
-  let lower = min(i32(along), IRIS_PROFILE_BINS - 2);
-  let ends = eye.irisSegments[lower].zw;
-  let rest = mix(ends.x, ends.y, along - f32(lower));
-  return vec2<f32>(rest, rest * (ends.y - ends.x) * eye.pupil.z / max(radiusMm, eye.pupil.x));
+// The remapped profile at a table position, linear between entries, so the slope is the
+// segment's own and costs no second lookup.
+fn irisProfileAt(along: f32) -> IrisHeight {
+  let segment = irisSegmentAt(along);
+  return IrisHeight(mix(segment.ends.x, segment.ends.y, segment.fraction), (segment.ends.y - segment.ends.x) * eye.pupil.z);
+}
+
+// Where iris tissue now at `radiusMm` sat at rest (`irisRestRadius` in TS, tabulated).
+fn irisRestRadius(radiusMm: f32) -> IrisRest {
+  let segment = irisSegmentAt(irisTableAt(radiusMm));
+  let rest = mix(segment.ends.z, segment.ends.w, segment.fraction);
+  return IrisRest(rest, rest * (segment.ends.w - segment.ends.z) * eye.pupil.z / max(radiusMm, eye.pupil.x));
 }
 
 // The roll's tube follows the pupil: its waist, the innermost circle, is the pupil's radius.
@@ -116,11 +168,11 @@ fn rollJoinZ() -> f32 {
   return eye.irisMargin.x + eye.irisMargin.y * ROLL_JOIN_SIN;
 }
 
-// The iris front at current radius `radiusMm`: (height, dz/dr). From the join outward it bends
-// from the roll's arc onto the remapped profile (C1: at the join it is the arc, in height and
-// slope); inward of the join it is flat at the join's height, which a ray reaches only on its way
-// into the pupil (`irisHit`), and the roll takes over there.
-fn irisFront(radiusMm: f32) -> vec2<f32> {
+// The iris front at current radius `radiusMm`. From the join outward it bends from the roll's arc
+// onto the remapped profile (C1: at the join it is the arc, in height and slope); inward of the
+// join it is flat at the join's height, which a ray reaches only on its way into the pupil
+// (`irisHit`), and the roll takes over there.
+fn irisFront(radiusMm: f32) -> IrisHeight {
   let tube = eye.irisMargin.y;
   let join = rollJoinRadius();
   let blendSpan = ROLL_BLEND_TUBES * tube;
@@ -128,12 +180,12 @@ fn irisFront(radiusMm: f32) -> vec2<f32> {
   let profile = irisProfileAt(irisTableAt(radius));
   let fromCentre = min(radius, join + blendSpan) - rollCentreRadius();
   let arcRise = sqrt(tube * tube - fromCentre * fromCentre);
-  let arc = vec2<f32>(eye.irisMargin.x + arcRise, -fromCentre / arcRise);
+  let arc = IrisHeight(eye.irisMargin.x + arcRise, -fromCentre / arcRise);
   let along = saturate((radius - join) / blendSpan);
   let blend = along * along * (3.0 - 2.0 * along);
   let blendRate = 6.0 * along * (1.0 - along) / blendSpan;
-  let slope = mix(arc.y, profile.y, blend) + (profile.x - arc.x) * blendRate;
-  return vec2<f32>(mix(arc.x, profile.x, blend), select(slope, 0.0, radiusMm < join));
+  let slope = mix(arc.slope, profile.slope, blend) + (profile.zMm - arc.zMm) * blendRate;
+  return IrisHeight(mix(arc.zMm, profile.zMm, blend), select(slope, 0.0, radiusMm < join));
 }
 
 // Where a ray in the aqueous (dir.z < 0) meets the iris front: the mean plane, then fixed-point
@@ -145,17 +197,17 @@ fn irisHit(origin: vec3<f32>, dir: vec3<f32>) -> vec3<f32> {
   var along = (IRIS_MEAN_Z - origin.z) / dir.z;
   for (var iteration = 1; iteration < IRIS_FIT_STEPS; iteration++) {
     let point = origin + dir * along;
-    along = (irisProfileAt(irisTableAt(max(length(point.xy), join))).x - origin.z) / dir.z;
+    along = (irisProfileAt(irisTableAt(max(length(point.xy), join))).zMm - origin.z) / dir.z;
   }
   let point = origin + dir * along;
-  along = (irisFront(length(point.xy)).x - origin.z) / dir.z;
+  along = (irisFront(length(point.xy)).zMm - origin.z) / dir.z;
   return origin + dir * along;
 }
 
 // The roll's inner wall as the hyperboloid that matches it to second order at its waist:
 // r² = w² + (w / tube)·(z - zc)², w the pupil's radius. Inside the tube's open side everywhere, so
 // it starts `rollHit`'s trace outside the tissue and close to it. Distance along `dir` from
-// `origin` (in the pupil's open space, above the margin) to where the ray enters it, or -1.
+// `origin` (in the pupil's open space, above the margin) to where the ray enters it.
 fn pupilWallHit(origin: vec3<f32>, dir: vec3<f32>) -> f32 {
   let waist = eye.pupil.x;
   let flare = waist / eye.irisMargin.y;
@@ -179,32 +231,32 @@ fn rollDistance(point: vec3<f32>) -> f32 {
   return length(vec2<f32>(length(point.xy) - rollCentreRadius(), point.z - eye.irisMargin.x)) - eye.irisMargin.y;
 }
 
-// Where a ray from the pupil's open space meets the roll: (distance along `dir`, how near it
-// came, 0 on a hit). Past `limitAlong` (the lens) it is not followed.
-fn rollHit(origin: vec3<f32>, dir: vec3<f32>, limitAlong: f32) -> vec2<f32> {
+// Where a ray from the pupil's open space meets the roll; past `limitAlong` (the lens) it is not
+// followed.
+fn rollHit(origin: vec3<f32>, dir: vec3<f32>, limitAlong: f32) -> RollHit {
   var along = pupilWallHit(origin, dir);
   if (along < 0.0 || along > limitAlong) {
-    return vec2<f32>(-1.0, 1e3);
+    return RollHit(-1.0, BEYOND_EYE_MM);
   }
-  var closest = 1e3;
+  var closest = BEYOND_EYE_MM;
   for (var step = 0; step < ROLL_TRACE_STEPS; step++) {
     let distance = rollDistance(origin + dir * along);
     if (distance < ROLL_HIT_MM) {
-      return vec2<f32>(along, 0.0);
+      return RollHit(along, 0.0);
     }
     closest = min(closest, distance);
     along += distance;
   }
-  return vec2<f32>(along, closest);
+  return RollHit(along, closest);
 }
 
 // The roll's unit normal at a point on it, out of the tissue.
 fn rollNormal(point: vec3<f32>) -> vec3<f32> {
   let radius = length(point.xy);
-  return normalize(vec3<f32>(point.xy * ((radius - rollCentreRadius()) / max(radius, 1e-4)), point.z - eye.irisMargin.x));
+  return normalize(vec3<f32>(point.xy * ((radius - rollCentreRadius()) / max(radius, ON_AXIS_MM)), point.z - eye.irisMargin.x));
 }
 
-// Distance along `dir` from `origin` (in front of it) to the lens front sphere, or -1 on a miss.
+// Distance along `dir` from `origin` (in front of it) to the lens front sphere.
 fn lensFrontHit(origin: vec3<f32>, dir: vec3<f32>) -> f32 {
   let fromCentre = origin - vec3<f32>(0.0, 0.0, eye.lensFront.x);
   let halfB = dot(fromCentre, dir);

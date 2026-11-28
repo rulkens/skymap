@@ -1,11 +1,9 @@
 // eyeBench/leader/vertex.wesl — a leader's line and its end dot as instanced quads over px.
 
+import package::eyeBench::leader::io::CASING_PX;
 import package::eyeBench::leader::io::LeaderUniforms;
 import package::eyeBench::leader::io::LeaderVsIn;
 import package::eyeBench::leader::io::LeaderVsOut;
-
-// Room around the ink for the dark casing and the edge fade.
-const CASING_PX: f32 = 1.5;
 
 @group(0) @binding(0) var<uniform> uniforms: LeaderUniforms;
 

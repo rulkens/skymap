@@ -1,0 +1,172 @@
+// eye/iris.wesl — the iris as the cornea fragment sees it through the aqueous, and what lies past
+// the front's join: the pupil margin's roll, the dark interior and the lens's dim mirror. The map's
+// rows run linearly in radius from the photo's pupil edge to its visible iris edge
+// (iris_unwrap.py), stretched here from the rest pupil to the model's root; its columns run
+// clockwise as photographed, hence the negated angle. Its alpha is the relief over the profile
+// (deriveIrisRelief.py; parity test): height = (alpha · 255 - ZERO) / 255 · RANGE.
+
+import package::eye::io::eye;
+import package::eye::light::diffuseIrradiance;
+import package::eye::light::glossyRadiance;
+import package::eye::optics::AQUEOUS_INDEX;
+import package::eye::optics::BEYOND_EYE_MM;
+import package::eye::optics::LENS_INDEX;
+import package::eye::optics::ON_AXIS_MM;
+import package::eye::optics::PUPIL_RADIUS_REST_MM;
+import package::eye::optics::fresnelDielectric;
+import package::eye::optics::irisFront;
+import package::eye::optics::irisRestRadius;
+import package::eye::optics::leaveCornea;
+import package::eye::optics::lensFrontHit;
+import package::eye::optics::lensFrontNormal;
+import package::eye::optics::rollHit;
+import package::eye::optics::rollJoinRadius;
+import package::eye::optics::rollNormal;
+import package::lib::analyticSphere::UvGradients;
+import package::lib::math::PI;
+import package::lib::math::TAU;
+
+@group(0) @binding(1) var irisMap: texture_2d<f32>;
+@group(0) @binding(2) var irisSampler: sampler;
+
+const IRIS_RELIEF_RANGE_MM: f32 = 0.34;
+const IRIS_RELIEF_ZERO: f32 = 128.0;
+// The parallax step divides by the ray's depth rate; this floor bounds the shift at grazing rays.
+const IRIS_PARALLAX_MIN_DEPTH_RATE: f32 = 0.4;
+// The step reads the relief over this many pixels' footprint (4 mips coarser; 0.06 mm radially
+// close up): a shift that follows every fibre would smear the photo into wobbling strokes, while
+// the crypts and the collarette, whose parallax shows, survive it.
+const IRIS_PARALLAX_BLUR: f32 = 16.0;
+// The photo already holds the shading of its own light on this relief, and the stroma is
+// translucent, so the relief tilts the shading normal by only this fraction of its slope.
+const IRIS_RELIEF_SHADING: f32 = 0.3;
+// Steeper relief than this is a derivative across a discontinuity, not the stroma; below the
+// floor a slope has no direction to clamp along.
+const IRIS_RELIEF_MAX_SLOPE: f32 = 1.5;
+const IRIS_RELIEF_FLAT_SLOPE: f32 = 1e-6;
+// A screen-to-iris Jacobian below this (mm² per px²) is a degenerate footprint: no relief.
+const IRIS_DEGENERATE_FOOTPRINT_MM2: f32 = 1e-12;
+// The relief and its parallax fade out over this many tube radii outward of the roll's join:
+// the roll itself is drawn smooth, its texture carried over from the front's.
+const IRIS_RELIEF_FADE_TUBES: f32 = 1.5;
+// How much of the dilated tissue's thickening (its area ratio) the relief takes up.
+const IRIS_RELIEF_BUNCHING: f32 = 0.5;
+// Past the texture lies the iris root, which the limbus also shades from the light.
+const IRIS_ROOT_SHADE_START_MM: f32 = 5.1;
+const IRIS_ROOT_SHADE_END_MM: f32 = 6.4;
+const IRIS_ROOT_SHADE: f32 = 0.3;
+const IRIS_WRAP = vec3<f32>(0.15);
+// Light reaching the iris crosses the tear film and both cornea surfaces.
+const CORNEA_TRANSMISSION: f32 = 0.96;
+// Seen through the pupil: the dark interior with a trace of red fundus glow.
+const PUPIL_RADIANCE = vec3<f32>(0.004, 0.0015, 0.0012);
+// The pupillary ruff, the pigment epithelium curling round the margin's back: near-black brown.
+const PUPIL_RUFF_ALBEDO = vec3<f32>(0.03, 0.018, 0.012);
+// Stroma gives way to ruff below the roll's waist, over this fraction of the tube radius.
+const PUPIL_RUFF_BLEND: f32 = 0.35;
+// The lens capsule is no optical mirror: its reflection (Purkinje III) is blurred this much (rad).
+const LENS_ROUGHNESS: f32 = 0.03;
+
+// The iris where the view ray meets its relief.
+struct IrisSample {
+  point: vec3<f32>,
+  radiusMm: f32,
+  texel: vec4<f32>,
+  // dz per mm in x and y, clamped to IRIS_RELIEF_MAX_SLOPE.
+  reliefSlope: vec2<f32>,
+  // Where the ray met the smooth profile, before the relief: what decides front or roll.
+  profileRadiusMm: f32,
+  // The profile hit's texture footprint: the parallax shift's own would blow up on steep relief.
+  gradients: UvGradients,
+};
+
+fn irisRelief(texel: vec4<f32>) -> f32 {
+  return (texel.a * 255.0 - IRIS_RELIEF_ZERO) * (IRIS_RELIEF_RANGE_MM / 255.0);
+}
+
+// The map's texel for a point of the iris whose tissue sat at `restMm` (`irisRestRadius`).
+fn irisTextureUv(point: vec3<f32>, restMm: f32) -> vec2<f32> {
+  let row = (restMm - PUPIL_RADIUS_REST_MM) / (eye.pupil.y - PUPIL_RADIUS_REST_MM);
+  return vec2<f32>(fract(-atan2(point.y, point.x) / TAU), clamp(row, 0.0, 1.0));
+}
+
+// The texture footprint at `uv`, the texel of `point`. Where u wraps from 1 to 0 its seam-free
+// twin `turn` stands in. Takes derivatives: call in uniform control flow.
+fn irisUvGradients(point: vec3<f32>, uv: vec2<f32>) -> UvGradients {
+  let turn = -atan2(point.y, point.x) / TAU;
+  let columnDx = select(dpdx(uv.x), dpdx(turn), abs(dpdx(turn)) < abs(dpdx(uv.x)));
+  let columnDy = select(dpdy(uv.x), dpdy(turn), abs(dpdy(turn)) < abs(dpdy(uv.x)));
+  return UvGradients(vec2<f32>(columnDx, dpdx(uv.y)), vec2<f32>(columnDy, dpdy(uv.y)));
+}
+
+// The iris along an aqueous ray `dir` that met the smooth profile at `profilePoint`. Parallax:
+// the relief there says how far back along the ray the raised surface meets it; colour and the
+// shading relief are read there. The relief fades to nothing at the roll's join and thickens
+// where a wide pupil bunches the tissue up. Takes derivatives: call in uniform control flow.
+fn irisSample(profilePoint: vec3<f32>, dir: vec3<f32>) -> IrisSample {
+  let profileRadius = length(profilePoint.xy);
+  let profileRest = irisRestRadius(profileRadius);
+  let profileUv = irisTextureUv(profilePoint, profileRest.radiusMm);
+  let gradients = irisUvGradients(profilePoint, profileUv);
+  let join = rollJoinRadius();
+  let reliefScale = smoothstep(join, join + IRIS_RELIEF_FADE_TUBES * eye.irisMargin.y, profileRadius)
+    * mix(1.0, profileRest.bunching, IRIS_RELIEF_BUNCHING);
+  let lift = reliefScale * irisRelief(textureSampleGrad(irisMap, irisSampler, profileUv,
+    gradients.ddx * IRIS_PARALLAX_BLUR, gradients.ddy * IRIS_PARALLAX_BLUR));
+  let point = profilePoint + dir * (lift / min(dir.z, -IRIS_PARALLAX_MIN_DEPTH_RATE));
+  let radius = length(point.xy);
+  let texel = textureSampleGrad(irisMap, irisSampler, irisTextureUv(point, irisRestRadius(radius).radiusMm),
+    gradients.ddx, gradients.ddy);
+  // The relief's slope from its screen derivatives, through the inverse of the screen-to-iris
+  // Jacobian.
+  let relief = reliefScale * irisRelief(texel);
+  let reliefDx = dpdxFine(relief);
+  let reliefDy = dpdyFine(relief);
+  let pointDx = dpdxFine(point.xy);
+  let pointDy = dpdyFine(point.xy);
+  let jacobian = pointDx.x * pointDy.y - pointDx.y * pointDy.x;
+  let degenerate = abs(jacobian) < IRIS_DEGENERATE_FOOTPRINT_MM2;
+  let rawSlope = vec2<f32>(reliefDx * pointDy.y - reliefDy * pointDx.y, reliefDy * pointDx.x - reliefDx * pointDy.x)
+    / select(jacobian, 1.0, degenerate);
+  let slope = select(rawSlope * min(1.0, IRIS_RELIEF_MAX_SLOPE / max(length(rawSlope), IRIS_RELIEF_FLAT_SLOPE)), vec2<f32>(0.0), degenerate);
+  return IrisSample(point, radius, texel, slope, profileRadius, gradients);
+}
+
+// The iris front's radiance, its photo lit on the profile's normal tilted by a share of the relief.
+fn irisRadiance(iris: IrisSample) -> vec3<f32> {
+  let profileSlope = irisFront(iris.radiusMm).slope * iris.point.xy / max(iris.radiusMm, ON_AXIS_MM);
+  let normal = normalize(vec3<f32>(-(profileSlope + IRIS_RELIEF_SHADING * iris.reliefSlope), 1.0));
+  let rootShade = mix(1.0, IRIS_ROOT_SHADE, smoothstep(IRIS_ROOT_SHADE_START_MM, IRIS_ROOT_SHADE_END_MM, iris.radiusMm));
+  return iris.texel.rgb / PI * diffuseIrradiance(iris.point, normal, IRIS_WRAP) * (CORNEA_TRANSMISSION * rootShade);
+}
+
+// What a ray past the front's join meets (`origin` on the join's height, inside it): the
+// margin's roll if it gets there before the lens, else the dark interior and the lens front's dim
+// mirror of the windows. `footprintMm` softens the roll's silhouette over a pixel; the texture
+// gradients are the front's, so the roll's read is as sharp as the front's where they meet.
+fn rimRadiance(origin: vec3<f32>, dir: vec3<f32>, footprintMm: f32, gradients: UvGradients) -> vec3<f32> {
+  let lensAlong = lensFrontHit(origin, dir);
+  let lensPoint = origin + dir * lensAlong;
+  let lensNormal = lensFrontNormal(lensPoint);
+  let mirrored = reflect(dir, lensNormal);
+  let lensReflectance = fresnelDielectric(max(dot(-dir, lensNormal), 0.0), LENS_INDEX / AQUEOUS_INDEX);
+  let outward = leaveCornea(lensPoint, mirrored);
+  let purkinje = select(vec3<f32>(0.0), glossyRadiance(lensPoint, outward, LENS_ROUGHNESS), dot(outward, outward) > 0.5);
+  let interior = PUPIL_RADIANCE + (lensReflectance * CORNEA_TRANSMISSION) * purkinje;
+
+  let lensLimit = select(BEYOND_EYE_MM, lensAlong + footprintMm, lensAlong > 0.0);
+  let roll = rollHit(origin, dir, lensLimit);
+  let rollCover = select(0.0, saturate(1.0 - roll.missMm / footprintMm) * saturate((lensLimit - roll.along) / footprintMm - 0.5), roll.along >= 0.0);
+  if (rollCover <= 0.0) {
+    return interior;
+  }
+  let rollPoint = origin + dir * roll.along;
+  // The photo saw the roll from the front, so the roll reads the texture by its own radius, as
+  // the front does: continuous over the join, stretched only at the waist where the ruff starts.
+  let stroma = textureSampleGrad(irisMap, irisSampler,
+    irisTextureUv(rollPoint, irisRestRadius(length(rollPoint.xy)).radiusMm), gradients.ddx, gradients.ddy).rgb;
+  let downRoll = (rollPoint.z - eye.irisMargin.x) / eye.irisMargin.y;
+  let rollAlbedo = mix(PUPIL_RUFF_ALBEDO, stroma, smoothstep(-PUPIL_RUFF_BLEND, 0.0, downRoll));
+  let rollRadiance = rollAlbedo / PI * diffuseIrradiance(rollPoint, rollNormal(rollPoint), IRIS_WRAP) * CORNEA_TRANSMISSION;
+  return mix(interior, rollRadiance, rollCover);
+}
