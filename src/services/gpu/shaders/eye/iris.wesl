@@ -1,5 +1,6 @@
-// eye/iris.wesl — the iris as the cornea fragment sees it through the aqueous, and what lies past
-// the front's join: the pupil margin's roll, the dark interior and the lens's dim mirror. The map's
+// eye/iris.wesl — the iris as the cornea fragment sees it through the aqueous (the iris mesh too,
+// irisFragment.wesl, by the same reads), and what lies past the front's join: the pupil margin's
+// roll, the dark interior and the lens's dim mirror. The map's
 // rows run linearly in radius from the photo's pupil edge to its visible iris edge
 // (iris_unwrap.py), stretched here from the rest pupil to the model's root; its columns run
 // clockwise as photographed, hence the negated angle. Its alpha is the relief over the profile
@@ -27,6 +28,7 @@ import package::eye::optics::rollRestRadius;
 import package::lib::analyticSphere::UvGradients;
 import package::lib::math::PI;
 import package::lib::math::TAU;
+import package::lib::util::hash21Hq;
 
 @group(0) @binding(1) var irisMap: texture_2d<f32>;
 @group(0) @binding(2) var irisSampler: sampler;
@@ -71,6 +73,13 @@ const PUPIL_RADIANCE = vec3<f32>(0.004, 0.0015, 0.0012);
 const PUPIL_RUFF_ALBEDO = vec3<f32>(0.03, 0.018, 0.012);
 const PUPIL_RUFF_ONSET_TURN: f32 = radians(25.0);
 const PUPIL_RUFF_FEATHER_MM: f32 = 0.02;
+// Its front edge is crenellated [S: the "crenated" pupillary ruff]: beads 0.09 mm apart at the rest
+// pupil [M], each reaching up to this much further forward round the roll at its middle, by a
+// hash [M], fading to their mean once a bead spans under 8 px, before it reads as a comb.
+const PUPIL_RUFF_BEADS: f32 = 140.0;
+const PUPIL_RUFF_BEAD_TURN: f32 = radians(20.0);
+const PUPIL_RUFF_BEAD_MEAN: f32 = 0.5;
+const PUPIL_RUFF_PX_PER_BEAD: f32 = 8.0;
 // The lens capsule is no optical mirror: its reflection (Purkinje III) is blurred this much (rad).
 const LENS_ROUGHNESS: f32 = 0.03;
 
@@ -143,8 +152,13 @@ fn irisSample(profilePoint: vec3<f32>, dir: vec3<f32>) -> IrisSample {
 fn irisRadiance(iris: IrisSample) -> vec3<f32> {
   let profileSlope = irisFront(iris.radiusMm).slope * iris.point.xy / max(iris.radiusMm, ON_AXIS_MM);
   let normal = normalize(vec3<f32>(-(profileSlope + IRIS_RELIEF_SHADING * iris.reliefSlope), 1.0));
-  let rootShade = mix(1.0, IRIS_ROOT_SHADE, smoothstep(IRIS_ROOT_SHADE_START_MM, IRIS_ROOT_SHADE_END_MM, iris.radiusMm));
-  return iris.texel.rgb / PI * diffuseIrradiance(iris.point, normal, IRIS_WRAP) * (CORNEA_TRANSMISSION * rootShade);
+  return iris.texel.rgb / PI * diffuseIrradiance(iris.point, normal, IRIS_WRAP)
+    * (CORNEA_TRANSMISSION * irisRootShade(iris.radiusMm));
+}
+
+// The root's darkening, past the photo's edge, at current radius `radiusMm`.
+fn irisRootShade(radiusMm: f32) -> f32 {
+  return mix(1.0, IRIS_ROOT_SHADE, smoothstep(IRIS_ROOT_SHADE_START_MM, IRIS_ROOT_SHADE_END_MM, radiusMm));
 }
 
 // What a ray past the front's join meets (`origin` on the join's height, inside it): the
@@ -174,11 +188,16 @@ fn rimRadiance(origin: vec3<f32>, dir: vec3<f32>, footprintMm: f32, gradients: U
 }
 
 // The roll's albedo at `point` on it, seen from any side: the photo carried round from the join
-// by arc length, giving way to the ruff. One iris read.
+// by arc length, giving way to the ruff. One iris read, one hash.
 fn rollAlbedo(point: vec3<f32>, gradients: UvGradients) -> vec3<f32> {
   let arcMm = rollArcMm(point);
   let stroma = textureSampleGrad(irisMap, irisSampler, irisTextureUv(point, rollRestRadius(arcMm)),
     gradients.ddx, gradients.ddy).rgb;
-  let pastOnsetMm = arcMm - PUPIL_RUFF_ONSET_TURN * eye.irisMargin.y;
+  let beadTurn = atan2(point.y, point.x) / TAU * PUPIL_RUFF_BEADS;
+  let beadAt = 2.0 * fract(beadTurn) - 1.0;
+  let beadReach = 0.5 + 0.5 * hash21Hq(vec2<f32>(floor(beadTurn) + 0.5 * PUPIL_RUFF_BEADS, 3.0));
+  let beadsPerPx = PUPIL_RUFF_BEADS * max(abs(gradients.ddx.x), abs(gradients.ddy.x));
+  let bead = mix(PUPIL_RUFF_BEAD_MEAN, (1.0 - beadAt * beadAt) * beadReach, saturate(1.0 / (PUPIL_RUFF_PX_PER_BEAD * beadsPerPx) - 1.0));
+  let pastOnsetMm = arcMm - (PUPIL_RUFF_ONSET_TURN - PUPIL_RUFF_BEAD_TURN * bead) * eye.irisMargin.y;
   return mix(stroma, PUPIL_RUFF_ALBEDO, smoothstep(-PUPIL_RUFF_FEATHER_MM, PUPIL_RUFF_FEATHER_MM, pastOnsetMm));
 }

@@ -150,7 +150,8 @@ export const DATA_FAMILIES: readonly DataFamily[] = [
   {
     label: 'eye-map',
     dir: 'eye',
-    fileName: /^(?:iris-polar-relief|sclera-disc|retina-material|retina-relief|tissue-map)\.png$/,
+    fileName:
+      /^(?:iris-polar-relief|sclera-disc|nerve-sheath|retina-material|retina-relief|tissue-map)\.png$/,
     transport: 'wrangler',
     // PNG: already deflated.
     gzipOnWire: false,
@@ -159,7 +160,7 @@ export const DATA_FAMILIES: readonly DataFamily[] = [
     // The retina maps' decode constants, written beside them.
     label: 'eye-map-sidecar',
     dir: 'eye',
-    fileName: /^retina-(?:material|oct)\.json$/,
+    fileName: /^(?:retina-material|retina-oct|nerve-sheath)\.json$/,
     transport: 'wrangler',
     // A few kB at most.
     gzipOnWire: false,

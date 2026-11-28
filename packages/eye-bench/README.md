@@ -22,7 +22,7 @@ shell, RTK slices, sagas, props-only components under `containers/`.
   plain two-sided colours, seen only through a cut), Cut (one plane: `cut=x|y|z`, `cutmm=<mm from the eye centre>`,
   `cutflip=1` keeps the other half, `cutedge=crisp|rounded|ghost` the edge: a knife edge, a rounded lip
   or a dithered fade past the plane; the shaders discard the removed half and draw the back faces
-  as a dark inner wall), Lighting (the analytic windows or one of
+  as a dark inner wall, clear glass on the cornea), Lighting (the analytic windows or one of
   the HDR environments, `env=<id>`, and its turn about the eye's vertical, `envrot=<deg>`; an
   environment loads when chosen), Camera (reset), Passes (GPU ms of the eye
   and present passes where the device has `timestamp-query`, frame ms, fps, render size).

@@ -29,6 +29,14 @@ export const EYE_SUB_LAYERS = [
     nodes: [EYE_GLB_NODES.retina],
   },
   {
+    // Not from the model: the OCT scan's boundaries round the fovea (createRetinaLayersDraw).
+    id: 'retinaLayers',
+    label: 'Retina layers (OCT)',
+    urlKey: 'retinaLayers',
+    default: false,
+    nodes: [],
+  },
+  {
     id: 'ciliary',
     label: 'Ciliary body',
     urlKey: 'ciliary',

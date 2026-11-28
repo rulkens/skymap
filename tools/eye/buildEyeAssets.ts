@@ -5,6 +5,7 @@
  *   eye/whole-eye.glb          the GLB, copied: the renderer parses glTF itself
  *   eye/iris-polar-relief.png  lossless re-encode, alpha (relief) verified bit-exact
  *   eye/sclera-disc.png        same
+ *   eye/nerve-sheath.png, .json  same, and its chart copied
  *   eye/retina-*.png, .json    the retina material maps halved, plus their decode (bakeRetinaAssets)
  *   eye/tissue-map.png         lossless re-encode, all four channels data, verified bit-exact
  *   eye/retina-oct*            the OCT's layer depths, flattened volume mips and sidecar (bakeRetinaOct)
@@ -61,6 +62,8 @@ export async function buildEyeAssets(dataDir: string): Promise<void> {
     await encodeRgbaPngLossless(rawDataPath('eye.irisRelief')),
   );
   write(outDir, 'sclera-disc.png', await encodeRgbaPngLossless(rawDataPath('eye.scleraDisc')));
+  write(outDir, 'nerve-sheath.png', await encodeRgbaPngLossless(rawDataPath('eye.nerveSheath')));
+  copy(outDir, 'nerve-sheath.json', rawDataPath('eye.nerveSheathChart'));
   for (const [name, bytes] of Object.entries(await bakeRetinaAssets())) write(outDir, name, bytes);
   write(outDir, 'tissue-map.png', await encodeRgbaPngLossless(rawDataPath('eye.tissueMap')));
   const oct = await bakeRetinaOct();

@@ -10,5 +10,7 @@ export type EyeSubLayerDraw = {
   /** Its pipelines blend (`EyePipelineVariant.blended`): recorded after every opaque draw and the
    * cut face, so what it covers is already there. */
   readonly blended?: boolean;
+  /** True while a file its draws asked for is still on its way (the shot hook waits on it). */
+  readonly loading?: () => boolean;
   readonly destroy: () => void;
 };

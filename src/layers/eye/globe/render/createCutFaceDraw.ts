@@ -3,11 +3,13 @@
  * meridian tissue map (shaders/eye/cutFaceFragment.wesl). Its own bind group 1 holds the map, its
  * sampler and the per-tissue look table; group 0 is the eye's. The map's bytes are ids and signed
  * distances, so the texture is plain unorm with no mips: one level, linear only for the distance.
+ * Two pipelines over one fragment (`CLEAR_PASS`): the solid tissues opaque, the clear ones blended.
  */
 
 import vertexCode from '../../../../services/gpu/shaders/eye/vertexCutFace.wesl?static';
 import fragmentCode from '../../../../services/gpu/shaders/eye/cutFaceFragment.wesl?static';
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { PREMULTIPLIED_OVER_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import type { EyeCutFaceDraw } from '../@types/cutFace/EyeCutFaceDraw';
 import type { EyeRendererOptions } from '../@types/EyeRendererOptions';
@@ -30,29 +32,35 @@ export function createCutFaceDraw(
       { binding: 2, visibility: GPUShaderStage.FRAGMENT, buffer: {} },
     ],
   });
-  const pipeline = device.createRenderPipeline({
-    label: 'eye-cut-face',
-    layout: device.createPipelineLayout({
-      label: 'eye-cut-face-pipeline-layout',
-      bindGroupLayouts: [eyeBindGroupLayout, layout],
-    }),
-    vertex: {
-      module: createShaderModuleWithDevLog(device, vertexCode, 'eye-cut-face-vertex'),
-      entryPoint: 'vs',
-    },
-    fragment: {
-      module: createShaderModuleWithDevLog(device, fragmentCode, 'eye-cut-face'),
-      entryPoint: 'fs',
-      targets: [{ format: options.colorFormat }],
-    },
-    primitive: { topology: 'triangle-list', cullMode: 'none' },
-    depthStencil: {
-      format: options.depthFormat,
-      depthWriteEnabled: true,
-      depthCompare: resolveDepthCompare('nearer', options.reversedZ),
-    },
-    multisample: { count: options.sampleCount },
+  const pipelineLayout = device.createPipelineLayout({
+    label: 'eye-cut-face-pipeline-layout',
+    bindGroupLayouts: [eyeBindGroupLayout, layout],
   });
+  const vertexModule = createShaderModuleWithDevLog(device, vertexCode, 'eye-cut-face-vertex');
+  const fragmentModule = createShaderModuleWithDevLog(device, fragmentCode, 'eye-cut-face');
+  const pipelineFor = (clear: boolean): GPURenderPipeline =>
+    device.createRenderPipeline({
+      label: clear ? 'eye-cut-face-clear' : 'eye-cut-face',
+      layout: pipelineLayout,
+      vertex: { module: vertexModule, entryPoint: 'vs' },
+      fragment: {
+        module: fragmentModule,
+        entryPoint: 'fs',
+        constants: { CLEAR_PASS: clear ? 1 : 0 },
+        targets: [
+          { format: options.colorFormat, ...(clear && { blend: PREMULTIPLIED_OVER_BLEND }) },
+        ],
+      },
+      primitive: { topology: 'triangle-list', cullMode: 'none' },
+      depthStencil: {
+        format: options.depthFormat,
+        depthWriteEnabled: !clear,
+        depthCompare: resolveDepthCompare('nearer', options.reversedZ),
+      },
+      multisample: { count: options.sampleCount },
+    });
+  const opaquePipeline = pipelineFor(false);
+  const clearPipeline = pipelineFor(true);
   const texture = device.createTexture({
     label: 'eye-tissue-map',
     size: [tissueMap.width, tissueMap.height],
@@ -90,13 +98,18 @@ export function createCutFaceDraw(
   });
 
   return {
-    draw(pass, subLayers) {
+    drawOpaque(pass, subLayers) {
       EYE_TISSUES.forEach(({ albedo, subLayer }, id) => {
         const shown = albedo !== null && subLayer !== null && subLayers[subLayer];
         looks.set([...(albedo ?? [0, 0, 0]), shown ? 1 : 0], id * FLOATS_PER_TISSUE);
       });
       device.queue.writeBuffer(looksBuffer, 0, looks);
-      pass.setPipeline(pipeline);
+      pass.setPipeline(opaquePipeline);
+      pass.setBindGroup(1, bindGroup);
+      pass.draw(QUAD_VERTICES);
+    },
+    drawClear(pass) {
+      pass.setPipeline(clearPipeline);
       pass.setBindGroup(1, bindGroup);
       pass.draw(QUAD_VERTICES);
     },

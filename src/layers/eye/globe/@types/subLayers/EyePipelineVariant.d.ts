@@ -1,8 +1,15 @@
 /** How an eye pipeline departs from the opaque default (`EyeSubLayerContext.pipeline`). */
 export type EyePipelineVariant = {
-  /** A third vertex buffer at location 2, one vec3 per vertex (shaders/eye/vertexFibre.wesl). */
+  /** A third vertex buffer at location 2, one vec3 per vertex: a muscle's fibre frame
+   * (shaders/eye/vertexFibre.wesl) or the ciliary processes' coordinates (vertexCiliary.wesl). */
   readonly fibres?: boolean;
+  /** With `fibres`, a fourth at location 3, one f32 per vertex: a muscle's melt into the sclera
+   * (`tendonMelt`). */
+  readonly melt?: boolean;
   /** Premultiplied-alpha blending over what is drawn, depth tested but not written; for a draw
    * marked `blended`, which the renderer records after every opaque draw. */
   readonly blended?: boolean;
+  /** The sub-layer's own bind group at group 1, beside the shared group 0; the sub-layer sets it
+   * before each draw. */
+  readonly ownGroup?: GPUBindGroupLayout;
 };

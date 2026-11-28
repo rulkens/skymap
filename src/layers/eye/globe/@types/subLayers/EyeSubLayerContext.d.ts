@@ -1,7 +1,9 @@
 import type { EyeGeometry } from '../geometry/EyeGeometry';
 import type { EyeGpuMesh } from '../EyeGpuMesh';
 import type { EyeMeshPart } from '../geometry/EyeMeshPart';
+import type { EyeNerveSheathChart } from '../EyeNerveSheathChart';
 import type { EyeRetinaMaterial } from '../EyeRetinaMaterial';
+import type { EyeRetinaOctLayers } from '../retinaOct/EyeRetinaOctLayers';
 import type { EyePipelineVariant } from './EyePipelineVariant';
 
 /** What `createEyeRenderer` hands each sub-layer's factory. The renderer binds group 0 (the eye
@@ -12,6 +14,10 @@ export type EyeSubLayerContext = {
   readonly geometry: EyeGeometry;
   /** The retina maps' decode and projection, for the retina's pipeline `override`s. */
   readonly retinaMaterial: EyeRetinaMaterial;
+  /** The retina's OCT boundary maps, for the retina layers' mesh. */
+  readonly retinaOct: EyeRetinaOctLayers;
+  /** The nerve sheath map's chart, for the sheath's pipeline `override`s. */
+  readonly nerveSheathChart: EyeNerveSheathChart;
   /** An opaque pipeline over the shared bind group layout and vertex stage (or `ownVertexCode`'s,
    * same buffers and varyings); `constants` fills the fragment's `override`s; `cullMode` 'none'
    * draws both faces (default 'back'); `variant` adds a fibre buffer or blending. */

@@ -1,78 +1,86 @@
-// eye/nerveSheathFragment.wesl — the optic nerve's dural sheath: off-white, matte and fibrous,
-// fibres running along the nerve and a few fine vessels on it; at its foot it turns into the
-// sclera's own shading, so the graft shows no seam. The nerve runs about radially from the globe
-// centre toward its cut end (`NERVE_CUT_*`, from the mesh), so "along" is the distance past the
-// globe and the fibres are noise over the cross-section plane: constant along the axis, streaks.
+// eye/nerveSheathFragment.wesl — the optic nerve's dural sheath: one read of its map (grown with
+// the sclera's by growScleraVessels.py: fibres along the nerve, the posterior ciliary arteries),
+// encoded as the sclera map is and shaded as the sclera is: the dura is the same collagen and runs
+// into it. The map carries the sclera's white and vessels on over the foot, so the seam shows
+// nothing. Its chart (nerveSheathChart.py; eye_reference.py builds the same) is a function of
+// position: u = angle round a straight axis inside the nerve / 2 pi + 0.5, v from t - rho, the
+// distance along that axis less the distance off it, so it runs on over the foot onto the globe.
+// Up the nerve the tear film's sheen gives way to the dura's matte, ramped by the distance from
+// the globe centre, so the foot shows no seam.
 
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
+import package::eye::iris::irisSampler;
 import package::eye::light::EYE_CENTRE_MM;
-import package::eye::light::GLOBE_RADIUS_MM;
-import package::eye::sclera::scleraMap;
-import package::eye::sclera::scleraMapUv;
-import package::eye::sclera::scleraRadiance;
-import package::eye::sclera::scleraSampler;
-import package::eye::tissue::Tissue;
-import package::eye::tissue::detailFade;
-import package::eye::tissue::tissueRadiance;
-import package::eye::tissue::tissueRelief;
-import package::eye::tissue::valueNoise;
+import package::eye::light::scleraDiffuse;
+import package::eye::sclera::ROUGHNESS_PER_SPREAD;
+import package::eye::sclera::scleraReliefNormal;
+import package::eye::sclera::scleraSheen;
+import package::eye::sclera::tearFilm;
+import package::lib::math::TAU;
 
-// Set per pipeline (`createEyeballDraw`): the centroid of the nerve's cut end, eye mm.
-override NERVE_CUT_X: f32 = 0.0;
-override NERVE_CUT_Y: f32 = 0.0;
-override NERVE_CUT_Z: f32 = -40.0;
+@group(0) @binding(10) var nerveSheathMap: texture_2d<f32>;
 
-// Linear albedo: dura mater, off-white [M]; its fine vessels a dark venous red [M].
-const DURA_ALBEDO = vec3<f32>(0.50, 0.46, 0.40);
-const VESSEL_ALBEDO = vec3<f32>(0.28, 0.05, 0.04);
-// Collagen fibre bundles ~0.12 mm across [M], drifting over ~5 mm along.
-const FIBRE_MM: f32 = 0.12;
-const FIBRE_DRIFT_MM: f32 = 5.0;
-const FIBRE_RELIEF_MM: f32 = 0.012;
-// Vessels: contours of a noise ~1.5 mm across, ~40 um wide [M], kept where a coarser noise is high.
-const VESSEL_SPACING_MM: f32 = 1.5;
-const VESSEL_MEANDER_MM: f32 = 7.0;
-const VESSEL_WIDTH_MM: f32 = 0.04;
-const VESSEL_PATCH_MM: f32 = 3.0;
-const VESSEL_SHARE: f32 = 0.8;
-// Sheath to sclera from 0.3 to 2 mm past the globe's surface.
-const FOOT_BLEND_MM = vec2<f32>(2.0, 0.3);
-const NO_PERIOD: f32 = 65536.0;
-const WORLD_UP = vec3<f32>(0.0, 1.0, 0.0);
+// The chart, from eye/nerve-sheath.json (`nerveSheathChartConstants`), eye mm.
+override SHEATH_ORIGIN_X: f32 = 0.0;
+override SHEATH_ORIGIN_Y: f32 = 0.0;
+override SHEATH_ORIGIN_Z: f32 = -24.0;
+override SHEATH_AXIS_X: f32 = 0.0;
+override SHEATH_AXIS_Y: f32 = 0.0;
+override SHEATH_AXIS_Z: f32 = -1.0;
+override SHEATH_REF_X: f32 = 1.0;
+override SHEATH_REF_Y: f32 = 0.0;
+override SHEATH_REF_Z: f32 = 0.0;
+override SHEATH_V_MIN: f32 = -10.0;
+override SHEATH_V_MAX: f32 = 25.0;
+// Alpha decodes to relief as alpha * range: wider than the sclera's, so the arteries stay round.
+override SHEATH_RELIEF_RANGE_MM: f32 = 0.06;
+// The sclera's film blur to the dura's (rad) over this distance from the globe centre (mm).
+override SHEATH_DRY_FROM_MM: f32 = 12.7;
+override SHEATH_DRY_TO_MM: f32 = 15.0;
+override DURA_BLUR: f32 = 0.2;
+
+fn sheathMapUv(point: vec3<f32>) -> vec2<f32> {
+  let axis = vec3<f32>(SHEATH_AXIS_X, SHEATH_AXIS_Y, SHEATH_AXIS_Z);
+  let reference = vec3<f32>(SHEATH_REF_X, SHEATH_REF_Y, SHEATH_REF_Z);
+  let fromOrigin = point - vec3<f32>(SHEATH_ORIGIN_X, SHEATH_ORIGIN_Y, SHEATH_ORIGIN_Z);
+  let along = dot(fromOrigin, axis);
+  let off = fromOrigin - along * axis;
+  let angle = atan2(dot(off, cross(axis, reference)), dot(off, reference));
+  return vec2<f32>(angle / TAU + 0.5, (along - length(off) - SHEATH_V_MIN) / (SHEATH_V_MAX - SHEATH_V_MIN));
+}
+
+// u's screen derivative, taken from u + 0.5 where u jumps at the seam (u = 0 = 1, the
+// temporal side), so the mip there is the neighbours', not the smallest.
+fn seamless(slope: f32, slopeTurned: f32) -> f32 {
+  return select(slope, slopeTurned, abs(slopeTurned) < abs(slope));
+}
 
 @fragment
 fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   if (cutAway(in.positionMm, in.clip.xy)) {
     discard;
   }
-  let point = in.positionMm;
-  let normal = cutBevel(point, normalize(in.normal));
-  let view = normalize(point - eye.cameraPosMm);
-  let axis = normalize(vec3<f32>(NERVE_CUT_X, NERVE_CUT_Y, NERVE_CUT_Z) - EYE_CENTRE_MM);
-  let side = normalize(cross(axis, WORLD_UP));
-  let fromCentre = point - EYE_CENTRE_MM;
-  let section = vec2<f32>(dot(fromCentre, side), dot(fromCentre, cross(side, axis)));
-  let alongMm = length(fromCentre) - GLOBE_RADIUS_MM;
-  let footprintMm = length(abs(dpdxFine(point)) + abs(dpdyFine(point)));
-
-  let fibreFade = detailFade(FIBRE_MM, footprintMm);
-  let fibres = valueNoise(section / FIBRE_MM + vec2<f32>(0.0, alongMm / FIBRE_DRIFT_MM), NO_PERIOD);
-  let relief = tissueRelief(point, normal, FIBRE_RELIEF_MM * fibres * fibreFade);
-  let spread = length(fwidth(relief));
-  let vesselField = valueNoise(section / VESSEL_SPACING_MM + vec2<f32>(alongMm / VESSEL_MEANDER_MM, 3.7), NO_PERIOD);
-  let vesselHalfWidth = 0.5 * VESSEL_WIDTH_MM / VESSEL_SPACING_MM;
-  let onVessel = 1.0 - smoothstep(vesselHalfWidth, vesselHalfWidth + fwidth(vesselField), abs(vesselField - 0.5));
-  let scleraTexel = textureSample(scleraMap, scleraSampler, scleraMapUv(point));
-
-  let patches = smoothstep(0.45, 0.6, valueNoise(section / VESSEL_PATCH_MM + vec2<f32>(alongMm / VESSEL_PATCH_MM, 9.1), NO_PERIOD));
-  let vessel = VESSEL_SHARE * onVessel * patches * min(1.0, VESSEL_WIDTH_MM / footprintMm);
-  let albedo = mix(DURA_ALBEDO * (0.88 + 0.24 * fibres * fibreFade), VESSEL_ALBEDO, vessel);
-  let fibreDir = axis - normal * dot(axis, normal);
-  let tissue = Tissue(albedo, 0.35, 0.03, 0.2, 0.4, select(side, normalize(fibreDir), length(fibreDir) > 1e-4));
-  let radiance = tissueRadiance(point, normal, relief, view, tissue, spread);
-  let onGlobe = scleraRadiance(point, normal, normal, view, scleraTexel, footprintMm, spread);
-  return vec4<f32>(mix(radiance, onGlobe, smoothstep(FOOT_BLEND_MM.x, FOOT_BLEND_MM.y, alongMm)), 1.0);
+  let normal = cutBevel(in.positionMm, normalize(in.normal));
+  let view = normalize(in.positionMm - eye.cameraPosMm);
+  let uv = sheathMapUv(in.positionMm);
+  let turned = fract(uv.x + 0.5);
+  let uvDx = vec2<f32>(seamless(dpdxFine(uv.x), dpdxFine(turned)), dpdxFine(uv.y));
+  let uvDy = vec2<f32>(seamless(dpdyFine(uv.x), dpdyFine(turned)), dpdyFine(uv.y));
+  // The iris sampler: u wraps, v clamps, as this map needs.
+  let texel = textureSampleGrad(nerveSheathMap, irisSampler, uv, uvDx, uvDy);
+  let pointDx = dpdxFine(in.positionMm);
+  let pointDy = dpdyFine(in.positionMm);
+  let height = texel.a * SHEATH_RELIEF_RANGE_MM;
+  let relief = scleraReliefNormal(normal, pointDx, pointDy, dpdxFine(height), dpdyFine(height));
+  let footprintMm = length(abs(pointDx) + abs(pointDy));
+  // scleraRadiance, its film drying: the blur widens to the dura's and the waves still.
+  let film = tearFilm(in.positionMm, relief, footprintMm);
+  let dry = smoothstep(SHEATH_DRY_FROM_MM, SHEATH_DRY_TO_MM, length(in.positionMm - EYE_CENTRE_MM));
+  let blur = mix(film.blur, DURA_BLUR, dry);
+  let widened = length(fwidth(relief)) * ROUGHNESS_PER_SPREAD;
+  let sheen = scleraSheen(in.positionMm, normalize(mix(film.normal, relief, dry)), view, sqrt(blur * blur + widened * widened));
+  return vec4<f32>(scleraDiffuse(in.positionMm, normal, relief, texel.rgb) + sheen, 1.0);
 }

@@ -14,10 +14,15 @@ export function installShotHook(resources: EyeBenchResources, store: EyeBenchSto
       void nextFrame().then(resolve);
     });
   });
+  // A sub-layer switched on by the link fetches its files on its first draw (the retina OCT).
+  const untilLoaded = async (): Promise<void> => {
+    while (resources.gpu?.renderer.loading()) await nextFrame();
+    await nextFrame();
+  };
   (window as EyeBenchWindow).__skymap = {
     ready,
     nextFrame,
-    settled: () => ready.then(nextFrame).then(nextFrame),
+    settled: () => ready.then(nextFrame).then(nextFrame).then(untilLoaded),
     unsettled: () => {
       const { status, error } = store.getState().load;
       if (status === 'ready') return [];

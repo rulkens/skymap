@@ -25,6 +25,8 @@ const assets = () => ({
   maps: { iris: { close: vi.fn() }, sclera: { close: vi.fn() } },
   retinaMaterial: { marker: 'retina material' },
   blueNoiseMask: new ArrayBuffer(1),
+  retinaOct: { marker: 'retina oct' },
+  nerveSheathChart: { marker: 'nerve sheath chart' },
 });
 
 beforeEach(() => {
@@ -52,6 +54,8 @@ describe('createEyeSlot', () => {
       fetched.maps,
       fetched.retinaMaterial,
       fetched.blueNoiseMask,
+      fetched.retinaOct,
+      fetched.nerveSheathChart,
     );
     expect(eye.renderer()).toBe(renderer);
     expect(eye.slot.current()).toBe(fetched);

@@ -7,6 +7,7 @@ export const EYE_MODEL_FILE = 'eye/whole-eye.glb';
 export const EYE_MAP_FILES = {
   iris: 'eye/iris-polar-relief.png',
   sclera: 'eye/sclera-disc.png',
+  nerveSheath: 'eye/nerve-sheath.png',
   retinaMaterial: 'eye/retina-material.png',
   retinaRelief: 'eye/retina-relief.png',
   tissue: 'eye/tissue-map.png',
@@ -14,5 +15,11 @@ export const EYE_MAP_FILES = {
 
 /** The retina maps' decode constants and projection (`EyeRetinaMaterial`). */
 export const EYE_RETINA_MATERIAL_FILE = 'eye/retina-material.json';
+
+/** The nerve sheath map's chart (`EyeNerveSheathChart`). */
+export const EYE_NERVE_SHEATH_CHART_FILE = 'eye/nerve-sheath.json';
+
+/** The retina's OCT sidecar (`EyeRetinaOct`); its boundary maps are the file it names beside it. */
+export const EYE_RETINA_OCT_FILE = 'eye/retina-oct.json';
 
 export const EYE_ENVIRONMENT_DIR = 'eye/env';

@@ -14,6 +14,8 @@ import package::eye::tissue::valueNoise;
 
 // Linear albedo, a little greyer than tendon [M].
 const PULLEY_ALBEDO = vec3<f32>(0.58, 0.55, 0.49);
+// Lobe (rad), F0, film, anisotropy: a tight lobe and a wet film [M].
+const PULLEY_SURFACE = vec4<f32>(0.14, 0.03, 0.4, 0.0);
 // Streaks ~0.1 mm across and ~1 mm long [M], along an arbitrary fixed axis.
 const STREAK_ACROSS_MM: f32 = 0.1;
 const STREAK_ALONG_MM: f32 = 1.0;
@@ -35,7 +37,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let fade = detailFade(STREAK_ACROSS_MM, footprintMm);
   let streak = valueNoise(vec2<f32>(dot(point, STREAK_SIDE) / STREAK_ACROSS_MM, dot(point, STREAK_AXIS) / STREAK_ALONG_MM), NO_PERIOD);
   let relief = tissueRelief(point, normal, STREAK_RELIEF_MM * streak * fade);
-  let tissue = Tissue(PULLEY_ALBEDO * (1.0 - 0.1 * streak * fade), 0.14, 0.03, 0.4, 0.0, normal);
+  let tissue = Tissue(PULLEY_ALBEDO * (1.0 - 0.1 * streak * fade), PULLEY_SURFACE.x, PULLEY_SURFACE.y, PULLEY_SURFACE.z, PULLEY_SURFACE.w, normal);
   let radiance = tissueRadiance(point, normal, relief, view, tissue, length(fwidth(relief)));
   return vec4<f32>(radiance, 1.0);
 }

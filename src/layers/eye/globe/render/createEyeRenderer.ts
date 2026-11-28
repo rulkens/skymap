@@ -21,9 +21,11 @@ import type { EyeGeometry } from '../@types/geometry/EyeGeometry';
 import type { EyeGpuMesh } from '../@types/EyeGpuMesh';
 import type { EyeMaps } from '../@types/EyeMaps';
 import type { EyeMeshPart } from '../@types/geometry/EyeMeshPart';
+import type { EyeNerveSheathChart } from '../@types/EyeNerveSheathChart';
 import type { EyeRenderer } from '../@types/EyeRenderer';
 import type { EyeRendererOptions } from '../@types/EyeRendererOptions';
 import type { EyeRetinaMaterial } from '../@types/EyeRetinaMaterial';
+import type { EyeRetinaOctLayers } from '../@types/retinaOct/EyeRetinaOctLayers';
 import type { EyeSubLayerFactory } from '../@types/subLayers/EyeSubLayerFactory';
 import type { EyeSubLayerId } from '../@types/subLayers/EyeSubLayerId';
 import type { EyePipelineVariant } from '../@types/subLayers/EyePipelineVariant';
@@ -34,6 +36,7 @@ import {
 } from '../../../../data/volume/blueNoiseMask';
 import { EYE_SUB_LAYERS } from '../data/eyeSubLayers.constant';
 import { EYE_CUT_EDGES } from '../data/cutFace/eyeCutEdges.constant';
+import { EYE_TISSUES } from '../data/cutFace/eyeTissues.constant';
 import { environmentIrradianceTerms } from '../utils/environmentIrradianceTerms';
 import { irisRemapTables } from '../utils/irisRemapTables';
 import { ENVIRONMENT_MEAN_RADIANCE } from '../data/environmentMeanRadiance.constant';
@@ -45,6 +48,7 @@ import { createRetinaDraw } from './subLayers/createRetinaDraw';
 import { createCiliaryDraw } from './subLayers/createCiliaryDraw';
 import { createIrisDraw } from './subLayers/createIrisDraw';
 import { createLensDraw } from './subLayers/createLensDraw';
+import { createRetinaLayersDraw } from './subLayers/createRetinaLayersDraw';
 import { createCutFaceDraw } from './createCutFaceDraw';
 import { drawEyeMesh } from '../utils/drawEyeMesh';
 
@@ -67,6 +71,7 @@ const PREMULTIPLIED_OVER: GPUBlendState = {
 const CUBE_FACES = 6;
 const F16_RGBA_BYTES = 8;
 const VEC3_BYTES = 12;
+const F32_BYTES = 4;
 
 // A new sub-layer is a row in EYE_SUB_LAYERS, a file in subLayers/ and an entry here.
 const SUB_LAYER_FACTORIES: Record<EyeSubLayerId, EyeSubLayerFactory> = {
@@ -76,6 +81,7 @@ const SUB_LAYER_FACTORIES: Record<EyeSubLayerId, EyeSubLayerFactory> = {
   ciliary: createCiliaryDraw,
   iris: createIrisDraw,
   lens: createLensDraw,
+  retinaLayers: createRetinaLayersDraw,
 };
 const DEFAULT_FLAGS: EyeDrawFlags = {
   subLayers: Object.fromEntries(EYE_SUB_LAYERS.map((row) => [row.id, row.default])) as Record<
@@ -91,6 +97,8 @@ export function createEyeRenderer(
   maps: EyeMaps,
   retinaMaterial: EyeRetinaMaterial,
   blueNoiseMask: ArrayBuffer,
+  retinaOct: EyeRetinaOctLayers,
+  nerveSheathChart: EyeNerveSheathChart,
 ): EyeRenderer {
   const vertexModule = createShaderModuleWithDevLog(device, vertexCode, 'eye-vertex');
   const bindGroupLayout = device.createBindGroupLayout({
@@ -106,6 +114,7 @@ export function createEyeRenderer(
       { binding: 7, visibility: GPUShaderStage.FRAGMENT, texture: {} },
       { binding: 8, visibility: GPUShaderStage.FRAGMENT, texture: {} },
       { binding: 9, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+      { binding: 10, visibility: GPUShaderStage.FRAGMENT, texture: {} },
     ],
   });
   const layout = device.createPipelineLayout({
@@ -122,17 +131,32 @@ export function createEyeRenderer(
   ): GPURenderPipeline =>
     device.createRenderPipeline({
       label,
-      layout,
+      layout: variant.ownGroup
+        ? device.createPipelineLayout({
+            label: `${label}-layout`,
+            bindGroupLayouts: [bindGroupLayout, variant.ownGroup],
+          })
+        : layout,
       vertex: {
         module:
           ownVertexCode === undefined
             ? vertexModule
             : createShaderModuleWithDevLog(device, ownVertexCode, `${label}-vertex`),
         entryPoint: 'vs',
-        buffers: (variant.fibres ? [0, 1, 2] : [0, 1]).map((location) => ({
-          arrayStride: VEC3_BYTES,
-          attributes: [{ shaderLocation: location, offset: 0, format: 'float32x3' as const }],
-        })),
+        buffers: [
+          ...(variant.fibres ? [0, 1, 2] : [0, 1]).map((location) => ({
+            arrayStride: VEC3_BYTES,
+            attributes: [{ shaderLocation: location, offset: 0, format: 'float32x3' as const }],
+          })),
+          ...(variant.melt
+            ? [
+                {
+                  arrayStride: F32_BYTES,
+                  attributes: [{ shaderLocation: 3, offset: 0, format: 'float32' as const }],
+                },
+              ]
+            : []),
+        ],
       },
       fragment: {
         module: createShaderModuleWithDevLog(device, fragmentCode, label),
@@ -173,17 +197,31 @@ export function createEyeRenderer(
       device,
       geometry,
       retinaMaterial,
+      retinaOct,
+      nerveSheathChart,
       pipeline: pipelineFor,
       uploadMesh: meshOf,
     }),
   }));
-  // Every mesh is one open or closed shell, so with a cut its back faces are the inside.
-  const innerWallPipeline = pipelineFor(
-    'eye-inner-wall',
-    innerWallFragmentCode,
-    undefined,
-    'front',
-  );
+  // Every mesh is one open or closed shell, so with a cut its back faces are the inside; across the
+  // limbus that inside is the clear cornea, blended (tissue id 1 is the cornea).
+  const [scatterR, scatterG, scatterB] = EYE_TISSUES[1].albedo;
+  const innerWallFor = (clear: boolean): GPURenderPipeline =>
+    pipelineFor(
+      clear ? 'eye-inner-wall-clear' : 'eye-inner-wall',
+      innerWallFragmentCode,
+      {
+        CLEAR_PASS: clear ? 1 : 0,
+        CORNEA_SCATTER_R: scatterR,
+        CORNEA_SCATTER_G: scatterG,
+        CORNEA_SCATTER_B: scatterB,
+      },
+      'front',
+      undefined,
+      { blended: clear },
+    );
+  const innerWallPipeline = innerWallFor(false);
+  const innerWallClearPipeline = innerWallFor(true);
   const cutFace = createCutFaceDraw(device, options, bindGroupLayout, maps.tissue);
 
   // Colour maps are sRGB-decoded by the format (alpha stays linear), so mips average in linear
@@ -213,6 +251,7 @@ export function createEyeRenderer(
   };
   const irisTexture = mapTexture('eye-iris-map', maps.iris);
   const scleraTexture = mapTexture('eye-sclera-map', maps.sclera);
+  const nerveSheathTexture = mapTexture('eye-nerve-sheath-map', maps.nerveSheath);
   const retinaMaterialTexture = mapTexture('eye-retina-material-map', maps.retinaMaterial);
   const retinaReliefTexture = mapTexture('eye-retina-relief-map', maps.retinaRelief, 'rgba8unorm');
 
@@ -295,6 +334,7 @@ export function createEyeRenderer(
         { binding: 7, resource: retinaMaterialTexture.createView() },
         { binding: 8, resource: retinaReliefTexture.createView() },
         { binding: 9, resource: blueNoiseTexture.createView() },
+        { binding: 10, resource: nerveSheathTexture.createView() },
       ],
     });
   let bindGroup = bindGroupOf(placeholderCube);
@@ -368,26 +408,31 @@ export function createEyeRenderer(
       }
       const clipPlane = flags.clipPlane ?? NO_CUT;
       uniforms.set(clipPlane, CLIP_PLANE_OFFSET_FLOATS);
-      const { bevelMm, ghostMm } = EYE_CUT_EDGES[flags.cutEdge ?? 'crisp'];
+      const { bevelMm, ghostMm } = EYE_CUT_EDGES[flags.cutEdge ?? 'rounded'];
       uniforms.set([bevelMm, ghostMm], CUT_EDGE_OFFSET_FLOATS);
       device.queue.writeBuffer(uniformBuffer, 0, uniforms);
       pass.setBindGroup(0, bindGroup);
       const drawn = subLayers.filter(({ id }) => flags.subLayers[id]);
       for (const { draw } of drawn) if (!draw.blended) draw.draw(pass);
-      if (clipPlane[0] !== 0 || clipPlane[1] !== 0 || clipPlane[2] !== 0) {
-        for (const { draw } of drawn.filter(({ draw }) => !draw.twoSided)) {
-          for (const mesh of draw.meshes) drawEyeMesh(pass, innerWallPipeline, mesh);
-        }
-        cutFace.draw(pass, flags.subLayers);
-      }
+      const cut = clipPlane[0] !== 0 || clipPlane[1] !== 0 || clipPlane[2] !== 0;
+      const walls = cut
+        ? drawn.filter(({ draw }) => !draw.twoSided).flatMap(({ draw }) => draw.meshes)
+        : [];
+      for (const mesh of walls) drawEyeMesh(pass, innerWallPipeline, mesh);
+      if (cut) cutFace.drawOpaque(pass, flags.subLayers);
+      // The cornea's inside is the farthest clear surface on any ray through the cut: first.
+      for (const mesh of walls) drawEyeMesh(pass, innerWallClearPipeline, mesh);
       for (const { draw } of drawn) if (draw.blended) draw.draw(pass);
+      if (cut) cutFace.drawClear(pass);
     },
+    loading: () => subLayers.some(({ draw }) => draw.loading?.() ?? false),
     destroy(): void {
       for (const { draw } of subLayers) draw.destroy();
       cutFace.destroy();
       uniformBuffer.destroy();
       irisTexture.destroy();
       scleraTexture.destroy();
+      nerveSheathTexture.destroy();
       retinaMaterialTexture.destroy();
       retinaReliefTexture.destroy();
       blueNoiseTexture.destroy();

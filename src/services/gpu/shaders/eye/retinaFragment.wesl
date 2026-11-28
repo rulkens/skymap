@@ -10,6 +10,8 @@ import package::eye::clip::cutBevel;
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
 import package::eye::light::diffuseIrradiance;
+import package::eye::oraSerrata::ORA_ALBEDO;
+import package::eye::oraSerrata::retinaShare;
 import package::eye::sclera::scleraSampler;
 import package::lib::math::PI;
 
@@ -30,6 +32,8 @@ override DEOXY_G: f32 = 0.0;
 override DEOXY_B: f32 = 0.0;
 override CENTRE_Z_MM: f32 = 0.0;
 override EDGE_PSI_RAD: f32 = 1.0;
+// The ora serrata's seam, mm (`oraSerrataZMm`): in front of its scalloped edge this is pars plana.
+override ORA_Z_MM: f32 = -9.0;
 
 // A normal byte decodes as (byte - 128) / 127 · NORMAL_SCALE, here on unorm texels.
 const NORMAL_ZERO: f32 = 128.0 / 255.0;
@@ -56,7 +60,8 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   // The texture is sRGB-decoded by its format; s = 1 artery, 0 vein.
   let albedo = material.rgb * vec3<f32>(ALBEDO_SCALE_R, ALBEDO_SCALE_G, ALBEDO_SCALE_B);
   let absorbance = mix(vec3<f32>(DEOXY_R, DEOXY_G, DEOXY_B), vec3<f32>(OXY_R, OXY_G, OXY_B), relief.r);
-  let reflectance = albedo * exp(-material.a * DEPTH_MAX * absorbance);
+  let share = retinaShare(in.positionMm, ORA_Z_MM);
+  let reflectance = mix(ORA_ALBEDO, albedo * exp(-material.a * DEPTH_MAX * absorbance), share);
 
   // The relief's frame: N into the vitreous, t along increasing u, b = N x t. On the azimuthal map
   // dP/du runs along cos(phi) e_psi - sin(phi) (sin(psi) / psi) e_phi; laid into the mesh's own
@@ -69,7 +74,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let alongU = around.x * alongPsi - around.y * squeeze * alongPhi;
   let tangent = normalize(alongU - inward * dot(alongU, inward));
   let bitangent = cross(inward, tangent);
-  let slope = (relief.gb - NORMAL_ZERO) / NORMAL_UNIT * NORMAL_SCALE;
+  let slope = (relief.gb - NORMAL_ZERO) / NORMAL_UNIT * NORMAL_SCALE * share;
   let lift = sqrt(max(1.0 - dot(slope, slope), 0.0));
   let shading = normalize(slope.x * tangent + slope.y * bitangent + lift * inward);
   // Seen from outside the bowl, the back face takes the mirrored normal.

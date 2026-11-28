@@ -4,6 +4,9 @@
 // wet film on the smooth surface. No texture reads of its own; each lobe is one environment read.
 // Also the procedural helpers the tissue fragments build their relief from.
 
+import package::eye::io::eye;
+import package::eye::light::EYE_CENTRE_MM;
+import package::eye::light::GLOBE_RADIUS_MM;
 import package::eye::light::diffuseIrradiance;
 import package::eye::light::glossyRadiance;
 import package::eye::optics::TEAR_INDEX;
@@ -11,6 +14,7 @@ import package::eye::optics::fresnelDielectric;
 import package::eye::sclera::scleraReliefNormal;
 import package::lib::math::PI;
 import package::lib::util::hash21Hq;
+import package::lib::util::integerHash3;
 
 struct Tissue {
   albedo: vec3<f32>,
@@ -32,6 +36,8 @@ const FILM_ROUGHNESS: f32 = 0.03;
 const ROUGHNESS_PER_SPREAD: f32 = 0.7;
 // A detail term fades out once one of its cycles spans fewer pixels than this, before it aliases.
 const PIXELS_PER_CYCLE: f32 = 4.0;
+// A reflection leaving through the cut opens over this distance past the plane, mm [M]: unaliased.
+const OPENING_SOFT_MM: f32 = 1.0;
 
 // Schlick's approximation; the tissue lobes are too blurred for the full dielectric form to show.
 fn schlick(headOn: f32, cosine: f32) -> f32 {
@@ -62,6 +68,21 @@ fn valueNoise(point: vec2<f32>, periodX: f32) -> f32 {
   return mix(bottom, top, blend.y);
 }
 
+// Trilinear value noise in [0, 1] over model space, one hash per cell corner: it holds wherever a
+// cut slices a part, and across parts that meet.
+fn valueNoise3(point: vec3<f32>) -> f32 {
+  let cell = vec3<i32>(floor(point));
+  let local = fract(point);
+  let blend = local * local * (3.0 - 2.0 * local);
+  let near = mix(
+    mix(integerHash3(cell), integerHash3(cell + vec3<i32>(1, 0, 0)), blend.x),
+    mix(integerHash3(cell + vec3<i32>(0, 1, 0)), integerHash3(cell + vec3<i32>(1, 1, 0)), blend.x), blend.y);
+  let far = mix(
+    mix(integerHash3(cell + vec3<i32>(0, 0, 1)), integerHash3(cell + vec3<i32>(1, 0, 1)), blend.x),
+    mix(integerHash3(cell + vec3<i32>(0, 1, 1)), integerHash3(cell + vec3<i32>(1, 1, 1)), blend.x), blend.y);
+  return mix(near, far, blend.z);
+}
+
 // The unit surface direction in which a varying `value` grows (Schüler's cotangent frame), or
 // `fallback` where it does not change over the pixel. Derivatives are the caller's.
 fn surfaceGradientDir(
@@ -83,6 +104,26 @@ fn tissueRelief(point: vec3<f32>, normal: vec3<f32>, heightMm: f32) -> vec3<f32>
 fn tissueRadiance(
   point: vec3<f32>, smoothNormal: vec3<f32>, relief: vec3<f32>, view: vec3<f32>, tissue: Tissue, spread: f32,
 ) -> vec3<f32> {
+  return shadeTissue(point, smoothNormal, relief, view, tissue, spread, false);
+}
+
+// The share of a ray from `point` inside the globe that leaves it through the cut: past the plane
+// where it meets the globe's sphere it reaches the room, short of it the eye's own dark wall. With
+// no cut the plane is all zero, so nothing leaves (light through the pupil is out of scope).
+fn globeOpening(point: vec3<f32>, dir: vec3<f32>) -> f32 {
+  let fromCentre = point - EYE_CENTRE_MM;
+  let along = dot(fromCentre, dir);
+  let reachMm = sqrt(max(along * along - dot(fromCentre, fromCentre) + GLOBE_RADIUS_MM * GLOBE_RADIUS_MM, 0.0)) - along;
+  let past = dot(eye.clipPlane.xyz, point + dir * reachMm) - eye.clipPlane.w;
+  return smoothstep(0.0, OPENING_SOFT_MM, past);
+}
+
+// `tissueRadiance`, or with `insideGlobe` for a part inside the eye (the ciliary body): its
+// reflections see the room only through the cut (`globeOpening`), else the dark wall, taken as black.
+fn shadeTissue(
+  point: vec3<f32>, smoothNormal: vec3<f32>, relief: vec3<f32>, view: vec3<f32>, tissue: Tissue, spread: f32,
+  insideGlobe: bool,
+) -> vec3<f32> {
   let toEye = -view;
   let cosine = max(dot(toEye, relief), 0.0);
   let reflectance = schlick(tissue.f0, cosine);
@@ -91,12 +132,16 @@ fn tissueRadiance(
   // Filament's bent normal: microfacets turned about the fibre axis spread the lobe across it.
   let across = cross(tissue.fibre, toEye);
   let bent = normalize(mix(relief, cross(across, tissue.fibre), tissue.anisotropy));
+  let lobeDir = reflect(view, bent);
+  let lobeOpen = select(1.0, globeOpening(point, lobeDir), insideGlobe);
   var radiance = tissue.albedo / PI * diffuseIrradiance(point, relief, vec3<f32>(0.0)) * (1.0 - reflectance)
-    + reflectance * glossyRadiance(point, reflect(view, bent), roughness * (1.0 + tissue.anisotropy));
+    + reflectance * lobeOpen * glossyRadiance(point, lobeDir, roughness * (1.0 + tissue.anisotropy));
   if (tissue.film > 0.0) {
     let filmReflectance = fresnelDielectric(max(dot(toEye, smoothNormal), 0.0), TEAR_INDEX);
     let filmRoughness = sqrt(FILM_ROUGHNESS * FILM_ROUGHNESS + widened * widened);
-    radiance += tissue.film * filmReflectance * glossyRadiance(point, reflect(view, smoothNormal), filmRoughness);
+    let filmDir = reflect(view, smoothNormal);
+    let filmOpen = select(1.0, globeOpening(point, filmDir), insideGlobe);
+    radiance += tissue.film * filmReflectance * filmOpen * glossyRadiance(point, filmDir, filmRoughness);
   }
   return radiance;
 }

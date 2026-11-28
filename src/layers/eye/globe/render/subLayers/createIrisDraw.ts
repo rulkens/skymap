@@ -1,31 +1,47 @@
+import irisBackFragmentCode from '../../../../../services/gpu/shaders/eye/irisBackFragment.wesl?static';
+import irisFragmentCode from '../../../../../services/gpu/shaders/eye/irisFragment.wesl?static';
 import vertexIrisCode from '../../../../../services/gpu/shaders/eye/vertexIris.wesl?static';
 import type { EyeSubLayerContext } from '../../@types/subLayers/EyeSubLayerContext';
 import type { EyeSubLayerDraw } from '../../@types/subLayers/EyeSubLayerDraw';
 import { EYE_IRIS_BACK_MATERIAL } from '../../data/eyeGlbNodes.constants';
-import { EYE_PLAIN_LOOKS } from '../../data/eyePlainLooks.constants';
-import { plainSurfaceDraw } from '../../utils/plainSurfaceDraw';
+import { drawEyeMesh } from '../../utils/drawEyeMesh';
+import { mergeMeshParts } from '../../utils/mergeMeshParts';
 
-/** The iris mesh, for views from behind or through a cut. From outside the cornea's fragment traces
- * the iris and its depth hides this mesh, so the look there is untouched. Its vertex stage moves
- * the rest-pupil mesh onto the traced iris for the view's pupil (vertexIris.wesl). */
-export function createIrisDraw(context: EyeSubLayerContext): EyeSubLayerDraw {
-  const surfaces = context.geometry.surfaces.iris;
-  const isBack = (surface: (typeof surfaces)[number]) =>
-    surface.material === EYE_IRIS_BACK_MATERIAL;
-  return plainSurfaceDraw(
-    context,
-    [
-      {
-        label: 'eye-iris-front',
-        surfaces: surfaces.filter((surface) => !isBack(surface)),
-        look: EYE_PLAIN_LOOKS.irisFront,
-      },
-      {
-        label: 'eye-iris-back',
-        surfaces: surfaces.filter(isBack),
-        look: EYE_PLAIN_LOOKS.irisBack,
-      },
-    ],
-    vertexIrisCode,
-  );
+/** The iris mesh, for views from behind or through a cut: its front the traced iris's own map and
+ * remap (irisFragment.wesl), its back the pigment epithelium (irisBackFragment.wesl); both faces
+ * drawn. From outside the cornea's fragment traces the iris and its depth hides this mesh. The
+ * vertex stage moves the rest-pupil mesh onto the traced iris for the view's pupil (vertexIris.wesl). */
+export function createIrisDraw({
+  geometry,
+  pipeline,
+  uploadMesh,
+}: EyeSubLayerContext): EyeSubLayerDraw {
+  const surfaces = geometry.surfaces.iris;
+  const draws = [
+    {
+      label: 'eye-iris-front',
+      parts: surfaces.filter((surface) => surface.material !== EYE_IRIS_BACK_MATERIAL),
+      code: irisFragmentCode,
+    },
+    {
+      label: 'eye-iris-back',
+      parts: surfaces.filter((surface) => surface.material === EYE_IRIS_BACK_MATERIAL),
+      code: irisBackFragmentCode,
+    },
+  ]
+    .filter(({ parts }) => parts.length > 0)
+    .map(({ label, parts, code }) => ({
+      pipeline: pipeline(label, code, undefined, 'none', vertexIrisCode),
+      mesh: uploadMesh(label, mergeMeshParts(parts)),
+    }));
+  return {
+    draw(pass) {
+      for (const { pipeline, mesh } of draws) drawEyeMesh(pass, pipeline, mesh);
+    },
+    meshes: draws.map(({ mesh }) => mesh),
+    twoSided: true,
+    destroy() {
+      for (const { mesh } of draws) for (const buffer of mesh.buffers) buffer.destroy();
+    },
+  };
 }

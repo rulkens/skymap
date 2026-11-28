@@ -2296,6 +2296,22 @@ export const RAW_DATA = {
       'The sclera disc map: RGB albedo, ALPHA = vessel relief (data, not coverage). Produced by packages/eye-bench/scripts/growScleraVessels.py.',
     readme: 'eye.readme',
   },
+  'eye.nerveSheath': {
+    path: 'data/raw/eye/sclera/nerve_sheath.png',
+    kind: 'file',
+    source: 'gitignored',
+    description:
+      "The optic nerve sheath's map, the sclera map's encoding in its own chart (nerve_sheath.json beside it). Produced with the sclera map by packages/eye-bench/scripts/growScleraVessels.py from a whole_eye.py build's -nerve.json.",
+    readme: 'eye.readme',
+  },
+  'eye.nerveSheathChart': {
+    path: 'data/raw/eye/sclera/nerve_sheath.json',
+    kind: 'file',
+    source: 'gitignored',
+    description:
+      "The nerve sheath map's chart (axis origin, direction, reference, v range): how a position maps into nerve_sheath.png. Written with it.",
+    readme: 'eye.readme',
+  },
   'eye.retinaMaterial': {
     path: 'data/raw/eye/retina/retina_material.png',
     kind: 'file',

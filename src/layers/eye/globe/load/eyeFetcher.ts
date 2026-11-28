@@ -16,18 +16,23 @@ import {
 import { fetchBlueNoiseMask } from '../../../../utils/loading/fetchBlueNoiseMask';
 import type { EyeAssets } from '../@types/EyeAssets';
 import type { EyeMaps } from '../@types/EyeMaps';
+import type { EyeNerveSheathChart } from '../@types/EyeNerveSheathChart';
 import type { EyeRetinaMaterial } from '../@types/EyeRetinaMaterial';
+import type { EyeRetinaOct } from '../@types/retinaOct/EyeRetinaOct';
 import {
   EYE_MAP_FILES,
   EYE_MODEL_FILE,
+  EYE_NERVE_SHEATH_CHART_FILE,
   EYE_RETINA_MATERIAL_FILE,
+  EYE_RETINA_OCT_FILE,
 } from '../data/eyeAssetFiles.constants';
 import { parseEyeGlb } from './parseEyeGlb';
+import { parseRetinaOctLayers } from './parseRetinaOctLayers';
 
 const MAP_KEYS = Object.keys(EYE_MAP_FILES) as (keyof EyeMaps)[];
 
 export const eyeFetcher: Fetcher<EyeAssets, void> = async (_req, signal, onProgress) => {
-  const fileCount = 3 + MAP_KEYS.length;
+  const fileCount = 6 + MAP_KEYS.length;
   const loaded = new Map<string, number>();
   const totals = new Map<string, number>();
   const sum = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
@@ -49,13 +54,29 @@ export const eyeFetcher: Fetcher<EyeAssets, void> = async (_req, signal, onProgr
       colorSpaceConversion: 'none',
       premultiplyAlpha: 'none',
     });
-  const [glb, retinaJson, blueNoiseMask, ...bitmaps] = await Promise.all([
+  const retinaOctOf = async () => {
+    const json = await bytesOf(EYE_RETINA_OCT_FILE);
+    const oct = JSON.parse(new TextDecoder().decode(json)) as EyeRetinaOct;
+    const besideIt = EYE_RETINA_OCT_FILE.replace(/[^/]+$/, oct.layers.file);
+    return parseRetinaOctLayers(oct, await bytesOf(besideIt));
+  };
+  const [glb, retinaJson, sheathJson, blueNoiseMask, retinaOct, ...bitmaps] = await Promise.all([
     bytesOf(EYE_MODEL_FILE),
     bytesOf(EYE_RETINA_MATERIAL_FILE),
+    bytesOf(EYE_NERVE_SHEATH_CHART_FILE),
     maskOf(),
+    retinaOctOf(),
     ...MAP_KEYS.map((key) => bitmapOf(EYE_MAP_FILES[key])),
   ]);
   const maps = Object.fromEntries(MAP_KEYS.map((key, i) => [key, bitmaps[i]])) as EyeMaps;
   const retinaMaterial = JSON.parse(new TextDecoder().decode(retinaJson)) as EyeRetinaMaterial;
-  return { geometry: parseEyeGlb(glb), maps, retinaMaterial, blueNoiseMask };
+  const nerveSheathChart = JSON.parse(new TextDecoder().decode(sheathJson)) as EyeNerveSheathChart;
+  return {
+    geometry: parseEyeGlb(glb),
+    maps,
+    retinaMaterial,
+    blueNoiseMask,
+    retinaOct,
+    nerveSheathChart,
+  };
 };

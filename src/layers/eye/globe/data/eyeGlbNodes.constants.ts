@@ -6,7 +6,7 @@ export const EYE_GLB_NODES = {
   iris: 'iris',
   lens: 'lens',
   retina: 'retina',
-  ciliary: 'ciliary body (guess)',
+  ciliary: 'ciliary body',
   muscles: [
     'medial rectus',
     'lateral rectus',

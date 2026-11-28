@@ -1,42 +1,71 @@
-// eye/ciliaryFragment.wesl — the ciliary body: dark pigmented tissue, its inner face carrying the
-// ciliary processes as radial folds over the front third (pars plicata) and smooth behind (pars
-// plana). Two-sided like every inner part: the normal turns to face the camera, and "inner face"
-// is told from the outward normal before that turn. No reads; the folds are relief and shade.
+// eye/ciliaryFragment.wesl — the ciliary body's inner face (ciliary_body.py), whose processes are
+// geometry: pale where they stand high, dark in the valleys between and over the pars plana, with
+// their knobbly surface as relief from noise in model space, so a cut slices it consistently. At the
+// ora the colour and wetness hand over to the retina's (oraSerrata.wesl). Front faces look into the
+// eye; a back face seen through a cut is a process's inside, painted as its section on the plane.
+// No reads; reflections only of what the cut lets in (`shadeTissue`).
 
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
 import package::eye::io::eye;
-import package::eye::io::EyeVertexOut;
+import package::eye::io::EyeCiliaryVertexOut;
+import package::eye::oraSerrata::ORA_ALBEDO;
 import package::eye::tissue::Tissue;
 import package::eye::tissue::detailFade;
-import package::eye::tissue::tissueRadiance;
+import package::eye::tissue::shadeTissue;
 import package::eye::tissue::tissueRelief;
+import package::eye::tissue::valueNoise3;
 import package::lib::math::TAU;
-import package::lib::util::hash21Hq;
 
-// Set per pipeline (`createCiliaryDraw`): the body's front and back z in the mesh, eye mm.
-override CILIARY_FRONT_Z: f32 = -4.8;
-override CILIARY_BACK_Z: f32 = -9.0;
+// Set per pipeline (`createCiliaryDraw`): the ora serrata's z (`oraSerrataZMm`), mm.
+override ORA_Z_MM: f32 = -9.0;
 
-// Linear albedo: pigmented epithelium, near black-brown; the processes' crests paler [M].
-const PIGMENT_ALBEDO = vec3<f32>(0.045, 0.025, 0.016);
-const CREST_ALBEDO = vec3<f32>(0.12, 0.07, 0.048);
-const PLANA_ALBEDO = vec3<f32>(0.06, 0.034, 0.022);
-// About 70 processes round the ring [S: 70-80, Hogan's Histology of the Human Eye]; ~0.8 mm
-// high [S], each a little taller or shorter.
-const PROCESS_COUNT: f32 = 70.0;
-const PROCESS_HEIGHT_MM: f32 = 0.8;
-const PROCESS_HEIGHT_SPREAD: f32 = 0.4;
-// The pars plicata is the front third of the body [S: ~2 of ~6 mm]; folds rise over its back
-// edge and taper at the iris root, over these shares of the body's length.
-const PLICATA_SHARE: f32 = 0.36;
-const PLICATA_RISE: f32 = 0.1;
-const ROOT_TAPER: f32 = 0.06;
-// Inner face: the outward normal points at the axis by at least this much (cosine).
-const INNER_FACE_COS = vec2<f32>(-0.1, -0.4);
+// ciliary_body.py: the pars plicata's length behind the iris root and a head's nominal height, mm.
+const PLICATA_MM: f32 = 2.0;
+const HEAD_HEIGHT_MM: f32 = 0.9;
+// Linear albedo. Crests: clear epithelium over a vascular stroma, the adult's losing their pigment
+// [S: Duane's Foundations ch. 13], "white" seen from behind [S: Duane], greyish pink by endoscope
+// [S: Seibold 2015]. Flanks: the clear layer thinner over the pigmented one. Valleys of Kuhnt and the
+// pars plana: the pigmented epithelium bare, the plana paler than the band at the ora [S: Duane].
+// Values [M].
+const CREST_ALBEDO = vec3<f32>(0.3, 0.21, 0.185);
+const FLANK_ALBEDO = vec3<f32>(0.09, 0.055, 0.042);
+const VALLEY_ALBEDO = vec3<f32>(0.03, 0.02, 0.015);
+const PLANA_ALBEDO = vec3<f32>(0.05, 0.031, 0.021);
+// The dark band at the ora, 1.5-2 mm wide [S: Duane]. The pars plana's striae, pigmented ridges
+// continuing the valleys [S: Duane], one per major process (ciliary_body.py `PROCESS_COUNT`, its
+// valleys back on their even angles over the pars plana): width, darkening, patchiness cells [M].
+const ORA_BAND_MM: f32 = 1.75;
+const PROCESS_COUNT: f32 = 74.0;
+const STRIA_WIDTH_MM: f32 = 0.05;
+const STRIA_DARKENING: f32 = 0.35;
+const STRIA_CELL_MM: f32 = 0.4;
+const STRIA_WANDER: f32 = 0.4;
+// Crests' pallor wanders by this share over cells about a process wide, so neighbours differ, and
+// slower across the eye: patchy pigment loss, "variations in all measurements" [S: InTech 2012] [M].
+const PALLOR_SPREAD = vec2<f32>(0.3, 0.2);
+const PALLOR_CELL_MM = vec2<f32>(0.45, 2.5);
+// The processes' knobbly surface, "fine rugation", "knobby or warty" with age [S: Duane]: lobes of
+// 0.1-0.2 mm in photographs [V: Moran CORE], two octaves of relief, sizes and heights [M].
+const LOBE_CELL_MM = vec2<f32>(0.16, 0.055);
+const LOBE_HEIGHT_MM = vec2<f32>(0.045, 0.015);
+// A valley floor between tall neighbours sees this share of the room [M].
+const VALLEY_LIGHT: f32 = 0.55;
+// Water on tissue reflects 2% head on [S: Fresnel, n 1.33]; the lobes blur it [M].
+const WET_F0: f32 = 0.02;
+const ROUGHNESS = vec2<f32>(0.15, 0.25); // pars plana, processes [M]
+// The vitreous base stays stuck over the ora and the pars plana's back 2 mm [S: Sebag, The Vitreous]:
+// gel-covered, matte at the ora like the retina beside it, wet further forward.
+const VITREOUS_BASE_MM: f32 = 2.0;
+// Inside a cut process: a vascular stroma [S: Duane], the cut face's ciliary look a shade redder,
+// rimmed by the pigmented epithelium where the surface meets the plane [M].
+const STROMA_ALBEDO = vec3<f32>(0.12, 0.045, 0.032);
+const STROMA_CELL_MM: f32 = 0.04;
+const RIM_MM: f32 = 0.03;
+const RIM_TONE: f32 = 0.35;
 
 @fragment
-fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
+fn fs(in: EyeCiliaryVertexOut, @builtin(front_facing) intoEye: bool) -> @location(0) vec4<f32> {
   if (cutAway(in.positionMm, in.clip.xy)) {
     discard;
   }
@@ -44,27 +73,46 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let view = normalize(point - eye.cameraPosMm);
   let outward = cutBevel(point, normalize(in.normal));
   let normal = select(outward, -outward, dot(outward, view) > 0.0);
-  let radiusMm = length(point.xy);
-  let radial = point.xy / max(radiusMm, 1e-6);
-  let inner = smoothstep(INNER_FACE_COS.x, INNER_FACE_COS.y, dot(outward.xy, radial));
-  // 0 at the back edge, 1 at the front (iris root).
-  let forward = clamp((point.z - CILIARY_BACK_Z) / (CILIARY_FRONT_Z - CILIARY_BACK_Z), 0.0, 1.0);
-  let plicata = smoothstep(1.0 - PLICATA_SHARE, 1.0 - PLICATA_SHARE + PLICATA_RISE, forward)
-    * (1.0 - smoothstep(1.0 - ROOT_TAPER, 1.0, forward)) * inner;
+  let stand = in.process.x / HEAD_HEIGHT_MM;
+  let plicata = 1.0 - smoothstep(PLICATA_MM, PLICATA_MM + 0.4, in.process.y);
+  let crest = smoothstep(0.01, 0.12, stand) * plicata;
 
   let footprintMm = length(abs(dpdxFine(point)) + abs(dpdyFine(point)));
-  let fade = detailFade(TAU * radiusMm / PROCESS_COUNT, footprintMm);
-  let processAt = atan2(point.y, point.x) / TAU * PROCESS_COUNT;
-  let process = floor(processAt);
-  let across = processAt - process;
-  let ridge = 1.0 - (2.0 * across - 1.0) * (2.0 * across - 1.0);
-  let crest = 1.0 + PROCESS_HEIGHT_SPREAD * (2.0 * hash21Hq(vec2<f32>(process - PROCESS_COUNT * floor(process / PROCESS_COUNT), 5.0)) - 1.0);
-  let fold = ridge * crest * plicata * fade;
-  let relief = tissueRelief(point, normal, PROCESS_HEIGHT_MM * fold);
+  let lobe = valueNoise3(point / LOBE_CELL_MM.x);
+  let grain = valueNoise3(point / LOBE_CELL_MM.y + 17.0);
+  let knobbly = smoothstep(0.0, 0.4, stand) * plicata * select(0.0, 1.0, intoEye);
+  let reliefMm = knobbly * (LOBE_HEIGHT_MM.x * lobe * lobe * detailFade(LOBE_CELL_MM.x, footprintMm)
+    + LOBE_HEIGHT_MM.y * grain * detailFade(LOBE_CELL_MM.y, footprintMm));
+  let relief = tissueRelief(point, normal, reliefMm);
+  let spread = length(fwidth(relief));
+  let pitchMm = TAU * length(point.xy) / PROCESS_COUNT;
+  let striaAt = atan2(point.y, point.x) / TAU * PROCESS_COUNT + STRIA_WANDER * (valueNoise3(point / STRIA_CELL_MM) - 0.5);
+  let offValleyMm = abs(fract(striaAt) - 0.5) * pitchMm;
+  let stria = (1.0 - smoothstep(0.0, STRIA_WIDTH_MM, offValleyMm)) * detailFade(2.0 * STRIA_WIDTH_MM, footprintMm)
+    * valueNoise3(point / STRIA_CELL_MM + 31.0);
 
-  let albedo = mix(mix(PLANA_ALBEDO, PIGMENT_ALBEDO, plicata), CREST_ALBEDO, fold * ridge);
-  let meridian = vec3<f32>(0.0, 0.0, 1.0) - normal * normal.z;
-  let tissue = Tissue(albedo, 0.25, 0.03, 0.45, 0.3, select(vec3<f32>(radial, 0.0), normalize(meridian), length(meridian) > 1e-4));
-  let radiance = tissueRadiance(point, normal, relief, view, tissue, length(fwidth(relief)));
-  return vec4<f32>(radiance, 1.0);
+  let plane = eye.clipPlane;
+  let behindPlaneMm = plane.w - dot(plane.xyz, point);
+  if (!intoEye && dot(plane.xyz, plane.xyz) > 0.0 && behindPlaneMm >= 0.0) {
+    let across = dot(plane.xyz, view);
+    let section = point + view * (behindPlaneMm / select(across, -1e-6, abs(across) < 1e-6));
+    let rim = 1.0 - smoothstep(0.0, RIM_MM, behindPlaneMm);
+    let mottle = 0.85 + 0.3 * valueNoise3(section / STROMA_CELL_MM);
+    let face = select(plane.xyz, -plane.xyz, across > 0.0);
+    let cut = Tissue(STROMA_ALBEDO * mottle * mix(1.0, RIM_TONE, rim), ROUGHNESS.y, WET_F0, 0.0, 0.0, vec3<f32>(0.0, 0.0, 1.0));
+    return vec4<f32>(shadeTissue(section, face, face, view, cut, 0.0, true), 1.0);
+  }
+
+  let fromOraMm = point.z - ORA_Z_MM;
+  let pallor = (1.0 + PALLOR_SPREAD.x * (2.0 * valueNoise3(point / PALLOR_CELL_MM.x + 5.0) - 1.0))
+    * (1.0 + PALLOR_SPREAD.y * (2.0 * valueNoise3(point / PALLOR_CELL_MM.y + 9.0) - 1.0));
+  let side = mix(VALLEY_ALBEDO, FLANK_ALBEDO, smoothstep(0.0, 0.35, stand));
+  let processes = mix(side, CREST_ALBEDO * pallor * (0.8 + 0.4 * lobe), crest);
+  let plana = mix(ORA_ALBEDO, PLANA_ALBEDO, smoothstep(0.0, ORA_BAND_MM, fromOraMm))
+    * (1.0 - STRIA_DARKENING * stria * smoothstep(0.3, 1.0, fromOraMm));
+  let light = mix(1.0, mix(VALLEY_LIGHT, 1.0, smoothstep(0.0, 0.25, stand)), plicata);
+  let wet = smoothstep(0.0, VITREOUS_BASE_MM, fromOraMm);
+  let albedo = select(VALLEY_ALBEDO, mix(plana, processes, plicata) * light, intoEye);
+  let tissue = Tissue(albedo, mix(ROUGHNESS.x, ROUGHNESS.y, crest), WET_F0 * wet * light, 0.0, 0.0, vec3<f32>(0.0, 0.0, 1.0));
+  return vec4<f32>(shadeTissue(point, normal, relief, view, tissue, spread, true), 1.0);
 }

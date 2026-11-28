@@ -24,6 +24,8 @@ const SEPTUM_ALBEDO = vec3<f32>(0.46, 0.38, 0.32);
 const FASCICLE_MM: f32 = 0.25;
 const SEPTUM_MM: f32 = 0.03;
 const FASCICLE_RELIEF_MM: f32 = 0.01;
+// Lobe (rad), F0, film, anisotropy: a fresh, moist cut [M].
+const NERVE_CUT_SURFACE = vec4<f32>(0.2, 0.03, 0.5, 0.0);
 const WORLD_UP = vec3<f32>(0.0, 1.0, 0.0);
 
 // Distance to the nearest cell border (F2 - F1 over 3 x 3 jittered points), in cells.
@@ -59,7 +61,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   // Septa drawn at least a pixel wide, so they thin into a tint instead of breaking up.
   let septum = (1.0 - smoothstep(SEPTUM_MM, SEPTUM_MM + footprintMm, borderMm)) * fade;
   let relief = tissueRelief(point, normal, FASCICLE_RELIEF_MM * min(borderMm / FASCICLE_MM, 0.5) * fade);
-  let tissue = Tissue(mix(FASCICLE_ALBEDO, SEPTUM_ALBEDO, septum), 0.2, 0.03, 0.5, 0.0, side);
+  let tissue = Tissue(mix(FASCICLE_ALBEDO, SEPTUM_ALBEDO, septum), NERVE_CUT_SURFACE.x, NERVE_CUT_SURFACE.y, NERVE_CUT_SURFACE.z, NERVE_CUT_SURFACE.w, side);
   let radiance = tissueRadiance(point, normal, relief, view, tissue, length(fwidth(relief)));
   return vec4<f32>(radiance, 1.0);
 }

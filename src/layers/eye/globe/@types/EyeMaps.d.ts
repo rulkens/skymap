@@ -5,6 +5,8 @@ export type EyeMaps = {
   readonly iris: ImageBitmap;
   /** Sclera albedo (rgb) and tear-film relief (alpha) as a disc round the axis (`sclera.wesl`). */
   readonly sclera: ImageBitmap;
+  /** The optic nerve's sheath, the same encoding, in its own chart (`EyeNerveSheathChart`). */
+  readonly nerveSheath: ImageBitmap;
   /** Retina albedo (sRGB-coded rgb) and vessel optical depth (alpha), a disc about the back pole
    * (`retinaFragment.wesl`); decoded with `EyeRetinaMaterial`. */
   readonly retinaMaterial: ImageBitmap;

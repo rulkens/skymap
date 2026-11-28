@@ -3,6 +3,7 @@ import type { EyeSubLayerContext } from '../../@types/subLayers/EyeSubLayerConte
 import type { EyeSubLayerDraw } from '../../@types/subLayers/EyeSubLayerDraw';
 import { drawEyeMesh } from '../../utils/drawEyeMesh';
 import { mergeMeshParts } from '../../utils/mergeMeshParts';
+import { oraSerrataZMm } from '../../utils/mesh/oraSerrataZMm';
 
 /** The retina, the bowl a cut opens to view, in its measured material (shaders/eye/retinaFragment.wesl),
  * both faces drawn; the decode constants arrive with the maps as pipeline overrides. */
@@ -36,6 +37,7 @@ export function createRetinaDraw({
                 DEOXY_B: material.deoxy[2],
                 CENTRE_Z_MM: material.centreZMm,
                 EDGE_PSI_RAD: (material.edgePsiDeg * Math.PI) / 180,
+                ORA_Z_MM: oraSerrataZMm(geometry.surfaces),
               },
               'none',
             ),

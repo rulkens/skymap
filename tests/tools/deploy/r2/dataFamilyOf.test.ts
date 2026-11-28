@@ -35,6 +35,8 @@ const TRACKED: [string, typeof GALAXY][] = [
   ['eye/whole-eye.a3f19c2e.glb', EYE_MODEL],
   ['eye/iris-polar-relief.a3f19c2e.png', EYE_MAP],
   ['eye/sclera-disc.png', EYE_MAP],
+  ['eye/nerve-sheath.png', EYE_MAP],
+  ['eye/nerve-sheath.a3f19c2e.json', EYE_MAP_SIDECAR],
   ['eye/retina-relief.a3f19c2e.png', EYE_MAP],
   ['eye/retina-material.json', EYE_MAP_SIDECAR],
   ['eye/retina-oct.a3f19c2e.json', EYE_MAP_SIDECAR],

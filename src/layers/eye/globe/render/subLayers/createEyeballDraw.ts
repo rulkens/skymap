@@ -8,11 +8,13 @@ import { EYE_SHELL_MATERIALS } from '../../data/eyeGlbNodes.constants';
 import { drawEyeMesh } from '../../utils/drawEyeMesh';
 import { meshCentroid } from '../../utils/mesh/meshCentroid';
 import { mergeMeshParts } from '../../utils/mergeMeshParts';
+import { nerveSheathChartConstants } from '../../utils/nerveSheathChartConstants';
 
 /** The globe from outside: sclera, the optic nerve's sheath and cut end (their own tissue, the
  * sheath turning into the sclera at its foot), then the cornea whose fragment traces the iris. */
 export function createEyeballDraw({
   geometry,
+  nerveSheathChart,
   pipeline,
   uploadMesh,
 }: EyeSubLayerContext): EyeSubLayerDraw {
@@ -21,14 +23,23 @@ export function createEyeballDraw({
   const sheath = nerve.filter((surface) => surface.material !== EYE_SHELL_MATERIALS.nerveCut);
   // The nerve's axis runs from the globe centre to its cut end's centroid.
   const [cutX, cutY, cutZ] = meshCentroid(cut.length > 0 ? cut : nerve);
-  const nerveConstants = { NERVE_CUT_X: cutX, NERVE_CUT_Y: cutY, NERVE_CUT_Z: cutZ };
   const nerveDraws = [
-    { label: 'eye-nerve-sheath', parts: sheath, code: nerveSheathFragmentCode },
-    { label: 'eye-nerve-cut', parts: cut, code: nerveCutFragmentCode },
+    {
+      label: 'eye-nerve-sheath',
+      parts: sheath,
+      code: nerveSheathFragmentCode,
+      constants: nerveSheathChartConstants(nerveSheathChart),
+    },
+    {
+      label: 'eye-nerve-cut',
+      parts: cut,
+      code: nerveCutFragmentCode,
+      constants: { NERVE_CUT_X: cutX, NERVE_CUT_Y: cutY, NERVE_CUT_Z: cutZ },
+    },
   ]
     .filter(({ parts }) => parts.length > 0)
-    .map(({ label, parts, code }) => ({
-      pipeline: pipeline(label, code, nerveConstants),
+    .map(({ label, parts, code, constants }) => ({
+      pipeline: pipeline(label, code, constants),
       mesh: uploadMesh(label, mergeMeshParts(parts)),
     }));
   const corneaPipeline = pipeline('eye-cornea', corneaFragmentCode);

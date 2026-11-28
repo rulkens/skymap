@@ -44,10 +44,20 @@ struct EyeVertexOut {
   @location(1) normal: vec3<f32>,
 };
 
-// A fibrous part's varyings (vertexFibre.wesl): `fibre` as `muscleFibreFrames` writes it.
+// The ciliary body's varyings (vertexCiliary.wesl): `process` is a vertex's height above the
+// processes' floor and its distance behind the iris root, mm (`ciliaryProcessCoords`).
+struct EyeCiliaryVertexOut {
+  @builtin(position) clip: vec4<f32>,
+  @location(0) positionMm: vec3<f32>,
+  @location(1) normal: vec3<f32>,
+  @location(2) process: vec2<f32>,
+};
+
+// A fibrous part's varyings (vertexFibre.wesl): `fibre.xyz` as `muscleFibreFrames` writes it, `w`
+// the vertex's melt into the sclera (`tendonMelt`).
 struct EyeFibreVertexOut {
   @builtin(position) clip: vec4<f32>,
   @location(0) positionMm: vec3<f32>,
   @location(1) normal: vec3<f32>,
-  @location(2) fibre: vec3<f32>,
+  @location(2) fibre: vec4<f32>,
 };

@@ -15,6 +15,7 @@ import { ENVIRONMENT_MEAN_RADIANCE } from '../../../../../src/layers/eye/globe/d
 import { IRIS_PROFILE_BINS } from '../../../../../src/layers/eye/globe/data/irisProfile.constants';
 import type { EyeEnvironment } from '../../../../../src/layers/eye/globe/@types/EyeEnvironment';
 import type { EyeGeometry } from '../../../../../src/layers/eye/globe/@types/geometry/EyeGeometry';
+import type { EyeRetinaOct } from '../../../../../src/layers/eye/globe/@types/retinaOct/EyeRetinaOct';
 import type { EyeView } from '../../../../../src/layers/eye/globe/@types/EyeView';
 import { environmentIrradianceTerms } from '../../../../../src/layers/eye/globe/utils/environmentIrradianceTerms';
 import { irisRemapTables } from '../../../../../src/layers/eye/globe/utils/irisRemapTables';
@@ -31,7 +32,7 @@ const io = readFileSync(join(process.cwd(), 'src/services/gpu/shaders/eye/io.wes
 function mockDevice(): GPUDevice {
   return {
     createTexture: vi.fn(() => ({ createView: vi.fn(() => ({})), destroy: vi.fn() })),
-    createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
+    createBuffer: vi.fn(({ label }: GPUBufferDescriptor) => ({ label, destroy: vi.fn() })),
     createSampler: vi.fn(() => ({})),
     createShaderModule: vi.fn(() => ({
       getCompilationInfo: () => Promise.resolve({ messages: [] }),
@@ -61,6 +62,23 @@ const GEOMETRY: EyeGeometry = {
   irisMargin: { centreRadiusMm: 2, centreZMm: 301, tubeRadiusMm: 302 },
   lensFront: { centreZMm: 303, radiusMm: 304 },
 };
+// The smallest scan the retina layers' mesh builds from: 2 x 2 px, six boundaries 1 row apart.
+const RETINA_OCT = {
+  oct: {
+    umPerPx: 10,
+    umPerRow: 3,
+    pitCentrePx: [0, 0],
+    layers: { width: 2, height: 2, names: ['a', 'b', 'c', 'd', 'e', 'f'], codesPerRow: 1 },
+    volume: {
+      dims: [2, 2, 8],
+      originPx: [0, 0],
+      bmFlatRow: 6,
+      vitreousCode: 0,
+      valueRange: [0, 1],
+    },
+  } as unknown as EyeRetinaOct,
+  codes: Uint16Array.from({ length: 24 }, (_, i) => Math.floor(i / 4)),
+};
 const CLIP_PLANE = [401, 402, 403, 404] as const;
 const ENVIRONMENT: EyeEnvironment = {
   faceSize: 1,
@@ -77,7 +95,14 @@ it('every field the WGSL struct declares lands at its offset', () => {
     device,
     { colorFormat: 'rgba16float', depthFormat: 'depth24plus', sampleCount: 1, reversedZ: false },
     GEOMETRY,
-    { iris: bitmap, sclera: bitmap, retinaMaterial: bitmap, retinaRelief: bitmap, tissue: bitmap },
+    {
+      iris: bitmap,
+      sclera: bitmap,
+      nerveSheath: bitmap,
+      retinaMaterial: bitmap,
+      retinaRelief: bitmap,
+      tissue: bitmap,
+    },
     {
       albedoScale: [1, 1, 1],
       dMax: 1,
@@ -88,6 +113,17 @@ it('every field the WGSL struct declares lands at its offset', () => {
       edgePsiDeg: 112,
     },
     new ArrayBuffer(1),
+    RETINA_OCT,
+    {
+      originMm: [0, 0, -24],
+      axis: [0, 0, -1],
+      reference: [1, 0, 0],
+      vRangeMm: [-10, 25],
+      size: [1, 1],
+      reliefRangeMm: 0.06,
+      dryMm: [12.7, 15],
+      duraRoughness: 0.45,
+    },
   );
   const rotation = 0.7;
   renderer.setLight(ENVIRONMENT, rotation);
@@ -117,9 +153,7 @@ it('every field the WGSL struct declares lands at its offset', () => {
 
   const write = vi
     .mocked(device.queue.writeBuffer)
-    .mock.calls.find(
-      (call) => call[2] instanceof Float32Array && (call[2] as Float32Array).length > 16,
-    );
+    .mock.calls.find((call) => call[0].label === 'eye-uniforms');
   if (!write) throw new Error('draw wrote no uniforms');
   const scratch = write[2] as Float32Array;
   const remap = pupilRemap(view.pupilRadiusMm, GEOMETRY.irisRootRadiusMm);

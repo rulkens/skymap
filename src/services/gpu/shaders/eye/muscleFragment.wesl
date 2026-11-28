@@ -1,7 +1,8 @@
 // eye/muscleFragment.wesl — the extraocular muscles, belly and tendon in one pass: the vertex's
-// fibre frame (vertexFibre.wesl) says how far a point lies from the insertion and from the
-// myotendinous junction, so red striated belly turns to pearly tendon over a few mm and the tendon
-// turns into the sclera's own shading at the insertion. One sclera map read (the insertion blend).
+// fibre frame (vertexFibre.wesl) says how far a point lies from the myotendinous junction, so red
+// striated belly turns to pearly tendon over a few mm, and its melt (`tendonMelt`, which laid the
+// insertion onto the globe) how far it has become sclera: there it shades exactly as
+// scleraFragment.wesl does (same map read, relief and film; keep the two in step). One map read.
 
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
@@ -10,6 +11,7 @@ import package::eye::io::EyeFibreVertexOut;
 import package::eye::sclera::scleraMap;
 import package::eye::sclera::scleraMapUv;
 import package::eye::sclera::scleraRadiance;
+import package::eye::sclera::scleraReliefMm;
 import package::eye::sclera::scleraSampler;
 import package::eye::tissue::Tissue;
 import package::eye::tissue::detailFade;
@@ -17,6 +19,7 @@ import package::eye::tissue::surfaceGradientDir;
 import package::eye::tissue::tissueRadiance;
 import package::eye::tissue::tissueRelief;
 import package::eye::tissue::valueNoise;
+import package::eye::tissue::valueNoise3;
 import package::lib::math::TAU;
 
 // Linear albedo. Fresh extraocular muscle: deep red-brown, darker than limb muscle [M]; the
@@ -45,9 +48,13 @@ const JITTER_ROUND: f32 = 12.0;
 const FASCICLE_RELIEF_MM: f32 = 0.015;
 const BUNDLE_RELIEF_MM: f32 = 0.004;
 const TENDON_RELIEF_MM: f32 = 0.002;
-// Belly to tendon over ±2.5 mm round the junction [M]; tendon to sclera over the last 1.5 mm.
+// Belly to tendon over ±2.5 mm round the junction [M].
 const JUNCTION_BLEND_MM: f32 = 2.5;
-const INSERTION_BLEND_MM: f32 = 1.5;
+// Tendon to sclera as the melt, shifted by noise in blobs ~2 mm across by up to ± half in the
+// middle of the ramp and not at all at its ends [M]: the blend has no straight edge, and the
+// insertion line stays pure sclera.
+const SHARE_NOISE_MM: f32 = 1.8;
+const SHARE_NOISE_SPAN: f32 = 1.0;
 // Fascia-covered belly: a broad wet lobe; tendon glossier and more strongly fibre-banded.
 const BELLY_SURFACE = vec4<f32>(0.3, 0.028, 0.3, 0.2);
 const TENDON_SURFACE = vec4<f32>(0.10, 0.035, 0.7, 0.4);
@@ -89,10 +96,14 @@ fn fs(in: EyeFibreVertexOut) -> @location(0) vec4<f32> {
   let patchy = valueNoise(vec2<f32>(turns * JITTER_ROUND, alongMm / FASCICLE_SHADE_MM + 4.0), JITTER_ROUND);
   let bellyHeight = FASCICLE_RELIEF_MM * ridge * fascicleFade + BUNDLE_RELIEF_MM * bundles * patchy * bundleFade;
   let tendonHeight = TENDON_RELIEF_MM * fibres * patchy * tendonFade + 0.3 * FASCICLE_RELIEF_MM * ridge * fascicleFade;
-  let relief = tissueRelief(point, normal, mix(bellyHeight, tendonHeight, tendon));
-  let spread = length(fwidth(relief));
   let fibre = surfaceGradientDir(normal, pointDx, pointDy, dpdxFine(alongMm), dpdyFine(alongMm), normal);
+  let melt = in.fibre.w;
+  let shareNoise = SHARE_NOISE_SPAN * (valueNoise3(point / SHARE_NOISE_MM) - 0.5) * 4.0 * melt * (1.0 - melt);
+  let scleraShare = clamp(melt + shareNoise, 0.0, 1.0);
   let scleraTexel = textureSample(scleraMap, scleraSampler, scleraMapUv(point));
+  let muscleHeight = mix(bellyHeight, tendonHeight, tendon);
+  let relief = tissueRelief(point, normal, mix(muscleHeight, scleraReliefMm(scleraTexel), scleraShare));
+  let spread = length(fwidth(relief));
 
   let groove = (1.0 - ridge) * (1.0 - ridge) * fascicleFade;
   let bellyAlbedo = mix(BELLY_ALBEDO * (1.0 + FASCICLE_SHADE_SPREAD * (2.0 * shade - 1.0) * fascicleFade
@@ -101,7 +112,6 @@ fn fs(in: EyeFibreVertexOut) -> @location(0) vec4<f32> {
   let surface = mix(BELLY_SURFACE, TENDON_SURFACE, tendon);
   let tissue = Tissue(mix(bellyAlbedo, tendonAlbedo, tendon), surface.x, surface.y, surface.z, surface.w, fibre);
   let radiance = tissueRadiance(point, normal, relief, view, tissue, spread);
-  let onGlobe = scleraRadiance(point, normal, normal, view, scleraTexel, footprintMm, spread);
-  let insertion = 1.0 - smoothstep(0.0, INSERTION_BLEND_MM, alongMm);
-  return vec4<f32>(mix(radiance, onGlobe, insertion), 1.0);
+  let onGlobe = scleraRadiance(point, normal, relief, view, scleraTexel, footprintMm, spread);
+  return vec4<f32>(mix(radiance, onGlobe, scleraShare), 1.0);
 }

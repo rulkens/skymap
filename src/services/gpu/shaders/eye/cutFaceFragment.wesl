@@ -6,11 +6,30 @@
 // for the ids and its raw distance, one filtered for the depth through the tissue and, within a texel
 // of a border, the distance whose zero places the border between texels (tissueMapProofs.py
 // `sample`). With a rounded cut edge the rim leans (clip.wesl).
+// Two pipelines (`CLEAR_PASS`, `createCutFaceDraw`): the opaque one draws the solid tissues among
+// the opaque draws; the clear one draws lens and cornea last, blended, as the lens surface's glass:
+// a sharp mirror over a faint scatter that grows with the refracted ray's path through the body
+// behind, structure only modulating it. Over the limbus cornea and sclera grade from one to the other.
 
 import package::eye::clip::bevelToward;
+import package::eye::corneaShell::CORNEA;
+import package::eye::corneaShell::CORNEA_CENTRE;
+import package::eye::corneaShell::CORNEA_SCATTER_PER_MM;
+import package::eye::corneaShell::GLOBE_ARC_RADIUS_MM;
+import package::eye::corneaShell::GLOBE_CENTRE_Z_MM;
+import package::eye::corneaShell::corneaPathMm;
+import package::eye::corneaShell::limbusGrade;
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
+import package::eye::lensBody::LENS_F0;
+import package::eye::lensBody::LENS_ROUGHNESS;
+import package::eye::lensBody::SCATTER_ALBEDO;
+import package::eye::lensBody::ellipsoidSpan;
+import package::eye::lensBody::faceOpacity;
+import package::eye::optics::CORNEA_INDEX;
+import package::eye::optics::LENS_INDEX;
 import package::eye::tissue::Tissue;
+import package::eye::tissue::schlick;
 import package::eye::tissue::tissueRadiance;
 import package::eye::tissue::tissueRelief;
 import package::eye::tissueStructure::NOMINAL_THICKNESS_MM;
@@ -30,14 +49,22 @@ const TISSUE_COUNT: u32 = 13u;
 const NEAR_BORDER_MM: f32 = MAP_TEXEL_MM;
 // Stands in for "far from any border" in the coverage ramp below.
 const FAR_MM: f32 = 1.0;
-// The polar angle's centres (tissue-map.json `centres_z_mm`) and the arc radius that turns it into mm
-// along the wall: one radius per centre, so lines of equal arc run straight out from the centre.
-const GLOBE_CENTRE_Z_MM: f32 = -12.96;
+// The lens's centre of polar angle and arc radius, as the globe's (corneaShell.wesl): one radius
+// per centre, so lines of equal arc run straight out from the centre.
 const LENS_CENTRE_Z_MM: f32 = -5.865;
-const GLOBE_ARC_RADIUS_MM: f32 = 11.5;
 const LENS_ARC_RADIUS_MM: f32 = 4.0;
+const SCLERA: u32 = 2u;
 const LENS_CORTEX: u32 = 7u;
 const LENS_NUCLEUS: u32 = 8u;
+// Set per pipeline: the clear tissues' pass, or the solid ones'.
+override CLEAR_PASS: bool = false;
+// Cut gel and stroma are glass-smooth, as the lens surface (lensBody.wesl); their structure shows
+// as scatter, amplified from the opaque look's tone, since a clear body shows it against what lies
+// behind [M].
+const STRUCTURE_SCATTER_GAIN: f32 = 3.0;
+// The lens's ellipsoid for the section's path: the tissue map's lens texels [V], as the mesh's.
+const LENS_CENTRE = vec3<f32>(0.0, 0.0, -6.1);
+const LENS_RADII = vec3<f32>(4.5, 4.5, 1.85);
 // Per tissue id, bit n set: tissue n lies on its outer face (depth 0), or touches it sideways
 // (buildTissueMap.py DEPTH_FACES, parity test). A face toward any other id is its inner one.
 const OUTER_NEIGHBOURS = array<u32, 13>(0x0u, 0x1u, 0x1u, 0x4u, 0x8u, 0x4u, 0x202u, 0x1e40u, 0x80u, 0x0u, 0x0u, 0x400u, 0x0u);
@@ -58,6 +85,25 @@ fn signedDistanceMm(encoded: f32) -> f32 {
   return (encoded * 255.0 - 128.0) / 127.0 * MAP_SDF_RANGE_MM;
 }
 
+// How clear a tissue's section is: 1 lens, cornea to sclera across the limbus, else 0.
+fn clarityOf(tissue: u32, limbus: f32) -> f32 {
+  if (tissue == LENS_CORTEX || tissue == LENS_NUCLEUS) {
+    return 1.0;
+  }
+  return select(0.0, 1.0 - limbus, tissue == CORNEA || tissue == SCLERA);
+}
+
+// A tissue's look, the cornea's turning to the sclera's over the limbus; w = 0 where it is hidden
+// or drawn by the other pass.
+fn lookOf(tissue: u32, limbus: f32) -> vec4<f32> {
+  let row = min(tissue, TISSUE_COUNT - 1u);
+  var look = tissues.looks[row];
+  if (tissue == CORNEA) {
+    look = vec4<f32>(mix(look.rgb, tissues.looks[SCLERA].rgb, limbus), look.w);
+  }
+  return select(vec4<f32>(look.rgb, 0.0), look, (clarityOf(tissue, limbus) > 0.0) == CLEAR_PASS);
+}
+
 @fragment
 fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let pixelMm = max(length(fwidth(in.positionMm)), 1e-6);
@@ -67,11 +113,17 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
     discard;
   }
   let nearest = textureLoad(tissueMap, vec2<i32>(texel), 0);
-  // Every pixel takes the filtered read now (it was only near borders): the depth is in it.
-  let filtered = textureSampleLevel(tissueMap, tissueSampler, texel / MAP_SIZE, 0.0);
   let code = u32(round(nearest.r * 255.0));
   let own = code >> 4u;
   let other = code & 15u;
+  // The shaded id is one of the two: a pixel neither of whose ids this pass draws stops here, before
+  // the second read and the structure (most of the square, in the clear pass).
+  let limbus = limbusGrade(in.positionMm);
+  if ((clarityOf(own, limbus) > 0.0) != CLEAR_PASS && (clarityOf(other, limbus) > 0.0) != CLEAR_PASS) {
+    discard;
+  }
+  // Every pixel takes the filtered read now (it was only near borders): the depth is in it.
+  let filtered = textureSampleLevel(tissueMap, tissueSampler, texel / MAP_SIZE, 0.0);
   let lower = min(own, other);
   let upper = max(own, other);
   // Signed distance into the lower id: filtered near a border, else a plain side.
@@ -80,10 +132,10 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
     inLower = signedDistanceMm(filtered.g);
   }
   let lowerCover = clamp(0.5 + inLower / pixelMm, 0.0, 1.0);
-  let lowerLook = tissues.looks[min(lower, TISSUE_COUNT - 1u)];
-  let upperLook = tissues.looks[min(upper, TISSUE_COUNT - 1u)];
-  // Opaque: a fluid or hidden side is the hollow behind, so the border is the half-cover line
-  // there; between two shown tissues the colours blend over one pixel.
+  let lowerLook = lookOf(lower, limbus);
+  let upperLook = lookOf(upper, limbus);
+  // A fluid, hidden or other-pass side is the hollow behind, so the border is the half-cover line
+  // there; between two drawn tissues the colours blend over one pixel.
   let showLower = lowerLook.w > 0.5;
   let showUpper = upperLook.w > 0.5;
   let lowerWins = lowerCover >= 0.5;
@@ -109,31 +161,63 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   if ((lowerWins && !showLower) || (!lowerWins && !showUpper)) {
     discard;
   }
-  // The losing side of a border between two shown tissues keeps its flat look over its share.
-  let section = tissueSection(shaded, select(upperLook.rgb, lowerLook.rgb, lowerWins), coords);
-  var albedo = section.albedo;
+  // The losing side of a border between two drawn tissues keeps its flat look over its share.
+  let tone = tissueSection(shaded, vec3<f32>(1.0), coords);
+  let shadedLook = select(upperLook.rgb, lowerLook.rgb, lowerWins);
+  var albedo = shadedLook * tone.albedo;
   if (showLower && showUpper) {
-    albedo = mix(select(section.albedo, upperLook.rgb, lowerWins), select(lowerLook.rgb, section.albedo, lowerWins), lowerCover);
+    albedo = mix(select(albedo, upperLook.rgb, lowerWins), select(lowerLook.rgb, albedo, lowerWins), lowerCover);
   }
   let towardCamera = dot(in.normal, eye.cameraPosMm - in.positionMm) > 0.0;
-  var normal = select(-in.normal, in.normal, towardCamera);
-  // Rounded edge: against a hidden side the rim leans toward the wall's own normal, taken as the
-  // radial from the tissue's centre (out at its outer face, in at its inner one). The filtered
-  // distance holds where it agrees with the nearest texel's to within a texel; elsewhere it is a
-  // false zero where two nearest pairs meet, and the nearest texel's stands in.
+  let planeNormal = select(-in.normal, in.normal, towardCamera);
+  // Rounded edge: against a hidden side the rim leans toward the wall's own normal (out at its
+  // outer face, in at its inner one): the lens's ellipsoid, the cornea's shell, else the radial
+  // from the tissue's centre. The filtered distance holds where it agrees with the nearest texel's
+  // to within a texel; elsewhere it is a false zero where two nearest pairs meet, and the nearest
+  // texel's stands in.
   let nearestInto = abs(signedDistanceMm(nearest.g));
   let filteredInto = abs(signedDistanceMm(filtered.g));
   let rimMm = select(nearestInto, filteredInto, abs(filteredInto - nearestInto) < MAP_TEXEL_MM);
-  if (select(!showLower, !showUpper, lowerWins)) {
-    normal = bevelToward(normal, select(-radial, radial, outerFace), rimMm);
+  let lensWall = normalize((in.positionMm - LENS_CENTRE) / (LENS_RADII * LENS_RADII));
+  let wall = select(select(radial, normalize(in.positionMm - CORNEA_CENTRE), shaded == CORNEA), lensWall, inLens);
+  var normal = planeNormal;
+  if (tissues.looks[min(select(lower, upper, lowerWins), TISSUE_COUNT - 1u)].w < 0.5) {
+    normal = bevelToward(normal, select(-wall, wall, outerFace), rimMm);
   }
   // The relief's normal from its height's screen derivatives: no pattern is evaluated twice.
-  let relief = tissueRelief(in.positionMm, normal, section.reliefMm * smoothstep(0.0, RELIEF_BORDER_MM, intoShaded));
+  let relief = tissueRelief(in.positionMm, normal, tone.reliefMm * smoothstep(0.0, RELIEF_BORDER_MM, intoShaded));
+  let spread = length(fwidth(relief));
+  let smoothSpread = length(fwidth(normal));
   let surface = TISSUE_SURFACE[shadedRow];
   // The lobe stretches along the wall: in the plane, across the radial.
   let along = cross(normal, radial);
   let fibre = select(normal, normalize(along), dot(along, along) > 1e-6);
   let tissue = Tissue(albedo, surface.x, surface.y, surface.z, surface.w, fibre);
   let view = normalize(in.positionMm - eye.cameraPosMm);
-  return vec4<f32>(tissueRadiance(in.positionMm, normal, relief, view, tissue, length(fwidth(relief))), 1.0);
+  if (!CLEAR_PASS) {
+    return vec4<f32>(tissueRadiance(in.positionMm, normal, relief, view, tissue, spread), 1.0);
+  }
+
+  // Clear: the view ray bent into the body at the plane gives the path its scattering grows with.
+  let clarity = clarityOf(shaded, limbus);
+  var solid = vec3<f32>(0.0);
+  if (clarity < 1.0) {
+    solid = tissueRadiance(in.positionMm, normal, relief, view, tissue, spread);
+  }
+  let inward = refract(view, planeNormal, 1.0 / select(CORNEA_INDEX, LENS_INDEX, inLens));
+  let structure = max(1.0 + STRUCTURE_SCATTER_GAIN * (tone.albedo.g - 1.0), 0.0);
+  var cover = 1.0 - exp(-CORNEA_SCATTER_PER_MM * structure * corneaPathMm(in.positionMm, inward, depth, NOMINAL_THICKNESS_MM[shadedRow]));
+  var scatterAlbedo = mix(tissues.looks[CORNEA].rgb, tissues.looks[SCLERA].rgb, limbus);
+  var headOn = surface.y;
+  if (inLens) {
+    // The lens surface's own glass; its back face takes the other half of the path (lensFragment.wesl).
+    cover = faceOpacity(structure * ellipsoidSpan(in.positionMm, inward, LENS_CENTRE, LENS_RADII).y);
+    scatterAlbedo = SCATTER_ALBEDO;
+    headOn = LENS_F0;
+  }
+  let reflectance = schlick(headOn, max(dot(-view, normal), 0.0));
+  // The tissue lobe scales the albedo by (1 - reflectance), so the cover's share of it rides in it.
+  let glass = Tissue(scatterAlbedo * cover, LENS_ROUGHNESS, headOn, 0.0, 0.0, normal);
+  let clear = vec4<f32>(tissueRadiance(in.positionMm, normal, normal, view, glass, smoothSpread), cover * (1.0 - reflectance));
+  return mix(vec4<f32>(solid, 1.0), clear, clarity);
 }
