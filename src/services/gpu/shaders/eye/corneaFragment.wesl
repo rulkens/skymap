@@ -32,6 +32,7 @@ import package::eye::optics::rollNormal;
 import package::eye::light::diffuseIrradiance;
 import package::eye::light::glossyRadiance;
 import package::eye::light::mirrorRadiance;
+import package::eye::light::SCLERA_DIFFUSION_MM;
 import package::eye::light::scleraDiffuse;
 import package::eye::sclera::scleraMap;
 import package::eye::sclera::scleraMapUv;
@@ -83,8 +84,12 @@ const LENS_ROUGHNESS: f32 = 0.03;
 // The opaque limbal band on the cornea front, by radius from the optical axis.
 const LIMBUS_INNER_MM: f32 = 6.0;
 const LIMBUS_OUTER_MM: f32 = 6.75;
-// The angle's tissue, met by a ray past the back surface's edge: a dim fraction of scleral white.
-const ANGLE_TISSUE_ALBEDO = vec3<f32>(0.70, 0.67, 0.62) * 0.15;
+// The angle's tissue, met by a ray past the back surface's edge or one that crosses the chamber
+// over the iris: the limbal wall's inner face. Only light let in by the cornea reaches it, and the
+// limbal band overhangs it, so what shows has diffused under the band's width: blue least.
+const SCLERA_WHITE = vec3<f32>(0.70, 0.67, 0.62);
+const ANGLE_LIGHT_SHARE: f32 = 0.15;
+const ANGLE_TISSUE_ALBEDO = SCLERA_WHITE * ANGLE_LIGHT_SHARE * exp(-(LIMBUS_OUTER_MM - LIMBUS_INNER_MM) / SCLERA_DIFFUSION_MM);
 
 fn irisRelief(texel: vec4<f32>) -> f32 {
   return (texel.a * 255.0 - IRIS_RELIEF_ZERO) * (IRIS_RELIEF_RANGE_MM / 255.0);
