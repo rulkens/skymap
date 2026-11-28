@@ -39,14 +39,136 @@ const python = (source: string, name: string): number[] => {
   return captured.split(',').map(Number);
 };
 
-/** The numbers of a WESL `const NAME: f32 = x;` or `const NAME = vec3<f32>(x, y, z);`. */
+/** The numbers of a WESL `const NAME: f32 = x;`, `const NAME = vecN<f32>(…);` or `radians(deg)` (in degrees). */
 const wesl = (source: string, name: string): number[] => {
-  const captured = new RegExp(`const ${name}(?:: f32)? = (?:vec3<f32>\\()?([-0-9., ]+)\\)?;`).exec(
-    source,
-  )?.[1];
+  const captured = new RegExp(
+    `const ${name}(?:: f32)? = (?:vec[234]<f32>\\(|radians\\()?([-0-9., ]+)\\)?;`,
+  ).exec(source)?.[1];
   if (captured === undefined) throw new Error(`no WESL constant ${name}`);
   return captured.split(',').map(Number);
 };
+
+/** The numbers of a TS `const NAME = x;` or `const NAME = [x, y] as const;`. */
+const ts = (source: string, name: string): number[] => {
+  const captured = new RegExp(`const ${name} = \\[?([-0-9., ]+?)\\]?(?: as const)?;`).exec(
+    source,
+  )?.[1];
+  if (captured === undefined) throw new Error(`no TS constant ${name}`);
+  return captured.split(',').map(Number);
+};
+
+/**
+ * The Blender materials that mirror a browser shader: each source and the constants the Python
+ * repeats from it, as [python, browser] where the two names differ.
+ */
+const MATERIAL_TWINS: ReadonlyArray<
+  readonly [string, ReadonlyArray<string | readonly [string, string]>]
+> = [
+  [`${SHADERS}tissue.wesl`, ['FILM_ROUGHNESS']],
+  [`${SHADERS}irisFragment.wesl`, ['STROMA_ROUGHNESS', 'STROMA_ANISOTROPY']],
+  [
+    `${SHADERS}iris.wesl`,
+    [
+      ['PIGMENT_EPITHELIUM_ALBEDO', 'PUPIL_RUFF_ALBEDO'],
+      ['PUPIL_RUFF_ONSET_DEG', 'PUPIL_RUFF_ONSET_TURN'],
+      ['PUPIL_RUFF_BEAD_DEG', 'PUPIL_RUFF_BEAD_TURN'],
+      'PUPIL_RUFF_FEATHER_MM',
+      'PUPIL_RUFF_BEADS',
+    ],
+  ],
+  [`${SHADERS}optics.wesl`, ['ROLL_JOIN_SIN']],
+  [
+    `${SHADERS}irisBackFragment.wesl`,
+    [
+      'STRUCTURAL_FOLDS',
+      'STRUCTURAL_HEIGHT_MM',
+      'STRUCTURAL_SPREAD',
+      'STRUCTURAL_START_MM',
+      'WANDER',
+      'WANDER_CELLS',
+      'WANDER_CELL_MM',
+      'CONTRACTION_FOLDS',
+      'CONTRACTION_HEIGHT_MM',
+      'CONTRACTION_END_MM',
+      'FURROW_PITCH_MM',
+      'FURROW_DEPTH_MM',
+      'FURROW_SPAN_MM',
+      'CREST_LIFT',
+      'PIGMENT_ROUGHNESS',
+    ],
+  ],
+  [
+    `${SHADERS}muscleFragment.wesl`,
+    [
+      'BELLY_ALBEDO',
+      'PERIMYSIUM_ALBEDO',
+      'TENDON_ALBEDO',
+      'FASCICLE_SHADE_SPREAD',
+      'FASCICLES_ROUND',
+      'BUNDLES_ROUND',
+      'TENDON_FIBRES_ROUND',
+      'FASCICLE_SHADE_MM',
+      'WEAVE_MM',
+      'WEAVE_FASCICLES',
+      'WEAVE_ROUND',
+      'WIDTH_JITTER',
+      'JITTER_ROUND',
+      'FASCICLE_RELIEF_MM',
+      'BUNDLE_RELIEF_MM',
+      'TENDON_RELIEF_MM',
+      'JUNCTION_BLEND_MM',
+      'SHARE_NOISE_MM',
+      'SHARE_NOISE_SPAN',
+      'BELLY_SURFACE',
+      'TENDON_SURFACE',
+    ],
+  ],
+  [
+    'src/layers/eye/globe/utils/mesh/tendonMelt.ts',
+    [
+      'FUSION_MM',
+      'EDGE_TENDON_MM',
+      'SIDE_FROM',
+      'GAP_MM',
+      'GAP_BIN_MM',
+      'COLUMNS',
+      'REACH_MM',
+    ],
+  ],
+  [
+    `${SHADERS}pulleyFragment.wesl`,
+    [
+      'PULLEY_ALBEDO',
+      'PULLEY_SURFACE',
+      'STREAK_ACROSS_MM',
+      'STREAK_ALONG_MM',
+      'STREAK_AXIS',
+      'STREAK_SIDE',
+      'STREAK_RELIEF_MM',
+      'NO_PERIOD',
+    ],
+  ],
+  [
+    `${SHADERS}nerveCutFragment.wesl`,
+    [
+      ['NERVE_FASCICLE_ALBEDO', 'FASCICLE_ALBEDO'],
+      ['NERVE_SEPTUM_ALBEDO', 'SEPTUM_ALBEDO'],
+      ['NERVE_FASCICLE_MM', 'FASCICLE_MM'],
+      ['NERVE_SEPTUM_MM', 'SEPTUM_MM'],
+      ['NERVE_FASCICLE_RELIEF_MM', 'FASCICLE_RELIEF_MM'],
+      'NERVE_CUT_SURFACE',
+    ],
+  ],
+];
+
+it.each(MATERIAL_TWINS)('the Blender material twin of %s repeats its numbers', (path, names) => {
+  const source = read(path);
+  const browser = path.endsWith('.ts') ? ts : wesl;
+  for (const entry of names) {
+    const [pythonName, browserName] = typeof entry === 'string' ? [entry, entry] : entry;
+    expect(python(REFERENCE, pythonName), pythonName).toEqual(browser(source, browserName));
+  }
+});
 
 it('the dilation node group solves the pupil remap the TS layer builds', () => {
   expect(python(REFERENCE, 'PUPIL_RADIUS_REST_MM')).toEqual([PUPIL_RADIUS_REST_MM]);

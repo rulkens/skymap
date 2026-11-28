@@ -2,8 +2,9 @@
 the published layers in tissueAnatomy.py. Eye frame of blender/whole_eye.py: apex at the origin, +z out.
 
 Profiles come from <render>.profiles.json, written by whole_eye.py from the arrays it builds its meshes
-from, so the two cannot drift. Two come from the GLB instead: the limbus ring (not in the JSON) and the
-ciliary line, whose subdivided mesh rounds the 3-point guess by up to 0.14 mm.
+from, so the two cannot drift. The limbus ring comes from the GLB instead (not in the JSON). The ciliary
+line is the processes' floor (ciliary_body.py): the processes stand off it and are no solid of
+revolution, so a cut shows each one's inside from its own mesh (ciliaryFragment.wesl).
 Wall bands are polar about the model's ellipsoid centre CZ, as whole_eye.py builds its inner wall.
 Fixed: the outer shell and the retina surface; the sclera behind the ora fills what is left.
 """
@@ -14,7 +15,7 @@ from scipy.ndimage import gaussian_filter1d
 from skimage.draw import polygon as fill_polygon
 
 import tissueAnatomy as anat
-from eyeGlbSection import meridian_section, read_glb
+from eyeGlbSection import read_glb
 
 # id: (key, name). Ids fit 4 bits: the map packs a texel's id and its nearest other id into one byte.
 TISSUES = {
@@ -23,7 +24,7 @@ TISSUES = {
     2: ('sclera', 'sclera'),
     3: ('choroid', 'choroid'),
     4: ('retina', 'retina'),
-    5: ('ciliary', 'ciliary body (shape a guess)'),
+    5: ('ciliary', 'ciliary body, to the processes\' floor'),
     6: ('iris', 'iris (rest pupil)'),
     7: ('lens_cortex', 'lens cortex'),
     8: ('lens_nucleus', 'lens nucleus'),
@@ -34,9 +35,7 @@ TISSUES = {
 }
 ID = {key: i for i, (key, _) in TISSUES.items()}
 ALPHA_STEPS = 4001  # polar boundary tables, ~0.01 mm along the wall
-CILIARY_AZIMUTHS = 8  # meridians the ciliary mesh is cut at and averaged over
-CILIARY_FRONT_ZONULE = 0.6  # zonule leaves the ciliary line this far from the iris root toward the knee [M]
-CILIARY_BACK_ZONULE = 0.15  # and this far from the knee toward the ora [M]
+CILIARY_ZONULE_MM = (1.0, 2.7)  # the zonule leaves the ciliary line between these arcs behind the iris root [M]
 SPUR_ARC = 0.8  # mm behind the angle where the sclera's inner face reaches its own thickness [M]
 ORA_BLEND_ARC = 2.5  # mm before the ora over which the anterior sclera meets the gap-filling sclera
 SCLERA_SMOOTH_MM = 0.3  # the measured outer band is bin-noisy; the unmeasured inner face is not
@@ -69,16 +68,7 @@ def load_model(profiles_path, glb_path):
     cornea_front = glb['cornea front'][0]
     rim = cornea_front[cornea_front[:, 2] < cornea_front[:, 2].min() + 1e-3]
     m['limbus'] = np.array([np.hypot(rim[:, 0], rim[:, 1]).mean(), rim[:, 2].mean()])
-    cut = np.vstack([meridian_section(*glb['ciliary body (guess)'], az).reshape(-1, 2) for az in np.linspace(0, 2 * np.pi, CILIARY_AZIMUTHS, endpoint=False)])
-    a_cut, _ = polar(cut, m['cz'])
-    a_line = np.linspace(a_cut.min(), a_cut.max(), 300)[::-1]  # ora -> iris root, like the profile
-    rho = polar_function(cut, m['cz'], a_line)
-    m['ciliary_mesh'] = np.c_[rho * np.sin(a_line), m['cz'] + rho * np.cos(a_line)]
     return m
-
-
-def on_line(line, point):
-    return int(np.argmin(np.hypot(*(line - point).T)))
 
 
 def wall_layers(m):
@@ -121,7 +111,7 @@ def wall_layers(m):
     t_scl = np.where(back, t_scl_back, (rho_outer - rho_scl_inner) * cos_psi)
     return dict(
         al=al, rho_outer=rho_outer, rho_inner=rho_inner, rho_ilm=rho_bruch - t_ret / cos_psi, rho_bruch=rho_bruch,
-        rho_scl_inner=rho_scl_inner, rho_cil=polar_function(m['ciliary_mesh'], cz, al), al_ora=al_ora,
+        rho_scl_inner=rho_scl_inner, rho_cil=polar_function(m['ciliary'], cz, al), al_ora=al_ora,
         al_angle=al_angle, al_limbus=al_limbus, arc_fovea=arc_fovea, arc_limbus=arc_limbus, gap=gap,
         t_ret=t_ret, t_cho=t_cho, t_scl=t_scl, back=back, eq_arc=eq_arc, ora_arc=ora_arc,
     )
@@ -134,15 +124,14 @@ def point_at_arc(line, s):
 
 def front_polygons(m):
     """Closed (r, z) outlines of the front structures, in paint order (later paints over earlier)."""
-    lens, iris, cb, guess, cil = m['lens'], m['iris'], m['cornea_b'], m['ciliary'], m['ciliary_mesh']
+    lens, iris, cb, cil = m['lens'], m['iris'], m['cornea_b'], m['ciliary']
     eq_i = int(np.argmax(lens[:, 0]))
     eq_z, eq_arc = lens[eq_i, 1], arc_length(lens)[eq_i]
     half = len(iris) // 2
     iris_front, iris_back = iris[:half], iris[half:]  # margin -> root, root -> margin
     margin_r = iris_front[0, 0]
-    # Zonule origins on the guessed 3-point line (ora, knee, root), then snapped onto the mesh's line.
-    i_a = on_line(cil, guess[2] + CILIARY_FRONT_ZONULE * (guess[1] - guess[2]))
-    i_p = on_line(cil, guess[1] + CILIARY_BACK_ZONULE * (guess[0] - guess[1]))
+    behind_root = arc_length(cil[::-1])[::-1]  # the line runs ora -> iris root
+    i_a, i_p = (int(np.argmin(np.abs(behind_root - s))) for s in CILIARY_ZONULE_MM)
     a_l = point_at_arc(lens, eq_arc - anat.ZONULE_FRONT_ARC)
     p_l = point_at_arc(lens, eq_arc + anat.ZONULE_BACK_ARC)
     front = lens[: eq_i + 1]

@@ -32,7 +32,7 @@ EDGE = np.array([0.35, 0.33, 0.30])
 NEAR_BORDER_TEXELS = 1.0
 MESH_SURFACES = {  # GLB material -> what the map must reproduce there
     'cornea front': 'outer shell', 'sclera outer': 'outer shell', 'cornea back': 'cornea back', 'retina': 'retina',
-    'ciliary body (guess)': 'ciliary body', 'iris': 'iris', 'iris back': 'iris', 'lens': 'lens',
+    'ciliary body': 'ciliary body', 'iris': 'iris', 'iris back': 'iris', 'lens': 'lens',
 }
 
 

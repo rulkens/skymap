@@ -21,6 +21,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import apply_bench_link  # noqa: E402
+import ciliary_body  # noqa: E402
 import eye_reference  # noqa: E402
 
 cloud_path, fit_path, blend_path, png_path, *mode = sys.argv[sys.argv.index('--') + 1 :]
@@ -136,7 +137,7 @@ outer = np.c_[rho_outer * np.sin(al), CZ + rho_outer * np.cos(al)]
 limbus_al = math.atan2(cornea_f[-1, 0], cornea_f[-1, 1] - CZ)
 print('outer length mm', -outer[-1, 1], 'equator diameter', 2 * outer[:, 0].max(), 'data ends at deg', math.degrees(al_end))
 
-# --- Inner wall: retina where measured by MRI, wall offset in front, then a straight ciliary guess
+# --- Inner wall: retina where measured by MRI, wall offset in front, then the ciliary body (ciliary_body.py)
 wall = lerp_table(INNER_COATS_T, from_back_deg(al)) + lerp_table(SCLERA_T, from_back_deg(al))
 rho_inner = rho_outer - wall
 inner = np.c_[rho_inner * np.sin(al), CZ + rho_inner * np.cos(al)]
@@ -144,7 +145,7 @@ root = np.array([iris_b[-1, 0], (iris_f[-1, 1] + iris_b[-1, 1]) / 2])
 ORA_Z = -9.0  # ~6 mm behind the limbus along the wall [M]
 keep = inner[:, 1] < ORA_Z
 retina = inner[keep][::-1]  # back pole -> ora
-ciliary = np.vstack([inner[keep][0], [root[0] + 0.3, root[1] - 1.6], root])  # GUESS: no measured shape
+ciliary = ciliary_body.base_profile(root, inner[keep])  # the processes' floor, ora -> root
 
 
 # --- Lens -------------------------------------------------------------------------------------
@@ -207,7 +208,6 @@ SHELL_MATERIALS = {'cornea front': (0.6, 0.8, 1.0, 0.3), 'sclera outer': (0.93, 
 # name: (profile pieces, material colours, uv mode, closed loop, ring spacing factor)
 PARTS = {
     'cornea back': ((cornea_b,), {'cornea back': (0.4, 0.6, 0.95, 0.3)}, 'azimuthal', False, 1.0),
-    'ciliary body (guess)': ((ciliary,), {'ciliary body (guess)': (0.2, 0.12, 0.1, 1.0)}, 'polar', False, 1.0),
     'iris': ((iris,), {'iris': (0.35, 0.45, 0.55, 1.0), 'iris back': (0.08, 0.05, 0.04, 1.0)}, 'polar', True, 0.45),
     'lens': ((lens,), {'lens': (1.0, 0.95, 0.7, 0.45)}, 'azimuthal', False, 1.0),
 }
@@ -464,6 +464,7 @@ GROUPS = {g: (collection(g, whole), collection(g + ' ·half', section)) for g in
 for name, part in PARTS.items():
     build(name, part, False, GROUPS['anterior'][0])
     build(name + ' ·half', part, True, GROUPS['anterior'][1])
+ciliary_body.build(ciliary, *GROUPS['anterior'], (eq_r, eq_z))
 
 # --- Back of the globe: optic nerve, disc cup, extraocular muscles ------------------------------
 # No open scan of the back of a globe exists. Eye frame, right eye: +x nasal, +y up, +z out. The sclera
@@ -781,6 +782,19 @@ def finish_tube(name, tube, materials, pieces, face_piece, fitted, group):
     return obj
 
 
+NERVE_RINGS_ON_GLOBE = 6  # sliding rings kept round the foot, out to ~8 mm: past the long posterior ciliary arteries' entries
+
+
+def write_nerve_rings(tube, first_nerve_ring, stations, surface):
+    """<blend>-nerve.json: the rings round the foot and down the nerve (vertex k at THETA[k] in each), on the
+    subdivided surface the GLB carries (`surface`: the cage's vertices there; the foot's cage is unfitted),
+    for growScleraVessels.py, which maps the sheath and the vessels at its foot from them."""
+    rings = [surface[r].round(4).tolist() for r in tube.rings[first_nerve_ring - NERVE_RINGS_ON_GLOBE : first_nerve_ring + len(stations)]]
+    json.dump(dict(eye_centre_mm=GLOBE_CENTRE.tolist(), exit_centre_mm=exit_centre.tolist(), exit_normal=exit_normal.tolist(),
+                   globe_rings=NERVE_RINGS_ON_GLOBE, nerve_stations_mm=np.round(stations, 4).tolist(), rings_mm=rings),
+              open(blend_path.replace('.blend', '-nerve.json'), 'w'))
+
+
 def build_shell():
     """Cornea cap, axis rings to the ora, rings sliding onto the nerve's foot, the nerve, its cut end."""
     tube = Rings()
@@ -804,7 +818,9 @@ def build_shell():
     # ring like a plucked string. Unfitted, the dense cage there is its own soft fillet (the nerve's too).
     fitted = (np.arange(len(tube.verts)) < tube.rings[first_nerve_ring][0]) & (np.linalg.norm(np.array(tube.verts) - exit_centre, axis=1) > SHEATH_FOOT + FILLET_REACH)
     piece = [0 if m == 0 else 1 for m in tube.face_mat]
-    return finish_tube('outer shell', tube, SHELL_MATERIALS, SHELL_PIECES, piece, fitted, 'globe')
+    obj = finish_tube('outer shell', tube, SHELL_MATERIALS, SHELL_PIECES, piece, fitted, 'globe')
+    write_nerve_rings(tube, first_nerve_ring, stations, limit_positions(obj))  # the subdivided mesh lists the cage's vertices first
+    return obj
 
 
 def build_retina():
@@ -1036,6 +1052,7 @@ def rectus(name):
             h = lerp(thin_tendon(s, tendon), h, (s - tendon) / 2.0)
         return w, h, int(s <= tendon)
     print(f'{name}: reference cut back {trim:.1f} mm to the insertion; path {total:.1f} mm vs published muscle + tendon {REFERENCE_LENGTHS[name]:.1f}')
+    RECTUS_INSERTIONS[name] = dict(centre_mm=line[0].round(4).tolist(), back=unit(line[1] - line[0]).round(5).tolist(), width_mm=round(width(0), 3))
     return line, contact, stations_along(contact, total, (TENDON_EDGE, tendon), free_step=3.0), profile
 
 
@@ -1090,11 +1107,14 @@ def torus(name, centre, axis, radius, tube, slot, segments=(16, 6)):
 # superior oblique's tendon under the superior rectus, the inferior oblique under the lateral rectus).
 REFERENCE_LENGTHS = {'medial rectus': 44.5, 'inferior rectus': 45.5, 'superior rectus': 47.6, 'lateral rectus': 49.4}  # [S]
 below = [bvh(shell_obj)]
+RECTUS_INSERTIONS = {}  # name: insertion centre, the muscle's way back from it, width (rectus())
 *so_build, (trochlea_at, trochlea_axis, _) = superior_oblique()
 for name, make in (('medial rectus', lambda: rectus('medial rectus')), ('inferior rectus', lambda: rectus('inferior rectus')),
                    ('superior oblique', lambda: so_build), ('superior rectus', lambda: rectus('superior rectus')),
                    ('inferior oblique', inferior_oblique), ('lateral rectus', lambda: rectus('lateral rectus'))):
     below.append(bvh(add_muscle(name, *make(), below)))
+# Where the anterior ciliary arteries leave the recti for the globe (growScleraVessels.py).
+json.dump(RECTUS_INSERTIONS, open(blend_path.replace('.blend', '-insertions.json'), 'w'))
 torus('annulus of Zinn', ORBIT_APEX, unit(CANAL_DIRECTION), ANNULUS_RADIUS, ANNULUS_TUBE, {'annulus of Zinn': (0.85, 0.82, 0.74, 1.0)})
 torus('trochlea', trochlea_at, trochlea_axis, 1.2, 0.3, {'trochlea': (0.8, 0.85, 0.9, 1.0)}, (8, 6))
 print(f'reference scale {REF_SCALE:.5f}; annulus of Zinn at {np.round(ORBIT_APEX, 2)}, radius {ANNULUS_RADIUS:.2f} mm; reference nerve passes {np.linalg.norm(NERVE_REFERENCE[_near] - ORBIT_APEX):.2f} mm from it')

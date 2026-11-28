@@ -7,14 +7,25 @@ the polar angle from +z about the globe centre, rows top to bottom, as eye/scler
 RGB: albedo, sRGB-encoded: the white times what the vessels let through, from blood's absorption
 and each vessel's depth under scattering tissue. Alpha: the relief superficial vessels raise in
 the surface, linear (encoding below; sclera.wesl decodes it). Seeded, so a run repeats.
+Behind, the vessels end where real ones do: vortex veins, the posterior ciliary arteries' ring
+round the nerve. A second map, nerve_sheath.png (+ .json, its chart), carries the nerve's dural
+sheath from the globe round its foot (nerveSheathChart.py), with the arteries along it
+(sheathVessels.py); it needs the nerve's rings and the rectus insertions from a whole_eye.py build
+(--nerve, --insertions).
 numpy + Pillow only: python3 -I packages/eye-bench/scripts/growScleraVessels.py
 """
 import argparse
+import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from nerveSheathChart import Sheath  # noqa: E402
+from sheathVessels import sheath_vessels  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[3]
 GLOBE_RADIUS_MM = 12.1
@@ -95,6 +106,88 @@ PLEXUS_NET_MM = (0.3, 1.0)
 HEIGHT_RANGE_MM = 0.03
 # No relief this near the limbus, so the cornea's flat limbus band meets the sclera unseen.
 RELIEF_FADE_ALPHA = (math.radians(35.5), math.radians(37.5))
+# The anterior ciliary arteries reach the globe in the recti, two per rectus, one in the lateral
+# [S: Snell & Lemp, Clinical Anatomy of the Eye], and leave them at the tendon insertions (read off
+# the muscles: whole_eye.py's -insertions.json) for the limbus, where they pierce the sclera.
+CILIARY_ARTERIES = {'medial rectus': 2, 'inferior rectus': 2, 'superior rectus': 2, 'lateral rectus': 1}
+# They start this far back under the tendon, inside its 4 mm melt into the sclera (tendonMelt.ts), so
+# they come off the muscle instead of starting on the bare sclera [M].
+CILIARY_UNDER_TENDON_MM = (2.5, 4.0)
+CILIARY_WIDTH_MM = (0.12, 0.2)  # [M]
+# The surface net's trunks rise behind the equator and run forward. Behind, most are veins of a
+# vortex vein's catchment, branching off its tributaries (DRAIN_ALPHA, polar about the globe
+# centre; at least DRAIN_FROM_EXIT_MM out, at DRAIN_WIDTH of the tributary there); the rest pierce
+# the sclera, a short deepening dive [S: Snell & Lemp; the venous drainage to the vortex veins].
+EPISCLERAL_TRUNKS = 46
+DRAIN_SHARE = 0.45
+DRAIN_ALPHA = (math.radians(98), math.radians(126))
+DRAIN_FROM_EXIT_MM = 1.0
+DRAIN_WIDTH = (0.7, 0.95)
+PIERCING_ALPHA = (math.radians(105), math.radians(140))
+# A minority comes over the fornix from the lids (7 to 14 mm from the limbus; nasally the plica)
+# [S: Snell & Lemp], at staggered places, each diving in over FORNIX_DIVE_MM, so no line of starts shows.
+FORNIX_MM = dict(nasal=7.0, temporal=14.0, superior=10.0, inferior=8.0)
+FORNIX_SPREAD = (math.radians(-3.0), math.radians(12.0))
+FORNIX_TRUNKS = 8
+FORNIX_WIDTH_MM = (0.05, 0.1)
+FORNIX_DIVE_MM = 2.5
+# Behind the fornix lie Tenon's capsule and a sparse episclera. Its veins drain to four vortex
+# veins, one per oblique quadrant, leaving the sclera ~6 mm behind the equator (14 to 18 mm
+# behind the limbus), the upper pair further back [S: Snell & Lemp; Rutnin 1967]. (phi, alpha) in
+# degrees about the globe centre, +x nasal, +y up.
+VORTEX_EXITS_DEG = ((45, 116), (135, 119), (-45, 111), (-135, 112))
+# Each crosses the sclera obliquely, its canal ~3.5 mm long from the inner opening (toward the
+# limbus) [S], seen from outside as a deep bluish shadow; outside it is cut short, a stub ~0.8 mm
+# wide [S: 0.5 to 1.2 mm] heading back toward the orbit, under Tenon's capsule [M].
+VORTEX_CANAL_MM = 3.5
+# Seen through the sclera at one depth while its blood rises out of the inner opening (a canal
+# stepping through the depth levels bands), then up to the stub's depth over the last stretch [M].
+VORTEX_CANAL_DEPTH_MM = 0.3
+VORTEX_CANAL_RISE_MM = 0.6
+VORTEX_WIDTH_MM = 0.8
+VORTEX_STUB_MM = 1.2
+VORTEX_STUB_DEPTH_MM = 0.12
+VORTEX_STUB_LEAVES_MM = 0.5
+# Taken as one straight double pass, a vein this wide would be black; its wall and the light
+# scattered inside it keep it a dark red: the share of that path that counts [M].
+VORTEX_BLOOD_SHARE = 0.35
+VORTEX_TRIBUTARIES = (4, 6)
+VORTEX_TRIBUTARY_WIDTH_MM = (0.1, 0.18)  # wide enough for the trunks branching off them [M]
+VORTEX_CLEAR_OF_NERVE_MM = 6.0  # the ring round the nerve is the posterior ciliary arteries' [M]
+# The long PCAs run on in the suprachoroidal space, under the sclera, to the ciliary body [S]: seen
+# through it, if at all, as a faint deep line along the horizontal meridian.
+LONG_PCA_COURSE_WIDTH_MM = 0.2
+LONG_PCA_COURSE_DEPTH_MM = 0.62
+LONG_PCA_AIM_ALPHA = math.radians(45)  # the ciliary body's back, about [M]
+# The sheath's vessels go into the disc map as far as this up the nerve (m, mm; sheathVessels.py),
+# past the foot band where the sheath's material still reads the disc map.
+DISC_COPY_MAX_M = 1.2
+# The sheath map (nerveSheathChart.py): around x along; ~60 texels per mm both ways. Its relief
+# range is wider than the disc's, so the arteries on it are not flattened at 30 um.
+SHEATH_MAP_SIZE = (1024, 2048)
+SHEATH_RELIEF_RANGE_MM = 0.06
+# The foot's material seam (whole_eye.py: 12.25 to 12.29 mm from the globe centre): the sclera reads
+# the disc map up to it, the sheath the sheath map. Short of it, over FOOT_BLEND_V_MM of the chart's
+# v (about 1.5 mm out over the globe), the disc map turns into the sheath map's own texels, so the
+# two meet equal there, blur and all [M].
+FOOT_SEAM_MM = 12.27
+FOOT_BLEND_V_MM = 2.0
+# For both renderers (in nerve_sheath.json), by the distance from the globe centre (mm): the sheath
+# turns from the sclera's wet sheen to the dura's matte over DRY_MM, to DURA_ROUGHNESS (Blender's;
+# the browser's blur, in rad, is its square) [M].
+DRY_MM = (12.7, 15.0)
+DURA_ROUGHNESS = 0.45
+# A vessel's bulge as a round tube: nested ribbons (width fraction, height share), a circle's
+# profile in steps, so the film levels it into a tube, not a flat band with a cliff at its edges.
+TUBE_PROFILE = tuple((1.0 - k / 6, math.sqrt(1.0 - (1.0 - (k + 0.5) / 6) ** 2)) for k in range(6))
+# The dura: dense collagen as the sclera is, a duller cream-white [M], continuous with the sclera's
+# outer layers at the foot [S]; its fibre bundles run along the nerve, (along, across) mm, coarse
+# and fine [M], streaking the colour by a few % and raising the surface a few um [M].
+DURA_WHITE = (0.66, 0.60, 0.49)
+DURA_FIBRE_MM = ((2.5, 0.14), (0.8, 0.06))
+DURA_STREAK = 0.045
+DURA_FIBRE_RELIEF_MM = 0.006
+DURA_BLEND_M = (0.0, 2.0)  # sclera's white to the dura's, from the foot ring up the nerve (m, mm)
 
 
 def unit(v):
@@ -176,7 +269,7 @@ def grow(rng, traits, field, seeds, kind, ring):
             # Calibre is uneven along a vessel, by a fifth either way over a few tenths of a mm.
             calibre += -calibre * 5.0 * ds + 0.6 * math.sqrt(ds) * rng.normal()
             alpha, phi = polar(p)
-            to_pole = ez - p * p[2]
+            to_pole = kind['toward'](p) if 'toward' in kind else ez - p * p[2]
             to_pole = to_pole / max(np.linalg.norm(to_pole), 1e-9)
             if arcade > 0:
                 # Past the stop ring: run round the limbus, held near the ring.
@@ -198,7 +291,10 @@ def grow(rng, traits, field, seeds, kind, ring):
             points.append(p)
             widths.append(w)
             calibres.append(calibre)
-            if w < W_MIN_MM or alpha > math.radians(160) or walked > s['budget']:
+            if w < W_MIN_MM or alpha > kind.get('max_alpha', math.radians(160)) or walked > s['budget']:
+                break
+            if 'stop' in kind and kind['stop'](p):
+                ending = 'dive'
                 break
             if alpha < ring(phi) + kind['stop_margin']:
                 if kind['arcades'] and arcade <= 0 and w < 0.05 and 'ring' not in s:
@@ -252,30 +348,77 @@ def vessel(points, widths, strength, family, depth, venous):
 
 def soften(line, ending, from_start):
     """Let one end of `line` taper or dive (see TAPER_MM) instead of stopping short."""
-    steps = np.linalg.norm(np.diff(np.array(line['points']), axis=0), axis=1) * GLOBE_RADIUS_MM
+    if 'surface' in line:
+        steps = np.linalg.norm(np.diff(line['surface'], axis=0), axis=1)
+    else:
+        steps = np.linalg.norm(np.diff(np.array(line['points']), axis=0), axis=1) * GLOBE_RADIUS_MM
     along = np.concatenate([[0.0], np.cumsum(steps)])
     to_end = along if from_start else along[-1] - along
     if ending == 'taper':
         reach = smooth(to_end, 0.0, TAPER_MM)
         line['widths'] = line['widths'] * (0.3 + 0.7 * reach)
         line['fades'] = line['fades'] * reach
-    elif ending == 'dive':
-        line['depths'] = line['depths'] + DIVE_DEPTH_MM * (1.0 - smooth(to_end, 0.0, DIVE_MM))
-        line['fades'] = line['fades'] * smooth(to_end, 0.0, 0.5 * DIVE_MM)
+    elif ending in ('dive', 'fornix'):
+        reach = DIVE_MM if ending == 'dive' else FORNIX_DIVE_MM
+        line['depths'] = line['depths'] + DIVE_DEPTH_MM * (1.0 - smooth(to_end, 0.0, reach))
+        line['fades'] = line['fades'] * smooth(to_end, 0.0, 0.5 * reach)
 
 
 def seeds_round(rng, count, alpha_range, width_range, spread_deg, budget, weight):
+    """`alpha_range` is a (min, max) pair or a function of phi giving one."""
     seeds = []
     while len(seeds) < count:
         phi = rng.uniform(-math.pi, math.pi)
         if rng.random() > weight(phi):
             continue
-        p = direction(rng.uniform(*alpha_range), phi)
+        p = direction(rng.uniform(*(alpha_range(phi) if callable(alpha_range) else alpha_range)), phi)
         to_pole = unit(np.array([0.0, 0.0, 1.0]) - p * p[2])
         b = np.cross(p, to_pole)
         angle = math.radians(rng.uniform(-spread_deg, spread_deg))
         seeds.append(dict(p=p, t=to_pole * math.cos(angle) + b * math.sin(angle),
                           w=rng.uniform(*width_range), budget=budget))
+    return seeds
+
+
+def ciliary_seeds(rng, insertions, eye_centre):
+    """The anterior ciliary arteries' starts (see CILIARY_ARTERIES): under each rectus's tendon, at
+    the insertion's centre or a quarter of its width either side, heading off the muscle's line."""
+    seeds = []
+    for name, count in CILIARY_ARTERIES.items():
+        insertion = insertions[name]
+        p = unit(np.array(insertion['centre_mm']) - eye_centre)
+        back = np.array(insertion['back'])
+        back = unit(back - p * np.dot(p, back))
+        across = np.cross(p, back)
+        for k in range(count):
+            offset = (k - 0.5 * (count - 1)) * 0.5 * insertion['width_mm'] + rng.normal(0, 0.3)
+            q = unit(p + (across * offset + back * rng.uniform(*CILIARY_UNDER_TENDON_MM)) / GLOBE_RADIUS_MM)
+            seeds.append(dict(p=q, t=unit(-back + q * np.dot(q, back)), w=rng.uniform(*CILIARY_WIDTH_MM), budget=14.0))
+    return seeds
+
+
+def drain_seeds(rng, tributaries, count, exits, weight):
+    """Trunks of a vortex vein's catchment (see DRAIN_ALPHA): each branches off a tributary where it
+    runs at full blood, heading forward, a vein of the tributary's family at about its depth; `weight(phi)`
+    as seeds_round's."""
+    weights = np.array([len(line['points']) for line in tributaries], float)
+    seeds, tries = [], 0
+    while len(seeds) < count and tries < 100000:
+        tries += 1
+        line = tributaries[rng.choice(len(tributaries), p=weights / weights.sum())]
+        i = int(rng.integers(0, len(line['points']) - 1))
+        p, w = line['points'][i], float(line['widths'][i])
+        alpha, phi = polar(p)
+        out = min(np.linalg.norm(p - e) for e in exits) * GLOBE_RADIUS_MM
+        if not DRAIN_ALPHA[0] < alpha < DRAIN_ALPHA[1] or out < DRAIN_FROM_EXIT_MM or line['fades'][i] < 0.95 or w < 0.06:
+            continue
+        if rng.random() > weight(phi):
+            continue
+        to_pole = unit(np.array([0.0, 0.0, 1.0]) - p * p[2])
+        angle = math.radians(rng.uniform(-30, 30))
+        seeds.append(dict(p=p, t=to_pole * math.cos(angle) + np.cross(p, to_pole) * math.sin(angle),
+                          w=w * rng.uniform(*DRAIN_WIDTH), budget=30.0, family=frozenset({-2}), venous=True,
+                          depth=float(np.clip(line['depths'][i], 0.02, 0.12))))
     return seeds
 
 
@@ -399,28 +542,57 @@ def feed_point(line):
     return max(len(line['points']) - 2 - int(np.searchsorted(back, FEED_BACK_MM)), 0)
 
 
-def rasterise(lines, size, value_of):
-    """Each polyline as ribbons of quads offset on the sphere, one per CROSS_SECTION entry from
-    wide to narrow, into a float layer. `value_of(line, segment)` is a segment's value at the
-    axis, or None to leave it out."""
-    image = Image.new('F', (size, size), 0.0)
+def rasterise(lines, shape, value_of, edges_of, wrap=0, profile=CROSS_SECTION):
+    """Each polyline as ribbons of quads, one per `profile` entry from wide to narrow, into a
+    float layer (rows, columns). `value_of(line, segment)` is a segment's value at the axis, or None
+    to leave it out; `edges_of(line, fraction)` gives each point's left and right pixel; a map whose
+    x wraps every `wrap` pixels gets the quads that cross its seam on both sides."""
+    image = Image.new('F', (shape[1], shape[0]), 0.0)
     draw = ImageDraw.Draw(image)
     for line in sorted(lines, key=lambda line: line['widths'][0]):
         values = [value_of(line, segment) for segment in range(len(line['points']) - 1)]
         if all(value is None for value in values):
             continue
+        for fraction, scale in profile:
+            edges = edges_of(line, fraction)
+            for (l0, r0), (l1, r1), value in zip(edges, edges[1:], values):
+                if value is None:
+                    continue
+                quad = [l0, r0, r1, l1]
+                xs = [x for x, _ in quad]
+                shifts = [0] + ([wrap] if wrap and min(xs) < 0 else []) + ([-wrap] if wrap and max(xs) > wrap else [])
+                for shift in shifts:
+                    draw.polygon([(x + shift, y) for x, y in quad], fill=float(value * scale))
+    return image
+
+
+def disc_edges(size):
+    """Ribbon edges in the disc map: offset on the sphere across the vessel."""
+    def edges_of(line, fraction):
         points, widths = line['points'], line['drawn']
         sides = [unit(np.cross(p, points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]))
                  for i, p in enumerate(points)]
-        for fraction, scale in CROSS_SECTION:
-            edges = []
-            for p, side, w in zip(points, sides, widths):
-                offset = side * (0.5 * fraction * max(w, 0.0)) / GLOBE_RADIUS_MM
-                edges.append((to_pixel(unit(p + offset), size), to_pixel(unit(p - offset), size)))
-            for (l0, r0), (l1, r1), value in zip(edges, edges[1:], values):
-                if value is not None:
-                    draw.polygon([l0, r0, r1, l1], fill=float(value * scale))
-    return image
+        edges = []
+        for p, side, w in zip(points, sides, widths):
+            offset = side * (0.5 * fraction * max(w, 0.0)) / GLOBE_RADIUS_MM
+            edges.append((to_pixel(unit(p + offset), size), to_pixel(unit(p - offset), size)))
+        return edges
+    return edges_of
+
+
+def sheath_edges(sheath, width, height):
+    """Ribbon edges in the sheath map: offset across the vessel in the surface, x unwrapped along it."""
+    def edges_of(line, fraction):
+        surface = line['surface']
+        side = np.cross(line['normals'], np.gradient(surface, axis=0))
+        side = side / np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-12)
+        offset = side * (0.5 * fraction * np.maximum(line['drawn'], 0.0))[:, None]
+        lx, ly = sheath.pixel(surface + offset, width, height)
+        rx, ry = sheath.pixel(surface - offset, width, height)
+        lx = np.unwrap(lx * (2 * math.pi / width)) * (width / (2 * math.pi))
+        rx = lx + (rx - lx + width / 2) % width - width / 2
+        return [((a, b), (c, d)) for a, b, c, d in zip(lx, ly, rx, ry)]
+    return edges_of
 
 
 def add_segments(line, texel_mm):
@@ -437,8 +609,10 @@ def add_segments(line, texel_mm):
                       for unit_level in np.eye(len(DEPTH_LEVELS_MM))]
 
 
-def layer(lines, size, value_of, supersample):
-    image = rasterise(lines, size * supersample, value_of)
+def layer(lines, shape, value_of, supersample, edges_for, wrap=False, profile=CROSS_SECTION):
+    """`edges_for(width, height)` gives the ribbon edges at that pixel size."""
+    big = (shape[0] * supersample, shape[1] * supersample)
+    image = rasterise(lines, big, value_of, edges_for(big[1], big[0]), big[1] if wrap else 0, profile)
     return np.asarray(image.reduce(supersample) if supersample > 1 else image, np.float32)
 
 
@@ -459,18 +633,25 @@ def diffusion_length_mm():
     return 10.0 / np.sqrt(3 * mua * (mua + mus))
 
 
-def polar_noise(rng, alpha, phi, cells_alpha, cells_phi):
-    """Value noise on an (alpha, phi) lattice, periodic in phi; the quintic fade leaves no creases."""
-    grid = rng.normal(size=(cells_alpha + 2, cells_phi)).astype(np.float32)
-    a = alpha / math.pi * cells_alpha
-    f = (phi / (2 * math.pi) % 1.0) * cells_phi
-    a0, f0 = np.floor(a).astype(int), np.floor(f).astype(int)
+def noise_grid(rng, cells_a, cells_f):
+    return rng.normal(size=(cells_a + 2, cells_f)).astype(np.float32)
+
+
+def lattice_noise(grid, a, f):
+    """Value noise at lattice coordinates (a, f), periodic in f; the quintic fade leaves no creases."""
+    cells_f = grid.shape[1]
+    a0, f0 = np.floor(a).astype(int), np.floor(f)
     fa, ff = a - a0, f - f0
     fa, ff = fa * fa * fa * (fa * (fa * 6 - 15) + 10), ff * ff * ff * (ff * (ff * 6 - 15) + 10)
-    f1 = (f0 + 1) % cells_phi
+    f0 = f0.astype(int) % cells_f
+    f1 = (f0 + 1) % cells_f
     top = grid[a0, f0] * (1 - ff) + grid[a0, f1] * ff
     bottom = grid[a0 + 1, f0] * (1 - ff) + grid[a0 + 1, f1] * ff
     return top * (1 - fa) + bottom * fa
+
+
+def polar_noise(grid, alpha, phi):
+    return lattice_noise(grid, alpha / math.pi * (grid.shape[0] - 2), phi / (2 * math.pi) * grid.shape[1])
 
 
 def smooth(x, lo, hi):
@@ -483,59 +664,112 @@ def to_srgb(linear):
     return np.where(linear <= 0.0031308, 12.92 * linear, 1.055 * np.power(linear, 1 / 2.4) - 0.055)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    parser.add_argument('--seed', type=int, default=7)
-    parser.add_argument('--size', type=int, default=4096)
-    parser.add_argument('--out', type=Path, default=REPO / 'data/raw/eye/sclera/sclera_disc.png')
-    args = parser.parse_args()
-    rng = np.random.default_rng(args.seed)
-    traits = np.random.default_rng(args.seed + 1)
-    size = args.size
-    texels_per_mm = size / (2 * math.pi * GLOBE_RADIUS_MM)
-    ring = stop_ring(rng)
+def sclera_base(alpha, phi, noises):
+    """The white under the vessels, linear: warmer behind the equator, grey at the limbus, mottled."""
+    a = alpha[..., None]
+    white = np.array([0.70, 0.67, 0.62], np.float32)
+    periphery = np.array([0.72, 0.58, 0.53], np.float32)
+    limbal_grey = np.array([0.56, 0.60, 0.65], np.float32)
+    base = white + (periphery - white) * smooth(a, math.radians(60), math.radians(120))
+    base = base + (limbal_grey - base) * (1 - smooth(a, LIMBUS_ALPHA, math.radians(41))) * 0.8
+    mottle = polar_noise(noises[0], alpha, phi) * 0.6 + polar_noise(noises[1], alpha, phi) * 0.4
+    warm = polar_noise(noises[2], alpha, phi)
+    return base * (1 + 0.035 * mottle[..., None]) * (1 + 0.03 * warm[..., None] * np.array([1.0, -0.4, -1.0]))
 
-    # Nasal and temporal (phi near 0 and pi) carry most vessels; above and below stay sparse.
-    sides = lambda phi: 0.15 + 0.85 * abs(math.cos(phi))
-    # Episcleral: the anterior ciliary arteries leave the four rectus insertions (cardinal
-    # directions), run straight and stop a few mm short of the limbus, where they dive.
-    rectus = lambda phi: max(math.cos(2 * phi), 0.0) ** 6
-    # Under the conjunctiva and Tenon's capsule, so they merge only among themselves.
-    episcleral = grow(rng, traits, Field(), seeds_round(rng, 12, (math.radians(70), math.radians(85)),
-                                                      (0.12, 0.25), 8, 14.0, rectus),
-                      dict(wiggle=0.6, steer=1.5, taper_mm=20.0, branch_per_mm=0.35, child=(0.4, 0.8),
-                           stop_margin=math.radians(8), arcades=False, strength=(0.5, 1.0),
-                           depth=(0.3, 0.46), venous=0.4, free_end='dive', first_end='dive'), ring)
-    field = Field()
-    # Trunks rise from the fornix behind the equator, where the lids would hide where they start.
-    trunks = seeds_round(rng, 34, (math.radians(125), math.radians(145)), (0.08, 0.15), 30, 30.0, sides)
-    # Depths in mm: the conjunctiva is about 0.24 mm thick, its vessels in the upper half.
-    trunk_kind = dict(wiggle=1.4, steer=1.6, taper_mm=40.0, branch_per_mm=0.9, child=(0.3, 0.65),
-                      stop_margin=0.0, arcades=True, strength=(0.45, 0.9), depth=(0.02, 0.1), venous=0.05,
-                      free_end='taper', first_end='dive')
-    twig_kind = dict(wiggle=2.4, steer=0.25, taper_mm=6.0, branch_per_mm=1.4, child=(0.5, 0.85),
-                     stop_margin=0.0, arcades=True, strength=(0.2, 0.9), depth=(0.02, 0.12), venous=0.05,
-                     free_end='taper', first_end='taper')
-    conjunctival = grow(rng, traits, field, trunks, trunk_kind, ring)
-    # The fine net, part of it deeper in the conjunctiva; both merge into the trunks.
-    shoots = sprouts(rng, conjunctival, 420)
-    deeper = grow(rng, traits, field, shoots[:140], dict(twig_kind, strength=(0.3, 0.8), depth=(0.12, 0.24)), ring)
-    conjunctival += grow(rng, traits, field, shoots[140:], twig_kind, ring)
-    plexus, fed = limbal_plexus(traits, conjunctival + deeper, ring)
-    vessels = episcleral + deeper + conjunctival + plexus
-    print(f'{len(episcleral)} episcleral, {len(deeper)} deeper, {len(conjunctival)} conjunctival and '
-          f'{len(plexus)} limbal vessels ({fed} fed), '
-          f'{sum(line["venous"] for line in vessels)} venous')
 
-    # Per channel, a vessel absorbs 1 - exp(-blood absorption x path), the path a double pass (in
-    # and back out). Only the share of reflected light that reaches its depth and returns,
-    # exp(-2 depth / diffusion length), meets it; the rest scatters back from the tissue above.
-    # That darkening reaches the surface blurred by its depth's point spread: deeper is softer,
-    # and bluer, because blue light returns before it gets there.
+def fornix_alpha(phi):
+    """The fornix line (see FORNIX_MM) as a polar angle about the globe centre."""
+    c, s = math.cos(phi), math.sin(phi)
+    depth = c * c * FORNIX_MM['nasal' if c > 0 else 'temporal'] + s * s * FORNIX_MM['superior' if s > 0 else 'inferior']
+    return LIMBUS_ALPHA + depth / GLOBE_RADIUS_MM
+
+
+def vortex_veins(rng, traits, nerve_dir, ring):
+    """Per quadrant (see VORTEX_EXITS_DEG): the vein's oblique canal through the sclera (seen deep,
+    bluish), its cut stub at the exit, and the episcleral veins that drain into it there. Returns
+    canals and stubs, the tributaries, and the exits."""
+    lines, seeds = [], []
+    for phi_deg, alpha_deg in VORTEX_EXITS_DEG:
+        phi = math.radians(phi_deg + rng.normal(0, 4))
+        alpha = math.radians(alpha_deg + rng.normal(0, 1.5))
+        exit_dir = direction(alpha, phi)
+        canal = [direction(a, phi) for a in np.linspace(alpha - VORTEX_CANAL_MM / GLOBE_RADIUS_MM, alpha, 40)]
+        line = vessel(canal, np.linspace(0.65, VORTEX_WIDTH_MM, 40), VORTEX_BLOOD_SHARE, frozenset(), 0.0, True)
+        along = np.linspace(0.0, VORTEX_CANAL_MM, 40)
+        rise = smooth(along, VORTEX_CANAL_MM - VORTEX_CANAL_RISE_MM, VORTEX_CANAL_MM)
+        line['depths'] = VORTEX_CANAL_DEPTH_MM + (VORTEX_STUB_DEPTH_MM - VORTEX_CANAL_DEPTH_MM) * rise
+        line['fades'] = smooth(along, 0.0, VORTEX_CANAL_MM)
+        lines.append(line)
+        # Back, and a little round, toward the orbit.
+        turn = rng.normal(0, 0.15)
+        stub = [direction(alpha + d / GLOBE_RADIUS_MM, phi + turn * d / GLOBE_RADIUS_MM) for d in np.linspace(0, VORTEX_STUB_MM, 16)]
+        stub = vessel(stub, np.full(16, VORTEX_WIDTH_MM), VORTEX_BLOOD_SHARE, frozenset(), VORTEX_STUB_DEPTH_MM, True)
+        # Cut where it turns off the surface into the orbit: narrower and gone over its last part.
+        leaving = smooth(np.linspace(VORTEX_STUB_MM, 0, 16), 0.0, VORTEX_STUB_LEAVES_MM)
+        stub['widths'] = stub['widths'] * (0.5 + 0.5 * leaving)
+        stub['fades'] = leaving
+        lines.append(stub)
+        count = int(rng.integers(VORTEX_TRIBUTARIES[0], VORTEX_TRIBUTARIES[1] + 1))
+        start = rng.uniform(0, 2 * math.pi)
+        to_pole = unit(np.array([0.0, 0.0, 1.0]) - exit_dir * exit_dir[2])
+        across = np.cross(exit_dir, to_pole)
+        for k in range(count):
+            angle = start + 2 * math.pi * (k + rng.uniform(-0.3, 0.3)) / count
+            seeds.append(dict(p=exit_dir, t=to_pole * math.cos(angle) + across * math.sin(angle),
+                              w=rng.uniform(*VORTEX_TRIBUTARY_WIDTH_MM), budget=rng.uniform(4.0, 10.0),
+                              family=frozenset({-1}), exit=exit_dir))
+    exits = [seed['exit'] for seed in seeds]
+    away = lambda p: p - min(exits, key=lambda e: np.linalg.norm(p - e))
+    near_nerve = lambda p: np.linalg.norm(p - nerve_dir) * GLOBE_RADIUS_MM < VORTEX_CLEAR_OF_NERVE_MM
+    tributaries = grow(rng, traits, Field(), seeds,
+                       dict(wiggle=1.3, steer=0.7, taper_mm=9.0, branch_per_mm=0.55, child=(0.4, 0.8),
+                            stop_margin=math.radians(6), arcades=False, strength=(0.45, 0.85), depth=(0.06, 0.14),
+                            venous=1.0, free_end='taper', first_end='join', toward=away, stop=near_nerve,
+                            max_alpha=math.radians(178)), ring)
+    return lines, tributaries, list({tuple(e) for e in exits})
+
+
+def long_pca_courses(rng, traits, entries, ring):
+    """Each long PCA on from where it enters: in the suprachoroidal space under the sclera, along the
+    horizontal meridian on its side toward the ciliary body (see LONG_PCA_COURSE_DEPTH_MM)."""
+    lines = []
+    for p in entries:
+        aim = direction(LONG_PCA_AIM_ALPHA, 0.0 if p[0] > 0 else math.pi)
+        toward = lambda q, aim=aim: aim - q * np.dot(q, aim)
+        seed = dict(p=p, t=unit(toward(p)), w=LONG_PCA_COURSE_WIDTH_MM, budget=40.0, depth=LONG_PCA_COURSE_DEPTH_MM, venous=False)
+        lines += grow(rng, traits, Field(), [seed],
+                      dict(wiggle=0.25, steer=3.0, taper_mm=300.0, branch_per_mm=0.0, child=(0.5, 0.6),
+                           stop_margin=math.radians(12), arcades=False, strength=(0.8, 0.9), depth=(0.6, 0.64),
+                           venous=0.0, free_end='dive', first_end='dive', max_alpha=math.radians(178), toward=toward), ring)
+    return lines
+
+
+def on_both_maps(lines, eye_centre):
+    """The sheath's vessels in the disc map too: their points as directions from the globe centre,
+    each cut to the stretch that lies on the globe (the disc map is not read up the nerve)."""
+    copies = []
+    for line in lines:
+        offset = line['surface'] - eye_centre
+        line['points'] = offset / np.linalg.norm(offset, axis=1, keepdims=True)
+        keep = np.flatnonzero(line['m'] <= DISC_COPY_MAX_M)
+        if len(keep) < 2:
+            continue
+        lo, hi = keep.min(), keep.max() + 1
+        copies.append({key: (value[lo:hi] if isinstance(value, np.ndarray) and len(value) == len(line['m']) else value)
+                       for key, value in line.items()})
+    return copies
+
+
+def optics(vessels, shape, draw, texels_per_mm, base):
+    """Albedo (base times what the vessels let through) and the superficial vessels' relief (mm).
+    Per channel, a vessel absorbs 1 - exp(-blood absorption x path), the path a double pass (in and
+    back out). Only the share of reflected light that reaches its depth and returns, exp(-2 depth /
+    diffusion length), meets it; the rest scatters back from the tissue above. That darkening reaches
+    the surface blurred by its depth's point spread: deeper is softer, and bluer, because blue light
+    returns before it gets there. `draw(lines, value_of, supersample)` rasterises into the map."""
     diffusion = diffusion_length_mm()
-    print('diffusion length, mm (R G B):', np.round(diffusion, 3))
-    transmittance = np.ones((size, size, 3), np.float32)
-    superficial = np.ones((size, size, 3), np.float32)
+    transmittance = np.ones(shape + (3,), np.float32)
+    superficial = np.ones(shape + (3,), np.float32)
     for line in vessels:
         add_segments(line, 1.0 / texels_per_mm)
     for level, depth in enumerate(DEPTH_LEVELS_MM):
@@ -545,7 +779,7 @@ def main():
         for venous, blood in ((False, BLOOD_ARTERIAL), (True, BLOOD_VENOUS)):
             chosen = [line for line in vessels if line['venous'] == venous and line['shares'][level].max() > 1e-3]
             supersample = SUPERSAMPLE if depth < SUPERSAMPLED_BELOW_MM else 1
-            path = layer(chosen, size, blood_path, supersample)
+            path = draw(chosen, blood_path, supersample)
             if not path.any():
                 continue
             reach = np.exp(-2.0 * depth / diffusion)
@@ -557,37 +791,168 @@ def main():
     for channel in range(3):
         transmittance[..., channel] *= 1.0 - HALO_FRACTION * gaussian_blur(
             1.0 - superficial[..., channel], HALO_SIGMA_PER_DIFFUSION * diffusion[channel] * texels_per_mm)
-    del superficial
+    bulge = lambda line, segment: line['bulge'][segment] if line['bulge'][segment] > 0 else None
+    height = gaussian_blur(draw(vessels, bulge, SUPERSAMPLE, TUBE_PROFILE), FILM_LEVELLING_MM * texels_per_mm)
+    return base * transmittance, height
+
+
+def encode(albedo, height, out, relief_range=HEIGHT_RANGE_MM):
+    rgba = np.empty(albedo.shape[:2] + (4,), np.uint8)
+    rgba[..., :3] = np.round(to_srgb(albedo) * 255)
+    rgba[..., 3] = np.clip(np.round(height / relief_range * 255), 0, 255)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(rgba, 'RGBA').save(out, optimize=False, compress_level=6)
+    print(f'wrote {out}, relief up to {height.max() * 1000:.1f} um')
+
+
+def sheath_map(out, sheath, lines, noises, rng, eye_centre):
+    """The sheath map: the sclera's white round the foot turning into the dura's up the nerve, its
+    fibres along it, and the sheath's vessels; its chart beside it as JSON."""
+    width, height = SHEATH_MAP_SIZE
+    m, psi, spread = sheath.texels(width, height)
+    print(f'sheath map: one texel spans up to {spread:.3f} mm along the nerve (more would be a fold)')
+    point = sheath.at(m, psi) - eye_centre
+    alpha = np.arctan2(np.hypot(point[..., 0], point[..., 1]), point[..., 2])
+    phi = np.arctan2(point[..., 1], point[..., 0])
+    sclera = sclera_base(alpha, phi, noises)
+    around = 2 * math.pi * float(np.median(sheath.radius[sheath.m > 0]))
+    length = float(sheath.m[-1] - sheath.m[0])
+    bundles = noise_grid(rng, int(length / DURA_FIBRE_MM[0][0]) + 2, int(around / DURA_FIBRE_MM[0][1]))
+    fine = noise_grid(rng, int(length / DURA_FIBRE_MM[1][0]) + 2, int(around / DURA_FIBRE_MM[1][1]))
+    along, turn = m - sheath.m[0], psi / (2 * math.pi)
+    fibres = (0.65 * lattice_noise(bundles, along / DURA_FIBRE_MM[0][0], turn * bundles.shape[1])
+              + 0.35 * lattice_noise(fine, along / DURA_FIBRE_MM[1][0], turn * fine.shape[1]))
+    dura = np.array(DURA_WHITE, np.float32) * (1 + DURA_STREAK * fibres[..., None])
+    on_nerve = smooth(m, *DURA_BLEND_M)
+    base = sclera + (dura - sclera) * on_nerve[..., None]
+    texels_per_mm = 0.5 * (height / (sheath.v_range[1] - sheath.v_range[0]) + width / around)
+    draw = lambda chosen, value_of, ss, profile=CROSS_SECTION: layer(chosen, (height, width), value_of, ss,
+                                                                     lambda w, h: sheath_edges(sheath, w, h), True, profile)
+    albedo, relief = optics(lines, (height, width), draw, texels_per_mm, base)
+    relief = relief + DURA_FIBRE_RELIEF_MM * (0.5 + 0.25 * np.clip(fibres, -2, 2)) * on_nerve
+    encode(albedo, relief, out, SHEATH_RELIEF_RANGE_MM)
+    chart = dict(originMm=sheath.origin.round(5).tolist(), axis=sheath.axis.round(6).tolist(),
+                 reference=sheath.ref.round(6).tolist(), vRangeMm=[round(v, 4) for v in sheath.v_range],
+                 size=[width, height], reliefRangeMm=SHEATH_RELIEF_RANGE_MM, dryMm=list(DRY_MM),
+                 duraRoughness=DURA_ROUGHNESS)
+    out.with_suffix('.json').write_text(json.dumps(chart, indent=2) + '\n')
+    print(f'wrote {out.with_suffix(".json")}')
+    return albedo, relief
+
+
+def foot_blend(albedo, height, alpha, phi, sheath, eye_centre, sheath_albedo, sheath_relief):
+    """The disc map short of the foot's seam turned into the sheath map's texels (see FOOT_SEAM_MM),
+    in place. Both maps are (rows, columns); the sheath map's are sampled bilinear, u wrapping."""
+    rows = sheath.table
+    i = int(np.argmax(np.median(np.linalg.norm(rows - eye_centre, axis=2), axis=1) >= FOOT_SEAM_MM))
+    seam_theta, seam_v = sheath.chart(rows[i])
+    order = np.argsort(seam_theta)
+    exit_dir = unit(rows[i].mean(axis=0) - eye_centre)
+    near = np.flatnonzero((np.sin(alpha) * (np.cos(phi) * exit_dir[0] + np.sin(phi) * exit_dir[1])
+                           + np.cos(alpha) * exit_dir[2]).ravel() > math.cos(0.6))
+    a, f = alpha.ravel()[near], phi.ravel()[near]
+    directions = np.stack([np.sin(a) * np.cos(f), np.sin(a) * np.sin(f), np.cos(a)], axis=1)
+    # Where the surface lies in each direction: the rings' radius by their angle off the exit.
+    offsets = rows[: i + 1] - eye_centre
+    radii = np.linalg.norm(offsets, axis=2)
+    off_exit = np.median(np.arccos(np.clip((offsets / radii[..., None]) @ exit_dir, -1, 1)), axis=1)
+    radius = np.interp(np.arccos(np.clip(directions @ exit_dir, -1, 1)), off_exit[::-1], np.median(radii, axis=1)[::-1])
+    points = eye_centre + radius[:, None] * directions
+    theta, v = sheath.chart(points)
+    v_seam = np.interp(theta, seam_theta[order], seam_v[order], period=2 * math.pi)
+    weight = smooth(v, v_seam - FOOT_BLEND_V_MM, v_seam)
+    h, w = sheath_relief.shape
+    x, y = sheath.pixel(points, w, h)
+    x, y = x - 0.5, np.clip(y - 0.5, 0, h - 1.001)
+    x0, y0 = np.floor(x).astype(int), y.astype(int)
+    fx, fy = x - x0, y - y0
+    x0, x1 = x0 % w, (x0 + 1) % w
+    sample = lambda field: ((field[y0, x0].T * (1 - fx) + field[y0, x1].T * fx) * (1 - fy)
+                            + (field[y0 + 1, x0].T * (1 - fx) + field[y0 + 1, x1].T * fx) * fy).T
+    flat_albedo, flat_height = albedo.reshape(-1, 3), height.reshape(-1)
+    flat_albedo[near] += (sample(sheath_albedo) - flat_albedo[near]) * weight[:, None]
+    flat_height[near] += (sample(sheath_relief) - flat_height[near]) * weight
+    print(f'foot: {int((weight > 0).sum())} disc texels take the sheath map\'s, seam at {np.median(seam_v):.2f} mm of v')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('--seed', type=int, default=7)
+    parser.add_argument('--size', type=int, default=4096)
+    parser.add_argument('--out', type=Path, default=REPO / 'data/raw/eye/sclera/sclera_disc.png')
+    parser.add_argument('--sheath-out', type=Path, default=REPO / 'data/raw/eye/sclera/nerve_sheath.png')
+    parser.add_argument('--nerve', type=Path, default=REPO / 'data/raw/eye/rloct/whole-eye-de98-nerve.json')
+    parser.add_argument('--insertions', type=Path, default=REPO / 'data/raw/eye/rloct/whole-eye-de98-insertions.json')
+    args = parser.parse_args()
+    rng = np.random.default_rng(args.seed)
+    traits = np.random.default_rng(args.seed + 1)
+    # The back draws from its own stream, so the front's layout does not move when it changes.
+    back = np.random.default_rng(args.seed + 2)
+    size = args.size
+    texels_per_mm = size / (2 * math.pi * GLOBE_RADIUS_MM)
+    ring = stop_ring(rng)
+    nerve = json.loads(args.nerve.read_text())
+    eye_centre = np.array(nerve['eye_centre_mm'])
+    sheath = Sheath(nerve)
+
+    # The back first: the front's veins drain into the vortex veins' tributaries.
+    on_sheath = sheath_vessels(back, sheath)
+    for line in on_sheath:
+        soften(line, line['ending'], from_start=False)
+        soften(line, line['start'], from_start=True)
+    sheath_on_globe = on_both_maps(on_sheath, eye_centre)
+    long_pcas = long_pca_courses(back, traits, [line['points'][-1] for line in on_sheath if line['start'] == 'cut'], ring)
+    vortex, tributaries, exits = vortex_veins(back, traits, unit(np.array(nerve['exit_centre_mm']) - eye_centre), ring)
+
+    # Nasal and temporal (phi near 0 and pi) carry most vessels; above and below stay sparse.
+    sides = lambda phi: 0.15 + 0.85 * abs(math.cos(phi))
+    # Episcleral: the anterior ciliary arteries rise out of the rectus tendons, run forward and
+    # pierce the sclera a few mm short of the limbus. Under the conjunctiva and Tenon's capsule, so
+    # they merge only among themselves.
+    episcleral = grow(rng, traits, Field(), ciliary_seeds(rng, json.loads(args.insertions.read_text()), eye_centre),
+                      dict(wiggle=0.6, steer=1.5, taper_mm=20.0, branch_per_mm=0.15, child=(0.3, 0.6),
+                           stop_margin=math.radians(8), arcades=False, strength=(0.5, 1.0),
+                           depth=(0.12, 0.25), venous=0.25, free_end='dive', first_end='dive'), ring)
+    field = Field()
+    # The trunks: most off the vortex veins' tributaries, the rest piercing the sclera behind the
+    # equator, a few over the fornix (see EPISCLERAL_TRUNKS, FORNIX_TRUNKS).
+    draining = round(DRAIN_SHARE * EPISCLERAL_TRUNKS)
+    piercing = seeds_round(rng, EPISCLERAL_TRUNKS - draining, PIERCING_ALPHA, (0.08, 0.15), 30, 30.0, sides)
+    fornix = seeds_round(rng, FORNIX_TRUNKS, lambda phi: tuple(fornix_alpha(phi) + s for s in FORNIX_SPREAD),
+                         FORNIX_WIDTH_MM, 30, 15.0, sides)
+    # Depths in mm: the conjunctiva is about 0.24 mm thick, its vessels in the upper half.
+    trunk_kind = dict(wiggle=1.4, steer=1.6, taper_mm=40.0, branch_per_mm=0.9, child=(0.3, 0.65),
+                      stop_margin=0.0, arcades=True, strength=(0.45, 0.9), depth=(0.02, 0.1), venous=0.05,
+                      free_end='taper', first_end='dive')
+    twig_kind = dict(wiggle=2.4, steer=0.25, taper_mm=6.0, branch_per_mm=1.4, child=(0.5, 0.85),
+                     stop_margin=0.0, arcades=True, strength=(0.2, 0.9), depth=(0.02, 0.12), venous=0.05,
+                     free_end='taper', first_end='taper')
+    conjunctival = (grow(rng, traits, field, drain_seeds(rng, tributaries, draining, exits, sides) + piercing, trunk_kind, ring)
+                    + grow(rng, traits, field, fornix, dict(trunk_kind, first_end='fornix'), ring))
+    # The fine net, part of it deeper in the conjunctiva; both merge into the trunks.
+    shoots = sprouts(rng, conjunctival, 420)
+    deeper = grow(rng, traits, field, shoots[:140], dict(twig_kind, strength=(0.3, 0.8), depth=(0.12, 0.24)), ring)
+    conjunctival += grow(rng, traits, field, shoots[140:], twig_kind, ring)
+    plexus, fed = limbal_plexus(traits, conjunctival + deeper, ring)
+    vortex += tributaries
+    vessels = episcleral + deeper + conjunctival + plexus + vortex + long_pcas + sheath_on_globe
+    print(f'{len(episcleral)} episcleral, {len(deeper)} deeper, {len(conjunctival)} conjunctival and '
+          f'{len(plexus)} limbal vessels ({fed} fed); {len(vortex)} vortex, {len(long_pcas)} long PCA and '
+          f'{len(on_sheath)} sheath vessels; {sum(line["venous"] for line in vessels)} venous')
+    print('diffusion length, mm (R G B):', np.round(diffusion_length_mm(), 3))
 
     ys, xs = np.mgrid[0:size, 0:size].astype(np.float32)
     u, v = (xs + 0.5) / size - 0.5, (ys + 0.5) / size - 0.5
     alpha = np.minimum(np.hypot(u, v) * 2 * math.pi, math.pi)
     phi = np.arctan2(v, u)
     del xs, ys, u, v
-    a = alpha[..., None]
-
-    white = np.array([0.70, 0.67, 0.62], np.float32)
-    periphery = np.array([0.72, 0.58, 0.53], np.float32)
-    limbal_grey = np.array([0.56, 0.60, 0.65], np.float32)
-    base = white + (periphery - white) * smooth(a, math.radians(60), math.radians(120))
-    base = base + (limbal_grey - base) * (1 - smooth(a, LIMBUS_ALPHA, math.radians(41))) * 0.8
-    mottle = polar_noise(rng, alpha, phi, 60, 110) * 0.6 + polar_noise(rng, alpha, phi, 170, 300) * 0.4
-    warm = polar_noise(rng, alpha, phi, 40, 70)
-    base = base * (1 + 0.035 * mottle[..., None]) * (1 + 0.03 * warm[..., None] * np.array([1.0, -0.4, -1.0]))
-    albedo = base * transmittance
-    del transmittance
-
-    bulge = lambda line, segment: line['bulge'][segment] if line['bulge'][segment] > 0 else None
-    height = gaussian_blur(layer(vessels, size, bulge, SUPERSAMPLE), FILM_LEVELLING_MM * texels_per_mm)
-    height = height * smooth(alpha, *RELIEF_FADE_ALPHA)
-    print(f'relief up to {height.max() * 1000:.1f} um')
-
-    rgba = np.empty((size, size, 4), np.uint8)
-    rgba[..., :3] = np.round(to_srgb(albedo) * 255)
-    rgba[..., 3] = np.clip(np.round(height / HEIGHT_RANGE_MM * 255), 0, 255)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(rgba, 'RGBA').save(args.out, optimize=False, compress_level=6)
-    print(f'wrote {args.out}')
+    noises = [noise_grid(rng, 60, 110), noise_grid(rng, 170, 300), noise_grid(rng, 40, 70)]
+    draw = lambda chosen, value_of, ss, profile=CROSS_SECTION: layer(chosen, (size, size), value_of, ss,
+                                                                     lambda w, h: disc_edges(w), False, profile)
+    sheath_albedo, sheath_relief = sheath_map(args.sheath_out, sheath, on_sheath, noises, back, eye_centre)
+    albedo, height = optics(vessels, (size, size), draw, texels_per_mm, sclera_base(alpha, phi, noises))
+    foot_blend(albedo, height, alpha, phi, sheath, eye_centre, sheath_albedo, sheath_relief)
+    encode(albedo, height * smooth(alpha, *RELIEF_FADE_ALPHA), args.out)
 
 
 if __name__ == '__main__':

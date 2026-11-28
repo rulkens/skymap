@@ -1,8 +1,8 @@
 """Blender: the physical render reference for the whole-eye model, a Cycles ground truth to hold the
 browser look against. whole_eye.py calls build() after it has written the GLB, so nothing here can
 change the browser's model. Refracting cornea and lens, the iris as a mesh dilated by geometry nodes,
-a scattering sclera, the browser's own maps and the bench's HDRIs. Numbers mirrored from the browser
-are checked by tests/services/gpu/shaders/eyeBlenderReference.parity.test.ts.
+a scattering sclera, the browser's tissue shaders in nodes, its maps and the bench's HDRIs. Numbers
+mirrored from the browser are checked by tests/services/gpu/shaders/eyeBlenderReference.parity.test.ts.
 """
 import json
 import math
@@ -10,11 +10,15 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 EYE_RAW = Path(__file__).resolve().parents[4] / 'data' / 'raw' / 'eye'
 IRIS_MAP = EYE_RAW / 'iris' / 'polar_relief.png'
 SCLERA_MAP = EYE_RAW / 'sclera' / 'sclera_disc.png'
+SHEATH_MAP = EYE_RAW / 'sclera' / 'nerve_sheath.png'  # growScleraVessels.py, from a build's -nerve.json
+SHEATH_CHART = SHEATH_MAP.with_suffix('.json')
 RETINA_DIR = EYE_RAW / 'retina'  # retina_disc.json names its material's maps and decodes them
 ENV_DIR = EYE_RAW / 'env'
 
@@ -38,6 +42,7 @@ IRIS_MARGIN_FIT_MM = 2.1
 # 110 deg round the tube over 0.6 tube radii (optics.wesl): here the roll moves rigidly and hands
 # over to the area-preserving map across that same band.
 ROLL_JOIN_COS = -0.342
+ROLL_JOIN_SIN = 0.940
 ROLL_BLEND_TUBES = 0.6
 BISECTION_STEPS = 24  # 7 mm / 2^24: well under a nanometre
 
@@ -62,6 +67,85 @@ SCLERA_DIFFUSION_MM = tuple(10 / math.sqrt(3 * a * (a + s)) for a, s in zip(SCLE
 SCLERA_ROUGHNESS = 0.18  # GGX alpha = 0.03 rad, inside the tear film's 0.018-0.05 rad blur
 PIGMENT_EPITHELIUM_ALBEDO = (0.03, 0.018, 0.012)  # the browser's ruff
 CILIARY_ALBEDO = (0.03, 0.02, 0.015)  # [M] pigmented, near black
+
+# Tissue lighting (tissue.wesl): a lobe blur in radians is GGX alpha, so Blender roughness = its root;
+# a head-on reflectance F0 is the IOR (1 + √F0) / (1 − √F0); the wet film is the coat, n of tears.
+FILM_ROUGHNESS = 0.03
+# Iris front (irisFragment.wesl, iris.wesl): moist stroma with a sheen across its radial fibres; the
+# pupillary ruff wraps round the margin's roll from 25 deg past its join, its edge beaded [S]/[M].
+STROMA_ROUGHNESS = 0.35
+STROMA_ANISOTROPY = 0.25
+PUPIL_RUFF_ONSET_DEG = 25.0
+PUPIL_RUFF_FEATHER_MM = 0.02
+PUPIL_RUFF_BEADS = 140.0
+PUPIL_RUFF_BEAD_DEG = 20.0
+# Iris back (irisBackFragment.wesl): structural folds of Schwalbe, contraction folds and circular furrows
+# near the pupil [S: names], heights and spans [M], over the tissue's rest radius; mm unless a count.
+STRUCTURAL_FOLDS = 70.0
+STRUCTURAL_HEIGHT_MM = 0.05
+STRUCTURAL_SPREAD = 0.5
+STRUCTURAL_START_MM = (0.4, 1.2)
+WANDER = 0.15
+WANDER_CELLS = 24.0
+WANDER_CELL_MM = 1.2
+CONTRACTION_FOLDS = 280.0
+CONTRACTION_HEIGHT_MM = 0.015
+CONTRACTION_END_MM = (0.5, 1.2)
+FURROW_PITCH_MM = 0.2
+FURROW_DEPTH_MM = 0.02
+FURROW_SPAN_MM = (0.15, 0.3, 0.8, 1.2)
+CREST_LIFT = 0.8
+PIGMENT_ROUGHNESS = 0.5
+# Extraocular muscles (muscleFragment.wesl): linear albedos [M]; fascicles ~0.8 mm, bundles ~0.15 mm,
+# tendon fibres ~0.1 mm round the section [S: EOM fascicles 0.3-1 mm]; mm along unless a count round.
+BELLY_ALBEDO = (0.19, 0.024, 0.017)
+PERIMYSIUM_ALBEDO = (0.40, 0.17, 0.13)
+TENDON_ALBEDO = (0.64, 0.60, 0.53)
+FASCICLE_SHADE_SPREAD = 0.22
+FASCICLES_ROUND = 30.0
+BUNDLES_ROUND = 160.0
+TENDON_FIBRES_ROUND = 220.0
+FASCICLE_SHADE_MM = 6.0
+WEAVE_MM = 11.0
+WEAVE_FASCICLES = 0.35
+WEAVE_ROUND = 2.0
+WIDTH_JITTER = 0.7
+JITTER_ROUND = 12.0
+FASCICLE_RELIEF_MM = 0.015
+BUNDLE_RELIEF_MM = 0.004
+TENDON_RELIEF_MM = 0.002
+JUNCTION_BLEND_MM = 2.5
+SHARE_NOISE_MM = 1.8
+SHARE_NOISE_SPAN = 1.0
+BELLY_SURFACE = (0.3, 0.028, 0.3, 0.2)  # lobe (rad), F0, film, anisotropy
+TENDON_SURFACE = (0.10, 0.035, 0.7, 0.4)
+# The insertion melts into the sclera (tendonMelt.ts): over 4 mm along the midline, the tendon's side
+# edges wherever it lies on the globe, where its column (a face vertex and the underside one under it)
+# lies on the globe, the gap under it gathered per 0.5 mm along, 16 columns across a half section [M].
+# Blender only shades the melt: the tendon keeps its shape.
+FUSION_MM = 4.0
+EDGE_TENDON_MM = 2.0
+SIDE_FROM = 0.4
+GAP_MM = (0.35, 0.6)
+GAP_BIN_MM = 0.5
+COLUMNS = 16
+REACH_MM = 2.0
+# Trochlea and annulus of Zinn (pulleyFragment.wesl): fibrous streaks in position, one fixed way [M].
+PULLEY_ALBEDO = (0.58, 0.55, 0.49)
+PULLEY_SURFACE = (0.14, 0.03, 0.4, 0.0)
+STREAK_ACROSS_MM = 0.1
+STREAK_ALONG_MM = 1.0
+STREAK_AXIS = (0.6, 0.0, 0.8)
+STREAK_SIDE = (0.0, 1.0, 0.0)
+STREAK_RELIEF_MM = 0.006
+NO_PERIOD = 65536.0  # a noise period far past the part
+# Optic nerve cut end (nerveCutFragment.wesl): fascicles ~0.25 mm in ~30 um pial septa [M].
+NERVE_FASCICLE_ALBEDO = (0.70, 0.63, 0.43)
+NERVE_SEPTUM_ALBEDO = (0.46, 0.38, 0.32)
+NERVE_FASCICLE_MM = 0.25
+NERVE_SEPTUM_MM = 0.03
+NERVE_FASCICLE_RELIEF_MM = 0.01
+NERVE_CUT_SURFACE = (0.2, 0.03, 0.5, 0.0)
 
 FRAME_COLOUR = (0.2, 0.25, 0.3)
 
@@ -125,7 +209,7 @@ def remap_constants(iris):
     collarette = PUPIL_RADIUS_REST_MM + (IRIS_COLLARETTE_OUTER_MM - lo) / (hi - lo) * (root - PUPIL_RADIUS_REST_MM)
     join = PUPIL_RADIUS_REST_MM + tube * (1 + ROLL_JOIN_COS)
     print(f'iris root {root:.4f} mm, roll tube {tube:.4f} mm (waist {cr - tube:.4f}), collarette {collarette:.4f} mm')
-    return dict(root=root, collarette=collarette, join=join, blend=ROLL_BLEND_TUBES * tube)
+    return dict(root=root, collarette=collarette, join=join, blend=ROLL_BLEND_TUBES * tube, tube=tube, roll_z=cz)
 
 
 def dilation_group(k):
@@ -293,10 +377,20 @@ def sclera_surface_group():
     g.section('Albedo, vessel relief (alpha · 0.03 mm), Bashkatov 2009 scattering')
     tex = g.add('ShaderNodeTexImage', 'sclera_disc.png', (150, 100), image=image(SCLERA_MAP), extension='EXTEND')
     g.feed(tex.inputs['Vector'], uv.outputs[0])
-    bump = g.add('ShaderNodeBump', 'Vessel relief', (450, -100))
+    bsdf = collagen(g, 'Sclera', (450, 100), tex, SCLERA_RELIEF_RANGE_MM)
+    out = g.add('NodeGroupOutput', 'Group Output', (1000, 100))
+    g.feed(out.inputs[0], bsdf.outputs[0])
+    return tree
+
+
+def collagen(g, label, at, tex, relief_range_mm):
+    """A map's albedo and relief (alpha · range, mm) over the sclera's scattering: the sclera, and the
+    dura of the nerve's sheath, the same dense collagen and continuous with it [S], so its foot shows
+    no seam."""
+    bump = g.add('ShaderNodeBump', f'{label} relief', (at[0], at[1] - 200))
     bump.inputs['Distance'].default_value = 1.0  # height is in mm, 1 unit
-    g.feed(bump.inputs['Height'], g.math('MULTIPLY', 'Relief (mm)', (450, 50), tex.outputs['Alpha'], SCLERA_RELIEF_RANGE_MM))
-    bsdf = g.add('ShaderNodeBsdfPrincipled', 'Sclera', (700, 100), subsurface_method='BURLEY')
+    g.feed(bump.inputs['Height'], g.math('MULTIPLY', 'Relief (mm)', (at[0], at[1] - 50), tex.outputs['Alpha'], relief_range_mm))
+    bsdf = g.add('ShaderNodeBsdfPrincipled', label, (at[0] + 250, at[1]), subsurface_method='BURLEY')
     g.feed(bsdf.inputs['Base Color'], tex.outputs['Color'])
     g.feed(bsdf.inputs['Normal'], bump.outputs[0])
     bsdf.inputs['Subsurface Weight'].default_value = 1.0
@@ -304,9 +398,290 @@ def sclera_surface_group():
     bsdf.inputs['Subsurface Scale'].default_value = 1.0
     bsdf.inputs['Roughness'].default_value = SCLERA_ROUGHNESS
     bsdf.inputs['IOR'].default_value = TEAR_INDEX
-    out = g.add('NodeGroupOutput', 'Group Output', (1000, 100))
-    g.feed(out.inputs[0], bsdf.outputs[0])
+    return bsdf
+
+
+def nerve_sheath_material():
+    """The optic nerve's dura: nerve_sheath.png placed by position through its chart (nerveSheathChart.py,
+    numbers from nerve_sheath.json), as nerveSheathFragment.wesl reads it; shaded as the sclera (collagen)."""
+    chart = json.loads(SHEATH_CHART.read_text())
+    axis, ref = np.array(chart['axis']), np.array(chart['reference'])
+    v0, v1 = chart['vRangeMm']
+    mat, g, surface = material('optic nerve sheath')
+    g.section('Chart: u = angle round the axis / 2π + 0.5, v from t − ρ (along, off the axis); Blender v runs up')
+    coords = g.add('ShaderNodeTexCoord', 'Eye-frame position', (-1500, 100))
+    d = vector(g, 'SUBTRACT', 'From the axis origin', (-1300, 100), coords.outputs['Object'], tuple(chart['originMm']))
+    t = vector(g, 'DOT_PRODUCT', 't', (-1100, 250), d, tuple(axis))
+    q = vector(g, 'SUBTRACT', 'Off the axis', (-900, 100), d, vector(g, 'SCALE', 't · axis', (-1100, 100), tuple(axis), scale=t))
+    rho = vector(g, 'LENGTH', 'ρ', (-700, 250), q)
+    across = vector(g, 'DOT_PRODUCT', 'Along the reference', (-700, 100), q, tuple(ref))
+    up = vector(g, 'DOT_PRODUCT', 'Across it', (-700, -50), q, tuple(np.cross(axis, ref)))
+    u = g.math('MULTIPLY_ADD', 'u', (-300, 100), g.math('ARCTAN2', 'Angle', (-500, 100), up, across), 1 / (2 * math.pi), 0.5)
+    v = g.math('MULTIPLY', 'v (up)', (-300, 250), g.math('ADD', 'v1 − (t − ρ)', (-500, 250), g.math('SUBTRACT', 'ρ − t', (-500, 400), rho, t), v1), 1 / (v1 - v0))
+    uv = g.add('ShaderNodeCombineXYZ', 'Sheath uv', (-100, 150))
+    g.feed(uv.inputs['X'], u)
+    g.feed(uv.inputs['Y'], v)
+    g.section('Albedo, fibre and vessel relief, the sclera\'s scattering')
+    tex = g.add('ShaderNodeTexImage', SHEATH_MAP.name, (100, 100), image=image(SHEATH_MAP), extension='REPEAT')
+    g.feed(tex.inputs['Vector'], uv.outputs[0])
+    bsdf = collagen(g, 'Dura', (400, 100), tex, chart['reliefRangeMm'])
+    g.section('Roughness: the sclera\'s wet sheen at the foot, the dura\'s matte up the nerve (by distance from the globe centre)')
+    radius = vector(g, 'LENGTH', 'From the globe centre (mm)', (100, -350), vector(g, 'SUBTRACT', 'Off the globe centre', (-100, -350), coords.outputs['Object'], EYE_CENTRE_MM))
+    dry = g.add('ShaderNodeMapRange', 'Drying', (300, -350), interpolation_type='SMOOTHSTEP')
+    g.feed(dry.inputs['Value'], radius)
+    for name, value in (('From Min', chart['dryMm'][0]), ('From Max', chart['dryMm'][1]), ('To Min', SCLERA_ROUGHNESS), ('To Max', chart['duraRoughness'])):
+        dry.inputs[name].default_value = value
+    g.feed(bsdf.inputs['Roughness'], dry.outputs['Result'])
+    g.frame = None
+    g.feed(surface, bsdf.outputs[0])
+
+
+def smoothstep(lo, hi, x):
+    t = np.clip((np.asarray(x, dtype=float) - lo) / (hi - lo), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def muscle_fibre_frames():
+    """What the browser derives per muscle vertex, as point attributes for the muscle surface: `fibre_mm` =
+    (mm along from the insertion, signed mm from the belly–tendon junction, 0) as muscleFibreFrames.ts
+    (arc length of the rings' centroids; junction at the belly slot's lowest u) and `melt` as tendonMelt.ts,
+    found on the subdivided mesh the GLB carries and kept at the cage's vertices. Blender only shades the
+    melt: the tendon keeps its shape. The section's halves take their muscle's UVs and frames."""
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    sclera = BVHTree.FromObject(bpy.data.objects['outer shell'], depsgraph)
+    for obj in [o for o in bpy.data.objects if o.type == 'MESH' and o.data.materials.find('extraocular tendon') >= 0 and o.data.uv_layers]:
+        mesh, n = obj.data, len(obj.data.vertices)
+        uv, loop_vertex = loop_uvs(mesh)
+        u = np.zeros(n)
+        u[loop_vertex] = uv[:, 0]
+        evaluated = obj.evaluated_get(depsgraph).to_mesh()
+        co = np.zeros(3 * len(evaluated.vertices))
+        evaluated.vertices.foreach_get('co', co)
+        co = co.reshape(-1, 3)
+        dense_uv, dense_loop_vertex = loop_uvs(evaluated)
+        obj.evaluated_get(depsgraph).to_mesh_clear()
+        dense_u, turns = np.zeros(len(co)), np.zeros(len(co))
+        dense_u[dense_loop_vertex], turns[dense_loop_vertex] = dense_uv[:, 0], dense_uv[:, 1]
+        stations = np.unique(u)
+        centres = np.array([co[:n][u == s].mean(axis=0) for s in stations])  # the subdivided mesh lists the cage's vertices first
+        arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(centres, axis=0), axis=1))]
+        along = np.interp(dense_u, stations, arc)
+        belly = mesh.materials.find('extraocular muscle')
+        belly_u = [u[v] for p in mesh.polygons if p.material_index == belly for v in p.vertices]
+        junction = np.interp(min(belly_u), stations, arc) if belly_u else arc[-1] + 1000.0  # no belly: all tendon
+        melt = tendon_melt(sclera, co, along, along - junction, turns)[:n]
+        along = along[:n]
+        frame = np.c_[along, along - junction, np.zeros(n)]
+        print(f'{obj.name}: belly from {junction:.1f} mm, melt up to {melt.max():.2f} on {np.count_nonzero(melt)} vertices')
+        point_attributes(mesh, frame, melt)
+        half = bpy.data.objects.get(obj.name + ' ·half')
+        if half is None:
+            continue
+        tree = KDTree(n)
+        for i, v in enumerate(mesh.vertices):
+            tree.insert(v.co, i)
+        tree.balance()
+        index = np.array([tree.find(v.co)[1] for v in half.data.vertices])
+        point_attributes(half.data, frame[index], melt[index])
+        faces = {frozenset(p.vertices): p for p in mesh.polygons}
+        half_uv = half.data.uv_layers.new(name='UVMap')
+        for poly in half.data.polygons:
+            whole_face = faces[frozenset(index[list(poly.vertices)].tolist())]
+            uv_of = {loop_vertex[k]: tuple(uv[k]) for k in whole_face.loop_indices}
+            for k, v in zip(poly.loop_indices, poly.vertices):
+                half_uv.data[k].uv = uv_of[index[v]]
+
+
+def loop_uvs(mesh):
+    uv = np.zeros(2 * len(mesh.loops))
+    mesh.uv_layers['UVMap'].data.foreach_get('uv', uv)
+    loop_vertex = np.zeros(len(mesh.loops), dtype=int)
+    mesh.loops.foreach_get('vertex_index', loop_vertex)
+    return uv.reshape(-1, 2), loop_vertex
+
+
+def tendon_melt(sclera, co, along, from_junction, turns):
+    """tendonMelt.ts's melt per vertex: a fusion ramp from the insertion, or the tendon's side edges wherever
+    they lie, times its column's contact with the globe (the lowest gap under it per 0.5 mm along,
+    interpolated between the bins either side)."""
+    side = smoothstep(SIDE_FROM, 1.0, np.abs(np.cos(2 * math.pi * turns))) * smoothstep(0.0, -EDGE_TENDON_MM, from_junction)
+    fused = np.maximum(1 - smoothstep(0.0, FUSION_MM, along), side)
+    heights = np.full(len(co), math.inf)
+    for i in np.flatnonzero(fused > 0):
+        foot, normal, _, _ = sclera.find_nearest(Vector(co[i]), REACH_MM)
+        if foot is not None:
+            heights[i] = (Vector(co[i]) - foot).dot(normal)
+    column = np.floor(np.minimum(turns, 1 - turns) * 2 * COLUMNS + 0.75)  # Math.round(x + 0.25): off the half-steps v lies on
+    gaps = {}
+    for c, b, h in zip(column, np.floor(along / GAP_BIN_MM), heights):
+        if h < math.inf:
+            gaps[c, b] = min(gaps.get((c, b), math.inf), h)
+    melt = np.zeros(len(co))
+    for i in np.flatnonzero(heights < math.inf):
+        at = along[i] / GAP_BIN_MM - 0.5
+        before, after = (gaps.get((column[i], b)) for b in (math.floor(at), math.floor(at) + 1))
+        before, after = before if before is not None else after, after if after is not None else before
+        melt[i] = fused[i] * (1 - smoothstep(*GAP_MM, before + (after - before) * (at - math.floor(at))))
+    return melt
+
+
+def point_attributes(mesh, frame, melt):
+    mesh.attributes.new('fibre_mm', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', frame.ravel())
+    mesh.attributes.new('melt', 'FLOAT', 'POINT').data.foreach_set('value', melt)
+
+
+def muscle_surface_group():
+    """muscleFragment.wesl in nodes, for the belly's slot and the tendon's alike (the junction is blended,
+    not cut): red-brown fascicles in paler perimysium, fibre bundles, pale fibrous tendon past the junction,
+    then the sclera where the insertion melts. Feature sizes are the shader's, in mm and turns round the
+    section; the browser's detail fade is left out (Cycles filters by sampling)."""
+    tree = bpy.data.node_groups.new('Extraocular muscle surface', 'ShaderNodeTree')
+    tree.interface.new_socket('Shader', in_out='OUTPUT', socket_type='NodeSocketShader')
+    g = Graph(tree)
+    g.section('Fibre frame: turns round the section = UV v; mm along and from the junction, melt (attributes)')
+    uv = g.add('ShaderNodeUVMap', 'UVMap', (-3000, 400), uv_map='UVMap')
+    uvs = g.add('ShaderNodeSeparateXYZ', 'u, turns', (-2800, 400))
+    g.feed(uvs.inputs[0], uv.outputs['UV'])
+    turns = uvs.outputs['Y']
+    frame = g.add('ShaderNodeSeparateXYZ', 'along, from junction', (-2800, 150))
+    g.feed(frame.inputs[0], g.add('ShaderNodeAttribute', 'fibre_mm', (-3000, 150), attribute_name='fibre_mm').outputs['Vector'])
+    along, junction = frame.outputs['X'], frame.outputs['Y']
+    melt = g.add('ShaderNodeAttribute', 'melt', (-3000, -100), attribute_name='melt').outputs['Fac']
+    tendon = smooth(g, 'Tendon share, ±2.5 mm round the junction', (-2600, 0), junction, JUNCTION_BLEND_MM, -JUNCTION_BLEND_MM)
+
+    g.section('Fascicles: woven, widths jittered, a shade each drifting along; bundles, tendon fibres, patches')
+    weave_phase = g.math('MULTIPLY_ADD', 'along / 11 + 2 turns', (-2400, 700), turns, WEAVE_ROUND, g.math('DIVIDE', 'along / 11', (-2600, 700), along, WEAVE_MM))
+    weave = g.math('MULTIPLY', 'Weave', (-2050, 700), g.math('SINE', 'sin', (-2200, 700), g.math('MULTIPLY', '2π ·', (-2300, 640), weave_phase, 2 * math.pi)), WEAVE_FASCICLES)
+    jitter_noise = noise(g, 'Width noise', (-2200, 550), g.math('MULTIPLY', 'turns · 12', (-2400, 550), turns, JITTER_ROUND), g.math('DIVIDE', 'along / 11 ', (-2400, 480), along, WEAVE_MM), JITTER_ROUND)
+    jitter = g.math('MULTIPLY_ADD', 'Jitter', (-2050, 550), jitter_noise, WIDTH_JITTER, -0.5 * WIDTH_JITTER)
+    fascicle_at = g.math('MULTIPLY_ADD', 'Fascicle at', (-1850, 600), turns, FASCICLES_ROUND, g.math('ADD', 'weave + jitter', (-1900, 520), weave, jitter))
+    fascicle = g.math('FLOOR', 'Fascicle', (-1650, 650), fascicle_at)
+    ridge = g.math('SINE', 'Ridge = sin(π across)', (-1450, 550), g.math('MULTIPLY', 'π across', (-1550, 550), g.math('FRACT', 'Across', (-1650, 550), fascicle_at), math.pi))
+    shade = noise(g, 'Shade', (-1450, 750), g.math('MULTIPLY', 'fascicle · 13', (-1600, 750), fascicle, 13.0), g.math('DIVIDE', 'along / 6', (-1600, 820), along, FASCICLE_SHADE_MM), FASCICLES_ROUND * 13.0)
+
+    def striation(label, y, count, cells, cell_mm, wobble):
+        wander = noise(g, f'{label} wander', (-2200, y), g.math('MULTIPLY', f'turns · {cells:g}', (-2400, y), turns, cells), g.math('DIVIDE', f'along / {cell_mm:g}', (-2400, y - 70), along, cell_mm), cells)
+        phase = g.math('MULTIPLY_ADD', f'{label} phase', (-2050, y), wander, wobble, g.math('MULTIPLY', f'turns · {count:g}', (-2200, y - 70), turns, count))
+        return g.math('SINE', label, (-1850, y), g.math('MULTIPLY', '2π ·', (-1950, y - 70), phase, 2 * math.pi))
+    bundles = striation('Bundles', 300, BUNDLES_ROUND, 40.0, 2.0, 0.8)
+    fibres = striation('Tendon fibres', 100, TENDON_FIBRES_ROUND, 30.0, 1.5, 0.6)
+    patchy = noise(g, 'Patches', (-1850, -100), g.math('MULTIPLY', 'turns · 12 ', (-2050, -100), turns, JITTER_ROUND), g.math('MULTIPLY_ADD', 'along / 6 + 4', (-2050, -170), along, 1 / FASCICLE_SHADE_MM, 4.0), JITTER_ROUND)
+
+    g.section('Relief (mm) and albedo, belly to tendon')
+    belly_height = g.math('MULTIPLY_ADD', 'Belly relief', (-1200, 300), ridge, FASCICLE_RELIEF_MM, g.math('MULTIPLY', 'bundles · patches · 0.004', (-1400, 250), g.math('MULTIPLY', 'bundles · patches', (-1600, 250), bundles, patchy), BUNDLE_RELIEF_MM))
+    tendon_height = g.math('MULTIPLY_ADD', 'Tendon relief', (-1200, 100), g.math('MULTIPLY', 'fibres · patches', (-1600, 100), fibres, patchy), TENDON_RELIEF_MM, g.math('MULTIPLY', 'ridge · 0.3 · 0.015', (-1400, 50), ridge, 0.3 * FASCICLE_RELIEF_MM))
+    height = lerp(g, 'Relief (mm)', (-1000, 200), belly_height, tendon_height, tendon)
+    groove = g.math('POWER', 'Groove = (1 − ridge)²', (-1200, 700), g.math('SUBTRACT', '1 − ridge', (-1350, 700), 1.0, ridge), 2.0)
+    belly_gain = g.math('MULTIPLY_ADD', '1 + 0.22 (2 shade − 1) + 0.06 bundles', (-1200, 900), shade, 2 * FASCICLE_SHADE_SPREAD, g.math('MULTIPLY_ADD', '1 − 0.22 + 0.06 bundles', (-1350, 900), bundles, 0.06, 1 - FASCICLE_SHADE_SPREAD))
+    belly = lerp(g, 'Belly albedo', (-850, 850), vector(g, 'SCALE', 'Belly · gain', (-1050, 900), BELLY_ALBEDO, scale=belly_gain), PERIMYSIUM_ALBEDO, g.math('MULTIPLY', '0.25 groove', (-1050, 750), groove, 0.25))
+    tendon_gain = g.math('MULTIPLY_ADD', '1 − 0.05 (0.5 + 0.5 fibres) − 0.04 shade', (-1200, 500), fibres, -0.025, g.math('MULTIPLY_ADD', '0.975 − 0.04 shade', (-1350, 500), shade, -0.04, 0.975))
+    albedo = lerp(g, 'Albedo', (-650, 700), belly, vector(g, 'SCALE', 'Tendon · gain', (-1050, 550), TENDON_ALBEDO, scale=tendon_gain), tendon)
+    lobe, f0, film, anisotropy = (lerp(g, label, (-850, 300 - 70 * i), b, t, tendon) for i, (label, b, t) in enumerate(zip(('Lobe (rad)', 'F0', 'Film', 'Anisotropy'), BELLY_SURFACE, TENDON_SURFACE)))
+    ior = g.math('DIVIDE', 'IOR = (1 + √F0) / (1 − √F0)', (-500, 230), g.math('ADD', '1 + √F0', (-650, 260), g.math('SQRT', '√F0', (-750, 230), f0), 1.0), g.math('SUBTRACT', '1 − √F0', (-650, 190), 1.0, g.math('SQRT', '√F0 ', (-750, 160), f0)))
+    along_fibres = g.add('ShaderNodeTangent', 'Along the fibres (u)', (-650, -50), direction_type='UV_MAP', uv_map='UVMap')
+    bsdf = tissue_bsdf(g, 'Muscle', (-250, 400), albedo, lobe, ior, film, anisotropy, height, along_fibres.outputs[0])
+    bsdf.inputs['Anisotropic Rotation'].default_value = 0.25  # the lobe stretches across the fibres
+
+    g.section('Into the sclera: melt plus noise in 1.8 mm blobs, ± half mid-ramp, none at its ends')
+    position = g.add('ShaderNodeTexCoord', 'Eye-frame position', (-900, -350))
+    blobs = g.add('ShaderNodeGroup', 'Blob noise', (-550, -350), node_tree=value_noise_group(3))
+    g.feed(blobs.inputs[0], vector(g, 'SCALE', 'position / 1.8 mm', (-700, -350), position.outputs['Object'], scale=1 / SHARE_NOISE_MM))
+    ramp = g.math('MULTIPLY', '4 melt (1 − melt)', (-550, -150), g.math('MULTIPLY', 'melt (1 − melt)', (-700, -150), melt, g.math('SUBTRACT', '1 − melt', (-850, -150), 1.0, melt)), 4.0)
+    shift = g.math('MULTIPLY', 'Shift', (-350, -250), g.math('MULTIPLY_ADD', 'span (noise − 0.5)', (-350, -400), blobs.outputs[0], SHARE_NOISE_SPAN, -0.5 * SHARE_NOISE_SPAN), ramp)
+    share = g.math('ADD', 'Sclera share', (-150, -300), melt, shift)
+    share.node.use_clamp = True
+    sclera = g.add('ShaderNodeGroup', 'Sclera surface', (-150, -500), node_tree=bpy.data.node_groups['Sclera surface'])
+    g.frame = None
+    blend = g.add('ShaderNodeMixShader', 'Muscle → sclera', (150, 0))
+    g.feed(blend.inputs[0], share)
+    g.feed(blend.inputs[1], bsdf.outputs[0])
+    g.feed(blend.inputs[2], sclera.outputs[0])
+    g.feed(g.add('NodeGroupOutput', 'Group Output', (350, 0)).inputs[0], blend.outputs[0])
     return tree
+
+
+def pulley_material(name):
+    """pulleyFragment.wesl: dense fibrous tissue, pale and a little glossy; the parts carry no uv, so the
+    fibres are streaks of noise in position, all one way."""
+    mat, g, surface = material(name)
+    g.section('Streaks 0.1 mm across, 1 mm along a fixed axis')
+    position = g.add('ShaderNodeTexCoord', 'Eye-frame position', (-1200, 0)).outputs['Object']
+    x = g.math('DIVIDE', 'across / 0.1 mm', (-850, 100), vector(g, 'DOT_PRODUCT', 'Across', (-1000, 100), position, STREAK_SIDE), STREAK_ACROSS_MM)
+    y = g.math('DIVIDE', 'along / 1 mm', (-850, -50), vector(g, 'DOT_PRODUCT', 'Along', (-1000, -50), position, STREAK_AXIS), STREAK_ALONG_MM)
+    streak = noise(g, 'Streak', (-650, 0), x, y, NO_PERIOD)
+    albedo = vector(g, 'SCALE', 'Albedo', (-300, 150), PULLEY_ALBEDO, scale=g.math('MULTIPLY_ADD', '1 − 0.1 streak', (-450, 150), streak, -0.1, 1.0))
+    height = g.math('MULTIPLY', 'Relief (mm)', (-450, -100), streak, STREAK_RELIEF_MM)
+    lobe, f0, film, anisotropy = PULLEY_SURFACE
+    bsdf = tissue_bsdf(g, name, (300, 0), albedo, lobe, f0_ior(f0), film, anisotropy, height)
+    g.frame = None
+    g.feed(surface, bsdf.outputs[0])
+
+
+def nerve_cut_material():
+    """nerveCutFragment.wesl: cream myelinated fascicles in a web of greyer pial septa, Voronoi cells (F2 − F1)
+    on the plane across the nerve, whose axis runs from the globe centre to the cut's centroid (createEyeballDraw)."""
+    shell = bpy.data.objects['outer shell']
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    mesh = shell.evaluated_get(depsgraph).to_mesh()
+    slot = shell.data.materials.find('optic nerve')
+    cut = sorted({v for p in mesh.polygons if p.material_index == slot for v in p.vertices})
+    centroid = np.array([mesh.vertices[i].co for i in cut]).mean(axis=0)
+    shell.evaluated_get(depsgraph).to_mesh_clear()
+    axis = centroid - np.array(EYE_CENTRE_MM)
+    axis /= np.linalg.norm(axis)
+    side = np.cross(axis, (0.0, 1.0, 0.0))
+    side /= np.linalg.norm(side)
+    mat, g, surface = material('optic nerve')
+    g.section('Section plane: (side, up) about the globe centre, in fascicle widths')
+    offset = vector(g, 'SUBTRACT', 'From the globe centre', (-1400, 0), g.add('ShaderNodeTexCoord', 'Eye-frame position', (-1600, 0)).outputs['Object'], EYE_CENTRE_MM)
+    plane = g.add('ShaderNodeCombineXYZ', 'Section (mm)', (-1000, 0))
+    g.feed(plane.inputs['X'], vector(g, 'DOT_PRODUCT', 'Side', (-1200, 80), offset, tuple(side)))
+    g.feed(plane.inputs['Y'], vector(g, 'DOT_PRODUCT', 'Up', (-1200, -80), offset, tuple(np.cross(side, axis))))
+    cells = vector(g, 'SCALE', 'In fascicles', (-800, 0), plane.outputs[0], scale=1 / NERVE_FASCICLE_MM)
+    nearest = []
+    for n, feature in enumerate(('F1', 'F2')):
+        voronoi = g.add('ShaderNodeTexVoronoi', f'Voronoi {feature}', (-600, 150 - 300 * n), voronoi_dimensions='2D', feature=feature)
+        g.feed(voronoi.inputs['Vector'], cells)
+        voronoi.inputs['Scale'].default_value = 1.0  # the cells are already in fascicle widths
+        nearest.append(voronoi.outputs['Distance'])
+    border = g.math('MULTIPLY', 'Border (mm) = (F2 − F1) · 0.25', (-250, 0), g.math('SUBTRACT', 'F2 − F1', (-400, 0), nearest[1], nearest[0]), NERVE_FASCICLE_MM)
+    septum = g.math('LESS_THAN', 'Septum', (-50, 150), border, NERVE_SEPTUM_MM)
+    height = g.math('MULTIPLY', 'Relief (mm)', (-50, -100), g.math('MINIMUM', 'min(border / 0.25, 0.5)', (-150, -100), g.math('DIVIDE', 'border / 0.25', (-250, -100), border, NERVE_FASCICLE_MM), 0.5), NERVE_FASCICLE_RELIEF_MM)
+    albedo = lerp(g, 'Albedo', (150, 150), NERVE_FASCICLE_ALBEDO, NERVE_SEPTUM_ALBEDO, septum)
+    lobe, f0, film, anisotropy = NERVE_CUT_SURFACE
+    bsdf = tissue_bsdf(g, 'Nerve fascicles', (500, 0), albedo, lobe, f0_ior(f0), film, anisotropy, height)
+    g.frame = None
+    g.feed(surface, bsdf.outputs[0])
+
+
+def iris_back_material():
+    """irisBackFragment.wesl: the posterior pigment epithelium, near-black and velvety, folded over the
+    tissue's rest radius (the dilation's stored rest_radius_mm), so the folds stretch with the pupil as the
+    front's photo does. Its index stays the physical one against the aqueous, as the front's."""
+    mat, g, surface = material('iris back')
+    g.section('Rest frame: mm out of the margin at rest, turns round the axis')
+    xyz = object_position(g, (-2600, 300))
+    rest = g.add('ShaderNodeAttribute', 'rest_radius_mm', (-2400, 0), attribute_name='rest_radius_mm').outputs['Fac']
+    margin = g.math('SUBTRACT', 'From the margin (rest mm)', (-2200, 0), rest, PUPIL_RADIUS_REST_MM)
+    turn = g.math('MULTIPLY_ADD', 'Turn', (-2200, 300), g.math('ARCTAN2', 'Angle', (-2350, 300), xyz.outputs['Y'], xyz.outputs['X']), 1 / (2 * math.pi), 0.5)
+    g.section('Structural folds (70, wandering, each its own height), contraction folds and furrows near the pupil')
+    wander_noise = noise(g, 'Wander noise', (-1800, 400), g.math('MULTIPLY', 'turn · 24', (-2000, 400), turn, WANDER_CELLS), g.math('DIVIDE', 'margin / 1.2', (-2000, 330), margin, WANDER_CELL_MM), WANDER_CELLS)
+    wander = g.math('MULTIPLY_ADD', 'Wander', (-1600, 400), wander_noise, 2 * WANDER, -WANDER)
+    structural_at = g.math('MULTIPLY_ADD', 'Structural at', (-1400, 400), turn, STRUCTURAL_FOLDS, wander)
+    fold = g.math('WRAP', 'Fold (mod 70)', (-1200, 500), g.math('FLOOR', 'Fold', (-1300, 500), structural_at), STRUCTURAL_FOLDS, 0.0)
+    fold_height = g.math('MULTIPLY_ADD', 'Fold height', (-850, 500), white_noise(g, 'Fold hash', (-1000, 500), fold, 11.0), 2 * STRUCTURAL_SPREAD, 1 - STRUCTURAL_SPREAD)
+    structural = g.math('MULTIPLY', 'Structural', (-500, 400), g.math('MULTIPLY', 'crest · height', (-650, 450), crest(g, 'Structural crest', (-850, 400), structural_at), fold_height), smooth(g, 'From 0.4-1.2 mm out', (-650, 300), margin, *STRUCTURAL_START_MM))
+    contraction = g.math('MULTIPLY', 'Contraction', (-500, 150), crest(g, 'Contraction crest', (-850, 150), g.math('MULTIPLY_ADD', 'turn · 280 + 4 wander', (-1200, 150), wander, 4.0, g.math('MULTIPLY', 'turn · 280', (-1400, 150), turn, CONTRACTION_FOLDS))), smooth(g, 'Gone by 0.5-1.2 mm', (-650, 50), margin, CONTRACTION_END_MM[1], CONTRACTION_END_MM[0]))
+    ring = g.math('SUBTRACT', 'Furrow', (-850, -150), 1.0, crest(g, 'Ring crest', (-1000, -150), g.math('DIVIDE', 'margin / 0.2', (-1400, -150), margin, FURROW_PITCH_MM)))
+    span = g.math('MULTIPLY', 'Furrow span', (-850, -300), smooth(g, 'In', (-1000, -260), margin, *FURROW_SPAN_MM[:2]), smooth(g, 'Out', (-1000, -360), margin, FURROW_SPAN_MM[3], FURROW_SPAN_MM[2]))
+    furrow = g.math('MULTIPLY', 'Furrows', (-500, -150), ring, span)
+    height = g.math('MULTIPLY_ADD', 'Relief (mm)', (-250, 150), furrow, -FURROW_DEPTH_MM, g.math('MULTIPLY_ADD', 'Folds (mm)', (-300, 300), contraction, CONTRACTION_HEIGHT_MM, g.math('MULTIPLY', 'structural · 0.05', (-350, 400), structural, STRUCTURAL_HEIGHT_MM)))
+    lift = g.math('MULTIPLY', 'Crest share', (-100, 450), height, 1 / STRUCTURAL_HEIGHT_MM)
+    lift.node.use_clamp = True
+    albedo = vector(g, 'SCALE', 'Albedo', (100, 450), PIGMENT_EPITHELIUM_ALBEDO, scale=g.math('MULTIPLY_ADD', '1 + 0.8 crest share', (-50, 550), lift, CREST_LIFT, 1.0))
+    bsdf = tissue_bsdf(g, 'Pigment epithelium', (500, 200), albedo, PIGMENT_ROUGHNESS, STROMA_INDEX / AQUEOUS_INDEX, 0.0, 0.0, height)
+    g.frame = None
+    g.feed(surface, bsdf.outputs[0])
 
 
 def material(name):
@@ -348,10 +723,122 @@ def interface(name, ior, label):
 def vector(g, op, label, at, a=None, b=None, c=None, scale=None):
     node = g.add('ShaderNodeVectorMath', label, at, operation=op)
     for socket, value in zip(node.inputs, (a, b, c)):
-        g.feed(socket, value)
+        g.feed(socket, (value,) * 3 if isinstance(value, (int, float)) else value)
     if scale is not None:  # the socket exists only for SCALE
         g.feed(node.inputs['Scale'], scale)
     return node.outputs['Value' if op in ('DOT_PRODUCT', 'LENGTH') else 'Vector']
+
+
+def smooth(g, label, at, x, lo, hi):
+    """WGSL smoothstep(lo, hi, x); lo > hi falls from 1 to 0."""
+    node = g.add('ShaderNodeMapRange', label, at, interpolation_type='SMOOTHSTEP')
+    for name, value in (('Value', x), ('From Min', lo), ('From Max', hi)):
+        g.feed(node.inputs[name], value)
+    return node.outputs[0]
+
+
+def lerp(g, label, at, a, b, t):
+    """WGSL mix(a, b, t) of floats or, when a or b is a tuple or vector socket, of colours."""
+    colour = isinstance(a, tuple) or isinstance(b, tuple) or getattr(a, 'type', '') in ('VECTOR', 'RGBA')
+    numbers = not isinstance(a, bpy.types.NodeSocket) and not isinstance(b, bpy.types.NodeSocket)
+    if colour:
+        span = tuple(y - x for x, y in zip(a, b)) if numbers else vector(g, 'SUBTRACT', f'{label}: b − a', (at[0] - 180, at[1] - 80), b, a)
+        return vector(g, 'MULTIPLY_ADD', label, at, span, t, a)
+    span = b - a if numbers else g.math('SUBTRACT', f'{label}: b − a', (at[0] - 180, at[1] - 80), b, a)
+    return g.math('MULTIPLY_ADD', label, at, t, span, a)
+
+
+def crest(g, label, at, x):
+    """irisBackFragment.wesl crest: one rounded crest per unit of x, creased where two meet."""
+    across = g.math('MULTIPLY_ADD', f'{label}: 2 fract − 1', (at[0] - 180, at[1]), g.math('FRACT', f'{label}: fract', (at[0] - 360, at[1]), x), 2.0, -1.0)
+    return g.math('SUBTRACT', label, at, 1.0, g.math('POWER', f'{label}: across²', (at[0] - 90, at[1] - 80), across, 2.0))
+
+
+def value_noise_group(dims):
+    """tissue.wesl valueNoise (dims 2: x, y, a Period in x) and valueNoise3 (dims 3: a Vector): smooth value
+    noise in [0, 1], one hash per cell corner, blended by smoothstep. Blender's white noise stands in for
+    the hash, so cells, contrast and periods are the browser's; only the random values differ."""
+    name = f'Value noise {dims}D'
+    if name in bpy.data.node_groups:
+        return bpy.data.node_groups[name]
+    tree = bpy.data.node_groups.new(name, 'ShaderNodeTree')
+    for socket in ('X', 'Y', 'Period') if dims == 2 else ('Vector',):
+        tree.interface.new_socket(socket, in_out='INPUT', socket_type='NodeSocketVector' if socket == 'Vector' else 'NodeSocketFloat')
+    tree.interface.new_socket('Value', in_out='OUTPUT', socket_type='NodeSocketFloat')
+    g = Graph(tree)
+    group_in = g.add('NodeGroupInput', 'Group Input', (-1400, 0))
+    if dims == 2:
+        axes = [group_in.outputs['X'], group_in.outputs['Y']]
+    else:
+        split = g.add('ShaderNodeSeparateXYZ', 'x y z', (-1250, 0))
+        g.feed(split.inputs[0], group_in.outputs['Vector'])
+        axes = list(split.outputs)
+    cells, blends = [], []
+    for n, p in enumerate(axes):
+        y = 400 - 300 * n
+        cell = g.math('FLOOR', f'Cell {"xyz"[n]}', (-1100, y), p)
+        local = g.math('SUBTRACT', f'Local {"xyz"[n]}', (-950, y), p, cell)
+        rise = g.math('MULTIPLY_ADD', '3 − 2 local', (-800, y - 80), local, -2.0, 3.0)
+        cells.append(cell)
+        blends.append(g.math('MULTIPLY', f'Blend {"xyz"[n]}', (-650, y), g.math('POWER', 'local²', (-800, y + 60), local, 2.0), rise))
+    hashes = {}
+    for i, corner in enumerate(np.ndindex(*(2,) * dims)):
+        y = 600 - 160 * i
+        at = g.add('ShaderNodeCombineXYZ', f'Corner {corner}', (-300, y))
+        for n, offset in enumerate(corner):
+            coordinate = g.math('ADD', f'+ {offset}', (-480, y - 40 * n), cells[n], float(offset))
+            if n == 0 and dims == 2:  # repeats every Period cells, so a coordinate round a section meets itself
+                coordinate = g.math('WRAP', 'Wrap to the period', (-400, y), coordinate, group_in.outputs['Period'], 0.0)
+            g.feed(at.inputs[n], coordinate)
+        hashed = g.add('ShaderNodeTexWhiteNoise', f'Hash {corner}', (-150, y), noise_dimensions=f'{dims}D')
+        g.feed(hashed.inputs['Vector'], at.outputs[0])
+        hashes[corner] = hashed.outputs['Value']
+    for n in range(dims):  # mix along x, then y, then z
+        hashes = {c[1:]: lerp(g, f'Mix {"xyz"[n]} {c[1:]}', (100 + 200 * n, 500 - 150 * i), hashes[(0, *c[1:])], hashes[(1, *c[1:])], blends[n])
+                  for i, c in enumerate(k for k in hashes if k[0] == 0)}
+    out = g.add('NodeGroupOutput', 'Group Output', (800, 0))
+    g.feed(out.inputs[0], hashes[()])
+    return tree
+
+
+def noise(g, label, at, x, y, period):
+    node = g.add('ShaderNodeGroup', label, at, node_tree=value_noise_group(2))
+    for name, value in (('X', x), ('Y', y), ('Period', period)):
+        g.feed(node.inputs[name], value)
+    return node.outputs[0]
+
+
+def white_noise(g, label, at, x, y):
+    """lib/util hash21Hq of (x, y): Blender's 2D white noise."""
+    xy = g.add('ShaderNodeCombineXYZ', f'{label}: (x, y)', (at[0] - 180, at[1]))
+    g.feed(xy.inputs['X'], x)
+    g.feed(xy.inputs['Y'], y)
+    hashed = g.add('ShaderNodeTexWhiteNoise', label, at, noise_dimensions='2D')
+    g.feed(hashed.inputs['Vector'], xy.outputs[0])
+    return hashed.outputs['Value']
+
+
+def f0_ior(f0):
+    """The IOR whose head-on Fresnel reflectance is f0."""
+    return (1 + math.sqrt(f0)) / (1 - math.sqrt(f0))
+
+
+def tissue_bsdf(g, label, at, albedo, lobe, ior, film, anisotropy, height_mm, tangent=None):
+    """tissue.wesl's Tissue as a Principled BSDF: Lambert albedo, a dielectric lobe of `lobe` rad (GGX alpha,
+    so roughness is its root), the wet film as a clear coat with the tears' index, the lobe stretched along
+    `tangent` by `anisotropy`, and the relief height in mm as bump. Numbers or sockets throughout."""
+    bump = g.add('ShaderNodeBump', f'{label} relief', (at[0] - 250, at[1] - 350))
+    bump.inputs['Distance'].default_value = 1.0  # height is in mm, 1 unit
+    g.feed(bump.inputs['Height'], height_mm)
+    bsdf = g.add('ShaderNodeBsdfPrincipled', label, at)
+    g.feed(bsdf.inputs['Base Color'], (*albedo, 1.0) if isinstance(albedo, tuple) else albedo)
+    g.feed(bsdf.inputs['Normal'], bump.outputs['Normal'])
+    roughness = math.sqrt(lobe) if isinstance(lobe, float) else g.math('SQRT', 'Roughness = √lobe', (at[0] - 250, at[1] + 100), lobe)
+    for name, value in (('Roughness', roughness), ('IOR', ior), ('Coat Weight', film), ('Anisotropic', anisotropy), ('Tangent', tangent)):
+        g.feed(bsdf.inputs[name], value)
+    bsdf.inputs['Coat Roughness'].default_value = math.sqrt(FILM_ROUGHNESS)
+    bsdf.inputs['Coat IOR'].default_value = TEAR_INDEX
+    return bsdf
 
 
 def retina_material():
@@ -483,19 +970,32 @@ def build_materials(sclera_group, k):
     tex = g.add('ShaderNodeTexImage', 'polar_relief.png', (50, 150), image=image(IRIS_MAP), extension='REPEAT')
     g.feed(tex.inputs['Vector'], uv.outputs[0])
     height = g.math('MULTIPLY', 'Relief (mm)', (350, -100), g.math('SUBTRACT', 'Alpha − zero', (350, -250), tex.outputs['Alpha'], IRIS_RELIEF_ZERO / 255), IRIS_RELIEF_RANGE_MM)
-    bump = g.add('ShaderNodeBump', 'Stroma relief', (520, -100))
-    bump.inputs['Distance'].default_value = 1.0
-    g.feed(bump.inputs['Height'], height)
-    bsdf = principled(g, 'Stroma', (700, 150), (1, 1, 1), 0.6, STROMA_INDEX / AQUEOUS_INDEX)
-    g.feed(bsdf.inputs['Base Color'], tex.outputs['Color'])
-    g.feed(bsdf.inputs['Normal'], bump.outputs[0])
+    g.section('Pupillary ruff (iris.wesl rollAlbedo): from 25° round the margin roll past its join, its edge beaded; rest frame')
+    tube = k['tube']
+    across = g.math('SUBTRACT', 'Off the roll centre', (-650, -450), rest.outputs['Fac'], PUPIL_RADIUS_REST_MM + tube)
+    up = g.math('SUBTRACT', 'Above it', (-650, -550), xyz.outputs['Z'], k['roll_z'])
+    turn = g.math('ARCTAN2', 'Turn past the join', (-300, -500),
+                  g.math('MULTIPLY_ADD', 'join × section', (-480, -450), up, ROLL_JOIN_COS, g.math('MULTIPLY', '−sin · across', (-650, -350), across, -ROLL_JOIN_SIN)),
+                  g.math('MULTIPLY_ADD', 'join · section', (-480, -550), up, ROLL_JOIN_SIN, g.math('MULTIPLY', 'cos · across', (-650, -650), across, ROLL_JOIN_COS)))
+    behind = g.math('LESS_THAN', 'Round the back', (-150, -600), turn, -0.5 * math.pi)
+    arc = g.math('MULTIPLY', 'Arc (mm)', (0, -500), g.math('MULTIPLY_ADD', 'turn (+2π behind)', (-150, -500), behind, 2 * math.pi, turn), tube)
+    bead_turn = g.math('MULTIPLY', 'Bead turn', (-480, -800), angle, PUPIL_RUFF_BEADS / (2 * math.pi))
+    bead_at = g.math('MULTIPLY_ADD', 'Across the bead', (-150, -750), g.math('FRACT', 'fract', (-300, -750), bead_turn), 2.0, -1.0)
+    reach = g.math('MULTIPLY_ADD', 'Reach', (-150, -900), white_noise(g, 'Bead hash', (-300, -900), g.math('ADD', 'bead + 70', (-480, -900), g.math('FLOOR', 'Bead', (-650, -900), bead_turn), 0.5 * PUPIL_RUFF_BEADS), 3.0), 0.5, 0.5)
+    bead = g.math('MULTIPLY', 'Bead', (0, -800), g.math('SUBTRACT', '1 − across²', (-50, -700), 1.0, g.math('POWER', 'across²', (-100, -650), bead_at, 2.0)), reach)
+    onset = g.math('MULTIPLY_ADD', 'Past the onset (mm)', (150, -600), bead, math.radians(PUPIL_RUFF_BEAD_DEG) * tube, g.math('SUBTRACT', 'arc − onset', (150, -450), arc, math.radians(PUPIL_RUFF_ONSET_DEG) * tube))
+    on_roll = g.math('LESS_THAN', 'Inward of the join', (150, -800), rest.outputs['Fac'], k['join'])
+    ruff = g.math('MULTIPLY', 'Ruff', (350, -650), smooth(g, 'Feathered', (300, -500), onset, -PUPIL_RUFF_FEATHER_MM, PUPIL_RUFF_FEATHER_MM), on_roll)
     g.frame = None
+    across_fibres = g.add('ShaderNodeTangent', 'Round the axis: across the radial fibres', (450, -250), direction_type='RADIAL', axis='Z')
+    bsdf = tissue_bsdf(g, 'Stroma', (700, 150), lerp(g, 'Stroma albedo', (500, 300), tex.outputs['Color'], PIGMENT_EPITHELIUM_ALBEDO, ruff),
+                       STROMA_ROUGHNESS, STROMA_INDEX / AQUEOUS_INDEX, 0.0, STROMA_ANISOTROPY, height, across_fibres.outputs[0])
     g.feed(surface, bsdf.outputs[0])
 
     retina_material()
-    for name, albedo in (('iris back', PIGMENT_EPITHELIUM_ALBEDO), ('ciliary body (guess)', CILIARY_ALBEDO)):
-        mat, g, surface = material(name)
-        g.feed(surface, principled(g, name, (500, 0), albedo, 0.6, STROMA_INDEX / AQUEOUS_INDEX).outputs[0])
+    iris_back_material()
+    mat, g, surface = material('ciliary body (guess)')
+    g.feed(surface, principled(g, 'ciliary body (guess)', (500, 0), CILIARY_ALBEDO, 0.6, STROMA_INDEX / AQUEOUS_INDEX).outputs[0])
 
 
 def build_worlds():
@@ -532,16 +1032,23 @@ def build_worlds():
 
 
 def build_back_materials():
-    """The back of the globe: wet, scattering tissue. Albedos and scattering radii (mm) are plausible
-    guesses [M], not measured: nothing here is mirrored by the browser."""
-    tissues = {  # albedo, subsurface weight, radius R G B (mm), roughness
-        'extraocular muscle': ((0.35, 0.05, 0.04), 0.6, (1.2, 0.35, 0.2), 0.35),
-        'extraocular tendon': ((0.82, 0.78, 0.70), 0.4, (0.6, 0.45, 0.35), 0.3),
-        'annulus of Zinn': ((0.82, 0.78, 0.70), 0.4, (0.6, 0.45, 0.35), 0.3),
-        'trochlea': ((0.82, 0.84, 0.85), 0.5, (0.8, 0.7, 0.6), 0.25),
-        'optic nerve sheath': ((0.85, 0.82, 0.76), 0.4, (0.7, 0.5, 0.4), 0.3),
-        'optic nerve': ((0.88, 0.85, 0.74), 0.3, (0.5, 0.4, 0.3), 0.4),
-    }
+    """The back of the globe, each part the browser's shader in nodes: the muscles (muscleFragment.wesl), the
+    trochlea and annulus of Zinn (pulleyFragment.wesl), the nerve's cut end (nerveCutFragment.wesl) and its
+    sheath (nerveSheathFragment.wesl). Only a first build's placeholder sheath is a guess [M]."""
+    muscle_fibre_frames()
+    muscle = muscle_surface_group()
+    for name in ('extraocular muscle', 'extraocular tendon'):
+        mat, g, surface = material(name)
+        g.feed(surface, g.add('ShaderNodeGroup', 'Extraocular muscle surface', (500, 0), node_tree=muscle).outputs[0])
+    for name in ('annulus of Zinn', 'trochlea'):
+        pulley_material(name)
+    nerve_cut_material()
+    tissues = {}  # albedo, subsurface weight, radius R G B (mm), roughness
+    if SHEATH_CHART.exists():
+        nerve_sheath_material()
+    else:  # a first build: the map is grown from this build's -nerve.json
+        print(f'no {SHEATH_MAP.name} yet: run growScleraVessels.py, then build again; the sheath is plain till then')
+        tissues['optic nerve sheath'] = ((0.85, 0.82, 0.76), 0.4, (0.7, 0.5, 0.4), 0.3)
     for name, (albedo, weight, radius, roughness) in tissues.items():
         mat, g, surface = material(name)
         bsdf = principled(g, name, (500, 0), albedo, roughness, TEAR_INDEX)

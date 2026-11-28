@@ -129,14 +129,26 @@ and lands under the limbus. The alpha encoding is mirrored in `eye/corneaFragmen
 ## Sclera vessels: `growScleraVessels.py`
 
 ```bash
-python3 -I packages/eye-bench/scripts/growScleraVessels.py   # about 50 s; --seed, --size
+# about 100 s; --seed, --size; needs the nerve's rings from a whole_eye.py build (--nerve, default its -nerve.json)
+python3 -I packages/eye-bench/scripts/growScleraVessels.py
 ```
 
-Out: `data/raw/eye/sclera/sclera_disc.png`. RGB is albedo: each vessel's blood absorption seen from its depth through the sclera's
-measured scattering (deeper is softer and bluer), a few venous ones darker; no vessel stops short (a free end tapers, one at the limbal
-ring dives out of sight, one that meets another runs into it). Alpha is the superficial vessels' bulge; the tear film's sway is analytic,
-in `eye/sclera.wesl`. It is a disc round the optical axis (radius = polar angle about the globe centre / 2 pi), so the shader maps by
-position, not mesh UVs. 4096 texels across puts 0.019 mm in a texel at the front, enough for the finest 0.02 mm vessels.
+Out: `data/raw/eye/sclera/sclera_disc.png` and `nerve_sheath.png` + `nerve_sheath.json`. RGB is albedo: each vessel's blood absorption
+seen from its depth through the sclera's measured scattering (deeper is softer and bluer), a few venous ones darker; no vessel stops short
+(a free end tapers, one at the limbal ring dives out of sight, one that meets another runs into it). Alpha is the superficial vessels'
+bulge; the tear film's sway is analytic, in `eye/sclera.wesl`. It is a disc round the optical axis (radius = polar angle about the globe
+centre / 2 pi), so the shader maps by position, not mesh UVs. 4096 texels across puts 0.019 mm in a texel at the front, enough for the
+finest 0.02 mm vessels.
+
+Behind, every vessel ends where a real one does. The conjunctival trunks come over the fornix (7 to 14 mm behind the limbus); behind it
+the episclera is sparse: four vortex veins (one per oblique quadrant, ~6 mm behind the equator) each show their oblique canal deep in
+the sclera, a cut stub and the episcleral veins draining into it; round the nerve the short posterior ciliary arteries pierce the sclera
+in a ring, the two long ones further out on the horizontal meridian, then run on deep toward the ciliary body. The arteries arrive along
+the nerve's sheath, so they are grown on it (`sheathVessels.py`, on the sheath's surface from `nerveSheathChart.py`) and drawn into
+both maps. `nerve_sheath.png` is the dura: the sclera map's encoding in its own chart, a function of position (angle round a fitted
+axis inside the nerve, and t − ρ along and off it, which runs on over the foot onto the globe), its numbers in `nerve_sheath.json`.
+It holds the sclera's white and vessels round the foot and the dura's off-white with fibres along the nerve beyond, so the two maps
+agree where the materials meet. A build first writes the rings (`whole-eye-de98-nerve.json`), so a fresh setup is build, grow, build.
 
 ## Retina map: `buildRetinaMap.py`
 
@@ -361,12 +373,28 @@ eye frame (the GLB's and the browser's), and Blender's Front view is the bench a
 transform reads in eye-frame mm. Worlds turn the lookup by `90° − envrot` about Blender z: Blender's equirect has +x at its centre,
 the bench's eye +z (Blender −y); at envrot 0 a panorama from the eye centre matches `<id>.preview.png`, upright and not mirrored.
 
-**Shared with the browser.** The model (the GLB's meshes), `polar_relief.png` and `sclera_disc.png` with their alpha decodings, the
+**Shared with the browser.** The model (the GLB's meshes), `polar_relief.png` and `sclera_disc.png` with their alpha decodings,
+`nerve_sheath.png` through its chart (`nerve_sheath.json`; the sheath is shaded as the sclera, the collagen it runs into), the
 retina's `retina_material.png` and `retina_relief.png` (`retinaFragment.wesl` in nodes: placed by position through the map's
 projection, not mesh UVs; decode, blood shapes and projection read from `retina_disc.json` at build time; the relief normal in its
 tangent frame, turned to face the viewer from either side; a plain diffuse, no gain, so a few % reflectance reads dark), the
 pupil remap (constants in `eye_reference.py`), the indices, the limbus band, the bench camera (orbit, 30° vertical field) and the five
 HDRIs at the bench's `exposureScale`. `tests/services/gpu/shaders/eyeBlenderReference.parity.test.ts` keeps the numbers in step.
+
+The tissue materials are the browser's fragment shaders in nodes, on `tissue.wesl`'s light model as a Principled BSDF: albedo; the lobe's
+blur in radians is GGX alpha, so roughness is its root; F0 gives the IOR, `(1 + √F0) / (1 − √F0)`; the wet film is the clear coat
+(n 1.337, the film's 0.03 rad); anisotropy stretches the lobe across the fibres; relief heights are a bump in mm. Procedural detail
+is the shaders' own: their value noise (one hash per cell corner, Blender's white noise for the hash) and Voronoi at the same cells,
+periods and contrast, in eye-frame mm; only the random values differ, and the browser's fade of detail before it aliases is left out.
+
+- Muscles (`muscleFragment.wesl`), one node group for the belly's slot and the tendon's: fascicles, bundles and tendon fibres round
+  the section (UV v), belly to tendon over ±2.5 mm of the junction, then the `Sclera surface` group where the insertion melts. The
+  fibre frame and melt are point attributes `fibre_mm` and `melt`, worked out as `muscleFibreFrames.ts` and `tendonMelt.ts` do (on
+  the subdivided mesh, kept at the cage's vertices); Blender only shades the melt, the tendon keeps its shape.
+- Trochlea and annulus of Zinn (`pulleyFragment.wesl`), the nerve's cut end (`nerveCutFragment.wesl`: fascicle cells F2 − F1 on
+  the plane across the nerve, axis from the globe centre to the cut's centroid), the iris front's pupillary ruff and beads and its
+  sheen across the radial fibres (`iris.wesl`, `irisFragment.wesl`), the iris back's folds and furrows over the rest radius
+  (`irisBackFragment.wesl`).
 
 **Deliberately different (physical where the browser is fast).**
 
@@ -377,7 +405,9 @@ HDRIs at the bench's `exposureScale`. `tests/services/gpu/shaders/eyeBlenderRefe
   full-strength bump (the browser tilts by 0.3 of it and adds parallax); its texture row is the rest radius stored before the move.
 - The sclera scatters (Christensen-Burley, radius = Bashkatov's diffusion length per channel) instead of the browser's analytic
   terminator blur; the cornea and sclera are one object, `outer shell`: one subdivision surface in two material slots, so scattering and
-  shading run through the limbus (two objects drew a dark ring there). Ciliary body and pigment epithelium are plain dark diffuse.
+  shading run through the limbus (two objects drew a dark ring there). The ciliary body is plain dark diffuse.
+- The iris front and back keep the index against the aqueous they meet (1.40 / 1.336), where the browser's mesh views give the
+  stroma and pigment the reflectance of tissue in air (F0 0.02, 0.03); the lens stays clear glass, no scattering body.
 - Light: the HDRIs only. The bench's analytic windows (`env=analytic`) are not modelled; such a link falls back to `studio_small_09`.
 
 **Eevee** (`--engine eevee`, about 10 s) is a quick look, not the reference: Cycles stays the truth. The clear surfaces link
@@ -385,4 +415,4 @@ their Material Output's Thickness to 0, which Cycles ignores (left unlinked, Eev
 renders opaque). Eevee refracts once, through the cornea front, in screen space: the cornea back and lens are not seen, the iris
 blurs a little, and from yaw ~80 the iris, hidden behind the sclera on screen, is lost. The eye's inside is lit by the whole world, so
 the pupil shows the fundus dark red where Cycles has black; there are no caustics, the softbox's corneal reflection is faint, and the
-iris lacks Cycles' dark rim.
+iris lacks Cycles' dark rim. The wet film (the coat) shows faint or no softbox highlights in Eevee; Cycles shows them as the bench does.
