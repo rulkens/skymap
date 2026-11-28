@@ -1,7 +1,7 @@
 import type { EyeIrisMargin } from './EyeIrisMargin';
 import type { EyeLensFront } from './EyeLensFront';
 import type { EyeMeshPart } from './EyeMeshPart';
-import type { EyeSubLayerId } from '../EyeSubLayerId';
+import type { EyeSubLayerId } from '../subLayers/EyeSubLayerId';
 import type { EyeSurface } from './EyeSurface';
 
 /** What the eye renderer draws from outside: the meshes and the surfaces it traces to. */

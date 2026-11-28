@@ -13,6 +13,7 @@ import { createInputAggregator } from '../../../../../tools/utils/input/createIn
 import { FRAME_SMOOTHING, MEASURE_PUSH_INTERVAL_MS } from '../../data/eyeBench.constants';
 import { applyInputSteps } from '../../input/applyInputSteps';
 import { poseOf } from '../../params/utils/poseOf';
+import { subLayerFlagsOf } from '../../params/utils/subLayerFlagsOf';
 import { drawEyeFrame } from '../../render/drawEyeFrame';
 import { viewportMounted } from '../../state/load/viewportMounted';
 import { setMeasured } from '../../state/params/paramsSlice';
@@ -59,6 +60,7 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
         canvas,
         poseOf(values),
         values.pupilRadiusMm as number,
+        subLayerFlagsOf(values),
         values.labels === true,
         now,
         resources.panel,

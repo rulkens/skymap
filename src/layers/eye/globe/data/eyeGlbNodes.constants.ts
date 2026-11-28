@@ -21,3 +21,6 @@ export const EYE_SHELL_MATERIALS = {
   cornea: 'cornea front',
   sclera: 'sclera outer',
 } as const;
+
+/** A muscle node's contractile primitive; its tendon, the trochlea and the annulus are pale. */
+export const EYE_MUSCLE_BELLY_MATERIAL = 'extraocular muscle';

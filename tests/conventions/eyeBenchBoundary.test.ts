@@ -22,6 +22,9 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/layers/eye/globe/load/eyeEnvironmentUrls.ts',
   'src/layers/eye/globe/@types/EyeView.d.ts',
   'src/layers/eye/globe/@types/EyeRenderer.d.ts',
+  // The sub-layer table the Model toggles derive from, and the draw flags they feed.
+  'src/layers/eye/globe/data/eyeSubLayers.constant.ts',
+  'src/layers/eye/globe/@types/subLayers/EyeDrawFlags.d.ts',
   'src/layers/eye/globe/load/loadEyeEnvironment.ts',
   'src/layers/eye/globe/@types/EyeEnvironment.d.ts',
   'src/layers/eye/globe/data/pupilRadiusMaxMm.constant.ts',

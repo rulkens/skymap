@@ -8,7 +8,7 @@
  */
 
 import type { EyeGeometry } from '../@types/geometry/EyeGeometry';
-import type { EyeSubLayerId } from '../@types/EyeSubLayerId';
+import type { EyeSubLayerId } from '../@types/subLayers/EyeSubLayerId';
 import type { EyeSurface } from '../@types/geometry/EyeSurface';
 import type { GlbDocument } from '../@types/geometry/GlbDocument';
 import { EYE_GLB_NODES, EYE_SHELL_MATERIALS } from '../data/eyeGlbNodes.constants';

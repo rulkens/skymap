@@ -1,18 +1,17 @@
 /**
- * createEyeRenderer — the photoreal eye from outside. Only the sclera and the cornea front draw
- * as meshes: everything behind the cornea is traced in its fragment (shaders/eye/), because from
- * outside the iris is only ever seen through the cornea, and at grazing views along a refracted
- * ray that the iris mesh's own screen position cannot give. Through the pupil the ray meets the
- * margin's roll or the lens front, both fitted surfaces (io.wesl), over the dark interior. The
- * view's pupil radius reshapes the iris each draw (`pupilRemap`). The light is the analytic windows
- * or an HDR environment cube (`setLight`). Uniform layout: shaders/eye/io.wesl.
+ * createEyeRenderer — the photoreal eye from outside, drawn as the sub-layers of `EYE_SUB_LAYERS`
+ * (subLayers/) over one shared bind group. Of the globe only the sclera and the cornea front are
+ * meshes: everything behind the cornea is traced in its fragment, because from outside the iris is
+ * only ever seen through the cornea, along a refracted ray the iris mesh's screen position cannot
+ * give; through the pupil the ray meets the margin's roll or the lens front (io.wesl). The view's
+ * pupil radius reshapes the iris each draw (`pupilRemap`). The light is the analytic windows or an
+ * HDR environment cube (`setLight`). Uniform layout: shaders/eye/io.wesl.
  */
 
 import vertexCode from '../../../../services/gpu/shaders/eye/vertex.wesl?static';
-import corneaFragmentCode from '../../../../services/gpu/shaders/eye/corneaFragment.wesl?static';
-import scleraFragmentCode from '../../../../services/gpu/shaders/eye/scleraFragment.wesl?static';
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { generateMipChain, mipLevelCount } from '../../../../services/gpu/lib/generateMipChain';
+import type { EyeDrawFlags } from '../@types/subLayers/EyeDrawFlags';
 import type { EyeEnvironment } from '../@types/EyeEnvironment';
 import type { EyeGeometry } from '../@types/geometry/EyeGeometry';
 import type { EyeGpuMesh } from '../@types/EyeGpuMesh';
@@ -20,12 +19,17 @@ import type { EyeMaps } from '../@types/EyeMaps';
 import type { EyeMeshPart } from '../@types/geometry/EyeMeshPart';
 import type { EyeRenderer } from '../@types/EyeRenderer';
 import type { EyeRendererOptions } from '../@types/EyeRendererOptions';
+import type { EyeSubLayerFactory } from '../@types/subLayers/EyeSubLayerFactory';
+import type { EyeSubLayerId } from '../@types/subLayers/EyeSubLayerId';
 import type { EyeView } from '../@types/EyeView';
+import { EYE_SUB_LAYERS } from '../data/eyeSubLayers.constant';
 import { environmentIrradianceTerms } from '../utils/environmentIrradianceTerms';
 import { irisRemapTables } from '../utils/irisRemapTables';
 import { ENVIRONMENT_MEAN_RADIANCE } from '../data/environmentMeanRadiance.constant';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { pupilRemap } from '../utils/pupilRemap';
+import { createEyeballDraw } from './subLayers/createEyeballDraw';
+import { createMusclesDraw } from './subLayers/createMusclesDraw';
 
 const UNIFORM_BYTES = 512;
 const CAMERA_POS_OFFSET_FLOATS = 16;
@@ -39,6 +43,18 @@ const ENV_IRRADIANCE_OFFSET_FLOATS = 92;
 const CUBE_FACES = 6;
 const F16_RGBA_BYTES = 8;
 const VEC3_BYTES = 12;
+
+// A new sub-layer is a row in EYE_SUB_LAYERS, a file in subLayers/ and an entry here.
+const SUB_LAYER_FACTORIES: Record<EyeSubLayerId, EyeSubLayerFactory> = {
+  eyeball: createEyeballDraw,
+  muscles: createMusclesDraw,
+};
+const DEFAULT_FLAGS: EyeDrawFlags = {
+  subLayers: Object.fromEntries(EYE_SUB_LAYERS.map((row) => [row.id, row.default])) as Record<
+    EyeSubLayerId,
+    boolean
+  >,
+};
 
 export function createEyeRenderer(
   device: GPUDevice,
@@ -63,7 +79,11 @@ export function createEyeRenderer(
     label: 'eye-pipeline-layout',
     bindGroupLayouts: [bindGroupLayout],
   });
-  const pipelineFor = (label: string, fragmentCode: string): GPURenderPipeline =>
+  const pipelineFor = (
+    label: string,
+    fragmentCode: string,
+    constants?: Record<string, number>,
+  ): GPURenderPipeline =>
     device.createRenderPipeline({
       label,
       layout,
@@ -78,6 +98,7 @@ export function createEyeRenderer(
       fragment: {
         module: createShaderModuleWithDevLog(device, fragmentCode, label),
         entryPoint: 'fs',
+        ...(constants && { constants }),
         targets: [{ format: options.colorFormat }],
       },
       primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode: 'back' },
@@ -88,9 +109,6 @@ export function createEyeRenderer(
       },
       multisample: { count: options.sampleCount },
     });
-  const corneaPipeline = pipelineFor('eye-cornea', corneaFragmentCode);
-  const scleraPipeline = pipelineFor('eye-sclera', scleraFragmentCode);
-
   const upload = (label: string, data: Float32Array | Uint32Array, usage: number): GPUBuffer => {
     const buffer = device.createBuffer({
       label,
@@ -108,8 +126,15 @@ export function createEyeRenderer(
     ],
     indexCount: part.indices.length,
   });
-  const cornea = meshOf('eye-cornea', geometry.cornea);
-  const sclera = meshOf('eye-sclera', geometry.sclera);
+  const subLayers = EYE_SUB_LAYERS.map((row) => ({
+    id: row.id,
+    draw: SUB_LAYER_FACTORIES[row.id]({
+      device,
+      geometry,
+      pipeline: pipelineFor,
+      uploadMesh: meshOf,
+    }),
+  }));
 
   // Both maps are sRGB-decoded by the format (alpha stays linear); mips, because at 300 mm the
   // iris map's 4096 columns shrink to a few hundred pixels round the ring.
@@ -219,19 +244,6 @@ export function createEyeRenderer(
     return texture;
   };
 
-  const drawMesh = (
-    pass: GPURenderPassEncoder,
-    pipeline: GPURenderPipeline,
-    mesh: EyeGpuMesh,
-  ): void => {
-    const [positions, normals, indices] = mesh.buffers;
-    pass.setPipeline(pipeline);
-    pass.setVertexBuffer(0, positions!);
-    pass.setVertexBuffer(1, normals!);
-    pass.setIndexBuffer(indices!, 'uint32');
-    pass.drawIndexed(mesh.indexCount);
-  };
-
   const exposureOf = (env: EyeEnvironment): number => env.exposureScale * ENVIRONMENT_MEAN_RADIANCE;
 
   return {
@@ -258,7 +270,7 @@ export function createEyeRenderer(
         ENV_LIGHT_OFFSET_FLOATS,
       );
     },
-    draw(pass: GPURenderPassEncoder, view: EyeView): void {
+    draw(pass: GPURenderPassEncoder, view: EyeView, flags: EyeDrawFlags = DEFAULT_FLAGS): void {
       uniforms.set(view.viewProj, 0);
       uniforms.set(view.cameraPosMm, CAMERA_POS_OFFSET_FLOATS);
       const remap = pupilRemap(view.pupilRadiusMm, geometry.irisRootRadiusMm);
@@ -280,11 +292,11 @@ export function createEyeRenderer(
       }
       device.queue.writeBuffer(uniformBuffer, 0, uniforms);
       pass.setBindGroup(0, bindGroup);
-      drawMesh(pass, scleraPipeline, sclera);
-      drawMesh(pass, corneaPipeline, cornea);
+      for (const { id, draw } of subLayers) if (flags.subLayers[id]) draw.draw(pass);
     },
     destroy(): void {
-      for (const buffer of [...cornea.buffers, ...sclera.buffers, uniformBuffer]) buffer.destroy();
+      for (const { draw } of subLayers) draw.destroy();
+      uniformBuffer.destroy();
       irisTexture.destroy();
       scleraTexture.destroy();
       placeholderCube.destroy();

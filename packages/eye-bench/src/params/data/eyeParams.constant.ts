@@ -1,6 +1,7 @@
 import { PUPIL_RADIUS_MAX_MM } from '../../../../../src/layers/eye/globe/data/pupilRadiusMaxMm.constant';
 import { PUPIL_RADIUS_MIN_MM } from '../../../../../src/layers/eye/globe/data/pupilRadiusMinMm.constant';
 import { PUPIL_RADIUS_REST_MM } from '../../../../../src/layers/eye/globe/data/pupilRadiusRestMm.constant';
+import { EYE_SUB_LAYERS } from '../../../../../src/layers/eye/globe/data/eyeSubLayers.constant';
 import type { EyeParam } from '../../../@types/params/EyeParam';
 import {
   ANALYTIC_LIGHT,
@@ -46,6 +47,15 @@ export const EYE_PARAMS = [
     urlKey: 'labels',
     title: 'Names the parts of the eye, with a leader line to each.',
   },
+  // One toggle per sub-layer the renderer draws, keyed by its id (`subLayerFlagsOf`).
+  ...EYE_SUB_LAYERS.map((row) => ({
+    id: row.id,
+    label: row.label,
+    section: 'Model' as const,
+    kind: 'toggle' as const,
+    default: row.default,
+    urlKey: row.urlKey,
+  })),
   {
     id: 'environment',
     label: 'Light',

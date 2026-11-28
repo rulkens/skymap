@@ -1,4 +1,5 @@
 import { resizeCanvasToDisplay } from '../../../shared/src/services/gpu/device';
+import type { EyeDrawFlags } from '../../../../src/layers/eye/globe/@types/subLayers/EyeDrawFlags';
 import type { EyeBenchGpu } from '../../@types/render/EyeBenchGpu';
 import type { PassTimes } from '../../@types/render/PassTimes';
 import type { BenchPose } from '../../@types/pose/BenchPose';
@@ -11,6 +12,7 @@ export function drawEyeFrame(
   canvas: HTMLCanvasElement,
   pose: BenchPose,
   pupilRadiusMm: number,
+  flags: EyeDrawFlags,
   labelsOn: boolean,
   nowMs: number,
   panel: HTMLElement | null,
@@ -33,7 +35,7 @@ export function drawEyeFrame(
   }
   const encoder = device.createCommandEncoder({ label: 'eye-bench-frame' });
   const pass = presenter.beginScene(encoder, timer?.timestampWrites);
-  renderer.draw(pass, view);
+  renderer.draw(pass, view, flags);
   pass.end();
   timer?.resolve(encoder);
   presenter.present(

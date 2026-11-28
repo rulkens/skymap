@@ -1,4 +1,4 @@
-import type { EyeSubLayer } from '../@types/EyeSubLayer';
+import type { EyeSubLayer } from '../@types/subLayers/EyeSubLayer';
 import { EYE_GLB_NODES } from './eyeGlbNodes.constants';
 
 /**
