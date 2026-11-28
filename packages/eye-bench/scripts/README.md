@@ -420,8 +420,9 @@ periods and contrast, in eye-frame mm; only the random values differ, and the br
 - Light: the HDRIs only. The bench's analytic windows (`env=analytic`) are not modelled; such a link falls back to `studio_small_09`.
   Nor is the bench's inside light (`light.wesl` `headlampIrradiance`): it exists only with the camera inside the eye, where no
   reference render goes.
-- The bench fades a clear surface out within 0.6 mm of the camera (`clip.wesl` `nearPresence`: cornea, lens faces) so a camera
-  passing through it sees no step; no twin here, since no reference camera comes that close.
+- The bench fades the cornea out within 0.6 mm of the camera (`clip.wesl` `nearPresence`) so a camera passing through it sees
+  no step; no twin here, since no reference camera comes that close. The lens needs no fade: from inside, its far face traces
+  the view on, so crossing a face changes only the index the camera sits in.
 - Bloom: the bench's bloom (the app's post pass, Passes > Bloom) has no twin here; compare against the reference with `bloom=0`.
 
 **Eevee** (`--engine eevee`, about 10 s) is a quick look, not the reference: Cycles stays the truth. The clear surfaces link

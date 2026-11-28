@@ -1,14 +1,17 @@
-// eye/retina.wesl — the retina's two maps, where a point falls on them and what they decode to,
-// shared by the retina's own surface (retinaFragment.wesl) and the clear tissues' refracted view of
-// it (refraction.wesl). The bake's projection: azimuthal equidistant about the ellipsoid centre from
-// the back pole (-z); +x right and +y up seen from inside, v = 0 the top row. Round the fovea a
-// third map, the capillary net's centrelines (`foveaCapillaries`), draws it sharp up close.
+// eye/retina.wesl — the retina's two maps, where a point falls on them and how the fundus shades
+// (`fundusRadiance`), shared by the retina's own surface (retinaFragment.wesl) and the clear tissues'
+// refracted view of it (refraction.wesl). The bake's projection: azimuthal equidistant about the
+// ellipsoid centre from the back pole (-z); +x right and +y up seen from inside, v = 0 the top row.
+// Round the fovea a third map, the capillary net's centrelines (`foveaCapillaries`), draws it sharp
+// up close.
 
+import package::eye::clip::cutBevel;
 import package::eye::io::eye;
 import package::eye::light::diffuseIrradiance;
 import package::eye::light::headlampIrradiance;
 import package::eye::oraSerrata::ORA_ALBEDO;
 import package::eye::sclera::scleraSampler;
+import package::lib::analyticSphere::UvGradients;
 import package::lib::math::PI;
 
 @group(0) @binding(7) var retinaMaterialMap: texture_2d<f32>;
@@ -40,6 +43,13 @@ const AXIS_GUARD_MM: f32 = 1e-6;
 // and blue in the retina map's ratios; a capillary's blood half oxygenated [M].
 const BLOOD_GREEN_PER_MM: f32 = 25.0;
 const CAPILLARY_OXYGENATION: f32 = 0.5;
+// The relief map's slope scale, from eye/retina-material.json; a normal byte decodes as
+// (byte - 128) / 127 · NORMAL_SCALE, here on unorm texels.
+override NORMAL_SCALE: f32 = 0.0;
+const NORMAL_ZERO: f32 = 128.0 / 255.0;
+const NORMAL_UNIT: f32 = 127.0 / 255.0;
+// Closer to the pole than this (radians), the map's squeeze has no limit to take.
+const POLE_GUARD_RAD: f32 = 1e-4;
 // The fovea map: a square this wide on the pit and its channels' ranges; each plexus this far under
 // the ILM, deepening over this span off the pit [M]; tissue scattering a sheet over this share of
 // its path past the superficial's head-on one [S] (buildFoveaDetail.py, which blurs the deep sheet
@@ -168,4 +178,36 @@ fn foveaCapillaries(point: vec3<f32>, chart: RetinaChart, footprintMm: f32) -> v
 // photo's material holds no gloss), facing `normal`; with the camera inside, by its lamp too.
 fn retinaRadiance(point: vec3<f32>, normal: vec3<f32>, reflectance: vec3<f32>) -> vec3<f32> {
   return reflectance / PI * (diffuseIrradiance(point, normal, vec3<f32>(0.0)) + headlampIrradiance(point, normal));
+}
+
+// The fundus at `point` (`chart` its place) seen along `dir`: its two map reads over `gradients`,
+// the ora's `share`, the capillary net's transmittance, and the relief laid on the smooth surface's
+// unit normal `surface` (either side). The retina mesh and the clear tissues' trace of it both shade
+// here, so the two agree wherever they meet the same point from the same way in.
+fn fundusRadiance(
+  point: vec3<f32>, chart: RetinaChart, surface: vec3<f32>, dir: vec3<f32>, gradients: UvGradients,
+  share: f32, capillaries: vec3<f32>,
+) -> vec3<f32> {
+  let material = textureSampleGrad(retinaMaterialMap, scleraSampler, chart.uv, gradients.ddx, gradients.ddy);
+  let relief = textureSampleGrad(retinaReliefMap, scleraSampler, chart.uv, gradients.ddx, gradients.ddy);
+  let reflectance = retinaReflectance(material, relief, share) * capillaries;
+
+  // The relief's frame: N into the vitreous, t along increasing u, b = N x t. On the azimuthal map
+  // dP/du runs along cos(phi) e_psi - sin(phi) (sin(psi) / psi) e_phi; laid into the surface's own
+  // tangent plane, the direction is right to under half a degree on this ellipsoid.
+  let psi = chart.psi;
+  let around = chart.around;
+  let inward = select(surface, -surface, dot(surface, point - vec3<f32>(0.0, 0.0, CENTRE_Z_MM)) > 0.0);
+  let alongPsi = vec3<f32>(cos(psi) * around, sin(psi));
+  let alongPhi = vec3<f32>(-around.y, around.x, 0.0);
+  let squeeze = select(sin(psi) / psi, 1.0, psi < POLE_GUARD_RAD);
+  let alongU = around.x * alongPsi - around.y * squeeze * alongPhi;
+  let tangent = normalize(alongU - inward * dot(alongU, inward));
+  let bitangent = cross(inward, tangent);
+  let slope = (relief.gb - NORMAL_ZERO) / NORMAL_UNIT * NORMAL_SCALE * share;
+  let lift = sqrt(max(1.0 - dot(slope, slope), 0.0));
+  let shading = normalize(slope.x * tangent + slope.y * bitangent + lift * inward);
+  // Seen from outside the bowl, the back face takes the mirrored normal.
+  let facing = cutBevel(point, select(shading, -shading, dot(inward, dir) > 0.0));
+  return retinaRadiance(point, facing, reflectance);
 }

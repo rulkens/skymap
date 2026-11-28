@@ -5,12 +5,12 @@
 // kept side: where the cut is the ray's way in, the section (cutFaceFragment.wesl) takes the other
 // half. A face the view enters by refracts it (aqueous to lens): out of that ellipsoid's far face
 // the bent ray is traced on (refraction.wesl), and this face draws the far one and what lies past
-// it, displaced, over the back-face draw. Where the trace meets nothing it can shade, both faces
-// keep the plain blend, so what shows through there is not displaced.
+// it, displaced, over the back-face draw. With the camera in the body (or the near plane cutting
+// the face it would enter by) the far face traces the unbent view from the camera instead. Where
+// the trace meets nothing it can shade, both faces keep the plain blend, so it is not displaced.
 
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
-import package::eye::clip::nearPresence;
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
 import package::eye::lensBody::LENS_ROUGHNESS;
@@ -48,6 +48,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let point = in.positionMm;
   let view = normalize(point - eye.cameraPosMm);
   let outward = cutBevel(point, normalize(in.normal));
+  let entering = dot(outward, view) < 0.0;
   let normal = select(outward, -outward, dot(outward, view) > 0.0);
   let reflectance = schlick(lensF0(), max(dot(-view, normal), 0.0));
   let roughness = LENS_ROUGHNESS + ROUGHNESS_PER_SPREAD * length(fwidth(normal));
@@ -57,25 +58,34 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   // From inside the body only the chord ahead of the camera scatters toward it.
   let body = ellipsoidSpan(eye.cameraPosMm, view, centre, radii);
   let kept = keptSpan(eye.cameraPosMm, view, vec2<f32>(max(body.x, 0.0), body.y));
-  let opacity = faceOpacity(kept.y - kept.x) * (1.0 - reflectance);
-  // A face the camera nears fades with all it adds (clip.wesl `nearPresence`), so crossing it
-  // brings up what the other face and the draws under them show.
-  let presence = nearPresence(point);
-  let face = vec4<f32>(specular + opacity * lensScattered(point, normal), opacity) * presence;
+  let chordOpacity = faceOpacity(kept.y - kept.x);
+  let opacity = chordOpacity * (1.0 - reflectance);
+  let scattered = lensScattered(point, normal);
+  let face = vec4<f32>(specular + opacity * scattered, opacity);
   if (!refracting()) {
     return face;
   }
-  let inside = refract(view, normal, AQUEOUS_INDEX / LENS_INDEX);
-  var through = LensSight(Sight(SIGHT_NONE, point, inside), point, normal, 0.0);
-  if (dot(outward, view) < 0.0) {
-    through = sightThroughLens(point, inside, centre, radii);
+  // A far face with no entered face drawn in front of it: the camera is in the body, or the way in
+  // lies outside the depth range (nearer than the near plane, or behind the camera), so the
+  // front-face draw left this pixel to it.
+  let wayIn = eye.viewProj * vec4<f32>(eye.cameraPosMm + view * body.x, 1.0);
+  let fromCamera = !entering && body.x < body.y && (wayIn.z < 0.0 || wayIn.z > wayIn.w);
+  var dir = refract(view, normal, AQUEOUS_INDEX / LENS_INDEX);
+  var through = LensSight(Sight(SIGHT_NONE, point, dir), point, normal, 0.0);
+  if (entering) {
+    through = sightThroughLens(point, dir, centre, radii);
+  } else if (fromCamera) {
+    dir = view;
+    through = sightThroughLens(eye.cameraPosMm + view * max(body.x, 0.0), view, centre, radii);
   }
   let footprint = sightFootprint(through.sight);
   if (through.sight.kind == SIGHT_NONE) {
     return face;
   }
-  let far = lensBackFace(through.exit, inside, through.outward, through.spanMm);
+  let far = lensBackFace(through.exit, dir, through.outward, through.spanMm);
   let beyond = lensTransmission(through.spanMm) * sightRadiance(through.sight, footprint);
   let seen = far.rgb + (1.0 - far.a) * beyond;
-  return vec4<f32>(face.rgb + (presence - face.a) * seen, presence);
+  // From the camera the near half of the scatter has no face: no mirror, no Fresnel loss.
+  let near = select(face, vec4<f32>(chordOpacity * scattered, chordOpacity), fromCamera);
+  return vec4<f32>(near.rgb + (1.0 - near.a) * seen, 1.0);
 }

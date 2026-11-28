@@ -2,7 +2,7 @@
 // surfaces and shaded from their maps, for the cornea's and the lens's cut sections
 // (cutFaceFragment.wesl) and the lens body (lensFragment.wesl). In the aqueous a ray meets the iris
 // front (optics.wesl `irisHit`, its map read as iris.wesl reads it) or passes the pupil into the
-// lens; out of the lens it meets the retina, a sphere round its map's centre, or from behind passes
+// lens; out of the lens it meets the retina, the ellipsoid its mesh is, or from behind passes
 // the pupil and the cornea. Past the cut's plane nothing is left in its way, so it sees the room. A
 // ray that ends on anything with no analytic form here (the angle, the ciliary body, the iris back,
 // cut faces, muscles) is `SIGHT_NONE`, and its caller shows its plain unrefracted see-through.
@@ -30,16 +30,20 @@ import package::eye::optics::lensFrontNormal;
 import package::eye::oraSerrata::retinaShare;
 import package::eye::retina::CENTRE_Z_MM;
 import package::eye::retina::ORA_Z_MM;
+import package::eye::retina::fundusRadiance;
 import package::eye::retina::retinaChart;
-import package::eye::retina::retinaMaterialMap;
-import package::eye::retina::retinaReflectance;
-import package::eye::retina::retinaRadiance;
-import package::eye::retina::retinaReliefMap;
-import package::eye::sclera::scleraSampler;
 import package::lib::analyticSphere::UvGradients;
 
-// Set per pipeline (`refractionConstants`): the retina's radius round the map's centre, mm.
+// Set per pipeline (`refractionConstants`): the retina's semi-axes round the map's centre, mm.
 override RETINA_RADIUS_MM: f32 = 0.0;
+override RETINA_HALF_DEPTH_MM: f32 = 0.0;
+// A traced ray reaches the fundus only out of the lens, at least 15 mm from it: past the reach of
+// the fovea's capillary net (retina.wesl CAPILLARY_NEAR_MM, 8 mm), so the net lets everything through.
+const NO_CAPILLARIES = vec3<f32>(1.0);
+
+fn retinaRadii() -> vec3<f32> {
+  return vec3<f32>(RETINA_RADIUS_MM, RETINA_RADIUS_MM, RETINA_HALF_DEPTH_MM);
+}
 
 const SIGHT_NONE: u32 = 0u;
 const SIGHT_ROOM: u32 = 1u;
@@ -90,14 +94,13 @@ fn roomSight(point: vec3<f32>, dir: vec3<f32>) -> Sight {
 // A ray behind the iris, from `origin` along unit `dir`: the retina seen from inside, or forward
 // through the pupil and out of the cornea; short of the ora serrata (pars plana) nothing.
 fn sightPastLens(origin: vec3<f32>, dir: vec3<f32>) -> Sight {
-  let fromCentre = origin - vec3<f32>(0.0, 0.0, CENTRE_Z_MM);
-  let halfB = dot(fromCentre, dir);
-  let discriminant = halfB * halfB - dot(fromCentre, fromCentre) + RETINA_RADIUS_MM * RETINA_RADIUS_MM;
-  let retinaAlong = -halfB + sqrt(max(discriminant, 0.0));
+  let span = ellipsoidSpan(origin, dir, vec3<f32>(0.0, 0.0, CENTRE_Z_MM), retinaRadii());
+  let misses = span.x > span.y;
+  let retinaAlong = span.y;
   if (dir.z > 0.0) {
     let irisAlong = (IRIS_MEAN_Z - origin.z) / dir.z;
     let irisPoint = origin + dir * irisAlong;
-    if (discriminant < 0.0 || irisAlong < retinaAlong) {
+    if (misses || irisAlong < retinaAlong) {
       if (pastCut(irisPoint)) {
         return roomSight(origin, dir);
       }
@@ -108,7 +111,7 @@ fn sightPastLens(origin: vec3<f32>, dir: vec3<f32>) -> Sight {
     }
   }
   let retinaPoint = origin + dir * retinaAlong;
-  if (discriminant < 0.0) {
+  if (misses) {
     return Sight(SIGHT_NONE, retinaPoint, dir);
   }
   if (pastCut(retinaPoint)) {
@@ -194,10 +197,8 @@ fn sightRadiance(sight: Sight, footprint: SightFootprint) -> vec3<f32> {
     let texel = textureSampleGrad(irisMap, irisSampler, uv, gradients.ddx, gradients.ddy);
     return irisRadiance(IrisSample(sight.point, radius, texel, vec2<f32>(0.0), radius, gradients));
   }
-  let uv = retinaChart(sight.point).uv;
-  let material = textureSampleGrad(retinaMaterialMap, scleraSampler, uv, gradients.ddx, gradients.ddy);
-  let relief = textureSampleGrad(retinaReliefMap, scleraSampler, uv, gradients.ddx, gradients.ddy);
-  let reflectance = retinaReflectance(material, relief, footprint.retinaShare);
-  let inward = normalize(vec3<f32>(0.0, 0.0, CENTRE_Z_MM) - sight.point);
-  return retinaRadiance(sight.point, inward, reflectance);
+  let radii = retinaRadii();
+  let surface = normalize((sight.point - vec3<f32>(0.0, 0.0, CENTRE_Z_MM)) / (radii * radii));
+  return fundusRadiance(sight.point, retinaChart(sight.point), surface, sight.dir, gradients,
+    footprint.retinaShare, NO_CAPILLARIES);
 }
