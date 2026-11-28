@@ -121,12 +121,39 @@ const MATERIAL_TWINS: ReadonlyArray<
       'SHARE_NOISE_SPAN',
       'BELLY_SURFACE',
       'TENDON_SURFACE',
+      'BELLY_DIFFUSION_MM',
+      'RIDGE_DEPTH',
+      'RIDGE_SKEW',
+      'STRIA_COUNT_SPREAD',
+      'BUNDLE_STRENGTH_MIN',
+      'POOL_LOBE',
+      'POOL_ROUND',
+      'POOL_MM',
+      'POOL_WETNESS',
+      'FILM_RELIEF_SHARE',
+      'VEIL_ALBEDO',
+      'VEIL_MM',
+      'VEIL_DEPTH',
+      'VEIL_COS_FLOOR',
     ],
   ],
   [
     'src/layers/eye/globe/utils/mesh/tendonMelt.ts',
-    ['FUSION_MM', 'EDGE_TENDON_MM', 'SIDE_FROM', 'GAP_MM', 'GAP_BIN_MM', 'COLUMNS', 'REACH_MM'],
+    [
+      'FUSION_MM',
+      'EDGE_TENDON_MM',
+      'SIDE_FROM',
+      'GAP_MM',
+      'GAP_BIN_MM',
+      'COLUMNS',
+      'REACH_MM',
+      'LIFT_MM',
+      'LIFT_RISE_MM',
+      'UNDERSIDE_FACING',
+      'UNDERSIDE_HASTE',
+    ],
   ],
+  ['src/layers/eye/globe/utils/mesh/muscleFibreFrames.ts', ['CENTRELINE_BINS']],
   [
     `${SHADERS}pulleyFragment.wesl`,
     [
@@ -187,9 +214,20 @@ it('the materials use the shaders’ indices, map encodings and sclera scatterin
   for (const name of ['LIMBUS_INNER_MM', 'LIMBUS_OUTER_MM']) {
     expect(python(REFERENCE, name)).toEqual(wesl(CORNEA, name));
   }
-  expect(python(REFERENCE, 'SCLERA_RELIEF_RANGE_MM')).toEqual(
-    wesl(SCLERA, 'SCLERA_RELIEF_RANGE_MM'),
-  );
+  for (const name of [
+    'SCLERA_RELIEF_RANGE_MM',
+    'SCLERA_RELIEF_PER_BLOOD',
+    'SCLERA_VESSEL_ABSORPTION',
+    'MEMBRANE_MM',
+    'TOP_VESSELS_DEPTH_MM',
+  ]) {
+    expect(python(REFERENCE, name)).toEqual(wesl(SCLERA, name));
+  }
+  const parallaxFade =
+    /const PARALLAX_FADE_RAD = vec2<f32>\(radians\(([0-9.]+)\), radians\(([0-9.]+)\)\);/.exec(
+      SCLERA,
+    );
+  expect(python(REFERENCE, 'PARALLAX_FADE_DEG')).toEqual(parallaxFade?.slice(1).map(Number));
   for (const name of ['EYE_CENTRE_MM', 'SCLERA_REDUCED_SCATTERING', 'SCLERA_ABSORPTION']) {
     expect(python(REFERENCE, name)).toEqual(wesl(LIGHT, name));
   }
