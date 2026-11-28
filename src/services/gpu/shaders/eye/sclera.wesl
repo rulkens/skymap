@@ -1,13 +1,16 @@
-// eye/sclera.wesl — the white of the eye as both fragments shade it. Its map (grown by
-// packages/eye-bench/scripts/growScleraVessels.py) holds albedo in rgb, the vessels baked in by
-// depth, and in alpha the bulge of the superficial ones. The map is a disc round the optical
-// axis, radius = polar angle about the globe centre / 2 pi: no seam, the front gets the texels,
-// the back pole (never seen) the pinch. Not the mesh UVs: they pinch at the limbus. The tear
+// eye/sclera.wesl — the white of the eye as its fragments shade it. Its map (grown by
+// packages/eye-bench/scripts/growScleraVessels.py) holds two layers: rgb, the albedo with the deep
+// vessels baked in by depth, and alpha, the superficial ones in the conjunctiva over them, as their
+// bulge, which is also their blood. The map is a disc round the optical axis, radius = polar angle
+// about the globe centre / 2 pi: no seam, the front gets the texels, the back pole the pinch (the
+// bake blurs in mm, so that stays isotropic). Not the mesh UVs: they pinch at the limbus. The tear
 // film's sway and patchiness are analytic, functions of position alone.
 
 import package::eye::light::EYE_CENTRE_MM;
+import package::eye::light::SCLERA_ABSORPTION;
 import package::eye::light::glossyRadiance;
 import package::eye::light::scleraDiffuse;
+import package::eye::optics::CORNEA_INDEX;
 import package::eye::optics::TEAR_INDEX;
 import package::eye::optics::fresnelDielectric;
 import package::lib::math::PI;
@@ -16,10 +19,29 @@ import package::lib::math::TAU;
 @group(0) @binding(3) var scleraMap: texture_2d<f32>;
 @group(0) @binding(4) var scleraSampler: sampler;
 
-// Alpha decodes to the vessels' bulge as alpha * RANGE; mirrored from the generator (parity
-// test). The film's own unevenness is analytic: 8 bits over that range would leave a slope grain
-// (0.12 um steps a texel apart) as large as the film's.
-const SCLERA_RELIEF_RANGE_MM: f32 = 0.03;
+// Alpha decodes to the superficial vessels' bulge as alpha * RANGE, and their blood path (a double
+// pass, mm) as bulge / RELIEF_PER_BLOOD, filtered by whole blood's absorption (1/mm, R G B); all
+// three mirrored from the generator (parity test). The film's own unevenness is analytic: 8 bits
+// would leave a slope grain (0.3 um steps a texel apart) as large as the film's.
+const SCLERA_RELIEF_RANGE_MM: f32 = 0.08;
+const SCLERA_RELIEF_PER_BLOOD: f32 = 0.1;
+const SCLERA_VESSEL_ABSORPTION = vec3<f32>(0.77, 19.9, 20.4);
+// The conjunctiva over the deep vessels, about 240 um [S: research doc], its superficial vessels
+// about 50 um down [M: the bake's 0.02 to 0.1 mm]; its index taken as the corneal stroma's [M].
+const MEMBRANE_MM: f32 = 0.24;
+const TOP_VESSELS_DEPTH_MM: f32 = 0.05;
+const MEMBRANE_INDEX: f32 = CORNEA_INDEX;
+// The deep layer slides only from where the bake holds no superficial vessel in rgb (its relief
+// fade ends at 37.5 degrees; parity test), fully by 40 [M], so the limbal plexus never doubles and
+// meets the cornea's band, which reads the map unshifted.
+const PARALLAX_FADE_RAD = vec2<f32>(radians(37.5), radians(40.0));
+// Light inside the membrane runs no flatter than the critical angle.
+const MEMBRANE_CRITICAL_COS: f32 = sqrt(1.0 - 1.0 / (MEMBRANE_INDEX * MEMBRANE_INDEX));
+// Its faint tint, the sclera's absorption taken for its own [M], 1/cm to 1/mm.
+const MEMBRANE_ABSORPTION_PER_MM = 0.1 * SCLERA_ABSORPTION;
+// The epithelium and tear film level the bulge over ~0.04 mm, 2.2 texels at the front: a mip
+// level filters about sigma = 2^lod / 2 texels, so the bulge is read no sharper than lod 2 [M].
+const FILM_LEVELLING_LOD: f32 = 2.0;
 // The film's blur in radians where it lies smooth and where drier, duller.
 const FILM_SHARP: f32 = 0.018;
 const FILM_SOFT: f32 = 0.05;
@@ -53,11 +75,43 @@ struct TearFilm {
   blur: f32,
 };
 
+// What the sclera's pixel reads of its map: the texel scleraRadiance shades (deep rgb, superficial
+// alpha) and the superficial vessels' levelled bulge (mm).
+struct ScleraLayers {
+  texel: vec4<f32>,
+  reliefMm: f32,
+};
+
 fn scleraMapUv(point: vec3<f32>) -> vec2<f32> {
   let fromCentre = point - EYE_CENTRE_MM;
   let across = length(fromCentre.xy);
   let alpha = atan2(across, fromCentre.z);
   return vec2<f32>(0.5) + (0.5 / PI) * alpha * fromCentre.xy / max(across, MAP_AXIS_GUARD_MM);
+}
+
+// Where the view ray, refracted into the membrane, reaches the deep vessels, taken from where it
+// crosses the superficial ones (the point itself, where alpha is read, as the muscles' melt and the
+// cornea's band read it): the deep slide under the top as the view turns. Refraction caps the shift
+// at tan(critical) * 0.19 mm, 0.2 mm, so nothing smears at the silhouette; the clamp holds it there
+// for a normal turned from the view.
+fn scleraDeepPoint(point: vec3<f32>, normal: vec3<f32>, view: vec3<f32>, uv: vec2<f32>) -> vec3<f32> {
+  let inside = refract(view, normal, 1.0 / MEMBRANE_INDEX);
+  let down = max(-dot(inside, normal), MEMBRANE_CRITICAL_COS);
+  let along = inside - normal * dot(inside, normal);
+  let fade = smoothstep(PARALLAX_FADE_RAD.x, PARALLAX_FADE_RAD.y, TAU * length(uv - vec2<f32>(0.5)));
+  return point + along * (fade * (MEMBRANE_MM - TOP_VESSELS_DEPTH_MM) / down);
+}
+
+// Three reads: the superficial vessels sharp at the point, their bulge there levelled by the film,
+// and rgb at the deep point. Takes derivatives: call it in uniform control flow.
+fn scleraLayers(point: vec3<f32>, normal: vec3<f32>, view: vec3<f32>) -> ScleraLayers {
+  let uv = scleraMapUv(point);
+  let top = textureSample(scleraMap, scleraSampler, uv);
+  let texels = vec2<f32>(textureDimensions(scleraMap));
+  let footprint = max(length(dpdx(uv) * texels), length(dpdy(uv) * texels));
+  let levelled = textureSampleLevel(scleraMap, scleraSampler, uv, max(log2(max(footprint, 1.0)), FILM_LEVELLING_LOD));
+  let deep = textureSample(scleraMap, scleraSampler, scleraMapUv(scleraDeepPoint(point, normal, view, uv)));
+  return ScleraLayers(vec4<f32>(deep.rgb, top.a), scleraReliefMm(levelled));
 }
 
 // The vessels' relief normal from screen derivatives of the map's height: Mikkelsen's surface
@@ -102,7 +156,18 @@ fn scleraSheen(point: vec3<f32>, normal: vec3<f32>, view: vec3<f32>, roughness: 
   return reflectance * glossyRadiance(point, reflect(view, normal), roughness);
 }
 
-// Diffuse over the map's albedo plus the film's sheen. `relief` is the normal with the vessels'
+// The albedo under the film: the deep layer filtered by the superficial vessels' blood, both seen
+// through the membrane, whose tint grows with the path's slant (none at normal incidence, which
+// the bake's white already holds).
+fn scleraAlbedo(normal: vec3<f32>, view: vec3<f32>, texel: vec4<f32>) -> vec3<f32> {
+  let cosOutside = clamp(dot(-view, normal), 0.0, 1.0);
+  let cosInside = sqrt(1.0 - (1.0 - cosOutside * cosOutside) / (MEMBRANE_INDEX * MEMBRANE_INDEX));
+  let tint = exp(-MEMBRANE_ABSORPTION_PER_MM * (2.0 * MEMBRANE_MM * (1.0 / cosInside - 1.0)));
+  let topBlood = scleraReliefMm(texel) / SCLERA_RELIEF_PER_BLOOD;
+  return texel.rgb * exp(-SCLERA_VESSEL_ABSORPTION * topBlood) * tint;
+}
+
+// Diffuse over the map's albedo (scleraAlbedo) plus the film's sheen. `relief` is the normal with the vessels'
 // relief (the plain `normal` where the caller has none); `spread` is its change over a pixel.
 // Both, and `footprintMm`, come from derivatives the caller takes in uniform flow.
 fn scleraRadiance(
@@ -112,5 +177,6 @@ fn scleraRadiance(
   let film = tearFilm(point, relief, footprintMm);
   let widened = spread * ROUGHNESS_PER_SPREAD;
   let roughness = sqrt(film.blur * film.blur + widened * widened);
-  return scleraDiffuse(point, normal, relief, texel.rgb) + scleraSheen(point, film.normal, view, roughness);
+  let albedo = scleraAlbedo(normal, view, texel);
+  return scleraDiffuse(point, normal, relief, albedo) + scleraSheen(point, film.normal, view, roughness);
 }

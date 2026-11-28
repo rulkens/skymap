@@ -129,15 +129,18 @@ and lands under the limbus. The alpha encoding is mirrored in `eye/corneaFragmen
 ## Sclera vessels: `growScleraVessels.py`
 
 ```bash
-# about 100 s; --seed, --size; needs the nerve's rings from a whole_eye.py build (--nerve, default its -nerve.json)
+# about 3 min; --seed, --size; needs the nerve's rings from a whole_eye.py build (--nerve, default its -nerve.json)
 python3 -I packages/eye-bench/scripts/growScleraVessels.py
 ```
 
-Out: `data/raw/eye/sclera/sclera_disc.png` and `nerve_sheath.png` + `nerve_sheath.json`. RGB is albedo: each vessel's blood absorption
-seen from its depth through the sclera's measured scattering (deeper is softer and bluer), a few venous ones darker; no vessel stops short
-(a free end tapers, one at the limbal ring dives out of sight, one that meets another runs into it). Alpha is the superficial vessels'
-bulge; the tear film's sway is analytic, in `eye/sclera.wesl`. It is a disc round the optical axis (radius = polar angle about the globe
-centre / 2 pi), so the shader maps by position, not mesh UVs. 4096 texels across puts 0.019 mm in a texel at the front, enough for the
+Out: `data/raw/eye/sclera/sclera_disc.png` and `nerve_sheath.png` + `nerve_sheath.json`; `npm run build-eye` copies them into
+`public/data/eye/`. The disc map holds two layers. RGB is the deep albedo: each deep vessel's blood absorption seen from its depth through
+the sclera's measured scattering (deeper is softer and bluer), a few venous ones darker. Alpha is the superficial (conjunctival) vessels'
+bulge, which is also their blood: `eye/sclera.wesl` lays them sharp over the deep layer, which it reads further along the refracted view
+ray, so the two slide over each other. No vessel stops short (a free end tapers, one at the limbal ring dives out of sight, one that meets
+another runs into it). Every blur is in mm on the globe and the white's mottle is noise in space, so the back pole has no pinch. The
+sheath map is one layer: its vessels all in RGB, alpha its relief. The tear film's sway is analytic, in `eye/sclera.wesl`. The disc map
+is a disc round the optical axis (radius = polar angle about the globe centre / 2 pi), so the shader maps by position, not mesh UVs. 4096 texels across puts 0.019 mm in a texel at the front, enough for the
 finest 0.02 mm vessels.
 
 Behind, every vessel ends where a real one does. The conjunctival trunks come over the fornix (7 to 14 mm behind the limbus); behind it

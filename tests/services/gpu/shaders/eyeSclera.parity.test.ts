@@ -1,8 +1,9 @@
 /**
  * The sclera map's generator (`growScleraVessels.py`) and the shaders share two sets of numbers
- * by hand: the relief's alpha range (decoded in `eye/sclera.wesl`) and the sclera's measured
- * scattering (`eye/light.wesl`). A drift in either still renders plausibly — a sunk or raised
- * surface, vessels blurred by one diffusion length and the terminator by another — so nothing
+ * by hand: the alpha's decoding into relief and blood (in `eye/sclera.wesl`) and the sclera's
+ * measured scattering (`eye/light.wesl`). A drift in either still renders plausibly — a sunk or
+ * raised surface, superficial vessels redder in the browser than at the limbus where the bake
+ * holds them, vessels blurred by one diffusion length and the terminator by another — so nothing
  * else would catch it.
  */
 import { readFileSync } from 'node:fs';
@@ -20,10 +21,27 @@ const numbersOf = (source: string, pattern: RegExp): number[] => {
   return captured.split(',').map(Number);
 };
 
-it('the shader decodes the relief with the encoder’s range', () => {
+it('the shader decodes the superficial vessels’ relief and blood as the encoder wrote them', () => {
   expect(numbersOf(SCLERA, /const SCLERA_RELIEF_RANGE_MM: f32 = ([0-9.]+);/)).toEqual(
     numbersOf(SCRIPT, /^HEIGHT_RANGE_MM = ([0-9.]+)$/m),
   );
+  expect(numbersOf(SCLERA, /const SCLERA_RELIEF_PER_BLOOD: f32 = ([0-9.]+);/)).toEqual(
+    numbersOf(SCRIPT, /^RELIEF_PER_BLOOD = ([0-9.]+)$/m),
+  );
+  expect(numbersOf(SCLERA, /const SCLERA_VESSEL_ABSORPTION = vec3<f32>\(([0-9., ]+)\);/)).toEqual(
+    numbersOf(SCRIPT, /^BLOOD_ARTERIAL = np\.array\(\[([0-9., ]+)\], np\.float32\)$/m),
+  );
+});
+
+it('the deep layer starts sliding where the bake stops holding superficial vessels in rgb', () => {
+  const reliefFade =
+    /^RELIEF_FADE_ALPHA = \(math\.radians\([0-9.]+\), math\.radians\(([0-9.]+)\)\)$/m;
+  expect(
+    numbersOf(
+      SCLERA,
+      /const PARALLAX_FADE_RAD = vec2<f32>\(radians\(([0-9.]+)\), radians\([0-9.]+\)\);/,
+    ),
+  ).toEqual(numbersOf(SCRIPT, reliefFade));
 });
 
 it('the terminator and the baked vessels diffuse with the same sclera coefficients', () => {

@@ -58,7 +58,7 @@ resolved through the data manifest. A missing file is the slot's error state, sh
 - `eye/whole-eye.glb`: the whole-eye model (1 unit = 1 mm, +z out of the eye, cornea apex at the origin),
   `whole_eye.py`'s shell export: cornea, sclera and optic nerve in node `outer shell`, muscles in nodes of their own.
 - `eye/iris-polar-relief.png`: the iris as a polar strip; RGB colour, alpha relief.
-- `eye/sclera-disc.png`: the sclera disc map; RGB albedo, alpha relief.
+- `eye/sclera-disc.png`: the sclera disc map; RGB the deep albedo, alpha the superficial vessels (relief and blood).
 - `eye/env/<id>.json` and `<id>.cube.f16`: the HDR environments (Poly Haven, CC0; the panel shows
   the credit while one is chosen), loaded on demand through `eyeEnvironmentUrls`.
 

@@ -4,9 +4,10 @@
 Vessels grow as branching random walks on the globe (Murray's law at each fork, w^3 shared),
 then are rasterised into a disc map: uv = 0.5 + 0.5 * (alpha / pi) * (cos phi, sin phi), alpha
 the polar angle from +z about the globe centre, rows top to bottom, as eye/sclera.wesl reads it.
-RGB: albedo, sRGB-encoded: the white times what the vessels let through, from blood's absorption
-and each vessel's depth under scattering tissue. Alpha: the relief superficial vessels raise in
-the surface, linear (encoding below; sclera.wesl decodes it). Seeded, so a run repeats.
+Two layers in one map. RGB: albedo, sRGB-encoded: the white times what the deep vessels let
+through, from blood's absorption and each one's depth under scattering tissue. Alpha: the relief
+the superficial vessels raise, linear, which is also their blood (RELIEF_PER_BLOOD): sclera.wesl
+reads it a second time, shifted along the view, and lays them over the RGB. Seeded, so a run repeats.
 Behind, the vessels end where real ones do: vortex veins, the posterior ciliary arteries' ring
 round the nerve. A second map, nerve_sheath.png (+ .json, its chart), carries the nerve's dural
 sheath from the globe round its foot (nerveSheathChart.py), with the arteries along it
@@ -38,14 +39,14 @@ CELL_MM = 0.25
 W_MIN_MM = 0.018
 SUPERSAMPLE = 3
 # A vessel is a tube: more blood to look through at its axis. Nested ribbons (width fraction,
-# share of the axis's path, a cylinder's chord) give it a core and softer flanks; the same
-# profile rounds its bulge.
+# share of the axis's path, a cylinder's chord) give a deep one a core and softer flanks.
 CROSS_SECTION = ((1.0, 0.6), (0.65, 0.85), (0.35, 1.0))
 CALIBRE_SMOOTHING_NODES = 15
 
 # Whole blood's absorption (1/mm, R G B), band-averaged from Prahl's haemoglobin extinction at
 # 150 g/L (my reading, roughly: R 600-650, G 500-570, B 450-490 nm); arterial 98 % saturated,
-# venous about 50 %, which absorbs red three times more: a darker, bluer red.
+# venous about 50 %, which absorbs red three times more: a darker, bluer red. The superficial
+# vessels are all taken arterial: sclera.wesl mirrors it to colour them from alpha (parity test).
 BLOOD_ARTERIAL = np.array([0.77, 19.9, 20.4], np.float32)
 BLOOD_VENOUS = np.array([2.5, 20.0, 19.6], np.float32)
 # Bashkatov 2009's sclera (research doc), log-interpolated to 620 / 540 / 460 nm, 1/cm; mirrored
@@ -69,13 +70,21 @@ DIVE_DEPTH_MM = 0.4
 # the tissue round it: a weak tail of this fraction, blurred by half a diffusion length.
 HALO_FRACTION = 0.06
 HALO_SIGMA_PER_DIFFUSION = 0.5
-# Superficial vessels lift the conjunctiva, a vessel at the surface by a fifth of its width (a
-# third set the highlight's glints apart in lines), less the deeper it lies, none from
-# BULGE_DEPTH_MM down. The epithelium and tear film over it spread the bulge over
-# FILM_LEVELLING_MM, about the epithelium's thickness.
-BULGE_PER_WIDTH = 0.2
-BULGE_DEPTH_MM = 0.15
+# Vessels shallower than SUPERFICIAL_DEPTH_MM (fading over its range) lie in the conjunctiva's upper
+# half (it is ~0.24 mm thick [S: research doc]), over the sclera, not in it: the light they filter has
+# already scattered back, so they show sharp and unblurred, drawn by sclera.wesl from alpha [M]. Their
+# blood lifts the surface: RELIEF_PER_BLOOD mm per mm of path, so a vessel at strength 0.7 rises a
+# seventh of its width (a third set the highlight's glints apart in lines) [M]. The sheath map has no
+# second read: it keeps them in its RGB, and levels its relief over FILM_LEVELLING_MM (about the
+# epithelium's thickness) as sclera.wesl's mip read levels the disc's.
+SUPERFICIAL_DEPTH_MM = (0.10, 0.14)
+RELIEF_PER_BLOOD = 0.1
 FILM_LEVELLING_MM = 0.04
+# The white's mottle as value noise in space, so it has no pole on the globe: cells (mm) and weights,
+# and a warm-cool drift; the cells are the old polar grids' at the equator [M].
+MOTTLE_CELLS_MM = (0.65, 0.24)
+MOTTLE_WEIGHTS = (0.6, 0.4)
+WARM_CELL_MM = 1.0
 # The limbal plexus: hair-fine superficial vessels (venules are 4 to 24 um, research doc) over
 # the last ~1.4 mm before the cornea, mostly radial and close-set, denser above and below, with
 # irregular gaps; each turns back in a hairpin at the limbus instead of crossing it, and a fine
@@ -102,9 +111,11 @@ PLEXUS_NET_ALPHA = (math.radians(34.8), math.radians(41.0))
 PLEXUS_LOOP_RADIUS_MM = (0.035, 0.08)
 PLEXUS_RETURN_MM = (0.15, 0.7)
 PLEXUS_NET_MM = (0.3, 1.0)
-# Encoding: height = alpha * HEIGHT_RANGE_MM, mirrored in eye/sclera.wesl (parity test).
-HEIGHT_RANGE_MM = 0.03
-# No relief this near the limbus, so the cornea's flat limbus band meets the sclera unseen.
+# Encoding: height = alpha * HEIGHT_RANGE_MM, mirrored in eye/sclera.wesl (parity test); the
+# widest superficial trunks rise about 0.04 mm.
+HEIGHT_RANGE_MM = 0.08
+# No relief this near the limbus, so the cornea's flat limbus band meets the sclera unseen: the
+# superficial vessels there go into the RGB instead.
 RELIEF_FADE_ALPHA = (math.radians(35.5), math.radians(37.5))
 # The anterior ciliary arteries reach the globe in the recti, two per rectus, one in the lateral
 # [S: Snell & Lemp, Clinical Anatomy of the Eye], and leave them at the tendon insertions (read off
@@ -163,9 +174,9 @@ LONG_PCA_AIM_ALPHA = math.radians(45)  # the ciliary body's back, about [M]
 # past the foot band where the sheath's material still reads the disc map.
 DISC_COPY_MAX_M = 1.2
 # The sheath map (nerveSheathChart.py): around x along; ~60 texels per mm both ways. Its relief
-# range is wider than the disc's, so the arteries on it are not flattened at 30 um.
+# range (in its chart, so both renderers read it) clears its widest arteries' rise.
 SHEATH_MAP_SIZE = (1024, 2048)
-SHEATH_RELIEF_RANGE_MM = 0.06
+SHEATH_RELIEF_RANGE_MM = 0.08
 # The foot's material seam (whole_eye.py: 12.25 to 12.29 mm from the globe centre): the sclera reads
 # the disc map up to it, the sheath the sheath map. Short of it, over FOOT_BLEND_V_MM of the chart's
 # v (about 1.5 mm out over the globe), the disc map turns into the sheath map's own texels, so the
@@ -177,8 +188,8 @@ FOOT_BLEND_V_MM = 2.0
 # the browser's blur, in rad, is its square) [M].
 DRY_MM = (12.7, 15.0)
 DURA_ROUGHNESS = 0.45
-# A vessel's bulge as a round tube: nested ribbons (width fraction, height share), a circle's
-# profile in steps, so the film levels it into a tube, not a flat band with a cliff at its edges.
+# A superficial vessel's blood and bulge as a round tube: nested ribbons (width fraction, share), a
+# circle's chord in steps, so the film levels it into a tube, not a flat band with a cliff at its edges.
 TUBE_PROFILE = tuple((1.0 - k / 6, math.sqrt(1.0 - (1.0 - (k + 0.5) / 6) ** 2)) for k in range(6))
 # The dura: dense collagen as the sclera is, a duller cream-white [M], continuous with the sclera's
 # outer layers at the foot [S]; its fibre bundles run along the nerve, (along, across) mm, coarse
@@ -596,16 +607,18 @@ def sheath_edges(sheath, width, height):
 
 
 def add_segments(line, texel_mm):
-    """Per segment between two points: the blood path seen (a double pass, mm), the bulge it
-    raises (mm) and its share of each depth level (linear between the two nearest). A vessel
-    finer than a texel is drawn a texel wide at its coverage, a faint line instead of gaps."""
+    """Per segment between two points: the blood path seen (a double pass, mm), the part of it in
+    the superficial layer (see SUPERFICIAL_DEPTH_MM) and the rest's share of each depth level
+    (linear between the two nearest). A vessel finer than a texel is drawn a texel wide at its
+    coverage, a faint line instead of gaps."""
     mean = lambda values: 0.5 * (values[:-1] + values[1:])
     line['drawn'] = np.maximum(line['widths'], texel_mm)
     width, depth, fade = mean(line['widths']), mean(line['depths']), mean(line['fades'])
     coverage = width / mean(line['drawn'])
     line['blood'] = 2.0 * width * line['strength'] * fade * coverage
-    line['bulge'] = BULGE_PER_WIDTH * width * fade * coverage * np.maximum(1.0 - depth / BULGE_DEPTH_MM, 0.0)
-    line['shares'] = [np.interp(depth, DEPTH_LEVELS_MM, unit_level)
+    superficial = 1.0 - smooth(depth, *SUPERFICIAL_DEPTH_MM)
+    line['top_blood'] = line['blood'] * superficial
+    line['shares'] = [np.interp(depth, DEPTH_LEVELS_MM, unit_level) * (1.0 - superficial)
                       for unit_level in np.eye(len(DEPTH_LEVELS_MM))]
 
 
@@ -617,14 +630,68 @@ def layer(lines, shape, value_of, supersample, edges_for, wrap=False, profile=CR
 
 
 def gaussian_blur(field, sigma_px):
-    """Separable Gaussian by FFT, periodic: the map's edges are the unseen back pole."""
+    """Separable Gaussian over rows and columns (any channels after them) by FFT, periodic: the
+    disc map's edges lie past the back pole, the sheath map wraps round the nerve."""
     if sigma_px < 0.3:
         return field
     for axis in (0, 1):
         gain = np.exp(-2 * (np.pi * np.fft.rfftfreq(field.shape[axis]) * sigma_px) ** 2)
-        gain = gain[:, None] if axis == 0 else gain[None, :]
+        gain = gain.reshape((-1, 1) + (1,) * (field.ndim - 2) if axis == 0 else (1, -1) + (1,) * (field.ndim - 2))
         field = np.fft.irfft(np.fft.rfft(field, axis=axis) * gain, n=field.shape[axis], axis=axis)
     return field.astype(np.float32)
+
+
+def bilinear(field, x, y, wrap_x=False):
+    """`field` (rows, columns[, channels]) at pixel coordinates (x, y), texel centres on integers;
+    x wraps if `wrap_x`, else both clamp to the edge."""
+    rows, columns = field.shape[:2]
+    y = np.clip(y, 0, rows - 1.001)
+    x = x % columns if wrap_x else np.clip(x, 0, columns - 1.001)
+    x0, y0 = np.floor(x).astype(np.int32), y.astype(np.int32)
+    x1 = (x0 + 1) % columns if wrap_x else x0 + 1
+    fx, fy = (x - x0).astype(np.float32), (y - y0).astype(np.float32)
+    if field.ndim == 3:
+        fx, fy = fx[..., None], fy[..., None]
+    top = field[y0, x0] * (1 - fx) + field[y0, x1] * fx
+    return top * (1 - fy) + (field[y0 + 1, x0] * (1 - fx) + field[y0 + 1, x1] * fx) * fy
+
+
+def disc_blur(size):
+    """`blur(field, sigma_mm)`: a Gaussian sigma_mm wide on the globe, for a disc map's field. Along a
+    meridian the map keeps its texels per mm, but round the axis a mm spans alpha / sin(alpha) times
+    as many (x1.6 at the equator, x11 at 165 degrees), so an isotropic blur in texels is followed by
+    the rest of it round the axis, in a polar resampling of the disc: at the back pole the whole ring.
+    Only the change goes back through the resampling, so where there is none the map keeps its detail."""
+    texels_per_mm = size / (2 * math.pi * GLOBE_RADIUS_MM)
+    ys, xs = np.mgrid[0:size, 0:size].astype(np.float32)
+    texel_r = np.hypot(xs + 0.5 - size / 2, ys + 0.5 - size / 2)
+    texel_phi = np.arctan2(ys + 0.5 - size / 2, xs + 0.5 - size / 2) % (2 * math.pi)
+    del xs, ys
+
+    def blur(field, sigma_mm):
+        iso = gaussian_blur(field, sigma_mm * texels_per_mm)
+        # The polar samples about half the blur apart at the rim, a texel at most.
+        step = max(1.0, 0.5 * sigma_mm * texels_per_mm)
+        r = np.arange(int(math.ceil(0.5 * size / step)) + 1, dtype=np.float32) * step
+        around = int(math.ceil(math.pi * size / step))
+        phi = np.arange(around, dtype=np.float32) * (2 * math.pi / around)
+        alpha = np.minimum(2 * math.pi * r / size, math.pi)
+        sin = np.sin(alpha)
+        ratio = np.where(alpha > 1e-4, sin / np.maximum(alpha, 1e-4), 1.0)
+        # What is left to blur round the axis, in radians of phi: sigma^2 (1 - 1 / stretch^2) in mm.
+        sigma_phi = sigma_mm * np.sqrt(np.maximum(1.0 - ratio * ratio, 0.0)) / (GLOBE_RADIUS_MM * np.maximum(sin, 1e-6))
+        gain = np.exp(-0.5 * (np.arange(len(phi) // 2 + 1)[None, :] * sigma_phi[:, None]) ** 2) - 1.0
+        x = size / 2 - 0.5 + r[:, None] * np.cos(phi)[None, :]
+        y = size / 2 - 0.5 + r[:, None] * np.sin(phi)[None, :]
+        polar = bilinear(iso, x, y)
+        del x, y
+        if polar.ndim == 3:
+            gain = gain[..., None]
+        change = np.fft.irfft(np.fft.rfft(polar, axis=1) * gain, n=len(phi), axis=1).astype(np.float32)
+        del polar
+        return iso + bilinear(change, texel_phi * (len(phi) / (2 * math.pi)), texel_r / step, wrap_x=True)
+
+    return blur
 
 
 def diffusion_length_mm():
@@ -650,8 +717,31 @@ def lattice_noise(grid, a, f):
     return top * (1 - fa) + bottom * fa
 
 
-def polar_noise(grid, alpha, phi):
-    return lattice_noise(grid, alpha / math.pi * (grid.shape[0] - 2), phi / (2 * math.pi) * grid.shape[1])
+def space_noise(points, cell_mm, seed, chunk=1 << 21):
+    """Value noise at `points` (..., 3, mm) on a cubic lattice of `cell_mm`, the lattice values hashed
+    from their coordinates and `seed` (uniform, scaled to unit variance as noise_grid's), quintic fade."""
+    flat = points.reshape(-1, 3)
+    out = np.empty(len(flat), np.float32)
+    for start in range(0, len(flat), chunk):
+        q = flat[start:start + chunk] / cell_mm
+        base = np.floor(q).astype(np.int64)
+        t = q - base
+        t = t * t * t * (t * (t * 6 - 15) + 10)
+        total = np.zeros(len(q), np.float32)
+        for corner in np.ndindex(2, 2, 2):
+            h = np.full(len(q), seed, np.uint32)
+            for axis, (offset, prime) in enumerate(zip(corner, (0x8DA6B343, 0xD8163841, 0xCB1AB31F))):
+                h ^= (base[:, axis] + offset).astype(np.uint32) * np.uint32(prime)
+                # lowbias32 (C. Wellons): a full avalanche per axis.
+                h ^= h >> np.uint32(16)
+                h *= np.uint32(0x7FEB352D)
+                h ^= h >> np.uint32(15)
+                h *= np.uint32(0x846CA68B)
+                h ^= h >> np.uint32(16)
+            weight = np.prod(np.where(np.array(corner, bool), t, 1 - t), axis=1)
+            total += weight * (h.astype(np.float32) * (2.0 / 2 ** 32) - 1.0)
+        out[start:start + chunk] = total * math.sqrt(3.0)
+    return out.reshape(points.shape[:-1])
 
 
 def smooth(x, lo, hi):
@@ -664,16 +754,17 @@ def to_srgb(linear):
     return np.where(linear <= 0.0031308, 12.92 * linear, 1.055 * np.power(linear, 1 / 2.4) - 0.055)
 
 
-def sclera_base(alpha, phi, noises):
-    """The white under the vessels, linear: warmer behind the equator, grey at the limbus, mottled."""
-    a = alpha[..., None]
+def sclera_base(points, seeds):
+    """The white under the vessels at `points` (..., 3, mm from the globe centre), linear: warmer
+    behind the equator, grey at the limbus, mottled by noise in space (see MOTTLE_CELLS_MM)."""
+    a = np.arctan2(np.hypot(points[..., 0], points[..., 1]), points[..., 2])[..., None]
     white = np.array([0.70, 0.67, 0.62], np.float32)
     periphery = np.array([0.72, 0.58, 0.53], np.float32)
     limbal_grey = np.array([0.56, 0.60, 0.65], np.float32)
     base = white + (periphery - white) * smooth(a, math.radians(60), math.radians(120))
     base = base + (limbal_grey - base) * (1 - smooth(a, LIMBUS_ALPHA, math.radians(41))) * 0.8
-    mottle = polar_noise(noises[0], alpha, phi) * 0.6 + polar_noise(noises[1], alpha, phi) * 0.4
-    warm = polar_noise(noises[2], alpha, phi)
+    mottle = sum(weight * space_noise(points, cell, seed) for cell, weight, seed in zip(MOTTLE_CELLS_MM, MOTTLE_WEIGHTS, seeds))
+    warm = space_noise(points, WARM_CELL_MM, seeds[-1])
     return base * (1 + 0.035 * mottle[..., None]) * (1 + 0.03 * warm[..., None] * np.array([1.0, -0.4, -1.0]))
 
 
@@ -760,40 +851,40 @@ def on_both_maps(lines, eye_centre):
     return copies
 
 
-def optics(vessels, shape, draw, texels_per_mm, base):
-    """Albedo (base times what the vessels let through) and the superficial vessels' relief (mm).
-    Per channel, a vessel absorbs 1 - exp(-blood absorption x path), the path a double pass (in and
-    back out). Only the share of reflected light that reaches its depth and returns, exp(-2 depth /
-    diffusion length), meets it; the rest scatters back from the tissue above. That darkening reaches
-    the surface blurred by its depth's point spread: deeper is softer, and bluer, because blue light
-    returns before it gets there. `draw(lines, value_of, supersample)` rasterises into the map."""
+def optics(vessels, shape, draw, texels_per_mm, base, blur):
+    """The deep albedo (base times what the deep vessels let through) and the superficial vessels'
+    blood path (mm). Per channel, a deep vessel absorbs 1 - exp(-blood absorption x path), the path a
+    double pass (in and back out). Only the share of reflected light that reaches its depth and
+    returns, exp(-2 depth / diffusion length), meets it; the rest scatters back from the tissue above.
+    That darkening reaches the surface blurred by its depth's point spread: deeper is softer, and
+    bluer, because blue light returns before it gets there. The superficial vessels' light has all
+    come back (see SUPERFICIAL_DEPTH_MM): sharp, as a tube's chord, filtering it as sclera.wesl does;
+    a little of it scatters in the sclera round them first (the halo, in the deep albedo).
+    `draw(lines, value_of, supersample, profile)` rasterises into the map, `blur(field, sigma_mm)` blurs it."""
     diffusion = diffusion_length_mm()
     transmittance = np.ones(shape + (3,), np.float32)
-    superficial = np.ones(shape + (3,), np.float32)
     for line in vessels:
         add_segments(line, 1.0 / texels_per_mm)
     for level, depth in enumerate(DEPTH_LEVELS_MM):
         def blood_path(line, segment):
             share = line['shares'][level][segment]
             return line['blood'][segment] * share if share > 1e-3 else None
+        absorbed = np.zeros(shape + (3,), np.float32)
         for venous, blood in ((False, BLOOD_ARTERIAL), (True, BLOOD_VENOUS)):
             chosen = [line for line in vessels if line['venous'] == venous and line['shares'][level].max() > 1e-3]
             supersample = SUPERSAMPLE if depth < SUPERSAMPLED_BELOW_MM else 1
             path = draw(chosen, blood_path, supersample)
-            if not path.any():
-                continue
-            reach = np.exp(-2.0 * depth / diffusion)
-            for channel in range(3):
-                absorbed = gaussian_blur(1.0 - np.exp(-blood[channel] * path), PSF_SIGMA_PER_DEPTH * depth * texels_per_mm)
-                transmittance[..., channel] *= 1.0 - reach[channel] * absorbed
-                if depth < BULGE_DEPTH_MM:
-                    superficial[..., channel] *= 1.0 - reach[channel] * absorbed
+            # Arteries and veins rarely cross at one depth: their absorption adds.
+            absorbed += 1.0 - np.exp(-blood * path[..., None])
+        if absorbed.any():
+            spread = np.minimum(blur(absorbed, PSF_SIGMA_PER_DEPTH * depth), 1.0)
+            transmittance *= 1.0 - np.exp(-2.0 * depth / diffusion) * spread
+    top_path = lambda line, segment: line['top_blood'][segment] if line['top_blood'][segment] > 0 else None
+    path = draw(vessels, top_path, SUPERSAMPLE, TUBE_PROFILE)
     for channel in range(3):
-        transmittance[..., channel] *= 1.0 - HALO_FRACTION * gaussian_blur(
-            1.0 - superficial[..., channel], HALO_SIGMA_PER_DIFFUSION * diffusion[channel] * texels_per_mm)
-    bulge = lambda line, segment: line['bulge'][segment] if line['bulge'][segment] > 0 else None
-    height = gaussian_blur(draw(vessels, bulge, SUPERSAMPLE, TUBE_PROFILE), FILM_LEVELLING_MM * texels_per_mm)
-    return base * transmittance, height
+        transmittance[..., channel] *= 1.0 - HALO_FRACTION * blur(
+            1.0 - np.exp(-BLOOD_ARTERIAL[channel] * path), HALO_SIGMA_PER_DIFFUSION * diffusion[channel])
+    return base * transmittance, path
 
 
 def encode(albedo, height, out, relief_range=HEIGHT_RANGE_MM):
@@ -802,19 +893,18 @@ def encode(albedo, height, out, relief_range=HEIGHT_RANGE_MM):
     rgba[..., 3] = np.clip(np.round(height / relief_range * 255), 0, 255)
     out.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(rgba, 'RGBA').save(out, optimize=False, compress_level=6)
-    print(f'wrote {out}, relief up to {height.max() * 1000:.1f} um')
+    print(f'wrote {out}, relief up to {height.max() * 1000:.1f} um of {relief_range * 1000:.0f}, '
+          f'{int((height > relief_range).sum())} texels clipped')
 
 
-def sheath_map(out, sheath, lines, noises, rng, eye_centre):
+def sheath_map(out, sheath, lines, seeds, rng, eye_centre):
     """The sheath map: the sclera's white round the foot turning into the dura's up the nerve, its
-    fibres along it, and the sheath's vessels; its chart beside it as JSON."""
+    fibres along it, and the sheath's vessels, all in its RGB (see RELIEF_PER_BLOOD); its chart beside
+    it as JSON. Returns its deep albedo, the vessels on it left out, for the disc map's foot."""
     width, height = SHEATH_MAP_SIZE
     m, psi, spread = sheath.texels(width, height)
     print(f'sheath map: one texel spans up to {spread:.3f} mm along the nerve (more would be a fold)')
-    point = sheath.at(m, psi) - eye_centre
-    alpha = np.arctan2(np.hypot(point[..., 0], point[..., 1]), point[..., 2])
-    phi = np.arctan2(point[..., 1], point[..., 0])
-    sclera = sclera_base(alpha, phi, noises)
+    sclera = sclera_base(sheath.at(m, psi) - eye_centre, seeds)
     around = 2 * math.pi * float(np.median(sheath.radius[sheath.m > 0]))
     length = float(sheath.m[-1] - sheath.m[0])
     bundles = noise_grid(rng, int(length / DURA_FIBRE_MM[0][0]) + 2, int(around / DURA_FIBRE_MM[0][1]))
@@ -828,21 +918,24 @@ def sheath_map(out, sheath, lines, noises, rng, eye_centre):
     texels_per_mm = 0.5 * (height / (sheath.v_range[1] - sheath.v_range[0]) + width / around)
     draw = lambda chosen, value_of, ss, profile=CROSS_SECTION: layer(chosen, (height, width), value_of, ss,
                                                                      lambda w, h: sheath_edges(sheath, w, h), True, profile)
-    albedo, relief = optics(lines, (height, width), draw, texels_per_mm, base)
+    deep, path = optics(lines, (height, width), draw, texels_per_mm, base,
+                        lambda field, sigma_mm: gaussian_blur(field, sigma_mm * texels_per_mm))
+    relief = gaussian_blur(RELIEF_PER_BLOOD * path, FILM_LEVELLING_MM * texels_per_mm)
     relief = relief + DURA_FIBRE_RELIEF_MM * (0.5 + 0.25 * np.clip(fibres, -2, 2)) * on_nerve
-    encode(albedo, relief, out, SHEATH_RELIEF_RANGE_MM)
+    encode(deep * np.exp(-BLOOD_ARTERIAL * path[..., None]), relief, out, SHEATH_RELIEF_RANGE_MM)
     chart = dict(originMm=sheath.origin.round(5).tolist(), axis=sheath.axis.round(6).tolist(),
                  reference=sheath.ref.round(6).tolist(), vRangeMm=[round(v, 4) for v in sheath.v_range],
                  size=[width, height], reliefRangeMm=SHEATH_RELIEF_RANGE_MM, dryMm=list(DRY_MM),
                  duraRoughness=DURA_ROUGHNESS)
     out.with_suffix('.json').write_text(json.dumps(chart, indent=2) + '\n')
     print(f'wrote {out.with_suffix(".json")}')
-    return albedo, relief
+    return deep
 
 
-def foot_blend(albedo, height, alpha, phi, sheath, eye_centre, sheath_albedo, sheath_relief):
-    """The disc map short of the foot's seam turned into the sheath map's texels (see FOOT_SEAM_MM),
-    in place. Both maps are (rows, columns); the sheath map's are sampled bilinear, u wrapping."""
+def foot_blend(albedo, alpha, phi, sheath, eye_centre, sheath_albedo):
+    """The disc map's deep albedo short of the foot's seam turned into the sheath map's (see
+    FOOT_SEAM_MM), in place; the superficial vessels are the same lines in both maps, so the disc
+    keeps its own. Both maps are (rows, columns); the sheath map's are sampled bilinear, u wrapping."""
     rows = sheath.table
     i = int(np.argmax(np.median(np.linalg.norm(rows - eye_centre, axis=2), axis=1) >= FOOT_SEAM_MM))
     seam_theta, seam_v = sheath.chart(rows[i])
@@ -861,17 +954,10 @@ def foot_blend(albedo, height, alpha, phi, sheath, eye_centre, sheath_albedo, sh
     theta, v = sheath.chart(points)
     v_seam = np.interp(theta, seam_theta[order], seam_v[order], period=2 * math.pi)
     weight = smooth(v, v_seam - FOOT_BLEND_V_MM, v_seam)
-    h, w = sheath_relief.shape
+    h, w = sheath_albedo.shape[:2]
     x, y = sheath.pixel(points, w, h)
-    x, y = x - 0.5, np.clip(y - 0.5, 0, h - 1.001)
-    x0, y0 = np.floor(x).astype(int), y.astype(int)
-    fx, fy = x - x0, y - y0
-    x0, x1 = x0 % w, (x0 + 1) % w
-    sample = lambda field: ((field[y0, x0].T * (1 - fx) + field[y0, x1].T * fx) * (1 - fy)
-                            + (field[y0 + 1, x0].T * (1 - fx) + field[y0 + 1, x1].T * fx) * fy).T
-    flat_albedo, flat_height = albedo.reshape(-1, 3), height.reshape(-1)
-    flat_albedo[near] += (sample(sheath_albedo) - flat_albedo[near]) * weight[:, None]
-    flat_height[near] += (sample(sheath_relief) - flat_height[near]) * weight
+    flat_albedo = albedo.reshape(-1, 3)
+    flat_albedo[near] += (bilinear(sheath_albedo, x - 0.5, y - 0.5, wrap_x=True) - flat_albedo[near]) * weight[:, None]
     print(f'foot: {int((weight > 0).sum())} disc texels take the sheath map\'s, seam at {np.median(seam_v):.2f} mm of v')
 
 
@@ -946,13 +1032,18 @@ def main():
     alpha = np.minimum(np.hypot(u, v) * 2 * math.pi, math.pi)
     phi = np.arctan2(v, u)
     del xs, ys, u, v
-    noises = [noise_grid(rng, 60, 110), noise_grid(rng, 170, 300), noise_grid(rng, 40, 70)]
+    seeds = [int(seed) for seed in rng.integers(0, 2 ** 32, len(MOTTLE_CELLS_MM) + 1)]
     draw = lambda chosen, value_of, ss, profile=CROSS_SECTION: layer(chosen, (size, size), value_of, ss,
                                                                      lambda w, h: disc_edges(w), False, profile)
-    sheath_albedo, sheath_relief = sheath_map(args.sheath_out, sheath, on_sheath, noises, back, eye_centre)
-    albedo, height = optics(vessels, (size, size), draw, texels_per_mm, sclera_base(alpha, phi, noises))
-    foot_blend(albedo, height, alpha, phi, sheath, eye_centre, sheath_albedo, sheath_relief)
-    encode(albedo, height * smooth(alpha, *RELIEF_FADE_ALPHA), args.out)
+    sheath_albedo = sheath_map(args.sheath_out, sheath, on_sheath, seeds, back, eye_centre)
+    points = GLOBE_RADIUS_MM * np.stack([np.sin(alpha) * np.cos(phi), np.sin(alpha) * np.sin(phi), np.cos(alpha)], axis=-1)
+    albedo, path = optics(vessels, (size, size), draw, texels_per_mm, sclera_base(points, seeds), disc_blur(size))
+    del points
+    foot_blend(albedo, alpha, phi, sheath, eye_centre, sheath_albedo)
+    # Short of the limbus the superficial vessels' filter moves from alpha into the RGB, the same exp().
+    in_relief = smooth(alpha, *RELIEF_FADE_ALPHA)
+    albedo *= np.exp(-BLOOD_ARTERIAL * (path * (1.0 - in_relief))[..., None])
+    encode(albedo, RELIEF_PER_BLOOD * path * in_relief, args.out)
 
 
 if __name__ == '__main__':

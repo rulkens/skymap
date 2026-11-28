@@ -81,19 +81,18 @@ describe('layoutLabels with a panel', () => {
 });
 
 describe('vesselDirectionFromPixels', () => {
-  it('finds the reddest texel in its window and none where nothing is red', () => {
+  it('finds the highest alpha in its window and none where alpha is zero', () => {
     const size = 64;
-    const blank = new Uint8ClampedArray(size * size * 4).fill(220);
+    const blank = new Uint8ClampedArray(size * size * 4).map((_, i) => (i % 4 === 3 ? 0 : 220));
     expect(vesselDirectionFromPixels(blank, size)).toBeNull();
     // Polar 50 degrees at azimuth 20 degrees: radius 50/360 of the width, from the centre.
     const radius = (50 / 360) * size;
     const x = Math.round(size / 2 + radius * Math.cos((20 * Math.PI) / 180));
     const y = Math.round(size / 2 + radius * Math.sin((20 * Math.PI) / 180));
     const at = (y * size + x) * 4;
-    const red = new Uint8ClampedArray(blank);
-    red[at + 1] = 40;
-    red[at + 2] = 40;
-    const direction = vesselDirectionFromPixels(red, size)!;
+    const vessel = new Uint8ClampedArray(blank);
+    vessel[at + 3] = 200;
+    const direction = vesselDirectionFromPixels(vessel, size)!;
     expect(Math.acos(direction[2]) * (180 / Math.PI)).toBeCloseTo(50, -1);
   });
 });
