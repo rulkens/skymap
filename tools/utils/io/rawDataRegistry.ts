@@ -2296,6 +2296,38 @@ export const RAW_DATA = {
       'The sclera disc map: RGB albedo, ALPHA = vessel relief (data, not coverage). Produced by packages/eye-bench/scripts/growScleraVessels.py.',
     readme: 'eye.readme',
   },
+  'eye.retinaMaterial': {
+    path: 'data/raw/eye/retina/retina_material.png',
+    kind: 'file',
+    source: 'gitignored',
+    description:
+      'The retina material, 4096² RGBA8: RGB = vessel-free fundus albedo (sRGB-coded, per-channel scale in eye.retinaDisc), ALPHA = vessel optical depth (data, not coverage). Produced by packages/eye-bench/scripts/buildRetinaMap.py.',
+    readme: 'eye.readme',
+  },
+  'eye.retinaRelief': {
+    path: 'data/raw/eye/retina/retina_relief.png',
+    kind: 'file',
+    source: 'gitignored',
+    description:
+      'The retina relief, 4096² RGBA8 linear: R = vessel oxygenation share, G B = tangent-space shading normal x y, ALPHA = height (data). Produced by packages/eye-bench/scripts/buildRetinaMap.py.',
+    readme: 'eye.readme',
+  },
+  'eye.retinaDisc': {
+    path: 'data/raw/eye/retina/retina_disc.json',
+    kind: 'file',
+    source: 'gitignored',
+    description:
+      'The retina map sidecar: its projection and, under `material`, the decode constants of the two retina textures. Written by packages/eye-bench/scripts/buildRetinaMap.py.',
+    readme: 'eye.readme',
+  },
+  'eye.tissueMap': {
+    path: 'data/raw/eye/tissue/tissue-map.png',
+    kind: 'file',
+    source: 'gitignored',
+    description:
+      'The eye’s meridian section, 512 x 1024 RGBA8 over (r, z), 25 um per texel: R = tissue id << 4 | nearest other id (never filtered), G = signed border distance, B = depth through the tissue, ALPHA = polar angle (all data). Layout and id table in tissue-map.json beside it, mirrored in shaders/eye/cutFaceFragment.wesl and eyeTissues.constant.ts. Produced by packages/eye-bench/scripts/buildTissueMap.py.',
+    readme: 'eye.readme',
+  },
   'eye.env': {
     path: 'data/raw/eye/env',
     kind: 'directory',

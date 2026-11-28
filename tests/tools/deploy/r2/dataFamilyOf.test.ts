@@ -26,6 +26,7 @@ const MESH_TEXTURE = { label: 'mesh-texture', transport: 'wrangler', gzipOnWire:
 
 const EYE_MODEL = { label: 'eye-model', transport: 'wrangler', gzipOnWire: true };
 const EYE_MAP = { label: 'eye-map', transport: 'wrangler', gzipOnWire: false };
+const EYE_MAP_SIDECAR = { label: 'eye-map-sidecar', transport: 'wrangler', gzipOnWire: false };
 const EYE_ENV = { label: 'eye-environment', transport: 'wrangler', gzipOnWire: true };
 
 const TRACKED: [string, typeof GALAXY][] = [
@@ -33,6 +34,8 @@ const TRACKED: [string, typeof GALAXY][] = [
   ['eye/whole-eye.a3f19c2e.glb', EYE_MODEL],
   ['eye/iris-polar-relief.a3f19c2e.png', EYE_MAP],
   ['eye/sclera-disc.png', EYE_MAP],
+  ['eye/retina-relief.a3f19c2e.png', EYE_MAP],
+  ['eye/retina-material.json', EYE_MAP_SIDECAR],
   ['eye/env/environments.json', EYE_ENV],
   ['eye/env/environments.a3f19c2e.json', EYE_ENV],
   ['eye/env/studio_small_09.cube.f16', EYE_ENV],

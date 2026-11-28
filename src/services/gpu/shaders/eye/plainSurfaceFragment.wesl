@@ -1,7 +1,7 @@
-// eye/plainSurfaceFragment.wesl — the inner parts a cut opens to view (retina, ciliary body, iris
-// mesh, lens) as flat diffuse albedo under the eye's light, one pipeline per look (`EYE_PLAIN_LOOKS`).
+// eye/plainSurfaceFragment.wesl — the inner parts a cut opens to view (ciliary body, iris mesh,
+// lens) as flat diffuse albedo under the eye's light, one pipeline per look (`EYE_PLAIN_LOOKS`).
 // Two-sided: the pipeline culls nothing and the normal turns to face the camera, so an open shell
-// is its own colour from either side. Placeholder looks; the retina's real material replaces it.
+// is its own colour from either side. Placeholder looks; the retina has its own (retinaFragment).
 
 import package::eye::clip::cutAway;
 import package::eye::io::eye;

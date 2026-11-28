@@ -23,6 +23,7 @@ const OPTIONS = {
 const assets = () => ({
   geometry: { marker: 'geometry' },
   maps: { iris: { close: vi.fn() }, sclera: { close: vi.fn() } },
+  retinaMaterial: { marker: 'retina material' },
 });
 
 beforeEach(() => {
@@ -48,6 +49,7 @@ describe('createEyeSlot', () => {
       OPTIONS,
       fetched.geometry,
       fetched.maps,
+      fetched.retinaMaterial,
     );
     expect(eye.renderer()).toBe(renderer);
     expect(eye.slot.current()).toBe(fetched);

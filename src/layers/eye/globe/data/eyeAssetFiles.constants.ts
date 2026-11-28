@@ -7,6 +7,12 @@ export const EYE_MODEL_FILE = 'eye/whole-eye.glb';
 export const EYE_MAP_FILES = {
   iris: 'eye/iris-polar-relief.png',
   sclera: 'eye/sclera-disc.png',
+  retinaMaterial: 'eye/retina-material.png',
+  retinaRelief: 'eye/retina-relief.png',
+  tissue: 'eye/tissue-map.png',
 } as const satisfies Record<keyof EyeMaps, string>;
+
+/** The retina maps' decode constants and projection (`EyeRetinaMaterial`). */
+export const EYE_RETINA_MATERIAL_FILE = 'eye/retina-material.json';
 
 export const EYE_ENVIRONMENT_DIR = 'eye/env';

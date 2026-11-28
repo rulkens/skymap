@@ -75,7 +75,16 @@ it('every field the WGSL struct declares lands at its offset', () => {
     device,
     { colorFormat: 'rgba16float', depthFormat: 'depth24plus', sampleCount: 1, reversedZ: false },
     GEOMETRY,
-    { iris: bitmap, sclera: bitmap },
+    { iris: bitmap, sclera: bitmap, retinaMaterial: bitmap, retinaRelief: bitmap, tissue: bitmap },
+    {
+      albedoScale: [1, 1, 1],
+      dMax: 1,
+      normalScale: 0.2,
+      oxy: [0, 1, 0],
+      deoxy: [0, 1, 0],
+      centreZMm: -13,
+      edgePsiDeg: 112,
+    },
   );
   const rotation = 0.7;
   renderer.setLight(ENVIRONMENT, rotation);
@@ -91,6 +100,7 @@ it('every field the WGSL struct declares lands at its offset', () => {
       setVertexBuffer: vi.fn(),
       setIndexBuffer: vi.fn(),
       drawIndexed: vi.fn(),
+      draw: vi.fn(),
     } as unknown as GPURenderPassEncoder,
     view,
     {

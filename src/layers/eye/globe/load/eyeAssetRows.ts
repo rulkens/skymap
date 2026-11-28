@@ -1,7 +1,7 @@
 /**
  * The Layer's asset rows: core's stand-in mesh (the residency the glint-to-mesh handover reads,
  * and the picture until the photoreal eye is in) and the eye slot, which load and release on the
- * same size gate, so the ~5 MB of model and maps stay off the boot path until the eye is large
+ * same size gate, so the ~29 MB of model and maps stay off the boot path until the eye is large
  * enough to draw.
  */
 

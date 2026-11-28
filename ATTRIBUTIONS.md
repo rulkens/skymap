@@ -2554,12 +2554,15 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
 
 ### The eye model (Reality Labs whole-eye OCT)
 
-<!-- attribution: id=eye-model; keys=eye.model,eye.readme -->
+<!-- attribution: id=eye-model; keys=eye.model,eye.readme,eye.tissueMap -->
 
 - **What:** The whole-eye model `whole-eye-de98-shell.glb`. Its front (cornea and
   iris profiles) is fitted to one OCT point cloud from the Reality Labs
   whole-eye OCT data; its back is built from published measurements
-  (`packages/eye-bench/scripts/blender/whole_eye.py` lists them).
+  (`packages/eye-bench/scripts/blender/whole_eye.py` lists them). The tissue map
+  `tissue-map.png` is a section of this model, with the layers it lacks
+  (retina, choroid, lens nucleus) from the published tables `tissueAnatomy.py`
+  cites; the retina thickness near the fovea is read from OCTA-500.
 - **By:** The OCT data: Reality Labs. The model: Alexander Rulkens.
 - **Licence:** The research notes record the OCT data as CC BY-NC
   (`docs/research/2026-11-28-photoreal-eye-rendering.md`, "internal reference
@@ -2605,6 +2608,34 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
 - **Not verified:** the iris author and licence on Commons; the origin and
   licence of both sclera photographs. Owner ruling needed before
   `public/data/eye/` is synced to R2.
+
+### Retina fundus photograph and relief (eye retina maps)
+
+<!-- attribution: id=eye-retina; keys=eye.retinaMaterial,eye.retinaRelief,eye.retinaDisc -->
+
+- **What:** The retina material maps: albedo and vessels from the HRF database's
+  healthy fundus image `03_h` with its expert vessel mask, FOV mask and disc
+  centre; the relief's foveal pit and vessel ridges from OCTA-500 layer labels.
+- **By:** HRF database, FAU Erlangen-Nürnberg (Budai et al. 2013; Odstrcilik
+  et al. 2013); OCTA-500, Li M. et al. (IEEE Trans. Med. Imaging 2020).
+- **Licence:** To be ruled by the owner. The scripts README
+  (`packages/eye-bench/scripts/README.md`, "Retina map") records CC BY 4.0
+  for both; neither licence page was read for this entry.
+- **Use:** Ask the holder
+- **Attribution:** To be ruled by the owner; the scripts README asks for the
+  credit "HRF database, FAU Erlangen-Nürnberg" wherever the map ships.
+- **Upstream:** HRF image database, FAU Erlangen-Nürnberg (the download page
+  is in `data/raw/eye/retina/src/hrf/SOURCE.md`); OCTA-500 (link to be added).
+- **Enters skymap:** `packages/eye-bench/scripts/buildRetinaMap.py` →
+  `data/raw/eye/retina/` → `npm run build-eye` →
+  `public/data/eye/{retina-material,retina-relief}.png` +
+  `retina-material.json`.
+- **Modified:** Yes. Re-projected onto the model's retina, the photo's flash
+  divided out, the surround and vessels past the photo generated, halved to
+  2048².
+- **Checked:** 2026-11-28: the scripts README only; no dataset page opened.
+- **Not verified:** both licences and their citation wording. Owner ruling
+  needed before `public/data/eye/` is synced to R2.
 
 ### Poly Haven HDR environments (eye lighting)
 

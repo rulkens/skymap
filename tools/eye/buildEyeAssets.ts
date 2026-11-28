@@ -5,6 +5,8 @@
  *   eye/whole-eye.glb          the GLB, copied: the renderer parses glTF itself
  *   eye/iris-polar-relief.png  lossless re-encode, alpha (relief) verified bit-exact
  *   eye/sclera-disc.png        same
+ *   eye/retina-*.png, .json    the retina material maps halved, plus their decode (bakeRetinaAssets)
+ *   eye/tissue-map.png         lossless re-encode, all four channels data, verified bit-exact
  *   eye/env/environments.json  the bake's index, plus per-environment cube/meta/preview
  *
  * Re-runnable: it only adds or replaces files under `eye/`. Run `build-data-manifest`
@@ -22,6 +24,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { encodeRgbaPngLossless } from '../utils/eye/encodeRgbaPngLossless';
+import { bakeRetinaAssets } from './bakeRetinaAssets';
 import { readEyeEnvironmentIndex } from '../utils/eye/readEyeEnvironmentIndex';
 import { rawDataPath } from '../utils/io/rawDataRegistry';
 
@@ -56,6 +59,8 @@ export async function buildEyeAssets(dataDir: string): Promise<void> {
     await encodeRgbaPngLossless(rawDataPath('eye.irisRelief')),
   );
   write(outDir, 'sclera-disc.png', await encodeRgbaPngLossless(rawDataPath('eye.scleraDisc')));
+  for (const [name, bytes] of Object.entries(await bakeRetinaAssets())) write(outDir, name, bytes);
+  write(outDir, 'tissue-map.png', await encodeRgbaPngLossless(rawDataPath('eye.tissueMap')));
 
   const envDir = rawDataPath('eye.env');
   const environments = readEyeEnvironmentIndex(envDir);

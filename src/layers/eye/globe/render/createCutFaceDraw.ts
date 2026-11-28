@@ -1,0 +1,108 @@
+/**
+ * createCutFaceDraw — the tissue a cut exposes, as one square in the cut plane coloured from the
+ * meridian tissue map (shaders/eye/cutFaceFragment.wesl). Its own bind group 1 holds the map, its
+ * sampler and the per-tissue look table; group 0 is the eye's. The map's bytes are ids and signed
+ * distances, so the texture is plain unorm with no mips: one level, linear only for the distance.
+ */
+
+import vertexCode from '../../../../services/gpu/shaders/eye/vertexCutFace.wesl?static';
+import fragmentCode from '../../../../services/gpu/shaders/eye/cutFaceFragment.wesl?static';
+import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
+import type { EyeCutFaceDraw } from '../@types/cutFace/EyeCutFaceDraw';
+import type { EyeRendererOptions } from '../@types/EyeRendererOptions';
+import { EYE_TISSUES } from '../data/eyeTissues.constant';
+
+const FLOATS_PER_TISSUE = 4;
+const QUAD_VERTICES = 6;
+
+export function createCutFaceDraw(
+  device: GPUDevice,
+  options: EyeRendererOptions,
+  eyeBindGroupLayout: GPUBindGroupLayout,
+  tissueMap: ImageBitmap,
+): EyeCutFaceDraw {
+  const layout = device.createBindGroupLayout({
+    label: 'eye-cut-face-bind-group-layout',
+    entries: [
+      { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+      { binding: 2, visibility: GPUShaderStage.FRAGMENT, buffer: {} },
+    ],
+  });
+  const pipeline = device.createRenderPipeline({
+    label: 'eye-cut-face',
+    layout: device.createPipelineLayout({
+      label: 'eye-cut-face-pipeline-layout',
+      bindGroupLayouts: [eyeBindGroupLayout, layout],
+    }),
+    vertex: {
+      module: createShaderModuleWithDevLog(device, vertexCode, 'eye-cut-face-vertex'),
+      entryPoint: 'vs',
+    },
+    fragment: {
+      module: createShaderModuleWithDevLog(device, fragmentCode, 'eye-cut-face'),
+      entryPoint: 'fs',
+      targets: [{ format: options.colorFormat }],
+    },
+    primitive: { topology: 'triangle-list', cullMode: 'none' },
+    depthStencil: {
+      format: options.depthFormat,
+      depthWriteEnabled: true,
+      depthCompare: resolveDepthCompare('nearer', options.reversedZ),
+    },
+    multisample: { count: options.sampleCount },
+  });
+  const texture = device.createTexture({
+    label: 'eye-tissue-map',
+    size: [tissueMap.width, tissueMap.height],
+    format: 'rgba8unorm',
+    usage:
+      GPUTextureUsage.TEXTURE_BINDING |
+      GPUTextureUsage.COPY_DST |
+      GPUTextureUsage.RENDER_ATTACHMENT,
+  });
+  device.queue.copyExternalImageToTexture({ source: tissueMap }, { texture }, [
+    tissueMap.width,
+    tissueMap.height,
+  ]);
+  const looks = new Float32Array(EYE_TISSUES.length * FLOATS_PER_TISSUE);
+  const looksBuffer = device.createBuffer({
+    label: 'eye-cut-face-tissues',
+    size: looks.byteLength,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  });
+  const bindGroup = device.createBindGroup({
+    label: 'eye-cut-face-bind-group',
+    layout,
+    entries: [
+      { binding: 0, resource: texture.createView() },
+      {
+        binding: 1,
+        resource: device.createSampler({
+          label: 'eye-tissue-sampler',
+          magFilter: 'linear',
+          minFilter: 'linear',
+        }),
+      },
+      { binding: 2, resource: { buffer: looksBuffer } },
+    ],
+  });
+
+  return {
+    draw(pass, subLayers) {
+      EYE_TISSUES.forEach(({ albedo, subLayer }, id) => {
+        const shown = albedo !== null && subLayer !== null && subLayers[subLayer];
+        looks.set([...(albedo ?? [0, 0, 0]), shown ? 1 : 0], id * FLOATS_PER_TISSUE);
+      });
+      device.queue.writeBuffer(looksBuffer, 0, looks);
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(1, bindGroup);
+      pass.draw(QUAD_VERTICES);
+    },
+    destroy() {
+      texture.destroy();
+      looksBuffer.destroy();
+    },
+  };
+}

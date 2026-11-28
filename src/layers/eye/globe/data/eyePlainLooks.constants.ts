@@ -1,7 +1,8 @@
 import type { EyePlainLook } from '../@types/subLayers/EyePlainLook';
 
 /** Placeholder looks of the inner parts a cut opens to view, linear albedo. Each is a stand-in for a
- * real material: the retina's is the fundus orange, until its textured material replaces it. */
+ * real material. The retina's surface has its own (retinaFragment.wesl); its fundus orange here is
+ * only the colour of its cut tissue (`EYE_TISSUES`). */
 export const EYE_PLAIN_LOOKS = {
   retina: { albedo: [0.55, 0.12, 0.04], gloss: 0 },
   ciliary: { albedo: [0.09, 0.045, 0.025], gloss: 0 },

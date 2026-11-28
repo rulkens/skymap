@@ -5,7 +5,8 @@
  * only ever seen through the cornea, along a refracted ray the iris mesh's screen position cannot
  * give; through the pupil the ray meets the margin's roll or the lens front (io.wesl). The view's
  * pupil radius reshapes the iris each draw (`pupilRemap`). The light is the analytic windows or an
- * HDR environment cube (`setLight`). A cut (`clipPlane`) also draws the back faces, as inner walls.
+ * HDR environment cube (`setLight`). A cut (`clipPlane`) also draws the back faces, as inner walls,
+ * and the tissue it exposes (`createCutFaceDraw`).
  * The inner parts' meshes (retina, iris, lens…) are two-sided and only show through a cut.
  * Uniform layout: shaders/eye/io.wesl.
  */
@@ -22,6 +23,7 @@ import type { EyeMaps } from '../@types/EyeMaps';
 import type { EyeMeshPart } from '../@types/geometry/EyeMeshPart';
 import type { EyeRenderer } from '../@types/EyeRenderer';
 import type { EyeRendererOptions } from '../@types/EyeRendererOptions';
+import type { EyeRetinaMaterial } from '../@types/EyeRetinaMaterial';
 import type { EyeSubLayerFactory } from '../@types/subLayers/EyeSubLayerFactory';
 import type { EyeSubLayerId } from '../@types/subLayers/EyeSubLayerId';
 import type { EyeView } from '../@types/EyeView';
@@ -37,6 +39,7 @@ import { createRetinaDraw } from './subLayers/createRetinaDraw';
 import { createCiliaryDraw } from './subLayers/createCiliaryDraw';
 import { createIrisDraw } from './subLayers/createIrisDraw';
 import { createLensDraw } from './subLayers/createLensDraw';
+import { createCutFaceDraw } from './createCutFaceDraw';
 import { drawEyeMesh } from '../utils/drawEyeMesh';
 
 const UNIFORM_BYTES = 528;
@@ -75,6 +78,7 @@ export function createEyeRenderer(
   options: EyeRendererOptions,
   geometry: EyeGeometry,
   maps: EyeMaps,
+  retinaMaterial: EyeRetinaMaterial,
 ): EyeRenderer {
   const vertexModule = createShaderModuleWithDevLog(device, vertexCode, 'eye-vertex');
   const bindGroupLayout = device.createBindGroupLayout({
@@ -87,6 +91,8 @@ export function createEyeRenderer(
       { binding: 4, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
       { binding: 5, visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension: 'cube' } },
       { binding: 6, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+      { binding: 7, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+      { binding: 8, visibility: GPUShaderStage.FRAGMENT, texture: {} },
     ],
   });
   const layout = device.createPipelineLayout({
@@ -146,6 +152,7 @@ export function createEyeRenderer(
     draw: SUB_LAYER_FACTORIES[row.id]({
       device,
       geometry,
+      retinaMaterial,
       pipeline: pipelineFor,
       uploadMesh: meshOf,
     }),
@@ -157,14 +164,20 @@ export function createEyeRenderer(
     undefined,
     'front',
   );
+  const cutFace = createCutFaceDraw(device, options, bindGroupLayout, maps.tissue);
 
-  // Both maps are sRGB-decoded by the format (alpha stays linear); mips, because at 300 mm the
-  // iris map's 4096 columns shrink to a few hundred pixels round the ring.
-  const mapTexture = (label: string, bitmap: ImageBitmap): GPUTexture => {
+  // Colour maps are sRGB-decoded by the format (alpha stays linear), so mips average in linear
+  // light; the retina relief is all data. Mips, because at 300 mm the iris map's 4096 columns
+  // shrink to a few hundred pixels round the ring.
+  const mapTexture = (
+    label: string,
+    bitmap: ImageBitmap,
+    format: GPUTextureFormat = 'rgba8unorm-srgb',
+  ): GPUTexture => {
     const texture = device.createTexture({
       label,
       size: [bitmap.width, bitmap.height],
-      format: 'rgba8unorm-srgb',
+      format,
       mipLevelCount: mipLevelCount(bitmap.width, bitmap.height),
       usage:
         GPUTextureUsage.TEXTURE_BINDING |
@@ -180,6 +193,8 @@ export function createEyeRenderer(
   };
   const irisTexture = mapTexture('eye-iris-map', maps.iris);
   const scleraTexture = mapTexture('eye-sclera-map', maps.sclera);
+  const retinaMaterialTexture = mapTexture('eye-retina-material-map', maps.retinaMaterial);
+  const retinaReliefTexture = mapTexture('eye-retina-relief-map', maps.retinaRelief, 'rgba8unorm');
 
   const uniforms = new Float32Array(UNIFORM_BYTES / Float32Array.BYTES_PER_ELEMENT);
   const { irisMargin, lensFront } = geometry;
@@ -232,7 +247,8 @@ export function createEyeRenderer(
           binding: 4,
           resource: device.createSampler({
             label: 'eye-sclera-sampler',
-            // The disc never reaches the map's edge; the sclera is seen at grazing angles all round.
+            // The sclera's and the retina's discs never reach the map's edge; both are seen at
+            // grazing angles all round.
             magFilter: 'linear',
             minFilter: 'linear',
             mipmapFilter: 'linear',
@@ -241,6 +257,8 @@ export function createEyeRenderer(
         },
         { binding: 5, resource: envCube.createView({ dimension: 'cube' }) },
         { binding: 6, resource: envSampler },
+        { binding: 7, resource: retinaMaterialTexture.createView() },
+        { binding: 8, resource: retinaReliefTexture.createView() },
       ],
     });
   let bindGroup = bindGroupOf(placeholderCube);
@@ -322,12 +340,16 @@ export function createEyeRenderer(
       for (const { draw } of drawn.filter(({ draw }) => !draw.twoSided)) {
         for (const mesh of draw.meshes) drawEyeMesh(pass, innerWallPipeline, mesh);
       }
+      cutFace.draw(pass, flags.subLayers);
     },
     destroy(): void {
       for (const { draw } of subLayers) draw.destroy();
+      cutFace.destroy();
       uniformBuffer.destroy();
       irisTexture.destroy();
       scleraTexture.destroy();
+      retinaMaterialTexture.destroy();
+      retinaReliefTexture.destroy();
       placeholderCube.destroy();
       environmentTexture?.destroy();
     },
