@@ -3,7 +3,7 @@
  * screen-space bloom pass owns (`bloom0..bloom4`). Three subsystems derive
  * from it and must agree: the `renderTargets` rows allocating the mip
  * textures, the per-level texel-size uniform arrays in `bloomPyramid`, and
- * `runBloom`'s downsample/upsample pass loops.
+ * `encodeBloom`'s downsample/upsample pass loops.
  */
 export const BLOOM_LEVELS = 5;
 

@@ -34,7 +34,8 @@ import { readTextureChannelSum } from './gpu/readTextureChannelSum';
 import { createOrbitCameraInput } from './camera/createOrbitCameraInput';
 import { createPassTimingWindows } from './timing/createPassTimingWindows';
 import { beginClearPass } from '../../../../src/services/gpu/lib/beginClearPass';
-import { encodeBloomPyramid } from './post/encodeBloomPyramid';
+import { encodeBloom } from '../../../../src/services/gpu/passes/encodeBloom';
+import { toBloomPassInputs } from './post/toBloomPassInputs';
 import { createGradePipeline } from './post/createGradePipeline';
 import { createCloudPipelines } from './sprites/createCloudPipelines';
 import { encodeFieldComposites } from '../../../../src/layers/milkyWay/field/host/render/encodeFieldComposites';
@@ -565,16 +566,14 @@ export async function createGalaxyEngine(
       pass.end();
     }
     // bloom pyramid, folded back into sceneTex before the tone curve.
-    // `bloomMips` is read HERE, not captured once: a resize reallocates them.
-    encodeBloomPyramid(enc, {
-      pyramid: bloomPyramid,
-      hdrView: targets.sceneTex.createView(),
-      mips: targets.bloomMips,
-      texelSize: targets.bloomTexelSize,
-      threshold: render.bloomThreshold,
-      strength: render.bloom,
-      timestamps: timing.descriptorFor('bloom'),
-    });
+    encodeBloom(
+      enc,
+      toBloomPassInputs(bloomPyramid, targets, {
+        threshold: render.bloomThreshold,
+        strength: render.bloom,
+        timestamps: timing.descriptorFor('bloom'),
+      }),
+    );
     // tone-map composite -> canvas (+ the tool-only grade trailer, if active)
     encodePost(enc, ctx.getCurrentTexture().createView(), targets.ldrTex.createView(), true);
     // Resolve + copy the query set into this frame's staging buffer. Must be
