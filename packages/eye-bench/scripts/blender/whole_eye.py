@@ -21,7 +21,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import apply_bench_link  # noqa: E402
 import eye_reference  # noqa: E402
 
-cloud_path, fit_path, blend_path, png_path = sys.argv[sys.argv.index('--') + 1 :]
+cloud_path, fit_path, blend_path, png_path, *mode = sys.argv[sys.argv.index('--') + 1 :]
+EXPORT_ONLY = mode == ['export-only']  # the bench loop: geometry and -shell.glb only, no renders, no .blend
 fit = json.load(open(fit_path))
 
 # SOURCES (tags as in the research notes: V read in source, S secondary, M memory)
@@ -909,7 +910,23 @@ def add_muscle(name, line, contact, stations, profile, below):
     half = nasal_half(verts, faces, face_mat)
     if half is not None:
         cage_object(cage_mesh(name + ' ·half', *half, MUSCLE_COLOURS), section, half[0], fit=False)
+    along_uvs(obj.data, stations)
     return obj
+
+
+def along_uvs(mesh, stations):
+    """UVs for the GLB: u along the muscle (station / length, 0 at the insertion, 1 at the origin), v round
+    its 8-vertex section (k / 8, the seam's far side 1); each end cap's centre sits at v = 0.5."""
+    rings = 8 * len(stations)
+    uv = mesh.uv_layers.new(name='UVMap')
+    for poly in mesh.polygons:
+        ks = [v % 8 for v in poly.vertices if v < rings]
+        for loop_index, v in zip(poly.loop_indices, poly.vertices):
+            if v >= rings:  # a cap's centre: the first cap closes the insertion end
+                uv.data[loop_index].uv = (float(v != rings), 0.5)
+                continue
+            j, k = divmod(v, 8)
+            uv.data[loop_index].uv = (stations[j] / stations[-1], 1.0 if k == 0 and 7 in ks else k / 8)
 
 
 def stations_along(contact, total, keys=(), arc_step=2.0, free_step=6.0):
@@ -1039,7 +1056,8 @@ scene.render.resolution_y = 1500
 scene.render.filepath = png_path
 whole.hide_render = True
 ref.hide_render = True
-bpy.ops.render.render(write_still=True)
+if not EXPORT_ONLY:
+    bpy.ops.render.render(write_still=True)
 # Second picture: the cornea from the front, the smooth surface with its low-poly cage drawn on it.
 smooth = bpy.data.objects['outer shell'].copy()
 scene.collection.objects.link(smooth)
@@ -1064,7 +1082,8 @@ cam.rotation_euler = (0, 0, 0)
 cam_data.ortho_scale = 15
 scene.render.resolution_y = 1700
 scene.render.filepath = png_path.replace('.png', '_topology.png')
-bpy.ops.render.render(write_still=True)
+if not EXPORT_ONLY:
+    bpy.ops.render.render(write_still=True)
 bpy.data.objects.remove(wire)
 bpy.data.objects.remove(smooth)
 for c in (section, marks):
@@ -1126,8 +1145,9 @@ applied, shell_obj.data = shell_obj.data, cage
 shell_obj.modifiers['Subdivision'].show_viewport = True
 bpy.data.meshes.remove(applied)
 # Everything from here on is Blender's own: the GLB is already written.
-eye_reference.build(whole, section, marks, ref)
-apply_bench_link.apply_link(scene, '')
-bpy.ops.wm.save_as_mainfile(filepath=blend_path)
-bpy.ops.file.make_paths_relative()  # the maps and HDRIs stay where they are, beside the .blend
-bpy.ops.wm.save_mainfile()
+if not EXPORT_ONLY:
+    eye_reference.build(whole, section, marks, ref)
+    apply_bench_link.apply_link(scene, '')
+    bpy.ops.wm.save_as_mainfile(filepath=blend_path)
+    bpy.ops.file.make_paths_relative()  # the maps and HDRIs stay where they are, beside the .blend
+    bpy.ops.wm.save_mainfile()

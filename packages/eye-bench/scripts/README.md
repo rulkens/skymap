@@ -250,6 +250,7 @@ B=packages/eye-bench/scripts/blender W=data/raw/eye/rloct
 # build (about 10 s): the GLB first, then the reference; writes $W/whole-eye-de98.blend, $W/whole-eye-de98-shell.glb and the preview pngs
 Blender --background --factory-startup --python $B/whole_eye.py -- \
   $W/sample/de9804546cbe_007_point_cloud.npy $B/fit_de98.json $W/whole-eye-de98.blend $W/renders/whole_de98.png
+# the bench loop (about 6 s): the same, ending in export-only, writes only $W/whole-eye-de98-shell.glb (no renders, no .blend)
 # apply a bench link (full URL, ?query or bare keys), render Cycles (about 30 s at 1600x900, 128 samples on Metal) or Eevee
 Blender --background --factory-startup $W/whole-eye-de98.blend --python $B/apply_bench_link.py -- \
   '?yaw=45&pitch=0&dist=60&pupil=2&env=lebombo&envrot=0' --render $W/renders/yaw45.png [--engine eevee] [--size 1600x900] [--samples 128] [--save]
