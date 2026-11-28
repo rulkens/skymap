@@ -492,12 +492,15 @@ def build(whole, section, marks, points):
 
     scene.render.engine = 'CYCLES'
     scene.cycles.samples = 64
-    scene.cycles.use_denoising = True
+    scene.cycles.device = 'GPU'  # the file opens on GPU compute; a headless run enables Metal (apply_bench_link)
+    scene.cycles.use_denoising = scene.cycles.use_preview_denoising = True
     scene.cycles.max_bounces = scene.cycles.transmission_bounces = 16
     scene.cycles.glossy_bounces, scene.cycles.diffuse_bounces = 8, 4
     scene.view_settings.view_transform = 'Standard'  # renders are tone-mapped as the bench does (apply_bench_link)
     scene.eevee.use_raytracing = True
+    scene.eevee.taa_render_samples = scene.eevee.taa_samples = 128
     whole.hide_render = False
+    section.hide_viewport = True  # on the collection itself, so it holds where the .blend is linked
     for coll in (section, marks, points):
         coll.hide_render = True
         bpy.context.view_layer.layer_collection.children[coll.name].hide_viewport = True

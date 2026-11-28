@@ -307,6 +307,7 @@ B=packages/eye-bench/scripts/blender W=data/raw/eye/rloct
 Blender --background --factory-startup --python $B/whole_eye.py -- \
   $W/sample/de9804546cbe_007_point_cloud.npy $B/fit_de98.json $W/whole-eye-de98.blend $W/renders/whole_de98.png
 # the bench loop (about 6 s): the same, ending in export-only, writes only $W/whole-eye-de98-shell.glb (no renders, no .blend)
+# for a viewer that links the .blend (about 7 s): the same, ending in no-render: the GLB and the .blend (swapped in whole), no renders
 # apply a bench link (full URL, ?query or bare keys), render Cycles (about 30 s at 1600x900, 128 samples on Metal) or Eevee
 Blender --background --factory-startup $W/whole-eye-de98.blend --python $B/apply_bench_link.py -- \
   '?yaw=45&pitch=0&dist=60&pupil=2&env=lebombo&envrot=0' --render $W/renders/yaw45.png [--engine eevee] [--size 1600x900] [--samples 128] [--save]
@@ -314,21 +315,32 @@ Blender --background --factory-startup $W/whole-eye-de98.blend --python $B/apply
 
 `--render x.png` writes `x.exr` (linear) and `x.png`, tone-mapped as the bench presents (exposure 1, `applyAces`, sRGB). `--save` keeps
 the link in the `.blend`. Shoot the same link in the bench with `npm run shot -- '?<link>&ui=0#' --url <bench> --dpr 1`: same framing.
-The browser still reads `whole-eye-de98.glb` (two nodes, `cornea front` and `sclera outer`); the build no longer writes it. It writes
-`whole-eye-de98-shell.glb`, the same model with one node `outer shell`: primitives cornea and sclera, which share their limbus-ring
-positions and normals exactly, then the optic nerve sheath and the nerve's cut; the back-of-globe parts below are nodes of their own.
+The browser reads `whole-eye-de98-shell.glb` (`npm run build-eye`): one node `outer shell` with primitives cornea and sclera, which
+share their limbus-ring positions and normals exactly, then the optic nerve sheath and the nerve's cut; the other parts are nodes of
+their own. In the `.blend`, `whole eye` and `section (half)` each hold `globe`, `anterior`, `retina` and `muscles`; `rig` holds the
+eye frame and the cameras.
 `check_glb_normals.py <glb> 'outer shell'` prints the normals the browser shades with (first primitive).
 
-**Back of the globe** (modelled from published dimensions; no open scan exists). The optic nerve is grafted into the `outer shell`
-cage at the disc the retina map places (`retina_disc.json`): a hole whose 16-vertex rim grows into the sheath, an S-bent tube to the
-orbital apex closed by a 4 x 4 quad grid (the nerve in its sheath), so the sclera stays one mesh; the retina's cage gets the disc's
-cup the same way. Six extraocular muscles (`medial/lateral/superior/inferior rectus`, `superior/inferior oblique`) are their own
+**Live view.** To watch rebuilds without losing your viewport, open the model through a linked viewer file (the builders never write it):
+`Blender --python $B/live_view.py -- $W/whole-eye-de98.blend $W/whole-eye-de98-viewer.blend` (the first run builds the viewer, later runs
+open it). A timer reloads the library about a second after the model `.blend` stops changing; camera, layout and shading stay (the viewer
+is never reloaded), new collections appear and vanished ones are unlinked. Save your view with Ctrl+S in the viewer; selection and edits
+to linked objects are not kept.
+
+**Back of the globe** (modelled from published dimensions; no open scan exists). The sclera and the optic nerve are one tube of
+24-vertex rings: circles about the optical axis to the ora, then circles whose centre slides (in direction space about the globe
+centre) onto the disc the retina map places (`retina_disc.json`) while they shrink round it, each vertex put on the measured
+profile, so only the parametrisation differs from a surface of revolution; the rings run on as the nerve's foot (a soft fillet, the
+cage left unfitted there), an S-bent tube to the orbital apex, and its cut (a ring, then a 6 x 6 quad grid: the nerve in its
+sheath). The retina's rings are the shell's, one wall deeper, and run on into the disc's cup. Spacing and slide speed are set so
+quads stay within about 2:1 on the short nasal and the long temporal side. Six extraocular muscles (`medial/lateral/superior/inferior rectus`, `superior/inferior oblique`) are their own
 ribbon cages swept along a real orbit's measured centre lines (BodyParts3D, measured into
 `data/raw/eye/reference/muscle-measurements.json`, which the build reads; no reference geometry is copied), scaled to this globe,
 cut back to the published insertions and laid, ring by ring, on the globe and on the muscles under them; `annulus of Zinn` and
 `trochlea` are small ring cages. Every number and its source sits beside it in `whole_eye.py`. The hidden `section (half)`
-collection is the nasal half (x ≥ 0) of every part, cut on cage edges at the vertical plane through the optical axis; muscles
-crossing that plane are cut on their faces' centres, so their cut is stepped.
+collection is the nasal half (x ≥ 0) of every part, cut on cage edges at the vertical plane through the optical axis; the shell's
+and the retina's rings slide off that plane, so theirs is their subdivided surface cut at it; muscles crossing it are cut on their
+faces' centres, so their cut is stepped.
 
 **Frames.** Every object hangs under the empty `eye frame (+y up, +z out)`, a +90° turn about x: its children's coordinates are the
 eye frame (the GLB's and the browser's), and Blender's Front view is the bench at yaw 0. The camera is parented to it too, so its

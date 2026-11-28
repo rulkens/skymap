@@ -96,7 +96,9 @@ def render(scene, out_png, engine, size, samples):
         prefs.get_devices()
         for device in prefs.devices:
             device.use = True
-        scene.cycles.device = 'GPU'
+        gpus = [device.name for device in prefs.devices if device.type != 'CPU']
+        scene.cycles.device = 'GPU' if gpus else 'CPU'  # --factory-startup resets the preferences: no GPU, no fail
+        print('cycles renders on', gpus or 'the CPU')
     exr = str(Path(out_png).with_suffix('.exr'))
     scene.render.image_settings.file_format = 'OPEN_EXR'
     scene.render.filepath = exr

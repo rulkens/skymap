@@ -1,6 +1,7 @@
 """Blender: a whole eye at true scale. Front = radial profiles of one OCT point cloud (measured);
 back = literature shape (see SOURCES). 1 unit = 1 mm, corneal apex at the origin, +z out of the eye.
 Exports <out>-shell.glb (the browser's model) first, then adds the render reference (eye_reference.py).
+Optional last argument: export-only (geometry and the GLB only) or no-render (everything but the renders).
 
 B=packages/eye-bench/scripts/blender W=data/raw/eye/rloct
 Blender --background --factory-startup --python $B/whole_eye.py -- \
@@ -8,6 +9,7 @@ Blender --background --factory-startup --python $B/whole_eye.py -- \
 """
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -22,7 +24,9 @@ import apply_bench_link  # noqa: E402
 import eye_reference  # noqa: E402
 
 cloud_path, fit_path, blend_path, png_path, *mode = sys.argv[sys.argv.index('--') + 1 :]
+assert mode in ([], ['export-only'], ['no-render']), f'unknown mode {mode}'
 EXPORT_ONLY = mode == ['export-only']  # the bench loop: geometry and -shell.glb only, no renders, no .blend
+RENDER = not mode  # no-render: the .blend and the GLB, for a viewer that links the .blend's collections
 fit = json.load(open(fit_path))
 
 # SOURCES (tags as in the research notes: V read in source, S secondary, M memory)
@@ -195,12 +199,14 @@ iris = np.vstack([iris_f, iris_b[::-1]])  # closed loop: front (margin -> root),
 IRIS_FRONT_LEN = float(np.hypot(*np.diff(iris_f, axis=0).T).sum())
 json.dump({k: np.asarray(v).tolist() for k, v in dict(outer=outer, inner=inner, retina=retina, ciliary=ciliary, lens=lens, iris=iris, cornea_b=cornea_b).items()}, open(png_path + '.profiles.json', 'w'))
 limbus_i = int(np.argmin(np.abs(al - limbus_al)))
-# name: (profile pieces, material colours, uv mode, closed loop, ring spacing factor). The outer shell is
-# one surface in two pieces that share the limbus ring: a piece per material slot (cornea, then sclera).
+# The outer shell is one surface in two pieces that share the limbus ring, a piece per material slot; it
+# is built with the optic nerve (build_shell, below), as one tube.
+SHELL_PIECES = (outer[: limbus_i + 1], outer[limbus_i:])
+SHELL_MATERIALS = {'cornea front': (0.6, 0.8, 1.0, 0.3), 'sclera outer': (0.93, 0.9, 0.85, 1.0),
+                   'optic nerve sheath': (0.9, 0.88, 0.82, 1.0), 'optic nerve': (0.95, 0.93, 0.85, 1.0)}
+# name: (profile pieces, material colours, uv mode, closed loop, ring spacing factor)
 PARTS = {
-    'outer shell': ((outer[: limbus_i + 1], outer[limbus_i:]), {'cornea front': (0.6, 0.8, 1.0, 0.3), 'sclera outer': (0.93, 0.9, 0.85, 1.0)}, 'azimuthal', False, 1.0),
     'cornea back': ((cornea_b,), {'cornea back': (0.4, 0.6, 0.95, 0.3)}, 'azimuthal', False, 1.0),
-    'retina': ((retina,), {'retina': (0.75, 0.25, 0.12, 1.0)}, 'azimuthal', False, 1.0),
     'ciliary body (guess)': ((ciliary,), {'ciliary body (guess)': (0.2, 0.12, 0.1, 1.0)}, 'polar', False, 1.0),
     'iris': ((iris,), {'iris': (0.35, 0.45, 0.55, 1.0), 'iris back': (0.08, 0.05, 0.04, 1.0)}, 'polar', True, 0.45),
     'lens': ((lens,), {'lens': (1.0, 0.95, 0.7, 0.45)}, 'azimuthal', False, 1.0),
@@ -214,9 +220,9 @@ scene.unit_settings.scale_length = 0.001
 scene.unit_settings.length_unit = 'MILLIMETERS'
 
 
-def collection(name):
+def collection(name, parent=None):
     c = bpy.data.collections.new(name)
-    scene.collection.children.link(c)
+    (parent or scene.collection).children.link(c)
     return c
 
 
@@ -453,14 +459,16 @@ def cage_object(mesh, coll, targets, fit=True):
 
 whole = collection('whole eye')
 section = collection('section (half)')
+# By anatomy, the section's the same: group -> (whole's collection, section's)
+GROUPS = {g: (collection(g, whole), collection(g + ' ·half', section)) for g in ('globe', 'anterior', 'retina', 'muscles')}
 for name, part in PARTS.items():
-    build(name, part, False, whole)
-    build(name + ' ·half', part, True, section)
+    build(name, part, False, GROUPS['anterior'][0])
+    build(name + ' ·half', part, True, GROUPS['anterior'][1])
 
 # --- Back of the globe: optic nerve, disc cup, extraocular muscles ------------------------------
-# No open scan of the back of a globe exists. Eye frame, right eye: +x nasal, +y up, +z out. The nerve is
-# grafted into the outer shell's cage (the sclera stays one mesh), the cup into the retina's; muscles are
-# their own cages, laid on what lies below them, along a real orbit's measured centre lines.
+# No open scan of the back of a globe exists. Eye frame, right eye: +x nasal, +y up, +z out. The sclera
+# and the nerve are one tube (build_shell), the retina and the disc's cup another (build_retina); muscles
+# are their own cages, laid on what lies below them, along a real orbit's measured centre lines.
 DISC_PSI_DEG, DISC_PHI_DEG = 24.24, 5.73  # the retina map's disc (retina_disc.json, buildRetinaMap.py)
 DISC_MAP_DIAMETER = 2.08  # same
 CUP_DISC_RATIO, CUP_DEPTH = 0.3, 0.3  # healthy disc [S]; cup depth [M]
@@ -545,101 +553,6 @@ def limit_positions(obj):
     return co
 
 
-def graft(obj, centre, normal, n_loop, rings, cap, tube_mat, cap_mat, profile, fitted_rings=None):
-    """Cut the cage faces around centre out (a hole whose rim has n_loop = 4m vertices), then grow
-    rings[1:] from its rim and close the last ring with an m x m grid: all quads, the rim's
-    neighbours untouched. rings[j](theta, e1, e2) -> (n_loop, 3) target points; rings[0] places the
-    rim itself. cap(grid_xy) -> points. The cage is re-fitted so untouched vertices keep their surface,
-    and so the surface passes through the first fitted_rings rings (default all, cap included)."""
-    mesh = obj.data
-    held = limit_positions(obj)[: len(mesh.vertices)]
-    bm = bmesh.new()
-    bm.from_mesh(mesh)
-    orig = bm.verts.layers.int.new('orig')
-    for v in bm.verts:
-        v[orig] = v.index
-    ref_face = max(bm.faces, key=lambda f: (f.calc_center_median() - Vector(centre)).length)
-    ref_normal = ref_face.normal.copy()
-    for r_sel in np.arange(0.5, 8.0, 0.02):
-        hole = {f for f in bm.faces if (f.calc_center_median() - Vector(centre)).length < r_sel}
-        edges = [e for f in hole for e in f.edges if sum(g in hole for g in e.link_faces) == 1]
-        verts = {v for e in edges for v in e.verts}
-        if len(edges) == n_loop and len(verts) == n_loop and all(sum(e in edges for e in v.link_edges) == 2 for v in verts):
-            break
-    else:
-        raise RuntimeError(f'{obj.name}: no hole with a {n_loop}-vertex rim')
-    loop, left = [edges[0].verts[0]], set(edges)
-    while len(loop) < n_loop:
-        e = next(e for e in left if loop[-1] in e.verts)
-        left.discard(e)
-        loop.append(e.other_vert(loop[-1]))
-    e1 = unit(np.cross(normal, np.cross(np.array(loop[0].co) - centre, normal)))
-    e2 = np.cross(normal, e1)
-    if (np.array(loop[1].co) - centre) @ e2 < (np.array(loop[-1].co) - centre) @ e2:
-        loop = [loop[0]] + loop[:0:-1]
-    theta = 2 * math.pi * np.arange(n_loop) / n_loop
-    pts = [f(theta, e1, e2) for f in rings]
-    inner = {v for f in hole for v in f.verts} - set(loop)
-    bmesh.ops.delete(bm, geom=list(hole), context='FACES_ONLY')
-    bmesh.ops.delete(bm, geom=list(inner), context='VERTS')
-    targets = {}
-    for v, p in zip(loop, pts[0]):
-        v.co = p
-        targets[v] = p
-    ring_verts = [loop]
-    fitted = set(loop)
-    for j, ring in enumerate(pts[1:], 1):
-        ring_verts.append([bm.verts.new(p) for p in ring])
-        for v, p in zip(ring_verts[-1], ring):
-            v[orig], targets[v] = -1, p
-            if fitted_rings is None or j < fitted_rings:
-                fitted.add(v)
-    new_faces = []
-    for lo, hi in zip(ring_verts, ring_verts[1:]):
-        for k in range(n_loop):
-            new_faces.append((bm.faces.new((lo[k], lo[(k + 1) % n_loop], hi[(k + 1) % n_loop], hi[k])), tube_mat))
-    m = n_loop // 4
-    grid, rim = disc_grid(m)
-    grid_vert = {ij: ring_verts[-1][k] for k, ij in enumerate(rim)}
-    for i in range(1, m):
-        for j in range(1, m):
-            p = cap(grid[i, j])
-            grid_vert[i, j] = bm.verts.new(p)
-            grid_vert[i, j][orig], targets[grid_vert[i, j]] = -1, p
-            if fitted_rings is None:
-                fitted.add(grid_vert[i, j])
-    for n_face, quad in enumerate(grid_faces(m, lambda i, j: grid_vert[i, j])):
-        new_faces.append((bm.faces.new(quad), cap_mat(divmod(n_face, m))))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.normal_update()
-    if ref_face.normal.dot(ref_normal) < 0:
-        bmesh.ops.reverse_faces(bm, faces=bm.faces)
-    uv = bm.loops.layers.uv.active
-    for f, mat in new_faces:
-        f.material_index, f.smooth = mat, True
-        co = np.array([l.vert.co for l in f.loops])
-        s = profile_fraction(co, profile)
-        for l, s_at in zip(f.loops, s):
-            ang = math.atan2(l.vert.co.y, l.vert.co.x)
-            l[uv].uv = (0.5 + 0.5 * s_at * math.cos(ang), 0.5 + 0.5 * s_at * math.sin(ang))
-    bm.verts.index_update()
-    reach = np.linalg.norm(pts[0] - centre, axis=1).max() + 2.5
-    goal = np.zeros((len(bm.verts), 3))
-    movable = np.zeros(len(bm.verts), bool)
-    for v in bm.verts:
-        if v[orig] >= 0 and v not in targets:
-            goal[v.index] = held[v[orig]]
-            movable[v.index] = (np.array(v.co) - centre) @ (np.array(v.co) - centre) < reach**2
-        else:
-            goal[v.index], movable[v.index] = targets[v], v in fitted
-    bm.to_mesh(mesh)
-    bm.free()
-    mesh.update()
-    miss = fit_cage_to_surface(obj, goal, movable)
-    non_quads = sum(1 for poly in mesh.polygons if len(poly.vertices) != 4)
-    print(f'graft {obj.name}: {n_loop}-vertex rim, {len(new_faces)} new faces, cage {len(mesh.polygons)} faces, {non_quads} non-quads, misses {miss * 1000:.1f} um')
-
-
 def radius_at(table, s):
     return float(np.interp(s, *zip(*table)))
 
@@ -681,67 +594,236 @@ def along_nerve(s):
     return p, unit(nerve_line[i] - nerve_line[i - 1])
 
 
-def nerve_rings():
-    stations = [1.0, 3.0, 5.5, 8.5, 12.0, 15.5, 19.0, 22.5, 26.0, NERVE_LENGTH - 0.35, NERVE_LENGTH]
-    frames = [along_nerve(s) for s in stations]
-    def foot(theta, e1, e2):
-        return np.array([shell_at(exit_centre + SHEATH_FOOT * (math.cos(a) * e1 + math.sin(a) * e2)) for a in theta])
-    def ring(j):
-        def at(theta, e1, e2):
-            u = transported([exit_normal] + [t for _, t in frames[: j + 1]], e1)[-1]
-            c, t = frames[j]
-            v = np.cross(t, u)
-            r = radius_at(SHEATH_RADIUS, stations[j])
-            return np.array([c + r * (math.cos(a) * u + math.sin(a) * v) for a in theta])
-        return at
-    return [foot] + [ring(j) for j in range(len(stations))], frames, stations
+# --- The sclera and the nerve as one tube, the retina and the disc's cup as another -------------------
+# Every ring has SEGS vertices. To the ora the rings are circles about the optical axis; behind it each is a
+# circle in direction space about CZ whose centre turns from -z to the disc while it shrinks round it, each
+# vertex put on the measured surface along its direction: the surface stays the profile's, only the
+# parametrisation changes. The retina's rings are the shell's, one wall deeper.
+SEGS = 4 * CAP_N
+THETA = 2 * math.pi * np.arange(SEGS) / SEGS
+# Ring spacing / segment width, wide rings and rings shrinking fast round the disc, nerve and cup: under 1,
+# so neighbouring quads differ in area by about 1.5x at most (tuned on the build's quad checks).
+RING_ASPECT_WIDE, RING_ASPECT = 0.85, 0.75
+SLIDE_EASE = (0.3, 0.5)  # fractions of the slide (in ring radius) eased in behind the ora, and out before the foot
+TUBE_GROWTH = 0.25  # down the nerve and into the cup, a ring spacing grows by at most this fraction per ring
+TUBE_ASPECT_MAX = 2.0  # nerve quads at most this much longer than wide on its axis (its bends stretch one side)
+NERVE_CORE = 0.7  # the nerve's cut inside its sheath, a fraction of the end ring's radius
+FILLET_REACH = 1.0  # the sclera's cage is left unfitted this far round the nerve's foot
+CUP_ROOT = 1.75  # where the disc's raised rim leaves the retina's surface, from the disc centre [M]
+SLIDE_AXIS = unit(np.cross([0.0, 0.0, -1.0], disc_dir))
 
 
-def graft_nerve(shell):
-    rings, frames, stations = nerve_rings()
-    c_end, t_end = frames[-1]
-    r_end = radius_at(SHEATH_RADIUS, stations[-1])
-    held = {}
-    def last_ring(theta, e1, e2):  # remember the end frame so the cap grid lines up with the ring
-        held['u'] = transported([exit_normal] + [t for _, t in frames], e1)[-1]
-        return rings[-1](theta, e1, e2)
-    def cap(xy):
-        u = held['u']
-        return c_end + r_end * (xy[0] * u + xy[1] * np.cross(t_end, u))
-    n_mat = len(shell.data.materials)
-    add_slots(shell.data, {'optic nerve sheath': (0.9, 0.88, 0.82, 1.0), 'optic nerve': (0.95, 0.93, 0.85, 1.0)})
-    core = range(1, 3)  # the 4 x 4 cut's middle 2 x 2: the nerve inside its sheath
-    graft(shell, exit_centre, exit_normal, 16, rings[:-1] + [last_ring], cap, n_mat,
-          lambda ij: n_mat + 1 if ij[0] in core and ij[1] in core else n_mat, outer[limbus_i:], fitted_rings=2)
+def even_stations(lo, hi, spacing):
+    """lo .. hi, both kept, in steps of about spacing(x): the step count rounds, the steps follow spacing."""
+    x = np.linspace(lo, hi, 4001)
+    step = spacing(x)
+    tau = np.r_[0, np.cumsum(np.diff(x) * 2 / (step[1:] + step[:-1]))]
+    return np.interp(np.linspace(0, tau[-1], max(1, round(tau[-1])) + 1), tau, x)
 
 
-def graft_cup(obj):
+def rotation(axis, angle):
+    k = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+    return np.eye(3) + math.sin(angle) * k + (1 - math.cos(angle)) * k @ k
+
+
+def on_surface(rho, dirs):
+    """Points of the polar surface rho (about CZ) along unit directions."""
+    return CZ_V + np.interp(np.arccos(np.clip(dirs[:, 2], -1, 1)), al, rho)[:, None] * dirs
+
+
+ora_i = int(np.argmax(keep))  # the retina's front edge, its profile's last point
+RHO_ORA, RHO_LIMBUS = math.pi - al[ora_i], math.pi - al[limbus_i]  # ring radii about -z
+RHO_FOOT = math.atan(SHEATH_FOOT / np.linalg.norm(exit_centre - CZ_V))
+# How far a ring's centre has turned toward the disc, over x = 0 (ora) .. 1 (foot) in ring radius: at
+# a steady speed between eased ends, so a ring's nasal and temporal spacings, (1 -+ k) of their mean
+# with k = psi * d(turned) / d(rho), change gradually.
+_x = np.linspace(0, 1, 1001)
+_speed = smoothstep(0, SLIDE_EASE[0], _x) * (1 - smoothstep(1 - SLIDE_EASE[1], 1, _x))
+_turned = np.r_[0, np.cumsum((_speed[1:] + _speed[:-1]) / 2 * np.diff(_x))]
+
+
+def slide(ring_rho):
+    """(fraction turned, k) for rings of angular radius ring_rho."""
+    x = (RHO_ORA - ring_rho) / (RHO_ORA - RHO_FOOT)
+    return np.interp(x, _x, _turned / _turned[-1]), psi * np.interp(x, _x, _speed) / (_turned[-1] * (RHO_ORA - RHO_FOOT))
+
+
+def angular_spacing(ring_rho):
+    """Ring spacing in direction space: RING_ASPECT_WIDE segment widths past 70 deg, RING_ASPECT inside
+    30, divided by sqrt(1 - k^2) so the nasal and temporal quads are off square by one factor."""
+    aspect = np.interp(ring_rho, (math.radians(30), math.radians(70)), (RING_ASPECT, RING_ASPECT_WIDE))
+    return aspect / np.sqrt(1 - slide(ring_rho)[1] ** 2) * 2 * np.pi * np.sin(ring_rho) / SEGS
+
+
+# Ring radii, the limbus (the cornea's last ring) left out: axis rings to the ora, then sliding rings to
+# the nerve's foot (both walls; the retina's rings go on into the cup).
+RINGS_FRONT = even_stations(RHO_ORA, RHO_LIMBUS, angular_spacing)[::-1][1:]
+RINGS_SLIDE = even_stations(RHO_FOOT, RHO_ORA, angular_spacing)[::-1][1:]
+
+
+def direction_ring(ring_rho):
+    """SEGS unit directions: the circle of angular radius ring_rho about -z (vertex k at THETA[k] from +x,
+    as on the axis rings), turned toward the disc; and that turn, whose columns are the ring's frame."""
+    rot = rotation(SLIDE_AXIS, float(slide(ring_rho)[0]) * psi)
+    circle = np.c_[math.sin(ring_rho) * np.cos(THETA), math.sin(ring_rho) * np.sin(THETA), np.full(SEGS, -math.cos(ring_rho))]
+    return circle @ rot.T, rot
+
+
+def circle(centre, u, v, radius):
+    """SEGS points round centre in the (u, v) plane, vertex k at THETA[k] from u toward v."""
+    return centre + radius * (np.cos(THETA)[:, None] * u + np.sin(THETA)[:, None] * v)
+
+
+def monotone_cubic(xs, ys, x):
+    """Fritsch-Carlson: through the knots, no overshoot between them, flat at both ends."""
+    h, d = np.diff(xs), np.diff(ys) / np.diff(xs)
+    m = np.zeros(len(xs))
+    for i in range(1, len(xs) - 1):
+        if d[i - 1] * d[i] > 0:
+            m[i] = 3 * (h[i - 1] + h[i]) / ((2 * h[i] + h[i - 1]) / d[i - 1] + (h[i] + 2 * h[i - 1]) / d[i])
+    i = np.clip(np.searchsorted(xs, x) - 1, 0, len(h) - 1)
+    t = (x - xs[i]) / h[i]
+    return (ys[i] * (2 * t**3 - 3 * t**2 + 1) + h[i] * m[i] * (t**3 - 2 * t**2 + t)
+            + ys[i + 1] * (3 * t**2 - 2 * t**3) + h[i] * m[i + 1] * (t**3 - t**2))
+
+
+def nerve_stations():
+    """From the foot's corner to the apex: spacing growing from the foot's and shrinking into the cut end by
+    TUBE_GROWTH per ring, at most TUBE_ASPECT_MAX segment widths."""
+    s0, end_step = 0.4, 0.35
+    def width(s):
+        return 2 * np.pi * np.interp(s, *zip(*SHEATH_RADIUS)) / SEGS
+    def spacing(s):
+        return np.minimum.reduce([TUBE_ASPECT_MAX * width(s), RING_ASPECT * width(s0) + TUBE_GROWTH * (s - s0),
+                                  end_step + TUBE_GROWTH * (NERVE_LENGTH - s)])
+    return even_stations(s0, NERVE_LENGTH, spacing)
+
+
+def cup_stations(r_start):
+    """Radii from the disc centre and depths into the wall of the rings from r_start (left out: the
+    retina's last sliding ring) to the cup's floor: a monotone cubic, flat on the retina to the root, then
+    through the disc's raised rim, the cup's wall and its flat floor."""
     rim_r, cup_r = DISC_MAP_DIAMETER / 2, CUP_DISC_RATIO * DISC_MAP_DIAMETER / 2
-    def ring(radius, lift, on_surface=False):
-        def at(theta, e1, e2):
-            pts = [disc_centre + radius * (math.cos(a) * e1 + math.sin(a) * e2) for a in theta]
-            if on_surface:
-                return np.array([retina_at(p) for p in pts])
-            return np.array([retina_at(p) - lift * disc_normal for p in pts])
-        return at
-    held = {}
-    def cup_wall(theta, e1, e2):
-        held['e'] = e1, e2
-        return ring(cup_r, -0.75 * CUP_DEPTH)(theta, e1, e2)
-    def cap(xy):
-        e1, e2 = held['e']
-        return retina_at(disc_centre) + CUP_DEPTH * disc_normal + 0.6 * cup_r * (xy[0] * e1 + xy[1] * e2)
-    # the neuroretinal rim out to the disc's edge, raised 0.05 mm, then the cup's wall and floor
-    # (cup / disc diameter = CDR)
-    rings = [ring(1.75, 0, True), ring(rim_r, 0.05), ring(0.5 * (rim_r + cup_r), 0.03), cup_wall]
-    graft(obj, disc_centre, disc_normal, 8, rings, cap, 0, lambda ij: 0, retina)
+    knots_r = np.array([0, 0.6 * cup_r, cup_r, 0.5 * (rim_r + cup_r), rim_r, CUP_ROOT, r_start])
+    knots_depth = np.array([CUP_DEPTH, CUP_DEPTH, 0.75 * CUP_DEPTH, -0.03, -0.05, 0, 0])
+    r = np.linspace(r_start, 0.6 * cup_r, 2001)
+    depth = monotone_cubic(knots_r, knots_depth, r)
+    arc = np.r_[0, np.cumsum(np.hypot(np.diff(r), np.diff(depth)))]
+    at = even_stations(0, arc[-1], lambda a: RING_ASPECT * 2 * np.pi * np.interp(a, arc, r) / SEGS)[1:]
+    return np.interp(at, arc, r), np.interp(at, arc, depth)
 
 
-shell_obj = bpy.data.objects['outer shell']
-graft_nerve(shell_obj)
-graft_nerve(bpy.data.objects['outer shell ·half'])
-graft_cup(bpy.data.objects['retina'])
-graft_cup(bpy.data.objects['retina ·half'])
+class Rings:
+    """A tube's cage, ring by ring (each SEGS vertices), then capped by a CAP_N x CAP_N quad grid."""
+    def __init__(self):
+        self.verts, self.rings, self.mats, self.faces, self.face_mat = [], [], [], [], []
+
+    def add(self, points, mat):
+        """Append a ring; mat for the quads between it and the ring before."""
+        if self.rings:
+            lo, hi = self.rings[-1], range(len(self.verts), len(self.verts) + SEGS)
+            self.faces += [(lo[k], lo[(k + 1) % SEGS], hi[(k + 1) % SEGS], hi[k]) for k in range(SEGS)]
+            self.face_mat += [mat] * SEGS
+        self.rings.append(list(range(len(self.verts), len(self.verts) + SEGS)))
+        self.verts += np.asarray(points).tolist()
+
+    def cap(self, centre, u, v, radius, place, rim_mat, mat):
+        """Close the tube: a ring on the grid's own rim (halfway to a square, so the grid's corner quads do
+        not open flat), then the grid; each point place(centre + radius * grid point), x along u, y along v."""
+        grid, rim = disc_grid(CAP_N)
+        self.add([place(centre + radius * (grid[ij][0] * u + grid[ij][1] * v)) for ij in rim], rim_mat)
+        index = {ij: self.rings[-1][k] for k, ij in enumerate(rim)}
+        for i in range(1, CAP_N):
+            for j in range(1, CAP_N):
+                index[i, j] = len(self.verts)
+                self.verts.append(list(place(centre + radius * (grid[i, j, 0] * u + grid[i, j, 1] * v))))
+        quads = grid_faces(CAP_N, lambda i, j: index[i, j])
+        self.faces += quads
+        self.face_mat += [mat] * len(quads)
+
+
+def write_azimuthal_uvs(mesh, co, face_piece, pieces):
+    """build()'s azimuthal UVs: per face, s along its profile piece; a function of position only."""
+    ang = np.arctan2(co[:, 1], co[:, 0])
+    s = [profile_fraction(co, piece) for piece in pieces]
+    uv = mesh.uv_layers.new(name='UVMap')
+    for poly, p in zip(mesh.polygons, face_piece):
+        for loop_index, v in zip(poly.loop_indices, poly.vertices):
+            uv.data[loop_index].uv = (0.5 + 0.5 * s[p][v] * math.cos(ang[v]), 0.5 + 0.5 * s[p][v] * math.sin(ang[v]))
+
+
+def section_half(obj, coll):
+    """The nasal half (x >= 0) for the section: rings that slide toward the disc meet the x = 0 plane off
+    the cage's edges, so this cuts the subdivided surface itself at the plane."""
+    mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    mesh.name = obj.name + ' ·half'
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)
+    bm.to_mesh(mesh)
+    bm.free()
+    coll.objects.link(bpy.data.objects.new(mesh.name, mesh))
+
+
+def finish_tube(name, tube, materials, pieces, face_piece, fitted, group):
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(tube.verts, [], tube.faces)
+    mesh.update()
+    co = np.array(tube.verts)
+    write_azimuthal_uvs(mesh, co, face_piece, pieces)
+    for poly, m in zip(mesh.polygons, tube.face_mat):
+        poly.use_smooth, poly.material_index = True, m
+    add_slots(mesh, materials)
+    obj = cage_object(mesh, GROUPS[group][0], co, fit=False)
+    miss = fit_cage_to_surface(obj, co, fitted)
+    print(f'{name}: {len(tube.rings)} rings of {SEGS}, surface misses its targets by {miss * 1000:.1f} um at most')
+    section_half(obj, GROUPS[group][1])
+    return obj
+
+
+def build_shell():
+    """Cornea cap, axis rings to the ora, rings sliding onto the nerve's foot, the nerve, its cut end."""
+    tube = Rings()
+    rim, rest = quad_cap(SHELL_PIECES[0], tube.verts, tube.faces)
+    tube.face_mat += [0] * len(tube.faces)
+    tube.rings.append(rim)
+    for r, z in resampled(rest, SEGS, 1.0, False)[0][1:]:  # build()'s cornea rings, the limbus last
+        tube.add(np.c_[r * np.cos(THETA), r * np.sin(THETA), np.full(SEGS, z)], 0)
+    for ring_rho in np.r_[RINGS_FRONT, RINGS_SLIDE]:
+        dirs, rot = direction_ring(ring_rho)
+        tube.add(on_surface(rho_outer, dirs), 1)
+    u = unit(rot[:, 0] - (rot[:, 0] @ exit_normal) * exit_normal)  # the foot's frame, carried down the nerve
+    stations = nerve_stations()
+    frames = [along_nerve(s) for s in stations]
+    first_nerve_ring = len(tube.rings)
+    for (c, t), u, s in zip(frames, transported([exit_normal] + [t for _, t in frames], u)[1:], stations):
+        tube.add(circle(c, u, np.cross(u, t), radius_at(SHEATH_RADIUS, s)), 2)
+    v = np.cross(u, t)
+    tube.cap(c, u, v, NERVE_CORE * radius_at(SHEATH_RADIUS, stations[-1]), lambda p: p, 2, 3)
+    # The foot is a corner between the sclera's rings and the nerve's: fitting through it makes the surface
+    # ring like a plucked string. Unfitted, the dense cage there is its own soft fillet (the nerve's too).
+    fitted = (np.arange(len(tube.verts)) < tube.rings[first_nerve_ring][0]) & (np.linalg.norm(np.array(tube.verts) - exit_centre, axis=1) > SHEATH_FOOT + FILLET_REACH)
+    piece = [0 if m == 0 else 1 for m in tube.face_mat]
+    return finish_tube('outer shell', tube, SHELL_MATERIALS, SHELL_PIECES, piece, fitted, 'globe')
+
+
+def build_retina():
+    """The ora's ring, the shell's sliding rings one wall deeper, then on into the disc's cup."""
+    tube = Rings()
+    for ring_rho in np.r_[RHO_ORA, RINGS_SLIDE]:
+        dirs, rot = direction_ring(ring_rho)
+        tube.add(on_surface(rho_inner, dirs), 0)
+    # The cup's rings go on round the same axis (disc_dir, 2-3 deg off the wall's normal: a few um at the
+    # cup's 0.3 mm depth), so a circle about disc_centre in the frame (u, v) is again a direction-space ring.
+    u, v = rot[:, 0], rot[:, 1]
+    for r, depth in zip(*cup_stations(np.linalg.norm(disc_centre - CZ_V) * math.tan(RINGS_SLIDE[-1]))):
+        tube.add([retina_at(p) + depth * disc_dir for p in circle(disc_centre, u, v, r)], 0)
+    tube.cap(disc_centre, u, v, (1 - RING_ASPECT * 2 * math.pi / SEGS) * r, lambda p: retina_at(p) + CUP_DEPTH * disc_dir, 0, 0)
+    return finish_tube('retina', tube, {'retina': (0.75, 0.25, 0.12, 1.0)}, (retina,), [0] * len(tube.faces), None, 'retina')
+
+
+shell_obj = build_shell()
+build_retina()
 
 
 OUTER_ARC = np.r_[0, np.cumsum(np.hypot(*np.diff(outer, axis=0).T))]
@@ -894,7 +976,7 @@ def add_muscle(name, line, contact, stations, profile, below):
             bpy.data.objects.remove(obj)
             bpy.data.meshes.remove(mesh)
         verts, faces, face_mat = muscle_cage(line, contact, stations, profile, below, clear)
-        obj = cage_object(cage_mesh(name, verts, faces, face_mat, MUSCLE_COLOURS), whole, verts, fit=False)
+        obj = cage_object(cage_mesh(name, verts, faces, face_mat, MUSCLE_COLOURS), GROUPS['muscles'][0], verts, fit=False)
         gaps, where = clearance(obj, below)
         gap = gaps.min() if len(gaps) else math.inf
         if gap >= 0.8 * MUSCLE_CLEARANCE:
@@ -909,7 +991,7 @@ def add_muscle(name, line, contact, stations, profile, below):
     print(f'{name}: path {length:.1f} mm, arc of contact {contact:.1f} mm, smallest gap to what lies below {gap * 1000:.0f} um (rings lifted {clear.min() * 1000:.0f}-{clear.max() * 1000:.0f} um)')
     half = nasal_half(verts, faces, face_mat)
     if half is not None:
-        cage_object(cage_mesh(name + ' ·half', *half, MUSCLE_COLOURS), section, half[0], fit=False)
+        cage_object(cage_mesh(name + ' ·half', *half, MUSCLE_COLOURS), GROUPS['muscles'][1], half[0], fit=False)
     along_uvs(obj.data, stations)
     return obj
 
@@ -999,9 +1081,9 @@ def torus(name, centre, axis, radius, tube, slot, segments=(16, 6)):
         verts += [centre + radius * out + tube * (math.cos(2 * math.pi * j / nv) * out + math.sin(2 * math.pi * j / nv) * axis) for j in range(nv)]
     faces = [(i * nv + j, ((i + 1) % nu) * nv + j, ((i + 1) % nu) * nv + (j + 1) % nv, i * nv + (j + 1) % nv) for i in range(nu) for j in range(nv)]
     verts = np.array(verts)
-    cage_object(cage_mesh(name, verts, faces, [0] * len(faces), slot), whole, verts, fit=False)
+    cage_object(cage_mesh(name, verts, faces, [0] * len(faces), slot), GROUPS['muscles'][0], verts, fit=False)
     if verts[:, 0].min() > 0:
-        cage_object(cage_mesh(name + ' ·half', verts, faces, [0] * len(faces), slot), section, verts, fit=False)
+        cage_object(cage_mesh(name + ' ·half', verts, faces, [0] * len(faces), slot), GROUPS['muscles'][1], verts, fit=False)
 
 
 # Built bottom to top: a muscle is laid on the globe and on every muscle built before it (the
@@ -1056,7 +1138,7 @@ scene.render.resolution_y = 1500
 scene.render.filepath = png_path
 whole.hide_render = True
 ref.hide_render = True
-if not EXPORT_ONLY:
+if RENDER:
     bpy.ops.render.render(write_still=True)
 # Second picture: the cornea from the front, the smooth surface with its low-poly cage drawn on it.
 smooth = bpy.data.objects['outer shell'].copy()
@@ -1082,7 +1164,7 @@ cam.rotation_euler = (0, 0, 0)
 cam_data.ortho_scale = 15
 scene.render.resolution_y = 1700
 scene.render.filepath = png_path.replace('.png', '_topology.png')
-if not EXPORT_ONLY:
+if RENDER:
     bpy.ops.render.render(write_still=True)
 bpy.data.objects.remove(wire)
 bpy.data.objects.remove(smooth)
@@ -1120,7 +1202,7 @@ rad = np.hypot(co[:, 0], co[:, 1])
 idx = np.array([np.argmin((shell_fine[:, 0] - r) ** 2 + (shell_fine[:, 1] - z) ** 2) for r, z in zip(rad, co[:, 2])])
 radial = co[:, :2] / np.maximum(rad, 1e-9)[:, None]
 normals = np.c_[radial * norm_rz[idx, 0:1], norm_rz[idx, 1]]
-# The grafted nerve is no surface of revolution: it and its foot keep their own normals.
+# The nerve is no surface of revolution: it and its foot keep their own normals.
 off_profile = np.hypot(shell_fine[idx, 0] - rad, shell_fine[idx, 1] - co[:, 2])
 w = (smoothstep(SHEATH_FOOT + 0.5, SHEATH_FOOT + 2.5, np.linalg.norm(co - exit_centre, axis=1)) * (1 - smoothstep(0.05, 0.3, off_profile)))[:, None]
 own = np.array([v.normal for v in applied.vertices])
@@ -1132,7 +1214,7 @@ shell_obj.data = applied
 shell_obj.modifiers['Subdivision'].show_viewport = False
 depsgraph.update()
 for obj in bpy.data.objects:
-    obj.select_set(obj.name in whole.objects)
+    obj.select_set(obj.name in whole.all_objects)
 bpy.ops.export_scene.gltf(
     filepath=blend_path.replace('.blend', '-shell.glb'),
     export_format='GLB',
@@ -1148,6 +1230,14 @@ bpy.data.meshes.remove(applied)
 if not EXPORT_ONLY:
     eye_reference.build(whole, section, marks, ref)
     apply_bench_link.apply_link(scene, '')
-    bpy.ops.wm.save_as_mainfile(filepath=blend_path)
+    rig = collection('rig')  # every top-level thing a collection: the frame, the cameras
+    for obj in list(scene.collection.objects):
+        rig.objects.link(obj)
+        scene.collection.objects.unlink(obj)
+    # Saved beside, then swapped in whole: a viewer that reloads the .blend never reads half a file.
+    saving = blend_path.replace('.blend', '.saving.blend')
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=saving)
     bpy.ops.file.make_paths_relative()  # the maps and HDRIs stay where they are, beside the .blend
     bpy.ops.wm.save_mainfile()
+    os.replace(saving, blend_path)
