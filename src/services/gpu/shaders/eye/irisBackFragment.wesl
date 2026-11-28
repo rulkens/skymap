@@ -1,6 +1,6 @@
 // eye/irisBackFragment.wesl — the iris mesh's back (vertexIris.wesl): the posterior pigment
-// epithelium, near-black brown and velvety, wrapping round the pupil margin as the ruff the trace
-// draws in the same colour (iris.wesl). Its folds are relief over the tissue's rest position
+// epithelium, near-black brown and velvety, meeting the front's photo where the iris mesh's front
+// part ends round the pupil margin's roll. Its folds are relief over the tissue's rest position
 // (`irisRestRadius`), so they stretch with the pupil as the front's photo does: coarse radial
 // structural folds over the whole back, fine radial contraction folds and circular furrows near
 // the pupil, each fading before it aliases. No texture reads; one remap lookup (a uniform read), 5 hashes.
@@ -9,9 +9,9 @@ import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
-import package::eye::iris::PUPIL_RUFF_ALBEDO;
 import package::eye::optics::PUPIL_RADIUS_REST_MM;
 import package::eye::optics::irisRestRadius;
+import package::eye::optics::rollJoinRadius;
 import package::eye::tissue::Tissue;
 import package::eye::tissue::detailFade;
 import package::eye::tissue::shadeTissue;
@@ -42,8 +42,9 @@ const CONTRACTION_END_MM = vec2<f32>(0.5, 1.2);
 const FURROW_PITCH_MM: f32 = 0.2;
 const FURROW_DEPTH_MM: f32 = 0.02;
 const FURROW_SPAN_MM = vec4<f32>(0.15, 0.3, 0.8, 1.2);
-// Crests catch a little more light through the thin pigment [M]; the velvet is a broad lobe with
-// no film, which would gloss it [M].
+// The posterior pigment epithelium's near-black brown [M]. Crests catch a little more light through
+// the thin pigment [M]; the velvet is a broad lobe with no film, which would gloss it [M].
+const PIGMENT_EPITHELIUM_ALBEDO = vec3<f32>(0.03, 0.018, 0.012);
 const CREST_LIFT: f32 = 0.8;
 const PIGMENT_ROUGHNESS: f32 = 0.5;
 const PIGMENT_F0: f32 = 0.03;
@@ -75,7 +76,10 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let structural = crest(structuralAt) * foldHeight
     * smoothstep(STRUCTURAL_START_MM.x, STRUCTURAL_START_MM.y, fromMarginMm)
     * detailFade(TAU * restMm / STRUCTURAL_FOLDS, footprintMm);
+  // The margin's roll stays plain: the folds start past its join, a join's span further out.
+  let rollSpanMm = rollJoinRadius() - eye.pupil.x;
   let contraction = crest(turn * CONTRACTION_FOLDS + 4.0 * wander)
+    * smoothstep(rollSpanMm, 2.0 * rollSpanMm, fromMarginMm)
     * (1.0 - smoothstep(CONTRACTION_END_MM.x, CONTRACTION_END_MM.y, fromMarginMm))
     * detailFade(TAU * restMm / CONTRACTION_FOLDS, footprintMm);
   let furrow = (1.0 - crest(fromMarginMm / FURROW_PITCH_MM))
@@ -85,7 +89,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let heightMm = STRUCTURAL_HEIGHT_MM * structural + CONTRACTION_HEIGHT_MM * contraction - FURROW_DEPTH_MM * furrow;
   let relief = tissueRelief(point, normal, heightMm);
 
-  let albedo = PUPIL_RUFF_ALBEDO * (1.0 + CREST_LIFT * saturate(heightMm / STRUCTURAL_HEIGHT_MM));
+  let albedo = PIGMENT_EPITHELIUM_ALBEDO * (1.0 + CREST_LIFT * saturate(heightMm / STRUCTURAL_HEIGHT_MM));
   let tissue = Tissue(albedo, PIGMENT_ROUGHNESS, PIGMENT_F0, 0.0, 0.0, normal);
   // Inside the globe: its lobe sees the room only through the cut, not the windows through the wall.
   return vec4<f32>(shadeTissue(point, normal, relief, view, tissue, length(fwidth(relief)), true), 1.0);

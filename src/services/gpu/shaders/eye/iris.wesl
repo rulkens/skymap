@@ -13,7 +13,9 @@ import package::eye::optics::AQUEOUS_INDEX;
 import package::eye::optics::BEYOND_EYE_MM;
 import package::eye::optics::LENS_INDEX;
 import package::eye::optics::ON_AXIS_MM;
+import package::eye::optics::PUPIL_EDGE_REACH_MM;
 import package::eye::optics::PUPIL_RADIUS_REST_MM;
+import package::eye::optics::PupilEdge;
 import package::eye::optics::fresnelDielectric;
 import package::eye::optics::irisFront;
 import package::eye::optics::irisRestRadius;
@@ -28,7 +30,6 @@ import package::eye::optics::rollRestRadius;
 import package::lib::analyticSphere::UvGradients;
 import package::lib::math::PI;
 import package::lib::math::TAU;
-import package::lib::util::hash21Hq;
 
 @group(0) @binding(1) var irisMap: texture_2d<f32>;
 @group(0) @binding(2) var irisSampler: sampler;
@@ -64,22 +65,16 @@ const IRIS_WRAP = vec3<f32>(0.15);
 const CORNEA_TRANSMISSION: f32 = 0.96;
 // Seen through the pupil: the dark interior with a trace of red fundus glow.
 const PUPIL_RADIANCE = vec3<f32>(0.004, 0.0015, 0.0012);
-// The pupillary ruff: the posterior pigment epithelium, near-black brown, lines the iris's back
-// and wraps forward round the margin "for a short distance" onto the front (Snell & Lemp,
-// Clinical Anatomy of the Eye); no width is published. It starts this far round the roll past
-// the join (rad; 135 deg from the tube's outer side), so head-on it is a rim 0.29 tube radii
-// (0.05 mm) wide, as the Blender reference's back pigment is. Stroma gives way to it over the
-// feather (mm of arc) either side: several pixels close up.
-const PUPIL_RUFF_ALBEDO = vec3<f32>(0.03, 0.018, 0.012);
-const PUPIL_RUFF_ONSET_TURN: f32 = radians(25.0);
-const PUPIL_RUFF_FEATHER_MM: f32 = 0.02;
-// Its front edge is crenellated [S: the "crenated" pupillary ruff]: beads 0.09 mm apart at the rest
-// pupil [M], each reaching up to this much further forward round the roll at its middle, by a
-// hash [M], fading to their mean once a bead spans under 8 px, before it reads as a comb.
-const PUPIL_RUFF_BEADS: f32 = 140.0;
-const PUPIL_RUFF_BEAD_TURN: f32 = radians(20.0);
-const PUPIL_RUFF_BEAD_MEAN: f32 = 0.5;
-const PUPIL_RUFF_PX_PER_BEAD: f32 = 8.0;
+// The pupil's edge is the photo's own innermost ring used as a height map: the linear luminance of
+// mip 5's first row (the map's rows 0-31, the 0.12 mm of stroma round the photo's pupil; 128
+// columns, 0.1 mm apart round the rest pupil), over its mean and twice its spread there
+// (measured off iris-polar-relief.png), clamped, times PUPIL_EDGE_REACH_MM (optics.wesl).
+const PUPIL_EDGE_ROW: f32 = 0.015625;
+const PUPIL_EDGE_LEVEL: f32 = 5.0;
+const PUPIL_EDGE_COLUMNS: f32 = 128.0;
+const PUPIL_EDGE_LUMINANCE_MEAN: f32 = 0.081;
+const PUPIL_EDGE_LUMINANCE_SPAN: f32 = 0.101;
+const LUMINANCE_WEIGHTS = vec3<f32>(0.2126, 0.7152, 0.0722);
 // The lens capsule is no optical mirror: its reflection (Purkinje III) is blurred this much (rad).
 const LENS_ROUGHNESS: f32 = 0.03;
 
@@ -176,28 +171,50 @@ fn rimRadiance(origin: vec3<f32>, dir: vec3<f32>, footprintMm: f32, gradients: U
   let interior = PUPIL_RADIANCE + (lensReflectance * CORNEA_TRANSMISSION) * purkinje;
 
   let lensLimit = select(BEYOND_EYE_MM, lensAlong + footprintMm, lensAlong > 0.0);
-  let roll = rollHit(origin, dir, lensLimit);
+  // The angle barely moves along the short trace, so the edge is read once, at the ray's start.
+  let edge = pupilEdge(origin.xy);
+  let roll = rollHit(origin, dir, lensLimit, edge);
   let rollCover = select(0.0, saturate(1.0 - roll.missMm / footprintMm) * saturate((lensLimit - roll.along) / footprintMm - 0.5), roll.along >= 0.0);
   if (rollCover <= 0.0) {
     return interior;
   }
   let rollPoint = origin + dir * roll.along;
   let rollRadiance = rollAlbedo(rollPoint, gradients) / PI
-    * diffuseIrradiance(rollPoint, rollNormal(rollPoint), IRIS_WRAP) * CORNEA_TRANSMISSION;
+    * diffuseIrradiance(rollPoint, rollNormal(rollPoint, edge), IRIS_WRAP) * CORNEA_TRANSMISSION;
   return mix(interior, rollRadiance, rollCover);
 }
 
 // The roll's albedo at `point` on it, seen from any side: the photo carried round from the join
-// by arc length, giving way to the ruff. One iris read, one hash.
+// by arc length on round the lip to the back's pigment. Past the photo's pupil edge it folds back
+// on its innermost band, where one row held would smear into radial streaks. One iris read.
 fn rollAlbedo(point: vec3<f32>, gradients: UvGradients) -> vec3<f32> {
-  let arcMm = rollArcMm(point);
-  let stroma = textureSampleGrad(irisMap, irisSampler, irisTextureUv(point, rollRestRadius(arcMm)),
-    gradients.ddx, gradients.ddy).rgb;
-  let beadTurn = atan2(point.y, point.x) / TAU * PUPIL_RUFF_BEADS;
-  let beadAt = 2.0 * fract(beadTurn) - 1.0;
-  let beadReach = 0.5 + 0.5 * hash21Hq(vec2<f32>(floor(beadTurn) + 0.5 * PUPIL_RUFF_BEADS, 3.0));
-  let beadsPerPx = PUPIL_RUFF_BEADS * max(abs(gradients.ddx.x), abs(gradients.ddy.x));
-  let bead = mix(PUPIL_RUFF_BEAD_MEAN, (1.0 - beadAt * beadAt) * beadReach, saturate(1.0 / (PUPIL_RUFF_PX_PER_BEAD * beadsPerPx) - 1.0));
-  let pastOnsetMm = arcMm - (PUPIL_RUFF_ONSET_TURN - PUPIL_RUFF_BEAD_TURN * bead) * eye.irisMargin.y;
-  return mix(stroma, PUPIL_RUFF_ALBEDO, smoothstep(-PUPIL_RUFF_FEATHER_MM, PUPIL_RUFF_FEATHER_MM, pastOnsetMm));
+  let restMm = rollRestRadius(rollArcMm(point));
+  let folded = max(restMm, 2.0 * PUPIL_RADIUS_REST_MM - restMm);
+  return textureSampleGrad(irisMap, irisSampler, irisTextureUv(point, folded), gradients.ddx, gradients.ddy).rgb;
+}
+
+// The pupil's edge at the angle of `pointXy`, for the trace's roll and the iris mesh alike: the
+// ring's reach half a column either side, their mean the reach and their difference its rate.
+// Explicit level, so it is safe in any control flow and in the vertex stage. Four reads.
+fn pupilEdge(pointXy: vec2<f32>) -> PupilEdge {
+  // Columns run against the angle (`irisTextureUv`); in texels here.
+  let column = -atan2(pointXy.y, pointXy.x) / TAU * PUPIL_EDGE_COLUMNS;
+  let ahead = pupilEdgeReach(column + 0.5);
+  let behind = pupilEdgeReach(column - 0.5);
+  return PupilEdge(0.5 * (ahead + behind), (behind - ahead) * PUPIL_EDGE_COLUMNS / TAU);
+}
+
+// The ring's reach at `column` (texels), a cubic B-spline through its texels, as two bilinear reads:
+// linear between them, the 128 sides of the pupil would show as facets close up.
+fn pupilEdgeReach(column: f32) -> f32 {
+  let start = floor(column - 0.5);
+  let across = column - 0.5 - start;
+  let weights = vec4<f32>((1.0 - across) * (1.0 - across) * (1.0 - across), 4.0 - 6.0 * across * across + 3.0 * across * across * across,
+    1.0 + 3.0 * across + 3.0 * across * across - 3.0 * across * across * across, across * across * across) / 6.0;
+  let pair = vec2<f32>(weights.x + weights.y, weights.z + weights.w);
+  let taps = (vec2<f32>(start - 0.5, start + 1.5) + vec2<f32>(weights.y, weights.w) / pair) / PUPIL_EDGE_COLUMNS;
+  let texel = pair.x * textureSampleLevel(irisMap, irisSampler, vec2<f32>(taps.x, PUPIL_EDGE_ROW), PUPIL_EDGE_LEVEL).rgb
+    + pair.y * textureSampleLevel(irisMap, irisSampler, vec2<f32>(taps.y, PUPIL_EDGE_ROW), PUPIL_EDGE_LEVEL).rgb;
+  let height = (dot(texel, LUMINANCE_WEIGHTS) - PUPIL_EDGE_LUMINANCE_MEAN) / PUPIL_EDGE_LUMINANCE_SPAN;
+  return PUPIL_EDGE_REACH_MM * clamp(height, -1.0, 1.0);
 }

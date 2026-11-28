@@ -3,10 +3,12 @@
 // angle. Inward of the join the margin's roll shifts whole, as the traced torus does; outward, the
 // radius eases onto the remap's (`irisTableAtRest`), and the height takes the traced front's
 // change there, front and back alike, so the iris keeps its thickness and the rim stays closed.
-// The normal follows by the map's inverse-transpose. No texture reads; about 7 uniform reads.
+// On the roll the pupil's edge then moves it in as it does the traced torus (`pupilEdgeShift`).
+// The normal follows by the map's inverse-transpose. Two coarse texture reads; about 7 uniform reads.
 
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
+import package::eye::iris::pupilEdge;
 import package::eye::optics::IrisHeight;
 import package::eye::optics::ON_AXIS_MM;
 import package::eye::optics::PUPIL_RADIUS_REST_MM;
@@ -14,6 +16,7 @@ import package::eye::optics::irisFront;
 import package::eye::optics::irisFrontFromPupil;
 import package::eye::optics::irisSegmentAt;
 import package::eye::optics::irisTableAtRest;
+import package::eye::optics::pupilEdgeShift;
 import package::eye::optics::rollJoinRadius;
 
 // Rest mm past the join over which the roll's shift gives way to the remap. The two disagree by up
@@ -48,14 +51,19 @@ fn vs(@location(0) positionMm: vec3<f32>, @location(1) normal: vec3<f32>) -> Eye
   let liftMm = front.zMm - restFront.zMm;
   let liftRate = front.slope * radiusRate - restFront.slope;
 
+  let edge = pupilEdgeShift(radiusMm, pupilEdge(positionMm.xy));
+  let edgedMm = radiusMm - edge.inwardMm;
+  let edgedRate = radiusRate * edge.radiusRate;
+
   let outward = positionMm.xy / restMm;
+  let around = vec2<f32>(-outward.y, outward.x);
   let normalOut = dot(normal.xy, outward);
   let normalAround = normal.xy - normalOut * outward;
-  let moved = vec3<f32>(positionMm.xy * (radiusMm / restMm), positionMm.z + liftMm);
+  let moved = vec3<f32>(positionMm.xy * (edgedMm / restMm), positionMm.z + liftMm);
   var out: EyeVertexOut;
   out.clip = eye.viewProj * vec4<f32>(moved, 1.0);
   out.positionMm = moved;
-  out.normal = normalize(vec3<f32>(outward * (normalOut - liftRate * normal.z)
-    + normalAround * (radiusRate * restMm / radiusMm), radiusRate * normal.z));
+  out.normal = normalize(vec3<f32>((outward - around * (edge.turnRate / edgedMm)) * (normalOut - liftRate * normal.z)
+    + normalAround * (edgedRate * restMm / edgedMm), edgedRate * normal.z));
   return out;
 }

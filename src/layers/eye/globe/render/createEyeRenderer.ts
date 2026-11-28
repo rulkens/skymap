@@ -105,8 +105,9 @@ export function createEyeRenderer(
     label: 'eye-bind-group-layout',
     entries: [
       { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: {} },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {} },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+      // The iris map: the iris mesh's vertex stage reads the pupil's edge off it too.
+      { binding: 1, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, texture: {} },
+      { binding: 2, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, sampler: {} },
       { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: {} },
       { binding: 4, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
       { binding: 5, visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension: 'cube' } },

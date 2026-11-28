@@ -2,7 +2,7 @@
 // inside: the traced iris itself, so the two never differ. Its point stands in for the trace's
 // profile hit and the view ray for the aqueous ray, and `irisSample` reads the map there through
 // the same pupil remap, parallax and relief slope; inward of the roll's join `rollAlbedo` wraps it
-// into the ruff as the trace's rim does. Only the light is the tissue's (tissue.wesl): matte, moist
+// round the lip as the trace's rim does. Only the light is the tissue's (tissue.wesl): matte, moist
 // stroma with a faint sheen along its radial fibres. Two iris reads per pixel (relief, colour),
 // one more on the roll's band; the remap's uniform reads as the trace's.
 

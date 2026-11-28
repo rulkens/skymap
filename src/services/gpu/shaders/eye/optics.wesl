@@ -39,6 +39,10 @@ const ROLL_BLEND_TUBES: f32 = 0.6;
 // side; a ray that comes within this of the tube has met it.
 const ROLL_TRACE_STEPS: i32 = 6;
 const ROLL_HIT_MM: f32 = 2e-4;
+// The pupil's edge reaches in past the torus by up to this much where the photo is bright and
+// stands back where it is dark (iris.wesl `pupilEdge`): the margin's crenations [M: 0.05-0.15 mm].
+// Under the join's span (0.66 tube radii, 0.11 mm), so the edge map below stays one-to-one.
+const PUPIL_EDGE_REACH_MM: f32 = 0.06;
 // The lens's anterior cortex (Gullstrand); against the aqueous it reflects about 0.03 %.
 const LENS_INDEX: f32 = 1.386;
 // Light leaving the aqueous crosses both cornea surfaces; one sphere through the apex, aqueous
@@ -83,6 +87,22 @@ struct IrisSegment {
 struct RollHit {
   along: f32,
   missMm: f32,
+};
+
+// The pupil's edge at one angle: how far in it reaches at the waist (mm) and that reach's rate
+// round the pupil (mm per radian of atan2(y, x)).
+struct PupilEdge {
+  reachMm: f32,
+  reachPerTurn: f32,
+};
+
+// How the edge moves a roll point at undeformed radius r: inward by `inwardMm`, and the moved
+// radius's rates, d/dr and d/d(angle). The reach is whole at the waist and nothing at the join
+// (front and back alike), linear between.
+struct PupilEdgeShift {
+  inwardMm: f32,
+  radiusRate: f32,
+  turnRate: f32,
 };
 
 // Unpolarised Fresnel reflectance of a dielectric, `relativeIndex` = n(far side) / n(near side).
@@ -231,11 +251,12 @@ fn irisHit(origin: vec3<f32>, dir: vec3<f32>) -> vec3<f32> {
 }
 
 // The roll's inner wall as the hyperboloid that matches it to second order at its waist:
-// r² = w² + (w / tube)·(z - zc)², w the pupil's radius. Inside the tube's open side everywhere, so
-// it starts `rollHit`'s trace outside the tissue and close to it. Distance along `dir` from
-// `origin` (in the pupil's open space, above the margin) to where the ray enters it.
+// r² = w² + (w / tube)·(z - zc)², w the pupil's radius less the edge's farthest reach. Inside the
+// tube's open side everywhere, so it starts `rollHit`'s trace outside the tissue and close to it.
+// Distance along `dir` from `origin` (in the pupil's open space, above the margin) to where the ray
+// enters it.
 fn pupilWallHit(origin: vec3<f32>, dir: vec3<f32>) -> f32 {
-  let waist = eye.pupil.x;
+  let waist = eye.pupil.x - PUPIL_EDGE_REACH_MM;
   let flare = waist / eye.irisMargin.y;
   let height = origin.z - eye.irisMargin.x;
   let quadA = dot(dir.xy, dir.xy) - flare * dir.z * dir.z;
@@ -252,26 +273,45 @@ fn pupilWallHit(origin: vec3<f32>, dir: vec3<f32>) -> f32 {
   return select(-1.0, entry, entry >= 0.0);
 }
 
-// Signed distance from `point` to the roll's tube (negative inside the tissue).
-fn rollDistance(point: vec3<f32>) -> f32 {
-  return length(vec2<f32>(length(point.xy) - rollCentreRadius(), point.z - eye.irisMargin.x)) - eye.irisMargin.y;
+fn pupilEdgeShift(radiusMm: f32, edge: PupilEdge) -> PupilEdgeShift {
+  let span = rollJoinRadius() - eye.pupil.x;
+  let share = saturate((rollJoinRadius() - radiusMm) / span);
+  let inBand = share > 0.0 && share < 1.0;
+  return PupilEdgeShift(edge.reachMm * share, select(1.0, 1.0 + edge.reachMm / span, inBand), -edge.reachPerTurn * share);
 }
 
-// Where a ray from the pupil's open space meets the roll; past `limitAlong` (the lens) it is not
-// followed.
-fn rollHit(origin: vec3<f32>, dir: vec3<f32>, limitAlong: f32) -> RollHit {
+// The undeformed radius of a point the edge moved to `radiusMm`: `pupilEdgeShift` inverted, exactly,
+// as the share is linear in the radius.
+fn rollUnreachedRadius(radiusMm: f32, edge: PupilEdge) -> f32 {
+  let span = rollJoinRadius() - eye.pupil.x;
+  return radiusMm + edge.reachMm * saturate((rollJoinRadius() - radiusMm) / (span + edge.reachMm));
+}
+
+// Distance from `point` to the edged roll, negative inside the tissue: the tube's distance at the
+// undeformed point, which the edge's map stretches by up to `rollStepScale`'s inverse.
+fn rollDistance(point: vec3<f32>, edge: PupilEdge) -> f32 {
+  let section = vec2<f32>(rollUnreachedRadius(length(point.xy), edge) - rollCentreRadius(), point.z - eye.irisMargin.x);
+  return length(section) - eye.irisMargin.y;
+}
+
+// Where a ray from the pupil's open space meets the roll, its edge reaching in by `edge`; past
+// `limitAlong` (the lens) it is not followed. Steps shrink by the edge map's steepest stretch,
+// radial and round the pupil, so none oversteps into the tissue.
+fn rollHit(origin: vec3<f32>, dir: vec3<f32>, limitAlong: f32, edge: PupilEdge) -> RollHit {
   var along = pupilWallHit(origin, dir);
   if (along < 0.0 || along > limitAlong) {
     return RollHit(-1.0, BEYOND_EYE_MM);
   }
+  let span = rollJoinRadius() - eye.pupil.x;
+  let stepScale = 1.0 / max(1.0, length(vec2<f32>(span / (span + edge.reachMm), edge.reachPerTurn / eye.pupil.x)));
   var closest = BEYOND_EYE_MM;
   for (var step = 0; step < ROLL_TRACE_STEPS; step++) {
-    let distance = rollDistance(origin + dir * along);
+    let distance = rollDistance(origin + dir * along, edge);
     if (distance < ROLL_HIT_MM) {
       return RollHit(along, 0.0);
     }
     closest = min(closest, distance);
-    along += distance;
+    along += distance * stepScale;
   }
   return RollHit(along, closest);
 }
@@ -295,10 +335,16 @@ fn rollRestRadius(arcMm: f32) -> f32 {
   return mix(segment.ends.z, segment.ends.w, segment.fraction) - arcMm * restPerArc;
 }
 
-// The roll's unit normal at a point on it, out of the tissue.
-fn rollNormal(point: vec3<f32>) -> vec3<f32> {
-  let radius = length(point.xy);
-  return normalize(vec3<f32>(point.xy * ((radius - rollCentreRadius()) / max(radius, ON_AXIS_MM)), point.z - eye.irisMargin.x));
+// The edged roll's unit normal at a point on it, out of the tissue: the tube's normal at the
+// undeformed point carried through the edge's map by its inverse-transpose (radial, round, z).
+fn rollNormal(point: vec3<f32>, edge: PupilEdge) -> vec3<f32> {
+  let radius = max(length(point.xy), ON_AXIS_MM);
+  let unreached = rollUnreachedRadius(radius, edge);
+  let shift = pupilEdgeShift(unreached, edge);
+  let section = vec2<f32>(unreached - rollCentreRadius(), point.z - eye.irisMargin.x);
+  let outward = point.xy / radius;
+  let around = vec2<f32>(-outward.y, outward.x);
+  return normalize(vec3<f32>((outward - around * (shift.turnRate / radius)) * section.x, shift.radiusRate * section.y));
 }
 
 // Distance along `dir` from `origin` (in front of it) to the lens front sphere.

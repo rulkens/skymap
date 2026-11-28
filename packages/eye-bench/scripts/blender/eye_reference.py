@@ -65,20 +65,24 @@ SCLERA_ABSORPTION = (0.35, 0.81, 2.23)
 # Christensen-Burley's radius is the diffuse mean free path 1 / sigma_tr, in mm (1 unit).
 SCLERA_DIFFUSION_MM = tuple(10 / math.sqrt(3 * a * (a + s)) for a, s in zip(SCLERA_ABSORPTION, SCLERA_REDUCED_SCATTERING))
 SCLERA_ROUGHNESS = 0.18  # GGX alpha = 0.03 rad, inside the tear film's 0.018-0.05 rad blur
-PIGMENT_EPITHELIUM_ALBEDO = (0.03, 0.018, 0.012)  # the browser's ruff
+PIGMENT_EPITHELIUM_ALBEDO = (0.03, 0.018, 0.012)  # the iris back's
 CILIARY_ALBEDO = (0.03, 0.02, 0.015)  # [M] pigmented, near black
 
 # Tissue lighting (tissue.wesl): a lobe blur in radians is GGX alpha, so Blender roughness = its root;
 # a head-on reflectance F0 is the IOR (1 + √F0) / (1 − √F0); the wet film is the coat, n of tears.
 FILM_ROUGHNESS = 0.03
 # Iris front (irisFragment.wesl, iris.wesl): moist stroma with a sheen across its radial fibres; the
-# pupillary ruff wraps round the margin's roll from 25 deg past its join, its edge beaded [S]/[M].
+# photo wraps round the margin's roll to its waist, folding back on its innermost band.
 STROMA_ROUGHNESS = 0.35
 STROMA_ANISOTROPY = 0.25
-PUPIL_RUFF_ONSET_DEG = 25.0
-PUPIL_RUFF_FEATHER_MM = 0.02
-PUPIL_RUFF_BEADS = 140.0
-PUPIL_RUFF_BEAD_DEG = 20.0
+# The pupil's edge (iris.wesl pupilEdge, optics.wesl): the photo's innermost ring as a height map, the
+# linear luminance of its top 32 rows in 128 cells (the GPU's mip 5), over its mean and span, clamped.
+PUPIL_EDGE_COLUMNS = 128.0
+PUPIL_EDGE_LUMINANCE_MEAN = 0.081
+PUPIL_EDGE_LUMINANCE_SPAN = 0.101
+LUMINANCE_WEIGHTS = (0.2126, 0.7152, 0.0722)
+PUPIL_EDGE_REACH_MM = 0.06
+PUPIL_EDGE_SAMPLES = 4096  # the baked reach, linear between: finer than any vertex ring
 # Iris back (irisBackFragment.wesl): structural folds of Schwalbe, contraction folds and circular furrows
 # near the pupil [S: names], heights and spans [M], over the tissue's rest radius; mm unless a count.
 STRUCTURAL_FOLDS = 70.0
@@ -209,12 +213,52 @@ def remap_constants(iris):
     collarette = PUPIL_RADIUS_REST_MM + (IRIS_COLLARETTE_OUTER_MM - lo) / (hi - lo) * (root - PUPIL_RADIUS_REST_MM)
     join = PUPIL_RADIUS_REST_MM + tube * (1 + ROLL_JOIN_COS)
     print(f'iris root {root:.4f} mm, roll tube {tube:.4f} mm (waist {cr - tube:.4f}), collarette {collarette:.4f} mm')
-    return dict(root=root, collarette=collarette, join=join, blend=ROLL_BLEND_TUBES * tube, tube=tube, roll_z=cz)
+    return dict(root=root, collarette=collarette, join=join, blend=ROLL_BLEND_TUBES * tube, tube=tube, roll_z=cz, centre=cr)
 
 
-def dilation_group(k):
+def wrap_lip(k):
+    """createIrisDraw.ts: the back's faces round the margin above the roll's centre take the front's
+    material, so the photo wraps down to the waist; a face moves only whole, every corner above."""
+    for name in ('iris', 'iris ·half'):
+        mesh = bpy.data.objects[name].data
+        lip = lambda v: mesh.vertices[v].co.z > k['roll_z'] and math.hypot(*mesh.vertices[v].co.xy) < k['centre']
+        for poly in mesh.polygons:
+            if poly.material_index == 1 and all(lip(v) for v in poly.vertices):
+                poly.material_index = 0
+
+
+def pupil_edge_ring():
+    """iris.wesl pupilEdge: the edge's reach (mm) round the pupil, baked at PUPIL_EDGE_SAMPLES columns
+    for the dilation group to read linearly; the ring's cubic B-spline, two taps half a column apart."""
+    src = image(IRIS_MAP)
+    width, height = src.size
+    rows = int(width / PUPIL_EDGE_COLUMNS)  # a cell is square, as a mip texel is
+    top = np.array(src.pixels[:]).reshape(height, width, 4)[height - rows:, :, :3]  # stored bottom-up
+    linear = np.where(top <= 0.04045, top / 12.92, ((top + 0.055) / 1.055) ** 2.4)
+    ring = linear.reshape(rows, int(PUPIL_EDGE_COLUMNS), rows, 3).mean(axis=(0, 2)) @ np.array(LUMINANCE_WEIGHTS)
+    print(f'pupil edge ring: luminance mean {ring.mean():.4f}, 2 sd {2 * ring.std():.4f}')
+    assert abs(ring.mean() - PUPIL_EDGE_LUMINANCE_MEAN) < 0.002 and abs(2 * ring.std() - PUPIL_EDGE_LUMINANCE_SPAN) < 0.004
+
+    def reach(column):
+        start = np.floor(column - 0.5)
+        f = column - 0.5 - start
+        weights = np.array([(1 - f) ** 3, 4 - 6 * f**2 + 3 * f**3, 1 + 3 * f + 3 * f**2 - 3 * f**3, f**3]) / 6
+        texels = [ring[(start + offset).astype(int) % len(ring)] for offset in (-1, 0, 1, 2)]
+        lum = sum(w * t for w, t in zip(weights, texels))
+        return PUPIL_EDGE_REACH_MM * np.clip((lum - PUPIL_EDGE_LUMINANCE_MEAN) / PUPIL_EDGE_LUMINANCE_SPAN, -1, 1)
+
+    column = (np.arange(PUPIL_EDGE_SAMPLES) + 0.5) / PUPIL_EDGE_SAMPLES * PUPIL_EDGE_COLUMNS
+    baked = 0.5 * (reach(column + 0.5) + reach(column - 0.5))
+    img = bpy.data.images.new('pupil edge reach (mm)', PUPIL_EDGE_SAMPLES, 1, float_buffer=True, is_data=True)
+    img.pixels = np.c_[baked, baked, baked, np.ones_like(baked)].ravel().tolist()
+    img.pack()
+    return img
+
+
+def dilation_group(k, ring_image):
     """Geometry nodes: tissue at rest radius r0 moves to r with r^2 + w(r) (R0^2 - P^2) = r0^2, the
-    browser's irisRestRadius solved forward by bisection; the root stays put."""
+    browser's irisRestRadius solved forward by bisection; the root stays put. On the roll the pupil's
+    edge then moves it in by the ring's reach (vertexIris.wesl)."""
     tree = bpy.data.node_groups.new('Pupil dilation', 'GeometryNodeTree')
     tree.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')
     pupil_in = tree.interface.new_socket('Pupil radius (mm)', in_out='INPUT', socket_type='NodeSocketFloat')
@@ -292,8 +336,24 @@ def dilation_group(k):
     g.feed(mix.inputs['A'], r_rigid)
     g.feed(mix.inputs['B'], r_area)
 
+    g.section('The pupil edge (optics.wesl pupilEdgeShift): the ring reaches in, whole at the waist, none at the join')
+    xy = g.add('ShaderNodeSeparateXYZ', 'x y', (800, -800))
+    g.feed(xy.inputs[0], position.outputs[0])
+    u = g.math('FRACT', 'u', (1150, -800), g.math('MULTIPLY', '−angle / 2π', (1000, -800), g.math('ARCTAN2', 'Angle', (950, -900), xy.outputs['Y'], xy.outputs['X']), -1 / (2 * math.pi)))
+    uv = g.add('ShaderNodeCombineXYZ', 'Ring uv', (1300, -800))
+    g.feed(uv.inputs['X'], u)
+    uv.inputs['Y'].default_value = 0.5
+    ring = g.add('GeometryNodeImageTexture', 'Reach (mm)', (1450, -800), interpolation='Linear', extension='REPEAT')
+    ring.inputs['Image'].default_value = ring_image
+    g.feed(ring.inputs['Vector'], uv.outputs[0])
+    share = g.add('ShaderNodeMapRange', 'Share: 0 at the join, 1 at the waist', (1300, -600))
+    g.feed(share.inputs['Value'], mix.outputs['Result'])
+    g.feed(share.inputs['From Min'], g.math('ADD', 'Join = P + tube (1 + cos)', (1150, -650), pupil, k['tube'] * (1 + ROLL_JOIN_COS)))
+    g.feed(share.inputs['From Max'], pupil)
+    edged = g.math('SUBTRACT', 'r − reach · share', (1650, -600), mix.outputs['Result'], g.math('MULTIPLY', 'reach · share', (1500, -650), ring.outputs['Color'], share.outputs[0]))
+
     g.section('Move radially')
-    scale = g.math('DIVIDE', 'r / r0', (1150, -300), mix.outputs['Result'], r0)
+    scale = g.math('DIVIDE', 'r / r0', (1150, -300), edged, r0)
     radial = g.add('ShaderNodeCombineXYZ', 'Radial scale', (1150, -450))
     g.feed(radial.inputs['X'], scale)
     g.feed(radial.inputs['Y'], scale)
@@ -654,7 +714,7 @@ def nerve_cut_material():
     g.feed(surface, bsdf.outputs[0])
 
 
-def iris_back_material():
+def iris_back_material(k):
     """irisBackFragment.wesl: the posterior pigment epithelium, near-black and velvety, folded over the
     tissue's rest radius (the dilation's stored rest_radius_mm), so the folds stretch with the pupil as the
     front's photo does. Its index stays the physical one against the aqueous, as the front's."""
@@ -671,7 +731,9 @@ def iris_back_material():
     fold = g.math('WRAP', 'Fold (mod 70)', (-1200, 500), g.math('FLOOR', 'Fold', (-1300, 500), structural_at), STRUCTURAL_FOLDS, 0.0)
     fold_height = g.math('MULTIPLY_ADD', 'Fold height', (-850, 500), white_noise(g, 'Fold hash', (-1000, 500), fold, 11.0), 2 * STRUCTURAL_SPREAD, 1 - STRUCTURAL_SPREAD)
     structural = g.math('MULTIPLY', 'Structural', (-500, 400), g.math('MULTIPLY', 'crest · height', (-650, 450), crest(g, 'Structural crest', (-850, 400), structural_at), fold_height), smooth(g, 'From 0.4-1.2 mm out', (-650, 300), margin, *STRUCTURAL_START_MM))
-    contraction = g.math('MULTIPLY', 'Contraction', (-500, 150), crest(g, 'Contraction crest', (-850, 150), g.math('MULTIPLY_ADD', 'turn · 280 + 4 wander', (-1200, 150), wander, 4.0, g.math('MULTIPLY', 'turn · 280', (-1400, 150), turn, CONTRACTION_FOLDS))), smooth(g, 'Gone by 0.5-1.2 mm', (-650, 50), margin, CONTRACTION_END_MM[1], CONTRACTION_END_MM[0]))
+    roll_span = k['join'] - PUPIL_RADIUS_REST_MM  # the margin's roll stays plain: folds start past its join
+    contraction = g.math('MULTIPLY', 'Contraction', (-500, 150), crest(g, 'Contraction crest', (-850, 150), g.math('MULTIPLY_ADD', 'turn · 280 + 4 wander', (-1200, 150), wander, 4.0, g.math('MULTIPLY', 'turn · 280', (-1400, 150), turn, CONTRACTION_FOLDS))),
+                         g.math('MULTIPLY', 'Off the roll, gone by 0.5-1.2 mm', (-650, 100), smooth(g, 'Past the roll', (-800, 0), margin, roll_span, 2 * roll_span), smooth(g, 'Gone by 0.5-1.2 mm', (-650, 50), margin, CONTRACTION_END_MM[1], CONTRACTION_END_MM[0])))
     ring = g.math('SUBTRACT', 'Furrow', (-850, -150), 1.0, crest(g, 'Ring crest', (-1000, -150), g.math('DIVIDE', 'margin / 0.2', (-1400, -150), margin, FURROW_PITCH_MM)))
     span = g.math('MULTIPLY', 'Furrow span', (-850, -300), smooth(g, 'In', (-1000, -260), margin, *FURROW_SPAN_MM[:2]), smooth(g, 'Out', (-1000, -360), margin, FURROW_SPAN_MM[3], FURROW_SPAN_MM[2]))
     furrow = g.math('MULTIPLY', 'Furrows', (-500, -150), ring, span)
@@ -959,8 +1021,22 @@ def build_materials(sclera_group, k):
     angle = g.math('ARCTAN2', 'Angle', (-650, 250), xyz.outputs['Y'], xyz.outputs['X'])
     u = g.math('FRACT', 'u', (-300, 250), g.math('MULTIPLY', '−angle / 2π', (-480, 250), angle, -1 / (2 * math.pi)))
     rest = g.add('ShaderNodeAttribute', 'rest_radius_mm', (-650, 0), attribute_name='rest_radius_mm')
+    g.section('On the roll (iris.wesl rollAlbedo): the rest radius carried round from the join by arc, folded back at R0; rest frame')
+    tube = k['tube']
+    across = g.math('SUBTRACT', 'Off the roll centre', (-1150, -450), rest.outputs['Fac'], PUPIL_RADIUS_REST_MM + tube)
+    up = g.math('SUBTRACT', 'Above it', (-1150, -550), xyz.outputs['Z'], k['roll_z'])
+    turn = g.math('ARCTAN2', 'Turn past the join', (-800, -500),
+                  g.math('MULTIPLY_ADD', 'join × section', (-980, -450), up, ROLL_JOIN_COS, g.math('MULTIPLY', '−sin · across', (-1150, -350), across, -ROLL_JOIN_SIN)),
+                  g.math('MULTIPLY_ADD', 'join · section', (-980, -550), up, ROLL_JOIN_SIN, g.math('MULTIPLY', 'cos · across', (-1150, -650), across, ROLL_JOIN_COS)))
+    behind = g.math('LESS_THAN', 'Round the back', (-650, -600), turn, -0.5 * math.pi)
+    arc = g.math('MULTIPLY', 'Arc (mm)', (-500, -500), g.math('MULTIPLY_ADD', 'turn (+2π behind)', (-650, -500), behind, 2 * math.pi, turn), tube)
+    carried = g.math('MULTIPLY_ADD', 'join − arc · sin', (-350, -500), arc, -ROLL_JOIN_SIN, k['join'])
+    folded = g.math('MAXIMUM', 'Folded at R0', (-200, -450), carried, g.math('SUBTRACT', '2 R0 − r', (-350, -350), 2 * PUPIL_RADIUS_REST_MM, carried))
+    on_roll = g.math('LESS_THAN', 'Inward of the join', (-350, -650), rest.outputs['Fac'], k['join'])
+    radius = lerp(g, 'Texture radius', (-650, 0), rest.outputs['Fac'], folded, on_roll)
+    g.frame = None
     row = g.add('ShaderNodeMapRange', 'v', (-480, 0))
-    g.feed(row.inputs['Value'], rest.outputs['Fac'])
+    g.feed(row.inputs['Value'], radius)
     row.inputs['From Min'].default_value, row.inputs['From Max'].default_value = PUPIL_RADIUS_REST_MM, k['root']
     row.inputs['To Min'].default_value, row.inputs['To Max'].default_value = 1.0, 0.0
     uv = g.add('ShaderNodeCombineXYZ', 'Iris uv', (-150, 150))
@@ -970,30 +1046,14 @@ def build_materials(sclera_group, k):
     tex = g.add('ShaderNodeTexImage', 'polar_relief.png', (50, 150), image=image(IRIS_MAP), extension='REPEAT')
     g.feed(tex.inputs['Vector'], uv.outputs[0])
     height = g.math('MULTIPLY', 'Relief (mm)', (350, -100), g.math('SUBTRACT', 'Alpha − zero', (350, -250), tex.outputs['Alpha'], IRIS_RELIEF_ZERO / 255), IRIS_RELIEF_RANGE_MM)
-    g.section('Pupillary ruff (iris.wesl rollAlbedo): from 25° round the margin roll past its join, its edge beaded; rest frame')
-    tube = k['tube']
-    across = g.math('SUBTRACT', 'Off the roll centre', (-650, -450), rest.outputs['Fac'], PUPIL_RADIUS_REST_MM + tube)
-    up = g.math('SUBTRACT', 'Above it', (-650, -550), xyz.outputs['Z'], k['roll_z'])
-    turn = g.math('ARCTAN2', 'Turn past the join', (-300, -500),
-                  g.math('MULTIPLY_ADD', 'join × section', (-480, -450), up, ROLL_JOIN_COS, g.math('MULTIPLY', '−sin · across', (-650, -350), across, -ROLL_JOIN_SIN)),
-                  g.math('MULTIPLY_ADD', 'join · section', (-480, -550), up, ROLL_JOIN_SIN, g.math('MULTIPLY', 'cos · across', (-650, -650), across, ROLL_JOIN_COS)))
-    behind = g.math('LESS_THAN', 'Round the back', (-150, -600), turn, -0.5 * math.pi)
-    arc = g.math('MULTIPLY', 'Arc (mm)', (0, -500), g.math('MULTIPLY_ADD', 'turn (+2π behind)', (-150, -500), behind, 2 * math.pi, turn), tube)
-    bead_turn = g.math('MULTIPLY', 'Bead turn', (-480, -800), angle, PUPIL_RUFF_BEADS / (2 * math.pi))
-    bead_at = g.math('MULTIPLY_ADD', 'Across the bead', (-150, -750), g.math('FRACT', 'fract', (-300, -750), bead_turn), 2.0, -1.0)
-    reach = g.math('MULTIPLY_ADD', 'Reach', (-150, -900), white_noise(g, 'Bead hash', (-300, -900), g.math('ADD', 'bead + 70', (-480, -900), g.math('FLOOR', 'Bead', (-650, -900), bead_turn), 0.5 * PUPIL_RUFF_BEADS), 3.0), 0.5, 0.5)
-    bead = g.math('MULTIPLY', 'Bead', (0, -800), g.math('SUBTRACT', '1 − across²', (-50, -700), 1.0, g.math('POWER', 'across²', (-100, -650), bead_at, 2.0)), reach)
-    onset = g.math('MULTIPLY_ADD', 'Past the onset (mm)', (150, -600), bead, math.radians(PUPIL_RUFF_BEAD_DEG) * tube, g.math('SUBTRACT', 'arc − onset', (150, -450), arc, math.radians(PUPIL_RUFF_ONSET_DEG) * tube))
-    on_roll = g.math('LESS_THAN', 'Inward of the join', (150, -800), rest.outputs['Fac'], k['join'])
-    ruff = g.math('MULTIPLY', 'Ruff', (350, -650), smooth(g, 'Feathered', (300, -500), onset, -PUPIL_RUFF_FEATHER_MM, PUPIL_RUFF_FEATHER_MM), on_roll)
     g.frame = None
     across_fibres = g.add('ShaderNodeTangent', 'Round the axis: across the radial fibres', (450, -250), direction_type='RADIAL', axis='Z')
-    bsdf = tissue_bsdf(g, 'Stroma', (700, 150), lerp(g, 'Stroma albedo', (500, 300), tex.outputs['Color'], PIGMENT_EPITHELIUM_ALBEDO, ruff),
+    bsdf = tissue_bsdf(g, 'Stroma', (700, 150), tex.outputs['Color'],
                        STROMA_ROUGHNESS, STROMA_INDEX / AQUEOUS_INDEX, 0.0, STROMA_ANISOTROPY, height, across_fibres.outputs[0])
     g.feed(surface, bsdf.outputs[0])
 
     retina_material()
-    iris_back_material()
+    iris_back_material(k)
     mat, g, surface = material('ciliary body (guess)')
     g.feed(surface, principled(g, 'ciliary body (guess)', (500, 0), CILIARY_ALBEDO, 0.6, STROMA_INDEX / AQUEOUS_INDEX).outputs[0])
 
@@ -1069,7 +1129,8 @@ def build(whole, section, marks, points):
             obj.matrix_parent_inverse = Matrix.Identity(4)
 
     k = remap_constants(bpy.data.objects['iris'])
-    group = dilation_group(k)
+    wrap_lip(k)
+    group = dilation_group(k, pupil_edge_ring())
     for name in ('iris', 'iris ·half'):
         modifier = bpy.data.objects[name].modifiers.new('Pupil dilation', 'NODES')
         modifier.node_group = group

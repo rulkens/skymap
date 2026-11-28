@@ -392,9 +392,10 @@ periods and contrast, in eye-frame mm; only the random values differ, and the br
   fibre frame and melt are point attributes `fibre_mm` and `melt`, worked out as `muscleFibreFrames.ts` and `tendonMelt.ts` do (on
   the subdivided mesh, kept at the cage's vertices); Blender only shades the melt, the tendon keeps its shape.
 - Trochlea and annulus of Zinn (`pulleyFragment.wesl`), the nerve's cut end (`nerveCutFragment.wesl`: fascicle cells F2 − F1 on
-  the plane across the nerve, axis from the globe centre to the cut's centroid), the iris front's pupillary ruff and beads and its
-  sheen across the radial fibres (`iris.wesl`, `irisFragment.wesl`), the iris back's folds and furrows over the rest radius
-  (`irisBackFragment.wesl`).
+  the plane across the nerve, axis from the globe centre to the cut's centroid), the iris front's photo wrapped round the margin's
+  roll to its waist and its sheen across the radial fibres (`iris.wesl`, `irisFragment.wesl`), the pupil's edge reaching in by
+  the photo's innermost ring (`pupilEdge`; the dilation group, from a baked 4096-sample reach image), the iris back's folds and
+  furrows over the rest radius, off the roll (`irisBackFragment.wesl`).
 
 **Deliberately different (physical where the browser is fast).**
 

@@ -69,17 +69,17 @@ const MATERIAL_TWINS: ReadonlyArray<
   [
     `${SHADERS}iris.wesl`,
     [
-      ['PIGMENT_EPITHELIUM_ALBEDO', 'PUPIL_RUFF_ALBEDO'],
-      ['PUPIL_RUFF_ONSET_DEG', 'PUPIL_RUFF_ONSET_TURN'],
-      ['PUPIL_RUFF_BEAD_DEG', 'PUPIL_RUFF_BEAD_TURN'],
-      'PUPIL_RUFF_FEATHER_MM',
-      'PUPIL_RUFF_BEADS',
+      'PUPIL_EDGE_COLUMNS',
+      'PUPIL_EDGE_LUMINANCE_MEAN',
+      'PUPIL_EDGE_LUMINANCE_SPAN',
+      'LUMINANCE_WEIGHTS',
     ],
   ],
-  [`${SHADERS}optics.wesl`, ['ROLL_JOIN_SIN']],
+  [`${SHADERS}optics.wesl`, ['ROLL_JOIN_SIN', 'PUPIL_EDGE_REACH_MM']],
   [
     `${SHADERS}irisBackFragment.wesl`,
     [
+      'PIGMENT_EPITHELIUM_ALBEDO',
       'STRUCTURAL_FOLDS',
       'STRUCTURAL_HEIGHT_MM',
       'STRUCTURAL_SPREAD',
@@ -125,15 +125,7 @@ const MATERIAL_TWINS: ReadonlyArray<
   ],
   [
     'src/layers/eye/globe/utils/mesh/tendonMelt.ts',
-    [
-      'FUSION_MM',
-      'EDGE_TENDON_MM',
-      'SIDE_FROM',
-      'GAP_MM',
-      'GAP_BIN_MM',
-      'COLUMNS',
-      'REACH_MM',
-    ],
+    ['FUSION_MM', 'EDGE_TENDON_MM', 'SIDE_FROM', 'GAP_MM', 'GAP_BIN_MM', 'COLUMNS', 'REACH_MM'],
   ],
   [
     `${SHADERS}pulleyFragment.wesl`,
