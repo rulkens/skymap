@@ -99,7 +99,7 @@ describe('computeScaleInfo', () => {
       targetPx: TARGET_PX,
     });
     expect(ground).not.toBeNull();
-    expect(ground!.label).toBe('154 m');
+    expect(ground!.label).toBe('200 m');
 
     const centre = computeScaleInfo({
       cam: { distance: earthRadiusMpc * 1.00015, fovYRad: FOV },
@@ -108,5 +108,21 @@ describe('computeScaleInfo', () => {
     });
     expect(centre).not.toBeNull();
     expect(centre!.label).not.toBe(ground!.label);
+  });
+
+  it('rounds in the unit the label reads in, down to µm', () => {
+    // 0.45 mm from the fovea: desired ≈ 150 / (720 / (2 · 0.45 mm · tan 30°)) ≈ 108 µm → 100 µm.
+    const fovea = computeScaleInfo({
+      cam: { distance: 0.45e-3 * SCALE_UNITS.M_TO_MPC, fovYRad: FOV },
+      canvasSize: CANVAS,
+      targetPx: TARGET_PX,
+    });
+    expect(fovea).toEqual({ label: '100 µm', widthPx: 139 });
+    const eye = computeScaleInfo({
+      cam: { distance: 60e-3 * SCALE_UNITS.M_TO_MPC, fovYRad: FOV },
+      canvasSize: CANVAS,
+      targetPx: TARGET_PX,
+    });
+    expect(eye!.label).toBe('10.0 mm');
   });
 });

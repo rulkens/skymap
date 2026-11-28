@@ -38,5 +38,13 @@ describe('formatDistance', () => {
   it('switches to a bare metres value below 1 km (ground level)', () => {
     expect(formatDistance(0.5 * SCALE_UNITS.KM_TO_MPC)).toBe('500 m');
     expect(formatDistance(0.999 * SCALE_UNITS.KM_TO_MPC)).toBe('999 m');
+    expect(formatDistance(SCALE_UNITS.M_TO_MPC)).toBe('1.00 m');
+  });
+  it('switches to mm below 1 m and to µm below 1 mm (anatomy)', () => {
+    expect(formatDistance(0.5 * SCALE_UNITS.M_TO_MPC)).toBe('500 mm');
+    expect(formatDistance(2e-3 * SCALE_UNITS.M_TO_MPC)).toBe('2.00 mm');
+    expect(formatDistance(1e-3 * SCALE_UNITS.M_TO_MPC)).toBe('1.00 mm');
+    expect(formatDistance(50e-6 * SCALE_UNITS.M_TO_MPC)).toBe('50.0 µm');
+    expect(formatDistance(0.5e-6 * SCALE_UNITS.M_TO_MPC)).toBe('0.5 µm');
   });
 });

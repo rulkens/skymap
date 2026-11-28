@@ -32,15 +32,17 @@
  * (empty space, galaxy, structure).
  *
  * Given a `targetPx` (the rough pixel width we'd like the legend to
- * occupy — currently 150 px), we want to render a "nice" round number
- * of Mpc that fits within that target:
+ * occupy), we render a "nice" round number in the unit the label reads
+ * in, which fits within that target:
  *
- *     desiredMpc = targetPx / pxPerMpc
- *     niceMpc    = niceRound(desiredMpc)         // {1, 2, 5} × 10^k
- *     widthPx    = niceMpc · pxPerMpc            // ≤ targetPx
+ *     rung    = distanceRung(targetPx / pxPerMpc)  // e.g. 229.9 m
+ *     nice    = niceRound(rung.value)              // {1, 2, 5} × 10^k: 200
+ *     widthPx = targetPx · nice / rung.value       // ≤ targetPx
  *
- * `niceRound` rounds *down* (rather than to nearest) so the rendered bar
- * always fits inside `targetPx` rather than overflowing it.
+ * Rounding in the rung's unit, not in Mpc: the parsec family steps by
+ * powers of 1000 so the two agree there, but an Mpc-round length is
+ * 154 m or 309 µm once restated in SI units.  `niceRound` rounds *down*
+ * so the rendered bar always fits inside `targetPx`.
  *
  * ### CSS pixels vs. backing-store pixels
  *
@@ -63,7 +65,8 @@
  *     emit garbage.
  */
 
-import { formatDistance } from '../../../utils/format/formatDistance';
+import { distanceRung } from '../../../utils/format/distanceRung';
+import { formatDistanceRung } from '../../../utils/format/formatDistanceRung';
 import { niceRound } from '../../../utils/math/niceRound';
 import type { ScaleInfo } from '../../../@types/engine/ScaleInfo';
 import type { ScaleBarCamera } from '../../../@types/camera/orbitCamera/ScaleBarCamera';
@@ -98,12 +101,11 @@ export function computeScaleInfo({
   const pxPerMpc = viewportCssHeight / (2 * cam.distance * Math.tan(cam.fovYRad / 2));
   if (!isFinite(pxPerMpc) || pxPerMpc <= 0) return null;
 
-  const desiredMpc = targetPx / pxPerMpc;
-  const niceMpc = niceRound(desiredMpc);
-  const widthPx = niceMpc * pxPerMpc;
+  const rung = distanceRung(targetPx / pxPerMpc);
+  const nice = niceRound(rung.value);
 
   return {
-    label: formatDistance(niceMpc),
-    widthPx: Math.round(widthPx),
+    label: formatDistanceRung({ ...rung, value: nice }),
+    widthPx: Math.round((targetPx * nice) / rung.value),
   };
 }
