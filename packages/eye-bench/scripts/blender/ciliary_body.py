@@ -26,29 +26,32 @@ KNEE_TILT_DEG = 50  # [M] pars plana then 3.8 mm to the ora: 3.5 nasal, 4 tempor
 # where UBM measures 0.7-0.8 mm at 1 mm behind the spur [S: Clin Ophthalmol 2021] [M].
 PROCESS_COUNT = 74  # major processes 67-83 [S: IOVS], 70-80 [S: Duane]; about as many minor ones [S: IOVS]
 COLUMNS_PER_PROCESS = 6  # crest, right flank, valley, minor crest, valley, next one's left flank
-LENGTH_MM = (1.3, 2.0)  # major processes 1.2-1.8 mm [S: IOVS], the pars plicata 2 mm [S: Duane]
+LENGTH_MM = (1.2, 2.0)  # major processes 1.2-1.8 mm [S: IOVS], the pars plicata 2 mm [S: Duane]
 HEIGHT_MM = (0.7, 1.05)  # head height 0.8-1 mm [S: InTech 2012], "may reach 1 mm" [S: Duane]
-HEAD_START_MM = 0.25  # half the heads start up to this far behind the root, the rest at it [M]
+HEAD_START_MM = 0.5  # heads start anywhere up to this behind the root: staggered from behind [V: Moran CORE] [M]
 HEAD_RISE_MM = 0.2  # the blunt rounded head ("rounded beaks" [S: Duane]) reaches full height over this [M]
-BODY_SAG, TAIL_FROM = 0.15, 0.7  # a crest sinks a little over its body and tapers over its last 30% [M]
+BODY_SAG, TAIL_FROM = 0.15, 0.8  # a crest sinks a little over its body and ends blunt, tapering over its last 20% [M]
 FLANK_SHARE = 0.85  # flank vertices at this share of the crest: a broad rounded ridge after subdivision [M]
-# Flanks pushed out by this at full height and the valleys toward the minor crest: processes ~0.5 mm wide
-# [S: Duane], crowded, the valleys narrow [V: Moran CORE] [M].
-WIDTH_COLUMNS, VALLEY_SHIFT = (0.65, 1.0), 0.55
+# Flanks pushed out by this at full height, at most MAX_SPREAD: processes ~0.5 mm wide [S: Duane],
+# crowded, widths and gaps uneven [V: Moran CORE]. A valley floor keeps VALLEY_ROOM columns between
+# the flanks, its two valley columns and the minor crest at VALLEY_AT across it [M].
+WIDTH_COLUMNS, MAX_SPREAD, VALLEY_ROOM, VALLEY_AT = (0.5, 1.15), 1.35, 1.2, (0.3, 0.5, 0.7)
 LEAN_COLUMNS = 0.35  # a process's tail drifts round the eye by up to this [M]
-# The crest swells and sways along its length, "sausagelike" [S: Duane]: crest height x (1 +- LUMP), shifted
-# +- WOBBLE columns, each a wave of its own length and phase [M].
-LUMP, WOBBLE, WAVE_MM = 0.2, 0.3, (0.35, 0.7)
+JITTER_COLUMNS = 0.6  # each process sits off its even angle by up to this (6 columns a pitch), even again at the ora [M]
+# The crest swells and sways along its length, "sausagelike" [S: Duane], beaded [V: Moran CORE]: crest
+# height x (1 +- LUMP), width x (1 +- SWELL), shifted +- WOBBLE columns (one ~0.08 mm), each a wave of
+# its own length and phase, at least four cage rows long [M].
+LUMP, SWELL, WOBBLE, WAVE_MM = 0.2, 0.3, 0.7, (0.4, 0.8)
 FORKED = 0.25  # share whose tail splits in two ("minor plicae at the ends of the ridges" [S: Duane]) [M]
 JOINED, JOIN_SHARE, JOIN_MM = 0.15, 0.45, 0.5  # neighbours joined at their heads [S: Duane], how high, how far [M]
 GIANT, GIANT_SCALE = 3, (1.25, 1.4, 1.1)  # giant processes, nasal horizontal meridian (+x) [S: Duane]: h, w, length [M]
 MINOR = 0.85  # valleys holding a minor process [S: IOVS, ~equal numbers]
 MINOR_START_MM = (0.7, 1.2)  # in the plicata's back part ("posterior third" [S: Duane]) [M]
 MINOR_LENGTH_MM = (0.5, 1.0)  # [S: IOVS]
-MINOR_HEIGHT_MM = (0.25, 0.4)  # [M]
-# Cage rows behind the root: dense over the heads, then ~0.8 mm over the flat pars plana (its striae are
-# the shader's: ridges a few um high, too low for geometry).
-PLICATA_ROWS_MM = (0.0, 0.06, 0.15, 0.27, 0.4, 0.55, 0.72, 0.9, 1.1, 1.3, 1.5, 1.7, 1.9, 2.1, 2.35, 2.6)
+MINOR_HEIGHT_MM = (0.3, 0.5)  # lumpy like the majors, by LUMP x 1.5 [M]
+# Cage rows behind the root: dense over the heads, 0.1 mm over the bodies (the beading's waves), then
+# ~0.8 mm over the flat pars plana (its striae are the shader's: ridges a few um high, too low for geometry).
+PLICATA_ROWS_MM = (0.0, 0.06, 0.15, 0.27, *np.round(np.arange(0.4, 2.15, 0.1), 2), 2.35, 2.6)
 PLANA_ROW_MM = 0.8
 SUBDIV_LEVELS, RENDER_LEVELS = 1, 2
 
@@ -112,39 +115,48 @@ def cage_heights(stations, rng):
     height = rng.uniform(*HEIGHT_MM, n) * scale[:, 0]
     width = rng.uniform(*WIDTH_COLUMNS, n) * scale[:, 1]
     length = rng.uniform(*LENGTH_MM, n) * scale[:, 2]
-    start = rng.uniform(0, HEAD_START_MM, n) * (rng.random(n) < 0.5)
+    start = rng.uniform(0, HEAD_START_MM, n)
     lean = rng.uniform(-LEAN_COLUMNS, LEAN_COLUMNS, n)
+    jitter = rng.uniform(-JITTER_COLUMNS, JITTER_COLUMNS, n)
     forked, joined, minor = rng.random(n) < FORKED, rng.random(n) < JOINED, rng.random(n) < MINOR
     minor_start, minor_length = rng.uniform(*MINOR_START_MM, n), rng.uniform(*MINOR_LENGTH_MM, n)
     minor_height = rng.uniform(*MINOR_HEIGHT_MM, n)
-    wave = np.sin(2 * np.pi * stations[:, None, None] / rng.uniform(*WAVE_MM, (4, n)) + rng.uniform(0, 2 * np.pi, (4, n)))
+    wave = np.sin(2 * np.pi * stations[:, None, None] / rng.uniform(*WAVE_MM, (6, n)) + rng.uniform(0, 2 * np.pi, (6, n)))
     lump, wobble = 1 + LUMP * (0.6 * wave[:, 0] + 0.4 * wave[:, 1]), WOBBLE * (0.6 * wave[:, 2] + 0.4 * wave[:, 3])
+    swell = 1 + SWELL * wave[:, 4]
     crest = np.array([process_height(stations, start[k], length[k], height[k]) for k in range(n)]).T * lump
     crest[0] = 0  # the root ring stays on the iris root
     u = np.clip((stations[:, None] - start) / length, 0, 1)
     fork = forked * smoothstep(0.45, 0.7, u)
     unlean = 1 - smoothstep(PLICATA_MM + 0.4, stations[-1] - 0.5, stations)[:, None]  # columns even again at the ora
-    drift = lean * u * unlean + wobble * (crest > 0)
+    drift = (lean * u + jitter) * unlean + wobble * (crest > 0)
     c0 = COLUMNS_PER_PROCESS * np.arange(n)
     h[:, c0] = crest * (1 - 0.45 * fork)
-    for side in (1, -1):  # the flanks: lower, pushed out (full width once half grown), the crest's height where forked
-        c = (c0 + side) % cols
-        h[:, c] = crest * (FLANK_SHARE + (1 - FLANK_SHARE) * fork)
-        shift[:, c] = side * np.minimum(width * np.minimum(1, 2 * crest / height) + 0.25 * fork, 0.8 + VALLEY_SHIFT)
-    # The whole pitch drifts, the valleys between two processes partly with each, so no flank crosses a valley.
-    for j, own in ((-1, 1.0), (0, 1.0), (1, 1.0), (2, 0.75), (3, 0.5), (4, 0.25)):
-        shift[:, (c0 + j) % cols] += own * drift + (1 - own) * np.roll(drift, -1, axis=1)
-    plicata = 1 - smoothstep(PLICATA_MM, PLICATA_MM + 0.6, stations)[:, None]
-    shift[:, c0 + 2] += VALLEY_SHIFT * plicata
-    shift[:, c0 + 4] -= VALLEY_SHIFT * plicata
+    for side in (1, -1):  # the flanks: lower, the crest's height where forked
+        h[:, (c0 + side) % cols] = crest * (FLANK_SHARE + (1 - FLANK_SHARE) * fork)
+    # Flanks pushed out (full width once half grown). Where two neighbours drift together the facing
+    # flanks give way, so the valley between keeps VALLEY_ROOM; its columns then sit across it.
+    spread = np.minimum(width * swell * np.minimum(1, 2 * crest / height) + 0.25 * fork, MAX_SPREAD)
+    room = 4 + np.roll(drift, -1, axis=1) - drift - spread - np.roll(spread, -1, axis=1)
+    squeeze = np.maximum(0, VALLEY_ROOM - room) / 2
+    right, left = spread - squeeze, spread - np.roll(squeeze, 1, axis=1)
+    shift[:, c0] = drift
+    shift[:, c0 + 1] = drift + right
+    shift[:, (c0 - 1) % cols] = drift - left
+    near_flank, far_flank = 1 + drift + right, 5 + np.roll(drift - left, -1, axis=1)
+    for j, across in zip((2, 3, 4), VALLEY_AT):
+        shift[:, c0 + j] = near_flank + across * (far_flank - near_flank) - j
     after = (stations[:, None] - start) < JOIN_MM
     join = JOIN_SHARE * np.minimum(crest, np.roll(crest, -1, axis=1)) * after * joined
     m = np.clip((stations[:, None] - minor_start) / minor_length, 0, 1)
     for c in (c0 + 2, c0 + 3, c0 + 4):
         h[:, c] = np.maximum(h[:, c], join)
-    h[:, c0 + 3] += minor * minor_height * np.sin(np.pi * m)
+    h[:, c0 + 3] += minor * minor_height * np.sin(np.pi * m) * (1 + 1.5 * LUMP * wave[:, 5])
+    gap = np.diff(np.c_[shift, shift[:, :1]] + np.arange(cols + 1), axis=1).min()
     print(f'{NAME}: {n} major processes, {int(minor.sum())} minor, {int(forked.sum())} forked, {int(joined.sum())} joined at the head, '
-          f'giant at {np.round(crest_deg[nasal], 1).tolist()} deg; heights {height.min():.2f}-{height.max():.2f} mm, lengths {length.min():.2f}-{length.max():.2f} mm')
+          f'giant at {np.round(crest_deg[nasal], 1).tolist()} deg; heights {height.min():.2f}-{height.max():.2f} mm, lengths {length.min():.2f}-{length.max():.2f} mm; '
+          f'closest neighbouring columns {gap:.2f} column apart')
+    assert gap > 0.1, 'columns cross: a flank overruns a valley'
     return h, shift
 
 

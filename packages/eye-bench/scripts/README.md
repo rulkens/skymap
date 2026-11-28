@@ -317,7 +317,8 @@ $P -I $S/tissueMapProofs.py data/raw/eye/tissue $R/renders/whole_de98.png.profil
 ```
 
 - Shapes: the profiles `whole_eye.py` writes beside its render (the arrays its meshes are built from), so re-run
-  this after every model build; the limbus ring and the ciliary line come from the GLB (`eyeGlbSection.py`).
+  this after every model build; the limbus ring comes from the GLB (`eyeGlbSection.py`), the ciliary line from the
+  profiles' `ciliary` floor (the processes stand on it; their insides come from the mesh's back faces through a cut).
 - Layers the model does not have (retina, choroid, the sclera's inner face, lens nucleus, zonule): `tissueAnatomy.py`,
   each table with its source. Behind the ora the sclera takes whatever the model's wall leaves after choroid and retina.
 - Channels and tissue ids: the PNG's sidecar `tissue-map.json`. R is never filtered; alpha is data, decode
@@ -409,7 +410,10 @@ periods and contrast, in eye-frame mm; only the random values differ, and the br
   full-strength bump (the browser tilts by 0.3 of it and adds parallax); its texture row is the rest radius stored before the move.
 - The sclera scatters (Christensen-Burley, radius = Bashkatov's diffusion length per channel) instead of the browser's analytic
   terminator blur; the cornea and sclera are one object, `outer shell`: one subdivision surface in two material slots, so scattering and
-  shading run through the limbus (two objects drew a dark ring there). The ciliary body is plain dark diffuse.
+  shading run through the limbus (two objects drew a dark ring there).
+- The ciliary body's processes are geometry (`ciliary_body.py`), its material the twin of `ciliaryFragment.wesl` on the uv (height
+  above the floor, mm behind the root); Blender's white noise stands in for the per-process hash, and a cut process shows no section
+  (the browser paints the back faces as one).
 - The iris front and back keep the index against the aqueous they meet (1.40 / 1.336), where the browser's mesh views give the
   stroma and pigment the reflectance of tissue in air (F0 0.02, 0.03); the lens stays clear glass, no scattering body.
 - Light: the HDRIs only. The bench's analytic windows (`env=analytic`) are not modelled; such a link falls back to `studio_small_09`.

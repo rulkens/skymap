@@ -16,6 +16,7 @@ import package::eye::tissue::shadeTissue;
 import package::eye::tissue::tissueRelief;
 import package::eye::tissue::valueNoise3;
 import package::lib::math::TAU;
+import package::lib::util::hash21Hq;
 
 // Set per pipeline (`createCiliaryDraw`): the ora serrata's z (`oraSerrataZMm`), mm.
 override ORA_Z_MM: f32 = -9.0;
@@ -28,27 +29,31 @@ const HEAD_HEIGHT_MM: f32 = 0.9;
 // [S: Seibold 2015]. Flanks: the clear layer thinner over the pigmented one. Valleys of Kuhnt and the
 // pars plana: the pigmented epithelium bare, the plana paler than the band at the ora [S: Duane].
 // Values [M].
-const CREST_ALBEDO = vec3<f32>(0.3, 0.21, 0.185);
+const CREST_ALBEDO = vec3<f32>(0.3, 0.225, 0.205);
 const FLANK_ALBEDO = vec3<f32>(0.09, 0.055, 0.042);
 const VALLEY_ALBEDO = vec3<f32>(0.03, 0.02, 0.015);
 const PLANA_ALBEDO = vec3<f32>(0.05, 0.031, 0.021);
 // The dark band at the ora, 1.5-2 mm wide [S: Duane]. The pars plana's striae, pigmented ridges
 // continuing the valleys [S: Duane], one per major process (ciliary_body.py `PROCESS_COUNT`, its
-// valleys back on their even angles over the pars plana): width, darkening, patchiness cells [M].
+// valleys back on their even angles over the pars plana): width, darkening, wander in pitches [M].
 const ORA_BAND_MM: f32 = 1.75;
 const PROCESS_COUNT: f32 = 74.0;
 const STRIA_WIDTH_MM: f32 = 0.05;
 const STRIA_DARKENING: f32 = 0.35;
-const STRIA_CELL_MM: f32 = 0.4;
 const STRIA_WANDER: f32 = 0.4;
-// Crests' pallor wanders by this share over cells about a process wide, so neighbours differ, and
-// slower across the eye: patchy pigment loss, "variations in all measurements" [S: InTech 2012] [M].
-const PALLOR_SPREAD = vec2<f32>(0.3, 0.2);
-const PALLOR_CELL_MM = vec2<f32>(0.45, 2.5);
+// One blotch field (cells about a process wide) serves both regions: the striae's wander and
+// patchiness on the pars plana, the crests' pallor on the plicata. Pigment loss is patchy, and
+// whole processes differ, "variations in all measurements" [S: InTech 2012]: crest albedo x
+// (1 +- PROCESS_TONE) per process, x (1 +- PALLOR) per blotch [M].
+const BLOTCH_CELL_MM: f32 = 0.45;
+const PALLOR: f32 = 0.3;
+const PROCESS_TONE: f32 = 0.35;
 // The processes' knobbly surface, "fine rugation", "knobby or warty" with age [S: Duane]: lobes of
-// 0.1-0.2 mm in photographs [V: Moran CORE], two octaves of relief, sizes and heights [M].
-const LOBE_CELL_MM = vec2<f32>(0.16, 0.055);
-const LOBE_HEIGHT_MM = vec2<f32>(0.045, 0.015);
+// 0.1-0.2 mm in photographs [V: Moran CORE], one octave of relief, size and height [M]. Lobe tops
+// are paler than the creases between them, by BEAD_CONTRAST over the lobe's range [V: Moran CORE].
+const LOBE_CELL_MM: f32 = 0.09;
+const LOBE_HEIGHT_MM: f32 = 0.035;
+const BEAD_CONTRAST: f32 = 0.5;
 // A valley floor between tall neighbours sees this share of the room [M].
 const VALLEY_LIGHT: f32 = 0.55;
 // Water on tissue reflects 2% head on [S: Fresnel, n 1.33]; the lobes blur it [M].
@@ -64,6 +69,15 @@ const STROMA_CELL_MM: f32 = 0.04;
 const RIM_MM: f32 = 0.03;
 const RIM_TONE: f32 = 0.35;
 
+// A value per process in [0, 1], `around` its angle in process pitches (crests near whole numbers):
+// one hash per process, blended across the valley between two, so no step shows on a flank.
+fn processTone(around: f32) -> f32 {
+  let process = floor(around);
+  let next = process + 1.0;
+  return mix(hash21Hq(vec2<f32>(process - PROCESS_COUNT * floor(process / PROCESS_COUNT), 3.0)),
+    hash21Hq(vec2<f32>(next - PROCESS_COUNT * floor(next / PROCESS_COUNT), 3.0)), smoothstep(0.0, 1.0, around - process));
+}
+
 @fragment
 fn fs(in: EyeCiliaryVertexOut, @builtin(front_facing) intoEye: bool) -> @location(0) vec4<f32> {
   if (cutAway(in.positionMm, in.clip.xy)) {
@@ -78,18 +92,17 @@ fn fs(in: EyeCiliaryVertexOut, @builtin(front_facing) intoEye: bool) -> @locatio
   let crest = smoothstep(0.01, 0.12, stand) * plicata;
 
   let footprintMm = length(abs(dpdxFine(point)) + abs(dpdyFine(point)));
-  let lobe = valueNoise3(point / LOBE_CELL_MM.x);
-  let grain = valueNoise3(point / LOBE_CELL_MM.y + 17.0);
+  let lobe = valueNoise3(point / LOBE_CELL_MM);
+  let blotch = valueNoise3(point / BLOTCH_CELL_MM + 31.0);
   let knobbly = smoothstep(0.0, 0.4, stand) * plicata * select(0.0, 1.0, intoEye);
-  let reliefMm = knobbly * (LOBE_HEIGHT_MM.x * lobe * lobe * detailFade(LOBE_CELL_MM.x, footprintMm)
-    + LOBE_HEIGHT_MM.y * grain * detailFade(LOBE_CELL_MM.y, footprintMm));
+  let reliefMm = knobbly * LOBE_HEIGHT_MM * lobe * lobe * detailFade(LOBE_CELL_MM, footprintMm);
   let relief = tissueRelief(point, normal, reliefMm);
   let spread = length(fwidth(relief));
   let pitchMm = TAU * length(point.xy) / PROCESS_COUNT;
-  let striaAt = atan2(point.y, point.x) / TAU * PROCESS_COUNT + STRIA_WANDER * (valueNoise3(point / STRIA_CELL_MM) - 0.5);
-  let offValleyMm = abs(fract(striaAt) - 0.5) * pitchMm;
+  let around = atan2(point.y, point.x) / TAU * PROCESS_COUNT;
+  let offValleyMm = abs(fract(around + STRIA_WANDER * (blotch - 0.5)) - 0.5) * pitchMm;
   let stria = (1.0 - smoothstep(0.0, STRIA_WIDTH_MM, offValleyMm)) * detailFade(2.0 * STRIA_WIDTH_MM, footprintMm)
-    * valueNoise3(point / STRIA_CELL_MM + 31.0);
+    * blotch;
 
   let plane = eye.clipPlane;
   let behindPlaneMm = plane.w - dot(plane.xyz, point);
@@ -104,10 +117,10 @@ fn fs(in: EyeCiliaryVertexOut, @builtin(front_facing) intoEye: bool) -> @locatio
   }
 
   let fromOraMm = point.z - ORA_Z_MM;
-  let pallor = (1.0 + PALLOR_SPREAD.x * (2.0 * valueNoise3(point / PALLOR_CELL_MM.x + 5.0) - 1.0))
-    * (1.0 + PALLOR_SPREAD.y * (2.0 * valueNoise3(point / PALLOR_CELL_MM.y + 9.0) - 1.0));
+  let pallor = (1.0 + PROCESS_TONE * (2.0 * processTone(around) - 1.0)) * (1.0 + PALLOR * (2.0 * blotch - 1.0))
+    * (1.0 + BEAD_CONTRAST * (lobe - 0.5));
   let side = mix(VALLEY_ALBEDO, FLANK_ALBEDO, smoothstep(0.0, 0.35, stand));
-  let processes = mix(side, CREST_ALBEDO * pallor * (0.8 + 0.4 * lobe), crest);
+  let processes = mix(side, CREST_ALBEDO * pallor, crest);
   let plana = mix(ORA_ALBEDO, PLANA_ALBEDO, smoothstep(0.0, ORA_BAND_MM, fromOraMm))
     * (1.0 - STRIA_DARKENING * stria * smoothstep(0.3, 1.0, fromOraMm));
   let light = mix(1.0, mix(VALLEY_LIGHT, 1.0, smoothstep(0.0, 0.25, stand)), plicata);
