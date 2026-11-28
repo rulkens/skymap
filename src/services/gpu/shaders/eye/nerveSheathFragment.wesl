@@ -6,10 +6,14 @@
 // position: u = angle round a straight axis inside the nerve / 2 pi + 0.5, v from t - rho, the
 // distance along that axis less the distance off it, so it runs on over the foot onto the globe.
 // Up the nerve the tear film's sheen gives way to the dura's matte, ramped by the distance from
-// the globe centre, so the foot shows no seam.
+// the globe centre, so the foot shows no seam. Its far end fades by the distance to the nerve's
+// cut end (clip.wesl `endFaded`, `nerveEndMm`).
 
+import package::eye::clip::backHidden;
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
+import package::eye::clip::endFaded;
+import package::eye::clip::nerveEndMm;
 import package::eye::io::eye;
 import package::eye::io::EyeOccludedVertexOut;
 import package::eye::iris::irisSampler;
@@ -42,6 +46,10 @@ override SHEATH_RELIEF_RANGE_MM: f32 = 0.06;
 override SHEATH_DRY_FROM_MM: f32 = 12.7;
 override SHEATH_DRY_TO_MM: f32 = 15.0;
 override DURA_BLUR: f32 = 0.2;
+// The nerve's cut end (`nerveEndConstants`), eye mm.
+override NERVE_CUT_X: f32 = 0.0;
+override NERVE_CUT_Y: f32 = 0.0;
+override NERVE_CUT_Z: f32 = -40.0;
 
 fn sheathMapUv(point: vec3<f32>) -> vec2<f32> {
   let axis = vec3<f32>(SHEATH_AXIS_X, SHEATH_AXIS_Y, SHEATH_AXIS_Z);
@@ -60,11 +68,12 @@ fn seamless(slope: f32, slopeTurned: f32) -> f32 {
 }
 
 @fragment
-fn fs(in: EyeOccludedVertexOut) -> @location(0) vec4<f32> {
-  if (cutAway(in.positionMm, in.clip.xy)) {
+fn fs(in: EyeOccludedVertexOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+  let nerveEnd = nerveEndMm(in.positionMm, vec3<f32>(NERVE_CUT_X, NERVE_CUT_Y, NERVE_CUT_Z));
+  if (cutAway(in.positionMm, in.clip.xy) || endFaded(nerveEnd, in.clip.xy) || backHidden(nerveEnd, front)) {
     discard;
   }
-  let normal = cutBevel(in.positionMm, normalize(in.normal));
+  let normal = cutBevel(in.positionMm, select(-normalize(in.normal), normalize(in.normal), front));
   let view = normalize(in.positionMm - eye.cameraPosMm);
   let uv = sheathMapUv(in.positionMm);
   let turned = fract(uv.x + 0.5);

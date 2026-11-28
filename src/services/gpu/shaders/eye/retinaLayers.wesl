@@ -3,13 +3,6 @@
 // either side of it, so one two-sided draw shows the solid's outside and, through a cut, the band
 // the cut plane passes through; the scan says how milky each point of its band is.
 
-import package::eye::retina::DEOXY_B;
-import package::eye::retina::DEOXY_G;
-import package::eye::retina::DEOXY_R;
-import package::eye::retina::OXY_B;
-import package::eye::retina::OXY_G;
-import package::eye::retina::OXY_R;
-
 // Band colours where the scan is brightest, linear, from `EYE_RETINA_OCT_BANDS`.
 override BAND_0_R: f32 = 0.5;
 override BAND_0_G: f32 = 0.5;
@@ -58,13 +51,10 @@ override WALL_CENTRE_Z_MM: f32 = 0.0;
 // OCTA saturates, so a capillary's share overstates its blood: the blood column through a slab is
 // the share to FLOW_GAMMA times the column at share 1, the widest superficial vessel here (~100 um)
 // and a dense deep capillary tangle (~15 um) [M]; over this scan's median slab depths, 38 and 19
-// rows [S], a section's lumen share. Blood absorbs 25 /mm in green [S, oxy-Hb at 540-560 nm in
-// 150 g/L blood, Prahl, rounded], red and blue in the retina map's ratios, half oxygenated [M].
+// rows [S], a section's lumen share. Blood's absorption: retina.wesl `bloodTransmittance`.
 const FLOW_GAMMA: f32 = 2.2;
 const FULL_COLUMN_MM = vec2<f32>(0.1, 0.015);
 const SLAB_DEPTH_MM = vec2<f32>(0.119, 0.06);
-const BLOOD_GREEN_PER_MM: f32 = 25.0;
-const CAPILLARY_OXYGENATION: f32 = 0.5;
 
 // The code is log backscatter; FLAT_SCATTER stands in for its readings until the volume lands.
 const FLAT_SCATTER: f32 = 0.5;
@@ -155,12 +145,6 @@ fn capillaryColumnMm(texel: vec3<f32>, lod: f32) -> vec2<f32> {
   let lateralLod = max(lod - log2(SCAN_PX_MM / SCAN_ROW_MM), 0.0);
   let share = textureSampleLevel(flowMap, scanSampler, (texel.xy + 0.5) / size, lateralLod).rg;
   return pow(share, vec2<f32>(FLOW_GAMMA)) * FULL_COLUMN_MM;
-}
-
-// What blood lets through over `columnMm` of it, per channel.
-fn bloodTransmittance(columnMm: f32) -> vec3<f32> {
-  let relative = mix(vec3<f32>(DEOXY_R, DEOXY_G, DEOXY_B), vec3<f32>(OXY_R, OXY_G, OXY_B), CAPILLARY_OXYGENATION);
-  return exp(-BLOOD_GREEN_PER_MM * relative * columnMm);
 }
 
 // What the macular pigment lets through at `texel` over `passes` crossings of its layer.

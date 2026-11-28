@@ -2613,13 +2613,14 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
 
 ### Retina fundus photograph and relief (eye retina maps)
 
-<!-- attribution: id=eye-retina; keys=eye.retinaMaterial,eye.retinaRelief,eye.retinaDisc,eye.retinaOct -->
+<!-- attribution: id=eye-retina; keys=eye.retinaMaterial,eye.retinaRelief,eye.retinaDisc,eye.retinaOct,eye.foveaDetail -->
 
 - **What:** The retina material maps: albedo and vessels from the HRF database's
   healthy fundus image `03_h` with its expert vessel mask, FOV mask and disc
   centre; the relief's foveal pit and vessel ridges from OCTA-500 layer labels.
   The retina's OCT around the fovea: OCTA-500 subject 10334's 3 mm OCT volume
-  and its six layer labels (`GT_Layers`).
+  and its six layer labels (`GT_Layers`). The fovea's capillary net: traced from
+  the same subject's OCTA flow and its `GT_FAZ` outline.
 - **By:** HRF database, FAU Erlangen-Nürnberg (Budai et al. 2013; Odstrcilik
   et al. 2013); OCTA-500, Li M. et al. (IEEE Trans. Med. Imaging 2020).
 - **Licence:** To be ruled by the owner. The scripts README

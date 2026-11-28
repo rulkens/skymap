@@ -13,6 +13,7 @@ import {
   EYE_RETINA_PATCH_RADIUS_MM,
   EYE_RETINA_PATCH_RIM_TUCK_MM,
 } from '../../data/retinaOct/eyeRetinaPatchDisc.constants';
+import { FOVEA_DETAIL_BINDING } from '../../data/retinaOct/foveaDetailBinding.constant';
 import { loadRetinaOctFlow } from '../../load/loadRetinaOctFlow';
 import { loadRetinaOctVolume } from '../../load/loadRetinaOctVolume';
 import { drawEyeMesh } from '../../utils/drawEyeMesh';
@@ -35,6 +36,7 @@ export function createRetinaLayersDraw({
   geometry,
   retinaMaterial,
   retinaOct,
+  foveaDetail,
   pipeline,
   uploadMesh,
 }: EyeSubLayerContext): EyeSubLayerDraw {
@@ -78,6 +80,7 @@ export function createRetinaLayersDraw({
       { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension: '3d' } },
       { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
       { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+      { binding: FOVEA_DETAIL_BINDING, visibility: GPUShaderStage.FRAGMENT, texture: {} },
     ],
   });
   const sampler = device.createSampler({
@@ -104,6 +107,7 @@ export function createRetinaLayersDraw({
     }),
   };
   const bound = { ...standIns };
+  let boundDetail = foveaDetail.texture();
   const scanGroupOf = (): GPUBindGroup =>
     device.createBindGroup({
       label: 'eye-retina-oct-group',
@@ -112,6 +116,7 @@ export function createRetinaLayersDraw({
         { binding: 0, resource: bound.volume.createView({ dimension: '3d' }) },
         { binding: 1, resource: sampler },
         { binding: 2, resource: bound.flow.createView() },
+        { binding: FOVEA_DETAIL_BINDING, resource: boundDetail.createView() },
       ],
     });
   let scanGroup = scanGroupOf();
@@ -156,6 +161,10 @@ export function createRetinaLayersDraw({
   return {
     draw(pass) {
       loading ??= startLoading();
+      if (foveaDetail.texture() !== boundDetail) {
+        boundDetail = foveaDetail.texture();
+        scanGroup = scanGroupOf();
+      }
       pass.setBindGroup(1, scanGroup);
       pass.setVertexBuffer(2, bandBuffer);
       drawEyeMesh(pass, layersPipeline, mesh);

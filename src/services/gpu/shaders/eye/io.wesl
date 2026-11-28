@@ -6,6 +6,8 @@
 // Byte layout (uniform address space), 544 bytes, packed by `createEyeRenderer` (parity test):
 //   0..63    viewProj     (mat4x4<f32>, eye mm to clip)
 //   64..75   cameraPosMm  (vec3<f32>)
+//   76..79   endFadeMm    (f32: how far before their far ends the muscles, nerve and annulus
+//                          dissolve, mm; 0 none; clip.wesl `endFaded`)
 //   80..87   irisMargin   (vec2<f32>: the pupil margin's roll, a torus: its tube's centre z and radius)
 //   88..95   lensFront    (vec2<f32>: the lens front sphere's centre z and radius)
 //   96..111  pupil        (vec4<f32>: its radius at the iris, the iris root's radius, the remap
@@ -27,7 +29,7 @@
 struct EyeUniforms {
   viewProj: mat4x4<f32>,
   cameraPosMm: vec3<f32>,
-  _pad0: f32,
+  endFadeMm: f32,
   irisMargin: vec2<f32>,
   lensFront: vec2<f32>,
   pupil: vec4<f32>,
@@ -57,13 +59,15 @@ struct EyeCiliaryVertexOut {
 };
 
 // A fibrous part's varyings (vertexFibre.wesl): `fibre.xyz` as `muscleFibreFrames` writes it, `w`
-// the vertex's melt into the sclera (`tendonMelt`); `occlusion` as in EyeOccludedVertexOut.
+// the vertex's melt into the sclera (`tendonMelt`); `occlusion` as in EyeOccludedVertexOut;
+// `farEndMm` the mm along to the muscle's far end (`muscleFarEndMm`).
 struct EyeFibreVertexOut {
   @builtin(position) clip: vec4<f32>,
   @location(0) positionMm: vec3<f32>,
   @location(1) normal: vec3<f32>,
   @location(2) fibre: vec4<f32>,
   @location(3) occlusion: vec2<f32>,
+  @location(4) farEndMm: f32,
 };
 
 // An occluded part's varyings (vertexOccluded.wesl): `occlusion` is the baked ambient occlusion

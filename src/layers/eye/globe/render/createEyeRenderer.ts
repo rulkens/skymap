@@ -35,6 +35,10 @@ import {
   BLUE_NOISE_MASK_SLICES,
 } from '../../../../data/volume/blueNoiseMask';
 import { EYE_SUB_LAYERS } from '../data/eyeSubLayers.constant';
+import { EYE_END_FADE_MM } from '../data/eyeEndFadeMm.constant';
+import { createFoveaDetailSlot } from '../load/createFoveaDetailSlot';
+import { isCut } from '../utils/cutFace/isCut';
+import { nerveEndConstants } from '../utils/mesh/nerveEndConstants';
 import { EYE_CUT_EDGES } from '../data/cutFace/eyeCutEdges.constant';
 import { EYE_TISSUES } from '../data/cutFace/eyeTissues.constant';
 import { environmentIrradianceTerms } from '../utils/environmentIrradianceTerms';
@@ -55,6 +59,7 @@ import { drawEyeMesh } from '../utils/drawEyeMesh';
 
 const UNIFORM_BYTES = 544;
 const CAMERA_POS_OFFSET_FLOATS = 16;
+const END_FADE_OFFSET_FLOATS = 19;
 const IRIS_MARGIN_OFFSET_FLOATS = 20;
 const LENS_FRONT_OFFSET_FLOATS = 22;
 const PUPIL_OFFSET_FLOATS = 24;
@@ -166,6 +171,14 @@ export function createEyeRenderer(
               },
             ]
           : []),
+        ...(variant.farEnd
+          ? [
+              {
+                arrayStride: F32_BYTES,
+                attributes: [{ shaderLocation: 5, offset: 0, format: 'float32' as const }],
+              },
+            ]
+          : []),
       ],
     },
     fragment: {
@@ -206,6 +219,7 @@ export function createEyeRenderer(
     ],
     indexCount: part.indices.length,
   });
+  const foveaDetail = createFoveaDetailSlot(device);
   const subLayers = EYE_SUB_LAYERS.map((row) => ({
     id: row.id,
     draw: SUB_LAYER_FACTORIES[row.id]({
@@ -213,6 +227,7 @@ export function createEyeRenderer(
       geometry,
       retinaMaterial,
       retinaOct,
+      foveaDetail,
       nerveSheathChart,
       pipeline: pipelineFor,
       pipelineAsync: pipelineAsyncFor,
@@ -222,11 +237,13 @@ export function createEyeRenderer(
   // Every mesh is one open or closed shell, so with a cut its back faces are the inside; across the
   // limbus that inside is the clear cornea, blended (tissue id 1 is the cornea).
   const [scatterR, scatterG, scatterB] = EYE_TISSUES[1].albedo;
+  const nerveEnd = nerveEndConstants(geometry.opticNerve);
   const innerWallFor = (clear: boolean): GPURenderPipeline =>
     pipelineFor(
       clear ? 'eye-inner-wall-clear' : 'eye-inner-wall',
       innerWallFragmentCode,
       {
+        ...nerveEnd,
         CLEAR_PASS: clear ? 1 : 0,
         CORNEA_SCATTER_R: scatterR,
         CORNEA_SCATTER_G: scatterG,
@@ -411,6 +428,7 @@ export function createEyeRenderer(
     draw(pass: GPURenderPassEncoder, view: EyeView, flags: EyeDrawFlags = DEFAULT_FLAGS): void {
       uniforms.set(view.viewProj, 0);
       uniforms.set(view.cameraPosMm, CAMERA_POS_OFFSET_FLOATS);
+      uniforms[END_FADE_OFFSET_FLOATS] = flags.endFadeMm ?? EYE_END_FADE_MM;
       const remap = pupilRemap(view.pupilRadiusMm, geometry.irisRootRadiusMm);
       const tables = irisRemapTables(geometry.irisProfileZ, remap);
       uniforms.set(
@@ -438,7 +456,7 @@ export function createEyeRenderer(
       pass.setBindGroup(0, bindGroup);
       const drawn = subLayers.filter(({ id }) => flags.subLayers[id]);
       for (const { draw } of drawn) if (!draw.blended) draw.draw(pass, flags);
-      const cut = clipPlane[0] !== 0 || clipPlane[1] !== 0 || clipPlane[2] !== 0;
+      const cut = isCut(clipPlane);
       const walls = cut
         ? drawn.filter(({ draw }) => !draw.twoSided).flatMap(({ draw }) => draw.meshes)
         : [];
@@ -449,9 +467,11 @@ export function createEyeRenderer(
       for (const { draw } of drawn) if (draw.blended) draw.draw(pass, flags);
       if (cut) cutFace.drawClear(pass);
     },
-    loading: () => subLayers.some(({ draw }) => draw.loading?.() ?? false),
+    loading: () =>
+      foveaDetail.loading() || subLayers.some(({ draw }) => draw.loading?.() ?? false),
     destroy(): void {
       for (const { draw } of subLayers) draw.destroy();
+      foveaDetail.destroy();
       cutFace.destroy();
       uniformBuffer.destroy();
       irisTexture.destroy();

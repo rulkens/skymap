@@ -7,9 +7,9 @@ import type { EyeSubLayerContext } from '../../@types/subLayers/EyeSubLayerConte
 import type { EyeSubLayerDraw } from '../../@types/subLayers/EyeSubLayerDraw';
 import { EYE_SHELL_MATERIALS } from '../../data/eyeGlbNodes.constants';
 import { drawEyeMesh } from '../../utils/drawEyeMesh';
-import { meshCentroid } from '../../utils/mesh/meshCentroid';
 import { surfaceOcclusion } from '../../utils/mesh/surfaceOcclusion';
 import { mergeMeshParts } from '../../utils/mergeMeshParts';
+import { nerveEndConstants } from '../../utils/mesh/nerveEndConstants';
 import { nerveSheathChartConstants } from '../../utils/nerveSheathChartConstants';
 import { uploadVertexBuffer } from '../../utils/mesh/uploadVertexBuffer';
 
@@ -30,25 +30,24 @@ export function createEyeballDraw({
   const cut = nerve.filter((surface) => surface.material === EYE_SHELL_MATERIALS.nerveCut);
   const sheath = nerve.filter((surface) => surface.material !== EYE_SHELL_MATERIALS.nerveCut);
   // The nerve's axis runs from the globe centre to its cut end's centroid.
-  const [cutX, cutY, cutZ] = meshCentroid(cut.length > 0 ? cut : nerve);
+  const nerveEnd = nerveEndConstants(nerve);
   const occludedDraws = [
     { label: 'eye-sclera', parts: [geometry.sclera], code: scleraFragmentCode },
     {
       label: 'eye-nerve-sheath',
       parts: sheath,
       code: nerveSheathFragmentCode,
-      constants: nerveSheathChartConstants(nerveSheathChart),
+      constants: { ...nerveSheathChartConstants(nerveSheathChart), ...nerveEnd },
+      // Both faces: inside its fading end the back faces fill in for the solid nerve.
+      cullMode: 'none' as const,
     },
-    {
-      label: 'eye-nerve-cut',
-      parts: cut,
-      code: nerveCutFragmentCode,
-      constants: { NERVE_CUT_X: cutX, NERVE_CUT_Y: cutY, NERVE_CUT_Z: cutZ },
-    },
+    { label: 'eye-nerve-cut', parts: cut, code: nerveCutFragmentCode, constants: nerveEnd },
   ]
     .filter(({ parts }) => parts.length > 0)
-    .map(({ label, parts, code, constants }) => ({
-      pipeline: pipeline(label, code, constants, 'back', vertexOccludedCode, { occluded: true }),
+    .map(({ label, parts, code, constants, cullMode }) => ({
+      pipeline: pipeline(label, code, constants, cullMode ?? 'back', vertexOccludedCode, {
+        occluded: true,
+      }),
       mesh: uploadMesh(label, mergeMeshParts(parts)),
       occlusion: uploadVertexBuffer(device, `${label}-occlusion`, surfaceOcclusion(parts)),
     }));

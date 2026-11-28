@@ -6,6 +6,8 @@ export type EyeSubLayerDraw = {
   /** `flags` is the whole draw's: its `subLayers` say what else it includes (a sub-layer may make
    * room for another's). */
   readonly draw: (pass: GPURenderPassEncoder, flags: EyeDrawFlags) => void;
+  /** The meshes the renderer draws again as inner walls under a cut; a sub-layer that draws its
+   * own walls leaves those out. */
   readonly meshes: readonly EyeGpuMesh[];
   /** Its own draw shades both faces, so a cut's dark inner-wall pass skips its meshes; otherwise
    * the renderer draws their back faces again as inner walls while a cut is active. */

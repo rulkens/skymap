@@ -1,9 +1,13 @@
 // eye/pulleyFragment.wesl — the trochlea and the annulus of Zinn: dense fibrous connective tissue
 // and fibrocartilage, pale and slightly glossy. The file gives them no uv, so their fibres are
 // streaks of noise in position, all one way: both are a few mm across and seldom seen up close.
+// The annulus rings the nerve's cut end, where the muscles end too: it fades with the nerve
+// (clip.wesl `nerveEndMm`); the trochlea lies far before that plane and stays.
 
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
+import package::eye::clip::endFaded;
+import package::eye::clip::nerveEndMm;
 import package::eye::io::eye;
 import package::eye::io::EyeOccludedVertexOut;
 import package::eye::light::ambientOcclusion;
@@ -25,10 +29,15 @@ const STREAK_SIDE = vec3<f32>(0.0, 1.0, 0.0);
 const STREAK_RELIEF_MM: f32 = 0.006;
 // A non-repeating noise: its period lies far past the part.
 const NO_PERIOD: f32 = 65536.0;
+// The nerve's cut end (`nerveEndConstants`), eye mm.
+override NERVE_CUT_X: f32 = 0.0;
+override NERVE_CUT_Y: f32 = 0.0;
+override NERVE_CUT_Z: f32 = -40.0;
 
 @fragment
 fn fs(in: EyeOccludedVertexOut) -> @location(0) vec4<f32> {
-  if (cutAway(in.positionMm, in.clip.xy)) {
+  let nerveEnd = nerveEndMm(in.positionMm, vec3<f32>(NERVE_CUT_X, NERVE_CUT_Y, NERVE_CUT_Z));
+  if (cutAway(in.positionMm, in.clip.xy) || endFaded(nerveEnd, in.clip.xy)) {
     discard;
   }
   let point = in.positionMm;

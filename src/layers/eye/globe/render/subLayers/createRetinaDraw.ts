@@ -1,6 +1,7 @@
 import retinaFragmentCode from '../../../../../services/gpu/shaders/eye/retinaFragment.wesl?static';
 import type { EyeSubLayerContext } from '../../@types/subLayers/EyeSubLayerContext';
 import type { EyeSubLayerDraw } from '../../@types/subLayers/EyeSubLayerDraw';
+import { FOVEA_DETAIL_BINDING } from '../../data/retinaOct/foveaDetailBinding.constant';
 import {
   EYE_RETINA_PATCH_RADIUS_MM,
   EYE_RETINA_PATCH_RIM_TUCK_MM,
@@ -12,10 +13,12 @@ import { retinaMapConstants } from '../../utils/retinaMapConstants';
 
 /** The retina, the bowl a cut opens to view, in its measured material (shaders/eye/retinaFragment.wesl),
  * both faces drawn; the decode constants arrive with the maps as pipeline overrides. While the OCT
- * patch draws, a second pipeline leaves it its disc. */
+ * patch draws, a second pipeline leaves it its disc. Its own group 1 holds the fovea's capillary map. */
 export function createRetinaDraw({
+  device,
   geometry,
   retinaMaterial: material,
+  foveaDetail,
   pipeline,
   uploadMesh,
 }: EyeSubLayerContext): EyeSubLayerDraw {
@@ -25,8 +28,26 @@ export function createRetinaDraw({
     ...retinaMapConstants(material, geometry.surfaces),
     NORMAL_SCALE: material.normalScale,
   };
+  const detailLayout = device.createBindGroupLayout({
+    label: 'eye-fovea-detail-layout',
+    entries: [{ binding: FOVEA_DETAIL_BINDING, visibility: GPUShaderStage.FRAGMENT, texture: {} }],
+  });
+  let bound: GPUTexture | null = null;
+  let detailGroup: GPUBindGroup | null = null;
+  const detailGroupOf = (texture: GPUTexture): GPUBindGroup => {
+    if (texture !== bound || detailGroup === null) {
+      bound = texture;
+      detailGroup = device.createBindGroup({
+        label: 'eye-fovea-detail-group',
+        layout: detailLayout,
+        entries: [{ binding: FOVEA_DETAIL_BINDING, resource: texture.createView() }],
+      });
+    }
+    return detailGroup;
+  };
+  const variant = { ownGroup: detailLayout };
   const holeArcMm = EYE_RETINA_PATCH_RADIUS_MM - EYE_RETINA_PATCH_RIM_TUCK_MM;
-  const whole = pipeline('eye-retina', retinaFragmentCode, constants, 'none');
+  const whole = pipeline('eye-retina', retinaFragmentCode, constants, 'none', undefined, variant);
   const holed = pipeline(
     'eye-retina-holed',
     retinaFragmentCode,
@@ -36,10 +57,13 @@ export function createRetinaDraw({
       PATCH_HOLE_PSI_RAD: createRetinaPsiOfArc(holeArcMm)(holeArcMm),
     },
     'none',
+    undefined,
+    variant,
   );
   const mesh = uploadMesh('eye-retina', mergeMeshParts(surfaces));
   return {
     draw(pass, { subLayers }) {
+      pass.setBindGroup(1, detailGroupOf(foveaDetail.texture()));
       drawEyeMesh(pass, subLayers.retinaLayers ? holed : whole, mesh);
     },
     meshes: [mesh],

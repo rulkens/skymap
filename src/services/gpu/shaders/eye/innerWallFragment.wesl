@@ -4,10 +4,15 @@
 // either side, so across the limbus (corneaShell.wesl) the wall grades into its glass seen from
 // within. Two pipelines (`CLEAR_PASS`): the opaque one draws the wall past the limbus; the blended
 // one, before the lens, the rest, as the section's glass (cutFaceFragment.wesl): both faces' mirror
-// into the eye (the room only through the cut) over the faint scatter of the stroma's chord.
+// into the eye (the room only through the cut) over the faint scatter of the stroma's chord. The
+// nerve's and the annulus' walls fade with their outsides (clip.wesl `nerveEndMm`); the muscles
+// draw their own (muscleWallFragment.wesl).
 
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
+import package::eye::clip::endFaded;
+import package::eye::clip::innerWallRadiance;
+import package::eye::clip::nerveEndMm;
 import package::eye::corneaShell::CORNEA;
 import package::eye::corneaShell::CORNEA_SCATTER_PER_MM;
 import package::eye::corneaShell::corneaPathMm;
@@ -15,7 +20,6 @@ import package::eye::corneaShell::limbusGrade;
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
 import package::eye::lensBody::LENS_ROUGHNESS;
-import package::eye::light::diffuseIrradiance;
 import package::eye::optics::CORNEA_INDEX;
 import package::eye::optics::TEAR_INDEX;
 import package::eye::optics::fresnelDielectric;
@@ -24,13 +28,13 @@ import package::eye::tissue::schlick;
 import package::eye::tissue::shadeTissue;
 import package::eye::tissueStructure::NOMINAL_THICKNESS_MM;
 import package::eye::tissueStructure::TISSUE_SURFACE;
-import package::lib::math::PI;
 
-// Linear albedo: a dark, warm pigment, like the choroid behind the retina; any darker and the
-// bowl's curvature no longer reads under the studio light.
-const INNER_WALL_ALBEDO = vec3<f32>(0.15, 0.09, 0.075);
 // Set per pipeline: the clear pass, or the wall's.
 override CLEAR_PASS: bool = false;
+// The nerve's cut end (`nerveEndConstants`), eye mm.
+override NERVE_CUT_X: f32 = 0.0;
+override NERVE_CUT_Y: f32 = 0.0;
+override NERVE_CUT_Z: f32 = -40.0;
 // The cornea's section look (EYE_TISSUES), the colour its scatter takes.
 override CORNEA_SCATTER_R: f32;
 override CORNEA_SCATTER_G: f32;
@@ -38,7 +42,8 @@ override CORNEA_SCATTER_B: f32;
 
 @fragment
 fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
-  if (cutAway(in.positionMm, in.clip.xy)) {
+  let nerveEnd = nerveEndMm(in.positionMm, vec3<f32>(NERVE_CUT_X, NERVE_CUT_Y, NERVE_CUT_Z));
+  if (cutAway(in.positionMm, in.clip.xy) || endFaded(nerveEnd, in.clip.xy)) {
     discard;
   }
   let normal = cutBevel(in.positionMm, -normalize(in.normal));
@@ -47,7 +52,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   if ((limbus < 1.0) != CLEAR_PASS) {
     discard;
   }
-  let wall = INNER_WALL_ALBEDO / PI * diffuseIrradiance(in.positionMm, normal, vec3<f32>(0.0));
+  let wall = innerWallRadiance(in.positionMm, normal);
   if (!CLEAR_PASS) {
     return vec4<f32>(wall, 1.0);
   }

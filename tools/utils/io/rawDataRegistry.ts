@@ -2352,6 +2352,14 @@ export const RAW_DATA = {
       'The extraocular muscles’ tiling fine-detail map, 512² RGBA8 linear over 1 mm across x 4 mm along the fibres: R = single-fibre slope across, G = cross-wrinkle slope along (128 = flat), B = crease occlusion between fibres, ALPHA = glint mask (all data). Generated, seeded, from no input by packages/eye-bench/scripts/buildMuscleDetail.py.',
     readme: 'eye.readme',
   },
+  'eye.foveaDetail': {
+    path: 'data/raw/eye/retina/fovea_detail.png',
+    kind: 'file',
+    source: 'gitignored',
+    description:
+      'The fovea’s capillary net for a close look, 1400² RGBA8 linear over 2.8 mm square on the pit, 2 um per texel: R, G = distance to the nearest superficial, deep capillary centreline over 20 um; B, A = that line’s flow share (all data). Traced from OCTA-500 subject 10334’s plexus flow (eye.retinaOct) plus a ring closing its GT_FAZ outline, by packages/eye-bench/scripts/buildFoveaDetail.py.',
+    readme: 'eye.readme',
+  },
   'eye.retinaOct': {
     path: 'data/raw/eye/octa500/derived',
     kind: 'directory',

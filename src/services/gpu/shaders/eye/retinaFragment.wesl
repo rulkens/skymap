@@ -2,7 +2,7 @@
 // (packages/eye-bench/scripts/README.md "Retina map"; retinaMaterial.py is the reference): what the
 // fundus reflects under any light, so no flash colour is baked in. Two texture reads: the material
 // (albedo, vessel optical depth) and the relief (oxygenation, tangent normal), placed and decoded by
-// retina.wesl. The map is placed by position, not mesh UVs, so it holds whatever the mesh's
+// retina.wesl; a third, the capillary map, only round the fovea seen up close. The map is placed by position, not mesh UVs, so it holds whatever the mesh's
 // topology. Two-sided, lit as an open surface: light through the pupil alone is out of scope.
 
 import package::eye::clip::cutAway;
@@ -12,6 +12,7 @@ import package::eye::io::EyeVertexOut;
 import package::eye::oraSerrata::retinaShare;
 import package::eye::retina::CENTRE_Z_MM;
 import package::eye::retina::ORA_Z_MM;
+import package::eye::retina::foveaCapillaries;
 import package::eye::retina::retinaChart;
 import package::eye::retina::retinaMaterialMap;
 import package::eye::retina::retinaReflectance;
@@ -34,6 +35,7 @@ const POLE_GUARD_RAD: f32 = 1e-4;
 
 @fragment
 fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
+  let footprintMm = length(fwidth(in.positionMm));
   if (cutAway(in.positionMm, in.clip.xy)) {
     discard;
   }
@@ -47,7 +49,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let material = textureSample(retinaMaterialMap, scleraSampler, chart.uv);
   let relief = textureSample(retinaReliefMap, scleraSampler, chart.uv);
   let share = retinaShare(in.positionMm, ORA_Z_MM);
-  let reflectance = retinaReflectance(material, relief, share);
+  let reflectance = retinaReflectance(material, relief, share) * foveaCapillaries(in.positionMm, chart, footprintMm);
 
   // The relief's frame: N into the vitreous, t along increasing u, b = N x t. On the azimuthal map
   // dP/du runs along cos(phi) e_psi - sin(phi) (sin(psi) / psi) e_phi; laid into the mesh's own

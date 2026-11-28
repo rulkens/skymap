@@ -1,8 +1,11 @@
 // eye/nerveCutFragment.wesl — the optic nerve's cut end: pale yellow-white nerve fascicles packed
-// in a web of greyer pial septa, as cells of a Voronoi pattern on the plane across the nerve.
+// in a web of greyer pial septa, as cells of a Voronoi pattern on the plane across the nerve. It
+// lies at the nerve's far end, so it dissolves whenever the end fades (clip.wesl `endFaded`).
 
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
+import package::eye::clip::endFaded;
+import package::eye::clip::nerveEndMm;
 import package::eye::io::eye;
 import package::eye::io::EyeOccludedVertexOut;
 import package::eye::light::EYE_CENTRE_MM;
@@ -46,7 +49,8 @@ fn cellBorder(point: vec2<f32>) -> f32 {
 
 @fragment
 fn fs(in: EyeOccludedVertexOut) -> @location(0) vec4<f32> {
-  if (cutAway(in.positionMm, in.clip.xy)) {
+  let nerveEnd = nerveEndMm(in.positionMm, vec3<f32>(NERVE_CUT_X, NERVE_CUT_Y, NERVE_CUT_Z));
+  if (cutAway(in.positionMm, in.clip.xy) || endFaded(nerveEnd, in.clip.xy)) {
     discard;
   }
   let point = in.positionMm;

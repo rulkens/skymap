@@ -15,6 +15,9 @@ import {
   BENCH_PITCH_LIMIT_DEG,
   EYE_CENTRE_MM,
 } from '../../../../packages/eye-bench/src/data/eyeBench.constants';
+import { siteFrameOf } from '../../../../packages/eye-bench/src/camera/utils/siteFrameOf';
+import { defaultParamValues } from '../../../../packages/eye-bench/src/params/utils/defaultParamValues';
+import { siteEyeFrame } from '../../../../src/services/engine/camera/arms/utils/siteEyeFrame';
 import { IRIS_COLLARETTE_OUTER_MM } from '../../../../src/layers/eye/globe/data/irisCollaretteOuterMm.constant';
 import { IRIS_PHOTO_SPAN_MM } from '../../../../src/layers/eye/globe/data/irisPhotoSpanMm.constant';
 import { IRIS_MARGIN_FIT_MM } from '../../../../src/layers/eye/globe/data/pupilFit.constants';
@@ -155,17 +158,39 @@ const MATERIAL_TWINS: ReadonlyArray<
       'GLINT_SHARPNESS',
       'WRINKLE_STRENGTH',
       'FOLD_STRENGTH',
+      'MAIN_STRENGTH',
+      'CROSS_STRENGTH',
       'CRINKLE_STRENGTH',
       'WRINKLE_SCALE_MM',
       'CREASE_OCCLUSION',
       'FOLD_OCTAVE',
-      'FOLD_RELIEF_MM',
+      'CROSS_OCTAVE',
+      'CROSS_LEAN',
+      'WRINKLE_RELIEF_MM',
+      'WRINKLE_ELONGATION',
+      'WRINKLE_WANDER',
+      'WRINKLE_SHOWN',
+      'WRINKLE_WARP_SPACINGS',
+      'FORK_OCTAVE',
+      'FORK_WEIGHT',
+      'ZERO_LINE_CELLS',
+      'CREASE_WIDTH',
+      'CREST_WIDTH',
+      'CREST_SHARE',
+      'GRADIENT_FLOOR',
       'WRINKLE_BUNCH',
-      'FOLD_SHARPNESS',
-      'FOLD_WANDER',
-      'FOLD_WARP_PITCHES',
-      'FOLD_STRETCH_PITCHES',
-      'FOLD_SHOWN',
+      'BUNCH_SHIFT',
+      'FIBRE_DISTORTION',
+      'FIBRE_PUSH',
+      'FIBRE_KINK',
+      'DETAIL_SHIFT',
+      'DETAIL_SHIFT_MM',
+      'TISSUE_GLOSS',
+      'FILM_AMOUNT',
+      'FILM_LOBE_RAD',
+      'FILM_THICKNESS',
+      'FILM_F0',
+      'WRINKLE_FILL',
     ],
   ],
   [
@@ -185,6 +210,7 @@ const MATERIAL_TWINS: ReadonlyArray<
     ],
   ],
   ['src/layers/eye/globe/utils/mesh/muscleFibreFrames.ts', ['CENTRELINE_BINS']],
+  ['src/layers/eye/globe/data/eyeEndFadeMm.constant.ts', [['END_FADE_MM', 'EYE_END_FADE_MM']]],
   [
     `${SHADERS}pulleyFragment.wesl`,
     [
@@ -298,4 +324,24 @@ it('a bench link frames the Blender camera as the bench frames its own', () => {
   expect(python(LINK, 'BENCH_DIST_MAX_MM')).toEqual([BENCH_DIST_MAX_MM]);
   expect(python(LINK, 'BENCH_PITCH_LIMIT_DEG')).toEqual([BENCH_PITCH_LIMIT_DEG]);
   expect(python(LINK, 'BENCH_PAN_LIMIT_MM')).toEqual([BENCH_PAN_LIMIT_MM]);
+  // The site arm's link: the fovea row's point and ground frame, and the rows' defaults.
+  const fovea = siteFrameOf('fovea');
+  const pointMm = fovea.pointRootM.map((m, i) => m * 1000 + EYE_CENTRE_MM[i]!);
+  python(LINK, 'FOVEA_POINT_MM').forEach((mm, i) => expect(mm).toBeCloseTo(pointMm[i]!, 9));
+  const { localUp, north, east } = siteEyeFrame(fovea.upRoot);
+  for (const [name, axis] of [
+    ['FOVEA_UP', localUp],
+    ['FOVEA_NORTH', north],
+    ['FOVEA_EAST', east],
+  ] as const) {
+    python(LINK, name).forEach((value, i) => expect(value, name).toBeCloseTo(axis[i]!, 12));
+  }
+  const defaults = defaultParamValues();
+  for (const [key, id] of [
+    ['heading', 'headingDeg'],
+    ['elev', 'elevationDeg'],
+    ['range', 'rangeMm'],
+  ] as const) {
+    expect(Number(new RegExp(`${key}=([-0-9.]+)`).exec(LINK)?.[1]), key).toBe(defaults[id]);
+  }
 });

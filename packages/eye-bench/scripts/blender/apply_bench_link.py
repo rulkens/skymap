@@ -1,5 +1,6 @@
 """Blender: set the reference .blend to an eye-bench link (camera, pupil, environment), optionally
-render it and tone-map it as the bench does. Keys: yaw pitch dist tx ty tz pupil env envrot.
+render it and tone-map it as the bench does. Keys: yaw pitch dist tx ty tz (the body arm), site
+heading elev range (the site arm), pupil env envrot.
 
 Blender --background --factory-startup data/raw/eye/rloct/whole-eye-de98.blend \
   --python packages/eye-bench/scripts/blender/apply_bench_link.py -- '<link or ?query>' \
@@ -27,7 +28,14 @@ BENCH_DIST_MIN_MM = 0.5
 BENCH_DIST_MAX_MM = 300
 BENCH_PITCH_LIMIT_DEG = 89
 BENCH_PAN_LIMIT_MM = 30
-DEFAULTS = dict(yaw=0.0, pitch=0.0, dist=60.0, tx=0.0, ty=0.0, tz=0.0, pupil=eye_reference.PUPIL_RADIUS_REST_MM, env='analytic', envrot=0.0)
+# src/camera/data/siteFrames.constant.ts: each site's point (eye frame, mm) and its ground's
+# up, north and east as siteEyeFrame derives them (the fovea's up is the body pole: north is +y).
+FOVEA_POINT_MM = (0.0, 0.0, -23.0)
+FOVEA_UP = (0.0, 0.0, 1.0)
+FOVEA_NORTH = (0.0, 1.0, 0.0)
+FOVEA_EAST = (1.0, 0.0, 0.0)
+SITES = dict(fovea=(FOVEA_POINT_MM, FOVEA_UP, FOVEA_NORTH, FOVEA_EAST))
+DEFAULTS = dict(yaw=0.0, pitch=0.0, dist=60.0, tx=0.0, ty=0.0, tz=0.0, site='', heading=180.0, elev=90.0, range=3.0, pupil=eye_reference.PUPIL_RADIUS_REST_MM, env='analytic', envrot=0.0)
 
 
 def parse_link(link):
@@ -35,7 +43,7 @@ def parse_link(link):
     pose = dict(DEFAULTS)
     for key, value in parse_qsl(query.split('#', 1)[0]):
         if key in pose:
-            pose[key] = value if key == 'env' else float(value)
+            pose[key] = value if key in ('env', 'site') else float(value)
     clamp = lambda x, lo, hi: min(hi, max(lo, x))  # noqa: E731
     pose['dist'] = clamp(pose['dist'], BENCH_DIST_MIN_MM, BENCH_DIST_MAX_MM)
     pose['pitch'] = clamp(pose['pitch'], -BENCH_PITCH_LIMIT_DEG, BENCH_PITCH_LIMIT_DEG)
@@ -44,14 +52,29 @@ def parse_link(link):
     return pose
 
 
+def site_camera(pose):
+    """sitePoseToBodyArm.ts: the site turntable's eye at heading, elevation and range from the site,
+    looking at it, roll-free about the site's up (canonicalBasisAt)."""
+    point, up, north, east = (Vector(v) for v in SITES[pose['site']])
+    h, e = math.radians(pose['heading']), math.radians(pose['elev'])
+    away = math.cos(h) * north + math.sin(h) * east
+    eye = point + pose['range'] * (math.cos(e) * away + math.sin(e) * up)
+    return eye, (point - eye).normalized(), math.cos(e) * up - math.sin(e) * away
+
+
 def camera_in_eye_frame(pose):
-    """orbitEyeView.ts: the orbit about the pan target, looking at it with +y up."""
-    yaw, pitch = math.radians(pose['yaw']), math.radians(pose['pitch'])
-    target = Vector(eye_reference.EYE_CENTRE_MM) + Vector((pose['tx'], pose['ty'], pose['tz']))
-    eye = target + pose['dist'] * Vector((math.cos(pitch) * math.sin(yaw), math.sin(pitch), math.cos(pitch) * math.cos(yaw)))
-    forward = (target - eye).normalized()
-    right = forward.cross(Vector((0, 1, 0))).normalized()
-    up = right.cross(forward)
+    """bodyFixedOfBenchPose.ts: the orbit about the panned eye centre, looking at it with +y up; or
+    the site arm's camera when the link names a site."""
+    if pose['site']:
+        eye, forward, up = site_camera(pose)
+        right = forward.cross(up)
+    else:
+        yaw, pitch = math.radians(pose['yaw']), math.radians(pose['pitch'])
+        target = Vector(eye_reference.EYE_CENTRE_MM) + Vector((pose['tx'], pose['ty'], pose['tz']))
+        eye = target + pose['dist'] * Vector((math.cos(pitch) * math.sin(yaw), math.sin(pitch), math.cos(pitch) * math.cos(yaw)))
+        forward = (target - eye).normalized()
+        right = forward.cross(Vector((0, 1, 0))).normalized()
+        up = right.cross(forward)
     # A Blender camera looks down its local -z with +y up.
     return Matrix.Translation(eye) @ Matrix((right, up, -forward)).transposed().to_4x4()
 

@@ -1,4 +1,5 @@
 import type { EyeGeometry } from '../geometry/EyeGeometry';
+import type { EyeFoveaDetailSlot } from '../EyeFoveaDetailSlot';
 import type { EyeGpuMesh } from '../EyeGpuMesh';
 import type { EyeMeshPart } from '../geometry/EyeMeshPart';
 import type { EyeNerveSheathChart } from '../EyeNerveSheathChart';
@@ -16,6 +17,8 @@ export type EyeSubLayerContext = {
   readonly retinaMaterial: EyeRetinaMaterial;
   /** The retina's OCT boundary maps, for the retina layers' mesh. */
   readonly retinaOct: EyeRetinaOctLayers;
+  /** The fovea's capillary map, for the retina's and the OCT patch's own groups. */
+  readonly foveaDetail: EyeFoveaDetailSlot;
   /** The nerve sheath map's chart, for the sheath's pipeline `override`s. */
   readonly nerveSheathChart: EyeNerveSheathChart;
   /** An opaque pipeline over the shared bind group layout and vertex stage (or `ownVertexCode`'s,

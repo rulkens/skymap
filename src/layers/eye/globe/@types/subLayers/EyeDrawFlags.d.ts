@@ -11,6 +11,9 @@ export type EyeDrawFlags = {
   readonly cutEdge?: EyeCutEdge;
   /** Whether the cut's clear sections refract what lies behind them; absent is on. */
   readonly refraction?: boolean;
+  /** How far before their far ends the muscles, the optic nerve and the annulus dissolve, mm
+   * (shaders/eye/clip.wesl `endFaded`); 0 draws them whole; absent is `EYE_END_FADE_MM`. */
+  readonly endFadeMm?: number;
   /** Values for the muscle fragment's `override`s (shaders/eye/muscleFragment.wesl), by name; a
    * change rebuilds that one pipeline in the background. Absent keeps the shader's defaults. Every
    * name must be one the shader declares and uses, or the rebuild fails and the old look stays. */
