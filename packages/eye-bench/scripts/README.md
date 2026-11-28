@@ -362,6 +362,9 @@ transform reads in eye-frame mm. Worlds turn the lookup by `90° − envrot` abo
 the bench's eye +z (Blender −y); at envrot 0 a panorama from the eye centre matches `<id>.preview.png`, upright and not mirrored.
 
 **Shared with the browser.** The model (the GLB's meshes), `polar_relief.png` and `sclera_disc.png` with their alpha decodings, the
+retina's `retina_material.png` and `retina_relief.png` (`retinaFragment.wesl` in nodes: placed by position through the map's
+projection, not mesh UVs; decode, blood shapes and projection read from `retina_disc.json` at build time; the relief normal in its
+tangent frame, turned to face the viewer from either side; a plain diffuse, no gain, so a few % reflectance reads dark), the
 pupil remap (constants in `eye_reference.py`), the indices, the limbus band, the bench camera (orbit, 30° vertical field) and the five
 HDRIs at the bench's `exposureScale`. `tests/services/gpu/shaders/eyeBlenderReference.parity.test.ts` keeps the numbers in step.
 
@@ -374,7 +377,7 @@ HDRIs at the bench's `exposureScale`. `tests/services/gpu/shaders/eyeBlenderRefe
   full-strength bump (the browser tilts by 0.3 of it and adds parallax); its texture row is the rest radius stored before the move.
 - The sclera scatters (Christensen-Burley, radius = Bashkatov's diffusion length per channel) instead of the browser's analytic
   terminator blur; the cornea and sclera are one object, `outer shell`: one subdivision surface in two material slots, so scattering and
-  shading run through the limbus (two objects drew a dark ring there). Retina, ciliary body and pigment epithelium are plain dark diffuse.
+  shading run through the limbus (two objects drew a dark ring there). Ciliary body and pigment epithelium are plain dark diffuse.
 - Light: the HDRIs only. The bench's analytic windows (`env=analytic`) are not modelled; such a link falls back to `studio_small_09`.
 
 **Eevee** (`--engine eevee`, about 10 s) is a quick look, not the reference: Cycles stays the truth. The clear surfaces link

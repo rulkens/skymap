@@ -15,6 +15,7 @@ from mathutils import Matrix
 EYE_RAW = Path(__file__).resolve().parents[4] / 'data' / 'raw' / 'eye'
 IRIS_MAP = EYE_RAW / 'iris' / 'polar_relief.png'
 SCLERA_MAP = EYE_RAW / 'sclera' / 'sclera_disc.png'
+RETINA_DIR = EYE_RAW / 'retina'  # retina_disc.json names its material's maps and decodes them
 ENV_DIR = EYE_RAW / 'env'
 
 # Blender is z up; the eye frame (model, GLB, browser) is +y up, +z toward the viewer. Every object
@@ -60,7 +61,6 @@ SCLERA_ABSORPTION = (0.35, 0.81, 2.23)
 SCLERA_DIFFUSION_MM = tuple(10 / math.sqrt(3 * a * (a + s)) for a, s in zip(SCLERA_ABSORPTION, SCLERA_REDUCED_SCATTERING))
 SCLERA_ROUGHNESS = 0.18  # GGX alpha = 0.03 rad, inside the tear film's 0.018-0.05 rad blur
 PIGMENT_EPITHELIUM_ALBEDO = (0.03, 0.018, 0.012)  # the browser's ruff
-FUNDUS_ALBEDO = (0.06, 0.012, 0.006)  # [M] fundus reflectance, a few % in red, under 1 % in blue
 CILIARY_ALBEDO = (0.03, 0.02, 0.015)  # [M] pigmented, near black
 
 FRAME_COLOUR = (0.2, 0.25, 0.3)
@@ -345,6 +345,91 @@ def interface(name, ior, label):
     return mat
 
 
+def vector(g, op, label, at, a=None, b=None, c=None, scale=None):
+    node = g.add('ShaderNodeVectorMath', label, at, operation=op)
+    for socket, value in zip(node.inputs, (a, b, c)):
+        g.feed(socket, value)
+    if scale is not None:  # the socket exists only for SCALE
+        g.feed(node.inputs['Scale'], scale)
+    return node.outputs['Value' if op in ('DOT_PRODUCT', 'LENGTH') else 'Vector']
+
+
+def retina_material():
+    """retinaFragment.wesl in nodes (retinaMaterial.py the reference), every number from the bake's
+    sidecar: the map placed by position (the mesh's UVs do not follow it), the measured reflectance,
+    the relief normal in the bake's tangent frame; a plain matte, as the browser lights it."""
+    side = json.loads((RETINA_DIR / 'retina_disc.json').read_text())
+    dec, blood = side['material']['decode'], side['material']['constants']
+    material_map, relief_map = (image(RETINA_DIR / name) for name in side['material']['files'])
+    relief_map.colorspace_settings.name = 'Non-Color'
+    mat, g, surface = material('retina')
+
+    g.section('Map: azimuthal equidistant about the ellipsoid centre from the back pole (Blender v runs up)')
+    coords = g.add('ShaderNodeTexCoord', 'Eye-frame position', (-2600, 400))
+    offset = vector(g, 'SUBTRACT', 'From ellipsoid centre', (-2400, 400), coords.outputs['Object'], side['centreMm'])
+    flat = vector(g, 'MULTIPLY', 'dx dy 0', (-2200, 500), offset, (1, 1, 0))
+    across = vector(g, 'LENGTH', 'Across', (-2000, 500), flat)
+    xyz = g.add('ShaderNodeSeparateXYZ', 'dx dy dz', (-2200, 300))
+    g.feed(xyz.inputs[0], offset)
+    psi = g.math('ARCTAN2', 'psi', (-1800, 400), across, g.math('MULTIPLY', '−dz', (-2000, 300), xyz.outputs['Z'], -1))
+    around = vector(g, 'DIVIDE', 'Around (0 at the pole)', (-1800, 600), flat, across)
+    per_psi = g.math('MULTIPLY', 'psi / (2 · edge)', (-1600, 400), psi, 0.5 / math.radians(side['edgePsiDeg']))
+    uv = vector(g, 'MULTIPLY_ADD', 'Map uv', (-1400, 500), around, per_psi, (0.5, 0.5, 0))
+
+    g.section('Reflectance = albedoScale · albedo · exp(−a · dMax · mix(DEOXY, OXY, s)); both maps data, alpha straight')
+    stored = g.add('ShaderNodeTexImage', material_map.name, (-1150, 600), image=material_map, extension='EXTEND')
+    relief = g.add('ShaderNodeTexImage', relief_map.name, (-1150, 250), image=relief_map, extension='EXTEND')
+    for tex in (stored, relief):
+        g.feed(tex.inputs['Vector'], uv)
+    channels = g.add('ShaderNodeSeparateXYZ', 's, slope x, slope y', (-850, 250))
+    g.feed(channels.inputs[0], relief.outputs['Color'])
+    oxy, deoxy = np.array(blood['oxy']), np.array(blood['deoxy'])
+    absorbance = vector(g, 'MULTIPLY_ADD', 'Absorbance', (-650, 450), channels.outputs['X'], tuple(oxy - deoxy), tuple(deoxy))
+    depth = g.math('MULTIPLY', '−d = −a · dMax', (-650, 650), stored.outputs['Alpha'], -dec['dMax'])
+    transmit = vector(g, 'POWER', 'Vessel transmission', (-450, 550), (math.e,) * 3, vector(g, 'SCALE', '−d · absorbance', (-650, 550), absorbance, scale=depth))
+    albedo = vector(g, 'MULTIPLY', 'Albedo', (-450, 750), stored.outputs['Color'], tuple(dec['albedoScale']))
+    reflectance = vector(g, 'MULTIPLY', 'Reflectance', (-250, 650), albedo, transmit)
+
+    g.section('Relief normal: t along +u, b = N × t, N into the vitreous; facing the viewer from either side')
+    unit = 255 / 127 * dec['normalScale']
+    slope = g.add('ShaderNodeSeparateXYZ', 'slope', (-650, 150))
+    g.feed(slope.inputs[0], vector(g, 'MULTIPLY_ADD', '(byte − 128) / 127 · normalScale', (-850, 100), relief.outputs['Color'], (unit,) * 3, (-128 / 255 * unit,) * 3))
+    sx, sy = slope.outputs['Y'], slope.outputs['Z']
+    slope_sq = g.math('MULTIPLY_ADD', 'x² + y²', (-450, 150), sx, sx, g.math('MULTIPLY', 'y²', (-450, 0), sy, sy))
+    lift = g.math('SQRT', 'z', (-100, 150), g.math('MAXIMUM', 'max(·, 0)', (-250, 150), g.math('SUBTRACT', '1 − x² − y²', (-300, 50), 1.0, slope_sq), 0.0))
+    geometry = g.add('ShaderNodeNewGeometry', 'Geometry', (-1400, -200))
+    to_object = g.add('ShaderNodeVectorTransform', 'Mesh normal, eye frame', (-1200, -200), vector_type='NORMAL', convert_from='WORLD', convert_to='OBJECT')
+    g.feed(to_object.inputs[0], geometry.outputs['Normal'])
+    mesh_normal = vector(g, 'NORMALIZE', 'n', (-1000, -200), to_object.outputs[0])
+    inward = vector(g, 'FACEFORWARD', 'N (toward the centre)', (-800, -200), mesh_normal, offset, mesh_normal)
+    a = g.add('ShaderNodeSeparateXYZ', 'ax ay', (-1400, -450))
+    g.feed(a.inputs[0], around)
+    rise = g.add('ShaderNodeCombineXYZ', '(0, 0, sin psi)', (-1200, -400))
+    g.feed(rise.inputs['Z'], g.math('SINE', 'sin psi', (-1400, -650), psi))
+    along_psi = vector(g, 'MULTIPLY_ADD', 'Along psi', (-1000, -400), around, g.math('COSINE', 'cos psi', (-1200, -650), psi), rise.outputs[0])
+    along_phi = g.add('ShaderNodeCombineXYZ', 'Along phi (−ay, ax, 0)', (-1000, -600))
+    g.feed(along_phi.inputs['X'], g.math('MULTIPLY', '−ay', (-1200, -800), a.outputs['Y'], -1))
+    g.feed(along_phi.inputs['Y'], a.outputs['X'])
+    squeeze = g.math('DIVIDE', 'sin psi / psi', (-1000, -800), g.math('SINE', 'sin psi ', (-1200, -950), psi), psi)
+    along_u = vector(g, 'MULTIPLY_ADD', 'dP/du', (-800, -500), along_phi.outputs[0], g.math('MULTIPLY', '−ay · squeeze', (-800, -800), a.outputs['Y'], g.math('MULTIPLY', '−squeeze', (-900, -950), squeeze, -1)), vector(g, 'SCALE', 'ax · along psi', (-800, -350), along_psi, scale=a.outputs['X']))
+    in_plane = g.math('MULTIPLY', '−dot', (-600, -650), vector(g, 'DOT_PRODUCT', 'dP/du · N', (-600, -500), along_u, inward), -1)
+    tangent = vector(g, 'NORMALIZE', 't', (-400, -400), vector(g, 'MULTIPLY_ADD', 'dP/du in the tangent plane', (-400, -550), inward, in_plane, along_u))
+    bitangent = vector(g, 'CROSS_PRODUCT', 'b = N × t', (-200, -500), inward, tangent)
+    shading = vector(g, 'NORMALIZE', 'Shading normal', (300, -300), vector(g, 'MULTIPLY_ADD', 'x t + y b + z N', (100, -300), tangent, sx, vector(g, 'MULTIPLY_ADD', 'y b + z N', (-50, -400), bitangent, sy, vector(g, 'SCALE', 'z N', (-200, -250), inward, scale=lift))))
+    incoming = g.add('ShaderNodeVectorTransform', 'Toward the viewer, eye frame', (-200, -750), vector_type='VECTOR', convert_from='WORLD', convert_to='OBJECT')
+    g.feed(incoming.inputs[0], geometry.outputs['Incoming'])
+    view = vector(g, 'SCALE', 'View ray', (0, -750), incoming.outputs[0], scale=-1.0)
+    facing = vector(g, 'FACEFORWARD', 'Facing the viewer', (450, -500), shading, view, inward)
+    to_world = g.add('ShaderNodeVectorTransform', 'Normal, world', (650, -500), vector_type='NORMAL', convert_from='OBJECT', convert_to='WORLD')
+    g.feed(to_world.inputs[0], facing)
+
+    g.frame = None
+    bsdf = g.add('ShaderNodeBsdfDiffuse', 'Matte fundus', (650, 300))
+    g.feed(bsdf.inputs['Color'], reflectance)
+    g.feed(bsdf.inputs['Normal'], to_world.outputs[0])
+    g.feed(surface, bsdf.outputs[0])
+
+
 def build_materials(sclera_group, k):
     mat, g, surface = material('cornea front')
     g.section('Air to cornea: the tear film reflects (n 1.337), the stroma refracts (n 1.376)')
@@ -407,7 +492,8 @@ def build_materials(sclera_group, k):
     g.frame = None
     g.feed(surface, bsdf.outputs[0])
 
-    for name, albedo in (('iris back', PIGMENT_EPITHELIUM_ALBEDO), ('retina', FUNDUS_ALBEDO), ('ciliary body (guess)', CILIARY_ALBEDO)):
+    retina_material()
+    for name, albedo in (('iris back', PIGMENT_EPITHELIUM_ALBEDO), ('ciliary body (guess)', CILIARY_ALBEDO)):
         mat, g, surface = material(name)
         g.feed(surface, principled(g, name, (500, 0), albedo, 0.6, STROMA_INDEX / AQUEOUS_INDEX).outputs[0])
 
