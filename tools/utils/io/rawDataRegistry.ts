@@ -2309,7 +2309,7 @@ export const RAW_DATA = {
     kind: 'file',
     source: 'gitignored',
     description:
-      "The nerve sheath map's chart (axis origin, direction, reference, v range): how a position maps into nerve_sheath.png. Written with it.",
+      "The nerve sheath map's chart (axis origin, direction, reference, v range): how a position maps into nerve_sheath.png. Written with it by packages/eye-bench/scripts/growScleraVessels.py (chart maths in nerveSheathChart.py).",
     readme: 'eye.readme',
   },
   'eye.retinaMaterial': {
