@@ -8,6 +8,8 @@ Assumed: the background's albedo is uniform at > ~4 deg, so its large-scale colo
 camera's (vignetting, colour cast) or view-dependent sheen. A two-pigment (melanin, choroidal blood) split was tried and rejected:
 its off-plane residual is 12% rms (log), half of it the flash's colour, the rest JPEG noise in G/B.
 """
+import math
+
 import numpy as np
 
 from retinaMapGeometry import to_linear, to_srgb
@@ -56,21 +58,43 @@ def vessels(rgb, background, artery, vein, real):
 
 def reflectance(albedo, d, s, c, light=(1.0, 1.0, 1.0)):
     """Reference shading (the shader mirrors it): RGB reflected per unit light; decoded albedo,
-    d, s and the constants c (oxy, deoxy). Two texture reads: material (albedo, d), oxygenation."""
+    d, s and the constants c (oxy, deoxy). Two texture reads: material (albedo, d), relief (s, ...)."""
     s = s[..., None]
     return np.asarray(light) * albedo * np.exp(-d[..., None] * (s * np.asarray(c['oxy']) + (1 - s) * np.asarray(c['deoxy'])))
 
 
-def encode(albedo, d, s):
-    """(material RGBA8 = albedo sRGB-coded per channel scale + d, oxygenation L8 = s, decode):
-    albedo_c = scale_c * linear(byte / 255), d = byte / 255 * dMax, s = byte / 255."""
+def shading_normal(relief, dec):
+    """Unit shading normal (..., 3) in the tangent frame (t, b, N) from the relief texture (same
+    read as s): world normal = x t + y b + z N (retinaRelief.tangent_frame; README)."""
+    xy = (relief[..., 1:3].astype(np.float32) - 128) / 127 * dec['normalScale']
+    return np.concatenate([xy, np.sqrt(np.maximum(1 - (xy * xy).sum(-1, keepdims=True), 0))], -1)
+
+
+def encode(albedo, d, s, normal, height, rng):
+    """(material RGBA8 = albedo sRGB-coded per channel scale + d, relief RGBA8 = s, normal x, y,
+    height; decode): albedo_c = scale_c * linear(byte / 255), d = byte / 255 * dMax, s = byte / 255,
+    normal xy = (byte - 128) / 127 * normalScale, height = (byte - heightZero) * heightStepUm.
+    Sloped texels' normals get +-1 step of triangular dither, so gentle slopes do not band."""
     scale = albedo.reshape(-1, 3).max(0)
     d_max = float(np.percentile(d[d > 0], ENCODE_PERCENTILE))
     q = lambda x: np.round(np.clip(x, 0, 1) * 255).astype(np.uint8)
     material = np.dstack([q(to_srgb(albedo / scale)), q(d / d_max)])
-    return material, q(s), dict(albedoScale=scale.round(5).tolist(), albedoEncoding='sRGB transfer', dMax=round(d_max, 4))
+    n_scale = math.ceil(float(np.abs(normal[..., :2]).max()) * 100) / 100
+    sloped = np.abs(normal[..., :2]).max(-1, keepdims=True) > 1e-5
+    dither = np.where(sloped, rng.random(normal[..., :2].shape) - rng.random(normal[..., :2].shape), 0)
+    nxy = np.clip(np.round(128 + normal[..., :2] / n_scale * 127 + dither), 1, 255).astype(np.uint8)
+    zero = int(round(-height.min() / (height.max() - height.min()) * 255))
+    step = max(-float(height.min()) / max(zero, 1), float(height.max()) / max(255 - zero, 1))
+    h8 = np.clip(np.round(zero + height / step), 0, 255).astype(np.uint8)
+    dec = dict(albedoScale=scale.round(5).tolist(), albedoEncoding='sRGB transfer', dMax=round(d_max, 4),
+               normalScale=n_scale, heightZero=zero, heightStepUm=round(step, 5))
+    return material, np.dstack([q(s), nxy, h8]), dec
 
 
-def decode(material, oxygenation, dec):
+def decode(material, relief, dec):
     albedo = to_linear(material[..., :3] / 255.0) * np.asarray(dec['albedoScale'])
-    return albedo, material[..., 3] / 255.0 * dec['dMax'], oxygenation / 255.0
+    return albedo, material[..., 3] / 255.0 * dec['dMax'], relief[..., 0] / 255.0
+
+
+def height_um(relief, dec):
+    return (relief[..., 3].astype(np.float32) - dec['heightZero']) * dec['heightStepUm']

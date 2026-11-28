@@ -6,7 +6,7 @@ frame's straight crop; top clean, bottom with the limit dotted), -model-vs-photo
 region: photo | the look model's re-render of the real graph | difference), -graph (real vessels
 and grown ones by kind), -wrapped (the map on the ellipsoid from the lens), -periphery, -statistics
 (real vs grown), the material's -params, -relit-white|warm|cool, -seam-relit, -refit-vs-photo and
--illumination, and -unchanged (full-weight real data against --baseline).
+-illumination, the relief's -height, -grazing, -relief-crops and -profile, and -unchanged.
 """
 import math
 
@@ -15,8 +15,8 @@ from PIL import Image, ImageDraw
 
 import growRetinaVessels
 import retinaMaterial
-from retinaMapGeometry import (NODAL_Z, ORA_PSI_DEG, RETINA_CENTRE_Z, SEMI_AXES, bilinear, map_of_xyz, map_px,
-                               polar_of, to_srgb)
+from retinaMapGeometry import (NODAL_Z, ORA_PSI_DEG, RETINA_CENTRE_Z, SEMI_AXES, bilinear, block_mean, map_of_xyz,
+                               map_px, map_xyz, polar_of, to_srgb)
 
 SEAM_AZIMUTHS_DEG = (90.0, 180.0, -40.0)
 SEAM_CROP = 448
@@ -168,26 +168,26 @@ def wrapped(path, rgb, size, n=900):
 LIGHTS = (('white', (1.0, 1.0, 1.0)), ('warm', (1.0, 0.75, 0.5)), ('cool', (0.7, 0.85, 1.0)))
 
 
-def relit(encoded, oxygen8, decode, constants, light=(1.0, 1.0, 1.0)):
-    return retinaMaterial.reflectance(*retinaMaterial.decode(encoded, oxygen8, decode), constants, light)
+def relit(encoded, relief8, decode, constants, light=(1.0, 1.0, 1.0)):
+    return retinaMaterial.reflectance(*retinaMaterial.decode(encoded, relief8, decode), constants, light)
 
 
-def refit_rms(encoded, oxygen8, decode, constants, m):
+def refit_rms(encoded, relief8, decode, constants, m):
     """The photo against the decoded material re-lit by the photo's own flash (photo / albedo per
     texel), relative rms per channel on the full-weight region: all texels, vessel texels only."""
     full = m.weight > 0.999
-    render = m.rgb[full] / np.maximum(m.albedo[full], 1e-9) * relit(encoded[full], oxygen8[full], decode, constants)
+    render = m.rgb[full] / np.maximum(m.albedo[full], 1e-9) * relit(encoded[full], relief8[full], decode, constants)
     rms = lambda sel: np.round(np.sqrt(((render - m.rgb[full])[sel] ** 2).mean(0)) / m.rgb[full][sel].mean(0), 4).tolist()
     return dict(all=rms(slice(None)), vesselTexels=rms(encoded[full][:, 3] > 0))
 
 
-def material(out_dir, prefix, encoded, oxygen8, decode, constants, m, n=1024):
+def material(out_dir, prefix, encoded, relief8, decode, constants, m, n=1024):
     """The material: albedo (as stored) | optical depth | oxygenation; relit under white / warm /
     cool light at one exposure; 1:1 seams relit white; photo | re-render under its own flash |
     relative difference x4 (grey = 0); the flash field per channel (each over its own maximum)."""
     step = m.size // n
-    small = encoded[::step, ::step], oxygen8[::step, ::step]
-    panels = [small[0][..., :3], np.repeat(small[0][..., 3:], 3, -1), np.repeat(small[1][..., None], 3, -1)]
+    small = encoded[::step, ::step], relief8[::step, ::step]
+    panels = [small[0][..., :3], np.repeat(small[0][..., 3:], 3, -1), np.repeat(small[1][..., :1], 3, -1)]
     Image.fromarray(np.hstack(panels)).save(out_dir / f'{prefix}-params.jpg', quality=90)
     exposure = 0.8 / np.percentile(relit(*small, decode, constants), 99.5)
     for name, light in LIGHTS:
@@ -199,16 +199,16 @@ def material(out_dir, prefix, encoded, oxygen8, decode, constants, m, n=1024):
         lim = float(np.interp(a % (2 * math.pi), np.r_[m.az, 2 * math.pi], np.r_[m.psi_limit, m.psi_limit[0]]))
         x, y = (int(v) - SEAM_CROP // 2 for v in map_px(lim, a, m.size))
         box = np.s_[y:y + SEAM_CROP, x:x + SEAM_CROP]
-        crops.append(np.round(to_srgb(exposure * relit(encoded[box], oxygen8[box], decode, constants)) * 255).astype(np.uint8))
+        crops.append(np.round(to_srgb(exposure * relit(encoded[box], relief8[box], decode, constants)) * 255).astype(np.uint8))
     Image.fromarray(np.hstack(crops)).save(out_dir / f'{prefix}-seam-relit.jpg', quality=93)
     y0, x0, s = m.size // 2 - 600, m.size // 2 - 300, 1200
     box = np.s_[y0:y0 + s, x0:x0 + s]
     photo = m.rgb[box]
-    render = photo / np.maximum(m.albedo[box], 1e-9) * relit(encoded[box], oxygen8[box], decode, constants)
+    render = photo / np.maximum(m.albedo[box], 1e-9) * relit(encoded[box], relief8[box], decode, constants)
     diff = np.clip(0.5 + 4 * (render - photo) / np.maximum(photo, 1e-6), 0, 1)
     diff = np.where(m.weight[box][..., None] > 0.999, diff, 0.25)
     sheet = Image.fromarray(np.round(np.hstack([to_srgb(photo), to_srgb(render), diff]) * 255).astype(np.uint8)).resize((3 * s // 2, s // 2), Image.LANCZOS)
-    ImageDraw.Draw(sheet).text((6, 6), f'refit rms relative R G B: {refit_rms(encoded, oxygen8, decode, constants, m)}', fill=(255, 255, 255))
+    ImageDraw.Draw(sheet).text((6, 6), f'refit rms relative R G B: {refit_rms(encoded, relief8, decode, constants, m)}', fill=(255, 255, 255))
     sheet.save(out_dir / f'{prefix}-refit-vs-photo.jpg', quality=90)
     # Only where the photo has data (the polynomial is unconstrained past the eroded circle).
     q = m.fov.shape[0] // m.flash_q.shape[0]
@@ -221,6 +221,105 @@ def material(out_dir, prefix, encoded, oxygen8, decode, constants, m, n=1024):
         span = m.flash_q[..., c][inside]
         ImageDraw.Draw(sheet).text((c * xq.shape[1] + 6, 6), f'{name} flash / its max (linear); max/min {span.max() / span.min():.2f}', fill=(255, 255, 0))
     sheet.save(out_dir / f'{prefix}-illumination.jpg', quality=90)
+
+
+GRAZING_ELEVATION_DEG = 20.0
+GRAZING_LIGHTS = (('from the right (+x, nasal)', 0.0), ('from above (+y)', 90.0))
+
+
+def grazing(reflect, normal, azimuth_deg):
+    """reflect lit by one white light GRAZING_ELEVATION_DEG above each texel's smooth surface, at
+    azimuth_deg in its tangent frame (0 = map +x, 90 = map up); flat ground keeps its reflectance."""
+    e, a = math.radians(GRAZING_ELEVATION_DEG), math.radians(azimuth_deg)
+    light = np.array([math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e)], np.float32)
+    return reflect * (np.maximum(normal @ light, 0) / light[2])[..., None]
+
+
+def relief(out_dir, prefix, encoded, relief8, decode, constants, m, pit, crop=512):
+    """-height (um, whole map and the central 6 mm), -grazing (whole map, two lights), -relief-crops
+    (1:1 at fovea, disc, a seam azimuth, both lights), -profile (map height vs the OCT's raw ILM)."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    size, step = m.size, m.size // 1024
+    height = retinaMaterial.height_um(relief8, decode)
+    lim = float(np.abs(height).max())
+    fig, ax = plt.subplots(1, 2, figsize=(13, 6))
+    c = size // 2
+    zoom = int(3.0 / (m.texel_mm))
+    for a, img, title in ((ax[0], height[::step, ::step], 'whole map'),
+                          (ax[1], height[c - zoom:c + zoom, c - zoom:c + zoom], 'central 6 x 6 mm, 1:1')):
+        im = a.imshow(img, cmap='RdBu_r', vmin=-lim, vmax=lim, interpolation='nearest')
+        a.set(title=f'height, + toward the vitreous: {title}', xticks=[], yticks=[])
+        fig.colorbar(im, ax=a, fraction=0.046, label='um')
+    fig.tight_layout()
+    fig.savefig(out_dir / f'{prefix}-height.png', dpi=90)
+    plt.close(fig)
+
+    normal = retinaMaterial.shading_normal(relief8, decode)
+    reflect = relit(encoded, relief8, decode, constants)
+    exposure = 0.8 / np.percentile(reflect[::step, ::step], 99.5)
+    to8 = lambda x: np.round(to_srgb(np.clip(exposure * x, 0, 1)) * 255).astype(np.uint8)
+    panels = []
+    for name, az in GRAZING_LIGHTS:
+        lit = np.concatenate([block_mean(grazing(reflect[r:r + 512], normal[r:r + 512], az), step) for r in range(0, size, 512)])
+        img = Image.fromarray(to8(lit))
+        ImageDraw.Draw(img).text((8, 8), f'white light {GRAZING_ELEVATION_DEG:.0f} deg above the surface, {name}', fill=(255, 255, 0))
+        panels.append(np.asarray(img))
+    Image.fromarray(np.hstack(panels)).save(out_dir / f'{prefix}-grazing.jpg', quality=90)
+
+    seam_az = math.radians(SEAM_AZIMUTHS_DEG[0])
+    seam_psi = float(np.interp(seam_az % (2 * math.pi), np.r_[m.az, 2 * math.pi], np.r_[m.psi_limit, m.psi_limit[0]]))
+    sites = (('fovea', (c, c)), ('disc', (int(m.dx), int(m.dy))),
+             (f'seam, azimuth {SEAM_AZIMUTHS_DEG[0]:.0f}', tuple(int(v) for v in map_px(seam_psi, seam_az, size))))
+    rows = []
+    for name, az in GRAZING_LIGHTS:
+        row = []
+        for site, (x, y) in sites:
+            box = np.s_[y - crop // 2:y + crop // 2, x - crop // 2:x + crop // 2]
+            img = Image.fromarray(to8(grazing(reflect[box], normal[box], az)))
+            ImageDraw.Draw(img).text((6, 6), f'{site}, light {name}', fill=(255, 255, 0))
+            row.append(np.asarray(img))
+        rows.append(np.hstack(row))
+    Image.fromarray(np.vstack(rows)).save(out_dir / f'{prefix}-relief-crops.jpg', quality=93)
+    profile(out_dir / f'{prefix}-profile.png', height, m, pit)
+
+
+def profile(path, height, m, pit):
+    """Through the fovea, nasal-temporal and superior-inferior: the map's decoded height against
+    the OCT's raw ILM (elevation, a line through its two ends at 1.25-1.45 mm taken off: the scan's
+    tilt and curvature) and the pit as built (vessel bumps cut, reference surface off)."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    import retinaRelief
+    c, n = m.size // 2, int(1.8 / m.texel_mm)
+    fig, ax = plt.subplots(1, 2, figsize=(13, 4.5), sharey=True)
+    um = retinaRelief.UM_PER_ASCAN / 1000
+    bx, by = (int(round(v)) for v in pit.centre)
+    for a, axis, title in ((ax[0], 1, 'nasal (+) / temporal (-), map +x'), (ax[1], 0, 'superior (+) / inferior (-), map +y')):
+        idx = np.arange(c - n, c + n)
+        xs, ys = (idx + 0.5, np.full(idx.shape, c + 0.0)) if axis == 1 else (np.full(idx.shape, c + 0.0), idx + 0.5)
+        psi, phi = polar_of(map_xyz(xs, ys, m.size))
+        s = retinaRelief.arc_of_psi(psi) * np.sign(np.cos(phi) if axis == 1 else np.sin(phi))
+        h = height[c, c - n:c + n] if axis == 1 else height[c - n:c + n, c]
+        if axis == 1:
+            raw, bm, built, x = -pit.ilm[by], -pit.bm[by], pit.height[by], (np.arange(304) - pit.centre[0]) * um
+        else:
+            raw, bm, built, x = -pit.ilm[:, bx], -pit.bm[:, bx], pit.height[:, bx], -(np.arange(304) - pit.centre[1]) * um
+        ends = (np.abs(x) >= 1.25) & (np.abs(x) <= 1.45)
+        detrend = lambda y: y - np.polyval(np.polyfit(x[ends], y[ends], 1), x)
+        a.plot(x, detrend(raw), color='0.55', lw=1, label=f'OCT {pit.stats["subject"]} raw ILM, line through 1.25-1.45 mm off')
+        a.plot(x, detrend(bm), ':', color='0.4', lw=1, label='its raw Bruch\'s membrane, same: the scan\'s bow, not relief')
+        a.plot(s, h, color='tab:orange', lw=1.5, label='map height, decoded from the texture')
+        a.plot(x, built, '--', color='tab:blue', lw=1.0, label='OCT pit as built (ILM - BM, vessels cut, ring plane off)')
+        a.axhline(0, color='0.8', lw=0.6)
+        a.set(title=title, xlabel='arc from the fovea (mm)', xlim=(-1.8, 1.8))
+    ax[0].set_ylabel('height toward the vitreous (um)')
+    ax[0].legend(fontsize=7, loc='lower left')
+    fig.tight_layout()
+    fig.savefig(path, dpi=90)
+    plt.close(fig)
 
 
 def unchanged(path, rgba8, m, backup):

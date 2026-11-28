@@ -5,7 +5,7 @@ Source: HRF image 03_h (CC BY 4.0), a healthy RIGHT eye, 60-degree Canon CF-60UV
 equidistant in visual angle, carried through the second nodal point onto the model's retina
 ellipsoid (whole_eye.py) and written as an azimuthal-equidistant disc about the back pole (the
 mapping: retinaMapGeometry.py and the README). retina_disc.png: the photo as its flash lit it (sRGB) + vessel coverage; retina_material.png and
-retina_oxygenation.png: the same as material, flash divided out (retinaMaterial.py). Past the photo:
+retina_relief.png: the same as material, flash divided out (retinaMaterial.py), with its relief (retinaRelief.py). Past the photo:
 the edge ring's colour per direction x the photo's texture (retinaFundusTexture.py), with the cut
 vessels grown on to the ora (growRetinaVessels.py). Usage and outputs: the scripts README.
 """
@@ -25,6 +25,7 @@ import growRetinaVessels  # noqa: E402
 import retinaFundusTexture  # noqa: E402
 import retinaMaterial  # noqa: E402
 import retinaMapProofs  # noqa: E402
+import retinaRelief  # noqa: E402
 from retinaMapGeometry import (CAMERA_FIELD_DEG, EDGE_PSI_DEG, NODAL_TO_POLE_MM, NODAL_Z, ORA_PSI_DEG,  # noqa: E402
                                RETINA_CENTRE_Z, RETINA_SEMI_AXIS_EQ, RETINA_SEMI_AXIS_Z, Camera, bilinear, blur,
                                block_mean, fit_circle, map_coords, map_px, push_pull, resize, retina_point,
@@ -35,7 +36,7 @@ SRC = REPO / 'data/raw/eye/retina/src/hrf'
 OUT = REPO / 'data/raw/eye/retina/retina_disc.png'
 GRAPH_OUT = REPO / 'data/raw/eye/retina/retina_vessels.json'
 MATERIAL_OUT = REPO / 'data/raw/eye/retina/retina_material.png'
-OXYGEN_OUT = REPO / 'data/raw/eye/retina/retina_oxygenation.png'
+RELIEF_OUT = REPO / 'data/raw/eye/retina/retina_relief.png'
 VESSEL_SEED = 1
 IMAGE, FOV_MASK, VESSELS = 'images/03_h.jpg', 'mask/03_h_mask.tif', 'manual/03_h.tif'
 
@@ -229,16 +230,39 @@ def main():
     # The material: the same composition on the photo's albedo (its flash divided out per channel).
     albedo = compose(m.albedo)[1]
     optical_depth, oxygenation, constants = retinaMaterial.vessels(rgb, background, vessels['absorbance']['artery'], vessels['absorbance']['vein'], m.weight >= 1.0)
-    encoded, oxygen8, decode = retinaMaterial.encode(albedo, optical_depth, oxygenation)
+    pit = retinaRelief.oct_pit()
+    ridged = [dict(xyz=v['xyz'], w=v['w_mm'], real=True) for v in vessels['drawn']] + \
+             [dict(xyz=v['xyz'], w=v['w_mm'] * v['fade'], real=False) for v in vessels['grown']]
+    height, _ = retinaRelief.height_field(size, ridged, pit)
+    normal = retinaRelief.normals(height, size)
+    encoded, relief8, decode = retinaMaterial.encode(albedo, optical_depth, oxygenation, normal, height, np.random.default_rng(args.seed))
     Image.fromarray(encoded, 'RGBA').save(MATERIAL_OUT, optimize=False, compress_level=6)
-    Image.fromarray(oxygen8, 'L').save(OXYGEN_OUT, optimize=False, compress_level=6)
-    material = {'files': [MATERIAL_OUT.name, OXYGEN_OUT.name],
+    Image.fromarray(relief8, 'RGBA').save(RELIEF_OUT, optimize=False, compress_level=6)
+    tilt = np.degrees(np.arccos(np.clip(normal[..., 2], -1, 1)))
+    material = {'files': [MATERIAL_OUT.name, RELIEF_OUT.name],
                 'channels': {MATERIAL_OUT.name: ['albedo R', 'albedo G', 'albedo B', 'vessel optical depth d'],
-                             OXYGEN_OUT.name: ['vessel oxygenation share s (artery 1, vein 0, 0.5 off vessels)']},
+                             RELIEF_OUT.name: ['vessel oxygenation share s (artery 1, vein 0, 0.5 off vessels)', 'shading normal x (along t)',
+                                               'shading normal y (along b)', 'height (um, + toward the vitreous)']},
                 'decode': decode, 'constants': constants, 'albedoAnchor': retinaMaterial.ALBEDO_ANCHOR.tolist(),
                 'clippedSourceShare': m.clipped_share,
-                'refitRmsRelative': retinaMapProofs.refit_rms(encoded, oxygen8, decode, constants, m),
-                'note': ' '.join(retinaMaterial.__doc__.split('\n')[2:]).strip()}
+                'refitRmsRelative': retinaMapProofs.refit_rms(encoded, relief8, decode, constants, m),
+                'note': ' '.join(retinaMaterial.__doc__.split('\n')[2:]).strip(),
+                'relief': {
+                    'tangentFrame': 'N = unit surface normal into the vitreous (toward a viewer inside the eye); t = unit tangent of increasing u '
+                                    '(map +x, to the right seen from inside); b = cross(N, t) (map up, toward decreasing v, orthogonalised); '
+                                    'world normal = x t + y b + z N, z = sqrt(1 - x^2 - y^2)',
+                    'decodeFormula': 'x, y = (byte - 128) / 127 * normalScale; height_um = (byte - heightZero) * heightStepUm',
+                    'height': 'um above the model\'s smooth ellipsoid, + toward the vitreous: foveal pit + vessel ridges; disc flat, no fine texture',
+                    'normalTiltDegMax': round(float(tilt.max()), 2),
+                    'normalStepDeg': round(math.degrees(decode['normalScale'] / 127), 3),
+                    'pit': dict(pit.stats, source='OCTA-500 (Li et al. 2020), CC BY 4.0 per the authors: subject 10334, GT_Layers ILM and BM, GT_LargeVessel',
+                                placement='centred on the map fovea, A-scan axis nasal = +x, low B-scan = +y (device convention, unverified); '
+                                          'another eye than the photo: not registered',
+                                referenceRingMm=list(retinaRelief.PIT_REFERENCE_MM), fadeMm=list(retinaRelief.PIT_BLEND_MM)),
+                    'ridges': dict(fraction=retinaRelief.RIDGE_FRACTION, radiusWidths=retinaRelief.RIDGE_RADIUS_WIDTHS, minWidthMm=list(retinaRelief.RIDGE_MIN_MM),
+                                   source='measured: ILM-BM thickness bump over GT_LargeVessel in the 122 adult normal OCTA-500 3 mm eyes, '
+                                          '0.053-0.097 x lumen width per 15 um band (45-120 um), 0.075 fitted; macular vessels only'),
+                }}
     alpha = np.clip(m.vessel_map * m.weight + vessels['cover'] * (1 - m.weight), 0, 1)
 
     rgba = np.dstack([to_srgb(rgb), alpha])
@@ -311,7 +335,8 @@ def main():
           f"look explains {vessels['check']['check']['vesselContrastExplained']} of the vessel contrast (R G B)")
     if args.proofs:
         retinaMapProofs.write(args.proofs, args.proof_prefix, rgba, m, vessels)
-        retinaMapProofs.material(args.proofs, args.proof_prefix, encoded, oxygen8, decode, constants, m)
+        retinaMapProofs.material(args.proofs, args.proof_prefix, encoded, relief8, decode, constants, m)
+        retinaMapProofs.relief(args.proofs, args.proof_prefix, encoded, relief8, decode, constants, m, pit)
         full = Image.fromarray(rgba8[..., :3])
         retinaMapProofs.periphery(args.proofs / f'{args.proof_prefix}-periphery.jpg', full, size)
         retinaMapProofs.statistics(args.proofs / f'{args.proof_prefix}-statistics.png', vessels, sidecar['vessels'], m)

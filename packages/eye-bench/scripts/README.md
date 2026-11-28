@@ -144,7 +144,8 @@ position, not mesh UVs. 4096 texels across puts 0.019 mm in a texel at the front
 # 1. download the HRF healthy set (~21 MB, CC BY 4.0) into data/raw/eye/retina/src/hrf/ and unzip it there:
 #    healthy.zip -> images/, healthy_manualsegm.zip -> manual/, healthy_fovmask.zip -> mask/, plus optic_disk_centers.xls
 #    URL: https://www5.cs.fau.de/fileadmin/research/datasets/fundus-images/<file>; see src/hrf/SOURCE.md
-# 2. build (about 60 s; numpy, Pillow, scipy, scikit-image; matplotlib for the statistics proof)
+#    and the OCTA-500 labels for the relief: data/raw/eye/octa500/extracted/Label/ (GT_Layers, GT_LargeVessel; NOTES.md there)
+# 2. build (about 90 s; numpy, Pillow, scipy, scikit-image; matplotlib for the statistics and relief proofs)
 python3 -I packages/eye-bench/scripts/buildRetinaMap.py --proofs <dir> [--proof-prefix P] [--seed S] [--baseline <old retina_disc.png>]
 ```
 
@@ -160,7 +161,8 @@ statistics and says so (`retina_disc.json`, `retina_vessels.json`).
 | `retinaVesselLook.py` | how a vessel looks in this photo (median cross-section per kind and width), measured, then drawn |
 | `growRetinaVessels.py` | the vessels the data limit cuts, grown on to the ora by space colonisation, at the measured density |
 | `retinaFundusTexture.py` | the photo's mottling, measured (spectrum, colour covariance) and synthesised as random-phase texture |
-| `retinaMaterial.py` | the material: the photo's flash divided out per channel, vessel optical depth and oxygenation |
+| `retinaMaterial.py` | the material: the photo's flash divided out per channel, vessel optical depth and oxygenation; encode / decode |
+| `retinaRelief.py` | the inner surface's relief: an OCT's foveal pit and ridges over the larger vessels, height and normals |
 | `retinaMapProofs.py` | the `--proofs` images |
 
 **Out** (`data/raw/eye/retina/`):
@@ -169,7 +171,7 @@ statistics and says so (`retina_disc.json`, `retina_vessels.json`).
 | --- | --- |
 | `retina_disc.png` | 4096², RGBA8: the photo's colour as lit by its flash (sRGB, one luminance flat field), alpha = vessel coverage |
 | `retina_material.png` | 4096², RGBA8: RGB = vessel-free fundus **albedo**, A = vessel optical depth `d` |
-| `retina_oxygenation.png` | 4096², L8: vessel oxygenation share `s` (artery 1, vein 0, 0.5 off vessels and for unknown kind) |
+| `retina_relief.png` | 4096², RGBA8: R = vessel oxygenation share `s` (artery 1, vein 0, 0.5 off vessels and for unknown kind), G B = shading normal x y, A = height |
 | `retina_disc.json` | every number below: mapping, real-data limit per degree of azimuth, texture, vessel counts, `material` decode |
 | `retina_vessels.json` | the vessel graph, real and grown, per vessel |
 
@@ -202,13 +204,17 @@ macula and disc left out), so the camera's colour cast stays. Specular light the
 membrane's sheen, the foveolar reflex, vessel wall reflexes). **Alpha** is vessel coverage: the HRF experts' mask times the
 real-data weight, plus the drawn vessels (real up to the cut, grown past it) times the rest.
 
-**Material** (`retina_material.png` + `retina_oxygenation.png`): what the tissue reflects, for any light. Two texture reads:
+**Material** (`retina_material.png` + `retina_relief.png`): what the tissue reflects, for any light, and its relief. Two texture
+reads; both are data, so load them linear and without premultiplying alpha:
 
 ```
 albedo = albedoScale * srgbToLinear(material.rgb)       // per channel, json material.decode
 d      = material.a * dMax                               // G-band absorbance units
-s      = oxygenation.r
+s      = relief.r
 reflectance = light * albedo * exp(-d * (s * OXY + (1 - s) * DEOXY))   // OXY, DEOXY: json material.constants
+n.xy   = (relief.gb * 255 - 128) / 127 * normalScale     // tangent space, see Relief
+n.z    = sqrt(1 - dot(n.xy, n.xy));  normal = n.x * t + n.y * b + n.z * N
+height = (relief.a * 255 - heightZero) * heightStepUm    // um, + toward the vitreous
 ```
 
 `retinaMaterial.reflectance` is the reference; the shader mirrors it. The albedo is the photo over its flash, one smooth field per
@@ -231,14 +237,64 @@ dark G and B channels (bytes 44 and 32 at the median), which a per-texel pigment
 with radius only was tried too: it left a G/B crescent round the disc (nerve fibre sheen or a decentred pupil, view-dependent
 either way) as a 35 % colour patch across the photographed region, so the flash's colour is free.
 
+**Relief** (`retinaRelief.py`; `retinaMaterial.shading_normal` is the reference decode). Height in µm above the model's smooth
+ellipsoid, + toward the vitreous, the sum of:
+
+- **Foveal pit**, real: OCTA-500 subject 10334 (normal right eye, 31 y), retinal thickness ILM to Bruch's membrane (BM taken as
+  the smooth eye wall, which also cancels the scan's own bow, 25-45 µm at the centre), the subject's own vessel bumps cut and
+  filled, smoothed over 50 µm, less a plane fitted on the 1.25-1.45 mm ring, faded to zero across 1.05-1.45 mm (a circle inside
+  the 3 mm square scan: no square edge). Depth 108 µm (rim crest 327 µm thick to 219 µm at the centre), rim to rim 2.1 mm, steepest
+  12° (azimuth median; 13.5° locally); the 122 adult normals of the set: depth median 135 µm, p10-p90 105-159. Another person's eye
+  than the photo, so not registered: its pit is centred on the map's fovea, A-scan axis nasal = +x, low B-scan = up (device
+  convention, unverified), lateral scale the device's nominal 9.87 µm per A-scan (axial length unknown, ~±10 %).
+- **Vessel ridges**: over each vessel of the graph (`retina_vessels.json`; real and grown), height `0.075 × calibre`, profile
+  `(1 - (d/w)²)²` (half maximum at 0.54 w), so the flanks are at most 6.6° for any calibre. The fraction is measured here, not
+  quoted: the thickness bump over OCTA-500's `GT_LargeVessel` in the 122 adult normal 3 mm scans is 0.053-0.097 × the lumen width
+  per band (45-120 µm), 0.075 fitted through the origin, half maximum at 0.5-0.8 w; below ~45 µm nothing measurable, so ridges fade
+  in over 35-50 µm. The mask's widths are cleaned first (smoothed along each vessel, ends held, junction blobs dropped), or every
+  junction would raise a dome. No literature figure was found: Huang's group (IOVS 2016, "Glaucoma increases retinal surface
+  contour variability") reports only that larger vessels stand proud near the disc and sink further out, so the macular fraction
+  likely understates the ridges near the disc.
+- **Disc**: flat (its cup is in the mesh; no sourced shape for the rim's nerve-fibre swell). **Fine texture**: none (no data).
+
+Tangent frame (sidecar `material.relief`): `N` the unit normal into the vitreous (toward a viewer inside the eye), `t` the unit
+tangent of increasing u (map +x, right as seen from inside), `b = cross(N, t)` (map up, decreasing v). Normals are the first-order
+normal of the surface displaced by the height, its slope taken through the metric of the map's texel steps (mm per texel varies
+across the projection), so angles are true. 8-bit: `normalScale` 0.24 gives 0.108° per step; sloped texels carry ±1 step of
+triangular dither, so gentle slopes do not band; height 0.45 µm per step, byte `heightZero` = 0 µm exactly.
+
 **Proofs** (`--proofs DIR`, prefix `retina` by default): `-map`, `-centre`, `-check` (data limit, ora, disc), `-seam` (1:1 across the
 limit), `-model-vs-photo` (vessel look), `-graph` (real and grown vessels), `-wrapped` (the map on the ellipsoid), `-periphery`,
 `-statistics` (real vs grown density, forks, widths), `-params` (albedo | d | s), `-relit-white|warm|cool`, `-seam-relit`,
-`-refit-vs-photo` (photo | material under its flash | difference x4), `-illumination` (the flash per channel), `-unchanged`.
+`-refit-vs-photo` (photo | material under its flash | difference x4), `-illumination` (the flash per channel), `-unchanged`;
+relief: `-height` (µm, colour bar), `-grazing` (white light 20° above the surface from +x and from +y, whole map), `-relief-crops`
+(1:1 at fovea, disc and a seam azimuth, both lights), `-profile` (map height through the fovea vs the OCT's raw ILM and BM).
 
 **Sources.** HRF image database, healthy image `03_h` with its expert vessel mask, FOV mask and disc centre (Budai et al. 2013;
 Odstrcilik et al. 2013), CC BY 4.0: credit "HRF database, FAU Erlangen-Nürnberg" wherever the map ships. Reflectance range:
-van Norren D., Tiemeijer L. F. "Spectral reflectance of the human eye", Vision Res. 26:313-320 (1986).
+van Norren D., Tiemeijer L. F. "Spectral reflectance of the human eye", Vision Res. 26:313-320 (1986). Relief: OCTA-500 (Li M. et
+al., IEEE Trans. Med. Imaging 2020; CC BY 4.0 as stated by the authors; layer and vessel labels, `data/raw/eye/octa500/`).
+
+# Tissue map: `buildTissueMap.py`
+
+The eye's meridian section as one 512 x 1024 RGBA8 PNG over (r = distance from the optical axis, z along it),
+25 um per texel, for the cut-through views: which tissue a point inside the eye is in, how deep, and how far
+from the nearest border. The eye is taken as a solid of revolution; the optic nerve, disc and muscles are not in it.
+
+```sh
+P=/Users/rulkens/miniconda3/bin/python S=packages/eye-bench/scripts R=data/raw/eye/rloct
+$P -I $S/buildTissueMap.py $R/renders/whole_de98.png.profiles.json $R/whole-eye-de98-shell.glb data/raw/eye/tissue  # ~20 s
+$P -I $S/tissueMapProofs.py data/raw/eye/tissue $R/renders/whole_de98.png.profiles.json $R/whole-eye-de98-shell.glb <out dir>
+```
+
+- Shapes: the profiles `whole_eye.py` writes beside its render (the arrays its meshes are built from), so re-run
+  this after every model build; the limbus ring and the ciliary line come from the GLB (`eyeGlbSection.py`).
+- Layers the model does not have (retina, choroid, the sclera's inner face, lens nucleus, zonule): `tissueAnatomy.py`,
+  each table with its source. Behind the ora the sclera takes whatever the model's wall leaves after choroid and retina.
+- Channels and tissue ids: the PNG's sidecar `tissue-map.json`. R is never filtered; alpha is data, decode
+  without premultiplying (as for the iris map).
+- Proofs (`tissueMapProofs.py`) draw the map the way a shader reads it, and cut the GLB at four meridians to
+  measure where the map and the meshes part.
 
 # Blender reference: `blender/`
 
