@@ -103,7 +103,7 @@ export const EYE_PARAMS = [
       { value: 'rounded', label: 'Rounded' },
       { value: 'ghost', label: 'Ghost' },
     ],
-    default: 'crisp',
+    default: 'rounded',
     urlKey: 'cutedge',
     title: 'A knife edge, a slightly rounded lip, or the removed half dissolving past the plane.',
   },

@@ -4,8 +4,8 @@ import type { BenchPose } from '../../../@types/pose/BenchPose';
 import { BENCH_FOV_Y_DEG, EYE_CENTRE_MM, EYE_EXTENT_MM } from '../../data/eyeBench.constants';
 
 const DEG = Math.PI / 180;
-/** Keeps the near plane positive when the camera is nearly at the cornea. */
-const MIN_NEAR_MM = 0.5;
+/** Keeps the near plane positive, and in front of a section seen from the closest zoom. */
+const MIN_NEAR_MM = 0.05;
 
 /** The orbit camera looking at the pan target, in the eye frame the renderer draws in. */
 export function orbitEyeView(pose: BenchPose, pupilRadiusMm: number, aspect: number): EyeView {

@@ -23,7 +23,7 @@ import eye_reference  # noqa: E402
 
 # packages/eye-bench/src/data/eyeBench.constants.ts and eyeParams.constant.ts
 BENCH_FOV_Y_DEG = 30
-BENCH_DIST_MIN_MM = 15.25
+BENCH_DIST_MIN_MM = 0.5
 BENCH_DIST_MAX_MM = 300
 BENCH_PITCH_LIMIT_DEG = 89
 BENCH_PAN_LIMIT_MM = 30
