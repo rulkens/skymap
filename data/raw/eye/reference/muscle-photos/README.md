@@ -87,3 +87,77 @@ extraocular muscle, enucleation, eyeball dissection); the sources that work are 
   `../commons-plates/`.
 - Feline/lion macrographs (PMC13238145, CC BY 4.0, https://pmc.ncbi.nlm.nih.gov/articles/PMC13238145/):
   animal, not human; skipped.
+
+# Second set: muscle-belly surface, fascicle pattern, tendon fibres (fetched 2026-11-28, LOOKING ONLY)
+
+Prompted by the fault that fibre lines ran cleanly along the whole muscle; these show fascicles surfacing and
+diving. Tags: fresh / embalmed / animal. Almost all PMC figures are <= 800 px (the CDN size); the Commons files are larger.
+Credit for PMC figures: the authors of the named paper (page URL lists them). Not kept for want of a stated
+licence: Demer 2015 IOVS superior oblique (PMC4594531), Fernandez-Miranda orbit chapter (PMC7561454), Maffulli
+laceration repair (PMC3940505): Europe PMC lists no licence for them.
+
+## beef-flank-steak-fibre-grain-fresh-animal-commons-pannet.jpg (4756x2664)  [fresh, animal: beef]
+- Shows: two raw flank steaks on a board; wet red surface with fibre grain, a central pale tendon/aponeurosis
+  strip the fibres converge on, fascia tags. Best fascicle-pattern reference; crop at 1:1 (about 0.09 mm/px).
+- Page: https://commons.wikimedia.org/wiki/File:Flank_steaks.jpg
+- File: https://upload.wikimedia.org/wikipedia/commons/1/1a/Flank_steaks.jpg
+- Licence: CC BY-SA 4.0. Credit: User:Pannet. (Annotated derivative `Flank steaks showing grain.jpg` not kept.)
+
+## human-extraocular-muscles-fresh-isolated-pmc10664723-fig1.jpg (775x1048)  [fresh, human]
+- Shows: (A) all six extraocular muscles of a fresh donor globe laid out on a mm grid, medial rectus enlarged
+  (belly red-brown glossy, anterior tendon white); (B, C) H&E sections with scale bars.
+- Page: https://pmc.ncbi.nlm.nih.gov/articles/PMC10664723/ ("The Immunoarchitecture of Human Extraocular Muscles",
+  IOVS 2023), Fig 1.
+- File: https://cdn.ncbi.nlm.nih.gov/pmc/blobs/235c/10664723/ffc4bd0fd110/iovs-64-14-23-f001.jpg
+- Licence: CC BY 4.0.
+
+## biceps-femoris-belly-and-tendon-surgery-pmc5040780-fig2.jpg (748x538)  [fresh, human]
+- Shows: living thigh exposure: dark red belly under a thin glossy translucent fascia, yellow fat lobules at the
+  rim, white tendon cord pulled out, tendon sheet fraying into bands. Belly-to-tendon colour change.
+- Page: https://pmc.ncbi.nlm.nih.gov/articles/PMC5040780/ (Fukuda et al., "Entrapment of Common Peroneal Nerve ...
+  Distal Biceps Femoris Tendon Repair", Case Rep Orthop 2016), Fig 2.
+- File: https://cdn.ncbi.nlm.nih.gov/pmc/blobs/fb97/5040780/97b24a65a553/CRIOR2016-7909805.002.jpg
+- Licence: CC BY (Creative Commons Attribution License, per the page).
+
+## biceps-femoris-tendon-fascia-fat-surgery-pmc5040780-fig3.jpg (748x500)  [fresh, human]
+- Shows: labelled version of the same wound: pale fibrous fascia over the belly, tendon with parallel fibre
+  streaks, nerves, fat. Page and licence as above.
+- File: https://cdn.ncbi.nlm.nih.gov/pmc/blobs/fb97/5040780/50bed66883e4/CRIOR2016-7909805.003.jpg
+
+## hamstring-tendons-harvested-fibre-bundles-pmc13595184-fig1.webp (1600x960)  [fresh, human]
+- Shows: gracilis/semitendinosus tendons lifted out of the wound: white satin tendon with fine parallel bundle
+  striations 0.3-1 mm apart, fading into pink muscle at the lower end. Best tendon-fibre reference.
+- Page: https://pmc.ncbi.nlm.nih.gov/articles/PMC13595184/ ("An Unusual Pes Anserinus Variant Encountered During
+  Hamstring Autograft Harvest ...", Cureus 2026), Fig 1.
+- File: https://cdn.ncbi.nlm.nih.gov/pmc/blobs/f3de/13595184/53f9d6993f64/cureus-0018-00000115013-i01.webp
+- Licence: CC BY 4.0.
+
+## leg-fasciotomy-muscle-bellies-fascia-pmc13527517-fig2.webp (600x800)  [fresh, human]
+- Shows: whole lower-leg compartment opened: several red bellies under glistening translucent fascia, fascicle
+  lines visible through it, pale intermuscular septa and a tendon at the right end.
+- Page: https://pmc.ncbi.nlm.nih.gov/articles/PMC13527517/ ("Acute Exertional Lateral Compartment Syndrome ...",
+  Case Rep Orthop 2026), Fig 2.
+- File: https://cdn.ncbi.nlm.nih.gov/pmc/blobs/d463/13527517/6b0f2af9e84a/CRO-2026-5885194-g005.webp
+- Licence: CC BY 4.0.
+
+## accessory-soleus-excised-muscle-specimen-pmc9782951-fig3.jpg (770x538)  [fresh, human]
+- Shows: (C) an excised muscle with a ruler: spindle belly dark red, central pale aponeurosis line, tapering
+  tendon; (A, B) in situ. Real length and width of a belly with its tendon.
+- Page: https://pmc.ncbi.nlm.nih.gov/articles/PMC9782951/ ("Symptomatic accessory soleus muscle ...", World J Clin
+  Cases 2022), Fig 3.
+- File: https://cdn.ncbi.nlm.nih.gov/pmc/blobs/0e9f/9782951/ba490eabd3cf/WJCC-10-13022-g003.jpg
+- Licence: CC BY-NC 4.0.
+
+## fibularis-longus-tendon-sheath-intraoperative-commons.jpg (1536x2048)  [fresh, human]
+- Shows: close-up of a living tendon in its sheath: wet pale pink-white satin sheen, broad flat band, the
+  sheath and red bleeding tissue around it, the glints of a wet surface.
+- Page: https://commons.wikimedia.org/wiki/File:Intraoperative_fibularis_longus_tendon.jpg
+- File: https://upload.wikimedia.org/wikipedia/commons/7/7c/Intraoperative_fibularis_longus_tendon.jpg
+- Licence: CC0. Credit: User:Whoisjohngalt.
+
+## orbit-superior-approach-embalmed-commons-anatomist90.jpg (960x720)  [EMBALMED: colour wrong]
+- Shows: orbit from above: levator, superior rectus, superior oblique, lateral rectus, nerves. Shape and fibre
+  layout only; grey-brown colour is from fixation.
+- Page: https://commons.wikimedia.org/wiki/File:Extraocular_muscles.jpg
+- File: https://upload.wikimedia.org/wikipedia/commons/0/05/Extraocular_muscles.jpg
+- Licence: CC BY-SA 3.0. Credit: User:Anatomist90 (watermarked).
