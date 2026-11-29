@@ -53,14 +53,14 @@ describe('the wheel between the whole eye and the fovea', () => {
     expect(way.steps.find((step) => step.arm === 'site')!.rangeMm).toBeLessThan(12);
     expect(back.steps.find((step) => step.arm === 'body')!.rangeMm).toBeGreaterThan(13);
     // Back on the default view but for the distance the last notch left: no roll, no target.
-    expect(paramsSearch(back.state.values)).toMatch(/^dist=6\d\.\d\d$/);
+    expect(paramsSearch(back.state.values)).toMatch(/^dist=6\d(\.\d\d?)?$/);
   });
 
   it('turns a view wheeled out of the fovea onto the default view’s aim by its distance', () => {
     // An aimed view, and the turntable funnelled onto the way in (its heading goes out as roll).
     for (const search of ['?yaw=-12&dist=25', '?site=fovea&heading=150&elev=80&range=11']) {
       const { state, steps } = wheelOut(open(search));
-      expect(paramsSearch(state.values)).toMatch(/^(roll=30\.00&)?dist=6\d\.\d\d$/);
+      expect(paramsSearch(state.values)).toMatch(/^(roll=30&)?dist=6\d(\.\d\d?)?$/);
       // A little per notch, never faster than the turntable's own funnel (2.5° a notch).
       for (const step of steps) {
         expect(step.zoom).toBeGreaterThan(0.7 * STEP);

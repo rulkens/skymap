@@ -16,8 +16,8 @@ import type { SiteFrame } from '../../../../../@types/camera/SiteFrame';
 import { SITE_RELEASE_BAND_SHARE } from '../data/siteReleaseBandShare.constant';
 
 export function clampedSitePose(pose: BenchSitePose, site: SiteFrame): BenchSitePose {
-  const minRangeM = site.standoffRadii * site.extentM;
-  const rangeM = Math.max(pose.rangeM, minRangeM);
+  const standoffM = site.standoffRadii * site.extentM;
+  const rangeM = Math.max(pose.rangeM, site.closestRangeM ?? standoffM);
   const releaseM = site.releaseRangeM;
   // Linear in log range, as the wheel steps it: each notch spends the same share.
   const freedom =
@@ -28,7 +28,7 @@ export function clampedSitePose(pose: BenchSitePose, site: SiteFrame): BenchSite
           Math.max(
             0,
             Math.log(releaseM / rangeM) /
-              (SITE_RELEASE_BAND_SHARE * Math.log(releaseM / minRangeM)),
+              (SITE_RELEASE_BAND_SHARE * Math.log(releaseM / standoffM)),
           ),
         );
   const e = pose.elevationRad;

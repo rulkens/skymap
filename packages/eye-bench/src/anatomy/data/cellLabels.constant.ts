@@ -1,0 +1,134 @@
+import type { CellAnchor } from '../../../@types/anatomy/CellAnchor';
+import type { CellItem } from '../../../@types/anatomy/CellItem';
+import type { CellLabel } from '../../../@types/anatomy/CellLabel';
+import type { CellLabelRole } from '../../../@types/anatomy/CellLabelRole';
+import type { CellMeshOf as MeshOf } from '../../../@types/anatomy/CellMeshOf';
+import type { CellRoleMesh } from '../../../@types/anatomy/CellRoleMesh';
+import { boundingSphereOf } from '../utils/boundingSphereOf';
+import { exampleAnchorsOf } from '../utils/exampleAnchorsOf';
+import { extremeAnchorsOf } from '../utils/extremeAnchorsOf';
+import { farthestPiece } from '../utils/farthestPiece';
+import { largestPiece } from '../utils/largestPiece';
+import { pieceVertices } from '../utils/pieceVertices';
+import { verticesWithin } from '../utils/verticesWithin';
+
+const allOf = (part: CellRoleMesh): CellItem => ({ part, vertices: pieceVertices(part, null) });
+
+/** Each cell's body, which its parts' labels wait on: the ganglion's soma, the bipolar cell
+ * whole (its mesh is one piece), and the cone proper without its long fibre and foot. */
+const GANGLION: readonly CellLabelRole[] = ['membrane'];
+const BIPOLAR: readonly CellLabelRole[] = ['bipolar'];
+const CONE: readonly CellLabelRole[] = ['coneBody', 'innerSegment', 'outerSegment'];
+const CONE_PARTS: readonly CellLabelRole[] = ['pedicle', 'coneFibre', ...CONE];
+
+/** A whole part, or several as one thing (the cone). */
+const whole =
+  (...roles: CellLabelRole[]) =>
+  (meshOf: MeshOf): CellAnchor[] =>
+    extremeAnchorsOf(roles.flatMap((role) => meshOf(role) ?? []).map(allOf));
+
+/** The ganglion's dendrites: its processes' largest piece once the axon is set aside. */
+const ganglionDendrites = (meshOf: MeshOf): CellItem | null => {
+  const part = meshOf('dendrites');
+  const piece = part === null ? null : largestPiece(part, farthestPiece(part));
+  return part === null || piece === null ? null : { part, vertices: pieceVertices(part, piece) };
+};
+
+/** Where the bipolar cell reaches into the ganglion's dendrites' bounds: its axon terminal, which
+ * passes the cone's signal on to them. */
+const bipolarTerminal = (meshOf: MeshOf): CellAnchor[] => {
+  const part = meshOf('bipolar');
+  const partner = ganglionDendrites(meshOf);
+  if (part === null || partner === null) return [];
+  return extremeAnchorsOf([{ part, vertices: verticesWithin(part, boundingSphereOf([partner])) }]);
+};
+
+/**
+ * CELL_LABELS — the cells and cell parts the bench names, in both scenes, beside EYE_PARTS. A
+ * row's anchors come from the loaded meshes only (no coordinates here), so a rebaked file is
+ * labelled as it is. One example stands for the many mitochondria and dense bodies
+ * (`exampleAnchorsOf`). The dense bodies are the bake's own find, not the dataset's: compact
+ * electron-dark blobs 0.3 to 0.8 µm across in the cytoplasm, most likely lysosomes or lipofuscin.
+ */
+export const CELL_LABELS: readonly CellLabel[] = [
+  {
+    id: 'ganglionCell',
+    name: 'Ganglion cell',
+    // The membrane is a see-through film, seen from either side: the shortest leader then ends on
+    // its outline, which reads as the cell. Sized as the whole cell, its processes with it.
+    anchors: (meshOf) => {
+      const cell = [meshOf('membrane'), meshOf('dendrites')].flatMap((part) => part ?? []);
+      const { radius } = boundingSphereOf(cell.map(allOf));
+      return whole('membrane')(meshOf).map((anchor) => ({
+        ...anchor,
+        anySide: true as const,
+        radiusUm: radius,
+      }));
+    },
+  },
+  { id: 'nucleus', name: 'Nucleus', anchors: whole('nucleus'), bodyOf: GANGLION },
+  { id: 'nucleolus', name: 'Nucleolus', anchors: whole('nucleolus'), bodyOf: GANGLION },
+  {
+    id: 'mitochondrion',
+    name: 'Mitochondrion',
+    anchors: (meshOf) => {
+      const part = meshOf('mitochondria');
+      return part === null ? [] : exampleAnchorsOf(part);
+    },
+    bodyOf: GANGLION,
+  },
+  {
+    id: 'denseBody',
+    name: 'Dense body',
+    anchors: (meshOf) => {
+      const part = meshOf('denseBodies');
+      return part === null ? [] : exampleAnchorsOf(part);
+    },
+    bodyOf: GANGLION,
+  },
+  {
+    id: 'dendrites',
+    name: 'Dendrites',
+    anchors: (meshOf) => {
+      const item = ganglionDendrites(meshOf);
+      return item === null ? [] : extremeAnchorsOf([item]);
+    },
+    bodyOf: GANGLION,
+  },
+  {
+    id: 'axon',
+    name: 'Axon',
+    anchors: (meshOf) => {
+      const part = meshOf('dendrites');
+      return part === null
+        ? []
+        : extremeAnchorsOf([{ part, vertices: pieceVertices(part, farthestPiece(part)) }]);
+    },
+    bodyOf: GANGLION,
+  },
+  { id: 'bipolarCell', name: 'Bipolar cell', anchors: whole('bipolar') },
+  // No row for the bipolar's dendrites: they lie in the cone's pedicle, whose own name and the
+  // cone's already crowd that spot, and a second "Dendrites" there would read as the ganglion's.
+  {
+    id: 'axonTerminal',
+    name: 'Axon terminal',
+    anchors: bipolarTerminal,
+    bodyOf: BIPOLAR,
+  },
+  {
+    id: 'cone',
+    name: 'Cone',
+    // Six a part, unbanded: a long fibre's hundreds would keep the layout trying neighbours of a
+    // spot that does not fit, and each part's ends are enough to name the cell by.
+    anchors: (meshOf) =>
+      extremeAnchorsOf(
+        CONE_PARTS.flatMap((role) => meshOf(role) ?? []).map(allOf),
+        false,
+      ),
+  },
+  { id: 'outerSegment', name: 'Outer segment', anchors: whole('outerSegment'), bodyOf: CONE },
+  { id: 'innerSegment', name: 'Inner segment', anchors: whole('innerSegment'), bodyOf: CONE },
+  { id: 'coneBody', name: 'Cell body', anchors: whole('coneBody'), bodyOf: CONE },
+  { id: 'coneFibre', name: 'Cone fibre', anchors: whole('coneFibre'), bodyOf: CONE },
+  { id: 'pedicle', name: 'Pedicle', anchors: whole('pedicle'), bodyOf: CONE },
+];

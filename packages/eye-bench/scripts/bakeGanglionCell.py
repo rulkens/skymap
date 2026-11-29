@@ -112,19 +112,19 @@ def compact(vertices, faces):
     return vertices[used], inverse.reshape(-1, 3)
 
 
-def membrane_solid(vertices, faces, name='membrane'):
+def membrane_solid(vertices, faces, name='membrane', voxel_um=VOXEL_UM):
     """The raw shell's surface marked into voxels, its holes closed and inside filled: a solid."""
     labels = components(len(vertices), faces)
     big = np.bincount(labels) >= MIN_PIECE_VERTICES
     faces = faces[big[labels[faces[:, 0]]]]
-    pad = (CLOSING_VOXELS + 3) * VOXEL_UM
+    pad = (CLOSING_VOXELS + 3) * voxel_um
     origin = vertices[faces].reshape(-1, 3).min(0) - pad
-    shape = np.ceil((vertices[faces].reshape(-1, 3).max(0) + pad - origin) / VOXEL_UM).astype(int)
+    shape = np.ceil((vertices[faces].reshape(-1, 3).max(0) + pad - origin) / voxel_um).astype(int)
     shell = np.zeros(shape, bool)
     # Points on each triangle no farther apart than half a voxel, so the marked shell has no gaps.
     p = vertices[faces]
     longest = np.max(np.linalg.norm(p - p[:, [1, 2, 0]], axis=2), axis=1)
-    steps = np.maximum(1, np.ceil(longest / (0.5 * VOXEL_UM))).astype(int)
+    steps = np.maximum(1, np.ceil(longest / (0.5 * voxel_um))).astype(int)
     for n in np.unique(steps):
         tri = p[steps == n]
         i, j = np.meshgrid(np.arange(n + 1), np.arange(n + 1), indexing='ij')
@@ -132,7 +132,7 @@ def membrane_solid(vertices, faces, name='membrane'):
         u, v = i[keep] / n, j[keep] / n
         points = (tri[:, None, 0] * (1 - u - v)[None, :, None] + tri[:, None, 1] * u[None, :, None]
                   + tri[:, None, 2] * v[None, :, None]).reshape(-1, 3)
-        index = np.floor((points - origin) / VOXEL_UM).astype(int)
+        index = np.floor((points - origin) / voxel_um).astype(int)
         shell[index[:, 0], index[:, 1], index[:, 2]] = True
     ball = ndimage.generate_binary_structure(3, 1)
     closed = ndimage.binary_closing(shell, ball, CLOSING_VOXELS)
@@ -141,14 +141,14 @@ def membrane_solid(vertices, faces, name='membrane'):
     sizes = np.bincount(pieces.ravel())
     sizes[0] = 0
     solid = pieces == np.argmax(sizes) if count > 0 else solid
-    print(f'{name}: grid {shape.tolist()}, shell {shell.sum()} voxels, solid {solid.sum() * VOXEL_UM ** 3:.0f} µm³'
+    print(f'{name}: grid {shape.tolist()}, shell {shell.sum()} voxels, solid {solid.sum() * voxel_um ** 3:.0f} µm³'
           f' (filled {solid.sum() / max(closed.sum(), 1):.1f}x the closed shell), {count} pieces kept 1')
     return solid, origin
 
 
-def solid_surface(solid, origin):
+def solid_surface(solid, origin, voxel_um=VOXEL_UM):
     field = ndimage.gaussian_filter(solid.astype(np.float32), SMOOTHING_VOXELS)
-    vertices, faces, _, _ = marching_cubes(field, 0.5, spacing=(VOXEL_UM,) * 3)
+    vertices, faces, _, _ = marching_cubes(field, 0.5, spacing=(voxel_um,) * 3)
     return vertices.astype(np.float64) + origin, faces.astype(np.int64)
 
 

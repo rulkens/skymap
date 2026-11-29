@@ -23,9 +23,8 @@ export const MUSCLE_SECTION_ROUND_MM = 24;
 
 /** How far a pan may carry the orbit target from the eye centre, per axis. */
 export const BENCH_PAN_LIMIT_MM = 30;
-/** From 0.02 mm off the orbit target to 300 mm: under every site's standoff (the ganglion cell's
- * 0.03 mm), so the body arm can take any turntable pose over and a flight in or out of one never
- * clamps. */
+/** The body arm's wheel, from 0.02 mm off the orbit target (0.02 µm in the cell scene) to 300 mm;
+ * a pose itself may come nearer (`BENCH_POSE_DIST_MIN_MM`), as a turntable's does. */
 export const BENCH_DIST_MIN_MM = 0.02;
 export const BENCH_DIST_MAX_MM = 300;
 export const BENCH_PITCH_LIMIT_DEG = 89;

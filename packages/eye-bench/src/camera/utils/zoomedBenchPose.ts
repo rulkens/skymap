@@ -20,6 +20,7 @@ import { dot3 } from '../../../../../src/utils/math/dot3';
 import type { BenchPose } from '../../../@types/camera/BenchPose';
 import { SITE_RELEASE_BAND_SHARE } from '../arms/site/data/siteReleaseBandShare.constant';
 import { MM_PER_M } from '../data/mmPerM.constant';
+import { BENCH_DIST_MIN_MM } from '../../data/eyeBench.constants';
 import type { SiteFrame } from '../../../@types/camera/SiteFrame';
 import { benchPoseAboutCentre } from './benchPoseAboutCentre';
 import { bodyFixedOfBenchPose } from './bodyFixedOfBenchPose';
@@ -88,5 +89,7 @@ export function zoomedBenchPose(
       panMm: [pivot[0] * MM_PER_M, pivot[1] * MM_PER_M, pivot[2] * MM_PER_M],
     });
   }
-  return { ...pose, distMm: pose.distMm * factor };
+  // The wheel's floor; a pose a flight left nearer (out of a turntable) is not pulled back to it.
+  const floorMm = Math.min(pose.distMm, BENCH_DIST_MIN_MM);
+  return { ...pose, distMm: Math.max(floorMm, pose.distMm * factor) };
 }

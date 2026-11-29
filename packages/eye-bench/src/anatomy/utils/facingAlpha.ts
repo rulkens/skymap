@@ -8,11 +8,13 @@ export function facingAlpha(
   normal: Readonly<Vec3>,
   cameraMm: Readonly<Vec3>,
 ): number {
-  const toCamera = [cameraMm[0] - at[0], cameraMm[1] - at[1], cameraMm[2] - at[2]];
-  const length = Math.hypot(toCamera[0]!, toCamera[1]!, toCamera[2]!);
+  // Scalars, not a vector: this runs per candidate per frame (a cell has hundreds).
+  const x = cameraMm[0] - at[0];
+  const y = cameraMm[1] - at[1];
+  const z = cameraMm[2] - at[2];
+  const length = Math.hypot(x, y, z);
   if (length === 0) return 0;
-  const cosine =
-    (toCamera[0]! * normal[0] + toCamera[1]! * normal[1] + toCamera[2]! * normal[2]) / length;
+  const cosine = (x * normal[0] + y * normal[1] + z * normal[2]) / length;
   const [from, to] = FACING_FADE;
   const t = Math.min(1, Math.max(0, (cosine - from) / (to - from)));
   return t * t * (3 - 2 * t);

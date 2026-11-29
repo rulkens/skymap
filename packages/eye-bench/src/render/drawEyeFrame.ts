@@ -46,11 +46,16 @@ export function drawEyeFrame(
   presenter.resize(canvas.width, canvas.height);
   const aspect = canvas.width / canvas.height;
   const view = eyeViewOf(camera, pupilRadiusMm, aspect, shiftNdc, nearCapMm);
+  // One matrix for the cells and their labels, so a label's dot sits on the cell as drawn.
+  const clipFromCell =
+    cells === null ? null : cellClipFromEye(camera, aspect, shiftNdc, nearCapMm, EYE_FROM_CELL);
   if (labelsOn) {
     const pxScale = canvas.width / canvas.clientWidth;
     labels.update(
-      view,
-      pupilRadiusMm,
+      { view, flags },
+      cells === null || clipFromCell === null
+        ? null
+        : { asset: 'chain', clipFromCell, flags: cells.flags },
       {
         width: canvas.width,
         height: canvas.height,
@@ -58,21 +63,15 @@ export function drawEyeFrame(
         freePx: freeRectPx(coverPx, canvas.width, canvas.height, pxScale),
       },
       nowMs,
-      flags,
     );
   }
   return drawBenchFrame(
     gpu,
     (pass) =>
-      cells === null
+      cells === null || clipFromCell === null
         ? renderer.draw(pass, view, flags)
         : renderer.draw(pass, view, { ...flags, tissueWindow: CHAIN_TISSUE_WINDOW }, (inside) =>
-            cells.renderer.draw(
-              inside,
-              view,
-              cells.flags,
-              cellClipFromEye(camera, aspect, shiftNdc, nearCapMm, EYE_FROM_CELL),
-            ),
+            cells.renderer.draw(inside, view, cells.flags, clipFromCell),
           ),
     labelsOn ? (overlay) => labels.draw(overlay) : undefined,
     exposureEv,

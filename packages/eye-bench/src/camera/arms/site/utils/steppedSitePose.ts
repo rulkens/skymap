@@ -1,6 +1,7 @@
 /**
  * The site turntable's gestures, as the app's `steppedSitePose` with the site as data: a drag
- * orbits at the 1:1 ground rate (a pixel spans `rangeM · fovY / heightPx` of the site's extent),
+ * orbits at the 1:1 ground rate (a pixel spans `rangeM · fovY / heightPx` of the site's extent,
+ * or of the range nearer than it),
  * capped by the flat `ORBIT_MAX_RAD_PER_PX`; a zoom scales the range about the site. A pan drag,
  * on a site with a pan radius, slides the pivot instead (the app's turntable has none: every drag
  * orbits): a pixel spans `rangeM · fovY / heightPx` of ground, so the ground follows the pointer.
@@ -40,9 +41,10 @@ export function steppedSitePose(
     );
   }
   if (input.kind === 'drag') {
+    // Inside the extent what is orbited stands a range off, or a drag would crawl at the chromatin.
     const gain = Math.min(
       ORBIT_MAX_RAD_PER_PX,
-      ((fovYRad / viewportPx[1]) * pose.rangeM) / site.extentM,
+      (fovYRad / viewportPx[1]) * Math.max(1, pose.rangeM / site.extentM),
     );
     return clampedSitePose(
       {

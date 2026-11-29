@@ -13,8 +13,11 @@ export type SiteFrame = {
   readonly upRoot: Vec3;
   /** The site's size: the engage band and the floors are rated in it. */
   readonly extentM: number;
-  /** The closest range, in extents. */
+  /** The closest range, in extents; it also frames the arrival and rates the release funnel. */
   readonly standoffRadii: number;
+  /** A closest range under the standoff, for a site whose inside is worth a look (the ganglion
+   * cell's nucleus, down to its chromatin); the standoff keeps its other roles. */
+  readonly closestRangeM?: number;
   /** For a site inside something, whose way in and out is its normal: past this range the site
    * arm lets go, and toward it, from either side, the camera is eased onto that axis, unpanned. */
   readonly releaseRangeM?: number;

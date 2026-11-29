@@ -20,6 +20,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bakeGanglionCell import (CELL, REPO, components, decimated, ganglion_parts,  # noqa: E402
                               membrane_solid, read_ply, signed_volumes, solid_surface, wound_outward, write_glb)
+from modelledCone import SOURCES as CONE_SOURCES, cone_parts  # noqa: E402
 
 CONE, BIPOLAR = '504403158274415827', '504403158270893700'
 GANGLION_NAMES = {'membrane': 'ganglionMembrane', 'dendrites': 'ganglionDendrites', 'nucleus': 'ganglionNucleus',
@@ -28,9 +29,6 @@ GANGLION_NAMES = {'membrane': 'ganglionMembrane', 'dendrites': 'ganglionDendrite
 CHAIN_TARGETS = {'bipolarCell': 60000, 'conePedicle': 12000}
 # The synapse table's units: 10 x 10 x 50 nm.
 SYNAPSE_UM = np.array([0.01, 0.01, 0.05])
-# Henle fibre tube: samples along the curve and around it; primitives' facets as build_v5.py's.
-FIBRE_SAMPLES, FIBRE_SIDES, SEGMENT_SIDES = 64, 12, 16
-SPHERE_SEGMENTS, SPHERE_RINGS = 24, 12
 # Landmarks resampled on this grid (µm) so the eye-frame fit weighs the chain by volume, not by facets.
 FIT_GRID_UM = 2.0
 # The eye model (src/layers/eye/globe/data/retinaOct/): retina ellipsoid and OCT patch disc, mm.
@@ -105,61 +103,10 @@ def wall_frame(psi, phi):
     return np.stack([x, y, centre_z + z], -1), g / np.linalg.norm(g, axis=-1, keepdims=True)
 
 
-def capped_tube(rings):
-    """A closed tube through rings (n, sides, 3): quads between rings, a fan cap at each end."""
-    n, sides, _ = rings.shape
-    vertices = np.concatenate([rings.reshape(-1, 3), rings[0].mean(0)[None], rings[-1].mean(0)[None]])
-    faces = []
-    for i in range(n - 1):
-        for j in range(sides):
-            a, b = i * sides + j, i * sides + (j + 1) % sides
-            faces += [[a, b + sides, b], [a, a + sides, b + sides]]
-    first, last = n * sides, n * sides + 1
-    for j in range(sides):
-        faces += [[first, j, (j + 1) % sides], [last, (n - 1) * sides + (j + 1) % sides, (n - 1) * sides + j]]
-    return vertices, np.array(faces, np.int64)
-
-
-def frustum(centre, r_top, r_bottom, length):
-    """A capped frustum along +Z (deeper): radius r_top at the inner (smaller Z) end."""
-    angle = np.arange(SEGMENT_SIDES) * 2 * np.pi / SEGMENT_SIDES
-    ring = np.stack([np.cos(angle), np.sin(angle), np.zeros_like(angle)], -1)
-    ends = [np.asarray(centre) + ring * r + [0, 0, dz] for r, dz in ((r_top, -length / 2), (r_bottom, length / 2))]
-    return capped_tube(np.stack(ends))
-
-
-def ellipsoid(centre, radii):
-    """A UV sphere scaled to radii, poles along Z."""
-    theta = np.arange(1, SPHERE_RINGS) * np.pi / SPHERE_RINGS
-    phi = np.arange(SPHERE_SEGMENTS) * 2 * np.pi / SPHERE_SEGMENTS
-    t, p = np.meshgrid(theta, phi, indexing='ij')
-    rings = np.stack([np.sin(t) * np.cos(p), np.sin(t) * np.sin(p), -np.cos(t)], -1)
-    vertices, faces = capped_tube(rings)
-    vertices[-2:] = [[0, 0, -1], [0, 0, 1]]
-    return vertices * radii + centre, faces
-
-
-def bezier_tube(p0, p1, p2, p3, radius):
-    """A tube of radius round the cubic Bezier p0..p3, its rings carried along by parallel transport."""
-    t = np.linspace(0, 1, FIBRE_SAMPLES)[:, None]
-    curve = (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t ** 2 * p2 + t ** 3 * p3
-    tangent = np.gradient(curve, axis=0)
-    tangent /= np.linalg.norm(tangent, axis=1, keepdims=True)
-    normal = np.cross(tangent[0], [0.0, 0.0, 1.0] if abs(tangent[0][2]) < 0.9 else [1.0, 0.0, 0.0])
-    normal /= np.linalg.norm(normal)
-    angle = np.arange(FIBRE_SIDES) * 2 * np.pi / FIBRE_SIDES
-    rings = []
-    for i in range(FIBRE_SAMPLES):
-        normal -= tangent[i] * normal.dot(tangent[i])
-        normal /= np.linalg.norm(normal)
-        binormal = np.cross(tangent[i], normal)
-        rings.append(curve[i] + radius * (np.cos(angle)[:, None] * normal + np.sin(angle)[:, None] * binormal))
-    return capped_tube(np.stack(rings))
-
-
 def modelled_cone(pedicle_v, to_v2, oct_, placement):
-    """build_v5.py's modelled cone for this pedicle, in the v2 frame (µm): Henle fibre, soma, inner
-    segment (stalk to the ELM, myoid, ellipsoid), outer segment. Plus the numbers it was built from."""
+    """The modelled cone for this pedicle in the v2 frame (µm), shaped by modelledCone.py, placed by
+    the v5 recipe: soma on the fibre's heading 150 µm from the pit, centred where the v5 sizes put
+    it above the OCT's IS/OS boundary, the outer segment's tip 0.5 µm short of the RPE boundary."""
     dims = placement['dims']
     xmin = pedicle_v[:, 0].min()
     cut = pedicle_v[pedicle_v[:, 0] < xmin + 3].mean(0)
@@ -167,41 +114,15 @@ def modelled_cone(pedicle_v, to_v2, oct_, placement):
     w0, w1 = to_v2(cut[None])[0], to_v2(near[None])[0]
     d = (w0 - w1) / np.linalg.norm(w0 - w1)
     dl = d[:2] / np.linalg.norm(d[:2])
-    # This pedicle has no fibre stub of its own: the radius is the mean of the block's measured stubs.
+    # This pedicle has no fibre stub of its own (the block's edge cuts it): the block's measured stubs' mean.
     radius = float(np.mean([m['fibre_radius_um'] for m in placement['models']]))
     soma_xy = w0[:2] + dl * (np.hypot(*w0[:2]) - dims['soma_ecc_chain'])
     z_isos, z_rpe = float(oct_.depth(3, *soma_xy)), float(oct_.depth(4, *soma_xy))
-    z_elm = z_isos - dims['is_len']
-    soma_cz = z_elm - dims['soma_len'] / 2 - 1.0
-    S = np.array([*soma_xy, 0.0])
-    p0 = w0 - d
-    p3 = np.array([*soma_xy, soma_cz - dims['soma_len'] / 2])
-    h = np.linalg.norm(p3 - p0)
-    dl3 = np.array([*dl, 0.0])
-    fibre = bezier_tube(p0, p0 + d * 0.35 * h, p3 - dl3 * 0.25 * h - [0, 0, 15], p3, radius)
-    soma = ellipsoid(S + [0, 0, soma_cz], [dims['soma_dia'] / 2, dims['soma_dia'] / 2, dims['soma_len'] / 2])
-    myoid_len = dims['is_len'] - dims['ellipsoid_len']
-    stalk_len = max(z_elm - soma_cz - dims['soma_len'] / 2, 0.2)
-    inner = [frustum(S + [0, 0, z_elm - stalk_len / 2], 0.8, 0.8, stalk_len),
-             frustum(S + [0, 0, z_elm + myoid_len / 2], dims['myoid_dia'] / 2, dims['myoid_dia'] / 2, myoid_len),
-             # Widest at the myoid, narrowing to the outer segment (build_v5.py had the taper reversed).
-             frustum(S + [0, 0, z_isos - dims['ellipsoid_len'] / 2], dims['ellipsoid_dia'] / 2, dims['os_dia'] / 2,
-                     dims['ellipsoid_len'])]
-    os_len = z_rpe - 0.5 - z_isos
-    outer = frustum(S + [0, 0, z_isos + os_len / 2], dims['os_dia'] / 2, dims['os_dia'] / 2, os_len)
+    soma_cz = z_isos - dims['is_len'] - dims['soma_len'] / 2 - 1.0
+    parts, shape_numbers = cone_parts(w0, d, soma_xy, soma_cz, z_isos, z_rpe - 0.5, radius)
     numbers = dict(fibre_start_v2=w0.tolist(), fibre_heading_v2=d.tolist(), fibre_radius_um=radius,
-                   soma_centre_v2=[*soma_xy.tolist(), soma_cz], z_elm=z_elm, z_isos=z_isos, z_rpe=z_rpe,
-                   outer_segment_len_um=os_len, fibre_lateral_um=float(np.hypot(*(soma_xy - w0[:2]))))
-    return {'coneFibre': fibre, 'coneSoma': soma, 'coneInnerSegment': merged(inner), 'coneOuterSegment': outer}, numbers
-
-
-def merged(pieces):
-    vertices, faces, base = [], [], 0
-    for v, f in pieces:
-        vertices.append(v)
-        faces.append(f + base)
-        base += len(v)
-    return np.concatenate(vertices), np.concatenate(faces)
+                   soma_centre_v2=[*soma_xy.tolist(), soma_cz], z_rpe=z_rpe, **shape_numbers)
+    return parts, numbers
 
 
 def read_synapses(path):
@@ -353,9 +274,13 @@ def main():
             coneToBipolar=[dict(pre=rounded(a - centre, 3), post=rounded(b - centre, 3)) for a, b in to_bipolar],
             bipolarToGanglion=[dict(pre=rounded(a - centre, 3), post=rounded(b - centre, 3)) for a, b in to_ganglion]),
         landmarks=rows,
-        modelledCone=dict(recipe='build_v5.py / prep_v5.py, with this pedicle; sizes from ref_v5.json dims',
-                          dims=placement['dims'], **{k: (rounded(v, 3) if isinstance(v, list) else round(v, 3))
-                                                     for k, v in cone_numbers.items()}),
+        modelledCone=dict(
+            recipe=('placed by the v5 recipe (soma centre and outer-segment tip from ref_v5.json dims on the OCT); '
+                    'shaped by modelledCone.py from published sizes for a human foveal-slope cone and from HFseg1\'s '
+                    'other LM cones\' Henle fibres; the outer segment runs the OCT\'s IS/OS to RPE (longer than '
+                    'histology), the ELM sits the published inner-segment length above IS/OS'),
+            dims=placement['dims'], sources=CONE_SOURCES,
+            **{k: (rounded(v, 3) if isinstance(v, list) else round(v, 3)) for k, v in cone_numbers.items()}),
         nucleus=dict(part='ganglionNucleus', what='the nuclear envelope, closed, wound outward',
                      volumeUm3=round(float(signed_volumes(nucleus_v, nucleus_f, np.zeros(len(nucleus_v), int)).sum()), 2),
                      bboxMinUm=rounded(nucleus_v.min(0), 3), bboxMaxUm=rounded(nucleus_v.max(0), 3)),

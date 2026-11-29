@@ -2,6 +2,8 @@ import type { EyeEnvironment } from '../../../../src/layers/eye/globe/@types/Eye
 import type { EyeView } from '../../../../src/layers/eye/globe/@types/EyeView';
 import type { ChromatinCube } from '../chromatin/ChromatinCube';
 import type { CellDrawFlags } from './CellDrawFlags';
+import type { CellGeometry } from './CellGeometry';
+import type { NeighbourPart } from './NeighbourPart';
 
 /** A baked cell file's renderer (`createCellRenderer`), drawn into the bench's scene pass. */
 export type CellRenderer = {
@@ -18,5 +20,8 @@ export type CellRenderer = {
   ) => void;
   /** Builds the chromatin for this file's nucleus the first time; a file without one ignores it. */
   readonly setChromatin: (cube: ChromatinCube) => void;
+  /** Builds the neighbour cells (`NEIGHBOUR_PARTS`, this file's frame) the first time: films drawn
+   * before this file's own while `flags.neighbours` is on. */
+  readonly setNeighbours: (geometry: CellGeometry, parts: readonly NeighbourPart[]) => void;
   readonly destroy: () => void;
 };

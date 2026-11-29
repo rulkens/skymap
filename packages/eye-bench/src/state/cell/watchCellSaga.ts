@@ -1,16 +1,23 @@
 /**
  * watchCellSaga — once the GPU is up, the first time a view shows a baked cell file (the cell scene,
  * or the eye's Cells row, by the link or the panel) fetches it and builds its renderer into
- * `resources.cells`. A checkout without the local-only file ends `missing`, which the page says;
+ * `resources.cells`, its labels' anchors and sight-line trees into the label host. A checkout without the local-only file ends `missing`, which the page says;
  * anything else that fails ends `error`. One watcher per file, never retried: a new bake is picked
- * up by a reload. Once built, a renderer waits for the Chromatin row to fetch the chromatin cube.
+ * up by a reload. Once built, a renderer waits for the Chromatin row to fetch the chromatin cube,
+ * and the chain's for the Neighbours row to fetch its neighbour cells.
  */
 import { all, call, getContext, put, select, take } from 'typed-redux-saga';
 import type { CellAssetId } from '../../../@types/cell/CellAssetId';
 import type { CellRenderer } from '../../../@types/cell/CellRenderer';
 import type { EyeBenchSagaContext } from '../../../@types/store/EyeBenchSagaContext';
 import type { RootState } from '../../../@types/store/RootState';
+import { buildCellLabelSet } from '../../anatomy/utils/buildCellLabelSet';
 import { CELL_ASSETS } from '../../cell/data/cellAssets.constant';
+import {
+  NEIGHBOUR_PARTS,
+  NEIGHBOURS_BAKE_SCRIPT,
+  NEIGHBOURS_GLB_PATH,
+} from '../../cell/data/neighbourParts.constants';
 import { fetchCellGlb } from '../../cell/load/fetchCellGlb';
 import { parseCellGlb } from '../../cell/load/parseCellGlb';
 import { createCellRenderer } from '../../cell/render/createCellRenderer';
@@ -40,9 +47,16 @@ function* watchCellAsset(id: CellAssetId) {
     if (!resources.gpu) throw new Error('eye bench: a cell loaded before the GPU');
     const geometry = parseCellGlb(bytes, parts);
     const renderer = createCellRenderer(resources.gpu.device, geometry, parts, placement);
+    resources.gpu.labels.setCell(id, buildCellLabelSet(geometry, id));
     resources.cells[id] = renderer;
+    // Neighbours on from the start load before the chain counts as loaded, so a shot waits for them.
+    const withNeighbours = id === 'chain' && (yield* select(neighboursOn));
+    if (withNeighbours) yield* call(addNeighbours, renderer);
     yield* put(cellLoaded(id));
-    yield* call(fillWithChromatin, renderer);
+    yield* all([
+      call(fillWithChromatin, renderer),
+      ...(id === 'chain' && !withNeighbours ? [call(addNeighbours, renderer)] : []),
+    ]);
   } catch (error) {
     console.error(error);
     yield* put(cellFailed({ id, error: error instanceof Error ? error.message : String(error) }));
@@ -63,6 +77,20 @@ function* fillWithChromatin(renderer: CellRenderer) {
     return;
   }
   renderer.setChromatin(parseChromatinCube(bytes));
+}
+
+const neighboursOn = (s: RootState): boolean => s.params.values.neighbours === true;
+
+/** The first time Neighbours is on, fetches the chain's neighbour cells and hands them to `renderer`;
+ * a checkout without the local-only file only says so in the console. */
+function* addNeighbours(renderer: CellRenderer) {
+  while (!(yield* select(neighboursOn))) yield* take(setParam);
+  const bytes = yield* call(fetchCellGlb, NEIGHBOURS_GLB_PATH);
+  if (bytes === null) {
+    console.warn(`eye bench: no ${NEIGHBOURS_GLB_PATH}; bake it with ${NEIGHBOURS_BAKE_SCRIPT}`);
+    return;
+  }
+  renderer.setNeighbours(parseCellGlb(bytes, NEIGHBOUR_PARTS), NEIGHBOUR_PARTS);
 }
 
 export function* watchCellSaga() {

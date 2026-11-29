@@ -29,8 +29,10 @@ const GANGLION_NUCLEUS_ROOT_M = [0, 1, 2].map(
  * of pan spans the macula. The opening is the pupil at rest: its plane (z -4.4) 18.69 mm up the
  * way in, 2 mm in radius.
  * The ganglion cell (the Cells layer's): a free orbit, from below the retina too. A 20 µm extent
- * arrives 0.19 mm off, the soma and its dendrites; the 30 µm standoff fills the view with the soma,
- * and 0.4 mm of pan reaches the cone's body. Its 1.6 mm release funnels the camera up over the cell
+ * arrives 0.19 mm off, the soma and its dendrites; the 30 µm standoff fills the view with the soma
+ * and rates the funnel, and the wheel goes on into the nucleus to 20 nm, where the view's 11 nm
+ * height holds one nucleosome, the cell scene's closest look; 0.4 mm of pan reaches the cone's
+ * body. Its 1.6 mm release funnels the camera up over the cell
  * (from wherever it is) to where the fovea takes it. It sits in the retina, so it has no opening:
  * the way in is the fovea's (`via`).
  */
@@ -55,6 +57,7 @@ export const SITE_FRAMES: readonly SiteFrame[] = [
     upRoot: EYE_FOVEA_PIT.inward,
     extentM: 20e-6,
     standoffRadii: 1.5,
+    closestRangeM: 20e-9,
     releaseRangeM: 1.6e-3,
     freeOrbit: true,
     panRadiusM: 0.4e-3,

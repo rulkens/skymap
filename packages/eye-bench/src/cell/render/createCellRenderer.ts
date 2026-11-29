@@ -5,7 +5,8 @@
  * filled by `writeCellUniforms`, and the environment cube); group 1 places the cell's µm mesh
  * (eyeBench/cell/io.wesl). One pipeline per part, its colour an override. The opaque parts draw
  * both faces (a cut shows their sections); the membrane's film draws last, blended, unwritten,
- * back faces before front. With Chromatin on, the chromatin (`setChromatin`) draws between the two.
+ * back faces before front. With Chromatin on, the chromatin (`setChromatin`) draws between the two;
+ * with Neighbours on, the neighbour cells (`setNeighbours`) are quieter films before the file's own.
  */
 import vertexCode from '../../../../../src/services/gpu/shaders/eyeBench/cell/vertex.wesl?static';
 import tissueFragmentCode from '../../../../../src/services/gpu/shaders/eyeBench/cell/tissueFragment.wesl?static';
@@ -21,8 +22,10 @@ import type { CellGeometry } from '../../../@types/cell/CellGeometry';
 import type { CellPart } from '../../../@types/cell/CellPart';
 import type { CellRenderer } from '../../../@types/cell/CellRenderer';
 import type { ChromatinRenderer } from '../../../@types/chromatin/ChromatinRenderer';
+import { NEIGHBOUR_LOOK } from '../data/neighbourParts.constants';
 import { CHROMATIN_MASK_VOXEL_UM } from '../../chromatin/data/chromatinLod.constants';
 import { CHROMATIN_WALL_COLOUR } from '../../chromatin/data/chromatinLook.constants';
+import type { NeighbourLook } from '../../../@types/cell/NeighbourLook';
 import { createChromatinRenderer } from '../../chromatin/render/createChromatinRenderer';
 import { buildNucleusMask } from '../../chromatin/utils/buildNucleusMask';
 import {
@@ -82,13 +85,20 @@ export function createCellRenderer(
     membraneFragmentCode,
     'cell-membrane',
   );
+  // `look` quietens a film (the neighbours'); absent, the shader's own defaults.
   const pipelineFor = (
     label: string,
     colour: `#${string}`,
     film: boolean,
     cullMode: GPUCullMode,
+    look?: NeighbourLook,
   ): GPURenderPipeline => {
     const [r, g, b] = hexToLinearRgb(colour);
+    const quiet = look && {
+      HEAD_ON_COVER: look.headOnCover,
+      REFLECTION: look.reflection,
+      RIM_POWER: look.rimPower,
+    };
     return device.createRenderPipeline({
       label,
       layout,
@@ -103,7 +113,7 @@ export function createCellRenderer(
       fragment: {
         module: film ? membraneModule : tissueModule,
         entryPoint: 'fs',
-        constants: { ALBEDO_R: r, ALBEDO_G: g, ALBEDO_B: b },
+        constants: { ALBEDO_R: r, ALBEDO_G: g, ALBEDO_B: b, ...quiet },
         targets: [{ format: BENCH_SCENE_FORMAT, ...(film && { blend: PREMULTIPLIED_OVER_BLEND }) }],
       },
       primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode },
@@ -126,6 +136,17 @@ export function createCellRenderer(
     indices: upload(`${label}-indices`, part.indices, GPUBufferUsage.INDEX),
     indexCount: part.indices.length,
   });
+  const drawMesh = (
+    pass: GPURenderPassEncoder,
+    mesh: ReturnType<typeof meshOf>,
+    pipeline: GPURenderPipeline,
+  ): void => {
+    pass.setPipeline(pipeline);
+    pass.setVertexBuffer(0, mesh.positions);
+    pass.setVertexBuffer(1, mesh.normals);
+    pass.setIndexBuffer(mesh.indices, 'uint32');
+    pass.drawIndexed(mesh.indexCount);
+  };
   // The film's back faces, then its front faces; the opaque parts once, both faces. While the
   // chromatin shows (`whenChromatin` true), the envelope is instead its inner wall, opaque in the
   // chromatin's colour, and a film over its front faces.
@@ -205,6 +226,8 @@ export function createCellRenderer(
   let environmentTexture: GPUTexture | null = null;
   let rotationRad = 0;
   let chromatin: ChromatinRenderer | null = null;
+  // The neighbours' films, each part's back faces then its front faces (`setNeighbours`).
+  let neighbours: { mesh: ReturnType<typeof meshOf>; pipeline: GPURenderPipeline }[] = [];
 
   return {
     setLight(next, nextRotationRad) {
@@ -222,22 +245,39 @@ export function createCellRenderer(
       placementFloats.set(clipFromCell, CLIP_FROM_CELL_FLOATS);
       device.queue.writeBuffer(placementBuffer, 0, placementFloats);
       pass.setBindGroup(0, bindGroup);
-      // The opaque parts, the chromatin, then the films over both.
+      // The opaque parts, the chromatin, then the films over both, the neighbours' first.
       for (const films of [false, true]) {
         if (films && flags.chromatin && chromatin !== null) {
           chromatin.draw(pass, clipFromCell, flags.clipPlane);
         }
         pass.setBindGroup(1, placementGroup);
+        if (films && flags.neighbours) {
+          for (const { mesh, pipeline } of neighbours) drawMesh(pass, mesh, pipeline);
+        }
         for (const { id, film, mesh, pipeline, whenChromatin } of draws) {
           if (film !== films || !flags.parts[id]) continue;
           if (whenChromatin !== null && whenChromatin !== flags.chromatin) continue;
-          pass.setPipeline(pipeline);
-          pass.setVertexBuffer(0, mesh.positions);
-          pass.setVertexBuffer(1, mesh.normals);
-          pass.setIndexBuffer(mesh.indices, 'uint32');
-          pass.drawIndexed(mesh.indexCount);
+          drawMesh(pass, mesh, pipeline);
         }
       }
+    },
+    setNeighbours(geometry, parts) {
+      if (neighbours.length > 0) return;
+      neighbours = parts.flatMap((part) => {
+        const source = geometry[part.id];
+        if (source === undefined) return [];
+        const mesh = meshOf(`cell-${part.node}`, source);
+        return (['front', 'back'] as const).map((cullMode) => ({
+          mesh,
+          pipeline: pipelineFor(
+            `cell-${part.node}-${cullMode}`,
+            part.colour,
+            true,
+            cullMode,
+            NEIGHBOUR_LOOK,
+          ),
+        }));
+      });
     },
     setChromatin(cube) {
       const envelope = envelopePart && geometry[envelopePart.id];
@@ -248,7 +288,7 @@ export function createCellRenderer(
     },
     destroy() {
       chromatin?.destroy();
-      for (const mesh of new Set(draws.map((draw) => draw.mesh))) {
+      for (const mesh of new Set([...draws, ...neighbours].map((draw) => draw.mesh))) {
         mesh.positions.destroy();
         mesh.normals.destroy();
         mesh.indices.destroy();

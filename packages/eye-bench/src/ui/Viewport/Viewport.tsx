@@ -185,9 +185,12 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
               canvas,
               bodyFixedOf(camera),
               shiftNdc,
+              cover,
               cellFlagsOf(values, CELL_PARTS, clipPlane),
+              values.labels === true,
               values.exposureEv as number,
               bloomOf(values),
+              now,
             )
           : drawEye(resources.gpu, camera, shiftNdc, cover, now);
       if (now - lastPushMs >= MEASURE_PUSH_INTERVAL_MS) {

@@ -1,13 +1,17 @@
-import type { EyeDrawFlags } from '../../../../src/layers/eye/globe/@types/subLayers/EyeDrawFlags';
-import type { EyeView } from '../../../../src/layers/eye/globe/@types/EyeView';
 import type { ScreenRectPx } from '../../../../src/@types/rendering/ScreenRectPx';
+import type { CellAssetId } from '../cell/CellAssetId';
+import type { CellLabelSet } from './CellLabelSet';
+import type { CellLabelView } from './CellLabelView';
+import type { EyeLabelView } from './EyeLabelView';
 
-/** The anatomy labels' host: laid out on the CPU each frame, drawn into the present pass. */
+/** The anatomy labels' host: the eye's parts and the cells', laid out together on the CPU each
+ * frame and drawn into the present pass. */
 export type AnatomyLabels = {
-  /** Lays out and uploads this frame's labels for `view` on a canvas of the given size. */
+  /** Lays out and uploads this frame's labels on a canvas of the given size: the eye's parts when
+   * `eye` is given, a cell file's when `cells` is and its set has arrived (`setCell`). */
   readonly update: (
-    view: EyeView,
-    pupilRadiusMm: number,
+    eye: EyeLabelView | null,
+    cells: CellLabelView | null,
     canvas: {
       readonly width: number;
       readonly height: number;
@@ -16,8 +20,8 @@ export type AnatomyLabels = {
       readonly freePx: ScreenRectPx;
     },
     nowMs: number,
-    /** What is drawn: a part's label shows only while its sub-layer is and its anchor is in sight (`isPartShown`). */
-    flags: EyeDrawFlags,
   ) => void;
+  /** A cell file's labels once it has loaded (`buildCellLabelSet`). */
+  readonly setCell: (asset: CellAssetId, set: CellLabelSet) => void;
   readonly draw: (pass: GPURenderPassEncoder) => void;
 };

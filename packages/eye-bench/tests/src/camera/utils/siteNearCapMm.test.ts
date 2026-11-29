@@ -38,4 +38,17 @@ describe('siteNearCapMm', () => {
     // Panned along the chain, it is the pivot's range that counts, not the nucleus's.
     expect(siteNearCapMm(cameraOf(values), sitesOf(values))).toBeCloseTo(0.015, 9);
   });
+
+  it('comes in as the square of the range inside the cell, never past half the closest range', () => {
+    const capMm = (search: string) => {
+      const values = parseParamsUrl(`?cells=1&site=ganglion&${search}`);
+      return siteNearCapMm(cameraOf(values), sitesOf(values));
+    };
+    // Half the range would cut 0.5 µm of chromatin away at 1 µm; (1 µm)² / 30 µm / 2 is 17 nm.
+    expect(capMm('range=0.001')).toBeCloseTo(0.001 ** 2 / 0.03 / 2, 12);
+    expect(capMm('range=0.0003')).toBeCloseTo(1e-5, 12);
+    expect(capMm('range=0.00002')).toBeCloseTo(1e-5, 12);
+    // Continuous where it meets the half-range rule at the 30 µm standoff: no plane jumps.
+    expect(capMm('range=0.02999999')).toBeCloseTo(0.015, 6);
+  });
 });

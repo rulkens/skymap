@@ -82,17 +82,24 @@ models (`cconefibre`, `cconebody`, `cinner`, `couter`). Off, the eye draws and m
   sidecar where the bake is present). The same renderer as the cell scene, with that map in its placement group.
 - Precision: the mesh stays in its own µm. `cellClipFromEye` folds the eye's view and lens with the map in f64, so clip space
   never adds 23 mm to a micrometre in f32; the light and the cut read the eye-frame position, good to ~2 nm. Same pass, same
-  depth buffer as the eye. The near plane comes to half the turntable's range (`siteNearCapMm`), 15 µm at the 30 µm standoff.
-- Camera: the `ganglion` site (`site=ganglion&range=<mm>`, four decimals in the link) is the Cells layer's: it takes the camera
+  depth buffer as the eye. The near plane comes to half the turntable's range (`siteNearCapMm`), 15 µm at the 30 µm standoff;
+  nearer, inside the cell, as the square of the range (17 nm at 1 µm), so the chromatin round the camera is not cut away.
+- Camera: the `ganglion` site (`site=ganglion&range=<mm>`, to 0.01 nm in the link) is the Cells layer's: it takes the camera
   only while `cells=1`. The Camera section's "Ganglion cell" turns Cells on and flies in by the fovea's pupil (the site's `via`).
   It is the fovea turntable's next rung, about the same nucleus: wheeling in, it takes over at 0.8 mm. Its orbit is free, under
   the retina and over the top (`elev` from -180 to 180); wheeling out, from 0.42 mm it lifts the camera up over the cell, which
-  hands it back to the fovea at 1.6 mm. It reaches 30 µm; a right drag slides up to 0.4 mm, to the cone. The scale bar reads µm.
+  hands it back to the fovea at 1.6 mm. The wheel goes on into the nucleus to 20 nm (`range=0.00002`), the cell scene's closest
+  look, at one rate all the way (23 mouse notches a decade); a right drag slides up to 0.4 mm, to the cone. The scale bar reads µm.
 - Seeing it: the cells lie inside the retina, under the OCT patch (drawn whenever the camera is inside the globe). While Cells is
   on the retina in front of them along the line of sight turns see-through (`EyeDrawFlags.tissueWindow`, `chainTissueWindow`,
   shaders/eye/tissueWindow.wesl): open within 30 µm of the chain, eased shut by 150 µm, a faint tint (`glass`) left; the inner
   layers clear round it down to the pigment epithelium, which never opens and is the floor. The eye draws its opaque tissue less
   the window, then the cells (`EyeRenderer.draw`'s `within`), then the window's tissue blended over them, then its clear parts.
+- Neighbours (EXPERIMENT, `neighbours=1`, in the Cells fold, off by default): four more chains from the same data, two toward the
+  pit and two away along the radial axis, so the chain is the middle of five (`public/data/eye/cells/ganglion-neighbours.glb`,
+  `scripts/bakeChainNeighbours.py`, ~60k triangles, outlines only, fetched the first time the row is on). Drawn as a rim-only
+  ghost of the membrane film (`NEIGHBOUR_LOOK`: clear head-on, outlined at the silhouette, no reflection), six blended draws
+  before the chain's own films. They lie within ~47 µm of the chain's path, inside the window's ramp, so it needs no change.
 
 ## Chromatin in the nucleus
 

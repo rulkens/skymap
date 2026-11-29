@@ -20,8 +20,9 @@ export function paramsSearch(values: ParamValues): string {
       // 1e-15 a refold leaves on a target or a roll) is the default.
       const decimals = Math.max(param.decimals, 2);
       const written = Number(value.toFixed(decimals));
+      // As the shortest number that reads back the same, no trailing zeros: `range=0.00002`.
       if (written !== Number(param.default.toFixed(decimals))) {
-        pairs.push(`${param.urlKey}=${written.toFixed(decimals)}`);
+        pairs.push(`${param.urlKey}=${written}`);
       }
     }
   }

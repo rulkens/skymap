@@ -20,6 +20,24 @@ export const LABEL_HYSTERESIS = 0.2;
 /** An anchor is fully shown once the viewer's cosine to its normal reaches the second, gone at the first. */
 export const FACING_FADE: readonly [number, number] = [0.2, 0.45];
 
+/** A cell part's label shows once the thing it names spans this much of the screen, CSS px: its
+ * bounding sphere's projected diameter; the cells pass it from the fovea's arrival on [M]. */
+export const CELL_LABEL_MIN_SPAN_CSS_PX = 32;
+/** A cell's parts are named only once its body spans this much, CSS px, so from afar the cells'
+ * own names stand alone (`CellLabel.bodyOf`) [M]. */
+export const CELL_PARTS_MIN_SPAN_CSS_PX = 160;
+/** A cell thing's candidates come in bands this deep by distance from the ganglion nucleus, at
+ * most that many, so a long process has some in any stretch the view shows (`extremeAnchorsOf`). */
+export const CELL_ANCHOR_BAND_UM = 3;
+export const CELL_ANCHOR_BANDS_MAX = 32;
+/** One mitochondrion or dense body stands for all: picked among the pieces at least this quantile
+ * by vertex count, so the example is a large one, plain to point at (`exampleAnchorsOf`). */
+export const CELL_EXAMPLE_SIZE_QUANTILE = 0.75;
+/** How many of those, farthest out in each of 26 directions, are its candidates [M]. */
+export const CELL_EXAMPLES_PER_DIRECTION = 3;
+/** A cell anchor is a mesh vertex: a sight line's hit this close before it is its own surface, µm. */
+export const CELL_ANCHOR_END_GAP_UM = 0.05;
+
 /** The globe's radius for the silhouette the columns stay outside of, mm (a little over the 12.25 mm sphere). */
 export const SILHOUETTE_RADIUS_MM = 12.6;
 /** Where to look for a vessel in the sclera map: polar angle from the optical axis, and azimuth, degrees. */

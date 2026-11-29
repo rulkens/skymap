@@ -5,7 +5,10 @@ import type { CellPart } from '../../../@types/cell/CellPart';
 
 /** A bake script's GLB as the parts `parts` names: one untransformed node per part, float32
  * POSITION and NORMAL, uint32 indices, the format the eye's own GLB is read in. */
-export function parseCellGlb(bytes: ArrayBuffer, parts: readonly CellPart[]): CellGeometry {
+export function parseCellGlb(
+  bytes: ArrayBuffer,
+  parts: readonly Pick<CellPart, 'id' | 'node'>[],
+): CellGeometry {
   const { doc, bin } = readGlbChunks(bytes, 'parseCellGlb');
   const geometry: Record<string, CellGeometry[string]> = {};
   for (const part of parts) {

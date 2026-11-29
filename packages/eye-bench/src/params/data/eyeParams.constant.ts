@@ -12,11 +12,11 @@ import { STAR_EMISSIVE } from '../../../../../src/data/starRenderConstants';
 import type { EyeParam } from '../../../@types/params/EyeParam';
 import { CELL_PARTS } from '../../cell/data/cellParts.constant';
 import { CHAIN_PARTS } from '../../cell/data/chainParts.constant';
+import { BENCH_POSE_DIST_MIN_MM } from '../../camera/data/benchPoseDistMinMm.constant';
 import { SITE_FRAMES } from '../../camera/data/siteFrames.constant';
 import {
   ANALYTIC_LIGHT,
   BENCH_DIST_MAX_MM,
-  BENCH_DIST_MIN_MM,
   BENCH_PAN_LIMIT_MM,
   BENCH_CUT_REACH_MM,
   BENCH_PITCH_LIMIT_DEG,
@@ -35,10 +35,11 @@ const WRINKLES = { ...MUSCLE, group: 'Wrinkles' } as const;
 const SHEATH = { ...MUSCLE, group: 'Wet sheath and gloss' } as const;
 const COLOUR = { ...MUSCLE, group: 'Colour' } as const;
 const BLOOM = { section: 'Passes', group: 'Bloom' } as const;
+const CELLS = { section: 'Model', group: 'Cells', scene: 'eye' } as const;
 const MODELLED =
   'Modelled, not traced: the EM data holds only this cone’s foot. Its fibre, body and segments are simple shapes of a typical foveal cone’s size, set on the drawn retina layers.';
-// The turntable's range and pan reach µm at the ganglion cell: the link keeps a tenth of one.
-const SITE_LENGTH = { decimals: 4 } as const;
+// The turntable comes to 20 nm in the ganglion nucleus: the link keeps its range and pan to 0.01 nm.
+const SITE_LENGTH = { decimals: 8 } as const;
 
 /**
  * EYE_PARAMS — the bench's parameter table. One row makes a control or a readout in the panel, a
@@ -67,11 +68,10 @@ export const EYE_PARAMS = [
     id: 'labels',
     label: 'Labels',
     section: 'Eye',
-    scene: 'eye',
     kind: 'toggle',
     default: false,
     urlKey: 'labels',
-    title: 'Names the parts of the eye, with a leader line to each.',
+    title: 'Names the parts of the eye and the cells, with a leader line to each.',
   },
   // Which model the bench shows; the Model toggles below are that model's parts.
   {
@@ -120,6 +120,17 @@ export const EYE_PARAMS = [
     urlKey: part.urlKey,
     ...('modelled' in part && { title: MODELLED }),
   })),
+  // Four more chains beside it, faint (`setNeighbours`); off to start, so nothing more is fetched.
+  {
+    ...CELLS,
+    id: 'neighbours',
+    label: 'Neighbours',
+    kind: 'toggle',
+    default: false,
+    urlKey: 'neighbours',
+    title:
+      'Four more chains from the same EM data, two toward the fovea and two away, drawn faint so this one stands out in the middle. Only their cone feet are in the data.',
+  },
   // The cell's parts (`createCellRenderer`), all shown to start.
   ...CELL_PARTS.map((part) => ({
     id: part.id,
@@ -745,7 +756,7 @@ export const EYE_PARAMS = [
     id: 'distMm',
     label: 'Distance',
     kind: 'value',
-    min: BENCH_DIST_MIN_MM,
+    min: BENCH_POSE_DIST_MIN_MM,
     max: BENCH_DIST_MAX_MM,
     default: 60,
     unit: 'mm',

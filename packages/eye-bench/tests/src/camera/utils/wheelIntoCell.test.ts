@@ -9,7 +9,7 @@ import { sitePoseToBodyArm } from '../../../../src/camera/arms/site/utils/sitePo
 import { siteFrameOf } from '../../../../src/camera/utils/siteFrameOf';
 import { paramsSearch } from '../../../../src/params/utils/paramsSearch';
 import { initialAppState } from '../../../../src/store/initialAppState';
-import { orbitBy, zoomBy } from '../../../../src/state/params/paramsSlice';
+import { orbitBy, paramsSlice, zoomBy } from '../../../../src/state/params/paramsSlice';
 import { cameraSteps } from './cameraSteps';
 
 const CELL = siteFrameOf('ganglion');
@@ -56,8 +56,8 @@ describe('the cell rung', () => {
       expect(step.turnRad).toBeLessThan(0.05);
       expect(Math.abs(step.zoom)).toBeLessThan(1e-9);
     }
-    for (const elev of ['-60.00', '135.00', '-150.00']) {
-      const search = `cells=1&site=ganglion&heading=30.00&elev=${elev}&range=0.1000`;
+    for (const elev of ['-60', '135', '-150.25']) {
+      const search = `cells=1&site=ganglion&heading=30&elev=${elev}&range=0.1`;
       expect(paramsSearch(open(`?${search}`).values)).toBe(search);
     }
   });
@@ -99,5 +99,63 @@ describe('the cell rung', () => {
       expect(step.turnRad).toBeLessThan(0.08);
       expect(step.zoom).toBeCloseTo(STEP, 9);
     }
+  });
+});
+
+describe('the cell rung inside the nucleus', () => {
+  const CLOSEST_MM = 2e-5;
+
+  it('wheels from the fovea down to 20 nm at one rate, and back out the same way', () => {
+    const into = cameraSteps(
+      open('?cells=1&site=fovea&heading=60&elev=70&range=2.8'),
+      () => zoomBy(NOTCH),
+      (s) => (s.values.rangeMm as number) <= CLOSEST_MM,
+    );
+    expect(into.state.values).toMatchObject({ siteId: 'ganglion', rangeMm: CLOSEST_MM });
+    // Every notch one step in log range (the last one cut short by the floor), no turn.
+    for (const step of into.steps.slice(0, -1)) expect(-step.zoom).toBeCloseTo(STEP, 9);
+    for (const step of into.steps) expect(step.turnRad).toBeLessThan(1e-7);
+    expect(-into.steps.at(-1)!.zoom).toBeLessThanOrEqual(STEP + 1e-9);
+    // At the floor a notch in is declined.
+    expect(paramsSlice.reducer(into.state, zoomBy(NOTCH)).values).toEqual(into.state.values);
+    const out = cameraSteps(
+      into.state,
+      () => zoomBy(1 / NOTCH),
+      (s) => s.values.siteId === 'fovea',
+    );
+    expect(out.state.values.rangeMm as number).toBeGreaterThan(1.6);
+    for (const step of out.steps) expect(step.zoom).toBeCloseTo(STEP, 9);
+  });
+
+  it('keeps its funnel where the standoff put it: free to 0.42 mm, lifted past it', () => {
+    const below = (rangeM: number) => ({
+      siteId: CELL.id,
+      headingRad: 1,
+      elevationRad: -89 * DEG,
+      rangeM,
+    });
+    for (const rangeM of [0.4e-3, 1e-6, CLOSEST_MM / 1000]) {
+      expect(clampedSitePose(below(rangeM), CELL)).toEqual(below(rangeM));
+    }
+    expect(clampedSitePose(below(0.5e-3), CELL).elevationRad).toBeGreaterThan(-88 * DEG);
+    expect(clampedSitePose(below(1e-9), CELL).rangeM).toBe(CLOSEST_MM / 1000);
+  });
+
+  it('orbits the chromatin at the angle a pixel spans, as fast at 20 nm as at 1 µm', () => {
+    const turnDeg = (range: string) => {
+      const state = open(`?cells=1&site=ganglion&heading=30&elev=-40&range=${range}`);
+      const drag = orbitBy({ dxPx: 90, dyPx: 0, viewportPx: [1600, 900] });
+      return (paramsSlice.reducer(state, drag).values.headingDeg as number) - 30;
+    };
+    // 90 px of a 900 px high, 30° view.
+    expect(Math.abs(turnDeg('0.001'))).toBeCloseTo(3, 9);
+    expect(Math.abs(turnDeg('0.00002'))).toBeCloseTo(3, 9);
+  });
+
+  it('keeps a nanometre pose through the link', () => {
+    const search = 'cells=1&site=ganglion&heading=30&elev=-40&range=0.00002&pe=0.00312345';
+    const { values } = open(`?${search}`);
+    expect(values.rangeMm).toBe(CLOSEST_MM);
+    expect(paramsSearch(values)).toBe(search);
   });
 });

@@ -158,6 +158,6 @@ describe('watchUrlSyncSaga', () => {
     expect(replaceState).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(URL_SYNC_DEBOUNCE_MS);
     expect(replaceState).toHaveBeenCalledTimes(1);
-    expect(replaceState).toHaveBeenCalledWith(null, '', '?pupil=3.00&yaw=4.27&ui=0#');
+    expect(replaceState).toHaveBeenCalledWith(null, '', '?pupil=3&yaw=4.27&ui=0#');
   });
 });

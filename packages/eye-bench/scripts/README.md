@@ -486,6 +486,22 @@ JSON) by the v5 recipe: fibre from the pedicle's foveal end, soma 150 µm from t
 boundaries there. The ellipsoid narrows toward the outer segment (the v5 scene had that taper reversed). The JSON's
 `eyeFromCell` is a rigid fit (rotation and 1/1000) to the exact map the OCT patch lays a scan column by; its residual is listed.
 
+## Its neighbours: `bakeChainNeighbours.py` (experiment)
+
+Four more cone → midget bipolar → midget ganglion chains for context (`ganglion-neighbours.glb` + `.json`, same licence rule),
+in `ganglion-chain.glb`'s frame (its origin read from `ganglion-chain.json`), so `EYE_FROM_CELL` places them too. Chosen from
+the synapse graph's 146 chains (each bipolar's strongest cone, its strongest midget ganglion partner) by the chain's centre, the
+mean of its three table somata: the two nearest the main chain's line on each side along the radial axis (x, -x to the pit).
+
+```bash
+python3 -I packages/eye-bench/scripts/bakeChainNeighbours.py  # about 15 s, byte-identical on a re-run
+```
+
+Input: `data/raw/eye/cells/hfseg1-neighbours/hfseg1_<type>_<id>_lod0.ply` (CloudVolume `mesh.get(id, lod=0)`, µm; these
+segments carry LOD 0 only; ~17 MB downloaded, ~200 MB as PLY). Each cell is the chain bake's solid surface at twice its voxel
+(0.3 µm), decimated to 3k (cone foot), 5k (bipolar), 7k (ganglion) triangles; one node per type over the four chains. Real data
+only: the cones are their feet, nothing modelled; no organelles, no synapse sites. None of the twelve cells is proofread.
+
 # Chromatin cube: `bakeChromatinCube.py`
 
 The nucleus's chromatin (`chromatin=1`, packages/eye-bench/README.md) is one generated 1 µm cube, baked into
