@@ -397,7 +397,7 @@ periods and contrast, in eye-frame mm; only the random values differ, and the br
   the subdivided mesh, kept at the cage's vertices); Blender only shades the melt, the tendon keeps its shape.
 - Trochlea and annulus of Zinn (`pulleyFragment.wesl`), the nerve's cut end (`nerveCutFragment.wesl`: fascicle cells F2 − F1 on
   the plane across the nerve, axis from the globe centre to the cut's centroid), the iris front's photo wrapped round the margin's
-  roll to its waist and its sheen across the radial fibres (`iris.wesl`, `irisFragment.wesl`), the pupil's edge reaching in by
+  roll to its waist, matte, its relief a bump at 0.3 of its slope (`iris.wesl` `stromaRadiance`), the pupil's edge reaching in by
   the photo's innermost ring (`pupilEdge`; the dilation group, from a baked 4096-sample reach image), the iris back's folds and
   furrows over the rest radius, off the roll (`irisBackFragment.wesl`).
 
@@ -406,16 +406,19 @@ periods and contrast, in eye-frame mm; only the random values differ, and the br
 - The cornea refracts through its real back surface (the mesh, n 1.376 to 1.336) where the browser uses a fitted conic; the tear film
   reflects with n 1.337, the stroma refracts with 1.376. The lens is one clear surface (1.386 in aqueous), no gradient index.
 - The iris is a mesh. The `Pupil dilation` node group moves it with the browser's area-preserving map, solved forward by bisection
-  (the build checks it against the TS map at 1 and 4 mm); the margin's roll moves rigidly, as the browser's torus does. Its relief is a
-  full-strength bump (the browser tilts by 0.3 of it and adds parallax); its texture row is the rest radius stored before the move.
+  (the build checks it against the TS map at 1 and 4 mm); the margin's roll moves rigidly, as the browser's torus does. Its relief is
+  bump only (the browser adds parallax); its texture row is the rest radius stored before the move.
+- Cycles carries the light onto the iris through the cornea; the browser turns the stroma's normal out through the equivalent
+  cornea (`stromaRadiance`), which gives the caustic's direction (the far side's crescent, the near side's shade) but not its
+  concentration.
 - The sclera scatters (Christensen-Burley, radius = Bashkatov's diffusion length per channel) instead of the browser's analytic
   terminator blur; the cornea and sclera are one object, `outer shell`: one subdivision surface in two material slots, so scattering and
   shading run through the limbus (two objects drew a dark ring there).
 - The ciliary body's processes are geometry (`ciliary_body.py`), its material the twin of `ciliaryFragment.wesl` on the uv (height
   above the floor, mm behind the root); Blender's white noise stands in for the per-process hash, and a cut process shows no section
   (the browser paints the back faces as one).
-- The iris front and back keep the index against the aqueous they meet (1.40 / 1.336), where the browser's mesh views give the
-  stroma and pigment the reflectance of tissue in air (F0 0.02, 0.03); the lens stays clear glass with the browser's yellow
+- The iris back keeps the index against the aqueous it meets (1.40 / 1.336), where the browser's mesh view gives the pigment the
+  reflectance of tissue in air (F0 0.03); the front is matte in both. The lens stays clear glass with the browser's yellow
   absorption (`lensBody.wesl` `LENS_ABSORPTION_PER_MM`, a Volume Absorption), no scattering body.
 - Light: the HDRIs only. The bench's analytic windows (`env=analytic`) are not modelled; such a link falls back to `studio_small_09`.
   Nor is the bench's inside light (`light.wesl` `headlampIrradiance`): it exists only with the camera inside the eye, where no

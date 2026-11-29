@@ -54,7 +54,7 @@ const TISSUE_SURFACE = array<vec4<f32>, 13>(
   vec4<f32>(0.22, 0.025, 0.45, 0.0), // choroid, blood-soaked [M]
   vec4<f32>(0.14, 0.023, 0.55, 0.0), // retina, n about 1.36, gel-soft [M]
   vec4<f32>(0.28, 0.025, 0.25, 0.0), // ciliary muscle [M]
-  vec4<f32>(0.28, 0.025, 0.25, 0.0), // iris stroma [M]
+  vec4<f32>(0.5, 0.025, 0.0, 0.0), // iris stroma: a loose mesh, cut rough, the fluid drawn into it [M]
   vec4<f32>(0.07, 0.026, 0.50, 0.0), // lens cortex, n 1.386 [S]
   vec4<f32>(0.07, 0.029, 0.40, 0.0), // lens nucleus, n 1.406 [S]
   vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0),
@@ -156,6 +156,11 @@ const IRIS_LAYER_EDGES = vec3<f32>(0.05, 0.8, 0.9);
 const IRIS_WEAVE_UM = vec2<f32>(120.0, 20.0); // collagen and vessels running radially
 const IRIS_FAN_MM: f32 = 4.0; // the radius at which the weave's cross-section has that size
 const IRIS_CRYPT_UM: f32 = 150.0; // the crypts' open gaps
+const IRIS_CRYPT_DEPTH = vec2<f32>(0.3, 0.55); // holes from the front, closing by mid-stroma [M]
+// The stroma is translucent: the black epithelium behind shows through it, darkening the cut by up
+// to this share over about this much stroma above it [M].
+const IRIS_PIGMENT_SHOW: f32 = 0.6;
+const IRIS_PIGMENT_SHOW_UM: f32 = 100.0;
 const IRIS_SPHINCTER_DEPTH = vec2<f32>(0.6, 0.88);
 const IRIS_SPHINCTER_REACH_MM: f32 = 0.85; // from the pupil margin [M]
 const IRIS_REST_PUPIL_MM: f32 = 2.056; // tissue-map.json `rest_pupil_radius_mm`
@@ -390,11 +395,14 @@ fn irisTone(coords: TissueCoords, pixelUm: f32) -> vec4<f32> {
   let weaveFade = resolved(IRIS_WEAVE_UM.y, pixelUm);
   let weave = weaveFade * latticeNoise3(fanUm / IRIS_WEAVE_UM.y + DEPTH_AXIS * (coords.axisMm * UM_PER_MM / IRIS_WEAVE_UM.x));
   // Sparse dark gaps rather than a symmetric mottle: only the noise's top fifth opens a crypt.
-  let crypts = smoothstep(0.35, 0.65, solidNoise(coords, pixelUm, IRIS_CRYPT_UM, 41.0));
+  let crypts = smoothstep(0.35, 0.65, solidNoise(coords, pixelUm, IRIS_CRYPT_UM, 41.0))
+    * (1.0 - smoothstep(IRIS_CRYPT_DEPTH.x, IRIS_CRYPT_DEPTH.y, coords.depth));
   let nearMargin = 1.0 - smoothstep(IRIS_SPHINCTER_REACH_MM - 0.15, IRIS_SPHINCTER_REACH_MM + 0.15, coords.axisMm - IRIS_REST_PUPIL_MM);
   let sphincter = nearMargin * (pastEdge(coords.depth, IRIS_SPHINCTER_DEPTH.x, coords.depthPx) - pastEdge(coords.depth, IRIS_SPHINCTER_DEPTH.y, coords.depthPx));
   let cells = solidNoise(coords, pixelUm, IRIS_MUSCLE_CELL_UM, 43.0);
-  let stroma = (1.0 + 0.14 * weave - 0.35 * crypts) * (1.0 - 0.18 * border) * (1.0 - 0.25 * muscle);
+  let abovePigmentUm = max(IRIS_LAYER_EDGES.z - coords.depth, 0.0) * NOMINAL_THICKNESS_MM[6] * UM_PER_MM;
+  let stroma = (1.0 + 0.14 * weave - 0.35 * crypts) * (1.0 - 0.18 * border) * (1.0 - 0.25 * muscle)
+    * (1.0 - IRIS_PIGMENT_SHOW * exp(-abovePigmentUm / IRIS_PIGMENT_SHOW_UM));
   let withSphincter = mix(vec3<f32>(stroma), IRIS_SPHINCTER_TONE * (1.0 + 0.1 * cells), sphincter);
   let relief = (1.0 - pigment) * (IRIS_RELIEF_UM.y * weave - IRIS_RELIEF_UM.x * crypts);
   return vec4<f32>(mix(withSphincter, IRIS_PIGMENT_TONE, pigment), relief);

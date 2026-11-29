@@ -435,13 +435,27 @@ fn lensFrontNormal(point: vec3<f32>) -> vec3<f32> {
   return normalize(point - vec3<f32>(0.0, 0.0, eye.lensFront.x));
 }
 
-// A ray from inside the aqueous (`origin`, unit `dir`) refracted out through the equivalent
-// cornea into the air (0 on total internal reflection).
-fn leaveCornea(origin: vec3<f32>, dir: vec3<f32>) -> vec3<f32> {
+// The equivalent cornea's outward unit normal where a ray from inside the aqueous (`origin`, unit
+// `dir`) leaves it.
+fn equivalentCorneaExit(origin: vec3<f32>, dir: vec3<f32>) -> vec3<f32> {
   let fromCentre = origin + vec3<f32>(0.0, 0.0, CORNEA_EQUIVALENT_RADIUS_MM);
   let halfB = dot(fromCentre, dir);
   let along = -halfB + sqrt(max(halfB * halfB - dot(fromCentre, fromCentre)
     + CORNEA_EQUIVALENT_RADIUS_MM * CORNEA_EQUIVALENT_RADIUS_MM, 0.0));
-  let outward = (fromCentre + dir * along) / CORNEA_EQUIVALENT_RADIUS_MM;
-  return refract(dir, -outward, AQUEOUS_INDEX);
+  return (fromCentre + dir * along) / CORNEA_EQUIVALENT_RADIUS_MM;
+}
+
+// A ray from inside the aqueous (`origin`, unit `dir`) refracted out through the equivalent
+// cornea into the air (0 on total internal reflection).
+fn leaveCornea(origin: vec3<f32>, dir: vec3<f32>) -> vec3<f32> {
+  return refract(dir, -equivalentCorneaExit(origin, dir), AQUEOUS_INDEX);
+}
+
+// `leaveCornea`, except that past the critical angle the ray leaves along the surface rather than
+// turning back, so the direction never jumps: refract's root held at zero.
+fn leaveCorneaGrazing(origin: vec3<f32>, dir: vec3<f32>) -> vec3<f32> {
+  let outward = equivalentCorneaExit(origin, dir);
+  let cosine = dot(dir, outward);
+  let root = sqrt(max(1.0 - AQUEOUS_INDEX * AQUEOUS_INDEX * (1.0 - cosine * cosine), 0.0));
+  return normalize(AQUEOUS_INDEX * dir + (root - AQUEOUS_INDEX * cosine) * outward);
 }

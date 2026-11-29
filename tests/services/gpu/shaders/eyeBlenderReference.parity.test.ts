@@ -68,10 +68,10 @@ const MATERIAL_TWINS: ReadonlyArray<
   readonly [string, ReadonlyArray<string | readonly [string, string]>]
 > = [
   [`${SHADERS}tissue.wesl`, ['FILM_ROUGHNESS']],
-  [`${SHADERS}irisFragment.wesl`, ['STROMA_ROUGHNESS', 'STROMA_ANISOTROPY']],
   [
     `${SHADERS}iris.wesl`,
     [
+      'IRIS_RELIEF_SHADING',
       'PUPIL_EDGE_COLUMNS',
       'PUPIL_EDGE_LUMINANCE_MEAN',
       'PUPIL_EDGE_LUMINANCE_SPAN',

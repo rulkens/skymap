@@ -53,7 +53,7 @@ AQUEOUS_INDEX = 1.336
 TEAR_INDEX = 1.337
 LENS_INDEX = 1.386
 LENS_ABSORPTION_PER_MM = (0.002, 0.006, 0.03)  # lensBody.wesl: the young lens's yellow, R G B
-STROMA_INDEX = 1.40  # [M] against the aqueous it reflects ~0.02 %: the iris has no real specular
+STROMA_INDEX = 1.40  # [M] against the aqueous it reflects ~0.05 %: the iris has no real specular
 LIMBUS_INNER_MM = 6.0
 LIMBUS_OUTER_MM = 6.75
 
@@ -102,10 +102,11 @@ CILIARY_VITREOUS_BASE_MM = 2.0
 # Tissue lighting (tissue.wesl): a lobe blur in radians is GGX alpha, so Blender roughness = its root;
 # a head-on reflectance F0 is the IOR (1 + √F0) / (1 − √F0); the wet film is the coat, n of tears.
 FILM_ROUGHNESS = 0.03
-# Iris front (irisFragment.wesl, iris.wesl): moist stroma with a sheen across its radial fibres; the
-# photo wraps round the margin's roll to its waist, folding back on its innermost band.
-STROMA_ROUGHNESS = 0.35
-STROMA_ANISOTROPY = 0.25
+# Iris front (irisFragment.wesl, iris.wesl stromaRadiance): matte, as the aqueous leaves it nothing to
+# reflect (STROMA_INDEX); the photo holds the shading of its own light, so the relief keeps this share of
+# its slope. The photo wraps round the margin's roll to its waist, folding back on its innermost band.
+# Cycles carries the light through the cornea itself, the caustic the browser takes analytically.
+IRIS_RELIEF_SHADING = 0.3
 # The pupil's edge (iris.wesl pupilEdge, optics.wesl): the photo's innermost ring as a height map, the
 # linear luminance of its top 32 rows in 128 cells (the GPU's mip 5), over its mean and span, clamped.
 PUPIL_EDGE_COLUMNS = 128.0
@@ -1688,14 +1689,18 @@ def build_materials(sclera_group, k):
     uv = g.add('ShaderNodeCombineXYZ', 'Iris uv', (-150, 150))
     g.feed(uv.inputs['X'], u)
     g.feed(uv.inputs['Y'], row.outputs[0])
-    g.section('Stroma: photo colour, relief (alpha − 128/255) · 0.34 mm, wet in aqueous')
+    g.section('Stroma: photo colour, relief (alpha − 128/255) · 0.34 mm at a share of its slope, matte in aqueous')
     tex = g.add('ShaderNodeTexImage', 'polar_relief.png', (50, 150), image=image(IRIS_MAP), extension='REPEAT')
     g.feed(tex.inputs['Vector'], uv.outputs[0])
     height = g.math('MULTIPLY', 'Relief (mm)', (350, -100), g.math('SUBTRACT', 'Alpha − zero', (350, -250), tex.outputs['Alpha'], IRIS_RELIEF_ZERO / 255), IRIS_RELIEF_RANGE_MM)
     g.frame = None
-    across_fibres = g.add('ShaderNodeTangent', 'Round the axis: across the radial fibres', (450, -250), direction_type='RADIAL', axis='Z')
-    bsdf = tissue_bsdf(g, 'Stroma', (700, 150), tex.outputs['Color'],
-                       STROMA_ROUGHNESS, STROMA_INDEX / AQUEOUS_INDEX, 0.0, STROMA_ANISOTROPY, height, across_fibres.outputs[0])
+    bump = g.add('ShaderNodeBump', 'Stroma relief', (450, -250))
+    bump.inputs['Distance'].default_value = 1.0  # height is in mm, 1 unit
+    bump.inputs['Strength'].default_value = IRIS_RELIEF_SHADING
+    g.feed(bump.inputs['Height'], height)
+    bsdf = g.add('ShaderNodeBsdfDiffuse', 'Stroma', (700, 150))
+    g.feed(bsdf.inputs['Color'], tex.outputs['Color'])
+    g.feed(bsdf.inputs['Normal'], bump.outputs['Normal'])
     g.feed(surface, bsdf.outputs[0])
 
     retina_material()

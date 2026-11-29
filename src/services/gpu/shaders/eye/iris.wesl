@@ -20,6 +20,7 @@ import package::eye::optics::fresnelDielectric;
 import package::eye::optics::irisFront;
 import package::eye::optics::irisRestRadius;
 import package::eye::optics::leaveCornea;
+import package::eye::optics::leaveCorneaGrazing;
 import package::eye::optics::lensFrontHit;
 import package::eye::optics::lensFrontNormal;
 import package::eye::optics::rollArcMm;
@@ -147,8 +148,17 @@ fn irisSample(profilePoint: vec3<f32>, dir: vec3<f32>) -> IrisSample {
 fn irisRadiance(iris: IrisSample) -> vec3<f32> {
   let profileSlope = irisFront(iris.radiusMm).slope * iris.point.xy / max(iris.radiusMm, ON_AXIS_MM);
   let normal = normalize(vec3<f32>(-(profileSlope + IRIS_RELIEF_SHADING * iris.reliefSlope), 1.0));
-  return iris.texel.rgb / PI * diffuseIrradiance(iris.point, normal, IRIS_WRAP)
-    * (CORNEA_TRANSMISSION * irisRootShade(iris.radiusMm));
+  return stromaRadiance(iris.point, normal, iris.texel.rgb * irisRootShade(iris.radiusMm));
+}
+
+// The stroma at `point`, facing unit `normal`, for the trace and the iris mesh alike. Under a flat
+// interface it would take the outside cosine round the interface's normal; under the cornea, round
+// the outside direction the cornea turns `normal` to, which off the axis swings across the pupil (at
+// the root, to the horizon): side light brightens the far side's crescent and leaves the near side
+// in the limbus's shade, the corneal caustic. Matte: against the aqueous (1.336) the stroma (about
+// 1.40) reflects 0.05 %. No texture reads.
+fn stromaRadiance(point: vec3<f32>, normal: vec3<f32>, albedo: vec3<f32>) -> vec3<f32> {
+  return albedo / PI * diffuseIrradiance(point, leaveCorneaGrazing(point, normal), IRIS_WRAP) * CORNEA_TRANSMISSION;
 }
 
 // The root's darkening, past the photo's edge, at current radius `radiusMm`.
@@ -179,8 +189,7 @@ fn rimRadiance(origin: vec3<f32>, dir: vec3<f32>, footprintMm: f32, gradients: U
     return interior;
   }
   let rollPoint = origin + dir * roll.along;
-  let rollRadiance = rollAlbedo(rollPoint, gradients) / PI
-    * diffuseIrradiance(rollPoint, rollNormal(rollPoint, edge), IRIS_WRAP) * CORNEA_TRANSMISSION;
+  let rollRadiance = stromaRadiance(rollPoint, rollNormal(rollPoint, edge), rollAlbedo(rollPoint, gradients));
   return mix(interior, rollRadiance, rollCover);
 }
 
