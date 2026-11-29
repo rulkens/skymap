@@ -1,7 +1,8 @@
 // eye/retina.wesl — the retina's two maps, where a point falls on them and how the fundus shades
-// (`fundusRadiance`), shared by the retina's own surface (retinaFragment.wesl) and the clear tissues'
-// refracted view of it (refraction.wesl). The bake's projection: azimuthal equidistant about the
-// ellipsoid centre from the back pole (-z); +x right and +y up seen from inside, v = 0 the top row.
+// (`fundusRadiance`), shared by the retina's own surface (retinaFragment.wesl), the clear tissues'
+// refracted view of it (refraction.wesl) and the OCT patch's floor. The bake's projection:
+// azimuthal equidistant about the ellipsoid centre from the back pole (-z); +x right and +y up seen
+// from inside, v = 0 the top row.
 // Round the fovea a third map, the capillary net's centrelines (`foveaCapillaries`), draws it sharp
 // up close.
 
@@ -100,12 +101,16 @@ fn retinaChart(point: vec3<f32>) -> RetinaChart {
   return RetinaChart(uv, psi, around);
 }
 
-// What the fundus reflects from its two texels (sRGB-decoded by the format; relief r: s = 1 artery,
-// 0 vein), giving way to the ora's own by `share` (oraSerrata.wesl `retinaShare`).
+// The fundus's vessel-free albedo off its material texel (sRGB-decoded by the format).
+fn fundusAlbedo(material: vec4<f32>) -> vec3<f32> {
+  return material.rgb * vec3<f32>(ALBEDO_SCALE_R, ALBEDO_SCALE_G, ALBEDO_SCALE_B);
+}
+
+// What the fundus reflects from its two texels (relief r: s = 1 artery, 0 vein), giving way to the
+// ora's own by `share` (oraSerrata.wesl `retinaShare`).
 fn retinaReflectance(material: vec4<f32>, relief: vec4<f32>, share: f32) -> vec3<f32> {
-  let albedo = material.rgb * vec3<f32>(ALBEDO_SCALE_R, ALBEDO_SCALE_G, ALBEDO_SCALE_B);
   let absorbance = mix(vec3<f32>(DEOXY_R, DEOXY_G, DEOXY_B), vec3<f32>(OXY_R, OXY_G, OXY_B), relief.r);
-  return mix(ORA_ALBEDO, albedo * exp(-material.a * DEPTH_MAX * absorbance), share);
+  return mix(ORA_ALBEDO, fundusAlbedo(material) * exp(-material.a * DEPTH_MAX * absorbance), share);
 }
 
 // What blood lets through over `columnMm` of it, per channel.
@@ -210,4 +215,13 @@ fn fundusRadiance(
   // Seen from outside the bowl, the back face takes the mirrored normal.
   let facing = cutBevel(point, select(shading, -shading, dot(inward, dir) > 0.0));
   return retinaRadiance(point, facing, reflectance);
+}
+
+// The fundus with the neural retina lifted off (the floor the tissue window bares): the photo's
+// colour is the pigment epithelium and the choroid's blood seen through an all but clear retina,
+// so the floor is the map's vessel-free albedo at `chart`, lit as the fundus is at `litAt`, on its
+// own `normal`. The vessels and the capillary net lie in the retina the window took. One map read.
+fn fundusFloorRadiance(litAt: vec3<f32>, chart: RetinaChart, normal: vec3<f32>, gradients: UvGradients) -> vec3<f32> {
+  let material = textureSampleGrad(retinaMaterialMap, scleraSampler, chart.uv, gradients.ddx, gradients.ddy);
+  return retinaRadiance(litAt, normal, fundusAlbedo(material));
 }

@@ -5,17 +5,20 @@
 // behind it. Seen from inside a band, which only a cut allows, a face stands for the band's section
 // in the cut plane: the scan at the plane point, the plane's normal, at the plane along the ray
 // (back-face capping), so the stack reads as a flat cut and wins over the cut face drawn into the
-// same plane later. Two volume reads, a band's code and its local mean, and the flow map in the two
-// plexus bands; from the vitreous two map reads and, up close, the capillary map. Shared by the
-// patch's two passes (retinaLayersFragment.wesl, and under a cut retinaLayersSectionFragment.wesl).
+// same plane later. Reads: a band's code and local mean, plus the flow map in the plexus bands; the
+// ILM two maps and, up close, the capillary map; the floor the see-through window bares one map.
+// Shared by the patch's passes (retinaLayersFragment.wesl, under a cut retinaLayersSectionFragment).
 
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
 import package::eye::io::eye;
+import package::eye::retina::fundusFloorRadiance;
 import package::eye::retina::retinaChart;
 import package::eye::retinaLayers::OUTSIDE_BAND;
 import package::eye::retinaLayers::RPE_BAND;
 import package::eye::retinaLayers::RetinaLayersVertexOut;
+import package::eye::retinaLayers::WALL_CENTRE_Z_MM;
+import package::eye::retinaLayers::WALL_RADIUS_MM;
 import package::eye::retinaLayers::bandAlbedoAt;
 import package::eye::retinaLayers::scanLod;
 import package::eye::retinaLayers::scanTexel;
@@ -131,9 +134,18 @@ fn retinaLayersSurface(in: RetinaLayersVertexOut, sections: bool, seeThrough: bo
   if ((!screenDoor && windowed != seeThrough) || cover <= 0.0) {
     discard;
   }
+  // The pigment epithelium seen from the neural retina's side, which only the window bares: the
+  // fundus under the retina, not its section's melanin. Never pulled (a pulled face shows its near
+  // band). The top lights the stack it stands for at its own surface, so the floor is lit at its
+  // column's: on the wall (the ILM on average) above it.
+  let fundusFloor = band == RPE_BAND && nearBand < RPE_BAND;
   var radiance: vec3<f32>;
   if (top) {
     radiance = retinaPatchTop(point, chart, gradients, footprintMm);
+  } else if (fundusFloor) {
+    let wallCentre = vec3<f32>(0.0, 0.0, WALL_CENTRE_Z_MM);
+    let wallPoint = wallCentre + normalize(point - wallCentre) * WALL_RADIUS_MM;
+    radiance = fundusFloorRadiance(wallPoint, chart, normal, gradients);
   } else {
     let texel = scanTexel(point);
     let lod = scanLod(footprintMm);
