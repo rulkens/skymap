@@ -510,8 +510,9 @@ without a step). The sizes are a human cone on the foveal slope (its segments si
 Depth: the block sits ~37 µm too deep in this eye (the donor retina is ~1.3× thicker), so the fibre keeps the donor's relation to
 its pedicle and runs 27-33 µm above the ELM, within the drawn outer nuclear band, rather than diving from the Henle layer. The
 wander, swell and cross-section harmonics are seeded, so a re-run is byte-identical; 3,664 triangles over the four parts.
+The neighbours' cones (below) are the same recipe with their own seeds and sizes.
 
-## Its neighbours: `bakeChainNeighbours.py` (experiment)
+## Its neighbours: `bakeChainNeighbours.py`
 
 Four more cone → midget bipolar → midget ganglion chains for context (`ganglion-neighbours.glb` + `.json`, same licence rule),
 in `ganglion-chain.glb`'s frame (its origin read from `ganglion-chain.json`), so `EYE_FROM_CELL` places them too. Chosen from
@@ -519,13 +520,34 @@ the synapse graph's 146 chains (each bipolar's strongest cone, its strongest mid
 mean of its three table somata: the two nearest the main chain's line on each side along the radial axis (x, -x to the pit).
 
 ```bash
-python3 -I packages/eye-bench/scripts/bakeChainNeighbours.py  # about 15 s, byte-identical on a re-run
+python3 -I packages/eye-bench/scripts/bakeChainNeighbours.py --placement <ref_v5.json>  # a few minutes, byte-identical on a re-run
 ```
 
 Input: `data/raw/eye/cells/hfseg1-neighbours/hfseg1_<type>_<id>_lod0.ply` (CloudVolume `mesh.get(id, lod=0)`, µm; these
-segments carry LOD 0 only; ~17 MB downloaded, ~200 MB as PLY). Each cell is the chain bake's solid surface at twice its voxel
-(0.3 µm), decimated to 3k (cone foot), 5k (bipolar), 7k (ganglion) triangles; one node per type over the four chains. Real data
-only: the cones are their feet, nothing modelled; no organelles, no synapse sites. None of the twelve cells is proofread.
+segments carry LOD 0 only; ~17 MB downloaded, ~200 MB as PLY), the chain's `ganglion-chain.json` and the OCT sidecar.
+Each cell is the chain bake's solid surface at twice its voxel (0.3 µm), decimated to 3k (cone foot), 5k (bipolar), 7k
+(ganglion) triangles; one node per type over the four chains. No organelles, no synapse sites. None of the twelve cells is
+proofread.
+
+**Modelled cones.** HFseg1 holds each cone's foot and at most a stub of its Henle fibre (the block's edge cuts the rest); the
+rest is modelled by the chain cone's recipe (`modelledCone.py` through `bakeGanglionChain.placed_cone`) and joins `neighbourCones`.
+
+- Where the real cell ends: read in 1 µm slices back from the block's cut; slices narrower than 1.6 µm in radius are fibre.
+  Chains 0 and 1 (pit side) have none, the cut goes through their pedicles: their fibre leaves the cut face as the chain
+  cone's does, at the block's measured stubs' mean heading and radius. Chains 2 and 3 keep 15 and 37 µm of real
+  fibre: the modelled fibre goes on from the stub's cut end along the stub's own heading (fitted over its last 10 µm) at its
+  own radius (median), without the pedicle flare, ending 2 µm inside it; the stub already holds the last climb into its
+  pedicle, so only the depth knots before that climb are used, less the stub's depth.
+- Soma: off the fibre's start along the chain cone's heading (Henle fibres run side by side), 150 µm from the pit plus as far
+  as the stub's root lies beyond the cut (one displacement for all five). Somata here are wider than the inner segments'
+  spacing, so they stack in tiers: one that would overlap a soma placed before it moves down past it, keeping at least 2 µm
+  of fibre above the ELM.
+- Not copies: each cone's id seeds its wander, swell and cross-sections, and `varied_sizes` draws its sizes inside the
+  published ranges: soma 6.3-7 µm long, ellipsoid 18-21 µm, inner segment 2.6-3.0 µm across, outer segment 1.2-1.5 µm
+  across the base, ELM to soma 11-19 µm before any tiering. The outer segment's length is the OCT's at its own place.
+- Low resolution: 6 sides a tube (the chain cone's 10), about 2,300 triangles a cone (69k in the file, 1.7 MB). The JSON's cone cells carry
+  `modelled` (join, real fibre length, seed, sizes, the numbers the chain's `modelledCone` lists); their `triangles` and
+  `volumeUm3` stay the real part's.
 
 # Chromatin cube: `bakeChromatinCube.py`
 

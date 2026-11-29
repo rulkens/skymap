@@ -109,7 +109,7 @@ models (`cconefibre`, `cconebody`, `cinner`, `couter`). Off, the eye draws and m
   so the cells draw after the whole eye.
 - Neighbours (`neighbours=1`, in the Cells fold, off by default): four more chains from the same data, two toward the
   pit and two away along the radial axis, so the chain is the middle of five (`public/data/eye/cells/ganglion-neighbours.glb`,
-  `scripts/bakeChainNeighbours.py`, ~60k triangles, outlines only, fetched the first time the row is on). Drawn as rim-only
+  `scripts/bakeChainNeighbours.py`, ~69k triangles with their modelled cones, outlines only, fetched the first time the row is on). Drawn as rim-only
   ghosts (`shaders/eyeBench/cell/ghostFragment.wesl`: clear head-on, outlined at the silhouette, no reflection) in the chain's
   colour for each cell type (`NEIGHBOUR_PARTS` reads `CHAIN_PARTS`), six blended draws before the chain's own films. They lie
   within ~47 µm of the chain's path, inside the window, so it needs no change.

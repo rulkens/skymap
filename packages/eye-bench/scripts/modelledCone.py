@@ -1,6 +1,7 @@
-"""modelledCone.py: the chain cone's modelled parts (HFseg1 holds only its pedicle), for bakeGanglionChain.py.
+"""modelledCone.py: a cone's modelled parts (HFseg1 holds only pedicles and short Henle fibre stubs), for
+bakeGanglionChain.py and bakeChainNeighbours.py (one recipe; a neighbour gets its own seed and sizes).
 One centreline runs from the outer segment's tip up through the inner segment and soma, then out along the
-Henle fibre into the real pedicle; one radius profile is swept along it and cut into the four parts. Where
+Henle fibre into the real pedicle or stub; one radius profile is swept along it and cut into the four parts. Where
 two parts meet, each closes with a dome inside the other, so they meet edge to edge with no seam step.
 Sizes are for a human foveal-slope cone (its segments sit 0.16 mm from the pit); source keys ([CS11]
 etc.) are SOURCES below, which the bake copies into the JSON; [M] marks a modelling choice.
@@ -85,6 +86,19 @@ FREE_DOME_RINGS = (0.2, 0.45, 0.7, 0.88, 0.97)
 CILIUM_SIDES = 6
 # Where the soma's part ends, as a share of its reach; a part's closing dome is this many radii long.
 SEAM_REACH, SEAM_OVERLAP_PER_RADIUS = 0.8, 0.9
+# The chain cone's sizes: the constants above as they stand (factors of 1 multiply exactly).
+CHAIN_SIZES = dict(soma=1.0, ellipsoid_length_um=ELLIPSOID_LENGTH_UM, inner_segment=1.0, outer_segment=1.0,
+                   soma_deeper_um=0.0)
+
+
+def varied_sizes(seed):
+    """A neighbour cone's own sizes, each drawn inside its published range, so no two are copies."""
+    rng = np.random.default_rng((seed, 1))
+    return dict(soma=float(rng.uniform(0.9, 1.0)),  # 6.3-7 µm long (secondary sources)
+                ellipsoid_length_um=float(rng.uniform(18.0, 21.0)),  # 16-21 [CS11, C11]; myoid 11-14 of 8-14
+                inner_segment=float(rng.uniform(0.97, 1.12)),  # 2.6-3.0 µm across, 3.0 ± 0.4 at 1° [Sc14]
+                outer_segment=float(rng.uniform(0.92, 1.15)),  # 1.2-1.5 µm across the base [CS11, B80]
+                soma_deeper_um=float(rng.uniform(0.0, 8.0)))  # ELM to soma 11-19 µm of 0-20 [C11]
 
 
 def wave(s, rng, band, amplitude, count=7):
@@ -205,13 +219,20 @@ def merged(pieces):
     return np.concatenate(vertices), np.concatenate(faces)
 
 
-def cone_parts(pedicle_start, heading, soma_axis_xy, soma_centre_z, z_isos, z_tip, fibre_radius):
+def cone_parts(pedicle_start, heading, soma_axis_xy, soma_centre_z, z_isos, z_tip, fibre_radius,
+               seed=SEED, sizes=CHAIN_SIZES, stub_climb_um=None, sides=SIDES):
     """The modelled parts in the v2 frame (µm, Z deeper), and the numbers they were built from.
-    pedicle_start: the pedicle's foveal end (the fibre leaves it along `heading`, toward the soma);
-    soma_axis_xy, soma_centre_z, z_isos, z_tip: the soma's axis and centre, the IS/OS junction and the
-    outer segment's tip, all from the eye's OCT (bakeGanglionChain.py)."""
-    rng = np.random.default_rng(SEED)
-    stack_top_z = soma_centre_z - SOMA_INNER[0]
+    pedicle_start: where the real cell ends, the pedicle's foveal end or the cut end of its real Henle
+    stub (the fibre leaves it along `heading`, toward the soma); soma_axis_xy, soma_centre_z, z_isos,
+    z_tip: the soma's axis and centre, the IS/OS junction and the outer segment's tip, all from the eye's
+    OCT (bakeGanglionChain.py). stub_climb_um: None to join a pedicle (flaring into it); else the stub's
+    end lies this much deeper than its pedicle and the fibre goes on into it at the stub's own radius."""
+    rng = np.random.default_rng(seed)
+    soma_outer = (SOMA_OUTER[0] * sizes['soma'], *SOMA_OUTER[1:])
+    soma_inner = (SOMA_INNER[0] * sizes['soma'], *SOMA_INNER[1:])
+    os_base, os_tip = OS_BASE_RADIUS_UM * sizes['outer_segment'], OS_TIP_RADIUS_UM * sizes['outer_segment']
+    on_stub = stub_climb_um is not None
+    stack_top_z = soma_centre_z - soma_inner[0]
     z_elm = z_isos - IS_LENGTH_UM
     # The stack: straight down the soma's axis, bowed a little in one seeded direction.
     side = rng.normal(size=2)
@@ -226,8 +247,11 @@ def cone_parts(pedicle_start, heading, soma_axis_xy, soma_centre_z, z_isos, z_ti
     span = end[:2] - start[:2]
     run = np.linalg.norm(span)
     across = np.array([-span[1], span[0]]) / run
-    u = np.array([0.0, 0.03 * run] + [k[0] * run for k in FIBRE_DEPTH_KNOTS])
-    depth = np.array([stack_top_z, stack_top_z - FIBRE_RISE_UM] + [end[2] + k[1] for k in FIBRE_DEPTH_KNOTS])
+    # A real stub already holds the last climb into its pedicle: the knots before it, less its depth.
+    depth_knots = FIBRE_DEPTH_KNOTS if not on_stub else \
+        [(f, d - stub_climb_um) for f, d in FIBRE_DEPTH_KNOTS[:-2]] + [FIBRE_DEPTH_KNOTS[-1]]
+    u = np.array([0.0, 0.03 * run] + [k[0] * run for k in depth_knots])
+    depth = np.array([stack_top_z, stack_top_z - FIBRE_RISE_UM] + [end[2] + k[1] for k in depth_knots])
     knots = np.column_stack([start[0] + span[0] * u / run, start[1] + span[1] * u / run, depth])
     chord = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(knots, axis=0), axis=1))])
     leave = np.array([0.0, 0.0, -1.0]) * chord[-1]
@@ -252,33 +276,40 @@ def cone_parts(pedicle_start, heading, soma_axis_xy, soma_centre_z, z_isos, z_ti
         return z_tip - zz
     s_isos, s_elm = s_of_z(z_isos), s_of_z(z_elm)
     s_soma = s_of_z(soma_centre_z)
-    s_soma_bottom, s_stack_top = s_of_z(soma_centre_z + SOMA_LENGTH_UM / 2), s_of_z(stack_top_z)
+    s_soma_bottom, s_stack_top = s_of_z(soma_centre_z + SOMA_LENGTH_UM * sizes['soma'] / 2), s_of_z(stack_top_z)
     s_pedicle = line.s[len(stack) + len(fibre) - 2]
     s_end = line.s[-1]
     s_os_top = s_isos - CILIUM_GAP_UM / 2
     s_is_apex = s_isos + CILIUM_GAP_UM / 2
-    s_ellipsoid_end = s_is_apex + ELLIPSOID_LENGTH_UM
+    ellipsoid_length, is_scale = sizes['ellipsoid_length_um'], sizes['inner_segment']
 
     # One radius profile from the inner segment's apex to the pedicle: monotone cubic through knots, so
-    # every swelling and narrowing is smooth and none overshoots.
+    # every swelling and narrowing is smooth and none overshoots. Into a stub: no flare, no swell at the
+    # join, so the radius meets the stub's.
     fibre_s = np.linspace(s_soma, s_pedicle, 400)
     swell = wave(fibre_s - s_soma, rng, FIBRE_SWELL_BAND_UM, FIBRE_SWELL)
-    flare = np.clip(1 - (s_pedicle - fibre_s) / FIBRE_FLARE_LENGTH_UM, 0, 1) ** 2
+    if on_stub:
+        swell *= np.clip((s_pedicle - fibre_s) / FIBRE_FLARE_LENGTH_UM - 1, 0, 1)
+        flare = np.zeros_like(fibre_s)
+    else:
+        flare = np.clip(1 - (s_pedicle - fibre_s) / FIBRE_FLARE_LENGTH_UM, 0, 1) ** 2
+    end_radius = fibre_radius if on_stub else FIBRE_FLARE_RADIUS_UM
     fibre_r = fibre_radius * (1 + swell) * (1 - flare) + FIBRE_FLARE_RADIUS_UM * flare
-    knots = [(s_is_apex + ELLIPSOID_LENGTH_UM * f, r) for f, r in IS_ELLIPSOID_PROFILE]
-    knots += [(s_elm - MYOID_ELM_TAPER_UM, MYOID_RADIUS_UM), (s_elm, ELM_RADIUS_UM)]
+    knots = [(s_is_apex + ellipsoid_length * f, r * is_scale) for f, r in IS_ELLIPSOID_PROFILE]
+    knots += [(s_elm - MYOID_ELM_TAPER_UM, MYOID_RADIUS_UM * is_scale), (s_elm, ELM_RADIUS_UM * is_scale)]
     if s_soma - s_elm > 2 * OUTER_FIBRE_TAPER_UM:
         knots += [(s_elm + OUTER_FIBRE_TAPER_UM, OUTER_FIBRE_RADIUS_UM),
-                  (max(s_soma - SOMA_OUTER[0], s_elm + OUTER_FIBRE_TAPER_UM + 0.2), OUTER_FIBRE_RADIUS_UM)]
-    knots += list(zip(fibre_s, fibre_r)) + [(s_end, FIBRE_FLARE_RADIUS_UM)]
+                  (max(s_soma - soma_outer[0], s_elm + OUTER_FIBRE_TAPER_UM + 0.2), OUTER_FIBRE_RADIUS_UM)]
+    knots += list(zip(fibre_s, fibre_r)) + [(s_end, end_radius)]
     ks, kr = np.array(knots).T
     thread = PchipInterpolator(ks, kr, extrapolate=True)
+    soma_radius = SOMA_RADIUS_UM * sizes['soma']
 
     def radius(s):
         s = np.asarray(s, float)
-        reach, m, q = (np.where(s < s_soma, outer, inner) for outer, inner in zip(SOMA_OUTER, SOMA_INNER))
+        reach, m, q = (np.where(s < s_soma, outer, inner) for outer, inner in zip(soma_outer, soma_inner))
         bead = np.clip(1 - np.abs((s - s_soma) / reach) ** m, 0, 1) ** q
-        return thread(s) + np.maximum(SOMA_RADIUS_UM - thread(s), 0) * bead
+        return thread(s) + np.maximum(soma_radius - thread(s), 0) * bead
 
     # Packed somata and inner segments are not round: two seeded low harmonics; the fibre a slowly
     # turning ellipse.
@@ -294,23 +325,23 @@ def cone_parts(pedicle_start, heading, soma_axis_xy, soma_centre_z, z_isos, z_ti
         return np.ones_like(s * angle)
 
     # Seams sit on the soma's flanks, both on the straight stack (a dome in a bend would poke out).
-    seam_low = s_soma - SEAM_REACH * SOMA_OUTER[0]
-    seam_high = s_soma + SEAM_REACH * SOMA_INNER[0]
+    seam_low = s_soma - SEAM_REACH * soma_outer[0]
+    seam_high = s_soma + SEAM_REACH * soma_inner[0]
     ov_low = SEAM_OVERLAP_PER_RADIUS * float(radius(np.array([seam_low]))[0])
     ov_high = SEAM_OVERLAP_PER_RADIUS * float(radius(np.array([seam_high]))[0])
-    inner = swept_part(line, s_is_apex, seam_low, radius, shape, IS_APEX_ROUNDING_UM, ov_low, (False, True))
-    soma = swept_part(line, seam_low, seam_high, radius, shape, ov_low, ov_high, (True, True))
-    fibre_part = swept_part(line, seam_high, s_end - FIBRE_FLARE_RADIUS_UM, radius, shape, ov_high,
-                            FIBRE_FLARE_RADIUS_UM, (True, False))
+    inner = swept_part(line, s_is_apex, seam_low, radius, shape, IS_APEX_ROUNDING_UM, ov_low, (False, True), sides)
+    soma = swept_part(line, seam_low, seam_high, radius, shape, ov_low, ov_high, (True, True), sides)
+    fibre_part = swept_part(line, seam_high, s_end - end_radius, radius, shape, ov_high, end_radius, (True, False),
+                            sides)
 
     def os_radius(s):
         s = np.asarray(s, float)
-        return OS_TIP_RADIUS_UM + (OS_BASE_RADIUS_UM - OS_TIP_RADIUS_UM) * np.clip(s / s_os_top, 0, 1)
-    outer = swept_part(line, OS_TIP_RADIUS_UM, s_os_top - OS_BASE_ROUNDING_UM, os_radius, round_shape,
-                       OS_TIP_RADIUS_UM, OS_BASE_ROUNDING_UM)
+        return os_tip + (os_base - os_tip) * np.clip(s / s_os_top, 0, 1)
+    outer = swept_part(line, os_tip, s_os_top - OS_BASE_ROUNDING_UM, os_radius, round_shape, os_tip,
+                       OS_BASE_ROUNDING_UM, sides=sides)
     # The cilium: a short rod across the gap at the rim, its ends buried in both segments.
     p, t, n, _, _ = line.at(np.array([s_os_top - 0.4, s_is_apex + 0.4]))
-    offset = 0.55 * OS_BASE_RADIUS_UM * n[0]
+    offset = 0.55 * os_base * n[0]
     cilium_line = Centreline(np.linspace(p[0] + offset, p[1] + offset, 40))
     cilium = swept_part(cilium_line, 0.0, cilium_line.s[-1], lambda s: np.full_like(s, CILIUM_RADIUS_UM),
                         round_shape, CILIUM_RADIUS_UM, CILIUM_RADIUS_UM, sides=CILIUM_SIDES)

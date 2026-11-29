@@ -20,7 +20,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bakeGanglionCell import (CELL, REPO, components, decimated, ganglion_parts,  # noqa: E402
                               membrane_solid, read_ply, signed_volumes, solid_surface, wound_outward, write_glb)
-from modelledCone import SOURCES as CONE_SOURCES, cone_parts  # noqa: E402
+from modelledCone import CHAIN_SIZES, SOURCES as CONE_SOURCES, cone_parts  # noqa: E402
 
 CONE, BIPOLAR = '504403158274415827', '504403158270893700'
 GANGLION_NAMES = {'membrane': 'ganglionMembrane', 'dendrites': 'ganglionDendrites', 'nucleus': 'ganglionNucleus',
@@ -105,22 +105,38 @@ def wall_frame(psi, phi):
 
 def modelled_cone(pedicle_v, to_v2, oct_, placement):
     """The modelled cone for this pedicle in the v2 frame (µm), shaped by modelledCone.py, placed by
-    the v5 recipe: soma on the fibre's heading 150 µm from the pit, centred where the v5 sizes put
-    it above the OCT's IS/OS boundary, the outer segment's tip 0.5 µm short of the RPE boundary."""
-    dims = placement['dims']
+    the v5 recipe (placed_cone)."""
     xmin = pedicle_v[:, 0].min()
     cut = pedicle_v[pedicle_v[:, 0] < xmin + 3].mean(0)
     near = pedicle_v[(pedicle_v[:, 0] > xmin + 8) & (pedicle_v[:, 0] < xmin + 18)].mean(0)
     w0, w1 = to_v2(cut[None])[0], to_v2(near[None])[0]
     d = (w0 - w1) / np.linalg.norm(w0 - w1)
-    dl = d[:2] / np.linalg.norm(d[:2])
     # This pedicle has no fibre stub of its own (the block's edge cuts it): the block's measured stubs' mean.
     radius = float(np.mean([m['fibre_radius_um'] for m in placement['models']]))
-    soma_xy = w0[:2] + dl * (np.hypot(*w0[:2]) - dims['soma_ecc_chain'])
+    return placed_cone(w0, d, radius, oct_, placement['dims'])
+
+
+def soma_site(start, heading, dims, farther_um=0.0):
+    """The v5 recipe's soma axis (v2 µm): on the fibre's heading from its start, 150 µm (+ farther_um) from the pit."""
+    dl = heading[:2] / np.linalg.norm(heading[:2])
+    return start[:2] + dl * (np.hypot(*start[:2]) - dims['soma_ecc_chain'] - farther_um)
+
+
+def soma_centre_z(oct_, soma_xy, dims, sizes=CHAIN_SIZES):
+    """The v5 recipe's soma centre depth: where the v5 sizes put it above the OCT's IS/OS boundary, lowered
+    by the sizes' soma_deeper_um."""
+    return float(oct_.depth(3, *soma_xy)) - dims['is_len'] - dims['soma_len'] / 2 - 1.0 + sizes['soma_deeper_um']
+
+
+def placed_cone(start, heading, radius, oct_, dims, soma_xy=None, **shape):
+    """A modelled cone from where its real fibre ends (v2 µm), by the v5 recipe: soma at soma_site (or
+    soma_xy) and soma_centre_z, the outer segment's tip 0.5 µm short of the RPE boundary. `shape`: the rest
+    of cone_parts' arguments (seed, sizes, stub_climb_um, sides); none for the chain's own cone."""
+    soma_xy = soma_site(start, heading, dims) if soma_xy is None else soma_xy
     z_isos, z_rpe = float(oct_.depth(3, *soma_xy)), float(oct_.depth(4, *soma_xy))
-    soma_cz = z_isos - dims['is_len'] - dims['soma_len'] / 2 - 1.0
-    parts, shape_numbers = cone_parts(w0, d, soma_xy, soma_cz, z_isos, z_rpe - 0.5, radius)
-    numbers = dict(fibre_start_v2=w0.tolist(), fibre_heading_v2=d.tolist(), fibre_radius_um=radius,
+    soma_cz = soma_centre_z(oct_, soma_xy, dims, shape.get('sizes', CHAIN_SIZES))
+    parts, shape_numbers = cone_parts(start, heading, soma_xy, soma_cz, z_isos, z_rpe - 0.5, radius, **shape)
+    numbers = dict(fibre_start_v2=start.tolist(), fibre_heading_v2=heading.tolist(), fibre_radius_um=radius,
                    soma_centre_v2=[*soma_xy.tolist(), soma_cz], z_rpe=z_rpe, **shape_numbers)
     return parts, numbers
 
