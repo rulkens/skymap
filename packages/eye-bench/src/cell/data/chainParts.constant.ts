@@ -1,20 +1,15 @@
 import type { CellPart } from '../../../@types/cell/CellPart';
 
-/** The bipolar cell and the cone: hues apart from every ganglion colour (gold against the cream
- * cell, soft rose against the plum nucleus and the dense bodies' deeper pink). */
-const BIPOLAR = '#D6AE3C';
-const CONE = '#EEA2B4';
-
 /** CHAIN_PARTS — ganglion-chain.glb's parts (bakeGanglionChain.py), a cone to the ganglion cell it
- * feeds through one bipolar cell. The ganglion's own parts look as in the cell scene (CELL_PARTS);
- * its membrane and dendrites meet edge to edge, so one shown without the other leaves a hole. */
+ * feeds through one bipolar cell. The ganglion's own parts share the cell scene's colours
+ * (CELL_COLOURS); its membrane and dendrites meet edge to edge, so one shown without the other leaves a hole. */
 export const CHAIN_PARTS = [
   {
     id: 'chainMembrane',
     label: 'Ganglion membrane',
     urlKey: 'cmembrane',
     node: 'ganglionMembrane',
-    colour: '#EFE4D0',
+    colour: 'membraneColour',
     look: 'film',
   },
   {
@@ -22,7 +17,7 @@ export const CHAIN_PARTS = [
     label: 'Ganglion dendrites',
     urlKey: 'cdendrites',
     node: 'ganglionDendrites',
-    colour: '#EFE4D0',
+    colour: 'dendritesColour',
     look: 'tissue',
   },
   {
@@ -30,7 +25,7 @@ export const CHAIN_PARTS = [
     label: 'Nucleus',
     urlKey: 'cnucleus',
     node: 'ganglionNucleus',
-    colour: '#84486A',
+    colour: 'nucleusColour',
     look: 'tissue',
     chromatin: 'envelope',
   },
@@ -39,7 +34,7 @@ export const CHAIN_PARTS = [
     label: 'Nucleolus',
     urlKey: 'cnucleolus',
     node: 'ganglionNucleolus',
-    colour: '#F5E0DC',
+    colour: 'nucleolusColour',
     look: 'tissue',
     chromatin: 'excluded',
   },
@@ -48,7 +43,7 @@ export const CHAIN_PARTS = [
     label: 'Mitochondria',
     urlKey: 'cmito',
     node: 'ganglionMitochondria',
-    colour: '#E0913F',
+    colour: 'mitochondriaColour',
     look: 'tissue',
   },
   {
@@ -56,7 +51,7 @@ export const CHAIN_PARTS = [
     label: 'Dense bodies',
     urlKey: 'cdense',
     node: 'ganglionDenseBodies',
-    colour: '#EE78A8',
+    colour: 'denseBodiesColour',
     look: 'tissue',
   },
   {
@@ -64,7 +59,7 @@ export const CHAIN_PARTS = [
     label: 'Bipolar cell',
     urlKey: 'cbipolar',
     node: 'bipolarCell',
-    colour: BIPOLAR,
+    colour: 'bipolarColour',
     look: 'tissue',
   },
   {
@@ -72,7 +67,7 @@ export const CHAIN_PARTS = [
     label: 'Cone foot',
     urlKey: 'cconefoot',
     node: 'conePedicle',
-    colour: CONE,
+    colour: 'coneColour',
     look: 'tissue',
   },
   {
@@ -80,7 +75,7 @@ export const CHAIN_PARTS = [
     label: 'Fibre',
     urlKey: 'cconefibre',
     node: 'coneFibre',
-    colour: CONE,
+    colour: 'coneColour',
     look: 'tissue',
     modelled: true,
   },
@@ -89,7 +84,7 @@ export const CHAIN_PARTS = [
     label: 'Body',
     urlKey: 'cconebody',
     node: 'coneSoma',
-    colour: CONE,
+    colour: 'coneColour',
     look: 'tissue',
     modelled: true,
   },
@@ -98,7 +93,7 @@ export const CHAIN_PARTS = [
     label: 'Inner segment',
     urlKey: 'cinner',
     node: 'coneInnerSegment',
-    colour: CONE,
+    colour: 'coneColour',
     look: 'tissue',
     modelled: true,
   },
@@ -107,7 +102,7 @@ export const CHAIN_PARTS = [
     label: 'Outer segment',
     urlKey: 'couter',
     node: 'coneOuterSegment',
-    colour: CONE,
+    colour: 'coneColour',
     look: 'tissue',
     modelled: true,
   },

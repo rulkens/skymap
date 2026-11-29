@@ -1,3 +1,5 @@
+import type { CellColourId } from './CellColourId';
+
 /** One part of a baked cell file (`CELL_PARTS`, `CHAIN_PARTS`): its Model toggle, its GLB node
  * and its look. */
 export type CellPart = {
@@ -7,8 +9,9 @@ export type CellPart = {
   readonly urlKey: string;
   /** The node the bake script writes it under; a part whose node is missing is not drawn. */
   readonly node: string;
-  /** Display colour, sRGB `#RRGGBB` (the Blender scene's); shaded in linear light. */
-  readonly colour: `#${string}`;
+  /** The palette colour it is drawn in (`CELL_COLOURS`); the first part of its table to read a
+   * colour carries that colour's swatch. */
+  readonly colour: CellColourId;
   /** Opaque soft tissue, or the translucent wet film drawn after it. */
   readonly look: 'tissue' | 'film';
   /** Built from textbook sizes where the EM data holds nothing (the cone past its foot); absent

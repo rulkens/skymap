@@ -10,8 +10,10 @@ import {
 } from '../../../../../src/data/defaults';
 import { STAR_EMISSIVE } from '../../../../../src/data/starRenderConstants';
 import type { EyeParam } from '../../../@types/params/EyeParam';
+import { CELL_COLOURS } from '../../cell/data/cellColours.constant';
 import { CELL_PARTS } from '../../cell/data/cellParts.constant';
 import { CHAIN_PARTS } from '../../cell/data/chainParts.constant';
+import { carriesSwatch } from '../../cell/utils/carriesSwatch';
 import { BENCH_POSE_DIST_MIN_MM } from '../../camera/data/benchPoseDistMinMm.constant';
 import { SITE_FRAMES } from '../../camera/data/siteFrames.constant';
 import {
@@ -119,6 +121,7 @@ export const EYE_PARAMS = [
     default: true,
     urlKey: part.urlKey,
     ...('modelled' in part && { title: MODELLED }),
+    ...(carriesSwatch(CHAIN_PARTS, part) && { colour: part.colour }),
   })),
   // Four more chains beside it, faint (`setNeighbours`); off to start, so nothing more is fetched.
   {
@@ -140,7 +143,10 @@ export const EYE_PARAMS = [
     kind: 'toggle' as const,
     default: true,
     urlKey: part.urlKey,
+    ...(carriesSwatch(CELL_PARTS, part) && { colour: part.colour }),
   })),
+  // The cell palette, one colour each for both scenes: no rows, swatches on the part rows above.
+  ...CELL_COLOURS.map((colour) => ({ ...colour, kind: 'colour' as const })),
   // The ganglion nucleus filled with chromatin (createChromatinRenderer), in either scene.
   {
     id: 'chromatin',
@@ -149,6 +155,7 @@ export const EYE_PARAMS = [
     kind: 'toggle',
     default: false,
     urlKey: 'chromatin',
+    colour: 'chromatinColour',
     title:
       'Fills the nucleus with DNA wound on nucleosomes, a generated 1 µm cube repeated in turned copies. Close up each nucleosome shows; farther out fewer, larger beads stand in. The nuclear envelope turns clear to show it.',
   },

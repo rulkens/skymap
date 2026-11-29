@@ -9,6 +9,8 @@
 
 .control {
   composes: control from '../panelGrid.module.css';
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .toggle {

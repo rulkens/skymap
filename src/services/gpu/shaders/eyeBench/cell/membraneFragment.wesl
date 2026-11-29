@@ -11,11 +11,8 @@ import package::eye::light::diffuseIrradiance;
 import package::eye::light::glossyRadiance;
 import package::eye::optics::TEAR_INDEX;
 import package::eye::optics::fresnelDielectric;
+import package::eyeBench::cell::io::partColour;
 import package::lib::math::PI;
-
-override ALBEDO_R: f32;
-override ALBEDO_G: f32;
-override ALBEDO_B: f32;
 // The tint's cover seen head-on [M]; a lipid bilayer is clear, this only shows where it is.
 const HEAD_ON_COVER: f32 = 0.05;
 // Floors the cosine, so a silhouette's path stays finite and its cover under 1.
@@ -34,7 +31,7 @@ fn fs(in: EyeVertexOut, @builtin(front_facing) front: bool) -> @location(0) vec4
   let cosine = max(dot(-view, normal), GRAZING_COS);
   let cover = 1.0 - pow(1.0 - HEAD_ON_COVER, 1.0 / cosine);
   let reflectance = fresnelDielectric(cosine, TEAR_INDEX);
-  let albedo = vec3<f32>(ALBEDO_R, ALBEDO_G, ALBEDO_B);
+  let albedo = partColour.rgb;
   let tint = albedo / PI * diffuseIrradiance(point, normal, vec3<f32>(0.0));
   let reflection = glossyRadiance(point, reflect(view, normal), FILM_ROUGHNESS);
   // The reflection adds over the light the film lets through, which it takes from what is behind.

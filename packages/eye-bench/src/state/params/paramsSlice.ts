@@ -27,6 +27,7 @@ import { EYE_PARAMS } from '../../params/data/eyeParams.constant';
 import { cameraOf } from '../../params/utils/cameraOf';
 import { clampParamValue } from '../../params/utils/clampParamValue';
 import { defaultParamValues } from '../../params/utils/defaultParamValues';
+import { hexColourOf } from '../../params/utils/hexColourOf';
 import { paramOf } from '../../params/utils/paramOf';
 import { poseOf } from '../../params/utils/poseOf';
 import { putCamera } from '../../params/utils/putCamera';
@@ -80,7 +81,7 @@ export const paramsSlice = createSlice({
   name: 'params',
   initialState,
   reducers: {
-    /** A control's edit: a slider, a toggle or a choice (one of its options). */
+    /** A control's edit: a slider, a toggle, a choice (one of its options) or a colour (hex). */
     setParam: (state, action: PayloadAction<{ id: ParamId; value: number | boolean | string }>) => {
       const { id, value } = action.payload;
       const param = paramOf(id);
@@ -93,6 +94,9 @@ export const paramsSlice = createSlice({
         }
         state.values[id] = value;
       } else if (param.kind === 'slider' && typeof value === 'number') put(state.values, id, value);
+      else if (param.kind === 'colour' && typeof value === 'string') {
+        state.values[id] = hexColourOf(value) ?? state.values[id];
+      }
     },
     /** The frame loop's pass measurements; an id it does not measure is ignored. */
     setMeasured: (state, action: PayloadAction<Partial<Record<ParamId, number | null>>>) => {

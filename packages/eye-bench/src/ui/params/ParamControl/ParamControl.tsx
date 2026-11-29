@@ -5,7 +5,9 @@ import type { ActionParam } from '../../../../@types/params/ActionParam';
 import type { ParamId } from '../../../../@types/params/ParamId';
 import type { ParamValues } from '../../../../@types/params/ParamValues';
 import ActionParamRow from '../ActionParamRow/ActionParamRow';
+import { paramOf } from '../../../params/utils/paramOf';
 import ChoiceParamRow from '../ChoiceParamRow/ChoiceParamRow';
+import ColourSwatch from '../ColourSwatch/ColourSwatch';
 import SliderParamRow from '../SliderParamRow/SliderParamRow';
 import ToggleParamRow from '../ToggleParamRow/ToggleParamRow';
 import ValueParamRow from '../ValueParamRow/ValueParamRow';
@@ -29,14 +31,26 @@ function ParamControl({ param, values, onChange, onAction }: ParamControlProps):
           onChange={(v) => onChange(id, v)}
         />
       );
-    case 'toggle':
+    case 'toggle': {
+      const colour = param.colour === undefined ? null : paramOf(param.colour as ParamId);
       return (
         <ToggleParamRow
           param={param}
           on={values[id] === true}
           onChange={(on) => onChange(id, on)}
+          swatch={
+            colour?.kind === 'colour' && (
+              <ColourSwatch
+                label={colour.label}
+                value={values[colour.id as ParamId] as string}
+                defaultValue={colour.default}
+                onChange={(hex) => onChange(colour.id as ParamId, hex)}
+              />
+            )
+          }
         />
       );
+    }
     case 'choice':
       return (
         <ChoiceParamRow
@@ -49,6 +63,9 @@ function ParamControl({ param, values, onChange, onAction }: ParamControlProps):
       return <ValueParamRow param={param} value={values[id] as number | null} />;
     case 'action':
       return <ActionParamRow param={param} onRun={() => onAction(param)} />;
+    case 'colour':
+      // No row of its own: its swatch sits on the toggle naming it.
+      return null;
   }
 }
 

@@ -9,8 +9,8 @@ const chainColour = (id: (typeof CHAIN_PARTS)[number]['id']) =>
   CHAIN_PARTS.find((part) => part.id === id)!.colour;
 
 /** NEIGHBOUR_PARTS — the neighbours file's parts, one per cell type over the four chains, each in
- * the chain's colour for that type, so a ghost's outline still tells what the cell does. Its rim-only
- * look is ghostFragment.wesl's; a faint film, grey or in these colours, laid a veil over the chain
+ * the chain's colour for that type, swatch and all, so a ghost's outline still tells what the cell
+ * does. Its rim-only look is ghostFragment.wesl's; a faint film, grey or in these colours, laid a veil over the chain
  * wherever a neighbour soma sat in front of it (2026-11-29 shots). */
 export const NEIGHBOUR_PARTS: readonly NeighbourPart[] = [
   { id: 'neighbourCones', node: 'neighbourCones', colour: chainColour('chainConeFoot') },

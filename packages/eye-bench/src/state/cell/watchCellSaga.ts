@@ -1,8 +1,9 @@
 /**
  * watchCellSaga — once the GPU is up, the first time a view shows a baked cell file (the cell scene,
  * or the eye's Cells row, by the link or the panel) fetches it and builds its renderer into
- * `resources.cells`, its labels' anchors and sight-line trees into the label host. A checkout without the local-only file ends `missing`, which the page says;
- * anything else that fails ends `error`. One watcher per file, never retried: a new bake is picked
+ * `resources.cells`, its labels' anchors and sight-line trees into the label host. A checkout
+ * without the local-only file ends `missing`, which the page says; anything else that fails ends
+ * `error`. One watcher per file, never retried: a new bake is picked
  * up by a reload. Once built, a renderer waits for the Chromatin row to fetch the chromatin cube,
  * and the chain's for the Neighbours row to fetch its neighbour cells.
  */

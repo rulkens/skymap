@@ -6,11 +6,8 @@
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
 import package::eye::light::diffuseIrradiance;
+import package::eyeBench::cell::io::partColour;
 import package::lib::math::PI;
-
-override ALBEDO_R: f32;
-override ALBEDO_G: f32;
-override ALBEDO_B: f32;
 // The cover is RIM_COVER * (1 - cos)^RIM_POWER: a third at the silhouette, none head-on [M].
 const RIM_COVER: f32 = 0.35;
 const RIM_POWER: f32 = 3.0;
@@ -24,7 +21,7 @@ fn fs(in: EyeVertexOut, @builtin(front_facing) front: bool) -> @location(0) vec4
   let normal = normalize(in.normal) * select(-1.0, 1.0, front);
   let view = normalize(point - eye.cameraPosMm);
   let cover = RIM_COVER * pow(1.0 - max(dot(-view, normal), 0.0), RIM_POWER);
-  let albedo = vec3<f32>(ALBEDO_R, ALBEDO_G, ALBEDO_B);
+  let albedo = partColour.rgb;
   let tint = albedo / PI * diffuseIrradiance(point, normal, vec3<f32>(0.0));
   return vec4<f32>(cover * tint, cover);
 }

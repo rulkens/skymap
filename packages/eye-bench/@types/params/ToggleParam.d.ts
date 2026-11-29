@@ -4,4 +4,6 @@ import type { ParamBase } from './ParamBase';
 export type ToggleParam = ParamBase & {
   readonly kind: 'toggle';
   readonly default: boolean;
+  /** The colour row (`ColourParam`) whose swatch sits beside the pill: a part's look. */
+  readonly colour?: string;
 };

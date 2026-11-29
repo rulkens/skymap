@@ -15,6 +15,9 @@ export function paramsSearch(values: ParamValues): string {
       if (value !== param.default) {
         pairs.push(`${param.urlKey}=${encodeURIComponent(String(value))}`);
       }
+    } else if (param.kind === 'colour') {
+      // Held as `#RRGGBB`; the `#` would start the link's fragment.
+      if (value !== param.default) pairs.push(`${param.urlKey}=${String(value).slice(1)}`);
     } else if ((param.kind === 'slider' || param.kind === 'value') && typeof value === 'number') {
       // Compared as written: a value off its default by less than the link's precision (the
       // 1e-15 a refold leaves on a target or a roll) is the default.

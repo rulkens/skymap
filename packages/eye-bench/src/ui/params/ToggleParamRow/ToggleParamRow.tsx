@@ -1,5 +1,6 @@
-/** ToggleParamRow — a table row of kind `toggle`: the label and the shared pill, as the workbench's ToggleRow draws it. */
-import type { ReactNode } from 'react';
+/** ToggleParamRow — a table row of kind `toggle`: the label and the shared pill, as the workbench's
+ * ToggleRow draws it, and a part's colour swatch before the pill when it has one. */
+import { useId, type ReactNode } from 'react';
 import type { ToggleParam } from '../../../../@types/params/ToggleParam';
 import styles from './ToggleParamRow.module.css';
 
@@ -7,14 +8,19 @@ export type ToggleParamRowProps = {
   readonly param: ToggleParam;
   readonly on: boolean;
   readonly onChange: (on: boolean) => void;
+  readonly swatch?: ReactNode;
 };
 
-function ToggleParamRow({ param, on, onChange }: ToggleParamRowProps): ReactNode {
+function ToggleParamRow({ param, on, onChange, swatch }: ToggleParamRowProps): ReactNode {
+  // Named, so a click on the swatch or its reset inside the label leaves the pill alone.
+  const id = useId();
   return (
-    <label className={styles.root}>
+    <label className={styles.root} htmlFor={id}>
       <span className={styles.label}>{param.label}</span>
       <span className={styles.control}>
+        {swatch}
         <input
+          id={id}
           type="checkbox"
           className={styles.toggle}
           aria-label={param.label}

@@ -58,6 +58,7 @@ describe('EYE_PARAMS', () => {
       const values = defaultParamValues();
       if (param.kind === 'toggle') values[param.id] = !param.default;
       else if (param.kind === 'choice') values[param.id] = param.options.at(-1)!.value;
+      else if (param.kind === 'colour') values[param.id] = '#0A1B2C';
       else if (param.kind === 'slider' || param.kind === 'value') {
         // Two decimals, the link's precision, off the default and inside the range.
         const target = Math.round((param.min + 0.37 * (param.max - param.min)) * 100) / 100;
@@ -73,5 +74,12 @@ describe('EYE_PARAMS', () => {
     expect(values.yawDeg).toBe(0);
     expect(values.labels).toBe(false);
     expect(values.environment).toBe('lebombo');
+  });
+
+  it('reads a colour in either case, writes it without the #, and leaves its default out', () => {
+    const values = parseParamsUrl('mitocol=0a1b2c&conecol=eea2b4&densecol=zz1234');
+    expect(values.mitochondriaColour).toBe('#0A1B2C');
+    expect(values.denseBodiesColour).toBe('#EE78A8');
+    expect(paramsSearch(values)).toBe('mitocol=0A1B2C');
   });
 });

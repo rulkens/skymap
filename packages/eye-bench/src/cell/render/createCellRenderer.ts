@@ -1,12 +1,11 @@
 /**
- * createCellRenderer — a baked cell file (the cell scene's ganglion cell, or the chain in the eye,
- * packages/eye-bench/README.md): its parts under the eye's light and tissue shading, into the
- * bench's scene pass. Group 0 is the eye's layout for what the light reads (its uniform struct,
- * filled by `writeCellUniforms`, and the environment cube); group 1 places the cell's µm mesh
- * (eyeBench/cell/io.wesl). One pipeline per part, its colour an override. The opaque parts draw
- * both faces (a cut shows their sections); the membrane's film draws last, blended, unwritten,
- * back faces before front. With Chromatin on, the chromatin (`setChromatin`) draws between the two;
- * with Neighbours on, the neighbour cells (`setNeighbours`) are rim-only ghosts before the file's own.
+ * createCellRenderer — a baked cell file (the cell scene's ganglion cell, or the chain in the eye):
+ * its parts under the eye's light and tissue shading, in the bench's scene pass. Group 0 is the
+ * eye's light layout (`writeCellUniforms`, the environment cube); group 1 places the µm mesh
+ * (eyeBench/cell/io.wesl); group 2 is the draw's CELL_COLOURS slot, written when a swatch changes.
+ * One pipeline per look and face. Opaque parts draw both faces (a cut shows their sections); the
+ * membrane's film last, blended, unwritten, back faces first. The chromatin (`setChromatin`) draws
+ * between the two; the neighbours (`setNeighbours`), rim-only ghosts, before the file's own films.
  */
 import vertexCode from '../../../../../src/services/gpu/shaders/eyeBench/cell/vertex.wesl?static';
 import tissueFragmentCode from '../../../../../src/services/gpu/shaders/eyeBench/cell/tissueFragment.wesl?static';
@@ -19,6 +18,7 @@ import { uploadEnvironmentCube } from '../../../../../src/layers/eye/globe/utils
 import { PREMULTIPLIED_OVER_BLEND } from '../../../../../src/services/gpu/lib/blendStates';
 import { hexToLinearRgb } from '../../../../../src/utils/color/hexToLinearRgb';
 import type { AffineRows } from '../../../@types/cell/AffineRows';
+import type { CellColourId } from '../../../@types/cell/CellColourId';
 import type { CellGeometry } from '../../../@types/cell/CellGeometry';
 import type { CellPart } from '../../../@types/cell/CellPart';
 import type { CellRenderer } from '../../../@types/cell/CellRenderer';
@@ -32,6 +32,7 @@ import {
   BENCH_SAMPLE_COUNT,
   BENCH_SCENE_FORMAT,
 } from '../../data/eyeBench.constants';
+import { CELL_COLOURS } from '../data/cellColours.constant';
 import {
   CELL_PLACEMENT_BYTES,
   CLIP_FROM_CELL_FLOATS,
@@ -45,6 +46,9 @@ const VEC3_BYTES = 12;
 const UNIFORMS_BINDING = 0;
 const ENV_CUBE_BINDING = 5;
 const ENV_SAMPLER_BINDING = 6;
+// The palette's slots: one per CELL_COLOURS row, then the chromatin's inner wall (no swatch).
+const WALL_SLOT = CELL_COLOURS.length;
+const COLOUR_BYTES = 16;
 
 /** `placement` maps the file's µm into the frame its view and light are in; null, the same frame. */
 export function createCellRenderer(
@@ -73,10 +77,41 @@ export function createCellRenderer(
     label: 'cell-placement-layout',
     entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: {} }],
   });
+  const paintLayout = device.createBindGroupLayout({
+    label: 'cell-paint-layout',
+    entries: [
+      {
+        binding: 0,
+        visibility: GPUShaderStage.FRAGMENT,
+        buffer: { hasDynamicOffset: true, minBindingSize: COLOUR_BYTES },
+      },
+    ],
+  });
   const layout = device.createPipelineLayout({
     label: 'cell-pipeline-layout',
-    bindGroupLayouts: [bindGroupLayout, placementLayout],
+    bindGroupLayouts: [bindGroupLayout, placementLayout, paintLayout],
   });
+  // The palette: slot i at i * stride, linear rgb. A colour is written when it differs from the
+  // one last written (`paint`), so a still palette costs a compare per colour a frame.
+  const slotOf = (id: CellColourId): number => CELL_COLOURS.findIndex((row) => row.id === id);
+  const stride = device.limits.minUniformBufferOffsetAlignment;
+  const paintBuffer = device.createBuffer({
+    label: 'cell-paint',
+    size: stride * WALL_SLOT + COLOUR_BYTES,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  });
+  const paintGroup = device.createBindGroup({
+    label: 'cell-paint-group',
+    layout: paintLayout,
+    entries: [{ binding: 0, resource: { buffer: paintBuffer, size: COLOUR_BYTES } }],
+  });
+  const written: (string | undefined)[] = [];
+  const paint = (slot: number, colour: `#${string}`): void => {
+    if (written[slot] === colour) return;
+    written[slot] = colour;
+    device.queue.writeBuffer(paintBuffer, slot * stride, new Float32Array(hexToLinearRgb(colour)));
+  };
+  paint(WALL_SLOT, CHROMATIN_WALL_COLOUR);
   const vertexModule = createShaderModuleWithDevLog(device, vertexCode, 'cell-vertex');
   const tissueModule = createShaderModuleWithDevLog(device, tissueFragmentCode, 'cell-tissue');
   const membraneModule = createShaderModuleWithDevLog(
@@ -85,16 +120,16 @@ export function createCellRenderer(
     'cell-membrane',
   );
   const ghostModule = createShaderModuleWithDevLog(device, ghostFragmentCode, 'cell-ghost');
-  // A film draws blended and unwritten, as the membrane's own or, given `ghostModule`, a ghost's.
-  const pipelineFor = (
-    label: string,
-    colour: `#${string}`,
-    film: boolean,
-    cullMode: GPUCullMode,
-    module = film ? membraneModule : tissueModule,
-  ): GPURenderPipeline => {
-    const [r, g, b] = hexToLinearRgb(colour);
-    return device.createRenderPipeline({
+  // A film draws blended and unwritten, as the membrane's own or a ghost's. Built once per look
+  // and face, shared by every part drawn so: the colour is the draw's slot, not the pipeline's.
+  const modules = { tissue: tissueModule, membrane: membraneModule, ghost: ghostModule };
+  const pipelines = new Map<string, GPURenderPipeline>();
+  const pipelineFor = (look: keyof typeof modules, cullMode: GPUCullMode): GPURenderPipeline => {
+    const label = `cell-${look}-${cullMode}`;
+    const film = look !== 'tissue';
+    const built = pipelines.get(label);
+    if (built !== undefined) return built;
+    const pipeline = device.createRenderPipeline({
       label,
       layout,
       vertex: {
@@ -106,15 +141,16 @@ export function createCellRenderer(
         })),
       },
       fragment: {
-        module,
+        module: modules[look],
         entryPoint: 'fs',
-        constants: { ALBEDO_R: r, ALBEDO_G: g, ALBEDO_B: b },
         targets: [{ format: BENCH_SCENE_FORMAT, ...(film && { blend: PREMULTIPLIED_OVER_BLEND }) }],
       },
       primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode },
       depthStencil: { format: BENCH_DEPTH_FORMAT, depthWriteEnabled: !film, depthCompare: 'less' },
       multisample: { count: BENCH_SAMPLE_COUNT },
     });
+    pipelines.set(label, pipeline);
+    return pipeline;
   };
   const upload = (label: string, data: Float32Array | Uint32Array, usage: number): GPUBuffer => {
     const buffer = device.createBuffer({
@@ -135,8 +171,10 @@ export function createCellRenderer(
     pass: GPURenderPassEncoder,
     mesh: ReturnType<typeof meshOf>,
     pipeline: GPURenderPipeline,
+    slot: number,
   ): void => {
     pass.setPipeline(pipeline);
+    pass.setBindGroup(2, paintGroup, [slot * stride]);
     pass.setVertexBuffer(0, mesh.positions);
     pass.setVertexBuffer(1, mesh.normals);
     pass.setIndexBuffer(mesh.indices, 'uint32');
@@ -153,26 +191,28 @@ export function createCellRenderer(
       const film = part.look === 'film';
       const passes: GPUCullMode[] = film ? ['front', 'back'] : ['none'];
       const envelope = part.chromatin === 'envelope';
+      const slot = slotOf(part.colour);
       const usual = passes.map((cullMode) => ({
         id: part.id,
         film,
         mesh,
-        pipeline: pipelineFor(`cell-${part.node}-${cullMode}`, part.colour, film, cullMode),
+        pipeline: pipelineFor(film ? 'membrane' : 'tissue', cullMode),
+        slot,
         whenChromatin: envelope ? false : null,
       }));
       if (!envelope) return usual;
-      const label = `cell-${part.node}-chromatin`;
       return [
         ...usual,
         {
           ...usual[0]!,
-          pipeline: pipelineFor(`${label}-wall`, CHROMATIN_WALL_COLOUR, false, 'front'),
+          pipeline: pipelineFor('tissue', 'front'),
+          slot: WALL_SLOT,
           whenChromatin: true,
         },
         {
           ...usual[0]!,
           film: true,
-          pipeline: pipelineFor(`${label}-film`, part.colour, true, 'back'),
+          pipeline: pipelineFor('membrane', 'back'),
           whenChromatin: true,
         },
       ];
@@ -222,7 +262,11 @@ export function createCellRenderer(
   let rotationRad = 0;
   let chromatin: ChromatinRenderer | null = null;
   // The neighbours' ghosts, each part's back faces then its front faces (`setNeighbours`).
-  let neighbours: { mesh: ReturnType<typeof meshOf>; pipeline: GPURenderPipeline }[] = [];
+  let neighbours: {
+    mesh: ReturnType<typeof meshOf>;
+    pipeline: GPURenderPipeline;
+    slot: number;
+  }[] = [];
 
   return {
     setLight(next, nextRotationRad) {
@@ -239,20 +283,21 @@ export function createCellRenderer(
       device.queue.writeBuffer(uniformBuffer, 0, uniforms);
       placementFloats.set(clipFromCell, CLIP_FROM_CELL_FLOATS);
       device.queue.writeBuffer(placementBuffer, 0, placementFloats);
+      CELL_COLOURS.forEach(({ id }, slot) => paint(slot, flags.colours[id]));
       pass.setBindGroup(0, bindGroup);
       // The opaque parts, the chromatin, then the films over both, the neighbours' first.
       for (const films of [false, true]) {
         if (films && flags.chromatin && chromatin !== null) {
-          chromatin.draw(pass, clipFromCell, flags.clipPlane);
+          chromatin.draw(pass, clipFromCell, flags.clipPlane, flags.colours.chromatinColour);
         }
         pass.setBindGroup(1, placementGroup);
         if (films && flags.neighbours) {
-          for (const { mesh, pipeline } of neighbours) drawMesh(pass, mesh, pipeline);
+          for (const { mesh, pipeline, slot } of neighbours) drawMesh(pass, mesh, pipeline, slot);
         }
-        for (const { id, film, mesh, pipeline, whenChromatin } of draws) {
+        for (const { id, film, mesh, pipeline, slot, whenChromatin } of draws) {
           if (film !== films || !flags.parts[id]) continue;
           if (whenChromatin !== null && whenChromatin !== flags.chromatin) continue;
-          drawMesh(pass, mesh, pipeline);
+          drawMesh(pass, mesh, pipeline, slot);
         }
       }
     },
@@ -264,13 +309,8 @@ export function createCellRenderer(
         const mesh = meshOf(`cell-${part.node}`, source);
         return (['front', 'back'] as const).map((cullMode) => ({
           mesh,
-          pipeline: pipelineFor(
-            `cell-${part.node}-${cullMode}`,
-            part.colour,
-            true,
-            cullMode,
-            ghostModule,
-          ),
+          pipeline: pipelineFor('ghost', cullMode),
+          slot: slotOf(part.colour),
         }));
       });
     },
@@ -290,6 +330,7 @@ export function createCellRenderer(
       }
       uniformBuffer.destroy();
       placementBuffer.destroy();
+      paintBuffer.destroy();
       placeholderCube.destroy();
       environmentTexture?.destroy();
     },

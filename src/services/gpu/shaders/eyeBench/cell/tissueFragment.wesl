@@ -11,12 +11,9 @@ import package::eye::io::EyeVertexOut;
 import package::eye::light::diffuseIrradiance;
 import package::eye::tissue::Tissue;
 import package::eye::tissue::tissueRadiance;
+import package::eyeBench::cell::io::partColour;
 import package::lib::math::PI;
 
-// The part's linear albedo (CELL_PARTS, sRGB-decoded on the CPU).
-override ALBEDO_R: f32;
-override ALBEDO_G: f32;
-override ALBEDO_B: f32;
 // Lobe (rad), F0, film: a soft, slightly wet lobe, as the eye's plainer tissue [M].
 const CELL_SURFACE = vec3<f32>(0.3, 0.03, 0.25);
 // A section's share of its part's albedo, so a cut reads as cut and not as skin [M].
@@ -29,7 +26,7 @@ fn fs(in: EyeVertexOut, @builtin(front_facing) front: bool) -> @location(0) vec4
   if (dot(eye.clipPlane.xyz, point) > eye.clipPlane.w) {
     discard;
   }
-  let albedo = vec3<f32>(ALBEDO_R, ALBEDO_G, ALBEDO_B);
+  let albedo = partColour.rgb;
   let normal = normalize(in.normal);
   let spread = length(fwidth(normal));
   if (!front && any(eye.clipPlane.xyz != vec3<f32>(0.0))) {

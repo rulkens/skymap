@@ -14,3 +14,7 @@ struct CellPlacement {
 };
 
 @group(1) @binding(0) var<uniform> placement: CellPlacement;
+
+// The draw's part colour, linear rgb (w unused): one 16-byte slot per palette colour at a dynamic
+// offset (createCellRenderer), rewritten only when a swatch changes it.
+@group(2) @binding(0) var<uniform> partColour: vec4<f32>;
