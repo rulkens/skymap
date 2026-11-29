@@ -17,6 +17,27 @@ const valueOf = (source: string, pattern: RegExp): number => {
   return Number(match[1]);
 };
 
+// The map's colour is divided by the shading the shader gives its relief under the photo's light; a
+// drift leaves the photo's own shading counted twice or taken out too far, which also still looks
+// plausible.
+it('the de-lighting divides out the shading the shader adds back', () => {
+  const OPTICS = read('src/services/gpu/shaders/eye/optics.wesl');
+  const LIGHT = read('src/services/gpu/shaders/eye/light.wesl');
+  const pairs: [string, string][] = [
+    [FRAGMENT, 'IRIS_RELIEF_SHADING'],
+    [FRAGMENT, 'IRIS_RELIEF_MAX_SLOPE'],
+    [FRAGMENT, 'IRIS_SHADOW_TAPS'],
+    [FRAGMENT, 'IRIS_PARALLAX_MIN_DEPTH_RATE'],
+    [OPTICS, 'AQUEOUS_INDEX'],
+    [LIGHT, 'DISC_BAND_RATIO'],
+  ];
+  for (const [shader, name] of pairs) {
+    expect(valueOf(shader, new RegExp(`const ${name}: [if]32 = ([0-9.]+);`)), name).toBe(
+      valueOf(SCRIPT, new RegExp(`^${name} = ([0-9.]+)$`, 'm')),
+    );
+  }
+});
+
 it('the shader decodes the relief with the encoder’s range and zero', () => {
   expect(valueOf(FRAGMENT, /const IRIS_RELIEF_RANGE_MM: f32 = ([0-9.]+);/)).toBe(
     valueOf(SCRIPT, /^ALPHA_RANGE_MM = ([0-9.]+)$/m),

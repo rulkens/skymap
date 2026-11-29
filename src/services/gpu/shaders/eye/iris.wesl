@@ -54,8 +54,9 @@ const IRIS_PARALLAX_MIN_DEPTH_RATE: f32 = 0.4;
 // close up): a shift that follows every fibre would smear the photo into wobbling strokes, while
 // the crypts and the collarette, whose parallax shows, survive it.
 const IRIS_PARALLAX_BLUR: f32 = 16.0;
-// The photo already holds the shading of its own light on this relief, and the stroma is
-// translucent, so the relief tilts the shading normal by only this fraction of its slope.
+// The stroma is translucent, so the relief tilts the shading normal by only this fraction of its
+// slope. The map's RGB is divided by this shading under the photo's own light (deriveIrisRelief.py,
+// parity test): rebuild the map when it or the shadow march changes.
 const IRIS_RELIEF_SHADING: f32 = 0.3;
 // Steeper relief than this is a derivative across a discontinuity, not the stroma; below the
 // floor a slope has no direction to clamp along.

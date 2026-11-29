@@ -116,13 +116,17 @@ Both need numpy and Pillow, read and write under `data/raw/eye/` (git-ignored), 
 ## Iris relief: `deriveIrisRelief.py`
 
 ```bash
-python3 -I packages/eye-bench/scripts/deriveIrisRelief.py   # about 2 s
+python3 -I packages/eye-bench/scripts/deriveIrisRelief.py   # about 45 s, deterministic; then npm run build-eye
 ```
 
 In: `data/raw/eye/iris/polar_filled.png` (from `iris_unwrap.py`), a polar strip: column = angle, row = true radius 2.00 to 5.62 mm.
-Out: `polar_relief.png` beside it, same RGB, alpha = relief. Relief is log luminance less its 0.25 mm blur, so pigment is not height;
+Out: `polar_relief.png` beside it, RGB de-lit, alpha = relief. Relief is log luminance less its 0.25 mm blur, so pigment is not height;
 dark structure sunk up to 0.15 mm (crypts, furrows), bright cords raised up to 0.05 mm, the collarette traced per angle and raised 0.09 mm,
-zero mean round every ring. The renderer stretches the strip radially onto the model, first row at the rest pupil (2.01 mm), last at the
+zero mean round every ring. Height being the photo's own brightness, the RGB is divided (linear light, neutral) by the shading the shader
+gives that relief (normal tilt, self-shadow march) under the photographer's light as measured off the catchlight (55.6° off axis, 18.2°
+half-width), averaged over the light's azimuth since the photo shows no light-fixed asymmetry: lit like the photo, the bench gives the
+photo back. It takes up to 31 % (1st percentile) off crypt walls and nothing off the ridges; the shader constants it mirrors are pinned
+by `eyeIrisRelief.parity.test.ts`, so rebuild the map when they change. The renderer stretches the strip radially onto the model, first row at the rest pupil (2.01 mm), last at the
 iris root read off the GLB (6.65 mm), a factor 1.28. The last ~0.5 mm of the photo is limbal haze with scleral vessels, not stroma,
 and lands under the limbus. The alpha encoding is mirrored in `eye/corneaFragment.wesl` (parity test).
 
