@@ -10,6 +10,7 @@ export function eyeViewOf(
   pupilRadiusMm: number,
   aspect: number,
   shiftNdc: Readonly<Vec2>,
+  nearCapMm = Infinity,
 ): EyeView {
-  return { ...benchViewOf(arm, aspect, shiftNdc, BENCH_SCENES.eye), pupilRadiusMm };
+  return { ...benchViewOf(arm, aspect, shiftNdc, BENCH_SCENES.eye, nearCapMm), pupilRadiusMm };
 }

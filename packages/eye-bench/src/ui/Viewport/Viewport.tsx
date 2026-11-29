@@ -37,6 +37,10 @@ import { drawCellFrame } from '../../render/drawCellFrame';
 import { drawEyeFrame } from '../../render/drawEyeFrame';
 import { cellFlagsOf } from '../../params/utils/cellFlagsOf';
 import { sceneFrameOf } from '../../params/utils/sceneFrameOf';
+import { sitesOf } from '../../params/utils/sitesOf';
+import { siteNearCapMm } from '../../camera/utils/siteNearCapMm';
+import { CELL_PARTS } from '../../cell/data/cellParts.constant';
+import { CHAIN_PARTS } from '../../cell/data/chainParts.constant';
 import { viewportMounted } from '../../state/load/viewportMounted';
 import { flewTo, flightStepped, setMeasured } from '../../state/params/paramsSlice';
 import { scaleChanged } from '../../state/scale/scaleSlice';
@@ -94,7 +98,8 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
     });
     store.dispatch(viewportMounted());
 
-    // The eye scene's draw: the eye renderer under the chosen light, its labels over it.
+    // The eye scene's draw: the eye renderer under the chosen light, the cell chain in it while
+    // Cells is on, the labels over it.
     const drawEye = (
       gpu: EyeBenchGpu,
       camera: BenchCamera,
@@ -107,10 +112,12 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
         resources.environment,
         ((values.envRotationDeg as number) * Math.PI) / 180,
       );
+      const chain = resources.cells.chain;
       return drawEyeFrame(
         gpu,
         canvas,
         bodyFixedOf(camera),
+        siteNearCapMm(camera, sitesOf(values)),
         values.pupilRadiusMm as number,
         shift,
         cover,
@@ -123,6 +130,9 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
           endFadeMm: values.muscleEndFadeMm as number,
           muscleLook: muscleLookOf(values),
         },
+        values.cells === true && chain !== null
+          ? { renderer: chain, flags: cellFlagsOf(values, CHAIN_PARTS, clipPlane) }
+          : null,
         values.labels === true,
         values.exposureEv as number,
         bloomOf(values),
@@ -164,8 +174,9 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
         ),
       );
       const envRotationRad = ((values.envRotationDeg as number) * Math.PI) / 180;
-      const { cell } = resources;
+      const { cell, chain } = resources.cells;
       cell?.setLight(resources.environment, envRotationRad);
+      chain?.setLight(resources.environment, envRotationRad);
       const times =
         values.scene === 'cell'
           ? drawCellFrame(
@@ -174,7 +185,7 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
               canvas,
               bodyFixedOf(camera),
               shiftNdc,
-              cellFlagsOf(values, clipPlane),
+              cellFlagsOf(values, CELL_PARTS, clipPlane),
               values.exposureEv as number,
               bloomOf(values),
             )

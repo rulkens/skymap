@@ -132,15 +132,17 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/@types/settings/BloomSettings.d.ts',
   'src/data/defaults.ts',
   'src/data/starRenderConstants.ts',
-  // The ganglion-cell spike scene reuses the eye's GLB reader, its vertex stage, light and
-  // tissue shading (its uniform struct, environment cube and exposure), and the app's sRGB decode,
-  // so the cell is read and lit as the eye is; its own two fragments sit in the shader tree.
+  // The baked cells reuse the eye's GLB reader, its light and tissue shading (its uniform
+  // struct, environment cube and exposure), and the app's sRGB decode, so a cell is read and lit
+  // as the eye is; their own vertex stage (which places a cell's µm in the eye) and two fragments
+  // sit in the shader tree. The chain's view folds in f64, so it takes the app's f64 projection.
   'src/layers/eye/globe/utils/readGlbAccessor.ts',
   'src/layers/eye/globe/utils/mesh/readGlbChunks.ts',
   'src/layers/eye/globe/utils/light/uploadEnvironmentCube.ts',
   'src/layers/eye/globe/utils/environmentIrradianceTerms.ts',
   'src/layers/eye/globe/data/environmentMeanRadiance.constant.ts',
-  'src/services/gpu/shaders/eye/vertex.wesl',
+  'src/utils/camera/frustum/frustumPerspectiveF64.ts',
+  'src/services/gpu/shaders/eyeBench/cell/vertex.wesl',
   'src/services/gpu/shaders/eyeBench/cell/tissueFragment.wesl',
   'src/services/gpu/shaders/eyeBench/cell/membraneFragment.wesl',
   'src/utils/color/hexToLinearRgb.ts',

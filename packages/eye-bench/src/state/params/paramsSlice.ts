@@ -30,7 +30,7 @@ import { defaultParamValues } from '../../params/utils/defaultParamValues';
 import { paramOf } from '../../params/utils/paramOf';
 import { poseOf } from '../../params/utils/poseOf';
 import { putCamera } from '../../params/utils/putCamera';
-import { sceneFrameOf } from '../../params/utils/sceneFrameOf';
+import { sitesOf } from '../../params/utils/sitesOf';
 
 const DEG = Math.PI / 180;
 const FOV_Y_RAD = BENCH_FOV_Y_DEG * DEG;
@@ -54,7 +54,7 @@ function steppedSite(values: ParamValues, input: InputStep, viewportPx: Vec2): b
 /** Hands the camera to the arm the band test picks (the app's engage / release each frame). */
 function settleBand(state: ParamsSlice): void {
   const camera = cameraOf(state.values);
-  const settled = bandStepped(camera, sceneFrameOf(state.values).sites);
+  const settled = bandStepped(camera, sitesOf(state.values));
   if (settled !== camera) putCamera(state.values, settled);
 }
 
@@ -150,8 +150,7 @@ export const paramsSlice = createSlice({
         cursorPx: null,
       };
       if (!steppedSite(state.values, zoom, [1, 1])) {
-        const sites = sceneFrameOf(state.values).sites;
-        const pose = zoomedBenchPose(poseOf(state.values), action.payload, sites);
+        const pose = zoomedBenchPose(poseOf(state.values), action.payload, sitesOf(state.values));
         putCamera(state.values, { arm: 'body', pose });
       }
       settleBand(state);
@@ -160,16 +159,18 @@ export const paramsSlice = createSlice({
       state.flight = null;
       putCamera(state.values, { arm: 'body', pose: poseOf(defaultParamValues()) });
     },
-    /** Flies to the eye or a site, as the app's double-tap: the Fovea button, or a double-click
-     * on the fovea (in), or elsewhere on the eye (back out to the whole eye). */
+    /** Flies to the eye or a site, as the app's double-tap: the Fovea or Ganglion cell button, or a
+     * double-click on the fovea (in), or elsewhere on the eye (back out to the whole eye). A site
+     * of a layer shows that layer, whose toggle it needs to take the camera at the end. */
     flewTo: (state, action: PayloadAction<ViewTarget>) => {
       const camera = cameraOf(state.values);
-      startFlight(
-        state,
-        action.payload === 'eye'
-          ? departureLegs(camera, poseOf(defaultParamValues()))
-          : arrivalLegs(camera, siteFrameOf(action.payload), FOV_Y_RAD),
-      );
+      if (action.payload === 'eye') {
+        startFlight(state, departureLegs(camera, poseOf(defaultParamValues()), FOV_Y_RAD));
+        return;
+      }
+      const site = siteFrameOf(action.payload);
+      if (site.layer !== undefined) state.values[site.layer] = true;
+      startFlight(state, arrivalLegs(camera, site, FOV_Y_RAD));
     },
     /** The frame loop's tick; at the end the band test takes the camera over. */
     flightStepped: (state, action: PayloadAction<number>) => {

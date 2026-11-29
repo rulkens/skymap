@@ -27,7 +27,7 @@ vi.mock('../../../../../src/layers/eye/globe/load/loadEyeEnvironment', () => ({
 const resources = (canvas: unknown): EyeBenchResources => ({
   canvas: canvas as HTMLCanvasElement | null,
   gpu: null,
-  cell: null,
+  cells: { cell: null, chain: null },
   environment: null,
   frameWaiters: [],
 });
@@ -75,30 +75,31 @@ describe('watchEnvironmentSaga', () => {
 
 describe('watchCellSaga', () => {
   afterEach(() => vi.unstubAllGlobals());
-  // The cell scene once the eye's GPU is up, with the cell's fetch answering `response`.
-  const openCell = async (response: Response) => {
+  // A link once the eye's GPU is up, with every fetch answering `response`.
+  const open = async (search: string, id: 'cell' | 'chain', response: Response) => {
     loadEyeBenchGpu.mockResolvedValue({ device: {} });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve(response)),
-    );
+    const fetch = vi.fn(() => Promise.resolve(response));
+    vi.stubGlobal('fetch', fetch);
     const bag = resources({});
-    const store = createEyeBenchStore(bag, initialAppState('?scene=cell'));
+    const store = createEyeBenchStore(bag, initialAppState(search));
     store.dispatch(viewportMounted());
-    await vi.waitFor(() => expect(['idle', 'loading']).not.toContain(store.getState().cell.status));
-    return { store, bag };
+    await vi.waitFor(() =>
+      expect(['idle', 'loading']).not.toContain(store.getState().cell[id].status),
+    );
+    return { store, bag, fetch };
   };
+  const openCell = (response: Response) => open('?scene=cell', 'cell', response);
 
   it('is missing, not an error, in a checkout without the local-only bake', async () => {
     const { store, bag } = await openCell(new Response(null, { status: 404 }));
-    expect(store.getState().cell.status).toBe('missing');
-    expect(bag.cell).toBeNull();
+    expect(store.getState().cell.cell.status).toBe('missing');
+    expect(bag.cells.cell).toBeNull();
   });
 
   it('is missing where the dev server answers the unknown path with its page', async () => {
     const page = new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } });
     const { store } = await openCell(page);
-    expect(store.getState().cell.status).toBe('missing');
+    expect(store.getState().cell.cell.status).toBe('missing');
   });
 
   it('reports a file that is no GLB as an error', async () => {
@@ -107,11 +108,25 @@ describe('watchCellSaga', () => {
       headers: { 'content-type': 'model/gltf-binary' },
     });
     const { store } = await openCell(bytes);
-    expect(store.getState().cell.status).toBe('error');
-    expect(store.getState().cell.error).toBe('parseCellGlb: not a GLB');
+    expect(store.getState().cell.cell.status).toBe('error');
+    expect(store.getState().cell.cell.error).toBe('parseCellGlb: not a GLB');
   });
 
-  it('fetches nothing while the eye is shown', async () => {
+  it('fetches only the chain, and only once Cells is on, in the eye', async () => {
+    const { store, bag, fetch } = await open(
+      '?cells=1',
+      'chain',
+      new Response(null, { status: 404 }),
+    );
+    expect(store.getState().cell).toEqual({
+      cell: { status: 'idle', error: null },
+      chain: { status: 'missing', error: null },
+    });
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/data/eye/cells/ganglion-chain.glb');
+    expect(bag.cells.chain).toBeNull();
+  });
+
+  it('fetches nothing while the eye is shown without its cells', async () => {
     loadEyeBenchGpu.mockResolvedValue({ device: {} });
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
@@ -119,7 +134,7 @@ describe('watchCellSaga', () => {
     store.dispatch(viewportMounted());
     await vi.waitFor(() => expect(store.getState().load.status).toBe('ready'));
     expect(fetch).not.toHaveBeenCalled();
-    expect(store.getState().cell.status).toBe('idle');
+    expect(store.getState().cell.chain.status).toBe('idle');
   });
 });
 

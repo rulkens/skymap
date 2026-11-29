@@ -21,7 +21,7 @@ function App(): ReactNode {
     const resources: EyeBenchResources = {
       canvas: null,
       gpu: null,
-      cell: null,
+      cells: { cell: null, chain: null },
       environment: null,
       frameWaiters: [],
     };

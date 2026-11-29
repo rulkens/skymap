@@ -1,14 +1,14 @@
 import { readGlbAccessor } from '../../../../../src/layers/eye/globe/utils/readGlbAccessor';
 import { readGlbChunks } from '../../../../../src/layers/eye/globe/utils/mesh/readGlbChunks';
 import type { CellGeometry } from '../../../@types/cell/CellGeometry';
-import { CELL_PARTS } from '../data/cellParts.constant';
+import type { CellPart } from '../../../@types/cell/CellPart';
 
-/** bakeGanglionCell.py's GLB as the cell's parts: one untransformed node per part, float32
+/** A bake script's GLB as the parts `parts` names: one untransformed node per part, float32
  * POSITION and NORMAL, uint32 indices, the format the eye's own GLB is read in. */
-export function parseCellGlb(bytes: ArrayBuffer): CellGeometry {
+export function parseCellGlb(bytes: ArrayBuffer, parts: readonly CellPart[]): CellGeometry {
   const { doc, bin } = readGlbChunks(bytes, 'parseCellGlb');
-  const geometry: CellGeometry = {};
-  for (const part of CELL_PARTS) {
+  const geometry: Record<string, CellGeometry[string]> = {};
+  for (const part of parts) {
     const mesh = doc.meshes[doc.nodes.find((node) => node.name === part.node)?.mesh ?? -1];
     const primitive = mesh?.primitives[0];
     if (primitive?.indices === undefined) continue;

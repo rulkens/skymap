@@ -1,37 +1,47 @@
 /**
- * watchCellSaga — the first time the cell scene is shown (by the link or the Model choice), once
- * the GPU is up, fetches the baked cell and builds its renderer into `resources.cell`. A checkout
- * without the local-only file ends `missing`, which the page says; anything else that fails ends
- * `error`. Never retried: a new bake is picked up by a reload.
+ * watchCellSaga — once the GPU is up, the first time a view shows a baked cell file (the cell scene,
+ * or the eye's Cells row, by the link or the panel) fetches it and builds its renderer into
+ * `resources.cells`. A checkout without the local-only file ends `missing`, which the page says;
+ * anything else that fails ends `error`. One watcher per file, never retried: a new bake is picked
+ * up by a reload.
  */
-import { call, getContext, put, select, take } from 'typed-redux-saga';
+import { all, call, getContext, put, select, take } from 'typed-redux-saga';
+import type { CellAssetId } from '../../../@types/cell/CellAssetId';
 import type { EyeBenchSagaContext } from '../../../@types/store/EyeBenchSagaContext';
 import type { RootState } from '../../../@types/store/RootState';
+import { CELL_ASSETS } from '../../cell/data/cellAssets.constant';
 import { fetchCellGlb } from '../../cell/load/fetchCellGlb';
 import { parseCellGlb } from '../../cell/load/parseCellGlb';
 import { createCellRenderer } from '../../cell/render/createCellRenderer';
+import { shownCellAsset } from '../../params/utils/shownCellAsset';
 import { loadSucceeded } from '../load/loadSlice';
-import { setParam } from '../params/paramsSlice';
+import { flewTo, setParam } from '../params/paramsSlice';
 import { cellFailed, cellLoaded, cellLoadStarted, cellMissing } from './cellSlice';
 
-export function* watchCellSaga() {
+function* watchCellAsset(id: CellAssetId) {
   const resources = yield* getContext<EyeBenchSagaContext['resources']>('resources');
-  yield* take(loadSucceeded);
-  while ((yield* select((s: RootState) => s.params.values.scene)) !== 'cell') {
-    yield* take(setParam);
-  }
-  yield* put(cellLoadStarted());
+  const shown = (s: RootState) => shownCellAsset(s.params.values) === id;
+  // A flight to the ganglion cell turns the Cells row on as it starts.
+  while (!(yield* select(shown))) yield* take([setParam, flewTo]);
+  yield* put(cellLoadStarted(id));
   try {
-    const bytes = yield* call(fetchCellGlb);
+    const { path, parts, placement } = CELL_ASSETS[id];
+    const bytes = yield* call(fetchCellGlb, path);
     if (bytes === null) {
-      yield* put(cellMissing());
+      yield* put(cellMissing(id));
       return;
     }
-    if (!resources.gpu) throw new Error('eye bench: the cell loaded before the GPU');
-    resources.cell = createCellRenderer(resources.gpu.device, parseCellGlb(bytes));
-    yield* put(cellLoaded());
+    if (!resources.gpu) throw new Error('eye bench: a cell loaded before the GPU');
+    const geometry = parseCellGlb(bytes, parts);
+    resources.cells[id] = createCellRenderer(resources.gpu.device, geometry, parts, placement);
+    yield* put(cellLoaded(id));
   } catch (error) {
     console.error(error);
-    yield* put(cellFailed(error instanceof Error ? error.message : String(error)));
+    yield* put(cellFailed({ id, error: error instanceof Error ? error.message : String(error) }));
   }
+}
+
+export function* watchCellSaga() {
+  yield* take(loadSucceeded);
+  yield* all((Object.keys(CELL_ASSETS) as CellAssetId[]).map((id) => call(watchCellAsset, id)));
 }

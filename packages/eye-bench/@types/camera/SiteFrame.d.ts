@@ -26,4 +26,10 @@ export type SiteFrame = {
   readonly bowlRadiusM?: number;
   /** How far a pan may carry the pivot across the ground; absent, every drag orbits, as in the app. */
   readonly panRadiusM?: number;
+  /** A site inside another's view: a flight in or out passes through that site's arrival, so it
+   * takes that site's way in (the ganglion cell through the fovea's pupil). */
+  readonly via?: SurfaceSiteId;
+  /** The bench layer it belongs to: it takes the camera (band test, wheel) only while that
+   * layer's toggle is on; absent, always. */
+  readonly layer?: 'cells';
 };

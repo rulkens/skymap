@@ -22,6 +22,7 @@ function ParamPanelContainer(): ReactNode {
     ({ action, group }: ActionParam) => {
       if (action === 'resetCamera') dispatch(resetCamera());
       else if (action === 'flyToFovea') dispatch(flewTo('fovea'));
+      else if (action === 'flyToGanglion') dispatch(flewTo('ganglion'));
       else if (action === 'resetGroup' && group !== undefined) dispatch(resetGroup(group));
     },
     [dispatch],

@@ -11,6 +11,7 @@ import {
 import { STAR_EMISSIVE } from '../../../../../src/data/starRenderConstants';
 import type { EyeParam } from '../../../@types/params/EyeParam';
 import { CELL_PARTS } from '../../cell/data/cellParts.constant';
+import { CHAIN_PARTS } from '../../cell/data/chainParts.constant';
 import { SITE_FRAMES } from '../../camera/data/siteFrames.constant';
 import {
   ANALYTIC_LIGHT,
@@ -34,6 +35,10 @@ const WRINKLES = { ...MUSCLE, group: 'Wrinkles' } as const;
 const SHEATH = { ...MUSCLE, group: 'Wet sheath and gloss' } as const;
 const COLOUR = { ...MUSCLE, group: 'Colour' } as const;
 const BLOOM = { section: 'Passes', group: 'Bloom' } as const;
+const MODELLED =
+  'Modelled, not traced: the EM data holds only this cone’s foot. Its fibre, body and segments are simple shapes of a typical foveal cone’s size, set on the drawn retina layers.';
+// The turntable's range and pan reach µm at the ganglion cell: the link keeps a tenth of one.
+const SITE_LENGTH = { decimals: 4 } as const;
 
 /**
  * EYE_PARAMS — the bench's parameter table. One row makes a control or a readout in the panel, a
@@ -91,6 +96,29 @@ export const EYE_PARAMS = [
     kind: 'toggle' as const,
     default: row.default,
     urlKey: row.urlKey,
+  })),
+  // The cone to ganglion chain in the eye (CELL_ASSETS.chain), off to start; its parts below.
+  {
+    id: 'cells',
+    label: 'Cells',
+    section: 'Model',
+    scene: 'eye',
+    kind: 'toggle',
+    default: false,
+    urlKey: 'cells',
+    title:
+      'One cone, the bipolar cell it feeds and the ganglion cell that feeds on, at true size and place 0.5 mm from the fovea (EM data, HFseg1). They lie inside the retina: a cut shows them.',
+  },
+  ...CHAIN_PARTS.map((part) => ({
+    id: part.id,
+    label: part.label,
+    section: 'Model' as const,
+    group: 'modelled' in part ? ('Cone, modelled' as const) : ('Cells' as const),
+    scene: 'eye' as const,
+    kind: 'toggle' as const,
+    default: true,
+    urlKey: part.urlKey,
+    ...('modelled' in part && { title: MODELLED }),
   })),
   // The cell's parts (`createCellRenderer`), all shown to start.
   ...CELL_PARTS.map((part) => ({
@@ -783,12 +811,13 @@ export const EYE_PARAMS = [
     max: 2 * BENCH_DIST_MAX_MM,
     default: 3,
     unit: 'mm',
-    decimals: 2,
+    ...SITE_LENGTH,
     urlKey: 'range',
   },
   // The turntable's pan across the site's ground, east and north; the site row bounds it.
   {
     ...TARGET,
+    ...SITE_LENGTH,
     id: 'panEastMm',
     label: 'Pan east',
     min: -BENCH_PAN_LIMIT_MM,
@@ -797,6 +826,7 @@ export const EYE_PARAMS = [
   },
   {
     ...TARGET,
+    ...SITE_LENGTH,
     id: 'panNorthMm',
     label: 'Pan north',
     min: -BENCH_PAN_LIMIT_MM,
@@ -819,6 +849,16 @@ export const EYE_PARAMS = [
     action: 'flyToFovea',
     title:
       'Flies in through the pupil to the fovea. Double-click the fovea to fly in, the eye to fly out.',
+  },
+  {
+    id: 'flyToGanglion',
+    label: 'Ganglion cell',
+    section: 'Camera',
+    scene: 'eye',
+    kind: 'action',
+    action: 'flyToGanglion',
+    title:
+      'Turns Cells on and flies in by the fovea to the ganglion cell, then orbits it. Its turntable reaches 30 µm; a right drag slides along the chain to the cone.',
   },
   {
     ...PASS,

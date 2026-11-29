@@ -23,9 +23,10 @@ export const MUSCLE_SECTION_ROUND_MM = 24;
 
 /** How far a pan may carry the orbit target from the eye centre, per axis. */
 export const BENCH_PAN_LIMIT_MM = 30;
-/** From 0.4 mm off the orbit target (the retina's 0.3 mm section then fills the view; under the
- * fovea's 0.45 mm standoff, so the body arm can take any turntable pose over) to 300 mm. */
-export const BENCH_DIST_MIN_MM = 0.4;
+/** From 0.02 mm off the orbit target to 300 mm: under every site's standoff (the ganglion cell's
+ * 0.03 mm), so the body arm can take any turntable pose over and a flight in or out of one never
+ * clamps. */
+export const BENCH_DIST_MIN_MM = 0.02;
 export const BENCH_DIST_MAX_MM = 300;
 export const BENCH_PITCH_LIMIT_DEG = 89;
 

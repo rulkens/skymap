@@ -1,18 +1,29 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import type { CellAssetId } from '../../../@types/cell/CellAssetId';
 import type { CellSlice } from '../../../@types/state/CellSlice';
 
-const initialState: CellSlice = { status: 'idle', error: null };
+const IDLE = { status: 'idle', error: null } as const;
+const initialState: CellSlice = { cell: IDLE, chain: IDLE };
 
 export const cellSlice = createSlice({
   name: 'cell',
   initialState,
   reducers: {
-    cellLoadStarted: (): CellSlice => ({ status: 'loading', error: null }),
-    cellLoaded: (): CellSlice => ({ status: 'ready', error: null }),
-    cellMissing: (): CellSlice => ({ status: 'missing', error: null }),
-    cellFailed: (_, action: PayloadAction<string>): CellSlice => ({
-      status: 'error',
-      error: action.payload,
+    cellLoadStarted: (state, action: PayloadAction<CellAssetId>): CellSlice => ({
+      ...state,
+      [action.payload]: { status: 'loading', error: null },
+    }),
+    cellLoaded: (state, action: PayloadAction<CellAssetId>): CellSlice => ({
+      ...state,
+      [action.payload]: { status: 'ready', error: null },
+    }),
+    cellMissing: (state, action: PayloadAction<CellAssetId>): CellSlice => ({
+      ...state,
+      [action.payload]: { status: 'missing', error: null },
+    }),
+    cellFailed: (state, action: PayloadAction<{ id: CellAssetId; error: string }>): CellSlice => ({
+      ...state,
+      [action.payload.id]: { status: 'error', error: action.payload.error },
     }),
   },
 });

@@ -58,11 +58,33 @@ synced, and a checkout without it shows "Cell data not present" in the view. Not
   close), the scale bar in real metres, the Cut position labelled µm. The scene has no sites, so no band hand-over and no fly-to.
 - Parts and toggles (`src/cell/data/cellParts.constant.ts`): `membrane`, `dendrites`, `nucleus`, `nucleolus`, `mito`, `dense`
   (link keys, all on by default). Eye-only rows (`scene: 'eye'` in the table) hide in the cell scene, and a section left empty goes.
-- Renderer (`src/cell/render/createCellRenderer.ts`): the eye's vertex stage, uniform struct, light (windows or environment)
-  and tissue shading; its two fragments are `src/services/gpu/shaders/eyeBench/cell/`. Opaque parts draw both faces: through a
-  cut, a back face is the part's section, shaded flat on the plane's normal (a cap look, not a true cap: a part inside a cut part,
-  the nucleolus in the nucleus, shows through its section). The membrane is a blended film drawn last, back faces then front.
+- Renderer (`src/cell/render/createCellRenderer.ts`): the eye's uniform struct, light (windows or environment) and tissue
+  shading; its vertex stage (placement group, here the identity) and two fragments are `src/services/gpu/shaders/eyeBench/cell/`.
+  Opaque parts draw both faces: through a cut, a back face is the part's section, shaded flat on the plane's normal (a cap look,
+  not a true cap: a part inside a cut part, the nucleolus in the nucleus, shows through its section). The membrane is a blended
+  film drawn last, back faces then front.
 - Switching scene resets the camera; the cell loads the first time its scene is shown (`state/cell/watchCellSaga`).
+
+## Cells in the eye
+
+The Model section's `Cells` row (`cells=1`, off by default) draws `public/data/eye/cells/ganglion-chain.glb`
+(`scripts/bakeGanglionChain.py`, local only like the cell: HFseg1 has no licence) in the eye scene: one cone, the bipolar cell
+it feeds and the ganglion cell that one feeds, at true size, the ganglion nucleus 0.5 mm from the fovea and 67 µm under the inner
+surface. The Cells fold toggles each part (`cmembrane`, `cdendrites`, `cnucleus`, `cnucleolus`, `cmito`, `cdense`, `cbipolar`,
+`cconefoot`); the "Cone, modelled" fold holds the cone's fibre, body and segments, which the EM data does not hold and the bake
+models (`cconefibre`, `cconebody`, `cinner`, `couter`). Off, the eye draws and moves exactly as without it.
+
+- Place: `src/cell/data/eyeFromCell.constant.ts`, a copy of the bake's `eyeFromCell` (a parity test checks it against the
+  sidecar where the bake is present). The same renderer as the cell scene, with that map in its placement group.
+- Precision: the mesh stays in its own µm. `cellClipFromEye` folds the eye's view and lens with the map in f64, so clip space
+  never adds 23 mm to a micrometre in f32; the light and the cut read the eye-frame position, good to ~2 nm. Same pass, same
+  depth buffer as the eye. The near plane comes to half the turntable's range (`siteNearCapMm`), 15 µm at the 30 µm standoff.
+- Camera: the `ganglion` site (`site=ganglion&range=<mm>`, four decimals in the link) is the Cells layer's: it takes the camera
+  only while `cells=1`. The Camera section's "Ganglion cell" turns Cells on and flies in by the fovea's pupil (the site's `via`).
+  The turntable reaches 30 µm; a right drag slides up to 0.4 mm, to the cone. The scale bar reads µm there.
+- Seeing it: the cells lie inside the retina, under the OCT patch (drawn whenever the camera is inside the globe). They show from
+  inside the tissue (the turntable under about 60 µm, below the inner surface) and from outside the globe with the eye's parts
+  off. A cut does not show them yet: the eye's cut faces cover the plane (the OCT section is pulled 0.2 mm toward the camera).
 
 ## Layout
 

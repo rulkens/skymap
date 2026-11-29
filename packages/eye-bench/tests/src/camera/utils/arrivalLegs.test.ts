@@ -5,8 +5,15 @@ import { describe, expect, it } from 'vitest';
 import { PUPIL_RADIUS_MIN_MM } from '../../../../../../src/layers/eye/globe/data/pupilRadiusMinMm.constant';
 import type { ParamsSlice } from '../../../../@types/state/ParamsSlice';
 import { paramsSearch } from '../../../../src/params/utils/paramsSearch';
+import { parseParamsUrl } from '../../../../src/params/utils/parseParamsUrl';
+import { sitesOf } from '../../../../src/params/utils/sitesOf';
 import { initialAppState } from '../../../../src/store/initialAppState';
-import { flewTo, flightStepped, orbitBy, paramsSlice } from '../../../../src/state/params/paramsSlice';
+import {
+  flewTo,
+  flightStepped,
+  orbitBy,
+  paramsSlice,
+} from '../../../../src/state/params/paramsSlice';
 import { cameraSteps } from './cameraSteps';
 
 const FRAME_MS = 1000 / 60;
@@ -61,15 +68,66 @@ describe('a flight to the fovea', () => {
     ['', 'fovea'],
     ['?yaw=120&pitch=30&dist=80', 'fovea'],
     [TILTED, 'eye'],
-  ] as const)('from "%s" to the %s: a gesture at any frame takes over without a jump', (search, to) => {
-    let state = paramsSlice.reducer(open(search), flewTo(to));
-    while (state.flight !== null) {
-      state = paramsSlice.reducer(state, flightStepped(FRAME_MS));
-      const still = orbitBy({ dxPx: 0, dyPx: 0, viewportPx: [1200, 900] });
-      const [step] = cameraSteps(state, () => still, () => false, 1).steps;
-      // At most the engage's own tolerance, 2 mrad: under 4 px.
-      expect(step!.turnRad).toBeLessThan(2.1e-3);
-      expect(Math.abs(step!.zoom)).toBeLessThan(2.1e-3);
+  ] as const)(
+    'from "%s" to the %s: a gesture at any frame takes over without a jump',
+    (search, to) => {
+      let state = paramsSlice.reducer(open(search), flewTo(to));
+      while (state.flight !== null) {
+        state = paramsSlice.reducer(state, flightStepped(FRAME_MS));
+        const still = orbitBy({ dxPx: 0, dyPx: 0, viewportPx: [1200, 900] });
+        const [step] = cameraSteps(
+          state,
+          () => still,
+          () => false,
+          1,
+        ).steps;
+        // At most the engage's own tolerance, 2 mrad: under 4 px.
+        expect(step!.turnRad).toBeLessThan(2.1e-3);
+        expect(Math.abs(step!.zoom)).toBeLessThan(2.1e-3);
+      }
+    },
+  );
+});
+
+describe('a flight to the ganglion cell', () => {
+  const toGanglion = (search: string) =>
+    cameraSteps(
+      paramsSlice.reducer(open(search), flewTo('ganglion')),
+      () => flightStepped(FRAME_MS),
+      (state) => state.flight === null,
+    );
+
+  it.each(['', '?site=fovea&range=2.8', '?cells=1&site=fovea&heading=60&elev=50&range=1.5&pe=1'])(
+    'from "%s": by the fovea, onto the ganglion turntable, with Cells on',
+    (search) => {
+      const { state, steps } = toGanglion(search);
+      expect(state.values).toMatchObject({ cells: true, siteId: 'ganglion', elevationDeg: 90 });
+      expect(state.values.rangeMm as number).toBeCloseTo(0.187, 3);
+      // From outside, the way in is the fovea's, through the pupil.
+      for (const step of steps.filter((s) => s.rangeMm < 26 && s.rangeMm > 3)) {
+        expect(step.offAxisMm).toBeLessThan(PUPIL_RADIUS_MIN_MM);
+      }
+      for (const step of steps) expect(step.turnRad).toBeLessThan(0.12);
+    },
+  );
+
+  it('flies back out to the default view by the fovea, with the cells left on', () => {
+    const { state, steps } = fly(open('?cells=1&site=ganglion&range=0.03&pe=0.2'), 'eye');
+    expect(paramsSearch(state.values)).toBe('cells=1');
+    for (const step of steps.filter((s) => s.rangeMm < 26 && s.rangeMm > 3)) {
+      expect(step.offAxisMm).toBeLessThan(PUPIL_RADIUS_MIN_MM);
     }
+  });
+
+  it('keeps a µm turntable pose through the link', () => {
+    const search = 'cells=1&site=ganglion&heading=30.00&elev=40.00&range=0.0315&pe=0.1200';
+    expect(paramsSearch(open(`?${search}`).values)).toBe(search);
+  });
+
+  it('takes the camera only while Cells is on', () => {
+    const ids = (search: string) => sitesOf(parseParamsUrl(search)).map(({ id }) => id);
+    expect(ids('')).toEqual(['fovea']);
+    expect(ids('?cells=1')).toEqual(['fovea', 'ganglion']);
+    expect(ids('?scene=cell&cells=1')).toEqual([]);
   });
 });
