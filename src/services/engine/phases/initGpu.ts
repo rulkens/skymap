@@ -68,20 +68,15 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
   state.gpu.sourceBgl = createSourceUniformsBgl(device);
   state.gpu.focusBgl = createFocusUniformsBgl(device);
 
-  // No-ops unless `?gpuTimings`/`?perf` AND `timestamp-query` support.
-  state.gpu.timingService = createGpuTimingService(
-    device,
-    hasUrlGate('gpuTimings') || isPerfMode(),
-    TIMED_SLOTS,
-  );
-
   state.gpu.uiCtx = { device, context, canvas, hdrCapable };
   // In parallel, with the manifest `wireSlots` awaits already on its way: each
   // serial request costs a round trip, ~0.3 s apiece on a slow mobile link.
   void loadDataManifest();
-  [state.gpu.fontAtlases, state.gpu.envBrdfLut] = await Promise.all([
+  [state.gpu.fontAtlases, state.gpu.envBrdfLut, state.gpu.timingService] = await Promise.all([
     loadFontAtlases(),
     loadEnvBrdfLut(device),
+    // No-ops unless `?gpuTimings`/`?perf` AND `timestamp-query` support.
+    createGpuTimingService(device, hasUrlGate('gpuTimings') || isPerfMode(), TIMED_SLOTS),
   ]);
 
   const handleDeps: GpuHandleConstructDeps = {

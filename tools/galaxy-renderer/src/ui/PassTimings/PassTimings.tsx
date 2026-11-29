@@ -14,7 +14,7 @@
  * one `timingEnabled: false`, so this renders one hint for either.
  */
 import type { ReactNode } from 'react';
-import type { PassTiming } from '../../../@types/engine/PassTiming';
+import type { PassTiming } from '../../../../@types/gpu/PassTiming';
 import styles from './PassTimings.module.css';
 
 export type PassTimingsProps = {

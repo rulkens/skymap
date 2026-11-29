@@ -7,7 +7,8 @@
  * measures wall time during which OTHER passes were also executing. So the
  * spans do not add up to a frame, and no single one converts to fps. They rank
  * passes against each other and against their own history; that is the whole
- * contract. `PerfReport.frameMs` is the additive number.
+ * contract. A tool's frame time (the galaxy renderer's `PerfReport.frameMs`) is
+ * the additive number.
  */
 
 export type PassTiming = {
@@ -15,4 +16,6 @@ export type PassTiming = {
   readonly slot: string;
   /** Rolling mean of the slot's recent spans, in milliseconds. */
   readonly ms: number;
+  /** The latest span alone, in milliseconds. */
+  readonly lastMs: number;
 };

@@ -1,6 +1,6 @@
 /**
- * GpuTimingService — the public handle returned by
- * `createGpuTimingService(device, wanted)`.
+ * GpuTimingService — the public handle `createGpuTimingService(device,
+ * wanted, slotNames)` resolves to.
  *
  * Two-mode lifecycle:
  *
@@ -11,8 +11,9 @@
  *     encoder and queues a `mapAsync` on the rotated staging buffer.
  *     Subscribers fire 1–2 frames after each `endFrame`.
  *
- *   - **No-op mode** (`enabled === false`) — either the URL gate is
- *     off OR the adapter lacks `timestamp-query`.  Every method
+ *   - **No-op mode** (`enabled === false`) — the URL gate is off, the
+ *     adapter lacks `timestamp-query`, OR the query set could not be
+ *     made (the browser's shared counter pool ran dry).  Every method
  *     short-circuits: `descriptorFor` returns `undefined`, `endFrame`
  *     does nothing, subscribers never fire.  Pass-orchestrator code
  *     reads the undefined return value and simply doesn't set

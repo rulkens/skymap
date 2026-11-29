@@ -12,7 +12,7 @@ import type { GalaxyEngineHandle } from '../../@types/engine/GalaxyEngineHandle'
 import type { GalaxyEngineOptions } from '../../@types/engine/GalaxyEngineOptions';
 import type { InstanceDraw } from '../../@types/engine/InstanceDraw';
 import type { MilkyWayFadeReadout } from '../../@types/engine/MilkyWayFadeReadout';
-import type { PassTiming } from '../../@types/engine/PassTiming';
+import type { PassTiming } from '../../../@types/gpu/PassTiming';
 import type { RenderSettings } from '../../@types/engine/RenderSettings';
 import type { LodSettings } from '../../@types/engine/LodSettings';
 import type { GalaxyIsmMap } from '../../../../src/@types/galaxy/GalaxyIsmMap';
@@ -32,7 +32,7 @@ import { createGalaxyRenderTargets } from './gpu/createGalaxyRenderTargets';
 import type { TargetDivisors } from '../../@types/engine/TargetDivisors';
 import { readTextureChannelSum } from './gpu/readTextureChannelSum';
 import { createOrbitCameraInput } from './camera/createOrbitCameraInput';
-import { createPassTimingWindows } from './timing/createPassTimingWindows';
+import { createPassTimingWindows } from '../../../utils/gpu/createPassTimingWindows';
 import { beginClearPass } from '../../../../src/services/gpu/lib/beginClearPass';
 import { encodeBloom } from '../../../../src/services/gpu/passes/encodeBloom';
 import { toBloomPassInputs } from './post/toBloomPassInputs';
@@ -316,7 +316,7 @@ export async function createGalaxyEngine(
 
   // The ordinal instrument: the runtime's timing service, imported whole. It
   // allocates nothing when the gate is off or the adapter lacks the feature.
-  const timing = createGpuTimingService(device, hasUrlGate('gpuTimings'), TIMING_SLOTS);
+  const timing = await createGpuTimingService(device, hasUrlGate('gpuTimings'), TIMING_SLOTS);
 
   // Per-slot rolling means, accumulated off the service's subscription. See
   // createPassTimingWindows for why rows keep TIMING_SLOTS order and why a

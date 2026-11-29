@@ -1,8 +1,9 @@
 import type { EyeRenderer } from '../../../../src/layers/eye/globe/@types/EyeRenderer';
 import type { EyeGeometry } from '../../../../src/layers/eye/globe/@types/geometry/EyeGeometry';
+import type { GpuTimingService } from '../../../../src/@types/gpu/timing/GpuTimingService';
+import type { PassTiming } from '../../../../tools/@types/gpu/PassTiming';
 import type { AnatomyLabels } from '../anatomy/AnatomyLabels';
 import type { BenchPresenter } from './BenchPresenter';
-import type { GpuPassTimer } from './GpuPassTimer';
 
 /** What the load saga builds once and the frame loop draws with. */
 export type EyeBenchGpu = {
@@ -13,10 +14,8 @@ export type EyeBenchGpu = {
   readonly geometry: EyeGeometry;
   readonly presenter: BenchPresenter;
   readonly labels: AnatomyLabels;
-  /** Null when the device has no `timestamp-query`. */
-  readonly timer: GpuPassTimer | null;
-  /** Times the present pass (tone-map copy and labels) apart from the eye's own pass. */
-  readonly presentTimer: GpuPassTimer | null;
-  /** Times the bloom, its bright pass to its fold, as the app's `'bloom'` slot does. */
-  readonly bloomTimer: GpuPassTimer | null;
+  /** The app's GPU timing service over `BENCH_TIMED_SLOTS`; disabled when the device cannot time. */
+  readonly timing: GpuTimingService;
+  /** Its rows so far, one per pass that reported recently, in `BENCH_TIMED_SLOTS` order. */
+  readonly passTimings: () => readonly PassTiming[];
 };

@@ -34,8 +34,14 @@ type FakeBuffer = {
   destroy: () => void;
 };
 
-function makeDevice(opts: { supportsTimestamp: boolean; period?: number }): GPUDevice {
+function makeDevice(opts: {
+  supportsTimestamp: boolean;
+  period?: number;
+  /** What the error scope round the query set's creation catches: the shared counter pool ran dry. */
+  querySetError?: object;
+}): GPUDevice {
   const features = new Set<string>();
+  const scopeErrors: (object | null)[] = [];
   if (opts.supportsTimestamp) features.add('timestamp-query');
   const querySet: FakeQuerySet = { destroy: vi.fn() };
   const stagingBuffers: FakeBuffer[] = [];
@@ -51,7 +57,12 @@ function makeDevice(opts: { supportsTimestamp: boolean; period?: number }): GPUD
   return {
     features,
     queue,
-    createQuerySet: vi.fn(() => querySet as unknown as GPUQuerySet),
+    pushErrorScope: vi.fn(() => scopeErrors.push(null)),
+    popErrorScope: vi.fn(async () => scopeErrors.pop() ?? null),
+    createQuerySet: vi.fn(() => {
+      if (opts.querySetError) scopeErrors[scopeErrors.length - 1] = opts.querySetError;
+      return querySet as unknown as GPUQuerySet;
+    }),
     createBuffer: vi.fn(() => {
       const backing = new ArrayBuffer(32 * 8);
       const buf: FakeBuffer = {
@@ -68,9 +79,9 @@ function makeDevice(opts: { supportsTimestamp: boolean; period?: number }): GPUD
 }
 
 describe('gpuTimingService — no-op mode (feature missing)', () => {
-  it('marks itself unavailable and short-circuits every method', () => {
+  it('marks itself unavailable and short-circuits every method', async () => {
     const device = makeDevice({ supportsTimestamp: false });
-    const svc = createGpuTimingService(device, true, SLOTS);
+    const svc = await createGpuTimingService(device, true, SLOTS);
 
     expect(svc.enabled).toBe(false);
     expect(svc.descriptorFor('point-sprites')).toBeUndefined();
@@ -86,33 +97,52 @@ describe('gpuTimingService — no-op mode (feature missing)', () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
-  it('does not allocate GPU resources', () => {
+  it('does not allocate GPU resources', async () => {
     const device = makeDevice({ supportsTimestamp: false });
-    createGpuTimingService(device, true, SLOTS);
+    await createGpuTimingService(device, true, SLOTS);
 
     expect(device.createQuerySet as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
     expect(device.createBuffer as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
   });
 });
 
+describe('gpuTimingService — the query set cannot be made', () => {
+  // Metal shares a small pool of counter buffers between every tab of the browser; once it runs
+  // dry createQuerySet hands back an invalid set, and a pass naming it fails its whole frame.
+  it('runs disabled, so no pass and no resolve names the invalid query set', async () => {
+    const device = makeDevice({
+      supportsTimestamp: true,
+      querySetError: { message: 'no sample buffer' },
+    });
+    const svc = await createGpuTimingService(device, true, SLOTS);
+
+    expect(svc.enabled).toBe(false);
+    svc.beginFrame();
+    expect(svc.descriptorFor('point-sprites')).toBeUndefined();
+    const encoder = { resolveQuerySet: vi.fn(), copyBufferToBuffer: vi.fn() };
+    svc.endFrame(svc.beginFrame(), encoder as unknown as GPUCommandEncoder);
+    expect(encoder.resolveQuerySet).not.toHaveBeenCalled();
+  });
+});
+
 describe('gpuTimingService — active mode', () => {
-  it('exposes `enabled: true` when feature is present', () => {
+  it('exposes `enabled: true` when feature is present', async () => {
     const device = makeDevice({ supportsTimestamp: true });
-    const svc = createGpuTimingService(device, true, SLOTS);
+    const svc = await createGpuTimingService(device, true, SLOTS);
     expect(svc.enabled).toBe(true);
   });
 
-  it('allocates a query set + resolve buffer + two staging buffers', () => {
+  it('allocates a query set + resolve buffer + two staging buffers', async () => {
     const device = makeDevice({ supportsTimestamp: true });
-    createGpuTimingService(device, true, SLOTS);
+    await createGpuTimingService(device, true, SLOTS);
 
     expect(device.createQuerySet).toHaveBeenCalledTimes(1);
     expect(device.createBuffer).toHaveBeenCalledTimes(3);
   });
 
-  it('returns a descriptor with the correct slot indices', () => {
+  it('returns a descriptor with the correct slot indices', async () => {
     const device = makeDevice({ supportsTimestamp: true });
-    const svc = createGpuTimingService(device, true, SLOTS);
+    const svc = await createGpuTimingService(device, true, SLOTS);
 
     const desc = svc.descriptorFor('procedural-disks');
     expect(desc).toBeDefined();
@@ -121,9 +151,9 @@ describe('gpuTimingService — active mode', () => {
     expect(desc!.querySet).toBeDefined();
   });
 
-  it('a repeat claim of a slot in one frame writes end only; the next frame starts full again', () => {
+  it('a repeat claim of a slot in one frame writes end only; the next frame starts full again', async () => {
     const device = makeDevice({ supportsTimestamp: true });
-    const svc = createGpuTimingService(device, true, SLOTS);
+    const svc = await createGpuTimingService(device, true, SLOTS);
 
     svc.beginFrame();
     const first = svc.descriptorFor('procedural-disks')!;
@@ -138,9 +168,9 @@ describe('gpuTimingService — active mode', () => {
     expect(svc.descriptorFor('procedural-disks')!.beginningOfPassWriteIndex).toBe(2);
   });
 
-  it('endFrame records resolveQuerySet + copyBufferToBuffer', () => {
+  it('endFrame records resolveQuerySet + copyBufferToBuffer', async () => {
     const device = makeDevice({ supportsTimestamp: true });
-    const svc = createGpuTimingService(device, true, SLOTS);
+    const svc = await createGpuTimingService(device, true, SLOTS);
     const encoder = {
       resolveQuerySet: vi.fn(),
       copyBufferToBuffer: vi.fn(),
@@ -153,9 +183,9 @@ describe('gpuTimingService — active mode', () => {
     expect(encoder.copyBufferToBuffer).toHaveBeenCalledTimes(1);
   });
 
-  it('rotates the staging-slot cursor each frame', () => {
+  it('rotates the staging-slot cursor each frame', async () => {
     const device = makeDevice({ supportsTimestamp: true });
-    const svc = createGpuTimingService(device, true, SLOTS);
+    const svc = await createGpuTimingService(device, true, SLOTS);
 
     expect(svc.beginFrame().stagingSlot).toBe(0);
     expect(svc.beginFrame().stagingSlot).toBe(1);
@@ -165,7 +195,7 @@ describe('gpuTimingService — active mode', () => {
 
   it('fires subscribers after a frame is encoded + its map resolves', async () => {
     const device = makeDevice({ supportsTimestamp: true, period: 1 });
-    const svc = createGpuTimingService(device, true, SLOTS);
+    const svc = await createGpuTimingService(device, true, SLOTS);
     const listener = vi.fn();
     svc.subscribe(listener);
 
@@ -212,7 +242,7 @@ describe('gpuTimingService — active mode', () => {
     // would read it as live.  The service must filter to slots that
     // actually consumed a descriptor this frame.
     const device = makeDevice({ supportsTimestamp: true, period: 1 });
-    const svc = createGpuTimingService(device, true, SLOTS);
+    const svc = await createGpuTimingService(device, true, SLOTS);
     const listener = vi.fn();
     svc.subscribe(listener);
 

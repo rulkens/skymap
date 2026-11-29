@@ -165,7 +165,6 @@ export const INLINE_TYPE_FILES: ReadonlySet<string> = new Set([
   'tools/galaxy-renderer/src/engine/probe/createOffscreenProbe.ts',
   'tools/galaxy-renderer/src/engine/sprites/createCloudPipelines.ts',
   'tools/galaxy-renderer/src/engine/sprites/generateGalaxy.ts',
-  'tools/galaxy-renderer/src/engine/timing/createPassTimingWindows.ts',
   'tools/galaxy-renderer/src/matcher/autoFit.ts',
   'tools/galaxy-renderer/src/state/createStore.ts',
   'tools/galaxy-renderer/src/ui/ArmCloudSection/ArmCloudSection.tsx',

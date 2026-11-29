@@ -1,20 +1,19 @@
 /**
  * createPassTimingWindows — per-slot rolling means over `gpuTimingService`
- * frames, in the shape the HUD reads.
+ * frames, in the shape the tools' timing rows read (galaxy renderer, eye bench).
  *
  *  - `timings()` walks `slots` in the caller's declared order rather than
- *    Map-insertion order: a slot that only starts running later (the tool's
- *    grade trailer) would otherwise insert at the end and pin itself there,
+ *    Map-insertion order: a slot that only starts running later (the galaxy
+ *    renderer's grade trailer) would otherwise insert at the end and pin itself there,
  *    shuffling the HUD's row order against the frame's actual pass order.
  *  - a slot is dropped after `staleFrames` unreported frames: the query set
  *    RETAINS a gated-off pass's last tick values, so a row that stops running
  *    has to disappear rather than freeze at a stale-but-plausible number.
  */
 
-import type { GpuTimingFrame } from '../../../../../src/@types/gpu/timing/GpuTimingFrame';
-import type { PassTiming } from '../../../@types/engine/PassTiming';
-
-type PassWindow = { samples: number[]; lastSeenFrame: number };
+import type { GpuTimingFrame } from '../../../src/@types/gpu/timing/GpuTimingFrame';
+import type { PassTiming } from '../../@types/gpu/PassTiming';
+import type { PassWindow } from '../../@types/gpu/PassWindow';
 
 /**
  * @param slots the declared slot order `timings()` rows come out in.
@@ -53,7 +52,7 @@ export function createPassTimingWindows(
         const window = passWindows.get(slot);
         if (!window || window.samples.length === 0) return [];
         const mean = window.samples.reduce((sum, ms) => sum + ms, 0) / window.samples.length;
-        return [{ slot, ms: mean }];
+        return [{ slot, ms: mean, lastMs: window.samples[window.samples.length - 1]! }];
       });
     },
   };

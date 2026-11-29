@@ -12,7 +12,7 @@
  * looking paid off.
  */
 
-import type { PassTiming } from './PassTiming';
+import type { PassTiming } from '../../../@types/gpu/PassTiming';
 
 export type PerfReport = {
   /** Rolling median of recent rAF-to-rAF deltas, in milliseconds. */

@@ -146,6 +146,12 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/services/gpu/shaders/eyeBench/cell/tissueFragment.wesl',
   'src/services/gpu/shaders/eyeBench/cell/membraneFragment.wesl',
   'src/utils/color/hexToLinearRgb.ts',
+  // The app's GPU timing service and the tools' rolling rows over it, so the bench's pass times
+  // are measured as the app's DebugPanel and the galaxy renderer measure theirs.
+  'src/services/gpu/timing/gpuTimingService.ts',
+  'src/@types/gpu/timing/GpuTimingService.d.ts',
+  'tools/utils/gpu/createPassTimingWindows.ts',
+  'tools/@types/gpu/PassTiming.d.ts',
   // Tool helpers.
   'tools/utils/vite/weslStaticPlugin.ts',
 ]);

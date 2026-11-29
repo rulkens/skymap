@@ -39,7 +39,8 @@
  * ### No-op mode
  *
  * When `device.features.has('timestamp-query')` is false, the
- * constructor short-circuits before any GPU resources are allocated.
+ * constructor short-circuits before any GPU resources are allocated;
+ * when the query set cannot be made, it returns the same stub.
  * Every method returns a sensible stub so callers can drop
  * `descriptorFor(slot)` into a pass descriptor unconditionally.
  */
@@ -60,7 +61,8 @@ import { decodeTimestampBuffer } from './decodeTimestampBuffer';
  *      `initGpu` runs.  Initializing with this stub gives the field
  *      a valid no-op handle for the brief bootstrap window.
  *   2. The `wanted: false` branch of `createGpuTimingService`, when
- *      the URL gate is off or the adapter lacks `timestamp-query`.
+ *      the URL gate is off or the adapter lacks `timestamp-query`,
+ *      and its fallback when the query set cannot be made.
  *
  * Subscribers are still recorded so `subscribe`/unsubscribe behave
  * deterministically — they just never fire.
@@ -90,11 +92,17 @@ export function createDisabledGpuTimingService(): GpuTimingService {
   };
 }
 
-export function createGpuTimingService(
+const QUERY_SET_ERROR_SCOPES: readonly GPUErrorFilter[] = [
+  'validation',
+  'out-of-memory',
+  'internal',
+];
+
+export async function createGpuTimingService(
   device: GPUDevice,
   wanted: boolean,
   slotNames: readonly string[],
-): GpuTimingService {
+): Promise<GpuTimingService> {
   // Disabled iff the caller didn't opt in OR the adapter lacks the
   // feature.  Returning the disabled stub collapses availability
   // branching to one site — consumers gate with a single
@@ -115,11 +123,20 @@ export function createGpuTimingService(
   const bufferBytes = querySetSize * 8;
 
   // ── Active mode: allocate GPU resources once ─────────────────────
+  // Metal shares a small pool of counter sample buffers between every tab of the browser; when
+  // it runs dry the set comes back invalid, and a pass or resolve naming it fails its whole
+  // frame (a blank canvas). So the set is made under error scopes, and a failure runs disabled.
+  for (const filter of QUERY_SET_ERROR_SCOPES) device.pushErrorScope(filter);
   const querySet = device.createQuerySet({
     type: 'timestamp',
     count: querySetSize,
     label: 'gpuTimingService.querySet',
   });
+  const errors = await Promise.all(QUERY_SET_ERROR_SCOPES.map(() => device.popErrorScope()));
+  if (errors.some((error) => error !== null)) {
+    querySet.destroy();
+    return createDisabledGpuTimingService();
+  }
 
   const resolveBuffer = device.createBuffer({
     size: bufferBytes,

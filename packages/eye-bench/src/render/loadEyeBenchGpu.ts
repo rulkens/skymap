@@ -4,15 +4,19 @@ import { loadFontAtlases } from '../../../../src/services/gpu/labelLayout/loadFo
 import type { EyeBenchGpu } from '../../@types/render/EyeBenchGpu';
 import { createAnatomyLabels } from '../anatomy/render/createAnatomyLabels';
 import { findVesselDirection } from '../anatomy/utils/findVesselDirection';
+import { createGpuTimingService } from '../../../../src/services/gpu/timing/gpuTimingService';
+import { createPassTimingWindows } from '../../../../tools/utils/gpu/createPassTimingWindows';
 import {
   BENCH_DEPTH_FORMAT,
   BENCH_SAMPLE_COUNT,
   BENCH_SCENE_FORMAT,
+  BENCH_TIMED_SLOTS,
+  PASS_STALE_FRAMES,
+  PASS_WINDOW_FRAMES,
 } from '../data/eyeBench.constants';
 import { createBenchPresenter } from './createBenchPresenter';
-import { createGpuPassTimer } from './createGpuPassTimer';
 
-/** The device, the eye renderer with its model and maps (the eye slot), the anatomy labels, and the bench's presenter and timers. */
+/** The device, the eye renderer with its model and maps (the eye slot), the anatomy labels, and the bench's presenter and the app's timing service over its passes. */
 export async function loadEyeBenchGpu(canvas: HTMLCanvasElement): Promise<EyeBenchGpu> {
   const gpu = await initGpu(canvas);
   const { device, context } = gpu;
@@ -31,11 +35,9 @@ export async function loadEyeBenchGpu(canvas: HTMLCanvasElement): Promise<EyeBen
   }
   const { geometry, maps } = state.value;
   const presenter = createBenchPresenter(device, context);
-  const [timer, presentTimer, bloomTimer] = await Promise.all([
-    createGpuPassTimer(device),
-    createGpuPassTimer(device),
-    createGpuPassTimer(device),
-  ]);
+  const timing = await createGpuTimingService(device, true, BENCH_TIMED_SLOTS);
+  const windows = createPassTimingWindows(BENCH_TIMED_SLOTS, PASS_WINDOW_FRAMES, PASS_STALE_FRAMES);
+  timing.subscribe((frame) => windows.record(frame));
   return {
     device,
     context,
@@ -48,8 +50,7 @@ export async function loadEyeBenchGpu(canvas: HTMLCanvasElement): Promise<EyeBen
       { geometry, vesselDirection: findVesselDirection(maps.sclera) },
       presenter.overlayFormat,
     ),
-    timer,
-    presentTimer,
-    bloomTimer,
+    timing,
+    passTimings: windows.timings,
   };
 }

@@ -44,6 +44,12 @@ export const PAN_PER_DIST_PX = 0.0016;
 
 /** Waits out a drag so `history.replaceState` (Safari rate-limits it) runs once it settles. */
 export const URL_SYNC_DEBOUNCE_MS = 150;
+/** The frame's passes the app's GPU timing service times, in draw order: one query set holds them all. */
+export const BENCH_TIMED_SLOTS = ['scene', 'bloom', 'present'] as const;
+/** Spans each pass's average is taken over: one second at 60 fps. */
+export const PASS_WINDOW_FRAMES = 60;
+/** Service frames a pass may go unreported before its row reads empty (bloom switched off). */
+export const PASS_STALE_FRAMES = 30;
 /** The pass measurements reach the store this often at most, so the panel does not re-render per frame. */
 export const MEASURE_PUSH_INTERVAL_MS = 250;
 /** Smooths the frame time: one frame in this many weighs in. */

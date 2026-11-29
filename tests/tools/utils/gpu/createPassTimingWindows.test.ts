@@ -5,7 +5,7 @@
  * is arithmetic, not worth a test.
  */
 import { describe, expect, it } from 'vitest';
-import { createPassTimingWindows } from '../../../../../../tools/galaxy-renderer/src/engine/timing/createPassTimingWindows';
+import { createPassTimingWindows } from '../../../../tools/utils/gpu/createPassTimingWindows';
 
 const frame = (frameIndex: number, perPassMs: ReadonlyMap<string, number>) => ({
   frameIndex,
@@ -64,5 +64,13 @@ describe('createPassTimingWindows', () => {
     );
 
     expect(windows.timings().map((t) => t.slot)).toEqual(['stars', 'scene', 'grade']);
+  });
+
+  it("gives each row its latest span beside the mean, the eye bench's 'now' readout", () => {
+    const windows = createPassTimingWindows(['scene'], 60, 30);
+    windows.record(frame(0, new Map([['scene', 2]])));
+    windows.record(frame(1, new Map([['scene', 4]])));
+
+    expect(windows.timings()).toEqual([{ slot: 'scene', ms: 3, lastMs: 4 }]);
   });
 });
