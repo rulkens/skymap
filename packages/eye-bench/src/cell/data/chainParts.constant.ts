@@ -32,6 +32,7 @@ export const CHAIN_PARTS = [
     node: 'ganglionNucleus',
     colour: '#2338B8',
     look: 'tissue',
+    chromatin: 'envelope',
   },
   {
     id: 'chainNucleolus',
@@ -40,6 +41,7 @@ export const CHAIN_PARTS = [
     node: 'ganglionNucleolus',
     colour: '#8CE6F2',
     look: 'tissue',
+    chromatin: 'excluded',
   },
   {
     id: 'chainMitochondria',

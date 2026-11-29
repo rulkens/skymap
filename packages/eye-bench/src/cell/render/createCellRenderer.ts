@@ -5,7 +5,7 @@
  * filled by `writeCellUniforms`, and the environment cube); group 1 places the cell's µm mesh
  * (eyeBench/cell/io.wesl). One pipeline per part, its colour an override. The opaque parts draw
  * both faces (a cut shows their sections); the membrane's film draws last, blended, unwritten,
- * back faces before front.
+ * back faces before front. With Chromatin on, the chromatin (`setChromatin`) draws between the two.
  */
 import vertexCode from '../../../../../src/services/gpu/shaders/eyeBench/cell/vertex.wesl?static';
 import tissueFragmentCode from '../../../../../src/services/gpu/shaders/eyeBench/cell/tissueFragment.wesl?static';
@@ -20,6 +20,11 @@ import type { AffineRows } from '../../../@types/cell/AffineRows';
 import type { CellGeometry } from '../../../@types/cell/CellGeometry';
 import type { CellPart } from '../../../@types/cell/CellPart';
 import type { CellRenderer } from '../../../@types/cell/CellRenderer';
+import type { ChromatinRenderer } from '../../../@types/chromatin/ChromatinRenderer';
+import { CHROMATIN_MASK_VOXEL_UM } from '../../chromatin/data/chromatinLod.constants';
+import { CHROMATIN_WALL_COLOUR } from '../../chromatin/data/chromatinLook.constants';
+import { createChromatinRenderer } from '../../chromatin/render/createChromatinRenderer';
+import { buildNucleusMask } from '../../chromatin/utils/buildNucleusMask';
 import {
   BENCH_DEPTH_FORMAT,
   BENCH_SAMPLE_COUNT,
@@ -121,7 +126,9 @@ export function createCellRenderer(
     indices: upload(`${label}-indices`, part.indices, GPUBufferUsage.INDEX),
     indexCount: part.indices.length,
   });
-  // The film's back faces, then its front faces; the opaque parts once, both faces.
+  // The film's back faces, then its front faces; the opaque parts once, both faces. While the
+  // chromatin shows (`whenChromatin` true), the envelope is instead its inner wall, opaque in the
+  // chromatin's colour, and a film over its front faces.
   const draws = parts
     .flatMap((part) => {
       const source = geometry[part.id];
@@ -129,14 +136,34 @@ export function createCellRenderer(
       const mesh = meshOf(`cell-${part.node}`, source);
       const film = part.look === 'film';
       const passes: GPUCullMode[] = film ? ['front', 'back'] : ['none'];
-      return passes.map((cullMode) => ({
+      const envelope = part.chromatin === 'envelope';
+      const usual = passes.map((cullMode) => ({
         id: part.id,
         film,
         mesh,
         pipeline: pipelineFor(`cell-${part.node}-${cullMode}`, part.colour, film, cullMode),
+        whenChromatin: envelope ? false : null,
       }));
+      if (!envelope) return usual;
+      const label = `cell-${part.node}-chromatin`;
+      return [
+        ...usual,
+        {
+          ...usual[0]!,
+          pipeline: pipelineFor(`${label}-wall`, CHROMATIN_WALL_COLOUR, false, 'front'),
+          whenChromatin: true,
+        },
+        {
+          ...usual[0]!,
+          film: true,
+          pipeline: pipelineFor(`${label}-film`, part.colour, true, 'back'),
+          whenChromatin: true,
+        },
+      ];
     })
     .sort((a, b) => Number(a.film) - Number(b.film));
+  const envelopePart = parts.find((part) => part.chromatin === 'envelope');
+  const excludedPart = parts.find((part) => part.chromatin === 'excluded');
 
   const uniforms = new Float32Array(EYE_UNIFORMS_BYTES / Float32Array.BYTES_PER_ELEMENT);
   const uniformBuffer = device.createBuffer({
@@ -177,6 +204,7 @@ export function createCellRenderer(
   let environment: EyeEnvironment | null = null;
   let environmentTexture: GPUTexture | null = null;
   let rotationRad = 0;
+  let chromatin: ChromatinRenderer | null = null;
 
   return {
     setLight(next, nextRotationRad) {
@@ -194,17 +222,32 @@ export function createCellRenderer(
       placementFloats.set(clipFromCell, CLIP_FROM_CELL_FLOATS);
       device.queue.writeBuffer(placementBuffer, 0, placementFloats);
       pass.setBindGroup(0, bindGroup);
-      pass.setBindGroup(1, placementGroup);
-      for (const { id, mesh, pipeline } of draws) {
-        if (!flags.parts[id]) continue;
-        pass.setPipeline(pipeline);
-        pass.setVertexBuffer(0, mesh.positions);
-        pass.setVertexBuffer(1, mesh.normals);
-        pass.setIndexBuffer(mesh.indices, 'uint32');
-        pass.drawIndexed(mesh.indexCount);
+      // The opaque parts, the chromatin, then the films over both.
+      for (const films of [false, true]) {
+        if (films && flags.chromatin && chromatin !== null) {
+          chromatin.draw(pass, clipFromCell, flags.clipPlane);
+        }
+        pass.setBindGroup(1, placementGroup);
+        for (const { id, film, mesh, pipeline, whenChromatin } of draws) {
+          if (film !== films || !flags.parts[id]) continue;
+          if (whenChromatin !== null && whenChromatin !== flags.chromatin) continue;
+          pass.setPipeline(pipeline);
+          pass.setVertexBuffer(0, mesh.positions);
+          pass.setVertexBuffer(1, mesh.normals);
+          pass.setIndexBuffer(mesh.indices, 'uint32');
+          pass.drawIndexed(mesh.indexCount);
+        }
       }
     },
+    setChromatin(cube) {
+      const envelope = envelopePart && geometry[envelopePart.id];
+      if (chromatin !== null || envelope === undefined) return;
+      const hole = excludedPart && geometry[excludedPart.id];
+      const mask = buildNucleusMask(envelope, hole, CHROMATIN_MASK_VOXEL_UM);
+      chromatin = createChromatinRenderer(device, cube, mask, bindGroupLayout, placement);
+    },
     destroy() {
+      chromatin?.destroy();
       for (const mesh of new Set(draws.map((draw) => draw.mesh))) {
         mesh.positions.destroy();
         mesh.normals.destroy();

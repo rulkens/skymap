@@ -146,6 +146,11 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/services/gpu/shaders/eyeBench/cell/tissueFragment.wesl',
   'src/services/gpu/shaders/eyeBench/cell/membraneFragment.wesl',
   'src/utils/color/hexToLinearRgb.ts',
+  // The chromatin in the cell's nucleus: its shaders, and the app's plane extraction, so its
+  // tile culling reads the frustum the GPU clips against.
+  'src/services/gpu/shaders/eyeBench/chromatin/vertex.wesl',
+  'src/services/gpu/shaders/eyeBench/chromatin/fragment.wesl',
+  'src/utils/camera/frustum/frustumPlanesFromViewProj.ts',
   // The app's GPU timing service and the tools' rolling rows over it, so the bench's pass times
   // are measured as the app's DebugPanel and the galaxy renderer measure theirs.
   'src/services/gpu/timing/gpuTimingService.ts',

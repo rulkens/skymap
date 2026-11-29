@@ -130,6 +130,17 @@ export const EYE_PARAMS = [
     default: true,
     urlKey: part.urlKey,
   })),
+  // The ganglion nucleus filled with chromatin (createChromatinRenderer), in either scene.
+  {
+    id: 'chromatin',
+    label: 'Chromatin',
+    section: 'Model',
+    kind: 'toggle',
+    default: false,
+    urlKey: 'chromatin',
+    title:
+      'Fills the nucleus with DNA wound on nucleosomes, a generated 1 µm cube repeated in turned copies. Close up each nucleosome shows; farther out fewer, larger beads stand in. The nuclear envelope turns clear to show it.',
+  },
   // The cut view, one plane at a time (`cutPoseOf`); the drawn plane eases to it (`cutMoveStepped`).
   {
     id: 'cutAxis',

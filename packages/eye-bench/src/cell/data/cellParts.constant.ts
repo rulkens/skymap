@@ -27,6 +27,7 @@ export const CELL_PARTS = [
     node: 'nucleus',
     colour: '#2338B8',
     look: 'tissue',
+    chromatin: 'envelope',
   },
   {
     id: 'cellNucleolus',
@@ -35,6 +36,7 @@ export const CELL_PARTS = [
     node: 'nucleolus',
     colour: '#8CE6F2',
     look: 'tissue',
+    chromatin: 'excluded',
   },
   {
     id: 'cellMitochondria',

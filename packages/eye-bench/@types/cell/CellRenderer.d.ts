@@ -1,5 +1,6 @@
 import type { EyeEnvironment } from '../../../../src/layers/eye/globe/@types/EyeEnvironment';
 import type { EyeView } from '../../../../src/layers/eye/globe/@types/EyeView';
+import type { ChromatinCube } from '../chromatin/ChromatinCube';
 import type { CellDrawFlags } from './CellDrawFlags';
 
 /** A baked cell file's renderer (`createCellRenderer`), drawn into the bench's scene pass. */
@@ -15,5 +16,7 @@ export type CellRenderer = {
     flags: CellDrawFlags,
     clipFromCell?: Float32Array,
   ) => void;
+  /** Builds the chromatin for this file's nucleus the first time; a file without one ignores it. */
+  readonly setChromatin: (cube: ChromatinCube) => void;
   readonly destroy: () => void;
 };

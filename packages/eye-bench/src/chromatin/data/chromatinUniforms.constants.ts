@@ -1,0 +1,13 @@
+/** The chromatin's GPU records (eyeBench/chromatin/io.wesl), float offsets; pinned by
+ * chromatinShader.parity.test.ts. `ChromatinTile`, one per drawn tile, in a storage array: */
+export const CHROMATIN_TILE_BYTES = 208;
+export const CLIP_FROM_TILE_FLOATS = 0;
+export const EYE_FROM_TILE_FLOATS = 16;
+export const MASK_FROM_TILE_FLOATS = 32;
+export const CAMERA_NM_FLOATS = 48;
+/** `ChromatinFrame`, the uniform the cube and the level of detail set once: */
+export const CHROMATIN_FRAME_BYTES = 80;
+export const KINDS_FLOATS = 0;
+export const CHUNK_COUNT_FLOATS = 16;
+export const FULL_DETAIL_NM_FLOATS = 17;
+export const GROWTH_CAP_FLOATS = 18;

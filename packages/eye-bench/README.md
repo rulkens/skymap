@@ -94,6 +94,27 @@ models (`cconefibre`, `cconebody`, `cinner`, `couter`). Off, the eye draws and m
   layers clear round it down to the pigment epithelium, which never opens and is the floor. The eye draws its opaque tissue less
   the window, then the cells (`EyeRenderer.draw`'s `within`), then the window's tissue blended over them, then its clear parts.
 
+## Chromatin in the nucleus
+
+The Model section's `Chromatin` row (`chromatin=1`, off by default, both scenes) fills the ganglion nucleus with a generated
+1 µm cube of chromatin (`public/data/eye/cells/chromatin-cube.bin`, `scripts/bakeChromatinCube.py`): 72 630 nucleosomes, their
+linker DNA and the cohesin, CTCF and Pol II placed with them. Off, both scenes draw exactly as without it. On, the envelope is a
+film over its inner wall in a dark lime (standing for the chromatin deeper than is drawn), and the chromatin draws between the
+cell's opaque parts and its films (`src/chromatin/render/createChromatinRenderer.ts`, shaders `eyeBench/chromatin/`).
+
+- Repeat: the cube tiles the cell's µm lattice, each tile one of the 24 cube turns (never a mirror, which would wind the DNA the
+  wrong way), picked by a hash of its corner; only tiles over the envelope exist, and items keep to it and out of the nucleolus by
+  a 0.1 µm mask built from the meshes at load (`buildNucleusMask`). The cube does not join up across its faces: seams are not
+  continuous chains, only the statistics carry over.
+- Levels of detail (`src/chromatin/data/chromatinLod.constants.ts`): within 1 µm every item, as an ellipsoid impostor (the
+  nucleosome 12 × 6.6 nm, a machine its PDB shape's box) and each linker as a 2 nm ribbon; farther, a chunk keeps the share
+  (1 µm / d)² of its shuffled items, grown by d / 1 µm (to 16 times), so the cover per solid angle stays; a thinning item shrinks
+  away rather than pops. The CPU culls tiles by frustum, cut and the chromatin in front of them (past 1.5 µm of it a tile is taken
+  as hidden), chunks within 3 µm too; nothing per item. A handful of instanced draws, nearest first.
+- Precision: items are nm round their tile's centre; each tile's clip matrix is folded in f64 from the cell's
+  (`writeChromatinTile`), so a bead 0.4 µm from the camera in the eye lands within 0.001 nm of the f64 answer
+  (`chromatinPrecision.test.ts`), where the eye's f32 mm frame would put it up to 2 nm off.
+
 ## Layout
 
 - `src/store/` store factory, root reducer and saga, typed hooks (react-redux only here and in App).
