@@ -6,11 +6,12 @@
  * (eyeBench/cell/io.wesl). One pipeline per part, its colour an override. The opaque parts draw
  * both faces (a cut shows their sections); the membrane's film draws last, blended, unwritten,
  * back faces before front. With Chromatin on, the chromatin (`setChromatin`) draws between the two;
- * with Neighbours on, the neighbour cells (`setNeighbours`) are quieter films before the file's own.
+ * with Neighbours on, the neighbour cells (`setNeighbours`) are rim-only ghosts before the file's own.
  */
 import vertexCode from '../../../../../src/services/gpu/shaders/eyeBench/cell/vertex.wesl?static';
 import tissueFragmentCode from '../../../../../src/services/gpu/shaders/eyeBench/cell/tissueFragment.wesl?static';
 import membraneFragmentCode from '../../../../../src/services/gpu/shaders/eyeBench/cell/membraneFragment.wesl?static';
+import ghostFragmentCode from '../../../../../src/services/gpu/shaders/eyeBench/cell/ghostFragment.wesl?static';
 import { createShaderModuleWithDevLog } from '../../../../shared/src/services/gpu/shaderCompileLogger';
 import type { EyeEnvironment } from '../../../../../src/layers/eye/globe/@types/EyeEnvironment';
 import type { EyeMeshPart } from '../../../../../src/layers/eye/globe/@types/geometry/EyeMeshPart';
@@ -22,10 +23,8 @@ import type { CellGeometry } from '../../../@types/cell/CellGeometry';
 import type { CellPart } from '../../../@types/cell/CellPart';
 import type { CellRenderer } from '../../../@types/cell/CellRenderer';
 import type { ChromatinRenderer } from '../../../@types/chromatin/ChromatinRenderer';
-import { NEIGHBOUR_LOOK } from '../data/neighbourParts.constants';
 import { CHROMATIN_MASK_VOXEL_UM } from '../../chromatin/data/chromatinLod.constants';
 import { CHROMATIN_WALL_COLOUR } from '../../chromatin/data/chromatinLook.constants';
-import type { NeighbourLook } from '../../../@types/cell/NeighbourLook';
 import { createChromatinRenderer } from '../../chromatin/render/createChromatinRenderer';
 import { buildNucleusMask } from '../../chromatin/utils/buildNucleusMask';
 import {
@@ -85,20 +84,16 @@ export function createCellRenderer(
     membraneFragmentCode,
     'cell-membrane',
   );
-  // `look` quietens a film (the neighbours'); absent, the shader's own defaults.
+  const ghostModule = createShaderModuleWithDevLog(device, ghostFragmentCode, 'cell-ghost');
+  // A film draws blended and unwritten, as the membrane's own or, given `ghostModule`, a ghost's.
   const pipelineFor = (
     label: string,
     colour: `#${string}`,
     film: boolean,
     cullMode: GPUCullMode,
-    look?: NeighbourLook,
+    module = film ? membraneModule : tissueModule,
   ): GPURenderPipeline => {
     const [r, g, b] = hexToLinearRgb(colour);
-    const quiet = look && {
-      HEAD_ON_COVER: look.headOnCover,
-      REFLECTION: look.reflection,
-      RIM_POWER: look.rimPower,
-    };
     return device.createRenderPipeline({
       label,
       layout,
@@ -111,9 +106,9 @@ export function createCellRenderer(
         })),
       },
       fragment: {
-        module: film ? membraneModule : tissueModule,
+        module,
         entryPoint: 'fs',
-        constants: { ALBEDO_R: r, ALBEDO_G: g, ALBEDO_B: b, ...quiet },
+        constants: { ALBEDO_R: r, ALBEDO_G: g, ALBEDO_B: b },
         targets: [{ format: BENCH_SCENE_FORMAT, ...(film && { blend: PREMULTIPLIED_OVER_BLEND }) }],
       },
       primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode },
@@ -226,7 +221,7 @@ export function createCellRenderer(
   let environmentTexture: GPUTexture | null = null;
   let rotationRad = 0;
   let chromatin: ChromatinRenderer | null = null;
-  // The neighbours' films, each part's back faces then its front faces (`setNeighbours`).
+  // The neighbours' ghosts, each part's back faces then its front faces (`setNeighbours`).
   let neighbours: { mesh: ReturnType<typeof meshOf>; pipeline: GPURenderPipeline }[] = [];
 
   return {
@@ -274,7 +269,7 @@ export function createCellRenderer(
             part.colour,
             true,
             cullMode,
-            NEIGHBOUR_LOOK,
+            ghostModule,
           ),
         }));
       });

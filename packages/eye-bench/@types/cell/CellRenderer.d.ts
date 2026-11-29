@@ -20,8 +20,8 @@ export type CellRenderer = {
   ) => void;
   /** Builds the chromatin for this file's nucleus the first time; a file without one ignores it. */
   readonly setChromatin: (cube: ChromatinCube) => void;
-  /** Builds the neighbour cells (`NEIGHBOUR_PARTS`, this file's frame) the first time: films drawn
-   * before this file's own while `flags.neighbours` is on. */
+  /** Builds the neighbour cells (`NEIGHBOUR_PARTS`, this file's frame) the first time: ghosts drawn
+   * before this file's own films while `flags.neighbours` is on. */
   readonly setNeighbours: (geometry: CellGeometry, parts: readonly NeighbourPart[]) => void;
   readonly destroy: () => void;
 };

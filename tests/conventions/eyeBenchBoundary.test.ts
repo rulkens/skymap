@@ -134,7 +134,7 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/data/starRenderConstants.ts',
   // The baked cells reuse the eye's GLB reader, its light and tissue shading (its uniform
   // struct, environment cube and exposure), and the app's sRGB decode, so a cell is read and lit
-  // as the eye is; their own vertex stage (which places a cell's µm in the eye) and two fragments
+  // as the eye is; their own vertex stage (which places a cell's µm in the eye) and fragments
   // sit in the shader tree. The chain's view folds in f64, so it takes the app's f64 projection.
   'src/layers/eye/globe/utils/readGlbAccessor.ts',
   'src/layers/eye/globe/utils/mesh/readGlbChunks.ts',
@@ -145,6 +145,7 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/services/gpu/shaders/eyeBench/cell/vertex.wesl',
   'src/services/gpu/shaders/eyeBench/cell/tissueFragment.wesl',
   'src/services/gpu/shaders/eyeBench/cell/membraneFragment.wesl',
+  'src/services/gpu/shaders/eyeBench/cell/ghostFragment.wesl',
   'src/utils/color/hexToLinearRgb.ts',
   // The chromatin in the cell's nucleus: its shaders, and the app's plane extraction, so its
   // tile culling reads the frustum the GPU clips against.
