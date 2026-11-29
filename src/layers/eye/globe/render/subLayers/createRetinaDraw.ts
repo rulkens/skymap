@@ -44,24 +44,44 @@ export function createRetinaDraw({
   };
   const variant = { ownGroup: detailLayout };
   const holeArcMm = EYE_RETINA_PATCH_RADIUS_MM - EYE_RETINA_PATCH_HOLE_INSET_MM;
+  const holePsiRad = createRetinaPsiOfArc(holeArcMm)(holeArcMm);
   const whole = pipeline('eye-retina', retinaFragmentCode, constants, 'none', undefined, variant);
   const holed = pipeline(
     'eye-retina-holed',
     retinaFragmentCode,
-    {
-      ...constants,
-      PATCH_HOLE: 1,
-      PATCH_HOLE_PSI_RAD: createRetinaPsiOfArc(holeArcMm)(holeArcMm),
-    },
+    { ...constants, PATCH_HOLE: 1, PATCH_HOLE_PSI_RAD: holePsiRad },
     'none',
     undefined,
     variant,
   );
   const mesh = uploadMesh('eye-retina', mergeMeshParts(surfaces));
+  // The see-through window's twins (tissueWindow.wesl) blend, and are built on first use.
+  const seeThrough: { whole?: GPURenderPipeline; holed?: GPURenderPipeline } = {};
+  const seeThroughOf = (patch: boolean): GPURenderPipeline =>
+    pipeline(
+      patch ? 'eye-retina-holed-see-through' : 'eye-retina-see-through',
+      retinaFragmentCode,
+      {
+        ...constants,
+        ...(patch && { PATCH_HOLE: 1, PATCH_HOLE_PSI_RAD: holePsiRad }),
+        WINDOW_PASS: 1,
+      },
+      'none',
+      undefined,
+      { ...variant, blended: true },
+    );
   return {
     draw(pass, { subLayers }) {
       pass.setBindGroup(1, detailGroupOf(foveaDetail.texture()));
       drawEyeMesh(pass, subLayers.retinaLayers ? holed : whole, mesh);
+    },
+    drawSeeThrough(pass, { subLayers }, sections) {
+      if (sections) return;
+      pass.setBindGroup(1, detailGroupOf(foveaDetail.texture()));
+      const pipelineOf = subLayers.retinaLayers
+        ? (seeThrough.holed ??= seeThroughOf(true))
+        : (seeThrough.whole ??= seeThroughOf(false));
+      drawEyeMesh(pass, pipelineOf, mesh);
     },
     meshes: [mesh],
     twoSided: true,

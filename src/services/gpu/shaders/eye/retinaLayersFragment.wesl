@@ -10,8 +10,10 @@ import package::eye::retinaLayers::RetinaLayersVertexOut;
 import package::eye::retinaLayersSurface::retinaLayersSurface;
 
 const OWN_DEPTH = false;
+// Where the see-through window opens the tissue (tissueWindow.wesl), or the rest.
+override WINDOW_PASS: bool = false;
 
 @fragment
 fn fs(in: RetinaLayersVertexOut) -> @location(0) vec4<f32> {
-  return retinaLayersSurface(in, OWN_DEPTH).colour;
+  return retinaLayersSurface(in, OWN_DEPTH, WINDOW_PASS).colour;
 }

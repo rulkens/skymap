@@ -12,11 +12,15 @@ import { freeRectPx } from '../anatomy/utils/freeRectPx';
 import { eyeViewOf } from '../camera/utils/eyeViewOf';
 import { EYE_FROM_CELL } from '../cell/data/eyeFromCell.constant';
 import { cellClipFromEye } from '../cell/utils/cellClipFromEye';
+import { chainTissueWindow } from '../cell/utils/chainTissueWindow';
 import { drawBenchFrame } from './drawBenchFrame';
 
-/** Draws the eye's frame (`drawBenchFrame`): the eye, then the cell chain at its place when
- * `cells` is given, depth tested against the eye in the same pass (after the eye's clear parts
- * too, which never lie between a camera in the vitreous and the retina), then the labels over it
+// The opacity the tissue keeps where the window opens it: a faint tint over the cells [M].
+const CHAIN_TISSUE_WINDOW = chainTissueWindow(0.15);
+
+/** Draws the eye's frame (`drawBenchFrame`): the eye, and when `cells` is given the cell chain at
+ * its place inside it, depth tested against the eye's opaque surfaces in the same pass, with the
+ * retina round it see-through (`chainTissueWindow`) and blended over it; then the labels over it
  * when `labelsOn`, kept to what `coverPx` leaves of the canvas; returns the passes' GPU times. */
 export function drawEyeFrame(
   gpu: EyeBenchGpu,
@@ -55,15 +59,17 @@ export function drawEyeFrame(
   }
   return drawBenchFrame(
     gpu,
-    (pass) => {
-      renderer.draw(pass, view, flags);
-      cells?.renderer.draw(
-        pass,
-        view,
-        cells.flags,
-        cellClipFromEye(camera, aspect, shiftNdc, nearCapMm, EYE_FROM_CELL),
-      );
-    },
+    (pass) =>
+      cells === null
+        ? renderer.draw(pass, view, flags)
+        : renderer.draw(pass, view, { ...flags, tissueWindow: CHAIN_TISSUE_WINDOW }, (inside) =>
+            cells.renderer.draw(
+              inside,
+              view,
+              cells.flags,
+              cellClipFromEye(camera, aspect, shiftNdc, nearCapMm, EYE_FROM_CELL),
+            ),
+          ),
     labelsOn ? (overlay) => labels.draw(overlay) : undefined,
     exposureEv,
     bloom,

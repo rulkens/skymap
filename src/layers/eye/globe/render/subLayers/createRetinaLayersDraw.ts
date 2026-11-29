@@ -151,21 +151,49 @@ export function createRetinaLayersDraw({
   };
   // The faces at their own depth, then under a cut the sections it pulls forward: only those
   // write a depth, which is per pixel (retinaLayersFragment.wesl says why that matters).
-  const layersPipeline = (label: string, code: string) =>
-    pipeline(label, code, constants, 'none', vertexCode, { fibres: true, ownGroup: scanLayout });
+  // The see-through window's twins (tissueWindow.wesl) blend, and are built on first use.
+  const layersPipeline = (label: string, code: string, seeThrough = false) =>
+    pipeline(
+      label,
+      code,
+      seeThrough ? { ...constants, WINDOW_PASS: 1 } : constants,
+      'none',
+      vertexCode,
+      { fibres: true, ownGroup: scanLayout, blended: seeThrough },
+    );
   const surfacePipeline = layersPipeline('eye-retina-layers', fragmentCode);
   const sectionPipeline = layersPipeline('eye-retina-layers-sections', sectionFragmentCode);
+  const seeThrough: { surface?: GPURenderPipeline; sections?: GPURenderPipeline } = {};
+  const bindScan = (pass: GPURenderPassEncoder): void => {
+    if (foveaDetail.texture() !== boundDetail) {
+      boundDetail = foveaDetail.texture();
+      scanGroup = scanGroupOf();
+    }
+    pass.setBindGroup(1, scanGroup);
+    pass.setVertexBuffer(2, bandBuffer);
+  };
   return {
     draw(pass, { clipPlane }) {
       loading ??= startLoading();
-      if (foveaDetail.texture() !== boundDetail) {
-        boundDetail = foveaDetail.texture();
-        scanGroup = scanGroupOf();
-      }
-      pass.setBindGroup(1, scanGroup);
-      pass.setVertexBuffer(2, bandBuffer);
+      bindScan(pass);
       drawEyeMesh(pass, surfacePipeline, mesh);
       if (isCut(clipPlane)) drawEyeMesh(pass, sectionPipeline, mesh);
+    },
+    drawSeeThrough(pass, { clipPlane }, sections) {
+      if (sections && !isCut(clipPlane)) return;
+      bindScan(pass);
+      const pipelineOf = sections
+        ? (seeThrough.sections ??= layersPipeline(
+            'eye-retina-layers-sections-see-through',
+            sectionFragmentCode,
+            true,
+          ))
+        : (seeThrough.surface ??= layersPipeline(
+            'eye-retina-layers-see-through',
+            fragmentCode,
+            true,
+          ));
+      drawEyeMesh(pass, pipelineOf, mesh);
     },
     meshes: [mesh],
     twoSided: true,

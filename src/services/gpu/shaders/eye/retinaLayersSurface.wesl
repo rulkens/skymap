@@ -14,6 +14,7 @@ import package::eye::clip::cutBevel;
 import package::eye::io::eye;
 import package::eye::retina::retinaChart;
 import package::eye::retinaLayers::OUTSIDE_BAND;
+import package::eye::retinaLayers::RPE_BAND;
 import package::eye::retinaLayers::RetinaLayersVertexOut;
 import package::eye::retinaLayers::bandAlbedoAt;
 import package::eye::retinaLayers::scanLod;
@@ -22,6 +23,11 @@ import package::eye::retinaPatch::retinaPatchHolds;
 import package::eye::retinaPatch::retinaPatchTop;
 import package::eye::tissue::Tissue;
 import package::eye::tissue::tissueRadiance;
+import package::eye::tissueWindow::tissueWindowClear;
+import package::eye::tissueWindow::tissueWindowCover;
+import package::eye::tissueWindow::tissueWindowDistance;
+import package::eye::tissueWindow::tissueWindowOpen;
+import package::eye::tissueWindow::tissueWindowSheet;
 import package::lib::analyticSphere::UvGradients;
 
 // Wet, cut soft tissue: a broad faint sheen [M].
@@ -46,7 +52,9 @@ struct RetinaLayersShade {
 
 // `sections` picks the fragments a draw shades: those a section pulls in front of the cut (the
 // section pass), or the rest, which keep their own depth; each pass discards the other's first.
-fn retinaLayersSurface(in: RetinaLayersVertexOut, sections: bool) -> RetinaLayersShade {
+// `seeThrough` likewise picks where the see-through window opens the tissue (tissueWindow.wesl),
+// judged for a pulled face at its ray's crossing of the plane, so every face along it agrees.
+fn retinaLayersSurface(in: RetinaLayersVertexOut, sections: bool, seeThrough: bool) -> RetinaLayersShade {
   // Before any branch: the pixel's footprint picks the scan's mip. A section's face lies behind
   // the plane, often edge-on, so its own footprint would blur the cut: it takes the pixel's angle.
   var footprintMm = length(fwidth(in.positionMm));
@@ -89,13 +97,30 @@ fn retinaLayersSurface(in: RetinaLayersVertexOut, sections: bool) -> RetinaLayer
       footprintMm = pixelRad * reachMm / max(abs(across), SECTION_GRAZING_COS);
     }
   }
-  if (band == 0u && nearBand == OUTSIDE_BAND && in.bands.z == 0u) {
-    out.colour = vec4<f32>(retinaPatchTop(point, chart, gradients, footprintMm), 1.0);
-    return out;
+  // The window opens the neural retina only: a face that shows the pigment epithelium or deeper,
+  // the floor under the cells, stays. The top and a section are its glass; a face between two inner
+  // layers, which only the window shows, is clear round it and a faint sheet within it. Every face
+  // a section pulls is judged at the plane, whatever its band: one left opaque there would be
+  // pulled over the cells behind the plane.
+  let top = band == 0u && nearBand == OUTSIDE_BAND && in.bands.z == 0u;
+  let innerFace = !pulls && !top;
+  let windowMm = tissueWindowDistance(select(in.positionMm, eye.cameraPosMm + view * reachMm, pulls));
+  let open = tissueWindowOpen(windowMm);
+  let clear = tissueWindowClear(windowMm);
+  let windowed = (band < RPE_BAND || pulls) && select(open, clear, innerFace) > 0.0;
+  if (windowed != seeThrough) {
+    discard;
   }
-  let texel = scanTexel(point);
-  let lod = scanLod(footprintMm);
-  let tissue = Tissue(bandAlbedoAt(band, texel, lod), BAND_ROUGHNESS, BAND_HEAD_ON_REFLECTANCE, 0.0, 0.0, normal);
-  out.colour = vec4<f32>(tissueRadiance(point, normal, normal, view, tissue, 0.0), 1.0);
+  var radiance: vec3<f32>;
+  if (top) {
+    radiance = retinaPatchTop(point, chart, gradients, footprintMm);
+  } else {
+    let texel = scanTexel(point);
+    let lod = scanLod(footprintMm);
+    let tissue = Tissue(bandAlbedoAt(band, texel, lod), BAND_ROUGHNESS, BAND_HEAD_ON_REFLECTANCE, 0.0, 0.0, normal);
+    radiance = tissueRadiance(point, normal, normal, view, tissue, 0.0);
+  }
+  let cover = select(1.0, select(tissueWindowCover(open), tissueWindowSheet(open, clear), innerFace), seeThrough);
+  out.colour = vec4<f32>(radiance * cover, cover);
   return out;
 }

@@ -15,17 +15,23 @@ import package::eye::retina::ORA_Z_MM;
 import package::eye::retina::foveaCapillaries;
 import package::eye::retina::fundusRadiance;
 import package::eye::retina::retinaChart;
+import package::eye::tissueWindow::tissueWindowCover;
+import package::eye::tissueWindow::tissueWindowDistance;
+import package::eye::tissueWindow::tissueWindowOpen;
 import package::lib::analyticSphere::UvGradients;
 
 // While the OCT patch draws, the retina leaves it its disc round the pole: polar angle (radians)
 // of its rim (`createRetinaDraw`). Off, the test compiles out.
 override PATCH_HOLE: bool = false;
 override PATCH_HOLE_PSI_RAD: f32 = 0.0;
+// Where the see-through window opens it (tissueWindow.wesl), or the rest.
+override WINDOW_PASS: bool = false;
 
 @fragment
 fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let footprintMm = length(fwidth(in.positionMm));
-  if (cutAway(in.positionMm, in.clip.xy)) {
+  let open = tissueWindowOpen(tissueWindowDistance(in.positionMm));
+  if (cutAway(in.positionMm, in.clip.xy) || (open > 0.0) != WINDOW_PASS) {
     discard;
   }
   let chart = retinaChart(in.positionMm);
@@ -36,5 +42,10 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let share = retinaShare(in.positionMm, ORA_Z_MM);
   let capillaries = foveaCapillaries(in.positionMm, chart, footprintMm);
   let view = in.positionMm - eye.cameraPosMm;
-  return vec4<f32>(fundusRadiance(in.positionMm, chart, normalize(in.normal), view, gradients, share, capillaries), 1.0);
+  let radiance = fundusRadiance(in.positionMm, chart, normalize(in.normal), view, gradients, share, capillaries);
+  if (WINDOW_PASS) {
+    let cover = tissueWindowCover(open);
+    return vec4<f32>(radiance * cover, cover);
+  }
+  return vec4<f32>(radiance, 1.0);
 }

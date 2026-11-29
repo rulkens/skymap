@@ -40,29 +40,42 @@ export function createCutFaceDraw(
   });
   const vertexModule = createShaderModuleWithDevLog(device, vertexCode, 'eye-cut-face-vertex');
   const fragmentModule = createShaderModuleWithDevLog(device, fragmentCode, 'eye-cut-face');
-  const pipelineFor = (clear: boolean): GPURenderPipeline =>
+  // The see-through pass is the solid tissues' fragment, blended (tissueWindow.wesl).
+  const pipelineFor = (clear: boolean, seeThrough = false): GPURenderPipeline =>
     device.createRenderPipeline({
-      label: clear ? 'eye-cut-face-clear' : 'eye-cut-face',
+      label: seeThrough
+        ? 'eye-cut-face-see-through'
+        : clear
+          ? 'eye-cut-face-clear'
+          : 'eye-cut-face',
       layout: pipelineLayout,
       vertex: { module: vertexModule, entryPoint: 'vs' },
       fragment: {
         module: fragmentModule,
         entryPoint: 'fs',
-        constants: { ...refraction, CLEAR_PASS: clear ? 1 : 0 },
+        constants: {
+          ...refraction,
+          CLEAR_PASS: clear ? 1 : 0,
+          ...(seeThrough && { WINDOW_PASS: 1 }),
+        },
         targets: [
-          { format: options.colorFormat, ...(clear && { blend: PREMULTIPLIED_OVER_BLEND }) },
+          {
+            format: options.colorFormat,
+            ...((clear || seeThrough) && { blend: PREMULTIPLIED_OVER_BLEND }),
+          },
         ],
       },
       primitive: { topology: 'triangle-list', cullMode: 'none' },
       depthStencil: {
         format: options.depthFormat,
-        depthWriteEnabled: !clear,
+        depthWriteEnabled: !clear && !seeThrough,
         depthCompare: resolveDepthCompare('nearer', options.reversedZ),
       },
       multisample: { count: options.sampleCount },
     });
   const opaquePipeline = pipelineFor(false);
   const clearPipeline = pipelineFor(true);
+  let seeThroughPipeline: GPURenderPipeline | null = null;
   const texture = device.createTexture({
     label: 'eye-tissue-map',
     size: [tissueMap.width, tissueMap.height],
@@ -112,6 +125,11 @@ export function createCutFaceDraw(
     },
     drawClear(pass) {
       pass.setPipeline(clearPipeline);
+      pass.setBindGroup(1, bindGroup);
+      pass.draw(QUAD_VERTICES);
+    },
+    drawSeeThrough(pass) {
+      pass.setPipeline((seeThroughPipeline ??= pipelineFor(false, true)));
       pass.setBindGroup(1, bindGroup);
       pass.draw(QUAD_VERTICES);
     },

@@ -88,9 +88,11 @@ models (`cconefibre`, `cconebody`, `cinner`, `couter`). Off, the eye draws and m
   It is the fovea turntable's next rung, about the same nucleus: wheeling in, it takes over at 0.8 mm. Its orbit is free, under
   the retina and over the top (`elev` from -180 to 180); wheeling out, from 0.42 mm it lifts the camera up over the cell, which
   hands it back to the fovea at 1.6 mm. It reaches 30 µm; a right drag slides up to 0.4 mm, to the cone. The scale bar reads µm.
-- Seeing it: the cells lie inside the retina, under the OCT patch (drawn whenever the camera is inside the globe). They show from
-  inside the tissue (the turntable under about 60 µm, below the inner surface) and from outside the globe with the eye's parts
-  off. A cut does not show them yet: the eye's cut faces cover the plane (the OCT section is pulled 0.2 mm toward the camera).
+- Seeing it: the cells lie inside the retina, under the OCT patch (drawn whenever the camera is inside the globe). While Cells is
+  on the retina in front of them along the line of sight turns see-through (`EyeDrawFlags.tissueWindow`, `chainTissueWindow`,
+  shaders/eye/tissueWindow.wesl): open within 30 µm of the chain, eased shut by 150 µm, a faint tint (`glass`) left; the inner
+  layers clear round it down to the pigment epithelium, which never opens and is the floor. The eye draws its opaque tissue less
+  the window, then the cells (`EyeRenderer.draw`'s `within`), then the window's tissue blended over them, then its clear parts.
 
 ## Layout
 

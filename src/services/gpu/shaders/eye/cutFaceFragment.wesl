@@ -48,6 +48,9 @@ import package::eye::tissueStructure::NOMINAL_THICKNESS_MM;
 import package::eye::tissueStructure::TISSUE_SURFACE;
 import package::eye::tissueStructure::TissueCoords;
 import package::eye::tissueStructure::tissueSection;
+import package::eye::tissueWindow::tissueWindowCover;
+import package::eye::tissueWindow::tissueWindowDistance;
+import package::eye::tissueWindow::tissueWindowOpen;
 
 // Map layout and encoding (buildTissueMap.py, parity test): texel (col, row) centres at
 // r = (col + 0.5) T, z = Z_TOP - (row + 0.5) T; G is (byte - 128) / 127 of the distance range.
@@ -66,11 +69,14 @@ const FAR_MM: f32 = 1.0;
 const LENS_CENTRE_Z_MM: f32 = -5.865;
 const LENS_ARC_RADIUS_MM: f32 = 4.0;
 const SCLERA: u32 = 2u;
+const RETINA: u32 = 4u;
 const IRIS: u32 = 6u;
 const LENS_CORTEX: u32 = 7u;
 const LENS_NUCLEUS: u32 = 8u;
-// Set per pipeline: the clear tissues' pass, or the solid ones'.
+// Set per pipeline: the clear tissues' pass, or the solid ones'; of those, where the see-through
+// window opens them (tissueWindow.wesl), or the rest.
 override CLEAR_PASS: bool = false;
+override WINDOW_PASS: bool = false;
 // Cut gel and stroma are glass-smooth, as the lens surface (lensBody.wesl); their structure shows
 // as scatter, amplified from the opaque look's tone, since a clear body shows it against what lies
 // behind [M].
@@ -119,6 +125,11 @@ fn lookOf(tissue: u32, limbus: f32) -> vec4<f32> {
 
 @fragment
 fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
+  // The see-through window's share of the retina is its own pass: outside it, that pass stops here.
+  let open = select(0.0, tissueWindowOpen(tissueWindowDistance(in.positionMm)), !CLEAR_PASS);
+  if (WINDOW_PASS && open <= 0.0) {
+    discard;
+  }
   // The map holds the iris at the rest pupil: where the pupil has moved it, read where the mesh's
   // tissue sat (`irisRestPoint`) when the filtered read's four texels there hold iris, so its border
   // filters as at rest; iris the pupil has drawn off a point is aqueous now.
@@ -162,6 +173,10 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let showUpper = upperLook.w > 0.5;
   let lowerWins = lowerCover >= 0.5;
   let shaded = select(upper, lower, lowerWins);
+  // The window opens the retina's tissue only; the choroid and sclera under it stay, a floor.
+  if (!CLEAR_PASS && (open > 0.0 && shaded == RETINA) != WINDOW_PASS) {
+    discard;
+  }
 
   // Depth: the filtered B, except within a texel of a border, where it blends in the neighbour's
   // (a 1 against a 0) and the exact distance to that face takes over; not at a sideways border.
@@ -217,7 +232,12 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let tissue = Tissue(albedo, surface.x, surface.y, surface.z, surface.w, fibre);
   let view = normalize(in.positionMm - eye.cameraPosMm);
   if (!CLEAR_PASS) {
-    return vec4<f32>(tissueRadiance(in.positionMm, normal, relief, view, tissue, spread), 1.0);
+    let radiance = tissueRadiance(in.positionMm, normal, relief, view, tissue, spread);
+    if (WINDOW_PASS) {
+      let cover = tissueWindowCover(open);
+      return vec4<f32>(radiance * cover, cover);
+    }
+    return vec4<f32>(radiance, 1.0);
   }
 
   // Clear: the view ray bent into the body at the plane gives the path its scattering grows with.

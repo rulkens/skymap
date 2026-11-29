@@ -58,6 +58,8 @@ import { createRetinaLayersDraw } from './subLayers/createRetinaLayersDraw';
 import { retinaLayersDrawn } from '../utils/retinaOct/retinaLayersDrawn';
 import { createCutFaceDraw } from './createCutFaceDraw';
 import { drawEyeMesh } from '../utils/drawEyeMesh';
+import { writeTissueWindow } from '../utils/tissueWindow/writeTissueWindow';
+import { TISSUE_WINDOW_BYTES } from '../data/tissueWindow/tissueWindowLayout.constants';
 
 const UNIFORM_BYTES = 544;
 const CAMERA_POS_OFFSET_FLOATS = 16;
@@ -72,6 +74,8 @@ const ENV_IRRADIANCE_OFFSET_FLOATS = 92;
 const CLIP_PLANE_OFFSET_FLOATS = 128;
 const CUT_EDGE_OFFSET_FLOATS = 132;
 const NO_CUT = [0, 0, 0, 0] as const;
+// tissueWindow.wesl's `tissueWindow`, beside the uniforms: `EyeUniforms` has no lane to spare.
+const TISSUE_WINDOW_BINDING = 11;
 const PREMULTIPLIED_OVER: GPUBlendState = {
   color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
   alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
@@ -123,6 +127,7 @@ export function createEyeRenderer(
       { binding: 8, visibility: GPUShaderStage.FRAGMENT, texture: {} },
       { binding: 9, visibility: GPUShaderStage.FRAGMENT, texture: {} },
       { binding: 10, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+      { binding: TISSUE_WINDOW_BINDING, visibility: GPUShaderStage.FRAGMENT, buffer: {} },
     ],
   });
   const layout = device.createPipelineLayout({
@@ -319,6 +324,14 @@ export function createEyeRenderer(
     size: UNIFORM_BYTES,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
+  // Zero (no window) as created; rewritten only while a window is asked for, and once after.
+  const tissueWindowFloats = new Float32Array(TISSUE_WINDOW_BYTES / Float32Array.BYTES_PER_ELEMENT);
+  const tissueWindowBuffer = device.createBuffer({
+    label: 'eye-tissue-window',
+    size: TISSUE_WINDOW_BYTES,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  });
+  let tissueWindowShown = false;
   // Bound while the windows light the eye; never read then (the shader's branch is uniform).
   const placeholderCube = uploadEnvironmentCube(device, 'eye-environment-placeholder', null);
   const envSampler = device.createSampler({
@@ -366,6 +379,7 @@ export function createEyeRenderer(
         { binding: 8, resource: retinaReliefTexture.createView() },
         { binding: 9, resource: blueNoiseTexture.createView() },
         { binding: 10, resource: nerveSheathTexture.createView() },
+        { binding: TISSUE_WINDOW_BINDING, resource: { buffer: tissueWindowBuffer } },
       ],
     });
   let bindGroup = bindGroupOf(placeholderCube);
@@ -399,7 +413,12 @@ export function createEyeRenderer(
         ENV_LIGHT_OFFSET_FLOATS,
       );
     },
-    draw(pass: GPURenderPassEncoder, view: EyeView, asked: EyeDrawFlags = DEFAULT_FLAGS): void {
+    draw(
+      pass: GPURenderPassEncoder,
+      view: EyeView,
+      asked: EyeDrawFlags = DEFAULT_FLAGS,
+      within?: (pass: GPURenderPassEncoder) => void,
+    ): void {
       const flags = retinaLayersDrawn(asked.subLayers.retinaLayers, view.cameraPosMm)
         ? { ...asked, subLayers: { ...asked.subLayers, retinaLayers: true } }
         : asked;
@@ -435,6 +454,12 @@ export function createEyeRenderer(
       const musclesDrawn = flags.subLayers.muscles ? 1 : 0;
       uniforms.set([bevelMm, ghostMm, refracting, musclesDrawn], CUT_EDGE_OFFSET_FLOATS);
       device.queue.writeBuffer(uniformBuffer, 0, uniforms);
+      const tissueWindow = flags.tissueWindow ?? null;
+      if (tissueWindow !== null || tissueWindowShown) {
+        writeTissueWindow(tissueWindowFloats, tissueWindow);
+        device.queue.writeBuffer(tissueWindowBuffer, 0, tissueWindowFloats);
+        tissueWindowShown = tissueWindow !== null;
+      }
       pass.setBindGroup(0, bindGroup);
       const drawn = subLayers.filter(({ id }) => flags.subLayers[id]);
       for (const { draw } of drawn) if (!draw.blended) draw.draw(pass, flags);
@@ -444,6 +469,17 @@ export function createEyeRenderer(
         : [];
       for (const mesh of walls) drawEyeMesh(pass, innerWallPipeline, mesh);
       if (cut) cutFace.drawOpaque(pass, flags.subLayers);
+      if (within) {
+        within(pass);
+        pass.setBindGroup(0, bindGroup);
+      }
+      // The window's tissue over what the host drew in it, back to front: the faces at their own
+      // depth, the cut face in the plane, the sections a cut pulls in front of it.
+      if (tissueWindow !== null) {
+        for (const { draw } of drawn) draw.drawSeeThrough?.(pass, flags, false);
+        if (cut) cutFace.drawSeeThrough(pass);
+        for (const { draw } of drawn) draw.drawSeeThrough?.(pass, flags, true);
+      }
       // The cornea's inside is the farthest clear surface on any ray through the cut: first.
       for (const mesh of walls) drawEyeMesh(pass, innerWallClearPipeline, mesh);
       for (const { draw } of drawn) if (draw.blended) draw.draw(pass, flags);
@@ -456,6 +492,7 @@ export function createEyeRenderer(
       foveaDetail.destroy();
       cutFace.destroy();
       uniformBuffer.destroy();
+      tissueWindowBuffer.destroy();
       irisTexture.destroy();
       scleraTexture.destroy();
       nerveSheathTexture.destroy();

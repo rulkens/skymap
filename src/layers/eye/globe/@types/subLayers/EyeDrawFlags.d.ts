@@ -1,4 +1,5 @@
 import type { EyeCutEdge } from '../cutFace/EyeCutEdge';
+import type { EyeTissueWindow } from '../tissueWindow/EyeTissueWindow';
 import type { EyeSubLayerId } from './EyeSubLayerId';
 
 /** What one eye draw includes; the renderer falls back to `EYE_SUB_LAYERS`' defaults. */
@@ -21,4 +22,7 @@ export type EyeDrawFlags = {
    * change rebuilds that one pipeline in the background. Absent keeps the shader's defaults. Every
    * name must be one the shader declares and uses, or the rebuild fails and the old look stays. */
   readonly muscleLook?: Readonly<Record<string, number>>;
+  /** A see-through stretch of the retina, for a host that draws inside it (`EyeRenderer.draw`'s
+   * `within`); absent, none. */
+  readonly tissueWindow?: EyeTissueWindow;
 };

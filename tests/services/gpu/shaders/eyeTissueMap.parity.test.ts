@@ -70,3 +70,13 @@ it('the look table follows the generator’s tissue ids', () => {
   expect(EYE_TISSUES.map(({ key }, id) => [id, key])).toEqual(keys);
   expect(wesl(FRAGMENT, 'TISSUE_COUNT')).toEqual([EYE_TISSUES.length]);
 });
+
+it('the cut face names each tissue it singles out by its table id', () => {
+  const ids = new Map(EYE_TISSUES.map(({ key }, id) => [key as string, id]));
+  const named = { SCLERA: 'sclera', RETINA: 'retina', IRIS: 'iris', LENS_CORTEX: 'lens_cortex' };
+  for (const [name, key] of Object.entries(named)) {
+    expect(numbersOf(FRAGMENT, new RegExp(`const ${name}: u32 = (\\d+)u`)), name).toEqual([
+      ids.get(key),
+    ]);
+  }
+});
