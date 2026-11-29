@@ -13,5 +13,12 @@ export const BENCH_SCENES: Readonly<Record<BenchScene, BenchSceneFrame>> = {
     extent: EYE_EXTENT_MM,
     sites: SITE_FRAMES,
   },
-  cell: { unitLabel: 'µm', metresPerUnit: 1e-6, centre: [0, 0, 0], extent: 110, sites: [] },
+  cell: {
+    unitLabel: 'µm',
+    metresPerUnit: 1e-6,
+    centre: [0, 0, 0],
+    extent: 110,
+    sites: [],
+    modelRoot: 'ganglion',
+  },
 };

@@ -74,6 +74,6 @@ export const SITE_FRAMES: readonly SiteFrame[] = [
     freeOrbit: true,
     panRadiusM: 0.4e-3,
     via: 'fovea' as SurfaceSiteId,
-    layer: 'cells',
+    part: 'cells',
   },
 ];

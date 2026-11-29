@@ -1,4 +1,5 @@
-/** ParamControl — the one place a table row's kind picks its control, laid on the panel grid by ParamRow. */
+/** ParamControl — the one place a table row's kind picks its control, laid on the panel grid by
+ * ParamRow, or alone in a fold's header (`inHeader`, a toggle's pill and swatch). */
 import type { ReactNode } from 'react';
 import type { EyeParam } from '../../../../@types/params/EyeParam';
 import type { ActionParam } from '../../../../@types/params/ActionParam';
@@ -17,9 +18,19 @@ export type ParamControlProps = {
   readonly values: ParamValues;
   readonly onChange: (id: ParamId, value: number | boolean | string) => void;
   readonly onAction: (param: ActionParam) => void;
+  /** A toggle under an off parent: greyed and inert, its value kept. */
+  readonly disabled?: boolean;
+  readonly inHeader?: boolean;
 };
 
-function ParamControl({ param, values, onChange, onAction }: ParamControlProps): ReactNode {
+function ParamControl({
+  param,
+  values,
+  onChange,
+  onAction,
+  disabled,
+  inHeader,
+}: ParamControlProps): ReactNode {
   // The table is typed as rows (`EyeParam`), whose ids are plain strings; every row is one of its own.
   const id = param.id as ParamId;
   switch (param.kind) {
@@ -38,6 +49,8 @@ function ParamControl({ param, values, onChange, onAction }: ParamControlProps):
           param={param}
           on={values[id] === true}
           onChange={(on) => onChange(id, on)}
+          disabled={disabled}
+          inHeader={inHeader}
           swatch={
             colour?.kind === 'colour' && (
               <ColourSwatch
@@ -45,6 +58,7 @@ function ParamControl({ param, values, onChange, onAction }: ParamControlProps):
                 value={values[colour.id as ParamId] as string}
                 defaultValue={colour.default}
                 onChange={(hex) => onChange(colour.id as ParamId, hex)}
+                disabled={disabled}
               />
             )
           }

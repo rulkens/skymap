@@ -1,5 +1,5 @@
-import type { CellLabelRole } from './CellLabelRole';
+import type { ModelPartId } from '../model/ModelPartId';
 import type { CellRoleMesh } from './CellRoleMesh';
 
-/** A loaded cell file's mesh for a part the label table names, null where the file has none. */
-export type CellMeshOf = (role: CellLabelRole) => CellRoleMesh | null;
+/** A loaded cell file's mesh for a part tree row, null where the file has none. */
+export type CellMeshOf = (part: ModelPartId) => CellRoleMesh | null;

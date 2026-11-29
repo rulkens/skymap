@@ -36,11 +36,11 @@ import { bloomOf } from '../../params/utils/bloomOf';
 import { drawCellFrame } from '../../render/drawCellFrame';
 import { drawEyeFrame } from '../../render/drawEyeFrame';
 import { cellFlagsOf } from '../../params/utils/cellFlagsOf';
+import { shownCellAsset } from '../../params/utils/shownCellAsset';
 import { sceneFrameOf } from '../../params/utils/sceneFrameOf';
 import { sitesOf } from '../../params/utils/sitesOf';
 import { siteNearCapMm } from '../../camera/utils/siteNearCapMm';
-import { CELL_PARTS } from '../../cell/data/cellParts.constant';
-import { CHAIN_PARTS } from '../../cell/data/chainParts.constant';
+import { CELL_ASSETS } from '../../cell/data/cellAssets.constant';
 import { viewportMounted } from '../../state/load/viewportMounted';
 import { flewTo, flightStepped, setMeasured } from '../../state/params/paramsSlice';
 import { scaleChanged } from '../../state/scale/scaleSlice';
@@ -130,8 +130,8 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
           endFadeMm: values.muscleEndFadeMm as number,
           muscleLook: muscleLookOf(values),
         },
-        values.cells === true && chain !== null
-          ? { renderer: chain, flags: cellFlagsOf(values, CHAIN_PARTS, clipPlane) }
+        shownCellAsset(values) === 'chain' && chain !== null
+          ? { renderer: chain, flags: cellFlagsOf(values, CELL_ASSETS.chain.parts, clipPlane) }
           : null,
         values.labels === true,
         values.exposureEv as number,
@@ -186,7 +186,7 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
               bodyFixedOf(camera),
               shiftNdc,
               cover,
-              cellFlagsOf(values, CELL_PARTS, clipPlane),
+              cellFlagsOf(values, CELL_ASSETS.cell.parts, clipPlane),
               values.labels === true,
               values.exposureEv as number,
               bloomOf(values),

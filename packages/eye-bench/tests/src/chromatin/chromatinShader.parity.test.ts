@@ -37,6 +37,7 @@ import {
   SEEN_DEPTH_NM_FLOATS,
   KINDS_FLOATS,
   MASK_FROM_TILE_FLOATS,
+  REVEAL_FLOATS,
 } from '../../../src/chromatin/data/chromatinUniforms.constants';
 
 const read = (file: string) =>
@@ -68,6 +69,7 @@ it('packs a tile record and the frame uniform where the structs declare them', (
       fullDetailNm: FULL_DETAIL_NM_FLOATS,
       growthCapLevels: GROWTH_CAP_FLOATS,
       seenDepthNm: SEEN_DEPTH_NM_FLOATS,
+      reveal: REVEAL_FLOATS,
     },
   });
 });

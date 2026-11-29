@@ -1,23 +1,26 @@
 import type { CellDrawFlags } from '../../../@types/cell/CellDrawFlags';
 import type { CellPart } from '../../../@types/cell/CellPart';
-import type { ParamId } from '../../../@types/params/ParamId';
+import type { ModelPartId } from '../../../@types/model/ModelPartId';
 import type { ParamValues } from '../../../@types/params/ParamValues';
 import { CELL_COLOURS } from '../../cell/data/cellColours.constant';
+import { isModelPartDrawn } from '../../model/utils/isModelPartDrawn';
 
-/** A cell renderer's draw flags from its parts' Model toggles, whose ids are the parts' own, the
- * palette's swatches, and the Chromatin and Neighbours toggles. */
+/** A cell renderer's draw flags from the part tree (each part, the Chromatin row whole or none,
+ * and Neighbours, drawn only with every row above them on) and the palette's swatches. */
 export function cellFlagsOf(
   values: ParamValues,
   parts: readonly CellPart[],
   clipPlane: CellDrawFlags['clipPlane'],
 ): CellDrawFlags {
   return {
-    parts: Object.fromEntries(parts.map((part) => [part.id, values[part.id as ParamId] === true])),
+    parts: Object.fromEntries(
+      parts.map((part) => [part.id, isModelPartDrawn(values, part.id as ModelPartId)]),
+    ),
     colours: Object.fromEntries(
       CELL_COLOURS.map(({ id }) => [id, values[id] as `#${string}`]),
     ) as CellDrawFlags['colours'],
     clipPlane,
-    chromatin: values.chromatin === true,
-    neighbours: values.neighbours === true,
+    chromatin: isModelPartDrawn(values, 'chromatin') ? 1 : 0,
+    neighbours: isModelPartDrawn(values, 'neighbours'),
   };
 }

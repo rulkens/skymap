@@ -127,8 +127,9 @@ fn chromatinLevel(distanceNm: f32, chunk: u32, rank: u32, farKeep: f32) -> Chrom
   let level = log2(ratio);
   let kept = f32(CHUNK_ITEMS) / (ratio * ratio) * mix(1.0, farKeep, saturate(level));
   let offset = chunks[2u * chunk].w;
-  // An item shrinks away over the last quarter of the share it is kept in, so few shrink at once.
-  let cover = saturate((kept - f32(rank) - offset) / (FADE_SHARE * kept));
+  // An item shrinks away over the last quarter of the share it is kept in, so few shrink at once;
+  // on the approach all shrink alike, opaque, so the draw needs no sorting.
+  let cover = saturate((kept - f32(rank) - offset) / (FADE_SHARE * kept)) * frame.reveal;
   return ChromatinLevel(cover, exp2(min(level, frame.growthCapLevels)), saturate(level));
 }
 

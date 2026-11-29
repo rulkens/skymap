@@ -13,6 +13,8 @@ struct ChromatinFrame {
   growthCapLevels: f32,
   // Items deeper than this in chromatin along the sight line are not drawn (planChromatinDraw).
   seenDepthNm: f32,
+  // The approach fade, 0 to 1 (CHROMATIN_FADE_BAND_MM): every item's size kept, written per frame.
+  reveal: f32,
 };
 
 struct ChromatinTile {

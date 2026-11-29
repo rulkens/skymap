@@ -5,8 +5,9 @@
  * (eyeBench/cell/io.wesl); group 2 is the draw's CELL_COLOURS slot, written when a swatch changes.
  * One pipeline per look, face and surface pattern. Opaque parts draw both faces (a cut shows their
  * sections); the membrane's film last, blended, unwritten, back faces first. The chromatin
- * (`setChromatin`) draws between the two; the neighbours (`setNeighbours`), rim-only ghosts, before
- * the file's own films. Each mesh carries a tone attribute worked out here (`cellVertexTone`).
+ * (`setChromatin`) draws between the two, the envelope's film over it; the neighbours
+ * (`setNeighbours`), rim-only ghosts, before the file's other films. Each mesh carries a tone
+ * attribute worked out here (`cellVertexTone`).
  */
 import vertexCode from '../../../../../src/services/gpu/shaders/eyeBench/cell/vertex.wesl?static';
 import tissueFragmentCode from '../../../../../src/services/gpu/shaders/eyeBench/cell/tissueFragment.wesl?static';
@@ -54,6 +55,10 @@ const ENV_SAMPLER_BINDING = 6;
 // The palette's slots: one per CELL_COLOURS row, then the chromatin's inner wall (no swatch).
 const WALL_SLOT = CELL_COLOURS.length;
 const COLOUR_BYTES = 16;
+// k × the fragment + (1 − k) × what is drawn, k the pass's blend constant: the solid envelope's
+// share while the chromatin comes in.
+const CROSSFADE: GPUBlendComponent = { srcFactor: 'constant', dstFactor: 'one-minus-constant' };
+const CROSSFADE_BLEND: GPUBlendState = { color: CROSSFADE, alpha: CROSSFADE };
 
 /** `placement` maps the file's µm into the frame its view and light are in; null, the same frame.
  * `synapses` are the annotated contact points (xyz µm) the parts that carry synapses patch. */
@@ -135,10 +140,16 @@ export function createCellRenderer(
     'cell-membrane',
   );
   const ghostModule = createShaderModuleWithDevLog(device, ghostFragmentCode, 'cell-ghost');
-  // A film draws blended and unwritten, as the membrane's own or a ghost's. Built once per look,
-  // face and surface, shared by every part drawn so: the colour is the draw's slot, not the
-  // pipeline's.
-  const modules = { tissue: tissueModule, membrane: membraneModule, ghost: ghostModule };
+  // A film draws blended and unwritten, as the membrane's own or a ghost's; a fade is the tissue
+  // weighed by the pass's blend constant over what is drawn, unwritten, its faces level with the
+  // inner wall's passing. Built once per look, face and surface, shared by every part drawn so: the
+  // colour is the draw's slot, not the pipeline's.
+  const modules = {
+    tissue: tissueModule,
+    membrane: membraneModule,
+    ghost: ghostModule,
+    fade: tissueModule,
+  };
   const pipelines = new Map<string, GPURenderPipeline>();
   const pipelineFor = (
     look: keyof typeof modules,
@@ -146,7 +157,7 @@ export function createCellRenderer(
     surface?: CellPart['surface'],
   ): GPURenderPipeline => {
     const label = `cell-${look}-${cullMode}${surface === undefined ? '' : `-${surface}`}`;
-    const film = look !== 'tissue';
+    const blend = look === 'fade' ? CROSSFADE_BLEND : PREMULTIPLIED_OVER_BLEND;
     const built = pipelines.get(label);
     if (built !== undefined) return built;
     const pipeline = device.createRenderPipeline({
@@ -170,10 +181,14 @@ export function createCellRenderer(
         module: modules[look],
         entryPoint: 'fs',
         ...(surface !== undefined && { constants: { SURFACE: CELL_SURFACE_CODES[surface] } }),
-        targets: [{ format: BENCH_SCENE_FORMAT, ...(film && { blend: PREMULTIPLIED_OVER_BLEND }) }],
+        targets: [{ format: BENCH_SCENE_FORMAT, ...(look !== 'tissue' && { blend }) }],
       },
       primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode },
-      depthStencil: { format: BENCH_DEPTH_FORMAT, depthWriteEnabled: !film, depthCompare: 'less' },
+      depthStencil: {
+        format: BENCH_DEPTH_FORMAT,
+        depthWriteEnabled: look === 'tissue',
+        depthCompare: look === 'fade' ? 'less-equal' : 'less',
+      },
       multisample: { count: BENCH_SAMPLE_COUNT },
     });
     pipelines.set(label, pipeline);
@@ -214,8 +229,10 @@ export function createCellRenderer(
     pass.drawIndexed(mesh.indexCount);
   };
   // The film's back faces, then its front faces; the opaque parts once, both faces. While the
-  // chromatin shows (`whenChromatin` true), the envelope is instead its inner wall, opaque in the
-  // chromatin's colour, and a film over its front faces.
+  // chromatin shows (`when` 'filled'), the envelope is instead its inner wall, opaque in the
+  // chromatin's colour, and a film over its front faces; while it comes in ('filling') the solid
+  // envelope fades over that, back faces then front, as it would draw opaque. Stages: the opaque,
+  // then the envelope's films, under every other film as it lies inside them.
   const draws = parts
     .flatMap((part) => {
       const source = geometry[part.id];
@@ -227,30 +244,24 @@ export function createCellRenderer(
       const slot = slotOf(part.colour);
       const usual = passes.map((cullMode) => ({
         id: part.id,
-        film,
+        stage: film ? 2 : 0,
         mesh,
         pipeline: pipelineFor(film ? 'membrane' : 'tissue', cullMode, part.surface),
         slot,
-        whenChromatin: envelope ? false : null,
+        when: envelope ? ('empty' as const) : ('always' as const),
       }));
       if (!envelope) return usual;
+      const filled = { ...usual[0]!, when: 'filled' as const };
+      const filling = { ...usual[0]!, stage: 1, when: 'filling' as const };
       return [
         ...usual,
-        {
-          ...usual[0]!,
-          pipeline: pipelineFor('tissue', 'front'),
-          slot: WALL_SLOT,
-          whenChromatin: true,
-        },
-        {
-          ...usual[0]!,
-          film: true,
-          pipeline: pipelineFor('membrane', 'back'),
-          whenChromatin: true,
-        },
+        { ...filled, pipeline: pipelineFor('tissue', 'front'), slot: WALL_SLOT },
+        { ...filled, stage: 1, pipeline: pipelineFor('membrane', 'back') },
+        { ...filling, pipeline: pipelineFor('fade', 'front', part.surface) },
+        { ...filling, pipeline: pipelineFor('fade', 'back', part.surface) },
       ];
     })
-    .sort((a, b) => Number(a.film) - Number(b.film));
+    .sort((a, b) => a.stage - b.stage);
   const envelopePart = parts.find((part) => part.chromatin === 'envelope');
   const excludedPart = parts.find((part) => part.chromatin === 'excluded');
 
@@ -318,19 +329,36 @@ export function createCellRenderer(
       device.queue.writeBuffer(placementBuffer, 0, placementFloats);
       CELL_COLOURS.forEach(({ id }, slot) => paint(slot, flags.colours[id]));
       pass.setBindGroup(0, bindGroup);
-      // The opaque parts, the chromatin, then the films over both, the neighbours' first.
-      for (const films of [false, true]) {
-        if (films && flags.chromatin && chromatin !== null) {
-          chromatin.draw(pass, clipFromCell, flags.clipPlane, flags.colours.chromatinColour);
+      const filled = flags.chromatin;
+      const shownAt = {
+        always: true,
+        empty: filled === 0,
+        filled: filled > 0,
+        filling: filled > 0 && filled < 1,
+      };
+      if (shownAt.filling) {
+        const solid = 1 - filled;
+        pass.setBlendConstant([solid, solid, solid, solid]);
+      }
+      // The opaque parts, the chromatin, the envelope's films, then the films over them all, the
+      // neighbours' first. At 0 the chromatin is not planned at all.
+      for (const stage of [0, 1, 2]) {
+        if (stage === 1 && filled > 0 && chromatin !== null) {
+          chromatin.draw(
+            pass,
+            clipFromCell,
+            flags.clipPlane,
+            flags.colours.chromatinColour,
+            filled,
+          );
         }
         pass.setBindGroup(1, placementGroup);
-        if (films && flags.neighbours) {
+        if (stage === 2 && flags.neighbours) {
           for (const { mesh, pipeline, slot } of neighbours) drawMesh(pass, mesh, pipeline, slot);
         }
-        for (const { id, film, mesh, pipeline, slot, whenChromatin } of draws) {
-          if (film !== films || !flags.parts[id]) continue;
-          if (whenChromatin !== null && whenChromatin !== flags.chromatin) continue;
-          drawMesh(pass, mesh, pipeline, slot);
+        for (const draw of draws) {
+          if (draw.stage !== stage || !flags.parts[draw.id] || !shownAt[draw.when]) continue;
+          drawMesh(pass, draw.mesh, draw.pipeline, draw.slot);
         }
       }
     },

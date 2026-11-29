@@ -32,6 +32,7 @@ import { paramOf } from '../../params/utils/paramOf';
 import { poseOf } from '../../params/utils/poseOf';
 import { putCamera } from '../../params/utils/putCamera';
 import { sitesOf } from '../../params/utils/sitesOf';
+import { modelPartOf } from '../../model/utils/modelPartOf';
 
 const DEG = Math.PI / 180;
 const FOV_Y_RAD = BENCH_FOV_Y_DEG * DEG;
@@ -170,8 +171,8 @@ export const paramsSlice = createSlice({
       putCamera(state.values, { arm: 'body', pose: poseOf(defaultParamValues()) });
     },
     /** Flies to the eye or a site, as the app's double-tap: the Fovea or Ganglion cell button, or a
-     * double-click on the fovea (in), or elsewhere on the eye (back out to the whole eye). A site
-     * of a layer shows that layer, whose toggle it needs to take the camera at the end. */
+     * double-click on the fovea (in), or elsewhere on the eye (back out to the whole eye). A part's
+     * site shows that part and every row above it, which it needs drawn to take the camera at the end. */
     flewTo: (state, action: PayloadAction<ViewTarget>) => {
       const camera = cameraOf(state.values);
       if (action.payload === 'eye') {
@@ -179,7 +180,9 @@ export const paramsSlice = createSlice({
         return;
       }
       const site = siteFrameOf(action.payload);
-      if (site.layer !== undefined) state.values[site.layer] = true;
+      for (let at = site.part; at !== undefined; at = modelPartOf(at).parent as typeof at) {
+        state.values[at] = true;
+      }
       startFlight(state, arrivalLegs(camera, site, FOV_Y_RAD));
     },
     /** The frame loop's tick; at the end the band test takes the camera over. */

@@ -1,7 +1,6 @@
 import { PUPIL_RADIUS_MAX_MM } from '../../../../../src/layers/eye/globe/data/pupilRadiusMaxMm.constant';
 import { PUPIL_RADIUS_MIN_MM } from '../../../../../src/layers/eye/globe/data/pupilRadiusMinMm.constant';
 import { PUPIL_RADIUS_REST_MM } from '../../../../../src/layers/eye/globe/data/pupilRadiusRestMm.constant';
-import { EYE_SUB_LAYERS } from '../../../../../src/layers/eye/globe/data/eyeSubLayers.constant';
 import { EYE_END_FADE_MM } from '../../../../../src/layers/eye/globe/data/eyeEndFadeMm.constant';
 import {
   DEFAULT_BLOOM_ENABLED,
@@ -10,10 +9,11 @@ import {
 } from '../../../../../src/data/defaults';
 import { STAR_EMISSIVE } from '../../../../../src/data/starRenderConstants';
 import type { EyeParam } from '../../../@types/params/EyeParam';
+import type { BenchScene } from '../../../@types/scene/BenchScene';
 import { CELL_COLOURS } from '../../cell/data/cellColours.constant';
-import { CELL_PARTS } from '../../cell/data/cellParts.constant';
-import { CHAIN_PARTS } from '../../cell/data/chainParts.constant';
-import { carriesSwatch } from '../../cell/utils/carriesSwatch';
+import { MODEL_PARTS } from '../../model/data/modelParts.constant';
+import { isModelPartInScene } from '../../model/utils/isModelPartInScene';
+import { BENCH_SCENES } from '../../scene/data/benchScenes.constant';
 import { BENCH_POSE_DIST_MIN_MM } from '../../camera/data/benchPoseDistMinMm.constant';
 import { SITE_FRAMES } from '../../camera/data/siteFrames.constant';
 import {
@@ -37,9 +37,7 @@ const WRINKLES = { ...MUSCLE, group: 'Wrinkles' } as const;
 const SHEATH = { ...MUSCLE, group: 'Wet sheath and gloss' } as const;
 const COLOUR = { ...MUSCLE, group: 'Colour' } as const;
 const BLOOM = { section: 'Passes', group: 'Bloom' } as const;
-const CELLS = { section: 'Model', group: 'Cells', scene: 'eye' } as const;
-const MODELLED =
-  'Modelled, not traced: the EM data holds only this cone’s foot. Its fibre, body and segments are simple shapes of a typical foveal cone’s size, set on the drawn retina layers.';
+const BENCH_SCENE_IDS = Object.keys(BENCH_SCENES) as BenchScene[];
 // The turntable comes to 20 nm in the ganglion nucleus: the link keeps its range and pan to 0.01 nm.
 const SITE_LENGTH = { decimals: 8 } as const;
 
@@ -89,76 +87,25 @@ export const EYE_PARAMS = [
     urlKey: 'scene',
     inSectionHeader: true,
   },
-  // One toggle per sub-layer the renderer draws, keyed by its id (`subLayerFlagsOf`).
-  ...EYE_SUB_LAYERS.map((row) => ({
-    id: row.id,
-    label: row.label,
-    section: 'Model' as const,
-    scene: 'eye' as const,
-    kind: 'toggle' as const,
-    default: row.default,
-    urlKey: row.urlKey,
-  })),
-  // The cone to ganglion chain in the eye (CELL_ASSETS.chain), off to start; its parts below.
-  {
-    id: 'cells',
-    label: 'Cells',
-    section: 'Model',
-    scene: 'eye',
-    kind: 'toggle',
-    default: false,
-    urlKey: 'cells',
-    title:
-      'One cone, the bipolar cell it feeds and the ganglion cell that feeds on, at true size and place 0.5 mm from the fovea (EM data, HFseg1). They lie inside the retina: a cut shows them.',
-  },
-  ...CHAIN_PARTS.map((part) => ({
-    id: part.id,
-    label: part.label,
-    section: 'Model' as const,
-    group: 'modelled' in part ? ('Cone, modelled' as const) : ('Cells' as const),
-    scene: 'eye' as const,
-    kind: 'toggle' as const,
-    default: true,
-    urlKey: part.urlKey,
-    ...('modelled' in part && { title: MODELLED }),
-    ...(carriesSwatch(CHAIN_PARTS, part) && { colour: part.colour }),
-  })),
-  // Four more chains beside it, faint (`setNeighbours`); off to start, so nothing more is fetched.
-  {
-    ...CELLS,
-    id: 'neighbours',
-    label: 'Neighbours',
-    kind: 'toggle',
-    default: false,
-    urlKey: 'neighbours',
-    title:
-      'Four more chains from the same EM data, two toward the fovea and two away, drawn faint so this one stands out in the middle. Only their cone feet are in the data.',
-  },
-  // The cell's parts (`createCellRenderer`), all shown to start.
-  ...CELL_PARTS.map((part) => ({
-    id: part.id,
-    label: part.label,
-    section: 'Model' as const,
-    scene: 'cell' as const,
-    kind: 'toggle' as const,
-    default: true,
-    urlKey: part.urlKey,
-    ...(carriesSwatch(CELL_PARTS, part) && { colour: part.colour }),
-  })),
+  // One toggle per row of the part tree, nested under its `parent`; a row only one scene's
+  // subtree holds shows in that scene alone.
+  ...MODEL_PARTS.map((part) => {
+    const scenes = BENCH_SCENE_IDS.filter((scene) => isModelPartInScene(part.id, scene));
+    return {
+      id: part.id,
+      label: part.label,
+      section: 'Model' as const,
+      kind: 'toggle' as const,
+      default: part.default,
+      urlKey: part.urlKey,
+      ...('parent' in part && { parent: part.parent }),
+      ...('colour' in part && { colour: part.colour }),
+      ...('title' in part && { title: part.title }),
+      ...(scenes.length === 1 && { scene: scenes[0] }),
+    };
+  }),
   // The cell palette, one colour each for both scenes: no rows, swatches on the part rows above.
   ...CELL_COLOURS.map((colour) => ({ ...colour, kind: 'colour' as const })),
-  // The ganglion nucleus filled with chromatin (createChromatinRenderer), in either scene.
-  {
-    id: 'chromatin',
-    label: 'Chromatin',
-    section: 'Model',
-    kind: 'toggle',
-    default: false,
-    urlKey: 'chromatin',
-    colour: 'chromatinColour',
-    title:
-      'Fills the nucleus with DNA wound on nucleosomes, a generated 1 µm cube repeated in turned copies. Close up each nucleosome shows; farther out fewer, larger beads stand in. The nuclear envelope turns clear to show it.',
-  },
   // The cut view, one plane at a time (`cutPoseOf`); the drawn plane eases to it (`cutMoveStepped`).
   {
     id: 'cutAxis',

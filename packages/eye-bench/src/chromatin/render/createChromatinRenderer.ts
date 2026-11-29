@@ -43,6 +43,7 @@ import {
   FULL_DETAIL_NM_FLOATS,
   GROWTH_CAP_FLOATS,
   KINDS_FLOATS,
+  REVEAL_FLOATS,
   SEEN_DEPTH_NM_FLOATS,
 } from '../data/chromatinUniforms.constants';
 import { buildRimKeep } from '../utils/buildRimKeep';
@@ -120,6 +121,7 @@ export function createChromatinRenderer(
   frameFloats[FULL_DETAIL_NM_FLOATS] = CHROMATIN_FULL_DETAIL_NM;
   frameFloats[GROWTH_CAP_FLOATS] = CHROMATIN_GROWTH_CAP_LEVELS;
   frameFloats[SEEN_DEPTH_NM_FLOATS] = CHROMATIN_SEEN_DEPTH_UM * 1000;
+  frameFloats[REVEAL_FLOATS] = 1;
   const frameBuffer = device.createBuffer({
     label: 'chromatin-frame',
     size: CHROMATIN_FRAME_BYTES,
@@ -276,7 +278,11 @@ export function createChromatinRenderer(
   };
 
   return {
-    draw(pass, clipFromCell, clipPlane, nextColour) {
+    draw(pass, clipFromCell, clipPlane, nextColour, reveal) {
+      if (Math.fround(reveal) !== frameFloats[REVEAL_FLOATS]) {
+        frameFloats[REVEAL_FLOATS] = reveal;
+        device.queue.writeBuffer(frameBuffer, REVEAL_FLOATS * 4, frameFloats, REVEAL_FLOATS, 1);
+      }
       if (nextColour !== colour) {
         colour = nextColour;
         bead = pipelineFor('Bead');

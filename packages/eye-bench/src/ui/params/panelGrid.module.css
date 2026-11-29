@@ -2,11 +2,13 @@
    gutter the fold chevrons hang in, then label, control and ⓘ columns. Every row, header and
    group takes the tracks through `subgrid`, so all labels start and all controls end on one line. */
 
-/* The gutter, once; also on the panel, so its title starts on the rows' edge through `--panel-inset`. */
+/* The gutter, once; also on the panel, so its title starts on the rows' edge through `--panel-inset`;
+   and one step of the part tree's nesting (`--fold-depth` steps). */
 .metrics {
   --panel-gutter: var(--space-8);
   --panel-column-gap: var(--space-4);
   --panel-inset: calc(var(--panel-gutter) + var(--panel-column-gap));
+  --fold-indent: var(--space-4);
 }
 
 .grid {
@@ -43,6 +45,7 @@
 .label {
   composes: label from '../../../../shared/src/components/common/Slider/Slider.module.css';
   min-width: 0;
+  padding-inline-start: calc(var(--fold-depth, 0) * var(--fold-indent));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

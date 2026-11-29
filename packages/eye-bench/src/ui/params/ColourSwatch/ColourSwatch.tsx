@@ -11,14 +11,22 @@ export type ColourSwatchProps = {
   readonly value: string;
   readonly defaultValue: string;
   readonly onChange: (value: string) => void;
+  /** On a row whose part is hidden: a colour change would show nothing. */
+  readonly disabled?: boolean;
 };
 
-function ColourSwatch({ label, value, defaultValue, onChange }: ColourSwatchProps): ReactNode {
+function ColourSwatch({
+  label,
+  value,
+  defaultValue,
+  onChange,
+  disabled = false,
+}: ColourSwatchProps): ReactNode {
   const name = `${label} colour`;
   return (
     <span className={styles.root}>
       <span className={styles.reset}>
-        {value !== defaultValue && (
+        {value !== defaultValue && !disabled && (
           <ResetButton label={`Reset ${name}`} onReset={() => onChange(defaultValue)} />
         )}
       </span>
@@ -26,6 +34,7 @@ function ColourSwatch({ label, value, defaultValue, onChange }: ColourSwatchProp
         type="color"
         className={styles.swatch}
         aria-label={name}
+        disabled={disabled}
         // The input holds lower case; the store's `#RRGGBB` is upper.
         value={value.toLowerCase()}
         onChange={(e) => onChange(e.target.value)}

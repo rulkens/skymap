@@ -53,6 +53,10 @@
   }
 }
 
+.swatch:disabled {
+  pointer-events: none;
+}
+
 .swatch:active {
   background: var(--surface-control-active);
 }

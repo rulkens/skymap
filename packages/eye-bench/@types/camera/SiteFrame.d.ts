@@ -1,6 +1,7 @@
 import type { SceneBodyId } from '../../../../src/@types/scene/SceneBodyId';
 import type { SurfaceSiteId } from '../../../../src/@types/scene/SurfaceSiteId';
 import type { Vec3 } from '../../../shared/src/@types/math/Vec3';
+import type { ModelPartId } from '../model/ModelPartId';
 
 /** A place the site arm can orbit, resolved in its root host's fixed frame (SI metres): the row
  * the app's site arm reads instead of a mesh body on a planet's sphere (desk survey, prep 2). */
@@ -40,7 +41,7 @@ export type SiteFrame = {
   /** A site inside another's view: a flight in or out passes through that site's arrival, so it
    * takes that site's way in (the ganglion cell through the fovea's pupil). */
   readonly via?: SurfaceSiteId;
-  /** The bench layer it belongs to: it takes the camera (band test, wheel) only while that
-   * layer's toggle is on; absent, always. */
-  readonly layer?: 'cells';
+  /** The part tree row it belongs to: it takes the camera (band test, wheel) only while that
+   * part is drawn; absent, always. */
+  readonly part?: ModelPartId;
 };

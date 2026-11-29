@@ -14,6 +14,8 @@ import { EYE_FROM_CELL } from '../cell/data/eyeFromCell.constant';
 import { cellClipFromEye } from '../cell/utils/cellClipFromEye';
 import { chainRevealOf } from '../cell/utils/chainRevealOf';
 import { chainTissueWindow } from '../cell/utils/chainTissueWindow';
+import { CELLS_FADE_BAND_MM } from '../cell/data/cellsFadeBandMm.constant';
+import { CHROMATIN_FADE_BAND_MM } from '../chromatin/data/chromatinFadeBandMm.constant';
 import { drawBenchFrame } from './drawBenchFrame';
 
 /** Draws the eye's frame (`drawBenchFrame`): the eye, and when `cells` is given and the camera is
@@ -43,8 +45,13 @@ export function drawEyeFrame(
   const view = eyeViewOf(camera, pupilRadiusMm, aspect, shiftNdc, nearCapMm);
   // Past the fade band the chain, its window and its labels are not there at all, so the far view
   // draws exactly as with Cells off.
-  const reveal = cells === null ? 0 : chainRevealOf(view.cameraPosMm);
+  const reveal = cells === null ? 0 : chainRevealOf(CELLS_FADE_BAND_MM, view.cameraPosMm);
   const shown = reveal > 0 ? cells : null;
+  // The Chromatin toggle is its master switch; on, it comes in over its own, nearer band.
+  const chainFlags = shown && {
+    ...shown.flags,
+    chromatin: shown.flags.chromatin * chainRevealOf(CHROMATIN_FADE_BAND_MM, view.cameraPosMm),
+  };
   // One matrix for the cells and their labels, so a label's dot sits on the cell as drawn.
   const clipFromCell =
     shown === null ? null : cellClipFromEye(camera, aspect, shiftNdc, nearCapMm, EYE_FROM_CELL);
@@ -67,12 +74,12 @@ export function drawEyeFrame(
   return drawBenchFrame(
     gpu,
     (pass) => {
-      if (shown === null || clipFromCell === null) {
+      if (shown === null || chainFlags === null || clipFromCell === null) {
         renderer.draw(pass, view, flags);
         return;
       }
       renderer.draw(pass, view, { ...flags, tissueWindow: chainTissueWindow(reveal) });
-      shown.renderer.draw(pass, view, shown.flags, clipFromCell);
+      shown.renderer.draw(pass, view, chainFlags, clipFromCell);
     },
     labelsOn ? (overlay) => labels.draw(overlay) : undefined,
     exposureEv,

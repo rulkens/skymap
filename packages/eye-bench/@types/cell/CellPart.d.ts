@@ -2,17 +2,14 @@ import type { CellColourId } from './CellColourId';
 import type { CellSurface } from './CellSurface';
 import type { CellTone } from './CellTone';
 
-/** One part of a baked cell file (`CELL_PARTS`, `CHAIN_PARTS`): its Model toggle, its GLB node
- * and its look. */
+/** One part of a baked cell file as its renderer draws it (`cellPartsOf`): its part tree row, its
+ * GLB node and its look. */
 export type CellPart = {
-  /** The Model toggle's id. */
+  /** Its row's id in the part tree (`MODEL_PARTS`), which keys its draw flag. */
   readonly id: string;
-  readonly label: string;
-  readonly urlKey: string;
   /** The node the bake script writes it under; a part whose node is missing is not drawn. */
   readonly node: string;
-  /** The palette colour it is drawn in (`CELL_COLOURS`); the first part of its table to read a
-   * colour carries that colour's swatch. */
+  /** The palette colour it is drawn in (`CELL_COLOURS`). */
   readonly colour: CellColourId;
   /** Opaque soft tissue, or the translucent wet film drawn after it. */
   readonly look: 'tissue' | 'film';

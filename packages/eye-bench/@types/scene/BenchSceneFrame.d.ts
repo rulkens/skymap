@@ -1,4 +1,5 @@
 import type { SiteFrame } from '../camera/SiteFrame';
+import type { ModelPartId } from '../model/ModelPartId';
 
 /** A scene's own length unit and frame. The camera rows, the cut and the view maths count in the
  * scene's unit (their `Mm` names are the eye's), so the cell reuses them in micrometres; only the
@@ -13,4 +14,6 @@ export type BenchSceneFrame = {
   readonly extent: number;
   /** The places the site arm can take the camera over at; none for a scene without them. */
   readonly sites: readonly SiteFrame[];
+  /** The part tree row whose subtree the scene's Model section shows; absent, the whole tree. */
+  readonly modelRoot?: ModelPartId;
 };

@@ -1,0 +1,52 @@
+/**
+ * The part tree drives the panel, the link and every draw switch, so a row hung on a missing
+ * parent would vanish from the panel, a sub-layer no row switches would never draw, and a parent
+ * that failed to gate would leave its parts drawn behind an off switch.
+ */
+import { describe, expect, it } from 'vitest';
+import { EYE_SUB_LAYERS } from '../../../../../src/layers/eye/globe/data/eyeSubLayers.constant';
+import { CELL_ASSETS } from '../../../src/cell/data/cellAssets.constant';
+import { MODEL_PARTS } from '../../../src/model/data/modelParts.constant';
+import { isModelPartDrawn } from '../../../src/model/utils/isModelPartDrawn';
+import { cellFlagsOf } from '../../../src/params/utils/cellFlagsOf';
+import { defaultParamValues } from '../../../src/params/utils/defaultParamValues';
+import { parseParamsUrl } from '../../../src/params/utils/parseParamsUrl';
+import { subLayerFlagsOf } from '../../../src/params/utils/subLayerFlagsOf';
+
+const NO_CUT = [0, 0, 0, 0] as const;
+
+describe('MODEL_PARTS', () => {
+  it('hangs every row on a row above it', () => {
+    const seen = new Set<string>();
+    for (const part of MODEL_PARTS) {
+      if ('parent' in part) expect(seen, part.id).toContain(part.parent);
+      seen.add(part.id);
+    }
+  });
+
+  it('switches every eye sub-layer from exactly one row', () => {
+    const switched = MODEL_PARTS.flatMap((part) => ('subLayer' in part ? [part.subLayer] : []));
+    expect([...switched].sort()).toEqual(EYE_SUB_LAYERS.map(({ id }) => id).sort());
+  });
+
+  it('draws a part only while every row above it is on, and keeps its own value', () => {
+    const values = parseParamsUrl('cells=1&cone=0');
+    expect(isModelPartDrawn(values, 'pedicle')).toBe(false);
+    expect(values.pedicle).toBe(true);
+    expect(cellFlagsOf(values, CELL_ASSETS.chain.parts, NO_CUT).parts.pedicle).toBe(false);
+    values.cone = true;
+    expect(cellFlagsOf(values, CELL_ASSETS.chain.parts, NO_CUT).parts.pedicle).toBe(true);
+    values.retina = false;
+    expect(isModelPartDrawn(values, 'pedicle')).toBe(false);
+    expect(subLayerFlagsOf(values).subLayers.retina).toBe(false);
+    expect(subLayerFlagsOf(defaultParamValues()).subLayers.retina).toBe(true);
+  });
+
+  it('gates the cell scene from under its root, and draws nothing outside it there', () => {
+    const values = parseParamsUrl('scene=cell&ganglion=0&nucleus=0');
+    expect(values.cells).toBe(false);
+    expect(isModelPartDrawn(values, 'membrane')).toBe(true);
+    expect(isModelPartDrawn(values, 'nucleolus')).toBe(false);
+    expect(isModelPartDrawn(values, 'eyeball')).toBe(false);
+  });
+});

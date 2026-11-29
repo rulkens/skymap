@@ -1,12 +1,15 @@
 import type { EyeDrawFlags } from '../../../../../src/layers/eye/globe/@types/subLayers/EyeDrawFlags';
-import { EYE_SUB_LAYERS } from '../../../../../src/layers/eye/globe/data/eyeSubLayers.constant';
+import { MODEL_PARTS } from '../../model/data/modelParts.constant';
+import { isModelPartDrawn } from '../../model/utils/isModelPartDrawn';
 import type { ParamValues } from '../../../@types/params/ParamValues';
 
-/** The renderer's draw flags from the Model toggles, whose ids are the sub-layers' own. */
+/** The renderer's draw flags from the part tree rows that switch its sub-layers. */
 export function subLayerFlagsOf(values: ParamValues): EyeDrawFlags {
   return {
     subLayers: Object.fromEntries(
-      EYE_SUB_LAYERS.map((row) => [row.id, values[row.id] === true]),
+      MODEL_PARTS.flatMap((part) =>
+        'subLayer' in part ? [[part.subLayer, isModelPartDrawn(values, part.id)]] : [],
+      ),
     ) as EyeDrawFlags['subLayers'],
   };
 }

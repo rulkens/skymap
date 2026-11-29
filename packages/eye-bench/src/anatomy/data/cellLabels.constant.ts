@@ -1,7 +1,7 @@
 import type { CellAnchor } from '../../../@types/anatomy/CellAnchor';
 import type { CellItem } from '../../../@types/anatomy/CellItem';
 import type { CellLabel } from '../../../@types/anatomy/CellLabel';
-import type { CellLabelRole } from '../../../@types/anatomy/CellLabelRole';
+import type { ModelPartId } from '../../../@types/model/ModelPartId';
 import type { CellMeshOf as MeshOf } from '../../../@types/anatomy/CellMeshOf';
 import type { CellRoleMesh } from '../../../@types/anatomy/CellRoleMesh';
 import { boundingSphereOf } from '../utils/boundingSphereOf';
@@ -10,20 +10,27 @@ import { extremeAnchorsOf } from '../utils/extremeAnchorsOf';
 import { farthestPiece } from '../utils/farthestPiece';
 import { largestPiece } from '../utils/largestPiece';
 import { pieceVertices } from '../utils/pieceVertices';
+import { verticesNearPath } from '../utils/verticesNearPath';
 import { verticesWithin } from '../utils/verticesWithin';
+import { CHAIN_WINDOW_REACH } from '../../cell/data/chainWindowReach.constant';
+
+// The window hides tissue whose sight line passes over `openMm` from its path, a stretch behind the
+// path counting open / behind times over (tissueWindow.wesl); a point within `behindMm` of the path
+// is under `openMm` by either measure, so no view puts tissue in front of it.
+const WINDOW_SURE_UM = CHAIN_WINDOW_REACH.behindMm * 1000;
 
 const allOf = (part: CellRoleMesh): CellItem => ({ part, vertices: pieceVertices(part, null) });
 
 /** Each cell's body, which its parts' labels wait on: the ganglion's soma, the bipolar cell
  * whole (its mesh is one piece), and the cone proper without its long fibre and foot. */
-const GANGLION: readonly CellLabelRole[] = ['membrane'];
-const BIPOLAR: readonly CellLabelRole[] = ['bipolar'];
-const CONE: readonly CellLabelRole[] = ['coneBody', 'innerSegment', 'outerSegment'];
-const CONE_PARTS: readonly CellLabelRole[] = ['pedicle', 'coneFibre', ...CONE];
+const GANGLION: readonly ModelPartId[] = ['membrane'];
+const BIPOLAR: readonly ModelPartId[] = ['bipolar'];
+const CONE: readonly ModelPartId[] = ['coneBody', 'innerSegment', 'outerSegment'];
+const CONE_PARTS: readonly ModelPartId[] = ['pedicle', 'coneFibre', ...CONE];
 
 /** A whole part, or several as one thing (the cone). */
 const whole =
-  (...roles: CellLabelRole[]) =>
+  (...roles: ModelPartId[]) =>
   (meshOf: MeshOf): CellAnchor[] =>
     extremeAnchorsOf(roles.flatMap((role) => meshOf(role) ?? []).map(allOf));
 
@@ -80,7 +87,7 @@ export const CELL_LABELS: readonly CellLabel[] = [
       }));
     },
   },
-  { id: 'nucleus', name: 'Nucleus', anchors: whole('nucleus'), bodyOf: GANGLION },
+  { id: 'nucleus', name: 'Nucleus', anchors: whole('envelope'), bodyOf: GANGLION },
   { id: 'nucleolus', name: 'Nucleolus', anchors: whole('nucleolus'), bodyOf: GANGLION },
   {
     id: 'mitochondrion',
@@ -112,11 +119,15 @@ export const CELL_LABELS: readonly CellLabel[] = [
   {
     id: 'axon',
     name: 'Axon',
-    anchors: (meshOf) => {
+    // In the eye the axon wanders out of the retina's window, where the tissue hides it: only
+    // its stretch the window shows from every side carries a dot (`WINDOW_SURE_UM`).
+    anchors: (meshOf, windowPathUm) => {
       const part = meshOf('dendrites');
-      return part === null
-        ? []
-        : extremeAnchorsOf([{ part, vertices: pieceVertices(part, farthestPiece(part)) }]);
+      if (part === null) return [];
+      const axon = pieceVertices(part, farthestPiece(part));
+      const vertices =
+        windowPathUm === null ? axon : verticesNearPath(part, axon, windowPathUm, WINDOW_SURE_UM);
+      return extremeAnchorsOf([{ part, vertices }]);
     },
     bodyOf: GANGLION,
   },
@@ -133,9 +144,15 @@ export const CELL_LABELS: readonly CellLabel[] = [
     id: 'cone',
     name: 'Cone',
     // Six a part, unbanded: a long fibre's hundreds would keep the layout trying neighbours of a
-    // spot that does not fit, and each part's ends are enough to name the cell by.
+    // spot that does not fit, and each part's ends are enough to name the cell by. Not on the cell
+    // body: its few vertices give the same six to "Cell body", so the two names shared one dot.
     anchors: (meshOf) =>
-      extremeAnchorsOf(CONE_PARTS.flatMap((role) => meshOf(role) ?? []).map(allOf), false),
+      extremeAnchorsOf(
+        CONE_PARTS.filter((role) => role !== 'coneBody')
+          .flatMap((role) => meshOf(role) ?? [])
+          .map(allOf),
+        false,
+      ),
   },
   { id: 'outerSegment', name: 'Outer segment', anchors: whole('outerSegment'), bodyOf: CONE },
   { id: 'innerSegment', name: 'Inner segment', anchors: whole('innerSegment'), bodyOf: CONE },

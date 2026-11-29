@@ -1,12 +1,11 @@
 import type { NeighbourPart } from '../../../@types/cell/NeighbourPart';
-import { CHAIN_PARTS } from './chainParts.constant';
+import { CELL_ASSETS } from './cellAssets.constant';
 
 /** The chain's neighbours file (bakeChainNeighbours.py writes it): local only, as the chain's. */
 export const NEIGHBOURS_GLB_PATH = 'eye/cells/ganglion-neighbours.glb';
 export const NEIGHBOURS_BAKE_SCRIPT = 'packages/eye-bench/scripts/bakeChainNeighbours.py';
 
-const chainColour = (id: (typeof CHAIN_PARTS)[number]['id']) =>
-  CHAIN_PARTS.find((part) => part.id === id)!.colour;
+const chainColour = (id: string) => CELL_ASSETS.chain.parts.find((part) => part.id === id)!.colour;
 
 /** NEIGHBOUR_PARTS — the neighbours file's parts, one per cell type over the four chains, each in
  * the chain's colour for that type, swatch and all, so a ghost's outline still tells what the cell
@@ -16,19 +15,19 @@ export const NEIGHBOUR_PARTS: readonly NeighbourPart[] = [
   {
     id: 'neighbourCones',
     node: 'neighbourCones',
-    colour: chainColour('chainConeFoot'),
+    colour: chainColour('pedicle'),
     tone: 'piece',
   },
   {
     id: 'neighbourBipolars',
     node: 'neighbourBipolars',
-    colour: chainColour('chainBipolar'),
+    colour: chainColour('bipolar'),
     tone: 'piece',
   },
   {
     id: 'neighbourGanglions',
     node: 'neighbourGanglions',
-    colour: chainColour('chainMembrane'),
+    colour: chainColour('membrane'),
     tone: 'piece',
   },
 ];

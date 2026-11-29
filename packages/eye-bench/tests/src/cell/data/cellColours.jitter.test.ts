@@ -51,12 +51,12 @@ const largestJitter = (hex: string): number => {
 // The parts that touch, as pairs of palette ids, and whether each side is toned (the nucleus is not).
 const TOUCHING: [string, string][] = [
   ['mitochondriaColour', 'denseBodiesColour'],
-  ['mitochondriaColour', 'nucleusColour'],
-  ['denseBodiesColour', 'nucleusColour'],
+  ['mitochondriaColour', 'envelopeColour'],
+  ['denseBodiesColour', 'envelopeColour'],
   ['bipolarColour', 'coneColour'],
   ['bipolarColour', 'dendritesColour'],
 ];
-const UNTONED = new Set(['nucleusColour']);
+const UNTONED = new Set(['envelopeColour']);
 
 it('keeps every tone under half the distance to the parts it touches', () => {
   for (const [first, second] of TOUCHING) {

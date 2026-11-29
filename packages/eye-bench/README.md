@@ -32,9 +32,7 @@ shell, RTK slices, sagas, props-only components under `containers/`.
 - The panel is generated from the parameter table, `src/params/data/eyeParams.constant.ts`: one row
   per control or readout (id, label, section, kind, range, default, unit, link key). The panel, the
   link, the defaults and the store all read it, so a new knob is one row plus the renderer reading its
-  id from `params.values`. Sections: Eye (pupil, labels), Model (one toggle per row of the renderer's
-  sub-layer table, `src/layers/eye/globe/data/eyeSubLayers.constant.ts`: `eyeball=0`, `muscles=0`, `retina=0`, `ciliary=0`, `iris=0`, `lens=0`, and `retinaLayers=1` for the OCT patch round the fovea, which the renderer draws anyway once the camera is inside the globe (the toggle forces it on from outside, for cut views); the inner parts are
-  plain two-sided colours, seen only through a cut), Cut (one plane: `cut=x|y|z`, `cutmm=<mm from the eye centre>`,
+  id from `params.values`. Sections: Eye (pupil, labels), Model (the part tree, below), Cut (one plane: `cut=x|y|z`, `cutmm=<mm from the eye centre>`,
   `cutflip=1` keeps the other half, `cutedge=crisp|rounded|ghost` the edge: a knife edge, a rounded lip
   or a dithered fade past the plane; the shaders discard the removed half and draw the back faces
   as a dark inner wall, clear glass on the cornea), Lighting (the analytic windows or one of
@@ -43,6 +41,15 @@ shell, RTK slices, sagas, props-only components under `containers/`.
   and present passes where the device has `timestamp-query`, frame ms, fps, render size; and the
   app's bloom, `src/services/gpu/passes/encodeBloom.ts`, on the HDR scene before the tone map with
   the app's defaults: `bloom=0|1`, `bloomstr`, `bloomthr`).
+- The Model section is one part tree, `src/model/data/modelParts.constant.ts`: Eyeball, Muscles, Iris, Lens, Ciliary
+  body, then Retina with its Surface, Layers (OCT) and Cells; under Cells the Cone (Pedicle, Fibre, Cell body, Inner and
+  Outer segment), the Bipolar cell, the Ganglion cell (Membrane, "Dendrites, axon", Mitochondria, Dense bodies, and the
+  Nucleus: Envelope, Nucleolus, Chromatin) and Neighbours. Each row is a toggle whose link key is its id in lower case
+  (`eyeball=0`, `retinalayers=1`, `cells=1`, `pedicle=0`, `densebodies=0`); a row with rows under it is a fold with its
+  pill in the header, and while it is off nothing under it draws and its rows are greyed, keeping their own values. The
+  sidebar, the link, the eye's sub-layer switches, which cell file loads, each cell mesh, the chromatin, the neighbours,
+  the cell labels and the Ganglion cell site all read it. The cell scene shows the ganglion's subtree
+  (`BENCH_SCENES.cell.modelRoot`). The OCT patch still draws once the camera is inside the globe, whatever its row.
 - Labels: the app's MSDF label renderer draws the names (`src/anatomy/render/createAnatomyLabels.ts`);
   the leaders and dots are the bench's own small renderer. Parts and anchors are data in
   `src/anatomy/data/eyeParts.constant.ts`. With Cells on, and in the cell scene, the same layout names the cells and
@@ -50,7 +57,8 @@ shell, RTK slices, sagas, props-only components under `containers/`.
   (`buildCellLabelSet`), so a rebaked file needs no code change. A cell label shows while its part is on, its
   anchor is not cut away or behind an opaque part, and the thing spans `CELL_LABEL_MIN_SPAN_CSS_PX`; a part's
   label waits until its cell's body is in the frame and spans `CELL_PARTS_MIN_SPAN_CSS_PX`; none shows from under
-  the pigment epithelium.
+  the pigment epithelium. Inside the eye the text keeps off the disc round every drawn cell body on screen
+  (`cellBodyDiscOf`), and in the eye the Axon's dot sits only where the retina's window shows it from every side.
 - Scale bar: the app's `ScaleBar` and `computeScaleInfo`, measured at the orbit target (body arm)
   or the site (site arm), from tens of mm down to µm at the fovea (`src/utils/scale/scaleInfoOf.ts`).
 
@@ -66,13 +74,15 @@ synced, and a checkout without it shows "Cell data not present" in the view. Not
 - Units: the scene counts in µm round the nucleus centre (`src/scene/data/benchScenes.constant.ts`): the same camera rows, cut
   and view maths as the eye, read in the scene's unit (`dist=250` shows the axon and dendrites, `dist=0.4` one mitochondrion
   close), the scale bar in real metres, the Cut position labelled µm. The scene has no sites, so no band hand-over and no fly-to.
-- Parts and toggles (`src/cell/data/cellParts.constant.ts`): `membrane`, `dendrites`, `nucleus`, `nucleolus`, `mito`, `dense`
-  (link keys, all on by default). Eye-only rows (`scene: 'eye'` in the table) hide in the cell scene, and a section left empty goes.
+- Parts and toggles: the ganglion's subtree of the part tree, the same rows and keys as in the eye (`membrane`, `dendrites`,
+  `mitochondria`, `densebodies`, `nucleus`, `envelope`, `nucleolus`, `chromatin`). A cell file names only which GLB node holds
+  which row (`CELL_ASSETS`); a part's look is on its row. Rows of the eye alone hide here, and a section left empty goes.
 - Colours (`src/cell/data/cellColours.constant.ts`, the "tissue" palette): a swatch before a part's pill opens the system colour
   picker and recolours the part live; the reset beside it returns the default. One colour per row of that table, shared by the cell
-  scene, the chain and the neighbours' ghosts, the five cone parts on one swatch (the Cone foot row's), the chromatin's on the
-  Chromatin row. Link keys, hex without `#`, written only off the default: `membranecol`, `dendritescol`, `nucleuscol`,
-  `nucleoluscol`, `mitocol`, `densecol`, `bipolarcol`, `conecol`, `chromatincol` (`mitocol=3FA0E0`). The cell renderer reads
+  scene, the chain and the neighbours' ghosts; a cell mesh without its own takes its nearest parent row's, so the five cone parts
+  share the Cone row's swatch. Link keys, hex without `#`, written only off the default: `membranecol`, `dendritescol`,
+  `envelopecol`, `nucleoluscol`, `mitochondriacol`, `densebodiescol`, `bipolarcol`, `conecol`, `chromatincol`
+  (`mitochondriacol=3FA0E0`). The cell renderer reads
   each colour from a uniform slot it rewrites only on a change; the chromatin rebuilds its two pipelines.
 - Renderer (`src/cell/render/createCellRenderer.ts`): the eye's uniform struct, light (windows or environment) and tissue
   shading; its vertex stage (placement group, here the identity) and fragments are `src/services/gpu/shaders/eyeBench/cell/`.
@@ -115,12 +125,11 @@ Both scenes, no switch: what a part gets is a row field in its part table (`tone
 
 ## Cells in the eye
 
-The Model section's `Cells` row (`cells=1`, off by default) draws `public/data/eye/cells/ganglion-chain.glb`
+The Model section's `Cells` row (`cells=1`, under Retina, off by default) draws `public/data/eye/cells/ganglion-chain.glb`
 (`scripts/bakeGanglionChain.py`, local only like the cell: HFseg1 has no licence) in the eye scene: one cone, the bipolar cell
 it feeds and the ganglion cell that one feeds, at true size, the ganglion nucleus 0.5 mm from the fovea and 67 µm under the inner
-surface. The Cells fold toggles each part (`cmembrane`, `cdendrites`, `cnucleus`, `cnucleolus`, `cmito`, `cdense`, `cbipolar`,
-`cconefoot`); the "Cone, modelled" fold holds the cone's fibre, body and segments, which the EM data does not hold and the bake
-models (`cconefibre`, `cconebody`, `cinner`, `couter`). Off, the eye draws and moves exactly as without it.
+surface. Its rows are the part tree's Cone, Bipolar cell, Ganglion cell and Neighbours; the cone's fibre, cell body and
+segments are not in the EM data and the bake models them (their ⓘ says so). Off, the eye draws and moves exactly as without it.
 
 - Place: `src/cell/data/eyeFromCell.constant.ts`, a copy of the bake's `eyeFromCell` (a parity test checks it against the
   sidecar where the bake is present). The same renderer as the cell scene, with that map in its placement group.
@@ -146,20 +155,24 @@ models (`cconefibre`, `cconebody`, `cinner`, `couter`). Off, the eye draws and m
 - Fade-in: the chain comes in over `CELLS_FADE_BAND_MM` (the app's `FadeBand`, read by its `fadeBand`), none at the fovea's 2.8 mm arrival, whole
   by 2 mm from the nucleus (`chainRevealOf`); the window's reaches grow with it, so the cells are revealed by the opening, not
   blended. At 0 the chain, its window, neighbours, chromatin and labels are skipped: the frame is Cells off's, pixel for pixel.
-- Neighbours (`neighbours=1`, in the Cells fold, off by default): four more chains from the same data, two toward the
+- Neighbours (`neighbours=1`, under Cells, off by default): four more chains from the same data, two toward the
   pit and two away along the radial axis, so the chain is the middle of five (`public/data/eye/cells/ganglion-neighbours.glb`,
   `scripts/bakeChainNeighbours.py`, ~69k triangles with their modelled cones, outlines only, fetched the first time the row is on). Drawn as rim-only
   ghosts (`shaders/eyeBench/cell/ghostFragment.wesl`: clear head-on, outlined at the silhouette, no reflection) in the chain's
-  colour for each cell type (`NEIGHBOUR_PARTS` reads `CHAIN_PARTS`), six blended draws before the chain's own films. They lie
+  colour for each cell type (`NEIGHBOUR_PARTS` reads the chain's parts), six blended draws before the chain's own films. They lie
   within ~47 µm of the chain's path, inside the window, so it needs no change.
 
 ## Chromatin in the nucleus
 
-The Model section's `Chromatin` row (`chromatin=1`, off by default, both scenes) fills the ganglion nucleus with a generated
+The Model section's `Chromatin` row (`chromatin=1`, under Nucleus, off by default, both scenes) fills the ganglion nucleus with a generated
 1 µm cube of chromatin (`public/data/eye/cells/chromatin-cube.bin`, `scripts/bakeChromatinCube.py`): 72 630 nucleosomes, their
 linker DNA and the cohesin, CTCF and Pol II placed with them. Off, both scenes draw exactly as without it. On, the envelope is a
 film over its inner wall in a dark lime (standing for the chromatin deeper than is drawn), and the chromatin draws between the
 cell's opaque parts and its films (`src/chromatin/render/createChromatinRenderer.ts`, shaders `eyeBench/chromatin/`).
+In the eye it comes in over `CHROMATIN_FADE_BAND_MM` (the app's `FadeBand` through `chainRevealOf`): none from 40 µm off the
+nucleus, whole by 20 µm. Its items shrink in together (`ChromatinFrame.reveal`, opaque, no sorting) while the solid envelope
+fades over its film by the pass's blend constant; at 0 the chromatin is not planned or drawn and the frame is Chromatin off's,
+pixel for pixel. The cell scene shows it whole.
 
 - Repeat: the cube tiles the cell's µm lattice, each tile one of the 24 cube turns (never a mirror, which would wind the DNA the
   wrong way), picked by a hash of its corner; only tiles over the envelope exist, and items keep to it and out of the nucleolus by

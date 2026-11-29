@@ -72,7 +72,7 @@ it('plans and uploads only when the camera or the cut moves, and draws every fra
   const frame = (clip: Float32Array, cut: readonly [number, number, number, number] = NO_CUT) => {
     writes.mockClear();
     pass.drawIndexed.mockClear();
-    renderer.draw(pass as unknown as GPURenderPassEncoder, clip, cut, CHROMATIN_COLOUR);
+    renderer.draw(pass as unknown as GPURenderPassEncoder, clip, cut, CHROMATIN_COLOUR, 1);
     return { writes: writes.mock.calls.length, draws: pass.drawIndexed.mock.calls.length };
   };
   const first = frame(clipFrom(5));
