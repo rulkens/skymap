@@ -1,0 +1,12 @@
+{
+ "label": "OFF midget chain the bench shows since 2026-11-29 (FMB bipolar, 20 and 40 synapses)",
+ "chain": {
+  "cone": "504403158274415827",
+  "bipolar": "504403158270893700",
+  "ganglion": "504403158273476825"
+ },
+ "rings": [
+  {"name": "ring1", "distanceUm": [15, 30], "count": [7, 8], "ganglionLod": 0},
+  {"name": "ring2", "distanceUm": [45, 70], "count": [12, 16], "ganglionLod": 1}
+ ]
+}

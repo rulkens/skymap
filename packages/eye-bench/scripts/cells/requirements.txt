@@ -1,0 +1,8 @@
+# Every stage but mitoNet. Python 3.13. Recreate:
+#   python3 -m venv data/raw/eye/cells/_venv && data/raw/eye/cells/_venv/bin/pip install -r packages/eye-bench/scripts/cells/requirements.txt
+cloud-volume==12.16.2
+numpy==2.5.5
+pandas==3.1.1
+pyarrow==26.0.1
+scikit-image==0.26.0
+scipy==1.18.1

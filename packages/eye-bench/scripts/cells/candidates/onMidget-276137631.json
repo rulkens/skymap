@@ -1,0 +1,12 @@
+{
+ "label": "candidate A: ON midget chain with real chains all round (IMB bipolar, 21 and 50 synapses)",
+ "chain": {
+  "cone": "504403158271061960",
+  "bipolar": "504403158269953422",
+  "ganglion": "504403158276137631"
+ },
+ "rings": [
+  {"name": "ring1", "distanceUm": [15, 30], "count": [7, 8], "ganglionLod": 0},
+  {"name": "ring2", "distanceUm": [45, 70], "count": [12, 16], "ganglionLod": 1}
+ ]
+}
