@@ -53,11 +53,17 @@ function toR8(values: Float32Array): Uint8Array {
   return r8;
 }
 
-/** Null when buildRetinaOct.py has not run here (OCTA-500 is password-gated by its authors). */
-export async function bakeRetinaOct(): Promise<Record<string, Buffer> | null> {
+/** Throws when buildRetinaOct.py has not run here: the eye Layer's load needs `retina-oct.json`. */
+export async function bakeRetinaOct(): Promise<Record<string, Buffer>> {
   const dir = rawDataPath('eye.retinaOct');
   const derivedPath = join(dir, 'oct-10334.json');
-  if (!existsSync(derivedPath)) return null;
+  if (!existsSync(derivedPath)) {
+    throw new Error(
+      `bakeRetinaOct: no ${derivedPath}. The eye Layer cannot load without eye/retina-oct.json: ` +
+        'get OCTA-500 (password-gated by its authors, see data/raw/eye/README.md), then run ' +
+        '`python3 -I packages/eye-bench/scripts/buildRetinaOct.py`.',
+    );
+  }
   const derived = JSON.parse(readFileSync(derivedPath, 'utf8')) as RetinaOctDerived;
   const stem = join(dir, `oct-${derived.subject}`);
   const { pit } = (JSON.parse(readFileSync(rawDataPath('eye.retinaDisc'), 'utf8')) as RetinaSidecar)

@@ -396,7 +396,6 @@ unclear, and no entry here reads them as a licence.
   And the papers: "If you have used Gaia DR3 data in your research, please
   cite both the Gaia mission paper and the Gaia DR3 release paper", which
   are Prusti et al. 2016 and Vallenari et al. 2023.
-
 - **Upstream:** <https://gea.esac.esa.int/tap-server/tap/sync> (the Gaia
   archive's TAP service).
 - **Enters skymap:** `npm run fetch-gaia` → `data/raw/gaia/gaia_page_*.csv` →
@@ -1297,12 +1296,12 @@ Where the per-image record (`data/seeds/famous_curated_overrides.json`, and
 the `recipe.json` shipped beside each image) differs from what the source
 states. The record is a shipped file and was not edited:
 
-| image                        | the record says                                                                                           | the source says (read 2026-10-07)                                                                                                                                                                                                          |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `c29` NGC 5005               | `"license": "unknown"`                                                                                    | NOIRLab: CC BY 4.0 ("Unless specifically noted"; the page carries no note). Credit on the page: "KPNO/NOIRLab/NSF/AURA/Ray and Emily Magnani/Adam Block"                                                                                   |
-| `m88`                        | `"Public domain"`                                                                                         | NOIRLab: CC BY 4.0, no note on the page. Credit: "KPNO/NOIRLab/NSF/AURA/Jim Quinn/Adam Block"                                                                                                                                              |
-| `m91`                        | `"Public Domain"`                                                                                         | NOIRLab: CC BY 4.0, no note on the page. Credit: "NOIRLab/ NSF /AURA"                                                                                                                                                                      |
-| `m94`                        | `"CC 4.0"`                                                                                                | NOIRLab: CC BY 4.0, no note on the page. Credit: "Hillary Mathis, N.A.Sharp/NOIRLab/ NSF /AURA/"                                                                                                                                           |
+| image | the record says | the source says (read 2026-10-07) |
+| --- | --- | --- |
+| `c29` NGC 5005 | `"license": "unknown"` | NOIRLab: CC BY 4.0 ("Unless specifically noted"; the page carries no note). Credit on the page: "KPNO/NOIRLab/NSF/AURA/Ray and Emily Magnani/Adam Block" |
+| `m88` | `"Public domain"` | NOIRLab: CC BY 4.0, no note on the page. Credit: "KPNO/NOIRLab/NSF/AURA/Jim Quinn/Adam Block" |
+| `m91` | `"Public Domain"` | NOIRLab: CC BY 4.0, no note on the page. Credit: "NOIRLab/ NSF /AURA" |
+| `m94` | `"CC 4.0"` | NOIRLab: CC BY 4.0, no note on the page. Credit: "Hillary Mathis, N.A.Sharp/NOIRLab/ NSF /AURA/" |
 | `c17` NGC 147, `c18` NGC 185 | `"license": "unknown"`, author "Digital Sky Survey" / "Digitized Sky Survey 2", taken from theskylive.com | Not opened (HTTP 403). If they are DSS frames, the terms are those of the Digitized Sky Survey (see entry: dss): copyrighted, free for non-profit use, commercial use "prohibited without written permission from the copyright holder(s)" |
 
 Each of the four NOIRLab pages also says: "Crediting this image with the full
@@ -1333,7 +1332,7 @@ paying a fee."
   `data/raw/famous/wikipedia_famous_cache.json` → `public/images/famous/` and
   `famous_galaxies_meta.json`; descriptions also sit in
   `data/seeds/famous_galaxies.seed.json`. Streams: `npm run
-build-stellar-streams` → `data/raw/streams/wikipedia_streams_cache.json` →
+  build-stellar-streams` → `data/raw/streams/wikipedia_streams_cache.json` →
   `stellar_streams_meta.json`.
 - **Modified:** Images resized and faded at the edge; text taken as is.
 - **Checked:** 2026-10-07: <https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use>,
@@ -1410,7 +1409,7 @@ build-stellar-streams` → `data/raw/streams/wikipedia_streams_cache.json` →
   by above use policy, contact archive@stsci.edu." The holders are Caltech, the Anglo-Australian
   Observatory Board, the UK SERC/PPARC (now STFC) and AURA, by plate. The CDS
   tile set names `hips_license = ODbL-1.0` and `obs_copyright = Digitized Sky
-Survey - STScI/NASA, Colored & Healpixed by CDS`.
+  Survey - STScI/NASA, Colored & Healpixed by CDS`.
 - **Use:** Ask the holder
 - **Attribution:** "Investigators using these scans are requested to include
   these acknowledgments in any publications as appropriate." The text,
@@ -2169,7 +2168,7 @@ bake credits "HiRISE: NASA/JPL/University of Arizona".
   were fetched (`data/raw/hirise/*/README.md`).
 - **Use:** Free, no credit asked
 - **Attribution:** None required by CC0. Ours: "HiRISE: NASA/JPL/University of
-  Arizona; DTEEC\_…, USGS Astrogeology (CC0)."
+  Arizona; DTEEC_…, USGS Astrogeology (CC0)."
 - **Upstream:** `https://astrogeo-ard.s3-us-west-2.amazonaws.com/mars/mro/hirise/controlled/dtm/`
 - **Enters skymap:** fetched by hand → `marsSurfaceBake.ts`.
 - **Modified:** Yes. Re-tiled; the grey orthophotos are coloured from Viking.
@@ -2581,14 +2580,49 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
   derivative under it, and the citation wording. Owner ruling needed before
   `public/data/eye/` is synced to R2.
 
+### BodyParts3D (the eye model's muscle and nerve paths)
+
+<!-- attribution: id=bodyparts3d -->
+
+- **What:** The centre lines, widths and thicknesses of the six extraocular
+  muscles and the optic nerve, measured on BodyParts3D 4.0's right-eye meshes
+  (one adult male) and scaled to the eye model's globe; `whole_eye.py` sweeps
+  the model's muscles and nerve along them. No mesh geometry is copied.
+- **By:** Database Center for Life Science (DBCLS), formerly the Life Science
+  Integrated Database Center.
+- **Licence:** CC BY-SA 2.1 Japan, as `data/raw/eye/reference/README.md`
+  records it; each downloaded OBJ's header links the licence page. The
+  `README_e.html` of the same 4.0 download names CC BY 4.0 instead, with the
+  credit "BodyParts3D, © The Database Center for Life Science licensed under
+  CC Attribution 4.0 International".
+- **Use:** Share-alike
+- **Attribution:** "BodyParts3D, Copyright 2008 Life Science Integrated
+  Database Center licensed by CC Display-Inheritance 2.1 Japan", as the
+  reference README records it.
+- **Upstream:** <https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/>
+- **Enters skymap:** measured by hand into
+  `data/raw/eye/reference/muscle-measurements.json` →
+  `packages/eye-bench/scripts/blender/whole_eye.py` →
+  `data/raw/eye/rloct/whole-eye-de98-shell.glb` → `npm run build-eye` →
+  `public/data/eye/whole-eye.glb` (the muscle and nerve nodes).
+- **Modified:** Yes. Reduced to measured centre lines and sections, scaled to
+  another globe, the rectus insertions moved back to the spiral of Tillaux.
+- **Checked:** 2026-11-29: the reference README and the download's
+  `README_e.html`; the licence page
+  (<https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html>) not opened.
+- **Not verified:** which of the two licences governs, and whether
+  measurements taken from the meshes are an adaptation under either. Owner
+  ruling needed before `public/data/eye/` is synced to R2.
+
 ### Eye photographs (iris and sclera maps)
 
 <!-- attribution: id=eye-photos; keys=eye.irisRelief,eye.scleraDisc,eye.nerveSheath,eye.nerveSheathChart -->
 
 - **What:** The iris polar map is derived from the Wikimedia Commons
-  photograph `Iris_16032014.jpg`; the sclera map is grown from the photographs
-  `Beccas_Oga.JPG` and `Right_upper_lacrimal_punctum.jpg` (both in
-  `data/raw/eye/sclera/`).
+  photograph `Iris_16032014.jpg`. The sclera and nerve sheath maps are grown
+  from a fixed seed, with no image input; the photographs `Beccas_Oga.JPG`
+  and `Right_upper_lacrimal_punctum.jpg` (both in `data/raw/eye/sclera/`)
+  were looked at as references for the vessels, and no pixel of them is used.
 - **By:** The iris photograph: uploaded by Mattis2412, EXIF names Mathias
   Appel; the author is unconfirmed. The two sclera photographs: not recorded.
 - **Licence:** The iris photograph: CC BY-SA 3.0, per the research notes
@@ -2603,9 +2637,9 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
 - **Enters skymap:** `packages/eye-bench/scripts/deriveIrisRelief.py` and
   `packages/eye-bench/scripts/growScleraVessels.py` → `data/raw/eye/` →
   `npm run build-eye` → `public/data/eye/{iris-polar-relief,sclera-disc}.png`; the optic nerve sheath map
-  (`nerve_sheath.png` + chart JSON) is the sclera map re-encoded by the same script.
-- **Modified:** Yes. Unwrapped to a polar strip, filled, relief derived; the
-  sclera map grown and vessel-textured.
+  (`nerve_sheath.png` + chart JSON) is grown by the same script, in the sclera map's encoding.
+- **Modified:** Yes. Unwrapped to a polar strip, filled, relief derived. The
+  sclera maps are not modified photographs: they are generated.
 - **Checked:** 2026-11-28: the research notes only; no Commons page opened.
 - **Not verified:** the iris author and licence on Commons; the origin and
   licence of both sclera photographs. Owner ruling needed before
@@ -2630,7 +2664,7 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
 - **Attribution:** To be ruled by the owner; the scripts README asks for the
   credit "HRF database, FAU Erlangen-Nürnberg" wherever the map ships.
 - **Upstream:** HRF image database, FAU Erlangen-Nürnberg (the download page
-  is in `data/raw/eye/retina/src/hrf/SOURCE.md`); OCTA-500 (link to be added).
+  is in `data/raw/eye/retina/src/hrf/README.md`); OCTA-500 (link to be added).
 - **Enters skymap:** `packages/eye-bench/scripts/buildRetinaMap.py` →
   `data/raw/eye/retina/` → `npm run build-eye` →
   `public/data/eye/{retina-material,retina-relief}.png` +
@@ -2824,7 +2858,6 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
   "License Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported
   License"; the hashes, `hash12` among them, are in the tab headed by the MIT
   notice.
-
 - **Use:** Free with credit
 - **Attribution:** The licence asks that "The above copyright notice and this
   permission notice shall be included in all copies or substantial portions
@@ -2988,7 +3021,8 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
   2012- Matplotlib Development Team; All Rights Reserved" are retained in
   matplotlib alone or in any derivative version". Kenneth Moreland's page
   states no licence for the colour table. skymap's `coolwarm` anchors are not
-  matplotlib's numbers: matplotlib's table runs (59, 76, 192) → (221, 221, 221) → (180, 4, 38), ours (20, 60, 180) → (245, 245, 240) → (180, 30, 30).
+  matplotlib's numbers: matplotlib's table runs (59, 76, 192) → (221, 221,
+  221) → (180, 4, 38), ours (20, 60, 180) → (245, 245, 240) → (180, 30, 30).
 - **Use:** Free with credit; No licence stated
 - **Attribution:** None required for the CC0 maps. For matplotlib's own
   material, the licence and notice quoted under Licence.
@@ -3320,8 +3354,8 @@ and where they come from".
     collections is prohibited without written permission from the copyright
     holder(s)."
   - 3D models: per model, as the entries under "3D models" state.
-    No picture that shows stars, 2MRS, GLADE or Milliquas points can therefore
-    be offered for unrestricted reuse, and the website offers none.
+  No picture that shows stars, 2MRS, GLADE or Milliquas points can therefore
+  be offered for unrestricted reuse, and the website offers none.
 - **Use:** Per item; Non-commercial only
 - **Attribution:** "skymap / Alexander Rulkens", followed by the credit of
   each source in the frame as its entry words it.

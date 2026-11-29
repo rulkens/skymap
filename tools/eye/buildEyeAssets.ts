@@ -10,11 +10,11 @@
  *   eye/tissue-map.png         lossless re-encode, all four channels data, verified bit-exact
  *   eye/muscle-detail.png      same
  *   eye/fovea-detail.png       same
- *   eye/retina-oct*            the OCT's layer depths, flattened volume mips and sidecar (bakeRetinaOct)
+ *   eye/retina-oct*            the OCT's layer depths, volume mips, flow and sidecar (bakeRetinaOct; required)
  *   eye/env/environments.json  the bake's index, plus per-environment cube/meta/preview
  *
- * Re-runnable: it only adds or replaces files under `eye/`. Run `build-data-manifest`
- * after (the npm script does) to hash them.
+ * Re-runnable: it only adds or replaces files under `eye/`. `build-data-manifest` (the npm
+ * script's tail) hashes them only once the eye ships: see the switch in tools/deploy/r2/dataFamilies.ts.
  */
 import {
   copyFileSync,
@@ -70,13 +70,7 @@ export async function buildEyeAssets(dataDir: string): Promise<void> {
   write(outDir, 'tissue-map.png', await encodeRgbaPngLossless(rawDataPath('eye.tissueMap')));
   write(outDir, 'muscle-detail.png', await encodeRgbaPngLossless(rawDataPath('eye.muscleDetail')));
   write(outDir, 'fovea-detail.png', await encodeRgbaPngLossless(rawDataPath('eye.foveaDetail')));
-  const oct = await bakeRetinaOct();
-  if (oct) for (const [name, bytes] of Object.entries(oct)) write(outDir, name, bytes);
-  else
-    process.stderr.write(
-      'buildEyeAssets: no OCT in data/raw/eye/octa500/derived, skipping retina-oct ' +
-        '(run packages/eye-bench/scripts/buildRetinaOct.py).\n',
-    );
+  for (const [name, bytes] of Object.entries(await bakeRetinaOct())) write(outDir, name, bytes);
 
   const envDir = rawDataPath('eye.env');
   const environments = readEyeEnvironmentIndex(envDir);

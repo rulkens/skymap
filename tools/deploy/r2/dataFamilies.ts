@@ -138,49 +138,8 @@ export const DATA_FAMILIES: readonly DataFamily[] = [
     transport: 'wrangler',
     gzipOnWire: false,
   },
-  // The eye's bake (tools/eye/buildEyeAssets.ts): fixed logical names under eye/ and eye/env/.
-  {
-    label: 'eye-model',
-    dir: 'eye',
-    fileName: /^whole-eye\.glb$/,
-    transport: 'wrangler',
-    // Measured (gzip -6, 2026-11-28): 5.3 → 2.8 MB.
-    gzipOnWire: true,
-  },
-  {
-    label: 'eye-map',
-    dir: 'eye',
-    fileName:
-      /^(?:iris-polar-relief|sclera-disc|nerve-sheath|retina-material|retina-relief|retina-oct-flow|tissue-map)\.png$/,
-    transport: 'wrangler',
-    // PNG: already deflated.
-    gzipOnWire: false,
-  },
-  {
-    // The retina maps' decode constants, written beside them.
-    label: 'eye-map-sidecar',
-    dir: 'eye',
-    fileName: /^(?:retina-material|retina-oct|nerve-sheath)\.json$/,
-    transport: 'wrangler',
-    // A few kB at most.
-    gzipOnWire: false,
-  },
-  {
-    // The retina's OCT (bakeRetinaOct.ts): uint16 boundary depths, and three mips of the volume per format.
-    label: 'eye-oct',
-    dir: 'eye',
-    fileName: /^retina-oct(?:-layers\.r16|\.(?:astc6|bc4|r8)\.L[0-2]\.bin)$/,
-    transport: 'wrangler',
-    // Measured (gzip -6, 2026-11-28): layers 1.11 → 0.54 MB; L0 astc6 6.4 → 5.0, bc4 7.2 → 4.9, r8 14.4 → 4.0 MB.
-    gzipOnWire: true,
-  },
-  {
-    // `.cube.f16` is a float16 mip chain per environment; `.json` is each sidecar and the `environments` index.
-    label: 'eye-environment',
-    dir: 'eye/env',
-    fileName: /^[a-z0-9_-]+\.(?:cube\.f16|json|preview\.png)$/,
-    transport: 'wrangler',
-    // Measured (gzip -6, 2026-11-28): cube 4.19 → 2.6 MB; the small preview PNGs gain nothing and lose nothing.
-    gzipOnWire: true,
-  },
+  // SWITCH: the eye stays off R2 until the owner rules the licences ATTRIBUTIONS.md leaves open
+  // (OCTA-500, the HRF fundus photo, the sclera photos, the CC BY-NC OCT fit). A file no row
+  // claims is neither hashed nor uploaded, and dataUrl passes its name through. Shipping the eye
+  // is this one line, `...EYE_DATA_FAMILIES,` (./eyeDataFamilies), plus the test that pins it off.
 ];
