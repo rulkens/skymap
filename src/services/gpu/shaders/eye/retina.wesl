@@ -15,6 +15,7 @@ import package::eye::oraSerrata::ORA_ALBEDO;
 import package::eye::sclera::scleraSampler;
 import package::lib::analyticSphere::UvGradients;
 import package::lib::math::PI;
+import package::lib::math::fadeBand;
 
 @group(0) @binding(7) var retinaMaterialMap: texture_2d<f32>;
 @group(0) @binding(8) var retinaReliefMap: texture_2d<f32>;
@@ -75,8 +76,9 @@ const MIP_SIGMA_TEXELS: f32 = 0.5;
 const FOVEA_EDGE_MM = vec2<f32>(0.45, 1.38);
 // The net fades in as the footprint (|fwidth|, about 1.5 px) falls from 12 to 4 um, a capillary
 // from under a pixel wide to about two, so far out it never shimmers; and as the camera comes
-// within 8 to 3 mm, where the scan's 2.8 mm fill most of the view, so its edge never reads as a
-// patch on the wider fundus. Both ramps are wide: wheeling in shows no step.
+// within 8 to 3 mm (`EYE_CAPILLARY_NEAR_FADE_BAND_MM`, a FadeBand; parity test), where the scan's
+// 2.8 mm fill most of the view, so its edge never reads as a patch on the wider fundus. Both ramps
+// are wide: wheeling in shows no step.
 const CAPILLARY_FADE_UM = vec2<f32>(4.0, 12.0);
 const CAPILLARY_NEAR_MM = vec2<f32>(3.0, 8.0);
 // A third of the footprint is about half a pixel: the tube widens by that, its blood kept.
@@ -152,7 +154,7 @@ fn foveaCapillaries(point: vec3<f32>, chart: RetinaChart, footprintMm: f32) -> v
   let footprintUm = footprintMm * UM_PER_MM;
   let offPitMm = chart.psi * length(point - vec3<f32>(0.0, 0.0, CENTRE_Z_MM));
   let weight = (1.0 - smoothstep(CAPILLARY_FADE_UM.x, CAPILLARY_FADE_UM.y, footprintUm))
-    * (1.0 - smoothstep(CAPILLARY_NEAR_MM.x, CAPILLARY_NEAR_MM.y, length(point - eye.cameraPosMm)))
+    * fadeBand(CAPILLARY_NEAR_MM, length(point - eye.cameraPosMm))
     * (1.0 - smoothstep(FOVEA_EDGE_MM.x, FOVEA_EDGE_MM.y, offPitMm));
   if (weight <= 0.0) {
     return vec3<f32>(1.0);

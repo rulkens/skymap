@@ -8,6 +8,7 @@ import package::eye::io::eye;
 import package::eye::light::EYE_CENTRE_MM;
 import package::eye::light::diffuseIrradiance;
 import package::lib::math::PI;
+import package::lib::math::fadeBand;
 
 // The ghost keeps a share falling linearly past the plane, no blending or sorting: thresholds from
 // the blue-noise mask's slice 0 (r8 ranks: exact shares); no temporal accumulation, so no cycling.
@@ -20,13 +21,12 @@ const DITHER_SCALE: f32 = 52.9829189;
 // Linear albedo of the walls a cut opens: a dark, warm pigment, like the choroid behind the
 // retina; any darker and the bowl's curvature no longer reads under the studio light.
 const INNER_WALL_ALBEDO = vec3<f32>(0.15, 0.09, 0.075);
-// A clear surface fades out over this range of its distance from the camera, mm: gone before the
-// bench's 0.05 mm near plane would cut it, and its reflection and shading with it.
-const NEAR_FADE_MM = vec2<f32>(0.1, 0.6);
+// A clear surface's band on its distance from the camera (`EYE_NEAR_FADE_BAND_MM`, parity test).
+const NEAR_FADE_BAND_MM = vec2<f32>(0.6, 0.1);
 
 // 1 beyond the fade, 0 at the camera; the same either way through, so wheeling in and out mirror.
 fn nearPresence(pointMm: vec3<f32>) -> f32 {
-  return smoothstep(NEAR_FADE_MM.x, NEAR_FADE_MM.y, distance(pointMm, eye.cameraPosMm));
+  return fadeBand(NEAR_FADE_BAND_MM, distance(pointMm, eye.cameraPosMm));
 }
 
 // `fragPx` is the fragment's pixel position (`@builtin(position).xy`): the dither cell.

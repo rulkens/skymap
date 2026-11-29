@@ -4,8 +4,8 @@
 // the eye).
 
 import package::eye::io::eye;
-import package::eye::optics::IRIS_MEAN_Z;
 import package::lib::math::PI;
+import package::lib::math::fadeBand;
 import package::lib::util::raySphere;
 
 // An upright rectangle facing the eye centre, its frame spelled out so no fragment rebuilds it.
@@ -110,10 +110,11 @@ const SCLERA_RELIEF_SHADING = RELIEF_TRUNK_MM / (RELIEF_TRUNK_MM + SCLERA_DIFFUS
 
 // The inside light: a lamp the camera carries once it is inside the eye, as a fundus camera's
 // ring light or an endoilluminator, since the room reaches the fundus only through the pupil. It
-// fades in as the camera's z passes from the cornea's back to the pupil, and only within the globe:
-// outside it is exactly zero.
-const CORNEA_BACK_Z_MM: f32 = -0.5;
-const INSIDE_GLOBE_FADE_MM: f32 = 1.0;
+// fades in as the camera's z passes from the cornea's back to the pupil (`EYE_INSIDE_Z_FADE_BAND_MM`),
+// and only within the globe's last mm (`EYE_INSIDE_GLOBE_FADE_BAND_MM`, from the eye centre):
+// outside it is exactly zero. FadeBands, pinned by eyeFadeBands.parity.test.ts.
+const INSIDE_Z_FADE_BAND_MM = vec2<f32>(-4.05, -0.5);
+const INSIDE_GLOBE_FADE_BAND_MM = vec2<f32>(11.1, 12.1);
 // Irradiance where the view's centre meets the fundus, white like a fundus camera's flash [M]. It
 // is held there at any distance (an auto-exposing fundus camera): plain inverse square would blow
 // the fovea out at 2 mm and leave it dim from mid-vitreous.
@@ -372,9 +373,8 @@ fn splitIrradiance(point: vec3<f32>, normal: vec3<f32>, wrap: vec3<f32>) -> Irra
 // How far the camera is inside the eye, 0 to 1 (the inside light's fade).
 fn insideShare() -> f32 {
   let camera = eye.cameraPosMm;
-  let passage = 1.0 - smoothstep(IRIS_MEAN_Z, CORNEA_BACK_Z_MM, camera.z);
-  let globe = 1.0 - smoothstep(GLOBE_RADIUS_MM - INSIDE_GLOBE_FADE_MM, GLOBE_RADIUS_MM, distance(camera, EYE_CENTRE_MM));
-  return passage * globe;
+  return fadeBand(INSIDE_Z_FADE_BAND_MM, camera.z)
+    * fadeBand(INSIDE_GLOBE_FADE_BAND_MM, distance(camera, EYE_CENTRE_MM));
 }
 
 // The inside light's irradiance on a unit normal at `point`: a soft cone round the view axis from

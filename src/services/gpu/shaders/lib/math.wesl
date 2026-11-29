@@ -97,6 +97,18 @@ fn sabs(value: f32, knee: f32) -> f32 {
   return select(parabola, absValue, absValue >= knee);
 }
 
+// ── fadeBand ─────────────────────────────────────────────────────────
+//
+// The shader twin of 'src/utils/math/fadeBand.ts': 'band' is a FadeBand as
+// (fullAt, goneAt), the direction read off the edges' order. A band's numbers
+// live in TS; a shader's copy is pinned to them by a parity test
+// (e.g. tests/services/gpu/shaders/eyeFadeBands.parity.test.ts).
+
+fn fadeBand(band: vec2<f32>, value: f32) -> f32 {
+  let ramp = smoothstep(min(band.x, band.y), max(band.x, band.y), value);
+  return select(1.0 - ramp, ramp, band.x > band.y);
+}
+
 // ── toPolar / toRect ─────────────────────────────────────────────────
 //
 // Cartesian (x, y) ↔ polar (r, θ). For procedural passes that
