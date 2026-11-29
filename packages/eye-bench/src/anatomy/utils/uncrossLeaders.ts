@@ -13,23 +13,24 @@ const cross = (
 
 /**
  * Which anchor each slot of a column leads to, so that no two leaders cross where that can be
- * helped: start from the order given and swap any two slots whose leaders cross, which shortens
- * both and so ends. `slotYs[i]` and `edgeX` place slot i's leader start; the result lists, per
- * slot, the index into `anchors`.
+ * helped: start from the order given and swap any two slots whose leaders cross. `startOf(slot,
+ * anchor)` places the leader's start for that anchor's label in that slot. The result lists, per
+ * slot, the index into `anchors`; the passes are bounded, as a swap may not shorten both leaders
+ * once starts differ per label.
  */
 export function uncrossLeaders(
   anchors: readonly (readonly [number, number])[],
-  slotYs: readonly number[],
-  edgeX: number,
+  startOf: (slot: number, anchor: number) => readonly [number, number],
 ): number[] {
   const assigned = anchors.map((_, i) => i);
-  const start = (slot: number): [number, number] => [edgeX, slotYs[slot]!];
   for (let pass = 0; pass < anchors.length * anchors.length; pass++) {
     let swapped = false;
     for (let i = 0; i < assigned.length; i++) {
       for (let j = i + 1; j < assigned.length; j++) {
-        if (cross(start(i), anchors[assigned[i]!]!, start(j), anchors[assigned[j]!]!)) {
-          [assigned[i], assigned[j]] = [assigned[j]!, assigned[i]!];
+        const a = assigned[i]!;
+        const b = assigned[j]!;
+        if (cross(startOf(i, a), anchors[a]!, startOf(j, b), anchors[b]!)) {
+          [assigned[i], assigned[j]] = [b, a];
           swapped = true;
         }
       }

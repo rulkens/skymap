@@ -1,7 +1,16 @@
 /** A label hides with its sub-layer, with the half of the eye the cut removes, and where the eye hides its anchor. */
 import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '../../../../shared/src/@types/math/Vec3';
+import type { EyeOpenings } from '../../../@types/pick/EyeOpenings';
+import { retinaWallFrame } from '../../../../../src/layers/eye/globe/utils/retinaOct/retinaWallFrame';
+import {
+  OPTIC_DISC_PHI_DEG,
+  OPTIC_DISC_PSI_DEG,
+} from '../../../src/anatomy/data/anatomy.constants';
 import { isPartShown } from '../../../src/anatomy/utils/isPartShown';
+import { labelOpeningsOf } from '../../../src/anatomy/utils/labelOpeningsOf';
+
+const DEG = Math.PI / 180;
 
 const ALL = { muscles: true, retina: true } as never;
 const NO_MUSCLES = { muscles: false, retina: true } as never;
@@ -31,5 +40,31 @@ describe('isPartShown', () => {
     const cut = { ...NO_CUT, clipPlane: [-1, 0, 0, 5] as const };
     expect(isPartShown(ALL, 'retina', [-4, 0, -12.25], [0, 0, -14], cut)).toBe(true);
     expect(isPartShown(ALL, 'retina', [-6, 0, -12.25], [0, 0, -14], cut)).toBe(false);
+  });
+});
+
+describe('isPartShown with the label openings', () => {
+  const margin = { centreRadiusMm: 2.25, centreZMm: -4.4, tubeRadiusMm: 0.25 };
+  const FOVEA: Vec3 = [0, 0, -23];
+  const DISC = retinaWallFrame(OPTIC_DISC_PSI_DEG * DEG, OPTIC_DISC_PHI_DEG * DEG).pointMm;
+  const FRONT: Vec3 = [0, 0, 60];
+  const shown = (
+    at: Readonly<Vec3>,
+    camera: Vec3,
+    clipPlane: EyeOpenings['clipPlane'] = NO_CUT.clipPlane,
+  ): boolean =>
+    isPartShown(ALL, 'retina', at, camera, labelOpeningsOf(margin, 2, clipPlane, camera, SHELL));
+
+  it('names nothing seen only through the pupil from outside the globe', () => {
+    expect(shown(FOVEA, FRONT)).toBe(false);
+    expect(shown(DISC, FRONT)).toBe(false);
+  });
+
+  it('names the fovea and the disc through a cut that removes the camera side, and from inside', () => {
+    const frontCut = [0, 0, 1, -10] as const;
+    expect(shown(FOVEA, FRONT, frontCut)).toBe(true);
+    expect(shown(DISC, FRONT, frontCut)).toBe(true);
+    expect(shown(FOVEA, [0, 0, -20])).toBe(true);
+    expect(shown(DISC, [0, 0, -20])).toBe(true);
   });
 });

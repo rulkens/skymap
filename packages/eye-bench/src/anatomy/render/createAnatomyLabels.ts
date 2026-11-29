@@ -27,7 +27,8 @@ import type { AnatomyFrame } from '../../../@types/anatomy/AnatomyFrame';
 import type { AnatomyLabels } from '../../../@types/anatomy/AnatomyLabels';
 import type { EyeAnchor } from '../../../@types/anatomy/EyeAnchor';
 import type { LabelState } from '../../../@types/anatomy/LabelState';
-import type { EyeOpenings } from '../../../@types/pick/EyeOpenings';
+import type { LayoutAnchor } from '../../../@types/anatomy/LayoutAnchor';
+import type { LayoutInput } from '../../../@types/anatomy/LayoutInput';
 import { BENCH_FOV_Y_DEG, EYE_CENTRE_MM } from '../../data/eyeBench.constants';
 import { EYE_PARTS } from '../data/eyeParts.constant';
 import {
@@ -45,15 +46,16 @@ import { apparentThroughCornea } from '../utils/apparentThroughCornea';
 import { cutFaceOutlinePx } from '../utils/cutFaceOutlinePx';
 import { facingAlpha } from '../utils/facingAlpha';
 import { isPartShown } from '../utils/isPartShown';
+import { labelOpeningsOf } from '../utils/labelOpeningsOf';
+import { labelsToSnap } from '../utils/labelsToSnap';
 import { layoutLabels } from '../utils/layoutLabels';
+import { leaderStartPx } from '../utils/leaderStartPx';
 import { projectToPx } from '../utils/projectToPx';
 import { sightShellRadii } from '../../utils/pick/sightShellRadii';
 import { createLeaderRenderer } from './createLeaderRenderer';
 
 const STYLE = 'galaxyGroup';
 const NO_CUT = [0, 0, 0, 0] as const;
-/** A point in the middle of the eye's front: labels split into columns about its screen x. */
-const SPLIT_POINT_MM = [0, 0, -3] as const;
 const DEG = Math.PI / 180;
 
 export function createAnatomyLabels(
@@ -96,8 +98,10 @@ export function createAnatomyLabels(
   const leaders = createLeaderRenderer(ctx.device, targetFormat, parts.length);
   const shellRadiiMm = sightShellRadii(frame.geometry.sclera);
   const states = new Map<string, LabelState>();
-  let anchors: EyeAnchor[] = [];
+  let anchors: (readonly EyeAnchor[])[] = [];
   let anchorsPupilMm = Number.NaN;
+  let visible: (readonly LayoutAnchor[])[] = [];
+  let visibleKey: number[] = [];
   let lastNowMs = Number.NaN;
   let projection: OutputProjection | null = null;
 
@@ -105,7 +109,7 @@ export function createAnatomyLabels(
     update(view, pupilRadiusMm, canvas, nowMs, flags) {
       const { width, height, pxScale } = canvas;
       if (pupilRadiusMm !== anchorsPupilMm) {
-        anchors = parts.map((part) => part.anchor(frame, pupilRadiusMm));
+        anchors = parts.map((part) => part.anchors(frame, pupilRadiusMm));
         anchorsPupilMm = pupilRadiusMm;
       }
       const dt = Number.isNaN(lastNowMs) ? 1e6 : Math.min(250, nowMs - lastNowMs);
@@ -119,77 +123,90 @@ export function createAnatomyLabels(
         width / 2,
         height / 2,
       ];
-      const splitXPx =
-        projectToPx(view.viewProj, SPLIT_POINT_MM, width, height)?.[0] ?? centrePx[0];
       const focalPx = height / 2 / Math.tan((BENCH_FOV_Y_DEG * DEG) / 2);
       const range = Math.hypot(
         view.cameraPosMm[0] - EYE_CENTRE_MM[0],
         view.cameraPosMm[1] - EYE_CENTRE_MM[1],
         view.cameraPosMm[2] - EYE_CENTRE_MM[2],
       );
+      // From inside, the eye fills the view: no outline to keep text off, so text sits by its dot.
       const silhouetteRadiusPx =
         range > SILHOUETTE_RADIUS_MM
           ? (focalPx * SILHOUETTE_RADIUS_MM) / Math.sqrt(range ** 2 - SILHOUETTE_RADIUS_MM ** 2)
-          : width;
+          : 0;
 
-      const openings: EyeOpenings = {
-        shellRadiiMm,
-        pupilZMm: frame.geometry.irisMargin.centreZMm,
+      const openings = labelOpeningsOf(
+        frame.geometry.irisMargin,
         pupilRadiusMm,
-        clipPlane: flags.clipPlane ?? NO_CUT,
-      };
-      const anchorsPx = anchors.map((anchor) =>
-        projectToPx(
+        flags.clipPlane ?? NO_CUT,
+        view.cameraPosMm,
+        shellRadiiMm,
+      );
+      const leaderGapPx = LEADER_TEXT_GAP_CSS_PX * pxScale;
+      // A leader ends on a dot on screen: a candidate edge-on, behind the camera, out of the frame
+      // or hidden is none. The sight lines are most of the frame's label cost, so a still pose reuses them.
+      const poseKey = [
+        ...view.viewProj,
+        ...view.cameraPosMm,
+        pupilRadiusMm,
+        width,
+        height,
+        ...openings.clipPlane,
+        ...parts.map((part) => (flags.subLayers[part.subLayer] ? 1 : 0)),
+      ];
+      if (poseKey.length !== visibleKey.length || poseKey.some((v, k) => v !== visibleKey[k])) {
+        visibleKey = poseKey;
+        visible = parts.map((part, i) =>
+          anchors[i]!.flatMap((anchor, index): LayoutAnchor[] => {
+            const facing = facingAlpha(anchor.at, anchor.normal, view.cameraPosMm);
+            if (facing === 0) return [];
+            const seenAt = anchor.behindCornea
+              ? apparentThroughCornea(view.cameraPosMm, anchor.at)
+              : anchor.at;
+            const px = projectToPx(view.viewProj, seenAt, width, height);
+            if (px == null || px[0] < 0 || px[0] > width || px[1] < 0 || px[1] > height) return [];
+            const shown = isPartShown(
+              flags.subLayers,
+              part.subLayer,
+              anchor.at,
+              view.cameraPosMm,
+              openings,
+            );
+            return shown ? [{ index, px, facing }] : [];
+          }),
+        );
+      }
+      // A part with no candidate is not laid out.
+      const inputs: LayoutInput[] = parts.flatMap((part, i) => {
+        const state = states.get(part.id);
+        return visible[i]!.length === 0
+          ? []
+          : [
+              {
+                id: part.id,
+                anchors: visible[i]!,
+                widthPx: widthsAtlasPx[i]! * atlasToPx,
+                previous:
+                  state === undefined ? null : { side: state.side, anchorIndex: state.anchorIndex },
+              },
+            ];
+      });
+      const layoutFrame = {
+        sizePx: [width, height] as const,
+        centrePx,
+        silhouetteRadiusPx,
+        lineHeightPx: textPx,
+        padPx: LABEL_PAD_CSS_PX * pxScale,
+        leaderGapPx,
+        cutFacePx: cutFaceOutlinePx(
           view.viewProj,
-          anchor.behindCornea ? apparentThroughCornea(view.cameraPosMm, anchor.at) : anchor.at,
+          openings.clipPlane,
+          view.cameraPosMm,
           width,
           height,
         ),
-      );
-      // A label leads to a dot on screen: an anchor behind the camera or out of the frame has none.
-      const isShown = parts.map((part, i) => {
-        const px = anchorsPx[i];
-        const inFrame = px != null && px[0] >= 0 && px[0] <= width && px[1] >= 0 && px[1] <= height;
-        const { at } = anchors[i]!;
-        return (
-          inFrame && isPartShown(flags.subLayers, part.subLayer, at, view.cameraPosMm, openings)
-        );
-      });
-      const targets = parts.flatMap((part, i) => {
-        const anchor = anchors[i]!;
-        return isShown[i]
-          ? [
-              {
-                id: part.id,
-                px: anchorsPx[i]!,
-                alpha: facingAlpha(anchor.at, anchor.normal, view.cameraPosMm),
-              },
-            ]
-          : [];
-      });
-      const placed = layoutLabels(
-        targets.map((target) => ({
-          id: target.id,
-          anchorPx: target.px,
-          widthPx: widthsAtlasPx[parts.findIndex((part) => part.id === target.id)]! * atlasToPx,
-          previousSide: states.get(target.id)?.side ?? null,
-        })),
-        {
-          sizePx: [width, height],
-          centrePx,
-          splitXPx,
-          silhouetteRadiusPx,
-          lineHeightPx: textPx,
-          padPx: LABEL_PAD_CSS_PX * pxScale,
-          cutFacePx: cutFaceOutlinePx(
-            view.viewProj,
-            openings.clipPlane,
-            view.cameraPosMm,
-            width,
-            height,
-          ),
-        },
-      );
+      };
+      const placed = layoutLabels(inputs, layoutFrame);
 
       projection = {
         kind: 'pinhole',
@@ -208,12 +225,15 @@ export function createAnatomyLabels(
         textPx;
       const leaderRows: number[][] = [];
 
-      placed.forEach((slot) => {
-        const target = targets.find((candidate) => candidate.id === slot.id)!;
+      const placedInputs = placed.map((slot) => inputs.find((input) => input.id === slot.id)!);
+      const eased = placed.map((slot, k) => {
+        const input = placedInputs[k]!;
+        const facing = input.anchors.find((anchor) => anchor.index === slot.anchorIndex)!.facing;
         let state = states.get(slot.id);
         if (state === undefined) {
           state = {
             side: slot.side,
+            anchorIndex: slot.anchorIndex,
             leftPx: slot.leftPx,
             yPx: slot.yPx,
             alpha: 0,
@@ -221,10 +241,21 @@ export function createAnatomyLabels(
           states.set(slot.id, state);
         }
         state.side = slot.side;
+        state.anchorIndex = slot.anchorIndex;
         state.leftPx += (slot.leftPx - state.leftPx) * easeK;
         state.yPx += (slot.yPx - state.yPx) * easeK;
-        state.alpha += (target.alpha - state.alpha) * fadeK;
+        state.alpha += (facing - state.alpha) * fadeK;
+        return state;
+      });
+      const widthsPx = placedInputs.map((input) => input.widthPx);
+      for (const k of labelsToSnap(eased, placed, widthsPx, textPx)) {
+        eased[k]!.leftPx = placed[k]!.leftPx;
+        eased[k]!.yPx = placed[k]!.yPx;
+      }
 
+      placed.forEach((slot, k) => {
+        const state = eased[k]!;
+        const input = placedInputs[k]!;
         const partIndex = parts.findIndex((part) => part.id === slot.id);
         const recordX = state.leftPx - inkLeftAtlasPx[partIndex]! * atlasToPx;
         const base = partIndex * LABEL_RECORD_WORDS;
@@ -234,16 +265,12 @@ export function createAnatomyLabels(
         records.f32[base + W.alpha] = state.alpha;
 
         if (state.alpha > 0.01) {
-          const gap = LEADER_TEXT_GAP_CSS_PX * pxScale;
-          const textEnd =
-            state.side === 'left'
-              ? state.leftPx + widthsAtlasPx[partIndex]! * atlasToPx + gap
-              : state.leftPx - gap;
+          const start = leaderStartPx(state, input.widthPx, slot.anchorPx, layoutFrame);
           leaderRows.push([
-            textEnd,
-            state.yPx,
-            target.px[0],
-            target.px[1],
+            start[0],
+            start[1],
+            slot.anchorPx[0],
+            slot.anchorPx[1],
             LABEL_COLOR[0],
             LABEL_COLOR[1],
             LABEL_COLOR[2],
@@ -251,9 +278,10 @@ export function createAnatomyLabels(
           ]);
         }
       });
-      // A part that is off, cut away, hidden or out of the frame is not laid out: hide it and forget its easing.
+      // A part not placed (off, cut away, hidden, out of the frame, or no room) is hidden and its easing forgotten.
+      const placedIds = new Set(placed.map((slot) => slot.id));
       parts.forEach((part, i) => {
-        if (isShown[i]) return;
+        if (placedIds.has(part.id)) return;
         states.delete(part.id);
         records.f32[i * LABEL_RECORD_WORDS + W.alpha] = 0;
       });

@@ -1,13 +1,14 @@
-/** The screen the layout fills: the eye's silhouette to stay outside of, and the text's height. */
+/** The screen the layout fills: the eye's silhouette to keep text off, and the text's height. */
 export type LayoutFrame = {
   readonly sizePx: readonly [number, number];
   readonly centrePx: readonly [number, number];
-  /** Anchors left of this x go to the left column and the rest to the right: the front of the eye, so a leader seldom crosses the iris. */
-  readonly splitXPx: number;
+  /** 0 when the camera is inside the eye, which then fills the view. */
   readonly silhouetteRadiusPx: number;
   readonly lineHeightPx: number;
-  /** Kept between the silhouette and a column, and between the frame's edge and a label. */
+  /** Kept between the silhouette and a text, an anchor and its text, and the frame's edge and a text. */
   readonly padPx: number;
+  /** Between a text's edge and the start of its leader. */
+  readonly leaderGapPx: number;
   /** The cut face as the camera sees it, a convex outline in px; null when no cut face is in view. */
   readonly cutFacePx: readonly (readonly [number, number])[] | null;
 };

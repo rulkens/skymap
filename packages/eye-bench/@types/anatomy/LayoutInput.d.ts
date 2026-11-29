@@ -1,10 +1,12 @@
 import type { LabelSide } from './LabelSide';
+import type { LayoutAnchor } from './LayoutAnchor';
 
-/** One label as the layout sees it: where its anchor lands in px and how wide its text is. */
+/** One label as the layout sees it: where its candidate anchors land and how wide its text is. */
 export type LayoutInput = {
   readonly id: string;
-  readonly anchorPx: readonly [number, number];
+  /** At least one. */
+  readonly anchors: readonly LayoutAnchor[];
   readonly widthPx: number;
-  /** The side it stood on last frame; keeps a label from flipping on a small swing. */
-  readonly previousSide: LabelSide | null;
+  /** Its side and anchor last frame; keeps a label from flipping on a small swing. */
+  readonly previous: { readonly side: LabelSide; readonly anchorIndex: number } | null;
 };

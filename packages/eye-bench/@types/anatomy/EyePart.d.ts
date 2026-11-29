@@ -9,5 +9,7 @@ export type EyePart = {
   readonly name: string;
   /** The sub-layer the part belongs to: its label shows only while that sub-layer is drawn. */
   readonly subLayer: EyeSubLayerId;
-  readonly anchor: (frame: AnatomyFrame, pupilRadiusMm: number) => EyeAnchor;
+  /** Where its leader may end, at least one: points spread over an area part's surface, or along
+   * a ring part's own line; a part that names one exact place has one. The layout picks per frame. */
+  readonly anchors: (frame: AnatomyFrame, pupilRadiusMm: number) => readonly EyeAnchor[];
 };

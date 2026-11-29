@@ -19,6 +19,7 @@ import { directionFromPolar } from '../utils/directionFromPolar';
 import { irisFrontZ } from '../utils/irisFrontZ';
 import { surfacePointAt } from '../utils/surfacePointAt';
 import { surfacePointNearCentroid } from '../utils/surfacePointNearCentroid';
+import { surfacePointsAlong } from '../utils/surfacePointsAlong';
 import { surfacePointToward } from '../utils/surfacePointToward';
 
 const DEG = Math.PI / 180;
@@ -27,6 +28,12 @@ const AXIS: Vec3 = [0, 0, 1];
 const COLLARETTE_REST_MM = 3.5;
 /** The iris's own surface and the rest of the front half lie above this z, mm. */
 const FRONT_Z_MM = -6;
+/** Slices along a muscle or the nerve, two anchors each. */
+const TUBE_BANDS = 3;
+
+/** `count` anchors evenly round the optical axis, `at` given each one's azimuth in degrees. */
+const ring = (count: number, at: (azimuthDeg: number) => EyeAnchor): EyeAnchor[] =>
+  Array.from({ length: count }, (_, k) => at((360 * k) / count));
 
 /** A point on the iris's tissue that sat `restRadiusMm` out at the rest pupil: dilation moves it to
  * the radius the renderer's remap gives, and the front profile is read at the rest radius it carries. */
@@ -53,12 +60,12 @@ const onIris = (
 const onSclera = (frame: AnatomyFrame, direction: Vec3): EyeAnchor =>
   surfacePointToward(frame.geometry.sclera, EYE_CENTRE_MM, direction);
 
-/** A muscle, the trochlea or the annulus, anchored at the mesh point nearest its GLB node's centroid
- * (the belly's, where the node has one: the pale tendon would pull it toward the globe). */
-const onNode = (frame: AnatomyFrame, subLayer: EyeSubLayerId, node: string): EyeAnchor => {
+/** A GLB node's own surfaces, or only its belly where it has one: the pale tendon would pull an
+ * anchor toward the globe. */
+const nodeSurfaces = (frame: AnatomyFrame, subLayer: EyeSubLayerId, node: string) => {
   const own = frame.geometry.surfaces[subLayer].filter((surface) => surface.node === node);
   const belly = own.filter((surface) => surface.material === EYE_MUSCLE_BELLY_MATERIAL);
-  return surfacePointNearCentroid(belly.length > 0 ? belly : own);
+  return belly.length > 0 ? belly : own;
 };
 
 /** A point on the model's smooth retina; its inward normal is the side a viewer sees it from. */
@@ -67,111 +74,131 @@ const onRetinaWall = (wall: EyeRetinaWallFrame): EyeAnchor => ({
   normal: wall.inward,
 });
 
-/** A part per GLB node of the muscles sub-layer. */
+/** A muscle: anchors along its belly. */
 const musclePart = (id: string, name: string, node: string): EyePart => ({
   id,
   name,
   subLayer: 'muscles',
-  anchor: (frame) => onNode(frame, 'muscles', node),
+  anchors: (frame) =>
+    surfacePointsAlong(nodeSurfaces(frame, 'muscles', node), EYE_CENTRE_MM, TUBE_BANDS),
+});
+
+/** The trochlea or the annulus: small, so one anchor at the mesh point nearest its centroid. */
+const nodePart = (id: string, name: string, node: string): EyePart => ({
+  id,
+  name,
+  subLayer: 'muscles',
+  anchors: (frame) => [surfacePointNearCentroid(nodeSurfaces(frame, 'muscles', node))],
 });
 
 /**
  * EYE_PARTS — the parts the bench names, in the order they are laid out; the one place to add one
  * (the interior parts come later). An anchor is a 3D point in eye mm taken from the loaded model,
- * or from a fit of it, so a label follows the camera; the pupil's follow the pupil slider.
+ * or from a fit of it, so a label follows the camera; the pupil's follow the pupil slider. An area
+ * part spreads its candidates over its surface, a ring part along its ring; the iris-margin ones
+ * sit at the rim's front, so the plane `labelOpeningsOf` closes the pupil with does not hide them.
  */
 export const EYE_PARTS: readonly EyePart[] = [
   {
     id: 'cornea',
     name: 'Cornea',
     subLayer: 'eyeball',
-    anchor: (frame) => surfacePointAt(frame.geometry.cornea, 3, 100 * DEG, FRONT_Z_MM),
+    anchors: (frame) => [
+      ...ring(6, (az) => surfacePointAt(frame.geometry.cornea, 3, az * DEG, FRONT_Z_MM)),
+      surfacePointAt(frame.geometry.cornea, 0.5, 0, FRONT_Z_MM),
+    ],
   },
   {
     id: 'limbus',
     name: 'Limbus',
     subLayer: 'eyeball',
-    anchor: (frame) => surfacePointAt(frame.geometry.cornea, 6.4, -5 * DEG, FRONT_Z_MM),
+    anchors: (frame) =>
+      ring(8, (az) => surfacePointAt(frame.geometry.cornea, 6.4, az * DEG, FRONT_Z_MM)),
   },
   {
     id: 'sclera',
     name: 'Sclera',
     subLayer: 'eyeball',
-    anchor: (frame) => onSclera(frame, directionFromPolar(58 * DEG, -40 * DEG)),
+    anchors: (frame) => ring(8, (az) => onSclera(frame, directionFromPolar(60 * DEG, az * DEG))),
   },
   {
     id: 'vessels',
     name: 'Conjunctival vessels',
     subLayer: 'eyeball',
-    anchor: (frame) =>
+    // One: the found vessel's own place; a spread of sclera points would mostly miss a vessel.
+    anchors: (frame) => [
       onSclera(frame, frame.vesselDirection ?? directionFromPolar(50 * DEG, 25 * DEG)),
+    ],
   },
   {
     id: 'iris',
     name: 'Iris',
     subLayer: 'iris',
-    anchor: (frame, pupilMm) =>
-      onIris(frame, pupilMm, 0.5 * (PUPIL_RADIUS_REST_MM + frame.geometry.irisRootRadiusMm), -65),
+    anchors: (frame, pupilMm) =>
+      ring(8, (az) =>
+        onIris(frame, pupilMm, 0.5 * (PUPIL_RADIUS_REST_MM + frame.geometry.irisRootRadiusMm), az),
+      ),
   },
   {
     id: 'collarette',
     name: 'Collarette',
     subLayer: 'iris',
-    anchor: (frame, pupilMm) => onIris(frame, pupilMm, COLLARETTE_REST_MM, 55),
+    anchors: (frame, pupilMm) => ring(8, (az) => onIris(frame, pupilMm, COLLARETTE_REST_MM, az)),
   },
   {
     id: 'pupil',
     name: 'Pupil',
     subLayer: 'iris',
-    anchor: (frame) => ({
-      at: [0, 0, frame.geometry.irisMargin.centreZMm],
-      normal: AXIS,
-      behindCornea: true,
-    }),
+    anchors: (frame) => {
+      const { centreZMm, tubeRadiusMm } = frame.geometry.irisMargin;
+      return [{ at: [0, 0, centreZMm + tubeRadiusMm], normal: AXIS, behindCornea: true }];
+    },
   },
   {
     id: 'pupillaryMargin',
     name: 'Pupillary margin',
     subLayer: 'iris',
-    anchor: (frame, pupilMm) => {
-      const rimMm = pupilRemap(pupilMm, frame.geometry.irisRootRadiusMm).pupilRadiusMm;
-      return {
-        at: [
-          -rimMm * Math.cos(20 * DEG),
-          -rimMm * Math.sin(20 * DEG),
-          frame.geometry.irisMargin.centreZMm,
-        ],
+    anchors: (frame, pupilMm) => {
+      const { centreZMm, tubeRadiusMm } = frame.geometry.irisMargin;
+      const rMm = pupilRemap(pupilMm, frame.geometry.irisRootRadiusMm).pupilRadiusMm + tubeRadiusMm;
+      return ring(8, (az) => ({
+        at: [rMm * Math.cos(az * DEG), rMm * Math.sin(az * DEG), centreZMm + tubeRadiusMm],
         normal: AXIS,
         behindCornea: true,
-      };
+      }));
     },
   },
   {
     id: 'anteriorChamber',
     name: 'Anterior chamber',
     subLayer: 'eyeball',
-    anchor: (frame, pupilMm) => {
-      const cornea = surfacePointAt(frame.geometry.cornea, 3.5, 150 * DEG, FRONT_Z_MM);
-      const iris = onIris(frame, pupilMm, COLLARETTE_REST_MM, 150);
-      return {
-        at: [iris.at[0], iris.at[1], 0.5 * (cornea.at[2] + iris.at[2])],
-        normal: AXIS,
-        behindCornea: true,
-      };
-    },
+    anchors: (frame, pupilMm) =>
+      ring(6, (az) => {
+        const cornea = surfacePointAt(frame.geometry.cornea, 3.5, az * DEG, FRONT_Z_MM);
+        const iris = onIris(frame, pupilMm, COLLARETTE_REST_MM, az);
+        return {
+          at: [iris.at[0], iris.at[1], 0.5 * (cornea.at[2] + iris.at[2])],
+          normal: AXIS,
+          behindCornea: true,
+        };
+      }),
   },
   {
     id: 'lens',
     name: 'Lens',
     subLayer: 'lens',
-    anchor: (frame) => {
+    anchors: (frame) => {
       const { centreZMm, radiusMm } = frame.geometry.lensFront;
-      const r = 1.1;
-      return {
-        at: [0, -r, centreZMm + Math.sqrt(radiusMm ** 2 - r ** 2)],
+      const onFront = (r: number, az: number): EyeAnchor => ({
+        at: [
+          r * Math.cos(az * DEG),
+          r * Math.sin(az * DEG),
+          centreZMm + Math.sqrt(radiusMm ** 2 - r ** 2),
+        ],
         normal: AXIS,
         behindCornea: true,
-      };
+      });
+      return [...ring(6, (az) => onFront(1.1, az)), onFront(0, 0)];
     },
   },
   musclePart('medialRectus', 'Medial rectus', EYE_GLB_NODES.muscles[0]),
@@ -180,46 +207,55 @@ export const EYE_PARTS: readonly EyePart[] = [
   musclePart('inferiorRectus', 'Inferior rectus', EYE_GLB_NODES.muscles[3]),
   musclePart('superiorOblique', 'Superior oblique', EYE_GLB_NODES.muscles[4]),
   musclePart('inferiorOblique', 'Inferior oblique', EYE_GLB_NODES.muscles[5]),
-  musclePart('trochlea', 'Trochlea', EYE_GLB_NODES.trochlea),
-  musclePart('annulus', 'Annulus of Zinn', EYE_GLB_NODES.annulus),
+  nodePart('trochlea', 'Trochlea', EYE_GLB_NODES.trochlea),
+  nodePart('annulus', 'Annulus of Zinn', EYE_GLB_NODES.annulus),
   {
     id: 'retina',
     name: 'Retina',
     subLayer: 'retina',
-    anchor: (frame) =>
-      surfacePointToward(
-        frame.geometry.surfaces.retina[0]!,
-        EYE_CENTRE_MM,
-        directionFromPolar(150 * DEG, -60 * DEG),
+    anchors: (frame) =>
+      ring(8, (az) =>
+        surfacePointToward(
+          frame.geometry.surfaces.retina[0]!,
+          EYE_CENTRE_MM,
+          directionFromPolar(130 * DEG, az * DEG),
+        ),
       ),
   },
   {
     id: 'fovea',
     name: 'Fovea',
     subLayer: 'retina',
-    anchor: () => onRetinaWall(EYE_FOVEA_PIT),
+    anchors: () => [onRetinaWall(EYE_FOVEA_PIT)],
   },
   {
     id: 'opticDisc',
     name: 'Optic disc',
     subLayer: 'retina',
-    anchor: () => onRetinaWall(retinaWallFrame(OPTIC_DISC_PSI_DEG * DEG, OPTIC_DISC_PHI_DEG * DEG)),
+    anchors: () => [
+      onRetinaWall(retinaWallFrame(OPTIC_DISC_PSI_DEG * DEG, OPTIC_DISC_PHI_DEG * DEG)),
+    ],
   },
   {
     id: 'ciliaryBody',
     name: 'Ciliary body',
     subLayer: 'ciliary',
-    anchor: (frame) =>
-      surfacePointToward(
-        frame.geometry.surfaces.ciliary[0]!,
-        EYE_CENTRE_MM,
-        directionFromPolar(75 * DEG, 130 * DEG),
+    anchors: (frame) =>
+      ring(8, (az) =>
+        surfacePointToward(
+          frame.geometry.surfaces.ciliary[0]!,
+          EYE_CENTRE_MM,
+          directionFromPolar(75 * DEG, az * DEG),
+        ),
       ),
   },
   {
     id: 'opticNerve',
     name: 'Optic nerve',
     subLayer: 'eyeball',
-    anchor: (frame) => onSclera(frame, directionFromPolar(172 * DEG, 0)),
+    anchors: (frame) =>
+      frame.geometry.opticNerve.length > 0
+        ? surfacePointsAlong(frame.geometry.opticNerve, EYE_CENTRE_MM, TUBE_BANDS)
+        : [onSclera(frame, directionFromPolar(172 * DEG, 0))],
   },
 ];

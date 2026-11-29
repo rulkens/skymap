@@ -1,69 +1,34 @@
-/** The label layout's promises: columns outside the eye, no overlap, inside the frame, no flip on a small swing. */
+/** The label layout's promises: the shortest leader that crosses no text, texts clear of the eye and inside the frame, no flip on a small swing. */
 import { describe, expect, it } from 'vitest';
+import type { LabelSide } from '../../../@types/anatomy/LabelSide';
 import type { LayoutFrame } from '../../../@types/anatomy/LayoutFrame';
 import type { LayoutInput } from '../../../@types/anatomy/LayoutInput';
+import type { LayoutResult } from '../../../@types/anatomy/LayoutResult';
 import { LABEL_LINE_GAP } from '../../../src/anatomy/data/anatomy.constants';
 import { layoutLabels } from '../../../src/anatomy/utils/layoutLabels';
+import { leaderStartPx } from '../../../src/anatomy/utils/leaderStartPx';
 import { vesselDirectionFromPixels } from '../../../src/anatomy/utils/vesselDirectionFromPixels';
 
 const FRAME: LayoutFrame = {
   sizePx: [1600, 900],
   centrePx: [800, 450],
-  splitXPx: 800,
   silhouetteRadiusPx: 250,
   lineHeightPx: 22,
   padPx: 28,
+  leaderGapPx: 8,
   cutFacePx: null,
 };
 const input = (
   id: string,
   x: number,
   y: number,
-  side: 'left' | 'right' | null = null,
+  side: LabelSide | null = null,
+  widthPx = 120,
 ): LayoutInput => ({
   id,
-  anchorPx: [x, y],
-  widthPx: 120,
-  previousSide: side,
-});
-
-describe('layoutLabels', () => {
-  const anchors = Array.from({ length: 10 }, (_, i) =>
-    input(`p${i}`, 700 + (i % 3) * 60, 420 + i * 4),
-  );
-  const placed = layoutLabels(anchors, FRAME);
-
-  it('places every label, outside the silhouette and inside the frame', () => {
-    expect(placed).toHaveLength(10);
-    for (const slot of placed) {
-      const right = slot.leftPx + 120;
-      if (slot.side === 'left') expect(right).toBeLessThanOrEqual(800 - 250 - 28 + 1e-6);
-      else expect(slot.leftPx).toBeGreaterThanOrEqual(800 + 250 + 28 - 1e-6);
-      expect(slot.leftPx).toBeGreaterThanOrEqual(28);
-      expect(right).toBeLessThanOrEqual(1600 - 28);
-      expect(slot.yPx).toBeGreaterThanOrEqual(28 + 11 - 1e-6);
-      expect(slot.yPx).toBeLessThanOrEqual(900 - 28 - 11 + 1e-6);
-    }
-  });
-
-  it('keeps labels of one column a line apart', () => {
-    for (const side of ['left', 'right']) {
-      const ys = placed
-        .filter((s) => s.side === side)
-        .map((s) => s.yPx)
-        .sort((a, b) => a - b);
-      for (let i = 1; i < ys.length; i++) {
-        expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(22 * LABEL_LINE_GAP - 1e-6);
-      }
-    }
-  });
-
-  it('keeps a label on its side across a small swing of its anchor over the centre', () => {
-    const slot = layoutLabels([input('a', 810, 450, 'left')], FRAME)[0]!;
-    expect(slot.side).toBe('left');
-    expect(layoutLabels([input('a', 810, 450, null)], FRAME)[0]!.side).toBe('right');
-    expect(layoutLabels([input('a', 1000, 450, 'left')], FRAME)[0]!.side).toBe('right');
-  });
+  anchors: [{ index: 0, px: [x, y], facing: 1 }],
+  widthPx,
+  previous: side === null ? null : { side, anchorIndex: 0 },
 });
 
 /** Whether the segment a–b meets the rectangle (Liang–Barsky clip). */
@@ -89,27 +54,98 @@ const segmentHitsRect = (
   return enter < leave;
 };
 
-/** Every leader, from a pixel off its text's inner edge to its anchor, misses every text box. */
-const expectLeadersClear = (inputs: readonly LayoutInput[]): void => {
-  const placed = layoutLabels(inputs, FRAME);
-  const half = FRAME.lineHeightPx / 2;
-  const boxes = placed.map((slot) => {
-    const width = inputs.find((each) => each.id === slot.id)!.widthPx;
-    return [slot.leftPx, slot.yPx - half, slot.leftPx + width, slot.yPx + half] as const;
-  });
-  placed.forEach((slot, i) => {
-    const start: [number, number] = [
-      slot.side === 'left' ? boxes[i]![2] + 1 : boxes[i]![0] - 1,
-      slot.yPx,
-    ];
-    const anchor = inputs.find((each) => each.id === slot.id)!.anchorPx;
-    for (const box of boxes) expect(segmentHitsRect(start, anchor, box), slot.id).toBe(false);
+/** Every text inside the frame, and every leader, from its start to its anchor, misses every text. */
+const expectLayoutClear = (inputs: readonly LayoutInput[], frame = FRAME): void => {
+  const placed = layoutLabels(inputs, frame);
+  const half = frame.lineHeightPx / 2;
+  const inputOf = (id: string): LayoutInput => inputs.find((each) => each.id === id)!;
+  const boxes = placed.map(
+    (slot) =>
+      [
+        slot.leftPx,
+        slot.yPx - half,
+        slot.leftPx + inputOf(slot.id).widthPx,
+        slot.yPx + half,
+      ] as const,
+  );
+  for (const [left, top, right, bottom] of boxes) {
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(right).toBeLessThanOrEqual(frame.sizePx[0]);
+    expect(bottom).toBeLessThanOrEqual(frame.sizePx[1]);
+  }
+  placed.forEach((slot) => {
+    const start = leaderStartPx(slot, inputOf(slot.id).widthPx, slot.anchorPx, frame);
+    for (const box of boxes)
+      expect(segmentHitsRect(start, slot.anchorPx, box), slot.id).toBe(false);
   });
 };
 
+describe('layoutLabels', () => {
+  const anchors = Array.from({ length: 10 }, (_, i) =>
+    input(`p${i}`, 700 + (i % 3) * 60, 420 + i * 4),
+  );
+  const placed = layoutLabels(anchors, FRAME);
+
+  it('places every label clear of the silhouette and inside the frame', () => {
+    expect(placed).toHaveLength(10);
+    for (const slot of placed) {
+      const [left, top, right, bottom] = [
+        slot.leftPx,
+        slot.yPx - 11,
+        slot.leftPx + 120,
+        slot.yPx + 11,
+      ];
+      const nearX = Math.min(Math.max(800, left), right);
+      const nearY = Math.min(Math.max(450, top), bottom);
+      expect(Math.hypot(nearX - 800, nearY - 450)).toBeGreaterThanOrEqual(250 - 1e-6);
+    }
+    expectLayoutClear(anchors);
+  });
+
+  it('keeps labels of one side a line apart', () => {
+    for (const side of ['left', 'right']) {
+      const ys = placed
+        .filter((s) => s.side === side)
+        .map((s) => s.yPx)
+        .sort((a, b) => a - b);
+      for (let i = 1; i < ys.length; i++) {
+        expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(22 * LABEL_LINE_GAP - 1e-6);
+      }
+    }
+  });
+
+  it('keeps a label on its side across a small swing of its anchor over the centre', () => {
+    expect(layoutLabels([input('a', 810, 450, 'left')], FRAME)[0]!.side).toBe('left');
+    expect(layoutLabels([input('a', 810, 450, null)], FRAME)[0]!.side).toBe('right');
+    expect(layoutLabels([input('a', 1000, 450, 'left')], FRAME)[0]!.side).toBe('right');
+  });
+});
+
 describe('layoutLabels leaders', () => {
-  it('keeps a leader off the text when its anchor lies past the column (a muscle out to the side)', () => {
-    expectLeadersClear([
+  it('takes the side with the shorter leader when both are free', () => {
+    expect(layoutLabels([input('a', 900, 450)], FRAME)[0]!.side).toBe('right');
+    expect(layoutLabels([input('a', 700, 450)], FRAME)[0]!.side).toBe('left');
+  });
+
+  it('sets a text right by its dot when the eye fills the view (no silhouette)', () => {
+    const slot = layoutLabels([input('fovea', 800, 450)], { ...FRAME, silhouetteRadiusPx: 0 })[0]!;
+    const start = leaderStartPx(slot, 120, slot.anchorPx, FRAME);
+    expect(Math.hypot(start[0] - 800, start[1] - 450)).toBeCloseTo(FRAME.padPx - FRAME.leaderGapPx);
+  });
+
+  it('keeps a label beside a far-out anchor on its near side, whatever the other texts', () => {
+    const placedHere = layoutLabels(
+      [input('medialRectus', 1400, 300, null, 140), input('vessels', 900, 450, null, 300)],
+      FRAME,
+    );
+    const medial = placedHere.find((slot) => slot.id === 'medialRectus')!;
+    expect(medial.side).toBe('right');
+    expect(medial.leftPx).toBeCloseTo(1400 + 28);
+  });
+
+  it('keeps leaders off texts with anchors past the eye on both sides', () => {
+    expectLayoutClear([
       input('belly', 1300, 300),
       input('farBelly', 1420, 330),
       input('front', 900, 400),
@@ -117,32 +153,59 @@ describe('layoutLabels leaders', () => {
       input('pupil', 700, 450),
       input('leftBelly', 200, 420),
       input('leftTendon', 380, 600),
+      input('edge', 20, 180, null, 160),
     ]);
   });
 
-  it('keeps every leader off every text, wherever a label fits beside its anchor', () => {
+  it('keeps every leader off every text and every text in the frame, anchors anywhere', () => {
     let seed = 7;
     const next = (): number => {
       seed = (seed * 1103515245 + 12345) % 2147483648;
       return seed / 2147483648;
     };
     for (let round = 0; round < 40; round++) {
-      expectLeadersClear(
+      expectLayoutClear(
         Array.from({ length: 12 }, (_, i) =>
-          input(`p${i}`, 176 + next() * 1248, 40 + next() * 820),
+          input(`p${i}`, 10 + next() * 1580, 10 + next() * 880, null, 80 + next() * 160),
         ),
       );
     }
   });
 
   it('moves a label off a side its text no longer fits on once, not back and forth', () => {
-    let side: 'left' | 'right' | null = 'right';
+    let side: LabelSide | null = 'right';
     const sides: string[] = [];
     for (const x of [1420, 1424, 1426, 1430, 1426, 1423, 1420, 1426]) {
       side = layoutLabels([input('a', x, 450, side)], FRAME)[0]!.side;
       sides.push(side);
     }
     expect(sides.filter((each, i) => i > 0 && each !== sides[i - 1])).toHaveLength(1);
+  });
+
+  it('keeps its anchor while two candidates trade the lead by a few px', () => {
+    let previous: LayoutInput['previous'] = null;
+    const chosen: number[] = [];
+    for (const s of [3, -3, 2, -2, 3, -3, 1, -1]) {
+      const slot: LayoutResult = layoutLabels(
+        [
+          {
+            id: 'a',
+            anchors: [
+              { index: 0, px: [1000 + s, 400], facing: 1 },
+              { index: 1, px: [1000 - s, 500], facing: 1 },
+            ],
+            widthPx: 120,
+            previous,
+          },
+        ],
+        FRAME,
+      )[0]!;
+      previous = { side: slot.side, anchorIndex: slot.anchorIndex };
+      chosen.push(slot.anchorIndex);
+    }
+    expect(chosen.filter((each, i) => i > 0 && each !== chosen[i - 1]).length).toBeLessThanOrEqual(
+      1,
+    );
   });
 });
 
