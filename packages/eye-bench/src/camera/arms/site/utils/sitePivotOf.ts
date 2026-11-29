@@ -1,7 +1,8 @@
 /**
  * Where a pan has carried the turntable's pivot: along the site's ground, as a turn of the whole
- * site frame about the bowl's centre, so the bowl stays tangent at the pivot and every floor holds
- * there unchanged; on flat ground (no bowl) the turn's limit, a slide. The ENU turns WITH the point,
+ * site frame about the bowl's centre, so the bowl stays tangent at the ground over the pivot (the
+ * pivot `depthM` under it, `s` its arc at that depth) and every floor holds there unchanged; on flat
+ * ground (no bowl) the turn's limit, a slide. The ENU turns WITH the point,
  * never re-derived from the new normal: at a polar site (the fovea's +z) that is degenerate.
  */
 
@@ -19,7 +20,7 @@ export function sitePivotOf(site: SiteFrame, panM: Readonly<Vec2> | undefined): 
   if (panM === undefined || s === 0) return { pointRootM: site.pointRootM, frame };
   const { east, north, localUp: up } = frame;
   const o = [0, 1, 2].map((i) => (panM[0] * east[i]! + panM[1] * north[i]!) / s) as Vec3;
-  const theta = s / (site.bowlRadiusM ?? Infinity);
+  const theta = s / ((site.bowlRadiusM ?? Infinity) + (site.depthM ?? 0));
   const [c, sn] = [Math.cos(theta), Math.sin(theta)];
   // o → c·o + s·up and up → c·up − s·o, the axis o × up fixed.
   const turned = (v: Readonly<Vec3>): Vec3 => {

@@ -18,11 +18,15 @@ shell, RTK slices, sagas, props-only components under `containers/`.
   arm orbits the eye (the keys above); the site arm is a turntable round a site, `site=fovea&heading=<°>&elev=<°>&range=<mm>`,
   plus `pe`, `pn` for a pan (mm east and north across the retina; a right drag slides it, up to the
   row's 3 mm, and the retina follows the pointer).
-  A double-click on the fovea, or the Fovea button, focuses it and flies in: an orbit to straight
-  above it, then a dolly down the optical axis through the pupil; the site arm takes over by the
-  app's band test. A double-click elsewhere on the eye flies back out the same way, and so does the
-  wheel: from about 4 mm out the turntable eases onto the optical axis, upright and unpanned, and at
-  13 mm the body arm takes over with the eye focused. Sites are rows of
+  The fovea's turntable pivots on the ganglion cell's nucleus, 0.5 mm temporal of the pit and
+  67 µm under the retina's surface (its label and double-click stay on the pit); its way in runs
+  parallel to the optical axis through the nucleus. A double-click on the fovea, or the Fovea
+  button, flies in: an orbit to straight above the nucleus, then a dolly down the way in through
+  the pupil; the site arm takes over by the app's band test. The wheel from the whole eye slides
+  the view sideways onto the way in by 13 mm. A double-click elsewhere on the eye flies back out
+  the same way, and so does the wheel: from about 4 mm out the turntable eases onto the way in,
+  upright and unpanned, at 13 mm the body arm takes over, and by the default distance it is back on
+  the default view's axis. The turntable keeps above the retina. Sites are rows of
   `src/camera/data/siteFrames.constant.ts`.
 - The panel is generated from the parameter table, `src/params/data/eyeParams.constant.ts`: one row
   per control or readout (id, label, section, kind, range, default, unit, link key). The panel, the
@@ -81,7 +85,9 @@ models (`cconefibre`, `cconebody`, `cinner`, `couter`). Off, the eye draws and m
   depth buffer as the eye. The near plane comes to half the turntable's range (`siteNearCapMm`), 15 µm at the 30 µm standoff.
 - Camera: the `ganglion` site (`site=ganglion&range=<mm>`, four decimals in the link) is the Cells layer's: it takes the camera
   only while `cells=1`. The Camera section's "Ganglion cell" turns Cells on and flies in by the fovea's pupil (the site's `via`).
-  The turntable reaches 30 µm; a right drag slides up to 0.4 mm, to the cone. The scale bar reads µm there.
+  It is the fovea turntable's next rung, about the same nucleus: wheeling in, it takes over at 0.8 mm. Its orbit is free, under
+  the retina and over the top (`elev` from -180 to 180); wheeling out, from 0.42 mm it lifts the camera up over the cell, which
+  hands it back to the fovea at 1.6 mm. It reaches 30 µm; a right drag slides up to 0.4 mm, to the cone. The scale bar reads µm.
 - Seeing it: the cells lie inside the retina, under the OCT patch (drawn whenever the camera is inside the globe). They show from
   inside the tissue (the turntable under about 60 µm, below the inner surface) and from outside the globe with the eye's parts
   off. A cut does not show them yet: the eye's cut faces cover the plane (the OCT section is pulled 0.2 mm toward the camera).

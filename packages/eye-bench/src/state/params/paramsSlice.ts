@@ -150,7 +150,13 @@ export const paramsSlice = createSlice({
         cursorPx: null,
       };
       if (!steppedSite(state.values, zoom, [1, 1])) {
-        const pose = zoomedBenchPose(poseOf(state.values), action.payload, sitesOf(state.values));
+        const home = poseOf(defaultParamValues());
+        const pose = zoomedBenchPose(
+          poseOf(state.values),
+          action.payload,
+          sitesOf(state.values),
+          home,
+        );
         putCamera(state.values, { arm: 'body', pose });
       }
       settleBand(state);

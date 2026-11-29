@@ -6,11 +6,12 @@ import { dot3 } from '../../../../../src/utils/math/dot3';
 import type { SiteFrame } from '../../../@types/camera/SiteFrame';
 
 /**
- * Where the view axis lands on a site's ground (root-frame metres), or null when the camera is not
- * aimed at the site: looking away, landing farther from the site than a pan reaches, or, for a site
- * behind an opening, not looking in through it (from beyond its plane) nor standing inside the
- * bowl. The ground is the site's bowl, or its tangent plane. The wheel's test for heading into a
- * site, what the app's zoom reads from the pick under the cursor.
+ * Where the view axis lands at the site's depth (root-frame metres), the pivot a pan would bring
+ * under it, or null when the camera is not aimed at the site: looking away, landing farther from
+ * the site than a pan reaches, or, for a site behind an opening, not looking in through it (from
+ * beyond its plane) nor standing inside the bowl. That depth is the bowl's sphere `depthM` deeper,
+ * or the tangent plane. The wheel's test for heading into a site, what the app's zoom reads from
+ * the pick under the cursor.
  */
 export function siteGroundUnderView(arm: BodyFixedPose, site: SiteFrame): Vec3 | null {
   const p = site.pointRootM;
@@ -23,8 +24,11 @@ export function siteGroundUnderView(arm: BodyFixedPose, site: SiteFrame): Vec3 |
   const rel = [eye[0] - p[0], eye[1] - p[1], eye[2] - p[2]] as const;
   const heightM = dot3(rel, up);
   const rho = site.bowlRadiusM;
-  // From the bowl's centre: inside it the far root is the ground ahead.
-  const c = rho === undefined ? rel : ([0, 1, 2].map((i) => rel[i]! - rho * up[i]!) as Vec3);
+  // The pivot's own sphere, `depthM` under the bowl round the same centre: inside it the far root
+  // is the ground ahead.
+  const pivotRho = rho === undefined ? undefined : rho + (site.depthM ?? 0);
+  const c =
+    pivotRho === undefined ? rel : ([0, 1, 2].map((i) => rel[i]! - pivotRho * up[i]!) as Vec3);
   const inBowl = rho !== undefined && Math.hypot(c[0], c[1], c[2]) < rho;
   if (site.opening !== undefined) {
     const { rangeM, radiusM } = site.opening;
@@ -35,9 +39,9 @@ export function siteGroundUnderView(arm: BodyFixedPose, site: SiteFrame): Vec3 |
     } else if (!inBowl) return null;
   }
   let t = heightM / descent;
-  if (rho !== undefined) {
+  if (pivotRho !== undefined) {
     const half = dot3(c, f);
-    const disc = half * half - (dot3(c, c) - rho * rho);
+    const disc = half * half - (dot3(c, c) - pivotRho * pivotRho);
     if (disc < 0) return null;
     t = -half + Math.sqrt(disc);
   }

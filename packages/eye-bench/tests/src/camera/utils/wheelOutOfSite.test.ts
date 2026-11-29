@@ -1,6 +1,7 @@
-/** A wheel out of the fovea never meets a wall: the turntable eases onto the optical axis, hands
- * the camera to the body arm where it stands, roll and all, and the orbit zooms on out to the whole
- * eye at the same rate; a wheel back in returns to the turntable with the heading it left. */
+/** A wheel out of the fovea never meets a wall: the turntable eases onto its way in (parallel to the
+ * optical axis, through the nucleus), hands the camera to the body arm where it stands, roll and
+ * all, and the orbit zooms on out at the same rate, sliding onto the default view's axis by the
+ * whole eye; a wheel back in returns to the turntable with the heading it left. */
 import { describe, expect, it } from 'vitest';
 import type { BenchSitePose } from '../../../../@types/camera/BenchSitePose';
 import type { ParamsSlice } from '../../../../@types/state/ParamsSlice';
@@ -49,13 +50,17 @@ describe('wheeling out of the fovea', () => {
       expect(Math.abs(out.state.values[id] as number)).toBeLessThan(1e-9);
     }
     // No change of rate where the body arm takes over (the last of a pan still closing shifts the
-    // range to the pit a few percent), nor after it.
+    // range to the nucleus a few percent), nor after it.
     const released = out.steps.findIndex((step) => step.arm === 'body');
     // The releasing notch is still the turntable's.
     for (const step of out.steps.slice(released - 3, released + 1)) {
       expect(Math.abs(step.zoom / STEP - 1)).toBeLessThan(0.1);
     }
-    for (const step of out.steps.slice(released + 1)) expect(step.zoom).toBeCloseTo(STEP, 9);
+    // The orbit slides from the way in onto the default view's aim, 0.5 mm, which shifts the range
+    // to the nucleus by under a micron a notch.
+    for (const step of out.steps.slice(released + 1)) {
+      expect(Math.abs(step.zoom - STEP)).toBeLessThan(2e-5);
+    }
 
     const back = cameraSteps(
       out.state,
@@ -65,7 +70,8 @@ describe('wheeling out of the fovea', () => {
     expect(back.state.values).toMatchObject({ siteId: 'fovea', elevationDeg: 90 });
     expect(back.state.values.headingDeg as number).toBeCloseTo(pose.headingRad / DEG, 6);
     for (const step of back.steps) {
-      expect(-step.zoom).toBeCloseTo(STEP, 9);
+      // Exact on the turntable; the orbit's slide back onto the way in, as on the way out.
+      expect(Math.abs(-step.zoom - STEP)).toBeLessThan(step.arm === 'site' ? 1e-9 : 2e-5);
       expect(step.turnRad).toBeLessThan(1e-7);
     }
   });

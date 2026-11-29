@@ -795,11 +795,13 @@ export const EYE_PARAMS = [
     id: 'elevationDeg',
     label: 'Elevation',
     kind: 'value',
-    min: -90,
-    max: 90,
+    // A free orbit goes on over the top (past 90°) and round from below.
+    min: -180,
+    max: 180,
     default: 90,
     unit: '°',
     decimals: 2,
+    wraps: true,
     urlKey: 'elev',
   },
   {

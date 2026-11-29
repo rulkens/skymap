@@ -21,9 +21,17 @@ export type SiteFrame = {
   /** The hole that way leads through, a disc this far up the normal: from beyond it, only a view
    * through it is aimed at the site. */
   readonly opening?: { readonly rangeM: number; readonly radiusM: number };
-  /** A ground that curves up round the site, as a sphere this radius tangent at the point: the
-   * camera stays inside it. */
+  /** A ground that curves up round the site, as a sphere this radius tangent at its ground point:
+   * the camera stays inside it. */
   readonly bowlRadiusM?: number;
+  /** How far under its ground the point lies, up the normal (a point inside the tissue): the floors
+   * and the bowl keep the camera off the ground above it, and a pan slides the point at this depth.
+   * Absent, the point is on its ground. */
+  readonly depthM?: number;
+  /** No ground at all: the turntable orbits the whole way round the point, from below and over the
+   * top (the elevation wraps), with no plane floor; toward a release range the funnel still lifts
+   * the camera onto the way out, from wherever it is. */
+  readonly freeOrbit?: boolean;
   /** How far a pan may carry the pivot across the ground; absent, every drag orbits, as in the app. */
   readonly panRadiusM?: number;
   /** A site inside another's view: a flight in or out passes through that site's arrival, so it

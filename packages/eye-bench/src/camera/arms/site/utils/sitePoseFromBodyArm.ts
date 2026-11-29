@@ -3,7 +3,8 @@
  * Range and elevation come from the eye. Off the zenith the HEADING is the eye's own azimuth, so
  * the eye does not move whatever roll the body arm had; within the app's 1 mrad of the zenith that
  * azimuth is noise and the basis's right carries it, as the app reads it at every tilt, so a
- * camera straight above keeps its roll as the heading. It lands unpanned.
+ * camera straight above (or, on a free orbit, below) keeps its roll as the heading. It lands
+ * unpanned.
  */
 
 import type { BodyFixedPose } from '../../../../../../../src/@types/camera/pose/BodyFixedPose';
@@ -28,7 +29,7 @@ export function sitePoseFromBodyArm(arm: BodyFixedPose, site: SiteFrame): SitePo
   // `canonicalBasisAt(frame, heading + π, …)` leaves right at `sin(heading)·north − cos(heading)·east`.
   const right = [arm.basisLocal[0], arm.basisLocal[1], arm.basisLocal[2]] as const;
   const headingRad =
-    elevationRad < SITE_CAMERA_ARM.elevationCeilRad
+    Math.abs(elevationRad) < SITE_CAMERA_ARM.elevationCeilRad
       ? Math.atan2(dot3(dir, east), dot3(dir, north))
       : Math.atan2(dot3(right, north), -dot3(right, east));
   return clampedSitePose({ siteId: site.id, headingRad, elevationRad, rangeM }, site);

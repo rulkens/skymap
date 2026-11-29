@@ -3,11 +3,13 @@
  * at, and no notch turning or shifting the picture out of proportion. */
 import { describe, expect, it } from 'vitest';
 import type { ParamsSlice } from '../../../../@types/state/ParamsSlice';
+import { siteFrameOf } from '../../../../src/camera/utils/siteFrameOf';
 import { paramsSearch } from '../../../../src/params/utils/paramsSearch';
 import { initialAppState } from '../../../../src/store/initialAppState';
 import { orbitBy, paramsSlice, zoomBy } from '../../../../src/state/params/paramsSlice';
 import { cameraSteps } from './cameraSteps';
 
+const FOVEA = siteFrameOf('fovea');
 const NOTCH = 0.97;
 const STEP = -Math.log(NOTCH);
 const open = (search: string): ParamsSlice => initialAppState(search).params as ParamsSlice;
@@ -19,25 +21,52 @@ const wheelIn = (state: ParamsSlice) => cameraSteps(state, () => zoomBy(NOTCH), 
 const wheelOut = (state: ParamsSlice) => cameraSteps(state, () => zoomBy(1 / NOTCH), wholeEye);
 
 describe('the wheel between the whole eye and the fovea', () => {
-  it('goes in from the default view to the pit and back out, on the axis at one rate', () => {
+  it('goes in from the default view onto the way in to the nucleus and back out, one path at one rate', () => {
     const way = wheelIn(open(''));
     expect(atStandoff(way.state)).toBe(true);
     const back = wheelOut(way.state);
+    // The way in runs parallel to the optical axis through the nucleus, 0.5 mm off it.
+    const lineMm = Math.hypot(FOVEA.pointRootM[0], FOVEA.pointRootM[1]) * 1000;
     for (const [steps, sign] of [
       [way.steps.slice(0, -1), -1],
       [back.steps, 1],
     ] as const) {
-      for (const step of steps) {
-        expect(step.zoom * sign).toBeCloseTo(STEP, 9);
+      steps.forEach((step, i) => {
+        // The view never turns: it slides sideways onto the way in and back, a little per notch,
+        // the orbit eased by the log range left (to the release range in, to home's range out).
         expect(step.turnRad).toBeLessThan(1e-7);
-        expect(step.offAxisMm).toBeLessThan(1e-9);
-      }
+        expect(step.offAxisMm).toBeLessThanOrEqual(lineMm + 1e-9);
+        const before = i === 0 ? (sign < 0 ? 0 : lineMm) : steps[i - 1]!.offAxisMm;
+        expect((step.offAxisMm - before) * -sign).toBeGreaterThanOrEqual(-1e-12);
+        expect(Math.abs(step.offAxisMm - before)).toBeLessThan(0.01);
+        if (step.arm === 'site') {
+          expect(step.zoom * sign).toBeCloseTo(STEP, 9);
+          expect(step.offAxisMm).toBeCloseTo(lineMm, 9);
+        } else {
+          // The orbit scales the range to the point it looks at; the slide shifts the range to
+          // the nucleus by under a micron a notch.
+          expect(Math.abs(step.zoom * sign - STEP)).toBeLessThan(2e-5);
+        }
+      });
     }
     // The turntable holds the camera inside its band, the orbit outside, both ways.
     expect(way.steps.find((step) => step.arm === 'site')!.rangeMm).toBeLessThan(12);
     expect(back.steps.find((step) => step.arm === 'body')!.rangeMm).toBeGreaterThan(13);
     // Back on the default view but for the distance the last notch left: no roll, no target.
     expect(paramsSearch(back.state.values)).toMatch(/^dist=6\d\.\d\d$/);
+  });
+
+  it('turns a view wheeled out of the fovea onto the default view’s aim by its distance', () => {
+    // An aimed view, and the turntable funnelled onto the way in (its heading goes out as roll).
+    for (const search of ['?yaw=-12&dist=25', '?site=fovea&heading=150&elev=80&range=11']) {
+      const { state, steps } = wheelOut(open(search));
+      expect(paramsSearch(state.values)).toMatch(/^(roll=30\.00&)?dist=6\d\.\d\d$/);
+      // A little per notch, never faster than the turntable's own funnel (2.5° a notch).
+      for (const step of steps) {
+        expect(step.zoom).toBeGreaterThan(0.7 * STEP);
+        expect(step.turnRad).toBeLessThan(0.045);
+      }
+    }
   });
 
   it.each(['?yaw=8&pitch=4', '?yaw=-12&dist=25', '?yaw=5&pitch=-9&dist=140'])(
@@ -48,11 +77,12 @@ describe('the wheel between the whole eye and the fovea', () => {
       for (const step of steps.slice(0, -1)) {
         expect(-step.zoom).toBeGreaterThan(0.7 * STEP);
         expect(-step.zoom).toBeLessThan(1.3 * STEP);
-        // Under half a degree and a few pixels, against the 13 px a notch's zoom moves the edge.
+        // Under half a degree, and the nucleus moving no more than the 13 px a notch's zoom moves
+        // the edge (the turn alone shifts the picture 0.008 · 1680 px).
         expect(step.turnRad).toBeLessThan(0.008);
-        expect(step.pitPx).toBeLessThan(10);
+        expect(step.pivotPx).toBeLessThan(13);
       }
-      // On the axis by the pupil's plane, 18.6 mm from the pit.
+      // On the way in (0.5 mm off the axis) by the pupil's plane, 18.7 mm from the nucleus.
       for (const step of steps.filter((s) => s.rangeMm < 18.6)) {
         expect(step.offAxisMm).toBeLessThan(1);
       }
@@ -74,7 +104,7 @@ describe('the wheel between the whole eye and the fovea', () => {
     }
   });
 
-  it('keeps the eye’s centre as the orbit target all the way in to the turntable', () => {
+  it('keeps the orbit target by the eye’s centre all the way in to the turntable', () => {
     for (const notches of [20, 50, 57]) {
       const { values } = cameraSteps(
         open(''),
@@ -82,7 +112,10 @@ describe('the wheel between the whole eye and the fovea', () => {
         () => false,
         notches,
       ).state;
-      expect(values).toMatchObject({ siteId: '', targetXMm: 0, targetYMm: 0, targetZMm: 0 });
+      // The view axis's point nearest the centre: level with it, at most the way in's 0.5 mm off.
+      expect(values.siteId).toBe('');
+      expect(values.targetZMm as number).toBeCloseTo(0, 9);
+      expect(Math.hypot(values.targetXMm as number, values.targetYMm as number)).toBeLessThan(0.51);
     }
   });
 
