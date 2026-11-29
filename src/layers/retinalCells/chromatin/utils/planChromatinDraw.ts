@@ -13,6 +13,7 @@ import {
   CHROMATIN_FULL_DETAIL_NM,
   CHROMATIN_MESH_NM,
   CHROMATIN_SEEN_DEPTH_UM,
+  CHROMATIN_THIN_FADE_SHARE,
   CHROMATIN_TILE_UM,
   CHROMATIN_WHOLE_TILE_ZERO,
 } from '../data/chromatinLod.constants';
@@ -20,9 +21,13 @@ import { chromatinDepthTo } from './chromatinDepthTo';
 
 const NM_PER_UM = 1000;
 
-/** The share of a chunk's items kept at `distanceUm` (item.wesl's thinning, at its nearest). */
+/** The share of a chunk's items kept at `distanceUm` (item.wesl's thinning, at its nearest),
+ * widened by the fade as the shader widens it. */
 const keptShare = (distanceUm: number): number =>
-  Math.min(1, (CHROMATIN_FULL_DETAIL_NM / (distanceUm * NM_PER_UM)) ** 2);
+  Math.min(
+    1,
+    (CHROMATIN_FULL_DETAIL_NM / (distanceUm * NM_PER_UM)) ** 2 / (1 - CHROMATIN_THIN_FADE_SHARE),
+  );
 
 const nextPow2Log = (n: number): number => Math.ceil(Math.log2(Math.max(1, n)));
 

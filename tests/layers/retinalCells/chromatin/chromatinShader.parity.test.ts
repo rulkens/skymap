@@ -15,6 +15,7 @@ import {
   CHROMATIN_CORNERS,
   CHROMATIN_ENTRY_CHUNK_BITS,
   CHROMATIN_MESH_NM,
+  CHROMATIN_THIN_FADE_SHARE,
   CHROMATIN_WHOLE_TILE_FIRST,
   CHROMATIN_WHOLE_TILE_ZERO,
 } from '../../../../src/layers/retinalCells/chromatin/data/chromatinLod.constants';
@@ -96,6 +97,10 @@ it('decodes draws and items with the constants the planner and the bake use', ()
     ITEM_WORDS: CHROMATIN_ITEM_WORDS,
     EMPTY_KIND: CHROMATIN_EMPTY_KIND,
   });
+  // The planner widens its kept share by the same fade, or it would skip items still drawn.
+  expect(Number(item.match(/const FADE_SHARE: f32 = ([\d.]+);/)?.[1])).toBe(
+    CHROMATIN_THIN_FADE_SHARE,
+  );
 });
 
 // The planner hands the mesh draw the chunks within the mesh's far end, and the index template

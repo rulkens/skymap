@@ -125,10 +125,12 @@ fn rotateByQuat(rotation: vec4<f32>, vector: vec3<f32>) -> vec3<f32> {
 fn chromatinLevel(distanceNm: f32, chunk: u32, rank: u32, farKeep: f32) -> ChromatinLevel {
   let ratio = max(distanceNm / frame.fullDetailNm, 1.0);
   let level = log2(ratio);
-  let kept = f32(CHUNK_ITEMS) / (ratio * ratio) * mix(1.0, farKeep, saturate(level));
+  // The share kept is widened by the fade's quarter (planChromatinDraw's keptShare), so the fade
+  // ends where the full-detail chunk ends: closer than fullDetailNm every nucleosome is full size.
+  let kept = f32(CHUNK_ITEMS) / ((1.0 - FADE_SHARE) * ratio * ratio) * mix(1.0, farKeep, saturate(level));
   let offset = chunks[2u * chunk].w;
-  // An item shrinks away over the last quarter of the share it is kept in, so few shrink at once;
-  // on the approach all shrink alike, opaque, so the draw needs no sorting.
+  // Farther off an item shrinks away over the last quarter of the share it is kept in, so few shrink
+  // at once; on the approach all shrink alike, opaque, so the draw needs no sorting.
   let cover = saturate((kept - f32(rank) - offset) / (FADE_SHARE * kept)) * frame.reveal;
   return ChromatinLevel(cover, exp2(min(level, frame.growthCapLevels)), saturate(level));
 }

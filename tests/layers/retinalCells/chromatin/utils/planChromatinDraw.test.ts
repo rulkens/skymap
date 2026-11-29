@@ -18,6 +18,7 @@ import {
   CHROMATIN_ENTRY_CHUNK_BITS,
   CHROMATIN_FULL_DETAIL_NM,
   CHROMATIN_SEEN_DEPTH_UM,
+  CHROMATIN_THIN_FADE_SHARE,
   CHROMATIN_WHOLE_TILE_FIRST,
   CHROMATIN_WHOLE_TILE_ZERO,
 } from '../../../../../src/layers/retinalCells/chromatin/data/chromatinLod.constants';
@@ -121,7 +122,8 @@ function shaderKeeps(cell: Vec3, chunk: number, rank: number, camera: Vec3): boo
     (Math.hypot(...cell.map((v, a) => v - camera[a]!)) * 1000) / CHROMATIN_FULL_DETAIL_NM,
     1,
   );
-  return ITEMS / ratio ** 2 - rank - chunks[8 * chunk + 3]! > 0;
+  const kept = ITEMS / ((1 - CHROMATIN_THIN_FADE_SHARE) * ratio ** 2);
+  return kept - rank - chunks[8 * chunk + 3]! > 0;
 }
 
 const plan = (camera: Vec3, planes = ALL, cut = NO_CUT) =>

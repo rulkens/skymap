@@ -10,3 +10,8 @@ export const CHROMATIN_DNA_COLOUR = '#A68DBA';
 /** The envelope's inner wall while the chromatin shows: a dark wine, standing for the depth of
  * chromatin behind the drawn items, so gaps between them read as deeper, not as skin. */
 export const CHROMATIN_WALL_COLOUR = '#4A1E2A';
+/** The nucleus's haze toward that wall (retinalCells/chromatin/fragment.wesl `fogged`): the
+ * chromatin depth along the sight line, nm, that keeps 1/e of an item's own colour. A third of the
+ * seen depth (CHROMATIN_SEEN_DEPTH_UM), so the thinning past the full-detail distance happens
+ * under ~85 % haze [A]. */
+export const CHROMATIN_FOG_LENGTH_NM = 500;

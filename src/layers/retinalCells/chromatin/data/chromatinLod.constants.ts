@@ -4,6 +4,9 @@
  * doublings; past that the items only thin. Values picked by eye [M]. */
 export const CHROMATIN_FULL_DETAIL_NM = 1000;
 export const CHROMATIN_GROWTH_CAP_LEVELS = 4;
+/** A thinned item shrinks away over this last share of the items kept (item.wesl FADE_SHARE); the
+ * share kept is widened by it, so nothing shrinks closer than CHROMATIN_FULL_DETAIL_NM. */
+export const CHROMATIN_THIN_FADE_SHARE = 0.25;
 /** The repeat: the cube's own side, µm. */
 export const CHROMATIN_TILE_UM = 1;
 /** A nucleosome nearer than the first is drawn as its 1KX5 mesh, which turns into the painted

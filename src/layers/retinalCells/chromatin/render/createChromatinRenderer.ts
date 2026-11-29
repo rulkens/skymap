@@ -31,7 +31,9 @@ import {
 import {
   CHROMATIN_COLOUR,
   CHROMATIN_DNA_COLOUR,
+  CHROMATIN_FOG_LENGTH_NM,
   CHROMATIN_MACHINE_COLOUR,
+  CHROMATIN_WALL_COLOUR,
 } from '../data/chromatinLook.constants';
 import {
   CHROMATIN_FRAME_BYTES,
@@ -194,6 +196,7 @@ export function createChromatinRenderer(
   const fragmentModule = createShaderModuleWithDevLog(device, fragmentCode, 'chromatin-fragment');
   const [mr, mg, mb] = hexToLinearRgb(CHROMATIN_MACHINE_COLOUR);
   const [dr, dg, db] = hexToLinearRgb(CHROMATIN_DNA_COLOUR);
+  const [wr, wg, wb] = hexToLinearRgb(CHROMATIN_WALL_COLOUR);
   // An override: a swatch change rebuilds the two pipelines, a still one costs a compare.
   let colour: `#${string}` = CHROMATIN_COLOUR;
   const pipelineFor = (stage: 'Bead' | 'Nucleosome' | 'Linker'): GPURenderPipeline => {
@@ -212,6 +215,11 @@ export function createChromatinRenderer(
           DNA_R: dr,
           DNA_G: dg,
           DNA_B: db,
+          WALL_R: wr,
+          WALL_G: wg,
+          WALL_B: wb,
+          FOG_LENGTH_NM: CHROMATIN_FOG_LENGTH_NM,
+          SEEN_DEPTH_NM: CHROMATIN_SEEN_DEPTH_UM * 1000,
           ...(stage === 'Bead' && { MACHINE_R: mr, MACHINE_G: mg, MACHINE_B: mb }),
         },
         targets: [{ format: options.colorFormat }],

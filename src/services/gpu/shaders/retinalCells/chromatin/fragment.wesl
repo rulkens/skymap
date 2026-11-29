@@ -1,9 +1,9 @@
 // retinalCells/chromatin/fragment.wesl — an item's ellipsoid hit on its square (fsBead), a near
 // nucleosome's mesh (fsNucleosome) and a linker's tube on its ribbon (fsLinker), shaded as the
-// cell's tissue under the eye's light, darkened by the light the neighbours leave. The cut and the
-// envelope drop whole items in the vertex stage: cutting the shaded point instead left the rim of
-// an item whose near side was cut, a ring. Depth is the square's, at the item's centre: a written
-// depth would end early-z for every item.
+// cell's tissue under the eye's light, darkened by the light the neighbours leave and hazed by the
+// chromatin in front (`clearAt`). The cut and the envelope drop whole items in the vertex stage:
+// cutting the shaded point instead left the rim of an item whose near side was cut, a ring. Depth
+// is the square's, at the item's centre: a written depth would end early-z for every item.
 
 import package::eye::io::eye;
 import package::eye::tissue::Tissue;
@@ -15,8 +15,8 @@ import package::retinalCells::chromatin::item::rotateByQuat;
 import package::retinalCells::chromatin::io::ChromatinNucleosomeOut;
 import package::retinalCells::chromatin::nucleosome::paintedDna;
 
-// Linear albedos (createChromatinRenderer, sRGB-decoded on the CPU): the histones, the DNA, and
-// the machines (cohesin, CTCF, Pol II).
+// Linear albedos (createChromatinRenderer, sRGB-decoded on the CPU): the histones, the DNA, the
+// machines (cohesin, CTCF, Pol II) and the envelope's inner wall the haze turns them into.
 override CHROMATIN_R: f32;
 override CHROMATIN_G: f32;
 override CHROMATIN_B: f32;
@@ -26,6 +26,12 @@ override DNA_B: f32;
 override MACHINE_R: f32;
 override MACHINE_G: f32;
 override MACHINE_B: f32;
+override WALL_R: f32;
+override WALL_G: f32;
+override WALL_B: f32;
+// CHROMATIN_FOG_LENGTH_NM and the seen depth (CHROMATIN_SEEN_DEPTH_UM), nm.
+override FOG_LENGTH_NM: f32;
+override SEEN_DEPTH_NM: f32;
 // The cell's tissue lobe (tissueFragment.wesl), so the chromatin sits under the same light.
 const CELL_SURFACE = vec3<f32>(0.3, 0.03, 0.25);
 const ANY_FIBRE = vec3<f32>(1.0, 0.0, 0.0);
@@ -38,11 +44,28 @@ fn litNormal(tile: u32, normalNm: vec3<f32>) -> vec3<f32> {
   return normalize(mat3x3<f32>(toLit[0].xyz, toLit[1].xyz, toLit[2].xyz) * normalNm);
 }
 
-fn chromatinRadiance(point: vec3<f32>, normal: vec3<f32>, albedo: vec3<f32>) -> vec3<f32> {
+// How much of an item's own look the haze leaves (1 clear, 0 the wall). The haze stands for the
+// chromatin behind the drawn items, so it runs over the sight line's depth in chromatin, its empty
+// stretch (the tile's cameraNm.w) left out: seen from outside, the nucleus's skin stays crisp. It is
+// rescaled to reach the wall exactly at the seen depth, where the vertex stage drops items.
+fn clearAt(tile: u32, positionNm: vec3<f32>) -> f32 {
+  let camera = tiles[tile].cameraNm;
+  let depth = max(length(camera.xyz - positionNm) - camera.w, 0.0);
+  let last = exp(-SEEN_DEPTH_NM / FOG_LENGTH_NM);
+  return saturate((exp(-depth / FOG_LENGTH_NM) - last) / (1.0 - last));
+}
+
+// The haze turns the item into the wall as the wall itself is lit (its albedo, facing the camera,
+// none of the neighbours' shade), so a far item fades into the wall behind it, not onto a flat colour.
+fn chromatinRadiance(tile: u32, positionNm: vec3<f32>, normal: vec3<f32>, albedo: vec3<f32>, light: f32) -> vec4<f32> {
+  let point = litPoint(tile, positionNm);
+  let clear = clearAt(tile, positionNm);
   let view = normalize(point - eye.cameraPosMm);
-  let facing = select(normal, -normal, dot(normal, view) > 0.0);
-  let tissue = Tissue(albedo, CELL_SURFACE.x, CELL_SURFACE.y, CELL_SURFACE.z, 0.0, ANY_FIBRE);
-  return tissueRadiance(point, facing, facing, view, tissue, length(fwidth(normal)));
+  let facing = normalize(mix(-view, select(normal, -normal, dot(normal, view) > 0.0), clear));
+  let tint = mix(vec3<f32>(WALL_R, WALL_G, WALL_B), albedo, clear);
+  let tissue = Tissue(tint, CELL_SURFACE.x, CELL_SURFACE.y, CELL_SURFACE.z, 0.0, ANY_FIBRE);
+  let radiance = tissueRadiance(point, facing, facing, view, tissue, length(fwidth(normal)));
+  return vec4<f32>(mix(1.0, light, clear) * radiance, 1.0);
 }
 
 // The DNA's share of a far nucleosome's colour, kept under half so the far nucleus keeps the
@@ -54,9 +77,8 @@ const FAR_DNA_SHARE: f32 = 0.35;
 fn shadeBead(tileKind: u32, centreNm: vec3<f32>, rotation: vec4<f32>, local: vec3<f32>, localNormal: vec3<f32>, albedo: vec3<f32>) -> vec4<f32> {
   let tile = tileKind & 0xffffu;
   let light = f32(tileKind >> 24u) / 255.0;
-  let point = litPoint(tile, centreNm + rotateByQuat(rotation, local));
   let normal = litNormal(tile, rotateByQuat(rotation, localNormal));
-  return vec4<f32>(light * chromatinRadiance(point, normal, albedo), 1.0);
+  return chromatinRadiance(tile, centreNm + rotateByQuat(rotation, local), normal, albedo, light);
 }
 
 // Every item as an ellipsoid; a nucleosome with its wrap painted on, fading to the far colour.
@@ -86,15 +108,13 @@ fn fsNucleosome(in: ChromatinNucleosomeOut) -> @location(0) vec4<f32> {
   let tile = in.tileKind & 0xffffu;
   let light = f32(in.tileKind >> 24u) / 255.0;
   let albedo = mix(vec3<f32>(CHROMATIN_R, CHROMATIN_G, CHROMATIN_B), vec3<f32>(DNA_R, DNA_G, DNA_B), in.dna);
-  let radiance = chromatinRadiance(litPoint(tile, in.positionNm), litNormal(tile, in.normalNm), albedo);
-  return vec4<f32>(light * radiance, 1.0);
+  return chromatinRadiance(tile, in.positionNm, litNormal(tile, in.normalNm), albedo, light);
 }
 
 @fragment
 fn fsLinker(in: ChromatinLinkerOut) -> @location(0) vec4<f32> {
-  let point = litPoint(in.tile, in.positionNm);
   let across = clamp(in.across, -1.0, 1.0);
   let tube = in.side * across + in.facing * sqrt(1.0 - across * across);
   let dna = vec3<f32>(DNA_R, DNA_G, DNA_B);
-  return vec4<f32>(chromatinRadiance(point, litNormal(in.tile, tube), dna), 1.0);
+  return chromatinRadiance(in.tile, in.positionNm, litNormal(in.tile, tube), dna, 1.0);
 }

@@ -38,6 +38,9 @@ const MASK_KEEP: f32 = 0.5;
 const NEAR_REACH: f32 = 1.5;
 // DNA is 2 nm across.
 const LINKER_RADIUS_NM: f32 = 1.0;
+// Linker DNA goes once its nucleosome's bead is this far rounded to its far shape: 1.4 µm off, where
+// the haze leaves ~1 % of it (fragment.wesl `clearAt`) [A].
+const LINKER_LAST_ROUNDING: f32 = 0.5;
 const DROPPED = vec4<f32>(0.0, 0.0, 2.0, 1.0);
 // A nucleosome is drawn as its 1KX5 mesh nearer than DETAIL_NEAR_NM and turns into the painted
 // ellipsoid by DETAIL_FAR_NM (vsNucleosome), ~120 px across on a 3200 px canvas, a cost cap [A].
@@ -45,8 +48,6 @@ const DROPPED = vec4<f32>(0.0, 0.0, 2.0, 1.0);
 const NEAR_DRAW_CODE: u32 = 6u;
 const DETAIL_NEAR_NM: f32 = 150.0;
 const DETAIL_FAR_NM: f32 = 300.0;
-// Items fade out over the last third of the seen depth, so a tile is gone before it is culled.
-const DEPTH_FADE_SHARE: f32 = 0.333;
 // The light neighbours leave an item: 1 − this × their volume fraction (near within 30 nm, far
 // within 74 nm), no darker than LIGHT_FLOOR. By eye [A].
 const NEAR_SHADOW: f32 = 1.2;
@@ -61,6 +62,12 @@ fn kept(tile: u32, centre: vec3<f32>) -> bool {
   let point = (tiles[tile].eyeFromTile * vec4<f32>(centre, 1.0)).xyz;
   let inside = textureSampleLevel(mask, maskSampler, uvw, 0.0).r >= MASK_KEEP;
   return inside && dot(eye.clipPlane.xyz, point) <= eye.clipPlane.w;
+}
+
+// Whether an item lies within the seen depth of chromatin (its sight line less the tile's empty
+// stretch, planChromatinDraw); the haze has reached the wall colour there (fragment.wesl `fogged`).
+fn seenAt(tile: u32, distance: f32) -> bool {
+  return distance - tiles[tile].cameraNm.w < frame.seenDepthNm;
 }
 
 fn farKeepAt(tile: u32, centre: vec3<f32>) -> f32 {
@@ -99,11 +106,9 @@ fn placeItem(item: ChromatinItem) -> PlacedItem {
   let centre = itemCentre(item.index);
   let camera = tiles[item.tile].cameraNm;
   let distance = length(camera.xyz - centre);
-  // Its depth in chromatin: the sight line less its empty stretch (planChromatinDraw).
-  let seen = (frame.seenDepthNm - (distance - camera.w)) / (DEPTH_FADE_SHARE * frame.seenDepthNm);
   let level = chromatinLevel(distance, item.chunk, item.rank, farKeepAt(item.tile, centre));
-  let cover = level.cover * saturate(seen);
-  if (cover <= 0.0 || !kept(item.tile, centre)) {
+  let cover = level.cover;
+  if (cover <= 0.0 || !seenAt(item.tile, distance) || !kept(item.tile, centre)) {
     return placed;
   }
   // Far items take the shape of their neighbourhood as they grow (the chain's local run, its
@@ -206,11 +211,13 @@ fn vsLinker(
   let centre = itemCentre(item.index);
   let camera = tiles[item.tile].cameraNm.xyz;
   let distance = length(camera - centre);
-  let seen = (frame.seenDepthNm - (distance - tiles[item.tile].cameraNm.w)) / (DEPTH_FADE_SHARE * frame.seenDepthNm);
   let level = chromatinLevel(distance, item.chunk, item.rank, 1.0);
-  // A linker fades out over the first doubling, while its bead rounds off.
-  let cover = level.cover * (1.0 - level.rounding) * saturate(seen);
-  if (cover <= 0.0 || !kept(item.tile, centre)) {
+  // Linker DNA is always 2 nm across: thinning it left hair lines ending in the air. It goes whole
+  // once its nucleosome starts to shrink or round off, or is dropped round the camera (vsNucleosome).
+  let nearCamera = distance < NEAR_REACH * NUCLEOSOME_REACH_NM;
+  // 0.99: full size up to f32 rounding (item.wesl's window ends a hair past rank 63's offset).
+  if (level.cover < 0.99 || level.rounding >= LINKER_LAST_ROUNDING || nearCamera ||
+      !seenAt(item.tile, distance) || !kept(item.tile, centre)) {
     return out;
   }
   let start = centre + itemLinkerStart(item.index);
@@ -223,7 +230,7 @@ fn vsLinker(
   }
   let side = normalize(sideways);
   let corner = quadCorner(vertexIndex);
-  let position = select(start, end, corner.x > 0.0) + side * corner.y * (LINKER_RADIUS_NM * cover);
+  let position = select(start, end, corner.x > 0.0) + side * corner.y * LINKER_RADIUS_NM;
   out.clip = tiles[item.tile].clipFromTile * vec4<f32>(position, 1.0);
   out.positionNm = position;
   out.across = corner.y;
