@@ -463,3 +463,25 @@ voxels, filled, kept as its largest piece, smoothed by a 0.6-voxel Gaussian and 
 (so its surface sits up to half a voxel, 0.075 µm, outside the raw one). Faces within 12 µm of the nucleus centre are `membrane`,
 the rest `dendrites` (the two meet open, edge to edge). Blender collapses each part to its budget, and the GLB carries float32
 POSITION and area-weighted NORMAL, uint32 indices, one untransformed node per part, in µm: the format `parseEyeGlb` reads.
+
+## The chain that feeds it: `bakeGanglionChain.py`
+
+The same cell with the one cone and one bipolar cell that feed it, in its own frame (`ganglion-chain.glb` + `ganglion-chain.json`
+beside it; same licence rule). From the HFseg1 synapse graph: cone 504403158274415827 → flat midget bipolar (FMB, OFF)
+504403158270893700, 20 synapses and the bipolar's only cone → the cell, 40 of its 47 bipolar synapses. None is proofread.
+
+```bash
+python3 -I packages/eye-bench/scripts/bakeGanglionChain.py --internals <ganglion-internals> --dense <cells> \
+  --chain data/raw/eye/cells/hfseg1-chain --placement <ref_v5.json>  # about 4 minutes, byte-identical on a re-run
+```
+
+`--chain` holds `hfseg1_FMB_<id>_lod0.ply` and `hfseg1_LM_cone_<id>_lod0.ply` (CloudVolume `mesh.get(id, lod=0)`, µm) and
+`synapses/{pre,post}_<id>.bin`: the synapse layer's unsharded relationship files (`rel_pre_synaptic_cell/<id>`, …), line
+annotations whose point A is the presynaptic side. `--placement` is the v5 block placement (block µm to the v2 frame: µm round
+the pit, X nasal, Y inferior, Z deeper from the pit's ILM) with the modelled cone's sizes (`dims`); `--oct` the OCT sidecar.
+
+The ganglion parts are `bakeGanglionCell.py`'s, renamed `ganglion<Part>`; the bipolar and the pedicle are cleaned as its membrane.
+HFseg1 holds only the cone's pedicle, so its Henle fibre, soma, inner and outer segment are modelled (`kind: modelled` in the
+JSON) by the v5 recipe: fibre from the pedicle's foveal end, soma 150 µm from the pit, segments from the OCT's IS/OS and RPE
+boundaries there. The ellipsoid narrows toward the outer segment (the v5 scene had that taper reversed). The JSON's
+`eyeFromCell` is a rigid fit (rotation and 1/1000) to the exact map the OCT patch lays a scan column by; its residual is listed.

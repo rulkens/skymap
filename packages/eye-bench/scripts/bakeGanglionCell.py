@@ -112,7 +112,7 @@ def compact(vertices, faces):
     return vertices[used], inverse.reshape(-1, 3)
 
 
-def membrane_solid(vertices, faces):
+def membrane_solid(vertices, faces, name='membrane'):
     """The raw shell's surface marked into voxels, its holes closed and inside filled: a solid."""
     labels = components(len(vertices), faces)
     big = np.bincount(labels) >= MIN_PIECE_VERTICES
@@ -141,7 +141,7 @@ def membrane_solid(vertices, faces):
     sizes = np.bincount(pieces.ravel())
     sizes[0] = 0
     solid = pieces == np.argmax(sizes) if count > 0 else solid
-    print(f'membrane: grid {shape.tolist()}, shell {shell.sum()} voxels, solid {solid.sum() * VOXEL_UM ** 3:.0f} µm³'
+    print(f'{name}: grid {shape.tolist()}, shell {shell.sum()} voxels, solid {solid.sum() * VOXEL_UM ** 3:.0f} µm³'
           f' (filled {solid.sum() / max(closed.sum(), 1):.1f}x the closed shell), {count} pieces kept 1')
     return solid, origin
 
@@ -152,13 +152,13 @@ def solid_surface(solid, origin):
     return vertices.astype(np.float64) + origin, faces.astype(np.int64)
 
 
-def decimated(parts, blender):
+def decimated(parts, blender, targets=TARGET_TRIANGLES):
     """Each part decimated to its triangle target in Blender (collapse), as (vertices, faces)."""
     with tempfile.TemporaryDirectory() as work:
         jobs = []
         for name, (vertices, faces) in parts.items():
             np.savez(Path(work) / f'{name}.npz', v=vertices, f=faces)
-            jobs.append({'name': name, 'ratio': min(1.0, TARGET_TRIANGLES[name] / len(faces))})
+            jobs.append({'name': name, 'ratio': min(1.0, targets[name] / len(faces))})
         (Path(work) / 'jobs.json').write_text(json.dumps(jobs))
         script = Path(__file__).parent / 'blender/decimate_cell_parts.py'
         subprocess.run([blender, '--background', '--factory-startup', '--python', str(script), '--', work],
@@ -180,7 +180,7 @@ def vertex_normals(vertices, faces):
     return normals / np.where(length > 0, length, 1.0)
 
 
-def write_glb(path, parts):
+def write_glb(path, parts, generator='bakeGanglionCell.py'):
     """One node and mesh per part, untransformed, in the order given."""
     blob = bytearray()
     views, accessors, meshes, nodes = [], [], [], []
@@ -204,7 +204,7 @@ def write_glb(path, parts):
         meshes.append({'name': name, 'primitives': [
             {'attributes': {'POSITION': position, 'NORMAL': normal}, 'indices': indices, 'mode': 4}]})
         nodes.append({'name': name, 'mesh': len(meshes) - 1})
-    doc = {'asset': {'version': '2.0', 'generator': 'bakeGanglionCell.py'}, 'scene': 0,
+    doc = {'asset': {'version': '2.0', 'generator': generator}, 'scene': 0,
            'scenes': [{'nodes': list(range(len(nodes)))}], 'nodes': nodes, 'meshes': meshes,
            'accessors': accessors, 'bufferViews': views, 'buffers': [{'byteLength': len(blob)}]}
     text = json.dumps(doc, separators=(',', ':')).encode()
@@ -215,15 +215,9 @@ def write_glb(path, parts):
                            + text + struct.pack('<II', len(blob), GLB_BIN) + bytes(blob))
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--internals', required=True, help='the extracted meshes: mesh_*.npy, nucleus/, mito/')
-    parser.add_argument('--dense', required=True, help='the dense bodies: dense_v.npy, dense_f.npy (µm, volume frame)')
-    parser.add_argument('--out', default=str(REPO / 'public/data/eye/cells/ganglion-cell.glb'))
-    parser.add_argument('--blender', default='/Applications/Blender.app/Contents/MacOS/Blender')
-    args = parser.parse_args()
-    internals, dense = Path(args.internals), Path(args.dense)
-
+def ganglion_parts(internals, dense, blender):
+    """The cell's decimated parts in TARGET_TRIANGLES order (µm, nucleus centre at the origin), and
+    that centre in the volume frame."""
     envelope = internals / f'nucleus/nuclear_envelope_{CELL}.ply'
     nucleus = read_ply(envelope if envelope.exists() else internals / f'nucleus_{CELL}.ply')
     filled = internals / f'mito/mitochondria_{CELL}_filled.ply'
@@ -253,15 +247,25 @@ def main():
     oriented = {'membrane': body, 'dendrites': tree}
     for name, (vertices, faces) in parts.items():
         oriented[name] = (vertices - centre, faces)
-    out = decimated(oriented, args.blender)
+    out = decimated(oriented, blender)
     # The membrane is split open where the dendrites leave it; closed parts stay closed.
     for name, (vertices, faces) in out.items():
         labels = components(len(vertices), faces)
         print(f'{name}: {len(faces)} triangles, {len(vertices)} vertices, {labels.max() + 1} pieces,'
               f' volume {signed_volumes(vertices, faces, labels).sum():.1f} µm³')
-    order = [name for name in TARGET_TRIANGLES if name in out]
-    write_glb(args.out, {name: out[name] for name in order})
-    print(f'wrote {args.out}: {sum(len(out[n][1]) for n in order)} triangles, {Path(args.out).stat().st_size} bytes')
+    return {name: out[name] for name in TARGET_TRIANGLES if name in out}, centre
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--internals', required=True, help='the extracted meshes: mesh_*.npy, nucleus/, mito/')
+    parser.add_argument('--dense', required=True, help='the dense bodies: dense_v.npy, dense_f.npy (µm, volume frame)')
+    parser.add_argument('--out', default=str(REPO / 'public/data/eye/cells/ganglion-cell.glb'))
+    parser.add_argument('--blender', default='/Applications/Blender.app/Contents/MacOS/Blender')
+    args = parser.parse_args()
+    parts, _ = ganglion_parts(Path(args.internals), Path(args.dense), args.blender)
+    write_glb(args.out, parts)
+    print(f'wrote {args.out}: {sum(len(f) for _, f in parts.values())} triangles, {Path(args.out).stat().st_size} bytes')
 
 
 if __name__ == '__main__':
