@@ -27,13 +27,12 @@ const nextPow2Log = (n: number): number => Math.ceil(Math.log2(Math.max(1, n)));
 
 /** A box grown by `margin` against six inward planes, as the sphere round it (over-keeps). */
 function boxInFrustum(planes: ArrayLike<number>, lo: Vec3, hi: Vec3, margin: number): boolean {
-  const c = [0, 1, 2].map((a) => 0.5 * (lo[a]! + hi[a]!));
+  const cx = 0.5 * (lo[0] + hi[0]);
+  const cy = 0.5 * (lo[1] + hi[1]);
+  const cz = 0.5 * (lo[2] + hi[2]);
   const r = 0.5 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) + margin;
   for (let p = 0; p < 24; p += 4) {
-    if (
-      planes[p]! * c[0]! + planes[p + 1]! * c[1]! + planes[p + 2]! * c[2]! + planes[p + 3]! <
-      -r
-    ) {
+    if (planes[p]! * cx + planes[p + 1]! * cy + planes[p + 2]! * cz + planes[p + 3]! < -r) {
       return false;
     }
   }
@@ -41,7 +40,11 @@ function boxInFrustum(planes: ArrayLike<number>, lo: Vec3, hi: Vec3, margin: num
 }
 
 const boxDistance = (camera: Vec3, lo: Vec3, hi: Vec3): number =>
-  Math.hypot(...[0, 1, 2].map((a) => Math.max(lo[a]! - camera[a]!, 0, camera[a]! - hi[a]!)));
+  Math.hypot(
+    Math.max(lo[0] - camera[0], 0, camera[0] - hi[0]),
+    Math.max(lo[1] - camera[1], 0, camera[1] - hi[1]),
+    Math.max(lo[2] - camera[2], 0, camera[2] - hi[2]),
+  );
 
 /**
  * One frame's chromatin draws, culled on the CPU by tile and, near the camera, by chunk; nothing per
@@ -75,6 +78,8 @@ export function planChromatinDraw(
   };
   const lo: Vec3 = [0, 0, 0];
   const hi: Vec3 = [0, 0, 0];
+  const rowAxis = [0, 0, 0];
+  const rowSign = [0, 0, 0];
   const boxOf = (t: number): [Vec3, Vec3] => {
     const corner = [0, 1, 2].map((a) => tiles.corners[3 * t + a]! * CHROMATIN_TILE_UM);
     const tileLo: Vec3 = [corner[0]!, corner[1]!, corner[2]!];
@@ -128,13 +133,17 @@ export function planChromatinDraw(
     }
     const turn = turns[tiles.turns[t]!]!;
     const centre = tileLo.map((v) => v + 0.5 * CHROMATIN_TILE_UM);
+    // A cube turn maps a box to a box: each cell axis reads one chunk axis, maybe flipped.
+    for (let row = 0; row < 3; row++) {
+      rowAxis[row] = turn[3 * row]! !== 0 ? 0 : turn[3 * row + 1]! !== 0 ? 1 : 2;
+      rowSign[row] = turn[3 * row + rowAxis[row]!]!;
+    }
     let used = false;
     for (let c = 0; c < chunkCount; c++) {
       const at = 8 * c;
-      // A cube turn maps a box to a box: each cell axis reads one chunk axis, maybe flipped.
       for (let row = 0; row < 3; row++) {
-        const axis = turn[3 * row]! !== 0 ? 0 : turn[3 * row + 1]! !== 0 ? 1 : 2;
-        const sign = turn[3 * row + axis]!;
+        const axis = rowAxis[row]!;
+        const sign = rowSign[row]!;
         const a = chunks[at + axis]! * sign;
         const b = chunks[at + 4 + axis]! * sign;
         lo[row] = centre[row]! + Math.min(a, b) / NM_PER_UM;
@@ -160,7 +169,7 @@ export function planChromatinDraw(
       firstInstance: entries.length * perEntry,
       instanceCount: bucket.length * perEntry,
     });
-    entries.push(...bucket);
+    for (const entry of bucket) entries.push(entry);
   };
   for (const [level, bucket] of [...chunkBuckets].sort((a, b) => b[0] - a[0])) {
     emit(level, 1 << level, bucket);

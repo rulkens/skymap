@@ -1,8 +1,8 @@
 /**
  * createChromatinRenderer — the chromatin cube (bakeChromatinCube.py) repeated through one cell
  * file's nucleus: whole cube turns per tile, kept to the envelope mask, thinned and grown with
- * distance (chromatinLod.constants.ts). Per frame the CPU culls tiles and near chunks and writes the
- * drawn tiles' f64-folded maps and the entries; the GPU draws one instanced quad per item and one
+ * distance (chromatinLod.constants.ts). When the camera or cut moves the CPU culls tiles and near
+ * chunks and writes the drawn tiles' f64-folded maps and the entries; the GPU draws one instanced quad per item and one
  * ribbon per near linker, a handful of draws in all (planChromatinDraw). Group 0 is the cell
  * renderer's light layout, bound by it; group 1 is this file's (eyeBench/chromatin/io.wesl).
  */
@@ -12,7 +12,9 @@ import { createShaderModuleWithDevLog } from '../../../../shared/src/services/gp
 import { frustumPlanesFromViewProj } from '../../../../../src/utils/camera/frustum/frustumPlanesFromViewProj';
 import { hexToLinearRgb } from '../../../../../src/utils/color/hexToLinearRgb';
 import type { AffineRows } from '../../../@types/cell/AffineRows';
+import type { CellDrawFlags } from '../../../@types/cell/CellDrawFlags';
 import type { ChromatinCube } from '../../../@types/chromatin/ChromatinCube';
+import type { ChromatinPlan } from '../../../@types/chromatin/ChromatinPlan';
 import type { ChromatinRenderer } from '../../../@types/chromatin/ChromatinRenderer';
 import type { NucleusMask } from '../../../@types/chromatin/NucleusMask';
 import { affineColumnMajor } from '../../cell/utils/affineColumnMajor';
@@ -194,39 +196,60 @@ export function createChromatinRenderer(
   const bead = pipelineFor('Bead');
   const linker = pipelineFor('Linker');
 
+  /** Plans the frame and writes its tiles and entries to the GPU. */
+  const planAndUpload = (
+    clipFromCell: Float32Array,
+    clipPlane: CellDrawFlags['clipPlane'],
+  ): ChromatinPlan => {
+    const camera = cameraFromClip(clipFromCell);
+    const planes = frustumPlanesFromViewProj(clipFromCell);
+    const cut = cutInCell(clipPlane, placement);
+    const plan = planChromatinDraw(cube, sortedOffsets, tiles, turns, mask, camera, planes, cut);
+    if (plan.draws.length === 0) return plan;
+    plan.tileOfSlot.forEach((t, slot) => {
+      const centre = [0, 1, 2].map(
+        (a) => (tiles.corners[3 * t + a]! + 0.5) * CHROMATIN_TILE_UM,
+      ) as [number, number, number];
+      const turn = turns[tiles.turns[t]!]!;
+      writeChromatinTile(
+        tileFloats,
+        slot * TILE_FLOATS,
+        clipFromCell,
+        eyeFromCell,
+        mask,
+        centre,
+        turn,
+        camera,
+      );
+    });
+    device.queue.writeBuffer(tileBuffer, 0, tileFloats, 0, plan.tileOfSlot.length * TILE_FLOATS);
+    if (plan.entries.byteLength > entryBuffer.size) {
+      entryBuffer.destroy();
+      entryBuffer = storage(
+        'chromatin-entries',
+        new Uint32Array(2 ** Math.ceil(Math.log2(plan.entries.length))),
+      );
+      group = groupOf();
+    }
+    device.queue.writeBuffer(entryBuffer, 0, plan.entries);
+    return plan;
+  };
+  // The plan is a function of the matrix and the cut alone: a still frame reuses it and its uploads.
+  const lastClip = new Float32Array(16).fill(NaN);
+  const lastPlane = [NaN, NaN, NaN, NaN];
+  let plan: ChromatinPlan = { tileOfSlot: [], entries: new Uint32Array(0), draws: [] };
+
   return {
     draw(pass, clipFromCell, clipPlane) {
-      const camera = cameraFromClip(clipFromCell);
-      const planes = frustumPlanesFromViewProj(clipFromCell);
-      const cut = cutInCell(clipPlane, placement);
-      const plan = planChromatinDraw(cube, sortedOffsets, tiles, turns, mask, camera, planes, cut);
-      if (plan.draws.length === 0) return;
-      plan.tileOfSlot.forEach((t, slot) => {
-        const centre = [0, 1, 2].map(
-          (a) => (tiles.corners[3 * t + a]! + 0.5) * CHROMATIN_TILE_UM,
-        ) as [number, number, number];
-        const turn = turns[tiles.turns[t]!]!;
-        writeChromatinTile(
-          tileFloats,
-          slot * TILE_FLOATS,
-          clipFromCell,
-          eyeFromCell,
-          mask,
-          centre,
-          turn,
-          camera,
-        );
-      });
-      device.queue.writeBuffer(tileBuffer, 0, tileFloats, 0, plan.tileOfSlot.length * TILE_FLOATS);
-      if (plan.entries.byteLength > entryBuffer.size) {
-        entryBuffer.destroy();
-        entryBuffer = storage(
-          'chromatin-entries',
-          new Uint32Array(2 ** Math.ceil(Math.log2(plan.entries.length))),
-        );
-        group = groupOf();
+      const still =
+        lastClip.every((v, i) => v === clipFromCell[i]) &&
+        lastPlane.every((v, i) => v === clipPlane[i]);
+      if (!still) {
+        plan = planAndUpload(clipFromCell, clipPlane);
+        lastClip.set(clipFromCell);
+        lastPlane.splice(0, 4, ...clipPlane);
       }
-      device.queue.writeBuffer(entryBuffer, 0, plan.entries);
+      if (plan.draws.length === 0) return;
       pass.setBindGroup(1, group);
       pass.setIndexBuffer(quadIndices, 'uint32');
       pass.setPipeline(bead);

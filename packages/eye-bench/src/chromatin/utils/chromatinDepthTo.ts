@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../../../shared/src/@types/math/Vec3';
 import type { Vec4 } from '../../../../shared/src/@types/math/Vec4';
 import type { NucleusMask } from '../../../@types/chromatin/NucleusMask';
+import { stepsInBox } from './stepsInBox';
 
 const INSIDE = 128;
 
@@ -12,14 +13,25 @@ export function chromatinDepthTo(mask: NucleusMask, from: Vec3, to: Vec3, cut: V
   const [nx, ny, nz] = dims;
   const length = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
   const steps = Math.ceil(length / v);
+  // Only steps inside the mask can count, so a far camera marches no farther than a near one; the
+  // box is a voxel wider than the mask so no rounding drops a step the mask holds.
+  const [first, last] = stepsInBox(
+    from,
+    to,
+    steps,
+    [o[0] - v, o[1] - v, o[2] - v],
+    [o[0] + (nx + 1) * v, o[1] + (ny + 1) * v, o[2] + (nz + 1) * v],
+  );
   let depth = 0;
-  for (let s = 0; s < steps; s++) {
+  for (let s = first; s <= last; s++) {
     const f = (s + 0.5) / steps;
-    const p = [0, 1, 2].map((a) => from[a]! + (to[a]! - from[a]!) * f);
-    if (cut[0] * p[0]! + cut[1] * p[1]! + cut[2] * p[2]! > cut[3]) continue;
-    const i = Math.floor((p[0]! - o[0]) / v);
-    const j = Math.floor((p[1]! - o[1]) / v);
-    const k = Math.floor((p[2]! - o[2]) / v);
+    const x = from[0] + (to[0] - from[0]) * f;
+    const y = from[1] + (to[1] - from[1]) * f;
+    const z = from[2] + (to[2] - from[2]) * f;
+    if (cut[0] * x + cut[1] * y + cut[2] * z > cut[3]) continue;
+    const i = Math.floor((x - o[0]) / v);
+    const j = Math.floor((y - o[1]) / v);
+    const k = Math.floor((z - o[2]) / v);
     if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) continue;
     if (data[i + nx * (j + ny * k)]! >= INSIDE) depth += length / steps;
   }
