@@ -9,7 +9,17 @@ import package::eyeBench::chromatin::io::ChromatinLinkerOut;
 import package::eyeBench::chromatin::io::frame;
 import package::eyeBench::chromatin::io::mask;
 import package::eyeBench::chromatin::io::maskSampler;
+import package::eyeBench::chromatin::io::rimKeep;
 import package::eyeBench::chromatin::io::tiles;
+import package::eyeBench::chromatin::item::itemFarRotation;
+import package::eyeBench::chromatin::item::itemFarShape;
+import package::eyeBench::chromatin::item::itemNearFraction;
+import package::eyeBench::chromatin::io::ChromatinNucleosomeOut;
+import package::eyeBench::chromatin::item::CORNERS;
+import package::eyeBench::chromatin::item::ChromatinItem;
+import package::eyeBench::chromatin::nucleosome::NUCLEOSOME_REACH_NM;
+import package::eyeBench::chromatin::nucleosome::nucleosomeVertex;
+import package::eyeBench::chromatin::nucleosome::paintedDna;
 import package::eyeBench::chromatin::item::EMPTY_KIND;
 import package::eyeBench::chromatin::item::chromatinItemAt;
 import package::eyeBench::chromatin::item::chromatinLevel;
@@ -29,6 +39,21 @@ const NEAR_REACH: f32 = 1.5;
 // DNA is 2 nm across.
 const LINKER_RADIUS_NM: f32 = 1.0;
 const DROPPED = vec4<f32>(0.0, 0.0, 2.0, 1.0);
+// A nucleosome is drawn as its 1KX5 mesh nearer than DETAIL_NEAR_NM and turns into the painted
+// ellipsoid by DETAIL_FAR_NM (vsNucleosome), ~120 px across on a 3200 px canvas, a cost cap [A].
+// The near draw keeps every item of its chunks: 2^6 = CHUNK_ITEMS (item.wesl).
+const NEAR_DRAW_CODE: u32 = 6u;
+const DETAIL_NEAR_NM: f32 = 150.0;
+const DETAIL_FAR_NM: f32 = 300.0;
+// Items fade out over the last third of the seen depth, so a tile is gone before it is culled.
+const DEPTH_FADE_SHARE: f32 = 0.333;
+// The light neighbours leave an item: 1 − this × their volume fraction (near within 30 nm, far
+// within 74 nm), no darker than LIGHT_FLOOR. By eye [A].
+const NEAR_SHADOW: f32 = 1.2;
+const FAR_SHADOW: f32 = 2.0;
+const LIGHT_FLOOR: f32 = 0.5;
+// The stored volume fractions' full scale (bakeChromatinCube.py FRACTION_FULL).
+const FRACTION_FULL: f32 = 0.6;
 
 // Whether an item's centre lies inside the envelope and on the kept side of the cut.
 fn kept(tile: u32, centre: vec3<f32>) -> bool {
@@ -36,6 +61,69 @@ fn kept(tile: u32, centre: vec3<f32>) -> bool {
   let point = (tiles[tile].eyeFromTile * vec4<f32>(centre, 1.0)).xyz;
   let inside = textureSampleLevel(mask, maskSampler, uvw, 0.0).r >= MASK_KEEP;
   return inside && dot(eye.clipPlane.xyz, point) <= eye.clipPlane.w;
+}
+
+fn farKeepAt(tile: u32, centre: vec3<f32>) -> f32 {
+  let uvw = (tiles[tile].maskFromTile * vec4<f32>(centre, 1.0)).xyz;
+  return textureSampleLevel(rimKeep, maskSampler, uvw, 0.0).r;
+}
+
+// Half extents with the same mean cross-section as a sphere of `radius`, in the ratios `ratios`.
+fn axesLike(ratios: vec3<f32>, radius: f32) -> vec3<f32> {
+  let mean = sqrt((ratios.x * ratios.y + ratios.y * ratios.z + ratios.z * ratios.x) / 3.0);
+  return ratios * (radius / mean);
+}
+
+// An item as drawn this frame (`shown` false: not at all).
+struct PlacedItem {
+  shown: bool,
+  centre: vec3<f32>,
+  camera: vec3<f32>,
+  distance: f32,
+  kind: u32,
+  axes: vec3<f32>,
+  rotation: vec4<f32>,
+  // Below 1, a nucleosome near enough for its mesh: the share of its way to the ellipsoid; from
+  // 1 to 2 how far its painted wrap has faded (fragment.wesl); 2 for a machine.
+  detail: f32,
+  // The tile slot, the kind and the light its neighbours leave it (ChromatinBeadOut.tileKind).
+  tileKind: u32,
+};
+
+fn placeItem(item: ChromatinItem) -> PlacedItem {
+  var placed: PlacedItem;
+  placed.kind = itemKind(item.index);
+  if (placed.kind == EMPTY_KIND) {
+    return placed;
+  }
+  let centre = itemCentre(item.index);
+  let camera = tiles[item.tile].cameraNm;
+  let distance = length(camera.xyz - centre);
+  // Its depth in chromatin: the sight line less its empty stretch (planChromatinDraw).
+  let seen = (frame.seenDepthNm - (distance - camera.w)) / (DEPTH_FADE_SHARE * frame.seenDepthNm);
+  let level = chromatinLevel(distance, item.chunk, item.rank, farKeepAt(item.tile, centre));
+  let cover = level.cover * saturate(seen);
+  if (cover <= 0.0 || !kept(item.tile, centre)) {
+    return placed;
+  }
+  // Far items take the shape of their neighbourhood as they grow (the chain's local run, its
+  // principal axes), keeping the mean cross-section, so they read as fibres and clumps.
+  let shape = frame.kinds[placed.kind].xyz;
+  let sphere = sqrt((shape.x * shape.y + shape.y * shape.z + shape.z * shape.x) / 3.0);
+  let far = itemFarShape(item.index);
+  let own = itemRotation(item.index);
+  let farTurn = itemFarRotation(item.index);
+  let fraction = mix(f32(itemNearFraction(item.index)) / 255.0, far.w, level.rounding) * FRACTION_FULL;
+  let light = max(LIGHT_FLOOR, 1.0 - mix(NEAR_SHADOW, FAR_SHADOW, level.rounding) * fraction);
+  placed.shown = true;
+  placed.centre = centre;
+  placed.camera = camera.xyz;
+  placed.distance = distance;
+  placed.axes = mix(shape, axesLike(far.xyz, sphere), level.rounding) * (level.growth * cover);
+  placed.rotation = normalize(mix(own, farTurn * sign(dot(own, farTurn) + 1e-6), level.rounding));
+  placed.detail = select(2.0, smoothstep(DETAIL_NEAR_NM, DETAIL_FAR_NM, distance) + level.rounding, placed.kind == 0u);
+  placed.tileKind = item.tile | (placed.kind << 16u) | (u32(round(light * 255.0)) << 24u);
+  return placed;
 }
 
 @vertex
@@ -46,42 +134,61 @@ fn vsBead(
   var out: ChromatinBeadOut;
   out.clip = DROPPED;
   let item = chromatinItemAt(vertexIndex, instanceIndex);
-  let kind = itemKind(item.index);
-  if (kind == EMPTY_KIND) {
+  let placed = placeItem(item);
+  let reach = max(placed.axes.x, max(placed.axes.y, placed.axes.z));
+  // A nucleosome near enough for its mesh is drawn by vsNucleosome instead.
+  if (!placed.shown || placed.detail < 1.0 || placed.distance < NEAR_REACH * reach) {
     return out;
   }
-  let centre = itemCentre(item.index);
-  let camera = tiles[item.tile].cameraNm.xyz;
-  let distance = length(camera - centre);
-  let level = chromatinLevel(distance, item.chunk, item.rank);
-  if (level.cover <= 0.0 || !kept(item.tile, centre)) {
-    return out;
-  }
-  // Far items round to the sphere of the same mean cross-section as they grow.
-  let shape = frame.kinds[kind].xyz;
-  let sphere = sqrt((shape.x * shape.y + shape.y * shape.z + shape.z * shape.x) / 3.0);
-  let axes = mix(shape, vec3<f32>(sphere), level.rounding) * (level.growth * level.cover);
-  let reach = max(axes.x, max(axes.y, axes.z));
-  if (distance < NEAR_REACH * reach) {
-    return out;
-  }
+  let distance = placed.distance;
+  let centre = placed.centre;
   // The square at the centre's depth that holds the silhouette of a sphere of that reach.
   let half = reach * distance / sqrt(distance * distance - reach * reach);
-  let forward = (camera - centre) / distance;
+  let forward = (placed.camera - centre) / distance;
   let helper = select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(forward.y) > 0.9);
   let right = normalize(cross(helper, forward));
   let up = cross(forward, right);
   let corner = quadCorner(vertexIndex);
   let position = centre + (corner.x * right + corner.y * up) * half;
-  let rotation = itemRotation(item.index);
-  let inverse = vec4<f32>(-rotation.xyz, rotation.w);
+  let inverse = vec4<f32>(-placed.rotation.xyz, placed.rotation.w);
   out.clip = tiles[item.tile].clipFromTile * vec4<f32>(position, 1.0);
-  out.origin = rotateByQuat(inverse, position - centre) / axes;
-  out.direction = rotateByQuat(inverse, position - camera) / axes;
+  out.origin = rotateByQuat(inverse, position - centre) / placed.axes;
+  out.direction = rotateByQuat(inverse, position - placed.camera) / placed.axes;
   out.centreNm = centre;
-  out.rotation = rotation;
-  out.axes = axes;
-  out.tileKind = item.tile | (kind << 16u);
+  out.rotation = placed.rotation;
+  out.axes = vec4<f32>(placed.axes, placed.detail);
+  out.tileKind = placed.tileKind;
+  return out;
+}
+
+// A near nucleosome as its mesh, one instance per item of the near chunks (planChromatinDraw's
+// `nearDraw`, every item of a chunk), the mesh vertex its vertex index. Between DETAIL_NEAR_NM and
+// DETAIL_FAR_NM each vertex slides onto the ellipsoid along its ray from the centre and takes the
+// painted split, so the hand-over to vsBead's ellipsoid at DETAIL_FAR_NM shows no jump.
+@vertex
+fn vsNucleosome(
+  @builtin(vertex_index) vertexIndex: u32,
+  @builtin(instance_index) instanceIndex: u32,
+) -> ChromatinNucleosomeOut {
+  var out: ChromatinNucleosomeOut;
+  out.clip = DROPPED;
+  let item = chromatinItemAt(NEAR_DRAW_CODE * CORNERS, instanceIndex);
+  let placed = placeItem(item);
+  if (!placed.shown || placed.detail >= 1.0 || placed.distance < NEAR_REACH * NUCLEOSOME_REACH_NM) {
+    return out;
+  }
+  let rest = frame.kinds[0].xyz;
+  let scale = placed.axes.x / rest.x;
+  let mesh = nucleosomeVertex(vertexIndex);
+  let onEllipsoid = rest * normalize(mesh.position / rest);
+  let local = mix(mesh.position, onEllipsoid, placed.detail);
+  let normal = normalize(mix(mesh.normal, normalize(onEllipsoid / (rest * rest)), placed.detail));
+  let position = placed.centre + rotateByQuat(placed.rotation, local * scale);
+  out.clip = tiles[item.tile].clipFromTile * vec4<f32>(position, 1.0);
+  out.positionNm = position;
+  out.normalNm = rotateByQuat(placed.rotation, normal);
+  out.dna = mix(mesh.dna, paintedDna(onEllipsoid / rest), placed.detail);
+  out.tileKind = placed.tileKind;
   return out;
 }
 
@@ -98,9 +205,11 @@ fn vsLinker(
   }
   let centre = itemCentre(item.index);
   let camera = tiles[item.tile].cameraNm.xyz;
-  let level = chromatinLevel(length(camera - centre), item.chunk, item.rank);
+  let distance = length(camera - centre);
+  let seen = (frame.seenDepthNm - (distance - tiles[item.tile].cameraNm.w)) / (DEPTH_FADE_SHARE * frame.seenDepthNm);
+  let level = chromatinLevel(distance, item.chunk, item.rank, 1.0);
   // A linker fades out over the first doubling, while its bead rounds off.
-  let cover = level.cover * (1.0 - level.rounding);
+  let cover = level.cover * (1.0 - level.rounding) * saturate(seen);
   if (cover <= 0.0 || !kept(item.tile, centre)) {
     return out;
   }

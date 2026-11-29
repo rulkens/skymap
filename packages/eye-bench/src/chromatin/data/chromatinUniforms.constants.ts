@@ -11,3 +11,4 @@ export const KINDS_FLOATS = 0;
 export const CHUNK_COUNT_FLOATS = 16;
 export const FULL_DETAIL_NM_FLOATS = 17;
 export const GROWTH_CAP_FLOATS = 18;
+export const SEEN_DEPTH_NM_FLOATS = 19;

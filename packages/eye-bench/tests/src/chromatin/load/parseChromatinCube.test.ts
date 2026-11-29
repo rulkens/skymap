@@ -9,12 +9,13 @@ import { describe, expect, it } from 'vitest';
 import {
   CHROMATIN_CUBE_MAGIC,
   CHROMATIN_CUBE_PATH,
+  CHROMATIN_CUBE_VERSION,
   CHROMATIN_EMPTY_KIND,
   CHROMATIN_ITEM_WORDS,
 } from '../../../../src/chromatin/data/chromatinCube.constants';
 import { parseChromatinCube } from '../../../../src/chromatin/load/parseChromatinCube';
 
-function fileOf(version = 1, extraBytes = 0): ArrayBuffer {
+function fileOf(version = CHROMATIN_CUBE_VERSION, extraBytes = 0): ArrayBuffer {
   const chunkItems = 2;
   const header = new DataView(new ArrayBuffer(24));
   [CHROMATIN_CUBE_MAGIC, version].forEach((v, i) => header.setUint32(4 * i, v, true));
@@ -43,8 +44,8 @@ describe('parseChromatinCube', () => {
   });
 
   it('refuses another version or a cut-short file', () => {
-    expect(() => parseChromatinCube(fileOf(2))).toThrow(/version 2/);
-    expect(() => parseChromatinCube(fileOf(1, 4))).toThrow(/bytes/);
+    expect(() => parseChromatinCube(fileOf(1))).toThrow(/version 1/);
+    expect(() => parseChromatinCube(fileOf(CHROMATIN_CUBE_VERSION, 4))).toThrow(/bytes/);
   });
 
   const baked = join(process.cwd(), 'public/data', CHROMATIN_CUBE_PATH);

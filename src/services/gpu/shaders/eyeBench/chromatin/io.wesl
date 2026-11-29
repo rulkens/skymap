@@ -11,7 +11,8 @@ struct ChromatinFrame {
   // Past this an item thins as (fullDetailNm / d)² and grows as d / fullDetailNm.
   fullDetailNm: f32,
   growthCapLevels: f32,
-  pad: f32,
+  // Items deeper than this in chromatin along the sight line are not drawn (planChromatinDraw).
+  seenDepthNm: f32,
 };
 
 struct ChromatinTile {
@@ -30,10 +31,23 @@ struct ChromatinBeadOut {
   @location(1) direction: vec3<f32>,
   @location(2) @interpolate(flat) centreNm: vec3<f32>,
   @location(3) @interpolate(flat) rotation: vec4<f32>,
-  // Half extents as drawn, nm.
-  @location(4) @interpolate(flat) axes: vec3<f32>,
-  // The tile slot, and the kind in the high half.
+  // Half extents as drawn, nm; w is the look (nucleosome.wesl's `NucleosomeLook`): below 1 the
+  // share of the way from the traced shape to the ellipsoid, from 1 to 2 how far the painted wrap
+  // has faded to the far colour.
+  @location(4) @interpolate(flat) axes: vec4<f32>,
+  // The tile slot (bits 0-15), the kind (16-23) and the light its neighbours leave it (24-31).
   @location(5) @interpolate(flat) tileKind: u32,
+};
+
+// A near nucleosome as its mesh (nucleosome.wesl), in the tile's nm.
+struct ChromatinNucleosomeOut {
+  @builtin(position) clip: vec4<f32>,
+  @location(0) positionNm: vec3<f32>,
+  @location(1) normalNm: vec3<f32>,
+  // 1 on the DNA, 0 on the protein.
+  @location(2) dna: f32,
+  // The tile slot (bits 0-15) and the light its neighbours leave it (24-31), as a bead's.
+  @location(3) @interpolate(flat) tileKind: u32,
 };
 
 // A linker as a camera-facing ribbon 2 nm wide, shaded as the tube it stands for.
@@ -56,3 +70,5 @@ struct ChromatinLinkerOut {
 @group(1) @binding(5) var<storage, read> sparse: array<u32>;
 @group(1) @binding(6) var mask: texture_3d<f32>;
 @group(1) @binding(7) var maskSampler: sampler;
+// The share kept far off, over the mask's voxels (buildRimKeep): all at the envelope and nucleolus.
+@group(1) @binding(8) var rimKeep: texture_3d<f32>;

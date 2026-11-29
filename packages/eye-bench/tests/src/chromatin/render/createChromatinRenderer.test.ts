@@ -8,6 +8,7 @@ import { beforeAll, expect, it, vi, type Mock } from 'vitest';
 import type { ChromatinCube } from '../../../../@types/chromatin/ChromatinCube';
 import type { NucleusMask } from '../../../../@types/chromatin/NucleusMask';
 import { CHROMATIN_ITEM_WORDS } from '../../../../src/chromatin/data/chromatinCube.constants';
+import { CHROMATIN_COLOUR } from '../../../../src/chromatin/data/chromatinLook.constants';
 import { createChromatinRenderer } from '../../../../src/chromatin/render/createChromatinRenderer';
 
 const CUBE: ChromatinCube = {
@@ -71,7 +72,7 @@ it('plans and uploads only when the camera or the cut moves, and draws every fra
   const frame = (clip: Float32Array, cut: readonly [number, number, number, number] = NO_CUT) => {
     writes.mockClear();
     pass.drawIndexed.mockClear();
-    renderer.draw(pass as unknown as GPURenderPassEncoder, clip, cut);
+    renderer.draw(pass as unknown as GPURenderPassEncoder, clip, cut, CHROMATIN_COLOUR);
     return { writes: writes.mock.calls.length, draws: pass.drawIndexed.mock.calls.length };
   };
   const first = frame(clipFrom(5));

@@ -70,7 +70,7 @@ it('places beads 0.4 µm from the camera in the eye within a hundredth of a nm',
     // The cell's clip matrix the renderer gets: folded camera-relative in f64, rounded once.
     const clipFromCell = Float32Array.from(clipFromCell64);
     const tile = new Float32Array(52);
-    writeChromatinTile(tile, 0, clipFromCell, eyeFromCell, MASK, CENTRE, TURN, CENTRE);
+    writeChromatinTile(tile, 0, clipFromCell, eyeFromCell, MASK, CENTRE, TURN, CENTRE, 0);
     const clipFromTile = tile.subarray(CLIP_FROM_TILE_FLOATS, CLIP_FROM_TILE_FLOATS + 16);
     const truth = clipF64(clipFromCell64, cellOfBead);
     tileWorst = Math.max(tileWorst, offsetNm(clipF32(clipFromTile, local), truth, rangeMm));

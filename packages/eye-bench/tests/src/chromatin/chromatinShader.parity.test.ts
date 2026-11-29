@@ -14,9 +14,17 @@ import {
 import {
   CHROMATIN_CORNERS,
   CHROMATIN_ENTRY_CHUNK_BITS,
+  CHROMATIN_MESH_NM,
   CHROMATIN_WHOLE_TILE_FIRST,
   CHROMATIN_WHOLE_TILE_ZERO,
 } from '../../../src/chromatin/data/chromatinLod.constants';
+import {
+  NUCLEOSOME_CORE_RINGS,
+  NUCLEOSOME_CORE_SIDES,
+  NUCLEOSOME_TUBE_RINGS,
+  NUCLEOSOME_TUBE_SIDES,
+} from '../../../src/chromatin/data/nucleosomeMesh.constants';
+import { nucleosomeMeshIndices } from '../../../src/chromatin/utils/nucleosomeMeshIndices';
 import {
   CAMERA_NM_FLOATS,
   CHROMATIN_FRAME_BYTES,
@@ -26,6 +34,7 @@ import {
   EYE_FROM_TILE_FLOATS,
   FULL_DETAIL_NM_FLOATS,
   GROWTH_CAP_FLOATS,
+  SEEN_DEPTH_NM_FLOATS,
   KINDS_FLOATS,
   MASK_FROM_TILE_FLOATS,
 } from '../../../src/chromatin/data/chromatinUniforms.constants';
@@ -58,7 +67,7 @@ it('packs a tile record and the frame uniform where the structs declare them', (
       chunkCount: CHUNK_COUNT_FLOATS,
       fullDetailNm: FULL_DETAIL_NM_FLOATS,
       growthCapLevels: GROWTH_CAP_FLOATS,
-      pad: GROWTH_CAP_FLOATS + 1,
+      seenDepthNm: SEEN_DEPTH_NM_FLOATS,
     },
   });
 });
@@ -82,4 +91,29 @@ it('decodes draws and items with the constants the planner and the bake use', ()
     ITEM_WORDS: CHROMATIN_ITEM_WORDS,
     EMPTY_KIND: CHROMATIN_EMPTY_KIND,
   });
+});
+
+// The planner hands the mesh draw the chunks within the mesh's far end, and the index template
+// addresses the vertices the shader makes: a drift drops near nucleosomes or tears the mesh.
+it('draws the nucleosome mesh over the distances and topology the CPU plans and indexes', () => {
+  const source = read('vertex.wesl') + read('nucleosome.wesl');
+  const constant = (name: string) =>
+    Number(source.match(new RegExp(`const ${name}: (?:u32|f32) = ([\\d.]+)u?;`))?.[1]);
+  expect([constant('DETAIL_NEAR_NM'), constant('DETAIL_FAR_NM')]).toEqual([...CHROMATIN_MESH_NM]);
+  expect({
+    TUBE_RINGS: constant('TUBE_RINGS'),
+    TUBE_SIDES: constant('TUBE_SIDES'),
+    CORE_RINGS: constant('CORE_RINGS'),
+    CORE_SIDES: constant('CORE_SIDES'),
+  }).toEqual({
+    TUBE_RINGS: NUCLEOSOME_TUBE_RINGS,
+    TUBE_SIDES: NUCLEOSOME_TUBE_SIDES,
+    CORE_RINGS: NUCLEOSOME_CORE_RINGS,
+    CORE_SIDES: NUCLEOSOME_CORE_SIDES,
+  });
+  const vertices =
+    NUCLEOSOME_TUBE_RINGS * NUCLEOSOME_TUBE_SIDES + NUCLEOSOME_CORE_RINGS * NUCLEOSOME_CORE_SIDES;
+  const indices = nucleosomeMeshIndices();
+  expect(Math.max(...indices)).toBe(vertices - 1);
+  expect(new Set(indices).size).toBe(vertices);
 });

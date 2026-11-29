@@ -12,14 +12,23 @@ import struct
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
 REPO = Path(__file__).resolve().parents[3]
-MAGIC, VERSION = 0x4D524843, 1  # 'CHRM'
+MAGIC, VERSION = 0x4D524843, 2  # 'CHRM'; 2 added the neighbourhood words (9-11) and the near density
 CHUNK_ITEMS = 64
-ITEM_WORDS = 9
+ITEM_WORDS = 12
 EMPTY_KIND = 255
 HAS_LINKER = 1 << 8
+# Neighbourhood measures, from the nucleosome centres round each item. Near: the chromatin volume
+# fraction within 30 nm (shading's occlusion). Packing: the same within 74 nm, the sphere of
+# ChromEMT's 120 nm cube (Ou 2017, whose CVC runs 12-52 % in interphase); both stored over 0-0.6.
+# Far shape: the principal axes of the 12 nearest centres (the chain's local run), aspect capped.
+NEAR_NM, PACKING_NM, FAR_NEIGHBOURS = 30.0, 74.0, 12
+NUCLEOSOME_NM3 = 560.0  # an 11 x 5.7 nm disc plus its share of linker (literature.md section 2)
+FRACTION_FULL = 0.6
+FAR_MIN_RATIO = 0.25
 # Kinds in shader order: the nucleosome's shape is the generator's far ellipsoid (12 x 6.6 nm),
 # each machine the principal-axis box of its PDB surface.
 MACHINES = (('cohesin', 'cohesin', 1), ('ctcf', 'ctcf', 2), ('pol2', 'pol', 3))  # mesh, scene key, kind
@@ -115,6 +124,30 @@ def main():
     words[real, 7] = halves[:, 2] | (halves[:, 3] << 16)
     words[real, 8] = halves[:, 4] | (halves[:, 5] << 16)
 
+    tree = cKDTree(scene['pos'])
+    byte = lambda share: np.clip(np.round(share / FRACTION_FULL * 255), 0, 255).astype(np.uint32)
+    fraction = lambda r: (tree.query_ball_point(pos, r, return_length=True) * NUCLEOSOME_NM3) / (4 / 3 * np.pi * r**3)
+    near, packing = byte(fraction(NEAR_NM)), byte(fraction(PACKING_NM))
+    _, nearest = tree.query(pos, FAR_NEIGHBOURS)
+    spread = scene['pos'][nearest] - scene['pos'][nearest].mean(1, keepdims=True)
+    values, vectors = np.linalg.eigh(np.einsum('nki,nkj->nij', spread, spread))
+    vectors = vectors[:, :, ::-1]
+    vectors[np.linalg.det(vectors) < 0, :, 2] *= -1
+    ratios = np.clip(np.sqrt(np.maximum(values[:, ::-1], 0) / values[:, -1:]), FAR_MIN_RATIO, 1)
+    # A machine keeps its own shape and turn when it grows.
+    machine = kind > 0
+    vectors[machine] = rot[machine]
+    own = np.array([sorted(k, reverse=True) for k in kinds])[kind[machine]]
+    ratios[machine] = own / own[:, :1]
+    far_quat = Rotation.from_matrix(vectors[src]).as_quat()
+    far_quat *= np.where(far_quat[:, 3:4] < 0, -1, 1)
+    far_snorm = np.round(far_quat * 32767).astype('<i2').view('<u2').astype(np.uint32)
+    ratio_bytes = np.round(ratios[src] * 255).astype(np.uint32)
+    words[real, 3] |= near[src] << 16
+    words[real, 9] = far_snorm[:, 0] | (far_snorm[:, 1] << 16)
+    words[real, 10] = far_snorm[:, 2] | (far_snorm[:, 3] << 16)
+    words[real, 11] = ratio_bytes[:, 1] | (ratio_bytes[:, 2] << 8) | (packing[src] << 16)
+
     # Chunk bounds round the item centres, padded by the largest item half-extent and linker reach.
     pad = max(max(k) for k in kinds) + float(np.abs(link).max())
     table = np.zeros((chunk_count, 8), '<f4')
@@ -133,6 +166,10 @@ def main():
     print(f'{nucleosomes} nucleosomes, {len(pos) - nucleosomes} machines, {chunk_count} chunks of {CHUNK_ITEMS}')
     print(f'linkers {int(linked.sum())}, branches dropped {dropped}, start reach median {np.median(reach):.2f} nm')
     print('kind half extents nm', [tuple(round(v, 2) for v in k) for k in kinds], f'chunk pad {pad:.1f} nm')
+    for name, b in (('near', near), ('packing', packing)):
+        share = b[:nucleosomes] / 255 * FRACTION_FULL
+        print(f'{name} volume fraction p5/50/95/max', np.percentile(share, [5, 50, 95, 100]).round(3))
+    print('far aspect (middle/long, short/long) median', np.median(ratios[:nucleosomes], 0)[1:].round(2))
     print(f'{args.out} {args.out.stat().st_size} bytes')
 
 

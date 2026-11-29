@@ -9,7 +9,9 @@ export type ChromatinCube = {
   readonly kinds: Float32Array;
   /** Per chunk `min x, y, z, thinning offset in [0, 1), max x, y, z, 0`, nm round the centre. */
   readonly chunks: Float32Array;
-  /** Per item `CHROMATIN_ITEM_WORDS` words: centre (f32 ×3), kind and linker flag, quaternion
-   * (snorm16 ×4), its outgoing linker's ends from the centre (f16 ×6). */
+  /** Per item `CHROMATIN_ITEM_WORDS` words: centre (f32 ×3); kind (bits 0-7), linker flag (bit 8)
+   * and near volume fraction (bits 16-23); quaternion (snorm16 ×4); its outgoing linker's ends from
+   * the centre (f16 ×6); the far shape's quaternion (snorm16 ×4); its middle and short axis over
+   * its long one and the packing fraction (unorm8 ×3). Fractions are unorm8 over 0-0.6. */
   readonly items: Uint32Array;
 };

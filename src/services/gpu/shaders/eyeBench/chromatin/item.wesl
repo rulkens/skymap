@@ -15,7 +15,7 @@ const CORNERS: u32 = 4u;
 const WHOLE_TILE_FIRST: u32 = 16u;
 const WHOLE_TILE_ZERO: u32 = 32u;
 const ENTRY_CHUNK_BITS: u32 = 16u;
-const ITEM_WORDS: u32 = 9u;
+const ITEM_WORDS: u32 = 12u;
 const CHUNK_ITEMS: u32 = 64u;
 const EMPTY_KIND: u32 = 255u;
 const HAS_LINKER: u32 = 256u;
@@ -100,14 +100,32 @@ fn itemLinkerEnd(index: u32) -> vec3<f32> {
   return vec3<f32>(unpack2x16float(items[base + 7u]).y, unpack2x16float(items[base + 8u]));
 }
 
+// The chromatin volume fraction within 30 nm, as stored (unorm over 0-0.6).
+fn itemNearFraction(index: u32) -> u32 {
+  return (items[index * ITEM_WORDS + 3u] >> 16u) & 255u;
+}
+
+// The far shape: its frame (long, middle, short axis), unit, x y z w.
+fn itemFarRotation(index: u32) -> vec4<f32> {
+  let base = index * ITEM_WORDS;
+  return normalize(vec4<f32>(unpack2x16snorm(items[base + 9u]), unpack2x16snorm(items[base + 10u])));
+}
+
+// Its axes over the long one (x y z), and the volume fraction within 74 nm (w, unorm over 0-0.6).
+fn itemFarShape(index: u32) -> vec4<f32> {
+  let packed = unpack4x8unorm(items[index * ITEM_WORDS + 11u]);
+  return vec4<f32>(1.0, packed.x, packed.y, packed.z);
+}
+
 fn rotateByQuat(rotation: vec4<f32>, vector: vec3<f32>) -> vec3<f32> {
   return vector + 2.0 * cross(rotation.xyz, cross(rotation.xyz, vector) + rotation.w * vector);
 }
 
-fn chromatinLevel(distanceNm: f32, chunk: u32, rank: u32) -> ChromatinLevel {
+// `farKeep` thins the far chromatin by place (rimKeep); it takes hold over the first doubling.
+fn chromatinLevel(distanceNm: f32, chunk: u32, rank: u32, farKeep: f32) -> ChromatinLevel {
   let ratio = max(distanceNm / frame.fullDetailNm, 1.0);
   let level = log2(ratio);
-  let kept = f32(CHUNK_ITEMS) / (ratio * ratio);
+  let kept = f32(CHUNK_ITEMS) / (ratio * ratio) * mix(1.0, farKeep, saturate(level));
   let offset = chunks[2u * chunk].w;
   // An item shrinks away over the last quarter of the share it is kept in, so few shrink at once.
   let cover = saturate((kept - f32(rank) - offset) / (FADE_SHARE * kept));

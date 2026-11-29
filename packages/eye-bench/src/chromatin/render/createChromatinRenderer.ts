@@ -27,10 +27,15 @@ import {
   CHROMATIN_CORNERS,
   CHROMATIN_FULL_DETAIL_NM,
   CHROMATIN_GROWTH_CAP_LEVELS,
+  CHROMATIN_SEEN_DEPTH_UM,
   CHROMATIN_TILE_UM,
   CHROMATIN_WHOLE_TILE_FIRST,
 } from '../data/chromatinLod.constants';
-import { CHROMATIN_COLOUR, CHROMATIN_MACHINE_COLOUR } from '../data/chromatinLook.constants';
+import {
+  CHROMATIN_COLOUR,
+  CHROMATIN_DNA_COLOUR,
+  CHROMATIN_MACHINE_COLOUR,
+} from '../data/chromatinLook.constants';
 import {
   CHROMATIN_FRAME_BYTES,
   CHROMATIN_TILE_BYTES,
@@ -38,11 +43,14 @@ import {
   FULL_DETAIL_NM_FLOATS,
   GROWTH_CAP_FLOATS,
   KINDS_FLOATS,
+  SEEN_DEPTH_NM_FLOATS,
 } from '../data/chromatinUniforms.constants';
+import { buildRimKeep } from '../utils/buildRimKeep';
 import { cameraFromClip } from '../utils/cameraFromClip';
 import { chunksByOffset } from '../utils/chunksByOffset';
 import { cutInCell } from '../utils/cutInCell';
 import { listChromatinTiles } from '../utils/listChromatinTiles';
+import { nucleosomeMeshIndices } from '../utils/nucleosomeMeshIndices';
 import { planChromatinDraw } from '../utils/planChromatinDraw';
 import { properCubeRotations } from '../utils/properCubeRotations';
 import { writeChromatinTile } from '../utils/writeChromatinTile';
@@ -93,18 +101,25 @@ export function createChromatinRenderer(
   const tileFloats = new Float32Array(Math.max(1, tiles.turns.length) * TILE_FLOATS);
   const tileBuffer = storage('chromatin-tiles', tileFloats);
   let entryBuffer = storage('chromatin-entries', new Uint32Array(1 << 16));
-  const quadIndices = device.createBuffer({
-    label: 'chromatin-quad-indices',
-    size: QUAD_INDICES.byteLength,
-    usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
-  });
-  device.queue.writeBuffer(quadIndices, 0, QUAD_INDICES);
+  const indexBuffer = (label: string, data: Uint32Array): GPUBuffer => {
+    const buffer = device.createBuffer({
+      label,
+      size: data.byteLength,
+      usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
+    });
+    device.queue.writeBuffer(buffer, 0, data);
+    return buffer;
+  };
+  const quadIndices = indexBuffer('chromatin-quad-indices', QUAD_INDICES);
+  const meshIndexData = nucleosomeMeshIndices();
+  const meshIndices = indexBuffer('chromatin-nucleosome-indices', meshIndexData);
 
   const frameFloats = new Float32Array(CHROMATIN_FRAME_BYTES / 4);
   frameFloats.set(cube.kinds, KINDS_FLOATS);
   new Uint32Array(frameFloats.buffer)[CHUNK_COUNT_FLOATS] = cube.chunkCount;
   frameFloats[FULL_DETAIL_NM_FLOATS] = CHROMATIN_FULL_DETAIL_NM;
   frameFloats[GROWTH_CAP_FLOATS] = CHROMATIN_GROWTH_CAP_LEVELS;
+  frameFloats[SEEN_DEPTH_NM_FLOATS] = CHROMATIN_SEEN_DEPTH_UM * 1000;
   const frameBuffer = device.createBuffer({
     label: 'chromatin-frame',
     size: CHROMATIN_FRAME_BYTES,
@@ -113,19 +128,23 @@ export function createChromatinRenderer(
   device.queue.writeBuffer(frameBuffer, 0, frameFloats);
 
   const [nx, ny, nz] = mask.dims;
-  const maskTexture = device.createTexture({
-    label: 'chromatin-mask',
-    size: [nx, ny, nz],
-    dimension: '3d',
-    format: 'r8unorm',
-    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
-  });
-  device.queue.writeTexture(
-    { texture: maskTexture },
-    mask.data,
-    { bytesPerRow: nx, rowsPerImage: ny },
-    [nx, ny, nz],
-  );
+  const volume = (label: string, data: Uint8Array): GPUTexture => {
+    const texture = device.createTexture({
+      label,
+      size: [nx, ny, nz],
+      dimension: '3d',
+      format: 'r8unorm',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+    });
+    device.queue.writeTexture({ texture }, data, { bytesPerRow: nx, rowsPerImage: ny }, [
+      nx,
+      ny,
+      nz,
+    ]);
+    return texture;
+  };
+  const maskTexture = volume('chromatin-mask', mask.data);
+  const rimTexture = volume('chromatin-rim-keep', buildRimKeep(mask));
   const maskSampler = device.createSampler({
     label: 'chromatin-mask-sampler',
     magFilter: 'linear',
@@ -146,6 +165,7 @@ export function createChromatinRenderer(
       { binding: 5, visibility: VERTEX, buffer: readOnly },
       { binding: 6, visibility: BOTH, texture: { viewDimension: '3d' } },
       { binding: 7, visibility: BOTH, sampler: {} },
+      { binding: 8, visibility: VERTEX, texture: { viewDimension: '3d' } },
     ],
   });
   const groupOf = (): GPUBindGroup =>
@@ -161,6 +181,7 @@ export function createChromatinRenderer(
         { binding: 5, resource: { buffer: sparse } },
         { binding: 6, resource: maskTexture.createView({ dimension: '3d' }) },
         { binding: 7, resource: maskSampler },
+        { binding: 8, resource: rimTexture.createView({ dimension: '3d' }) },
       ],
     });
   let group = groupOf();
@@ -171,10 +192,13 @@ export function createChromatinRenderer(
   });
   const vertexModule = createShaderModuleWithDevLog(device, vertexCode, 'chromatin-vertex');
   const fragmentModule = createShaderModuleWithDevLog(device, fragmentCode, 'chromatin-fragment');
-  const [r, g, b] = hexToLinearRgb(CHROMATIN_COLOUR);
   const [mr, mg, mb] = hexToLinearRgb(CHROMATIN_MACHINE_COLOUR);
-  const pipelineFor = (stage: 'Bead' | 'Linker'): GPURenderPipeline =>
-    device.createRenderPipeline({
+  const [dr, dg, db] = hexToLinearRgb(CHROMATIN_DNA_COLOUR);
+  // An override: a swatch change rebuilds the two pipelines, a still one costs a compare.
+  let colour: `#${string}` = CHROMATIN_COLOUR;
+  const pipelineFor = (stage: 'Bead' | 'Nucleosome' | 'Linker'): GPURenderPipeline => {
+    const [r, g, b] = hexToLinearRgb(colour);
+    return device.createRenderPipeline({
       label: `chromatin-${stage}`,
       layout: pipelineLayout,
       vertex: { module: vertexModule, entryPoint: `vs${stage}` },
@@ -185,6 +209,9 @@ export function createChromatinRenderer(
           CHROMATIN_R: r,
           CHROMATIN_G: g,
           CHROMATIN_B: b,
+          DNA_R: dr,
+          DNA_G: dg,
+          DNA_B: db,
           ...(stage === 'Bead' && { MACHINE_R: mr, MACHINE_G: mg, MACHINE_B: mb }),
         },
         targets: [{ format: BENCH_SCENE_FORMAT }],
@@ -193,8 +220,10 @@ export function createChromatinRenderer(
       depthStencil: { format: BENCH_DEPTH_FORMAT, depthWriteEnabled: true, depthCompare: 'less' },
       multisample: { count: BENCH_SAMPLE_COUNT },
     });
-  const bead = pipelineFor('Bead');
-  const linker = pipelineFor('Linker');
+  };
+  let bead = pipelineFor('Bead');
+  let nucleosome = pipelineFor('Nucleosome');
+  let linker = pipelineFor('Linker');
 
   /** Plans the frame and writes its tiles and entries to the GPU. */
   const planAndUpload = (
@@ -220,6 +249,7 @@ export function createChromatinRenderer(
         centre,
         turn,
         camera,
+        plan.emptyUmOfSlot[slot]!,
       );
     });
     device.queue.writeBuffer(tileBuffer, 0, tileFloats, 0, plan.tileOfSlot.length * TILE_FLOATS);
@@ -237,10 +267,22 @@ export function createChromatinRenderer(
   // The plan is a function of the matrix and the cut alone: a still frame reuses it and its uploads.
   const lastClip = new Float32Array(16).fill(NaN);
   const lastPlane = [NaN, NaN, NaN, NaN];
-  let plan: ChromatinPlan = { tileOfSlot: [], entries: new Uint32Array(0), draws: [] };
+  let plan: ChromatinPlan = {
+    tileOfSlot: [],
+    emptyUmOfSlot: [],
+    nearDraw: null,
+    entries: new Uint32Array(0),
+    draws: [],
+  };
 
   return {
-    draw(pass, clipFromCell, clipPlane) {
+    draw(pass, clipFromCell, clipPlane, nextColour) {
+      if (nextColour !== colour) {
+        colour = nextColour;
+        bead = pipelineFor('Bead');
+        nucleosome = pipelineFor('Nucleosome');
+        linker = pipelineFor('Linker');
+      }
       const still =
         lastClip.every((v, i) => v === clipFromCell[i]) &&
         lastPlane.every((v, i) => v === clipPlane[i]);
@@ -251,6 +293,13 @@ export function createChromatinRenderer(
       }
       if (plan.draws.length === 0) return;
       pass.setBindGroup(1, group);
+      // The nucleosome meshes first: they are the nearest, and hide what lies behind them.
+      if (plan.nearDraw !== null) {
+        pass.setIndexBuffer(meshIndices, 'uint32');
+        pass.setPipeline(nucleosome);
+        const { instanceCount, firstInstance } = plan.nearDraw;
+        pass.drawIndexed(meshIndexData.length, instanceCount, 0, 0, firstInstance);
+      }
       pass.setIndexBuffer(quadIndices, 'uint32');
       pass.setPipeline(bead);
       for (const { baseVertex, firstInstance, instanceCount } of plan.draws) {
@@ -272,10 +321,12 @@ export function createChromatinRenderer(
         entryBuffer,
         frameBuffer,
         quadIndices,
+        meshIndices,
       ]) {
         buffer.destroy();
       }
       maskTexture.destroy();
+      rimTexture.destroy();
     },
   };
 }

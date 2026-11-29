@@ -16,6 +16,7 @@ const UM_PER_NM = 1e-3;
  * nm. Every map is folded in f64 from the cell's own and rounded to f32 once, so an item's few
  * hundred nm reach the GPU with the tile's place already cancelled against the camera's: no f32
  * ever holds micrometres plus nanometres (chromatinPrecision.test.ts). `eyeFromCell` lights only.
+ * The camera's fourth float is `emptyUm` in nm (`ChromatinPlan.emptyUmOfSlot`).
  */
 export function writeChromatinTile(
   out: Float32Array,
@@ -26,6 +27,7 @@ export function writeChromatinTile(
   centreUm: Vec3,
   turn: readonly number[],
   cameraUm: Vec3,
+  emptyUm: number,
 ): void {
   // Column-major: column j is the turn's column j in µm per nm, then the centre.
   // prettier-ignore
@@ -55,4 +57,5 @@ export function writeChromatinTile(
     out[at + CAMERA_NM_FLOATS + row] =
       turn[row]! * d[0]! + turn[3 + row]! * d[1]! + turn[6 + row]! * d[2]!;
   }
+  out[at + CAMERA_NM_FLOATS + 3] = emptyUm / UM_PER_NM;
 }

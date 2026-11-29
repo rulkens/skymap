@@ -11,6 +11,7 @@ import {
   CHROMATIN_CULL_MARGIN_UM,
   CHROMATIN_ENTRY_CHUNK_BITS,
   CHROMATIN_FULL_DETAIL_NM,
+  CHROMATIN_MESH_NM,
   CHROMATIN_SEEN_DEPTH_UM,
   CHROMATIN_TILE_UM,
   CHROMATIN_WHOLE_TILE_ZERO,
@@ -69,6 +70,8 @@ export function planChromatinDraw(
 ): ChromatinPlan {
   const { chunkItems, chunkCount, chunks } = cube;
   const tileOfSlot: number[] = [];
+  const emptyUmOfSlot: number[] = [];
+  const nearEntries: number[] = [];
   const chunkBuckets = new Map<number, number[]>();
   const tileBuckets = new Map<number, number[]>();
   const push = (buckets: Map<number, number[]>, key: number, entry: number) => {
@@ -128,6 +131,7 @@ export function planChromatinDraw(
         level = Math.ceil(Math.log2(kept / chunkCount));
       }
       tileOfSlot.push(t);
+      emptyUmOfSlot.push(empty);
       push(tileBuckets, level, slot);
       continue;
     }
@@ -155,10 +159,15 @@ export function planChromatinDraw(
       if (chunkNear - empty > CHROMATIN_SEEN_DEPTH_UM) continue;
       const perChunk = chunkItems * keptShare(chunkNear);
       if (perChunk < 1 && chunks[at + 3]! >= perChunk) continue;
-      push(chunkBuckets, nextPow2Log(perChunk), (slot << CHROMATIN_ENTRY_CHUNK_BITS) | c);
+      const entry = (slot << CHROMATIN_ENTRY_CHUNK_BITS) | c;
+      push(chunkBuckets, nextPow2Log(perChunk), entry);
+      if (chunkNear * NM_PER_UM < CHROMATIN_MESH_NM[1]) nearEntries.push(entry);
       used = true;
     }
-    if (used) tileOfSlot.push(t);
+    if (used) {
+      tileOfSlot.push(t);
+      emptyUmOfSlot.push(empty);
+    }
   }
 
   const entries: number[] = [];
@@ -178,5 +187,15 @@ export function planChromatinDraw(
     const perTile = level >= 0 ? chunkCount << level : Math.ceil(chunkCount / 2 ** -level);
     emit(CHROMATIN_WHOLE_TILE_ZERO + level, perTile, bucket);
   }
-  return { tileOfSlot, entries: Uint32Array.from(entries), draws };
+  // The near chunks again, whole, for the nucleosome meshes: their instances read 64 items an entry.
+  const nearDraw: ChromatinDraw | null =
+    nearEntries.length === 0
+      ? null
+      : {
+          baseVertex: 0,
+          firstInstance: entries.length * chunkItems,
+          instanceCount: nearEntries.length * chunkItems,
+        };
+  for (const entry of nearEntries) entries.push(entry);
+  return { tileOfSlot, emptyUmOfSlot, entries: Uint32Array.from(entries), draws, nearDraw };
 }
