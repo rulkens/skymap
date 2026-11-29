@@ -3,9 +3,17 @@ export const ANALYTIC_LIGHT = 'analytic';
 
 /** Half the model's 24.49 mm outer length behind the cornea apex. */
 export const EYE_CENTRE_MM = [0, 0, -12.25] as const;
+/** The globe's outer radius: its centre lies half the outer length behind the cornea apex. */
+export const GLOBE_RADIUS_MM = -EYE_CENTRE_MM[2];
 /** The model's reach from the eye centre plus a margin: what the near and far planes must keep in
  * front. The optic nerve and the muscles run back to the orbit's apex, about 37 mm out. */
 export const EYE_EXTENT_MM = 40;
+/** How far under the sclera's outer surface a sight line meets the opaque shell, mm: under half the
+ * 0.65 mm the retina and the ciliary body keep from that surface at least (whole-eye.glb), so an
+ * anchor on either lies on its own side of the shell. */
+export const SIGHT_SHELL_INSET_MM = 0.3;
+/** The sight line's step through the globe, mm: well under the inset, so no crossing is missed. */
+export const SIGHT_STEP_MM = 0.1;
 /** How far the cut slides from the eye centre along its axis: just past the globe's 12.25 mm. */
 export const BENCH_CUT_REACH_MM = 13;
 

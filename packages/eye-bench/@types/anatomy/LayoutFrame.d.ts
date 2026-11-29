@@ -1,5 +1,3 @@
-import type { PxRect } from './PxRect';
-
 /** The screen the layout fills: the eye's silhouette to stay outside of, and the text's height. */
 export type LayoutFrame = {
   readonly sizePx: readonly [number, number];
@@ -10,6 +8,6 @@ export type LayoutFrame = {
   readonly lineHeightPx: number;
   /** Kept between the silhouette and a column, and between the frame's edge and a label. */
   readonly padPx: number;
-  /** The panel over the canvas, which no label may sit under; null when it is hidden. */
-  readonly avoidPx: PxRect | null;
+  /** The cut face as the camera sees it, a convex outline in px; null when no cut face is in view. */
+  readonly cutFacePx: readonly (readonly [number, number])[] | null;
 };

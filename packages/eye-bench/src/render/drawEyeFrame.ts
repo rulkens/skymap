@@ -5,7 +5,6 @@ import type { EyeBenchGpu } from '../../@types/render/EyeBenchGpu';
 import type { PassTimes } from '../../@types/render/PassTimes';
 import type { BodyFixedPose } from '../../../../src/@types/camera/pose/BodyFixedPose';
 import { eyeViewOf } from '../camera/utils/eyeViewOf';
-import { panelRectPx } from '../utils/dom/panelRectPx';
 
 /** Draws, blooms (as the app's frame: on the HDR scene, before the tone map) and presents one
  * frame, the labels over it when `labelsOn`; returns the passes' GPU times. */
@@ -19,7 +18,6 @@ export function drawEyeFrame(
   exposureEv: number,
   bloom: BloomSettings,
   nowMs: number,
-  panel: HTMLElement | null,
 ): PassTimes {
   resizeCanvasToDisplay(canvas);
   presenter.resize(canvas.width, canvas.height);
@@ -32,7 +30,6 @@ export function drawEyeFrame(
         width: canvas.width,
         height: canvas.height,
         pxScale: canvas.width / canvas.clientWidth,
-        avoidPx: panelRectPx(panel, canvas),
       },
       nowMs,
       flags,

@@ -26,6 +26,7 @@ import { viewportMounted } from '../../state/load/viewportMounted';
 import { flewTo, flightStepped, setMeasured } from '../../state/params/paramsSlice';
 import { scaleChanged } from '../../state/scale/scaleSlice';
 import { doubleClickTargetOf } from '../../utils/pick/doubleClickTargetOf';
+import { sightShellRadii } from '../../utils/pick/sightShellRadii';
 import { rayThroughPx } from '../../utils/pick/rayThroughPx';
 import { scaleInfoOf } from '../../utils/scale/scaleInfoOf';
 import styles from './Viewport.module.css';
@@ -55,6 +56,7 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
       const target = doubleClickTargetOf(
         rayThroughPx(view, xCss - box.left, yCss - box.top, box.width, box.height),
         {
+          shellRadiiMm: sightShellRadii(resources.gpu.geometry.sclera),
           pupilZMm: resources.gpu.geometry.irisMargin.centreZMm,
           pupilRadiusMm,
           clipPlane: cutPlaneOf(values),
@@ -73,7 +75,10 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
     let frameMs: number | null = null;
     const frame = (now: number): void => {
       raf = requestAnimationFrame(frame);
-      applyInputSteps(aggregator.drain(), store.dispatch, [canvas.clientWidth, canvas.clientHeight]);
+      applyInputSteps(aggregator.drain(), store.dispatch, [
+        canvas.clientWidth,
+        canvas.clientHeight,
+      ]);
       if (!Number.isNaN(lastFrameMs)) {
         const dt = now - lastFrameMs;
         frameMs = frameMs === null ? dt : frameMs + (dt - frameMs) * FRAME_SMOOTHING;
@@ -105,7 +110,6 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
         values.exposureEv as number,
         bloomOf(values),
         now,
-        resources.panel,
       );
       if (now - lastPushMs >= MEASURE_PUSH_INTERVAL_MS) {
         lastPushMs = now;

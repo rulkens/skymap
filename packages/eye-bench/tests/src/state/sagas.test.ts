@@ -27,7 +27,6 @@ vi.mock('../../../../../src/layers/eye/globe/load/loadEyeEnvironment', () => ({
 const resources = (canvas: unknown): EyeBenchResources => ({
   canvas: canvas as HTMLCanvasElement | null,
   gpu: null,
-  panel: null,
   environment: null,
   frameWaiters: [],
 });

@@ -27,6 +27,7 @@ import type { AnatomyFrame } from '../../../@types/anatomy/AnatomyFrame';
 import type { AnatomyLabels } from '../../../@types/anatomy/AnatomyLabels';
 import type { EyeAnchor } from '../../../@types/anatomy/EyeAnchor';
 import type { LabelState } from '../../../@types/anatomy/LabelState';
+import type { EyeOpenings } from '../../../@types/pick/EyeOpenings';
 import { BENCH_FOV_Y_DEG, EYE_CENTRE_MM } from '../../data/eyeBench.constants';
 import { EYE_PARTS } from '../data/eyeParts.constant';
 import {
@@ -41,13 +42,16 @@ import {
   SILHOUETTE_RADIUS_MM,
 } from '../data/anatomy.constants';
 import { apparentThroughCornea } from '../utils/apparentThroughCornea';
+import { cutFaceOutlinePx } from '../utils/cutFaceOutlinePx';
 import { facingAlpha } from '../utils/facingAlpha';
 import { isPartShown } from '../utils/isPartShown';
 import { layoutLabels } from '../utils/layoutLabels';
 import { projectToPx } from '../utils/projectToPx';
+import { sightShellRadii } from '../../utils/pick/sightShellRadii';
 import { createLeaderRenderer } from './createLeaderRenderer';
 
 const STYLE = 'galaxyGroup';
+const NO_CUT = [0, 0, 0, 0] as const;
 /** A point in the middle of the eye's front: labels split into columns about its screen x. */
 const SPLIT_POINT_MM = [0, 0, -3] as const;
 const DEG = Math.PI / 180;
@@ -90,6 +94,7 @@ export function createAnatomyLabels(
 
   const labelRenderer = createLabelRenderer(ctx, { targetFormat, atlases });
   const leaders = createLeaderRenderer(ctx.device, targetFormat, parts.length);
+  const shellRadiiMm = sightShellRadii(frame.geometry.sclera);
   const states = new Map<string, LabelState>();
   let anchors: EyeAnchor[] = [];
   let anchorsPupilMm = Number.NaN;
@@ -98,7 +103,7 @@ export function createAnatomyLabels(
 
   return {
     update(view, pupilRadiusMm, canvas, nowMs, flags) {
-      const { width, height, pxScale, avoidPx } = canvas;
+      const { width, height, pxScale } = canvas;
       if (pupilRadiusMm !== anchorsPupilMm) {
         anchors = parts.map((part) => part.anchor(frame, pupilRadiusMm));
         anchorsPupilMm = pupilRadiusMm;
@@ -127,7 +132,15 @@ export function createAnatomyLabels(
           ? (focalPx * SILHOUETTE_RADIUS_MM) / Math.sqrt(range ** 2 - SILHOUETTE_RADIUS_MM ** 2)
           : width;
 
-      const isShown = parts.map((part, i) => isPartShown(flags, part.subLayer, anchors[i]!.at));
+      const openings: EyeOpenings = {
+        shellRadiiMm,
+        pupilZMm: frame.geometry.irisMargin.centreZMm,
+        pupilRadiusMm,
+        clipPlane: flags.clipPlane ?? NO_CUT,
+      };
+      const isShown = parts.map((part, i) =>
+        isPartShown(flags.subLayers, part.subLayer, anchors[i]!.at, view.cameraPosMm, openings),
+      );
       const shown = parts.filter((_, i) => isShown[i]);
       const targets = shown.map((part) => {
         const i = parts.indexOf(part);
@@ -156,7 +169,13 @@ export function createAnatomyLabels(
           silhouetteRadiusPx,
           lineHeightPx: textPx,
           padPx: LABEL_PAD_CSS_PX * pxScale,
-          avoidPx,
+          cutFacePx: cutFaceOutlinePx(
+            view.viewProj,
+            openings.clipPlane,
+            view.cameraPosMm,
+            width,
+            height,
+          ),
         },
       );
 
@@ -222,7 +241,7 @@ export function createAnatomyLabels(
           ]);
         }
       });
-      // A part that is off or cut away is not laid out: hide it and forget its easing.
+      // A part that is off, cut away or hidden from the camera is not laid out: hide it and forget its easing.
       parts.forEach((part, i) => {
         if (isShown[i]) return;
         states.delete(part.id);

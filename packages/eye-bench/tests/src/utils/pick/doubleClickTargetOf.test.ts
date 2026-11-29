@@ -5,7 +5,8 @@ import { doubleClickTargetOf } from '../../../../src/utils/pick/doubleClickTarge
 
 const PIT: Vec3 = [0, 0, -23];
 const NO_CUT = [0, 0, 0, 0] as const;
-const openings = { pupilZMm: -4.4, pupilRadiusMm: 2, clipPlane: NO_CUT };
+const SHELL = Float32Array.from({ length: 90 }, (_, i) => (i < 18 ? Number.NaN : 11.8));
+const openings = { shellRadiiMm: SHELL, pupilZMm: -4.4, pupilRadiusMm: 2, clipPlane: NO_CUT };
 const ray = (origin: Vec3, toward: Vec3) => {
   const d = [toward[0] - origin[0], toward[1] - origin[1], toward[2] - origin[2]];
   const size = Math.hypot(d[0]!, d[1]!, d[2]!);

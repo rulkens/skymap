@@ -1,25 +1,35 @@
-/** A label hides with its sub-layer and with the half of the eye the cut removes. */
+/** A label hides with its sub-layer, with the half of the eye the cut removes, and where the eye hides its anchor. */
 import { describe, expect, it } from 'vitest';
+import type { Vec3 } from '../../../../shared/src/@types/math/Vec3';
 import { isPartShown } from '../../../src/anatomy/utils/isPartShown';
 
 const ALL = { muscles: true, retina: true } as never;
 const NO_MUSCLES = { muscles: false, retina: true } as never;
+const SIDE: Vec3 = [60, 0, -12.25];
+const SHELL = Float32Array.from({ length: 90 }, (_, i) => (i < 18 ? Number.NaN : 11.8));
+const NO_CUT = {
+  shellRadiiMm: SHELL,
+  pupilZMm: -4.4,
+  pupilRadiusMm: 2,
+  clipPlane: [0, 0, 0, 0] as const,
+};
+const RETINA_MINUS_X: Vec3 = [-11, 0, -12.25];
 
 describe('isPartShown', () => {
   it('follows the sub-layer flag', () => {
-    expect(isPartShown({ subLayers: ALL }, 'muscles', [1, 2, 3])).toBe(true);
-    expect(isPartShown({ subLayers: NO_MUSCLES }, 'muscles', [1, 2, 3])).toBe(false);
+    expect(isPartShown(ALL, 'muscles', [30, 0, -12], SIDE, NO_CUT)).toBe(true);
+    expect(isPartShown(NO_MUSCLES, 'muscles', [30, 0, -12], SIDE, NO_CUT)).toBe(false);
   });
 
-  it('treats an all-zero plane as no cut', () => {
-    expect(isPartShown({ subLayers: ALL, clipPlane: [0, 0, 0, 0] }, 'retina', [5, 5, -20])).toBe(
-      true,
-    );
+  it('hides an anchor the globe hides from the camera, and shows it through the cut', () => {
+    expect(isPartShown(ALL, 'retina', RETINA_MINUS_X, SIDE, NO_CUT)).toBe(false);
+    const cutAwayPlusX = { ...NO_CUT, clipPlane: [1, 0, 0, 0] as const };
+    expect(isPartShown(ALL, 'retina', RETINA_MINUS_X, SIDE, cutAwayPlusX)).toBe(true);
   });
 
   it('hides an anchor in the removed half (dot > offset) and keeps the other', () => {
-    const cut = { subLayers: ALL, clipPlane: [1, 0, 0, -12] as const };
-    expect(isPartShown(cut, 'retina', [-14, 0, 0])).toBe(true);
-    expect(isPartShown(cut, 'retina', [-10, 0, 0])).toBe(false);
+    const cut = { ...NO_CUT, clipPlane: [-1, 0, 0, 5] as const };
+    expect(isPartShown(ALL, 'retina', [-4, 0, -12.25], [0, 0, -14], cut)).toBe(true);
+    expect(isPartShown(ALL, 'retina', [-6, 0, -12.25], [0, 0, -14], cut)).toBe(false);
   });
 });

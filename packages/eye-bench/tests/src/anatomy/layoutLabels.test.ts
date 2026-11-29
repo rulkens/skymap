@@ -13,7 +13,7 @@ const FRAME: LayoutFrame = {
   silhouetteRadiusPx: 250,
   lineHeightPx: 22,
   padPx: 28,
-  avoidPx: null,
+  cutFacePx: null,
 };
 const input = (
   id: string,
@@ -66,17 +66,17 @@ describe('layoutLabels', () => {
   });
 });
 
-describe('layoutLabels with a panel', () => {
-  it('keeps a label whose text reaches under the panel below it, and leaves others where they are', () => {
-    const panel = { left: 20, top: 20, right: 400, bottom: 600 };
-    const frame = { ...FRAME, avoidPx: panel };
-    const slot = layoutLabels([input('a', 700, 100, 'left')], frame)[0]!;
-    expect(slot.yPx).toBeGreaterThanOrEqual(panel.bottom + 28 + 11 - 1e-6);
-    const clear = layoutLabels([input('b', 700, 100, 'left')], {
-      ...frame,
-      avoidPx: { ...panel, right: 100 },
-    })[0]!;
-    expect(clear.yPx).toBeCloseTo(100);
+describe('layoutLabels with a cut', () => {
+  it('sends a label to the side whose leader does not cross the cut face', () => {
+    const face: [number, number][] = [
+      [820, 300],
+      [1100, 300],
+      [1100, 600],
+      [820, 600],
+    ];
+    const slot = layoutLabels([input('a', 820, 450)], { ...FRAME, cutFacePx: face })[0]!;
+    expect(slot.side).toBe('left');
+    expect(layoutLabels([input('a', 820, 450)], FRAME)[0]!.side).toBe('right');
   });
 });
 

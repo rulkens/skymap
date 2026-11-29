@@ -3,23 +3,44 @@ import type { LayoutFrame } from '../../../@types/anatomy/LayoutFrame';
 import type { LayoutInput } from '../../../@types/anatomy/LayoutInput';
 import type { LayoutResult } from '../../../@types/anatomy/LayoutResult';
 import { LABEL_LINE_GAP, SIDE_HYSTERESIS } from '../data/anatomy.constants';
+import { segmentLengthInConvex } from './segmentLengthInConvex';
 import { uncrossLeaders } from './uncrossLeaders';
 
 /**
- * Puts every label in a column beside the eye, outside its silhouette: left of the centre or right
- * of it by where its anchor lies, kept on its last side until the anchor is well across
- * (SIDE_HYSTERESIS), so a slow orbit never flips a label. Within a column a label sits level with
- * its anchor (swapped with a neighbour where their leaders would cross), pushed apart (LABEL_LINE_GAP text heights) and kept inside the frame; labels keep their
+ * Puts every label in a column beside the eye, outside its silhouette. A side costs, in px, how far
+ * its anchor lies across the split toward the other column plus how much of a level leader to it
+ * would cross the cut face; the cheaper side wins, and a label keeps its last side until the other
+ * is cheaper by SIDE_HYSTERESIS of the silhouette radius, so a slow orbit never flips it. Within a
+ * column a label sits level with its anchor (swapped with a neighbour where their leaders would
+ * cross), pushed apart (LABEL_LINE_GAP text heights) and kept inside the frame; labels keep their
  * order by anchor height, so two never swap while they ease to their slots.
  */
 export function layoutLabels(inputs: readonly LayoutInput[], frame: LayoutFrame): LayoutResult[] {
   const [width, height] = frame.sizePx;
   const centreX = frame.centrePx[0];
   const keep = frame.silhouetteRadiusPx * SIDE_HYSTERESIS;
-  const sideOf = (input: LayoutInput): LabelSide => {
+  const edge = frame.silhouetteRadiusPx + frame.padPx;
+  const edgeXOf = (side: LabelSide): number => (side === 'left' ? centreX - edge : centreX + edge);
+  const costOf = (input: LayoutInput, side: LabelSide): number => {
     const across = input.anchorPx[0] - frame.splitXPx;
-    const raw: LabelSide = across < 0 ? 'left' : 'right';
-    return input.previousSide !== null && input.previousSide !== raw && Math.abs(across) < keep
+    const wrongWay = Math.max(0, side === 'left' ? across : -across);
+    const overFace =
+      frame.cutFacePx === null
+        ? 0
+        : segmentLengthInConvex(
+            input.anchorPx,
+            [edgeXOf(side), input.anchorPx[1]],
+            frame.cutFacePx,
+          );
+    return wrongWay + overFace;
+  };
+  const sideOf = (input: LayoutInput): LabelSide => {
+    const left = costOf(input, 'left');
+    const right = costOf(input, 'right');
+    const raw: LabelSide = left < right ? 'left' : 'right';
+    return input.previousSide !== null &&
+      input.previousSide !== raw &&
+      Math.abs(left - right) < keep
       ? input.previousSide
       : raw;
   };
@@ -39,44 +60,17 @@ export function layoutLabels(inputs: readonly LayoutInput[], frame: LayoutFrame)
     for (let i = ys.length - 1; i >= 0; i--) {
       ys[i] = Math.min(i === ys.length - 1 ? bottom : ys[i + 1]! - gap, ys[i]!);
     }
-    const edge = frame.silhouetteRadiusPx + frame.padPx;
-    const edgeX = side === 'left' ? centreX - edge : centreX + edge;
     const assigned = uncrossLeaders(
       column.map((input) => input.anchorPx),
       ys,
-      edgeX,
+      edgeXOf(side),
     );
-    const placed = assigned.map((anchorIndex) => {
+    assigned.forEach((anchorIndex, i) => {
       const input = column[anchorIndex]!;
       const leftPx =
         side === 'left'
           ? Math.max(frame.padPx, centreX - edge - input.widthPx)
           : Math.min(width - frame.padPx - input.widthPx, centreX + edge);
-      return { input, leftPx };
-    });
-    // A label whose text reaches under the panel stays below it. Judged per label and after the
-    // slots are assigned, since the text's width and column edge decide whether it does.
-    const below =
-      frame.avoidPx === null
-        ? -Infinity
-        : frame.avoidPx.bottom + frame.padPx + frame.lineHeightPx / 2;
-    const floors = placed.map(({ input, leftPx }) =>
-      frame.avoidPx !== null &&
-      leftPx < frame.avoidPx.right + frame.padPx &&
-      leftPx + input.widthPx > frame.avoidPx.left - frame.padPx
-        ? below
-        : -Infinity,
-    );
-    floors.forEach((floor, i) => {
-      ys[i] = Math.max(ys[i]!, floor, i === 0 ? -Infinity : ys[i - 1]! + gap);
-    });
-    for (let i = ys.length - 1; i >= 0; i--) {
-      ys[i] = Math.max(
-        floors[i]!,
-        Math.min(i === ys.length - 1 ? bottom : ys[i + 1]! - gap, ys[i]!),
-      );
-    }
-    placed.forEach(({ input, leftPx }, i) => {
       results.push({ id: input.id, side, yPx: ys[i]!, leftPx });
     });
   }

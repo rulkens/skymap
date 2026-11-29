@@ -14,7 +14,7 @@ export const LABEL_COLOR: [number, number, number, number] = [1, 0.96, 0.84, 1];
 /** A label moves to its slot with this time constant, and fades with that one. */
 export const LABEL_EASE_MS = 90;
 export const LABEL_FADE_MS = 160;
-/** A label stays on its side until its anchor is this far (of the silhouette radius) across the centre. */
+/** A label stays on its side until the other is cheaper by this much of the silhouette radius (`layoutLabels`). */
 export const SIDE_HYSTERESIS = 0.2;
 
 /** An anchor is fully shown once the viewer's cosine to its normal reaches the second, gone at the first. */
