@@ -1,9 +1,9 @@
 import type { CellPart } from '../../../@types/cell/CellPart';
 
-/** The bipolar cell and the cone: hues apart from every ganglion colour (green against amber,
- * violet against the nucleus's dark blue and the dense bodies' magenta). */
-const BIPOLAR = '#2EB872';
-const CONE = '#A066FF';
+/** The bipolar cell and the cone: hues apart from every ganglion colour (gold against the cream
+ * cell, soft rose against the plum nucleus and the dense bodies' deeper pink). */
+const BIPOLAR = '#D6AE3C';
+const CONE = '#EEA2B4';
 
 /** CHAIN_PARTS — ganglion-chain.glb's parts (bakeGanglionChain.py), a cone to the ganglion cell it
  * feeds through one bipolar cell. The ganglion's own parts look as in the cell scene (CELL_PARTS);
@@ -14,7 +14,7 @@ export const CHAIN_PARTS = [
     label: 'Ganglion membrane',
     urlKey: 'cmembrane',
     node: 'ganglionMembrane',
-    colour: '#E6EBEF',
+    colour: '#EFE4D0',
     look: 'film',
   },
   {
@@ -22,7 +22,7 @@ export const CHAIN_PARTS = [
     label: 'Ganglion dendrites',
     urlKey: 'cdendrites',
     node: 'ganglionDendrites',
-    colour: '#E6EBEF',
+    colour: '#EFE4D0',
     look: 'tissue',
   },
   {
@@ -30,7 +30,7 @@ export const CHAIN_PARTS = [
     label: 'Nucleus',
     urlKey: 'cnucleus',
     node: 'ganglionNucleus',
-    colour: '#2338B8',
+    colour: '#84486A',
     look: 'tissue',
     chromatin: 'envelope',
   },
@@ -39,7 +39,7 @@ export const CHAIN_PARTS = [
     label: 'Nucleolus',
     urlKey: 'cnucleolus',
     node: 'ganglionNucleolus',
-    colour: '#8CE6F2',
+    colour: '#F5E0DC',
     look: 'tissue',
     chromatin: 'excluded',
   },
@@ -48,7 +48,7 @@ export const CHAIN_PARTS = [
     label: 'Mitochondria',
     urlKey: 'cmito',
     node: 'ganglionMitochondria',
-    colour: '#FFB400',
+    colour: '#E0913F',
     look: 'tissue',
   },
   {
@@ -56,7 +56,7 @@ export const CHAIN_PARTS = [
     label: 'Dense bodies',
     urlKey: 'cdense',
     node: 'ganglionDenseBodies',
-    colour: '#E8168C',
+    colour: '#EE78A8',
     look: 'tissue',
   },
   {

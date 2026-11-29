@@ -1,15 +1,15 @@
 import type { CellPart } from '../../../@types/cell/CellPart';
 
 /** CELL_PARTS — the ganglion cell's parts in the Model section's order; the renderer draws the
- * tissue first and the film over it. Colours are the Blender scene's, the nucleolus a light cyan
- * apart from the nucleus's blue. */
+ * tissue first and the film over it. The "tissue" palette: a warm cream cell, the nucleolus a pale
+ * pink against the plum nucleus. */
 export const CELL_PARTS = [
   {
     id: 'cellMembrane',
     label: 'Membrane',
     urlKey: 'membrane',
     node: 'membrane',
-    colour: '#E6EBEF',
+    colour: '#EFE4D0',
     look: 'film',
   },
   {
@@ -17,7 +17,7 @@ export const CELL_PARTS = [
     label: 'Dendrites',
     urlKey: 'dendrites',
     node: 'dendrites',
-    colour: '#E6EBEF',
+    colour: '#EFE4D0',
     look: 'tissue',
   },
   {
@@ -25,7 +25,7 @@ export const CELL_PARTS = [
     label: 'Nucleus',
     urlKey: 'nucleus',
     node: 'nucleus',
-    colour: '#2338B8',
+    colour: '#84486A',
     look: 'tissue',
     chromatin: 'envelope',
   },
@@ -34,7 +34,7 @@ export const CELL_PARTS = [
     label: 'Nucleolus',
     urlKey: 'nucleolus',
     node: 'nucleolus',
-    colour: '#8CE6F2',
+    colour: '#F5E0DC',
     look: 'tissue',
     chromatin: 'excluded',
   },
@@ -43,7 +43,7 @@ export const CELL_PARTS = [
     label: 'Mitochondria',
     urlKey: 'mito',
     node: 'mitochondria',
-    colour: '#FFB400',
+    colour: '#E0913F',
     look: 'tissue',
   },
   {
@@ -51,7 +51,7 @@ export const CELL_PARTS = [
     label: 'Dense bodies',
     urlKey: 'dense',
     node: 'denseBodies',
-    colour: '#E8168C',
+    colour: '#EE78A8',
     look: 'tissue',
   },
 ] as const satisfies readonly CellPart[];
