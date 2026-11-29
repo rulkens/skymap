@@ -42,15 +42,15 @@ import {
   LEADER_WIDTH_CSS_PX,
   SILHOUETTE_RADIUS_MM,
 } from '../data/anatomy.constants';
-import { apparentThroughCornea } from '../utils/apparentThroughCornea';
 import { cutFaceOutlinePx } from '../utils/cutFaceOutlinePx';
-import { facingAlpha } from '../utils/facingAlpha';
+import { cutFaceTwinsOf } from '../utils/cutFaceTwinsOf';
 import { isPartShown } from '../utils/isPartShown';
 import { labelOpeningsOf } from '../utils/labelOpeningsOf';
 import { labelsToSnap } from '../utils/labelsToSnap';
 import { layoutLabels } from '../utils/layoutLabels';
 import { leaderStartPx } from '../utils/leaderStartPx';
 import { projectToPx } from '../utils/projectToPx';
+import { visibleAnchorsOf } from '../utils/visibleAnchorsOf';
 import { sightShellRadii } from '../../utils/pick/sightShellRadii';
 import { createLeaderRenderer } from './createLeaderRenderer';
 
@@ -100,6 +100,8 @@ export function createAnatomyLabels(
   const states = new Map<string, LabelState>();
   let anchors: (readonly EyeAnchor[])[] = [];
   let anchorsPupilMm = Number.NaN;
+  let candidates: (readonly EyeAnchor[])[] = [];
+  let candidatesKey: number[] = [];
   let visible: (readonly LayoutAnchor[])[] = [];
   let visibleKey: number[] = [];
   let lastNowMs = Number.NaN;
@@ -108,9 +110,21 @@ export function createAnatomyLabels(
   return {
     update(view, pupilRadiusMm, canvas, nowMs, flags) {
       const { width, height, pxScale, freePx } = canvas;
+      const clipPlane = flags.clipPlane ?? NO_CUT;
       if (pupilRadiusMm !== anchorsPupilMm) {
         anchors = parts.map((part) => part.anchors(frame, pupilRadiusMm));
         anchorsPupilMm = pupilRadiusMm;
+        candidatesKey = [];
+      }
+      // A part's own anchors, then its cut face's: these run when the shown cut moves, not per orbit.
+      const cutKey = [...clipPlane];
+      if (cutKey.some((v, k) => v !== candidatesKey[k])) {
+        candidatesKey = cutKey;
+        candidates = parts.map((part, i) => [
+          ...anchors[i]!,
+          ...cutFaceTwinsOf(anchors[i]!, clipPlane),
+          ...part.section(anchors[i]!, frame, pupilRadiusMm, clipPlane),
+        ]);
       }
       const dt = Number.isNaN(lastNowMs) ? 1e6 : Math.min(250, nowMs - lastNowMs);
       lastNowMs = nowMs;
@@ -138,13 +152,12 @@ export function createAnatomyLabels(
       const openings = labelOpeningsOf(
         frame.geometry.irisMargin,
         pupilRadiusMm,
-        flags.clipPlane ?? NO_CUT,
+        clipPlane,
         view.cameraPosMm,
         shellRadiiMm,
       );
       const leaderGapPx = LEADER_TEXT_GAP_CSS_PX * pxScale;
-      // A leader ends on a dot on screen: a candidate edge-on, behind the camera, out of the frame
-      // or hidden is none. The sight lines are most of the frame's label cost, so a still pose reuses them.
+      // The sight lines are most of the frame's label cost, so a still pose reuses them.
       const poseKey = [
         ...view.viewProj,
         ...view.cameraPosMm,
@@ -161,31 +174,9 @@ export function createAnatomyLabels(
       if (poseKey.length !== visibleKey.length || poseKey.some((v, k) => v !== visibleKey[k])) {
         visibleKey = poseKey;
         visible = parts.map((part, i) =>
-          anchors[i]!.flatMap((anchor, index): LayoutAnchor[] => {
-            const facing = facingAlpha(anchor.at, anchor.normal, view.cameraPosMm);
-            if (facing === 0) return [];
-            const seenAt = anchor.behindCornea
-              ? apparentThroughCornea(view.cameraPosMm, anchor.at)
-              : anchor.at;
-            const px = projectToPx(view.viewProj, seenAt, width, height);
-            if (
-              px == null ||
-              px[0] < freePx.x0 ||
-              px[0] > freePx.x1 ||
-              px[1] < freePx.y0 ||
-              px[1] > freePx.y1
-            ) {
-              return [];
-            }
-            const shown = isPartShown(
-              flags.subLayers,
-              part.subLayer,
-              anchor.at,
-              view.cameraPosMm,
-              openings,
-            );
-            return shown ? [{ index, px, facing }] : [];
-          }),
+          visibleAnchorsOf(candidates[i]!, view, canvas, (anchor) =>
+            isPartShown(flags.subLayers, part.subLayer, anchor, view.cameraPosMm, openings),
+          ),
         );
       }
       // A part with no candidate is not laid out.

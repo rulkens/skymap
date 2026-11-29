@@ -208,6 +208,23 @@ describe('layoutLabels leaders', () => {
     expect(sides.filter((each, i) => i > 0 && each !== sides[i - 1])).toHaveLength(1);
   });
 
+  it('takes a fully facing anchor over a grazing one with a much shorter leader', () => {
+    // The Ciliary body through cut=x: a 1 % candidate by the frame edge, full ones over the eye.
+    const ciliary = (previous: LayoutInput['previous']): LayoutInput => ({
+      id: 'ciliaryBody',
+      anchors: [
+        { index: 2, px: [1080, 200], facing: 0.01 },
+        { index: 4, px: [800, 450], facing: 1 },
+      ],
+      widthPx: 120,
+      previous,
+    });
+    expect(layoutLabels([ciliary(null)], FRAME)[0]!.anchorIndex).toBe(4);
+    expect(layoutLabels([ciliary({ side: 'right', anchorIndex: 2 })], FRAME)[0]!.anchorIndex).toBe(
+      4,
+    );
+  });
+
   it('keeps its anchor while two candidates trade the lead by a few px', () => {
     let previous: LayoutInput['previous'] = null;
     const chosen: number[] = [];

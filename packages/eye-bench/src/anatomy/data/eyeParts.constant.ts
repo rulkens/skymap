@@ -17,6 +17,8 @@ import { OPTIC_DISC_PHI_DEG, OPTIC_DISC_PSI_DEG } from './anatomy.constants';
 import { dilatedIrisRadius } from '../utils/dilatedIrisRadius';
 import { directionFromPolar } from '../utils/directionFromPolar';
 import { irisFrontZ } from '../utils/irisFrontZ';
+import { meshSectionAnchors } from '../utils/meshSectionAnchors';
+import { ringSectionAnchors } from '../utils/ringSectionAnchors';
 import { surfacePointAt } from '../utils/surfacePointAt';
 import { surfacePointNearCentroid } from '../utils/surfacePointNearCentroid';
 import { surfacePointsAlong } from '../utils/surfacePointsAlong';
@@ -30,10 +32,29 @@ const COLLARETTE_REST_MM = 3.5;
 const FRONT_Z_MM = -6;
 /** Slices along a muscle or the nerve, two anchors each. */
 const TUBE_BANDS = 3;
+/** The cornea's and the lens's ring of candidates; one more follows it near the apex. */
+const FRONT_RING = 6;
 
 /** `count` anchors evenly round the optical axis, `at` given each one's azimuth in degrees. */
 const ring = (count: number, at: (azimuthDeg: number) => EyeAnchor): EyeAnchor[] =>
   Array.from({ length: count }, (_, k) => at((360 * k) / count));
+
+/** A ring part's section: its own anchors are its ring. */
+const ringSection: EyePart['section'] = (anchors, _frame, _pupilMm, clipPlane) =>
+  ringSectionAnchors(anchors, clipPlane);
+/** A part that names one place: the cut crosses it only there, and `cutFaceTwinsOf` twins that anchor. */
+const noSection: EyePart['section'] = () => [];
+
+/** The pupillary margin's ring at the rim's front, where the pupil anchor's plane is too. */
+const marginRing = (frame: AnatomyFrame, pupilMm: number): EyeAnchor[] => {
+  const { centreZMm, tubeRadiusMm } = frame.geometry.irisMargin;
+  const rMm = pupilRemap(pupilMm, frame.geometry.irisRootRadiusMm).pupilRadiusMm + tubeRadiusMm;
+  return ring(8, (az) => ({
+    at: [rMm * Math.cos(az * DEG), rMm * Math.sin(az * DEG), centreZMm + tubeRadiusMm],
+    normal: AXIS,
+    behindCornea: true,
+  }));
+};
 
 /** A point on the iris's tissue that sat `restRadiusMm` out at the rest pupil: dilation moves it to
  * the radius the renderer's remap gives, and the front profile is read at the rest radius it carries. */
@@ -81,6 +102,8 @@ const musclePart = (id: string, name: string, node: string): EyePart => ({
   subLayer: 'muscles',
   anchors: (frame) =>
     surfacePointsAlong(nodeSurfaces(frame, 'muscles', node), EYE_CENTRE_MM, TUBE_BANDS),
+  section: (_anchors, frame, _pupilMm, clipPlane) =>
+    meshSectionAnchors(nodeSurfaces(frame, 'muscles', node), clipPlane),
 });
 
 /** The trochlea or the annulus: small, so one anchor at the mesh point nearest its centroid. */
@@ -89,6 +112,8 @@ const nodePart = (id: string, name: string, node: string): EyePart => ({
   name,
   subLayer: 'muscles',
   anchors: (frame) => [surfacePointNearCentroid(nodeSurfaces(frame, 'muscles', node))],
+  section: (_anchors, frame, _pupilMm, clipPlane) =>
+    meshSectionAnchors(nodeSurfaces(frame, 'muscles', node), clipPlane),
 });
 
 /**
@@ -97,6 +122,8 @@ const nodePart = (id: string, name: string, node: string): EyePart => ({
  * or from a fit of it, so a label follows the camera; the pupil's follow the pupil slider. An area
  * part spreads its candidates over its surface, a ring part along its ring; the iris-margin ones
  * sit at the rim's front, so the plane `labelOpeningsOf` closes the pupil with does not hide them.
+ * Through a cut a part is seen in section, which its surface normals cannot face: `section` adds
+ * candidates where the plane crosses it, analytic for a ring, the loops it cuts for a solid.
  */
 export const EYE_PARTS: readonly EyePart[] = [
   {
@@ -104,9 +131,11 @@ export const EYE_PARTS: readonly EyePart[] = [
     name: 'Cornea',
     subLayer: 'eyeball',
     anchors: (frame) => [
-      ...ring(6, (az) => surfacePointAt(frame.geometry.cornea, 3, az * DEG, FRONT_Z_MM)),
+      ...ring(FRONT_RING, (az) => surfacePointAt(frame.geometry.cornea, 3, az * DEG, FRONT_Z_MM)),
       surfacePointAt(frame.geometry.cornea, 0.5, 0, FRONT_Z_MM),
     ],
+    section: (anchors, frame, pupilMm, clipPlane) =>
+      ringSection(anchors.slice(0, FRONT_RING), frame, pupilMm, clipPlane),
   },
   {
     id: 'limbus',
@@ -114,12 +143,14 @@ export const EYE_PARTS: readonly EyePart[] = [
     subLayer: 'eyeball',
     anchors: (frame) =>
       ring(8, (az) => surfacePointAt(frame.geometry.cornea, 6.4, az * DEG, FRONT_Z_MM)),
+    section: ringSection,
   },
   {
     id: 'sclera',
     name: 'Sclera',
     subLayer: 'eyeball',
     anchors: (frame) => ring(8, (az) => onSclera(frame, directionFromPolar(60 * DEG, az * DEG))),
+    section: ringSection,
   },
   {
     id: 'vessels',
@@ -129,6 +160,7 @@ export const EYE_PARTS: readonly EyePart[] = [
     anchors: (frame) => [
       onSclera(frame, frame.vesselDirection ?? directionFromPolar(50 * DEG, 25 * DEG)),
     ],
+    section: noSection,
   },
   {
     id: 'iris',
@@ -138,12 +170,14 @@ export const EYE_PARTS: readonly EyePart[] = [
       ring(8, (az) =>
         onIris(frame, pupilMm, 0.5 * (PUPIL_RADIUS_REST_MM + frame.geometry.irisRootRadiusMm), az),
       ),
+    section: ringSection,
   },
   {
     id: 'collarette',
     name: 'Collarette',
     subLayer: 'iris',
     anchors: (frame, pupilMm) => ring(8, (az) => onIris(frame, pupilMm, COLLARETTE_REST_MM, az)),
+    section: ringSection,
   },
   {
     id: 'pupil',
@@ -153,20 +187,20 @@ export const EYE_PARTS: readonly EyePart[] = [
       const { centreZMm, tubeRadiusMm } = frame.geometry.irisMargin;
       return [{ at: [0, 0, centreZMm + tubeRadiusMm], normal: AXIS, behindCornea: true }];
     },
+    // The hole the rim rings: the cut crosses it on the chord between the rim's two crossings.
+    section: (_anchors, frame, pupilMm, clipPlane) => {
+      const [a, b] = ringSectionAnchors(marginRing(frame, pupilMm), clipPlane);
+      if (a === undefined || b === undefined) return [];
+      const mid = (k: 0 | 1 | 2): number => 0.5 * (a.at[k] + b.at[k]);
+      return [{ ...a, at: [mid(0), mid(1), mid(2)] }];
+    },
   },
   {
     id: 'pupillaryMargin',
     name: 'Pupillary margin',
     subLayer: 'iris',
-    anchors: (frame, pupilMm) => {
-      const { centreZMm, tubeRadiusMm } = frame.geometry.irisMargin;
-      const rMm = pupilRemap(pupilMm, frame.geometry.irisRootRadiusMm).pupilRadiusMm + tubeRadiusMm;
-      return ring(8, (az) => ({
-        at: [rMm * Math.cos(az * DEG), rMm * Math.sin(az * DEG), centreZMm + tubeRadiusMm],
-        normal: AXIS,
-        behindCornea: true,
-      }));
-    },
+    anchors: marginRing,
+    section: ringSection,
   },
   {
     id: 'anteriorChamber',
@@ -182,6 +216,7 @@ export const EYE_PARTS: readonly EyePart[] = [
           behindCornea: true,
         };
       }),
+    section: ringSection,
   },
   {
     id: 'lens',
@@ -198,8 +233,10 @@ export const EYE_PARTS: readonly EyePart[] = [
         normal: AXIS,
         behindCornea: true,
       });
-      return [...ring(6, (az) => onFront(1.1, az)), onFront(0, 0)];
+      return [...ring(FRONT_RING, (az) => onFront(1.1, az)), onFront(0, 0)];
     },
+    section: (anchors, frame, pupilMm, clipPlane) =>
+      ringSection(anchors.slice(0, FRONT_RING), frame, pupilMm, clipPlane),
   },
   musclePart('medialRectus', 'Medial rectus', EYE_GLB_NODES.muscles[0]),
   musclePart('lateralRectus', 'Lateral rectus', EYE_GLB_NODES.muscles[1]),
@@ -221,12 +258,14 @@ export const EYE_PARTS: readonly EyePart[] = [
           directionFromPolar(130 * DEG, az * DEG),
         ),
       ),
+    section: ringSection,
   },
   {
     id: 'fovea',
     name: 'Fovea',
     subLayer: 'retina',
     anchors: () => [onRetinaWall(EYE_FOVEA_PIT)],
+    section: noSection,
   },
   {
     id: 'opticDisc',
@@ -235,6 +274,7 @@ export const EYE_PARTS: readonly EyePart[] = [
     anchors: () => [
       onRetinaWall(retinaWallFrame(OPTIC_DISC_PSI_DEG * DEG, OPTIC_DISC_PHI_DEG * DEG)),
     ],
+    section: noSection,
   },
   {
     id: 'ciliaryBody',
@@ -248,6 +288,7 @@ export const EYE_PARTS: readonly EyePart[] = [
           directionFromPolar(75 * DEG, az * DEG),
         ),
       ),
+    section: ringSection,
   },
   {
     id: 'opticNerve',
@@ -257,5 +298,7 @@ export const EYE_PARTS: readonly EyePart[] = [
       frame.geometry.opticNerve.length > 0
         ? surfacePointsAlong(frame.geometry.opticNerve, EYE_CENTRE_MM, TUBE_BANDS)
         : [onSclera(frame, directionFromPolar(172 * DEG, 0))],
+    section: (_anchors, frame, _pupilMm, clipPlane) =>
+      meshSectionAnchors(frame.geometry.opticNerve, clipPlane),
   },
 ];

@@ -16,8 +16,8 @@ const NONE: ReadonlySet<string> = new Set();
 /**
  * Gives each label the candidate anchor and side with the shortest leader, among those whose text
  * stays inside the frame's bounds and clear of the silhouette (else as far out as they allow, past the
- * anchor). A px over the cut face counts double; a grazing anchor, and each dot of another label
- * too close to this one's or lying on this one's leader (or this dot on its), cost one hysteresis margin (LABEL_HYSTERESIS of the silhouette radius). A label keeps
+ * anchor), a fully facing anchor before any in its fade. A px over the cut face counts double; a
+ * grazing anchor, and each dot of another label too close to this one's or lying on this one's leader (or this dot on its), cost one hysteresis margin (LABEL_HYSTERESIS of the silhouette radius). A label keeps
  * last frame's choice until another is cheaper by that margin, and a side it does not stand on must
  * fit with that margin to spare. Beside the eye a text takes the free row nearest its anchor, a line
  * from the rows labels chosen before it hold, and its leader is judged from there; then any label
@@ -128,6 +128,10 @@ export function layoutLabels(inputs: readonly LayoutInput[], frame: LayoutFrame)
     dots: readonly LabelPick[],
   ): LabelPick | null => {
     const previous = input.previous;
+    // A label's alpha is its anchor's facing, so the clearly visible spot (facing 1) wins outright:
+    // one still in its fade is a choice only where no fully facing one fits.
+    const fadingOf = (pick: LabelPick | null): number =>
+      pick === null ? Infinity : pick.anchor.facing < 1 ? 1 : 0;
     let best: LabelPick | null = null;
     let bestCost = Infinity;
     let kept: LabelPick | null = null;
@@ -149,13 +153,18 @@ export function layoutLabels(inputs: readonly LayoutInput[], frame: LayoutFrame)
         const startPx = leaderStartPx(slot, input.widthPx, anchor.px, frame);
         const cost = costOf(anchor, startPx, dots);
         const pick = { anchor, side, yPx: slot.yPx, startPx };
-        if (cost < bestCost) [best, bestCost] = [pick, cost];
+        const fading = fadingOf(pick);
+        if (fading < fadingOf(best) || (fading === fadingOf(best) && cost < bestCost)) {
+          [best, bestCost] = [pick, cost];
+        }
         if (previous?.side === side && previous.anchorIndex === anchor.index) {
           [kept, keptCost] = [pick, cost];
         }
       }
     }
-    return kept !== null && keptCost <= bestCost + keep ? kept : best;
+    return kept !== null && fadingOf(kept) === fadingOf(best) && keptCost <= bestCost + keep
+      ? kept
+      : best;
   };
   // Single-anchor labels choose first, so a free one keeps off their fixed dots.
   const order = [...inputs].sort((a, b) => a.anchors.length - b.anchors.length);
