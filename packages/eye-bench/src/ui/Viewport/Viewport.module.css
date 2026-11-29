@@ -1,5 +1,5 @@
-/* Takes whatever its flex parent leaves beside the panel; zero basis, so the drawing buffer it
-   sizes never props the box open. */
+/* Fills the stage, under the panel too; zero basis, so the drawing buffer it sizes never props
+   the box open. */
 .canvas {
   flex: 1 1 0;
   display: block;

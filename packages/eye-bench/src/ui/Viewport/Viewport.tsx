@@ -9,8 +9,11 @@
  */
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { EyeDrawFlags } from '../../../../../src/layers/eye/globe/@types/subLayers/EyeDrawFlags';
+import type { Vec2 } from '../../../../shared/src/@types/math/Vec2';
 import type { EyeBenchResources } from '../../../@types/render/EyeBenchResources';
 import type { EyeBenchStore } from '../../../@types/store/EyeBenchStore';
+import { coverShiftNdc } from '../../../../../src/services/engine/camera/lens/utils/coverShiftNdc';
+import { easedShiftNdc } from '../../../../../src/services/engine/camera/lens/utils/easedShiftNdc';
 import { attachOrbitControls } from '../../../../../tools/utils/input/attachOrbitControls';
 import { createInputAggregator } from '../../../../../tools/utils/input/createInputAggregator';
 import { FRAME_SMOOTHING, MEASURE_PUSH_INTERVAL_MS } from '../../data/eyeBench.constants';
@@ -55,14 +58,18 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
     // take this one plane, so they agree mid-move. It starts on the link's cut, not moving in.
     let cutMove = settledCutMove(cutPoseOf(store.getState().params.values));
     let clipPlane = clipPlaneOf(shownCutPose(cutMove));
+    // The app's lens shift, as drawn: it eases to the centre of what the panel leaves uncovered,
+    // and the draw, the labels and the pick take this one value. The first frame starts on it.
+    let shiftNdc: Vec2 | null = null;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     // A double-click flies to the fovea when it lands on it, else back to the whole eye.
     const onDoubleClick = (xCss: number, yCss: number): void => {
-      if (!resources.gpu) return;
+      if (!resources.gpu || shiftNdc === null) return;
       const { values } = store.getState().params;
       const box = canvas.getBoundingClientRect();
       const pupilRadiusMm = values.pupilRadiusMm as number;
-      const view = eyeViewOf(bodyFixedOf(cameraOf(values)), pupilRadiusMm, box.width / box.height);
+      const aspect = box.width / box.height;
+      const view = eyeViewOf(bodyFixedOf(cameraOf(values)), pupilRadiusMm, aspect, shiftNdc);
       const target = doubleClickTargetOf(
         rayThroughPx(view, xCss - box.left, yCss - box.top, box.width, box.height),
         {
@@ -98,6 +105,12 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
       const { values } = store.getState().params;
       cutMove = cutMoveStepped(cutMove, cutPoseOf(values), dt, !reducedMotion.matches);
       clipPlane = clipPlaneOf(shownCutPose(cutMove));
+      const { cover } = store.getState();
+      const shiftTarget = coverShiftNdc(cover, [canvas.clientWidth, canvas.clientHeight]);
+      shiftNdc =
+        shiftNdc === null || reducedMotion.matches
+          ? shiftTarget
+          : easedShiftNdc(shiftNdc, shiftTarget, dt);
       if (!resources.gpu) return;
       const camera = cameraOf(values);
       store.dispatch(scaleChanged(scaleInfoOf(camera, canvas.clientWidth, canvas.clientHeight)));
@@ -110,11 +123,14 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
         canvas,
         bodyFixedOf(camera),
         values.pupilRadiusMm as number,
+        shiftNdc,
+        cover,
         {
           ...subLayerFlagsOf(values),
           clipPlane,
           cutEdge: values.cutEdge as EyeDrawFlags['cutEdge'],
           refraction: values.refraction === true,
+          irisReliefShadows: values.irisReliefShadows === true,
           endFadeMm: values.muscleEndFadeMm as number,
           muscleLook: muscleLookOf(values),
         },

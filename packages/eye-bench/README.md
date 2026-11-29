@@ -58,7 +58,10 @@ Screenshots: `npm run shot -- '?yaw=45&pitch=0&dist=60&pupil=2#' --url http://lo
 - `src/render/` presenter, GPU pass timer, the load and per-frame draw. `Viewport` owns the rAF loop
   and reads the store each frame; the GPU objects live in a `resources` bag the store cannot hold.
 - `src/ui/` props-only components; `containers/` holds every store touch. The panel is a sidebar on
-  the MCPM workbench's grid (`ui/params/panelGrid.module.css`) and shared tokens.
+  the MCPM workbench's grid (`ui/params/panelGrid.module.css`) and shared tokens, blurred over the
+  full-window canvas. It reports how far it covers the canvas (`state/cover/coverSlice`, the app's
+  `useViewCover`); the app's lens shift then centres the view in what is left, and the labels keep
+  to it. In a window 768 px or narrower it stacks under the canvas and covers nothing.
 - `tests/conventions/eyeBenchBoundary.test.ts` lists the few files the bench may import from outside
   itself and `packages/shared`: the eye slot and environment URLs, the pupil bounds, `Select`, the app's label renderer, scale bar and bloom, its present and leader shaders.
 

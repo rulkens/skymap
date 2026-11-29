@@ -1,22 +1,23 @@
-/* The MCPM workbench's sidebar: its own column at the window's left, the sections scrolling
-   inside it. In a narrow window (as App's layout) it runs under the canvas instead. */
+/* The MCPM workbench's sidebar: its surface and blur over the canvas at the window's left, the
+   sections scrolling inside it. In a narrow window (as App's layout) it stacks under the canvas. */
 .root {
   composes: metrics from '../panelGrid.module.css';
-  flex: none;
+  grid-area: panel;
   display: flex;
   flex-direction: column;
   min-block-size: 0;
   inline-size: min(340px, 90vw);
   background: var(--surface-panel);
+  backdrop-filter: blur(var(--blur-panel));
   border-inline-end: 1px solid var(--border-default);
   color: var(--color-fg-base);
   font: var(--font-size-md) / var(--line-height-base) var(--font-family-mono);
 }
 
-@media (width < 640px) {
+@media (width <= 768px) {
   .root {
     inline-size: auto;
-    max-block-size: 50%;
+    max-block-size: 50dvh;
     border-inline-end: none;
     border-block-start: 1px solid var(--border-default);
   }

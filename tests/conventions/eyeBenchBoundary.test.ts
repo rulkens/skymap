@@ -104,6 +104,19 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/@types/engine/ScaleInfo.d.ts',
   'src/data/layout/scaleTargetPx.ts',
   'src/data/scaleUnits.ts',
+  // The app's lens shift and view covers, so the eye centres beside the floating panel as the
+  // app's view does beside its panels: the panel's measure, the shift's target and ease, the
+  // off-axis projection, and the free rectangle the labels keep to.
+  'src/hooks/useViewCover.ts',
+  'src/hooks/useIsMobile.ts',
+  'src/@types/layout/ViewCover.d.ts',
+  'src/@types/layout/InsetsPx.d.ts',
+  'src/data/layout/noInsetsPx.ts',
+  'src/services/engine/camera/lens/utils/coverShiftNdc.ts',
+  'src/services/engine/camera/lens/utils/easedShiftNdc.ts',
+  'src/services/engine/camera/lens/utils/shiftedFrustum.ts',
+  'src/utils/camera/frustum/frustumPerspective.ts',
+  'src/@types/rendering/ScreenRectPx.d.ts',
   // The workbenches' gesture recognizer, aggregator and drag maths, shared with the MCPM workbench.
   'tools/utils/camera/orbitDragDelta.ts',
   'tools/utils/input/attachOrbitControls.ts',

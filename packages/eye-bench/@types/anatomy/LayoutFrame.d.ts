@@ -1,6 +1,9 @@
+import type { ScreenRectPx } from '../../../../src/@types/rendering/ScreenRectPx';
+
 /** The screen the layout fills: the eye's silhouette to keep text off, and the text's height. */
 export type LayoutFrame = {
-  readonly sizePx: readonly [number, number];
+  /** What the panel leaves of the canvas; text, leaders and their dots stay inside it. */
+  readonly boundsPx: ScreenRectPx;
   readonly centrePx: readonly [number, number];
   /** 0 when the camera is inside the eye, which then fills the view. */
   readonly silhouetteRadiusPx: number;

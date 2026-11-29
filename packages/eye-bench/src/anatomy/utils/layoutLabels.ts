@@ -15,7 +15,7 @@ const NONE: ReadonlySet<string> = new Set();
 
 /**
  * Gives each label the candidate anchor and side with the shortest leader, among those whose text
- * stays on screen and clear of the silhouette (else as far out as the screen allows, past the
+ * stays inside the frame's bounds and clear of the silhouette (else as far out as they allow, past the
  * anchor). A px over the cut face counts double; a grazing anchor, and each dot of another label
  * too close to this one's or lying on this one's leader (or this dot on its), cost one hysteresis margin (LABEL_HYSTERESIS of the silhouette radius). A label keeps
  * last frame's choice until another is cheaper by that margin, and a side it does not stand on must
@@ -24,15 +24,15 @@ const NONE: ReadonlySet<string> = new Set();
  * whose leader meets a text, or whose text meets another, gives up that choice and all are placed again.
  */
 export function layoutLabels(inputs: readonly LayoutInput[], frame: LayoutFrame): LayoutResult[] {
-  const [width, height] = frame.sizePx;
+  const { x0, y0, x1, y1 } = frame.boundsPx;
   const { padPx: pad, lineHeightPx } = frame;
   const [cx, cy] = frame.centrePx;
   const radius = frame.silhouetteRadiusPx;
   // With no silhouette (camera inside), half the frame stands in for its radius.
-  const keep = (radius > 0 ? radius : Math.min(width, height) / 2) * LABEL_HYSTERESIS;
+  const keep = (radius > 0 ? radius : Math.min(x1 - x0, y1 - y0) / 2) * LABEL_HYSTERESIS;
   const half = lineHeightPx / 2;
-  const top = pad + half;
-  const bottom = height - pad - half;
+  const top = y0 + pad + half;
+  const bottom = y1 - pad - half;
   const byId = new Map(inputs.map((input) => [input.id, input]));
   const widthOf = (id: string): number => byId.get(id)!.widthPx;
 
@@ -46,14 +46,14 @@ export function layoutLabels(inputs: readonly LayoutInput[], frame: LayoutFrame)
     const w = input.widthPx;
     const base = { id: input.id, side, anchorIndex: anchor.index, anchorPx: anchor.px };
     if (side === 'right') {
-      const leftPx = Math.max(ax + pad, Math.min(cx + chordAt(yPx) + pad, width - pad - w));
+      const leftPx = Math.max(ax + pad, Math.min(cx + chordAt(yPx) + pad, x1 - pad - w));
       return { ...base, yPx, leftPx };
     }
     if (side === 'left') {
-      const rightPx = Math.min(ax - pad, Math.max(cx - chordAt(yPx) - pad, pad + w));
+      const rightPx = Math.min(ax - pad, Math.max(cx - chordAt(yPx) - pad, x0 + pad + w));
       return { ...base, yPx, leftPx: rightPx - w };
     }
-    const leftPx = Math.min(Math.max(ax - w / 2, pad), width - pad - w);
+    const leftPx = Math.min(Math.max(ax - w / 2, x0 + pad), x1 - pad - w);
     return { ...base, yPx: side === 'above' ? ay - pad - half : ay + pad + half, leftPx };
   };
   const boxOf = (slot: LayoutResult): readonly [number, number, number, number] => [
@@ -74,11 +74,11 @@ export function layoutLabels(inputs: readonly LayoutInput[], frame: LayoutFrame)
     ) < radius;
   const fits = (slot: LayoutResult, margin: number): boolean => {
     const box = boxOf(slot);
-    if (box[0] < pad - 1e-6 || box[2] > width - pad + 1e-6) return false;
-    if (slot.side === 'left') return box[0] >= margin;
-    if (slot.side === 'right') return box[2] <= width - margin;
+    if (box[0] < x0 + pad - 1e-6 || box[2] > x1 - pad + 1e-6) return false;
+    if (slot.side === 'left') return box[0] >= x0 + margin;
+    if (slot.side === 'right') return box[2] <= x1 - margin;
     if (onDisc(box)) return false;
-    return slot.side === 'above' ? box[1] >= margin : box[3] <= height - margin;
+    return slot.side === 'above' ? box[1] >= y0 + margin : box[3] <= y1 - margin;
   };
   // Whether `p` lies within half a pad of the segment a–b: a dot there reads as that leader's.
   const onLeader = (

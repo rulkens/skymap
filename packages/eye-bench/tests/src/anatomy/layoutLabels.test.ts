@@ -10,7 +10,7 @@ import { leaderStartPx } from '../../../src/anatomy/utils/leaderStartPx';
 import { vesselDirectionFromPixels } from '../../../src/anatomy/utils/vesselDirectionFromPixels';
 
 const FRAME: LayoutFrame = {
-  sizePx: [1600, 900],
+  boundsPx: { x0: 0, y0: 0, x1: 1600, y1: 900 },
   centrePx: [800, 450],
   silhouetteRadiusPx: 250,
   lineHeightPx: 22,
@@ -54,8 +54,10 @@ const segmentHitsRect = (
   return enter < leave;
 };
 
-/** Every text inside the frame, and every leader, from its start to its anchor, misses every text. */
+/** Every text and leader inside the frame's bounds, and every leader, from its start to its anchor,
+ * misses every text. */
 const expectLayoutClear = (inputs: readonly LayoutInput[], frame = FRAME): void => {
+  const { x0, y0, x1, y1 } = frame.boundsPx;
   const placed = layoutLabels(inputs, frame);
   const half = frame.lineHeightPx / 2;
   const inputOf = (id: string): LayoutInput => inputs.find((each) => each.id === id)!;
@@ -69,13 +71,15 @@ const expectLayoutClear = (inputs: readonly LayoutInput[], frame = FRAME): void 
       ] as const,
   );
   for (const [left, top, right, bottom] of boxes) {
-    expect(left).toBeGreaterThanOrEqual(0);
-    expect(top).toBeGreaterThanOrEqual(0);
-    expect(right).toBeLessThanOrEqual(frame.sizePx[0]);
-    expect(bottom).toBeLessThanOrEqual(frame.sizePx[1]);
+    expect(left).toBeGreaterThanOrEqual(x0);
+    expect(top).toBeGreaterThanOrEqual(y0);
+    expect(right).toBeLessThanOrEqual(x1);
+    expect(bottom).toBeLessThanOrEqual(y1);
   }
   placed.forEach((slot) => {
     const start = leaderStartPx(slot, inputOf(slot.id).widthPx, slot.anchorPx, frame);
+    expect(start[0]).toBeGreaterThanOrEqual(x0);
+    expect(start[0]).toBeLessThanOrEqual(x1);
     for (const box of boxes)
       expect(segmentHitsRect(start, slot.anchorPx, box), slot.id).toBe(false);
   });
@@ -168,6 +172,28 @@ describe('layoutLabels leaders', () => {
         Array.from({ length: 12 }, (_, i) =>
           input(`p${i}`, 10 + next() * 1580, 10 + next() * 880, null, 80 + next() * 160),
         ),
+      );
+    }
+  });
+
+  it('keeps every text and leader off a panel strip the bounds leave out', () => {
+    // A 340 px panel at the left: the free rectangle starts there and the eye centres in it.
+    const panelFrame: LayoutFrame = {
+      ...FRAME,
+      boundsPx: { ...FRAME.boundsPx, x0: 340 },
+      centrePx: [970, 450],
+    };
+    let seed = 11;
+    const next = (): number => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed / 2147483648;
+    };
+    for (let round = 0; round < 40; round++) {
+      expectLayoutClear(
+        Array.from({ length: 12 }, (_, i) =>
+          input(`p${i}`, 350 + next() * 1240, 10 + next() * 880, null, 80 + next() * 160),
+        ),
+        panelFrame,
       );
     }
   });

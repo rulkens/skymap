@@ -107,7 +107,7 @@ export function createAnatomyLabels(
 
   return {
     update(view, pupilRadiusMm, canvas, nowMs, flags) {
-      const { width, height, pxScale } = canvas;
+      const { width, height, pxScale, freePx } = canvas;
       if (pupilRadiusMm !== anchorsPupilMm) {
         anchors = parts.map((part) => part.anchors(frame, pupilRadiusMm));
         anchorsPupilMm = pupilRadiusMm;
@@ -151,6 +151,10 @@ export function createAnatomyLabels(
         pupilRadiusMm,
         width,
         height,
+        freePx.x0,
+        freePx.y0,
+        freePx.x1,
+        freePx.y1,
         ...openings.clipPlane,
         ...parts.map((part) => (flags.subLayers[part.subLayer] ? 1 : 0)),
       ];
@@ -164,7 +168,15 @@ export function createAnatomyLabels(
               ? apparentThroughCornea(view.cameraPosMm, anchor.at)
               : anchor.at;
             const px = projectToPx(view.viewProj, seenAt, width, height);
-            if (px == null || px[0] < 0 || px[0] > width || px[1] < 0 || px[1] > height) return [];
+            if (
+              px == null ||
+              px[0] < freePx.x0 ||
+              px[0] > freePx.x1 ||
+              px[1] < freePx.y0 ||
+              px[1] > freePx.y1
+            ) {
+              return [];
+            }
             const shown = isPartShown(
               flags.subLayers,
               part.subLayer,
@@ -192,7 +204,7 @@ export function createAnatomyLabels(
             ];
       });
       const layoutFrame = {
-        sizePx: [width, height] as const,
+        boundsPx: freePx,
         centrePx,
         silhouetteRadiusPx,
         lineHeightPx: textPx,

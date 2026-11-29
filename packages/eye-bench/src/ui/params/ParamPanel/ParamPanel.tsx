@@ -3,9 +3,13 @@
  * foldable section per `PARAM_SECTIONS` entry holding one row per table row of that section. A
  * section's rows with a `group` sit below its others, each group a nested fold with its reset in
  * its header; a choice marked `inSectionHeader` sits in its section's header. The sections scroll
- * inside the panel; which are open is the caller's. Nothing here names a parameter.
+ * inside the panel; which are open is the caller's. Nothing here names a parameter. It floats over
+ * the canvas's left edge and reports how far (`onCover`); stacked under it in a narrow window, none.
  */
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
+import type { ViewCover } from '../../../../../../src/@types/layout/ViewCover';
+import { useIsMobile } from '../../../../../../src/hooks/useIsMobile';
+import { useViewCover } from '../../../../../../src/hooks/useViewCover';
 import type { ActionParam } from '../../../../@types/params/ActionParam';
 import type { EyeParam } from '../../../../@types/params/EyeParam';
 import type { ParamId } from '../../../../@types/params/ParamId';
@@ -28,6 +32,8 @@ export type ParamPanelProps = {
   readonly onChange: (id: ParamId, value: number | boolean | string) => void;
   readonly onAction: (param: ActionParam) => void;
   readonly onToggleFold: (key: string) => void;
+  /** Must be stable; see `useViewCover`. */
+  readonly onCover: (cover: ViewCover | null) => void;
 };
 
 function ParamPanel({
@@ -36,7 +42,10 @@ function ParamPanel({
   onChange,
   onAction,
   onToggleFold,
+  onCover,
 }: ParamPanelProps): ReactNode {
+  const rootRef = useRef<HTMLElement>(null);
+  useViewCover(rootRef, 'left', !useIsMobile(), onCover);
   const rowOf = (param: EyeParam): ReactNode =>
     isGroupReset(param) || isSectionHeaderChoice(param) ? null : (
       <ParamRow
@@ -52,7 +61,7 @@ function ParamPanel({
     onToggle: () => onToggleFold(key),
   });
   return (
-    <aside className={styles.root} aria-label="Eye bench controls">
+    <aside ref={rootRef} className={styles.root} aria-label="Eye bench controls">
       <header className={styles.header}>
         <h1 className={styles.title}>Eye bench</h1>
       </header>

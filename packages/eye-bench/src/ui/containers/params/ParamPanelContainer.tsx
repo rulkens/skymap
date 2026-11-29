@@ -1,7 +1,10 @@
-/** ParamPanelContainer — store boundary for the parameter panel; hidden by `ui=0`. */
+/** ParamPanelContainer — store boundary for the parameter panel and its cover; hidden by `ui=0`,
+ * which unmounts it and so clears the cover. */
 import { memo, useCallback, type ReactNode } from 'react';
 import type { ActionParam } from '../../../../@types/params/ActionParam';
 import type { ParamId } from '../../../../@types/params/ParamId';
+import type { ViewCover } from '../../../../../../src/@types/layout/ViewCover';
+import { coverChanged } from '../../../state/cover/coverSlice';
 import { foldToggled } from '../../../state/folds/foldsSlice';
 import { flewTo, resetCamera, resetGroup, setParam } from '../../../state/params/paramsSlice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
@@ -24,6 +27,10 @@ function ParamPanelContainer(): ReactNode {
     [dispatch],
   );
   const onToggleFold = useCallback((key: string) => dispatch(foldToggled(key)), [dispatch]);
+  const onCover = useCallback(
+    (cover: ViewCover | null) => dispatch(coverChanged(cover)),
+    [dispatch],
+  );
   if (values.ui !== true) return null;
   return (
     <ParamPanel
@@ -32,6 +39,7 @@ function ParamPanelContainer(): ReactNode {
       onChange={onChange}
       onAction={onAction}
       onToggleFold={onToggleFold}
+      onCover={onCover}
     />
   );
 }
