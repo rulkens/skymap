@@ -3,8 +3,9 @@
  * values from the store each frame and draws with the GPU objects the load saga leaves in
  * `resources`; the canvas never waits on React. Gestures are the MCPM workbench's (left orbits,
  * right or middle pans, wheel and pinch zoom) and reach paramsSlice as raw deltas to clamp; a
- * double-click focuses what it hits and starts the focus move the loop advances. The
- * pass measurements go back to the store at most every MEASURE_PUSH_INTERVAL_MS.
+ * double-click focuses what it hits and starts the focus move the loop advances, as it advances
+ * the cut's move (`cutMoveStepped`). The pass measurements go back to the store at most every
+ * MEASURE_PUSH_INTERVAL_MS.
  */
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { EyeDrawFlags } from '../../../../../src/layers/eye/globe/@types/subLayers/EyeDrawFlags';
@@ -14,7 +15,11 @@ import { attachOrbitControls } from '../../../../../tools/utils/input/attachOrbi
 import { createInputAggregator } from '../../../../../tools/utils/input/createInputAggregator';
 import { FRAME_SMOOTHING, MEASURE_PUSH_INTERVAL_MS } from '../../data/eyeBench.constants';
 import { applyInputSteps } from '../../input/applyInputSteps';
-import { cutPlaneOf } from '../../params/utils/cutPlaneOf';
+import { cutPoseOf } from '../../params/utils/cutPoseOf';
+import { clipPlaneOf } from '../../cut/utils/clipPlaneOf';
+import { cutMoveStepped } from '../../cut/utils/cutMoveStepped';
+import { settledCutMove } from '../../cut/utils/settledCutMove';
+import { shownCutPose } from '../../cut/utils/shownCutPose';
 import { muscleLookOf } from '../../params/utils/muscleLookOf';
 import { bodyFixedOf } from '../../camera/utils/bodyFixedOf';
 import { eyeViewOf } from '../../camera/utils/eyeViewOf';
@@ -46,6 +51,11 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
     // The workbench's recognizer and aggregator: gestures queue in DOM handlers and are applied
     // once per frame below, so the camera has one writer.
     const aggregator = createInputAggregator();
+    // The cut as drawn: it eases to the Cut rows' plane, and the draw, the labels and the pick all
+    // take this one plane, so they agree mid-move. It starts on the link's cut, not moving in.
+    let cutMove = settledCutMove(cutPoseOf(store.getState().params.values));
+    let clipPlane = clipPlaneOf(shownCutPose(cutMove));
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     // A double-click flies to the fovea when it lands on it, else back to the whole eye.
     const onDoubleClick = (xCss: number, yCss: number): void => {
       if (!resources.gpu) return;
@@ -59,7 +69,7 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
           shellRadiiMm: sightShellRadii(resources.gpu.geometry.sclera),
           pupilZMm: resources.gpu.geometry.irisMargin.centreZMm,
           pupilRadiusMm,
-          clipPlane: cutPlaneOf(values),
+          clipPlane,
         },
       );
       if (target !== null) store.dispatch(flewTo(target));
@@ -79,14 +89,16 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
         canvas.clientWidth,
         canvas.clientHeight,
       ]);
+      const dt = Number.isNaN(lastFrameMs) ? 0 : now - lastFrameMs;
       if (!Number.isNaN(lastFrameMs)) {
-        const dt = now - lastFrameMs;
         frameMs = frameMs === null ? dt : frameMs + (dt - frameMs) * FRAME_SMOOTHING;
         if (store.getState().params.flight !== null) store.dispatch(flightStepped(dt));
       }
       lastFrameMs = now;
-      if (!resources.gpu) return;
       const { values } = store.getState().params;
+      cutMove = cutMoveStepped(cutMove, cutPoseOf(values), dt, !reducedMotion.matches);
+      clipPlane = clipPlaneOf(shownCutPose(cutMove));
+      if (!resources.gpu) return;
       const camera = cameraOf(values);
       store.dispatch(scaleChanged(scaleInfoOf(camera, canvas.clientWidth, canvas.clientHeight)));
       resources.gpu.renderer.setLight(
@@ -100,7 +112,7 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
         values.pupilRadiusMm as number,
         {
           ...subLayerFlagsOf(values),
-          clipPlane: cutPlaneOf(values),
+          clipPlane,
           cutEdge: values.cutEdge as EyeDrawFlags['cutEdge'],
           refraction: values.refraction === true,
           endFadeMm: values.muscleEndFadeMm as number,

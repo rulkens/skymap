@@ -8,6 +8,6 @@ export type EyeOpenings = {
   /** The pupil's plane (the iris margin's z, mm) and its radius there. */
   readonly pupilZMm: number;
   readonly pupilRadiusMm: number;
-  /** The renderer's cut plane (`cutPlaneOf`); all zero when off. */
+  /** The renderer's cut plane as drawn (`clipPlaneOf`); all zero when off. */
   readonly clipPlane: NonNullable<EyeDrawFlags['clipPlane']>;
 };

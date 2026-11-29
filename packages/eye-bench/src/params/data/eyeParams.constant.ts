@@ -73,7 +73,7 @@ export const EYE_PARAMS = [
     default: row.default,
     urlKey: row.urlKey,
   })),
-  // The cut view, one plane at a time (`cutPlaneOf`).
+  // The cut view, one plane at a time (`cutPoseOf`); the drawn plane eases to it (`cutMoveStepped`).
   {
     id: 'cutAxis',
     label: 'Axis',
@@ -188,7 +188,8 @@ export const EYE_PARAMS = [
     unit: 'mm',
     decimals: 1,
     urlKey: 'endfade',
-    title: 'How far before their far ends the muscles, the optic nerve and the ring they start from dissolve; 0 cuts them off.',
+    title:
+      'How far before their far ends the muscles, the optic nerve and the ring they start from dissolve; 0 cuts them off.',
   },
   // The muscle look, coarse to fine, then gloss and colour: each row one override of
   // muscleFragment.wesl, its default the shader's (`muscleLookOf`).
@@ -773,7 +774,8 @@ export const EYE_PARAMS = [
     section: 'Camera',
     kind: 'action',
     action: 'flyToFovea',
-    title: 'Flies in through the pupil to the fovea. Double-click the fovea to fly in, the eye to fly out.',
+    title:
+      'Flies in through the pupil to the fovea. Double-click the fovea to fly in, the eye to fly out.',
   },
   {
     ...PASS,
