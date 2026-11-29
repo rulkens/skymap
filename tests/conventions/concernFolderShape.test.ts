@@ -158,7 +158,9 @@ describe('selection/ module placement (src/layers/README.md)', () => {
   });
 
   it('every Layer that declares selection has selection/kinds.ts', () => {
+    // A Layer folder not yet registered (retinalCells, drawn by the eye bench only) has no layer.ts.
     const missing = layerNames
+      .filter((layer) => existsSync(join('src/layers', layer, 'layer.ts')))
       .filter((layer) =>
         /^\s*selection:/m.test(readFileSync(join('src/layers', layer, 'layer.ts'), 'utf8')),
       )

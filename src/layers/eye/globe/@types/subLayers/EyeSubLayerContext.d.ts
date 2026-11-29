@@ -1,7 +1,7 @@
 import type { EyeGeometry } from '../geometry/EyeGeometry';
 import type { EyeFoveaDetailSlot } from '../EyeFoveaDetailSlot';
 import type { EyeGpuMesh } from '../EyeGpuMesh';
-import type { EyeMeshPart } from '../geometry/EyeMeshPart';
+import type { EyeMeshPart } from '../../../../../@types/eye/EyeMeshPart';
 import type { EyeNerveSheathChart } from '../EyeNerveSheathChart';
 import type { EyeRetinaMaterial } from '../EyeRetinaMaterial';
 import type { EyeRetinaOctLayers } from '../retinaOct/EyeRetinaOctLayers';

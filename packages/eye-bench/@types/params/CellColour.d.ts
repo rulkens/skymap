@@ -1,4 +1,4 @@
-import type { CellColourId } from '../cell/CellColourId';
+import type { CellColourId } from '../../../../src/layers/retinalCells/chain/@types/CellColourId';
 
 /** One swatch of the cells' palette (`CELL_COLOURS`): a link-addressable parameter that every part
  * drawn in its colour shares, in both scenes and on the neighbours' ghosts. */

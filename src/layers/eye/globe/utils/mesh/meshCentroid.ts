@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
-import type { EyeMeshPart } from '../../@types/geometry/EyeMeshPart';
+import type { EyeMeshPart } from '../../../../../@types/eye/EyeMeshPart';
 
 /** The mean vertex position of `parts`, mm. */
 export function meshCentroid(parts: readonly EyeMeshPart[]): Vec3 {

@@ -1,4 +1,4 @@
-import type { CellAssetId } from '../cell/CellAssetId';
+import type { CellAssetId } from '../../../../src/layers/retinalCells/chain/@types/CellAssetId';
 import type { CellAssetState } from './CellAssetState';
 
 /** Each baked cell file's state (`CELL_ASSETS`). */

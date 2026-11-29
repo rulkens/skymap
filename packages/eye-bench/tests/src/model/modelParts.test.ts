@@ -6,8 +6,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { EYE_SUB_LAYERS } from '../../../../../src/layers/eye/globe/data/eyeSubLayers.constant';
-import { CELL_ASSETS } from '../../../src/cell/data/cellAssets.constant';
-import { CELL_MESH_LOOKS } from '../../../src/cell/data/cellMeshLooks.constant';
+import { CELL_ASSETS } from '../../../../../src/layers/retinalCells/chain/data/cellAssets.constant';
+import { CELL_MESH_LOOKS } from '../../../../../src/layers/retinalCells/chain/data/cellMeshLooks.constant';
 import { MODEL_PARTS } from '../../../src/model/data/modelParts.constant';
 import { isModelPartDrawn } from '../../../src/model/utils/isModelPartDrawn';
 import { cellFlagsOf } from '../../../src/params/utils/cellFlagsOf';

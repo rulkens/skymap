@@ -11,13 +11,13 @@ import { createEyeRenderer } from '../../../../../src/layers/eye/globe/render/cr
 import { EYE_SUB_LAYERS } from '../../../../../src/layers/eye/globe/data/eyeSubLayers.constant';
 import type { EyeDrawFlags } from '../../../../../src/layers/eye/globe/@types/subLayers/EyeDrawFlags';
 import { EYE_CUT_EDGES } from '../../../../../src/layers/eye/globe/data/cutFace/eyeCutEdges.constant';
-import { ENVIRONMENT_MEAN_RADIANCE } from '../../../../../src/layers/eye/globe/data/environmentMeanRadiance.constant';
+import { ENVIRONMENT_MEAN_RADIANCE } from '../../../../../src/data/eye/environmentMeanRadiance.constant';
 import { IRIS_PROFILE_BINS } from '../../../../../src/layers/eye/globe/data/irisProfile.constants';
-import type { EyeEnvironment } from '../../../../../src/layers/eye/globe/@types/EyeEnvironment';
+import type { EyeEnvironment } from '../../../../../src/@types/eye/EyeEnvironment';
 import type { EyeGeometry } from '../../../../../src/layers/eye/globe/@types/geometry/EyeGeometry';
 import type { EyeRetinaOct } from '../../../../../src/layers/eye/globe/@types/retinaOct/EyeRetinaOct';
-import type { EyeView } from '../../../../../src/layers/eye/globe/@types/EyeView';
-import { environmentIrradianceTerms } from '../../../../../src/layers/eye/globe/utils/environmentIrradianceTerms';
+import type { EyeView } from '../../../../../src/@types/eye/EyeView';
+import { environmentIrradianceTerms } from '../../../../../src/utils/eye/environmentIrradianceTerms';
 import { irisRemapTables } from '../../../../../src/layers/eye/globe/utils/irisRemapTables';
 import { pupilRemap } from '../../../../../src/layers/eye/globe/utils/pupilRemap';
 import { weslStructLayout } from '../../../../helpers/wesl/weslStructLayout';

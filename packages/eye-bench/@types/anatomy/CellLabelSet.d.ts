@@ -1,4 +1,4 @@
-import type { AffineRows } from '../cell/AffineRows';
+import type { AffineRows } from '../../../../src/layers/retinalCells/chain/@types/AffineRows';
 import type { BoundingSphere } from '../mesh/BoundingSphere';
 import type { CellAnchor } from './CellAnchor';
 import type { CellBody } from './CellBody';

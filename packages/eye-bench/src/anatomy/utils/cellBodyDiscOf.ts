@@ -1,7 +1,7 @@
 import type { CellLabelSet } from '../../../@types/anatomy/CellLabelSet';
 import type { CellLabelView } from '../../../@types/anatomy/CellLabelView';
 import type { ScreenDisc } from '../../../@types/anatomy/ScreenDisc';
-import { cameraFromClip } from '../../chromatin/utils/cameraFromClip';
+import { cameraFromClip } from '../../../../../src/layers/retinalCells/chromatin/utils/cameraFromClip';
 import { CELL_PARTS_MIN_SPAN_CSS_PX } from '../data/anatomy.constants';
 import { enclosingDisc } from './enclosingDisc';
 import { projectToPx } from './projectToPx';

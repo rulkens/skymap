@@ -1,4 +1,4 @@
-import type { EyeMeshPart } from '../../../../../src/layers/eye/globe/@types/geometry/EyeMeshPart';
+import type { EyeMeshPart } from '../../../../../src/@types/eye/EyeMeshPart';
 import { EYE_CENTRE_MM, SIGHT_SHELL_INSET_MM } from '../../data/eyeBench.constants';
 
 /** 2° bins: the sclera's radius changes by under 0.1 mm across one, well inside the inset. */

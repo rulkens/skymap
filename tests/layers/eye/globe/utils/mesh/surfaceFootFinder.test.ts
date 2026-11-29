@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
-import type { EyeMeshPart } from '../../../../../../src/layers/eye/globe/@types/geometry/EyeMeshPart';
+import type { EyeMeshPart } from '../../../../../../src/@types/eye/EyeMeshPart';
 import { surfaceFootFinder } from '../../../../../../src/layers/eye/globe/utils/mesh/surfaceFootFinder';
 
 const RADIUS_MM = 12;

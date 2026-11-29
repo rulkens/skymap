@@ -1,6 +1,6 @@
 import type { EyeIrisMargin } from './EyeIrisMargin';
 import type { EyeLensFront } from './EyeLensFront';
-import type { EyeMeshPart } from './EyeMeshPart';
+import type { EyeMeshPart } from '../../../../../@types/eye/EyeMeshPart';
 import type { EyeSubLayerId } from '../subLayers/EyeSubLayerId';
 import type { EyeSurface } from './EyeSurface';
 

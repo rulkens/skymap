@@ -1,4 +1,4 @@
-import type { EyeEnvironment } from '../../../../src/layers/eye/globe/@types/EyeEnvironment';
+import type { EyeEnvironment } from '../../../../src/@types/eye/EyeEnvironment';
 import { eyeEnvironmentUrls } from '../../../../src/layers/eye/globe/load/eyeEnvironmentUrls';
 import { loadEyeEnvironment } from '../../../../src/layers/eye/globe/load/loadEyeEnvironment';
 import { ANALYTIC_LIGHT } from '../data/eyeBench.constants';

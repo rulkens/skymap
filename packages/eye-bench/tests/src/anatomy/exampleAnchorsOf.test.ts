@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CellRoleMesh } from '../../../@types/anatomy/CellRoleMesh';
 import { exampleAnchorsOf } from '../../../src/anatomy/utils/exampleAnchorsOf';
-import { meshComponents } from '../../../src/utils/mesh/meshComponents';
+import { meshComponents } from '../../../../../src/utils/mesh/meshComponents';
 
 const TETRAHEDRON = [0, 1, 2, 0, 1, 3, 1, 2, 3, 0, 2, 3];
 

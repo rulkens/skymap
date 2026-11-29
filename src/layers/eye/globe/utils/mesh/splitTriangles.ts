@@ -1,4 +1,4 @@
-import type { EyeMeshPart } from '../../@types/geometry/EyeMeshPart';
+import type { EyeMeshPart } from '../../../../../@types/eye/EyeMeshPart';
 
 /** A mesh's triangles in two: first those whose every corner passes `inFirst` (mm), so a ring of
  * quads splits whole along a ring of vertices rather than zigzagging through its diagonals. Both

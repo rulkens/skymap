@@ -1,5 +1,5 @@
-import type { CellDrawFlags } from '../../../@types/cell/CellDrawFlags';
-import type { CellPart } from '../../../@types/cell/CellPart';
+import type { CellDrawFlags } from '../../../../../src/layers/retinalCells/chain/@types/CellDrawFlags';
+import type { CellPart } from '../../../../../src/layers/retinalCells/chain/@types/CellPart';
 import type { ParamValues } from '../../../@types/params/ParamValues';
 import { CELL_COLOURS } from '../data/cellColours.constant';
 import { isModelPartDrawn } from '../../model/utils/isModelPartDrawn';

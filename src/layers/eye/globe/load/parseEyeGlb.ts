@@ -16,8 +16,8 @@ import { fitIrisMargin } from '../utils/fitIrisMargin';
 import { fitLensFront } from '../utils/fitLensFront';
 import { irisFrontProfile } from '../utils/irisFrontProfile';
 import { irisRootRadius } from '../utils/irisRootRadius';
-import { readGlbAccessor } from '../utils/readGlbAccessor';
-import { readGlbChunks } from '../utils/mesh/readGlbChunks';
+import { readGlbAccessor } from '../../../../utils/eye/readGlbAccessor';
+import { readGlbChunks } from '../../../../utils/eye/readGlbChunks';
 
 export function parseEyeGlb(bytes: ArrayBuffer): EyeGeometry {
   const { doc, bin } = readGlbChunks(bytes, 'parseEyeGlb');

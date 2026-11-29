@@ -76,17 +76,17 @@ synced, and a checkout without it shows "Cell data not present" in the view. Not
   close), the scale bar in real metres, the Cut position labelled µm. The scene has no sites, so no band hand-over and no fly-to.
 - Parts and toggles: the ganglion's subtree of the part tree, the same rows and keys as in the eye (`membrane`, `dendrites`,
   `mitochondria`, `densebodies`, `nucleus`, `envelope`, `nucleolus`, `chromatin`). A cell file names only which GLB node holds
-  which mesh (`CELL_ASSETS`); a mesh's look is its row in `src/cell/data/cellMeshLooks.constant.ts`, and the part tree row
+  which mesh (`CELL_ASSETS`); a mesh's look is its row in `src/layers/retinalCells/chain/data/cellMeshLooks.constant.ts`, and the part tree row
   that switches it names it in `meshes` (the Cone row its five). Rows of the eye alone hide here, and a section left empty goes.
-- Colours (`src/cell/data/cellPalette.constant.ts`, the "tissue" palette; its swatches `src/params/data/cellColours.constant.ts`):
+- Colours (`src/layers/retinalCells/chain/data/cellPalette.constant.ts`, the "tissue" palette; its swatches `src/params/data/cellColours.constant.ts`):
   a swatch before a part's pill opens the system colour picker and recolours the part live; the reset beside it returns the
   default. One colour per palette entry, shared by the cell scene, the chain and the neighbours' ghosts; the five cone parts
   share the Cone row's swatch and toggle. Link keys, hex without `#`, written only off the default: `membranecol`, `dendritescol`,
   `envelopecol`, `nucleoluscol`, `mitochondriacol`, `densebodiescol`, `bipolarcol`, `conecol`, `chromatincol`
   (`mitochondriacol=3FA0E0`). The cell renderer reads
   each colour from a uniform slot it rewrites only on a change; the chromatin rebuilds its two pipelines.
-- Renderer (`src/cell/render/createCellRenderer.ts`): the eye's uniform struct, light (windows or environment) and tissue
-  shading; its vertex stage (placement group, here the identity) and fragments are `src/services/gpu/shaders/eyeBench/cell/`.
+- Renderer (`src/layers/retinalCells/chain/render/createCellRenderer.ts`): the eye's uniform struct, light (windows or environment) and tissue
+  shading; its vertex stage (placement group, here the identity) and fragments are `src/services/gpu/shaders/retinalCells/cell/`.
   Opaque parts draw both faces: through a cut, a back face is the part's section, shaded flat on the plane's normal (a cap look,
   not a true cap: a part inside a cut part, the nucleolus in the nucleus, shows through its section). The membrane is a blended
   film drawn last, back faces then front.
@@ -96,7 +96,7 @@ synced, and a checkout without it shows "Cell data not present" in the view. Not
 
 Both scenes, no switch: what a part gets is a field of its look (`CELL_MESH_LOOKS`: `tone`, `surface`, `synapses`).
 
-- Tone per object (`tone`, `src/cell/utils/cellVertexTone.ts`, `shaders/eyeBench/cell/tone.wesl`): on top of the swatch's
+- Tone per object (`tone`, `src/layers/retinalCells/tone/utils/cellVertexTone.ts`, `shaders/retinalCells/cell/tone.wesl`): on top of the swatch's
   colour, each piece shifts in OKLCH by up to L ±0.035, C ±15 %, h ±6°, so a pile of mitochondria reads as many objects.
   `piece` (mitochondria, dense bodies, the neighbour cells) gives each connected piece one random tone, hashed from its
   centroid at load; `drift` (membrane, dendrites, bipolar cell, cone) varies slowly over an 8 µm lattice, continuous where parts
@@ -104,7 +104,7 @@ Both scenes, no switch: what a part gets is a field of its look (`CELL_MESH_LOOK
   under half the colour distance to any part it touches (`cellPalette.jitter.test.ts`). Four snorm8 bytes per vertex, worked out
   at load in the cell's load step (no asset bytes; about 22 ms on the chain and the cell, 10 of them finding the 1,656
   mitochondria), applied per vertex; it costs no measurable GPU time.
-- Surface structure (`surface`, `shaders/eyeBench/cell/surface.wesl`): a height over the mesh's own µm point (eye mm holds only
+- Surface structure (`surface`, `shaders/retinalCells/cell/surface.wesl`): a height over the mesh's own µm point (eye mm holds only
   ~2 nm at 23 mm, a ninth of a nucleolar granule), bumped through its screen derivatives, no texture read; front faces only, so
   an inner wall seen from inside stays plain. Each term fades out once one of its cycles spans under 8 pixels and is gone at 4
   (`detailFade`), so nothing aliases; in a 1000 px tall view at 30° (0.54 nm per pixel per µm of range):
@@ -132,7 +132,7 @@ it feeds and the ganglion cell that one feeds, at true size, the ganglion nucleu
 surface. Its rows are the part tree's Cone, Bipolar cell, Ganglion cell and Neighbours; the cone's fibre, cell body and
 segments are not in the EM data and the bake models them (their ⓘ says so). Off, the eye draws and moves exactly as without it.
 
-- Place: `src/cell/data/eyeFromCell.constant.ts`, a copy of the bake's `eyeFromCell` (a parity test checks it against the
+- Place: `src/layers/retinalCells/chain/data/eyeFromCell.constant.ts`, a copy of the bake's `eyeFromCell` (a parity test checks it against the
   sidecar where the bake is present). The same renderer as the cell scene, with that map in its placement group.
 - Precision: the mesh stays in its own µm. `cellClipFromEye` folds the eye's view and lens with the map in f64, so clip space
   never adds 23 mm to a micrometre in f32; the light and the cut read the eye-frame position, good to ~2 nm. Same pass, same
@@ -159,7 +159,7 @@ segments are not in the EM data and the bake models them (their ⓘ says so). Of
 - Neighbours (`neighbours=0` turns it off, under Cells, on by default): four more chains from the same data, two toward the
   pit and two away along the radial axis, so the chain is the middle of five (`public/data/eye/cells/ganglion-neighbours.glb`,
   `scripts/bakeChainNeighbours.py`, ~69k triangles with their modelled cones, outlines only, fetched once the chain is built while the row is on). Drawn as rim-only
-  ghosts (`shaders/eyeBench/cell/ghostFragment.wesl`: clear head-on, outlined at the silhouette, no reflection) in the chain's
+  ghosts (`shaders/retinalCells/cell/ghostFragment.wesl`: clear head-on, outlined at the silhouette, no reflection) in the chain's
   colour for each cell type (`NEIGHBOUR_PARTS` reads the chain's parts), six blended draws before the chain's own films. They lie
   within ~47 µm of the chain's path, inside the window, so it needs no change.
 
@@ -169,7 +169,7 @@ The Model section's `Chromatin` row (`chromatin=1`, under Nucleus, off by defaul
 1 µm cube of chromatin (`public/data/eye/cells/chromatin-cube.bin`, `scripts/bakeChromatinCube.py`): 72 630 nucleosomes, their
 linker DNA and the cohesin, CTCF and Pol II placed with them. Off, both scenes draw exactly as without it. On, the envelope is a
 film over its inner wall in a dark lime (standing for the chromatin deeper than is drawn), and the chromatin draws between the
-cell's opaque parts and its films (`src/chromatin/render/createChromatinRenderer.ts`, shaders `eyeBench/chromatin/`).
+cell's opaque parts and its films (`src/layers/retinalCells/chromatin/render/createChromatinRenderer.ts`, shaders `retinalCells/chromatin/`).
 In the eye it comes in over `CHROMATIN_FADE_BAND_MM` (the app's `FadeBand` through `chainRevealOf`): none from 40 µm off the
 nucleus, whole by 20 µm. Its items shrink in together (`ChromatinFrame.reveal`, opaque, no sorting) while the solid envelope
 fades over its film by the pass's blend constant; at 0 the chromatin is not planned or drawn and the frame is Chromatin off's,
@@ -179,7 +179,7 @@ pixel for pixel. The cell scene shows it whole.
   wrong way), picked by a hash of its corner; only tiles over the envelope exist, and items keep to it and out of the nucleolus by
   a 0.1 µm mask built from the meshes at load (`buildNucleusMask`). The cube does not join up across its faces: seams are not
   continuous chains, only the statistics carry over.
-- Close up (`shaders/eyeBench/chromatin/nucleosome.wesl`): within 150 nm a nucleosome is a small mesh made from the vertex
+- Close up (`shaders/retinalCells/chromatin/nucleosome.wesl`): within 150 nm a nucleosome is a small mesh made from the vertex
   index, one instance per item of the near chunks: a histone core (plum, `CHROMATIN_COLOUR`) and the DNA (lilac,
   `CHROMATIN_DNA_COLOUR`) wound round it along the 1KX5 centreline fitted by the generator's `fit_superhelix.py` (radius 4.22
   nm, 1.81 turns end to end, the literature's 1.65 for the core's own 147 bp; pitch 2.39 nm, Luger 1997), flaring out to the
@@ -194,7 +194,7 @@ pixel for pixel. The cell scene shows it whole.
   (bioRxiv 10.1101/2025.04.09.647790). A ganglion nucleus is large and pale, so the low end of that ratio, about 2.
 - Shading between items: each item's light is 1 − k × the chromatin volume fraction round it (within 30 nm near, within 74 nm
   far: the sphere of ChromEMT's 120 nm cube), baked per item, so dense patches sit darker and depth reads.
-- Levels of detail (`src/chromatin/data/chromatinLod.constants.ts`): within 1 µm every item and each linker as a 2 nm ribbon;
+- Levels of detail (`src/layers/retinalCells/chromatin/data/chromatinLod.constants.ts`): within 1 µm every item and each linker as a 2 nm ribbon;
   farther, a chunk keeps the share (1 µm / d)² of its shuffled items, grown by d / 1 µm (to 16 times), so the cover per solid
   angle stays; a thinning item shrinks away rather than pops. The CPU culls tiles by frustum, cut and the chromatin in front of
   them (past 1.5 µm of it a tile is taken as hidden), chunks within 3 µm too; nothing per item. Items shrink away over the last

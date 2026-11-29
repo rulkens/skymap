@@ -1,4 +1,4 @@
-import type { EyeRendererOptions } from '../../../../src/layers/eye/globe/@types/EyeRendererOptions';
+import type { EyeRendererOptions } from '../../../../src/@types/eye/EyeRendererOptions';
 
 /** The light choice that keeps the renderer's analytic windows instead of an environment. */
 export const ANALYTIC_LIGHT = 'analytic';

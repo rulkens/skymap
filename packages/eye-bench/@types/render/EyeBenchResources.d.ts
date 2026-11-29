@@ -1,6 +1,6 @@
-import type { EyeEnvironment } from '../../../../src/layers/eye/globe/@types/EyeEnvironment';
-import type { CellAssetId } from '../cell/CellAssetId';
-import type { CellRenderer } from '../cell/CellRenderer';
+import type { EyeEnvironment } from '../../../../src/@types/eye/EyeEnvironment';
+import type { CellAssetId } from '../../../../src/layers/retinalCells/chain/@types/CellAssetId';
+import type { CellRenderer } from '../../../../src/layers/retinalCells/chain/@types/CellRenderer';
 import type { EyeBenchGpu } from './EyeBenchGpu';
 
 /** The mutable, non-serialisable side of the bench: what the store cannot hold. */

@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/src/@types/math/Vec3';
-import type { CellMeshId } from '../cell/CellMeshId';
+import type { CellMeshId } from '../../../../src/layers/retinalCells/chain/@types/CellMeshId';
 import type { CellAnchor } from './CellAnchor';
 import type { CellMeshOf } from './CellMeshOf';
 

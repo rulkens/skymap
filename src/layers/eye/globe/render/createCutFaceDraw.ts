@@ -13,7 +13,7 @@ import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src
 import { PREMULTIPLIED_OVER_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import type { EyeCutFaceDraw } from '../@types/cutFace/EyeCutFaceDraw';
-import type { EyeRendererOptions } from '../@types/EyeRendererOptions';
+import type { EyeRendererOptions } from '../../../../@types/eye/EyeRendererOptions';
 import { EYE_TISSUES } from '../data/cutFace/eyeTissues.constant';
 
 const FLOATS_PER_TISSUE = 4;

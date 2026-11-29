@@ -8,8 +8,8 @@ import { siteEyeFrame } from '../../../../../../src/services/engine/camera/arms/
 import { EYE_FOVEA_PIT } from '../../../../../../src/layers/eye/globe/data/retinaOct/eyeFoveaPit.constant';
 import type { Vec3 } from '../../../../../shared/src/@types/math/Vec3';
 import { GANGLION_PIVOT_CELL_UM } from '../../../../src/camera/data/ganglionPivotCellUm.constant';
-import { EYE_FROM_CELL } from '../../../../src/cell/data/eyeFromCell.constant';
-import { parseCellGlb } from '../../../../src/cell/load/parseCellGlb';
+import { EYE_FROM_CELL } from '../../../../../../src/layers/retinalCells/chain/data/eyeFromCell.constant';
+import { parseCellGlb } from '../../../../../../src/layers/retinalCells/chain/load/parseCellGlb';
 
 const GLB = join(process.cwd(), 'public/data/eye/cells/ganglion-chain.glb');
 const P = GANGLION_PIVOT_CELL_UM;

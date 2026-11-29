@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import type { EyeTissueWindow } from '../../../../../../src/layers/eye/globe/@types/tissueWindow/EyeTissueWindow';
+import type { EyeTissueWindow } from '../../../../../../src/@types/eye/EyeTissueWindow';
 import {
   TISSUE_WINDOW_BOUNDS_FLOATS,
   TISSUE_WINDOW_BYTES,

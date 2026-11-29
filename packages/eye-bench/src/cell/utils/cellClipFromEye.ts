@@ -3,11 +3,11 @@ import type { Vec2 } from '../../../../shared/src/@types/math/Vec2';
 import type { BodyFixedPose } from '../../../../../src/@types/camera/pose/BodyFixedPose';
 import { shiftedFrustum } from '../../../../../src/services/engine/camera/lens/utils/shiftedFrustum';
 import { frustumPerspectiveF64 } from '../../../../../src/utils/camera/frustum/frustumPerspectiveF64';
-import type { AffineRows } from '../../../@types/cell/AffineRows';
+import type { AffineRows } from '../../../../../src/layers/retinalCells/chain/@types/AffineRows';
 import { benchLensOf } from '../../camera/utils/benchLensOf';
 import { BENCH_FOV_Y_DEG } from '../../data/eyeBench.constants';
 import { BENCH_SCENES } from '../../scene/data/benchScenes.constant';
-import { affineColumnMajor } from './affineColumnMajor';
+import { affineColumnMajor } from '../../../../../src/layers/retinalCells/chain/utils/affineColumnMajor';
 
 const DEG = Math.PI / 180;
 

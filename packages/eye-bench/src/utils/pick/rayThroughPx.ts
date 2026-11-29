@@ -1,5 +1,5 @@
 import { mat4, vec3 } from 'wgpu-matrix';
-import type { EyeView } from '../../../../../src/layers/eye/globe/@types/EyeView';
+import type { EyeView } from '../../../../../src/@types/eye/EyeView';
 import type { EyeRay } from '../../../@types/pick/EyeRay';
 
 /** The ray from the camera through a canvas point (CSS px from the canvas's top left). */

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { EyeMeshPart } from '../../../../../../src/layers/eye/globe/@types/geometry/EyeMeshPart';
+import type { EyeMeshPart } from '../../../../../../src/@types/eye/EyeMeshPart';
 import type { EyeSurface } from '../../../../../../src/layers/eye/globe/@types/geometry/EyeSurface';
 import { tendonMelt } from '../../../../../../src/layers/eye/globe/utils/mesh/tendonMelt';
 

@@ -1,4 +1,4 @@
-import type { EyeEnvironment } from '../@types/EyeEnvironment';
+import type { EyeEnvironment } from '../../../../@types/eye/EyeEnvironment';
 
 const FORMAT = 'cube-f16-rgba-v1';
 const BYTES_PER_TEXEL = 8;

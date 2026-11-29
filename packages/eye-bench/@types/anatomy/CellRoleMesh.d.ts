@@ -1,5 +1,5 @@
-import type { EyeMeshPart } from '../../../../src/layers/eye/globe/@types/geometry/EyeMeshPart';
-import type { MeshComponents } from '../mesh/MeshComponents';
+import type { EyeMeshPart } from '../../../../src/@types/eye/EyeMeshPart';
+import type { MeshComponents } from '../../../../src/@types/mesh/MeshComponents';
 
 /** One cell part's mesh as a label's anchors are read from it, with its pieces. */
 export type CellRoleMesh = {

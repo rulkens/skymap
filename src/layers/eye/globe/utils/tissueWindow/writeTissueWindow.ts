@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
-import type { EyeTissueWindow } from '../../@types/tissueWindow/EyeTissueWindow';
+import type { EyeTissueWindow } from '../../../../../@types/eye/EyeTissueWindow';
 import {
   TISSUE_WINDOW_BOUNDS_FLOATS,
   TISSUE_WINDOW_MAX_POINTS,

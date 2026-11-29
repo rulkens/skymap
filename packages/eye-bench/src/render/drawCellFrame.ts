@@ -3,8 +3,8 @@ import type { BloomSettings } from '../../../../src/@types/settings/BloomSetting
 import type { BodyFixedPose } from '../../../../src/@types/camera/pose/BodyFixedPose';
 import type { InsetsPx } from '../../../../src/@types/layout/InsetsPx';
 import type { Vec2 } from '../../../shared/src/@types/math/Vec2';
-import type { CellDrawFlags } from '../../@types/cell/CellDrawFlags';
-import type { CellRenderer } from '../../@types/cell/CellRenderer';
+import type { CellDrawFlags } from '../../../../src/layers/retinalCells/chain/@types/CellDrawFlags';
+import type { CellRenderer } from '../../../../src/layers/retinalCells/chain/@types/CellRenderer';
 import type { EyeBenchGpu } from '../../@types/render/EyeBenchGpu';
 import type { PassTimes } from '../../@types/render/PassTimes';
 import { freeRectPx } from '../anatomy/utils/freeRectPx';

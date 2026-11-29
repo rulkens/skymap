@@ -1,6 +1,6 @@
 import type { Vec3 } from '../../../shared/src/@types/math/Vec3';
 import type { Vec4 } from '../../../shared/src/@types/math/Vec4';
-import type { CellDrawFlags } from '../cell/CellDrawFlags';
+import type { CellDrawFlags } from '../../../../src/layers/retinalCells/chain/@types/CellDrawFlags';
 import type { CellOccluder } from './CellOccluder';
 
 /** What decides this frame whether a cell anchor shows (`isCellAnchorShown`), in the file's µm. */

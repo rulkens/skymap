@@ -511,7 +511,7 @@ python3 -I -u packages/eye-bench/scripts/searchGanglionPivot.py public/data/eye/
 python3 -I -u packages/eye-bench/scripts/searchGanglionPivot.py public/data/eye/cells/ganglion-chain.glb <current> 1.0 <best x y z>
 ```
 
-Then copy the chosen point into `src/camera/data/ganglionPivotCellUm.constant.ts`, `eyeFromCell` into `eyeFromCell.constant.ts`,
+Then copy the chosen point into `src/camera/data/ganglionPivotCellUm.constant.ts`, `eyeFromCell` into `src/layers/retinalCells/chain/data/eyeFromCell.constant.ts` (repo root),
 and the fovea's new point into `blender/apply_bench_link.py`'s `FOVEA_POINT_MM`.
 
 ### The modelled cone: `modelledCone.py`

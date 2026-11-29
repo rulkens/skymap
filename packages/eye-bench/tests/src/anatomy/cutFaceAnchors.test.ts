@@ -2,7 +2,7 @@
  * on the removed side, so a part seen in section is named as squarely as one seen from outside. */
 import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '../../../../shared/src/@types/math/Vec3';
-import type { EyeMeshPart } from '../../../../../src/layers/eye/globe/@types/geometry/EyeMeshPart';
+import type { EyeMeshPart } from '../../../../../src/@types/eye/EyeMeshPart';
 import type { EyeAnchor } from '../../../@types/anatomy/EyeAnchor';
 import type { EyeOpenings } from '../../../@types/pick/EyeOpenings';
 import { cutFaceTwinsOf } from '../../../src/anatomy/utils/cutFaceTwinsOf';

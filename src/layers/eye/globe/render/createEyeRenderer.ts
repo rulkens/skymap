@@ -16,20 +16,20 @@ import innerWallFragmentCode from '../../../../services/gpu/shaders/eye/innerWal
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { generateMipChain, mipLevelCount } from '../../../../services/gpu/lib/generateMipChain';
 import type { EyeDrawFlags } from '../@types/subLayers/EyeDrawFlags';
-import type { EyeEnvironment } from '../@types/EyeEnvironment';
+import type { EyeEnvironment } from '../../../../@types/eye/EyeEnvironment';
 import type { EyeGeometry } from '../@types/geometry/EyeGeometry';
 import type { EyeGpuMesh } from '../@types/EyeGpuMesh';
 import type { EyeMaps } from '../@types/EyeMaps';
-import type { EyeMeshPart } from '../@types/geometry/EyeMeshPart';
+import type { EyeMeshPart } from '../../../../@types/eye/EyeMeshPart';
 import type { EyeNerveSheathChart } from '../@types/EyeNerveSheathChart';
 import type { EyeRenderer } from '../@types/EyeRenderer';
-import type { EyeRendererOptions } from '../@types/EyeRendererOptions';
+import type { EyeRendererOptions } from '../../../../@types/eye/EyeRendererOptions';
 import type { EyeRetinaMaterial } from '../@types/EyeRetinaMaterial';
 import type { EyeRetinaOctLayers } from '../@types/retinaOct/EyeRetinaOctLayers';
 import type { EyeSubLayerFactory } from '../@types/subLayers/EyeSubLayerFactory';
 import type { EyeSubLayerId } from '../@types/subLayers/EyeSubLayerId';
 import type { EyePipelineVariant } from '../@types/subLayers/EyePipelineVariant';
-import type { EyeView } from '../@types/EyeView';
+import type { EyeView } from '../../../../@types/eye/EyeView';
 import {
   BLUE_NOISE_MASK_SIZE,
   BLUE_NOISE_MASK_SLICES,
@@ -41,12 +41,12 @@ import { isCut } from '../utils/cutFace/isCut';
 import { nerveEndConstants } from '../utils/mesh/nerveEndConstants';
 import { EYE_CUT_EDGES } from '../data/cutFace/eyeCutEdges.constant';
 import { EYE_TISSUES } from '../data/cutFace/eyeTissues.constant';
-import { environmentIrradianceTerms } from '../utils/environmentIrradianceTerms';
+import { environmentIrradianceTerms } from '../../../../utils/eye/environmentIrradianceTerms';
 import { irisRemapTables } from '../utils/irisRemapTables';
-import { ENVIRONMENT_MEAN_RADIANCE } from '../data/environmentMeanRadiance.constant';
+import { ENVIRONMENT_MEAN_RADIANCE } from '../../../../data/eye/environmentMeanRadiance.constant';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { pupilRemap } from '../utils/pupilRemap';
-import { uploadEnvironmentCube } from '../utils/light/uploadEnvironmentCube';
+import { uploadEnvironmentCube } from '../../../../utils/eye/uploadEnvironmentCube';
 import { refractionConstants } from '../utils/refractionConstants';
 import { createEyeballDraw } from './subLayers/createEyeballDraw';
 import { createMusclesDraw } from './subLayers/createMusclesDraw';
@@ -74,7 +74,7 @@ import {
   LENS_FRONT_OFFSET_FLOATS,
   PUPIL_OFFSET_FLOATS,
   VIEW_PROJ_OFFSET_FLOATS,
-} from '../data/uniforms/eyeUniformsLayout.constants';
+} from '../../../../data/eye/eyeUniformsLayout.constants';
 
 const NO_CUT = [0, 0, 0, 0] as const;
 // tissueWindow.wesl's `tissueWindow`, beside the uniforms: `EyeUniforms` has no lane to spare.

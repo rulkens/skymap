@@ -40,7 +40,7 @@ import { shownCellAsset } from '../../params/utils/shownCellAsset';
 import { sceneFrameOf } from '../../params/utils/sceneFrameOf';
 import { sitesOf } from '../../params/utils/sitesOf';
 import { siteNearCapMm } from '../../camera/utils/siteNearCapMm';
-import { CELL_ASSETS } from '../../cell/data/cellAssets.constant';
+import { CELL_ASSETS } from '../../../../../src/layers/retinalCells/chain/data/cellAssets.constant';
 import { viewportMounted } from '../../state/load/viewportMounted';
 import { flewTo, flightStepped, setMeasured } from '../../state/params/paramsSlice';
 import { scaleChanged } from '../../state/scale/scaleSlice';

@@ -1,4 +1,4 @@
-import type { EyeMeshPart } from '../../../../../src/layers/eye/globe/@types/geometry/EyeMeshPart';
+import type { EyeMeshPart } from '../../../../../src/@types/eye/EyeMeshPart';
 import type { EyeAnchor } from '../../../@types/anatomy/EyeAnchor';
 
 /** The vertex of `parts` nearest their vertices' centroid: for a tube-shaped part the centroid sits

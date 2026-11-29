@@ -11,7 +11,7 @@ import {
   RETINA_SEMI_AXIS_Z_MM,
 } from '../../../../../../../src/layers/eye/globe/data/retinaOct/eyeRetinaEllipsoid.constants';
 import type { BenchSitePose } from '../../../../../@types/camera/BenchSitePose';
-import { EYE_FROM_CELL } from '../../../../../src/cell/data/eyeFromCell.constant';
+import { EYE_FROM_CELL } from '../../../../../../../src/layers/retinalCells/chain/data/eyeFromCell.constant';
 import { siteCameraArm } from '../../../../../src/camera/arms/site/siteCameraArm';
 import { clampedSitePose } from '../../../../../src/camera/arms/site/utils/clampedSitePose';
 import { sitePivotOf } from '../../../../../src/camera/arms/site/utils/sitePivotOf';

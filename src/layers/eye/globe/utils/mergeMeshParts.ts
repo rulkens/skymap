@@ -1,4 +1,4 @@
-import type { EyeMeshPart } from '../@types/geometry/EyeMeshPart';
+import type { EyeMeshPart } from '../../../../@types/eye/EyeMeshPart';
 
 /** Several meshes as one, each part's indices shifted past the vertices before it. */
 export function mergeMeshParts(parts: readonly EyeMeshPart[]): EyeMeshPart {

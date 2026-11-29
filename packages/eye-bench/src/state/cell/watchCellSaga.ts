@@ -8,26 +8,26 @@
  * and the chain's for the Neighbours row to fetch its neighbour cells.
  */
 import { all, call, getContext, put, select, take } from 'typed-redux-saga';
-import type { CellAssetId } from '../../../@types/cell/CellAssetId';
-import type { CellRenderer } from '../../../@types/cell/CellRenderer';
+import type { CellAssetId } from '../../../../../src/layers/retinalCells/chain/@types/CellAssetId';
+import type { CellRenderer } from '../../../../../src/layers/retinalCells/chain/@types/CellRenderer';
 import type { EyeBenchSagaContext } from '../../../@types/store/EyeBenchSagaContext';
 import type { RootState } from '../../../@types/store/RootState';
 import { buildCellLabelSet } from '../../anatomy/utils/buildCellLabelSet';
-import { CELL_ASSETS } from '../../cell/data/cellAssets.constant';
+import { CELL_ASSETS } from '../../../../../src/layers/retinalCells/chain/data/cellAssets.constant';
 import {
   NEIGHBOUR_PARTS,
   NEIGHBOURS_BAKE_SCRIPT,
   NEIGHBOURS_GLB_PATH,
-} from '../../cell/data/neighbourParts.constants';
-import { fetchCellGlb } from '../../cell/load/fetchCellGlb';
-import { parseCellGlb } from '../../cell/load/parseCellGlb';
-import { parseCellSynapses } from '../../cell/load/parseCellSynapses';
-import { createCellRenderer } from '../../cell/render/createCellRenderer';
+} from '../../../../../src/layers/retinalCells/neighbours/data/neighbourParts.constants';
+import { fetchCellGlb } from '../../../../../src/layers/retinalCells/chain/load/fetchCellGlb';
+import { parseCellGlb } from '../../../../../src/layers/retinalCells/chain/load/parseCellGlb';
+import { parseCellSynapses } from '../../../../../src/layers/retinalCells/chain/load/parseCellSynapses';
+import { createCellRenderer } from '../../../../../src/layers/retinalCells/chain/render/createCellRenderer';
 import {
   CHROMATIN_CUBE_BAKE_SCRIPT,
   CHROMATIN_CUBE_PATH,
-} from '../../chromatin/data/chromatinCube.constants';
-import { parseChromatinCube } from '../../chromatin/load/parseChromatinCube';
+} from '../../../../../src/layers/retinalCells/chromatin/data/chromatinCube.constants';
+import { parseChromatinCube } from '../../../../../src/layers/retinalCells/chromatin/load/parseChromatinCube';
 import { BENCH_RENDERER_OPTIONS } from '../../data/eyeBench.constants';
 import { shownCellAsset } from '../../params/utils/shownCellAsset';
 import { loadSucceeded } from '../load/loadSlice';

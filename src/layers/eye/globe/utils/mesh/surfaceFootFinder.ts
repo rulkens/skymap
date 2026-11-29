@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
-import type { EyeMeshPart } from '../../@types/geometry/EyeMeshPart';
+import type { EyeMeshPart } from '../../../../../@types/eye/EyeMeshPart';
 import type { EyeSurfaceFoot } from '../../@types/geometry/EyeSurfaceFoot';
 import { closestPointOnTriangle } from './closestPointOnTriangle';
 

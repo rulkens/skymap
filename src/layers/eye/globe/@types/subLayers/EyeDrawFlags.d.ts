@@ -1,5 +1,5 @@
 import type { EyeCutEdge } from '../cutFace/EyeCutEdge';
-import type { EyeTissueWindow } from '../tissueWindow/EyeTissueWindow';
+import type { EyeTissueWindow } from '../../../../../@types/eye/EyeTissueWindow';
 import type { EyeSubLayerId } from './EyeSubLayerId';
 
 /** What one eye draw includes; the renderer falls back to `EYE_SUB_LAYERS`' defaults. */

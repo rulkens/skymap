@@ -1,6 +1,6 @@
 /** CellStatusContainer — store boundary for the missing-data note of the cell file the view shows. */
 import { memo, type ReactNode } from 'react';
-import { CELL_ASSETS } from '../../../cell/data/cellAssets.constant';
+import { CELL_ASSETS } from '../../../../../../src/layers/retinalCells/chain/data/cellAssets.constant';
 import { shownCellAsset } from '../../../params/utils/shownCellAsset';
 import { useAppSelector } from '../../../store/hooks';
 import CellStatus from '../../CellStatus/CellStatus';

@@ -1,4 +1,4 @@
-import type { CellAssetId } from '../../../@types/cell/CellAssetId';
+import type { CellAssetId } from '../../../../../src/layers/retinalCells/chain/@types/CellAssetId';
 import type { ParamValues } from '../../../@types/params/ParamValues';
 import { isModelPartDrawn } from '../../model/utils/isModelPartDrawn';
 

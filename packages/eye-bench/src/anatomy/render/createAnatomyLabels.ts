@@ -28,7 +28,7 @@ import type { AnatomyFrame } from '../../../@types/anatomy/AnatomyFrame';
 import type { AnatomyLabels } from '../../../@types/anatomy/AnatomyLabels';
 import type { CellLabelSet } from '../../../@types/anatomy/CellLabelSet';
 import type { EyeAnchor } from '../../../@types/anatomy/EyeAnchor';
-import type { CellAssetId } from '../../../@types/cell/CellAssetId';
+import type { CellAssetId } from '../../../../../src/layers/retinalCells/chain/@types/CellAssetId';
 import type { EyeOpenings } from '../../../@types/pick/EyeOpenings';
 import type { LabelState } from '../../../@types/anatomy/LabelState';
 import type { LayoutAnchor } from '../../../@types/anatomy/LayoutAnchor';

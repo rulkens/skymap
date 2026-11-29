@@ -1,8 +1,8 @@
 import { resizeCanvasToDisplay } from '../../../shared/src/services/gpu/device';
 import type { EyeDrawFlags } from '../../../../src/layers/eye/globe/@types/subLayers/EyeDrawFlags';
 import type { BloomSettings } from '../../../../src/@types/settings/BloomSettings';
-import type { CellDrawFlags } from '../../@types/cell/CellDrawFlags';
-import type { CellRenderer } from '../../@types/cell/CellRenderer';
+import type { CellDrawFlags } from '../../../../src/layers/retinalCells/chain/@types/CellDrawFlags';
+import type { CellRenderer } from '../../../../src/layers/retinalCells/chain/@types/CellRenderer';
 import type { EyeBenchGpu } from '../../@types/render/EyeBenchGpu';
 import type { PassTimes } from '../../@types/render/PassTimes';
 import type { BodyFixedPose } from '../../../../src/@types/camera/pose/BodyFixedPose';
@@ -10,12 +10,12 @@ import type { InsetsPx } from '../../../../src/@types/layout/InsetsPx';
 import type { Vec2 } from '../../../shared/src/@types/math/Vec2';
 import { freeRectPx } from '../anatomy/utils/freeRectPx';
 import { eyeViewOf } from '../camera/utils/eyeViewOf';
-import { EYE_FROM_CELL } from '../cell/data/eyeFromCell.constant';
+import { EYE_FROM_CELL } from '../../../../src/layers/retinalCells/chain/data/eyeFromCell.constant';
 import { cellClipFromEye } from '../cell/utils/cellClipFromEye';
-import { chainRevealOf } from '../cell/utils/chainRevealOf';
-import { chainTissueWindow } from '../cell/utils/chainTissueWindow';
-import { CELLS_FADE_BAND_MM } from '../cell/data/cellsFadeBandMm.constant';
-import { CHROMATIN_FADE_BAND_MM } from '../chromatin/data/chromatinFadeBandMm.constant';
+import { chainRevealOf } from '../../../../src/layers/retinalCells/chain/utils/chainRevealOf';
+import { chainTissueWindow } from '../../../../src/layers/retinalCells/chain/utils/chainTissueWindow';
+import { CELLS_FADE_BAND_MM } from '../../../../src/layers/retinalCells/chain/data/cellsFadeBandMm.constant';
+import { CHROMATIN_FADE_BAND_MM } from '../../../../src/layers/retinalCells/chromatin/data/chromatinFadeBandMm.constant';
 import { drawBenchFrame } from './drawBenchFrame';
 
 /** Draws the eye's frame (`drawBenchFrame`): the eye, and when `cells` is given and the camera is

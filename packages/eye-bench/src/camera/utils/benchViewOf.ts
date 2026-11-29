@@ -1,7 +1,7 @@
 import { mat4 } from 'wgpu-matrix';
 import type { Vec2 } from '../../../../shared/src/@types/math/Vec2';
 import type { BodyFixedPose } from '../../../../../src/@types/camera/pose/BodyFixedPose';
-import type { EyeView } from '../../../../../src/layers/eye/globe/@types/EyeView';
+import type { EyeView } from '../../../../../src/@types/eye/EyeView';
 import { shiftedFrustum } from '../../../../../src/services/engine/camera/lens/utils/shiftedFrustum';
 import { frustumPerspective } from '../../../../../src/utils/camera/frustum/frustumPerspective';
 import type { BenchSceneFrame } from '../../../@types/scene/BenchSceneFrame';

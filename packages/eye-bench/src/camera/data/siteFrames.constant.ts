@@ -4,7 +4,7 @@ import { RETINA_SEMI_AXIS_Z_MM } from '../../../../../src/layers/eye/globe/data/
 import { dot3 } from '../../../../../src/utils/math/dot3';
 import type { Vec3 } from '../../../../shared/src/@types/math/Vec3';
 import type { SiteFrame } from '../../../@types/camera/SiteFrame';
-import { EYE_FROM_CELL } from '../../cell/data/eyeFromCell.constant';
+import { EYE_FROM_CELL } from '../../../../../src/layers/retinalCells/chain/data/eyeFromCell.constant';
 import { EYE_CENTRE_MM } from '../../data/eyeBench.constants';
 import { EYE_BODY_ID } from './eyeBodyId.constant';
 import { GANGLION_PIVOT_CELL_UM } from './ganglionPivotCellUm.constant';

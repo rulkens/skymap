@@ -1,4 +1,4 @@
-import type { EyeMeshPart } from '../../../../../src/layers/eye/globe/@types/geometry/EyeMeshPart';
+import type { EyeMeshPart } from '../../../../../src/@types/eye/EyeMeshPart';
 import type { EyeAnchor } from '../../../@types/anatomy/EyeAnchor';
 
 /** The mesh vertex nearest the axis radius `radiusMm` at azimuth `azimuthRad` (from +x toward +y),

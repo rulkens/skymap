@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
-import type { EyeMeshPart } from '../../@types/geometry/EyeMeshPart';
+import type { EyeMeshPart } from '../../../../../@types/eye/EyeMeshPart';
 
 /** The axis-aligned box round `parts`, mm: its minimum and maximum corners. */
 export function meshBounds(parts: readonly EyeMeshPart[]): readonly [Vec3, Vec3] {

@@ -1,7 +1,7 @@
 import type { CellAnchor } from '../../../@types/anatomy/CellAnchor';
 import type { CellItem } from '../../../@types/anatomy/CellItem';
 import type { CellLabel } from '../../../@types/anatomy/CellLabel';
-import type { CellMeshId } from '../../../@types/cell/CellMeshId';
+import type { CellMeshId } from '../../../../../src/layers/retinalCells/chain/@types/CellMeshId';
 import type { CellMeshOf as MeshOf } from '../../../@types/anatomy/CellMeshOf';
 import type { CellRoleMesh } from '../../../@types/anatomy/CellRoleMesh';
 import { boundingSphereOf } from '../utils/boundingSphereOf';
@@ -12,7 +12,7 @@ import { largestPiece } from '../utils/largestPiece';
 import { pieceVertices } from '../utils/pieceVertices';
 import { verticesNearPath } from '../utils/verticesNearPath';
 import { verticesWithin } from '../utils/verticesWithin';
-import { CHAIN_WINDOW_REACH } from '../../cell/data/chainWindowReach.constant';
+import { CHAIN_WINDOW_REACH } from '../../../../../src/layers/retinalCells/chain/data/chainWindowReach.constant';
 
 // The window hides tissue whose sight line passes over `openMm` from its path, a stretch behind the
 // path counting open / behind times over (tissueWindow.wesl); a point within `behindMm` of the path

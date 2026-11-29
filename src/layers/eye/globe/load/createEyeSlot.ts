@@ -8,7 +8,7 @@
 import { createAssetSlot } from '../../../../../packages/shared/src/services/loading/AssetSlot';
 import type { EyeAssets } from '../@types/EyeAssets';
 import type { EyeRenderer } from '../@types/EyeRenderer';
-import type { EyeRendererOptions } from '../@types/EyeRendererOptions';
+import type { EyeRendererOptions } from '../../../../@types/eye/EyeRendererOptions';
 import type { EyeSlot } from '../@types/EyeSlot';
 import { createEyeRenderer } from '../render/createEyeRenderer';
 import { eyeFetcher } from './eyeFetcher';

@@ -1,7 +1,7 @@
 /**
  * packages/eye-bench may import itself and packages/shared freely, but any other repo file only
  * from the list below, which is the bench's whole point: the eye Layer's slot (the one loading path) and environment URLs, the
- * pupil bounds, the app's Select and the shader tree's present shader. Like the MCPM
+ * retinal cells Layer, the pupil bounds, the app's Select and the shader tree's present shader. Like the MCPM
  * workbench's ratchet (mcpmWorkbenchBoundary.test.ts, ADR 0017) a new import of an unlisted file
  * fails, and so does a listed file nothing imports any more. Bare specifiers and the package's
  * own tests are not checked.
@@ -20,18 +20,17 @@ const ALLOWED: ReadonlySet<string> = new Set([
   // The renderer under test and what hosting it needs.
   'src/layers/eye/globe/load/createEyeSlot.ts',
   'src/layers/eye/globe/load/eyeEnvironmentUrls.ts',
-  'src/layers/eye/globe/@types/EyeView.d.ts',
+  'src/@types/eye/EyeView.d.ts',
   'src/layers/eye/globe/@types/EyeRenderer.d.ts',
-  // The scene pass's targets the eye takes, which the cells take too, with the app's depth compare.
-  'src/layers/eye/globe/@types/EyeRendererOptions.d.ts',
-  'src/utils/gpu/resolveDepthCompare.ts',
+  // The scene pass's targets the eye takes, which the cells take too.
+  'src/@types/eye/EyeRendererOptions.d.ts',
   // The sub-layer table the Model toggles derive from, and the draw flags they feed.
   'src/layers/eye/globe/@types/subLayers/EyeDrawFlags.d.ts',
   // The sub-layer ids a label belongs to, and the GLB node names its anchors are read from.
   'src/layers/eye/globe/@types/subLayers/EyeSubLayerId.d.ts',
   'src/layers/eye/globe/data/eyeGlbNodes.constants.ts',
   'src/layers/eye/globe/load/loadEyeEnvironment.ts',
-  'src/layers/eye/globe/@types/EyeEnvironment.d.ts',
+  'src/@types/eye/EyeEnvironment.d.ts',
   'src/layers/eye/globe/data/pupilRadiusMaxMm.constant.ts',
   'src/layers/eye/globe/data/pupilRadiusMinMm.constant.ts',
   'src/layers/eye/globe/data/pupilRadiusRestMm.constant.ts',
@@ -49,9 +48,6 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/utils/math/smootherstep.ts',
   'src/data/camera/focusMoveDefaults.ts',
   'src/data/selection/bodyFocus.ts',
-  // The app's distance fade, so the cells fade in by the band and curve every scale fade uses.
-  'src/@types/math/FadeBand.d.ts',
-  'src/utils/math/fadeBand.ts',
   // The app's camera arms, reused as is where they take plain values: the bench's site arm
   // (src/camera/arms/site) is the app's with the site as data, and moves back there.
   'src/@types/camera/pose/BodyFixedPose.d.ts',
@@ -75,7 +71,7 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/services/gpu/shaders/eyeBench/vertex.wesl',
   'src/services/gpu/shaders/eyeBench/fragment.wesl',
   'src/layers/eye/globe/@types/geometry/EyeGeometry.d.ts',
-  'src/layers/eye/globe/@types/geometry/EyeMeshPart.d.ts',
+  'src/@types/eye/EyeMeshPart.d.ts',
   'src/layers/eye/globe/data/irisProfile.constants.ts',
   // The dilation maps the anchors follow, so a label points at the tissue the renderer draws.
   'src/layers/eye/globe/utils/irisRestRadius.ts',
@@ -137,27 +133,40 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/@types/settings/BloomSettings.d.ts',
   'src/data/defaults.ts',
   'src/data/starRenderConstants.ts',
-  // The baked cells reuse the eye's GLB reader, its light and tissue shading (its uniform
-  // struct, environment cube and exposure), and the app's sRGB decode, so a cell is read and lit
-  // as the eye is; their own vertex stage (which places a cell's µm in the eye) and fragments
-  // sit in the shader tree. The chain's view folds in f64, so it takes the app's f64 projection.
-  'src/layers/eye/globe/utils/readGlbAccessor.ts',
-  'src/layers/eye/globe/utils/mesh/readGlbChunks.ts',
-  'src/layers/eye/globe/utils/light/uploadEnvironmentCube.ts',
-  'src/layers/eye/globe/utils/environmentIrradianceTerms.ts',
-  'src/layers/eye/globe/data/environmentMeanRadiance.constant.ts',
-  'src/layers/eye/globe/data/uniforms/eyeUniformsLayout.constants.ts',
+  // The retinal cells Layer (not registered in the app yet), drawn beside the eye: its loaders,
+  // renderer, placement and palette, the fade bands it reveals by, the window it opens in the
+  // retina, and the chromatin in its nucleus. The chain's view folds in f64, so it takes the
+  // app's f64 projection.
+  'src/layers/retinalCells/chain/@types/AffineRows.d.ts',
+  'src/layers/retinalCells/chain/@types/CellAssetId.d.ts',
+  'src/layers/retinalCells/chain/@types/CellColourId.d.ts',
+  'src/layers/retinalCells/chain/@types/CellDrawFlags.d.ts',
+  'src/layers/retinalCells/chain/@types/CellGeometry.d.ts',
+  'src/layers/retinalCells/chain/@types/CellMeshId.d.ts',
+  'src/layers/retinalCells/chain/@types/CellPart.d.ts',
+  'src/layers/retinalCells/chain/@types/CellRenderer.d.ts',
+  'src/layers/retinalCells/chain/data/cellAssets.constant.ts',
+  'src/layers/retinalCells/chain/data/cellPalette.constant.ts',
+  'src/layers/retinalCells/chain/data/cellsFadeBandMm.constant.ts',
+  'src/layers/retinalCells/chain/data/chainWindowReach.constant.ts',
+  'src/layers/retinalCells/chain/data/eyeFromCell.constant.ts',
+  'src/layers/retinalCells/chain/load/fetchCellGlb.ts',
+  'src/layers/retinalCells/chain/load/parseCellGlb.ts',
+  'src/layers/retinalCells/chain/load/parseCellSynapses.ts',
+  'src/layers/retinalCells/chain/render/createCellRenderer.ts',
+  'src/layers/retinalCells/chain/utils/affineColumnMajor.ts',
+  'src/layers/retinalCells/chain/utils/chainRevealOf.ts',
+  'src/layers/retinalCells/chain/utils/chainTissueWindow.ts',
+  'src/layers/retinalCells/neighbours/data/neighbourParts.constants.ts',
+  'src/layers/retinalCells/chromatin/data/chromatinCube.constants.ts',
+  'src/layers/retinalCells/chromatin/data/chromatinFadeBandMm.constant.ts',
+  'src/layers/retinalCells/chromatin/load/parseChromatinCube.ts',
+  'src/layers/retinalCells/chromatin/utils/cameraFromClip.ts',
+  'src/layers/retinalCells/chromatin/utils/cutInCell.ts',
   'src/utils/camera/frustum/frustumPerspectiveF64.ts',
-  'src/services/gpu/shaders/eyeBench/cell/vertex.wesl',
-  'src/services/gpu/shaders/eyeBench/cell/tissueFragment.wesl',
-  'src/services/gpu/shaders/eyeBench/cell/membraneFragment.wesl',
-  'src/services/gpu/shaders/eyeBench/cell/ghostFragment.wesl',
-  'src/utils/color/hexToLinearRgb.ts',
-  // The chromatin in the cell's nucleus: its shaders, and the app's plane extraction, so its
-  // tile culling reads the frustum the GPU clips against.
-  'src/services/gpu/shaders/eyeBench/chromatin/vertex.wesl',
-  'src/services/gpu/shaders/eyeBench/chromatin/fragment.wesl',
-  'src/utils/camera/frustum/frustumPlanesFromViewProj.ts',
+  // The mesh's connected pieces, which the cell labels anchor on as the cells' tone does.
+  'src/@types/mesh/MeshComponents.d.ts',
+  'src/utils/mesh/meshComponents.ts',
   // The app's GPU timing service and the tools' rolling rows over it, so the bench's pass times
   // are measured as the app's DebugPanel and the galaxy renderer measure theirs.
   'src/services/gpu/timing/gpuTimingService.ts',

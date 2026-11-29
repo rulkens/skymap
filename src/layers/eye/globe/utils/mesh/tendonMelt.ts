@@ -1,5 +1,5 @@
 import { smoothstep } from '../../../../../utils/math/smoothstep';
-import type { EyeMeshPart } from '../../@types/geometry/EyeMeshPart';
+import type { EyeMeshPart } from '../../../../../@types/eye/EyeMeshPart';
 import type { EyeSurface } from '../../@types/geometry/EyeSurface';
 import type { EyeTendonMelt } from '../../@types/geometry/EyeTendonMelt';
 import { mergeMeshParts } from '../mergeMeshParts';

@@ -1,5 +1,5 @@
 import type { CellColour } from '../../../@types/params/CellColour';
-import { CELL_PALETTE } from '../../cell/data/cellPalette.constant';
+import { CELL_PALETTE } from '../../../../../src/layers/retinalCells/chain/data/cellPalette.constant';
 
 const P = CELL_PALETTE;
 

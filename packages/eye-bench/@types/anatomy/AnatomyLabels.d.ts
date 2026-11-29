@@ -1,5 +1,5 @@
 import type { ScreenRectPx } from '../../../../src/@types/rendering/ScreenRectPx';
-import type { CellAssetId } from '../cell/CellAssetId';
+import type { CellAssetId } from '../../../../src/layers/retinalCells/chain/@types/CellAssetId';
 import type { CellLabelSet } from './CellLabelSet';
 import type { CellLabelView } from './CellLabelView';
 import type { EyeLabelView } from './EyeLabelView';

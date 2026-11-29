@@ -12,7 +12,7 @@ import { mat4dFromMat3 } from '../../../../utils/math/mat4dFromMat3';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { EYE_MODEL_CENTRE_DEPTH_MM } from '../data/eye.constants';
 import { PUPIL_RADIUS_REST_MM } from '../data/pupilRadiusRestMm.constant';
-import type { EyeView } from '../@types/EyeView';
+import type { EyeView } from '../../../../@types/eye/EyeView';
 
 const MM_TO_M = 1e-3;
 

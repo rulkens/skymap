@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { CellAssetId } from '../../../@types/cell/CellAssetId';
+import type { CellAssetId } from '../../../../../src/layers/retinalCells/chain/@types/CellAssetId';
 import type { CellSlice } from '../../../@types/state/CellSlice';
 
 const IDLE = { status: 'idle', error: null } as const;

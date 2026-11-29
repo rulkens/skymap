@@ -1,5 +1,5 @@
-import type { CellAssetId } from '../cell/CellAssetId';
-import type { CellDrawFlags } from '../cell/CellDrawFlags';
+import type { CellAssetId } from '../../../../src/layers/retinalCells/chain/@types/CellAssetId';
+import type { CellDrawFlags } from '../../../../src/layers/retinalCells/chain/@types/CellDrawFlags';
 
 /** A cell file as this frame draws it, for its labels: the same clip matrix and flags its renderer takes. */
 export type CellLabelView = {

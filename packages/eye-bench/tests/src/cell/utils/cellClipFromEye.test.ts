@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '../../../../../shared/src/@types/math/Vec3';
 import { GANGLION_PIVOT_CELL_UM } from '../../../../src/camera/data/ganglionPivotCellUm.constant';
-import { EYE_FROM_CELL } from '../../../../src/cell/data/eyeFromCell.constant';
+import { EYE_FROM_CELL } from '../../../../../../src/layers/retinalCells/chain/data/eyeFromCell.constant';
 import { cellClipFromEye } from '../../../../src/cell/utils/cellClipFromEye';
 import { bodyFixedOf } from '../../../../src/camera/utils/bodyFixedOf';
 import { eyeViewOf } from '../../../../src/camera/utils/eyeViewOf';

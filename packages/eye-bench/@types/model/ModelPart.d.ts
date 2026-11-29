@@ -1,6 +1,6 @@
 import type { EyeSubLayerId } from '../../../../src/layers/eye/globe/@types/subLayers/EyeSubLayerId';
-import type { CellColourId } from '../cell/CellColourId';
-import type { CellMeshId } from '../cell/CellMeshId';
+import type { CellColourId } from '../../../../src/layers/retinalCells/chain/@types/CellColourId';
+import type { CellMeshId } from '../../../../src/layers/retinalCells/chain/@types/CellMeshId';
 
 /** One row of the Model part tree (`MODEL_PARTS`): a toggle in the panel and the link, and what it
  * draws. A part is drawn while it and every row above it, up to the scene's root, are on. */

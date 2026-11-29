@@ -1,6 +1,6 @@
 import type { EyeDrawFlags } from './subLayers/EyeDrawFlags';
-import type { EyeEnvironment } from './EyeEnvironment';
-import type { EyeView } from './EyeView';
+import type { EyeEnvironment } from '../../../../@types/eye/EyeEnvironment';
+import type { EyeView } from '../../../../@types/eye/EyeView';
 
 /** The photoreal eye from outside, recorded into a pass its host has begun. */
 export type EyeRenderer = {

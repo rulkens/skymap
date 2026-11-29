@@ -1,4 +1,4 @@
-import type { EyeView } from '../../../../../src/layers/eye/globe/@types/EyeView';
+import type { EyeView } from '../../../../../src/@types/eye/EyeView';
 import type { AnatomyLabels } from '../../../@types/anatomy/AnatomyLabels';
 import type { CellAnchor } from '../../../@types/anatomy/CellAnchor';
 import type { EyeAnchor } from '../../../@types/anatomy/EyeAnchor';

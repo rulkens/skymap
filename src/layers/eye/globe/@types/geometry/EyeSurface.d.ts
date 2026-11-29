@@ -1,4 +1,4 @@
-import type { EyeMeshPart } from './EyeMeshPart';
+import type { EyeMeshPart } from '../../../../../@types/eye/EyeMeshPart';
 
 /** One primitive of a GLB node a sub-layer owns, as the file has it. */
 export type EyeSurface = EyeMeshPart & {

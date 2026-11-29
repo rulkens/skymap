@@ -1,4 +1,4 @@
-import type { EyeMeshPart } from '../geometry/EyeMeshPart';
+import type { EyeMeshPart } from '../../../../../@types/eye/EyeMeshPart';
 
 /** The OCT patch as one two-sided mesh (`buildRetinaLayersMesh`): its six boundary surfaces, the
  *  choroid's floor under them and the side walls, and per vertex (band in front of the normal, band
