@@ -10,6 +10,7 @@ import type { EyeBenchResources } from '../../../@types/render/EyeBenchResources
 import { installShotHook } from '../../automation/installShotHook';
 import { createEyeBenchStore } from '../../store/createEyeBenchStore';
 import { initialAppState } from '../../store/initialAppState';
+import CellStatusContainer from '../containers/cell/CellStatusContainer';
 import ParamPanelContainer from '../containers/params/ParamPanelContainer';
 import ScaleBarContainer from '../containers/scale/ScaleBarContainer';
 import Viewport from '../Viewport/Viewport';
@@ -20,6 +21,7 @@ function App(): ReactNode {
     const resources: EyeBenchResources = {
       canvas: null,
       gpu: null,
+      cell: null,
       environment: null,
       frameWaiters: [],
     };
@@ -36,6 +38,7 @@ function App(): ReactNode {
         </div>
         <ParamPanelContainer />
         <ScaleBarContainer className={styles.scaleBar} />
+        <CellStatusContainer className={styles.cellStatus} />
       </div>
     </Provider>
   );

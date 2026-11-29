@@ -10,7 +10,11 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { EyeDrawFlags } from '../../../../../src/layers/eye/globe/@types/subLayers/EyeDrawFlags';
 import type { Vec2 } from '../../../../shared/src/@types/math/Vec2';
+import type { InsetsPx } from '../../../../../src/@types/layout/InsetsPx';
+import type { BenchCamera } from '../../../@types/camera/BenchCamera';
+import type { EyeBenchGpu } from '../../../@types/render/EyeBenchGpu';
 import type { EyeBenchResources } from '../../../@types/render/EyeBenchResources';
+import type { PassTimes } from '../../../@types/render/PassTimes';
 import type { EyeBenchStore } from '../../../@types/store/EyeBenchStore';
 import { coverShiftNdc } from '../../../../../src/services/engine/camera/lens/utils/coverShiftNdc';
 import { easedShiftNdc } from '../../../../../src/services/engine/camera/lens/utils/easedShiftNdc';
@@ -29,7 +33,10 @@ import { eyeViewOf } from '../../camera/utils/eyeViewOf';
 import { cameraOf } from '../../params/utils/cameraOf';
 import { subLayerFlagsOf } from '../../params/utils/subLayerFlagsOf';
 import { bloomOf } from '../../params/utils/bloomOf';
+import { drawCellFrame } from '../../render/drawCellFrame';
 import { drawEyeFrame } from '../../render/drawEyeFrame';
+import { cellFlagsOf } from '../../params/utils/cellFlagsOf';
+import { sceneFrameOf } from '../../params/utils/sceneFrameOf';
 import { viewportMounted } from '../../state/load/viewportMounted';
 import { flewTo, flightStepped, setMeasured } from '../../state/params/paramsSlice';
 import { scaleChanged } from '../../state/scale/scaleSlice';
@@ -56,16 +63,17 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
     const aggregator = createInputAggregator();
     // The cut as drawn: it eases to the Cut rows' plane, and the draw, the labels and the pick all
     // take this one plane, so they agree mid-move. It starts on the link's cut, not moving in.
-    let cutMove = settledCutMove(cutPoseOf(store.getState().params.values));
-    let clipPlane = clipPlaneOf(shownCutPose(cutMove));
+    const initial = store.getState().params.values;
+    let cutMove = settledCutMove(cutPoseOf(initial));
+    let clipPlane = clipPlaneOf(shownCutPose(cutMove), sceneFrameOf(initial).centre);
     // The app's lens shift, as drawn: it eases to the centre of what the panel leaves uncovered,
     // and the draw, the labels and the pick take this one value. The first frame starts on it.
     let shiftNdc: Vec2 | null = null;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     // A double-click flies to the fovea when it lands on it, else back to the whole eye.
     const onDoubleClick = (xCss: number, yCss: number): void => {
-      if (!resources.gpu || shiftNdc === null) return;
       const { values } = store.getState().params;
+      if (!resources.gpu || shiftNdc === null || values.scene !== 'eye') return;
       const box = canvas.getBoundingClientRect();
       const pupilRadiusMm = values.pupilRadiusMm as number;
       const aspect = box.width / box.height;
@@ -86,6 +94,42 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
     });
     store.dispatch(viewportMounted());
 
+    // The eye scene's draw: the eye renderer under the chosen light, its labels over it.
+    const drawEye = (
+      gpu: EyeBenchGpu,
+      camera: BenchCamera,
+      shift: Readonly<Vec2>,
+      cover: InsetsPx,
+      now: number,
+    ): PassTimes => {
+      const { values } = store.getState().params;
+      gpu.renderer.setLight(
+        resources.environment,
+        ((values.envRotationDeg as number) * Math.PI) / 180,
+      );
+      return drawEyeFrame(
+        gpu,
+        canvas,
+        bodyFixedOf(camera),
+        values.pupilRadiusMm as number,
+        shift,
+        cover,
+        {
+          ...subLayerFlagsOf(values),
+          clipPlane,
+          cutEdge: values.cutEdge as EyeDrawFlags['cutEdge'],
+          refraction: values.refraction === true,
+          irisReliefShadows: values.irisReliefShadows === true,
+          endFadeMm: values.muscleEndFadeMm as number,
+          muscleLook: muscleLookOf(values),
+        },
+        values.labels === true,
+        values.exposureEv as number,
+        bloomOf(values),
+        now,
+      );
+    };
+
     let raf = 0;
     let lastPushMs = -Infinity;
     let lastFrameMs = Number.NaN;
@@ -103,8 +147,9 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
       }
       lastFrameMs = now;
       const { values } = store.getState().params;
+      const scene = sceneFrameOf(values);
       cutMove = cutMoveStepped(cutMove, cutPoseOf(values), dt, !reducedMotion.matches);
-      clipPlane = clipPlaneOf(shownCutPose(cutMove));
+      clipPlane = clipPlaneOf(shownCutPose(cutMove), scene.centre);
       const { cover } = store.getState();
       const shiftTarget = coverShiftNdc(cover, [canvas.clientWidth, canvas.clientHeight]);
       shiftNdc =
@@ -113,32 +158,27 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
           : easedShiftNdc(shiftNdc, shiftTarget, dt);
       if (!resources.gpu) return;
       const camera = cameraOf(values);
-      store.dispatch(scaleChanged(scaleInfoOf(camera, canvas.clientWidth, canvas.clientHeight)));
-      resources.gpu.renderer.setLight(
-        resources.environment,
-        ((values.envRotationDeg as number) * Math.PI) / 180,
+      store.dispatch(
+        scaleChanged(
+          scaleInfoOf(camera, canvas.clientWidth, canvas.clientHeight, scene.metresPerUnit),
+        ),
       );
-      const times = drawEyeFrame(
-        resources.gpu,
-        canvas,
-        bodyFixedOf(camera),
-        values.pupilRadiusMm as number,
-        shiftNdc,
-        cover,
-        {
-          ...subLayerFlagsOf(values),
-          clipPlane,
-          cutEdge: values.cutEdge as EyeDrawFlags['cutEdge'],
-          refraction: values.refraction === true,
-          irisReliefShadows: values.irisReliefShadows === true,
-          endFadeMm: values.muscleEndFadeMm as number,
-          muscleLook: muscleLookOf(values),
-        },
-        values.labels === true,
-        values.exposureEv as number,
-        bloomOf(values),
-        now,
-      );
+      const envRotationRad = ((values.envRotationDeg as number) * Math.PI) / 180;
+      const { cell } = resources;
+      cell?.setLight(resources.environment, envRotationRad);
+      const times =
+        values.scene === 'cell'
+          ? drawCellFrame(
+              resources.gpu,
+              cell,
+              canvas,
+              bodyFixedOf(camera),
+              shiftNdc,
+              cellFlagsOf(values, clipPlane),
+              values.exposureEv as number,
+              bloomOf(values),
+            )
+          : drawEye(resources.gpu, camera, shiftNdc, cover, now);
       if (now - lastPushMs >= MEASURE_PUSH_INTERVAL_MS) {
         lastPushMs = now;
         store.dispatch(

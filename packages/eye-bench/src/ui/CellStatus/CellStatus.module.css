@@ -1,0 +1,15 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-md);
+  color: var(--color-fg);
+  text-align: center;
+}
+
+.detail {
+  font-size: var(--font-size-sm);
+  color: var(--color-fg-tertiary);
+}

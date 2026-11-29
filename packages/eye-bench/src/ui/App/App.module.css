@@ -29,6 +29,13 @@
   margin: var(--corner-offset);
 }
 
+/* The cell scene's missing-data note, centred where the cell would be. */
+.cellStatus {
+  grid-area: free;
+  place-self: center;
+  margin: var(--corner-offset);
+}
+
 @media (width <= 768px) {
   .root {
     grid-template-areas: 'free' 'panel';

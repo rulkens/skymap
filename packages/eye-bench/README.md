@@ -46,6 +46,24 @@ shell, RTK slices, sagas, props-only components under `containers/`.
 
 Screenshots: `npm run shot -- '?yaw=45&pitch=0&dist=60&pupil=2#' --url http://localhost:<port>/packages/eye-bench`.
 
+## Ganglion cell scene (spike)
+
+**A spike, bench only:** the Model section's header picks the scene, Eye or Ganglion cell (`scene=cell`). The cell is one human
+foveal ganglion cell from the HFseg1 EM data, baked by `scripts/bakeGanglionCell.py` (scripts/README.md) into
+`public/data/eye/cells/ganglion-cell.glb`. HFseg1 states no data licence, so the file is local only: it is in no manifest, never
+synced, and a checkout without it shows "Cell data not present" in the view. Nothing of it reaches the app or the eye Layer.
+
+- Units: the scene counts in µm round the nucleus centre (`src/scene/data/benchScenes.constant.ts`): the same camera rows, cut
+  and view maths as the eye, read in the scene's unit (`dist=250` shows the axon and dendrites, `dist=0.4` one mitochondrion
+  close), the scale bar in real metres, the Cut position labelled µm. The scene has no sites, so no band hand-over and no fly-to.
+- Parts and toggles (`src/cell/data/cellParts.constant.ts`): `membrane`, `dendrites`, `nucleus`, `nucleolus`, `mito`, `dense`
+  (link keys, all on by default). Eye-only rows (`scene: 'eye'` in the table) hide in the cell scene, and a section left empty goes.
+- Renderer (`src/cell/render/createCellRenderer.ts`): the eye's vertex stage, uniform struct, light (windows or environment)
+  and tissue shading; its two fragments are `src/services/gpu/shaders/eyeBench/cell/`. Opaque parts draw both faces: through a
+  cut, a back face is the part's section, shaded flat on the plane's normal (a cap look, not a true cap: a part inside a cut part,
+  the nucleolus in the nucleus, shows through its section). The membrane is a blended film drawn last, back faces then front.
+- Switching scene resets the camera; the cell loads the first time its scene is shown (`state/cell/watchCellSaga`).
+
 ## Layout
 
 - `src/store/` store factory, root reducer and saga, typed hooks (react-redux only here and in App).

@@ -1,0 +1,184 @@
+/**
+ * createCellRenderer — the bench's ganglion-cell scene (a spike, packages/eye-bench/README.md): the
+ * cell's parts over the eye's own vertex stage, light and tissue shading, into the bench's scene
+ * pass. One bind group in the eye's layout for what the light reads (its uniform struct, filled by
+ * `writeCellUniforms`, and the environment cube); one pipeline per part, its colour an override.
+ * The opaque parts draw both faces (a cut shows their sections); the membrane's film draws last,
+ * blended, unwritten, back faces before front.
+ */
+import vertexCode from '../../../../../src/services/gpu/shaders/eye/vertex.wesl?static';
+import tissueFragmentCode from '../../../../../src/services/gpu/shaders/eyeBench/cell/tissueFragment.wesl?static';
+import membraneFragmentCode from '../../../../../src/services/gpu/shaders/eyeBench/cell/membraneFragment.wesl?static';
+import { createShaderModuleWithDevLog } from '../../../../shared/src/services/gpu/shaderCompileLogger';
+import type { EyeEnvironment } from '../../../../../src/layers/eye/globe/@types/EyeEnvironment';
+import type { EyeMeshPart } from '../../../../../src/layers/eye/globe/@types/geometry/EyeMeshPart';
+import { uploadEnvironmentCube } from '../../../../../src/layers/eye/globe/utils/light/uploadEnvironmentCube';
+import { PREMULTIPLIED_OVER_BLEND } from '../../../../../src/services/gpu/lib/blendStates';
+import { hexToLinearRgb } from '../../../../../src/utils/color/hexToLinearRgb';
+import type { CellGeometry } from '../../../@types/cell/CellGeometry';
+import type { CellRenderer } from '../../../@types/cell/CellRenderer';
+import {
+  BENCH_DEPTH_FORMAT,
+  BENCH_SAMPLE_COUNT,
+  BENCH_SCENE_FORMAT,
+} from '../../data/eyeBench.constants';
+import { CELL_PARTS } from '../data/cellParts.constant';
+import { EYE_UNIFORMS_BYTES } from '../data/cellUniforms.constants';
+import { writeCellUniforms } from '../utils/writeCellUniforms';
+
+const VEC3_BYTES = 12;
+// The eye's bindings the light reads: its uniforms, the environment cube and its sampler.
+const UNIFORMS_BINDING = 0;
+const ENV_CUBE_BINDING = 5;
+const ENV_SAMPLER_BINDING = 6;
+
+export function createCellRenderer(device: GPUDevice, geometry: CellGeometry): CellRenderer {
+  const bindGroupLayout = device.createBindGroupLayout({
+    label: 'cell-bind-group-layout',
+    entries: [
+      {
+        binding: UNIFORMS_BINDING,
+        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
+        buffer: {},
+      },
+      {
+        binding: ENV_CUBE_BINDING,
+        visibility: GPUShaderStage.FRAGMENT,
+        texture: { viewDimension: 'cube' },
+      },
+      { binding: ENV_SAMPLER_BINDING, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+    ],
+  });
+  const layout = device.createPipelineLayout({
+    label: 'cell-pipeline-layout',
+    bindGroupLayouts: [bindGroupLayout],
+  });
+  const vertexModule = createShaderModuleWithDevLog(device, vertexCode, 'cell-vertex');
+  const tissueModule = createShaderModuleWithDevLog(device, tissueFragmentCode, 'cell-tissue');
+  const membraneModule = createShaderModuleWithDevLog(
+    device,
+    membraneFragmentCode,
+    'cell-membrane',
+  );
+  const pipelineFor = (
+    label: string,
+    colour: `#${string}`,
+    film: boolean,
+    cullMode: GPUCullMode,
+  ): GPURenderPipeline => {
+    const [r, g, b] = hexToLinearRgb(colour);
+    return device.createRenderPipeline({
+      label,
+      layout,
+      vertex: {
+        module: vertexModule,
+        entryPoint: 'vs',
+        buffers: [0, 1].map((location) => ({
+          arrayStride: VEC3_BYTES,
+          attributes: [{ shaderLocation: location, offset: 0, format: 'float32x3' as const }],
+        })),
+      },
+      fragment: {
+        module: film ? membraneModule : tissueModule,
+        entryPoint: 'fs',
+        constants: { ALBEDO_R: r, ALBEDO_G: g, ALBEDO_B: b },
+        targets: [{ format: BENCH_SCENE_FORMAT, ...(film && { blend: PREMULTIPLIED_OVER_BLEND }) }],
+      },
+      primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode },
+      depthStencil: { format: BENCH_DEPTH_FORMAT, depthWriteEnabled: !film, depthCompare: 'less' },
+      multisample: { count: BENCH_SAMPLE_COUNT },
+    });
+  };
+  const upload = (label: string, data: Float32Array | Uint32Array, usage: number): GPUBuffer => {
+    const buffer = device.createBuffer({
+      label,
+      size: data.byteLength,
+      usage: usage | GPUBufferUsage.COPY_DST,
+    });
+    device.queue.writeBuffer(buffer, 0, data);
+    return buffer;
+  };
+  const meshOf = (label: string, part: EyeMeshPart) => ({
+    positions: upload(`${label}-positions`, part.positions, GPUBufferUsage.VERTEX),
+    normals: upload(`${label}-normals`, part.normals, GPUBufferUsage.VERTEX),
+    indices: upload(`${label}-indices`, part.indices, GPUBufferUsage.INDEX),
+    indexCount: part.indices.length,
+  });
+  // The film's back faces, then its front faces; the opaque parts once, both faces.
+  const draws = CELL_PARTS.flatMap((part) => {
+    const source = geometry[part.id];
+    if (source === undefined) return [];
+    const mesh = meshOf(`cell-${part.node}`, source);
+    const film = part.look === 'film';
+    const passes: GPUCullMode[] = film ? ['front', 'back'] : ['none'];
+    return passes.map((cullMode) => ({
+      id: part.id,
+      film,
+      mesh,
+      pipeline: pipelineFor(`cell-${part.node}-${cullMode}`, part.colour, film, cullMode),
+    }));
+  }).sort((a, b) => Number(a.film) - Number(b.film));
+
+  const uniforms = new Float32Array(EYE_UNIFORMS_BYTES / Float32Array.BYTES_PER_ELEMENT);
+  const uniformBuffer = device.createBuffer({
+    label: 'cell-uniforms',
+    size: EYE_UNIFORMS_BYTES,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  });
+  const sampler = device.createSampler({
+    label: 'cell-environment-sampler',
+    magFilter: 'linear',
+    minFilter: 'linear',
+    mipmapFilter: 'linear',
+  });
+  const placeholderCube = uploadEnvironmentCube(device, 'cell-environment-placeholder', null);
+  const bindGroupOf = (cube: GPUTexture): GPUBindGroup =>
+    device.createBindGroup({
+      label: 'cell-bind-group',
+      layout: bindGroupLayout,
+      entries: [
+        { binding: UNIFORMS_BINDING, resource: { buffer: uniformBuffer } },
+        { binding: ENV_CUBE_BINDING, resource: cube.createView({ dimension: 'cube' }) },
+        { binding: ENV_SAMPLER_BINDING, resource: sampler },
+      ],
+    });
+  let bindGroup = bindGroupOf(placeholderCube);
+  let environment: EyeEnvironment | null = null;
+  let environmentTexture: GPUTexture | null = null;
+  let rotationRad = 0;
+
+  return {
+    setLight(next, nextRotationRad) {
+      rotationRad = nextRotationRad;
+      if (next === environment) return;
+      environmentTexture?.destroy();
+      environmentTexture =
+        next === null ? null : uploadEnvironmentCube(device, 'cell-environment', next);
+      bindGroup = bindGroupOf(environmentTexture ?? placeholderCube);
+      environment = next;
+    },
+    draw(pass, view, flags) {
+      writeCellUniforms(uniforms, view, environment, rotationRad, flags.clipPlane);
+      device.queue.writeBuffer(uniformBuffer, 0, uniforms);
+      pass.setBindGroup(0, bindGroup);
+      for (const { id, mesh, pipeline } of draws) {
+        if (!flags.parts[id]) continue;
+        pass.setPipeline(pipeline);
+        pass.setVertexBuffer(0, mesh.positions);
+        pass.setVertexBuffer(1, mesh.normals);
+        pass.setIndexBuffer(mesh.indices, 'uint32');
+        pass.drawIndexed(mesh.indexCount);
+      }
+    },
+    destroy() {
+      for (const mesh of new Set(draws.map((draw) => draw.mesh))) {
+        mesh.positions.destroy();
+        mesh.normals.destroy();
+        mesh.indices.destroy();
+      }
+      uniformBuffer.destroy();
+      placeholderCube.destroy();
+      environmentTexture?.destroy();
+    },
+  };
+}

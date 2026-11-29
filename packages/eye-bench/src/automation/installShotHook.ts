@@ -14,9 +14,14 @@ export function installShotHook(resources: EyeBenchResources, store: EyeBenchSto
       void nextFrame().then(resolve);
     });
   });
-  // A sub-layer switched on by the link fetches its files on its first draw (the retina OCT).
+  // A sub-layer switched on by the link fetches its files on its first draw (the retina OCT); the
+  // cell scene fetches its own once shown, and a missing cell is a state to shoot, not to wait on.
+  const cellPending = (): boolean => {
+    const { params, cell } = store.getState();
+    return params.values.scene === 'cell' && (cell.status === 'idle' || cell.status === 'loading');
+  };
   const untilLoaded = async (): Promise<void> => {
-    while (resources.gpu?.renderer.loading()) await nextFrame();
+    while (resources.gpu?.renderer.loading() || cellPending()) await nextFrame();
     await nextFrame();
   };
   (window as EyeBenchWindow).__skymap = {

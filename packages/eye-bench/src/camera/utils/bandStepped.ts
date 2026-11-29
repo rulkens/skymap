@@ -3,7 +3,7 @@ import type { BenchCamera } from '../../../@types/camera/BenchCamera';
 import { siteCameraArm } from '../arms/site/siteCameraArm';
 import { sitePoseFromBodyArm } from '../arms/site/utils/sitePoseFromBodyArm';
 import { sitePoseToBodyArm } from '../arms/site/utils/sitePoseToBodyArm';
-import { SITE_FRAMES } from '../data/siteFrames.constant';
+import type { SiteFrame } from '../../../@types/camera/SiteFrame';
 import { benchPoseAboutCentre } from './benchPoseAboutCentre';
 import { benchPoseOfBodyFixed } from './benchPoseOfBodyFixed';
 import { bodyFixedOfBenchPose } from './bodyFixedOfBenchPose';
@@ -12,7 +12,7 @@ import { siteFrameOf } from './siteFrameOf';
 /** The camera handed to the arm the band test picks, re-expressed there (the app's per-frame
  * engage / release); the same camera when it stays. A release lands the body arm where the
  * turntable stood, orbiting the eye's centre again. */
-export function bandStepped(camera: BenchCamera): BenchCamera {
+export function bandStepped(camera: BenchCamera, sites: readonly SiteFrame[]): BenchCamera {
   if (camera.arm === 'site') {
     const site = siteFrameOf(camera.pose.siteId);
     if (!siteCameraArm.release(camera.pose, site, DEFAULT_CAMERA_TUNING)) return camera;
@@ -20,6 +20,6 @@ export function bandStepped(camera: BenchCamera): BenchCamera {
     return { arm: 'body', pose: benchPoseAboutCentre(pose) };
   }
   const parent = bodyFixedOfBenchPose(camera.pose);
-  const site = SITE_FRAMES.find((row) => siteCameraArm.engage(parent, row, DEFAULT_CAMERA_TUNING));
+  const site = sites.find((row) => siteCameraArm.engage(parent, row, DEFAULT_CAMERA_TUNING));
   return site === undefined ? camera : { arm: 'site', pose: sitePoseFromBodyArm(parent, site) };
 }

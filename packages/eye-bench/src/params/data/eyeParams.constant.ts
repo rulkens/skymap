@@ -10,6 +10,7 @@ import {
 } from '../../../../../src/data/defaults';
 import { STAR_EMISSIVE } from '../../../../../src/data/starRenderConstants';
 import type { EyeParam } from '../../../@types/params/EyeParam';
+import { CELL_PARTS } from '../../cell/data/cellParts.constant';
 import { SITE_FRAMES } from '../../camera/data/siteFrames.constant';
 import {
   ANALYTIC_LIGHT,
@@ -25,12 +26,13 @@ const TARGET = { kind: 'value', default: 0, unit: 'mm', decimals: 2 } as const;
 // Poly Haven's CC0 terms ask for a visible credit wherever their HDRIs show.
 const POLY_HAVEN = 'HDRIs: Poly Haven (CC0)';
 const PASS = { section: 'Passes', kind: 'value', default: null, min: 0, decimals: 2 } as const;
-const FASCICLES = { section: 'Muscle', group: 'Fascicles (low)', kind: 'slider' } as const;
-const BUNDLES = { section: 'Muscle', group: 'Fibre bundles (mid)', kind: 'slider' } as const;
-const FINE = { section: 'Muscle', group: 'Fibres and glints (high)', kind: 'slider' } as const;
-const WRINKLES = { section: 'Muscle', group: 'Wrinkles', kind: 'slider' } as const;
-const SHEATH = { section: 'Muscle', group: 'Wet sheath and gloss', kind: 'slider' } as const;
-const COLOUR = { section: 'Muscle', group: 'Colour', kind: 'slider' } as const;
+const MUSCLE = { section: 'Muscle', scene: 'eye', kind: 'slider' } as const;
+const FASCICLES = { ...MUSCLE, group: 'Fascicles (low)' } as const;
+const BUNDLES = { ...MUSCLE, group: 'Fibre bundles (mid)' } as const;
+const FINE = { ...MUSCLE, group: 'Fibres and glints (high)' } as const;
+const WRINKLES = { ...MUSCLE, group: 'Wrinkles' } as const;
+const SHEATH = { ...MUSCLE, group: 'Wet sheath and gloss' } as const;
+const COLOUR = { ...MUSCLE, group: 'Colour' } as const;
 const BLOOM = { section: 'Passes', group: 'Bloom' } as const;
 
 /**
@@ -45,6 +47,7 @@ export const EYE_PARAMS = [
     id: 'pupilRadiusMm',
     label: 'Pupil',
     section: 'Eye',
+    scene: 'eye',
     kind: 'slider',
     min: PUPIL_RADIUS_MIN_MM,
     max: PUPIL_RADIUS_MAX_MM,
@@ -59,19 +62,45 @@ export const EYE_PARAMS = [
     id: 'labels',
     label: 'Labels',
     section: 'Eye',
+    scene: 'eye',
     kind: 'toggle',
     default: false,
     urlKey: 'labels',
     title: 'Names the parts of the eye, with a leader line to each.',
+  },
+  // Which model the bench shows; the Model toggles below are that model's parts.
+  {
+    id: 'scene',
+    label: 'Scene',
+    section: 'Model',
+    kind: 'choice',
+    options: [
+      { value: 'eye', label: 'Eye' },
+      { value: 'cell', label: 'Ganglion cell' },
+    ],
+    default: 'eye',
+    urlKey: 'scene',
+    inSectionHeader: true,
   },
   // One toggle per sub-layer the renderer draws, keyed by its id (`subLayerFlagsOf`).
   ...EYE_SUB_LAYERS.map((row) => ({
     id: row.id,
     label: row.label,
     section: 'Model' as const,
+    scene: 'eye' as const,
     kind: 'toggle' as const,
     default: row.default,
     urlKey: row.urlKey,
+  })),
+  // The cell's parts (`createCellRenderer`), all shown to start.
+  ...CELL_PARTS.map((part) => ({
+    id: part.id,
+    label: part.label,
+    section: 'Model' as const,
+    scene: 'cell' as const,
+    kind: 'toggle' as const,
+    default: true,
+    urlKey: part.urlKey,
   })),
   // The cut view, one plane at a time (`cutPoseOf`); the drawn plane eases to it (`cutMoveStepped`).
   {
@@ -114,6 +143,7 @@ export const EYE_PARAMS = [
     id: 'cutEdge',
     label: 'Edge',
     section: 'Cut',
+    scene: 'eye',
     kind: 'choice',
     options: [
       { value: 'crisp', label: 'Crisp' },
@@ -128,6 +158,7 @@ export const EYE_PARAMS = [
     id: 'refraction',
     label: 'Refraction',
     section: 'Cut',
+    scene: 'eye',
     kind: 'toggle',
     default: true,
     urlKey: 'refract',
@@ -180,6 +211,7 @@ export const EYE_PARAMS = [
     id: 'irisReliefShadows',
     label: 'Iris relief shadows',
     section: 'Lighting',
+    scene: 'eye',
     kind: 'toggle',
     default: true,
     urlKey: 'irisshadow',
@@ -189,6 +221,7 @@ export const EYE_PARAMS = [
     id: 'muscleEndFadeMm',
     label: 'End fade',
     section: 'Muscle',
+    scene: 'eye',
     kind: 'slider',
     min: 0,
     max: 12,
@@ -781,6 +814,7 @@ export const EYE_PARAMS = [
     id: 'flyToFovea',
     label: 'Fovea',
     section: 'Camera',
+    scene: 'eye',
     kind: 'action',
     action: 'flyToFovea',
     title:
@@ -789,7 +823,7 @@ export const EYE_PARAMS = [
   {
     ...PASS,
     id: 'eyePassMs',
-    label: 'Eye pass',
+    label: 'Scene pass',
     max: 1000,
     unit: 'ms',
     title: 'GPU time of the scene pass, averaged over the last 60 timed frames.',
@@ -797,7 +831,7 @@ export const EYE_PARAMS = [
   {
     ...PASS,
     id: 'eyePassNowMs',
-    label: 'Eye pass now',
+    label: 'Scene pass now',
     max: 1000,
     unit: 'ms',
     title: 'The last timed frame alone.',

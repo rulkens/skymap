@@ -10,7 +10,6 @@
 import type { EyeGeometry } from '../@types/geometry/EyeGeometry';
 import type { EyeSubLayerId } from '../@types/subLayers/EyeSubLayerId';
 import type { EyeSurface } from '../@types/geometry/EyeSurface';
-import type { GlbDocument } from '../@types/geometry/GlbDocument';
 import { EYE_GLB_NODES, EYE_SHELL_MATERIALS } from '../data/eyeGlbNodes.constants';
 import { EYE_SUB_LAYERS } from '../data/eyeSubLayers.constant';
 import { fitIrisMargin } from '../utils/fitIrisMargin';
@@ -18,31 +17,10 @@ import { fitLensFront } from '../utils/fitLensFront';
 import { irisFrontProfile } from '../utils/irisFrontProfile';
 import { irisRootRadius } from '../utils/irisRootRadius';
 import { readGlbAccessor } from '../utils/readGlbAccessor';
-
-const GLB_MAGIC = 0x46546c67; // 'glTF'
-const CHUNK_JSON = 0x4e4f534a;
-const CHUNK_BIN = 0x004e4942;
-const HEADER_BYTES = 12;
-const CHUNK_HEADER_BYTES = 8;
+import { readGlbChunks } from '../utils/mesh/readGlbChunks';
 
 export function parseEyeGlb(bytes: ArrayBuffer): EyeGeometry {
-  const header = new DataView(bytes);
-  if (header.getUint32(0, true) !== GLB_MAGIC) throw new Error('parseEyeGlb: not a GLB');
-  const jsonLength = header.getUint32(HEADER_BYTES, true);
-  if (header.getUint32(HEADER_BYTES + 4, true) !== CHUNK_JSON)
-    throw new Error('parseEyeGlb: no JSON chunk');
-  const jsonStart = HEADER_BYTES + CHUNK_HEADER_BYTES;
-  const doc = JSON.parse(
-    new TextDecoder().decode(new Uint8Array(bytes, jsonStart, jsonLength)),
-  ) as GlbDocument;
-  const binHeader = jsonStart + jsonLength;
-  if (header.getUint32(binHeader + 4, true) !== CHUNK_BIN)
-    throw new Error('parseEyeGlb: no BIN chunk');
-  const bin = new Uint8Array(
-    bytes,
-    binHeader + CHUNK_HEADER_BYTES,
-    header.getUint32(binHeader, true),
-  );
+  const { doc, bin } = readGlbChunks(bytes, 'parseEyeGlb');
 
   const primitivesOf = (name: string) =>
     doc.meshes[doc.nodes.find((node) => node.name === name)?.mesh ?? -1]?.primitives ?? [];

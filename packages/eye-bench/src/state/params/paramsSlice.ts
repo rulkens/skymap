@@ -30,6 +30,7 @@ import { defaultParamValues } from '../../params/utils/defaultParamValues';
 import { paramOf } from '../../params/utils/paramOf';
 import { poseOf } from '../../params/utils/poseOf';
 import { putCamera } from '../../params/utils/putCamera';
+import { sceneFrameOf } from '../../params/utils/sceneFrameOf';
 
 const DEG = Math.PI / 180;
 const FOV_Y_RAD = BENCH_FOV_Y_DEG * DEG;
@@ -53,7 +54,7 @@ function steppedSite(values: ParamValues, input: InputStep, viewportPx: Vec2): b
 /** Hands the camera to the arm the band test picks (the app's engage / release each frame). */
 function settleBand(state: ParamsSlice): void {
   const camera = cameraOf(state.values);
-  const settled = bandStepped(camera);
+  const settled = bandStepped(camera, sceneFrameOf(state.values).sites);
   if (settled !== camera) putCamera(state.values, settled);
 }
 
@@ -85,6 +86,11 @@ export const paramsSlice = createSlice({
       const param = paramOf(id);
       if (param.kind === 'toggle' && typeof value === 'boolean') state.values[id] = value;
       else if (param.kind === 'choice' && param.options.some((option) => option.value === value)) {
+        // Another scene counts in another unit round another centre: it opens on the default view.
+        if (id === 'scene' && value !== state.values.scene) {
+          state.flight = null;
+          putCamera(state.values, { arm: 'body', pose: poseOf(defaultParamValues()) });
+        }
         state.values[id] = value;
       } else if (param.kind === 'slider' && typeof value === 'number') put(state.values, id, value);
     },
@@ -144,7 +150,8 @@ export const paramsSlice = createSlice({
         cursorPx: null,
       };
       if (!steppedSite(state.values, zoom, [1, 1])) {
-        const pose = zoomedBenchPose(poseOf(state.values), action.payload);
+        const sites = sceneFrameOf(state.values).sites;
+        const pose = zoomedBenchPose(poseOf(state.values), action.payload, sites);
         putCamera(state.values, { arm: 'body', pose });
       }
       settleBand(state);

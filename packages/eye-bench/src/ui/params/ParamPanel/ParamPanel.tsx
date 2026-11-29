@@ -14,12 +14,15 @@ import type { ActionParam } from '../../../../@types/params/ActionParam';
 import type { EyeParam } from '../../../../@types/params/EyeParam';
 import type { ParamId } from '../../../../@types/params/ParamId';
 import type { ParamValues } from '../../../../@types/params/ParamValues';
+import type { BenchScene } from '../../../../@types/scene/BenchScene';
 import { EYE_PARAMS } from '../../../params/data/eyeParams.constant';
 import { PARAM_SECTIONS } from '../../../params/data/paramSections.constant';
 import { foldKeyOf } from '../../../utils/folds/foldKeyOf';
 import { groupsOf } from '../../../utils/params/groupsOf';
 import { isGroupReset } from '../../../utils/params/isGroupReset';
+import { isParamShown } from '../../../utils/params/isParamShown';
 import { isSectionHeaderChoice } from '../../../utils/params/isSectionHeaderChoice';
+import { paramInScene } from '../../../utils/params/paramInScene';
 import FoldSection from '../FoldSection/FoldSection';
 import ParamRow from '../ParamRow/ParamRow';
 import ParamSelect from '../ParamSelect/ParamSelect';
@@ -46,11 +49,12 @@ function ParamPanel({
 }: ParamPanelProps): ReactNode {
   const rootRef = useRef<HTMLElement>(null);
   useViewCover(rootRef, 'left', !useIsMobile(), onCover);
+  const scene = values.scene as BenchScene;
   const rowOf = (param: EyeParam): ReactNode =>
     isGroupReset(param) || isSectionHeaderChoice(param) ? null : (
       <ParamRow
         key={param.id}
-        param={param}
+        param={paramInScene(param, scene)}
         values={values}
         onChange={onChange}
         onAction={onAction}
@@ -68,8 +72,10 @@ function ParamPanel({
       <div className={styles.sections}>
         {PARAM_SECTIONS.map(({ name: section, icon: SectionIcon }) => {
           const rows: readonly EyeParam[] = EYE_PARAMS.filter(
-            (param) => 'section' in param && param.section === section,
+            (param) =>
+              'section' in param && param.section === section && isParamShown(param, scene),
           );
+          if (rows.length === 0) return null;
           // The table types its ids as strings; every row's id is a ParamId.
           const choice = rows.find(isSectionHeaderChoice);
           return (

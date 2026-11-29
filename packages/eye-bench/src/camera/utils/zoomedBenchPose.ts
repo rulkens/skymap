@@ -18,16 +18,20 @@ import { dot3 } from '../../../../../src/utils/math/dot3';
 import type { BenchPose } from '../../../@types/camera/BenchPose';
 import { SITE_RELEASE_BAND_SHARE } from '../arms/site/data/siteReleaseBandShare.constant';
 import { MM_PER_M } from '../data/mmPerM.constant';
-import { SITE_FRAMES } from '../data/siteFrames.constant';
+import type { SiteFrame } from '../../../@types/camera/SiteFrame';
 import { benchPoseAboutCentre } from './benchPoseAboutCentre';
 import { bodyFixedOfBenchPose } from './bodyFixedOfBenchPose';
 import { siteGroundUnderView } from './siteGroundUnderView';
 
 const DEG = Math.PI / 180;
 
-export function zoomedBenchPose(pose: BenchPose, factor: number): BenchPose {
+export function zoomedBenchPose(
+  pose: BenchPose,
+  factor: number,
+  sites: readonly SiteFrame[],
+): BenchPose {
   const arm = bodyFixedOfBenchPose(pose);
-  for (const site of SITE_FRAMES) {
+  for (const site of sites) {
     const ground = siteGroundUnderView(arm, site);
     if (ground === null) continue;
     const eye = bodyFixedEyeM(arm);

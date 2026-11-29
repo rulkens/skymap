@@ -9,9 +9,10 @@ import { clipPlaneOf } from '../../../src/cut/utils/clipPlaneOf';
 import { cutMoveStepped } from '../../../src/cut/utils/cutMoveStepped';
 import { settledCutMove } from '../../../src/cut/utils/settledCutMove';
 import { shownCutPose } from '../../../src/cut/utils/shownCutPose';
-import { BENCH_CUT_REACH_MM } from '../../../src/data/eyeBench.constants';
+import { BENCH_CUT_REACH_MM, EYE_CENTRE_MM } from '../../../src/data/eyeBench.constants';
 import { cutPoseOf } from '../../../src/params/utils/cutPoseOf';
 import { defaultParamValues } from '../../../src/params/utils/defaultParamValues';
+import { BENCH_SCENES } from '../../../src/scene/data/benchScenes.constant';
 
 const X: CutPose = { normal: [1, 0, 0], offsetMm: 0 };
 const Y: CutPose = { normal: [0, 1, 0], offsetMm: 0 };
@@ -77,7 +78,7 @@ describe('cutMoveStepped', () => {
     const lastShown = off.shown.filter((pose) => pose !== null).at(-1)!;
     expect(lastShown.offsetMm).toBeGreaterThan(BENCH_CUT_REACH_MM - 0.1);
     expect(off.shown.at(-1)).toBeNull();
-    expect(clipPlaneOf(shownCutPose(off.move))).toEqual([0, 0, 0, 0]);
+    expect(clipPlaneOf(shownCutPose(off.move), EYE_CENTRE_MM)).toEqual([0, 0, 0, 0]);
   });
 
   it('starts a change mid-move from the plane as shown, with no jump', () => {
@@ -122,7 +123,14 @@ describe('cutMoveStepped', () => {
 describe('clipPlaneOf(cutPoseOf)', () => {
   it('counts the position from the eye centre and removes the half before it when flipped', () => {
     const values = { ...defaultParamValues(), cutAxis: 'z', cutMm: 2, cutFlip: true };
-    expect(clipPlaneOf(cutPoseOf(values))).toEqual([0, 0, -1, 10.25]);
-    expect(clipPlaneOf(cutPoseOf({ ...values, cutAxis: 'off' }))).toEqual([0, 0, 0, 0]);
+    expect(clipPlaneOf(cutPoseOf(values), EYE_CENTRE_MM)).toEqual([0, 0, -1, 10.25]);
+    expect(clipPlaneOf(cutPoseOf({ ...values, cutAxis: 'off' }), EYE_CENTRE_MM)).toEqual([
+      0, 0, 0, 0,
+    ]);
+  });
+
+  it('counts the cell scene’s position from its nucleus, at the origin', () => {
+    const values = { ...defaultParamValues(), cutAxis: 'z', cutMm: 2, cutFlip: true };
+    expect(clipPlaneOf(cutPoseOf(values), BENCH_SCENES.cell.centre)).toEqual([0, 0, -1, -2]);
   });
 });

@@ -46,6 +46,7 @@ import { irisRemapTables } from '../utils/irisRemapTables';
 import { ENVIRONMENT_MEAN_RADIANCE } from '../data/environmentMeanRadiance.constant';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { pupilRemap } from '../utils/pupilRemap';
+import { uploadEnvironmentCube } from '../utils/light/uploadEnvironmentCube';
 import { refractionConstants } from '../utils/refractionConstants';
 import { createEyeballDraw } from './subLayers/createEyeballDraw';
 import { createMusclesDraw } from './subLayers/createMusclesDraw';
@@ -75,8 +76,6 @@ const PREMULTIPLIED_OVER: GPUBlendState = {
   color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
   alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
 };
-const CUBE_FACES = 6;
-const F16_RGBA_BYTES = 8;
 const VEC3_BYTES = 12;
 const VEC2_BYTES = 8;
 const F32_BYTES = 4;
@@ -320,16 +319,8 @@ export function createEyeRenderer(
     size: UNIFORM_BYTES,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
-  const cubeTexture = (label: string, faceSize: number, mipCount: number): GPUTexture =>
-    device.createTexture({
-      label,
-      size: [faceSize, faceSize, CUBE_FACES],
-      format: 'rgba16float',
-      mipLevelCount: mipCount,
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
-    });
   // Bound while the windows light the eye; never read then (the shader's branch is uniform).
-  const placeholderCube = cubeTexture('eye-environment-placeholder', 1, 1);
+  const placeholderCube = uploadEnvironmentCube(device, 'eye-environment-placeholder', null);
   const envSampler = device.createSampler({
     label: 'eye-environment-sampler',
     magFilter: 'linear',
@@ -381,32 +372,14 @@ export function createEyeRenderer(
   let environment: EyeEnvironment | null = null;
   let environmentTexture: GPUTexture | null = null;
 
-  // One writeTexture per (mip, face), rows tightly packed: writeTexture has no 256-byte row rule.
-  const uploadEnvironment = (next: EyeEnvironment): GPUTexture => {
-    const texture = cubeTexture('eye-environment', next.faceSize, next.mipCount);
-    let offset = 0;
-    for (let mip = 0; mip < next.mipCount; mip++) {
-      const size = next.faceSize >> mip;
-      for (let face = 0; face < CUBE_FACES; face++) {
-        device.queue.writeTexture(
-          { texture, mipLevel: mip, origin: [0, 0, face] },
-          next.cube,
-          { offset, bytesPerRow: size * F16_RGBA_BYTES, rowsPerImage: size },
-          [size, size, 1],
-        );
-        offset += size * size * F16_RGBA_BYTES;
-      }
-    }
-    return texture;
-  };
-
   const exposureOf = (env: EyeEnvironment): number => env.exposureScale * ENVIRONMENT_MEAN_RADIANCE;
 
   return {
     setLight(next: EyeEnvironment | null, rotationRad: number): void {
       if (next !== environment) {
         environmentTexture?.destroy();
-        environmentTexture = next === null ? null : uploadEnvironment(next);
+        environmentTexture =
+          next === null ? null : uploadEnvironmentCube(device, 'eye-environment', next);
         bindGroup = bindGroupOf(environmentTexture ?? placeholderCube);
         environment = next;
         if (next !== null) {

@@ -8,12 +8,12 @@ import type { InsetsPx } from '../../../../src/@types/layout/InsetsPx';
 import type { Vec2 } from '../../../shared/src/@types/math/Vec2';
 import { freeRectPx } from '../anatomy/utils/freeRectPx';
 import { eyeViewOf } from '../camera/utils/eyeViewOf';
+import { drawBenchFrame } from './drawBenchFrame';
 
-/** Draws, blooms (as the app's frame: on the HDR scene, before the tone map) and presents one
- * frame, the labels over it when `labelsOn`, kept to what `coverPx` leaves of the canvas;
- * returns the passes' GPU times. */
+/** Draws the eye's frame (`drawBenchFrame`), the labels over it when `labelsOn`, kept to what
+ * `coverPx` leaves of the canvas; returns the passes' GPU times. */
 export function drawEyeFrame(
-  { device, renderer, presenter, labels, timer, presentTimer, bloomTimer }: EyeBenchGpu,
+  gpu: EyeBenchGpu,
   canvas: HTMLCanvasElement,
   camera: BodyFixedPose,
   pupilRadiusMm: number,
@@ -25,6 +25,7 @@ export function drawEyeFrame(
   bloom: BloomSettings,
   nowMs: number,
 ): PassTimes {
+  const { presenter, renderer, labels } = gpu;
   resizeCanvasToDisplay(canvas);
   presenter.resize(canvas.width, canvas.height);
   const view = eyeViewOf(camera, pupilRadiusMm, canvas.width / canvas.height, shiftNdc);
@@ -43,30 +44,11 @@ export function drawEyeFrame(
       flags,
     );
   }
-  const encoder = device.createCommandEncoder({ label: 'eye-bench-frame' });
-  const pass = presenter.beginScene(encoder, timer?.timestampWrites);
-  renderer.draw(pass, view, flags);
-  pass.end();
-  timer?.resolve(encoder);
-  if (bloom.enabled) {
-    presenter.bloom(encoder, bloom, bloomTimer?.timestampWrites);
-    bloomTimer?.resolve(encoder);
-  }
-  presenter.present(
-    encoder,
-    exposureEv,
+  return drawBenchFrame(
+    gpu,
+    (pass) => renderer.draw(pass, view, flags),
     labelsOn ? (overlay) => labels.draw(overlay) : undefined,
-    presentTimer?.timestampWrites,
+    exposureEv,
+    bloom,
   );
-  presentTimer?.resolve(encoder);
-  device.queue.submit([encoder.finish()]);
-  timer?.collect();
-  presentTimer?.collect();
-  if (bloom.enabled) bloomTimer?.collect();
-  return {
-    eyeAverage: timer?.averageMs() ?? null,
-    eyeLast: timer?.lastMs() ?? null,
-    presentAverage: presentTimer?.averageMs() ?? null,
-    bloomAverage: bloom.enabled ? (bloomTimer?.averageMs() ?? null) : null,
-  };
 }

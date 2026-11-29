@@ -173,27 +173,27 @@ One real photograph, HRF `03_h`: a healthy **right** eye, matching the model, wh
 mirrored. Inside the photographed region everything is the photo's; past it, to the ora, the map is generated from the photo's own
 statistics and says so (`retina_disc.json`, `retina_vessels.json`).
 
-| Script | Does |
-| --- | --- |
-| `buildRetinaMap.py` | samples the photo onto the map, composes the surround, writes every output |
-| `retinaMapGeometry.py` | the retina ellipsoid, the camera (pixel ↔ ray ↔ retina point), the map projection, image helpers |
-| `retinaVesselGraph.py` | the real vessel tree from the experts' mask: skeleton, widths, forks vs crossings, artery / vein / unknown |
-| `retinaVesselLook.py` | how a vessel looks in this photo (median cross-section per kind and width), measured, then drawn |
-| `growRetinaVessels.py` | the vessels the data limit cuts, grown on to the ora by space colonisation, at the measured density |
-| `retinaFundusTexture.py` | the photo's mottling, measured (spectrum, colour covariance) and synthesised as random-phase texture |
-| `retinaMaterial.py` | the material: the photo's flash divided out per channel, the disc's clipped red rebuilt, vessel optical depth and oxygenation; encode / decode |
-| `retinaRelief.py` | the inner surface's relief: an OCT's foveal pit and ridges over the larger vessels, height and normals |
-| `retinaMapProofs.py` | the `--proofs` images |
+| Script                   | Does                                                                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `buildRetinaMap.py`      | samples the photo onto the map, composes the surround, writes every output                                                                     |
+| `retinaMapGeometry.py`   | the retina ellipsoid, the camera (pixel ↔ ray ↔ retina point), the map projection, image helpers                                               |
+| `retinaVesselGraph.py`   | the real vessel tree from the experts' mask: skeleton, widths, forks vs crossings, artery / vein / unknown                                     |
+| `retinaVesselLook.py`    | how a vessel looks in this photo (median cross-section per kind and width), measured, then drawn                                               |
+| `growRetinaVessels.py`   | the vessels the data limit cuts, grown on to the ora by space colonisation, at the measured density                                            |
+| `retinaFundusTexture.py` | the photo's mottling, measured (spectrum, colour covariance) and synthesised as random-phase texture                                           |
+| `retinaMaterial.py`      | the material: the photo's flash divided out per channel, the disc's clipped red rebuilt, vessel optical depth and oxygenation; encode / decode |
+| `retinaRelief.py`        | the inner surface's relief: an OCT's foveal pit and ridges over the larger vessels, height and normals                                         |
+| `retinaMapProofs.py`     | the `--proofs` images                                                                                                                          |
 
 **Out** (`data/raw/eye/retina/`):
 
-| File | What |
-| --- | --- |
-| `retina_disc.png` | 4096², RGBA8: the photo's colour as lit by its flash (sRGB, one luminance flat field), alpha = vessel coverage |
-| `retina_material.png` | 4096², RGBA8: RGB = vessel-free fundus **albedo**, A = vessel optical depth `d` |
-| `retina_relief.png` | 4096², RGBA8: R = vessel oxygenation share `s` (artery 1, vein 0, 0.5 off vessels and for unknown kind), G B = shading normal x y, A = height |
-| `retina_disc.json` | every number below: mapping, real-data limit per degree of azimuth, texture, vessel counts, `material` decode |
-| `retina_vessels.json` | the vessel graph, real and grown, per vessel |
+| File                  | What                                                                                                                                          |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `retina_disc.png`     | 4096², RGBA8: the photo's colour as lit by its flash (sRGB, one luminance flat field), alpha = vessel coverage                                |
+| `retina_material.png` | 4096², RGBA8: RGB = vessel-free fundus **albedo**, A = vessel optical depth `d`                                                               |
+| `retina_relief.png`   | 4096², RGBA8: R = vessel oxygenation share `s` (artery 1, vein 0, 0.5 off vessels and for unknown kind), G B = shading normal x y, A = height |
+| `retina_disc.json`    | every number below: mapping, real-data limit per degree of azimuth, texture, vessel counts, `material` decode                                 |
+| `retina_vessels.json` | the vessel graph, real and grown, per vessel                                                                                                  |
 
 **Mapping.** A disc about the retina ellipsoid's centre `C = (0, 0, -12.96)` mm (semi-axes 11.29, 11.29, 10.04; `whole_eye.py`),
 azimuthal equidistant from the back pole, `EDGE = 112°` at the rim (the ora is at 110.25°, the GLB retina's largest angle). Seen from
@@ -255,12 +255,12 @@ peripapillary retina (2.6-3.2) are left out of the ratio: they would make the cu
 texels within 41 texels of the disc, 99 % of them vessel texels (their albedo is inpainted from around them). Sidecar:
 `material.discRedRebuilt` (ratios, pixel and texel counts). Clipped specks elsewhere stay as measured (R a lower bound).
 
-| | Measured (this photo) | Assumed |
-| --- | --- | --- |
-| Albedo pattern | relative albedo: macula, disc, mottling, vessels | background uniform at > ~4°: its large-scale colour is taken as the camera's |
-| Albedo level | | median background R G B = 0.06, 0.015, 0.008 (ranges 0.03-0.10, 0.007-0.03, 0.003-0.015): within van Norren & Tiemeijer 1986 (0.1 % at 419 nm, 10 % at 711 nm); the per-band values are not from a cited table. It sets the material's white balance |
-| Vessels | `OXY` / `DEOXY` shapes: median absorbance of the photo's own arteries and veins; `d` per texel | `s` from the artery / vein call per tree (`retinaVesselGraph.py`) |
-| Disc | G and B albedo; R where unclipped | R where the photo clipped it: rebuilt from the rim's R/G, R/B (cup as pink as the rim, likely paler in truth) |
+|                | Measured (this photo)                                                                          | Assumed                                                                                                                                                                                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Albedo pattern | relative albedo: macula, disc, mottling, vessels                                               | background uniform at > ~4°: its large-scale colour is taken as the camera's                                                                                                                                                                         |
+| Albedo level   |                                                                                                | median background R G B = 0.06, 0.015, 0.008 (ranges 0.03-0.10, 0.007-0.03, 0.003-0.015): within van Norren & Tiemeijer 1986 (0.1 % at 419 nm, 10 % at 711 nm); the per-band values are not from a cited table. It sets the material's white balance |
+| Vessels        | `OXY` / `DEOXY` shapes: median absorbance of the photo's own arteries and veins; `d` per texel | `s` from the artery / vein call per tree (`retinaVesselGraph.py`)                                                                                                                                                                                    |
+| Disc           | G and B albedo; R where unclipped                                                              | R where the photo clipped it: rebuilt from the rim's R/G, R/B (cup as pink as the rim, likely paler in truth)                                                                                                                                        |
 
 A physical split (melanin + choroidal blood under a grey base) was tried and rejected: re-rendered it missed the photo by 19 / 3 / 24 %
 with negative blood, because half its off-model residual is the flash's colour (smooth, not radial) and the rest JPEG noise in the
@@ -441,3 +441,25 @@ renders opaque). Eevee refracts once, through the cornea front, in screen space:
 blurs a little, and from yaw ~80 the iris, hidden behind the sclera on screen, is lost. The eye's inside is lit by the whole world, so
 the pupil shows the fundus dark red where Cycles has black; there are no caustics, the softbox's corneal reflection is faint, and the
 iris lacks Cycles' dark rim. The wet film (the coat) shows faint or no softbox highlights in Eevee; Cycles shows them as the bench does.
+
+# Ganglion cell (spike): `bakeGanglionCell.py`
+
+The bench's cell scene (`?scene=cell`, packages/eye-bench/README.md) draws one human foveal ganglion cell from the HFseg1
+electron-microscope data (cell 504403158273476825). **HFseg1 states no data licence: its inputs and the baked GLB are for local
+look development only; never commit, sync or upload them.** The GLB lands in `public/data/eye/cells/` (git-ignored, in no manifest).
+
+```bash
+python3 -I packages/eye-bench/scripts/bakeGanglionCell.py --internals <ganglion-internals> --dense <cells>  # about 3 minutes
+```
+
+`--internals` holds the extracted meshes: `mesh_<id>_v.npy` / `_f.npy` (the cell's surface, nm), `nucleus/nuclear_envelope_<id>.ply`
+(else `nucleus_<id>.ply`), `nucleus/nucleolus_<id>.ply` (optional) and `mito/mitochondria_<id>_filled.ply` (else the unfilled one,
+whose hollow rings then stay open; box-local µm, the script adds the box corner). `--dense` holds `dense_v.npy` / `dense_f.npy`.
+Needs numpy, scipy, scikit-image, and Blender 5.x for the decimation (`blender/decimate_cell_parts.py`, `--blender` to point elsewhere).
+
+What it does: every closed piece is turned to enclose a positive volume (some source PLYs are wound inward); the nucleus's volume
+centroid becomes the origin. The membrane's raw shell (holes and cavity linings) is marked into 0.15 µm voxels, closed over 2
+voxels, filled, kept as its largest piece, smoothed by a 0.6-voxel Gaussian and re-surfaced by marching cubes at the half level
+(so its surface sits up to half a voxel, 0.075 µm, outside the raw one). Faces within 12 µm of the nucleus centre are `membrane`,
+the rest `dendrites` (the two meet open, edge to edge). Blender collapses each part to its budget, and the GLB carries float32
+POSITION and area-weighted NORMAL, uint32 indices, one untransformed node per part, in µm: the format `parseEyeGlb` reads.

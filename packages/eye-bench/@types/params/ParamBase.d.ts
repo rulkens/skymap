@@ -1,3 +1,4 @@
+import type { BenchScene } from '../scene/BenchScene';
 import type { ParamGroup } from './ParamGroup';
 import type { ParamSection } from './ParamSection';
 
@@ -13,4 +14,7 @@ export type ParamBase = {
   readonly urlKey?: string;
   /** Hover prose on the row. */
   readonly title?: string;
+  /** The one scene whose panel shows the row; absent in every scene. A section with no row
+   * shown is left out. */
+  readonly scene?: BenchScene;
 };

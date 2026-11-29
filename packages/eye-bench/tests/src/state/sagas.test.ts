@@ -27,6 +27,7 @@ vi.mock('../../../../../src/layers/eye/globe/load/loadEyeEnvironment', () => ({
 const resources = (canvas: unknown): EyeBenchResources => ({
   canvas: canvas as HTMLCanvasElement | null,
   gpu: null,
+  cell: null,
   environment: null,
   frameWaiters: [],
 });
@@ -69,6 +70,56 @@ describe('watchEnvironmentSaga', () => {
     store.dispatch(setParam({ id: 'environment', value: 'analytic' }));
     await vi.waitFor(() => expect(bag.environment).toBeNull());
     expect(loadEyeEnvironment).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('watchCellSaga', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  // The cell scene once the eye's GPU is up, with the cell's fetch answering `response`.
+  const openCell = async (response: Response) => {
+    loadEyeBenchGpu.mockResolvedValue({ device: {} });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(response)),
+    );
+    const bag = resources({});
+    const store = createEyeBenchStore(bag, initialAppState('?scene=cell'));
+    store.dispatch(viewportMounted());
+    await vi.waitFor(() => expect(['idle', 'loading']).not.toContain(store.getState().cell.status));
+    return { store, bag };
+  };
+
+  it('is missing, not an error, in a checkout without the local-only bake', async () => {
+    const { store, bag } = await openCell(new Response(null, { status: 404 }));
+    expect(store.getState().cell.status).toBe('missing');
+    expect(bag.cell).toBeNull();
+  });
+
+  it('is missing where the dev server answers the unknown path with its page', async () => {
+    const page = new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } });
+    const { store } = await openCell(page);
+    expect(store.getState().cell.status).toBe('missing');
+  });
+
+  it('reports a file that is no GLB as an error', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const bytes = new Response(new Uint8Array(16), {
+      headers: { 'content-type': 'model/gltf-binary' },
+    });
+    const { store } = await openCell(bytes);
+    expect(store.getState().cell.status).toBe('error');
+    expect(store.getState().cell.error).toBe('parseCellGlb: not a GLB');
+  });
+
+  it('fetches nothing while the eye is shown', async () => {
+    loadEyeBenchGpu.mockResolvedValue({ device: {} });
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const store = createEyeBenchStore(resources({}));
+    store.dispatch(viewportMounted());
+    await vi.waitFor(() => expect(store.getState().load.status).toBe('ready'));
+    expect(fetch).not.toHaveBeenCalled();
+    expect(store.getState().cell.status).toBe('idle');
   });
 });
 

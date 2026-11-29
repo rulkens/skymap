@@ -148,3 +148,24 @@ describe('paramsSlice edits', () => {
     expect(values.yawDeg).toBe(0);
   });
 });
+
+describe('paramsSlice scenes', () => {
+  it('opens another scene on its default view, and keeps the view on the same choice', () => {
+    const turned = { values: { ...defaultParamValues(), yawDeg: 40, distMm: 7 } };
+    expect(reduce(turned, setParam({ id: 'scene', value: 'cell' }))).toMatchObject({
+      scene: 'cell',
+      yawDeg: 0,
+      distMm: 60,
+    });
+    expect(reduce(turned, setParam({ id: 'scene', value: 'eye' }))).toMatchObject({ yawDeg: 40 });
+  });
+
+  // The eye's default view looks down the optical axis at the fovea, where the wheel hands the
+  // camera to the site arm; the cell has no sites, so the same wheel only comes closer.
+  it('wheels the cell in to its closest look without a site taking the camera', () => {
+    let state: Pick<ParamsSlice, 'values'> = { values: { ...defaultParamValues(), scene: 'cell' } };
+    for (let i = 0; i < 300; i++) state = { values: reduce(state, zoomBy(0.97)) };
+    expect(state.values.siteId).toBe('');
+    expect(state.values.distMm).toBe(BENCH_DIST_MIN_MM);
+  });
+});

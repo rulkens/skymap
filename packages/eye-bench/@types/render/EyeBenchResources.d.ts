@@ -1,4 +1,5 @@
 import type { EyeEnvironment } from '../../../../src/layers/eye/globe/@types/EyeEnvironment';
+import type { CellRenderer } from '../cell/CellRenderer';
 import type { EyeBenchGpu } from './EyeBenchGpu';
 
 /** The mutable, non-serialisable side of the bench: what the store cannot hold. */
@@ -7,6 +8,8 @@ export type EyeBenchResources = {
   canvas: HTMLCanvasElement | null;
   /** Set by the load saga; the frame loop draws once it is non-null. */
   gpu: EyeBenchGpu | null;
+  /** Set by the cell saga once the cell scene is first shown and its data is there. */
+  cell: CellRenderer | null;
   /** The chosen environment once loaded; null for the analytic windows. The frame loop hands it on. */
   environment: EyeEnvironment | null;
   /** Resolved by the frame loop after each drawn frame (`window.__skymap.nextFrame`). */
