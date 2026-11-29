@@ -188,8 +188,13 @@ export function createEyeRenderer(
     },
     fragment: {
       module: createShaderModuleWithDevLog(device, fragmentCode, label),
-      entryPoint: 'fs',
-      ...(constants && { constants }),
+      entryPoint: variant.screenDoor ? 'fsScreenDoor' : 'fs',
+      ...((constants || variant.screenDoor) && {
+        constants: {
+          ...constants,
+          ...(variant.screenDoor && { SAMPLE_COUNT: options.sampleCount }),
+        },
+      }),
       targets: [
         { format: options.colorFormat, ...(variant.blended && { blend: PREMULTIPLIED_OVER }) },
       ],
@@ -456,7 +461,7 @@ export function createEyeRenderer(
       device.queue.writeBuffer(uniformBuffer, 0, uniforms);
       const tissueWindow = flags.tissueWindow ?? null;
       if (tissueWindow !== null || tissueWindowShown) {
-        writeTissueWindow(tissueWindowFloats, tissueWindow);
+        writeTissueWindow(tissueWindowFloats, tissueWindow, view.cameraPosMm);
         device.queue.writeBuffer(tissueWindowBuffer, 0, tissueWindowFloats);
         tissueWindowShown = tissueWindow !== null;
       }
@@ -468,14 +473,15 @@ export function createEyeRenderer(
         ? drawn.filter(({ draw }) => !draw.twoSided).flatMap(({ draw }) => draw.meshes)
         : [];
       for (const mesh of walls) drawEyeMesh(pass, innerWallPipeline, mesh);
-      if (cut) cutFace.drawOpaque(pass, flags.subLayers);
+      const screenDoor = tissueWindow?.screenDoor === true;
+      if (cut) cutFace.drawOpaque(pass, flags.subLayers, screenDoor);
       if (within) {
         within(pass);
         pass.setBindGroup(0, bindGroup);
       }
       // The window's tissue over what the host drew in it, back to front: the faces at their own
       // depth, the cut face in the plane, the sections a cut pulls in front of it.
-      if (tissueWindow !== null) {
+      if (tissueWindow !== null && !screenDoor) {
         for (const { draw } of drawn) draw.drawSeeThrough?.(pass, flags, false);
         if (cut) cutFace.drawSeeThrough(pass);
         for (const { draw } of drawn) draw.drawSeeThrough?.(pass, flags, true);

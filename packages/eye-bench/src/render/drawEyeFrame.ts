@@ -16,7 +16,11 @@ import { chainTissueWindow } from '../cell/utils/chainTissueWindow';
 import { drawBenchFrame } from './drawBenchFrame';
 
 // The opacity the tissue keeps where the window opens it: a faint tint over the cells [M].
-const CHAIN_TISSUE_WINDOW = chainTissueWindow(0.15);
+// TEMP SWITCH (screen-door candidate, remove once judged): `door=1` in the link.
+const CHAIN_TISSUE_WINDOW = {
+  ...chainTissueWindow(0.15),
+  screenDoor: typeof location !== 'undefined' && new URLSearchParams(location.search).has('door'),
+};
 
 /** Draws the eye's frame (`drawBenchFrame`): the eye, and when `cells` is given the cell chain at
  * its place inside it, depth tested against the eye's opaque surfaces in the same pass, with the

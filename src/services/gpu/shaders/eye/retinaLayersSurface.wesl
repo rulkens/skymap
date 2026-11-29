@@ -24,9 +24,14 @@ import package::eye::retinaPatch::retinaPatchTop;
 import package::eye::tissue::Tissue;
 import package::eye::tissue::tissueRadiance;
 import package::eye::tissueWindow::tissueWindowClear;
+import package::eye::tissueWindow::tissueWindowClearStop;
+import package::eye::tissueWindow::tissueWindowClears;
 import package::eye::tissueWindow::tissueWindowCover;
+import package::eye::tissueWindow::tissueWindowCoverStop;
 import package::eye::tissueWindow::tissueWindowDistance;
 import package::eye::tissueWindow::tissueWindowOpen;
+import package::eye::tissueWindow::tissueWindowOpenStop;
+import package::eye::tissueWindow::tissueWindowOpens;
 import package::eye::tissueWindow::tissueWindowSheet;
 import package::lib::analyticSphere::UvGradients;
 
@@ -44,17 +49,20 @@ const PARALLEL_GUARD: f32 = 1e-4;
 // A section's footprint stretches as 1 / cos of the view's tilt off its normal, capped here.
 const SECTION_GRAZING_COS: f32 = 0.2;
 
-// The shaded colour and the depth a section pulls it to.
+// The shaded colour, the depth a section pulls it to and (CANDIDATE screen door) how much of the
+// pixel it covers.
 struct RetinaLayersShade {
   colour: vec4<f32>,
   depth: f32,
+  cover: f32,
 };
 
 // `sections` picks the fragments a draw shades: those a section pulls in front of the cut (the
 // section pass), or the rest, which keep their own depth; each pass discards the other's first.
 // `seeThrough` likewise picks where the see-through window opens the tissue (tissueWindow.wesl),
 // judged for a pulled face at its ray's crossing of the plane, so every face along it agrees.
-fn retinaLayersSurface(in: RetinaLayersVertexOut, sections: bool, seeThrough: bool) -> RetinaLayersShade {
+// `screenDoor` (CANDIDATE) keeps the window's faces in the one opaque pass, with their cover.
+fn retinaLayersSurface(in: RetinaLayersVertexOut, sections: bool, seeThrough: bool, screenDoor: bool) -> RetinaLayersShade {
   // Before any branch: the pixel's footprint picks the scan's mip. A section's face lies behind
   // the plane, often edge-on, so its own footprint would blur the cut: it takes the pixel's angle.
   var footprintMm = length(fwidth(in.positionMm));
@@ -72,7 +80,7 @@ fn retinaLayersSurface(in: RetinaLayersVertexOut, sections: bool, seeThrough: bo
   let cameraInFront = dot(faceNormal, view) < 0.0;
   let nearBand = select(in.bands.y, in.bands.x, cameraInFront);
   let farBand = select(in.bands.x, in.bands.y, cameraInFront);
-  var out = RetinaLayersShade(vec4<f32>(0.0), in.clip.z);
+  var out = RetinaLayersShade(vec4<f32>(0.0), in.clip.z, 1.0);
   var point = in.positionMm;
   var normal = cutBevel(point, select(-faceNormal, faceNormal, cameraInFront));
   var band = farBand;
@@ -104,11 +112,23 @@ fn retinaLayersSurface(in: RetinaLayersVertexOut, sections: bool, seeThrough: bo
   // pulled over the cells behind the plane.
   let top = band == 0u && nearBand == OUTSIDE_BAND && in.bands.z == 0u;
   let innerFace = !pulls && !top;
-  let windowMm = tissueWindowDistance(select(in.positionMm, eye.cameraPosMm + view * reachMm, pulls));
-  let open = tissueWindowOpen(windowMm);
-  let clear = tissueWindowClear(windowMm);
-  let windowed = (band < RPE_BAND || pulls) && select(open, clear, innerFace) > 0.0;
-  if (windowed != seeThrough) {
+  // The window's path is the costliest part of the test: the floor's faces, which never open, skip
+  // it, and each pass stops it once its answer is settled (tissueWindow.wesl's stops).
+  var windowed = false;
+  var cover = 1.0;
+  let covers = seeThrough || screenDoor;
+  if (band < RPE_BAND || pulls) {
+    let asks = select(tissueWindowOpenStop(), tissueWindowClearStop(), innerFace);
+    let windowMm = tissueWindowDistance(select(in.positionMm, eye.cameraPosMm + view * reachMm, pulls), select(asks, tissueWindowCoverStop(innerFace), covers));
+    windowed = select(tissueWindowOpens(windowMm), tissueWindowClears(windowMm), innerFace);
+    if (covers && windowed) {
+      let open = tissueWindowOpen(windowMm);
+      cover = select(tissueWindowCover(open), tissueWindowSheet(open, tissueWindowClear(windowMm)), innerFace);
+    }
+  }
+  // A see-through face the window clears outright (an inner one behind the path) blends to
+  // nothing: it stops before it is shaded.
+  if ((!screenDoor && windowed != seeThrough) || cover <= 0.0) {
     discard;
   }
   var radiance: vec3<f32>;
@@ -120,7 +140,7 @@ fn retinaLayersSurface(in: RetinaLayersVertexOut, sections: bool, seeThrough: bo
     let tissue = Tissue(bandAlbedoAt(band, texel, lod), BAND_ROUGHNESS, BAND_HEAD_ON_REFLECTANCE, 0.0, 0.0, normal);
     radiance = tissueRadiance(point, normal, normal, view, tissue, 0.0);
   }
-  let cover = select(1.0, select(tissueWindowCover(open), tissueWindowSheet(open, clear), innerFace), seeThrough);
-  out.colour = vec4<f32>(radiance * cover, cover);
+  out.colour = select(vec4<f32>(radiance * cover, cover), vec4<f32>(radiance, 1.0), screenDoor);
+  out.cover = cover;
   return out;
 }

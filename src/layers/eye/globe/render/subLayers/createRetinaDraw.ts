@@ -70,10 +70,28 @@ export function createRetinaDraw({
       undefined,
       { ...variant, blended: true },
     );
+  // CANDIDATE: the screen door's opaque twins (`EyeTissueWindow.screenDoor`), built on first use.
+  const screenDoor: { whole?: GPURenderPipeline; holed?: GPURenderPipeline } = {};
+  const screenDoorOf = (patch: boolean): GPURenderPipeline =>
+    pipeline(
+      patch ? 'eye-retina-holed-screen-door' : 'eye-retina-screen-door',
+      retinaFragmentCode,
+      { ...constants, ...(patch && { PATCH_HOLE: 1, PATCH_HOLE_PSI_RAD: holePsiRad }) },
+      'none',
+      undefined,
+      { ...variant, screenDoor: true },
+    );
   return {
-    draw(pass, { subLayers }) {
+    draw(pass, { subLayers, tissueWindow }) {
       pass.setBindGroup(1, detailGroupOf(foveaDetail.texture()));
-      drawEyeMesh(pass, subLayers.retinaLayers ? holed : whole, mesh);
+      const pipelineOf = !tissueWindow?.screenDoor
+        ? subLayers.retinaLayers
+          ? holed
+          : whole
+        : subLayers.retinaLayers
+          ? (screenDoor.holed ??= screenDoorOf(true))
+          : (screenDoor.whole ??= screenDoorOf(false));
+      drawEyeMesh(pass, pipelineOf, mesh);
     },
     drawSeeThrough(pass, { subLayers }, sections) {
       if (sections) return;

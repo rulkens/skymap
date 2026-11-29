@@ -18,4 +18,7 @@ export type EyePipelineVariant = {
   /** The sub-layer's own bind group at group 1, beside the shared group 0; the sub-layer sets it
    * before each draw. */
   readonly ownGroup?: GPUBindGroupLayout;
+  /** CANDIDATE (`EyeTissueWindow.screenDoor`): the fragment's `fsScreenDoor` entry, which keeps the
+   * window's tissue in the opaque pass on a share of the pixel's samples (`SAMPLE_COUNT`). */
+  readonly screenDoor?: boolean;
 };

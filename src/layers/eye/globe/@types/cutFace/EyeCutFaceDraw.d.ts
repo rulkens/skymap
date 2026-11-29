@@ -8,6 +8,7 @@ export type EyeCutFaceDraw = {
   readonly drawOpaque: (
     pass: GPURenderPassEncoder,
     subLayers: Readonly<Record<EyeSubLayerId, boolean>>,
+    screenDoor?: boolean,
   ) => void;
   /** The clear tissues (lens, cornea), blended after every other draw: the plane is nearer than
    * anything the cut keeps, so last is back to front. */

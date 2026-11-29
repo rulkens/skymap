@@ -14,4 +14,7 @@ export type EyeTissueWindow = {
   readonly behindMm: number;
   /** The opacity the tissue keeps where the window is open: 0 clear, 1 unchanged. */
   readonly glass: number;
+  /** CANDIDATE: the window's tissue stays in the opaque pass on a share of each pixel's samples (a
+   * screen door), not blended in a second draw after the host's; absent, blended. */
+  readonly screenDoor?: boolean;
 };

@@ -172,12 +172,37 @@ export function createRetinaLayersDraw({
     pass.setBindGroup(1, scanGroup);
     pass.setVertexBuffer(2, bandBuffer);
   };
+  // CANDIDATE: the screen door's opaque twins (`EyeTissueWindow.screenDoor`), built on first use.
+  const screenDoor: { surface?: GPURenderPipeline; sections?: GPURenderPipeline } = {};
+  const screenDoorOf = (label: string, code: string) =>
+    pipeline(label, code, constants, 'none', vertexCode, {
+      fibres: true,
+      ownGroup: scanLayout,
+      screenDoor: true,
+    });
   return {
-    draw(pass, { clipPlane }) {
+    draw(pass, { clipPlane, tissueWindow }) {
       loading ??= startLoading();
       bindScan(pass);
-      drawEyeMesh(pass, surfacePipeline, mesh);
-      if (isCut(clipPlane)) drawEyeMesh(pass, sectionPipeline, mesh);
+      const door = tissueWindow?.screenDoor === true;
+      drawEyeMesh(
+        pass,
+        door
+          ? (screenDoor.surface ??= screenDoorOf('eye-retina-layers-screen-door', fragmentCode))
+          : surfacePipeline,
+        mesh,
+      );
+      if (!isCut(clipPlane)) return;
+      drawEyeMesh(
+        pass,
+        door
+          ? (screenDoor.sections ??= screenDoorOf(
+              'eye-retina-layers-sections-screen-door',
+              sectionFragmentCode,
+            ))
+          : sectionPipeline,
+        mesh,
+      );
     },
     drawSeeThrough(pass, { clipPlane }, sections) {
       if (sections && !isCut(clipPlane)) return;
