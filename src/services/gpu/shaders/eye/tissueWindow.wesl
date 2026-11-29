@@ -3,13 +3,14 @@
 // so the path shows from any side and through a cut, over the floor the window never opens. Each
 // tissue draw discards the fragments the window takes; nothing is drawn in their place, so the host
 // may draw the cells in any order after the eye. Its own buffer, so `EyeUniforms` keeps its size.
-// Byte layout (288 bytes, `writeTissueWindow`, rewritten per frame while shown):
+// Byte layout (304 bytes, `writeTissueWindow`, rewritten per frame while shown):
 //   0..15    reach     (mm off the line of sight: x the window opens within, y the inner layers
 //                       clear within; z how far behind the path it runs; w the path's point count)
 //   16..31   bounds    (a sphere holding the whole window: centre, radius; radius 0 is no window)
 //   32..159  path      (8 x vec4: the points in order less the camera position, w their length²)
 //   160..287 segments  (8 x vec4, point i to i + 1: x its length², y the start's dot with it,
 //                       z 1 / its length²; w unused)
+//   288..303 rim       (x how far past the open reach the surface eases in; yzw unused)
 
 import package::eye::io::eye;
 
@@ -18,6 +19,7 @@ struct EyeTissueWindow {
   bounds: vec4<f32>,
   path: array<vec4<f32>, 8>,
   segments: array<vec4<f32>, 8>,
+  rim: vec4<f32>,
 };
 
 @group(0) @binding(11) var<uniform> tissueWindow: EyeTissueWindow;
@@ -94,6 +96,17 @@ fn tissueWindowOpens(distanceMm: vec2<f32>) -> bool {
 }
 fn tissueWindowClears(distanceMm: vec2<f32>) -> bool {
   return distanceMm.y < tissueWindow.reach.y;
+}
+
+// How far a surface the window leaves stands lifted off toward the floor, 1 at the opening to 0
+// a rim past it: it takes the floor's look there, so nothing steps where the surface ends. Exactly
+// 0 with no window (and outside its bounds, whose radius holds the rim).
+fn tissueWindowLift(distanceMm: vec2<f32>) -> f32 {
+  let open = tissueWindow.reach.x;
+  if (distanceMm.x >= open + tissueWindow.rim.x) {
+    return 0.0;
+  }
+  return 1.0 - smoothstep(open, open + tissueWindow.rim.x, distanceMm.x);
 }
 
 // `tissueWindowDistance`'s stops: each question is a yes / no, settled at the first yes. A distance

@@ -6,14 +6,19 @@
 import package::eye::io::eye;
 import package::eye::retina::RetinaChart;
 import package::eye::retina::foveaCapillaries;
+import package::eye::retina::fundusFloorRadiance;
 import package::eye::retina::fundusRadiance;
+import package::eye::retina::retinaChart;
+import package::eye::retinaLayers::BM_BELOW_WALL_MM;
 import package::eye::retinaLayers::SCAN_PIT_X;
 import package::eye::retinaLayers::SCAN_PIT_Y;
 import package::eye::retinaLayers::SCAN_PX_MM;
 import package::eye::retinaLayers::WALL_CENTRE_Z_MM;
+import package::eye::retinaLayers::WALL_RADIUS_MM;
 import package::eye::retinaLayers::scanTexel;
 import package::eye::retinaLayers::scanVolume;
 import package::lib::analyticSphere::UvGradients;
+import package::lib::util::raySphere;
 
 const PATCH_RADIUS_MM: f32 = 1.35;
 // Far from the ora: the retina map at full weight (oraSerrata.wesl `retinaShare`).
@@ -37,9 +42,25 @@ fn retinaPatchHolds(point: vec3<f32>) -> bool {
 // mesh's own `fundusRadiance` with its inputs: the map's relief, which holds the pit, laid on the
 // smooth wall (the scan's sphere, within 0.1 degrees of the mesh's ellipsoid here) rather than on
 // the scan's surface, which holds it too; so nothing steps at the rim. Two map reads over
-// `gradients`, and the vessel map's two round the fovea.
-fn retinaPatchTop(point: vec3<f32>, chart: RetinaChart, gradients: UvGradients, footprintMm: f32) -> vec3<f32> {
+// `gradients`, and the vessel map's two round the fovea. On the tissue window's rim it gives way,
+// by `lifted`, to the floor its pixel would show were the tissue gone (`retinaPatchFloorSeen`), so
+// where the window opens the floor takes over with no step: a third map read, on the rim alone.
+fn retinaPatchTop(point: vec3<f32>, chart: RetinaChart, gradients: UvGradients, footprintMm: f32, lifted: f32) -> vec3<f32> {
   let wall = point - vec3<f32>(0.0, 0.0, WALL_CENTRE_Z_MM);
-  return fundusRadiance(point, chart, normalize(wall), point - eye.cameraPosMm, gradients, FULL_RETINA,
+  let surface = fundusRadiance(point, chart, normalize(wall), point - eye.cameraPosMm, gradients, FULL_RETINA,
     foveaCapillaries(point, chart, footprintMm));
+  if (lifted <= 0.0) {
+    return surface;
+  }
+  return mix(surface, retinaPatchFloorSeen(point, gradients), lifted);
+}
+
+// The floor (`fundusFloorRadiance`, as the window's floor faces shade it) where the view through
+// `point` meets it, taken on BM's sphere, which the pigment epithelium's face lies within microns of.
+fn retinaPatchFloorSeen(point: vec3<f32>, gradients: UvGradients) -> vec3<f32> {
+  let centre = vec3<f32>(0.0, 0.0, WALL_CENTRE_Z_MM);
+  let radiusMm = WALL_RADIUS_MM + BM_BELOW_WALL_MM;
+  let view = normalize(point - eye.cameraPosMm);
+  let floorPoint = eye.cameraPosMm + view * raySphere(eye.cameraPosMm, view, centre, radiusMm).y;
+  return fundusFloorRadiance(floorPoint, retinaChart(floorPoint), normalize(centre - floorPoint), gradients, centre, radiusMm);
 }

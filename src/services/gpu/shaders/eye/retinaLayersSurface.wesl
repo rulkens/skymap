@@ -12,7 +12,8 @@
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
 import package::eye::io::eye;
-import package::eye::retina::fundusFloorRadiance;
+import package::eye::light::diffuseIrradiance;
+import package::eye::light::headlampIrradianceOn;
 import package::eye::retina::retinaChart;
 import package::eye::retinaLayers::BM_BELOW_WALL_MM;
 import package::eye::retinaLayers::OUTSIDE_BAND;
@@ -23,13 +24,16 @@ import package::eye::retinaLayers::WALL_RADIUS_MM;
 import package::eye::retinaLayers::bandAlbedoAt;
 import package::eye::retinaLayers::scanLod;
 import package::eye::retinaLayers::scanTexel;
+import package::eye::retinaPatch::retinaPatchFloorSeen;
 import package::eye::retinaPatch::retinaPatchHolds;
 import package::eye::retinaPatch::retinaPatchTop;
 import package::eye::tissue::Tissue;
+import package::eye::tissue::shadeTissueLit;
 import package::eye::tissue::tissueRadiance;
 import package::eye::tissueWindow::tissueWindowClearStop;
 import package::eye::tissueWindow::tissueWindowClears;
 import package::eye::tissueWindow::tissueWindowDistance;
+import package::eye::tissueWindow::tissueWindowLift;
 import package::eye::tissueWindow::tissueWindowOpenStop;
 import package::eye::tissueWindow::tissueWindowOpens;
 import package::lib::analyticSphere::UvGradients;
@@ -108,26 +112,44 @@ fn retinaLayersSurface(in: RetinaLayersVertexOut, sections: bool) -> RetinaLayer
   // the plane. The path is the costliest part of the test: the floor's faces skip it.
   let top = band == 0u && nearBand == OUTSIDE_BAND && in.bands.z == 0u;
   let innerFace = !pulls && !top;
+  var lifted = 0.0;
   if (band < RPE_BAND || pulls) {
     let windowMm = tissueWindowDistance(select(in.positionMm, eye.cameraPosMm + view * reachMm, pulls), select(tissueWindowOpenStop(), tissueWindowClearStop(), innerFace));
     if (select(tissueWindowOpens(windowMm), tissueWindowClears(windowMm), innerFace)) {
       discard;
     }
+    // The top's distance is whole past its open reach (its stop): its rim reads it.
+    lifted = select(0.0, tissueWindowLift(windowMm), top);
   }
   // The pigment epithelium seen from the neural retina's side, which only the window bares: the
-  // fundus under the retina, not its section's melanin, its light held on BM's sphere (parallel
-  // to the wall). Never pulled (a pulled face shows its near band).
-  let fundusFloor = band == RPE_BAND && nearBand < RPE_BAND;
+  // fundus under the retina, not its section's melanin, shaded where its ray meets BM's sphere, as
+  // the top's rim takes it, so the two meet with no step. Never pulled (a pulled face shows its
+  // near band).
+  // So is the patch's side wall seen from within the neural retina: a grazing look the window lets
+  // in leaves the patch through it before it meets the floor; its ray's floor runs on with no edge.
+  let fundusFloor = nearBand < RPE_BAND
+    && (band == RPE_BAND || (in.bands.z != 0u && band == OUTSIDE_BAND && !pulls));
   var radiance: vec3<f32>;
   if (top) {
-    radiance = retinaPatchTop(point, chart, gradients, footprintMm);
+    radiance = retinaPatchTop(point, chart, gradients, footprintMm, lifted);
   } else if (fundusFloor) {
-    radiance = fundusFloorRadiance(point, chart, normal, gradients, vec3<f32>(0.0, 0.0, WALL_CENTRE_Z_MM), WALL_RADIUS_MM + BM_BELOW_WALL_MM);
+    radiance = retinaPatchFloorSeen(point, gradients);
   } else {
     let texel = scanTexel(point);
     let lod = scanLod(footprintMm);
-    let tissue = Tissue(bandAlbedoAt(band, texel, lod), BAND_ROUGHNESS, BAND_HEAD_ON_REFLECTANCE, 0.0, 0.0, normal);
-    radiance = tissueRadiance(point, normal, normal, view, tissue, 0.0);
+    // The ILM seen from within the retina (a camera inside the tissue, looking up): it shows the
+    // band it closes, lit by the inside lamp, since the room's light is outside. Ahead of the camera
+    // it lies inward, where no sphere round the wall's centre is met first: the lamp is held at the
+    // camera's height under the wall, on a sphere round the camera.
+    let fromWithin = band == OUTSIDE_BAND && !pulls;
+    let tissue = Tissue(bandAlbedoAt(select(band, nearBand, fromWithin), texel, lod), BAND_ROUGHNESS, BAND_HEAD_ON_REFLECTANCE, 0.0, 0.0, normal);
+    if (fromWithin) {
+      let underWallMm = max(distance(eye.cameraPosMm, vec3<f32>(0.0, 0.0, WALL_CENTRE_Z_MM)) - WALL_RADIUS_MM, 1e-4);
+      let lamp = headlampIrradianceOn(point, normal, eye.cameraPosMm, underWallMm);
+      radiance = shadeTissueLit(point, normal, normal, view, tissue, 0.0, false, diffuseIrradiance(point, normal, vec3<f32>(0.0)) + lamp, 1.0, 1.0);
+    } else {
+      radiance = tissueRadiance(point, normal, normal, view, tissue, 0.0);
+    }
   }
   out.colour = vec4<f32>(radiance, 1.0);
   return out;

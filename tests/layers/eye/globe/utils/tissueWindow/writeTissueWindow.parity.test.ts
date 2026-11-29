@@ -15,6 +15,7 @@ import {
   TISSUE_WINDOW_MAX_POINTS,
   TISSUE_WINDOW_PATH_FLOATS,
   TISSUE_WINDOW_REACH_FLOATS,
+  TISSUE_WINDOW_RIM_FLOATS,
   TISSUE_WINDOW_SEGMENTS_FLOATS,
 } from '../../../../../../src/layers/eye/globe/data/tissueWindow/tissueWindowLayout.constants';
 import { writeTissueWindow } from '../../../../../../src/layers/eye/globe/utils/tissueWindow/writeTissueWindow';
@@ -31,6 +32,7 @@ const WINDOW: EyeTissueWindow = {
     [0, 0.5, -23.2],
   ],
   openMm: 0.07,
+  rimMm: 0.05,
   clearMm: 0.4,
   behindMm: 0.02,
 };
@@ -44,6 +46,7 @@ it('packs the fields where the struct declares them', () => {
     bounds: TISSUE_WINDOW_BOUNDS_FLOATS,
     path: TISSUE_WINDOW_PATH_FLOATS,
     segments: TISSUE_WINDOW_SEGMENTS_FLOATS,
+    rim: TISSUE_WINDOW_RIM_FLOATS,
   });
   expect(wesl.match(new RegExp(`array<vec4<f32>, ${TISSUE_WINDOW_MAX_POINTS}>`, 'g'))).toHaveLength(
     2,
@@ -56,6 +59,7 @@ it('writes the reaches and the point count to their lanes', () => {
   expect(
     Array.from(out.subarray(TISSUE_WINDOW_REACH_FLOATS, TISSUE_WINDOW_REACH_FLOATS + 4)),
   ).toEqual([0.07, 0.4, 0.02, 3].map(Math.fround));
+  expect(out[TISSUE_WINDOW_RIM_FLOATS]).toBe(Math.fround(0.05));
 });
 
 it('writes each point camera-relative with its squared length, and each segment its scalars', () => {

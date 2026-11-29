@@ -5,6 +5,7 @@ import {
   TISSUE_WINDOW_MAX_POINTS,
   TISSUE_WINDOW_PATH_FLOATS,
   TISSUE_WINDOW_REACH_FLOATS,
+  TISSUE_WINDOW_RIM_FLOATS,
   TISSUE_WINDOW_SEGMENTS_FLOATS,
 } from '../../data/tissueWindow/tissueWindowLayout.constants';
 
@@ -15,7 +16,7 @@ const POINT_SEGMENT_SQ_MM = 1e-12;
  *  none. The path goes in camera-relative, in f64 before the f32 store, with the per-segment
  *  scalars the shader's loop would otherwise rebuild per fragment. The bounds sphere is the
  *  shader's early out and caps how far in front of the path the window reaches: it holds the path
- *  and the farthest of its reaches round it. */
+ *  and the farthest of its reaches round it, the rim included. */
 export function writeTissueWindow(
   out: Float32Array,
   window: EyeTissueWindow | null,
@@ -23,11 +24,12 @@ export function writeTissueWindow(
 ): void {
   out.fill(0);
   if (window === null) return;
-  const { pathMm, openMm, clearMm, behindMm } = window;
+  const { pathMm, openMm, rimMm, clearMm, behindMm } = window;
   if (pathMm.length < 2 || pathMm.length > TISSUE_WINDOW_MAX_POINTS) {
     throw new Error(`tissue window: ${pathMm.length} path points`);
   }
   out.set([openMm, clearMm, behindMm, pathMm.length], TISSUE_WINDOW_REACH_FLOATS);
+  out[TISSUE_WINDOW_RIM_FLOATS] = rimMm;
   const relative = pathMm.map((point) => point.map((value, axis) => value - cameraPosMm[axis]!));
   const dot = (a: readonly number[], b: readonly number[]) =>
     a.reduce((sum, value, axis) => sum + value * b[axis]!, 0);
@@ -47,5 +49,5 @@ export function writeTissueWindow(
   const farthest = Math.max(
     ...pathMm.map((point) => Math.hypot(...point.map((value, axis) => value - centre[axis]!))),
   );
-  out.set([...centre, farthest + Math.max(openMm, clearMm)], TISSUE_WINDOW_BOUNDS_FLOATS);
+  out.set([...centre, farthest + Math.max(openMm + rimMm, clearMm)], TISSUE_WINDOW_BOUNDS_FLOATS);
 }

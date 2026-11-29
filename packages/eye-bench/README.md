@@ -18,8 +18,9 @@ shell, RTK slices, sagas, props-only components under `containers/`.
   arm orbits the eye (the keys above); the site arm is a turntable round a site, `site=fovea&heading=<°>&elev=<°>&range=<mm>`,
   plus `pe`, `pn` for a pan (mm east and north across the retina; a right drag slides it, up to the
   row's 3 mm, and the retina follows the pointer).
-  The fovea's turntable pivots on the ganglion cell's nucleus, 0.5 mm temporal of the pit and
-  67 µm under the retina's surface (its label and double-click stay on the pit); its way in runs
+  The fovea's turntable pivots in the ganglion cell's nucleus, 0.5 mm temporal of the pit and
+  64 µm under the retina's surface, a fifth of the way in from the envelope's top where no mitochondrion
+  crosses the way in (`src/camera/data/ganglionPivotCellUm.constant.ts`; its label and double-click stay on the pit); its way in runs
   parallel to the optical axis through the nucleus. A double-click on the fovea, or the Fovea
   button, flies in: an orbit to straight above the nucleus, then a dolly down the way in through
   the pupil; the site arm takes over by the app's band test. The wheel from the whole eye slides
@@ -80,6 +81,38 @@ synced, and a checkout without it shows "Cell data not present" in the view. Not
   film drawn last, back faces then front.
 - Switching scene resets the camera; the cell loads the first time its scene is shown (`state/cell/watchCellSaga`).
 
+### Tones and surfaces
+
+Both scenes, no switch: what a part gets is a row field in its part table (`tone`, `surface`, `synapses`).
+
+- Tone per object (`tone`, `src/cell/utils/cellVertexTone.ts`, `shaders/eyeBench/cell/tone.wesl`): on top of the swatch's
+  colour, each piece shifts in OKLCH by up to L ±0.035, C ±15 %, h ±6°, so a pile of mitochondria reads as many objects.
+  `piece` (mitochondria, dense bodies, the neighbour cells) gives each connected piece one random tone, hashed from its
+  centroid at load; `drift` (membrane, dendrites, bipolar cell, cone) varies slowly over an 8 µm lattice, continuous where parts
+  meet. The nucleus has none (its colour sits 0.048 ΔE_ok from the chromatin's), nor has the nucleolus. The largest shift stays
+  under half the colour distance to any part it touches (`cellColours.jitter.test.ts`). Four snorm8 bytes per vertex, worked out
+  at load in the cell's load step (no asset bytes; about 22 ms on the chain and the cell, 10 of them finding the 1,656
+  mitochondria), applied per vertex; it costs no measurable GPU time.
+- Surface structure (`surface`, `shaders/eyeBench/cell/surface.wesl`): a height over the mesh's own µm point (eye mm holds only
+  ~2 nm at 23 mm, a ninth of a nucleolar granule), bumped through its screen derivatives, no texture read; front faces only, so
+  an inner wall seen from inside stays plain. Each term fades out once one of its cycles spans under 8 pixels and is gone at 4
+  (`detailFade`), so nothing aliases; in a 1000 px tall view at 30° (0.54 nm per pixel per µm of range):
+  - `nucleolus`: 0.3 µm bulges (±30 nm) and 18 nm granules (±3 nm); no membrane. Bulges to ~70 µm, granules from 8 µm in.
+  - `lumps`, the dense bodies: ~50 nm subunits (±5 nm) and a 22 nm octave. From 23 µm in, full at 12 µm.
+  - Nothing else: mitochondria, the cone's segments, fibre and body and the membrane are smooth at these scales, and the
+    calyceal processes round the outer segment belong in the geometry, not here.
+  - Not drawn: the nuclear pores (100–120 nm, 5–10 per µm²; von Appen et al. 2015, Nature). As solid Voronoi in this shader
+    they cost 1.4–2 ms GPU with the nucleus filling a 3200 × 1800 view, against a 0.3 ms budget per view.
+  - Cost, 3200 × 1800, nucleolus or dense body filling the view: nucleolus +0.5–0.7 ms GPU (relief 0.15, each octave ~0.2–0.3),
+    dense bodies +0.3 ms; past their fade, the relief only.
+- Synapse sites (`synapses`: the pedicle, the bipolar cell, the ganglion dendrites): the 60 contacts the dataset annotates
+  (HFseg1's synapse table, both points of each, in the chain's sidecar `ganglion-chain.json`), each a soft darker, richer patch
+  0.5 µm in radius, a per-vertex weight worked out at load. They are the data's contacts, not placed by us; a checkout without
+  the sidecar draws the parts plain.
+- Sources: nucleolus, Hernández-Verdún et al. 2010; dense bodies (RPE lipofuscin, none
+  found for ganglion cells), Haralampus-Grynaviski et al. 2003 (PNAS); smooth outer membranes, Tanaka & Mitsushima 1984 and
+  Microscopy 2024, 73:215; synapse counts, Vision Res ~1996 (cone ribbons, macaque).
+
 ## Cells in the eye
 
 The Model section's `Cells` row (`cells=1`, off by default) draws `public/data/eye/cells/ganglion-chain.glb`
@@ -103,10 +136,16 @@ models (`cconefibre`, `cconebody`, `cinner`, `couter`). Off, the eye draws and m
   look, at one rate all the way (23 mouse notches a decade); a right drag slides up to 0.4 mm, to the cone. The scale bar reads µm.
 - Seeing it: the cells lie inside the retina, under the OCT patch (drawn whenever the camera is inside the globe). While Cells is
   on the retina in front of them along the line of sight is not drawn (`EyeDrawFlags.tissueWindow`, `chainTissueWindow`,
-  shaders/eye/tissueWindow.wesl): a clean window within 150 µm of the chain; the inner layers clear round it down to the pigment
+  shaders/eye/tissueWindow.wesl): a clean window within 60 µm of the chain; the inner layers clear round it down to the pigment
   epithelium, which never opens and is the floor, coloured from the fundus map and lit by the inside lamp held on its own
-  sphere (`fundusFloorRadiance`), so it keeps its light as the camera dips into the retina. Nothing is drawn in the window,
-  so the cells draw after the whole eye.
+  sphere (`fundusFloorRadiance`), so it keeps its light as the camera dips into the retina. Over the 90 µm past the opening
+  the surface eases into the floor its pixel would show (`retinaPatchFloorSeen`, the floor's own shading), so the opening has
+  no edge. A grazing look through the window that leaves the patch by its side wall before the floor takes the same floor
+  shading, so a slant view has no wedge. From inside the tissue (the view from below) the inner surface shows the innermost
+  band, lit by the inside lamp. Nothing is drawn in the window, so the cells draw after the whole eye.
+- Fade-in: the chain comes in over `CELLS_FADE_BAND_MM` (the app's `FadeBand`, read by its `fadeBand`), none at the fovea's 2.8 mm arrival, whole
+  by 2 mm from the nucleus (`chainRevealOf`); the window's reaches grow with it, so the cells are revealed by the opening, not
+  blended. At 0 the chain, its window, neighbours, chromatin and labels are skipped: the frame is Cells off's, pixel for pixel.
 - Neighbours (`neighbours=1`, in the Cells fold, off by default): four more chains from the same data, two toward the
   pit and two away along the radial axis, so the chain is the middle of five (`public/data/eye/cells/ganglion-neighbours.glb`,
   `scripts/bakeChainNeighbours.py`, ~69k triangles with their modelled cones, outlines only, fetched the first time the row is on). Drawn as rim-only
@@ -126,11 +165,30 @@ cell's opaque parts and its films (`src/chromatin/render/createChromatinRenderer
   wrong way), picked by a hash of its corner; only tiles over the envelope exist, and items keep to it and out of the nucleolus by
   a 0.1 µm mask built from the meshes at load (`buildNucleusMask`). The cube does not join up across its faces: seams are not
   continuous chains, only the statistics carry over.
-- Levels of detail (`src/chromatin/data/chromatinLod.constants.ts`): within 1 µm every item, as an ellipsoid impostor (the
-  nucleosome 12 × 6.6 nm, a machine its PDB shape's box) and each linker as a 2 nm ribbon; farther, a chunk keeps the share
-  (1 µm / d)² of its shuffled items, grown by d / 1 µm (to 16 times), so the cover per solid angle stays; a thinning item shrinks
-  away rather than pops. The CPU culls tiles by frustum, cut and the chromatin in front of them (past 1.5 µm of it a tile is taken
-  as hidden), chunks within 3 µm too; nothing per item. A handful of instanced draws, nearest first.
+- Close up (`shaders/eyeBench/chromatin/nucleosome.wesl`): within 150 nm a nucleosome is a small mesh made from the vertex
+  index, one instance per item of the near chunks: a histone core (plum, `CHROMATIN_COLOUR`) and the DNA (lilac,
+  `CHROMATIN_DNA_COLOUR`) wound round it along the 1KX5 centreline fitted by the generator's `fit_superhelix.py` (radius 4.22
+  nm, 1.81 turns end to end, the literature's 1.65 for the core's own 147 bp; pitch 2.39 nm, Luger 1997), flaring out to the
+  points where its linkers start, so the DNA runs on into the linker ribbons. From 150 to 300 nm its vertices slide onto the
+  ellipsoid and its colours onto the painted split (DNA band, core faces, the groove between the two turns), and from 300 nm
+  the plain impostor takes over, painted the same. Machines stay yellow ellipsoids of their PDB shapes.
+- From far: a growing item takes the shape of its neighbourhood, the principal axes of its 12 nearest nucleosomes (the chain's
+  local run, aspect capped at 4), so the far chromatin reads as grains and short strands where the chain runs, not round balls.
+  Past 1 µm it also thins by place (`buildRimKeep`, `CHROMATIN_RIM_UM`): all of it against the envelope or the nucleolus,
+  easing to half 0.3 µm in. ChromEMT measures 37-52 % chromatin by volume against the envelope and 12-21 % inside (Ou
+  et al., Science 2017, doi 10.1126/science.aag0025); cryo-ET of human T cells shows a ~50 nm nucleosome-packed layer under it
+  (bioRxiv 10.1101/2025.04.09.647790). A ganglion nucleus is large and pale, so the low end of that ratio, about 2.
+- Shading between items: each item's light is 1 − k × the chromatin volume fraction round it (within 30 nm near, within 74 nm
+  far: the sphere of ChromEMT's 120 nm cube), baked per item, so dense patches sit darker and depth reads.
+- Levels of detail (`src/chromatin/data/chromatinLod.constants.ts`): within 1 µm every item and each linker as a 2 nm ribbon;
+  farther, a chunk keeps the share (1 µm / d)² of its shuffled items, grown by d / 1 µm (to 16 times), so the cover per solid
+  angle stays; a thinning item shrinks away rather than pops. The CPU culls tiles by frustum, cut and the chromatin in front of
+  them (past 1.5 µm of it a tile is taken as hidden), chunks within 3 µm too; nothing per item. Items shrink away over the last
+  third of that depth (the plan hands each tile its empty stretch of sight line), so no tile pops at the limit. A handful of
+  instanced draws, the meshes first.
+- The file (`CHROMATIN_CUBE_VERSION` 2, 12 words an item, ~3.5 MB): centre, kind with linker flag and near density, rotation,
+  linker ends, the far shape's rotation and axis ratios with the packing density. Built from the generator's scene data, which
+  places PDB 1KX5 nucleosomes (Davey et al., J Mol Biol 2002, doi 10.2210/pdb1kx5/pdb, CC0) and the machines' PDB shapes.
 - Precision: items are nm round their tile's centre; each tile's clip matrix is folded in f64 from the cell's
   (`writeChromatinTile`), so a bead 0.4 µm from the camera in the eye lands within 0.001 nm of the f64 answer
   (`chromatinPrecision.test.ts`), where the eye's f32 mm frame would put it up to 2 nm off.

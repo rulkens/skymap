@@ -12,15 +12,15 @@ import { freeRectPx } from '../anatomy/utils/freeRectPx';
 import { eyeViewOf } from '../camera/utils/eyeViewOf';
 import { EYE_FROM_CELL } from '../cell/data/eyeFromCell.constant';
 import { cellClipFromEye } from '../cell/utils/cellClipFromEye';
+import { chainRevealOf } from '../cell/utils/chainRevealOf';
 import { chainTissueWindow } from '../cell/utils/chainTissueWindow';
 import { drawBenchFrame } from './drawBenchFrame';
 
-const CHAIN_TISSUE_WINDOW = chainTissueWindow();
-
-/** Draws the eye's frame (`drawBenchFrame`): the eye, and when `cells` is given the cell chain at
- * its place inside it, after the eye in the same pass and depth tested against it, with the retina
- * in front of it left undrawn (`chainTissueWindow`); then the labels over it when `labelsOn`, kept
- * to what `coverPx` leaves of the canvas; returns the passes' GPU times. */
+/** Draws the eye's frame (`drawBenchFrame`): the eye, and when `cells` is given and the camera is
+ * within their fade band (`chainRevealOf`) the cell chain at its place inside it, after the eye in
+ * the same pass and depth tested against it, revealed by the retina in front of it left undrawn
+ * (`chainTissueWindow`, opening with the band); then the labels over it when `labelsOn`, kept to
+ * what `coverPx` leaves of the canvas; returns the passes' GPU times. */
 export function drawEyeFrame(
   gpu: EyeBenchGpu,
   canvas: HTMLCanvasElement,
@@ -41,16 +41,20 @@ export function drawEyeFrame(
   presenter.resize(canvas.width, canvas.height);
   const aspect = canvas.width / canvas.height;
   const view = eyeViewOf(camera, pupilRadiusMm, aspect, shiftNdc, nearCapMm);
+  // Past the fade band the chain, its window and its labels are not there at all, so the far view
+  // draws exactly as with Cells off.
+  const reveal = cells === null ? 0 : chainRevealOf(view.cameraPosMm);
+  const shown = reveal > 0 ? cells : null;
   // One matrix for the cells and their labels, so a label's dot sits on the cell as drawn.
   const clipFromCell =
-    cells === null ? null : cellClipFromEye(camera, aspect, shiftNdc, nearCapMm, EYE_FROM_CELL);
+    shown === null ? null : cellClipFromEye(camera, aspect, shiftNdc, nearCapMm, EYE_FROM_CELL);
   if (labelsOn) {
     const pxScale = canvas.width / canvas.clientWidth;
     labels.update(
       { view, flags },
-      cells === null || clipFromCell === null
+      shown === null || clipFromCell === null
         ? null
-        : { asset: 'chain', clipFromCell, flags: cells.flags },
+        : { asset: 'chain', clipFromCell, flags: shown.flags },
       {
         width: canvas.width,
         height: canvas.height,
@@ -63,12 +67,12 @@ export function drawEyeFrame(
   return drawBenchFrame(
     gpu,
     (pass) => {
-      if (cells === null || clipFromCell === null) {
+      if (shown === null || clipFromCell === null) {
         renderer.draw(pass, view, flags);
         return;
       }
-      renderer.draw(pass, view, { ...flags, tissueWindow: CHAIN_TISSUE_WINDOW });
-      cells.renderer.draw(pass, view, cells.flags, clipFromCell);
+      renderer.draw(pass, view, { ...flags, tissueWindow: chainTissueWindow(reveal) });
+      shown.renderer.draw(pass, view, shown.flags, clipFromCell);
     },
     labelsOn ? (overlay) => labels.draw(overlay) : undefined,
     exposureEv,

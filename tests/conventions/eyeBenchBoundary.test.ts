@@ -47,6 +47,9 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/utils/math/smootherstep.ts',
   'src/data/camera/focusMoveDefaults.ts',
   'src/data/selection/bodyFocus.ts',
+  // The app's distance fade, so the cells fade in by the band and curve every scale fade uses.
+  'src/@types/math/FadeBand.d.ts',
+  'src/utils/math/fadeBand.ts',
   // The app's camera arms, reused as is where they take plain values: the bench's site arm
   // (src/camera/arms/site) is the app's with the site as data, and moves back there.
   'src/@types/camera/pose/BodyFixedPose.d.ts',
