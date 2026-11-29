@@ -65,8 +65,9 @@ describe('cellClipFromEye', () => {
       ),
       GANGLION_PIVOT_CELL_UM,
     );
-    expect(centre[0]).toBeCloseTo(0, 9);
-    expect(centre[1]).toBeCloseTo(0, 9);
+    // The f32 matrix rounds its entries: ~1e-8 of the screen, a pivot µm off the cell origin.
+    expect(centre[0]).toBeCloseTo(0, 7);
+    expect(centre[1]).toBeCloseTo(0, 7);
     expect(centre[2]).toBeGreaterThan(0);
     expect(centre[2]).toBeLessThan(1);
   });

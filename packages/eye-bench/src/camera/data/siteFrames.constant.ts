@@ -19,7 +19,7 @@ const PIVOT_FROM_NUCLEUS_M = EYE_FROM_CELL.map(
   (row) => (row[0] * p[0] + row[1] * p[1] + row[2] * p[2]) / MM_PER_M,
 ) as Vec3;
 
-/** The pivot, in the ganglion cell's nucleus 0.5 mm temporal of the pit, ~63 µm under the retina's surface. */
+/** The pivot, in the ganglion cell's nucleus 0.5 mm temporal of the pit, ~64 µm under the retina's surface. */
 const GANGLION_PIVOT_ROOT_M = [0, 1, 2].map(
   (i) => (EYE_FROM_CELL[i]![3] - EYE_CENTRE_MM[i]!) / MM_PER_M + PIVOT_FROM_NUCLEUS_M[i]!,
 ) as Vec3;
@@ -30,7 +30,7 @@ const BOWL_GROUND_OVER_NUCLEUS_M = 0.135e-3;
 /**
  * SITE_FRAMES — the places the site arm can orbit; everything site-specific is in its row. Both
  * pivot in the ganglion cell's nucleus (owner, 2026-11-29: the view centres on the cell), a
- * quarter of the way in from its top (GANGLION_PIVOT_CELL_UM), up the
+ * fifth of the way in from its top, where no mitochondrion crosses the way in (GANGLION_PIVOT_CELL_UM), up the
  * pit's inward normal (+z, north +y), so the way in runs parallel to the optical axis 0.5 mm off it
  * and the two turntables share one frame: a hand-over between them keeps heading and elevation.
  * The fovea: its 0.3 mm extent arrives 2.8 mm up, the pit 0.5 mm off the centre of the view, and
