@@ -138,27 +138,39 @@ export function createAnatomyLabels(
         pupilRadiusMm,
         clipPlane: flags.clipPlane ?? NO_CUT,
       };
-      const isShown = parts.map((part, i) =>
-        isPartShown(flags.subLayers, part.subLayer, anchors[i]!.at, view.cameraPosMm, openings),
+      const anchorsPx = anchors.map((anchor) =>
+        projectToPx(
+          view.viewProj,
+          anchor.behindCornea ? apparentThroughCornea(view.cameraPosMm, anchor.at) : anchor.at,
+          width,
+          height,
+        ),
       );
-      const shown = parts.filter((_, i) => isShown[i]);
-      const targets = shown.map((part) => {
-        const i = parts.indexOf(part);
+      // A label leads to a dot on screen: an anchor behind the camera or out of the frame has none.
+      const isShown = parts.map((part, i) => {
+        const px = anchorsPx[i];
+        const inFrame = px != null && px[0] >= 0 && px[0] <= width && px[1] >= 0 && px[1] <= height;
+        const { at } = anchors[i]!;
+        return (
+          inFrame && isPartShown(flags.subLayers, part.subLayer, at, view.cameraPosMm, openings)
+        );
+      });
+      const targets = parts.flatMap((part, i) => {
         const anchor = anchors[i]!;
-        const seenAt = anchor.behindCornea
-          ? apparentThroughCornea(view.cameraPosMm, anchor.at)
-          : anchor.at;
-        const px = projectToPx(view.viewProj, seenAt, width, height);
-        return {
-          id: part.id,
-          px,
-          alpha: px === null ? 0 : facingAlpha(anchor.at, anchor.normal, view.cameraPosMm),
-        };
+        return isShown[i]
+          ? [
+              {
+                id: part.id,
+                px: anchorsPx[i]!,
+                alpha: facingAlpha(anchor.at, anchor.normal, view.cameraPosMm),
+              },
+            ]
+          : [];
       });
       const placed = layoutLabels(
         targets.map((target) => ({
           id: target.id,
-          anchorPx: target.px ?? states.get(target.id)?.anchorPx ?? centrePx,
+          anchorPx: target.px,
           widthPx: widthsAtlasPx[parts.findIndex((part) => part.id === target.id)]! * atlasToPx,
           previousSide: states.get(target.id)?.side ?? null,
         })),
@@ -205,7 +217,6 @@ export function createAnatomyLabels(
             leftPx: slot.leftPx,
             yPx: slot.yPx,
             alpha: 0,
-            anchorPx: centrePx,
           };
           states.set(slot.id, state);
         }
@@ -213,7 +224,6 @@ export function createAnatomyLabels(
         state.leftPx += (slot.leftPx - state.leftPx) * easeK;
         state.yPx += (slot.yPx - state.yPx) * easeK;
         state.alpha += (target.alpha - state.alpha) * fadeK;
-        if (target.px !== null) state.anchorPx = target.px;
 
         const partIndex = parts.findIndex((part) => part.id === slot.id);
         const recordX = state.leftPx - inkLeftAtlasPx[partIndex]! * atlasToPx;
@@ -223,7 +233,7 @@ export function createAnatomyLabels(
         records.f32[base + W.atHi + 2] = depth;
         records.f32[base + W.alpha] = state.alpha;
 
-        if (state.alpha > 0.01 && target.px !== null) {
+        if (state.alpha > 0.01) {
           const gap = LEADER_TEXT_GAP_CSS_PX * pxScale;
           const textEnd =
             state.side === 'left'
@@ -241,7 +251,7 @@ export function createAnatomyLabels(
           ]);
         }
       });
-      // A part that is off, cut away or hidden from the camera is not laid out: hide it and forget its easing.
+      // A part that is off, cut away, hidden or out of the frame is not laid out: hide it and forget its easing.
       parts.forEach((part, i) => {
         if (isShown[i]) return;
         states.delete(part.id);

@@ -66,6 +66,86 @@ describe('layoutLabels', () => {
   });
 });
 
+/** Whether the segment a–b meets the rectangle (Liang–Barsky clip). */
+const segmentHitsRect = (
+  a: readonly [number, number],
+  b: readonly [number, number],
+  [left, top, right, bottom]: readonly [number, number, number, number],
+): boolean => {
+  let enter = 0;
+  let leave = 1;
+  const d = [b[0] - a[0], b[1] - a[1]];
+  for (const [p, q] of [
+    [-d[0]!, a[0] - left],
+    [d[0]!, right - a[0]],
+    [-d[1]!, a[1] - top],
+    [d[1]!, bottom - a[1]],
+  ] as const) {
+    if (p === 0) {
+      if (q < 0) return false;
+    } else if (p < 0) enter = Math.max(enter, q / p);
+    else leave = Math.min(leave, q / p);
+  }
+  return enter < leave;
+};
+
+/** Every leader, from a pixel off its text's inner edge to its anchor, misses every text box. */
+const expectLeadersClear = (inputs: readonly LayoutInput[]): void => {
+  const placed = layoutLabels(inputs, FRAME);
+  const half = FRAME.lineHeightPx / 2;
+  const boxes = placed.map((slot) => {
+    const width = inputs.find((each) => each.id === slot.id)!.widthPx;
+    return [slot.leftPx, slot.yPx - half, slot.leftPx + width, slot.yPx + half] as const;
+  });
+  placed.forEach((slot, i) => {
+    const start: [number, number] = [
+      slot.side === 'left' ? boxes[i]![2] + 1 : boxes[i]![0] - 1,
+      slot.yPx,
+    ];
+    const anchor = inputs.find((each) => each.id === slot.id)!.anchorPx;
+    for (const box of boxes) expect(segmentHitsRect(start, anchor, box), slot.id).toBe(false);
+  });
+};
+
+describe('layoutLabels leaders', () => {
+  it('keeps a leader off the text when its anchor lies past the column (a muscle out to the side)', () => {
+    expectLeadersClear([
+      input('belly', 1300, 300),
+      input('farBelly', 1420, 330),
+      input('front', 900, 400),
+      input('iris', 1000, 500),
+      input('pupil', 700, 450),
+      input('leftBelly', 200, 420),
+      input('leftTendon', 380, 600),
+    ]);
+  });
+
+  it('keeps every leader off every text, wherever a label fits beside its anchor', () => {
+    let seed = 7;
+    const next = (): number => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed / 2147483648;
+    };
+    for (let round = 0; round < 40; round++) {
+      expectLeadersClear(
+        Array.from({ length: 12 }, (_, i) =>
+          input(`p${i}`, 176 + next() * 1248, 40 + next() * 820),
+        ),
+      );
+    }
+  });
+
+  it('moves a label off a side its text no longer fits on once, not back and forth', () => {
+    let side: 'left' | 'right' | null = 'right';
+    const sides: string[] = [];
+    for (const x of [1420, 1424, 1426, 1430, 1426, 1423, 1420, 1426]) {
+      side = layoutLabels([input('a', x, 450, side)], FRAME)[0]!.side;
+      sides.push(side);
+    }
+    expect(sides.filter((each, i) => i > 0 && each !== sides[i - 1])).toHaveLength(1);
+  });
+});
+
 describe('layoutLabels with a cut', () => {
   it('sends a label to the side whose leader does not cross the cut face', () => {
     const face: [number, number][] = [
