@@ -1,10 +1,10 @@
 import type { EyeGeometry } from '../geometry/EyeGeometry';
-import type { EyeFoveaDetailSlot } from '../EyeFoveaDetailSlot';
 import type { EyeGpuMesh } from '../EyeGpuMesh';
 import type { EyeMeshPart } from '../../../../../@types/eye/EyeMeshPart';
 import type { EyeNerveSheathChart } from '../EyeNerveSheathChart';
 import type { EyeRetinaMaterial } from '../EyeRetinaMaterial';
 import type { EyeRetinaOctLayers } from '../retinaOct/EyeRetinaOctLayers';
+import type { EyeTextureSlot } from '../EyeTextureSlot';
 import type { EyePipelineVariant } from './EyePipelineVariant';
 
 /** What `createEyeRenderer` hands each sub-layer's factory. The renderer binds group 0 (the eye
@@ -18,7 +18,7 @@ export type EyeSubLayerContext = {
   /** The retina's OCT boundary maps, for the retina layers' mesh. */
   readonly retinaOct: EyeRetinaOctLayers;
   /** The fovea's capillary map, for the retina's and the OCT patch's own groups. */
-  readonly foveaDetail: EyeFoveaDetailSlot;
+  readonly foveaDetail: EyeTextureSlot;
   /** The nerve sheath map's chart, for the sheath's pipeline `override`s. */
   readonly nerveSheathChart: EyeNerveSheathChart;
   /** An opaque pipeline over the shared bind group layout and vertex stage (or `ownVertexCode`'s,
@@ -34,4 +34,10 @@ export type EyeSubLayerContext = {
   ) => GPURenderPipeline;
   /** Uploads a part; the sub-layer destroys its buffers. */
   readonly uploadMesh: (label: string, part: EyeMeshPart) => EyeGpuMesh;
+  /** An optional texture of the sub-layer's own (`createEyeTextureSlot`); the slot owns `standIn`. */
+  readonly textureSlot: (
+    name: string,
+    standIn: GPUTexture,
+    load: (signal: AbortSignal) => Promise<GPUTexture>,
+  ) => EyeTextureSlot;
 };

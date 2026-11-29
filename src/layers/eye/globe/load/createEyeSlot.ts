@@ -17,7 +17,12 @@ const closeMaps = ({ maps }: EyeAssets): void => {
   for (const bitmap of Object.values(maps)) bitmap.close();
 };
 
-export function createEyeSlot(device: GPUDevice, options: EyeRendererOptions): EyeSlot {
+/** `requestRender` wakes the host's loop when a texture a sub-layer fetches on its first draw lands. */
+export function createEyeSlot(
+  device: GPUDevice,
+  options: EyeRendererOptions,
+  requestRender: () => void,
+): EyeSlot {
   let renderer: EyeRenderer | null = null;
   return {
     renderer: () => renderer,
@@ -42,6 +47,7 @@ export function createEyeSlot(device: GPUDevice, options: EyeRendererOptions): E
           blueNoiseMask,
           retinaOct,
           nerveSheathChart,
+          requestRender,
         );
       },
       dispose: closeMaps,

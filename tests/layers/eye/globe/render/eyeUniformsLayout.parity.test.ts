@@ -125,6 +125,7 @@ it('every field the WGSL struct declares lands at its offset', () => {
       dryMm: [12.7, 15],
       duraRoughness: 0.45,
     },
+    () => {},
   );
   const rotation = 0.7;
   renderer.setLight(ENVIRONMENT, rotation);

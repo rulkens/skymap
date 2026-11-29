@@ -18,7 +18,8 @@ import { createBenchPresenter } from './createBenchPresenter';
 export async function loadEyeBenchGpu(canvas: HTMLCanvasElement): Promise<EyeBenchGpu> {
   const gpu = await initGpu(canvas);
   const { device, context } = gpu;
-  const eye = createEyeSlot(device, BENCH_RENDERER_OPTIONS);
+  // No wake to give: the bench's loop draws every frame.
+  const eye = createEyeSlot(device, BENCH_RENDERER_OPTIONS, () => {});
   // The slot never throws: a failed fetch or commit is its error state.
   const [, atlases] = await Promise.all([eye.slot.load(), loadFontAtlases()]);
   const state = eye.slot.state();

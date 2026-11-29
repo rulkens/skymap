@@ -41,6 +41,7 @@ export function createRetinaLayersDraw({
   foveaDetail,
   pipeline,
   uploadMesh,
+  textureSlot,
 }: EyeSubLayerContext): EyeSubLayerDraw {
   const { part, bands, bmBelowWallMm } = buildRetinaLayersMesh(
     retinaOct,
@@ -93,62 +94,39 @@ export function createRetinaLayersDraw({
   });
   // 1-texel stand-ins until the loads land: the shader reads the volume's as "no scan" (flat
   // bands), the flow's zero as no vessels.
-  const standIns = {
-    volume: device.createTexture({
-      label: 'eye-retina-oct-stand-in',
-      size: [1, 1, 1],
-      dimension: '3d',
-      format: 'r8unorm',
-      usage: GPUTextureUsage.TEXTURE_BINDING,
-    }),
-    flow: device.createTexture({
-      label: 'eye-retina-oct-flow-stand-in',
-      size: [1, 1],
-      format: 'rg8unorm',
-      usage: GPUTextureUsage.TEXTURE_BINDING,
-    }),
-  };
-  const bound = { ...standIns };
-  let boundDetail = foveaDetail.texture();
-  const scanGroupOf = (): GPUBindGroup =>
+  const volumeStandIn = device.createTexture({
+    label: 'eye-retina-oct-stand-in',
+    size: [1, 1, 1],
+    dimension: '3d',
+    format: 'r8unorm',
+    usage: GPUTextureUsage.TEXTURE_BINDING,
+  });
+  const flowStandIn = device.createTexture({
+    label: 'eye-retina-oct-flow-stand-in',
+    size: [1, 1],
+    format: 'rg8unorm',
+    usage: GPUTextureUsage.TEXTURE_BINDING,
+  });
+  const volume = textureSlot('eye-retina-oct-volume', volumeStandIn, (signal) =>
+    loadRetinaOctVolume(device, oct, signal),
+  );
+  const flow = textureSlot('eye-retina-oct-flow', flowStandIn, (signal) =>
+    loadRetinaOctFlow(device, oct, signal),
+  );
+  // The stand-ins, not the slots' `texture()`, which would fetch before the first draw.
+  let bound = [volumeStandIn, flowStandIn, foveaDetail.texture()] as const;
+  const scanGroupOf = ([volumeTexture, flowTexture, detailTexture]: typeof bound): GPUBindGroup =>
     device.createBindGroup({
       label: 'eye-retina-oct-group',
       layout: scanLayout,
       entries: [
-        { binding: 0, resource: bound.volume.createView({ dimension: '3d' }) },
+        { binding: 0, resource: volumeTexture.createView({ dimension: '3d' }) },
         { binding: 1, resource: sampler },
-        { binding: 2, resource: bound.flow.createView() },
-        { binding: FOVEA_DETAIL_BINDING, resource: boundDetail.createView() },
+        { binding: 2, resource: flowTexture.createView() },
+        { binding: FOVEA_DETAIL_BINDING, resource: detailTexture.createView() },
       ],
     });
-  let scanGroup = scanGroupOf();
-  let loading: AbortController | null = null;
-  let pending = 0;
-  // One attempt each: a failed load keeps its stand-in rather than refetching every frame.
-  const startLoading = (): AbortController => {
-    const controller = new AbortController();
-    const land = (slot: keyof typeof bound, load: Promise<GPUTexture>): void => {
-      pending++;
-      load.then(
-        (texture) => {
-          pending--;
-          if (controller.signal.aborted) {
-            texture.destroy(); // destroyed while the last write settled
-            return;
-          }
-          bound[slot] = texture;
-          scanGroup = scanGroupOf();
-        },
-        (error: unknown) => {
-          pending--;
-          if (!controller.signal.aborted) console.warn(`eye: retina OCT ${slot}`, error);
-        },
-      );
-    };
-    land('volume', loadRetinaOctVolume(device, oct, controller.signal));
-    land('flow', loadRetinaOctFlow(device, oct, controller.signal));
-    return controller;
-  };
+  let scanGroup = scanGroupOf(bound);
   // The faces at their own depth, then under a cut the sections it pulls forward: only those
   // write a depth, which is per pixel (retinaLayersFragment.wesl says why that matters).
   const layersPipeline = (label: string, code: string) =>
@@ -157,10 +135,10 @@ export function createRetinaLayersDraw({
   const sectionPipeline = layersPipeline('eye-retina-layers-sections', sectionFragmentCode);
   return {
     draw(pass, { clipPlane }) {
-      loading ??= startLoading();
-      if (foveaDetail.texture() !== boundDetail) {
-        boundDetail = foveaDetail.texture();
-        scanGroup = scanGroupOf();
+      const textures = [volume.texture(), flow.texture(), foveaDetail.texture()] as const;
+      if (textures.some((texture, i) => texture !== bound[i])) {
+        bound = textures;
+        scanGroup = scanGroupOf(bound);
       }
       pass.setBindGroup(1, scanGroup);
       pass.setVertexBuffer(2, bandBuffer);
@@ -169,12 +147,10 @@ export function createRetinaLayersDraw({
     },
     meshes: [mesh],
     twoSided: true,
-    loading: () => loading !== null && pending > 0,
+    loading: () => volume.loading() || flow.loading(),
     destroy() {
-      loading?.abort();
-      for (const texture of new Set([...Object.values(bound), ...Object.values(standIns)])) {
-        texture.destroy();
-      }
+      volume.destroy();
+      flow.destroy();
       bandBuffer.destroy();
       for (const buffer of mesh.buffers) buffer.destroy();
     },

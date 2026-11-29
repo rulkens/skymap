@@ -12,11 +12,15 @@ export function create(deps: LayerCoreDeps): EyeRuntime {
     glintRenderer: createBodyGlintRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
     meshBodies: deps.meshBodies,
     // The `foreground:0` row the eye draws on: no MSAA, the body rows' depth convention.
-    eye: createEyeSlot(deps.ctx.device, {
-      colorFormat: HDR_TARGET_FORMAT,
-      depthFormat: FOREGROUND_DEPTH_FORMAT,
-      sampleCount: 1,
-      reversedZ: SLAB_REVERSED_Z[NEAR0]!,
-    }),
+    eye: createEyeSlot(
+      deps.ctx.device,
+      {
+        colorFormat: HDR_TARGET_FORMAT,
+        depthFormat: FOREGROUND_DEPTH_FORMAT,
+        sampleCount: 1,
+        reversedZ: SLAB_REVERSED_Z[NEAR0]!,
+      },
+      deps.requestRender,
+    ),
   };
 }

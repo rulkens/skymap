@@ -27,6 +27,7 @@ import type { EyeRendererOptions } from '../../../../@types/eye/EyeRendererOptio
 import type { EyeRetinaMaterial } from '../@types/EyeRetinaMaterial';
 import type { EyeRetinaOctLayers } from '../@types/retinaOct/EyeRetinaOctLayers';
 import type { EyeSubLayerFactory } from '../@types/subLayers/EyeSubLayerFactory';
+import type { EyeTextureSlot } from '../@types/EyeTextureSlot';
 import type { EyeSubLayerId } from '../@types/subLayers/EyeSubLayerId';
 import type { EyePipelineVariant } from '../@types/subLayers/EyePipelineVariant';
 import type { EyeView } from '../../../../@types/eye/EyeView';
@@ -36,7 +37,9 @@ import {
 } from '../../../../data/volume/blueNoiseMask';
 import { EYE_SUB_LAYERS } from '../data/eyeSubLayers.constant';
 import { EYE_END_FADE_MM } from '../data/eyeEndFadeMm.constant';
-import { createFoveaDetailSlot } from '../load/createFoveaDetailSlot';
+import { createEyeTextureSlot } from '../load/createEyeTextureSlot';
+import { EYE_FOVEA_DETAIL_FILE } from '../data/eyeAssetFiles.constants';
+import { loadEyeDataMap } from '../load/loadEyeDataMap';
 import { isCut } from '../utils/cutFace/isCut';
 import { nerveEndConstants } from '../utils/mesh/nerveEndConstants';
 import { EYE_CUT_EDGES } from '../data/cutFace/eyeCutEdges.constant';
@@ -114,6 +117,7 @@ export function createEyeRenderer(
   blueNoiseMask: ArrayBuffer,
   retinaOct: EyeRetinaOctLayers,
   nerveSheathChart: EyeNerveSheathChart,
+  requestRender: () => void,
 ): EyeRenderer {
   const vertexModule = createShaderModuleWithDevLog(device, vertexCode, 'eye-vertex');
   const bindGroupLayout = device.createBindGroupLayout({
@@ -225,7 +229,27 @@ export function createEyeRenderer(
     ],
     indexCount: part.indices.length,
   });
-  const foveaDetail = createFoveaDetailSlot(device);
+  const textureSlot = (
+    name: string,
+    standIn: GPUTexture,
+    load: (signal: AbortSignal) => Promise<GPUTexture>,
+  ): EyeTextureSlot => createEyeTextureSlot(name, standIn, load, requestRender);
+  // Every distance at its range's end and a zero mean: no capillary anywhere.
+  const foveaStandIn = device.createTexture({
+    label: 'eye-fovea-detail-stand-in',
+    size: [1, 1],
+    format: 'rgba8unorm',
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+  });
+  device.queue.writeTexture(
+    { texture: foveaStandIn },
+    new Uint8Array([255, 255, 0, 0]),
+    {},
+    [1, 1],
+  );
+  const foveaDetail = textureSlot('eye-fovea-detail', foveaStandIn, (signal) =>
+    loadEyeDataMap(device, EYE_FOVEA_DETAIL_FILE, 'eye-fovea-detail', signal),
+  );
   const subLayers = EYE_SUB_LAYERS.map((row) => ({
     id: row.id,
     draw: SUB_LAYER_FACTORIES[row.id]({
@@ -237,6 +261,7 @@ export function createEyeRenderer(
       nerveSheathChart,
       pipeline: pipelineFor,
       uploadMesh: meshOf,
+      textureSlot,
     }),
   }));
   // Every mesh is one open or closed shell, so with a cut its back faces are the inside; across the

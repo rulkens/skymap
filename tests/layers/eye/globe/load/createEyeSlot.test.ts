@@ -43,7 +43,8 @@ describe('createEyeSlot', () => {
     eyeFetcher.mockResolvedValue(fetched);
     createEyeRenderer.mockReturnValue(renderer);
     const device = {} as GPUDevice;
-    const eye = createEyeSlot(device, OPTIONS);
+    const requestRender = vi.fn();
+    const eye = createEyeSlot(device, OPTIONS, requestRender);
 
     expect(eye.renderer()).toBeNull();
     await eye.slot.load();
@@ -56,6 +57,7 @@ describe('createEyeSlot', () => {
       fetched.blueNoiseMask,
       fetched.retinaOct,
       fetched.nerveSheathChart,
+      requestRender,
     );
     expect(eye.renderer()).toBe(renderer);
     expect(eye.slot.current()).toBe(fetched);
@@ -70,7 +72,7 @@ describe('createEyeSlot', () => {
 
   it('surfaces a failed fetch as the slot error and builds nothing', async () => {
     eyeFetcher.mockRejectedValue(Object.assign(new Error('HTTP 404'), { status: 404 }));
-    const eye = createEyeSlot({} as GPUDevice, OPTIONS);
+    const eye = createEyeSlot({} as GPUDevice, OPTIONS, () => {});
     await eye.slot.load();
     expect(eye.slot.state().kind).toBe('error');
     expect(createEyeRenderer).not.toHaveBeenCalled();
@@ -81,7 +83,7 @@ describe('createEyeSlot', () => {
     const late = assets();
     let resolveFetch!: (value: unknown) => void;
     eyeFetcher.mockReturnValue(new Promise((r) => (resolveFetch = r)));
-    const eye = createEyeSlot({} as GPUDevice, OPTIONS);
+    const eye = createEyeSlot({} as GPUDevice, OPTIONS, () => {});
     const loading = eye.slot.load();
     eye.slot.release();
     resolveFetch(late);

@@ -39,6 +39,7 @@ export function createMusclesDraw({
   geometry,
   pipeline,
   uploadMesh,
+  textureSlot,
 }: EyeSubLayerContext): EyeSubLayerDraw {
   const surfaces = geometry.surfaces.muscles;
   const muscles = surfaces.filter((surface) => surface.uvs !== null);
@@ -99,31 +100,11 @@ export function createMusclesDraw({
         { binding: 1, resource: detailSampler },
       ],
     });
-  let detail = detailStandIn;
-  let detailGroup = detailGroupOf(detail);
-  let detailLoad: AbortController | null = null;
-  let detailPending = false;
-  // One attempt: a failed load keeps the stand-in rather than refetching every frame.
-  const startDetailLoad = (): AbortController => {
-    const controller = new AbortController();
-    detailPending = true;
-    loadEyeDataMap(device, EYE_MUSCLE_DETAIL_FILE, 'eye-muscle-detail', controller.signal).then(
-      (texture) => {
-        detailPending = false;
-        if (controller.signal.aborted) {
-          texture.destroy(); // destroyed while the last write settled
-          return;
-        }
-        detail = texture;
-        detailGroup = detailGroupOf(texture);
-      },
-      (error: unknown) => {
-        detailPending = false;
-        if (!controller.signal.aborted) console.warn('eye: muscle detail', error);
-      },
-    );
-    return controller;
-  };
+  const detail = textureSlot('eye-muscle-detail', detailStandIn, (signal) =>
+    loadEyeDataMap(device, EYE_MUSCLE_DETAIL_FILE, 'eye-muscle-detail', signal),
+  );
+  let boundDetail = detailStandIn;
+  let detailGroup = detailGroupOf(boundDetail);
   const wallVariant = { fibres: true, melt: true, occluded: true, farEnd: true };
   const muscleVariant = { ...wallVariant, ownGroup: detailLayout };
   // Both faces: inside a fading end the back faces fill in for the solid (clip.wesl `backHidden`).
@@ -161,7 +142,10 @@ export function createMusclesDraw({
         muscleOcclusion &&
         farEndBuffer
       ) {
-        detailLoad ??= startDetailLoad();
+        if (detail.texture() !== boundDetail) {
+          boundDetail = detail.texture();
+          detailGroup = detailGroupOf(boundDetail);
+        }
         pass.setBindGroup(1, detailGroup);
         pass.setVertexBuffer(FIBRE_SLOT, fibreBuffer);
         pass.setVertexBuffer(MELT_SLOT, meltBuffer);
@@ -177,11 +161,9 @@ export function createMusclesDraw({
     },
     meshes: pulleyMesh ? [pulleyMesh] : [],
     twoSided: false,
-    loading: () => detailPending,
+    loading: detail.loading,
     destroy() {
-      detailLoad?.abort();
-      if (detail !== detailStandIn) detail.destroy();
-      detailStandIn.destroy();
+      detail.destroy();
       fibreBuffer?.destroy();
       meltBuffer?.destroy();
       muscleOcclusion?.destroy();
