@@ -483,8 +483,33 @@ the pit, X nasal, Y inferior, Z deeper from the pit's ILM) with the modelled con
 The ganglion parts are `bakeGanglionCell.py`'s, renamed `ganglion<Part>`; the bipolar and the pedicle are cleaned as its membrane.
 HFseg1 holds only the cone's pedicle, so its Henle fibre, soma, inner and outer segment are modelled (`kind: modelled` in the
 JSON) by the v5 recipe: fibre from the pedicle's foveal end, soma 150 µm from the pit, segments from the OCT's IS/OS and RPE
-boundaries there. The ellipsoid narrows toward the outer segment (the v5 scene had that taper reversed). The JSON's
-`eyeFromCell` is a rigid fit (rotation and 1/1000) to the exact map the OCT patch lays a scan column by; its residual is listed.
+boundaries there. The JSON's `eyeFromCell` is a rigid fit (rotation and 1/1000) to the exact map the OCT patch lays a scan
+column by, over every part's vertices (so a reshaped cone moves it slightly); its residual is listed.
+
+### The modelled cone: `modelledCone.py`
+
+Real: the pedicle (HFseg1). Modelled: everything else, as one surface swept along one centreline and cut into the four parts
+`coneFibre`, `coneSoma`, `coneInnerSegment`, `coneOuterSegment` (each part closes with a dome inside its neighbour, so they meet
+without a step). The sizes are a human cone on the foveal slope (its segments sit 0.16 mm from the pit); the module's `SOURCES`
+(copied into the JSON's `modelledCone.sources`) carry the citations, each constant names its source key.
+
+- **Outer segment**: a slender rod, 1.3 µm across at the base narrowing to 0.8 at a rounded tip (~40 % taper, Borwein 1980).
+  Its length is the eye's OCT, IS/OS to 0.5 µm short of the RPE (51 µm here), longer than histology's 25-45 µm (Yuodelis &
+  Hendrickson 1986, Jonnal 2017), kept so it fills the drawn layer. A connecting cilium (0.25 × 1 µm, Spaide & Curcio 2011)
+  bridges the gap to the inner segment at the rim.
+- **Inner segment**: 32 µm from the ELM to IS/OS. The ellipsoid (outer 20 µm) swells to ~2.7 µm across (Scoles 2014: 3.0 µm at
+  1°) and narrows to the cilium; the myoid is ~2 µm across and pinches slightly at the ELM (Spaide & Curcio 2011, Curcio 2011).
+- **Soma**: an ovoid bead 7 µm long, 4.5 µm across, blunter toward the segments and drawn out into the axon. It hangs 19 µm
+  inward of the ELM on a thin fibre, a displaced foveal nucleus (Curcio 2011: 0-20 µm). Its centre is the v5 landmark.
+- **Henle fibre** (283 µm, 274 µm sideways): leaves the soma straight up, bends sharply, then runs nearly parallel to the ELM
+  (a few degrees, Sjöstrand 2012) and joins the pedicle from the side, flaring from ~0.9 to 2 µm radius over its last 6 µm and
+  ending 2 µm inside it. Its radius, swell, flare, sideways wander and its last 50 µm climbing ~4.5 µm into the pedicle are
+  measured on four other LM cones' Henle stubs in the same block (45-60 µm each: radius 0.78-1.18 µm, ±15 % over 8-20 µm,
+  flare 3.6 → 1.0 µm over 4-6 µm, ~5° to the ELM, wander 5-15 µm per 50 µm); none of their geometry is copied.
+
+Depth: the block sits ~37 µm too deep in this eye (the donor retina is ~1.3× thicker), so the fibre keeps the donor's relation to
+its pedicle and runs 27-33 µm above the ELM, within the drawn outer nuclear band, rather than diving from the Henle layer. The
+wander, swell and cross-section harmonics are seeded, so a re-run is byte-identical; 3,664 triangles over the four parts.
 
 ## Its neighbours: `bakeChainNeighbours.py` (experiment)
 
