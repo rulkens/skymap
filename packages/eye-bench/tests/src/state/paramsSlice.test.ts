@@ -105,8 +105,15 @@ describe('paramsSlice camera', () => {
     expect(state.values.rangeMm as number).toBeCloseTo(2.8, 1);
     state = paramsSlice.reducer(state, flewTo('eye'));
     for (let i = 0; i < 150; i++) state = paramsSlice.reducer(state, flightStepped(16));
-    // The flight ends on the pose it computed, a rounding step off the default distance.
-    expect(state.values).toEqual({ ...defaultParamValues(), distMm: expect.closeTo(60, 9) });
+    // The flight ends on the pose it computed, a rounding step off the default distance and target.
+    const near = (mm: number) => expect.closeTo(mm, 9);
+    expect(state.values).toEqual({
+      ...defaultParamValues(),
+      distMm: near(60),
+      targetXMm: near(0),
+      targetYMm: near(0),
+      targetZMm: near(0),
+    });
     const flying = paramsSlice.reducer(
       paramsSlice.reducer(side, flewTo('fovea')),
       flightStepped(16),

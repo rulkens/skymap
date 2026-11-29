@@ -1,8 +1,9 @@
 /** The chain's folded view puts a cell point on the pixel, and at the depth, where the eye's own view
  * draws that point's eye-frame place, so the cell sits in the eye and composites with it; the
- * camera the ganglion turntable holds 30 µm off looks straight at the nucleus. */
+ * camera the ganglion turntable holds 30 µm off looks straight at its pivot in the nucleus. */
 import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '../../../../../shared/src/@types/math/Vec3';
+import { GANGLION_PIVOT_CELL_UM } from '../../../../src/camera/data/ganglionPivotCellUm.constant';
 import { EYE_FROM_CELL } from '../../../../src/cell/data/eyeFromCell.constant';
 import { cellClipFromEye } from '../../../../src/cell/utils/cellClipFromEye';
 import { bodyFixedOf } from '../../../../src/camera/utils/bodyFixedOf';
@@ -50,7 +51,7 @@ describe('cellClipFromEye', () => {
     }
   });
 
-  it('looks at the nucleus from the ganglion turntable, inside the near plane it allows', () => {
+  it('looks at its pivot from the ganglion turntable, inside the near plane it allows', () => {
     const values = parseParamsUrl('?cells=1&site=ganglion&range=0.03');
     const camera = cameraOf(values);
     expect(siteNearCapMm(camera, sitesOf(values))).toBeCloseTo(0.015, 9);
@@ -62,7 +63,7 @@ describe('cellClipFromEye', () => {
         siteNearCapMm(camera, sitesOf(values)),
         EYE_FROM_CELL,
       ),
-      [0, 0, 0],
+      GANGLION_PIVOT_CELL_UM,
     );
     expect(centre[0]).toBeCloseTo(0, 9);
     expect(centre[1]).toBeCloseTo(0, 9);

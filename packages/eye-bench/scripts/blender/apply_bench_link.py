@@ -30,8 +30,9 @@ BENCH_PITCH_LIMIT_DEG = 89
 BENCH_PAN_LIMIT_MM = 30
 # src/camera/data/siteFrames.constant.ts: each site's point (eye frame, mm) and its ground's
 # up, north and east as siteEyeFrame derives them (the fovea's up is the body pole: north is +y).
-# The fovea's turntable pivots on the ganglion cell's nucleus, 0.5 mm temporal of the pit.
-FOVEA_POINT_MM = (-0.503542839, -0.009564233, -23.087347320)
+# The fovea's turntable pivots in the ganglion cell's nucleus, 0.5 mm temporal of the pit, a
+# quarter of the way in from its top (GANGLION_PIVOT_CELL_UM).
+FOVEA_POINT_MM = (-0.503542742, -0.009563904, -23.083656207)
 FOVEA_UP = (0.0, 0.0, 1.0)
 FOVEA_NORTH = (0.0, 1.0, 0.0)
 FOVEA_EAST = (1.0, 0.0, 0.0)
