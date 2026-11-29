@@ -11,6 +11,6 @@ export type CellAnchor = {
   readonly partId: string;
   /** The named thing's bounding radius about its centroid, µm: the size rule's measure. */
   readonly radiusUm: number;
-  /** A sight line's hit this close before the anchor is the thing's own surface, µm. */
+  /** A sight line's hit on its own part this close before the anchor is the thing's own surface, µm. */
   readonly gapUm: number;
 };

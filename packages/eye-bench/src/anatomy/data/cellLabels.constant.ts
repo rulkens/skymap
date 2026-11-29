@@ -43,6 +43,20 @@ const bipolarTerminal = (meshOf: MeshOf): CellAnchor[] => {
   return extremeAnchorsOf([{ part, vertices: verticesWithin(part, boundingSphereOf([partner])) }]);
 };
 
+/** The bipolar cell less its terminal: the terminal touches the ganglion cell, so a "Bipolar cell"
+ * dot there would sit on the "Ganglion cell" one while the chain is small. */
+const bipolarBody = (meshOf: MeshOf): CellAnchor[] => {
+  const part = meshOf('bipolar');
+  if (part === null) return [];
+  const partner = ganglionDendrites(meshOf);
+  const terminal = new Set(
+    partner === null ? [] : verticesWithin(part, boundingSphereOf([partner])),
+  );
+  return extremeAnchorsOf([
+    { part, vertices: pieceVertices(part, null).filter((v) => !terminal.has(v)) },
+  ]);
+};
+
 /**
  * CELL_LABELS — the cells and cell parts the bench names, in both scenes, beside EYE_PARTS. A
  * row's anchors come from the loaded meshes only (no coordinates here), so a rebaked file is
@@ -106,7 +120,7 @@ export const CELL_LABELS: readonly CellLabel[] = [
     },
     bodyOf: GANGLION,
   },
-  { id: 'bipolarCell', name: 'Bipolar cell', anchors: whole('bipolar') },
+  { id: 'bipolarCell', name: 'Bipolar cell', anchors: bipolarBody },
   // No row for the bipolar's dendrites: they lie in the cone's pedicle, whose own name and the
   // cone's already crowd that spot, and a second "Dendrites" there would read as the ganglion's.
   {
@@ -121,10 +135,7 @@ export const CELL_LABELS: readonly CellLabel[] = [
     // Six a part, unbanded: a long fibre's hundreds would keep the layout trying neighbours of a
     // spot that does not fit, and each part's ends are enough to name the cell by.
     anchors: (meshOf) =>
-      extremeAnchorsOf(
-        CONE_PARTS.flatMap((role) => meshOf(role) ?? []).map(allOf),
-        false,
-      ),
+      extremeAnchorsOf(CONE_PARTS.flatMap((role) => meshOf(role) ?? []).map(allOf), false),
   },
   { id: 'outerSegment', name: 'Outer segment', anchors: whole('outerSegment'), bodyOf: CONE },
   { id: 'innerSegment', name: 'Inner segment', anchors: whole('innerSegment'), bodyOf: CONE },

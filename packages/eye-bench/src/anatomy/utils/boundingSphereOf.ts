@@ -20,7 +20,9 @@ export function boundingSphereOf(items: readonly CellItem[]): BoundingSphere {
     for (const v of vertices) {
       r2 = Math.max(
         r2,
-        (p[3 * v]! - centre[0]) ** 2 + (p[3 * v + 1]! - centre[1]) ** 2 + (p[3 * v + 2]! - centre[2]) ** 2,
+        (p[3 * v]! - centre[0]) ** 2 +
+          (p[3 * v + 1]! - centre[1]) ** 2 +
+          (p[3 * v + 2]! - centre[2]) ** 2,
       );
     }
   }

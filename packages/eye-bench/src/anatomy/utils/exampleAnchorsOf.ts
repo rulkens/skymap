@@ -1,10 +1,7 @@
 import type { Vec3 } from '../../../../shared/src/@types/math/Vec3';
 import type { CellAnchor } from '../../../@types/anatomy/CellAnchor';
 import type { CellRoleMesh } from '../../../@types/anatomy/CellRoleMesh';
-import {
-  CELL_EXAMPLE_SIZE_QUANTILE,
-  CELL_EXAMPLES_PER_DIRECTION,
-} from '../data/anatomy.constants';
+import { CELL_EXAMPLE_SIZE_QUANTILE, CELL_EXAMPLES_PER_DIRECTION } from '../data/anatomy.constants';
 import { boundingSphereOf } from './boundingSphereOf';
 import { pieceVertices } from './pieceVertices';
 

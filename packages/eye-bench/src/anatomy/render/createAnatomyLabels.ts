@@ -216,13 +216,16 @@ export function createAnatomyLabels(
           eye === null || openings === null
             ? []
             : visibleAnchorsOf(candidates[i]!, eye.view, canvas, (anchor) =>
-                isPartShown(eye.flags.subLayers, part.subLayer, anchor, eye.view.cameraPosMm, openings),
+                isPartShown(
+                  eye.flags.subLayers,
+                  part.subLayer,
+                  anchor,
+                  eye.view.cameraPosMm,
+                  openings,
+                ),
               ),
         );
-        visible = [
-          ...eyeVisible,
-          ...cellVisibleAnchors(eye, cells, cellSet, canvas, focalPx),
-        ];
+        visible = [...eyeVisible, ...cellVisibleAnchors(eye, cells, cellSet, canvas, focalPx)];
       }
       // A label with no candidate is not laid out.
       const inputs: LayoutInput[] = labels.flatMap((label, i) => {

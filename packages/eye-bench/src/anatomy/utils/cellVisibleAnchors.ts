@@ -10,12 +10,13 @@ import { EYE_CENTRE_MM } from '../../data/eyeBench.constants';
 import { CELL_LABEL_MIN_SPAN_CSS_PX, CELL_PARTS_MIN_SPAN_CSS_PX } from '../data/anatomy.constants';
 import { CELL_LABELS } from '../data/cellLabels.constant';
 import { isCellAnchorShown } from './isCellAnchorShown';
+import { projectToPx } from './projectToPx';
 import { visibleAnchorsOf } from './visibleAnchorsOf';
 
 /**
  * Per row of CELL_LABELS, its anchors in sight this frame (`isCellAnchorShown`), none before its
  * set has loaded, while the camera is under the eye's pigment epithelium, or for a cell's part
- * while that cell's body spans less than CELL_PARTS_MIN_SPAN_CSS_PX. Everything is in the
+ * while that cell's body is out of the frame or spans less than CELL_PARTS_MIN_SPAN_CSS_PX. Everything is in the
  * file's µm and projected by the very clip matrix its renderer draws with, so the dots sit on the
  * cells to the f32 rounding of that matrix (folded in f64, `cellClipFromEye`), not of the eye's.
  */
@@ -43,18 +44,31 @@ export function cellVisibleAnchors(
   };
   const view = { viewProj: cells.clipFromCell, cameraPosMm: cameraUm };
   const bodyRadiusPerUm = (CELL_PARTS_MIN_SPAN_CSS_PX * canvas.pxScale) / (2 * focalPx);
+  const { freePx } = canvas;
   return set.anchors.map((anchors, i) => {
     const body = set.bodies[i];
-    const far =
-      body != null &&
-      body.radius <
-        bodyRadiusPerUm *
-          Math.hypot(
-            body.centre[0] - cameraUm[0],
-            body.centre[1] - cameraUm[1],
-            body.centre[2] - cameraUm[2],
-          );
-    return far
+    let waits = false;
+    if (body != null) {
+      const { centre, radius } = body;
+      const dist = Math.hypot(
+        centre[0] - cameraUm[0],
+        centre[1] - cameraUm[1],
+        centre[2] - cameraUm[2],
+      );
+      // With the body out of the frame, the cell's own label lands on the very part a part label
+      // would name (the cone's on its pedicle), so the parts wait for the body too.
+      const px =
+        dist > radius ? projectToPx(cells.clipFromCell, centre, canvas.width, canvas.height) : null;
+      const inFrame =
+        dist <= radius ||
+        (px !== null &&
+          px[0] >= freePx.x0 &&
+          px[0] <= freePx.x1 &&
+          px[1] >= freePx.y0 &&
+          px[1] <= freePx.y1);
+      waits = !inFrame || radius < bodyRadiusPerUm * dist;
+    }
+    return waits
       ? []
       : visibleAnchorsOf(anchors, view, canvas, (anchor) => isCellAnchorShown(anchor, sight));
   });
