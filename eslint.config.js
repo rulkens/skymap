@@ -16,7 +16,7 @@
 // filename === export name) live in tests/conventions/ as structural tests —
 // a per-file AST linter is the wrong shape for file-level facts.
 //
-// Scope is `src`, `tools`, `packages/shared/src` and `packages/mcpm-workbench`; tests are excluded
+// Scope is `src`, `tools`, `packages/shared/src`, `packages/mcpm-workbench` and `packages/eye-bench`; tests are excluded
 // because the hooks rules false-positive on `useX()` test helpers. The two trees have separate
 // tsconfigs, so each gets its own parser block.
 
@@ -69,8 +69,12 @@ export default tseslint.config(
   // Build pipeline + dev sub-apps → tsconfig.tools.json (not auto-discovered,
   // since the nearest tsconfig.json up-tree excludes tools/).
   {
-    files: ['tools/**/*.{ts,tsx}', 'packages/mcpm-workbench/**/*.{ts,tsx}'],
-    ignores: ['packages/mcpm-workbench/tests/**'],
+    files: [
+      'tools/**/*.{ts,tsx}',
+      'packages/mcpm-workbench/**/*.{ts,tsx}',
+      'packages/eye-bench/**/*.{ts,tsx}',
+    ],
+    ignores: ['packages/mcpm-workbench/tests/**', 'packages/eye-bench/tests/**'],
     plugins,
     languageOptions: {
       parser: tseslint.parser,

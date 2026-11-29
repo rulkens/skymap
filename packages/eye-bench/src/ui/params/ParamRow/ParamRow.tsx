@@ -1,5 +1,5 @@
 /** ParamRow — one table row on the panel grid: its control, then its ⓘ when the row has prose. */
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import ParamControl, { type ParamControlProps } from '../ParamControl/ParamControl';
 import ParamInfo from '../ParamInfo/ParamInfo';
 import styles from './ParamRow.module.css';
@@ -16,4 +16,4 @@ function ParamRow(props: ParamRowProps): ReactNode {
   );
 }
 
-export default ParamRow;
+export default memo(ParamRow);

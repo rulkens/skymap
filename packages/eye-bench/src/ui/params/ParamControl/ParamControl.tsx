@@ -1,6 +1,6 @@
 /** ParamControl — the one place a table row's kind picks its control, laid on the panel grid by
  * ParamRow, or alone in a fold's header (`inHeader`, a toggle's pill and swatch). */
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import type { EyeParam } from '../../../../@types/params/EyeParam';
 import type { ActionParam } from '../../../../@types/params/ActionParam';
 import type { ParamId } from '../../../../@types/params/ParamId';
@@ -15,7 +15,10 @@ import ValueParamRow from '../ValueParamRow/ValueParamRow';
 
 export type ParamControlProps = {
   readonly param: EyeParam;
-  readonly values: ParamValues;
+  /** This row's own value, so a slider drag re-renders only its row. */
+  readonly value: ParamValues[ParamId];
+  /** The value of the colour row a toggle names, for its swatch. */
+  readonly colourValue?: ParamValues[ParamId];
   readonly onChange: (id: ParamId, value: number | boolean | string) => void;
   readonly onAction: (param: ActionParam) => void;
   /** A toggle under an off parent: greyed and inert, its value kept. */
@@ -25,7 +28,8 @@ export type ParamControlProps = {
 
 function ParamControl({
   param,
-  values,
+  value,
+  colourValue,
   onChange,
   onAction,
   disabled,
@@ -36,18 +40,14 @@ function ParamControl({
   switch (param.kind) {
     case 'slider':
       return (
-        <SliderParamRow
-          param={param}
-          value={values[id] as number}
-          onChange={(v) => onChange(id, v)}
-        />
+        <SliderParamRow param={param} value={value as number} onChange={(v) => onChange(id, v)} />
       );
     case 'toggle': {
       const colour = param.colour === undefined ? null : paramOf(param.colour as ParamId);
       return (
         <ToggleParamRow
           param={param}
-          on={values[id] === true}
+          on={value === true}
           onChange={(on) => onChange(id, on)}
           disabled={disabled}
           inHeader={inHeader}
@@ -55,7 +55,7 @@ function ParamControl({
             colour?.kind === 'colour' && (
               <ColourSwatch
                 label={colour.label}
-                value={values[colour.id as ParamId] as string}
+                value={colourValue as string}
                 defaultValue={colour.default}
                 onChange={(hex) => onChange(colour.id as ParamId, hex)}
                 disabled={disabled}
@@ -69,12 +69,12 @@ function ParamControl({
       return (
         <ChoiceParamRow
           param={param}
-          value={values[id] as string}
+          value={value as string}
           onChange={(choice) => onChange(id, choice)}
         />
       );
     case 'value':
-      return <ValueParamRow param={param} value={values[id] as number | null} />;
+      return <ValueParamRow param={param} value={value as number | null} />;
     case 'action':
       return <ActionParamRow param={param} onRun={() => onAction(param)} />;
     case 'colour':
@@ -83,4 +83,4 @@ function ParamControl({
   }
 }
 
-export default ParamControl;
+export default memo(ParamControl);

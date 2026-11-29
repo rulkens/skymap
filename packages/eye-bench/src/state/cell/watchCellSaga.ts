@@ -3,7 +3,7 @@
  * Cells row, by the link or the panel) fetches it and builds its renderer into
  * `resources.cells`, its labels' anchors and sight-line trees into the label host. A checkout
  * without the local-only file ends `missing`, which the page says; anything else that fails ends
- * `error`. One watcher per file, never retried: a new bake is picked
+ * `error` (the chromatin and neighbour loads fail only to a console warning). One watcher per file, never retried: a new bake is picked
  * up by a reload. Once built, a renderer waits for the Chromatin row to fetch the chromatin cube,
  * and for the Neighbours row to fetch its neighbour cells.
  */
@@ -82,14 +82,19 @@ function* fillWithChromatin(renderer: CellRenderer) {
   while (!(yield* select((s: RootState) => s.params.values.chromatin === true))) {
     yield* take(setParam);
   }
-  const bytes = yield* call(fetchCellGlb, CHROMATIN_CUBE_PATH);
-  if (bytes === null) {
-    console.warn(
-      `eye bench: no ${CHROMATIN_CUBE_PATH}; bake it with ${CHROMATIN_CUBE_BAKE_SCRIPT}`,
-    );
-    return;
+  try {
+    const bytes = yield* call(fetchCellGlb, CHROMATIN_CUBE_PATH);
+    if (bytes === null) {
+      console.warn(
+        `eye bench: no ${CHROMATIN_CUBE_PATH}; bake it with ${CHROMATIN_CUBE_BAKE_SCRIPT}`,
+      );
+      return;
+    }
+    renderer.setChromatin(parseChromatinCube(bytes));
+  } catch (error) {
+    // The cell drew fine, so its status stays `ready`; only the nucleus fill is absent.
+    console.warn('eye bench: the chromatin cube did not load', error);
   }
-  renderer.setChromatin(parseChromatinCube(bytes));
 }
 
 const neighboursOn = (s: RootState): boolean => s.params.values.neighbours === true;
@@ -98,12 +103,17 @@ const neighboursOn = (s: RootState): boolean => s.params.values.neighbours === t
  * a checkout without the local-only file only says so in the console. */
 function* addNeighbours(renderer: CellRenderer) {
   while (!(yield* select(neighboursOn))) yield* take(setParam);
-  const bytes = yield* call(fetchCellGlb, NEIGHBOURS_GLB_PATH);
-  if (bytes === null) {
-    console.warn(`eye bench: no ${NEIGHBOURS_GLB_PATH}; bake it with ${NEIGHBOURS_BAKE_SCRIPT}`);
-    return;
+  try {
+    const bytes = yield* call(fetchCellGlb, NEIGHBOURS_GLB_PATH);
+    if (bytes === null) {
+      console.warn(`eye bench: no ${NEIGHBOURS_GLB_PATH}; bake it with ${NEIGHBOURS_BAKE_SCRIPT}`);
+      return;
+    }
+    renderer.setNeighbours(parseCellGlb(bytes, NEIGHBOUR_PARTS), NEIGHBOUR_PARTS);
+  } catch (error) {
+    // The cell drew fine, so its status stays `ready`; only the neighbours are absent.
+    console.warn('eye bench: the neighbour cells did not load', error);
   }
-  renderer.setNeighbours(parseCellGlb(bytes, NEIGHBOUR_PARTS), NEIGHBOUR_PARTS);
 }
 
 export function* watchCellSaga() {

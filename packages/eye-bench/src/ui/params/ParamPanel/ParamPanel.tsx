@@ -66,7 +66,11 @@ function ParamPanel({
     if (isGroupReset(param) || isSectionHeaderChoice(param)) return null;
     const props = {
       param,
-      values,
+      value: values[param.id as ParamId],
+      colourValue:
+        param.kind === 'toggle' && param.colour !== undefined
+          ? values[param.colour as ParamId]
+          : undefined,
       onChange,
       onAction,
       disabled: isUnderOffRow(param, shown, values),

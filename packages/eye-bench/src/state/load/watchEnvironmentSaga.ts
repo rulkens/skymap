@@ -4,12 +4,11 @@
  * renderer, which uploads it and frees the one before. The link's first choice is loaded by
  * watchLoadSaga, so the shot hook's `ready` waits for it.
  */
-import { call, getContext, put, select, takeLatest } from 'typed-redux-saga';
+import { call, getContext, select, takeLatest } from 'typed-redux-saga';
 import type { EyeBenchSagaContext } from '../../../@types/store/EyeBenchSagaContext';
 import type { RootState } from '../../../@types/store/RootState';
 import { loadBenchEnvironment } from '../../render/loadBenchEnvironment';
 import { setParam } from '../params/paramsSlice';
-import { loadFailed } from './loadSlice';
 
 export function* watchEnvironmentSaga() {
   const resources = yield* getContext<EyeBenchSagaContext['resources']>('resources');
@@ -21,9 +20,9 @@ export function* watchEnvironmentSaga() {
       try {
         resources.environment = yield* call(loadBenchEnvironment, String(choice));
       } catch (error) {
-        console.error(error);
+        // The eye still draws, under the analytic light; a failed light is not a failed load.
+        console.error('eye bench: the light did not load, drawing with the analytic one', error);
         resources.environment = null;
-        yield* put(loadFailed(error instanceof Error ? error.message : String(error)));
       }
     },
   );
