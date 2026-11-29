@@ -14,7 +14,7 @@ export function cellFlagsOf(
 ): CellDrawFlags {
   return {
     parts: Object.fromEntries(
-      parts.map((part) => [part.id, isModelPartDrawn(values, part.id as ModelPartId)]),
+      parts.map((part) => [part.id, isModelPartDrawn(values, part.row as ModelPartId)]),
     ),
     colours: Object.fromEntries(
       CELL_COLOURS.map(({ id }) => [id, values[id] as `#${string}`]),

@@ -4,7 +4,7 @@ import type { CellRoleMesh } from '../../../@types/anatomy/CellRoleMesh';
 import type { CellAssetId } from '../../../@types/cell/CellAssetId';
 import type { CellGeometry } from '../../../@types/cell/CellGeometry';
 import type { BoundingSphere } from '../../../@types/mesh/BoundingSphere';
-import type { ModelPartId } from '../../../@types/model/ModelPartId';
+import type { CellMeshId } from '../../../@types/cell/CellMeshId';
 import { CELL_ASSETS } from '../../cell/data/cellAssets.constant';
 import { EYE_CENTRE_MM } from '../../data/eyeBench.constants';
 import { buildTriangleBvh } from '../../utils/mesh/buildTriangleBvh';
@@ -30,7 +30,7 @@ export function buildCellLabelSet(geometry: CellGeometry, asset: CellAssetId): C
     }
     return part;
   };
-  const sphereOf = (body: readonly ModelPartId[]): BoundingSphere | null => {
+  const sphereOf = (body: readonly CellMeshId[]): BoundingSphere | null => {
     const found = body.flatMap((part) => meshOf(part) ?? []);
     return found.length === 0
       ? null

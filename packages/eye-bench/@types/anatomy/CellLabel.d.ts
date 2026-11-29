@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/src/@types/math/Vec3';
-import type { ModelPartId } from '../model/ModelPartId';
+import type { CellMeshId } from '../cell/CellMeshId';
 import type { CellAnchor } from './CellAnchor';
 import type { CellMeshOf } from './CellMeshOf';
 
@@ -17,5 +17,5 @@ export type CellLabel = {
   ) => readonly CellAnchor[];
   /** For a part of a cell, the parts that make that cell's body: the part is named only once the
    * body spans CELL_PARTS_MIN_SPAN_CSS_PX, so from afar the cells' names stand alone. */
-  readonly bodyOf?: readonly ModelPartId[];
+  readonly bodyOf?: readonly CellMeshId[];
 };

@@ -13,7 +13,7 @@ export type ModelPart = {
   readonly urlKey: string;
   readonly default: boolean;
   /** The palette colour whose swatch the row carries; a cell mesh under it without its own is
-   * drawn in it (the five cone parts in the Cone's). */
+   * drawn in it (the Cone's five meshes). */
   readonly colour?: CellColourId;
   readonly title?: string;
   /** Its fold starts closed; folds start open otherwise. */
@@ -21,5 +21,5 @@ export type ModelPart = {
   /** The eye renderer's sub-layer it switches. */
   readonly subLayer?: EyeSubLayerId;
   /** How it is drawn where a cell file holds it (`CellAsset.nodes`). */
-  readonly cell?: Omit<CellPart, 'id' | 'node' | 'colour'>;
+  readonly cell?: Omit<CellPart, 'id' | 'row' | 'node' | 'colour'>;
 };

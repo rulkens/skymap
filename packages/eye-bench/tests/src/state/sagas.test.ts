@@ -47,7 +47,7 @@ describe('watchLoadSaga', () => {
   it('reports a failed load as the page error instead of throwing', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     loadEyeBenchGpu.mockRejectedValue(new Error('eye bench: model is missing'));
-    const store = createEyeBenchStore(resources({}));
+    const store = createEyeBenchStore(resources({}), initialAppState('?cells=0'));
     store.dispatch(viewportMounted());
     await vi.waitFor(() => expect(store.getState().load.status).toBe('error'));
     expect(store.getState().load.error).toBe('eye bench: model is missing');
@@ -126,11 +126,11 @@ describe('watchCellSaga', () => {
     expect(bag.cells.chain).toBeNull();
   });
 
-  it('fetches nothing while the eye is shown without its cells', async () => {
+  it('fetches nothing while the eye is shown with its cells off', async () => {
     loadEyeBenchGpu.mockResolvedValue({ device: {} });
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
-    const store = createEyeBenchStore(resources({}));
+    const store = createEyeBenchStore(resources({}), initialAppState('?cells=0'));
     store.dispatch(viewportMounted());
     await vi.waitFor(() => expect(store.getState().load.status).toBe('ready'));
     expect(fetch).not.toHaveBeenCalled();

@@ -30,21 +30,28 @@ describe('MODEL_PARTS', () => {
   });
 
   it('draws a part only while every row above it is on, and keeps its own value', () => {
-    const values = parseParamsUrl('cells=1&cone=0');
-    expect(isModelPartDrawn(values, 'pedicle')).toBe(false);
-    expect(values.pedicle).toBe(true);
-    expect(cellFlagsOf(values, CELL_ASSETS.chain.parts, NO_CUT).parts.pedicle).toBe(false);
-    values.cone = true;
-    expect(cellFlagsOf(values, CELL_ASSETS.chain.parts, NO_CUT).parts.pedicle).toBe(true);
+    const values = parseParamsUrl('cells=1&ganglion=0');
+    expect(isModelPartDrawn(values, 'membrane')).toBe(false);
+    expect(values.membrane).toBe(true);
     values.retina = false;
-    expect(isModelPartDrawn(values, 'pedicle')).toBe(false);
+    expect(isModelPartDrawn(values, 'bipolar')).toBe(false);
     expect(subLayerFlagsOf(values).subLayers.retina).toBe(false);
     expect(subLayerFlagsOf(defaultParamValues()).subLayers.retina).toBe(true);
   });
 
+  it('switches the cone’s five meshes with its one row, each keeping its own look', () => {
+    const flags = (link: string) =>
+      cellFlagsOf(parseParamsUrl(link), CELL_ASSETS.chain.parts, NO_CUT).parts;
+    const cone = ['pedicle', 'coneFibre', 'coneBody', 'innerSegment', 'outerSegment'];
+    for (const id of cone) expect(flags('cone=0')[id], id).toBe(false);
+    for (const id of cone) expect(flags('cone=1')[id], id).toBe(true);
+    const looks = CELL_ASSETS.chain.parts.filter((part) => cone.includes(part.id));
+    expect(looks.map((part) => part.synapses === true)).toEqual([true, false, false, false, false]);
+  });
+
   it('gates the cell scene from under its root, and draws nothing outside it there', () => {
     const values = parseParamsUrl('scene=cell&ganglion=0&nucleus=0');
-    expect(values.cells).toBe(false);
+    expect(values.cells).toBe(true);
     expect(isModelPartDrawn(values, 'membrane')).toBe(true);
     expect(isModelPartDrawn(values, 'nucleolus')).toBe(false);
     expect(isModelPartDrawn(values, 'eyeball')).toBe(false);

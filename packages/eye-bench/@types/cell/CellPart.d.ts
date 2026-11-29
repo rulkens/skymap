@@ -5,8 +5,10 @@ import type { CellTone } from './CellTone';
 /** One part of a baked cell file as its renderer draws it (`cellPartsOf`): its part tree row, its
  * GLB node and its look. */
 export type CellPart = {
-  /** Its row's id in the part tree (`MODEL_PARTS`), which keys its draw flag. */
+  /** The mesh's id, which keys its draw flag and its geometry. */
   readonly id: string;
+  /** The part tree row (`MODEL_PARTS`) that switches it: its own id, or the Cone's for a cone mesh. */
+  readonly row: string;
   /** The node the bake script writes it under; a part whose node is missing is not drawn. */
   readonly node: string;
   /** The palette colour it is drawn in (`CELL_COLOURS`). */

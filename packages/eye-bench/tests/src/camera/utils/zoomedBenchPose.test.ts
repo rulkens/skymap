@@ -22,7 +22,7 @@ const wheelOut = (state: ParamsSlice) => cameraSteps(state, () => zoomBy(1 / NOT
 
 describe('the wheel between the whole eye and the fovea', () => {
   it('goes in from the default view onto the way in to the nucleus and back out, one path at one rate', () => {
-    const way = wheelIn(open(''));
+    const way = wheelIn(open('?cells=0'));
     expect(atStandoff(way.state)).toBe(true);
     const back = wheelOut(way.state);
     // The way in runs parallel to the optical axis through the nucleus, 0.5 mm off it.
@@ -53,7 +53,7 @@ describe('the wheel between the whole eye and the fovea', () => {
     expect(way.steps.find((step) => step.arm === 'site')!.rangeMm).toBeLessThan(12);
     expect(back.steps.find((step) => step.arm === 'body')!.rangeMm).toBeGreaterThan(13);
     // Back on the default view but for the distance the last notch left: no roll, no target.
-    expect(paramsSearch(back.state.values)).toMatch(/^dist=6\d(\.\d\d?)?$/);
+    expect(paramsSearch(back.state.values)).toMatch(/^cells=0&dist=6\d(\.\d\d?)?$/);
   });
 
   it('turns a view wheeled out of the fovea onto the default view’s aim by its distance', () => {
@@ -72,7 +72,7 @@ describe('the wheel between the whole eye and the fovea', () => {
   it.each(['?yaw=8&pitch=4', '?yaw=-12&dist=25', '?yaw=5&pitch=-9&dist=140'])(
     'lines an aimed view (%s) up with the pupil on the way in, a little per notch',
     (search) => {
-      const { state, steps } = wheelIn(open(search));
+      const { state, steps } = wheelIn(open(`${search}&cells=0`));
       expect(atStandoff(state)).toBe(true);
       for (const step of steps.slice(0, -1)) {
         expect(-step.zoom).toBeGreaterThan(0.7 * STEP);

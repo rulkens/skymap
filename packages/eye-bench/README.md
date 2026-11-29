@@ -42,10 +42,10 @@ shell, RTK slices, sagas, props-only components under `containers/`.
   app's bloom, `src/services/gpu/passes/encodeBloom.ts`, on the HDR scene before the tone map with
   the app's defaults: `bloom=0|1`, `bloomstr`, `bloomthr`).
 - The Model section is one part tree, `src/model/data/modelParts.constant.ts`: Eyeball, Muscles, Iris, Lens, Ciliary
-  body, then Retina with its Surface, Layers (OCT) and Cells; under Cells the Cone (Pedicle, Fibre, Cell body, Inner and
-  Outer segment), the Bipolar cell, the Ganglion cell (Membrane, "Dendrites, axon", Mitochondria, Dense bodies, and the
+  body, then Retina with its Surface, Layers (OCT) and Cells; under Cells the Cone,
+  the Bipolar cell, the Ganglion cell (Membrane, "Dendrites, axon", Mitochondria, Dense bodies, and the
   Nucleus: Envelope, Nucleolus, Chromatin) and Neighbours. Each row is a toggle whose link key is its id in lower case
-  (`eyeball=0`, `retinalayers=1`, `cells=1`, `pedicle=0`, `densebodies=0`); a row with rows under it is a fold with its
+  (`eyeball=0`, `retinalayers=1`, `cells=0`, `densebodies=0`); a row with rows under it is a fold with its
   pill in the header, and while it is off nothing under it draws and its rows are greyed, keeping their own values. The
   sidebar, the link, the eye's sub-layer switches, which cell file loads, each cell mesh, the chromatin, the neighbours,
   the cell labels and the Ganglion cell site all read it. The cell scene shows the ganglion's subtree
@@ -76,11 +76,11 @@ synced, and a checkout without it shows "Cell data not present" in the view. Not
   close), the scale bar in real metres, the Cut position labelled µm. The scene has no sites, so no band hand-over and no fly-to.
 - Parts and toggles: the ganglion's subtree of the part tree, the same rows and keys as in the eye (`membrane`, `dendrites`,
   `mitochondria`, `densebodies`, `nucleus`, `envelope`, `nucleolus`, `chromatin`). A cell file names only which GLB node holds
-  which row (`CELL_ASSETS`); a part's look is on its row. Rows of the eye alone hide here, and a section left empty goes.
+  which row or mesh (`CELL_ASSETS`); a part's look is on its row (the cone's five meshes, `CONE_MESHES`). Rows of the eye alone hide here, and a section left empty goes.
 - Colours (`src/cell/data/cellColours.constant.ts`, the "tissue" palette): a swatch before a part's pill opens the system colour
   picker and recolours the part live; the reset beside it returns the default. One colour per row of that table, shared by the cell
   scene, the chain and the neighbours' ghosts; a cell mesh without its own takes its nearest parent row's, so the five cone parts
-  share the Cone row's swatch. Link keys, hex without `#`, written only off the default: `membranecol`, `dendritescol`,
+  share the Cone row's swatch and toggle. Link keys, hex without `#`, written only off the default: `membranecol`, `dendritescol`,
   `envelopecol`, `nucleoluscol`, `mitochondriacol`, `densebodiescol`, `bipolarcol`, `conecol`, `chromatincol`
   (`mitochondriacol=3FA0E0`). The cell renderer reads
   each colour from a uniform slot it rewrites only on a change; the chromatin rebuilds its two pipelines.
@@ -125,7 +125,7 @@ Both scenes, no switch: what a part gets is a row field in its part table (`tone
 
 ## Cells in the eye
 
-The Model section's `Cells` row (`cells=1`, under Retina, off by default) draws `public/data/eye/cells/ganglion-chain.glb`
+The Model section's `Cells` row (`cells=0` turns it off, under Retina, on by default) draws `public/data/eye/cells/ganglion-chain.glb`
 (`scripts/bakeGanglionChain.py`, local only like the cell: HFseg1 has no licence) in the eye scene: one cone, the bipolar cell
 it feeds and the ganglion cell that one feeds, at true size, the ganglion nucleus 0.5 mm from the fovea and 67 µm under the inner
 surface. Its rows are the part tree's Cone, Bipolar cell, Ganglion cell and Neighbours; the cone's fibre, cell body and
@@ -138,7 +138,7 @@ segments are not in the EM data and the bake models them (their ⓘ says so). Of
   depth buffer as the eye. The near plane comes to half the turntable's range (`siteNearCapMm`), 15 µm at the 30 µm standoff;
   nearer, inside the cell, as the square of the range (17 nm at 1 µm), so the chromatin round the camera is not cut away.
 - Camera: the `ganglion` site (`site=ganglion&range=<mm>`, to 0.01 nm in the link) is the Cells layer's: it takes the camera
-  only while `cells=1`. The Camera section's "Ganglion cell" turns Cells on and flies in by the fovea's pupil (the site's `via`).
+  only while Cells is on. The Camera section's "Ganglion cell" turns Cells on and flies in by the fovea's pupil (the site's `via`).
   It is the fovea turntable's next rung, about the same nucleus: wheeling in, it takes over at 0.8 mm. Its orbit is free, under
   the retina and over the top (`elev` from -180 to 180); wheeling out, from 0.42 mm it lifts the camera up over the cell, which
   hands it back to the fovea at 1.6 mm. The wheel goes on into the nucleus to 20 nm (`range=0.00002`), the cell scene's closest
@@ -155,9 +155,9 @@ segments are not in the EM data and the bake models them (their ⓘ says so). Of
 - Fade-in: the chain comes in over `CELLS_FADE_BAND_MM` (the app's `FadeBand`, read by its `fadeBand`), none at the fovea's 2.8 mm arrival, whole
   by 2 mm from the nucleus (`chainRevealOf`); the window's reaches grow with it, so the cells are revealed by the opening, not
   blended. At 0 the chain, its window, neighbours, chromatin and labels are skipped: the frame is Cells off's, pixel for pixel.
-- Neighbours (`neighbours=1`, under Cells, off by default): four more chains from the same data, two toward the
+- Neighbours (`neighbours=0` turns it off, under Cells, on by default): four more chains from the same data, two toward the
   pit and two away along the radial axis, so the chain is the middle of five (`public/data/eye/cells/ganglion-neighbours.glb`,
-  `scripts/bakeChainNeighbours.py`, ~69k triangles with their modelled cones, outlines only, fetched the first time the row is on). Drawn as rim-only
+  `scripts/bakeChainNeighbours.py`, ~69k triangles with their modelled cones, outlines only, fetched once the chain is built while the row is on). Drawn as rim-only
   ghosts (`shaders/eyeBench/cell/ghostFragment.wesl`: clear head-on, outlined at the silhouette, no reflection) in the chain's
   colour for each cell type (`NEIGHBOUR_PARTS` reads the chain's parts), six blended draws before the chain's own films. They lie
   within ~47 µm of the chain's path, inside the window, so it needs no change.

@@ -1,14 +1,5 @@
 import type { ModelPart } from '../../../@types/model/ModelPart';
 
-const MODELLED =
-  'Modelled, not traced: the EM data holds only this cone’s foot. Its fibre, body and segments are simple shapes of a typical foveal cone’s size, set on the drawn retina layers.';
-const CONE = { parent: 'cone', default: true, cell: { look: 'tissue', tone: 'drift' } } as const;
-const MODELLED_CONE = {
-  ...CONE,
-  title: MODELLED,
-  cell: { ...CONE.cell, modelled: true },
-} as const;
-
 /**
  * MODEL_PARTS — the Model section's part tree, parents before their children: every row is a
  * toggle and a link key (its id in lower case), and a row off hides everything under it. The
@@ -41,13 +32,13 @@ export const MODEL_PARTS = [
     title:
       'The OCT scan’s layers round the fovea. They show anyway once the camera is inside the eye; this forces them on from outside, for a cut.',
   },
-  // The cone to ganglion chain in the eye (CELL_ASSETS.chain), off to start.
+  // The cone to ganglion chain in the eye (CELL_ASSETS.chain).
   {
     id: 'cells',
     label: 'Cells',
     parent: 'retina',
     urlKey: 'cells',
-    default: false,
+    default: true,
     folded: true,
     title:
       'One cone, the bipolar cell it feeds and the ganglion cell that feeds on, at true size and place 0.5 mm from the fovea (EM data, HFseg1). They lie inside the retina: a cut shows them.',
@@ -59,19 +50,9 @@ export const MODEL_PARTS = [
     urlKey: 'cone',
     default: true,
     colour: 'coneColour',
-    folded: true,
+    title:
+      'Modelled, not traced, past its foot: the EM data holds only this cone’s pedicle. Its fibre, body and segments are simple shapes of a typical foveal cone’s size, set on the drawn retina layers.',
   },
-  {
-    ...CONE,
-    id: 'pedicle',
-    label: 'Pedicle',
-    urlKey: 'pedicle',
-    cell: { ...CONE.cell, synapses: true },
-  },
-  { ...MODELLED_CONE, id: 'coneFibre', label: 'Fibre', urlKey: 'conefibre' },
-  { ...MODELLED_CONE, id: 'coneBody', label: 'Cell body', urlKey: 'conebody' },
-  { ...MODELLED_CONE, id: 'innerSegment', label: 'Inner segment', urlKey: 'innersegment' },
-  { ...MODELLED_CONE, id: 'outerSegment', label: 'Outer segment', urlKey: 'outersegment' },
   {
     id: 'bipolar',
     label: 'Bipolar cell',
@@ -149,13 +130,13 @@ export const MODEL_PARTS = [
     title:
       'Fills the nucleus with DNA wound on nucleosomes, a generated 1 µm cube repeated in turned copies. Close up each nucleosome shows; farther out fewer, larger beads stand in. The nuclear envelope turns clear to show it.',
   },
-  // Four more chains beside it, faint (`setNeighbours`); off to start, so nothing more is fetched.
+  // Four more chains beside it, faint (`setNeighbours`).
   {
     id: 'neighbours',
     label: 'Neighbours',
     parent: 'cells',
     urlKey: 'neighbours',
-    default: false,
+    default: true,
     title:
       'Four more chains from the same EM data, two toward the fovea and two away, drawn faint so this one stands out in the middle. Only their cone feet are in the data.',
   },

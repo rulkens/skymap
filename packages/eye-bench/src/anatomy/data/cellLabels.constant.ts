@@ -1,7 +1,7 @@
 import type { CellAnchor } from '../../../@types/anatomy/CellAnchor';
 import type { CellItem } from '../../../@types/anatomy/CellItem';
 import type { CellLabel } from '../../../@types/anatomy/CellLabel';
-import type { ModelPartId } from '../../../@types/model/ModelPartId';
+import type { CellMeshId } from '../../../@types/cell/CellMeshId';
 import type { CellMeshOf as MeshOf } from '../../../@types/anatomy/CellMeshOf';
 import type { CellRoleMesh } from '../../../@types/anatomy/CellRoleMesh';
 import { boundingSphereOf } from '../utils/boundingSphereOf';
@@ -23,14 +23,14 @@ const allOf = (part: CellRoleMesh): CellItem => ({ part, vertices: pieceVertices
 
 /** Each cell's body, which its parts' labels wait on: the ganglion's soma, the bipolar cell
  * whole (its mesh is one piece), and the cone proper without its long fibre and foot. */
-const GANGLION: readonly ModelPartId[] = ['membrane'];
-const BIPOLAR: readonly ModelPartId[] = ['bipolar'];
-const CONE: readonly ModelPartId[] = ['coneBody', 'innerSegment', 'outerSegment'];
-const CONE_PARTS: readonly ModelPartId[] = ['pedicle', 'coneFibre', ...CONE];
+const GANGLION: readonly CellMeshId[] = ['membrane'];
+const BIPOLAR: readonly CellMeshId[] = ['bipolar'];
+const CONE: readonly CellMeshId[] = ['coneBody', 'innerSegment', 'outerSegment'];
+const CONE_PARTS: readonly CellMeshId[] = ['pedicle', 'coneFibre', ...CONE];
 
 /** A whole part, or several as one thing (the cone). */
 const whole =
-  (...roles: ModelPartId[]) =>
+  (...roles: CellMeshId[]) =>
   (meshOf: MeshOf): CellAnchor[] =>
     extremeAnchorsOf(roles.flatMap((role) => meshOf(role) ?? []).map(allOf));
 

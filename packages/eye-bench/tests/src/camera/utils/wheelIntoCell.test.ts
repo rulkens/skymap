@@ -21,7 +21,7 @@ const open = (search: string): ParamsSlice => initialAppState(search).params as 
 describe('the cell rung', () => {
   it('takes the camera from the fovea’s turntable as it wheels in, without a jump', () => {
     const { state, steps } = cameraSteps(
-      open('?cells=1&site=fovea&heading=60&elev=70&range=2.8'),
+      open('?site=fovea&heading=60&elev=70&range=2.8'),
       () => zoomBy(NOTCH),
       (s) => s.values.siteId === 'ganglion' && (s.values.rangeMm as number) < 0.0301,
     );
@@ -38,7 +38,7 @@ describe('the cell rung', () => {
   });
 
   it('orbits under the retina and on over the top, a little per drag, its link kept', () => {
-    let state = open('?cells=1&site=ganglion&heading=30&elev=10&range=0.1');
+    let state = open('?site=ganglion&heading=30&elev=10&range=0.1');
     const seen: number[] = [];
     const { steps } = cameraSteps(
       state,
@@ -57,7 +57,7 @@ describe('the cell rung', () => {
       expect(Math.abs(step.zoom)).toBeLessThan(1e-9);
     }
     for (const elev of ['-60', '135', '-150.25']) {
-      const search = `cells=1&site=ganglion&heading=30&elev=${elev}&range=0.1`;
+      const search = `site=ganglion&heading=30&elev=${elev}&range=0.1`;
       expect(paramsSearch(open(`?${search}`).values)).toBe(search);
     }
   });
@@ -86,7 +86,7 @@ describe('the cell rung', () => {
     ['beside it', 'heading=40&elev=0'],
   ])('lifts a camera %s up over it on the way out and hands it to the fovea', (_, pose) => {
     const { state, steps } = cameraSteps(
-      open(`?cells=1&site=ganglion&${pose}&range=0.1`),
+      open(`?site=ganglion&${pose}&range=0.1`),
       () => zoomBy(1 / NOTCH),
       (s) => s.values.siteId === 'fovea',
     );
@@ -107,7 +107,7 @@ describe('the cell rung inside the nucleus', () => {
 
   it('wheels from the fovea down to 20 nm at one rate, and back out the same way', () => {
     const into = cameraSteps(
-      open('?cells=1&site=fovea&heading=60&elev=70&range=2.8'),
+      open('?site=fovea&heading=60&elev=70&range=2.8'),
       () => zoomBy(NOTCH),
       (s) => (s.values.rangeMm as number) <= CLOSEST_MM,
     );
@@ -143,7 +143,7 @@ describe('the cell rung inside the nucleus', () => {
 
   it('orbits the chromatin at the angle a pixel spans, as fast at 20 nm as at 1 µm', () => {
     const turnDeg = (range: string) => {
-      const state = open(`?cells=1&site=ganglion&heading=30&elev=-40&range=${range}`);
+      const state = open(`?site=ganglion&heading=30&elev=-40&range=${range}`);
       const drag = orbitBy({ dxPx: 90, dyPx: 0, viewportPx: [1600, 900] });
       return (paramsSlice.reducer(state, drag).values.headingDeg as number) - 30;
     };
@@ -153,7 +153,7 @@ describe('the cell rung inside the nucleus', () => {
   });
 
   it('keeps a nanometre pose through the link', () => {
-    const search = 'cells=1&site=ganglion&heading=30&elev=-40&range=0.00002&pe=0.00312345';
+    const search = 'site=ganglion&heading=30&elev=-40&range=0.00002&pe=0.00312345';
     const { values } = open(`?${search}`);
     expect(values.rangeMm).toBe(CLOSEST_MM);
     expect(paramsSearch(values)).toBe(search);

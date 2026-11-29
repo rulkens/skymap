@@ -113,7 +113,7 @@ describe('a flight to the ganglion cell', () => {
 
   it('flies back out to the default view by the fovea, with the cells left on', () => {
     const { state, steps } = fly(open('?cells=1&site=ganglion&range=0.03&pe=0.2'), 'eye');
-    expect(paramsSearch(state.values)).toBe('cells=1');
+    expect(paramsSearch(state.values)).toBe('');
     for (const step of steps.filter((s) => s.rangeMm < 26 && s.rangeMm > 3)) {
       expect(step.offAxisMm).toBeLessThan(PUPIL_RADIUS_MIN_MM);
     }
@@ -121,21 +121,21 @@ describe('a flight to the ganglion cell', () => {
 
   it('flies out of the chromatin from where the camera is, with no jump', () => {
     const { state, steps } = fly(open('?cells=1&site=ganglion&elev=-40&range=0.00002'), 'eye');
-    expect(paramsSearch(state.values)).toBe('cells=1');
+    expect(paramsSearch(state.values)).toBe('');
     // It eases off from rest (a floor at 20 µm would take the first frame 7 e-folds out).
     expect(Math.abs(steps[0]!.zoom)).toBeLessThan(1e-3);
     for (const step of steps) expect(Math.abs(step.zoom)).toBeLessThan(0.25);
   });
 
   it('keeps a µm turntable pose through the link', () => {
-    const search = 'cells=1&site=ganglion&heading=30&elev=40&range=0.0315&pe=0.12';
+    const search = 'site=ganglion&heading=30&elev=40&range=0.0315&pe=0.12';
     expect(paramsSearch(open(`?${search}`).values)).toBe(search);
   });
 
   it('takes the camera only while Cells is on', () => {
     const ids = (search: string) => sitesOf(parseParamsUrl(search)).map(({ id }) => id);
-    expect(ids('')).toEqual(['fovea']);
-    expect(ids('?cells=1')).toEqual(['fovea', 'ganglion']);
+    expect(ids('')).toEqual(['fovea', 'ganglion']);
+    expect(ids('?cells=0')).toEqual(['fovea']);
     expect(ids('?scene=cell&cells=1')).toEqual([]);
   });
 });
