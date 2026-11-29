@@ -9,12 +9,15 @@ import { expect, it } from 'vitest';
 import { weslStructLayout } from '../../../helpers/wesl/weslStructLayout';
 import {
   CHROMATIN_EMPTY_KIND,
+  CHROMATIN_HAS_INCOMING,
   CHROMATIN_ITEM_WORDS,
+  CHROMATIN_LINKER_BP_SHIFT,
+  CHROMATIN_PREV_BITS,
 } from '../../../../src/layers/retinalCells/chromatin/data/chromatinCube.constants';
 import {
   CHROMATIN_CORNERS,
   CHROMATIN_ENTRY_CHUNK_BITS,
-  CHROMATIN_MESH_NM,
+  CHROMATIN_MESH_FAR_NM,
   CHROMATIN_THIN_FADE_SHARE,
   CHROMATIN_WHOLE_TILE_FIRST,
   CHROMATIN_WHOLE_TILE_ZERO,
@@ -22,8 +25,9 @@ import {
 import {
   NUCLEOSOME_CORE_RINGS,
   NUCLEOSOME_CORE_SIDES,
-  NUCLEOSOME_TUBE_RINGS,
+  NUCLEOSOME_LINKER_RINGS,
   NUCLEOSOME_TUBE_SIDES,
+  NUCLEOSOME_WRAP_RINGS,
 } from '../../../../src/layers/retinalCells/chromatin/data/nucleosomeMesh.constants';
 import { nucleosomeMeshIndices } from '../../../../src/layers/retinalCells/chromatin/utils/nucleosomeMeshIndices';
 import {
@@ -32,6 +36,7 @@ import {
   CHROMATIN_TILE_BYTES,
   CHUNK_COUNT_FLOATS,
   CLIP_FROM_TILE_FLOATS,
+  DNA_ENDS_FLOATS,
   EYE_FROM_TILE_FLOATS,
   FULL_DETAIL_NM_FLOATS,
   GROWTH_CAP_FLOATS,
@@ -74,6 +79,10 @@ it('packs a tile record and the frame uniform where the structs declare them', (
       growthCapLevels: GROWTH_CAP_FLOATS,
       seenDepthNm: SEEN_DEPTH_NM_FLOATS,
       reveal: REVEAL_FLOATS,
+      entryNm: DNA_ENDS_FLOATS,
+      entryDirection: DNA_ENDS_FLOATS + 4,
+      exitNm: DNA_ENDS_FLOATS + 8,
+      exitDirection: DNA_ENDS_FLOATS + 12,
     },
   });
 });
@@ -89,7 +98,13 @@ it('decodes draws and items with the constants the planner and the bake use', ()
     ENTRY_CHUNK_BITS: constant('ENTRY_CHUNK_BITS'),
     ITEM_WORDS: constant('ITEM_WORDS'),
     EMPTY_KIND: constant('EMPTY_KIND'),
+    HAS_INCOMING: constant('HAS_INCOMING'),
+    PREV_BITS: constant('PREV_BITS'),
+    LINKER_BP_SHIFT: constant('LINKER_BP_SHIFT'),
   }).toEqual({
+    HAS_INCOMING: CHROMATIN_HAS_INCOMING,
+    PREV_BITS: CHROMATIN_PREV_BITS,
+    LINKER_BP_SHIFT: CHROMATIN_LINKER_BP_SHIFT,
     CORNERS: CHROMATIN_CORNERS,
     WHOLE_TILE_FIRST: CHROMATIN_WHOLE_TILE_FIRST,
     WHOLE_TILE_ZERO: CHROMATIN_WHOLE_TILE_ZERO,
@@ -109,20 +124,23 @@ it('draws the nucleosome mesh over the distances and topology the CPU plans and 
   const source = read('vertex.wesl') + read('nucleosome.wesl');
   const constant = (name: string) =>
     Number(source.match(new RegExp(`const ${name}: (?:u32|f32) = ([\\d.]+)u?;`))?.[1]);
-  expect([constant('DETAIL_NEAR_NM'), constant('DETAIL_FAR_NM')]).toEqual([...CHROMATIN_MESH_NM]);
+  expect(constant('DETAIL_FAR_NM')).toBe(CHROMATIN_MESH_FAR_NM);
   expect({
-    TUBE_RINGS: constant('TUBE_RINGS'),
+    LINKER_RINGS: constant('LINKER_RINGS'),
+    WRAP_RINGS: constant('WRAP_RINGS'),
     TUBE_SIDES: constant('TUBE_SIDES'),
     CORE_RINGS: constant('CORE_RINGS'),
     CORE_SIDES: constant('CORE_SIDES'),
   }).toEqual({
-    TUBE_RINGS: NUCLEOSOME_TUBE_RINGS,
+    LINKER_RINGS: NUCLEOSOME_LINKER_RINGS,
+    WRAP_RINGS: NUCLEOSOME_WRAP_RINGS,
     TUBE_SIDES: NUCLEOSOME_TUBE_SIDES,
     CORE_RINGS: NUCLEOSOME_CORE_RINGS,
     CORE_SIDES: NUCLEOSOME_CORE_SIDES,
   });
   const vertices =
-    NUCLEOSOME_TUBE_RINGS * NUCLEOSOME_TUBE_SIDES + NUCLEOSOME_CORE_RINGS * NUCLEOSOME_CORE_SIDES;
+    (NUCLEOSOME_LINKER_RINGS + NUCLEOSOME_WRAP_RINGS) * NUCLEOSOME_TUBE_SIDES +
+    NUCLEOSOME_CORE_RINGS * NUCLEOSOME_CORE_SIDES;
   const indices = nucleosomeMeshIndices();
   expect(Math.max(...indices)).toBe(vertices - 1);
   expect(new Set(indices).size).toBe(vertices);

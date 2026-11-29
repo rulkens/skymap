@@ -15,11 +15,17 @@ struct ChromatinFrame {
   seenDepthNm: f32,
   // The approach fade, 0 to 1 (CHROMATIN_FADE_BAND_MM): every item's size kept, written per frame.
   reveal: f32,
+  // In a nucleosome's own nm frame: where the DNA enters and its running direction there, where it
+  // leaves and its direction (bakeChromatinCube.py, from the generator's 1KX5 frame).
+  entryNm: vec4<f32>,
+  entryDirection: vec4<f32>,
+  exitNm: vec4<f32>,
+  exitDirection: vec4<f32>,
 };
 
 struct ChromatinTile {
   clipFromTile: mat4x4<f32>,
-  // Into the frame the eye's light and cut are in (mm in the eye, µm in the cell scene).
+  // Into the eye's mm, the frame its light and cut are in.
   eyeFromTile: mat4x4<f32>,
   maskFromTile: mat4x4<f32>,
   cameraNm: vec4<f32>,

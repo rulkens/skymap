@@ -17,17 +17,24 @@ import package::retinalCells::chromatin::item::itemNearFraction;
 import package::retinalCells::chromatin::io::ChromatinNucleosomeOut;
 import package::retinalCells::chromatin::item::CORNERS;
 import package::retinalCells::chromatin::item::ChromatinItem;
+import package::retinalCells::chromatin::nucleosome::CORE_SIDES;
+import package::retinalCells::chromatin::nucleosome::LINKER_RINGS;
 import package::retinalCells::chromatin::nucleosome::NUCLEOSOME_REACH_NM;
-import package::retinalCells::chromatin::nucleosome::nucleosomeVertex;
-import package::retinalCells::chromatin::nucleosome::paintedDna;
+import package::retinalCells::chromatin::nucleosome::NucleosomeVertex;
+import package::retinalCells::chromatin::nucleosome::TUBE_SIDES;
+import package::retinalCells::chromatin::nucleosome::WRAP_RINGS;
+import package::retinalCells::chromatin::nucleosome::coreVertex;
+import package::retinalCells::chromatin::nucleosome::linkerVertex;
+import package::retinalCells::chromatin::nucleosome::wrapVertex;
+import package::retinalCells::chromatin::item::CHUNK_ITEMS;
 import package::retinalCells::chromatin::item::EMPTY_KIND;
 import package::retinalCells::chromatin::item::chromatinItemAt;
 import package::retinalCells::chromatin::item::chromatinLevel;
 import package::retinalCells::chromatin::item::itemCentre;
-import package::retinalCells::chromatin::item::itemHasLinker;
+import package::retinalCells::chromatin::item::itemHasIncoming;
 import package::retinalCells::chromatin::item::itemKind;
-import package::retinalCells::chromatin::item::itemLinkerEnd;
-import package::retinalCells::chromatin::item::itemLinkerStart;
+import package::retinalCells::chromatin::item::itemLinkerNm;
+import package::retinalCells::chromatin::item::itemPrev;
 import package::retinalCells::chromatin::item::itemRotation;
 import package::retinalCells::chromatin::item::quadCorner;
 import package::retinalCells::chromatin::item::rotateByQuat;
@@ -41,12 +48,13 @@ const LINKER_RADIUS_NM: f32 = 1.0;
 // Linker DNA goes once its nucleosome's bead is this far rounded to its far shape: 1.4 µm off, where
 // the haze leaves ~1 % of it (fragment.wesl `clearAt`) [A].
 const LINKER_LAST_ROUNDING: f32 = 0.5;
+// Full size up to f32 rounding (item.wesl's window ends a hair past rank 63's offset).
+const FULL_COVER: f32 = 0.99;
 const DROPPED = vec4<f32>(0.0, 0.0, 2.0, 1.0);
-// A nucleosome is drawn as its 1KX5 mesh nearer than DETAIL_NEAR_NM and turns into the painted
-// ellipsoid by DETAIL_FAR_NM (vsNucleosome), ~120 px across on a 3200 px canvas, a cost cap [A].
+// A nucleosome nearer than DETAIL_FAR_NM is drawn as its mesh with its incoming linker DNA
+// (vsNucleosome), farther as the painted ellipsoid, ~120 px across there on a 3200 px canvas [A].
 // The near draw keeps every item of its chunks: 2^6 = CHUNK_ITEMS (item.wesl).
 const NEAR_DRAW_CODE: u32 = 6u;
-const DETAIL_NEAR_NM: f32 = 150.0;
 const DETAIL_FAR_NM: f32 = 300.0;
 // The light neighbours leave an item: 1 − this × their volume fraction (near within 30 nm, far
 // within 74 nm), no darker than LIGHT_FLOOR. By eye [A].
@@ -90,8 +98,8 @@ struct PlacedItem {
   kind: u32,
   axes: vec3<f32>,
   rotation: vec4<f32>,
-  // Below 1, a nucleosome near enough for its mesh: the share of its way to the ellipsoid; from
-  // 1 to 2 how far its painted wrap has faded (fragment.wesl); 2 for a machine.
+  // 0 for a nucleosome near enough for its mesh; from 1 to 2 how far its painted wrap has faded
+  // (fragment.wesl); 2 for a machine.
   detail: f32,
   // The tile slot, the kind and the light its neighbours leave it (ChromatinBeadOut.tileKind).
   tileKind: u32,
@@ -126,7 +134,7 @@ fn placeItem(item: ChromatinItem) -> PlacedItem {
   placed.distance = distance;
   placed.axes = mix(shape, axesLike(far.xyz, sphere), level.rounding) * (level.growth * cover);
   placed.rotation = normalize(mix(own, farTurn * sign(dot(own, farTurn) + 1e-6), level.rounding));
-  placed.detail = select(2.0, smoothstep(DETAIL_NEAR_NM, DETAIL_FAR_NM, distance) + level.rounding, placed.kind == 0u);
+  placed.detail = select(2.0, select(0.0, 1.0, distance >= DETAIL_FAR_NM) + level.rounding, placed.kind == 0u);
   placed.tileKind = item.tile | (placed.kind << 16u) | (u32(round(light * 255.0)) << 24u);
   return placed;
 }
@@ -166,10 +174,21 @@ fn vsBead(
   return out;
 }
 
-// A near nucleosome as its mesh, one instance per item of the near chunks (planChromatinDraw's
-// `nearDraw`, every item of a chunk), the mesh vertex its vertex index. Between DETAIL_NEAR_NM and
-// DETAIL_FAR_NM each vertex slides onto the ellipsoid along its ray from the centre and takes the
-// painted split, so the hand-over to vsBead's ellipsoid at DETAIL_FAR_NM shows no jump.
+// Whether a nucleosome is drawn at full size (its linker DNA is drawn only between two such): kept
+// by the thinning, the seen depth, the envelope and the cut, and not round the camera. The far
+// thinning by place (rimKeep) is left out: it starts past the full-detail distance, under haze.
+fn nucleosomeShown(tile: u32, index: u32) -> bool {
+  let centre = itemCentre(index);
+  let distance = length(tiles[tile].cameraNm.xyz - centre);
+  let level = chromatinLevel(distance, index / CHUNK_ITEMS, index % CHUNK_ITEMS, 1.0);
+  return level.cover >= FULL_COVER && level.rounding < LINKER_LAST_ROUNDING &&
+    distance >= NEAR_REACH * NUCLEOSOME_REACH_NM && seenAt(tile, distance) && kept(tile, centre);
+}
+
+// A near nucleosome as one mesh with its incoming linker DNA (nucleosome.wesl), one instance per
+// item of the near chunks (planChromatinDraw's `nearDraw`, every item of a chunk), the mesh vertex
+// its vertex index. Poses come straight from the item words, so both nucleosomes of a linker build
+// its joint rings from the same numbers.
 @vertex
 fn vsNucleosome(
   @builtin(vertex_index) vertexIndex: u32,
@@ -182,21 +201,34 @@ fn vsNucleosome(
   if (!placed.shown || placed.detail >= 1.0 || placed.distance < NEAR_REACH * NUCLEOSOME_REACH_NM) {
     return out;
   }
-  let rest = frame.kinds[0].xyz;
-  let scale = placed.axes.x / rest.x;
-  let mesh = nucleosomeVertex(vertexIndex);
-  let onEllipsoid = rest * normalize(mesh.position / rest);
-  let local = mix(mesh.position, onEllipsoid, placed.detail);
-  let normal = normalize(mix(mesh.normal, normalize(onEllipsoid / (rest * rest)), placed.detail));
-  let position = placed.centre + rotateByQuat(placed.rotation, local * scale);
-  out.clip = tiles[item.tile].clipFromTile * vec4<f32>(position, 1.0);
-  out.positionNm = position;
-  out.normalNm = rotateByQuat(placed.rotation, normal);
-  out.dna = mix(mesh.dna, paintedDna(onEllipsoid / rest), placed.detail);
+  let rotation = itemRotation(item.index);
+  let linkerEnd = LINKER_RINGS * TUBE_SIDES;
+  let wrapEnd = linkerEnd + WRAP_RINGS * TUBE_SIDES;
+  var vertex: NucleosomeVertex;
+  if (vertexIndex < linkerEnd) {
+    let prev = itemPrev(item.index);
+    if (!itemHasIncoming(item.index) || !nucleosomeShown(item.tile, prev)) {
+      return out;
+    }
+    vertex = linkerVertex(itemCentre(prev), itemRotation(prev), placed.centre, rotation,
+      itemLinkerNm(item.index), vertexIndex / TUBE_SIDES, vertexIndex % TUBE_SIDES);
+  } else if (vertexIndex < wrapEnd) {
+    let onWrap = vertexIndex - linkerEnd;
+    vertex = wrapVertex(placed.centre, rotation, onWrap / TUBE_SIDES, onWrap % TUBE_SIDES);
+  } else {
+    let core = coreVertex(vertexIndex - wrapEnd);
+    vertex = NucleosomeVertex(placed.centre + rotateByQuat(rotation, core.position), rotateByQuat(rotation, core.normal), 0.0);
+  }
+  out.clip = tiles[item.tile].clipFromTile * vec4<f32>(vertex.position, 1.0);
+  out.positionNm = vertex.position;
+  out.normalNm = vertex.normal;
+  out.dna = vertex.dna;
   out.tileKind = placed.tileKind;
   return out;
 }
 
+// Linker DNA into a nucleosome past the mesh's reach, as a ribbon from the previous nucleosome's
+// exit to this one's entry; nearer, vsNucleosome draws it as tube.
 @vertex
 fn vsLinker(
   @builtin(vertex_index) vertexIndex: u32,
@@ -205,23 +237,18 @@ fn vsLinker(
   var out: ChromatinLinkerOut;
   out.clip = DROPPED;
   let item = chromatinItemAt(vertexIndex, instanceIndex);
-  if (itemKind(item.index) == EMPTY_KIND || !itemHasLinker(item.index)) {
+  if (itemKind(item.index) == EMPTY_KIND || !itemHasIncoming(item.index)) {
     return out;
   }
   let centre = itemCentre(item.index);
   let camera = tiles[item.tile].cameraNm.xyz;
-  let distance = length(camera - centre);
-  let level = chromatinLevel(distance, item.chunk, item.rank, 1.0);
-  // Linker DNA is always 2 nm across: thinning it left hair lines ending in the air. It goes whole
-  // once its nucleosome starts to shrink or round off, or is dropped round the camera (vsNucleosome).
-  let nearCamera = distance < NEAR_REACH * NUCLEOSOME_REACH_NM;
-  // 0.99: full size up to f32 rounding (item.wesl's window ends a hair past rank 63's offset).
-  if (level.cover < 0.99 || level.rounding >= LINKER_LAST_ROUNDING || nearCamera ||
-      !seenAt(item.tile, distance) || !kept(item.tile, centre)) {
+  let prev = itemPrev(item.index);
+  if (length(camera - centre) < DETAIL_FAR_NM || !nucleosomeShown(item.tile, item.index) ||
+      !nucleosomeShown(item.tile, prev)) {
     return out;
   }
-  let start = centre + itemLinkerStart(item.index);
-  let end = centre + itemLinkerEnd(item.index);
+  let start = itemCentre(prev) + rotateByQuat(itemRotation(prev), frame.exitNm.xyz);
+  let end = centre + rotateByQuat(itemRotation(item.index), frame.entryNm.xyz);
   let along = end - start;
   let toCamera = camera - 0.5 * (start + end);
   let sideways = cross(along, toCamera);

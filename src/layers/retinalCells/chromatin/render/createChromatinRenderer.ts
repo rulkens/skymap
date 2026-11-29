@@ -39,6 +39,7 @@ import {
   CHROMATIN_FRAME_BYTES,
   CHROMATIN_TILE_BYTES,
   CHUNK_COUNT_FLOATS,
+  DNA_ENDS_FLOATS,
   FULL_DETAIL_NM_FLOATS,
   GROWTH_CAP_FLOATS,
   KINDS_FLOATS,
@@ -117,6 +118,7 @@ export function createChromatinRenderer(
 
   const frameFloats = new Float32Array(CHROMATIN_FRAME_BYTES / 4);
   frameFloats.set(cube.kinds, KINDS_FLOATS);
+  frameFloats.set(cube.dnaEnds, DNA_ENDS_FLOATS);
   new Uint32Array(frameFloats.buffer)[CHUNK_COUNT_FLOATS] = cube.chunkCount;
   frameFloats[FULL_DETAIL_NM_FLOATS] = CHROMATIN_FULL_DETAIL_NM;
   frameFloats[GROWTH_CAP_FLOATS] = CHROMATIN_GROWTH_CAP_LEVELS;

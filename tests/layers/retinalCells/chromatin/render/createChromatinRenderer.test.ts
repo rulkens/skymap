@@ -17,6 +17,7 @@ const CUBE: ChromatinCube = {
   chunkItems: 64,
   chunkCount: 1,
   kinds: new Float32Array(16),
+  dnaEnds: new Float32Array(16),
   chunks: Float32Array.from([-500, -500, -500, 0.5, 500, 500, 500, 0]),
   items: new Uint32Array(64 * CHROMATIN_ITEM_WORDS),
 };

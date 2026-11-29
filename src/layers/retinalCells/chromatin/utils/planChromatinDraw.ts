@@ -11,7 +11,7 @@ import {
   CHROMATIN_CULL_MARGIN_UM,
   CHROMATIN_ENTRY_CHUNK_BITS,
   CHROMATIN_FULL_DETAIL_NM,
-  CHROMATIN_MESH_NM,
+  CHROMATIN_MESH_FAR_NM,
   CHROMATIN_SEEN_DEPTH_UM,
   CHROMATIN_THIN_FADE_SHARE,
   CHROMATIN_TILE_UM,
@@ -166,7 +166,7 @@ export function planChromatinDraw(
       if (perChunk < 1 && chunks[at + 3]! >= perChunk) continue;
       const entry = (slot << CHROMATIN_ENTRY_CHUNK_BITS) | c;
       push(chunkBuckets, nextPow2Log(perChunk), entry);
-      if (chunkNear * NM_PER_UM < CHROMATIN_MESH_NM[1]) nearEntries.push(entry);
+      if (chunkNear * NM_PER_UM < CHROMATIN_MESH_FAR_NM) nearEntries.push(entry);
       used = true;
     }
     if (used) {

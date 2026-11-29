@@ -492,10 +492,16 @@ the µm³, 37 Pol II); the chain's path, its loops and every placement are gener
 from the cube: too even and too sparse at the dense end (no 12–24 nm thick strands), cohesin only a fragment, Pol II beside the
 DNA rather than on it.
 
-Layout, little-endian (`parseChromatinCube.ts`): a 24-byte header (`'CHRM'`, version 1, cube side nm f32, items per chunk 64,
+Layout, little-endian (`parseChromatinCube.ts`): a 24-byte header (`'CHRM'`, version 3, cube side nm f32, items per chunk 64,
 chunk count, kind count 4); per kind its half extents nm (4 × f32: the nucleosome, cohesin, CTCF, Pol II; a machine's from its
-surface's principal axes); per chunk 8 × f32 (bounds min, a thinning offset in [0, 1), bounds max, 0: nm round the cube's centre,
-padded by the largest item and linker reach); then 64 items per chunk, 9 × u32 each: centre (f32 × 3, nm round the centre), kind
-(0 to 3, 255 an empty pad) with bit 8 set when it has an outgoing linker, its turn as a quaternion (snorm16 × 4, x y z w), the
-linker's two ends from the centre (f16 × 6). Items are in Morton order, 64 a chunk, each chunk shuffled (seeded), so any prefix of
-a chunk is a fair sample of it. A nucleosome keeps one outgoing linker; the 15 second ones (branches) are dropped.
+surface's principal axes); the DNA ends in a nucleosome's own frame (4 × vec4 f32: the entry point nm, the DNA's running direction
+there, the exit point, its direction; from `nuc_frame.npz`); per chunk 8 × f32 (bounds min, a thinning offset in [0, 1), bounds
+max, 0: nm round the cube's centre, padded by the largest item and the farthest an incoming linker reaches); then 64 items per
+chunk, 10 × u32 each: centre (f32 × 3, nm round the centre); kind (0 to 3, 255 an empty pad) with bit 8 set when it has an
+incoming linker and the near volume fraction in bits 16-23; its turn as a quaternion (snorm16 × 4, x y z w); the previous
+nucleosome's item slot (bits 0-16) and the incoming linker's length in bp (from bit 24); the far shape's quaternion (snorm16 × 4);
+its middle and short axis over its long one and the packing fraction (unorm8 × 3). The shader rebuilds each linker from the two
+nucleosomes' poses, the DNA ends and the length (`growChain.py`'s Hermite; the bake checks it matches the generator's points, to
+0.0000 nm), so the two sides of a joint use the same numbers. Items are in Morton order, 64 a chunk, each chunk shuffled (seeded),
+so any prefix of a chunk is a fair sample of it. The 1 164 nucleosomes the crop left with no linker are dropped, and so are the 15
+second linkers of seeds that grew two arms (they leave from neither DNA end).

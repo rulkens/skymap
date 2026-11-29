@@ -15,10 +15,13 @@ const CORNERS: u32 = 4u;
 const WHOLE_TILE_FIRST: u32 = 16u;
 const WHOLE_TILE_ZERO: u32 = 32u;
 const ENTRY_CHUNK_BITS: u32 = 16u;
-const ITEM_WORDS: u32 = 12u;
+const ITEM_WORDS: u32 = 10u;
 const CHUNK_ITEMS: u32 = 64u;
 const EMPTY_KIND: u32 = 255u;
-const HAS_LINKER: u32 = 256u;
+const HAS_INCOMING: u32 = 256u;
+const PREV_BITS: u32 = 17u;
+const LINKER_BP_SHIFT: u32 = 24u;
+const NM_PER_BP: f32 = 0.34;
 const FADE_SHARE: f32 = 0.25;
 
 struct ChromatinItem {
@@ -79,25 +82,24 @@ fn itemKind(index: u32) -> u32 {
   return items[index * ITEM_WORDS + 3u] & 255u;
 }
 
-fn itemHasLinker(index: u32) -> bool {
-  return (items[index * ITEM_WORDS + 3u] & HAS_LINKER) != 0u;
+fn itemHasIncoming(index: u32) -> bool {
+  return (items[index * ITEM_WORDS + 3u] & HAS_INCOMING) != 0u;
+}
+
+// The nucleosome before it on the chain, by item index (a slot of the same cube, so the same tile).
+fn itemPrev(index: u32) -> u32 {
+  return items[index * ITEM_WORDS + 6u] & ((1u << PREV_BITS) - 1u);
+}
+
+// Its incoming linker's length, nm: the Hermite tangents' length too (chromatin/growChain.py's Lnm).
+fn itemLinkerNm(index: u32) -> f32 {
+  return NM_PER_BP * f32((items[index * ITEM_WORDS + 6u] >> LINKER_BP_SHIFT) + 1u);
 }
 
 // Item frame to tile frame, unit, x y z w.
 fn itemRotation(index: u32) -> vec4<f32> {
   let base = index * ITEM_WORDS;
   return normalize(vec4<f32>(unpack2x16snorm(items[base + 4u]), unpack2x16snorm(items[base + 5u])));
-}
-
-// Its outgoing linker's two ends from its centre, nm, in the tile frame.
-fn itemLinkerStart(index: u32) -> vec3<f32> {
-  let base = index * ITEM_WORDS;
-  return vec3<f32>(unpack2x16float(items[base + 6u]), unpack2x16float(items[base + 7u]).x);
-}
-
-fn itemLinkerEnd(index: u32) -> vec3<f32> {
-  let base = index * ITEM_WORDS;
-  return vec3<f32>(unpack2x16float(items[base + 7u]).y, unpack2x16float(items[base + 8u]));
 }
 
 // The chromatin volume fraction within 30 nm, as stored (unorm over 0-0.6).
@@ -108,12 +110,12 @@ fn itemNearFraction(index: u32) -> u32 {
 // The far shape: its frame (long, middle, short axis), unit, x y z w.
 fn itemFarRotation(index: u32) -> vec4<f32> {
   let base = index * ITEM_WORDS;
-  return normalize(vec4<f32>(unpack2x16snorm(items[base + 9u]), unpack2x16snorm(items[base + 10u])));
+  return normalize(vec4<f32>(unpack2x16snorm(items[base + 7u]), unpack2x16snorm(items[base + 8u])));
 }
 
 // Its axes over the long one (x y z), and the volume fraction within 74 nm (w, unorm over 0-0.6).
 fn itemFarShape(index: u32) -> vec4<f32> {
-  let packed = unpack4x8unorm(items[index * ITEM_WORDS + 11u]);
+  let packed = unpack4x8unorm(items[index * ITEM_WORDS + 9u]);
   return vec4<f32>(1.0, packed.x, packed.y, packed.z);
 }
 

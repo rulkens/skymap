@@ -9,10 +9,10 @@ export const CHROMATIN_GROWTH_CAP_LEVELS = 4;
 export const CHROMATIN_THIN_FADE_SHARE = 0.25;
 /** The repeat: the cube's own side, µm. */
 export const CHROMATIN_TILE_UM = 1;
-/** A nucleosome nearer than the first is drawn as its 1KX5 mesh, which turns into the painted
- * ellipsoid by the second, nm (retinalCells/chromatin/vertex.wesl's DETAIL_NEAR_NM, DETAIL_FAR_NM):
- * ~120 px across there on a 3200 px canvas, and a cap on the mesh draw's instances [A]. */
-export const CHROMATIN_MESH_NM: readonly [number, number] = [150, 300];
+/** A nucleosome nearer than this is drawn as its 1KX5 mesh with its incoming linker DNA, farther as
+ * the painted ellipsoid, nm (retinalCells/chromatin/vertex.wesl's DETAIL_FAR_NM): ~120 px across
+ * there on a 3200 px canvas, and a cap on the mesh draw's instances [A]. */
+export const CHROMATIN_MESH_FAR_NM = 300;
 /** Tiles nearer than this are culled chunk by chunk; farther ones draw whole. */
 export const CHROMATIN_CHUNK_CULL_UM = 3;
 /** How much chromatin, µm along the sight line, may lie in front of a tile's nearest point before
