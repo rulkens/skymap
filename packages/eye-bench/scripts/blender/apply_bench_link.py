@@ -10,6 +10,7 @@ Blender --background --factory-startup data/raw/eye/rloct/whole-eye-de98.blend \
 --save keeps the link in the .blend.
 """
 import argparse
+import json
 import math
 import sys
 from pathlib import Path
@@ -32,7 +33,9 @@ BENCH_PAN_LIMIT_MM = 30
 # up, north and east as siteEyeFrame derives them (the fovea's up is the body pole: north is +y).
 # The fovea's turntable pivots in the ganglion cell's nucleus, 0.5 mm temporal of the pit, a
 # fifth of the way in from its top, clear of mitochondria (GANGLION_PIVOT_CELL_UM).
-FOVEA_POINT_MM = (-0.500950663, -0.011117350, -23.084316951)
+# The ganglion pivot in the eye, mm: the cell pipeline writes it with the pivot (writePlacement.py).
+FOVEA_POINT_MM = tuple(json.loads((Path(__file__).resolve().parents[2] / 'src/camera/data/benchPlacement.json')
+                             .read_text())['foveaPointMm'])
 FOVEA_UP = (0.0, 0.0, 1.0)
 FOVEA_NORTH = (0.0, 1.0, 0.0)
 FOVEA_EAST = (1.0, 0.0, 0.0)

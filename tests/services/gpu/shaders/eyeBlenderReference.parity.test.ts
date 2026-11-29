@@ -16,6 +16,7 @@ import {
   BENCH_PITCH_LIMIT_DEG,
   EYE_CENTRE_MM,
 } from '../../../../packages/eye-bench/src/data/eyeBench.constants';
+import benchPlacement from '../../../../packages/eye-bench/src/camera/data/benchPlacement.json';
 import { siteFrameOf } from '../../../../packages/eye-bench/src/camera/utils/siteFrameOf';
 import { defaultParamValues } from '../../../../packages/eye-bench/src/params/utils/defaultParamValues';
 import { siteEyeFrame } from '../../../../src/services/engine/camera/arms/utils/siteEyeFrame';
@@ -343,7 +344,9 @@ it('a bench link frames the Blender camera as the bench frames its own', () => {
   // The site arm's link: the fovea row's point and ground frame, and the rows' defaults.
   const fovea = siteFrameOf('fovea');
   const pointMm = fovea.pointRootM.map((m, i) => m * 1000 + EYE_CENTRE_MM[i]!);
-  python(LINK, 'FOVEA_POINT_MM').forEach((mm, i) => expect(mm).toBeCloseTo(pointMm[i]!, 9));
+  // The script reads the pivot's eye point from the placement file the cell pipeline writes.
+  expect(LINK).toContain("['foveaPointMm']");
+  benchPlacement.foveaPointMm.forEach((mm, i) => expect(mm).toBeCloseTo(pointMm[i]!, 9));
   const { localUp, north, east } = siteEyeFrame(fovea.upRoot);
   for (const [name, axis] of [
     ['FOVEA_UP', localUp],
