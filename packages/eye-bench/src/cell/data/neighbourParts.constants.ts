@@ -13,7 +13,22 @@ const chainColour = (id: (typeof CHAIN_PARTS)[number]['id']) =>
  * does. Its rim-only look is ghostFragment.wesl's; a faint film, grey or in these colours, laid a veil over the chain
  * wherever a neighbour soma sat in front of it (2026-11-29 shots). */
 export const NEIGHBOUR_PARTS: readonly NeighbourPart[] = [
-  { id: 'neighbourCones', node: 'neighbourCones', colour: chainColour('chainConeFoot') },
-  { id: 'neighbourBipolars', node: 'neighbourBipolars', colour: chainColour('chainBipolar') },
-  { id: 'neighbourGanglions', node: 'neighbourGanglions', colour: chainColour('chainMembrane') },
+  {
+    id: 'neighbourCones',
+    node: 'neighbourCones',
+    colour: chainColour('chainConeFoot'),
+    tone: 'piece',
+  },
+  {
+    id: 'neighbourBipolars',
+    node: 'neighbourBipolars',
+    colour: chainColour('chainBipolar'),
+    tone: 'piece',
+  },
+  {
+    id: 'neighbourGanglions',
+    node: 'neighbourGanglions',
+    colour: chainColour('chainMembrane'),
+    tone: 'piece',
+  },
 ];

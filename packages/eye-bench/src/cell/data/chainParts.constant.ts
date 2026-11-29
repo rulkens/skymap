@@ -11,6 +11,7 @@ export const CHAIN_PARTS = [
     node: 'ganglionMembrane',
     colour: 'membraneColour',
     look: 'film',
+    tone: 'drift',
   },
   {
     id: 'chainDendrites',
@@ -19,6 +20,8 @@ export const CHAIN_PARTS = [
     node: 'ganglionDendrites',
     colour: 'dendritesColour',
     look: 'tissue',
+    tone: 'drift',
+    synapses: true,
   },
   {
     id: 'chainNucleus',
@@ -37,6 +40,7 @@ export const CHAIN_PARTS = [
     colour: 'nucleolusColour',
     look: 'tissue',
     chromatin: 'excluded',
+    surface: 'nucleolus',
   },
   {
     id: 'chainMitochondria',
@@ -45,6 +49,7 @@ export const CHAIN_PARTS = [
     node: 'ganglionMitochondria',
     colour: 'mitochondriaColour',
     look: 'tissue',
+    tone: 'piece',
   },
   {
     id: 'chainDenseBodies',
@@ -53,6 +58,8 @@ export const CHAIN_PARTS = [
     node: 'ganglionDenseBodies',
     colour: 'denseBodiesColour',
     look: 'tissue',
+    tone: 'piece',
+    surface: 'lumps',
   },
   {
     id: 'chainBipolar',
@@ -61,6 +68,8 @@ export const CHAIN_PARTS = [
     node: 'bipolarCell',
     colour: 'bipolarColour',
     look: 'tissue',
+    tone: 'drift',
+    synapses: true,
   },
   {
     id: 'chainConeFoot',
@@ -69,6 +78,8 @@ export const CHAIN_PARTS = [
     node: 'conePedicle',
     colour: 'coneColour',
     look: 'tissue',
+    tone: 'drift',
+    synapses: true,
   },
   {
     id: 'chainConeFibre',
@@ -78,6 +89,7 @@ export const CHAIN_PARTS = [
     colour: 'coneColour',
     look: 'tissue',
     modelled: true,
+    tone: 'drift',
   },
   {
     id: 'chainConeBody',
@@ -87,6 +99,7 @@ export const CHAIN_PARTS = [
     colour: 'coneColour',
     look: 'tissue',
     modelled: true,
+    tone: 'drift',
   },
   {
     id: 'chainInnerSegment',
@@ -96,6 +109,7 @@ export const CHAIN_PARTS = [
     colour: 'coneColour',
     look: 'tissue',
     modelled: true,
+    tone: 'drift',
   },
   {
     id: 'chainOuterSegment',
@@ -105,5 +119,6 @@ export const CHAIN_PARTS = [
     colour: 'coneColour',
     look: 'tissue',
     modelled: true,
+    tone: 'drift',
   },
 ] as const satisfies readonly CellPart[];

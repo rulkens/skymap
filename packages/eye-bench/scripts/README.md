@@ -549,6 +549,21 @@ rest is modelled by the chain cone's recipe (`modelledCone.py` through `bakeGang
   `modelled` (join, real fibre length, seed, sizes, the numbers the chain's `modelledCone` lists); their `triangles` and
   `volumeUm3` stay the real part's.
 
+## Blender twin of the cell surfaces
+
+There is no Blender cell scene yet (the reference covers the whole eye). One would rebuild the bench's tones and surfaces
+(packages/eye-bench/README.md "Tones and surfaces") in nodes, at the same cells, periods and contrast; as for the eye, only the
+random values differ, and the browser's fade of detail before it aliases is left out (Cycles supersamples).
+
+- Point: Texture Coordinate → Object, the cell file's own µm.
+- Tone per piece: Geometry Nodes, Random Value per island (`Mesh Island` → Island Index into the seed: "Random Per Island"),
+  three values in [-1, 1] → a node group shifting OKLCH by L ±0.035, C ±15 %, h ±6° (convert through OKLab by its two matrices).
+  The drift: a Noise or White Noise texture on the point at an 8 µm scale, the same three shifts. None on the nucleus or nucleolus.
+- Nucleolus and dense bodies: two octaves of value noise (White Noise at the lattice corners, as the eye's tissues), cells
+  0.3 µm / 18 nm (±30 / ±3 nm) and 50 / 22 nm (±5 / ±2 nm) → Bump.
+- Synapse patches: a vertex colour attribute from the sidecar's 120 points (both ends of 60 contacts), 1 on the point and 0 at
+  0.5 µm, darkening L by 0.14 and raising C by 40 %.
+
 # Chromatin cube: `bakeChromatinCube.py`
 
 The nucleus's chromatin (`chromatin=1`, packages/eye-bench/README.md) is one generated 1 µm cube, baked into

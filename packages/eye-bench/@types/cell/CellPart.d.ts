@@ -1,4 +1,6 @@
 import type { CellColourId } from './CellColourId';
+import type { CellSurface } from './CellSurface';
+import type { CellTone } from './CellTone';
 
 /** One part of a baked cell file (`CELL_PARTS`, `CHAIN_PARTS`): its Model toggle, its GLB node
  * and its look. */
@@ -21,4 +23,10 @@ export type CellPart = {
    * into a film over a chromatin-coloured inner wall while Chromatin is on, or a body it keeps out
    * of (the nucleolus). */
   readonly chromatin?: 'envelope' | 'excluded';
+  /** How its colour varies over the part; absent, it is the swatch's colour throughout. */
+  readonly tone?: CellTone;
+  /** Its measured surface structure, drawn as relief; absent, the mesh's own surface. */
+  readonly surface?: CellSurface;
+  /** It carries annotated synapses (its asset's `synapsesPath`), drawn as soft patches. */
+  readonly synapses?: true;
 };

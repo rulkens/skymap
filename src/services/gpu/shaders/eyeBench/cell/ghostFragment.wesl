@@ -4,16 +4,15 @@
 // chain's own. Drawn and blended as membraneFragment.wesl's film, before it. Cut as tissueFragment.
 
 import package::eye::io::eye;
-import package::eye::io::EyeVertexOut;
 import package::eye::light::diffuseIrradiance;
-import package::eyeBench::cell::io::partColour;
+import package::eyeBench::cell::io::CellVertexOut;
 import package::lib::math::PI;
 // The cover is RIM_COVER * (1 - cos)^RIM_POWER: a third at the silhouette, none head-on [M].
 const RIM_COVER: f32 = 0.35;
 const RIM_POWER: f32 = 3.0;
 
 @fragment
-fn fs(in: EyeVertexOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+fn fs(in: CellVertexOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
   let point = in.positionMm;
   if (dot(eye.clipPlane.xyz, point) > eye.clipPlane.w) {
     discard;
@@ -21,7 +20,7 @@ fn fs(in: EyeVertexOut, @builtin(front_facing) front: bool) -> @location(0) vec4
   let normal = normalize(in.normal) * select(-1.0, 1.0, front);
   let view = normalize(point - eye.cameraPosMm);
   let cover = RIM_COVER * pow(1.0 - max(dot(-view, normal), 0.0), RIM_POWER);
-  let albedo = partColour.rgb;
+  let albedo = in.albedo;
   let tint = albedo / PI * diffuseIrradiance(point, normal, vec3<f32>(0.0));
   return vec4<f32>(cover * tint, cover);
 }

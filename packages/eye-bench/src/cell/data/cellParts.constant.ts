@@ -10,6 +10,7 @@ export const CELL_PARTS = [
     node: 'membrane',
     colour: 'membraneColour',
     look: 'film',
+    tone: 'drift',
   },
   {
     id: 'cellDendrites',
@@ -18,6 +19,7 @@ export const CELL_PARTS = [
     node: 'dendrites',
     colour: 'dendritesColour',
     look: 'tissue',
+    tone: 'drift',
   },
   {
     id: 'cellNucleus',
@@ -36,6 +38,7 @@ export const CELL_PARTS = [
     colour: 'nucleolusColour',
     look: 'tissue',
     chromatin: 'excluded',
+    surface: 'nucleolus',
   },
   {
     id: 'cellMitochondria',
@@ -44,6 +47,7 @@ export const CELL_PARTS = [
     node: 'mitochondria',
     colour: 'mitochondriaColour',
     look: 'tissue',
+    tone: 'piece',
   },
   {
     id: 'cellDenseBodies',
@@ -52,5 +56,7 @@ export const CELL_PARTS = [
     node: 'denseBodies',
     colour: 'denseBodiesColour',
     look: 'tissue',
+    tone: 'piece',
+    surface: 'lumps',
   },
 ] as const satisfies readonly CellPart[];

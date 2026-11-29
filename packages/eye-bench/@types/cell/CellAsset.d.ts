@@ -9,6 +9,9 @@ export type CellAsset = {
   readonly parts: readonly CellPart[];
   /** Its µm frame into the frame it is drawn and lit in; null where the two are one. */
   readonly placement: AffineRows | null;
+  /** Its bake's JSON sidecar, whose `synapses` lists the dataset's annotated contacts (pre and post
+   * points, the file's µm); absent where the bake writes none. */
+  readonly synapsesPath?: string;
   /** The script that bakes it, repo-relative, for the missing-data note. */
   readonly bakeScript: string;
 };

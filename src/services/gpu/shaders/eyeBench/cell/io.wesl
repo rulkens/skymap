@@ -18,3 +18,13 @@ struct CellPlacement {
 // The draw's part colour, linear rgb (w unused): one 16-byte slot per palette colour at a dynamic
 // offset (createCellRenderer), rewritten only when a swatch changes it.
 @group(2) @binding(0) var<uniform> partColour: vec4<f32>;
+
+// The eye's varyings plus the point in the file's own µm (the surface patterns: eye mm holds only
+// ~2 nm at 23 mm, a ninth of a nucleolar granule) and the part colour with its vertex tone (tone.wesl).
+struct CellVertexOut {
+  @builtin(position) clip: vec4<f32>,
+  @location(0) positionMm: vec3<f32>,
+  @location(1) normal: vec3<f32>,
+  @location(2) positionCell: vec3<f32>,
+  @location(3) albedo: vec3<f32>,
+};

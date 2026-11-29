@@ -18,6 +18,7 @@ export const CELL_ASSETS: Readonly<Record<CellAssetId, CellAsset>> = {
     path: 'eye/cells/ganglion-chain.glb',
     parts: CHAIN_PARTS,
     placement: EYE_FROM_CELL,
+    synapsesPath: 'eye/cells/ganglion-chain.json',
     bakeScript: 'packages/eye-bench/scripts/bakeGanglionChain.py',
   },
 };

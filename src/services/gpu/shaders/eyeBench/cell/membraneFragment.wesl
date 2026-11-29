@@ -6,12 +6,11 @@
 // one; where a fold overlaps itself its faces blend in mesh order. Cut as tissueFragment.wesl.
 
 import package::eye::io::eye;
-import package::eye::io::EyeVertexOut;
 import package::eye::light::diffuseIrradiance;
 import package::eye::light::glossyRadiance;
 import package::eye::optics::TEAR_INDEX;
 import package::eye::optics::fresnelDielectric;
-import package::eyeBench::cell::io::partColour;
+import package::eyeBench::cell::io::CellVertexOut;
 import package::lib::math::PI;
 // The tint's cover seen head-on [M]; a lipid bilayer is clear, this only shows where it is.
 const HEAD_ON_COVER: f32 = 0.05;
@@ -21,7 +20,7 @@ const GRAZING_COS: f32 = 0.08;
 const FILM_ROUGHNESS: f32 = 0.06;
 
 @fragment
-fn fs(in: EyeVertexOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+fn fs(in: CellVertexOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
   let point = in.positionMm;
   if (dot(eye.clipPlane.xyz, point) > eye.clipPlane.w) {
     discard;
@@ -31,7 +30,7 @@ fn fs(in: EyeVertexOut, @builtin(front_facing) front: bool) -> @location(0) vec4
   let cosine = max(dot(-view, normal), GRAZING_COS);
   let cover = 1.0 - pow(1.0 - HEAD_ON_COVER, 1.0 / cosine);
   let reflectance = fresnelDielectric(cosine, TEAR_INDEX);
-  let albedo = partColour.rgb;
+  let albedo = in.albedo;
   let tint = albedo / PI * diffuseIrradiance(point, normal, vec3<f32>(0.0));
   let reflection = glossyRadiance(point, reflect(view, normal), FILM_ROUGHNESS);
   // The reflection adds over the light the film lets through, which it takes from what is behind.

@@ -3,9 +3,10 @@
  * its parts under the eye's light and tissue shading, in the bench's scene pass. Group 0 is the
  * eye's light layout (`writeCellUniforms`, the environment cube); group 1 places the µm mesh
  * (eyeBench/cell/io.wesl); group 2 is the draw's CELL_COLOURS slot, written when a swatch changes.
- * One pipeline per look and face. Opaque parts draw both faces (a cut shows their sections); the
- * membrane's film last, blended, unwritten, back faces first. The chromatin (`setChromatin`) draws
- * between the two; the neighbours (`setNeighbours`), rim-only ghosts, before the file's own films.
+ * One pipeline per look, face and surface pattern. Opaque parts draw both faces (a cut shows their
+ * sections); the membrane's film last, blended, unwritten, back faces first. The chromatin
+ * (`setChromatin`) draws between the two; the neighbours (`setNeighbours`), rim-only ghosts, before
+ * the file's own films. Each mesh carries a tone attribute worked out here (`cellVertexTone`).
  */
 import vertexCode from '../../../../../src/services/gpu/shaders/eyeBench/cell/vertex.wesl?static';
 import tissueFragmentCode from '../../../../../src/services/gpu/shaders/eyeBench/cell/tissueFragment.wesl?static';
@@ -38,10 +39,14 @@ import {
   CLIP_FROM_CELL_FLOATS,
   EYE_UNIFORMS_BYTES,
 } from '../data/cellUniforms.constants';
+import { CELL_SURFACE_CODES } from '../data/cellSurfaceCodes.constant';
+import { TONE_BYTES_PER_VERTEX } from '../data/cellTone.constants';
+import { cellVertexTone } from '../utils/cellVertexTone';
 import { writeCellPlacement } from '../utils/writeCellPlacement';
 import { writeCellUniforms } from '../utils/writeCellUniforms';
 
 const VEC3_BYTES = 12;
+const NO_SYNAPSES = new Float32Array(0);
 // The eye's bindings the light reads: its uniforms, the environment cube and its sampler.
 const UNIFORMS_BINDING = 0;
 const ENV_CUBE_BINDING = 5;
@@ -50,12 +55,14 @@ const ENV_SAMPLER_BINDING = 6;
 const WALL_SLOT = CELL_COLOURS.length;
 const COLOUR_BYTES = 16;
 
-/** `placement` maps the file's µm into the frame its view and light are in; null, the same frame. */
+/** `placement` maps the file's µm into the frame its view and light are in; null, the same frame.
+ * `synapses` are the annotated contact points (xyz µm) the parts that carry synapses patch. */
 export function createCellRenderer(
   device: GPUDevice,
   geometry: CellGeometry,
   parts: readonly CellPart[],
   placement: AffineRows | null,
+  synapses: Float32Array = NO_SYNAPSES,
 ): CellRenderer {
   const bindGroupLayout = device.createBindGroupLayout({
     label: 'cell-bind-group-layout',
@@ -75,14 +82,22 @@ export function createCellRenderer(
   });
   const placementLayout = device.createBindGroupLayout({
     label: 'cell-placement-layout',
-    entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: {} }],
+    // The fragment turns the µm point's derivatives into the lit frame by its rotation.
+    entries: [
+      {
+        binding: 0,
+        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
+        buffer: {},
+      },
+    ],
   });
   const paintLayout = device.createBindGroupLayout({
     label: 'cell-paint-layout',
     entries: [
       {
         binding: 0,
-        visibility: GPUShaderStage.FRAGMENT,
+        // The vertex stage tones the colour, the fragment stages read it toned.
+        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
         buffer: { hasDynamicOffset: true, minBindingSize: COLOUR_BYTES },
       },
     ],
@@ -120,12 +135,17 @@ export function createCellRenderer(
     'cell-membrane',
   );
   const ghostModule = createShaderModuleWithDevLog(device, ghostFragmentCode, 'cell-ghost');
-  // A film draws blended and unwritten, as the membrane's own or a ghost's. Built once per look
-  // and face, shared by every part drawn so: the colour is the draw's slot, not the pipeline's.
+  // A film draws blended and unwritten, as the membrane's own or a ghost's. Built once per look,
+  // face and surface, shared by every part drawn so: the colour is the draw's slot, not the
+  // pipeline's.
   const modules = { tissue: tissueModule, membrane: membraneModule, ghost: ghostModule };
   const pipelines = new Map<string, GPURenderPipeline>();
-  const pipelineFor = (look: keyof typeof modules, cullMode: GPUCullMode): GPURenderPipeline => {
-    const label = `cell-${look}-${cullMode}`;
+  const pipelineFor = (
+    look: keyof typeof modules,
+    cullMode: GPUCullMode,
+    surface?: CellPart['surface'],
+  ): GPURenderPipeline => {
+    const label = `cell-${look}-${cullMode}${surface === undefined ? '' : `-${surface}`}`;
     const film = look !== 'tissue';
     const built = pipelines.get(label);
     if (built !== undefined) return built;
@@ -135,14 +155,21 @@ export function createCellRenderer(
       vertex: {
         module: vertexModule,
         entryPoint: 'vs',
-        buffers: [0, 1].map((location) => ({
-          arrayStride: VEC3_BYTES,
-          attributes: [{ shaderLocation: location, offset: 0, format: 'float32x3' as const }],
-        })),
+        buffers: [
+          ...[0, 1].map((location) => ({
+            arrayStride: VEC3_BYTES,
+            attributes: [{ shaderLocation: location, offset: 0, format: 'float32x3' as const }],
+          })),
+          {
+            arrayStride: TONE_BYTES_PER_VERTEX,
+            attributes: [{ shaderLocation: 2, offset: 0, format: 'snorm8x4' as const }],
+          },
+        ],
       },
       fragment: {
         module: modules[look],
         entryPoint: 'fs',
+        ...(surface !== undefined && { constants: { SURFACE: CELL_SURFACE_CODES[surface] } }),
         targets: [{ format: BENCH_SCENE_FORMAT, ...(film && { blend: PREMULTIPLIED_OVER_BLEND }) }],
       },
       primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode },
@@ -152,7 +179,11 @@ export function createCellRenderer(
     pipelines.set(label, pipeline);
     return pipeline;
   };
-  const upload = (label: string, data: Float32Array | Uint32Array, usage: number): GPUBuffer => {
+  const upload = (
+    label: string,
+    data: Float32Array | Uint32Array | Int8Array,
+    usage: number,
+  ): GPUBuffer => {
     const buffer = device.createBuffer({
       label,
       size: data.byteLength,
@@ -161,9 +192,10 @@ export function createCellRenderer(
     device.queue.writeBuffer(buffer, 0, data);
     return buffer;
   };
-  const meshOf = (label: string, part: EyeMeshPart) => ({
+  const meshOf = (label: string, part: EyeMeshPart, look: Pick<CellPart, 'tone' | 'synapses'>) => ({
     positions: upload(`${label}-positions`, part.positions, GPUBufferUsage.VERTEX),
     normals: upload(`${label}-normals`, part.normals, GPUBufferUsage.VERTEX),
+    tones: upload(`${label}-tones`, cellVertexTone(part, look, synapses), GPUBufferUsage.VERTEX),
     indices: upload(`${label}-indices`, part.indices, GPUBufferUsage.INDEX),
     indexCount: part.indices.length,
   });
@@ -177,6 +209,7 @@ export function createCellRenderer(
     pass.setBindGroup(2, paintGroup, [slot * stride]);
     pass.setVertexBuffer(0, mesh.positions);
     pass.setVertexBuffer(1, mesh.normals);
+    pass.setVertexBuffer(2, mesh.tones);
     pass.setIndexBuffer(mesh.indices, 'uint32');
     pass.drawIndexed(mesh.indexCount);
   };
@@ -187,7 +220,7 @@ export function createCellRenderer(
     .flatMap((part) => {
       const source = geometry[part.id];
       if (source === undefined) return [];
-      const mesh = meshOf(`cell-${part.node}`, source);
+      const mesh = meshOf(`cell-${part.node}`, source, part);
       const film = part.look === 'film';
       const passes: GPUCullMode[] = film ? ['front', 'back'] : ['none'];
       const envelope = part.chromatin === 'envelope';
@@ -196,7 +229,7 @@ export function createCellRenderer(
         id: part.id,
         film,
         mesh,
-        pipeline: pipelineFor(film ? 'membrane' : 'tissue', cullMode),
+        pipeline: pipelineFor(film ? 'membrane' : 'tissue', cullMode, part.surface),
         slot,
         whenChromatin: envelope ? false : null,
       }));
@@ -306,7 +339,7 @@ export function createCellRenderer(
       neighbours = parts.flatMap((part) => {
         const source = geometry[part.id];
         if (source === undefined) return [];
-        const mesh = meshOf(`cell-${part.node}`, source);
+        const mesh = meshOf(`cell-${part.node}`, source, part);
         return (['front', 'back'] as const).map((cullMode) => ({
           mesh,
           pipeline: pipelineFor('ghost', cullMode),
@@ -326,6 +359,7 @@ export function createCellRenderer(
       for (const mesh of new Set([...draws, ...neighbours].map((draw) => draw.mesh))) {
         mesh.positions.destroy();
         mesh.normals.destroy();
+        mesh.tones.destroy();
         mesh.indices.destroy();
       }
       uniformBuffer.destroy();

@@ -21,6 +21,7 @@ import {
 } from '../../cell/data/neighbourParts.constants';
 import { fetchCellGlb } from '../../cell/load/fetchCellGlb';
 import { parseCellGlb } from '../../cell/load/parseCellGlb';
+import { parseCellSynapses } from '../../cell/load/parseCellSynapses';
 import { createCellRenderer } from '../../cell/render/createCellRenderer';
 import {
   CHROMATIN_CUBE_BAKE_SCRIPT,
@@ -39,15 +40,18 @@ function* watchCellAsset(id: CellAssetId) {
   while (!(yield* select(shown))) yield* take([setParam, flewTo]);
   yield* put(cellLoadStarted(id));
   try {
-    const { path, parts, placement } = CELL_ASSETS[id];
+    const { path, parts, placement, synapsesPath } = CELL_ASSETS[id];
     const bytes = yield* call(fetchCellGlb, path);
     if (bytes === null) {
       yield* put(cellMissing(id));
       return;
     }
     if (!resources.gpu) throw new Error('eye bench: a cell loaded before the GPU');
+    // The sidecar's synapse points; without it the parts that carry synapses stay plain.
+    const sidecar = synapsesPath === undefined ? null : yield* call(fetchCellGlb, synapsesPath);
     const geometry = parseCellGlb(bytes, parts);
-    const renderer = createCellRenderer(resources.gpu.device, geometry, parts, placement);
+    const synapses = sidecar === null ? undefined : parseCellSynapses(sidecar);
+    const renderer = createCellRenderer(resources.gpu.device, geometry, parts, placement, synapses);
     resources.gpu.labels.setCell(id, buildCellLabelSet(geometry, id));
     resources.cells[id] = renderer;
     // Neighbours on from the start load before the chain counts as loaded, so a shot waits for them.
