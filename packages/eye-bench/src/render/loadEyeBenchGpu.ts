@@ -31,6 +31,11 @@ export async function loadEyeBenchGpu(canvas: HTMLCanvasElement): Promise<EyeBen
   }
   const { geometry, maps } = state.value;
   const presenter = createBenchPresenter(device, context);
+  const [timer, presentTimer, bloomTimer] = await Promise.all([
+    createGpuPassTimer(device),
+    createGpuPassTimer(device),
+    createGpuPassTimer(device),
+  ]);
   return {
     device,
     context,
@@ -43,8 +48,8 @@ export async function loadEyeBenchGpu(canvas: HTMLCanvasElement): Promise<EyeBen
       { geometry, vesselDirection: findVesselDirection(maps.sclera) },
       presenter.overlayFormat,
     ),
-    timer: createGpuPassTimer(device),
-    presentTimer: createGpuPassTimer(device),
-    bloomTimer: createGpuPassTimer(device),
+    timer,
+    presentTimer,
+    bloomTimer,
   };
 }

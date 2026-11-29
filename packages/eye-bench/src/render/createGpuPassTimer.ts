@@ -3,11 +3,18 @@ import type { GpuPassTimer } from '../../@types/render/GpuPassTimer';
 const SAMPLES_KEPT = 60;
 const TIMESTAMP_BYTES = 16;
 
-/** Times one render pass with timestamp queries; null when the device has no `timestamp-query`.
+const ERROR_SCOPES: readonly GPUErrorFilter[] = ['validation', 'out-of-memory', 'internal'];
+
+/** Times one render pass with timestamp queries; null when the device has no `timestamp-query`
+ * or cannot make the query set. Metal shares a small pool of counter buffers between every tab
+ * of the browser, and a pass that names an invalid query set fails its whole frame.
  * One readback in flight at a time: frames that land while it is mapped go untimed. */
-export function createGpuPassTimer(device: GPUDevice): GpuPassTimer | null {
+export async function createGpuPassTimer(device: GPUDevice): Promise<GpuPassTimer | null> {
   if (!device.features.has('timestamp-query')) return null;
+  for (const filter of ERROR_SCOPES) device.pushErrorScope(filter);
   const querySet = device.createQuerySet({ label: 'eye-bench-timer', type: 'timestamp', count: 2 });
+  const errors = await Promise.all(ERROR_SCOPES.map(() => device.popErrorScope()));
+  if (errors.some((error) => error !== null)) return null;
   const resolveBuffer = device.createBuffer({
     label: 'eye-bench-timer-resolve',
     size: TIMESTAMP_BYTES,
