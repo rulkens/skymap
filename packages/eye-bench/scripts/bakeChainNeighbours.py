@@ -6,7 +6,7 @@ outlines for context (no organelles), in ganglion-chain.glb's µm frame so EYE_F
 HFseg1 holds each cone's foot and at most a short Henle fibre stub; the rest of each cone is modelled
 by the chain cone's recipe (modelledCone.py, bakeGanglionChain.placed_cone), from where its real fibre ends.
 NOT REDISTRIBUTABLE (no HFseg1 data licence): inputs and outputs stay local.
-  python3 -I packages/eye-bench/scripts/bakeChainNeighbours.py --placement <ref_v5.json> [--cells <dir>]
+  python3 -I packages/eye-bench/scripts/bakeChainNeighbours.py [--placement <ref_v5.json>] [--cells <dir>]
 """
 import argparse
 import json
@@ -17,16 +17,15 @@ import numpy as np
 from scipy.spatial import ConvexHull
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bakeGanglionCell import (REPO, components, decimated, membrane_solid, read_ply,  # noqa: E402
-                              signed_volumes, solid_surface, wound_outward, write_glb)
-from bakeGanglionChain import Oct, apply, placed_cone, rounded, soma_centre_z, soma_site  # noqa: E402
+from bakeGanglionCell import (GHOST_VOXEL_UM, REPO, components, decimated, read_ply,  # noqa: E402
+                              signed_volumes, surfaced, wound_outward, write_glb)
+from bakeGanglionChain import CHAIN_INPUTS, Oct, apply, placed_cone, rounded, soma_centre_z, soma_site  # noqa: E402
 from modelledCone import IS_LENGTH_UM, SOMA_LENGTH_UM, SOMA_RADIUS_UM, merged, varied_sizes  # noqa: E402
 
-# Twice the main chain's voxel: thin dendrites stay, and a ganglion cell's grid is ~20 M voxels.
-VOXEL_UM = 0.3
 # Triangles per cell after decimation: ~60k in all, ~1.4 MB as float32 + uint32.
 TARGETS = {'cone': 3000, 'bipolar': 5000, 'ganglion': 7000}
-# The modelled cones' tube sides (the chain cone's 10): low resolution, as the decimated feet are.
+# The modelled cones' tube sides (the chain cone's 10): low resolution, as the decimated feet are, and
+# no relief (a ghost draws only its rim, and 6 sides cannot carry its sub-micron waves).
 GHOST_SIDES = 6
 # A cone's real fibre, read in slices this thick back from the block's cut toward the pit: a slice
 # narrower than this radius is fibre, not pedicle; a run of fibre shorter than this is no stub (the
@@ -121,7 +120,8 @@ def main():
                         help='hfseg1_<type>_<id>_lod0.ply per cell (CloudVolume mesh.get, µm, volume frame)')
     parser.add_argument('--chain-json', default=str(REPO / 'public/data/eye/cells/ganglion-chain.json'),
                         help="the main chain's sidecar: its frame's origin, its cone's heading and soma")
-    parser.add_argument('--placement', required=True, help='the v5 placement, as bakeGanglionChain.py')
+    parser.add_argument('--placement', default=str(CHAIN_INPUTS / 'ref_v5.json'),
+                        help='the v5 placement, as bakeGanglionChain.py')
     parser.add_argument('--oct', default=str(REPO / 'public/data/eye/retina-oct.json'))
     parser.add_argument('--out', default=str(REPO / 'public/data/eye/cells/ganglion-neighbours.glb'))
     parser.add_argument('--blender', default='/Applications/Blender.app/Contents/MacOS/Blender')
@@ -142,7 +142,7 @@ def main():
         for role in NODES:
             sid, kind, name = chain[role]
             vertices, faces = read_ply(next(Path(args.cells).glob(f'hfseg1_{PLY_SLUG[kind]}_{sid}_lod*.ply')))
-            surface_v, surface_f = solid_surface(*membrane_solid(vertices, faces, f'{role} {sid}', VOXEL_UM), VOXEL_UM)
+            surface_v, surface_f = surfaced('neighbourCell', vertices, faces, f'{role} {sid}')
             raw[f'{role}{k}'] = (surface_v - centre, wound_outward(surface_v, surface_f))
             if role == 'cone':
                 fibre_end = real_fibre_end(apply(v2_from_volume, vertices), placement)
@@ -152,7 +152,7 @@ def main():
         sizes, soma = tiered(varied_sizes(seed), soma_xy, oct_, placement['dims'], placed)
         placed.append(soma)
         cone, numbers = placed_cone(start, heading, radius, oct_, placement['dims'], soma_xy, seed=seed, sizes=sizes,
-                                    stub_climb_um=climb, sides=GHOST_SIDES)
+                                    stub_climb_um=climb, sides=GHOST_SIDES, relief=False)
         for part, (v, f) in cone.items():
             cell_v = apply(volume_from_v2, v) - centre
             cone[part] = (cell_v, wound_outward(cell_v, f))
@@ -187,7 +187,7 @@ def main():
         units='micrometres',
         frame="ganglion-chain.glb's (bakeGanglionChain.py): HFseg1 volume axes less its ganglion nucleus centre",
         originVolumeUm=np.round(centre, 4).tolist(),
-        voxelUm=VOXEL_UM,
+        voxelUm=GHOST_VOXEL_UM,
         parts=[dict(name=node, triangles=int(len(f)), vertices=int(len(v))) for node, (v, f) in parts.items()],
         chains=[dict(index=k, side=c['side'], offsetUm=c['offsetUm'], synapses=c['synapses'],
                      **{role: dict(id=c[role][0], type=c[role][1], name=c[role][2]) for role in NODES})

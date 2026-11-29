@@ -86,6 +86,13 @@ FREE_DOME_RINGS = (0.2, 0.45, 0.7, 0.88, 0.97)
 CILIUM_SIDES = 6
 # Where the soma's part ends, as a share of its reach; a part's closing dome is this many radii long.
 SEAM_REACH, SEAM_OVERLAP_PER_RADIUS = 0.8, 0.9
+# Membrane relief [M], so the modelled parts read as segmented as the real stubs beside them: the
+# HFseg1 Henle stubs, voxel re-surfaced as the pedicle is, are rough by ~20 nm rms at 0.5 µm and
+# ~33 nm at 1 µm (distance from a quadric fitted over that radius, 2026-11-29 trial). Two octaves
+# (wavelength µm, rms µm) of random plane waves, a function of position, so parts that meet share
+# it, fitted to those two figures on the drawn facets; rings RELIEF_EDGE_UM apart along and round,
+# two for the shorter wave (0.25 µm and a 0.5 µm wave cost 1.7x the triangles for the same figures).
+RELIEF_OCTAVES, RELIEF_WAVES, RELIEF_EDGE_UM = ((0.66, 0.046), (1.0, 0.028)), 12, 0.33
 # The chain cone's sizes: the constants above as they stand (factors of 1 multiply exactly).
 CHAIN_SIZES = dict(soma=1.0, ellipsoid_length_um=ELLIPSOID_LENGTH_UM, inner_segment=1.0, outer_segment=1.0,
                    soma_deeper_um=0.0)
@@ -109,6 +116,18 @@ def wave(s, rng, band, amplitude, count=7):
     phases = rng.uniform(0, 2 * np.pi, count)
     out = np.sin(2 * np.pi * np.asarray(s)[..., None] / wavelengths + phases) @ weights
     return out * amplitude / np.sqrt(0.5 * np.sum(weights ** 2))
+
+
+def relief_field(seed):
+    """Height (µm, outward) as a function of points (..., 3): per RELIEF_OCTAVES octave, RELIEF_WAVES
+    plane waves of its wavelength in seeded directions and phases, scaled to its rms."""
+    rng = np.random.default_rng((seed, 2))
+    waves = []
+    for wavelength, rms in RELIEF_OCTAVES:
+        k = rng.normal(size=(RELIEF_WAVES, 3))
+        k *= 2 * np.pi / wavelength / np.linalg.norm(k, axis=1, keepdims=True)
+        waves.append((k, rng.uniform(0, 2 * np.pi, RELIEF_WAVES), rms * np.sqrt(2 / RELIEF_WAVES)))
+    return lambda p: sum(np.cos(p @ k.T + phase).sum(-1) * a for k, phase, a in waves)
 
 
 def transported_frames(points):
@@ -166,15 +185,16 @@ def dome(u):
     return np.sqrt(np.clip(1 - np.clip(u, 0, 1) ** 2, 0, 1))
 
 
-def stations(s0, s1, radius, curvature, seams):
-    """Ring positions from s0 to s1, closer where the radius changes or curves or the line bends,
-    and toward an end that is a seam (`seams`: start, end), so both parts' rings there agree."""
+def stations(s0, s1, radius, curvature, seams, max_step=MAX_RING_STEP_UM):
+    """Ring positions from s0 to s1, at most max_step apart, closer where the radius changes or curves
+    or the line bends, and toward an end that is a seam (`seams`: start, end), so both parts' rings
+    there agree."""
     out = [s0]
     while out[-1] < s1:
         s = np.array([out[-1] - 0.05, out[-1], out[-1] + 0.05])
         r = radius(s)
         slope, bulge = abs(r[2] - r[0]) / 0.1, abs(r[2] - 2 * r[1] + r[0]) / 0.0025
-        step = min(MAX_RING_STEP_UM, RING_STEP_PER_BEND / curvature(s[1:2])[0], RADIUS_STEP_UM / max(slope, 1e-6),
+        step = min(max_step, RING_STEP_PER_BEND / curvature(s[1:2])[0], RADIUS_STEP_UM / max(slope, 1e-6),
                    np.sqrt(8 * SAGITTA_UM / max(bulge, 1e-9)))
         for end, graded in zip((s0, s1), seams):
             if graded:
@@ -185,10 +205,11 @@ def stations(s0, s1, radius, curvature, seams):
     return np.array(out[:-1] + [s1])
 
 
-def swept_part(line, s0, s1, radius, shape, start_dome, end_dome, seams=(False, False), sides=SIDES):
+def swept_part(line, s0, s1, radius, shape, start_dome, end_dome, seams=(False, False), sides=SIDES, relief=None):
     """The part between s0 and s1: radius(s) times the angular `shape(s, angle)`, closed at each
     end by a dome of the given length. At a seam (`seams`: start, end) the dome reaches into the
-    neighbour, whose own dome reaches back the same way."""
+    neighbour, whose own dome reaches back the same way. `relief` (relief_field's): its height added
+    outward, fading to nothing at the poles, on rings at most RELIEF_EDGE_UM apart along and round."""
     lo, hi = s0 - start_dome, s1 + end_dome
 
     def envelope(s):
@@ -200,12 +221,18 @@ def swept_part(line, s0, s1, radius, shape, start_dome, end_dome, seams=(False, 
 
     # Dome rings (share of the dome's length from the end ring), the pole last.
     first, last = (np.array(SEAM_DOME_RINGS if seam else FREE_DOME_RINGS) for seam in seams)
-    body = stations(s0, s1, radius, lambda s: line.at(s)[4], seams)
+    max_step = MAX_RING_STEP_UM if relief is None else RELIEF_EDGE_UM
+    body = stations(s0, s1, radius, lambda s: line.at(s)[4], seams, max_step)
+    if relief is not None:
+        sides = max(sides, int(np.ceil(2 * np.pi * np.median(radius(body)) / RELIEF_EDGE_UM)))
     s = np.concatenate([s0 - start_dome * first[::-1], body, s1 + end_dome * last])
     p, t, n, b, _ = line.at(s)
     angle = np.arange(sides) * 2 * np.pi / sides
     rr = r(s)[:, None] * shape(s[:, None], angle[None, :])
-    rings = p[:, None] + rr[..., None] * (np.cos(angle)[None, :, None] * n[:, None] + np.sin(angle)[None, :, None] * b[:, None])
+    out = np.cos(angle)[None, :, None] * n[:, None] + np.sin(angle)[None, :, None] * b[:, None]
+    if relief is not None:
+        rr = rr + relief(p[:, None] + rr[..., None] * out) * envelope(s)[:, None]
+    rings = p[:, None] + rr[..., None] * out
     apex = line.at(np.array([lo, hi]))[0]
     return closed_sweep(rings, apex[0], apex[1])
 
@@ -220,13 +247,14 @@ def merged(pieces):
 
 
 def cone_parts(pedicle_start, heading, soma_axis_xy, soma_centre_z, z_isos, z_tip, fibre_radius,
-               seed=SEED, sizes=CHAIN_SIZES, stub_climb_um=None, sides=SIDES):
+               seed=SEED, sizes=CHAIN_SIZES, stub_climb_um=None, sides=SIDES, relief=True):
     """The modelled parts in the v2 frame (µm, Z deeper), and the numbers they were built from.
     pedicle_start: where the real cell ends, the pedicle's foveal end or the cut end of its real Henle
     stub (the fibre leaves it along `heading`, toward the soma); soma_axis_xy, soma_centre_z, z_isos,
     z_tip: the soma's axis and centre, the IS/OS junction and the outer segment's tip, all from the eye's
     OCT (bakeGanglionChain.py). stub_climb_um: None to join a pedicle (flaring into it); else the stub's
-    end lies this much deeper than its pedicle and the fibre goes on into it at the stub's own radius."""
+    end lies this much deeper than its pedicle and the fibre goes on into it at the stub's own radius.
+    relief: the membrane relief (RELIEF_OCTAVES, from the seed) on every part but the cilium."""
     rng = np.random.default_rng(seed)
     soma_outer = (SOMA_OUTER[0] * sizes['soma'], *SOMA_OUTER[1:])
     soma_inner = (SOMA_INNER[0] * sizes['soma'], *SOMA_INNER[1:])
@@ -329,16 +357,18 @@ def cone_parts(pedicle_start, heading, soma_axis_xy, soma_centre_z, z_isos, z_ti
     seam_high = s_soma + SEAM_REACH * soma_inner[0]
     ov_low = SEAM_OVERLAP_PER_RADIUS * float(radius(np.array([seam_low]))[0])
     ov_high = SEAM_OVERLAP_PER_RADIUS * float(radius(np.array([seam_high]))[0])
-    inner = swept_part(line, s_is_apex, seam_low, radius, shape, IS_APEX_ROUNDING_UM, ov_low, (False, True), sides)
-    soma = swept_part(line, seam_low, seam_high, radius, shape, ov_low, ov_high, (True, True), sides)
+    field = relief_field(seed) if relief else None
+    inner = swept_part(line, s_is_apex, seam_low, radius, shape, IS_APEX_ROUNDING_UM, ov_low, (False, True), sides,
+                       field)
+    soma = swept_part(line, seam_low, seam_high, radius, shape, ov_low, ov_high, (True, True), sides, field)
     fibre_part = swept_part(line, seam_high, s_end - end_radius, radius, shape, ov_high, end_radius, (True, False),
-                            sides)
+                            sides, field)
 
     def os_radius(s):
         s = np.asarray(s, float)
         return os_tip + (os_base - os_tip) * np.clip(s / s_os_top, 0, 1)
     outer = swept_part(line, os_tip, s_os_top - OS_BASE_ROUNDING_UM, os_radius, round_shape, os_tip,
-                       OS_BASE_ROUNDING_UM, sides=sides)
+                       OS_BASE_ROUNDING_UM, sides=sides, relief=field)
     # The cilium: a short rod across the gap at the rim, its ends buried in both segments.
     p, t, n, _, _ = line.at(np.array([s_os_top - 0.4, s_is_apex + 0.4]))
     offset = 0.55 * os_base * n[0]

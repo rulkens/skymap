@@ -6,8 +6,8 @@ axes, the ganglion nucleus centre at the origin). The cone body, Henle fibre and
 MODELLED (HFseg1 holds only the pedicle), placed by the v5 recipe. The JSON carries the rigid
 transform to the eye frame (mm) at the v5 place, the parts, the synapse sites and the landmarks.
 NOT REDISTRIBUTABLE (no HFseg1 data licence): inputs and outputs stay local.
-  python3 -I packages/eye-bench/scripts/bakeGanglionChain.py --internals <dir> --dense <dir> \
-    --chain <dir> --placement <ref_v5.json>
+  python3 -I packages/eye-bench/scripts/bakeGanglionChain.py [--internals <dir>] [--dense <dir>] \
+    [--chain <dir>] [--placement <ref_v5.json>]   (defaults: data/raw/eye/cells/)
 """
 import argparse
 import json
@@ -18,11 +18,12 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bakeGanglionCell import (CELL, REPO, components, decimated, ganglion_parts,  # noqa: E402
-                              membrane_solid, read_ply, signed_volumes, solid_surface, wound_outward, write_glb)
+from bakeGanglionCell import (CELL, INPUTS, REPO, components, decimated, ganglion_parts,  # noqa: E402
+                              read_ply, signed_volumes, surfaced, wound_outward, write_glb)
 from modelledCone import CHAIN_SIZES, SOURCES as CONE_SOURCES, cone_parts  # noqa: E402
 
 CONE, BIPOLAR = '504403158274415827', '504403158270893700'
+CHAIN_INPUTS = REPO / 'data/raw/eye/cells/hfseg1-chain'
 GANGLION_NAMES = {'membrane': 'ganglionMembrane', 'dendrites': 'ganglionDendrites', 'nucleus': 'ganglionNucleus',
                   'nucleolus': 'ganglionNucleolus', 'mitochondria': 'ganglionMitochondria',
                   'denseBodies': 'ganglionDenseBodies'}
@@ -182,10 +183,12 @@ def rounded(values, digits=4):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--internals', required=True, help='as bakeGanglionCell.py')
-    parser.add_argument('--dense', required=True, help='as bakeGanglionCell.py')
-    parser.add_argument('--chain', required=True, help='the chain meshes (hfseg1_<type>_<id>_lod0.ply, µm) and synapses/')
-    parser.add_argument('--placement', required=True, help='the v5 placement: ref_v5.json (block µm -> v2 frame µm)')
+    parser.add_argument('--internals', default=str(INPUTS), help='as bakeGanglionCell.py')
+    parser.add_argument('--dense', default=str(INPUTS), help='as bakeGanglionCell.py')
+    parser.add_argument('--chain', default=str(CHAIN_INPUTS),
+                        help='the chain meshes (hfseg1_<type>_<id>_lod0.ply, µm) and synapses/')
+    parser.add_argument('--placement', default=str(CHAIN_INPUTS / 'ref_v5.json'),
+                        help='the v5 placement: ref_v5.json (block µm -> v2 frame µm)')
     parser.add_argument('--oct', default=str(REPO / 'public/data/eye/retina-oct.json'))
     parser.add_argument('--out', default=str(REPO / 'public/data/eye/cells/ganglion-chain.glb'))
     parser.add_argument('--blender', default='/Applications/Blender.app/Contents/MacOS/Blender')
@@ -205,7 +208,7 @@ def main():
     raw = {}
     for name, path in (('bipolarCell', f'hfseg1_FMB_{BIPOLAR}_lod0.ply'), ('conePedicle', f'hfseg1_LM_cone_{CONE}_lod0.ply')):
         vertices, faces = read_ply(chain / path)
-        surface_v, surface_f = solid_surface(*membrane_solid(vertices, faces, name))
+        surface_v, surface_f = surfaced(name, vertices, faces)
         raw[name] = (surface_v - centre, wound_outward(surface_v, surface_f))
     parts.update(decimated(raw, args.blender, CHAIN_TARGETS))
 
@@ -302,7 +305,7 @@ def main():
                      bboxMinUm=rounded(nucleus_v.min(0), 3), bboxMaxUm=rounded(nucleus_v.max(0), 3)),
         provenance=dict(
             source='HFseg1 (Kim et al., 20250805, Human Foveal Retina, NeuroMaps); segmentation seg-export-250805',
-            meshes='CloudVolume mesh.get(id, lod=0), µm; closed, smoothed and decimated as the ganglion membrane',
+            meshes='CloudVolume mesh.get(id, lod=0), µm; repaired, smoothed and decimated as the ganglion membrane',
             synapses='alignment/0/synapses/20250805 precomputed annotations, rel_pre/post_synaptic_cell files',
             placement=('v5: block centre 500 µm temporal on the horizontal meridian, its inner surface on the OCT ILM, '
                        'levelled 9.8° about its radial axis; the block is ~1.3x thicker than this OCT eye, so the cone '

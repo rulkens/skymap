@@ -2,16 +2,17 @@
 """bakeGanglionCell.py: one human foveal ganglion cell (HFseg1 cell 504403158273476825) as the bench's
 cell scene, eye/cells/ganglion-cell.glb: six nodes (membrane, dendrites, nucleus, nucleolus,
 mitochondria, dense bodies), float32 POSITION + NORMAL, uint32 indices, micrometres, nucleus centre at
-the origin, every part closed and wound outward. NOT REDISTRIBUTABLE: HFseg1 states no data licence, so
-the inputs and the GLB stay local (never committed, synced or uploaded). Inputs are the meshes the
-2026-11-29 eye-layer session extracted (its scratchpad ganglion-internals/ and cells/; see main()).
-Needs numpy, scipy, scikit-image and Blender 5.x (decimation: blender/decimate_cell_parts.py).
-  python3 -I packages/eye-bench/scripts/bakeGanglionCell.py --internals <dir> --dense <dir> [--blender <bin>]
+the origin, every part wound outward, each surfaced as SURFACE_OF says. NOT REDISTRIBUTABLE: HFseg1
+states no data licence, so the inputs and the GLB stay local (never committed, synced or uploaded).
+Inputs: the meshes the 2026-11-29 eye-layer session extracted, kept in data/raw/eye/cells/hfseg1-ganglion/
+(see main()). Needs numpy, scipy, scikit-image and Blender 5.x (decimation: blender/decimate_cell_parts.py).
+  python3 -I packages/eye-bench/scripts/bakeGanglionCell.py [--internals <dir>] [--dense <dir>] [--blender <bin>]
 """
 import argparse
 import json
 import struct
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -21,22 +22,33 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from skimage.measure import marching_cubes
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from meshCleanup import cleaned_organelles, compact, piece_table  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[3]
 CELL = '504403158273476825'
+INPUTS = REPO / 'data/raw/eye/cells/hfseg1-ganglion'
 # The mitochondria PLYs are in their fetch box's frame; this is that box's corner in the volume, µm.
 MITO_BOX_ORIGIN_UM = np.array([113.56, 149.68, 47.4])
 # The membrane's voxel: under a thin dendrite's ~0.3 µm, and the grid (~0.1 G voxels) fits in memory.
 VOXEL_UM = 0.15
+# The ghost neighbours' voxel, twice the chain's: thin dendrites stay, a ganglion cell's grid is ~20 M voxels.
+GHOST_VOXEL_UM = 0.3
 # Closing seals the segmentation's holes up to about twice this many voxels; small cavities fill.
 CLOSING_VOXELS = 2
 # The raw shell's own specks and cavity linings: pieces under this many vertices are dropped.
 MIN_PIECE_VERTICES = 10000
 # A light smoothing of the solid before its surface is taken, voxels: steps go, the shape stays.
 SMOOTHING_VOXELS = 0.6
+# Mitochondrion pieces under this volume are segmentation fragments and dropped: the pieces' volumes
+# fall off a flat floor of slivers (1e-6 to ~3e-3 µm³, most under one section deep) onto the real
+# population's rise from ~4e-3 (peak ~0.15); a ball this size is 0.16 µm across (2026-11-29 trial).
+MITO_FRAGMENT_UM3 = 0.002
 # Faces within this radius of the nucleus centre are the cell body's membrane, the rest its
 # dendrites and axon (the radius the Blender scene split at).
 BODY_RADIUS_UM = 12.0
-# Triangles per part after decimation: about 470k in all.
+# Triangles per part after decimation: about 470k in all. 400k on the mitochondria (+3.6 MB) left their
+# close-up outlines as polygonal as at 250k: the corners are the cleaned shape's, not the decimation's.
 TARGET_TRIANGLES = {
     'membrane': 90000,
     'dendrites': 70000,
@@ -106,12 +118,6 @@ def volume_centroid(vertices, faces):
     return (tets[:, None] * p.sum(1) / 4.0).sum(0) / tets.sum()
 
 
-def compact(vertices, faces):
-    """Only the vertices `faces` use, renumbered."""
-    used, inverse = np.unique(faces.ravel(), return_inverse=True)
-    return vertices[used], inverse.reshape(-1, 3)
-
-
 def membrane_solid(vertices, faces, name='membrane', voxel_um=VOXEL_UM):
     """The raw shell's surface marked into voxels, its holes closed and inside filled: a solid."""
     labels = components(len(vertices), faces)
@@ -152,6 +158,46 @@ def solid_surface(solid, origin, voxel_um=VOXEL_UM):
     return vertices.astype(np.float64) + origin, faces.astype(np.int64)
 
 
+def voxel_surface(voxel_um):
+    """A whole cell re-surfaced through voxels: smooth, its holes and cavities shut, and up to half a
+    voxel outside the data (+22 % volume on the ganglion cell)."""
+    return lambda vertices, faces, part: solid_surface(*membrane_solid(vertices, faces, part, voxel_um), voxel_um)
+
+
+def cleaned_surface(vertices, faces, part):
+    """An organelle file by meshCleanup.py: true size, its pockets kept."""
+    return cleaned_organelles(vertices, faces)
+
+
+# Each part's surface, chosen here only (owner's ruling, 2026-11-29 trial round two). Cell walls stay
+# voxel re-surfaced: meshCleanup.py tore the thin dendrites and pitted the see-through film round each
+# mitochondrion. The organelles inside are cleaned to their true size, so they sit inside the fatter wall.
+SURFACE_OF = {
+    'ganglionCell': voxel_surface(VOXEL_UM),
+    'bipolarCell': voxel_surface(VOXEL_UM),
+    'conePedicle': voxel_surface(VOXEL_UM),
+    'neighbourCell': voxel_surface(GHOST_VOXEL_UM),
+    'nucleus': cleaned_surface,
+    'nucleolus': cleaned_surface,
+    'mitochondria': cleaned_surface,
+    'denseBodies': cleaned_surface,
+}
+
+
+def surfaced(part, vertices, faces, name=None):
+    """`part`'s surface by SURFACE_OF (`name` labels the log)."""
+    return SURFACE_OF[part](vertices, faces, name or part)
+
+
+def without_fragments(vertices, faces, min_um3):
+    """Only the pieces enclosing at least `min_um3`."""
+    labels, volume, _, _, _ = piece_table(vertices, faces)
+    keep = volume[labels] >= min_um3
+    print(f'fragments: {np.sum(volume < min_um3)} of {len(volume)} pieces under {min_um3} µm³ dropped,'
+          f' {volume[volume < min_um3].sum():.3f} of {volume.sum():.2f} µm³')
+    return compact(vertices, faces[keep])
+
+
 def decimated(parts, blender, targets=TARGET_TRIANGLES):
     """Each part decimated to its triangle target in Blender (collapse), as (vertices, faces)."""
     with tempfile.TemporaryDirectory() as work:
@@ -180,8 +226,19 @@ def vertex_normals(vertices, faces):
     return normals / np.where(length > 0, length, 1.0)
 
 
+def face_ordered(vertices, faces):
+    """The vertices renumbered in the order the faces first use them, so a face's corners sit together in
+    memory: meshCleanup.welded leaves them sorted by position, which slowed the bench's load-time tone pass."""
+    used, first = np.unique(faces.ravel(), return_index=True)
+    old = used[np.argsort(first)]
+    new = np.empty(len(vertices), np.int64)
+    new[old] = np.arange(len(old))
+    return vertices[old], new[faces]
+
+
 def write_glb(path, parts, generator='bakeGanglionCell.py'):
-    """One node and mesh per part, untransformed, in the order given."""
+    """One node and mesh per part, untransformed, in the order given, its vertices in face order."""
+    parts = {name: face_ordered(*part) for name, part in parts.items()}
     blob = bytearray()
     views, accessors, meshes, nodes = [], [], [], []
 
@@ -230,14 +287,18 @@ def ganglion_parts(internals, dense, blender):
         parts['nucleolus'] = read_ply(nucleolus)
     parts['denseBodies'] = (np.load(dense / 'dense_v.npy').astype(np.float64),
                             np.load(dense / 'dense_f.npy').astype(np.int64))
+    # The frame's origin is the data's own nucleus, before cleanup, so a change of cleanup moves no landmark.
+    centre = volume_centroid(parts['nucleus'][0], wound_outward(*parts['nucleus']))
+    print('nucleus centre (volume frame, µm):', np.round(centre, 3).tolist())
+    # Cleaned while still wound as segmented: an inward-wound piece inside another is a cavity lining.
+    parts = {name: surfaced(name, *part) for name, part in parts.items()}
+    parts['mitochondria'] = without_fragments(*parts['mitochondria'], MITO_FRAGMENT_UM3)
     # Some source PLYs are wound inward: every closed piece is turned to enclose a positive volume.
     parts = {name: (vertices, wound_outward(vertices, faces)) for name, (vertices, faces) in parts.items()}
-    centre = volume_centroid(*parts['nucleus'])
-    print('nucleus centre (volume frame, µm):', np.round(centre, 3).tolist())
 
     shell_v = np.load(internals / f'mesh_{CELL}_v.npy').astype(np.float64) / 1000.0
     shell_f = np.load(internals / f'mesh_{CELL}_f.npy').astype(np.int64)
-    surface_v, surface_f = solid_surface(*membrane_solid(shell_v, shell_f))
+    surface_v, surface_f = surfaced('ganglionCell', shell_v, shell_f, 'membrane')
     surface_v -= centre
     radius = np.linalg.norm(surface_v[surface_f].mean(1), axis=1)
     surface_f = wound_outward(surface_v, surface_f)
@@ -258,8 +319,9 @@ def ganglion_parts(internals, dense, blender):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--internals', required=True, help='the extracted meshes: mesh_*.npy, nucleus/, mito/')
-    parser.add_argument('--dense', required=True, help='the dense bodies: dense_v.npy, dense_f.npy (µm, volume frame)')
+    parser.add_argument('--internals', default=str(INPUTS), help='the extracted meshes: mesh_*.npy, nucleus/, mito/')
+    parser.add_argument('--dense', default=str(INPUTS),
+                        help='the dense bodies: dense_v.npy, dense_f.npy (µm, volume frame)')
     parser.add_argument('--out', default=str(REPO / 'public/data/eye/cells/ganglion-cell.glb'))
     parser.add_argument('--blender', default='/Applications/Blender.app/Contents/MacOS/Blender')
     args = parser.parse_args()

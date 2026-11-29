@@ -32,7 +32,7 @@ BENCH_PAN_LIMIT_MM = 30
 # up, north and east as siteEyeFrame derives them (the fovea's up is the body pole: north is +y).
 # The fovea's turntable pivots in the ganglion cell's nucleus, 0.5 mm temporal of the pit, a
 # fifth of the way in from its top, clear of mitochondria (GANGLION_PIVOT_CELL_UM).
-FOVEA_POINT_MM = (-0.501088974, -0.011292222, -23.084388318)
+FOVEA_POINT_MM = (-0.500950663, -0.011117350, -23.084316951)
 FOVEA_UP = (0.0, 0.0, 1.0)
 FOVEA_NORTH = (0.0, 1.0, 0.0)
 FOVEA_EAST = (1.0, 0.0, 0.0)
