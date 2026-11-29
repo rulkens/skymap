@@ -2,7 +2,7 @@
 """Runs a candidate through the cell pipeline, stage by stage, skipping every stage already marked
 done in its cache (<cells root>/<candidate>/done/<stage>.json). Each stage runs in its own process (a
 stage holds several GB of EM; the MitoNet stage needs its own interpreter).
-  python3 -I runCandidate.py candidates/<name>.json [--only a,b] [--from stage] [--redo]
+  python3 -I runCandidate.py candidates/<name>.json [--only a,b] [--from stage] [--redo] [--publish]
       [--mitonet-python <path>] [--device mps]"""
 import argparse
 import subprocess
@@ -18,12 +18,17 @@ HERE = Path(__file__).resolve().parent
 # the stages whose outputs it reads (running a stage clears the done mark of everything downstream).
 STAGES = [
     ('cells', 'stages/fetchCells.py', 'main', ()),
-    ('rings', 'stages/pickRings.py', 'main', ('cells',)),
-    ('em', 'stages/fetchEm.py', 'main', ('cells',)),
+    ('rings', 'stages/pickRings.py', 'main', ()),
+    ('em', 'stages/fetchEm.py', 'main', ()),
     ('nucleus', 'stages/deriveNucleus.py', 'main', ('em',)),
     ('mitoNet', 'stages/segmentMitochondria.py', 'mitonet', ('em',)),
     ('mitochondria', 'stages/deriveMitochondria.py', 'main', ('em', 'nucleus', 'mitoNet')),
     ('denseBodies', 'stages/deriveDenseBodies.py', 'main', ('em', 'nucleus', 'mitochondria')),
+    ('surfaces', 'bake/surfaceCells.py', 'main', ('cells', 'nucleus', 'mitochondria', 'denseBodies')),
+    ('chain', 'bake/bakeGanglionChain.py', 'main', ('cells', 'surfaces')),
+    ('neighbours', 'bake/bakeChainNeighbours.py', 'main', ('rings', 'chain')),
+    ('pivot', 'bake/searchGanglionPivot.py', 'main', ('chain',)),
+    ('placement', 'bake/writePlacement.py', 'main', ('chain', 'neighbours', 'pivot')),
 ]
 NAMES = [stage[0] for stage in STAGES]
 
@@ -60,6 +65,7 @@ def main():
     parser.add_argument('--python', default=sys.executable, help='interpreter for the main stages')
     parser.add_argument('--mitonet-python', default=str(CELLS_ROOT / '_venv-mitonet/bin/python'))
     parser.add_argument('--device', default='mps', help='torch device for MitoNet')
+    parser.add_argument('--publish', action='store_true', help='then publish it (useCandidate.py): cell files and placements')
     args = parser.parse_args()
     run = Run(args.candidate, args.cells_root)
     interpreter = {'main': args.python, 'mitonet': args.mitonet_python}
@@ -76,6 +82,8 @@ def main():
         started = time.time()
         subprocess.run(command, check=True)
         print(f'{name}: {time.time() - started:.0f} s', flush=True)
+    if args.publish:
+        subprocess.run([args.python, '-I', str(HERE / 'useCandidate.py'), run.name], check=True)
 
 
 if __name__ == '__main__':

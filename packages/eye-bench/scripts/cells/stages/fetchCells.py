@@ -29,6 +29,15 @@ def synapse_files(run):
             'info.json': 'info'}
 
 
+def input_totals(cells, edges, ids):
+    """The ganglion cell's synapses from every bipolar cell, and the bipolar's from cones other than the chain's."""
+    kind = cells['cell_type']
+    into_ganglion = edges[edges.dst == ids['ganglion']]
+    into_bipolar = edges[(edges.dst == ids['bipolar']) & (edges.src != ids['cone'])]
+    return dict(ganglionFromAllBipolars=int(into_ganglion[(cells['cell_class'].reindex(into_ganglion.src) == 'Bipolar cells').values]['count'].sum()),
+                bipolarFromOtherCones=int(into_bipolar[kind.reindex(into_bipolar.src).str.contains('cone', na=False).values]['count'].sum()))
+
+
 def fetch_cells(run):
     cells, edges = load_tables(run.tables)
     ids = {role: int(run.chain[role]) for role in ROLES}
@@ -62,7 +71,8 @@ def fetch_cells(run):
             written += download(f'{SYNAPSES}/{key}', target)
     doc = dict(candidate=run.name, licence='HFseg1 states no data licence: local look development only',
                **members, synapses=dict(coneToBipolar=int(row.c2b), bipolarToGanglion=int(row.b2g),
-                                        coneToBipolarNextBest=int(row.c2b_next), bipolarToGanglionNextBest=int(row.b2g_next)),
+                                        coneToBipolarNextBest=int(row.c2b_next), bipolarToGanglionNextBest=int(row.b2g_next),
+                                        **input_totals(cells, edges, ids)),
                centreUm=dict(x=round(float(row.mx), 3), z=round(float(row.mz), 3)))
     run.path(CHAIN).write_text(json.dumps(doc, indent=1, ensure_ascii=False) + '\n')
     warnings = {role: m['rejectingCuts'] for role, m in members.items() if m['rejectingCuts']}

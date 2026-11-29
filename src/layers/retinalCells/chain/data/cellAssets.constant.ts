@@ -28,6 +28,6 @@ export const CELL_ASSETS: Readonly<Record<CellAssetId, CellAsset>> = {
     placement: EYE_FROM_CELL,
     windowPathUm: CHAIN_PATH_UM,
     synapsesPath: 'eye/cells/ganglion-chain.json',
-    bakeScript: 'packages/eye-bench/scripts/bakeGanglionChain.py',
+    bakeScript: 'packages/eye-bench/scripts/cells/runCandidate.py',
   },
 };

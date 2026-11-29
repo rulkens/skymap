@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stage `denseBodies`: the small dark round bodies in the ganglion cell's cytoplasm (lysosomes and
 lipofuscin granules are the likely ones; the EM alone does not say which). At 40 nm, away from the
-membrane, the nucleus and the mitochondria: the voxels darkest against their surroundings, in pieces
+membrane, the nucleus and the mitochondria: the voxels darkest against their surroundings (relative to the cell's own cytoplasm grey), in pieces
 0.3-0.8 µm across that are compact and filled.
 -> denseBodies/denseBodies.ply (µm, volume frame; wound as marching cubes leaves it, which the bake's
    cleanup turns outward)
@@ -23,9 +23,10 @@ from stages.deriveNucleus import MASK80  # noqa: E402
 from stages.fetchEm import STACK20  # noqa: E402
 
 DENSE_BODIES = 'denseBodies/denseBodies.ply'
-# Darkness against the local mean (a ~0.5 µm blur, BACKGROUND_SIGMA voxels): the darkest 0.5 % of the
-# cytoplasm, the cut the bench's first extraction used (99 % keeps half as many bodies again).
-DARK_PERCENTILE = 99.5
+# Darkness against the local mean (a ~0.5 µm blur, BACKGROUND_SIGMA voxels), cut at a share of the
+# cell's own cytoplasm median grey, since the EM's brightness differs from cell to cell: the share is
+# the bench's first extraction's cut (its darkest 0.5 %, 102.67 grey levels under a 161.46 median).
+DARK_SHARE_OF_MEDIAN = 0.635862
 BACKGROUND_SIGMA = (12, 12, 9)
 # Keep clear of the membrane's dark line (voxels of erosion) and of the nucleus and mitochondria.
 MEMBRANE_CLEARANCE, ORGANELLE_CLEARANCE = 6, 3
@@ -63,9 +64,10 @@ def derive_dense_bodies(run):
     smooth = ndi.gaussian_filter(em, (1, 1, 0.7))
     near = ndi.binary_dilation(nucleus, iterations=ORGANELLE_CLEARANCE) | ndi.binary_dilation(mito, iterations=ORGANELLE_CLEARANCE)
     region = ndi.binary_erosion(filled, iterations=MEMBRANE_CLEARANCE) & ~near
-    background = ndi.gaussian_filter(np.where(region, smooth, np.median(smooth[region])), BACKGROUND_SIGMA)
+    median = float(np.median(smooth[region]))
+    background = ndi.gaussian_filter(np.where(region, smooth, median), BACKGROUND_SIGMA)
     dark = background - smooth
-    threshold = np.percentile(dark[region], DARK_PERCENTILE)
+    threshold = DARK_SHARE_OF_MEDIAN * median
     candidates = ndi.binary_opening((dark > threshold) & region, iterations=1)
     pieces, count = ndi.label(candidates)
     sizes = ndi.sum(candidates, pieces, range(1, count + 1))
@@ -94,7 +96,7 @@ def derive_dense_bodies(run):
     vertices, faces = np.concatenate(vertices), np.concatenate(faces)
     write_ply(run.path(DENSE_BODIES), vertices, faces)
     run.finish('denseBodies', dict(
-        darknessThreshold=round(float(threshold), 2), components=int(count), kept=len(keep),
+        cytoplasmMedianGrey=round(median, 2), darknessThreshold=round(float(threshold), 2), components=int(count), kept=len(keep),
         diameterUmMinMedianMax=np.round([min(diameters), np.median(diameters), max(diameters)], 2).tolist(),
         volumeUm3=round(float(np.isin(pieces, keep).sum() * voxel), 2), vertices=int(len(vertices)), faces=int(len(faces))))
 

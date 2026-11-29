@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""bakeGanglionChain.py: the bench's ganglion cell with the chain that feeds it (HFseg1: cone
-504403158274415827 -> FMB bipolar 504403158270893700, 20 synapses -> the cell, 40), as
-eye/cells/ganglion-chain.glb + ganglion-chain.json. One frame: µm, HFseg1 volume axes, the
-ganglion nucleus centre at the origin, every part wound outward, each surfaced as SURFACE_OF says.
-The cone body, Henle fibre and segments are MODELLED (HFseg1 holds only the pedicle), placed by the
-v5 recipe. The JSON carries the rigid transform to the eye frame (mm) at the v5 place, the parts,
-the synapse sites and the landmarks. NOT REDISTRIBUTABLE (no HFseg1 data licence): inputs and
-outputs stay local. Needs numpy, scipy, scikit-image and Blender 5.x (blender/decimate_cell_parts.py).
-  python3 -I packages/eye-bench/scripts/bakeGanglionChain.py [--internals <dir>] [--dense <dir>] \
-    [--chain <dir>] [--placement <ref_v5.json>]   (defaults: data/raw/eye/cells/)
+"""Stage `chain`: the candidate's ganglion cell with the cone and bipolar cell that feed it, as
+<cache>/bake/ganglion-chain.glb + .json. One frame: µm, HFseg1 volume axes, the ganglion nucleus centre
+at the origin, every part wound outward, each surfaced as SURFACE_OF says (the `surfaces` stage,
+surfaceCells.py, does that and caches it). The cone body, Henle fibre and segments are MODELLED (HFseg1
+holds the pedicle and at most a stub of fibre), placed by the v5 recipe. The JSON carries the rigid
+transform to the eye frame (mm) at the v5 place, the parts, the synapse sites and the landmarks. NOT
+REDISTRIBUTABLE (no HFseg1 data licence): inputs and outputs stay local. Needs numpy, scipy,
+scikit-image and Blender 5.x (blender/decimate_cell_parts.py).
+  python3 -I bake/bakeGanglionChain.py candidates/<name>.json
 """
-import argparse
 import json
 import struct
 import subprocess
@@ -22,21 +20,22 @@ import numpy as np
 from scipy import ndimage
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
+from scipy.spatial import ConvexHull
 from skimage.measure import marching_cubes
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from meshCleanup import cleaned_organelles, compact, piece_table  # noqa: E402
 from modelledCone import CHAIN_SIZES, SOURCES as CONE_SOURCES, cone_parts  # noqa: E402
+from lib.candidate import REPO, run_of, stage_args  # noqa: E402
+from stages.fetchCells import CHAIN  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[3]
-CELL = '504403158273476825'
-INPUTS = REPO / 'data/raw/eye/cells/hfseg1-ganglion'
-# The mitochondria PLYs are in their fetch box's frame; this is that box's corner in the volume, µm.
-MITO_BOX_ORIGIN_UM = np.array([113.56, 149.68, 47.4])
 # The membrane's voxel: under a thin dendrite's ~0.3 µm, and the grid (~0.1 G voxels) fits in memory.
 VOXEL_UM = 0.15
 # The ghost neighbours' voxel, twice the chain's: thin dendrites stay, a ganglion cell's grid is ~20 M voxels.
 GHOST_VOXEL_UM = 0.3
+# The far ring's ghosts, coarser again: drawn small and faint, their thinnest dendrites may close up.
+FAR_GHOST_VOXEL_UM = 0.45
 # Closing seals the segmentation's holes up to about twice this many voxels; small cavities fill.
 CLOSING_VOXELS = 2
 # The raw shell's own specks and cavity linings: pieces under this many vertices are dropped.
@@ -180,6 +179,7 @@ SURFACE_OF = {
     'bipolarCell': voxel_surface(VOXEL_UM),
     'conePedicle': voxel_surface(VOXEL_UM),
     'neighbourCell': voxel_surface(GHOST_VOXEL_UM),
+    'farNeighbourCell': voxel_surface(FAR_GHOST_VOXEL_UM),
     'nucleus': cleaned_surface,
     'nucleolus': cleaned_surface,
     'mitochondria': cleaned_surface,
@@ -275,53 +275,24 @@ def write_glb(path, parts, generator):
                            + text + struct.pack('<II', len(blob), GLB_BIN) + bytes(blob))
 
 
-def ganglion_parts(internals, dense, blender):
-    """The cell's decimated parts in TARGET_TRIANGLES order (µm, nucleus centre at the origin), and
-    that centre in the volume frame."""
-    envelope = internals / f'nucleus/nuclear_envelope_{CELL}.ply'
-    nucleus = read_ply(envelope if envelope.exists() else internals / f'nucleus_{CELL}.ply')
-    filled = internals / f'mito/mitochondria_{CELL}_filled.ply'
-    if not filled.exists():
-        print('mitochondria: no filled PLY, so the hollow rings stay open')
-    mito_v, mito_f = read_ply(filled if filled.exists() else internals / f'mito/mitochondria_{CELL}.ply')
-    parts = {'nucleus': nucleus, 'mitochondria': (mito_v + MITO_BOX_ORIGIN_UM, mito_f)}
-    nucleolus = internals / f'nucleus/nucleolus_{CELL}.ply'
-    if nucleolus.exists():
-        parts['nucleolus'] = read_ply(nucleolus)
-    parts['denseBodies'] = (np.load(dense / 'dense_v.npy').astype(np.float64),
-                            np.load(dense / 'dense_f.npy').astype(np.int64))
-    # The frame's origin is the data's own nucleus, before cleanup, so a change of cleanup moves no landmark.
-    centre = volume_centroid(parts['nucleus'][0], wound_outward(*parts['nucleus']))
-    print('nucleus centre (volume frame, µm):', np.round(centre, 3).tolist())
-    # Cleaned while still wound as segmented: an inward-wound piece inside another is a cavity lining.
-    parts = {name: surfaced(name, *part) for name, part in parts.items()}
-    parts['mitochondria'] = without_fragments(*parts['mitochondria'], MITO_FRAGMENT_UM3)
-    # Some source PLYs are wound inward: every closed piece is turned to enclose a positive volume.
-    parts = {name: (vertices, wound_outward(vertices, faces)) for name, (vertices, faces) in parts.items()}
-
-    shell_v = np.load(internals / f'mesh_{CELL}_v.npy').astype(np.float64) / 1000.0
-    shell_f = np.load(internals / f'mesh_{CELL}_f.npy').astype(np.int64)
-    surface_v, surface_f = surfaced('ganglionCell', shell_v, shell_f, 'membrane')
-    surface_v -= centre
-    radius = np.linalg.norm(surface_v[surface_f].mean(1), axis=1)
-    surface_f = wound_outward(surface_v, surface_f)
-    body = compact(surface_v, surface_f[radius <= BODY_RADIUS_UM])
-    tree = compact(surface_v, surface_f[radius > BODY_RADIUS_UM])
-
-    oriented = {'membrane': body, 'dendrites': tree}
-    for name, (vertices, faces) in parts.items():
-        oriented[name] = (vertices - centre, faces)
-    out = decimated(oriented, blender)
+def ganglion_parts(surfaces, blender):
+    """The cell's surfaced parts (surfaceCells.py, µm round the nucleus centre) decimated, in
+    TARGET_TRIANGLES order."""
+    out = decimated({name: surfaces[name] for name in surfaces['order'] if name in TARGET_TRIANGLES}, blender)
     # The membrane is split open where the dendrites leave it; closed parts stay closed.
     for name, (vertices, faces) in out.items():
         labels = components(len(vertices), faces)
         print(f'{name}: {len(faces)} triangles, {len(vertices)} vertices, {labels.max() + 1} pieces,'
               f' volume {signed_volumes(vertices, faces, labels).sum():.1f} µm³')
-    return {name: out[name] for name in TARGET_TRIANGLES if name in out}, centre
+    return {name: out[name] for name in TARGET_TRIANGLES if name in out}
 
 
-CONE, BIPOLAR = '504403158274415827', '504403158270893700'
-CHAIN_INPUTS = REPO / 'data/raw/eye/cells/hfseg1-chain'
+# The v5 block placement (block µm to the v2 frame round the pit) and the block's measured Henle fibre
+# stubs: one for the dataset, every candidate shares it.
+BLOCK_PLACEMENT = REPO / 'data/raw/eye/cells/hfseg1-chain/ref_v5.json'
+OCT_SIDECAR = REPO / 'public/data/eye/retina-oct.json'
+BLENDER = '/Applications/Blender.app/Contents/MacOS/Blender'
+CHAIN_GLB = 'bake/ganglion-chain.glb'
 GANGLION_NAMES = {'membrane': 'ganglionMembrane', 'dendrites': 'ganglionDendrites', 'nucleus': 'ganglionNucleus',
                   'nucleolus': 'ganglionNucleolus', 'mitochondria': 'ganglionMitochondria',
                   'denseBodies': 'ganglionDenseBodies'}
@@ -330,6 +301,10 @@ CHAIN_TARGETS = {'bipolarCell': 60000, 'conePedicle': 12000}
 SYNAPSE_UM = np.array([0.01, 0.01, 0.05])
 # Landmarks resampled on this grid (µm) so the eye-frame fit weighs the chain by volume, not by facets.
 FIT_GRID_UM = 2.0
+# A cone's real fibre, read in slices this thick back from the block's cut toward the pit: a slice
+# narrower than this radius is fibre, not pedicle; a run of fibre shorter than this is no stub (the
+# cut went through the pedicle); its end and heading are fitted over at most its last this many µm.
+SLICE_UM, STUB_RADIUS_UM, MIN_STUB_UM, STUB_FIT_UM = 1.0, 1.6, 4.0, 10.0
 # The eye model (src/layers/eye/globe/data/retinaOct/): retina ellipsoid and OCT patch disc, mm.
 RETINA_SEMI_AXIS_EQ_MM, RETINA_SEMI_AXIS_Z_MM, RETINA_POLE_Z_MM = (11.4 + 11.18) / 2, 10.04, -23.0
 PATCH_RADIUS_MM = 1.35
@@ -402,7 +377,32 @@ def wall_frame(psi, phi):
     return np.stack([x, y, centre_z + z], -1), g / np.linalg.norm(g, axis=-1, keepdims=True)
 
 
-def modelled_cone(pedicle_v, to_v2, oct_, placement):
+def real_fibre_end(w, placement):
+    """Where a cone's real cell ends toward the pit (v2 µm, +X to the pit, the block's cut there): the
+    point, the fibre's heading and radius, the stub's length and how much deeper than its pedicle the
+    stub's end lies (None without a stub: then the chain cone's rule, the cut face's centre, the block's
+    measured stubs' mean heading and radius)."""
+    x = w[:, 0]
+    top = x.max()
+    radii, centres = [], []
+    for k in range(int((top - x.min()) / SLICE_UM)):
+        s = w[(x <= top - k * SLICE_UM) & (x > top - (k + 1) * SLICE_UM)]
+        radii.append(np.sqrt(ConvexHull(s[:, 1:]).volume / np.pi) if len(s) >= 6 else 0.0)
+        centres.append(s.mean(0) if len(s) else np.full(3, np.nan))
+    stub = next(k for k, r in enumerate(radii) if r >= STUB_RADIUS_UM)
+    if stub * SLICE_UM < MIN_STUB_UM:
+        heading = np.mean([m['dir'] for m in placement['models']], 0)
+        return (w[x > top - 3].mean(0), heading / np.linalg.norm(heading),
+                float(np.mean([m['fibre_radius_um'] for m in placement['models']])), 0.0, None)
+    fit = np.array(centres[:min(stub, int(STUB_FIT_UM / SLICE_UM))])
+    mid = fit.mean(0)
+    heading = np.linalg.svd(fit - mid)[2][0]
+    heading *= np.sign(heading[0])
+    end = mid + heading * (top - mid[0]) / heading[0]
+    return (end, heading, float(np.median(radii[:len(fit)])), stub * SLICE_UM, float(end[2] - centres[stub][2]))
+
+
+def modelled_cone(pedicle_v, to_v2, oct_, placement, farther_um=0.0):
     """The modelled cone for this pedicle in the v2 frame (µm), shaped by modelledCone.py, placed by
     the v5 recipe (placed_cone)."""
     xmin = pedicle_v[:, 0].min()
@@ -412,7 +412,7 @@ def modelled_cone(pedicle_v, to_v2, oct_, placement):
     d = (w0 - w1) / np.linalg.norm(w0 - w1)
     # This pedicle has no fibre stub of its own (the block's edge cuts it): the block's measured stubs' mean.
     radius = float(np.mean([m['fibre_radius_um'] for m in placement['models']]))
-    return placed_cone(w0, d, radius, oct_, placement['dims'])
+    return placed_cone(w0, d, radius, oct_, placement['dims'], soma_site(w0, d, placement['dims'], farther_um))
 
 
 def soma_site(start, heading, dims, farther_um=0.0):
@@ -479,40 +479,50 @@ def rounded(values, digits=4):
     return np.round(np.asarray(values, float), digits).tolist()
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--internals', default=str(INPUTS), help='the extracted meshes: mesh_*.npy, nucleus/, mito/')
-    parser.add_argument('--dense', default=str(INPUTS),
-                        help='the dense bodies: dense_v.npy, dense_f.npy (µm, volume frame)')
-    parser.add_argument('--chain', default=str(CHAIN_INPUTS),
-                        help='the chain meshes (hfseg1_<type>_<id>_lod0.ply, µm) and synapses/')
-    parser.add_argument('--placement', default=str(CHAIN_INPUTS / 'ref_v5.json'),
-                        help='the v5 placement: ref_v5.json (block µm -> v2 frame µm)')
-    parser.add_argument('--oct', default=str(REPO / 'public/data/eye/retina-oct.json'))
-    parser.add_argument('--out', default=str(REPO / 'public/data/eye/cells/ganglion-chain.glb'))
-    parser.add_argument('--blender', default='/Applications/Blender.app/Contents/MacOS/Blender')
-    args = parser.parse_args()
-    chain = Path(args.chain)
-    placement = json.loads(Path(args.placement).read_text())
-    oct_ = Oct(args.oct)
+def chain_cone(pedicle_v, to_v2, oct_, placement, cone_table_um):
+    """The modelled cone for this cone's real part (pedicle, and a fibre stub when HFseg1 holds one),
+    v2 frame µm, shaped by modelledCone.py, placed by the v5 recipe, and the numbers it was made with."""
+    farther = soma_farther_um(cone_table_um, to_v2)
+    start, heading, radius, stub_um, climb = real_fibre_end(to_v2(pedicle_v), placement)
+    if climb is None:
+        parts, numbers = modelled_cone(pedicle_v, to_v2, oct_, placement, farther)
+    else:
+        soma_xy = soma_site(start, heading, placement['dims'], farther)
+        parts, numbers = placed_cone(start, heading, radius, oct_, placement['dims'], soma_xy, stub_climb_um=climb)
+    numbers.update(realFibreUm=stub_um, somaFartherUm=round(farther, 2))
+    return parts, numbers
+
+
+# The v5 recipe set the modelled cone soma 150 µm from the pit for the first chain's cone, whose table
+# point (its pedicle) is this, volume µm. Another chain's soma moves out as far as its pedicle lies
+# beyond that one, as the neighbours' do by their stubs: Henle fibres run side by side, so cones whose
+# pedicles are farther out have their somata farther out too (an assumption for the owner's look).
+REFERENCE_PEDICLE_UM = np.array([51.27, 73.06, 43.5])
+
+
+def soma_farther_um(cone_table_um, to_v2):
+    ecc = np.hypot(*to_v2(np.array([cone_table_um, REFERENCE_PEDICLE_UM]))[:, :2].T)
+    return float(ecc[0] - ecc[1])
+
+
+def bake_chain(run):
+    from surfaceCells import load_surfaces
+    chain_doc = run.read_json(CHAIN)
+    ids = {role: chain_doc[role]['id'] for role in ('cone', 'bipolar', 'ganglion')}
+    placement = json.loads(BLOCK_PLACEMENT.read_text())
+    oct_ = Oct(OCT_SIDECAR)
     v2_from_volume = np.array(placement['matrix'])
     volume_from_v2 = np.linalg.inv(v2_from_volume)
-
-    ganglion, centre = ganglion_parts(Path(args.internals), Path(args.dense), args.blender)
-    parts = {GANGLION_NAMES[name]: part for name, part in ganglion.items()}
+    surfaces = load_surfaces(run)
+    centre = surfaces['centre']
+    parts = {GANGLION_NAMES[name]: part for name, part in ganglion_parts(surfaces, BLENDER).items()}
 
     def to_v2(volume_um):
         return apply(v2_from_volume, volume_um)
 
-    raw = {}
-    for name, path in (('bipolarCell', f'hfseg1_FMB_{BIPOLAR}_lod0.ply'), ('conePedicle', f'hfseg1_LM_cone_{CONE}_lod0.ply')):
-        vertices, faces = read_ply(chain / path)
-        surface_v, surface_f = surfaced(name, vertices, faces)
-        raw[name] = (surface_v - centre, wound_outward(surface_v, surface_f))
-    parts.update(decimated(raw, args.blender, CHAIN_TARGETS))
-
-    pedicle_v, _ = read_ply(chain / f'hfseg1_LM_cone_{CONE}_lod0.ply')
-    modelled, cone_numbers = modelled_cone(pedicle_v, to_v2, oct_, placement)
+    parts.update(decimated({name: surfaces[name] for name in ('bipolarCell', 'conePedicle')}, BLENDER, CHAIN_TARGETS))
+    pedicle_v, _ = read_ply(run.root / chain_doc['cone']['mesh'])
+    modelled, cone_numbers = chain_cone(pedicle_v, to_v2, oct_, placement, np.array(chain_doc['cone']['somaUm']))
     for name, (vertices, faces) in modelled.items():
         cell_v = apply(volume_from_v2, vertices) - centre
         parts[name] = (cell_v, wound_outward(cell_v, faces))
@@ -521,7 +531,8 @@ def main():
         labels = components(len(vertices), faces)
         print(f'{name}: {len(faces)} triangles, {len(vertices)} vertices, {labels.max() + 1} pieces,'
               f' volume {signed_volumes(vertices, faces, labels).sum():.1f} µm³')
-    write_glb(args.out, parts, 'bakeGanglionChain.py')
+    out = run.path(CHAIN_GLB)
+    write_glb(out, parts, 'bakeGanglionChain.py')
 
     def cell_to_v2(cell_um):
         return to_v2(np.atleast_2d(cell_um) + centre)
@@ -531,14 +542,14 @@ def main():
     eye_from_cell = rigid_fit(samples, oct_.eye_of(cell_to_v2(samples)))
     residual = np.linalg.norm(apply(eye_from_cell, samples) - oct_.eye_of(cell_to_v2(samples)), axis=1) * 1000
 
-    to_bipolar = synapses_between(chain, CONE, BIPOLAR)
-    to_ganglion = synapses_between(chain, BIPOLAR, CELL)
-    soma_um = {'ganglion': [123.56, 159.68, 57.4], 'bipolar': [86.24, 109.4, 36.4], 'pedicle': [51.27, 73.06, 43.5]}
+    to_bipolar = synapses_between(run.cache, ids['cone'], ids['bipolar'])
+    to_ganglion = synapses_between(run.cache, ids['bipolar'], ids['ganglion'])
+    soma_um = {role: np.array(chain_doc[role]['somaUm']) for role in ('ganglion', 'bipolar', 'cone')}
     landmarks = {
         'ganglionNucleusCentre': np.zeros(3),
-        'ganglionSomaTablePoint': np.array(soma_um['ganglion']) - centre,
-        'bipolarSomaTablePoint': np.array(soma_um['bipolar']) - centre,
-        'conePedicleTablePoint': np.array(soma_um['pedicle']) - centre,
+        'ganglionSomaTablePoint': soma_um['ganglion'] - centre,
+        'bipolarSomaTablePoint': soma_um['bipolar'] - centre,
+        'conePedicleTablePoint': soma_um['cone'] - centre,
         'synapsesConeToBipolarCentroid': np.mean([b for _, b in to_bipolar], 0) - centre,
         'synapsesBipolarToGanglionCentroid': np.mean([b for _, b in to_ganglion], 0) - centre,
         'coneSomaModelledCentre': apply(volume_from_v2, np.array(cone_numbers['soma_centre_v2'])[None])[0] - centre,
@@ -560,13 +571,17 @@ def main():
                                          for k in range(len(oct_.names))})
 
     nucleus_v, nucleus_f = parts['ganglionNucleus']
-    real = {'bipolarCell': BIPOLAR, 'conePedicle': CONE}
+    real = {'bipolarCell': ids['bipolar'], 'conePedicle': ids['cone']}
+    counts = chain_doc['synapses']
+    cone_real = (f'pedicle (terminal) and {cone_numbers["realFibreUm"]:.0f} µm of its Henle fibre'
+                 if cone_numbers['realFibreUm'] else 'pedicle (terminal) only')
     doc = dict(
-        asset=Path(args.out).name,
+        asset=out.name,
         licence='HFseg1 states no data licence: local look development only; never commit, sync or upload',
         units='micrometres',
         frame=('HFseg1 volume axes (x toward the fovea is -x, y toward the vitreous is +y, z the section axis), '
                'origin the ganglion nucleus volume centroid'),
+        candidate=run.name,
         ganglionNucleusCentreVolumeUm=rounded(centre, 4),
         eyeFromCell=dict(
             matrixRowMajor=np.round(eye_from_cell, 9).tolist(),
@@ -575,18 +590,20 @@ def main():
                  'placement, then the OCT patch\'s own laying (geodesic polar on the retina wall, height from BM)'),
             residualUm=dict(rms=round(float(np.sqrt(np.mean(residual ** 2))), 2), max=round(float(residual.max()), 2))),
         parts=[dict(name=name, kind='real' if name.startswith('ganglion') or name in real else 'modelled',
-                    cell=CELL if name.startswith('ganglion') else real.get(name, CONE),
+                    cell=ids['ganglion'] if name.startswith('ganglion') else real.get(name, ids['cone']),
                     triangles=int(len(f)), vertices=int(len(v))) for name, (v, f) in parts.items()],
         chain=[
-            dict(role='cone', id=CONE, type='LM cone', name='OPL LM 10022', proofreading='not yet proofread',
-                 real='pedicle (terminal) only', synapsesOut={'to': BIPOLAR, 'count': len(to_bipolar)}),
-            dict(role='bipolar', id=BIPOLAR, type='FMB (flat midget bipolar, OFF)', name='INL BC FMB 40477',
-                 proofreading='not yet proofread', synapsesIn={'from': CONE, 'count': len(to_bipolar),
-                                                              'otherConeInputs': 0},
-                 synapsesOut={'to': CELL, 'count': len(to_ganglion)}),
-            dict(role='ganglion', id=CELL, type='Outer-OFF Midget', name='GCL GC MG OFF 60326',
-                 proofreading='not yet proofread', synapsesIn={'from': BIPOLAR, 'count': len(to_ganglion),
-                                                              'shareOfBipolarInput': '40 of 47 bipolar synapses'})],
+            dict(role='cone', id=ids['cone'], type=chain_doc['cone']['type'], name=chain_doc['cone']['name'],
+                 proofreading=chain_doc['cone']['proofreading'], real=cone_real,
+                 synapsesOut={'to': ids['bipolar'], 'count': len(to_bipolar)}),
+            dict(role='bipolar', id=ids['bipolar'], type=chain_doc['bipolar']['type'], name=chain_doc['bipolar']['name'],
+                 proofreading=chain_doc['bipolar']['proofreading'],
+                 synapsesIn={'from': ids['cone'], 'count': len(to_bipolar), 'otherConeInputs': counts['bipolarFromOtherCones']},
+                 synapsesOut={'to': ids['ganglion'], 'count': len(to_ganglion)}),
+            dict(role='ganglion', id=ids['ganglion'], type=chain_doc['ganglion']['type'], name=chain_doc['ganglion']['name'],
+                 proofreading=chain_doc['ganglion']['proofreading'],
+                 synapsesIn={'from': ids['bipolar'], 'count': len(to_ganglion),
+                             'shareOfBipolarInput': f'{counts["bipolarToGanglion"]} of {counts["ganglionFromAllBipolars"]} bipolar synapses'})],
         synapses=dict(
             note='pre = the presynaptic point, post = the postsynaptic point, cell µm',
             coneToBipolar=[dict(pre=rounded(a - centre, 3), post=rounded(b - centre, 3)) for a, b in to_bipolar],
@@ -610,14 +627,12 @@ def main():
                        'levelled 9.8° about its radial axis; the block is ~1.3x thicker than this OCT eye, so the cone '
                        'side lands ~34 µm deeper than the OCT OPL'),
             oct='OCTA-500 subject 10334 (right eye) boundaries, retina-oct.json'))
-    json_path = Path(args.out).with_suffix('.json')
-    json_path.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + '\n')
+    out.with_suffix('.json').write_text(json.dumps(doc, indent=1, ensure_ascii=False) + '\n')
     print(f'fit residual rms {doc["eyeFromCell"]["residualUm"]["rms"]} µm, max {doc["eyeFromCell"]["residualUm"]["max"]} µm')
-    for name, row in rows.items():
-        print(name, row['eyeMm'], 'ecc', row['eccentricityUm'], 'depth', row['depthBelowIlmUm'], row['octBand'],
-              'fit err', row['fitErrorUm'])
-    print(f'wrote {args.out} ({Path(args.out).stat().st_size} bytes) and {json_path}')
+    run.finish('chain', dict(bytes=out.stat().st_size, triangles={name: int(len(f)) for name, (_, f) in parts.items()},
+                             residualUm=doc['eyeFromCell']['residualUm'], realFibreUm=cone_numbers['realFibreUm'],
+                             somaFartherUm=cone_numbers['somaFartherUm']))
 
 
 if __name__ == '__main__':
-    main()
+    bake_chain(run_of(stage_args(__doc__.splitlines()[0]).parse_args()))

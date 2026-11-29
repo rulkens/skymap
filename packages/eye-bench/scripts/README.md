@@ -442,161 +442,9 @@ blurs a little, and from yaw ~80 the iris, hidden behind the sclera on screen, i
 the pupil shows the fundus dark red where Cycles has black; there are no caustics, the softbox's corneal reflection is faint, and the
 iris lacks Cycles' dark rim. The wet film (the coat) shows faint or no softbox highlights in Eevee; Cycles shows them as the bench does.
 
-# Ganglion cell and its chain: `bakeGanglionChain.py`
+# Cells: the HFseg1 chain, its organelles and ghost chains
 
-The bench's Cells row (packages/eye-bench/README.md, "Cells in the eye") draws one human foveal ganglion cell from the HFseg1
-electron-microscope data (cell 504403158273476825) with the cone and bipolar cell that feed it. **HFseg1 states no data licence:
-its inputs and the baked GLB are for local look development only; never commit, sync or upload them.** The GLB lands in
-`public/data/eye/cells/` (git-ignored, in no manifest).
-
-`--internals` (default `data/raw/eye/cells/hfseg1-ganglion/`, git-ignored, copied there from the 2026-11-29 extraction) holds the
-extracted meshes: `mesh_<id>_v.npy` / `_f.npy` (the cell's surface, nm), `nucleus/nuclear_envelope_<id>.ply`
-(else `nucleus_<id>.ply`), `nucleus/nucleolus_<id>.ply` (optional) and `mito/mitochondria_<id>_filled.ply` (else the unfilled one,
-whose hollow rings then stay open; box-local µm, the script adds the box corner). `--dense` (same default) holds `dense_v.npy` /
-`dense_f.npy`. Needs numpy, scipy, scikit-image, and Blender 5.x for the decimation (`blender/decimate_cell_parts.py`, `--blender`
-to point elsewhere).
-
-What it does: the raw nucleus's volume centroid becomes the origin. Each part gets one of two surfaces, chosen in one table,
-`SURFACE_OF` (the owner's ruling after a two-round trial, 2026-11-29):
-
-- **Cell walls** (this cell, and the chain's bipolar, pedicle and ghost neighbours): voxel re-surfacing. The raw shell (holes and
-  cavity linings) is marked into 0.15 µm voxels (0.3 for the ghosts), closed over 2 voxels, filled, kept as its largest piece,
-  smoothed by a 0.6-voxel Gaussian and re-surfaced by marching cubes at the half level. Smooth, but up to half a voxel (0.075 µm)
-  outside the raw surface: +22 % volume on the ganglion cell, +35 % on the bipolar, +20 % on the pedicle. The cleanup below,
-  tried on the walls, tore the thin dendrites and pitted the see-through film round each mitochondrion.
-- **Organelles** (nucleus, nucleolus, mitochondria, dense bodies): `meshCleanup.py` ("C2"), which moves no vertex until the
-  last step: chunk seams welded (identical positions merged), doubled and zero-area faces dropped, faces on an edge shared by
-  three or more cut out, holes of up to 60 edges capped; an inward-wound piece nested in another (a cavity) dropped, one meshed
-  inside out flipped. Then a Taubin smoothing (no shrinking) takes the 50 nm section steps: eight passes in z alone, two in all
-  three axes. Volume stays within 1 % of the data's. Mitochondrion pieces under `MITO_FRAGMENT_UM3` (0.002 µm³, 115 of 1,629,
-  0.02 % of the volume) are segmentation fragments and dropped.
-
-So the true-size organelles sit inside the fatter wall: no mitochondrion or dense-body vertex lies outside it (99 % of the
-mitochondria's keep 0.24 µm from it); the nucleus crosses it on 0.65 % of its vertices, by at most 0.1 µm, where its own
-segmentation runs past the cell's (the voxel-only bake before the trial did the same). Every piece is then wound outward. Faces within 12 µm of
-the nucleus centre are `membrane`, the rest `dendrites` (the two meet open, edge to edge). Blender collapses each part to its
-budget, and the GLB carries float32 POSITION and area-weighted NORMAL, uint32 indices, one untransformed node per part, in µm:
-the format `parseEyeGlb` reads. Its vertices are numbered in the order the faces first use them (`face_ordered`): the welded
-cleanup leaves them sorted by position, which slowed the bench's load-time tone pass.
-
-## The chain that feeds it
-
-The cell with the one cone and one bipolar cell that feed it, in the cell's frame (`ganglion-chain.glb` + `ganglion-chain.json`
-beside it; same licence rule). From the HFseg1 synapse graph: cone 504403158274415827 → flat midget bipolar (FMB, OFF)
-504403158270893700, 20 synapses and the bipolar's only cone → the cell, 40 of its 47 bipolar synapses. None is proofread.
-
-```bash
-python3 -I packages/eye-bench/scripts/bakeGanglionChain.py  # about 4 minutes, byte-identical on a re-run
-```
-
-`--internals` and `--dense` as above; `--chain` (default `data/raw/eye/cells/hfseg1-chain/`) holds `hfseg1_FMB_<id>_lod0.ply` and `hfseg1_LM_cone_<id>_lod0.ply` (CloudVolume `mesh.get(id, lod=0)`, µm) and
-`synapses/{pre,post}_<id>.bin`: the synapse layer's unsharded relationship files (`rel_pre_synaptic_cell/<id>`, …), line
-annotations whose point A is the presynaptic side. `--placement` (default `ref_v5.json` in `--chain`'s default) is the v5 block placement (block µm to the v2 frame: µm round
-the pit, X nasal, Y inferior, Z deeper from the pit's ILM) with the modelled cone's sizes (`dims`); `--oct` the OCT sidecar.
-
-The ganglion parts are the ones above, renamed `ganglion<Part>`; the bipolar and the pedicle are surfaced as its membrane.
-HFseg1 holds only the cone's pedicle, so its Henle fibre, soma, inner and outer segment are modelled (`kind: modelled` in the
-JSON) by the v5 recipe: fibre from the pedicle's foveal end, soma 150 µm from the pit, segments from the OCT's IS/OS and RPE
-boundaries there. The JSON's `eyeFromCell` is a rigid fit (rotation and 1/1000) to the exact map the OCT patch lays a scan
-column by, over every part's vertices (so a reshaped cone moves it slightly); its residual is listed.
-
-After a rebake, re-run the camera pivot's search (the pivot's parity test fails until its copy follows), whole envelope first,
-then a refine round the best it prints:
-
-```bash
-python3 -I -u packages/eye-bench/scripts/searchGanglionPivot.py public/data/eye/cells/ganglion-chain.glb <current x y z>  # ~8 min, the refine ~4
-python3 -I -u packages/eye-bench/scripts/searchGanglionPivot.py public/data/eye/cells/ganglion-chain.glb <current> 1.0 <best x y z>
-```
-
-Then copy the chosen point into `src/camera/data/ganglionPivotCellUm.constant.ts`, `eyeFromCell` into `src/layers/retinalCells/chain/data/eyeFromCell.constant.ts` (repo root),
-and the fovea's new point into `blender/apply_bench_link.py`'s `FOVEA_POINT_MM`.
-
-### The modelled cone: `modelledCone.py`
-
-Real: the pedicle (HFseg1). Modelled: everything else, as one surface swept along one centreline and cut into the four parts
-`coneFibre`, `coneSoma`, `coneInnerSegment`, `coneOuterSegment` (each part closes with a dome inside its neighbour, so they meet
-without a step). The sizes are a human cone on the foveal slope (its segments sit 0.16 mm from the pit); the module's `SOURCES`
-(copied into the JSON's `modelledCone.sources`) carry the citations, each constant names its source key.
-
-- **Outer segment**: a slender rod, 1.3 µm across at the base narrowing to 0.8 at a rounded tip (~40 % taper, Borwein 1980).
-  Its length is the eye's OCT, IS/OS to 0.5 µm short of the RPE (51 µm here), longer than histology's 25-45 µm (Yuodelis &
-  Hendrickson 1986, Jonnal 2017), kept so it fills the drawn layer. A connecting cilium (0.25 × 1 µm, Spaide & Curcio 2011)
-  bridges the gap to the inner segment at the rim.
-- **Inner segment**: 32 µm from the ELM to IS/OS. The ellipsoid (outer 20 µm) swells to ~2.7 µm across (Scoles 2014: 3.0 µm at
-  1°) and narrows to the cilium; the myoid is ~2 µm across and pinches slightly at the ELM (Spaide & Curcio 2011, Curcio 2011).
-- **Soma**: an ovoid bead 7 µm long, 4.5 µm across, blunter toward the segments and drawn out into the axon. It hangs 19 µm
-  inward of the ELM on a thin fibre, a displaced foveal nucleus (Curcio 2011: 0-20 µm). Its centre is the v5 landmark.
-- **Henle fibre** (283 µm, 274 µm sideways): leaves the soma straight up, bends sharply, then runs nearly parallel to the ELM
-  (a few degrees, Sjöstrand 2012) and joins the pedicle from the side, flaring from ~0.9 to 2 µm radius over its last 6 µm and
-  ending 2 µm inside it. Its radius, swell, flare, sideways wander and its last 50 µm climbing ~4.5 µm into the pedicle are
-  measured on four other LM cones' Henle stubs in the same block (45-60 µm each: radius 0.78-1.18 µm, ±15 % over 8-20 µm,
-  flare 3.6 → 1.0 µm over 4-6 µm, ~5° to the ELM, wander 5-15 µm per 50 µm); none of their geometry is copied.
-
-Depth: the block sits ~37 µm too deep in this eye (the donor retina is ~1.3× thicker), so the fibre keeps the donor's relation to
-its pedicle and runs 27-33 µm above the ELM, within the drawn outer nuclear band, rather than diving from the Henle layer. The
-wander, swell and cross-section harmonics are seeded, so a re-run is byte-identical.
-
-Relief (`RELIEF_OCTAVES`): the real Henle stubs, voxel re-surfaced as the pedicle is, are rough by ~20 nm at 0.5 µm and
-~33 nm at 1 µm (rms distance of each point from a quadric fitted over its neighbours within that radius facing within 45°;
-the drawn facets split flat to 0.12 µm first, so a coarse mesh is measured as it draws); smooth modelled parts read as plastic
-beside them. Every part but the cilium gets two octaves of seeded plane waves (0.66 µm at 46 nm rms, 1 µm at 28 nm), a
-function of position so parts that meet share it, on rings 0.33 µm apart along and round: they measure 16-19 and 30-36 nm.
-That takes the four parts from 3,664 to 44,484 triangles (1.1 MB of the chain's 14.0 MB); rings 0.25 µm apart carrying a 0.5 µm
-wave match as well at 77,508.
-The neighbours' cones (below) are the same recipe with their own seeds and sizes.
-
-## Its neighbours: `bakeChainNeighbours.py`
-
-Four more cone → midget bipolar → midget ganglion chains for context (`ganglion-neighbours.glb` + `.json`, same licence rule),
-in `ganglion-chain.glb`'s frame (its origin read from `ganglion-chain.json`), so `EYE_FROM_CELL` places them too. Chosen from
-the synapse graph's 146 chains (each bipolar's strongest cone, its strongest midget ganglion partner) by the chain's centre, the
-mean of its three table somata: the two nearest the main chain's line on each side along the radial axis (x, -x to the pit).
-
-```bash
-python3 -I packages/eye-bench/scripts/bakeChainNeighbours.py  # a few minutes, byte-identical on a re-run
-```
-
-Input: `data/raw/eye/cells/hfseg1-neighbours/hfseg1_<type>_<id>_lod0.ply` (CloudVolume `mesh.get(id, lod=0)`, µm; these
-segments carry LOD 0 only; ~17 MB downloaded, ~200 MB as PLY), the chain's `ganglion-chain.json` and the OCT sidecar.
-Each cell is the chain bake's voxel surface at twice its voxel (0.3 µm, `SURFACE_OF`), decimated to 3k (cone foot), 5k (bipolar), 7k
-(ganglion) triangles; one node per type over the four chains. No organelles, no synapse sites. None of the twelve cells is
-proofread.
-
-**Modelled cones.** HFseg1 holds each cone's foot and at most a stub of its Henle fibre (the block's edge cuts the rest); the
-rest is modelled by the chain cone's recipe (`modelledCone.py` through `bakeGanglionChain.placed_cone`) and joins `neighbourCones`.
-
-- Where the real cell ends: read in 1 µm slices back from the block's cut; slices narrower than 1.6 µm in radius are fibre.
-  Chains 0 and 1 (pit side) have none, the cut goes through their pedicles: their fibre leaves the cut face as the chain
-  cone's does, at the block's measured stubs' mean heading and radius. Chains 2 and 3 keep 15 and 37 µm of real
-  fibre: the modelled fibre goes on from the stub's cut end along the stub's own heading (fitted over its last 10 µm) at its
-  own radius (median), without the pedicle flare, ending 2 µm inside it; the stub already holds the last climb into its
-  pedicle, so only the depth knots before that climb are used, less the stub's depth.
-- Soma: off the fibre's start along the chain cone's heading (Henle fibres run side by side), 150 µm from the pit plus as far
-  as the stub's root lies beyond the cut (one displacement for all five). Somata here are wider than the inner segments'
-  spacing, so they stack in tiers: one that would overlap a soma placed before it moves down past it, keeping at least 2 µm
-  of fibre above the ELM.
-- Not copies: each cone's id seeds its wander, swell and cross-sections, and `varied_sizes` draws its sizes inside the
-  published ranges: soma 6.3-7 µm long, ellipsoid 18-21 µm, inner segment 2.6-3.0 µm across, outer segment 1.2-1.5 µm
-  across the base, ELM to soma 11-19 µm before any tiering. The outer segment's length is the OCT's at its own place.
-- Low resolution: 6 sides a tube (the chain cone has 10, more under its relief) and no relief (a ghost draws only its rim), about 2,300 triangles a
-  cone (69k in the file, 1.7 MB). The JSON's cone cells carry
-  `modelled` (join, real fibre length, seed, sizes, the numbers the chain's `modelledCone` lists); their `triangles` and
-  `volumeUm3` stay the real part's.
-
-## Blender twin of the cell surfaces
-
-There is no Blender cell scene yet (the reference covers the whole eye). One would rebuild the bench's tones and surfaces
-(packages/eye-bench/README.md "Tones and surfaces") in nodes, at the same cells, periods and contrast; as for the eye, only the
-random values differ, and the browser's fade of detail before it aliases is left out (Cycles supersamples).
-
-- Point: Texture Coordinate → Object, the cell file's own µm.
-- Tone per piece: Geometry Nodes, Random Value per island (`Mesh Island` → Island Index into the seed: "Random Per Island"),
-  three values in [-1, 1] → a node group shifting OKLCH by L ±0.035, C ±15 %, h ±6° (convert through OKLab by its two matrices).
-  The drift: a Noise or White Noise texture on the point at an 8 µm scale, the same three shifts. None on the nucleus or nucleolus.
-- Nucleolus and dense bodies: two octaves of value noise (White Noise at the lattice corners, as the eye's tissues), cells
-  0.3 µm / 18 nm (±30 / ±3 nm) and 50 / 22 nm (±5 / ±2 nm) → Bump.
-- Synapse patches: a vertex colour attribute from the sidecar's 120 points (both ends of 60 contacts), 1 on the point and 0 at
-  0.5 µm, darkening L by 0.14 and raising C by 40 %.
+One pipeline from a candidate file to the published cell files: `cells/README.md` (`cells/runCandidate.py`, `cells/useCandidate.py`; the bake scripts are in `cells/bake/`).
 
 # Chromatin cube: `bakeChromatinCube.py`
 
@@ -605,18 +453,42 @@ The nucleus's chromatin (`chromatin=1`, packages/eye-bench/README.md) is one gen
 shapes come from CC0 PDB structures (1KX5 nucleosome, 6WG3 cohesin fragment, 8SSQ CTCF, 5FLM Pol II), so the file could be
 hosted later; for now it stays local like the cell files.
 
+The bake's inputs come from the cube generator in `scripts/chromatin/`, one step a script, each reading and writing
+`data/raw/eye/chromatin/` (git-ignored except `pdb/pdb.sha256`). What goes in: four CC0 wwPDB entries, fetched as
+`https://files.rcsb.org/download/<ID>.cif`: [1KX5](https://files.rcsb.org/download/1KX5.cif) nucleosome,
+[6WG3](https://files.rcsb.org/download/6WG3.cif) cohesin fragment, [8SSQ](https://files.rcsb.org/download/8SSQ.cif) CTCF,
+[5FLM](https://files.rcsb.org/download/5FLM.cif) Pol II. Needs numpy, scipy, scikit-image (`machineMeshes.py`) and numba
+(`growChain.py`). From nothing to `public/data/eye/cells/chromatin-cube.bin`, about 70 s:
+
 ```bash
-python3 -I packages/eye-bench/scripts/bakeChromatinCube.py --scene <scene_data.npz> --meshes <meshes.npz>  # about 2 s
+D=data/raw/eye/chromatin S=packages/eye-bench/scripts/chromatin
+mkdir -p $D/pdb
+for id in 1KX5 5FLM 6WG3 8SSQ; do curl -sSf -o $D/pdb/$id.cif https://files.rcsb.org/download/$id.cif; done
+(cd $D/pdb && shasum -a 256 -c pdb.sha256)
+python3 -I $S/nucleosomeFrame.py --pdb $D/pdb/1KX5.cif --out $D/nuc_frame.npz           # 1 s
+python3 -I $S/machineMeshes.py --frame $D/nuc_frame.npz --pdb-dir $D/pdb --out $D/meshes.npz  # 3 s
+python3 -I $S/growChain.py --frame $D/nuc_frame.npz --out $D/chain_big.npz              # about 1 min
+python3 -I $S/cropCube.py --chain $D/chain_big.npz --out $D/chain_full.npz
+python3 -I $S/sceneData.py --chain $D/chain_full.npz --out $D/scene_data.npz
+python3 -I packages/eye-bench/scripts/bakeChromatinCube.py --scene $D/scene_data.npz --meshes $D/meshes.npz --frame $D/nuc_frame.npz  # about 2 s
 ```
 
-The inputs are the cube generator's own outputs, not the Blender file: `generate_chain.py` (1600 nm box, seed 1) →
-`crop_cube.py` (the central 1000 nm) → `prep_scene_data.py` (`scene_data.npz`: nucleosome centres and frames, linker polylines,
-machine placements) and `make_meshes.py` (`meshes.npz`: the machines' PDB surfaces and the nucleosome's 12 × 6.6 nm far
-ellipsoid). Those scripts live with the cube's Blender scene (the eye-layer session's scratchpad `chromatin/`, with its
-`rules.md` and `literature.md`), not in the repo. Needs numpy and scipy; byte-identical on a re-run.
+1. `nucleosomeFrame.py` → `nuc_frame.npz`: 1KX5's frame (z the superhelix axis, x the dyad), its DNA centreline and the
+   DNA's entry and exit points and tangents, in Å.
+2. `machineMeshes.py` → `meshes.npz`: the Pol II, cohesin and CTCF surfaces (Gaussian density of their heavy protein atoms),
+   the nucleosome's 12 × 6.6 nm far ellipsoid, and 1KX5's centreline and histone atoms in its frame, in nm.
+3. `growChain.py` → `chain_big.npz`: the chain grown in a 1600 nm box, 230 000 nucleosomes, seed 1 (its defaults).
+4. `cropCube.py` → `chain_full.npz`: the central 1000 nm, so the chain runs through the cube's faces.
+5. `sceneData.py` → `scene_data.npz`: the chain plus the cohesin, CTCF and Pol II placements (seed 7).
+6. The bake reads `scene_data.npz`, `meshes.npz` and `nuc_frame.npz`.
+
+`fitSuperhelix.py --meshes $D/meshes.npz` prints the helix fit of 1KX5's centreline that `nucleosome.wesl`'s `HELIX_*`
+constants copy; it writes nothing. Every step is seeded: with numpy 2.5, numba 0.68, scipy 1.18 and scikit-image 0.26 on an
+Apple-silicon Mac every output above re-runs byte-identical (checked 2026-11-29); other versions are not promised the same chain.
 
 What is real, statistical, generated: the shapes are measured (PDB); the counts are literature values (72 630 nucleosomes in
-the µm³, 37 Pol II); the chain's path, its loops and every placement are generated by the rules in `rules.md`. Known gaps, kept
+the µm³, 37 Pol II); the chain's path, its loops and every placement are generated by the rules in `growChain.py` and
+`sceneData.py`. Known gaps, kept
 from the cube: too even and too sparse at the dense end (no 12–24 nm thick strands), cohesin only a fragment, Pol II beside the
 DNA rather than on it.
 

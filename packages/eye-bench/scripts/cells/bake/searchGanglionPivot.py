@@ -1,6 +1,5 @@
-"""searchGanglionPivot.py: where the bench's ganglion and fovea turntables pivot (GANGLION_PIVOT_CELL_UM,
-packages/eye-bench/src/camera/data/ganglionPivotCellUm.constant.ts). Re-run after every chain rebake:
-the pivot's parity test re-measures it on the new meshes. Searches points FRACTION_IN of the way in from
+"""Stage `pivot`: where the bench's ganglion and fovea turntables pivot (GANGLION_PIVOT_CELL_UM, generated
+into the bench's placement file by writePlacement.py). The pivot's parity test re-measures it on the meshes. Searches points FRACTION_IN of the way in from
 the nucleus envelope to its centroid, over the whole envelope, scored by
   (a) a clear cylinder (CLEAR_UM) round the sight line from the pivot toward the camera, against the
       mitochondria and dense bodies, through the cytoplasm (envelope to cell membrane) and, as a
@@ -10,10 +9,11 @@ the nucleus envelope to its centroid, over the whole envelope, scored by
 Camera directions follow sitePoseToBodyArm (north +y, east +x, up +z in the eye), carried into the cell
 frame by the sidecar's eyeFromCell.
 
-Usage: python3 -I -u searchGanglionPivot.py <ganglion-chain.glb> <current x y z> [clear µm] [refine round x y z]
-Run it twice: a whole-envelope sweep, then a refine round the best; it reads the meshes and eyeFromCell
-afresh. Clear µm 0 reports the current point only."""
+Stage: python3 -I -u bake/searchGanglionPivot.py candidates/<name>.json (the sweep, then a refine round its
+choice; ~12 min). One round by hand: searchGanglionPivot.py <ganglion-chain.glb> <current x y z> [clear µm]
+[refine round x y z]; clear µm 0 reports the current point only."""
 import json
+from pathlib import Path
 import struct
 import sys
 
@@ -23,6 +23,8 @@ from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 FRACTION_IN = 0.25
+# The last search's widest-clearance point with little chromatin in front, as (clear, chromatin, point).
+WIDEST = []
 CLEAR_UM = 1.0
 WHEEL_FROM_UM = 30.0
 NUCLEOLUS_MIN_UM = 1.5
@@ -99,12 +101,13 @@ def fibonacci(n):
     return np.stack([r * np.cos(phi), r * np.sin(phi), z], -1)
 
 
-def main():
+def main(argv):
+    """One search (argv as the command line's, without the script); returns the chosen point or None."""
     global CLEAR_UM
-    glb = sys.argv[1]
-    current = np.array([float(x) for x in sys.argv[2:5]])
-    if len(sys.argv) >= 6:
-        CLEAR_UM = float(sys.argv[5])
+    glb = str(argv[0])
+    current = np.array([float(x) for x in argv[1:4]])
+    if len(argv) >= 5:
+        CLEAR_UM = float(argv[4])
     doc, binary = load(glb)
     m = np.array(json.load(open(glb.replace('.glb', '.json')))['eyeFromCell']['matrixRowMajor'])[:3, :3] * 1000
     nucleus = mesh_of(doc, binary, 'ganglionNucleus')
@@ -159,9 +162,9 @@ def main():
         return
     dirs = fibonacci(DIRECTIONS)
     fractions = [FRACTION_IN]
-    if len(sys.argv) >= 9:
+    if len(argv) >= 8:
         # Refine round a found point: directions within 0.2 rad of it, the fraction 0.2 to 0.3.
-        centre = np.array([float(x) for x in sys.argv[6:9]])
+        centre = np.array([float(x) for x in argv[5:8]])
         centre /= np.linalg.norm(centre)
         dirs = fibonacci(60 * DIRECTIONS)
         dirs = dirs[dirs @ centre > np.cos(0.2)]
@@ -176,6 +179,8 @@ def main():
         rows.append((min(r['cyto'][0] for r in rs), max(r['chromatin'] for r in rs), p))
     for cap in (CHROMATIN_MAX_UM, 2.5, np.inf):
         best = sorted((r for r in rows if r[1] <= cap), key=lambda r: -r[0])[:8]
+        if cap == CHROMATIN_MAX_UM:
+            WIDEST[:] = best[:1]
         print(f'widest clearance with chromatin in front <= {cap}:')
         for c, chrom, p in best:
             print(f'  {np.round(p, 3).tolist()} clear {c:.2f}, chromatin {chrom:.2f}, nucleolus {nucleolus.query(p)[0]:.2f},'
@@ -195,7 +200,53 @@ def main():
               f' chromatin {chrom:.2f}, nucleolus {nucleolus.query(p)[0]:.2f}, move {move:.2f}')
     if scored:
         report('chosen', scored[0][5])
+        return scored[0][5]
+    return None
+
+
+def pivot(run):
+    """Stage `pivot`: the whole-envelope sweep, then the refine round its choice, from the candidate's
+    previous pivot when the placement file holds it (else the nucleus centre); -> <cache>/bake/pivot.json."""
+    from bakeGanglionChain import CHAIN_GLB
+    glb = run.cache / CHAIN_GLB
+    current = previous_pivot(run)
+    target = CLEAR_UM
+    swept = main([glb, *current])
+    clear = target
+    if swept is None:
+        # A crowded cytoplasm (candidate A: 0.24 µm at best): refine round the widest sight line and
+        # take the best it holds, flagged, rather than no pivot at all.
+        if not WIDEST:
+            raise SystemExit('pivot: no candidate point; the best are listed above')
+        clear, _, swept = WIDEST[0]
+        clear = float(np.floor(clear * 100) / 100)
+        print(f'pivot: nothing clears {target} um; refining round the widest ({clear} um)')
+    chosen = main([glb, *current, clear, *swept])
+    if chosen is None:
+        raise SystemExit('pivot: the refine round found no point; the sweep chose ' + str(np.round(swept, 3).tolist()))
+    doc = dict(pivotCellUm=np.round(chosen, 3).tolist(), sweepChoiceUm=np.round(swept, 3).tolist(),
+               fromUm=np.round(current, 3).tolist(), clearUm=clear, belowTarget=clear < target)
+    run.path(PIVOT).write_text(json.dumps(doc, indent=1) + '\n')
+    run.finish('pivot', doc)
+
+
+PIVOT = 'bake/pivot.json'
+
+
+def previous_pivot(run):
+    from writePlacement import BENCH_PLACEMENT
+    if BENCH_PLACEMENT.exists():
+        doc = json.loads(BENCH_PLACEMENT.read_text())
+        if doc.get('candidate') == run.name:
+            return np.array(doc['ganglionPivotCellUm'])
+    return np.zeros(3)
 
 
 if __name__ == '__main__':
-    main()
+    if len(sys.argv) > 1 and sys.argv[1].endswith('.json'):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from lib.candidate import run_of, stage_args
+        pivot(run_of(stage_args('Stage pivot: where the ganglion and fovea turntables pivot').parse_args()))
+    else:
+        main(sys.argv[1:])

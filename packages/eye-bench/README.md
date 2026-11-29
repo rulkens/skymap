@@ -121,7 +121,7 @@ No switch: what a part gets is a field of its look (`CELL_MESH_LOOKS`: `tone`, `
 ## Cells in the eye
 
 The Model section's `Cells` row (`cells=0` turns it off, under Retina, on by default) draws `public/data/eye/cells/ganglion-chain.glb`
-(`scripts/bakeGanglionChain.py`, local only: HFseg1 has no licence) in the eye: one cone, the bipolar cell
+(`scripts/cells/`, local only: HFseg1 has no licence) in the eye: one cone, the bipolar cell
 it feeds and the ganglion cell that one feeds, at true size, the ganglion nucleus 0.5 mm from the fovea and 67 µm under the inner
 surface. Its rows are the part tree's Cone, Bipolar cell, Ganglion cell and Neighbours; the cone's fibre, cell body and
 segments are not in the EM data and the bake models them (their ⓘ says so). Off, the eye draws and moves exactly as without it.
@@ -151,7 +151,7 @@ segments are not in the EM data and the bake models them (their ⓘ says so). Of
   blended. At 0 the chain, its window, neighbours, chromatin and labels are skipped: the frame is Cells off's, pixel for pixel.
 - Neighbours (`neighbours=0` turns it off, under Cells, on by default): four more chains from the same data, two toward the
   pit and two away along the radial axis, so the chain is the middle of five (`public/data/eye/cells/ganglion-neighbours.glb`,
-  `scripts/bakeChainNeighbours.py`, ~69k triangles with their modelled cones, outlines only, fetched once the chain is built while the row is on). Drawn as rim-only
+  `scripts/cells/bake/bakeChainNeighbours.py`, ~69k triangles with their modelled cones, outlines only, fetched once the chain is built while the row is on). Drawn as rim-only
   ghosts (`shaders/retinalCells/cell/ghostFragment.wesl`: clear head-on, outlined at the silhouette, no reflection) in the chain's
   colour for each cell type (`NEIGHBOUR_PARTS` reads the chain's parts), six blended draws before the chain's own films. They lie
   within ~47 µm of the chain's path, inside the window, so it needs no change.

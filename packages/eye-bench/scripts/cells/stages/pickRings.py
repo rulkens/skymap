@@ -49,6 +49,15 @@ def next_pick(pool, chosen, mid_um):
     return pool.iloc[int(np.argmax(score))]
 
 
+def chain_entry(ring, members, row):
+    return dict(ring=ring['name'], **members, bipolarType=row.btype, ganglionType=row.gtype,
+                angleDeg=round(float(row.ang), 1), distanceUm=round(float(row.dist), 2),
+                offsetUm=dict(dx=round(float(row.dx), 2), dz=round(float(row.dz), 2)),
+                synapses=dict(coneToBipolar=int(row.c2b), bipolarToGanglion=int(row.b2g),
+                              coneToBipolarNextBest=int(row.c2b_next), bipolarToGanglionNextBest=int(row.b2g_next)),
+                ang=float(row.ang))
+
+
 def pick_rings(run):
     cells, edges = load_tables(run.tables)
     every = all_chains(cells, edges)
@@ -61,6 +70,16 @@ def pick_rings(run):
     pool = (pool.assign(strength=pool.c2b + pool.b2g).sort_values(['strength', 'bip'], ascending=[False, True])
             .drop_duplicates('cone').drop_duplicates('gang'))
     meshes = MeshPool(run.root, run.meshes)
+
+    def member(sid, role, lod):
+        kind = cells.at[sid, 'cell_type']
+        path, how = meshes.get(sid, kind, lod)
+        vertices, faces = read_ply(path)
+        return dict(id=str(sid), type=kind, name=cells.at[sid, 'cell_name'],
+                    proofreading=cells.at[sid, 'proofreading_status'], mesh=str(path.relative_to(run.root)),
+                    lod=int(path.stem.rsplit('_lod', 1)[1]), fetched=how, triangles=int(len(faces)),
+                    blockFaceCuts=face_cuts(vertices)), path, how
+
     used_cones, used_gangs, rings, rejected = set(), set(), [], []
     for ring in run.rings:
         lo, hi = ring['distanceUm']
@@ -69,7 +88,12 @@ def pick_rings(run):
         lods = {**LOD_OF_ROLE, 'ganglion': ring['ganglionLod']}
         candidates = pool[(pool.dist >= lo) & (pool.dist <= hi)]
         chosen = []
-        while len(chosen) < most:
+        if 'bipolars' in ring:
+            # A set picked by hand before this pipeline (the first bake's neighbours): kept as listed,
+            # in its order, cuts recorded but not rejected, so a rebake reproduces what shipped.
+            listed = offsets(every, every[every.bip == int(run.chain['bipolar'])].iloc[0]).set_index('bip')
+            candidates = listed.loc[[int(b) for b in ring['bipolars']]].reset_index()
+        while len(chosen) < most and 'bipolars' not in ring:
             left = candidates[~candidates.cone.isin(used_cones) & ~candidates.gang.isin(used_gangs)
                               & ~candidates.bip.isin([r['bipolar'] for r in rejected])]
             if not len(left):
@@ -77,17 +101,10 @@ def pick_rings(run):
             row = next_pick(left, chosen, mid)
             members, bad, paths = {}, {}, []
             for role, column in ROLE_COLUMN.items():
-                sid = int(row[column])
-                kind = cells.at[sid, 'cell_type']
-                path, how = meshes.get(sid, kind, lods[role])
-                vertices, faces = read_ply(path)
-                cuts = face_cuts(vertices)
+                members[role], path, how = member(int(row[column]), role, lods[role])
+                cuts = members[role]['blockFaceCuts']
                 if how.startswith('downloaded'):
                     paths.append(path)
-                members[role] = dict(id=str(sid), type=kind, name=cells.at[sid, 'cell_name'],
-                                     proofreading=cells.at[sid, 'proofreading_status'],
-                                     mesh=str(path.relative_to(run.root)), lod=int(path.stem.rsplit('_lod', 1)[1]),
-                                     fetched=how, triangles=int(len(faces)), blockFaceCuts=cuts)
                 if rejecting_cuts(role, cuts):
                     bad[role] = {face: cuts[face] for face in rejecting_cuts(role, cuts)}
                     break
@@ -101,19 +118,18 @@ def pick_rings(run):
                 continue
             used_cones.add(int(row.cone))
             used_gangs.add(int(row.gang))
-            chosen.append(dict(ring=ring['name'], **members, bipolarType=row.btype, ganglionType=row.gtype,
-                               angleDeg=round(float(row.ang), 1), distanceUm=round(float(row.dist), 2),
-                               offsetUm=dict(dx=round(float(row.dx), 2), dz=round(float(row.dz), 2)),
-                               synapses=dict(coneToBipolar=int(row.c2b), bipolarToGanglion=int(row.b2g),
-                                             coneToBipolarNextBest=int(row.c2b_next),
-                                             bipolarToGanglionNextBest=int(row.b2g_next)), ang=float(row.ang)))
+            chosen.append(chain_entry(ring, members, row))
             print(f'{ring["name"]}: chain {len(chosen)} at {row.ang:.0f} deg, {row.dist:.1f} um, bipolar {int(row.bip)}')
+        for _, row in candidates.iterrows() if 'bipolars' in ring else ():
+            members = {role: member(int(row[column]), role, lods[role])[0] for role, column in ROLE_COLUMN.items()}
+            chosen.append(chain_entry(ring, members, row))
         for c in chosen:
             c.pop('ang')
         angles = [c['angleDeg'] for c in chosen]
         rings.append(dict(name=ring['name'], distanceUm=[lo, hi], ganglionLod=ring['ganglionLod'], picked=len(chosen),
                           available=int(len(candidates)), largestGapDeg=round(largest_gap(angles), 1),
-                          short=len(chosen) < fewest, chains=sorted(chosen, key=lambda c: c['angleDeg'])))
+                          short=len(chosen) < fewest,
+                          chains=chosen if 'bipolars' in ring else sorted(chosen, key=lambda c: c['angleDeg'])))
     doc = dict(candidate=run.name, licence='HFseg1 states no data licence: local look development only',
                rule=('real chains (lib/chains.py), one per cone and per ganglion cell; centre and offsets are the mean of '
                      'the three table somata in the x-z plane, angle atan2(dz, dx), 0 = +x away from the pit'),
