@@ -3,8 +3,8 @@ import type { ModelPart } from '../../../@types/model/ModelPart';
 /**
  * MODEL_PARTS — the Model section's part tree, parents before their children: every row is a
  * toggle and a link key (its id in lower case), and a row off hides everything under it. The
- * panel, the link, the eye's sub-layers, the cell files' parts (`CELL_ASSETS` names only their
- * nodes), the cell labels and the Ganglion cell site all read it. Each scene shows the subtree
+ * panel, the link, the eye's sub-layers, the cell meshes' switches (`meshes`; their look is
+ * `CELL_MESH_LOOKS`) and the Ganglion cell site all read it. Each scene shows the subtree
  * under its `modelRoot` (`BENCH_SCENES`): the cell scene the ganglion's.
  */
 export const MODEL_PARTS = [
@@ -50,6 +50,7 @@ export const MODEL_PARTS = [
     urlKey: 'cone',
     default: true,
     colour: 'coneColour',
+    meshes: ['pedicle', 'coneFibre', 'coneBody', 'innerSegment', 'outerSegment'],
     title:
       'Modelled, not traced, past its foot: the EM data holds only this cone’s pedicle. Its fibre, body and segments are simple shapes of a typical foveal cone’s size, set on the drawn retina layers.',
   },
@@ -60,7 +61,7 @@ export const MODEL_PARTS = [
     urlKey: 'bipolar',
     default: true,
     colour: 'bipolarColour',
-    cell: { look: 'tissue', tone: 'drift', synapses: true },
+    meshes: ['bipolar'],
   },
   { id: 'ganglion', label: 'Ganglion cell', parent: 'cells', urlKey: 'ganglion', default: true },
   // Its membrane and dendrites meet edge to edge: one shown without the other leaves a hole.
@@ -71,7 +72,7 @@ export const MODEL_PARTS = [
     urlKey: 'membrane',
     default: true,
     colour: 'membraneColour',
-    cell: { look: 'film', tone: 'drift' },
+    meshes: ['membrane'],
   },
   {
     id: 'dendrites',
@@ -80,7 +81,7 @@ export const MODEL_PARTS = [
     urlKey: 'dendrites',
     default: true,
     colour: 'dendritesColour',
-    cell: { look: 'tissue', tone: 'drift', synapses: true },
+    meshes: ['dendrites'],
   },
   {
     id: 'mitochondria',
@@ -89,7 +90,7 @@ export const MODEL_PARTS = [
     urlKey: 'mitochondria',
     default: true,
     colour: 'mitochondriaColour',
-    cell: { look: 'tissue', tone: 'piece' },
+    meshes: ['mitochondria'],
   },
   {
     id: 'denseBodies',
@@ -98,7 +99,7 @@ export const MODEL_PARTS = [
     urlKey: 'densebodies',
     default: true,
     colour: 'denseBodiesColour',
-    cell: { look: 'tissue', tone: 'piece', surface: 'lumps' },
+    meshes: ['denseBodies'],
   },
   { id: 'nucleus', label: 'Nucleus', parent: 'ganglion', urlKey: 'nucleus', default: true },
   {
@@ -108,7 +109,7 @@ export const MODEL_PARTS = [
     urlKey: 'envelope',
     default: true,
     colour: 'envelopeColour',
-    cell: { look: 'tissue', chromatin: 'envelope' },
+    meshes: ['envelope'],
   },
   {
     id: 'nucleolus',
@@ -117,7 +118,7 @@ export const MODEL_PARTS = [
     urlKey: 'nucleolus',
     default: true,
     colour: 'nucleolusColour',
-    cell: { look: 'tissue', chromatin: 'excluded', surface: 'nucleolus' },
+    meshes: ['nucleolus'],
   },
   // Drawn by the chromatin renderer, in either scene (createChromatinRenderer).
   {

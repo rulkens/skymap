@@ -1,11 +1,13 @@
 /**
  * The part tree drives the panel, the link and every draw switch, so a row hung on a missing
  * parent would vanish from the panel, a sub-layer no row switches would never draw, and a parent
- * that failed to gate would leave its parts drawn behind an off switch.
+ * that failed to gate would leave its parts drawn behind an off switch. A cell mesh's colour and
+ * its row's swatch are kept apart (look and panel), so a swatch that set another colour would do nothing.
  */
 import { describe, expect, it } from 'vitest';
 import { EYE_SUB_LAYERS } from '../../../../../src/layers/eye/globe/data/eyeSubLayers.constant';
 import { CELL_ASSETS } from '../../../src/cell/data/cellAssets.constant';
+import { CELL_MESH_LOOKS } from '../../../src/cell/data/cellMeshLooks.constant';
 import { MODEL_PARTS } from '../../../src/model/data/modelParts.constant';
 import { isModelPartDrawn } from '../../../src/model/utils/isModelPartDrawn';
 import { cellFlagsOf } from '../../../src/params/utils/cellFlagsOf';
@@ -47,6 +49,16 @@ describe('MODEL_PARTS', () => {
     for (const id of cone) expect(flags('cone=1')[id], id).toBe(true);
     const looks = CELL_ASSETS.chain.parts.filter((part) => cone.includes(part.id));
     expect(looks.map((part) => part.synapses === true)).toEqual([true, false, false, false, false]);
+  });
+
+  it('switches every cell mesh from exactly one row, whose swatch is the mesh’s colour', () => {
+    for (const [mesh, { colour }] of Object.entries(CELL_MESH_LOOKS)) {
+      const rows = MODEL_PARTS.filter(
+        (part) => 'meshes' in part && (part.meshes as readonly string[]).includes(mesh),
+      );
+      expect(rows.length, mesh).toBe(1);
+      expect('colour' in rows[0]! && rows[0].colour, mesh).toBe(colour);
+    }
   });
 
   it('gates the cell scene from under its root, and draws nothing outside it there', () => {

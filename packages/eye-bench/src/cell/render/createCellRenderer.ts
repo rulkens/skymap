@@ -2,7 +2,7 @@
  * createCellRenderer — a baked cell file (the cell scene's ganglion cell, or the chain in the eye):
  * its parts under the eye's light and tissue shading, in the bench's scene pass. Group 0 is the
  * eye's light layout (`writeCellUniforms`, the environment cube); group 1 places the µm mesh
- * (eyeBench/cell/io.wesl); group 2 is the draw's CELL_COLOURS slot, written when a swatch changes.
+ * (eyeBench/cell/io.wesl); group 2 is the draw's CELL_PALETTE slot, written when a colour changes.
  * One pipeline per look, face and surface pattern. Opaque parts draw both faces (a cut shows their
  * sections); the membrane's film last, blended, unwritten, back faces first. The chromatin
  * (`setChromatin`) draws between the two, the envelope's film over it; the neighbours
@@ -16,8 +16,11 @@ import ghostFragmentCode from '../../../../../src/services/gpu/shaders/eyeBench/
 import { createShaderModuleWithDevLog } from '../../../../shared/src/services/gpu/shaderCompileLogger';
 import type { EyeEnvironment } from '../../../../../src/layers/eye/globe/@types/EyeEnvironment';
 import type { EyeMeshPart } from '../../../../../src/layers/eye/globe/@types/geometry/EyeMeshPart';
+import type { EyeRendererOptions } from '../../../../../src/layers/eye/globe/@types/EyeRendererOptions';
+import { EYE_UNIFORMS_BYTES } from '../../../../../src/layers/eye/globe/data/uniforms/eyeUniformsLayout.constants';
 import { uploadEnvironmentCube } from '../../../../../src/layers/eye/globe/utils/light/uploadEnvironmentCube';
 import { PREMULTIPLIED_OVER_BLEND } from '../../../../../src/services/gpu/lib/blendStates';
+import { resolveDepthCompare } from '../../../../../src/utils/gpu/resolveDepthCompare';
 import { hexToLinearRgb } from '../../../../../src/utils/color/hexToLinearRgb';
 import type { AffineRows } from '../../../@types/cell/AffineRows';
 import type { CellColourId } from '../../../@types/cell/CellColourId';
@@ -29,17 +32,8 @@ import { CHROMATIN_MASK_VOXEL_UM } from '../../chromatin/data/chromatinLod.const
 import { CHROMATIN_WALL_COLOUR } from '../../chromatin/data/chromatinLook.constants';
 import { createChromatinRenderer } from '../../chromatin/render/createChromatinRenderer';
 import { buildNucleusMask } from '../../chromatin/utils/buildNucleusMask';
-import {
-  BENCH_DEPTH_FORMAT,
-  BENCH_SAMPLE_COUNT,
-  BENCH_SCENE_FORMAT,
-} from '../../data/eyeBench.constants';
-import { CELL_COLOURS } from '../data/cellColours.constant';
-import {
-  CELL_PLACEMENT_BYTES,
-  CLIP_FROM_CELL_FLOATS,
-  EYE_UNIFORMS_BYTES,
-} from '../data/cellUniforms.constants';
+import { CELL_PALETTE } from '../data/cellPalette.constant';
+import { CELL_PLACEMENT_BYTES, CLIP_FROM_CELL_FLOATS } from '../data/cellUniforms.constants';
 import { CELL_SURFACE_CODES } from '../data/cellSurfaceCodes.constant';
 import { TONE_BYTES_PER_VERTEX } from '../data/cellTone.constants';
 import { cellVertexTone } from '../utils/cellVertexTone';
@@ -52,8 +46,9 @@ const NO_SYNAPSES = new Float32Array(0);
 const UNIFORMS_BINDING = 0;
 const ENV_CUBE_BINDING = 5;
 const ENV_SAMPLER_BINDING = 6;
-// The palette's slots: one per CELL_COLOURS row, then the chromatin's inner wall (no swatch).
-const WALL_SLOT = CELL_COLOURS.length;
+// The palette's slots: one per CELL_PALETTE colour, then the chromatin's inner wall (no swatch).
+const PALETTE_IDS = Object.keys(CELL_PALETTE) as CellColourId[];
+const WALL_SLOT = PALETTE_IDS.length;
 const COLOUR_BYTES = 16;
 // k × the fragment + (1 − k) × what is drawn, k the pass's blend constant: the solid envelope's
 // share while the chromatin comes in.
@@ -64,6 +59,7 @@ const CROSSFADE_BLEND: GPUBlendState = { color: CROSSFADE, alpha: CROSSFADE };
  * `synapses` are the annotated contact points (xyz µm) the parts that carry synapses patch. */
 export function createCellRenderer(
   device: GPUDevice,
+  options: EyeRendererOptions,
   geometry: CellGeometry,
   parts: readonly CellPart[],
   placement: AffineRows | null,
@@ -113,7 +109,7 @@ export function createCellRenderer(
   });
   // The palette: slot i at i * stride, linear rgb. A colour is written when it differs from the
   // one last written (`paint`), so a still palette costs a compare per colour a frame.
-  const slotOf = (id: CellColourId): number => CELL_COLOURS.findIndex((row) => row.id === id);
+  const slotOf = (id: CellColourId): number => PALETTE_IDS.indexOf(id);
   const stride = device.limits.minUniformBufferOffsetAlignment;
   const paintBuffer = device.createBuffer({
     label: 'cell-paint',
@@ -181,15 +177,18 @@ export function createCellRenderer(
         module: modules[look],
         entryPoint: 'fs',
         ...(surface !== undefined && { constants: { SURFACE: CELL_SURFACE_CODES[surface] } }),
-        targets: [{ format: BENCH_SCENE_FORMAT, ...(look !== 'tissue' && { blend }) }],
+        targets: [{ format: options.colorFormat, ...(look !== 'tissue' && { blend }) }],
       },
       primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode },
       depthStencil: {
-        format: BENCH_DEPTH_FORMAT,
+        format: options.depthFormat,
         depthWriteEnabled: look === 'tissue',
-        depthCompare: look === 'fade' ? 'less-equal' : 'less',
+        depthCompare: resolveDepthCompare(
+          look === 'fade' ? 'nearer-or-equal' : 'nearer',
+          options.reversedZ,
+        ),
       },
-      multisample: { count: BENCH_SAMPLE_COUNT },
+      multisample: { count: options.sampleCount },
     });
     pipelines.set(label, pipeline);
     return pipeline;
@@ -327,7 +326,7 @@ export function createCellRenderer(
       device.queue.writeBuffer(uniformBuffer, 0, uniforms);
       placementFloats.set(clipFromCell, CLIP_FROM_CELL_FLOATS);
       device.queue.writeBuffer(placementBuffer, 0, placementFloats);
-      CELL_COLOURS.forEach(({ id }, slot) => paint(slot, flags.colours[id]));
+      PALETTE_IDS.forEach((id, slot) => paint(slot, flags.colours[id]));
       pass.setBindGroup(0, bindGroup);
       const filled = flags.chromatin;
       const shownAt = {
@@ -380,7 +379,7 @@ export function createCellRenderer(
       if (chromatin !== null || envelope === undefined) return;
       const hole = excludedPart && geometry[excludedPart.id];
       const mask = buildNucleusMask(envelope, hole, CHROMATIN_MASK_VOXEL_UM);
-      chromatin = createChromatinRenderer(device, cube, mask, bindGroupLayout, placement);
+      chromatin = createChromatinRenderer(device, options, cube, mask, bindGroupLayout, placement);
     },
     destroy() {
       chromatin?.destroy();

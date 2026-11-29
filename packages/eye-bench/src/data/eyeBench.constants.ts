@@ -1,3 +1,5 @@
+import type { EyeRendererOptions } from '../../../../src/layers/eye/globe/@types/EyeRendererOptions';
+
 /** The light choice that keeps the renderer's analytic windows instead of an environment. */
 export const ANALYTIC_LIGHT = 'analytic';
 
@@ -33,6 +35,13 @@ export const BENCH_FOV_Y_DEG = 30;
 export const BENCH_SAMPLE_COUNT = 4;
 export const BENCH_SCENE_FORMAT: GPUTextureFormat = 'rgba16float';
 export const BENCH_DEPTH_FORMAT: GPUTextureFormat = 'depth24plus';
+/** The scene pass as the eye and the cells draw into it. */
+export const BENCH_RENDERER_OPTIONS: EyeRendererOptions = {
+  colorFormat: BENCH_SCENE_FORMAT,
+  depthFormat: BENCH_DEPTH_FORMAT,
+  sampleCount: BENCH_SAMPLE_COUNT,
+  reversedZ: false,
+};
 /** Linear radiance of the backdrop: a neutral near-black. */
 export const BENCH_BACKGROUND: GPUColorDict = { r: 0.012, g: 0.012, b: 0.013, a: 1 };
 

@@ -76,10 +76,11 @@ synced, and a checkout without it shows "Cell data not present" in the view. Not
   close), the scale bar in real metres, the Cut position labelled µm. The scene has no sites, so no band hand-over and no fly-to.
 - Parts and toggles: the ganglion's subtree of the part tree, the same rows and keys as in the eye (`membrane`, `dendrites`,
   `mitochondria`, `densebodies`, `nucleus`, `envelope`, `nucleolus`, `chromatin`). A cell file names only which GLB node holds
-  which row or mesh (`CELL_ASSETS`); a part's look is on its row (the cone's five meshes, `CONE_MESHES`). Rows of the eye alone hide here, and a section left empty goes.
-- Colours (`src/cell/data/cellColours.constant.ts`, the "tissue" palette): a swatch before a part's pill opens the system colour
-  picker and recolours the part live; the reset beside it returns the default. One colour per row of that table, shared by the cell
-  scene, the chain and the neighbours' ghosts; a cell mesh without its own takes its nearest parent row's, so the five cone parts
+  which mesh (`CELL_ASSETS`); a mesh's look is its row in `src/cell/data/cellMeshLooks.constant.ts`, and the part tree row
+  that switches it names it in `meshes` (the Cone row its five). Rows of the eye alone hide here, and a section left empty goes.
+- Colours (`src/cell/data/cellPalette.constant.ts`, the "tissue" palette; its swatches `src/params/data/cellColours.constant.ts`):
+  a swatch before a part's pill opens the system colour picker and recolours the part live; the reset beside it returns the
+  default. One colour per palette entry, shared by the cell scene, the chain and the neighbours' ghosts; the five cone parts
   share the Cone row's swatch and toggle. Link keys, hex without `#`, written only off the default: `membranecol`, `dendritescol`,
   `envelopecol`, `nucleoluscol`, `mitochondriacol`, `densebodiescol`, `bipolarcol`, `conecol`, `chromatincol`
   (`mitochondriacol=3FA0E0`). The cell renderer reads
@@ -93,14 +94,14 @@ synced, and a checkout without it shows "Cell data not present" in the view. Not
 
 ### Tones and surfaces
 
-Both scenes, no switch: what a part gets is a row field in its part table (`tone`, `surface`, `synapses`).
+Both scenes, no switch: what a part gets is a field of its look (`CELL_MESH_LOOKS`: `tone`, `surface`, `synapses`).
 
 - Tone per object (`tone`, `src/cell/utils/cellVertexTone.ts`, `shaders/eyeBench/cell/tone.wesl`): on top of the swatch's
   colour, each piece shifts in OKLCH by up to L ±0.035, C ±15 %, h ±6°, so a pile of mitochondria reads as many objects.
   `piece` (mitochondria, dense bodies, the neighbour cells) gives each connected piece one random tone, hashed from its
   centroid at load; `drift` (membrane, dendrites, bipolar cell, cone) varies slowly over an 8 µm lattice, continuous where parts
   meet. The nucleus has none (its colour sits 0.048 ΔE_ok from the chromatin's), nor has the nucleolus. The largest shift stays
-  under half the colour distance to any part it touches (`cellColours.jitter.test.ts`). Four snorm8 bytes per vertex, worked out
+  under half the colour distance to any part it touches (`cellPalette.jitter.test.ts`). Four snorm8 bytes per vertex, worked out
   at load in the cell's load step (no asset bytes; about 22 ms on the chain and the cell, 10 of them finding the 1,656
   mitochondria), applied per vertex; it costs no measurable GPU time.
 - Surface structure (`surface`, `shaders/eyeBench/cell/surface.wesl`): a height over the mesh's own µm point (eye mm holds only

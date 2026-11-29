@@ -10,7 +10,7 @@ import {
 import { STAR_EMISSIVE } from '../../../../../src/data/starRenderConstants';
 import type { EyeParam } from '../../../@types/params/EyeParam';
 import type { BenchScene } from '../../../@types/scene/BenchScene';
-import { CELL_COLOURS } from '../../cell/data/cellColours.constant';
+import { CELL_COLOURS } from './cellColours.constant';
 import { MODEL_PARTS } from '../../model/data/modelParts.constant';
 import { isModelPartInScene } from '../../model/utils/isModelPartInScene';
 import { BENCH_SCENES } from '../../scene/data/benchScenes.constant';

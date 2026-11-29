@@ -7,9 +7,7 @@ import { findVesselDirection } from '../anatomy/utils/findVesselDirection';
 import { createGpuTimingService } from '../../../../src/services/gpu/timing/gpuTimingService';
 import { createPassTimingWindows } from '../../../../tools/utils/gpu/createPassTimingWindows';
 import {
-  BENCH_DEPTH_FORMAT,
-  BENCH_SAMPLE_COUNT,
-  BENCH_SCENE_FORMAT,
+  BENCH_RENDERER_OPTIONS,
   BENCH_TIMED_SLOTS,
   PASS_STALE_FRAMES,
   PASS_WINDOW_FRAMES,
@@ -20,12 +18,7 @@ import { createBenchPresenter } from './createBenchPresenter';
 export async function loadEyeBenchGpu(canvas: HTMLCanvasElement): Promise<EyeBenchGpu> {
   const gpu = await initGpu(canvas);
   const { device, context } = gpu;
-  const eye = createEyeSlot(device, {
-    colorFormat: BENCH_SCENE_FORMAT,
-    depthFormat: BENCH_DEPTH_FORMAT,
-    sampleCount: BENCH_SAMPLE_COUNT,
-    reversedZ: false,
-  });
+  const eye = createEyeSlot(device, BENCH_RENDERER_OPTIONS);
   // The slot never throws: a failed fetch or commit is its error state.
   const [, atlases] = await Promise.all([eye.slot.load(), loadFontAtlases()]);
   const state = eye.slot.state();

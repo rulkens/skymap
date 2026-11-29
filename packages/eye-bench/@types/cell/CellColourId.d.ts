@@ -1,4 +1,4 @@
-import type { CELL_COLOURS } from '../../src/cell/data/cellColours.constant';
+import type { CELL_PALETTE } from '../../src/cell/data/cellPalette.constant';
 
 /** The id of every cell palette colour, as literals. */
-export type CellColourId = (typeof CELL_COLOURS)[number]['id'];
+export type CellColourId = keyof typeof CELL_PALETTE;

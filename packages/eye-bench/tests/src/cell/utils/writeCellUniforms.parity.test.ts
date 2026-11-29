@@ -11,7 +11,7 @@ import type { EyeEnvironment } from '../../../../../../src/layers/eye/globe/@typ
 import { ENVIRONMENT_MEAN_RADIANCE } from '../../../../../../src/layers/eye/globe/data/environmentMeanRadiance.constant';
 import { environmentIrradianceTerms } from '../../../../../../src/layers/eye/globe/utils/environmentIrradianceTerms';
 import { weslStructLayout } from '../../../../../../tests/helpers/wesl/weslStructLayout';
-import { EYE_UNIFORMS_BYTES } from '../../../../src/cell/data/cellUniforms.constants';
+import { EYE_UNIFORMS_BYTES } from '../../../../../../src/layers/eye/globe/data/uniforms/eyeUniformsLayout.constants';
 import { writeCellUniforms } from '../../../../src/cell/utils/writeCellUniforms';
 
 const io = readFileSync(join(process.cwd(), 'src/services/gpu/shaders/eye/io.wesl'), 'utf-8');

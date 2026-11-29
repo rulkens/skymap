@@ -1,9 +1,9 @@
 import type { CellDrawFlags } from '../../../@types/cell/CellDrawFlags';
 import type { CellPart } from '../../../@types/cell/CellPart';
-import type { ModelPartId } from '../../../@types/model/ModelPartId';
 import type { ParamValues } from '../../../@types/params/ParamValues';
-import { CELL_COLOURS } from '../../cell/data/cellColours.constant';
+import { CELL_COLOURS } from '../data/cellColours.constant';
 import { isModelPartDrawn } from '../../model/utils/isModelPartDrawn';
+import { modelPartOfMesh } from '../../model/utils/modelPartOfMesh';
 
 /** A cell renderer's draw flags from the part tree (each part, the Chromatin row whole or none,
  * and Neighbours, drawn only with every row above them on) and the palette's swatches. */
@@ -14,7 +14,7 @@ export function cellFlagsOf(
 ): CellDrawFlags {
   return {
     parts: Object.fromEntries(
-      parts.map((part) => [part.id, isModelPartDrawn(values, part.row as ModelPartId)]),
+      parts.map((part) => [part.id, isModelPartDrawn(values, modelPartOfMesh(part.id))]),
     ),
     colours: Object.fromEntries(
       CELL_COLOURS.map(({ id }) => [id, values[id] as `#${string}`]),

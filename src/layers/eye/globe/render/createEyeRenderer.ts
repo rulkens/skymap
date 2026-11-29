@@ -60,19 +60,22 @@ import { createCutFaceDraw } from './createCutFaceDraw';
 import { drawEyeMesh } from '../utils/drawEyeMesh';
 import { writeTissueWindow } from '../utils/tissueWindow/writeTissueWindow';
 import { TISSUE_WINDOW_BYTES } from '../data/tissueWindow/tissueWindowLayout.constants';
+import {
+  CAMERA_POS_OFFSET_FLOATS,
+  CLIP_PLANE_OFFSET_FLOATS,
+  CUT_EDGE_OFFSET_FLOATS,
+  END_FADE_OFFSET_FLOATS,
+  ENV_IRRADIANCE_OFFSET_FLOATS,
+  ENV_LIGHT_OFFSET_FLOATS,
+  EYE_UNIFORMS_BYTES,
+  FLOATS_PER_SEGMENT,
+  IRIS_MARGIN_OFFSET_FLOATS,
+  IRIS_SEGMENTS_OFFSET_FLOATS,
+  LENS_FRONT_OFFSET_FLOATS,
+  PUPIL_OFFSET_FLOATS,
+  VIEW_PROJ_OFFSET_FLOATS,
+} from '../data/uniforms/eyeUniformsLayout.constants';
 
-const UNIFORM_BYTES = 544;
-const CAMERA_POS_OFFSET_FLOATS = 16;
-const END_FADE_OFFSET_FLOATS = 19;
-const IRIS_MARGIN_OFFSET_FLOATS = 20;
-const LENS_FRONT_OFFSET_FLOATS = 22;
-const PUPIL_OFFSET_FLOATS = 24;
-const IRIS_SEGMENTS_OFFSET_FLOATS = 28;
-const FLOATS_PER_SEGMENT = 4;
-const ENV_LIGHT_OFFSET_FLOATS = 88;
-const ENV_IRRADIANCE_OFFSET_FLOATS = 92;
-const CLIP_PLANE_OFFSET_FLOATS = 128;
-const CUT_EDGE_OFFSET_FLOATS = 132;
 const NO_CUT = [0, 0, 0, 0] as const;
 // tissueWindow.wesl's `tissueWindow`, beside the uniforms: `EyeUniforms` has no lane to spare.
 const TISSUE_WINDOW_BINDING = 11;
@@ -314,14 +317,14 @@ export function createEyeRenderer(
     [BLUE_NOISE_MASK_SIZE, BLUE_NOISE_MASK_SIZE * BLUE_NOISE_MASK_SLICES],
   );
 
-  const uniforms = new Float32Array(UNIFORM_BYTES / Float32Array.BYTES_PER_ELEMENT);
+  const uniforms = new Float32Array(EYE_UNIFORMS_BYTES / Float32Array.BYTES_PER_ELEMENT);
   const { irisMargin, lensFront } = geometry;
   // The roll's waist follows the pupil, so of the fitted torus only its height and tube stay.
   uniforms.set([irisMargin.centreZMm, irisMargin.tubeRadiusMm], IRIS_MARGIN_OFFSET_FLOATS);
   uniforms.set([lensFront.centreZMm, lensFront.radiusMm], LENS_FRONT_OFFSET_FLOATS);
   const uniformBuffer = device.createBuffer({
     label: 'eye-uniforms',
-    size: UNIFORM_BYTES,
+    size: EYE_UNIFORMS_BYTES,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
   // Zero (no window) as created; rewritten only while a window is asked for, and once after.
@@ -417,7 +420,7 @@ export function createEyeRenderer(
       const flags = retinaLayersDrawn(asked.subLayers.retinaLayers, view.cameraPosMm)
         ? { ...asked, subLayers: { ...asked.subLayers, retinaLayers: true } }
         : asked;
-      uniforms.set(view.viewProj, 0);
+      uniforms.set(view.viewProj, VIEW_PROJ_OFFSET_FLOATS);
       uniforms.set(view.cameraPosMm, CAMERA_POS_OFFSET_FLOATS);
       uniforms[END_FADE_OFFSET_FLOATS] = flags.endFadeMm ?? EYE_END_FADE_MM;
       const remap = pupilRemap(view.pupilRadiusMm, geometry.irisRootRadiusMm);

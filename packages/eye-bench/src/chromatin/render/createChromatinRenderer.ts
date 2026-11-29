@@ -11,6 +11,8 @@ import fragmentCode from '../../../../../src/services/gpu/shaders/eyeBench/chrom
 import { createShaderModuleWithDevLog } from '../../../../shared/src/services/gpu/shaderCompileLogger';
 import { frustumPlanesFromViewProj } from '../../../../../src/utils/camera/frustum/frustumPlanesFromViewProj';
 import { hexToLinearRgb } from '../../../../../src/utils/color/hexToLinearRgb';
+import { resolveDepthCompare } from '../../../../../src/utils/gpu/resolveDepthCompare';
+import type { EyeRendererOptions } from '../../../../../src/layers/eye/globe/@types/EyeRendererOptions';
 import type { AffineRows } from '../../../@types/cell/AffineRows';
 import type { CellDrawFlags } from '../../../@types/cell/CellDrawFlags';
 import type { ChromatinCube } from '../../../@types/chromatin/ChromatinCube';
@@ -18,11 +20,6 @@ import type { ChromatinPlan } from '../../../@types/chromatin/ChromatinPlan';
 import type { ChromatinRenderer } from '../../../@types/chromatin/ChromatinRenderer';
 import type { NucleusMask } from '../../../@types/chromatin/NucleusMask';
 import { affineColumnMajor } from '../../cell/utils/affineColumnMajor';
-import {
-  BENCH_DEPTH_FORMAT,
-  BENCH_SAMPLE_COUNT,
-  BENCH_SCENE_FORMAT,
-} from '../../data/eyeBench.constants';
 import {
   CHROMATIN_CORNERS,
   CHROMATIN_FULL_DETAIL_NM,
@@ -72,6 +69,7 @@ const IDENTITY: AffineRows = [
 /** `placement` maps the cell's µm into the lit frame (null: the same frame), as the cell's own. */
 export function createChromatinRenderer(
   device: GPUDevice,
+  options: EyeRendererOptions,
   cube: ChromatinCube,
   mask: NucleusMask,
   lightLayout: GPUBindGroupLayout,
@@ -216,11 +214,15 @@ export function createChromatinRenderer(
           DNA_B: db,
           ...(stage === 'Bead' && { MACHINE_R: mr, MACHINE_G: mg, MACHINE_B: mb }),
         },
-        targets: [{ format: BENCH_SCENE_FORMAT }],
+        targets: [{ format: options.colorFormat }],
       },
       primitive: { topology: 'triangle-list', cullMode: 'none' },
-      depthStencil: { format: BENCH_DEPTH_FORMAT, depthWriteEnabled: true, depthCompare: 'less' },
-      multisample: { count: BENCH_SAMPLE_COUNT },
+      depthStencil: {
+        format: options.depthFormat,
+        depthWriteEnabled: true,
+        depthCompare: resolveDepthCompare('nearer', options.reversedZ),
+      },
+      multisample: { count: options.sampleCount },
     });
   };
   let bead = pipelineFor('Bead');

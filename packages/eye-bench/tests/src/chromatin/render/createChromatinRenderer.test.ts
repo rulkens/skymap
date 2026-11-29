@@ -10,6 +10,7 @@ import type { NucleusMask } from '../../../../@types/chromatin/NucleusMask';
 import { CHROMATIN_ITEM_WORDS } from '../../../../src/chromatin/data/chromatinCube.constants';
 import { CHROMATIN_COLOUR } from '../../../../src/chromatin/data/chromatinLook.constants';
 import { createChromatinRenderer } from '../../../../src/chromatin/render/createChromatinRenderer';
+import { BENCH_RENDERER_OPTIONS } from '../../../../src/data/eyeBench.constants';
 
 const CUBE: ChromatinCube = {
   cubeNm: 1000,
@@ -61,7 +62,14 @@ beforeAll(() => {
 
 it('plans and uploads only when the camera or the cut moves, and draws every frame', () => {
   const device = mockDevice();
-  const renderer = createChromatinRenderer(device, CUBE, MASK, {} as GPUBindGroupLayout, null);
+  const renderer = createChromatinRenderer(
+    device,
+    BENCH_RENDERER_OPTIONS,
+    CUBE,
+    MASK,
+    {} as GPUBindGroupLayout,
+    null,
+  );
   const pass = {
     setBindGroup: vi.fn(),
     setIndexBuffer: vi.fn(),

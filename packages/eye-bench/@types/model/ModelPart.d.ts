@@ -1,6 +1,6 @@
 import type { EyeSubLayerId } from '../../../../src/layers/eye/globe/@types/subLayers/EyeSubLayerId';
 import type { CellColourId } from '../cell/CellColourId';
-import type { CellPart } from '../cell/CellPart';
+import type { CellMeshId } from '../cell/CellMeshId';
 
 /** One row of the Model part tree (`MODEL_PARTS`): a toggle in the panel and the link, and what it
  * draws. A part is drawn while it and every row above it, up to the scene's root, are on. */
@@ -12,14 +12,13 @@ export type ModelPart = {
   readonly parent?: string;
   readonly urlKey: string;
   readonly default: boolean;
-  /** The palette colour whose swatch the row carries; a cell mesh under it without its own is
-   * drawn in it (the Cone's five meshes). */
+  /** The palette colour whose swatch the row carries: its meshes' (modelParts.test.ts). */
   readonly colour?: CellColourId;
   readonly title?: string;
   /** Its fold starts closed; folds start open otherwise. */
   readonly folded?: true;
   /** The eye renderer's sub-layer it switches. */
   readonly subLayer?: EyeSubLayerId;
-  /** How it is drawn where a cell file holds it (`CellAsset.nodes`). */
-  readonly cell?: Omit<CellPart, 'id' | 'row' | 'node' | 'colour'>;
+  /** The cell meshes it switches (`CELL_MESH_LOOKS`), in whichever cell file holds them. */
+  readonly meshes?: readonly CellMeshId[];
 };

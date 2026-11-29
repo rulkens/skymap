@@ -22,6 +22,9 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/layers/eye/globe/load/eyeEnvironmentUrls.ts',
   'src/layers/eye/globe/@types/EyeView.d.ts',
   'src/layers/eye/globe/@types/EyeRenderer.d.ts',
+  // The scene pass's targets the eye takes, which the cells take too, with the app's depth compare.
+  'src/layers/eye/globe/@types/EyeRendererOptions.d.ts',
+  'src/utils/gpu/resolveDepthCompare.ts',
   // The sub-layer table the Model toggles derive from, and the draw flags they feed.
   'src/layers/eye/globe/@types/subLayers/EyeDrawFlags.d.ts',
   // The sub-layer ids a label belongs to, and the GLB node names its anchors are read from.
@@ -143,6 +146,7 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/layers/eye/globe/utils/light/uploadEnvironmentCube.ts',
   'src/layers/eye/globe/utils/environmentIrradianceTerms.ts',
   'src/layers/eye/globe/data/environmentMeanRadiance.constant.ts',
+  'src/layers/eye/globe/data/uniforms/eyeUniformsLayout.constants.ts',
   'src/utils/camera/frustum/frustumPerspectiveF64.ts',
   'src/services/gpu/shaders/eyeBench/cell/vertex.wesl',
   'src/services/gpu/shaders/eyeBench/cell/tissueFragment.wesl',

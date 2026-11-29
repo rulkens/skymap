@@ -1,5 +1,5 @@
 /** The chromatin's display colours, sRGB: a mauve apart from every cell part's colour
- * (CELL_COLOURS) and the plum nucleus film it sits in, for the histone protein; the machines a yellow
+ * (CELL_PALETTE) and the plum nucleus film it sits in, for the histone protein; the machines a yellow
  * beside it. */
 export const CHROMATIN_COLOUR = '#9A4A78';
 export const CHROMATIN_MACHINE_COLOUR = '#F7D154';

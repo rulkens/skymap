@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { hexToLinearRgb } from '../../../../../../src/utils/color/hexToLinearRgb';
-import { CELL_COLOURS } from '../../../../src/cell/data/cellColours.constant';
+import type { CellColourId } from '../../../../@types/cell/CellColourId';
+import { CELL_PALETTE } from '../../../../src/cell/data/cellPalette.constant';
 
 const TONE = readFileSync(
   join(process.cwd(), 'src/services/gpu/shaders/eyeBench/cell/tone.wesl'),
@@ -31,7 +32,7 @@ const oklab = (hex: string): Lab => {
   ];
 };
 const distance = (a: Lab, b: Lab) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-const colourOf = (id: string) => CELL_COLOURS.find((row) => row.id === id)!.default;
+const colourOf = (id: string) => CELL_PALETTE[id as CellColourId];
 
 /** The farthest a tone at its corners (each channel ±1) moves `hex`, ΔE_ok. */
 const largestJitter = (hex: string): number => {

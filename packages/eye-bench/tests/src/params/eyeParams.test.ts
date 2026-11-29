@@ -77,7 +77,7 @@ describe('EYE_PARAMS', () => {
   });
 
   it('reads a colour in either case, writes it without the #, and leaves its default out', () => {
-    const values = parseParamsUrl('mitochondriacol=0a1b2c&conecol=eea2b4&densebodiescol=zz1234');
+    const values = parseParamsUrl('mitochondriacol=0a1b2c&conecol=d76c33&densebodiescol=zz1234');
     expect(values.mitochondriaColour).toBe('#0A1B2C');
     expect(values.denseBodiesColour).toBe('#EE78A8');
     expect(paramsSearch(values)).toBe('mitochondriacol=0A1B2C');

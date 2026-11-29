@@ -2,16 +2,14 @@ import type { CellColourId } from './CellColourId';
 import type { CellSurface } from './CellSurface';
 import type { CellTone } from './CellTone';
 
-/** One part of a baked cell file as its renderer draws it (`cellPartsOf`): its part tree row, its
- * GLB node and its look. */
+/** One part of a baked cell file as its renderer draws it (`cellPartsOf`): its mesh id, its GLB
+ * node and its look (`CELL_MESH_LOOKS`). */
 export type CellPart = {
   /** The mesh's id, which keys its draw flag and its geometry. */
   readonly id: string;
-  /** The part tree row (`MODEL_PARTS`) that switches it: its own id, or the Cone's for a cone mesh. */
-  readonly row: string;
   /** The node the bake script writes it under; a part whose node is missing is not drawn. */
   readonly node: string;
-  /** The palette colour it is drawn in (`CELL_COLOURS`). */
+  /** The palette colour it is drawn in (`CELL_PALETTE`). */
   readonly colour: CellColourId;
   /** Opaque soft tissue, or the translucent wet film drawn after it. */
   readonly look: 'tissue' | 'film';

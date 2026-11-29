@@ -28,6 +28,7 @@ import {
   CHROMATIN_CUBE_PATH,
 } from '../../chromatin/data/chromatinCube.constants';
 import { parseChromatinCube } from '../../chromatin/load/parseChromatinCube';
+import { BENCH_RENDERER_OPTIONS } from '../../data/eyeBench.constants';
 import { shownCellAsset } from '../../params/utils/shownCellAsset';
 import { loadSucceeded } from '../load/loadSlice';
 import { flewTo, setParam } from '../params/paramsSlice';
@@ -51,7 +52,14 @@ function* watchCellAsset(id: CellAssetId) {
     const sidecar = synapsesPath === undefined ? null : yield* call(fetchCellGlb, synapsesPath);
     const geometry = parseCellGlb(bytes, parts);
     const synapses = sidecar === null ? undefined : parseCellSynapses(sidecar);
-    const renderer = createCellRenderer(resources.gpu.device, geometry, parts, placement, synapses);
+    const renderer = createCellRenderer(
+      resources.gpu.device,
+      BENCH_RENDERER_OPTIONS,
+      geometry,
+      parts,
+      placement,
+      synapses,
+    );
     resources.gpu.labels.setCell(id, buildCellLabelSet(geometry, id));
     resources.cells[id] = renderer;
     // Neighbours on from the start load before the chain counts as loaded, so a shot waits for them.
