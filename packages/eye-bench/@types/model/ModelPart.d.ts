@@ -3,7 +3,7 @@ import type { CellColourId } from '../../../../src/layers/retinalCells/chain/@ty
 import type { CellMeshId } from '../../../../src/layers/retinalCells/chain/@types/CellMeshId';
 
 /** One row of the Model part tree (`MODEL_PARTS`): a toggle in the panel and the link, and what it
- * draws. A part is drawn while it and every row above it, up to the scene's root, are on. */
+ * draws. A part is drawn while it and every row above it are on. */
 export type ModelPart = {
   /** Its toggle's parameter id. */
   readonly id: string;

@@ -136,6 +136,5 @@ describe('a flight to the ganglion cell', () => {
     const ids = (search: string) => sitesOf(parseParamsUrl(search)).map(({ id }) => id);
     expect(ids('')).toEqual(['fovea', 'ganglion']);
     expect(ids('?cells=0')).toEqual(['fovea']);
-    expect(ids('?scene=cell&cells=1')).toEqual([]);
   });
 });

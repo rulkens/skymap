@@ -2,7 +2,7 @@
 without reshaping it, then smooth away the 50 nm section steps without shrinking it. Every part stays
 within ~1 % of the data's volume and pockets (open hollows) stay open. Cell walls do not use it: on
 them it tore the thin dendrites and pitted the see-through film, so they keep the voxel re-surfacing
-(bakeGanglionCell.SURFACE_OF). numpy and scipy only; deterministic, so a re-bake is byte-identical."""
+(bakeGanglionChain.SURFACE_OF). numpy and scipy only; deterministic, so a re-bake is byte-identical."""
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components

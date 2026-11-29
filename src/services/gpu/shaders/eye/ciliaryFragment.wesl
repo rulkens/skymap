@@ -15,6 +15,7 @@ import package::eye::tissue::detailFade;
 import package::eye::tissue::shadeTissue;
 import package::eye::tissue::tissueRelief;
 import package::eye::tissue::valueNoise3;
+import package::eye::tissueStructure::CILIARY_PROCESS_COUNT;
 import package::lib::math::TAU;
 import package::lib::util::hash21Hq;
 
@@ -34,10 +35,9 @@ const FLANK_ALBEDO = vec3<f32>(0.09, 0.055, 0.042);
 const VALLEY_ALBEDO = vec3<f32>(0.03, 0.02, 0.015);
 const PLANA_ALBEDO = vec3<f32>(0.05, 0.031, 0.021);
 // The dark band at the ora, 1.5-2 mm wide [S: Duane]. The pars plana's striae, pigmented ridges
-// continuing the valleys [S: Duane], one per major process (ciliary_body.py `PROCESS_COUNT`, its
-// valleys back on their even angles over the pars plana): width, darkening, wander in pitches [M].
+// continuing the valleys [S: Duane], one per major process (`CILIARY_PROCESS_COUNT`, its valleys
+// back on their even angles over the pars plana): width, darkening, wander in pitches [M].
 const ORA_BAND_MM: f32 = 1.75;
-const PROCESS_COUNT: f32 = 74.0;
 const STRIA_WIDTH_MM: f32 = 0.05;
 const STRIA_DARKENING: f32 = 0.35;
 const STRIA_WANDER: f32 = 0.4;
@@ -74,8 +74,8 @@ const RIM_TONE: f32 = 0.35;
 fn processTone(around: f32) -> f32 {
   let process = floor(around);
   let next = process + 1.0;
-  return mix(hash21Hq(vec2<f32>(process - PROCESS_COUNT * floor(process / PROCESS_COUNT), 3.0)),
-    hash21Hq(vec2<f32>(next - PROCESS_COUNT * floor(next / PROCESS_COUNT), 3.0)), smoothstep(0.0, 1.0, around - process));
+  return mix(hash21Hq(vec2<f32>(process - CILIARY_PROCESS_COUNT * floor(process / CILIARY_PROCESS_COUNT), 3.0)),
+    hash21Hq(vec2<f32>(next - CILIARY_PROCESS_COUNT * floor(next / CILIARY_PROCESS_COUNT), 3.0)), smoothstep(0.0, 1.0, around - process));
 }
 
 @fragment
@@ -98,8 +98,8 @@ fn fs(in: EyeCiliaryVertexOut, @builtin(front_facing) intoEye: bool) -> @locatio
   let reliefMm = knobbly * LOBE_HEIGHT_MM * lobe * lobe * detailFade(LOBE_CELL_MM, footprintMm);
   let relief = tissueRelief(point, normal, reliefMm);
   let spread = length(fwidth(relief));
-  let pitchMm = TAU * length(point.xy) / PROCESS_COUNT;
-  let around = atan2(point.y, point.x) / TAU * PROCESS_COUNT;
+  let pitchMm = TAU * length(point.xy) / CILIARY_PROCESS_COUNT;
+  let around = atan2(point.y, point.x) / TAU * CILIARY_PROCESS_COUNT;
   let offValleyMm = abs(fract(around + STRIA_WANDER * (blotch - 0.5)) - 0.5) * pitchMm;
   let stria = (1.0 - smoothstep(0.0, STRIA_WIDTH_MM, offValleyMm)) * detailFade(2.0 * STRIA_WIDTH_MM, footprintMm)
     * blotch;

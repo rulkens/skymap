@@ -3,7 +3,7 @@ import type { CellAssetId } from '../../../../../src/layers/retinalCells/chain/@
 import type { CellSlice } from '../../../@types/state/CellSlice';
 
 const IDLE = { status: 'idle', error: null } as const;
-const initialState: CellSlice = { cell: IDLE, chain: IDLE };
+const initialState: CellSlice = { chain: IDLE };
 
 export const cellSlice = createSlice({
   name: 'cell',

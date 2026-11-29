@@ -19,12 +19,12 @@ import package::eye::light::SCLERA_DIFFUSION_MM;
 import package::eye::light::ambientOcclusion;
 import package::eye::light::occludedGlossyRadiance;
 import package::eye::light::scatteredIrradiance;
+import package::eye::sclera::ROUGHNESS_PER_SPREAD;
 import package::eye::sclera::scleraMap;
 import package::eye::sclera::scleraMapUv;
 import package::eye::sclera::scleraRadiance;
 import package::eye::sclera::scleraReliefMm;
 import package::eye::sclera::scleraSampler;
-import package::eye::tissue::ROUGHNESS_PER_SPREAD;
 import package::eye::tissue::Tissue;
 import package::eye::tissue::detailFade;
 import package::eye::tissue::schlick;
@@ -62,9 +62,9 @@ override BELLY_DIFFUSION_GB_MM: f32 = 0.6;
 const SECTION_CURVATURE_MM: f32 = 6.0;
 const GROOVE_WIDTH_MM: f32 = 0.8;
 // Fascicles round the section: ~0.8 mm wide on a belly ~25 mm round [S: EOM fascicles 0.3–1 mm];
-// fibre bundles within, ~0.15 mm [M]; tendon collagen bundles ~0.4 mm, straight and full length
-// [S: hamstring-tendons-harvested-fibre-bundles-pmc13595184-fig1, 0.3-1 mm]. Integers: the
-// counts close round the section.
+// fibre bundles within, ~0.15 mm [M]; tendon collagen bundles ~0.4 mm, full length [S:
+// hamstring-tendons-harvested-fibre-bundles-pmc13595184-fig1, 0.3-1 mm], wavering a little across
+// (`fibrePhase`) [M]. Integers: the counts close round the section.
 override FASCICLES_ROUND: f32 = 30.0;
 override BUNDLES_ROUND: f32 = 160.0;
 const TENDON_FIBRES_ROUND: f32 = 60.0;
@@ -175,7 +175,8 @@ const NO_PERIOD: f32 = 65536.0;
 // No line runs the belly's length: each groove and bundle crease shows in runs, cells of this many mm
 // along it, staggered per line, each run a random share of its cell (at least RUN_SHARE_MIN), rising
 // and sinking over its first and last quarter: 10-20 times the line's spacing, en echelon
-// [S: beef-flank-steak-fibre-grain-fresh-animal-commons-pannet]. Tendon bundles run unbroken.
+// [S: beef-flank-steak-fibre-grain-fresh-animal-commons-pannet]. Tendon fibres take no runs, only
+// the striation's patches.
 override FASCICLE_RUN_MM: f32 = 14.0;
 override STRIA_RUN_MM: f32 = 1.9;
 const RUN_SHARE_MIN: f32 = 0.5;

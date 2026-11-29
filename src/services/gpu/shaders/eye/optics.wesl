@@ -51,6 +51,9 @@ const REMAP_EASE_MM: f32 = 0.6;
 const IRIS_MOVE_STEPS: i32 = 3;
 // The lens's anterior cortex (Gullstrand); against the aqueous it reflects about 0.03 %.
 const LENS_INDEX: f32 = 1.386;
+// The blur (rad) of what clear eye tissue mirrors: the lens's surface and section, its in-situ
+// reflection through the pupil (Purkinje III, iris.wesl) and the cornea's cut glass.
+const LENS_ROUGHNESS: f32 = 0.01;
 // Light leaving the aqueous crosses both cornea surfaces; one sphere through the apex, aqueous
 // to air, of the pair's power stands in: 0.376 / 7.21 - 0.040 / 6.13 mm = 45.7 D, so
 // 0.336 / 45.7 D = 7.35 mm. Paths off the view ray (the lens's reflection) use it.

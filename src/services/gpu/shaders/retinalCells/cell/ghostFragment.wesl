@@ -21,6 +21,6 @@ fn fs(in: CellVertexOut, @builtin(front_facing) front: bool) -> @location(0) vec
   let view = normalize(point - eye.cameraPosMm);
   let cover = RIM_COVER * pow(1.0 - max(dot(-view, normal), 0.0), RIM_POWER);
   let albedo = in.albedo;
-  let tint = albedo / PI * diffuseIrradiance(point, normal, vec3<f32>(0.0));
+  let tint = albedo / PI * diffuseIrradiance(point, normal);
   return vec4<f32>(cover * tint, cover);
 }

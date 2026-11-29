@@ -320,8 +320,8 @@ fn occludedGlossyRadiance(origin: vec3<f32>, dir: vec3<f32>, roughness: f32, occ
     + glossyWindow(WINDOWS[1], origin, dir, roughness, sky);
 }
 
-fn diffuseIrradiance(point: vec3<f32>, normal: vec3<f32>, wrap: vec3<f32>) -> vec3<f32> {
-  return occludedIrradiance(point, normal, wrap, 1.0);
+fn diffuseIrradiance(point: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
+  return occludedIrradiance(point, normal, vec3<f32>(0.0), 1.0);
 }
 
 fn occludedIrradiance(point: vec3<f32>, normal: vec3<f32>, wrap: vec3<f32>, occlusion: f32) -> vec3<f32> {

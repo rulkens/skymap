@@ -1,43 +1,25 @@
-// eye/io.wesl — the eye renderer's uniforms and varyings; the byte layout is a contract with TS.
-// Millimetres in the eye's own frame: cornea apex at the origin, +z out along the optical axis,
-// +y up (the model's frame, packages/eye-bench/scripts/blender/whole_eye.py). The CPU rebases
+// eye/io.wesl — a byte-layout contract with TS: `EyeUniforms` (544 bytes) is packed by float index
+// in `createEyeRenderer` (parity test), plus the varyings. Millimetres in the eye's own frame:
+// cornea apex at the origin, +z out along the optical axis, +y up (whole_eye.py's). The CPU rebases
 // the camera into it, so nothing here is ever far from the origin.
-//
-// Byte layout (uniform address space), 544 bytes, packed by `createEyeRenderer` (parity test):
-//   0..63    viewProj     (mat4x4<f32>, eye mm to clip)
-//   64..75   cameraPosMm  (vec3<f32>)
-//   76..79   endFadeMm    (f32: how far before their far ends the muscles, nerve and annulus
-//                          dissolve, mm; 0 none; clip.wesl `endFaded`)
-//   80..87   irisMargin   (vec2<f32>: the pupil margin's roll, a torus: its tube's centre z and radius)
-//   88..95   lensFront    (vec2<f32>: the lens front sphere's centre z and radius)
-//   96..111  pupil        (vec4<f32>: its radius at the iris, the iris root's radius, the remap
-//                          tables' entries per mm, 1 when the iris relief casts shadows, else 0
-//                          (iris.wesl `reliefShadowsOn`))
-//   112..351 irisSegments (15 x vec4<f32>: the remap tables (`irisRemapTables`), entries evenly
-//                          from the pupil to the root, one segment per vec4 so a lookup is one
-//                          read: front height at its two ends, then the tissue's rest radius there)
-//   352..367 envLight     (vec4<f32>: cos and sin of the environment's turn about +y, its exposure
-//                          scale, 1 when the environment lights the eye and 0 for the windows)
-//   368..511 envIrradiance (9 x vec4<f32>: rgb weights of the SH irradiance terms, exposed;
-//                          `environmentIrradianceTerms`)
-//   512..527 clipPlane    (vec4<f32>: the cut, unit normal xyz and offset w in mm; all zero for none, clip.wesl)
-//   528..543 cutEdge      (vec4<f32>: the cut's rounded lip and ghost widths in mm, all zero a crisp
-//                          edge (`EYE_CUT_EDGES`, clip.wesl); 1 when the cut's clear sections
-//                          refract (refraction.wesl `refracting`), else 0; 1 while the muscles
-//                          draw, so their baked occlusion shades the globe (light.wesl
-//                          `ambientOcclusion`), else 0)
 
 struct EyeUniforms {
   viewProj: mat4x4<f32>,
   cameraPosMm: vec3<f32>,
-  endFadeMm: f32,
-  irisMargin: vec2<f32>,
-  lensFront: vec2<f32>,
+  endFadeMm: f32, // where the muscles, nerve and annulus dissolve before their ends; 0 none (clip.wesl)
+  irisMargin: vec2<f32>, // the pupil margin's roll, a torus: its tube's centre z and radius
+  lensFront: vec2<f32>, // the lens front sphere's centre z and radius
+  // The pupil's radius, the iris root's, the remap tables' entries per mm, 1 if relief shadows.
   pupil: vec4<f32>,
+  // The remap tables (`irisRemapTables`), pupil to root, a segment per vec4 so a lookup is one
+  // read: front height at its two ends, then the tissue's rest radius there.
   irisSegments: array<vec4<f32>, 15>,
+  // The environment's turn about +y (cos, sin), its exposure, 1 if it lights the eye (else windows).
   envLight: vec4<f32>,
-  envIrradiance: array<vec4<f32>, 9>,
-  clipPlane: vec4<f32>,
+  envIrradiance: array<vec4<f32>, 9>, // SH irradiance terms, rgb, exposed (`environmentIrradianceTerms`)
+  clipPlane: vec4<f32>, // the cut: unit normal xyz, offset w; all zero for none (clip.wesl)
+  // The cut's rounded lip and ghost widths (`EYE_CUT_EDGES`; zero: crisp), 1 if its clear sections
+  // refract (`refracting`), 1 while the muscles draw and their occlusion shades the globe.
   cutEdge: vec4<f32>,
 };
 

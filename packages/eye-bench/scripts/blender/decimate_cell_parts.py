@@ -1,4 +1,4 @@
-"""Blender: bakeGanglionCell.py's decimation step. Reads <work>/jobs.json ([{name, ratio}]) and each
+"""Blender: the cell bakes' decimation step (bakeGanglionChain.decimated). Reads <work>/jobs.json ([{name, ratio}]) and each
 <work>/<name>.npz (v: vertices, f: triangles), collapses each part to its ratio with Blender's Decimate
 modifier (deterministic for the same input) and writes <work>/<name>.dec.npz the same way.
   blender --background --factory-startup --python decimate_cell_parts.py -- <work>

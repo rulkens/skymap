@@ -1,7 +1,7 @@
 /**
  * The cell's vertex stage reads `CellPlacement` (retinalCells/cell/io.wesl) while `writeCellPlacement`
  * and the renderer pack it by float offset: a field moved in the shader would place the cell from
- * garbage. And the cell scene's placement is the identity, so its picture is the old one bit for bit.
+ * garbage. And a null placement is the identity, exactly.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

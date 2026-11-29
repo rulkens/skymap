@@ -65,7 +65,7 @@ const bipolarBody = (meshOf: MeshOf): CellAnchor[] => {
 };
 
 /**
- * CELL_LABELS — the cells and cell parts the bench names, in both scenes, beside EYE_PARTS. A
+ * CELL_LABELS — the cells and cell parts the bench names, beside EYE_PARTS. A
  * row's anchors come from the loaded meshes only (no coordinates here), so a rebaked file is
  * labelled as it is. One example stands for the many mitochondria and dense bodies
  * (`exampleAnchorsOf`). The dense bodies are the bake's own find, not the dataset's: compact

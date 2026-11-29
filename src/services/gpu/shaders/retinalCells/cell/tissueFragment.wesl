@@ -52,7 +52,7 @@ fn fs(in: CellVertexOut, @builtin(front_facing) front: bool) -> @location(0) vec
     spread = length(fwidth(relief));
   }
   if (!front && any(eye.clipPlane.xyz != vec3<f32>(0.0))) {
-    let section = diffuseIrradiance(point, eye.clipPlane.xyz, vec3<f32>(0.0));
+    let section = diffuseIrradiance(point, eye.clipPlane.xyz);
     return vec4<f32>(SECTION_SHADE * albedo / PI * section, 1.0);
   }
   let view = normalize(point - eye.cameraPosMm);

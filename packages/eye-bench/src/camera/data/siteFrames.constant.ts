@@ -43,7 +43,7 @@ const BOWL_GROUND_OVER_NUCLEUS_M = 0.135e-3;
  * The ganglion cell (the Cells layer's): a free orbit, from below the retina too. A 20 µm extent
  * arrives 0.19 mm off, the soma and its dendrites; the 30 µm standoff fills the view with the soma
  * and rates the funnel, and the wheel goes on into the nucleus to 20 nm, where the view's 11 nm
- * height holds one nucleosome, the cell scene's closest look; 0.4 mm of pan reaches the cone's
+ * height holds one nucleosome; 0.4 mm of pan reaches the cone's
  * body. Its 1.6 mm release funnels the camera up over the cell
  * (from wherever it is) to where the fovea takes it. It sits in the retina, so it has no opening:
  * the way in is the fovea's (`via`).

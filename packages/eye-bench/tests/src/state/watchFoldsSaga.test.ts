@@ -23,7 +23,7 @@ vi.mock('../../../../../src/layers/eye/globe/load/loadEyeEnvironment', () => ({
 const resources = (): EyeBenchResources => ({
   canvas: null,
   gpu: null,
-  cells: { cell: null, chain: null },
+  cells: { chain: null },
   environment: null,
   frameWaiters: [],
 });
@@ -39,11 +39,11 @@ afterEach(() => {
 });
 
 describe('watchFoldsSaga', () => {
-  it('opens every section not marked folded and only its first group when nothing is saved', () => {
+  it('opens every section and only its first group when nothing is saved', () => {
     stubStorage(null);
     const { open } = createEyeBenchStore(resources()).getState().folds;
-    for (const { name: section, folded } of PARAM_SECTIONS) {
-      expect(open[foldKeyOf(section)]).toBe(!folded);
+    for (const { name: section } of PARAM_SECTIONS) {
+      expect(open[foldKeyOf(section)]).toBe(true);
       groupsOf(section).forEach((group, i) => {
         expect(open[foldKeyOf(section, group)]).toBe(i === 0);
       });

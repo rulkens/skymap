@@ -6,6 +6,7 @@
 import package::eye::io::eye;
 import package::eye::light::diffuseIrradiance;
 import package::eye::light::glossyRadiance;
+import package::eye::optics::LENS_ROUGHNESS;
 import package::eye::tissue::schlick;
 import package::lib::math::PI;
 
@@ -13,7 +14,6 @@ import package::lib::math::PI;
 // bench's cut eye. Uncut it is in situ, against aqueous and vitreous (1.336): ~0.0005.
 const LENS_F0: f32 = 0.028;
 const LENS_F0_IN_SITU: f32 = 0.0005;
-const LENS_ROUGHNESS: f32 = 0.01;
 // Scattering per mm of chord: the 3.7 mm axial chord keeps ~95% unscattered [M: a young lens
 // scatters a few percent]; its colour a pale straw [M].
 const SCATTER_PER_MM: f32 = 0.015;
@@ -72,7 +72,7 @@ fn lensScattered(point: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
   if (lensInSitu()) {
     return vec3<f32>(0.0);
   }
-  return SCATTER_ALBEDO / PI * diffuseIrradiance(point, normal, vec3<f32>(0.0));
+  return SCATTER_ALBEDO / PI * diffuseIrradiance(point, normal);
 }
 
 // The opacity one of the two faces a ray crosses takes of the body's scattering over `spanMm`.

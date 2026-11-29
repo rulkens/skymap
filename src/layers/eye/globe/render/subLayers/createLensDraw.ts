@@ -2,7 +2,7 @@ import lensFragmentCode from '../../../../../services/gpu/shaders/eye/lensFragme
 import type { EyeSubLayerContext } from '../../@types/subLayers/EyeSubLayerContext';
 import type { EyeSubLayerDraw } from '../../@types/subLayers/EyeSubLayerDraw';
 import { drawEyeMesh } from '../../utils/drawEyeMesh';
-import { meshBounds } from '../../utils/mesh/meshBounds';
+import { lensEllipsoidConstants } from '../../utils/lensEllipsoidConstants';
 import { mergeMeshParts } from '../../utils/mergeMeshParts';
 import { refractionConstants } from '../../utils/refractionConstants';
 
@@ -18,12 +18,9 @@ export function createLensDraw({
 }: EyeSubLayerContext): EyeSubLayerDraw {
   const surfaces = geometry.surfaces.lens;
   if (surfaces.length === 0) return { draw() {}, meshes: [], twoSided: true, destroy() {} };
-  const [min, max] = meshBounds(surfaces);
   const constants = {
     ...refractionConstants(retinaMaterial, geometry.surfaces),
-    LENS_CENTRE_Z: 0.5 * (min[2] + max[2]),
-    LENS_RADIUS: 0.5 * (max[0] - min[0]),
-    LENS_HALF_THICKNESS: 0.5 * (max[2] - min[2]),
+    ...lensEllipsoidConstants(geometry.surfaces),
   };
   const faces = (['front', 'back'] as const).map((cullMode) =>
     pipeline(`eye-lens-cull-${cullMode}`, lensFragmentCode, constants, cullMode, undefined, {

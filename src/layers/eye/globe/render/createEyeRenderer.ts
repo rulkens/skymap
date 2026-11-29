@@ -47,6 +47,7 @@ import { ENVIRONMENT_MEAN_RADIANCE } from '../../../../data/eye/environmentMeanR
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { pupilRemap } from '../utils/pupilRemap';
 import { uploadEnvironmentCube } from '../../../../utils/eye/uploadEnvironmentCube';
+import { lensEllipsoidConstants } from '../utils/lensEllipsoidConstants';
 import { refractionConstants } from '../utils/refractionConstants';
 import { createEyeballDraw } from './subLayers/createEyeballDraw';
 import { createMusclesDraw } from './subLayers/createMusclesDraw';
@@ -207,9 +208,6 @@ export function createEyeRenderer(
   });
   const pipelineFor = (...args: Parameters<typeof descriptorFor>): GPURenderPipeline =>
     device.createRenderPipeline(descriptorFor(...args));
-  const pipelineAsyncFor = (
-    ...args: Parameters<typeof descriptorFor>
-  ): Promise<GPURenderPipeline> => device.createRenderPipelineAsync(descriptorFor(...args));
   const upload = (label: string, data: Float32Array | Uint32Array, usage: number): GPUBuffer => {
     const buffer = device.createBuffer({
       label,
@@ -238,7 +236,6 @@ export function createEyeRenderer(
       foveaDetail,
       nerveSheathChart,
       pipeline: pipelineFor,
-      pipelineAsync: pipelineAsyncFor,
       uploadMesh: meshOf,
     }),
   }));
@@ -263,13 +260,10 @@ export function createEyeRenderer(
     );
   const innerWallPipeline = innerWallFor(false);
   const innerWallClearPipeline = innerWallFor(true);
-  const cutFace = createCutFaceDraw(
-    device,
-    options,
-    bindGroupLayout,
-    maps.tissue,
-    refractionConstants(retinaMaterial, geometry.surfaces),
-  );
+  const cutFace = createCutFaceDraw(device, options, bindGroupLayout, maps.tissue, {
+    ...refractionConstants(retinaMaterial, geometry.surfaces),
+    ...lensEllipsoidConstants(geometry.surfaces),
+  });
 
   // Colour maps are sRGB-decoded by the format (alpha stays linear), so mips average in linear
   // light; the retina relief is all data. Mips, because at 300 mm the iris map's 4096 columns
@@ -322,6 +316,7 @@ export function createEyeRenderer(
   // The roll's waist follows the pupil, so of the fitted torus only its height and tube stay.
   uniforms.set([irisMargin.centreZMm, irisMargin.tubeRadiusMm], IRIS_MARGIN_OFFSET_FLOATS);
   uniforms.set([lensFront.centreZMm, lensFront.radiusMm], LENS_FRONT_OFFSET_FLOATS);
+  uniforms[END_FADE_OFFSET_FLOATS] = EYE_END_FADE_MM;
   const uniformBuffer = device.createBuffer({
     label: 'eye-uniforms',
     size: EYE_UNIFORMS_BYTES,
@@ -422,7 +417,6 @@ export function createEyeRenderer(
         : asked;
       uniforms.set(view.viewProj, VIEW_PROJ_OFFSET_FLOATS);
       uniforms.set(view.cameraPosMm, CAMERA_POS_OFFSET_FLOATS);
-      uniforms[END_FADE_OFFSET_FLOATS] = flags.endFadeMm ?? EYE_END_FADE_MM;
       const remap = pupilRemap(view.pupilRadiusMm, geometry.irisRootRadiusMm);
       const tables = irisRemapTables(geometry.irisProfileZ, remap);
       uniforms.set(

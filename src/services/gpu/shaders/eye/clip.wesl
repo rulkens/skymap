@@ -1,25 +1,20 @@
-// eye/clip.wesl — what the eye leaves out. The bench's cut: one plane (io.wesl `clipPlane`, unit
-// normal) removes the half where dot(normal, point) > offset, its edge (io.wesl `cutEdge`) crisp, a
-// rounded lip (`cutBevel`, shading only) or a ghost that dissolves past the plane by blue-noise
-// dither; every sub-layer fragment calls both, so a new one gets the edge for free. All zero is no
-// cut and a crisp edge: one dot product and a never-taken discard, the normal untouched. And the
-// far ends (`endFaded`): the muscles, the optic nerve and the annulus thin out to nothing, so they
-// read as running on rather than cut off; each caller gives its own distance to its end. And a
-// clear surface the camera passes through (`nearPresence`).
+// eye/clip.wesl — what the eye leaves out. The bench's cut: one plane (io.wesl `clipPlane`) removes
+// the half where dot(normal, point) > offset, its edge (`cutEdge`) crisp, a rounded lip (`cutBevel`,
+// shading only) or a ghost dissolving past the plane; with no cut it costs one dot product. The far
+// ends (`endFaded`): muscles, optic nerve and annulus thin to nothing, so they read as running on
+// rather than cut off. And a clear surface the camera passes through (`nearPresence`).
 
 import package::eye::io::eye;
 import package::eye::light::EYE_CENTRE_MM;
 import package::eye::light::diffuseIrradiance;
 import package::lib::math::PI;
 
-// The ghost's kept share falls linearly with distance past the plane, with no blending and no
-// sorting. Thresholds are the shared blue-noise mask's slice 0 (slices stacked down the texture;
-// r8 ranks, so the kept share is exact): the eye has no temporal accumulation, so no slice cycling.
+// The ghost keeps a share falling linearly past the plane, no blending or sorting: thresholds from
+// the blue-noise mask's slice 0 (r8 ranks: exact shares); no temporal accumulation, so no cycling.
 @group(0) @binding(9) var blueNoiseMask: texture_2d<f32>;
 // Under this the bend's direction is along the normal already, so there is no lip to round.
 const BEVEL_TANGENT_MIN: f32 = 1e-4;
-// The far ends' dither: interleaved gradient noise (Jimenez 2014), a hash as fine-grained as the
-// ghost's mask and as still on the screen, without the mask's texture read on the muscle.
+// Interleaved gradient noise (Jimenez 2014): as fine and screen-still as the mask, without its read.
 const DITHER_STEP = vec2<f32>(0.06711056, 0.00583715);
 const DITHER_SCALE: f32 = 52.9829189;
 // Linear albedo of the walls a cut opens: a dark, warm pigment, like the choroid behind the
@@ -29,8 +24,7 @@ const INNER_WALL_ALBEDO = vec3<f32>(0.15, 0.09, 0.075);
 // bench's 0.05 mm near plane would cut it, and its reflection and shading with it.
 const NEAR_FADE_MM = vec2<f32>(0.1, 0.6);
 
-// 1 beyond the fade (so far views are untouched), 0 at the camera; the same either way through, so
-// wheeling in and out mirror each other.
+// 1 beyond the fade, 0 at the camera; the same either way through, so wheeling in and out mirror.
 fn nearPresence(pointMm: vec3<f32>) -> f32 {
   return smoothstep(NEAR_FADE_MM.x, NEAR_FADE_MM.y, distance(pointMm, eye.cameraPosMm));
 }
@@ -59,9 +53,8 @@ fn endFaded(fromEndMm: f32, fragPx: vec2<f32>) -> bool {
   return rank >= smoothstep(0.0, eye.endFadeMm, fromEndMm);
 }
 
-// A shell's fading end seen down its length would show it hollow, so a part that draws both faces
-// keeps a back face only inside its fading end (then dithered as its front): the far side's tissue
-// fills in for the solid it stands for. With no fade every back face goes, as before.
+// A fading end seen down its length would show the shell hollow: a two-faced part keeps a back
+// face only inside its fading end (dithered as its front), the far side standing in for the solid.
 fn backHidden(fromEndMm: f32, front: bool) -> bool {
   return !front && !(eye.endFadeMm > 0.0 && fromEndMm < eye.endFadeMm);
 }
@@ -75,7 +68,7 @@ fn nerveEndMm(pointMm: vec3<f32>, cut: vec3<f32>) -> f32 {
 
 // The walls a cut opens, under the same diffuse light; `normal` faces into the part.
 fn innerWallRadiance(pointMm: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
-  return INNER_WALL_ALBEDO / PI * diffuseIrradiance(pointMm, normal, vec3<f32>(0.0));
+  return INNER_WALL_ALBEDO / PI * diffuseIrradiance(pointMm, normal);
 }
 
 // A rounded lip of the bevel width, split between the two faces it joins: `normal` turns toward

@@ -3,7 +3,7 @@ import type { CellMeshId } from '../../../../src/layers/retinalCells/chain/@type
 import type { CellAnchor } from './CellAnchor';
 import type { CellMeshOf } from './CellMeshOf';
 
-/** One labelled cell or cell part, shared by the cell scene and the chain in the eye. */
+/** One labelled cell or cell part of the chain in the eye. */
 export type CellLabel = {
   readonly id: string;
   /** The text drawn. */

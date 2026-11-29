@@ -88,11 +88,6 @@ export const paramsSlice = createSlice({
       const param = paramOf(id);
       if (param.kind === 'toggle' && typeof value === 'boolean') state.values[id] = value;
       else if (param.kind === 'choice' && param.options.some((option) => option.value === value)) {
-        // Another scene counts in another unit round another centre: it opens on the default view.
-        if (id === 'scene' && value !== state.values.scene) {
-          state.flight = null;
-          putCamera(state.values, { arm: 'body', pose: poseOf(defaultParamValues()) });
-        }
         state.values[id] = value;
       } else if (param.kind === 'slider' && typeof value === 'number') put(state.values, id, value);
       else if (param.kind === 'colour' && typeof value === 'string') {

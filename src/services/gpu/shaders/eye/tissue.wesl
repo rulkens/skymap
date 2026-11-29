@@ -1,5 +1,5 @@
-// eye/tissue.wesl — wet soft tissue under the eye's light (muscle, tendon, nerve sheath, ciliary
-// body): Lambert over the albedo plus a dielectric lobe from the same glossy environment and windows
+// eye/tissue.wesl — wet soft tissue under the eye's light (muscle and tendon, pulleys, ciliary
+// body, cut faces, the cells): Lambert over the albedo plus a dielectric lobe from the same glossy environment and windows
 // the sclera reflects, bent along the fibres where the tissue has a grain, plus an optional thin
 // wet film on the smooth surface. No texture reads of its own; each lobe is one environment read.
 // Also the procedural helpers the tissue fragments build their relief from.
@@ -13,6 +13,7 @@ import package::eye::light::occludedGlossyRadiance;
 import package::eye::light::occludedIrradiance;
 import package::eye::optics::TEAR_INDEX;
 import package::eye::optics::fresnelDielectric;
+import package::eye::sclera::ROUGHNESS_PER_SPREAD;
 import package::eye::sclera::scleraReliefNormal;
 import package::lib::math::PI;
 import package::lib::util::hash21Hq;
@@ -34,8 +35,6 @@ struct Tissue {
 
 // The film's blur, radians: tear-film smooth, a little duller than the sclera's sharpest.
 const FILM_ROUGHNESS: f32 = 0.03;
-// How far a normal's spread over a pixel widens a lobe (the sclera's specular anti-aliasing).
-const ROUGHNESS_PER_SPREAD: f32 = 0.7;
 // A detail term fades out once one of its cycles spans fewer pixels than this, before it aliases.
 const PIXELS_PER_CYCLE: f32 = 4.0;
 // A reflection leaving through the cut opens over this distance past the plane, mm [M]: unaliased.
@@ -142,7 +141,7 @@ fn shadeTissue(
   point: vec3<f32>, smoothNormal: vec3<f32>, relief: vec3<f32>, view: vec3<f32>, tissue: Tissue, spread: f32,
   insideGlobe: bool,
 ) -> vec3<f32> {
-  var irradiance = diffuseIrradiance(point, relief, vec3<f32>(0.0));
+  var irradiance = diffuseIrradiance(point, relief);
   if (insideGlobe) {
     irradiance += headlampIrradiance(point, relief);
   }

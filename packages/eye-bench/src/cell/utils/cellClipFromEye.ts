@@ -6,7 +6,6 @@ import { frustumPerspectiveF64 } from '../../../../../src/utils/camera/frustum/f
 import type { AffineRows } from '../../../../../src/layers/retinalCells/chain/@types/AffineRows';
 import { benchLensOf } from '../../camera/utils/benchLensOf';
 import { BENCH_FOV_Y_DEG } from '../../data/eyeBench.constants';
-import { BENCH_SCENES } from '../../scene/data/benchScenes.constant';
 import { affineColumnMajor } from '../../../../../src/layers/retinalCells/chain/utils/affineColumnMajor';
 
 const DEG = Math.PI / 180;
@@ -23,7 +22,7 @@ export function cellClipFromEye(
   nearCapMm: number,
   eyeFromCell: AffineRows,
 ): Float32Array {
-  const { cameraPos, near, far } = benchLensOf(arm, BENCH_SCENES.eye, nearCapMm);
+  const { cameraPos, near, far } = benchLensOf(arm, nearCapMm);
   const b = arm.basisLocal;
   const ahead = [cameraPos[0] + b[6], cameraPos[1] + b[7], cameraPos[2] + b[8]];
   const view = mat4d.lookAt(cameraPos, ahead, [b[3], b[4], b[5]]);

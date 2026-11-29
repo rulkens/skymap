@@ -13,7 +13,6 @@ import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
-import package::eye::lensBody::LENS_ROUGHNESS;
 import package::eye::lensBody::ellipsoidSpan;
 import package::eye::lensBody::faceOpacity;
 import package::eye::lensBody::keptSpan;
@@ -24,6 +23,7 @@ import package::eye::lensBody::lensScattered;
 import package::eye::lensBody::lensTransmission;
 import package::eye::optics::AQUEOUS_INDEX;
 import package::eye::optics::LENS_INDEX;
+import package::eye::optics::LENS_ROUGHNESS;
 import package::eye::refraction::LensSight;
 import package::eye::refraction::SIGHT_NONE;
 import package::eye::refraction::Sight;
@@ -31,14 +31,13 @@ import package::eye::refraction::refracting;
 import package::eye::refraction::sightFootprint;
 import package::eye::refraction::sightRadiance;
 import package::eye::refraction::sightThroughLens;
+import package::eye::sclera::ROUGHNESS_PER_SPREAD;
 import package::eye::tissue::schlick;
 
 // Set per pipeline (`createLensDraw`): the mesh's bounds as an ellipsoid round the optical axis, mm.
 override LENS_CENTRE_Z: f32 = -6.1;
 override LENS_RADIUS: f32 = 4.5;
 override LENS_HALF_THICKNESS: f32 = 1.85;
-
-const ROUGHNESS_PER_SPREAD: f32 = 0.7;
 
 @fragment
 fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {

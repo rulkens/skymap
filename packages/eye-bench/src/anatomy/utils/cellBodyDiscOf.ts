@@ -6,8 +6,8 @@ import { CELL_PARTS_MIN_SPAN_CSS_PX } from '../data/anatomy.constants';
 import { enclosingDisc } from './enclosingDisc';
 import { projectToPx } from './projectToPx';
 
-/** The outline the layout keeps text off where the eye's own gives none (the camera inside it, or
- * the cell scene), as the eye's silhouette is figured: the disc round every drawn cell body whose
+/** The outline the layout keeps text off where the eye's own gives none (the camera inside it),
+ * as the eye's silhouette is figured: the disc round every drawn cell body whose
  * centre is on screen, so a name does not land on the cell beside the one it names. Null with the
  * camera inside a body or none on screen, and while it is smaller than the parts' names wait for
  * (CELL_PARTS_MIN_SPAN_CSS_PX): a speck of an outline would shrink the layout's margins (a share of

@@ -14,6 +14,7 @@ import package::eye::light::splitIrradiance;
 import package::eye::optics::AQUEOUS_INDEX;
 import package::eye::optics::BEYOND_EYE_MM;
 import package::eye::optics::LENS_INDEX;
+import package::eye::optics::LENS_ROUGHNESS;
 import package::eye::optics::ON_AXIS_MM;
 import package::eye::optics::PUPIL_EDGE_REACH_MM;
 import package::eye::optics::PUPIL_RADIUS_REST_MM;
@@ -87,8 +88,6 @@ const PUPIL_EDGE_LEVEL: f32 = 5.0;
 const PUPIL_EDGE_COLUMNS: f32 = 128.0;
 const PUPIL_EDGE_LUMINANCE_MEAN: f32 = 0.081;
 const PUPIL_EDGE_LUMINANCE_SPAN: f32 = 0.101;
-// The lens capsule is no optical mirror: its reflection (Purkinje III) is blurred this much (rad).
-const LENS_ROUGHNESS: f32 = 0.03;
 
 // The iris where the view ray meets its relief.
 struct IrisSample {

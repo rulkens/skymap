@@ -34,8 +34,6 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/layers/eye/globe/data/pupilRadiusMaxMm.constant.ts',
   'src/layers/eye/globe/data/pupilRadiusMinMm.constant.ts',
   'src/layers/eye/globe/data/pupilRadiusRestMm.constant.ts',
-  // The far ends' fade the renderer draws with no flag, the End fade slider's default.
-  'src/layers/eye/globe/data/eyeEndFadeMm.constant.ts',
   // The retina wall's frame, so the fovea and optic disc labels sit where the maps put them.
   'src/layers/eye/globe/@types/retinaOct/EyeRetinaWallFrame.d.ts',
   'src/layers/eye/globe/data/retinaOct/eyeFoveaPit.constant.ts',

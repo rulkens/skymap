@@ -4,8 +4,7 @@ import type { ModelPart } from '../../../@types/model/ModelPart';
  * MODEL_PARTS — the Model section's part tree, parents before their children: every row is a
  * toggle and a link key (its id in lower case), and a row off hides everything under it. The
  * panel, the link, the eye's sub-layers, the cell meshes' switches (`meshes`; their look is
- * `CELL_MESH_LOOKS`) and the Ganglion cell site all read it. Each scene shows the subtree
- * under its `modelRoot` (`BENCH_SCENES`): the cell scene the ganglion's.
+ * `CELL_MESH_LOOKS`) and the Ganglion cell site all read it.
  */
 export const MODEL_PARTS = [
   { id: 'eyeball', label: 'Eyeball', urlKey: 'eyeball', default: true, subLayer: 'eyeball' },
@@ -120,7 +119,7 @@ export const MODEL_PARTS = [
     colour: 'nucleolusColour',
     meshes: ['nucleolus'],
   },
-  // Drawn by the chromatin renderer, in either scene (createChromatinRenderer).
+  // Drawn by the chromatin renderer (createChromatinRenderer).
   {
     id: 'chromatin',
     label: 'Chromatin',

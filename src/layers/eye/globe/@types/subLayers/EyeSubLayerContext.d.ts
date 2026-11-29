@@ -32,11 +32,6 @@ export type EyeSubLayerContext = {
     ownVertexCode?: string,
     variant?: EyePipelineVariant,
   ) => GPURenderPipeline;
-  /** `pipeline`, compiled off the frame (`createRenderPipelineAsync`): for a rebuild a draw keeps
-   * drawing its old pipeline through; it rejects where `pipeline` would draw nothing. */
-  readonly pipelineAsync: (
-    ...args: Parameters<EyeSubLayerContext['pipeline']>
-  ) => Promise<GPURenderPipeline>;
   /** Uploads a part; the sub-layer destroys its buffers. */
   readonly uploadMesh: (label: string, part: EyeMeshPart) => EyeGpuMesh;
 };

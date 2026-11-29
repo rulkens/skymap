@@ -442,15 +442,12 @@ blurs a little, and from yaw ~80 the iris, hidden behind the sclera on screen, i
 the pupil shows the fundus dark red where Cycles has black; there are no caustics, the softbox's corneal reflection is faint, and the
 iris lacks Cycles' dark rim. The wet film (the coat) shows faint or no softbox highlights in Eevee; Cycles shows them as the bench does.
 
-# Ganglion cell (spike): `bakeGanglionCell.py`
+# Ganglion cell and its chain: `bakeGanglionChain.py`
 
-The bench's cell scene (`?scene=cell`, packages/eye-bench/README.md) draws one human foveal ganglion cell from the HFseg1
-electron-microscope data (cell 504403158273476825). **HFseg1 states no data licence: its inputs and the baked GLB are for local
-look development only; never commit, sync or upload them.** The GLB lands in `public/data/eye/cells/` (git-ignored, in no manifest).
-
-```bash
-python3 -I packages/eye-bench/scripts/bakeGanglionCell.py  # about 3 minutes
-```
+The bench's Cells row (packages/eye-bench/README.md, "Cells in the eye") draws one human foveal ganglion cell from the HFseg1
+electron-microscope data (cell 504403158273476825) with the cone and bipolar cell that feed it. **HFseg1 states no data licence:
+its inputs and the baked GLB are for local look development only; never commit, sync or upload them.** The GLB lands in
+`public/data/eye/cells/` (git-ignored, in no manifest).
 
 `--internals` (default `data/raw/eye/cells/hfseg1-ganglion/`, git-ignored, copied there from the 2026-11-29 extraction) holds the
 extracted meshes: `mesh_<id>_v.npy` / `_f.npy` (the cell's surface, nm), `nucleus/nuclear_envelope_<id>.ply`
@@ -482,9 +479,9 @@ budget, and the GLB carries float32 POSITION and area-weighted NORMAL, uint32 in
 the format `parseEyeGlb` reads. Its vertices are numbered in the order the faces first use them (`face_ordered`): the welded
 cleanup leaves them sorted by position, which slowed the bench's load-time tone pass.
 
-## The chain that feeds it: `bakeGanglionChain.py`
+## The chain that feeds it
 
-The same cell with the one cone and one bipolar cell that feed it, in its own frame (`ganglion-chain.glb` + `ganglion-chain.json`
+The cell with the one cone and one bipolar cell that feed it, in the cell's frame (`ganglion-chain.glb` + `ganglion-chain.json`
 beside it; same licence rule). From the HFseg1 synapse graph: cone 504403158274415827 → flat midget bipolar (FMB, OFF)
 504403158270893700, 20 synapses and the bipolar's only cone → the cell, 40 of its 47 bipolar synapses. None is proofread.
 
@@ -492,12 +489,12 @@ beside it; same licence rule). From the HFseg1 synapse graph: cone 5044031582744
 python3 -I packages/eye-bench/scripts/bakeGanglionChain.py  # about 4 minutes, byte-identical on a re-run
 ```
 
-`--internals` and `--dense` default as `bakeGanglionCell.py`'s; `--chain` (default `data/raw/eye/cells/hfseg1-chain/`) holds `hfseg1_FMB_<id>_lod0.ply` and `hfseg1_LM_cone_<id>_lod0.ply` (CloudVolume `mesh.get(id, lod=0)`, µm) and
+`--internals` and `--dense` as above; `--chain` (default `data/raw/eye/cells/hfseg1-chain/`) holds `hfseg1_FMB_<id>_lod0.ply` and `hfseg1_LM_cone_<id>_lod0.ply` (CloudVolume `mesh.get(id, lod=0)`, µm) and
 `synapses/{pre,post}_<id>.bin`: the synapse layer's unsharded relationship files (`rel_pre_synaptic_cell/<id>`, …), line
 annotations whose point A is the presynaptic side. `--placement` (default `ref_v5.json` in `--chain`'s default) is the v5 block placement (block µm to the v2 frame: µm round
 the pit, X nasal, Y inferior, Z deeper from the pit's ILM) with the modelled cone's sizes (`dims`); `--oct` the OCT sidecar.
 
-The ganglion parts are `bakeGanglionCell.py`'s, renamed `ganglion<Part>`; the bipolar and the pedicle are surfaced as its membrane.
+The ganglion parts are the ones above, renamed `ganglion<Part>`; the bipolar and the pedicle are surfaced as its membrane.
 HFseg1 holds only the cone's pedicle, so its Henle fibre, soma, inner and outer segment are modelled (`kind: modelled` in the
 JSON) by the v5 recipe: fibre from the pedicle's foveal end, soma 150 µm from the pit, segments from the OCT's IS/OS and RPE
 boundaries there. The JSON's `eyeFromCell` is a rigid fit (rotation and 1/1000) to the exact map the OCT patch lays a scan

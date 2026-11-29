@@ -15,7 +15,6 @@ import package::eye::io::eye;
 import package::eye::light::diffuseIrradiance;
 import package::eye::light::headlampIrradianceOn;
 import package::eye::retina::retinaChart;
-import package::eye::retinaLayers::BM_BELOW_WALL_MM;
 import package::eye::retinaLayers::OUTSIDE_BAND;
 import package::eye::retinaLayers::RPE_BAND;
 import package::eye::retinaLayers::RetinaLayersVertexOut;
@@ -146,7 +145,7 @@ fn retinaLayersSurface(in: RetinaLayersVertexOut, sections: bool) -> RetinaLayer
     if (fromWithin) {
       let underWallMm = max(distance(eye.cameraPosMm, vec3<f32>(0.0, 0.0, WALL_CENTRE_Z_MM)) - WALL_RADIUS_MM, 1e-4);
       let lamp = headlampIrradianceOn(point, normal, eye.cameraPosMm, underWallMm);
-      radiance = shadeTissueLit(point, normal, normal, view, tissue, 0.0, false, diffuseIrradiance(point, normal, vec3<f32>(0.0)) + lamp, 1.0, 1.0);
+      radiance = shadeTissueLit(point, normal, normal, view, tissue, 0.0, false, diffuseIrradiance(point, normal) + lamp, 1.0, 1.0);
     } else {
       radiance = tissueRadiance(point, normal, normal, view, tissue, 0.0);
     }

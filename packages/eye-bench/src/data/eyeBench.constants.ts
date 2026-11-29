@@ -19,13 +19,9 @@ export const SIGHT_STEP_MM = 0.1;
 /** How far the cut slides from the eye centre along its axis: just past the globe's 12.25 mm. */
 export const BENCH_CUT_REACH_MM = 13;
 
-/** A rectus belly's girth, mm (muscleFragment.wesl: fascicles ~0.8 mm wide, 30 round): turns the
- * Muscle section's widths into the shader's counts round the section. */
-export const MUSCLE_SECTION_ROUND_MM = 24;
-
 /** How far a pan may carry the orbit target from the eye centre, per axis. */
 export const BENCH_PAN_LIMIT_MM = 30;
-/** The body arm's wheel, from 0.02 mm off the orbit target (0.02 µm in the cell scene) to 300 mm;
+/** The body arm's wheel, from 0.02 mm off the orbit target to 300 mm;
  * a pose itself may come nearer (`BENCH_POSE_DIST_MIN_MM`), as a turntable's does. */
 export const BENCH_DIST_MIN_MM = 0.02;
 export const BENCH_DIST_MAX_MM = 300;

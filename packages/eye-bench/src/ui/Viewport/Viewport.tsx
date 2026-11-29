@@ -20,24 +20,25 @@ import { coverShiftNdc } from '../../../../../src/services/engine/camera/lens/ut
 import { easedShiftNdc } from '../../../../../src/services/engine/camera/lens/utils/easedShiftNdc';
 import { attachOrbitControls } from '../../../../../tools/utils/input/attachOrbitControls';
 import { createInputAggregator } from '../../../../../tools/utils/input/createInputAggregator';
-import { FRAME_SMOOTHING, MEASURE_PUSH_INTERVAL_MS } from '../../data/eyeBench.constants';
+import {
+  EYE_CENTRE_MM,
+  FRAME_SMOOTHING,
+  MEASURE_PUSH_INTERVAL_MS,
+} from '../../data/eyeBench.constants';
 import { applyInputSteps } from '../../input/applyInputSteps';
 import { cutPoseOf } from '../../params/utils/cutPoseOf';
 import { clipPlaneOf } from '../../cut/utils/clipPlaneOf';
 import { cutMoveStepped } from '../../cut/utils/cutMoveStepped';
 import { settledCutMove } from '../../cut/utils/settledCutMove';
 import { shownCutPose } from '../../cut/utils/shownCutPose';
-import { muscleLookOf } from '../../params/utils/muscleLookOf';
 import { bodyFixedOf } from '../../camera/utils/bodyFixedOf';
 import { eyeViewOf } from '../../camera/utils/eyeViewOf';
 import { cameraOf } from '../../params/utils/cameraOf';
 import { subLayerFlagsOf } from '../../params/utils/subLayerFlagsOf';
 import { bloomOf } from '../../params/utils/bloomOf';
-import { drawCellFrame } from '../../render/drawCellFrame';
 import { drawEyeFrame } from '../../render/drawEyeFrame';
 import { cellFlagsOf } from '../../params/utils/cellFlagsOf';
 import { shownCellAsset } from '../../params/utils/shownCellAsset';
-import { sceneFrameOf } from '../../params/utils/sceneFrameOf';
 import { sitesOf } from '../../params/utils/sitesOf';
 import { siteNearCapMm } from '../../camera/utils/siteNearCapMm';
 import { CELL_ASSETS } from '../../../../../src/layers/retinalCells/chain/data/cellAssets.constant';
@@ -69,7 +70,7 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
     // take this one plane, so they agree mid-move. It starts on the link's cut, not moving in.
     const initial = store.getState().params.values;
     let cutMove = settledCutMove(cutPoseOf(initial));
-    let clipPlane = clipPlaneOf(shownCutPose(cutMove), sceneFrameOf(initial).centre);
+    let clipPlane = clipPlaneOf(shownCutPose(cutMove), EYE_CENTRE_MM);
     // The app's lens shift, as drawn: it eases to the centre of what the panel leaves uncovered,
     // and the draw, the labels and the pick take this one value. The first frame starts on it.
     let shiftNdc: Vec2 | null = null;
@@ -77,7 +78,7 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
     // A double-click flies to the fovea when it lands on it, else back to the whole eye.
     const onDoubleClick = (xCss: number, yCss: number): void => {
       const { values } = store.getState().params;
-      if (!resources.gpu || shiftNdc === null || values.scene !== 'eye') return;
+      if (!resources.gpu || shiftNdc === null) return;
       const box = canvas.getBoundingClientRect();
       const pupilRadiusMm = values.pupilRadiusMm as number;
       const aspect = box.width / box.height;
@@ -98,8 +99,8 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
     });
     store.dispatch(viewportMounted());
 
-    // The eye scene's draw: the eye renderer under the chosen light, the cell chain in it while
-    // Cells is on, the labels over it.
+    // The draw: the eye renderer under the chosen light, the cell chain in it while Cells is on,
+    // the labels over it.
     const drawEye = (
       gpu: EyeBenchGpu,
       camera: BenchCamera,
@@ -127,8 +128,6 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
           cutEdge: values.cutEdge as EyeDrawFlags['cutEdge'],
           refraction: values.refraction === true,
           irisReliefShadows: values.irisReliefShadows === true,
-          endFadeMm: values.muscleEndFadeMm as number,
-          muscleLook: muscleLookOf(values),
         },
         shownCellAsset(values) === 'chain' && chain !== null
           ? { renderer: chain, flags: cellFlagsOf(values, CELL_ASSETS.chain.parts, clipPlane) }
@@ -157,9 +156,8 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
       }
       lastFrameMs = now;
       const { values } = store.getState().params;
-      const scene = sceneFrameOf(values);
       cutMove = cutMoveStepped(cutMove, cutPoseOf(values), dt, !reducedMotion.matches);
-      clipPlane = clipPlaneOf(shownCutPose(cutMove), scene.centre);
+      clipPlane = clipPlaneOf(shownCutPose(cutMove), EYE_CENTRE_MM);
       const { cover } = store.getState();
       const shiftTarget = coverShiftNdc(cover, [canvas.clientWidth, canvas.clientHeight]);
       shiftNdc =
@@ -168,31 +166,10 @@ function Viewport({ store, resources }: ViewportProps): ReactNode {
           : easedShiftNdc(shiftNdc, shiftTarget, dt);
       if (!resources.gpu) return;
       const camera = cameraOf(values);
-      store.dispatch(
-        scaleChanged(
-          scaleInfoOf(camera, canvas.clientWidth, canvas.clientHeight, scene.metresPerUnit),
-        ),
-      );
+      store.dispatch(scaleChanged(scaleInfoOf(camera, canvas.clientWidth, canvas.clientHeight)));
       const envRotationRad = ((values.envRotationDeg as number) * Math.PI) / 180;
-      const { cell, chain } = resources.cells;
-      cell?.setLight(resources.environment, envRotationRad);
-      chain?.setLight(resources.environment, envRotationRad);
-      const times =
-        values.scene === 'cell'
-          ? drawCellFrame(
-              resources.gpu,
-              cell,
-              canvas,
-              bodyFixedOf(camera),
-              shiftNdc,
-              cover,
-              cellFlagsOf(values, CELL_ASSETS.cell.parts, clipPlane),
-              values.labels === true,
-              values.exposureEv as number,
-              bloomOf(values),
-              now,
-            )
-          : drawEye(resources.gpu, camera, shiftNdc, cover, now);
+      resources.cells.chain?.setLight(resources.environment, envRotationRad);
+      const times = drawEye(resources.gpu, camera, shiftNdc, cover, now);
       if (now - lastPushMs >= MEASURE_PUSH_INTERVAL_MS) {
         lastPushMs = now;
         store.dispatch(

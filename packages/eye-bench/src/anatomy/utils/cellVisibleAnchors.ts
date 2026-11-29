@@ -21,7 +21,7 @@ import { visibleAnchorsOf } from './visibleAnchorsOf';
  * cells to the f32 rounding of that matrix (folded in f64, `cellClipFromEye`), not of the eye's.
  */
 export function cellVisibleAnchors(
-  eye: EyeLabelView | null,
+  eye: EyeLabelView,
   cells: CellLabelView | null,
   set: CellLabelSet | undefined,
   canvas: Parameters<AnatomyLabels['update']>[2],
@@ -29,7 +29,7 @@ export function cellVisibleAnchors(
 ): (readonly LayoutAnchor[])[] {
   const none = CELL_LABELS.map(() => []);
   if (cells === null || set === undefined) return none;
-  if (eye !== null && set.floorRadiusMm !== null) {
+  if (set.floorRadiusMm !== null) {
     const c = eye.view.cameraPosMm;
     const r = Math.hypot(c[0] - EYE_CENTRE_MM[0], c[1] - EYE_CENTRE_MM[1], c[2] - EYE_CENTRE_MM[2]);
     if (r > set.floorRadiusMm) return none;

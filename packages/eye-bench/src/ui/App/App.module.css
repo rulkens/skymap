@@ -29,7 +29,7 @@
   margin: var(--corner-offset);
 }
 
-/* The cell scene's missing-data note, centred where the cell would be. */
+/* The cells' missing-data note, centred in the free view. */
 .cellStatus {
   grid-area: free;
   place-self: center;

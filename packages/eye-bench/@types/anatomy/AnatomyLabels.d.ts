@@ -7,10 +7,10 @@ import type { EyeLabelView } from './EyeLabelView';
 /** The anatomy labels' host: the eye's parts and the cells', laid out together on the CPU each
  * frame and drawn into the present pass. */
 export type AnatomyLabels = {
-  /** Lays out and uploads this frame's labels on a canvas of the given size: the eye's parts when
-   * `eye` is given, a cell file's when `cells` is and its set has arrived (`setCell`). */
+  /** Lays out and uploads this frame's labels on a canvas of the given size: the eye's parts, and
+   * a cell file's when `cells` is given and its set has arrived (`setCell`). */
   readonly update: (
-    eye: EyeLabelView | null,
+    eye: EyeLabelView,
     cells: CellLabelView | null,
     canvas: {
       readonly width: number;

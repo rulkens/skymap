@@ -60,12 +60,4 @@ describe('MODEL_PARTS', () => {
       expect('colour' in rows[0]! && rows[0].colour, mesh).toBe(colour);
     }
   });
-
-  it('gates the cell scene from under its root, and draws nothing outside it there', () => {
-    const values = parseParamsUrl('scene=cell&ganglion=0&nucleus=0');
-    expect(values.cells).toBe(true);
-    expect(isModelPartDrawn(values, 'membrane')).toBe(true);
-    expect(isModelPartDrawn(values, 'nucleolus')).toBe(false);
-    expect(isModelPartDrawn(values, 'eyeball')).toBe(false);
-  });
 });

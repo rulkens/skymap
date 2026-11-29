@@ -2,7 +2,8 @@
  * The Blender reference (packages/eye-bench/scripts/blender/) repeats the browser's numbers by
  * hand: the pupil remap its geometry nodes solve, the optics and map encodings its materials use,
  * the bench camera a link sets. A drift in any of them still renders a plausible eye, only no
- * longer the browser's, which is the one thing the reference is for.
+ * longer the browser's, which is the one thing the reference is for. The shaders also repeat what
+ * the Blender model was built from (the de98 fit, the ciliary mesh's process count).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -246,7 +247,6 @@ const MATERIAL_TWINS: ReadonlyArray<
       'VALLEY_ALBEDO',
       'PLANA_ALBEDO',
       'ORA_BAND_MM',
-      'PROCESS_COUNT',
       'STRIA_WIDTH_MM',
       'STRIA_DARKENING',
       'STRIA_WANDER',
@@ -262,8 +262,23 @@ const MATERIAL_TWINS: ReadonlyArray<
       'VITREOUS_BASE_MM',
     ].map((name) => [`CILIARY_${name}`, name] as const),
   ],
+  [`${SHADERS}tissueStructure.wesl`, ['CILIARY_PROCESS_COUNT']],
   [`${SHADERS}oraSerrata.wesl`, ['ORA_ALBEDO']],
 ];
+
+it('the shaders trace the cornea back as the de98 fit measured it', () => {
+  const back = JSON.parse(read('packages/eye-bench/scripts/blender/fit_de98.json')).cornea_back;
+  expect(wesl(OPTICS, 'CORNEA_BACK_RADIUS')[0]).toBeCloseTo(back.R, 4);
+  expect(wesl(OPTICS, 'CORNEA_BACK_CONIC')[0]).toBeCloseTo(back.Q, 4);
+  expect(wesl(OPTICS, 'CORNEA_BACK_APEX_Z')[0]).toBeCloseTo(back.apex_offset_mm[2], 3);
+});
+
+it('the shaders fold the ciliary body into as many processes as its mesh has', () => {
+  const generator = read('packages/eye-bench/scripts/blender/ciliary_body.py');
+  expect(python(generator, 'PROCESS_COUNT')).toEqual(
+    wesl(read(`${SHADERS}tissueStructure.wesl`), 'CILIARY_PROCESS_COUNT'),
+  );
+});
 
 it.each(MATERIAL_TWINS)('the Blender material twin of %s repeats its numbers', (path, names) => {
   const source = read(path);

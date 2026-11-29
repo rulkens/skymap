@@ -1,11 +1,11 @@
 /**
- * watchCellSaga — once the GPU is up, the first time a view shows a baked cell file (the cell scene,
- * or the eye's Cells row, by the link or the panel) fetches it and builds its renderer into
+ * watchCellSaga — once the GPU is up, the first time a view shows a baked cell file (the eye's
+ * Cells row, by the link or the panel) fetches it and builds its renderer into
  * `resources.cells`, its labels' anchors and sight-line trees into the label host. A checkout
  * without the local-only file ends `missing`, which the page says; anything else that fails ends
  * `error`. One watcher per file, never retried: a new bake is picked
  * up by a reload. Once built, a renderer waits for the Chromatin row to fetch the chromatin cube,
- * and the chain's for the Neighbours row to fetch its neighbour cells.
+ * and for the Neighbours row to fetch its neighbour cells.
  */
 import { all, call, getContext, put, select, take } from 'typed-redux-saga';
 import type { CellAssetId } from '../../../../../src/layers/retinalCells/chain/@types/CellAssetId';
@@ -63,12 +63,12 @@ function* watchCellAsset(id: CellAssetId) {
     resources.gpu.labels.setCell(id, buildCellLabelSet(geometry, id));
     resources.cells[id] = renderer;
     // Neighbours on from the start load before the chain counts as loaded, so a shot waits for them.
-    const withNeighbours = id === 'chain' && (yield* select(neighboursOn));
+    const withNeighbours = yield* select(neighboursOn);
     if (withNeighbours) yield* call(addNeighbours, renderer);
     yield* put(cellLoaded(id));
     yield* all([
       call(fillWithChromatin, renderer),
-      ...(id === 'chain' && !withNeighbours ? [call(addNeighbours, renderer)] : []),
+      ...(withNeighbours ? [] : [call(addNeighbours, renderer)]),
     ]);
   } catch (error) {
     console.error(error);

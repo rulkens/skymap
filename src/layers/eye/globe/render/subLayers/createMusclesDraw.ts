@@ -3,8 +3,6 @@ import muscleWallFragmentCode from '../../../../../services/gpu/shaders/eye/musc
 import pulleyFragmentCode from '../../../../../services/gpu/shaders/eye/pulleyFragment.wesl?static';
 import vertexFibreCode from '../../../../../services/gpu/shaders/eye/vertexFibre.wesl?static';
 import vertexOccludedCode from '../../../../../services/gpu/shaders/eye/vertexOccluded.wesl?static';
-import { sameNumberRecord } from '../../../../../utils/object/sameNumberRecord';
-import type { EyeDrawFlags } from '../../@types/subLayers/EyeDrawFlags';
 import type { EyeSubLayerContext } from '../../@types/subLayers/EyeSubLayerContext';
 import type { EyeSubLayerDraw } from '../../@types/subLayers/EyeSubLayerDraw';
 import { EYE_MUSCLE_BELLY_MATERIAL } from '../../data/eyeGlbNodes.constants';
@@ -32,15 +30,14 @@ const PULLEY_OCCLUSION_SLOT = 2;
  * blends one into the other (shaders/eye/muscleFragment.wesl), their insertions melted into the
  * sclera (`tendonMelt`, which keeps the vertex order the occlusion follows), and the trochlea and
  * annulus, which carry no uv, as plain fibrous connective tissue (pulleyFragment.wesl). All
- * dimmed by their baked occlusion. A draw's `muscleLook` sets the muscle fragment's overrides; its
- * fine-detail map (group 1) is fetched on the first draw, a flat stand-in bound until it lands.
+ * dimmed by their baked occlusion. The muscles' fine-detail map (group 1) is fetched on the first
+ * draw, a flat stand-in bound until it lands.
  * Their far ends dissolve (`muscleFarEndMm`, the annulus with the nerve's), so under a cut the
  * muscles draw their own inner walls, which fade with them; the renderer draws the pulleys'. */
 export function createMusclesDraw({
   device,
   geometry,
   pipeline,
-  pipelineAsync,
   uploadMesh,
 }: EyeSubLayerContext): EyeSubLayerDraw {
   const surfaces = geometry.surfaces.muscles;
@@ -130,7 +127,7 @@ export function createMusclesDraw({
   const wallVariant = { fibres: true, melt: true, occluded: true, farEnd: true };
   const muscleVariant = { ...wallVariant, ownGroup: detailLayout };
   // Both faces: inside a fading end the back faces fill in for the solid (clip.wesl `backHidden`).
-  let musclePipeline =
+  const musclePipeline =
     muscleMesh &&
     pipeline('eye-muscles', muscleFragmentCode, undefined, 'none', vertexFibreCode, muscleVariant);
   const wallPipeline =
@@ -143,32 +140,6 @@ export function createMusclesDraw({
       vertexFibreCode,
       wallVariant,
     );
-  // A new look compiles in the background while the old one draws; one compile at a time, and when
-  // it lands the latest wanted look starts next, so a slider drag costs at most one in flight.
-  let wanted: EyeDrawFlags['muscleLook'];
-  let tried: EyeDrawFlags['muscleLook'];
-  let compiling = false;
-  const compile = (): void => {
-    const look = wanted;
-    tried = look;
-    compiling = true;
-    pipelineAsync(
-      'eye-muscles',
-      muscleFragmentCode,
-      { ...look },
-      'none',
-      vertexFibreCode,
-      muscleVariant,
-    )
-      .then((built) => {
-        musclePipeline = built;
-      })
-      .catch((error: unknown) => console.error('eye-muscles: look rebuild failed', error))
-      .finally(() => {
-        compiling = false;
-        if (!sameNumberRecord(wanted, tried)) compile();
-      });
-  };
   const pulleyPipeline =
     pulleyMesh &&
     pipeline(
@@ -181,11 +152,7 @@ export function createMusclesDraw({
     );
   const meshes = [muscleMesh, pulleyMesh].filter((mesh) => mesh !== null);
   return {
-    draw(pass, { muscleLook, clipPlane }) {
-      if (muscleMesh && muscleLook !== undefined && !sameNumberRecord(muscleLook, wanted)) {
-        wanted = muscleLook;
-        if (!compiling) compile();
-      }
+    draw(pass, { clipPlane }) {
       if (
         muscleMesh &&
         musclePipeline &&
@@ -210,7 +177,7 @@ export function createMusclesDraw({
     },
     meshes: pulleyMesh ? [pulleyMesh] : [],
     twoSided: false,
-    loading: () => compiling || detailPending,
+    loading: () => detailPending,
     destroy() {
       detailLoad?.abort();
       if (detail !== detailStandIn) detail.destroy();

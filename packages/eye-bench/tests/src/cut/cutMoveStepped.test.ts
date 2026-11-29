@@ -12,7 +12,6 @@ import { shownCutPose } from '../../../src/cut/utils/shownCutPose';
 import { BENCH_CUT_REACH_MM, EYE_CENTRE_MM } from '../../../src/data/eyeBench.constants';
 import { cutPoseOf } from '../../../src/params/utils/cutPoseOf';
 import { defaultParamValues } from '../../../src/params/utils/defaultParamValues';
-import { BENCH_SCENES } from '../../../src/scene/data/benchScenes.constant';
 
 const X: CutPose = { normal: [1, 0, 0], offsetMm: 0 };
 const Y: CutPose = { normal: [0, 1, 0], offsetMm: 0 };
@@ -127,10 +126,5 @@ describe('clipPlaneOf(cutPoseOf)', () => {
     expect(clipPlaneOf(cutPoseOf({ ...values, cutAxis: 'off' }), EYE_CENTRE_MM)).toEqual([
       0, 0, 0, 0,
     ]);
-  });
-
-  it('counts the cell scene’s position from its nucleus, at the origin', () => {
-    const values = { ...defaultParamValues(), cutAxis: 'z', cutMm: 2, cutFlip: true };
-    expect(clipPlaneOf(cutPoseOf(values), BENCH_SCENES.cell.centre)).toEqual([0, 0, -1, -2]);
   });
 });

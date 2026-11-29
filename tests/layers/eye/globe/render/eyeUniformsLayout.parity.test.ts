@@ -11,6 +11,7 @@ import { createEyeRenderer } from '../../../../../src/layers/eye/globe/render/cr
 import { EYE_SUB_LAYERS } from '../../../../../src/layers/eye/globe/data/eyeSubLayers.constant';
 import type { EyeDrawFlags } from '../../../../../src/layers/eye/globe/@types/subLayers/EyeDrawFlags';
 import { EYE_CUT_EDGES } from '../../../../../src/layers/eye/globe/data/cutFace/eyeCutEdges.constant';
+import { EYE_END_FADE_MM } from '../../../../../src/layers/eye/globe/data/eyeEndFadeMm.constant';
 import { ENVIRONMENT_MEAN_RADIANCE } from '../../../../../src/data/eye/environmentMeanRadiance.constant';
 import { IRIS_PROFILE_BINS } from '../../../../../src/layers/eye/globe/data/irisProfile.constants';
 import type { EyeEnvironment } from '../../../../../src/@types/eye/EyeEnvironment';
@@ -148,7 +149,6 @@ it('every field the WGSL struct declares lands at its offset', () => {
       ) as EyeDrawFlags['subLayers'],
       clipPlane: CLIP_PLANE,
       cutEdge: 'ghost',
-      endFadeMm: 405,
     },
   );
 
@@ -163,7 +163,7 @@ it('every field the WGSL struct declares lands at its offset', () => {
   const sentinels: Record<string, ArrayLike<number>> = {
     viewProj: view.viewProj,
     cameraPosMm: view.cameraPosMm,
-    endFadeMm: [405],
+    endFadeMm: [EYE_END_FADE_MM],
     irisMargin: [301, 302],
     lensFront: [303, 304],
     // The iris relief's shadows, on when the flags leave them out.

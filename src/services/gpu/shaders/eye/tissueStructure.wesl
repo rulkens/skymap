@@ -140,8 +140,9 @@ const CILIARY_LAYER_TONE = array<vec3<f32>, 6>(
 );
 const CILIARY_FIBRE_UM = vec2<f32>(250.0, 8.0); // longitudinal fibres, along the sclera
 const CILIARY_BUNDLE_UM: f32 = 35.0; // circular bundles, cut across
-// About 70 processes, radial folds round the eye [S, Hogan 1971]: an integer, so they close round.
-const CILIARY_PROCESSES: f32 = 70.0;
+// The major processes, the mesh's (ciliary_body.py `PROCESS_COUNT`, parity test), shared with
+// ciliaryFragment.wesl: an integer, so the folds close round.
+const CILIARY_PROCESS_COUNT: f32 = 74.0;
 const CILIARY_FOLD_DEPTH: f32 = 0.05;
 // Each crest wanders by up to this share of a fold, over noise cells this size (mm) [M].
 const CILIARY_CREST_WANDER: f32 = 0.25;
@@ -163,7 +164,10 @@ const IRIS_PIGMENT_SHOW: f32 = 0.6;
 const IRIS_PIGMENT_SHOW_UM: f32 = 100.0;
 const IRIS_SPHINCTER_DEPTH = vec2<f32>(0.6, 0.88);
 const IRIS_SPHINCTER_REACH_MM: f32 = 0.85; // from the pupil margin [M]
-const IRIS_REST_PUPIL_MM: f32 = 2.056; // tissue-map.json `rest_pupil_radius_mm`
+// The pupil margin in the tissue map, which the cut face reads (tissue-map.json
+// `rest_pupil_radius_mm`, the whole_eye.py profile's): not optics.wesl's PUPIL_RADIUS_REST_MM, the
+// mesh's fitted waist (2.01), since the sphincter must sit where the map's iris ends.
+const TISSUE_MAP_PUPIL_MM: f32 = 2.056;
 const IRIS_SPHINCTER_TONE = vec3<f32>(1.45, 1.05, 0.95);
 const IRIS_PIGMENT_TONE = vec3<f32>(0.22, 0.12, 0.08);
 const IRIS_MUSCLE_CELL_UM: f32 = 20.0;
@@ -365,8 +369,8 @@ fn ciliaryTone(coords: TissueCoords, depthUm: f32, umPx: vec2<f32>) -> vec4<f32>
   // own azimuth, so a cut at another angle crosses other folds.
   let plicata = 1.0 - smoothstep(CILIARY_PLICATA_END_MM.x, CILIARY_PLICATA_END_MM.y, coords.alongMm);
   let wander = CILIARY_CREST_WANDER * latticeNoise3(coords.pointMm / CILIARY_WANDER_MM + 29.0);
-  let crest = 0.5 + 0.5 * cos(CILIARY_PROCESSES * atan2(coords.pointMm.y, coords.pointMm.x) + TAU * wander);
-  let foldUm = TAU * coords.axisMm * UM_PER_MM / CILIARY_PROCESSES;
+  let crest = 0.5 + 0.5 * cos(CILIARY_PROCESS_COUNT * atan2(coords.pointMm.y, coords.pointMm.x) + TAU * wander);
+  let foldUm = TAU * coords.axisMm * UM_PER_MM / CILIARY_PROCESS_COUNT;
   let fold = plicata * CILIARY_FOLD_DEPTH * (2.0 * crest * crest - 1.0) * resolved(foldUm, umPx.x);
   var tone = vec3<f32>(0.0);
   var longitudinal = 0.0;
@@ -397,7 +401,7 @@ fn irisTone(coords: TissueCoords, pixelUm: f32) -> vec4<f32> {
   // Sparse dark gaps rather than a symmetric mottle: only the noise's top fifth opens a crypt.
   let crypts = smoothstep(0.35, 0.65, solidNoise(coords, pixelUm, IRIS_CRYPT_UM, 41.0))
     * (1.0 - smoothstep(IRIS_CRYPT_DEPTH.x, IRIS_CRYPT_DEPTH.y, coords.depth));
-  let nearMargin = 1.0 - smoothstep(IRIS_SPHINCTER_REACH_MM - 0.15, IRIS_SPHINCTER_REACH_MM + 0.15, coords.axisMm - IRIS_REST_PUPIL_MM);
+  let nearMargin = 1.0 - smoothstep(IRIS_SPHINCTER_REACH_MM - 0.15, IRIS_SPHINCTER_REACH_MM + 0.15, coords.axisMm - TISSUE_MAP_PUPIL_MM);
   let sphincter = nearMargin * (pastEdge(coords.depth, IRIS_SPHINCTER_DEPTH.x, coords.depthPx) - pastEdge(coords.depth, IRIS_SPHINCTER_DEPTH.y, coords.depthPx));
   let cells = solidNoise(coords, pixelUm, IRIS_MUSCLE_CELL_UM, 43.0);
   let abovePigmentUm = max(IRIS_LAYER_EDGES.z - coords.depth, 0.0) * NOMINAL_THICKNESS_MM[6] * UM_PER_MM;
@@ -408,8 +412,8 @@ fn irisTone(coords: TissueCoords, pixelUm: f32) -> vec4<f32> {
   return vec4<f32>(mix(withSphincter, IRIS_PIGMENT_TONE, pigment), relief);
 }
 
-// The tissue at a point of its cut face: `base` (its flat look) with its structure, and the relief.
-fn tissueSection(tissue: u32, base: vec3<f32>, coords: TissueCoords) -> TissueSection {
+// The structure at a point of a tissue's cut face, as a tone on its flat look, and the relief.
+fn tissueSection(tissue: u32, coords: TissueCoords) -> TissueSection {
   let thicknessUm = NOMINAL_THICKNESS_MM[min(tissue, 12u)] * UM_PER_MM;
   let depthUm = coords.depth * thicknessUm;
   let umPx = vec2<f32>(coords.pixelMm * UM_PER_MM, coords.depthPx * thicknessUm);
@@ -425,5 +429,5 @@ fn tissueSection(tissue: u32, base: vec3<f32>, coords: TissueCoords) -> TissueSe
     case 8u: { look = lensNucleusTone(coords, depthUm, umPx); }
     default: {}
   }
-  return TissueSection(base * look.rgb, look.w / UM_PER_MM);
+  return TissueSection(look.rgb, look.w / UM_PER_MM);
 }

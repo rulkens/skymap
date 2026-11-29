@@ -9,6 +9,7 @@ import package::eye::clip::nerveEndMm;
 import package::eye::io::eye;
 import package::eye::io::EyeOccludedVertexOut;
 import package::eye::light::EYE_CENTRE_MM;
+import package::eye::light::WORLD_UP;
 import package::eye::light::ambientOcclusion;
 import package::eye::tissue::Tissue;
 import package::eye::tissue::detailFade;
@@ -30,7 +31,6 @@ const SEPTUM_MM: f32 = 0.03;
 const FASCICLE_RELIEF_MM: f32 = 0.01;
 // Lobe (rad), F0, film, anisotropy: a fresh, moist cut [M].
 const NERVE_CUT_SURFACE = vec4<f32>(0.2, 0.03, 0.5, 0.0);
-const WORLD_UP = vec3<f32>(0.0, 1.0, 0.0);
 
 // Distance to the nearest cell border (F2 - F1 over 3 x 3 jittered points), in cells.
 fn cellBorder(point: vec2<f32>) -> f32 {

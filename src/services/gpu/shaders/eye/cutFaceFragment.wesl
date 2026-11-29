@@ -1,15 +1,12 @@
 // eye/cutFaceFragment.wesl — the solid tissue a cut exposes, read from the tissue map: the eye's
 // meridian section over (r from the optical axis, z), so a point on the plane maps to
 // (length(p.xy), p.z) (buildTissueMap.py; the eye as a solid of revolution). Each tissue's matte look
-// (`EYE_TISSUES`) carries its structure and the cut's relief (tissueStructure.wesl), lit as wet tissue
-// (tissue.wesl); fluids are discarded so the hollow eye shows through. Two reads: one nearest texel
-// for the ids and its raw distance, one filtered for the depth through the tissue and, within a texel
-// of a border, the distance whose zero places the border between texels (tissueMapProofs.py
-// `sample`). With a rounded cut edge the rim leans (clip.wesl).
-// Two pipelines (`CLEAR_PASS`, `createCutFaceDraw`): the solid tissues among the opaque draws; lens
-// and cornea last, blended, as the lens surface's glass: a sharp mirror over a faint scatter along
-// the refracted ray's path, structure only modulating it, and past the body what that ray meets
-// (refraction.wesl), else the plain blend. Over the limbus cornea and sclera grade into each other.
+// (`EYE_TISSUES`) carries its structure and relief (tissueStructure.wesl), lit as wet tissue; fluids
+// are discarded so the hollow eye shows through. Two reads: the nearest texel for the ids and its
+// distance, a filtered one for the depth and, near a border, the distance placing it between texels
+// (tissueMapProofs.py `sample`). Two pipelines (`CLEAR_PASS`): the solid tissues opaque; lens and
+// cornea last, blended, as glass: a sharp mirror over a faint scatter along the refracted path, and
+// past the body what that ray meets (refraction.wesl). Over the limbus cornea and sclera grade.
 
 import package::eye::clip::bevelToward;
 import package::eye::corneaShell::CORNEA;
@@ -23,7 +20,6 @@ import package::eye::corneaShell::limbusGrade;
 import package::eye::io::eye;
 import package::eye::io::EyeVertexOut;
 import package::eye::lensBody::LENS_F0;
-import package::eye::lensBody::LENS_ROUGHNESS;
 import package::eye::lensBody::SCATTER_ALBEDO;
 import package::eye::lensBody::ellipsoidSpan;
 import package::eye::lensBody::faceOpacity;
@@ -31,6 +27,7 @@ import package::eye::lensBody::lensBackFace;
 import package::eye::lensBody::lensTransmission;
 import package::eye::optics::CORNEA_INDEX;
 import package::eye::optics::LENS_INDEX;
+import package::eye::optics::LENS_ROUGHNESS;
 import package::eye::optics::irisRestPoint;
 import package::eye::refraction::SIGHT_NONE;
 import package::eye::refraction::Sight;
@@ -79,9 +76,11 @@ override CLEAR_PASS: bool = false;
 // as scatter, amplified from the opaque look's tone, since a clear body shows it against what lies
 // behind [M].
 const STRUCTURE_SCATTER_GAIN: f32 = 3.0;
-// The lens's ellipsoid for the section's path: the tissue map's lens texels [V], as the mesh's.
-const LENS_CENTRE = vec3<f32>(0.0, 0.0, -6.1);
-const LENS_RADII = vec3<f32>(4.5, 4.5, 1.85);
+// Set per pipeline (`lensEllipsoidConstants`, as lensFragment.wesl's): the lens mesh's bounds as an
+// ellipsoid round the optical axis, mm.
+override LENS_CENTRE_Z: f32 = -6.1;
+override LENS_RADIUS: f32 = 4.5;
+override LENS_HALF_THICKNESS: f32 = 1.85;
 // Per tissue id, bit n set: tissue n lies on its outer face (depth 0), or touches it sideways
 // (buildTissueMap.py DEPTH_FACES, parity test). A face toward any other id is its inner one.
 const OUTER_NEIGHBOURS = array<u32, 13>(0x0u, 0x1u, 0x1u, 0x4u, 0x8u, 0x4u, 0x202u, 0x1e40u, 0x80u, 0x0u, 0x0u, 0x400u, 0x0u);
@@ -193,7 +192,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
     discard;
   }
   // The losing side of a border between two drawn tissues keeps its flat look over its share.
-  let tone = tissueSection(shaded, vec3<f32>(1.0), coords);
+  let tone = tissueSection(shaded, coords);
   let shadedLook = select(upperLook.rgb, lowerLook.rgb, lowerWins);
   var albedo = shadedLook * tone.albedo;
   if (showLower && showUpper) {
@@ -209,7 +208,9 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let nearestInto = abs(signedDistanceMm(nearest.g));
   let filteredInto = abs(signedDistanceMm(filtered.g));
   let rimMm = select(nearestInto, filteredInto, abs(filteredInto - nearestInto) < MAP_TEXEL_MM);
-  let lensWall = normalize((in.positionMm - LENS_CENTRE) / (LENS_RADII * LENS_RADII));
+  let lensCentre = vec3<f32>(0.0, 0.0, LENS_CENTRE_Z);
+  let lensRadii = vec3<f32>(LENS_RADIUS, LENS_RADIUS, LENS_HALF_THICKNESS);
+  let lensWall = normalize((in.positionMm - lensCentre) / (lensRadii * lensRadii));
   let wall = select(select(radial, normalize(in.positionMm - CORNEA_CENTRE), shaded == CORNEA), lensWall, inLens);
   var normal = planeNormal;
   if (tissues.looks[min(select(lower, upper, lowerWins), TISSUE_COUNT - 1u)].w < 0.5) {
@@ -242,7 +243,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   var headOn = surface.y;
   if (inLens) {
     // The lens surface's own glass; its back face takes the other half of the path (lensFragment.wesl).
-    cover = faceOpacity(structure * ellipsoidSpan(in.positionMm, inward, LENS_CENTRE, LENS_RADII).y);
+    cover = faceOpacity(structure * ellipsoidSpan(in.positionMm, inward, lensCentre, lensRadii).y);
     scatterAlbedo = SCATTER_ALBEDO;
     headOn = LENS_F0;
   }
@@ -260,7 +261,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   var farFace = vec4<f32>(0.0);
   var transmission = vec3<f32>(1.0);
   if (inLens) {
-    let through = sightThroughLens(in.positionMm, inward, LENS_CENTRE, LENS_RADII);
+    let through = sightThroughLens(in.positionMm, inward, lensCentre, lensRadii);
     sight = through.sight;
     farFace = lensBackFace(through.exit, inward, through.outward, through.spanMm);
     transmission = lensTransmission(through.spanMm);
@@ -269,7 +270,7 @@ fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
     if (exit.leaves && exit.intoAir) {
       sight = roomSight(exit.point, exit.dir);
     } else if (exit.leaves) {
-      sight = sightInAqueous(exit.point, exit.dir, LENS_CENTRE, LENS_RADII);
+      sight = sightInAqueous(exit.point, exit.dir, lensCentre, lensRadii);
     }
   }
   let footprint = sightFootprint(sight);

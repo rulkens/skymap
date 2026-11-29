@@ -17,16 +17,13 @@ import type { EyeParam } from '../../../../@types/params/EyeParam';
 import type { ParamId } from '../../../../@types/params/ParamId';
 import type { ParamSection } from '../../../../@types/params/ParamSection';
 import type { ParamValues } from '../../../../@types/params/ParamValues';
-import type { BenchScene } from '../../../../@types/scene/BenchScene';
 import { EYE_PARAMS } from '../../../params/data/eyeParams.constant';
 import { PARAM_SECTIONS } from '../../../params/data/paramSections.constant';
 import { foldKeyOf } from '../../../utils/folds/foldKeyOf';
 import { groupsOf } from '../../../utils/params/groupsOf';
 import { isGroupReset } from '../../../utils/params/isGroupReset';
-import { isParamShown } from '../../../utils/params/isParamShown';
 import { isSectionHeaderChoice } from '../../../utils/params/isSectionHeaderChoice';
 import { isUnderOffRow } from '../../../utils/params/isUnderOffRow';
-import { paramInScene } from '../../../utils/params/paramInScene';
 import { parentOf } from '../../../utils/params/parentOf';
 import FoldSection from '../FoldSection/FoldSection';
 import ParamControl from '../ParamControl/ParamControl';
@@ -56,7 +53,6 @@ function ParamPanel({
 }: ParamPanelProps): ReactNode {
   const rootRef = useRef<HTMLElement>(null);
   useViewCover(rootRef, 'left', !useIsMobile(), onCover);
-  const scene = values.scene as BenchScene;
   const foldOf = (key: string) => ({
     open: open[key] === true,
     onToggle: () => onToggleFold(key),
@@ -69,7 +65,7 @@ function ParamPanel({
   ): ReactNode => {
     if (isGroupReset(param) || isSectionHeaderChoice(param)) return null;
     const props = {
-      param: paramInScene(param, scene),
+      param,
       values,
       onChange,
       onAction,
@@ -102,15 +98,12 @@ function ParamPanel({
       <div className={styles.sections}>
         {PARAM_SECTIONS.map(({ name: section, icon: SectionIcon }) => {
           const rows: readonly EyeParam[] = EYE_PARAMS.filter(
-            (param) =>
-              'section' in param && param.section === section && isParamShown(param, scene),
+            (param) => 'section' in param && param.section === section,
           );
-          if (rows.length === 0) return null;
           // The table types its ids as strings; every row's id is a ParamId.
           const choice = rows.find(isSectionHeaderChoice);
-          // A row whose parent the scene leaves out stands at the top.
           const tops = rows.filter(
-            (param) => param.group === undefined && !rows.some((row) => row.id === parentOf(param)),
+            (param) => param.group === undefined && parentOf(param) === undefined,
           );
           return (
             <FoldSection
@@ -132,8 +125,6 @@ function ParamPanel({
               {groupsOf(section).map((group) => {
                 const groupRows = rows.filter((param) => param.group === group);
                 const reset = groupRows.find(isGroupReset);
-                // A group the scene shows no row of goes, as a section does.
-                if (groupRows.every(isGroupReset)) return null;
                 return (
                   <FoldSection
                     key={group}

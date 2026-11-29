@@ -1,7 +1,7 @@
 import type { CellColourId } from '../../../../src/layers/retinalCells/chain/@types/CellColourId';
 
 /** One swatch of the cells' palette (`CELL_COLOURS`): a link-addressable parameter that every part
- * drawn in its colour shares, in both scenes and on the neighbours' ghosts. */
+ * drawn in its colour shares, on the chain and on the neighbours' ghosts. */
 export type CellColour = {
   /** The palette colour it sets, which the cell parts name in their `colour`. */
   readonly id: CellColourId;

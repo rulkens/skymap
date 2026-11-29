@@ -45,7 +45,8 @@ const FILM_LEVELLING_LOD: f32 = 2.0;
 // The film's blur in radians where it lies smooth and where drier, duller.
 const FILM_SHARP: f32 = 0.018;
 const FILM_SOFT: f32 = 0.05;
-// How far the normal's spread over a pixel widens that blur (specular anti-aliasing).
+// How far a normal's spread over a pixel widens a blur (specular anti-aliasing), for every lobe
+// in the eye.
 const ROUGHNESS_PER_SPREAD: f32 = 0.7;
 // The film's sine-like sway (Jimenez) as plane waves: xyz = wave vector (rad/mm), w = the tilt
 // it gives the normal (rad); 0.84 and 1.7 mm wavelengths, both near vertical, so their crests run

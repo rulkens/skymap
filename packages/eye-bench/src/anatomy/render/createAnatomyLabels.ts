@@ -29,7 +29,6 @@ import type { AnatomyLabels } from '../../../@types/anatomy/AnatomyLabels';
 import type { CellLabelSet } from '../../../@types/anatomy/CellLabelSet';
 import type { EyeAnchor } from '../../../@types/anatomy/EyeAnchor';
 import type { CellAssetId } from '../../../../../src/layers/retinalCells/chain/@types/CellAssetId';
-import type { EyeOpenings } from '../../../@types/pick/EyeOpenings';
 import type { LabelState } from '../../../@types/anatomy/LabelState';
 import type { LayoutAnchor } from '../../../@types/anatomy/LayoutAnchor';
 import type { LayoutInput } from '../../../@types/anatomy/LayoutInput';
@@ -126,16 +125,16 @@ export function createAnatomyLabels(
     },
     update(eye, cells, canvas, nowMs) {
       const { width, height, pxScale, freePx } = canvas;
-      const clipPlane = eye?.flags.clipPlane ?? NO_CUT;
-      const pupilRadiusMm = eye?.view.pupilRadiusMm ?? anchorsPupilMm;
-      if (eye !== null && pupilRadiusMm !== anchorsPupilMm) {
+      const clipPlane = eye.flags.clipPlane ?? NO_CUT;
+      const pupilRadiusMm = eye.view.pupilRadiusMm;
+      if (pupilRadiusMm !== anchorsPupilMm) {
         anchors = parts.map((part) => part.anchors(frame, pupilRadiusMm));
         anchorsPupilMm = pupilRadiusMm;
         candidatesKey = [];
       }
       // A part's own anchors, then its cut face's: these run when the shown cut moves, not per orbit.
       const cutKey = [...clipPlane];
-      if (eye !== null && cutKey.some((v, k) => v !== candidatesKey[k])) {
+      if (cutKey.some((v, k) => v !== candidatesKey[k])) {
         candidatesKey = cutKey;
         candidates = parts.map((part, i) => [
           ...anchors[i]!,
@@ -151,31 +150,30 @@ export function createAnatomyLabels(
       const textPx = LABEL_TEXT_CSS_PX * pxScale;
       const atlasToPx = textPx / ATLAS_FONT_SIZE;
       const focalPx = height / 2 / Math.tan((BENCH_FOV_Y_DEG * DEG) / 2);
-      // The cell scene has no eye: its labels lay out round the canvas centre, with no outline.
-      let centrePx: readonly [number, number] = [width / 2, height / 2];
-      let silhouetteRadiusPx = 0;
-      let openings: EyeOpenings | null = null;
-      if (eye !== null) {
-        const { view } = eye;
-        centrePx = projectToPx(view.viewProj, EYE_CENTRE_MM, width, height) ?? centrePx;
-        const range = Math.hypot(
-          view.cameraPosMm[0] - EYE_CENTRE_MM[0],
-          view.cameraPosMm[1] - EYE_CENTRE_MM[1],
-          view.cameraPosMm[2] - EYE_CENTRE_MM[2],
-        );
-        // From inside, the eye fills the view: no outline to keep text off, so text sits by its dot.
-        silhouetteRadiusPx =
-          range > SILHOUETTE_RADIUS_MM
-            ? (focalPx * SILHOUETTE_RADIUS_MM) / Math.sqrt(range ** 2 - SILHOUETTE_RADIUS_MM ** 2)
-            : 0;
-        openings = labelOpeningsOf(
-          frame.geometry.irisMargin,
-          pupilRadiusMm,
-          clipPlane,
-          view.cameraPosMm,
-          shellRadiiMm,
-        );
-      }
+      const { view } = eye;
+      let centrePx: readonly [number, number] = projectToPx(
+        view.viewProj,
+        EYE_CENTRE_MM,
+        width,
+        height,
+      ) ?? [width / 2, height / 2];
+      const range = Math.hypot(
+        view.cameraPosMm[0] - EYE_CENTRE_MM[0],
+        view.cameraPosMm[1] - EYE_CENTRE_MM[1],
+        view.cameraPosMm[2] - EYE_CENTRE_MM[2],
+      );
+      // From inside, the eye fills the view: no outline to keep text off, so text sits by its dot.
+      let silhouetteRadiusPx =
+        range > SILHOUETTE_RADIUS_MM
+          ? (focalPx * SILHOUETTE_RADIUS_MM) / Math.sqrt(range ** 2 - SILHOUETTE_RADIUS_MM ** 2)
+          : 0;
+      const openings = labelOpeningsOf(
+        frame.geometry.irisMargin,
+        pupilRadiusMm,
+        clipPlane,
+        view.cameraPosMm,
+        shellRadiiMm,
+      );
       const cellSet = cells === null ? undefined : cellSets[cells.asset];
       const body =
         silhouetteRadiusPx > 0 || cells === null || cellSet === undefined
@@ -192,19 +190,14 @@ export function createAnatomyLabels(
         freePx.y0,
         freePx.x1,
         freePx.y1,
-        ...(eye === null || openings === null
-          ? [-1]
-          : [
-              ...eye.view.viewProj,
-              ...eye.view.cameraPosMm,
-              pupilRadiusMm,
-              ...openings.clipPlane,
-              ...parts.map((part) => (eye.flags.subLayers[part.subLayer] ? 1 : 0)),
-            ]),
+        ...view.viewProj,
+        ...view.cameraPosMm,
+        pupilRadiusMm,
+        ...openings.clipPlane,
+        ...parts.map((part) => (eye.flags.subLayers[part.subLayer] ? 1 : 0)),
         ...(cells === null || cellSet === undefined
           ? [-1]
           : [
-              cells.asset === 'chain' ? 1 : 0,
               ...cells.clipFromCell,
               ...cells.flags.clipPlane,
               ...Object.values(cells.flags.parts).map((on) => (on ? 1 : 0)),
@@ -213,17 +206,9 @@ export function createAnatomyLabels(
       if (poseKey.length !== visibleKey.length || poseKey.some((v, k) => v !== visibleKey[k])) {
         visibleKey = poseKey;
         const eyeVisible = parts.map((part, i) =>
-          eye === null || openings === null
-            ? []
-            : visibleAnchorsOf(candidates[i]!, eye.view, canvas, (anchor) =>
-                isPartShown(
-                  eye.flags.subLayers,
-                  part.subLayer,
-                  anchor,
-                  eye.view.cameraPosMm,
-                  openings,
-                ),
-              ),
+          visibleAnchorsOf(candidates[i]!, view, canvas, (anchor) =>
+            isPartShown(eye.flags.subLayers, part.subLayer, anchor, view.cameraPosMm, openings),
+          ),
         );
         visible = [...eyeVisible, ...cellVisibleAnchors(eye, cells, cellSet, canvas, focalPx)];
       }
@@ -249,16 +234,13 @@ export function createAnatomyLabels(
         lineHeightPx: textPx,
         padPx: LABEL_PAD_CSS_PX * pxScale,
         leaderGapPx,
-        cutFacePx:
-          eye === null || openings === null
-            ? null
-            : cutFaceOutlinePx(
-                eye.view.viewProj,
-                openings.clipPlane,
-                eye.view.cameraPosMm,
-                width,
-                height,
-              ),
+        cutFacePx: cutFaceOutlinePx(
+          view.viewProj,
+          openings.clipPlane,
+          view.cameraPosMm,
+          width,
+          height,
+        ),
       };
       const placed = layoutLabels(inputs, layoutFrame);
 

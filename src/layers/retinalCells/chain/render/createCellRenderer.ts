@@ -1,5 +1,5 @@
 /**
- * createCellRenderer — a baked cell file (the cell scene's ganglion cell, or the chain in the eye):
+ * createCellRenderer — a baked cell file (the chain in the eye):
  * its parts under the eye's light and tissue shading, in the bench's scene pass. Group 0 is the
  * eye's light layout (`writeCellUniforms`, the environment cube); group 1 places the µm mesh
  * (retinalCells/cell/io.wesl); group 2 is the draw's CELL_PALETTE slot, written when a colour changes.

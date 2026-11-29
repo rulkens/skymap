@@ -31,7 +31,7 @@ fn fs(in: CellVertexOut, @builtin(front_facing) front: bool) -> @location(0) vec
   let cover = 1.0 - pow(1.0 - HEAD_ON_COVER, 1.0 / cosine);
   let reflectance = fresnelDielectric(cosine, TEAR_INDEX);
   let albedo = in.albedo;
-  let tint = albedo / PI * diffuseIrradiance(point, normal, vec3<f32>(0.0));
+  let tint = albedo / PI * diffuseIrradiance(point, normal);
   let reflection = glossyRadiance(point, reflect(view, normal), FILM_ROUGHNESS);
   // The reflection adds over the light the film lets through, which it takes from what is behind.
   let alpha = cover + (1.0 - cover) * reflectance;

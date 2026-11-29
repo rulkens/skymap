@@ -130,12 +130,12 @@ describe('paramsSlice camera', () => {
     expect(zoomed.distMm as number).toBeCloseTo(7.2);
   });
 
-  it('resets one panel group and nothing else, not even its section’s other groups', () => {
-    const groove = reduce(start(), setParam({ id: 'muscleGrooveDepthMm', value: 0.1 }));
-    const edited = reduce({ values: groove }, setParam({ id: 'muscleGlossLobeRad', value: 0.2 }));
-    const reset = reduce({ values: edited }, resetGroup('Fascicles (low)'));
-    expect(reset.muscleGrooveDepthMm).toBe(0.05);
-    expect(reset.muscleGlossLobeRad).toBe(0.2);
+  it('resets one panel group and nothing else', () => {
+    const strong = reduce(start(), setParam({ id: 'bloomStrength', value: 1.5 }));
+    const edited = reduce({ values: strong }, setParam({ id: 'exposureEv', value: 2 }));
+    const reset = reduce({ values: edited }, resetGroup('Bloom'));
+    expect(reset.bloomStrength).toBe(defaultParamValues().bloomStrength);
+    expect(reset.exposureEv).toBe(2);
   });
 });
 
@@ -154,26 +154,5 @@ describe('paramsSlice edits', () => {
     const values = reduce(start(), setMeasured({ fps: 60, yawDeg: 99, eyePassMs: null }));
     expect(values.fps).toBe(60);
     expect(values.yawDeg).toBe(0);
-  });
-});
-
-describe('paramsSlice scenes', () => {
-  it('opens another scene on its default view, and keeps the view on the same choice', () => {
-    const turned = { values: { ...defaultParamValues(), yawDeg: 40, distMm: 7 } };
-    expect(reduce(turned, setParam({ id: 'scene', value: 'cell' }))).toMatchObject({
-      scene: 'cell',
-      yawDeg: 0,
-      distMm: 60,
-    });
-    expect(reduce(turned, setParam({ id: 'scene', value: 'eye' }))).toMatchObject({ yawDeg: 40 });
-  });
-
-  // The eye's default view looks down the optical axis at the fovea, where the wheel hands the
-  // camera to the site arm; the cell has no sites, so the same wheel only comes closer.
-  it('wheels the cell in to its closest look without a site taking the camera', () => {
-    let state: Pick<ParamsSlice, 'values'> = { values: { ...defaultParamValues(), scene: 'cell' } };
-    for (let i = 0; i < 300; i++) state = { values: reduce(state, zoomBy(0.97)) };
-    expect(state.values.siteId).toBe('');
-    expect(state.values.distMm).toBe(BENCH_DIST_MIN_MM);
   });
 });

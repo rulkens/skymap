@@ -183,7 +183,7 @@ fn foveaCapillaries(point: vec3<f32>, chart: RetinaChart, footprintMm: f32) -> v
 // The fundus's radiance: a measured reflectance, Lambertian, lit with no lobe of its own (the
 // photo's material holds no gloss), facing `normal`; with the camera inside, by its lamp too.
 fn retinaRadiance(point: vec3<f32>, normal: vec3<f32>, reflectance: vec3<f32>) -> vec3<f32> {
-  return reflectance / PI * (diffuseIrradiance(point, normal, vec3<f32>(0.0)) + headlampIrradiance(point, normal));
+  return reflectance / PI * (diffuseIrradiance(point, normal) + headlampIrradiance(point, normal));
 }
 
 // The fundus at `point` (`chart` its place) seen along `dir`: its two map reads over `gradients`,
@@ -227,6 +227,6 @@ fn fundusRadiance(
 // the retina the window took. One map read.
 fn fundusFloorRadiance(point: vec3<f32>, chart: RetinaChart, normal: vec3<f32>, gradients: UvGradients, floorCentre: vec3<f32>, floorRadiusMm: f32) -> vec3<f32> {
   let material = textureSampleGrad(retinaMaterialMap, scleraSampler, chart.uv, gradients.ddx, gradients.ddy);
-  let irradiance = diffuseIrradiance(point, normal, vec3<f32>(0.0)) + headlampIrradianceOn(point, normal, floorCentre, floorRadiusMm);
+  let irradiance = diffuseIrradiance(point, normal) + headlampIrradianceOn(point, normal, floorCentre, floorRadiusMm);
   return fundusAlbedo(material) / PI * irradiance;
 }

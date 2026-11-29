@@ -17,9 +17,9 @@ import numpy as np
 from scipy.spatial import ConvexHull
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bakeGanglionCell import (GHOST_VOXEL_UM, REPO, components, decimated, read_ply,  # noqa: E402
-                              signed_volumes, surfaced, wound_outward, write_glb)
-from bakeGanglionChain import CHAIN_INPUTS, Oct, apply, placed_cone, rounded, soma_centre_z, soma_site  # noqa: E402
+from bakeGanglionChain import (CHAIN_INPUTS, GHOST_VOXEL_UM, REPO, Oct, apply, components,  # noqa: E402
+                               decimated, placed_cone, read_ply, rounded, signed_volumes, soma_centre_z,
+                               soma_site, surfaced, wound_outward, write_glb)
 from modelledCone import IS_LENGTH_UM, SOMA_LENGTH_UM, SOMA_RADIUS_UM, merged, varied_sizes  # noqa: E402
 
 # Triangles per cell after decimation: ~60k in all, ~1.4 MB as float32 + uint32.

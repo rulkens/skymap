@@ -9,8 +9,7 @@ import type { NeighbourPart } from '../../neighbours/@types/NeighbourPart';
 export type CellRenderer = {
   /** The eye's light: the analytic windows (null) or an environment, turned about +y. */
   readonly setLight: (environment: EyeEnvironment | null, rotationRad: number) => void;
-  /** `view` in the frame the cell is lit in (the eye's mm, or the cell scene's µm); its pupil is
-   * not read. `clipFromCell` takes the file's own µm to clip space, `view.viewProj` when the two
+  /** `view` in the frame the cell is lit in (the eye's mm); its pupil is not read. `clipFromCell` takes the file's own µm to clip space, `view.viewProj` when the two
    * frames are one. */
   readonly draw: (
     pass: GPURenderPassEncoder,

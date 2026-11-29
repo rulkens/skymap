@@ -14,6 +14,7 @@ const BUILD = read(`${SCRIPTS}buildTissueMap.py`);
 const REGIONS = read(`${SCRIPTS}tissueRegions.py`);
 const FRAGMENT = read('src/services/gpu/shaders/eye/cutFaceFragment.wesl');
 const VERTEX = read('src/services/gpu/shaders/eye/vertexCutFace.wesl');
+const CORNEA_SHELL = read('src/services/gpu/shaders/eye/corneaShell.wesl');
 
 const numbersOf = (source: string, pattern: RegExp): number[] => {
   const captured = pattern.exec(source)?.[1];
@@ -73,10 +74,19 @@ it('the look table follows the generator’s tissue ids', () => {
 
 it('the cut face names each tissue it singles out by its table id', () => {
   const ids = new Map(EYE_TISSUES.map(({ key }, id) => [key as string, id]));
-  const named = { SCLERA: 'sclera', RETINA: 'retina', IRIS: 'iris', LENS_CORTEX: 'lens_cortex' };
+  const named = {
+    SCLERA: 'sclera',
+    RETINA: 'retina',
+    IRIS: 'iris',
+    LENS_CORTEX: 'lens_cortex',
+    LENS_NUCLEUS: 'lens_nucleus',
+  };
   for (const [name, key] of Object.entries(named)) {
     expect(numbersOf(FRAGMENT, new RegExp(`const ${name}: u32 = (\\d+)u`)), name).toEqual([
       ids.get(key),
     ]);
   }
+  expect(numbersOf(CORNEA_SHELL, /const CORNEA: u32 = (\d+)u/), 'CORNEA').toEqual([
+    ids.get('cornea'),
+  ]);
 });
