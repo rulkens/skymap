@@ -15,17 +15,12 @@ import { cellClipFromEye } from '../cell/utils/cellClipFromEye';
 import { chainTissueWindow } from '../cell/utils/chainTissueWindow';
 import { drawBenchFrame } from './drawBenchFrame';
 
-// The opacity the tissue keeps where the window opens it: a faint tint over the cells [M].
-// TEMP SWITCH (screen-door candidate, remove once judged): `door=1` in the link.
-const CHAIN_TISSUE_WINDOW = {
-  ...chainTissueWindow(0.15),
-  screenDoor: typeof location !== 'undefined' && new URLSearchParams(location.search).has('door'),
-};
+const CHAIN_TISSUE_WINDOW = chainTissueWindow();
 
 /** Draws the eye's frame (`drawBenchFrame`): the eye, and when `cells` is given the cell chain at
- * its place inside it, depth tested against the eye's opaque surfaces in the same pass, with the
- * retina round it see-through (`chainTissueWindow`) and blended over it; then the labels over it
- * when `labelsOn`, kept to what `coverPx` leaves of the canvas; returns the passes' GPU times. */
+ * its place inside it, after the eye in the same pass and depth tested against it, with the retina
+ * in front of it left undrawn (`chainTissueWindow`); then the labels over it when `labelsOn`, kept
+ * to what `coverPx` leaves of the canvas; returns the passes' GPU times. */
 export function drawEyeFrame(
   gpu: EyeBenchGpu,
   canvas: HTMLCanvasElement,
@@ -67,12 +62,14 @@ export function drawEyeFrame(
   }
   return drawBenchFrame(
     gpu,
-    (pass) =>
-      cells === null || clipFromCell === null
-        ? renderer.draw(pass, view, flags)
-        : renderer.draw(pass, view, { ...flags, tissueWindow: CHAIN_TISSUE_WINDOW }, (inside) =>
-            cells.renderer.draw(inside, view, cells.flags, clipFromCell),
-          ),
+    (pass) => {
+      if (cells === null || clipFromCell === null) {
+        renderer.draw(pass, view, flags);
+        return;
+      }
+      renderer.draw(pass, view, { ...flags, tissueWindow: CHAIN_TISSUE_WINDOW });
+      cells.renderer.draw(pass, view, cells.flags, clipFromCell);
+    },
     labelsOn ? (overlay) => labels.draw(overlay) : undefined,
     exposureEv,
     bloom,

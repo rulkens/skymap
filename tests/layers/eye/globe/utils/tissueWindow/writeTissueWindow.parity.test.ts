@@ -12,7 +12,6 @@ import type { EyeTissueWindow } from '../../../../../../src/layers/eye/globe/@ty
 import {
   TISSUE_WINDOW_BOUNDS_FLOATS,
   TISSUE_WINDOW_BYTES,
-  TISSUE_WINDOW_LOOK_FLOATS,
   TISSUE_WINDOW_MAX_POINTS,
   TISSUE_WINDOW_PATH_FLOATS,
   TISSUE_WINDOW_REACH_FLOATS,
@@ -31,11 +30,9 @@ const WINDOW: EyeTissueWindow = {
     [0, 0, -23.2],
     [0, 0.5, -23.2],
   ],
-  openMm: 0.03,
-  closedMm: 0.07,
+  openMm: 0.07,
   clearMm: 0.4,
   behindMm: 0.02,
-  glass: 0.15,
 };
 const CAMERA_MM = [0.5, 0.25, -22] as const;
 
@@ -43,7 +40,6 @@ it('packs the fields where the struct declares them', () => {
   const struct = weslStructLayout(wesl, 'EyeTissueWindow', 'uniform');
   expect(struct.size).toBe(TISSUE_WINDOW_BYTES);
   expect(Object.fromEntries(struct.fields.map(({ name, offset }) => [name, offset / 4]))).toEqual({
-    look: TISSUE_WINDOW_LOOK_FLOATS,
     reach: TISSUE_WINDOW_REACH_FLOATS,
     bounds: TISSUE_WINDOW_BOUNDS_FLOATS,
     path: TISSUE_WINDOW_PATH_FLOATS,
@@ -54,12 +50,12 @@ it('packs the fields where the struct declares them', () => {
   );
 });
 
-it('writes the look, the point count and the reaches to their lanes', () => {
+it('writes the reaches and the point count to their lanes', () => {
   const out = new Float32Array(TISSUE_WINDOW_BYTES / 4).fill(9);
   writeTissueWindow(out, WINDOW, CAMERA_MM);
-  const at = (offset: number) => Array.from(out.subarray(offset, offset + 4));
-  expect(at(TISSUE_WINDOW_LOOK_FLOATS)).toEqual([Math.fround(0.15), 3, 0, 0]);
-  expect(at(TISSUE_WINDOW_REACH_FLOATS)).toEqual([0.03, 0.07, 0.4, 0.02].map(Math.fround));
+  expect(
+    Array.from(out.subarray(TISSUE_WINDOW_REACH_FLOATS, TISSUE_WINDOW_REACH_FLOATS + 4)),
+  ).toEqual([0.07, 0.4, 0.02, 3].map(Math.fround));
 });
 
 it('writes each point camera-relative with its squared length, and each segment its scalars', () => {

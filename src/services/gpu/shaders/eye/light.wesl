@@ -381,14 +381,20 @@ fn insideShare() -> f32 {
 // the camera, inverse square relative to the view's centre, Lambert's cosine but for its fill
 // share. Zero outside the eye.
 fn headlampIrradiance(point: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
+  return headlampIrradianceOn(point, normal, vec3<f32>(0.0, 0.0, FUNDUS_POLE_Z_MM + FUNDUS_CURVATURE_MM), FUNDUS_CURVATURE_MM);
+}
+
+// `headlampIrradiance` held where the view's centre meets the caller's sphere (centre, radius mm)
+// rather than the fundus's: a surface lying deeper, whose own sphere the camera stays inside when
+// it has passed the fundus's and no longer sees it ahead (centre distance 0, so no light at all).
+fn headlampIrradianceOn(point: vec3<f32>, normal: vec3<f32>, keyCentre: vec3<f32>, keyRadiusMm: f32) -> vec3<f32> {
   let share = insideShare();
   if (share <= 0.0) {
     return vec3<f32>(0.0);
   }
   // Clip w is the depth along the view, so viewProj's w row is the camera's forward axis.
   let forward = normalize(vec3<f32>(eye.viewProj[0].w, eye.viewProj[1].w, eye.viewProj[2].w));
-  let fundus = vec3<f32>(0.0, 0.0, FUNDUS_POLE_Z_MM + FUNDUS_CURVATURE_MM);
-  let centreMm = max(raySphere(eye.cameraPosMm, forward, fundus, FUNDUS_CURVATURE_MM).y, 0.0);
+  let centreMm = max(raySphere(eye.cameraPosMm, forward, keyCentre, keyRadiusMm).y, 0.0);
   let toLamp = eye.cameraPosMm - point;
   let reachSq = max(dot(toLamp, toLamp), 1e-8);
   let toLampDir = toLamp * inverseSqrt(reachSq);

@@ -2,7 +2,6 @@ import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { EyeTissueWindow } from '../../@types/tissueWindow/EyeTissueWindow';
 import {
   TISSUE_WINDOW_BOUNDS_FLOATS,
-  TISSUE_WINDOW_LOOK_FLOATS,
   TISSUE_WINDOW_MAX_POINTS,
   TISSUE_WINDOW_PATH_FLOATS,
   TISSUE_WINDOW_REACH_FLOATS,
@@ -24,12 +23,11 @@ export function writeTissueWindow(
 ): void {
   out.fill(0);
   if (window === null) return;
-  const { pathMm, openMm, closedMm, clearMm, behindMm, glass } = window;
+  const { pathMm, openMm, clearMm, behindMm } = window;
   if (pathMm.length < 2 || pathMm.length > TISSUE_WINDOW_MAX_POINTS) {
     throw new Error(`tissue window: ${pathMm.length} path points`);
   }
-  out.set([glass, pathMm.length], TISSUE_WINDOW_LOOK_FLOATS);
-  out.set([openMm, closedMm, clearMm, behindMm], TISSUE_WINDOW_REACH_FLOATS);
+  out.set([openMm, clearMm, behindMm, pathMm.length], TISSUE_WINDOW_REACH_FLOATS);
   const relative = pathMm.map((point) => point.map((value, axis) => value - cameraPosMm[axis]!));
   const dot = (a: readonly number[], b: readonly number[]) =>
     a.reduce((sum, value, axis) => sum + value * b[axis]!, 0);
@@ -49,5 +47,5 @@ export function writeTissueWindow(
   const farthest = Math.max(
     ...pathMm.map((point) => Math.hypot(...point.map((value, axis) => value - centre[axis]!))),
   );
-  out.set([...centre, farthest + Math.max(closedMm, clearMm)], TISSUE_WINDOW_BOUNDS_FLOATS);
+  out.set([...centre, farthest + Math.max(openMm, clearMm)], TISSUE_WINDOW_BOUNDS_FLOATS);
 }

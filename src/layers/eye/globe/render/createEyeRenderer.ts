@@ -188,13 +188,8 @@ export function createEyeRenderer(
     },
     fragment: {
       module: createShaderModuleWithDevLog(device, fragmentCode, label),
-      entryPoint: variant.screenDoor ? 'fsScreenDoor' : 'fs',
-      ...((constants || variant.screenDoor) && {
-        constants: {
-          ...constants,
-          ...(variant.screenDoor && { SAMPLE_COUNT: options.sampleCount }),
-        },
-      }),
+      entryPoint: 'fs',
+      ...(constants && { constants }),
       targets: [
         { format: options.colorFormat, ...(variant.blended && { blend: PREMULTIPLIED_OVER }) },
       ],
@@ -418,12 +413,7 @@ export function createEyeRenderer(
         ENV_LIGHT_OFFSET_FLOATS,
       );
     },
-    draw(
-      pass: GPURenderPassEncoder,
-      view: EyeView,
-      asked: EyeDrawFlags = DEFAULT_FLAGS,
-      within?: (pass: GPURenderPassEncoder) => void,
-    ): void {
+    draw(pass: GPURenderPassEncoder, view: EyeView, asked: EyeDrawFlags = DEFAULT_FLAGS): void {
       const flags = retinaLayersDrawn(asked.subLayers.retinaLayers, view.cameraPosMm)
         ? { ...asked, subLayers: { ...asked.subLayers, retinaLayers: true } }
         : asked;
@@ -473,19 +463,7 @@ export function createEyeRenderer(
         ? drawn.filter(({ draw }) => !draw.twoSided).flatMap(({ draw }) => draw.meshes)
         : [];
       for (const mesh of walls) drawEyeMesh(pass, innerWallPipeline, mesh);
-      const screenDoor = tissueWindow?.screenDoor === true;
-      if (cut) cutFace.drawOpaque(pass, flags.subLayers, screenDoor);
-      if (within) {
-        within(pass);
-        pass.setBindGroup(0, bindGroup);
-      }
-      // The window's tissue over what the host drew in it, back to front: the faces at their own
-      // depth, the cut face in the plane, the sections a cut pulls in front of it.
-      if (tissueWindow !== null && !screenDoor) {
-        for (const { draw } of drawn) draw.drawSeeThrough?.(pass, flags, false);
-        if (cut) cutFace.drawSeeThrough(pass);
-        for (const { draw } of drawn) draw.drawSeeThrough?.(pass, flags, true);
-      }
+      if (cut) cutFace.drawOpaque(pass, flags.subLayers);
       // The cornea's inside is the farthest clear surface on any ray through the cut: first.
       for (const mesh of walls) drawEyeMesh(pass, innerWallClearPipeline, mesh);
       for (const { draw } of drawn) if (draw.blended) draw.draw(pass, flags);

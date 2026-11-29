@@ -8,31 +8,10 @@
 
 import package::eye::retinaLayers::RetinaLayersVertexOut;
 import package::eye::retinaLayersSurface::retinaLayersSurface;
-import package::eye::tissueWindow::tissueWindowSampleMask;
 
 const OWN_DEPTH = false;
-// Where the see-through window opens the tissue (tissueWindow.wesl), or the rest.
-override WINDOW_PASS: bool = false;
-// CANDIDATE: the screen door's sample count (`fsScreenDoor`, tissueWindow.wesl).
-override SAMPLE_COUNT: u32 = 4u;
 
 @fragment
 fn fs(in: RetinaLayersVertexOut) -> @location(0) vec4<f32> {
-  return retinaLayersSurface(in, OWN_DEPTH, WINDOW_PASS, false).colour;
-}
-
-struct ScreenDoorOut {
-  @location(0) colour: vec4<f32>,
-  @builtin(sample_mask) mask: u32,
-};
-
-// Each face its own layer of the door: the band behind it.
-@fragment
-fn fsScreenDoor(in: RetinaLayersVertexOut) -> ScreenDoorOut {
-  let shade = retinaLayersSurface(in, OWN_DEPTH, false, true);
-  let mask = tissueWindowSampleMask(shade.cover, in.clip.xy, in.bands.y, SAMPLE_COUNT);
-  if (mask == 0u) {
-    discard;
-  }
-  return ScreenDoorOut(shade.colour, mask);
+  return retinaLayersSurface(in, OWN_DEPTH).colour;
 }

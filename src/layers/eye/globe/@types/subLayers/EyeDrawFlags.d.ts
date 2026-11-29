@@ -22,7 +22,7 @@ export type EyeDrawFlags = {
    * change rebuilds that one pipeline in the background. Absent keeps the shader's defaults. Every
    * name must be one the shader declares and uses, or the rebuild fails and the old look stays. */
   readonly muscleLook?: Readonly<Record<string, number>>;
-  /** A see-through stretch of the retina, for a host that draws inside it (`EyeRenderer.draw`'s
-   * `within`); absent, none. */
+  /** A stretch of the retina left undrawn, for a host that draws inside it after the eye; absent,
+   * none. */
   readonly tissueWindow?: EyeTissueWindow;
 };

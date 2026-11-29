@@ -44,7 +44,12 @@ shell, RTK slices, sagas, props-only components under `containers/`.
   the app's defaults: `bloom=0|1`, `bloomstr`, `bloomthr`).
 - Labels: the app's MSDF label renderer draws the names (`src/anatomy/render/createAnatomyLabels.ts`);
   the leaders and dots are the bench's own small renderer. Parts and anchors are data in
-  `src/anatomy/data/eyeParts.constant.ts`.
+  `src/anatomy/data/eyeParts.constant.ts`. With Cells on, and in the cell scene, the same layout names the cells and
+  their parts (`src/anatomy/data/cellLabels.constant.ts`): anchors come from the meshes once at load
+  (`buildCellLabelSet`), so a rebaked file needs no code change. A cell label shows while its part is on, its
+  anchor is not cut away or behind an opaque part, and the thing spans `CELL_LABEL_MIN_SPAN_CSS_PX`; a part's
+  label waits until its cell's body is in the frame and spans `CELL_PARTS_MIN_SPAN_CSS_PX`; none shows from under
+  the pigment epithelium.
 - Scale bar: the app's `ScaleBar` and `computeScaleInfo`, measured at the orbit target (body arm)
   or the site (site arm), from tens of mm down to µm at the fovea (`src/utils/scale/scaleInfoOf.ts`).
 
@@ -62,8 +67,14 @@ synced, and a checkout without it shows "Cell data not present" in the view. Not
   close), the scale bar in real metres, the Cut position labelled µm. The scene has no sites, so no band hand-over and no fly-to.
 - Parts and toggles (`src/cell/data/cellParts.constant.ts`): `membrane`, `dendrites`, `nucleus`, `nucleolus`, `mito`, `dense`
   (link keys, all on by default). Eye-only rows (`scene: 'eye'` in the table) hide in the cell scene, and a section left empty goes.
+- Colours (`src/cell/data/cellColours.constant.ts`, the "tissue" palette): a swatch before a part's pill opens the system colour
+  picker and recolours the part live; the reset beside it returns the default. One colour per row of that table, shared by the cell
+  scene, the chain and the neighbours' ghosts, the five cone parts on one swatch (the Cone foot row's), the chromatin's on the
+  Chromatin row. Link keys, hex without `#`, written only off the default: `membranecol`, `dendritescol`, `nucleuscol`,
+  `nucleoluscol`, `mitocol`, `densecol`, `bipolarcol`, `conecol`, `chromatincol` (`mitocol=3FA0E0`). The cell renderer reads
+  each colour from a uniform slot it rewrites only on a change; the chromatin rebuilds its two pipelines.
 - Renderer (`src/cell/render/createCellRenderer.ts`): the eye's uniform struct, light (windows or environment) and tissue
-  shading; its vertex stage (placement group, here the identity) and two fragments are `src/services/gpu/shaders/eyeBench/cell/`.
+  shading; its vertex stage (placement group, here the identity) and fragments are `src/services/gpu/shaders/eyeBench/cell/`.
   Opaque parts draw both faces: through a cut, a back face is the part's section, shaded flat on the plane's normal (a cap look,
   not a true cap: a part inside a cut part, the nucleolus in the nucleus, shows through its section). The membrane is a blended
   film drawn last, back faces then front.
@@ -91,15 +102,17 @@ models (`cconefibre`, `cconebody`, `cinner`, `couter`). Off, the eye draws and m
   hands it back to the fovea at 1.6 mm. The wheel goes on into the nucleus to 20 nm (`range=0.00002`), the cell scene's closest
   look, at one rate all the way (23 mouse notches a decade); a right drag slides up to 0.4 mm, to the cone. The scale bar reads µm.
 - Seeing it: the cells lie inside the retina, under the OCT patch (drawn whenever the camera is inside the globe). While Cells is
-  on the retina in front of them along the line of sight turns see-through (`EyeDrawFlags.tissueWindow`, `chainTissueWindow`,
-  shaders/eye/tissueWindow.wesl): open within 30 µm of the chain, eased shut by 150 µm, a faint tint (`glass`) left; the inner
-  layers clear round it down to the pigment epithelium, which never opens and is the floor. The eye draws its opaque tissue less
-  the window, then the cells (`EyeRenderer.draw`'s `within`), then the window's tissue blended over them, then its clear parts.
-- Neighbours (EXPERIMENT, `neighbours=1`, in the Cells fold, off by default): four more chains from the same data, two toward the
+  on the retina in front of them along the line of sight is not drawn (`EyeDrawFlags.tissueWindow`, `chainTissueWindow`,
+  shaders/eye/tissueWindow.wesl): a clean window within 150 µm of the chain; the inner layers clear round it down to the pigment
+  epithelium, which never opens and is the floor, coloured from the fundus map and lit by the inside lamp held on its own
+  sphere (`fundusFloorRadiance`), so it keeps its light as the camera dips into the retina. Nothing is drawn in the window,
+  so the cells draw after the whole eye.
+- Neighbours (`neighbours=1`, in the Cells fold, off by default): four more chains from the same data, two toward the
   pit and two away along the radial axis, so the chain is the middle of five (`public/data/eye/cells/ganglion-neighbours.glb`,
-  `scripts/bakeChainNeighbours.py`, ~60k triangles, outlines only, fetched the first time the row is on). Drawn as a rim-only
-  ghost of the membrane film (`NEIGHBOUR_LOOK`: clear head-on, outlined at the silhouette, no reflection), six blended draws
-  before the chain's own films. They lie within ~47 µm of the chain's path, inside the window's ramp, so it needs no change.
+  `scripts/bakeChainNeighbours.py`, ~60k triangles, outlines only, fetched the first time the row is on). Drawn as rim-only
+  ghosts (`shaders/eyeBench/cell/ghostFragment.wesl`: clear head-on, outlined at the silhouette, no reflection) in the chain's
+  colour for each cell type (`NEIGHBOUR_PARTS` reads `CHAIN_PARTS`), six blended draws before the chain's own films. They lie
+  within ~47 µm of the chain's path, inside the window, so it needs no change.
 
 ## Chromatin in the nucleus
 

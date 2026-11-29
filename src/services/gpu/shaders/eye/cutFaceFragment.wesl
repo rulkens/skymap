@@ -48,13 +48,9 @@ import package::eye::tissueStructure::NOMINAL_THICKNESS_MM;
 import package::eye::tissueStructure::TISSUE_SURFACE;
 import package::eye::tissueStructure::TissueCoords;
 import package::eye::tissueStructure::tissueSection;
-import package::eye::tissueWindow::tissueWindowCover;
-import package::eye::tissueWindow::tissueWindowCoverStop;
 import package::eye::tissueWindow::tissueWindowDistance;
-import package::eye::tissueWindow::tissueWindowOpen;
 import package::eye::tissueWindow::tissueWindowOpenStop;
 import package::eye::tissueWindow::tissueWindowOpens;
-import package::eye::tissueWindow::tissueWindowSampleMask;
 
 // Map layout and encoding (buildTissueMap.py, parity test): texel (col, row) centres at
 // r = (col + 0.5) T, z = Z_TOP - (row + 0.5) T; G is (byte - 128) / 127 of the distance range.
@@ -77,13 +73,8 @@ const RETINA: u32 = 4u;
 const IRIS: u32 = 6u;
 const LENS_CORTEX: u32 = 7u;
 const LENS_NUCLEUS: u32 = 8u;
-// Set per pipeline: the clear tissues' pass, or the solid ones'; of those, where the see-through
-// window opens them (tissueWindow.wesl), or the rest.
+// Set per pipeline: the clear tissues' pass, or the solid ones'.
 override CLEAR_PASS: bool = false;
-override WINDOW_PASS: bool = false;
-// CANDIDATE: the solid pass keeps the window's retina, its cover in alpha for `fsScreenDoor`.
-override SCREEN_DOOR: bool = false;
-override SAMPLE_COUNT: u32 = 4u;
 // Cut gel and stroma are glass-smooth, as the lens surface (lensBody.wesl); their structure shows
 // as scatter, amplified from the opaque look's tone, since a clear body shows it against what lies
 // behind [M].
@@ -132,33 +123,6 @@ fn lookOf(tissue: u32, limbus: f32) -> vec4<f32> {
 
 @fragment
 fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
-  return cutFaceShade(in);
-}
-
-struct ScreenDoorOut {
-  @location(0) colour: vec4<f32>,
-  @builtin(sample_mask) mask: u32,
-};
-
-@fragment
-fn fsScreenDoor(in: EyeVertexOut) -> ScreenDoorOut {
-  let shade = cutFaceShade(in);
-  let mask = tissueWindowSampleMask(shade.a, in.clip.xy, 0u, SAMPLE_COUNT);
-  if (mask == 0u) {
-    discard;
-  }
-  return ScreenDoorOut(vec4<f32>(shade.rgb, 1.0), mask);
-}
-
-fn cutFaceShade(in: EyeVertexOut) -> vec4<f32> {
-  // The see-through window's share of the retina is its own pass: outside it, that pass stops here.
-  var windowMm = vec2<f32>(0.0);
-  if (WINDOW_PASS) {
-    windowMm = tissueWindowDistance(in.positionMm, tissueWindowCoverStop(false));
-    if (!tissueWindowOpens(windowMm)) {
-      discard;
-    }
-  }
   // The map holds the iris at the rest pupil: where the pupil has moved it, read where the mesh's
   // tissue sat (`irisRestPoint`) when the filtered read's four texels there hold iris, so its border
   // filters as at rest; iris the pupil has drawn off a point is aqueous now.
@@ -202,16 +166,9 @@ fn cutFaceShade(in: EyeVertexOut) -> vec4<f32> {
   let showUpper = upperLook.w > 0.5;
   let lowerWins = lowerCover >= 0.5;
   let shaded = select(upper, lower, lowerWins);
-  // The window opens the retina's tissue only; the choroid and sclera under it stay, a floor. The
-  // opaque pass asks it of the retina alone, and only whether it opens.
-  var windowed = false;
-  if (shaded == RETINA && SCREEN_DOOR) {
-    windowMm = tissueWindowDistance(in.positionMm, tissueWindowCoverStop(false));
-    windowed = tissueWindowOpens(windowMm);
-  } else if (shaded == RETINA) {
-    windowed = WINDOW_PASS || tissueWindowOpens(tissueWindowDistance(in.positionMm, tissueWindowOpenStop()));
-  }
-  if (!CLEAR_PASS && !SCREEN_DOOR && windowed != WINDOW_PASS) {
+  // The window opens the retina's tissue only, which is not drawn there; the choroid and sclera
+  // under it stay, a floor (tissueWindow.wesl).
+  if (shaded == RETINA && tissueWindowOpens(tissueWindowDistance(in.positionMm, tissueWindowOpenStop()))) {
     discard;
   }
 
@@ -269,13 +226,7 @@ fn cutFaceShade(in: EyeVertexOut) -> vec4<f32> {
   let tissue = Tissue(albedo, surface.x, surface.y, surface.z, surface.w, fibre);
   let view = normalize(in.positionMm - eye.cameraPosMm);
   if (!CLEAR_PASS) {
-    let radiance = tissueRadiance(in.positionMm, normal, relief, view, tissue, spread);
-    if (WINDOW_PASS) {
-      let cover = tissueWindowCover(tissueWindowOpen(windowMm));
-      return vec4<f32>(radiance * cover, cover);
-    }
-    // One return, not one per windowed fragment: the clear pass's derivatives below need uniform flow.
-    return vec4<f32>(radiance, select(1.0, tissueWindowCover(tissueWindowOpen(windowMm)), SCREEN_DOOR && windowed));
+    return vec4<f32>(tissueRadiance(in.positionMm, normal, relief, view, tissue, spread), 1.0);
   }
 
   // Clear: the view ray bent into the body at the plane gives the path its scattering grows with.

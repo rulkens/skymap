@@ -15,27 +15,18 @@ import package::eye::retina::ORA_Z_MM;
 import package::eye::retina::foveaCapillaries;
 import package::eye::retina::fundusRadiance;
 import package::eye::retina::retinaChart;
-import package::eye::tissueWindow::tissueWindowCover;
-import package::eye::tissueWindow::tissueWindowCoverStop;
 import package::eye::tissueWindow::tissueWindowDistance;
-import package::eye::tissueWindow::tissueWindowOpen;
 import package::eye::tissueWindow::tissueWindowOpenStop;
 import package::eye::tissueWindow::tissueWindowOpens;
-import package::eye::tissueWindow::tissueWindowSampleMask;
 import package::lib::analyticSphere::UvGradients;
 
 // While the OCT patch draws, the retina leaves it its disc round the pole: polar angle (radians)
 // of its rim (`createRetinaDraw`). Off, the test compiles out.
 override PATCH_HOLE: bool = false;
 override PATCH_HOLE_PSI_RAD: f32 = 0.0;
-// Where the see-through window opens it (tissueWindow.wesl), or the rest.
-override WINDOW_PASS: bool = false;
-// CANDIDATE: the screen door's sample count (`fsScreenDoor`, tissueWindow.wesl).
-override SAMPLE_COUNT: u32 = 4u;
 
-// The fundus radiance here and how much of the pixel it covers: the window's cover in the
-// see-through pass or, `screenDoor`, the one opaque pass; else whole (windowed fragments dropped).
-fn retinaShade(in: EyeVertexOut, screenDoor: bool) -> vec4<f32> {
+@fragment
+fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
   let footprintMm = length(fwidth(in.positionMm));
   if (cutAway(in.positionMm, in.clip.xy)) {
     discard;
@@ -45,41 +36,13 @@ fn retinaShade(in: EyeVertexOut, screenDoor: bool) -> vec4<f32> {
     discard;
   }
   // After the cheap tests: the window's path costs the most, and the hole round the patch is
-  // where it is nearest.
-  let covers = WINDOW_PASS || screenDoor;
-  let windowMm = tissueWindowDistance(in.positionMm, select(tissueWindowOpenStop(), tissueWindowCoverStop(false), covers));
-  let windowed = tissueWindowOpens(windowMm);
-  if (!screenDoor && windowed != WINDOW_PASS) {
+  // where it is nearest. What the window opens is not drawn (tissueWindow.wesl).
+  if (tissueWindowOpens(tissueWindowDistance(in.positionMm, tissueWindowOpenStop()))) {
     discard;
   }
   let gradients = UvGradients(dpdx(chart.uv), dpdy(chart.uv));
   let share = retinaShare(in.positionMm, ORA_Z_MM);
   let capillaries = foveaCapillaries(in.positionMm, chart, footprintMm);
   let view = in.positionMm - eye.cameraPosMm;
-  let radiance = fundusRadiance(in.positionMm, chart, normalize(in.normal), view, gradients, share, capillaries);
-  return vec4<f32>(radiance, select(1.0, tissueWindowCover(tissueWindowOpen(windowMm)), covers && windowed));
-}
-
-@fragment
-fn fs(in: EyeVertexOut) -> @location(0) vec4<f32> {
-  let shade = retinaShade(in, false);
-  if (WINDOW_PASS) {
-    return vec4<f32>(shade.rgb * shade.a, shade.a);
-  }
-  return vec4<f32>(shade.rgb, 1.0);
-}
-
-struct ScreenDoorOut {
-  @location(0) colour: vec4<f32>,
-  @builtin(sample_mask) mask: u32,
-};
-
-@fragment
-fn fsScreenDoor(in: EyeVertexOut) -> ScreenDoorOut {
-  let shade = retinaShade(in, true);
-  let mask = tissueWindowSampleMask(shade.a, in.clip.xy, 0u, SAMPLE_COUNT);
-  if (mask == 0u) {
-    discard;
-  }
-  return ScreenDoorOut(vec4<f32>(shade.rgb, 1.0), mask);
+  return vec4<f32>(fundusRadiance(in.positionMm, chart, normalize(in.normal), view, gradients, share, capillaries), 1.0);
 }

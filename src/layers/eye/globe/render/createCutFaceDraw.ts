@@ -40,48 +40,29 @@ export function createCutFaceDraw(
   });
   const vertexModule = createShaderModuleWithDevLog(device, vertexCode, 'eye-cut-face-vertex');
   const fragmentModule = createShaderModuleWithDevLog(device, fragmentCode, 'eye-cut-face');
-  // The see-through pass is the solid tissues' fragment, blended (tissueWindow.wesl).
-  // CANDIDATE `screenDoor`: the solid tissues' opaque pass keeping the window's retina on a share of
-  // the samples (`EyeTissueWindow.screenDoor`).
-  const pipelineFor = (clear: boolean, seeThrough = false, screenDoor = false): GPURenderPipeline =>
+  const pipelineFor = (clear: boolean): GPURenderPipeline =>
     device.createRenderPipeline({
-      label: screenDoor
-        ? 'eye-cut-face-screen-door'
-        : seeThrough
-          ? 'eye-cut-face-see-through'
-          : clear
-            ? 'eye-cut-face-clear'
-            : 'eye-cut-face',
+      label: clear ? 'eye-cut-face-clear' : 'eye-cut-face',
       layout: pipelineLayout,
       vertex: { module: vertexModule, entryPoint: 'vs' },
       fragment: {
         module: fragmentModule,
-        entryPoint: screenDoor ? 'fsScreenDoor' : 'fs',
-        constants: {
-          ...refraction,
-          CLEAR_PASS: clear ? 1 : 0,
-          ...(seeThrough && { WINDOW_PASS: 1 }),
-          ...(screenDoor && { SCREEN_DOOR: 1, SAMPLE_COUNT: options.sampleCount }),
-        },
+        entryPoint: 'fs',
+        constants: { ...refraction, CLEAR_PASS: clear ? 1 : 0 },
         targets: [
-          {
-            format: options.colorFormat,
-            ...((clear || seeThrough) && { blend: PREMULTIPLIED_OVER_BLEND }),
-          },
+          { format: options.colorFormat, ...(clear && { blend: PREMULTIPLIED_OVER_BLEND }) },
         ],
       },
       primitive: { topology: 'triangle-list', cullMode: 'none' },
       depthStencil: {
         format: options.depthFormat,
-        depthWriteEnabled: !clear && !seeThrough,
+        depthWriteEnabled: !clear,
         depthCompare: resolveDepthCompare('nearer', options.reversedZ),
       },
       multisample: { count: options.sampleCount },
     });
   const opaquePipeline = pipelineFor(false);
   const clearPipeline = pipelineFor(true);
-  let seeThroughPipeline: GPURenderPipeline | null = null;
-  let screenDoorPipeline: GPURenderPipeline | null = null;
   const texture = device.createTexture({
     label: 'eye-tissue-map',
     size: [tissueMap.width, tissueMap.height],
@@ -119,25 +100,18 @@ export function createCutFaceDraw(
   });
 
   return {
-    drawOpaque(pass, subLayers, screenDoor = false) {
+    drawOpaque(pass, subLayers) {
       EYE_TISSUES.forEach(({ albedo, subLayer }, id) => {
         const shown = albedo !== null && subLayer !== null && subLayers[subLayer];
         looks.set([...(albedo ?? [0, 0, 0]), shown ? 1 : 0], id * FLOATS_PER_TISSUE);
       });
       device.queue.writeBuffer(looksBuffer, 0, looks);
-      pass.setPipeline(
-        screenDoor ? (screenDoorPipeline ??= pipelineFor(false, false, true)) : opaquePipeline,
-      );
+      pass.setPipeline(opaquePipeline);
       pass.setBindGroup(1, bindGroup);
       pass.draw(QUAD_VERTICES);
     },
     drawClear(pass) {
       pass.setPipeline(clearPipeline);
-      pass.setBindGroup(1, bindGroup);
-      pass.draw(QUAD_VERTICES);
-    },
-    drawSeeThrough(pass) {
-      pass.setPipeline((seeThroughPipeline ??= pipelineFor(false, true)));
       pass.setBindGroup(1, bindGroup);
       pass.draw(QUAD_VERTICES);
     },

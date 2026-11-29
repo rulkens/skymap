@@ -18,14 +18,6 @@ export type EyeSubLayerDraw = {
   /** Its surfaces where they fade out round the camera (clip.wesl `nearPresence`), blended:
    * recorded after every other draw, since the camera is passing through them. */
   readonly drawNear?: (pass: GPURenderPassEncoder) => void;
-  /** Its tissue where the see-through window opens it (shaders/eye/tissueWindow.wesl), blended:
-   * recorded after the host's `within` draws. `sections` asks for what a cut pulls in front of its
-   * plane, recorded after the cut face's own; otherwise the rest, recorded before it. */
-  readonly drawSeeThrough?: (
-    pass: GPURenderPassEncoder,
-    flags: EyeDrawFlags,
-    sections: boolean,
-  ) => void;
   /** True while a file its draws asked for is still on its way (the shot hook waits on it). */
   readonly loading?: () => boolean;
   readonly destroy: () => void;

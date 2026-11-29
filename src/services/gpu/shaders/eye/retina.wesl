@@ -10,6 +10,7 @@ import package::eye::clip::cutBevel;
 import package::eye::io::eye;
 import package::eye::light::diffuseIrradiance;
 import package::eye::light::headlampIrradiance;
+import package::eye::light::headlampIrradianceOn;
 import package::eye::oraSerrata::ORA_ALBEDO;
 import package::eye::sclera::scleraSampler;
 import package::lib::analyticSphere::UvGradients;
@@ -219,9 +220,13 @@ fn fundusRadiance(
 
 // The fundus with the neural retina lifted off (the floor the tissue window bares): the photo's
 // colour is the pigment epithelium and the choroid's blood seen through an all but clear retina,
-// so the floor is the map's vessel-free albedo at `chart`, lit as the fundus is at `litAt`, on its
-// own `normal`. The vessels and the capillary net lie in the retina the window took. One map read.
-fn fundusFloorRadiance(litAt: vec3<f32>, chart: RetinaChart, normal: vec3<f32>, gradients: UvGradients) -> vec3<f32> {
+// so the floor is the map's vessel-free albedo at `chart`, lit at `point` on its `normal` as the
+// fundus is, the inside light held on the floor's own sphere (`floorCentre`, `floorRadiusMm`):
+// held on the fundus's, it fell off as the square of the retina's depth over the camera's height
+// and went out once the camera dipped into the retina. The vessels and the capillary net lie in
+// the retina the window took. One map read.
+fn fundusFloorRadiance(point: vec3<f32>, chart: RetinaChart, normal: vec3<f32>, gradients: UvGradients, floorCentre: vec3<f32>, floorRadiusMm: f32) -> vec3<f32> {
   let material = textureSampleGrad(retinaMaterialMap, scleraSampler, chart.uv, gradients.ddx, gradients.ddy);
-  return retinaRadiance(litAt, normal, fundusAlbedo(material));
+  let irradiance = diffuseIrradiance(point, normal, vec3<f32>(0.0)) + headlampIrradianceOn(point, normal, floorCentre, floorRadiusMm);
+  return fundusAlbedo(material) / PI * irradiance;
 }
