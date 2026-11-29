@@ -177,6 +177,15 @@ export const EYE_PARAMS = [
     urlKey: 'ev',
   },
   {
+    id: 'irisReliefShadows',
+    label: 'Iris relief shadows',
+    section: 'Lighting',
+    kind: 'toggle',
+    default: true,
+    urlKey: 'irisshadow',
+    title: 'The iris’s crypts and ridges shade each other from the main light.',
+  },
+  {
     id: 'muscleEndFadeMm',
     label: 'End fade',
     section: 'Muscle',

@@ -195,7 +195,7 @@ fn sightRadiance(sight: Sight, footprint: SightFootprint) -> vec3<f32> {
     let radius = length(sight.point.xy);
     let uv = irisTextureUv(sight.point, irisRestRadius(radius).radiusMm);
     let texel = textureSampleGrad(irisMap, irisSampler, uv, gradients.ddx, gradients.ddy);
-    return irisRadiance(IrisSample(sight.point, radius, texel, vec2<f32>(0.0), radius, gradients));
+    return irisRadiance(IrisSample(sight.point, radius, texel, vec2<f32>(0.0), radius, gradients, 0.0));
   }
   let radii = retinaRadii();
   let surface = normalize((sight.point - vec3<f32>(0.0, 0.0, CENTRE_Z_MM)) / (radii * radii));

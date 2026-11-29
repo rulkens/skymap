@@ -436,7 +436,12 @@ export function createEyeRenderer(
       const remap = pupilRemap(view.pupilRadiusMm, geometry.irisRootRadiusMm);
       const tables = irisRemapTables(geometry.irisProfileZ, remap);
       uniforms.set(
-        [remap.pupilRadiusMm, remap.rootRadiusMm, tables.entriesPerMm],
+        [
+          remap.pupilRadiusMm,
+          remap.rootRadiusMm,
+          tables.entriesPerMm,
+          flags.irisReliefShadows === false ? 0 : 1,
+        ],
         PUPIL_OFFSET_FLOATS,
       );
       for (let entry = 0; entry + 1 < tables.profileZ.length; entry++) {

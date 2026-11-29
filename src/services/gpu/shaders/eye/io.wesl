@@ -11,7 +11,8 @@
 //   80..87   irisMargin   (vec2<f32>: the pupil margin's roll, a torus: its tube's centre z and radius)
 //   88..95   lensFront    (vec2<f32>: the lens front sphere's centre z and radius)
 //   96..111  pupil        (vec4<f32>: its radius at the iris, the iris root's radius, the remap
-//                          tables' entries per mm, unused)
+//                          tables' entries per mm, 1 when the iris relief casts shadows, else 0
+//                          (iris.wesl `reliefShadowsOn`))
 //   112..351 irisSegments (15 x vec4<f32>: the remap tables (`irisRemapTables`), entries evenly
 //                          from the pupil to the root, one segment per vec4 so a lookup is one
 //                          read: front height at its two ends, then the tissue's rest radius there)

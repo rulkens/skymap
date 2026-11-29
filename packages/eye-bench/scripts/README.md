@@ -408,6 +408,9 @@ periods and contrast, in eye-frame mm; only the random values differ, and the br
 - The iris is a mesh. The `Pupil dilation` node group moves it with the browser's area-preserving map, solved forward by bisection
   (the build checks it against the TS map at 1 and 4 mm); the margin's roll moves rigidly, as the browser's torus does. Its relief is
   bump only (the browser adds parallax); its texture row is the rest radius stored before the move.
+- The iris relief casts no shadows in Cycles, where the browser marches it toward the key light (`iris.wesl` `reliefVisibility`;
+  the bench's "Iris relief shadows", `irisshadow=0` to compare like for like). A Bump node does not self-shadow, and true
+  displacement would also tilt the shading by the whole slope, where both keep 0.3 of it because the photo holds its own shading.
 - Cycles carries the light onto the iris through the cornea; the browser turns the stroma's normal out through the equivalent
   cornea (`stromaRadiance`), which gives the caustic's direction (the far side's crescent, the near side's shade) but not its
   concentration.

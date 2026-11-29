@@ -55,6 +55,8 @@ const LENS_INDEX: f32 = 1.386;
 // to air, of the pair's power stands in: 0.376 / 7.21 - 0.040 / 6.13 mm = 45.7 D, so
 // 0.336 / 45.7 D = 7.35 mm. Paths off the view ray (the lens's reflection) use it.
 const CORNEA_EQUIVALENT_RADIUS_MM: f32 = 7.35;
+// Fixed-point steps of `enterCornea`, each refracting at the exit its previous guess finds.
+const CORNEA_ENTRY_STEPS: i32 = 2;
 // A refracted ray that sinks slower than this (-dir.z) skims the iris into the angle's tissue.
 const MIN_AQUEOUS_DEPTH_RATE: f32 = 0.05;
 const STRAIGHT_BACK = vec3<f32>(0.0, 0.0, -1.0);
@@ -118,6 +120,14 @@ struct PupilEdgeShift {
   inwardMm: f32,
   radiusRate: f32,
   turnRate: f32,
+};
+
+// Light from outside reaching a point in the aqueous: the unit direction back toward its source, and
+// how much the cornea narrows angles about it (rad inside per rad outside, by Snell's law's
+// derivative). `narrowing` 0: the source lies behind the cornea's surface there.
+struct CorneaEntry {
+  dir: vec3<f32>,
+  narrowing: f32,
 };
 
 // Unpolarised Fresnel reflectance of a dielectric, `relativeIndex` = n(far side) / n(near side).
@@ -458,4 +468,20 @@ fn leaveCorneaGrazing(origin: vec3<f32>, dir: vec3<f32>) -> vec3<f32> {
   let cosine = dot(dir, outward);
   let root = sqrt(max(1.0 - AQUEOUS_INDEX * AQUEOUS_INDEX * (1.0 - cosine * cosine), 0.0));
   return normalize(AQUEOUS_INDEX * dir + (root - AQUEOUS_INDEX * cosine) * outward);
+}
+
+// `leaveCornea` inverted: the light along unit `outside` (toward its source) as it reaches `origin`
+// through the equivalent cornea.
+fn enterCornea(origin: vec3<f32>, outside: vec3<f32>) -> CorneaEntry {
+  var dir = outside;
+  var surface = vec3<f32>(0.0, 0.0, 1.0);
+  for (var step = 0; step < CORNEA_ENTRY_STEPS; step++) {
+    surface = equivalentCorneaExit(origin, dir);
+    dir = -refract(-outside, surface, 1.0 / AQUEOUS_INDEX);
+  }
+  let outsideCos = dot(outside, surface);
+  if (outsideCos <= 0.0) {
+    return CorneaEntry(dir, 0.0);
+  }
+  return CorneaEntry(dir, outsideCos / (AQUEOUS_INDEX * max(dot(dir, surface), outsideCos)));
 }

@@ -38,6 +38,20 @@ struct WindowSight {
   solidAngle: f32,
 };
 
+// The light's dominant source as a disc: the unit direction to its centre, the cosine of its angular
+// radius and, for the environment, its band-1 irradiance along `dir` (rgb).
+struct KeyLight {
+  dir: vec3<f32>,
+  cosRadius: f32,
+  alongIrradiance: vec3<f32>,
+};
+
+// Irradiance as the key light's share, which a shadow may dim, and the rest, which it may not.
+struct IrradianceSplit {
+  key: vec3<f32>,
+  rest: vec3<f32>,
+};
+
 const EYE_CENTRE_MM = vec3<f32>(0.0, 0.0, -12.25);
 const WORLD_UP = vec3<f32>(0.0, 1.0, 0.0);
 // Key: a tall window up and to the left, about 2 m away.
@@ -59,6 +73,13 @@ const BAR_HALF_WIDTH_MM: f32 = 14.0;
 const TRANSOM_HEIGHT_MM: f32 = 90.0;
 const FRAME_RADIANCE = vec3<f32>(0.03, 0.028, 0.026);
 const WINDOW_BOTTOM_GAIN: f32 = 0.6;
+const LUMINANCE_WEIGHTS = vec3<f32>(0.2126, 0.7152, 0.0722);
+// For a disc of light of angular radius a, its band-2 over its band-1 irradiance at its centre is
+// (5/8) cos a: band 2 of the clamped cosine is pi/4 of radiance, band 1 2 pi/3 (Ramamoorthi and
+// Hanrahan 2001), and the disc's Legendre integrals put cos a between them.
+const DISC_BAND_RATIO: f32 = 0.625;
+// Floors a luminance before it divides: an environment with no band 1 has no key to speak of.
+const KEY_LUMINANCE_FLOOR: f32 = 1e-6;
 // A ray this close to parallel with a window's plane (cosine) never reaches it.
 const WINDOW_GRAZING_COS: f32 = 1e-4;
 // A dim studio: what the dome adds is a faint sheen, never a second key. It turns from ground to
@@ -135,9 +156,19 @@ fn envRadiance(dir: vec3<f32>, sigma: f32) -> vec3<f32> {
   return textureSampleLevel(envCube, envSampler, envDirection(dir), mip).rgb * eye.envLight.z;
 }
 
+// The world direction of a cube lookup: `envDirection` inverted.
+fn envWorldDirection(axis: vec3<f32>) -> vec3<f32> {
+  let turn = eye.envLight.xy;
+  return vec3<f32>(turn.x * axis.x + turn.y * axis.z, axis.y, turn.x * axis.z - turn.y * axis.x);
+}
+
 // The SH irradiance on a unit normal, band by band (`environmentIrradianceTerms`, already exposed).
 fn envIrradianceBands(normal: vec3<f32>) -> IrradianceBands {
-  let axis = envDirection(normal);
+  return cubeIrradianceBands(envDirection(normal));
+}
+
+// `envIrradianceBands` on a unit direction in the cube's frame.
+fn cubeIrradianceBands(axis: vec3<f32>) -> IrradianceBands {
   return IrradianceBands(eye.envIrradiance[0].rgb,
     eye.envIrradiance[1].rgb * axis.x + eye.envIrradiance[2].rgb * axis.y + eye.envIrradiance[3].rgb * axis.z,
     eye.envIrradiance[4].rgb * (axis.x * axis.y)
@@ -299,6 +330,43 @@ fn occludedIrradiance(point: vec3<f32>, normal: vec3<f32>, wrap: vec3<f32>, occl
   }
   return occlusion * domeIrradiance(normal) + windowIrradiance(WINDOWS[0], point, normal, wrap)
     + windowIrradiance(WINDOWS[1], point, normal, wrap);
+}
+
+// The light's dominant source seen from `point`. Of the windows, the key, as a disc of its solid
+// angle. Of the environment, the disc that with an even sky matches its first three SH bands: band
+// 1's luminance axis is the direction, band 2 along it over band 1 the disc's size, widened where
+// the disc's mean, E1 / (1 + cos a), would exceed the whole's and leave the sky below zero.
+fn keyLight(point: vec3<f32>) -> KeyLight {
+  if (envLit()) {
+    let lum = LUMINANCE_WEIGHTS;
+    let axis = vec3<f32>(dot(eye.envIrradiance[1].rgb, lum), dot(eye.envIrradiance[2].rgb, lum),
+      dot(eye.envIrradiance[3].rgb, lum));
+    let strength = max(length(axis), KEY_LUMINANCE_FLOOR);
+    let along = axis / strength;
+    let bands = cubeIrradianceBands(along);
+    let mean = max(dot(bands.mean, lum), KEY_LUMINANCE_FLOOR);
+    let cosRadius = clamp(max(dot(bands.quadratic, lum) / (DISC_BAND_RATIO * strength), strength / mean - 1.0), 0.0, 1.0);
+    return KeyLight(envWorldDirection(along), cosRadius, bands.cosine);
+  }
+  let sight = windowSight(WINDOWS[0], point);
+  return KeyLight(sight.dir, cos(sqrt(sight.solidAngle / PI)), vec3<f32>(0.0));
+}
+
+// `diffuseIrradiance`, split into the key light's share (`keyLight`) and the rest. Of the windows the
+// key is the key window; the fill and the dome are the rest. Of the environment the key is the
+// disc's own SH irradiance (its mean E1 / (1 + cos a), band 1, band 2 along it), kept under the
+// whole; the rest is the even sky and what the disc does not explain.
+fn splitIrradiance(point: vec3<f32>, normal: vec3<f32>, wrap: vec3<f32>) -> IrradianceSplit {
+  if (envLit()) {
+    let total = envIrradiance(normal);
+    let key = keyLight(point);
+    let along = dot(normal, key.dir);
+    let shape = 1.0 / (1.0 + key.cosRadius) + along + DISC_BAND_RATIO * key.cosRadius * (1.5 * along * along - 0.5);
+    let share = clamp(key.alongIrradiance * shape, vec3<f32>(0.0), total);
+    return IrradianceSplit(share, total - share);
+  }
+  return IrradianceSplit(windowIrradiance(WINDOWS[0], point, normal, wrap),
+    domeIrradiance(normal) + windowIrradiance(WINDOWS[1], point, normal, wrap));
 }
 
 // How far the camera is inside the eye, 0 to 1 (the inside light's fade).

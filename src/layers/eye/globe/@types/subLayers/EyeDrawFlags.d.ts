@@ -11,6 +11,9 @@ export type EyeDrawFlags = {
   readonly cutEdge?: EyeCutEdge;
   /** Whether the cut's clear sections refract what lies behind them; absent is on. */
   readonly refraction?: boolean;
+  /** Whether the iris relief shadows itself along the key light (shaders/eye/iris.wesl
+   * `reliefVisibility`); absent is on. */
+  readonly irisReliefShadows?: boolean;
   /** How far before their far ends the muscles, the optic nerve and the annulus dissolve, mm
    * (shaders/eye/clip.wesl `endFaded`); 0 draws them whole; absent is `EYE_END_FADE_MM`. */
   readonly endFadeMm?: number;

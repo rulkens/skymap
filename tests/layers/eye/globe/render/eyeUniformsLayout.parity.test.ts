@@ -166,7 +166,8 @@ it('every field the WGSL struct declares lands at its offset', () => {
     endFadeMm: [405],
     irisMargin: [301, 302],
     lensFront: [303, 304],
-    pupil: [remap.pupilRadiusMm, remap.rootRadiusMm, tables.entriesPerMm],
+    // The iris relief's shadows, on when the flags leave them out.
+    pupil: [remap.pupilRadiusMm, remap.rootRadiusMm, tables.entriesPerMm, 1],
     irisSegments: Array.from(tables.profileZ.slice(0, -1)).flatMap((z, i) => [
       z,
       tables.profileZ[i + 1]!,

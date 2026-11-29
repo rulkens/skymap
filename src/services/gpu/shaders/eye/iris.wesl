@@ -7,8 +7,10 @@
 // (deriveIrisRelief.py; parity test): height = (alpha · 255 - ZERO) / 255 · RANGE.
 
 import package::eye::io::eye;
-import package::eye::light::diffuseIrradiance;
+import package::eye::light::LUMINANCE_WEIGHTS;
 import package::eye::light::glossyRadiance;
+import package::eye::light::keyLight;
+import package::eye::light::splitIrradiance;
 import package::eye::optics::AQUEOUS_INDEX;
 import package::eye::optics::BEYOND_EYE_MM;
 import package::eye::optics::LENS_INDEX;
@@ -16,6 +18,7 @@ import package::eye::optics::ON_AXIS_MM;
 import package::eye::optics::PUPIL_EDGE_REACH_MM;
 import package::eye::optics::PUPIL_RADIUS_REST_MM;
 import package::eye::optics::PupilEdge;
+import package::eye::optics::enterCornea;
 import package::eye::optics::fresnelDielectric;
 import package::eye::optics::irisFront;
 import package::eye::optics::irisRestRadius;
@@ -37,6 +40,14 @@ import package::lib::math::TAU;
 
 const IRIS_RELIEF_RANGE_MM: f32 = 0.34;
 const IRIS_RELIEF_ZERO: f32 = 128.0;
+// The relief's highest point (alpha 255): past where a ray to the light clears it, nothing shades.
+const IRIS_RELIEF_TOP_MM: f32 = (255.0 - IRIS_RELIEF_ZERO) * (IRIS_RELIEF_RANGE_MM / 255.0);
+// Relief reads of the shadow march, each filtered over its own stretch toward the light.
+const IRIS_SHADOW_TAPS: i32 = 3;
+// A light within this (sine) of the axis has no direction across the iris to march in.
+const IRIS_SHADOW_OVERHEAD: f32 = 1e-4;
+// No light in the scenes is smaller than the sun's disc (rad), which also keeps the edge finite.
+const SUN_RADIUS_RAD: f32 = 0.00465;
 // The parallax step divides by the ray's depth rate; this floor bounds the shift at grazing rays.
 const IRIS_PARALLAX_MIN_DEPTH_RATE: f32 = 0.4;
 // The step reads the relief over this many pixels' footprint (4 mips coarser; 0.06 mm radially
@@ -75,7 +86,6 @@ const PUPIL_EDGE_LEVEL: f32 = 5.0;
 const PUPIL_EDGE_COLUMNS: f32 = 128.0;
 const PUPIL_EDGE_LUMINANCE_MEAN: f32 = 0.081;
 const PUPIL_EDGE_LUMINANCE_SPAN: f32 = 0.101;
-const LUMINANCE_WEIGHTS = vec3<f32>(0.2126, 0.7152, 0.0722);
 // The lens capsule is no optical mirror: its reflection (Purkinje III) is blurred this much (rad).
 const LENS_ROUGHNESS: f32 = 0.03;
 
@@ -90,6 +100,8 @@ struct IrisSample {
   profileRadiusMm: f32,
   // The profile hit's texture footprint: the parallax shift's own would blow up on steep relief.
   gradients: UvGradients,
+  // What the relief is multiplied by there (`irisSample`): 0 inward of the roll's join.
+  reliefScale: f32,
 };
 
 fn irisRelief(texel: vec4<f32>) -> f32 {
@@ -141,24 +153,80 @@ fn irisSample(profilePoint: vec3<f32>, dir: vec3<f32>) -> IrisSample {
   let rawSlope = vec2<f32>(reliefDx * pointDy.y - reliefDy * pointDx.y, reliefDy * pointDx.x - reliefDx * pointDy.x)
     / select(jacobian, 1.0, degenerate);
   let slope = select(rawSlope * min(1.0, IRIS_RELIEF_MAX_SLOPE / max(length(rawSlope), IRIS_RELIEF_FLAT_SLOPE)), vec2<f32>(0.0), degenerate);
-  return IrisSample(point, radius, texel, slope, profileRadius, gradients);
+  return IrisSample(point, radius, texel, slope, profileRadius, gradients, reliefScale);
 }
 
 // The iris front's radiance, its photo lit on the profile's normal tilted by a share of the relief.
 fn irisRadiance(iris: IrisSample) -> vec3<f32> {
   let profileSlope = irisFront(iris.radiusMm).slope * iris.point.xy / max(iris.radiusMm, ON_AXIS_MM);
   let normal = normalize(vec3<f32>(-(profileSlope + IRIS_RELIEF_SHADING * iris.reliefSlope), 1.0));
-  return stromaRadiance(iris.point, normal, iris.texel.rgb * irisRootShade(iris.radiusMm));
+  return stromaRadiance(iris.point, normal, iris.texel.rgb * irisRootShade(iris.radiusMm), reliefVisibility(iris));
 }
 
-// The stroma at `point`, facing unit `normal`, for the trace and the iris mesh alike. Under a flat
-// interface it would take the outside cosine round the interface's normal; under the cornea, round
+// The stroma at `point`, facing unit `normal`, for the trace and the iris mesh alike, its key light
+// dimmed to `keyVisibility` (`reliefVisibility`). Under a flat interface it would take the outside
+// cosine round the interface's normal; under the cornea, round
 // the outside direction the cornea turns `normal` to, which off the axis swings across the pupil (at
 // the root, to the horizon): side light brightens the far side's crescent and leaves the near side
 // in the limbus's shade, the corneal caustic. Matte: against the aqueous (1.336) the stroma (about
 // 1.40) reflects 0.05 %. No texture reads.
-fn stromaRadiance(point: vec3<f32>, normal: vec3<f32>, albedo: vec3<f32>) -> vec3<f32> {
-  return albedo / PI * diffuseIrradiance(point, leaveCorneaGrazing(point, normal), IRIS_WRAP) * CORNEA_TRANSMISSION;
+fn stromaRadiance(point: vec3<f32>, normal: vec3<f32>, albedo: vec3<f32>, keyVisibility: f32) -> vec3<f32> {
+  let light = splitIrradiance(point, leaveCorneaGrazing(point, normal), IRIS_WRAP);
+  return albedo / PI * (light.rest + keyVisibility * light.key) * CORNEA_TRANSMISSION;
+}
+
+// Whether the relief casts shadows (io.wesl `pupil.w`, the bench's "Iris relief shadows").
+fn reliefShadowsOn() -> bool {
+  return eye.pupil.w > 0.5;
+}
+
+// The share of the key light (`keyLight`) that reaches `iris` past its own relief. The light, turned
+// into the aqueous by the cornea, is followed across the map for as far as a ray rising at its rate
+// over the smooth profile needs to clear the relief's top; the visibility is the share of its disc
+// above the highest horizon the taps find, over its share above the profile, which the cosine
+// already holds. A tap filtered over its stretch catches a crypt that would fall between point
+// taps, so three do not band. Three iris reads; none on the roll, nor with the switch off.
+fn reliefVisibility(iris: IrisSample) -> f32 {
+  if (!reliefShadowsOn() || iris.reliefScale <= 0.0) {
+    return 1.0;
+  }
+  let key = keyLight(iris.point);
+  let entry = enterCornea(iris.point, key.dir);
+  let across = length(entry.dir.xy);
+  if (entry.narrowing <= 0.0 || across < IRIS_SHADOW_OVERHEAD) {
+    return 1.0;
+  }
+  // Rises in mm per mm across toward the light: the ray's, and the smooth profile's under it.
+  let toward = entry.dir.xy / across;
+  let radial = iris.point.xy / max(iris.radiusMm, ON_AXIS_MM);
+  let lightRise = entry.dir.z / across;
+  let profileRise = irisFront(iris.radiusMm).slope * dot(radial, toward);
+  let here = iris.reliefScale * irisRelief(iris.texel);
+  // The parallax's grazing floor, as a rise, bounds the reach too (0.85 mm at most).
+  let reachMm = (iris.reliefScale * IRIS_RELIEF_TOP_MM - here) / max(lightRise - profileRise, IRIS_PARALLAX_MIN_DEPTH_RATE);
+  if (lightRise <= profileRise || reachMm <= 0.0) {
+    return 1.0;
+  }
+  // A mm toward the light in the map: round by the angle, along by the rest radius's rate.
+  let rest = irisRestRadius(iris.radiusMm);
+  let uvPerMm = vec2<f32>(-(iris.point.x * toward.y - iris.point.y * toward.x) / (iris.radiusMm * iris.radiusMm * TAU),
+    rest.bunching * iris.radiusMm / rest.radiusMm * dot(radial, toward) / (eye.pupil.y - PUPIL_RADIUS_REST_MM));
+  let tapMm = reachMm / f32(IRIS_SHADOW_TAPS);
+  let tapUv = uvPerMm * tapMm;
+  // Across the march the footprint is the pixel's: the longer of its two sides.
+  let pixel = select(iris.gradients.ddy, iris.gradients.ddx, dot(iris.gradients.ddx, iris.gradients.ddx) > dot(iris.gradients.ddy, iris.gradients.ddy));
+  let start = irisTextureUv(iris.point, rest.radiusMm);
+  var horizon = 0.0;
+  for (var tap = 0; tap < IRIS_SHADOW_TAPS; tap++) {
+    let along = f32(tap) + 0.5;
+    let texel = textureSampleGrad(irisMap, irisSampler, start + tapUv * along, tapUv, pixel);
+    horizon = max(horizon, (iris.reliefScale * irisRelief(texel) - here) / (tapMm * along));
+  }
+  // Disc and horizons as elevations; the disc's share above a line is close to a smoothstep.
+  let radius = min(max(acos(key.cosRadius), SUN_RADIUS_RAD) * entry.narrowing, 0.5 * PI);
+  let lightAngle = atan(lightRise);
+  let above = smoothstep(-radius, radius, lightAngle - atan(profileRise + horizon));
+  return above / smoothstep(-radius, radius, lightAngle - atan(profileRise));
 }
 
 // The root's darkening, past the photo's edge, at current radius `radiusMm`.
@@ -189,7 +257,7 @@ fn rimRadiance(origin: vec3<f32>, dir: vec3<f32>, footprintMm: f32, gradients: U
     return interior;
   }
   let rollPoint = origin + dir * roll.along;
-  let rollRadiance = stromaRadiance(rollPoint, rollNormal(rollPoint, edge), rollAlbedo(rollPoint, gradients));
+  let rollRadiance = stromaRadiance(rollPoint, rollNormal(rollPoint, edge), rollAlbedo(rollPoint, gradients), 1.0);
   return mix(interior, rollRadiance, rollCover);
 }
 
