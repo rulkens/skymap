@@ -65,7 +65,7 @@ Every PLY is binary, float32, µm in the volume frame.
 
 ## Publish
 
-`useCandidate.py <name>` (or `--publish` on the driver) copies `<cache>/bake/`'s four cell files into
+`useCandidate.py <name>` (or `--publish` on the driver; it refuses a cache whose `placement` stage is not marked done) copies `<cache>/bake/`'s four cell files into
 `public/data/eye/cells/` (git-ignored) and its two placement files into the committed
 `src/layers/retinalCells/chain/data/chainPlacement.json` (the eye map `EYE_FROM_CELL`, the window's
 path `CHAIN_PATH_UM` and open reach, the ghost nodes `NEIGHBOUR_PARTS`) and
@@ -151,7 +151,9 @@ What it does: the raw nucleus's volume centroid becomes the origin. Each part ge
 
 - **Cell walls** (this cell, and the chain's bipolar, pedicle and ghost neighbours): voxel re-surfacing. The raw shell (holes and
   cavity linings) is marked into 0.15 µm voxels (0.3 for the ghosts), closed over 2 voxels, filled, kept as its largest piece,
-  smoothed by a 0.6-voxel Gaussian and re-surfaced by marching cubes at the half level. Smooth, but up to half a voxel (0.075 µm)
+  smoothed by a 0.6-voxel Gaussian and re-surfaced by marching cubes at the half level. No mesh piece is dropped before the
+  voxels: the raw meshes come in unwelded chunks, and dropping small pieces cut candidate A's dendritic tree off at a chunk
+  corner (its largest voxel piece was then the soma and axon alone). Smooth, but up to half a voxel (0.075 µm)
   outside the raw surface: +22 % volume on the ganglion cell, +35 % on the bipolar, +20 % on the pedicle. The cleanup below,
   tried on the walls, tore the thin dendrites and pitted the see-through film round each mitochondrion.
 - **Organelles** (nucleus, nucleolus, mitochondria, dense bodies): `meshCleanup.py` ("C2"), which moves no vertex until the
@@ -163,8 +165,13 @@ What it does: the raw nucleus's volume centroid becomes the origin. Each part ge
 
 So the true-size organelles sit inside the fatter wall: no mitochondrion or dense-body vertex lies outside it (99 % of the
 mitochondria's keep 0.24 µm from it); the nucleus crosses it on 0.65 % of its vertices, by at most 0.1 µm, where its own
-segmentation runs past the cell's (the voxel-only bake before the trial did the same). Every piece is then wound outward. Faces within 12 µm of
-the nucleus centre are `membrane`, the rest `dendrites` (the two meet open, edge to edge). Blender collapses each part to its
+segmentation runs past the cell's (the voxel-only bake before the trial did the same). Every piece is then wound outward. The
+faces round the cell body are `membrane`, the rest `dendrites` (the two meet open, edge to edge): the body is where a ball 5 µm
+across fits inside the cell (the somata hold 8-11 µm, candidate A's thickest trunk 4), swept out to the wall, plus any bump off it
+that reaches no farther out than it (`surfaceCells.body_faces`). A fixed 12 µm sphere before cut candidate A's soma.
+
+The chain bake fails, before writing anything, unless every synapse of `chain.json` touches its two cells as baked (each
+point inside its cell or within 1 µm of it); the sidecar's `synapsesOut.reached` and the `chain` done mark carry the counts. Blender collapses each part to its
 budget, and the GLB carries float32 POSITION and area-weighted NORMAL, uint32 indices, one untransformed node per part, in µm:
 the format `parseEyeGlb` reads. Its vertices are numbered in the order the faces first use them (`face_ordered`): the welded
 cleanup leaves them sorted by position, which slowed the bench's load-time tone pass.

@@ -9,11 +9,12 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy import ndimage
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bakeGanglionChain import (BODY_RADIUS_UM, MITO_FRAGMENT_UM3, compact, read_ply, surfaced,  # noqa: E402
-                               volume_centroid, without_fragments, wound_outward)
+from bakeGanglionChain import (MITO_FRAGMENT_UM3, compact, components, membrane_solid, read_ply,  # noqa: E402
+                               surfaced, volume_centroid, without_fragments, wound_outward)
 from lib.candidate import run_of, stage_args  # noqa: E402
 from stages.deriveDenseBodies import DENSE_BODIES  # noqa: E402
 from stages.deriveMitochondria import MITOCHONDRIA  # noqa: E402
@@ -21,6 +22,41 @@ from stages.deriveNucleus import ENVELOPE, NUCLEOLUS  # noqa: E402
 from stages.fetchCells import CHAIN  # noqa: E402
 
 SURFACES = 'surfaces/surfaces.npz'
+# The cell body is where a ball this wide fits inside the cell: the two midget somata hold 3.9 and 5.4 µm
+# round the nucleus centre, candidate A's thickest trunk 2 µm 17 µm out (inscribed radii, measured).
+BODY_BALL_RADIUS_UM = 2.5
+# The cell's solid for that test, voxels (twice the wall's): the split needs no finer.
+BODY_VOXEL_UM = 0.3
+
+
+def body_faces(vertices, faces):
+    """Which faces of the cell's surface (µm round the nucleus centre) wrap its body. A fixed 12 µm
+    sphere did before: candidate A's soma reaches 18 µm below its nucleus and drew opaque past it."""
+    solid, origin = membrane_solid(vertices, faces, 'body', BODY_VOXEL_UM)
+    core, _ = ndimage.label(ndimage.distance_transform_edt(solid) * BODY_VOXEL_UM > BODY_BALL_RADIUS_UM)
+    core = core == core[tuple(np.floor(-origin / BODY_VOXEL_UM).astype(int))]
+    # The ball's sweep (opening), one voxel more so the surface, on the solid's rim, falls inside.
+    body = ndimage.distance_transform_edt(~core) * BODY_VOXEL_UM <= BODY_BALL_RADIUS_UM + BODY_VOXEL_UM
+    centres = vertices[faces].mean(1)
+    index = np.floor((centres - origin) / BODY_VOXEL_UM).astype(int)
+    inside = body[index[:, 0], index[:, 1], index[:, 2]]
+    # The body is one piece; bumps and stubs off it that reach no farther out than it are body too.
+    pieces = face_pieces(faces, inside)
+    inside = pieces == np.argmax(np.bincount(pieces[inside]))
+    radius = np.linalg.norm(centres, axis=1)
+    pieces = face_pieces(faces, ~inside)
+    beyond = np.zeros(pieces.max() + 1, bool)
+    np.logical_or.at(beyond, pieces[~inside], radius[~inside] > radius[inside].max())
+    return inside | ~beyond[np.maximum(pieces, 0)]
+
+
+def face_pieces(faces, mask):
+    """The connected piece of each face in `mask` among those faces, -1 elsewhere."""
+    used, local = np.unique(faces[mask], return_inverse=True)
+    local = local.reshape(-1, 3)
+    out = np.full(len(faces), -1)
+    out[mask] = components(len(used), local)[local[:, 0]]
+    return out
 
 
 def surface_cells(run):
@@ -37,10 +73,9 @@ def surface_cells(run):
     shell_v, shell_f = read_ply(run.root / chain['ganglion']['mesh'])
     surface_v, surface_f = surfaced('ganglionCell', shell_v, shell_f, 'membrane')
     surface_v -= centre
-    radius = np.linalg.norm(surface_v[surface_f].mean(1), axis=1)
     surface_f = wound_outward(surface_v, surface_f)
-    parts = {'membrane': compact(surface_v, surface_f[radius <= BODY_RADIUS_UM]),
-             'dendrites': compact(surface_v, surface_f[radius > BODY_RADIUS_UM])}
+    body = body_faces(surface_v, surface_f)
+    parts = {'membrane': compact(surface_v, surface_f[body]), 'dendrites': compact(surface_v, surface_f[~body])}
     parts.update({name: (v - centre, f) for name, (v, f) in organelles.items()})
     for name, role in (('bipolarCell', 'bipolar'), ('conePedicle', 'cone')):
         v, f = surfaced(name, *read_ply(run.root / chain[role]['mesh']))

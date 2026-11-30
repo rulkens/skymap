@@ -20,7 +20,7 @@ import numpy as np
 from scipy import ndimage
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
-from scipy.spatial import ConvexHull
+from scipy.spatial import ConvexHull, cKDTree
 from skimage.measure import marching_cubes
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -38,17 +38,12 @@ GHOST_VOXEL_UM = 0.3
 FAR_GHOST_VOXEL_UM = 0.45
 # Closing seals the segmentation's holes up to about twice this many voxels; small cavities fill.
 CLOSING_VOXELS = 2
-# The raw shell's own specks and cavity linings: pieces under this many vertices are dropped.
-MIN_PIECE_VERTICES = 10000
 # A light smoothing of the solid before its surface is taken, voxels: steps go, the shape stays.
 SMOOTHING_VOXELS = 0.6
 # Mitochondrion pieces under this volume are segmentation fragments and dropped: the pieces' volumes
 # fall off a flat floor of slivers (1e-6 to ~3e-3 µm³, most under one section deep) onto the real
 # population's rise from ~4e-3 (peak ~0.15); a ball this size is 0.16 µm across (2026-11-29 trial).
 MITO_FRAGMENT_UM3 = 0.002
-# Faces within this radius of the nucleus centre are the cell body's membrane, the rest its
-# dendrites and axon (the radius the Blender scene split at).
-BODY_RADIUS_UM = 12.0
 # Triangles per part after decimation: about 470k in all. 400k on the mitochondria (+3.6 MB) left their
 # close-up outlines as polygonal as at 250k: the corners are the cleaned shape's, not the decimation's.
 TARGET_TRIANGLES = {
@@ -121,10 +116,10 @@ def volume_centroid(vertices, faces):
 
 
 def membrane_solid(vertices, faces, name='membrane', voxel_um=VOXEL_UM):
-    """The raw shell's surface marked into voxels, its holes closed and inside filled: a solid."""
-    labels = components(len(vertices), faces)
-    big = np.bincount(labels) >= MIN_PIECE_VERTICES
-    faces = faces[big[labels[faces[:, 0]]]]
+    """The raw shell's surface marked into voxels, its holes closed and inside filled: a solid, kept as
+    its largest piece (that drops the specks; cavity linings fill). No piece of the shell is dropped
+    before: the raw meshes come in unwelded chunks, and a process crossing a chunk corner in small
+    chunk pieces was cut off with them (candidate A lost its whole dendritic tree, 420 µm³)."""
     pad = (CLOSING_VOXELS + 3) * voxel_um
     origin = vertices[faces].reshape(-1, 3).min(0) - pad
     shape = np.ceil((vertices[faces].reshape(-1, 3).max(0) + pad - origin) / voxel_um).astype(int)
@@ -150,7 +145,8 @@ def membrane_solid(vertices, faces, name='membrane', voxel_um=VOXEL_UM):
     sizes[0] = 0
     solid = pieces == np.argmax(sizes) if count > 0 else solid
     print(f'{name}: grid {shape.tolist()}, shell {shell.sum()} voxels, solid {solid.sum() * voxel_um ** 3:.0f} µm³'
-          f' (filled {solid.sum() / max(closed.sum(), 1):.1f}x the closed shell), {count} pieces kept 1')
+          f' (filled {solid.sum() / max(closed.sum(), 1):.1f}x the closed shell), {count} pieces kept 1,'
+          f' {(sizes.sum() - sizes.max()) * voxel_um ** 3:.2f} µm³ dropped')
     return solid, origin
 
 
@@ -299,6 +295,9 @@ GANGLION_NAMES = {'membrane': 'ganglionMembrane', 'dendrites': 'ganglionDendrite
 CHAIN_TARGETS = {'bipolarCell': 60000, 'conePedicle': 12000}
 # The synapse table's units: 10 x 10 x 50 nm.
 SYNAPSE_UM = np.array([0.01, 0.01, 0.05])
+# A synapse point this close to its cell's baked surface still touches it: the points sit at most
+# 0.32 µm off the raw meshes (both candidates), the decimated walls' edges run 0.15-0.35 µm (median).
+SYNAPSE_REACH_UM = 1.0
 # Landmarks resampled on this grid (µm) so the eye-frame fit weighs the chain by volume, not by facets.
 FIT_GRID_UM = 2.0
 # A cone's real fibre, read in slices this thick back from the block's cut toward the pit: a slice
@@ -458,6 +457,31 @@ def synapses_between(chain, pre, post):
     return [incoming[i] for i in sorted(set(outgoing) & set(incoming))]
 
 
+def winding_numbers(vertices, faces, points):
+    """Each point's winding number about the closed surface (1 inside, 0 outside; Van Oosterom & Strackee's
+    solid angle per triangle). The parts that meet edge to edge count as one surface."""
+    out = []
+    for point in points:
+        a, b, c = (vertices[faces[:, k]] - point for k in range(3))
+        la, lb, lc = (np.linalg.norm(x, axis=1) for x in (a, b, c))
+        det = np.einsum('ij,ij->i', a, np.cross(b, c))
+        den = la * lb * lc + np.einsum('ij,ij->i', a, b) * lc + np.einsum('ij,ij->i', a, c) * lb \
+            + np.einsum('ij,ij->i', b, c) * la
+        out.append(np.arctan2(det, den).sum() / (2 * np.pi))
+    return np.array(out)
+
+
+def synapses_reached(pre_part, post_part, sites):
+    """How many synapse sites (pre point, post point; cell µm) touch their own cells as baked: each point
+    inside its cell or within SYNAPSE_REACH_UM of its nearest vertex (an upper bound on the surface's)."""
+    def touches(part, points):
+        vertices, faces = part
+        near = cKDTree(vertices).query(points)[0] <= SYNAPSE_REACH_UM
+        return near | (winding_numbers(vertices, faces, points) > 0.5)
+    pre, post = (np.array([site[k] for site in sites]) for k in (0, 1))
+    return int(np.sum(touches(pre_part, pre) & touches(post_part, post)))
+
+
 def rigid_fit(cell_um, eye_mm):
     """The rotation + translation (scale fixed at 1/1000) taking cell µm onto eye mm, least squares."""
     a, b = cell_um / 1000, eye_mm
@@ -531,6 +555,22 @@ def bake_chain(run):
         labels = components(len(vertices), faces)
         print(f'{name}: {len(faces)} triangles, {len(vertices)} vertices, {labels.max() + 1} pieces,'
               f' volume {signed_volumes(vertices, faces, labels).sum():.1f} µm³')
+
+    to_bipolar = synapses_between(run.cache, ids['cone'], ids['bipolar'])
+    to_ganglion = synapses_between(run.cache, ids['bipolar'], ids['ganglion'])
+    ganglion_wall = (np.concatenate([parts['ganglionMembrane'][0], parts['ganglionDendrites'][0]]),
+                     np.concatenate([parts['ganglionMembrane'][1],
+                                     parts['ganglionDendrites'][1] + len(parts['ganglionMembrane'][0])]))
+    reached = {
+        'coneToBipolar': synapses_reached(parts['conePedicle'], parts['bipolarCell'],
+                                          [(a - centre, b - centre) for a, b in to_bipolar]),
+        'bipolarToGanglion': synapses_reached(parts['bipolarCell'], ganglion_wall,
+                                              [(a - centre, b - centre) for a, b in to_ganglion])}
+    totals = {'coneToBipolar': len(to_bipolar), 'bipolarToGanglion': len(to_ganglion)}
+    print('synapses reached:', ', '.join(f'{pair} {reached[pair]} of {totals[pair]}' for pair in reached))
+    # A cell that lost the part its synapses sit on (a dropped piece, a crop) must not ship looking whole.
+    if reached != totals:
+        raise SystemExit(f'the baked cells do not touch at every synapse: reached {reached} of {totals}')
     out = run.path(CHAIN_GLB)
     write_glb(out, parts, 'bakeGanglionChain.py')
 
@@ -542,8 +582,6 @@ def bake_chain(run):
     eye_from_cell = rigid_fit(samples, oct_.eye_of(cell_to_v2(samples)))
     residual = np.linalg.norm(apply(eye_from_cell, samples) - oct_.eye_of(cell_to_v2(samples)), axis=1) * 1000
 
-    to_bipolar = synapses_between(run.cache, ids['cone'], ids['bipolar'])
-    to_ganglion = synapses_between(run.cache, ids['bipolar'], ids['ganglion'])
     soma_um = {role: np.array(chain_doc[role]['somaUm']) for role in ('ganglion', 'bipolar', 'cone')}
     landmarks = {
         'ganglionNucleusCentre': np.zeros(3),
@@ -595,11 +633,12 @@ def bake_chain(run):
         chain=[
             dict(role='cone', id=ids['cone'], type=chain_doc['cone']['type'], name=chain_doc['cone']['name'],
                  proofreading=chain_doc['cone']['proofreading'], real=cone_real,
-                 synapsesOut={'to': ids['bipolar'], 'count': len(to_bipolar)}),
+                 synapsesOut={'to': ids['bipolar'], 'count': len(to_bipolar), 'reached': reached['coneToBipolar']}),
             dict(role='bipolar', id=ids['bipolar'], type=chain_doc['bipolar']['type'], name=chain_doc['bipolar']['name'],
                  proofreading=chain_doc['bipolar']['proofreading'],
                  synapsesIn={'from': ids['cone'], 'count': len(to_bipolar), 'otherConeInputs': counts['bipolarFromOtherCones']},
-                 synapsesOut={'to': ids['ganglion'], 'count': len(to_ganglion)}),
+                 synapsesOut={'to': ids['ganglion'], 'count': len(to_ganglion),
+                              'reached': reached['bipolarToGanglion']}),
             dict(role='ganglion', id=ids['ganglion'], type=chain_doc['ganglion']['type'], name=chain_doc['ganglion']['name'],
                  proofreading=chain_doc['ganglion']['proofreading'],
                  synapsesIn={'from': ids['bipolar'], 'count': len(to_ganglion),
@@ -630,7 +669,8 @@ def bake_chain(run):
     out.with_suffix('.json').write_text(json.dumps(doc, indent=1, ensure_ascii=False) + '\n')
     print(f'fit residual rms {doc["eyeFromCell"]["residualUm"]["rms"]} µm, max {doc["eyeFromCell"]["residualUm"]["max"]} µm')
     run.finish('chain', dict(bytes=out.stat().st_size, triangles={name: int(len(f)) for name, (_, f) in parts.items()},
-                             residualUm=doc['eyeFromCell']['residualUm'], realFibreUm=cone_numbers['realFibreUm'],
+                             residualUm=doc['eyeFromCell']['residualUm'], synapsesReached=reached,
+                             realFibreUm=cone_numbers['realFibreUm'],
                              somaFartherUm=cone_numbers['somaFartherUm']))
 
 

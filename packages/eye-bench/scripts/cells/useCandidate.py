@@ -19,7 +19,9 @@ CELL_FILES = ('ganglion-chain.glb', 'ganglion-chain.json', 'ganglion-neighbours.
 
 def use_candidate(name):
     cache = CELLS_ROOT / name
-    sources = [cache / 'bake' / f for f in CELL_FILES] + [cache / CHAIN_OUT, cache / BENCH_OUT]
+    # The placement mark goes when any stage before it reruns, so a failed rebake leaves nothing to publish.
+    sources = ([cache / 'bake' / f for f in CELL_FILES]
+               + [cache / CHAIN_OUT, cache / BENCH_OUT, cache / 'done/placement.json'])
     missing = [str(p) for p in sources if not p.exists()]
     if missing:
         raise SystemExit(f'{name} is not fully baked: {missing}')
