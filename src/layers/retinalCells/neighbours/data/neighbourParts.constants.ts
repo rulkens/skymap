@@ -26,4 +26,15 @@ export const NEIGHBOUR_PARTS: readonly NeighbourPart[] = placement.neighbourNode
   node,
   colour: chainColour(COLOUR_PART_OF_TYPE[/(Cones|Bipolars|Ganglions)$/.exec(node)![1]!]!),
   tone: 'piece',
+  far: node.startsWith('far'),
 }));
+
+/** A far ring's ghost colour as a share of its near ring's, on linear rgb, so the crowd thins
+ * outward. A colour only: the ghost's cover is unchanged, so much below 0.3 its rim turns darker
+ * than what it lies over (0.15 shot dark grey outlines, 2026-11-30). */
+export const FAR_NEIGHBOUR_FAINTNESS = 0.3;
+
+/** The colours far ghosts draw in, each given a faint palette slot (createCellRenderer). */
+export const FAR_NEIGHBOUR_COLOURS = [
+  ...new Set(NEIGHBOUR_PARTS.filter((part) => part.far).map((part) => part.colour)),
+];

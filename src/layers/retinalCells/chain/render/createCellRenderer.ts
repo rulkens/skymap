@@ -32,6 +32,10 @@ import { CHROMATIN_MASK_VOXEL_UM } from '../../chromatin/data/chromatinLod.const
 import { CHROMATIN_WALL_COLOUR } from '../../chromatin/data/chromatinLook.constants';
 import { createChromatinRenderer } from '../../chromatin/render/createChromatinRenderer';
 import { buildNucleusMask } from '../../chromatin/utils/buildNucleusMask';
+import {
+  FAR_NEIGHBOUR_COLOURS,
+  FAR_NEIGHBOUR_FAINTNESS,
+} from '../../neighbours/data/neighbourParts.constants';
 import { CELL_PALETTE } from '../data/cellPalette.constant';
 import { CELL_PLACEMENT_BYTES, CLIP_FROM_CELL_FLOATS } from '../data/cellUniforms.constants';
 import { CELL_SURFACE_CODES } from '../data/cellSurfaceCodes.constant';
@@ -46,9 +50,12 @@ const NO_SYNAPSES = new Float32Array(0);
 const UNIFORMS_BINDING = 0;
 const ENV_CUBE_BINDING = 5;
 const ENV_SAMPLER_BINDING = 6;
-// The palette's slots: one per CELL_PALETTE colour, then the chromatin's inner wall (no swatch).
+// The palette's slots: one per CELL_PALETTE colour, the chromatin's inner wall (no swatch), then
+// one per FAR_NEIGHBOUR_COLOURS colour at FAR_NEIGHBOUR_FAINTNESS.
 const PALETTE_IDS = Object.keys(CELL_PALETTE) as CellColourId[];
 const WALL_SLOT = PALETTE_IDS.length;
+const FAINT_SLOT = WALL_SLOT + 1;
+const LAST_SLOT = FAINT_SLOT + FAR_NEIGHBOUR_COLOURS.length - 1;
 const COLOUR_BYTES = 16;
 // k × the fragment + (1 − k) × what is drawn, k the pass's blend constant: the solid envelope's
 // share while the chromatin comes in.
@@ -113,7 +120,7 @@ export function createCellRenderer(
   const stride = device.limits.minUniformBufferOffsetAlignment;
   const paintBuffer = device.createBuffer({
     label: 'cell-paint',
-    size: stride * WALL_SLOT + COLOUR_BYTES,
+    size: stride * LAST_SLOT + COLOUR_BYTES,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
   const paintGroup = device.createBindGroup({
@@ -122,10 +129,11 @@ export function createCellRenderer(
     entries: [{ binding: 0, resource: { buffer: paintBuffer, size: COLOUR_BYTES } }],
   });
   const written: (string | undefined)[] = [];
-  const paint = (slot: number, colour: `#${string}`): void => {
+  const paint = (slot: number, colour: `#${string}`, scale = 1): void => {
     if (written[slot] === colour) return;
     written[slot] = colour;
-    device.queue.writeBuffer(paintBuffer, slot * stride, new Float32Array(hexToLinearRgb(colour)));
+    const linear = hexToLinearRgb(colour).map((channel) => channel * scale);
+    device.queue.writeBuffer(paintBuffer, slot * stride, new Float32Array(linear));
   };
   paint(WALL_SLOT, CHROMATIN_WALL_COLOUR);
   const vertexModule = createShaderModuleWithDevLog(device, vertexCode, 'cell-vertex');
@@ -327,6 +335,9 @@ export function createCellRenderer(
       placementFloats.set(clipFromCell, CLIP_FROM_CELL_FLOATS);
       device.queue.writeBuffer(placementBuffer, 0, placementFloats);
       PALETTE_IDS.forEach((id, slot) => paint(slot, flags.colours[id]));
+      FAR_NEIGHBOUR_COLOURS.forEach((id, k) =>
+        paint(FAINT_SLOT + k, flags.colours[id], FAR_NEIGHBOUR_FAINTNESS),
+      );
       pass.setBindGroup(0, bindGroup);
       const filled = flags.chromatin;
       const shownAt = {
@@ -370,7 +381,9 @@ export function createCellRenderer(
         return (['front', 'back'] as const).map((cullMode) => ({
           mesh,
           pipeline: pipelineFor('ghost', cullMode),
-          slot: slotOf(part.colour),
+          slot: part.far
+            ? FAINT_SLOT + FAR_NEIGHBOUR_COLOURS.indexOf(part.colour)
+            : slotOf(part.colour),
         }));
       });
     },
