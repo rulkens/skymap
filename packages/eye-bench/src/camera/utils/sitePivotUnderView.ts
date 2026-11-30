@@ -13,7 +13,7 @@ import type { SiteFrame } from '../../../@types/camera/SiteFrame';
  * or the tangent plane. The wheel's test for heading into a site, what the app's zoom reads from
  * the pick under the cursor.
  */
-export function siteGroundUnderView(arm: BodyFixedPose, site: SiteFrame): Vec3 | null {
+export function sitePivotUnderView(arm: BodyFixedPose, site: SiteFrame): Vec3 | null {
   const p = site.pointRootM;
   const up = siteEyeFrame(site.upRoot).localUp;
   const eye = bodyFixedEyeM(arm);
@@ -25,7 +25,7 @@ export function siteGroundUnderView(arm: BodyFixedPose, site: SiteFrame): Vec3 |
   const heightM = dot3(rel, up);
   const rho = site.bowlRadiusM;
   // The pivot's own sphere, `depthM` under the bowl round the same centre: inside it the far root
-  // is the ground ahead.
+  // is the one ahead.
   const pivotRho = rho === undefined ? undefined : rho + (site.depthM ?? 0);
   const c =
     pivotRho === undefined ? rel : ([0, 1, 2].map((i) => rel[i]! - pivotRho * up[i]!) as Vec3);

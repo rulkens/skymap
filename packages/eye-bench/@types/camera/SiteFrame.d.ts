@@ -10,7 +10,8 @@ export type SiteFrame = {
   /** The body whose arm hands the camera over; `BodyFixedPose.bodyId` must match it. */
   readonly rootHostId: SceneBodyId;
   readonly pointRootM: Vec3;
-  /** The ground's unit normal at the point, toward the side the camera stands on. */
+  /** The unit normal of the site's surface (the retina's inner surface) at the point, toward the
+   * side the camera stands on. */
   readonly upRoot: Vec3;
   /** The site's size: the engage band and the floors are rated in it. */
   readonly extentM: number;
@@ -25,14 +26,14 @@ export type SiteFrame = {
   /** The hole that way leads through, a disc this far up the normal: from beyond it, only a view
    * through it is aimed at the site. */
   readonly opening?: { readonly rangeM: number; readonly radiusM: number };
-  /** A ground that curves up round the site, as a sphere this radius tangent at its ground point:
+  /** A surface that curves up round the site, as a sphere this radius tangent at its surface point:
    * the camera stays inside it. */
   readonly bowlRadiusM?: number;
-  /** How far under its ground the point lies, up the normal (a point inside the tissue): the floors
-   * and the bowl keep the camera off the ground above it, and a pan slides the point at this depth.
-   * Absent, the point is on its ground. */
+  /** How far under its surface the point lies, up the normal (a point inside the tissue): the floors
+   * and the bowl keep the camera off the surface above it, and a pan slides the point at this depth.
+   * Absent, the point is on its surface. */
   readonly depthM?: number;
-  /** No ground at all: the turntable orbits the whole way round the point, from below and over the
+  /** No surface at all: the turntable orbits the whole way round the point, from below and over the
    * top (the elevation wraps), with no plane floor; toward a release range the funnel still lifts
    * the camera onto the way out, from wherever it is. */
   readonly freeOrbit?: boolean;

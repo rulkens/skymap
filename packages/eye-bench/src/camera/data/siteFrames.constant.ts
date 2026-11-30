@@ -31,13 +31,14 @@ const OUTER_EDGE_DEPTH_M = -dot3(
   EYE_FOVEA_PIT.inward,
 );
 
-/** The pivot, in the ganglion cell's nucleus 0.55 mm temporal of the pit, ~26 µm under the retina's surface. */
+/** The pivot, in the ganglion cell's nucleus 0.55 mm temporal of the pit, ~26 µm under the retina's inner surface. */
 const GANGLION_PIVOT_ROOT_M = [0, 1, 2].map(
   (i) => (EYE_FROM_CELL[i]![3] - EYE_CENTRE_MM[i]!) / MM_PER_M + PIVOT_FROM_NUCLEUS_M[i]!,
 ) as Vec3;
 
-/** The bowl's ground over the nucleus centre (see below); the pivot stands its rise nearer. */
-const BOWL_GROUND_OVER_NUCLEUS_M = 0.135e-3;
+/** How far the nucleus centre lies under the bowl, the sphere standing in for the retina's inner
+ * surface (see below); the pivot stands its rise nearer. */
+const NUCLEUS_UNDER_BOWL_M = 0.135e-3;
 
 /**
  * SITE_FRAMES — the places the site arm can orbit; everything site-specific is in its row. Both
@@ -47,11 +48,11 @@ const BOWL_GROUND_OVER_NUCLEUS_M = 0.135e-3;
  * and the two turntables share one frame: a hand-over between them keeps heading and elevation.
  * The fovea: its 0.3 mm extent arrives 2.8 mm up, the pit 0.55 mm off the centre of the view, and
  * puts the engage band at 12 mm, inside the 13 mm release that leaves the camera on the way in 2 mm
- * behind the lens. The nucleus centre lies 0.135 mm under the bowl's ground: the least depth at which the
- * bowl (the retina ellipsoid's inscribed sphere, its polar semi-axis less the clearance), centred
- * 0.5 mm aside, stays inside the smooth wall (within 2 µm of it 2.3 mm temporal of the pit) — measured
- * at the first chain's place; this chain's nucleus sits 0.05 mm farther out and 40 µm shallower, which
- * only lifts the bowl off the wall, so the depth still holds and is no longer the least. 3 mm
+ * behind the lens. The nucleus centre lies 0.135 mm under the bowl (the retina ellipsoid's inscribed
+ * sphere, its polar semi-axis less the clearance), centred 0.5 mm aside: a safe depth, not the least.
+ * It is the least at offMidget-273476825's nucleus (the bowl within 2 µm of the smooth wall 2.3 mm
+ * temporal of the pit); this chain's sits 0.05 mm farther out and 40 µm shallower, which only lifts
+ * the bowl off the wall. 3 mm
  * of pan spans the macula. The opening is the pupil at rest: its plane (z -4.4) 18.69 mm up the
  * way in, 2 mm in radius.
  * The ganglion cell (the Cells layer's): a free orbit, from below the retina too. A 20 µm extent
@@ -72,7 +73,7 @@ export const SITE_FRAMES: readonly SiteFrame[] = [
     releaseRangeM: 13e-3,
     opening: { rangeM: 18.69e-3, radiusM: 2e-3 },
     bowlRadiusM: (RETINA_SEMI_AXIS_Z_MM - RETINA_CLEARANCE_MM) / MM_PER_M,
-    depthM: BOWL_GROUND_OVER_NUCLEUS_M - dot3(PIVOT_FROM_NUCLEUS_M, EYE_FOVEA_PIT.inward),
+    depthM: NUCLEUS_UNDER_BOWL_M - dot3(PIVOT_FROM_NUCLEUS_M, EYE_FOVEA_PIT.inward),
     panRadiusM: 3e-3,
     outerEdgeDepthM: OUTER_EDGE_DEPTH_M,
   },

@@ -1,6 +1,6 @@
 /**
  * The site turntable's gestures, as the app's `steppedSitePose` with the site as data: a drag
- * orbits at the 1:1 ground rate (a pixel spans `rangeM · fovY / heightPx` of the site's extent,
+ * orbits at the 1:1 rate (a pixel spans `rangeM · fovY / heightPx` of the site's extent,
  * or of the range nearer than it),
  * capped by the flat `ORBIT_MAX_RAD_PER_PX`; a zoom scales the range about the site. A pan drag,
  * on a site with a pan radius, slides the pivot in the screen plane instead (the app's turntable has

@@ -156,7 +156,7 @@ describe('the site arm on the fovea', () => {
           // The pivot at the cone's tip: the camera still never leaves the globe.
           [0, 0, -FOVEA.outerEdgeDepthM!],
           [1e-3, -1e-3, -FOVEA.outerEdgeDepthM!],
-        ] as ([number, number] | undefined)[]) {
+        ] as ([number, number, number] | undefined)[]) {
           const low = clampedSitePose({ ...site(headingDeg, -90, rangeMm), panM }, FOVEA);
           const eyeMm = viewOf(sitePoseToBodyArm(low, FOVEA)).eyeMm;
           expect(clearMm(eyeMm), JSON.stringify(low)).toBeGreaterThanOrEqual(0);
@@ -179,7 +179,7 @@ describe('the site arm on the fovea', () => {
       );
     const panned = pan([100, 50]);
     expect(panned).toMatchObject({ headingRad: pose.headingRad, rangeM: pose.rangeM });
-    // A pixel spans range · fovY / height of ground: the pivot moves against the pointer.
+    // A pixel spans range · fovY / height: the pivot moves against the pointer.
     const mPerPx = (3e-3 * 30 * DEG) / 900;
     const b = sitePoseToBodyArm(pose, FOVEA).basisLocal;
     const p0 = sitePivotOf(FOVEA, pose.panM).pointRootM;
@@ -195,7 +195,7 @@ describe('the site arm on the fovea', () => {
     expect(pan([0, -400], site(150, 10, 3)).panM![2]).toBeCloseTo(-FOVEA.outerEdgeDepthM!, 12);
   });
 
-  it('pans a low view straight along the camera up: a vertical drag is no strafe over the ground', () => {
+  it('pans a low view straight along the camera up: a vertical drag is no strafe over the surface', () => {
     const low = site(150, 10, 3);
     const panned = steppedSitePose(
       low,

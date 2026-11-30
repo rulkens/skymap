@@ -3,12 +3,12 @@
 import { describe, expect, it } from 'vitest';
 import { bodyFixedOfBenchPose } from '../../../../src/camera/utils/bodyFixedOfBenchPose';
 import { siteFrameOf } from '../../../../src/camera/utils/siteFrameOf';
-import { siteGroundUnderView } from '../../../../src/camera/utils/siteGroundUnderView';
+import { sitePivotUnderView } from '../../../../src/camera/utils/sitePivotUnderView';
 
 const FOVEA = siteFrameOf('fovea');
 /** The orbit round a target (mm from the eye centre), from `distMm`. */
-const ground = (yawDeg: number, pitchDeg: number, distMm: number, panMm = [0, 0, 0]) =>
-  siteGroundUnderView(
+const pivotUnder = (yawDeg: number, pitchDeg: number, distMm: number, panMm = [0, 0, 0]) =>
+  sitePivotUnderView(
     bodyFixedOfBenchPose({
       yawDeg,
       pitchDeg,
@@ -19,28 +19,28 @@ const ground = (yawDeg: number, pitchDeg: number, distMm: number, panMm = [0, 0,
     FOVEA,
   );
 
-describe('siteGroundUnderView on the fovea', () => {
+describe('sitePivotUnderView on the fovea', () => {
   it('finds the pit under the default view, and the retina beside it under a slanted one', () => {
     // On the optical axis, at the depth of the pivot 0.55 mm aside: its sphere's sag there is 15 µm.
-    const pit = ground(0, 0, 60)!;
+    const pit = pivotUnder(0, 0, 60)!;
     expect(pit[0]).toBe(0);
     expect(pit[1]).toBe(0);
     expect((pit[2] - FOVEA.pointRootM[2]) * 1e6).toBeCloseTo(15.35, 1);
-    const beside = ground(8, 0, 60)!;
+    const beside = pivotUnder(8, 0, 60)!;
     expect(beside[0] * 1000).toBeCloseTo(-10.75 * Math.tan((8 * Math.PI) / 180), 0);
   });
 
   it('is not aimed past the pupil’s edge, from the side, from behind, or at the iris', () => {
-    expect(ground(16, 0, 60)).toBeNull();
-    expect(ground(90, 0, 40)).toBeNull();
-    expect(ground(180, 0, 40)).toBeNull();
-    expect(ground(0, 0, 30, [4, 0, 8])).toBeNull();
+    expect(pivotUnder(16, 0, 60)).toBeNull();
+    expect(pivotUnder(90, 0, 40)).toBeNull();
+    expect(pivotUnder(180, 0, 40)).toBeNull();
+    expect(pivotUnder(0, 0, 30, [4, 0, 8])).toBeNull();
     // Beside the globe, looking at the pit through the sclera.
-    expect(ground(80, 0, 14, [0, 0, -10.75])).toBeNull();
+    expect(pivotUnder(80, 0, 14, [0, 0, -10.75])).toBeNull();
   });
 
   it('is aimed from inside the eye: behind the lens, and in the vitreous off the axis', () => {
-    expect(ground(0, 0, 15, [0, 0, -10.75])).not.toBeNull();
-    expect(ground(30, 10, 6, [0.5, 0, -10.7])).not.toBeNull();
+    expect(pivotUnder(0, 0, 15, [0, 0, -10.75])).not.toBeNull();
+    expect(pivotUnder(30, 10, 6, [0.5, 0, -10.7])).not.toBeNull();
   });
 });

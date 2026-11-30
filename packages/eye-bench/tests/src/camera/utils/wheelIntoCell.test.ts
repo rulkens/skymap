@@ -62,7 +62,7 @@ describe('the cell rung', () => {
     }
   });
 
-  it('has no ground: a camera below the cell or past the top stays where it is', () => {
+  it('has no surface: a camera below the cell or past the top stays where it is', () => {
     for (const elevationDeg of [-60, -90, 135, 180]) {
       const pose = {
         siteId: CELL.id,

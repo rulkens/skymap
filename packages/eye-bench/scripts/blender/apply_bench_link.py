@@ -29,9 +29,9 @@ BENCH_DIST_MIN_MM = 0.02
 BENCH_DIST_MAX_MM = 300
 BENCH_PITCH_LIMIT_DEG = 89
 BENCH_PAN_LIMIT_MM = 30
-# src/camera/data/siteFrames.constant.ts: each site's point (eye frame, mm) and its ground's
+# src/camera/data/siteFrames.constant.ts: each site's point (eye frame, mm) and its surface's
 # up, north and east as siteEyeFrame derives them (the fovea's up is the body pole: north is +y).
-# The fovea's turntable pivots in the ganglion cell's nucleus, 0.5 mm temporal of the pit, a
+# The fovea's turntable pivots in the ganglion cell's nucleus, 0.55 mm temporal of the pit, a
 # fifth of the way in from its top, clear of mitochondria (GANGLION_PIVOT_CELL_UM).
 # The ganglion pivot in the eye, mm: the cell pipeline writes it with the pivot (writePlacement.py).
 FOVEA_POINT_MM = tuple(json.loads((Path(__file__).resolve().parents[2] / 'src/camera/data/benchPlacement.json')

@@ -1,6 +1,6 @@
 /**
  * The body arm's wheel. Free, it scales the distance to the orbit target. Aimed at a site (the view
- * axis lands at its depth, `siteGroundUnderView`), it scales the range to that point instead: what
+ * axis lands at its depth, `sitePivotUnderView`), it scales the range to that point instead: what
  * is looked at, so the rate is the turntable's and a wheel in and out of the site is one path. On
  * the way in the aim is eased onto the site's way in, there at its release range; on the way out,
  * onto the home view's aim (the view the bench opens on), there at its range. Both shrink the
@@ -24,7 +24,7 @@ import { BENCH_DIST_MIN_MM } from '../../data/eyeBench.constants';
 import type { SiteFrame } from '../../../@types/camera/SiteFrame';
 import { benchPoseAboutCentre } from './benchPoseAboutCentre';
 import { bodyFixedOfBenchPose } from './bodyFixedOfBenchPose';
-import { siteGroundUnderView } from './siteGroundUnderView';
+import { sitePivotUnderView } from './sitePivotUnderView';
 
 const DEG = Math.PI / 180;
 
@@ -36,10 +36,10 @@ export function zoomedBenchPose(
 ): BenchPose {
   const arm = bodyFixedOfBenchPose(pose);
   for (const site of sites) {
-    const ground = siteGroundUnderView(arm, site);
-    if (ground === null) continue;
+    const aimed = sitePivotUnderView(arm, site);
+    if (aimed === null) continue;
     const eye = bodyFixedEyeM(arm);
-    const rel: Vec3 = [eye[0] - ground[0], eye[1] - ground[1], eye[2] - ground[2]];
+    const rel: Vec3 = [eye[0] - aimed[0], eye[1] - aimed[1], eye[2] - aimed[2]];
     const rangeM = Math.hypot(rel[0], rel[1], rel[2]);
     const zoomedM = rangeM * spentZoomFactor(factor);
     const from: Vec3 = [rel[0] / rangeM, rel[1] / rangeM, rel[2] / rangeM];
@@ -54,12 +54,12 @@ export function zoomedBenchPose(
       goal = { point: site.pointRootM, dir: siteEyeFrame(site.upRoot).localUp, share };
     } else if (releaseM !== undefined && zoomedM > rangeM) {
       const homeArm = bodyFixedOfBenchPose(home);
-      const homeGround = siteGroundUnderView(homeArm, site);
+      const homeAimed = sitePivotUnderView(homeArm, site);
       const homeEye = bodyFixedEyeM(homeArm);
-      const out = homeGround && ([0, 1, 2].map((i) => homeEye[i]! - homeGround[i]!) as Vec3);
+      const out = homeAimed && ([0, 1, 2].map((i) => homeEye[i]! - homeAimed[i]!) as Vec3);
       const homeM = out ? Math.hypot(out[0], out[1], out[2]) : 0;
-      if (homeGround && out && rangeM < homeM) {
-        goal = { point: homeGround, dir: normalize3(out), share: spent(homeM) };
+      if (homeAimed && out && rangeM < homeM) {
+        goal = { point: homeAimed, dir: normalize3(out), share: spent(homeM) };
       }
     }
     let eased = 0;
@@ -69,7 +69,7 @@ export function zoomedBenchPose(
       const p = goal.point;
       const offRad =
         Math.acos(Math.min(1, dot3(from, goal.dir))) +
-        Math.hypot(ground[0] - p[0], ground[1] - p[1], ground[2] - p[2]) / zoomedM;
+        Math.hypot(aimed[0] - p[0], aimed[1] - p[1], aimed[2] - p[2]) / zoomedM;
       const funnelRadPerEfold =
         Math.PI /
         2 /
@@ -79,7 +79,7 @@ export function zoomedBenchPose(
         (funnelRadPerEfold * Math.abs(Math.log(rangeM / zoomedM))) / offRad,
       );
     }
-    const pivot = goal === null ? ground : lerpVec3(ground, goal.point, eased);
+    const pivot = goal === null ? aimed : lerpVec3(aimed, goal.point, eased);
     const dir = goal === null ? from : normalize3(lerpVec3(from, goal.dir, eased));
     return benchPoseAboutCentre({
       yawDeg: Math.atan2(dir[0], dir[2]) / DEG,

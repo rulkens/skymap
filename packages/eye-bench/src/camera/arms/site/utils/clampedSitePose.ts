@@ -7,7 +7,7 @@
  * tilt off the zenith and pan shrink to zero there. A wheel back in loosens them and moves
  * nothing. The heading is never touched: the body arm takes any roll over. Unlike the app's
  * ceiling the zenith itself is allowed, since the heading there is read from the basis. A free
- * orbit has no ground: its elevation wraps, and its funnel caps the tilt either way round.
+ * orbit has no surface: its elevation wraps, and its funnel caps the tilt either way round.
  */
 
 import { SITE_CAMERA_ARM } from '../../../../../../../src/services/engine/camera/arms/site/data/siteCameraArm';

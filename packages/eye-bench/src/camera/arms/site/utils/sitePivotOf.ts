@@ -1,9 +1,9 @@
 /**
- * Where a pan has carried the turntable's pivot: east and north along the site's ground, as a turn of the whole
- * site frame about the bowl's centre, so the bowl stays tangent at the ground over the pivot (the
- * pivot `depthM` under it, `s` its arc at that depth) and every floor holds there unchanged; on flat
- * ground (no bowl) the turn's limit, a slide; the third pan component then lifts the pivot along
- * the turned up, off the ground, and turns nothing. The ENU turns WITH the point,
+ * Where a pan has carried the turntable's pivot: east and north along the site's surface, as a turn of the whole
+ * site frame about the bowl's centre, so the bowl stays tangent at the surface over the pivot (the
+ * pivot `depthM` under it, `s` its arc at that depth) and every floor holds there unchanged; on a flat
+ * surface (no bowl) the turn's limit, a slide; the third pan component then lifts the pivot along
+ * the turned up, off the surface, and turns nothing. The ENU turns WITH the point,
  * never re-derived from the new normal: at a polar site (the fovea's +z) that is degenerate.
  */
 
