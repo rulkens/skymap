@@ -77,7 +77,7 @@ function sightLineClearUm(positions: Float32Array, d: Vec3): number {
 }
 
 it.skipIf(!existsSync(GLB))(
-  'sits a fifth of the way in from the envelope, clear of the nucleolus and of every organelle on the way in',
+  'sits a fifth of the way in from the envelope, clear of the nucleolus and of every organelle on the way in (skipped: public/data/eye/cells/ is not in this checkout)',
   () => {
     const bytes = readFileSync(GLB);
     const parts = parseCellGlb(

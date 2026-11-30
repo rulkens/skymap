@@ -16,9 +16,14 @@ const LANDMARKS = [
   'coneOuterSegmentTipModelled',
 ];
 
-it.skipIf(!existsSync(SIDECAR))('runs through ganglion-chain.json’s landmarks', () => {
-  const sidecar = JSON.parse(readFileSync(SIDECAR, 'utf-8')) as {
-    landmarks: Record<string, { cellUm: number[] }>;
-  };
-  expect(CHAIN_PATH_UM.slice(1)).toEqual(LANDMARKS.map((name) => sidecar.landmarks[name]!.cellUm));
-});
+it.skipIf(!existsSync(SIDECAR))(
+  'runs through ganglion-chain.json’s landmarks (skipped: public/data/eye/cells/ is not in this checkout)',
+  () => {
+    const sidecar = JSON.parse(readFileSync(SIDECAR, 'utf-8')) as {
+      landmarks: Record<string, { cellUm: number[] }>;
+    };
+    expect(CHAIN_PATH_UM.slice(1)).toEqual(
+      LANDMARKS.map((name) => sidecar.landmarks[name]!.cellUm),
+    );
+  },
+);

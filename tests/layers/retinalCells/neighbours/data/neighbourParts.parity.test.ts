@@ -11,11 +11,19 @@ const NEIGHBOURS = join(CELLS, 'ganglion-neighbours.json');
 const CHAIN = join(CELLS, 'ganglion-chain.json');
 const read = (path: string) => JSON.parse(readFileSync(path, 'utf-8')) as Record<string, unknown>;
 
-it.skipIf(!existsSync(NEIGHBOURS))('names the parts ganglion-neighbours.json lists', () => {
-  const parts = read(NEIGHBOURS).parts as { name: string }[];
-  expect(NEIGHBOUR_PARTS.map((part) => part.node)).toEqual(parts.map((part) => part.name));
-});
+const SKIPPED = '(skipped: public/data/eye/cells/ is not in this checkout)';
 
-it.skipIf(!existsSync(NEIGHBOURS) || !existsSync(CHAIN))('shares the chain’s origin', () => {
-  expect(read(NEIGHBOURS).originVolumeUm).toEqual(read(CHAIN).ganglionNucleusCentreVolumeUm);
-});
+it.skipIf(!existsSync(NEIGHBOURS))(
+  `names the parts ganglion-neighbours.json lists ${SKIPPED}`,
+  () => {
+    const parts = read(NEIGHBOURS).parts as { name: string }[];
+    expect(NEIGHBOUR_PARTS.map((part) => part.node)).toEqual(parts.map((part) => part.name));
+  },
+);
+
+it.skipIf(!existsSync(NEIGHBOURS) || !existsSync(CHAIN))(
+  `shares the chain’s origin ${SKIPPED}`,
+  () => {
+    expect(read(NEIGHBOURS).originVolumeUm).toEqual(read(CHAIN).ganglionNucleusCentreVolumeUm);
+  },
+);
