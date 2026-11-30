@@ -12,7 +12,10 @@ import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { NucleusMask } from '../../../../../src/layers/retinalCells/chromatin/@types/NucleusMask';
 import { EYE_FROM_CELL } from '../../../../../src/layers/retinalCells/chain/data/eyeFromCell.constant';
 import { affineColumnMajor } from '../../../../../src/layers/retinalCells/chain/utils/affineColumnMajor';
-import { CLIP_FROM_TILE_FLOATS } from '../../../../../src/layers/retinalCells/chromatin/data/chromatinUniforms.constants';
+import {
+  CHROMATIN_TILE_BYTES,
+  CLIP_FROM_TILE_FLOATS,
+} from '../../../../../src/layers/retinalCells/chromatin/data/chromatinUniforms.constants';
 import { properCubeRotations } from '../../../../../src/layers/retinalCells/chromatin/utils/properCubeRotations';
 import { writeChromatinTile } from '../../../../../src/layers/retinalCells/chromatin/utils/writeChromatinTile';
 
@@ -69,8 +72,8 @@ it('places beads 0.4 µm from the camera in the eye within a hundredth of a nm',
     const clipFromCell64 = mat4d.multiply(viewProj, eyeFromCell);
     // The cell's clip matrix the renderer gets: folded camera-relative in f64, rounded once.
     const clipFromCell = Float32Array.from(clipFromCell64);
-    const tile = new Float32Array(52);
-    writeChromatinTile(tile, 0, clipFromCell, eyeFromCell, MASK, CENTRE, TURN, CENTRE, 0);
+    const tile = new Float32Array(CHROMATIN_TILE_BYTES / 4);
+    writeChromatinTile(tile, 0, clipFromCell, eyeFromCell, MASK, CENTRE, TURN, CENTRE, [0]);
     const clipFromTile = tile.subarray(CLIP_FROM_TILE_FLOATS, CLIP_FROM_TILE_FLOATS + 16);
     const truth = clipF64(clipFromCell64, cellOfBead);
     tileWorst = Math.max(tileWorst, offsetNm(clipF32(clipFromTile, local), truth, rangeMm));

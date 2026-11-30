@@ -46,20 +46,19 @@ fn litNormal(tile: u32, normalNm: vec3<f32>) -> vec3<f32> {
 
 // How much of an item's own look the haze leaves (1 clear, 0 the wall). The haze stands for the
 // chromatin behind the drawn items, so it runs over the sight line's depth in chromatin, its empty
-// stretch (the tile's cameraNm.w) left out: seen from outside, the nucleus's skin stays crisp. It is
-// rescaled to reach the wall exactly at the seen depth, where the vertex stage drops items.
-fn clearAt(tile: u32, positionNm: vec3<f32>) -> f32 {
-  let camera = tiles[tile].cameraNm;
-  let depth = max(length(camera.xyz - positionNm) - camera.w, 0.0);
+// stretch `emptyNm` (vertex.wesl `emptyAt`) left out: seen from outside, the nucleus's skin stays
+// crisp. It is rescaled to reach the wall exactly at the seen depth, where the vertex stage drops items.
+fn clearAt(tile: u32, positionNm: vec3<f32>, emptyNm: f32) -> f32 {
+  let depth = max(length(tiles[tile].cameraNm - positionNm) - emptyNm, 0.0);
   let last = exp(-SEEN_DEPTH_NM / FOG_LENGTH_NM);
   return saturate((exp(-depth / FOG_LENGTH_NM) - last) / (1.0 - last));
 }
 
 // The haze turns the item into the wall as the wall itself is lit (its albedo, facing the camera,
 // none of the neighbours' shade), so a far item fades into the wall behind it, not onto a flat colour.
-fn chromatinRadiance(tile: u32, positionNm: vec3<f32>, normal: vec3<f32>, albedo: vec3<f32>, light: f32) -> vec4<f32> {
-  let point = litPoint(tile, positionNm);
-  let clear = clearAt(tile, positionNm);
+fn chromatinRadiance(tile: u32, positionNm: vec4<f32>, normal: vec3<f32>, albedo: vec3<f32>, light: f32) -> vec4<f32> {
+  let point = litPoint(tile, positionNm.xyz);
+  let clear = clearAt(tile, positionNm.xyz, positionNm.w);
   let view = normalize(point - eye.cameraPosMm);
   let facing = normalize(mix(-view, select(normal, -normal, dot(normal, view) > 0.0), clear));
   let tint = mix(vec3<f32>(WALL_R, WALL_G, WALL_B), albedo, clear);
@@ -73,12 +72,13 @@ fn chromatinRadiance(tile: u32, positionNm: vec3<f32>, normal: vec3<f32>, albedo
 const FAR_DNA_SHARE: f32 = 0.35;
 
 // A hit in an item's frame (nm round its centre) shaded under the eye's light, darkened by the
-// light its neighbours leave it (vertex.wesl's tileKind).
-fn shadeBead(tileKind: u32, centreNm: vec3<f32>, rotation: vec4<f32>, local: vec3<f32>, localNormal: vec3<f32>, albedo: vec3<f32>) -> vec4<f32> {
+// light its neighbours leave it (vertex.wesl's tileKind); `centreNm.w` its empty stretch.
+fn shadeBead(tileKind: u32, centreNm: vec4<f32>, rotation: vec4<f32>, local: vec3<f32>, localNormal: vec3<f32>, albedo: vec3<f32>) -> vec4<f32> {
   let tile = tileKind & 0xffffu;
   let light = f32(tileKind >> 24u) / 255.0;
   let normal = litNormal(tile, rotateByQuat(rotation, localNormal));
-  return chromatinRadiance(tile, centreNm + rotateByQuat(rotation, local), normal, albedo, light);
+  let hit = centreNm.xyz + rotateByQuat(rotation, local);
+  return chromatinRadiance(tile, vec4<f32>(hit, centreNm.w), normal, albedo, light);
 }
 
 // Every item as an ellipsoid; a nucleosome with its wrap painted on, fading to the far colour.

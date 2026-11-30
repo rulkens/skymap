@@ -1,11 +1,12 @@
 // retinalCells/chromatin/nucleosome.wesl — a near nucleosome as one mesh made from the vertex index:
-// its incoming linker DNA, its wrap (the 147 bp on the histone core) and the core, a squat disc
-// (PDB 1KX5, Davey 2002). The DNA is one tube along one curve: the generator's own Hermite linker
-// (scripts/chromatin/growChain.py) from the previous nucleosome's exit to this one's entry, then the
-// superhelix fitted by scripts/chromatin/fitSuperhelix.py (radius 4.22 nm, 1.81 turns clockwise from −0.579 rad, Luger's 2.39 nm
-// a turn, flattening to ±1.65 nm), bending over its last 8 % at each end onto the DNA ends the
-// generator used (frame.entryNm…). A joint ring is made by one function from the same item words in
-// both nucleosomes' instances, so neighbours meet exactly. Topology mirrors nucleosomeMesh.constants.ts.
+// its incoming linker DNA, its wrap (the 147 bp on the histone core), the core, a squat disc (PDB
+// 1KX5, Davey 2002), and a round cap on each wrap end. The DNA is one tube along one curve: the
+// generator's Hermite linker (scripts/chromatin/growChain.py) from the previous nucleosome's exit to
+// this one's entry, then the superhelix of scripts/chromatin/fitSuperhelix.py (radius 4.22 nm, 1.81
+// turns clockwise from −0.579 rad, 2.39 nm a turn, flattening to ±1.65 nm), bending over its last
+// 8 % at each end onto the generator's DNA ends (frame.entryNm…). A joint ring is made by one function
+// from the same item words in both nucleosomes' instances, so neighbours meet exactly. Topology
+// mirrors nucleosomeMesh.constants.ts.
 
 import package::retinalCells::chromatin::io::frame;
 import package::retinalCells::chromatin::item::rotateByQuat;
@@ -15,6 +16,10 @@ const WRAP_RINGS: u32 = 37u;
 const TUBE_SIDES: u32 = 8u;
 const CORE_RINGS: u32 = 8u;
 const CORE_SIDES: u32 = 12u;
+// A cap's ring at 45° and its pole. Squat, so where the next nucleosome's linker does go on, the cap
+// stays inside that tube: the linker bends off the cap's axis by under ~0.05 nm within its height.
+const CAP_HEIGHT_NM: f32 = 0.5;
+const CAP_COS: f32 = 0.7071068;
 const HELIX_RADIUS_NM: f32 = 4.22;
 const HELIX_START_RAD: f32 = -0.579;
 const HELIX_TURNS: f32 = 1.814;
@@ -116,6 +121,19 @@ fn tubeVertex(centre: CurvePoint, up: vec3<f32>, side: u32) -> NucleosomeVertex 
 fn wrapVertex(centreNm: vec3<f32>, rotation: vec4<f32>, ring: u32, side: u32) -> NucleosomeVertex {
   let local = tubeVertex(wrapPoint(f32(ring) / f32(WRAP_RINGS - 1u)), vec3<f32>(0.0, 0.0, 1.0), side);
   return NucleosomeVertex(centreNm + rotateByQuat(rotation, local.position), rotateByQuat(rotation, local.normal), 1.0);
+}
+
+// A vertex of the cap on the wrap's entry (`end` 0) or exit (1): its ring under side TUBE_SIDES, then
+// the pole; half an ellipsoid on the end ring (the same spokes), CAP_HEIGHT_NM on along the run.
+fn capVertex(centreNm: vec3<f32>, rotation: vec4<f32>, end: u32, index: u32) -> NucleosomeVertex {
+  let curve = wrapPoint(f32(end));
+  let onward = normalize(curve.direction) * select(-1.0, 1.0, end == 1u);
+  let spoke = tubeVertex(curve, vec3<f32>(0.0, 0.0, 1.0), index % TUBE_SIDES).normal * CAP_COS;
+  let atPole = index == TUBE_SIDES;
+  let position = curve.position +
+    select(DNA_RADIUS_NM * spoke + CAP_HEIGHT_NM * CAP_COS * onward, CAP_HEIGHT_NM * onward, atPole);
+  let normal = select(normalize(spoke / DNA_RADIUS_NM + CAP_COS / CAP_HEIGHT_NM * onward), onward, atPole);
+  return NucleosomeVertex(centreNm + rotateByQuat(rotation, position), rotateByQuat(rotation, normal), 1.0);
 }
 
 // The side-0 direction of a ring at a DNA end: the nucleosome's axis across the run.

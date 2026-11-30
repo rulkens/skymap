@@ -18,6 +18,7 @@ import {
   CHROMATIN_WHOLE_TILE_ZERO,
 } from '../data/chromatinLod.constants';
 import { chromatinDepthTo } from './chromatinDepthTo';
+import { emptyAtTileCorners } from './emptyAtTileCorners';
 
 const NM_PER_UM = 1000;
 
@@ -75,7 +76,7 @@ export function planChromatinDraw(
 ): ChromatinPlan {
   const { chunkItems, chunkCount, chunks } = cube;
   const tileOfSlot: number[] = [];
-  const emptyUmOfSlot: number[] = [];
+  const emptyUmOfSlot: number[][] = [];
   const nearEntries: number[] = [];
   const chunkBuckets = new Map<number, number[]>();
   const tileBuckets = new Map<number, number[]>();
@@ -114,8 +115,12 @@ export function planChromatinDraw(
     const depth = chromatinDepthTo(mask, camera, nearestPoint, cut);
     if (depth > CHROMATIN_SEEN_DEPTH_UM) continue;
     const near = nearOf[t]!;
-    // A chunk's depth, taking the sight line's empty stretch as lying before the tile.
-    const empty = near - depth;
+    const turn = turns[tiles.turns[t]!]!;
+    const centre = tileLo.map((v) => v + 0.5 * CHROMATIN_TILE_UM) as Vec3;
+    const corners = emptyAtTileCorners(mask, camera, cut, centre, turn, CHROMATIN_TILE_UM);
+    // A chunk's depth with the most empty stretch any item of the tile is given (the shader
+    // interpolates the corners), so no chunk the shader keeps is culled.
+    const empty = Math.max(...corners);
     const share = keptShare(near);
     const slot = tileOfSlot.length;
     if (near >= CHROMATIN_CHUNK_CULL_UM) {
@@ -136,12 +141,10 @@ export function planChromatinDraw(
         level = Math.ceil(Math.log2(kept / chunkCount));
       }
       tileOfSlot.push(t);
-      emptyUmOfSlot.push(empty);
+      emptyUmOfSlot.push(corners);
       push(tileBuckets, level, slot);
       continue;
     }
-    const turn = turns[tiles.turns[t]!]!;
-    const centre = tileLo.map((v) => v + 0.5 * CHROMATIN_TILE_UM);
     // A cube turn maps a box to a box: each cell axis reads one chunk axis, maybe flipped.
     for (let row = 0; row < 3; row++) {
       rowAxis[row] = turn[3 * row]! !== 0 ? 0 : turn[3 * row + 1]! !== 0 ? 1 : 2;
@@ -171,7 +174,7 @@ export function planChromatinDraw(
     }
     if (used) {
       tileOfSlot.push(t);
-      emptyUmOfSlot.push(empty);
+      emptyUmOfSlot.push(corners);
     }
   }
 

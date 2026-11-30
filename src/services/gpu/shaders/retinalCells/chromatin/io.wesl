@@ -28,7 +28,10 @@ struct ChromatinTile {
   // Into the eye's mm, the frame its light and cut are in.
   eyeFromTile: mat4x4<f32>,
   maskFromTile: mat4x4<f32>,
-  cameraNm: vec4<f32>,
+  cameraNm: vec3<f32>,
+  // How much of the sight line to each corner holds no chromatin, nm (emptyAtTileCorners): x
+  // fastest, then y; z 0 in the first vec4, 1 in the second.
+  emptyNm: array<vec4<f32>, 2>,
 };
 
 // An item as an ellipsoid on a camera-facing square through its centre: the ray from the camera in
@@ -37,7 +40,8 @@ struct ChromatinBeadOut {
   @builtin(position) clip: vec4<f32>,
   @location(0) origin: vec3<f32>,
   @location(1) direction: vec3<f32>,
-  @location(2) @interpolate(flat) centreNm: vec3<f32>,
+  // The centre, nm, and in w the empty stretch of its sight line (vertex.wesl `emptyAt`).
+  @location(2) @interpolate(flat) centreNm: vec4<f32>,
   @location(3) @interpolate(flat) rotation: vec4<f32>,
   // Half extents as drawn, nm; w is the look (nucleosome.wesl's `NucleosomeLook`): below 1 the
   // share of the way from the traced shape to the ellipsoid, from 1 to 2 how far the painted wrap
@@ -47,10 +51,11 @@ struct ChromatinBeadOut {
   @location(5) @interpolate(flat) tileKind: u32,
 };
 
-// A near nucleosome as its mesh (nucleosome.wesl), in the tile's nm.
+// A near nucleosome as its mesh (nucleosome.wesl), in the tile's nm; w as a bead's centreNm.w, at
+// its centre.
 struct ChromatinNucleosomeOut {
   @builtin(position) clip: vec4<f32>,
-  @location(0) positionNm: vec3<f32>,
+  @location(0) positionNm: vec4<f32>,
   @location(1) normalNm: vec3<f32>,
   // 1 on the DNA, 0 on the protein.
   @location(2) dna: f32,
@@ -58,10 +63,10 @@ struct ChromatinNucleosomeOut {
   @location(3) @interpolate(flat) tileKind: u32,
 };
 
-// A linker as a camera-facing ribbon 2 nm wide, shaded as the tube it stands for.
+// A linker as a camera-facing ribbon 2 nm wide, shaded as the tube it stands for; w as a mesh's.
 struct ChromatinLinkerOut {
   @builtin(position) clip: vec4<f32>,
-  @location(0) positionNm: vec3<f32>,
+  @location(0) positionNm: vec4<f32>,
   @location(1) across: f32,
   @location(2) @interpolate(flat) side: vec3<f32>,
   @location(3) @interpolate(flat) facing: vec3<f32>,

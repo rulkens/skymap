@@ -17,12 +17,14 @@ import package::retinalCells::chromatin::item::itemNearFraction;
 import package::retinalCells::chromatin::io::ChromatinNucleosomeOut;
 import package::retinalCells::chromatin::item::CORNERS;
 import package::retinalCells::chromatin::item::ChromatinItem;
+import package::retinalCells::chromatin::nucleosome::CORE_RINGS;
 import package::retinalCells::chromatin::nucleosome::CORE_SIDES;
 import package::retinalCells::chromatin::nucleosome::LINKER_RINGS;
 import package::retinalCells::chromatin::nucleosome::NUCLEOSOME_REACH_NM;
 import package::retinalCells::chromatin::nucleosome::NucleosomeVertex;
 import package::retinalCells::chromatin::nucleosome::TUBE_SIDES;
 import package::retinalCells::chromatin::nucleosome::WRAP_RINGS;
+import package::retinalCells::chromatin::nucleosome::capVertex;
 import package::retinalCells::chromatin::nucleosome::coreVertex;
 import package::retinalCells::chromatin::nucleosome::linkerVertex;
 import package::retinalCells::chromatin::nucleosome::wrapVertex;
@@ -48,6 +50,8 @@ const LINKER_RADIUS_NM: f32 = 1.0;
 // Linker DNA goes once its nucleosome's bead is this far rounded to its far shape: 1.4 µm off, where
 // the haze leaves ~1 % of it (fragment.wesl `clearAt`) [A].
 const LINKER_LAST_ROUNDING: f32 = 0.5;
+// A tile's side, nm (CHROMATIN_TILE_UM); items sit round its centre.
+const TILE_NM: f32 = 1000.0;
 // Full size up to f32 rounding (item.wesl's window ends a hair past rank 63's offset).
 const FULL_COVER: f32 = 0.99;
 const DROPPED = vec4<f32>(0.0, 0.0, 2.0, 1.0);
@@ -72,10 +76,20 @@ fn kept(tile: u32, centre: vec3<f32>) -> bool {
   return inside && dot(eye.clipPlane.xyz, point) <= eye.clipPlane.w;
 }
 
-// Whether an item lies within the seen depth of chromatin (its sight line less the tile's empty
-// stretch, planChromatinDraw); the haze has reached the wall colour there (fragment.wesl `fogged`).
-fn seenAt(tile: u32, distance: f32) -> bool {
-  return distance - tiles[tile].cameraNm.w < frame.seenDepthNm;
+// The empty stretch of the sight line to a point of the tile, nm: its corners' (io.wesl `emptyNm`)
+// trilinear at the point. Neighbouring tiles share their corners' values, so it has no step at a
+// tile face, where a value per tile left a seam in the haze.
+fn emptyAt(tile: u32, centre: vec3<f32>) -> f32 {
+  let along = saturate(centre / TILE_NM + 0.5);
+  let face = mix(tiles[tile].emptyNm[0], tiles[tile].emptyNm[1], along.z);
+  let edge = mix(face.xz, face.yw, along.x);
+  return mix(edge.x, edge.y, along.y);
+}
+
+// Whether an item lies within the seen depth of chromatin (its sight line less its empty stretch);
+// the haze has reached the wall colour there (fragment.wesl `clearAt`).
+fn seenAt(distance: f32, empty: f32) -> bool {
+  return distance - empty < frame.seenDepthNm;
 }
 
 fn farKeepAt(tile: u32, centre: vec3<f32>) -> f32 {
@@ -101,6 +115,8 @@ struct PlacedItem {
   // 0 for a nucleosome near enough for its mesh; from 1 to 2 how far its painted wrap has faded
   // (fragment.wesl); 2 for a machine.
   detail: f32,
+  // `emptyAt` its centre, nm.
+  empty: f32,
   // The tile slot, the kind and the light its neighbours leave it (ChromatinBeadOut.tileKind).
   tileKind: u32,
 };
@@ -113,12 +129,14 @@ fn placeItem(item: ChromatinItem) -> PlacedItem {
   }
   let centre = itemCentre(item.index);
   let camera = tiles[item.tile].cameraNm;
-  let distance = length(camera.xyz - centre);
+  let distance = length(camera - centre);
   let level = chromatinLevel(distance, item.chunk, item.rank, farKeepAt(item.tile, centre));
   let cover = level.cover;
-  if (cover <= 0.0 || !seenAt(item.tile, distance) || !kept(item.tile, centre)) {
+  let empty = emptyAt(item.tile, centre);
+  if (cover <= 0.0 || !seenAt(distance, empty) || !kept(item.tile, centre)) {
     return placed;
   }
+  placed.empty = empty;
   // Far items take the shape of their neighbourhood as they grow (the chain's local run, its
   // principal axes), keeping the mean cross-section, so they read as fibres and clumps.
   let shape = frame.kinds[placed.kind].xyz;
@@ -167,7 +185,7 @@ fn vsBead(
   out.clip = tiles[item.tile].clipFromTile * vec4<f32>(position, 1.0);
   out.origin = rotateByQuat(inverse, position - centre) / placed.axes;
   out.direction = rotateByQuat(inverse, position - placed.camera) / placed.axes;
-  out.centreNm = centre;
+  out.centreNm = vec4<f32>(centre, placed.empty);
   out.rotation = placed.rotation;
   out.axes = vec4<f32>(placed.axes, placed.detail);
   out.tileKind = placed.tileKind;
@@ -179,10 +197,11 @@ fn vsBead(
 // thinning by place (rimKeep) is left out: it starts past the full-detail distance, under haze.
 fn nucleosomeShown(tile: u32, index: u32) -> bool {
   let centre = itemCentre(index);
-  let distance = length(tiles[tile].cameraNm.xyz - centre);
+  let distance = length(tiles[tile].cameraNm - centre);
   let level = chromatinLevel(distance, index / CHUNK_ITEMS, index % CHUNK_ITEMS, 1.0);
   return level.cover >= FULL_COVER && level.rounding < LINKER_LAST_ROUNDING &&
-    distance >= NEAR_REACH * NUCLEOSOME_REACH_NM && seenAt(tile, distance) && kept(tile, centre);
+    distance >= NEAR_REACH * NUCLEOSOME_REACH_NM && seenAt(distance, emptyAt(tile, centre)) &&
+    kept(tile, centre);
 }
 
 // A near nucleosome as one mesh with its incoming linker DNA (nucleosome.wesl), one instance per
@@ -204,6 +223,7 @@ fn vsNucleosome(
   let rotation = itemRotation(item.index);
   let linkerEnd = LINKER_RINGS * TUBE_SIDES;
   let wrapEnd = linkerEnd + WRAP_RINGS * TUBE_SIDES;
+  let coreEnd = wrapEnd + CORE_RINGS * CORE_SIDES;
   var vertex: NucleosomeVertex;
   if (vertexIndex < linkerEnd) {
     let prev = itemPrev(item.index);
@@ -215,12 +235,18 @@ fn vsNucleosome(
   } else if (vertexIndex < wrapEnd) {
     let onWrap = vertexIndex - linkerEnd;
     vertex = wrapVertex(placed.centre, rotation, onWrap / TUBE_SIDES, onWrap % TUBE_SIDES);
-  } else {
+  } else if (vertexIndex < coreEnd) {
     let core = coreVertex(vertexIndex - wrapEnd);
     vertex = NucleosomeVertex(placed.centre + rotateByQuat(rotation, core.position), rotateByQuat(rotation, core.normal), 0.0);
+  } else {
+    // Both wrap ends always close: whatever drops a neighbour (the cut, the envelope, the camera, a
+    // chain end at a cube face), an end it leaves bare is round, and the next nucleosome, which
+    // would join the exit, is not known here. A joined end's cap lies inside the linker.
+    let onCaps = vertexIndex - coreEnd;
+    vertex = capVertex(placed.centre, rotation, onCaps / (TUBE_SIDES + 1u), onCaps % (TUBE_SIDES + 1u));
   }
   out.clip = tiles[item.tile].clipFromTile * vec4<f32>(vertex.position, 1.0);
-  out.positionNm = vertex.position;
+  out.positionNm = vec4<f32>(vertex.position, placed.empty);
   out.normalNm = vertex.normal;
   out.dna = vertex.dna;
   out.tileKind = placed.tileKind;
@@ -241,7 +267,7 @@ fn vsLinker(
     return out;
   }
   let centre = itemCentre(item.index);
-  let camera = tiles[item.tile].cameraNm.xyz;
+  let camera = tiles[item.tile].cameraNm;
   let prev = itemPrev(item.index);
   if (length(camera - centre) < DETAIL_FAR_NM || !nucleosomeShown(item.tile, item.index) ||
       !nucleosomeShown(item.tile, prev)) {
@@ -259,7 +285,7 @@ fn vsLinker(
   let corner = quadCorner(vertexIndex);
   let position = select(start, end, corner.x > 0.0) + side * corner.y * LINKER_RADIUS_NM;
   out.clip = tiles[item.tile].clipFromTile * vec4<f32>(position, 1.0);
-  out.positionNm = position;
+  out.positionNm = vec4<f32>(position, emptyAt(item.tile, centre));
   out.across = corner.y;
   out.side = side;
   out.facing = normalize(cross(side, along)) * sign(dot(cross(side, along), toCamera));
