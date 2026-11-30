@@ -56,10 +56,10 @@ describe('wheeling out of the fovea', () => {
     for (const step of out.steps.slice(released - 3, released + 1)) {
       expect(Math.abs(step.zoom / STEP - 1)).toBeLessThan(0.1);
     }
-    // The orbit slides from the way in onto the default view's aim, 0.5 mm, which shifts the range
-    // to the nucleus by under a micron a notch.
+    // The orbit slides from the way in onto the default view's aim, 0.55 mm, which shifts the range
+    // to the nucleus by under 1.5 µm a notch (the shift goes as the slide squared).
     for (const step of out.steps.slice(released + 1)) {
-      expect(Math.abs(step.zoom - STEP)).toBeLessThan(2e-5);
+      expect(Math.abs(step.zoom - STEP)).toBeLessThan(2.5e-5);
     }
 
     const back = cameraSteps(
@@ -71,7 +71,7 @@ describe('wheeling out of the fovea', () => {
     expect(back.state.values.headingDeg as number).toBeCloseTo(pose.headingRad / DEG, 6);
     for (const step of back.steps) {
       // Exact on the turntable; the orbit's slide back onto the way in, as on the way out.
-      expect(Math.abs(-step.zoom - STEP)).toBeLessThan(step.arm === 'site' ? 1e-9 : 2e-5);
+      expect(Math.abs(-step.zoom - STEP)).toBeLessThan(step.arm === 'site' ? 1e-9 : 2.5e-5);
       expect(step.turnRad).toBeLessThan(1e-7);
     }
   });

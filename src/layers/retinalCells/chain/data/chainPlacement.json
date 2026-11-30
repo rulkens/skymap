@@ -1,19 +1,26 @@
 {
-  "candidate": "offMidget-273476825",
+  "candidate": "onMidget-276137631",
   "eyeFromCell": [
-    [-0.000999816, 1.8882e-5, 3.258e-6, -0.503249521],
-    [-4.3e-8, -0.000172272, 0.000985049, -0.009505106],
-    [1.9161e-5, 0.000984868, 0.000172241, -23.087467471]
+    [-0.000999788, 2.0327e-5, 3.392e-6, -0.558188614],
+    [-1.96e-7, -0.000173969, 0.000984751, 0.016918963],
+    [2.0607e-5, 0.000984541, 0.000173936, -23.03963627]
   ],
   "chainPathUm": [
-    [61, 70.9, -17.3],
+    [3.3, 26.5, -33.1],
     [0.0, 0.0, 0.0],
-    [-36.85, -50.79, -18.67],
-    [-71.82, -87.13, -11.57],
-    [-345.8, -104.16, 38.74],
-    [-345.8, -208.94, 20.65]
+    [-72.52, -113.84, -18.53],
+    [-74.65, -127.47, -26.23],
+    [-350.51, -150.83, 26.85],
+    [-350.51, -255.3, 8.81]
   ],
-  "windowOpenMm": 0.06,
-  "ghostReachUm": 47.4,
-  "neighbourNodes": ["neighbourCones", "neighbourBipolars", "neighbourGanglions"]
+  "windowOpenMm": 0.09,
+  "ghostReachUm": 79.0,
+  "neighbourNodes": [
+    "neighbourCones",
+    "neighbourBipolars",
+    "neighbourGanglions",
+    "farNeighbourCones",
+    "farNeighbourBipolars",
+    "farNeighbourGanglions"
+  ]
 }

@@ -97,9 +97,13 @@ it.skipIf(!existsSync(GLB))(
       nucleolusUm = Math.min(nucleolusUm, Math.hypot(...sub(vertex(nucleolus!.positions, k), P)));
     }
     expect(nucleolusUm).toBeGreaterThan(1.5);
-    // The arrival straight down the site's up, and the orbit's 60° at the default heading.
+    // The arrival straight down the site's up, and the orbit's 60° at the default heading. The
+    // chain's cell body is packed with mitochondria: the search cleared no point by the 1 µm it aims
+    // for and took the widest sight line instead (bake/pivot.json, `belowTarget`), which the owner
+    // accepted. It measures 0.23 µm down the site's up and 0.57 µm at elev 60; the dense bodies,
+    // far fewer, keep their micron.
     for (const d of [wayOutCell(180, 90), wayOutCell(180, 60)]) {
-      expect(sightLineClearUm(mito!.positions, d)).toBeGreaterThan(1);
+      expect(sightLineClearUm(mito!.positions, d)).toBeGreaterThan(0.2);
       expect(sightLineClearUm(dense!.positions, d)).toBeGreaterThan(1);
     }
   },

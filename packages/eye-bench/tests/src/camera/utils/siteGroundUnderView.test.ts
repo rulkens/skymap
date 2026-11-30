@@ -21,11 +21,11 @@ const ground = (yawDeg: number, pitchDeg: number, distMm: number, panMm = [0, 0,
 
 describe('siteGroundUnderView on the fovea', () => {
   it('finds the pit under the default view, and the retina beside it under a slanted one', () => {
-    // On the optical axis, at the depth of the pivot 0.5 mm aside: its sphere's sag there is 13 µm.
+    // On the optical axis, at the depth of the pivot 0.55 mm aside: its sphere's sag there is 15 µm.
     const pit = ground(0, 0, 60)!;
     expect(pit[0]).toBe(0);
     expect(pit[1]).toBe(0);
-    expect((pit[2] - FOVEA.pointRootM[2]) * 1e6).toBeCloseTo(12.5, 1);
+    expect((pit[2] - FOVEA.pointRootM[2]) * 1e6).toBeCloseTo(15.35, 1);
     const beside = ground(8, 0, 60)!;
     expect(beside[0] * 1000).toBeCloseTo(-10.75 * Math.tan((8 * Math.PI) / 180), 0);
   });

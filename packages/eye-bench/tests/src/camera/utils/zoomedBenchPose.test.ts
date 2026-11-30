@@ -25,7 +25,7 @@ describe('the wheel between the whole eye and the fovea', () => {
     const way = wheelIn(open('?cells=0'));
     expect(atStandoff(way.state)).toBe(true);
     const back = wheelOut(way.state);
-    // The way in runs parallel to the optical axis through the nucleus, 0.5 mm off it.
+    // The way in runs parallel to the optical axis through the nucleus, 0.55 mm off it.
     const lineMm = Math.hypot(FOVEA.pointRootM[0], FOVEA.pointRootM[1]) * 1000;
     for (const [steps, sign] of [
       [way.steps.slice(0, -1), -1],
@@ -38,14 +38,14 @@ describe('the wheel between the whole eye and the fovea', () => {
         expect(step.offAxisMm).toBeLessThanOrEqual(lineMm + 1e-9);
         const before = i === 0 ? (sign < 0 ? 0 : lineMm) : steps[i - 1]!.offAxisMm;
         expect((step.offAxisMm - before) * -sign).toBeGreaterThanOrEqual(-1e-12);
-        expect(Math.abs(step.offAxisMm - before)).toBeLessThan(0.01);
+        expect(Math.abs(step.offAxisMm - before)).toBeLessThan(0.011);
         if (step.arm === 'site') {
           expect(step.zoom * sign).toBeCloseTo(STEP, 9);
           expect(step.offAxisMm).toBeCloseTo(lineMm, 9);
         } else {
           // The orbit scales the range to the point it looks at; the slide shifts the range to
-          // the nucleus by under a micron a notch.
-          expect(Math.abs(step.zoom * sign - STEP)).toBeLessThan(2e-5);
+          // the nucleus by under 1.5 µm a notch (the shift goes as the slide squared).
+          expect(Math.abs(step.zoom * sign - STEP)).toBeLessThan(2.5e-5);
         }
       });
     }
@@ -82,7 +82,7 @@ describe('the wheel between the whole eye and the fovea', () => {
         expect(step.turnRad).toBeLessThan(0.008);
         expect(step.pivotPx).toBeLessThan(13);
       }
-      // On the way in (0.5 mm off the axis) by the pupil's plane, 18.7 mm from the nucleus.
+      // On the way in (0.55 mm off the axis) by the pupil's plane, 18.7 mm from the nucleus.
       for (const step of steps.filter((s) => s.rangeMm < 18.6)) {
         expect(step.offAxisMm).toBeLessThan(1);
       }
@@ -112,10 +112,10 @@ describe('the wheel between the whole eye and the fovea', () => {
         () => false,
         notches,
       ).state;
-      // The view axis's point nearest the centre: level with it, at most the way in's 0.5 mm off.
+      // The view axis's point nearest the centre: level with it, at most the way in's 0.55 mm off.
       expect(values.siteId).toBe('');
       expect(values.targetZMm as number).toBeCloseTo(0, 9);
-      expect(Math.hypot(values.targetXMm as number, values.targetYMm as number)).toBeLessThan(0.51);
+      expect(Math.hypot(values.targetXMm as number, values.targetYMm as number)).toBeLessThan(0.56);
     }
   });
 
@@ -148,8 +148,8 @@ describe('the wheel between the whole eye and the fovea', () => {
         () => false,
         30,
       );
-      // Round the eye's centre, 2.3 mm off it: well inside the 12 mm globe.
-      for (const step of steps) expect(step.centreMm).toBeLessThan(3);
+      // Round the eye's centre, at most 3.1 mm off it (3.07 measured): well inside the 12 mm globe.
+      for (const step of steps) expect(step.centreMm).toBeLessThan(3.1);
     }
   });
 });

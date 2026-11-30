@@ -18,9 +18,10 @@ shell, RTK slices, sagas, props-only components under `containers/`.
   arm orbits the eye (the keys above); the site arm is a turntable round a site, `site=fovea&heading=<°>&elev=<°>&range=<mm>`,
   plus `pe`, `pn` for a pan (mm east and north across the retina; a right drag slides it, up to the
   row's 3 mm, and the retina follows the pointer).
-  The fovea's turntable pivots in the ganglion cell's nucleus, 0.5 mm temporal of the pit and
-  64 µm under the retina's surface, a fifth of the way in from the envelope's top where no mitochondrion
-  crosses the way in (`src/camera/data/ganglionPivotCellUm.constant.ts`; its label and double-click stay on the pit); its way in runs
+  The fovea's turntable pivots in the ganglion cell's nucleus, 0.55 mm temporal of the pit and
+  26 µm under the retina's surface, a fifth of the way in from the envelope's top along the clearest way out
+  the cell body allows (the mitochondria leave this chain only 0.23 µm, under the search's 1 µm target)
+  (`src/camera/data/ganglionPivotCellUm.constant.ts`; its label and double-click stay on the pit); its way in runs
   parallel to the optical axis through the nucleus. A double-click on the fovea, or the Fovea
   button, flies in: an orbit to straight above the nucleus, then a dolly down the way in through
   the pupil; the site arm takes over by the app's band test. The wheel from the whole eye slides
@@ -122,7 +123,7 @@ No switch: what a part gets is a field of its look (`CELL_MESH_LOOKS`: `tone`, `
 
 The Model section's `Cells` row (`cells=0` turns it off, under Retina, on by default) draws `public/data/eye/cells/ganglion-chain.glb`
 (`scripts/cells/`, local only: HFseg1 has no licence) in the eye: one cone, the bipolar cell
-it feeds and the ganglion cell that one feeds, at true size, the ganglion nucleus 0.5 mm from the fovea and 67 µm under the inner
+it feeds and the ganglion cell that one feeds, at true size, the ganglion nucleus 0.56 mm from the fovea and 28 µm under the inner
 surface. Its rows are the part tree's Cone, Bipolar cell, Ganglion cell and Neighbours; the cone's fibre, cell body and
 segments are not in the EM data and the bake models them (their ⓘ says so). Off, the eye draws and moves exactly as without it.
 
