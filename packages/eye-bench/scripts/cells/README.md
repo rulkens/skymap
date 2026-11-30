@@ -85,7 +85,14 @@ meshes/                 hfseg1_<type>_<id>_lod<N>.ply, every cell any candidate 
 _models/MitoNet_v1.pth  third-party weights (shared)
 <candidate>/            chain.json, rings.json, body/, synapses/, em/, nucleus/, mitochondria/, denseBodies/, surfaces/, bake/, done/
 hfseg1-*/               the first bakes' hand-run downloads; the pool adopts their meshes by hard link
+_venv/, _venv-mitonet/  the two interpreters (Run, above), rebuilt from the requirements files
 ```
+
+**Size limit: 6 GB** (the owner, 2026-11-30; it was 4 GB), counted as `du -sh` reports it (GiB, a hard
+link once) over everything but the two `_venv*` folders: they are tools, not data, and a new
+interpreter rebuilds them. On 2026-11-30, with two candidates baked, the data is 3.9 GB and the
+whole folder 5.5 GB (the interpreters 1.6 GB). Each candidate's own folder holds 0.5-0.75 GB, and
+its cells' meshes join `meshes/`; check the size before baking another.
 
 ## What the code assumes
 

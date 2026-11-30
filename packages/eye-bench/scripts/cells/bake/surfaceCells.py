@@ -23,10 +23,11 @@ from stages.fetchCells import CHAIN  # noqa: E402
 
 SURFACES = 'surfaces/surfaces.npz'
 # The axon initial segment, the first stretch of the axon out of the cell body where the cell starts
-# its output spike: it keeps the body's see-through film (owner, 2026-11-30), because the axon went
-# solid the moment it left and read as a white lump beside the body. Measured out from the cell body
-# the `cells` stage measured, so no hand-placed point decides where the film ends.
-AXON_INITIAL_SEGMENT_UM = 6.0
+# its output spike: it keeps the body's see-through film, because the axon went solid the moment it
+# left and read as a white lump beside the body. 3 µm is the owner's pick of 3, 6 and 12 µm shown side
+# by side (2026-11-30). Measured out from the cell body the `cells` stage measured, so no hand-placed
+# point decides where the film ends.
+AXON_INITIAL_SEGMENT_UM = 3.0
 
 
 def body_faces(vertices, faces, centre, body):
