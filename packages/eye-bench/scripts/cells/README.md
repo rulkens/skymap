@@ -112,7 +112,8 @@ its cells' meshes join `meshes/`; check the size before baking another.
 - **Cell body** (`lib/cellBody.py`, stage `cells`): where a ball 5 µm across fits inside the lod-0
   mesh (0.3 µm voxels, largest such piece), swept back out. Measured once and read by everyone who
   needs it — the EM box and the bake's body/dendrite split — because two stages guessing it apart both
-  guessed wrong on candidate A (16.5 × 24.6 × 17.1 µm, against 14.7 × 19.2 × 16.8 µm for candidate B).
+  guessed wrong on candidate A (`onMidget-276137631`: 16.5 × 24.6 × 17.1 µm, against 14.1 × 19.2 × 16.8 µm
+  for `offMidget-273476825`).
 - **EM box** (`stages/fetchEm.py`): the measured cell body with a 1 µm margin, so no face of it cuts
   the body. Each of the six faces is then checked against the body as segmented, and the stage refuses
   if one still cuts it; a dendrite or the axon leaving through a face carries no body voxels and passes.
@@ -196,9 +197,10 @@ cleanup leaves them sorted by position, which slowed the bench's load-time tone 
 ### The chain that feeds it
 
 The cell with the one cone and one bipolar cell that feed it, in the cell's frame (`ganglion-chain.glb` + `ganglion-chain.json`
-beside it; same licence rule). From the HFseg1 synapse graph (`chain.json`); for the first candidate, `offMidget-273476825`: cone 504403158274415827 →
-flat midget bipolar (FMB, OFF) 504403158270893700, 20 synapses and the bipolar's only cone → the cell, 40 of its 47 bipolar
-synapses. None is proofread.
+beside it; same licence rule). From the HFseg1 synapse graph (`chain.json`); for the default, `onMidget-276137631`: cone
+504403158271061960 → invaginating midget bipolar (IMB, ON) 504403158269953422, 21 synapses (3 more from other cones) → the
+cell, 50 of its 58 bipolar synapses. For `offMidget-273476825`: cone 504403158274415827 → flat midget bipolar (FMB, OFF)
+504403158270893700, 20 synapses and the bipolar's only cone → the cell, 40 of its 47 bipolar synapses. None is proofread.
 
 ```bash
 $P -I runCandidate.py candidates/<name>.json --only surfaces,chain --redo  # ~6 minutes, byte-identical on a re-run
@@ -211,9 +213,11 @@ round the pit, X nasal, Y inferior, Z deeper from the pit's ILM) with the modell
 `public/data/eye/retina-oct.json`.
 
 The ganglion parts are the ones above, renamed `ganglion<Part>`; the bipolar and the pedicle are surfaced as its membrane.
-HFseg1 holds only the cone's pedicle, so its Henle fibre, soma, inner and outer segment are modelled (`kind: modelled` in the
-JSON) by the v5 recipe: fibre from the pedicle's foveal end, soma 150 µm from the pit, segments from the OCT's IS/OS and RPE
-boundaries there. The JSON's `eyeFromCell` is a rigid fit (rotation and 1/1000) to the exact map the OCT patch lays a scan
+HFseg1 holds the cone's pedicle and at most a stub of its Henle fibre (49 µm on the default chain, none on
+`offMidget-273476825`), so the rest of the fibre, the soma, inner and outer segment are modelled (`kind: modelled` in the
+JSON) by the v5 recipe: fibre from where the real cell ends toward the pit, soma 150 µm from the pit plus as far as its
+pedicle lies beyond the recipe's reference pedicle (`soma_farther_um`: 53 µm on the default chain), segments from the OCT's
+IS/OS and RPE boundaries there. The JSON's `eyeFromCell` is a rigid fit (rotation and 1/1000) to the exact map the OCT patch lays a scan
 column by, over every part's vertices (so a reshaped cone moves it slightly); its residual is listed.
 
 After the chain, the `pivot` stage (`bake/searchGanglionPivot.py`, ~12 min) searches the camera pivot, whole envelope
@@ -222,9 +226,9 @@ file loads; `useCandidate.py` publishes them with the files (section "Publish" a
 
 ### The modelled cone: `bake/modelledCone.py`
 
-Real: the pedicle (HFseg1). Modelled: everything else, as one surface swept along one centreline and cut into the four parts
+Real: the pedicle and any Henle fibre stub (HFseg1). Modelled: everything else, as one surface swept along one centreline and cut into the four parts
 `coneFibre`, `coneSoma`, `coneInnerSegment`, `coneOuterSegment` (each part closes with a dome inside its neighbour, so they meet
-without a step). The sizes are a human cone on the foveal slope (its segments sit 0.16 mm from the pit); the module's `SOURCES`
+without a step). The sizes are a human cone on the foveal slope (its segments sit 0.22 mm from the pit on the default chain); the module's `SOURCES`
 (copied into the JSON's `modelledCone.sources`) carry the citations, each constant names its source key.
 
 - **Outer segment**: a slender rod, 1.3 µm across at the base narrowing to 0.8 at a rounded tip (~40 % taper, Borwein 1980).
@@ -235,9 +239,9 @@ without a step). The sizes are a human cone on the foveal slope (its segments si
   1°) and narrows to the cilium; the myoid is ~2 µm across and pinches slightly at the ELM (Spaide & Curcio 2011, Curcio 2011).
 - **Soma**: an ovoid bead 7 µm long, 4.5 µm across, blunter toward the segments and drawn out into the axon. It hangs 19 µm
   inward of the ELM on a thin fibre, a displaced foveal nucleus (Curcio 2011: 0-20 µm). Its centre is the v5 landmark.
-- **Henle fibre** (283 µm, 274 µm sideways): leaves the soma straight up, bends sharply, then runs nearly parallel to the ELM
-  (a few degrees, Sjöstrand 2012) and joins the pedicle from the side, flaring from ~0.9 to 2 µm radius over its last 6 µm and
-  ending 2 µm inside it. Its radius, swell, flare, sideways wander and its last 50 µm climbing ~4.5 µm into the pedicle are
+- **Henle fibre** (230 µm modelled, 224 µm sideways, on the default chain): leaves the soma straight up, bends sharply, then
+  runs nearly parallel to the ELM (a few degrees, Sjöstrand 2012) and joins the real stub's cut end along its heading, or,
+  with no stub, the pedicle from the side, flaring from ~0.9 to 2 µm radius over its last 6 µm and ending 2 µm inside it. Its radius, swell, flare, sideways wander and its last 50 µm climbing ~4.5 µm into the pedicle are
   measured on four other LM cones' Henle stubs in the same block (45-60 µm each: radius 0.78-1.18 µm, ±15 % over 8-20 µm,
   flare 3.6 → 1.0 µm over 4-6 µm, ~5° to the ELM, wander 5-15 µm per 50 µm); none of their geometry is copied.
 
@@ -250,8 +254,8 @@ Relief (`RELIEF_OCTAVES`): the real Henle stubs, voxel re-surfaced as the pedicl
 the drawn facets split flat to 0.12 µm first, so a coarse mesh is measured as it draws); smooth modelled parts read as plastic
 beside them. Every part but the cilium gets two octaves of seeded plane waves (0.66 µm at 46 nm rms, 1 µm at 28 nm), a
 function of position so parts that meet share it, on rings 0.33 µm apart along and round: they measure 16-19 and 30-36 nm.
-That takes the four parts from 3,664 to 44,484 triangles (1.1 MB of the chain's 14.0 MB); rings 0.25 µm apart carrying a 0.5 µm
-wave match as well at 77,508.
+On `offMidget-273476825`'s cone that took the four parts from 3,664 to 44,484 triangles (1.1 MB of the chain's 14.0 MB); rings
+0.25 µm apart carrying a 0.5 µm wave match as well at 77,508.
 The neighbours' cones (below) are the same recipe with their own seeds and sizes.
 
 ## The ghost chains: stage `neighbours` (`bake/bakeChainNeighbours.py`)
@@ -259,37 +263,37 @@ The neighbours' cones (below) are the same recipe with their own seeds and sizes
 The rings of `rings.json` (`pickRings`) as context (`ganglion-neighbours.glb` + `.json`, same licence rule), in
 `ganglion-chain.glb`'s frame (its origin read from `ganglion-chain.json`), so `EYE_FROM_CELL` places them too. A ring's `look`
 (candidate file) picks its voxel, triangles and nodes (`RING_LOOK`): `near` as below, `far` at 0.45 µm voxels, half the
-triangles, no soma tiering, in `farNeighbour*` nodes. The first candidate's one ring is the four chains first picked by hand
-(listed by bipolar in its candidate file): the two nearest the main chain's line on each side along the radial axis.
+triangles, no soma tiering, in `farNeighbour*` nodes. The default candidate has 24 chains: 8 `near` within 15-30 µm and 16
+`far` within 45-70 µm. `offMidget-273476825`'s one ring is the four chains first picked by hand (listed by bipolar in its
+candidate file): the two nearest the main chain's line on each side along the radial axis.
 
 ```bash
 $P -I runCandidate.py candidates/<name>.json --only neighbours --redo  # a few minutes, byte-identical on a re-run
 ```
 
-Input: the ring cells' pool meshes (`hfseg1_<type>_<id>_lod<N>.ply`, CloudVolume `mesh.get(id, lod=N)`, µm; the first four
-segments carry LOD 0 only; ~17 MB downloaded, ~200 MB as PLY), the chain's `ganglion-chain.json` and the OCT sidecar.
-Each cell is the chain bake's voxel surface at twice its voxel (0.3 µm, `SURFACE_OF`), decimated to 3k (cone foot), 5k (bipolar), 7k
-(ganglion) triangles; one node per type over the four chains. No organelles, no synapse sites. None of the twelve cells is
-proofread.
+Input: the ring cells' pool meshes (`hfseg1_<type>_<id>_lod<N>.ply`, CloudVolume `mesh.get(id, lod=N)`, µm), the chain's
+`ganglion-chain.json` and the OCT sidecar. A `near` cell is the chain bake's voxel surface at twice its voxel (0.3 µm,
+`SURFACE_OF`), decimated to 3k (cone foot), 5k (bipolar), 7k (ganglion) triangles; one node per type per look. No
+organelles, no synapse sites. None of the cells is proofread.
 
 **Modelled cones.** HFseg1 holds each cone's foot and at most a stub of its Henle fibre (the block's edge cuts the rest); the
 rest is modelled by the chain cone's recipe (`modelledCone.py` through `bakeGanglionChain.placed_cone`) and joins `neighbourCones`.
 
 - Where the real cell ends: read in 1 µm slices back from the block's cut; slices narrower than 1.6 µm in radius are fibre.
-  Chains 0 and 1 (pit side) have none, the cut goes through their pedicles: their fibre leaves the cut face as the chain
-  cone's does, at the block's measured stubs' mean heading and radius. Chains 2 and 3 keep 15 and 37 µm of real
-  fibre: the modelled fibre goes on from the stub's cut end along the stub's own heading (fitted over its last 10 µm) at its
+  Where the cut goes through the pedicle (2 of the default's 24 cones) there is none: the fibre leaves the cut face as a
+  stubless chain cone's does, at the block's measured stubs' mean heading and radius. Where a stub is kept, the modelled
+  fibre goes on from the stub's cut end along the stub's own heading (fitted over its last 10 µm) at its
   own radius (median), without the pedicle flare, ending 2 µm inside it; the stub already holds the last climb into its
   pedicle, so only the depth knots before that climb are used, less the stub's depth.
 - Soma: off the fibre's start along the chain cone's heading (Henle fibres run side by side), 150 µm from the pit plus as far
-  as the stub's root lies beyond the cut (one displacement for all five). Somata here are wider than the inner segments'
-  spacing, so they stack in tiers: one that would overlap a soma placed before it moves down past it, keeping at least 2 µm
-  of fibre above the ELM.
+  as the stub's root lies beyond the cut (one rule for every ghost). Somata here are wider than the inner segments'
+  spacing, so in a `near` ring they stack in tiers: one that would overlap a soma placed before it moves down past it,
+  keeping at least 2 µm of fibre above the ELM.
 - Not copies: each cone's id seeds its wander, swell and cross-sections, and `varied_sizes` draws its sizes inside the
   published ranges: soma 6.3-7 µm long, ellipsoid 18-21 µm, inner segment 2.6-3.0 µm across, outer segment 1.2-1.5 µm
   across the base, ELM to soma 11-19 µm before any tiering. The outer segment's length is the OCT's at its own place.
-- Low resolution: 6 sides a tube (the chain cone has 10, more under its relief) and no relief (a ghost draws only its rim), about 2,300 triangles a
-  cone (69k in the file, 1.7 MB). The JSON's cone cells carry
+- Low resolution: 6 sides a tube (the chain cone has 10, more under its relief) and no relief (a ghost draws only its rim), about 2,200 triangles a
+  cone (52k over the default's 24 cones). The JSON's cone cells carry
   `modelled` (join, real fibre length, seed, sizes, the numbers the chain's `modelledCone` lists); their `triangles` and
   `volumeUm3` stay the real part's.
 
@@ -305,5 +309,5 @@ random values differ, and the browser's fade of detail before it aliases is left
   The drift: a Noise or White Noise texture on the point at an 8 µm scale, the same three shifts. None on the nucleus or nucleolus.
 - Nucleolus and dense bodies: two octaves of value noise (White Noise at the lattice corners, as the eye's tissues), cells
   0.3 µm / 18 nm (±30 / ±3 nm) and 50 / 22 nm (±5 / ±2 nm) → Bump.
-- Synapse patches: a vertex colour attribute from the sidecar's 120 points (both ends of 60 contacts), 1 on the point and 0 at
+- Synapse patches: a vertex colour attribute from the sidecar's points (both ends of every contact: 142 on the default chain), 1 on the point and 0 at
   0.5 µm, darkening L by 0.14 and raising C by 40 %.
