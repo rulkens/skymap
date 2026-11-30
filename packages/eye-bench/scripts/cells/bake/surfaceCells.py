@@ -15,19 +15,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bakeGanglionChain import (MITO_FRAGMENT_UM3, compact, components, read_ply,  # noqa: E402
                                surfaced, volume_centroid, without_fragments, wound_outward)
 from lib.candidate import run_of, stage_args  # noqa: E402
-from lib.cellBody import in_body, load_body  # noqa: E402
+from lib.cellBody import in_body, load_body, near_body  # noqa: E402
 from stages.deriveDenseBodies import DENSE_BODIES  # noqa: E402
 from stages.deriveMitochondria import MITOCHONDRIA  # noqa: E402
 from stages.deriveNucleus import ENVELOPE, NUCLEOLUS  # noqa: E402
 from stages.fetchCells import CHAIN  # noqa: E402
 
 SURFACES = 'surfaces/surfaces.npz'
+# The axon initial segment, the first stretch of the axon out of the cell body where the cell starts
+# its output spike: it keeps the body's see-through film (owner, 2026-11-30), because the axon went
+# solid the moment it left and read as a white lump beside the body. Measured out from the cell body
+# the `cells` stage measured, so no hand-placed point decides where the film ends.
+AXON_INITIAL_SEGMENT_UM = 6.0
 
 
 def body_faces(vertices, faces, centre, body):
-    """Which faces of the cell's surface (µm round `centre`) wrap its cell body, by the body the `cells`
-    stage measured. A fixed 12 µm sphere did before: candidate A's cell body reaches 18 µm below its
-    nucleus and drew opaque past it."""
+    """Which faces of the cell's surface (µm round `centre`) take the see-through film: the cell body
+    the `cells` stage measured, and the axon initial segment off it. A fixed 12 µm sphere drew the body
+    before: candidate A's reaches 18 µm below its nucleus and went opaque past it."""
     centres = vertices[faces].mean(1)
     inside = in_body(body, centres + centre)
     # The body is one piece; bumps and stubs off it that reach no farther out than it are body too.
@@ -37,7 +42,24 @@ def body_faces(vertices, faces, centre, body):
     pieces = face_pieces(faces, ~inside)
     beyond = np.zeros(pieces.max() + 1, bool)
     np.logical_or.at(beyond, pieces[~inside], radius[~inside] > radius[inside].max())
-    return inside | ~beyond[np.maximum(pieces, 0)]
+    film = inside | ~beyond[np.maximum(pieces, 0)]
+    return film | initial_segment_faces(vertices, faces, centres + centre, pieces, film, body)
+
+
+def initial_segment_faces(vertices, faces, volume_centres, pieces, film, body):
+    """The axon's first AXON_INITIAL_SEGMENT_UM out of the cell body. The axon is the process that runs
+    toward the vitreous, +y, into the nerve fibre layer, while the dendrites run the other way into the
+    inner plexiform layer; `writePlacement.py` reads the axon's far end the same way."""
+    out = np.zeros(len(faces), bool)
+    processes = np.unique(pieces[~film])
+    if not len(processes):
+        return out
+    tips = [vertices[np.unique(faces[pieces == piece])][:, 1].max() for piece in processes]
+    axon = pieces == processes[int(np.argmax(tips))]
+    out[axon] = near_body(body, volume_centres[axon], AXON_INITIAL_SEGMENT_UM)
+    print(f'axon initial segment: {out.sum()} of {axon.sum()} axon faces within'
+          f' {AXON_INITIAL_SEGMENT_UM} µm of the cell body keep the film')
+    return out
 
 
 def face_pieces(faces, mask):

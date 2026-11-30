@@ -262,6 +262,10 @@ SYNAPSE_UM = np.array([0.01, 0.01, 0.05])
 # A synapse point this close to its cell's baked surface still touches it: the points sit at most
 # 0.32 µm off the raw meshes (both candidates), the decimated walls' edges run 0.15-0.35 µm (median).
 SYNAPSE_REACH_UM = 1.0
+# A reshaped cell may leave a few sites just out of reach, so a link may lose the greater of this many
+# and this share of it (owner, 2026-11-30). What the gate was put in for still fails: a cell that lost
+# the branch its synapses sit on misses the whole link (0 of 50 reached), far past either allowance.
+SYNAPSES_MISSED_ALLOWED, SYNAPSES_MISSED_SHARE = 2, 0.1
 # Landmarks resampled on this grid (µm) so the eye-frame fit weighs the chain by volume, not by facets.
 FIT_GRID_UM = 2.0
 # A cone's real fibre, read in slices this thick back from the block's cut toward the pit: a slice
@@ -446,6 +450,14 @@ def synapses_reached(pre_part, post_part, sites):
     return int(np.sum(touches(pre_part, pre) & touches(post_part, post)))
 
 
+def links_lost(reached, totals):
+    """The links that missed more sites than a bake may: {link: (missed, allowed)}."""
+    allowed = {link: max(SYNAPSES_MISSED_ALLOWED, int(total * SYNAPSES_MISSED_SHARE))
+               for link, total in totals.items()}
+    return {link: (totals[link] - reached[link], allowed[link])
+            for link in totals if totals[link] - reached[link] > allowed[link]}
+
+
 def rigid_fit(cell_um, eye_mm):
     """The rotation + translation (scale fixed at 1/1000) taking cell µm onto eye mm, least squares."""
     a, b = cell_um / 1000, eye_mm
@@ -531,10 +543,14 @@ def bake_chain(run):
         'bipolarToGanglion': synapses_reached(parts['bipolarCell'], ganglion_wall,
                                               [(a - centre, b - centre) for a, b in to_ganglion])}
     totals = {'coneToBipolar': len(to_bipolar), 'bipolarToGanglion': len(to_ganglion)}
-    print('synapses reached:', ', '.join(f'{pair} {reached[pair]} of {totals[pair]}' for pair in reached))
+    print('synapses reached:', ', '.join(f'{pair} {reached[pair]} of {totals[pair]}'
+                                         f' ({totals[pair] - reached[pair]} missed)' for pair in reached))
     # A cell that lost the part its synapses sit on (a dropped piece, a crop) must not ship looking whole.
-    if reached != totals:
-        raise SystemExit(f'the baked cells do not touch at every synapse: reached {reached} of {totals}')
+    lost = links_lost(reached, totals)
+    if lost:
+        raise SystemExit('the baked cells miss too many synapses: '
+                         + ', '.join(f'{link} {missed} missed, {allowed} allowed'
+                                     for link, (missed, allowed) in lost.items()))
     out = run.path(CHAIN_GLB)
     write_glb(out, parts, 'bakeGanglionChain.py')
 

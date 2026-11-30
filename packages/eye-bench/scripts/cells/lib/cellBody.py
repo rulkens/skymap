@@ -43,10 +43,24 @@ def load_body(run):
     return dict(np.load(run.cache / BODY))
 
 
+def sampled(grid, origin, voxel_um, points_um):
+    """`grid` read at each of `points_um` (volume frame), False where a point falls off it."""
+    index = np.floor((points_um - origin) / voxel_um).astype(int)
+    inside = np.all((index >= 0) & (index < grid.shape), axis=1)
+    out = np.zeros(len(points_um), bool)
+    out[inside] = grid[tuple(index[inside].T)]
+    return out
+
+
 def in_body(body, points_um):
     """Which of `points_um` (volume frame) lie in the measured cell body."""
-    index = np.floor((points_um - body['origin']) / body['voxelUm']).astype(int)
-    inside = np.all((index >= 0) & (index < body['mask'].shape), axis=1)
-    out = np.zeros(len(points_um), bool)
-    out[inside] = body['mask'][tuple(index[inside].T)]
-    return out
+    return sampled(body['mask'], body['origin'], body['voxelUm'], points_um)
+
+
+def near_body(body, points_um, reach_um):
+    """Which of `points_um` (volume frame) lie within `reach_um` of the measured cell body: its own
+    grid padded by the reach, so the distance is measured off the body as measured, not off a guess."""
+    voxel = float(body['voxelUm'])
+    pad = int(np.ceil(reach_um / voxel)) + 1
+    far = ndimage.distance_transform_edt(~np.pad(body['mask'], pad)) * voxel
+    return sampled(far <= reach_um, body['origin'] - pad * voxel, voxel, points_um)

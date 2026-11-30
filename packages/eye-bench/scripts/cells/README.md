@@ -174,10 +174,14 @@ mitochondria's keep 0.24 µm from it); the nucleus crosses it on 0.65 % of its v
 segmentation runs past the cell's (the voxel-only bake before the trial did the same). Every piece is then wound outward. The
 faces round the cell body are `membrane`, the rest `dendrites` (the two meet open, edge to edge): the body is the one the `cells`
 stage measured (`lib/cellBody.py`, above), plus any bump off it that reaches no farther out than it (`surfaceCells.body_faces`).
-A fixed 12 µm sphere before cut candidate A's cell body.
+A fixed 12 µm sphere before cut candidate A's cell body. The axon initial segment — the first `AXON_INITIAL_SEGMENT_UM`
+of the axon out of the body, measured off the measured body — is `membrane` too, so the axon does not go solid the moment
+it leaves; the axon is the process running toward the vitreous (+y), as `writePlacement.py` also reads it.
 
-The chain bake fails, before writing anything, unless every synapse of `chain.json` touches its two cells as baked (each
-point inside its cell or within 1 µm of it); the sidecar's `synapsesOut.reached` and the `chain` done mark carry the counts. Blender collapses each part to its
+The chain bake fails, before writing anything, when a link of `chain.json` misses more synapses than a reshaped cell may
+(a site touches when each point is inside its cell as baked or within 1 µm of it): the greater of two sites and a tenth of
+the link. A cell that lost the branch its synapses sit on misses the whole link, which is what the gate is for. The log
+says how many missed, and the sidecar's `synapsesOut.reached` and the `chain` done mark carry the counts. Blender collapses each part to its
 budget, and the GLB carries float32 POSITION and area-weighted NORMAL, uint32 indices, one untransformed node per part, in µm:
 the format `parseEyeGlb` reads. Its vertices are numbered in the order the faces first use them (`face_ordered`): the welded
 cleanup leaves them sorted by position, which slowed the bench's load-time tone pass.
