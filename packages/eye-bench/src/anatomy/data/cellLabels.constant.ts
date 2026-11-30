@@ -7,7 +7,7 @@ import type { CellRoleMesh } from '../../../@types/anatomy/CellRoleMesh';
 import { boundingSphereOf } from '../utils/boundingSphereOf';
 import { exampleAnchorsOf } from '../utils/exampleAnchorsOf';
 import { extremeAnchorsOf } from '../utils/extremeAnchorsOf';
-import { farthestPiece } from '../utils/farthestPiece';
+import { ganglionAxonPiece } from '../utils/ganglionAxonPiece';
 import { largestPiece } from '../utils/largestPiece';
 import { pieceVertices } from '../utils/pieceVertices';
 import { verticesNearPath } from '../utils/verticesNearPath';
@@ -37,12 +37,13 @@ const whole =
 /** The ganglion's dendrites: its processes' largest piece once the axon is set aside. */
 const ganglionDendrites = (meshOf: MeshOf): CellItem | null => {
   const part = meshOf('dendrites');
-  const piece = part === null ? null : largestPiece(part, farthestPiece(part));
+  const piece = part === null ? null : largestPiece(part, ganglionAxonPiece(part));
   return part === null || piece === null ? null : { part, vertices: pieceVertices(part, piece) };
 };
 
-/** Where the bipolar cell reaches into the ganglion's dendrites' bounds: its axon terminal, which
- * passes the cone's signal on to them. */
+/** Where the bipolar cell reaches into the ganglion's dendrites' bounds: its axon terminal, the end
+ * in the inner plexiform layer that passes the cone's signal on to them (its dendrites, the other
+ * end, lie in the cone's pedicle). */
 const bipolarTerminal = (meshOf: MeshOf): CellAnchor[] => {
   const part = meshOf('bipolar');
   const partner = ganglionDendrites(meshOf);
@@ -124,7 +125,7 @@ export const CELL_LABELS: readonly CellLabel[] = [
     anchors: (meshOf, windowPathUm) => {
       const part = meshOf('dendrites');
       if (part === null) return [];
-      const axon = pieceVertices(part, farthestPiece(part));
+      const axon = pieceVertices(part, ganglionAxonPiece(part));
       const vertices =
         windowPathUm === null ? axon : verticesNearPath(part, axon, windowPathUm, WINDOW_SURE_UM);
       return extremeAnchorsOf([{ part, vertices }]);
