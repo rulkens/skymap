@@ -153,6 +153,9 @@ describe('the site arm on the fovea', () => {
           [-3e-3, 0, 0],
           [0, 3e-3, 0],
           [2e-3, -2e-3, 1e-3],
+          // The pivot at the cone's tip: the camera still never leaves the globe.
+          [0, 0, -FOVEA.outerEdgeDepthM!],
+          [1e-3, -1e-3, -FOVEA.outerEdgeDepthM!],
         ] as ([number, number] | undefined)[]) {
           const low = clampedSitePose({ ...site(headingDeg, -90, rangeMm), panM }, FOVEA);
           const eyeMm = viewOf(sitePoseToBodyArm(low, FOVEA)).eyeMm;
@@ -188,8 +191,8 @@ describe('the site arm on the fovea', () => {
     }
     expect(Math.hypot(...pan([1e5, 0]).panM!)).toBeCloseTo(FOVEA.panRadiusM!, 12);
     expect(Math.hypot(...pan([0, 1e5]).panM!)).toBeCloseTo(FOVEA.panRadiusM!, 12);
-    // Never sunk below the ground the floors stand on.
-    expect(pan([0, -1e5]).panM![2]).toBe(0);
+    // Dragged down it sinks to the retina's outer edge, the cone's tip, and no deeper.
+    expect(pan([0, -400], site(150, 10, 3)).panM![2]).toBeCloseTo(-FOVEA.outerEdgeDepthM!, 12);
   });
 
   it('pans a low view straight along the camera up: a vertical drag is no strafe over the ground', () => {

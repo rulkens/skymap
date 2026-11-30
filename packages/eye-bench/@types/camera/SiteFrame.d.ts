@@ -36,8 +36,12 @@ export type SiteFrame = {
    * top (the elevation wraps), with no plane floor; toward a release range the funnel still lifts
    * the camera onto the way out, from wherever it is. */
   readonly freeOrbit?: boolean;
-  /** How far a pan may carry the pivot across the ground; absent, every drag orbits, as in the app. */
+  /** How far a pan may carry the pivot from the point, in every direction (a sphere); absent,
+   * every drag orbits, as in the app. */
   readonly panRadiusM?: number;
+  /** How far under the point the retina's outer edge lies, up the normal: the deepest a pan may
+   * sink the pivot. Absent, it may not sink. Above, it rises to the surface (`depthM`) and no further. */
+  readonly outerEdgeDepthM?: number;
   /** A site inside another's view: a flight in or out passes through that site's arrival, so it
    * takes that site's way in (the ganglion cell through the fovea's pupil). */
   readonly via?: SurfaceSiteId;

@@ -4,6 +4,7 @@ import { RETINA_SEMI_AXIS_Z_MM } from '../../../../../src/layers/eye/globe/data/
 import { dot3 } from '../../../../../src/utils/math/dot3';
 import type { Vec3 } from '../../../../shared/src/@types/math/Vec3';
 import type { SiteFrame } from '../../../@types/camera/SiteFrame';
+import { CHAIN_PATH_UM } from '../../../../../src/layers/retinalCells/chain/data/chainPathUm.constant';
 import { EYE_FROM_CELL } from '../../../../../src/layers/retinalCells/chain/data/eyeFromCell.constant';
 import { EYE_CENTRE_MM } from '../../data/eyeBench.constants';
 import { EYE_BODY_ID } from './eyeBodyId.constant';
@@ -13,11 +14,22 @@ import { MM_PER_M } from './mmPerM.constant';
 /** The foveal rim stands about 0.1 mm proud of the pit: the bowl keeps this much inside the wall. */
 const RETINA_CLEARANCE_MM = 0.15;
 
-const p = GANGLION_PIVOT_CELL_UM;
-/** The pivot's step from the nucleus centre, eye m: the cell map's rotation and scale alone. */
-const PIVOT_FROM_NUCLEUS_M = EYE_FROM_CELL.map(
-  (row) => (row[0] * p[0] + row[1] * p[1] + row[2] * p[2]) / MM_PER_M,
-) as Vec3;
+/** A cell-frame point's step from the nucleus centre, eye m: the cell map's rotation and scale alone. */
+const FROM_NUCLEUS_M = (x: Readonly<Vec3>) =>
+  EYE_FROM_CELL.map((row) => (row[0] * x[0] + row[1] * x[1] + row[2] * x[2]) / MM_PER_M) as Vec3;
+const PIVOT_FROM_NUCLEUS_M = FROM_NUCLEUS_M(GANGLION_PIVOT_CELL_UM);
+
+/** The chain's points from the pivot, eye m: what a pan has to reach, from the cone's outer
+ * segment tip (the last, at the retina's outer edge) to the ganglion axon's far end. */
+const CHAIN_FROM_PIVOT_M = CHAIN_PATH_UM.map((x) =>
+  FROM_NUCLEUS_M(x).map((m, i) => m - PIVOT_FROM_NUCLEUS_M[i]!),
+) as Vec3[];
+const CHAIN_REACH_M = Math.max(...CHAIN_FROM_PIVOT_M.map((d) => Math.hypot(d[0], d[1], d[2])));
+/** How far the retina's outer edge lies under the pivot, up the pit's inward normal: the cone's tip. */
+const OUTER_EDGE_DEPTH_M = -dot3(
+  CHAIN_FROM_PIVOT_M[CHAIN_FROM_PIVOT_M.length - 1]!,
+  EYE_FOVEA_PIT.inward,
+);
 
 /** The pivot, in the ganglion cell's nucleus 0.5 mm temporal of the pit, ~64 µm under the retina's surface. */
 const GANGLION_PIVOT_ROOT_M = [0, 1, 2].map(
@@ -43,8 +55,7 @@ const BOWL_GROUND_OVER_NUCLEUS_M = 0.135e-3;
  * The ganglion cell (the Cells layer's): a free orbit, from below the retina too. A 20 µm extent
  * arrives 0.19 mm off, the soma and its dendrites; the 30 µm standoff fills the view with the soma
  * and rates the funnel, and the wheel goes on into the nucleus to 20 nm, where the view's 11 nm
- * height holds one nucleosome; 0.4 mm of pan reaches the cone's
- * body. Its 1.6 mm release funnels the camera up over the cell
+ * height holds one nucleosome; the pan reaches the whole chain, out to the cone's tip. Its 1.6 mm release funnels the camera up over the cell
  * (from wherever it is) to where the fovea takes it. It sits in the retina, so it has no opening:
  * the way in is the fovea's (`via`).
  */
@@ -61,6 +72,7 @@ export const SITE_FRAMES: readonly SiteFrame[] = [
     bowlRadiusM: (RETINA_SEMI_AXIS_Z_MM - RETINA_CLEARANCE_MM) / MM_PER_M,
     depthM: BOWL_GROUND_OVER_NUCLEUS_M - dot3(PIVOT_FROM_NUCLEUS_M, EYE_FOVEA_PIT.inward),
     panRadiusM: 3e-3,
+    outerEdgeDepthM: OUTER_EDGE_DEPTH_M,
   },
   {
     id: 'ganglion' as SurfaceSiteId,
@@ -72,7 +84,8 @@ export const SITE_FRAMES: readonly SiteFrame[] = [
     closestRangeM: 20e-9,
     releaseRangeM: 1.6e-3,
     freeOrbit: true,
-    panRadiusM: 0.4e-3,
+    panRadiusM: CHAIN_REACH_M,
+    outerEdgeDepthM: OUTER_EDGE_DEPTH_M,
     via: 'fovea' as SurfaceSiteId,
     part: 'cells',
   },

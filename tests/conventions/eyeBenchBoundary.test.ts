@@ -146,6 +146,7 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/layers/retinalCells/chain/data/cellAssets.constant.ts',
   'src/layers/retinalCells/chain/data/cellPalette.constant.ts',
   'src/layers/retinalCells/chain/data/cellsFadeBandMm.constant.ts',
+  'src/layers/retinalCells/chain/data/chainPathUm.constant.ts',
   'src/layers/retinalCells/chain/data/chainWindowReach.constant.ts',
   'src/layers/retinalCells/chain/data/eyeFromCell.constant.ts',
   'src/layers/retinalCells/chain/load/fetchCellGlb.ts',
