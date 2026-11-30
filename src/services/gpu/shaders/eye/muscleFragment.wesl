@@ -9,7 +9,6 @@
 // crinkles and glints from one tiling map (group 1, buildMuscleDetail.py): 5 texture reads with the
 // env reads. Each `override` is a Muscle slider of the eye bench (`muscleOverride` rows).
 
-import package::eye::clip::backHidden;
 import package::eye::clip::cutAway;
 import package::eye::clip::cutBevel;
 import package::eye::clip::endFaded;
@@ -306,14 +305,13 @@ fn leaningWrinkles(turns: f32, alongMm: f32, spacingMm: f32, depthMm: f32, lean:
 }
 
 @fragment
-fn fs(in: EyeFibreVertexOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+fn fs(in: EyeFibreVertexOut) -> @location(0) vec4<f32> {
   // The far end dissolves, so the muscle reads as running on to its origin.
-  if (cutAway(in.positionMm, in.clip.xy) || endFaded(in.farEndMm, in.clip.xy)
-    || backHidden(in.farEndMm, front)) {
+  if (cutAway(in.positionMm, in.clip.xy) || endFaded(in.farEndMm, in.clip.xy)) {
     discard;
   }
   let point = in.positionMm;
-  let normal = cutBevel(point, select(-normalize(in.normal), normalize(in.normal), front));
+  let normal = cutBevel(point, normalize(in.normal));
   let view = normalize(point - eye.cameraPosMm);
   let rawAlongMm = in.fibre.x;
   let rawTurns = in.fibre.z;

@@ -9,7 +9,6 @@ import { EYE_MUSCLE_BELLY_MATERIAL } from '../../data/eyeGlbNodes.constants';
 import { EYE_MUSCLE_DETAIL_FILE } from '../../data/eyeAssetFiles.constants';
 import { loadEyeDataMap } from '../../load/loadEyeDataMap';
 import { drawEyeMesh } from '../../utils/drawEyeMesh';
-import { isCut } from '../../utils/cutFace/isCut';
 import { mergeMeshParts } from '../../utils/mergeMeshParts';
 import { muscleFarEndMm } from '../../utils/mesh/muscleFarEndMm';
 import { muscleFibreFrames } from '../../utils/mesh/muscleFibreFrames';
@@ -32,8 +31,9 @@ const PULLEY_OCCLUSION_SLOT = 2;
  * annulus, which carry no uv, as plain fibrous connective tissue (pulleyFragment.wesl). All
  * dimmed by their baked occlusion. The muscles' fine-detail map (group 1) is fetched on the first
  * draw, a flat stand-in bound until it lands.
- * Their far ends dissolve (`muscleFarEndMm`, the annulus with the nerve's), so under a cut the
- * muscles draw their own inner walls, which fade with them; the renderer draws the pulleys'. */
+ * Their far ends dissolve (`muscleFarEndMm`, the annulus with the nerve's), so the muscles draw
+ * their own back faces (muscleWallFragment.wesl), which fade with them: down a dissolving end the
+ * solid's section, under a cut the inner wall; the renderer draws the pulleys' inner walls. */
 export function createMusclesDraw({
   device,
   geometry,
@@ -107,10 +107,10 @@ export function createMusclesDraw({
   let detailGroup = detailGroupOf(boundDetail);
   const wallVariant = { fibres: true, melt: true, occluded: true, farEnd: true };
   const muscleVariant = { ...wallVariant, ownGroup: detailLayout };
-  // Both faces: inside a fading end the back faces fill in for the solid (clip.wesl `backHidden`).
+  // Front faces only: the back faces are the walls' pass, drawn after, so most fail the depth test.
   const musclePipeline =
     muscleMesh &&
-    pipeline('eye-muscles', muscleFragmentCode, undefined, 'none', vertexFibreCode, muscleVariant);
+    pipeline('eye-muscles', muscleFragmentCode, undefined, 'back', vertexFibreCode, muscleVariant);
   const wallPipeline =
     muscleMesh &&
     pipeline(
@@ -133,7 +133,7 @@ export function createMusclesDraw({
     );
   const meshes = [muscleMesh, pulleyMesh].filter((mesh) => mesh !== null);
   return {
-    draw(pass, { clipPlane }) {
+    draw(pass) {
       if (
         muscleMesh &&
         musclePipeline &&
@@ -152,7 +152,7 @@ export function createMusclesDraw({
         pass.setVertexBuffer(MUSCLE_OCCLUSION_SLOT, muscleOcclusion);
         pass.setVertexBuffer(FAR_END_SLOT, farEndBuffer);
         drawEyeMesh(pass, musclePipeline, muscleMesh);
-        if (wallPipeline && isCut(clipPlane)) drawEyeMesh(pass, wallPipeline, muscleMesh);
+        if (wallPipeline) drawEyeMesh(pass, wallPipeline, muscleMesh);
       }
       if (pulleyMesh && pulleyPipeline && pulleyOcclusion) {
         pass.setVertexBuffer(PULLEY_OCCLUSION_SLOT, pulleyOcclusion);
