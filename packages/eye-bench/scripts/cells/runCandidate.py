@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 STAGES = [
     ('cells', 'stages/fetchCells.py', 'main', ()),
     ('rings', 'stages/pickRings.py', 'main', ()),
-    ('em', 'stages/fetchEm.py', 'main', ()),
+    ('em', 'stages/fetchEm.py', 'main', ('cells',)),
     ('nucleus', 'stages/deriveNucleus.py', 'main', ('em',)),
     ('mitoNet', 'stages/segmentMitochondria.py', 'mitonet', ('em',)),
     ('mitochondria', 'stages/deriveMitochondria.py', 'main', ('em', 'nucleus', 'mitoNet')),

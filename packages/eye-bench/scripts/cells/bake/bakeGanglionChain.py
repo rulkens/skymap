@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from meshCleanup import cleaned_organelles, compact, piece_table  # noqa: E402
 from modelledCone import CHAIN_SIZES, SOURCES as CONE_SOURCES, cone_parts  # noqa: E402
 from lib.candidate import REPO, run_of, stage_args  # noqa: E402
+from lib.voxelSolid import membrane_solid  # noqa: E402
 from stages.fetchCells import CHAIN  # noqa: E402
 
 # The membrane's voxel: under a thin dendrite's ~0.3 µm, and the grid (~0.1 G voxels) fits in memory.
@@ -36,8 +37,6 @@ VOXEL_UM = 0.15
 GHOST_VOXEL_UM = 0.3
 # The far ring's ghosts, coarser again: drawn small and faint, their thinnest dendrites may close up.
 FAR_GHOST_VOXEL_UM = 0.45
-# Closing seals the segmentation's holes up to about twice this many voxels; small cavities fill.
-CLOSING_VOXELS = 2
 # A light smoothing of the solid before its surface is taken, voxels: steps go, the shape stays.
 SMOOTHING_VOXELS = 0.6
 # Mitochondrion pieces under this volume are segmentation fragments and dropped: the pieces' volumes
@@ -113,41 +112,6 @@ def volume_centroid(vertices, faces):
     p = vertices[faces]
     tets = np.einsum('ij,ij->i', p[:, 0], np.cross(p[:, 1], p[:, 2])) / 6.0
     return (tets[:, None] * p.sum(1) / 4.0).sum(0) / tets.sum()
-
-
-def membrane_solid(vertices, faces, name='membrane', voxel_um=VOXEL_UM):
-    """The raw shell's surface marked into voxels, its holes closed and inside filled: a solid, kept as
-    its largest piece (that drops the specks; cavity linings fill). No piece of the shell is dropped
-    before: the raw meshes come in unwelded chunks, and a process crossing a chunk corner in small
-    chunk pieces was cut off with them (candidate A lost its whole dendritic tree, 420 µm³)."""
-    pad = (CLOSING_VOXELS + 3) * voxel_um
-    origin = vertices[faces].reshape(-1, 3).min(0) - pad
-    shape = np.ceil((vertices[faces].reshape(-1, 3).max(0) + pad - origin) / voxel_um).astype(int)
-    shell = np.zeros(shape, bool)
-    # Points on each triangle no farther apart than half a voxel, so the marked shell has no gaps.
-    p = vertices[faces]
-    longest = np.max(np.linalg.norm(p - p[:, [1, 2, 0]], axis=2), axis=1)
-    steps = np.maximum(1, np.ceil(longest / (0.5 * voxel_um))).astype(int)
-    for n in np.unique(steps):
-        tri = p[steps == n]
-        i, j = np.meshgrid(np.arange(n + 1), np.arange(n + 1), indexing='ij')
-        keep = i + j <= n
-        u, v = i[keep] / n, j[keep] / n
-        points = (tri[:, None, 0] * (1 - u - v)[None, :, None] + tri[:, None, 1] * u[None, :, None]
-                  + tri[:, None, 2] * v[None, :, None]).reshape(-1, 3)
-        index = np.floor((points - origin) / voxel_um).astype(int)
-        shell[index[:, 0], index[:, 1], index[:, 2]] = True
-    ball = ndimage.generate_binary_structure(3, 1)
-    closed = ndimage.binary_closing(shell, ball, CLOSING_VOXELS)
-    solid = ndimage.binary_fill_holes(closed)
-    pieces, count = ndimage.label(solid)
-    sizes = np.bincount(pieces.ravel())
-    sizes[0] = 0
-    solid = pieces == np.argmax(sizes) if count > 0 else solid
-    print(f'{name}: grid {shape.tolist()}, shell {shell.sum()} voxels, solid {solid.sum() * voxel_um ** 3:.0f} µm³'
-          f' (filled {solid.sum() / max(closed.sum(), 1):.1f}x the closed shell), {count} pieces kept 1,'
-          f' {(sizes.sum() - sizes.max()) * voxel_um ** 3:.2f} µm³ dropped')
-    return solid, origin
 
 
 def solid_surface(solid, origin, voxel_um=VOXEL_UM):

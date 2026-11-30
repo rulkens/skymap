@@ -16,7 +16,7 @@ this README and placement numbers. The MitoNet weights are third-party and downl
 P=data/raw/eye/cells/_venv/bin/python         # requirements.txt
 M=data/raw/eye/cells/_venv-mitonet/bin/python # requirements-mitonet.txt (MitoNet only)
 cd packages/eye-bench/scripts/cells
-$P -I runCandidate.py candidates/onMidget-276137631.json --mitonet-python $M --publish  # ~45 min cold
+$P -I runCandidate.py candidates/onMidget-276137631.json --mitonet-python $M --publish  # ~75 min cold (mitoNet is half of it)
 $P -I useCandidate.py offMidget-273476825                                       # switch the bench to another baked candidate
 $P -I runCandidate.py candidates/<name>.json --only nucleus --redo              # rerun one stage
 $P -I runCandidate.py candidates/<name>.json --from mitochondria                # it and all after it
@@ -46,20 +46,20 @@ picked (the first candidate's hand-picked four).
 
 ## Stages
 
-| Stage          | Script                          | Reads                                  | Writes (in the candidate's cache)                                            |
-| -------------- | ------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------- |
-| `cells`        | `stages/fetchCells.py`          | candidate                              | `chain.json`, `synapses/*.bin` (+ the chain's lod 0 meshes in the pool)      |
-| `rings`        | `stages/pickRings.py`           | tables, pool                           | `rings.json` (+ the ring cells' meshes in the pool)                          |
-| `em`           | `stages/fetchEm.py`             | tables                                 | `em/box40.npz` (20 µm cube, 40 nm), `em/stack20.npz` (the cell, 20 nm)       |
-| `nucleus`      | `stages/deriveNucleus.py`       | `em/`                                  | `nucleus/nuclearEnvelope.ply`, `nucleus/nucleolus.ply`, `nucleus/mask80.npz` |
-| `mitoNet`      | `stages/segmentMitochondria.py` | `em/stack20.npz`, `_models/`           | `mitochondria/labels20.npz` (every mitochondrion in the stack)               |
-| `mitochondria` | `stages/deriveMitochondria.py`  | `em/`, `nucleus/`, `mitochondria/`     | `mitochondria/mitochondria.ply`, `mitochondria/labels20Cell.npz`             |
-| `denseBodies`  | `stages/deriveDenseBodies.py`   | `em/`, `nucleus/`, `mitochondria/`     | `denseBodies/denseBodies.ply`                                                |
-| `surfaces`     | `bake/surfaceCells.py`          | the organelles, the chain's meshes     | `surfaces/surfaces.npz` (every real part surfaced, round the nucleus)        |
-| `chain`        | `bake/bakeGanglionChain.py`     | `surfaces/`, `chain.json`, `synapses/` | `bake/ganglion-chain.glb` + `.json` (Blender decimates)                      |
-| `neighbours`   | `bake/bakeChainNeighbours.py`   | `rings.json`, the chain's sidecar      | `bake/ganglion-neighbours.glb` + `.json`                                     |
-| `pivot`        | `bake/searchGanglionPivot.py`   | `bake/ganglion-chain.glb`              | `bake/pivot.json` (the turntables' pivot, ~12 min)                           |
-| `placement`    | `bake/writePlacement.py`        | `bake/`                                | `bake/chainPlacement.json`, `bake/benchPlacement.json`                       |
+| Stage          | Script                          | Reads                                  | Writes (in the candidate's cache)                                                |
+| -------------- | ------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------- |
+| `cells`        | `stages/fetchCells.py`          | candidate                              | `chain.json`, `body/cellBody.npz`, `synapses/*.bin` (+ lod 0 meshes in the pool) |
+| `rings`        | `stages/pickRings.py`           | tables, pool                           | `rings.json` (+ the ring cells' meshes in the pool)                              |
+| `em`           | `stages/fetchEm.py`             | `body/`                                | `em/box40.npz` (the cell body, 40 nm), `em/stack20.npz` (the cell, 20 nm)        |
+| `nucleus`      | `stages/deriveNucleus.py`       | `em/`                                  | `nucleus/nuclearEnvelope.ply`, `nucleus/nucleolus.ply`, `nucleus/mask80.npz`     |
+| `mitoNet`      | `stages/segmentMitochondria.py` | `em/stack20.npz`, `_models/`           | `mitochondria/labels20.npz` (every mitochondrion in the stack)                   |
+| `mitochondria` | `stages/deriveMitochondria.py`  | `em/`, `nucleus/`, `mitochondria/`     | `mitochondria/mitochondria.ply`, `mitochondria/labels20Cell.npz`                 |
+| `denseBodies`  | `stages/deriveDenseBodies.py`   | `em/`, `nucleus/`, `mitochondria/`     | `denseBodies/denseBodies.ply`                                                    |
+| `surfaces`     | `bake/surfaceCells.py`          | the organelles, the chain's meshes     | `surfaces/surfaces.npz` (every real part surfaced, round the nucleus)            |
+| `chain`        | `bake/bakeGanglionChain.py`     | `surfaces/`, `chain.json`, `synapses/` | `bake/ganglion-chain.glb` + `.json` (Blender decimates)                          |
+| `neighbours`   | `bake/bakeChainNeighbours.py`   | `rings.json`, the chain's sidecar      | `bake/ganglion-neighbours.glb` + `.json`                                         |
+| `pivot`        | `bake/searchGanglionPivot.py`   | `bake/ganglion-chain.glb`              | `bake/pivot.json` (the turntables' pivot, ~12 min)                               |
+| `placement`    | `bake/writePlacement.py`        | `bake/`                                | `bake/chainPlacement.json`, `bake/benchPlacement.json`                           |
 
 Every PLY is binary, float32, µm in the volume frame.
 
@@ -83,7 +83,7 @@ restores that picture exactly; `shipped/` keeps a second copy and `rebake-check/
 hfseg1-tables/          cells.parquet, the synapse graph's edges (shared)
 meshes/                 hfseg1_<type>_<id>_lod<N>.ply, every cell any candidate used (shared)
 _models/MitoNet_v1.pth  third-party weights (shared)
-<candidate>/            chain.json, rings.json, synapses/, em/, nucleus/, mitochondria/, denseBodies/, surfaces/, bake/, done/
+<candidate>/            chain.json, rings.json, body/, synapses/, em/, nucleus/, mitochondria/, denseBodies/, surfaces/, bake/, done/
 hfseg1-*/               the first bakes' hand-run downloads; the pool adopts their meshes by hard link
 ```
 
@@ -102,9 +102,15 @@ hfseg1-*/               the first bakes' hand-run downloads; the pool adopts the
   sections, the z faces its first and last section. A cone may leave by the pit-side face (its Henle
   fibre; the bake models the rest); nothing else may touch a face. The y faces are not checked: the
   inner one lies inside the ganglion cell layer and cuts every ganglion cell's axon.
-- **EM cube** (`stages/fetchEm.py`): 20 µm round the table's soma point, fetched again centred on the
-  nucleus when an x or z face of it cuts the soma (candidate A's table point sits 3.9 µm off its
-  nucleus, so the first cube's low-z face ran through ~23 µm² of soma).
+- **Cell body** (`lib/cellBody.py`, stage `cells`): where a ball 5 µm across fits inside the lod-0
+  mesh (0.3 µm voxels, largest such piece), swept back out. Measured once and read by everyone who
+  needs it — the EM box and the bake's body/dendrite split — because two stages guessing it apart both
+  guessed wrong on candidate A (16.5 × 24.6 × 17.1 µm, against 14.7 × 19.2 × 16.8 µm for candidate B).
+- **EM box** (`stages/fetchEm.py`): the measured cell body with a 1 µm margin, so no face of it cuts
+  the body. Each of the six faces is then checked against the body as segmented, and the stage refuses
+  if one still cuts it; a dendrite or the axon leaving through a face carries no body voxels and passes.
+  Before, a fixed 20 µm cube on the table's soma point cut 5.8 µm off candidate A's body, and the
+  organelles inside stopped at that plane.
 - **Meshes** (`lib/meshPool.py`): a level finer than asked is used when on disk, never a coarser one;
   cones and bipolars have lod 0 only.
 
@@ -166,9 +172,9 @@ What it does: the raw nucleus's volume centroid becomes the origin. Each part ge
 So the true-size organelles sit inside the fatter wall: no mitochondrion or dense-body vertex lies outside it (99 % of the
 mitochondria's keep 0.24 µm from it); the nucleus crosses it on 0.65 % of its vertices, by at most 0.1 µm, where its own
 segmentation runs past the cell's (the voxel-only bake before the trial did the same). Every piece is then wound outward. The
-faces round the cell body are `membrane`, the rest `dendrites` (the two meet open, edge to edge): the body is where a ball 5 µm
-across fits inside the cell (the somata hold 8-11 µm, candidate A's thickest trunk 4), swept out to the wall, plus any bump off it
-that reaches no farther out than it (`surfaceCells.body_faces`). A fixed 12 µm sphere before cut candidate A's soma.
+faces round the cell body are `membrane`, the rest `dendrites` (the two meet open, edge to edge): the body is the one the `cells`
+stage measured (`lib/cellBody.py`, above), plus any bump off it that reaches no farther out than it (`surfaceCells.body_faces`).
+A fixed 12 µm sphere before cut candidate A's cell body.
 
 The chain bake fails, before writing anything, unless every synapse of `chain.json` touches its two cells as baked (each
 point inside its cell or within 1 µm of it); the sidecar's `synapsesOut.reached` and the `chain` done mark carry the counts. Blender collapses each part to its

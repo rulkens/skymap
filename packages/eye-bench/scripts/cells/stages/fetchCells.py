@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Stage `cells`: the dataset's tables, the central chain's three meshes (lod 0, into the shared pool)
-and the synapse sites between them; writes chain.json (ids, types, somata, synapse counts, meshes,
-block-face cuts). Fails when the candidate's chain is not a real one (lib/chains.py).
+"""Stage `cells`: the dataset's tables, the central chain's three meshes (lod 0, into the shared pool),
+the synapse sites between them and the ganglion cell's measured cell body (soma, lib/cellBody.py);
+writes chain.json (ids, types, somata, synapse counts, meshes, block-face cuts, the body's bounds) and
+body/cellBody.npz. Fails when the candidate's chain is not a real one (lib/chains.py).
   python3 -I stages/fetchCells.py candidates/<name>.json"""
 import json
 import sys
 from pathlib import Path
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lib.blockFaces import face_cuts, rejecting_cuts  # noqa: E402
 from lib.candidate import ROLES, run_of, stage_args  # noqa: E402
+from lib.cellBody import BODY, in_body, measure_body, save_body  # noqa: E402
 from lib.chains import all_chains, real_chains  # noqa: E402
 from lib.hfseg1 import SYNAPSES, download, load_tables, soma_um  # noqa: E402
 from lib.meshIo import read_ply  # noqa: E402
@@ -63,6 +67,14 @@ def fetch_cells(run):
             meshMinUm=[round(v, 2) for v in vertices.min(0)], meshMaxUm=[round(v, 2) for v in vertices.max(0)],
             blockFaceCuts=cuts, rejectingCuts=rejecting_cuts(role, cuts))
         print(f'{role} {sid} {members[role]["type"]}: {how}, {len(faces)} triangles, cuts {cuts}')
+        if role == 'ganglion':
+            body = measure_body(vertices, faces)
+            if not in_body(body, np.array([members[role]['somaUm']]))[0]:
+                raise SystemExit(f'{run.name}: the table\'s soma point is not in the measured cell body,'
+                                 f' so the measurement found the wrong part of the cell')
+            save_body(run.path(BODY), body)
+            members[role].update(bodyMinUm=[round(v, 2) for v in body['minUm']],
+                                 bodyMaxUm=[round(v, 2) for v in body['maxUm']], body=BODY)
 
     written = 0
     for name, key in synapse_files(run).items():
@@ -76,7 +88,8 @@ def fetch_cells(run):
                centreUm=dict(x=round(float(row.mx), 3), z=round(float(row.mz), 3)))
     run.path(CHAIN).write_text(json.dumps(doc, indent=1, ensure_ascii=False) + '\n')
     warnings = {role: m['rejectingCuts'] for role, m in members.items() if m['rejectingCuts']}
-    run.finish('cells', dict(meshBytesWritten=pool.written_bytes, synapseBytes=written, cutWarnings=warnings))
+    run.finish('cells', dict(meshBytesWritten=pool.written_bytes, synapseBytes=written, cutWarnings=warnings,
+                             cellBodyExtentUm=np.round(body['maxUm'] - body['minUm'], 2).tolist()))
 
 
 if __name__ == '__main__':

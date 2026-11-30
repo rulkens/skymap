@@ -9,37 +9,27 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from scipy import ndimage
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bakeGanglionChain import (MITO_FRAGMENT_UM3, compact, components, membrane_solid, read_ply,  # noqa: E402
+from bakeGanglionChain import (MITO_FRAGMENT_UM3, compact, components, read_ply,  # noqa: E402
                                surfaced, volume_centroid, without_fragments, wound_outward)
 from lib.candidate import run_of, stage_args  # noqa: E402
+from lib.cellBody import in_body, load_body  # noqa: E402
 from stages.deriveDenseBodies import DENSE_BODIES  # noqa: E402
 from stages.deriveMitochondria import MITOCHONDRIA  # noqa: E402
 from stages.deriveNucleus import ENVELOPE, NUCLEOLUS  # noqa: E402
 from stages.fetchCells import CHAIN  # noqa: E402
 
 SURFACES = 'surfaces/surfaces.npz'
-# The cell body is where a ball this wide fits inside the cell: the two midget somata hold 3.9 and 5.4 µm
-# round the nucleus centre, candidate A's thickest trunk 2 µm 17 µm out (inscribed radii, measured).
-BODY_BALL_RADIUS_UM = 2.5
-# The cell's solid for that test, voxels (twice the wall's): the split needs no finer.
-BODY_VOXEL_UM = 0.3
 
 
-def body_faces(vertices, faces):
-    """Which faces of the cell's surface (µm round the nucleus centre) wrap its body. A fixed 12 µm
-    sphere did before: candidate A's soma reaches 18 µm below its nucleus and drew opaque past it."""
-    solid, origin = membrane_solid(vertices, faces, 'body', BODY_VOXEL_UM)
-    core, _ = ndimage.label(ndimage.distance_transform_edt(solid) * BODY_VOXEL_UM > BODY_BALL_RADIUS_UM)
-    core = core == core[tuple(np.floor(-origin / BODY_VOXEL_UM).astype(int))]
-    # The ball's sweep (opening), one voxel more so the surface, on the solid's rim, falls inside.
-    body = ndimage.distance_transform_edt(~core) * BODY_VOXEL_UM <= BODY_BALL_RADIUS_UM + BODY_VOXEL_UM
+def body_faces(vertices, faces, centre, body):
+    """Which faces of the cell's surface (µm round `centre`) wrap its cell body, by the body the `cells`
+    stage measured. A fixed 12 µm sphere did before: candidate A's cell body reaches 18 µm below its
+    nucleus and drew opaque past it."""
     centres = vertices[faces].mean(1)
-    index = np.floor((centres - origin) / BODY_VOXEL_UM).astype(int)
-    inside = body[index[:, 0], index[:, 1], index[:, 2]]
+    inside = in_body(body, centres + centre)
     # The body is one piece; bumps and stubs off it that reach no farther out than it are body too.
     pieces = face_pieces(faces, inside)
     inside = pieces == np.argmax(np.bincount(pieces[inside]))
@@ -74,7 +64,7 @@ def surface_cells(run):
     surface_v, surface_f = surfaced('ganglionCell', shell_v, shell_f, 'membrane')
     surface_v -= centre
     surface_f = wound_outward(surface_v, surface_f)
-    body = body_faces(surface_v, surface_f)
+    body = body_faces(surface_v, surface_f, centre, load_body(run))
     parts = {'membrane': compact(surface_v, surface_f[body]), 'dendrites': compact(surface_v, surface_f[~body])}
     parts.update({name: (v - centre, f) for name, (v, f) in organelles.items()})
     for name, role in (('bipolarCell', 'bipolar'), ('conePedicle', 'cone')):
