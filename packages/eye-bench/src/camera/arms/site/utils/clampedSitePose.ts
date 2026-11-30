@@ -4,7 +4,7 @@
  * stands `depthM` above the pivot; a bowl keeps the camera inside a sphere of radius ρ tangent
  * there, centred up its normal. Toward a release range the camera is funnelled onto the way out:
  * tilt off the zenith and pan shrink to zero there. A wheel back in loosens them and moves
- * nothing. The heading is never touched: the body arm takes any roll over. Unlike the app's
+ * nothing. The pan stays within a half-sphere of the pan radius above the site's ground. The heading is never touched: the body arm takes any roll over. Unlike the app's
  * ceiling the zenith itself is allowed, since the heading there is read from the basis. A free
  * orbit has no ground: its elevation wraps, and its funnel caps the tilt either way round.
  */
@@ -57,10 +57,11 @@ export function clampedSitePose(pose: BenchSitePose, site: SiteFrame): BenchSite
     elevationRad = Math.min(Math.PI / 2, Math.max(planeRad, bowlRad, zenithRad, e));
   }
   const clamped = { ...pose, rangeM, elevationRad };
-  const pan = pose.panM;
+  // The floors above stand on the ground over the pivot, so the pivot is lifted off it, never sunk.
+  const pan = pose.panM && ([pose.panM[0], pose.panM[1], Math.max(0, pose.panM[2])] as const);
   const panLimitM = (site.panRadiusM ?? 0) * freedom;
-  const panLenM = pan === undefined ? 0 : Math.hypot(pan[0], pan[1]);
-  if (pan === undefined || panLenM <= panLimitM) return clamped;
-  const k = panLimitM / panLenM;
-  return { ...clamped, panM: [pan[0] * k, pan[1] * k] };
+  const panLenM = pan === undefined ? 0 : Math.hypot(pan[0], pan[1], pan[2]);
+  if (pan === undefined) return clamped;
+  const k = panLenM <= panLimitM ? 1 : panLimitM / panLenM;
+  return { ...clamped, panM: [pan[0] * k, pan[1] * k, pan[2] * k] };
 }

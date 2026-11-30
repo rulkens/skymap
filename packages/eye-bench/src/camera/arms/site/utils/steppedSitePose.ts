@@ -3,8 +3,9 @@
  * orbits at the 1:1 ground rate (a pixel spans `rangeM · fovY / heightPx` of the site's extent,
  * or of the range nearer than it),
  * capped by the flat `ORBIT_MAX_RAD_PER_PX`; a zoom scales the range about the site. A pan drag,
- * on a site with a pan radius, slides the pivot instead (the app's turntable has none: every drag
- * orbits): a pixel spans `rangeM · fovY / heightPx` of ground, so the ground follows the pointer.
+ * on a site with a pan radius, slides the pivot in the screen plane instead (the app's turntable has
+ * none: every drag orbits): a pixel spans `rangeM · fovY / heightPx`, so the scene follows the
+ * pointer in both directions at any elevation, as the body arm's pan does.
  */
 
 import type { InputStep } from '../../../../../../shared/src/@types/camera/input/InputStep';
@@ -31,12 +32,19 @@ export function steppedSitePose(
     const k = (fovYRad / viewportPx[1]) * pose.rangeM;
     const [dx, dy] = [input.endPx[0] - input.startPx[0], input.endPx[1] - input.startPx[1]];
     const b = sitePoseToBodyArm(pose, site).basisLocal;
-    // The pivot moves against the pointer (screen y runs down), read along the pivot's ground.
+    // The pivot moves against the pointer (screen y runs down), read along the pivot's frame.
     const move = [0, 1, 2].map((i) => (b[3 + i]! * dy - b[i]! * dx) * k) as Vec3;
     const { frame } = sitePivotOf(site, pose.panM);
-    const [e, n] = pose.panM ?? [0, 0];
+    const [e, n, u] = pose.panM ?? [0, 0, 0];
     return clampedSitePose(
-      { ...pose, panM: [e + dot3(move, frame.east), n + dot3(move, frame.north)] },
+      {
+        ...pose,
+        panM: [
+          e + dot3(move, frame.east),
+          n + dot3(move, frame.north),
+          u + dot3(move, frame.localUp),
+        ],
+      },
       site,
     );
   }

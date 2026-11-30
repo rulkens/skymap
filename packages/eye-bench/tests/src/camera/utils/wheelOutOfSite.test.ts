@@ -36,7 +36,7 @@ describe('wheeling out of the fovea', () => {
         headingRad: 120 * DEG,
         elevationRad: 50 * DEG,
         rangeM: 3e-3,
-        panM: [2e-3, -2e-3] as [number, number],
+        panM: [2e-3, -2e-3, 0] as [number, number, number],
       },
     ],
   ])('from %s, notch by notch to the whole eye and back in', (_, pose) => {

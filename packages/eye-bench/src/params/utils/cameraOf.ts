@@ -16,7 +16,11 @@ export function cameraOf(values: ParamValues): BenchCamera {
       headingRad: (values.headingDeg as number) * DEG,
       elevationRad: (values.elevationDeg as number) * DEG,
       rangeM: (values.rangeMm as number) / MM_PER_M,
-      panM: [(values.panEastMm as number) / MM_PER_M, (values.panNorthMm as number) / MM_PER_M],
+      panM: [
+        (values.panEastMm as number) / MM_PER_M,
+        (values.panNorthMm as number) / MM_PER_M,
+        (values.panUpMm as number) / MM_PER_M,
+      ],
     },
   };
 }

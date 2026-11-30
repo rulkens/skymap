@@ -307,7 +307,7 @@ export const EYE_PARAMS = [
     ...SITE_LENGTH,
     urlKey: 'range',
   },
-  // The turntable's pan across the site's ground, east and north; the site row bounds it.
+  // The turntable's pan across the site's ground, east, north and up; the site row bounds it.
   {
     ...TARGET,
     ...SITE_LENGTH,
@@ -325,6 +325,15 @@ export const EYE_PARAMS = [
     min: -BENCH_PAN_LIMIT_MM,
     max: BENCH_PAN_LIMIT_MM,
     urlKey: 'pn',
+  },
+  {
+    ...TARGET,
+    ...SITE_LENGTH,
+    id: 'panUpMm',
+    label: 'Pan up',
+    min: -BENCH_PAN_LIMIT_MM,
+    max: BENCH_PAN_LIMIT_MM,
+    urlKey: 'pu',
   },
   {
     id: 'resetCamera',

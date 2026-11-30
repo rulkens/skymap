@@ -60,7 +60,7 @@ describe('the site arm on the fovea', () => {
     const poses = [site(180, 60, 5), site(90, 50, 6), site(0, 70, 4), site(-140, 30, 1)];
     for (const pose of [
       ...poses,
-      { ...site(35, 55, 3), panM: [1e-3, -2e-3] as [number, number] },
+      { ...site(35, 55, 3), panM: [1e-3, -2e-3, 1e-3] as [number, number, number] },
     ]) {
       const turntable = sitePoseToBodyArm(pose, FOVEA);
       const orbit = bodyFixedOfBenchPose(benchPoseOfBodyFixed(turntable));
@@ -147,10 +147,13 @@ describe('the site arm on the fovea', () => {
     };
     for (const rangeMm of [0.45, 0.6, 1, 2, 4, 8, 12])
       for (let headingDeg = -180; headingDeg < 180; headingDeg += 15)
-        for (const panM of [undefined, [3e-3, 0], [-3e-3, 0], [0, 3e-3], [2e-3, -2e-3]] as (
-          | [number, number]
-          | undefined
-        )[]) {
+        for (const panM of [
+          undefined,
+          [3e-3, 0, 0],
+          [-3e-3, 0, 0],
+          [0, 3e-3, 0],
+          [2e-3, -2e-3, 1e-3],
+        ] as ([number, number] | undefined)[]) {
           const low = clampedSitePose({ ...site(headingDeg, -90, rangeMm), panM }, FOVEA);
           const eyeMm = viewOf(sitePoseToBodyArm(low, FOVEA)).eyeMm;
           expect(clearMm(eyeMm), JSON.stringify(low)).toBeGreaterThanOrEqual(0);
@@ -171,7 +174,7 @@ describe('the site arm on the fovea', () => {
         [1600, 900],
         30 * DEG,
       );
-    const panned = pan([100, -50]);
+    const panned = pan([100, 50]);
     expect(panned).toMatchObject({ headingRad: pose.headingRad, rangeM: pose.rangeM });
     // A pixel spans range · fovY / height of ground: the pivot moves against the pointer.
     const mPerPx = (3e-3 * 30 * DEG) / 900;
@@ -179,10 +182,31 @@ describe('the site arm on the fovea', () => {
     const p0 = sitePivotOf(FOVEA, pose.panM).pointRootM;
     const p1 = sitePivotOf(FOVEA, panned.panM).pointRootM;
     for (let i = 0; i < 3; i++) {
-      const expected = (-b[i]! * 100 - b[3 + i]! * 50) * mPerPx;
-      // The screen's up leans off the ground at 70°, so its share lands foreshortened.
-      expect(Math.abs(p1[i]! - p0[i]! - expected)).toBeLessThan(0.4 * 50 * mPerPx);
+      const expected = (-b[i]! * 100 + b[3 + i]! * 50) * mPerPx;
+      // The pivot follows the screen plane in full, the vertical share too, at any elevation.
+      expect(Math.abs(p1[i]! - p0[i]! - expected)).toBeLessThan(0.05 * 50 * mPerPx);
     }
     expect(Math.hypot(...pan([1e5, 0]).panM!)).toBeCloseTo(FOVEA.panRadiusM!, 12);
+    expect(Math.hypot(...pan([0, 1e5]).panM!)).toBeCloseTo(FOVEA.panRadiusM!, 12);
+    // Never sunk below the ground the floors stand on.
+    expect(pan([0, -1e5]).panM![2]).toBe(0);
+  });
+
+  it('pans a low view straight along the camera up: a vertical drag is no strafe over the ground', () => {
+    const low = site(150, 10, 3);
+    const panned = steppedSitePose(
+      low,
+      { kind: 'drag', mode: 'pan', startPx: [0, 0], endPx: [0, 40] },
+      FOVEA,
+      [1600, 900],
+      30 * DEG,
+    );
+    const mPerPx = (3e-3 * 30 * DEG) / 900;
+    const up = sitePoseToBodyArm(low, FOVEA).basisLocal.slice(3, 6);
+    const p0 = sitePivotOf(FOVEA, low.panM).pointRootM;
+    const p1 = sitePivotOf(FOVEA, panned.panM).pointRootM;
+    for (let i = 0; i < 3; i++) {
+      expect(Math.abs(p1[i]! - p0[i]! - up[i]! * 40 * mPerPx)).toBeLessThan(0.02 * 40 * mPerPx);
+    }
   });
 });

@@ -123,8 +123,8 @@ export const paramsSlice = createSlice({
       settleBand(state);
     },
     // Right or middle button: the target slides along the camera's right and up axes, at the
-    // MCPM workbench's rate, so the world follows the pointer. On the turntable the pivot slides
-    // across the site's ground where its row allows a pan; elsewhere every drag orbits, as in the app.
+    // MCPM workbench's rate, so the world follows the pointer. On the turntable the pivot slides the
+    // same way, in the screen plane, where its site row allows a pan; elsewhere every drag orbits.
     panBy: (state, action: PayloadAction<DragPayload>) => {
       const { dxPx, dyPx, viewportPx } = action.payload;
       state.flight = null;

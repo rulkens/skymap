@@ -22,6 +22,7 @@ const CAMERA_IDS = [
   'rangeMm',
   'panEastMm',
   'panNorthMm',
+  'panUpMm',
 ] as const satisfies readonly ParamId[];
 
 function put(values: ParamValues, id: ParamId, value: number): void {
@@ -44,11 +45,12 @@ export function putCamera(values: ParamValues, camera: BenchCamera): void {
     put(values, 'targetZMm', panMm[2]);
     return;
   }
-  const { siteId, headingRad, elevationRad, rangeM, panM = [0, 0] } = camera.pose;
+  const { siteId, headingRad, elevationRad, rangeM, panM = [0, 0, 0] } = camera.pose;
   values.siteId = siteId;
   put(values, 'headingDeg', headingRad / DEG);
   put(values, 'elevationDeg', elevationRad / DEG);
   put(values, 'rangeMm', rangeM * MM_PER_M);
   put(values, 'panEastMm', panM[0] * MM_PER_M);
   put(values, 'panNorthMm', panM[1] * MM_PER_M);
+  put(values, 'panUpMm', panM[2] * MM_PER_M);
 }
