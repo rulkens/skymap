@@ -2,8 +2,9 @@ import type { ModelPart } from '../../../@types/model/ModelPart';
 
 /**
  * MODEL_PARTS — the Model section's part tree, parents before their children: every row is a
- * toggle and a link key (its id in lower case), and a row off hides everything under it. The
- * panel, the link, the eye's sub-layers, the cell meshes' switches (`meshes`; their look is
+ * toggle and a link key (its id in lower case), and a row off hides everything under it. A row
+ * with rows under it heads a `step`, a flat panel group of those rows (`modelStepOf`). The panel,
+ * the link, the eye's sub-layers, the cell meshes' switches (`meshes`; their look is
  * `CELL_MESH_LOOKS`) and the Ganglion cell site all read it.
  */
 export const MODEL_PARTS = [
@@ -12,19 +13,16 @@ export const MODEL_PARTS = [
   { id: 'iris', label: 'Iris', urlKey: 'iris', default: true, subLayer: 'iris' },
   { id: 'lens', label: 'Lens', urlKey: 'lens', default: true, subLayer: 'lens' },
   { id: 'ciliary', label: 'Ciliary body', urlKey: 'ciliary', default: true, subLayer: 'ciliary' },
-  { id: 'retina', label: 'Retina', urlKey: 'retina', default: true },
   {
     id: 'retinaSurface',
-    label: 'Surface',
-    parent: 'retina',
+    label: 'Retina surface',
     urlKey: 'retinasurface',
     default: true,
     subLayer: 'retina',
   },
   {
     id: 'retinaLayers',
-    label: 'Layers (OCT)',
-    parent: 'retina',
+    label: 'Retina layers (OCT)',
     urlKey: 'retinalayers',
     default: false,
     subLayer: 'retinaLayers',
@@ -35,10 +33,9 @@ export const MODEL_PARTS = [
   {
     id: 'cells',
     label: 'Cells',
-    parent: 'retina',
     urlKey: 'cells',
     default: true,
-    folded: true,
+    step: 'Cells',
     title:
       'One cone, the bipolar cell it feeds and the ganglion cell that feeds on, at true size and place 0.5 mm from the fovea (EM data, HFseg1). They lie inside the retina: a cut shows them.',
   },
@@ -62,7 +59,14 @@ export const MODEL_PARTS = [
     colour: 'bipolarColour',
     meshes: ['bipolar'],
   },
-  { id: 'ganglion', label: 'Ganglion cell', parent: 'cells', urlKey: 'ganglion', default: true },
+  {
+    id: 'ganglion',
+    label: 'Ganglion cell',
+    parent: 'cells',
+    urlKey: 'ganglion',
+    default: true,
+    step: 'Ganglion cell',
+  },
   // Its membrane and dendrites meet edge to edge: one shown without the other leaves a hole.
   {
     id: 'membrane',
@@ -75,7 +79,7 @@ export const MODEL_PARTS = [
   },
   {
     id: 'dendrites',
-    label: 'Dendrites, axon',
+    label: 'Dendrites and axon',
     parent: 'ganglion',
     urlKey: 'dendrites',
     default: true,
@@ -100,7 +104,14 @@ export const MODEL_PARTS = [
     colour: 'denseBodiesColour',
     meshes: ['denseBodies'],
   },
-  { id: 'nucleus', label: 'Nucleus', parent: 'ganglion', urlKey: 'nucleus', default: true },
+  {
+    id: 'nucleus',
+    label: 'Nucleus',
+    parent: 'ganglion',
+    urlKey: 'nucleus',
+    default: true,
+    step: 'Ganglion nucleus',
+  },
   {
     id: 'envelope',
     label: 'Envelope',
@@ -130,7 +141,7 @@ export const MODEL_PARTS = [
     title:
       'Fills the nucleus with DNA wound on nucleosomes, a generated 1 µm cube repeated in turned copies. Close up each nucleosome shows; farther out fewer, larger beads stand in. The nuclear envelope turns clear to show it.',
   },
-  // Four more chains beside it, faint (`setNeighbours`).
+  // The real chains round it in two rings, faint (`setNeighbours`).
   {
     id: 'neighbours',
     label: 'Neighbours',
@@ -138,6 +149,6 @@ export const MODEL_PARTS = [
     urlKey: 'neighbours',
     default: true,
     title:
-      'Four more chains from the same EM data, two toward the fovea and two away, drawn faint so this one stands out in the middle. Only their cone feet are in the data.',
+      'The chains round this one in the same EM data, in a near ring and a fainter far ring, drawn faint so this one stands out in the middle. Their cones past the foot are modelled.',
   },
 ] as const satisfies readonly ModelPart[];

@@ -2,9 +2,10 @@
 
 A dev-only page for judging the eye Layer's look up close: the Layer's own renderer
 (`src/layers/eye/globe/render/createEyeRenderer.ts`, shaders in `src/services/gpu/shaders/eye/`)
-on a dark stage with a free orbit camera, plus one Panel with a pupil-radius Slider. The bench
-only hosts the renderer; the look lives in the Layer. It is built like the MCPM workbench: React
-shell, RTK slices, sagas, props-only components under `containers/`.
+and the retinal cells (`src/layers/retinalCells/`, not yet registered in the app) on a dark stage
+with an orbit camera and a parameter panel. The bench only hosts the renderers; the look lives in
+the Layers. It is built like the MCPM workbench: React shell, RTK slices, sagas, props-only
+components under `containers/`.
 
 ## Open it
 
@@ -19,7 +20,7 @@ shell, RTK slices, sagas, props-only components under `containers/`.
   plus `pe`, `pn` for a pan (mm east and north across the retina; a right drag slides it, up to the
   row's 3 mm, and the retina follows the pointer).
   The fovea's turntable pivots in the ganglion cell's nucleus, 0.55 mm temporal of the pit and
-  26 µm under the retina's surface, a fifth of the way in from the envelope's top along the clearest way out
+  26 µm under the retina's inner surface, a fifth of the way in from the envelope's top along the clearest way out
   the cell body allows (the mitochondria leave this chain only 0.23 µm, under the search's 1 µm target)
   (`src/camera/data/ganglionPivotCellUm.constant.ts`; its label and double-click stay on the pit); its way in runs
   parallel to the optical axis through the nucleus. A double-click on the fovea, or the Fovea
@@ -42,14 +43,15 @@ shell, RTK slices, sagas, props-only components under `containers/`.
   and present passes where the device has `timestamp-query`, frame ms, fps, render size; and the
   app's bloom, `src/services/gpu/passes/encodeBloom.ts`, on the HDR scene before the tone map with
   the app's defaults: `bloom=0|1`, `bloomstr`, `bloomthr`).
-- The Model section is one part tree, `src/model/data/modelParts.constant.ts`: Eyeball, Muscles, Iris, Lens, Ciliary
-  body, then Retina with its Surface, Layers (OCT) and Cells; under Cells the Cone,
-  the Bipolar cell, the Ganglion cell (Membrane, "Dendrites, axon", Mitochondria, Dense bodies, and the
-  Nucleus: Envelope, Nucleolus, Chromatin) and Neighbours. Each row is a toggle whose link key is its id in lower case
-  (`eyeball=0`, `retinalayers=1`, `cells=0`, `densebodies=0`); a row with rows under it is a fold with its
-  pill in the header, and while it is off nothing under it draws and its rows are greyed, keeping their own values. The
-  sidebar, the link, the eye's sub-layer switches, which cell file loads, each cell mesh, the chromatin, the neighbours,
-  the cell labels and the Ganglion cell site all read it. The OCT patch still draws once the camera is inside the globe, whatever its row.
+- The Model section is one part tree, `src/model/data/modelParts.constant.ts`, shown as four flat steps along the
+  way in: Eye (Eyeball, Muscles, Iris, Lens, Ciliary body, Retina surface, Retina layers (OCT)); Cells (Cone, Bipolar
+  cell, Ganglion cell, Neighbours); Ganglion cell (Membrane, Dendrites and axon, Mitochondria, Dense bodies, Nucleus);
+  Ganglion nucleus (Envelope, Nucleolus, Chromatin). Each row is a toggle whose link key is its id in lower case
+  (`eyeball=0`, `retinalayers=1`, `cells=0`, `densebodies=0`). A row with rows under it (`step`) heads the next step:
+  its pill is on that step's header too (Cells only there), and while it is off nothing under it draws
+  (`isModelPartDrawn`, the one rule the panel greys by too) and those steps are greyed, their rows keeping their own
+  values. The sidebar, the link, the eye's sub-layer switches, which cell file loads, each cell mesh, the chromatin, the
+  neighbours, the cell labels and the Ganglion cell site all read it. The OCT patch still draws once the camera is inside the globe, whatever its row.
 - Labels: the app's MSDF label renderer draws the names (`src/anatomy/render/createAnatomyLabels.ts`);
   the leaders and dots are the bench's own small renderer. Parts and anchors are data in
   `src/anatomy/data/eyeParts.constant.ts`. With Cells on, the same layout names the cells and
@@ -111,8 +113,9 @@ No switch: what a part gets is a field of its look (`CELL_MESH_LOOKS`: `tone`, `
     they cost 1.4–2 ms GPU with the nucleus filling a 3200 × 1800 view, against a 0.3 ms budget per view.
   - Cost, 3200 × 1800, nucleolus or dense body filling the view: nucleolus +0.5–0.7 ms GPU (relief 0.15, each octave ~0.2–0.3),
     dense bodies +0.3 ms; past their fade, the relief only.
-- Synapse sites (`synapses`: the pedicle, the bipolar cell, the ganglion dendrites): the 60 contacts the dataset annotates
-  (HFseg1's synapse table, both points of each, in the chain's sidecar `ganglion-chain.json`), each a soft darker, richer patch
+- Synapse sites (`synapses`: the pedicle, the bipolar cell, the ganglion dendrites): the contacts the dataset annotates,
+  71 on the default chain (21 cone → bipolar, 50 bipolar → ganglion; HFseg1's synapse table, both points of each, in
+  the chain's sidecar `ganglion-chain.json`), each a soft darker, richer patch
   0.5 µm in radius, a per-vertex weight worked out at load. They are the data's contacts, not placed by us; a checkout without
   the sidecar draws the parts plain.
 - Sources: nucleolus, Hernández-Verdún et al. 2010; dense bodies (RPE lipofuscin, none
@@ -121,7 +124,7 @@ No switch: what a part gets is a field of its look (`CELL_MESH_LOOKS`: `tone`, `
 
 ## Cells in the eye
 
-The Model section's `Cells` row (`cells=0` turns it off, under Retina, on by default) draws `public/data/eye/cells/ganglion-chain.glb`
+The Model section's `Cells` switch (`cells=0` turns it off, on by default) draws `public/data/eye/cells/ganglion-chain.glb`
 (`scripts/cells/`, local only: HFseg1 has no licence) in the eye: one cone, the bipolar cell
 it feeds and the ganglion cell that one feeds, at true size, the ganglion nucleus 0.56 mm from the fovea and 28 µm under the inner
 surface. Its rows are the part tree's Cone, Bipolar cell, Ganglion cell and Neighbours; the cone's fibre, cell body and
@@ -140,7 +143,8 @@ segments are not in the EM data and the bake models them (their ⓘ says so). Of
   hands it back to the fovea at 1.6 mm. The wheel goes on into the nucleus to 20 nm (`range=0.00002`), at one rate all the way (23 mouse notches a decade); a right drag slides up to 0.4 mm, to the cone. The scale bar reads µm.
 - Seeing it: the cells lie inside the retina, under the OCT patch (drawn whenever the camera is inside the globe). While Cells is
   on the retina in front of them along the line of sight is not drawn (`EyeDrawFlags.tissueWindow`, `chainTissueWindow`,
-  shaders/eye/tissueWindow.wesl): a clean window within 60 µm of the chain; the inner layers clear round it down to the pigment
+  shaders/eye/tissueWindow.wesl): a clean window round the chain's path, as wide as the bake's `windowOpenMm` (10 µm past the
+  farthest neighbour, rounded up to 10 µm: 90 µm on the default chain); the inner layers clear round it down to the pigment
   epithelium, which never opens and is the floor, coloured from the fundus map and lit by the inside lamp held on its own
   sphere (`fundusFloorRadiance`), so it keeps its light as the camera dips into the retina. Over the 90 µm past the opening
   the surface eases into the floor its pixel would show (`retinaPatchFloorSeen`, the floor's own shading), so the opening has
@@ -150,12 +154,12 @@ segments are not in the EM data and the bake models them (their ⓘ says so). Of
 - Fade-in: the chain comes in over `CELLS_FADE_BAND_MM` (the app's `FadeBand`, read by its `fadeBand`), none at the fovea's 2.8 mm arrival, whole
   by 2 mm from the nucleus (`chainRevealOf`); the window's reaches grow with it, so the cells are revealed by the opening, not
   blended. At 0 the chain, its window, neighbours, chromatin and labels are skipped: the frame is Cells off's, pixel for pixel.
-- Neighbours (`neighbours=0` turns it off, under Cells, on by default): four more chains from the same data, two toward the
-  pit and two away along the radial axis, so the chain is the middle of five (`public/data/eye/cells/ganglion-neighbours.glb`,
-  `scripts/cells/bake/bakeChainNeighbours.py`, ~69k triangles with their modelled cones, outlines only, fetched once the chain is built while the row is on). Drawn as rim-only
+- Neighbours (`neighbours=0` turns it off, under Cells, on by default): the real chains round it in the same data, in the
+  candidate file's rings; the default has 24, 8 within 15-30 µm and 16 within 45-70 µm (`public/data/eye/cells/ganglion-neighbours.glb`,
+  `scripts/cells/bake/bakeChainNeighbours.py`, ~292k triangles with their modelled cones, outlines only, fetched once the chain is built while the row is on). Drawn as rim-only
   ghosts (`shaders/retinalCells/cell/ghostFragment.wesl`: clear head-on, outlined at the silhouette, no reflection) in the chain's
-  colour for each cell type (`NEIGHBOUR_PARTS` reads the chain's parts), six blended draws before the chain's own films. They lie
-  within ~47 µm of the chain's path, inside the window, so it needs no change.
+  colour for each cell type (`NEIGHBOUR_PARTS` reads the chain's parts), the far ring at half of it (`FAR_NEIGHBOUR_FAINTNESS`),
+  six blended parts before the chain's own films. The window opens past the farthest of them (79 µm from the path on the default).
 
 ## Chromatin in the nucleus
 
@@ -173,13 +177,13 @@ pixel for pixel.
   wrong way), picked by a hash of its corner; only tiles over the envelope exist, and items keep to it and out of the nucleolus by
   a 0.1 µm mask built from the meshes at load (`buildNucleusMask`). The cube does not join up across its faces: seams are not
   continuous chains, only the statistics carry over.
-- Close up (`shaders/retinalCells/chromatin/nucleosome.wesl`): within 150 nm a nucleosome is a small mesh made from the vertex
-  index, one instance per item of the near chunks: a histone core (plum, `CHROMATIN_COLOUR`) and the DNA (lilac,
-  `CHROMATIN_DNA_COLOUR`) wound round it along the 1KX5 centreline fitted by the generator's `fit_superhelix.py` (radius 4.22
-  nm, 1.81 turns end to end, the literature's 1.65 for the core's own 147 bp; pitch 2.39 nm, Luger 1997), flaring out to the
-  points where its linkers start, so the DNA runs on into the linker ribbons. From 150 to 300 nm its vertices slide onto the
-  ellipsoid and its colours onto the painted split (DNA band, core faces, the groove between the two turns), and from 300 nm
-  the plain impostor takes over, painted the same. Machines stay yellow ellipsoids of their PDB shapes.
+- Close up (`shaders/retinalCells/chromatin/nucleosome.wesl`): within 300 nm (`CHROMATIN_MESH_FAR_NM`) a nucleosome is a
+  small mesh made from the vertex index, one instance per item of the near chunks: a histone core (plum, `CHROMATIN_COLOUR`)
+  and the DNA (lilac, `CHROMATIN_DNA_COLOUR`) wound round it along the 1KX5 centreline fitted by the generator's
+  `fitSuperhelix.py` (radius 4.22 nm, 1.81 turns end to end, the literature's 1.65 for the core's own 147 bp; pitch 2.39 nm,
+  Luger 1997), bending over its last 8 % onto the DNA ends, where its incoming linker DNA joins it as one tube. From 300 nm
+  the nucleosome is a painted ellipsoid (DNA band, core faces, the groove between the two turns) and each linker a flat 2 nm
+  ribbon shaded as a tube. Machines stay yellow ellipsoids of their PDB shapes.
 - From far: a growing item takes the shape of its neighbourhood, the principal axes of its 12 nearest nucleosomes (the chain's
   local run, aspect capped at 4), so the far chromatin reads as grains and short strands where the chain runs, not round balls.
   Past 1 µm it also thins by place (`buildRimKeep`, `CHROMATIN_RIM_UM`): all of it against the envelope or the nucleolus,
@@ -188,14 +192,15 @@ pixel for pixel.
   (bioRxiv 10.1101/2025.04.09.647790). A ganglion nucleus is large and pale, so the low end of that ratio, about 2.
 - Shading between items: each item's light is 1 − k × the chromatin volume fraction round it (within 30 nm near, within 74 nm
   far: the sphere of ChromEMT's 120 nm cube), baked per item, so dense patches sit darker and depth reads.
-- Levels of detail (`src/layers/retinalCells/chromatin/data/chromatinLod.constants.ts`): within 1 µm every item and each linker as a 2 nm ribbon;
+- Levels of detail (`src/layers/retinalCells/chromatin/data/chromatinLod.constants.ts`): within 1 µm every item and its linker DNA;
   farther, a chunk keeps the share (1 µm / d)² of its shuffled items, grown by d / 1 µm (to 16 times), so the cover per solid
   angle stays; a thinning item shrinks away rather than pops. The CPU culls tiles by frustum, cut and the chromatin in front of
   them (past 1.5 µm of it a tile is taken as hidden), chunks within 3 µm too; nothing per item. Items shrink away over the last
   third of that depth (the plan hands each tile its empty stretch of sight line), so no tile pops at the limit. A handful of
   instanced draws, the meshes first.
-- The file (`CHROMATIN_CUBE_VERSION` 2, 12 words an item, ~3.5 MB): centre, kind with linker flag and near density, rotation,
-  linker ends, the far shape's rotation and axis ratios with the packing density. Built from the generator's scene data, which
+- The file (`CHROMATIN_CUBE_VERSION` 3, 10 words an item, ~2.9 MB; layout in `scripts/README.md`): centre, kind with linker
+  flag and near density, rotation, the previous nucleosome's slot and the linker's length (the shader rebuilds the linker),
+  the far shape's rotation and axis ratios with the packing density. Built from the generator's scene data, which
   places PDB 1KX5 nucleosomes (Davey et al., J Mol Biol 2002, doi 10.2210/pdb1kx5/pdb, CC0) and the machines' PDB shapes.
 - Precision: items are nm round their tile's centre; each tile's clip matrix is folded in f64 from the cell's
   (`writeChromatinTile`), so a bead 0.4 µm from the camera in the eye lands within 0.001 nm of the f64 answer
@@ -217,8 +222,9 @@ pixel for pixel.
   full-window canvas. It reports how far it covers the canvas (`state/cover/coverSlice`, the app's
   `useViewCover`); the app's lens shift then centres the view in what is left, and the labels keep
   to it. In a window 768 px or narrower it stacks under the canvas and covers nothing.
-- `tests/conventions/eyeBenchBoundary.test.ts` lists the few files the bench may import from outside
-  itself and `packages/shared`: the eye slot and environment URLs, the pupil bounds, `Select`, the app's label renderer, scale bar and bloom, its present and leader shaders.
+- `tests/conventions/eyeBenchBoundary.test.ts` lists every file the bench may import from outside
+  itself and `packages/shared`, each with its reason (the eye Layer's slot, the retinal cells Layer, the app's camera arms,
+  label renderer, scale bar and bloom among them); an unlisted import fails.
 
 ## Inputs
 

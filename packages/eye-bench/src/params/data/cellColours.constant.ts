@@ -9,7 +9,7 @@ export const CELL_COLOURS = [
   { id: 'membraneColour', label: 'Membrane', urlKey: 'membranecol', default: P.membraneColour },
   {
     id: 'dendritesColour',
-    label: 'Dendrites, axon',
+    label: 'Dendrites and axon',
     urlKey: 'dendritescol',
     default: P.dendritesColour,
   },

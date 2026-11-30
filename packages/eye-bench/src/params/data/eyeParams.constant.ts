@@ -10,6 +10,7 @@ import { STAR_EMISSIVE } from '../../../../../src/data/starRenderConstants';
 import type { EyeParam } from '../../../@types/params/EyeParam';
 import { CELL_COLOURS } from './cellColours.constant';
 import { MODEL_PARTS } from '../../model/data/modelParts.constant';
+import { modelStepOf } from '../../model/utils/modelStepOf';
 import { BENCH_POSE_DIST_MIN_MM } from '../../camera/data/benchPoseDistMinMm.constant';
 import { SITE_FRAMES } from '../../camera/data/siteFrames.constant';
 import {
@@ -59,15 +60,17 @@ export const EYE_PARAMS = [
     urlKey: 'labels',
     title: 'Names the parts of the eye and the cells, with a leader line to each.',
   },
-  // One toggle per row of the part tree, nested under its `parent`.
+  // One toggle per row of the part tree, in its step's group, gated by its `parent`.
   ...MODEL_PARTS.map((part) => ({
     id: part.id,
     label: part.label,
     section: 'Model' as const,
+    group: modelStepOf(part),
     kind: 'toggle' as const,
     default: part.default,
     urlKey: part.urlKey,
     ...('parent' in part && { parent: part.parent }),
+    ...('step' in part && { step: part.step }),
     ...('colour' in part && { colour: part.colour }),
     ...('title' in part && { title: part.title }),
   })),
@@ -307,7 +310,7 @@ export const EYE_PARAMS = [
     ...SITE_LENGTH,
     urlKey: 'range',
   },
-  // The turntable's pan across the site's ground, east, north and up; the site row bounds it.
+  // The turntable's pan from the site's pivot, east, north and up; the site row bounds it.
   {
     ...TARGET,
     ...SITE_LENGTH,

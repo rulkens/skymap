@@ -138,31 +138,7 @@
   }
 }
 
-/* A part tree row's fold: its title in the rows' label type, chevron and title indented with its
-   sibling rows (`--fold-depth`, set by the body it sits in). */
-.part > .header .chevron {
-  margin-inline-start: calc(var(--fold-depth, 0) * var(--fold-indent));
-}
-
-.part > .header .label {
-  padding-inline-start: calc(var(--fold-depth, 0) * var(--fold-indent));
-  color: var(--color-fg-muted);
-}
-
-.part > .header .title {
-  font-size: var(--font-size-md);
-  font-weight: normal;
-  letter-spacing: normal;
-  text-transform: none;
-}
-
-@media (hover: hover) {
-  .part > .header .fold:hover .label {
-    color: var(--color-fg-base);
-  }
-}
-
-/* Under an off parent: the title dims as its pill does; the fold still opens. */
+/* Its switch, or one above it, off: the title dims as an off row does; the fold still opens. */
 .dimmed > .header .title {
   opacity: 0.45;
 }

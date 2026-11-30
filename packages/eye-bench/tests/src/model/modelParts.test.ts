@@ -12,6 +12,7 @@ import { MODEL_PARTS } from '../../../src/model/data/modelParts.constant';
 import { isModelPartDrawn } from '../../../src/model/utils/isModelPartDrawn';
 import { cellFlagsOf } from '../../../src/params/utils/cellFlagsOf';
 import { defaultParamValues } from '../../../src/params/utils/defaultParamValues';
+import { paramsSearch } from '../../../src/params/utils/paramsSearch';
 import { parseParamsUrl } from '../../../src/params/utils/parseParamsUrl';
 import { subLayerFlagsOf } from '../../../src/params/utils/subLayerFlagsOf';
 
@@ -34,11 +35,28 @@ describe('MODEL_PARTS', () => {
   it('draws a part only while every row above it is on, and keeps its own value', () => {
     const values = parseParamsUrl('cells=1&ganglion=0');
     expect(isModelPartDrawn(values, 'membrane')).toBe(false);
+    expect(isModelPartDrawn(values, 'envelope')).toBe(false);
+    expect(isModelPartDrawn(values, 'bipolar')).toBe(true);
     expect(values.membrane).toBe(true);
-    values.retina = false;
+    values.cells = false;
     expect(isModelPartDrawn(values, 'bipolar')).toBe(false);
-    expect(subLayerFlagsOf(values).subLayers.retina).toBe(false);
+    expect(cellFlagsOf(values, CELL_ASSETS.chain.parts, NO_CUT).neighbours).toBe(false);
+    expect(subLayerFlagsOf(parseParamsUrl('retinasurface=0')).subLayers.retina).toBe(false);
     expect(subLayerFlagsOf(defaultParamValues()).subLayers.retina).toBe(true);
+  });
+
+  it('gates the chromatin by the nucleus, which keeps the chromatin’s own value', () => {
+    const values = parseParamsUrl('nucleus=0&chromatin=1');
+    expect(values.chromatin).toBe(true);
+    expect(cellFlagsOf(values, CELL_ASSETS.chain.parts, NO_CUT).chromatin).toBe(0);
+    values.nucleus = true;
+    expect(cellFlagsOf(values, CELL_ASSETS.chain.parts, NO_CUT).chromatin).toBe(1);
+  });
+
+  it('writes a link that reads back to the same values, off rows under off parents included', () => {
+    for (const link of ['', 'cells=0', 'nucleus=0&chromatin=1', 'cells=0&cone=0&ganglion=0']) {
+      expect(paramsSearch(parseParamsUrl(link)), link).toBe(link);
+    }
   });
 
   it('switches the cone’s five meshes with its one row, each keeping its own look', () => {

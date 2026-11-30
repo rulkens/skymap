@@ -5,7 +5,7 @@
  * grid. Controlled, so the store owns whether it is open. A folded body stays mounted and hidden,
  * and grows in when it opens.
  */
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import cx from 'classnames';
 import ChevronRightIcon from '../../../../../shared/src/components/icons/ChevronRightIcon/ChevronRightIcon';
 import styles from './FoldSection.module.css';
@@ -21,10 +21,7 @@ export type FoldSectionProps = {
   readonly control?: ReactNode;
   /** At the header's end, in the ⓘ column: an icon button. */
   readonly action?: ReactNode;
-  /** A part tree row with rows under it: its title reads as a row's label, its rows indented
-   * this many steps (its header sits one step out, with its siblings). */
-  readonly depth?: number;
-  /** Greyed under an off parent; it still folds. */
+  /** Greyed while its switch, or one above it, is off; it still folds. */
   readonly dimmed?: boolean;
   readonly children: ReactNode;
 };
@@ -37,20 +34,12 @@ function FoldSection({
   icon,
   control,
   action,
-  depth,
   dimmed = false,
   children,
 }: FoldSectionProps): ReactNode {
   const bodyId = useId();
   return (
-    <section
-      className={cx(
-        styles.root,
-        nested && styles.nested,
-        depth !== undefined && styles.part,
-        dimmed && styles.dimmed,
-      )}
-    >
+    <section className={cx(styles.root, nested && styles.nested, dimmed && styles.dimmed)}>
       <div className={styles.header}>
         <button
           type="button"
@@ -70,12 +59,7 @@ function FoldSection({
         {control !== undefined && <div className={styles.control}>{control}</div>}
         {action !== undefined && <div className={styles.action}>{action}</div>}
       </div>
-      <div
-        id={bodyId}
-        className={styles.body}
-        hidden={!open}
-        style={depth === undefined ? undefined : ({ '--fold-depth': depth } as CSSProperties)}
-      >
+      <div id={bodyId} className={styles.body} hidden={!open}>
         {children}
       </div>
     </section>

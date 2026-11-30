@@ -1,10 +1,10 @@
 /**
  * ParamPanel — the bench's sidebar, generated from the parameter table: the title, then one
  * foldable section per `PARAM_SECTIONS` entry holding one row per table row of that section. A
- * row with rows nested under it (`parent`, the part tree) is a fold with its pill in its header,
- * indented by depth, and a row under an off one is greyed; a section's rows with a `group` sit
- * below its others, each group a nested fold with its reset in its header; a choice marked
- * `inSectionHeader` sits in its section's header. The sections scroll inside the panel; which are
+ * section's rows with a `group` sit below its others, each group a nested fold with its reset, or
+ * the pill of the toggle that heads it (`step`), in its header; a row under an off one is greyed,
+ * as a group whose head is off; a choice marked `inSectionHeader` sits in its section's header.
+ * The sections scroll inside the panel; which are
  * open is the caller's. Nothing here names a parameter. It floats over the canvas's left edge and
  * reports how far (`onCover`); stacked under it in a narrow window, none.
  */
@@ -15,7 +15,6 @@ import { useViewCover } from '../../../../../../src/hooks/useViewCover';
 import type { ActionParam } from '../../../../@types/params/ActionParam';
 import type { EyeParam } from '../../../../@types/params/EyeParam';
 import type { ParamId } from '../../../../@types/params/ParamId';
-import type { ParamSection } from '../../../../@types/params/ParamSection';
 import type { ParamValues } from '../../../../@types/params/ParamValues';
 import { EYE_PARAMS } from '../../../params/data/eyeParams.constant';
 import { PARAM_SECTIONS } from '../../../params/data/paramSections.constant';
@@ -24,7 +23,6 @@ import { groupsOf } from '../../../utils/params/groupsOf';
 import { isGroupReset } from '../../../utils/params/isGroupReset';
 import { isSectionHeaderChoice } from '../../../utils/params/isSectionHeaderChoice';
 import { isUnderOffRow } from '../../../utils/params/isUnderOffRow';
-import { parentOf } from '../../../utils/params/parentOf';
 import FoldSection from '../FoldSection/FoldSection';
 import ParamControl from '../ParamControl/ParamControl';
 import ParamInfo from '../ParamInfo/ParamInfo';
@@ -57,43 +55,21 @@ function ParamPanel({
     open: open[key] === true,
     onToggle: () => onToggleFold(key),
   });
-  const rowOf = (
-    param: EyeParam,
-    shown: readonly EyeParam[],
-    section: ParamSection,
-    depth: number,
-  ): ReactNode => {
-    if (isGroupReset(param) || isSectionHeaderChoice(param)) return null;
-    const props = {
-      param,
-      value: values[param.id as ParamId],
-      colourValue:
-        param.kind === 'toggle' && param.colour !== undefined
-          ? values[param.colour as ParamId]
-          : undefined,
-      onChange,
-      onAction,
-      disabled: isUnderOffRow(param, shown, values),
-    };
-    const children = shown.filter((row) => parentOf(row) === param.id);
-    if (children.length === 0) return <ParamRow key={param.id} {...props} />;
-    return (
-      <FoldSection
-        key={param.id}
-        title={param.label}
-        nested
-        depth={depth + 1}
-        dimmed={props.disabled}
-        control={<ParamControl {...props} inHeader />}
-        action={
-          param.title === undefined ? undefined : <ParamInfo name={param.label} tip={param.title} />
-        }
-        {...foldOf(foldKeyOf(section, param.id))}
-      >
-        {children.map((child) => rowOf(child, shown, section, depth + 1))}
-      </FoldSection>
+  const controlPropsOf = (param: EyeParam) => ({
+    param,
+    value: values[param.id as ParamId],
+    colourValue:
+      param.kind === 'toggle' && param.colour !== undefined
+        ? values[param.colour as ParamId]
+        : undefined,
+    onChange,
+    onAction,
+    disabled: isUnderOffRow(param, values),
+  });
+  const rowOf = (param: EyeParam): ReactNode =>
+    isGroupReset(param) || isSectionHeaderChoice(param) ? null : (
+      <ParamRow key={param.id} {...controlPropsOf(param)} />
     );
-  };
   return (
     <aside ref={rootRef} className={styles.root} aria-label="Eye bench controls">
       <header className={styles.header}>
@@ -106,9 +82,7 @@ function ParamPanel({
           );
           // The table types its ids as strings; every row's id is a ParamId.
           const choice = rows.find(isSectionHeaderChoice);
-          const tops = rows.filter(
-            (param) => param.group === undefined && parentOf(param) === undefined,
-          );
+          const tops = rows.filter((param) => param.group === undefined);
           return (
             <FoldSection
               key={section}
@@ -125,26 +99,35 @@ function ParamPanel({
               }
               {...foldOf(foldKeyOf(section))}
             >
-              {tops.map((param) => rowOf(param, rows, section, 0))}
+              {tops.map(rowOf)}
               {groupsOf(section).map((group) => {
                 const groupRows = rows.filter((param) => param.group === group);
                 const reset = groupRows.find(isGroupReset);
+                // A Model step's switch, which may also be a row of the step before (Ganglion cell).
+                const head = rows.find((param) => param.kind === 'toggle' && param.step === group);
+                const headProps = head && controlPropsOf(head);
                 return (
                   <FoldSection
                     key={group}
                     title={group}
                     nested
+                    dimmed={
+                      headProps !== undefined && (headProps.value !== true || headProps.disabled)
+                    }
+                    control={headProps && <ParamControl {...headProps} inHeader />}
                     action={
-                      reset && (
+                      reset ? (
                         <ResetButton
                           label={`${reset.label} ${group}`}
                           onReset={() => onAction(reset)}
                         />
+                      ) : head?.title === undefined ? undefined : (
+                        <ParamInfo name={head.label} tip={head.title} />
                       )
                     }
                     {...foldOf(foldKeyOf(section, group))}
                   >
-                    {groupRows.map((param) => rowOf(param, rows, section, 0))}
+                    {groupRows.filter((param) => param !== head).map(rowOf)}
                   </FoldSection>
                 );
               })}
