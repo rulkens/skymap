@@ -23,7 +23,6 @@ CHOROID_ORA = 0.10  # Hogan 1971 [M]
 
 # Sclera in front of the ora, by arc behind the outer limbus; joins the gap-filling sclera at the ora.
 SCLERA_ANTERIOR = [(0.0, 0.55), (1.5, 0.50), (5.0, 0.38)]  # limbus 0.50 Vurgese 2012 [V] / 0.59 Norman 2010 [V]; thin behind the recti, Hogan [M]
-SCLERA_PUBLISHED = [(0, 0.94), (45, 0.65), (90, 0.42), (110, 0.43), (150, 0.50)]  # Vurgese 2012 [V], deg from the back pole, for the report only
 
 # Lens: cortex thickness in front of and behind the nucleus, young adult (Dubbelman 2003, Scheimpflug [M]).
 LENS_CORTEX_FRONT = 0.70

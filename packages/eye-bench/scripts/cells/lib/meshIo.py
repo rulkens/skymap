@@ -38,12 +38,6 @@ def read_ply(path):
     return vertices, faces['i'].astype(np.int64)
 
 
-def ply_vertex_count(path):
-    with open(path, 'rb') as f:
-        head = f.read(512).decode('ascii', 'replace')
-    return int(head.split('element vertex ')[1].split()[0])
-
-
 def signed_volume(vertices, faces):
     """Enclosed volume, positive when the faces wind outward."""
     p = np.asarray(vertices, np.float64)[faces]

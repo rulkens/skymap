@@ -162,8 +162,8 @@ agree where the materials meet. A build first writes the rings (`whole-eye-de98-
 ```bash
 # 1. download the HRF healthy set (~21 MB, CC BY 4.0) into data/raw/eye/retina/src/hrf/ and unzip it there:
 #    healthy.zip -> images/, healthy_manualsegm.zip -> manual/, healthy_fovmask.zip -> mask/, plus optic_disk_centers.xls
-#    URL: https://www5.cs.fau.de/fileadmin/research/datasets/fundus-images/<file>; see src/hrf/SOURCE.md
-#    and the OCTA-500 labels for the relief: data/raw/eye/octa500/extracted/Label/ (GT_Layers, GT_LargeVessel; NOTES.md there)
+#    URL: https://www5.cs.fau.de/fileadmin/research/datasets/fundus-images/<file> (Sources below)
+#    and the OCTA-500 labels for the relief: data/raw/eye/octa500/extracted/Label/ (GT_Layers, GT_LargeVessel; transposed, see Sources)
 # 2. build (about 90 s; numpy, Pillow, scipy, scikit-image; matplotlib for the statistics and relief proofs)
 python3 -I packages/eye-bench/scripts/buildRetinaMap.py --proofs <dir> [--proof-prefix P] [--seed S] [--baseline <old retina_disc.png>] \
   [--baseline-material <old retina_material.png, its retina_disc.json beside it>]
@@ -306,7 +306,7 @@ relief: `-height` (µm, colour bar), `-grazing` (white light 20° above the surf
 **Sources.** HRF image database, healthy image `03_h` with its expert vessel mask, FOV mask and disc centre (Budai et al. 2013;
 Odstrcilik et al. 2013), CC BY 4.0: credit "HRF database, FAU Erlangen-Nürnberg" wherever the map ships. Reflectance range:
 van Norren D., Tiemeijer L. F. "Spectral reflectance of the human eye", Vision Res. 26:313-320 (1986). Relief: OCTA-500 (Li M. et
-al., IEEE Trans. Med. Imaging 2020; CC BY 4.0 as stated by the authors; layer and vessel labels, `data/raw/eye/octa500/`).
+al., IEEE Trans. Med. Imaging 2020; CC BY 4.0 as stated by the authors; layer and vessel labels, `data/raw/eye/octa500/`). **Landmine:** the en-face labels (`Label/<kind>/<id>.bmp`) are transposed against the volume; `.T` gives [B-scan, A-scan]. The scans are 304 A-scans over 3 mm and 640 rows over 2 mm.
 
 # Tissue map: `buildTissueMap.py`
 
@@ -315,7 +315,7 @@ The eye's meridian section as one 512 x 1024 RGBA8 PNG over (r = distance from t
 from the nearest border. The eye is taken as a solid of revolution; the optic nerve, disc and muscles are not in it.
 
 ```sh
-P=/Users/rulkens/miniconda3/bin/python S=packages/eye-bench/scripts R=data/raw/eye/rloct
+P=python3 S=packages/eye-bench/scripts R=data/raw/eye/rloct
 $P -I $S/buildTissueMap.py $R/renders/whole_de98.png.profiles.json $R/whole-eye-de98-shell.glb data/raw/eye/tissue  # ~20 s
 $P -I $S/tissueMapProofs.py data/raw/eye/tissue $R/renders/whole_de98.png.profiles.json $R/whole-eye-de98-shell.glb <out dir>
 ```

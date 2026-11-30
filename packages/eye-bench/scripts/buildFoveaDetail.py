@@ -311,7 +311,7 @@ def build(preview):
     crop = derived['crop']
     pit_px = (pit['pitCentrePx'][0] - crop, pit['pitCentrePx'][1] - crop)
     px_mm = 3.0 / 304
-    # En-face labels are transposed against the volume (octa500/NOTES.md).
+    # En-face labels are transposed against the volume.
     label = lambda kind: resample((np.asarray(Image.open(LABELS / f"{kind}/{derived['subject']}.bmp").convert('L')).T > 127)
                                   [crop:-crop, crop:-crop].astype(np.float64), pit_px, px_mm, 1)
     shares = [resample(flow[k], pit_px, px_mm, 3) for k in range(2)]

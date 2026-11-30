@@ -158,14 +158,6 @@ def heading_from(e, node):
     return d / max(np.linalg.norm(d), 1e-9)
 
 
-def end_width(e, node, span_px=40.0):
-    """Median width over the first `span_px` from `node`, past the junction blob."""
-    pts, wd = (e['pts'], e['widths']) if e['a'] == node else (e['pts'][::-1], e['widths'][::-1])
-    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
-    sel = (s > HEADING_SKIP_PX) & (s < HEADING_SKIP_PX + span_px)
-    return float(np.median(wd[sel] if sel.any() else wd))
-
-
 def merge_crossings(nodes, edges):
     """Flag as 'bridge' each short edge between two forks that is the shared stretch of two
     vessels crossing (see CROSSING_*): its ends are then one crossing node, the bridge drawn
@@ -469,26 +461,6 @@ def fork_stats(nodes, edges, kinds):
                           murray=murray_exponent(w0, w1, w2), parent=p, daughters=d, side=side,
                           kind=p.get('kind', 'unknown')))
     return forks
-
-
-def curvature_mm(e, smooth_mm=0.15, step_mm=0.02):
-    """Signed curvature (1/mm) along an edge, resampled every step_mm on its photo-plane
-    centreline scaled to mm, smoothed over smooth_mm (the skeleton's pixel stairs)."""
-    s = arc_mm(e)
-    if s[-1] < 4 * smooth_mm:
-        return np.zeros(0)
-    t = np.arange(0, s[-1], step_mm)
-    mm_per_px = s[-1] / max(length(e['pts']), 1e-9)
-    x, y = np.interp(t, s, e['pts'][:, 0]) * mm_per_px, np.interp(t, s, e['pts'][:, 1]) * mm_per_px
-    k = max(1, int(round(smooth_mm / step_mm)))
-    kernel = np.exp(-0.5 * (np.arange(-3 * k, 3 * k + 1) / k) ** 2)
-    kernel /= kernel.sum()
-    if len(t) < len(kernel) + 4:
-        return np.zeros(0)
-    x, y = np.convolve(x, kernel, 'valid'), np.convolve(y, kernel, 'valid')
-    dx, dy = np.gradient(x, step_mm), np.gradient(y, step_mm)
-    ddx, ddy = np.gradient(dx, step_mm), np.gradient(dy, step_mm)
-    return (dx * ddy - dy * ddx) / np.maximum((dx * dx + dy * dy) ** 1.5, 1e-9)
 
 
 def resampled(e, step_mm, smooth_px=2.0):

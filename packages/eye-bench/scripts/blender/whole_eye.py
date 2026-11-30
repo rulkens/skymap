@@ -103,13 +103,6 @@ print('iris front', iris_f[0], iris_f[-1], 'back', iris_b[0], iris_b[-1])
 
 # --- Outer shell, polar about a point on the axis: angle 0 = toward the cornea ---------------
 CZ = RETINA_VERTEX_Z + RETINA_SEMI_AXIS_Z  # ellipsoid centre
-sph_r = fit['sclera_sphere']['radius']
-sph_z = fit['sclera_sphere']['centre_mm'][2]
-
-
-def rho_sphere(al):
-    d = sph_z - CZ  # sphere centre offset along the axis
-    return d * np.cos(al) + np.sqrt(sph_r**2 - (d * np.sin(al)) ** 2)
 
 
 def rho_retina(al):
@@ -127,8 +120,6 @@ al_end = al_data[-1]
 al = np.linspace(0, math.pi, 721)
 measured = np.interp(al, al_data, rho_data)
 back_outer = rho_retina(al) + lerp_table(INNER_COATS_T, from_back_deg(al)) + lerp_table(SCLERA_T, from_back_deg(al))
-w_data = 1 - smoothstep(al_end - math.radians(6), al_end, al)
-w_back = smoothstep(math.radians(60), math.radians(105), al)
 # Past the measured band: the literature shell, shifted to meet the data's end, the shift fading out.
 # (The sclera sphere fit is not used: it disagrees with the horizontal profile at the band's end.)
 gap = rho_data[-1] - np.interp(al_end, al, back_outer)
@@ -160,14 +151,6 @@ pupil_r = fit['pupil']['diameter_mean'] / 2
 lens_apex_z = float(iris_b[0, 1] + conic_sag(pupil_r, LENS_ANT_R, LENS_ANT_Q))
 eq_r, eq_z = LENS_DIAMETER / 2, lens_apex_z - LENS_EQUATOR_BEHIND_APEX
 rb = 0.6 * eq_r
-
-
-def bezier(p0, t0, p3, t3, n=24):
-    """Cubic from p0 (unit tangent t0) to p3 (unit tangent t3): the lens's rounded equator."""
-    k = 0.5 * np.linalg.norm(p3 - p0)
-    p1, p2 = p0 + k * t0, p3 - k * t3
-    t = np.linspace(0, 1, n)[:, None]
-    return (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t**2 * p2 + t**3 * p3
 
 
 def lens_half(R, sign, apex_z):
@@ -566,7 +549,6 @@ def radius_at(table, s):
 psi, phi = math.radians(DISC_PSI_DEG), math.radians(DISC_PHI_DEG)
 disc_dir = np.array([math.sin(psi) * math.cos(phi), math.sin(psi) * math.sin(phi), -math.cos(psi)])
 disc_centre = retina_at(CZ_V + disc_dir)
-disc_normal = surface_normal(retina_at, disc_centre)  # outward, into the wall
 exit_centre = shell_at(CZ_V + disc_dir)
 exit_normal = surface_normal(shell_at, exit_centre)
 

@@ -5,7 +5,7 @@ R = id << 4 | nearest other id (never filter), G = signed distance to the bounda
 (128 = on it, + inside the lower id, SDF_RANGE_MM at 1/255), B = depth through the tissue 0..1,
 A = polar angle about the tissue's centre / pi. G, B, A filter linearly; alpha is data, not coverage.
 
-/Users/rulkens/miniconda3/bin/python -I packages/eye-bench/scripts/buildTissueMap.py \
+python3 -I packages/eye-bench/scripts/buildTissueMap.py \
   data/raw/eye/rloct/renders/whole_de98.png.profiles.json data/raw/eye/rloct/whole-eye-de98-shell.glb data/raw/eye/tissue
 """
 import json

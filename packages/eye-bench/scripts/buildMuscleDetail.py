@@ -10,7 +10,7 @@ Every noise is band-limited white noise filtered in the Fourier domain, so the t
 Seeded: the same SEED writes the same bytes. [M] numbers are measured on the beef flank photo
 (data/raw/eye/reference/muscle-photos/), scaled by its fascicle width to the eye muscle's ~0.8 mm.
 
-/Users/rulkens/miniconda3/bin/python -I packages/eye-bench/scripts/buildMuscleDetail.py data/raw/eye/muscle
+python3 -I packages/eye-bench/scripts/buildMuscleDetail.py data/raw/eye/muscle
 """
 import sys
 from pathlib import Path

@@ -283,8 +283,6 @@ NERVE_CUT_SURFACE = (0.2, 0.03, 0.5, 0.0)
 # along their fibres, the nerve, its cut face and the annulus by the mm before the nerve's cut end.
 END_FADE_MM = 4.0
 
-FRAME_COLOUR = (0.2, 0.25, 0.3)
-
 
 class Graph:
     """Adds named, labelled, framed nodes to a node tree, so the script reads like the graph."""

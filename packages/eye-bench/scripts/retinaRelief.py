@@ -18,7 +18,7 @@ from retinaMapGeometry import EDGE_PSI_DEG, map_xyz, polar_of, retina_point, sur
 
 OCT = Path(__file__).resolve().parents[3] / 'data/raw/eye/octa500/extracted/Label'
 OCT_SUBJECT = 10334
-# OCTA-500 3 mm scans: 304 A-scans over 3 mm, 640 rows over 2 mm (data/raw/eye/octa500/NOTES.md).
+# OCTA-500 3 mm scans: 304 A-scans over 3 mm, 640 rows over 2 mm.
 UM_PER_ASCAN, UM_PER_ROW = 3000 / 304, 2000 / 640
 # The subject's own vessel bumps are cut (mask dilated this far, px) and filled from around; the
 # rows' 3.1 um steps smoothed over OCT_SMOOTH_PX.
@@ -54,7 +54,7 @@ def oct_pit():
     centre (A-scan, B-scan px); raw ILM and BM depths (um, deeper = larger) for the profile proof."""
     import scipy.io
     layer = scipy.io.loadmat(OCT / f'GT_Layers/{OCT_SUBJECT}.mat')['Layer'].astype(np.float64)
-    # The en-face masks are transposed against the layer array (NOTES.md).
+    # The en-face masks are transposed against the layer array.
     vessels = np.asarray(Image.open(OCT / f'GT_LargeVessel/{OCT_SUBJECT}.bmp')).T > 0
     thickness = (layer[5] - layer[0]) * UM_PER_ROW
     keep = ~ndimage.binary_dilation(vessels, iterations=VESSEL_EXCLUDE_PX)

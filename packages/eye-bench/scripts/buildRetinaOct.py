@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """buildRetinaOct.py: the retina's OCT scan around the fovea, flattened and denoised, for build-eye.
 
-In: OCTA-500 subject 10334 (data/raw/eye/octa500/extracted, layout in NOTES.md there): 304 B-scans
+In: OCTA-500 subject 10334 (data/raw/eye/octa500/extracted): 304 B-scans
 of 304 A-scans x 640 rows, its OCTA flow volume, six GT_Layers boundaries and GT_FAZ / GT_LargeVessel.
 Out, in data/raw/eye/octa500/derived/: oct-<id>-flat.npy (f32 [depth, B-scan, A-scan], 160 x 300 x 300,
 codes 0..255, flattened to the smoothed BM), oct-<id>-layers.npy (f32 [6, 304, 304] fractional rows:
@@ -24,7 +24,7 @@ SUBJECT = 10334
 # retina (108 rows), 40 below BM reach into the choroid. CROP px per lateral edge makes 304 -> 300,
 # a whole number of 4x4 (BC4) and 6x6 (ASTC) blocks.
 BM_FLAT_ROW, DEPTH, CROP = 120, 160, 2
-VITREOUS_CODE = 68  # the scan's background level (NOTES.md), fills rows outside the scan
+VITREOUS_CODE = 68  # the scan's background level, fills rows outside the scan
 # 30 um: takes most of the labels' 3.125 um row steps off (1 px left terraces in a shaded relief);
 # the pit's curvature is gentle at that scale, so the boundaries stay on their edges.
 BOUNDARY_SMOOTH_PX = 3.0
@@ -127,7 +127,7 @@ def build():
     from PIL import Image
     read = lambda kind: np.stack([np.asarray(Image.open(OCTA / f'vol/OCTA_3mm/{kind}/{SUBJECT}/{n}.bmp').convert('L'))
                                   for n in range(1, 305)])
-    # En-face labels are transposed against the volume (NOTES.md): .T gives [B-scan, A-scan].
+    # En-face labels are transposed against the volume: .T gives [B-scan, A-scan].
     label = lambda kind: np.asarray(Image.open(OCTA / f'Label/{kind}/{SUBJECT}.bmp').convert('L')).T > 127
     vol = read('OCT')
     layer = scipy.io.loadmat(OCTA / f'Label/GT_Layers/{SUBJECT}.mat')['Layer'].astype(np.int64)

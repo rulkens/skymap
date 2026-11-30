@@ -1,7 +1,7 @@
 """Review pictures of the tissue map (buildTissueMap.py), drawn the way a cut-face shader would read it:
 one texel's ids by textureLoad, the signed distance filtered, the border placed at its zero.
 
-/Users/rulkens/miniconda3/bin/python -I packages/eye-bench/scripts/tissueMapProofs.py \
+python3 -I packages/eye-bench/scripts/tissueMapProofs.py \
   data/raw/eye/tissue data/raw/eye/rloct/renders/whole_de98.png.profiles.json data/raw/eye/rloct/whole-eye-de98-shell.glb <out dir>
 Writes tissue-plate.png, tissue-plate-zoom-{limbus,posterior,lens}.png, tissue-channels.png, tissue-overlay.png.
 """
