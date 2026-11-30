@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from meshCleanup import cleaned_organelles, compact, piece_table  # noqa: E402
 from modelledCone import CHAIN_SIZES, SOURCES as CONE_SOURCES, cone_parts  # noqa: E402
 from lib.candidate import REPO, run_of, stage_args  # noqa: E402
+from lib.meshIo import read_ply  # noqa: E402
 from lib.voxelSolid import membrane_solid  # noqa: E402
 from stages.fetchCells import CHAIN  # noqa: E402
 
@@ -54,34 +55,6 @@ TARGET_TRIANGLES = {
     'denseBodies': 20000,
 }
 GLB_MAGIC, GLB_JSON, GLB_BIN = 0x46546C67, 0x4E4F534A, 0x004E4942
-
-
-def read_ply(path):
-    """Vertices and triangles of a binary little-endian PLY with float xyz and uchar/int face lists."""
-    data = Path(path).read_bytes()
-    end = data.index(b'end_header\n') + len(b'end_header\n')
-    lines = data[:end].decode('ascii').splitlines()
-    vertex_count = face_count = 0
-    vertex_props = []
-    element = None
-    for line in lines:
-        words = line.split()
-        if words[:1] == ['element']:
-            element = words[1]
-            if element == 'vertex':
-                vertex_count = int(words[2])
-            elif element == 'face':
-                face_count = int(words[2])
-        elif words[:1] == ['property'] and element == 'vertex':
-            if words[1] != 'float':
-                raise ValueError(f'{path}: vertex property {words[2]} is {words[1]}, not float')
-            vertex_props.append(words[2])
-    vertices = np.frombuffer(data, '<f4', vertex_count * len(vertex_props), end)
-    vertices = vertices.reshape(-1, len(vertex_props))[:, :3].astype(np.float64)
-    faces = np.frombuffer(data, [('n', 'u1'), ('i', '<i4', 3)], face_count, end + vertices.size * 4)
-    if np.any(faces['n'] != 3):
-        raise ValueError(f'{path}: not all faces are triangles')
-    return vertices, faces['i'].astype(np.int64)
 
 
 def components(vertex_count, faces):
@@ -397,7 +370,7 @@ def soma_centre_z(oct_, soma_xy, dims, sizes=CHAIN_SIZES):
 def placed_cone(start, heading, radius, oct_, dims, soma_xy=None, **shape):
     """A modelled cone from where its real fibre ends (v2 µm), by the v5 recipe: soma at soma_site (or
     soma_xy) and soma_centre_z, the outer segment's tip 0.5 µm short of the RPE boundary. `shape`: the rest
-    of cone_parts' arguments (seed, sizes, stub_climb_um, sides); none for the chain's own cone."""
+    of cone_parts' arguments (seed, sizes, stub_climb_um, sides); at most stub_climb_um for the chain's own cone."""
     soma_xy = soma_site(start, heading, dims) if soma_xy is None else soma_xy
     z_isos, z_rpe = float(oct_.depth(3, *soma_xy)), float(oct_.depth(4, *soma_xy))
     soma_cz = soma_centre_z(oct_, soma_xy, dims, shape.get('sizes', CHAIN_SIZES))
@@ -493,7 +466,7 @@ def chain_cone(pedicle_v, to_v2, oct_, placement, cone_table_um):
     return parts, numbers
 
 
-# The v5 recipe set the modelled cone soma 150 µm from the pit for the first chain's cone, whose table
+# The v5 recipe set the modelled cone soma 150 µm from the pit for offMidget-273476825's cone, whose table
 # point (its pedicle) is this, volume µm. Another chain's soma moves out as far as its pedicle lies
 # beyond that one, as the neighbours' do by their stubs: Henle fibres run side by side, so cones whose
 # pedicles are farther out have their somata farther out too (an assumption for the owner's look).

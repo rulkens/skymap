@@ -16,9 +16,10 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bakeGanglionChain import (BLENDER, BLOCK_PLACEMENT, CHAIN_GLB, OCT_SIDECAR, Oct, apply, components,  # noqa: E402
-                               decimated, placed_cone, read_ply, real_fibre_end, rounded, signed_volumes,
+                               decimated, placed_cone, real_fibre_end, rounded, signed_volumes,
                                soma_centre_z, soma_site, surfaced, wound_outward, write_glb)
 from lib.candidate import run_of, stage_args  # noqa: E402
+from lib.meshIo import read_ply  # noqa: E402
 from modelledCone import IS_LENGTH_UM, SOMA_LENGTH_UM, SOMA_RADIUS_UM, merged, varied_sizes  # noqa: E402
 from stages.pickRings import RINGS  # noqa: E402
 

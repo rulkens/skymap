@@ -12,10 +12,11 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bakeGanglionChain import (MITO_FRAGMENT_UM3, compact, components, read_ply,  # noqa: E402
+from bakeGanglionChain import (MITO_FRAGMENT_UM3, compact, components,  # noqa: E402
                                surfaced, volume_centroid, without_fragments, wound_outward)
 from lib.candidate import run_of, stage_args  # noqa: E402
 from lib.cellBody import in_body, load_body, near_body  # noqa: E402
+from lib.meshIo import read_ply  # noqa: E402
 from stages.deriveDenseBodies import DENSE_BODIES  # noqa: E402
 from stages.deriveMitochondria import MITOCHONDRIA  # noqa: E402
 from stages.deriveNucleus import ENVELOPE, NUCLEOLUS  # noqa: E402

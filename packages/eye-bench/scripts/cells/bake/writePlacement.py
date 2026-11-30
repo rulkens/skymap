@@ -23,9 +23,10 @@ CHAIN_OUT, BENCH_OUT = 'bake/chainPlacement.json', 'bake/benchPlacement.json'
 # The sidecar's landmarks the window's path runs through after the axon's far end, in order.
 PATH_LANDMARKS = ('ganglionNucleusCentre', 'bipolarSomaTablePoint', 'conePedicleTablePoint',
                   'coneSomaModelledCentre', 'coneOuterSegmentTipModelled')
-# The window opens this far past the farthest ghost vertex from the path, in steps of this size: the
-# first bake's four chains reached 47 µm and opened at 60 µm. Wider costs GPU time (more see-through
-# fragments), so it grows only as far as the rings need.
+# The window opens this far past the farthest ghost vertex from the path, in steps of this size:
+# offMidget-273476825's 4 chains reach 47 µm and open at 60, onMidget-276137631's 24 reach 79 and
+# open at 90. Wider costs GPU time (more see-through fragments), so it grows only as far as the
+# rings need.
 OPEN_MARGIN_UM, OPEN_STEP_UM = 10.0, 10.0
 
 
