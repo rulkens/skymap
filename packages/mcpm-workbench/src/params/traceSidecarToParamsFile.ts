@@ -1,3 +1,5 @@
+import type { TraceSidecarFile } from '../../../shared/src/@types/data/volume/TraceSidecarFile';
+import type { WorkbenchTraceProvenance } from '../../@types/export/WorkbenchTraceProvenance';
 import { MCPM_PARAMS_FORMAT } from './mcpmParamsFormat.constant';
 import { MCPM_PARAMS_VERSION } from './mcpmParamsVersion.constant';
 
@@ -34,15 +36,18 @@ export function traceSidecarToParamsFile(root: Record<string, unknown>): Record<
   const origin = field(root, 'origin_mpc', '') as number[];
   const voxel = field(root, 'voxel_size_mpc', '') as number[];
   const sizeMpc = dims.map((d, i) => d * voxel[i]!);
-  const catalog = prov.catalog as Record<string, unknown> | undefined;
+  // The producer check above is what makes these reads safe; absent keys still come out undefined.
+  const typed = prov as Partial<WorkbenchTraceProvenance>;
+  const catalog = typed.catalog;
+  const file = root as Partial<TraceSidecarFile>;
 
   return {
     format: MCPM_PARAMS_FORMAT,
     version: MCPM_PARAMS_VERSION,
     params: field(prov, 'params', 'provenance.'),
     agentCount: field(prov, 'n_agents', 'provenance.'),
-    initMode: prov.init_mode,
-    seed: prov.seed,
+    initMode: typed.init_mode,
+    seed: typed.seed,
     sources: catalog?.sources,
     tier: catalog?.tier,
     gridBox: {
@@ -50,7 +55,7 @@ export function traceSidecarToParamsFile(root: Record<string, unknown>): Record<
       sizeMpc,
       dims,
       voxelSizeMpc: voxel[0],
-      rotation: root.rotation,
+      rotation: file.rotation,
     },
   };
 }

@@ -5,13 +5,15 @@ import type { AgentInitMode } from '../../@types/sim/AgentInitMode';
 import type { McpmParams } from '../../@types/sim/McpmParams';
 import type { UserFileProvenance } from '../../@types/catalog/UserFileProvenance';
 import type { Tier } from '../../../shared/src/@types/data/Tier';
+import type { TraceSidecarFile } from '../../../shared/src/@types/data/volume/TraceSidecarFile';
+import type { Vec3 } from '../../../shared/src/@types/math/Vec3';
+import type { WorkbenchTraceProvenance } from '../../@types/export/WorkbenchTraceProvenance';
 import { APP_SOURCE_REGISTRY } from '../../../../src/compositions/appSources';
 import { boxHalfExtentMpc } from '../grid/box/boxHalfExtentMpc';
 import { buildParamsPayload } from '../params/buildParamsPayload';
 
 // Local time with a numeric (no-colon) UTC offset — "+0200". parsePolyphyTraceSidecar
-// stores provenance untyped, so
-// this exact format is this exporter's convention, not a parsed contract.
+// stores provenance untyped, so this exact format is this exporter's convention.
 function formatProducedAt(d: Date): string {
   const pad = (n: number): string => String(n).padStart(2, '0');
   const offsetMin = -d.getTimezoneOffset();
@@ -79,13 +81,13 @@ export function emitTraceSidecar(input: {
     }),
   };
   const half = boxHalfExtentMpc(box.sizeMpc);
-  const originMpc = [
+  const originMpc: Vec3 = [
     box.centerMpc[0] - half[0],
     box.centerMpc[1] - half[1],
     box.centerMpc[2] - half[2],
   ];
 
-  const sidecar = {
+  const sidecar: TraceSidecarFile<WorkbenchTraceProvenance> = {
     format: 'polyphy-trace',
     version: 1,
     dims: box.dims,

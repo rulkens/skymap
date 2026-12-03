@@ -20,6 +20,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import type { TraceSidecarFile } from '../../packages/shared/src/@types/data/volume/TraceSidecarFile';
 import type { Vec3 } from '../../packages/shared/src/@types/math/Vec3';
 import { readNpyHeader } from '../parsers/readNpyHeader';
 import { parsePolyphyTraceSidecar } from '../parsers/polyphyTraceSidecar';
@@ -50,7 +51,7 @@ function convert(stem: string, outPrefix: string): void {
   const sidecarText = readFileSync(sidecarPath, 'utf8');
   assertWorkbenchProvenance(sidecarText);
   const sidecar = parsePolyphyTraceSidecar(sidecarText);
-  const rotation = (JSON.parse(sidecarText) as { rotation?: number[] }).rotation;
+  const rotation = (JSON.parse(sidecarText) as TraceSidecarFile).rotation;
   if (sidecar.voxelOrder !== 'c-order') {
     throw new Error(`voxel_order is ${sidecar.voxelOrder}, expected c-order`);
   }
