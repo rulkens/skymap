@@ -201,6 +201,11 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         manual: 'packages/mcpm-workbench/README.md',
       },
       {
+        scripts: ['convert-workbench-export'],
+        does: 'Pads a density cube exported from the MCPM workbench to the volume pyramid grid and writes its four downsampled tiers.',
+        manual: 'docs/DATA.md',
+      },
+      {
         scripts: ['build-data-manifest'],
         does: 'Puts a hash of each built file’s contents into its name and writes the list the app finds the files by. The commands that write catalogue, star, named-object, structure, filament, field and mesh files run it themselves.',
         manual: DATA,

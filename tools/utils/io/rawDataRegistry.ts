@@ -402,7 +402,7 @@ export const RAW_DATA = {
     kind: 'directory',
     source: 'gitignored',
     description:
-      'Browser-downloaded polyphy-trace .npy+.json pairs exported from the MCPM workbench dev tool. The operator drops a pair here; tools/volumes/promoteWorkbenchExport.ts promotes one to public/data/scalar-field/v3/mcpm-workbench.scfd.',
+      'Browser-downloaded polyphy-trace .npy+.json pairs exported from the MCPM workbench dev tool. The operator drops a pair here; tools/volumes/promoteWorkbenchExport.ts promotes one to public/data/scalar-field/v3/mcpm-workbench.scfd, and tools/volumes/convertWorkbenchExport.ts writes the pyramid tiers (<prefix>_d1..d8) beside it.',
   },
   'mcpm-workbench.promoted': {
     path: 'data/seeds/mcpm_workbench_promoted.json',
