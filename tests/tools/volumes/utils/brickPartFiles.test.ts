@@ -9,7 +9,7 @@ describe('brickPartFiles', () => {
       'mcpm.r8.L0.idx',
       'mcpm.r8.L1.bin',
       'mcpm.bc4.L0.p0.pack',
-      'polyphorm-2mrs.r8.L0.p0.pack',
+      'mcpm-2mrs.r8.L0.p0.pack',
       'mcpm.json',
     ];
     expect(brickPartFiles(names, 'mcpm', 'r8')).toEqual([

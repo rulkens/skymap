@@ -7,14 +7,14 @@
 
 import { buildVolumeFieldSettings } from '../defaults';
 import { MCPM_ENTRY } from '../../sources/mcpm';
-import { POLYPHORM_2MRS_ENTRY } from '../../sources/polyphorm-2mrs';
+import { MCPM_2MRS_ENTRY } from '../../sources/mcpm-2mrs';
 import { MCPM_WORKBENCH_ENTRY } from '../../sources/mcpm-workbench';
 import type { CosmicWebDensitySettings } from '../../@types/CosmicWebDensitySettings';
 
 const items: CosmicWebDensitySettings['items'] = {
   mcpm: { ...buildVolumeFieldSettings(MCPM_ENTRY), enabled: true, intensity: 1.0 },
-  'polyphorm-2mrs': {
-    ...buildVolumeFieldSettings(POLYPHORM_2MRS_ENTRY),
+  'mcpm-2mrs': {
+    ...buildVolumeFieldSettings(MCPM_2MRS_ENTRY),
     enabled: false,
     intensity: 1.0,
   },

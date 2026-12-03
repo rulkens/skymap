@@ -3,7 +3,7 @@ import type { CosmicWebDensitySourceEntry } from '../../../@types/data/volume/Co
 export const MCPM_ENTRY = {
   type: 'cosmicWebDensity',
   id: 'mcpm',
-  label: 'MCPM Cosmic Web',
+  label: 'Cosmic Web (SDSS)',
   allSky: true, // SDSS DR17 VAC, full SDSS volume
   bearsLabel: false,
   bearsMarker: false,

@@ -134,8 +134,8 @@ async function buildVolumePyramid(row: VolumePyramidFieldRow): Promise<void> {
 
 async function main(): Promise<void> {
   const field = process.argv[2];
-  if (field !== 'mcpm' && field !== 'polyphorm-2mrs') {
-    console.error('usage: tsx tools/volumes/buildVolumePyramid.ts mcpm|polyphorm-2mrs');
+  if (field !== 'mcpm' && field !== 'mcpm-2mrs') {
+    console.error('usage: tsx tools/volumes/buildVolumePyramid.ts mcpm|mcpm-2mrs');
     process.exit(1);
   }
   console.log(`[buildVolumePyramid] ${basisuVersionLine()}`);

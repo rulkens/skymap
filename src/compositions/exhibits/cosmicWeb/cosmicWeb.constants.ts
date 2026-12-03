@@ -3,7 +3,7 @@
 import { initialState as volumesInitialState } from '../../../layers/cosmicWebDensity/state/cosmicWebDensity/initialState';
 import type { CameraPose } from '../../../@types/camera/pose/CameraPose';
 
-// The 2MRS Polyphorm run rides with MCPM here: same quantity, but an all-sky
+// The 2MRS field rides with MCPM here: same quantity, but an all-sky
 // footprint where MCPM only covers the SDSS wedge, so the web closes up behind
 // the viewer. It boots off (a panel toggle), so the exhibit turns it on
 // explicitly, indexed straight out of the boot seed — `items` is complete by
@@ -12,7 +12,7 @@ export const VOLUMES_WITH_2MRS = {
   ...volumesInitialState,
   items: {
     ...volumesInitialState.items,
-    'polyphorm-2mrs': { ...volumesInitialState.items['polyphorm-2mrs'], enabled: true },
+    'mcpm-2mrs': { ...volumesInitialState.items['mcpm-2mrs'], enabled: true },
   },
 };
 
