@@ -10,7 +10,7 @@ import { triggerDownload } from '../../../export/triggerDownload';
 import { deriveGridBox } from '../../../grid/deriveGridBox';
 import { exportParams } from '../../../params/exportParams';
 import { importParams } from '../../../params/importParams';
-import { setCatalogSources } from '../../../state/catalog/catalogSlice';
+import { setCatalogSources, setCatalogTier } from '../../../state/catalog/catalogSlice';
 import { exportNpyRequested, exportScfdRequested } from '../../../state/commands';
 import { installImportedBox } from '../../../state/grid/gridSlice';
 import { setAgentCount, setInitMode, setSeed, setSimParam } from '../../../state/sim/simSlice';
@@ -54,6 +54,9 @@ function FileActionsContainer({ id, collapsed }: FileActionsContainerProps): Rea
       if (imported.seed !== undefined) dispatch(setSeed(imported.seed));
       dispatch(setAgentCount(imported.agentCount));
       dispatch(installImportedBox(imported.gridBox));
+      // Tier first, sources last: with no source on, a tier change reloads nothing, so
+      // a sources dispatch before it could be the one cancelled by takeLatest.
+      if (imported.tier !== undefined) dispatch(setCatalogTier(imported.tier));
       if (imported.sources !== undefined) dispatch(setCatalogSources(imported.sources));
     },
     [dispatch],

@@ -44,6 +44,7 @@ export function traceSidecarToParamsFile(root: Record<string, unknown>): Record<
     initMode: prov.init_mode,
     seed: prov.seed,
     sources: catalog?.sources,
+    tier: catalog?.tier,
     gridBox: {
       centerMpc: origin.map((o, i) => o + sizeMpc[i]! / 2),
       sizeMpc,

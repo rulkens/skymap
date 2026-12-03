@@ -94,6 +94,19 @@ describe('importParams on a trace sidecar', () => {
     expect(() => load(withProvenance({ init_mode: 'spiral' }))).toThrow(/initMode/);
   });
 
+  it('restores the tier a sidecar records, leaves it alone when absent, refuses an unknown one', () => {
+    expect(load(SIDECAR).tier).toBe('large');
+    const { tier: _t, ...catalogNoTier } = SIDECAR.provenance.catalog;
+    expect(load(withProvenance({ catalog: catalogNoTier })).tier).toBeUndefined();
+    expect(() => load(withProvenance({ catalog: { ...catalogNoTier, tier: 'huge' } }))).toThrow(
+      '"tier" must be one of small, medium, large.',
+    );
+  });
+
+  it('a params file never sets the tier, even if one is written into it', () => {
+    expect(importParams(JSON.stringify({ ...PARAMS_FILE, tier: 'small' })).tier).toBeUndefined();
+  });
+
   it('round trips a rotated box written by emitTraceSidecar', () => {
     const box: GridBox = {
       centerMpc: [-356, -600, -364],

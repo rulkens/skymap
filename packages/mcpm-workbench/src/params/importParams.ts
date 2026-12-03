@@ -7,6 +7,8 @@ import { WORKBENCH_SOURCES } from '../catalog/workbenchSources.constant';
 import { MCPM_PARAMS_VERSION } from './mcpmParamsVersion.constant';
 import { MCPM_PARAM_KEYS } from './mcpmParamKeys.constant';
 import { MCPM_PARAMS_FORMAT } from './mcpmParamsFormat.constant';
+import { TIER_LADDER } from '../../../shared/src/data/tierLadder';
+import type { Tier } from '../../../shared/src/@types/data/Tier';
 import { TRACE_SIDECAR_FORMAT } from './traceSidecarFormat.constant';
 import { traceSidecarToParamsFile } from './traceSidecarToParamsFile';
 import type { ImportedParams } from '../../@types/params/ImportedParams';
@@ -72,6 +74,16 @@ function vec4(obj: Record<string, unknown>, field: string): Vec4 {
     fail(`"${field}" must be a unit quaternion; its magnitude is ${magnitude.toFixed(4)}, not 1.`);
   }
   return v as Vec4;
+}
+
+/** Optional field: absent ⇒ undefined, "leave the tier alone". Present ⇒ one of the
+ * tier select's own options (TIER_LADDER). */
+function optionalTier(obj: Record<string, unknown>, field: string): Tier | undefined {
+  const v = obj[field];
+  if (v === undefined) return undefined;
+  if (!TIER_LADDER.includes(v as Tier))
+    fail(`"${field}" must be one of ${TIER_LADDER.join(', ')}.`);
+  return v as Tier;
 }
 
 /** Optional field: absent ⇒ undefined, "leave selection unchanged". Present ⇒
@@ -140,6 +152,7 @@ export function importParams(json: string): ImportedParams {
 
   // Only a sidecar carries the seed.
   const seed = fromSidecar ? num(root, 'seed') : undefined;
+  const tier = fromSidecar ? optionalTier(root, 'tier') : undefined;
 
   const sources = optionalSourceList(root, 'sources');
 
@@ -179,6 +192,7 @@ export function importParams(json: string): ImportedParams {
     agentCount,
     ...(initMode !== undefined ? { initMode } : {}),
     ...(seed !== undefined ? { seed } : {}),
+    ...(tier !== undefined ? { tier } : {}),
     gridBox: { centerMpc, sizeMpc, dims, voxelSizeMpc, rotation },
     ...(sources !== undefined ? { sources } : {}),
   };

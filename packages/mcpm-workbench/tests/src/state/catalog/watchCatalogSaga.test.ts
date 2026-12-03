@@ -6,6 +6,7 @@
 import { configureStore, type Action, type Middleware } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 import { describe, expect, it, vi } from 'vitest';
+import { loadCatalogPoints } from '../../../../src/catalog/loadCatalogPoints';
 import { resolveCatalogPointsPlan } from '../../../../src/catalog/resolveCatalogPointsPlan';
 import {
   catalogLoaded,
@@ -66,7 +67,40 @@ describe('resolveCatalogPointsPlan', () => {
   });
 });
 
+vi.mock('../../../../src/catalog/loadCatalogPoints', () => ({
+  loadCatalogPoints: vi.fn(async () => ({
+    positions: new Float32Array(0),
+    weight: new Float32Array(0),
+    count: 0,
+    sources: [],
+  })),
+}));
+
 describe('watchCatalogSaga', () => {
+  it('a tier then a sources dispatch (a loaded trace sidecar) end in one load of both', async () => {
+    const loads: Action[] = [];
+    const record: Middleware = () => (next) => (action) => {
+      if (catalogLoaded.match(action)) loads.push(action as Action);
+      return next(action);
+    };
+    const saga = createSagaMiddleware();
+    const store = configureStore({
+      reducer: rootReducer,
+      middleware: (getDefault) =>
+        getDefault({ serializableCheck: false, immutableCheck: false }).concat(record, saga),
+    });
+    saga.run(watchCatalogSaga);
+    vi.mocked(loadCatalogPoints).mockClear();
+
+    store.dispatch(setCatalogTier('large'));
+    store.dispatch(setCatalogSources(['2mrs']));
+    await vi.waitFor(() => expect(loads).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(loads).toHaveLength(1);
+    expect(vi.mocked(loadCatalogPoints).mock.calls.at(-1)).toEqual([['2mrs'], 'large']);
+  });
+
   it('a tier change with no built-in source on keeps the loaded points, so the run does not restart', async () => {
     const loads: Action[] = [];
     const record: Middleware = () => (next) => (action) => {

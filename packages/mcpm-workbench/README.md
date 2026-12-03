@@ -77,9 +77,10 @@ settings, and for RA/Dec/z files the H0 and Ωm used.
 
 **Params.** "save params" writes `<stem>.mcpm.json`; "load params" restores a run
 from that file or from a trace's `.json` sidecar alone (producer `mcpm-workbench`):
-sliders, agent count, grid box, built-in catalogs, the seed and, when the sidecar
-records `provenance.init_mode`, the init mode. Tier and a loaded file are not
-restored, as with a params file.
+sliders, agent count, grid box, built-in catalogs, the seed, the tier
+(`provenance.catalog.tier`) and, when the sidecar records `provenance.init_mode`,
+the init mode. A params file carries neither seed nor tier; a loaded file is not
+restored from either.
 
 ## Architecture
 
