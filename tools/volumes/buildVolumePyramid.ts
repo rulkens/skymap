@@ -14,7 +14,7 @@ import { rawDataPath } from '../utils/io/rawDataRegistry';
 import { encodeVolumeLevel } from './utils/encodeVolumeLevel';
 import { basisuEncodeLevel } from './utils/basisuEncodeLevel';
 import { basisuVersionLine } from './utils/basisuVersionLine';
-import { VOLUME_PYRAMID_FIELDS } from './data/volumePyramidFields';
+import { volumePyramidFieldRow } from './utils/volumePyramidFieldRow';
 import { MAX_CROP_LOSS } from './data/maxCropLoss';
 import { PYRAMID_LEVELS } from './data/pyramidLevels';
 import { VISIBLE_CODE } from './data/visibleCode';
@@ -133,13 +133,9 @@ async function buildVolumePyramid(row: VolumePyramidFieldRow): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const field = process.argv[2];
-  if (field !== 'mcpm' && field !== 'mcpm-2mrs') {
-    console.error('usage: tsx tools/volumes/buildVolumePyramid.ts mcpm|mcpm-2mrs');
-    process.exit(1);
-  }
+  const row = volumePyramidFieldRow('buildVolumePyramid', process.argv[2]);
   console.log(`[buildVolumePyramid] ${basisuVersionLine()}`);
-  await buildVolumePyramid(VOLUME_PYRAMID_FIELDS[field]);
+  await buildVolumePyramid(row);
 }
 
 main().catch((err) => {

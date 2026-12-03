@@ -13,32 +13,31 @@ const MCPM_CENTRE_MPC: Vec3 = [-239.469, -16.5618, 201.275];
 const TWOMRS_GRID: Vec3 = [672, 672, 632];
 const TWOMRS_ORIGIN_MPC: Vec3 = [-240.5420150756836, -246.93067169189453, -251.3658447265625];
 
-/** Keyed by the builder's CLI argument. Boxes obey the crop rule (spec §4); the builder checks. */
-export const VOLUME_PYRAMID_FIELDS: Readonly<Record<'mcpm' | 'mcpm-2mrs', VolumePyramidFieldRow>> =
-  {
-    mcpm: {
-      id: MCPM_ENTRY.binBaseName,
-      npy: { dir: 'mcpm.dir', stem: 'mcpm_sdss' },
-      nativePeak: 134143.296875,
-      gridDims: MCPM_GRID,
-      voxelMpc: MCPM_VOXEL_MPC,
-      originMpc: [0, 1, 2].map(
-        (a) => MCPM_CENTRE_MPC[a]! - 0.5 * MCPM_GRID[a]! * MCPM_VOXEL_MPC,
-      ) as Vec3,
-      frame: 'equatorial-cartesian',
-      dataBox: { originVox: [40, 40, 40], dims: [672, 1152, 648] },
-      zeroBelowRaw: 0,
-    },
-    'mcpm-2mrs': {
-      id: MCPM_2MRS_ENTRY.binBaseName,
-      npy: { dir: 'mcpm-workbench.dir', stem: '2mrs/mcpm_2mrs' },
-      nativePeak: 4080,
-      gridDims: TWOMRS_GRID,
-      voxelMpc: 0.75,
-      originMpc: TWOMRS_ORIGIN_MPC,
-      frame: 'equatorial-cartesian',
-      dataBox: { originVox: [0, 0, 0], dims: TWOMRS_GRID },
-      // Codes below a fifth of the log scale: near-empty voxels that cost size without showing.
-      zeroBelowRaw: Math.expm1(0.2 * Math.log1p(4080)),
-    },
-  };
+/** Keyed by the builder's CLI argument; the one place a field name is written. Boxes obey the crop rule (spec §4); the builder checks. */
+export const VOLUME_PYRAMID_FIELDS: Readonly<Record<string, VolumePyramidFieldRow>> = {
+  mcpm: {
+    id: MCPM_ENTRY.binBaseName,
+    npy: { dir: 'mcpm.dir', stem: 'mcpm_sdss' },
+    nativePeak: 134143.296875,
+    gridDims: MCPM_GRID,
+    voxelMpc: MCPM_VOXEL_MPC,
+    originMpc: [0, 1, 2].map(
+      (a) => MCPM_CENTRE_MPC[a]! - 0.5 * MCPM_GRID[a]! * MCPM_VOXEL_MPC,
+    ) as Vec3,
+    frame: 'equatorial-cartesian',
+    dataBox: { originVox: [40, 40, 40], dims: [672, 1152, 648] },
+    zeroBelowRaw: 0,
+  },
+  'mcpm-2mrs': {
+    id: MCPM_2MRS_ENTRY.binBaseName,
+    npy: { dir: 'mcpm-workbench.dir', stem: '2mrs/mcpm_2mrs' },
+    nativePeak: 4080,
+    gridDims: TWOMRS_GRID,
+    voxelMpc: 0.75,
+    originMpc: TWOMRS_ORIGIN_MPC,
+    frame: 'equatorial-cartesian',
+    dataBox: { originVox: [0, 0, 0], dims: TWOMRS_GRID },
+    // Codes below a fifth of the log scale: near-empty voxels that cost size without showing.
+    zeroBelowRaw: Math.expm1(0.2 * Math.log1p(4080)),
+  },
+};
