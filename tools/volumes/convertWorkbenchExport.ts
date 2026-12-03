@@ -10,15 +10,7 @@
  * volumePyramidFields.ts needs.
  */
 
-import {
-  closeSync,
-  existsSync,
-  openSync,
-  readFileSync,
-  readSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, readSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { TraceSidecarFile } from '../../packages/shared/src/@types/data/volume/TraceSidecarFile';
 import type { Vec3 } from '../../packages/shared/src/@types/math/Vec3';
@@ -122,7 +114,7 @@ function convert(stem: string, outPrefix: string): void {
       }),
     );
     rows.push(
-      `  d${factor}: ${dims.join(' x ')}  ${(statSync(`${base}.npy`).size / 2 ** 20).toFixed(1)} MiB (${bytes} B)`,
+      `  d${factor}: ${dims.join(' x ')}  ${(bytes / 2 ** 20).toFixed(1)} MiB (${bytes} B)`,
     );
   }
 
