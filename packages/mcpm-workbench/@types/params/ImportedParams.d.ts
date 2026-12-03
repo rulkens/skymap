@@ -6,7 +6,10 @@ import type { GalaxyCatalogId } from '../../../../src/layers/galaxyCatalog/@type
 export type ImportedParams = {
   readonly params: McpmParams;
   readonly agentCount: number;
-  readonly initMode: AgentInitMode;
+  /** Undefined => leave the current init mode: a trace sidecar from before it was recorded. */
+  readonly initMode?: AgentInitMode;
+  /** Only a trace sidecar carries the run's seed; a params file leaves it alone. */
+  readonly seed?: number;
   readonly gridBox: GridBox;
   /** Undefined ⇒ leave the current catalog selection untouched — every preset
    * saved before this field existed (and any preset that simply omits it) must

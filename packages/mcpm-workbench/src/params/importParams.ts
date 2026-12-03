@@ -7,6 +7,8 @@ import { WORKBENCH_SOURCES } from '../catalog/workbenchSources.constant';
 import { MCPM_PARAMS_VERSION } from './mcpmParamsVersion.constant';
 import { MCPM_PARAM_KEYS } from './mcpmParamKeys.constant';
 import { MCPM_PARAMS_FORMAT } from './mcpmParamsFormat.constant';
+import { TRACE_SIDECAR_FORMAT } from './traceSidecarFormat.constant';
+import { traceSidecarToParamsFile } from './traceSidecarToParamsFile';
 import type { ImportedParams } from '../../@types/params/ImportedParams';
 
 // Mirrors buildRhizomeVolume.ts's own "Voxel-size spread assert" (rule 6): a
@@ -102,6 +104,8 @@ function optionalSourceList(
  * total: every field is checked before anything is trusted, so a malformed
  * or hand-edited file surfaces a readable Error (the caller turns it into a
  * status line) instead of a partially-built preset reaching the store.
+ * A workbench trace sidecar is accepted too: it is rewritten into a params file's
+ * shape first, so it meets exactly the same checks.
  */
 export function importParams(json: string): ImportedParams {
   let raw: unknown;
@@ -110,7 +114,9 @@ export function importParams(json: string): ImportedParams {
   } catch {
     fail('Not valid JSON.');
   }
-  const root = asRecord(raw, 'Not a params file: expected a JSON object.');
+  let root = asRecord(raw, 'Not a params file: expected a JSON object.');
+  const fromSidecar = root.format === TRACE_SIDECAR_FORMAT;
+  if (fromSidecar) root = traceSidecarToParamsFile(root);
   if (root.format !== MCPM_PARAMS_FORMAT) {
     fail(`Not a params file: format "${String(root.format)}", expected "${MCPM_PARAMS_FORMAT}".`);
   }
@@ -126,9 +132,14 @@ export function importParams(json: string): ImportedParams {
 
   const agentCount = num(root, 'agentCount');
   const initMode = root.initMode;
-  if (initMode !== 'aroundData' && initMode !== 'uniform') {
+  // A sidecar written before init_mode existed leaves the current mode alone.
+  const initModeAbsent = fromSidecar && initMode === undefined;
+  if (!initModeAbsent && initMode !== 'aroundData' && initMode !== 'uniform') {
     fail('"initMode" must be "aroundData" or "uniform".');
   }
+
+  // Only a sidecar carries the seed.
+  const seed = fromSidecar ? num(root, 'seed') : undefined;
 
   const sources = optionalSourceList(root, 'sources');
 
@@ -166,7 +177,8 @@ export function importParams(json: string): ImportedParams {
   return {
     params: params as McpmParams,
     agentCount,
-    initMode,
+    ...(initMode !== undefined ? { initMode } : {}),
+    ...(seed !== undefined ? { seed } : {}),
     gridBox: { centerMpc, sizeMpc, dims, voxelSizeMpc, rotation },
     ...(sources !== undefined ? { sources } : {}),
   };

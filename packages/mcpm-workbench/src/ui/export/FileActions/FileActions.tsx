@@ -126,7 +126,7 @@ function FileActions({
             )}
           </ButtonTip>
           <ButtonTip
-            tip="Loads a saved .mcpm.json params file: simulation sliders, agent count, seeding, selection and, if saved, the built-in catalogs."
+            tip="Loads a .mcpm.json params file, or a trace .json from this workbench: simulation sliders, agent count, seeding, selection and, if saved, the built-in catalogs."
             align="end"
           >
             {(describedBy) => (

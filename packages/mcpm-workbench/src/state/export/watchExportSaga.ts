@@ -42,7 +42,8 @@ function* exportNpyWorker() {
       params: s.sim.params,
       agentCount: built.agentCount,
       steps: s.sim.stepCount,
-      seed: s.sim.seed,
+      seed: built.seed,
+      initMode: built.initMode,
       producedAt: new Date(),
       userFile: built.userFile,
     });

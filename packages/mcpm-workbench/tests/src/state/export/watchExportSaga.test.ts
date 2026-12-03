@@ -81,7 +81,15 @@ afterEach(() => vi.mocked(triggerDownload).mockClear());
 
 describe('watchExportSaga', () => {
   it('names the file built into the trace although the store already holds another catalog', async () => {
-    const built: BuildInputs = { points, weights, userFile, tier: 'large', agentCount: 1000 };
+    const built: BuildInputs = {
+      points,
+      weights,
+      userFile,
+      tier: 'large',
+      agentCount: 1000,
+      initMode: 'aroundData',
+      seed: 1,
+    };
     const sidecar = await exportedSidecar(built, [
       catalogLoaded({ points: otherPoints, weights, bounds: null, userFile: null }),
     ]);
@@ -100,6 +108,8 @@ describe('watchExportSaga', () => {
       userFile: null,
       tier: 'medium',
       agentCount: 1000,
+      initMode: 'aroundData',
+      seed: 1,
     };
     const sidecar = await exportedSidecar(built, [
       catalogLoaded({ points, weights, bounds: null, userFile }),

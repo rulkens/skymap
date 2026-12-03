@@ -168,6 +168,8 @@ function* buildScene() {
       userFile: s.catalog.pointsUserFile,
       tier: s.catalog.tier,
       agentCount: s.sim.agentCount,
+      initMode: s.sim.initMode,
+      seed: s.sim.seed,
     };
 
     yield* put(setResolvedGrid({ resolvedElement: harness.element }));

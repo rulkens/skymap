@@ -1,6 +1,7 @@
 import type { AgentWeights } from '../../@types/catalog/AgentWeights';
 import type { CatalogPoints } from '../../@types/catalog/CatalogPoints';
 import type { GridBox } from '../../@types/grid/GridBox';
+import type { AgentInitMode } from '../../@types/sim/AgentInitMode';
 import type { McpmParams } from '../../@types/sim/McpmParams';
 import type { UserFileProvenance } from '../../@types/catalog/UserFileProvenance';
 import type { Tier } from '../../../shared/src/@types/data/Tier';
@@ -42,12 +43,24 @@ export function emitTraceSidecar(input: {
   readonly agentCount: number;
   readonly steps: number;
   readonly seed: number;
+  readonly initMode: AgentInitMode;
   readonly producedAt: Date;
   /** The loaded file the trace was built from; null otherwise. */
   readonly userFile: UserFileProvenance | null;
 }): string {
-  const { box, points, weights, tier, params, agentCount, steps, seed, producedAt, userFile } =
-    input;
+  const {
+    box,
+    points,
+    weights,
+    tier,
+    params,
+    agentCount,
+    steps,
+    seed,
+    initMode,
+    producedAt,
+    userFile,
+  } = input;
   // `frame` below stays 'equatorial-cartesian' with a file loaded: the importer
   // checks it against a closed list, and for an x, y, z file it is the user's claim.
   const userFileBlock = userFile && {
@@ -102,6 +115,7 @@ export function emitTraceSidecar(input: {
       n_agents: agentCount,
       steps,
       seed,
+      init_mode: initMode,
     },
   };
 

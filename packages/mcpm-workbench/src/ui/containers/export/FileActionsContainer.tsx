@@ -13,7 +13,7 @@ import { importParams } from '../../../params/importParams';
 import { setCatalogSources } from '../../../state/catalog/catalogSlice';
 import { exportNpyRequested, exportScfdRequested } from '../../../state/commands';
 import { installImportedBox } from '../../../state/grid/gridSlice';
-import { setAgentCount, setInitMode, setSimParam } from '../../../state/sim/simSlice';
+import { setAgentCount, setInitMode, setSeed, setSimParam } from '../../../state/sim/simSlice';
 import { useAppDispatch, useAppStore } from '../../../store/hooks';
 import FileActions, { type FileActionsProps } from '../../export/FileActions/FileActions';
 import { PARAMS_FILE_EXTENSION } from './data/paramsFileExtension.constant';
@@ -50,7 +50,8 @@ function FileActionsContainer({ id, collapsed }: FileActionsContainerProps): Rea
       // rebuild that reads a fresh state snapshot. setSimParam is live, no rebuild.
       for (const key of MCPM_PARAM_KEYS)
         dispatch(setSimParam({ key, value: imported.params[key] }));
-      dispatch(setInitMode(imported.initMode));
+      if (imported.initMode !== undefined) dispatch(setInitMode(imported.initMode));
+      if (imported.seed !== undefined) dispatch(setSeed(imported.seed));
       dispatch(setAgentCount(imported.agentCount));
       dispatch(installImportedBox(imported.gridBox));
       if (imported.sources !== undefined) dispatch(setCatalogSources(imported.sources));
