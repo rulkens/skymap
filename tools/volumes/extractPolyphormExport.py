@@ -8,6 +8,11 @@ buildRhizomeVolume.ts). Cascades d4 = block-mean(d2, 2), d8 =
 block-mean(d4, 2) instead of downsampling from source at each factor —
 exact, since block-mean over equal-sized partitions is associative.
 
+Kept but unused: no field row in volumePyramidFields.ts reads its output today (the
+2MRS field is baked from an MCPM workbench run via convertWorkbenchExport.ts). It stays
+because a native Polyphorm export may be wanted again; its tiers have the shape the
+builders read, so a field row with `npy: { dir: 'polyphorm.dir', stem }` is all it takes.
+
 Usage:
     python3 tools/volumes/extractPolyphormExport.py <export-dir> <out-prefix>
     # writes <out-prefix>_d1.npy/.json (native), _d2, _d4, _d8

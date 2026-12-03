@@ -8,8 +8,8 @@ const MCPM_GRID: Vec3 = [712, 1200, 728];
 const MCPM_VOXEL_MPC = 0.78131; // 556.288 Mpc / 712
 const MCPM_CENTRE_MPC: Vec3 = [-239.469, -16.5618, 201.275];
 
-// The 2MRS grid is a workbench export zero-padded by `convert-workbench-export`, whose
-// closing table gives these numbers and the row's nativePeak.
+// 2MRS: workbench trace 2mrs/mcpm-20261203-1451 (624 x 640 x 632 at 0.75 Mpc), zero-padded to
+// 672 x 672 x 632 by `convert-workbench-export`, whose closing table gives these and nativePeak.
 const TWOMRS_GRID: Vec3 = [672, 672, 632];
 const TWOMRS_ORIGIN_MPC: Vec3 = [-240.5420150756836, -246.93067169189453, -251.3658447265625];
 

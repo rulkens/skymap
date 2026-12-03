@@ -1,7 +1,8 @@
 /**
  * convertWorkbenchExport.ts — turn an MCPM-workbench trace pair into the four f32 `.npy` tiers
  * (`_d1`, `_d2`, `_d4`, `_d8`, each + a polyphy-trace sidecar) that buildVolumePyramid.ts and
- * buildVolumeBricks.ts read; the TS counterpart of extractPolyphormExport.py.
+ * buildVolumeBricks.ts read (the 2MRS field's input); the TS counterpart of the unused
+ * extractPolyphormExport.py, whose tiers have the same shape.
  *
  * CLI: `--stem <path>` the export pair and `--out <prefix>` the tier prefix, both relative to
  * data/raw/mcpm-workbench/. The grid is zero-padded (centred) to the crop rule's 96 x 96 x 8
