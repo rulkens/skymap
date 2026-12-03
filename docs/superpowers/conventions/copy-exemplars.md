@@ -97,6 +97,18 @@ Newest first. One entry per line the owner chose from, in this shape:
 
 A "none, because…" answer goes in the same shape with `Picked: none` and his reason under Why.
 
+- 2026-12-03 · site source note · polyphorm description (after the 2MRS field moved to our own MCPM workbench)
+  - Picked: kept the current text, "The program and the method behind the two density fields of the cosmic web."
+  - Passed over: "The method behind both density fields of the cosmic web, and the program it was first built into." (recommended), "The program the cosmic web method was first built into.", "The Monte Carlo Physarum Machine, the method behind both density fields, and the first program to run it."
+  - Why: none given
+- 2026-12-03 · site source note · polyphorm shows
+  - Picked: kept the current text, "“Cosmic Web (2MRS)” switch under Cosmic web density. Off at first."
+  - Passed over: "“Cosmic Web (SDSS)” and “Cosmic Web (2MRS)” switches under Cosmic web density." (recommended), "“Cosmic Web (2MRS)” switch under Cosmic web density, a field Skymap computes with the same method. Off at first."
+  - Why: none given
+- 2026-12-03 · exhibit · cosmicWeb Software source link
+  - Picked: kept "Software · Polyphorm · GitHub" (recommended)
+  - Passed over: role relabelled "First software", a second Software row for the MCPM workbench
+  - Why: none given
 - 2026-11-26 · exhibit · qq8 label
   - Picked: "The flyby of 2026 QQ8" (register: plain; the judge's top)
   - Passed over: "Asteroid 2026 QQ8", "2026 QQ8 passes Earth"
