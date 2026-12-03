@@ -1,3 +1,4 @@
+import type { AgentInitMode } from '../sim/AgentInitMode';
 import type { Tier } from '../../../shared/src/@types/data/Tier';
 import type { AgentWeights } from '../catalog/AgentWeights';
 import type { CatalogPoints } from '../catalog/CatalogPoints';
@@ -14,4 +15,6 @@ export type BuildInputs = {
   readonly userFile: UserFileProvenance | null;
   readonly tier: Tier;
   readonly agentCount: number;
+  readonly initMode: AgentInitMode;
+  readonly seed: number;
 };

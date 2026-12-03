@@ -14,7 +14,8 @@ import { rawDataPath } from '../utils/io/rawDataRegistry';
 import { encodeVolumeLevel } from './utils/encodeVolumeLevel';
 import { basisuEncodeLevel } from './utils/basisuEncodeLevel';
 import { basisuVersionLine } from './utils/basisuVersionLine';
-import { VOLUME_PYRAMID_FIELDS } from './data/volumePyramidFields';
+import { volumePyramidFieldRow } from './utils/volumePyramidFieldRow';
+import { CROP_RULE_MULTIPLE } from './data/cropRuleMultiple';
 import { MAX_CROP_LOSS } from './data/maxCropLoss';
 import { PYRAMID_LEVELS } from './data/pyramidLevels';
 import { VISIBLE_CODE } from './data/visibleCode';
@@ -56,8 +57,8 @@ function visibleCount(codes: Uint8Array): number {
 function checkCropRule({ gridDims, dataBox: { originVox, dims } }: VolumePyramidFieldRow): void {
   const broken = [
     originVox.some((o) => o % 8 !== 0) && `origin ${originVox.join(',')} is not on the 8-grid`,
-    (dims[0] % 96 !== 0 || dims[1] % 96 !== 0 || dims[2] % 8 !== 0) &&
-      `dims ${dims.join('x')} are not 96 × 96 × 8 multiples`,
+    dims.some((d, a) => d % CROP_RULE_MULTIPLE[a]! !== 0) &&
+      `dims ${dims.join('x')} are not ${CROP_RULE_MULTIPLE.join(' × ')} multiples`,
     originVox.some((o, a) => o < 0 || o + dims[a]! > gridDims[a]!) &&
       `box leaves the ${gridDims.join('x')} grid`,
   ].filter(Boolean);
@@ -133,13 +134,9 @@ async function buildVolumePyramid(row: VolumePyramidFieldRow): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const field = process.argv[2];
-  if (field !== 'mcpm' && field !== 'polyphorm-2mrs') {
-    console.error('usage: tsx tools/volumes/buildVolumePyramid.ts mcpm|polyphorm-2mrs');
-    process.exit(1);
-  }
+  const row = volumePyramidFieldRow('buildVolumePyramid', process.argv[2]);
   console.log(`[buildVolumePyramid] ${basisuVersionLine()}`);
-  await buildVolumePyramid(VOLUME_PYRAMID_FIELDS[field]);
+  await buildVolumePyramid(row);
 }
 
 main().catch((err) => {

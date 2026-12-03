@@ -107,7 +107,7 @@ function FileActions({
         </span>
         <div className={styles.pair}>
           <ButtonTip
-            tip="Saves the simulation sliders, agent count, seeding, selection and built-in catalogs as .mcpm.json; not the seed, tier, weighting or view."
+            tip="Saves the simulation sliders, agent count, seeding, selection and built-in catalogs as .mcpm.json; not the seed, tier, weighting or view (a trace's .json keeps seed and tier)."
             align="center"
           >
             {(describedBy) => (
@@ -126,7 +126,7 @@ function FileActions({
             )}
           </ButtonTip>
           <ButtonTip
-            tip="Loads a saved .mcpm.json params file: simulation sliders, agent count, seeding, selection and, if saved, the built-in catalogs."
+            tip="Loads a .mcpm.json params file, or a trace .json from this workbench: simulation sliders, agent count, seeding, selection and, if saved, the built-in catalogs. A trace also restores its seed and tier."
             align="end"
           >
             {(describedBy) => (

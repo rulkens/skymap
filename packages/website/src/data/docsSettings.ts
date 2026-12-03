@@ -314,7 +314,7 @@ export const DOCS_SETTINGS: readonly DocsSettingGroup[] = [
         firstValue: true,
       },
       {
-        name: 'MCPM Cosmic Web',
+        name: 'Cosmic Web (SDSS)',
         control: 'switch',
         does: 'Shows the density field computed from SDSS galaxies, inside the two SDSS fans.',
         values: SWITCH,
@@ -323,12 +323,12 @@ export const DOCS_SETTINGS: readonly DocsSettingGroup[] = [
         firstValue: true,
       },
       {
-        name: 'Polyphorm (2MRS)',
+        name: 'Cosmic Web (2MRS)',
         control: 'switch',
         does: 'Shows a second density field, computed by the same method from the 2MRS galaxies, which fills the sky round the SDSS fans. Its file is fetched the first time the switch goes on.',
         values: SWITCH,
         first: OFF,
-        state: 'cosmicWebDensity.items.polyphorm-2mrs.enabled',
+        state: 'cosmicWebDensity.items.mcpm-2mrs.enabled',
         firstValue: false,
       },
       {

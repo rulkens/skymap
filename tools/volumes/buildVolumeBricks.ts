@@ -31,7 +31,7 @@ import { cutBrick } from './utils/cutBrick';
 import { encodeVolumeLevel } from './utils/encodeVolumeLevel';
 import { npyPeak } from './utils/npyPeak';
 import { readNpySlab } from './utils/readNpySlab';
-import { VOLUME_PYRAMID_FIELDS } from './data/volumePyramidFields';
+import { volumePyramidFieldRow } from './utils/volumePyramidFieldRow';
 import { ARCHIVE_MAX_PART_BYTES } from '../../src/data/archive/archiveFormat';
 import { VOLUME_PYRAMID_DATA_PREFIX } from '../../src/data/volume/volumePyramidDataPrefix';
 import { TEXTURE_BYTES_PER_TEXEL } from '../../src/data/gpu/textureBytesPerTexel';
@@ -148,13 +148,9 @@ async function buildVolumeBricks(row: VolumePyramidFieldRow): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const field = process.argv[2];
-  if (field !== 'mcpm' && field !== 'polyphorm-2mrs') {
-    console.error('usage: tsx tools/volumes/buildVolumeBricks.ts mcpm|polyphorm-2mrs');
-    process.exit(1);
-  }
+  const row = volumePyramidFieldRow('buildVolumeBricks', process.argv[2]);
   console.log(`[buildVolumeBricks] ${basisuVersionLine()}`);
-  await buildVolumeBricks(VOLUME_PYRAMID_FIELDS[field]);
+  await buildVolumeBricks(row);
 }
 
 main().catch((err) => {

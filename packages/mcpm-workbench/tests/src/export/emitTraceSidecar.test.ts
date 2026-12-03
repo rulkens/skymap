@@ -74,6 +74,7 @@ describe('emitTraceSidecar', () => {
       agentCount: 10_000_000,
       steps: 5000,
       seed: 12345,
+      initMode: 'uniform',
       producedAt,
       userFile: null,
     });
@@ -102,6 +103,7 @@ describe('emitTraceSidecar', () => {
         n_agents: 10_000_000,
         steps: 5000,
         seed: 12345,
+        init_mode: 'uniform',
       },
     });
 
@@ -127,6 +129,7 @@ describe('emitTraceSidecar', () => {
       n_agents: 10_000_000,
       steps: 5000,
       seed: 12345,
+      init_mode: 'uniform',
     });
   });
 
@@ -144,6 +147,7 @@ describe('emitTraceSidecar', () => {
       agentCount: 5_000_000,
       steps: 1000,
       seed: 1,
+      initMode: 'aroundData',
       producedAt: new Date(),
       userFile: null,
     });
@@ -174,6 +178,7 @@ describe('emitTraceSidecar', () => {
         agentCount: 5_000_000,
         steps: 1000,
         seed: 1,
+        initMode: 'aroundData',
         producedAt: new Date(),
         userFile,
       }),

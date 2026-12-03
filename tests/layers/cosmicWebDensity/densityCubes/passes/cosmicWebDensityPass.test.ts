@@ -42,7 +42,7 @@ const ctxPlanning = (planned: Pick<VolumeAccumulationPlan, 'draw'>) =>
   }) as unknown as FrameView;
 
 const STATE = { settings: INITIAL_SETTINGS, frameIndex: 0, tier: 'medium' } as unknown as PassState;
-const FADE = { mcpm: 1, 'polyphorm-2mrs': 0, 'mcpm-workbench': 0 };
+const FADE = { mcpm: 1, 'mcpm-2mrs': 0, 'mcpm-workbench': 0 };
 const VIEW = { vp: new Float32Array(16), camPos: [0, 0, 0] } as unknown as SlabView;
 
 describe('cosmicWebDensityPass', () => {

@@ -8,7 +8,7 @@ import type { VolumeFieldDefaults } from './VolumeFieldDefaults';
  * Each volume lives as a registry entry so its presentation defaults
  * (palette, contrast, exposure, …) sit next to its `binBaseName`. Boot
  * visibility lives in the owning Layer's `initialState`, not here. Covers
- * every production cube (MCPM, Polyphorm 2MRS, …).
+ * every production cube (MCPM, 2MRS, …).
  */
 export type CosmicWebDensitySourceEntry = SourceEntryBase &
   VolumeFieldDefaults & {

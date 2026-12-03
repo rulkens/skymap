@@ -1,5 +1,5 @@
 /**
- * The cosmicWebDensity Layer: the Physarum density cubes (MCPM, Polyphorm
+ * The cosmicWebDensity Layer: the Physarum density cubes (MCPM,
  * 2MRS, the MCPM workbench export) — one renderer holding every cube, its
  * additive upsample, the accumulation and detail-region planners, both passes, the retained
  * `cosmic-web-density` render target, one

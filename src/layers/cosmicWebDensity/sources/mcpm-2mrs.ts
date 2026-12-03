@@ -1,13 +1,13 @@
 import type { CosmicWebDensitySourceEntry } from '../../../@types/data/volume/CosmicWebDensitySourceEntry';
 
-export const POLYPHORM_2MRS_ENTRY = {
+export const MCPM_2MRS_ENTRY = {
   type: 'cosmicWebDensity',
-  id: 'polyphorm-2mrs',
-  label: 'Polyphorm (2MRS)',
-  allSky: true, // 2MRS footprint run, same all-sky framing as MCPM
+  id: 'mcpm-2mrs',
+  label: 'Cosmic Web (2MRS)',
+  allSky: true, // 2MRS-footprint field, same all-sky framing as MCPM
   bearsLabel: false,
   bearsMarker: false,
-  binBaseName: 'polyphorm-2mrs',
+  binBaseName: 'mcpm-2mrs',
   storage: 'pyramid',
   priority: 82, // default-off, so it rarely competes at boot
   // Same physical quantity as MCPM (log-normalized MCPM trace density), so its

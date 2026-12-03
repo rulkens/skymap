@@ -6,7 +6,7 @@
  *
  * Steps: validate the sidecar's provenance (must stamp THIS exporter —
  * `emitTraceSidecar.ts`'s `provenance.producer: 'mcpm-workbench'` — so a
- * stray polyphorm-2mrs or hand-edited export can't silently overwrite the
+ * stray Polyphorm or hand-edited export can't silently overwrite the
  * vetted cube); import via the shared `buildRhizomeVolume()` (no duplicated
  * .npy→.scfd logic) to `public/data/scalar-field/v<N>/mcpm-workbench.scfd`;
  * copy the sidecar to the committed pointer

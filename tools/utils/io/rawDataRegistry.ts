@@ -392,7 +392,7 @@ export const RAW_DATA = {
     kind: 'directory',
     source: 'gitignored',
     description:
-      'Polyphorm MCPM simulation export cubes converted to polyphy-trace .npy+.json pairs by tools/volumes/extractPolyphormExport.py; `polyphorm_2mrs_d{2,4,8}.npy` feed buildVolumePyramid.ts (`npm run build-2mrs`), the native `polyphorm_2mrs_d1.npy` buildVolumeBricks.ts (`npm run build-2mrs-bricks`).',
+      'Polyphorm MCPM simulation export cubes converted to polyphy-trace .npy+.json tiers by tools/volumes/extractPolyphormExport.py. No field row reads this dir today (the 2MRS field comes from mcpm-workbench.dir); kept because a native Polyphorm export may be wanted again: a row in volumePyramidFields.ts with npy { dir: polyphorm.dir, stem } is all buildVolumePyramid.ts and buildVolumeBricks.ts need.',
   },
 
   // ─── MCPM workbench (promoted dev-tool exports) ───────────────────────
@@ -402,7 +402,7 @@ export const RAW_DATA = {
     kind: 'directory',
     source: 'gitignored',
     description:
-      'Browser-downloaded polyphy-trace .npy+.json pairs exported from the MCPM workbench dev tool. The operator drops a pair here; tools/volumes/promoteWorkbenchExport.ts promotes one to public/data/scalar-field/v3/mcpm-workbench.scfd.',
+      'Browser-downloaded polyphy-trace .npy+.json pairs exported from the MCPM workbench dev tool. The operator drops a pair here; tools/volumes/promoteWorkbenchExport.ts promotes one to public/data/scalar-field/v3/mcpm-workbench.scfd, and tools/volumes/convertWorkbenchExport.ts writes the pyramid tiers (<prefix>_d1..d8) beside it, which buildVolumePyramid.ts and buildVolumeBricks.ts read for the 2MRS field (`npm run build-2mrs`, `build-2mrs-bricks`).',
   },
   'mcpm-workbench.promoted': {
     path: 'data/seeds/mcpm_workbench_promoted.json',

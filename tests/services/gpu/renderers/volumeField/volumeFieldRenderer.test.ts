@@ -247,7 +247,7 @@ describe('createVolumeFieldRenderer draw', () => {
     const device = mockDevice(pipelines);
     const r = createVolumeFieldRenderer(deps(device));
     r.upload('mcpm', fixture(), MCPM_ENTRY);
-    r.upload('polyphorm-2mrs', fixture(), MCPM_ENTRY);
+    r.upload('mcpm-2mrs', fixture(), MCPM_ENTRY);
     const log: unknown[][] = [];
     const record =
       (name: string) =>

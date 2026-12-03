@@ -360,7 +360,7 @@ describe('wireSlots', () => {
     // Boot parity: the cluster catalog (structures visible) and famous-galaxies-meta load at boot;
     // filaments (off) and the lazy PGC alias stay idle. Each sidecar is observed through its (mocked)
     // fetcher, cleared first because module-scoped mocks persist across tests. (mcpm-boots /
-    // polyphorm-2mrs-idle coverage lives in demandTable.test and cosmicWebDensityAssetRows.test.)
+    // mcpm-2mrs-idle coverage lives in demandTable.test and cosmicWebDensityAssetRows.test.)
     vi.mocked(structureCatalogFetcher).mockClear();
 
     const state = makeState({ points: bootPointSlots() });

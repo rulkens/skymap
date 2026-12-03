@@ -36,7 +36,7 @@ const CTX = {
 
 const STATE = { settings: INITIAL_SETTINGS } as unknown as PassState;
 
-const fadeOf = (mcpm: number) => ({ mcpm, 'polyphorm-2mrs': 0, 'mcpm-workbench': 0 });
+const fadeOf = (mcpm: number) => ({ mcpm, 'mcpm-2mrs': 0, 'mcpm-workbench': 0 });
 
 describe('deriveCosmicWebDensityLiveness', () => {
   it('is null while every field is handed 0', () => {
@@ -48,7 +48,7 @@ describe('deriveCosmicWebDensityLiveness', () => {
     expect(live).not.toBeNull();
     expect(live!.fadeOpacityOf('mcpm')).toBeGreaterThan(0);
     expect(live!.fadeOpacityOf('mcpm')).toBeLessThanOrEqual(0.5);
-    expect(live!.fadeOpacityOf('polyphorm-2mrs')).toBe(0);
+    expect(live!.fadeOpacityOf('mcpm-2mrs')).toBe(0);
   });
 
   // A cube marched before its jitter mask lands shows a visible step grid.

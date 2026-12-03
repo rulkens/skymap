@@ -8,7 +8,7 @@ import { INITIAL_SETTINGS } from '../../../../../src/state/settings/initialSetti
 
 const SNAPSHOT = { nowMs: 0, focusBlend: 0, focusPickId: null } as unknown as ReadyFrameContext;
 const STATE = { settings: INITIAL_SETTINGS, tier: 'large', frameIndex: 7 } as unknown as PassState;
-const FADE = { mcpm: 1, 'polyphorm-2mrs': 0, 'mcpm-workbench': 0 };
+const FADE = { mcpm: 1, 'mcpm-2mrs': 0, 'mcpm-workbench': 0 };
 const view = (stillFrames: number) =>
   ({ drawCamPos: [0, 0, 0], drawPxPerRad: 1020, stillFrames }) as unknown as FrameView;
 
@@ -20,7 +20,7 @@ describe('detailRegionPlanner', () => {
       regions: { frame },
       slots: {
         mcpm: { committed },
-        'polyphorm-2mrs': { committed },
+        'mcpm-2mrs': { committed },
         'mcpm-workbench': { committed },
       },
     } as unknown as CosmicWebDensityRuntime;

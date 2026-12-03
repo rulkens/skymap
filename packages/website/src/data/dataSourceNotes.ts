@@ -245,14 +245,14 @@ export const DATA_SOURCE_NOTES: Readonly<Record<string, DataSourceNote>> = {
     about:
       'The glow of the cosmic web is a density field that the catalogue’s authors computed from the positions of SDSS galaxies, which we reduce to three sizes and draw as light.',
     facts: ['sci-density-field'],
-    shows: '“MCPM Cosmic Web” switch under Cosmic web density.',
+    shows: '“Cosmic Web (SDSS)” switch under Cosmic web density.',
     scene: 'filaments-and-the-cosmic-web',
     setting: 'cosmic-web-density',
     figure: 'science-web-density',
   },
   polyphorm: {
     description: 'The program and the method behind the two density fields of the cosmic web.',
-    shows: '“Polyphorm (2MRS)” switch under Cosmic web density. Off at first.',
+    shows: '“Cosmic Web (2MRS)” switch under Cosmic web density. Off at first.',
     scene: 'filaments-and-the-cosmic-web',
     setting: 'cosmic-web-density',
     figure: 'lesson-cosmic-web',

@@ -7,6 +7,10 @@ import { WORKBENCH_SOURCES } from '../catalog/workbenchSources.constant';
 import { MCPM_PARAMS_VERSION } from './mcpmParamsVersion.constant';
 import { MCPM_PARAM_KEYS } from './mcpmParamKeys.constant';
 import { MCPM_PARAMS_FORMAT } from './mcpmParamsFormat.constant';
+import { TIER_LADDER } from '../../../shared/src/data/tierLadder';
+import type { Tier } from '../../../shared/src/@types/data/Tier';
+import { TRACE_SIDECAR_FORMAT } from './traceSidecarFormat.constant';
+import { traceSidecarToParamsFile } from './traceSidecarToParamsFile';
 import type { ImportedParams } from '../../@types/params/ImportedParams';
 
 // Mirrors buildRhizomeVolume.ts's own "Voxel-size spread assert" (rule 6): a
@@ -72,6 +76,16 @@ function vec4(obj: Record<string, unknown>, field: string): Vec4 {
   return v as Vec4;
 }
 
+/** Optional field: absent ⇒ undefined, "leave the tier alone". Present ⇒ one of the
+ * tier select's own options (TIER_LADDER). */
+function optionalTier(obj: Record<string, unknown>, field: string): Tier | undefined {
+  const v = obj[field];
+  if (v === undefined) return undefined;
+  if (!TIER_LADDER.includes(v as Tier))
+    fail(`"${field}" must be one of ${TIER_LADDER.join(', ')}.`);
+  return v as Tier;
+}
+
 /** Optional field: absent ⇒ undefined, "leave selection unchanged". Present ⇒
  * validated in full against WORKBENCH_SOURCES, the one spelling of "which sources
  * exist" the Data-section toggles also key off — duplicates are tolerated, but any
@@ -102,6 +116,8 @@ function optionalSourceList(
  * total: every field is checked before anything is trusted, so a malformed
  * or hand-edited file surfaces a readable Error (the caller turns it into a
  * status line) instead of a partially-built preset reaching the store.
+ * A workbench trace sidecar is accepted too: it is rewritten into a params file's
+ * shape first, so it meets exactly the same checks.
  */
 export function importParams(json: string): ImportedParams {
   let raw: unknown;
@@ -110,7 +126,9 @@ export function importParams(json: string): ImportedParams {
   } catch {
     fail('Not valid JSON.');
   }
-  const root = asRecord(raw, 'Not a params file: expected a JSON object.');
+  let root = asRecord(raw, 'Not a params file: expected a JSON object.');
+  const fromSidecar = root.format === TRACE_SIDECAR_FORMAT;
+  if (fromSidecar) root = traceSidecarToParamsFile(root);
   if (root.format !== MCPM_PARAMS_FORMAT) {
     fail(`Not a params file: format "${String(root.format)}", expected "${MCPM_PARAMS_FORMAT}".`);
   }
@@ -126,9 +144,15 @@ export function importParams(json: string): ImportedParams {
 
   const agentCount = num(root, 'agentCount');
   const initMode = root.initMode;
-  if (initMode !== 'aroundData' && initMode !== 'uniform') {
+  // A sidecar written before init_mode existed leaves the current mode alone.
+  const initModeAbsent = fromSidecar && initMode === undefined;
+  if (!initModeAbsent && initMode !== 'aroundData' && initMode !== 'uniform') {
     fail('"initMode" must be "aroundData" or "uniform".');
   }
+
+  // Only a sidecar carries the seed.
+  const seed = fromSidecar ? num(root, 'seed') : undefined;
+  const tier = fromSidecar ? optionalTier(root, 'tier') : undefined;
 
   const sources = optionalSourceList(root, 'sources');
 
@@ -166,7 +190,9 @@ export function importParams(json: string): ImportedParams {
   return {
     params: params as McpmParams,
     agentCount,
-    initMode,
+    ...(initMode !== undefined ? { initMode } : {}),
+    ...(seed !== undefined ? { seed } : {}),
+    ...(tier !== undefined ? { tier } : {}),
     gridBox: { centerMpc, sizeMpc, dims, voxelSizeMpc, rotation },
     ...(sources !== undefined ? { sources } : {}),
   };

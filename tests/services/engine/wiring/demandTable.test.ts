@@ -7,7 +7,7 @@
  * `galaxyCatalogs.items[id].enabled`, `cosmicWebDensity.items[id].enabled`), `state.tier`, `state.ui`
  * (`paletteOpen` triggers pgcAlias) and `state.slotsByKey`; the rest is `as unknown as` cast.
  * famousGalaxiesMeta needs a two-phase boot, reproduced by `stubSlot` (see there). mcpm boots enabled,
- * polyphorm-2mrs does not.
+ * mcpm-2mrs does not.
  */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -246,7 +246,7 @@ afterEach(() => {
 describe('reevaluateDemand demand-table regression', () => {
   /** Boot defaults: SDSS/2MRS/GLADE/Famous/Milliquas enabled; DesiDeep/Wedge/Sgw not demanded. Famous is
    *  'loading' by the time famousGalaxiesMeta evaluates, so it is demanded; structureCatalog loads (every
-   *  category visible); mcpm demanded (boots true) and the jitter mask with it, polyphorm-2mrs not;
+   *  category visible); mcpm demanded (boots true) and the jitter mask with it, mcpm-2mrs not;
    *  pgcAlias not (palette closed); `hiResFamous` demands unconditionally (its fetch is a GPU allocation). */
   it('boot defaults: SDSS + 2MRS + GLADE + Famous + Milliquas + famousGalaxiesMeta + hiResFamous + structureCatalog + mcpm + jitter-mask (DesiDeep + DesiWedge + DesiSgw off)', async () => {
     const state = makeState();

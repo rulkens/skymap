@@ -4,13 +4,13 @@ export const MCPM_WORKBENCH_ENTRY = {
   type: 'cosmicWebDensity',
   id: 'mcpm-workbench',
   label: 'MCPM Workbench (promoted)',
-  allSky: true, // same physical field as MCPM/Polyphorm2MRS, whatever footprint the promoted run covers
+  allSky: true, // same physical field as MCPM/2MRS, whatever footprint the promoted run covers
   bearsLabel: false,
   bearsMarker: false,
   binBaseName: 'mcpm-workbench',
   storage: 'scfd', // one cube per workbench run; no pyramid
   priority: 82,
-  // Same physical quantity as MCPM/Polyphorm2MRS (log-normalized MCPM trace
+  // Same physical quantity as MCPM/2MRS (log-normalized MCPM trace
   // density), so its presentation defaults mirror theirs — distinct palette
   // (magma, where the two shipping runs both use inferno) so a promoted
   // workbench cube is unmistakable beside the reference it is judged against.

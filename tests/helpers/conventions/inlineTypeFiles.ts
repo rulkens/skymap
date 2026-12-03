@@ -209,7 +209,6 @@ export const INLINE_TYPE_FILES: ReadonlySet<string> = new Set([
   'tools/parsers/parseMscc.ts',
   'tools/parsers/parseStructureSeed.ts',
   'tools/parsers/planetFactsSeed.ts',
-  'tools/parsers/polyphyTraceSidecar.ts',
   'tools/parsers/sdssCsv.ts',
   'tools/parsers/twoMrs.ts',
   'tools/parsers/wikipediaSummary.ts',
