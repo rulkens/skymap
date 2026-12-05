@@ -11,11 +11,13 @@ import {
  * from a near-field baseline to a whole-galaxy anchor as the camera pulls
  * back (physically-correct inverse-square flux dims too fast for a monitor
  * that can't dark-adapt). Three eye-tuned ABSOLUTE anchors (`nearX`/`midX`/
- * `farX`, defaults 6/23/28 at the `RAMP_*_MPC` distances), geometric
+ * `farX` at the `RAMP_*_MPC` distances; the shipped values live in the
+ * slice's `initialState`, the parameter defaults here are the unbent ramp
+ * on the shader's baseline), geometric
  * (log-exposure vs log-distance) between them. The near anchor is a
  * DIVISION, not 1.0: the shader already bakes `SHADER_BAKED_NEAR_EXPOSURE`
  * into `STAR_FLUX_EXPOSURE`, so this hands back only the DIFFERENCE —
- * `nearX / SHADER_BAKED_NEAR_EXPOSURE`, exactly 1.0 at the shipped default.
+ * `nearX / SHADER_BAKED_NEAR_EXPOSURE`, exactly 1.0 when `nearX` is the baked 6.
  */
 export function starExposureRamp(
   camDistMpc: number,

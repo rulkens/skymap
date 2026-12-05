@@ -27,9 +27,9 @@ export type StarCatalogSettings = {
   glowOverlap: number;
   /**
    * ABSOLUTE exposures `starExposureRamp` targets at 1 pc / 3 kpc / 10 kpc,
-   * defaults 6 / 23 / 28. 6 is also baked into the shader's
-   * `STAR_FLUX_EXPOSURE` (the ramp returns 1.0 at the near anchor); 23 sits on
-   * the old near→far continuation, so lowering it bends only the mid segment.
+   * defaults 2 / 18 / 28. The shader's `STAR_FLUX_EXPOSURE` bakes in 6, so the
+   * ramp returns `exposureNearX / 6` at the near anchor; the mid anchor bends
+   * only the segments either side of it.
    */
   exposureNearX: number;
   exposureMidX: number;
