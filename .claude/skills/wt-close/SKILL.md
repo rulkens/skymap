@@ -74,6 +74,9 @@ the ordering and the guards are the skill.
      than one bullet can carry, and link it from that bullet (`[[name]]`).
    - Follow-up work that is really a new effort keeps a line in the index,
      reworded to say what is next.
+   - Be concise: the bullet is at most ~3 lines and an index line one short
+     clause. No PR history, SHAs, dates of merges or "worktree removed" notes;
+     git already holds those.
 
 ## Anti-patterns
 
