@@ -24,39 +24,17 @@ A WebGPU 3D galaxy renderer: three real catalogs (SDSS, 2MRS, GLADE) parsed at b
 
 ## Where to look
 
-`src/` and `tools/` are mostly self-describing; the non-obvious pointers:
+The tree is self-describing; only what it doesn't show:
 
-```
-src/@types/  one type per file; deep relative imports, no barrels
-src/compositions/  build-time engine compositions (app; reference engines later)
-src/layers/  self-contained Layers, colocated (galaxyCatalog shipped in (d)/(e);
-             sources/, state/, load/, render/, passes/, present/, sagas/, ui/, @types/)
-src/services/engine/galaxyGenerator/  v1/ sprite stars (to be deleted),
-                                      v2/ analytic field, shared/ — READMEs in each
-src/state/  RTK slices/selectors/sagas per domain; forbids react-redux (see store/)
-tools/utils/io/rawDataRegistry.ts  every path into data/raw/ goes through here;
-                                   VizieR ReadMes sit beside their files (byte layouts!)
-packages/shared/  leaf package of code the app and tool apps both use (math, form components,
-                  GPU device, data manifest, design tokens); imported by relative path (ADR 0017)
-packages/mcpm-workbench/  the MCPM workbench tool app; its imports from outside itself and
-                          packages/shared are a shrink-only list (tests/conventions/mcpmWorkbenchBoundary.test.ts)
-docs/BACKLOG.md  ground-truth list of what's next
-docs/superpowers/plans/ + specs/  active plans and specs; shipped → */completed/
-tests/  Vitest suite — mirrors src/ tree (packages/shared, mcpm-workbench, move-files
-        and desktop keep their own, in packages/<name>/tests/)
-```
+- `tools/utils/io/rawDataRegistry.ts`: every path into `data/raw/` goes through it. VizieR ReadMes sit beside their files and hold the byte layouts.
+- `docs/BACKLOG.md`: the ground-truth list of what's next.
+- `docs/superpowers/plans/` and `specs/`: active plans and specs; shipped ones move to `*/completed/`.
 
 ## Project conventions (these override defaults)
 
 - **Comments explain _why_, within a budget**: landmines, units, derivations, cross-file contracts, never _what_; module header ≤ 10 lines, comment lines ≤ half the code lines. Overrides the default no-comments rule, see [`comments.md`](docs/superpowers/conventions/comments.md).
 - **`type` aliases, never `interface`**. **No barrels**: deep relative imports, no `index.ts` re-exports.
-- **File shape**, in full in [`file-shape.md`](docs/superpowers/conventions/file-shape.md), enforced by `tests/conventions/`. Read it before adding a file:
-  - One symbol per file in `utils/` and `@types/`, filename = symbol. Types never inline in implementation files, except a component's own `<Name>Props`.
-  - Frame files (`src/services/engine/frame/`) and desktop `main/<module>/` roots export only the symbol they are named for.
-  - Website and desktop-page component and hook files hold only themselves: constants to `<Name>.constants.ts`, helpers to `utils/<fn>.ts`.
-  - A one-constant file is `<camelCase>.constant.ts` (workbench today).
-  - A component that touches the store is split into a props-only component and a `<Name>Container` (workbench today).
-  - A component's props type is `<Name>Props`.
+- **File shape** (one symbol per file, what a component or frame file may hold, constant and props names, store containers): the rules are in `.claude/rules/` and load when you touch a matching file; `tests/conventions/` enforces them. Read the matching rule before planning new files.
 - **Dev server stays running**: leave `npm run dev` up, don't kill it. Visual check: `npm run shot -- '<link>' --url <your server>`, look at it, then send shot + deep link as a dash check; the user keeps the verdict. Cloud container: `VITE_DATA_BASE_URL=https://skymap-data.rulkens.com npm run dev` on port 5173, see [`tools/shot/README.md`](tools/shot/README.md).
 - **Before starting work**: check `docs/BACKLOG.md` and `docs/superpowers/plans/`; several plans in flight is normal, reuse and don't stomp.
 - **Substantial feature → a plan**, not inline code: `docs/superpowers/plans/YYYY-MM-DD-<feature>.md` written per [`plan-style.md`](docs/superpowers/conventions/plan-style.md) (contract code yes, implementation code no; overrides the `writing-plans` skill), executed subagent-driven under [`sdd-execution.md`](docs/superpowers/conventions/sdd-execution.md) with CI as the gate. Remove the matching backlog item in the same change; `/feature-done` gates the DoD and files plan + spec under `*/completed/`.
