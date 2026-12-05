@@ -10,10 +10,10 @@ export const initialState: StarCatalogSettings = {
   // and you get either a visible lattice or a soft, aggregate-heavy far field.
   refineThreshold: 0.16,
   glowOverlap: 3.0,
-  // ABSOLUTE exposure the scale ramp targets at 1 pc / 3 kpc / 10 kpc, eye-tuned. The shader
-  // bakes 6 into STAR_FLUX_EXPOSURE (2400 = 400·6), so near 2 is a ramp of 1/3 there: the
-  // solar neighbourhood sits a third as bright as the shader's baseline. Mid 18 lies just
-  // under the log-line knot between the ends (≈ 19.8), a slight dip at the few-kpc clump.
+  // ABSOLUTE exposures the scale ramp targets at its near / mid / far anchors, eye-tuned.
+  // `starExposureRamp` divides them by SHADER_BAKED_NEAR_EXPOSURE, so near is relative to
+  // the shader's baseline, not identity. Mid sits under the log-line between the ends: a
+  // dip at the few-kpc clump.
   exposureNearX: 2,
   exposureMidX: 18,
   exposureFarX: 28,

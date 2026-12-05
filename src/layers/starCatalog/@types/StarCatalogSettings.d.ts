@@ -26,10 +26,10 @@ export type StarCatalogSettings = {
    */
   glowOverlap: number;
   /**
-   * ABSOLUTE exposures `starExposureRamp` targets at 1 pc / 3 kpc / 10 kpc,
-   * defaults 2 / 18 / 28. The shader's `STAR_FLUX_EXPOSURE` bakes in 6, so the
-   * ramp returns `exposureNearX / 6` at the near anchor; the mid anchor bends
-   * only the segments either side of it.
+   * ABSOLUTE exposures `starExposureRamp` targets at its near / mid / far
+   * anchors (`RAMP_*_MPC`). The shader's `STAR_FLUX_EXPOSURE` already bakes in
+   * `SHADER_BAKED_NEAR_EXPOSURE`, so the ramp returns the ratio to it at the
+   * near anchor; the mid anchor bends only the segments either side of it.
    */
   exposureNearX: number;
   exposureMidX: number;

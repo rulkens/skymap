@@ -17,7 +17,7 @@ import {
  * (log-exposure vs log-distance) between them. The near anchor is a
  * DIVISION, not 1.0: the shader already bakes `SHADER_BAKED_NEAR_EXPOSURE`
  * into `STAR_FLUX_EXPOSURE`, so this hands back only the DIFFERENCE —
- * `nearX / SHADER_BAKED_NEAR_EXPOSURE`, exactly 1.0 when `nearX` is the baked 6.
+ * `nearX / SHADER_BAKED_NEAR_EXPOSURE`, exactly 1.0 when `nearX` equals it.
  */
 export function starExposureRamp(
   camDistMpc: number,

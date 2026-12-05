@@ -109,11 +109,12 @@ const MIN_D2_MPC2: f32 = 1e-14; // (1e-7)^2
 // THE exposure knob (eye-tuned via HMR, on top of the live 'brightness' slider).
 // A record deposits screen luminance STAR_FLUX_EXPOSURE * brightness * fluxApp,
 // where fluxApp is the APPARENT flux -- the intrinsic LUT flux dimmed by
-// inverse-square (D_REF^2/d2). The 2400.0 baseline folds a 6x display
-// exposure (over the raw inverse-square calibration of 400.0) into the
-// constant; starExposureRamp divides its anchors by that 6. The scale
-// DEPENDENCE of the display exposure -- 2x near rising to
-// 28x at whole-galaxy scale, a legibility need a monitor can't meet by
+// inverse-square (D_REF^2/d2). The baseline is the raw inverse-square
+// calibration times a display exposure, SHADER_BAKED_NEAR_EXPOSURE on the TS
+// side: starExposureRamp divides its anchors by it, so the two must move
+// together. The scale
+// DEPENDENCE of the display exposure -- rising from near-field to
+// whole-galaxy scale, a legibility need a monitor can't meet by
 // dark-adapting like the eye -- rides in on the 'brightness' the layer forwards
 // (starExposureRamp multiplies a camera-distance ramp into it). Every other
 // constant here is structural.
