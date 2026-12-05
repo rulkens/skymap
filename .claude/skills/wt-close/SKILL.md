@@ -63,8 +63,17 @@ the ordering and the guards are the skill.
    left (with owners where known), dev-server stopped, main's new HEAD, and
    any preserved dirty files from step 5.
 
-Afterwards, update the project's memory file (effort → SHIPPED, worktree gone)
-if one exists.
+7. **Retire the effort's memory**, if it has one. The index (`MEMORY.md`) is
+   loaded into every session, so a shipped effort must leave it; never mark a
+   line "SHIPPED" and keep it.
+   - Delete the effort's line from `MEMORY.md`.
+   - Move what is still open and not held by `docs/BACKLOG.md`, the specs or
+     the code (unruled items, binding rulings, traps) into ONE bullet in
+     `project_loose_ends_shipped.md`.
+   - Delete the effort's own memory file. Keep it only when it holds more
+     than one bullet can carry, and link it from that bullet (`[[name]]`).
+   - Follow-up work that is really a new effort keeps a line in the index,
+     reworded to say what is next.
 
 ## Anti-patterns
 
