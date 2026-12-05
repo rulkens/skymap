@@ -7,15 +7,13 @@ import {
 } from '../data/starExposureRamp';
 
 /**
- * DISPLAY exposure multiplier at a camera distance, lifting the starfield
- * from a near-field baseline to a whole-galaxy anchor as the camera pulls
- * back (physically-correct inverse-square flux dims too fast for a monitor
- * that can't dark-adapt). Three eye-tuned ABSOLUTE anchors (`nearX`/`midX`/
- * `farX`, defaults 6/23/28 at the `RAMP_*_MPC` distances), geometric
- * (log-exposure vs log-distance) between them. The near anchor is a
- * DIVISION, not 1.0: the shader already bakes `SHADER_BAKED_NEAR_EXPOSURE`
- * into `STAR_FLUX_EXPOSURE`, so this hands back only the DIFFERENCE —
- * `nearX / SHADER_BAKED_NEAR_EXPOSURE`, exactly 1.0 at the shipped default.
+ * DISPLAY exposure multiplier at a camera distance: inverse-square flux dims
+ * too fast for a monitor that can't dark-adapt, so the starfield is lifted as
+ * the camera pulls back. Three eye-tuned ABSOLUTE anchors at the `RAMP_*_MPC`
+ * distances, geometric (log-exposure vs log-distance) between them. The result
+ * is a RATIO to `SHADER_BAKED_NEAR_EXPOSURE`, which the shader already bakes
+ * into `STAR_FLUX_EXPOSURE`. The parameter defaults are the unbent ramp on
+ * that baseline; the shipped values are the slice's `initialState`.
  */
 export function starExposureRamp(
   camDistMpc: number,
