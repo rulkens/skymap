@@ -47,7 +47,7 @@ export const VOLUME_PYRAMID_FIELDS: Readonly<Record<string, VolumePyramidFieldRo
   'edenhofer-dust': {
     id: 'edenhofer-dust',
     npy: { dir: 'edenhofer.cache-dir', stem: 'edenhofer_median' },
-    nativePeak: 0, // set from the full extractor run
+    nativePeak: 0.20548726618289948,
     gridDims: [1248, 1248, 1248],
     unit: 'pc',
     voxelSize: 2,
