@@ -1,6 +1,5 @@
 import { DUST_COLUMN_STEP_PC } from './data/dustColumnStepPc';
 import { ZGR23_TO_AV } from './data/zgr23ToAv';
-import { VOLUME_BRICK_EDGE as E } from '../../../src/data/volume/volumeBrickEdge';
 import type { DustBricks } from '../../@types/volumes/DustBricks';
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 
@@ -9,7 +8,9 @@ import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
  *  trilinear over the codes, edge clamped, decoded after filtering, so the bake matches the march.
  *  Scalar on purpose: the build calls it once per star, millions of times. */
 export function dustColumnTau(dust: DustBricks, posGalPc: Readonly<Vec3>): number {
-  const { boxLoPc, voxelPc, dims, grid, bricks } = dust;
+  const { boxLoPc, voxelPc, dims, bricks } = dust;
+  const [bx, by, bz] = dust.brickPart;
+  const [ox, oy, oz] = dust.offsetPart;
   const length = Math.hypot(posGalPc[0], posGalPc[1], posGalPc[2]);
   let end = length;
   for (let a = 0; a < 3; a++) {
@@ -19,21 +20,6 @@ export function dustColumnTau(dust: DustBricks, posGalPc: Readonly<Vec3>): numbe
   }
   const steps = Math.ceil(end / DUST_COLUMN_STEP_PC);
   if (!(steps > 0)) return 0;
-
-  // Per axis and voxel index: its brick's share of the brick id, and its share of the offset in
-  // the brick (both x fastest), so a texel is bricks[bx + by + bz][ox + oy + oz].
-  const axis = (a: number, idStride: number, offStride: number) => {
-    const id = new Int32Array(dims[a]!);
-    const off = new Int32Array(dims[a]!);
-    for (let v = 0; v < dims[a]!; v++) {
-      id[v] = Math.floor(v / E) * idStride;
-      off[v] = (v % E) * offStride;
-    }
-    return [id, off] as const;
-  };
-  const [bx, ox] = axis(0, 1, 1);
-  const [by, oy] = axis(1, grid[0], E);
-  const [bz, oz] = axis(2, grid[0] * grid[1], E * E);
 
   // Voxel-space ray: texel centres sit at lo + (i + 0.5)·voxel, hence the −0.5.
   const [nx, ny, nz] = dims;
