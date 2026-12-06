@@ -1,6 +1,6 @@
 # Interstellar dust Layer: design spec
 
-Supersedes `2026-08-20-edenhofer-dust-volume.md` (deleted in this change; git history has it). Its grill decisions (`docs/grill-sessions/edenhofer-dust-volume-2026-08-19.md`, Q1–Q11) still hold where nothing below replaces them. Rulings of 2026-12-06 are cited as "R1".."R12".
+Supersedes `2026-08-20-edenhofer-dust-volume.md` (deleted in this change; git history has it). Its grill decisions (`docs/grill-sessions/edenhofer-dust-volume-2026-08-19.md`, Q1–Q11) still hold where nothing below replaces them. Rulings of 2026-12-06 are cited as "R1".."R13".
 
 ## What it is
 
@@ -28,6 +28,7 @@ Every visual check runs with the v2 Milky Way on (`renderer` = v2); v2 stays non
 | R10 | ~~Volumes stay in Mpc~~, superseded by R12 |
 | R11 | Layer `interstellarDust`; R_V stays tunable at runtime (grill Q5 holds); the spec rides prep PR P1 |
 | R12 | Every volume declares its length unit (Mpc down to µm): prep PR P4; `volume-pyramid/v2` and SCFD v4; placement for volumes below about 1 km waits in the backlog |
+| R13 | Galaxy surveys are not dereddened; the fold dims them on top of their observed magnitudes |
 
 ## Ground preparation
 
@@ -195,7 +196,7 @@ fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f   // exp(-τ · kRgb)
 - New handle: `createExtinctionFold` beside `additiveUpsample.ts`. It has its own shader, not an upsample, because it computes `exp` from τ.
 - The hdr NEAR0 step declares `samples: [EXTINCTION_TARGET_ID]`.
 - The fold also dims v2 field emission that sits in front of the dust: the glow from within ~1 kpc of the Sun, small next to the disc behind. Accepted.
-- **Rule for every pass before the fold:** its brightness must be intrinsic, not as observed from Earth, or the fold dims it twice. 2MRS stores extinction-corrected K (`tools/parsers/twoMrs.ts:15`) and the v2 glow is a model. Check SDSS and GLADE magnitudes in the feature PR's first task; if they're observed, correct them as part of the step 6 re-bake.
+- **Far catalogs keep their cataloged brightness (owner, 2026-12-06).** SDSS, GLADE and Milliquas store observed magnitudes, so the fold dims them a second time by the in-box column. That column is small at the high latitudes where most survey galaxies sit. Accepted rather than re-baking the galaxy catalogs.
 
 ### Star consumers
 

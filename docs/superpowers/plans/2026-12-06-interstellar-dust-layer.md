@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development under the lean protocol in `docs/superpowers/conventions/sdd-execution.md`. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** The Edenhofer 2024 dust map as the `interstellarDust` Layer: extinction of stars and far objects, a glow view, and dereddened star and galaxy catalogs.
+**Goal:** The Edenhofer 2024 dust map as the `interstellarDust` Layer: extinction of stars and far objects, a glow view, and dereddened star catalogs.
 
 **Architecture:** Three stacked PRs.
 - **Data** bakes the dust as a `volume-pyramid/v2` field in pc.
@@ -39,7 +39,7 @@
    - Expect a small residual where the region doesn't reach. Visual check 1 judges it, and the Task 6 parity test pins the single-level case.
 5. **The dust off, or the camera beyond the bands:**
    - The extinction row isn't allocated, and every consumer binds the τ = 0 placeholder.
-   - Stars and galaxies must look exactly as they do today. The SDSS and GLADE corrections are then visible only as a slightly brighter low-latitude sky, which is correct, because the dimming has been removed.
+   - Stars and galaxies must look exactly as they do today.
 
 ---
 
@@ -125,7 +125,6 @@ export const DUST_ZERO_BELOW_RAW = 0.001 / (2.8 * 48 * 2);   // ZGR23 per pc; ×
 Rulings from ask SXKY:
 - The extinction row is one `rgba32uint` texture: 14 slices at 8-bit log τ plus the full column at 16 bits.
 - Band edges are static.
-- SDSS and GLADE are re-baked dereddened in this PR.
 
 ### Task 4: The extinction contract in core
 
@@ -270,13 +269,12 @@ review: no (an existing renderer and panel rows)
 - [ ] **Step 1:** Implement, plus an interaction test for the two SettingsPanel checkboxes (per `ui-ux.md`).
 - [ ] **Step 2:** Commit: `feat(dust): glow view, palette and panel rows`.
 
-### Task 8: The dust column at build time, and dereddened galaxies
+### Task 8: The dust column at build time
 
 review: yes (catalog science)
 
 **Files:**
-- Create: `tools/volumes/dust/dustColumnTau.ts`, `tools/volumes/dust/readDustBricks.ts`, and the band-coefficient table with its citation
-- Modify: the SDSS and GLADE builders, at the points where their magnitudes become stored brightness
+- Create: `tools/volumes/dust/dustColumnTau.ts`, and `tools/volumes/dust/readDustBricks.ts`
 
 ```ts
 // τ_V of the in-box column from the Sun to posPc (galactic pc), or out to the box exit when the point lies beyond it
@@ -285,21 +283,17 @@ export function dustColumnTau(bricks: DustBricks, posGalPc: Vec3): number;
 
 - **Source data:** the decoded r8 L0 bricks, with the same codes, decode and trilinear filter as the GPU march, stepped at 1 pc.
 - **Frames:** equatorial positions convert to galactic through the transpose of `GAL_TO_EQ_MATRIX`.
-- **Correction:** each band subtracts `A_band = τ_V · (A_band/A_V)` at `EXTINCTION_BUILD_RV`.
-  - SDSS: ugriz, the coefficients of Schlafly & Finkbeiner 2011, Table 6, R_V 3.1.
-  - GLADE: B, J, H, K, the same source.
-  - Cite both in the coefficient table.
-- **Leave alone:** 2MRS (already corrected, `twoMrs.ts:15`) and DESI (`flux_*_dered`).
 
 - [x] **Step 1:** Write the tests:
   - `dustColumnTau` on a hand-built 2-brick fixture: a known column, a point inside the Sun's empty hole, and a point past the box.
-  - A galaxy behind a fixture cloud loses `τ · coefficient` in each band.
 - [x] **Step 2:** Implement.
-- [x] **Step 3:** Commit: `feat(dust): in-box dust column at build time; SDSS and GLADE dereddened`.
+- [x] **Step 3:** Commit: `feat(dust): in-box dust column at build time`.
+
+Galaxy dereddening removed by owner ruling R13; the column stays for the stars PR.
 
 ### Task 9: Bake, measure, check (controller)
 
-- [ ] Re-bake the galaxy catalogs (`npm run build-all`) and write the manifest union.
+- [ ] Write the manifest union.
 - [ ] Perf before and after:
   - the existing Milky Way poses, plus two new ones: the Sun looking at Ophiuchus, and 500 pc out;
   - give `PerfScenario` an optional `hash` so a pose runs with `renderer=v2` and the Layer on (fact-sheet G10);
@@ -370,7 +364,7 @@ review: yes (shader, bind groups)
 **Deliverables**
 - [ ] `edenhofer_median_d{1,2,4,8}.npy` come from the rewritten extractor. The `edenhofer-dust` pyramid and L0 bricks are under `volume-pyramid/v2/`.
 
-- [ ] The core extinction contract (Task 4), the `interstellarDust` Layer with its march, fold and glow, the dereddened SDSS, GLADE and star bakes in both builders, and the star shaders sampling the slices.
+- [ ] The core extinction contract (Task 4), the `interstellarDust` Layer with its march, fold and glow, the dereddened star bakes in both builders, and the star shaders sampling the slices.
 
 **Observable behaviours**
 - [ ] Spec visual checks 1–3 pass with the v2 Milky Way on.

@@ -92,8 +92,6 @@ npm run build-all
 
 With no flags it auto-detects the newest `Skyserver_*.csv` under `data/raw/sdss/` by mtime, plus the stable 2MRS/GLADE/Milliquas filenames, and silently skips whichever inputs aren't present, so downloading just one survey is a fine workflow. Override any input with `--sdss`, `--twomrs`, `--glade`, `--milliquas`, or `--out-dir`; `--glade-spec-only` drops GLADE's photo-z rows, `--glade-isotropic` drops SDSS-DR12-only GLADE rows (both optional); `--bias-weight angular|schechter|vmax|none` (default `angular`) picks the per-galaxy bias weight baked into byte 55, computed per tier file over that file's own rows, the sample the tier draws (see [`buildAllBins.ts`](../tools/catalog/buildAllBins.ts) for the full flag set).
 
-The one required input besides a catalog is the interstellar dust: `build-all` reads the Edenhofer field's level-0 r8 bricks from the out-dir and fails at once without them, so run `npm run build-dust-bricks` first. SDSS, GLADE and Milliquas publish observed magnitudes, and the dust Layer's fold dims everything drawn before it, so the build takes each object's in-box column out of every band (`dereddenGalaxyRecord`, coefficients from Schlafly & Finkbeiner 2011 Table 6 at R_V 3.1) and re-derives GLADE's Tully size from the dereddened B. 2MRS (already corrected) and DESI (dereddened fluxes) are stored as published.
-
 ### The SQL 500,000-row trap
 
 ```sql

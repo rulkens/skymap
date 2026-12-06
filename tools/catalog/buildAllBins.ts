@@ -11,9 +11,6 @@
  *     --bias-weight angular   # angular (default) | schechter | vmax | none
  *                             # (vmax clamps to [0.1, 1] in byte 55: NaN-photometry rows draw at 0.1×)
  *
- * Needs the dust's L0 bricks in the out-dir (`npm run build-dust-bricks`): SDSS, GLADE and
- * Milliquas store dereddened magnitudes (`dereddenGalaxyRecord`).
- *
  * Output files: sdss-*.bin, 2mrs.bin, glade-*.bin (one per source/tier),
  * written under `public/data/galaxy-catalog/v10/` — the epoch-prefixed
  * path `tierFilenameForSource` returns (see `src/layers/galaxyCatalog/records/data/tierTargets.ts`).
@@ -99,9 +96,6 @@ import { estimateLog10StellarMass } from './estimateLog10StellarMass';
 import { bakeBiasWeights } from './bias/bakeBiasWeights';
 import type { BiasWeightKind } from '../@types/catalog/BiasWeightKind';
 import { encodeAngularWeight } from '../../src/utils/galaxy/encodeAngularWeight';
-import { dereddenGalaxyRecord } from './dereddenGalaxyRecord';
-import { readDustBricks } from '../volumes/dust/readDustBricks';
-import { volumePyramidFieldRow } from '../volumes/utils/volumePyramidFieldRow';
 
 // Re-export so `tests/crossMatch.test.ts` and any other consumer can keep
 // using the documented `tools/buildAllBins` import path.
@@ -637,15 +631,6 @@ async function runCli(): Promise<void> {
   }
   process.stderr.write(`bias weight: ${biasWeight}\n`);
 
-  // Required, and read before any parsing so a missing bake fails in seconds: run
-  // `npm run build-dust-bricks` first. Without it the dust fold would dim the observed SDSS,
-  // GLADE and Milliquas magnitudes a second time.
-  const dust = readDustBricks(
-    outDirArg,
-    volumePyramidFieldRow('buildAllBins', 'edenhofer-dust').id,
-  );
-  process.stderr.write('loaded the interstellar dust bricks for dereddening\n');
-
   // Load the optional orientation caches before any parsing kicks off.
   // Both files are produced by separate `tools/fetch*.ts` scripts and may
   // not yet exist on a fresh checkout — that's intentional. A missing cache
@@ -872,15 +857,6 @@ async function runCli(): Promise<void> {
     const dropped = input - kept;
     process.stderr.write(
       `  ${APP_SOURCE_REGISTRY[source].label}: ${input.toLocaleString()} in → ${kept.toLocaleString()} kept, ${dropped.toLocaleString()} dropped as duplicate\n`,
-    );
-  }
-
-  // Before the tier cuts, the flux supplement and the mass estimate read any magnitude.
-  process.stderr.write('dereddening SDSS, GLADE and Milliquas through the in-box dust column…\n');
-  for (const [source, records] of bySource) {
-    bySource.set(
-      source,
-      records.map((r) => dereddenGalaxyRecord(r, dust)),
     );
   }
 
