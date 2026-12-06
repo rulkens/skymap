@@ -45,8 +45,8 @@ export const interstellarDustLayer = defineLayer({
       depth: null,
       scale: DUST_GLOW_TARGET_SCALE,
       clearValue: { r: 0, g: 0, b: 0, a: 0 },
-      // The extinction row's condition plus the switch: a committed pyramid also covers the
-      // Layer's fade-out tail, when `enabled` is already false and the glow still draws.
+      // The extinction row's condition plus the glow switch. The pyramid stays committed through
+      // the fade-out as the camera leaves the band; the Layer switch releases it at once.
       allocateWhen: (s) =>
         s.settings.interstellarDust.showGlow &&
         s.slotsByKey.get(EDENHOFER_DUST_ENTRY.id)?.committed() != null,

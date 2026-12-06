@@ -1,7 +1,8 @@
 /**
  * interstellarDustExtinctionPass — the extinction march into the `extinction` row, on NEAR0. It
  * draws only while the pyramid is committed, the same slot the row's `allocateWhen` reads, so the
- * row is never released under it. τ scales with the Layer's fade, so the dimming eases in and out.
+ * row is never released under it. τ scales with the Layer's fade, so the dimming eases in, and out
+ * as the camera leaves the band; the switch going off releases the pyramid at once, with no tail.
  */
 
 import { mat4, mat4d } from 'wgpu-matrix';
