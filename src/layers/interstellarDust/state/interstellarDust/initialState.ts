@@ -9,7 +9,7 @@ import { buildVolumeFieldSettings } from '../../../../utils/volume/buildVolumeFi
 import { EDENHOFER_DUST_ENTRY } from '../../sources/edenhofer-dust';
 import { DUST_TARGET_SCALE } from '../../volume/data/dustTargetScale';
 
-const look = { ...buildVolumeFieldSettings(EDENHOFER_DUST_ENTRY), intensity: 1 };
+const look = buildVolumeFieldSettings(EDENHOFER_DUST_ENTRY);
 
 export const initialState: InterstellarDustSettings = {
   enabled: false,

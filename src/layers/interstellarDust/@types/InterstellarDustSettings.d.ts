@@ -14,6 +14,6 @@ export type InterstellarDustSettings = {
   extinctionScale: number;
   /** Multiplies the decoded density before it becomes optical depth. */
   extinctionDensityScale: number;
-  glow: Omit<VolumeFieldSettings, 'enabled'>;
-  density: Omit<VolumeFieldSettings, 'enabled'>;
+  glow: Omit<VolumeFieldSettings, 'enabled' | 'intensity'>;
+  density: Omit<VolumeFieldSettings, 'enabled' | 'intensity'>;
 };

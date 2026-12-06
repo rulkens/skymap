@@ -54,6 +54,12 @@ const keyOf = (
 };
 
 describe('volumeAccumulationKey', () => {
+  it('opacities one ulp apart share a key, a visible step does not', () => {
+    const o = 0.3;
+    expect(keyOf({ opacity: o })).toBe(keyOf({ opacity: o + Number.EPSILON / 4 }));
+    expect(keyOf({ opacity: o })).not.toBe(keyOf({ opacity: o + 1 / 256 }));
+  });
+
   it('equal inputs give equal keys', () => {
     expect(keyOf()).toBe(keyOf());
   });
@@ -74,8 +80,8 @@ describe('volumeAccumulationKey', () => {
 
   it('opacity, cube stamp and tier each move the key', () => {
     const base = keyOf();
-    // A fade in flight moves by tiny steps: the key must not round them away.
-    expect(keyOf({ opacity: 0.9999 })).not.toBe(base);
+    // A fade in flight moves in visible steps; sub-1/1024 jitter is not one (see above).
+    expect(keyOf({ opacity: 0.99 })).not.toBe(base);
     expect(keyOf({ stamp: 1001 })).not.toBe(base);
     expect(keyOf({ stamp: null })).not.toBe(base);
     expect(keyOf({ tier: 'large' })).not.toBe(base);

@@ -9,7 +9,7 @@ import type { VolumeFieldSettings } from '../../../src/@types/settings/VolumeFie
 
 // Out-of-range raw values that force every scalar clamp to fire.
 // intensity > 1 (clampVolumeIntensity ceiling is 1)
-// contrast < 0.05 (clampVolumeContrast floor is 0.05)
+// contrast < 1 (clampVolumeContrast floor is 1)
 // densityScale < 0 (clampVolumeDensityScale collapses to 0)
 // trim > 0.95 (clampVolumeTrim ceiling is 0.95)
 // exposure > 32 (clampVolumeExposure ceiling is 32)

@@ -28,7 +28,6 @@ function InterstellarDustTuningSectionContainer(): React.ReactElement {
 
   const values = useMemo(
     (): Record<DustTuningKey, number> => ({
-      glowIntensity: dust.glow.intensity,
       glowContrast: dust.glow.contrast,
       glowTrim: dust.glow.trim,
       glowDensityScale: dust.glow.densityScale,
@@ -50,8 +49,6 @@ function InterstellarDustTuningSectionContainer(): React.ReactElement {
   const onSliderChange = useCallback(
     (key: DustTuningKey, value: number) => {
       switch (key) {
-        case 'glowIntensity':
-          return dispatch(writeInterstellarDustLook({ look: 'glow', patch: { intensity: value } }));
         case 'glowContrast':
           return dispatch(writeInterstellarDustLook({ look: 'glow', patch: { contrast: value } }));
         case 'glowTrim':

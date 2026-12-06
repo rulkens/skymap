@@ -1,7 +1,7 @@
 /**
  * volumeAccumulationKey — every input outside the view that a volume's running mean depends on,
- * as one exact string: a change restarts the mean. Numbers are never rounded, so a fade in flight
- * restarts every frame. A `VolumeFieldSettings` member left out here would freeze the converged
+ * as one exact string: a change restarts the mean. Numbers are exact except the fade opacity, so a fade in
+ * flight still restarts the mean every frame. A `VolumeFieldSettings` member left out here would freeze the converged
  * image on that slider at rest (its test moves each key of a settings literal TS forces complete).
  */
 
@@ -29,7 +29,8 @@ export function volumeAccumulationKey<Id extends string>(
       s.trim,
       s.exposure,
       s.showLevels,
-      opacityOf(id),
+      // Distance-driven, so it flips by an ulp while the camera follows Earth; 1/1024 is below sight.
+      Math.round(opacityOf(id) * 1024),
       cubeStampOf(id),
       regionOf(id),
     ];
