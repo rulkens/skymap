@@ -18,7 +18,7 @@ export function interstellarDustRegionPlanner(runtime: InterstellarDustRuntime) 
     wants: (_id, _state, _snapshot, fade) => fade > 0 && runtime.volume.committed() !== null,
     // The one row the view draws: the other's bricks would fetch for nothing.
     targetScale: ({ settings: { interstellarDust: dust } }) =>
-      dust.view === 'extinction' ? dust.extinctionScale : DUST_GLOW_TARGET_SCALE,
+      dust.view === 'extinction' ? dust.extinction.scale : DUST_GLOW_TARGET_SCALE,
     bricksByTier: DUST_REGION_BRICKS_BY_TIER,
   });
 }

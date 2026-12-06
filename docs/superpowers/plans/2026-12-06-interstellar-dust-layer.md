@@ -197,8 +197,10 @@ export type DustVolumeSourceEntry = SourceEntryBase & VolumeFieldDefaults & {
 export type InterstellarDustSettings = {
   readonly enabled: boolean;              // the one show key (layerSwitchRows needs exactly one)
   readonly view: 'extinction' | 'glow' | 'density'; // only extinction marches and dims the stars
-  readonly extinctionScale: number;       // render-target scale, default 2
-  readonly extinctionDensityScale: number;
+  readonly extinction: {
+    readonly scale: number;               // render-target scale, default 2
+    readonly densityScale: number;
+  };
   readonly glow: VolumeFieldSettings;
   readonly density: VolumeFieldSettings;  // the glow's mapping through the cosmic web's palette
 };
@@ -225,7 +227,7 @@ review: yes (shader, frame order)
   - `src/services/gpu/shaders/dustExtinction/{io,vertex,fragment}.wesl`
 - Modify: `src/data/rendering/frameSections.ts`, `docs/RENDERER.md`
 
-- **Target row:** declared in the Layer's `targets`: `{ id: EXTINCTION_TARGET_ID, format: 'rgba32uint', depth: null, scale: (s) => s.settings.interstellarDust.extinctionScale, allocateWhen: shown }`.
+- **Target row:** declared in the Layer's `targets`: `{ id: EXTINCTION_TARGET_ID, format: 'rgba32uint', depth: null, scale: (s) => s.settings.interstellarDust.extinction.scale, allocateWhen: shown }`.
 - **March:**
   - fullscreen on NEAR0, marching with `sampleVolume` (P2);
   - τ accumulates as `ρ · 2.8 · Δs_pc`, with Δs converted through `MPC_TO_PC`;
@@ -257,7 +259,7 @@ review: no (an existing renderer and panel rows)
 - **DebugPanel:**
   - the glow tuning row (density scale, intensity, contrast, trim, exposure);
   - the extinction density scale;
-  - `extinctionScale`;
+  - `extinction.scale`;
   - an R_V knob that writes `settings.extinction.rv`.
 - Copy goes through the `copy` skill. Read `docs/superpowers/conventions/ui-ux.md` first.
 

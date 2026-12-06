@@ -16,6 +16,7 @@ import {
 import { selectInterstellarDust } from '../../state/interstellarDust/selectors';
 import {
   writeInterstellarDust,
+  writeInterstellarDustExtinction,
   writeInterstellarDustLook,
 } from '../../state/interstellarDust/slice';
 import { DUST_TUNING_FIELDS } from '../data/dustTuningFields';
@@ -37,8 +38,8 @@ function InterstellarDustTuningSectionContainer(): React.ReactElement {
       glowExposure: dust.glow.exposure,
       densityDensityScale: dust.density.densityScale,
       densityContrast: dust.density.contrast,
-      extinctionDensityScale: dust.extinctionDensityScale,
-      extinctionScale: dust.extinctionScale,
+      extinctionDensityScale: dust.extinction.densityScale,
+      extinctionScale: dust.extinction.scale,
       rv: extinction.rv,
       redness: extinction.redness,
     }),
@@ -72,9 +73,9 @@ function InterstellarDustTuningSectionContainer(): React.ReactElement {
             writeInterstellarDustLook({ look: 'density', patch: { contrast: value } }),
           );
         case 'extinctionDensityScale':
-          return dispatch(writeInterstellarDust({ extinctionDensityScale: value }));
+          return dispatch(writeInterstellarDustExtinction({ densityScale: value }));
         case 'extinctionScale':
-          return dispatch(writeInterstellarDust({ extinctionScale: value }));
+          return dispatch(writeInterstellarDustExtinction({ scale: value }));
         case 'rv':
           return dispatch(setExtinctionRv(value));
         case 'redness':

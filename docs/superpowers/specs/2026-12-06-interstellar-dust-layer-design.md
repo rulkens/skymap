@@ -179,7 +179,7 @@ fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f   // exp(-τ · kRgb)
 - **Stored value:** cumulative optical depth τ_V, not transmittance. It's monotone in distance, so linear interpolation between edges is sound. Past the last edge it clamps to the full column.
 - **R_V is tunable at runtime (R11, grill Q5).** It's a core setting, `settings.extinction.rv`, defaulting to `EXTINCTION_BUILD_RV`. It's core, not dust-Layer, because star consumers read it and Layers don't read each other's slices. Each consumer packs `extinctionKRgb(rv)` into its own uniform per frame, so the law has one TS home and WGSL only multiplies. The DebugPanel knob sits in the dust Layer's debug section and writes the core setting.
 - **The R_V trade:** with τ_V defined as A_V (`k_V = 1`), changing R_V shifts the reddening hue, not the grey dimming. The view from Earth matches the catalog exactly only at the build value; the knob explores the law away from it. The bake records its R_V in the data manifest.
-- **Who declares the row:** the dust Layer declares it in its `targets`, `allocateWhen` the Layer is shown, at `scale: settings.interstellarDust.extinctionScale` (default 2). Core owns only the id, the layout constants and the WGSL.
+- **Who declares the row:** the dust Layer declares it in its `targets`, `allocateWhen` the Layer is shown, at `scale: settings.interstellarDust.extinction.scale` (default 2). Core owns only the id, the layout constants and the WGSL.
 - **When the dust is off:** `sampledColour(EXTINCTION_TARGET_ID)` returns `null`, so consumers bind a core 1×1×4 placeholder with τ = 0. Consumer code doesn't branch.
 - **Size:** 960×540×16 B ≈ 8.3 MB at 1080p, scale 2. No hardware filtering: stars `textureLoad` their texel.
 
@@ -236,7 +236,7 @@ Q7's split:
 
 - **SettingsPanel:** an "Interstellar dust" section with the Layer on/off on its header and the "View" select (Extinction, Glow, Density).
 - **DebugPanel:** the same "View" select, bound to the same setting, then only that view's sliders:
-  - **Extinction** (default): the march runs and the stars dim and redden; no volume is drawn. Extinction density scale, `extinctionScale` and R_V.
+  - **Extinction** (default): the march runs and the stars dim and redden; no volume is drawn. Extinction density scale, `extinction.scale` and R_V.
   - **Glow:** the emissive volume in the fixed dust palette; the march does not run, so the stars read the 1×1 placeholder, undimmed. Intensity, contrast, trim, density scale, exposure.
   - **Density:** the same volume through the cosmic web's density palette (`inferno`); no dimming. Density scale and contrast.
 

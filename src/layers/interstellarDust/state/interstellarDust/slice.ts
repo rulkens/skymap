@@ -1,4 +1,5 @@
-/** interstellarDust — the dust Layer's settings cluster and the reducers its two panel sections use. */
+/** interstellarDust — the dust Layer's settings cluster and the reducers its two panel sections use;
+ * each nested cluster is patched by its own reducer, so a flat write never replaces one. */
 
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
@@ -13,9 +14,17 @@ export const interstellarDustSlice = createSlice({
   reducers: {
     writeInterstellarDust: (
       dust,
-      action: PayloadAction<Partial<Omit<InterstellarDustSettings, InterstellarDustLook>>>,
+      action: PayloadAction<
+        Partial<Omit<InterstellarDustSettings, InterstellarDustLook | 'extinction'>>
+      >,
     ) => {
       Object.assign(dust, action.payload);
+    },
+    writeInterstellarDustExtinction: (
+      dust,
+      action: PayloadAction<Partial<InterstellarDustSettings['extinction']>>,
+    ) => {
+      Object.assign(dust.extinction, action.payload);
     },
     writeInterstellarDustLook: (
       dust,
@@ -29,4 +38,5 @@ export const interstellarDustSlice = createSlice({
   },
 });
 
-export const { writeInterstellarDust, writeInterstellarDustLook } = interstellarDustSlice.actions;
+export const { writeInterstellarDust, writeInterstellarDustExtinction, writeInterstellarDustLook } =
+  interstellarDustSlice.actions;
