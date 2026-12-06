@@ -50,7 +50,7 @@
 
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { launchChromium } from '../utils/browser/launchChromium';
-import { bootHookedPage } from '../utils/browser/bootHookedPage';
+import { bootPerfScenario } from './bootPerfScenario';
 import { warnIfWrongCheckout } from '../utils/browser/warnIfWrongCheckout';
 import { collectPageErrors } from '../utils/browser/collectPageErrors';
 import { PERF_SCENARIOS, type PerfScenario } from './perfScenarios';
@@ -187,7 +187,7 @@ function parseArgs(argv: readonly string[]): PerfOptions {
 
 /**
  * bootPerfPage — open a page, collect page errors, boot the `__skymapPerf`
- * hook (see bootHookedPage), and read the `slotGroups` map. Shared by
+ * hook with the scenario's setup (see bootPerfScenario), and read the `slotGroups` map. Shared by
  * `measureScenario` and `measureSweep` so their boot sequences can't drift.
  *
  * Page errors are collected rather than warned inline: a noisy page would
@@ -198,10 +198,11 @@ function parseArgs(argv: readonly string[]): PerfOptions {
 async function bootPerfPage(
   context: BrowserContext,
   url: string,
+  scenario: PerfScenario,
 ): Promise<{ page: Page; slotGroups: Record<string, string>; pageErrors: string[] }> {
   const page = await context.newPage();
   const pageErrors = collectPageErrors(page);
-  await bootHookedPage(page, `${url}/?perf`);
+  await bootPerfScenario(page, url, scenario);
   await warnIfWrongCheckout(page);
   const slotGroups = (await page.evaluate(
     () =>
@@ -298,7 +299,7 @@ async function measureScenario(
     deviceScaleFactor: options.dpr,
   });
   try {
-    const { page, slotGroups, pageErrors } = await bootPerfPage(context, options.url);
+    const { page, slotGroups, pageErrors } = await bootPerfPage(context, options.url, scenario);
     // Apply --tier (if any) before sampling, then read the actual tier back for
     // the report — see applyTier.
     const tier = await applyTier(page, options.tier);
@@ -382,7 +383,7 @@ async function measureSweep(
       deviceScaleFactor: options.dpr,
     });
     try {
-      const boot = await bootPerfPage(context, options.url);
+      const boot = await bootPerfPage(context, options.url, scenario);
       tier = await applyTier(boot.page, options.tier);
       const samples = await sampleStrategy(boot.page, 'merged', scenario.pose, options.frames);
       mergedByScale.push(statsOf(samples));
@@ -466,7 +467,7 @@ async function measureTierCompare(
       deviceScaleFactor: options.dpr,
     });
     try {
-      const boot = await bootPerfPage(context, options.url);
+      const boot = await bootPerfPage(context, options.url, scenario);
       // Always hot-swap, even to `medium`: a uniform code path, no per-tier
       // branch. applyTier's same-tier no-op resolves fast after the debounce.
       await applyTier(boot.page, tier);
