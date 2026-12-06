@@ -1,5 +1,5 @@
-import type { ArchiveEntry } from '../../../../@types/archive/ArchiveEntry';
-import { readArchiveRange } from '../../../../utils/archive/readArchiveRange';
+import type { ArchiveEntry } from '../../../../../@types/archive/ArchiveEntry';
+import { readArchiveRange } from '../../../../../utils/archive/readArchiveRange';
 
 /** One brick: `readArchiveRange` (HTTP cache, ruling 10), gunzip, then a length check. null =
  *  failed; 'no-range' is reported once per field by the caller. Never called for a zero-length entry. */

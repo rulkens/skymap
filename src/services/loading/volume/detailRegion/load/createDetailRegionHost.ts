@@ -3,10 +3,10 @@
  * that leaves `wanted` or changes K (medium ↔ large) is torn down; small ↔ medium keeps its region,
  * since only the base's gain changes there and the shader applies it, not the region's texels.
  */
-import type { DetailRegionFrame } from '../@types/DetailRegionFrame';
-import type { DetailRegionHost } from '../@types/DetailRegionHost';
-import type { DetailRegionHostDeps } from '../@types/DetailRegionHostDeps';
-import type { HostedDetailRegion } from '../@types/HostedDetailRegion';
+import type { DetailRegionFrame } from '../../../../../@types/loading/volume/detailRegion/DetailRegionFrame';
+import type { DetailRegionHost } from '../../../../../@types/loading/volume/detailRegion/DetailRegionHost';
+import type { DetailRegionHostDeps } from '../../../../../@types/loading/volume/detailRegion/DetailRegionHostDeps';
+import type { HostedDetailRegion } from '../../../../../@types/loading/volume/detailRegion/HostedDetailRegion';
 import { createDetailRegion } from './createDetailRegion';
 
 export function createDetailRegionHost<Id extends string>(

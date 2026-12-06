@@ -117,10 +117,10 @@ export function createDetailRegionPlanner<Id extends string, K extends ShowKey>(
 | `data/*.ts` | `src/data/volume/` (same file names) |
 | `@types/*.d.ts` | `src/@types/loading/volume/detailRegion/` |
 
-- [ ] **Step 1:** Write `moves.json` (the scratchpad is fine) with one `{ "from", "to" }` per file. Run `npm run move-files -- --manifest <moves.json> --dry`, then without `--dry`. The tool drags the `tests/` mirror along.
-- [ ] **Step 2:** Fix any finding it lists. Then `grep -rn "cosmicWebDensity/detailRegion" src tests tools packages docs` and fix each hit. Expect `docs/RENDERER.md:54,103,106`; update those paths, prose unchanged.
-- [ ] **Step 3:** `npm run typecheck:fast` and `npx vitest run tests/conventions tests/layers/cosmicWebDensity tests/services` pass. No new test: the moved suite is the check.
-- [ ] **Step 4:** Commit: `refactor(volume): detail region moves to core for a second volume Layer`.
+- [x] **Step 1:** Write `moves.json` (the scratchpad is fine) with one `{ "from", "to" }` per file. Run `npm run move-files -- --manifest <moves.json> --dry`, then without `--dry`. The tool drags the `tests/` mirror along.
+- [x] **Step 2:** Fix any finding it lists. Then `grep -rn "cosmicWebDensity/detailRegion" src tests tools packages docs` and fix each hit. Expect `docs/RENDERER.md:54,103,106`; update those paths, prose unchanged.
+- [x] **Step 3:** `npm run typecheck:fast` and `npx vitest run tests/conventions tests/layers/cosmicWebDensity tests/services` pass. No new test: the moved suite is the check.
+- [x] **Step 4:** Commit: `refactor(volume): detail region moves to core for a second volume Layer`.
 
 ---
 

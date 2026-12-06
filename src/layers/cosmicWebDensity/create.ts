@@ -20,7 +20,7 @@ import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from './sources/cosmicWebDensitySource
 import { createCosmicWebDensitySlot } from './densityCubes/load/createCosmicWebDensitySlot';
 import { createCosmicWebDensityFetcher } from './densityCubes/load/createCosmicWebDensityFetcher';
 import { createJitterMaskSlot } from './densityCubes/load/createJitterMaskSlot';
-import { createDetailRegionHost } from './detailRegion/load/createDetailRegionHost';
+import { createDetailRegionHost } from '../../services/loading/volume/detailRegion/load/createDetailRegionHost';
 
 export function create(deps: LayerCoreDeps): CosmicWebDensityRuntime {
   const jitterMask = deps.ctx.device.createTexture({

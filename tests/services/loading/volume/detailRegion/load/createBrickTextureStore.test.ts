@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import type { VolumePyramidFormatRow } from '../../../../../src/@types/data/volume/VolumePyramidFormatRow';
-import { VOLUME_PYRAMID_FORMATS } from '../../../../../src/data/volume/volumePyramidFormats';
-import { createBrickTextureStore } from '../../../../../src/layers/cosmicWebDensity/detailRegion/load/createBrickTextureStore';
-import { brickId } from '../../../../../src/utils/volume/brickId';
+import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
+import type { VolumePyramidFormatRow } from '../../../../../../src/@types/data/volume/VolumePyramidFormatRow';
+import { VOLUME_PYRAMID_FORMATS } from '../../../../../../src/data/volume/volumePyramidFormats';
+import { createBrickTextureStore } from '../../../../../../src/services/loading/volume/detailRegion/load/createBrickTextureStore';
+import { brickId } from '../../../../../../src/utils/volume/brickId';
 
 const GRID: Vec3 = [14, 24, 14];
 const row = (format: string) => VOLUME_PYRAMID_FORMATS.find((r) => r.format === format)!;

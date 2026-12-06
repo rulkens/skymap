@@ -1,20 +1,20 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { VolumePyramidSidecar } from '../../../../../src/@types/data/volume/VolumePyramidSidecar';
-import { ARCHIVE_FETCH_DEADLINE_MS } from '../../../../../src/data/archive/archiveFetchDeadlineMs';
-import { VOLUME_PYRAMID_FORMATS } from '../../../../../src/data/volume/volumePyramidFormats';
-import { DETAIL_REGION_FADE_MS } from '../../../../../src/layers/cosmicWebDensity/detailRegion/data/detailRegionFadeMs';
-import { encodeArchiveIndex } from '../../../../../tools/utils/archive/encodeArchiveIndex';
-import { useFetchMock } from '../../../../setup/fetchMock';
+import type { VolumePyramidSidecar } from '../../../../../../src/@types/data/volume/VolumePyramidSidecar';
+import { ARCHIVE_FETCH_DEADLINE_MS } from '../../../../../../src/data/archive/archiveFetchDeadlineMs';
+import { VOLUME_PYRAMID_FORMATS } from '../../../../../../src/data/volume/volumePyramidFormats';
+import { DETAIL_REGION_FADE_MS } from '../../../../../../src/data/volume/detailRegionFadeMs';
+import { encodeArchiveIndex } from '../../../../../../tools/utils/archive/encodeArchiveIndex';
+import { useFetchMock } from '../../../../../setup/fetchMock';
 
 vi.mock(
-  '../../../../../packages/shared/src/services/loading/fetchWithProgress',
+  '../../../../../../packages/shared/src/services/loading/fetchWithProgress',
   async (importOriginal) => ({
     ...(await importOriginal<object>()),
     dataUrl: (path: string) => `/data/${path}`,
   }),
 );
 
-import { createDetailRegion } from '../../../../../src/layers/cosmicWebDensity/detailRegion/load/createDetailRegion';
+import { createDetailRegion } from '../../../../../../src/services/loading/volume/detailRegion/load/createDetailRegion';
 
 // 96³ voxels, world box [0, 96]³ Mpc: a 2 × 2 × 2 grid of bricks, all empty.
 const SIDECAR: VolumePyramidSidecar = {

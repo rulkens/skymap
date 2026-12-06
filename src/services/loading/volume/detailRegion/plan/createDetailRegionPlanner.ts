@@ -4,32 +4,14 @@
  * here and not in the pass's draw because the accumulation cap stops drawing at rest, and the bricks
  * must still stream (spec §6.4).
  */
-import type { FrameContentPlanner } from '../../../../@types/engine/frame/FrameContentPlanner';
-import type { FrameView } from '../../../../@types/engine/frame/FrameView';
-import type { PassState } from '../../../../@types/engine/frame/PassState';
-import type { ReadyFrameContext } from '../../../../@types/engine/frame/ReadyFrameContext';
-import type { FadeValueOf } from '../../../../@types/animation/FadeValueOf';
-import type { ShowKey } from '../../../../@types/animation/ShowKey';
-import type { Tier } from '../../../../../packages/shared/src/@types/data/Tier';
-import type { DetailRegionFrame } from '../@types/DetailRegionFrame';
-import type { DetailRegionHost } from '../@types/DetailRegionHost';
-
-type DetailRegionPlannerDeps<Id extends string, K extends ShowKey> = {
-  readonly name: string;
-  readonly fade: K;
-  readonly rows: readonly { readonly id: Id }[];
-  readonly host: () => DetailRegionHost<Id>;
-  /** True when this field wants a region this frame (opacity, intensity, committed slot, storage). */
-  readonly wants: (
-    id: Id,
-    state: PassState,
-    snapshot: ReadyFrameContext,
-    fade: FadeValueOf<K>,
-  ) => boolean;
-  /** The target's scale: a view's `drawPxPerRad` over it is the gate's pixels per radian. */
-  readonly targetScale: number;
-  readonly bricksByTier: Readonly<Record<Tier, number>>;
-};
+import type { FrameContentPlanner } from '../../../../../@types/engine/frame/FrameContentPlanner';
+import type { FrameView } from '../../../../../@types/engine/frame/FrameView';
+import type { PassState } from '../../../../../@types/engine/frame/PassState';
+import type { ReadyFrameContext } from '../../../../../@types/engine/frame/ReadyFrameContext';
+import type { FadeValueOf } from '../../../../../@types/animation/FadeValueOf';
+import type { ShowKey } from '../../../../../@types/animation/ShowKey';
+import type { DetailRegionFrame } from '../../../../../@types/loading/volume/detailRegion/DetailRegionFrame';
+import type { DetailRegionPlannerDeps } from '../../../../../@types/loading/volume/detailRegion/DetailRegionPlannerDeps';
 
 export function createDetailRegionPlanner<Id extends string, K extends ShowKey>(
   deps: DetailRegionPlannerDeps<Id, K>,

@@ -1,4 +1,4 @@
-import type { DetailRegionDraw } from '../../../../@types/rendering/DetailRegionDraw';
+import type { DetailRegionDraw } from '../../../rendering/DetailRegionDraw';
 
 /** The region planner's value for one frame. */
 export type DetailRegionFrame<Id extends string> = {

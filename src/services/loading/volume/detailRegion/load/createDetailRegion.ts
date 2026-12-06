@@ -4,39 +4,39 @@
  * slab still drawn, fading out included, keeps its slot), writes empty bricks as the zero brick and
  * streams the rest. Owns the store, and so the texture it lends through `attach`.
  */
-import type { ArchiveEntry } from '../../../../@types/archive/ArchiveEntry';
-import type { ArchiveIndex } from '../../../../@types/archive/ArchiveIndex';
-import type { VolumePyramidFormatRow } from '../../../../@types/data/volume/VolumePyramidFormatRow';
-import type { VolumePyramidSidecar } from '../../../../@types/data/volume/VolumePyramidSidecar';
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { ArchiveEntry } from '../../../../../@types/archive/ArchiveEntry';
+import type { ArchiveIndex } from '../../../../../@types/archive/ArchiveIndex';
+import type { VolumePyramidFormatRow } from '../../../../../@types/data/volume/VolumePyramidFormatRow';
+import type { VolumePyramidSidecar } from '../../../../../@types/data/volume/VolumePyramidSidecar';
+import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import { mat4, vec3 } from 'wgpu-matrix';
-import { ARCHIVE_FETCH_DEADLINE_MS } from '../../../../data/archive/archiveFetchDeadlineMs';
-import { TEXTURE_BYTES_PER_TEXEL } from '../../../../data/gpu/textureBytesPerTexel';
-import { VOLUME_BRICK_EDGE } from '../../../../data/volume/volumeBrickEdge';
-import { createTileStreamSubsystem } from '../../../../services/engine/subsystems/tileStreamSubsystem';
+import { ARCHIVE_FETCH_DEADLINE_MS } from '../../../../../data/archive/archiveFetchDeadlineMs';
+import { TEXTURE_BYTES_PER_TEXEL } from '../../../../../data/gpu/textureBytesPerTexel';
+import { VOLUME_BRICK_EDGE } from '../../../../../data/volume/volumeBrickEdge';
+import { createTileStreamSubsystem } from '../../../../engine/subsystems/tileStreamSubsystem';
 import {
   dataUrl,
   HttpError,
-} from '../../../../../packages/shared/src/services/loading/fetchWithProgress';
-import { fetchVolumePyramidSidecar } from '../../../../services/loading/volume/fetchVolumePyramidSidecar';
-import { decodeArchiveIndex } from '../../../../utils/archive/decodeArchiveIndex';
-import { findArchiveEntry } from '../../../../utils/archive/findArchiveEntry';
-import { levelByteLength } from '../../../../utils/gpu/memory/levelByteLength';
-import { buildCubeModelMatrix } from '../../../../utils/math/buildCubeModelMatrix';
-import { brickId } from '../../../../utils/volume/brickId';
-import { pickVolumePyramidFormat } from '../../../../utils/volume/pickVolumePyramidFormat';
-import { volumeBrickArchivePath } from '../../../../utils/volume/volumeBrickArchivePath';
-import { volumePyramidPlacement } from '../../../../utils/volume/volumePyramidPlacement';
-import type { BrickTextureStore } from '../@types/BrickTextureStore';
-import type { DetailRegion } from '../@types/DetailRegion';
-import type { DetailRegionDeps } from '../@types/DetailRegionDeps';
-import type { DetailRegionState } from '../@types/DetailRegionState';
-import { DETAIL_REGION_FADE_MS } from '../data/detailRegionFadeMs';
-import { DETAIL_REGION_FETCH_CONCURRENCY } from '../data/detailRegionFetchConcurrency';
-import { DETAIL_REGION_ZERO_BRICKS_PER_FRAME } from '../data/detailRegionZeroBricksPerFrame';
+} from '../../../../../../packages/shared/src/services/loading/fetchWithProgress';
+import { fetchVolumePyramidSidecar } from '../../fetchVolumePyramidSidecar';
+import { decodeArchiveIndex } from '../../../../../utils/archive/decodeArchiveIndex';
+import { findArchiveEntry } from '../../../../../utils/archive/findArchiveEntry';
+import { levelByteLength } from '../../../../../utils/gpu/memory/levelByteLength';
+import { buildCubeModelMatrix } from '../../../../../utils/math/buildCubeModelMatrix';
+import { brickId } from '../../../../../utils/volume/brickId';
+import { pickVolumePyramidFormat } from '../../../../../utils/volume/pickVolumePyramidFormat';
+import { volumeBrickArchivePath } from '../../../../../utils/volume/volumeBrickArchivePath';
+import { volumePyramidPlacement } from '../../../../../utils/volume/volumePyramidPlacement';
+import type { BrickTextureStore } from '../../../../../@types/loading/volume/detailRegion/BrickTextureStore';
+import type { DetailRegion } from '../../../../../@types/loading/volume/detailRegion/DetailRegion';
+import type { DetailRegionDeps } from '../../../../../@types/loading/volume/detailRegion/DetailRegionDeps';
+import type { DetailRegionState } from '../../../../../@types/loading/volume/detailRegion/DetailRegionState';
+import { DETAIL_REGION_FADE_MS } from '../../../../../data/volume/detailRegionFadeMs';
+import { DETAIL_REGION_FETCH_CONCURRENCY } from '../../../../../data/volume/detailRegionFetchConcurrency';
+import { DETAIL_REGION_ZERO_BRICKS_PER_FRAME } from '../../../../../data/volume/detailRegionZeroBricksPerFrame';
 import { detailRegionDraw } from '../plan/detailRegionDraw';
 import { planDetailRegion } from '../plan/planDetailRegion';
-import { bricksOf } from '../utils/bricksOf';
+import { bricksOf } from '../../../../../utils/volume/bricksOf';
 import { createBrickTextureStore } from './createBrickTextureStore';
 import { fetchVolumeBrick } from './fetchVolumeBrick';
 

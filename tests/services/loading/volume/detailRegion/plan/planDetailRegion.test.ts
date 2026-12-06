@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import type { BrickBox } from '../../../../../src/layers/cosmicWebDensity/detailRegion/@types/BrickBox';
-import type { DetailRegionPlanInput } from '../../../../../src/layers/cosmicWebDensity/detailRegion/@types/DetailRegionPlanInput';
-import type { DetailRegionState } from '../../../../../src/layers/cosmicWebDensity/detailRegion/@types/DetailRegionState';
-import { planDetailRegion } from '../../../../../src/layers/cosmicWebDensity/detailRegion/plan/planDetailRegion';
-import { brickId } from '../../../../../src/utils/volume/brickId';
-import { brickCoordsOf } from '../../../../../src/utils/volume/brickCoordsOf';
+import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
+import type { BrickBox } from '../../../../../../src/@types/loading/volume/detailRegion/BrickBox';
+import type { DetailRegionPlanInput } from '../../../../../../src/@types/loading/volume/detailRegion/DetailRegionPlanInput';
+import type { DetailRegionState } from '../../../../../../src/@types/loading/volume/detailRegion/DetailRegionState';
+import { planDetailRegion } from '../../../../../../src/services/loading/volume/detailRegion/plan/planDetailRegion';
+import { brickId } from '../../../../../../src/utils/volume/brickId';
+import { brickCoordsOf } from '../../../../../../src/utils/volume/brickCoordsOf';
 
 // MCPM: dataBox 672 × 1152 × 648 voxels, 14 × 24 × 14 bricks of 48.
 const GRID: Vec3 = [14, 24, 14];

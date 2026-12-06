@@ -4,15 +4,15 @@
  * settled box's growth by whole held layers, and the fade each change of it becomes (§8). The region
  * object keeps the state.
  */
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { VOLUME_BRICK_EDGE } from '../../../../data/volume/volumeBrickEdge';
-import { brickId } from '../../../../utils/volume/brickId';
-import type { BrickBox } from '../@types/BrickBox';
-import type { DetailRegionFade } from '../@types/DetailRegionFade';
-import type { DetailRegionPlan } from '../@types/DetailRegionPlan';
-import type { DetailRegionPlanInput } from '../@types/DetailRegionPlanInput';
-import type { DetailRegionState } from '../@types/DetailRegionState';
-import { bricksOf } from '../utils/bricksOf';
+import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
+import { VOLUME_BRICK_EDGE } from '../../../../../data/volume/volumeBrickEdge';
+import { brickId } from '../../../../../utils/volume/brickId';
+import type { BrickBox } from '../../../../../@types/loading/volume/detailRegion/BrickBox';
+import type { DetailRegionFade } from '../../../../../@types/loading/volume/detailRegion/DetailRegionFade';
+import type { DetailRegionPlan } from '../../../../../@types/loading/volume/detailRegion/DetailRegionPlan';
+import type { DetailRegionPlanInput } from '../../../../../@types/loading/volume/detailRegion/DetailRegionPlanInput';
+import type { DetailRegionState } from '../../../../../@types/loading/volume/detailRegion/DetailRegionState';
+import { bricksOf } from '../../../../../utils/volume/bricksOf';
 
 export function planDetailRegion(
   prev: DetailRegionState,

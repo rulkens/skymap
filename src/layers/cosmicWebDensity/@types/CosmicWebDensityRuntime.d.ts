@@ -10,7 +10,7 @@ import type { CosmicWebDensityFieldId } from './CosmicWebDensityFieldId';
 import type { AdditiveUpsample } from '../../../@types/rendering/AdditiveUpsample';
 import type { VolumeFieldRenderer } from '../../../@types/rendering/VolumeFieldRenderer';
 import type { CosmicWebDensityReq } from '../densityCubes/@types/CosmicWebDensityReq';
-import type { DetailRegionHost } from '../detailRegion/@types/DetailRegionHost';
+import type { DetailRegionHost } from '../../../@types/loading/volume/detailRegion/DetailRegionHost';
 
 export type CosmicWebDensityRuntime = {
   readonly renderer: VolumeFieldRenderer<CosmicWebDensityFieldId>;

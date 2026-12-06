@@ -1,4 +1,4 @@
-import type { SlotStore } from '../../../../@types/cache/SlotStore';
+import type { SlotStore } from '../../../cache/SlotStore';
 
 /** A detail region's bricks in one 3D texture (spec §6.4). A brick's slot is fixed by its coordinates
  *  mod K, `sx + K · (sy + K · sz)`, so a world voxel never moves inside the texture. */

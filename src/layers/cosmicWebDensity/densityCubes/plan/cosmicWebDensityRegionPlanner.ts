@@ -2,7 +2,7 @@
  * cosmicWebDensityRegionPlanner — the density family's wiring of the core detail-region planner:
  * which fields want a region (pyramid storage, visible, lit, committed) and at what scale and K.
  */
-import { createDetailRegionPlanner } from '../../detailRegion/plan/createDetailRegionPlanner';
+import { createDetailRegionPlanner } from '../../../../services/loading/volume/detailRegion/plan/createDetailRegionPlanner';
 import type { CosmicWebDensityFieldId } from '../../@types/CosmicWebDensityFieldId';
 import type { CosmicWebDensityRuntime } from '../../@types/CosmicWebDensityRuntime';
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../sources/cosmicWebDensitySourceRows';

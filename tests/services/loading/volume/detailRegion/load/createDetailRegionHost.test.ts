@@ -1,16 +1,19 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { DetailRegionDeps } from '../../../../../src/layers/cosmicWebDensity/detailRegion/@types/DetailRegionDeps';
+import type { DetailRegionDeps } from '../../../../../../src/@types/loading/volume/detailRegion/DetailRegionDeps';
 
 const built: Array<{ deps: DetailRegionDeps<string>; destroy: ReturnType<typeof vi.fn> }> = [];
-vi.mock('../../../../../src/layers/cosmicWebDensity/detailRegion/load/createDetailRegion', () => ({
-  createDetailRegion: (deps: DetailRegionDeps<string>) => {
-    const region = { deps, destroy: vi.fn() };
-    built.push(region);
-    return { frame: () => ({ draw: null, busy: false }), destroy: region.destroy };
-  },
-}));
+vi.mock(
+  '../../../../../../src/services/loading/volume/detailRegion/load/createDetailRegion',
+  () => ({
+    createDetailRegion: (deps: DetailRegionDeps<string>) => {
+      const region = { deps, destroy: vi.fn() };
+      built.push(region);
+      return { frame: () => ({ draw: null, busy: false }), destroy: region.destroy };
+    },
+  }),
+);
 
-import { createDetailRegionHost } from '../../../../../src/layers/cosmicWebDensity/detailRegion/load/createDetailRegionHost';
+import { createDetailRegionHost } from '../../../../../../src/services/loading/volume/detailRegion/load/createDetailRegionHost';
 
 const BRICKS_BY_TIER = { small: 5, medium: 5, large: 8 };
 

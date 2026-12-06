@@ -1,5 +1,5 @@
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import type { BrickBox } from '../@types/BrickBox';
+import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
+import type { BrickBox } from '../../@types/loading/volume/detailRegion/BrickBox';
 
 /** Every brick's coordinates inside `box`, x fastest; `hi` exclusive. */
 export function bricksOf(box: BrickBox): Vec3[] {

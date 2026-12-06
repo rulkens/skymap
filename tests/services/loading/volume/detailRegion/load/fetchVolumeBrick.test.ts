@@ -1,7 +1,7 @@
 import { gzipSync } from 'node:zlib';
 import { describe, it, expect } from 'vitest';
-import { fetchVolumeBrick } from '../../../../../src/layers/cosmicWebDensity/detailRegion/load/fetchVolumeBrick';
-import { useFetchMock } from '../../../../setup/fetchMock';
+import { fetchVolumeBrick } from '../../../../../../src/services/loading/volume/detailRegion/load/fetchVolumeBrick';
+import { useFetchMock } from '../../../../../setup/fetchMock';
 
 const URL = 'https://example.test/mcpm.astc6.L0.p0.pack';
 const BRICK = Uint8Array.from({ length: 64 }, (_, i) => i);

@@ -5,12 +5,12 @@
  * z brick layer is zero-padded past the data. A missing box (null) is zero-sized, since a ray–box
  * slab test reads an inverted box as a real one.
  */
-import type { DetailRegionDraw } from '../../../../@types/rendering/DetailRegionDraw';
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { VOLUME_BRICK_EDGE } from '../../../../data/volume/volumeBrickEdge';
-import type { BrickBox } from '../@types/BrickBox';
-import type { DetailRegionGeometry } from '../@types/DetailRegionGeometry';
-import type { DetailRegionState } from '../@types/DetailRegionState';
+import type { DetailRegionDraw } from '../../../../../@types/rendering/DetailRegionDraw';
+import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
+import { VOLUME_BRICK_EDGE } from '../../../../../data/volume/volumeBrickEdge';
+import type { BrickBox } from '../../../../../@types/loading/volume/detailRegion/BrickBox';
+import type { DetailRegionGeometry } from '../../../../../@types/loading/volume/detailRegion/DetailRegionGeometry';
+import type { DetailRegionState } from '../../../../../@types/loading/volume/detailRegion/DetailRegionState';
 
 /** null out of reach or with neither a settled box nor a fade: a first fill fades in (spec §8). */
 export function detailRegionDraw(

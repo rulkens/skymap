@@ -4,14 +4,14 @@
  * slab; `SlotPool` (LRU picks the slot) and `TextureAtlas` (2D) do not fit. The fade's slot lock is
  * the contract's own `liveSince`: the region touches every shown brick before it allocates.
  */
-import type { VolumePyramidFormatRow } from '../../../../@types/data/volume/VolumePyramidFormatRow';
-import type { SlotEvictHandler } from '../../../../@types/cache/SlotEvictHandler';
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { TEXTURE_BYTES_PER_TEXEL } from '../../../../data/gpu/textureBytesPerTexel';
-import { VOLUME_BRICK_EDGE } from '../../../../data/volume/volumeBrickEdge';
-import { levelByteLength } from '../../../../utils/gpu/memory/levelByteLength';
-import { brickCoordsOf } from '../../../../utils/volume/brickCoordsOf';
-import type { BrickTextureStore } from '../@types/BrickTextureStore';
+import type { VolumePyramidFormatRow } from '../../../../../@types/data/volume/VolumePyramidFormatRow';
+import type { SlotEvictHandler } from '../../../../../@types/cache/SlotEvictHandler';
+import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
+import { TEXTURE_BYTES_PER_TEXEL } from '../../../../../data/gpu/textureBytesPerTexel';
+import { VOLUME_BRICK_EDGE } from '../../../../../data/volume/volumeBrickEdge';
+import { levelByteLength } from '../../../../../utils/gpu/memory/levelByteLength';
+import { brickCoordsOf } from '../../../../../utils/volume/brickCoordsOf';
+import type { BrickTextureStore } from '../../../../../@types/loading/volume/detailRegion/BrickTextureStore';
 
 export function createBrickTextureStore(
   device: GPUDevice,

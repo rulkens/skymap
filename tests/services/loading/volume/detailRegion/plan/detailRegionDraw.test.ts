@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import type { DetailRegionGeometry } from '../../../../../src/layers/cosmicWebDensity/detailRegion/@types/DetailRegionGeometry';
-import type { DetailRegionState } from '../../../../../src/layers/cosmicWebDensity/detailRegion/@types/DetailRegionState';
-import { detailRegionDraw } from '../../../../../src/layers/cosmicWebDensity/detailRegion/plan/detailRegionDraw';
+import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
+import type { DetailRegionGeometry } from '../../../../../../src/@types/loading/volume/detailRegion/DetailRegionGeometry';
+import type { DetailRegionState } from '../../../../../../src/@types/loading/volume/detailRegion/DetailRegionState';
+import { detailRegionDraw } from '../../../../../../src/services/loading/volume/detailRegion/plan/detailRegionDraw';
 
 // MCPM's dataBox at K = 5.
 const MCPM: DetailRegionGeometry = { dims: [672, 1152, 648], bricksPerAxis: 5, voxelMpc: 0.78 };

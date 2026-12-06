@@ -1,4 +1,4 @@
-import type { DetailRegionDraw } from '../../../../@types/rendering/DetailRegionDraw';
+import type { DetailRegionDraw } from '../../../rendering/DetailRegionDraw';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
 /** One field's region: sidecar, index, store, stream and plan state; the only writer of that state. */
