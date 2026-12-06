@@ -2,13 +2,12 @@
  * clampVolumeContrast — single source of truth for the contrast bound on a
  * scalar-volume overlay.
  *
- * ### Why a floor of 0.05, not zero
+ * ### Why a floor of 1
  *
- * The raymarch shader computes `1 / contrast` when building the transfer
- * function curve.  A zero contrast would produce a divide-by-zero (→ Inf or
- * NaN on the GPU), silently breaking every fragment in the volume.  The 0.05
- * floor keeps the reciprocal at most 20×, which is already a near-infinite
- * hard step that no real data mapping ever needs.
+ * `applyContrastWindow` (`scalarVolume/transfer.wesl`) cuts a deadband of
+ * 1 − 1/contrast, clamped at 0, so every value below 1 draws the same as 1.
+ * The floor makes a restored or programmatic value below 1 read as what it
+ * shows, and keeps the shader's 1 / contrast away from 0.
  *
  * ### Why a ceiling of 16
  *
@@ -19,5 +18,5 @@
  * without the UI ceiling blocking them.
  */
 export function clampVolumeContrast(value: number): number {
-  return Math.max(0.05, Math.min(16, value));
+  return Math.max(1, Math.min(16, value));
 }

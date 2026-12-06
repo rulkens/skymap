@@ -2,7 +2,7 @@ import type { SliderField } from '../../../../../packages/shared/src/@types/data
 import type { DustTuningKey } from '../@types/DustTuningKey';
 import type { InterstellarDustView } from '../../@types/InterstellarDustView';
 
-const CONTRAST = { min: 0.25, max: 4, step: 0.05, format: (v: number) => v.toFixed(2) };
+const CONTRAST = { min: 1, max: 4, step: 0.05, format: (v: number) => v.toFixed(2) };
 const DENSITY = { min: 0, max: 30, step: 0.5, format: (v: number) => v.toFixed(1) };
 
 /** The dust's DebugPanel knobs, by the view they tune; the palettes are fixed, so they have none. */
