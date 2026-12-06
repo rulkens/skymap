@@ -770,13 +770,13 @@ describe('executeFrame', () => {
       expect(colourOf(reader, 1)).toBe(DENSITY_VIEW);
     });
 
-    it('returns null for an undeclared row', () => {
+    it('returns undefined for an undeclared row', () => {
       const reader = makeContentPass({ name: 'reader' });
       const { args } = makeArgs({
         program: [write(writer()), read(reader, COSMO, ['hdr'])],
       });
       executeFrame(args);
-      expect(colourOf(reader, 0)).toBeNull();
+      expect(colourOf(reader, 0)).toBeUndefined();
     });
   });
 

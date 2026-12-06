@@ -7,7 +7,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
 import type { SlabView } from '../../../../src/@types/engine/frame/SlabView';
+import { EXTINCTION_TARGET_ID } from '../../../../src/data/rendering/extinctionTarget';
 import { overlaySceneOcclusion } from '../../../../src/services/engine/frame/overlaySceneOcclusion';
+import { sampledColourFor } from '../../../../src/services/engine/frame/sampledColourFor';
 
 const FOREGROUND_VIEW = { id: 'foreground:0' } as unknown as GPUTextureView;
 const FAR_DEPTH_VIEW = { id: 'far' } as unknown as GPUTextureView;
@@ -54,5 +56,18 @@ describe('overlaySceneOcclusion', () => {
     const view = maskStep(null);
     expect(overlaySceneOcclusion(ctx, view)).toBeUndefined();
     expect(viewOf).not.toHaveBeenCalled();
+  });
+
+  it('a step that samples another row, not the mask, keeps depth occlusion', () => {
+    const { ctx } = makeCtx(['foreground:0']);
+    const renderTargets = { viewOf: () => ({}) as GPUTextureView };
+    const view = {
+      sampledColour: sampledColourFor(
+        [EXTINCTION_TARGET_ID],
+        new Set([EXTINCTION_TARGET_ID]),
+        renderTargets as never,
+      ),
+    } as unknown as SlabView;
+    expect(overlaySceneOcclusion(ctx, view)).toMatchObject({ kind: 'sampled-depth' });
   });
 });
