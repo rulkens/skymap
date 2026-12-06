@@ -334,12 +334,15 @@ review: yes (shader, bind groups)
 **Files:**
 - `starCatalogRenderer.ts:108`: a new group 3 holding the extinction view and its `kRgb` uniform
 - `starCatalogPickRenderer.ts:47`: the same group
-- `seededStars/render/starPointRenderer.ts` with `shaders/bodies/starPoints/{io,vertex}.wesl`: the extinction in group 0
+- `seededStars/render/starPointRenderer.ts` with `shaders/bodies/starPoints/vertex.wesl`: the extinction in group 1
 
 - **Survey stars:** the vertex shader `textureLoad`s the star's texel and scales flux by the luminance of `extinctionT(extinctionTauAt(texel, |worldRelCam| · MPC_TO_PC), kRgb)`. It tints by that value over its luminance.
 - **Aggregates:** sample at their flux centroid.
-- **Pick:** follows the drawn size.
-- **Frame order:** the `star-aggregates` step and the hdr NEAR0 step declare `samples: [EXTINCTION_TARGET_ID]`.
+- **Pick:** binds the placeholder. The cropped pick view has no screen texel to read, and a billboard's size doesn't depend on its flux.
+- **Frame order:**
+  - the `star-aggregates` step and the hdr NEAR0 roster declare `samples: [EXTINCTION_TARGET_ID]`;
+  - the `POST_LENSING` hdr NEAR0 line declares it too, only so it still merges into the roster when no lens row runs.
+  - **Open:** whether `sameGroup` should merge steps whose `samples` differ, which would let that line drop it. Pending an owner ruling.
 - **When the dust is off:** the core placeholder.
 - **Capture steps:** declare nothing, so they stay undimmed (spec non-goal).
 
