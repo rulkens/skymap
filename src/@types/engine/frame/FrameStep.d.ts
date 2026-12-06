@@ -30,8 +30,8 @@ export type FrameStep =
        */
       depth?: 'clear' | 'load' | DepthSampleSource;
       /**
-       * Rows this step's passes read as textures (`SlabView.sampledColour`); each must
-       * be written earlier in the same view.
+       * Rows this step's passes read as textures (`SlabView.sampledColour`). A row reads
+       * as `null` unless an earlier step of the SAME view wrote it this frame.
        */
       samples?: readonly string[];
       /**

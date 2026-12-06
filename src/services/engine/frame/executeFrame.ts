@@ -188,13 +188,15 @@ export function executeFrame(args: ExecuteFrameArgs): void {
     swapView,
     captureContexts,
     renderedTargets: frameRendered,
+    writtenInView,
   } = args;
 
   // Per-`executeFrame` first-touch bookkeeping: a target id enters this set the
   // first time a pass is opened against it THIS PROGRAM RUN, flipping
-  // subsequent passes from 'clear' to 'load'. Private to this call — mono's
-  // one call spans the whole frame; a future rig whose program for one view
-  // splits across several `executeFrame` calls is out of scope here.
+  // subsequent passes from 'clear' to 'load'. Private to this call, though a
+  // view's steps can span several calls (one per contiguous batch): what a
+  // `samples` step may read is `writtenInView`, which `renderFrame` keeps per view.
+  // First touch stays per call: a view split across calls re-clears a row it draws again.
   const touched = new Set<string>();
   // Capture steps' own first-touch bookkeeping, keyed `<capture key>:<face>` —
   // see the module header. The key is what keeps two capture rows' face 0
@@ -279,13 +281,16 @@ export function executeFrame(args: ExecuteFrameArgs): void {
                 ),
               }
             : slab;
-        // `touched` is this view's written set: `renderFrame` batches a view into one call.
         const view: SlabView =
           step.samples === undefined
             ? sampled
             : {
                 ...sampled,
-                sampledColour: sampledColourFor(step.samples, touched, ctx.snapshot.renderTargets),
+                sampledColour: sampledColourFor(
+                  step.samples,
+                  writtenInView,
+                  ctx.snapshot.renderTargets,
+                ),
               };
         const group = step.passes.filter(
           (l) => l.enabled(state, stepCtx, view) && disabledPasses[l.name] !== true,
@@ -384,7 +389,10 @@ export function executeFrame(args: ExecuteFrameArgs): void {
         // Frame-wide content fact: only an ordinary (non-capture) target — a
         // capture row's touch key is `<key>:<face>`, which no overlay read or
         // composite ever names (see the comment above `destination`'s branch).
-        if (step.capture === undefined) frameRendered.add(destination.touchKey);
+        if (step.capture === undefined) {
+          frameRendered.add(destination.touchKey);
+          writtenInView.add(destination.touchKey);
+        }
         break;
       }
       case 'composite': {

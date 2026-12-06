@@ -43,4 +43,10 @@ export type ExecuteFrameArgs = {
    * of the snapshot's read-only field.
    */
   renderedTargets: Set<string>;
+  /**
+   * The rows THIS view's render steps have written so far this frame, across every
+   * batch `renderFrame` splits the view into: what a `samples` step may read.
+   * `executeFrame` unions each ordinary render step's target into it.
+   */
+  writtenInView: Set<string>;
 };

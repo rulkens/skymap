@@ -325,6 +325,7 @@ function makeArgs(over: {
     timing: over.timing ?? makeNoTiming(),
     swapView: SWAP_VIEW,
     renderedTargets: new Set<string>(),
+    writtenInView: new Set<string>(),
     captureContexts:
       over.captureContexts ??
       (over.faceContexts &&
@@ -769,13 +770,13 @@ describe('executeFrame', () => {
       expect(colourOf(reader, 1)).toBe(DENSITY_VIEW);
     });
 
-    it('returns nothing for an undeclared row', () => {
+    it('returns null for an undeclared row', () => {
       const reader = makeContentPass({ name: 'reader' });
       const { args } = makeArgs({
         program: [write(writer()), read(reader, COSMO, ['hdr'])],
       });
       executeFrame(args);
-      expect(colourOf(reader, 0)).toBeUndefined();
+      expect(colourOf(reader, 0)).toBeNull();
     });
   });
 

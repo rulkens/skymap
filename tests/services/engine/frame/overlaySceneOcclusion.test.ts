@@ -27,8 +27,7 @@ function makeCtx(rendered: readonly string[]) {
 
 /** A step that declares `samples: ['dome-occlusion']`, holding `mask` for it. */
 function maskStep(mask: GPUTextureView | null): SlabView {
-  const sampledColour = (row: string) => (row === 'dome-occlusion' ? mask : undefined);
-  return { sampledColour } as unknown as SlabView;
+  return { sampledColour: () => mask } as unknown as SlabView;
 }
 
 describe('overlaySceneOcclusion', () => {
