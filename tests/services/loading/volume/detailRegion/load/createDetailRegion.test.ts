@@ -19,8 +19,9 @@ import { createDetailRegion } from '../../../../../../src/services/loading/volum
 // 96³ voxels, world box [0, 96]³ Mpc: a 2 × 2 × 2 grid of bricks, all empty.
 const SIDECAR: VolumePyramidSidecar = {
   gridDims: [96, 96, 96],
-  voxelMpc: 1,
-  originMpc: [0, 0, 0],
+  unit: 'Mpc',
+  voxelSize: 1,
+  origin: [0, 0, 0],
   frame: 'equatorial-cartesian',
   dataBox: { originVox: [0, 0, 0], dims: [96, 96, 96] },
   levelMax: [1, 1, 1, 1],
@@ -44,8 +45,8 @@ function setup(
   sidecar = SIDECAR,
 ) {
   const routes: Record<string, () => BodyInit> = {
-    '/data/volume-pyramid/v1/mcpm.json': () => JSON.stringify(sidecar),
-    '/data/volume-pyramid/v1/mcpm.astc6.L0.idx': () => index as Uint8Array<ArrayBuffer>,
+    '/data/volume-pyramid/v2/mcpm.json': () => JSON.stringify(sidecar),
+    '/data/volume-pyramid/v2/mcpm.astc6.L0.idx': () => index as Uint8Array<ArrayBuffer>,
   };
   fetch.mock.mockImplementation(
     index === 'stalled'
@@ -154,6 +155,20 @@ describe('createDetailRegion', () => {
     // The target moves to [1, 3): [0, 2) fades out, brick 0 still drawn, brick 2 wanted.
     region.frame([140, 24, 24], 1000, 4, DETAIL_REGION_FADE_MS);
     expect(device.queue.writeTexture).toHaveBeenCalledTimes(2);
+  });
+
+  // Bug caught: the region reading the sidecar's raw voxel size, in its unit, as Mpc.
+  it('a pc sidecar gives the region the voxelMpc of the equivalent Mpc sidecar', async () => {
+    const voxelMpcOf = async (sidecar: VolumePyramidSidecar) => {
+      const { region, landed } = setup(fetch, emptyIndex(8), sidecar);
+      await landed;
+      region.frame([48, 48, 48], 1000, 1, 0);
+      return region.frame([48, 48, 48], 1000, 2, 0).draw!.voxelMpc; // the fade in has started
+    };
+    const inMpc = await voxelMpcOf(SIDECAR);
+    const inPc = await voxelMpcOf({ ...SIDECAR, unit: 'pc', voxelSize: 1e6 });
+    expect(inMpc).toBe(1);
+    expect(inPc).toBeCloseTo(inMpc, 12);
   });
 
   it("lends its texture to the field's attach sink, and nulls it before destroy", async () => {

@@ -4,8 +4,9 @@ import { volumePyramidLevels } from '../../../src/utils/volume/volumePyramidLeve
 
 const MCPM: VolumePyramidSidecar = {
   gridDims: [712, 1200, 728],
-  voxelMpc: 0.78131,
-  originMpc: [-517.61536, -485.3478, -83.12184],
+  unit: 'Mpc',
+  voxelSize: 0.78131,
+  origin: [-517.61536, -485.3478, -83.12184],
   frame: 'equatorial-cartesian',
   dataBox: { originVox: [40, 40, 40], dims: [672, 1152, 648] },
   levelMax: [134143.296875, 81543.546875, 40429.76953125, 12616.5263671875],

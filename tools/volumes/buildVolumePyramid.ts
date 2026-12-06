@@ -1,5 +1,5 @@
 /**
- * buildVolumePyramid.ts <field> — one density field's `volume-pyramid/v1/` files from its whole-grid
+ * buildVolumePyramid.ts <field> — one density field's `volume-pyramid/v2/` files from its whole-grid
  * block-mean `.npy` levels: a sidecar plus L1–L3 as ASTC 6×6, BC4 and r8 (spec §4–§5). Mean first,
  * log second: the extractors average the raw trace, `encodeVolumeLevel` logs each level against the
  * native peak. The level files are checked against `volumePyramidLevels`, the loader's own sizes.
@@ -70,8 +70,9 @@ async function buildVolumePyramid(row: VolumePyramidFieldRow): Promise<void> {
   const values = PYRAMID_LEVELS.map((k) => readLevel(row, k));
   const sidecar: VolumePyramidSidecar = {
     gridDims: row.gridDims,
-    voxelMpc: row.voxelMpc,
-    originMpc: row.originMpc,
+    unit: row.unit,
+    voxelSize: row.voxelSize,
+    origin: row.origin,
     frame: row.frame,
     dataBox: row.dataBox,
     levelMax: [row.nativePeak, ...values.map(peakOf)] as [number, number, number, number],

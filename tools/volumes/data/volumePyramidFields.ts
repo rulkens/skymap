@@ -20,8 +20,9 @@ export const VOLUME_PYRAMID_FIELDS: Readonly<Record<string, VolumePyramidFieldRo
     npy: { dir: 'mcpm.dir', stem: 'mcpm_sdss' },
     nativePeak: 134143.296875,
     gridDims: MCPM_GRID,
-    voxelMpc: MCPM_VOXEL_MPC,
-    originMpc: [0, 1, 2].map(
+    unit: 'Mpc',
+    voxelSize: MCPM_VOXEL_MPC,
+    origin: [0, 1, 2].map(
       (a) => MCPM_CENTRE_MPC[a]! - 0.5 * MCPM_GRID[a]! * MCPM_VOXEL_MPC,
     ) as Vec3,
     frame: 'equatorial-cartesian',
@@ -33,8 +34,9 @@ export const VOLUME_PYRAMID_FIELDS: Readonly<Record<string, VolumePyramidFieldRo
     npy: { dir: 'mcpm-workbench.dir', stem: '2mrs/mcpm_2mrs' },
     nativePeak: 4080,
     gridDims: TWOMRS_GRID,
-    voxelMpc: 0.75,
-    originMpc: TWOMRS_ORIGIN_MPC,
+    unit: 'Mpc',
+    voxelSize: 0.75,
+    origin: TWOMRS_ORIGIN_MPC,
     frame: 'equatorial-cartesian',
     dataBox: { originVox: [0, 0, 0], dims: TWOMRS_GRID },
     // Codes below a fifth of the log scale: near-empty voxels that cost size without showing.

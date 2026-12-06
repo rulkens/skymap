@@ -8,8 +8,7 @@ cartesian cubes at each renderer tier resolution, by subprocess-invoking
 the release's own interp2box.py (it interpolates log(density) then
 exponentiates -- the correct resample for this log-normal field; verified
 at interp2box.py's line ~318). Writes mean/std .npy pairs into
-data/raw/edenhofer/cache/ (registry key 'edenhofer.cache-dir'); consumed
-by tools/volumes/buildDustVolume.ts.
+data/raw/edenhofer/cache/ (registry key 'edenhofer.cache-dir').
 
 interp2box.py is a top-level script, not a library -- subprocess reuses
 its interpolation without re-deriving its filename/argparse internals;
@@ -104,8 +103,8 @@ def write_tier(res: int) -> None:
             sys.exit(f"{fits_path}: missing MEAN or STD. HDU (interp2box.py output changed?)")
 
         # interp2box.py writes ZYX order ("akin to the Green2019 et al.
-        # map" -- its own comment). tools/volumes/buildDustVolume.ts +
-        # packLogTraceVoxels expect C-order X-slowest (the
+        # map" -- its own comment). packLogTraceVoxels expects C-order
+        # X-slowest (the
         # export_metadata.txt / MCPM convention); (2,1,0) undoes the
         # reversal.
         mean_xyz = np.ascontiguousarray(np.transpose(mean_zyx, (2, 1, 0)))

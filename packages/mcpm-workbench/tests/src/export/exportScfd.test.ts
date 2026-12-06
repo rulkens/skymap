@@ -29,5 +29,6 @@ describe('exportScfd', () => {
     // f32 header slot: exact equality would fail on the round-trip's
     // f64 → f32 → f64 precision loss, not the value itself.
     cube.rotation.forEach((v, i) => expect(v).toBeCloseTo(box.rotation[i]!, 6));
+    expect(cube.unit).toBe('Mpc');
   });
 });

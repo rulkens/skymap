@@ -836,7 +836,7 @@ unclear, and no entry here reads them as a licence.
   and that site could not be reached on 2026-10-07 to read its terms.
 - **Enters skymap:** `data/raw/cf4/CF4pp_mean_std_grids.npz` (the two mean
   arrays are also hosted on R2 for contributors) → `npm run build-flow-field` →
-  `public/data/scalar-field/v3/flowfield.scfd`.
+  `public/data/scalar-field/v4/flowfield.scfd`.
 - **Modified:** Yes. Two of the six arrays are packed to 16-bit floats.
 - **Checked:** 2026-10-07: <https://projets.ip2i.in2p3.fr/cosmicflows/>
 - **Not verified:** the Extragalactic Distance Database's terms
@@ -863,7 +863,7 @@ unclear, and no entry here reads them as a licence.
 - **Upstream:** <https://www.sdss4.org/dr17/data_access/value-added-catalogs/?vac_id=cosmic-web-environmental-densities-from-mcpm-slimemold>
 - **Enters skymap:** `tools/volumes/extractMcpmCube.py` (with pyslime) →
   `data/raw/mcpm/mcpm_sdss_d{2,4,8}.npy` (hosted on R2 for contributors) →
-  `npm run build-mcpm` → `public/data/scalar-field/v3/mcpm-*.scfd`.
+  `npm run build-mcpm` → `public/data/volume-pyramid/v2/mcpm.*`.
 - **Modified:** Yes. Downsampled to three sizes, log-normalised, 16-bit.
 - **Checked:** 2026-10-07: <https://www.sdss4.org/dr17/data_access/value-added-catalogs/?vac_id=cosmic-web-environmental-densities-from-mcpm-slimemold>,
   <https://www.sdss4.org/collaboration/#image-use>
@@ -935,10 +935,9 @@ unclear, and no entry here reads them as a licence.
   doi:10.5281/zenodo.8187943).
 - **Upstream:** <https://zenodo.org/records/10658339>
 - **Enters skymap:** downloaded as `data/raw/edenhofer/README.md` describes →
-  `tools/volumes/extractDustCube.py` → `buildDustVolume.ts` →
-  `public/data/scalar-field/v3/edenhofer-dust-*.scfd` (shipped, with no layer
-  drawing it yet).
-- **Modified:** Yes. Resampled to a box at three sizes, de-biased, 16-bit.
+  `tools/volumes/extractDustCube.py` → `.npy` cubes in `data/raw/edenhofer/cache/`
+  (nothing ships from them yet).
+- **Modified:** Yes. Resampled to a box at three sizes.
 - **Checked:** 2026-10-07: <https://zenodo.org/api/records/10658339>,
   <https://api.datacite.org/dois/10.5281/zenodo.8187943>
 

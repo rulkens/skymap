@@ -21,13 +21,14 @@ import { loadVolumePyramid } from '../../../../src/services/loading/volume/loadV
 // Base 1: L1 8×8×4 (256 B), L2 4×4×2 (32 B), L3 2×2×1 (4 B).
 const SIDECAR: VolumePyramidSidecar = {
   gridDims: [16, 16, 8],
-  voxelMpc: 1,
-  originMpc: [0, 0, 0],
+  unit: 'Mpc',
+  voxelSize: 1,
+  origin: [0, 0, 0],
   frame: 'equatorial-cartesian',
   dataBox: { originVox: [0, 0, 0], dims: [16, 16, 8] },
   levelMax: [4, 3, 2, 1],
 };
-const PREFIX = '/data/volume-pyramid/v1/tiny';
+const PREFIX = '/data/volume-pyramid/v2/tiny';
 const LEVEL_BYTES = { 1: 256, 2: 32, 3: 4 };
 
 function mockDevice(features: readonly string[] = []) {

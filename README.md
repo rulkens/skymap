@@ -116,7 +116,7 @@ Catalog data ships in binary formats, tiered, content-hashed, and streamed from 
 - **SKMP v9**: galaxies, 64 bytes per row
 - **SKOI / SKOC v1**: stars as an octree index plus chunk objects (SKST v1 tier bins remain as the alternative `format: 'skst'`)
 - **CCAT v1**: structures (clusters, superclusters, voids, groups)
-- **SCFD v3**: scalar fields (density and flow volumes)
+- **SCFD v4**: scalar fields (density and flow volumes)
 - **FILA v1**: filaments
 
 For more depth: [docs/RENDERER.md](docs/RENDERER.md) (renderer map, WebGPU landmines), [docs/DATA.md](docs/DATA.md) (pipeline, binary formats), [docs/science.md](docs/science.md) (rendering conventions), [docs/adrs/](docs/adrs/) (decision records).

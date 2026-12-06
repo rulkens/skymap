@@ -323,7 +323,7 @@ export const RAW_DATA = {
     kind: 'directory',
     source: 'gitignored',
     description:
-      'Per-tier mean/std .npy cubes produced by tools/volumes/extractDustCube.py (edenhofer_{mean,std}_{128,256,384}.npy), consumed by tools/volumes/buildDustVolume.ts.',
+      'Per-tier mean/std .npy cubes produced by tools/volumes/extractDustCube.py (edenhofer_{mean,std}_{128,256,384}.npy); no builder reads them yet.',
   },
 
   // ─── Local Bubble shell surface (O'Neill+ 2024) ───────────────────────
@@ -402,7 +402,7 @@ export const RAW_DATA = {
     kind: 'directory',
     source: 'gitignored',
     description:
-      'Browser-downloaded polyphy-trace .npy+.json pairs exported from the MCPM workbench dev tool. The operator drops a pair here; tools/volumes/promoteWorkbenchExport.ts promotes one to public/data/scalar-field/v3/mcpm-workbench.scfd, and tools/volumes/convertWorkbenchExport.ts writes the pyramid tiers (<prefix>_d1..d8) beside it, which buildVolumePyramid.ts and buildVolumeBricks.ts read for the 2MRS field (`npm run build-2mrs`, `build-2mrs-bricks`).',
+      'Browser-downloaded polyphy-trace .npy+.json pairs exported from the MCPM workbench dev tool. The operator drops a pair here; tools/volumes/promoteWorkbenchExport.ts promotes one to public/data/scalar-field/v4/mcpm-workbench.scfd, and tools/volumes/convertWorkbenchExport.ts writes the pyramid tiers (<prefix>_d1..d8) beside it, which buildVolumePyramid.ts and buildVolumeBricks.ts read for the 2MRS field (`npm run build-2mrs`, `build-2mrs-bricks`).',
   },
   'mcpm-workbench.promoted': {
     path: 'data/seeds/mcpm_workbench_promoted.json',

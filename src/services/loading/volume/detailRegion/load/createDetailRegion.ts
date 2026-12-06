@@ -96,10 +96,12 @@ function runDetailRegion(
 ): DetailRegion {
   const { device, attach, requestRender, id, binBaseName, bricksPerAxis } = deps;
   const { dims } = sidecar.dataBox;
-  const geometry = { dims, bricksPerAxis, voxelMpc: sidecar.voxelMpc };
+  const { placement } = volumePyramidPlacement(sidecar, 1);
+  // Level 1's voxel is two native voxels; halving a float is exact.
+  const geometry = { dims, bricksPerAxis, voxelMpc: placement.voxelSize / 2 };
   // World to the stored box's local [0,1]³: the base's own placement, so a rotated frame needs no
   // second path.
-  const toLocal = mat4.inverse(buildCubeModelMatrix(volumePyramidPlacement(sidecar, 1).placement));
+  const toLocal = mat4.inverse(buildCubeModelMatrix(placement));
   const brickBytes = levelByteLength(
     VOLUME_BRICK_EDGE,
     VOLUME_BRICK_EDGE,

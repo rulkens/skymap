@@ -46,9 +46,9 @@
 - Create: `docs/superpowers/specs/2026-12-06-interstellar-dust-layer-design.md` (already written)
 - Delete: `docs/superpowers/specs/2026-08-20-edenhofer-dust-volume.md` (already staged)
 - Modify: `packages/website/src/data/roadmap.ts`, `docs/BACKLOG.md` (already edited)
-- Add: `docs/superpowers/plans/2026-12-06-interstellar-dust-prep.md` (this plan)
+- Add: `docs/superpowers/plans/completed/2026-12-06-interstellar-dust-prep.md` (this plan)
 
-- [ ] Commit: `docs(dust): interstellar dust Layer spec + prep plan`. No test.
+- [x] Commit: `docs(dust): interstellar dust Layer spec + prep plan`. No test.
 
 ### Task 1: Make the detail region generic over its field id, in place
 
@@ -150,10 +150,10 @@ fn sampleVolume(/* textures, samplers, region uniforms, spans, pos, rayDistance,
 - `scalarVolume/fragment.wesl` keeps its loop, jitter, transfer, palette, envelope and blend.
 - Read `.claude/skills/wesl-shaders/SKILL.md` before editing. The lib is imported as `package::lib::volumeSample`, as `volumeRaymarch.wesl` is.
 
-- [ ] **Step 1:** Record a before image: `npm run shot -- '<a cosmic-web deep link inside the detail region>' --url <your dev server>`, once with `showLevels` off and once on.
-- [ ] **Step 2:** Extract. `npx vitest run tests/services/gpu` passes.
-- [ ] **Step 3:** Shoot the same two links after. The images must be pixel-identical, compared by a byte or pixel diff (for example `cmp` on the PNGs, or ImageMagick `compare -metric AE`). Put both pairs in the PR body.
-- [ ] **Step 4:** Commit: `refactor(volume): coarse + region sampling into shaders/lib/volumeSample.wesl`.
+- [x] **Step 1:** Record a before image: `npm run shot -- '<a cosmic-web deep link inside the detail region>' --url <your dev server>`, once with `showLevels` off and once on.
+- [x] **Step 2:** Extract. `npx vitest run tests/services/gpu` passes.
+- [x] **Step 3:** Shoot the same two links after. The images must be pixel-identical, compared by a byte or pixel diff (for example `cmp` on the PNGs, or ImageMagick `compare -metric AE`). Put both pairs in the PR body.
+- [x] **Step 4:** Commit: `refactor(volume): coarse + region sampling into shaders/lib/volumeSample.wesl`.
 
 ---
 
@@ -193,15 +193,15 @@ export function sampledColourFor(
 - `checkFrameOrder.ts:31,68,170` checks every `samples` entry the way it checks the mask today. Message: `` `checkFrameOrder: step samples '${row}', which no earlier line of its program writes` ``.
 - `overlaySceneOcclusion.ts` reads `view.sampledColour('dome-occlusion')` instead of `view.sampledMask?.view`.
 
-- [ ] **Step 1:** Write the tests:
+- [x] **Step 1:** Write the tests:
   - `checkFrameOrder rejects a samples row no earlier line writes`: the program throws with the message above.
   - `sampledColour returns null for a row written only in an earlier view`: two views; view A writes `x`, view B samples `x` before writing it and gets `null`.
   - `sampledColour returns null for an undeclared row`.
   - Port the existing mask assertions in `executeFrame.test.ts` and `overlaySceneOcclusion.test.ts` to `samples`/`sampledColour`, keeping their intent.
-- [ ] **Step 2:** `npx vitest run tests/services/engine/frame` fails.
-- [ ] **Step 3:** Implement. Migrate `frameSections.ts:376` to `samples: ['dome-occlusion']`.
-- [ ] **Step 4:** `npx vitest run tests/services/engine tests/data` passes. `grep -rn "sampledMask\|MaskSampleSource\|mask: {" src tests` prints nothing.
-- [ ] **Step 5:** Commit: `refactor(frame): one generic samples joint replaces the dome mask joint`.
+- [x] **Step 2:** `npx vitest run tests/services/engine/frame` fails.
+- [x] **Step 3:** Implement. Migrate `frameSections.ts:376` to `samples: ['dome-occlusion']`.
+- [x] **Step 4:** `npx vitest run tests/services/engine tests/data` passes. `grep -rn "sampledMask\|MaskSampleSource\|mask: {" src tests` prints nothing.
+- [x] **Step 5:** Commit: `refactor(frame): one generic samples joint replaces the dome mask joint`.
 
 ---
 
@@ -231,14 +231,14 @@ export const VOLUME_PYRAMID_DATA_PREFIX = 'volume-pyramid/v2';
 - The MCPM and 2MRS rows get `unit: 'Mpc'` with their current numbers unchanged.
 - Runtime names that hold Mpc after conversion (`baseVoxelMpc`, `DetailRegionDraw.voxelMpc`) keep their names: they're correct.
 
-- [ ] **Step 1:** Write the tests:
+- [x] **Step 1:** Write the tests:
   - `VOLUME_UNIT_TO_MPC converts each unit`: `pc → 1e-6`, `kpc → 1e-3`, `au → 4.848136811e-12` (to 9 significant digits), `um → 3.240779290e-29`.
   - `volumePyramidPlacement places a pc sidecar where the equivalent Mpc sidecar sits`: same Mpc box, within 1e-15 relative.
   - Port the existing `loadVolumePyramid` and placement fixtures to the v2 sidecar shape.
-- [ ] **Step 2:** `npx vitest run tests/utils/volume tests/services/loading packages/shared/tests/data/volume` fails.
-- [ ] **Step 3:** Implement. The builders write `volume-pyramid/v2/`.
-- [ ] **Step 4:** Tests pass. `grep -rn "volume-pyramid/v1" src tools docs` prints only historical docs under `*/completed/`.
-- [ ] **Step 5:** Commit: `refactor(volume): pyramid sidecar declares its length unit (volume-pyramid/v2)`.
+- [x] **Step 2:** `npx vitest run tests/utils/volume tests/services/loading packages/shared/tests/data/volume` fails.
+- [x] **Step 3:** Implement. The builders write `volume-pyramid/v2/`.
+- [x] **Step 4:** Tests pass. `grep -rn "volume-pyramid/v1" src tools docs` prints only historical docs under `*/completed/`.
+- [x] **Step 5:** Commit: `refactor(volume): pyramid sidecar declares its length unit (volume-pyramid/v2)`.
 
 ### Task 6: SCFD v4 with a unit byte; the old dust SCFD path goes
 
@@ -261,37 +261,39 @@ review: yes (binary format)
 
 - Every current writer writes `unit` = `'Mpc'` with unchanged numbers. Decoders convert through `VOLUME_UNIT_TO_MPC` at the loader, as Task 5 does.
 
-- [ ] **Step 1:** Write the tests:
+- [x] **Step 1:** Write the tests:
   - `scalarField v4 round-trips unit, origin and voxelSize`, for `'pc'` and `'Mpc'`.
   - `decodeScalarField rejects v3 with the regenerate hint`: the message names the builder, as the v1/v2 rejection does today.
   - `decodeScalarField rejects an unknown unit id`.
-- [ ] **Step 2:** `npx vitest run packages/shared/tests/data/volume` fails.
-- [ ] **Step 3:** Implement. Make the deletions.
-- [ ] **Step 4:** `npm test` passes. `grep -rn "buildDustVolume\|edenhofer-dust-" src tools tests packages` prints nothing.
-- [ ] **Step 5:** Commit: `refactor(volume): SCFD v4 declares its length unit; drop the unused dust SCFD path`.
+- [x] **Step 2:** `npx vitest run packages/shared/tests/data/volume` fails.
+- [x] **Step 3:** Implement. Make the deletions.
+- [x] **Step 4:** `npm test` passes. `grep -rn "buildDustVolume\|edenhofer-dust-" src tools tests packages` prints nothing.
+- [x] **Step 5:** Commit: `refactor(volume): SCFD v4 declares its length unit; drop the unused dust SCFD path`.
 
 ### Task 7: Re-bake and hand over the sync (controller, not an implementer)
 
-- [ ] Bake the v2 pyramids and v4 SCFDs from the main checkout's `data/raw/`: `build-mcpm`, `build-mcpm-bricks`, `build-2mrs`, `build-2mrs-bricks`, `build-flow-field`, `promote-mcpm-workbench`, plus the polyphorm and CF4 builds that write SCFD. Then `build-data-manifest`. basisu v2.50.0 is required.
-- [ ] Open the app on the P4 branch with the new files linked. The cosmic web, flow streamlines and polyphorm load and look identical to main; send the shots as dash checks.
-- [ ] Ask the owner to run `npm run sync-r2-secure` before the app deploys. The old `volume-pyramid/v1/` stays on R2 for open tabs; it's removed later.
+- [x] Bake the v2 pyramids and v4 SCFDs from the main checkout's `data/raw/`: `build-mcpm`, `build-mcpm-bricks`, `build-2mrs`, `build-2mrs-bricks`, `build-flow-field`, `promote-mcpm-workbench`, plus the polyphorm and CF4 builds that write SCFD. Then `build-data-manifest`. basisu v2.50.0 is required.
+- [x] Open the app on the P4 branch with the new files linked. The cosmic web, flow streamlines and polyphorm load and look identical to main; send the shots as dash checks.
+- [x] Ask the owner to run `npm run sync-r2-secure` before the app deploys. The old `volume-pyramid/v1/` stays on R2 for open tabs; it's removed later.
+
+Note: the plan's list named CF4/polyphorm SCFD builds that don't exist; the runtime SCFDs are flowfield (re-baked) and mcpm-workbench (never baked, nothing to do).
 
 ## Definition of Done
 
 **Deliverables**
-- [ ] `src/services/loading/volume/detailRegion/` exists with `createDetailRegionHost<Id>`, `createDetailRegionPlanner<Id, K>` and `createDetailRegion`, plus types under `src/@types/loading/volume/detailRegion/`. Nothing of it remains under `src/layers/cosmicWebDensity/detailRegion/`.
-- [ ] `src/services/gpu/shaders/lib/volumeSample.wesl` exports `regionSpan`, `volumeLodOffset` and `sampleVolume`, and `scalarVolume/fragment.wesl` imports them.
-- [ ] `FrameStep.samples`, `SlabView.sampledColour` and `sampledColourFor.ts` exist; the `mask` joint types and `sampledMaskFor.ts` are gone.
-- [ ] The spec and this plan are committed on P1's branch.
-- [ ] `VolumeUnit`, `VOLUME_UNIT_TO_MPC` and `VOLUME_UNIT_ORDER` exist in `packages/shared`. Pyramid sidecars live under `volume-pyramid/v2/` with `unit`; SCFD writes v4. The dust SCFD path is gone.
-- [ ] A backlog line: camera-relative placement for volumes below about 1 km.
+- [x] `src/services/loading/volume/detailRegion/` exists with `createDetailRegionHost<Id>`, `createDetailRegionPlanner<Id, K>` and `createDetailRegion`, plus types under `src/@types/loading/volume/detailRegion/`. Nothing of it remains under `src/layers/cosmicWebDensity/detailRegion/`.
+- [x] `src/services/gpu/shaders/lib/volumeSample.wesl` exports `regionSpan`, `volumeLodOffset` and `sampleVolume`, and `scalarVolume/fragment.wesl` imports them.
+- [x] `FrameStep.samples`, `SlabView.sampledColour` and `sampledColourFor.ts` exist; the `mask` joint types and `sampledMaskFor.ts` are gone.
+- [x] The spec and this plan are committed on P1's branch.
+- [x] `VolumeUnit`, `VOLUME_UNIT_TO_MPC` and `VOLUME_UNIT_ORDER` exist in `packages/shared`. Pyramid sidecars live under `volume-pyramid/v2/` with `unit`; SCFD writes v4. The dust SCFD path is gone.
+- [x] A backlog line: camera-relative placement for volumes below about 1 km.
 
 **Observable behaviours**
-- [ ] The cosmic web looks identical before and after P2, inside the detail region, with "Colour by level" both off and on. Shot pairs are in P2's PR.
-- [ ] The cosmic web streams its region at small and large tier after P1: fly into the SDSS volume, see bricks sharpen, toggle the field off and on.
-- [ ] Dome mode still occludes overlays behind the scene after P3: dome view, labels hidden behind Earth.
-- [ ] After P4 the cosmic web, flow streamlines and polyphorm 2MRS load from the re-baked files and look identical to main.
+- [x] The cosmic web looks identical before and after P2, inside the detail region, with "Colour by level" both off and on. Shot pairs are in P2's PR.
+- [x] The cosmic web streams its region at small and large tier after P1: fly into the SDSS volume, see bricks sharpen, toggle the field off and on.
+- [x] Dome mode still occludes overlays behind the scene after P3: dome view, labels hidden behind Earth.
+- [x] After P4 the cosmic web, flow streamlines and polyphorm 2MRS load from the re-baked files and look identical to main.
 
 **Out of scope**
-- [ ] Any dust Layer code, the extinction contract, the data bake, the star changes. Those are later plans.
-- [ ] Moving `clampVolume*`, `deriveVolumeLiveness` or `densityFadeOpacityOf`. They move when the dust Layer becomes their second user, in the feature PR.
+- [x] Any dust Layer code, the extinction contract, the data bake, the star changes. Those are later plans.
+- [x] Moving `clampVolume*`, `deriveVolumeLiveness` or `densityFadeOpacityOf`. They move when the dust Layer becomes their second user, in the feature PR.

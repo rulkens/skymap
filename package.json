@@ -60,7 +60,6 @@
     "build-meshes": "tsx tools/meshes/buildMeshes.ts && npm run build-data-manifest",
     "promote-mcpm-workbench": "tsx tools/volumes/promoteWorkbenchExport.ts",
     "convert-workbench-export": "tsx tools/volumes/convertWorkbenchExport.ts",
-    "build-dust": "tsx tools/volumes/buildDustVolume.ts --all && npm run build-data-manifest",
     "build-stars": "NODE_OPTIONS=--max-old-space-size=16384 tsx tools/stars/buildStars.ts && npm run build-data-manifest",
     "build-stars-rs": "cargo run --manifest-path tools/stars-rs/Cargo.toml --release -- --out public/data && npm run build-data-manifest",
     "build-famous": "tsx tools/famous/buildFamous.ts && npm run build-data-manifest",
