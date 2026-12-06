@@ -2,7 +2,7 @@ import type { SlabView } from '../engine/frame/SlabView';
 
 /**
  * A star consumer's extinction bind group: the `extinction` row's view (binding 0, a
- * `texture_2d<u32>`) and `extinctionKRgb(rv)` (binding 1, a `vec3f` uniform), both VERTEX.
+ * `texture_2d<u32>`) and `extinctionKRgb(rv)` (binding 1, a `vec3f` uniform), both VERTEX and FRAGMENT.
  */
 export type ExtinctionBinding = {
   readonly layout: GPUBindGroupLayout;

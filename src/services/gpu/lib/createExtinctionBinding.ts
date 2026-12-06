@@ -1,7 +1,7 @@
 /**
  * createExtinctionBinding — one per star Layer, shared by its pipelines (an explicit layout, so a
  * group built here binds in each). R_V is frame-wide, so one kRgb buffer serves every view of a
- * frame; it is rewritten only when R_V moves.
+ * frame; it is rewritten only when R_V moves. FRAGMENT too, for a consumer that dims per fragment.
  */
 
 import type { ExtinctionBinding } from '../../../@types/rendering/ExtinctionBinding';
@@ -13,11 +13,12 @@ import { createExtinctionPlaceholder } from './createExtinctionPlaceholder';
 const KRGB_BYTES = 16;
 
 export function createExtinctionBinding(device: GPUDevice, label: string): ExtinctionBinding {
+  const stages = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
   const layout = device.createBindGroupLayout({
     label: `${label}-extinction-bgl`,
     entries: [
-      { binding: 0, visibility: GPUShaderStage.VERTEX, texture: { sampleType: 'uint' } },
-      { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
+      { binding: 0, visibility: stages, texture: { sampleType: 'uint' } },
+      { binding: 1, visibility: stages, buffer: { type: 'uniform' } },
     ],
   });
   const placeholder = createExtinctionPlaceholder(device, label);
