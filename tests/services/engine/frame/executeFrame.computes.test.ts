@@ -61,6 +61,7 @@ function makeArgs(program: readonly FrameStep[], state: EngineState, timing?: Gp
     timing: timing ?? makeTiming(),
     swapView: {} as GPUTextureView,
     renderedTargets: new Set<string>(),
+    writtenInView: new Set<string>(),
   };
   return args;
 }

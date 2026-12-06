@@ -12,7 +12,6 @@ import type { CaptureFaceRef } from './CaptureFaceRef';
 import type { CompositeStep } from './CompositeStep';
 import type { ContentPass } from './ContentPass';
 import type { DepthSampleSource } from './DepthSampleSource';
-import type { MaskSampleSource } from './MaskSampleSource';
 
 export type FrameStep =
   | { kind: 'compute'; name: string }
@@ -31,10 +30,10 @@ export type FrameStep =
        */
       depth?: 'clear' | 'load' | DepthSampleSource;
       /**
-       * The target row whose colour this step's overlays read as their occlusion
-       * mask (`SlabView.sampledMask`), in place of the `foreground:0` joint.
+       * Rows this step's passes read as textures (`SlabView.sampledColour`). A row reads
+       * as `null` unless an earlier step of the SAME view wrote it this frame.
        */
-      mask?: MaskSampleSource;
+      samples?: readonly string[];
       /**
        * Authored GPU-timing slot suffix (`RenderStepSpec.slot`); a merged step
        * keeps the FIRST line's. Absent ⇒ bills the bare `groupKeyOf(step)`.

@@ -106,6 +106,19 @@ export function renderFrame(input: RenderFrameInput): void {
   // A view id or planner absent this frame never enters it, so it drops out of the memory.
   const nextPlanMemory = new Map<string, Map<string, unknown>>();
 
+  // The rows each view has written this frame, by view id: a view's steps can span several
+  // batches (its perView sections interleave with the other views'), and a `samples` step
+  // reads what its own view wrote in any of them.
+  const writtenByView = new Map<string, Set<string>>();
+  const writtenIn = (view: FrameView): Set<string> => {
+    let written = writtenByView.get(view.id);
+    if (written === undefined) {
+      written = new Set();
+      writtenByView.set(view.id, written);
+    }
+    return written;
+  };
+
   // Several sections' steps share ONE encoder while the view stays `===`; mono's rig
   // returns `canvas` for every section, so the whole frame is one submit.
   let pending: FrameStep[] = [];
@@ -123,7 +136,13 @@ export function renderFrame(input: RenderFrameInput): void {
     }
     const view = currentView;
     const encoder = device.createCommandEncoder();
-    executeFrame({ ...shared, ctx: view, encoder, program: pending });
+    executeFrame({
+      ...shared,
+      ctx: view,
+      encoder,
+      program: pending,
+      writtenInView: writtenIn(view),
+    });
     if (isFinal) timingService.endFrame(timingCtx, encoder);
     device.queue.submit([encoder.finish()]);
     pending = [];
@@ -150,7 +169,13 @@ export function renderFrame(input: RenderFrameInput): void {
         flush(false);
         for (const face of faces) {
           const faceEncoder = device.createCommandEncoder();
-          executeFrame({ ...shared, ctx: canvas, encoder: faceEncoder, program: face.steps });
+          executeFrame({
+            ...shared,
+            ctx: canvas,
+            encoder: faceEncoder,
+            program: face.steps,
+            writtenInView: writtenIn(canvas),
+          });
           device.queue.submit([faceEncoder.finish()]);
         }
         for (const key of new Set(faces.map((face) => face.key))) {
