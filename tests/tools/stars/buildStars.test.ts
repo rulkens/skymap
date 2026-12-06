@@ -200,13 +200,18 @@ describe('buildStarCatalog', () => {
     expect(set.size).toBe(1);
   });
 
-  it('dereddens Gaia rows: one behind the fixture cloud crosses the colour floor, one in front does not', () => {
-    // Galactic x > 10 pc is cloud (τ_V ≈ 1.4 at 60 pc), so BP−RP −0.5 dereddens to ≈ −1.26.
-    const row = (sourceId: bigint, xGalPc: number): GaiaMainRow => {
+  it('dereddens Gaia and Hipparcos rows: those behind the fixture cloud cross the colour floor, those in front do not', () => {
+    // Galactic x > 10 pc is cloud (τ_V ≈ 1.4 at 60 pc): BP−RP −0.5 dereddens to ≈ −1.26, and
+    // B−V −0.3 (BP−RP ≈ −0.50) to ≈ −0.75 (BP−RP ≈ −1.9).
+    const sky = (xGalPc: number) => {
       const { raHours, decDeg } = eqCartToRaDecDist(galToEq([xGalPc, 0, 0]));
+      return { raDeg: raHours * 15, decDeg };
+    };
+    const row = (sourceId: bigint, xGalPc: number): GaiaMainRow => {
+      const { raDeg, decDeg } = sky(xGalPc);
       return {
         sourceId,
-        raDeg: raHours * 15,
+        raDeg,
         decDeg,
         gMag: 8,
         bpRp: -0.5,
@@ -217,13 +222,13 @@ describe('buildStarCatalog', () => {
     const result = buildStarCatalog({
       gaia: [row(1n, 60), row(2n, 5)],
       gcns: [],
-      hipparcos: [],
+      hipparcos: [60, 5].map((x, i) => ({ hip: i, ...sky(x), distPc: x, hpMag: 2, bv: -0.3 })),
       hipNonPositivePlx: 0,
       hipToSourceId: new Map(),
       famousGaiaIds: new Set(),
       dust,
     });
-    expect(result.clamps).toEqual({ absMag: 0, colorIdx: 1, colorIdxFromDust: 1 });
+    expect(result.clamps).toEqual({ absMag: 0, colorIdx: 2, colorIdxFromDust: 2 });
   });
 
   it('reports the drop counters', () => {

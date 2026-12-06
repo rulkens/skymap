@@ -23,6 +23,7 @@ import type { DustBricks } from '../@types/volumes/DustBricks';
 import { parseHipparcos2, type Hip2Row } from '../parsers/hipparcos2';
 import { resolveStarDistancePc } from './resolveStarDistancePc';
 import { dereddenGaia } from './dereddenGaia';
+import { dereddenHipparcos } from './dereddenHipparcos';
 import { readDustBricks } from '../volumes/dust/readDustBricks';
 import { EDENHOFER_DUST_ENTRY } from '../../src/layers/interstellarDust/sources/edenhofer-dust';
 import {
@@ -143,7 +144,7 @@ export type BuildStarInputs = {
   hipNonPositivePlx: number; // parseHipparcos2().skipped, threaded for the report
   hipToSourceId: ReadonlyMap<number, bigint>;
   famousGaiaIds: ReadonlySet<bigint>;
-  dust: DustBricks; // every Gaia row loses its Sun-side column (dereddenGaia)
+  dust: DustBricks; // every Gaia and Hipparcos row loses its Sun-side dust column
   mortonBitsPerAxis?: number;
 };
 
@@ -161,7 +162,7 @@ export type StarDropCounts = {
 export type StarClampCounts = {
   absMag: number;
   colorIdx: number;
-  /** Gaia rows dereddening pushed under the colour floor, counted before dedup and the cap. */
+  /** Rows dereddening pushed under the colour floor, counted before dedup and the cap. */
   colorIdxFromDust: number;
 };
 
@@ -204,7 +205,7 @@ export function buildStarCatalog(inputs: BuildStarInputs): BuildStarResult {
     dust,
     mortonBitsPerAxis = DEFAULT_MORTON_BITS,
   } = inputs;
-  // Both Gaia loops deredden here, before absoluteMagnitude and the LUT quantisation.
+  // All three loops deredden before absoluteMagnitude and the LUT quantisation.
   let colorIdxFromDust = 0;
   const gaiaCandidate = (
     sourceId: bigint,
@@ -284,11 +285,15 @@ export function buildStarCatalog(inputs: BuildStarInputs): BuildStarResult {
   const hipBright: HipBrightRow[] = [];
   for (const row of hipparcos) {
     if (row.hpMag >= HP_BRIGHT_CUT) continue;
+    const position = raDecDistToCartesian(row.raDeg, row.decDeg, row.distPc);
+    const [hpMag, bv] = dereddenHipparcos(dust, position, row.hpMag, row.bv);
+    const bpRp = bvToBpRp(bv);
+    if (bvToBpRp(row.bv) >= STAR_COLORIDX_MIN && bpRp < STAR_COLORIDX_MIN) colorIdxFromDust++;
     hipBright.push({
       hip: row.hip,
-      position: raDecDistToCartesian(row.raDeg, row.decDeg, row.distPc),
-      absMag: absoluteMagnitude(row.hpMag, row.distPc),
-      bpRp: bvToBpRp(row.bv),
+      position,
+      absMag: absoluteMagnitude(hpMag, row.distPc),
+      bpRp,
     });
   }
 
