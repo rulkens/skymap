@@ -291,11 +291,11 @@ export function dustColumnTau(bricks: DustBricks, posGalPc: Vec3): number;
   - Cite both in the coefficient table.
 - **Leave alone:** 2MRS (already corrected, `twoMrs.ts:15`) and DESI (`flux_*_dered`).
 
-- [ ] **Step 1:** Write the tests:
+- [x] **Step 1:** Write the tests:
   - `dustColumnTau` on a hand-built 2-brick fixture: a known column, a point inside the Sun's empty hole, and a point past the box.
   - A galaxy behind a fixture cloud loses `τ · coefficient` in each band.
-- [ ] **Step 2:** Implement.
-- [ ] **Step 3:** Commit: `feat(dust): in-box dust column at build time; SDSS and GLADE dereddened`.
+- [x] **Step 2:** Implement.
+- [x] **Step 3:** Commit: `feat(dust): in-box dust column at build time; SDSS and GLADE dereddened`.
 
 ### Task 9: Bake, measure, check (controller)
 

@@ -94,12 +94,9 @@
  */
 
 import { type ParsedRecord } from './common';
-import { galaxyDiameterKpc } from '../../src/utils/math/galaxyDiameterKpc';
-import { DEFAULT_GALAXY_DIAMETER_KPC } from '../../src/utils/math/defaultGalaxyDiameterKpc';
-import { absoluteMagnitude } from '../../src/utils/math/absoluteMagnitude';
-import { redshiftToDistanceMpc } from '../../packages/shared/src/utils/math/redshiftToDistanceMpc';
 import { isPlausibleMagnitude } from '../utils/math/isPlausibleMagnitude';
 import { parseFloatOrNaN } from '../utils/math/parseFloatOrNaN';
+import { tullyDiameterKpc } from '../utils/math/tullyDiameterKpc';
 
 /**
  * Map from PGC string (no padding, no leading zeros stripped) to HyperLEDA's
@@ -370,30 +367,9 @@ export function parseGladeLine(
   const pgcKey = pgcRaw === '' || /^-+$/.test(pgcRaw) || pgcRaw === '0' ? null : pgcRaw;
   const ledaEntry = pgcKey ? hyperLeda.get(pgcKey) : undefined;
 
-  // GLADE doesn't carry a measured galaxy radius; instead we route the
-  // apparent B magnitude through the Tully (1988) size–luminosity relation
-  // to derive a sensible diameter.  We first convert z to a comoving distance
-  // (Hubble's law, H0 = 70) so we can compute the absolute B magnitude, then
-  // feed that into galaxyDiameterKpc.
-  //
-  // When Bmag is missing (dash sentinel → NaN), we emit null and let the
-  // build pipeline apply DEFAULT_GALAXY_DIAMETER_KPC.  Routing through
-  // `null` rather than the constant default here keeps the "real measurement
-  // vs fallback" provenance visible at the parser boundary, mirroring how
-  // axisRatio + positionAngleDeg are handled.
-  let diameterKpc: number | null = null;
-  if (Number.isFinite(bmag) && Number.isFinite(z) && z > 0) {
-    const distanceMpc = redshiftToDistanceMpc(z);
-    const absB = absoluteMagnitude(bmag, distanceMpc);
-    if (Number.isFinite(absB)) {
-      const d = galaxyDiameterKpc({ absMagBmag: absB });
-      // galaxyDiameterKpc returns DEFAULT_GALAXY_DIAMETER_KPC when its input
-      // is bad — we detect that case and emit null instead, so the pipeline's
-      // default-application path runs uniformly for ALL "no measurement"
-      // rows regardless of which parser produced them.
-      if (d !== DEFAULT_GALAXY_DIAMETER_KPC) diameterKpc = d;
-    }
-  }
+  // GLADE carries no measured size: Tully (1988) on the apparent B. A missing B gives null, so
+  // the build applies its default and flags the row as a fallback.
+  const diameterKpc = tullyDiameterKpc(bmag, z);
 
   return {
     source: 'glade',
