@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Tier } from '../../../packages/shared/src/@types/data/Tier';
 import type { VolumeFieldSettings } from '../../../src/@types/settings/VolumeFieldSettings';
 import type { DetailRegionDraw } from '../../../src/@types/rendering/DetailRegionDraw';
-import { densityAccumulationKey } from '../../../src/utils/volume/densityAccumulationKey';
+import { volumeAccumulationKey } from '../../../src/utils/volume/volumeAccumulationKey';
 
 type Id = 'a' | 'b';
 const IDS: readonly Id[] = ['a', 'b'];
@@ -43,7 +43,7 @@ const keyOf = (
 ): string => {
   const a = over.a ?? settings();
   const b = settings();
-  return densityAccumulationKey<Id>(
+  return volumeAccumulationKey<Id>(
     IDS,
     (id) => (id === 'a' ? a : b),
     (id) => (id === 'a' ? (over.opacity ?? 1) : 1),
@@ -53,7 +53,7 @@ const keyOf = (
   );
 };
 
-describe('densityAccumulationKey', () => {
+describe('volumeAccumulationKey', () => {
   it('equal inputs give equal keys', () => {
     expect(keyOf()).toBe(keyOf());
   });

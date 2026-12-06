@@ -1,4 +1,4 @@
-/** One view's progressive density sample this frame, folded by `planVolumeAccumulation`. */
+/** One view's progressive volume sample this frame, folded by `planVolumeAccumulation`. */
 import type { VolumeFieldDrawInputs } from './VolumeFieldDrawInputs';
 
 export type VolumeAccumulationPlan = {

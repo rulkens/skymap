@@ -10,8 +10,10 @@ import type { CosmicWebDensityFieldId } from './@types/CosmicWebDensityFieldId';
 import type { CosmicWebDensityRuntime } from './@types/CosmicWebDensityRuntime';
 import type { VolumeAccumulationPlan } from '../../@types/rendering/VolumeAccumulationPlan';
 import { deriveCosmicWebDensityLiveness } from './densityCubes/present/deriveCosmicWebDensityLiveness';
-import { densityAccumulationKey } from '../../utils/volume/densityAccumulationKey';
+import { volumeAccumulationKey } from '../../utils/volume/volumeAccumulationKey';
 import { planVolumeAccumulation } from '../../utils/volume/planVolumeAccumulation';
+import { DENSITY_SAMPLE_CAP_BY_TIER } from './densityCubes/data/densitySampleCapByTier';
+import { DENSITY_MARCH_STEPS_BY_TIER } from './densityCubes/data/densityMarchStepsByTier';
 
 export function cosmicWebDensityAccumulationPlanner(
   runtime: CosmicWebDensityRuntime,
@@ -25,7 +27,7 @@ export function cosmicWebDensityAccumulationPlanner(
       const inputsKey =
         live === null
           ? null
-          : densityAccumulationKey(
+          : volumeAccumulationKey(
               Object.keys(runtime.slots) as CosmicWebDensityFieldId[],
               live.settingsOf,
               live.fadeOpacityOf,
@@ -33,7 +35,14 @@ export function cosmicWebDensityAccumulationPlanner(
               live.regionOf,
               state.tier,
             );
-      return planVolumeAccumulation(prev, view, state, inputsKey);
+      return planVolumeAccumulation(
+        prev,
+        view,
+        state,
+        inputsKey,
+        DENSITY_SAMPLE_CAP_BY_TIER,
+        DENSITY_MARCH_STEPS_BY_TIER,
+      );
     },
   };
 }
