@@ -1,7 +1,7 @@
 /**
  * A line-for-line TS port of `shaders/dustExtinction/fragment.wesl`'s march: the box clip, the
- * stratified steps, the τ accumulation and the edge recording. The texture read and its decode
- * are the caller's `densityAt`. It mirrors the WGSL, so a change to one side needs the same here.
+ * stratified steps, the decode, the τ accumulation and the edge recording. The texture read is the
+ * caller's `codeAt`. It mirrors the WGSL, so a change to one side needs the same here.
  */
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import { EXTINCTION_SLICE_EDGES_PC } from '../../../src/data/rendering/extinctionSlices';
@@ -17,8 +17,10 @@ type DustMarchInput = {
   /** The mask value, in [0, 1). */
   readonly jitter: number;
   readonly densityScale: number;
-  /** The decoded density at a local position, ZGR23 per pc. */
-  readonly densityAt: (pos: Vec3, tMpc: number) => number;
+  /** sampleVolume's filtered code at a local position, in [0, 1]. */
+  readonly codeAt: (pos: Vec3, tMpc: number) => number;
+  /** The uniform block's `logPeak`. */
+  readonly logPeak: number;
 };
 
 function intersectAabb(origin: Readonly<Vec3>, dir: Readonly<Vec3>): [number, number] {
@@ -34,7 +36,7 @@ function intersectAabb(origin: Readonly<Vec3>, dir: Readonly<Vec3>): [number, nu
 }
 
 export function dustMarch(input: DustMarchInput): { taus: number[]; column: number } {
-  const { origin, dir, steps, jitter, densityScale, densityAt } = input;
+  const { origin, dir, steps, jitter, densityScale, codeAt, logPeak } = input;
   const { MPC_TO_PC } = SCALE_UNITS;
   const count = EXTINCTION_SLICE_EDGES_PC.length;
   const edgeMpc = (slice: number) => EXTINCTION_SLICE_EDGES_PC[slice]! / MPC_TO_PC;
@@ -50,10 +52,8 @@ export function dustMarch(input: DustMarchInput): { taus: number[]; column: numb
   for (let stepIndex = 0; stepIndex < steps; stepIndex++) {
     const stepStart = tMin + stepIndex * stepMpc;
     const sampleDistance = stepStart + jitter * stepMpc;
-    const rho = densityAt(
-      origin.map((o, a) => o + dir[a]! * sampleDistance) as Vec3,
-      sampleDistance,
-    );
+    const code = codeAt(origin.map((o, a) => o + dir[a]! * sampleDistance) as Vec3, sampleDistance);
+    const rho = Math.exp(code * logPeak) - 1;
     const stepEnd = stepStart + stepMpc;
     while (slice < count && edgeMpc(slice) < stepEnd) {
       const share = (edgeMpc(slice) - stepStart) / stepMpc;

@@ -10,9 +10,7 @@ export type DustExtinctionUniformInputs = {
   readonly cameraPosWorld: Readonly<Vec3>;
   /** The extinction row's own focal term (its height, not the canvas's). */
   readonly pxPerRad: number;
-  readonly levelMax: readonly [number, number, number, number];
-  /** The pyramid level the texture's mip 0 holds. */
-  readonly baseLevel: number;
+  readonly nativePeak: number;
   readonly baseVoxelMpc: number;
   readonly steps: number;
   readonly densityScale: number;

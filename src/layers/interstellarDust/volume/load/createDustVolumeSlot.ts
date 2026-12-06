@@ -2,7 +2,7 @@
  * createDustVolumeSlot — the dust pyramid's asset slot, construction-pure. The slot is the texture's
  * one owner, since two renderers borrow it: a commit frees the volume it replaces (a tier switch),
  * which the slot itself never does once a commit has run. The sidecar is read again after the load
- * (an HTTP-cache hit, as the detail region's read is) for its per-level peaks.
+ * (an HTTP-cache hit, as the detail region's read is) for its native peak.
  */
 
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
@@ -23,7 +23,9 @@ export function createDustVolumeSlot(
       const volume = await loadVolumePyramid(device, req, signal, onProgress);
       try {
         const { levelMax } = await fetchVolumePyramidSidecar(req.binBaseName, signal);
-        return { ...volume, levelMax };
+        // Gain 1, not the loader's per-tier stretch: min(code · gain, 1) at L2's 3.82 would flatten
+        // every region voxel denser than the 8 pc block-mean peak.
+        return { ...volume, gain: 1, nativePeak: levelMax[0] };
       } catch (error) {
         volume.texture.destroy();
         throw error;

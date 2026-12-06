@@ -31,7 +31,7 @@ export const DUST_TUNING_FIELDS: readonly SliderField<DustTuningKey>[] = [
     key: 'glowDensityScale',
     label: 'Glow density',
     min: 0,
-    max: 400,
+    max: 1500,
     step: 1,
     format: (v) => v.toFixed(0),
   },

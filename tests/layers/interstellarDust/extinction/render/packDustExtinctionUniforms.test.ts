@@ -23,27 +23,23 @@ describe('DustExtinctionUniforms layout', () => {
     const struct = weslStructLayout(io, 'DustExtinctionUniforms', 'uniform');
     const invViewProj = Array.from({ length: 16 }, (_, i) => 100 + i);
     const invModelMatrix = Array.from({ length: 16 }, (_, i) => 200 + i);
-    const levelMax = [5, 6, 7, 8] as const;
     const out = new Float32Array(DUST_EXTINCTION_UNIFORM_BYTES / 4);
     packDustExtinctionUniforms(out, {
       invViewProj,
       invModelMatrix,
       cameraPosWorld: [301, 302, 303],
       pxPerRad: 304,
-      levelMax,
-      baseLevel: 1,
+      nativePeak: 5,
       baseVoxelMpc: 305,
       steps: 306,
       densityScale: 307,
     });
-    // Base level 1 holds pyramid levels 1..3 in mips 0..2; the region reads level 0.
     const sentinels: Record<string, ArrayLike<number>> = {
       invViewProj,
       invModelMatrix,
       cameraPosWorld: [301, 302, 303],
       pxPerRad: [304],
-      mipLogPeaks: [Math.log1p(6), Math.log1p(7), Math.log1p(8), 0],
-      regionLogPeak: [Math.log1p(5)],
+      logPeak: [Math.log1p(5)],
       baseVoxelMpc: [305],
       steps: [306],
       densityScale: [307],

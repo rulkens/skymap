@@ -2,7 +2,8 @@
  * The view from Earth must reproduce the build's dust column: the march (through its WGSL port in
  * `tests/helpers/extinction/`) over the 2-brick fixture, read as one r8 level the way the GPU
  * samples it, equals `dustColumnTau` from the Sun to every slice edge within one 8-bit code step.
- * Also pins the two constants `dustExtinction/fragment.wesl` hand-mirrors.
+ * A base-level read must too, decoded on the scale the runtime packs. Also pins the two constants
+ * `dustExtinction/fragment.wesl` hand-mirrors.
  */
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,14 +19,20 @@ import {
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
 import { VOLUME_BRICK_EDGE as E } from '../../../../src/data/volume/volumeBrickEdge';
 import { DUST_MARCH_STEPS_BY_TIER } from '../../../../src/layers/interstellarDust/extinction/data/dustMarchStepsByTier';
+import {
+  DUST_EXTINCTION_UNIFORM_BYTES,
+  packDustExtinctionUniforms,
+} from '../../../../src/layers/interstellarDust/extinction/render/packDustExtinctionUniforms';
 import { dustColumnTau } from '../../../../tools/volumes/dust/dustColumnTau';
 import { readDustBricks } from '../../../../tools/volumes/dust/readDustBricks';
 import { ZGR23_TO_AV } from '../../../../tools/volumes/dust/data/zgr23ToAv';
+import { encodeVolumeLevel } from '../../../../tools/volumes/utils/encodeVolumeLevel';
 import { dustMarch } from '../../../helpers/extinction/dustMarchWgslPort';
 import {
   DUST_FIXTURE_ID,
   writeDustBrickFixture,
 } from '../../../helpers/volumes/writeDustBrickFixture';
+import { weslStructLayout } from '../../../helpers/wesl/weslStructLayout';
 
 const SOURCE = readFileSync(
   join(process.cwd(), 'src/services/gpu/shaders/dustExtinction/fragment.wesl'),
@@ -45,15 +52,12 @@ describe('dustExtinction/fragment.wesl constants', () => {
   });
 });
 
-// textureSampleLevel on the r8unorm level at LOD 0: trilinear over codes at texel centres,
-// clamp-to-edge, in the stored box's local [0,1]³; decoded after filtering, as the WGSL does.
-function densityOf(dust: DustBricks): (pos: Vec3) => number {
-  const { dims, grid, bricks, nativePeak } = dust;
-  const code = (x: number, y: number, z: number): number => {
-    const brick = ((z / E) | 0) * grid[0] * grid[1] + ((y / E) | 0) * grid[0] + ((x / E) | 0);
-    return bricks[brick]![(z % E) * E * E + (y % E) * E + (x % E)]!;
-  };
-  const logPeak = Math.log1p(nativePeak);
+// textureSampleLevel on an r8unorm level at LOD 0: trilinear over codes at texel centres,
+// clamp-to-edge, in the stored box's local [0,1]³; the filtered code, as sampleVolume returns it.
+function filteredCode(
+  dims: Readonly<Vec3>,
+  code: (x: number, y: number, z: number) => number,
+): (pos: Vec3) => number {
   return (pos) => {
     const u = pos.map((p, a) => Math.min(Math.max(p * dims[a]! - 0.5, 0), dims[a]! - 1));
     const i = u.map((v, a) => Math.min(Math.floor(v), dims[a]! - 2));
@@ -64,57 +68,143 @@ function densityOf(dust: DustBricks): (pos: Vec3) => number {
       const weight = bit.reduce((w, b, a) => w * (b ? f[a]! : 1 - f[a]!), 1);
       value += weight * code(i[0]! + bit[0]!, i[1]! + bit[1]!, i[2]! + bit[2]!);
     }
-    return Math.exp((value / 255) * logPeak) - 1;
+    return value / 255;
   };
+}
+
+const brickCode =
+  ({ grid, bricks }: DustBricks) =>
+  (x: number, y: number, z: number): number => {
+    const brick = ((z / E) | 0) * grid[0] * grid[1] + ((y / E) | 0) * grid[0] + ((x / E) | 0);
+    return bricks[brick]![(z % E) * E * E + (y % E) * E + (x % E)]!;
+  };
+
+const uniformLayout = weslStructLayout(
+  readFileSync(join(process.cwd(), 'src/services/gpu/shaders/dustExtinction/io.wesl'), 'utf-8'),
+  'DustExtinctionUniforms',
+  'uniform',
+);
+
+// The decode scale the runtime packs, read back at the struct's own field offset.
+function packedLogPeak(nativePeak: number): number {
+  const out = new Float32Array(DUST_EXTINCTION_UNIFORM_BYTES / 4);
+  packDustExtinctionUniforms(out, {
+    invViewProj: new Float32Array(16),
+    invModelMatrix: new Float32Array(16),
+    cameraPosWorld: [0, 0, 0],
+    pxPerRad: 1,
+    nativePeak,
+    baseVoxelMpc: 1,
+    steps: 1,
+    densityScale: 1,
+  });
+  return out[uniformLayout.fields.find((f) => f.name === 'logPeak')!.offset / 4]!;
+}
+
+const sliceStep = Math.log1p(EXTINCTION_TAU_MAX_SLICE) / 255;
+const codeError = (tau: number, reference: number) =>
+  Math.abs(Math.log1p(tau) - Math.log1p(reference));
+
+// The march from the Sun along `unit` against dustColumnTau at every slice edge and the box exit.
+function expectSunMarchMatches(dust: DustBricks, unit: Vec3, codeAt: (pos: Vec3) => number): void {
+  const extentPc = dust.dims.map((d) => d * dust.voxelPc) as Vec3;
+  const { taus, column } = dustMarch({
+    origin: dust.boxLoPc.map((lo, a) => -lo / extentPc[a]!) as Vec3,
+    dir: unit.map((c, a) => (c * SCALE_UNITS.MPC_TO_PC) / extentPc[a]!) as Vec3,
+    steps: DUST_MARCH_STEPS_BY_TIER.medium,
+    // dustColumnTau samples step midpoints.
+    jitter: 0.5,
+    densityScale: 1,
+    codeAt,
+    logPeak: packedLogPeak(dust.nativePeak),
+  });
+  EXTINCTION_SLICE_EDGES_PC.forEach((edgePc, slice) => {
+    const reference = dustColumnTau(dust, unit.map((c) => c * edgePc) as Vec3);
+    expect(codeError(taus[slice]!, reference), `edge ${edgePc} pc`).toBeLessThanOrEqual(sliceStep);
+  });
+  expect(codeError(column, dustColumnTau(dust, unit.map((c) => c * 1e5) as Vec3))).toBeLessThan(
+    sliceStep,
+  );
 }
 
 const dir = mkdtempSync(join(tmpdir(), 'dust-march-'));
 writeDustBrickFixture(dir);
 const dust = readDustBricks(dir, DUST_FIXTURE_ID);
 afterAll(() => rmSync(dir, { recursive: true }));
+const regionCode = filteredCode(dust.dims, brickCode(dust));
 
 describe('the extinction march from the Sun', () => {
-  const extentPc = dust.dims.map((d) => d * dust.voxelPc) as Vec3;
-  const sliceStep = Math.log1p(EXTINCTION_TAU_MAX_SLICE) / 255;
-
   it.each([
     ['through the cloud', [1, 0, 0]],
     ['through the empty brick', [-1, 0, 0]],
     ['obliquely, out through a side face', [0.8, 0.5, -0.33]],
   ] as const)('matches dustColumnTau at every slice edge, %s', (_label, direction) => {
     const length = Math.hypot(...direction);
-    const unit = direction.map((c) => c / length) as Vec3;
-    const { taus, column } = dustMarch({
-      origin: dust.boxLoPc.map((lo, a) => -lo / extentPc[a]!) as Vec3,
-      dir: unit.map((c, a) => (c * SCALE_UNITS.MPC_TO_PC) / extentPc[a]!) as Vec3,
-      steps: DUST_MARCH_STEPS_BY_TIER.medium,
-      // dustColumnTau samples step midpoints.
-      jitter: 0.5,
-      densityScale: 1,
-      densityAt: densityOf(dust),
-    });
-    const codeError = (tau: number, reference: number) =>
-      Math.abs(Math.log1p(tau) - Math.log1p(reference));
-    EXTINCTION_SLICE_EDGES_PC.forEach((edgePc, slice) => {
-      const reference = dustColumnTau(dust, unit.map((c) => c * edgePc) as Vec3);
-      expect(codeError(taus[slice]!, reference), `edge ${edgePc} pc`).toBeLessThanOrEqual(
-        sliceStep,
-      );
-    });
-    expect(codeError(column, dustColumnTau(dust, unit.map((c) => c * 1e5) as Vec3))).toBeLessThan(
-      sliceStep,
-    );
+    expectSunMarchMatches(dust, direction.map((c) => c / length) as Vec3, regionCode);
   });
 
   it('reaches a real column through the cloud', () => {
+    const extentPc = dust.dims.map((d) => d * dust.voxelPc) as Vec3;
     const { column } = dustMarch({
       origin: dust.boxLoPc.map((lo, a) => -lo / extentPc[a]!) as Vec3,
       dir: [SCALE_UNITS.MPC_TO_PC / extentPc[0], 0, 0],
       steps: DUST_MARCH_STEPS_BY_TIER.medium,
       jitter: 0.5,
       densityScale: 1,
-      densityAt: densityOf(dust),
+      codeAt: regionCode,
+      logPeak: packedLogPeak(dust.nativePeak),
     });
     expect(column).toBeGreaterThan(2);
+  });
+
+  // The bake codes every level against the native peak, and a level's own peak sits below it (a
+  // block mean flattens cores): here a core 8x the cloud, off the ray, gives L1 a peak under 1/4.
+  it('matches dustColumnTau through base level 1, with no detail region', () => {
+    const dims: Vec3 = [2 * E, E, E];
+    const cloud = 0.01;
+    const values = new Float32Array(dims[0] * dims[1] * dims[2]); // C-order, x slowest
+    // The cloud face at 12 pc sits on an L1 texel edge, so both levels' filtered faces agree.
+    for (let x = 0; x < dims[0]; x++) {
+      if (-95 + 2 * x > 12) values.fill(cloud, x * E * E, (x + 1) * E * E);
+    }
+    values[(dims[0] - 1) * E * E] = 8 * cloud;
+    const nativePeak = 8 * cloud;
+    const half: Vec3 = [E, E / 2, E / 2];
+    const l1 = new Float32Array(half[0] * half[1] * half[2]);
+    for (let x = 0; x < half[0]; x++)
+      for (let y = 0; y < half[1]; y++)
+        for (let z = 0; z < half[2]; z++) {
+          let sum = 0;
+          for (let o = 0; o < 8; o++) {
+            const [ox, oy, oz] = [o & 1, (o >> 1) & 1, (o >> 2) & 1];
+            sum += values[(2 * x + ox) * E * E + (2 * y + oy) * E + 2 * z + oz]!;
+          }
+          l1[x * half[1] * half[2] + y * half[2] + z] = sum / 8;
+        }
+    const native: DustBricks = {
+      boxLoPc: [-96, -48, -48],
+      voxelPc: 2,
+      dims,
+      grid: [2, 1, 1],
+      nativePeak,
+      bricks: [0, 1].map((bx) =>
+        encodeVolumeLevel(
+          values,
+          dims,
+          { originVox: [bx * E, 0, 0], dims: [E, E, E] },
+          nativePeak,
+          0,
+        ),
+      ),
+    };
+    const l1Codes = encodeVolumeLevel(
+      l1,
+      half,
+      { originVox: [0, 0, 0], dims: half },
+      nativePeak,
+      0,
+    );
+    const l1Code = filteredCode(half, (x, y, z) => l1Codes[x + half[0] * (y + half[1] * z)]!);
+    expectSunMarchMatches(native, [1, 0, 0], l1Code);
   });
 });

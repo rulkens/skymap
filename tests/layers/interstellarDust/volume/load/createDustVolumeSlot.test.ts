@@ -13,7 +13,7 @@ vi.mock('../../../../../src/services/loading/volume/fetchVolumePyramidSidecar', 
   fetchVolumePyramidSidecar: async () => ({ levelMax: [4, 3, 2, 1] }),
 }));
 
-const fakeVolume = () => ({ texture: { destroy: vi.fn() } }) as unknown as GpuVolume;
+const fakeVolume = () => ({ texture: { destroy: vi.fn() }, gain: 3.82 }) as unknown as GpuVolume;
 
 describe('createDustVolumeSlot', () => {
   // No renderer owns the texture, and WebGPU never frees one on GC: a 240 MB leak per tier switch.
@@ -26,12 +26,21 @@ describe('createDustVolumeSlot', () => {
     await slot.load({ binBaseName: 'edenhofer-dust', baseLevel: 2 });
     await slot.load({ binBaseName: 'edenhofer-dust', baseLevel: 1 });
     expect(slot.current()?.texture).toBe(b.texture);
-    expect(slot.current()?.levelMax).toEqual([4, 3, 2, 1]);
+    expect(slot.current()?.nativePeak).toBe(4);
     expect(a.texture.destroy).toHaveBeenCalledOnce();
     expect(b.texture.destroy).not.toHaveBeenCalled();
 
     slot.release();
     expect(b.texture.destroy).toHaveBeenCalledOnce();
     expect(a.texture.destroy).toHaveBeenCalledOnce();
+  });
+
+  // The codes are on the native peak's scale: the loader's per-tier gain would clamp every region
+  // voxel denser than the base level's peak in the glow (a flat amber patch).
+  it('commits the pyramid at gain 1', async () => {
+    arrivals.push(fakeVolume());
+    const slot = createDustVolumeSlot({} as GPUDevice);
+    await slot.load({ binBaseName: 'edenhofer-dust', baseLevel: 2 });
+    expect(slot.current()?.gain).toBe(1);
   });
 });

@@ -12,7 +12,7 @@ export const EDENHOFER_DUST_ENTRY = {
   paletteId: 'dust',
   contrast: 1,
   contrastCenter: 0, // sequential: empty space at t = 0
-  // The codes are mostly faint, decoded against the native peak (createDustGlow): at 1 the glow is
+  // The codes are mostly faint, decoded against the native peak (DustVolume): at 1 the glow is
   // invisible against the stars. 575 is the look first tuned at 150 under L2's gain of 3.82.
   densityScale: 575,
   // The map's support is the 1.25 kpc sphere and zero beyond it, so no envelope.

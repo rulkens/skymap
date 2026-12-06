@@ -27,7 +27,6 @@ const MPC_TO_PC: f32 = 1000000.0;
 // One buffer per view slot (createViewSlotUniformRing): dome faces draw before one submit.
 @group(0) @binding(0) var<uniform> uniforms: DustExtinctionUniforms;
 @group(1) @binding(0) var volume: texture_3d<f32>;
-// mipmapFilter 'nearest': each read comes from one mip, so it decodes on that level's own peak.
 @group(1) @binding(1) var volumeSampler: sampler;
 // r8unorm blue-noise ranks, size wide, slices × size tall; only slice 0 is read (see fs).
 @group(1) @binding(2) var jitterMask: texture_2d<f32>;
@@ -36,22 +35,6 @@ const MPC_TO_PC: f32 = 1000000.0;
 @group(2) @binding(1) var regionTex: texture_3d<f32>;
 @group(2) @binding(2) var regionSampler: sampler;
 override REGION: u32 = 0u;   // 0 base only, 1 steady, 2 fading
-
-// The log peak of the level a sampleVolume `level` read. A fading shell blends a region code with
-// a base mip-0 code (the region is gated to where the base LOD clamps to 0), so its scale blends
-// by the same weight: exact at either end of the fade, approximate between.
-fn dustLogPeak(level: u32) -> f32 {
-  if (level == 0u) {
-    return uniforms.regionLogPeak;
-  }
-  if (level == 1u) {
-    return mix(uniforms.mipLogPeaks[0], uniforms.regionLogPeak, region.fadeW);
-  }
-  if (level == 2u) {
-    return mix(uniforms.mipLogPeaks[0], uniforms.regionLogPeak, 1.0 - region.fadeW);
-  }
-  return uniforms.mipLogPeaks[level - 3u];
-}
 
 @fragment
 fn fs(in: FullscreenOut) -> @location(0) vec4<u32> {
@@ -100,7 +83,7 @@ fn fs(in: FullscreenOut) -> @location(0) vec4<u32> {
                                    region.texScale, region.fadeW, origin + dir * sampleDistance,
                                    sampleDistance, lodOffset, maxLod);
     // Filtered codes, then decoded: what the bake integrates too (WGSL has no expm1).
-    let rho = exp(fieldSample.value * dustLogPeak(fieldSample.level)) - 1.0;
+    let rho = exp(fieldSample.value * uniforms.logPeak) - 1.0;
     // An edge inside this step takes the running τ plus its share of the step.
     let stepEnd = stepStart + stepMpc;
     while (slice < EXTINCTION_SLICE_COUNT && EXTINCTION_SLICE_EDGES_PC[slice] / MPC_TO_PC < stepEnd) {

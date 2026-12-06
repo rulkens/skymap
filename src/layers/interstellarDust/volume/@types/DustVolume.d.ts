@@ -1,8 +1,8 @@
 import type { GpuVolume } from '../../../../@types/rendering/GpuVolume';
 
-/** The dust pyramid as its slot commits it: the texture, plus the sidecar's per-level peaks, since
- *  each level's codes are log-scaled to its own peak and optical depth needs the physical value. */
+/** The dust pyramid as its slot commits it, at `gain` 1. Every level's codes, the region's too, are
+ *  log-scaled to the native peak, so one peak decodes any read to the density optical depth needs. */
 export type DustVolume = GpuVolume & {
-  /** Raw peak per pyramid level, 0 = native (the region's codes); the sidecar's `levelMax`. */
-  readonly levelMax: readonly [number, number, number, number];
+  /** The sidecar's `levelMax[0]`, ZGR23 per pc. */
+  readonly nativePeak: number;
 };

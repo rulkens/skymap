@@ -24,12 +24,11 @@ export function createDustExtinctionRenderer(
   jitterMask: GPUTexture,
 ): DustExtinctionRenderer {
   const jitterMaskView = jitterMask.createView();
-  // 'nearest' between mips: a read never blends two levels' differently scaled codes.
   const volumeSampler = device.createSampler({
     label: `${LABEL}-volume-sampler`,
     magFilter: 'linear',
     minFilter: 'linear',
-    mipmapFilter: 'nearest',
+    mipmapFilter: 'linear',
   });
   // The region texture is toroidal (a brick's slot is its coordinates mod K), hence repeat.
   const regionSampler = device.createSampler({
