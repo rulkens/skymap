@@ -1,17 +1,19 @@
 /**
  * InterstellarDustSettings — the dust Layer's one settings cluster. `enabled` is its one show key
- * (`layerSwitchRows` needs exactly one); `showGlow` switches the glow view inside it, so the glow's
- * own `VolumeFieldSettings` carries no second `enabled`.
+ * (`layerSwitchRows` needs exactly one); `view` picks what it shows, so the two volume looks carry
+ * no second `enabled`. Only the extinction view dims the stars.
  */
 
 import type { VolumeFieldSettings } from '../../../@types/settings/VolumeFieldSettings';
+import type { InterstellarDustView } from './InterstellarDustView';
 
 export type InterstellarDustSettings = {
   enabled: boolean;
-  showGlow: boolean;
+  view: InterstellarDustView;
   /** The extinction row's downsample: 2 is half resolution. */
   extinctionScale: number;
   /** Multiplies the decoded density before it becomes optical depth. */
   extinctionDensityScale: number;
   glow: Omit<VolumeFieldSettings, 'enabled'>;
+  density: Omit<VolumeFieldSettings, 'enabled'>;
 };

@@ -1,8 +1,9 @@
 /**
- * interstellarDustGlowAccumulationPlanner — per view, this frame's step of the glow's running mean
- * (`planVolumeAccumulation`). It reads the liveness both glow passes read, so it cannot disagree
+ * interstellarDustGlowAccumulationPlanner — per view, this frame's step of the volume's running mean
+ * (`planVolumeAccumulation`). It reads the liveness both volume passes read, so it cannot disagree
  * with them; its `restart` clears the retained `dust-glow` target through the render line's
- * `restartPlanner`. The extinction march stays one fixed slice: stars read its τ every frame.
+ * `restartPlanner`. The view leads the key, so a glow/density switch restarts it. The extinction
+ * march stays one fixed slice: stars read its τ every frame.
  */
 
 import type { FrameContentPlanner } from '../../@types/engine/frame/FrameContentPlanner';
@@ -27,7 +28,8 @@ export function interstellarDustGlowAccumulationPlanner(
       const inputsKey =
         live === null
           ? null
-          : volumeAccumulationKey(
+          : state.settings.interstellarDust.view +
+            volumeAccumulationKey(
               [EDENHOFER_DUST_ENTRY.id],
               live.settingsOf,
               live.fadeOpacityOf,

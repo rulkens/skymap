@@ -770,6 +770,16 @@ describe('executeFrame', () => {
       expect(colourOf(reader, 1)).toBe(DENSITY_VIEW);
     });
 
+    // A gated-off writer (the dust march outside its extinction view) leaves its readers on their
+    // placeholder: marking the row written before the empty-group check would hand a stale image.
+    it('returns null for a row whose writer step drew nothing', () => {
+      const reader = makeContentPass({ name: 'reader' });
+      const off = makeContentPass({ name: 'writer', enabled: false });
+      const { args } = makeArgs({ program: [write(off), read(reader, NEAR0)] });
+      executeFrame(args);
+      expect(colourOf(reader, 0)).toBeNull();
+    });
+
     it('returns null for an undeclared row', () => {
       const reader = makeContentPass({ name: 'reader' });
       const { args } = makeArgs({

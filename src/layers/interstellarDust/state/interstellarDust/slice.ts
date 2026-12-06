@@ -4,6 +4,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { initialState } from './initialState';
 import type { InterstellarDustSettings } from '../../@types/InterstellarDustSettings';
+import type { InterstellarDustLook } from '../../@types/InterstellarDustLook';
 
 export const interstellarDustSlice = createSlice({
   name: 'settings/interstellarDust',
@@ -12,17 +13,20 @@ export const interstellarDustSlice = createSlice({
   reducers: {
     writeInterstellarDust: (
       dust,
-      action: PayloadAction<Partial<Omit<InterstellarDustSettings, 'glow'>>>,
+      action: PayloadAction<Partial<Omit<InterstellarDustSettings, InterstellarDustLook>>>,
     ) => {
       Object.assign(dust, action.payload);
     },
-    writeInterstellarDustGlow: (
+    writeInterstellarDustLook: (
       dust,
-      action: PayloadAction<Partial<InterstellarDustSettings['glow']>>,
+      action: PayloadAction<{
+        look: InterstellarDustLook;
+        patch: Partial<InterstellarDustSettings[InterstellarDustLook]>;
+      }>,
     ) => {
-      Object.assign(dust.glow, action.payload);
+      Object.assign(dust[action.payload.look], action.payload.patch);
     },
   },
 });
 
-export const { writeInterstellarDust, writeInterstellarDustGlow } = interstellarDustSlice.actions;
+export const { writeInterstellarDust, writeInterstellarDustLook } = interstellarDustSlice.actions;

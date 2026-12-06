@@ -17,7 +17,7 @@ const runtime = {
 
 const planner = interstellarDustGlowAccumulationPlanner(runtime);
 
-const glowOn: InterstellarDustSettings = { ...initialState, enabled: true, showGlow: true };
+const glowOn: InterstellarDustSettings = { ...initialState, enabled: true, view: 'glow' };
 
 const step = (
   prev: VolumeAccumulationPlan | undefined,
@@ -66,6 +66,12 @@ describe('interstellarDustGlowAccumulationPlanner', () => {
   it('a glow setting change restarts the mean', () => {
     const glow = { ...glowOn.glow, intensity: glowOn.glow.intensity * 0.5 };
     const changed = step(settle(5), 5, 6, { ...glowOn, glow });
+    expect(changed).toMatchObject({ sample: 1, draw: true, restart: true });
+  });
+
+  // Even with identical looks: the retained row holds the other view's image.
+  it('a view change restarts the mean', () => {
+    const changed = step(settle(5), 5, 6, { ...glowOn, view: 'density', density: glowOn.glow });
     expect(changed).toMatchObject({ sample: 1, draw: true, restart: true });
   });
 });

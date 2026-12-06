@@ -1,8 +1,9 @@
 /**
- * deriveDustGlowLiveness — "is there glow to draw this frame?", shared by the march, its upsample
- * and the accumulation planner, so the producer and consumer of `dust-glow` and the mean's restart
- * cannot disagree. It requires the glow switch, a committed pyramid and a settled jitter mask.
- * Pure: the slot's commit binds the pyramid (`createDustVolumeSlot`'s `onCommit`).
+ * deriveDustGlowLiveness — "is there a volume to draw this frame?", shared by the march, its
+ * upsample and the accumulation planner, so the producer and consumer of `dust-glow` and the mean's
+ * restart cannot disagree. It requires a volume view (glow or density, each with its own look), a
+ * committed pyramid and a settled jitter mask. Pure: the slot's commit binds the pyramid
+ * (`createDustVolumeSlot`'s `onCommit`).
  */
 
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
@@ -23,13 +24,14 @@ export function deriveDustGlowLiveness(
   // As the extinction march: no unjittered step grid before the mask lands, none lost to a failed one.
   const mask = runtime.jitterMaskSlot.state().kind;
   const maskSettled = mask === 'ready' || mask === 'error';
-  if (!dust.showGlow || runtime.volume.committed() === null || !maskSettled) return null;
-  const glow = { ...dust.glow, enabled: true };
+  if (dust.view === 'extinction' || runtime.volume.committed() === null || !maskSettled)
+    return null;
+  const look = { ...dust[dust.view], enabled: true };
   // A typed handle only: the result store files a once value by planner name.
   const regions = interstellarDustRegionPlanner(runtime);
   return deriveVolumeLiveness(
     runtime.glow.renderer,
-    () => glow,
+    () => look,
     () => fade,
     // PRELUDE plans the region before SCENE, so every view reads this frame's value.
     (id) => ctx.snapshot.plans.get(regions).draws[id] ?? null,
