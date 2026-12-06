@@ -232,7 +232,7 @@ From grill Q8, unchanged in intent. They live in `interstellarDust/visibility.ts
 Q7's split:
 
 - **SettingsPanel:** an "Interstellar dust" section with two checkboxes, the Layer on/off and "Show glow".
-- **DebugPanel:** the glow tuning row (density scale, intensity, contrast, trim, exposure; the palette is fixed), the extinction density scale, `extinctionScale`, march steps and R_V.
+- **DebugPanel:** the glow tuning row (density scale, intensity, contrast, trim, exposure; the palette is fixed), the extinction density scale, `extinctionScale` and R_V.
 
 Copy goes through the `copy` skill.
 

@@ -256,7 +256,6 @@ review: no (an existing renderer and panel rows)
   - the glow tuning row (density scale, intensity, contrast, trim, exposure);
   - the extinction density scale;
   - `extinctionScale`;
-  - march steps;
   - an R_V knob that writes `settings.extinction.rv`.
 - Copy goes through the `copy` skill. Read `docs/superpowers/conventions/ui-ux.md` first.
 
