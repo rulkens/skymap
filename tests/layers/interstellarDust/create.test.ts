@@ -25,14 +25,11 @@ vi.mock('../../../src/layers/interstellarDust/glow/render/createDustGlow', () =>
 }));
 
 describe('interstellarDust create', () => {
-  it('one attached region texture reaches both sinks, and so does its detach', () => {
+  it('one attached region texture reaches both renderers, and so does its detach', () => {
     const runtime = create({
       ctx: { device: { createTexture: () => ({}) } as unknown as GPUDevice },
       requestRender: () => {},
     } as unknown as LayerCoreDeps);
-    const extinction = vi.fn();
-    const glow = vi.fn();
-    runtime.regionSinks.push(extinction, glow);
     const attach = (hostDeps.current as DetailRegionHostDeps<InterstellarDustFieldId>).attachOf(
       EDENHOFER_DUST_ENTRY.id,
     );
@@ -41,7 +38,10 @@ describe('interstellarDust create', () => {
     attach(texture);
     attach(null);
 
-    expect(extinction.mock.calls).toEqual([[texture], [null]]);
-    expect(glow.mock.calls).toEqual([[texture], [null]]);
+    expect(vi.mocked(runtime.extinction.attachRegion).mock.calls).toEqual([[texture], [null]]);
+    expect(vi.mocked(runtime.glow.renderer.attachRegion).mock.calls).toEqual([
+      [EDENHOFER_DUST_ENTRY.id, texture],
+      [EDENHOFER_DUST_ENTRY.id, null],
+    ]);
   });
 });
