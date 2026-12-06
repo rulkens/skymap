@@ -6,11 +6,11 @@
 import package::lib::volumeRaymarch::intersectAabb;
 
 // Where along the ray the region serves, in local distance: its settled box, and the fading shells
-// it weighs at fadeW (fadingIn) and 1 − fadeW (fadingOut). Unused spans stay empty.
+// `into` (weighed at fadeW) and `out` (at 1 − fadeW), as RegionUniforms names them. Unused spans stay empty.
 struct RegionSpans {
-  settled: vec2<f32>,
-  fadingIn: vec2<f32>,
-  fadingOut: vec2<f32>,
+  settledSpan: vec2<f32>,
+  intoSpan: vec2<f32>,
+  outSpan: vec2<f32>,
 };
 
 // `level`: 0 region, 1 fading in, 2 fading out, 3 + the base LOD (capped at 5); LEVEL_TINTS order.
@@ -41,7 +41,7 @@ fn sampleVolume(base: texture_3d<f32>, baseSampler: sampler, region: texture_3d<
                 fadeW: f32, pos: vec3<f32>, rayDistance: f32, lodOffset: f32, maxLod: f32) -> VolumeSample {
   var value: f32;
   var level = 0u;
-  if (regionMode != 0u && rayDistance >= spans.settled.x && rayDistance < spans.settled.y) {
+  if (regionMode != 0u && rayDistance >= spans.settledSpan.x && rayDistance < spans.settledSpan.y) {
     value = textureSampleLevel(region, regionSampler, pos * texScale, 0.0).r;
   } else {
     let lod = clamp(log2(max(rayDistance, 1e-6)) + lodOffset, 0.0, maxLod);
@@ -49,8 +49,8 @@ fn sampleVolume(base: texture_3d<f32>, baseSampler: sampler, region: texture_3d<
     level = 3u + min(u32(round(lod)), 2u);
     // Both shells contain the settled box and meet only in it, so a sample here lies in at most one.
     if (regionMode == 2u) {
-      let inInto = rayDistance >= spans.fadingIn.x && rayDistance < spans.fadingIn.y;
-      let inOut = rayDistance >= spans.fadingOut.x && rayDistance < spans.fadingOut.y;
+      let inInto = rayDistance >= spans.intoSpan.x && rayDistance < spans.intoSpan.y;
+      let inOut = rayDistance >= spans.outSpan.x && rayDistance < spans.outSpan.y;
       if (inInto || inOut) {
         let regionValue = textureSampleLevel(region, regionSampler, pos * texScale, 0.0).r;
         value = mix(value, regionValue, select(1.0 - fadeW, fadeW, inInto));

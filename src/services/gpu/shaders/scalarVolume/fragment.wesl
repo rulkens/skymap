@@ -72,10 +72,10 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
   var spans = RegionSpans(vec2<f32>(0.0), vec2<f32>(0.0), vec2<f32>(0.0));
   if (REGION != 0u) {
     let tGate = uniforms.cam.pxPerRad * region.voxelMpc / mpcPerT;
-    spans.settled = regionSpan(rayOriginLocal, rayDirLocal, region.settledLo, region.settledHi, tGate);
+    spans.settledSpan = regionSpan(rayOriginLocal, rayDirLocal, region.settledLo, region.settledHi, tGate);
     if (REGION == 2u) {
-      spans.fadingIn = regionSpan(rayOriginLocal, rayDirLocal, region.intoLo, region.intoHi, tGate);
-      spans.fadingOut = regionSpan(rayOriginLocal, rayDirLocal, region.outLo, region.outHi, tGate);
+      spans.intoSpan = regionSpan(rayOriginLocal, rayDirLocal, region.intoLo, region.intoHi, tGate);
+      spans.outSpan = regionSpan(rayOriginLocal, rayDirLocal, region.outLo, region.outHi, tGate);
     }
   }
   // Opacity and the envelope stay in native-grid units, so a cropped box looks like the whole grid.
