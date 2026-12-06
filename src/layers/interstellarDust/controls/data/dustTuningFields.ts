@@ -37,6 +37,15 @@ export const DUST_TUNING_FIELDS: Readonly<
       format: (v) => v.toFixed(1),
       title: 'Reddening law: higher values redden less. 3.1 is the Milky Way average',
     },
+    {
+      key: 'redness',
+      label: 'Redness',
+      min: 0,
+      max: 3,
+      step: 0.05,
+      format: (v) => v.toFixed(2),
+      title: 'Exaggerates (above 1) or greys (below 1) the reddening. 1 is physical',
+    },
   ],
   glow: [
     {

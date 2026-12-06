@@ -34,7 +34,7 @@ export const interstellarDustLayer = defineLayer({
       id: EXTINCTION_TARGET_ID,
       format: 'rgba32uint',
       depth: null,
-      scale: (s) => s.settings.interstellarDust.extinctionScale,
+      scale: (s) => s.settings.interstellarDust.extinction.scale,
       // Code 0 is τ = 0: a texel no ray reaches dims nothing.
       clearValue: { r: 0, g: 0, b: 0, a: 0 },
       // Held in the extinction view while the pyramid is: its slot loads only while the Layer is on

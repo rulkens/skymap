@@ -10,10 +10,12 @@ import type { InterstellarDustView } from './InterstellarDustView';
 export type InterstellarDustSettings = {
   enabled: boolean;
   view: InterstellarDustView;
-  /** The extinction row's downsample: 2 is half resolution. */
-  extinctionScale: number;
-  /** Multiplies the decoded density before it becomes optical depth. */
-  extinctionDensityScale: number;
+  extinction: {
+    /** The extinction row's downsample: 2 is half resolution. */
+    scale: number;
+    /** Multiplies the decoded density before it becomes optical depth. */
+    densityScale: number;
+  };
   glow: Omit<VolumeFieldSettings, 'enabled' | 'intensity'>;
   density: Omit<VolumeFieldSettings, 'enabled' | 'intensity'>;
 };

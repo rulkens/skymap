@@ -14,6 +14,6 @@ struct DustExtinctionUniforms {
   baseVoxelMpc: f32,
   // March steps per ray (an integer, exact in f32).
   steps: f32,
-  // settings.interstellarDust.extinctionDensityScale.
+  // settings.interstellarDust.extinction.densityScale.
   densityScale: f32,
 };

@@ -54,7 +54,7 @@ export function interstellarDustExtinctionPass(
         nativePeak: volume.nativePeak,
         baseVoxelMpc: volume.placement.voxelSize,
         steps: DUST_MARCH_STEPS_BY_TIER[state.tier],
-        densityScale: state.settings.interstellarDust.extinctionDensityScale * fade,
+        densityScale: state.settings.interstellarDust.extinction.densityScale * fade,
       });
       runtime.extinction.draw(pass, {
         volume,

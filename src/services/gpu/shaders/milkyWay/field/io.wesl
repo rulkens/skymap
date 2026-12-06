@@ -299,7 +299,7 @@
 // two re-readings, not two new fields: amplitude (emission) is the
 // component's central V-band extinction density, per unit length; color
 // (emission) is the per-channel A_lambda/A_V extinction ratio
-// (dustDiscShape.ts's dustExtinctionRgb), not a tint — carried per
+// (utils/rendering/dustExtinctionRgb.ts), not a tint — carried per
 // component for a future per-extra dust loop, but NOT what the primary
 // galaxy's attenuation actually reads: dustMap.wesl sums every dust
 // component down to four depth-sliced tau columns before dustAttenuation.wesl's

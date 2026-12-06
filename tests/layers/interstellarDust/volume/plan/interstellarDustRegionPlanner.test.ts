@@ -15,7 +15,13 @@ const SNAPSHOT = { nowMs: 0 } as unknown as ReadyFrameContext;
 const VIEW = { drawCamPos: [0, 0, 0], drawPxPerRad: 1020, stillFrames: 0 } as unknown as FrameView;
 const stateWith = (view: InterstellarDustView) =>
   ({
-    settings: { interstellarDust: { ...initialState, view, extinctionScale: 1 } },
+    settings: {
+      interstellarDust: {
+        ...initialState,
+        view,
+        extinction: { ...initialState.extinction, scale: 1 },
+      },
+    },
     tier: 'large',
     frameIndex: 0,
   }) as unknown as PassState;

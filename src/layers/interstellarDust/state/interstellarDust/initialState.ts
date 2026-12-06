@@ -14,8 +14,7 @@ const look = buildVolumeFieldSettings(EDENHOFER_DUST_ENTRY);
 export const initialState: InterstellarDustSettings = {
   enabled: false,
   view: 'extinction',
-  extinctionScale: DUST_TARGET_SCALE,
-  extinctionDensityScale: 1,
+  extinction: { scale: DUST_TARGET_SCALE, densityScale: 1 },
   glow: look,
   density: { ...look, paletteId: 'inferno' },
 };

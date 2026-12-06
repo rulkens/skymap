@@ -140,6 +140,7 @@ export function makeSettingsFixture(
     interstellarDust: {
       ...interstellarDustInitialState,
       glow: { ...interstellarDustInitialState.glow },
+      extinction: { ...interstellarDustInitialState.extinction },
     },
     probeSpheres: { ...probeSpheresInitialState },
     satellites: { ...satellitesInitialState },

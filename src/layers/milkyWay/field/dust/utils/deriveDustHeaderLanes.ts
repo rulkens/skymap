@@ -9,8 +9,8 @@ import type { GalaxyDescription } from '../../../../../@types/galaxy/GalaxyDescr
 import { DISC_SIGMA_RATIOS } from '../../mixture/data/discSurfaceFit';
 import { dustDiscShape } from './dustDiscShape';
 import { dustNoiseTileUnits } from './dustParticleCloud';
-import { dustExtinctionRgb } from './dustExtinctionRgb';
-import { stretchExtinctionChroma } from './stretchExtinctionChroma';
+import { dustExtinctionRgb } from '../../../../../utils/rendering/dustExtinctionRgb';
+import { stretchExtinctionChroma } from '../../../../../utils/rendering/stretchExtinctionChroma';
 
 import type { DustHeaderLanes } from '../@types/DustHeaderLanes';
 import type { FieldDustCarve } from '../@types/FieldDustCarve';
