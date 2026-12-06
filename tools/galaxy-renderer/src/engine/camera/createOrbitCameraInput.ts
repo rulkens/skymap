@@ -164,7 +164,12 @@ export function createOrbitCameraInput(
       insetR = right || 0;
     },
 
-    getCamera: (): ViewPose => ({ az: cam.az, el: cam.el, dist: cam.dist }),
+    getCamera: (): ViewPose => ({
+      az: cam.az,
+      el: cam.el,
+      dist: cam.dist,
+      target: [cam.target[0], cam.target[1], cam.target[2]],
+    }),
 
     shiftX: (clientWidthPx: number): number => lensShift(insetL, insetR, clientWidthPx),
 
