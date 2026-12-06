@@ -8,6 +8,7 @@ import {
 } from '../../../src/data/volume/scalarFieldFormat';
 import type { ScalarCube } from '../../../src/@types/data/volume/ScalarCube';
 import { FormatVersionError } from '../../../src/data/formatVersionError';
+import { VOLUME_UNIT_ORDER } from '../../../src/data/volume/volumeUnitOrder';
 import { defaultRetryPolicy } from '../../../src/services/loading/retryPolicy';
 
 function makeFixture(): ScalarCube {
@@ -232,6 +233,15 @@ describe('SCFD v4 binary format', () => {
     const buf = encodeScalarField(makeFixture());
     new DataView(buf).setUint8(76, 200);
     expect(() => decodeScalarField(buf)).toThrow(/unit/i);
+  });
+
+  it('encodeScalarField rejects a unit with no SCFD id', () => {
+    const cube = { ...makeFixture(), unit: 'ly' } as unknown as ScalarCube;
+    expect(() => encodeScalarField(cube)).toThrow(/unit/i);
+  });
+
+  it('VOLUME_UNIT_ORDER is append-only: a reorder would rescale every baked file', () => {
+    expect(VOLUME_UNIT_ORDER).toEqual(['Mpc', 'kpc', 'pc', 'au', 'km', 'm', 'mm', 'um']);
   });
 
   it.each([2, 3])('decodeScalarField rejects a v%i header with the regenerate hint', (version) => {

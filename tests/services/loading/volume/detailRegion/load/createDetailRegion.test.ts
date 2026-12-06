@@ -157,6 +157,20 @@ describe('createDetailRegion', () => {
     expect(device.queue.writeTexture).toHaveBeenCalledTimes(2);
   });
 
+  // Bug caught: the region reading the sidecar's raw voxel size, in its unit, as Mpc.
+  it('a pc sidecar gives the region the voxelMpc of the equivalent Mpc sidecar', async () => {
+    const voxelMpcOf = async (sidecar: VolumePyramidSidecar) => {
+      const { region, landed } = setup(fetch, emptyIndex(8), sidecar);
+      await landed;
+      region.frame([48, 48, 48], 1000, 1, 0);
+      return region.frame([48, 48, 48], 1000, 2, 0).draw!.voxelMpc; // the fade in has started
+    };
+    const inMpc = await voxelMpcOf(SIDECAR);
+    const inPc = await voxelMpcOf({ ...SIDECAR, unit: 'pc', voxelSize: 1e6 });
+    expect(inMpc).toBe(1);
+    expect(inPc).toBeCloseTo(inMpc, 12);
+  });
+
   it("lends its texture to the field's attach sink, and nulls it before destroy", async () => {
     const { texture, attach, region, landed } = setup(fetch, emptyIndex(8));
     await landed;

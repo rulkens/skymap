@@ -1,79 +1,19 @@
 /**
- * SCFD v4 — Scalar/Vector Field binary format.  Self-describing; one cube
- * per file.  Carries enough metadata that the renderer never needs
- * a sidecar JSON.
+ * SCFD v4 — one self-describing scalar or vector cube per file, no sidecar. Palette and density
+ * scale are presentation and live on each field's source row. Other versions are rejected with a
+ * "regenerate" hint (a FormatVersionError, so the retry policy gives up); re-run the builder and
+ * re-sync R2 in lockstep with the deploy. Little-endian; 96-byte header, then
+ * Nx*Ny*Nz*channels f16 voxels (raw Uint16 bits), x-fastest, channels interleaved per cell.
  *
- * **Breaking change vs v3:** a `unit` byte at offset 76 (an index into
- * `VOLUME_UNIT_ORDER`), taken from the reserved region; `origin` and
- * `voxel_size` are in that unit, so a pc-scale field is not written as
- * `2e-6` Mpc. Loaders convert to Mpc through `VOLUME_UNIT_TO_MPC`.
+ *   0 magic "SCFD" · 4 version u32 = 4 · 8 dims u32×3 · 20 dtype u8 (0 = f16)
+ *  21 value_kind u8 (0 scalar in [0,1], 1 velocity + δ) · 22 channels u8 (1 | 4)
+ *  23 frame_kind u8 (FRAME_KIND_TO_ID) · 24 origin f32×3 · 36 voxel_size f32 (both in `unit`)
+ *  40 rotation f32×4 (x, y, z, w) · 56 value_min f32 · 60 value_max f32 (δ range when kind 1)
+ *  64 speed_max · 68 speed_p99 · 72 delta_p99 f32 (km/s, km/s, δ; kind 1 only, else zero)
+ *  76 unit u8 (index into VOLUME_UNIT_ORDER) · 77..95 reserved, zero
  *
- * **Breaking change vs v2 (still in force):** the binary carries a `channels` byte
- * (1 = single-channel `r16float`, 4 = `rgba16float`).  It reuses byte 22 —
- * the slot that held `palette_id` in v1 and was `reserved` in v2.  This
- * generalises the format from scalar-only density cubes to also carry
- * 4-component vector cubes (e.g. a flow / velocity field) without forking a
- * second cube type.  The voxel-array length is channel-aware:
- * `Nx*Ny*Nz*channels` f16 values.
- *
- * **Breaking change vs v1 (still in force):** the binary no longer carries
- * `palette_id` (formerly at offset 22) or `density_scale` (formerly at
- * offsets 64..67).  The density-scale slot stays `reserved` and zero-filled.
- * Palette and density-scale are presentation, not data, and live on each
- * field's source row, keyed by the renderer's field handle.
- *
- * v1–v3 files are rejected outright with a "regenerate" hint — same
- * precedent as the GalaxyCatalog and Filament decoders.  Operators run the
- * relevant builder (e.g. `npm run build-flow-field`) and re-sync R2 in
- * lockstep with the code deploy.
- *
- * Layout (little-endian):
- *
- *   ── HEADER (96 bytes) ────────────────────────────────────────────
- *   0    4   magic       = "SCFD"  (0x44464353)
- *   4    4   version     = 4
- *   8   12   dims        : uint32 × 3 (Nx, Ny, Nz)
- *  20    1   dtype       : uint8  (0 = f16; the only value supported)
- *  21    1   value_kind  : uint8  (0 = pre-normalised scalar [0,1];
- *                                    1 = velocity + overdensity field)
- *  22    1   channels    : uint8  (1 = r16float single-channel,
- *                                    4 = rgba16float; only these two)
- *  23    1   frame_kind  : uint8  (0 = supergalactic-cartesian,
- *                                    1 = equatorial-cartesian,
- *                                    2 = galactic)
- *  24   12   origin      : float32 × 3, in `unit`
- *  36    4   voxel_size  : float32, in `unit`
- *  40   16   rotation    : float32 × 4 (unit quaternion x, y, z, w)
- *  56    4   value_min   : float32 (= δ_min  when value_kind = 1)
- *  60    4   value_max   : float32 (= δ_max  when value_kind = 1)
- *  64    4   speed_max   : float32 (value_kind = 1; was density_scale in v1)
- *  68    4   speed_p99   : float32 (value_kind = 1; reserved/zero otherwise)
- *  72    4   delta_p99   : float32 (value_kind = 1; reserved/zero otherwise)
- *  76    1   unit        : uint8  (index into VOLUME_UNIT_ORDER; 0 = Mpc)
- *  77   19   reserved    : uint8 × 19 (zero-filled)
- *
- *   ── value_kind = 1 (velocity + overdensity field) ────────────────
- *   A `channels = 4` cube whose voxels are (vx, vy, vz, δ).  Its renderer
- *   normalises particle speed and seeding weight from three derived stats
- *   that a per-channel min/max can't express — velocity magnitude is a
- *   *cross-channel* quantity, not the range of any single component.  Those
- *   stats fold into the reserved region (no JSON sidecar) and are discriminated
- *   by value_kind so a scalar reader never mis-reads stale bytes:
- *     - value_min / value_max double as the δ (overdensity) range;
- *     - byte 64 = max velocity magnitude (km/s);
- *     - byte 68 = 99th-percentile velocity magnitude (km/s);
- *     - byte 72 = 99th-percentile δ.
- *   For value_kind = 0 (the original density cubes) bytes 64..75 stay zero.
- *
- *   ── VOXEL ARRAY (Nx*Ny*Nz*channels × 2 bytes) ────────────────────
- *   voxels[i] : f16 (stored as Uint16 raw bits), channels interleaved per cell
- *
- * The format keeps palette and densityScale out of the binary — those are
- * presentation concerns and live on each field's source row
- * (`src/layers/cosmicWebDensity/sources/`).
- * The format remains self-describing for everything that IS data: dims,
- * channels, dtype, frame, unit, origin, voxelSize, rotation, valueMin/valueMax,
- * voxels.
+ * The velocity stats are cross-channel (a speed is no one component's range), so they ride the
+ * header, gated by value_kind so a scalar reader never reads them.
  */
 
 import type { ScalarCube } from '../../@types/data/volume/ScalarCube';
@@ -171,7 +111,10 @@ export function encodeScalarField(cube: ScalarCube): ArrayBuffer {
     dv.setFloat32(68, cube.velocityStats.speedKmsP99, true);
     dv.setFloat32(72, cube.velocityStats.deltaP99, true);
   }
-  dv.setUint8(76, VOLUME_UNIT_ORDER.indexOf(cube.unit));
+  const unitId = VOLUME_UNIT_ORDER.indexOf(cube.unit);
+  // setUint8(-1) would write 255 silently: a unit missing from the order table is a bug here.
+  if (unitId === -1) throw new Error(`encodeScalarField: unit ${cube.unit} has no SCFD id`);
+  dv.setUint8(76, unitId);
   // For value_kind = 0 (scalar density) bytes 64..75 stay zero — relying on
   // ArrayBuffer's zero-init.  Bytes 77..95 are reserved for both kinds;
   // future extensions land there without bumping the version, as long as

@@ -44,7 +44,8 @@ export async function loadScfdVolume(
     { bytesPerRow: width * 2 * cube.channels, rowsPerImage: height },
     size,
   );
-  // A ScalarCube satisfies CubePlacement, but handing it over would keep its voxels alive.
+  // Never hand the cube itself over as the placement: its lengths are in `cube.unit`, not Mpc,
+  // and it would keep its voxels alive. The copy converts both lengths and drops the voxels.
   const { frameKind, rotation, unit, origin, voxelSize, dims } = cube;
   const toMpc = VOLUME_UNIT_TO_MPC[unit];
   return {
