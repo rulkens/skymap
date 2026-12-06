@@ -1,140 +1,164 @@
 #!/usr/bin/env python3
 """
-extractDustCube.py — one-shot maintainer script.
+extractDustCube.py — one-shot maintainer script: the Edenhofer et al. 2024 dust map as the
+`edenhofer-dust` pyramid inputs, edenhofer_median_d{1,2,4,8}.npy in data/raw/edenhofer/cache/.
 
-Resamples the Edenhofer et al. 2024 HEALPix dust map
-(data/raw/edenhofer/mean_and_std_healpix.fits) to Sun-centered +-1.25 kpc
-cartesian cubes at each renderer tier resolution, by subprocess-invoking
-the release's own interp2box.py (it interpolates log(density) then
-exponentiates -- the correct resample for this log-normal field; verified
-at interp2box.py's line ~318). Writes mean/std .npy pairs into
-data/raw/edenhofer/cache/ (registry key 'edenhofer.cache-dir').
-
-interp2box.py is a top-level script, not a library -- subprocess reuses
-its interpolation without re-deriving its filename/argparse internals;
-each run gets an isolated tmpdir, and we glob for the one .fits dropped
-there rather than reconstructing its output-name formatting.
-
-Run once per Edenhofer release / tier-set change. Mirrors
-tools/volumes/extractMcpmCube.py's shape and one-shot-maintainer role.
-
-Dependencies (maintainer-only; project-local venv, same precedent as
-data/raw/mcpm/README.md):
-    python3 -m venv .venv
-    .venv/bin/pip install numpy astropy healpy
-
-Usage:
-    .venv/bin/python tools/volumes/extractDustCube.py
-    # writes edenhofer_{mean,std}_{128,256,384}.npy into
-    # data/raw/edenhofer/cache/
-
-Verification:
-    Prints shape + mean(mean)/mean(std) per tier. A near-zero mean(std)
-    across every tier suggests interp2box.py's "Std." HDU lookup missed
-    (see write_tier's HDU-name check) rather than a real result. NaNs
-    outside the map's radial support are zero-filled before these means
-    are taken, so both are averaged over the whole cube (roughly half of
-    which sits outside the map's support).
+Grid: 1248 voxel centres per axis, -1247..+1247 pc, Sun-centred galactic cartesian (x to the
+Galactic Centre, z to the north Galactic pole), C order with x slowest as extractMcpmCube.py
+writes. A voxel is the log-normal median mean / sqrt(1 + (std/mean)^2) of interp2box.py's own
+interpolation, 0 in the 69 pc hole and outside the map; d2..d8 are blockMean2's block means.
+The closing table's peak is the field row's nativePeak. Venv: numpy, astropy, healpy.
+Usage: .venv/bin/python tools/volumes/extractDustCube.py [--sub-box 96]
 """
-import glob
+import argparse
+import ast
 import os
-import shutil
-import subprocess
+import resource
 import sys
-import tempfile
+import time
 
 import numpy as np
-from astropy.io import fits
 
 RAW_DIR = "data/raw/edenhofer"
 FITS_PATH = os.path.join(RAW_DIR, "mean_and_std_healpix.fits")
 INTERP_SCRIPT = os.path.join(RAW_DIR, "interp2box.py")
 CACHE_DIR = os.path.join(RAW_DIR, "cache")
-HALF_EXTENT_PC = 1250.0
-RESOLUTIONS = (128, 256, 384)
+STEM = "edenhofer_median"
+GRID = 1248
+VOXEL_PC = 2.0
+SLAB = 8  # x rows per pass: one d8 row, so every level's slab is whole 2x2x2 blocks
+BRICK = 48  # VOLUME_BRICK_EDGE
+SHELLS_PER_BAND = 16
+# DUST_ZERO_BELOW_RAW in tools/volumes/data/dustZeroBelowRaw.ts
+ZERO_BELOW_RAW = 0.001 / (2.8 * 48 * 2)
+OPHIUCHUS_LBD = (353.0, 17.0, 140.0)  # deg, deg, pc
 
 
-def ensure_inputs() -> None:
-    for path in (FITS_PATH, INTERP_SCRIPT):
-        if not os.path.exists(path):
-            sys.exit(
-                f"missing {path}.\n"
-                "  See data/raw/edenhofer/README.md -- fetch_edenhofer.sh pulls "
-                "the FITS + official resample scripts from Zenodo."
-            )
+def load_interp2box() -> dict:
+    """interp2box.py runs its whole export on import, so run only its imports and definitions."""
+    with open(INTERP_SCRIPT) as f:
+        tree = ast.parse(f.read(), INTERP_SCRIPT)
+    keep = [
+        n
+        for n in tree.body
+        if isinstance(n, (ast.Import, ast.ImportFrom, ast.FunctionDef))
+        or (isinstance(n, ast.Assign) and any(getattr(t, "id", None) == "DustSphere" for t in n.targets))
+    ]
+    ns: dict = {}
+    exec(compile(ast.Module(body=keep, type_ignores=[]), INTERP_SCRIPT, "exec"), ns)
+    return ns
 
 
-def run_interp2box(res: int) -> str:
-    """Subprocess-invokes interp2box.py for one resolution; returns the
-    path to the single .fits it wrote into a fresh tmpdir."""
-    box_extent = ((-HALF_EXTENT_PC, HALF_EXTENT_PC),) * 3
-    box_shape = (res, res, res)
-    box_arg = f"{box_shape!r}::{box_extent!r}"
-    out_dir = tempfile.mkdtemp(prefix=f"edenhofer-interp-{res}-")
-    print(f"[extractDustCube] res={res}: interp2box.py --box {box_arg}")
-    subprocess.run(
-        [sys.executable, INTERP_SCRIPT, FITS_PATH, "-o", out_dir, "-b", box_arg],
-        check=True,
-    )
-    outputs = glob.glob(os.path.join(out_dir, "*.fits"))
-    if len(outputs) != 1:
-        shutil.rmtree(out_dir, ignore_errors=True)
-        sys.exit(f"expected exactly one .fits in {out_dir}, found {outputs}")
-    return outputs[0]
+class DustSampler:
+    """The FITS read once; interp2box's interpolants (log mean, std^2) held for every slab."""
+
+    def __init__(self) -> None:
+        ns = load_interp2box()
+        self.interp = ns["interp_hp2rg"]
+        rec = ns["get_sphere"](FITS_PATH)
+        self.nest = rec.nest
+        self.radii = np.asarray(rec.radii, dtype=np.float64)
+        self.log_mean = np.log(rec.data).astype(np.float32, copy=False)
+        self.var = np.square(rec.data_uncertainty).astype(np.float32, copy=False)
+
+    def median(self, pos: np.ndarray) -> np.ndarray:
+        """Median at (3, n) galactic cartesian pc points; 0 where the map has no shell pair."""
+        r = np.sqrt((pos**2).sum(axis=0))
+        # interp_hp2rg loops over every shell per call; band the points so each call loops ~16.
+        shell = np.searchsorted(self.radii, r, side="right") - 1
+        mean = np.zeros(r.shape)
+        std = np.zeros(r.shape)
+        for i0 in range(0, len(self.radii) - 1, SHELLS_PER_BAND):
+            i1 = min(i0 + SHELLS_PER_BAND, len(self.radii) - 1)
+            idx = np.nonzero((shell >= i0) & (shell < i1))[0]
+            if idx.size == 0:
+                continue
+            p, rr = pos[:, idx], self.radii[i0 : i1 + 1]
+            mean[idx] = np.exp(self.interp(p, rr, self.log_mean[i0 : i1 + 1], self.nest))
+            std[idx] = np.sqrt(self.interp(p, rr, self.var[i0 : i1 + 1], self.nest))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            med = np.where(mean > 0, mean / np.sqrt(1 + (std / mean) ** 2), 0.0)
+        return np.nan_to_num(med, nan=0.0).astype(np.float32)
 
 
-def write_tier(res: int) -> None:
-    fits_path = run_interp2box(res)
-    out_dir = os.path.dirname(fits_path)
-    try:
-        mean_zyx = None
-        std_zyx = None
-        with fits.open(fits_path, "readonly") as hdul:
-            for hdu in hdul:
-                # interp2box.py names HDUs "Mean" / "Std." (mixed case);
-                # it lowercases before comparing itself (get_sphere), so we
-                # mirror that rather than assuming FITS uppercases EXTNAME.
-                name = hdu.name.lower()
-                if name == "mean":
-                    mean_zyx = np.asarray(hdu.data, dtype=np.float32)
-                elif name == "std.":
-                    std_zyx = np.asarray(hdu.data, dtype=np.float32)
-        if mean_zyx is None or std_zyx is None:
-            sys.exit(f"{fits_path}: missing MEAN or STD. HDU (interp2box.py output changed?)")
+def block_mean2(a: np.ndarray) -> np.ndarray:
+    """blockMean2.ts bit for bit: f32 sums in its x, y, z visiting order, then /8."""
+    acc = np.zeros(tuple(n // 2 for n in a.shape), dtype=np.float32)
+    for dx in (0, 1):
+        for dy in (0, 1):
+            for dz in (0, 1):
+                acc += a[dx::2, dy::2, dz::2]
+    acc /= np.float32(8)
+    return acc
 
-        # interp2box.py writes ZYX order ("akin to the Green2019 et al.
-        # map" -- its own comment). packLogTraceVoxels expects C-order
-        # X-slowest (the
-        # export_metadata.txt / MCPM convention); (2,1,0) undoes the
-        # reversal.
-        mean_xyz = np.ascontiguousarray(np.transpose(mean_zyx, (2, 1, 0)))
-        std_xyz = np.ascontiguousarray(np.transpose(std_zyx, (2, 1, 0)))
 
-        # interp2box.py leaves NaN outside the map's 69-1250 pc radial
-        # support -- the inner hole and the corners of this +-1250 pc cube
-        # (reaching ~2165 pc), ~half the voxels. Zero is the correct fill
-        # for an extinction field: no data means no dust.
-        mean_xyz = np.nan_to_num(mean_xyz, nan=0.0)
-        std_xyz = np.nan_to_num(std_xyz, nan=0.0)
-
-        os.makedirs(CACHE_DIR, exist_ok=True)
-        mean_out = os.path.join(CACHE_DIR, f"edenhofer_mean_{res}.npy")
-        std_out = os.path.join(CACHE_DIR, f"edenhofer_std_{res}.npy")
-        np.save(mean_out, mean_xyz)
-        np.save(std_out, std_xyz)
-        print(
-            f"  wrote {mean_out} / {std_out}  shape={mean_xyz.shape}  "
-            f"mean(mean)={mean_xyz.mean():.4g}  mean(std)={std_xyz.mean():.4g}"
-        )
-    finally:
-        shutil.rmtree(out_dir, ignore_errors=True)
+def voxel_of(centres: np.ndarray, lbd: tuple) -> tuple | None:
+    l, b, d = np.radians(lbd[0]), np.radians(lbd[1]), lbd[2]
+    xyz = d * np.array([np.cos(b) * np.cos(l), np.cos(b) * np.sin(l), np.sin(b)])
+    idx = np.rint((xyz - centres[0]) / VOXEL_PC).astype(int)
+    return tuple(int(i) for i in idx) if ((idx >= 0) & (idx < len(centres))).all() else None
 
 
 def main() -> None:
-    ensure_inputs()
-    for res in RESOLUTIONS:
-        write_tier(res)
-    print("done.")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sub-box", type=int, help="dry run: an N^3 Sun-centred box, N a multiple of 48")
+    n = ap.parse_args().sub_box or GRID
+    if n % BRICK:
+        sys.exit(f"--sub-box {n}: not a multiple of {BRICK}")
+    for path in (FITS_PATH, INTERP_SCRIPT):
+        if not os.path.exists(path):
+            sys.exit(f"missing {path}; data/raw/edenhofer/README.md says how to fetch it")
+    stem = STEM if n == GRID else f"{STEM}_sub{n}"
+    centres = (np.arange(n) - (n - 1) / 2) * VOXEL_PC
+
+    started = time.time()
+    sampler = DustSampler()
+    print(f"[extractDustCube] FITS loaded in {time.time() - started:.0f} s")
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    levels = [
+        np.lib.format.open_memmap(
+            os.path.join(CACHE_DIR, f"{stem}_d{2**k}.npy"), mode="w+", dtype="<f4", shape=(n >> k,) * 3
+        )
+        for k in range(4)
+    ]
+    nb = n // BRICK
+    brick_max = np.zeros((nb, nb, nb), dtype=np.float32)
+    peak, below, zero = np.float32(0), 0, 0
+    for x0 in range(0, n, SLAB):
+        pos = np.stack(np.meshgrid(centres[x0 : x0 + SLAB], centres, centres, indexing="ij"))
+        pos = pos.reshape(3, -1)
+        slab = sampler.median(pos).reshape(SLAB, n, n)
+        peak = max(peak, slab.max())
+        below += int((slab < ZERO_BELOW_RAW).sum())
+        zero += int((slab == 0).sum())
+        bx = x0 // BRICK
+        brick_max[bx] = np.maximum(brick_max[bx], slab.reshape(SLAB, nb, BRICK, nb, BRICK).max(axis=(0, 2, 4)))
+        for k, level in enumerate(levels):
+            level[x0 >> k : (x0 + SLAB) >> k] = slab
+            if k < 3:
+                slab = block_mean2(slab)
+        if (x0 // SLAB) % 8 == 0:
+            print(f"  x rows {x0 + SLAB}/{n}  {time.time() - started:.0f} s")
+    for level in levels:
+        level.flush()
+
+    oph = voxel_of(centres, OPHIUCHUS_LBD)
+    rss_gb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**30  # bytes on macOS
+    rows = [
+        ("files", f"{CACHE_DIR}/{stem}_d{{1,2,4,8}}.npy, {n}^3 at d1"),
+        ("peak (nativePeak)", repr(float(peak))),
+        (f"voxels < ZERO_BELOW_RAW ({ZERO_BELOW_RAW:.4g})", f"{below} of {n**3} ({below / n**3:.1%})"),
+        ("voxels exactly 0", f"{zero} ({zero / n**3:.1%})"),
+        (f"all-zero {BRICK}^3 bricks", f"{int((brick_max < ZERO_BELOW_RAW).sum())} of {nb**3}"),
+        (
+            "median at Ophiuchus (l 353, b +17, 140 pc)",
+            "outside the box" if oph is None else f"{levels[0][oph]:.4g} at voxel {oph}",
+        ),
+        ("seconds", f"{time.time() - started:.0f}"),
+        ("peak RSS", f"{rss_gb:.1f} GB"),
+    ]
+    for name, value in rows:
+        print(f"{name:<44} {value}")
 
 
 if __name__ == "__main__":

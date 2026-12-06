@@ -1,7 +1,7 @@
 /**
  * End-to-end smoke test for tools/volumes/buildRhizomeVolume.ts: write a
  * synthetic .npy and its sidecar into a tmpdir, build, decode the .scfd,
- * assert header fields. Local fixture helpers only, rather than a shared one.
+ * assert header fields. Local fixture helpers only.
  */
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';

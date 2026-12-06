@@ -65,12 +65,12 @@ review: yes (data correctness)
 **Rules:**
 - **Grid:** 1248 voxel centres per axis from −1247 to +1247 pc (`interp2box`'s `linspace` takes centres), galactic cartesian, Sun at the centre.
 - **Median:** compute it per voxel from the interpolated mean and std, before any averaging: `mean / sqrt(1 + (std/mean)²)`, and 0 where mean is 0 (grill Q3). NaN becomes 0.
-- **Memory:** load the HEALPix FITS once and reuse `interp2box.py`'s interpolation in-process, one z-slab at a time. Its `get_sphere` re-reads 3 GB per call, so a per-slab subprocess is out. Write `_d1` through a memmap. No step holds more than one slab of mean + std.
+- **Memory:** load the HEALPix FITS once and reuse `interp2box.py`'s interpolation in-process, one x-slab at a time (x is the file's slowest axis). Its `get_sphere` re-reads 3 GB per call, so a per-slab subprocess is out. Write `_d1` through a memmap. No step holds more than one slab of mean + std.
 - Run it with the project venv, as the module header says (`.venv/bin/python`). Keep the header in step with the new behaviour.
 
-- [ ] **Step 1:** Implement. Dry-run on a 96³ sub-box: `--sub-box 96`, a flag that exists only for the check, centred on the Sun. Print the table.
-- [ ] **Step 2:** Check that the sub-box `_d2` equals a TS `blockMean2` of its `_d1`, using a scratch script, not a committed test.
-- [ ] **Step 3:** Commit: `feat(dust): extractor writes the 2 pc log-normal median cube and its block means`.
+- [x] **Step 1:** Implement. Dry-run on a 96³ sub-box: `--sub-box 96`, a flag that exists only for the check, centred on the Sun. Print the table.
+- [x] **Step 2:** Check that the sub-box `_d2` equals a TS `blockMean2` of its `_d1`, using a scratch script, not a committed test.
+- [x] **Step 3:** Commit: `feat(dust): extractor writes the 2 pc log-normal median cube and its block means`.
 
 ### Task 2: The `edenhofer-dust` field row and its bake scripts
 
@@ -105,8 +105,8 @@ export const DUST_ZERO_BELOW_RAW = 0.001 / (2.8 * 48 * 2);   // ZGR23 per pc; ×
   - `build-dust-bricks`: the same pattern, with `buildVolumeBricks.ts`
 - The `id` stays a literal here. The Layer PR points it at the source row's `binBaseName`, as the mcpm row does.
 
-- [ ] **Step 1:** Add the row, the constant and the scripts. `npm run typecheck` and `npx vitest run tests/tools/volumes` pass.
-- [ ] **Step 2:** Commit: `feat(dust): edenhofer-dust pyramid field row and build-dust scripts`.
+- [x] **Step 1:** Add the row, the constant and the scripts. `npm run typecheck` and `npx vitest run tests/tools/volumes` pass.
+- [x] **Step 2:** Commit: `feat(dust): edenhofer-dust pyramid field row and build-dust scripts`.
 
 ### Task 3: Bake and hand over the sync (controller)
 

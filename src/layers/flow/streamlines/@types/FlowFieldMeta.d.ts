@@ -1,23 +1,7 @@
 /**
- * FlowFieldMeta — frame + normalisation stats for a velocity flow field,
- * derived from a decoded `ScalarCube` (SCFD, `value_kind = 1`).
- *
- * This is the metadata half of the `FlowField` GPU handle: everything the
- * renderer needs to place the cube in world space and to normalise particle
- * speed / seeding weight, *without* re-touching the voxel bytes.  It mirrors
- * the cube's geometry fields one-for-one (`n`, `origin`, `voxelSizeMpc`,
- * `frameKind`) plus the value range (`deltaMin`/`deltaMax`, which the SCFD
- * format overloads to mean the overdensity δ range on a velocity field) and
- * the three cross-channel velocity stats the per-channel range can't express.
- *
- * Why a derived meta type rather than passing the whole cube around:  once the
- * voxels are uploaded to the GPU the CPU-side `Uint16Array` is dead weight,
- * and the renderer only ever reads these scalar fields.  Splitting the small
- * self-describing meta off the cube lets the loader drop the voxel buffer for
- * GC while keeping the frame + stats alive on the `FlowField` handle.  The
- * earlier cosmic-flow tool sourced these from a JSON sidecar; the SCFD
- * format folds them into the header, so the loader reads them straight off the
- * decoded cube — no second fetch, no `boxMpcPerH`.
+ * FlowFieldMeta: the frame and normalisation stats of a velocity flow field, derived from a
+ * decoded `ScalarCube` (`value_kind = 1`). Split off the cube so the loader can drop the voxel
+ * buffer after GPU upload and keep only these scalars on the `FlowField` handle.
  */
 
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
