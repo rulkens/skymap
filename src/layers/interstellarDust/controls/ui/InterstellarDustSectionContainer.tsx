@@ -9,25 +9,15 @@ import type { LayerMainSectionProps } from '../../../../@types/engine/layer/Laye
 
 function InterstellarDustSectionContainer({ title }: LayerMainSectionProps): React.ReactElement {
   const dispatch = useAppDispatch();
-  const { enabled, showGlow } = useAppSelector(selectInterstellarDust);
+  const { enabled } = useAppSelector(selectInterstellarDust);
 
   const onEnabledChange = useCallback(
     (value: boolean) => dispatch(writeInterstellarDust({ enabled: value })),
     [dispatch],
   );
-  const onShowGlowChange = useCallback(
-    (value: boolean) => dispatch(writeInterstellarDust({ showGlow: value })),
-    [dispatch],
-  );
 
   return (
-    <InterstellarDustSection
-      title={title}
-      enabled={enabled}
-      onEnabledChange={onEnabledChange}
-      showGlow={showGlow}
-      onShowGlowChange={onShowGlowChange}
-    />
+    <InterstellarDustSection title={title} enabled={enabled} onEnabledChange={onEnabledChange} />
   );
 }
 

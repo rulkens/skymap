@@ -1,25 +1,26 @@
 /**
- * planVolumeAccumulation — the density running mean as a fold over last frame's value: a moving
+ * planVolumeAccumulation — a volume's running mean as a fold over last frame's value: a moving
  * view, a new view or changed inputs restart at sample 1; a still view counts up at weight 1/n
  * until the tier's cap, then stops drawing. `loading` holds only at rest, so continuous motion
  * (auto-rotate) never holds `settled()`. Nothing live votes nothing: a stop with the volume off
- * must not re-render a cap's worth of frames.
+ * must not re-render a cap's worth of frames. The caller's tables set the cap and march steps.
  */
 
-import type { FrameView } from '../../../../@types/engine/frame/FrameView';
-import type { PassState } from '../../../../@types/engine/frame/PassState';
-import type { PlannerResult } from '../../../../@types/engine/frame/PlannerResult';
-import type { VolumeAccumulationPlan } from '../../@types/VolumeAccumulationPlan';
-import { DENSITY_MARCH_STEPS_BY_TIER } from '../data/densityMarchStepsByTier';
-import { DENSITY_SAMPLE_CAP_BY_TIER } from '../data/densitySampleCapByTier';
+import type { Tier } from '../../../packages/shared/src/@types/data/Tier';
+import type { FrameView } from '../../@types/engine/frame/FrameView';
+import type { PassState } from '../../@types/engine/frame/PassState';
+import type { PlannerResult } from '../../@types/engine/frame/PlannerResult';
+import type { VolumeAccumulationPlan } from '../../@types/rendering/VolumeAccumulationPlan';
 
 export function planVolumeAccumulation(
   prev: VolumeAccumulationPlan | undefined,
   view: Pick<FrameView, 'stillFrames'>,
   state: Pick<PassState, 'tier' | 'frameIndex'>,
   inputsKey: string | null,
+  sampleCapByTier: Readonly<Record<Tier, number>>,
+  marchStepsByTier: Readonly<Record<Tier, number>>,
 ): PlannerResult<VolumeAccumulationPlan> {
-  const cap = DENSITY_SAMPLE_CAP_BY_TIER[state.tier];
+  const cap = sampleCapByTier[state.tier];
   const atRest = view.stillFrames > 0;
   const row = (sample: number, restart: boolean, draw: boolean, converging: boolean) => ({
     value: {
@@ -29,7 +30,7 @@ export function planVolumeAccumulation(
       draw,
       inputs: {
         jitterIndex: state.frameIndex,
-        steps: DENSITY_MARCH_STEPS_BY_TIER[state.tier],
+        steps: marchStepsByTier[state.tier],
         weight: 1 / sample,
       },
     },

@@ -1,20 +1,24 @@
 /**
  * InterstellarDustTuningSectionContainer — the dust's DebugPanel knobs and their store boundary in
- * one file, as the Local Bubble's: the board is the shared `DebugTuningSection`. R_V is core's
- * (`settings.extinction.rv`), since the star consumers read it; this section is only its knob.
+ * one file, as the Local Bubble's: the board is the shared `DebugTuningSection`, led by the view
+ * select, with only the selected view's rows. R_V is core's (`settings.extinction.rv`), since the
+ * star consumers read it; this section is only its knob.
  */
 
 import { memo, useCallback, useMemo } from 'react';
+import DebugSelectRow from '../../../../components/DebugPanel/DebugSelectRow';
 import DebugTuningSection from '../../../../components/DebugPanel/DebugTuningSection';
 import { useAppDispatch, useAppSelector } from '../../../../store/hooks';
 import { setExtinctionRv } from '../../../../state/settings/core/extinctionSlice';
 import { selectInterstellarDust } from '../../state/interstellarDust/selectors';
 import {
   writeInterstellarDust,
-  writeInterstellarDustGlow,
+  writeInterstellarDustLook,
 } from '../../state/interstellarDust/slice';
 import { DUST_TUNING_FIELDS } from '../data/dustTuningFields';
+import { DUST_VIEW_OPTIONS } from '../data/dustViewOptions';
 import type { DustTuningKey } from '../@types/DustTuningKey';
+import type { InterstellarDustView } from '../../@types/InterstellarDustView';
 
 function InterstellarDustTuningSectionContainer(): React.ReactElement {
   const dispatch = useAppDispatch();
@@ -28,6 +32,8 @@ function InterstellarDustTuningSectionContainer(): React.ReactElement {
       glowTrim: dust.glow.trim,
       glowDensityScale: dust.glow.densityScale,
       glowExposure: dust.glow.exposure,
+      densityDensityScale: dust.density.densityScale,
+      densityContrast: dust.density.contrast,
       extinctionDensityScale: dust.extinctionDensityScale,
       extinctionScale: dust.extinctionScale,
       rv,
@@ -35,19 +41,34 @@ function InterstellarDustTuningSectionContainer(): React.ReactElement {
     [dust, rv],
   );
 
+  const onViewChange = useCallback(
+    (view: InterstellarDustView) => dispatch(writeInterstellarDust({ view })),
+    [dispatch],
+  );
+
   const onSliderChange = useCallback(
     (key: DustTuningKey, value: number) => {
       switch (key) {
         case 'glowIntensity':
-          return dispatch(writeInterstellarDustGlow({ intensity: value }));
+          return dispatch(writeInterstellarDustLook({ look: 'glow', patch: { intensity: value } }));
         case 'glowContrast':
-          return dispatch(writeInterstellarDustGlow({ contrast: value }));
+          return dispatch(writeInterstellarDustLook({ look: 'glow', patch: { contrast: value } }));
         case 'glowTrim':
-          return dispatch(writeInterstellarDustGlow({ trim: value }));
+          return dispatch(writeInterstellarDustLook({ look: 'glow', patch: { trim: value } }));
         case 'glowDensityScale':
-          return dispatch(writeInterstellarDustGlow({ densityScale: value }));
+          return dispatch(
+            writeInterstellarDustLook({ look: 'glow', patch: { densityScale: value } }),
+          );
         case 'glowExposure':
-          return dispatch(writeInterstellarDustGlow({ exposure: value }));
+          return dispatch(writeInterstellarDustLook({ look: 'glow', patch: { exposure: value } }));
+        case 'densityDensityScale':
+          return dispatch(
+            writeInterstellarDustLook({ look: 'density', patch: { densityScale: value } }),
+          );
+        case 'densityContrast':
+          return dispatch(
+            writeInterstellarDustLook({ look: 'density', patch: { contrast: value } }),
+          );
         case 'extinctionDensityScale':
           return dispatch(writeInterstellarDust({ extinctionDensityScale: value }));
         case 'extinctionScale':
@@ -62,9 +83,18 @@ function InterstellarDustTuningSectionContainer(): React.ReactElement {
   return (
     <DebugTuningSection
       title="Interstellar dust (tuning)"
-      fields={DUST_TUNING_FIELDS}
+      fields={DUST_TUNING_FIELDS[dust.view]}
       values={values}
       onSliderChange={onSliderChange}
+      lead={
+        <DebugSelectRow
+          label="View"
+          value={dust.view}
+          options={DUST_VIEW_OPTIONS}
+          title="Extinction dims and reddens the stars behind the dust; glow and density draw the dust and leave the stars undimmed"
+          onChange={onViewChange}
+        />
+      }
     />
   );
 }

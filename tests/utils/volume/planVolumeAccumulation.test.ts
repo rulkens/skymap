@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import type { Tier } from '../../../../../packages/shared/src/@types/data/Tier';
-import type { VolumeAccumulationPlan } from '../../../../../src/layers/cosmicWebDensity/@types/VolumeAccumulationPlan';
-import { planVolumeAccumulation } from '../../../../../src/layers/cosmicWebDensity/densityCubes/utils/planVolumeAccumulation';
+import type { Tier } from '../../../packages/shared/src/@types/data/Tier';
+import type { VolumeAccumulationPlan } from '../../../src/@types/rendering/VolumeAccumulationPlan';
+import { planVolumeAccumulation } from '../../../src/utils/volume/planVolumeAccumulation';
+import { DENSITY_SAMPLE_CAP_BY_TIER } from '../../../src/layers/cosmicWebDensity/densityCubes/data/densitySampleCapByTier';
+import { DENSITY_MARCH_STEPS_BY_TIER } from '../../../src/layers/cosmicWebDensity/densityCubes/data/densityMarchStepsByTier';
 
 const prevAt = (sample: number, inputsKey: string | null = 'k'): VolumeAccumulationPlan => ({
   inputsKey,
@@ -17,7 +19,15 @@ const plan = (
   inputsKey: string | null = 'k',
   tier: Tier = 'medium',
   frameIndex = 100,
-) => planVolumeAccumulation(prev, { stillFrames }, { tier, frameIndex }, inputsKey);
+) =>
+  planVolumeAccumulation(
+    prev,
+    { stillFrames },
+    { tier, frameIndex },
+    inputsKey,
+    DENSITY_SAMPLE_CAP_BY_TIER,
+    DENSITY_MARCH_STEPS_BY_TIER,
+  );
 
 describe('planVolumeAccumulation', () => {
   it('a moving view restarts and does not vote loading', () => {

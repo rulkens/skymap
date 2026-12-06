@@ -9,7 +9,7 @@ import type { PassState } from '../../../../../src/@types/engine/frame/PassState
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { CosmicWebDensityRuntime } from '../../../../../src/layers/cosmicWebDensity/@types/CosmicWebDensityRuntime';
-import type { VolumeAccumulationPlan } from '../../../../../src/layers/cosmicWebDensity/@types/VolumeAccumulationPlan';
+import type { VolumeAccumulationPlan } from '../../../../../src/@types/rendering/VolumeAccumulationPlan';
 
 const draw = vi.fn();
 const RUNTIME = {

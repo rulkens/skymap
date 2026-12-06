@@ -196,10 +196,11 @@ export type DustVolumeSourceEntry = SourceEntryBase & VolumeFieldDefaults & {
 };
 export type InterstellarDustSettings = {
   readonly enabled: boolean;              // the one show key (layerSwitchRows needs exactly one)
-  readonly showGlow: boolean;
+  readonly view: 'extinction' | 'glow' | 'density'; // only extinction marches and dims the stars
   readonly extinctionScale: number;       // render-target scale, default 2
   readonly extinctionDensityScale: number;
   readonly glow: VolumeFieldSettings;
+  readonly density: VolumeFieldSettings;  // the glow's mapping through the cosmic web's palette
 };
 ```
 
@@ -251,7 +252,8 @@ review: no (an existing renderer and panel rows)
   - `src/layers/interstellarDust/glow/{render,passes}/`: a second `createVolumeFieldRenderer`, the `dust-glow` target at half resolution, and an additive upsample
   - the "dust" row in `packages/shared/src/data/volume/scalarFieldPalettes.ts` and the `ScalarFieldPaletteId` union (warm grey to amber)
   - `src/layers/interstellarDust/controls/ui/`: the two panel sections (one module, as galaxyCatalog's `controls/`)
-- **SettingsPanel:** "Interstellar dust", with the Layer switch and "Show glow".
+- **SettingsPanel:** "Interstellar dust", with the Layer switch.
+- **DebugPanel view select:** extinction (the default, the only view that dims), glow or density; each view shows only its own sliders.
 - **DebugPanel:**
   - the glow tuning row (density scale, intensity, contrast, trim, exposure);
   - the extinction density scale;

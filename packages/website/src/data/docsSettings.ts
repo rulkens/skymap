@@ -510,15 +510,6 @@ export const DOCS_SETTINGS: readonly DocsSettingGroup[] = [
         state: 'interstellarDust.enabled',
         firstValue: false,
       },
-      {
-        name: 'Show glow',
-        control: 'switch',
-        does: 'Draws the dust as a warm glow, so its clouds show against the dark sky. It shows only while Interstellar dust is on.',
-        values: SWITCH,
-        first: OFF,
-        state: 'interstellarDust.showGlow',
-        firstValue: false,
-      },
     ],
   },
   {

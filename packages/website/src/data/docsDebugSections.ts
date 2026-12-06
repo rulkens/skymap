@@ -71,7 +71,7 @@ export const DOCS_DEBUG_SECTIONS: readonly DocsDebugSection[] = [
   {
     heading: 'Interstellar dust (tuning)',
     shows:
-      'The glow’s intensity, contrast, trim, density and exposure; how strongly the dust dims, and the size of the texture that holds it; and R_V, the reddening law.',
+      'What the dust shows: the stars it dims and reddens, or the dust itself as a warm glow or in the cosmic web’s density colours. Each view has its own sliders: for extinction, how strongly the dust dims, the size of the texture that holds it, and R_V, the reddening law; for the glow, its intensity, contrast, trim, density and exposure; for density, its density and contrast.',
     file: 'src/layers/interstellarDust/controls/ui/InterstellarDustTuningSectionContainer.tsx',
   },
   {

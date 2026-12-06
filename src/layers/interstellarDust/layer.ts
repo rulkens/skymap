@@ -1,7 +1,8 @@
 /**
  * The interstellarDust Layer: the Edenhofer 2024 dust map. It loads the pyramid, streams its detail
- * region, marches the `extinction` row the star consumers sample, and draws the optional glow view
- * into the half-res `dust-glow` row. One SettingsPanel section and one DebugPanel section.
+ * region, and in its extinction view marches the `extinction` row the star consumers sample; its glow
+ * and density views accumulate in the retained half-res `dust-glow` row instead, and nothing dims.
+ * One SettingsPanel section and one DebugPanel section.
  */
 
 import { defineLayer } from '../../services/engine/layer/defineLayer';
@@ -10,6 +11,7 @@ import { interstellarDustVisibility } from './visibility';
 import { INTERSTELLAR_DUST_SOURCE_ROWS } from './sources/interstellarDustSourceRows';
 import { create } from './create';
 import { destroy } from './destroy';
+import { interstellarDustGlowAccumulationPlanner } from './frame';
 import { interstellarDustRegionPlanner } from './volume/plan/interstellarDustRegionPlanner';
 import { interstellarDustAssetRows } from './volume/load/interstellarDustAssetRows';
 import { interstellarDustExtinctionPass } from './extinction/passes/interstellarDustExtinctionPass';
@@ -35,9 +37,11 @@ export const interstellarDustLayer = defineLayer({
       scale: (s) => s.settings.interstellarDust.extinctionScale,
       // Code 0 is τ = 0: a texel no ray reaches dims nothing.
       clearValue: { r: 0, g: 0, b: 0, a: 0 },
-      // Held while the pyramid is: its slot loads only while the Layer is on and the camera near
-      // its band, and the march draws only while it is committed.
-      allocateWhen: (s) => s.slotsByKey.get(EDENHOFER_DUST_ENTRY.id)?.committed() != null,
+      // Held in the extinction view while the pyramid is: its slot loads only while the Layer is on
+      // and the camera near its band, and the march draws only while it is committed.
+      allocateWhen: (s) =>
+        s.settings.interstellarDust.view === 'extinction' &&
+        s.slotsByKey.get(EDENHOFER_DUST_ENTRY.id)?.committed() != null,
     },
     {
       id: 'dust-glow',
@@ -45,19 +49,21 @@ export const interstellarDustLayer = defineLayer({
       depth: null,
       scale: DUST_GLOW_TARGET_SCALE,
       clearValue: { r: 0, g: 0, b: 0, a: 0 },
-      // The extinction row's condition plus the glow switch. The pyramid stays committed through
-      // the fade-out as the camera leaves the band; the Layer switch releases it at once.
-      allocateWhen: (s) =>
-        s.settings.interstellarDust.showGlow &&
-        s.slotsByKey.get(EDENHOFER_DUST_ENTRY.id)?.committed() != null,
+      // The running mean lives in the target across frames, one texture per view. A retained row
+      // takes no `allocateWhen`, so it is held in the extinction view too.
+      retained: true,
     },
   ],
   create,
   destroy,
-  planners: (runtime) => [interstellarDustRegionPlanner(runtime)],
+  planners: (runtime) => [
+    interstellarDustRegionPlanner(runtime),
+    interstellarDustGlowAccumulationPlanner(runtime),
+  ],
+  // A typed handle onto the accumulation planner's result above (the store keys by planner name).
   passes: (runtime) => [
     interstellarDustExtinctionPass(runtime),
-    interstellarDustGlowPass(runtime),
+    interstellarDustGlowPass(runtime, interstellarDustGlowAccumulationPlanner(runtime)),
     interstellarDustGlowUpsamplePass(runtime),
   ],
   assets: interstellarDustAssetRows,

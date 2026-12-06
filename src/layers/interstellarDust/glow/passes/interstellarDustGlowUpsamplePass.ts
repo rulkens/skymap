@@ -1,4 +1,5 @@
-/** interstellarDustGlowUpsamplePass — adds the half-res `dust-glow` row into HDR, on the march's gate. */
+/** interstellarDustGlowUpsamplePass — adds the half-res `dust-glow` row into HDR. Gates on the plain
+ *  liveness, never the plan's `draw`: the retained row holds the converged mean while the march rests. */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { InterstellarDustRuntime } from '../../@types/InterstellarDustRuntime';

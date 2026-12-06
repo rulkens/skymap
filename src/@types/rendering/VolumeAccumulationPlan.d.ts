@@ -1,5 +1,5 @@
-/** One view's progressive density sample this frame, folded by `planVolumeAccumulation`. */
-import type { VolumeFieldDrawInputs } from '../../../@types/rendering/VolumeFieldDrawInputs';
+/** One view's progressive volume sample this frame, folded by `planVolumeAccumulation`. */
+import type { VolumeFieldDrawInputs } from './VolumeFieldDrawInputs';
 
 export type VolumeAccumulationPlan = {
   /** Every input outside the view the mean depends on; `null` when no field is live. */
