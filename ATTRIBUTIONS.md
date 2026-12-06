@@ -935,9 +935,11 @@ unclear, and no entry here reads them as a licence.
   doi:10.5281/zenodo.8187943).
 - **Upstream:** <https://zenodo.org/records/10658339>
 - **Enters skymap:** downloaded as `data/raw/edenhofer/README.md` describes →
-  `tools/volumes/extractDustCube.py` → `.npy` cubes in `data/raw/edenhofer/cache/`
-  (nothing ships from them yet).
-- **Modified:** Yes. Resampled to a box at three sizes.
+  `tools/volumes/extractDustCube.py` → `edenhofer_median_d{1,2,4,8}.npy` in
+  `data/raw/edenhofer/cache/` → `npm run build-dust` / `build-dust-bricks` →
+  the `edenhofer-dust` files in `public/data/volume-pyramid/v2/`.
+- **Modified:** Yes. Resampled to a 2 pc box ±1248 pc around the Sun, reduced to
+  the log-normal median per voxel, block-averaged and log-encoded.
 - **Checked:** 2026-10-07: <https://zenodo.org/api/records/10658339>,
   <https://api.datacite.org/dois/10.5281/zenodo.8187943>
 

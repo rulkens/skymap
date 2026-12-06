@@ -48,6 +48,8 @@
     "build-2mrs": "tsx tools/volumes/buildVolumePyramid.ts mcpm-2mrs && npm run build-data-manifest",
     "build-mcpm-bricks": "tsx tools/volumes/buildVolumeBricks.ts mcpm && npm run build-data-manifest",
     "build-2mrs-bricks": "tsx tools/volumes/buildVolumeBricks.ts mcpm-2mrs && npm run build-data-manifest",
+    "build-dust": "tsx tools/volumes/buildVolumePyramid.ts edenhofer-dust && npm run build-data-manifest",
+    "build-dust-bricks": "tsx tools/volumes/buildVolumeBricks.ts edenhofer-dust && npm run build-data-manifest",
     "import-mesh": "\"${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}\" --background --factory-startup --python tools/meshes/prebake/importMesh.py --",
     "prebake-mesh": "tsx tools/meshes/prebakeMesh.ts",
     "build-sampled-tracks": "sh -c 'tsx tools/bodies/buildSampledTracks.ts \"$@\" && npm run build-data-manifest' --",

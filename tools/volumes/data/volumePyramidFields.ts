@@ -2,6 +2,7 @@ import type { VolumePyramidFieldRow } from '../../@types/volumes/VolumePyramidFi
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import { MCPM_ENTRY } from '../../../src/layers/cosmicWebDensity/sources/mcpm';
 import { MCPM_2MRS_ENTRY } from '../../../src/layers/cosmicWebDensity/sources/mcpm-2mrs';
+import { DUST_ZERO_BELOW_RAW } from './dustZeroBelowRaw';
 
 // MCPM grid constants from its export_metadata.txt (resolution, size, centre).
 const MCPM_GRID: Vec3 = [712, 1200, 728];
@@ -41,5 +42,18 @@ export const VOLUME_PYRAMID_FIELDS: Readonly<Record<string, VolumePyramidFieldRo
     dataBox: { originVox: [0, 0, 0], dims: TWOMRS_GRID },
     // Codes below a fifth of the log scale: near-empty voxels that cost size without showing.
     zeroBelowRaw: Math.expm1(0.2 * Math.log1p(4080)),
+  },
+  // extractDustCube.py's grid: 1248 voxel centres at -1247..+1247 pc, so the box edge is ±1248.
+  'edenhofer-dust': {
+    id: 'edenhofer-dust',
+    npy: { dir: 'edenhofer.cache-dir', stem: 'edenhofer_median' },
+    nativePeak: 0.20548726618289948,
+    gridDims: [1248, 1248, 1248],
+    unit: 'pc',
+    voxelSize: 2,
+    origin: [-1248, -1248, -1248],
+    frame: 'galactic',
+    dataBox: { originVox: [0, 0, 0], dims: [1248, 1248, 1248] },
+    zeroBelowRaw: DUST_ZERO_BELOW_RAW,
   },
 };

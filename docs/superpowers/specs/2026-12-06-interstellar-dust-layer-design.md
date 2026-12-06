@@ -119,9 +119,9 @@ export const VOLUME_UNIT_TO_MPC: Readonly<Record<VolumeUnit, number>>;
 ```
 
 - **Box:** ±1248 pc, centred on the Sun. The map reaches 1250 pc, so the crop loses 2 pc at each face.
-- **Statistic:** the log-normal median from mean and std, per voxel, before any averaging (grill Q3; `tools/utils/volume/logNormalMedian.ts` exists).
+- **Statistic:** the log-normal median from mean and std, per voxel, before any averaging (grill Q3), computed in the extractor.
 - **Levels:** `_d1` (1248³ f32, 7.8 GB) plus block means `_d2/_d4/_d8`. Mean first, log second, as for MCPM.
-- **Extractor:** `extractDustCube.py` calls `interp2box.py` per z-slab, so no step holds more than one slab of mean+std, and writes the four `.npy` files with a closing table (peak, occupancy).
+- **Extractor:** `extractDustCube.py` runs `interp2box.py`'s interpolation in-process per 8-row x-slab (x is the file's slowest axis, so a slab is one contiguous write), so no step holds more than one slab of mean+std, and writes the four `.npy` files with a closing table (peak, occupancy).
 - **`zeroBelowRaw`:** the threshold under which a voxel adds less than 0.001 mag of A_V across a whole brick. Dust lives mostly within |z| < 300 pc, so most bricks are expected empty. The table reports the real count.
 - **Bake:** `npm run build-dust` (pyramid) and `build-dust-bricks` (L0), both through the existing `buildVolumePyramid`/`buildVolumeBricks`.
 
@@ -153,9 +153,9 @@ state/  ui/  @types/
 // src/data/rendering/extinctionTarget.ts
 export const EXTINCTION_TARGET_ID = 'extinction';
 // src/data/rendering/extinctionSlices.ts — fixed, view-independent edges
-export const EXTINCTION_SLICE_COUNT = 16;
-export const EXTINCTION_NEAR_PC = 1;
-export const EXTINCTION_FAR_PC = 25_000;          // past the box exit τ is constant, so the last slice clamps right
+export const EXTINCTION_SLICE_EDGES_PC: readonly number[];  // 14 geometric edges, 1 pc .. 12 500 pc; past the box exit τ is constant
+export const EXTINCTION_TAU_MAX_SLICE = 12;                  // 8-bit log1p scale
+export const EXTINCTION_TAU_MAX_COLUMN = 30;                 // 16-bit full column, the fold's input
 // src/data/rendering/extinctionBuildRv.ts — the R_V the star bake dereddens with
 export const EXTINCTION_BUILD_RV = 3.1;
 // src/utils/rendering/extinctionKRgb.ts — CCM89 A_λ/A_V per channel, k_V = 1
@@ -164,17 +164,19 @@ export function extinctionKRgb(rv: number): Vec3;
 
 ```wgsl
 // src/services/gpu/shaders/lib/extinction.wesl
-fn extinctionT(uv: vec2f, eyeDistPc: f32, kRgb: vec3f) -> vec3f   // exp(-τ_V(d) · kRgb)
+fn extinctionTauAt(texel: vec4u, eyeDistPc: f32) -> f32
+fn extinctionTauColumn(texel: vec4u) -> f32
+fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f   // exp(-τ · kRgb)
 ```
 
-- **Texture:** `rgba16float` 2d-array, 4 layers; each texel holds τ_V at 4 slice edges, 16 in all. Edges are geometric from 1 pc to 25 kpc (ratio ≈ 1.96: 1, 2, 3.8, 7.5, 15, 29, 56, 110, 215, 420, 830, 1600, 3200, 6300, 12500, 25000 pc).
+- **Texture (ask SXKY):** one `rgba32uint` 2d texture. It holds 14 slices of τ_V at 8-bit log scale, at geometric edges from 1 pc to 12.5 kpc, plus the full column at 16 bits, which the fold reads. One colour attachment, so no executor change. The encode is dithered with the march jitter, so 8-bit steps show as noise, not bands.
 - **Why fixed edges:** consumers need no slice uniform; the edges are WGSL constants generated from the TS constants and pinned by a parity test.
 - **Stored value:** cumulative optical depth τ_V, not transmittance. It's monotone in distance, so linear interpolation between edges is sound. Past the last edge it clamps to the full column.
 - **R_V is tunable at runtime (R11, grill Q5).** It's a core setting, `settings.extinction.rv`, defaulting to `EXTINCTION_BUILD_RV`. It's core, not dust-Layer, because star consumers read it and Layers don't read each other's slices. Each consumer packs `extinctionKRgb(rv)` into its own uniform per frame, so the law has one TS home and WGSL only multiplies. The DebugPanel knob sits in the dust Layer's debug section and writes the core setting.
 - **The R_V trade:** with τ_V defined as A_V (`k_V = 1`), changing R_V shifts the reddening hue, not the grey dimming. The view from Earth matches the catalog exactly only at the build value; the knob explores the law away from it. The bake records its R_V in the data manifest.
 - **Who declares the row:** the dust Layer declares it in its `targets`, `allocateWhen` the Layer is shown, at `scale: settings.interstellarDust.extinctionScale` (default 2). Core owns only the id, the layout constants and the WGSL.
 - **When the dust is off:** `sampledColour(EXTINCTION_TARGET_ID)` returns `null`, so consumers bind a core 1×1×4 placeholder with τ = 0. Consumer code doesn't branch.
-- **Size:** 960×540×4×8 B ≈ 16.6 MB at 1080p, scale 2.
+- **Size:** 960×540×16 B ≈ 8.3 MB at 1080p, scale 2. No hardware filtering: stars `textureLoad` their texel, and the fold does a 4-tap bilinear read by hand.
 
 ### The extinction march
 
@@ -226,14 +228,14 @@ From grill Q8, unchanged in intent. They live in `interstellarDust/visibility.ts
 
 - **Outer:** full while the camera is within 8 kpc of the Sun, gone by 25 kpc. It matches Gaia's crossfade, so the measured stars and their measured dust arrive together.
 - **Inner:** full above 1 pc, gone below 0.1 pc. At planetary zoom nothing marches. The extinction row isn't allocated, so stars get the τ = 0 placeholder, which is right at that scale.
-- All four edges are tunable in the DebugPanel.
+- The edges are static data, like every other Layer's (ask SXKY).
 
 ## UI
 
 Q7's split:
 
 - **SettingsPanel:** an "Interstellar dust" section with two checkboxes, the Layer on/off and "Show glow".
-- **DebugPanel:** the glow tuning row (density scale, intensity, contrast, trim, exposure; the palette is fixed), the extinction density scale, `extinctionScale`, march steps and the four band edges.
+- **DebugPanel:** the glow tuning row (density scale, intensity, contrast, trim, exposure; the palette is fixed), the extinction density scale, `extinctionScale`, march steps and R_V.
 
 Copy goes through the `copy` skill.
 
