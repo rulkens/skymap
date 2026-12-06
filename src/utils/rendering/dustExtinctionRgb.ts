@@ -4,10 +4,9 @@
  * (612/549/465 nm => x = 1/lambda = 1.634/1.821/2.151 um^-1) rather than at
  * runtime: x is fixed by the display's own primaries, so the 7th-order
  * a(x)/b(x) polynomials have exactly one useful answer per channel — baking
- * that answer in trades three polynomial evaluations for two lookups.
- *
- * R_V's physical meaning (grain size / sightline) is documented on
- * `GalaxyDustParams.rV`, not restated here.
+ * that answer in trades three polynomial evaluations for two lookups. The
+ * one law for every dust consumer (the Milky Way field, the Edenhofer stars).
+ * R_V = A_V / E(B-V): diffuse ISM ~3.1, dense clouds up to ~5.5 (greyer).
  */
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 

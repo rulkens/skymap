@@ -1,15 +1,18 @@
 /**
  * InterstellarDustTuningSectionContainer — the dust's DebugPanel knobs and their store boundary in
  * one file, as the Local Bubble's: the board is the shared `DebugTuningSection`, led by the view
- * select (the SettingsPanel's twin), with only the selected view's rows. R_V is core's (`settings.extinction.rv`), since the
- * star consumers read it; this section is only its knob.
+ * select (the SettingsPanel's twin), with only the selected view's rows. The reddening law is core's (`settings.extinction`), since
+ * the star consumers read it; this section is only its knobs.
  */
 
 import { memo, useCallback, useMemo } from 'react';
 import DebugSelectRow from '../../../../components/DebugPanel/DebugSelectRow';
 import DebugTuningSection from '../../../../components/DebugPanel/DebugTuningSection';
 import { useAppDispatch, useAppSelector } from '../../../../store/hooks';
-import { setExtinctionRv } from '../../../../state/settings/core/extinctionSlice';
+import {
+  setExtinctionRedness,
+  setExtinctionRv,
+} from '../../../../state/settings/core/extinctionSlice';
 import { selectInterstellarDust } from '../../state/interstellarDust/selectors';
 import {
   writeInterstellarDust,
@@ -24,7 +27,7 @@ import type { InterstellarDustView } from '../../@types/InterstellarDustView';
 function InterstellarDustTuningSectionContainer(): React.ReactElement {
   const dispatch = useAppDispatch();
   const dust = useAppSelector(selectInterstellarDust);
-  const rv = useAppSelector((state) => state.settings.extinction.rv);
+  const extinction = useAppSelector((state) => state.settings.extinction);
 
   const values = useMemo(
     (): Record<DustTuningKey, number> => ({
@@ -36,9 +39,10 @@ function InterstellarDustTuningSectionContainer(): React.ReactElement {
       densityContrast: dust.density.contrast,
       extinctionDensityScale: dust.extinctionDensityScale,
       extinctionScale: dust.extinctionScale,
-      rv,
+      rv: extinction.rv,
+      redness: extinction.redness,
     }),
-    [dust, rv],
+    [dust, extinction],
   );
 
   const onViewChange = useCallback(
@@ -73,6 +77,8 @@ function InterstellarDustTuningSectionContainer(): React.ReactElement {
           return dispatch(writeInterstellarDust({ extinctionScale: value }));
         case 'rv':
           return dispatch(setExtinctionRv(value));
+        case 'redness':
+          return dispatch(setExtinctionRedness(value));
       }
     },
     [dispatch],

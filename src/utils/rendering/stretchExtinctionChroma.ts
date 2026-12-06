@@ -1,7 +1,8 @@
 /**
  * stretchExtinctionChroma — `rgb' = g + redness * (rgb - g)` about the GREEN
- * channel (untouched, the identity anchor). See `GalaxyDustParams.redness`
- * for the physical rationale.
+ * channel (untouched, the identity anchor). A look knob, not a grain property:
+ * CCM89 ties colour to dimming through R_V alone, so this widens (>1) or greys
+ * (<1) the blue/red spread without changing V-band dimming; 1 is physical.
  */
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 
