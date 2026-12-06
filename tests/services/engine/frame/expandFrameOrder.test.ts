@@ -6,6 +6,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { Mat4 } from 'wgpu-matrix';
 
+import { EXTINCTION_TARGET_ID } from '../../../../src/data/rendering/extinctionTarget';
 import { expandFrameOrder } from '../../../../src/services/engine/frame/expandFrameOrder';
 import { FRAME_ORDER } from '../../../../src/services/engine/frame/frameOrder';
 import { CONTENT_PASSES } from '../../../../src/services/engine/frame/passes';
@@ -25,6 +26,10 @@ const TONE: ToneMap = { exposure: 1.5, curve: 4, hdrKnee: 0, hdrHeadroom: 0, fil
 
 function namesOf(step: FrameStep | undefined): readonly string[] {
   return step !== undefined && step.kind === 'render' ? step.passes.map((p) => p.name) : [];
+}
+
+function samplesOf(step: FrameStep | undefined): readonly string[] | undefined {
+  return step !== undefined && step.kind === 'render' ? step.samples : undefined;
 }
 
 function slotOf(step: FrameStep | undefined): string | undefined {
@@ -118,6 +123,36 @@ describe('expandFrameOrder', () => {
     // The merged step bills the bare group key, as today: the roster line
     // authors no slot, and the merge keeps the first line's.
     expect(slotOf(merged)).toBeUndefined();
+    expect(samplesOf(merged)).toEqual([EXTINCTION_TARGET_ID]);
+    const postLensing = FRAME_ORDER.find((s) => s.kind === 'render' && s.slot === 'POST_LENSING');
+    expect(postLensing?.kind === 'render' && postLensing.samples).toBeUndefined();
+  });
+
+  it.each([
+    ['sampler first', [EXTINCTION_TARGET_ID], undefined],
+    ['sampler second', undefined, [EXTINCTION_TARGET_ID]],
+  ])('folds a step that samples into one that does not (%s)', (_, aSamples, bSamples) => {
+    const line = (pass: string, samples: readonly string[] | undefined): FrameStepSpec => ({
+      kind: 'render',
+      target: 'hdr',
+      slab: NEAR0,
+      passes: [pass],
+      ...(samples === undefined ? {} : { samples }),
+    });
+    const steps = expandFrameOrder(
+      [line('a', aSamples), line('b', bSamples)],
+      [fakePass('a'), fakePass('b')],
+      {
+        tone: TONE,
+        bloomEnabled: false,
+        foregroundChain: [],
+        captureFaces: new Map(),
+        bodyRowSlabs: { lens: [], insideAtmosphere: [] },
+      },
+    );
+    expect(steps).toHaveLength(1);
+    expect(namesOf(steps[0])).toEqual(['a', 'b']);
+    expect(samplesOf(steps[0])).toEqual([EXTINCTION_TARGET_ID]);
   });
 
   it('carries each hdr·NEAR0 line’s authored slot through expansion', () => {

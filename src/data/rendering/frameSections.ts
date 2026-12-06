@@ -237,7 +237,7 @@ export const SCENE: FrameSection = {
     { kind: 'render', target: 'hdr', slab: 'lens', passes: ['black-hole-lensing'] },
     // Draws unwarped ON TOP of the lens: sub-pixel bodies as additive points and the
     // black holes' far-field markers. With no lens row this merges back into the roster
-    // above (`expandFrameOrder`'s merge rule), which needs the roster's `samples` here too.
+    // above (`expandFrameOrder`'s merge rule).
     {
       kind: 'render',
       target: 'hdr',
@@ -249,7 +249,6 @@ export const SCENE: FrameSection = {
         'probe-sphere-glints',
         'black-hole-marker',
       ],
-      samples: [EXTINCTION_TARGET_ID],
       slot: 'POST_LENSING',
     },
     // Near-field foreground bodies into their own depth-bearing target, expanded over
