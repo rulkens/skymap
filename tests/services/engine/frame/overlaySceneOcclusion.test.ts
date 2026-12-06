@@ -25,6 +25,12 @@ function makeCtx(rendered: readonly string[]) {
   return { ctx, viewOf };
 }
 
+/** A step that declares `samples: ['dome-occlusion']`, holding `mask` for it. */
+function maskStep(mask: GPUTextureView | null): SlabView {
+  const sampledColour = (row: string) => (row === 'dome-occlusion' ? mask : undefined);
+  return { sampledColour } as unknown as SlabView;
+}
+
 describe('overlaySceneOcclusion', () => {
   it('a step that samples depth gets the sampled-depth joint once foreground:0 is drawn', () => {
     const view = { sampledDepth: { view: {}, row: null } } as unknown as SlabView;
@@ -39,14 +45,14 @@ describe('overlaySceneOcclusion', () => {
 
   it('a step that samples a mask gets the mask, and never reads foreground:0', () => {
     const { ctx, viewOf } = makeCtx(['foreground:0']);
-    const view = { sampledMask: { view: MASK_VIEW } } as unknown as SlabView;
+    const view = maskStep(MASK_VIEW);
     expect(overlaySceneOcclusion(ctx, view)).toEqual({ kind: 'mask', maskView: MASK_VIEW });
     expect(viewOf).not.toHaveBeenCalled();
   });
 
   it('a mask step whose mask was not written this frame gets nothing, not foreground:0', () => {
     const { ctx, viewOf } = makeCtx(['foreground:0']);
-    const view = { sampledMask: { view: null } } as unknown as SlabView;
+    const view = maskStep(null);
     expect(overlaySceneOcclusion(ctx, view)).toBeUndefined();
     expect(viewOf).not.toHaveBeenCalled();
   });

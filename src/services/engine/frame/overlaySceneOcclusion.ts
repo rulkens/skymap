@@ -16,8 +16,8 @@ export function overlaySceneOcclusion(
   ctx: FrameView,
   view: SlabView,
 ): OverlaySceneOcclusion | undefined {
-  if (view.sampledMask !== undefined) {
-    const maskView = view.sampledMask.view;
+  const maskView = view.sampledColour?.('dome-occlusion');
+  if (maskView !== undefined) {
     return maskView === null ? undefined : { kind: 'mask', maskView };
   }
   if (!ctx.snapshot.renderedTargets.has('foreground:0')) return undefined;

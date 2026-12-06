@@ -18,7 +18,6 @@
 
 import type { PickWindow } from './PickWindow';
 import type { SampledDepth } from './SampledDepth';
-import type { SampledMask } from './SampledMask';
 import type { Slab } from './Slab';
 import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
@@ -36,6 +35,9 @@ export type SlabView = {
   readonly window: PickWindow;
   /** Present only on a `{ sample }` step. */
   readonly sampledDepth?: SampledDepth;
-  /** Present only on a `mask: { sample }` step. */
-  readonly sampledMask?: SampledMask;
+  /**
+   * Present only on a `samples` step. A declared row's colour view; `null` unless an
+   * earlier step of THIS view wrote it this frame, `undefined` for an undeclared row.
+   */
+  readonly sampledColour?: (row: string) => GPUTextureView | null | undefined;
 };

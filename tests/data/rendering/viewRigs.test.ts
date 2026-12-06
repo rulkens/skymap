@@ -60,7 +60,7 @@ describe('VIEW_RIGS.dome', () => {
     const lines = labelLines(VIEW_RIGS.dome);
     expect(lines).toHaveLength(2);
     for (const line of lines) {
-      expect(line.mask).toEqual({ sample: 'dome-occlusion' });
+      expect(line.samples).toEqual(['dome-occlusion']);
       expect(line.depth).toBeUndefined();
     }
   });

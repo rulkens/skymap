@@ -97,7 +97,7 @@ import { captureFaceAttachment } from './captureFaceAttachment';
 import { layerViewFor } from './layerViewFor';
 import { runBloom } from './runBloom';
 import { sampledDepthFor } from './sampledDepthFor';
-import { sampledMaskFor } from './sampledMaskFor';
+import { sampledColourFor } from './sampledColourFor';
 import { restartRequested } from './restartRequested';
 import { depthClearValueFor } from '../../../utils/gpu/depthClearValueFor';
 import { clearValueOf } from '../../../utils/gpu/clearValueOf';
@@ -279,16 +279,13 @@ export function executeFrame(args: ExecuteFrameArgs): void {
                 ),
               }
             : slab;
+        // `touched` is this view's written set: `renderFrame` batches a view into one call.
         const view: SlabView =
-          step.mask === undefined
+          step.samples === undefined
             ? sampled
             : {
                 ...sampled,
-                sampledMask: sampledMaskFor(
-                  step.mask.sample,
-                  frameRendered,
-                  ctx.snapshot.renderTargets,
-                ),
+                sampledColour: sampledColourFor(step.samples, touched, ctx.snapshot.renderTargets),
               };
         const group = step.passes.filter(
           (l) => l.enabled(state, stepCtx, view) && disabledPasses[l.name] !== true,

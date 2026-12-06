@@ -726,27 +726,57 @@ describe('executeFrame', () => {
     expect(depthOpOf(env, after)).toBe('clear');
   });
 
-  it('hands a mask-sampling step the mask only once a step has written it this frame', () => {
-    const writer = makeContentPass({ name: 'writer' });
-    const reader = makeContentPass({ name: 'reader' });
-    const read = (slab: number): FrameStep => ({
+  describe('sampledColour', () => {
+    const writer = () => makeContentPass({ name: 'writer' });
+    const read = (
+      reader: ContentPass,
+      slab: number,
+      samples = ['cosmic-web-density'],
+    ): FrameStep => ({
       kind: 'render',
       target: 'swap',
       slab,
-      mask: { sample: 'cosmic-web-density' },
+      samples,
       passes: [reader],
     });
-    const program: FrameStep[] = [
-      read(COSMO),
-      { kind: 'render', target: 'cosmic-web-density', slab: COSMO, passes: [writer] },
-      read(NEAR0),
-    ];
-    const { args } = makeArgs({ program });
-    executeFrame(args);
-    const maskOf = (call: number) => (reader.draw.mock.calls[call]![1] as SlabView).sampledMask;
-    // Before the write the row holds last frame's content: no view, so no stale read.
-    expect(maskOf(0)).toEqual({ view: null });
-    expect(maskOf(1)).toEqual({ view: DENSITY_VIEW });
+    const write = (pass: ContentPass): FrameStep => ({
+      kind: 'render',
+      target: 'cosmic-web-density',
+      slab: COSMO,
+      passes: [pass],
+    });
+    const colourOf = (reader: SpyPass, call: number, row = 'cosmic-web-density') =>
+      (reader.draw.mock.calls[call]![1] as SlabView).sampledColour?.(row);
+
+    it('hands a declared row only once an earlier step has written it', () => {
+      const reader = makeContentPass({ name: 'reader' });
+      const { args } = makeArgs({
+        program: [read(reader, COSMO), write(writer()), read(reader, NEAR0)],
+      });
+      executeFrame(args);
+      // Before the write the row holds last frame's content: no view, so no stale read.
+      expect(colourOf(reader, 0)).toBeNull();
+      expect(colourOf(reader, 1)).toBe(DENSITY_VIEW);
+    });
+
+    it('returns null for a row written only in an earlier view', () => {
+      const reader = makeContentPass({ name: 'reader' });
+      const a = makeArgs({ program: [write(writer())] }).args;
+      executeFrame(a);
+      const b = makeArgs({ program: [read(reader, COSMO), write(writer()), read(reader, NEAR0)] });
+      executeFrame({ ...b.args, renderedTargets: a.renderedTargets });
+      expect(colourOf(reader, 0)).toBeNull();
+      expect(colourOf(reader, 1)).toBe(DENSITY_VIEW);
+    });
+
+    it('returns nothing for an undeclared row', () => {
+      const reader = makeContentPass({ name: 'reader' });
+      const { args } = makeArgs({
+        program: [write(writer()), read(reader, COSMO, ['hdr'])],
+      });
+      executeFrame(args);
+      expect(colourOf(reader, 0)).toBeUndefined();
+    });
   });
 
   it('hands a sampling step the far placeholder and row null when nothing cleared its source', () => {
