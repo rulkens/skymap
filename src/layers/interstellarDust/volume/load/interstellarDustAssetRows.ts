@@ -1,7 +1,7 @@
 /**
  * The Layer's asset rows: the dust pyramid, loaded while the Layer is on and the camera inside its
- * band, released past either edge, and the march's jitter mask under the same demand. The pyramid
- * gates the Layer's fade, so nothing fades in before it.
+ * band, released past its outer edge, and the march's jitter mask under the same demand. The
+ * pyramid gates the Layer's fade, so nothing fades in before it.
  */
 
 import type { AssetWiringRow } from '../../../../@types/loading/AssetWiringRow';
@@ -12,7 +12,7 @@ import type { VolumePyramidRequest } from '../../../../@types/data/volume/Volume
 import { EDENHOFER_DUST_ENTRY } from '../../sources/edenhofer-dust';
 import { DUST_BASE_LEVEL_BY_TIER } from '../data/dustBaseLevelByTier';
 
-const NEAR: NearGate = { band: 'dust', edge: 'both', lead: 2, release: 4 };
+const NEAR: NearGate = { band: 'dust', edge: 'out', lead: 2, release: 4 };
 
 export function interstellarDustAssetRows(
   runtime: InterstellarDustRuntime,
