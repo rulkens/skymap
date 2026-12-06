@@ -61,6 +61,8 @@ type LoadedStarSource = {
 export function createStarCatalogRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
+  /** `@group(3)`, the Layer's `ExtinctionBinding.layout`. */
+  extinctionBgl: GPUBindGroupLayout,
 ): StarCatalogRenderer {
   // ONE fact for the whole frame, so plain closure state, not a map keyed per ctx.
   let frameCut: StarCutInputs | null = null;
@@ -105,7 +107,7 @@ export function createStarCatalogRenderer(
   const fsModule = createShaderModuleWithDevLog(device, fsCode, 'starCatalog.fragment');
   const pipelineLayout = device.createPipelineLayout({
     label: 'star-catalog-pipeline-layout',
-    bindGroupLayouts: [cameraBgl, cut.drawBgl, recordsBgl],
+    bindGroupLayouts: [cameraBgl, cut.drawBgl, recordsBgl, extinctionBgl],
   });
   function makePipeline(label: string, entryPoint: 'fs' | 'fsLinear'): GPURenderPipeline {
     return device.createRenderPipeline({
@@ -274,6 +276,7 @@ export function createStarCatalogRenderer(
     pass.setBindGroup(0, cameraRing.bindGroupOf(args.viewSlot));
     pass.setBindGroup(1, cutDraw.bindGroup);
     pass.setBindGroup(2, entry.recordsBindGroup);
+    pass.setBindGroup(3, args.extinction);
     pass.drawIndirect(cutDraw.indirect, cutDraw.indirectOffset);
   }
 
@@ -295,6 +298,7 @@ export function createStarCatalogRenderer(
       cameraBgl,
       drawBgl: cut.drawBgl,
       recordsBgl,
+      extinctionBgl,
       recordsBindGroup: (source) => sources.get(source)?.recordsBindGroup ?? null,
       leafDraw: (source) => cut.drawOf(source, 'leaf', false),
     };

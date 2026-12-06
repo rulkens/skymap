@@ -6,7 +6,8 @@
 // from its place in that list with no search, rebuilds the node's
 // camera-relative box from the static node table, and pulls its record from the
 // per-source blob. Bindings: @group(0) uniforms (rebased view-projection + viewport),
-// @group(1) cut* (cutIo.wesl structs and this stream's list), @group(2) records.
+// @group(1) cut* (cutIo.wesl structs and this stream's list), @group(2) records,
+// @group(3) the dust's extinction row and kRgb (createExtinctionBinding).
 //
 // ## Record unpack (the inverse of packStarGpuRecords)
 //
@@ -59,6 +60,14 @@
 // before the /distSqMpc2, which only shrinks it; a faint far leaf underflows harmlessly,
 // its light is in an ancestor aggregate.
 //
+// ## Dust extinction
+//
+// fluxApp also takes the dust between the eye and the record (lib/extinction.wesl's
+// extinctionDim): its luminance transmittance scales the flux, so intensity, the cap and the
+// pick rank all see the dimmed star, and the tint takes the hue. An aggregate's record sits at
+// its subtree's flux centroid, so it reads the column there. Outside a step that samples the
+// row (captures, the pick) the placeholder's τ = 0 leaves both bit for bit.
+//
 // ## Radius
 //
 // A leaf is a point source: its radius is a legibility floor. An aggregate is
@@ -110,6 +119,7 @@ import package::lib::pickDepthBands::PICK_BAND_SURVEY_STAR_EPS;
 import package::lib::focusUniforms::FocusUniforms;
 import package::lib::focusUniforms::focusAlphaMultiplier;
 import package::lib::focusUniforms::FOCUS_PICK_EXCLUDE_BELOW;
+import package::lib::extinction::extinctionDim;
 
 @group(0) @binding(0) var<uniform> uniforms: StarUniforms;
 @group(1) @binding(0) var<uniform> cut: CutUniforms;
@@ -118,6 +128,8 @@ import package::lib::focusUniforms::FOCUS_PICK_EXCLUDE_BELOW;
 @group(1) @binding(3) var<storage, read> cutList: array<u32>;
 @group(1) @binding(4) var<uniform> cutStream: CutStream;
 @group(2) @binding(0) var<storage, read> records: array<u32>;
+@group(3) @binding(0) var extinctionRow: texture_2d<u32>;
+@group(3) @binding(1) var<uniform> extinctionKRgb: vec3<f32>;
 
 // Dequant constants, mirroring the frozen windows in
 // src/data/starCatalog/starCatalogFormat.ts (never diverge):
@@ -213,7 +225,8 @@ fn vs(
 
   let absMag = STAR_ABSMAG_MIN + (f32(absMagIdx) + 0.5) * STAR_ABSMAG_STEP;
   let flux = pow(10.0, -0.4 * absMag) * subtreeStarCount;
-  let fluxApp = flux * atten;
+  let dust = extinctionDim(extinctionRow, center, sqrt(distSqMpc2), extinctionKRgb);
+  let fluxApp = flux * atten * dust.a;
 
   let sizeScale = uniforms.sizePx / STAR_SIZE_REF_PX;
   let extentMpc = select(0.0, cellScaleMpc, isAgg);
@@ -316,7 +329,7 @@ fn vs(
   out.uv = corner;
 
   let bpRp = STAR_COLORIDX_MIN + (f32(colorIdx) + 0.5) * STAR_COLORIDX_STEP;
-  out.color = starTint(bpRp);
+  out.color = starTint(bpRp) * dust.rgb;
   out.opacity = nodeOpacity;
   out.intensity = intensity * focusMult;
   out.recordIdx = base;

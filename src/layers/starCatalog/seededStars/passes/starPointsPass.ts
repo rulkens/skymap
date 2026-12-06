@@ -183,6 +183,7 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
         // already is the target's — no offscreen-height rescale needed here.
         pxPerRad: ctx.drawPxPerRad,
         viewSlot: ctx.viewSlot,
+        extinction: runtime.extinction.bindGroupFor(view, state.settings.extinction.rv),
       });
     },
 

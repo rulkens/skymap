@@ -94,6 +94,8 @@ const UNIFORM_PX_PER_RAD_INDEX = 22;
 export function createStarPointRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
+  /** `@group(1)`, the Layer's `ExtinctionBinding.layout`. */
+  extinctionBgl: GPUBindGroupLayout,
 ): StarPointRenderer {
   // ── Uniform ring + CPU scratch ─────────────────────────────────────────────
   //
@@ -133,7 +135,7 @@ export function createStarPointRenderer(
     label: 'star-points-pipeline',
     layout: device.createPipelineLayout({
       label: 'star-points-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
+      bindGroupLayouts: [bindGroupLayout, extinctionBgl],
     }),
     vertex: {
       module: vsModule,
@@ -234,7 +236,13 @@ export function createStarPointRenderer(
     pass: GPURenderPassEncoder,
     viewProj: Float32Array,
     viewportPx: Vec2,
-    opts: { sizePx: number; brightness: number; pxPerRad: number; viewSlot: number },
+    opts: {
+      sizePx: number;
+      brightness: number;
+      pxPerRad: number;
+      viewSlot: number;
+      extinction: GPUBindGroup;
+    },
   ): void {
     const { viewSlot } = opts;
     const instanceBuffer = instanceBuffers[viewSlot]!;
@@ -254,6 +262,7 @@ export function createStarPointRenderer(
 
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, uniformRing.bindGroupOf(viewSlot));
+    pass.setBindGroup(1, opts.extinction);
     pass.setVertexBuffer(0, instanceBuffer);
     // Six vertices per instanced billboard quad — the vertex stage maps
     // vertex_index 0..5 through lib/billboard's quadCorner.

@@ -57,3 +57,18 @@ export function extinctionTauAt(texel: Texel, eyeDistPc: number): number {
   const nearTau = extinctionTauSlice(texel, slice);
   return nearTau + (extinctionTauSlice(texel, slice + 1) - nearTau) * t;
 }
+
+const f32 = Math.fround;
+
+// EXTINCTION_LUMA's numerators over 65536.
+export const EXTINCTION_LUMA_NUMERATORS = [13933, 46871, 4732] as const;
+
+/** `extinctionDim` after the texel read, in f32: `[tint r, g, b, luma]`. */
+export function extinctionDimOfTau(tau: number, kRgb: readonly number[]): Texel {
+  const t = kRgb.map((k) => f32(Math.exp(f32(-tau * k))));
+  const luma = t.reduce(
+    (sum, channel, i) => f32(sum + f32(channel * f32(EXTINCTION_LUMA_NUMERATORS[i]! / 65536))),
+    0,
+  );
+  return [f32(t[0]! / luma), f32(t[1]! / luma), f32(t[2]! / luma), luma];
+}

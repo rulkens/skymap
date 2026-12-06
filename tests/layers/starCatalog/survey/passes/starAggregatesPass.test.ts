@@ -60,10 +60,16 @@ const FRAME: StarCutInputs = {
   aggregateIntensityCap: 0.06,
 };
 
+// The group stands for the (view, R_V) it was resolved for, so a test can name both.
+const EXTINCTION = { bindGroupFor: (view: SlabView, rv: number) => ({ view, rv }) };
+
 function makeRuntime() {
   const drawCut = vi.fn<(pass: GPURenderPassEncoder, args: StarCatalogCutDrawArgs) => void>();
   const renderer = { getFrameCut: () => FRAME, drawCut };
-  return { runtime: { renderer } as unknown as StarCatalogRuntime, drawCut };
+  return {
+    runtime: { renderer, extinction: EXTINCTION } as unknown as StarCatalogRuntime,
+    drawCut,
+  };
 }
 
 function makeNear0View(): SlabView {
@@ -76,7 +82,7 @@ function makeNear0View(): SlabView {
   };
 }
 
-const STATE = {} as unknown as PassState;
+const STATE = { settings: { extinction: { rv: 3.1 } } } as unknown as PassState;
 
 describe('starAggregatesPass', () => {
   it('records the AGGREGATE stream, sized to the half-res offscreen without mutating the shared view', () => {
@@ -91,6 +97,7 @@ describe('starAggregatesPass', () => {
     expect(args.pxPerRad).toBe(300);
     // One SlabView is shared by every layer in the render step.
     expect(view.viewportPx).toEqual([1280, 720]);
+    expect(args.extinction).toEqual({ view, rv: 3.1 });
   });
 
   it('sizes against the capture face during a capture draw', () => {

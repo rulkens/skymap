@@ -53,6 +53,25 @@ fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f {
   return exp(-tau * kRgb);
 }
 
+// SCALE_UNITS.MPC_TO_PC: star positions are Mpc. Pinned by starExtinction.parity.test.ts.
+const EXTINCTION_PC_PER_MPC: f32 = 1000000.0;
+// Rec. 709 luminance as multiples of 2^-16 summing to exactly 1 in any order, so the τ = 0
+// placeholder leaves a star's flux and tint bit for bit (starExtinction.parity.test.ts).
+const EXTINCTION_LUMA = vec3f(13933.0, 46871.0, 4732.0) / 65536.0;
+
+// What the dust in front of a star leaves of it: `.a` scales its flux, `.rgb` (T over its
+// luminance) its tint. One load at the star's clip position, clamped: the placeholder is 1×1,
+// and an off-screen star's texel is never seen.
+fn extinctionDim(row: texture_2d<u32>, clip: vec4f, distMpc: f32, kRgb: vec3f) -> vec4f {
+  let size = textureDimensions(row);
+  let uv = clip.xy / clip.w * vec2f(0.5, -0.5) + 0.5;
+  let pixel = min(vec2u(max(uv * vec2f(size), vec2f(0.0))), size - 1u);
+  let tau = extinctionTauAt(textureLoad(row, pixel, 0), distMpc * EXTINCTION_PC_PER_MPC);
+  let transmittance = extinctionT(tau, kRgb);
+  let luma = dot(transmittance, EXTINCTION_LUMA);
+  return vec4f(transmittance / luma, luma);
+}
+
 // `dither` in [−0.5, 0.5), the march's jitter, turns the 8-bit steps into noise, not bands.
 fn extinctionPack(taus: array<f32, EXTINCTION_SLICE_COUNT>, column: f32, dither: f32) -> vec4u {
   var words = vec4u(0u);

@@ -19,6 +19,7 @@ export function drawStarPick(
   inputs: StarCutInputs,
   pxPerRad: number,
   focus: FocusUniformsValue,
+  extinction: GPUBindGroup,
 ): void {
   const vp = narrowMat4(rebaseViewProj(view.slab.vp, inputs.cut.originMpc));
   const focusSphere = starFocusRelCam(focus, inputs.cut.originMpc);
@@ -30,6 +31,7 @@ export function drawStarPick(
       pxPerRad,
       sizePx: inputs.sizePx,
       focus: focusSphere,
+      extinction,
     });
   }
 }

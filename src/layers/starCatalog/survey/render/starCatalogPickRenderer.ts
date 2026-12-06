@@ -35,7 +35,7 @@ export function createStarCatalogPickRenderer(
   /** The survey's pick code; one survey source, so it is written once here. */
   pickCode: number,
 ): StarCatalogPickRenderer {
-  const { cameraBgl, drawBgl, recordsBgl } = resources;
+  const { cameraBgl, drawBgl, recordsBgl, extinctionBgl } = resources;
 
   const vsModule = createShaderModuleWithDevLog(device, vsCode, 'starCatalogPick.vertex');
   const fsModule = createShaderModuleWithDevLog(device, pickFsCode, 'starCatalogPick.pickFragment');
@@ -44,7 +44,7 @@ export function createStarCatalogPickRenderer(
     label: 'star-catalog-pick-pipeline',
     layout: device.createPipelineLayout({
       label: 'star-catalog-pick-pipeline-layout',
-      bindGroupLayouts: [cameraBgl, drawBgl, recordsBgl],
+      bindGroupLayouts: [cameraBgl, drawBgl, recordsBgl, extinctionBgl],
     }),
     vertex: { module: vsModule, entryPoint: 'vs' },
     fragment: {
@@ -97,6 +97,7 @@ export function createStarCatalogPickRenderer(
     pass.setBindGroup(0, uniformBindGroup);
     pass.setBindGroup(1, leaves.bindGroup);
     pass.setBindGroup(2, recordsBindGroup);
+    pass.setBindGroup(3, args.extinction);
     pass.drawIndirect(leaves.indirect, leaves.indirectOffset);
   }
 

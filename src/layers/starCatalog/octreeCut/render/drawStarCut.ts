@@ -17,6 +17,7 @@ export function drawStarCut(
   view: SlabView,
   ctx: FrameView,
   stream: OctreeDrawStream,
+  extinction: GPUBindGroup,
 ): void {
   const inputs = renderer.getFrameCut();
   if (inputs === null) return;
@@ -42,6 +43,7 @@ export function drawStarCut(
       aggregateIntensityCap: inputs.aggregateIntensityCap,
       focus,
       viewSlot: ctx.viewSlot,
+      extinction,
     });
   }
 }

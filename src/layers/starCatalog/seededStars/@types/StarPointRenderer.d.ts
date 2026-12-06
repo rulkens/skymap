@@ -49,13 +49,20 @@ export type StarPointRenderer = Renderer & {
    * `FrameView.viewSlot` (Task 13b) — which view-slot buffer this
    * call's camera uniform lands in, so a sky-cubemap capture sweep's several
    * `draw()` calls (different cameras, one submit) don't overwrite each
-   * other's bytes (see `createViewSlotUniformRing`'s doc). No-op until
+   * other's bytes (see `createViewSlotUniformRing`'s doc). `extinction` is the
+   * Layer's `ExtinctionBinding.bindGroupFor` this view. No-op until
    * `setStars` has delivered a non-empty upload.
    */
   draw(
     pass: GPURenderPassEncoder,
     viewProj: Float32Array,
     viewportPx: Vec2,
-    opts: { sizePx: number; brightness: number; pxPerRad: number; viewSlot: number },
+    opts: {
+      sizePx: number;
+      brightness: number;
+      pxPerRad: number;
+      viewSlot: number;
+      extinction: GPUBindGroup;
+    },
   ): void;
 };

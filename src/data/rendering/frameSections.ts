@@ -151,8 +151,8 @@ export const SCENE: FrameSection = {
         'structure-markers-cosmo',
       ],
     },
-    // The dust's extinction row (τ to fixed distance edges), ahead of every star step that
-    // samples it.
+    // The dust's extinction row (τ to fixed distance edges), ahead of the two star steps that
+    // sample it (`samples`); capture steps declare nothing, so captured stars stay undimmed.
     {
       kind: 'render',
       target: EXTINCTION_TARGET_ID,
@@ -161,7 +161,13 @@ export const SCENE: FrameSection = {
     },
     // Survey-star AGGREGATE glows at half res (the fill-bound half of the star pass),
     // through NEAR0. Precedes the hdr NEAR0 step so `star-upsample` can composite it.
-    { kind: 'render', target: 'star-aggregates', slab: NEAR0, passes: ['star-aggregates'] },
+    {
+      kind: 'render',
+      target: 'star-aggregates',
+      slab: NEAR0,
+      passes: ['star-aggregates'],
+      samples: [EXTINCTION_TARGET_ID],
+    },
     // Milky-Way twin: additive billboards at reduced res (a summed glow field is smooth,
     // so cost drops by the divisor squared). Precedes the hdr NEAR0 step, where its
     // consumer `milky-way-upsample` and the dust that extincts it live.
@@ -222,6 +228,7 @@ export const SCENE: FrameSection = {
         'structure-markers-near',
         'constellations',
       ],
+      samples: [EXTINCTION_TARGET_ID],
     },
     // The blackHoles lens blends OVER, so position matters both ways: after the roster
     // so captured rays occlude accumulated light and escaping rays sample this frame's
@@ -230,7 +237,7 @@ export const SCENE: FrameSection = {
     { kind: 'render', target: 'hdr', slab: 'lens', passes: ['black-hole-lensing'] },
     // Draws unwarped ON TOP of the lens: sub-pixel bodies as additive points and the
     // black holes' far-field markers. With no lens row this merges back into the roster
-    // above (`expandFrameOrder`'s merge rule).
+    // above (`expandFrameOrder`'s merge rule), which needs the roster's `samples` here too.
     {
       kind: 'render',
       target: 'hdr',
@@ -242,6 +249,7 @@ export const SCENE: FrameSection = {
         'probe-sphere-glints',
         'black-hole-marker',
       ],
+      samples: [EXTINCTION_TARGET_ID],
       slot: 'POST_LENSING',
     },
     // Near-field foreground bodies into their own depth-bearing target, expanded over

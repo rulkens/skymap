@@ -24,6 +24,7 @@ import { createStarCatalogPickRenderer } from './survey/render/starCatalogPickRe
 import { createStarRenderer } from './resolvedStars/render/starRenderer';
 import { createStarPointRenderer } from './seededStars/render/starPointRenderer';
 import { createStarAggregateUpsample } from './survey/render/starAggregateUpsample';
+import { createExtinctionBinding } from '../../services/gpu/lib/createExtinctionBinding';
 import type { OctreePoolHost } from '../../@types/octree/OctreePoolHost';
 import { createStarCatalogSlot } from './survey/load/starCatalogSlot';
 import { createFamousStarsMetaSlot } from './card/load/famousStarsMetaSlot';
@@ -48,7 +49,8 @@ export function create(deps: LayerCoreDeps<StarCatalogFacts>): StarCatalogRuntim
   const device = deps.ctx.device;
   const pickCodes = catalogPickCodes(STAR_CATALOG_SOURCE_ROWS, deps.pickCode);
 
-  const renderer = createStarCatalogRenderer(device, HDR_TARGET_FORMAT);
+  const extinction = createExtinctionBinding(device, 'star-catalog');
+  const renderer = createStarCatalogRenderer(device, HDR_TARGET_FORMAT, extinction.layout);
   // Cross-handle read: borrows the visual renderer's exposed BGLs + records
   // bind group, so `renderer` must construct first.
   const pickRenderer = createStarCatalogPickRenderer(
@@ -66,7 +68,7 @@ export function create(deps: LayerCoreDeps<StarCatalogFacts>): StarCatalogRuntim
 
   // The camera-free boot seed: the whole star list, positioned at the fixed
   // J2000 epoch (a star is a static anchor, so the epoch cannot move it).
-  const starPointRenderer = createStarPointRenderer(device, HDR_TARGET_FORMAT);
+  const starPointRenderer = createStarPointRenderer(device, HDR_TARGET_FORMAT, extinction.layout);
   const bootBodyStates = deriveBodyStates(CONST_J2000);
   starPointRenderer.setStars(
     positionedSeededStars(
@@ -113,6 +115,7 @@ export function create(deps: LayerCoreDeps<StarCatalogFacts>): StarCatalogRuntim
     starRenderer,
     starPointRenderer,
     aggregateUpsample,
+    extinction,
     poolHost,
     publish: deps.publish,
   };
