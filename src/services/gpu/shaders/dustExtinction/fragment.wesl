@@ -97,5 +97,6 @@ fn fs(in: FullscreenOut) -> @location(0) vec4<u32> {
   for (; slice < EXTINCTION_SLICE_COUNT; slice++) {
     taus[slice] = tau;
   }
-  return extinctionPack(taus, tau, jitter - 0.5);
+  // r8unorm reaches 1.0, so a plain jitter − 0.5 would round τ = 0 up to code 1.
+  return extinctionPack(taus, tau, jitter * (255.0 / 256.0) - 0.5);
 }

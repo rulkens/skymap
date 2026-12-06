@@ -70,6 +70,13 @@ describe('extinction pack and decode', () => {
     else expect(Math.abs(column / tau - 1)).toBeLessThan(1e-3);
   });
 
+  // Mask byte 255 is jitter 1, dither 1 · 255/256 − 0.5 in the march: code 0 must stay τ = 0, or
+  // every texel the ray crosses no dust in dims its stars by one code.
+  it('keeps τ = 0 at code 0 under the largest dither the march hands', () => {
+    const texel = extinctionPack(new Array<number>(count).fill(0), 0, 0.49609375);
+    expect(texel).toEqual([0, 0, 0, 0]);
+  });
+
   it('keeps every slice in its own byte, nearest edge first', () => {
     const taus = Array.from({ length: count }, (_, slice) => slice * 0.5);
     const texel = extinctionPack(taus, 25, 0.49);
