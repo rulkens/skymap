@@ -24,7 +24,7 @@ export const ROADMAP: readonly RoadmapGroup[] = [
         title: 'Dust round the Sun',
         text: 'A published three-dimensional map of the dust within 1,250 parsecs of the Sun, dimming and reddening the stars behind it. The tool that builds its data is written; the app does not draw it yet.',
         state: 'in progress',
-        spec: `${SPECS}/2026-08-20-edenhofer-dust-volume.md`,
+        spec: `${SPECS}/2026-12-06-interstellar-dust-layer-design.md`,
         built: 'tools/volumes/buildDustVolume.ts',
       },
       {
