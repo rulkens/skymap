@@ -99,8 +99,8 @@ export const DUST_ZERO_BELOW_RAW = 0.001 / (2.8 * 48 * 2);   // ZGR23 per pc; ×
   - `build-dust-bricks`: the same pattern, with `buildVolumeBricks.ts`
 - The `id` stays a literal here. The Layer PR points it at the source row's `binBaseName`, as the mcpm row does.
 
-- [ ] **Step 1:** Add the row, the constant and the scripts. `npm run typecheck` and `npx vitest run tests/tools/volumes` pass.
-- [ ] **Step 2:** Commit: `feat(dust): edenhofer-dust pyramid field row and build-dust scripts`.
+- [x] **Step 1:** Add the row, the constant and the scripts. `npm run typecheck` and `npx vitest run tests/tools/volumes` pass.
+- [x] **Step 2:** Commit: `feat(dust): edenhofer-dust pyramid field row and build-dust scripts`.
 
 ### Task 3: Bake and hand over the sync (controller)
 
