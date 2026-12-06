@@ -14,6 +14,7 @@
 import { launchChromium } from '../../utils/browser/launchChromium';
 import { argValue } from '../../utils/cli/argValue';
 import type { FieldPerfRow } from '../@types/perf/FieldPerfRow';
+import { GPU_COUNT_INIT_SCRIPT } from './gpuCountInitScript';
 import { FIELD_PERF_POSES } from './fieldPerfPoses';
 
 const BASE = {
@@ -56,6 +57,29 @@ const MEASURE_BODY = `async ({ pose, patch, base }) => {
   return reps[2];
 }`;
 
+/** GPU calls per frame by label, camera still then camera moving (see gpuCountInitScript). */
+const COUNT_BODY = `async ({ pose, base }) => {
+  const e = window.__probeEngine;
+  const FRAMES = 40;
+  e.setAutoRotate(false);
+  e.setRender({ ...base });
+  e.setView(pose, true);
+  for (let i = 0; i < 200; i++) e.step(performance.now() + i * 16);
+  await e.sample();
+  const run = async (move) => {
+    for (const k of Object.keys(window.__gpuCounts)) delete window.__gpuCounts[k];
+    for (let i = 0; i < FRAMES; i++) {
+      if (move) e.setView({ az: pose.az + (i + 1) * 0.01 });
+      e.step();
+    }
+    const out = {};
+    for (const [k, v] of Object.entries(window.__gpuCounts)) out[k] = v / FRAMES;
+    await e.sample(); // after the read: the readback's own submits are not frames
+    return out;
+  };
+  return { rest: await run(false), moving: await run(true) };
+}`;
+
 const url = argValue(process.argv, '--url') ?? 'http://localhost:5173';
 const only = argValue(process.argv, '--pose');
 const asJson = process.argv.includes('--json');
@@ -74,6 +98,7 @@ try {
   });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.error('pageerror', e.message));
+  await page.addInitScript(GPU_COUNT_INIT_SCRIPT);
   await page.goto(`${url}/?probeReadback`);
   await page.waitForFunction('window.__probeEngine != null', null, { timeout: 60_000 });
   await page.waitForTimeout(4000);
@@ -95,7 +120,10 @@ try {
         `warning: ${name} drifted ${total.toFixed(2)} -> ${totalLast.toFixed(2)} ms between first and last 'all'`,
       );
     }
-    rows.push({ pose: name, total, drops, fieldOff, totalLast });
+    const counts: FieldPerfRow['counts'] = await page.evaluate(
+      `(${COUNT_BODY})(${JSON.stringify({ pose, base: BASE })})`,
+    );
+    rows.push({ pose: name, total, drops, fieldOff, totalLast, counts });
   }
 
   if (asJson) console.log(JSON.stringify(rows, null, 2));
@@ -108,6 +136,21 @@ try {
         'total (last)': f(r.totalLast),
         ...Object.fromEntries(Object.entries(r.drops).map(([k, v]) => [k, f(v)])),
         'field off': f(r.fieldOff),
+      })),
+    );
+    // Expected: 0 compute passes (no keyed stage re-ran) and 1 submit per frame.
+    const sum = (c: Record<string, number>, prefix: string): number =>
+      Object.entries(c).reduce((n, [k, v]) => n + (k.startsWith(prefix) ? v : 0), 0);
+    console.table(
+      rows.map((r) => ({
+        pose: r.pose,
+        'compute/frame rest': sum(r.counts.rest, 'compute:'),
+        'compute/frame moving': sum(r.counts.moving, 'compute:'),
+        'submit/frame rest': r.counts.rest.submit ?? 0,
+        'submit/frame moving': r.counts.moving.submit ?? 0,
+        'compute labels': Object.keys({ ...r.counts.rest, ...r.counts.moving })
+          .filter((k) => k.startsWith('compute:'))
+          .join(' '),
       })),
     );
   }
