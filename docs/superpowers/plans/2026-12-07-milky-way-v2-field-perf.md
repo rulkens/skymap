@@ -17,16 +17,17 @@ already grows.
 
 Wall clock ms per frame; a tier's cost is the drop when its target goes to divisor 64.
 
-| pose     | az, el, dist  | total | field | young | dustMap | dig | shells |
-| -------- | ------------- | ----- | ----- | ----- | ------- | --- | ------ |
-| overview | 0.5, 1.05, 31 | 4.9   | 1.1   | 2.4   | 0.15    | 0   | 0      |
-| edge-on  | 0.5, 0.06, 30 | 5.7   | 2.6   | 0.9   | 0.9     | 0   | 0      |
-| close    | 0.5, 0.5, 14  | 6.7   | 1.5   | 3.0   | 0.4     | 0   | 0      |
-| in-disc  | 0.5, 0.03, 8  | 14.0  | 5.5   | 3.8   | 1.8     | 0.5 | 0      |
-| core     | 0.5, 0.3, 2   | 11.6  | 3.0   | 3.9   | 1.9     | 0.1 | 0      |
+| pose           | az, el, dist (target)           | total | field | young | dustMap | dig  | shells |
+| -------------- | ------------------------------- | ----- | ----- | ----- | ------- | ---- | ------ |
+| overview       | 0.5, 1.05, 31                   | 4.90  | 1.12  | 2.44  | 0.28    | 0    | 0      |
+| edge-on        | 0.5, 0.06, 30                   | 5.69  | 2.50  | 0.93  | 0.88    | 0    | 0      |
+| close          | 0.5, 0.5, 14                    | 6.77  | 1.54  | 2.83  | 0.39    | 0.02 | 0.02   |
+| in-disc        | 0.5, 0.03, 8                    | 13.97 | 5.51  | 3.76  | 1.80    | 0.51 | 0      |
+| core           | 0.5, 0.3, 2                     | 11.57 | 3.04  | 3.92  | 1.96    | 0.11 | 0      |
+| sun-centre     | 0.5, 0.03, 4.91 (origin)        | 18.18 | 6.08  | 6.37  | 2.25    | 0.76 | 0.08   |
+| sun-anticentre | 3.64, -0.03, 4 (7.81, 0.27, 4.27) | 7.68  | 1.76  | 3.05  | 0.80    | 0.19 | 0.02   |
 
-Field off: 0.6 ms at every pose. In-disc and core repeated within 0.05 ms; the other three are
-one run and get re-measured by Task 0.
+Field off: 0.14-0.60 ms. Measured by `npm run galaxy-renderer:perf`; first and last "all" runs agree within 0.12 ms at every pose.
 
 Earlier findings that still stand (2026-11-10): the young tier is fully fill-bound; field and
 dustMap are about half fill-bound (exponent 0.5–0.65); shells have no bandwidth cost; the
@@ -76,6 +77,25 @@ type FieldPerfPose = { readonly name: string; readonly pose: ViewPose };
 
 - [ ] Test `parseViewParam reads three or six numbers and rejects anything else`.
 - [ ] Implement; run the driver once and replace the three single-run baseline rows above.
+- [ ] Commit.
+
+### Task 0b: is the compute chain really idle per frame?
+
+The ISM map, orientation, CDF scans and placement dispatches are keyed stages
+(`src/layers/milkyWay/field/data/galaxyFieldStages.ts`), so they should run only when an input
+changes. Nobody has measured that, and the app's frame row may do work the workbench does not.
+
+**Files:** `tools/galaxy-renderer/perf/measureFieldPerf.ts`, and a debug counter where the stage
+graph and the queue can be observed without changing production behaviour
+
+**Contract:** the driver reports, per pose, stage runs per frame and `queue.submit` calls per
+frame, at rest and while the camera moves (averaged over 40 frames after settling). The same two
+numbers are read once in the app with `renderer: 'v2'` at the `milky-way` pose.
+
+- [ ] Expected: 0 stage runs and 1 submit per frame. Anything else is a finding: name the stage
+      and the key that churns, and stop for a ruling before fixing it.
+- [ ] Also report what the app's field compute row encodes per frame and per view
+      (`src/layers/milkyWay/frame.ts`) that the workbench does not.
 - [ ] Commit.
 
 ### Task 1 (lever A): dust transmittance once per pixel — `review: yes`
@@ -169,7 +189,7 @@ used by both the quad and the fragment cut.
 
 | after task | overview | edge-on | close | in-disc | core | sun-centre | sun-anticentre |
 | ---------- | -------- | ------- | ----- | ------- | ---- | ---------- | -------------- |
-| baseline   | 4.9      | 5.7     | 6.7   | 14.0    | 11.6 |            |                |
+| baseline   | 4.90     | 5.69    | 6.77  | 13.97   | 11.57 | 18.18      | 7.68           |
 
 ## Definition of Done
 

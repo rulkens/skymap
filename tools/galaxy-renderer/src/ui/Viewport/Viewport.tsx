@@ -21,6 +21,7 @@ import { createGalaxyEngine } from '../../engine/createGalaxyEngine';
 import { DEFAULT_GALAXY_PARAMS } from '../../data/defaultGalaxyParams';
 import { DEFAULT_RENDER_SETTINGS } from '../../data/defaultRenderSettings';
 import { DEFAULT_LOD_SETTINGS } from '../../data/defaultLodSettings';
+import { parseViewParam } from '../../engine/camera/utils/parseViewParam';
 import { hasUrlGate } from '../../../../../packages/shared/src/utils/url/hasUrlGate';
 import styles from './Viewport.module.css';
 
@@ -80,6 +81,11 @@ function Viewport({
         if (disposed) {
           engine.dispose();
           return;
+        }
+        const view = parseViewParam(window.location.search);
+        if (view) {
+          engine.setView(view, true);
+          engine.setAutoRotate(false);
         }
         handle = engine;
         setStatus('live');

@@ -32,7 +32,7 @@ type ResolvedView = {
 type OrbitCameraInput = {
   /** Advance the damped camera and return this frame's resolved view. */
   update(dt: number, now: number): ResolvedView;
-  setView(pose: Partial<ViewPose>): void;
+  setView(pose: Partial<ViewPose>, snap?: boolean): void;
   setAutoRotate(on: boolean): void;
   setInsets(left: number, right: number): void;
   getCamera(): ViewPose;
@@ -137,10 +137,12 @@ export function createOrbitCameraInput(
       };
     },
 
-    setView(pose: Partial<ViewPose>): void {
+    setView(pose: Partial<ViewPose>, snap = false): void {
       if (pose.az != null) cam.az = pose.az;
       if (pose.el != null) cam.el = pose.el;
       if (pose.dist != null) cam.dist = pose.dist;
+      if (pose.target != null) cam.target = [pose.target[0], pose.target[1], pose.target[2]];
+      if (snap) Object.assign(camAnim, { az: cam.az, el: cam.el, dist: cam.dist });
       lastInteract = performance.now();
     },
 

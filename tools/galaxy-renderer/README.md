@@ -241,6 +241,14 @@ The spike's draw shaders came over as a local `star.wesl` / `dust.wesl` pair
 and have since been deleted, superseded by the runtime's `milkyWay/sprites/`
 shaders that grew out of them.
 
+**Field perf driver.** `npm run galaxy-renderer:perf -- --url http://localhost:5400 [--pose <name>] [--json]`
+prints wall-clock ms per frame at seven poses (total, the drop per tier knocked to divisor
+64, field off), measuring "all" first and last and warning on drift over 0.3 ms. Poses are
+deep links, `?view=az,el,dist[,tx,ty,tz]` (auto-rotate off):
+
+- [overview](http://localhost:5400/?view=0.5,1.05,31) · [edge-on](http://localhost:5400/?view=0.5,0.06,30) · [close](http://localhost:5400/?view=0.5,0.5,14) · [in-disc](http://localhost:5400/?view=0.5,0.03,8) · [core](http://localhost:5400/?view=0.5,0.3,2)
+- [sun-centre](http://localhost:5400/?view=0.5,0.03,4.9068,0,0,0) · [sun-anticentre](http://localhost:5400/?view=3.6416,-0.03,4,7.8129,0.2672,4.2682)
+
 ## Status
 
 Model, engine, shaders, the full control panel, the compare/auto-fit panel and

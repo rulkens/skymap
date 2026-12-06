@@ -21,7 +21,7 @@ export type GalaxyEngineHandle = {
   setParams(params: GalaxyParams): Promise<void>; // pack UBO, dispatch generation compute
   setRender(patch: Partial<RenderSettings & LodSettings>): void; // live, no regen
   setFieldTuning(patch: Partial<GalaxyFieldTuning>): void; // live, rebuilds fieldMixture from cached geometry
-  setView(pose: Partial<ViewPose>): void;
+  setView(pose: Partial<ViewPose>, snap?: boolean): void; // snap: skip the damping, for a deep-link boot
   setAutoRotate(on: boolean): void;
   setInsets(left: number, right: number): void; // CSS px of overlaid panels
   setExtras(specs: readonly ExtraGalaxySpec[]): Promise<void>; // replace all background galaxies
