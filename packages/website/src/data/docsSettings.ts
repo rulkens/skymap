@@ -497,6 +497,31 @@ export const DOCS_SETTINGS: readonly DocsSettingGroup[] = [
     ],
   },
   {
+    id: 'interstellar-dust',
+    title: 'Interstellar dust',
+    file: 'src/layers/interstellarDust/controls/ui/InterstellarDustSection.tsx',
+    rows: [
+      {
+        name: 'Interstellar dust',
+        control: 'switch',
+        does: 'Loads the 3D map of the dust within 1,250 parsecs of the Sun, measured by Edenhofer and colleagues in 2024. Its files are fetched once the switch is on and the camera is near the Sun.',
+        values: SWITCH,
+        first: OFF,
+        state: 'interstellarDust.enabled',
+        firstValue: false,
+      },
+      {
+        name: 'Show glow',
+        control: 'switch',
+        does: 'Draws the dust as a warm glow, so its clouds show against the dark sky. It shows only while Interstellar dust is on.',
+        values: SWITCH,
+        first: OFF,
+        state: 'interstellarDust.showGlow',
+        firstValue: false,
+      },
+    ],
+  },
+  {
     id: 'structures',
     title: 'Structures',
     file: STRUCTURES,

@@ -250,7 +250,7 @@ review: no (an existing renderer and panel rows)
 - Create:
   - `src/layers/interstellarDust/glow/{render,passes}/`: a second `createVolumeFieldRenderer`, the `dust-glow` target at half resolution, and an additive upsample
   - the "dust" row in `packages/shared/src/data/volume/scalarFieldPalettes.ts` and the `ScalarFieldPaletteId` union (warm grey to amber)
-  - `src/layers/interstellarDust/{volume,extinction,glow}/ui/` sections
+  - `src/layers/interstellarDust/controls/ui/`: the two panel sections (one module, as galaxyCatalog's `controls/`)
 - **SettingsPanel:** "Interstellar dust", with the Layer switch and "Show glow".
 - **DebugPanel:**
   - the glow tuning row (density scale, intensity, contrast, trim, exposure);
@@ -260,8 +260,8 @@ review: no (an existing renderer and panel rows)
   - an R_V knob that writes `settings.extinction.rv`.
 - Copy goes through the `copy` skill. Read `docs/superpowers/conventions/ui-ux.md` first.
 
-- [ ] **Step 1:** Implement, plus an interaction test for the two SettingsPanel checkboxes (per `ui-ux.md`).
-- [ ] **Step 2:** Commit: `feat(dust): glow view, palette and panel rows`.
+- [x] **Step 1:** Implement, plus an interaction test for the two SettingsPanel checkboxes (per `ui-ux.md`).
+- [x] **Step 2:** Commit: `feat(dust): glow view, palette and panel rows`.
 
 ### Task 8: The dust column at build time
 

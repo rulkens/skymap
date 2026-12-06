@@ -166,6 +166,9 @@ export const SCENE: FrameSection = {
     // so cost drops by the divisor squared). Precedes the hdr NEAR0 step, where its
     // consumer `milky-way-upsample` and the dust that extincts it live.
     { kind: 'render', target: 'mw-aggregate', slab: NEAR0, passes: ['milky-way-aggregate'] },
+    // The dust glow at half res, merged into HDR by `interstellar-dust-glow-upsample` on the hdr
+    // NEAR0 line below: NEAR0, since COSMO's near plane would clip a field 1.25 kpc across.
+    { kind: 'render', target: 'dust-glow', slab: NEAR0, passes: ['interstellar-dust-glow'] },
     // The streams' wide haze at half res, same reasoning; composited by
     // `stellar-streams-haze-upsample` on the hdr NEAR0 line below.
     {
@@ -193,6 +196,9 @@ export const SCENE: FrameSection = {
     // accumulated after the dust multiply escapes it, and the shell's additive Fresnel
     // glow must not be darkened.
     //
+    // `interstellar-dust-glow-upsample` follows them for the same reason (R14: no measured or
+    // modelled dust darkens the glow).
+    //
     // Other additive rows are listing choices (`star-upsample` sits by `star-catalog`
     // for timing legibility). `structure-markers-near` is not: it blends
     // premultiplied-over, so what precedes it is what it covers. `constellations` is
@@ -206,6 +212,7 @@ export const SCENE: FrameSection = {
         'milky-way-field',
         'milky-way',
         'local-bubble',
+        'interstellar-dust-glow-upsample',
         'stellar-streams-haze-upsample',
         'stellar-streams',
         'light-time-spheres',

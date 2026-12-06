@@ -18,6 +18,13 @@ export type VolumeFieldRenderer<Id extends string = string> = {
     volume: GpuVolume,
     statics: Pick<VolumeFieldDefaults, 'paletteId' | 'contrastCenter' | 'envelope'>,
   ): void;
+  /** As `upload`, but the texture stays its owner's: re-placing, `unload` and `destroy` never free it.
+   *  For a volume two renderers read (the dust pyramid, owned by its slot). */
+  borrow(
+    id: Id,
+    volume: GpuVolume,
+    statics: Pick<VolumeFieldDefaults, 'paletteId' | 'contrastCenter' | 'envelope'>,
+  ): void;
   /** Binds `texture` as `id`'s detail region, kept across `upload`; null drops it. Borrowed: the
    *  region host, the one caller, passes null before it destroys the texture. */
   attachRegion(id: Id, texture: GPUTexture | null): void;

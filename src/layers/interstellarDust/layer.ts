@@ -1,7 +1,7 @@
 /**
  * The interstellarDust Layer: the Edenhofer 2024 dust map. It loads the pyramid, streams its detail
- * region and marches the `extinction` row the star consumers sample; the glow and the UI follow
- * (plan `2026-12-06-interstellar-dust-layer.md`, Task 7).
+ * region, marches the `extinction` row the star consumers sample, and draws the optional glow view
+ * into the half-res `dust-glow` row. One SettingsPanel section and one DebugPanel section.
  */
 
 import { defineLayer } from '../../services/engine/layer/defineLayer';
@@ -15,6 +15,12 @@ import { interstellarDustAssetRows } from './volume/load/interstellarDustAssetRo
 import { interstellarDustExtinctionPass } from './extinction/passes/interstellarDustExtinctionPass';
 import { EXTINCTION_TARGET_ID } from '../../data/rendering/extinctionTarget';
 import { EDENHOFER_DUST_ENTRY } from './sources/edenhofer-dust';
+import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
+import { DUST_GLOW_TARGET_SCALE } from './glow/data/dustGlowTargetScale';
+import { interstellarDustGlowPass } from './glow/passes/interstellarDustGlowPass';
+import { interstellarDustGlowUpsamplePass } from './glow/passes/interstellarDustGlowUpsamplePass';
+import InterstellarDustSectionContainer from './controls/ui/InterstellarDustSectionContainer';
+import InterstellarDustTuningSectionContainer from './controls/ui/InterstellarDustTuningSectionContainer';
 
 export const interstellarDustLayer = defineLayer({
   name: 'interstellarDust',
@@ -33,10 +39,30 @@ export const interstellarDustLayer = defineLayer({
       // its band, and the march draws only while it is committed.
       allocateWhen: (s) => s.slotsByKey.get(EDENHOFER_DUST_ENTRY.id)?.committed() != null,
     },
+    {
+      id: 'dust-glow',
+      format: HDR_TARGET_FORMAT,
+      depth: null,
+      scale: DUST_GLOW_TARGET_SCALE,
+      clearValue: { r: 0, g: 0, b: 0, a: 0 },
+      // The extinction row's condition plus the switch: a committed pyramid also covers the
+      // Layer's fade-out tail, when `enabled` is already false and the glow still draws.
+      allocateWhen: (s) =>
+        s.settings.interstellarDust.showGlow &&
+        s.slotsByKey.get(EDENHOFER_DUST_ENTRY.id)?.committed() != null,
+    },
   ],
   create,
   destroy,
   planners: (runtime) => [interstellarDustRegionPlanner(runtime)],
-  passes: (runtime) => [interstellarDustExtinctionPass(runtime)],
+  passes: (runtime) => [
+    interstellarDustExtinctionPass(runtime),
+    interstellarDustGlowPass(runtime),
+    interstellarDustGlowUpsamplePass(runtime),
+  ],
   assets: interstellarDustAssetRows,
+  ui: [
+    { slot: 'main', content: InterstellarDustSectionContainer, title: 'Interstellar dust' },
+    { slot: 'debug', content: InterstellarDustTuningSectionContainer },
+  ],
 });

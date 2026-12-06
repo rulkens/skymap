@@ -1,6 +1,6 @@
 /**
- * create — the pyramid slot, the jitter mask (texture bound by the march from the start, filled by
- * its own slot), the extinction march, then the detail region host. The region lends its texture to
+ * create — the pyramid slot, the jitter mask (texture bound by both marches from the start, filled
+ * by its own slot), the extinction march and the glow, then the detail region host. The region lends its texture to
  * every `regionSinks` entry, read at attach time, so each renderer that reads it is pushed before
  * the host can attach. No fade is driven here: the asset row's `gates` does it.
  */
@@ -14,6 +14,8 @@ import { createJitterMaskSlot } from '../../services/loading/volume/createJitter
 import { INTERSTELLAR_DUST_SOURCE_ROWS } from './sources/interstellarDustSourceRows';
 import { createDustVolumeSlot } from './volume/load/createDustVolumeSlot';
 import { createDustExtinctionRenderer } from './extinction/render/dustExtinctionRenderer';
+import { createDustGlow } from './glow/render/createDustGlow';
+import { EDENHOFER_DUST_ENTRY } from './sources/edenhofer-dust';
 
 export function create(deps: LayerCoreDeps): InterstellarDustRuntime {
   const { device } = deps.ctx;
@@ -24,7 +26,11 @@ export function create(deps: LayerCoreDeps): InterstellarDustRuntime {
     usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
   });
   const extinction = createDustExtinctionRenderer(device, jitterMask);
-  const regionSinks: InterstellarDustRuntime['regionSinks'] = [extinction.attachRegion];
+  const glow = createDustGlow(device, deps.fadeBgl, jitterMask);
+  const regionSinks: InterstellarDustRuntime['regionSinks'] = [
+    extinction.attachRegion,
+    (texture) => glow.renderer.attachRegion(EDENHOFER_DUST_ENTRY.id, texture),
+  ];
   return {
     volume: createDustVolumeSlot(device),
     regions: createDetailRegionHost<InterstellarDustFieldId>({
@@ -37,6 +43,7 @@ export function create(deps: LayerCoreDeps): InterstellarDustRuntime {
     }),
     regionSinks,
     extinction,
+    glow,
     jitterMask,
     jitterMaskSlot: createJitterMaskSlot(device, jitterMask, 'dust-jitter-mask'),
   };

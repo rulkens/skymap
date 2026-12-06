@@ -36,6 +36,7 @@ function stubRenderer(
   return {
     label: 'stub',
     upload: () => {},
+    borrow: () => {},
     unload: () => {},
     attachRegion: () => {},
     hasActiveFields,

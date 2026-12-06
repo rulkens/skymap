@@ -9,12 +9,12 @@ export const EDENHOFER_DUST_ENTRY = {
   bearsLabel: false,
   bearsMarker: false,
   binBaseName: 'edenhofer-dust',
-  paletteId: 'hot', // stand-in until Task 7 adds the 'dust' palette row
+  paletteId: 'dust',
   contrast: 1,
   contrastCenter: 0, // sequential: empty space at t = 0
-  densityScale: 1,
+  densityScale: 150, // the codes are mostly faint: at 1 the glow is invisible against the stars
   // The map's support is the 1.25 kpc sphere and zero beyond it, so no envelope.
   envelope: { inner: 2, outer: 2 },
-  exposure: 1,
+  exposure: 4,
   trim: 0,
 } as const satisfies DustVolumeSourceEntry;

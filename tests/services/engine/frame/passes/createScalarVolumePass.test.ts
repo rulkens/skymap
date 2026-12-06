@@ -47,6 +47,7 @@ function makeRenderer(
   return {
     label: 'stub',
     upload: () => {},
+    borrow: () => {},
     unload: () => {},
     attachRegion: () => {},
     hasActiveFields: () => true,

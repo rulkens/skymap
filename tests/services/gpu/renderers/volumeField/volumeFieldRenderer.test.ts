@@ -387,6 +387,23 @@ describe('createVolumeFieldRenderer unload / re-upload', () => {
     // The replace, not an add: exactly one 'mcpm' entry survives.
     expect(fieldsDrawn(r)).toBe(1);
   });
+
+  it('a borrowed volume survives a re-borrow, unload and destroy; its own resources still go', () => {
+    const device = mockDevice();
+    const r = createVolumeFieldRenderer(deps(device));
+    const first = fixture();
+    r.borrow('dust', first, MCPM_ENTRY);
+    const paletteTexture = createdTextures(device).at(-1);
+    const second = fixture();
+    r.borrow('dust', second, MCPM_ENTRY);
+    r.unload('dust');
+    const third = fixture();
+    r.borrow('dust', third, MCPM_ENTRY);
+    r.destroy();
+    for (const volume of [first, second, third])
+      expect(volume.texture.destroy).not.toHaveBeenCalled();
+    expect(paletteTexture!.destroy).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('createVolumeFieldRenderer hasActiveFields', () => {

@@ -100,6 +100,7 @@ describe('expandFrameOrder', () => {
       'milky-way-field',
       'milky-way',
       'local-bubble',
+      'interstellar-dust-glow-upsample',
       'stellar-streams-haze-upsample',
       'stellar-streams',
       'light-time-spheres',

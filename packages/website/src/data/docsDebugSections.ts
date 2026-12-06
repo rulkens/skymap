@@ -69,6 +69,12 @@ export const DOCS_DEBUG_SECTIONS: readonly DocsDebugSection[] = [
     file: 'src/layers/localBubble/shell/ui/LocalBubbleTuningSectionContainer.tsx',
   },
   {
+    heading: 'Interstellar dust (tuning)',
+    shows:
+      'The glow’s intensity, contrast, trim, density and exposure; how strongly the dust dims, and the size of the texture that holds it; and R_V, the reddening law.',
+    file: 'src/layers/interstellarDust/controls/ui/InterstellarDustTuningSectionContainer.tsx',
+  },
+  {
     heading: 'Stellar streams tuning',
     shows:
       'Each stream is drawn twice, as sharp streaks and as a wide haze; for each, its brightness, size, stretch along the orbit, smallest size on screen and drift. A button puts both back to their defaults.',

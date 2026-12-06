@@ -20,6 +20,10 @@ vi.mock('../../../src/layers/interstellarDust/extinction/render/dustExtinctionRe
   createDustExtinctionRenderer: () => ({ attachRegion: vi.fn(), draw: vi.fn(), destroy: vi.fn() }),
 }));
 
+vi.mock('../../../src/layers/interstellarDust/glow/render/createDustGlow', () => ({
+  createDustGlow: () => ({ renderer: { attachRegion: vi.fn() }, destroy: vi.fn() }),
+}));
+
 describe('interstellarDust create', () => {
   it('one attached region texture reaches both sinks, and so does its detach', () => {
     const runtime = create({

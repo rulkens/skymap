@@ -2,7 +2,7 @@
  * VolumeFieldRenderer — multi-field, palette-driven, additive 3D scalar-field raymarch (spec:
  * 'docs/superpowers/specs/2026-05-09-scalar-volume-renderer-design.md'). `upload` takes a finished
  * `GpuVolume` and owns it from then on (AssetSlot's rule: a committed payload belongs to the
- * consumer). User knobs are read per frame through `settingsOf`, never mirrored. The jitter index,
+ * consumer); `borrow` places one another owner frees, so its texture is never destroyed here. User knobs are read per frame through `settingsOf`, never mirrored. The jitter index,
  * step count and blend weight `w` arrive per draw as `inputs`: this renderer holds no frame
  * counter. Below w = 1 one decay triangle scales the target by (1 − w), then every field adds at w,
  * so the target holds a running mean.
@@ -289,17 +289,22 @@ export function createVolumeFieldRenderer<Id extends string>({
     );
   }
 
-  function upload(
+  function releaseField(e: FieldEntry): void {
+    if (e.ownsVolume) e.volume.texture.destroy();
+    e.paletteTexture.destroy();
+    e.uniformBuffer.destroy();
+    e.fadeBuffer.destroy();
+  }
+
+  function place(
     id: Id,
     volume: GpuVolume,
     statics: Pick<VolumeFieldDefaults, 'paletteId' | 'contrastCenter' | 'envelope'>,
+    ownsVolume: boolean,
   ): void {
     const existing = fields.get(id);
     if (existing) {
-      existing.volume.texture.destroy();
-      existing.paletteTexture.destroy();
-      existing.uniformBuffer.destroy();
-      existing.fadeBuffer.destroy();
+      releaseField(existing);
       fields.delete(id);
     }
     const modelMatrix = buildCubeModelMatrix(volume.placement);
@@ -336,6 +341,7 @@ export function createVolumeFieldRenderer<Id extends string>({
       envelopeInner: statics.envelope.inner,
       envelopeOuter: statics.envelope.outer,
       residentPaletteId: statics.paletteId,
+      ownsVolume,
       modelMatrix,
       invModelMatrix,
       volume,
@@ -369,10 +375,7 @@ export function createVolumeFieldRenderer<Id extends string>({
     const entry = fields.get(id);
     if (!entry) return;
     // Fade identities are core's, seeded at boot and kept across unload: only GPU resources go.
-    entry.volume.texture.destroy();
-    entry.paletteTexture.destroy();
-    entry.uniformBuffer.destroy();
-    entry.fadeBuffer.destroy();
+    releaseField(entry);
     fields.delete(id);
   }
 
@@ -491,12 +494,7 @@ export function createVolumeFieldRenderer<Id extends string>({
   }
 
   function destroy(): void {
-    for (const e of fields.values()) {
-      e.volume.texture.destroy();
-      e.paletteTexture.destroy();
-      e.uniformBuffer.destroy();
-      e.fadeBuffer.destroy();
-    }
+    for (const e of fields.values()) releaseField(e);
     fields.clear();
     for (const r of regions.values()) r.uniformBuffer.destroy();
     regions.clear();
@@ -508,7 +506,8 @@ export function createVolumeFieldRenderer<Id extends string>({
 
   const renderer: VolumeFieldRenderer<Id> = {
     label: 'volumeFieldRenderer',
-    upload,
+    upload: (id, volume, statics) => place(id, volume, statics, true),
+    borrow: (id, volume, statics) => place(id, volume, statics, false),
     attachRegion,
     unload,
     hasActiveFields,
