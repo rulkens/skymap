@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { DetailRegionDeps } from '../../../../../../src/@types/loading/volume/detailRegion/DetailRegionDeps';
 
-const built: Array<{ deps: DetailRegionDeps<string>; destroy: ReturnType<typeof vi.fn> }> = [];
+const built: Array<{ deps: DetailRegionDeps; destroy: ReturnType<typeof vi.fn> }> = [];
 vi.mock(
   '../../../../../../src/services/loading/volume/detailRegion/load/createDetailRegion',
   () => ({
-    createDetailRegion: (deps: DetailRegionDeps<string>) => {
+    createDetailRegion: (deps: DetailRegionDeps) => {
       const region = { deps, destroy: vi.fn() };
       built.push(region);
       return { frame: () => ({ draw: null, busy: false }), destroy: region.destroy };
@@ -36,5 +36,30 @@ describe('createDetailRegionHost', () => {
     expect(built[0]!.destroy).toHaveBeenCalledOnce();
     expect(built[1]!.deps.bricksPerAxis).toBe(8);
     expect(built[1]!.deps.binBaseName).toBe('mcpm');
+  });
+
+  it("hands each region its own field's sink", () => {
+    built.length = 0;
+    const sinks = { mcpm: vi.fn(), 'mcpm-2mrs': vi.fn() };
+    const host = createDetailRegionHost({
+      device: {} as GPUDevice,
+      requestRender: () => {},
+      rows: [
+        { id: 'mcpm', binBaseName: 'mcpm' },
+        { id: 'mcpm-2mrs', binBaseName: 'mcpm-2mrs' },
+      ],
+      attachOf: (id) => sinks[id],
+    });
+    host.frame(
+      new Map([
+        ['mcpm', 5],
+        ['mcpm-2mrs', 5],
+      ]),
+      [0, 0, 0],
+      300,
+      1,
+      0,
+    );
+    expect(built.map((b) => b.deps.attach)).toEqual([sinks.mcpm, sinks['mcpm-2mrs']]);
   });
 });

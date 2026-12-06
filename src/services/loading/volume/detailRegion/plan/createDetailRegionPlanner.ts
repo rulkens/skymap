@@ -5,10 +5,6 @@
  * must still stream (spec §6.4).
  */
 import type { FrameContentPlanner } from '../../../../../@types/engine/frame/FrameContentPlanner';
-import type { FrameView } from '../../../../../@types/engine/frame/FrameView';
-import type { PassState } from '../../../../../@types/engine/frame/PassState';
-import type { ReadyFrameContext } from '../../../../../@types/engine/frame/ReadyFrameContext';
-import type { FadeValueOf } from '../../../../../@types/animation/FadeValueOf';
 import type { ShowKey } from '../../../../../@types/animation/ShowKey';
 import type { DetailRegionFrame } from '../../../../../@types/loading/volume/detailRegion/DetailRegionFrame';
 import type { DetailRegionPlannerDeps } from '../../../../../@types/loading/volume/detailRegion/DetailRegionPlannerDeps';
@@ -16,37 +12,34 @@ import type { DetailRegionPlannerDeps } from '../../../../../@types/loading/volu
 export function createDetailRegionPlanner<Id extends string, K extends ShowKey>(
   deps: DetailRegionPlannerDeps<Id, K>,
 ): Extract<FrameContentPlanner<DetailRegionFrame<Id>, K>, { scope: 'once' }> {
-  const plan = (
-    snapshot: ReadyFrameContext,
-    views: readonly FrameView[],
-    state: PassState,
-    fade: FadeValueOf<K>,
-  ) => {
-    const k = deps.bricksByTier[state.tier];
-    const wanted = new Map(
-      deps.rows
-        .filter((row) => deps.wants(row.id, state, snapshot, fade))
-        .map((row) => [row.id, k]),
-    );
-    const anchor = views[0]!;
-    const gatePxPerRad = Math.max(...views.map((view) => view.drawPxPerRad / deps.targetScale));
-    const value = deps
-      .host()
-      .frame(wanted, anchor.drawCamPos, gatePxPerRad, state.frameIndex, snapshot.nowMs);
-    // As planVolumeAccumulation: motion never holds settled(), a shot at rest waits for the region.
-    return {
-      value,
-      awake: value.busy,
-      settling: false,
-      loading: value.busy && anchor.stillFrames > 0,
-    };
-  };
+  // Generic K cannot spell the rest tuple `plan` receives, so the body runs on the erased deps.
+  const erased = deps as DetailRegionPlannerDeps<Id, ShowKey>;
   return {
-    name: deps.name,
+    name: erased.name,
     scope: 'once',
-    fade: deps.fade,
-    // The rest tuple is `[fade: FadeValueOf<K>]` once K is narrowed; generic K cannot say so.
-    plan: (snapshot, views, state, ...rest: unknown[]) =>
-      plan(snapshot, views, state, rest[0] as FadeValueOf<K>),
-  } as Extract<FrameContentPlanner<DetailRegionFrame<Id>, K>, { scope: 'once' }>;
+    fade: erased.fade,
+    plan(snapshot, views, state, fade) {
+      const k = erased.bricksByTier[state.tier];
+      const wanted = new Map(
+        erased.rows
+          .filter((row) => erased.wants(row.id, state, snapshot, fade))
+          .map((row) => [row.id, k]),
+      );
+      const anchor = views[0]!;
+      const gatePxPerRad = Math.max(...views.map((view) => view.drawPxPerRad / erased.targetScale));
+      const value = erased
+        .host()
+        .frame(wanted, anchor.drawCamPos, gatePxPerRad, state.frameIndex, snapshot.nowMs);
+      // As planVolumeAccumulation: motion never holds settled(), a shot at rest waits for the region.
+      return {
+        value,
+        awake: value.busy,
+        settling: false,
+        loading: value.busy && anchor.stillFrames > 0,
+      };
+    },
+  } as FrameContentPlanner<DetailRegionFrame<Id>> as Extract<
+    FrameContentPlanner<DetailRegionFrame<Id>, K>,
+    { scope: 'once' }
+  >;
 }

@@ -15,10 +15,9 @@ export function cosmicWebDensityRegionPlanner(runtime: CosmicWebDensityRuntime) 
   return createDetailRegionPlanner<CosmicWebDensityFieldId, 'cosmicWebDensity'>({
     name: 'cosmic-web-density-region',
     fade: 'cosmicWebDensity',
-    rows: COSMIC_WEB_DENSITY_SOURCE_ROWS,
+    rows: COSMIC_WEB_DENSITY_SOURCE_ROWS.filter((row) => row.storage === 'pyramid'),
     host: () => runtime.regions,
     wants: (id, state, snapshot, fade) =>
-      COSMIC_WEB_DENSITY_SOURCE_ROWS.find((row) => row.id === id)!.storage === 'pyramid' &&
       densityFadeOpacityOf(snapshot, fade)(id) > 0 &&
       clampVolumeIntensity(state.settings.cosmicWebDensity.items[id].intensity) > 0 &&
       runtime.slots[id].committed() !== null,

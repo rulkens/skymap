@@ -40,7 +40,7 @@ import { bricksOf } from '../../../../../utils/volume/bricksOf';
 import { createBrickTextureStore } from './createBrickTextureStore';
 import { fetchVolumeBrick } from './fetchVolumeBrick';
 
-export function createDetailRegion<Id extends string>(deps: DetailRegionDeps<Id>): DetailRegion {
+export function createDetailRegion(deps: DetailRegionDeps): DetailRegion {
   const abort = new AbortController();
   let running: DetailRegion | null = null;
   let loading = true;
@@ -87,8 +87,8 @@ export function createDetailRegion<Id extends string>(deps: DetailRegionDeps<Id>
   };
 }
 
-function runDetailRegion<Id extends string>(
-  deps: DetailRegionDeps<Id>,
+function runDetailRegion(
+  deps: DetailRegionDeps,
   sidecar: VolumePyramidSidecar,
   format: VolumePyramidFormatRow,
   index: ArchiveIndex,
