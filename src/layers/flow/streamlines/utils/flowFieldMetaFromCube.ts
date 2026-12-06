@@ -9,14 +9,16 @@
  * normalisation, so loading it as a flow field is a programming error we fail
  * loudly on rather than silently producing a degenerate field.
  *
- * The cube is self-describing (SCFD v3): the frame (origin, voxel size, frame
+ * The cube is self-describing (SCFD): the frame (origin, voxel size, frame
  * kind) AND the velocity stats fold into the binary header, so every metadata
- * field reads straight off the decoded cube — no sidecar, no `boxMpcPerH`. The
- * cube already speaks Mpc via `origin` + `voxelSize`.
+ * field reads straight off the decoded cube — no sidecar, no `boxMpcPerH`.
+ * This is where the flow cube's `unit` becomes Mpc, for the app and the
+ * flow workbench alike.
  */
 
 import type { FlowFieldMeta } from '../@types/FlowFieldMeta';
 import type { ScalarCube } from '../../../../../packages/shared/src/@types/data/volume/ScalarCube';
+import { VOLUME_UNIT_TO_MPC } from '../../../../../packages/shared/src/data/volume/volumeUnitToMpc';
 
 export function flowFieldMetaFromCube(cube: ScalarCube): FlowFieldMeta {
   if (cube.channels !== 4 || cube.velocityStats === undefined) {
@@ -27,10 +29,11 @@ export function flowFieldMetaFromCube(cube: ScalarCube): FlowFieldMeta {
     );
   }
 
+  const toMpc = VOLUME_UNIT_TO_MPC[cube.unit];
   return {
     n: cube.dims[0],
-    origin: cube.origin,
-    voxelSizeMpc: cube.voxelSize,
+    origin: [cube.origin[0] * toMpc, cube.origin[1] * toMpc, cube.origin[2] * toMpc],
+    voxelSizeMpc: cube.voxelSize * toMpc,
     frameKind: cube.frameKind,
     deltaMin: cube.valueMin,
     deltaMax: cube.valueMax,

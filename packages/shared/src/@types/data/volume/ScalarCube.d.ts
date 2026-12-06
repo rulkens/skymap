@@ -1,5 +1,5 @@
 /**
- * ScalarCube — runtime form of a `SCFD` v3 binary.
+ * ScalarCube — runtime form of a `SCFD` v4 binary.
  *
  * Shape after decoding:  the `voxels` array is x-fastest, then y, then z,
  * matching the on-disk byte order.  All metadata fields are decoded into
@@ -13,7 +13,7 @@
  * specifically asks (and the synthetic builder writes them out via a
  * small float→f16 helper).
  *
- * Why `channels`:  v3 generalised the format from scalar-only (1 component
+ * Why `channels`:  SCFD v3 generalised the format from scalar-only (1 component
  * per voxel) to also carry 4-component fields — e.g. an rgba16float flow /
  * velocity cube where each voxel holds a vector + magnitude.  The component
  * count is data, not presentation, so it rides on the cube and drives the
@@ -39,13 +39,14 @@
 import type { Vec3 } from '../../math/Vec3';
 import type { Vec4 } from '../../math/Vec4';
 import type { ScalarFieldFrameKind } from './ScalarFieldFrameKind';
+import type { VolumeUnit } from './VolumeUnit';
 
 export type ScalarCube = {
   /** Voxel grid dimensions; x-fastest. */
   readonly dims: Vec3;
   /**
    * Voxel components per cell: 1 → `r16float` scalar, 4 → `rgba16float`
-   * vector.  These are the only two values v3 admits.
+   * vector.  These are the only two values the format admits.
    */
   readonly channels: 1 | 4;
   /**
@@ -55,9 +56,11 @@ export type ScalarCube = {
   readonly voxels: Uint16Array;
   /** Coordinate frame the cube lives in.  Renderer maps this to world. */
   readonly frameKind: ScalarFieldFrameKind;
-  /** Position of voxel (0,0,0) corner in `frameKind`'s coords, Mpc. */
+  /** The unit of `origin` and `voxelSize`, as the file wrote them; loaders convert to Mpc. */
+  readonly unit: VolumeUnit;
+  /** Position of voxel (0,0,0) corner in `frameKind`'s coords, in `unit`. */
   readonly origin: Vec3;
-  /** Edge length of one cubic voxel in Mpc. */
+  /** Edge length of one cubic voxel, in `unit`. */
   readonly voxelSize: number;
   /** Unit quaternion (x, y, z, w) applied in the native frame. */
   readonly rotation: Vec4;

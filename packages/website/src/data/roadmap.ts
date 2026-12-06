@@ -22,10 +22,10 @@ export const ROADMAP: readonly RoadmapGroup[] = [
       {
         id: 'dust',
         title: 'Dust round the Sun',
-        text: 'A published three-dimensional map of the dust within 1,250 parsecs of the Sun, dimming and reddening the stars behind it. The tool that builds its data is written; the app does not draw it yet.',
+        text: 'A published three-dimensional map of the dust within 1,250 parsecs of the Sun, dimming and reddening the stars behind it. The tool that reads the published map is written; the app does not draw it yet.',
         state: 'in progress',
         spec: `${SPECS}/2026-12-06-interstellar-dust-layer-design.md`,
-        built: 'tools/volumes/buildDustVolume.ts',
+        built: 'tools/volumes/extractDustCube.py',
       },
       {
         id: 'milky-way-model',

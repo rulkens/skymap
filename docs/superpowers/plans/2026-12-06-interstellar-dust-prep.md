@@ -261,14 +261,14 @@ review: yes (binary format)
 
 - Every current writer writes `unit` = `'Mpc'` with unchanged numbers. Decoders convert through `VOLUME_UNIT_TO_MPC` at the loader, as Task 5 does.
 
-- [ ] **Step 1:** Write the tests:
+- [x] **Step 1:** Write the tests:
   - `scalarField v4 round-trips unit, origin and voxelSize`, for `'pc'` and `'Mpc'`.
   - `decodeScalarField rejects v3 with the regenerate hint`: the message names the builder, as the v1/v2 rejection does today.
   - `decodeScalarField rejects an unknown unit id`.
-- [ ] **Step 2:** `npx vitest run packages/shared/tests/data/volume` fails.
-- [ ] **Step 3:** Implement. Make the deletions.
-- [ ] **Step 4:** `npm test` passes. `grep -rn "buildDustVolume\|edenhofer-dust-" src tools tests packages` prints nothing.
-- [ ] **Step 5:** Commit: `refactor(volume): SCFD v4 declares its length unit; drop the unused dust SCFD path`.
+- [x] **Step 2:** `npx vitest run packages/shared/tests/data/volume` fails.
+- [x] **Step 3:** Implement. Make the deletions.
+- [x] **Step 4:** `npm test` passes. `grep -rn "buildDustVolume\|edenhofer-dust-" src tools tests packages` prints nothing.
+- [x] **Step 5:** Commit: `refactor(volume): SCFD v4 declares its length unit; drop the unused dust SCFD path`.
 
 ### Task 7: Re-bake and hand over the sync (controller, not an implementer)
 

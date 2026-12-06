@@ -13,7 +13,7 @@ import { defaultRetryPolicy } from '../../../src/services/loading/retryPolicy';
 function makeFixture(): ScalarCube {
   // Tiny 2x2x2 single-channel cube — 8 voxels — for quick round-trip checks.
   //
-  // SCFD v3 cubes are data-only: palette and densityScale live in the
+  // SCFD cubes are data-only: palette and densityScale live in the
   // per-handle `volumeFieldDefaults` registry, not in the binary, and
   // are not fields on the `ScalarCube` type.
   const voxels = new Uint16Array(8);
@@ -23,6 +23,7 @@ function makeFixture(): ScalarCube {
     channels: 1,
     voxels,
     frameKind: 'supergalactic-cartesian',
+    unit: 'Mpc',
     origin: [-100, -100, -100],
     voxelSize: 100,
     rotation: [0, 0, 0, 1],
@@ -43,6 +44,7 @@ function makeFourChannelFixture(): ScalarCube {
     channels: 4,
     voxels,
     frameKind: 'supergalactic-cartesian',
+    unit: 'Mpc',
     origin: [-100, -100, -100],
     voxelSize: 100,
     rotation: [0, 0, 0, 1],
@@ -62,6 +64,7 @@ function makeVelocityFixture(): ScalarCube {
     channels: 4,
     voxels,
     frameKind: 'supergalactic-cartesian',
+    unit: 'Mpc',
     origin: [-100, -100, -100],
     voxelSize: 100,
     rotation: [0, 0, 0, 1],
@@ -75,7 +78,7 @@ function makeVelocityFixture(): ScalarCube {
   };
 }
 
-describe('SCFD v3 binary format', () => {
+describe('SCFD v4 binary format', () => {
   it('encode/decode round-trips a channels=1 cube', () => {
     const original = makeFixture();
     const decoded = decodeScalarField(encodeScalarField(original));
@@ -188,7 +191,7 @@ describe('SCFD v3 binary format', () => {
     const cube = makeFixture();
     const buf = encodeScalarField(cube);
     const dv = new DataView(buf);
-    expect(dv.getUint32(4, true)).toBe(3); // version byte = 3
+    expect(dv.getUint32(4, true)).toBe(4);
     expect(dv.getUint8(22)).toBe(1); // channels = 1 (single-channel)
     expect(dv.getFloat32(64, true)).toBe(0); // density_scale slot → reserved/zero
   });
@@ -211,22 +214,36 @@ describe('SCFD v3 binary format', () => {
     expect(() => decodeScalarField(buf)).toThrow(/channel/i);
   });
 
-  it('decodeScalarField rejects a v2 header with a regenerate-hint error', () => {
-    // A v3 decoder must reject v2 files outright — the channels byte landed
-    // at v3, so a v2 buffer's byte-22 semantics are undefined under v3.
-    // Hand-craft a minimal v2 header sized to pass the byte-length check
-    // (dims = 1×1×1, voxel payload = 2 bytes).  The version check fires
-    // before the size check, but we still size the buffer correctly so a
-    // future re-order doesn't mask the version-rejection signal.
-    const v2Buf = makeV2HeaderForRejectTest();
+  it.each(['pc', 'Mpc'] as const)(
+    'scalarField v4 round-trips unit, origin and voxelSize: %s',
+    (unit) => {
+      const cube: ScalarCube = { ...makeFixture(), unit, origin: [-1248, 0, 3.5], voxelSize: 2 };
+      const buf = encodeScalarField(cube);
+      // The byte is the unit's index in VOLUME_UNIT_ORDER: pc is 2, Mpc 0.
+      expect(new DataView(buf).getUint8(76)).toBe(unit === 'pc' ? 2 : 0);
+      const decoded = decodeScalarField(buf);
+      expect(decoded.unit).toBe(unit);
+      expect(decoded.origin).toEqual([-1248, 0, 3.5]);
+      expect(decoded.voxelSize).toBe(2);
+    },
+  );
+
+  it('decodeScalarField rejects an unknown unit id', () => {
+    const buf = encodeScalarField(makeFixture());
+    new DataView(buf).setUint8(76, 200);
+    expect(() => decodeScalarField(buf)).toThrow(/unit/i);
+  });
+
+  it.each([2, 3])('decodeScalarField rejects a v%i header with the regenerate hint', (version) => {
+    // Sized to pass the byte-length check, so only the version can fire.
     let error: unknown;
     try {
-      decodeScalarField(v2Buf);
+      decodeScalarField(makeOldHeaderForRejectTest(version));
     } catch (e) {
       error = e;
     }
     expect(error).toBeInstanceOf(FormatVersionError);
-    expect(error).toMatchObject({ found: 2, expected: 3 });
+    expect(error).toMatchObject({ found: version, expected: 4 });
     expect((error as Error).message).toMatch(/regenerat/);
     // A plain Error made the policy download a stale cube three times and kept the
     // format-version alert silent.
@@ -235,17 +252,17 @@ describe('SCFD v3 binary format', () => {
 });
 
 /**
- * Helper for the v2-rejection test.  Writes magic + version=2 + dims=(1,1,1)
+ * Helper for the old-version rejection test.  Writes magic + `version` + dims=(1,1,1)
  * + dtype=f16 into a 98-byte buffer (header 96 + 1*1*1 voxel × 2 bytes).
  * The buffer length matches the would-be valid size so the size check
  * can't fire — only the version mismatch can.
  */
-function makeV2HeaderForRejectTest(): ArrayBuffer {
+function makeOldHeaderForRejectTest(version: number): ArrayBuffer {
   const HEADER_BYTES = 96;
   const buf = new ArrayBuffer(HEADER_BYTES + 2);
   const dv = new DataView(buf);
   dv.setUint32(0, 0x44464353, true); // magic 'SCFD'
-  dv.setUint32(4, 2, true); // version 2
+  dv.setUint32(4, version, true);
   dv.setUint32(8, 1, true); // dims.x
   dv.setUint32(12, 1, true); // dims.y
   dv.setUint32(16, 1, true); // dims.z
@@ -275,6 +292,7 @@ function buildFixtureCube(): ScalarCube {
     channels: 1,
     voxels,
     frameKind: 'equatorial-cartesian',
+    unit: 'Mpc',
     origin: [-200, -200, -200],
     voxelSize: 50,
     rotation: [0, 0, 0, 1],
@@ -283,7 +301,7 @@ function buildFixtureCube(): ScalarCube {
   };
 }
 
-describe('SCFD v3 — baked fixture round-trip', () => {
+describe('SCFD v4 — baked fixture round-trip', () => {
   beforeAll(() => {
     // Self-heal: if the on-disk fixture is from an older SCFD version
     // (e.g. v2 after a v2→v3 bump), regenerate it from the current
@@ -292,12 +310,12 @@ describe('SCFD v3 — baked fixture round-trip', () => {
     // `npx tsx tools/buildScalarVolumeFixture.ts` manually before
     // tests pass — easy to forget and easy to mis-execute under a
     // sandbox.  The regen is deterministic, so re-running it on a
-    // stale-but-already-v3 file is a no-op.
+    // stale-but-current file is a no-op.
     let needsRegen = true;
     try {
       const bytes = readFileSync(FIXTURE_PATH);
       const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-      if (dv.getUint32(0, true) === 0x44464353 && dv.getUint32(4, true) === 3) {
+      if (dv.getUint32(0, true) === 0x44464353 && dv.getUint32(4, true) === 4) {
         needsRegen = false;
       }
     } catch {
@@ -345,8 +363,8 @@ describe('SCFD v3 — baked fixture round-trip', () => {
     const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     // Magic 'SCFD' little-endian = 0x44464353 at offset 0
     expect(dv.getUint32(0, true)).toBe(0x44464353);
-    // Version 3 at offset 4
-    expect(dv.getUint32(4, true)).toBe(3);
+    // Version 4 at offset 4
+    expect(dv.getUint32(4, true)).toBe(4);
     // dims = (8, 8, 8) at offsets 8, 12, 16
     expect(dv.getUint32(8, true)).toBe(8);
     expect(dv.getUint32(12, true)).toBe(8);
@@ -368,6 +386,8 @@ describe('SCFD v3 — baked fixture round-trip', () => {
     expect(dv.getFloat32(36, true)).toBe(50);
     // density_scale slot at offset 64..67 is reserved; zero-filled.
     expect(dv.getFloat32(64, true)).toBe(0);
+    // unit = 0 (Mpc, VOLUME_UNIT_ORDER[0]) at offset 76
+    expect(dv.getUint8(76)).toBe(0);
     // First voxel value = 0 (uint16 little-endian at offset 96)
     expect(dv.getUint16(96, true)).toBe(0);
     // Second voxel value = 1 (uint16 little-endian at offset 98)

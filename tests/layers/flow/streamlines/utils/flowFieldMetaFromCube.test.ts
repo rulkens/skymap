@@ -22,6 +22,7 @@ function velocityCube(overrides: Partial<ScalarCube> = {}): ScalarCube {
     // buffer is enough for the mapping test.
     voxels: new Uint16Array(dims[0] * dims[1] * dims[2] * 4),
     frameKind: 'supergalactic-cartesian',
+    unit: 'Mpc',
     origin: [-110, -120, -130],
     voxelSize: 1.75,
     rotation: [0, 0, 0, 1],
@@ -42,7 +43,7 @@ describe('flowFieldMetaFromCube', () => {
     const meta = flowFieldMetaFromCube(cube);
 
     expect(meta.n).toBe(cube.dims[0]);
-    expect(meta.origin).toBe(cube.origin);
+    expect(meta.origin).toEqual(cube.origin);
     expect(meta.voxelSizeMpc).toBe(cube.voxelSize);
     expect(meta.frameKind).toBe(cube.frameKind);
     expect(meta.deltaMin).toBe(cube.valueMin);
@@ -50,6 +51,14 @@ describe('flowFieldMetaFromCube', () => {
     expect(meta.speedKmsMax).toBe(cube.velocityStats!.speedKmsMax);
     expect(meta.speedKmsP99).toBe(cube.velocityStats!.speedKmsP99);
     expect(meta.deltaP99).toBe(cube.velocityStats!.deltaP99);
+  });
+
+  it('converts a cube written in kpc to Mpc', () => {
+    const meta = flowFieldMetaFromCube(
+      velocityCube({ unit: 'kpc', origin: [-1250, 0, 500], voxelSize: 2 }),
+    );
+    expect(meta.origin.map((o) => +o.toPrecision(12))).toEqual([-1.25, 0, 0.5]);
+    expect(meta.voxelSizeMpc).toBeCloseTo(0.002, 15);
   });
 
   it('throws on a non-velocity cube', () => {

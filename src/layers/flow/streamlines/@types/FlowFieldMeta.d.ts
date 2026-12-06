@@ -1,6 +1,6 @@
 /**
  * FlowFieldMeta — frame + normalisation stats for a velocity flow field,
- * derived from a decoded `ScalarCube` (SCFD v3, `value_kind = 1`).
+ * derived from a decoded `ScalarCube` (SCFD, `value_kind = 1`).
  *
  * This is the metadata half of the `FlowField` GPU handle: everything the
  * renderer needs to place the cube in world space and to normalise particle
@@ -15,7 +15,7 @@
  * and the renderer only ever reads these scalar fields.  Splitting the small
  * self-describing meta off the cube lets the loader drop the voxel buffer for
  * GC while keeping the frame + stats alive on the `FlowField` handle.  The
- * earlier cosmic-flow tool sourced these from a JSON sidecar; the SCFD v3
+ * earlier cosmic-flow tool sourced these from a JSON sidecar; the SCFD
  * format folds them into the header, so the loader reads them straight off the
  * decoded cube — no second fetch, no `boxMpcPerH`.
  */

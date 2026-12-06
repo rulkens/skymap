@@ -35,6 +35,7 @@ const cube: ScalarCube = {
   channels: 1,
   voxels,
   frameKind: 'equatorial-cartesian',
+  unit: 'Mpc',
   origin: [-200, -200, -200],
   voxelSize: 50,
   rotation: [0, 0, 0, 1],

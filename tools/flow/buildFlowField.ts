@@ -1,6 +1,6 @@
 /**
  * buildFlowField.ts — convert the CF4++ mean *velocity* + *density* .npy
- * arrays into the runtime `flowfield.scfd` (SCFD v3, channels = 4,
+ * arrays into the runtime `flowfield.scfd` (SCFD, channels = 4,
  * value_kind = 1) consumed by the flow-field particle renderer.
  *
  * Data provenance:
@@ -245,6 +245,7 @@ export async function buildFlowField(args?: {
     channels: 4,
     voxels,
     frameKind: 'supergalactic-cartesian',
+    unit: 'Mpc',
     // Identity quaternion — the renderer composes the SG→EQ rotation from
     // frameKind; `rotation` is reserved for per-cube tilt offsets and ships
     // identity for vanilla SG cubes.

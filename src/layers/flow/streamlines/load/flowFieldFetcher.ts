@@ -7,7 +7,7 @@
  * one and only one CF4++ velocity cube. Unlike the galaxy catalog catalogs (and
  * unlike MCPM), the flow field is NOT tier-gated: it ships as a single
  * self-describing `.scfd` with no per-tier variants and no JSON sidecar
- * (SCFD v3 folds the frame + velocity stats into the binary header), so a
+ * (SCFD folds the frame + velocity stats into the binary header), so a
  * request type would be vestigial.
  *
  * On 404 the slot machinery's error path leaves the layer unloaded; the flow
