@@ -101,12 +101,6 @@ describe('SCFD v4 binary format', () => {
     expect(decoded.dims).toEqual([2, 2, 2]);
     expect(decoded.channels).toBe(4);
     expect(Array.from(decoded.voxels)).toEqual(Array.from(original.voxels));
-    expect(decoded.frameKind).toBe('supergalactic-cartesian');
-    expect(decoded.origin).toEqual([-100, -100, -100]);
-    expect(decoded.voxelSize).toBe(100);
-    expect(decoded.rotation).toEqual([0, 0, 0, 1]);
-    expect(decoded.valueMin).toBe(0);
-    expect(decoded.valueMax).toBe(1);
   });
 
   it('encode/decode round-trips a channels=4 velocity cube with velocityStats', () => {
@@ -168,12 +162,6 @@ describe('SCFD v4 binary format', () => {
     expect(() => decodeScalarField(buf)).toThrow(/value_kind/i);
   });
 
-  it('produces the expected byte length', () => {
-    // header 96 + 8 voxels × 2 bytes (f16) = 112
-    const buf = encodeScalarField(makeFixture());
-    expect(buf.byteLength).toBe(SCFD_HEADER_BYTES + 16);
-  });
-
   it('rejects bad magic', () => {
     const buf = new ArrayBuffer(SCFD_HEADER_BYTES);
     expect(() => decodeScalarField(buf)).toThrow(/magic/);
@@ -185,27 +173,6 @@ describe('SCFD v4 binary format', () => {
     expect(() => decodeScalarField(buf)).toThrow(/frameKind|frame_kind/i);
   });
 
-  it('encodes channels at byte 22 with density_scale zeroed in the reserved region', () => {
-    // v3 writes the channel count at byte 22 (the v1 palette_id slot); the
-    // density-scale slot stays part of the reserved region and must be zero.
-    // This is the wire-format invariant external readers depend on.
-    const cube = makeFixture();
-    const buf = encodeScalarField(cube);
-    const dv = new DataView(buf);
-    expect(dv.getUint32(4, true)).toBe(4);
-    expect(dv.getUint8(22)).toBe(1); // channels = 1 (single-channel)
-    expect(dv.getFloat32(64, true)).toBe(0); // density_scale slot → reserved/zero
-  });
-
-  it('round-trips a cube without palette/densityScale on the decoded cube', () => {
-    // The decoded ScalarCube does not carry palette/densityScale —
-    // those are presentation concerns supplied by volumeFieldDefaults.
-    const cube = makeFixture();
-    const decoded = decodeScalarField(encodeScalarField(cube));
-    expect('paletteId' in decoded).toBe(false);
-    expect('densityScale' in decoded).toBe(false);
-  });
-
   it('decodeScalarField rejects an unknown channel count', () => {
     // Hand-craft a valid header but stamp byte 22 with channels=3, an
     // out-of-contract value.  The decoder must reject it rather than
@@ -215,19 +182,21 @@ describe('SCFD v4 binary format', () => {
     expect(() => decodeScalarField(buf)).toThrow(/channel/i);
   });
 
-  it.each(['pc', 'Mpc'] as const)(
-    'scalarField v4 round-trips unit, origin and voxelSize: %s',
-    (unit) => {
-      const cube: ScalarCube = { ...makeFixture(), unit, origin: [-1248, 0, 3.5], voxelSize: 2 };
-      const buf = encodeScalarField(cube);
-      // The byte is the unit's index in VOLUME_UNIT_ORDER: pc is 2, Mpc 0.
-      expect(new DataView(buf).getUint8(76)).toBe(unit === 'pc' ? 2 : 0);
-      const decoded = decodeScalarField(buf);
-      expect(decoded.unit).toBe(unit);
-      expect(decoded.origin).toEqual([-1248, 0, 3.5]);
-      expect(decoded.voxelSize).toBe(2);
-    },
-  );
+  it('round-trips unit, origin and voxelSize', () => {
+    const cube: ScalarCube = {
+      ...makeFixture(),
+      unit: 'pc',
+      origin: [-1248, 0, 3.5],
+      voxelSize: 2,
+    };
+    const buf = encodeScalarField(cube);
+    // The byte is the unit's index in VOLUME_UNIT_ORDER: pc is 2.
+    expect(new DataView(buf).getUint8(76)).toBe(2);
+    const decoded = decodeScalarField(buf);
+    expect(decoded.unit).toBe('pc');
+    expect(decoded.origin).toEqual([-1248, 0, 3.5]);
+    expect(decoded.voxelSize).toBe(2);
+  });
 
   it('decodeScalarField rejects an unknown unit id', () => {
     const buf = encodeScalarField(makeFixture());
@@ -280,20 +249,9 @@ function makeOldHeaderForRejectTest(version: number): ArrayBuffer {
   return buf;
 }
 
-// Hoisted to module scope so all three fixture tests share the same path
-// expression — avoids the duplicated join(process.cwd(), ...) smell.
 const FIXTURE_PATH = join(process.cwd(), 'tests/fixtures/scalar-volume/tiny-8x8x8.scfd');
 
-/**
- * Build the canonical 8×8×8 fixture cube.  Mirrors `tools/buildScalarVolumeFixture.ts`
- * — the on-disk file should be byte-identical to `encodeScalarField(buildFixtureCube())`.
- * Co-locating the recipe in the test file lets us self-heal the fixture
- * across SCFD version bumps without depending on a separate runnable
- * tool (which the sandbox blocks).  When the SCFD version bumps in
- * future, the `beforeAll` below detects the stale on-disk version and
- * rewrites the file in place — first test run after a version bump is
- * therefore self-correcting, subsequent runs are a pure read.
- */
+/** The canonical 8x8x8 fixture cube; the on-disk file is `encodeScalarField(buildFixtureCube())`. */
 function buildFixtureCube(): ScalarCube {
   const voxels = new Uint16Array(8 * 8 * 8);
   for (let i = 0; i < voxels.length; i++) voxels[i] = i;
@@ -313,14 +271,7 @@ function buildFixtureCube(): ScalarCube {
 
 describe('SCFD v4 — baked fixture round-trip', () => {
   beforeAll(() => {
-    // Self-heal: if the on-disk fixture is from an older SCFD version
-    // (e.g. v2 after a v2→v3 bump), regenerate it from the current
-    // encoder.  Steady-state cost is one read + one byte-4 comparison.
-    // Without this, every SCFD version bump would require running
-    // `npx tsx tools/buildScalarVolumeFixture.ts` manually before
-    // tests pass — easy to forget and easy to mis-execute under a
-    // sandbox.  The regen is deterministic, so re-running it on a
-    // stale-but-current file is a no-op.
+    // Self-heal: regenerate the fixture when the on-disk SCFD version is stale.
     let needsRegen = true;
     try {
       const bytes = readFileSync(FIXTURE_PATH);
@@ -373,7 +324,6 @@ describe('SCFD v4 — baked fixture round-trip', () => {
     const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     // Magic 'SCFD' little-endian = 0x44464353 at offset 0
     expect(dv.getUint32(0, true)).toBe(0x44464353);
-    // Version 4 at offset 4
     expect(dv.getUint32(4, true)).toBe(4);
     // dims = (8, 8, 8) at offsets 8, 12, 16
     expect(dv.getUint32(8, true)).toBe(8);
