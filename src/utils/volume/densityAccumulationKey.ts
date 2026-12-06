@@ -5,9 +5,9 @@
  * image on that slider at rest (its test moves each key of a settings literal TS forces complete).
  */
 
-import type { Tier } from '../../../../../packages/shared/src/@types/data/Tier';
-import type { VolumeFieldSettings } from '../../../../@types/settings/VolumeFieldSettings';
-import type { DetailRegionDraw } from '../../../../@types/rendering/DetailRegionDraw';
+import type { Tier } from '../../../packages/shared/src/@types/data/Tier';
+import type { VolumeFieldSettings } from '../../@types/settings/VolumeFieldSettings';
+import type { DetailRegionDraw } from '../../@types/rendering/DetailRegionDraw';
 
 export function densityAccumulationKey<Id extends string>(
   ids: readonly Id[],

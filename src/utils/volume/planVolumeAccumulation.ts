@@ -6,12 +6,12 @@
  * must not re-render a cap's worth of frames.
  */
 
-import type { FrameView } from '../../../../@types/engine/frame/FrameView';
-import type { PassState } from '../../../../@types/engine/frame/PassState';
-import type { PlannerResult } from '../../../../@types/engine/frame/PlannerResult';
-import type { VolumeAccumulationPlan } from '../../@types/VolumeAccumulationPlan';
-import { DENSITY_MARCH_STEPS_BY_TIER } from '../data/densityMarchStepsByTier';
-import { DENSITY_SAMPLE_CAP_BY_TIER } from '../data/densitySampleCapByTier';
+import type { FrameView } from '../../@types/engine/frame/FrameView';
+import type { PassState } from '../../@types/engine/frame/PassState';
+import type { PlannerResult } from '../../@types/engine/frame/PlannerResult';
+import type { VolumeAccumulationPlan } from '../../@types/rendering/VolumeAccumulationPlan';
+import { DENSITY_MARCH_STEPS_BY_TIER } from '../../layers/cosmicWebDensity/densityCubes/data/densityMarchStepsByTier';
+import { DENSITY_SAMPLE_CAP_BY_TIER } from '../../layers/cosmicWebDensity/densityCubes/data/densitySampleCapByTier';
 
 export function planVolumeAccumulation(
   prev: VolumeAccumulationPlan | undefined,

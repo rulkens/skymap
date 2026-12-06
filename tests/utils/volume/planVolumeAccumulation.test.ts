@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import type { Tier } from '../../../../../packages/shared/src/@types/data/Tier';
-import type { VolumeAccumulationPlan } from '../../../../../src/layers/cosmicWebDensity/@types/VolumeAccumulationPlan';
-import { planVolumeAccumulation } from '../../../../../src/layers/cosmicWebDensity/densityCubes/utils/planVolumeAccumulation';
+import type { Tier } from '../../../packages/shared/src/@types/data/Tier';
+import type { VolumeAccumulationPlan } from '../../../src/@types/rendering/VolumeAccumulationPlan';
+import { planVolumeAccumulation } from '../../../src/utils/volume/planVolumeAccumulation';
 
 const prevAt = (sample: number, inputsKey: string | null = 'k'): VolumeAccumulationPlan => ({
   inputsKey,

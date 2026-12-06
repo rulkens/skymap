@@ -8,10 +8,10 @@
 import type { FrameContentPlanner } from '../../@types/engine/frame/FrameContentPlanner';
 import type { CosmicWebDensityFieldId } from './@types/CosmicWebDensityFieldId';
 import type { CosmicWebDensityRuntime } from './@types/CosmicWebDensityRuntime';
-import type { VolumeAccumulationPlan } from './@types/VolumeAccumulationPlan';
+import type { VolumeAccumulationPlan } from '../../@types/rendering/VolumeAccumulationPlan';
 import { deriveCosmicWebDensityLiveness } from './densityCubes/present/deriveCosmicWebDensityLiveness';
-import { densityAccumulationKey } from './densityCubes/utils/densityAccumulationKey';
-import { planVolumeAccumulation } from './densityCubes/utils/planVolumeAccumulation';
+import { densityAccumulationKey } from '../../utils/volume/densityAccumulationKey';
+import { planVolumeAccumulation } from '../../utils/volume/planVolumeAccumulation';
 
 export function cosmicWebDensityAccumulationPlanner(
   runtime: CosmicWebDensityRuntime,
