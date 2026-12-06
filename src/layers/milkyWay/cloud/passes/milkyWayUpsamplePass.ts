@@ -1,24 +1,29 @@
 /**
  * milkyWayUpsamplePass — HDR composite of the half-res `mw-aggregate`
- * offscreen (`milkyWayAggregatePass`'s star field). A plain additive blit is
- * correct here — unlike `starAggregateUpsamplePass`, these records aren't
- * Gaia photometry and need no LOD-symmetry fix — so this draws through its
- * own handle. Runs immediately before `milkyWayPass`'s dust pass, so dust
- * multiplies the upsampled starlight too; `enabled` is the producer's own
- * `isMilkyWayCloudLive`, so the two can't disagree.
+ * offscreen (`milkyWayAggregatePass`'s star field), dimmed by the dust's full
+ * column (spec R14): the glow lies behind all the measured dust. Its step
+ * samples the extinction row, so outside the extinction view it binds the
+ * τ = 0 placeholder and the blit is the plain one. Runs immediately before
+ * `milkyWayPass`'s dust pass, so dust multiplies the upsampled starlight too;
+ * `enabled` is the producer's own `isMilkyWayCloudLive`, so the two can't disagree.
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { MilkyWayRuntime } from '../../@types/MilkyWayRuntime';
-import { createUpsamplePass } from '../../../../services/engine/frame/passes/createUpsamplePass';
+import { MILKY_WAY_AGGREGATE_TARGET } from '../render/milkyWayAggregateTarget';
 import { isMilkyWayCloudLive } from '../present/isMilkyWayCloudLive';
 
 export function milkyWayUpsamplePass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDisk'> {
-  return createUpsamplePass<'milkyWayDisk'>({
+  return {
     name: 'milky-way-upsample',
-    sourceTargetId: 'mw-aggregate',
     fade: 'milkyWayDisk',
-    handleOf: () => runtime.additiveUpsample,
-    enabled: (state, ctx, fade) => isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
-  });
+    enabled: (state, ctx, _view, fade) => isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
+    draw(pass, view, ctx, state) {
+      runtime.extinctedUpsample.draw(
+        pass,
+        ctx.snapshot.renderTargets.viewOf(MILKY_WAY_AGGREGATE_TARGET.id, ctx.id),
+        runtime.extinction.bindGroupFor(view, state.settings.extinction.rv),
+      );
+    },
+  };
 }

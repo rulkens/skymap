@@ -351,6 +351,25 @@ review: yes (shader, bind groups)
 - [ ] **Step 2:** Implement.
 - [ ] **Step 3:** Commit: `feat(stars): star shaders dim and redden through the extinction slices`.
 
+### Task 12b: The Milky Way glow takes the full column
+
+review: yes (shader, bind groups)
+
+Owner ruling, amending spec R14: the v1 and v2 glows dim and redden by the row's full column; galaxies and the cosmic web never.
+
+**Files:**
+- `services/gpu/passes/extinctedUpsample.ts` with `shaders/additiveUpsample/extinctedFragment.wesl`: the additive blit times `extinctionT(extinctionTauColumn(texel), kRgb)`, the extinction group in group 1
+- `shaders/additiveUpsample/lowPass.wesl`: the 4-tap low-pass both upsample fragments share
+- `layers/milkyWay/`: its own `createExtinctionBinding`; `milky-way-upsample` (v1) and `milky-way-field` (v2) composite through the extincted upsample
+
+- **Price:** one `textureLoad` and one `exp` per pixel per composite: once for v1, once per planned field target for v2 (up to four). One merged v2 composite would sum the targets in f32 before the single fp16 blend, so the glow would no longer be bit-identical outside the extinction view.
+- **Frame order:** none. Both passes sit on the hdr NEAR0 roster, which already samples the row.
+- **Outside the extinction view:** the placeholder's τ = 0 gives T = 1 exactly, so the glow is bit for bit today's.
+
+- [x] **Step 1:** Write the tests: both passes composite through their view's extinction group; their step samples the row; τ = 0 leaves the glow bit for bit.
+- [x] **Step 2:** Implement.
+- [x] **Step 3:** Commit: `feat(milkyWay): the glow dims by the dust's full column`.
+
 ### Task 13: Re-bake, check, land (controller)
 
 - [ ] Re-bake the stars with `build-stars` and `build-stars-rs`, after the dust bricks exist, and write the manifest union.
@@ -362,7 +381,7 @@ review: yes (shader, bind groups)
 **Deliverables**
 - [ ] `edenhofer_median_d{1,2,4,8}.npy` come from the rewritten extractor. The `edenhofer-dust` pyramid and L0 bricks are under `volume-pyramid/v2/`.
 
-- [ ] The core extinction contract (Task 4), the `interstellarDust` Layer with its march and glow, the dereddened star bakes in both builders, and the star shaders sampling the slices.
+- [ ] The core extinction contract (Task 4), the `interstellarDust` Layer with its march and glow, the dereddened star bakes in both builders, the star shaders sampling the slices, and the Milky Way glow (v1 and v2) taking the full column.
 
 **Observable behaviours**
 - [ ] Spec visual checks 1–3 pass with the v2 Milky Way on.

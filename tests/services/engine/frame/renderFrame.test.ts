@@ -203,7 +203,7 @@ describe('renderFrame', () => {
     });
   });
 
-  it('records the full frame in canonical order: createEncoder → hdr COSMO pass (points) → mw-aggregate pass (cloud stars) → hdr NEAR0 pass (cloud dust) → composite pass → compositor.draw → finish → submit', () => {
+  it('records the full frame in canonical order: createEncoder → hdr COSMO pass (points) → mw-aggregate pass (cloud stars) → hdr NEAR0 pass (cloud upsample, then dust) → composite pass → compositor.draw → finish → submit', () => {
     // No-timing 'merged' path: the four passes of the first test (the cloud's dust draws in the
     // cloud's own slab since the fixed COSMO near plane clipped its disc mid-descent), then finish + submit.
     renderFrame(fx.input);
@@ -216,6 +216,7 @@ describe('renderFrame', () => {
       'milkyWayCloudRenderer.drawStars',
       'pass.end',
       'encoder.beginRenderPass',
+      'milkyWayUpsample.draw',
       'milkyWayCloudRenderer.drawDust',
       'pass.end',
       'encoder.beginRenderPass',

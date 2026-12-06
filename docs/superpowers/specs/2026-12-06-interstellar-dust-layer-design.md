@@ -6,7 +6,7 @@ Supersedes `2026-08-20-edenhofer-dust-volume.md` (deleted in this change; git hi
 
 The Edenhofer et al. 2024 3D dust map (A&A 685, A82; Zenodo [10.5281/zenodo.8187943](https://doi.org/10.5281/zenodo.8187943), CC-BY 4.0) as a new Layer, `interstellarDust`:
 
-- **Extinction.** The dust dims and reddens the Gaia stars behind it, per star. Galaxies, the cosmic web and the v2 glow take no column (R14).
+- **Extinction.** The dust dims and reddens the Gaia stars behind it, per star, and the Milky Way glow (v1 and v2) by the full column. Galaxies and the cosmic web never dim (R14).
 - **Glow.** An emissive view of the same field, so its 3D shape shows against empty sky.
 - **Dereddened stars.** Gaia brightnesses lose the Sun-side dust at build time, so runtime extinction is never applied twice.
 
@@ -29,7 +29,7 @@ Every visual check runs with the v2 Milky Way on (`renderer` = v2); v2 stays non
 | R11 | Layer `interstellarDust`; R_V stays tunable at runtime (grill Q5 holds); the spec rides prep PR P1 |
 | R12 | Every volume declares its length unit (Mpc down to µm): prep PR P4; `volume-pyramid/v2` and SCFD v4; placement for volumes below about 1 km waits in the backlog |
 | R13 | Galaxy surveys are not dereddened |
-| R14 | No fold: galaxies, the cosmic web and the v2 glow stay undimmed; extinction reaches only the stars. Supersedes R7 |
+| R14 | No fold: stars dim per star, the Milky Way glow (v1 and v2) by the full column; galaxies and the cosmic web never. Supersedes R7 |
 | R15 | No inner band: the dust is live from the Sun outward (ask cLFW) |
 | R16 | Layer and Stars PRs land back to back |
 | R17 | March cost accepted at ~1.8 ms at 2800×1800 |
@@ -194,8 +194,10 @@ fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f   // exp(-τ · kRgb)
 
 ### No fold (R14)
 
-- R7 is superseded: galaxies, the cosmic web and the v2 glow stay undimmed on screen (owner, 2026-12-06). The v2 model carries its own analytic dust, so measured dust on top would darken it twice anyway (R4).
-- Extinction reaches only the stars, which sample the slices per star. The row has no other consumer.
+- R7 is superseded: galaxies and the cosmic web stay undimmed on screen (owner, 2026-12-06). The observed band map, when it comes, stays undimmed too: nothing dims "all sky backgrounds".
+- The stars sample the slices per star (below).
+- The Milky Way glow, v1 and v2, takes the full column (owner, amending R14 on 2026-12-06). It lies behind all the measured dust, so one load of `extinctionTauColumn` and one `exp` per pixel dim it. Both renderers composite through `createExtinctedUpsample` (`additiveUpsample/extinctedFragment.wesl`) on the hdr NEAR0 step, which samples the row. v2 pays the pair once per composite target (up to four). v2's own model dust stays too: the owner accepts the double count, unmasked.
+- Outside the extinction view the row is never written, so the glow binds the τ = 0 placeholder and is bit for bit today's. Capture faces carry no Milky Way pass.
 
 ### Star consumers
 

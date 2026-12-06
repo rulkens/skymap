@@ -154,11 +154,11 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     drawStars: logged('milkyWayCloudRenderer.drawStars'),
     drawDust: logged('milkyWayCloudRenderer.drawDust'),
   };
-  // `additiveUpsample: null`, not absent: the pass guards on `=== null`.
   const milkyWayRuntime = {
     cloud: { buffers: () => ({ starBuf: {}, starCount: 0, dustBuf: null, dustCount: 0 }) },
     cloudRenderer: milkyWayCloudRenderer,
-    additiveUpsample: null,
+    extinction: { bindGroupFor: () => ({}) },
+    extinctedUpsample: { draw: logged('milkyWayUpsample.draw') },
   } as unknown as MilkyWayRuntime;
   const compositor = { label: 'compositor', draw: logged('compositor.draw'), destroy: vi.fn() };
 
