@@ -7,7 +7,6 @@ import type { InterstellarDustFieldId } from '../../@types/InterstellarDustField
 import type { InterstellarDustRuntime } from '../../@types/InterstellarDustRuntime';
 import { INTERSTELLAR_DUST_SOURCE_ROWS } from '../../sources/interstellarDustSourceRows';
 import { DUST_REGION_BRICKS_BY_TIER } from '../data/dustRegionBricksByTier';
-import { DUST_TARGET_SCALE } from '../data/dustTargetScale';
 import { DUST_GLOW_TARGET_SCALE } from '../../glow/data/dustGlowTargetScale';
 
 export function interstellarDustRegionPlanner(runtime: InterstellarDustRuntime) {
@@ -17,8 +16,11 @@ export function interstellarDustRegionPlanner(runtime: InterstellarDustRuntime) 
     rows: INTERSTELLAR_DUST_SOURCE_ROWS,
     host: () => runtime.regions,
     wants: (_id, _state, _snapshot, fade) => fade > 0 && runtime.volume.committed() !== null,
-    // The finer reader's: the glow's pixels resolve bricks the coarser extinction row would not.
-    targetScale: Math.min(DUST_TARGET_SCALE, DUST_GLOW_TARGET_SCALE),
+    // The finest row that draws: the glow's only while it is on, or its bricks fetch for nothing.
+    targetScale: ({ settings: { interstellarDust: dust } }) =>
+      dust.showGlow
+        ? Math.min(dust.extinctionScale, DUST_GLOW_TARGET_SCALE)
+        : dust.extinctionScale,
     bricksByTier: DUST_REGION_BRICKS_BY_TIER,
   });
 }

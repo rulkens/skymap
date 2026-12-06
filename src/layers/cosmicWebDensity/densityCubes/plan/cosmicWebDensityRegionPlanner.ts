@@ -21,7 +21,7 @@ export function cosmicWebDensityRegionPlanner(runtime: CosmicWebDensityRuntime) 
       densityFadeOpacityOf(snapshot, fade)(id) > 0 &&
       clampVolumeIntensity(state.settings.cosmicWebDensity.items[id].intensity) > 0 &&
       runtime.slots[id].committed() !== null,
-    targetScale: COSMIC_WEB_DENSITY_TARGET_SCALE,
+    targetScale: () => COSMIC_WEB_DENSITY_TARGET_SCALE,
     bricksByTier: DENSITY_REGION_BRICKS_BY_TIER,
   });
 }
