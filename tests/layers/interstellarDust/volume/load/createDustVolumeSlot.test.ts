@@ -9,6 +9,9 @@ const arrivals = vi.hoisted(() => [] as GpuVolume[]);
 vi.mock('../../../../../src/services/loading/volume/loadVolumePyramid', () => ({
   loadVolumePyramid: async () => arrivals.shift()!,
 }));
+vi.mock('../../../../../src/services/loading/volume/fetchVolumePyramidSidecar', () => ({
+  fetchVolumePyramidSidecar: async () => ({ levelMax: [4, 3, 2, 1] }),
+}));
 
 const fakeVolume = () => ({ texture: { destroy: vi.fn() } }) as unknown as GpuVolume;
 
@@ -22,7 +25,8 @@ describe('createDustVolumeSlot', () => {
 
     await slot.load({ binBaseName: 'edenhofer-dust', baseLevel: 2 });
     await slot.load({ binBaseName: 'edenhofer-dust', baseLevel: 1 });
-    expect(slot.current()).toBe(b);
+    expect(slot.current()?.texture).toBe(b.texture);
+    expect(slot.current()?.levelMax).toEqual([4, 3, 2, 1]);
     expect(a.texture.destroy).toHaveBeenCalledOnce();
     expect(b.texture.destroy).not.toHaveBeenCalled();
 

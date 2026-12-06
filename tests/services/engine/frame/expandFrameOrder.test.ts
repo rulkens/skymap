@@ -155,7 +155,7 @@ describe('expandFrameOrder', () => {
     expect(targets.slice(0, 3)).toEqual([
       `cosmic-web-density·${COSMO}`,
       `hdr·${COSMO}`,
-      `star-aggregates·0`,
+      `extinction·${NEAR0}`,
     ]);
   });
 

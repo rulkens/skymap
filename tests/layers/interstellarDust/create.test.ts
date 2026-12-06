@@ -16,10 +16,14 @@ vi.mock('../../../src/services/loading/volume/detailRegion/load/createDetailRegi
   },
 }));
 
+vi.mock('../../../src/layers/interstellarDust/extinction/render/dustExtinctionRenderer', () => ({
+  createDustExtinctionRenderer: () => ({ attachRegion: vi.fn(), draw: vi.fn(), destroy: vi.fn() }),
+}));
+
 describe('interstellarDust create', () => {
   it('one attached region texture reaches both sinks, and so does its detach', () => {
     const runtime = create({
-      ctx: { device: {} as GPUDevice },
+      ctx: { device: { createTexture: () => ({}) } as unknown as GPUDevice },
       requestRender: () => {},
     } as unknown as LayerCoreDeps);
     const extinction = vi.fn();

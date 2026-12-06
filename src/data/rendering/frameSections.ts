@@ -8,6 +8,7 @@
 import type { FrameSection } from '../../@types/engine/frame/FrameSection';
 import { APP_SKY_CAPTURE_KEYS } from '../../compositions/appCubemapCaptures';
 import { COSMO, NEAR0 } from '../../services/engine/frame/slabs';
+import { EXTINCTION_TARGET_ID } from './extinctionTarget';
 
 export const PRELUDE: FrameSection = {
   scope: 'once',
@@ -149,6 +150,14 @@ export const SCENE: FrameSection = {
         'horizon-shell',
         'structure-markers-cosmo',
       ],
+    },
+    // The dust's extinction row (τ to fixed distance edges), ahead of every star step that
+    // samples it.
+    {
+      kind: 'render',
+      target: EXTINCTION_TARGET_ID,
+      slab: NEAR0,
+      passes: ['interstellar-dust-extinction'],
     },
     // Survey-star AGGREGATE glows at half res (the fill-bound half of the star pass),
     // through NEAR0. Precedes the hdr NEAR0 step so `star-upsample` can composite it.

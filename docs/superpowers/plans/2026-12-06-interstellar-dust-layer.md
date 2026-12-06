@@ -236,11 +236,11 @@ review: yes (shader, frame order)
 
 Runs after Task 8, whose `dustColumnTau` the parity test uses.
 
-- [ ] **Step 1:** Write the tests:
+- [x] **Step 1:** Write the tests:
   - `checkFrameOrder` accepts the new order.
   - **View from Earth matches the bake:** a TS port of the march over a 2-brick fixture cube equals `dustColumnTau` (Task 8) from the Sun to each slice edge, within one 8-bit code step.
-- [ ] **Step 2:** Implement.
-- [ ] **Step 3:** Commit: `feat(dust): extinction march into packed τ slices`.
+- [x] **Step 2:** Implement.
+- [x] **Step 3:** Commit: `feat(dust): extinction march into packed τ slices`.
 
 ### Task 7: The glow and the UI
 

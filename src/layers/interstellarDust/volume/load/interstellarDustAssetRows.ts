@@ -1,18 +1,22 @@
 /**
- * The Layer's one asset row: the dust pyramid, loaded while the Layer is on and the camera inside
- * its band, released past either edge. It gates the Layer's fade, so nothing fades in before it.
+ * The Layer's asset rows: the dust pyramid, loaded while the Layer is on and the camera inside its
+ * band, released past either edge, and the march's jitter mask under the same demand. The pyramid
+ * gates the Layer's fade, so nothing fades in before it.
  */
 
 import type { AssetWiringRow } from '../../../../@types/loading/AssetWiringRow';
-import type { InterstellarDustFieldId } from '../../@types/InterstellarDustFieldId';
+import type { NearGate } from '../../../../@types/loading/NearGate';
+import type { InterstellarDustAssetKey } from '../../@types/InterstellarDustAssetKey';
 import type { InterstellarDustRuntime } from '../../@types/InterstellarDustRuntime';
 import type { VolumePyramidRequest } from '../../../../@types/data/volume/VolumePyramidRequest';
 import { EDENHOFER_DUST_ENTRY } from '../../sources/edenhofer-dust';
 import { DUST_BASE_LEVEL_BY_TIER } from '../data/dustBaseLevelByTier';
 
+const NEAR: NearGate = { band: 'dust', edge: 'both', lead: 2, release: 4 };
+
 export function interstellarDustAssetRows(
   runtime: InterstellarDustRuntime,
-): readonly AssetWiringRow<unknown, unknown, InterstellarDustFieldId>[] {
+): readonly AssetWiringRow<unknown, unknown, InterstellarDustAssetKey>[] {
   return [
     {
       key: EDENHOFER_DUST_ENTRY.id,
@@ -21,9 +25,16 @@ export function interstellarDustAssetRows(
         binBaseName: EDENHOFER_DUST_ENTRY.binBaseName,
         baseLevel: DUST_BASE_LEVEL_BY_TIER[tier],
       }),
-      demand: { near: { band: 'dust', edge: 'both', lead: 2, release: 4 } },
+      demand: { near: NEAR },
       priority: 87, // next free rung after asteroids (86)
       gates: 'interstellarDust',
+    },
+    {
+      key: 'dust-jitter-mask',
+      slot: runtime.jitterMaskSlot,
+      req: () => undefined,
+      demand: { shown: 'interstellarDust', near: NEAR },
+      priority: 88, // 64 KB, the next free rung
     },
   ];
 }

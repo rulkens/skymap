@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-import { createJitterMaskSlot } from '../../../../../src/layers/cosmicWebDensity/densityCubes/load/createJitterMaskSlot';
-import { useFetchMock } from '../../../../setup/fetchMock';
+import { createJitterMaskSlot } from '../../../../src/services/loading/volume/createJitterMaskSlot';
+import { useFetchMock } from '../../../setup/fetchMock';
 
 const WIDTH = 4;
 const HEIGHT = 8;
@@ -25,7 +25,7 @@ describe('createJitterMaskSlot', () => {
   it('writes the whole mask into the texture it was handed', async () => {
     fetch.mock.mockResolvedValue(maskResponse(WIDTH * HEIGHT));
     const { device, texture, writeTexture } = fakeGpu();
-    const slot = createJitterMaskSlot(device, texture);
+    const slot = createJitterMaskSlot(device, texture, 'jitter-mask');
 
     await slot.load();
 
@@ -44,7 +44,7 @@ describe('createJitterMaskSlot', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     fetch.mock.mockImplementation(() => Promise.resolve(maskResponse(512)));
     const { device, texture, writeTexture } = fakeGpu();
-    const slot = createJitterMaskSlot(device, texture);
+    const slot = createJitterMaskSlot(device, texture, 'jitter-mask');
 
     const loaded = slot.load();
     await vi.runAllTimersAsync();

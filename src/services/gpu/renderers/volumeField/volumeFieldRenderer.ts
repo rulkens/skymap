@@ -34,12 +34,11 @@ import decayFsCode from '../../shaders/scalarVolume/decayFragment.wesl?static';
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { buildCubeModelMatrix } from '../../../../utils/math/buildCubeModelMatrix';
 import { writeCameraPrefix } from '../../lib/cameraUniforms';
+import { REGION_UNIFORM_BYTES, writeRegionUniforms } from '../../lib/regionUniforms';
 
 // Fields through nativeBoxScale (300 B), rounded up to 16 for a uniform struct. Pinned against
 // io.wesl by volumeUniformsLayout.parity.test.ts.
 const UNIFORM_BYTES = 304;
-// RegionUniforms, pinned the same way.
-const REGION_UNIFORM_BYTES = 112;
 const REGION_PLACEHOLDER_LABEL = 'density-region-placeholder';
 
 // Caps `inputs.jitterIndex` (never wrapped upstream) so the integer survives the f32 uniform.
@@ -231,7 +230,7 @@ export function createVolumeFieldRenderer<Id extends string>({
 
   const fields = new Map<Id, FieldEntry>();
   const regions = new Map<Id, RegionEntry>();
-  // Both scratches are reused across fields and draws, so each is zero-filled before a write.
+  // Both scratches are reused across fields and draws; each writer zero-fills its own.
   const scratch = new Float32Array(UNIFORM_BYTES / 4);
   const regionScratch = new Float32Array(REGION_UNIFORM_BYTES / 4);
 
@@ -472,23 +471,10 @@ export function createVolumeFieldRenderer<Id extends string>({
       device.queue.writeBuffer(e.uniformBuffer, 0, scratch);
       fadeScratchF32[0] = opacity;
       device.queue.writeBuffer(e.fadeBuffer, 0, fadeScratchBuffer);
-      // RegionUniforms: settledLo 0, voxelMpc 12, settledHi 16, fadeW 28, texScale 32, intoLo 48,
-      // intoHi 64, outLo 80, outHi 96; the fade members stay 0 while steady.
       const region = regionOf(id);
       const bound = region ? regions.get(id) : undefined;
       if (region && bound) {
-        regionScratch.fill(0);
-        regionScratch.set(region.settledLo, 0);
-        regionScratch[3] = region.voxelMpc;
-        regionScratch.set(region.settledHi, 4);
-        regionScratch.set(region.texScale, 8);
-        if (region.fade) {
-          regionScratch[7] = region.fade.w;
-          regionScratch.set(region.fade.intoLo, 12);
-          regionScratch.set(region.fade.intoHi, 16);
-          regionScratch.set(region.fade.outLo, 20);
-          regionScratch.set(region.fade.outHi, 24);
-        }
+        writeRegionUniforms(regionScratch, region);
         device.queue.writeBuffer(bound.uniformBuffer, 0, regionScratch);
       }
       const variant = !bound ? 0 : region?.fade ? 2 : 1;

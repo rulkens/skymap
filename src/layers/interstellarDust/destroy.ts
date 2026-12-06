@@ -1,9 +1,13 @@
-/** destroy — WebGPU frees nothing on GC. The region host detaches its texture from every sink before
- *  it frees it; releasing the slot aborts a fetch in flight and frees the committed pyramid. */
+/** destroy — WebGPU frees nothing on GC. The slots go first (releasing one aborts a fetch in flight,
+ *  so no late commit lands), then the region host, which detaches its texture from every sink
+ *  before it frees it; the march next, and the mask last, since the march's bind groups use it. */
 
 import type { InterstellarDustRuntime } from './@types/InterstellarDustRuntime';
 
 export function destroy(runtime: InterstellarDustRuntime): void {
-  runtime.regions.destroy();
   runtime.volume.release();
+  runtime.jitterMaskSlot.release();
+  runtime.regions.destroy();
+  runtime.extinction.destroy();
+  runtime.jitterMask.destroy();
 }
