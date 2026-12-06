@@ -510,6 +510,15 @@ export const DOCS_SETTINGS: readonly DocsSettingGroup[] = [
         state: 'interstellarDust.enabled',
         firstValue: false,
       },
+      {
+        name: 'View',
+        control: 'list',
+        does: 'Chooses what the dust shows. Extinction dims and reddens the stars behind it; Glow and Density draw the dust itself, in warm light or in the colours of the cosmic web, and leave the stars undimmed.',
+        values: 'Extinction, Glow, Density',
+        first: 'Extinction',
+        state: 'interstellarDust.view',
+        firstValue: 'extinction',
+      },
     ],
   },
   {

@@ -234,8 +234,8 @@ From grill Q8, with R15. It lives in `interstellarDust/visibility.ts`, Layer-own
 
 Q7's split:
 
-- **SettingsPanel:** an "Interstellar dust" section with the Layer on/off on its header.
-- **DebugPanel:** a "View" select, then only that view's sliders:
+- **SettingsPanel:** an "Interstellar dust" section with the Layer on/off on its header and the "View" select (Extinction, Glow, Density).
+- **DebugPanel:** the same "View" select, bound to the same setting, then only that view's sliders:
   - **Extinction** (default): the march runs and the stars dim and redden; no volume is drawn. Extinction density scale, `extinctionScale` and R_V.
   - **Glow:** the emissive volume in the fixed dust palette; the march does not run, so the stars read the 1×1 placeholder, undimmed. Intensity, contrast, trim, density scale, exposure.
   - **Density:** the same volume through the cosmic web's density palette (`inferno`); no dimming. Density scale and contrast.
