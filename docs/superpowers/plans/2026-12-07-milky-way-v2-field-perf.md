@@ -1,0 +1,181 @@
+# Milky Way v2 field: frame time to 2 ms
+
+The v2 analytic field costs 5–14 ms per frame in the galaxy workbench; the owner's target is
+2 ms at close to today's look. This plan lands the first wave of levers one at a time, each
+measured alone. It replaces the backlog item "Milky Way v2 field at v1's cost" and carries its
+measurements.
+
+**Rulings (owner, 2026-12-07):** first wave = levers A, B, C; pose deep links in the workbench;
+small visible differences are acceptable when the owner signs off each one. Serial execution,
+the perf gate runs after every task.
+
+**Ground preparation:** none needed. Every lever changes shader internals behind the existing
+`FieldFramePlan` encode list; lever A adds one encode id to that list, which is how the list
+already grows.
+
+## Baseline (2026-12-07, workbench, 1400×900 dpr 2, headless Chromium, Apple Silicon)
+
+Wall clock ms per frame; a tier's cost is the drop when its target goes to divisor 64.
+
+| pose     | az, el, dist  | total | field | young | dustMap | dig | shells |
+| -------- | ------------- | ----- | ----- | ----- | ------- | --- | ------ |
+| overview | 0.5, 1.05, 31 | 4.9   | 1.1   | 2.4   | 0.15    | 0   | 0      |
+| edge-on  | 0.5, 0.06, 30 | 5.7   | 2.6   | 0.9   | 0.9     | 0   | 0      |
+| close    | 0.5, 0.5, 14  | 6.7   | 1.5   | 3.0   | 0.4     | 0   | 0      |
+| in-disc  | 0.5, 0.03, 8  | 14.0  | 5.5   | 3.8   | 1.8     | 0.5 | 0      |
+| core     | 0.5, 0.3, 2   | 11.6  | 3.0   | 3.9   | 1.9     | 0.1 | 0      |
+
+Field off: 0.6 ms at every pose. In-disc and core repeated within 0.05 ms; the other three are
+one run and get re-measured by Task 0.
+
+Earlier findings that still stand (2026-11-10): the young tier is fully fill-bound; field and
+dustMap are about half fill-bound (exponent 0.5–0.65); shells have no bandwidth cost; the
+per-component dust branch in `dustAttenuation.wesl` cost 1.7–1.9 ms outside and 4.1 ms in-disc.
+Refuted: drawing shells straight into HDR, caching at rest.
+
+## The perf gate (every task from 1 on)
+
+1. Before touching code: `npm run galaxy-renderer:perf -- --url <your server>` and keep the table.
+2. After: the same command. Add both rows to **Results** below.
+3. A total that is not lower by more than 0.3 ms at any pose, or is higher at any pose, **halts
+   the task**: do not commit, reply with both tables.
+4. Shoot each pose before and after (`npm run shot -- '<pose link>' --url <your server>`) into
+   the session scratchpad and name the paths in the reply. The owner signs off the pairs.
+
+## Tasks
+
+### Task 0: pose deep links and a committed perf driver
+
+**Files:** `tools/galaxy-renderer/@types/engine/ViewPose.d.ts`,
+`tools/galaxy-renderer/src/engine/camera/createOrbitCameraInput.ts`,
+`tools/galaxy-renderer/src/ui/Viewport/Viewport.tsx`, new
+`tools/galaxy-renderer/src/engine/camera/utils/parseViewParam.ts` (+ test), new
+`tools/galaxy-renderer/perf/fieldPerfPoses.ts`, new
+`tools/galaxy-renderer/perf/measureFieldPerf.ts`, `package.json`,
+`tools/galaxy-renderer/README.md`
+
+**Contract:**
+
+```ts
+type ViewPose = { readonly az: number; readonly el: number; readonly dist: number; readonly target: Vec3 };
+parseViewParam(search: string): ViewPose | null; // ?view=az,el,dist[,tx,ty,tz]; target defaults to the origin
+type FieldPerfPose = { readonly name: string; readonly pose: ViewPose };
+```
+
+- `?view=` applies the pose at boot, snaps the damped camera to it and turns auto-rotate off.
+- `FIELD_PERF_POSES`: the five baseline poses, plus `sun-centre` (eye at the Sun's galactocentric
+  radius in model units, in the disc plane, looking at the centre) and `sun-anticentre` (the same
+  eye looking outward). Derive the radius from the repo's constants; do not invent it.
+- `npm run galaxy-renderer:perf -- --url <url> [--pose <name>] [--json]` prints the baseline
+  table's columns. Method, already proven in the session scratchpad script
+  `mwPerf.mts`: boot `?probeReadback`, per pose `setView`, 200 settle steps, then five
+  repetitions of (41 × `engine.step()` + `await engine.sample()`) minus (1 step + sample), over
+  40, median. Knock-outs set one divisor to 64 through `setRender`. Pass page code to
+  `page.evaluate` as a string (tsx injects `__name` into serialised functions).
+- README "Measuring performance" gains the command and the pose links.
+
+- [ ] Test `parseViewParam reads three or six numbers and rejects anything else`.
+- [ ] Implement; run the driver once and replace the three single-run baseline rows above.
+- [ ] Commit.
+
+### Task 1 (lever A): dust transmittance once per pixel — `review: yes`
+
+Today every emission fragment recomputes the four slice attenuations from the dust map
+(`dustAttenuation.wesl:78-103`): seven `vec3` `exp` that depend only on the pixel.
+
+**Files:** `src/services/gpu/shaders/milkyWay/field/dustAttenuation.wesl`, `io.wesl`, new
+`src/services/gpu/shaders/milkyWay/field/dustTransmit/{vertex,fragment}.wesl`, new
+`src/layers/milkyWay/field/render/encodeDustTransmitPass.ts`,
+`createFieldPipelines.ts`, `createGalaxyFieldRenderer.ts`, `planFieldFrame.ts`, the
+`FieldTargetId` set and its app and tool target allocation (`fieldTargetRows.ts`,
+`tools/galaxy-renderer/src/engine/gpu/createGalaxyRenderTargets.ts`)
+
+**Contract:**
+
+- A fullscreen pass `dustTransmit` runs right after `dustMap`, at the dust map's size, and writes
+  the four per-slice RGB attenuations (the `sliceAtten0..3` of today's shader, unchanged maths)
+  into three `rgba16float` attachments:
+
+  | attachment | r    | g    | b    | a    |
+  | ---------- | ---- | ---- | ---- | ---- |
+  | 0          | T0.r | T0.g | T0.b | T1.r |
+  | 1          | T1.g | T1.b | T2.r | T2.g |
+  | 2          | T2.b | T3.r | T3.g | T3.b |
+
+- `componentEmission` samples those three (linear) and returns
+  `color · amplitude · sqrt(π/2a) · Σ mass_k · T_k`. `sliceTransmitRatio` and every `exp` of
+  optical depth leave the per-component path. No dust means `T_k = 1`.
+- `dustPresent` keeps reading the raw dust map.
+- The dust map no longer needs binding in the emission pipelines; drop it there.
+
+Known visible difference: attenuation is now filtered after the `exp` instead of before.
+
+- [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
+
+### Task 2 (lever B): erfc-free fast path, per-instance work in the vertex stage — `review: yes`
+
+**Files:** `lib/gaussianIntegral.wesl`, `milkyWay/field/dustAttenuation.wesl`,
+`fieldSplat/{io,vertex,fragment}.wesl`, `hiiSplat/{io,vertex,shadeCommon}.wesl`,
+`dustMap/{io,vertex,fragment}.wesl` (all under `src/services/gpu/shaders/`)
+
+**Contract:**
+
+- With `x_k = (b + a·t_k)/sqrt(2a)` for the four slice edges (`t_0 = 0`): when no `x_k` lies in
+  `(-3, 3)`, every `expHalfErfc` is 0 or `2·exp(-q/2)` to within 1e-5, so the whole mass
+  `2·exp(-q/2)` goes to the one slice whose edges bracket `x = 0` (none when `x_0 ≥ 3`). One
+  `exp`, no polynomial. Otherwise the present four-evaluation path runs unchanged.
+- The same test serves the dust map's four tails.
+- Per-instance values move to flat varyings computed in the vertex stage: the six inverse
+  covariance lanes, `M·(eye − centre)`, `colour · amplitude · renorm`, and the primary-galaxy
+  flag. The emission fragments stop reading `comps`. The ray quadratic uses the precomputed
+  `M·o` for `b`; `q` keeps its evaluation at the closest point (`gaussianIntegral.wesl:66-71`
+  says why).
+
+- [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
+
+### Task 3 (lever C1): tight oriented quads — `review: yes`
+
+`splatSilhouette.wesl` bounds a component by a sphere of 4.5 × its largest sigma.
+
+**Files:** `src/services/gpu/shaders/lib/splatSilhouette.wesl`, the three splat `vertex.wesl`
+files, new test beside any existing shader-maths test if a TS mirror of the conic is written
+
+**Contract:**
+
+- With `o = eye − centre` in view axes and `d = (tx, ty, 1)` in tangent space, the rays within
+  the cut are exactly `dᵀ C d ≥ 0`, `C = (M o)(M o)ᵀ − (oᵀ M o − cut²) M`. When that conic is an
+  ellipse in front of the camera, the quad is its oriented bounding rectangle. Otherwise the
+  present bounding-sphere and fullscreen paths run unchanged.
+- The quad must be conservative: the fragment `q > cut²` test stays and must never be what
+  shapes a visible edge.
+- The behind-camera and angular culls stay.
+
+- [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
+
+### Task 4 (lever C2): adaptive cut — `review: yes`
+
+**Files:** `lib/splatSilhouette.wesl`, the splat vertex and fragment files, `io.wesl` if the
+floor rides the header
+
+**Contract:** `cut² = min(4.5², 2·ln(peak / FLOOR))`, where `peak` is the component's largest
+possible integrated value (`amplitude · max(colour) · sqrt(2π) · largest sigma · exposure`; for
+dust the same without colour and exposure) and `FLOOR` is one named constant per pass, set so the
+dropped light is below what the target can show. Computed once per instance in the vertex stage,
+used by both the quad and the fragment cut.
+
+- [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
+
+## Results
+
+| after task | overview | edge-on | close | in-disc | core | sun-centre | sun-anticentre |
+| ---------- | -------- | ------- | ----- | ------- | ---- | ---------- | -------------- |
+| baseline   | 4.9      | 5.7     | 6.7   | 14.0    | 11.6 |            |                |
+
+## Definition of Done
+
+- `npm run galaxy-renderer:perf` exists and its pose links open the poses in the workbench.
+- The Results table has a measured row per landed task.
+- The owner has signed off the before/after pair of every pose for every landed task.
+- Out of scope, for the second wave: multi-resolution splat routing (lever D), the young grain as
+  one mipped fetch (lever E), a far-field environment cache, merged composites, making v2 the
+  default.
