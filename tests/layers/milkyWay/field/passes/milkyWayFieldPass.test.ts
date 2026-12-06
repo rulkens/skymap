@@ -13,10 +13,10 @@ import { milkyWayFieldPass } from '../../../../../src/layers/milkyWay/field/pass
 import { milkyWayPlanner } from '../../../../../src/layers/milkyWay/frame';
 
 describe('milkyWayFieldPass', () => {
-  it('composites every planned target through its view’s extinction group at the frame’s R_V', () => {
+  it('composites every planned target through its view’s extinction group at the frame’s reddening law', () => {
     const draw = vi.fn();
     const runtime = {
-      extinction: { bindGroupFor: (view: SlabView, rv: number) => ({ view, rv }) },
+      extinction: { bindGroupFor: (view: SlabView, extinction: unknown) => ({ view, extinction }) },
       extinctedUpsample: { draw },
     } as unknown as MilkyWayRuntime;
     const value: FieldPlannerValue = {
@@ -36,14 +36,14 @@ describe('milkyWayFieldPass', () => {
       },
     } as unknown as FrameView;
     const view = {} as SlabView;
-    const state = { settings: { extinction: { rv: 3.6 } } } as unknown as PassState;
+    const state = { settings: { extinction: { rv: 3.6, redness: 1 } } } as unknown as PassState;
     const pass = {} as GPURenderPassEncoder;
 
     milkyWayFieldPass(runtime, milkyWayPlanner(runtime)).draw(pass, view, ctx, state, 1);
 
     expect(draw.mock.calls).toEqual([
-      [pass, rowView('mw-field-field'), { view, rv: 3.6 }],
-      [pass, rowView('mw-field-shells'), { view, rv: 3.6 }],
+      [pass, rowView('mw-field-field'), { view, extinction: { rv: 3.6, redness: 1 } }],
+      [pass, rowView('mw-field-shells'), { view, extinction: { rv: 3.6, redness: 1 } }],
     ]);
   });
 });

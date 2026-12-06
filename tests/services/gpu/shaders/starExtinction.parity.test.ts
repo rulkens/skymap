@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { extinctionKRgb } from '../../../../src/utils/rendering/extinctionKRgb';
+import { dustExtinctionRgb } from '../../../../src/utils/rendering/dustExtinctionRgb';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
 import {
   EXTINCTION_LUMA_NUMERATORS,
@@ -49,7 +49,7 @@ describe('lib/extinction.wesl star term', () => {
   });
 
   it.each([3.1, 5])('keeps the flux and tint bit for bit at τ = 0 (R_V %s)', (rv) => {
-    const [tr, tg, tb, luma] = extinctionDimOfTau(0, extinctionKRgb(rv));
+    const [tr, tg, tb, luma] = extinctionDimOfTau(0, dustExtinctionRgb(rv));
     expect([tr, tg, tb, luma]).toEqual([1, 1, 1, 1]);
     for (let absMagIdx = 0; absMagIdx < 128; absMagIdx += 7) {
       for (const count of [1, 3, 4096]) {

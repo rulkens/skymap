@@ -177,13 +177,15 @@ function makeState(): EngineState {
     settings: {
       starCatalogs: STAR_CATALOG_SETTINGS,
       bodies: { items: makeBodyItems() },
-      extinction: { rv: 3.1 },
+      extinction: { rv: 3.1, redness: 1 },
     },
   } as unknown as EngineState;
 }
 
 // The group stands for the (view, R_V) it was resolved for, so a test can name both.
-const EXTINCTION = { bindGroupFor: (view: SlabView, rv: number) => ({ view, rv }) };
+const EXTINCTION = {
+  bindGroupFor: (view: SlabView, extinction: unknown) => ({ view, extinction }),
+};
 
 function makeRuntime(starPointRenderer: unknown): StarCatalogRuntime {
   return {
@@ -287,7 +289,7 @@ describe('starPointsPass.draw', () => {
     expect(vpArg).not.toBe(view.vp);
     expect(vpArg).toEqual(narrowMat4(rebaseViewProj(view.slab.vp, camPos)));
     expect(viewportArg).toBe(view.viewportPx);
-    expect(opts.extinction).toEqual({ view, rv: 3.1 });
+    expect(opts.extinction).toEqual({ view, extinction: { rv: 3.1, redness: 1 } });
   });
 
   it('uploads camera-relative anchors (pos − camPos), not the raw star positions', () => {

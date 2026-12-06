@@ -27,7 +27,7 @@ export function milkyWayFieldPass(
     draw(pass, view, ctx, state) {
       // Non-null: `enabled` declines a null value.
       const { plan } = ctx.snapshot.plans.get(planner, ctx)!;
-      const extinction = runtime.extinction.bindGroupFor(view, state.settings.extinction.rv);
+      const extinction = runtime.extinction.bindGroupFor(view, state.settings.extinction);
       encodeFieldComposites(
         pass,
         { draw: (encoder, source) => runtime.extinctedUpsample.draw(encoder, source, extinction) },

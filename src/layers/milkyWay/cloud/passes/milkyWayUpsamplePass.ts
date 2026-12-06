@@ -22,7 +22,7 @@ export function milkyWayUpsamplePass(runtime: MilkyWayRuntime): ContentPass<'mil
       runtime.extinctedUpsample.draw(
         pass,
         ctx.snapshot.renderTargets.viewOf(MILKY_WAY_AGGREGATE_TARGET.id, ctx.id),
-        runtime.extinction.bindGroupFor(view, state.settings.extinction.rv),
+        runtime.extinction.bindGroupFor(view, state.settings.extinction),
       );
     },
   };

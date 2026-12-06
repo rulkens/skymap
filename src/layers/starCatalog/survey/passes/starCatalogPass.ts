@@ -20,7 +20,7 @@ export function starCatalogPass(runtime: StarCatalogRuntime): ContentPass<'starC
     enabled: (state, ctx, _view, fade) => starCatalogVisible(runtime, fade, state, ctx),
 
     draw(pass, view, ctx, state) {
-      const extinction = runtime.extinction.bindGroupFor(view, state.settings.extinction.rv);
+      const extinction = runtime.extinction.bindGroupFor(view, state.settings.extinction);
       drawStarCut(runtime.renderer, pass, view, ctx, 'leaf', extinction);
     },
 
@@ -35,7 +35,7 @@ export function starCatalogPass(runtime: StarCatalogRuntime): ContentPass<'starC
         inputs,
         ctx.drawPxPerRad,
         ctx.snapshot.focus,
-        runtime.extinction.bindGroupFor(view, state.settings.extinction.rv),
+        runtime.extinction.bindGroupFor(view, state.settings.extinction),
       );
     },
   };

@@ -76,7 +76,9 @@ function makeFrame(originMpc: Vec3): StarCutInputs {
 }
 
 // The group stands for the (view, R_V) it was resolved for, so a test can name both.
-const EXTINCTION = { bindGroupFor: (view: SlabView, rv: number) => ({ view, rv }) };
+const EXTINCTION = {
+  bindGroupFor: (view: SlabView, extinction: unknown) => ({ view, extinction }),
+};
 
 function makeRuntime(frame: StarCutInputs | null) {
   const drawCut = vi.fn<(pass: GPURenderPassEncoder, args: StarCatalogCutDrawArgs) => void>();
@@ -96,7 +98,7 @@ function makeRuntime(frame: StarCutInputs | null) {
   return { runtime, drawCut, pickDraw };
 }
 
-const STATE = { settings: { extinction: { rv: 3.1 } } } as unknown as PassState;
+const STATE = { settings: { extinction: { rv: 3.1, redness: 1 } } } as unknown as PassState;
 
 // Distinct f64 slab vp and f32 vp, so identity reveals which one is rebased.
 function makeNear0View(camPos: Vec3): SlabView {
@@ -155,7 +157,7 @@ describe('starCatalogPass.draw', () => {
     for (const args of [drawCut.mock.calls[0]![1], pickDraw.mock.calls[0]![1]]) {
       expect(args.focus.centerRelCamMpc).toEqual([3, 4, 5]);
       expect(args.focus.blend).toBe(1);
-      expect(args.extinction).toEqual({ view, rv: 3.1 });
+      expect(args.extinction).toEqual({ view, extinction: { rv: 3.1, redness: 1 } });
     }
   });
 
