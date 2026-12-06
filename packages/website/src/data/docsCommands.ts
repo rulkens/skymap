@@ -99,13 +99,19 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         manual: DATA,
       },
       {
-        scripts: ['build-mcpm', 'build-2mrs', 'build-flow-field', 'build-local-bubble'],
-        does: 'Write the two density fields of the cosmic web (SDSS and 2MRS), the CF4++ velocity field and the shell of the Local Bubble.',
+        scripts: [
+          'build-mcpm',
+          'build-2mrs',
+          'build-dust',
+          'build-flow-field',
+          'build-local-bubble',
+        ],
+        does: 'Write the two density fields of the cosmic web (SDSS and 2MRS), the dust around the Sun, the CF4++ velocity field and the shell of the Local Bubble.',
         manual: DATA,
       },
       {
-        scripts: ['build-mcpm-bricks', 'build-2mrs-bricks'],
-        does: 'Cut the two density fields at full resolution into the bricks the app streams in close up, from native grids that only the maintainer’s machine holds.',
+        scripts: ['build-mcpm-bricks', 'build-2mrs-bricks', 'build-dust-bricks'],
+        does: 'Cut the two density fields and the dust at full resolution into the bricks the app streams in close up, from native grids that only the maintainer’s machine holds.',
         manual: DATA,
       },
       {
