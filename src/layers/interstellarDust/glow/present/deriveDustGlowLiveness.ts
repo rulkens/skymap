@@ -22,8 +22,8 @@ export function deriveDustGlowLiveness(
   const dust = state.settings.interstellarDust;
   // As the extinction march: no unjittered step grid before the mask lands, none lost to a failed one.
   const mask = runtime.jitterMaskSlot.state().kind;
-  if (!dust.showGlow || runtime.volume.committed() === null || (mask !== 'ready' && mask !== 'error'))
-    return null;
+  const maskSettled = mask === 'ready' || mask === 'error';
+  if (!dust.showGlow || runtime.volume.committed() === null || !maskSettled) return null;
   const glow = { ...dust.glow, enabled: true };
   // A typed handle only: the result store files a once value by planner name.
   const regions = interstellarDustRegionPlanner(runtime);

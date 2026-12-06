@@ -18,9 +18,7 @@ export function interstellarDustRegionPlanner(runtime: InterstellarDustRuntime) 
     wants: (_id, _state, _snapshot, fade) => fade > 0 && runtime.volume.committed() !== null,
     // The finest row that draws: the glow's only while it is on, or its bricks fetch for nothing.
     targetScale: ({ settings: { interstellarDust: dust } }) =>
-      dust.showGlow
-        ? Math.min(dust.extinctionScale, DUST_GLOW_TARGET_SCALE)
-        : dust.extinctionScale,
+      dust.showGlow ? Math.min(dust.extinctionScale, DUST_GLOW_TARGET_SCALE) : dust.extinctionScale,
     bricksByTier: DUST_REGION_BRICKS_BY_TIER,
   });
 }
