@@ -10,7 +10,7 @@ The Edenhofer et al. 2024 3D dust map (A&A 685, A82; Zenodo [10.5281/zenodo.8187
 - **Glow.** An emissive view of the same field, so its 3D shape shows against empty sky.
 - **Dereddened stars.** Gaia brightnesses lose the Sun-side dust at build time, so runtime extinction is never applied twice.
 
-Every visual check runs with the v2 Milky Way on (`renderer` = v2); v2 stays non-default.
+Every visual check runs with the v2 Milky Way on (`renderer` = v2). v2 becomes the default renderer with the Stars PR (owner, 2026-12-06), so the dust lands beside the Milky Way it was checked against.
 
 ## Rulings (2026-12-06)
 
