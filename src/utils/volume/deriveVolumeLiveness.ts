@@ -4,10 +4,10 @@
  * the caller (a Layer's `present/deriveXLiveness.ts`) folds switches, fade, clip and emphasis in.
  */
 
-import type { VolumeFieldRenderer } from '../../../../@types/rendering/VolumeFieldRenderer';
-import type { VolumeFieldLiveness } from '../../../../@types/rendering/VolumeFieldLiveness';
-import type { VolumeFieldSettings } from '../../../../@types/settings/VolumeFieldSettings';
-import type { DetailRegionDraw } from '../../../../@types/rendering/DetailRegionDraw';
+import type { VolumeFieldRenderer } from '../../@types/rendering/VolumeFieldRenderer';
+import type { VolumeFieldLiveness } from '../../@types/rendering/VolumeFieldLiveness';
+import type { VolumeFieldSettings } from '../../@types/settings/VolumeFieldSettings';
+import type { DetailRegionDraw } from '../../@types/rendering/DetailRegionDraw';
 import { clampVolumeFieldSettings } from './clampVolumeFieldSettings';
 
 export function deriveVolumeLiveness<Id extends string>(

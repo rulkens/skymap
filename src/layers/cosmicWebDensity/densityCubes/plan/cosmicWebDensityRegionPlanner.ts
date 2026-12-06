@@ -9,7 +9,7 @@ import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../sources/cosmicWebDensitySo
 import { COSMIC_WEB_DENSITY_TARGET_SCALE } from '../data/cosmicWebDensityTargetScale';
 import { DENSITY_REGION_BRICKS_BY_TIER } from '../data/densityRegionBricksByTier';
 import { densityFadeOpacityOf } from '../present/densityFadeOpacityOf';
-import { clampVolumeIntensity } from '../utils/clampVolumeIntensity';
+import { clampVolumeIntensity } from '../../../../utils/volume/clampVolumeIntensity';
 
 export function cosmicWebDensityRegionPlanner(runtime: CosmicWebDensityRuntime) {
   return createDetailRegionPlanner<CosmicWebDensityFieldId, 'cosmicWebDensity'>({
