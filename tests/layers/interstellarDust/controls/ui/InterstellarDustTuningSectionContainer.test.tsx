@@ -30,7 +30,6 @@ describe('InterstellarDustTuningSectionContainer', () => {
     fireEvent.change(select, { target: { value: 'glow' } });
     expect(selectInterstellarDust(store.getState()).view).toBe('glow');
     expect(sliders(container)).toEqual([
-      'Glow intensity',
       'Glow contrast',
       'Glow trim',
       'Glow density',

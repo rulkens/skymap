@@ -26,7 +26,8 @@ export function deriveDustGlowLiveness(
   const maskSettled = mask === 'ready' || mask === 'error';
   if (dust.view === 'extinction' || runtime.volume.committed() === null || !maskSettled)
     return null;
-  const look = { ...dust[dust.view], enabled: true };
+  // Density scale is the looks' one brightness knob; intensity would only multiply into it.
+  const look = { ...dust[dust.view], enabled: true, intensity: 1 };
   // A typed handle only: the result store files a once value by planner name.
   const regions = interstellarDustRegionPlanner(runtime);
   return deriveVolumeLiveness(

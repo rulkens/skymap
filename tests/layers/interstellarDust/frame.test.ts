@@ -64,7 +64,7 @@ describe('interstellarDustGlowAccumulationPlanner', () => {
   });
 
   it('a glow setting change restarts the mean', () => {
-    const glow = { ...glowOn.glow, intensity: glowOn.glow.intensity * 0.5 };
+    const glow = { ...glowOn.glow, densityScale: glowOn.glow.densityScale * 0.5 };
     const changed = step(settle(5), 5, 6, { ...glowOn, glow });
     expect(changed).toMatchObject({ sample: 1, draw: true, restart: true });
   });

@@ -40,15 +40,6 @@ export const DUST_TUNING_FIELDS: Readonly<
   ],
   glow: [
     {
-      key: 'glowIntensity',
-      label: 'Glow intensity',
-      min: 0,
-      max: 1,
-      step: 0.01,
-      format: (v) => v.toFixed(2),
-      title: 'Brightness of the whole glow',
-    },
-    {
       key: 'glowContrast',
       label: 'Glow contrast',
       ...CONTRAST,
