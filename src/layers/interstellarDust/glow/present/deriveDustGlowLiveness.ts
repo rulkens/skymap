@@ -1,7 +1,7 @@
 /**
- * deriveDustGlowLiveness — "is there glow to draw this frame?", shared by the march and its upsample
- * so the producer and consumer of `dust-glow` cannot disagree. It requires what the row's
- * `allocateWhen` requires (the switch and a committed pyramid), so it never reads a released row.
+ * deriveDustGlowLiveness — "is there glow to draw this frame?", shared by the march, its upsample
+ * and the accumulation planner, so the producer and consumer of `dust-glow` and the mean's restart
+ * cannot disagree. It requires the glow switch, a committed pyramid and a settled jitter mask.
  * Pure: the slot's commit binds the pyramid (`createDustVolumeSlot`'s `onCommit`).
  */
 

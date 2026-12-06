@@ -1,5 +1,5 @@
-/** deriveDustGlowLiveness — the gate both glow passes share must imply the `dust-glow` row's
- *  `allocateWhen` (the switch and a committed pyramid), or a pass reads a released row. */
+/** deriveDustGlowLiveness — the gate both glow passes and the accumulation planner share: the
+ *  switch and a committed pyramid. */
 
 import { describe, expect, it } from 'vitest';
 

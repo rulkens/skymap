@@ -106,10 +106,11 @@ export const SCENE: FrameSection = {
   scope: 'perView',
   steps: [
     // Plan rows first (`checkFrameOrder`'s boot rule): this view's markers, sized and
-    // culled from its own eye, and its density-mean step, before its first GPU step
+    // culled from its own eye, and its volume-mean steps, before its first GPU step
     // (`runPlanSteps`).
     { kind: 'plan', name: 'structure-markers' },
     { kind: 'plan', name: 'cosmic-web-density-accumulation' },
+    { kind: 'plan', name: 'interstellar-dust-glow-accumulation' },
     // Bakes the froxel volume its apply row (below) reads, once PER VIEW: each view is
     // its own submit, so the bake lands after the previous view's apply and before this
     // view's; no once-scope PRELUDE line could give that ordering.
@@ -168,7 +169,14 @@ export const SCENE: FrameSection = {
     { kind: 'render', target: 'mw-aggregate', slab: NEAR0, passes: ['milky-way-aggregate'] },
     // The dust glow at half res, merged into HDR by `interstellar-dust-glow-upsample` on the hdr
     // NEAR0 line below: NEAR0, since COSMO's near plane would clip a field 1.25 kpc across.
-    { kind: 'render', target: 'dust-glow', slab: NEAR0, passes: ['interstellar-dust-glow'] },
+    // Retained, restarted by its accumulation planner.
+    {
+      kind: 'render',
+      target: 'dust-glow',
+      slab: NEAR0,
+      passes: ['interstellar-dust-glow'],
+      restartPlanner: 'interstellar-dust-glow-accumulation',
+    },
     // The streams' wide haze at half res, same reasoning; composited by
     // `stellar-streams-haze-upsample` on the hdr NEAR0 line below.
     {
