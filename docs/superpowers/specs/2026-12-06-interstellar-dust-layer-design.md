@@ -63,7 +63,7 @@ export type DetailRegionDeps<Id extends string> = {
 
 ### P2: the sampling lib
 
-`volumeSample.wesl` exports `regionSpan`, the settled/fading shell selection, and `sampleField(pos, rayDistance, lodOffset) -> f32`. `scalarVolume/fragment.wesl` keeps its loop, transfer, palette and blend. Output stays bit-identical; the parity test is the existing volume renderer test.
+`volumeSample.wesl` exports `regionSpan`, `volumeLodOffset` and `sampleVolume(…) -> VolumeSample { value, level }` (the region read inside the settled box, the base read outside, mixed in a fading shell). `scalarVolume/fragment.wesl` keeps its loop, transfer, palette and blend. Output stays bit-identical; the parity test is the existing volume renderer test.
 
 ### P3: generic colour sample
 
@@ -179,7 +179,7 @@ fn extinctionT(uv: vec2f, eyeDistPc: f32, kRgb: vec3f) -> vec3f   // exp(-τ_V(d
 ### The extinction march
 
 - A new renderer, `dustExtinctionRenderer`. It's a fullscreen pass on NEAR0 into `extinction`, through 4 colour attachments (one per layer view, `layerViewOf`).
-- It walks the eye ray through the cube with `sampleField` (P2). τ_V accumulates as `ρ_ZGR23 · 2.8 · Δs_pc` (the README's ×2.8 ≈ A_V), and the running τ is written at each slice edge it crosses.
+- It walks the eye ray through the cube with `sampleVolume` (P2). τ_V accumulates as `ρ_ZGR23 · 2.8 · Δs_pc` (the README's ×2.8 ≈ A_V), and the running τ is written at each slice edge it crosses.
 - Units: path length comes out of the march in Mpc and is converted with `MPC_TO_PC` (`src/data/scaleUnits.ts`), because the density is per pc.
 - Codes decode as `expm1(code · log1p(peak) / 255)`. Trilinear filtering of log codes biases column density slightly low; accepted, and the build integrates the same decoded codes (R8), so the bias cancels from Earth.
 - Step count by tier, like `densityMarchStepsByTier`. The jitter mask is shared with the glow.
