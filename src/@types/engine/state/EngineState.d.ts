@@ -38,7 +38,7 @@ import type { OrbitTrailGroup } from '../layer/OrbitTrailGroup';
 import type { SampledTrailGroup } from '../layer/SampledTrailGroup';
 import type { RenderTargetSpec } from '../frame/RenderTargetSpec';
 import type { PerViewPlanMemory } from '../frame/PerViewPlanMemory';
-import type { FrameView } from '../frame/FrameView';
+import type { StillAnchor } from '../frame/StillAnchor';
 import type { UiState } from '../../ui/UiState';
 
 export type EngineState = {
@@ -53,9 +53,8 @@ export type EngineState = {
   /** Last rendered frame's per-view planner values. `renderFrame` is its only writer. Empty before
    *  the first frame. Engine-private: `PassState` omits it, so no pass or planner sees it. */
   perViewPlanMemory: PerViewPlanMemory;
-  /** Last frame's `stillFrames` inputs by view id, never whole views (they would pin last frame's
-   *  snapshot); `runFrame` is its only reader and writer. */
-  previousViews: ReadonlyMap<string, Pick<FrameView, 'vp' | 'canvasSize' | 'stillFrames'>>;
+  /** Each view id's `StillAnchor`; `runFrame` is its only reader and writer. */
+  previousViews: ReadonlyMap<string, StillAnchor>;
   /** A getter onto `store.getState().selection`; the pick path dispatches the writes. */
   selection: SelectionState;
   /** A getter onto `store.getState().selectionRows` — the saga-reconciled display rows. */
