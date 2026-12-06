@@ -12,11 +12,14 @@ export const EDENHOFER_DUST_ENTRY = {
   paletteId: 'dust',
   contrast: 1,
   contrastCenter: 0, // sequential: empty space at t = 0
-  // The codes are mostly faint, decoded against the native peak (DustVolume): at 1 the glow is
-  // invisible against the stars. 575 is the look first tuned at 150 under L2's gain of 3.82.
-  densityScale: 575,
+  // The 99.9th percentile of the non-empty voxels' code / 255 (13 at 4 and 8 pc, 15 at 2 pc).
+  valueCeiling: 0.05,
+  // Matches the unstretched glow's mean brightness at dust-sun-ophiuchus (575 then): the stretch
+  // lifts both the alpha and the colour up the palette.
+  densityScale: 7,
   // The map's support is the 1.25 kpc sphere and zero beyond it, so no envelope.
   envelope: { inner: 2, outer: 2 },
-  exposure: 4,
+  // Past dev 0.5 is now the top percent of the clouds: 4 floods them white.
+  exposure: 2,
   trim: 0,
 } as const satisfies DustVolumeSourceEntry;

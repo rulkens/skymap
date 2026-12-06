@@ -2,8 +2,8 @@ import type { SliderField } from '../../../../../packages/shared/src/@types/data
 import type { DustTuningKey } from '../@types/DustTuningKey';
 import type { InterstellarDustView } from '../../@types/InterstellarDustView';
 
-const CONTRAST = { min: 0.25, max: 4, step: 0.05, format: (v: number) => v.toFixed(2) };
-const DENSITY = { min: 0, max: 1500, step: 1, format: (v: number) => v.toFixed(0) };
+const CONTRAST = { min: 1, max: 4, step: 0.05, format: (v: number) => v.toFixed(2) };
+const DENSITY = { min: 0, max: 30, step: 0.5, format: (v: number) => v.toFixed(1) };
 
 /** The dust's DebugPanel knobs, by the view they tune; the palettes are fixed, so they have none. */
 export const DUST_TUNING_FIELDS: Readonly<
@@ -39,15 +39,6 @@ export const DUST_TUNING_FIELDS: Readonly<
     },
   ],
   glow: [
-    {
-      key: 'glowIntensity',
-      label: 'Glow intensity',
-      min: 0,
-      max: 1,
-      step: 0.01,
-      format: (v) => v.toFixed(2),
-      title: 'Brightness of the whole glow',
-    },
     {
       key: 'glowContrast',
       label: 'Glow contrast',

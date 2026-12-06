@@ -11,4 +11,7 @@ export type DustVolumeSourceEntry = SourceEntryBase &
     readonly type: 'dustVolume';
     /** Stem of the pyramid's files: the sidecar `<stem>.json`, its levels and its brick archives. */
     readonly binBaseName: string;
+    /** The decoded value where the populated range ends: the glow divides by it before the clamp
+     *  to 1, so contrast, trim, palette and exposure span the clouds rather than the native peak. */
+    readonly valueCeiling: number;
   };
