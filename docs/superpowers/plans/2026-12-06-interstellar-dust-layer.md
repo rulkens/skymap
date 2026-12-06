@@ -341,8 +341,7 @@ review: yes (shader, bind groups)
 - **Pick:** binds the placeholder. The cropped pick view has no screen texel to read, and a billboard's size doesn't depend on its flux.
 - **Frame order:**
   - the `star-aggregates` step and the hdr NEAR0 roster declare `samples: [EXTINCTION_TARGET_ID]`;
-  - the `POST_LENSING` hdr NEAR0 line declares it too, only so it still merges into the roster when no lens row runs.
-  - **Open:** whether `sameGroup` should merge steps whose `samples` differ, which would let that line drop it. Pending an owner ruling.
+  - the `POST_LENSING` hdr NEAR0 line declares nothing. `expandFrameOrder`'s merge folds steps whose `samples` differ and gives the folded step their union, so the line still merges into the roster when no lens row runs.
 - **When the dust is off:** the core placeholder.
 - **Capture steps:** declare nothing, so they stay undimmed (spec non-goal).
 
