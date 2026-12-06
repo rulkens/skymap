@@ -37,4 +37,15 @@ describe('deriveDustGlowLiveness', () => {
     expect(runtime.glow.bind).toHaveBeenCalledWith(volume);
     expect(live?.fadeOpacityOf('edenhofer-dust')).toBe(0.4);
   });
+
+  // A restored scene keeps raw values: a negative densityScale would invert the march's alpha.
+  it('clamps the glow at the read edge, as every cosmic-web field is', () => {
+    const glow = { ...initialState.glow, densityScale: -2, exposure: Number.NaN };
+    const state = {
+      settings: { interstellarDust: { ...initialState, showGlow: true, glow } },
+    } as unknown as PassState;
+    const live = deriveDustGlowLiveness(runtimeWith({ value: {} }), state, ctx, 1);
+    expect(live?.settingsOf('edenhofer-dust').densityScale).toBe(0);
+    expect(live?.settingsOf('edenhofer-dust').exposure).toBe(1);
+  });
 });

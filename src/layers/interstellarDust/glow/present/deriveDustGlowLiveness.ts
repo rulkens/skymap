@@ -10,6 +10,7 @@ import type { PassState } from '../../../../@types/engine/frame/PassState';
 import type { VolumeFieldLiveness } from '../../../../@types/rendering/VolumeFieldLiveness';
 import type { InterstellarDustFieldId } from '../../@types/InterstellarDustFieldId';
 import type { InterstellarDustRuntime } from '../../@types/InterstellarDustRuntime';
+import { deriveVolumeLiveness } from '../../../../utils/volume/deriveVolumeLiveness';
 import { interstellarDustRegionPlanner } from '../../volume/plan/interstellarDustRegionPlanner';
 
 export function deriveDustGlowLiveness(
@@ -24,16 +25,14 @@ export function deriveDustGlowLiveness(
   const mask = runtime.jitterMaskSlot.state().kind;
   if (!dust.showGlow || committed === null || (mask !== 'ready' && mask !== 'error')) return null;
   runtime.glow.bind(committed.value);
-  const settings = { ...dust.glow, enabled: true };
-  const settingsOf = () => settings;
-  const fadeOpacityOf = () => fade;
-  if (!runtime.glow.renderer.hasActiveFields(settingsOf, fadeOpacityOf)) return null;
+  const glow = { ...dust.glow, enabled: true };
   // A typed handle only: the result store files a once value by planner name.
   const regions = interstellarDustRegionPlanner(runtime);
-  return {
-    settingsOf,
-    fadeOpacityOf,
+  return deriveVolumeLiveness(
+    runtime.glow.renderer,
+    () => glow,
+    () => fade,
     // PRELUDE plans the region before SCENE, so every view reads this frame's value.
-    regionOf: (id) => ctx.snapshot.plans.get(regions).draws[id] ?? null,
-  };
+    (id) => ctx.snapshot.plans.get(regions).draws[id] ?? null,
+  );
 }
