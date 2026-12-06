@@ -37,7 +37,7 @@
 4. **The view from Earth versus the bake:**
    - The GPU march reads L0 only inside the detail region and L1–L3 beyond it, but the bake integrates L0 everywhere.
    - Expect a small residual where the region doesn't reach. Visual check 1 judges it, and the Task 6 parity test pins the single-level case.
-5. **The dust off, or the camera beyond the bands:**
+5. **The dust off, or the camera beyond the band:**
    - The extinction row isn't allocated, and every consumer binds the τ = 0 placeholder.
    - Stars and galaxies must look exactly as they do today.
 
@@ -203,7 +203,7 @@ export type InterstellarDustSettings = {
 };
 ```
 
-- **Visibility:** an outer band `[8 * KPC, 25 * KPC]`, as the starCatalog survey's, and an inner band `[0.1 pc, 1 pc]`, as localBubble's, in Mpc. Edges are static (SXKY).
+- **Visibility:** an outer band `[8 * KPC, 25 * KPC]`, as the starCatalog survey's, in Mpc, and no inner edge: the dust is live from the Sun (R15). Edges are static (SXKY).
 - **March steps by tier:** in `extinction/data/`, beside the Layer's other tier tables, copying `densityMarchStepsByTier`'s shape.
 - **Folders:** `volume/`, `extinction/`, `glow/`, each `<concern>/<role>/`.
 

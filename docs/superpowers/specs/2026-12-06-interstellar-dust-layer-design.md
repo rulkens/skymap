@@ -1,6 +1,6 @@
 # Interstellar dust Layer: design spec
 
-Supersedes `2026-08-20-edenhofer-dust-volume.md` (deleted in this change; git history has it). Its grill decisions (`docs/grill-sessions/edenhofer-dust-volume-2026-08-19.md`, Q1–Q11) still hold where nothing below replaces them. Rulings of 2026-12-06 are cited as "R1".."R14".
+Supersedes `2026-08-20-edenhofer-dust-volume.md` (deleted in this change; git history has it). Its grill decisions (`docs/grill-sessions/edenhofer-dust-volume-2026-08-19.md`, Q1–Q11) still hold where nothing below replaces them. Rulings of 2026-12-06 are cited as "R1".."R17".
 
 ## What it is
 
@@ -30,6 +30,9 @@ Every visual check runs with the v2 Milky Way on (`renderer` = v2); v2 stays non
 | R12 | Every volume declares its length unit (Mpc down to µm): prep PR P4; `volume-pyramid/v2` and SCFD v4; placement for volumes below about 1 km waits in the backlog |
 | R13 | Galaxy surveys are not dereddened |
 | R14 | No fold: galaxies, the cosmic web and the v2 glow stay undimmed; extinction reaches only the stars. Supersedes R7 |
+| R15 | No inner band: the dust is live from the Sun outward (ask cLFW) |
+| R16 | Layer and Stars PRs land back to back |
+| R17 | March cost accepted at ~1.8 ms at 2800×1800 |
 
 ## Ground preparation
 
@@ -219,13 +222,13 @@ fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f   // exp(-τ · kRgb)
 - **Colour floor:** dereddening moves BP−RP bluer. The build already logs clamp counts at the −0.6 floor; if the count grows by more than 0.1 % of stars, widen the colour LUT as its own change.
 - **Data PR order:** the star re-bake needs the dust bricks, so `build-stars` runs after `build-dust-bricks`. The manifest records the dust hash.
 
-## Fade bands
+## Fade band
 
-From grill Q8, unchanged in intent. They live in `interstellarDust/visibility.ts`, Layer-owned, so the old "Prep 1" is gone.
+From grill Q8, with R15. It lives in `interstellarDust/visibility.ts`, Layer-owned, so the old "Prep 1" is gone.
 
 - **Outer:** full while the camera is within 8 kpc of the Sun, gone by 25 kpc. It matches Gaia's crossfade, so the measured stars and their measured dust arrive together.
-- **Inner:** full above 1 pc, gone below 0.1 pc. At planetary zoom nothing marches. The extinction row isn't allocated, so stars get the τ = 0 placeholder, which is right at that scale.
-- The edges are static data, like every other Layer's (ask SXKY).
+- **No inner edge (R15):** the dust is live from the Sun outward. Stars dereddened at build time (R8) need the dust in front of them seen from Earth too, so the pyramid loads and the march runs at planetary zoom.
+- The edge is static data, like every other Layer's (ask SXKY).
 
 ## UI
 
