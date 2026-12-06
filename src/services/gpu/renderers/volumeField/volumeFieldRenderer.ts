@@ -2,10 +2,11 @@
  * VolumeFieldRenderer — multi-field, palette-driven, additive 3D scalar-field raymarch (spec:
  * 'docs/superpowers/specs/2026-05-09-scalar-volume-renderer-design.md'). `upload` takes a finished
  * `GpuVolume` and owns it from then on (AssetSlot's rule: a committed payload belongs to the
- * consumer); `borrow` places one another owner frees, so its texture is never destroyed here. User knobs are read per frame through `settingsOf`, never mirrored. The jitter index,
- * step count and blend weight `w` arrive per draw as `inputs`: this renderer holds no frame
- * counter. Below w = 1 one decay triangle scales the target by (1 − w), then every field adds at w,
- * so the target holds a running mean.
+ * consumer); `borrow` places a volume that another owner frees, so its texture is never destroyed
+ * here. User knobs are read per frame through `settingsOf`, never mirrored. The jitter index, step
+ * count and blend weight `w` arrive per draw as `inputs`: this renderer holds no frame counter.
+ * Below w = 1 one decay triangle scales the target by (1 − w), then every field adds at w, so the
+ * target holds a running mean.
  */
 
 import { mat4, type Mat4 } from 'wgpu-matrix';
