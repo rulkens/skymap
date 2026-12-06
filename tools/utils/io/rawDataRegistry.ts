@@ -323,7 +323,7 @@ export const RAW_DATA = {
     kind: 'directory',
     source: 'gitignored',
     description:
-      'Per-tier mean/std .npy cubes produced by tools/volumes/extractDustCube.py (edenhofer_{mean,std}_{128,256,384}.npy); no builder reads them yet.',
+      'The edenhofer-dust pyramid inputs from tools/volumes/extractDustCube.py: edenhofer_median_d1.npy (1248³ f32, 7.8 GB, for buildVolumeBricks.ts) and its block means edenhofer_median_d{2,4,8}.npy (for buildVolumePyramid.ts).',
   },
 
   // ─── Local Bubble shell surface (O'Neill+ 2024) ───────────────────────

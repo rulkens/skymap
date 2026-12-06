@@ -119,9 +119,9 @@ export const VOLUME_UNIT_TO_MPC: Readonly<Record<VolumeUnit, number>>;
 ```
 
 - **Box:** ±1248 pc, centred on the Sun. The map reaches 1250 pc, so the crop loses 2 pc at each face.
-- **Statistic:** the log-normal median from mean and std, per voxel, before any averaging (grill Q3; `tools/utils/volume/logNormalMedian.ts` exists).
+- **Statistic:** the log-normal median from mean and std, per voxel, before any averaging (grill Q3), computed in the extractor.
 - **Levels:** `_d1` (1248³ f32, 7.8 GB) plus block means `_d2/_d4/_d8`. Mean first, log second, as for MCPM.
-- **Extractor:** `extractDustCube.py` calls `interp2box.py` per z-slab, so no step holds more than one slab of mean+std, and writes the four `.npy` files with a closing table (peak, occupancy).
+- **Extractor:** `extractDustCube.py` runs `interp2box.py`'s interpolation in-process per 8-row x-slab (x is the file's slowest axis, so a slab is one contiguous write), so no step holds more than one slab of mean+std, and writes the four `.npy` files with a closing table (peak, occupancy).
 - **`zeroBelowRaw`:** the threshold under which a voxel adds less than 0.001 mag of A_V across a whole brick. Dust lives mostly within |z| < 300 pc, so most bricks are expected empty. The table reports the real count.
 - **Bake:** `npm run build-dust` (pyramid) and `build-dust-bricks` (L0), both through the existing `buildVolumePyramid`/`buildVolumeBricks`.
 
