@@ -27,7 +27,13 @@ export function createDustGlow(
   return {
     renderer,
     upsample,
-    bind: (volume) => renderer.borrow(EDENHOFER_DUST_ENTRY.id, volume, EDENHOFER_DUST_ENTRY),
+    // A copy with the glow's own gain: the slot's volume stays at gain 1 for the extinction.
+    bind: (volume) =>
+      renderer.borrow(
+        EDENHOFER_DUST_ENTRY.id,
+        { ...volume, gain: volume.gain / EDENHOFER_DUST_ENTRY.valueCeiling },
+        EDENHOFER_DUST_ENTRY,
+      ),
     destroy() {
       renderer.destroy();
       upsample.destroy();
