@@ -252,8 +252,8 @@ review: no (an existing renderer and panel rows)
   - `src/layers/interstellarDust/glow/{render,passes}/`: a second `createVolumeFieldRenderer`, the `dust-glow` target at half resolution, and an additive upsample
   - the "dust" row in `packages/shared/src/data/volume/scalarFieldPalettes.ts` and the `ScalarFieldPaletteId` union (warm grey to amber)
   - `src/layers/interstellarDust/controls/ui/`: the two panel sections (one module, as galaxyCatalog's `controls/`)
-- **SettingsPanel:** "Interstellar dust", with the Layer switch.
-- **DebugPanel view select:** extinction (the default, the only view that dims), glow or density; each view shows only its own sliders.
+- **SettingsPanel:** "Interstellar dust", with the Layer switch and the "View" select: Extinction (the default, the only view that dims), Glow or Density.
+- **DebugPanel:** the same select over one setting, then only the selected view's sliders.
 - **DebugPanel:**
   - the glow tuning row (density scale, intensity, contrast, trim, exposure);
   - the extinction density scale;

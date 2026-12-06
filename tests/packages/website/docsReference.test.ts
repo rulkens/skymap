@@ -113,7 +113,7 @@ describe('Settings page', () => {
     /^cosmicWebDensity\.items\.[\w-]+\.(contrast|densityScale|paletteId|trim|exposure|bands|intensity|showLevels)$/,
     /^zoneOfAvoidance\.(intensity|radialFalloff|edgeSharpness|color|labelColor)$/,
     /^probeSpheres\./,
-    /^interstellarDust\.(view|extinctionScale|extinctionDensityScale|(glow|density)\.\w+)$/,
+    /^interstellarDust\.(extinctionScale|extinctionDensityScale|(glow|density)\.\w+)$/,
     /^film\.(letterbox|letterboxAspect|grade\.\w+|glow\.\w+)$/,
   ];
 

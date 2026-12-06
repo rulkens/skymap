@@ -1,7 +1,7 @@
 /**
  * InterstellarDustTuningSectionContainer — the dust's DebugPanel knobs and their store boundary in
  * one file, as the Local Bubble's: the board is the shared `DebugTuningSection`, led by the view
- * select, with only the selected view's rows. R_V is core's (`settings.extinction.rv`), since the
+ * select (the SettingsPanel's twin), with only the selected view's rows. R_V is core's (`settings.extinction.rv`), since the
  * star consumers read it; this section is only its knob.
  */
 
@@ -17,6 +17,7 @@ import {
 } from '../../state/interstellarDust/slice';
 import { DUST_TUNING_FIELDS } from '../data/dustTuningFields';
 import { DUST_VIEW_OPTIONS } from '../data/dustViewOptions';
+import { DUST_VIEW_LABELS } from '../data/dustViewLabels';
 import type { DustTuningKey } from '../@types/DustTuningKey';
 import type { InterstellarDustView } from '../../@types/InterstellarDustView';
 
@@ -91,6 +92,7 @@ function InterstellarDustTuningSectionContainer(): React.ReactElement {
           label="View"
           value={dust.view}
           options={DUST_VIEW_OPTIONS}
+          labels={DUST_VIEW_LABELS}
           title="Extinction dims and reddens the stars behind the dust; glow and density draw the dust and leave the stars undimmed"
           onChange={onViewChange}
         />

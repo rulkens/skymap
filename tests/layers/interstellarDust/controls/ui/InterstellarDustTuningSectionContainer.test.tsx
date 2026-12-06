@@ -23,6 +23,7 @@ describe('InterstellarDustTuningSectionContainer', () => {
       </Provider>,
     );
     const select = getByLabelText('View') as HTMLSelectElement;
+    expect([...select.options].map((o) => o.text)).toEqual(['Extinction', 'Glow', 'Density']);
     expect(select.value).toBe('extinction');
     expect(sliders(container)).toEqual(['Extinction density', 'Extinction resolution', 'R_V']);
 
