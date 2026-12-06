@@ -1,6 +1,6 @@
 /**
  * createCosmicWebDensityFetcher — one fetcher for every density cube, loaded straight into
- * textures on `device`: a `volume-pyramid/v1/` pyramid, or one `<binBaseName>.scfd`. A 404
+ * textures on `device`: a `volume-pyramid/v2/` pyramid, or one `<binBaseName>.scfd`. A 404
  * surfaces as a commit that never fires, so a missing optional cube draws nothing.
  */
 

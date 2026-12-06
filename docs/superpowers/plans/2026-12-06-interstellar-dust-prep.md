@@ -231,14 +231,14 @@ export const VOLUME_PYRAMID_DATA_PREFIX = 'volume-pyramid/v2';
 - The MCPM and 2MRS rows get `unit: 'Mpc'` with their current numbers unchanged.
 - Runtime names that hold Mpc after conversion (`baseVoxelMpc`, `DetailRegionDraw.voxelMpc`) keep their names: they're correct.
 
-- [ ] **Step 1:** Write the tests:
+- [x] **Step 1:** Write the tests:
   - `VOLUME_UNIT_TO_MPC converts each unit`: `pc → 1e-6`, `kpc → 1e-3`, `au → 4.848136811e-12` (to 9 significant digits), `um → 3.240779290e-29`.
   - `volumePyramidPlacement places a pc sidecar where the equivalent Mpc sidecar sits`: same Mpc box, within 1e-15 relative.
   - Port the existing `loadVolumePyramid` and placement fixtures to the v2 sidecar shape.
-- [ ] **Step 2:** `npx vitest run tests/utils/volume tests/services/loading packages/shared/tests/data/volume` fails.
-- [ ] **Step 3:** Implement. The builders write `volume-pyramid/v2/`.
-- [ ] **Step 4:** Tests pass. `grep -rn "volume-pyramid/v1" src tools docs` prints only historical docs under `*/completed/`.
-- [ ] **Step 5:** Commit: `refactor(volume): pyramid sidecar declares its length unit (volume-pyramid/v2)`.
+- [x] **Step 2:** `npx vitest run tests/utils/volume tests/services/loading packages/shared/tests/data/volume` fails.
+- [x] **Step 3:** Implement. The builders write `volume-pyramid/v2/`.
+- [x] **Step 4:** Tests pass. `grep -rn "volume-pyramid/v1" src tools docs` prints only historical docs under `*/completed/`.
+- [x] **Step 5:** Commit: `refactor(volume): pyramid sidecar declares its length unit (volume-pyramid/v2)`.
 
 ### Task 6: SCFD v4 with a unit byte; the old dust SCFD path goes
 

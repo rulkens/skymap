@@ -1,5 +1,5 @@
 /**
- * buildVolumeBricks.ts <field> — level 0 of a density field's `volume-pyramid/v1/` as 48³ bricks
+ * buildVolumeBricks.ts <field> — level 0 of a density field's `volume-pyramid/v2/` as 48³ bricks
  * from its native `_d1.npy`, one archive (index + parts) per format (spec §4–§5). The file is read
  * in x-slabs one brick wide, never whole: both d1 files are over `readFileSync`'s 2 GiB. Each slab
  * is encoded like the pyramid's levels (`encodeVolumeLevel` against the native peak, then basisu as

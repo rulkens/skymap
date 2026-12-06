@@ -19,8 +19,9 @@ import { createDetailRegion } from '../../../../../../src/services/loading/volum
 // 96³ voxels, world box [0, 96]³ Mpc: a 2 × 2 × 2 grid of bricks, all empty.
 const SIDECAR: VolumePyramidSidecar = {
   gridDims: [96, 96, 96],
-  voxelMpc: 1,
-  originMpc: [0, 0, 0],
+  unit: 'Mpc',
+  voxelSize: 1,
+  origin: [0, 0, 0],
   frame: 'equatorial-cartesian',
   dataBox: { originVox: [0, 0, 0], dims: [96, 96, 96] },
   levelMax: [1, 1, 1, 1],
@@ -44,8 +45,8 @@ function setup(
   sidecar = SIDECAR,
 ) {
   const routes: Record<string, () => BodyInit> = {
-    '/data/volume-pyramid/v1/mcpm.json': () => JSON.stringify(sidecar),
-    '/data/volume-pyramid/v1/mcpm.astc6.L0.idx': () => index as Uint8Array<ArrayBuffer>,
+    '/data/volume-pyramid/v2/mcpm.json': () => JSON.stringify(sidecar),
+    '/data/volume-pyramid/v2/mcpm.astc6.L0.idx': () => index as Uint8Array<ArrayBuffer>,
   };
   fetch.mock.mockImplementation(
     index === 'stalled'
