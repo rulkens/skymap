@@ -25,4 +25,12 @@ export const GALAXY_BAND_EXTINCTION_PER_AV: Readonly<
     magI: 0.449 / LANDOLT_V,
     magZ: 0.302 / LANDOLT_V,
   },
+  // Milliquas: POSS photographic B in g, R in r. Table 6 has no photographic rows; Landolt B, R stand in.
+  milliquas: {
+    magU: 0,
+    magG: 3.626 / LANDOLT_V,
+    magR: 2.169 / LANDOLT_V,
+    magI: 0,
+    magZ: 0,
+  },
 };

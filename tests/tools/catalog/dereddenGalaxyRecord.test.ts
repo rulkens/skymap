@@ -70,6 +70,14 @@ describe('dereddenGalaxyRecord', () => {
     expect(out.diameterKpc!).toBeGreaterThan(tullyDiameterKpc(15, 0.02)!);
   });
 
+  it('a Milliquas object loses it in photographic B and R (Landolt B, R) and nowhere else', () => {
+    const out = dereddenGalaxyRecord(record('milliquas', [NaN, 18, 17.5, NaN, NaN], null), dust);
+    expect(out.magG).toBeCloseTo(18 - (TAU * 3.626) / 2.742, 3);
+    expect(out.magR).toBeCloseTo(17.5 - (TAU * 2.169) / 2.742, 3);
+    [out.magU, out.magI, out.magZ].forEach((mag) => expect(mag).toBeNaN());
+    expect(out.diameterKpc).toBeNull();
+  });
+
   it('leaves 2MRS (already corrected) and DESI (dereddened fluxes) as published', () => {
     const twoMrs = record('2mrs', [NaN, NaN, NaN, NaN, 10], 30);
     expect(dereddenGalaxyRecord(twoMrs, dust)).toBe(twoMrs);

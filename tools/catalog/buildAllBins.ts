@@ -11,8 +11,8 @@
  *     --bias-weight angular   # angular (default) | schechter | vmax | none
  *                             # (vmax clamps to [0.1, 1] in byte 55: NaN-photometry rows draw at 0.1×)
  *
- * Needs the dust's L0 bricks in the out-dir (`npm run build-dust-bricks`): SDSS and GLADE store
- * dereddened magnitudes (`dereddenGalaxyRecord`).
+ * Needs the dust's L0 bricks in the out-dir (`npm run build-dust-bricks`): SDSS, GLADE and
+ * Milliquas store dereddened magnitudes (`dereddenGalaxyRecord`).
  *
  * Output files: sdss-*.bin, 2mrs.bin, glade-*.bin (one per source/tier),
  * written under `public/data/galaxy-catalog/v10/` — the epoch-prefixed
@@ -638,8 +638,8 @@ async function runCli(): Promise<void> {
   process.stderr.write(`bias weight: ${biasWeight}\n`);
 
   // Required, and read before any parsing so a missing bake fails in seconds: run
-  // `npm run build-dust-bricks` first. Without it the dust fold would dim observed SDSS and GLADE
-  // magnitudes a second time.
+  // `npm run build-dust-bricks` first. Without it the dust fold would dim the observed SDSS,
+  // GLADE and Milliquas magnitudes a second time.
   const dust = readDustBricks(
     outDirArg,
     volumePyramidFieldRow('buildAllBins', 'edenhofer-dust').id,
@@ -876,7 +876,7 @@ async function runCli(): Promise<void> {
   }
 
   // Before the tier cuts, the flux supplement and the mass estimate read any magnitude.
-  process.stderr.write('dereddening SDSS and GLADE through the in-box dust column…\n');
+  process.stderr.write('dereddening SDSS, GLADE and Milliquas through the in-box dust column…\n');
   for (const [source, records] of bySource) {
     bySource.set(
       source,
