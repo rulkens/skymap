@@ -7,7 +7,7 @@ import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 /** τ_V (= A_V, mag) of the in-box column from the Sun to `posGalPc` (galactic pc), or out to the
  *  box exit when the point lies beyond it. Each sample is the GPU's on the r8unorm texture:
  *  trilinear over the codes, edge clamped, decoded after filtering, so the bake matches the march.
- *  Scalar on purpose: the build calls it once per galaxy, millions of times. */
+ *  Scalar on purpose: the build calls it once per star, millions of times. */
 export function dustColumnTau(dust: DustBricks, posGalPc: Readonly<Vec3>): number {
   const { boxLoPc, voxelPc, dims, grid, bricks } = dust;
   const length = Math.hypot(posGalPc[0], posGalPc[1], posGalPc[2]);

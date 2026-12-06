@@ -6,7 +6,7 @@ Supersedes `2026-08-20-edenhofer-dust-volume.md` (deleted in this change; git hi
 
 The Edenhofer et al. 2024 3D dust map (A&A 685, A82; Zenodo [10.5281/zenodo.8187943](https://doi.org/10.5281/zenodo.8187943), CC-BY 4.0) as a new Layer, `interstellarDust`:
 
-- **Extinction.** The dust dims and reddens what lies behind it: the Gaia stars per star, and galaxies, the cosmic web and the Milky Way glow as one full column.
+- **Extinction.** The dust dims and reddens the Gaia stars behind it, per star. Galaxies, the cosmic web and the v2 glow take no column (R14).
 - **Glow.** An emissive view of the same field, so its 3D shape shows against empty sky.
 - **Dereddened stars.** Gaia brightnesses lose the Sun-side dust at build time, so runtime extinction is never applied twice.
 

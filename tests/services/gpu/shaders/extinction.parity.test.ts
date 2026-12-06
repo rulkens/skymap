@@ -1,7 +1,7 @@
 /**
  * `lib/extinction.wesl` hand-mirrors the slice edges and τ scales of `extinctionSlices.ts`
- * (`?static` linking injects no values), and the march, the fold and the star shaders all
- * decode through it. The round trip runs through the TS port in `tests/helpers/extinction/`.
+ * (`?static` linking injects no values), and the march and the star shaders both decode
+ * through it. The round trip runs through the TS port in `tests/helpers/extinction/`.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
