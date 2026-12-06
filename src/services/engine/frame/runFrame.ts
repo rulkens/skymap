@@ -26,6 +26,7 @@ import { runLabelDirector } from './runLabelDirector';
 import { COSMO, NEAR0 } from './slabs';
 import { deriveFrameContext } from './frameContext';
 import { deriveView } from './deriveView';
+import { stillAnchorOf } from '../../../utils/frame/stillAnchorOf';
 import { frameContextInputOf } from './frameContextInputOf';
 import { frameBodyStates } from './frameBodyStates';
 import { renderFrame } from './renderFrame';
@@ -195,7 +196,7 @@ export function runFrame(state: EngineState, deps: RunFrameDeps, nowMs: number):
   state.previousViews = new Map(
     [canvas, ...views].map((view) => [
       view.id,
-      { vp: view.vp, canvasSize: view.canvasSize, stillFrames: view.stillFrames },
+      stillAnchorOf(state.previousViews.get(view.id), view),
     ]),
   );
   // View ids exist only now, after `reconcile`: retained rows keep a texture per view id.
