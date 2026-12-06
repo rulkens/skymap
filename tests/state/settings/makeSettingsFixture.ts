@@ -28,6 +28,7 @@ import { STAR_CATALOG_IDS } from '../../../src/data/starCatalog/starCatalogIds';
 import { BODY_SOURCE_IDS } from '../../../src/data/bodies/bodySourceIds';
 import { STRUCTURE_IDS } from '../../../src/data/structure/structureIds';
 import { debugSlice } from '../../../src/state/settings/core/debugSlice';
+import { extinctionSlice } from '../../../src/state/settings/core/extinctionSlice';
 import {
   DEFAULT_ALIGN_SEC,
   DEFAULT_RAMP_SEC,
@@ -124,6 +125,7 @@ export function makeSettingsFixture(
       threshold: DEFAULT_BLOOM_THRESHOLD,
     },
     film: DEFAULT_FILM,
+    extinction: extinctionSlice.getInitialState(),
     bias: { ...biasInitialState },
     thumbnails: { ...thumbnailsInitialState },
     milkyWay: { ...milkyWayInitialState },

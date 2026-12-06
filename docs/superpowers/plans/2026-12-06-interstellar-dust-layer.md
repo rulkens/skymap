@@ -162,15 +162,15 @@ fn extinctionPack(taus: array<f32, 14>, column: f32, dither: f32) -> vec4u
 - **Encoding:** the encode adds `dither` in [−0.5, 0.5) before rounding, so 8-bit steps show as noise, not bands. The march passes its jitter-mask value.
 - **Generated constants:** the WGSL edge and `TAU_MAX` constants are generated from the TS constants, as other shared constants are, and pinned by a parity test.
 
-- [ ] **Step 1:** Write the tests:
+- [x] **Step 1:** Write the tests:
   - `extinctionKRgb` matches CCM89 at R_V 3.1 and 5.0, to 3 significant digits, at the chosen wavelengths. Cite CCM89 Table 3 in the test.
   - Edge and `TAU_MAX` parity between TS and WGSL.
   - A pack and unpack round trip through a TS port of the WGSL: τ is recovered within half a code step at 0, 0.1, 1 and 10, and the full column within 1e-3 relative.
   - `extinctionTauAt` is monotone across the edges.
-- [ ] **Step 2:** The tests fail.
-- [ ] **Step 3:** Implement. The core settings slice follows `bloomSlice.ts`.
-- [ ] **Step 4:** Run `npx vitest run tests/data tests/utils tests/state tests/packages/website tests/conventions`.
-- [ ] **Step 5:** Commit: `feat(extinction): core contract — packed τ slices, CCM89 law, R_V setting`.
+- [x] **Step 2:** The tests fail.
+- [x] **Step 3:** Implement. The core settings slice follows `bloomSlice.ts`.
+- [x] **Step 4:** Run `npx vitest run tests/data tests/utils tests/state tests/packages/website tests/conventions`.
+- [x] **Step 5:** Commit: `feat(extinction): core contract — packed τ slices, CCM89 law, R_V setting`.
 
 ### Task 5: Layer skeleton, volume and detail region
 

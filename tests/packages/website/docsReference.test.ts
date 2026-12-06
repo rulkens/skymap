@@ -94,6 +94,7 @@ describe('Settings page', () => {
     /^stellarStreams\.(streak|haze)\.\w+$/,
     /^missions\.items\.[\w-]+\.labelEnabled$/,
     /^picking\./,
+    /^extinction\.rv$/,
     /^focusMoves\.(eased|geodesic)\./,
     /^labels\.focusedOnly$/,
     /^thumbnails\.enabled$/,
