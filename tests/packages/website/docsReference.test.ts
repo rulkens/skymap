@@ -113,6 +113,8 @@ describe('Settings page', () => {
     /^cosmicWebDensity\.items\.[\w-]+\.(contrast|densityScale|paletteId|trim|exposure|bands|intensity|showLevels)$/,
     /^zoneOfAvoidance\.(intensity|radialFalloff|edgeSharpness|color|labelColor)$/,
     /^probeSpheres\./,
+    // Task 7 adds the panel's two switches; until then no panel control writes this cluster.
+    /^interstellarDust\./,
     /^film\.(letterbox|letterboxAspect|grade\.\w+|glow\.\w+)$/,
   ];
 

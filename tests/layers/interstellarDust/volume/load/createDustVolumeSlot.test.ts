@@ -1,0 +1,33 @@
+/** createDustVolumeSlot — the slot owns the pyramid: a tier switch or a release frees the old one. */
+
+import { describe, expect, it, vi } from 'vitest';
+
+import type { GpuVolume } from '../../../../../src/@types/rendering/GpuVolume';
+import { createDustVolumeSlot } from '../../../../../src/layers/interstellarDust/volume/load/createDustVolumeSlot';
+
+const arrivals = vi.hoisted(() => [] as GpuVolume[]);
+vi.mock('../../../../../src/services/loading/volume/loadVolumePyramid', () => ({
+  loadVolumePyramid: async () => arrivals.shift()!,
+}));
+
+const fakeVolume = () => ({ texture: { destroy: vi.fn() } }) as unknown as GpuVolume;
+
+describe('createDustVolumeSlot', () => {
+  // No renderer owns the texture, and WebGPU never frees one on GC: a 240 MB leak per tier switch.
+  it('frees the committed volume a reload replaces, then the last one on release', async () => {
+    const a = fakeVolume();
+    const b = fakeVolume();
+    arrivals.push(a, b);
+    const slot = createDustVolumeSlot({} as GPUDevice);
+
+    await slot.load({ binBaseName: 'edenhofer-dust', baseLevel: 2 });
+    await slot.load({ binBaseName: 'edenhofer-dust', baseLevel: 1 });
+    expect(slot.current()).toBe(b);
+    expect(a.texture.destroy).toHaveBeenCalledOnce();
+    expect(b.texture.destroy).not.toHaveBeenCalled();
+
+    slot.release();
+    expect(b.texture.destroy).toHaveBeenCalledOnce();
+    expect(a.texture.destroy).toHaveBeenCalledOnce();
+  });
+});

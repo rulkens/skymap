@@ -207,12 +207,12 @@ export type InterstellarDustSettings = {
 - **March steps by tier:** in `extinction/data/`, beside the Layer's other tier tables, copying `densityMarchStepsByTier`'s shape.
 - **Folders:** `volume/`, `extinction/`, `glow/`, each `<concern>/<role>/`.
 
-- [ ] **Step 1:** Write the tests:
+- [x] **Step 1:** Write the tests:
   - The convention suite passes for the new folders.
   - `sourceRegistryCoverage`, `appSettingsSlices` and `appVisibility` pass.
   - A region-host test: one attached texture reaches both sinks.
-- [ ] **Step 2:** Implement. The Layer loads the pyramid and streams the region. It draws nothing yet.
-- [ ] **Step 3:** Commit: `feat(dust): interstellarDust Layer skeleton, pyramid and detail region`.
+- [x] **Step 2:** Implement. The Layer loads the pyramid and streams the region. It draws nothing yet.
+- [x] **Step 3:** Commit: `feat(dust): interstellarDust Layer skeleton, pyramid and detail region`.
 
 ### Task 6: The extinction march and the fold
 

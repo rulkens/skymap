@@ -2,6 +2,7 @@ import type { VolumePyramidFieldRow } from '../../@types/volumes/VolumePyramidFi
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import { MCPM_ENTRY } from '../../../src/layers/cosmicWebDensity/sources/mcpm';
 import { MCPM_2MRS_ENTRY } from '../../../src/layers/cosmicWebDensity/sources/mcpm-2mrs';
+import { EDENHOFER_DUST_ENTRY } from '../../../src/layers/interstellarDust/sources/edenhofer-dust';
 import { DUST_ZERO_BELOW_RAW } from './dustZeroBelowRaw';
 
 // MCPM grid constants from its export_metadata.txt (resolution, size, centre).
@@ -45,7 +46,7 @@ export const VOLUME_PYRAMID_FIELDS: Readonly<Record<string, VolumePyramidFieldRo
   },
   // extractDustCube.py's grid: 1248 voxel centres at -1247..+1247 pc, so the box edge is ±1248.
   'edenhofer-dust': {
-    id: 'edenhofer-dust',
+    id: EDENHOFER_DUST_ENTRY.binBaseName,
     npy: { dir: 'edenhofer.cache-dir', stem: 'edenhofer_median' },
     nativePeak: 0, // set from the full extractor run
     gridDims: [1248, 1248, 1248],

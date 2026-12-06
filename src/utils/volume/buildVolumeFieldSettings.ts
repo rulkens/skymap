@@ -5,11 +5,11 @@
  * owning Layer's `initialState` literal makes, not asset presentation.
  */
 
-import type { CosmicWebDensitySourceEntry } from '../../../@types/data/volume/CosmicWebDensitySourceEntry';
-import type { VolumeFieldSettings } from '../../../@types/settings/VolumeFieldSettings';
+import type { VolumeFieldDefaults } from '../../@types/data/volume/VolumeFieldDefaults';
+import type { VolumeFieldSettings } from '../../@types/settings/VolumeFieldSettings';
 
 export function buildVolumeFieldSettings(
-  entry: CosmicWebDensitySourceEntry,
+  entry: VolumeFieldDefaults,
 ): Omit<VolumeFieldSettings, 'enabled' | 'intensity'> {
   return {
     contrast: entry.contrast,
