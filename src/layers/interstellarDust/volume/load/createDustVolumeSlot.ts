@@ -1,8 +1,9 @@
 /**
  * createDustVolumeSlot — the dust pyramid's asset slot, construction-pure. The slot is the texture's
  * one owner, since two renderers borrow it: a commit frees the volume it replaces (a tier switch),
- * which the slot itself never does once a commit has run. The sidecar is read again after the load
- * (an HTTP-cache hit, as the detail region's read is) for its native peak.
+ * which the slot itself never does once a commit has run, then hands the new one to `onCommit` (the
+ * glow's borrow). The sidecar is read again after the load (an HTTP-cache hit, as the detail
+ * region's read is) for its native peak.
  */
 
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
@@ -15,6 +16,7 @@ import { EDENHOFER_DUST_ENTRY } from '../../sources/edenhofer-dust';
 
 export function createDustVolumeSlot(
   device: GPUDevice,
+  onCommit: (volume: DustVolume) => void,
 ): AssetSlot<DustVolume, VolumePyramidRequest> {
   let held: DustVolume | null = null;
   return createAssetSlot<DustVolume, VolumePyramidRequest>({
@@ -34,6 +36,7 @@ export function createDustVolumeSlot(
     commit: async (volume) => {
       held?.texture.destroy();
       held = volume;
+      onCommit(volume);
     },
     onRelease: (volume) => {
       volume.texture.destroy();

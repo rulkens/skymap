@@ -6,7 +6,6 @@
 
 import type { FadeUniformsBgl } from '../../../../@types/rendering/FadeUniformsBgl';
 import type { InterstellarDustFieldId } from '../../@types/InterstellarDustFieldId';
-import type { DustVolume } from '../../volume/@types/DustVolume';
 import type { DustGlow } from '../@types/DustGlow';
 import { HDR_TARGET_FORMAT } from '../../../../data/renderTargetFormats';
 import { createVolumeFieldRenderer } from '../../../../services/gpu/renderers/volumeField/volumeFieldRenderer';
@@ -25,19 +24,13 @@ export function createDustGlow(
     jitterMask,
   });
   const upsample = createAdditiveUpsample(device, HDR_TARGET_FORMAT);
-  let bound: DustVolume | null = null;
   return {
     renderer,
     upsample,
-    bind(volume) {
-      if (volume === bound) return;
-      bound = volume;
-      renderer.borrow(EDENHOFER_DUST_ENTRY.id, volume, EDENHOFER_DUST_ENTRY);
-    },
+    bind: (volume) => renderer.borrow(EDENHOFER_DUST_ENTRY.id, volume, EDENHOFER_DUST_ENTRY),
     destroy() {
       renderer.destroy();
       upsample.destroy();
-      bound = null;
     },
   };
 }

@@ -1,8 +1,8 @@
 /**
  * deriveDustGlowLiveness — "is there glow to draw this frame?", shared by the march and its upsample
  * so the producer and consumer of `dust-glow` cannot disagree. It requires what the row's
- * `allocateWhen` requires (the switch and a committed pyramid), so it never reads a released row;
- * and binds the committed pyramid first, so a tier switch's new texture is drawn the frame it lands.
+ * `allocateWhen` requires (the switch and a committed pyramid), so it never reads a released row.
+ * Pure: the slot's commit binds the pyramid (`createDustVolumeSlot`'s `onCommit`).
  */
 
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
@@ -20,11 +20,10 @@ export function deriveDustGlowLiveness(
   fade: number,
 ): VolumeFieldLiveness<InterstellarDustFieldId> | null {
   const dust = state.settings.interstellarDust;
-  const committed = runtime.volume.committed();
   // As the extinction march: no unjittered step grid before the mask lands, none lost to a failed one.
   const mask = runtime.jitterMaskSlot.state().kind;
-  if (!dust.showGlow || committed === null || (mask !== 'ready' && mask !== 'error')) return null;
-  runtime.glow.bind(committed.value);
+  if (!dust.showGlow || runtime.volume.committed() === null || (mask !== 'ready' && mask !== 'error'))
+    return null;
   const glow = { ...dust.glow, enabled: true };
   // A typed handle only: the result store files a once value by planner name.
   const regions = interstellarDustRegionPlanner(runtime);

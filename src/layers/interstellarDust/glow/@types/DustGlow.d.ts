@@ -7,7 +7,7 @@ import type { InterstellarDustFieldId } from '../../@types/InterstellarDustField
 export type DustGlow = {
   readonly renderer: VolumeFieldRenderer<InterstellarDustFieldId>;
   readonly upsample: AdditiveUpsample;
-  /** Borrows `volume` into the renderer when it is not the one already bound (a tier switch). */
+  /** Borrows `volume` into the renderer; the slot calls it once per commit. */
   bind(volume: DustVolume): void;
   destroy(): void;
 };

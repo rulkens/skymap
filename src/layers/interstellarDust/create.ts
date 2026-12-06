@@ -27,7 +27,7 @@ export function create(deps: LayerCoreDeps): InterstellarDustRuntime {
   const extinction = createDustExtinctionRenderer(device, jitterMask);
   const glow = createDustGlow(device, deps.fadeBgl, jitterMask);
   return {
-    volume: createDustVolumeSlot(device),
+    volume: createDustVolumeSlot(device, glow.bind),
     regions: createDetailRegionHost<InterstellarDustFieldId>({
       device,
       requestRender: deps.requestRender,
