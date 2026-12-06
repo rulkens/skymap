@@ -2,7 +2,7 @@
  * createDetailRegion — one field's detail region (spec §6.4–6.6): loads the sidecar and its format's
  * brick index, then each frame plans the box, touches every shown brick before it allocates (so a
  * slab still drawn, fading out included, keeps its slot), writes empty bricks as the zero brick and
- * streams the rest. Owns the store, and so the texture it lends the renderer.
+ * streams the rest. Owns the store, and so the texture it lends through `attach`.
  */
 import type { ArchiveEntry } from '../../../../@types/archive/ArchiveEntry';
 import type { ArchiveIndex } from '../../../../@types/archive/ArchiveIndex';
@@ -40,7 +40,7 @@ import { bricksOf } from '../utils/bricksOf';
 import { createBrickTextureStore } from './createBrickTextureStore';
 import { fetchVolumeBrick } from './fetchVolumeBrick';
 
-export function createDetailRegion(deps: DetailRegionDeps): DetailRegion {
+export function createDetailRegion<Id extends string>(deps: DetailRegionDeps<Id>): DetailRegion {
   const abort = new AbortController();
   let running: DetailRegion | null = null;
   let loading = true;
@@ -87,14 +87,14 @@ export function createDetailRegion(deps: DetailRegionDeps): DetailRegion {
   };
 }
 
-function runDetailRegion(
-  deps: DetailRegionDeps,
+function runDetailRegion<Id extends string>(
+  deps: DetailRegionDeps<Id>,
   sidecar: VolumePyramidSidecar,
   format: VolumePyramidFormatRow,
   index: ArchiveIndex,
   grid: Vec3,
 ): DetailRegion {
-  const { device, renderer, requestRender, id, binBaseName, bricksPerAxis } = deps;
+  const { device, attach, requestRender, id, binBaseName, bricksPerAxis } = deps;
   const { dims } = sidecar.dataBox;
   const geometry = { dims, bricksPerAxis, voxelMpc: sidecar.voxelMpc };
   // World to the stored box's local [0,1]³: the base's own placement, so a rotated frame needs no
@@ -119,7 +119,7 @@ function runDetailRegion(
     upload: (slots, slot, bytes) => slots.write(slot, bytes),
     release: () => {},
   });
-  renderer.attachRegion(id, store.texture);
+  attach(store.texture);
 
   let warnedNoRange = false;
   let warnedFailed = false;
@@ -189,7 +189,7 @@ function runDetailRegion(
     },
     destroy() {
       // Left attached, the next frame would bind the texture the stream's destroy frees.
-      renderer.attachRegion(id, null);
+      attach(null);
       stream.destroy();
     },
   };

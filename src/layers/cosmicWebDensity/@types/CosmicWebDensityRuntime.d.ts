@@ -21,5 +21,5 @@ export type CosmicWebDensityRuntime = {
   readonly slots: Readonly<
     Record<CosmicWebDensityFieldId, AssetSlot<GpuVolume, CosmicWebDensityReq>>
   >;
-  readonly regions: DetailRegionHost;
+  readonly regions: DetailRegionHost<CosmicWebDensityFieldId>;
 };

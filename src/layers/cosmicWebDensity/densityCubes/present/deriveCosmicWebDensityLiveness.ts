@@ -13,7 +13,7 @@ import type { CosmicWebDensityFieldId } from '../../@types/CosmicWebDensityField
 import type { VolumeFieldLiveness } from '../../../../@types/rendering/VolumeFieldLiveness';
 import type { CosmicWebDensityRuntime } from '../../@types/CosmicWebDensityRuntime';
 import { deriveVolumeLiveness } from '../utils/deriveVolumeLiveness';
-import { detailRegionPlanner } from '../../detailRegion/plan/detailRegionPlanner';
+import { cosmicWebDensityRegionPlanner } from '../plan/cosmicWebDensityRegionPlanner';
 import { densityFadeOpacityOf } from './densityFadeOpacityOf';
 
 export function deriveCosmicWebDensityLiveness(
@@ -27,7 +27,7 @@ export function deriveCosmicWebDensityLiveness(
   const mask = runtime.jitterMaskSlot.state().kind;
   if (mask !== 'ready' && mask !== 'error') return null;
   // A typed handle only: the result store files a once value by planner name.
-  const regions = detailRegionPlanner(runtime);
+  const regions = cosmicWebDensityRegionPlanner(runtime);
   return deriveVolumeLiveness(
     runtime.renderer,
     (id) => state.settings.cosmicWebDensity.items[id],

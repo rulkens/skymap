@@ -99,11 +99,11 @@ export function createDetailRegionPlanner<Id extends string, K extends ShowKey>(
   - `wants` is the filter at `detailRegionPlanner.ts:27-32` moved into `create.ts`, or a cosmicWebDensity-local helper.
   - It keeps `COSMIC_WEB_DENSITY_TARGET_SCALE` and `DENSITY_REGION_BRICKS_BY_TIER`.
 
-- [ ] **Step 1:** Update the moved and renamed tests to construct the host and planner through the new deps. Keep every existing assertion. Add one test: `createDetailRegionHost lends its texture to the field's attach sink, and nulls it before destroy`. It asserts the sink sees `[texture, null]` in order over one region lifetime.
-- [ ] **Step 2:** `npx vitest run tests/layers/cosmicWebDensity/detailRegion` fails on the new deps.
-- [ ] **Step 3:** Implement the generic types, host and planner factory, and rewire `create.ts`/`layer.ts`. No file under `detailRegion/` may import from `../../sources/`, `../../densityCubes/` or `../../@types/CosmicWebDensity*` afterwards.
-- [ ] **Step 4:** `npx vitest run tests/layers/cosmicWebDensity tests/services/engine` passes. `grep -rn "cosmicWebDensity\|COSMIC_WEB\|CosmicWebDensity" src/layers/cosmicWebDensity/detailRegion` prints nothing.
-- [ ] **Step 5:** Commit: `refactor(volume): detail region generic over field id, lends texture to a sink`.
+- [x] **Step 1:** Update the moved and renamed tests to construct the host and planner through the new deps. Keep every existing assertion. Add one test: `createDetailRegionHost lends its texture to the field's attach sink, and nulls it before destroy`. It asserts the sink sees `[texture, null]` in order over one region lifetime.
+- [x] **Step 2:** `npx vitest run tests/layers/cosmicWebDensity/detailRegion` fails on the new deps.
+- [x] **Step 3:** Implement the generic types, host and planner factory, and rewire `create.ts`/`layer.ts`. No file under `detailRegion/` may import from `../../sources/`, `../../densityCubes/` or `../../@types/CosmicWebDensity*` afterwards.
+- [x] **Step 4:** `npx vitest run tests/layers/cosmicWebDensity tests/services/engine` passes. `grep -rn "cosmicWebDensity\|COSMIC_WEB\|CosmicWebDensity" src/layers/cosmicWebDensity/detailRegion` prints nothing.
+- [x] **Step 5:** Commit: `refactor(volume): detail region generic over field id, lends texture to a sink`.
 
 ### Task 2: Move the detail region into core
 

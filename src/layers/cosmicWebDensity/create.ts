@@ -51,10 +51,11 @@ export function create(deps: LayerCoreDeps): CosmicWebDensityRuntime {
         createCosmicWebDensitySlot(entry, slotDeps),
       ]),
     ) as CosmicWebDensityRuntime['slots'],
-    regions: createDetailRegionHost({
+    regions: createDetailRegionHost<CosmicWebDensityFieldId>({
       device: deps.ctx.device,
-      renderer,
       requestRender: deps.requestRender,
+      rows: COSMIC_WEB_DENSITY_SOURCE_ROWS,
+      attachOf: (id) => (texture) => renderer.attachRegion(id, texture),
     }),
   };
 }

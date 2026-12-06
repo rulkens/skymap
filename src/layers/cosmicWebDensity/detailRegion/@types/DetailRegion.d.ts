@@ -11,6 +11,6 @@ export type DetailRegion = {
     frameIndex: number,
     nowMs: number,
   ): { readonly draw: DetailRegionDraw | null; readonly busy: boolean };
-  /** attachRegion(id, null), then the stream's destroy (which destroys the store and texture). */
+  /** attach(null), then the stream's destroy (which destroys the store and texture). */
   destroy(): void;
 };

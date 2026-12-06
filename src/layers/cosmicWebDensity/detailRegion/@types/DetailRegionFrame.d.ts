@@ -1,9 +1,8 @@
 import type { DetailRegionDraw } from '../../../../@types/rendering/DetailRegionDraw';
-import type { CosmicWebDensityFieldId } from '../../@types/CosmicWebDensityFieldId';
 
 /** The region planner's value for one frame. */
-export type DetailRegionFrame = {
+export type DetailRegionFrame<Id extends string> = {
   /** Every field id; null for a field with no region. */
-  readonly draws: Readonly<Record<CosmicWebDensityFieldId, DetailRegionDraw | null>>;
+  readonly draws: Readonly<Record<Id, DetailRegionDraw | null>>;
   readonly busy: boolean;
 };

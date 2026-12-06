@@ -3,17 +3,17 @@
  * that leaves `wanted` or changes K (medium ↔ large) is torn down; small ↔ medium keeps its region,
  * since only the base's gain changes there and the shader applies it, not the region's texels.
  */
-import type { CosmicWebDensityFieldId } from '../../@types/CosmicWebDensityFieldId';
-import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../sources/cosmicWebDensitySourceRows';
 import type { DetailRegionFrame } from '../@types/DetailRegionFrame';
 import type { DetailRegionHost } from '../@types/DetailRegionHost';
 import type { DetailRegionHostDeps } from '../@types/DetailRegionHostDeps';
 import type { HostedDetailRegion } from '../@types/HostedDetailRegion';
 import { createDetailRegion } from './createDetailRegion';
 
-export function createDetailRegionHost(deps: DetailRegionHostDeps): DetailRegionHost {
-  const hosted = new Map<CosmicWebDensityFieldId, HostedDetailRegion>();
-  const drop = (id: CosmicWebDensityFieldId) => {
+export function createDetailRegionHost<Id extends string>(
+  deps: DetailRegionHostDeps<Id>,
+): DetailRegionHost<Id> {
+  const hosted = new Map<Id, HostedDetailRegion>();
+  const drop = (id: Id) => {
     hosted.get(id)?.region.destroy();
     hosted.delete(id);
   };
@@ -21,17 +21,20 @@ export function createDetailRegionHost(deps: DetailRegionHostDeps): DetailRegion
   return {
     frame(wanted, eye, gatePxPerRad, frameIndex, nowMs) {
       for (const [id, { k }] of hosted) if (wanted.get(id) !== k) drop(id);
-      const draws = Object.fromEntries(
-        COSMIC_WEB_DENSITY_SOURCE_ROWS.map((row) => [row.id, null]),
-      ) as Record<CosmicWebDensityFieldId, DetailRegionFrame['draws'][CosmicWebDensityFieldId]>;
+      const draws = Object.fromEntries(deps.rows.map((row) => [row.id, null])) as Record<
+        Id,
+        DetailRegionFrame<Id>['draws'][Id]
+      >;
       let busy = false;
-      for (const row of COSMIC_WEB_DENSITY_SOURCE_ROWS) {
+      for (const row of deps.rows) {
         const k = wanted.get(row.id);
         if (k === undefined) continue;
         let entry = hosted.get(row.id);
         if (!entry) {
           const region = createDetailRegion({
-            ...deps,
+            device: deps.device,
+            requestRender: deps.requestRender,
+            attach: deps.attachOf(row.id),
             id: row.id,
             binBaseName: row.binBaseName,
             bricksPerAxis: k,

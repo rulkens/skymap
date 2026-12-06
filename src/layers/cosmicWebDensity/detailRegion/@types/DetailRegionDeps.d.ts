@@ -1,12 +1,10 @@
-import type { VolumeFieldRenderer } from '../../../../@types/rendering/VolumeFieldRenderer';
-import type { CosmicWebDensityFieldId } from '../../@types/CosmicWebDensityFieldId';
-
 /** What one field's detail region is built from. */
-export type DetailRegionDeps = {
+export type DetailRegionDeps<Id extends string> = {
   readonly device: GPUDevice;
-  readonly renderer: VolumeFieldRenderer<CosmicWebDensityFieldId>;
+  /** Where the region lends its texture; null before it frees it. */
+  readonly attach: (texture: GPUTexture | null) => void;
   readonly requestRender: () => void;
-  readonly id: CosmicWebDensityFieldId;
+  readonly id: Id;
   readonly binBaseName: string;
   /** K, from the tier. */
   readonly bricksPerAxis: number;

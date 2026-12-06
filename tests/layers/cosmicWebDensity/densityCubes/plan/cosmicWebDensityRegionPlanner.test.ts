@@ -3,7 +3,7 @@ import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView
 import type { PassState } from '../../../../../src/@types/engine/frame/PassState';
 import type { ReadyFrameContext } from '../../../../../src/@types/engine/frame/ReadyFrameContext';
 import type { CosmicWebDensityRuntime } from '../../../../../src/layers/cosmicWebDensity/@types/CosmicWebDensityRuntime';
-import { detailRegionPlanner } from '../../../../../src/layers/cosmicWebDensity/detailRegion/plan/detailRegionPlanner';
+import { cosmicWebDensityRegionPlanner } from '../../../../../src/layers/cosmicWebDensity/densityCubes/plan/cosmicWebDensityRegionPlanner';
 import { INITIAL_SETTINGS } from '../../../../../src/state/settings/initialSettings';
 
 const SNAPSHOT = { nowMs: 0, focusBlend: 0, focusPickId: null } as unknown as ReadyFrameContext;
@@ -12,7 +12,7 @@ const FADE = { mcpm: 1, 'mcpm-2mrs': 0, 'mcpm-workbench': 0 };
 const view = (stillFrames: number) =>
   ({ drawCamPos: [0, 0, 0], drawPxPerRad: 1020, stillFrames }) as unknown as FrameView;
 
-describe('detailRegionPlanner', () => {
+describe('cosmicWebDensityRegionPlanner', () => {
   it('a busy region holds loading only at rest', () => {
     const frame = vi.fn(() => ({ draws: {}, busy: true }));
     const committed = () => ({ kind: 'ready' });
@@ -24,7 +24,7 @@ describe('detailRegionPlanner', () => {
         'mcpm-workbench': { committed },
       },
     } as unknown as CosmicWebDensityRuntime;
-    const planner = detailRegionPlanner(runtime);
+    const planner = cosmicWebDensityRegionPlanner(runtime);
 
     const moving = planner.plan(SNAPSHOT, [view(0)], STATE, FADE);
     expect(moving).toMatchObject({ awake: true, loading: false });

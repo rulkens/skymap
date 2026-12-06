@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { DetailRegionDeps } from '../../../../../src/layers/cosmicWebDensity/detailRegion/@types/DetailRegionDeps';
 
-const built: Array<{ deps: DetailRegionDeps; destroy: ReturnType<typeof vi.fn> }> = [];
+const built: Array<{ deps: DetailRegionDeps<string>; destroy: ReturnType<typeof vi.fn> }> = [];
 vi.mock('../../../../../src/layers/cosmicWebDensity/detailRegion/load/createDetailRegion', () => ({
-  createDetailRegion: (deps: DetailRegionDeps) => {
+  createDetailRegion: (deps: DetailRegionDeps<string>) => {
     const region = { deps, destroy: vi.fn() };
     built.push(region);
     return { frame: () => ({ draw: null, busy: false }), destroy: region.destroy };
@@ -11,23 +11,19 @@ vi.mock('../../../../../src/layers/cosmicWebDensity/detailRegion/load/createDeta
 }));
 
 import { createDetailRegionHost } from '../../../../../src/layers/cosmicWebDensity/detailRegion/load/createDetailRegionHost';
-import { DENSITY_REGION_BRICKS_BY_TIER } from '../../../../../src/layers/cosmicWebDensity/densityCubes/data/densityRegionBricksByTier';
+
+const BRICKS_BY_TIER = { small: 5, medium: 5, large: 8 };
 
 describe('createDetailRegionHost', () => {
   it('a tier switch that changes K rebuilds the region; small ↔ medium keeps it', () => {
     const host = createDetailRegionHost({
       device: {} as GPUDevice,
-      renderer: {} as never,
       requestRender: () => {},
+      rows: [{ id: 'mcpm', binBaseName: 'mcpm' }],
+      attachOf: () => () => {},
     });
-    const at = (tier: keyof typeof DENSITY_REGION_BRICKS_BY_TIER, frame: number) =>
-      host.frame(
-        new Map([['mcpm', DENSITY_REGION_BRICKS_BY_TIER[tier]]]),
-        [0, 0, 0],
-        300,
-        frame,
-        0,
-      );
+    const at = (tier: keyof typeof BRICKS_BY_TIER, frame: number) =>
+      host.frame(new Map([['mcpm', BRICKS_BY_TIER[tier]]]), [0, 0, 0], 300, frame, 0);
 
     at('small', 1);
     at('medium', 2);

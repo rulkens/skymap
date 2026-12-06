@@ -1,7 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { VolumePyramidSidecar } from '../../../../../src/@types/data/volume/VolumePyramidSidecar';
-import type { VolumeFieldRenderer } from '../../../../../src/@types/rendering/VolumeFieldRenderer';
-import type { CosmicWebDensityFieldId } from '../../../../../src/layers/cosmicWebDensity/@types/CosmicWebDensityFieldId';
 import { ARCHIVE_FETCH_DEADLINE_MS } from '../../../../../src/data/archive/archiveFetchDeadlineMs';
 import { VOLUME_PYRAMID_FORMATS } from '../../../../../src/data/volume/volumePyramidFormats';
 import { DETAIL_REGION_FADE_MS } from '../../../../../src/layers/cosmicWebDensity/detailRegion/data/detailRegionFadeMs';
@@ -60,18 +58,18 @@ function setup(
     createTexture: vi.fn(() => texture),
     queue: { writeTexture: vi.fn() },
   };
-  const renderer = { attachRegion: vi.fn() };
+  const attach = vi.fn();
   const requestRender = vi.fn();
   const region = createDetailRegion({
     device: device as unknown as GPUDevice,
-    renderer: renderer as unknown as VolumeFieldRenderer<CosmicWebDensityFieldId>,
+    attach,
     requestRender,
     id: 'mcpm',
     binBaseName: 'mcpm',
     bricksPerAxis: 2,
   });
   const landed = vi.waitFor(() => expect(requestRender).toHaveBeenCalled());
-  return { device, texture, renderer, region, landed };
+  return { device, texture, attach, region, landed };
 }
 
 describe('createDetailRegion', () => {
@@ -158,12 +156,12 @@ describe('createDetailRegion', () => {
     expect(device.queue.writeTexture).toHaveBeenCalledTimes(2);
   });
 
-  it('teardown detaches the texture and destroys it', async () => {
-    const { texture, renderer, region, landed } = setup(fetch, emptyIndex(8));
+  it("lends its texture to the field's attach sink, and nulls it before destroy", async () => {
+    const { texture, attach, region, landed } = setup(fetch, emptyIndex(8));
     await landed;
-    expect(renderer.attachRegion).toHaveBeenCalledWith('mcpm', texture);
+    expect(attach.mock.calls).toEqual([[texture]]);
     region.destroy();
-    expect(renderer.attachRegion).toHaveBeenLastCalledWith('mcpm', null);
+    expect(attach.mock.calls).toEqual([[texture], [null]]);
     expect(texture.destroy).toHaveBeenCalledOnce();
   });
 });
