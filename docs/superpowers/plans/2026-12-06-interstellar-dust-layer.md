@@ -151,7 +151,8 @@ export type ExtinctionSettings = { readonly rv: number };    // settings.extinct
 
 ```wgsl
 // lib/extinction.wesl
-fn extinctionTauAt(texel: vec4u, eyeDistPc: f32) -> f32   // linear in distance between edges; clamps to the full column past the last edge
+fn extinctionBracket(eyeDistPc: f32) -> ExtinctionBracket  // { near, blend }: edge 0 the eye, 1..14 the slices, 15 the full column
+fn extinctionTauIn(texel: vec4u, bracket: ExtinctionBracket) -> f32  // linear in distance between edges; the full column past the last edge
 fn extinctionTauColumn(texel: vec4u) -> f32
 fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f             // exp(-tau · kRgb)
 fn extinctionPack(taus: array<f32, 14>, column: f32, dither: f32) -> vec4u
@@ -165,7 +166,7 @@ fn extinctionPack(taus: array<f32, 14>, column: f32, dither: f32) -> vec4u
   - `extinctionKRgb` matches CCM89 at R_V 3.1 and 5.0, to 3 significant digits, at the chosen wavelengths. Cite CCM89 Table 3 in the test.
   - Edge and `TAU_MAX` parity between TS and WGSL.
   - A pack and unpack round trip through a TS port of the WGSL: τ is recovered within half a code step at 0, 0.1, 1 and 10, and the full column within 1e-3 relative.
-  - `extinctionTauAt` is monotone across the edges.
+  - τ through `extinctionBracket` + `extinctionTauIn` is monotone across the edges.
 - [x] **Step 2:** The tests fail.
 - [x] **Step 3:** Implement. The core settings slice follows `bloomSlice.ts`.
 - [x] **Step 4:** Run `npx vitest run tests/data tests/utils tests/state tests/packages/website tests/conventions`.
@@ -340,8 +341,8 @@ review: yes (shader, bind groups)
 - `starCatalogPickRenderer.ts:47`: the same group
 - `seededStars/render/starPointRenderer.ts` with `shaders/bodies/starPoints/vertex.wesl`: the extinction in group 1
 
-- **Survey stars:** the vertex shader `textureLoad`s the star's texel and scales flux by the luminance of `extinctionT(extinctionTauAt(texel, |worldRelCam| · MPC_TO_PC), kRgb)`. It tints by that value over its luminance.
-- **Aggregates:** sample at their flux centroid.
+- **Survey stars:** the vertex shader `textureLoad`s the star's texel and scales flux by the luminance of `extinctionT(extinctionTauIn(texel, extinctionBracket(|worldRelCam| · MPC_TO_PC)), kRgb)`. It tints by that value over its luminance.
+- **Aggregates:** dim per fragment. A blob covers tens of px, so one sample at its flux centroid flattened the lanes inside it (lane-crop dimming std 0.056 against the leaves' 0.216). The vertex stage resolves the blob's distance bracket once (`extinctionBracket`: edge index plus blend) and hands it to `fsLinear` flat; the fragment loads its own texel (position over the low-res target's viewport), decodes two edges, and applies the Fog cap after the dust. Capture faces keep the placeholder and take the kneed `fs`, which applies the cap undimmed. The group is VERTEX | FRAGMENT visible.
 - **Pick:** binds the placeholder. The cropped pick view has no screen texel to read, and a billboard's size doesn't depend on its flux.
 - **Frame order:**
   - the `star-aggregates` step and the hdr NEAR0 roster declare `samples: [EXTINCTION_TARGET_ID]`;

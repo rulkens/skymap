@@ -40,13 +40,14 @@ function shaderGroup(path: string): number {
   return Number(match![1]);
 }
 
-describe('star pipelines ↔ the extinction group their vertex shader reads', () => {
+describe('star pipelines ↔ the extinction group their shaders read', () => {
   it('survey visual and pick pipelines', () => {
     const layouts: GPUPipelineLayoutDescriptor[] = [];
     const device = recordingDevice(layouts);
     const renderer = createStarCatalogRenderer(device, 'rgba16float', EXTINCTION_BGL);
     createStarCatalogPickRenderer(device, renderer.pickResources(), true, 1);
     expect(layouts).toHaveLength(2);
+    expect(shaderGroup('starCatalog/fragment.wesl')).toBe(shaderGroup('starCatalog/vertex.wesl'));
     for (const layout of layouts) {
       expect([...layout.bindGroupLayouts].indexOf(EXTINCTION_BGL)).toBe(
         shaderGroup('starCatalog/vertex.wesl'),

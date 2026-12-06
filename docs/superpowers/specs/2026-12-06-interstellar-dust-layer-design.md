@@ -169,7 +169,8 @@ export function extinctionKRgb(rv: number): Vec3;
 
 ```wgsl
 // src/services/gpu/shaders/lib/extinction.wesl
-fn extinctionTauAt(texel: vec4u, eyeDistPc: f32) -> f32
+fn extinctionBracket(eyeDistPc: f32) -> ExtinctionBracket   // resolved once per star or blob
+fn extinctionTauIn(texel: vec4u, bracket: ExtinctionBracket) -> f32
 fn extinctionTauColumn(texel: vec4u) -> f32
 fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f   // exp(-τ · kRgb)
 ```

@@ -62,11 +62,11 @@
 //
 // ## Dust extinction
 //
-// fluxApp also takes the dust between the eye and the record (lib/extinction.wesl's
-// extinctionDim): its luminance transmittance scales the flux, so intensity, the cap and the
-// pick rank all see the dimmed star, and the tint takes the hue. An aggregate's record sits at
-// its subtree's flux centroid, so it reads the column there. Outside a step that samples the
-// row (captures, the pick) the placeholder's τ = 0 leaves both bit for bit.
+// The dust between the eye and the record (lib/extinction.wesl) dims its flux by the luminance
+// transmittance and takes the hue into the tint. A leaf reads it once here, so intensity and the
+// pick rank see the dimmed star. An aggregate's blob spans tens of px of dust lanes, so it
+// hands fsLinear the distance bracket and dims per fragment, before the Fog cap. Outside a
+// step that samples the row (captures, the pick) the placeholder's τ = 0 leaves both bit for bit.
 //
 // ## Radius
 //
@@ -119,7 +119,10 @@ import package::lib::pickDepthBands::PICK_BAND_SURVEY_STAR_EPS;
 import package::lib::focusUniforms::FocusUniforms;
 import package::lib::focusUniforms::focusAlphaMultiplier;
 import package::lib::focusUniforms::FOCUS_PICK_EXCLUDE_BELOW;
-import package::lib::extinction::extinctionDim;
+import package::lib::extinction::extinctionBracket;
+import package::lib::extinction::extinctionClipUv;
+import package::lib::extinction::extinctionDimAt;
+import package::lib::extinction::EXTINCTION_PC_PER_MPC;
 
 @group(0) @binding(0) var<uniform> uniforms: StarUniforms;
 @group(1) @binding(0) var<uniform> cut: CutUniforms;
@@ -225,7 +228,9 @@ fn vs(
 
   let absMag = STAR_ABSMAG_MIN + (f32(absMagIdx) + 0.5) * STAR_ABSMAG_STEP;
   let flux = pow(10.0, -0.4 * absMag) * subtreeStarCount;
-  let dust = extinctionDim(extinctionRow, center, sqrt(distSqMpc2), extinctionKRgb);
+  let bracket = extinctionBracket(sqrt(distSqMpc2) * EXTINCTION_PC_PER_MPC);
+  let leafDust = extinctionDimAt(extinctionRow, extinctionClipUv(center), bracket, extinctionKRgb);
+  let dust = select(leafDust, vec4<f32>(1.0), isAgg);
   let fluxApp = flux * atten * dust.a;
 
   let sizeScale = uniforms.sizePx / STAR_SIZE_REF_PX;
@@ -247,19 +252,15 @@ fn vs(
   // Peak from the UNCAPPED radius in reference px (toRefPx), so light is
   // conserved per unit solid angle across canvas sizes: I_peak * K_GAUSS *
   // rRefPx^2 == EXPOSURE * fluxApp (header, 'Radius' exception).
-  let intensityRaw = starPeakIntensity(uniforms.brightness, fluxApp, toRefPx(rPxRaw, uniforms.pxPerRad));
+  let intensity = starPeakIntensity(uniforms.brightness, fluxApp, toRefPx(rPxRaw, uniforms.pxPerRad));
 
   // Aggregate surface-brightness cap, the user's 'Fog cap': a near
   // sub-threshold aggregate deposits its honest summed light as a box-filling
   // glow that reads as fog around the Sun. Leaves stay uncapped so bright
   // resolved stars still bloom. Deliberately non-physical: light above the
   // ceiling is discarded, since spreading it wider (as glowOverlap does) is what
-  // makes the fog.
-  let intensity = select(
-    intensityRaw,
-    min(intensityRaw, uniforms.aggregateIntensityCap),
-    isAgg
-  );
+  // makes the fog. The fragment applies it, after the aggregate's dust.
+  let peakCap = select(intensity, uniforms.aggregateIntensityCap, isAgg);
 
   // Focus dim: stars outside a focused structure's sphere recede by the rule the
   // survey galaxies use, at this record's own position (an aggregate dims by its
@@ -332,6 +333,9 @@ fn vs(
   out.color = starTint(bpRp) * dust.rgb;
   out.opacity = nodeOpacity;
   out.intensity = intensity * focusMult;
+  out.peakCap = peakCap * focusMult;
   out.recordIdx = base;
+  out.dustNear = bracket.near;
+  out.dustBlend = bracket.blend;
   return out;
 }
