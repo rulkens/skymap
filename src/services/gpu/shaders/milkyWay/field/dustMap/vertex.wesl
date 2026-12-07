@@ -8,7 +8,7 @@ import package::milkyWay::field::dustMap::io::DustMapOut;
 import package::lib::billboard::quadCorner;
 import package::lib::splatSilhouette::splatNdc;
 import package::lib::splatSilhouette::splatAxes;
-import package::lib::splatSilhouette::SPLAT_CUT;
+import package::milkyWay::field::dustMap::cut::dustCutSq;
 import package::milkyWay::field::io::uniforms;
 import package::milkyWay::field::io::comps;
 
@@ -35,7 +35,6 @@ fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) inst: u3
   let viewY = dot(rel, camUp);
 
   var out: DustMapOut;
-  out.inst = inst;
   let axes = splatAxes(
     comps[compIndex].invCovDiagonal,
     comps[compIndex].invCovOffDiagonal,
@@ -44,6 +43,10 @@ fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) inst: u3
     camUp,
     camFwd,
   );
+  // Carving covers every component from dustNoise.z (cloudOffset) on.
+  let carved = uniforms.dustCarve.x > 0.0 && inst >= u32(uniforms.dustNoise.z);
+  let cutSq = dustCutSq(axes, boundRadius, comps[compIndex].amplitude, carved);
+  out.instCut = vec2<u32>(inst, bitcast<u32>(cutSq));
   // The dust map's own size: its height rides counts2.y, its width follows
   // from the frustum's aspect (square texels).
   let frustum = uniforms.frustum;
@@ -53,7 +56,7 @@ fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) inst: u3
     vec3<f32>(viewX, viewY, viewDepth),
     boundRadius,
     axes,
-    SPLAT_CUT,
+    sqrt(cutSq),
     frustum,
     uniforms.perf.x,
     2.0 / mapSizePx,

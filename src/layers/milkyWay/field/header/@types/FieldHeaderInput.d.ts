@@ -97,6 +97,13 @@ export type FieldHeaderInput = {
    */
   readonly cutFloor?: number;
   /**
+   * `render.dustCutFloor` — packs to `io.wesl`'s `dustSlices.w`: the optical
+   * depth under which a dust component's column is not accumulated
+   * (`dustMap/cut.wesl`). Only the field header carries it: the dust map
+   * binds no other. Absent packs 0, which turns the floor off.
+   */
+  readonly dustCutFloor?: number;
+  /**
    * `render.starGrainWarpAmp` — packs to `io.wesl`'s `perf.y` lane,
    * `starGrain.wesl`'s domain-warp displacement amplitude (world units) that
    * keeps the YOUNG STARS point-grain volume from visibly repeating its

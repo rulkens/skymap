@@ -53,6 +53,9 @@ export const FIELD_CALIBRATION = {
     // units: under the darkest step an 8-bit display shows (sRGB 1/255 is
     // 3e-4 linear). 1e-3 saves more and starts to drop visible light.
     cutFloor: 1e-4,
+    // The same for a dust component, on its optical depth: 3e-4 moves the
+    // transmittance by under 1/255 wherever components overlap.
+    dustCutFloor: 3e-4,
     // One static value could not serve both regimes; `deriveFieldFrameLanes`
     // blends them by camera distance.
     starGrainFeatureScaleNear: 4,

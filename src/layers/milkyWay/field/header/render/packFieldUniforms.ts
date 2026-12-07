@@ -175,11 +175,11 @@ export function packFieldHeaderUniforms(input: FieldHeaderInput, dst?: Float32Ar
   out[34] = dust.noise.cloudOffset;
   out[35] = dust.noise.contrastExp;
 
-  // dustSlices 36..39 = (t1, t2, t3, unused).
+  // dustSlices 36..39 = (t1, t2, t3, dustCutFloor).
   out[36] = dust.slices.t1;
   out[37] = dust.slices.t2;
   out[38] = dust.slices.t3;
-  out[39] = 0;
+  out[39] = input.dustCutFloor ?? 0;
 
   // debugView 40..43 = (dust, ismMap, orientation, galaxyWeight). Hand-written
   // lane by lane, NOT iterated over `debugViews`: a loop would hang a GPU byte

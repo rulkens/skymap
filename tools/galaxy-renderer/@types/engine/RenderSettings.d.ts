@@ -145,6 +145,12 @@ export type RenderSettings = {
    */
   readonly cutFloor: number;
   /**
+   * The same floor for the dust map, on optical depth (`dustMap/cut.wesl`):
+   * a dust component is accumulated only out to where its own column falls
+   * under this. 0 = off.
+   */
+  readonly dustCutFloor: number;
+  /**
    * The young-stars tier is not drawn while the eye is within this distance of
    * the disc, a fraction of the galaxy's outer radius (`youngDiscFade`): the
    * app shows its own stars there. Fades in up to `youngDiscFadeFull`.

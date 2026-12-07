@@ -21,6 +21,7 @@ const render = {
   starGrainWarpAmp: 103,
   hiiQuadCap: 104,
   cutFloor: 105,
+  dustCutFloor: 106,
   ismMapSeeding: { weight: 9, cap: 10, globalMean: 11 },
 };
 
@@ -110,6 +111,11 @@ describe('buildFieldHeaderInputs', () => {
     expect(inputs.field.cutFloor).toBe(105);
     expect(inputs.hii.cutFloor).toBe(105);
     expect(inputs.tiers.dig!.cutFloor).toBe(105);
+  });
+
+  it('hands the dust cut floor to the field header alone, the one the dust map binds', () => {
+    expect(inputs.field.dustCutFloor).toBe(106);
+    expect(inputs.hii.dustCutFloor).toBeUndefined();
   });
 
   it('zeroes the HII draw of dust it never accumulates, but keeps the shared attenuation lanes live', () => {

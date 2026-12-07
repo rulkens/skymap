@@ -5,4 +5,5 @@ export type FieldHeaderRenderLanes = {
   readonly starGrainWarpAmp: number;
   readonly hiiQuadCap: number;
   readonly cutFloor: number;
+  readonly dustCutFloor: number;
 };

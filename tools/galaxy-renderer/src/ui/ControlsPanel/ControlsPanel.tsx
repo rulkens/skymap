@@ -277,7 +277,8 @@ type RenderSliderKey =
   | 'starGrainFeatureScaleFar'
   | 'starGrainWarpAmp'
   | 'hiiQuadCap'
-  | 'cutFloor';
+  | 'cutFloor'
+  | 'dustCutFloor';
 
 type RenderSliderSpec = {
   readonly key: RenderSliderKey;
@@ -419,6 +420,15 @@ const PERF_SLIDERS: readonly RenderSliderSpec[] = [
     step: 0.00005,
     format: (v) => v.toExponential(1),
     info: 'A field or HII component is drawn only out to where its own light falls under this level (target units, after exposure). Higher is faster and drops more faint light; 0 draws every component to 4.5 sigma.',
+  },
+  {
+    key: 'dustCutFloor',
+    label: 'Dust cut floor',
+    min: 0,
+    max: 0.01,
+    step: 0.0001,
+    format: (v) => v.toExponential(1),
+    info: 'A dust component is accumulated only out to where its own optical depth falls under this level. Higher is faster and thins the faint edges of the dust; 0 leaves only the cut the carving already makes.',
   },
 ];
 
@@ -901,6 +911,7 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
               starGrainWarpAmp: render.starGrainWarpAmp,
               hiiQuadCap: render.hiiQuadCap,
               cutFloor: render.cutFloor,
+              dustCutFloor: render.dustCutFloor,
             },
           }}
         >

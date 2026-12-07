@@ -80,6 +80,7 @@ export const DEFAULT_RENDER_SETTINGS: RenderSettings = {
   starGrainWarpAmp: FIELD_CALIBRATION.render.starGrainWarpAmp,
   hiiQuadCap: FIELD_CALIBRATION.render.hiiQuadCap,
   cutFloor: FIELD_CALIBRATION.render.cutFloor,
+  dustCutFloor: FIELD_CALIBRATION.render.dustCutFloor,
   youngDiscFadeGone: FIELD_CALIBRATION.render.youngDiscFadeGone,
   youngDiscFadeFull: FIELD_CALIBRATION.render.youngDiscFadeFull,
   orientationSigmaDerivTexels: FIELD_CALIBRATION.render.orientationSigmaDerivTexels,

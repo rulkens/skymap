@@ -9,7 +9,10 @@
 // instead of using it to attenuate emission.
 
 import package::milkyWay::field::dustMap::io::DustMapOut;
-import package::lib::splatSilhouette::SPLAT_CUT;
+import package::milkyWay::field::dustMap::cut::dustRenorm;
+import package::milkyWay::field::dustMap::cut::dustCarveHalfWidth;
+import package::milkyWay::field::dustMap::cut::dustDetailEdgeOnFade;
+import package::milkyWay::field::dustMap::cut::RHO0;
 import package::lib::camera::cameraRayFromNdc;
 import package::lib::gaussianIntegral::gaussianRayCoeffs;
 import package::lib::gaussianIntegral::expHalfErfcTails;
@@ -20,19 +23,6 @@ import package::milkyWay::field::io::comps;
 import package::milkyWay::field::io::dustNoiseTex;
 import package::milkyWay::field::io::dustNoiseSmp;
 import package::milkyWay::field::dustDetail::dustDetailMultiplier;
-
-// dustRenorm[0] — Task 9's Larson massPerR2 consume-time scale (formerly
-// dustParticleCloud.ts's own massPerR2, deleted with its placement body,
-// Task 16), GPU-written by ringReduce.wesl's
-// csSurvivorSum kernel (a storage read_write binding in THAT pipeline) and
-// read here as read-only storage — no uniform round trip, since the CPU
-// never learns this value (it depends on which particles the GPU's own
-// survival filter kept). Declared HERE rather than io.wesl's shared
-// FieldUniforms: this tier's own scale, not a header row every pipeline
-// pays for (same "declared where it's used" precedent as dustDetail.wesl's
-// 3/7/8 — see io.wesl's own header). Binding 14: the next free number past
-// io.wesl's own 0-13 and dustDetail.wesl's 3/7/8.
-@group(0) @binding(14) var<storage, read> dustRenorm: array<f32>;
 
 // stretchNoiseCoord — S5 wisp anisotropy, stage 1: elongates the shared
 // noise field along the disc's local AZIMUTHAL (tangential) direction at worldPos
@@ -144,21 +134,11 @@ fn dustNoiseMultiplier(noiseSample: f32) -> f32 {
 // with carve * mean(noiseSample). halfWidth, the smoothstep half-width in sigma, is
 // sharpness's whole effect now: 0.9 sigma reads as a soft airbrushed tear,
 // 0.06 sigma as a crisp torn edge.
-const RHO0: f32 = 3.0;
-
-fn dustCarveMask(rho: f32, noiseSample: f32, carve: f32, sharpness: f32) -> f32 {
-  let halfWidth = mix(0.9, 0.06, clamp(sharpness, 0.0, 1.0));
+fn dustCarveMask(rho: f32, noiseSample: f32, carve: f32) -> f32 {
+  let halfWidth = dustCarveHalfWidth();
   let rhoB = RHO0 * (1.0 - carve * noiseSample);
   return 1.0 - smoothstep(rhoB - halfWidth, rhoB + halfWidth, rho);
 }
-
-// Edge-on gate for S4: the ISM map is 2D (closestPoint.xz only), so near edge-on a
-// vertical run of fragments hits nearly one texel -> stripes 'breakup' above
-// can't hide. camFwd.y (dot with the +Y disc pole), not ray 'rayDir', discriminates
-// face/edge-on — 'rayDir' is camFwd-dominated, FOV deflection only softens this.
-// Eyeballed; |camFwd.y| -> 1 (face-on) must stay an exact no-op below.
-const EDGE_ON_START: f32 = 0.15;
-const EDGE_ON_FULL: f32 = 0.45;
 
 @fragment
 fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
@@ -169,21 +149,19 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
   let rayOrigin = uniforms.eye.xyz;
 
   let dustOffset = u32(uniforms.counts.y);
-  let rec = comps[dustOffset + input.inst];
+  let inst = input.instCut.x;
+  let rec = comps[dustOffset + inst];
   let originFromCenter = rayOrigin - rec.center;
 
   let coeffs = gaussianRayCoeffs(originFromCenter, rayDir, rec.invCovDiagonal, rec.invCovOffDiagonal);
   let quadraticCoeff = coeffs.x;
 
-  // coeffs.z (the ray's closest-approach squared Mahalanobis distance) past
-  // SPLAT_CUT^2 means this fragment sits in a corner of the quad's rectangle
-  // (splatSilhouette.wesl) the ray never actually grazes this component's
-  // support through — same cut fieldSplat/fragment.wesl's fs applies to its own hoisted coeffs,
-  // for the same reason: the slice contribution below is already under the
-  // vertex-side quad's own truncation. quadraticCoeff < 1e-12 leaves coeffs.z at
-  // gaussianRayCoeffs' null-space 0.0, which never trips this, so it falls
-  // through to the null-space guard right below unchanged.
-  if (coeffs.z > SPLAT_CUT * SPLAT_CUT) {
+  // coeffs.z is the ray's closest-approach squared Mahalanobis distance. Past
+  // the vertex stage's cut (cut.wesl's dustCutSq) this fragment sits in a
+  // corner of the quad's rectangle, where the component adds nothing.
+  // quadraticCoeff < 1e-12 leaves coeffs.z at gaussianRayCoeffs' null-space
+  // 0.0, which never trips this, so it falls through to the guard below.
+  if (coeffs.z > bitcast<f32>(input.instCut.y)) {
     return vec4<f32>(0.0);
   }
 
@@ -212,14 +190,14 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
   let tPeak = max(-coeffs.y / quadraticCoeff, 0.0);
   let closestPoint = rayOrigin + rayDir * tPeak;
 
-  // Erosion and S5 carving both apply to every dust component — input.inst
+  // Erosion and S5 carving both apply to every dust component — inst
   // is this draw's index within the dust slice ('rec' above indexes comps by
-  // dustOffset + input.inst), and cloudOffset (dustNoise.z) is where the
+  // dustOffset + inst), and cloudOffset (dustNoise.z) is where the
   // cloud components start within that same slice (io.wesl's dustNoise doc);
   // it is always 0 now that the particle cloud is the only dust tier, so
   // this gate never skips either path. Kept rather than deleted since the
   // uniform layout still reserves the field.
-  let cloudActive = input.inst >= u32(uniforms.dustNoise.z);
+  let cloudActive = inst >= u32(uniforms.dustNoise.z);
   let noiseActive = uniforms.dustNoise.y > 0.0 && cloudActive;
   let carveActive = uniforms.dustCarve.x > 0.0 && cloudActive;
 
@@ -236,7 +214,7 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
   var carveMask = 1.0;
   if (carveActive) {
     let rho = sqrt(coeffs.z);
-    carveMask = dustCarveMask(rho, noiseSample, uniforms.dustCarve.x, uniforms.dustCarve.y);
+    carveMask = dustCarveMask(rho, noiseSample, uniforms.dustCarve.x);
     // The early-out: a carved-away fragment skips the four expHalfErfc
     // evaluations below entirely, the perf win this feature buys back for
     // itself (io.wesl's dustCarve doc) — the boundary rhoB shrinks toward
@@ -316,8 +294,7 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
       breakup = mix(1.0, breakupWeight, resolved);
     }
     let detail = dustDetailMultiplier(closestPoint, breakup);
-    let edgeOnFade = smoothstep(EDGE_ON_START, EDGE_ON_FULL, abs(uniforms.camFwd.y));
-    slices = slices * (1.0 + (detail - 1.0) * edgeOnFade);
+    slices = slices * (1.0 + (detail - 1.0) * dustDetailEdgeOnFade());
   }
   return slices;
 }

@@ -82,6 +82,7 @@ const input: FieldHeaderInput = {
   starGrainFeatureScale: 26000,
   quadCapNdc: 30000,
   cutFloor: 31000,
+  dustCutFloor: 32000,
 };
 
 const packed = packFieldHeaderUniforms(input);
@@ -124,6 +125,8 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
     expect(observed(17000)).toBe(at('dustExtinction'));
     expect(observed(18000)).toBe(at('dustNoise'));
     expect(observed(19000)).toBe(at('dustSlices'));
+    // dustCutFloor rides dustSlices' free w lane.
+    expect(observed(32000)).toBe(at('dustSlices') + 12);
     expect(observed(21000)).toBe(at('debugView'));
     // debugView.w is the galaxy weight, not a fourth view — which is why the
     // bubble view needs a vec4 of its own.
@@ -183,6 +186,7 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
       starGrainFeatureScale: _omittedStarGrainFeatureScale,
       quadCapNdc: _omittedQuadCapNdc,
       cutFloor: _omittedCutFloor,
+      dustCutFloor: _omittedDustCutFloor,
       ...noDust
     } = input;
     packFieldHeaderUniforms(noDust, dst);

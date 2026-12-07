@@ -65,6 +65,7 @@ export function buildFieldHeaderInputs(deps: FieldHeaderInputsDeps): FieldHeader
     primaryCount: model.fieldCounts.primary,
     targetSizePx: targetSizes.field,
     cutFloor: render.cutFloor,
+    dustCutFloor: render.dustCutFloor,
     dust: {
       count: model.fieldCounts.dust,
       // All three from the `dustHeaderLanes` node, not recomputed per frame.
