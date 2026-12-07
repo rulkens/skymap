@@ -58,6 +58,10 @@ export const FIELD_CALIBRATION = {
     // 2-3x the derivative one.
     orientationSigmaDerivTexels: 1.5,
     orientationSigmaIntegTexels: 4,
+    // About 1 kpc and 3 kpc for the Milky Way: inside, the app's own stars
+    // stand in for the young tier (`youngDiscFade`).
+    youngDiscFadeGone: 0.06,
+    youngDiscFadeFull: 0.17,
     debugViews: { dust: 0, ismMap: 0, orientation: 0, bubble: 0 },
     galaxyWeight: 1,
     ismMapChannels: {

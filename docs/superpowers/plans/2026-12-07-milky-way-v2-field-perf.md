@@ -159,6 +159,46 @@ one-evaluation path behind the primary gate.
 
 - [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
 
+### Task 2b: no young stars near the disc — `review: yes`
+
+Owner, 2026-12-07: around the Sun and in-disc poses the app shows its own stars, so the young
+tier fades out completely there and is not drawn. That also removes the tier's artifacts at those
+poses. Only the young tier; shells and DIG are untouched.
+
+**Files:** new `src/layers/milkyWay/field/host/utils/youngDiscFade.ts` (+ test),
+`src/layers/milkyWay/field/data/fieldCalibration.ts`, `FieldHostTuning`,
+`host/utils/planFieldFrame.ts`, `host/subsystems/createGalaxyFieldHost.ts`,
+`header/render/buildFieldHeaderInputs.ts`, `src/layers/milkyWay/frame.ts` and the field compute
+row, the workbench's render settings and one slider pair in its HII section
+
+**Contract:**
+
+```ts
+/** 0 = not drawn, 1 = full. `eye` in the galaxy frame (disc plane = XZ, pole +Y). */
+youngDiscFade(eye: Vec3, outerRadius: number, band: { gone: number; full: number }): number;
+```
+
+- The distance is from the eye to the disc as a flat slab of radius `outerRadius`:
+  `hypot(max(0, r − outerRadius), |eye.y|)` with `r = hypot(eye.x, eye.z)`. The fade is a
+  smoothstep from `band.gone` to `band.full`, both fractions of `outerRadius`.
+- Calibration defaults: `youngDiscFadeGone: 0.06`, `youngDiscFadeFull: 0.17` (about 1 kpc and
+  3 kpc for the Milky Way). The owner tunes them in the workbench.
+- The fade multiplies the young tier's own header exposure, no other tier's.
+- At fade 0 the plan omits `young` from `encodes` and `composites`, so the pass and its upsample
+  cost nothing. The fade depends on the eye position only, so one plan still serves every view of
+  a frame.
+
+As landed (side branch `mw-perf-young-fade`): `GalaxyFieldHost.plan` takes the eye, the app's
+planner passing the anchor view's in the galaxy frame; the header's fade is one more lane of
+`deriveFieldFrameLanes`, per view. A band dragged inside out (`full` under `gone`) is a hard step
+at `gone`. The slider pair sits in the workbench's YOUNG STARS group. The core pose is only just
+inside the band (0.056 of the outer radius against 0.06).
+
+- [x] Test `youngDiscFade is 0 in the band, 1 beyond it, and 1 beside the disc in its plane`.
+- [x] Test `planFieldFrame omits young at fade 0`.
+- [x] Perf gate before and after (expect the young column to vanish at in-disc, core and both
+      Sun poses, and no change at overview, edge-on and close). Commit.
+
 ### Task 3 (lever C1): tight oriented quads — `review: yes`
 
 `splatSilhouette.wesl` bounds a component by a sphere of 4.5 × its largest sigma.
@@ -175,6 +215,13 @@ files, new test beside any existing shader-maths test if a TS mirror of the coni
 - The quad must be conservative: the fragment `q > cut²` test stays and must never be what
   shapes a visible edge.
 - The behind-camera and angular culls stay.
+- Culling additions (owner asked 2026-12-07 whether the parts are GPU-culled; today it is
+  per-instance in the vertex stage only): replace the diagonal-cone test with the exact frustum
+  rectangle where the conic bound gives it for free, and collapse a quad whose bound is under one
+  texel AND whose peak is under the pass floor.
+- Measure first: the driver reports live instance counts per tier and a vertex-only cost per tier
+  (every quad collapsed to zero area). A dust-map vertex share above 0.3 ms is reported as a
+  finding for its own task (compute cull + indirect draw); it is not built here.
 
 - [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
 
@@ -234,9 +281,53 @@ distance changes shape.
 | baseline   | 4.90     | 5.69    | 6.77  | 13.97   | 11.57 | 18.18      | 7.68           |
 | before task 1 | 4.87  | 5.70    | 6.77  | 14.13   | 11.55 | 17.95      | 7.59           |
 | after task 1 | 4.47   | 5.13    | 6.19  | 11.58   | 10.41 | 14.91      | 6.64           |
+| task 2b (side branch, before) | 4.44 | 5.14 | 6.15 | 11.57 | 10.41 | 14.88 | 6.49 |
+| task 2b (side branch, after) | 4.44 | 5.14 | 6.17 | 8.28 | 6.93 | 9.56 | 3.57 |
 
 After task 1 is the per-pose median of five runs: another GPU client put one drift warning,
 at a different pose, in each; the first totals agree within 0.1 ms except where it struck.
+
+Task 2b is the per-pose median of three runs, before (task 1's commit) and after interleaved on
+two servers. Its young column went from 3.06, 3.01, 4.59 and 1.42 ms to 0 at in-disc, core,
+sun-centre and sun-anticentre, where the frame now has no `hii:young` pass; it stayed at 2.4,
+0.9 and 2.7 ms at overview, edge-on and close. Measured on task 1's code, without Task 2.
+
+Owner sign-off: task 1, all seven poses, 2026-12-07.
+
+## Controller state (resume map, updated 2026-12-07)
+
+- Branch `worktree-optimize-milky-way-v2`, worktree `.claude/worktrees/optimize-milky-way-v2`,
+  nothing pushed, no PR. Commits so far: plan `20238d29e`, task 0 `2d64798b3`, task 0b
+  `862532609`, task 1 `f88323255`. Plan edits since (tasks 2b, 5, the culling lines, the sign-off
+  note, this section) are uncommitted and ride the next task commit.
+- Servers left running, never restart: workbench http://localhost:5400 (this session's background
+  task), app http://localhost:5175 (started by the task 0 agent).
+- In flight: one implementer agent (the "Task 1 per-pixel dust transmittance" agent, resumed) on
+  **Task 2**, plus a 20-minute probe of why two workbench loads place dust differently (report
+  only, no production fix). When it reports: relay the totals table, send the owner one dash
+  check per pose with the canvas-only before/after pair (shots under the session scratchpad
+  `task2/shots/`), record the sign-off under Results.
+- Queue, in order, same agent via SendMessage, one task per dispatch, each behind the perf gate
+  and an owner sign-off per pose: **2b → 3 → 4 → 5**. The owner offered to see 2b sooner; default
+  is after Task 2 so its measurement stays clean.
+- After the last task: one whole-branch review (spec fidelity and slop, `wesl-shaders` skill and
+  comment budget), one fix round, `/feature-done`, then ask about the PR. Merge only on the
+  owner's "merge this PR".
+- Owner rulings this session: first wave A, B, C; pose deep links; small visible differences are
+  fine when signed off per pose; E added with a hard "no visible texture repeat" constraint; the
+  young tier is not drawn near the disc (Task 2b); Task 0b's check was folded in at their word.
+- Exp-free erfc (A&S 7.1.27, fallback 7.1.28): sent to the Task 2 agent as one extra measured
+  variant, own commit after Task 2. Owner's bar: within 1% and no banding. Left out if the gain
+  is inside the noise.
+- Owner sign-offs: task 1, all seven poses.
+- Second-wave ideas, discussed, not ruled: a camera-centred direction cache refreshed a jittered
+  fraction per frame (the owner's "Monte Carlo accumulation" question; caps frame cost, risks
+  ghosting in fast flight, needs a full-render path for the recorder; prototype in the workbench
+  first); multi-resolution splat routing (lever D); compute cull + indirect draw if Task 3's
+  measurement earns it; merged composites.
+- Known measurement hazards: other GPU clients cause drift, so run the driver per pose and take
+  the median of three clean runs; two workbench loads differ in dust placement, so keep a
+  before-control shot until the cause is known.
 
 ## Definition of Done
 

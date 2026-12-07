@@ -156,7 +156,13 @@ export function buildFieldHeaderInputs(deps: FieldHeaderInputsDeps): FieldHeader
   // shader's footprint gates and dustMapTex UV reconstruction with — reusing
   // `hii.targetSizePx` here would silently hand every tier's splat the
   // extras target's resolution instead of its own.
-  const tiers = mapHiiTiers((kind) => ({ ...hii, targetSizePx: targetSizes[kind] }));
+  // The young tier alone also carries the disc fade (`youngDiscFade`); at 0
+  // `planFieldFrame` drops its pass, so this only ever dims a pass that runs.
+  const tiers = mapHiiTiers((kind) => ({
+    ...hii,
+    exposure: kind === 'young' ? exposure * frame.youngDiscFade : exposure,
+    targetSizePx: targetSizes[kind],
+  }));
 
   return { field, hii, tiers };
 }

@@ -38,6 +38,7 @@ import { createIsmMapReadbacks } from '../render/createIsmMapReadbacks';
 import { deriveFieldFrameLanes } from '../utils/deriveFieldFrameLanes';
 import { ismMapGridRadius } from '../../ismMap/utils/ismMapGridRadius';
 import { planFieldFrame } from '../utils/planFieldFrame';
+import { youngDiscFade } from '../utils/youngDiscFade';
 
 const EMPTY_PLAN: FieldFramePlan = { encodes: [], composites: [], fromCache: [] };
 const NO_CACHE: FieldCacheState = { key: null, built: 0, candidate: null, stillFrames: 0 };
@@ -125,6 +126,7 @@ export function createGalaxyFieldHost(
         camera,
         exposure: 1,
         dustReachR: renderer.dustHeaderLanes.reachR,
+        outerRadius: current.geometry.outerRadius,
         render,
       }),
       render,
@@ -203,9 +205,14 @@ export function createGalaxyFieldHost(
 
     plan(input): FieldFramePlan {
       if (!tuning) return EMPTY_PLAN;
-      const direct = planFieldFrame(renderer.hiiSegments, deps.targetIds, false);
+      // The same fade `deriveFieldFrameLanes` puts in the young header.
+      const youngFade = youngDiscFade(input.eye, tuning.geometry.outerRadius, {
+        gone: tuning.render.youngDiscFadeGone,
+        full: tuning.render.youngDiscFadeFull,
+      });
+      const direct = planFieldFrame(renderer.hiiSegments, deps.targetIds, youngFade, false);
       return advanceCache(input, tuning, direct)
-        ? planFieldFrame(renderer.hiiSegments, deps.targetIds, true)
+        ? planFieldFrame(renderer.hiiSegments, deps.targetIds, youngFade, true)
         : direct;
     },
 
@@ -227,6 +234,7 @@ export function createGalaxyFieldHost(
           camera,
           exposure,
           dustReachR: renderer.dustHeaderLanes.reachR,
+          outerRadius: tuning.geometry.outerRadius,
           render,
         }),
         render,

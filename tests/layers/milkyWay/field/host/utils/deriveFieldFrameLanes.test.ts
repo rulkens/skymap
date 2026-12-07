@@ -26,6 +26,7 @@ const lanes = (
     camera: camera([0, 0, 30]),
     exposure: 1,
     dustReachR: 5,
+    outerRadius: 10,
     render: { ...FIELD_CALIBRATION.render, ...render },
     ...over,
   });
@@ -46,5 +47,10 @@ describe('deriveFieldFrameLanes', () => {
     const far = lanes({ camera: camera([0, 0, 200]) }, grain);
     expect(close.starGrainFeatureScale).toBeCloseTo(2, 5);
     expect(far.starGrainFeatureScale).toBeCloseTo(15, 5);
+  });
+
+  it('fades the young tier out for an eye in the disc', () => {
+    expect(lanes({ camera: camera([0, 0.1, 5]) }).youngDiscFade).toBe(0);
+    expect(lanes().youngDiscFade).toBe(1);
   });
 });

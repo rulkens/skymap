@@ -152,11 +152,18 @@ type FieldFramePlan = {
   readonly fromCache: readonly FieldCacheTier[];
 };
 type FieldPlanInput = {
-  readonly views: readonly FieldView[];
-  readonly targets: GalaxyFieldRenderTargets; // sizes only
-  readonly direct: boolean;
-};
-// GalaxyFieldHost: plan(input: FieldPlanInput): FieldFramePlan  (once per frame; may submit one face step)
+  readonly eye: Readonly<Vec3>; // the anchor view's eye: the young tier's disc fade (Task 4c)
+} & (
+  | { readonly direct: true }
+  | {
+      readonly direct: false;
+      readonly views: readonly FieldView[];
+      readonly targets: GalaxyFieldRenderTargets; // sizes only
+      readonly eyeTolerance?: number;
+    }
+);
+// planFieldFrame(segments, targetIds, youngFade: number, served: boolean): FieldFramePlan  (Task 4c)
+// GalaxyFieldHost: plan(input: FieldPlanInput): FieldFramePlan  (once per frame; may submit one build step)
 // GalaxyFieldRenderer: writeHeaderKey(targets, frame, out: Float32Array): void;  readonly contentRevision: number
 // GalaxyFieldRenderer: encode(encoder, plan, targets, frame, span?: FieldCacheSpan)  (Task 4b)
 // StageGraph: run(phase, ctx): number
@@ -243,6 +250,15 @@ Ruling (owner away, coordinator): split the build steps so that no build frame c
 - [x] `FIELD_CACHE_SPAN_ENDS` from the measurement; a constant, no knob.
 - [x] Driver: a rebuild after a move, five times; a step's cost is its median; frames from stop to ready; the raw worst frame beside the same statistic over direct frames.
 - [x] Results below; acceptance diff re-run at the nine poses.
+
+### Task 4c: perf Task 2b under the cache
+
+**Files:** what `68fda128c` touches (cherry-picked from `mw-perf-young-fade`), `FieldPlanInput.d.ts`
+
+- [x] Cherry-pick `68fda128c`; its copy of the perf plan is taken as is.
+- [x] Merge by hand: `FieldPlanInput` carries the anchor `eye`, `planFieldFrame(segments, targetIds, youngFade, served)`, and a cube face's lanes get `outerRadius`.
+- [x] Typecheck, the same test set, the probe.
+- [x] Re-measure direct / hit / build at the seven poses and the diff at the nine. Results below.
 
 ### Task 5: the app
 
@@ -345,7 +361,7 @@ Deviations from the plan as written:
 - Forced direct frees the cubes; a moving eye keeps them for the next stop.
 - `--diff` needs `--out <dir>`; `--tolerance <units>` sets the eye tolerance for the driver.
 - The probe's dust renorm check compares direct frames on both sides.
-- Perf Task 2b was not committed when this was built. It changes `host.plan` and `planFieldFrame` too (an eye and a young fade): merge by hand.
+- Perf Task 2b was not committed when this was built; Task 4c merges it.
 
 ## Results, Task 4b: the build split into 78 steps
 
@@ -400,3 +416,41 @@ The same numbers as the 18-step build to the third decimal; no line or block in 
 
 Driver changes: `--pose` takes a comma list; the build is a rebuild after a nudge, five times, with the settle frames as its direct reference; the row gains `buildWorstRaw`, `directWorstRaw` and `buildReadyFrames`. `direct` read 2-3 ms higher at core and sun-anticentre than in the Task 4 table: the machine, not the code.
 
+## Results, Task 4c: with perf Task 2b (no young stars near the disc)
+
+`68fda128c` cherry-picked and merged by hand. Same driver, canvas and method as Task 4b: median of three runs per pose through the GPU lock, default fade band (0.06 to 0.17 of the outer radius).
+
+| pose | direct | hit | look | build mean | build worst | worst step over direct | worst single frame, build / direct |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| overview | 4.38 | 2.63 | 1.06 | 4.32 | 4.98 | +0.6 | 5.35 / 5.35 |
+| edge-on | 5.15 | 1.43 | 0.74 | 5.09 | 5.74 | +0.6 | 6.45 / 6.04 |
+| close | 6.14 | 3.54 | 0.88 | 6.44 | 7.27 | +1.1 | 8.37 / 7.84 |
+| in-disc | 8.28 | 0.72 | 0.38 | 8.51 | 9.52 | +1.2 | 11.28 / 11.86 |
+| core | 6.93 | 0.74 | 0.73 | 7.47 | 8.53 | +1.6 | 9.63 / 9.63 |
+| sun-centre | 9.55 | 0.70 | 0.73 | 10.21 | 11.50 | +2.0 | 13.30 / 13.17 |
+| sun-anticentre | 3.60 | 0.75 | 0.37 | 3.68 | 4.90 | +1.4 | 5.60 / 4.50 |
+
+78 steps and 86 frames from stop to ready at every pose, 1 submit per served frame and 2 per build frame, 118 MB of cubes, no step built while the eye moved.
+
+- **A served frame is under 2 ms at in-disc, core and both Sun poses: 0.70-0.75 ms**, against 8.28, 6.93, 9.55 and 3.60 direct. The three runs gave 0.27-0.79 ms; the readings fall in two groups, near 0.37 and near 0.75, at every one of these poses, and both are under 1 ms. Turning the head costs the same.
+- **Overview, edge-on and close are unchanged** (2.63, 1.43, 3.54 served): the eye is outside the band there, so the young tier is still drawn every frame and is most of a served frame.
+- **`direct` is the perf plan's Task 2b result** to 0.03 ms at the four disc poses (8.28, 6.93, 9.56, 3.57 there).
+- **Build.** The costliest step adds 0.6-2.0 ms (0.7-2.8 in Task 4b). No change was expected, the build never drew young; the difference is within what the machine moved between the two sessions.
+- **Nothing new keys the cache.** The key's headers are the field's and the DIG's; the fade multiplies the young header's exposure alone, and the plan's young gate does not reach the step list (young is not a cached tier). Checked live: with the cache ready at sun-centre, in-disc and overview, moving the band so that young is gone everywhere and then shown everywhere left it ready with all 78 steps, over 20 frames each.
+- **The fade is planned at the live eye, not the cubes' eye.** While served the eye is within the tolerance of the cubes', and the young pass and its header read the live one, as with the cache off.
+
+Acceptance diff, cache off against on in one page session:
+
+| pose | mean /255 | p99.9 /255 | max /255 | pass |
+| --- | --- | --- | --- | --- |
+| overview | 0.042 | 2 | 9 | yes |
+| edge-on | 0.030 | 3 | 9 | yes |
+| close | 0.078 | 2 | 11 | yes |
+| in-disc | 0.049 | 1 | 3 | yes |
+| core | 0.050 | 1 | 1 | yes |
+| sun-centre | 0.052 | 1 | 2 | yes |
+| sun-anticentre | 0.034 | 1 | 1 | yes |
+| seam-edge | 0.049 | 1 | 3 | yes |
+| seam-corner | 0.045 | 1 | 1 | yes |
+
+Merge shape: `FieldPlanInput` carries the anchor view's `eye` beside the cache's `views`; the app's planner passes `{ direct: true, eye }`. In the cache case `eye` and `views[0].eye` are the same point said twice; Task 5 can drop one when the app passes its views.

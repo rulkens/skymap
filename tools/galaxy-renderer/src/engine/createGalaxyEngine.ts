@@ -477,16 +477,17 @@ export async function createGalaxyEngine(
     const fieldLive = render.analyticField && hostTuning !== null;
     // Read per frame, not captured: a resize or a divisor drag replaces rows.
     const fieldTargets = targets.fieldTargets;
-    const plan = host.plan(
-      fieldLive && render.fieldCache
+    const plan = host.plan({
+      eye: frameView.camera.eye,
+      ...(fieldLive && render.fieldCache
         ? {
             direct: false,
             views: [frameView.camera],
             targets: fieldTargets,
             eyeTolerance: render.fieldCacheEyeTolerance,
           }
-        : { direct: true },
-    );
+        : { direct: true }),
+    });
 
     const timingCtx = timing.beginFrame();
     const enc = device.createCommandEncoder({ label: 'galaxy:frame' });

@@ -36,6 +36,7 @@ const frame = deriveFieldFrameLanes({
   camera,
   exposure: DEFAULT_RENDER_SETTINGS.analyticExposure,
   dustReachR: 5,
+  outerRadius: 10,
   render,
 });
 
@@ -47,7 +48,7 @@ const tierTargetSizePx = Object.fromEntries(
 
 const inputs = buildFieldHeaderInputs({
   camera,
-  frame,
+  frame: { ...frame, youngDiscFade: 0.25 },
   render,
   model: {
     fieldCounts: { emission: 11, primary: 5, dust: 7 },
@@ -116,6 +117,14 @@ describe('buildFieldHeaderInputs', () => {
     // componentEmission actually reads, so they carry the field's real values.
     expect(inputs.hii.dust!.extinctionRgb).toEqual(inputs.field.dust!.extinctionRgb);
     expect(inputs.hii.dust!.slices).toEqual(inputs.field.dust!.slices);
+  });
+
+  it('fades the exposure of the young tier near the disc, and of no other header', () => {
+    const exposure = frame.analyticExposure;
+    expect(inputs.tiers.young!.exposure).toBeCloseTo(exposure * 0.25, 10);
+    for (const header of [inputs.field, inputs.hii, inputs.tiers.shells!, inputs.tiers.dig!]) {
+      expect(header.exposure).toBe(exposure);
+    }
   });
 
   it('shares one camera object across field, hii and every tier', () => {

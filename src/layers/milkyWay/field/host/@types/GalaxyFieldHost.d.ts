@@ -15,10 +15,11 @@ export type GalaxyFieldHost = {
   /** Step the ISM chain; a rebuild requests the readback that sets invMeanNorm. Once per frame, never per view. */
   ensureFresh(): void;
   /**
-   * planFieldFrame over the renderer's packed segments and the host's
-   * `targetIds`, after advancing the direction cache by one frame. Called once
-   * per frame, by the planner, before any view's encoder exists: a frame that
-   * builds a cache face step submits it from here.
+   * planFieldFrame over the renderer's packed segments, the host's `targetIds`
+   * and the young tier's disc fade at `input.eye`, after advancing the
+   * direction cache by one frame. Called once per frame, by the planner, before
+   * any view's encoder exists: a frame that builds a cache step submits it from
+   * here.
    */
   plan(input: FieldPlanInput): FieldFramePlan;
   encode(
