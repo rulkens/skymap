@@ -7,7 +7,8 @@
  * `--raw <file>` splits the run: the browser phase writes the file when missing, later runs
  * analyse it with no browser. `--gpu-count` reads the arm/spur-cloud rendered sums, which
  * count fragments only while fieldSplat's fragment is patched to return vec4(1,0,0,0) after
- * the cut test. `--floors` / `--dust-floors` set the adaptive-cut floors.
+ * the cut test. `--floors` / `--dust-floors` set the candidate floors; `--dust-floor-error`
+ * prices the dust floors as a change of transmittance.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { launchChromium } from '../../utils/browser/launchChromium';
@@ -35,6 +36,16 @@ const CUT = 4.5;
 const CUT2 = CUT * CUT;
 const REC = 16;
 const SQRT_2PI = Math.sqrt(2 * Math.PI);
+
+/** erfc to about 1.5e-7 (Abramowitz and Stegun 7.1.26): enough for a fraction of a column. */
+function erfc(x: number): number {
+  const t = 1 / (1 + 0.3275911 * Math.abs(x));
+  const poly =
+    t *
+    (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+  const y = poly * Math.exp(-x * x);
+  return x >= 0 ? y : 2 - y;
+}
 
 /** Captures every header write and draw call, so the census uses the renderer's own bytes. */
 const INIT_SCRIPT = `(() => {
@@ -119,6 +130,7 @@ function hdrOf(raw: number[], size?: [number, number]): FieldCensusHeader {
     fadeStart: raw[62]!,
     fadeEnd: raw[63]!,
     cap: raw[64]!,
+    cutFloor: raw[7]!,
   };
 }
 
@@ -210,11 +222,13 @@ function analyse(
   emission: boolean,
   floors: readonly number[],
   wantGeometry: boolean,
+  adaptive: boolean,
 ): FieldCensusInstance & {
-  q: (tx: number, ty: number) => { q: number; fwd: boolean };
+  q: (tx: number, ty: number) => { q: number; fwd: boolean; column: number };
   cMc: number;
   todayRect: FieldCensusRect | null;
   passRegion: FieldCensusRect | null;
+  k2Today: number;
 } {
   const h = v.h;
   const m00 = r[b]!;
@@ -249,92 +263,34 @@ function analyse(
   const dead = !(amp > 0) || !(detM > 0) || !Number.isFinite(detM);
 
   // q on the LINE, as the shader evaluates it; fwd says the forward ray reaches it.
-  const qAt = (tx: number, ty: number): { q: number; fwd: boolean } => {
+  // `column` is the forward ray's integral of amp * exp(-q/2): the dust tier's optical depth.
+  const qAt = (tx: number, ty: number): { q: number; fwd: boolean; column: number } => {
     const dMd =
       M[0]![0]! * tx * tx +
       M[1]![1]! * ty * ty +
       M[2]![2]! +
       2 * (M[0]![1]! * tx * ty + M[0]![2]! * tx + M[1]![2]! * ty);
     const cMd = Mc[0]! * tx + Mc[1]! * ty + Mc[2]!;
-    return { q: Math.max(cMc - (cMd * cMd) / dMd, 0), fwd: cMd > 0 };
+    const q = Math.max(cMc - (cMd * cMd) / dMd, 0);
+    const line = amp * Math.sqrt((2 * Math.PI * (tx * tx + ty * ty + 1)) / dMd) * Math.exp(-q / 2);
+    return { q, fwd: cMd > 0, column: line * 0.5 * erfc(-cMd / Math.sqrt(2 * dMd)) };
   };
-
-  // --- today's splatNdc, branch for branch ---
-  const bound = CUT * R;
-  const midX = 0.5 * (h.tl + h.tr);
-  const halfX = 0.5 * (h.tr - h.tl);
-  const midY = 0.5 * (h.td + h.tu);
-  const halfY = 0.5 * (h.tu - h.td);
-  let cls: FieldCensusInstance['cls'] = 'quad';
-  let ndc: FieldCensusRect | null = null;
-  const fadeActive = hii && h.fadeStart > h.fadeEnd && h.fadeStart > 0;
-  if (fadeActive && Math.hypot(rel[0]!, rel[1]!, rel[2]!) <= h.fadeEnd * R) cls = 'nearfade';
-  else if (vz < -bound) cls = 'behind';
-  else {
-    const discX = vx * vx + vz * vz - bound * bound;
-    const discY = vy * vy + vz * vz - bound * bound;
-    const denom = vz * vz - bound * bound;
-    const dist2 = vx * vx + vy * vy + vz * vz;
-    let culled = false;
-    if (dist2 > bound * bound) {
-      const distEye = Math.sqrt(dist2);
-      const sinC = bound / distEye;
-      const cosC = Math.sqrt(Math.max(0, 1 - sinC * sinC));
-      const cosA = vz / distEye;
-      const thx = Math.max(Math.abs(h.tl), Math.abs(h.tr));
-      const thy = Math.max(Math.abs(h.td), Math.abs(h.tu));
-      const tanDiag = Math.hypot(thx, thy);
-      const cosDiag = 1 / Math.sqrt(1 + tanDiag * tanDiag);
-      const sinDiag = tanDiag * cosDiag;
-      culled = cosA < cosDiag * cosC - sinDiag * sinC;
-    }
-    if (culled) cls = 'angular';
-    else if (vz < 1.3 * R || denom <= 1e-6 || discX <= 0 || discY <= 0) {
-      cls = 'fullscreen';
-      if (h.cap > 0 && vz > 1e-4) {
-        const nx = (vx / vz - midX) / halfX;
-        const ny = (vy / vz - midY) / halfY;
-        ndc = { x0: nx - h.cap, x1: nx + h.cap, y0: ny - h.cap, y1: ny + h.cap };
-      } else ndc = { x0: -1, x1: 1, y0: -1, y1: 1 };
-    } else {
-      const ox = bound * Math.sqrt(discX);
-      const oy = bound * Math.sqrt(discY);
-      const lo = [((vx * vz - ox) / denom - midX) / halfX, ((vy * vz - oy) / denom - midY) / halfY];
-      const hi = [((vx * vz + ox) / denom - midX) / halfX, ((vy * vz + oy) / denom - midY) / halfY];
-      const mid = [(lo[0]! + hi[0]!) / 2, (lo[1]! + hi[1]!) / 2];
-      let half = [(hi[0]! - lo[0]!) / 2, (hi[1]! - lo[1]!) / 2];
-      if (h.cap > 0) half = [Math.min(half[0]!, h.cap), Math.min(half[1]!, h.cap)];
-      ndc = {
-        x0: mid[0]! - half[0]!,
-        x1: mid[0]! + half[0]!,
-        y0: mid[1]! - half[1]!,
-        y1: mid[1]! + half[1]!,
-      };
-    }
-  }
-  const todayRect: FieldCensusRect | null = ndc
-    ? rectClip(
-        {
-          x0: midX + ndc.x0 * halfX,
-          x1: midX + ndc.x1 * halfX,
-          y0: midY + ndc.y0 * halfY,
-          y1: midY + ndc.y1 * halfY,
-        },
-        v.screen,
-      )
-    : null;
-  const pxArea = v.sx * v.sy;
-  const now = todayRect ? rectArea(todayRect) * pxArea : 0;
 
   // --- peak and luminosity ---
   const ev = dead ? [1, 1, 1] : eig3(m00, m11, m22, m01, m02, m12);
   const sigMax = 1 / Math.sqrt(ev[0]!);
   const sigMin = 1 / Math.sqrt(ev[2]!);
-  const peak = dead ? 0 : amp * (emission ? colMax * h.exposure : 1) * SQRT_2PI * sigMax;
+  const gain = amp * (emission ? colMax * h.exposure : 1) * SQRT_2PI;
+  const peak = dead ? 0 : gain * sigMax;
   const lum = dead ? 0 : (amp * (emission ? colMax : 1) * SQRT_2PI ** 3) / Math.sqrt(detM);
-  const k2s = [CUT2, ...floors.map((f) => (peak > 0 ? Math.min(CUT2, 2 * Math.log(peak / f)) : 0))];
+  // splatCutSq: the largest variance bounded by tr(Sigma^4)^(1/4), so the cut is view-independent.
+  const varBound = Math.sqrt(Math.sqrt(ev.reduce((sum, e) => sum + e ** -4, 0)));
+  let k2Today = CUT2;
+  if (adaptive && h.cutFloor > 0)
+    k2Today = dead
+      ? 0
+      : Math.min(CUT2, Math.max(0, 2 * Math.log((gain * Math.sqrt(varBound)) / h.cutFloor)));
 
-  // --- candidate bounds ---
   let S: number[] | null = null;
   if (!dead) {
     const i00 = (M[1]![1]! * M[2]![2]! - M[1]![2]! ** 2) / detM;
@@ -366,6 +322,86 @@ function analyse(
     const r2 = (a1 + s) / a2;
     return side > 0 ? [Math.max(r1, r2), INF] : [-INF, Math.min(r1, r2)];
   };
+  // The axis-aligned tangent box of a cut ellipsoid (covariance `cov`, eye at squared
+  // Mahalanobis distance `eyeQ`): splatSilhouette's tangentInterval on both axes.
+  const tangentBox = (k2: number, cov: number[], eyeQ: number): FieldCensusRect | null => {
+    if (eyeQ <= k2) return { x0: -INF, x1: INF, y0: -INF, y1: INF };
+    const a22 = vz * vz - k2 * cov[5]!;
+    const front = a22 > 1e-9 * (vz * vz + k2 * cov[5]!);
+    if (front && vz < 0) return null;
+    const ix = axis(
+      vx * vx - k2 * cov[0]!,
+      vx * vz - k2 * cov[2]!,
+      a22,
+      vx * cov[5]! - vz * cov[2]!,
+      front,
+    );
+    const iy = axis(
+      vy * vy - k2 * cov[3]!,
+      vy * vz - k2 * cov[4]!,
+      a22,
+      vy * cov[5]! - vz * cov[4]!,
+      front,
+    );
+    return { x0: ix[0], x1: ix[1], y0: iy[0], y1: iy[1] };
+  };
+
+  // --- today's splatNdc, branch for branch (the quad cap is not mirrored: it ships at 0) ---
+  const bound = CUT * R;
+  const dist2 = vx * vx + vy * vy + vz * vz;
+  let cls: FieldCensusInstance['cls'] = 'quad';
+  let todayRect: FieldCensusRect | null = null;
+  const fadeActive = hii && h.fadeStart > h.fadeEnd && h.fadeStart > 0;
+  if (fadeActive && Math.sqrt(dist2) <= h.fadeEnd * R) cls = 'nearfade';
+  else if (!(R > 0) || !(k2Today > 0)) cls = 'floor';
+  else if (vz < -bound) cls = 'behind';
+  else {
+    let culled = false;
+    if (dist2 > bound * bound) {
+      const distEye = Math.sqrt(dist2);
+      const sinC = bound / distEye;
+      const cosC = Math.sqrt(Math.max(0, 1 - sinC * sinC));
+      const cosA = vz / distEye;
+      const thx = Math.max(Math.abs(h.tl), Math.abs(h.tr));
+      const thy = Math.max(Math.abs(h.td), Math.abs(h.tu));
+      const tanDiag = Math.hypot(thx, thy);
+      const cosDiag = 1 / Math.sqrt(1 + tanDiag * tanDiag);
+      const sinDiag = tanDiag * cosDiag;
+      culled = cosA < cosDiag * cosC - sinDiag * sinC;
+    }
+    const sphere = tangentBox(CUT2, [R * R, 0, 0, R * R, 0, R * R], dist2 / (R * R));
+    // An M that is not positive definite draws the truncation sphere alone.
+    const ellipsoid = S ? tangentBox(k2Today, S, cMc) : sphere;
+    if (culled) cls = 'angular';
+    else if (!sphere || !ellipsoid) cls = 'empty';
+    else {
+      // Only the ellipsoid's box is padded: one texel plus 1e-3 of its own extent.
+      const padX = 1 / v.sx + 1e-3 * Math.min(ellipsoid.x1 - ellipsoid.x0, 2 * (h.tr - h.tl));
+      const padY = 1 / v.sy + 1e-3 * Math.min(ellipsoid.y1 - ellipsoid.y0, 2 * (h.tu - h.td));
+      const padded = {
+        x0: ellipsoid.x0 - padX,
+        x1: ellipsoid.x1 + padX,
+        y0: ellipsoid.y0 - padY,
+        y1: ellipsoid.y1 + padY,
+      };
+      const rect = rectClip(rectClip(padded, sphere), v.screen);
+      if (rectArea(rect) <= 0) cls = 'empty';
+      else {
+        todayRect = rect;
+        if (rectArea(rect) >= 0.999 * rectArea(v.screen)) cls = 'fullscreen';
+      }
+    }
+  }
+  const pxArea = v.sx * v.sy;
+  const now = todayRect ? rectArea(todayRect) * pxArea : 0;
+
+  // k2s[0] is today's cut; the rest are candidate floors, never looser than today's.
+  const k2s = [
+    k2Today,
+    ...floors.map((f) => (peak > 0 ? Math.min(k2Today, Math.max(0, 2 * Math.log(peak / f))) : 0)),
+  ];
+
+  // --- candidate bounds ---
   const clipTo = todayRect ?? { x0: 0, x1: 0, y0: 0, y1: 0 };
   const boundAt = (k2: number): FieldCensusBound => {
     const none = {
@@ -467,11 +503,11 @@ function analyse(
     let region = todayRect;
     let nx = 48;
     let ny = 32;
-    const a22 = vz * vz - CUT2 * S![5]!;
-    if (cMc > CUT2 && a22 > 1e-9 * (vz * vz + CUT2 * S![5]!)) {
+    const a22 = vz * vz - k2Today * S![5]!;
+    if (cMc > k2Today && a22 > 1e-9 * (vz * vz + k2Today * S![5]!)) {
       // The line conic is an ellipse (forward or mirror image): sample only its box.
-      const ix = axis(vx * vx - CUT2 * S![0]!, vx * vz - CUT2 * S![2]!, a22, 0, true);
-      const iy = axis(vy * vy - CUT2 * S![3]!, vy * vz - CUT2 * S![4]!, a22, 0, true);
+      const ix = axis(vx * vx - k2Today * S![0]!, vx * vz - k2Today * S![2]!, a22, 0, true);
+      const iy = axis(vy * vy - k2Today * S![3]!, vy * vz - k2Today * S![4]!, a22, 0, true);
       region = rectClip({ x0: ix[0], x1: ix[1], y0: iy[0], y1: iy[1] }, todayRect);
       nx = 16;
       ny = 16;
@@ -485,7 +521,7 @@ function analyse(
         for (let i = 0; i < nx; i++) {
           const tx = region.x0 + ((i + 0.5) / nx) * (region.x1 - region.x0);
           const s = qAt(tx, ty);
-          if (s.q <= CUT2) nLine++;
+          if (s.q <= k2Today) nLine++;
           for (let k = 0; k < k2s.length; k++) {
             const k2 = k2s[k]!;
             if (s.q <= k2 && (s.fwd || cMc <= k2)) nF[k]!++;
@@ -502,8 +538,8 @@ function analyse(
   const b0 = bounds[0]!;
   let sigmaPx: number;
   if (dead) sigmaPx = 0;
-  else if (cMc <= CUT2) sigmaPx = INF;
-  else if (b0.front && b0.rMin > 0) sigmaPx = (b0.rMin / CUT) * v.sx;
+  else if (cMc <= k2Today) sigmaPx = INF;
+  else if (b0.front && b0.rMin > 0) sigmaPx = (b0.rMin / Math.sqrt(k2Today)) * v.sx;
   else sigmaPx = (sigMin / Math.hypot(vx, vy, vz)) * v.sx;
 
   return {
@@ -520,6 +556,7 @@ function analyse(
     cMc,
     todayRect,
     passRegion,
+    k2Today,
   };
 }
 
@@ -566,6 +603,7 @@ function census(
   opts: {
     hii: boolean;
     emission: boolean;
+    adaptive: boolean;
     floors: readonly number[];
     ampScale: (i: number) => number;
   },
@@ -574,18 +612,19 @@ function census(
   const a: FieldCensusTierTotals = {
     instances: count,
     dead: 0,
-    cls: { behind: 0, angular: 0, nearfade: 0, fullscreen: 0, quad: 0 },
+    cls: { behind: 0, angular: 0, nearfade: 0, floor: 0, empty: 0, fullscreen: 0, quad: 0 },
     quadOffscreen: 0,
     survivorsNow: 0,
     survivorsT2: 0,
     rasterFullscreen: 0,
     rasterQuad: 0,
+    passFullscreen: 0,
     passLine: 0,
     passFwd: 0,
     t1: 0,
     t2: 0,
     t3: opts.floors.map((floor) => ({ floor, raster: 0, pass: 0, culled: 0, lightDropped: 0 })),
-    smooth: { now4: 0, now8: 0, t24: 0, t28: 0 },
+    smooth: { now4: 0, now8: 0, t24: 0, t28: 0, pass4: 0, pass8: 0, inst4: 0, inst8: 0 },
     peakPct: {},
     tiles: {
       size: TILE,
@@ -611,13 +650,16 @@ function census(
       opts.emission,
       opts.floors,
       true,
+      opts.adaptive,
     );
     if (r.dead) a.dead++;
     a.cls[r.cls]++;
     if (r.cls === 'quad' && r.now <= 0) a.quadOffscreen++;
     if (r.now > 0) a.survivorsNow++;
-    if (r.cls === 'fullscreen') a.rasterFullscreen += r.now;
-    else a.rasterQuad += r.now;
+    if (r.cls === 'fullscreen') {
+      a.rasterFullscreen += r.now;
+      a.passFullscreen += r.passLine;
+    } else a.rasterQuad += r.now;
     a.passLine += r.passLine;
     a.passFwd += r.passFwd[0]!;
     if (r.todayRect) addToTiles(a.tiles.raster, tnx, tny, r.todayRect, v, r.now);
@@ -626,13 +668,17 @@ function census(
     a.t1 += b0.t1;
     a.t2 += b0.t2;
     if (b0.t2 > 0) a.survivorsT2++;
-    if (r.sigmaPx >= 4) {
+    if (r.sigmaPx >= 4 && r.now > 0) {
       a.smooth.now4 += r.now;
       a.smooth.t24 += b0.t2;
+      a.smooth.pass4 += r.passLine;
+      a.smooth.inst4++;
     }
-    if (r.sigmaPx >= 8) {
+    if (r.sigmaPx >= 8 && r.now > 0) {
       a.smooth.now8 += r.now;
       a.smooth.t28 += b0.t2;
+      a.smooth.pass8 += r.passLine;
+      a.smooth.inst8++;
     }
     if (!r.dead) peaks.push(r.peak);
     lumAll += r.lum;
@@ -642,7 +688,7 @@ function census(
       t.raster += bk.t2;
       t.pass += r.passFwd[k + 1]!;
       if (b0.t2 > 0 && bk.t2 <= 0) t.culled++;
-      const k2 = r.peak > 0 ? Math.min(CUT2, 2 * Math.log(r.peak / opts.floors[k]!)) : 0;
+      const k2 = r.peak > 0 ? Math.min(r.k2Today, 2 * Math.log(r.peak / opts.floors[k]!)) : 0;
       lumDropped[k]! += r.lum * Math.exp(-Math.max(k2, 0) / 2);
     }
   }
@@ -681,7 +727,7 @@ function verify(
   };
   const stride = Math.max(1, Math.floor(count / 400));
   for (let i = first; i < first + count; i += stride) {
-    const r = analyse(recs, i * REC, v, hii, 1, true, [], false);
+    const r = analyse(recs, i * REC, v, hii, 1, true, [], false, false);
     if (r.dead || r.now <= 0) continue;
     const b0 = r.bounds[0]!;
     out.checked++;
@@ -757,11 +803,62 @@ function verify(
   return out;
 }
 
+/**
+ * What a floor on a dust component's optical depth does to the transmittance map: per floor,
+ * the change of exp(-tau) over a coarse grid of the map when every component stops at the
+ * cut where its own column falls under the floor. Smooth columns only: no noise, no carve.
+ */
+function dustFloorError(
+  recs: Float32Array,
+  count: number,
+  h: FieldCensusHeader,
+  ampScale: number,
+  floors: readonly number[],
+): { floor: number; maxDelta: number; p99Delta: number; shareOver255: number; maxTau: number }[] {
+  const v = viewOf(h);
+  const NX = 280;
+  const NY = 180;
+  const cw = (v.screen.x1 - v.screen.x0) / NX;
+  const ch = (v.screen.y1 - v.screen.y0) / NY;
+  const tau = new Float64Array(NX * NY);
+  const dropped = floors.map(() => new Float64Array(NX * NY));
+  for (let n = 0; n < count; n++) {
+    const r = analyse(recs, n * REC, v, false, ampScale, false, floors, false, false);
+    const t = r.todayRect;
+    if (r.dead || !t) continue;
+    const k2s = floors.map((f) => Math.min(CUT2, Math.max(0, 2 * Math.log(r.peak / f))));
+    const i1 = Math.min(NX - 1, Math.floor((t.x1 - v.screen.x0) / cw));
+    const j1 = Math.min(NY - 1, Math.floor((t.y1 - v.screen.y0) / ch));
+    for (let j = Math.max(0, Math.floor((t.y0 - v.screen.y0) / ch)); j <= j1; j++) {
+      const ty = v.screen.y0 + (j + 0.5) * ch;
+      for (let i = Math.max(0, Math.floor((t.x0 - v.screen.x0) / cw)); i <= i1; i++) {
+        const sample = r.q(v.screen.x0 + (i + 0.5) * cw, ty);
+        if (sample.q > CUT2) continue;
+        tau[j * NX + i]! += sample.column;
+        for (let k = 0; k < floors.length; k++)
+          if (sample.q > k2s[k]!) dropped[k]![j * NX + i]! += sample.column;
+      }
+    }
+  }
+  return floors.map((floor, k) => {
+    const deltas = Array.from(tau, (full, i) => Math.exp(dropped[k]![i]! - full) - Math.exp(-full));
+    deltas.sort((x, y) => x - y);
+    return {
+      floor,
+      maxDelta: deltas[deltas.length - 1]!,
+      p99Delta: pct(deltas, 0.99),
+      shareOver255: deltas.filter((d) => d > 1 / 255).length / deltas.length,
+      maxTau: tau.reduce((m, x) => Math.max(m, x), 0),
+    };
+  });
+}
+
 const url = argValue(process.argv, '--url') ?? 'http://localhost:5173';
 const only = argValue(process.argv, '--pose');
 const outPath = argValue(process.argv, '--out');
 const doVerify = process.argv.includes('--verify');
 const gpuCount = process.argv.includes('--gpu-count');
+const doDustFloor = process.argv.includes('--dust-floor-error');
 const parseFloors = (flag: string, dflt: number[]): number[] =>
   argValue(process.argv, flag)?.split(',').map(Number) ?? dflt;
 const floors = parseFloors('--floors', [1e-4, 1e-3, 1e-2]);
@@ -849,7 +946,7 @@ if (process.argv.includes('--collect-only')) process.exit(0);
     const aspect = (fieldHdr.tr - fieldHdr.tl) / (fieldHdr.tu - fieldHdr.td);
     const dustHdr = hdrOf(d.headers['galaxy:fieldUniforms']!, [Math.round(dustH * aspect), dustH]);
     const tiers: Record<string, FieldCensusTierTotals> = {};
-    const em = { hii: false, emission: true, floors, ampScale: emissionScale };
+    const em = { hii: false, emission: true, adaptive: true, floors, ampScale: emissionScale };
     tiers.field = census(emission, 0, rec.counts.emission, fieldHdr, em);
     if (rec.arm) tiers['field:arm'] = census(emission, rec.arm.offset, rec.arm.count, fieldHdr, em);
     if (rec.spur)
@@ -857,6 +954,7 @@ if (process.argv.includes('--collect-only')) process.exit(0);
     tiers.dustMap = census(dust, 0, rec.counts.dust, dustHdr, {
       hii: false,
       emission: false,
+      adaptive: false,
       floors: dustFloors,
       ampScale: () => rec.renorm.dust,
     });
@@ -867,6 +965,7 @@ if (process.argv.includes('--collect-only')) process.exit(0);
       tiers[kind] = census(hii, seg.first, seg.count, hdrOf(raw), {
         hii: true,
         emission: true,
+        adaptive: true,
         floors,
         ampScale: () => 1,
       });
@@ -880,6 +979,16 @@ if (process.argv.includes('--collect-only')) process.exit(0);
         dustMap: verify(dust, 0, rec.counts.dust, dustHdr, false),
       };
       console.error(name, 'verify', JSON.stringify(poseOut.verify));
+    }
+    if (doDustFloor) {
+      poseOut.dustFloorError = dustFloorError(
+        dust,
+        rec.counts.dust,
+        dustHdr,
+        rec.renorm.dust,
+        dustFloors,
+      );
+      console.error(name, 'dust floor', JSON.stringify(poseOut.dustFloorError));
     }
     (result.poses as Record<string, unknown>)[name] = poseOut;
 
@@ -898,6 +1007,8 @@ if (process.argv.includes('--collect-only')) process.exit(0);
             behind: a.cls.behind,
             angular: a.cls.angular,
             nearfade: a.cls.nearfade,
+            floor: a.cls.floor,
+            empty: a.cls.empty,
             fullscr: a.cls.fullscreen,
             quad: a.cls.quad,
             live: a.survivorsNow,
