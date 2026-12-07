@@ -21,6 +21,8 @@ const BASE = {
   shellsDivisor: 1,
   digDivisor: 4,
   analyticField: true,
+  // Pinned off: a served cache draws none of the passes this prices.
+  fieldCache: false,
 };
 const PASS_LABELS = {
   field: 'galaxy:fieldPass',

@@ -31,6 +31,8 @@ const BASE = {
   shellsDivisor: 1,
   digDivisor: 4,
   analyticField: true,
+  // Pinned off: a served cache draws none of the passes this counts.
+  fieldCache: false,
 };
 const CUT = 4.5;
 const CUT2 = CUT * CUT;
