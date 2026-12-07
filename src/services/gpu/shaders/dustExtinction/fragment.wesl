@@ -11,6 +11,7 @@ import package::lib::extinction::EXTINCTION_SLICE_EDGES_PC;
 import package::lib::extinction::extinctionPack;
 import package::lib::fullscreenTri::FullscreenOut;
 import package::lib::sceneDepthRay::sceneRayDir;
+import package::lib::util::raySphere;
 import package::lib::volumeRaymarch::intersectAabb;
 import package::lib::volumeSample::RegionSpans;
 import package::lib::volumeSample::RegionUniforms;
@@ -41,9 +42,13 @@ fn fs(in: FullscreenOut) -> @location(0) vec4<u32> {
   let rayDirWorld = sceneRayDir(in.uv, uniforms.invViewProj, uniforms.cameraPosWorld);
   let origin = (uniforms.invModelMatrix * vec4<f32>(uniforms.cameraPosWorld, 1.0)).xyz;
   let dir = (uniforms.invModelMatrix * vec4<f32>(rayDirWorld, 0.0)).xyz;
-  let tRange = intersectAabb(origin, dir, vec3<f32>(0.0), vec3<f32>(1.0));
-  let tMin = tRange.x;
-  let tMax = tRange.y;
+  let boxRange = intersectAabb(origin, dir, vec3<f32>(0.0), vec3<f32>(1.0));
+  // The cube's corners past the map's sphere hold zeros: march only the overlap, so the same
+  // step count covers less of an outward ray. Both clips share t, world Mpc.
+  let sphereRange = raySphere(uniforms.cameraPosWorld, rayDirWorld, vec3<f32>(0.0),
+                              uniforms.supportRadiusMpc);
+  let tMin = max(boxRange.x, sphereRange.x);
+  let tMax = min(boxRange.y, sphereRange.y);
   if (tMax <= tMin) {
     return vec4<u32>(0u);
   }
@@ -70,7 +75,7 @@ fn fs(in: FullscreenOut) -> @location(0) vec4<u32> {
   let tauPerRho = ZGR23_TO_AV * uniforms.densityScale * stepMpc * MPC_TO_PC;
   var taus: array<f32, EXTINCTION_SLICE_COUNT>;
   var tau = 0.0;
-  // Edges nearer than the box entry keep τ = 0.
+  // Edges nearer than the march entry keep τ = 0.
   var slice = 0u;
   while (slice < EXTINCTION_SLICE_COUNT && EXTINCTION_SLICE_EDGES_PC[slice] / MPC_TO_PC <= tMin) {
     slice++;
@@ -93,7 +98,7 @@ fn fs(in: FullscreenOut) -> @location(0) vec4<u32> {
     }
     tau += rho * tauPerRho;
   }
-  // Edges past the box exit see the whole in-box column.
+  // Edges past the march exit see the whole column.
   for (; slice < EXTINCTION_SLICE_COUNT; slice++) {
     taus[slice] = tau;
   }

@@ -33,6 +33,7 @@ describe('DustExtinctionUniforms layout', () => {
       baseVoxelMpc: 305,
       steps: 306,
       densityScale: 307,
+      supportRadiusMpc: 308,
     });
     const sentinels: Record<string, ArrayLike<number>> = {
       invViewProj,
@@ -43,6 +44,7 @@ describe('DustExtinctionUniforms layout', () => {
       baseVoxelMpc: [305],
       steps: [306],
       densityScale: [307],
+      supportRadiusMpc: [308],
     };
     expect(struct.fields.map((f) => f.name)).toEqual(Object.keys(sentinels));
     for (const { name, offset } of struct.fields) {

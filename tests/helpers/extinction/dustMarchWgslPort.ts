@@ -1,11 +1,12 @@
 /**
- * A line-for-line TS port of `shaders/dustExtinction/fragment.wesl`'s march: the box clip, the
- * stratified steps, the decode, the τ accumulation and the edge recording. The texture read is the
- * caller's `codeAt`. It mirrors the WGSL, so a change to one side needs the same here.
+ * A line-for-line TS port of `shaders/dustExtinction/fragment.wesl`'s march: the box and sphere
+ * clips, the stratified steps, the decode, the τ accumulation and the edge recording. The texture
+ * read is the caller's `codeAt`. It mirrors the WGSL, so a change to one side needs the same here.
  */
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import { EXTINCTION_SLICE_EDGES_PC } from '../../../src/data/rendering/extinctionSlices';
 import { SCALE_UNITS } from '../../../src/data/scaleUnits';
+import { raySphereRoots } from '../../../src/utils/math/raySphereRoots';
 import { ZGR23_TO_AV } from '../../../tools/volumes/dust/data/zgr23ToAv';
 
 type DustMarchInput = {
@@ -13,6 +14,10 @@ type DustMarchInput = {
   readonly origin: Readonly<Vec3>;
   /** Local units per world Mpc along the ray (not renormalized, as the WGSL). */
   readonly dir: Readonly<Vec3>;
+  /** The eye in world Mpc, Sun-relative, and the unit world ray the sphere clip reads. */
+  readonly eye: Readonly<Vec3>;
+  readonly rayDir: Readonly<Vec3>;
+  readonly supportRadiusMpc: number;
   readonly steps: number;
   /** The mask value, in [0, 1). */
   readonly jitter: number;
@@ -36,12 +41,26 @@ function intersectAabb(origin: Readonly<Vec3>, dir: Readonly<Vec3>): [number, nu
 }
 
 export function dustMarch(input: DustMarchInput): { taus: number[]; column: number } {
-  const { origin, dir, steps, jitter, densityScale, codeAt, logPeak } = input;
+  const {
+    origin,
+    dir,
+    eye,
+    rayDir,
+    supportRadiusMpc,
+    steps,
+    jitter,
+    densityScale,
+    codeAt,
+    logPeak,
+  } = input;
   const { MPC_TO_PC } = SCALE_UNITS;
   const count = EXTINCTION_SLICE_EDGES_PC.length;
   const edgeMpc = (slice: number) => EXTINCTION_SLICE_EDGES_PC[slice]! / MPC_TO_PC;
   const taus = new Array<number>(count).fill(0);
-  const [tMin, tMax] = intersectAabb(origin, dir);
+  const boxRange = intersectAabb(origin, dir);
+  const sphereRange = raySphereRoots(eye, rayDir, [0, 0, 0], supportRadiusMpc) ?? [-1, -1];
+  const tMin = Math.max(boxRange[0], sphereRange[0]);
+  const tMax = Math.min(boxRange[1], sphereRange[1]);
   if (tMax <= tMin) return { taus, column: 0 };
 
   const stepMpc = (tMax - tMin) / steps;

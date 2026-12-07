@@ -19,6 +19,7 @@ import {
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
 import { VOLUME_BRICK_EDGE as E } from '../../../../src/data/volume/volumeBrickEdge';
 import { DUST_MARCH_STEPS_BY_TIER } from '../../../../src/layers/interstellarDust/extinction/data/dustMarchStepsByTier';
+import { DUST_SUPPORT_RADIUS_PC } from '../../../../src/layers/interstellarDust/extinction/data/dustSupportRadiusPc';
 import {
   DUST_EXTINCTION_UNIFORM_BYTES,
   packDustExtinctionUniforms,
@@ -97,6 +98,7 @@ function packedLogPeak(nativePeak: number): number {
     baseVoxelMpc: 1,
     steps: 1,
     densityScale: 1,
+    supportRadiusMpc: 1,
   });
   return out[uniformLayout.fields.find((f) => f.name === 'logPeak')!.offset / 4]!;
 }
@@ -105,12 +107,21 @@ const sliceStep = Math.log1p(EXTINCTION_TAU_MAX_SLICE) / 255;
 const codeError = (tau: number, reference: number) =>
   Math.abs(Math.log1p(tau) - Math.log1p(reference));
 
-// The march from the Sun along `unit` against dustColumnTau at every slice edge and the box exit.
-function expectSunMarchMatches(dust: DustBricks, unit: Vec3, codeAt: (pos: Vec3) => number): void {
+// The march from the Sun along `unit` against dustColumnTau at every slice edge and the box exit,
+// both cut at the support sphere's radius.
+function expectSunMarchMatches(
+  dust: DustBricks,
+  unit: Vec3,
+  codeAt: (pos: Vec3) => number,
+  supportRadiusPc = DUST_SUPPORT_RADIUS_PC,
+): void {
   const extentPc = dust.dims.map((d) => d * dust.voxelPc) as Vec3;
   const { taus, column } = dustMarch({
     origin: dust.boxLoPc.map((lo, a) => -lo / extentPc[a]!) as Vec3,
     dir: unit.map((c, a) => (c * SCALE_UNITS.MPC_TO_PC) / extentPc[a]!) as Vec3,
+    eye: [0, 0, 0],
+    rayDir: unit,
+    supportRadiusMpc: supportRadiusPc / SCALE_UNITS.MPC_TO_PC,
     steps: DUST_MARCH_STEPS_BY_TIER.medium,
     // dustColumnTau samples step midpoints.
     jitter: 0.5,
@@ -118,13 +129,14 @@ function expectSunMarchMatches(dust: DustBricks, unit: Vec3, codeAt: (pos: Vec3)
     codeAt,
     logPeak: packedLogPeak(dust.nativePeak),
   });
+  const columnTo = (pc: number) =>
+    dustColumnTau(dust, unit.map((c) => c * Math.min(pc, supportRadiusPc)) as Vec3);
   EXTINCTION_SLICE_EDGES_PC.forEach((edgePc, slice) => {
-    const reference = dustColumnTau(dust, unit.map((c) => c * edgePc) as Vec3);
-    expect(codeError(taus[slice]!, reference), `edge ${edgePc} pc`).toBeLessThanOrEqual(sliceStep);
+    expect(codeError(taus[slice]!, columnTo(edgePc)), `edge ${edgePc} pc`).toBeLessThanOrEqual(
+      sliceStep,
+    );
   });
-  expect(codeError(column, dustColumnTau(dust, unit.map((c) => c * 1e5) as Vec3))).toBeLessThan(
-    sliceStep,
-  );
+  expect(codeError(column, columnTo(1e5))).toBeLessThan(sliceStep);
 }
 
 const dir = mkdtempSync(join(tmpdir(), 'dust-march-'));
@@ -143,11 +155,19 @@ describe('the extinction march from the Sun', () => {
     expectSunMarchMatches(dust, direction.map((c) => c / length) as Vec3, regionCode);
   });
 
+  // The cloud runs out to the box face at 96 pc; a 60 pc sphere must end the column inside it.
+  it('ends the column at the support sphere inside the box', () => {
+    expectSunMarchMatches(dust, [1, 0, 0], regionCode, 60);
+  });
+
   it('reaches a real column through the cloud', () => {
     const extentPc = dust.dims.map((d) => d * dust.voxelPc) as Vec3;
     const { column } = dustMarch({
       origin: dust.boxLoPc.map((lo, a) => -lo / extentPc[a]!) as Vec3,
       dir: [SCALE_UNITS.MPC_TO_PC / extentPc[0], 0, 0],
+      eye: [0, 0, 0],
+      rayDir: [1, 0, 0],
+      supportRadiusMpc: DUST_SUPPORT_RADIUS_PC / SCALE_UNITS.MPC_TO_PC,
       steps: DUST_MARCH_STEPS_BY_TIER.medium,
       jitter: 0.5,
       densityScale: 1,

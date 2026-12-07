@@ -16,4 +16,6 @@ struct DustExtinctionUniforms {
   steps: f32,
   // settings.interstellarDust.extinction.densityScale.
   densityScale: f32,
+  // DUST_SUPPORT_RADIUS_PC in Mpc: the map's sphere around the Sun, the world origin.
+  supportRadiusMpc: f32,
 };
