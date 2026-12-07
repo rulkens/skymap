@@ -678,6 +678,27 @@ the scratchpad and lands as its own revertable commit; the morning ask collects 
   - No image-neutral path to 2.0 at in-disc (floor about 2.6) or sun-centre (about 2.25).
   - Dispatched as Tasks 6 and 7 to a fresh agent on side branch `mw-perf-dust` (nested worktree,
     :5406), so :5400 stays stable while the ask is open.
+- Late morning (10:05). This branch at `f3a6f5023`: cut floor 1e-3 (`f1dd1170f`, owner's
+  ruling), Task 6 (`07dc4454a`) and Task 7 (`f3a6f5023`) cherry-picked from `mw-perf-dust`
+  (worktree nested at `.claude/worktrees/mw-perf-dust`, :5406). Totals 1.86, 1.88, 2.47, 2.40,
+  2.25, 2.89, 1.47. About 0.5 ms of every total is the workbench frame outside the field
+  (census: 0.26-0.59 with the field off), so the field alone is under 2 ms at six poses and
+  about 2.4 at sun-centre.
+  - Task 6 landed as an exact carve-edge cut, not the floor the plan named: the floor is inert
+    on top of it (parked on `parked/mw-perf-task6`, `3918a0e64`). Task 7 landed as a skip of the
+    detail fetches where the edge-on fade is 0; a faithful mip saves nothing, a footprint mip
+    would save 0.55-0.77 at core and 0.27-0.41 at close but soften the dust (not built).
+  - Cache on main's code: `mw-perf-cache-on-main` at `3e28bbc9e` (second worktree
+    `scratchpad/cache/mw-perf-cache-on-main`, workbench :5405, app :5411). At floor 1e-3,
+    direct against served: 1.87/1.51, 2.14/0.95, 2.59/1.69, 3.36/0.30, 3.05/0.75, 4.14/0.85,
+    1.92/0.75. Cube faces pack `cutFloor / ceiling` with the ceiling the gain's octave (keyed);
+    at 1e-3 a mid-octave gain shows as a mean 0.25/255 step when the cache starts serving.
+    App field span, off/on: `milky-way` 3.38/2.00, in the disc 3.05/0.39. It is merging
+    tasks 6-7 now; Task 7's uniform skip meets its per-ray edge-on gate there.
+  - Task 8 not dispatched: its instances carry the dust map's detail through the transmittance,
+    so a quarter-resolution target would blur dust lanes unless slice masses are accumulated
+    low-res and the transmittance applied at composite time (three MRT targets). For 0.6 ms at
+    best at poses the app does not draw. Put to the owner.
 - Track A queue is now: Task 2 wrap-up, Task 3 (axis-aligned exact bound only), Task 4 (floor a
   knob, default 1e-4), then multi-resolution routing if the census after Task 4 still earns it.
 - A halted task is parked on a `parked/` branch, never discarded: land or park is the owner's
