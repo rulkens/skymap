@@ -383,6 +383,10 @@ channels, along single-step contours of the smooth gradient: no ring or step at 
 enough to judge: the far arms' young stars and arm cloud dim. It fails the owner's bar and stays
 a knob.
 
+Exp-free erfc (Abramowitz & Stegun 7.1.27 in place of 7.1.26, one `exp` per column): measured
+on task 4, −0.03, +0.01 and 0.00 ms at sun-centre, in-disc and close (two interleaved pairs,
+inside the noise), canvas within 1/255 at the ten deterministic poses. Not landed.
+
 Light dropped at floor 1e-4 and 1e-3, as a share of each tier's own (census, an upper bound: it
 uses the exact largest sigma):
 
