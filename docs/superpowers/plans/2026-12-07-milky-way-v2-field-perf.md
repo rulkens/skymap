@@ -699,6 +699,17 @@ the scratchpad and lands as its own revertable commit; the morning ask collects 
     so a quarter-resolution target would blur dust lanes unless slice masses are accumulated
     low-res and the transmittance applied at composite time (three MRT targets). For 0.6 ms at
     best at poses the app does not draw. Put to the owner.
+- Cache branch on all of main (10:50): `mw-perf-cache-on-main` at `4f827679c` carries tasks
+  6-7. Direct against served at floor 1e-3: 1.81/1.57, 1.93/0.85, 2.43/1.46, 2.40/0.72,
+  1.90/0.72, 2.72/0.36, 1.51/0.78; diff passes at nine poses; 78 steps, 118 MB. Its drivers pin
+  the cache off (`1d453d9f5`).
+  - Finding for this branch: with Task 7's skip, the cache branch's per-ray edge-on gate
+    (its task 1, `b159e1b7d`: the fade from `rayDir.y`, not `camFwd.y`) makes DIRECT frames at
+    core 0.3 ms cheaper than here (1.86 against 2.18, three alternating sessions), equal
+    elsewhere. It changes where the dust detail fades, so it is a look change: candidate
+    cherry-pick, owner's sign-off needed, a one-load A/B not yet made.
+  - Dash ask `LNDT` open (10:10): dust check, what 2 ms counts, young tier outside the disc,
+    softer dust, Task 8, cache feel, wrap up or go on.
 - Track A queue is now: Task 2 wrap-up, Task 3 (axis-aligned exact bound only), Task 4 (floor a
   knob, default 1e-4), then multi-resolution routing if the census after Task 4 still earns it.
 - A halted task is parked on a `parked/` branch, never discarded: land or park is the owner's
