@@ -294,7 +294,10 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
   // just the deviation from 1 by a mean-1 sample of the same noise volume
   // erosion uses, above, so the vertical coherence breaks up while the
   // column ratio holds in expectation.
-  if (uniforms.dustDetail.x > 0.0) {
+  // The fade is one value per frame: at 0 (the eye looking along the disc)
+  // the term is an exact no-op, so its two fetches are not paid.
+  let edgeOnFade = smoothstep(EDGE_ON_START, EDGE_ON_FULL, abs(uniforms.camFwd.y));
+  if (uniforms.dustDetail.x > 0.0 && edgeOnFade > 0.0) {
     // Half-tile offset decorrelates this breakup field from the erosion
     // field sampled at the unoffset coordinate above; reusing the same
     // field would correlate two multiplicative terms and bias the
@@ -314,7 +317,6 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
       breakup = mix(1.0, breakupWeight, resolved);
     }
     let detail = dustDetailMultiplier(closestPoint, breakup);
-    let edgeOnFade = smoothstep(EDGE_ON_START, EDGE_ON_FULL, abs(uniforms.camFwd.y));
     slices = slices * (1.0 + (detail - 1.0) * edgeOnFade);
   }
   return slices;
