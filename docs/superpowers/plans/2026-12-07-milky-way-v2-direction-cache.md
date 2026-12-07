@@ -162,9 +162,12 @@ type FieldPlanInput = {
   | {
       readonly direct: false;
       readonly targets: GalaxyFieldRenderTargets; // sizes only
+      readonly exposure: number; // the largest exposure encode() gets for any view this frame (Task 6)
       readonly eyeTolerance?: number;
     }
 );
+// Task 6. Null at a gain that shows nothing; else neutral debug lanes, weight 1 and cutFloor / (the gain's octave).
+// fieldCacheFaceRender(render: FieldHostTuning['render'], gain: number): FieldHostTuning['render'] | null
 type FieldPlanResult = { readonly plan: FieldFramePlan; readonly cacheWake: FieldCacheWake }; // Task 5
 // planFieldFrame(segments, targetIds, youngFade: number, served: boolean): FieldFramePlan  (Task 4c)
 // GalaxyFieldHost: plan(input: FieldPlanInput): FieldPlanResult  (once per frame; may submit one build step)
@@ -275,6 +278,17 @@ Ruling (owner away, coordinator): split the build steps so that no build frame c
 - [x] Dome mode: five views, one set of cubes, no seam at face joins in the ×16 difference.
 - [ ] Recorder (G7): there is no per-frame recording fact, so the recorder is direct only because the setting defaults off and has no URL row. The default cannot flip before the owner rules on such a fact.
 - [x] Measured in the app, cache off against on. `npm run perf` cannot select `renderer: 'v2'` or the cache and auto-rotates at every pose, so a scratch driver used the same `?perf` seams and poses.
+
+### Task 6: under main's perf tasks 2-4 (branch `mw-perf-cache-on-main`)
+
+**Files:** the merge of `worktree-optimize-milky-way-v2` (twice: `47ea2f6e8`, then `f1dd1170f` for the 1e-3 floor), `cache/utils/fieldCacheFaceRender.ts`, `FieldPlanInput.d.ts`, `createGalaxyFieldHost.ts`, `frame.ts`, tool `createGalaxyEngine.ts`, `encodeSplatPass.ts`
+
+- [x] Merge, not rebase. Main's task 2b is this branch's cherry-pick: the cache's signatures stay, main's copies go. The perf plan is main's, whole.
+- [x] A cube face's cut floor. The adaptive cut drops a component where its column is under `cutFloor` in shown units, and a face is drawn at gain 1 and scaled afterwards. Its header packs `cutFloor / ceiling`, the ceiling being the octave above the largest gain (exposure x galaxy weight) the resample applies this frame. The lane is in the cache key, so a gain that leaves the octave rebuilds; a gain of 0 declines the cache.
+- [x] The gain is bounded by its caller: `FieldPlanInput.exposure`. The app's planner passes the setting times the brightest view's alpha (`deriveMilkyWayCloudAlpha`, the call its compute makes); the workbench passes what it encodes with.
+- [x] Task 3's exact bound at a cube face: nothing face-specific. The bound is taken in slope space before the frustum enters, and its TS twin sweeps centres in every direction and eyes inside the ellipsoid; `splatCutSq` is the same from every view, so adjacent faces cut a component alike. The seam poses pass.
+- [x] The span split holds: the costliest step is at most 1.4 ms over direct. `FIELD_CACHE_SPAN_ENDS` is unchanged.
+- [x] The probe's zero-instance warning was the cache's: a build span of a short instance list is empty. `encodeSplatPass` skips the draw, not the pass. Main's probe has no warning, and now neither has this branch.
 
 ## Acceptance test
 
@@ -518,4 +532,64 @@ What invalidates, as checked in the code:
 Views of one frame share the eye: every `ViewSpec` (`mainViewSpec`, `domeFaceSpecs`, `faceViewSpec`) has a zero `eyeOffsetMpc`, and the host declines the cache for a frame whose views do not. The PRELUDE cubemap captures do not run the field, so the planner's views are the ones that encode.
 
 `loading` is voted only once the key has held for a frame, so auto-rotate never holds `settled()` back, and a shot taken after a stop waits for the served picture.
+
+## Results, Task 6: under main's perf tasks 2-4
+
+Workbench on the merged branch, same driver, canvas and method as Task 4b. The table is at `cutFloor` 1e-4, median of three rounds; the 1e-3 columns are one round after the second merge.
+
+| pose | direct | hit | look | build mean | costliest step over direct | direct at 1e-3 | hit at 1e-3 | costliest step at 1e-3 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| overview | 2.65 | 1.98 | 0.85 | 2.58 | +0.3 | 1.87 | 1.51 | +0.8 |
+| edge-on | 2.64 | 1.03 | 0.81 | 2.62 | +0.4 | 2.14 | 0.95 | +0.7 |
+| close | 3.80 | 2.23 | 0.91 | 3.73 | +0.7 | 2.59 | 1.69 | +0.6 |
+| in-disc | 4.19 | 0.68 | 0.68 | 4.12 | +0.9 | 3.36 | 0.30 | +1.4 |
+| core | 3.37 | 0.35 | 0.77 | 3.38 | +0.9 | 3.05 | 0.75 | +0.8 |
+| sun-centre | 4.83 | 0.73 | 0.63 | 4.81 | +1.1 | 4.14 | 0.85 | +1.2 |
+| sun-anticentre | 2.30 | 0.77 | 0.42 | 2.24 | +1.0 | 1.92 | 0.75 | +1.2 |
+
+78 steps, 86 frames from stop to ready, 1 submit per served frame and 2 per build frame, 118 MB of cubes, at every pose and both floors.
+
+- **A served frame is under direct at every pose**, by 0.4 to 3.3 ms at 1e-3. Main's tasks 2-4 halved direct at the disc poses (sun-centre 9.55 in Task 4c, 4.14 now), so the cache saves less than it did: at overview and close, where the young tier stays direct, 0.4 and 0.9 ms.
+- **No step is over direct + 4 ms**, so the span split is not re-cut.
+
+Acceptance diff, cache off against on in one page session:
+
+| pose | mean /255 at 1e-4 | p99.9 | max | mean /255 at 1e-3 | p99.9 | max |
+| --- | --- | --- | --- | --- | --- | --- |
+| overview | 0.041 | 2 | 9 | 0.043 | 2 | 8 |
+| edge-on | 0.031 | 3 | 10 | 0.031 | 3 | 11 |
+| close | 0.080 | 2 | 10 | 0.081 | 2 | 8 |
+| in-disc | 0.050 | 1 | 3 | 0.099 | 1 | 3 |
+| core | 0.050 | 1 | 2 | 0.076 | 1 | 2 |
+| sun-centre | 0.053 | 1 | 2 | 0.059 | 1 | 3 |
+| sun-anticentre | 0.034 | 1 | 1 | 0.055 | 1 | 1 |
+| seam-edge | 0.050 | 1 | 2 | 0.055 | 1 | 2 |
+| seam-corner | 0.045 | 1 | 1 | 0.048 | 1 | 1 |
+
+All inside G9 at both floors.
+
+The app on the merged branch (same method as Task 5; 1e-4 is the median of three sessions, 1e-3 one session):
+
+| pose | field span off, 1e-4 | on | off, 1e-3 | on |
+| --- | --- | --- | --- | --- |
+| milky-way | 4.29 | 2.82 | 3.38 | 2.00 |
+| sun-1.5kpc | 3.74 | 0.39 | 3.05 | 0.39 |
+
+- The wall clock no longer tells the two apart: both sit at the display's 8.3 ms interval (8.25 against 8.40, 7.20 against 6.95).
+- Stop to served is 85 frames, 0.70 s, with 7 direct and 78 build frames and no build while orbiting, as in Task 5.
+
+App pairs at 1e-3, cache off against on in one page load:
+
+| pose | field exposure | mean /255 | p99.9 | max | floor mean |
+| --- | --- | --- | --- | --- | --- |
+| milky-way | 1 | 0.106 | 2 | 10 | 0.035 |
+| milky-way-close | 1 | 0.124 | 3 | 14 | 0.051 |
+| milky-way-close | 4 | 0.144 | 3 | 27 | 0.060 |
+| milky-way-close | 0.3 | 0.212 | 2 | 8 | 0.030 |
+| sun-1.5kpc | 1 | 0.246 | 2 | 3 | 0.027 |
+| sun-1.5kpc | 4 | 0.126 | 2 | 3 | 0.015 |
+| dome, milky-way | 1 | 0.055 | 2 | 10 | 0.001 |
+
+- **A face is never cut for a dimmer gain than the one shown**: the pairs at exposure 4 pass like the ones at 1.
+- **The octave costs up to 0.25/255 of mean difference at 1e-3**, where the gain sits mid-octave (exposure 0.3, or the Sun-distance fade at `sun-1.5kpc`; 0.045 there at 1e-4). The cube then holds light a direct pass at that gain has cut, so the picture gains that much when the cache starts to serve. Keying on the exact gain would remove it and rebuild on every change of exposure or fade.
 
