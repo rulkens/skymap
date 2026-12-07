@@ -28,9 +28,9 @@ import { createFieldDirectionCache } from '../../cache/subsystems/createFieldDir
 import { cubeFaceView } from '../../cache/utils/cubeFaceView';
 import { distance3 } from '../../../../../utils/math/distance3';
 import { FIELD_CACHE_EYE_TOLERANCE } from '../../cache/data/fieldCacheEyeTolerance';
-import { FIELD_CALIBRATION } from '../../data/fieldCalibration';
 import { FIELD_HEADER_FLOATS } from '../../header/render/packFieldUniforms';
 import { fieldCacheAnchorEye } from '../../cache/utils/fieldCacheAnchorEye';
+import { fieldCacheFaceRender } from '../../cache/utils/fieldCacheFaceRender';
 import { fieldCacheFaceSize } from '../../cache/utils/fieldCacheFaceSize';
 import { fieldCacheSteps } from '../../cache/utils/fieldCacheSteps';
 import { FIELD_CACHE_SPAN_ENDS } from '../../cache/data/fieldCacheSpanEnds';
@@ -104,6 +104,9 @@ export function createGalaxyFieldHost(
   }
 
   // ---- direction cache ----
+  /** What the resample scales an emission cube by; the faces' cut floor is sized for it. */
+  const emissionGain = (current: FieldHostTuning, exposure: number): number =>
+    exposure * current.render.galaxyWeight;
   const cache = createFieldDirectionCache(device, {
     makeShader: deps.makeShader,
     hdrFormat: deps.hdrFormat,
@@ -114,17 +117,12 @@ export function createGalaxyFieldHost(
   // the build started under, and a head turn must not reshuffle it.
   let cacheSteps: readonly FieldCacheStep[] = [];
 
-  /**
-   * What a cube face is drawn with. Exposure 1 and neutral debug lanes: the
-   * emission passes are linear in exposure x galaxy weight and the dust map
-   * reads neither, so the resample applies the live product instead.
-   */
-  function cacheFrame(current: FieldHostTuning, camera: FieldView): GalaxyFieldFrame {
-    const render = {
-      ...current.render,
-      debugViews: FIELD_CALIBRATION.render.debugViews,
-      galaxyWeight: 1,
-    };
+  /** What a cube face is drawn with: exposure 1 and `fieldCacheFaceRender`'s lanes. */
+  function cacheFrame(
+    current: FieldHostTuning,
+    render: FieldHostTuning['render'],
+    camera: FieldView,
+  ): GalaxyFieldFrame {
     return {
       camera,
       view: deriveFieldFrameLanes({
@@ -143,10 +141,11 @@ export function createGalaxyFieldHost(
   function wantedCacheKey(
     input: FieldPlanInput,
     current: FieldHostTuning,
+    faceRender: FieldHostTuning['render'] | null,
     tolerance: number,
   ): FieldCacheKey | null {
     // The quad cap is sized in NDC, so a capped face differs from a capped view.
-    if (input.direct || current.render.hiiQuadCap !== 0) return null;
+    if (input.direct || faceRender === null || current.render.hiiQuadCap !== 0) return null;
     const { views, targets } = input;
     const first = views[0];
     if (!first || views.some((view) => distance3(view.eye, first.eye) > tolerance)) return null;
@@ -156,7 +155,11 @@ export function createGalaxyFieldHost(
     if (dustMap === null || field === null || dig === null) return null;
     const eye = fieldCacheAnchorEye(cacheState, first.eye, tolerance);
     const headers = new Float32Array(2 * FIELD_HEADER_FLOATS);
-    renderer.writeHeaderKey(targets, cacheFrame(current, cubeFaceView(0, eye)), headers);
+    renderer.writeHeaderKey(
+      targets,
+      cacheFrame(current, faceRender, cubeFaceView(0, eye)),
+      headers,
+    );
     return {
       eye: [eye[0], eye[1], eye[2]],
       faceSizes: { dustMap, field, dig },
@@ -172,7 +175,10 @@ export function createGalaxyFieldHost(
     direct: FieldFramePlan,
   ): FieldCacheAdvance {
     const tolerance = (input.direct ? undefined : input.eyeTolerance) ?? FIELD_CACHE_EYE_TOLERANCE;
-    const wanted = wantedCacheKey(input, current, tolerance);
+    const faceRender = input.direct
+      ? null
+      : fieldCacheFaceRender(current.render, emissionGain(current, input.exposure));
+    const wanted = wantedCacheKey(input, current, faceRender, tolerance);
     if (cacheState.built === 0) {
       cacheSteps = input.direct
         ? []
@@ -183,7 +189,8 @@ export function createGalaxyFieldHost(
     const { key } = cacheState;
     if (key === null) cache.release();
     else if (advance.reallocate) cache.allocate(key.faceSizes);
-    if (key !== null && advance.build) {
+    // A build step implies a wanted key, which implies the face lanes.
+    if (key !== null && advance.build && faceRender !== null) {
       const { face, tier, span } = advance.build;
       // Its own encoder and submit: the headers are single buffers, and a
       // write applies to every pass of the submit it precedes, so a face
@@ -193,7 +200,7 @@ export function createGalaxyFieldHost(
         encoder,
         { encodes: [tier], composites: [], fromCache: [] },
         cache.faceTargets(face),
-        cacheFrame(current, cubeFaceView(face, key.eye)),
+        cacheFrame(current, faceRender, cubeFaceView(face, key.eye)),
         span,
       );
       device.queue.submit([encoder.finish()]);
@@ -233,7 +240,7 @@ export function createGalaxyFieldHost(
         cache.encodeResample(encoder, {
           tiers: plan.fromCache,
           camera,
-          emissionGain: exposure * render.galaxyWeight,
+          emissionGain: emissionGain(tuning, exposure),
           targets,
           timestampWrites,
         });

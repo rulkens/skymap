@@ -14,6 +14,12 @@ export type FieldPlanInput = { readonly views: readonly FieldView[] } & (
       readonly direct: false;
       /** The live targets; the plan reads their sizes only. */
       readonly targets: GalaxyFieldRenderTargets;
+      /**
+       * The largest exposure `encode` is given for any view this frame. The
+       * faces' adaptive cut is sized for it: a larger one at `encode` shows
+       * components cut too early.
+       */
+      readonly exposure: number;
       /** Model units; the workbench's slider. Absent, `FIELD_CACHE_EYE_TOLERANCE`. */
       readonly eyeTolerance?: number;
     }

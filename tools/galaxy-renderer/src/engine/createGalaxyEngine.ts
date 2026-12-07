@@ -477,11 +477,19 @@ export async function createGalaxyEngine(
     const fieldLive = render.analyticField && hostTuning !== null;
     // Read per frame, not captured: a resize or a divisor drag replaces rows.
     const fieldTargets = targets.fieldTargets;
+    // The fade folds into the exposure, the same product the app's
+    // visibility alpha makes.
+    const fieldExposure = render.analyticExposure * fade.alpha;
     // `cacheWake` is the app's: this loop draws every frame.
     const { plan } = host.plan({
       views: [frameView.camera],
       ...(fieldLive && render.fieldCache
-        ? { direct: false, targets: fieldTargets, eyeTolerance: render.fieldCacheEyeTolerance }
+        ? {
+            direct: false,
+            targets: fieldTargets,
+            exposure: fieldExposure,
+            eyeTolerance: render.fieldCacheEyeTolerance,
+          }
         : { direct: true }),
     });
 
@@ -508,15 +516,8 @@ export async function createGalaxyEngine(
       instances: starInstances,
     });
     if (fieldLive) {
-      // The fade folds into the exposure, the same product the app's
-      // visibility alpha makes.
-      host.encode(
-        enc,
-        plan,
-        frameView.camera,
-        render.analyticExposure * fade.alpha,
-        fieldTargets,
-        (id) => timing.descriptorFor(id === 'field' || id === 'dustMap' ? id : `hii:${id}`),
+      host.encode(enc, plan, frameView.camera, fieldExposure, fieldTargets, (id) =>
+        timing.descriptorFor(id === 'field' || id === 'dustMap' ? id : `hii:${id}`),
       );
     }
 

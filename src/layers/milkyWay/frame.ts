@@ -33,16 +33,19 @@ export function milkyWayPlanner(
       const host = runtime.fieldHost.sync(selectMilkyWayParts(settings).field, settings.field.dust);
       if (host === null) return { value: null, awake: false, settling: false, loading: false };
       const fieldViews = views.map((view) => deriveFieldView(view, milkyWayInverseModelCached()));
-      // The compute's own gate: a view it skips resamples nothing.
-      const drawn = views.some(
-        (view) => deriveMilkyWayCloudAlpha(view, fade, runtime.pickCode) !== null,
+      // The compute's own gate and exposure: a view it skips (null) resamples
+      // nothing, and the brightest view sizes the faces' cut.
+      const alpha = Math.max(
+        0,
+        ...views.map((view) => deriveMilkyWayCloudAlpha(view, fade, runtime.pickCode) ?? 0),
       );
       const { plan, cacheWake } = host.plan(
-        settings.field.cache && drawn
+        settings.field.cache && alpha > 0
           ? {
               direct: false,
               views: fieldViews,
               targets: fieldRenderTargetsOf(snapshot.renderTargets),
+              exposure: settings.field.exposure * alpha,
             }
           : { direct: true, views: fieldViews },
       );

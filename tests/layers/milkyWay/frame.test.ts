@@ -58,7 +58,12 @@ function stateStub(
 ) {
   return {
     settings: {
-      milkyWay: { enabled, renderer, cloud: { starCount }, field: { dust: true, cache } },
+      milkyWay: {
+        enabled,
+        renderer,
+        cloud: { starCount },
+        field: { dust: true, cache, exposure: 2 },
+      },
     },
   } as unknown as PassState;
 }
@@ -125,7 +130,8 @@ describe('milkyWay frame planner', () => {
     expect(inputFor(false, 1).direct).toBe(true);
     expect(inputFor(true, null).direct).toBe(true);
     const cached = inputFor(true, 0.5);
-    expect(cached).toMatchObject({ direct: false, targets: TARGETS });
+    // The exposure the compute encodes with: a smaller one cuts the faces too early.
+    expect(cached).toMatchObject({ direct: false, targets: TARGETS, exposure: 1 });
     expect(cached.views).toHaveLength(1);
   });
 

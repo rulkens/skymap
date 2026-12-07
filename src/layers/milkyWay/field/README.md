@@ -70,6 +70,9 @@ tool's `fieldCache`).
 - `plan` also returns `cacheWake`: the app renders on demand, so
   `milkyWayPlanner` votes `awake` until the cache serves.
 - Exposure and fade are not in the cubes: the resample applies the live gain.
+  The adaptive cut's floor is in shown units, so a face packs it divided by
+  the gain's octave (`cache/utils/fieldCacheFaceRender.ts`, from the largest
+  exposure `plan` is told of); a gain that leaves the octave rebuilds.
 
 ## `pipelines/` — the render pipelines
 
