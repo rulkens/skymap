@@ -10,7 +10,13 @@ vi.mock('../../../../../src/services/loading/volume/loadVolumePyramid', () => ({
   loadVolumePyramid: async () => arrivals.shift()!,
 }));
 vi.mock('../../../../../src/services/loading/volume/fetchVolumePyramidSidecar', () => ({
-  fetchVolumePyramidSidecar: async () => ({ levelMax: [4, 3, 2, 1] }),
+  fetchVolumePyramidSidecar: async () => ({
+    levelMax: [4, 3, 2, 1],
+    dataBox: { dims: [48, 48, 48] },
+  }),
+}));
+vi.mock('../../../../../src/layers/interstellarDust/volume/load/fetchDustOccupancy', () => ({
+  fetchDustOccupancy: async () => ({ grid: [1, 1, 1], codes: new Uint8Array(1) }),
 }));
 
 const fakeVolume = () => ({ texture: { destroy: vi.fn() }, gain: 3.82 }) as unknown as GpuVolume;

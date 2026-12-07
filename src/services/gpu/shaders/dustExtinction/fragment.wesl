@@ -31,6 +31,8 @@ const MPC_TO_PC: f32 = 1000000.0;
 @group(1) @binding(1) var volumeSampler: sampler;
 // r8unorm blue-noise ranks, size wide, slices × size tall; only slice 0 is read (see fs).
 @group(1) @binding(2) var jitterMask: texture_2d<f32>;
+// bakeDustOccupancy's code per level-0 brick: bit 0 empty, then a bit per face with dust beyond.
+@group(1) @binding(3) var occupancy: texture_3d<u32>;
 
 @group(2) @binding(0) var<uniform> region: RegionUniforms;
 @group(2) @binding(1) var regionTex: texture_3d<f32>;
@@ -69,6 +71,10 @@ fn fs(in: FullscreenOut) -> @location(0) vec4<u32> {
     }
   }
   let maxLod = f32(textureNumLevels(volume) - 1u);
+  let bricks = vec3<f32>(textureDimensions(occupancy));
+  // Half the coarsest mip's texel: how far a trilinear read reaches past a brick face. The region's
+  // half voxel and the finer mips reach less.
+  let skipMargin = 0.5 / vec3<f32>(textureDimensions(volume, u32(maxLod)));
 
   // Steps no longer than a centre-out ray's, radius / steps: a shorter chord takes fewer.
   let marchSteps = min(uniforms.steps,
@@ -87,9 +93,33 @@ fn fs(in: FullscreenOut) -> @location(0) vec4<u32> {
     let stepStart = tMin + f32(stepIndex) * stepMpc;
     // One stratified read per step, at the mask's phase within it.
     let sampleDistance = stepStart + jitter * stepMpc;
+    let samplePos = origin + dir * sampleDistance;
+    let brick = clamp(floor(samplePos * bricks), vec3<f32>(0.0), bricks - 1.0);
+    let occupancyCode = textureLoad(occupancy, vec3<u32>(brick), 0).r;
+    if ((occupancyCode & 1u) != 0u) {
+      let lowFaces = (vec3<u32>(occupancyCode) >> vec3<u32>(1u, 3u, 5u)) & vec3<u32>(1u);
+      let highFaces = (vec3<u32>(occupancyCode) >> vec3<u32>(2u, 4u, 6u)) & vec3<u32>(1u);
+      let emptyLo = brick / bricks + vec3<f32>(lowFaces) * skipMargin;
+      let emptyHi = (brick + 1.0) / bricks - vec3<f32>(highFaces) * skipMargin;
+      if (all(samplePos >= emptyLo) && all(samplePos <= emptyHi)) {
+        // Every read up to the empty box's exit is 0: resume at the first sample past it, which
+        // leaves τ and every edge exactly as the plain march would.
+        let exitT = intersectAabb(origin, dir, emptyLo, emptyHi).y;
+        let resume = clamp(u32(floor((exitT - tMin) / stepMpc - jitter)) + 1u, stepIndex + 1u,
+                           u32(marchSteps));
+        let resumeStart = tMin + f32(resume) * stepMpc;
+        while (slice < EXTINCTION_SLICE_COUNT &&
+               EXTINCTION_SLICE_EDGES_PC[slice] / MPC_TO_PC < resumeStart) {
+          taus[slice] = tau;
+          slice++;
+        }
+        stepIndex = resume - 1u;
+        continue;
+      }
+    }
     let fieldSample = sampleVolume(volume, volumeSampler, regionTex, regionSampler, REGION, spans,
-                                   region.texScale, region.fadeW, origin + dir * sampleDistance,
-                                   sampleDistance, lodOffset, maxLod);
+                                   region.texScale, region.fadeW, samplePos, sampleDistance,
+                                   lodOffset, maxLod);
     // Filtered codes, then decoded: what the bake integrates too (WGSL has no expm1).
     let rho = exp(fieldSample.value * uniforms.logPeak) - 1.0;
     // An edge inside this step takes the running τ plus its share of the step.
