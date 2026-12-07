@@ -278,8 +278,8 @@ As landed, for the field pass and the three HII tiers:
 - `peak = |amplitude| · renorm · max(colour) · exposure · galaxy weight · sqrt(2π) · sigma`, with
   the largest sigma bounded from above by `tr(Σ⁴)^(1/8)`: the same from every view, at most
   `3^(1/8)` too large (0.27 on `cut²`).
-- `FLOOR` is `render.cutFloor`: calibration default 1e-4, workbench slider "Cut floor", header
-  lane `camRight.w`. 0 turns the adaptive cut off.
+- `FLOOR` is `render.cutFloor`: calibration default 1e-3 by the owner's ruling (landed at 1e-4),
+  workbench slider "Cut floor", header lane `camRight.w`. 0 turns the adaptive cut off.
 - Exposure: the vertex stage reads the header's own exposure and galaxy weight, the two lanes the
   fragment multiplies by, so the cut follows the live exposure and needs no worst case. A pass
   drawn at one exposure and scaled afterwards packs `cutFloor / scale` (`FieldHeaderInput`).
@@ -388,7 +388,8 @@ the centre, so price it at app poses before building.
 
 | before task 4 | 3.74  | 3.54    | 5.12  | 4.94    | 4.07  | 5.83       | 2.95           |
 | after task 4 | 2.75   | 2.71    | 3.73  | 4.16    | 3.36  | 4.85       | 2.26           |
-| task 4, floor 1e-3 (not the default) | 1.90 | 2.25 | 2.58 | 3.46 | 2.83 | 4.20 | 1.93 |
+| task 4, floor 1e-3 (before the ruling) | 1.90 | 2.25 | 2.58 | 3.46 | 2.83 | 4.20 | 1.93 |
+| after cut floor 1e-3 (owner's ruling) | 1.96 | 2.22 | 2.58 | 3.64 | 3.03 | 4.19 | 1.90 |
 
 After task 1 is the per-pose median of five runs: another GPU client put one drift warning,
 at a different pose, in each; the first totals agree within 0.1 ms except where it struck.
@@ -417,8 +418,10 @@ Task 4 rows are per-pose medians of three runs under the GPU lock, within 0.25 m
 canvas at floor 1e-4 matches the before set to 1/255 at all ten poses, on 0.8 to 2.7% of
 channels, along single-step contours of the smooth gradient: no ring or step at any cut edge. At
 1e-3 it differs by up to 9/255 (edge-on) and by over 1% on 10 to 73% of the channels bright
-enough to judge: the far arms' young stars and arm cloud dim. It fails the owner's bar and stays
-a knob.
+enough to judge: the far arms' young stars and arm cloud dim. That is outside the 1% bar; the
+owner saw the edge-on pair and ruled 1e-3 the default all the same (sign-off below). The row
+after the ruling is the same code measured again that morning, 21 clean runs within 0.21 ms per
+pose: in-disc and core read 0.18 and 0.20 ms above the night's figures, the rest within 0.06.
 
 Exp-free erfc (Abramowitz & Stegun 7.1.27 in place of 7.1.26, one `exp` per column): measured
 on task 4, −0.03, +0.01 and 0.00 ms at sun-centre, in-disc and close (two interleaved pairs,
@@ -435,7 +438,10 @@ uses the exact largest sigma):
 | young     | 0.18% / 1.82%            | no pass     | no pass     | no pass        |
 | shells    | 0 / 0                    | 0 / 0       | 0 / 0       | 0 / 0          |
 
-Owner sign-off: task 1, all seven poses, 2026-12-07.
+Owner sign-off: task 1, all seven poses, 2026-12-07. Tasks 2, 2b, 3 and 4 together, all seven
+poses (task 1's shots against task 4's), 2026-12-07 morning, dash ask 83S4. In the same ask the
+owner ruled the cut floor to 1e-3 (over the recommended 1e-4). Left open there: the grain
+branch's look and the direction cache's feel.
 
 ## Controller state (resume map, updated 2026-12-07)
 
