@@ -23,8 +23,12 @@ struct McpmCamera {
 // flips their sign and folds the point back into view, so every caller must test it.
 fn voxelToNdc(cam: McpmCamera, voxelPos: vec3<f32>) -> vec3<f32> {
   let fromEye = voxelPos - cam.camVoxel;
-  let depth = dot(fromEye, cam.camForward);
-  let ndcX = dot(fromEye, cam.camRight) / (depth * cam.tanHalfFov * cam.aspect);
-  let ndcY = dot(fromEye, cam.camUp) / (depth * cam.tanHalfFov);
+  // Unpacked for 'dot' on Firefox's Metal backend (RENDERER.md, "packed vec3 on Metal").
+  let camForward = cam.camForward;
+  let camRight = cam.camRight;
+  let camUp = cam.camUp;
+  let depth = dot(fromEye, camForward);
+  let ndcX = dot(fromEye, camRight) / (depth * cam.tanHalfFov * cam.aspect);
+  let ndcY = dot(fromEye, camUp) / (depth * cam.tanHalfFov);
   return vec3<f32>(ndcX, ndcY, depth);
 }

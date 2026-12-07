@@ -23,10 +23,12 @@ struct Projected {
 fn projectSatellite(uniforms: SatelliteUniforms, sat: SatelliteInstance) -> Projected {
   let radiusKm = length(sat.posKm);
   let pullKm = sat.posKm * (-0.5 * GM_KM3_S2 / (radiusKm * radiusKm * radiusKm) * uniforms.dtSec * uniforms.dtSec);
-  let tKm = sat.posKm + sat.velKmS * uniforms.dtSec + pullKm;
+  // Unpacked for 'cross' on Firefox's Metal backend (RENDERER.md, "packed vec3 on Metal").
+  let velKmS = sat.velKmS;
+  let tKm = sat.posKm + velKmS * uniforms.dtSec + pullKm;
   let rot = mat3x3<f32>(uniforms.temeToWorld0, uniforms.temeToWorld1, uniforms.temeToWorld2);
   let earthRelKm = rot * tKm;
   let relKm = uniforms.earthKm + earthRelKm;
-  let orbitNormal = rot * cross(tKm, sat.velKmS);
+  let orbitNormal = rot * cross(tKm, velKmS);
   return Projected(worldToClip(uniforms.cam, relKm / MPC_TO_KM), relKm, earthRelKm, orbitNormal);
 }

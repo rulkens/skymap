@@ -28,7 +28,10 @@ fn vs(input: VsIn) -> VsOut {
   let label = labels[input.labelIndex];
   let mpcPerAtlasPx = label.emMpc / ATLAS_EM_PX;
 
-  let binormal = cross(label.planeNormal, label.referenceDir);
+  // Unpacked for 'cross' on Firefox's Metal backend (RENDERER.md, "packed vec3 on Metal").
+  let planeNormal = label.planeNormal;
+  let referenceDir = label.referenceDir;
+  let binormal = cross(planeNormal, referenceDir);
   let repeatAngle = f32(input.repeatIndex) * TAU / f32(label.repeatCount);
   // Only 'localOffset' feeds the anchor angle, never 'corner' — keeps one
   // glyph on one flat basis (see module header).
@@ -37,10 +40,10 @@ fn vs(input: VsIn) -> VsOut {
   // Negated to match the atlas Y-down -> world-up convention (labels/vertex.wesl's cornerAtlasPx.y).
   let lat = -input.localOffset.y * mpcPerAtlasPx / label.radiusMpc;
 
-  let dir = cos(theta) * label.referenceDir + sin(theta) * binormal;
-  let tangent = -sin(theta) * label.referenceDir + cos(theta) * binormal;
+  let dir = cos(theta) * referenceDir + sin(theta) * binormal;
+  let tangent = -sin(theta) * referenceDir + cos(theta) * binormal;
   let xAxis = -tangent;
-  let yAxis = label.planeNormal;
+  let yAxis = planeNormal;
 
   let cornerX = input.corner.x * input.localSize.x * mpcPerAtlasPx;
   let cornerY = input.corner.y * input.localSize.y * mpcPerAtlasPx;

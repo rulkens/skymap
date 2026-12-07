@@ -62,8 +62,10 @@ fn styleOf(recordIndex: u32) -> LabelStyle {
 fn placeRecord(recordIndex: u32, style: LabelStyle) -> PlacedRecord {
   let record = records[recordIndex];
   let projection = recordUniforms.out;
-  let viewVec = projection.viewFromWorld
-    * ((record.atHi - projection.camHi) + (record.atLo - projection.camLo));
+  // A 'let', not inline: Firefox's Metal backend rejects a matrix times a
+  // packed vec3 (RENDERER.md, "packed vec3 on Metal").
+  let relCam = (record.atHi - projection.camHi) + (record.atLo - projection.camLo);
+  let viewVec = projection.viewFromWorld * relCam;
   let subject = projectLabel(viewVec, projection);
   var anchor = subject;
   if ((style.flags & STYLE_ABOVE) != 0u) {

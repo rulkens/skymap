@@ -150,14 +150,16 @@ fn liftedAnchor(viewVec: vec3<f32>, radiusMpc: f32, liftRadii: f32, minLiftPx: f
   let dir = viewVec / len;
   let angle = min(liftRadii * asin(clamp(radiusMpc / len, 0.0, 1.0)), HALF_PI);
   let floorPx = minLiftPx * projection.pxScale;
-  let tangent = tangentToward(dir, projection.up3);
+  // Unpacked once for 'dot' on Firefox's Metal backend (RENDERER.md, "packed vec3 on Metal").
+  let up3 = projection.up3;
+  let tangent = tangentToward(dir, up3);
   let subject = projectLabel(dir, projection);
   if (all(tangent == vec3<f32>(0.0))) {
     // Looking along up3: no turn is defined and every push leads past it, so no lift.
     return subject;
   }
   // The angle left to up3, from its tangent and radial parts.
-  let toUp = atan2(dot(projection.up3, tangent), dot(projection.up3, dir));
+  let toUp = atan2(dot(up3, tangent), dot(up3, dir));
   let turn = min(angle, max(toUp - LIFT_ZENITH_MARGIN_RAD, 0.0));
   let fullTurn = projectLabel(cos(angle) * dir + sin(angle) * tangent, projection);
   var projected = projectLabel(cos(turn) * dir + sin(turn) * tangent, projection);

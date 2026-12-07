@@ -21,11 +21,12 @@ const INNER_RIM_FRACTION: f32 = 0.05;
 // it never touches the shell, or it crosses the shell entirely outside the
 // latitude wedge (e.g. toward the poles).
 fn bandDensityMask(uniforms: Uniforms, ndc: vec2<f32>, fragCoordXY: vec2<f32>) -> f32 {
-  let rayDir = normalize(
-    uniforms.rayAxis
+  // A 'let', not inline: Firefox's Metal backend keeps this sum of packed vec3s
+  // packed, and 'normalize' rejects it (RENDERER.md, "packed vec3 on Metal").
+  let ray = uniforms.rayAxis
     + ndc.x * uniforms.tanHalfX * uniforms.camRight
-    + ndc.y * uniforms.tanHalfY * uniforms.camUp,
-  );
+    + ndc.y * uniforms.tanHalfY * uniforms.camUp;
+  let rayDir = normalize(ray);
 
   let outerHits = raySphere(uniforms.cameraPosMpc, rayDir, vec3<f32>(0.0), uniforms.outerRadiusMpc);
   if (outerHits.y < 0.0) {

@@ -226,7 +226,9 @@ fn sampleShellSegment(dir: vec3<f32>, tDepth: f32, hasDepth: bool) -> ShellSampl
 fn sampleShell(in: FsIn) -> ShellSample {
   // Renormalize: the proxy is a scaled sphere, and an un-normalized dir breaks every
   // dot product in 'sampleShellSegment'.
-  let dir = normalize(in.localPos - uniforms.camPosLocal);
+  // 'localPos' unpacked first for Firefox's Metal backend (RENDERER.md, "packed vec3 on Metal").
+  let fromCam = in.localPos - uniforms.camPosLocal;
+  let dir = normalize(fromCam);
 
   // The depth texture need not match the viewport (the placeholder is 1x1): rescale
   // the texel, keep the fragment's uv. Reconstruction runs in the SAMPLED row's km

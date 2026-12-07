@@ -120,7 +120,9 @@ fn aerialSample(in: FullscreenOut) -> AerialSample {
   if (shellWeight > 0.0) {
     let shell = sampleShellSegment(dir, tEnd, true);
     transmit = mix(transmit, shell.transmit, shellWeight);
-    emission = mix(emission, shell.emission, shellWeight);
+    // Unpacked for 'mix' on Firefox's Metal backend (RENDERER.md, "packed vec3 on Metal").
+    let shellEmission = shell.emission;
+    emission = mix(emission, shellEmission, shellWeight);
   }
 
   // Alpha passes through untouched (multiply by 1, add 0): opaque ground must
