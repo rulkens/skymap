@@ -5,4 +5,6 @@ export type FieldHeaderFrameLanes = {
   readonly analyticExposure: number;
   readonly dustSlices: FieldDustSlices;
   readonly starGrainFeatureScale: number;
+  /** `youngDiscFade` at this view's eye; multiplies the young tier's exposure alone. */
+  readonly youngDiscFade: number;
 };

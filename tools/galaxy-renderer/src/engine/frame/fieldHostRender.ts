@@ -22,6 +22,8 @@ export function fieldHostRender(
     starGrainFeatureScaleFar: render.starGrainFeatureScaleFar,
     orientationSigmaDerivTexels: render.orientationSigmaDerivTexels,
     orientationSigmaIntegTexels: render.orientationSigmaIntegTexels,
+    youngDiscFadeGone: render.youngDiscFadeGone,
+    youngDiscFadeFull: render.youngDiscFadeFull,
     debugViews: views.debugViews,
     galaxyWeight: views.galaxyWeight,
     ismMapChannels: {

@@ -38,7 +38,8 @@ function stateStub(enabled: boolean, starCount: number, renderer: MilkyWayRender
 }
 
 const snapshotStub = {} as ReadyFrameContext;
-const viewsStub = [{} as FrameView];
+// The world origin is the Sun.
+const viewsStub = [{ drawCamPos: [0, 0, 0] } as unknown as FrameView];
 
 describe('milkyWay frame planner', () => {
   it('reconciles even while the Milky Way is disabled', () => {
@@ -63,5 +64,14 @@ describe('milkyWay frame planner', () => {
     );
     expect(planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v1')).value).toBeNull();
     expect(host.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('plans with the eye in the galaxy frame: the Sun sits in the disc plane', () => {
+    const { runtime, host } = makeRuntime();
+    milkyWayPlanner(runtime).plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2'));
+    const [eye] = vi.mocked(host.plan).mock.calls[0]!;
+    // 8.178 kpc of the disc's 17.5, in model units of a 10.5 outer radius.
+    expect(Math.hypot(eye[0], eye[2])).toBeCloseTo(4.907, 2);
+    expect(Math.abs(eye[1])).toBeLessThan(0.05);
   });
 });

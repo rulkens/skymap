@@ -1,8 +1,9 @@
 /**
  * deriveFieldFrameLanes — the per-frame header lanes one camera and the
  * field's render tuning determine: the exposure against its gauge, the dust
- * slice edges and the star-grain scale blend. Both are measured from the
- * galaxy's centre (`|camera.eye|`, galaxy frame), never an orbit target.
+ * slice edges, the star-grain scale blend and the young tier's disc fade. All
+ * are measured from the galaxy (`camera.eye`, galaxy frame), never an orbit
+ * target.
  */
 import type { FieldHeaderFrameLanes } from '../../header/@types/FieldHeaderFrameLanes';
 import type { FieldHostTuning } from '../@types/FieldHostTuning';
@@ -12,6 +13,7 @@ import { FIELD_EXPOSURE_GAUGE } from '../data/fieldExposureGauge';
 import { dustSliceEdges } from '../../dust/utils/dustSliceEdges';
 import { lerp } from '../../../../../../packages/shared/src/utils/math/lerp';
 import { smoothstep } from '../../../../../utils/math/smoothstep';
+import { youngDiscFade } from './youngDiscFade';
 
 // Disc radii: below NEAR the near grain calibration alone applies, beyond FAR
 // the far one. Eyeballed, tunable alongside `starGrainFeatureScaleNear`/`Far`.
@@ -24,9 +26,14 @@ export function deriveFieldFrameLanes(input: {
   readonly exposure: number;
   /** The dust's reach R, cached by the dust rebuild; only the slice edges are view-dependent. */
   readonly dustReachR: number;
+  /** The primary galaxy's `GalaxyDescription.outerRadius`. */
+  readonly outerRadius: number;
   readonly render: Pick<
     FieldHostTuning['render'],
-    'starGrainFeatureScaleNear' | 'starGrainFeatureScaleFar'
+    | 'starGrainFeatureScaleNear'
+    | 'starGrainFeatureScaleFar'
+    | 'youngDiscFadeGone'
+    | 'youngDiscFadeFull'
   >;
 }): FieldHeaderFrameLanes {
   const { camera, render } = input;
@@ -46,5 +53,9 @@ export function deriveFieldFrameLanes(input: {
       render.starGrainFeatureScaleFar,
       grainT,
     ),
+    youngDiscFade: youngDiscFade(camera.eye, input.outerRadius, {
+      gone: render.youngDiscFadeGone,
+      full: render.youngDiscFadeFull,
+    }),
   };
 }

@@ -194,9 +194,16 @@ youngDiscFade(eye: Vec3, outerRadius: number, band: { gone: number; full: number
   cost nothing. The fade depends on the eye position only, so one plan still serves every view of
   a frame.
 
-- [ ] Test `youngDiscFade is 0 in the band, 1 beyond it, and 1 beside the disc in its plane`.
-- [ ] Test `planFieldFrame omits young at fade 0`.
-- [ ] Perf gate before and after (expect the young column to vanish at in-disc, core and both
+As landed (built on side branch `mw-perf-young-fade`, cherry-picked here after task 3):
+`GalaxyFieldHost.plan` takes the eye, the app's planner passing the anchor view's in the galaxy
+frame; the header's fade is one more lane of `deriveFieldFrameLanes`, per view. A band dragged
+inside out (`full` under `gone`) is a hard step at `gone`. The slider pair sits in the workbench's
+YOUNG STARS group. The core pose is only just inside the band (0.056 of the outer radius against
+0.06).
+
+- [x] Test `youngDiscFade is 0 in the band, 1 beyond it, and 1 beside the disc in its plane`.
+- [x] Test `planFieldFrame omits young at fade 0`.
+- [x] Perf gate before and after (expect the young column to vanish at in-disc, core and both
       Sun poses, and no change at overview, edge-on and close). Commit.
 
 ### Task 3 (lever C1): tight oriented quads — `review: yes`
@@ -312,6 +319,9 @@ distance changes shape.
 | before task 3 | 4.18  | 4.70    | 6.41  | 10.69   | 10.07 | 14.05      | 6.48           |
 | after task 3 | 3.78   | 3.54    | 5.24  | 7.01    | 6.24  | 9.49       | 5.34           |
 
+| before task 2b (on task 1) | 4.44 | 5.14 | 6.15 | 11.57 | 10.41 | 14.88 | 6.49 |
+| after task 2b (on task 1) | 4.44 | 5.14 | 6.17 | 8.28 | 6.93 | 9.56 | 3.57 |
+
 After task 1 is the per-pose median of five runs: another GPU client put one drift warning,
 at a different pose, in each; the first totals agree within 0.1 ms except where it struck.
 
@@ -327,6 +337,12 @@ run per pose on the same night. The anatomy run predicted savings of 0.40, 2.16,
 4.14 and 0.75 ms; measured 0.40, 1.16, 1.17, 3.68, 3.83, 4.56 and 1.14. With the ISM generator
 off the canvas matches the baseline to 1/255 at the seven poses and at three more (eye inside an
 arm, grazing the disc plane, skimming low over the disc).
+
+Task 2b was measured on its side branch, on task 1's code without tasks 2 and 3: per-pose median
+of three runs, before and after interleaved on two servers. Its young column went from 3.06,
+3.01, 4.59 and 1.42 ms to 0 at in-disc, core, sun-centre and sun-anticentre, where the frame has
+no `hii:young` pass; it stayed at 2.4, 0.9 and 2.7 ms at overview, edge-on and close. The stacked
+figure is task 4's before row.
 
 Owner sign-off: task 1, all seven poses, 2026-12-07.
 

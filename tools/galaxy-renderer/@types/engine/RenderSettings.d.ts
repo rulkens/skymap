@@ -137,6 +137,14 @@ export type RenderSettings = {
    * calibrates this live, so it is not baked to a nonzero value here.
    */
   readonly hiiQuadCap: number;
+  /**
+   * The young-stars tier is not drawn while the eye is within this distance of
+   * the disc, a fraction of the galaxy's outer radius (`youngDiscFade`): the
+   * app shows its own stars there. Fades in up to `youngDiscFadeFull`.
+   */
+  readonly youngDiscFadeGone: number;
+  /** Eye distance from the disc, same unit, from which the young tier is at full exposure. */
+  readonly youngDiscFadeFull: number;
 
   /** SPIKE, tool-only: draw the sprite star field. Off isolates the analytic field. */
   readonly spriteField: boolean;

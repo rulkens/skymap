@@ -22,8 +22,10 @@ import type { GalaxyHiiShellsTuning } from '../../../../../src/layers/milkyWay/f
 import type { GalaxyHiiTuning } from '../../../../../src/layers/milkyWay/field/starFormation/@types/GalaxyHiiTuning';
 import type { GalaxyStarFormationParams } from '../../../../../src/layers/milkyWay/field/starFormation/@types/GalaxyStarFormationParams';
 import type { GalaxyYoungStarsTuning } from '../../../../../src/layers/milkyWay/field/starFormation/@types/GalaxyYoungStarsTuning';
+import type { RenderSettings } from '../../../@types/engine/RenderSettings';
 import { useAppDispatch, useAppSelector } from '../../state/hooks';
 import { fieldTuningPatched } from '../../state/slices/fieldTuningSlice';
+import { renderPatched } from '../../state/slices/renderSlice';
 import { sectionToggled } from '../../state/slices/uiSlice';
 import CollapsibleSection from '../../../../../src/components/common/CollapsibleSection/CollapsibleSection';
 import ParamSlider from '../../../../../packages/shared/src/components/common/ParamSlider/ParamSlider';
@@ -52,6 +54,10 @@ type HiiSliderSpec =
   | (SliderFields & {
       readonly bag: 'starFormation';
       readonly key: keyof GalaxyStarFormationParams;
+    })
+  | (SliderFields & {
+      readonly bag: 'render';
+      readonly key: 'youngDiscFadeGone' | 'youngDiscFadeFull';
     });
 
 const HII_BAG_PATH_PREFIX: Record<HiiSliderSpec['bag'], string> = {
@@ -60,6 +66,7 @@ const HII_BAG_PATH_PREFIX: Record<HiiSliderSpec['bag'], string> = {
   dig: 'fieldTuning.hii.dig',
   youngStars: 'fieldTuning.hii.youngStars',
   starFormation: 'fieldTuning.starFormation',
+  render: 'render',
 };
 
 // Tier-global: shared by SHELLS, DIG and YOUNG STARS alike, so these render
@@ -314,12 +321,36 @@ const HII_YOUNG_STARS_SLIDERS: readonly HiiSliderSpec[] = [
     format: (v) => v.toFixed(2),
     info: "This tier's own share of the HII tier's shared texture breakup — independent of the shell tier's own Texture knob above.",
   },
+  // `render`, not `fieldTuning`: the band depends on the view, not the galaxy.
+  {
+    bag: 'render',
+    key: 'youngDiscFadeGone',
+    label: 'Disc fade gone',
+    min: 0,
+    max: 0.5,
+    step: 0.01,
+    format: (v) => v.toFixed(2),
+    info: 'Distance from the eye to the disc, as a fraction of the outer radius, within which this tier is not drawn: the app shows its own stars there. Both sliders at 0 draw it everywhere.',
+  },
+  {
+    bag: 'render',
+    key: 'youngDiscFadeFull',
+    label: 'Disc fade full',
+    min: 0,
+    max: 0.5,
+    step: 0.01,
+    format: (v) => v.toFixed(2),
+    info: "Distance from the eye to the disc, same unit, from which this tier is at full brightness. Below 'Disc fade gone' the tier switches on at that distance with no fade.",
+  },
 ];
 
 function HiiSection(): ReactNode {
   const dispatch = useAppDispatch();
   const hii = useAppSelector((state) => state.fieldTuning.hii);
   const starFormation = useAppSelector((state) => state.fieldTuning.starFormation);
+  const youngDiscFadeGone = useAppSelector((state) => state.render.youngDiscFadeGone);
+  const youngDiscFadeFull = useAppSelector((state) => state.render.youngDiscFadeFull);
+  const youngDiscFadeBand = { youngDiscFadeGone, youngDiscFadeFull };
   const open = useAppSelector((state) => state.ui.openSections.hii);
   const shellsOpen = useAppSelector((state) => state.ui.openSections.hiiShells);
   const digOpen = useAppSelector((state) => state.ui.openSections.hiiDig);
@@ -375,6 +406,11 @@ function HiiSection(): ReactNode {
         return {
           value: starFormation[spec.key],
           patch: (v) => patchStarFormation({ [spec.key]: v } as Partial<GalaxyStarFormationParams>),
+        };
+      case 'render':
+        return {
+          value: youngDiscFadeBand[spec.key],
+          patch: (v) => dispatch(renderPatched({ [spec.key]: v } as Partial<RenderSettings>)),
         };
     }
   };
@@ -437,7 +473,10 @@ function HiiSection(): ReactNode {
         onToggle={() => dispatch(sectionToggled('hiiYoungStars'))}
         headerToggle={hii.youngStars.enabled}
         onHeaderToggleChange={(value) => patchYoungStars({ enabled: value })}
-        copyPayload={{ fieldTuning: { hii: { youngStars: hii.youngStars } } }}
+        copyPayload={{
+          fieldTuning: { hii: { youngStars: hii.youngStars } },
+          render: youngDiscFadeBand,
+        }}
         variant="nested"
       >
         <div className={styles.root}>{HII_YOUNG_STARS_SLIDERS.map(renderHiiSlider)}</div>

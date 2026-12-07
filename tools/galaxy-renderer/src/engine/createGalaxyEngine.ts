@@ -471,7 +471,7 @@ export async function createGalaxyEngine(
     const hostTuning = fieldHostTuning(frameView);
     if (hostTuning) host.setTuning(hostTuning);
     host.ensureFresh();
-    const plan = host.plan();
+    const plan = host.plan(frameView.camera.eye);
     // Untuned, the host plans and encodes nothing on its own; this gate is for
     // the tool's dust view and overlays below, which the plan does not cover.
     const fieldLive = render.analyticField && hostTuning !== null;
