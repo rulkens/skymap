@@ -111,7 +111,8 @@ Touched:
 
 ```ts
 type FieldCacheTier = 'dustMap' | 'field' | 'dig'; // FIELD_CACHE_TIERS, in build order
-type FieldCacheStep = { readonly face: CubeFace; readonly tier: FieldCacheTier };
+type FieldCacheSpan = { readonly from: number; readonly to: number }; // fractions of a tier's instance list (Task 4b)
+type FieldCacheStep = { readonly face: CubeFace; readonly tier: FieldCacheTier; readonly span: FieldCacheSpan };
 type FieldCacheKey = {
   readonly eye: Vec3;
   readonly faceSizes: Readonly<Record<FieldCacheTier, number>>;
@@ -133,7 +134,12 @@ type FieldCacheAdvance = {
 
 cubeFaceView(face: CubeFace, eye: Vec3): FieldView; // 90° square, WebGPU cube convention
 fieldCacheFaceSize(targetHeightPx: number, views: readonly FieldView[]): number | null; // null over the cap
-fieldCacheSteps(encodes: readonly FieldTargetId[], views: readonly FieldView[]): readonly FieldCacheStep[];
+fieldCacheSteps(
+  encodes: readonly FieldTargetId[],
+  views: readonly FieldView[],
+  spanEnds: Readonly<Record<FieldCacheTier, readonly number[]>>, // FIELD_CACHE_SPAN_ENDS
+): readonly FieldCacheStep[];
+fieldSpanRange(range: FieldInstanceRange, span: FieldCacheSpan): FieldInstanceRange; // { first, count }
 stepFieldCacheState(
   state: FieldCacheState,
   input: { readonly wanted: FieldCacheKey | null; readonly steps: readonly FieldCacheStep[]; readonly tolerance: number },
@@ -152,10 +158,12 @@ type FieldPlanInput = {
 };
 // GalaxyFieldHost: plan(input: FieldPlanInput): FieldFramePlan  (once per frame; may submit one face step)
 // GalaxyFieldRenderer: writeHeaderKey(targets, frame, out: Float32Array): void;  readonly contentRevision: number
+// GalaxyFieldRenderer: encode(encoder, plan, targets, frame, span?: FieldCacheSpan)  (Task 4b)
 // StageGraph: run(phase, ctx): number
 ```
 
 - `fieldCacheSteps` is face-major: per face dustMap, field, dig. The scratch transmit holds the face under construction, so no other face's dust step may come between. Faces order by the largest `dot(faceForward, view.fwd)`. Tiers absent from `encodes` (no `hii:dig` segment) are skipped.
+- Task 4b: a face-tier is several steps, one per span of the tier's instance list, in list order. The span at 0 clears the face, later ones load it, and the dust transmit runs with the span that ends at 1. The blend is additive, so the face is what one pass leaves.
 - Face targets: `dustMap` is the tau cube's face layer, `dustTransmit` the scratch three-layer array, `field` and `dig` their cubes' face layers. `shells` and `young` alias the dig face; no face plan encodes them.
 - The scratch array exists only while building.
 - Resample uniforms, 80 bytes, one buffer per tier, written per view (same per-view-submit rule as the headers):
@@ -223,6 +231,18 @@ eyeFixedPose(eye: Vec3, az: number, el: number, dist: number): ViewPose; // targ
 - `--diff` runs the acceptance test below.
 - [x] Test `eyeFixedPose leaves orbitEye at the eye for any az and el`.
 - [x] Fill a results table (direct / hit / look / build mean / build worst / submits). A worst build frame above direct + 10 ms is a finding: stop for a ruling on vertical scissor strips.
+
+### Task 4b: no build frame is a hitch
+
+**Files:** `cache/@types/FieldCacheSpan.d.ts`, `FieldInstanceRange.d.ts`, `FieldCacheStep.d.ts`, `cache/data/fieldCacheSpanEnds.ts`, `cache/utils/fieldCacheSteps.ts`, `fieldSpanRange.ts` (+ tests), `render/encodeDustMapPass.ts`, `encodeSplatPass.ts`, `createGalaxyFieldRenderer.ts`, `GalaxyFieldRenderer.d.ts`, the host, the driver
+
+Ruling (owner away, coordinator): split the build steps so that no build frame costs more than direct + 4 ms, within about 1.5 s after the stop.
+
+- [x] Test `fieldCacheSteps covers a face-tier's instance list once, in list order`, face-major as before.
+- [x] Test `fieldSpanRange tiles N instances with no gap and no overlap` for counts no span count divides.
+- [x] `FIELD_CACHE_SPAN_ENDS` from the measurement; a constant, no knob.
+- [x] Driver: a rebuild after a move, five times; a step's cost is its median; frames from stop to ready; the raw worst frame beside the same statistic over direct frames.
+- [x] Results below; acceptance diff re-run at the nine poses.
 
 ### Task 5: the app
 
@@ -326,3 +346,57 @@ Deviations from the plan as written:
 - `--diff` needs `--out <dir>`; `--tolerance <units>` sets the eye tolerance for the driver.
 - The probe's dust renorm check compares direct frames on both sides.
 - Perf Task 2b was not committed when this was built. It changes `host.plan` and `planFieldFrame` too (an eye and a young fade): merge by hand.
+
+## Results, Task 4b: the build split into 78 steps
+
+Same driver and canvas. A build frame is timed alone with its own readback; its cost is the frame minus the median of that rebuild's eight settle frames, which are direct frames. Each pose rebuilds five times after a nudge of the eye (cubes kept, as after any move) and a step's cost is its median over the five. Median of three driver runs per pose, each run through the GPU lock.
+
+| pose | direct | build mean | build worst | worst step over direct | worst single frame, build / direct | steps | frames, stop to ready |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| overview | 4.29 | 4.10 | 4.89 | +0.7 | 5.57 / 5.39 | 78 | 86 |
+| edge-on | 5.16 | 5.29 | 5.96 | +0.8 | 6.83 / 6.66 | 78 | 86 |
+| close | 6.18 | 6.39 | 7.29 | +1.1 | 8.59 / 8.70 | 78 | 86 |
+| in-disc | 11.54 | 11.51 | 12.91 | +1.3 | 14.93 / 15.41 | 78 | 86 |
+| core | 13.51 | 13.98 | 15.91 | +2.3 | 17.41 / 17.58 | 78 | 86 |
+| sun-centre | 15.05 | 14.71 | 17.84 | +2.8 | 18.25 / 19.26 | 78 | 86 |
+| sun-anticentre | 9.12 | 9.88 | 10.75 | +1.8 | 12.72 / 12.72 | 78 | 86 |
+
+- **Target met.** The costliest step adds 0.7-2.8 ms to a frame, under direct + 4 ms at all seven poses, and the three runs agree within 0.9 ms per pose (core 2.4 / 2.3 / 2.3, sun-centre 2.9 / 2.8 / 2.7). Before the split the costliest step added 7.6-12.4 ms at in-disc, core and sun-centre (same statistic). 86 frames from the stop to the first served frame: 1.43 s at 60 fps, 8 of them settle.
+- **Mean build frame** is a direct frame within the noise (-0.4 to +0.8 ms): the build's GPU work (60-85 ms at core and sun-centre) is spread over 78 frames.
+- **The worst single frame of one rebuild is machine noise.** It sits 1.3-3.9 ms over direct, and the worst of as many plain direct frames sits 1.1-4.2 ms over: the two columns agree at every pose. This is why a step's cost is a median over five rebuilds.
+- **The split is by instance span, not by scissor strip.** A strip re-runs the whole pass under a scissor, and what the scissor does not skip grows with what the face holds: at core 6 and 8 column strips of the field both cost 3.3-4.9 ms each, and 16 strips took a build's GPU time from about 70 to about 156 ms. A span draws a share of the tier's instance list onto what the face already holds: about 0.1-0.3 ms a step on top of the pass's own work (70 to 81-101 ms for 126 and 90 extra steps).
+- **A span cannot seam.** The blend is additive and the order is the list's, so the cube is what one pass leaves: a served frame from the 78-step build is byte for byte the one from the 18-step build (1800 px grab, 0 differing bytes at overview, core, sun-centre and seam-corner, one page session).
+- **Cost along the list is uneven for the field only.** Its first eighth costs 2.0-3.0 ms on every face at core, the other eighths mostly 1-2 ms. Nine uniform spans leave 3.0 ms at core; cutting the first eighth in two leaves 2.1 ms for the same 78 steps. Dust is even in thirds (up to 1.9 ms at core; two halves reach 3.3 ms). The DIG pass is one step: whole it costs under 1 ms at core and up to 2.9 ms at sun-centre.
+- **The first build after the cache turns on, or after a resize, allocates the cubes.** That adds about 2 ms to its first dust step (3.2 ms at core, 3.7 ms at sun-centre) and to the first face's DIG step (2.2 and 3.5 ms): still under 4 ms, once.
+
+Trade-off with uniform spans and fresh cubes, costliest step in ms over direct at core / in-disc / sun-centre (median of seven builds, one run each):
+
+| spans per face (dust, field, DIG) | steps | frames to ready | costliest step |
+| --- | --- | --- | --- |
+| 1, 1, 1 | 18 | 26 | 12.1 / 7.6 / 12.4 |
+| 2, 4, 2 | 48 | 56 | 5.1 / 4.5 / 5.7 |
+| 3, 5, 3 | 66 | 74 | 4.5 / 4.1 / 4.9 |
+| 3, 7, 3 | 78 | 86 | 4.0 / 3.5 / 4.0 |
+| 4, 8, 4 | 96 | 104 | 3.7 / 3.7 / 4.8 |
+| 5, 10, 5 | 120 | 128 | 3.1 / 4.0 / 3.5 |
+
+Past about 80 steps the costliest step is the field's first span and the allocation, which more uniform spans do not shrink: hence the uneven field split.
+
+Acceptance diff re-run with the split build, cache off against on in one page session:
+
+| pose | mean /255 | p99.9 /255 | max /255 | pass |
+| --- | --- | --- | --- | --- |
+| overview | 0.041 | 2 | 9 | yes |
+| edge-on | 0.031 | 3 | 9 | yes |
+| close | 0.080 | 2 | 10 | yes |
+| in-disc | 0.043 | 1 | 3 | yes |
+| core | 0.050 | 1 | 1 | yes |
+| sun-centre | 0.052 | 1 | 2 | yes |
+| sun-anticentre | 0.034 | 1 | 1 | yes |
+| seam-edge | 0.050 | 1 | 2 | yes |
+| seam-corner | 0.044 | 1 | 1 | yes |
+
+The same numbers as the 18-step build to the third decimal; no line or block in the ×16 images.
+
+Driver changes: `--pose` takes a comma list; the build is a rebuild after a nudge, five times, with the settle frames as its direct reference; the row gains `buildWorstRaw`, `directWorstRaw` and `buildReadyFrames`. `direct` read 2-3 ms higher at core and sun-anticentre than in the Task 4 table: the machine, not the code.
+

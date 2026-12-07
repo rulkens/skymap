@@ -241,7 +241,7 @@ The spike's draw shaders came over as a local `star.wesl` / `dust.wesl` pair
 and have since been deleted, superseded by the runtime's `milkyWay/sprites/`
 shaders that grew out of them.
 
-**Field perf driver.** `npm run galaxy-renderer:perf -- --url http://localhost:5400 [--pose <name>] [--json]`
+**Field perf driver.** `npm run galaxy-renderer:perf -- --url http://localhost:5400 [--pose <name>[,<name>]] [--json]`
 prints wall-clock ms per frame at seven poses (total, the drop per tier knocked to divisor
 64, field off), measuring "all" first and last and warning on drift over 0.3 ms. Poses are
 deep links, `?view=az,el,dist[,tx,ty,tz]` (auto-rotate off):
@@ -251,12 +251,15 @@ deep links, `?view=az,el,dist[,tx,ty,tz]` (auto-rotate off):
 
 **Direction cache.** While the eye holds still the dust map, the smooth field and the DIG
 are read from cube maps built once at that eye (`src/layers/milkyWay/field/cache/`). The
-HUD badge shows the phase (direct, settling, building n/18, ready). PERFORMANCE has the
+HUD badge shows the phase (direct, settling, building n/78, ready): one build step a frame,
+each a span of one tier's instances into one cube face (`FIELD_CACHE_SPAN_ENDS`). PERFORMANCE has the
 toggle and the eye tolerance; "Look around" (top bar) pins the eye so a drag turns the head.
 The driver pins the cache off, and measures it on request:
 
 - `--mode cache`: per pose, direct, a served frame at rest (hit) and while turning (look),
-  the frames that build a face step, submits per frame, and the cubes' size.
+  the frames of a rebuild after a move (mean, the costliest step as its median over five
+  rebuilds, the raw worst frame beside the same over direct frames, frames from the stop to
+  ready), submits per frame, and the cubes' size.
 - `--diff --out <dir>`: cache off against on in one page session, at the seven poses plus
   a cube edge and a cube corner seen from the Sun. Writes `<pose>-off.png`, `-on.png` and
   the difference times 16; passes at mean ≤ 0.5/255 and 99.9th percentile ≤ 3/255.

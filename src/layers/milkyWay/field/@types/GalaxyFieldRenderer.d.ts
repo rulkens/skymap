@@ -1,4 +1,5 @@
 import type { DustHeaderLanes } from '../dust/@types/DustHeaderLanes';
+import type { FieldCacheSpan } from '../cache/@types/FieldCacheSpan';
 import type { FieldFramePlan } from './FieldFramePlan';
 import type { FieldSliceCounts } from './FieldSliceCounts';
 import type { GalaxyFieldMixtureResult } from '../mixture/@types/GalaxyFieldMixtureResult';
@@ -32,12 +33,16 @@ export type GalaxyFieldRenderer = {
    * `targets.dustView` is present and its weight is above 0). A `plan.fromCache`
    * id keeps what the host put in its target; under `dustMap` the transmit
    * and dust-view passes still run. Where the passes sit is the host's call.
+   * With `span`, each pass draws only that share of its instances, onto what
+   * its target holds unless the span starts the list, and the transmit runs
+   * with the span that ends it: one step of a direction-cache build.
    */
   encode(
     encoder: GPUCommandEncoder,
     plan: FieldFramePlan,
     targets: GalaxyFieldRenderTargets,
     frame: GalaxyFieldFrame,
+    span?: FieldCacheSpan,
   ): void;
   /**
    * The field header then the dig header `encode` would write for `frame`,

@@ -2,9 +2,11 @@
  * measureFieldCache — the direction cache's costs at one pose, by the driver's
  * own method (a frame is 41 steps plus a readback, minus one step plus a
  * readback, over 40). Build frames are timed one at a time instead, each with
- * its own readback: `sample()` draws a frame, so its time minus a direct
- * frame's `sample()` is what the face step added. The page's own rAF loop is
- * parked for that part, or its frames would build steps between the timed ones.
+ * its own readback: `sample()` draws a frame, so its time minus that of the
+ * settle frames before it is what the build step added. The page's own rAF
+ * loop is parked for that part, or its frames would build steps between the
+ * timed ones. One frame's time jumps by milliseconds on a busy machine, so the
+ * cube is rebuilt five times and a step's cost is its median over those.
  */
 import type { Page } from '@playwright/test';
 
@@ -16,9 +18,12 @@ import { orbitEye } from '../src/engine/camera/orbitEye';
 /** Head turn per frame in `look`, and orbit per frame in `moving` (rad). */
 const TURN_PER_FRAME = 0.01;
 const LOOK_FRAMES = 600;
+const BUILDS = 5;
+/** Of the orbit distance: far past any eye tolerance, far too small to change a frame's cost. */
+const NUDGE = 1e-3;
 
 /** Page code as a string: tsx injects `__name` into serialised functions, which the page lacks. */
-const CACHE_BODY = `async ({ pose, lookPoses, base, turn }) => {
+const CACHE_BODY = `async ({ pose, lookPoses, base, turn, builds, nudge }) => {
   const e = window.__probeEngine;
   const counts = window.__gpuCounts;
   const submits = () => counts.submit ?? 0;
@@ -83,28 +88,46 @@ const CACHE_BODY = `async ({ pose, lookPoses, base, turn }) => {
   window.requestAnimationFrame = (tick) => { parked = tick; return 0; };
   await new Promise((resolve) => setTimeout(resolve, 100));
   e.setView(pose, true);
+  const timedSample = async () => {
+    const t0 = performance.now();
+    await e.sample();
+    return performance.now() - t0;
+  };
+  const buildRuns = [];
+  for (let b = 0; b < builds; b++) {
+    // A stop somewhere else: the cubes go stale and are rebuilt in place, as after any move.
+    e.setView({ ...pose, dist: pose.dist * (1 + nudge * (1 + (b % 2))) }, true);
+    before = submits();
+    const settleMs = [];
+    const stepMs = [];
+    let built = 0;
+    let frames = 0;
+    do {
+      if (++frames > 900) throw new Error('cache never ready: ' + JSON.stringify(status()));
+      const ms = await timedSample();
+      if (status().built > built) stepMs.push(ms);
+      else settleMs.push(ms);
+      built = status().built;
+    } while (status().phase !== 'ready');
+    if (stepMs.length === 0) throw new Error('the nudge is inside the eye tolerance: nothing was rebuilt');
+    const settle = median(settleMs);
+    // Each sample() is one frame submit and one readback submit; the rest are build steps.
+    buildRuns.push({
+      stepMs: stepMs.map((ms) => ms - settle),
+      frames,
+      stepSubmits: submits() - before - 2 * frames,
+    });
+  }
+  const stepMedians = buildRuns[0].stepMs.map((_ms, i) => median(buildRuns.map((run) => run.stepMs[i])));
+  // The same raw statistic over direct frames: what the machine alone does to a worst frame.
   e.setRender({ fieldCache: false });
-  e.step();
-  const directSamples = [];
-  for (let i = 0; i < 9; i++) {
-    const t0 = performance.now();
-    await e.sample();
-    directSamples.push(performance.now() - t0);
+  await e.sample();
+  const directSpikes = [];
+  for (let b = 0; b < builds; b++) {
+    const ms = [];
+    for (let i = 0; i < buildRuns[0].frames; i++) ms.push(await timedSample());
+    directSpikes.push(Math.max(...ms) - median(ms));
   }
-  e.setRender({ fieldCache: true });
-  const FRAMES = 40;
-  before = submits();
-  const buildSamples = [];
-  let built = 0;
-  for (let i = 0; i < FRAMES; i++) {
-    const t0 = performance.now();
-    await e.sample();
-    const ms = performance.now() - t0;
-    if (status().built > built) buildSamples.push(ms);
-    built = status().built;
-  }
-  // Each sample() is one frame submit and one readback submit; the rest are face steps.
-  const faceSubmits = submits() - before - 2 * FRAMES;
   window.requestAnimationFrame = realRaf;
   if (parked) realRaf(parked);
 
@@ -113,7 +136,14 @@ const CACHE_BODY = `async ({ pose, lookPoses, base, turn }) => {
   const directLast = await frameMs(still);
   return {
     direct, directLast, movingOff, movingOn, movingBuilt, hit, look: lookMs, lookStayedReady,
-    directSample: median(directSamples), buildSamples, faceSubmits, submitsHit, cacheBytes,
+    stepMean: stepMedians.reduce((a, b) => a + b, 0) / stepMedians.length,
+    stepWorst: Math.max(...stepMedians),
+    stepWorstRaw: median(buildRuns.map((run) => Math.max(...run.stepMs))),
+    directSpike: median(directSpikes),
+    buildSteps: stepMedians.length,
+    buildReadyFrames: buildRuns[0].frames,
+    stepSubmits: buildRuns[0].stepSubmits,
+    submitsHit, cacheBytes,
   };
 }`;
 
@@ -129,22 +159,26 @@ export async function measureFieldCache(
   const lookPoses = Array.from({ length: LOOK_FRAMES }, (_unused, i) =>
     eyeFixedPose(eye, pose.az + i * TURN_PER_FRAME, pose.el, pose.dist),
   );
-  const raw: Omit<FieldCachePerfRow, 'pose' | 'buildMean' | 'buildWorst' | 'buildSteps'> & {
-    readonly directSample: number;
-    readonly buildSamples: readonly number[];
-    readonly faceSubmits: number;
+  const raw: Omit<
+    FieldCachePerfRow,
+    'pose' | 'buildMean' | 'buildWorst' | 'buildWorstRaw' | 'directWorstRaw' | 'submitsBuild'
+  > & {
+    readonly stepMean: number;
+    readonly stepWorst: number;
+    readonly stepWorstRaw: number;
+    readonly directSpike: number;
+    readonly stepSubmits: number;
   } = await page.evaluate(
-    `(${CACHE_BODY})(${JSON.stringify({ pose, lookPoses, base, turn: TURN_PER_FRAME })})`,
+    `(${CACHE_BODY})(${JSON.stringify({ pose, lookPoses, base, turn: TURN_PER_FRAME, builds: BUILDS, nudge: NUDGE })})`,
   );
-  const { directSample, buildSamples, faceSubmits, ...row } = raw;
-  const buildFrames = buildSamples.map((ms) => row.direct + ms - directSample);
-  const buildSteps = buildFrames.length;
+  const { stepMean, stepWorst, stepWorstRaw, directSpike, stepSubmits, ...row } = raw;
   return {
     pose: name,
     ...row,
-    buildMean: buildFrames.reduce((sum, ms) => sum + ms, 0) / Math.max(1, buildSteps),
-    buildWorst: Math.max(0, ...buildFrames),
-    buildSteps,
-    submitsBuild: 1 + faceSubmits / Math.max(1, buildSteps),
+    buildMean: row.direct + stepMean,
+    buildWorst: row.direct + stepWorst,
+    buildWorstRaw: row.direct + stepWorstRaw,
+    directWorstRaw: row.direct + directSpike,
+    submitsBuild: 1 + stepSubmits / Math.max(1, row.buildSteps),
   };
 }

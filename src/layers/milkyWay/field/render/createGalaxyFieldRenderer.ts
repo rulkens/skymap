@@ -9,6 +9,8 @@
  * before `createFieldPipelines`) — see the block comments at each step.
  */
 import type { DustHeaderLanes } from '../dust/@types/DustHeaderLanes';
+import type { FieldCacheSpan } from '../cache/@types/FieldCacheSpan';
+import type { FieldInstanceRange } from '../cache/@types/FieldInstanceRange';
 import type { FieldFramePlan } from '../@types/FieldFramePlan';
 import type { FieldSliceCounts } from '../@types/FieldSliceCounts';
 import type { FieldTarget } from '../@types/FieldTarget';
@@ -47,6 +49,7 @@ import { encodeDustPresentPass } from './encodeDustPresentPass';
 import { encodeDustTransmitPass } from './encodeDustTransmitPass';
 import { encodeSplatPass } from './encodeSplatPass';
 import { findHiiSegment } from '../starFormation/utils/findHiiSegment';
+import { fieldSpanRange } from '../cache/utils/fieldSpanRange';
 import { fieldTargetOf } from '../utils/fieldTargetOf';
 import {
   FIELD_COMPONENT_FLOATS,
@@ -360,6 +363,7 @@ export function createGalaxyFieldRenderer(
     plan: FieldFramePlan,
     frameTargets: GalaxyFieldRenderTargets,
     frame: GalaxyFieldFrame,
+    span?: FieldCacheSpan,
   ): void {
     // Pulled, not pushed: the bind groups any pass below binds are the ones
     // built from THIS frame's own resources, so a buffer regrow or a target
@@ -388,28 +392,37 @@ export function createGalaxyFieldRenderer(
     const timestampWrites = frame.timestampWrites ?? ((): undefined => undefined);
     // A target the host's cache resample already filled keeps what it holds.
     const cached: readonly FieldTargetId[] = plan.fromCache;
+    const loadOp: GPULoadOp = span && span.from > 0 ? 'load' : 'clear';
+    const drawn = (range: FieldInstanceRange): FieldInstanceRange =>
+      span ? fieldSpanRange(range, span) : range;
     for (const id of plan.encodes) {
       if (id === 'dustMap') {
         // The primary's dust slice into its own divisor-matched target; an
         // empty clear at zero dust — see `encodeDustMapPass`.
         if (!cached.includes(id)) {
+          const dust = drawn({ first: 0, count: fieldCounts.dust });
           encodeDustMapPass({
             enc: encoder,
             timestampWrites: timestampWrites(id),
             targetView: frameTargets.dustMap.view,
             pipeline: fieldPipelines.dustMapPipe,
             bindGroup: groups.dustMap,
-            instanceCount: fieldCounts.dust,
+            instanceCount: dust.count,
+            firstInstance: dust.first,
+            loadOp,
           });
         }
         // Rides this id rather than one of its own: it has no divisor, timing
-        // slot or composite, and must run whenever the map was rewritten.
-        encodeDustTransmitPass({
-          enc: encoder,
-          layerViews: frameTargets.dustTransmit.layers,
-          pipeline: fieldPipelines.dustTransmitPipe,
-          bindGroup: groups.dustTransmit,
-        });
+        // slot or composite, and must run whenever the map was rewritten. It
+        // reads the whole map, so of a build's spans only the last runs it.
+        if (!span || span.to === 1) {
+          encodeDustTransmitPass({
+            enc: encoder,
+            layerViews: frameTargets.dustTransmit.layers,
+            pipeline: fieldPipelines.dustTransmitPipe,
+            bindGroup: groups.dustTransmit,
+          });
+        }
         // JWST dust-view presentation, into its OWN target, beside the emission
         // splat rather than replacing it: the debug views crossfade
         // independently. Gated on the lane the headers above were packed from.
@@ -428,6 +441,7 @@ export function createGalaxyFieldRenderer(
         // One draw for the WHOLE emission list `upload:field` wrote, central
         // galaxy then every extra. `fieldCounts.emission`, NOT the packed
         // total: the dust slice is drawn by the dust map pass alone.
+        const emission = drawn({ first: 0, count: fieldCounts.emission });
         encodeSplatPass({
           enc: encoder,
           label: 'galaxy:fieldPass',
@@ -435,7 +449,9 @@ export function createGalaxyFieldRenderer(
           targetView: frameTargets.field.view,
           pipeline: fieldPipelines.fieldSplatPipe,
           bindGroup: groups.fieldSplat,
-          instanceCount: fieldCounts.emission,
+          instanceCount: emission.count,
+          firstInstance: emission.first,
+          loadOp,
         });
       } else {
         // An HII target, a tier or the background extras' (which can't split
@@ -443,7 +459,7 @@ export function createGalaxyFieldRenderer(
         // small and bright enough that a coarser shared target collapses it
         // under a texel. The segment only gives the range; a stale plan clears
         // the target with an empty draw rather than leaving it uncleared.
-        const segment = findHiiSegment(hiiSegments, `hii:${id}`);
+        const segment = drawn(findHiiSegment(hiiSegments, `hii:${id}`) ?? { first: 0, count: 0 });
         const extras = id === 'extras';
         encodeSplatPass({
           enc: encoder,
@@ -452,8 +468,9 @@ export function createGalaxyFieldRenderer(
           targetView: fieldTargetOf(frameTargets, id).view,
           pipeline: extras ? fieldPipelines.hiiExtrasPipe : fieldPipelines.hiiTierPipeline(id),
           bindGroup: extras ? groups.hii : groups.tier(id),
-          instanceCount: segment?.count ?? 0,
-          firstInstance: segment?.first ?? 0,
+          instanceCount: segment.count,
+          firstInstance: segment.first,
+          loadOp,
         });
       }
     }

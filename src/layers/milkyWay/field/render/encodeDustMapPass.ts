@@ -16,6 +16,8 @@ export function encodeDustMapPass({
   pipeline,
   bindGroup,
   instanceCount,
+  firstInstance = 0,
+  loadOp = 'clear',
 }: {
   readonly enc: GPUCommandEncoder;
   readonly timestampWrites?: GPURenderPassTimestampWrites;
@@ -25,13 +27,17 @@ export function encodeDustMapPass({
   readonly bindGroup: GPUBindGroup;
   /** The primary's dust component count — zero still clears. */
   readonly instanceCount: number;
+  /** The shader adds its dust offset to `@builtin(instance_index)`, which includes this. */
+  readonly firstInstance?: number;
+  /** `'load'` adds this draw to what the map holds: a later span of a direction-cache build. */
+  readonly loadOp?: GPULoadOp;
 }): void {
-  const pass = beginClearPass(enc, 'galaxy:dustMapPass', targetView, timestampWrites);
+  const pass = beginClearPass(enc, 'galaxy:dustMapPass', targetView, timestampWrites, 0, loadOp);
   // Chrome warns on a zero-instance draw ("instance count of 0 is unusual"), so skip it.
   if (instanceCount > 0) {
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, bindGroup);
-    pass.draw(6, instanceCount);
+    pass.draw(6, instanceCount, 0, firstInstance);
   }
   pass.end();
 }

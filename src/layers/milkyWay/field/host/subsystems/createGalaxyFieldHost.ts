@@ -31,6 +31,7 @@ import { FIELD_HEADER_FLOATS } from '../../header/render/packFieldUniforms';
 import { fieldCacheAnchorEye } from '../../cache/utils/fieldCacheAnchorEye';
 import { fieldCacheFaceSize } from '../../cache/utils/fieldCacheFaceSize';
 import { fieldCacheSteps } from '../../cache/utils/fieldCacheSteps';
+import { FIELD_CACHE_SPAN_ENDS } from '../../cache/data/fieldCacheSpanEnds';
 import { stepFieldCacheState } from '../../cache/utils/stepFieldCacheState';
 import { createGalaxyFieldRenderer } from '../../render/createGalaxyFieldRenderer';
 import { createIsmMapReadbacks } from '../render/createIsmMapReadbacks';
@@ -166,7 +167,9 @@ export function createGalaxyFieldHost(
     const tolerance = (input.direct ? undefined : input.eyeTolerance) ?? FIELD_CACHE_EYE_TOLERANCE;
     const wanted = wantedCacheKey(input, current, tolerance);
     if (cacheState.built === 0) {
-      cacheSteps = input.direct ? [] : fieldCacheSteps(direct.encodes, input.views);
+      cacheSteps = input.direct
+        ? []
+        : fieldCacheSteps(direct.encodes, input.views, FIELD_CACHE_SPAN_ENDS);
     }
     const advance = stepFieldCacheState(cacheState, { wanted, steps: cacheSteps, tolerance });
     cacheState = advance.state;
@@ -174,7 +177,7 @@ export function createGalaxyFieldHost(
     if (key === null) cache.release();
     else if (advance.reallocate) cache.allocate(key.faceSizes);
     if (key !== null && advance.build) {
-      const { face, tier } = advance.build;
+      const { face, tier, span } = advance.build;
       // Its own encoder and submit: the headers are single buffers, and a
       // write applies to every pass of the submit it precedes, so a face
       // recorded into a view's encoder would be drawn with that view's camera.
@@ -184,6 +187,7 @@ export function createGalaxyFieldHost(
         { encodes: [tier], composites: [], fromCache: [] },
         cache.faceTargets(face),
         cacheFrame(current, cubeFaceView(face, key.eye)),
+        span,
       );
       device.queue.submit([encoder.finish()]);
     } else {

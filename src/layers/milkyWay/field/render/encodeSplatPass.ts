@@ -18,6 +18,7 @@ export function encodeSplatPass({
   bindGroup,
   instanceCount,
   firstInstance = 0,
+  loadOp = 'clear',
 }: {
   readonly enc: GPUCommandEncoder;
   readonly label: string;
@@ -30,8 +31,10 @@ export function encodeSplatPass({
   readonly instanceCount: number;
   /** `@builtin(instance_index)` includes this offset (WebGPU's own contract), so a sub-range draw needs no shader change. */
   readonly firstInstance?: number;
+  /** `'load'` adds this draw to what the target holds: a later span of a direction-cache build. */
+  readonly loadOp?: GPULoadOp;
 }): void {
-  const pass = beginClearPass(enc, label, targetView, timestampWrites);
+  const pass = beginClearPass(enc, label, targetView, timestampWrites, 0, loadOp);
   pass.setPipeline(pipeline);
   pass.setBindGroup(0, bindGroup);
   pass.draw(6, instanceCount, 0, firstInstance);

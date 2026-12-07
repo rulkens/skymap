@@ -3,7 +3,7 @@
  * field at fixed poses, and what each tier costs (the drop when its target goes
  * to divisor 64).
  *
- *   npm run galaxy-renderer:perf -- --url http://localhost:5400 [--pose in-disc] [--json]
+ *   npm run galaxy-renderer:perf -- --url http://localhost:5400 [--pose in-disc,core] [--json]
  *     [--mode cache]         the direction cache's costs instead of the tier knock-outs
  *     [--diff --out <dir>]   its acceptance diff, cache off against on (adds two seam poses)
  *     [--tolerance <units>]  the cache's eye tolerance for those two, generator units
@@ -93,7 +93,7 @@ const COUNT_BODY = `async ({ pose, base }) => {
 }`;
 
 const url = argValue(process.argv, '--url') ?? 'http://localhost:5173';
-const only = argValue(process.argv, '--pose');
+const only = argValue(process.argv, '--pose')?.split(',');
 const asJson = process.argv.includes('--json');
 const mode = argValue(process.argv, '--mode') ?? 'tiers';
 if (mode !== 'tiers' && mode !== 'cache') throw new Error(`unknown --mode ${mode}; known: cache`);
@@ -101,7 +101,7 @@ const diff = process.argv.includes('--diff');
 const outDir = argValue(process.argv, '--out');
 if (diff && outDir === undefined) throw new Error('--diff needs --out <dir> for its images');
 const known = diff ? [...FIELD_PERF_POSES, ...FIELD_CACHE_SEAM_POSES] : FIELD_PERF_POSES;
-const poses = known.filter((p) => only === undefined || p.name === only);
+const poses = known.filter((p) => only === undefined || only.includes(p.name));
 if (poses.length === 0) {
   throw new Error(`unknown --pose ${only}; known: ${known.map((p) => p.name).join(', ')}`);
 }
@@ -159,7 +159,9 @@ try {
           look: f(r.look),
           'build mean': f(r.buildMean),
           'build worst': f(r.buildWorst),
+          'worst raw, build / direct': `${f(r.buildWorstRaw)} / ${f(r.directWorstRaw)}`,
           'build steps': r.buildSteps,
+          'frames to ready': r.buildReadyFrames,
           'submits hit/build': `${r.submitsHit} / ${r.submitsBuild}`,
           'cache MB': (r.cacheBytes / 1e6).toFixed(0),
         })),

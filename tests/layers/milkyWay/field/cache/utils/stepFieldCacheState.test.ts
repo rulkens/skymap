@@ -8,11 +8,12 @@ import { stepFieldCacheState } from '../../../../../../src/layers/milkyWay/field
 
 const TOLERANCE = 1e-3;
 const EMPTY: FieldCacheState = { key: null, built: 0, candidate: null, stillFrames: 0 };
+const WHOLE = { from: 0, to: 1 };
 const STEPS: readonly FieldCacheStep[] = [
-  { face: 0, tier: 'dustMap' },
-  { face: 0, tier: 'field' },
-  { face: 1, tier: 'dustMap' },
-  { face: 1, tier: 'field' },
+  { face: 0, tier: 'dustMap', span: WHOLE },
+  { face: 0, tier: 'field', span: { from: 0, to: 0.5 } },
+  { face: 0, tier: 'field', span: { from: 0.5, to: 1 } },
+  { face: 1, tier: 'dustMap', span: WHOLE },
 ];
 
 const keyAt = (x: number, patch: Partial<FieldCacheKey> = {}): FieldCacheKey => ({
