@@ -7,7 +7,8 @@
  *
  * Wall clock, same frame arithmetic as measureFieldPerf. Every config is measured beside
  * its own reference, in alternating order, because a single reference per round drifted
- * by 0.3-0.5 ms against configs measured a minute later.
+ * by 0.3-0.5 ms against configs measured a minute later. `abs:<name>` is that config's
+ * fastest frame: other GPU clients only ever add time, so the minimum is the absolute to trust.
  */
 import { launchChromium } from '../../utils/browser/launchChromium';
 import { argValue } from '../../utils/cli/argValue';
@@ -29,6 +30,7 @@ const PASS_LABELS = {
   shells: 'galaxy:hiiPass:shells',
 } as const;
 const SCENE_PASS = 'galaxy:scenePass';
+const DUST_TRANSMIT_PASS = 'galaxy:dustTransmitPass';
 /** `planFieldFrame`'s composite order: the encode order without the dust map. */
 const COMPOSITE_ORDER = ['field', 'shells', 'young', 'dig'] as const;
 const ALL_64 = {
@@ -93,6 +95,7 @@ const MEASURE_BODY = `async ({ pose, base, configs, rounds }) => {
   await e.sample();
   const refs = [];
   const saved = configs.map(() => []);
+  const fastest = configs.map(() => Infinity);
   for (let r = 0; r < rounds; r++) {
     for (let c = 1; c < configs.length; c++) {
       let ref, got;
@@ -100,6 +103,7 @@ const MEASURE_BODY = `async ({ pose, base, configs, rounds }) => {
       else { got = await measure(configs[c]); ref = await measure(configs[0]); }
       refs.push(ref);
       saved[c].push(ref - got);
+      fastest[c] = Math.min(fastest[c], got);
     }
   }
   window.__skip = {};
@@ -109,6 +113,7 @@ const MEASURE_BODY = `async ({ pose, base, configs, rounds }) => {
     totalMin: refs[0],
     totalMax: refs[refs.length - 1],
     saved: saved.map((s) => (s.length ? median(s) : 0)),
+    fastest,
   };
 }`;
 
@@ -123,8 +128,10 @@ const poses = FIELD_PERF_POSES.filter(
 // --minimal: only the per-pass costs, more rounds, for ablation builds where the controls
 // add nothing. Rounds are even so both measuring orders weigh the same.
 const minimal = process.argv.includes('--minimal');
-const rounds = minimal ? 4 : 2;
-const configs = [
+// --configs a,b: only the named configs (the reference always runs). --rounds n overrides.
+const named = argValue(process.argv, '--configs')?.split(',');
+const rounds = Number(argValue(process.argv, '--rounds') ?? (minimal ? 4 : 2));
+const allConfigs = [
   { name: 'all', skip: [] as string[], patch: {} },
   ...Object.entries(PASS_LABELS)
     .filter(([tier]) => !minimal || tier !== 'shells')
@@ -150,8 +157,27 @@ const configs = [
         { name: 'young@4', skip: [], patch: { youngDivisor: 4 } },
         { name: 'field@12', skip: [], patch: { fieldDivisor: 12 } },
         { name: 'fieldOff', skip: [], patch: { analyticField: false } },
+        { name: 'dust@10', skip: [], patch: { dustDivisor: 10 } },
+        { name: 'shells@2', skip: [], patch: { shellsDivisor: 2 } },
+        { name: 'shells@4', skip: [], patch: { shellsDivisor: 4 } },
+        { name: 'dustTransmit', skip: [DUST_TRANSMIT_PASS], patch: {} },
+        // Every draw of the field's own passes and composites: what is left is clears.
+        {
+          name: 'everyDraw',
+          skip: [
+            ...(Object.values(PASS_LABELS) as string[]),
+            DUST_TRANSMIT_PASS,
+            ...COMPOSITE_ORDER.map((_, i) => `${SCENE_PASS}#${i + 1}`),
+          ],
+          patch: {},
+        },
+        { name: 'cutFloor@0', skip: [], patch: { cutFloor: 0 } },
+        { name: 'cutFloor@1e-3', skip: [], patch: { cutFloor: 1e-3 } },
       ]),
 ];
+const configs = allConfigs.filter(
+  (c, i) => i === 0 || named === undefined || named.includes(c.name),
+);
 
 const browser = await launchChromium();
 try {
@@ -161,15 +187,24 @@ try {
   });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.error('pageerror', e.message));
+  // A shader edit that does not compile leaves a pass silently empty: surface it.
+  page.on('console', (m) => {
+    if (m.type() === 'error') console.error('console error', m.text().slice(0, 300));
+  });
   await page.addInitScript(SKIP_INIT_SCRIPT);
   await page.goto(`${url}/?probeReadback`);
   await page.waitForFunction('window.__probeEngine != null', null, { timeout: 60_000 });
   await page.waitForTimeout(4000);
   for (const { name, pose } of poses) {
-    const res: { total: number; totalMin: number; totalMax: number; saved: number[] } =
-      await page.evaluate(
-        `(${MEASURE_BODY})(${JSON.stringify({ pose, base: BASE, configs, rounds })})`,
-      );
+    const res: {
+      total: number;
+      totalMin: number;
+      totalMax: number;
+      saved: number[];
+      fastest: number[];
+    } = await page.evaluate(
+      `(${MEASURE_BODY})(${JSON.stringify({ pose, base: BASE, configs, rounds })})`,
+    );
     // Every column after the totals is "ms saved by this config" (reference minus config).
     const row: Record<string, number> = {
       total: res.total,
@@ -177,7 +212,10 @@ try {
       totalMax: res.totalMax,
     };
     configs.forEach((c, i) => {
-      if (i > 0) row[c.name] = res.saved[i]!;
+      if (i > 0) {
+        row[c.name] = res.saved[i]!;
+        row[`abs:${c.name}`] = res.fastest[i]!;
+      }
     });
     if (asJson) console.log(JSON.stringify({ tag, pose: name, ...row }));
     else

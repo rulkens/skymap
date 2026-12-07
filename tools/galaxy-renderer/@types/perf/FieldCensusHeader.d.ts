@@ -14,4 +14,5 @@ export type FieldCensusHeader = {
   fadeStart: number;
   fadeEnd: number;
   cap: number;
+  cutFloor: number;
 };

@@ -9,7 +9,11 @@
 // instead of using it to attenuate emission.
 
 import package::milkyWay::field::dustMap::io::DustMapOut;
-import package::lib::splatSilhouette::SPLAT_CUT;
+import package::milkyWay::field::dustMap::carve::RHO0;
+import package::milkyWay::field::dustMap::carve::dustCarved;
+import package::milkyWay::field::dustMap::carve::dustInCloud;
+import package::milkyWay::field::dustMap::carve::dustCarveHalfWidth;
+import package::milkyWay::field::dustMap::carve::dustCutSq;
 import package::lib::camera::cameraRayFromNdc;
 import package::lib::gaussianIntegral::gaussianRayCoeffs;
 import package::lib::gaussianIntegral::expHalfErfcTails;
@@ -130,9 +134,8 @@ fn dustNoiseMultiplier(noiseSample: f32) -> f32 {
 // density space: the first S5 attempt smoothstepped radialWeight +
 // carve*(noiseSample-0.5) directly, which sharpened the Gaussian's ~1-2 sigma contour
 // into a hard ellipse outline at every carve, including carve near 0. Here
-// the un-carved boundary sits at RHO0 = 3 sigma, where the Gaussian has
-// already fallen to ~0.011 of its peak — invisible — so all visible change
-// is noise BITING inward from nothing: nothing hardens at low carve, and
+// the un-carved boundary sits at RHO0 (carve.wesl), so all visible change is
+// noise BITING inward from nothing: nothing hardens at low carve, and
 // nothing bulges past RHO0 at high carve.
 //
 // rho = sqrt(coeffs.z) is the Mahalanobis DISTANCE in sigma at the ray's closest
@@ -141,13 +144,12 @@ fn dustNoiseMultiplier(noiseSample: f32) -> f32 {
 // the SAME shared, band-limited sample dustNoiseMultiplier reads (mean
 // ~0.5); rhoB = RHO0*(1 - carve*noiseSample) pulls the boundary inward only (noiseSample in
 // [0,1], carve in [0,1] => rhoB in [0, RHO0]), so mean bite depth scales
-// with carve * mean(noiseSample). halfWidth, the smoothstep half-width in sigma, is
-// sharpness's whole effect now: 0.9 sigma reads as a soft airbrushed tear,
-// 0.06 sigma as a crisp torn edge.
-const RHO0: f32 = 3.0;
-
-fn dustCarveMask(rho: f32, noiseSample: f32, carve: f32, sharpness: f32) -> f32 {
-  let halfWidth = mix(0.9, 0.06, clamp(sharpness, 0.0, 1.0));
+// with carve * mean(noiseSample). The smoothstep's half-width
+// (dustCarveHalfWidth) is sharpness's whole effect. carve.wesl's dustCutSq
+// stops the quad where this mask is 0 for any noise: a boundary that could
+// move outward would be clipped there.
+fn dustCarveMask(rho: f32, noiseSample: f32, carve: f32) -> f32 {
+  let halfWidth = dustCarveHalfWidth();
   let rhoB = RHO0 * (1.0 - carve * noiseSample);
   return 1.0 - smoothstep(rhoB - halfWidth, rhoB + halfWidth, rho);
 }
@@ -176,15 +178,13 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
   let coeffs = gaussianRayCoeffs(originFromCenter, rayDir, rec.invCovDiagonal, rec.invCovOffDiagonal);
   let quadraticCoeff = coeffs.x;
 
-  // coeffs.z (the ray's closest-approach squared Mahalanobis distance) past
-  // SPLAT_CUT^2 means this fragment sits in a corner of the quad's rectangle
-  // (splatSilhouette.wesl) the ray never actually grazes this component's
-  // support through — same cut fieldSplat/fragment.wesl's fs applies to its own hoisted coeffs,
-  // for the same reason: the slice contribution below is already under the
-  // vertex-side quad's own truncation. quadraticCoeff < 1e-12 leaves coeffs.z at
-  // gaussianRayCoeffs' null-space 0.0, which never trips this, so it falls
-  // through to the null-space guard right below unchanged.
-  if (coeffs.z > SPLAT_CUT * SPLAT_CUT) {
+  // coeffs.z is the ray's closest-approach squared Mahalanobis distance. Past
+  // the cut the vertex stage sized the quad with, this fragment sits in a
+  // corner of the quad's rectangle, where the component adds nothing.
+  // quadraticCoeff < 1e-12 leaves coeffs.z at gaussianRayCoeffs' null-space
+  // 0.0, which never trips this, so it falls through to the guard below.
+  let carveActive = dustCarved(input.inst);
+  if (coeffs.z > dustCutSq(carveActive)) {
     return vec4<f32>(0.0);
   }
 
@@ -220,9 +220,7 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
   // it is always 0 now that the particle cloud is the only dust tier, so
   // this gate never skips either path. Kept rather than deleted since the
   // uniform layout still reserves the field.
-  let cloudActive = input.inst >= u32(uniforms.dustNoise.z);
-  let noiseActive = uniforms.dustNoise.y > 0.0 && cloudActive;
-  let carveActive = uniforms.dustCarve.x > 0.0 && cloudActive;
+  let noiseActive = uniforms.dustNoise.y > 0.0 && dustInCloud(input.inst);
 
   // Shared fetch (S5): the sample happens once, when EITHER path needs it,
   // and both read the identical 'noiseSample' — see dustNoiseWeighted's own doc.
@@ -237,7 +235,7 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
   var carveMask = 1.0;
   if (carveActive) {
     let rho = sqrt(coeffs.z);
-    carveMask = dustCarveMask(rho, noiseSample, uniforms.dustCarve.x, uniforms.dustCarve.y);
+    carveMask = dustCarveMask(rho, noiseSample, uniforms.dustCarve.x);
     // The early-out: a carved-away fragment skips the four expHalfErfc
     // evaluations below entirely, the perf win this feature buys back for
     // itself (io.wesl's dustCarve doc) — the boundary rhoB shrinks toward
@@ -297,7 +295,11 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
   // just the deviation from 1 by a mean-1 sample of the same noise volume
   // erosion uses, above, so the vertical coherence breaks up while the
   // column ratio holds in expectation.
-  if (uniforms.dustDetail.x > 0.0) {
+  // Where this ray's fade is 0 (a ray along the disc) the term is an exact
+  // no-op, so its two fetches are not paid. The branch differs per fragment,
+  // which is legal only because both fetches are textureSampleLevel.
+  let edgeOnFade = smoothstep(EDGE_ON_START, EDGE_ON_FULL, abs(rayDir.y));
+  if (uniforms.dustDetail.x > 0.0 && edgeOnFade > 0.0) {
     // Half-tile offset decorrelates this breakup field from the erosion
     // field sampled at the unoffset coordinate above; reusing the same
     // field would correlate two multiplicative terms and bias the
@@ -317,7 +319,6 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
       breakup = mix(1.0, breakupWeight, resolved);
     }
     let detail = dustDetailMultiplier(closestPoint, breakup);
-    let edgeOnFade = smoothstep(EDGE_ON_START, EDGE_ON_FULL, abs(rayDir.y));
     slices = slices * (1.0 + (detail - 1.0) * edgeOnFade);
   }
   return slices;

@@ -345,9 +345,30 @@ under `dustCutFloor` (calibration default 3e-4, 0 = off, a "Dust cut floor" slid
 floor"), sized per instance in the vertex stage as Task 4 does for light, from an upper bound of
 the peak column that includes every multiplier above 1 (noise, carve, detail, renorm).
 
-- [ ] In one page load, floor 0 against 3e-4: the dust transmittance changes by under 1/255
-      everywhere at the ten poses (census prediction: at most 0.0021), no ring at a cut edge.
-- [ ] Perf gate before and after (prediction 0.15-0.6 ms). Commit only if it passes.
+As landed: the carve's own edge, no floor.
+
+- `dustCarveMask` is exactly 0 past `RHO0 + halfWidth` sigma whatever the noise reads, because
+  the noise only pulls the boundary inward: 3.48 sigma at the default sharpness (`cut²` 12.1
+  against 20.25). Until now those fragments paid the cut test and the noise fetch, then
+  returned 0. `dustCutSq` (`dustMap/carve.wesl`) is that edge, read by both stages: the quad
+  is sized with it and the fragment tests against it.
+- No knob, no header lane, no varying: the cut is the same for every carved component, so
+  each stage computes it from the header. With carving off it is 4.5 sigma as before.
+- Not landed, parked on `parked/mw-perf-task6` (`3918a0e64`): `dustCutFloor` as specified
+  above (calibration 3e-4, lane `dustSlices.w`, slider, per-instance cut in the flat slot). A
+  component's peak column is 0.23 to 0.65, so a 3e-4 floor cuts at `cut²` 14 or more: past
+  the carve's edge for over 99% of components. Measured on top of the carve edge: the same
+  image at floor 3e-4 as at 0 (ten poses), and in-disc 1.11 ms saved against 1.12 without it
+  (1.25 and 1.15 at 1e-3 and 3e-3; spread 0.5 to 1.5 under another GPU client). Even 1e-2
+  stays within 1/255. The floor would only pay with carving off.
+- Its peak bound, for whoever takes it up: renorm exact; erosion `1 + amplitude` (the noise
+  is `rgba8unorm`, so the shaped term is at most 1); map detail `DETAIL_MAX` (8) scaled by the
+  edge-on gate, since the bake does not clamp the ratio; carve at most 1.
+
+- [x] In one page load, the old cut against the carve edge at the ten poses: at most 1/255, on
+      0.06 to 0.83% of pixels, scattered single-step flips and no ring. The dropped fragments
+      all returned 0; a smaller quad interpolates the ray's NDC with different rounding.
+- [x] Perf gate before and after. Commit only if it passes.
 
 ### Task 7 (lever G): cheaper dust texture work — `review: yes`
 
@@ -357,10 +378,34 @@ minified 3D fetches. Measure first which fetch costs what.
 
 **Files:** `dustMap/fragment.wesl`, the noise volumes' creation
 
-- [ ] Measure each fetch alone (forced to one texel, as Task 5 did) at in-disc, core, sun-centre.
-- [ ] Build only what the measurement supports. The image must match in a one-load A/B to
-      mean 0.5/255 and p99.9 3/255; a visibly softer dust is a halt and a park, not a landing.
-- [ ] Perf gate before and after. Commit only if it passes.
+As landed: the detail term is skipped where its edge-on fade is 0. No mip chain.
+
+- The fade (`smoothstep(0.15, 0.45, |camFwd.y|)`) is one value per frame, and it is 0 whenever
+  the eye looks along the disc: in-disc, edge-on, both Sun poses, grazing, low-skim,
+  arm-inside. There the term multiplied by exactly 1, yet both its fetches (the 3D breakup and
+  the 2D map) were paid per fragment. The fragment now tests the fade before the block.
+- Each fetch forced to one texel, on task 6, saved at in-disc, core and sun-centre: erosion
+  and carve noise 0.55, 0.89, 0.87 ms; detail breakup 0.33, 0.45, 0.52; detail map 0.00, 0.01,
+  0.05; all three 0.51, 0.81, 0.82. They do not add: the two 3D fetches read one volume, and
+  removing either takes most of the cost. (The noise figure also counts a changed carve pass
+  rate, so it is a ceiling.)
+- After the skip, noise from one texel saves 0.04 and 0.18 ms at in-disc and sun-centre:
+  nothing is left to win where the fade is 0. At core (fade 0.48) the detail term still costs
+  0.6 ms and the noise 0.6; at close (fade 1) the detail term 0.3.
+- A mip chain that keeps the image buys nothing. The band weights hold a band at full weight
+  down to one pixel per wavelength, so a level that still carries every weighted band only
+  applies past 16 texels per pixel: measured within 0.2 ms of zero at all seven poses (the
+  fetch squeezed into the level's memory footprint, a wrong image, timing only).
+- A mip matched to the pixel footprint (level = log2 texels per pixel) would save about 0.55
+  to 0.77 ms at core, 0.27 to 0.41 at close and nothing elsewhere, by the same squeeze. It
+  drops bands the shader still weights, so the dust would read softer: not built, the look
+  was never rendered. The owner's call whether core and close are worth a softer dust.
+- Not built: skipping the breakup fetch where its band is unresolved (exact, measured 0).
+
+- [x] Measure each fetch alone (forced to one texel, as Task 5 did) at in-disc, core, sun-centre.
+- [x] Build only what the measurement supports. In one page load the skip against task 6 is
+      the same image, bit for bit, at the ten poses (a temporary switch, since removed).
+- [x] Perf gate before and after. Commit only if it passes.
 
 ### Task 8 (lever H): eye-inside instances at quarter resolution — not dispatched
 
@@ -390,6 +435,12 @@ the centre, so price it at app poses before building.
 | after task 4 | 2.75   | 2.71    | 3.73  | 4.16    | 3.36  | 4.85       | 2.26           |
 | task 4, floor 1e-3 (before the ruling) | 1.90 | 2.25 | 2.58 | 3.46 | 2.83 | 4.20 | 1.93 |
 | after cut floor 1e-3 (owner's ruling) | 1.96 | 2.22 | 2.58 | 3.64 | 3.03 | 4.19 | 1.90 |
+
+| before task 6 (cut floor 1e-4) | 2.66 | 2.58 | 3.84 | 4.18 | 3.44 | 4.80 | 2.33 |
+| after task 6 (cut floor 1e-4) | 2.61 | 2.43 | 3.59 | 3.55 | 2.64 | 3.99 | 2.04 |
+
+| before task 7 (task 6 on cut floor 1e-3) | 1.91 | 1.99 | 2.43 | 2.91 | 2.28 | 3.43 | 1.59 |
+| after task 7 | 1.86 | 1.88 | 2.47 | 2.40 | 2.25 | 2.89 | 1.47 |
 
 After task 1 is the per-pose median of five runs: another GPU client put one drift warning,
 at a different pose, in each; the first totals agree within 0.1 ms except where it struck.
@@ -422,6 +473,21 @@ enough to judge: the far arms' young stars and arm cloud dim. That is outside th
 owner saw the edge-on pair and ruled 1e-3 the default all the same (sign-off below). The row
 after the ruling is the same code measured again that morning, 21 clean runs within 0.21 ms per
 pose: in-disc and core read 0.18 and 0.20 ms above the night's figures, the rest within 0.06.
+
+Task 6 rows are per-pose medians of three whole-driver runs under the GPU lock, before (a
+second worktree at the parent commit) and after interleaved; runs agree within 0.16 ms but
+for one drifting run at close. The dust map's own column went from 0.10, 0.63, 0.48, 1.88,
+2.00, 2.24 and 0.74 ms to 0.12, 0.52, 0.38, 1.39, 1.27, 1.45 and 0.51. A paired A/B inside one
+page (six rounds, a temporary switch) read the saving as -0.02, 0.16, 0.23, 0.72, 0.50, 0.70
+and 0.42 ms. Both rows were measured before the cut floor moved to 1e-3.
+
+Task 7 rows: the same method, on the 1e-3 floor, no drift warning in six runs; runs agree
+within 0.2 ms but at sun-centre (0.31 before, 0.25 after). Its before
+row is also task 6 on what main ships. The dust map's column went from 0.11, 0.50, 0.27, 1.31,
+1.14, 1.61 and 0.44 ms to 0.08, 0.37, 0.26, 0.79, 1.00, 1.07 and 0.11. Close reads 0.04 ms
+higher, inside its run spread: the fade is 1 there and the path is the one it was. The pricing
+figures in the task's note are paired A/B rounds inside one page (four to eight rounds, spread
+mostly 0.2 to 0.9 ms): read them to 0.2 ms, no finer.
 
 Exp-free erfc (Abramowitz & Stegun 7.1.27 in place of 7.1.26, one `exp` per column): measured
 on task 4, −0.03, +0.01 and 0.00 ms at sun-centre, in-disc and close (two interleaved pairs,
