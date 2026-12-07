@@ -151,11 +151,12 @@ fn dustCarveMask(rho: f32, noiseSample: f32, carve: f32, sharpness: f32) -> f32 
   return 1.0 - smoothstep(rhoB - halfWidth, rhoB + halfWidth, rho);
 }
 
-// Edge-on gate for S4: the ISM map is 2D (closestPoint.xz only), so near edge-on a
-// vertical run of fragments hits nearly one texel -> stripes 'breakup' above
-// can't hide. camFwd.y (dot with the +Y disc pole), not ray 'rayDir', discriminates
-// face/edge-on — 'rayDir' is camFwd-dominated, FOV deflection only softens this.
-// Eyeballed; |camFwd.y| -> 1 (face-on) must stay an exact no-op below.
+// Edge-on gate for S4: the ISM map is 2D (closestPoint.xz only), so rays near
+// the disc plane hit nearly one texel over a vertical run of fragments ->
+// stripes 'breakup' can't hide. Gated per RAY (rayDir.y, its dot with the +Y
+// disc pole), never on camFwd: a ray's dust must not depend on the camera
+// basis, or the direction cache's cube faces disagree along their seams.
+// Eyeballed; |rayDir.y| -> 1 (along the pole) must stay an exact no-op below.
 const EDGE_ON_START: f32 = 0.15;
 const EDGE_ON_FULL: f32 = 0.45;
 
@@ -314,7 +315,7 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
       breakup = mix(1.0, breakupWeight, resolved);
     }
     let detail = dustDetailMultiplier(closestPoint, breakup);
-    let edgeOnFade = smoothstep(EDGE_ON_START, EDGE_ON_FULL, abs(uniforms.camFwd.y));
+    let edgeOnFade = smoothstep(EDGE_ON_START, EDGE_ON_FULL, abs(rayDir.y));
     slices = slices * (1.0 + (detail - 1.0) * edgeOnFade);
   }
   return slices;

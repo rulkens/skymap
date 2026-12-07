@@ -178,7 +178,7 @@ Start after perf-plan Tasks 2 and 2b are committed: they touch `dustMap/fragment
 
 **Files:** `src/services/gpu/shaders/milkyWay/field/dustMap/fragment.wesl`
 
-- [ ] Replace `abs(uniforms.camFwd.y)` with `abs(rayDir.y)` and rewrite the comment above `EDGE_ON_START`.
+- [x] Replace `abs(uniforms.camFwd.y)` with `abs(rayDir.y)` and rewrite the comment above `EDGE_ON_START`.
 - [ ] Perf gate before and after, shots of the seven poses, owner sign-off per pose. No test: a look change.
 
 ### Task 2: the pure half
