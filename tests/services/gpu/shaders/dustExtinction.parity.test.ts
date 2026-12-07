@@ -239,6 +239,7 @@ describe('the extinction march from the Sun', () => {
           dims,
           { originVox: [bx * E, 0, 0], dims: [E, E, E] },
           nativePeak,
+          'log1p',
           0,
         ),
       ),
@@ -248,6 +249,7 @@ describe('the extinction march from the Sun', () => {
       half,
       { originVox: [0, 0, 0], dims: half },
       nativePeak,
+      'log1p',
       0,
     );
     const l1Code = filteredCode(half, (x, y, z) => l1Codes[x + half[0] * (y + half[1] * z)]!);

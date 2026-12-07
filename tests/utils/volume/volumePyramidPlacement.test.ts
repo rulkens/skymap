@@ -11,11 +11,14 @@ const MCPM: VolumePyramidSidecar = {
   frame: 'equatorial-cartesian',
   dataBox: { originVox: [40, 40, 40], dims: [672, 1152, 648] },
   levelMax: [134143.296875, 81543.546875, 40429.76953125, 12616.5263671875],
+  codeCurve: 'log1p',
+  codeTop: 134143.296875,
 };
 
 const MRS: VolumePyramidSidecar = {
   ...MCPM,
   levelMax: [11272, 6090, 2702.28, 1187.88],
+  codeTop: 11272,
 };
 
 describe('volumePyramidPlacement', () => {

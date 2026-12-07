@@ -28,7 +28,7 @@ export function writeDustBrickFixture(dataDir: string): void {
   const byId = new Map<number, Uint8Array>();
   for (let bx = 0; bx < 2; bx++) {
     const box = { originVox: [bx * E, 0, 0] as Vec3, dims: [E, E, E] as Vec3 };
-    const slab = encodeVolumeLevel(values, dims, box, DUST_FIXTURE_RHO, 0);
+    const slab = encodeVolumeLevel(values, dims, box, DUST_FIXTURE_RHO, 'log1p', 0);
     const brick = cutBrick(slab, { sliceBytes: E * E, brickSliceBytes: E * E }, 0, 0);
     byId.set(bx, brickEntryBytes(brick, brick));
   }
@@ -41,6 +41,8 @@ export function writeDustBrickFixture(dataDir: string): void {
     frame: 'galactic',
     dataBox: { originVox: [0, 0, 0], dims },
     levelMax: [DUST_FIXTURE_RHO, DUST_FIXTURE_RHO, DUST_FIXTURE_RHO, DUST_FIXTURE_RHO],
+    codeCurve: 'log1p',
+    codeTop: DUST_FIXTURE_RHO,
   };
   mkdirSync(join(dataDir, VOLUME_PYRAMID_DATA_PREFIX), { recursive: true });
   writeFileSync(
