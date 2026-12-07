@@ -35,8 +35,12 @@ export function encodeSplatPass({
   readonly loadOp?: GPULoadOp;
 }): void {
   const pass = beginClearPass(enc, label, targetView, timestampWrites, 0, loadOp);
-  pass.setPipeline(pipeline);
-  pass.setBindGroup(0, bindGroup);
-  pass.draw(6, instanceCount, 0, firstInstance);
+  // A cache span of a short list can be empty, and Chrome warns on a
+  // zero-instance draw; the pass still clears.
+  if (instanceCount > 0) {
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(0, bindGroup);
+    pass.draw(6, instanceCount, 0, firstInstance);
+  }
   pass.end();
 }
