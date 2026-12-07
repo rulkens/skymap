@@ -10,8 +10,8 @@ export type DustBricks = {
   readonly dims: Vec3;
   /** Bricks per axis; z may run past `dims` in zero padding. */
   readonly grid: Vec3;
-  /** Code c decodes as expm1(c · log1p(nativePeak) / 255), ZGR23 per pc. */
-  readonly nativePeak: number;
+  /** Code c decodes as codeTop · (c / 255)³, ZGR23 per pc (DUST_CODE_CURVE, checked on read). */
+  readonly codeTop: number;
   /** Each brick's codes by `brickId`, x fastest. Empty bricks share one zero array, so the
    *  integrator's hot loop reads every brick alike. */
   readonly bricks: readonly Uint8Array[];

@@ -8,9 +8,10 @@ struct DustExtinctionUniforms {
   invModelMatrix: mat4x4<f32>,
   cameraPosWorld: vec3<f32>,
   pxPerRad: f32,
-  // log1p of the native peak: the bake codes every level against it, region and base mips alike,
-  // so any read decodes as expm1(value · logPeak).
-  logPeak: f32,
+  // The sidecar's codeTop, ZGR23 per pc: the bake codes every level against it on a cube root
+  // (the slot refuses any other curve), region and base mips alike, so any read decodes as
+  // codeTop · value³.
+  codeTop: f32,
   baseVoxelMpc: f32,
   // March steps on a ray as long as the support radius, the most any ray takes (an integer, exact
   // in f32).

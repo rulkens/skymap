@@ -90,8 +90,9 @@ fn fs(in: FullscreenOut) -> @location(0) vec4<u32> {
     let fieldSample = sampleVolume(volume, volumeSampler, regionTex, regionSampler, REGION, spans,
                                    region.texScale, region.fadeW, origin + dir * sampleDistance,
                                    sampleDistance, lodOffset, maxLod);
-    // Filtered codes, then decoded: what the bake integrates too (WGSL has no expm1).
-    let rho = exp(fieldSample.value * uniforms.logPeak) - 1.0;
+    // Filtered codes, then decoded: what the bake integrates too.
+    let code = fieldSample.value;
+    let rho = uniforms.codeTop * code * code * code;
     // An edge inside this step takes the running τ plus its share of the step.
     let stepEnd = stepStart + stepMpc;
     while (slice < EXTINCTION_SLICE_COUNT && EXTINCTION_SLICE_EDGES_PC[slice] / MPC_TO_PC < stepEnd) {

@@ -23,10 +23,12 @@ import {
   DUST_EXTINCTION_UNIFORM_BYTES,
   packDustExtinctionUniforms,
 } from '../../../../src/layers/interstellarDust/extinction/render/packDustExtinctionUniforms';
+import { DUST_CODE_CURVE } from '../../../../src/layers/interstellarDust/volume/data/dustCodeCurve';
 import { dustColumnTau } from '../../../../tools/volumes/dust/dustColumnTau';
 import { readDustBricks } from '../../../../tools/volumes/dust/readDustBricks';
 import { ZGR23_TO_AV } from '../../../../tools/volumes/dust/data/zgr23ToAv';
 import { encodeVolumeLevel } from '../../../../tools/volumes/utils/encodeVolumeLevel';
+import { VOLUME_PYRAMID_FIELDS } from '../../../../tools/volumes/data/volumePyramidFields';
 import { dustMarch } from '../../../helpers/extinction/dustMarchWgslPort';
 import {
   DUST_FIXTURE_ID,
@@ -86,20 +88,20 @@ const uniformLayout = weslStructLayout(
 );
 
 // The decode scale the runtime packs, read back at the struct's own field offset.
-function packedLogPeak(nativePeak: number): number {
+function packedTop(codeTop: number): number {
   const out = new Float32Array(DUST_EXTINCTION_UNIFORM_BYTES / 4);
   packDustExtinctionUniforms(out, {
     invViewProj: new Float32Array(16),
     invModelMatrix: new Float32Array(16),
     cameraPosWorld: [0, 0, 0],
     pxPerRad: 1,
-    nativePeak,
+    codeTop,
     baseVoxelMpc: 1,
     steps: 1,
     densityScale: 1,
     supportRadiusMpc: 1,
   });
-  return out[uniformLayout.fields.find((f) => f.name === 'logPeak')!.offset / 4]!;
+  return out[uniformLayout.fields.find((f) => f.name === 'codeTop')!.offset / 4]!;
 }
 
 // A step is radius / steps, so the 96 pc fixture gets a sphere its own size: under the map's 1250
@@ -130,7 +132,7 @@ function expectSunMarchMatches(
     jitter: 0.5,
     densityScale: 1,
     codeAt,
-    logPeak: packedLogPeak(dust.nativePeak),
+    codeTop: packedTop(dust.codeTop),
   });
   const columnTo = (pc: number) =>
     dustColumnTau(dust, unit.map((c) => c * Math.min(pc, supportRadiusPc)) as Vec3);
@@ -177,7 +179,7 @@ describe('the extinction march from the Sun', () => {
         jitter: 0.5,
         densityScale: 1,
         codeAt: () => (reads++, 0),
-        logPeak: 1,
+        codeTop: 1,
       });
       return reads;
     };
@@ -198,23 +200,21 @@ describe('the extinction march from the Sun', () => {
       jitter: 0.5,
       densityScale: 1,
       codeAt: regionCode,
-      logPeak: packedLogPeak(dust.nativePeak),
+      codeTop: packedTop(dust.codeTop),
     });
     expect(column).toBeGreaterThan(2);
   });
 
-  // The bake codes every level against the native peak, and a level's own peak sits below it (a
+  // The bake codes every level against the code top, and a level's own peak sits below it (a
   // block mean flattens cores): here a core 8x the cloud, off the ray, gives L1 a peak under 1/4.
   it('matches dustColumnTau through base level 1, with no detail region', () => {
     const dims: Vec3 = [2 * E, E, E];
     const cloud = 0.01;
-    const values = new Float32Array(dims[0] * dims[1] * dims[2]); // C-order, x slowest
-    // The cloud face at 12 pc sits on an L1 texel edge, so both levels' filtered faces agree.
-    for (let x = 0; x < dims[0]; x++) {
-      if (-95 + 2 * x > 12) values.fill(cloud, x * E * E, (x + 1) * E * E);
-    }
+    // C-order, x slowest. No cloud face on the ray: L1 ramps a face over twice L0's width, and a
+    // ramp of cube-root codes decodes to less the wider it is.
+    const values = new Float32Array(dims[0] * dims[1] * dims[2]).fill(cloud);
     values[(dims[0] - 1) * E * E] = 8 * cloud;
-    const nativePeak = 8 * cloud;
+    const codeTop = 8 * cloud;
     const half: Vec3 = [E, E / 2, E / 2];
     const l1 = new Float32Array(half[0] * half[1] * half[2]);
     for (let x = 0; x < half[0]; x++)
@@ -232,14 +232,14 @@ describe('the extinction march from the Sun', () => {
       voxelPc: 2,
       dims,
       grid: [2, 1, 1],
-      nativePeak,
+      codeTop,
       bricks: [0, 1].map((bx) =>
         encodeVolumeLevel(
           values,
           dims,
           { originVox: [bx * E, 0, 0], dims: [E, E, E] },
-          nativePeak,
-          'log1p',
+          codeTop,
+          DUST_CODE_CURVE,
           0,
         ),
       ),
@@ -248,11 +248,32 @@ describe('the extinction march from the Sun', () => {
       l1,
       half,
       { originVox: [0, 0, 0], dims: half },
-      nativePeak,
-      'log1p',
+      codeTop,
+      DUST_CODE_CURVE,
       0,
     );
     const l1Code = filteredCode(half, (x, y, z) => l1Codes[x + half[0] * (y + half[1] * z)]!);
     expectSunMarchMatches(native, [1, 0, 0], l1Code);
+  });
+});
+
+// Diffuse dust is most of a sight line's column: the dust row's codes must keep it, decoded the way
+// the runtime packs the scale, to within half a code.
+describe('the dust code scale', () => {
+  const row = VOLUME_PYRAMID_FIELDS['edenhofer-dust']!;
+  it.each([1e-4, 3e-4])('keeps %f ZGR23/pc through the bake and the runtime decode', (rho) => {
+    const one: Vec3 = [1, 1, 1];
+    const box = { originVox: [0, 0, 0] as Vec3, dims: one };
+    const code = encodeVolumeLevel(
+      Float64Array.of(rho),
+      one,
+      box,
+      row.codeTop.value,
+      row.codeCurve,
+      row.zeroBelowRaw,
+    )[0]!;
+    const top = packedTop(row.codeTop.value);
+    const codeOf = (v: number) => 255 * Math.cbrt(v / top);
+    expect(Math.abs(code - codeOf(rho))).toBeLessThanOrEqual(0.5 + 1e-4);
   });
 });

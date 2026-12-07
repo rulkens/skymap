@@ -24,8 +24,8 @@ type DustMarchInput = {
   readonly densityScale: number;
   /** sampleVolume's filtered code at a local position, in [0, 1]. */
   readonly codeAt: (pos: Vec3, tMpc: number) => number;
-  /** The uniform block's `logPeak`. */
-  readonly logPeak: number;
+  /** The uniform block's `codeTop`. */
+  readonly codeTop: number;
 };
 
 function intersectAabb(origin: Readonly<Vec3>, dir: Readonly<Vec3>): [number, number] {
@@ -51,7 +51,7 @@ export function dustMarch(input: DustMarchInput): { taus: number[]; column: numb
     jitter,
     densityScale,
     codeAt,
-    logPeak,
+    codeTop,
   } = input;
   const { MPC_TO_PC } = SCALE_UNITS;
   const count = EXTINCTION_SLICE_EDGES_PC.length;
@@ -73,7 +73,7 @@ export function dustMarch(input: DustMarchInput): { taus: number[]; column: numb
     const stepStart = tMin + stepIndex * stepMpc;
     const sampleDistance = stepStart + jitter * stepMpc;
     const code = codeAt(origin.map((o, a) => o + dir[a]! * sampleDistance) as Vec3, sampleDistance);
-    const rho = Math.exp(code * logPeak) - 1;
+    const rho = codeTop * code * code * code;
     const stepEnd = stepStart + stepMpc;
     while (slice < count && edgeMpc(slice) < stepEnd) {
       const share = (edgeMpc(slice) - stepStart) / stepMpc;

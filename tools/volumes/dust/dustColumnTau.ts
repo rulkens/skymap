@@ -39,7 +39,6 @@ export function dustColumnTau(dust: DustBricks, posGalPc: Readonly<Vec3>): numbe
   const [nx, ny, nz] = dims;
   const [ux0, uy0, uz0] = boxLoPc.map((lo) => -lo / voxelPc - 0.5) as Vec3;
   const [dux, duy, duz] = posGalPc.map((p) => p / length / voxelPc) as Vec3;
-  const decode = Math.log1p(dust.nativePeak) / 255;
   const ds = end / steps;
   let column = 0;
   for (let i = 0; i < steps; i++) {
@@ -78,7 +77,8 @@ export function dustColumnTau(dust: DustBricks, posGalPc: Readonly<Vec3>): numbe
     const c11 = a + (bricks[b1 + b]![p1 + o]! - a) * fx;
     const c0 = c00 + (c10 - c00) * fy;
     const c = c0 + (c01 + (c11 - c01) * fy - c0) * fz;
-    if (c > 0) column += Math.expm1(c * decode);
+    column += c * c * c;
   }
-  return column * ds * ZGR23_TO_AV;
+  // Cube-root codes (readDustBricks checks the sidecar): ρ = codeTop · (c / 255)³.
+  return ((column * dust.codeTop) / 255 ** 3) * ds * ZGR23_TO_AV;
 }

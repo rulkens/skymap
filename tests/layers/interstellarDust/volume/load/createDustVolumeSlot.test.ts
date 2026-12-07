@@ -6,11 +6,16 @@ import type { GpuVolume } from '../../../../../src/@types/rendering/GpuVolume';
 import { createDustVolumeSlot } from '../../../../../src/layers/interstellarDust/volume/load/createDustVolumeSlot';
 
 const arrivals = vi.hoisted(() => [] as GpuVolume[]);
+const sidecar = vi.hoisted(() => ({ codeCurve: 'cbrt' }));
 vi.mock('../../../../../src/services/loading/volume/loadVolumePyramid', () => ({
   loadVolumePyramid: async () => arrivals.shift()!,
 }));
 vi.mock('../../../../../src/services/loading/volume/fetchVolumePyramidSidecar', () => ({
-  fetchVolumePyramidSidecar: async () => ({ levelMax: [4, 3, 2, 1] }),
+  fetchVolumePyramidSidecar: async () => ({
+    levelMax: [8, 3, 2, 1],
+    codeTop: 4,
+    codeCurve: sidecar.codeCurve,
+  }),
 }));
 
 const fakeVolume = () => ({ texture: { destroy: vi.fn() }, gain: 3.82 }) as unknown as GpuVolume;
@@ -28,7 +33,7 @@ describe('createDustVolumeSlot', () => {
     await slot.load({ binBaseName: 'edenhofer-dust', baseLevel: 2 });
     await slot.load({ binBaseName: 'edenhofer-dust', baseLevel: 1 });
     expect(slot.current()?.texture).toBe(b.texture);
-    expect(slot.current()?.nativePeak).toBe(4);
+    expect(slot.current()?.codeTop).toBe(4);
     expect(onCommit.mock.calls.map(([volume]) => volume.texture)).toEqual([a.texture, b.texture]);
     expect(a.texture.destroy).toHaveBeenCalledOnce();
     expect(b.texture.destroy).not.toHaveBeenCalled();
@@ -45,5 +50,21 @@ describe('createDustVolumeSlot', () => {
     const slot = createDustVolumeSlot({} as GPUDevice, () => {});
     await slot.load({ binBaseName: 'edenhofer-dust', baseLevel: 2 });
     expect(slot.current()?.gain).toBe(1);
+  });
+
+  // The march decodes cube-root codes only: a log1p bake would read every density wrong, silently.
+  it('refuses a pyramid whose sidecar names another code curve, before loading it', async () => {
+    sidecar.codeCurve = 'log1p';
+    const volume = fakeVolume();
+    arrivals.push(volume);
+    const slot = createDustVolumeSlot({} as GPUDevice, () => {});
+    vi.useFakeTimers();
+    const loading = slot.load({ binBaseName: 'edenhofer-dust', baseLevel: 2 });
+    await vi.runAllTimersAsync(); // the retry policy's backoff
+    await loading;
+    vi.useRealTimers();
+    expect(slot.state().kind).toBe('error');
+    expect(arrivals).toEqual([volume]);
+    sidecar.codeCurve = 'cbrt';
   });
 });

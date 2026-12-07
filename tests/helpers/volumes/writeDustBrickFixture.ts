@@ -4,13 +4,14 @@ import { brickEntryBytes } from '../../../tools/volumes/utils/brickEntryBytes';
 import { cutBrick } from '../../../tools/volumes/utils/cutBrick';
 import { encodeVolumeLevel } from '../../../tools/volumes/utils/encodeVolumeLevel';
 import { writeBrickArchive } from '../../../tools/volumes/utils/writeBrickArchive';
+import { DUST_CODE_CURVE } from '../../../src/layers/interstellarDust/volume/data/dustCodeCurve';
 import { VOLUME_PYRAMID_DATA_PREFIX } from '../../../src/data/volume/volumePyramidDataPrefix';
 import type { VolumePyramidSidecar } from '../../../src/@types/data/volume/VolumePyramidSidecar';
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 
 export const DUST_FIXTURE_ID = 'dust-fixture';
 /** ZGR23 per pc, uniform where galactic x > DUST_FIXTURE_CLOUD_FROM_PC. It is the encoding peak, so
- *  code 255 decodes to it exactly, and small enough that log-code blending at the face is linear. */
+ *  code 255 decodes to it exactly. */
 export const DUST_FIXTURE_RHO = 0.01;
 export const DUST_FIXTURE_CLOUD_FROM_PC = 10;
 
@@ -28,7 +29,7 @@ export function writeDustBrickFixture(dataDir: string): void {
   const byId = new Map<number, Uint8Array>();
   for (let bx = 0; bx < 2; bx++) {
     const box = { originVox: [bx * E, 0, 0] as Vec3, dims: [E, E, E] as Vec3 };
-    const slab = encodeVolumeLevel(values, dims, box, DUST_FIXTURE_RHO, 'log1p', 0);
+    const slab = encodeVolumeLevel(values, dims, box, DUST_FIXTURE_RHO, DUST_CODE_CURVE, 0);
     const brick = cutBrick(slab, { sliceBytes: E * E, brickSliceBytes: E * E }, 0, 0);
     byId.set(bx, brickEntryBytes(brick, brick));
   }
@@ -41,7 +42,7 @@ export function writeDustBrickFixture(dataDir: string): void {
     frame: 'galactic',
     dataBox: { originVox: [0, 0, 0], dims },
     levelMax: [DUST_FIXTURE_RHO, DUST_FIXTURE_RHO, DUST_FIXTURE_RHO, DUST_FIXTURE_RHO],
-    codeCurve: 'log1p',
+    codeCurve: DUST_CODE_CURVE,
     codeTop: DUST_FIXTURE_RHO,
   };
   mkdirSync(join(dataDir, VOLUME_PYRAMID_DATA_PREFIX), { recursive: true });

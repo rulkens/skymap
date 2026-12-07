@@ -3,6 +3,7 @@ import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import { MCPM_ENTRY } from '../../../src/layers/cosmicWebDensity/sources/mcpm';
 import { MCPM_2MRS_ENTRY } from '../../../src/layers/cosmicWebDensity/sources/mcpm-2mrs';
 import { EDENHOFER_DUST_ENTRY } from '../../../src/layers/interstellarDust/sources/edenhofer-dust';
+import { DUST_CODE_CURVE } from '../../../src/layers/interstellarDust/volume/data/dustCodeCurve';
 import { DUST_ZERO_BELOW_RAW } from './dustZeroBelowRaw';
 
 // MCPM grid constants from its export_metadata.txt (resolution, size, centre).
@@ -62,7 +63,7 @@ export const VOLUME_PYRAMID_FIELDS: Readonly<Record<string, VolumePyramidFieldRo
     origin: [-1248, -1248, -1248],
     frame: 'galactic',
     dataBox: { originVox: [0, 0, 0], dims: [1248, 1248, 1248] },
-    codeCurve: 'log1p',
+    codeCurve: DUST_CODE_CURVE,
     zeroBelowRaw: DUST_ZERO_BELOW_RAW,
   },
 };

@@ -7,6 +7,7 @@ import { decodeArchiveIndex } from '../../../src/utils/archive/decodeArchiveInde
 import { findArchiveEntry } from '../../../src/utils/archive/findArchiveEntry';
 import { volumeBrickArchivePath } from '../../../src/utils/volume/volumeBrickArchivePath';
 import { VOLUME_UNIT_TO_MPC } from '../../../packages/shared/src/data/volume/volumeUnitToMpc';
+import { DUST_CODE_CURVE } from '../../../src/layers/interstellarDust/volume/data/dustCodeCurve';
 import type { DustBricks } from '../../@types/volumes/DustBricks';
 import type { VolumePyramidSidecar } from '../../../src/@types/data/volume/VolumePyramidSidecar';
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
@@ -19,6 +20,11 @@ export function readDustBricks(dataDir: string, id: string): DustBricks {
     read(`${VOLUME_PYRAMID_DATA_PREFIX}/${id}.json`).toString('utf8'),
   ) as VolumePyramidSidecar;
   if (sidecar.frame !== 'galactic') throw new Error(`${id}: frame ${sidecar.frame}, not galactic`);
+  if (sidecar.codeCurve !== DUST_CODE_CURVE) {
+    throw new Error(
+      `${id}: codes on '${sidecar.codeCurve}', dustColumnTau decodes '${DUST_CODE_CURVE}'`,
+    );
+  }
   const toPc = VOLUME_UNIT_TO_MPC[sidecar.unit] / VOLUME_UNIT_TO_MPC.pc;
   const { originVox, dims } = sidecar.dataBox;
 
@@ -46,7 +52,7 @@ export function readDustBricks(dataDir: string, id: string): DustBricks {
     voxelPc: sidecar.voxelSize * toPc,
     dims,
     grid,
-    nativePeak: sidecar.levelMax[0],
+    codeTop: sidecar.codeTop,
     bricks,
   };
 }
