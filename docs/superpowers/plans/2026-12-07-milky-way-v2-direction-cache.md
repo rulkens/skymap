@@ -1,0 +1,265 @@
+# Milky Way v2 field: a direction cache around the eye
+
+Proposed file: `docs/superpowers/plans/2026-12-07-milky-way-v2-direction-cache.md`. All paths are relative to `/Users/rulkens/Development/js/skymap/.claude/worktrees/optimize-milky-way-v2`. I read the working tree, including Task 2's uncommitted shader edits. Nothing was run or measured; every number below is derived from the perf plan's tables or the code, and guesses are marked **G1..G10**.
+
+## Goal
+
+When the eye is static in galaxy units, the dust map, the smooth field and the DIG come from three cube maps built once per eye position. A cache-hit frame should cost about 0.8-1.5 ms at the in-disc and Sun poses (11.6-14.9 ms today), for every view of the frame and under any rotation. While the eye translates, the direct path draws exactly as today.
+
+## Where I depart from your direction
+
+1. **The dust map must be cached too.** Shells (and young, where drawn) read the dust transmit in screen space (`dustAttenuation.wesl`, `dustUv = fragPos / counts2.zw`). With only field and DIG cached, the dust splat (0.8-2.25 ms at the disc poses) stays on every frame and 2 ms is out of reach.
+2. **Resample into the existing reduced targets, not one full-resolution cube composite.** The dust cube needs a "cube to live target" pass anyway. The same pass fills the live `field` and `dig` targets, so `plan.composites`, `encodeFieldComposites`, `milkyWayFieldPass.ts`, the workbench scene pass, timing slots and knock-outs do not change. The 4-tap upsample stays in both paths, which helps softness parity. It costs about one full-screen composite (about 0.2 ms, G1) more than a merged composite; that stays the second-wave "merged composites" item.
+3. **The cache owns its cubes.** `fieldTargetRows.ts` and `createGalaxyRenderTargets.ts` do not change: the cubes follow the key, not the canvas, and are shared by all views.
+4. **Serve only when all six faces are built** in v1. Faces still build nearest-to-view first. Partial serving needs an exact cone-versus-frustum coverage test whose failure is a black sliver; it would save about 0.15 s per stop.
+
+## Per-tier decision
+
+| tier | cached | why (baseline ms: in-disc / sun-centre) |
+| --- | --- | --- |
+| dustMap (tau, 4 lanes) | yes, cube | 1.80 / 2.25; every direct emission tier reads it |
+| field | yes, cube | 5.51 / 6.08; smooth, lowest resolution |
+| dig | yes, own cube | 0.51 / 0.76 is a quarter of a 2 ms budget; softest tier |
+| shells | direct | 0-0.08 ms; a full-resolution cube would be about 466 MB |
+| young | direct | not drawn near the disc (Task 2b); a divisor-2 cube would be about 117 MB and its grain is footprint-limited |
+| extras (tool) | direct | full resolution, tool only; extras' smooth emission rides the field pass and is cached with it |
+
+Implication: the cache reaches the target only where young is not drawn. At overview, edge-on and close a hit still costs young plus its composite (about 2.0-4.3 ms), and those are flight poses where the eye moves anyway. Young stays lever E/C's problem.
+
+## Answers to the seven questions
+
+**1. Basis or target-size dependence.**
+
+| site | seam between faces | differs from direct | smallest fix |
+| --- | --- | --- | --- |
+| Edge-on gate, `dustMap/fragment.wesl` (`abs(uniforms.camFwd.y)`) | yes: ±Y faces give 1, side faces give 0 | yes | use `abs(rayDir.y)`; changes the direct look slightly, owner signs off (Task 1) |
+| `pxWorld` in `dustNoiseWeighted` and the S4 breakup (`frustum`, `counts2.y`) | no: one value for all faces | only if the face texel angle differs from the live one | size the face so it matches: `N = ceil(H_tier / tanHalfV)`; no shader change |
+| `pxWorld` in `starGrain.wesl` (`counts2.w`) | n/a | n/a | young is not cached |
+| HII near fade (`hiiSplat/vertex.wesl`, `length(rel)`) | no | no | none; eye and component only |
+| Quad maths (`splatSilhouette.wesl`: culls, fullscreen fallback) | no | no | none; coverage only, the quad is conservative against the fragment cut (max sigma bounds the 4.5 ellipsoid) |
+| Quad cap `perf.x` and `quadCapFeather` | yes | yes | NDC-sized; the planner declines the cache while `hiiQuadCap !== 0` (default 0) |
+| `dustUv = fragPos / counts2.zw`, transmit `textureLoad` | no | no | the face gets face-sized dust targets; linear taps stay inside a face while the dust face is finer than the emission face (true at divisors 5 vs 6 and 4) |
+| `dustSlices`, `starGrainFeatureScale` | no | no | from the eye distance only; slice edges are along the normalised ray |
+| Exposure `eye.w`, `debugView.w` | no | no | faces pack exposure 1 (with the gauge) and neutral debug lanes; the resample multiplies by live exposure × `galaxyWeight` |
+| Face basis handedness | n/a | n/a | cube faces are mirrored (right × up = +fwd); safe, no field pipeline sets `cullMode` |
+| Perf-plan Task 4 adaptive cut (uses exposure in `peak`) | no | at knob above 1 | hand to that implementer: the floor must hold at the largest knob, since faces bake at knob 1 |
+
+**2. Resolution, memory, zoom, format.** `N_tier = ceil(liveTarget.height / tanHalfV)` with `tanHalfV = (tanUp - tanDown) / 2`, the maximum over views, capped at 1536. This equals the live texel angle at the view centre and is finer elsewhere.
+
+| host | field N | dust N | dig N | cubes | scratch while building |
+| --- | --- | --- | --- | --- | --- |
+| workbench driver, 2800×1800, 45° | 725 | 870 | 1087 | 118 MB | 18 MB |
+| app, 1800 px high, 60° | 520 | 624 | 780 | 61 MB | 9 MB |
+| app, 2160 px high, 60° | 624 | 749 | 936 | 88 MB | 13 MB |
+
+- Zoom: N grows as `1 / tan(fov/2)`. A fov or size change is a key change: direct while it moves, rebuild once still. Over the cap (app at 1800 px: below about 33° vertical) the cache declines and the frame is direct.
+- Memory lever: DIG at the field's N saves 17-29 MB if the diff passes (G2).
+- Format: `rgba16float` is needed. Faces are additive sums of thousands of splats; `rg11b10ufloat` (6/5-bit mantissa, optional renderable feature) rounds every add, and tau needs four unbounded lanes. A 4-byte storage copy of the two emission cubes is possible later but risks 1.5-3% banding in smooth gradients (G3).
+
+**3. Header buffers.** `createGalaxyFieldRenderer.encode` writes five header buffers (field, hii, three tiers) with `queue.writeBuffer`. Every write before a submit applies to all passes in it, so the last writer wins.
+- Today this is safe only because each view is its own submit (`milkyWayFieldCompute.ts` header; `renderFrame.ts:127-160`).
+- A face recorded into the live encoder would silently get the live camera. So a face step uses its own encoder and its own `queue.submit`, issued from `host.plan` before any view encodes. The ISM stages already submit from there (seven sites in `galaxyFieldStages.ts`).
+- Submits per frame go from 1 to 2 while building, and stay 1 on a hit.
+- `docs/RENDERER.md:66` reads as if write/submit order is not preserved. The app already relies on it; the diff test would expose a face drawn with the live camera (G4).
+- `createFieldPipelines.sync` holds one bind-group set, so it rebuilds twice per build frame. Accepted.
+
+**4. Where it plugs in.** A new `field/cache/` module is owned by `createGalaxyFieldHost`. `FieldFramePlan` gains `fromCache`. `host.plan` takes the frame's views; `host.encode` keeps its signature. App: only `frame.ts` and one settings boolean change. Workbench: the `host.plan` call, one render setting, a HUD readout. The Layer contract, `ReconcileEffects` and `SagaContext` are untouched.
+
+**5. Transition.** Brightness cannot step: both paths evaluate the same closed form, only at other sample points. Softness differs by one near-1:1 bilinear resample. Acceptance test is below.
+
+**6. Measuring.** Driver modes are in Task 4. The current driver settles 200 steps at a static pose, so with the cache on it would report hit cost as "total". Its `BASE` must pin `fieldCache: false`.
+
+**7. 2D padded-frustum cache with rotation reprojection.** It builds in about 1.7 direct frames and holds 10-20 MB. But it rebuilds on every turn past the pad (about 10°), so it saves nothing while the user looks around or orbits a body, which is the case this exists for. The dome needs one per face (that is a cube), and resolution stretches under reprojection. Keep the cube.
+
+## Validity key and tolerance
+
+- Key: build eye (f64, galaxy frame), the three face sizes, a content revision (stage runs so far), and the packed field and dig headers of the +X face at exposure 1. Any header lane added later joins the key by itself. No basis, no exposure.
+- Tolerance: `FIELD_CACHE_EYE_TOLERANCE = 5e-6` model units (about 0.008 pc, 1700 AU).
+  - Derivation: parallax `delta / d` under a quarter cache texel (`2 / N`) for the nearest structure showing texel-scale detail, taken as `d = sigma_min`. `sigma_min` is about 15 pc = 0.009 units: `sizeFloorPc` 30 over `sqrt(4.3)`, and the pole ratio 0.5 (G5). N is 870. One unit is 1.67 kpc.
+  - For scale: the f32 header eye at the Sun's radius steps by 4.8e-7 units (about 160 AU), so the direct path cannot see finer motion either.
+  - It is a workbench slider; the owner finds the largest value with no visible pop.
+- A build starts after the candidate key holds for `FIELD_CACHE_SETTLE_FRAMES = 8` (G6).
+
+## Ground preparation
+
+Three small moves, each inside Task 2 or 3:
+- `StageGraph.run` returns how many stages ran.
+- `src/data/rendering/cubeFaceBases.ts` exports its forward and up tables.
+- The renderer's header packing becomes callable without encoding.
+
+## Module and file map
+
+New, under `src/layers/milkyWay/field/cache/`:
+- `@types/`: `FieldCacheTier.d.ts`, `FieldCacheStep.d.ts`, `FieldCacheKey.d.ts`, `FieldCacheState.d.ts`, `FieldCacheAdvance.d.ts`, `FieldCacheStatus.d.ts`, `FieldDirectionCache.d.ts`, `FieldDirectionCacheDeps.d.ts`
+- `data/`: `fieldCacheTiers.ts`, `fieldCacheEyeTolerance.ts`, `fieldCacheSettleFrames.ts`, `fieldCacheMaxFace.ts`
+- `utils/`: `cubeFaceView.ts`, `fieldCacheFaceSize.ts`, `fieldCacheSteps.ts`, `stepFieldCacheState.ts` (tests under `tests/layers/milkyWay/field/cache/utils/`)
+- `subsystems/createFieldDirectionCache.ts`, `render/packCacheResampleUniforms.ts`
+- `src/layers/milkyWay/field/host/@types/FieldPlanInput.d.ts`
+- `src/services/gpu/shaders/milkyWay/field/cacheResample/{io,vertex,fragment}.wesl`
+
+New in the tool: `tools/galaxy-renderer/src/engine/camera/utils/eyeFixedPose.ts` (+ test), `tools/galaxy-renderer/perf/fieldCacheSeamPoses.ts`.
+
+Touched:
+- `field/@types/FieldFramePlan.d.ts`, `host/utils/planFieldFrame.ts` (+ test), `host/@types/GalaxyFieldHost.d.ts`, `host/@types/GalaxyFieldHostDebug.d.ts`, `host/subsystems/createGalaxyFieldHost.ts`
+- `render/createGalaxyFieldRenderer.ts`, `@types/GalaxyFieldRenderer.d.ts`
+- `src/services/gpu/lib/createStageGraph.ts`, `src/@types/gpu/StageGraph.d.ts`, `src/data/rendering/cubeFaceBases.ts`
+- `dustMap/fragment.wesl`
+- Tool: `createGalaxyEngine.ts`, `RenderSettings.d.ts` and its defaults, `createOrbitCameraInput.ts`, `GalaxyEngineHandle.d.ts`, the Hud and Viewport, `perf/measureFieldPerf.ts`, `README.md`
+- App: `src/layers/milkyWay/frame.ts`, `@types/MilkyWayFieldTuning.d.ts` and its defaults, `docs/RENDERER.md:30`, `field/README.md`
+
+## Contract
+
+```ts
+type FieldCacheTier = 'dustMap' | 'field' | 'dig'; // FIELD_CACHE_TIERS, in build order
+type FieldCacheStep = { readonly face: CubeFace; readonly tier: FieldCacheTier };
+type FieldCacheKey = {
+  readonly eye: Vec3;
+  readonly faceSizes: Readonly<Record<FieldCacheTier, number>>;
+  readonly contentRevision: number;
+  readonly headers: Float32Array; // 2 × FIELD_HEADER_FLOATS: field, then dig
+};
+type FieldCacheState = {
+  readonly key: FieldCacheKey | null; // what the cubes hold or are being built for
+  readonly built: number;             // steps done; steps.length means served
+  readonly candidate: FieldCacheKey | null;
+  readonly stillFrames: number;
+};
+type FieldCacheAdvance = {
+  readonly state: FieldCacheState;
+  readonly build: FieldCacheStep | null;
+  readonly served: boolean;
+  readonly reallocate: boolean;
+};
+
+cubeFaceView(face: CubeFace, eye: Vec3): FieldView; // 90° square, WebGPU cube convention
+fieldCacheFaceSize(targetHeightPx: number, views: readonly FieldView[]): number | null; // null over the cap
+fieldCacheSteps(encodes: readonly FieldTargetId[], views: readonly FieldView[]): readonly FieldCacheStep[];
+stepFieldCacheState(
+  state: FieldCacheState,
+  input: { readonly wanted: FieldCacheKey | null; readonly steps: readonly FieldCacheStep[]; readonly tolerance: number },
+): FieldCacheAdvance; // wanted null = forced direct
+
+type FieldFramePlan = {
+  readonly encodes: readonly FieldTargetId[];
+  readonly composites: readonly FieldTargetId[];
+  /** The members of `encodes` filled from the cache this frame in place of their splat pass. */
+  readonly fromCache: readonly FieldCacheTier[];
+};
+type FieldPlanInput = {
+  readonly views: readonly FieldView[];
+  readonly targets: GalaxyFieldRenderTargets; // sizes only
+  readonly direct: boolean;
+};
+// GalaxyFieldHost: plan(input: FieldPlanInput): FieldFramePlan  (once per frame; may submit one face step)
+// GalaxyFieldRenderer: writeHeaderKey(targets, frame, out: Float32Array): void;  readonly contentRevision: number
+// StageGraph: run(phase, ctx): number
+```
+
+- `fieldCacheSteps` is face-major: per face dustMap, field, dig. The scratch transmit holds the face under construction, so no other face's dust step may come between. Faces order by the largest `dot(faceForward, view.fwd)`. Tiers absent from `encodes` (no `hii:dig` segment) are skipped.
+- Face targets: `dustMap` is the tau cube's face layer, `dustTransmit` the scratch three-layer array, `field` and `dig` their cubes' face layers. `shells` and `young` alias the dig face; no face plan encodes them.
+- The scratch array exists only while building.
+- Resample uniforms, 80 bytes, one buffer per tier, written per view (same per-view-submit rule as the headers):
+
+| offset | field |
+| --- | --- |
+| 0 | camRight (vec4) |
+| 16 | camUp |
+| 32 | camFwd |
+| 48 | frustum (tanLeft, tanRight, tanDown, tanUp) |
+| 64 | gain (x; dust 1, emission = live exposure × alpha × galaxyWeight) |
+
+- Fragment: `textureSampleLevel(cube, linearSampler, cameraRayFromUv(...), 0.0) * gain.x`. One pipeline (both formats are `rgba16float`), three bind groups.
+
+## Tasks
+
+Start after perf-plan Tasks 2 and 2b are committed: they touch `dustMap/fragment.wesl`, `planFieldFrame.ts` and the host.
+
+### Task 1: per-ray edge-on gate (`review: yes`)
+
+**Files:** `src/services/gpu/shaders/milkyWay/field/dustMap/fragment.wesl`
+
+- [ ] Replace `abs(uniforms.camFwd.y)` with `abs(rayDir.y)` and rewrite the comment above `EDGE_ON_START`.
+- [ ] Perf gate before and after, shots of the seven poses, owner sign-off per pose. No test: a look change.
+
+### Task 2: the pure half
+
+**Files:** the `cache/@types`, `cache/data` and `cache/utils` files above, `FieldFramePlan.d.ts`, `planFieldFrame.ts`, `createStageGraph.ts`, `StageGraph.d.ts`, `cubeFaceBases.ts`, and their tests
+
+- [ ] Test `cubeFaceView matches the WebGPU cube lookup on all six faces`: the ray through NDC (x, y) has the face's major axis and (sc, tc) = (x, -y).
+- [ ] Test `fieldCacheFaceSize matches the live texel angle`: 300 px at 45° gives 725, at 60° gives 520, null over the cap.
+- [ ] Test `stepFieldCacheState builds every step in order, one per call, then serves`.
+- [ ] Test `stepFieldCacheState neither builds nor serves while the eye moves more than the tolerance per frame`.
+- [ ] Test `stepFieldCacheState starts over when the revision, a face size or a header lane moves, and keeps serving inside the tolerance`.
+- [ ] Test `planFieldFrame lists the cached tiers it encodes, and none when not served`.
+- [ ] `planFieldFrame` gains `served: boolean`. Nothing reads `fromCache` yet.
+
+### Task 3: the cache in the workbench (`review: yes`)
+
+**Files:** `cacheResample/*.wesl`, `createFieldDirectionCache.ts`, `packCacheResampleUniforms.ts`, `FieldPlanInput.d.ts`, `GalaxyFieldHost.d.ts`, `GalaxyFieldHostDebug.d.ts`, `createGalaxyFieldHost.ts`, `createGalaxyFieldRenderer.ts`, `GalaxyFieldRenderer.d.ts`, tool `createGalaxyEngine.ts`, `RenderSettings.d.ts` and defaults, the Hud
+
+- Renderer `encode`: for a `fromCache` id skip the splat. Under `dustMap` still run the transmit and dust-view passes.
+- Host `encode`: resamples first, then `renderer.encode`.
+- Host `plan`: `wanted` is null when `direct`, when `hiiQuadCap !== 0`, when a face size is null, or when a view's eye is beyond the tolerance of `views[0]`'s.
+- Tool: `render.fieldCache` (default on), `host.plan({ views: [frameView.camera], targets, direct: !render.fieldCache })`, HUD line with phase and steps built.
+- [ ] `npm run galaxy-renderer:probe` reports no GPU errors with the cache on.
+- [ ] At the `sun-centre` link the HUD reaches ready and the picture matches cache off by eye. The measured check is Task 4.
+
+### Task 4: measure it and feel it
+
+**Files:** `tools/galaxy-renderer/perf/measureFieldPerf.ts`, `fieldCacheSeamPoses.ts`, `eyeFixedPose.ts` (+ test), `createOrbitCameraInput.ts`, `GalaxyEngineHandle.d.ts`, the Viewport, `README.md`
+
+```ts
+eyeFixedPose(eye: Vec3, az: number, el: number, dist: number): ViewPose; // target = eye - dist * dir(az, el)
+// OrbitCameraInput: setLookAround(on: boolean)  pins the damped eye; a drag turns the head
+// engine handle: fieldCacheStatus(): FieldCacheStatus
+```
+
+- Driver: `BASE` pins `fieldCache: false`. `--mode` adds three runs per pose:
+  - `hit`: step until ready, then today's method.
+  - `look`: the same, turning 0.01 rad per step through `eyeFixedPose`.
+  - `build`: invalidate, then time each of the next 30 frames alone (one step plus sample, minus the sample); report mean and worst.
+  - The existing moving variant must equal direct within 0.1 ms with zero build steps.
+- `--diff` runs the acceptance test below.
+- [ ] Test `eyeFixedPose leaves orbitEye at the eye for any az and el`.
+- [ ] Fill a results table (direct / hit / look / build mean / build worst / submits). A worst build frame above direct + 10 ms is a finding: stop for a ruling on vertical scissor strips.
+
+### Task 5: the app
+
+**Files:** `src/layers/milkyWay/frame.ts`, `MilkyWayFieldTuning.d.ts` and its defaults row, `docs/RENDERER.md`, `field/README.md`
+
+- The planner passes `views.map(deriveFieldView)`, `fieldRenderTargetsOf(snapshot.renderTargets)` and `direct: !settings.field.cache`. `milkyWayFieldCompute.ts` and `milkyWayFieldPass.ts` do not change.
+- Recorder and screenshots: I found no per-frame "offline" fact on `PassState` or `ReadyFrameContext` (G7). Find the recorder's existing flag and OR it into `direct`; if there is none, stop and ask.
+- [ ] `/perf` at the `milky-way` pose with `renderer: 'v2'`, at rest and orbiting a body: both report hit cost and one submit per view.
+- [ ] Dome mode: every face served from one cache, no seam at face joins.
+
+## Acceptance test
+
+`npm run galaxy-renderer:perf -- --diff`: the seven perf poses plus two seam poses from the Sun eye (cube edge at az π/4, el 0.03; cube corner at el 0.6155). Each is grabbed with the cache off, then on once ready, at the largest size `grab` allows (G8), 8-bit after tone map.
+
+- Pass (G9): mean absolute difference at most 0.5/255 per channel, 99.9th percentile at most 3/255, and no line or block visible in the ×16 difference image, which the owner signs off per pose.
+- If only softness fails: oversample the field and dig faces by 1.25 before anything else.
+
+## Predicted cost per frame (workbench, 2800×1800)
+
+| state | cost | reasoning |
+| --- | --- | --- |
+| hit, young not drawn (in-disc, core, Sun poses) | 0.8-1.5 ms | floor 0.14-0.60, three resamples over about 0.6 Mpx (about 0.05), transmit and shells (about 0.1), three composites at about 0.15-0.25 each (G1: baseline residual, not measured) |
+| hit, young drawn | 2.0-4.3 ms | the above plus young (0.9-2.8) and its composite |
+| building | direct + one step; 18 steps, about 0.4 s after the eye stops | a face is about 3.7× the live target's pixels; step mean about 4 ms, worst about 20 ms (the field face toward the centre at sun-centre); whole cube about 80 ms (G10) |
+| eye moving | direct, as today | a key comparison on the CPU |
+
+## Risks
+
+- The worst build frame is a hitch of one or two dropped frames, once per stop (G10). Mitigation is named in Task 4.
+- 61-118 MB of cubes. Levers: DIG at the field's size, the cap.
+- A slow drift (beyond 1700 AU per 26 frames) never settles and stays direct: no flapping, but no gain.
+- "Caching at rest" is listed as refuted in the perf plan. I could not find its write-up; check that its reason does not apply here.
+- Task 1 changes the direct look and edits a file with uncommitted Task 2 work.
+
+## Definition of Done
+
+- `field/cache/` exists with the contract above; the app's pass and compute files are unchanged.
+- Workbench: the cache toggle, the look-around toggle and the HUD phase work; turning the head at the Sun pose stays at hit cost.
+- The driver's results table and the diff table are in the plan, and the owner has signed off each pose.
+- Out of scope: partial-coverage serving, scissor strips, a merged cube composite, a 4-byte storage format, caching young or shells.
+
