@@ -57,7 +57,8 @@ export function createStageGraph<Name extends string, Ctx = void>(
   }
 
   return {
-    run(phase: StagePhase, ctx: Ctx): void {
+    run(phase: StagePhase, ctx: Ctx): number {
+      let ran = 0;
       for (const stage of stages) {
         if (stage.phase !== phase) continue;
         if (stage.wanted?.(ctx) === false) continue;
@@ -73,7 +74,9 @@ export function createStageGraph<Name extends string, Ctx = void>(
         stage.run(ctx);
         lastKeys.set(stage.name, key);
         tokens.set(stage.name, {});
+        ran++;
       }
+      return ran;
     },
   };
 }

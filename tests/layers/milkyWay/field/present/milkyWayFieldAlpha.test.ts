@@ -12,7 +12,7 @@ const RUNTIME = {} as unknown as MilkyWayRuntime;
 const PLANNER = milkyWayPlanner(RUNTIME);
 const LIVE: FieldPlannerValue = {
   host: {} as never,
-  plan: { encodes: ['dustMap', 'field'], composites: ['field'] },
+  plan: { encodes: ['dustMap', 'field'], composites: ['field'], fromCache: [] },
 };
 
 // 720-px viewport, 60° fovY; framing the disc from 150 kpc, where it draws at full strength.

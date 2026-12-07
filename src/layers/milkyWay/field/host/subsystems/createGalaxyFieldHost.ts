@@ -19,7 +19,7 @@ import { deriveFieldFrameLanes } from '../utils/deriveFieldFrameLanes';
 import { ismMapGridRadius } from '../../ismMap/utils/ismMapGridRadius';
 import { planFieldFrame } from '../utils/planFieldFrame';
 
-const EMPTY_PLAN: FieldFramePlan = { encodes: [], composites: [] };
+const EMPTY_PLAN: FieldFramePlan = { encodes: [], composites: [], fromCache: [] };
 
 export function createGalaxyFieldHost(
   device: GPUDevice,
@@ -81,7 +81,7 @@ export function createGalaxyFieldHost(
       renderer.stepIsmMap();
     },
 
-    plan: () => (tuning ? planFieldFrame(renderer.hiiSegments, deps.targetIds) : EMPTY_PLAN),
+    plan: () => (tuning ? planFieldFrame(renderer.hiiSegments, deps.targetIds, false) : EMPTY_PLAN),
 
     encode(encoder, plan, camera, exposure, targets, timestampWrites): void {
       if (!tuning) return;

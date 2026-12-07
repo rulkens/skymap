@@ -185,13 +185,13 @@ Start after perf-plan Tasks 2 and 2b are committed: they touch `dustMap/fragment
 
 **Files:** the `cache/@types`, `cache/data` and `cache/utils` files above, `FieldFramePlan.d.ts`, `planFieldFrame.ts`, `createStageGraph.ts`, `StageGraph.d.ts`, `cubeFaceBases.ts`, and their tests
 
-- [ ] Test `cubeFaceView matches the WebGPU cube lookup on all six faces`: the ray through NDC (x, y) has the face's major axis and (sc, tc) = (x, -y).
-- [ ] Test `fieldCacheFaceSize matches the live texel angle`: 300 px at 45° gives 725, at 60° gives 520, null over the cap.
-- [ ] Test `stepFieldCacheState builds every step in order, one per call, then serves`.
-- [ ] Test `stepFieldCacheState neither builds nor serves while the eye moves more than the tolerance per frame`.
-- [ ] Test `stepFieldCacheState starts over when the revision, a face size or a header lane moves, and keeps serving inside the tolerance`.
-- [ ] Test `planFieldFrame lists the cached tiers it encodes, and none when not served`.
-- [ ] `planFieldFrame` gains `served: boolean`. Nothing reads `fromCache` yet.
+- [x] Test `cubeFaceView matches the WebGPU cube lookup on all six faces`: the ray through NDC (x, y) has the face's major axis and (sc, tc) = (x, -y).
+- [x] Test `fieldCacheFaceSize matches the live texel angle`: 300 px at 45° gives 725, at 60° gives 520, null over the cap.
+- [x] Test `stepFieldCacheState builds every step in order, one per call, then serves`.
+- [x] Test `stepFieldCacheState neither builds nor serves while the eye moves more than the tolerance per frame`.
+- [x] Test `stepFieldCacheState starts over when the revision, a face size or a header lane moves, and keeps serving inside the tolerance`.
+- [x] Test `planFieldFrame lists the cached tiers it encodes, and none when not served`.
+- [x] `planFieldFrame` gains `served: boolean`. Nothing reads `fromCache` yet.
 
 ### Task 3: the cache in the workbench (`review: yes`)
 

@@ -1,6 +1,6 @@
 /**
- * cubeFaceBases — the six cube faces' axes, as the `ViewSpec` rotations
- * `faceViewSpec` hands `deriveView` per capture face.
+ * cubeFaceBases — the six cube faces' axes: the raw forward and up tables, and
+ * the `ViewSpec` rotations `faceViewSpec` hands `deriveView` per capture face.
  */
 
 import type { Mat3 } from '../../@types/math/Mat3';
@@ -8,11 +8,8 @@ import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import { mat3FromColumns } from '../../utils/math/mat3FromColumns';
 import { cross3 } from '../../../packages/shared/src/utils/math/cross3';
 
-/**
- * Forward axis per `CubeFace` (±X/±Y/±Z) and the `texture_cube` convention's
- * per-face up — the ±Y faces borrow world ±Z.
- */
-const FACE_FORWARD: readonly Vec3[] = [
+/** Forward axis per `CubeFace` (±X/±Y/±Z). */
+export const FACE_FORWARD: readonly Vec3[] = [
   [1, 0, 0],
   [-1, 0, 0],
   [0, 1, 0],
@@ -20,7 +17,11 @@ const FACE_FORWARD: readonly Vec3[] = [
   [0, 0, 1],
   [0, 0, -1],
 ];
-const FACE_UP: readonly Vec3[] = [
+/**
+ * The `texture_cube` convention's per-face up, the axis its `tc` grows along
+ * (down the stored image) — the ±Y faces borrow world ±Z.
+ */
+export const FACE_UP: readonly Vec3[] = [
   [0, -1, 0],
   [0, -1, 0],
   [0, 0, 1],

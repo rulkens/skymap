@@ -11,13 +11,14 @@ describe('createStageGraph', () => {
       { name: 'a', phase: 'sync', after: [], key: () => [key], run: () => runs++ },
     ]);
 
-    graph.run('sync');
-    graph.run('sync');
+    // The count it returns is the field's content revision step.
+    expect(graph.run('sync')).toBe(1);
+    expect(graph.run('sync')).toBe(0);
     graph.run('sync');
     expect(runs).toBe(1);
 
     key = 2;
-    graph.run('sync');
+    expect(graph.run('sync')).toBe(1);
     expect(runs).toBe(2);
   });
 
