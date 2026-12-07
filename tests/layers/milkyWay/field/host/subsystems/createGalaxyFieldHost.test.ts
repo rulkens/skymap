@@ -32,8 +32,12 @@ const makeHost = () =>
 describe('createGalaxyFieldHost', () => {
   it('plans nothing and encodes nothing until its first tuning', () => {
     const host = makeHost();
-    const plan = host.plan({ direct: true, eye: [0, 0, 0] });
+    const { plan, cacheWake } = host.plan({
+      direct: true,
+      views: [{ eye: [0, 0, 0] } as FieldView],
+    });
     expect(plan).toEqual({ encodes: [], composites: [], fromCache: [] });
+    expect(cacheWake).toBe('none');
     host.encode({} as GPUCommandEncoder, plan, {} as FieldView, 1, {} as GalaxyFieldRenderTargets);
     expect(encode).not.toHaveBeenCalled();
   });

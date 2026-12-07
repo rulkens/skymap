@@ -4,43 +4,55 @@
  * `MilkyWayCloud.reconcile`), then sync the v2 field's host and plan its
  * frame. UNCONDITIONAL — not gated on `enabled` — so re-enabling after a tier
  * change never draws a stale cloud for one frame. The value carries the one
- * `plan()` of the frame, at the anchor view's eye, so the compute and the
- * composite cannot disagree.
- * No wake vote: the cloud regenerates synchronously, and the field's ISM
- * landing requests its own frame.
+ * `plan()` of the frame, over every view, so the compute and the composite
+ * cannot disagree. The direction cache builds one step per frame, so the
+ * votes keep frames coming until it serves; a field no view draws plans
+ * direct, which also frees the cubes.
  */
 
 import type { FrameContentPlanner } from '../../@types/engine/frame/FrameContentPlanner';
 import type { MilkyWayRuntime } from './@types/MilkyWayRuntime';
 import type { FieldPlannerValue } from './field/host/@types/FieldPlannerValue';
-import { milkyWayCamPosModel } from './cloud/render/milkyWayCamPosModel';
+import { deriveMilkyWayCloudAlpha } from './cloud/present/deriveMilkyWayCloudAlpha';
+import { milkyWayInverseModelCached } from './cloud/render/milkyWayInverseModelCached';
+import { deriveFieldView } from './field/utils/deriveFieldView';
+import { fieldRenderTargetsOf } from './field/utils/fieldRenderTargetsOf';
 import { selectMilkyWayParts } from './state/milkyWay/selectors';
 
 export function milkyWayPlanner(
   runtime: MilkyWayRuntime,
-): Extract<FrameContentPlanner<FieldPlannerValue>, { scope: 'once' }> {
+): Extract<FrameContentPlanner<FieldPlannerValue, 'milkyWayDisk'>, { scope: 'once' }> {
   return {
     name: 'milky-way',
     scope: 'once',
-    plan: (_snapshot, views, state) => {
+    fade: 'milkyWayDisk',
+    hasDistanceBand: true,
+    plan: (snapshot, views, state, fade) => {
       const settings = state.settings.milkyWay;
       runtime.cloud.reconcile(settings.cloud.starCount);
       const host = runtime.fieldHost.sync(selectMilkyWayParts(settings).field, settings.field.dust);
+      if (host === null) return { value: null, awake: false, settling: false, loading: false };
+      const fieldViews = views.map((view) => deriveFieldView(view, milkyWayInverseModelCached()));
+      // The compute's own gate: a view it skips resamples nothing.
+      const drawn = views.some(
+        (view) => deriveMilkyWayCloudAlpha(view, fade, runtime.pickCode) !== null,
+      );
+      const { plan, cacheWake } = host.plan(
+        settings.field.cache && drawn
+          ? {
+              direct: false,
+              views: fieldViews,
+              targets: fieldRenderTargetsOf(snapshot.renderTargets),
+            }
+          : { direct: true, views: fieldViews },
+      );
       return {
-        // Direct: the direction cache is the workbench's alone so far.
-        value:
-          host === null
-            ? null
-            : {
-                host,
-                plan: host.plan({
-                  direct: true,
-                  eye: milkyWayCamPosModel(views[0]!.drawCamPos),
-                }),
-              },
-        awake: false,
+        value: { host, plan },
+        awake: cacheWake !== 'none',
         settling: false,
-        loading: false,
+        // Not while the eye moves: a served frame is this view's last picture,
+        // but a moving one (auto-rotate) has none to wait for.
+        loading: cacheWake === 'converging',
       };
     },
   };

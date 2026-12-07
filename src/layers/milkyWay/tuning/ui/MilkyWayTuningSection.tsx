@@ -1,7 +1,7 @@
 /**
  * MilkyWayTuningSection — DebugPanel subsections for the Milky Way: the
  * renderer switch first, then the v1 cloud rows when the cloud draws, then the
- * field rows and dust toggle when the field draws. Dev-only; the
+ * field rows and its dust and cache toggles when the field draws. Dev-only; the
  * explorer-facing SettingsPanel surfaces only the visibility toggle. The copy
  * button promotes a tuned cloud session to code via `formatMilkyWayCloudTuningDefaults`.
  */
@@ -84,6 +84,17 @@ export function MilkyWayTuningSection({
               onChange={(e) => onFieldChange({ dust: e.target.checked })}
             />
             <span>field dust</span>
+          </label>
+          <label
+            className={toggleStyles.checkRow}
+            title="At a still eye, draw the dust map, field and DIG from cube maps built around it. Built over about 1.5 s after a stop; a moving eye draws as with this off."
+          >
+            <input
+              type="checkbox"
+              checked={milkyWay.field.cache}
+              onChange={(e) => onFieldChange({ cache: e.target.checked })}
+            />
+            <span>direction cache</span>
           </label>
         </DebugTuningSection>
       )}

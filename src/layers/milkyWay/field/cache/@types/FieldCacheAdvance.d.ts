@@ -1,5 +1,6 @@
 import type { FieldCacheState } from './FieldCacheState';
 import type { FieldCacheStep } from './FieldCacheStep';
+import type { FieldCacheWake } from './FieldCacheWake';
 
 /** One frame's verdict from `stepFieldCacheState`. */
 export type FieldCacheAdvance = {
@@ -10,4 +11,6 @@ export type FieldCacheAdvance = {
   readonly served: boolean;
   /** The cubes must be (re)allocated at `state.key.faceSizes` before `build`. */
   readonly reallocate: boolean;
+  /** A render-on-demand caller keeps frames coming unless this is `none`. */
+  readonly wake: FieldCacheWake;
 };

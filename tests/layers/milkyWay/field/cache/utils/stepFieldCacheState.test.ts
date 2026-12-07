@@ -88,6 +88,23 @@ describe('stepFieldCacheState', () => {
     }
   });
 
+  // A render-on-demand caller draws the next frame only while this asks: a gap stalls the build.
+  it('asks for frames from the stop until it serves, and for none while direct or serving', () => {
+    const moving = run(served(), [keyAt(3), keyAt(6)]);
+    expect(moving.map((a) => a.wake)).toEqual(['restarted', 'restarted']);
+
+    // The last moving frame already holds the key the stop keeps.
+    const toServe = FIELD_CACHE_SETTLE_FRAMES + STEPS.length - 1;
+    const stopped = run(moving.at(-1)!.state, frames(toServe, keyAt(6)));
+    expect(stopped.slice(0, -1).every((a) => a.wake === 'converging')).toBe(true);
+    expect(stopped.at(-1)).toMatchObject({ served: true, wake: 'none' });
+
+    expect(run(stopped.at(-1)!.state, [keyAt(6), null]).map((a) => a.wake)).toEqual([
+      'none',
+      'none',
+    ]);
+  });
+
   it('drops the cubes when forced direct', () => {
     const [advance] = run(served(), [null]);
     expect(advance!.served).toBe(false);

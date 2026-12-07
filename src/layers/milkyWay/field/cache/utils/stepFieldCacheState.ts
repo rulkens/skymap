@@ -44,17 +44,20 @@ export function stepFieldCacheState(
       build: null,
       served: false,
       reallocate: false,
+      wake: 'none',
     };
   }
 
   if (state.key !== null && state.built > 0 && sameKey(state.key, wanted, tolerance)) {
     const build = steps[state.built] ?? null;
     const built = state.built + (build ? 1 : 0);
+    const served = built >= steps.length;
     return {
       state: { key: state.key, built, candidate: null, stillFrames: 0 },
       build,
-      served: built >= steps.length,
+      served,
       reallocate: false,
+      wake: served ? 'none' : 'converging',
     };
   }
 
@@ -63,11 +66,14 @@ export function stepFieldCacheState(
   const stillFrames = held ? state.stillFrames + 1 : 0;
   const first = steps[0];
   if (stillFrames < FIELD_CACHE_SETTLE_FRAMES || first === undefined) {
+    const waiting = held ? 'converging' : 'restarted';
     return {
       state: { key: state.key, built: 0, candidate, stillFrames },
       build: null,
       served: false,
       reallocate: false,
+      // Nothing to build is nothing to wait for.
+      wake: first === undefined ? 'none' : waiting,
     };
   }
   return {
@@ -75,5 +81,6 @@ export function stepFieldCacheState(
     build: first,
     served: steps.length === 1,
     reallocate: state.key === null || !sameSizes(state.key, candidate),
+    wake: steps.length === 1 ? 'none' : 'converging',
   };
 }

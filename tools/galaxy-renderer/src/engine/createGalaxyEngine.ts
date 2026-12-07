@@ -477,15 +477,11 @@ export async function createGalaxyEngine(
     const fieldLive = render.analyticField && hostTuning !== null;
     // Read per frame, not captured: a resize or a divisor drag replaces rows.
     const fieldTargets = targets.fieldTargets;
-    const plan = host.plan({
-      eye: frameView.camera.eye,
+    // `cacheWake` is the app's: this loop draws every frame.
+    const { plan } = host.plan({
+      views: [frameView.camera],
       ...(fieldLive && render.fieldCache
-        ? {
-            direct: false,
-            views: [frameView.camera],
-            targets: fieldTargets,
-            eyeTolerance: render.fieldCacheEyeTolerance,
-          }
+        ? { direct: false, targets: fieldTargets, eyeTolerance: render.fieldCacheEyeTolerance }
         : { direct: true }),
     });
 

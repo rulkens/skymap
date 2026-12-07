@@ -7,5 +7,6 @@ const { extras: _toolOnly, ...appDivisors } = FIELD_CALIBRATION.divisors;
 export const MILKY_WAY_FIELD_TUNING_DEFAULTS: MilkyWayFieldTuning = {
   exposure: FIELD_CALIBRATION.exposure,
   dust: true,
+  cache: false,
   divisors: appDivisors,
 };

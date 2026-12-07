@@ -130,7 +130,11 @@ type FieldCacheAdvance = {
   readonly build: FieldCacheStep | null;
   readonly served: boolean;
   readonly reallocate: boolean;
+  readonly wake: FieldCacheWake; // Task 5
 };
+// Task 5. none: off, declined or serving. restarted: the wanted key is new this frame.
+// converging: the key has held, the cubes are settling or building.
+type FieldCacheWake = 'none' | 'restarted' | 'converging';
 
 cubeFaceView(face: CubeFace, eye: Vec3): FieldView; // 90° square, WebGPU cube convention
 fieldCacheFaceSize(targetHeightPx: number, views: readonly FieldView[]): number | null; // null over the cap
@@ -146,24 +150,24 @@ stepFieldCacheState(
 ): FieldCacheAdvance; // wanted null = forced direct
 
 type FieldFramePlan = {
-  readonly encodes: readonly FieldTargetId[];
-  readonly composites: readonly FieldTargetId[];
+  readonly encodes: readonly FieldTargetId[]; // pass order: the fromCache tiers first (Task 5)
+  readonly composites: readonly FieldTargetId[]; // FIELD_TARGET_IDS order
   /** The members of `encodes` filled from the cache this frame in place of their splat pass. */
   readonly fromCache: readonly FieldCacheTier[];
 };
 type FieldPlanInput = {
-  readonly eye: Readonly<Vec3>; // the anchor view's eye: the young tier's disc fade (Task 4c)
+  readonly views: readonly FieldView[]; // views[0] is the anchor: its eye plans the young tier's disc fade (Tasks 4c, 5)
 } & (
   | { readonly direct: true }
   | {
       readonly direct: false;
-      readonly views: readonly FieldView[];
       readonly targets: GalaxyFieldRenderTargets; // sizes only
       readonly eyeTolerance?: number;
     }
 );
+type FieldPlanResult = { readonly plan: FieldFramePlan; readonly cacheWake: FieldCacheWake }; // Task 5
 // planFieldFrame(segments, targetIds, youngFade: number, served: boolean): FieldFramePlan  (Task 4c)
-// GalaxyFieldHost: plan(input: FieldPlanInput): FieldFramePlan  (once per frame; may submit one build step)
+// GalaxyFieldHost: plan(input: FieldPlanInput): FieldPlanResult  (once per frame; may submit one build step)
 // GalaxyFieldRenderer: writeHeaderKey(targets, frame, out: Float32Array): void;  readonly contentRevision: number
 // GalaxyFieldRenderer: encode(encoder, plan, targets, frame, span?: FieldCacheSpan)  (Task 4b)
 // StageGraph: run(phase, ctx): number
@@ -262,12 +266,15 @@ Ruling (owner away, coordinator): split the build steps so that no build frame c
 
 ### Task 5: the app
 
-**Files:** `src/layers/milkyWay/frame.ts`, `MilkyWayFieldTuning.d.ts` and its defaults row, `docs/RENDERER.md`, `field/README.md`
+**Files:** `src/layers/milkyWay/frame.ts`, `MilkyWayFieldTuning.d.ts` and its defaults row, `MilkyWayTuningSection.tsx`, `FieldPlanInput.d.ts`, `FieldPlanResult.d.ts`, `FieldCacheWake.d.ts`, `stepFieldCacheState.ts`, `planFieldFrame.ts`, `createGalaxyFieldHost.ts`, tool `createGalaxyEngine.ts`, `docs/RENDERER.md`, `field/README.md`
 
-- The planner passes `views.map(deriveFieldView)`, `fieldRenderTargetsOf(snapshot.renderTargets)` and `direct: !settings.field.cache`. `milkyWayFieldCompute.ts` and `milkyWayFieldPass.ts` do not change.
-- Recorder and screenshots: I found no per-frame "offline" fact on `PassState` or `ReadyFrameContext` (G7). Find the recorder's existing flag and OR it into `direct`; if there is none, stop and ask.
-- [ ] `/perf` at the `milky-way` pose with `renderer: 'v2'`, at rest and orbiting a body: both report hit cost and one submit per view.
-- [ ] Dome mode: every face served from one cache, no seam at face joins.
+- [x] `settings.milkyWay.field.cache`, default off, not persisted; a "direction cache" check row under "Milky Way field tuning" in the DebugPanel.
+- [x] The planner passes every view (`views.map(deriveFieldView)`) and, with the setting on and a view that draws the disc, the live targets. `milkyWayFieldCompute.ts` and `milkyWayFieldPass.ts` do not change. `FieldPlanInput` loses `eye`: `views[0]` is the anchor.
+- [x] Render on demand: `plan` returns `cacheWake` beside the plan, read off `stepFieldCacheState`'s advance. The planner votes `awake` while it is not `none` and `loading` while it is `converging`. No Layer contract, `ReconcileEffects` or `SagaContext` change.
+- [x] A served plan lists the cached tiers first in `encodes`, so the app's one timing span over the field closes on the last pass that runs.
+- [x] Dome mode: five views, one set of cubes, no seam at face joins in the ×16 difference.
+- [ ] Recorder (G7): there is no per-frame recording fact, so the recorder is direct only because the setting defaults off and has no URL row. The default cannot flip before the owner rules on such a fact.
+- [x] Measured in the app, cache off against on. `npm run perf` cannot select `renderer: 'v2'` or the cache and auto-rotates at every pose, so a scratch driver used the same `?perf` seams and poses.
 
 ## Acceptance test
 
@@ -346,7 +353,7 @@ Guesses:
 | G4 write then submit order holds | held: every diff passes, seam poses included |
 | G5 tolerance from sigma_min | not tested; the slider is there for the owner |
 | G6 settle 8 frames | works; not tuned |
-| G7 recorder flag | Task 5 |
+| G7 recorder flag | none exists; the recorder is direct because the setting defaults off (Task 5) |
 | G8 grab size | no cap in the code; it point-samples, so the diff grabs at the canvas height |
 | G9 pass bounds | all nine poses inside them |
 | G10 build cost | mean 0.5-8 ms over direct; worst 20-31 ms at the disc poses, above the 20 ms guess |
@@ -454,3 +461,61 @@ Acceptance diff, cache off against on in one page session:
 | seam-corner | 0.045 | 1 | 1 | yes |
 
 Merge shape: `FieldPlanInput` carries the anchor view's `eye` beside the cache's `views`; the app's planner passes `{ direct: true, eye }`. In the cache case `eye` and `views[0].eye` are the same point said twice; Task 5 can drop one when the app passes its views.
+
+## Results, Task 5: the app
+
+My dev server, headless Chromium, 1600×900 at DPR 2 (canvas 3200×1800), `renderer: 'v2'`, auto-rotate off. Per pose one page session runs cache off, on, off, on; each leg is 90 pumped frames after `settled()`. Median of three sessions, each through the GPU lock. `sun-1.5kpc` is a pose of mine: in the disc plane 1.5 kpc beyond the Sun, looking through it at the centre.
+
+| pose | field span off | on | wall clock off | on | merged slot sum off | on | GPU MB off | on |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| milky-way | 6.85 | 4.13 | 10.35 (97 fps) | 8.00 (125 fps) | 43.4 | 16.7 | 631.1 | 692.0 |
+| milky-way-close | 5.60 | 4.16 | 8.50 (118 fps) | 8.10 (123 fps) | 31.7 | 18.4 | 631.1 | 692.0 |
+| sun-1.5kpc | 5.28 | 0.36 | 8.30 (120 fps) | 6.25 (160 fps) | 41.6 | 12.7 | 631.1 | 691.9 |
+| solar-system | none | none | 7.05 | 6.85 | 12.4 | 11.8 | 557.7 | 557.7 |
+
+- Field span: the `mw-field` timing slot, ms. Wall clock: first submit of a frame to `onSubmittedWorkDone`, ms, with the frame rate that time alone would allow. The merged slot sum is ordinal only (it inflates on Apple Silicon).
+- What a served frame still pays outside the disc (about 4 ms) is the young tier, which is not cached.
+- The cubes cost 61 MB at this canvas (faces 520, 624 and 780 px).
+- `solar-system`: the `milkyWayDisk` distance bands do not draw the v2 field within about 200 pc of the Sun or near the galactic centre, so the planner plans direct, nothing is built and no cube exists. A Sun-neighbourhood pose that shows the cache is at least about 1 kpc out.
+
+A stop, left to the app's own frame loop (orbit 0.9 s, stop, watch 3.5 s, then 1.5 s idle). Frames are classed by what they encode: a build encoder, a resample pass, or a splat pass.
+
+| pose | cache | frames after the stop | direct / build / served | stop to served | build frame interval, median / max ms | orbit frame interval ms | frames in 1.5 s idle |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| milky-way | off | 61 | 61 / 0 / 0 | | | 9.9 | 22 |
+| milky-way | on | 90 | 7 / 78 / 5 | 85 frames, 769 ms | 8.8 / 11.4 | 10.2 | 23 |
+| milky-way-close | off | 36 | 36 / 0 / 0 | | | 8.3 | 3 |
+| milky-way-close | on | 90 | 7 / 78 / 5 | 85 frames, 700 ms | 8.3 / 11.3 | 8.3 | 3 |
+| sun-1.5kpc | off | 36 | 36 / 0 / 0 | | | 8.3 | 3 |
+| sun-1.5kpc | on | 90 | 7 / 78 / 5 | 85 frames, 700 ms | 8.3 / 10.4 | 8.3 | 3 |
+| solar-system | on | 34 | no field pass | | | | 3 |
+
+- The build gets its frames back to back at the display's rate (120 Hz here, so 0.7 s; 1.4 s at 60 Hz), then the loop sleeps: the idle frames are the sim clock's heartbeat, the same count with the cache off. The 22 idle frames at `milky-way` are there with the cache off too.
+- Orbit, stop, orbit with pumped frames: 0 build frames in either orbit (the first one or two frames are still inside the eye tolerance and served), and 7 direct, 78 build, then served in the stop.
+- Dome (`?dome`, five views, one run): 7 direct, 78 build, then served, the same as mono; wall clock 59.1 to 42.3 ms at `milky-way` and 74.2 to 57.9 ms at `sun-1.5kpc`; cubes 20 MB.
+
+Cache off against on, one page load per pose, 8-bit canvas, with off against off again as the floor:
+
+| pose | mean /255 | p99.9 | max | floor mean |
+| --- | --- | --- | --- | --- |
+| milky-way | 0.080 | 1 | 9 | 0.039 |
+| milky-way-close | 0.122 | 3 | 16 | 0.048 |
+| sun-1.5kpc | 0.041 | 1 | 2 | 0.031 |
+| solar-system | 0.002 | 1 | 1 | 0.001 |
+| dome, milky-way | 0.026 | 1 | 9 | 0.002 |
+| dome, sun-1.5kpc | 0.019 | 1 | 2 | 0.006 |
+
+All inside G9. The pairs and ×16 differences are in the session scratchpad (`cache/app/shots/`); the owner keeps the verdict.
+
+What invalidates, as checked in the code:
+
+- `dust` toggle, a generator or ISM-map step: `contentRevision`.
+- Tier divisors, a resize, a FOV or view-rig change: the face sizes in the key, which also reallocates.
+- Exposure and the disc fade: not in the cubes; the resample applies the live gain.
+- Renderer back to v1, the setting off, or the disc not drawn: direct, which frees the cubes.
+- Layer destroy: the host and its cubes go with it. The app has no device-lost handler; a lost device is a reload.
+
+Views of one frame share the eye: every `ViewSpec` (`mainViewSpec`, `domeFaceSpecs`, `faceViewSpec`) has a zero `eyeOffsetMpc`, and the host declines the cache for a frame whose views do not. The PRELUDE cubemap captures do not run the field, so the planner's views are the ones that encode.
+
+`loading` is voted only once the key has held for a frame, so auto-rotate never holds `settled()` back, and a shot taken after a stop waits for the served picture.
+

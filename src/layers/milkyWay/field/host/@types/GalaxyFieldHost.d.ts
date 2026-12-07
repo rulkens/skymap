@@ -7,6 +7,7 @@
 import type { FieldFramePlan } from '../../@types/FieldFramePlan';
 import type { FieldHostTuning } from './FieldHostTuning';
 import type { FieldPlanInput } from './FieldPlanInput';
+import type { FieldPlanResult } from './FieldPlanResult';
 import type { FieldTargetId } from '../../@types/FieldTargetId';
 import type { FieldView } from '../../@types/FieldView';
 import type { GalaxyFieldRenderTargets } from '../../@types/GalaxyFieldRenderTargets';
@@ -16,12 +17,12 @@ export type GalaxyFieldHost = {
   ensureFresh(): void;
   /**
    * planFieldFrame over the renderer's packed segments, the host's `targetIds`
-   * and the young tier's disc fade at `input.eye`, after advancing the
-   * direction cache by one frame. Called once per frame, by the planner, before
-   * any view's encoder exists: a frame that builds a cache step submits it from
-   * here.
+   * and the young tier's disc fade at the anchor view's eye, after advancing
+   * the direction cache by one frame. Called once per frame, by the planner,
+   * before any view's encoder exists: a frame that builds a cache step submits
+   * it from here.
    */
-  plan(input: FieldPlanInput): FieldFramePlan;
+  plan(input: FieldPlanInput): FieldPlanResult;
   encode(
     encoder: GPUCommandEncoder,
     plan: FieldFramePlan,

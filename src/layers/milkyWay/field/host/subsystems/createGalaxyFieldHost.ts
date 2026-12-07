@@ -8,8 +8,10 @@
  */
 import type { FieldCacheKey } from '../../cache/@types/FieldCacheKey';
 import type { FieldCacheState } from '../../cache/@types/FieldCacheState';
+import type { FieldCacheAdvance } from '../../cache/@types/FieldCacheAdvance';
 import type { FieldCacheStep } from '../../cache/@types/FieldCacheStep';
 import type { FieldPlanInput } from '../@types/FieldPlanInput';
+import type { FieldPlanResult } from '../@types/FieldPlanResult';
 import type { FieldView } from '../../@types/FieldView';
 import type { GalaxyFieldFrame } from '../../@types/GalaxyFieldFrame';
 import type { FieldCacheStatus } from '../../cache/@types/FieldCacheStatus';
@@ -40,7 +42,10 @@ import { ismMapGridRadius } from '../../ismMap/utils/ismMapGridRadius';
 import { planFieldFrame } from '../utils/planFieldFrame';
 import { youngDiscFade } from '../utils/youngDiscFade';
 
-const EMPTY_PLAN: FieldFramePlan = { encodes: [], composites: [], fromCache: [] };
+const EMPTY: FieldPlanResult = {
+  plan: { encodes: [], composites: [], fromCache: [] },
+  cacheWake: 'none',
+};
 const NO_CACHE: FieldCacheState = { key: null, built: 0, candidate: null, stillFrames: 0 };
 
 export function createGalaxyFieldHost(
@@ -160,12 +165,12 @@ export function createGalaxyFieldHost(
     };
   }
 
-  /** Advance the cache by one frame; true when this frame is served from it. */
+  /** Advance the cache by one frame, submitting the step it builds. */
   function advanceCache(
     input: FieldPlanInput,
     current: FieldHostTuning,
     direct: FieldFramePlan,
-  ): boolean {
+  ): FieldCacheAdvance {
     const tolerance = (input.direct ? undefined : input.eyeTolerance) ?? FIELD_CACHE_EYE_TOLERANCE;
     const wanted = wantedCacheKey(input, current, tolerance);
     if (cacheState.built === 0) {
@@ -195,7 +200,7 @@ export function createGalaxyFieldHost(
     } else {
       cache.releaseScratch();
     }
-    return advance.served;
+    return advance;
   }
 
   const host: GalaxyFieldHost = {
@@ -203,17 +208,22 @@ export function createGalaxyFieldHost(
       renderer.stepIsmMap();
     },
 
-    plan(input): FieldFramePlan {
-      if (!tuning) return EMPTY_PLAN;
+    plan(input): FieldPlanResult {
+      const anchor = input.views[0];
+      if (!tuning || !anchor) return EMPTY;
       // The same fade `deriveFieldFrameLanes` puts in the young header.
-      const youngFade = youngDiscFade(input.eye, tuning.geometry.outerRadius, {
+      const youngFade = youngDiscFade(anchor.eye, tuning.geometry.outerRadius, {
         gone: tuning.render.youngDiscFadeGone,
         full: tuning.render.youngDiscFadeFull,
       });
       const direct = planFieldFrame(renderer.hiiSegments, deps.targetIds, youngFade, false);
-      return advanceCache(input, tuning, direct)
-        ? planFieldFrame(renderer.hiiSegments, deps.targetIds, youngFade, true)
-        : direct;
+      const { served, wake } = advanceCache(input, tuning, direct);
+      return {
+        plan: served
+          ? planFieldFrame(renderer.hiiSegments, deps.targetIds, youngFade, true)
+          : direct,
+        cacheWake: wake,
+      };
     },
 
     encode(encoder, plan, camera, exposure, targets, timestampWrites): void {

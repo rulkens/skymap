@@ -47,11 +47,29 @@ app and the tool share: per frame `setTuning`, `ensureFresh`, `plan`, then
 `encode` with that plan. It owns the renderer, the ISM-map readbacks behind
 `youngStars.invMeanNorm`, and the per-frame lane derivation
 (`host/utils/deriveFieldFrameLanes.ts`). Until its first `setTuning` it plans
-and encodes nothing. `plan` takes the eye: near the disc the app shows its own
-stars, so `host/utils/youngDiscFade.ts` fades the young tier out there and the
-plan drops its pass. The app draws it behind the `renderer` debug setting
-(the milkyWay Layer's `computes` and `passes`); the tool and the app share
-`host/`.
+and encodes nothing. `plan` takes the frame's views: near the disc the app
+shows its own stars, so `host/utils/youngDiscFade.ts` at the anchor view's eye
+fades the young tier out there and the plan drops its pass. The app draws it
+behind the `renderer` debug setting (the milkyWay Layer's `computes` and
+`passes`); the tool and the app share `host/`.
+
+## `cache/` — the direction cache
+
+From a still eye the dust map, the field and the DIG tier depend on the view
+direction alone, so the host can build them once into three cube maps around
+the eye and resample them per view in place of their splat passes. It is off
+unless `plan` is given the live targets (the app's `field.cache` setting, the
+tool's `fieldCache`).
+
+- `cache/utils/stepFieldCacheState.ts` is the whole life cycle as a value: a
+  key (eye, face sizes, content revision, the field and DIG headers) must hold
+  for `FIELD_CACHE_SETTLE_FRAMES`, then one build step per frame, then served.
+  A moving eye costs a comparison and no GPU work.
+- A build step is a span of one tier's instances into one cube face
+  (`FIELD_CACHE_SPAN_ENDS`), submitted from its own encoder inside `plan`.
+- `plan` also returns `cacheWake`: the app renders on demand, so
+  `milkyWayPlanner` votes `awake` until the cache serves.
+- Exposure and fade are not in the cubes: the resample applies the live gain.
 
 ## `pipelines/` — the render pipelines
 

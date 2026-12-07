@@ -8,9 +8,9 @@ import type { FieldCacheTier } from '../cache/@types/FieldCacheTier';
 import type { FieldTargetId } from './FieldTargetId';
 
 export type FieldFramePlan = {
-  /** Encode order, a subsequence of `FIELD_TARGET_IDS`. */
+  /** Pass order: the `fromCache` tiers, then the rest as `FIELD_TARGET_IDS` lists them. */
   readonly encodes: readonly FieldTargetId[];
-  /** `encodes` minus `'dustMap'`, in the same order; never re-derived. */
+  /** `encodes` minus `'dustMap'`, as `FIELD_TARGET_IDS` lists them; never re-derived. */
   readonly composites: readonly FieldTargetId[];
   /** The members of `encodes` filled from the direction cache this frame in place of their splat pass. */
   readonly fromCache: readonly FieldCacheTier[];

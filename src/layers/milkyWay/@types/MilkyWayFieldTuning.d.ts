@@ -10,6 +10,8 @@ export type MilkyWayFieldTuning = {
   readonly exposure: number;
   /** Draws the field's dust; off swaps in a dust-free mixture. */
   readonly dust: boolean;
+  /** While the eye holds still, the dust map, field and DIG tiers are read from cube maps built around it. */
+  readonly cache: boolean;
   /** Downsample divisor of each app field target against the canvas. */
   readonly divisors: Readonly<Record<AppFieldTargetId, number>>;
 };

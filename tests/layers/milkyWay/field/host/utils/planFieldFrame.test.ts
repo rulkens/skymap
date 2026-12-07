@@ -49,6 +49,14 @@ describe('planFieldFrame', () => {
     expect(planFieldFrame(withDig, FIELD_TARGET_IDS, 1, false).fromCache).toEqual([]);
   });
 
+  // The app times the field as one span that closes on the last id: it must be the last pass.
+  it('lists the cached tiers first when served, and composites in target order either way', () => {
+    const segments = [segment('hii:dig'), segment('hii:young')];
+    const served = planFieldFrame(segments, FIELD_TARGET_IDS, 1, true);
+    expect(served.encodes).toEqual(['dustMap', 'field', 'dig', 'young']);
+    expect(served.composites).toEqual(['field', 'young', 'dig']);
+  });
+
   it('planFieldFrame omits young at fade 0', () => {
     const segments = [segment('hii:shells'), segment('hii:young'), segment('hii:dig')];
     const gone = planFieldFrame(segments, FIELD_TARGET_IDS, 0, false);
