@@ -176,9 +176,9 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
   let quadraticCoeff = coeffs.x;
 
   // coeffs.z (the ray's closest-approach squared Mahalanobis distance) past
-  // SPLAT_CUT^2 means this fragment sits on a fullscreen-fallback quad
+  // SPLAT_CUT^2 means this fragment sits in a corner of the quad's rectangle
   // (splatSilhouette.wesl) the ray never actually grazes this component's
-  // support — same cut fieldSplat/fragment.wesl's fs applies to its own hoisted coeffs,
+  // support through — same cut fieldSplat/fragment.wesl's fs applies to its own hoisted coeffs,
   // for the same reason: the slice contribution below is already under the
   // vertex-side quad's own truncation. quadraticCoeff < 1e-12 leaves coeffs.z at
   // gaussianRayCoeffs' null-space 0.0, which never trips this, so it falls

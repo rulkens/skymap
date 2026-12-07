@@ -37,9 +37,9 @@ fn fs(input: FieldSplatOut) -> @location(0) vec4<f32> {
   let coeffs = gaussianRayCoeffs(originFromCenter, rayDir, rec.invCovDiagonal, rec.invCovOffDiagonal);
 
   // q (coeffs.z) is the ray's own closest-approach squared Mahalanobis
-  // distance. Exceeding SPLAT_CUT^2 means this fragment sits on a
-  // fullscreen-fallback quad (splatSilhouette.wesl) at a pixel the ray
-  // never actually grazes the component's support.
+  // distance. Exceeding SPLAT_CUT^2 means this fragment sits in a corner
+  // of the quad's rectangle (splatSilhouette.wesl) the ray never actually
+  // grazes the component's support through.
   if (coeffs.z > SPLAT_CUT * SPLAT_CUT) {
     return vec4<f32>(0.0);
   }

@@ -7,6 +7,8 @@
 import package::milkyWay::field::dustMap::io::DustMapOut;
 import package::lib::billboard::quadCorner;
 import package::lib::splatSilhouette::splatNdc;
+import package::lib::splatSilhouette::splatAxes;
+import package::lib::splatSilhouette::SPLAT_CUT;
 import package::milkyWay::field::io::uniforms;
 import package::milkyWay::field::io::comps;
 
@@ -34,7 +36,28 @@ fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) inst: u3
 
   var out: DustMapOut;
   out.inst = inst;
-  let ndc = splatNdc(corner, viewX, viewY, viewDepth, boundRadius, uniforms.frustum, uniforms.perf.x);
+  let axes = splatAxes(
+    comps[compIndex].invCovDiagonal,
+    comps[compIndex].invCovOffDiagonal,
+    boundRadius,
+    camRight,
+    camUp,
+    camFwd,
+  );
+  // The dust map's own size: its height rides counts2.y, its width follows
+  // from the frustum's aspect (square texels).
+  let frustum = uniforms.frustum;
+  let mapSizePx = uniforms.counts2.y * vec2<f32>((frustum.y - frustum.x) / (frustum.w - frustum.z), 1.0);
+  let ndc = splatNdc(
+    corner,
+    vec3<f32>(viewX, viewY, viewDepth),
+    boundRadius,
+    axes,
+    SPLAT_CUT,
+    frustum,
+    uniforms.perf.x,
+    2.0 / mapSizePx,
+  );
   out.pos = vec4<f32>(ndc, 0.0, 1.0);
   out.ndc = ndc;
   return out;

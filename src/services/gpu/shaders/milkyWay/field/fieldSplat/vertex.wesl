@@ -10,6 +10,8 @@
 import package::milkyWay::field::fieldSplat::io::FieldSplatOut;
 import package::lib::billboard::quadCorner;
 import package::lib::splatSilhouette::splatNdc;
+import package::lib::splatSilhouette::splatAxes;
+import package::lib::splatSilhouette::SPLAT_CUT;
 import package::milkyWay::field::io::uniforms;
 import package::milkyWay::field::io::comps;
 
@@ -33,7 +35,17 @@ fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) inst: u3
   var out: FieldSplatOut;
   out.inst = inst;
 
-  let ndc = splatNdc(corner, viewX, viewY, viewDepth, boundRadius, uniforms.frustum, 0.0);
+  let axes = splatAxes(comps[inst].invCovDiagonal, comps[inst].invCovOffDiagonal, boundRadius, camRight, camUp, camFwd);
+  let ndc = splatNdc(
+    corner,
+    vec3<f32>(viewX, viewY, viewDepth),
+    boundRadius,
+    axes,
+    SPLAT_CUT,
+    uniforms.frustum,
+    0.0,
+    2.0 / uniforms.counts2.zw,
+  );
   out.pos = vec4<f32>(ndc, 0.0, 1.0);
   out.ndc = ndc;
   return out;

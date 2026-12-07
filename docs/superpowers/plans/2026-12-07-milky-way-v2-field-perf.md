@@ -223,7 +223,31 @@ files, new test beside any existing shader-maths test if a TS mirror of the coni
   (every quad collapsed to zero area). A dust-map vertex share above 0.3 ms is reported as a
   finding for its own task (compute cull + indirect draw); it is not built here.
 
-- [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
+As landed: the axis-aligned bound only; the anatomy run priced the oriented rectangle at 0.15 ms
+more at most, and did the measuring.
+
+- The footprint is the cut ellipsoid's, met with that of the truncation sphere `cut · boundRadius`
+  (the young chain stores a smaller `boundRadius` to clip at 3 sigma). Per screen axis: the two
+  tangent slopes of the body's projection, a half-infinite bound when it straddles the camera
+  plane, the whole axis only when the eye is inside the projection. `cut` is a parameter of
+  `splatNdc`.
+- The maths is the census's (`tools/galaxy-renderer/perf/fieldCensus.ts`) in an f32-stable form:
+  Σ is never formed, the view axes go through the inverse Cholesky factor of `M`, and the
+  discriminant is a difference of two squares. An f32 emulation on the live records, 8 million
+  on-screen surface points at the seven poses, puts 9 outside the bound, by 1.4e-5 texels at
+  most, all on the unpadded sphere's own edge.
+- The ellipsoid's bound is padded by one texel plus 0.1%. The sphere's is not: one texel more of
+  a 3 sigma edge drew a ring of up to 8/255 round compact young components.
+- The cone cull stays, because a half-infinite box can cross a frustum its footprint never
+  enters. The frustum-rectangle cull is added.
+- Whole-screen quads left (field / dust / HII): in-disc 20 / 2 / 1, core 12 / 1 / 0, both Sun
+  poses 72 / 4 / 26, none elsewhere. Before: field 138, 357, 278 and 183.
+- Behaviour change: a young component whose truncation sphere straddled the camera plane fell
+  back to the whole screen and showed its skirt out to 4.5 sigma. It is now clipped at its
+  sphere like everywhere else.
+- Not built: the collapse of a sub-texel quad under the pass floor. It needs Task 4's `FLOOR`.
+
+- [x] Perf gate before. Implement. Perf gate after. Commit only if it passes.
 
 ### Task 4 (lever C2): adaptive cut — `review: yes`
 
@@ -285,6 +309,9 @@ distance changes shape.
 | before task 2 | 4.47  | 5.14    | 6.22  | 11.69   | 10.40 | 14.94      | 6.68           |
 | after task 2 | 4.20   | 4.83    | 6.09  | 11.21   | 10.06 | 14.03      | 6.58           |
 
+| before task 3 | 4.18  | 4.70    | 6.41  | 10.69   | 10.07 | 14.05      | 6.48           |
+| after task 3 | 3.78   | 3.54    | 5.24  | 7.01    | 6.24  | 9.49       | 5.34           |
+
 After task 1 is the per-pose median of five runs: another GPU client put one drift warning,
 at a different pose, in each; the first totals agree within 0.1 ms except where it struck.
 
@@ -293,6 +320,13 @@ measuring on the same GPU: runs agree within 0.15 ms at every pose but in-disc, 
 baseline read 11.57 to 11.97 and the fast path 10.78 to 11.43 across sessions. Core was
 interleaved, baseline 10.36 and 10.40 against 10.06, 10.06 and 10.07. With the ISM generator off
 (the one deterministic load) the canvas matches the baseline to 1/255 at all seven poses.
+
+Task 3: after is the per-pose median of three runs under the GPU lock, within 0.11 ms of each
+other but for one contended run at core (7.26) and one at sun-centre (14.02). Before is one fresh
+run per pose on the same night. The anatomy run predicted savings of 0.40, 2.16, 1.27, 3.63, 3.90,
+4.14 and 0.75 ms; measured 0.40, 1.16, 1.17, 3.68, 3.83, 4.56 and 1.14. With the ISM generator
+off the canvas matches the baseline to 1/255 at the seven poses and at three more (eye inside an
+arm, grazing the disc plane, skimming low over the disc).
 
 Owner sign-off: task 1, all seven poses, 2026-12-07.
 
@@ -377,6 +411,28 @@ the scratchpad and lands as its own revertable commit; the morning ask collects 
     more at the in-disc poses; halving a target saves only 30-61%, not 75%, and a
     resolution-independent floor of 1-3.5 ms exists inside the disc (suspected per-tile serial
     overdraw). Decide after Task 4 with a fresh census.
+- Direction cache result (05:10; branch `mw-perf-direction-cache` at `c9745d238`, base
+  `f88323255`, tasks 1-4, worktree `scratchpad/cache/mw-perf-direction-cache`, :5403; full
+  tables in that branch's plan). ms per frame, same pose order:
+  - direct 4.35, 5.12, 6.15, 11.54, 10.37, 14.91, 6.69; served from the cache 2.81, 1.46, 3.68,
+    5.71, 5.35, 8.98, 3.60. The young tier (not cached) is most of a served frame: with young
+    knocked out a served frame is 0.84-1.00 ms at the four disc poses. So the cache meets 2 ms
+    only together with Task 2b or a young divisor.
+  - Diff against direct passes at nine poses (mean at most 0.08/255, p99.9 at most 3, no seam).
+  - Open: the worst build frame is direct + 12 to 23 ms at core and the Sun poses (a hitch
+    0.4 s after the camera stops); 118 MB of cubes; merge with 2b by hand (both change
+    `host.plan` and `planFieldFrame`); the app task (5) is not started.
+  - Next dispatch to that agent: split a build step into strips so no build frame is more than
+    about 4 ms over direct, as its own commit; then 2b merge and re-measure; then the app task.
+- Task 2b result (05:25; branch `mw-perf-young-fade` commit `68fda128c`, base `f88323255`,
+  worktree nested at `.claude/worktrees/mw-perf-young-fade` inside this one, :5402). Totals
+  before 4.44, 5.14, 6.15, 11.57, 10.41, 14.88, 6.49; after 4.44, 5.14, 6.17, 8.28, 6.93, 9.56,
+  3.57: the young pass is not encoded at the four disc poses, unchanged elsewhere. Shots in
+  `scratchpad/task2b/{before,control,after}` with two band poses. `GalaxyFieldHost.plan` now
+  takes the eye. Core sits only just inside the band (eye height 0.056 against `gone` 0.06).
+  To do: cherry-pick here once track A has committed Task 3 (its commit carries an old copy of
+  this plan: keep this file, add its ticks, "As landed" note and Results rows by hand); the
+  cache branch cherry-picks it after its task 4b.
 - Track A queue is now: Task 2 wrap-up, Task 3 (axis-aligned exact bound only), Task 4 (floor a
   knob, default 1e-4), then multi-resolution routing if the census after Task 4 still earns it.
 - A halted task is parked on a `parked/` branch, never discarded: land or park is the owner's
