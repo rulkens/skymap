@@ -14,8 +14,7 @@ export type YoungStarsLanes = {
   readonly invMeanNorm: number;
   /**
    * `render.hiiNearFadeStart` — boundRadius multiple where a component the
-   * eye is approaching starts fading (`hiiSplat/vertex.wesl`'s vs and
-   * `hiiSplat/shadeCommon.wesl`'s fs, `hiiNearFade`). Optional, not
+   * eye is approaching starts fading (`hiiSplat/vertex.wesl`'s vs). Optional, not
    * grouped with `contrastGamma`/`invMeanNorm` above: it rides `render`, not
    * `fieldTuning`, so `buildFieldHeaderInputs.ts` fills it in at the HII
    * header call site rather than this row's other two lanes' own getter.

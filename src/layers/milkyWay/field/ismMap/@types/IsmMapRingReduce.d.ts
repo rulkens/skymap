@@ -15,7 +15,7 @@ export type IsmMapRingReduce = {
    */
   dispatchSurvivorSum(enc: GPUCommandEncoder, input: DispatchSurvivorSumInput): void;
   /**
-   * `dustRenorm` (dustMap/fragment.wesl binding 14) — the Larson massPerR2
+   * `dustRenorm` (dustMap/vertex.wesl binding 14) — the Larson massPerR2
    * scale `dispatchSurvivorSum` writes and the dust splat pass reads, as a
    * storage buffer bound BOTH ways (read_write here, read-only there): no
    * uniform round trip, since the CPU never learns this value.
@@ -30,13 +30,13 @@ export type IsmMapRingReduce = {
    * `armCloudRenormBuffer[0]`.
    */
   dispatchArmCloudFluxWeightSum(enc: GPUCommandEncoder, input: DispatchFluxWeightSumInput): void;
-  /** `armCloudRenorm` (fieldSplat/fragment.wesl binding 15) — the reciprocal weightSum scale, read_write here, read-only there. */
+  /** `armCloudRenorm` (fieldSplat/vertex.wesl binding 15) — the reciprocal weightSum scale, read_write here, read-only there. */
   readonly armCloudRenormBuffer: GPUBuffer;
   /** Debug-only: maps `armCloudRenormBuffer[0]` back to the CPU — the probe's own numeric-validation exception, no production caller. */
   readArmCloudRenormScale(): Promise<number>;
   /** The spur-cloud twin of `dispatchArmCloudFluxWeightSum` — same shape, `csArmSpurFluxWeightSum`. */
   dispatchArmSpurFluxWeightSum(enc: GPUCommandEncoder, input: DispatchFluxWeightSumInput): void;
-  /** `spurCloudRenorm` (fieldSplat/fragment.wesl binding 16) — the spur-cloud twin of `armCloudRenormBuffer`. */
+  /** `spurCloudRenorm` (fieldSplat/vertex.wesl binding 16) — the spur-cloud twin of `armCloudRenormBuffer`. */
   readonly spurCloudRenormBuffer: GPUBuffer;
   /** Debug-only twin of `readArmCloudRenormScale`. */
   readArmSpurRenormScale(): Promise<number>;

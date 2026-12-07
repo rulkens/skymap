@@ -73,7 +73,7 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
   // ---- field/HII splat pipelines: one instanced quad per component ----
   // fieldSplatPipe's own binding set — {0 u, 1 comps, 6 dustTransmitSmp, 15,
   // 16, 17 dustTransmitTex} — has no HII texture machinery at all, since
-  // fieldSplat's own fragment never imports it.
+  // fieldSplat's own fragment never imports it. 1, 15 and 16 are vertex-stage only.
   const fieldSplatVsMod = makeShader(fieldSplatVsWgsl, 'galaxy:fieldSplat.vertex');
   const fieldSplatFsMod = makeShader(fieldSplatFsWgsl, 'galaxy:fieldSplat.fragment');
   const fieldSplatPipe = device.createRenderPipeline({
@@ -204,7 +204,7 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
         { binding: 3, resource: { buffer: ismMapGenerator.gridBuffer } },
         { binding: 7, resource: dustMapSampler },
         { binding: 8, resource: ismMapGenerator.cartesianTexture.createView() },
-        // The Larson renorm scale — only dustMap/fragment.wesl imports
+        // The Larson renorm scale — only dustMap/vertex.wesl imports
         // it, so 'layout: auto' adds this entry to dustMapPipe's bind group
         // alone (io.wesl's own doc for the same "only the shader that
         // imports a binding gains it" contract).
@@ -240,7 +240,7 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
         // the transmit target has the dust map's size, not this pass's.
         { binding: 6, resource: dustMapSampler },
         { binding: 17, resource: dustTransmitView },
-        // The arm/spur renorm scales — only fieldSplat/fragment.wesl
+        // The arm/spur renorm scales — only fieldSplat/vertex.wesl
         // imports these, so 'layout: auto' adds these entries to
         // fieldSplatPipe's bind group alone (dustMapBG's own binding-14
         // precedent above).

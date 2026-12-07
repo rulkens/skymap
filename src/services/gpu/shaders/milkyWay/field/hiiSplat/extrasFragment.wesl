@@ -11,7 +11,6 @@
 
 import package::milkyWay::field::hiiSplat::io::HiiSplatOut;
 import package::milkyWay::field::hiiSplat::shadeCommon::baseHiiShading;
-import package::milkyWay::field::hiiSplat::shadeCommon::hiiNearFade;
 import package::milkyWay::field::hiiSplat::shadeCommon::quadCapFeather;
 import package::milkyWay::field::hiiSplat::shadeCommon::hiiExposureMultiply;
 import package::milkyWay::field::hiiSplat::starGrain::starGrainTerm;
@@ -31,17 +30,17 @@ fn fs(input: HiiSplatOut) -> @location(0) vec4<f32> {
   let quadraticCoeff = shading.coeffs.x;
   var emission = shading.emission;
 
-  if (uniforms.dustDetail.y > 0.0 && shading.emissionColorTextureWeight.w != 0.0 && quadraticCoeff >= 1e-12) {
+  if (uniforms.dustDetail.y > 0.0 && input.textureStarsFade.x != 0.0 && quadraticCoeff >= 1e-12) {
     let tPeak = max(-shading.coeffs.y / quadraticCoeff, 0.0);
     let closestPoint = shading.rayOrigin + shading.rayDir * tPeak;
-    let weight = abs(shading.emissionColorTextureWeight.w);
+    let weight = abs(input.textureStarsFade.x);
     var term: f32;
     // The SIGN of textureWeight picks which volume this component reads
     // (io.wesl's comps doc): negative is YOUNG STARS, everything else
     // stays on the shared ridged noise.
-    if (shading.emissionColorTextureWeight.w < 0.0) {
+    if (input.textureStarsFade.x < 0.0) {
       term = starGrainTerm(closestPoint, tPeak, uniforms.dustDetail.y, uniforms.dustDetail.z);
-      let starsWeight = shading.centerStarsWeight.w;
+      let starsWeight = input.textureStarsFade.y;
       if (starsWeight > 0.0) {
         let uv = ismCartesianUv(closestPoint);
         if (all(uv >= vec2<f32>(0.0)) && all(uv <= vec2<f32>(1.0))) {
@@ -56,7 +55,7 @@ fn fs(input: HiiSplatOut) -> @location(0) vec4<f32> {
     emission = emission * mix(1.0, term, weight);
   }
 
-  let fade = hiiNearFade(shading.originFromCenter, shading.boundRadius);
+  let fade = input.textureStarsFade.z;
   let feather = quadCapFeather(input.corner);
   return vec4<f32>(hiiExposureMultiply(emission * fade * feather), 0.0);
 }

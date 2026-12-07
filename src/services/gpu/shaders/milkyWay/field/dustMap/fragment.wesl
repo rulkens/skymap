@@ -12,26 +12,13 @@ import package::milkyWay::field::dustMap::io::DustMapOut;
 import package::lib::splatSilhouette::SPLAT_CUT;
 import package::lib::camera::cameraRayFromNdc;
 import package::lib::gaussianIntegral::gaussianRayCoeffs;
-import package::lib::gaussianIntegral::expHalfErfc;
+import package::lib::gaussianIntegral::expHalfErfcTails;
+import package::lib::gaussianIntegral::ERFC_SATURATED_ARG;
 import package::lib::gaussianIntegral::GAUSS_PI;
 import package::milkyWay::field::io::uniforms;
-import package::milkyWay::field::io::comps;
 import package::milkyWay::field::io::dustNoiseTex;
 import package::milkyWay::field::io::dustNoiseSmp;
 import package::milkyWay::field::dustDetail::dustDetailMultiplier;
-
-// dustRenorm[0] — Task 9's Larson massPerR2 consume-time scale (formerly
-// dustParticleCloud.ts's own massPerR2, deleted with its placement body,
-// Task 16), GPU-written by ringReduce.wesl's
-// csSurvivorSum kernel (a storage read_write binding in THAT pipeline) and
-// read here as read-only storage — no uniform round trip, since the CPU
-// never learns this value (it depends on which particles the GPU's own
-// survival filter kept). Declared HERE rather than io.wesl's shared
-// FieldUniforms: this tier's own scale, not a header row every pipeline
-// pays for (same "declared where it's used" precedent as dustDetail.wesl's
-// 3/7/8 — see io.wesl's own header). Binding 14: the next free number past
-// io.wesl's own 0-13 and dustDetail.wesl's 3/7/8.
-@group(0) @binding(14) var<storage, read> dustRenorm: array<f32>;
 
 // stretchNoiseCoord — S5 wisp anisotropy, stage 1: elongates the shared
 // noise field along the disc's local AZIMUTHAL (tangential) direction at worldPos
@@ -167,11 +154,13 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
   let rayDir = cameraRayFromNdc(input.ndc, uniforms.camRight.xyz, uniforms.camUp.xyz, uniforms.camFwd.xyz, uniforms.frustum);
   let rayOrigin = uniforms.eye.xyz;
 
-  let dustOffset = u32(uniforms.counts.y);
-  let rec = comps[dustOffset + input.inst];
-  let originFromCenter = rayOrigin - rec.center;
-
-  let coeffs = gaussianRayCoeffs(originFromCenter, rayDir, rec.invCovDiagonal, rec.invCovOffDiagonal);
+  let coeffs = gaussianRayCoeffs(
+    input.originFromCenter,
+    input.invCovTimesOrigin,
+    rayDir,
+    input.invCovDiagonal,
+    input.invCovOffDiagonal,
+  );
   let quadraticCoeff = coeffs.x;
 
   // coeffs.z (the ray's closest-approach squared Mahalanobis distance) past
@@ -193,6 +182,15 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
     return vec4<f32>(0.0);
   }
 
+  // x(t) = (b + a*t) / sqrt(2a) is expHalfErfc's own lower-limit argument
+  // (gaussianIntegral.wesl); erfcArgAtNear is x(0). Saturated positive, the
+  // whole column lies behind the eye: nothing to add, and no noise fetch.
+  let sqrtHalfA = sqrt(2.0 * quadraticCoeff);
+  let erfcArgAtNear = coeffs.y / sqrtHalfA;
+  if (erfcArgAtNear >= ERFC_SATURATED_ARG) {
+    return vec4<f32>(0.0);
+  }
+
   // -b/a is this component's own closest-approach depth along the ray;
   // clamped to 0 because a component whose peak is behind the eye still
   // contributes column density in front of it. Hoisted ahead of the slice
@@ -203,8 +201,7 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
   let closestPoint = rayOrigin + rayDir * tPeak;
 
   // Erosion and S5 carving both apply to every dust component — input.inst
-  // is this draw's index within the dust slice ('rec' above indexes comps by
-  // dustOffset + input.inst), and cloudOffset (dustNoise.z) is where the
+  // is this draw's index within the dust slice, and cloudOffset (dustNoise.z) is where the
   // cloud components start within that same slice (io.wesl's dustNoise doc);
   // it is always 0 now that the particle cloud is the only dust tier, so
   // this gate never skips either path. Kept rather than deleted since the
@@ -237,24 +234,15 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
     }
   }
 
-  // tail(t) is this component's own column from depth t to infinity — the
-  // same closed form as a whole-ray (t=0) column integral. amplitude
-  // (rec.amplitude) is the component's central V-band extinction density —
-  // see io.wesl's layout comment. x(t) = (b + a*t) /
-  // sqrt(2a) is expHalfErfc's own lower-limit argument (gaussianIntegral.wesl);
-  // erfcArgAtNear is x(0), and each further edge just adds a*t_k/sqrtHalfA to it.
-  let sqrtHalfA = sqrt(2.0 * quadraticCoeff);
-  // rec.amplitude is RAW radius^2-derived mass (placeDust.wesl's own doc) —
-  // dustRenorm[0] applies the Larson renorm at splat time instead of baking
-  // it into the record, so every OTHER reader of comps (a future per-extra
-  // dust loop) still sees the un-renormalized value.
-  let coeff = rec.amplitude * dustRenorm[0] * sqrt(GAUSS_PI / (2.0 * quadraticCoeff));
-  let erfcArgAtNear = coeffs.y / sqrtHalfA;
+  // tails[k] is this component's own column from slice edge t_k (t_0 = 0)
+  // to infinity — the same closed form as a whole-ray column integral; each
+  // further edge adds a*t_k/sqrtHalfA to erfcArgAtNear.
   let aOverSqrtHalfA = quadraticCoeff / sqrtHalfA;
-  let tail0 = coeff * expHalfErfc(coeffs.z, erfcArgAtNear);
-  let tail1 = coeff * expHalfErfc(coeffs.z, erfcArgAtNear + aOverSqrtHalfA * uniforms.dustSlices.x);
-  let tail2 = coeff * expHalfErfc(coeffs.z, erfcArgAtNear + aOverSqrtHalfA * uniforms.dustSlices.y);
-  let tail3 = coeff * expHalfErfc(coeffs.z, erfcArgAtNear + aOverSqrtHalfA * uniforms.dustSlices.z);
+  let tails = input.columnAmplitude * sqrt(GAUSS_PI / (2.0 * quadraticCoeff))
+    * expHalfErfcTails(
+      coeffs.z,
+      vec4<f32>(erfcArgAtNear) + aOverSqrtHalfA * vec4<f32>(0.0, uniforms.dustSlices.xyz),
+    );
   // Slice k's own column is the tail mass BETWEEN its two edges (tail(t4 =
   // infinity) is 0, folded in directly rather than a fourth expHalfErfc
   // call). Each difference of two close tail values loses precision as the
@@ -263,12 +251,7 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
   // x<0 split); clamped at 0 so that cancellation noise never becomes a
   // small negative tau feeding the additive accumulation, rather than
   // trusting it to stay non-negative on every GPU's math library.
-  var slices = vec4<f32>(
-    max(tail0 - tail1, 0.0),
-    max(tail1 - tail2, 0.0),
-    max(tail2 - tail3, 0.0),
-    max(tail3, 0.0),
-  );
+  var slices = max(tails - vec4<f32>(tails.yzw, 0.0), vec4<f32>(0.0));
 
   // S5's mask, applied after the slice math it early-out past above — a
   // fragment that reaches here either has carving off or survived the mask

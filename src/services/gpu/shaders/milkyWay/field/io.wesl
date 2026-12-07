@@ -224,7 +224,7 @@
 // otherwise drain or inflate the tier's calibrated total flux, so this
 // renormalises it back to mean 1 (Q3's mean-1 contract). nearFadeStart/
 // nearFadeEnd (.zw) are render.hiiNearFadeStart/hiiNearFadeEnd, boundRadius
-// multiples of shadeCommon.wesl's near-camera fade (hiiNearFade; see its own header) — <= 0
+// multiples of hiiSplat/vertex.wesl's near-camera fade — <= 0
 // disables the fade there. Only the HII header carries real values
 // (mirroring hiiTexture's own doc below) — the primary field draw's own
 // components never carry a nonzero starsWeight, and its header packs this

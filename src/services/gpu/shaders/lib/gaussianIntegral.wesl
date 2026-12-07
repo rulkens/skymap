@@ -37,31 +37,58 @@ fn erfc(value: f32) -> f32 {
   return 2.0 - erfcPoly(-value) * exp(-value * value);
 }
 
+// Past this |argument| erfc is 0 or 2 to within 1.2e-5 (erfc(3.1)), so
+// exp(-0.5*q) * erfc is 0 or the whole column 2*exp(-0.5*q) to within 6e-6
+// of that column: one exp and no polynomial.
+const ERFC_SATURATED_ARG: f32 = 3.1;
+
 // exp(-0.5*closestDistSq) * erfc(erfcArg), with the erfcArg >= 0 branch folding both exponents into
 // ONE exp. Evaluated separately that branch is exp(+large) * exp(-large) for
 // a blob far behind the camera: the first factor overflows to inf, the
 // second flushes to 0, and inf * 0 is NaN — one NaN texel then poisons the
 // whole bloom pyramid.
 fn expHalfErfc(closestDistSq: f32, erfcArg: f32) -> f32 {
+  if (abs(erfcArg) >= ERFC_SATURATED_ARG) {
+    return select(0.0, 2.0 * exp(-0.5 * closestDistSq), erfcArg < 0.0);
+  }
   if (erfcArg >= 0.0) {
     return erfcPoly(erfcArg) * exp(-0.5 * closestDistSq - erfcArg * erfcArg);
   }
   return exp(-0.5 * closestDistSq) * (2.0 - erfcPoly(-erfcArg) * exp(-erfcArg * erfcArg));
 }
 
+// expHalfErfc at four arguments sharing one closestDistSq (a column's tails
+// from four depths). When every argument is saturated the four results
+// share ONE exp; otherwise each takes expHalfErfc's own path.
+fn expHalfErfcTails(closestDistSq: f32, erfcArgs: vec4<f32>) -> vec4<f32> {
+  if (all(abs(erfcArgs) >= vec4<f32>(ERFC_SATURATED_ARG))) {
+    return select(vec4<f32>(0.0), vec4<f32>(2.0 * exp(-0.5 * closestDistSq)), erfcArgs < vec4<f32>(0.0));
+  }
+  return vec4<f32>(
+    expHalfErfc(closestDistSq, erfcArgs.x),
+    expHalfErfc(closestDistSq, erfcArgs.y),
+    expHalfErfc(closestDistSq, erfcArgs.z),
+    expHalfErfc(closestDistSq, erfcArgs.w),
+  );
+}
+
 // gaussianRayCoeffs — the ray-quadratic's three coefficients (quadraticCoeff, linearCoeff, closestDistSq) for a
 // general symmetric M, split as mDiag = (m00, m11, m22) and
-// mOff = (m01, m02, m12). Split out of gaussianRayIntegral so the dust
-// splat's finite-bound split (dustMap/fragment.wesl's and
-// dustAttenuation.wesl's fs) can evaluate the SAME quadratic at a
-// truncation point x1 rather than only x0's full-ray form.
+// mOff = (m01, m02, m12). 'origin' (eye - centre) and 'mTimesOrigin'
+// (symmetricTimes of it) are per component, so the splat vertex stages
+// compute them once and the linear term here is one dot product.
 // quadraticCoeff < 1e-12 (ray direction in M's null space) returns vec3(0.0); callers
-// must check .x themselves before dividing by it, same discipline
-// gaussianRayIntegral applies below.
-fn gaussianRayCoeffs(origin: vec3<f32>, dir: vec3<f32>, mDiag: vec3<f32>, mOff: vec3<f32>) -> vec3<f32> {
+// must check .x themselves before dividing by it.
+fn gaussianRayCoeffs(
+  origin: vec3<f32>,
+  mTimesOrigin: vec3<f32>,
+  dir: vec3<f32>,
+  mDiag: vec3<f32>,
+  mOff: vec3<f32>,
+) -> vec3<f32> {
   let quadraticCoeff = bilinearForm(dir, dir, mDiag, mOff);
   if (quadraticCoeff < 1e-12) { return vec3<f32>(0.0); }
-  let linearCoeff = bilinearForm(origin, dir, mDiag, mOff);
+  let linearCoeff = dot(mTimesOrigin, dir);
   // closestDistSq, the closest approach in squared Mahalanobis distance, is evaluated AT
   // that closest point (origin - dir*linearCoeff/quadraticCoeff, where the ray's linearCoeff vanishes). Taken from origin as
   // c - linearCoeff*linearCoeff/quadraticCoeff it cancels whenever c >> closestDistSq (a compact shell far away: c ~ 4e8,
@@ -82,12 +109,12 @@ fn bilinearForm(left: vec3<f32>, right: vec3<f32>, mDiag: vec3<f32>, mOff: vec3<
     );
 }
 
-// gaussianRayIntegral — the full 0->infinity line integral, built on
-// gaussianRayCoeffs. The amplitude A is left to the caller so a component
-// can carry colour through the same multiply.
-fn gaussianRayIntegral(origin: vec3<f32>, dir: vec3<f32>, mDiag: vec3<f32>, mOff: vec3<f32>) -> f32 {
-  let coeffs = gaussianRayCoeffs(origin, dir, mDiag, mOff);
-  let quadraticCoeff = coeffs.x;
-  if (quadraticCoeff < 1e-12) { return 0.0; }
-  return sqrt(GAUSS_PI / (2.0 * quadraticCoeff)) * expHalfErfc(coeffs.z, coeffs.y / sqrt(2.0 * quadraticCoeff));
+// M * right for the symmetric M split as gaussianRayCoeffs takes it.
+fn symmetricTimes(right: vec3<f32>, mDiag: vec3<f32>, mOff: vec3<f32>) -> vec3<f32> {
+  return mDiag * right
+    + vec3<f32>(
+      mOff.x * right.y + mOff.y * right.z,
+      mOff.x * right.x + mOff.z * right.z,
+      mOff.y * right.x + mOff.z * right.y,
+    );
 }

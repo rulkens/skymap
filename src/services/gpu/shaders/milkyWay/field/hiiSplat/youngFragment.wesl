@@ -7,7 +7,6 @@
 
 import package::milkyWay::field::hiiSplat::io::HiiSplatOut;
 import package::milkyWay::field::hiiSplat::shadeCommon::baseHiiShading;
-import package::milkyWay::field::hiiSplat::shadeCommon::hiiNearFade;
 import package::milkyWay::field::hiiSplat::shadeCommon::quadCapFeather;
 import package::milkyWay::field::hiiSplat::shadeCommon::hiiExposureMultiply;
 import package::milkyWay::field::hiiSplat::starGrain::starGrainTerm;
@@ -29,16 +28,16 @@ fn fs(input: HiiSplatOut) -> @location(0) vec4<f32> {
   // dustDetail.y (hiiTextureScale) is a live per-frame value, not a
   // pipeline discriminant — it can be 0 on a frame the user dials texture
   // scale down, so this gate stays (io.wesl's dustDetail doc).
-  if (uniforms.dustDetail.y > 0.0 && shading.emissionColorTextureWeight.w != 0.0 && quadraticCoeff >= 1e-12) {
+  if (uniforms.dustDetail.y > 0.0 && input.textureStarsFade.x != 0.0 && quadraticCoeff >= 1e-12) {
     let tPeak = max(-shading.coeffs.y / quadraticCoeff, 0.0);
     let closestPoint = shading.rayOrigin + shading.rayDir * tPeak;
-    let weight = abs(shading.emissionColorTextureWeight.w);
+    let weight = abs(input.textureStarsFade.x);
     var term = starGrainTerm(closestPoint, tPeak, uniforms.dustDetail.y, uniforms.dustDetail.z);
 
     // starsWeight (records.wesl's FieldComponentRec) layers the ISM 'stars'
     // tracer read on TOP of the grain term — a young component carries both
     // textures at once.
-    let starsWeight = shading.centerStarsWeight.w;
+    let starsWeight = input.textureStarsFade.y;
     if (starsWeight > 0.0) {
       let uv = ismCartesianUv(closestPoint);
       // A spur's own fadeRadius can run past the ISM grid's rMax
@@ -55,7 +54,7 @@ fn fs(input: HiiSplatOut) -> @location(0) vec4<f32> {
     emission = emission * mix(1.0, term, weight);
   }
 
-  let fade = hiiNearFade(shading.originFromCenter, shading.boundRadius);
+  let fade = input.textureStarsFade.z;
   let feather = quadCapFeather(input.corner);
   return vec4<f32>(hiiExposureMultiply(emission * fade * feather), 0.0);
 }

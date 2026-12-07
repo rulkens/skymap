@@ -86,8 +86,7 @@ const INERT_ISM_MAP_SEEDING: IsmMapSeedingLanes = { weight: 0, cap: 0, globalMea
  * the HII header ever passes real lanes (`model.youngStars`).
  * `nearFadeStart`/`nearFadeEnd` are 0/0 instead — the field draw's own gate
  * (`u.dustDetail.y > 0.0`) already keeps this pass's fade branch closed, but
- * 0 is also hiiSplat/shadeCommon.wesl's own "fade disabled" guard value
- * (`hiiNearFade`, mirrored in hiiSplat/vertex.wesl's own gate), so a stray
+ * 0 is also hiiSplat/vertex.wesl's own "fade disabled" guard value, so a stray
  * read degrades to no-op rather than a bogus window.
  */
 const NO_YOUNG_STARS: YoungStarsLanes = {
@@ -245,8 +244,8 @@ export function packFieldHeaderUniforms(input: FieldHeaderInput, dst?: Float32Ar
   // for the first two lanes, since hiiSplat/youngFragment.wesl's fs (and
   // extrasFragment.wesl's young branch) only ever reaches them
   // behind `g3.w > 0.0`, a gate the field draw's own components never open;
-  // the fade lanes default to 0 (`?? 0`), hiiSplat/shadeCommon.wesl's own
-  // "disabled" value (`hiiNearFade`).
+  // the fade lanes default to 0 (`?? 0`), hiiSplat/vertex.wesl's own
+  // "disabled" value.
   out[60] = youngStars.contrastGamma;
   out[61] = youngStars.invMeanNorm;
   out[62] = youngStars.nearFadeStart ?? 0;
