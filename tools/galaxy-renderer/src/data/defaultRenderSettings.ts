@@ -49,6 +49,7 @@ import {
   MILKY_WAY_FADE_GONE_PX,
   MILKY_WAY_CLOUD_TUNING_DEFAULTS,
 } from '../../../../src/services/engine/galaxyGenerator/v1/milkyWayCalibration';
+import { FIELD_CACHE_EYE_TOLERANCE } from '../../../../src/layers/milkyWay/field/cache/data/fieldCacheEyeTolerance';
 import { FIELD_CALIBRATION } from '../../../../src/layers/milkyWay/field/data/fieldCalibration';
 
 export const DEFAULT_RENDER_SETTINGS: RenderSettings = {
@@ -91,6 +92,8 @@ export const DEFAULT_RENDER_SETTINGS: RenderSettings = {
   // `legacyDustEnabled` below, and is off at boot too.
   spriteField: false,
   analyticField: true,
+  fieldCache: true,
+  fieldCacheEyeTolerance: FIELD_CACHE_EYE_TOLERANCE,
   // 0 at boot: the JWST view crossfades in a debug presentation of the dust
   // map, which is not the default look.
   dustViewIntensity: 0,

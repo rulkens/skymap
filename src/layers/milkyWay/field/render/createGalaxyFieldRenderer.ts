@@ -12,6 +12,7 @@ import type { DustHeaderLanes } from '../dust/@types/DustHeaderLanes';
 import type { FieldFramePlan } from '../@types/FieldFramePlan';
 import type { FieldSliceCounts } from '../@types/FieldSliceCounts';
 import type { FieldTarget } from '../@types/FieldTarget';
+import type { FieldTargetId } from '../@types/FieldTargetId';
 import type { GalaxyFieldFrame } from '../@types/GalaxyFieldFrame';
 import type { GalaxyFieldMixtureInput } from '../mixture/@types/GalaxyFieldMixtureInput';
 import type { GalaxyFieldMixtureResult } from '../mixture/@types/GalaxyFieldMixtureResult';
@@ -278,13 +279,17 @@ export function createGalaxyFieldRenderer(
     },
   });
 
+  // Every change to the component buffers or the ISM map is a stage run, so
+  // the running count names what a field pass would draw from.
+  let contentRevision = 0;
+
   function setMixture(input: GalaxyFieldMixtureInput): void {
     current = input;
-    graph.run('sync', stageContext());
+    contentRevision += graph.run('sync', stageContext());
   }
 
   function stepIsmMap(): { readonly done: boolean } {
-    graph.run('step', stageContext());
+    contentRevision += graph.run('step', stageContext());
     return { done: true };
   }
 
@@ -307,6 +312,49 @@ export function createGalaxyFieldRenderer(
     };
   }
 
+  /**
+   * Every FieldHeaderInput a frame needs — field, `hii:extras`, and every
+   * tier — assembled in one pure call off explicit mixture lanes, host render
+   * settings and the frame's own derived view. Target sizes come off each
+   * target's own `sizePx`: that lane feeds `counts2.w`, which the shader's
+   * footprint gates read directly.
+   */
+  function headerInputs(frameTargets: GalaxyFieldRenderTargets, frame: GalaxyFieldFrame) {
+    const central = centralField.get();
+    const sizeOf = ({ sizePx }: FieldTarget): Vec2 => [sizePx.width, sizePx.height];
+    return buildFieldHeaderInputs({
+      camera: frame.camera,
+      frame: frame.view,
+      render: frame.render,
+      model: {
+        fieldCounts: fieldPack.get().counts,
+        dustHeaderLanes: dustHeaderLanes.get(),
+        hiiCount: hiiComps.count,
+        hiiTexture: hiiTextureLanes(),
+        youngStars: frame.youngStars,
+        armCloudReservation: central.armCloudReservation,
+        spurCloudReservation: central.spurCloudReservation,
+      },
+      targetSizes: {
+        field: sizeOf(frameTargets.field),
+        dustMap: sizeOf(frameTargets.dustMap),
+        // Only the `hii:extras` pass reads this size, and it never runs without the target.
+        extras: sizeOf(frameTargets.extras ?? frameTargets.field),
+        ...mapHiiTiers((kind) => sizeOf(frameTargets[kind])),
+      },
+    });
+  }
+
+  function writeHeaderKey(
+    frameTargets: GalaxyFieldRenderTargets,
+    frame: GalaxyFieldFrame,
+    out: Float32Array,
+  ): void {
+    const headers = headerInputs(frameTargets, frame);
+    packFieldHeaderUniforms(headers.field, out.subarray(0, FIELD_HEADER_FLOATS));
+    packFieldHeaderUniforms(headers.tiers.dig, out.subarray(FIELD_HEADER_FLOATS));
+  }
+
   function encode(
     encoder: GPUCommandEncoder,
     plan: FieldFramePlan,
@@ -324,37 +372,9 @@ export function createGalaxyFieldRenderer(
       dustTransmit: frameTargets.dustTransmit.view,
     });
 
-    // Every FieldHeaderInput this frame needs — field, `hii:extras`, and
-    // every tier — assembled in one pure call off explicit mixture lanes,
-    // host render settings and this frame's own derived view. Target sizes
-    // come off each target's own `sizePx`: that lane feeds `counts2.w`, which
-    // the shader's footprint gates read directly.
     const fieldCounts = fieldPack.get().counts;
     const hiiSegments = hiiPack.get().segments;
-    const central = centralField.get();
-    const sizeOf = ({ sizePx }: FieldTarget): Vec2 => [sizePx.width, sizePx.height];
-
-    const headers = buildFieldHeaderInputs({
-      camera: frame.camera,
-      frame: frame.view,
-      render: frame.render,
-      model: {
-        fieldCounts,
-        dustHeaderLanes: dustHeaderLanes.get(),
-        hiiCount: hiiComps.count,
-        hiiTexture: hiiTextureLanes(),
-        youngStars: frame.youngStars,
-        armCloudReservation: central.armCloudReservation,
-        spurCloudReservation: central.spurCloudReservation,
-      },
-      targetSizes: {
-        field: sizeOf(frameTargets.field),
-        dustMap: sizeOf(frameTargets.dustMap),
-        // Only the `hii:extras` pass reads this size, and it never runs without the target.
-        extras: sizeOf(frameTargets.extras ?? frameTargets.field),
-        ...mapHiiTiers((kind) => sizeOf(frameTargets[kind])),
-      },
-    });
+    const headers = headerInputs(frameTargets, frame);
     packFieldHeaderUniforms(headers.field, fieldData);
     device.queue.writeBuffer(fieldUbo, 0, fieldData);
     packFieldHeaderUniforms(headers.hii, hiiData);
@@ -366,18 +386,22 @@ export function createGalaxyFieldRenderer(
 
     const groups = bindGroups;
     const timestampWrites = frame.timestampWrites ?? ((): undefined => undefined);
+    // A target the host's cache resample already filled keeps what it holds.
+    const cached: readonly FieldTargetId[] = plan.fromCache;
     for (const id of plan.encodes) {
       if (id === 'dustMap') {
         // The primary's dust slice into its own divisor-matched target; an
         // empty clear at zero dust — see `encodeDustMapPass`.
-        encodeDustMapPass({
-          enc: encoder,
-          timestampWrites: timestampWrites(id),
-          targetView: frameTargets.dustMap.view,
-          pipeline: fieldPipelines.dustMapPipe,
-          bindGroup: groups.dustMap,
-          instanceCount: fieldCounts.dust,
-        });
+        if (!cached.includes(id)) {
+          encodeDustMapPass({
+            enc: encoder,
+            timestampWrites: timestampWrites(id),
+            targetView: frameTargets.dustMap.view,
+            pipeline: fieldPipelines.dustMapPipe,
+            bindGroup: groups.dustMap,
+            instanceCount: fieldCounts.dust,
+          });
+        }
         // Rides this id rather than one of its own: it has no divisor, timing
         // slot or composite, and must run whenever the map was rewritten.
         encodeDustTransmitPass({
@@ -398,6 +422,8 @@ export function createGalaxyFieldRenderer(
             bindGroup: groups.dustPresent,
           });
         }
+      } else if (cached.includes(id)) {
+        continue;
       } else if (id === 'field') {
         // One draw for the WHOLE emission list `upload:field` wrote, central
         // galaxy then every extra. `fieldCounts.emission`, NOT the packed
@@ -467,6 +493,11 @@ export function createGalaxyFieldRenderer(
     stepIsmMap,
     encode,
     encodeOverlays,
+
+    writeHeaderKey,
+    get contentRevision(): number {
+      return contentRevision;
+    },
 
     get fieldCounts(): FieldSliceCounts {
       return fieldPack.get().counts;

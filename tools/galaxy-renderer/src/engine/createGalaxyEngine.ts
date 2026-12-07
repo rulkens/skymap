@@ -16,6 +16,7 @@ import type { PassTiming } from '../../@types/engine/PassTiming';
 import type { RenderSettings } from '../../@types/engine/RenderSettings';
 import type { LodSettings } from '../../@types/engine/LodSettings';
 import type { GalaxyIsmMap } from '../../../../src/@types/galaxy/GalaxyIsmMap';
+import type { FieldCacheStatus } from '../../../../src/layers/milkyWay/field/cache/@types/FieldCacheStatus';
 import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
 
 import { createShaderModuleWithDevLog } from '../../../../packages/shared/src/services/gpu/shaderCompileLogger';
@@ -471,10 +472,21 @@ export async function createGalaxyEngine(
     const hostTuning = fieldHostTuning(frameView);
     if (hostTuning) host.setTuning(hostTuning);
     host.ensureFresh();
-    const plan = host.plan();
     // Untuned, the host plans and encodes nothing on its own; this gate is for
     // the tool's dust view and overlays below, which the plan does not cover.
     const fieldLive = render.analyticField && hostTuning !== null;
+    // Read per frame, not captured: a resize or a divisor drag replaces rows.
+    const fieldTargets = targets.fieldTargets;
+    const plan = host.plan(
+      fieldLive && render.fieldCache
+        ? {
+            direct: false,
+            views: [frameView.camera],
+            targets: fieldTargets,
+            eyeTolerance: render.fieldCacheEyeTolerance,
+          }
+        : { direct: true },
+    );
 
     const timingCtx = timing.beginFrame();
     const enc = device.createCommandEncoder({ label: 'galaxy:frame' });
@@ -498,8 +510,6 @@ export async function createGalaxyEngine(
       quad,
       instances: starInstances,
     });
-    // Read per frame, not captured: a resize or a divisor drag replaces rows.
-    const fieldTargets = targets.fieldTargets;
     if (fieldLive) {
       // The fade folds into the exposure, the same product the app's
       // visibility alpha makes.
@@ -599,12 +609,22 @@ export async function createGalaxyEngine(
   // readout's own re-render inside the frame it is describing.
   const perfReport = createReportThrottle(PERF_REPORT_INTERVAL_MS);
   const fadeReport = createReportThrottle(FADE_REPORT_INTERVAL_MS);
+  const cacheReport = createReportThrottle(FADE_REPORT_INTERVAL_MS);
+  let reportedCache: FieldCacheStatus | null = null;
 
   const rafLoop = createRafLoop((now) => {
     frameTimer.mark(now);
     drawFrame(now);
     // `lastFade` first: nothing to publish yet must not consume the interval.
     if (lastFade && fadeReport.due(now)) opts.onFade?.(lastFade);
+    if (cacheReport.due(now)) {
+      const status = debug.cacheStatus();
+      const moved =
+        status.phase !== reportedCache?.phase ||
+        status.built !== reportedCache.built ||
+        status.bytes !== reportedCache.bytes;
+      if (moved) opts.onFieldCache?.((reportedCache = status));
+    }
     if (perfReport.due(now)) {
       const frameMs = frameTimer.medianMs();
       opts.onPerf?.({

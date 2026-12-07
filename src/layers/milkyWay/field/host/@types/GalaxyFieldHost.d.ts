@@ -6,6 +6,7 @@
  */
 import type { FieldFramePlan } from '../../@types/FieldFramePlan';
 import type { FieldHostTuning } from './FieldHostTuning';
+import type { FieldPlanInput } from './FieldPlanInput';
 import type { FieldTargetId } from '../../@types/FieldTargetId';
 import type { FieldView } from '../../@types/FieldView';
 import type { GalaxyFieldRenderTargets } from '../../@types/GalaxyFieldRenderTargets';
@@ -13,8 +14,13 @@ import type { GalaxyFieldRenderTargets } from '../../@types/GalaxyFieldRenderTar
 export type GalaxyFieldHost = {
   /** Step the ISM chain; a rebuild requests the readback that sets invMeanNorm. Once per frame, never per view. */
   ensureFresh(): void;
-  /** planFieldFrame over the renderer's packed segments and the host's `targetIds`. Called once per frame, by the planner. */
-  plan(): FieldFramePlan;
+  /**
+   * planFieldFrame over the renderer's packed segments and the host's
+   * `targetIds`, after advancing the direction cache by one frame. Called once
+   * per frame, by the planner, before any view's encoder exists: a frame that
+   * builds a cache face step submits it from here.
+   */
+  plan(input: FieldPlanInput): FieldFramePlan;
   encode(
     encoder: GPUCommandEncoder,
     plan: FieldFramePlan,

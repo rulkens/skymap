@@ -29,8 +29,9 @@ export type GalaxyFieldRenderer = {
   /**
    * Pack this frame's five headers, then encode exactly `plan.encodes`, in
    * its order, into the caller's encoder (plus the debug dust view, iff
-   * `targets.dustView` is present and its weight is above 0). Where the passes
-   * sit in the frame is the host's call.
+   * `targets.dustView` is present and its weight is above 0). A `plan.fromCache`
+   * id keeps what the host put in its target; under `dustMap` the transmit
+   * and dust-view passes still run. Where the passes sit is the host's call.
    */
   encode(
     encoder: GPUCommandEncoder,
@@ -38,6 +39,18 @@ export type GalaxyFieldRenderer = {
     targets: GalaxyFieldRenderTargets,
     frame: GalaxyFieldFrame,
   ): void;
+  /**
+   * The field header then the dig header `encode` would write for `frame`,
+   * into `out` (2 x FIELD_HEADER_FLOATS), with no GPU work: the direction
+   * cache's key, so a header lane added later invalidates it by itself.
+   */
+  writeHeaderKey(
+    targets: GalaxyFieldRenderTargets,
+    frame: GalaxyFieldFrame,
+    out: Float32Array,
+  ): void;
+  /** Stage runs so far: moves whenever the component buffers or the ISM map are rewritten. */
+  readonly contentRevision: number;
   /** The three present overlays, into the host's already-open scene pass. */
   encodeOverlays(pass: GPURenderPassEncoder, overlays: GalaxyFieldOverlays): void;
 

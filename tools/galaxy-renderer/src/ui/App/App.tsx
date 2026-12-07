@@ -16,6 +16,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import cx from 'classnames';
 import type { GalaxyEngineHandle } from '../../../@types/engine/GalaxyEngineHandle';
 import type { EngineStats } from '../../../@types/engine/EngineStats';
+import type { FieldCacheStatus } from '../../../../../src/layers/milkyWay/field/cache/@types/FieldCacheStatus';
 import type { MilkyWayFadeReadout } from '../../../@types/engine/MilkyWayFadeReadout';
 import type { OrientationDiagnostics } from '../../../@types/engine/OrientationDiagnostics';
 import type { PerfReport } from '../../../@types/engine/PerfReport';
@@ -51,6 +52,7 @@ function App(): ReactNode {
   // `IsmMapSection`'s own readout.
   const [orientationDiagnostics, setOrientationDiagnostics] =
     useState<OrientationDiagnostics | null>(null);
+  const [fieldCache, setFieldCache] = useState<FieldCacheStatus | null>(null);
   const disconnectRef = useRef<(() => void) | null>(null);
 
   const handleEngine = (next: GalaxyEngineHandle | null): void => {
@@ -66,9 +68,10 @@ function App(): ReactNode {
         onPerf={setPerf}
         onStats={setStats}
         onFade={setFade}
+        onFieldCache={setFieldCache}
         onOrientationDiagnostics={setOrientationDiagnostics}
       />
-      <Hud perf={perf} stars={stats.stars} dust={stats.dust} />
+      <Hud perf={perf} stars={stats.stars} dust={stats.dust} fieldCache={fieldCache} />
       <div className={styles.autoRotatePill}>
         <AutoRotateToggle
           playing={autoRotate}

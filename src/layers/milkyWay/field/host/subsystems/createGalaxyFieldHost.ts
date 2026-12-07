@@ -1,9 +1,18 @@
 /**
  * createGalaxyFieldHost — the v2 field behind the narrow `GalaxyFieldHost`
  * contract the app and the tool share: the renderer, the ISM readback that
- * sets `youngStars.invMeanNorm`, and the frame-lane derivation. The renderer
- * and the readbacks come back as `debug` for the tool's diagnostics.
+ * sets `youngStars.invMeanNorm`, the frame-lane derivation, and the direction
+ * cache (which tiers a still eye reads from cube maps in place of their splat
+ * pass). The renderer, the readbacks and the cache's status come back as
+ * `debug` for the tool's diagnostics.
  */
+import type { FieldCacheKey } from '../../cache/@types/FieldCacheKey';
+import type { FieldCacheState } from '../../cache/@types/FieldCacheState';
+import type { FieldCacheStep } from '../../cache/@types/FieldCacheStep';
+import type { FieldPlanInput } from '../@types/FieldPlanInput';
+import type { FieldView } from '../../@types/FieldView';
+import type { GalaxyFieldFrame } from '../../@types/GalaxyFieldFrame';
+import type { FieldCacheStatus } from '../../cache/@types/FieldCacheStatus';
 import type { FieldFramePlan } from '../../@types/FieldFramePlan';
 import type { FieldHostTuning } from '../@types/FieldHostTuning';
 import type { GalaxyFieldHost } from '../@types/GalaxyFieldHost';
@@ -13,6 +22,16 @@ import type { GalaxyIsmMap } from '../../../../../@types/galaxy/GalaxyIsmMap';
 import type { YoungStarsLanes } from '../../header/@types/YoungStarsLanes';
 
 import { areaWeightedMeanIsmMapChannel } from '../../ismMap/utils/areaWeightedMeanIsmMapChannel';
+import { createFieldDirectionCache } from '../../cache/subsystems/createFieldDirectionCache';
+import { cubeFaceView } from '../../cache/utils/cubeFaceView';
+import { distance3 } from '../../../../../utils/math/distance3';
+import { FIELD_CACHE_EYE_TOLERANCE } from '../../cache/data/fieldCacheEyeTolerance';
+import { FIELD_CALIBRATION } from '../../data/fieldCalibration';
+import { FIELD_HEADER_FLOATS } from '../../header/render/packFieldUniforms';
+import { fieldCacheAnchorEye } from '../../cache/utils/fieldCacheAnchorEye';
+import { fieldCacheFaceSize } from '../../cache/utils/fieldCacheFaceSize';
+import { fieldCacheSteps } from '../../cache/utils/fieldCacheSteps';
+import { stepFieldCacheState } from '../../cache/utils/stepFieldCacheState';
 import { createGalaxyFieldRenderer } from '../../render/createGalaxyFieldRenderer';
 import { createIsmMapReadbacks } from '../render/createIsmMapReadbacks';
 import { deriveFieldFrameLanes } from '../utils/deriveFieldFrameLanes';
@@ -20,6 +39,7 @@ import { ismMapGridRadius } from '../../ismMap/utils/ismMapGridRadius';
 import { planFieldFrame } from '../utils/planFieldFrame';
 
 const EMPTY_PLAN: FieldFramePlan = { encodes: [], composites: [], fromCache: [] };
+const NO_CACHE: FieldCacheState = { key: null, built: 0, candidate: null, stillFrames: 0 };
 
 export function createGalaxyFieldHost(
   device: GPUDevice,
@@ -76,16 +96,127 @@ export function createGalaxyFieldHost(
     return { contrastGamma: gamma, invMeanNorm: invMeanNormFor(readbacks.ismMapData, gamma) };
   }
 
+  // ---- direction cache ----
+  const cache = createFieldDirectionCache(device, {
+    makeShader: deps.makeShader,
+    hdrFormat: deps.hdrFormat,
+    dustMapFormat: deps.dustMapFormat,
+  });
+  let cacheState = NO_CACHE;
+  // Frozen while a build is under way or served: the order follows the views
+  // the build started under, and a head turn must not reshuffle it.
+  let cacheSteps: readonly FieldCacheStep[] = [];
+
+  /**
+   * What a cube face is drawn with. Exposure 1 and neutral debug lanes: the
+   * emission passes are linear in exposure x galaxy weight and the dust map
+   * reads neither, so the resample applies the live product instead.
+   */
+  function cacheFrame(current: FieldHostTuning, camera: FieldView): GalaxyFieldFrame {
+    const render = {
+      ...current.render,
+      debugViews: FIELD_CALIBRATION.render.debugViews,
+      galaxyWeight: 1,
+    };
+    return {
+      camera,
+      view: deriveFieldFrameLanes({
+        camera,
+        exposure: 1,
+        dustReachR: renderer.dustHeaderLanes.reachR,
+        render,
+      }),
+      render,
+      youngStars: youngStars(current),
+    };
+  }
+
+  /** Null declines the cache for this frame: every tier is drawn directly. */
+  function wantedCacheKey(
+    input: FieldPlanInput,
+    current: FieldHostTuning,
+    tolerance: number,
+  ): FieldCacheKey | null {
+    // The quad cap is sized in NDC, so a capped face differs from a capped view.
+    if (input.direct || current.render.hiiQuadCap !== 0) return null;
+    const { views, targets } = input;
+    const first = views[0];
+    if (!first || views.some((view) => distance3(view.eye, first.eye) > tolerance)) return null;
+    const dustMap = fieldCacheFaceSize(targets.dustMap.sizePx.height, views);
+    const field = fieldCacheFaceSize(targets.field.sizePx.height, views);
+    const dig = fieldCacheFaceSize(targets.dig.sizePx.height, views);
+    if (dustMap === null || field === null || dig === null) return null;
+    const eye = fieldCacheAnchorEye(cacheState, first.eye, tolerance);
+    const headers = new Float32Array(2 * FIELD_HEADER_FLOATS);
+    renderer.writeHeaderKey(targets, cacheFrame(current, cubeFaceView(0, eye)), headers);
+    return {
+      eye: [eye[0], eye[1], eye[2]],
+      faceSizes: { dustMap, field, dig },
+      contentRevision: renderer.contentRevision,
+      headers,
+    };
+  }
+
+  /** Advance the cache by one frame; true when this frame is served from it. */
+  function advanceCache(
+    input: FieldPlanInput,
+    current: FieldHostTuning,
+    direct: FieldFramePlan,
+  ): boolean {
+    const tolerance = (input.direct ? undefined : input.eyeTolerance) ?? FIELD_CACHE_EYE_TOLERANCE;
+    const wanted = wantedCacheKey(input, current, tolerance);
+    if (cacheState.built === 0) {
+      cacheSteps = input.direct ? [] : fieldCacheSteps(direct.encodes, input.views);
+    }
+    const advance = stepFieldCacheState(cacheState, { wanted, steps: cacheSteps, tolerance });
+    cacheState = advance.state;
+    const { key } = cacheState;
+    if (key === null) cache.release();
+    else if (advance.reallocate) cache.allocate(key.faceSizes);
+    if (key !== null && advance.build) {
+      const { face, tier } = advance.build;
+      // Its own encoder and submit: the headers are single buffers, and a
+      // write applies to every pass of the submit it precedes, so a face
+      // recorded into a view's encoder would be drawn with that view's camera.
+      const encoder = device.createCommandEncoder({ label: `galaxy:fieldCache:${tier}:${face}` });
+      renderer.encode(
+        encoder,
+        { encodes: [tier], composites: [], fromCache: [] },
+        cache.faceTargets(face),
+        cacheFrame(current, cubeFaceView(face, key.eye)),
+      );
+      device.queue.submit([encoder.finish()]);
+    } else {
+      cache.releaseScratch();
+    }
+    return advance.served;
+  }
+
   const host: GalaxyFieldHost = {
     ensureFresh(): void {
       renderer.stepIsmMap();
     },
 
-    plan: () => (tuning ? planFieldFrame(renderer.hiiSegments, deps.targetIds, false) : EMPTY_PLAN),
+    plan(input): FieldFramePlan {
+      if (!tuning) return EMPTY_PLAN;
+      const direct = planFieldFrame(renderer.hiiSegments, deps.targetIds, false);
+      return advanceCache(input, tuning, direct)
+        ? planFieldFrame(renderer.hiiSegments, deps.targetIds, true)
+        : direct;
+    },
 
     encode(encoder, plan, camera, exposure, targets, timestampWrites): void {
       if (!tuning) return;
       const { render } = tuning;
+      if (plan.fromCache.length > 0) {
+        cache.encodeResample(encoder, {
+          tiers: plan.fromCache,
+          camera,
+          emissionGain: exposure * render.galaxyWeight,
+          targets,
+          timestampWrites,
+        });
+      }
       renderer.encode(encoder, plan, targets, {
         camera,
         view: deriveFieldFrameLanes({
@@ -120,9 +251,21 @@ export function createGalaxyFieldHost(
 
     destroy(): void {
       readbacks.cancel();
+      cache.release();
       renderer.dispose();
     },
   };
 
-  return { host, debug: { renderer, readbacks } };
+  const cacheStatus = (): FieldCacheStatus => {
+    const { built, candidate } = cacheState;
+    const building = built < cacheSteps.length ? 'building' : 'ready';
+    return {
+      phase: built > 0 ? building : candidate ? 'settling' : 'direct',
+      built,
+      steps: cacheSteps.length,
+      bytes: cache.bytes,
+    };
+  };
+
+  return { host, debug: { renderer, readbacks, cacheStatus } };
 }

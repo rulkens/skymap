@@ -60,3 +60,9 @@
   border: 1px solid var(--border-divider);
   color: var(--color-fg-muted);
 }
+
+/* The one badge state worth a glance: this frame came from the cache. */
+.badgeLive {
+  border-color: rgba(70, 200, 140, 0.4);
+  color: var(--tool-status-good);
+}

@@ -12,8 +12,8 @@
 #   src/engine/shaders/milkyWay/field/  real dir: per-file symlinks for the
 #                                       flat .wesl leaves + dir symlinks for
 #                                       fieldSplat/, hiiSplat/, dustMap/,
-#                                       dustTransmit/, dustPresent/, and
-#                                       bubblePresent/
+#                                       dustTransmit/, dustPresent/,
+#                                       cacheResample/ and bubblePresent/
 #                                       (see below)
 #   src/engine/shaders/milkyWay/ismMap   -> .../shaders/milkyWay/ismMap
 #   src/engine/shaders/additiveUpsample -> .../shaders/additiveUpsample

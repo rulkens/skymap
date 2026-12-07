@@ -152,6 +152,14 @@ export type RenderSettings = {
    */
   readonly analyticExposure: number;
   /**
+   * The field's direction cache: while the eye holds still, the dust map, the
+   * smooth field and the DIG are read from cube maps built once at that eye
+   * instead of splatted. Off = every frame is drawn directly.
+   */
+  readonly fieldCache: boolean;
+  /** How far the eye may sit from the cache's build eye and still be served, generator units. */
+  readonly fieldCacheEyeTolerance: number;
+  /**
    * "JWST" view crossfade weight: 0 = pure galaxy, 1 = the primary galaxy's
    * dust-column map alone (a hot MIRI-ish palette), values between blend the
    * two additively. Requires `analyticField` — the map is presented by the

@@ -25,7 +25,8 @@ export function milkyWayPlanner(
       runtime.cloud.reconcile(settings.cloud.starCount);
       const host = runtime.fieldHost.sync(selectMilkyWayParts(settings).field, settings.field.dust);
       return {
-        value: host === null ? null : { host, plan: host.plan() },
+        // Direct: the direction cache is the workbench's alone so far.
+        value: host === null ? null : { host, plan: host.plan({ direct: true }) },
         awake: false,
         settling: false,
         loading: false,

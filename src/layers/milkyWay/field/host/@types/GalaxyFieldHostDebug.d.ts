@@ -1,3 +1,4 @@
+import type { FieldCacheStatus } from '../../cache/@types/FieldCacheStatus';
 import type { GalaxyFieldRenderer } from '../../@types/GalaxyFieldRenderer';
 import type { IsmMapReadbacks } from './IsmMapReadbacks';
 
@@ -7,4 +8,6 @@ export type GalaxyFieldHostDebug = {
   readonly renderer: GalaxyFieldRenderer;
   /** Orientation, ring means, the seeding view's map. */
   readonly readbacks: IsmMapReadbacks;
+  /** The direction cache as of the last `plan`. */
+  readonly cacheStatus: () => FieldCacheStatus;
 };

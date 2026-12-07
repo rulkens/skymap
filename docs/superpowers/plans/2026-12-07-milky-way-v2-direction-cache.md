@@ -201,8 +201,8 @@ Start after perf-plan Tasks 2 and 2b are committed: they touch `dustMap/fragment
 - Host `encode`: resamples first, then `renderer.encode`.
 - Host `plan`: `wanted` is null when `direct`, when `hiiQuadCap !== 0`, when a face size is null, or when a view's eye is beyond the tolerance of `views[0]`'s.
 - Tool: `render.fieldCache` (default on), `host.plan({ views: [frameView.camera], targets, direct: !render.fieldCache })`, HUD line with phase and steps built.
-- [ ] `npm run galaxy-renderer:probe` reports no GPU errors with the cache on.
-- [ ] At the `sun-centre` link the HUD reaches ready and the picture matches cache off by eye. The measured check is Task 4.
+- [x] `npm run galaxy-renderer:probe` reports no GPU errors with the cache on.
+- [x] At the `sun-centre` link the HUD reaches ready and the picture matches cache off by eye. The measured check is Task 4.
 
 ### Task 4: measure it and feel it
 

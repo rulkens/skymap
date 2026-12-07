@@ -20,6 +20,7 @@ import type { RenderSettings } from '../../../@types/engine/RenderSettings';
 import type { ParamSpecEntry } from '../../../@types/data/ParamSpecEntry';
 import type { SliderDisplayed } from '../../../../../packages/shared/src/@types/components/SliderDisplayed';
 import { degToRad } from '../../../../../src/utils/math/degToRad';
+import { pcToUnits } from '../../../../../src/layers/milkyWay/field/mixture/utils/pcToUnits';
 import { radToDeg } from '../../../../../src/utils/math/radToDeg';
 import { mulberry32 } from '../../../../../packages/shared/src/utils/random/mulberry32';
 import Button from '../../../../../packages/shared/src/components/common/Button/Button';
@@ -890,9 +891,41 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
               starGrainFeatureScaleFar: render.starGrainFeatureScaleFar,
               starGrainWarpAmp: render.starGrainWarpAmp,
               hiiQuadCap: render.hiiQuadCap,
+              fieldCache: render.fieldCache,
+              fieldCacheEyeTolerance: render.fieldCacheEyeTolerance,
             },
           }}
         >
+          <div className={styles.toggleRow}>
+            <CompactInfoTip
+              label="While the eye holds still, the dust map, the smooth field and the DIG are read from cube maps built once at that eye. Off draws every frame directly. The HUD badge shows the phase."
+              align="start"
+            >
+              <button type="button" className={styles.infoIcon} aria-label="About direction cache">
+                ⓘ
+              </button>
+            </CompactInfoTip>
+            <label className={styles.toggleLabel}>
+              <span>Direction cache</span>
+              <input
+                type="checkbox"
+                className={styles.checkbox}
+                checked={render.fieldCache}
+                onChange={(e) => dispatch(renderPatched({ fieldCache: e.target.checked }))}
+              />
+            </label>
+          </div>
+          <ParamSlider
+            label="Cache · eye tolerance"
+            value={Math.log10(render.fieldCacheEyeTolerance)}
+            min={-7}
+            max={-1}
+            step={0.1}
+            format={(v) => `${(10 ** v / pcToUnits(1)).toPrecision(2)} pc`}
+            onChange={(v) => dispatch(renderPatched({ fieldCacheEyeTolerance: 10 ** v }))}
+            path="render.fieldCacheEyeTolerance"
+            info="How far the eye may drift from where the cache was built and still be served from it. A log slider; one generator unit is 1.67 kpc. Raise it until a pop shows when the cache rebuilds."
+          />
           <ParamSlider
             label="LOD · min on-screen size"
             value={lod.lodApparent}

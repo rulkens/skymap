@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { GalaxyEngineHandle } from '../../../@types/engine/GalaxyEngineHandle';
 import type { EngineStats } from '../../../@types/engine/EngineStats';
+import type { FieldCacheStatus } from '../../../../../src/layers/milkyWay/field/cache/@types/FieldCacheStatus';
 import type { MilkyWayFadeReadout } from '../../../@types/engine/MilkyWayFadeReadout';
 import type { OrientationDiagnostics } from '../../../@types/engine/OrientationDiagnostics';
 import type { PerfReport } from '../../../@types/engine/PerfReport';
@@ -33,6 +34,7 @@ export type ViewportProps = {
   readonly onPerf?: (report: PerfReport) => void;
   readonly onStats?: (stats: EngineStats) => void;
   readonly onFade?: (readout: MilkyWayFadeReadout) => void;
+  readonly onFieldCache?: (status: FieldCacheStatus) => void;
   readonly onOrientationDiagnostics?: (diagnostics: OrientationDiagnostics) => void;
 };
 
@@ -51,6 +53,7 @@ function Viewport({
   onPerf,
   onStats,
   onFade,
+  onFieldCache,
   onOrientationDiagnostics,
 }: ViewportProps): ReactNode {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -69,6 +72,7 @@ function Viewport({
       onPerf,
       onStats,
       onFade,
+      onFieldCache,
       onOrientationDiagnostics,
     })
       .then(async (engine) => {
@@ -108,7 +112,7 @@ function Viewport({
       onEngine?.(null);
       delete (window as unknown as ProbeReadbackWindow).__probeEngine;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- boot-once effect: onEngine/onPerf/onStats/onFade/onOrientationDiagnostics are read only inside the one-time engine construction above; listing them would re-run the boot on every new inline callback from the parent
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- boot-once effect: onEngine/onPerf/onStats/onFade/onFieldCache/onOrientationDiagnostics are read only inside the one-time engine construction above; listing them would re-run the boot on every new inline callback from the parent
   }, []);
 
   const showFallback = status === 'no-webgpu' || status === 'no-adapter' || status === 'error';
