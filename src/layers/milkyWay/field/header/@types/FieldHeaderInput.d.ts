@@ -88,6 +88,15 @@ export type FieldHeaderInput = {
    */
   readonly quadCapNdc?: number;
   /**
+   * `render.cutFloor` — packs to `io.wesl`'s `camRight.w`: the level, in the
+   * units this pass writes to its target, under which a component's column is
+   * not drawn (`splatSilhouette.wesl`'s `splatCutSq`). The shader scales each
+   * component's peak by this header's own exposure and galaxy weight, so a
+   * pass that is scaled again after it is drawn divides the floor by that
+   * scale. Absent packs 0, which turns the adaptive cut off.
+   */
+  readonly cutFloor?: number;
+  /**
    * `render.starGrainWarpAmp` — packs to `io.wesl`'s `perf.y` lane,
    * `starGrain.wesl`'s domain-warp displacement amplitude (world units) that
    * keeps the YOUNG STARS point-grain volume from visibly repeating its

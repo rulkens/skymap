@@ -1,6 +1,6 @@
 // hiiSplat/shadeCommon.wesl — fragment-stage helpers shared by every HII
 // fragment (youngFragment, erosionFragment, extrasFragment): ray
-// reconstruction + the SPLAT_CUT early-out + the base dust-attenuated
+// reconstruction + the cut early-out + the base dust-attenuated
 // emission (baseHiiShading), the near-camera fade recompute (hiiNearFade),
 // the quad-cap edge feather (quadCapFeather) and the shared exposure/debug-
 // view tail (hiiExposureMultiply). Each fragment file multiplies
@@ -8,7 +8,6 @@
 // calling the last two.
 
 import package::milkyWay::field::hiiSplat::io::HiiSplatOut;
-import package::lib::splatSilhouette::SPLAT_CUT;
 import package::lib::camera::cameraRayFromNdc;
 import package::lib::gaussianIntegral::gaussianRayCoeffs;
 import package::milkyWay::field::io::uniforms;
@@ -37,14 +36,15 @@ struct HiiComponentShading {
   cut: bool,
 }
 
-// baseHiiShading — ray reconstruction, the SPLAT_CUT early-out and the base
+// baseHiiShading — ray reconstruction, the cut early-out and the base
 // dust-attenuated emission every HII fragment starts from. Callers must
 // return vec4(0) without evaluating anything else when '.cut' is true.
 fn baseHiiShading(input: HiiSplatOut) -> HiiComponentShading {
   let rayDir = cameraRayFromNdc(input.ndc, uniforms.camRight.xyz, uniforms.camUp.xyz, uniforms.camFwd.xyz, uniforms.frustum);
   let rayOrigin = uniforms.eye.xyz;
 
-  let rec = comps[input.inst];
+  let inst = input.instCut.x;
+  let rec = comps[inst];
   let originFromCenter = rayOrigin - rec.center;
 
   let coeffs = gaussianRayCoeffs(originFromCenter, rayDir, rec.invCovDiagonal, rec.invCovOffDiagonal);
@@ -60,7 +60,8 @@ fn baseHiiShading(input: HiiSplatOut) -> HiiComponentShading {
   result.originFromCenter = originFromCenter;
   result.rayOrigin = rayOrigin;
   result.rayDir = rayDir;
-  result.cut = coeffs.z > SPLAT_CUT * SPLAT_CUT;
+  // The vertex stage's own cut (splatSilhouette.wesl's splatCutSq).
+  result.cut = coeffs.z > bitcast<f32>(input.instCut.y);
   if (result.cut) {
     result.emission = vec3<f32>(0.0);
     return result;
@@ -69,7 +70,7 @@ fn baseHiiShading(input: HiiSplatOut) -> HiiComponentShading {
   let primaryCount = u32(uniforms.counts.w);
   result.emission = componentEmission(
     input.pos.xy,
-    input.inst,
+    inst,
     primaryCount,
     coeffs,
     rec.amplitude,

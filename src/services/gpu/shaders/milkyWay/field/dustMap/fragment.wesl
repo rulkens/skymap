@@ -12,7 +12,8 @@ import package::milkyWay::field::dustMap::io::DustMapOut;
 import package::lib::splatSilhouette::SPLAT_CUT;
 import package::lib::camera::cameraRayFromNdc;
 import package::lib::gaussianIntegral::gaussianRayCoeffs;
-import package::lib::gaussianIntegral::expHalfErfc;
+import package::lib::gaussianIntegral::expHalfErfcTails;
+import package::lib::gaussianIntegral::ERFC_SATURATED_ARG;
 import package::lib::gaussianIntegral::GAUSS_PI;
 import package::milkyWay::field::io::uniforms;
 import package::milkyWay::field::io::comps;
@@ -176,9 +177,9 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
   let quadraticCoeff = coeffs.x;
 
   // coeffs.z (the ray's closest-approach squared Mahalanobis distance) past
-  // SPLAT_CUT^2 means this fragment sits on a fullscreen-fallback quad
+  // SPLAT_CUT^2 means this fragment sits in a corner of the quad's rectangle
   // (splatSilhouette.wesl) the ray never actually grazes this component's
-  // support — same cut fieldSplat/fragment.wesl's fs applies to its own hoisted coeffs,
+  // support through — same cut fieldSplat/fragment.wesl's fs applies to its own hoisted coeffs,
   // for the same reason: the slice contribution below is already under the
   // vertex-side quad's own truncation. quadraticCoeff < 1e-12 leaves coeffs.z at
   // gaussianRayCoeffs' null-space 0.0, which never trips this, so it falls
@@ -191,6 +192,15 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
   // blend means "contribute nothing" is the correct default, not a fallback
   // path (there's no other estimate to fall back to for one instance).
   if (quadraticCoeff < 1e-12) {
+    return vec4<f32>(0.0);
+  }
+
+  // x(t) = (b + a*t) / sqrt(2a) is expHalfErfc's own lower-limit argument
+  // (gaussianIntegral.wesl); erfcArgAtNear is x(0). Saturated positive, the
+  // whole column lies behind the eye: nothing to add, and no noise fetch.
+  let sqrtHalfA = sqrt(2.0 * quadraticCoeff);
+  let erfcArgAtNear = coeffs.y / sqrtHalfA;
+  if (erfcArgAtNear >= ERFC_SATURATED_ARG) {
     return vec4<f32>(0.0);
   }
 
@@ -238,24 +248,21 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
     }
   }
 
-  // tail(t) is this component's own column from depth t to infinity — the
-  // same closed form as a whole-ray (t=0) column integral. amplitude
-  // (rec.amplitude) is the component's central V-band extinction density —
-  // see io.wesl's layout comment. x(t) = (b + a*t) /
-  // sqrt(2a) is expHalfErfc's own lower-limit argument (gaussianIntegral.wesl);
-  // erfcArgAtNear is x(0), and each further edge just adds a*t_k/sqrtHalfA to it.
-  let sqrtHalfA = sqrt(2.0 * quadraticCoeff);
+  // tails[k] is this component's own column from slice edge t_k (t_0 = 0)
+  // to infinity — the same closed form as a whole-ray column integral; each
+  // further edge adds a*t_k/sqrtHalfA to erfcArgAtNear. amplitude
+  // (rec.amplitude) is the component's central V-band extinction density.
   // rec.amplitude is RAW radius^2-derived mass (placeDust.wesl's own doc) —
   // dustRenorm[0] applies the Larson renorm at splat time instead of baking
   // it into the record, so every OTHER reader of comps (a future per-extra
   // dust loop) still sees the un-renormalized value.
   let coeff = rec.amplitude * dustRenorm[0] * sqrt(GAUSS_PI / (2.0 * quadraticCoeff));
-  let erfcArgAtNear = coeffs.y / sqrtHalfA;
   let aOverSqrtHalfA = quadraticCoeff / sqrtHalfA;
-  let tail0 = coeff * expHalfErfc(coeffs.z, erfcArgAtNear);
-  let tail1 = coeff * expHalfErfc(coeffs.z, erfcArgAtNear + aOverSqrtHalfA * uniforms.dustSlices.x);
-  let tail2 = coeff * expHalfErfc(coeffs.z, erfcArgAtNear + aOverSqrtHalfA * uniforms.dustSlices.y);
-  let tail3 = coeff * expHalfErfc(coeffs.z, erfcArgAtNear + aOverSqrtHalfA * uniforms.dustSlices.z);
+  let tails = coeff
+    * expHalfErfcTails(
+      coeffs.z,
+      vec4<f32>(erfcArgAtNear) + aOverSqrtHalfA * vec4<f32>(0.0, uniforms.dustSlices.xyz),
+    );
   // Slice k's own column is the tail mass BETWEEN its two edges (tail(t4 =
   // infinity) is 0, folded in directly rather than a fourth expHalfErfc
   // call). Each difference of two close tail values loses precision as the
@@ -264,12 +271,7 @@ fn fs(input: DustMapOut) -> @location(0) vec4<f32> {
   // x<0 split); clamped at 0 so that cancellation noise never becomes a
   // small negative tau feeding the additive accumulation, rather than
   // trusting it to stay non-negative on every GPU's math library.
-  var slices = vec4<f32>(
-    max(tail0 - tail1, 0.0),
-    max(tail1 - tail2, 0.0),
-    max(tail2 - tail3, 0.0),
-    max(tail3, 0.0),
-  );
+  var slices = max(tails - vec4<f32>(tails.yzw, 0.0), vec4<f32>(0.0));
 
   // S5's mask, applied after the slice math it early-out past above — a
   // fragment that reaches here either has carving off or survived the mask

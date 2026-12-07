@@ -16,8 +16,10 @@
 const GAUSS_PI: f32 = 3.14159265;
 
 // Abramowitz & Stegun 7.1.26, POSITIVE domain only: the polynomial factor
-// P with erfc(x) = P(x) * exp(-x*x). Split out from erfc so callers that
-// already hold another negative exponent can sum the two before exp'ing.
+// P with erfc(x) = P(x) * exp(-x*x), kept apart from its exp so a caller
+// that already holds another negative exponent can sum the two before
+// exp'ing. A negative argument goes through erfc(-x) = 2 - erfc(x): the
+// camera looking toward or through a blob, the common case here.
 fn erfcPoly(value: f32) -> f32 {
   let polynomialArg = 1.0 / (1.0 + 0.3275911 * value);
   return polynomialArg * (0.254829592
@@ -27,15 +29,10 @@ fn erfcPoly(value: f32) -> f32 {
     + polynomialArg * 1.061405429))));
 }
 
-// erfc over the whole real line. b is negative whenever the camera looks
-// toward or through a blob — the common case here, not an edge case — so the
-// reflection erfc(-x) = 2 - erfc(x) is load-bearing.
-fn erfc(value: f32) -> f32 {
-  if (value >= 0.0) {
-    return erfcPoly(value) * exp(-value * value);
-  }
-  return 2.0 - erfcPoly(-value) * exp(-value * value);
-}
+// Past this |argument| erfc is 0 or 2 to within 1.2e-5 (erfc(3.1)), so
+// exp(-0.5*q) * erfc is 0 or the whole column 2*exp(-0.5*q) to within 6e-6
+// of that column: one exp and no polynomial.
+const ERFC_SATURATED_ARG: f32 = 3.1;
 
 // exp(-0.5*closestDistSq) * erfc(erfcArg), with the erfcArg >= 0 branch folding both exponents into
 // ONE exp. Evaluated separately that branch is exp(+large) * exp(-large) for
@@ -43,21 +40,36 @@ fn erfc(value: f32) -> f32 {
 // second flushes to 0, and inf * 0 is NaN — one NaN texel then poisons the
 // whole bloom pyramid.
 fn expHalfErfc(closestDistSq: f32, erfcArg: f32) -> f32 {
+  if (abs(erfcArg) >= ERFC_SATURATED_ARG) {
+    return select(0.0, 2.0 * exp(-0.5 * closestDistSq), erfcArg < 0.0);
+  }
   if (erfcArg >= 0.0) {
     return erfcPoly(erfcArg) * exp(-0.5 * closestDistSq - erfcArg * erfcArg);
   }
   return exp(-0.5 * closestDistSq) * (2.0 - erfcPoly(-erfcArg) * exp(-erfcArg * erfcArg));
 }
 
+// expHalfErfc at four arguments sharing one closestDistSq (a column's tails
+// from four depths). When every argument is saturated the four results
+// share ONE exp; otherwise each takes expHalfErfc's own path.
+fn expHalfErfcTails(closestDistSq: f32, erfcArgs: vec4<f32>) -> vec4<f32> {
+  if (all(abs(erfcArgs) >= vec4<f32>(ERFC_SATURATED_ARG))) {
+    return select(vec4<f32>(0.0), vec4<f32>(2.0 * exp(-0.5 * closestDistSq)), erfcArgs < vec4<f32>(0.0));
+  }
+  return vec4<f32>(
+    expHalfErfc(closestDistSq, erfcArgs.x),
+    expHalfErfc(closestDistSq, erfcArgs.y),
+    expHalfErfc(closestDistSq, erfcArgs.z),
+    expHalfErfc(closestDistSq, erfcArgs.w),
+  );
+}
+
 // gaussianRayCoeffs — the ray-quadratic's three coefficients (quadraticCoeff, linearCoeff, closestDistSq) for a
 // general symmetric M, split as mDiag = (m00, m11, m22) and
-// mOff = (m01, m02, m12). Split out of gaussianRayIntegral so the dust
-// splat's finite-bound split (dustMap/fragment.wesl's and
-// dustAttenuation.wesl's fs) can evaluate the SAME quadratic at a
-// truncation point x1 rather than only x0's full-ray form.
+// mOff = (m01, m02, m12). The callers (dustMap/fragment.wesl,
+// dustAttenuation.wesl) evaluate the SAME quadratic at each slice edge.
 // quadraticCoeff < 1e-12 (ray direction in M's null space) returns vec3(0.0); callers
-// must check .x themselves before dividing by it, same discipline
-// gaussianRayIntegral applies below.
+// must check .x themselves before dividing by it.
 fn gaussianRayCoeffs(origin: vec3<f32>, dir: vec3<f32>, mDiag: vec3<f32>, mOff: vec3<f32>) -> vec3<f32> {
   let quadraticCoeff = bilinearForm(dir, dir, mDiag, mOff);
   if (quadraticCoeff < 1e-12) { return vec3<f32>(0.0); }
@@ -80,14 +92,4 @@ fn bilinearForm(left: vec3<f32>, right: vec3<f32>, mDiag: vec3<f32>, mOff: vec3<
       vec3<f32>(left.x * right.y + left.y * right.x, left.x * right.z + left.z * right.x, left.y * right.z + left.z * right.y),
       mOff,
     );
-}
-
-// gaussianRayIntegral — the full 0->infinity line integral, built on
-// gaussianRayCoeffs. The amplitude A is left to the caller so a component
-// can carry colour through the same multiply.
-fn gaussianRayIntegral(origin: vec3<f32>, dir: vec3<f32>, mDiag: vec3<f32>, mOff: vec3<f32>) -> f32 {
-  let coeffs = gaussianRayCoeffs(origin, dir, mDiag, mOff);
-  let quadraticCoeff = coeffs.x;
-  if (quadraticCoeff < 1e-12) { return 0.0; }
-  return sqrt(GAUSS_PI / (2.0 * quadraticCoeff)) * expHalfErfc(coeffs.z, coeffs.y / sqrt(2.0 * quadraticCoeff));
 }

@@ -10,6 +10,7 @@
 // T), not before (a linear sample of tau).
 
 import package::lib::gaussianIntegral::expHalfErfc;
+import package::lib::gaussianIntegral::expHalfErfcTails;
 import package::lib::gaussianIntegral::GAUSS_PI;
 import package::milkyWay::field::io::uniforms;
 import package::milkyWay::field::io::dustTransmitTex;
@@ -36,25 +37,26 @@ fn componentEmission(
   let sqrtHalfA = sqrt(2.0 * quadraticCoeff);
   let erfcArgAtNear = coeffs.y / sqrtHalfA;
   let columnScale = amplitude * sqrt(GAUSS_PI / (2.0 * quadraticCoeff));
-  let tailAtDepth0 = expHalfErfc(coeffs.z, erfcArgAtNear);
 
   if (instanceIndex >= primaryCount) {
-    return emissionColor * (columnScale * tailAtDepth0);
+    return emissionColor * (columnScale * expHalfErfc(coeffs.z, erfcArgAtNear));
   }
 
-  // tailAtDepth(t) is this Gaussian's own column from depth t to infinity,
-  // so slice k's emission mass is tail(t_k) - tail(t_k+1).
+  // tails[k] is this Gaussian's own column from slice edge t_k (t_0 = 0) to
+  // infinity, so slice k's emission mass is tails[k] - tails[k+1].
   let erfcArgSlope = quadraticCoeff / sqrtHalfA;
-  let tailAtDepth1 = expHalfErfc(coeffs.z, erfcArgAtNear + erfcArgSlope * uniforms.dustSlices.x);
-  let tailAtDepth2 = expHalfErfc(coeffs.z, erfcArgAtNear + erfcArgSlope * uniforms.dustSlices.y);
-  let tailAtDepth3 = expHalfErfc(coeffs.z, erfcArgAtNear + erfcArgSlope * uniforms.dustSlices.z);
+  let tails = expHalfErfcTails(
+    coeffs.z,
+    vec4<f32>(erfcArgAtNear) + erfcArgSlope * vec4<f32>(0.0, uniforms.dustSlices.xyz),
+  );
+  // Exactly 0 only on the saturated path: the whole column lies behind the eye.
+  if (tails.x <= 0.0) {
+    return vec3<f32>(0.0);
+  }
   // Clamped: two close tail values subtracted can lose precision to the
   // erfc rational approximation's branch seam, and a tiny negative mass
   // would otherwise darken this slice rather than mean "no mass here."
-  let sliceMass0 = max(tailAtDepth0 - tailAtDepth1, 0.0);
-  let sliceMass1 = max(tailAtDepth1 - tailAtDepth2, 0.0);
-  let sliceMass2 = max(tailAtDepth2 - tailAtDepth3, 0.0);
-  let sliceMass3 = max(tailAtDepth3, 0.0);
+  let sliceMass = max(tails - vec4<f32>(tails.yzw, 0.0), vec4<f32>(0.0));
 
   // dustTransmitTex has the dust map's size, not this pass's target's, so
   // counts2.zw (this target's size) turns the fragment coordinate into a UV.
@@ -64,9 +66,9 @@ fn componentEmission(
   let layer1 = textureSampleLevel(dustTransmitTex, dustTransmitSmp, dustUv, 1, 0.0);
   let layer2 = textureSampleLevel(dustTransmitTex, dustTransmitSmp, dustUv, 2, 0.0);
 
-  let attenuatedSum = sliceMass0 * layer0.rgb
-    + sliceMass1 * vec3<f32>(layer0.a, layer1.rg)
-    + sliceMass2 * vec3<f32>(layer1.ba, layer2.r)
-    + sliceMass3 * layer2.gba;
+  let attenuatedSum = sliceMass.x * layer0.rgb
+    + sliceMass.y * vec3<f32>(layer0.a, layer1.rg)
+    + sliceMass.z * vec3<f32>(layer1.ba, layer2.r)
+    + sliceMass.w * layer2.gba;
   return emissionColor * (columnScale * attenuatedSum);
 }

@@ -64,6 +64,7 @@ export function buildFieldHeaderInputs(deps: FieldHeaderInputsDeps): FieldHeader
     emissionCount: model.fieldCounts.emission,
     primaryCount: model.fieldCounts.primary,
     targetSizePx: targetSizes.field,
+    cutFloor: render.cutFloor,
     dust: {
       count: model.fieldCounts.dust,
       // All three from the `dustHeaderLanes` node, not recomputed per frame.
@@ -144,6 +145,7 @@ export function buildFieldHeaderInputs(deps: FieldHeaderInputsDeps): FieldHeader
     starGrainFeatureScale,
     starGrainWarpAmp: render.starGrainWarpAmp,
     quadCapNdc: render.hiiQuadCap,
+    cutFloor: render.cutFloor,
     debugViews,
     galaxyWeight,
     ismMapChannels,

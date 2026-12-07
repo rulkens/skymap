@@ -277,7 +277,8 @@ type RenderSliderKey =
   | 'starGrainFeatureScaleNear'
   | 'starGrainFeatureScaleFar'
   | 'starGrainWarpAmp'
-  | 'hiiQuadCap';
+  | 'hiiQuadCap'
+  | 'cutFloor';
 
 type RenderSliderSpec = {
   readonly key: RenderSliderKey;
@@ -410,6 +411,15 @@ const PERF_SLIDERS: readonly RenderSliderSpec[] = [
     step: 0.01,
     format: (v) => v.toFixed(2),
     info: "Ceiling on an HII component's own projected quad half-extent in NDC — a close silhouette or fullscreen fallback both truncate the Gaussian's screen support at this cap, masked by the tier's grain texture and near-fade. 0 disables it, the byte-identical boot default; this is a live calibration lever, not a derived constant.",
+  },
+  {
+    key: 'cutFloor',
+    label: 'Cut floor',
+    min: 0,
+    max: 0.002,
+    step: 0.00005,
+    format: (v) => v.toExponential(1),
+    info: 'A field or HII component is drawn only out to where its own light falls under this level (target units, after exposure). Higher is faster and drops more faint light; 0 draws every component to 4.5 sigma.',
   },
 ];
 
@@ -893,6 +903,7 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
               hiiQuadCap: render.hiiQuadCap,
               fieldCache: render.fieldCache,
               fieldCacheEyeTolerance: render.fieldCacheEyeTolerance,
+              cutFloor: render.cutFloor,
             },
           }}
         >

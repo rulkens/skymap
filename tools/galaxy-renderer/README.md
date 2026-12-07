@@ -265,6 +265,19 @@ The driver pins the cache off, and measures it on request:
   the difference times 16; passes at mean ≤ 0.5/255 and 99.9th percentile ≤ 3/255.
 - `--tolerance <units>` sets the eye tolerance for both (generator units; default 5e-6).
 
+**Field census.** `npx tsx tools/galaxy-renderer/perf/fieldCensus.ts --url http://localhost:5400 [--pose a,b] [--raw raw.json] [--out census.json] [--verify]`
+counts, per pose and tier, where the splat quads go: instances per `splatNdc` branch, target
+texels rasterised today, texels that pass the cut, and what tighter bounds (the cut ellipsoid's
+exact box, its conic's oriented rectangle, an adaptive cut) would rasterise. It mirrors the
+shader maths on the CPU from the live records and the headers the renderer wrote; no timing.
+`--raw` splits the run, so only the browser phase needs the GPU. `--verify` checks the bounds
+against a brute-force grid.
+
+**Pass ablation.** `npx tsx tools/galaxy-renderer/perf/measureFieldAblation.ts --url http://localhost:5400 --pose in-disc`
+prices one splat pass as the total minus the total with that pass's draw dropped, so the
+composites cancel. Run it against a temporary shader edit (quads collapsed, fragment
+returning early) to split a pass into vertex, raster and shading cost.
+
 ## Status
 
 Model, engine, shaders, the full control panel, the compare/auto-fit panel and

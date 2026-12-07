@@ -20,6 +20,7 @@ const render = {
   hiiNearFadeEnd: 102,
   starGrainWarpAmp: 103,
   hiiQuadCap: 104,
+  cutFloor: 105,
   ismMapSeeding: { weight: 9, cap: 10, globalMean: 11 },
 };
 
@@ -103,6 +104,12 @@ describe('buildFieldHeaderInputs', () => {
     // Every tier inherits hii's real-value lanes via the same spread.
     expect(inputs.tiers.young!.hiiTexture).toEqual({ scale: 12, contrast: 13 });
     expect(inputs.tiers.young!.quadCapNdc).toBe(104);
+  });
+
+  it('hands the cut floor to every emission header', () => {
+    expect(inputs.field.cutFloor).toBe(105);
+    expect(inputs.hii.cutFloor).toBe(105);
+    expect(inputs.tiers.dig!.cutFloor).toBe(105);
   });
 
   it('zeroes the HII draw of dust it never accumulates, but keeps the shared attenuation lanes live', () => {

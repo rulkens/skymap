@@ -10,6 +10,9 @@
 import package::milkyWay::field::fieldSplat::io::FieldSplatOut;
 import package::lib::billboard::quadCorner;
 import package::lib::splatSilhouette::splatNdc;
+import package::lib::splatSilhouette::splatAxes;
+import package::lib::splatSilhouette::splatCutSq;
+import package::milkyWay::field::fieldSplat::renorm::fieldRenormScale;
 import package::milkyWay::field::io::uniforms;
 import package::milkyWay::field::io::comps;
 
@@ -31,9 +34,24 @@ fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) inst: u3
   let viewY = dot(rel, camUp);
 
   var out: FieldSplatOut;
-  out.inst = inst;
 
-  let ndc = splatNdc(corner, viewX, viewY, viewDepth, boundRadius, uniforms.frustum, 0.0);
+  let axes = splatAxes(comps[inst].invCovDiagonal, comps[inst].invCovOffDiagonal, boundRadius, camRight, camUp, camFwd);
+  // Everything the fragment multiplies this component's column by.
+  let color = comps[inst].color;
+  let density = abs(comps[inst].amplitude) * fieldRenormScale(inst) * max(color.r, max(color.g, color.b))
+    * uniforms.eye.w * uniforms.debugView.w;
+  let cutSq = splatCutSq(axes, boundRadius, density, uniforms.camRight.w);
+  out.instCut = vec2<u32>(inst, bitcast<u32>(cutSq));
+  let ndc = splatNdc(
+    corner,
+    vec3<f32>(viewX, viewY, viewDepth),
+    boundRadius,
+    axes,
+    sqrt(cutSq),
+    uniforms.frustum,
+    0.0,
+    2.0 / uniforms.counts2.zw,
+  );
   out.pos = vec4<f32>(ndc, 0.0, 1.0);
   out.ndc = ndc;
   return out;

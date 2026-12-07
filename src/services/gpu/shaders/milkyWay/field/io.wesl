@@ -15,7 +15,7 @@
 // bytes are rewritten every frame (the camera and the exposure fade move):
 //
 //   offset 0   : eye: vec4      (xyz eye in the galaxy frame, w exposure)
-//   offset 16  : camRight: vec4 (galaxy-frame camera basis, w unused)
+//   offset 16  : camRight: vec4 (galaxy-frame camera basis, w cutFloor)
 //   offset 32  : camUp: vec4
 //   offset 48  : camFwd: vec4   (into the screen)
 //   offset 64  : frustum: vec4  (tanLeft, tanRight, tanDown, tanUp), signed
@@ -48,8 +48,8 @@
 // counts2.x is spurCloudStart (Task 15) — the spur-cloud tier's own
 // reservation start index into 'comps' (galaxyFieldMixture.ts's
 // spurCloudReservation.offset), paired with dustCarve.w (spurCloudEnd)
-// below; fieldSplat/fragment.wesl's fs gates its spurCloudRenorm multiply on
-// 'input.inst' falling in [spurCloudStart, spurCloudEnd). Both default 0 —
+// below; fieldSplat/renorm.wesl gates the spurCloudRenorm multiply on the
+// instance index falling in [spurCloudStart, spurCloudEnd). Both default 0 —
 // an empty range that never matches any real instance index, the same
 // "absent means inert" idiom every other optional lane here uses. Previously
 // unused/held as a placeholder purely so the offsets below it (and
@@ -249,8 +249,8 @@
 // runs there. .zw are armCloudStart/armCloudEnd (Task 15) — the INVERSE
 // asymmetry from .xy: only the FIELD header carries real values here (the
 // arm cloud has no HII counterpart), so the HII header packs both 0, an
-// empty range no HII instance index ever falls in. fieldSplat/fragment.wesl's
-// fs gates its armCloudRenorm multiply on 'input.inst' falling in
+// empty range no HII instance index ever falls in. fieldSplat/renorm.wesl
+// gates the armCloudRenorm multiply on the instance index falling in
 // [armCloudStart, armCloudEnd).
 //
 // COMPS (read-only storage, binding 1) — every mixture's components back to

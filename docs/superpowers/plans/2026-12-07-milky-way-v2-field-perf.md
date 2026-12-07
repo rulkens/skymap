@@ -157,7 +157,13 @@ one-evaluation path behind the primary gate.
   `M·o` for `b`; `q` keeps its evaluation at the closest point (`gaussianIntegral.wesl:66-71`
   says why).
 
-- [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
+As landed: the fast path only. The saturation bound is 3.1, not 3: an f32 sweep puts the error of
+the shortcut at 1.1e-5 of the column at 3 and 5.9e-6 at 3.1. The flat varyings are parked on
+branch `parked/mw-perf-task2` (`7741a0e36`): alone they cost 0.5 ms at close and 2 ms at in-disc
+and core (five more flat `vec3` interpolants per fragment against one storage read), more than
+the fast path wins back. The unused `gaussianRayIntegral` and plain `erfc` are deleted.
+
+- [x] Perf gate before. Implement. Perf gate after. Commit only if it passes.
 
 ### Task 2b: no young stars near the disc — `review: yes`
 
@@ -188,11 +194,12 @@ youngDiscFade(eye: Vec3, outerRadius: number, band: { gone: number; full: number
   cost nothing. The fade depends on the eye position only, so one plan still serves every view of
   a frame.
 
-As landed (side branch `mw-perf-young-fade`): `GalaxyFieldHost.plan` takes the eye, the app's
-planner passing the anchor view's in the galaxy frame; the header's fade is one more lane of
-`deriveFieldFrameLanes`, per view. A band dragged inside out (`full` under `gone`) is a hard step
-at `gone`. The slider pair sits in the workbench's YOUNG STARS group. The core pose is only just
-inside the band (0.056 of the outer radius against 0.06).
+As landed (built on side branch `mw-perf-young-fade`, cherry-picked here after task 3):
+`GalaxyFieldHost.plan` takes the eye, the app's planner passing the anchor view's in the galaxy
+frame; the header's fade is one more lane of `deriveFieldFrameLanes`, per view. A band dragged
+inside out (`full` under `gone`) is a hard step at `gone`. The slider pair sits in the workbench's
+YOUNG STARS group. The core pose is only just inside the band (0.056 of the outer radius against
+0.06).
 
 - [x] Test `youngDiscFade is 0 in the band, 1 beyond it, and 1 beside the disc in its plane`.
 - [x] Test `planFieldFrame omits young at fade 0`.
@@ -223,7 +230,31 @@ files, new test beside any existing shader-maths test if a TS mirror of the coni
   (every quad collapsed to zero area). A dust-map vertex share above 0.3 ms is reported as a
   finding for its own task (compute cull + indirect draw); it is not built here.
 
-- [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
+As landed: the axis-aligned bound only; the anatomy run priced the oriented rectangle at 0.15 ms
+more at most, and did the measuring.
+
+- The footprint is the cut ellipsoid's, met with that of the truncation sphere `cut · boundRadius`
+  (the young chain stores a smaller `boundRadius` to clip at 3 sigma). Per screen axis: the two
+  tangent slopes of the body's projection, a half-infinite bound when it straddles the camera
+  plane, the whole axis only when the eye is inside the projection. `cut` is a parameter of
+  `splatNdc`.
+- The maths is the census's (`tools/galaxy-renderer/perf/fieldCensus.ts`) in an f32-stable form:
+  Σ is never formed, the view axes go through the inverse Cholesky factor of `M`, and the
+  discriminant is a difference of two squares. An f32 emulation on the live records, 8 million
+  on-screen surface points at the seven poses, puts 9 outside the bound, by 1.4e-5 texels at
+  most, all on the unpadded sphere's own edge.
+- The ellipsoid's bound is padded by one texel plus 0.1%. The sphere's is not: one texel more of
+  a 3 sigma edge drew a ring of up to 8/255 round compact young components.
+- The cone cull stays, because a half-infinite box can cross a frustum its footprint never
+  enters. The frustum-rectangle cull is added.
+- Whole-screen quads left (field / dust / HII): in-disc 20 / 2 / 1, core 12 / 1 / 0, both Sun
+  poses 72 / 4 / 26, none elsewhere. Before: field 138, 357, 278 and 183.
+- Behaviour change: a young component whose truncation sphere straddled the camera plane fell
+  back to the whole screen and showed its skirt out to 4.5 sigma. It is now clipped at its
+  sphere like everywhere else.
+- Not built: the collapse of a sub-texel quad under the pass floor. It needs Task 4's `FLOOR`.
+
+- [x] Perf gate before. Implement. Perf gate after. Commit only if it passes.
 
 ### Task 4 (lever C2): adaptive cut — `review: yes`
 
@@ -236,7 +267,34 @@ dust the same without colour and exposure) and `FLOOR` is one named constant per
 dropped light is below what the target can show. Computed once per instance in the vertex stage,
 used by both the quad and the fragment cut.
 
-- [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
+As landed, for the field pass and the three HII tiers:
+
+- `splatCutSq` (`lib/splatSilhouette.wesl`) runs once per instance in the vertex stage. The quad
+  is sized with it, and the fragment gets it in the flat slot it already had: `inst: u32` became
+  `instCut: vec2<u32>` (index, bits of `cut²`). No new interpolant. With the floor at 0 the
+  plumbing alone read +0.01, +0.05 and +0.03 ms at overview, in-disc and sun-centre: noise.
+- Not a record lane: all 16 floats of `FieldComponentRec` are taken, four compute stages write
+  records on the GPU, and the arm and spur renorm is only known when the pass draws.
+- `peak = |amplitude| · renorm · max(colour) · exposure · galaxy weight · sqrt(2π) · sigma`, with
+  the largest sigma bounded from above by `tr(Σ⁴)^(1/8)`: the same from every view, at most
+  `3^(1/8)` too large (0.27 on `cut²`).
+- `FLOOR` is `render.cutFloor`: calibration default 1e-4, workbench slider "Cut floor", header
+  lane `camRight.w`. 0 turns the adaptive cut off.
+- Exposure: the vertex stage reads the header's own exposure and galaxy weight, the two lanes the
+  fragment multiplies by, so the cut follows the live exposure and needs no worst case. A pass
+  drawn at one exposure and scaled afterwards packs `cutFloor / scale` (`FieldHeaderInput`).
+- The truncation sphere stays at `SPLAT_CUT · boundRadius`: the adaptive cut only shrinks the
+  ellipsoid, so the young tier still clips at 3 sigma.
+- A component whose peak is under the floor (`cut² = 0`) draws nothing, at any size. That is
+  Task 3's deferred collapse.
+- The HII texture terms (grain, stars, erosion) are not in the peak: they average 1, so the
+  floor is on the smooth envelope.
+- Not built: the dust map. Its floor is on optical depth, and the carve, noise, detail and
+  consume-time renorm multipliers have no clean per-instance bound. The census puts 17 to 19% of
+  its fragments under a 1e-4 floor.
+- The arm and spur renorm bindings moved to `fieldSplat/renorm.wesl`, read by both stages.
+
+- [x] Perf gate before. Implement. Perf gate after. Commit only if it passes.
 
 ### Task 5 (lever E): cheaper young-star grain — `review: yes`
 
@@ -281,16 +339,64 @@ distance changes shape.
 | baseline   | 4.90     | 5.69    | 6.77  | 13.97   | 11.57 | 18.18      | 7.68           |
 | before task 1 | 4.87  | 5.70    | 6.77  | 14.13   | 11.55 | 17.95      | 7.59           |
 | after task 1 | 4.47   | 5.13    | 6.19  | 11.58   | 10.41 | 14.91      | 6.64           |
-| task 2b (side branch, before) | 4.44 | 5.14 | 6.15 | 11.57 | 10.41 | 14.88 | 6.49 |
-| task 2b (side branch, after) | 4.44 | 5.14 | 6.17 | 8.28 | 6.93 | 9.56 | 3.57 |
+
+| before task 2 | 4.47  | 5.14    | 6.22  | 11.69   | 10.40 | 14.94      | 6.68           |
+| after task 2 | 4.20   | 4.83    | 6.09  | 11.21   | 10.06 | 14.03      | 6.58           |
+
+| before task 3 | 4.18  | 4.70    | 6.41  | 10.69   | 10.07 | 14.05      | 6.48           |
+| after task 3 | 3.78   | 3.54    | 5.24  | 7.01    | 6.24  | 9.49       | 5.34           |
+
+| before task 2b (on task 1) | 4.44 | 5.14 | 6.15 | 11.57 | 10.41 | 14.88 | 6.49 |
+| after task 2b (on task 1) | 4.44 | 5.14 | 6.17 | 8.28 | 6.93 | 9.56 | 3.57 |
+
+| before task 4 | 3.74  | 3.54    | 5.12  | 4.94    | 4.07  | 5.83       | 2.95           |
+| after task 4 | 2.75   | 2.71    | 3.73  | 4.16    | 3.36  | 4.85       | 2.26           |
+| task 4, floor 1e-3 (not the default) | 1.90 | 2.25 | 2.58 | 3.46 | 2.83 | 4.20 | 1.93 |
 
 After task 1 is the per-pose median of five runs: another GPU client put one drift warning,
 at a different pose, in each; the first totals agree within 0.1 ms except where it struck.
 
-Task 2b is the per-pose median of three runs, before (task 1's commit) and after interleaved on
-two servers. Its young column went from 3.06, 3.01, 4.59 and 1.42 ms to 0 at in-disc, core,
-sun-centre and sun-anticentre, where the frame now has no `hii:young` pass; it stayed at 2.4,
-0.9 and 2.7 ms at overview, edge-on and close. Measured on task 1's code, without Task 2.
+Task 2 rows are per-pose medians of the first `total` over two to seven runs, with other agents
+measuring on the same GPU: runs agree within 0.15 ms at every pose but in-disc, where the
+baseline read 11.57 to 11.97 and the fast path 10.78 to 11.43 across sessions. Core was
+interleaved, baseline 10.36 and 10.40 against 10.06, 10.06 and 10.07. With the ISM generator off
+(the one deterministic load) the canvas matches the baseline to 1/255 at all seven poses.
+
+Task 3: after is the per-pose median of three runs under the GPU lock, within 0.11 ms of each
+other but for one contended run at core (7.26) and one at sun-centre (14.02). Before is one fresh
+run per pose on the same night. The anatomy run predicted savings of 0.40, 2.16, 1.27, 3.63, 3.90,
+4.14 and 0.75 ms; measured 0.40, 1.16, 1.17, 3.68, 3.83, 4.56 and 1.14. With the ISM generator
+off the canvas matches the baseline to 1/255 at the seven poses and at three more (eye inside an
+arm, grazing the disc plane, skimming low over the disc).
+
+Task 2b was measured on its side branch, on task 1's code without tasks 2 and 3: per-pose median
+of three runs, before and after interleaved on two servers. Its young column went from 3.06,
+3.01, 4.59 and 1.42 ms to 0 at in-disc, core, sun-centre and sun-anticentre, where the frame has
+no `hii:young` pass; it stayed at 2.4, 0.9 and 2.7 ms at overview, edge-on and close. The stacked
+figure is task 4's before row.
+
+Task 4 rows are per-pose medians of three runs under the GPU lock, within 0.25 ms of each other
+(0.3 at overview before). Before is tasks 1 to 3 and 2b stacked. With the ISM generator off, the
+canvas at floor 1e-4 matches the before set to 1/255 at all ten poses, on 0.8 to 2.7% of
+channels, along single-step contours of the smooth gradient: no ring or step at any cut edge. At
+1e-3 it differs by up to 9/255 (edge-on) and by over 1% on 10 to 73% of the channels bright
+enough to judge: the far arms' young stars and arm cloud dim. It fails the owner's bar and stays
+a knob.
+
+Exp-free erfc (Abramowitz & Stegun 7.1.27 in place of 7.1.26, one `exp` per column): measured
+on task 4, −0.03, +0.01 and 0.00 ms at sun-centre, in-disc and close (two interleaved pairs,
+inside the noise), canvas within 1/255 at the ten deterministic poses. Not landed.
+
+Light dropped at floor 1e-4 and 1e-3, as a share of each tier's own (census, an upper bound: it
+uses the exact largest sigma):
+
+| tier      | overview, edge-on, close | in-disc     | core        | both Sun poses |
+| --------- | ------------------------ | ----------- | ----------- | -------------- |
+| field     | 0.10% / 0.95%            | 0.11 / 1.06 | 0.91 / 6.86 | 0.20 / 1.91    |
+| its arm cloud | 0.41% / 4.06%        | 0.45 / 4.52 | 3.90 / 26.9 | 0.84 / 8.09    |
+| dig       | 0.28% / 2.85%            | 0.32 / 3.18 | 2.74 / 27.4 | 0.59 / 5.86    |
+| young     | 0.18% / 1.82%            | no pass     | no pass     | no pass        |
+| shells    | 0 / 0                    | 0 / 0       | 0 / 0       | 0 / 0          |
 
 Owner sign-off: task 1, all seven poses, 2026-12-07.
 
@@ -328,6 +434,108 @@ Owner sign-off: task 1, all seven poses, 2026-12-07.
 - Known measurement hazards: other GPU clients cause drift, so run the driver per pose and take
   the median of three clean runs; two workbench loads differ in dust placement, so keep a
   before-control shot until the cause is known.
+
+### Overnight run (2026-12-07, 02:30 on; the owner is away until morning)
+
+Owner's word: keep optimising until morning, goal still 2 ms at all poses, several solutions to
+test in the morning (they judge fidelity and feel), run in parallel, keep perf runs from
+disturbing each other. So: no sign-off tonight. Every task keeps its before/after shot pairs in
+the scratchpad and lands as its own revertable commit; the morning ask collects all pairs.
+
+- GPU lock: every driver or shot call goes through `scratchpad/gpuLock.sh <command>` (one call
+  per lock; a lock older than 10 min is stolen).
+- Finding 02:25: Task 2 gained nothing (close and core slower). The per-fragment maths is not
+  the cost, the fragment count is. Task 2 is split once and whatever fails is parked on
+  `parked/mw-perf-task2`. Task 3 moved to the front.
+- Tracks:
+  - A, this worktree, server :5400, the original implementer agent: Task 2 wrap-up, then Task 3,
+    then 4. One task per dispatch.
+  - Anatomy, worktree `mw-perf-anatomy`, :5401: CPU census of quads and fragments per tier and
+    pose, GPU ablations, predicted gain per lever. No production change. Its ranking decides what
+    is built next (multi-resolution routing, compute cull, grain, divisors).
+  - 2b, worktree `mw-perf-young-fade`, :5402: Task 2b on a side branch, cherry-picked here
+    between track A tasks.
+  - Direction cache, worktree `mw-perf-direction-cache`, :5403: three cubes around the eye (dust
+    tau, field, DIG) built one face-tier per frame and resampled into the existing targets while
+    the eye is still in galaxy units (tolerance about 1700 AU, a slider). Design in
+    `scratchpad/cache/direction-cache-plan.md`, committed on that branch as
+    `docs/superpowers/plans/2026-12-07-milky-way-v2-direction-cache.md`. Workbench tasks 1-4
+    dispatched; the app task (5) is a later dispatch. It is the "feel" candidate; it only pays
+    where the eye moves under the tolerance (solar-system scenes, looking around, the dome).
+- Anatomy result (03:35; full report in the session transcript, data in `scratchpad/anatomy/`,
+  tooling on branch `mw-perf-anatomy` commit `83d935c5a`, to cherry-pick here between track A
+  tasks). Pose order: overview, edge-on, close, in-disc, core, sun-centre, sun-anticentre.
+  - Live instances: field 1814, dust 6500, young 404, dig 372, shells 598. Vertex work under
+    0.15 ms, all four composites under 0.5 ms: compute cull and merged composites are dropped.
+  - In-disc splat cost 12.6 ms = cut test on failing fragments 4.8, shading passing ones 5.7,
+    raster 1.1.
+  - Predicted saving: exact axis-aligned bound alone 0.40, 2.16, 1.27, 3.63, 3.90, 4.14, 0.75;
+    with adaptive cut at floor 1e-4: 1.62, 2.99, 2.91, 6.14, 7.58, 8.83, 2.94 (drops under 1% of
+    field light, under 2% of young); floor 1e-3 saves about 1-2 ms more and drops 1-7% of field
+    light (owner's call). The oriented rectangle adds at most 0.15 ms: not built.
+  - Young at divisor 3 saves 1.4-3.4 ms measured, divisor 4 2.1-5.6: a slider the owner
+    already has, offered as a morning option, no code.
+  - Grain removed saves 1.84 ms at overview, 0.80 at in-disc: Task 5 dispatched (worktree
+    `scratchpad/anatomy/mw-perf-anatomy`, branch `mw-perf-grain`, :5401).
+  - Multi-resolution routing (field + dust, smooth instances to half res) predicted 1.3-1.8 ms
+    more at the in-disc poses; halving a target saves only 30-61%, not 75%, and a
+    resolution-independent floor of 1-3.5 ms exists inside the disc (suspected per-tile serial
+    overdraw). Decide after Task 4 with a fresh census.
+- Direction cache result (05:10; branch `mw-perf-direction-cache` at `c9745d238`, base
+  `f88323255`, tasks 1-4, worktree `scratchpad/cache/mw-perf-direction-cache`, :5403; full
+  tables in that branch's plan). ms per frame, same pose order:
+  - direct 4.35, 5.12, 6.15, 11.54, 10.37, 14.91, 6.69; served from the cache 2.81, 1.46, 3.68,
+    5.71, 5.35, 8.98, 3.60. The young tier (not cached) is most of a served frame: with young
+    knocked out a served frame is 0.84-1.00 ms at the four disc poses. So the cache meets 2 ms
+    only together with Task 2b or a young divisor.
+  - Diff against direct passes at nine poses (mean at most 0.08/255, p99.9 at most 3, no seam).
+  - Open: the worst build frame is direct + 12 to 23 ms at core and the Sun poses (a hitch
+    0.4 s after the camera stops); 118 MB of cubes; merge with 2b by hand (both change
+    `host.plan` and `planFieldFrame`); the app task (5) is not started.
+  - Next dispatch to that agent: split a build step into strips so no build frame is more than
+    about 4 ms over direct, as its own commit; then 2b merge and re-measure; then the app task.
+- Task 2b result (05:25; branch `mw-perf-young-fade` commit `68fda128c`, base `f88323255`,
+  worktree nested at `.claude/worktrees/mw-perf-young-fade` inside this one, :5402). Totals
+  before 4.44, 5.14, 6.15, 11.57, 10.41, 14.88, 6.49; after 4.44, 5.14, 6.17, 8.28, 6.93, 9.56,
+  3.57: the young pass is not encoded at the four disc poses, unchanged elsewhere. Shots in
+  `scratchpad/task2b/{before,control,after}` with two band poses. `GalaxyFieldHost.plan` now
+  takes the eye. Core sits only just inside the band (eye height 0.056 against `gone` 0.06).
+  To do: cherry-pick here once track A has committed Task 3 (its commit carries an old copy of
+  this plan: keep this file, add its ticks, "As landed" note and Results rows by hand); the
+  cache branch cherry-picks it after its task 4b.
+- Task 5 result (branch `mw-perf-grain` commit `ea45d5d27`, base `83d935c5a` = task 1 +
+  tooling, :5401; shots and gate files in `scratchpad/task5/`). NOT cherry-picked here: it
+  changes the look, so it waits for the owner as a side-branch option.
+  - Cause confirmed: the unmipped, minified grain fetches. A mip chain with a footprint-matched
+    level is the whole saving; the warp fetch is cheap and untouched. Volume is now `r16float`
+    with mips (4.8 MB, was 8.4).
+  - Paired A/B, ms: overview −1.21, edge-on −0.41, close −1.40, in-disc −0.70, core −0.20
+    (neutral within ±0.1), sun-centre −0.99, sun-anticentre −0.97. After Task 2b only the
+    first three poses still draw the tier.
+  - Look: no repeat; the far sub-pixel speckle on the arms is gone (it was aliasing), near
+    grains slightly softer. The old grain averaged 0.85-0.90, the new one 1.0, so the young
+    tier is 11-18% brighter (+1.1% of the frame at overview, +2.0% at close). Feature scale ×2
+    brings a soft mottle back for free.
+  - Variant D (old depth gate + footprint mip, softer grain kept) fails the gate at core by
+    +0.1; not committed, `scratchpad/task5/finalD.py` reproduces it.
+  - Morning: owner's call on the look and on the brightness (keep 1.0 or renormalise to the old
+    mean). If accepted, cherry-pick onto this branch.
+- Direction cache, second report (branch at `0c31d598a`: 4b `193160093`, 4c `0c31d598a`).
+  - 4b: a build is 78 steps (instance spans, not scissor strips: a strip's cost does not fall
+    with its area on this GPU), 86 frames stop to ready (1.43 s at 60 fps); the costliest step
+    adds 0.7-2.8 ms. The hitch is gone.
+  - 4c: Task 2b merged in. Served frame 2.63, 1.43, 3.54, 0.72, 0.74, 0.70, 0.75 ms against
+    direct 4.38, 5.15, 6.14, 8.28, 6.93, 9.55, 3.60 (its base lacks tasks 2 and 3). Outside the
+    disc the young tier is the served frame's cost. Diff passes at nine poses.
+  - Dispatched: its Task 5, the app (settings boolean default off, own app server, forced
+    direct for the recorder, no contract growth). After Task 4 lands here: ask it to merge this
+    branch into its own.
+- Track A queue is now: Task 2 wrap-up, Task 3 (axis-aligned exact bound only), Task 4 (floor a
+  knob, default 1e-4), then multi-resolution routing if the census after Task 4 still earns it.
+- A halted task is parked on a `parked/` branch, never discarded: land or park is the owner's
+  ruling in the morning.
+- Morning deliverable: this branch with the landed levers, a table of ms per pose per commit,
+  the side branches with their own servers, and one dash ask with a check per pose.
 
 ## Definition of Done
 
