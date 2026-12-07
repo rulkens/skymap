@@ -75,9 +75,9 @@ type FieldPerfPose = { readonly name: string; readonly pose: ViewPose };
   `page.evaluate` as a string (tsx injects `__name` into serialised functions).
 - README "Measuring performance" gains the command and the pose links.
 
-- [ ] Test `parseViewParam reads three or six numbers and rejects anything else`.
-- [ ] Implement; run the driver once and replace the three single-run baseline rows above.
-- [ ] Commit.
+- [x] Test `parseViewParam reads three or six numbers and rejects anything else`.
+- [x] Implement; run the driver once and replace the three single-run baseline rows above.
+- [x] Commit.
 
 ### Task 0b: is the compute chain really idle per frame?
 
@@ -92,11 +92,17 @@ graph and the queue can be observed without changing production behaviour
 frame, at rest and while the camera moves (averaged over 40 frames after settling). The same two
 numbers are read once in the app with `renderer: 'v2'` at the `milky-way` pose.
 
-- [ ] Expected: 0 stage runs and 1 submit per frame. Anything else is a finding: name the stage
+- [x] Expected: 0 stage runs and 1 submit per frame. Anything else is a finding: name the stage
       and the key that churns, and stop for a ruling before fixing it.
-- [ ] Also report what the app's field compute row encodes per frame and per view
+- [x] Also report what the app's field compute row encodes per frame and per view
       (`src/layers/milkyWay/frame.ts`) that the workbench does not.
-- [ ] Commit.
+- [x] Commit.
+
+As landed: no finding. Counted by wrapping `GPUQueue.submit`, `beginComputePass` and
+`beginRenderPass` in an init script (`tools/galaxy-renderer/perf/gpuCountInitScript.ts`), no
+production code touched. Workbench, all seven poses: 0 compute passes and 1 submit per frame,
+still and moving. App at the `milky-way` pose with `renderer: 'v2'`: 1 submit and 0 compute
+passes per frame, at rest (not measured moving).
 
 ### Task 1 (lever A): dust transmittance once per pixel — `review: yes`
 
@@ -332,6 +338,12 @@ distance changes shape.
 
 - [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
 
+As landed: NOT landed. Built on `parked/mw-perf-grain` (`ea45d5d27`): a mip chain with a
+footprint-matched level saves 1.2, 0.4 and 1.4 ms at overview, edge-on and close (on task 1's
+code; about 0.65, 0.4, 0.8 now) with no repeat, but the arm speckle becomes smooth wisps and the
+tier reads 11-18% brighter. The owner has not accepted that look; it is an option in the
+successor backlog item.
+
 ### Task 6 (lever F): the dust tier's own cut — `review: yes`
 
 Census round 2 (2026-12-07 09:10): inside the disc the dust map is the frame (2.2-2.8 ms of
@@ -407,12 +419,17 @@ As landed: the detail term is skipped where its edge-on fade is 0. No mip chain.
       the same image, bit for bit, at the ten poses (a temporary switch, since removed).
 - [x] Perf gate before and after. Commit only if it passes.
 
-### Task 8 (lever H): eye-inside instances at quarter resolution — not dispatched
+### Task 8 (lever H): eye-inside instances at quarter resolution — not built
 
 At the Sun poses 48-50 field instances cover the screen because the eye is inside them (half the
 field's fragments there). Predicted 0.3, 0.15, 0.85, 0.5 ms at in-disc, core and the two Sun
 poses from a quarter-resolution target for them. The app does not draw the field near the Sun or
 the centre, so price it at app poses before building.
+
+Not built: those components carry the dust map's detail through the transmittance, so a
+quarter-resolution target blurs the dust lanes unless the slice masses are accumulated low-res
+and the transmittance applied at composite time (three more targets). Up to 0.6 ms at poses the
+app does not draw; in the successor backlog item.
 
 ## Results
 
@@ -506,226 +523,46 @@ uses the exact largest sigma):
 
 Owner sign-off: task 1, all seven poses, 2026-12-07. Tasks 2, 2b, 3 and 4 together, all seven
 poses (task 1's shots against task 4's), 2026-12-07 morning, dash ask 83S4. In the same ask the
-owner ruled the cut floor to 1e-3 (over the recommended 1e-4). Left open there: the grain
-branch's look and the direction cache's feel.
+owner ruled the cut floor to 1e-3 (over the recommended 1e-4). Tasks 6 and 7, the one-load
+in-disc pair, 2026-12-07, dash ask RmVf.
 
-## Controller state (resume map, updated 2026-12-07)
+Rulings in ask RmVf: the young tier's cut stays as it is at 1e-3 although a single grain reaches
+8× per resolved octave above the peak the cut assumes, so the cut also drops outlying grains of
+an association (the far-arm dimming the owner saw when choosing 1e-3); the HII quad cap is
+deleted; what is left goes to one backlog item; the idle draw at the `milky-way` pose and the
+per-load ISM map go to the backlog; the direction cache stays parked.
 
-- Branch `worktree-optimize-milky-way-v2`, worktree `.claude/worktrees/optimize-milky-way-v2`,
-  nothing pushed, no PR. Commits so far: plan `20238d29e`, task 0 `2d64798b3`, task 0b
-  `862532609`, task 1 `f88323255`. Plan edits since (tasks 2b, 5, the culling lines, the sign-off
-  note, this section) are uncommitted and ride the next task commit.
-- Servers left running, never restart: workbench http://localhost:5400 (this session's background
-  task), app http://localhost:5175 (started by the task 0 agent).
-- In flight: one implementer agent (the "Task 1 per-pixel dust transmittance" agent, resumed) on
-  **Task 2**, plus a 20-minute probe of why two workbench loads place dust differently (report
-  only, no production fix). When it reports: relay the totals table, send the owner one dash
-  check per pose with the canvas-only before/after pair (shots under the session scratchpad
-  `task2/shots/`), record the sign-off under Results.
-- Queue, in order, same agent via SendMessage, one task per dispatch, each behind the perf gate
-  and an owner sign-off per pose: **2b → 3 → 4 → 5**. The owner offered to see 2b sooner; default
-  is after Task 2 so its measurement stays clean.
-- After the last task: one whole-branch review (spec fidelity and slop, `wesl-shaders` skill and
-  comment budget), one fix round, `/feature-done`, then ask about the PR. Merge only on the
-  owner's "merge this PR".
-- Owner rulings this session: first wave A, B, C; pose deep links; small visible differences are
-  fine when signed off per pose; E added with a hard "no visible texture repeat" constraint; the
-  young tier is not drawn near the disc (Task 2b); Task 0b's check was folded in at their word.
-- Exp-free erfc (A&S 7.1.27, fallback 7.1.28): sent to the Task 2 agent as one extra measured
-  variant, own commit after Task 2. Owner's bar: within 1% and no banding. Left out if the gain
-  is inside the noise.
-- Owner sign-offs: task 1, all seven poses.
-- Second-wave ideas, discussed, not ruled: a camera-centred direction cache refreshed a jittered
-  fraction per frame (the owner's "Monte Carlo accumulation" question; caps frame cost, risks
-  ghosting in fast flight, needs a full-render path for the recorder; prototype in the workbench
-  first); multi-resolution splat routing (lever D); compute cull + indirect draw if Task 3's
-  measurement earns it; merged composites.
-- Known measurement hazards: other GPU clients cause drift, so run the driver per pose and take
-  the median of three clean runs; two workbench loads differ in dust placement, so keep a
-  before-control shot until the cause is known.
+## Parked and open
 
-### Overnight run (2026-12-07, 02:30 on; the owner is away until morning)
+The 2 ms target is met at four of seven poses in the workbench's whole-frame figure (about
+0.5 ms of which is not the field) and missed at close (2.47), in-disc (2.40) and sun-centre
+(2.89). Every lever that keeps the picture is spent. What is left, with its measurements, is the
+backlog item "Milky Way v2 field: the last millisecond"
+(`docs/backlog/2026-12-07-milky-way-v2-field-last-millisecond.md`).
 
-Owner's word: keep optimising until morning, goal still 2 ms at all poses, several solutions to
-test in the morning (they judge fidelity and feel), run in parallel, keep perf runs from
-disturbing each other. So: no sign-off tonight. Every task keeps its before/after shot pairs in
-the scratchpad and lands as its own revertable commit; the morning ask collects all pairs.
+| branch (on origin) | commit | what it holds | what it needs |
+| --- | --- | --- | --- |
+| `parked/mw-perf-direction-cache` | `4f827679c` | cube maps round a still eye, workbench and app, on this branch's code | the owner's ruling: more care to integrate with the app (recorder path, gain octave at the 1e-3 floor) |
+| `parked/mw-perf-grain` | `ea45d5d27` | Task 5, mipped star grain | the owner's eye on the look |
+| `parked/mw-perf-census` | `fec4b6dee` | fragment census and pass-ablation driver | the census to model the carve-edge cut |
+| `parked/mw-perf-task2` | `7741a0e36` | per-instance work in flat varyings | nothing: costs 0.5-2 ms |
+| `parked/mw-perf-task6` | `3918a0e64` | dust optical-depth floor | nothing: inert on top of the carve cut |
 
-- GPU lock: every driver or shot call goes through `scratchpad/gpuLock.sh <command>` (one call
-  per lock; a lock older than 10 min is stolen).
-- Finding 02:25: Task 2 gained nothing (close and core slower). The per-fragment maths is not
-  the cost, the fragment count is. Task 2 is split once and whatever fails is parked on
-  `parked/mw-perf-task2`. Task 3 moved to the front.
-- Tracks:
-  - A, this worktree, server :5400, the original implementer agent: Task 2 wrap-up, then Task 3,
-    then 4. One task per dispatch.
-  - Anatomy, worktree `mw-perf-anatomy`, :5401: CPU census of quads and fragments per tier and
-    pose, GPU ablations, predicted gain per lever. No production change. Its ranking decides what
-    is built next (multi-resolution routing, compute cull, grain, divisors).
-  - 2b, worktree `mw-perf-young-fade`, :5402: Task 2b on a side branch, cherry-picked here
-    between track A tasks.
-  - Direction cache, worktree `mw-perf-direction-cache`, :5403: three cubes around the eye (dust
-    tau, field, DIG) built one face-tier per frame and resampled into the existing targets while
-    the eye is still in galaxy units (tolerance about 1700 AU, a slider). Design in
-    `scratchpad/cache/direction-cache-plan.md`, committed on that branch as
-    `docs/superpowers/plans/2026-12-07-milky-way-v2-direction-cache.md`. Workbench tasks 1-4
-    dispatched; the app task (5) is a later dispatch. It is the "feel" candidate; it only pays
-    where the eye moves under the tolerance (solar-system scenes, looking around, the dome).
-- Anatomy result (03:35; full report in the session transcript, data in `scratchpad/anatomy/`,
-  tooling on branch `mw-perf-anatomy` commit `83d935c5a`, to cherry-pick here between track A
-  tasks). Pose order: overview, edge-on, close, in-disc, core, sun-centre, sun-anticentre.
-  - Live instances: field 1814, dust 6500, young 404, dig 372, shells 598. Vertex work under
-    0.15 ms, all four composites under 0.5 ms: compute cull and merged composites are dropped.
-  - In-disc splat cost 12.6 ms = cut test on failing fragments 4.8, shading passing ones 5.7,
-    raster 1.1.
-  - Predicted saving: exact axis-aligned bound alone 0.40, 2.16, 1.27, 3.63, 3.90, 4.14, 0.75;
-    with adaptive cut at floor 1e-4: 1.62, 2.99, 2.91, 6.14, 7.58, 8.83, 2.94 (drops under 1% of
-    field light, under 2% of young); floor 1e-3 saves about 1-2 ms more and drops 1-7% of field
-    light (owner's call). The oriented rectangle adds at most 0.15 ms: not built.
-  - Young at divisor 3 saves 1.4-3.4 ms measured, divisor 4 2.1-5.6: a slider the owner
-    already has, offered as a morning option, no code.
-  - Grain removed saves 1.84 ms at overview, 0.80 at in-disc: Task 5 dispatched (worktree
-    `scratchpad/anatomy/mw-perf-anatomy`, branch `mw-perf-grain`, :5401).
-  - Multi-resolution routing (field + dust, smooth instances to half res) predicted 1.3-1.8 ms
-    more at the in-disc poses; halving a target saves only 30-61%, not 75%, and a
-    resolution-independent floor of 1-3.5 ms exists inside the disc (suspected per-tile serial
-    overdraw). Decide after Task 4 with a fresh census.
-- Direction cache result (05:10; branch `mw-perf-direction-cache` at `c9745d238`, base
-  `f88323255`, tasks 1-4, worktree `scratchpad/cache/mw-perf-direction-cache`, :5403; full
-  tables in that branch's plan). ms per frame, same pose order:
-  - direct 4.35, 5.12, 6.15, 11.54, 10.37, 14.91, 6.69; served from the cache 2.81, 1.46, 3.68,
-    5.71, 5.35, 8.98, 3.60. The young tier (not cached) is most of a served frame: with young
-    knocked out a served frame is 0.84-1.00 ms at the four disc poses. So the cache meets 2 ms
-    only together with Task 2b or a young divisor.
-  - Diff against direct passes at nine poses (mean at most 0.08/255, p99.9 at most 3, no seam).
-  - Open: the worst build frame is direct + 12 to 23 ms at core and the Sun poses (a hitch
-    0.4 s after the camera stops); 118 MB of cubes; merge with 2b by hand (both change
-    `host.plan` and `planFieldFrame`); the app task (5) is not started.
-  - Next dispatch to that agent: split a build step into strips so no build frame is more than
-    about 4 ms over direct, as its own commit; then 2b merge and re-measure; then the app task.
-- Task 2b result (05:25; branch `mw-perf-young-fade` commit `68fda128c`, base `f88323255`,
-  worktree nested at `.claude/worktrees/mw-perf-young-fade` inside this one, :5402). Totals
-  before 4.44, 5.14, 6.15, 11.57, 10.41, 14.88, 6.49; after 4.44, 5.14, 6.17, 8.28, 6.93, 9.56,
-  3.57: the young pass is not encoded at the four disc poses, unchanged elsewhere. Shots in
-  `scratchpad/task2b/{before,control,after}` with two band poses. `GalaxyFieldHost.plan` now
-  takes the eye. Core sits only just inside the band (eye height 0.056 against `gone` 0.06).
-  To do: cherry-pick here once track A has committed Task 3 (its commit carries an old copy of
-  this plan: keep this file, add its ticks, "As landed" note and Results rows by hand); the
-  cache branch cherry-picks it after its task 4b.
-- Task 5 result (branch `mw-perf-grain` commit `ea45d5d27`, base `83d935c5a` = task 1 +
-  tooling, :5401; shots and gate files in `scratchpad/task5/`). NOT cherry-picked here: it
-  changes the look, so it waits for the owner as a side-branch option.
-  - Cause confirmed: the unmipped, minified grain fetches. A mip chain with a footprint-matched
-    level is the whole saving; the warp fetch is cheap and untouched. Volume is now `r16float`
-    with mips (4.8 MB, was 8.4).
-  - Paired A/B, ms: overview −1.21, edge-on −0.41, close −1.40, in-disc −0.70, core −0.20
-    (neutral within ±0.1), sun-centre −0.99, sun-anticentre −0.97. After Task 2b only the
-    first three poses still draw the tier.
-  - Look: no repeat; the far sub-pixel speckle on the arms is gone (it was aliasing), near
-    grains slightly softer. The old grain averaged 0.85-0.90, the new one 1.0, so the young
-    tier is 11-18% brighter (+1.1% of the frame at overview, +2.0% at close). Feature scale ×2
-    brings a soft mottle back for free.
-  - Variant D (old depth gate + footprint mip, softer grain kept) fails the gate at core by
-    +0.1; not committed, `scratchpad/task5/finalD.py` reproduces it.
-  - Morning: owner's call on the look and on the brightness (keep 1.0 or renormalise to the old
-    mean). If accepted, cherry-pick onto this branch.
-- Direction cache, second report (branch at `0c31d598a`: 4b `193160093`, 4c `0c31d598a`).
-  - 4b: a build is 78 steps (instance spans, not scissor strips: a strip's cost does not fall
-    with its area on this GPU), 86 frames stop to ready (1.43 s at 60 fps); the costliest step
-    adds 0.7-2.8 ms. The hitch is gone.
-  - 4c: Task 2b merged in. Served frame 2.63, 1.43, 3.54, 0.72, 0.74, 0.70, 0.75 ms against
-    direct 4.38, 5.15, 6.14, 8.28, 6.93, 9.55, 3.60 (its base lacks tasks 2 and 3). Outside the
-    disc the young tier is the served frame's cost. Diff passes at nine poses.
-  - Dispatched: its Task 5, the app (settings boolean default off, own app server, forced
-    direct for the recorder, no contract growth). After Task 4 lands here: ask it to merge this
-    branch into its own.
-- Morning state (08:15): this branch at `47ea2f6e8` (tasks 2, 2b, 3, 4; exp-free erfc measured
-  at 0.03 ms, not landed). Track A is idle and :5400 is left stable for the owner. Dash ask
-  `83S4` is open: one check per pose (task 1 shots against task 4's), the cut floor, the grain
-  branch's look, the cache's feel. Running: census round 2 (resumed anatomy agent, worktree
-  `scratchpad/anatomy2/`, :5404; decides Track A's next task: dust-tier cut, merged fullscreen
-  pass, multi-resolution routing, shells) and the cache's app task. After the app task: ask the
-  cache agent to merge this branch (it needs `cutFloor / scale` on its cube headers).
-- Direction cache in the app (08:50; `f95171de0` on `mw-perf-direction-cache`, app server
-  :5410, setting `settings.milkyWay.field.cache`, default off, not persisted; DebugPanel →
-  renderer v2 → "Milky Way field tuning" → "direction cache").
-  - Field span at rest, off → on: `milky-way` 6.85 → 4.13 ms, `milky-way-close` 5.60 → 4.16,
-    in the disc 1.5 kpc beyond the Sun 5.28 → 0.36. Cubes 61 MB at that canvas. Dome (five
-    views) wall clock 59.1 → 42.3 ms from one set of cubes.
-  - The app does not draw the v2 field within about 200 pc of the Sun or near the galactic
-    centre (`milkyWayDisk` distance bands), so the workbench's Sun and core poses are not app
-    poses, and a solar-system scene cannot show the cache.
-  - No contract growth: the state machine reports `wake`, the planner votes `awake` during a
-    build. Open risk: the recorder is direct only because the setting defaults off (no
-    per-frame "recording" fact exists); flipping the default needs a ruling on that first.
-  - Noted, not chased: the app idles at about 15 fps at the `milky-way` pose with the cache on
-    or off; a probe warning about a `galaxy:fieldPass` draw with instance count 0.
-  - Dispatched: merge this branch into a copy (`mw-perf-cache-on-main`, second worktree,
-    workbench :5405, app :5411), pack `cutFloor / scale` on cube headers, re-measure. :5403 and
-    :5410 stay on the old branch for the open ask.
-  - Census round 2 was cut off by an API error at 08:45 and resumed.
-- Census round 2 (09:10; tooling `fec4b6dee` on `mw-perf-census`, worktree
-  `scratchpad/anatomy2/mw-perf-census`, :5404, raw data in `scratchpad/anatomy2/`). Remaining
-  ms per tier at HEAD, pose order as above:
-  - dust map 0.42, 0.99, 0.95, 2.58, 2.18, 2.80, 0.77; field 0.50, 0.92, 0.80, 1.41, 0.80,
-    1.60, 0.80; young 1.44, 0.84, 1.86 then not drawn; DIG at most 0.29; shells 0; fixed floor
-    about 0.7 (0.5 of it not the field at all).
-  - Levers, measured: dust map at divisor 10 saves 1.2-1.3 in the disc (softer dust, owner's
-    call); dust texture work ceiling 1.0-1.5; dust floor 3e-4 saves 0.15-0.6 and is invisible;
-    young at divisor 4 saves 0.9, 0.6, 0.95, divisor 3 saves 0.6, 0.1, 0.7; grain branch now
-    predicted 0.65, 0.38, 0.82. Dropped: merged fullscreen pass (0.15 at best), merged
-    composites (under 0.25), field routing (at most 0.4).
-  - No image-neutral path to 2.0 at in-disc (floor about 2.6) or sun-centre (about 2.25).
-  - Dispatched as Tasks 6 and 7 to a fresh agent on side branch `mw-perf-dust` (nested worktree,
-    :5406), so :5400 stays stable while the ask is open.
-- Late morning (10:05). This branch at `f3a6f5023`: cut floor 1e-3 (`f1dd1170f`, owner's
-  ruling), Task 6 (`07dc4454a`) and Task 7 (`f3a6f5023`) cherry-picked from `mw-perf-dust`
-  (worktree nested at `.claude/worktrees/mw-perf-dust`, :5406). Totals 1.86, 1.88, 2.47, 2.40,
-  2.25, 2.89, 1.47. About 0.5 ms of every total is the workbench frame outside the field
-  (census: 0.26-0.59 with the field off), so the field alone is under 2 ms at six poses and
-  about 2.4 at sun-centre.
-  - Task 6 landed as an exact carve-edge cut, not the floor the plan named: the floor is inert
-    on top of it (parked on `parked/mw-perf-task6`, `3918a0e64`). Task 7 landed as a skip of the
-    detail fetches where the edge-on fade is 0; a faithful mip saves nothing, a footprint mip
-    would save 0.55-0.77 at core and 0.27-0.41 at close but soften the dust (not built).
-  - Cache on main's code: `mw-perf-cache-on-main` at `3e28bbc9e` (second worktree
-    `scratchpad/cache/mw-perf-cache-on-main`, workbench :5405, app :5411). At floor 1e-3,
-    direct against served: 1.87/1.51, 2.14/0.95, 2.59/1.69, 3.36/0.30, 3.05/0.75, 4.14/0.85,
-    1.92/0.75. Cube faces pack `cutFloor / ceiling` with the ceiling the gain's octave (keyed);
-    at 1e-3 a mid-octave gain shows as a mean 0.25/255 step when the cache starts serving.
-    App field span, off/on: `milky-way` 3.38/2.00, in the disc 3.05/0.39. It is merging
-    tasks 6-7 now; Task 7's uniform skip meets its per-ray edge-on gate there.
-  - Task 8 not dispatched: its instances carry the dust map's detail through the transmittance,
-    so a quarter-resolution target would blur dust lanes unless slice masses are accumulated
-    low-res and the transmittance applied at composite time (three MRT targets). For 0.6 ms at
-    best at poses the app does not draw. Put to the owner.
-- Cache branch on all of main (10:50): `mw-perf-cache-on-main` at `4f827679c` carries tasks
-  6-7. Direct against served at floor 1e-3: 1.81/1.57, 1.93/0.85, 2.43/1.46, 2.40/0.72,
-  1.90/0.72, 2.72/0.36, 1.51/0.78; diff passes at nine poses; 78 steps, 118 MB. Its drivers pin
-  the cache off (`1d453d9f5`).
-  - Finding for this branch: with Task 7's skip, the cache branch's per-ray edge-on gate
-    (its task 1, `b159e1b7d`: the fade from `rayDir.y`, not `camFwd.y`) makes DIRECT frames at
-    core 0.3 ms cheaper than here (1.86 against 2.18, three alternating sessions), equal
-    elsewhere. It changes where the dust detail fades, so it is a look change: candidate
-    cherry-pick, owner's sign-off needed, a one-load A/B not yet made.
-  - Dash ask `LNDT` open (10:10): dust check, what 2 ms counts, young tier outside the disc,
-    softer dust, Task 8, cache feel, wrap up or go on.
-- Owner's rulings, 11:30: (1) open a PR now with what is on this branch, the 1e-3 floor
-  included; (2) the direction cache stays parked on its own branch
-  (`parked/mw-perf-direction-cache` = `mw-perf-cache-on-main` at `4f827679c`): it may be used at
-  a later stage, but needs more care to be integrated properly with the main app. No cache work
-  rides this PR.
-- Track A queue is now: Task 2 wrap-up, Task 3 (axis-aligned exact bound only), Task 4 (floor a
-  knob, default 1e-4), then multi-resolution routing if the census after Task 4 still earns it.
-- A halted task is parked on a `parked/` branch, never discarded: land or park is the owner's
-  ruling in the morning.
-- Morning deliverable: this branch with the landed levers, a table of ms per pose per commit,
-  the side branches with their own servers, and one dash ask with a check per pose.
+Findings that outlive this plan:
+
+- Five flat interpolants per fragment cost more than one storage read.
+- On Apple Silicon halving a target saves 26-61% of its cost, not 75%.
+- The fluid ISM map differs per page load, so image comparisons run inside one load (toggle a
+  knob), or with the ISM generator "none" where the dust tier is not the subject.
+- The app draws no v2 field within about 200 pc of the Sun or near the galactic centre, so the
+  workbench's Sun and core poses are not app poses.
+- The driver's `total (last)` drifts 1-2 ms above the first `total` at heavy poses; use the
+  median of three first totals.
 
 ## Definition of Done
 
 - `npm run galaxy-renderer:perf` exists and its pose links open the poses in the workbench.
 - The Results table has a measured row per landed task.
 - The owner has signed off the before/after pair of every pose for every landed task.
-- Out of scope, for the second wave: multi-resolution splat routing (lever D), a far-field environment cache, merged composites, making v2 the
-  default.
+- Out of scope: making v2 the default. Multi-resolution routing and merged composites were
+  measured and dropped (under 0.4 ms); the environment cache is parked.
