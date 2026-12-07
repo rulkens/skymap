@@ -278,8 +278,8 @@ As landed, for the field pass and the three HII tiers:
 - `peak = |amplitude| · renorm · max(colour) · exposure · galaxy weight · sqrt(2π) · sigma`, with
   the largest sigma bounded from above by `tr(Σ⁴)^(1/8)`: the same from every view, at most
   `3^(1/8)` too large (0.27 on `cut²`).
-- `FLOOR` is `render.cutFloor`: calibration default 1e-4, workbench slider "Cut floor", header
-  lane `camRight.w`. 0 turns the adaptive cut off.
+- `FLOOR` is `render.cutFloor`: calibration default 1e-3 by the owner's ruling (landed at 1e-4),
+  workbench slider "Cut floor", header lane `camRight.w`. 0 turns the adaptive cut off.
 - Exposure: the vertex stage reads the header's own exposure and galaxy weight, the two lanes the
   fragment multiplies by, so the cut follows the live exposure and needs no worst case. A pass
   drawn at one exposure and scaled afterwards packs `cutFloor / scale` (`FieldHeaderInput`).
@@ -332,6 +332,43 @@ distance changes shape.
 
 - [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
 
+### Task 6 (lever F): the dust tier's own cut — `review: yes`
+
+Census round 2 (2026-12-07 09:10): inside the disc the dust map is the frame (2.2-2.8 ms of
+3.4-4.9), and the dust tier still cuts every component at the fixed 4.5 sigma.
+
+**Files:** `src/services/gpu/shaders/milkyWay/field/dustMap/{io,vertex,fragment}.wesl`,
+`lib/splatSilhouette.wesl`, the dust header's packing, calibration, one workbench slider
+
+**Contract:** the cut of a dust component is where its optical depth through the centre falls
+under `dustCutFloor` (calibration default 3e-4, 0 = off, a "Dust cut floor" slider beside "Cut
+floor"), sized per instance in the vertex stage as Task 4 does for light, from an upper bound of
+the peak column that includes every multiplier above 1 (noise, carve, detail, renorm).
+
+- [ ] In one page load, floor 0 against 3e-4: the dust transmittance changes by under 1/255
+      everywhere at the ten poses (census prediction: at most 0.0021), no ring at a cut edge.
+- [ ] Perf gate before and after (prediction 0.15-0.6 ms). Commit only if it passes.
+
+### Task 7 (lever G): cheaper dust texture work — `review: yes`
+
+Half the dust tier's cost is its noise, carve and detail fetches (ceiling 1.0, 1.25 and 1.5 ms at
+in-disc, core and sun-centre). Task 5 found the same shape in the star grain: unmipped,
+minified 3D fetches. Measure first which fetch costs what.
+
+**Files:** `dustMap/fragment.wesl`, the noise volumes' creation
+
+- [ ] Measure each fetch alone (forced to one texel, as Task 5 did) at in-disc, core, sun-centre.
+- [ ] Build only what the measurement supports. The image must match in a one-load A/B to
+      mean 0.5/255 and p99.9 3/255; a visibly softer dust is a halt and a park, not a landing.
+- [ ] Perf gate before and after. Commit only if it passes.
+
+### Task 8 (lever H): eye-inside instances at quarter resolution — not dispatched
+
+At the Sun poses 48-50 field instances cover the screen because the eye is inside them (half the
+field's fragments there). Predicted 0.3, 0.15, 0.85, 0.5 ms at in-disc, core and the two Sun
+poses from a quarter-resolution target for them. The app does not draw the field near the Sun or
+the centre, so price it at app poses before building.
+
 ## Results
 
 | after task | overview | edge-on | close | in-disc | core | sun-centre | sun-anticentre |
@@ -351,7 +388,8 @@ distance changes shape.
 
 | before task 4 | 3.74  | 3.54    | 5.12  | 4.94    | 4.07  | 5.83       | 2.95           |
 | after task 4 | 2.75   | 2.71    | 3.73  | 4.16    | 3.36  | 4.85       | 2.26           |
-| task 4, floor 1e-3 (not the default) | 1.90 | 2.25 | 2.58 | 3.46 | 2.83 | 4.20 | 1.93 |
+| task 4, floor 1e-3 (before the ruling) | 1.90 | 2.25 | 2.58 | 3.46 | 2.83 | 4.20 | 1.93 |
+| after cut floor 1e-3 (owner's ruling) | 1.96 | 2.22 | 2.58 | 3.64 | 3.03 | 4.19 | 1.90 |
 
 After task 1 is the per-pose median of five runs: another GPU client put one drift warning,
 at a different pose, in each; the first totals agree within 0.1 ms except where it struck.
@@ -380,8 +418,10 @@ Task 4 rows are per-pose medians of three runs under the GPU lock, within 0.25 m
 canvas at floor 1e-4 matches the before set to 1/255 at all ten poses, on 0.8 to 2.7% of
 channels, along single-step contours of the smooth gradient: no ring or step at any cut edge. At
 1e-3 it differs by up to 9/255 (edge-on) and by over 1% on 10 to 73% of the channels bright
-enough to judge: the far arms' young stars and arm cloud dim. It fails the owner's bar and stays
-a knob.
+enough to judge: the far arms' young stars and arm cloud dim. That is outside the 1% bar; the
+owner saw the edge-on pair and ruled 1e-3 the default all the same (sign-off below). The row
+after the ruling is the same code measured again that morning, 21 clean runs within 0.21 ms per
+pose: in-disc and core read 0.18 and 0.20 ms above the night's figures, the rest within 0.06.
 
 Exp-free erfc (Abramowitz & Stegun 7.1.27 in place of 7.1.26, one `exp` per column): measured
 on task 4, −0.03, +0.01 and 0.00 ms at sun-centre, in-disc and close (two interleaved pairs,
@@ -398,7 +438,10 @@ uses the exact largest sigma):
 | young     | 0.18% / 1.82%            | no pass     | no pass     | no pass        |
 | shells    | 0 / 0                    | 0 / 0       | 0 / 0       | 0 / 0          |
 
-Owner sign-off: task 1, all seven poses, 2026-12-07.
+Owner sign-off: task 1, all seven poses, 2026-12-07. Tasks 2, 2b, 3 and 4 together, all seven
+poses (task 1's shots against task 4's), 2026-12-07 morning, dash ask 83S4. In the same ask the
+owner ruled the cut floor to 1e-3 (over the recommended 1e-4). Left open there: the grain
+branch's look and the direction cache's feel.
 
 ## Controller state (resume map, updated 2026-12-07)
 
@@ -530,6 +573,45 @@ the scratchpad and lands as its own revertable commit; the morning ask collects 
   - Dispatched: its Task 5, the app (settings boolean default off, own app server, forced
     direct for the recorder, no contract growth). After Task 4 lands here: ask it to merge this
     branch into its own.
+- Morning state (08:15): this branch at `47ea2f6e8` (tasks 2, 2b, 3, 4; exp-free erfc measured
+  at 0.03 ms, not landed). Track A is idle and :5400 is left stable for the owner. Dash ask
+  `83S4` is open: one check per pose (task 1 shots against task 4's), the cut floor, the grain
+  branch's look, the cache's feel. Running: census round 2 (resumed anatomy agent, worktree
+  `scratchpad/anatomy2/`, :5404; decides Track A's next task: dust-tier cut, merged fullscreen
+  pass, multi-resolution routing, shells) and the cache's app task. After the app task: ask the
+  cache agent to merge this branch (it needs `cutFloor / scale` on its cube headers).
+- Direction cache in the app (08:50; `f95171de0` on `mw-perf-direction-cache`, app server
+  :5410, setting `settings.milkyWay.field.cache`, default off, not persisted; DebugPanel →
+  renderer v2 → "Milky Way field tuning" → "direction cache").
+  - Field span at rest, off → on: `milky-way` 6.85 → 4.13 ms, `milky-way-close` 5.60 → 4.16,
+    in the disc 1.5 kpc beyond the Sun 5.28 → 0.36. Cubes 61 MB at that canvas. Dome (five
+    views) wall clock 59.1 → 42.3 ms from one set of cubes.
+  - The app does not draw the v2 field within about 200 pc of the Sun or near the galactic
+    centre (`milkyWayDisk` distance bands), so the workbench's Sun and core poses are not app
+    poses, and a solar-system scene cannot show the cache.
+  - No contract growth: the state machine reports `wake`, the planner votes `awake` during a
+    build. Open risk: the recorder is direct only because the setting defaults off (no
+    per-frame "recording" fact exists); flipping the default needs a ruling on that first.
+  - Noted, not chased: the app idles at about 15 fps at the `milky-way` pose with the cache on
+    or off; a probe warning about a `galaxy:fieldPass` draw with instance count 0.
+  - Dispatched: merge this branch into a copy (`mw-perf-cache-on-main`, second worktree,
+    workbench :5405, app :5411), pack `cutFloor / scale` on cube headers, re-measure. :5403 and
+    :5410 stay on the old branch for the open ask.
+  - Census round 2 was cut off by an API error at 08:45 and resumed.
+- Census round 2 (09:10; tooling `fec4b6dee` on `mw-perf-census`, worktree
+  `scratchpad/anatomy2/mw-perf-census`, :5404, raw data in `scratchpad/anatomy2/`). Remaining
+  ms per tier at HEAD, pose order as above:
+  - dust map 0.42, 0.99, 0.95, 2.58, 2.18, 2.80, 0.77; field 0.50, 0.92, 0.80, 1.41, 0.80,
+    1.60, 0.80; young 1.44, 0.84, 1.86 then not drawn; DIG at most 0.29; shells 0; fixed floor
+    about 0.7 (0.5 of it not the field at all).
+  - Levers, measured: dust map at divisor 10 saves 1.2-1.3 in the disc (softer dust, owner's
+    call); dust texture work ceiling 1.0-1.5; dust floor 3e-4 saves 0.15-0.6 and is invisible;
+    young at divisor 4 saves 0.9, 0.6, 0.95, divisor 3 saves 0.6, 0.1, 0.7; grain branch now
+    predicted 0.65, 0.38, 0.82. Dropped: merged fullscreen pass (0.15 at best), merged
+    composites (under 0.25), field routing (at most 0.4).
+  - No image-neutral path to 2.0 at in-disc (floor about 2.6) or sun-centre (about 2.25).
+  - Dispatched as Tasks 6 and 7 to a fresh agent on side branch `mw-perf-dust` (nested worktree,
+    :5406), so :5400 stays stable while the ask is open.
 - Track A queue is now: Task 2 wrap-up, Task 3 (axis-aligned exact bound only), Task 4 (floor a
   knob, default 1e-4), then multi-resolution routing if the census after Task 4 still earns it.
 - A halted task is parked on a `parked/` branch, never discarded: land or park is the owner's

@@ -50,9 +50,9 @@ export const FIELD_CALIBRATION = {
     // the reference gallery.
     hiiQuadCap: 0,
     // The level under which a component's column is not drawn, in target
-    // units: under the darkest step an 8-bit display shows (sRGB 1/255 is
-    // 3e-4 linear). 1e-3 saves more and starts to drop visible light.
-    cutFloor: 1e-4,
+    // units. The owner's pick: it dims the far arms by a few 8-bit steps
+    // for about 1 ms a frame. 1e-4 keeps the canvas within one step.
+    cutFloor: 1e-3,
     // One static value could not serve both regimes; `deriveFieldFrameLanes`
     // blends them by camera distance.
     starGrainFeatureScaleNear: 4,
