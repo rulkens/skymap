@@ -12,8 +12,11 @@ struct DustExtinctionUniforms {
   // so any read decodes as expm1(value · logPeak).
   logPeak: f32,
   baseVoxelMpc: f32,
-  // March steps per ray (an integer, exact in f32).
+  // March steps on a ray as long as the support radius, the most any ray takes (an integer, exact
+  // in f32).
   steps: f32,
   // settings.interstellarDust.extinction.densityScale.
   densityScale: f32,
+  // DUST_SUPPORT_RADIUS_PC in Mpc: the map's sphere around the Sun, the world origin.
+  supportRadiusMpc: f32,
 };

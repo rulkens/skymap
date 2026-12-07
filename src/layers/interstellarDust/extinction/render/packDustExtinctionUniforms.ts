@@ -1,11 +1,11 @@
 /**
  * packDustExtinctionUniforms — the CPU half of `dustExtinction/io.wesl`'s `DustExtinctionUniforms`
- * (160 B), pinned field by field by packDustExtinctionUniforms.test.ts.
+ * (176 B), pinned field by field by packDustExtinctionUniforms.test.ts.
  */
 
 import type { DustExtinctionUniformInputs } from '../@types/DustExtinctionUniformInputs';
 
-export const DUST_EXTINCTION_UNIFORM_BYTES = 160;
+export const DUST_EXTINCTION_UNIFORM_BYTES = 176;
 
 export function packDustExtinctionUniforms(
   out: Float32Array,
@@ -20,4 +20,5 @@ export function packDustExtinctionUniforms(
   out[37] = inputs.baseVoxelMpc;
   out[38] = inputs.steps;
   out[39] = inputs.densityScale;
+  out[40] = inputs.supportRadiusMpc;
 }

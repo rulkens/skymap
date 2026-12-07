@@ -14,4 +14,5 @@ export type DustExtinctionUniformInputs = {
   readonly baseVoxelMpc: number;
   readonly steps: number;
   readonly densityScale: number;
+  readonly supportRadiusMpc: number;
 };

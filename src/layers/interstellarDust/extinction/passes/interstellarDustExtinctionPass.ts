@@ -14,6 +14,8 @@ import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { EDENHOFER_DUST_ENTRY } from '../../sources/edenhofer-dust';
 import { interstellarDustRegionPlanner } from '../../volume/plan/interstellarDustRegionPlanner';
 import { DUST_MARCH_STEPS_BY_TIER } from '../data/dustMarchStepsByTier';
+import { DUST_SUPPORT_RADIUS_PC } from '../data/dustSupportRadiusPc';
+import { SCALE_UNITS } from '../../../../data/scaleUnits';
 import {
   DUST_EXTINCTION_UNIFORM_BYTES,
   packDustExtinctionUniforms,
@@ -55,6 +57,7 @@ export function interstellarDustExtinctionPass(
         baseVoxelMpc: volume.placement.voxelSize,
         steps: DUST_MARCH_STEPS_BY_TIER[state.tier],
         densityScale: state.settings.interstellarDust.extinction.densityScale * fade,
+        supportRadiusMpc: DUST_SUPPORT_RADIUS_PC / SCALE_UNITS.MPC_TO_PC,
       });
       runtime.extinction.draw(pass, {
         volume,
