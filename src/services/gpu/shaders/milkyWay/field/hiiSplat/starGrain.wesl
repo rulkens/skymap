@@ -1,6 +1,7 @@
 // hiiSplat/starGrain.wesl — the YOUNG STARS chain's own point-grain
-// texture: three band-limited octaves of a baked scattered-point volume
-// (starGrainBake.wesl), giving an association splat many independent
+// texture: three octaves of a baked scattered-point volume
+// (createStarGrainVolume.ts), each read at the mip level its screen
+// footprint asks for, giving an association splat many independent
 // unresolved stars rather than the shared ridged ISM texture hiiNoise.wesl
 // gives shells/DIG.
 
@@ -15,11 +16,6 @@ import package::milkyWay::field::io::starGrainSmp;
 // independent grains per splat, not one grain spanning several. Fixed, not
 // tunable: unlike dustNoise.x this volume has no matching live parameter.
 const STAR_GRAIN_TILE_UNITS: f32 = 0.64;
-// Compensates the bake's own sparsity (spatial mean well under 1) back up
-// toward mean ~1 — eyeballed from the bake's own density/sigma/amplitude,
-// so turning a group's Texture weight up reveals grain without discounting
-// that group's calibrated total flux.
-const STAR_GRAIN_GAIN: f32 = 8.0;
 // Zoom-revealed octaves sample the SAME volume at 4x/16x the base tiling
 // frequency — far enough apart that each reads as its own point generation.
 const STAR_GRAIN_OCTAVE1_DIV: f32 = 4.0;
@@ -41,32 +37,47 @@ const STAR_GRAIN_WARP_SCALE: f32 = 0.64 * 3.6180339887;
 // A/B against warp-off (which brought the tile repeat straight back) showed
 // warp has to stay on, but the amplitude itself is a look call.
 
-// The firefly-fix gate below tracks the baked POINT's visible extent, not
-// the tile: starGrainBake.wesl's points sit at sigma POINT_SIGMA_CELLS=0.28
-// cell-widths (CELLS=32), an order of magnitude under the tile. The gate's
-// feature size is a multiple of that sigma — uniforms.dustDetail.w
-// (render.starGrainFeatureScale), the user's own live calibration.
+// The baked POINT's sigma as a fraction of the tile: starGrainBake.wesl's
+// POINT_SIGMA_CELLS = 0.28 cell-widths over CELLS = 32, an order of magnitude
+// under the tile. An octave counts as resolved away once the point's visible
+// extent, uniforms.dustDetail.w of these sigmas (render.starGrainFeatureScale,
+// the user's own live calibration), is under two target pixels.
 const STAR_GRAIN_POINT_SIGMA_FRAC: f32 = 0.28 / 32.0;
 
-// starGrainOctave — one tap of the baked volume, half-tile-offset (per
+// starGrainFootprint — how far the grain's sample point moves per target
+// pixel, world units. Depth times the pixel angle is not it: a thin splat
+// seen at a grazing angle lands neighbouring pixels many texels apart.
+// Takes screen-space derivatives, so call it in uniform control flow, above
+// a fragment's first early return.
+fn starGrainFootprint(samplePoint: vec3<f32>) -> f32 {
+  return max(length(dpdx(samplePoint)), length(dpdy(samplePoint)));
+}
+
+// starGrainOctave — one tap of the baked volume, a fetch and nothing else:
+// the contrast and the mean-1 gain are in the bake. Half-tile-offset (per
 // dustMap.wesl's S4 breakup precedent) so a finer octave doesn't just
-// resample its coarser sibling enlarged. 'contrast' sharpens the baked
-// field's spike/background contrast via pow(); GAIN restores mean ~1.
-fn starGrainOctave(worldPos: vec3<f32>, tileUnits: f32, contrast: f32, offset: vec3<f32>) -> f32 {
-  let grainSample = textureSampleLevel(starGrainTex, starGrainSmp, worldPos / tileUnits + offset, 0.0).x;
-  return pow(grainSample, max(contrast, 1e-4)) * STAR_GRAIN_GAIN;
+// resample its coarser sibling enlarged.
+//
+// The mip level is the one whose texels match the footprint, until one level
+// short of 'resolvedLevel'; over that last level it climbs to the chain's
+// top, one texel holding the volume's mean, 1. An octave shrinking under the
+// pixel therefore blurs into the mean instead of aliasing into sparks (the
+// firefly fix, at any target divisor), and neighbouring pixels read
+// neighbouring texels: this term's measured cost was cache misses, not
+// arithmetic.
+fn starGrainOctave(worldPos: vec3<f32>, tileUnits: f32, offset: vec3<f32>, footprintLevel: f32, resolvedLevel: f32) -> f32 {
+  let topLevel = f32(textureNumLevels(starGrainTex) - 1u);
+  let level = footprintLevel + max(footprintLevel - resolvedLevel + 1.0, 0.0) * max(topLevel - resolvedLevel, 0.0);
+  return textureSampleLevel(starGrainTex, starGrainSmp, worldPos / tileUnits + offset, level).x;
 }
 
 // starGrainTerm — hiiNoise.wesl's counterpart for the YOUNG STARS branch:
 // samples the scattered, uncorrelated point-grain volume instead of the
 // shared ridged fbm. Two finer octaves (tileUnits/4, /16) layer on the base
 // tap so zooming in resolves smaller points instead of the base grain
-// enlarging into a blob — all three mean-1 multiplicative, mixed toward 1
-// never 0, each gated by its own octaveNWeight = clamp(tileUnitsN *
-// featureFrac / (2*pxWorld) - 1, 0, 1). This is the firefly fix: at a
-// reduced target divisor pxWorld grows, so grain points cross below the
-// ~2px floor and the weight fades to neutral before sub-pixel points can
-// alias into sparks — weight <= 0 skips its own texture fetch outright.
+// enlarging into a blob — all three mean-1 multiplicative. An octave at or
+// past its resolved level is 1 and skips its fetch; 'footprint' is
+// starGrainFootprint of 'worldPos'.
 //
 // pWarped displaces the lookup ONCE, shared by all three octaves (warping
 // each independently would drift them apart and break the half-tile
@@ -79,41 +90,33 @@ fn starGrainOctave(worldPos: vec3<f32>, tileUnits: f32, contrast: f32, offset: v
 // warpNoiseBake.wesl's own centerFold fixed it at the source. Built from
 // the UNSCALED worldPos so the Texture-scale slider zooms the grain without
 // re-randomizing the shift.
-fn starGrainTerm(worldPos: vec3<f32>, depth: f32, scale: f32, contrast: f32) -> f32 {
-  let pxWorld = depth * (uniforms.frustum.w - uniforms.frustum.z) / uniforms.counts2.w;
-  let featureFrac = max(uniforms.dustDetail.w, 0.0) * STAR_GRAIN_POINT_SIGMA_FRAC;
-
+fn starGrainTerm(worldPos: vec3<f32>, footprint: f32, scale: f32) -> f32 {
   let tileUnits0 = STAR_GRAIN_TILE_UNITS / max(scale, 1e-4);
   let tileUnits1 = tileUnits0 / STAR_GRAIN_OCTAVE1_DIV;
   let tileUnits2 = tileUnits0 / STAR_GRAIN_OCTAVE2_DIV;
 
-  // pxWorld <= 0 (degenerate depth): every octave stays fully weighted
-  // rather than guessing at a resolution it can't see.
-  var octave0Weight = 1.0;
-  var octave1Weight = 1.0;
-  var octave2Weight = 1.0;
-  if (pxWorld > 0.0) {
-    octave0Weight = clamp(tileUnits0 * featureFrac / (2.0 * pxWorld) - 1.0, 0.0, 1.0);
-    octave1Weight = clamp(tileUnits1 * featureFrac / (2.0 * pxWorld) - 1.0, 0.0, 1.0);
-    octave2Weight = clamp(tileUnits2 * featureFrac / (2.0 * pxWorld) - 1.0, 0.0, 1.0);
+  // Both in the base octave's mip-0 texels. A feature scale of 0 resolves
+  // every octave (grain off); a degenerate ray's zero footprint none.
+  let texels = f32(textureDimensions(starGrainTex).x);
+  let footprintTexels = footprint * texels / tileUnits0;
+  let resolvedTexels = 0.5 * max(uniforms.dustDetail.w, 0.0) * STAR_GRAIN_POINT_SIGMA_FRAC * texels;
+  if (footprintTexels >= resolvedTexels) {
+    return 1.0;
   }
-
-  var term = 1.0;
-  if (octave0Weight <= 0.0 && octave1Weight <= 0.0 && octave2Weight <= 0.0) {
-    return term;
-  }
+  let resolvedLevel = log2(resolvedTexels);
+  let level0 = log2(max(footprintTexels, 1e-9));
+  let level1 = level0 + log2(STAR_GRAIN_OCTAVE1_DIV);
+  let level2 = level0 + log2(STAR_GRAIN_OCTAVE2_DIV);
 
   let warpN = textureSampleLevel(warpNoiseTex, warpNoiseSmp, worldPos / STAR_GRAIN_WARP_SCALE, 0.0).xyz;
   let pWarped = worldPos + uniforms.perf.y * (warpN - vec3<f32>(0.5));
 
-  if (octave0Weight > 0.0) {
-    term = term * mix(1.0, starGrainOctave(pWarped, tileUnits0, contrast, vec3<f32>(0.0)), octave0Weight);
+  var term = starGrainOctave(pWarped, tileUnits0, vec3<f32>(0.0), level0, resolvedLevel);
+  if (level1 < resolvedLevel) {
+    term = term * starGrainOctave(pWarped, tileUnits1, vec3<f32>(0.5), level1, resolvedLevel);
   }
-  if (octave1Weight > 0.0) {
-    term = term * mix(1.0, starGrainOctave(pWarped, tileUnits1, contrast, vec3<f32>(0.5)), octave1Weight);
-  }
-  if (octave2Weight > 0.0) {
-    term = term * mix(1.0, starGrainOctave(pWarped, tileUnits2, contrast, vec3<f32>(0.5)), octave2Weight);
+  if (level2 < resolvedLevel) {
+    term = term * starGrainOctave(pWarped, tileUnits2, vec3<f32>(0.5), level2, resolvedLevel);
   }
 
   return term;

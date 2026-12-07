@@ -29,7 +29,7 @@ export const FIELD_CALIBRATION = {
     // (`docs/research/milky-way/hii-regions.md`).
     extras: 1,
     shells: 1,
-    // 2: the grain band-limit (hiiSplat/starGrain.wesl's starGrainTerm) makes
+    // 2: the grain's footprint mips (hiiSplat/starGrain.wesl's starGrainTerm) make
     // the half-res young target alias-free, and the tier is the HII pass's
     // worst overdraw contributor.
     young: 2,

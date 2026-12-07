@@ -187,8 +187,9 @@
 // Far by camera distance (defaults 2/15, live-tunable): starGrain.wesl's
 // starGrainTerm multiplies it by STAR_GRAIN_POINT_SIGMA_FRAC (the baked
 // point's fixed sigma-as-tile-fraction, starGrain.wesl's own const) to get the
-// per-octave band-limit's feature size — see that function's header for why
-// sigma alone is the wrong gate. Same "only the HII header carries a real
+// pixel footprint past which an octave has resolved into the volume's mean
+// and skips its fetch. The grain does not read .z: its contrast is baked
+// (galaxyFieldStages.ts's bake:starGrain). Same "only the HII header carries a real
 // value" asymmetry as hiiTextureScale/Contrast above; the primary field
 // pass packs 0, harmless for the same reason (its components never carry a
 // nonzero textureWeight, so starGrainTerm never runs there).
@@ -402,7 +403,8 @@ struct FieldUniforms {
 // suffices.
 @group(0) @binding(6) var dustTransmitSmp: sampler;
 @group(0) @binding(17) var dustTransmitTex: texture_2d_array<f32>;
-// Bindings 10/11: the baked star-grain volume (starGrainBake.wesl) —
+// Bindings 10/11: the baked, mip-mapped star-grain volume
+// (createStarGrainVolume.ts) —
 // starGrain.wesl's starGrainTerm samples these for the YOUNG STARS
 // (association) branch of the HII texture breakup ONLY; hiiNoiseTerm's
 // shell/DIG branch keeps reading dustNoiseTex/dustNoiseSmp above. Own

@@ -15,6 +15,7 @@ import package::milkyWay::field::hiiSplat::shadeCommon::hiiNearFade;
 import package::milkyWay::field::hiiSplat::shadeCommon::quadCapFeather;
 import package::milkyWay::field::hiiSplat::shadeCommon::hiiExposureMultiply;
 import package::milkyWay::field::hiiSplat::starGrain::starGrainTerm;
+import package::milkyWay::field::hiiSplat::starGrain::starGrainFootprint;
 import package::milkyWay::field::hiiSplat::hiiNoise::hiiNoiseTerm;
 import package::milkyWay::field::dustDetail::ismCartesianUv;
 import package::milkyWay::field::dustDetail::ismCartesianTex;
@@ -24,23 +25,26 @@ import package::milkyWay::field::io::uniforms;
 @fragment
 fn fs(input: HiiSplatOut) -> @location(0) vec4<f32> {
   let shading = baseHiiShading(input);
+  // The grain's sample point, up here because starGrainFootprint takes
+  // screen-space derivatives: no early return may come before it.
+  let quadraticCoeff = shading.coeffs.x;
+  let tPeak = max(-shading.coeffs.y / max(quadraticCoeff, 1e-12), 0.0);
+  let closestPoint = shading.rayOrigin + shading.rayDir * tPeak;
+  let grainFootprint = starGrainFootprint(closestPoint);
   if (shading.cut) {
     return vec4<f32>(0.0);
   }
 
-  let quadraticCoeff = shading.coeffs.x;
   var emission = shading.emission;
 
   if (uniforms.dustDetail.y > 0.0 && shading.emissionColorTextureWeight.w != 0.0 && quadraticCoeff >= 1e-12) {
-    let tPeak = max(-shading.coeffs.y / quadraticCoeff, 0.0);
-    let closestPoint = shading.rayOrigin + shading.rayDir * tPeak;
     let weight = abs(shading.emissionColorTextureWeight.w);
     var term: f32;
     // The SIGN of textureWeight picks which volume this component reads
     // (io.wesl's comps doc): negative is YOUNG STARS, everything else
     // stays on the shared ridged noise.
     if (shading.emissionColorTextureWeight.w < 0.0) {
-      term = starGrainTerm(closestPoint, tPeak, uniforms.dustDetail.y, uniforms.dustDetail.z);
+      term = starGrainTerm(closestPoint, grainFootprint, uniforms.dustDetail.y);
       let starsWeight = shading.centerStarsWeight.w;
       if (starsWeight > 0.0) {
         let uv = ismCartesianUv(closestPoint);

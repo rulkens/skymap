@@ -143,6 +143,15 @@ export const GALAXY_FIELD_STAGES: readonly Stage<GalaxyFieldStageName, GalaxyFie
       run: (ctx) => ctx.hiiComps.write(ctx.model.hiiPack.get().packed),
     },
     {
+      name: 'bake:starGrain',
+      phase: 'sync',
+      after: [],
+      // The lane `hiiTextureLanes` packs for the shells and DIG noise: one
+      // contrast knob serves the whole HII tier, and the grain's is baked.
+      key: (ctx) => [ctx.input.fieldTuning.hii.shells.textureContrast ?? 1],
+      run: (ctx) => ctx.starGrain.bake(ctx.input.fieldTuning.hii.shells.textureContrast ?? 1),
+    },
+    {
       name: 'orientation:tex',
       phase: 'step',
       after: ['ismMap'],

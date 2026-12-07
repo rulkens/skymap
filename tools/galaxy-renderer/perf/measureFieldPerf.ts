@@ -24,6 +24,8 @@ const BASE = {
   shellsDivisor: 1,
   digDivisor: 4,
   analyticField: true,
+  starGrainFeatureScaleNear: 4,
+  starGrainFeatureScaleFar: 15,
 };
 const KNOCKOUTS = {
   field: { fieldDivisor: 64 },
@@ -31,6 +33,8 @@ const KNOCKOUTS = {
   dustMap: { dustDivisor: 64 },
   dig: { digDivisor: 64 },
   shells: { shellsDivisor: 64 },
+  // Not a tier: the young target stays at its divisor, only its grain term goes to 1.
+  grain: { starGrainFeatureScaleNear: 0, starGrainFeatureScaleFar: 0 },
 } as const;
 const FIELD_OFF = { analyticField: false };
 const WARN_DRIFT_MS = 0.3;

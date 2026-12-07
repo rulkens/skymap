@@ -5,6 +5,7 @@ export type GalaxyFieldStageName =
   | 'scan:dig'
   | 'upload:field'
   | 'upload:hii'
+  | 'bake:starGrain'
   | 'orientation:tex'
   | 'orientation:data'
   | 'place:dust'

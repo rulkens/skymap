@@ -71,8 +71,8 @@ export type FieldHeaderInput = {
    * `deriveFieldFrameLanes`'s per-frame blend of `render.starGrainFeatureScaleNear`/
    * `Far` by camera distance — packs to `io.wesl`'s free `dustDetail.w` lane
    * (that struct's own doc), the multiplier `hiiSplat/starGrain.wesl`'s `starGrainTerm`
-   * applies to the baked star-grain point's fixed sigma to get its per-octave
-   * band-limit's feature size. Absent packs 0, the same "only the HII header
+   * applies to the baked star-grain point's fixed sigma to get the pixel footprint
+   * past which an octave has resolved into the mean. Absent packs 0, the same "only the HII header
    * carries a real value" asymmetry as `hiiTexture`/`youngStars` above —
    * harmless, since a pass with no nonzero `textureWeight` component never
    * reaches `starGrainTerm` either.
