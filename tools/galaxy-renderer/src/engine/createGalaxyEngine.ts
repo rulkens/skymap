@@ -643,6 +643,8 @@ export async function createGalaxyEngine(
     setFieldTuning: model.setFieldTuning,
     setView: camera.setView,
     setAutoRotate: camera.setAutoRotate,
+    setLookAround: camera.setLookAround,
+    fieldCacheStatus: debug.cacheStatus,
     setInsets: camera.setInsets,
     setExtras: model.setExtras,
     step: (now?: number): void => drawFrame(now ?? performance.now()),

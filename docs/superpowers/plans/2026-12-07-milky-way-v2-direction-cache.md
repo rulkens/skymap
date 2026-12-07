@@ -180,6 +180,7 @@ Start after perf-plan Tasks 2 and 2b are committed: they touch `dustMap/fragment
 
 - [x] Replace `abs(uniforms.camFwd.y)` with `abs(rayDir.y)` and rewrite the comment above `EDGE_ON_START`.
 - [ ] Perf gate before and after, shots of the seven poses, owner sign-off per pose. No test: a look change.
+  - Shots taken; sign-off open. Two page loads of the same code differ more than before against after does (see Results), so the shots cannot show the change.
 
 ### Task 2: the pure half
 
@@ -220,8 +221,8 @@ eyeFixedPose(eye: Vec3, az: number, el: number, dist: number): ViewPose; // targ
   - `build`: invalidate, then time each of the next 30 frames alone (one step plus sample, minus the sample); report mean and worst.
   - The existing moving variant must equal direct within 0.1 ms with zero build steps.
 - `--diff` runs the acceptance test below.
-- [ ] Test `eyeFixedPose leaves orbitEye at the eye for any az and el`.
-- [ ] Fill a results table (direct / hit / look / build mean / build worst / submits). A worst build frame above direct + 10 ms is a finding: stop for a ruling on vertical scissor strips.
+- [x] Test `eyeFixedPose leaves orbitEye at the eye for any az and el`.
+- [x] Fill a results table (direct / hit / look / build mean / build worst / submits). A worst build frame above direct + 10 ms is a finding: stop for a ruling on vertical scissor strips.
 
 ### Task 5: the app
 
@@ -263,3 +264,65 @@ eyeFixedPose(eye: Vec3, az: number, el: number, dist: number): ViewPose; // targ
 - The driver's results table and the diff table are in the plan, and the owner has signed off each pose.
 - Out of scope: partial-coverage serving, scissor strips, a merged cube composite, a 4-byte storage format, caching young or shells.
 
+## Results (workbench prototype, Tasks 1-4)
+
+Workbench driver, 2800×1800, 45°, wall-clock ms per frame, median of three runs per pose, cache off and on in one page session. The machine was shared with other agents: `direct` moved by up to 3 ms between and within sessions.
+
+| pose | direct | hit | hit, young at divisor 64 | look | build mean | build worst | submits hit / build |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| overview | 4.35 | 2.81 | | 1.11 | 4.81 | 6.64 | 1 / 2 |
+| edge-on | 5.12 | 1.46 | | 0.80 | 5.23 | 7.52 | 1 / 2 |
+| close | 6.15 | 3.68 | | 0.88 | 6.90 | 10.85 | 1 / 2 |
+| in-disc | 11.54 | 5.71 | 0.85 | 2.67 | 14.25 | 20.93 | 1 / 2 |
+| core | 10.37 | 5.35 | 0.84 | 6.81 | 15.18 | 25.45 | 1 / 2 |
+| sun-centre | 14.91 | 8.98 | 1.00 | 6.01 | 18.49 | 27.11 | 1 / 2 |
+| sun-anticentre | 6.69 | 3.60 | 0.97 | 4.91 | 14.45 | 29.99 | 1 / 2 |
+
+- **Hit.** Built without perf Task 2b, so the young tier is still drawn near the disc and is most of a hit frame. With young knocked out the way the driver does it (one run per pose) a hit costs 0.84-1.00 ms against a floor of 0.55-0.64 (field off): the 0.8-1.5 ms prediction holds once 2b lands.
+- **Look** turns 0.01 rad per frame through 2.1 rad, so the view leaves its start; at overview, edge-on and close the galaxy leaves the frame. The cache stayed ready in every run.
+- **Build.** 18 steps after 8 still frames, one per frame, about 0.4 s. **Finding:** the worst build frame is above direct + 10 ms at core (+15), sun-centre (+12) and sun-anticentre (+23; 31 ms in the worst run). Needs the ruling on vertical scissor strips.
+- **Moving.** No step was ever built while the eye moved. Cost off / on alternated on the same orbit arc: core 10.80 / 10.90, then 14.48 / 12.81 / 13.33 / 13.01 / 13.16 as the session drifted; sun-centre 17.38 / 17.64 / 17.22 / 17.52 / 17.46 once settled. On is within 0.3 ms of off; the plan's 0.1 ms bound is below what this machine resolves. The first measurement of a session reads 2-3 ms low at the disc poses, so `direct` above is, if anything, understated.
+- **Memory.** 118.3 MB of cubes (725, 870 and 1087 px faces), 136.4 MB while building (the scratch transmit).
+
+Acceptance diff, cache off against on in one page session, 1800×1800 grab:
+
+| pose | mean /255 | p99.9 /255 | max /255 | pass |
+| --- | --- | --- | --- | --- |
+| overview | 0.041 | 2 | 9 | yes |
+| edge-on | 0.031 | 3 | 12 | yes |
+| close | 0.080 | 2 | 10 | yes |
+| in-disc | 0.043 | 1 | 3 | yes |
+| core | 0.050 | 1 | 1 | yes |
+| sun-centre | 0.052 | 1 | 2 | yes |
+| sun-anticentre | 0.033 | 1 | 1 | yes |
+| seam-edge | 0.051 | 1 | 2 | yes |
+| seam-corner | 0.044 | 1 | 1 | yes |
+
+No line or block in any ×16 image; the owner's sign-off per pose is open. Edge-on sits at the percentile bound: its difference follows the dust detail along the disc.
+
+Guesses:
+
+| guess | verdict |
+| --- | --- |
+| G1 composites about 0.2 ms each | consistent: a hit without young is 0.3-0.45 ms over the floor, three resamples and three composites included |
+| G2 DIG at the field's face size | not tried |
+| G3 4-byte storage banding | not tried |
+| G4 write then submit order holds | held: every diff passes, seam poses included |
+| G5 tolerance from sigma_min | not tested; the slider is there for the owner |
+| G6 settle 8 frames | works; not tuned |
+| G7 recorder flag | Task 5 |
+| G8 grab size | no cap in the code; it point-samples, so the diff grabs at the canvas height |
+| G9 pass bounds | all nine poses inside them |
+| G10 build cost | mean 0.5-8 ms over direct; worst 20-31 ms at the disc poses, above the 20 ms guess |
+
+Task 1: before against after differs by mean 0.05-2.4/255, but two page loads of the same code differ by 0.13-5.4/255 (dust placement differs per load), so the change is below what shots can show.
+
+Deviations from the plan as written:
+
+- `FieldPlanInput` is `{ direct: true } | { direct: false, views, targets, eyeTolerance? }`, so the app passes `{ direct: true }` with no Task 5 work, and the workbench slider reaches the host.
+- `fieldCacheAnchorEye` (new util): the key is taken at the cubes' or the candidate's eye while the live eye is within tolerance. The key's headers carry eye-derived lanes that compare exactly; a damped camera would never settle without it.
+- The frame that submits the last step is already served.
+- Forced direct frees the cubes; a moving eye keeps them for the next stop.
+- `--diff` needs `--out <dir>`; `--tolerance <units>` sets the eye tolerance for the driver.
+- The probe's dust renorm check compares direct frames on both sides.
+- Perf Task 2b was not committed when this was built. It changes `host.plan` and `planFieldFrame` too (an eye and a young fade): merge by hand.

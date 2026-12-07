@@ -195,6 +195,29 @@ describe('createOrbitCameraInput — damping', () => {
   });
 });
 
+describe('createOrbitCameraInput — look around', () => {
+  // The field's direction cache is keyed on the eye: one ulp of drift per frame would rebuild it.
+  it('holds the eye bit for bit while a drag turns the view about it', () => {
+    const { canvas, rec } = makeCanvas();
+    let now = performance.now();
+    const camera = createOrbitCameraInput(canvas, { autoRotate: false });
+    const start = camera.update(0.016, now);
+    camera.setLookAround(true);
+
+    rec.fire('pointerdown', { button: 0, clientX: 0, clientY: 0, pointerId: 1 });
+    rec.fire('pointermove', { clientX: 240, clientY: -90 });
+    let view = start;
+    // Long enough for the damped angles to land, so the reported pose is the drawn one.
+    for (let i = 0; i < 400; i++) view = camera.update(0.016, (now += 16));
+
+    expect(view.eye).toEqual(start.eye);
+    expect(view.target).not.toEqual(start.target);
+    const { az, el, dist, target } = camera.getCamera();
+    const back = orbitEye(az, el, dist, target!);
+    for (let i = 0; i < 3; i++) expect(back[i]).toBeCloseTo(start.eye[i]!, 9);
+  });
+});
+
 describe('createOrbitCameraInput — dispose', () => {
   it('removes the window pointerup listener as well as the canvas ones', () => {
     const { canvas, rec } = makeCanvas();

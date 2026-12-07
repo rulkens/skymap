@@ -249,6 +249,19 @@ deep links, `?view=az,el,dist[,tx,ty,tz]` (auto-rotate off):
 - [overview](http://localhost:5400/?view=0.5,1.05,31) · [edge-on](http://localhost:5400/?view=0.5,0.06,30) · [close](http://localhost:5400/?view=0.5,0.5,14) · [in-disc](http://localhost:5400/?view=0.5,0.03,8) · [core](http://localhost:5400/?view=0.5,0.3,2)
 - [sun-centre](http://localhost:5400/?view=0.5,0.03,4.9068,0,0,0) · [sun-anticentre](http://localhost:5400/?view=3.6416,-0.03,4,7.8129,0.2672,4.2682)
 
+**Direction cache.** While the eye holds still the dust map, the smooth field and the DIG
+are read from cube maps built once at that eye (`src/layers/milkyWay/field/cache/`). The
+HUD badge shows the phase (direct, settling, building n/18, ready). PERFORMANCE has the
+toggle and the eye tolerance; "Look around" (top bar) pins the eye so a drag turns the head.
+The driver pins the cache off, and measures it on request:
+
+- `--mode cache`: per pose, direct, a served frame at rest (hit) and while turning (look),
+  the frames that build a face step, submits per frame, and the cubes' size.
+- `--diff --out <dir>`: cache off against on in one page session, at the seven poses plus
+  a cube edge and a cube corner seen from the Sun. Writes `<pose>-off.png`, `-on.png` and
+  the difference times 16; passes at mean ≤ 0.5/255 and 99.9th percentile ≤ 3/255.
+- `--tolerance <units>` sets the eye tolerance for both (generator units; default 5e-6).
+
 ## Status
 
 Model, engine, shaders, the full control panel, the compare/auto-fit panel and

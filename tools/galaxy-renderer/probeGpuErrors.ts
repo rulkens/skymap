@@ -984,6 +984,17 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
         // buffer stuck at 1.0, all leave this sum UNCHANGED by the tau
         // change — this assertion fails in every one of those cases.
         const TAU_PROBE_MULTIPLIER = 2;
+        // Direct on both sides: a cached map is a resample of the cube, whose
+        // sum differs from the splat's by more than this check's 1e-3, and the
+        // tau change itself drops the cache.
+        const setFieldCache = (on: boolean): Promise<void> =>
+          page.evaluate(async (fieldCache) => {
+            const bridge = (globalThis as unknown as { __probeEngine?: GalaxyEngineHandle })
+              .__probeEngine;
+            bridge!.setRender({ fieldCache });
+          }, on);
+        await setFieldCache(false);
+        await settleFrames(page, SETTLE_FRAMES);
         const before = await page.evaluate(async () => {
           const bridge = (globalThis as unknown as { __probeEngine?: GalaxyEngineHandle })
             .__probeEngine;
@@ -1014,6 +1025,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
             .__probeEngine;
           bridge!.setFieldTuning({ dust });
         }, DEFAULT_GALAXY_DUST_PARAMS);
+        await setFieldCache(true);
         await settleFrames(page, SETTLE_FRAMES);
 
         if (!(Math.abs(before) > 1e-6)) {

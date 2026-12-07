@@ -15,6 +15,7 @@ import { exponentialZoomDistance } from '../../../../utils/camera/exponentialZoo
 import { orbitDragDelta } from '../../../../utils/camera/orbitDragDelta';
 import { lensShift } from './lensShift';
 import { orbitEye } from './orbitEye';
+import { eyeFixedPose } from './utils/eyeFixedPose';
 import { panAxes } from './panAxes';
 
 /**
@@ -34,6 +35,8 @@ type OrbitCameraInput = {
   update(dt: number, now: number): ResolvedView;
   setView(pose: Partial<ViewPose>, snap?: boolean): void;
   setAutoRotate(on: boolean): void;
+  /** Pin the eye where it is: a drag then turns the head about it instead of orbiting the target. */
+  setLookAround(on: boolean): void;
   setInsets(left: number, right: number): void;
   getCamera(): ViewPose;
   /** Horizontal lens shift for the current insets — see `lensShift`. */
@@ -49,6 +52,10 @@ export function createOrbitCameraInput(
   const cam = { az: 0.5, el: 1.05, dist: 31, target: [0, 0, 0] as Vec3, fov: (45 * Math.PI) / 180 };
   const camAnim = { az: cam.az, el: cam.el, dist: cam.dist }; // damped shadow copy
   let autoRotate = options.autoRotate;
+  // Look-around mode's fixed eye. Returned as is from `update`, never rebuilt
+  // from the angles: the field's direction cache is keyed on it, and a
+  // round trip through sin/cos would move it by an ulp per frame.
+  let pinnedEye: Vec3 | null = null;
   let insetL = 0;
   let insetR = 0; // CSS px occupied by side panels (for off-center framing)
   let lastInteract = performance.now();
@@ -77,8 +84,11 @@ export function createOrbitCameraInput(
       for (let i = 0; i < 3; i++) cam.target[i] = cam.target[i]! + (-right[i]! * dx + up[i]! * dy);
     } else {
       const { dYaw, dPitch } = orbitDragDelta(e.clientX - lx, e.clientY - ly, 0.006);
-      cam.az += dYaw;
-      cam.el += dPitch;
+      // Pinned, the same angles turn the head, so the sky would run against
+      // the cursor: flipped, it follows the drag as the orbited galaxy does.
+      const sign = pinnedEye ? -1 : 1;
+      cam.az += sign * dYaw;
+      cam.el += sign * dPitch;
       cam.el = Math.max(-1.5, Math.min(1.5, cam.el));
     }
     lx = e.clientX;
@@ -129,6 +139,10 @@ export function createOrbitCameraInput(
       camAnim.el += (cam.el - camAnim.el) * k;
       camAnim.dist += (cam.dist - camAnim.dist) * k;
 
+      if (pinnedEye) {
+        cam.target = eyeFixedPose(pinnedEye, camAnim.az, camAnim.el, camAnim.dist).target!;
+        return { eye: pinnedEye, target: cam.target, fov: cam.fov, dist: camAnim.dist };
+      }
       return {
         eye: orbitEye(camAnim.az, camAnim.el, camAnim.dist, cam.target),
         target: cam.target,
@@ -143,6 +157,8 @@ export function createOrbitCameraInput(
       if (pose.dist != null) cam.dist = pose.dist;
       if (pose.target != null) cam.target = [pose.target[0], pose.target[1], pose.target[2]];
       if (snap) Object.assign(camAnim, { az: cam.az, el: cam.el, dist: cam.dist });
+      // A pose names a new eye; the pin follows it rather than fight it.
+      if (pinnedEye) pinnedEye = orbitEye(cam.az, cam.el, cam.dist, cam.target);
       lastInteract = performance.now();
     },
 
@@ -157,6 +173,10 @@ export function createOrbitCameraInput(
       // already said stop.
       if (on) lastInteract = Number.NEGATIVE_INFINITY;
       else camAnim.az = cam.az;
+    },
+
+    setLookAround(on: boolean): void {
+      pinnedEye = on ? orbitEye(camAnim.az, camAnim.el, camAnim.dist, cam.target) : null;
     },
 
     setInsets(left: number, right: number): void {

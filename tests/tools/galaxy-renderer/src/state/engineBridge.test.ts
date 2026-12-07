@@ -62,6 +62,8 @@ function makeFakeEngine(): { engine: GalaxyEngineHandle; mocks: EngineMocks } {
       .fn<GalaxyEngineHandle['grab']>()
       .mockResolvedValue({ S: 0, data: new Uint8ClampedArray() }),
     getCamera: vi.fn<GalaxyEngineHandle['getCamera']>().mockReturnValue({ az: 0, el: 0, dist: 1 }),
+    setLookAround: vi.fn<GalaxyEngineHandle['setLookAround']>(),
+    fieldCacheStatus: vi.fn<GalaxyEngineHandle['fieldCacheStatus']>(),
     getIsmMapTexture: vi.fn<GalaxyEngineHandle['getIsmMapTexture']>(),
     getIsmMapData: vi.fn<GalaxyEngineHandle['getIsmMapData']>(),
     // Nothing under test here ever reaches `handle.probe` (debug-only, sole

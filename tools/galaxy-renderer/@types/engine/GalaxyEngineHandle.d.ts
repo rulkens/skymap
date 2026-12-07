@@ -16,6 +16,7 @@ import type { LodSettings } from './LodSettings';
 import type { ViewPose } from './ViewPose';
 import type { ExtraGalaxySpec } from '../../../../src/@types/galaxy/ExtraGalaxySpec';
 import type { GalaxyProbeApi } from './GalaxyProbeApi';
+import type { FieldCacheStatus } from '../../../../src/layers/milkyWay/field/cache/@types/FieldCacheStatus';
 
 export type GalaxyEngineHandle = {
   setParams(params: GalaxyParams): Promise<void>; // pack UBO, dispatch generation compute
@@ -23,12 +24,14 @@ export type GalaxyEngineHandle = {
   setFieldTuning(patch: Partial<GalaxyFieldTuning>): void; // live, rebuilds fieldMixture from cached geometry
   setView(pose: Partial<ViewPose>, snap?: boolean): void; // snap: skip the damping, for a deep-link boot
   setAutoRotate(on: boolean): void;
+  setLookAround(on: boolean): void; // pin the eye: a drag turns the head instead of orbiting
   setInsets(left: number, right: number): void; // CSS px of overlaid panels
   setExtras(specs: readonly ExtraGalaxySpec[]): Promise<void>; // replace all background galaxies
   step(now?: number): void; // one frame (headless / fit loop)
   sample(): Promise<{ mean: number; max: number; litPct: number; stars: number }>;
   grab(size?: number): Promise<{ S: number; data: Uint8ClampedArray }>; // see createOffscreenProbe
   getCamera(): ViewPose;
+  fieldCacheStatus(): FieldCacheStatus; // the direction cache as of the last frame
   // The ISM-map generator's packed output (gas / stars / activity / dust,
   // log-polar) — see the field renderer's `ismMap` stage row.
   // Consumed by nothing but its own overlay yet; exposed for the sibling UI

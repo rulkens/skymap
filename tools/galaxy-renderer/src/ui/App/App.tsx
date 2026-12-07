@@ -53,12 +53,21 @@ function App(): ReactNode {
   const [orientationDiagnostics, setOrientationDiagnostics] =
     useState<OrientationDiagnostics | null>(null);
   const [fieldCache, setFieldCache] = useState<FieldCacheStatus | null>(null);
+  // Local, not in the store: a camera mode of this session's engine, which no
+  // preset, deep link or reducer reads.
+  const [lookAround, setLookAround] = useState(false);
   const disconnectRef = useRef<(() => void) | null>(null);
 
   const handleEngine = (next: GalaxyEngineHandle | null): void => {
     disconnectRef.current?.();
     disconnectRef.current = next ? connectEngineBridge(store, next) : null;
+    next?.setLookAround(lookAround);
     setEngine(next);
+  };
+
+  const toggleLookAround = (): void => {
+    engine?.setLookAround(!lookAround);
+    setLookAround(!lookAround);
   };
 
   return (
@@ -84,6 +93,15 @@ function App(): ReactNode {
         onClick={() => dispatch(comparePanelToggled())}
       >
         <span aria-hidden>◧</span> {compareOpen ? 'Hide reference' : 'Compare vs. real'}
+      </button>
+      <button
+        type="button"
+        className={cx(styles.lookAroundToggle, lookAround && styles.compareToggleActive)}
+        aria-pressed={lookAround}
+        title="Pin the eye where it is: a drag then turns the head instead of orbiting"
+        onClick={toggleLookAround}
+      >
+        <span aria-hidden>◎</span> {lookAround ? 'Looking around' : 'Look around'}
       </button>
       {compareOpen && <ComparePanel engine={engine} />}
       <ControlsPanel fade={fade} orientationDiagnostics={orientationDiagnostics} />
