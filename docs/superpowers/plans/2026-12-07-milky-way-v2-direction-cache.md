@@ -290,6 +290,14 @@ Ruling (owner away, coordinator): split the build steps so that no build frame c
 - [x] The span split holds: the costliest step is at most 1.4 ms over direct. `FIELD_CACHE_SPAN_ENDS` is unchanged.
 - [x] The probe's zero-instance warning was the cache's: a build span of a short instance list is empty. `encodeSplatPass` skips the draw, not the pass. Main's probe has no warning, and now neither has this branch.
 
+### Task 7: under main's perf tasks 6 and 7
+
+**Files:** the merge of `f3a6f5023`, `dustMap/fragment.wesl`, `perf/measureFieldAblation.ts`, `perf/fieldCensus.ts`
+
+- [x] Main's task 7 skips the dust detail term's two fetches where the edge-on fade is 0, and reads the fade from `camFwd.y`, one value per frame. Task 1 here reads it from `rayDir.y`. The skip now tests the ray's own fade. Both fetches are `textureSampleLevel` (the noise bands, and the ISM map in `dustDetailMultiplier`), so the per-fragment branch is legal.
+- [x] Main's task 6 (the dust quad and fragment stop at the carve's edge) needs nothing for a cube face: `dustCutSq` reads only header lanes a face shares with the view.
+- [x] The ablation and census drivers pin the cache off. They hold the camera still, where the workbench's cache is served and none of the passes they price is drawn.
+
 ## Acceptance test
 
 `npm run galaxy-renderer:perf -- --diff`: the seven perf poses plus two seam poses from the Sun eye (cube edge at az π/4, el 0.03; cube corner at el 0.6155). Each is grabbed with the cache off, then on once ready, at the largest size `grab` allows (G8), 8-bit after tone map.
@@ -593,3 +601,40 @@ App pairs at 1e-3, cache off against on in one page load:
 - **A face is never cut for a dimmer gain than the one shown**: the pairs at exposure 4 pass like the ones at 1.
 - **The octave costs up to 0.25/255 of mean difference at 1e-3**, where the gain sits mid-octave (exposure 0.3, or the Sun-distance fade at `sun-1.5kpc`; 0.045 there at 1e-4). The cube then holds light a direct pass at that gain has cut, so the picture gains that much when the cache starts to serve. Keying on the exact gain would remove it and rebuild on every change of exposure or fade.
 
+## Results, Task 7: under main's perf tasks 6 and 7
+
+Workbench on :5405, 2800×1800, cut floor 1e-3, ms per frame.
+
+**Does the per-ray gate keep task 7's saving on direct frames?** Yes. Main (:5400, per-frame gate) and this branch (:5405, per-ray gate), `measureFieldAblation --minimal --configs dustMap --rounds 8`, alternating, median of three sessions each:
+
+| pose | direct, main | direct, here | dust map draw, main | dust map draw, here |
+| --- | --- | --- | --- | --- |
+| overview | 1.96 | 1.93 | 0.12 | 0.26 |
+| edge-on | 1.90 | 1.95 | 0.41 | 0.48 |
+| close | 2.43 | 2.36 | 0.39 | 0.75 |
+| in-disc | 2.44 | 2.46 | 0.87 | 0.95 |
+| core | 2.18 | 1.86 | 1.27 | 1.13 |
+| sun-centre | 2.78 | 2.73 | 1.18 | 1.28 |
+| sun-anticentre | 1.65 | 1.58 | 0.51 | 0.39 |
+
+- **In-disc and sun-centre keep it**: 2.46 against 2.44 and 2.73 against 2.78. Main's own totals there are 2.40 and 2.89.
+- **Core is 0.3 ms lower here**, in all three sessions (1.96, 1.86, 1.81 against 2.06, 2.18, 2.23). The camera looks 17° off the plane there, so main's fade is 0.48 and every fragment pays; the per-ray gate still skips the rays within 8.6° of the plane.
+- The draw column is the frame minus the frame without the draw and moves by 0.1 to 0.3 ms between sessions (overview on main: 0.21, 0.12, 0.05). Only the totals carry the claim.
+
+One `--mode cache` round, and the acceptance diff:
+
+| pose | direct | hit | costliest step over direct | mean /255 | p99.9 | max |
+| --- | --- | --- | --- | --- | --- | --- |
+| overview | 1.81 | 1.57 | +0.8 | 0.043 | 2 | 8 |
+| edge-on | 1.93 | 0.85 | +0.7 | 0.032 | 3 | 9 |
+| close | 2.43 | 1.46 | +1.0 | 0.082 | 2 | 9 |
+| in-disc | 2.40 | 0.72 | +0.7 | 0.096 | 1 | 3 |
+| core | 1.90 | 0.72 | +1.1 | 0.076 | 1 | 2 |
+| sun-centre | 2.72 | 0.36 | +0.6 | 0.059 | 1 | 2 |
+| sun-anticentre | 1.51 | 0.78 | +0.9 | 0.056 | 1 | 1 |
+| seam-edge | | | | 0.055 | 1 | 1 |
+| seam-corner | | | | 0.048 | 1 | 1 |
+
+- All nine poses inside G9; 78 steps, 86 frames to served, 118 MB of cubes, as before.
+- **The cache's margin shrinks as direct gets cheaper**: overview saves 0.24 ms served, close 1.0, the poses inside the disc 1.2 to 2.4.
+- The probe passes with no warning.
