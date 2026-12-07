@@ -8,10 +8,11 @@
 // drift apart.
 //
 // The footprint is that of the CUT ELLIPSOID (p - centre)^T M (p - centre)
-// <= cut^2, met with that of the TRUNCATION SPHERE |p - centre| <= cut *
-// boundRadius. The sphere contains the ellipsoid when boundRadius is the
+// <= cut^2, met with that of the TRUNCATION SPHERE |p - centre| <= SPLAT_CUT
+// * boundRadius. The sphere contains the ellipsoid when boundRadius is the
 // largest sigma; a builder that stores less truncates its components early
-// (youngStarChain.ts).
+// (youngStarChain.ts). 'cut' is per component: splatCutSq() shrinks it to
+// where the component's own column falls under what its target can show.
 //
 // With Sigma = M^-1 and c the centre in view axes, a plane through the eye
 // with normal n touches the ellipsoid iff (n.c)^2 = cut^2 * n^T Sigma n.
@@ -41,6 +42,9 @@ const SPLAT_DISC_FLOOR: f32 = 1e-5;
 // The ellipsoid's near point this close (relative) to the camera plane
 // counts as touching it: that root's slope is unbounded.
 const SPLAT_DEPTH_FLOOR: f32 = 1e-6;
+
+// 2 * pi: a Gaussian's column through its centre is amplitude * sqrt(2 pi) * sigma.
+const SPLAT_TAU: f32 = 6.283185307;
 
 // The view axes (right, up, forward) carried through the component's inverse
 // Cholesky factor, in boundRadius units: |axis|^2 is the variance along it,
@@ -97,6 +101,33 @@ fn splatAxes(
   axes.up = choleskySolve(camUp, pivots, below);
   axes.forward = choleskySolve(camFwd, pivots, below);
   return axes;
+}
+
+// splatCutSq — the squared cut past which a component's column is under
+// 'cutFloor', never above SPLAT_CUT^2. A ray at squared Mahalanobis distance
+// q integrates at most peak * exp(-q / 2); 'density' is the amplitude times
+// all that scales it on its way to the target. 0 back: the whole component
+// is under the floor. A floor of 0 turns the adaptive cut off.
+//
+// The largest variance is bounded by tr(Sigma^4)^(1/4): no eigen-solve, at
+// most 3^(1/4) too large (0.27 on the squared cut), and the same from every
+// view, so the cut does not breathe as the camera turns.
+fn splatCutSq(axes: SplatAxes, boundRadius: f32, density: f32, cutFloor: f32) -> f32 {
+  let fullCutSq = SPLAT_CUT * SPLAT_CUT;
+  if (!(cutFloor > 0.0)) {
+    return fullCutSq;
+  }
+  let whitened = mat3x3<f32>(axes.right, axes.up, axes.forward);
+  let covariance = transpose(whitened) * whitened;
+  let covarianceSq = covariance * covariance;
+  let largestVariance = sqrt(sqrt(
+    dot(covarianceSq[0], covarianceSq[0])
+      + dot(covarianceSq[1], covarianceSq[1])
+      + dot(covarianceSq[2], covarianceSq[2]),
+  ));
+  let peak = density * boundRadius * sqrt(SPLAT_TAU * largestVariance);
+  // The max keeps a zero-amplitude record's log finite.
+  return clamp(2.0 * log(max(peak / cutFloor, 1e-30)), 0.0, fullCutSq);
 }
 
 // tangentInterval — the slope interval (lo, hi) that the in-front part of
@@ -171,11 +202,12 @@ fn tangentInterval(
 //   corner      — the unit-quad corner from quadCorner(vertexIndex), in [-1,1]^2
 //   centerView  — the component centre's VIEW-space offset from the eye
 //                 (across camRight, across camUp, along camFwd)
-//   boundRadius — the truncation sphere's radius over 'cut': the largest
+//   boundRadius — the truncation sphere's radius over SPLAT_CUT: the largest
 //                 sigma, or less where the builder truncates early
 //   axes        — splatAxes() of the component
-//   cut         — the Mahalanobis radius the footprint must cover; the
-//                 fragment's own cut must not exceed it
+//   cut         — the Mahalanobis radius of the ellipsoid the footprint
+//                 must cover; the fragment's own cut must not exceed it.
+//                 The sphere stays at SPLAT_CUT whatever this is.
 //   frustum     — (tanLeft, tanRight, tanDown, tanUp), io.wesl's frustum,
 //                 used to map view-space tangent slopes to NDC
 //   capHalfNdc  — screen-space quad cap (the quad-cap lever), io.wesl's perf.x; 0 disables
@@ -208,11 +240,12 @@ fn splatNdc(
   texelNdc: vec2<f32>,
 ) -> vec2<f32> {
   let collapsed = vec2<f32>(2.0, 2.0);
-  // A dead record has no footprint, and no unit to scale by.
-  if (!(boundRadius > 0.0)) {
+  // A dead record has no footprint, and no unit to scale by; neither has a
+  // component wholly under its floor (splatCutSq's 0).
+  if (!(boundRadius > 0.0) || !(cut > 0.0)) {
     return collapsed;
   }
-  let bound = cut * boundRadius;
+  let bound = SPLAT_CUT * boundRadius;
   // The truncation sphere fully behind the camera: from inside the disc,
   // half the mixture is behind the eye at any moment. Subsumed by the
   // intervals below; kept as the cheap way out.
@@ -250,9 +283,10 @@ fn splatNdc(
   let cutSq = cut * cut;
   let ellipsoidX = tangentInterval(cutSq, center.x, center.z, axes.right, axes.forward);
   let ellipsoidY = tangentInterval(cutSq, center.y, center.z, axes.up, axes.forward);
+  let sphereCutSq = SPLAT_CUT * SPLAT_CUT;
   let unitDepth = vec3<f32>(0.0, 0.0, 1.0);
-  let sphereX = tangentInterval(cutSq, center.x, center.z, vec3<f32>(1.0, 0.0, 0.0), unitDepth);
-  let sphereY = tangentInterval(cutSq, center.y, center.z, vec3<f32>(0.0, 1.0, 0.0), unitDepth);
+  let sphereX = tangentInterval(sphereCutSq, center.x, center.z, vec3<f32>(1.0, 0.0, 0.0), unitDepth);
+  let sphereY = tangentInterval(sphereCutSq, center.y, center.z, vec3<f32>(0.0, 1.0, 0.0), unitDepth);
   let ellipsoidLo = vec2<f32>(ellipsoidX.x, ellipsoidY.x);
   let ellipsoidHi = vec2<f32>(ellipsoidX.y, ellipsoidY.y);
   let sphereLo = vec2<f32>(sphereX.x, sphereY.x);

@@ -240,8 +240,8 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
         // the transmit target has the dust map's size, not this pass's.
         { binding: 6, resource: dustMapSampler },
         { binding: 17, resource: dustTransmitView },
-        // The arm/spur renorm scales — only fieldSplat/fragment.wesl
-        // imports these, so 'layout: auto' adds these entries to
+        // The arm/spur renorm scales — only fieldSplat's two stages import
+        // renorm.wesl, so 'layout: auto' adds these entries to
         // fieldSplatPipe's bind group alone (dustMapBG's own binding-14
         // precedent above).
         { binding: 15, resource: { buffer: armRenormBuffer } },

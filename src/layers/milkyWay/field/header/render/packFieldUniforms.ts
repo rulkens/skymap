@@ -127,11 +127,11 @@ export function packFieldHeaderUniforms(input: FieldHeaderInput, dst?: Float32Ar
   out[2] = cam.eye[2];
   out[3] = exposure;
 
-  // camRight 4..7, camUp 8..11, camFwd 12..15.
+  // camRight 4..7 (its free w lane carries cutFloor), camUp 8..11, camFwd 12..15.
   out[4] = cam.right[0];
   out[5] = cam.right[1];
   out[6] = cam.right[2];
-  out[7] = 0;
+  out[7] = input.cutFloor ?? 0;
   out[8] = cam.up[0];
   out[9] = cam.up[1];
   out[10] = cam.up[2];

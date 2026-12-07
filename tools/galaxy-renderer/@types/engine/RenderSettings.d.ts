@@ -138,6 +138,13 @@ export type RenderSettings = {
    */
   readonly hiiQuadCap: number;
   /**
+   * The adaptive cut's floor (`splatSilhouette.wesl`'s `splatCutSq`): a field
+   * or HII component is drawn only out to where its own column falls under
+   * this level, in the units its target holds. 0 = off, every component
+   * drawn to `SPLAT_CUT` sigma.
+   */
+  readonly cutFloor: number;
+  /**
    * The young-stars tier is not drawn while the eye is within this distance of
    * the disc, a fraction of the galaxy's outer radius (`youngDiscFade`): the
    * app shows its own stars there. Fades in up to `youngDiscFadeFull`.

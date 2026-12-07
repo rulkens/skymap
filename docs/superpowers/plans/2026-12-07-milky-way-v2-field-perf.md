@@ -267,7 +267,34 @@ dust the same without colour and exposure) and `FLOOR` is one named constant per
 dropped light is below what the target can show. Computed once per instance in the vertex stage,
 used by both the quad and the fragment cut.
 
-- [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
+As landed, for the field pass and the three HII tiers:
+
+- `splatCutSq` (`lib/splatSilhouette.wesl`) runs once per instance in the vertex stage. The quad
+  is sized with it, and the fragment gets it in the flat slot it already had: `inst: u32` became
+  `instCut: vec2<u32>` (index, bits of `cut²`). No new interpolant. With the floor at 0 the
+  plumbing alone read +0.01, +0.05 and +0.03 ms at overview, in-disc and sun-centre: noise.
+- Not a record lane: all 16 floats of `FieldComponentRec` are taken, four compute stages write
+  records on the GPU, and the arm and spur renorm is only known when the pass draws.
+- `peak = |amplitude| · renorm · max(colour) · exposure · galaxy weight · sqrt(2π) · sigma`, with
+  the largest sigma bounded from above by `tr(Σ⁴)^(1/8)`: the same from every view, at most
+  `3^(1/8)` too large (0.27 on `cut²`).
+- `FLOOR` is `render.cutFloor`: calibration default 1e-4, workbench slider "Cut floor", header
+  lane `camRight.w`. 0 turns the adaptive cut off.
+- Exposure: the vertex stage reads the header's own exposure and galaxy weight, the two lanes the
+  fragment multiplies by, so the cut follows the live exposure and needs no worst case. A pass
+  drawn at one exposure and scaled afterwards packs `cutFloor / scale` (`FieldHeaderInput`).
+- The truncation sphere stays at `SPLAT_CUT · boundRadius`: the adaptive cut only shrinks the
+  ellipsoid, so the young tier still clips at 3 sigma.
+- A component whose peak is under the floor (`cut² = 0`) draws nothing, at any size. That is
+  Task 3's deferred collapse.
+- The HII texture terms (grain, stars, erosion) are not in the peak: they average 1, so the
+  floor is on the smooth envelope.
+- Not built: the dust map. Its floor is on optical depth, and the carve, noise, detail and
+  consume-time renorm multipliers have no clean per-instance bound. The census puts 17 to 19% of
+  its fragments under a 1e-4 floor.
+- The arm and spur renorm bindings moved to `fieldSplat/renorm.wesl`, read by both stages.
+
+- [x] Perf gate before. Implement. Perf gate after. Commit only if it passes.
 
 ### Task 5 (lever E): cheaper young-star grain — `review: yes`
 
@@ -322,6 +349,10 @@ distance changes shape.
 | before task 2b (on task 1) | 4.44 | 5.14 | 6.15 | 11.57 | 10.41 | 14.88 | 6.49 |
 | after task 2b (on task 1) | 4.44 | 5.14 | 6.17 | 8.28 | 6.93 | 9.56 | 3.57 |
 
+| before task 4 | 3.74  | 3.54    | 5.12  | 4.94    | 4.07  | 5.83       | 2.95           |
+| after task 4 | 2.75   | 2.71    | 3.73  | 4.16    | 3.36  | 4.85       | 2.26           |
+| task 4, floor 1e-3 (not the default) | 1.90 | 2.25 | 2.58 | 3.46 | 2.83 | 4.20 | 1.93 |
+
 After task 1 is the per-pose median of five runs: another GPU client put one drift warning,
 at a different pose, in each; the first totals agree within 0.1 ms except where it struck.
 
@@ -343,6 +374,25 @@ of three runs, before and after interleaved on two servers. Its young column wen
 3.01, 4.59 and 1.42 ms to 0 at in-disc, core, sun-centre and sun-anticentre, where the frame has
 no `hii:young` pass; it stayed at 2.4, 0.9 and 2.7 ms at overview, edge-on and close. The stacked
 figure is task 4's before row.
+
+Task 4 rows are per-pose medians of three runs under the GPU lock, within 0.25 ms of each other
+(0.3 at overview before). Before is tasks 1 to 3 and 2b stacked. With the ISM generator off, the
+canvas at floor 1e-4 matches the before set to 1/255 at all ten poses, on 0.8 to 2.7% of
+channels, along single-step contours of the smooth gradient: no ring or step at any cut edge. At
+1e-3 it differs by up to 9/255 (edge-on) and by over 1% on 10 to 73% of the channels bright
+enough to judge: the far arms' young stars and arm cloud dim. It fails the owner's bar and stays
+a knob.
+
+Light dropped at floor 1e-4 and 1e-3, as a share of each tier's own (census, an upper bound: it
+uses the exact largest sigma):
+
+| tier      | overview, edge-on, close | in-disc     | core        | both Sun poses |
+| --------- | ------------------------ | ----------- | ----------- | -------------- |
+| field     | 0.10% / 0.95%            | 0.11 / 1.06 | 0.91 / 6.86 | 0.20 / 1.91    |
+| its arm cloud | 0.41% / 4.06%        | 0.45 / 4.52 | 3.90 / 26.9 | 0.84 / 8.09    |
+| dig       | 0.28% / 2.85%            | 0.32 / 3.18 | 2.74 / 27.4 | 0.59 / 5.86    |
+| young     | 0.18% / 1.82%            | no pass     | no pass     | no pass        |
+| shells    | 0 / 0                    | 0 / 0       | 0 / 0       | 0 / 0          |
 
 Owner sign-off: task 1, all seven poses, 2026-12-07.
 
@@ -449,6 +499,33 @@ the scratchpad and lands as its own revertable commit; the morning ask collects 
   To do: cherry-pick here once track A has committed Task 3 (its commit carries an old copy of
   this plan: keep this file, add its ticks, "As landed" note and Results rows by hand); the
   cache branch cherry-picks it after its task 4b.
+- Task 5 result (branch `mw-perf-grain` commit `ea45d5d27`, base `83d935c5a` = task 1 +
+  tooling, :5401; shots and gate files in `scratchpad/task5/`). NOT cherry-picked here: it
+  changes the look, so it waits for the owner as a side-branch option.
+  - Cause confirmed: the unmipped, minified grain fetches. A mip chain with a footprint-matched
+    level is the whole saving; the warp fetch is cheap and untouched. Volume is now `r16float`
+    with mips (4.8 MB, was 8.4).
+  - Paired A/B, ms: overview −1.21, edge-on −0.41, close −1.40, in-disc −0.70, core −0.20
+    (neutral within ±0.1), sun-centre −0.99, sun-anticentre −0.97. After Task 2b only the
+    first three poses still draw the tier.
+  - Look: no repeat; the far sub-pixel speckle on the arms is gone (it was aliasing), near
+    grains slightly softer. The old grain averaged 0.85-0.90, the new one 1.0, so the young
+    tier is 11-18% brighter (+1.1% of the frame at overview, +2.0% at close). Feature scale ×2
+    brings a soft mottle back for free.
+  - Variant D (old depth gate + footprint mip, softer grain kept) fails the gate at core by
+    +0.1; not committed, `scratchpad/task5/finalD.py` reproduces it.
+  - Morning: owner's call on the look and on the brightness (keep 1.0 or renormalise to the old
+    mean). If accepted, cherry-pick onto this branch.
+- Direction cache, second report (branch at `0c31d598a`: 4b `193160093`, 4c `0c31d598a`).
+  - 4b: a build is 78 steps (instance spans, not scissor strips: a strip's cost does not fall
+    with its area on this GPU), 86 frames stop to ready (1.43 s at 60 fps); the costliest step
+    adds 0.7-2.8 ms. The hitch is gone.
+  - 4c: Task 2b merged in. Served frame 2.63, 1.43, 3.54, 0.72, 0.74, 0.70, 0.75 ms against
+    direct 4.38, 5.15, 6.14, 8.28, 6.93, 9.55, 3.60 (its base lacks tasks 2 and 3). Outside the
+    disc the young tier is the served frame's cost. Diff passes at nine poses.
+  - Dispatched: its Task 5, the app (settings boolean default off, own app server, forced
+    direct for the recorder, no contract growth). After Task 4 lands here: ask it to merge this
+    branch into its own.
 - Track A queue is now: Task 2 wrap-up, Task 3 (axis-aligned exact bound only), Task 4 (floor a
   knob, default 1e-4), then multi-resolution routing if the census after Task 4 still earns it.
 - A halted task is parked on a `parked/` branch, never discarded: land or park is the owner's

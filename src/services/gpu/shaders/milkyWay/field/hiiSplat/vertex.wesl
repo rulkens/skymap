@@ -9,7 +9,7 @@ import package::milkyWay::field::hiiSplat::io::HiiSplatOut;
 import package::lib::billboard::quadCorner;
 import package::lib::splatSilhouette::splatNdc;
 import package::lib::splatSilhouette::splatAxes;
-import package::lib::splatSilhouette::SPLAT_CUT;
+import package::lib::splatSilhouette::splatCutSq;
 import package::milkyWay::field::io::uniforms;
 import package::milkyWay::field::io::comps;
 import package::milkyWay::field::hiiSplat::shadeCommon::hiiNearFadeActive;
@@ -32,7 +32,7 @@ fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) inst: u3
   let viewY = dot(rel, camUp);
 
   var out: HiiSplatOut;
-  out.inst = inst;
+  out.instCut = vec2<u32>(inst, 0u);
   out.corner = corner;
 
   // A component the eye has flown inside fades to nothing rather than
@@ -52,12 +52,19 @@ fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) inst: u3
   }
 
   let axes = splatAxes(comps[inst].invCovDiagonal, comps[inst].invCovOffDiagonal, boundRadius, camRight, camUp, camFwd);
+  // Everything the fragment multiplies this component's column by, but the
+  // texture terms: they average 1, so the floor is on the smooth envelope.
+  let color = comps[inst].color;
+  let density = abs(comps[inst].amplitude) * max(color.r, max(color.g, color.b))
+    * uniforms.eye.w * uniforms.debugView.w;
+  let cutSq = splatCutSq(axes, boundRadius, density, uniforms.camRight.w);
+  out.instCut.y = bitcast<u32>(cutSq);
   let ndc = splatNdc(
     corner,
     vec3<f32>(viewX, viewY, viewDepth),
     boundRadius,
     axes,
-    SPLAT_CUT,
+    sqrt(cutSq),
     uniforms.frustum,
     uniforms.perf.x,
     2.0 / uniforms.counts2.zw,

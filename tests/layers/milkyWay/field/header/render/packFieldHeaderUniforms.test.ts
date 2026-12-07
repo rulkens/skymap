@@ -81,6 +81,7 @@ const input: FieldHeaderInput = {
   },
   starGrainFeatureScale: 26000,
   quadCapNdc: 30000,
+  cutFloor: 31000,
 };
 
 const packed = packFieldHeaderUniforms(input);
@@ -105,6 +106,8 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
     // Exposure rides the eye's free w lane, not a vec4 of its own.
     expect(observed(13002)).toBe(at('eye') + 12);
     expect(observed(12000)).toBe(at('camRight'));
+    // cutFloor rides camRight's free w lane.
+    expect(observed(31000)).toBe(at('camRight') + 12);
     expect(observed(12003)).toBe(at('camUp'));
     expect(observed(12006)).toBe(at('camFwd'));
     expect(observed(13000)).toBe(at('frustum'));
@@ -179,6 +182,7 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
       youngStars: _omittedYoungStars,
       starGrainFeatureScale: _omittedStarGrainFeatureScale,
       quadCapNdc: _omittedQuadCapNdc,
+      cutFloor: _omittedCutFloor,
       ...noDust
     } = input;
     packFieldHeaderUniforms(noDust, dst);
@@ -216,5 +220,7 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
     // `quadCapNdc` omitted too — 0 is splatSilhouette.wesl's own "cap
     // disabled" guard value, so a stray read degrades to no-op.
     expect(four(at('perf'))).toEqual([0, 0, 0, 0]);
+    // `cutFloor` omitted too: 0 is splatCutSq's own "adaptive cut off".
+    expect(dst[at('camRight') / 4 + 3]).toBe(0);
   });
 });

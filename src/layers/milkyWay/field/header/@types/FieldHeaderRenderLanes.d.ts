@@ -4,4 +4,5 @@ export type FieldHeaderRenderLanes = {
   readonly hiiNearFadeEnd: number;
   readonly starGrainWarpAmp: number;
   readonly hiiQuadCap: number;
+  readonly cutFloor: number;
 };

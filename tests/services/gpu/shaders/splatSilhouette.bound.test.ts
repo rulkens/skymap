@@ -29,6 +29,7 @@ function shaderConstant(name: string): number {
   return Number(match[1]);
 }
 
+const SPLAT_CUT = shaderConstant('SPLAT_CUT');
 const UNBOUNDED = shaderConstant('SPLAT_UNBOUNDED');
 const DISC_FLOOR = shaderConstant('SPLAT_DISC_FLOOR');
 const DEPTH_FLOOR = shaderConstant('SPLAT_DEPTH_FLOOR');
@@ -87,16 +88,18 @@ const UNIT_AXES: SplatAxes = { right: [1, 0, 0], up: [0, 1, 0], forward: [0, 0, 
 /**
  * `splatNdc`'s bound in the shader, before the frustum clamp and the padding.
  * `center` and `axes` are in boundRadius units, so the truncation sphere is
- * the unit axes' own ellipsoid.
+ * the unit axes' own ellipsoid, at `SPLAT_CUT` whatever the ellipsoid's cut.
  */
 function splatBound(center: Vec3, axes: SplatAxes, cut: number): Bound {
-  const cutSq = cut * cut;
   const [cx, cy, cz] = center;
   const lo: Vec2 = [-UNBOUNDED, -UNBOUNDED];
   const hi: Vec2 = [UNBOUNDED, UNBOUNDED];
-  for (const body of [axes, UNIT_AXES]) {
-    const x = tangentInterval(cutSq, cx, cz, body.right, body.forward);
-    const y = tangentInterval(cutSq, cy, cz, body.up, body.forward);
+  for (const [body, bodyCut] of [
+    [axes, cut],
+    [UNIT_AXES, SPLAT_CUT],
+  ] as const) {
+    const x = tangentInterval(bodyCut * bodyCut, cx, cz, body.right, body.forward);
+    const y = tangentInterval(bodyCut * bodyCut, cy, cz, body.up, body.forward);
     lo[0] = Math.max(lo[0], x[0]);
     lo[1] = Math.max(lo[1], y[0]);
     hi[0] = Math.min(hi[0], x[1]);
@@ -151,6 +154,16 @@ function splatAxesOf(axes: [Vec3, Vec3, Vec3]): SplatAxes {
   return { right: column(0), up: column(1), forward: column(2) };
 }
 
+/** `splatCutSq`'s bound in the shader on the largest variance: tr(Σ⁴)^(1/4). */
+function largestVarianceBound(axes: SplatAxes): number {
+  const list = [axes.right, axes.up, axes.forward];
+  const covariance = list.map((a) => list.map((b) => dot(a, b)));
+  const squared = covariance.map((row) =>
+    [0, 1, 2].map((j) => row.reduce((sum, entry, k) => sum + entry * covariance[k]![j]!, 0)),
+  );
+  return Math.sqrt(Math.sqrt(squared.flat().reduce((sum, entry) => sum + entry * entry, 0)));
+}
+
 function contains(bound: Bound, slope: Vec2, slack: number): boolean {
   if (!bound) return false;
   return [0, 1].every((i) => {
@@ -176,7 +189,8 @@ describe('splatSilhouette footprint bound (TS twin)', () => {
       ];
       const { right, up, forward } = splatAxesOf(axes);
       const splatAxes = { right: inRadii(right), up: inRadii(up), forward: inRadii(forward) };
-      const cut = 2 + 3 * random();
+      // The adaptive cut only ever shrinks the ellipsoid's.
+      const cut = SPLAT_CUT * (random() < 0.5 ? 1 : 0.1 + 0.9 * random());
       const direction = randomUnit(random);
       // From inside the ellipsoid out to 1000 sigmas.
       const distance = 10 ** (-1 + 4 * random());
@@ -201,9 +215,9 @@ describe('splatSilhouette footprint bound (TS twin)', () => {
         let offset = [0, 1, 2].map(
           (i) => cut * axes.reduce((sum, axis, j) => sum + axis[i]! * unit[j]!, 0),
         ) as Vec3;
-        if (Math.hypot(...offset) > cut * boundRadius) {
+        if (Math.hypot(...offset) > SPLAT_CUT * boundRadius) {
           // Past the sphere: take the sphere's own surface point, if the ellipsoid holds it.
-          offset = [0, 1, 2].map((i) => cut * boundRadius * unit[i]!) as Vec3;
+          offset = [0, 1, 2].map((i) => SPLAT_CUT * boundRadius * unit[i]!) as Vec3;
           const whitened = axes.map((axis) => dot(axis, offset) / dot(axis, axis));
           if (Math.hypot(...whitened) > cut) continue;
           onSphere++;
@@ -219,6 +233,16 @@ describe('splatSilhouette footprint bound (TS twin)', () => {
     expect(kinds.culled).toBeGreaterThan(100);
     expect(kinds.closed).toBeGreaterThan(100);
     expect(kinds.halfOpen).toBeGreaterThan(100);
+  });
+
+  it('bounds the largest variance from above, by 3^(1/4) at most', () => {
+    const random = seededRandom(7);
+    for (let trial = 0; trial < 500; trial++) {
+      // randomAxes' largest sigma is 1, whatever the orientation.
+      const bound = largestVarianceBound(splatAxesOf(randomAxes(random)));
+      expect(bound).toBeGreaterThanOrEqual(1 - 1e-12);
+      expect(bound).toBeLessThanOrEqual(3 ** 0.25 + 1e-12);
+    }
   });
 
   it('is fullscreen only when both axis projections contain the eye', () => {

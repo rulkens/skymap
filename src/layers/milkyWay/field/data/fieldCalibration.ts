@@ -49,6 +49,10 @@ export const FIELD_CALIBRATION = {
     // 0 = off (io.wesl's perf.x quad cap), until a value is settled against
     // the reference gallery.
     hiiQuadCap: 0,
+    // The level under which a component's column is not drawn, in target
+    // units: under the darkest step an 8-bit display shows (sRGB 1/255 is
+    // 3e-4 linear). 1e-3 saves more and starts to drop visible light.
+    cutFloor: 1e-4,
     // One static value could not serve both regimes; `deriveFieldFrameLanes`
     // blends them by camera distance.
     starGrainFeatureScaleNear: 4,
