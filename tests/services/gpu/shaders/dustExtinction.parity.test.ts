@@ -75,10 +75,13 @@ function filteredCode(
   };
 }
 
+// Bricks per axis; z may run past `dims` in zero padding.
+const gridOf = (dims: Vec3): Vec3 => dims.map((d) => Math.ceil(d / E)) as Vec3;
+
 const brickCode =
   ({ dims, bricks }: DustBricks) =>
   (x: number, y: number, z: number): number => {
-    const grid = dims.map((d) => Math.ceil(d / E)) as Vec3;
+    const grid = gridOf(dims);
     const brick = ((z / E) | 0) * grid[0] * grid[1] + ((y / E) | 0) * grid[0] + ((x / E) | 0);
     return bricks[brick]![(z % E) * E * E + (y % E) * E + (x % E)]!;
   };
@@ -118,8 +121,8 @@ type MarchInput = Parameters<typeof dustMarch>[0];
 
 // The fixture's own skip map, by the archive's rule: a brick of all-zero codes is empty.
 const occupancyOf = (dust: DustBricks): DustOccupancy => ({
-  grid: dust.grid,
-  codes: bakeDustOccupancy((b) => dust.bricks[b]!.every((code) => code === 0), dust.grid),
+  grid: gridOf(dust.dims),
+  codes: bakeDustOccupancy((b) => dust.bricks[b]!.every((code) => code === 0), gridOf(dust.dims)),
 });
 
 // The march from the Sun along `unit`, read through `codeAt` at the stored box's level 0.
@@ -220,7 +223,7 @@ describe('the extinction march from the Sun', () => {
     let plain = 0;
     const skipping = sunMarch(dust, unit, (pos) => (skipped++, regionCode(pos)));
     const marched = sunMarch(dust, unit, (pos) => (plain++, regionCode(pos)), {
-      occupancy: { grid: dust.grid, codes: new Uint8Array(2) },
+      occupancy: { grid: gridOf(dust.dims), codes: new Uint8Array(2) },
     });
     expect(skipping).toEqual(marched);
     if (unit[0] < 0) expect(skipped).toBeLessThan(plain / 4);
