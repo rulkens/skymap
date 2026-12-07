@@ -8,7 +8,8 @@ import package::milkyWay::field::dustMap::io::DustMapOut;
 import package::lib::billboard::quadCorner;
 import package::lib::splatSilhouette::splatNdc;
 import package::lib::splatSilhouette::splatAxes;
-import package::lib::splatSilhouette::SPLAT_CUT;
+import package::milkyWay::field::dustMap::carve::dustCarved;
+import package::milkyWay::field::dustMap::carve::dustCutSq;
 import package::milkyWay::field::io::uniforms;
 import package::milkyWay::field::io::comps;
 
@@ -53,7 +54,8 @@ fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) inst: u3
     vec3<f32>(viewX, viewY, viewDepth),
     boundRadius,
     axes,
-    SPLAT_CUT,
+    // The fragment's own cut, so the quad covers nothing it would discard.
+    sqrt(dustCutSq(dustCarved(inst))),
     frustum,
     uniforms.perf.x,
     2.0 / mapSizePx,
