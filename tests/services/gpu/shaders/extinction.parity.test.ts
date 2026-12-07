@@ -13,8 +13,9 @@ import {
   EXTINCTION_TAU_MAX_SLICE,
 } from '../../../../src/data/rendering/extinctionSlices';
 import {
+  extinctionBracket,
   extinctionPack,
-  extinctionTauAt,
+  extinctionTauIn,
   extinctionTauColumn,
   extinctionTauSlice,
 } from '../../../helpers/extinction/extinctionWgslPort';
@@ -93,11 +94,54 @@ describe('extinction pack and decode', () => {
     const lastEdge = EXTINCTION_SLICE_EDGES_PC[count - 1]!;
     let previous = -Infinity;
     for (let distancePc = 0; distancePc < lastEdge * 2; distancePc = distancePc * 1.01 + 0.01) {
-      const tau = extinctionTauAt(texel, distancePc);
+      const tau = extinctionTauIn(texel, extinctionBracket(distancePc));
       expect(tau).toBeGreaterThanOrEqual(previous);
       previous = tau;
     }
-    expect(extinctionTauAt(texel, 0)).toBe(0);
+    expect(extinctionTauIn(texel, extinctionBracket(0))).toBe(0);
     expect(previous).toBe(extinctionTauColumn(texel));
+  });
+});
+
+// The aggregates resolve the bracket once per blob and decode it per fragment; the reference
+// below finds the bracket by a linear scan, not the log, so an off-by-one slice shows.
+describe('extinction bracket split', () => {
+  const edges = EXTINCTION_SLICE_EDGES_PC;
+  const count = edges.length;
+  const taus = Array.from({ length: count }, (_, slice) => 0.03 * 1.7 ** slice);
+  const texel = extinctionPack(taus, 13, 0);
+
+  function referenceTau(eyeDistPc: number): number {
+    const distancePc = Math.max(eyeDistPc, 0);
+    if (distancePc >= edges[count - 1]!) return extinctionTauColumn(texel);
+    const knots = [0, ...edges];
+    const values = [0, ...taus.map((_, slice) => extinctionTauSlice(texel, slice))];
+    const i = knots.findIndex((knot, k) => distancePc >= knot && distancePc < knots[k + 1]!);
+    const t = (distancePc - knots[i]!) / (knots[i + 1]! - knots[i]!);
+    return values[i]! + (values[i + 1]! - values[i]!) * t;
+  }
+
+  const distances = [
+    -1,
+    0,
+    edges[0]! / 3,
+    ...edges.flatMap((edge, i) => [
+      edge * (1 - 1e-6),
+      edge,
+      edge * (1 + 1e-6),
+      edge * 1.3 ** (i % 3),
+    ]),
+    edges[count - 1]! * 10,
+  ];
+
+  it.each(distances)('reproduces τ at %s pc', (distancePc) => {
+    const tau = extinctionTauIn(texel, extinctionBracket(distancePc));
+    expect(tau).toBeCloseTo(referenceTau(distancePc), 12);
+  });
+
+  it('reads the full column, exactly, past the last edge', () => {
+    expect(extinctionTauIn(texel, extinctionBracket(edges[count - 1]!))).toBe(
+      extinctionTauColumn(texel),
+    );
   });
 });

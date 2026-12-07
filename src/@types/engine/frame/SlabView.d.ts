@@ -37,7 +37,7 @@ export type SlabView = {
   readonly sampledDepth?: SampledDepth;
   /**
    * Present only on a `samples` step. A declared row's colour view, or `null` unless an
-   * earlier step of THIS view wrote it this frame (in any batch); `null` for an undeclared row.
+   * earlier step of THIS view wrote it this frame (in any batch); `undefined` for an undeclared row.
    */
-  readonly sampledColour?: (row: string) => GPUTextureView | null;
+  readonly sampledColour?: (row: string) => GPUTextureView | null | undefined;
 };

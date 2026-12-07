@@ -86,8 +86,15 @@
 // octree-cut LOD fade) scales the raw scalar BEFORE compression (below).
 
 import package::starCatalog::io::VSOut;
+import package::starCatalog::io::StarUniforms;
 import package::lib::starKnee::starKnee;
 import package::lib::starPhotometry::starGlowProfile;
+import package::lib::extinction::ExtinctionBracket;
+import package::lib::extinction::extinctionDimAt;
+
+@group(0) @binding(0) var<uniform> uniforms: StarUniforms;
+@group(3) @binding(0) var extinctionRow: texture_2d<u32>;
+@group(3) @binding(1) var<uniform> extinctionKRgb: vec3<f32>;
 
 // The rim-zeroed Gaussian glow scalar, shared by both entry points: the
 // flux-derived peak 'intensity' spread by the profile and faded by the per-node
@@ -111,7 +118,8 @@ fn fs(in: VSOut) -> @location(0) vec4<f32> {
   let radiusSq = dot(in.uv, in.uv);
   // Discard outside the inscribed unit disc so the dot is round.
   if (radiusSq > 1.0) { discard; }
-  let scalar = glowScalar(radiusSq, in.intensity, in.opacity);
+  // peakCap is a leaf's own peak, or the Fog cap of a capture face's aggregate (no dust there).
+  let scalar = glowScalar(radiusSq, min(in.intensity, in.peakCap), in.opacity);
   // Hue-preserving soft-knee compression on the SCALAR, tint applied AFTER, so
   // the tint's channel ratios (the colour) survive any exposure instead of
   // clipping toward yellow-white in the shared per-channel tonemap. The curve
@@ -130,10 +138,18 @@ fn fs(in: VSOut) -> @location(0) vec4<f32> {
 // it back off a channel) keeps the composite independent of the tint's
 // normalization -- the blue O/B tint is NOT r = 1, so a channel proxy would be
 // wrong.
+//
+// The dust dims each fragment at its own texel, so the lanes a blob covers survive: the vertex
+// resolved the distance bracket once, and the viewport is this low-res target's own size
+// (starAggregatesPass), so position / viewport is the fragment's place on the row. The Fog cap
+// applies after the dust, as it did when the vertex dimmed.
 @fragment
 fn fsLinear(in: VSOut) -> @location(0) vec4<f32> {
   let radiusSq = dot(in.uv, in.uv);
   if (radiusSq > 1.0) { discard; }
-  let scalar = glowScalar(radiusSq, in.intensity, in.opacity);
-  return vec4<f32>(in.color * scalar, scalar);
+  let uv = in.clip.xy / uniforms.cam.viewportPx;
+  let bracket = ExtinctionBracket(in.dustNear, in.dustBlend);
+  let dust = extinctionDimAt(extinctionRow, uv, bracket, extinctionKRgb);
+  let scalar = glowScalar(radiusSq, min(in.intensity * dust.a, in.peakCap), in.opacity);
+  return vec4<f32>(in.color * dust.rgb * scalar, scalar);
 }

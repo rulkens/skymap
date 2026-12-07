@@ -780,13 +780,13 @@ describe('executeFrame', () => {
       expect(colourOf(reader, 0)).toBeNull();
     });
 
-    it('returns null for an undeclared row', () => {
+    it('returns undefined for an undeclared row', () => {
       const reader = makeContentPass({ name: 'reader' });
       const { args } = makeArgs({
         program: [write(writer()), read(reader, COSMO, ['hdr'])],
       });
       executeFrame(args);
-      expect(colourOf(reader, 0)).toBeNull();
+      expect(colourOf(reader, 0)).toBeUndefined();
     });
   });
 

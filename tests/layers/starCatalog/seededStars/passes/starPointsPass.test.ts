@@ -165,7 +165,7 @@ function makeRenderer() {
         pass: GPURenderPassEncoder,
         viewProj: Float32Array,
         viewportPx: Vec2,
-        opts: { sizePx: number; brightness: number },
+        opts: { sizePx: number; brightness: number; extinction: unknown },
       ) => void
     >(),
   };
@@ -174,12 +174,25 @@ function makeRenderer() {
 function makeState(): EngineState {
   return {
     gpu: { bodyPickRenderer: { drawPoints: vi.fn() } },
-    settings: { starCatalogs: STAR_CATALOG_SETTINGS, bodies: { items: makeBodyItems() } },
+    settings: {
+      starCatalogs: STAR_CATALOG_SETTINGS,
+      bodies: { items: makeBodyItems() },
+      extinction: { rv: 3.1, redness: 1 },
+    },
   } as unknown as EngineState;
 }
 
+// The group stands for the (view, R_V) it was resolved for, so a test can name both.
+const EXTINCTION = {
+  bindGroupFor: (view: SlabView, extinction: unknown) => ({ view, extinction }),
+};
+
 function makeRuntime(starPointRenderer: unknown): StarCatalogRuntime {
-  return { starPointRenderer, pickCodes: PICK_CODES } as unknown as StarCatalogRuntime;
+  return {
+    starPointRenderer,
+    pickCodes: PICK_CODES,
+    extinction: EXTINCTION,
+  } as unknown as StarCatalogRuntime;
 }
 
 // `enabled` never reads `view` — an arbitrary NEAR0 view satisfies the 3-arg
@@ -266,7 +279,7 @@ describe('starPointsPass.draw', () => {
     pass.draw!(PASS_STUB, view, makeCtx(camPos), state, ALL_ON);
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
-    const [passArg, vpArg, viewportArg] = renderer.draw.mock.calls[0]!;
+    const [passArg, vpArg, viewportArg, opts] = renderer.draw.mock.calls[0]!;
     expect(passArg).toBe(PASS_STUB);
     // The vp is rebased into the camera-relative frame off the f64 slab vp —
     // NOT the f32-narrowed view.vp, whose translation bits are already gone and
@@ -276,6 +289,7 @@ describe('starPointsPass.draw', () => {
     expect(vpArg).not.toBe(view.vp);
     expect(vpArg).toEqual(narrowMat4(rebaseViewProj(view.slab.vp, camPos)));
     expect(viewportArg).toBe(view.viewportPx);
+    expect(opts.extinction).toEqual({ view, extinction: { rv: 3.1, redness: 1 } });
   });
 
   it('uploads camera-relative anchors (pos − camPos), not the raw star positions', () => {

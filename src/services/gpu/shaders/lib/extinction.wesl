@@ -30,27 +30,72 @@ fn extinctionTauColumn(texel: vec4u) -> f32 {
   return extinctionDecode(texel.w >> 16u, EXTINCTION_TAU_MAX_COLUMN, 65535.0);
 }
 
-// τ is monotone in distance, so linear between edges is sound: 0 at the eye, the full column
-// past the last edge. The edges are geometric, so one log finds the bracket.
-fn extinctionTauAt(texel: vec4u, eyeDistPc: f32) -> f32 {
+// Where a distance falls among the edges: edge 0 is the eye (τ 0), 1..14 the slice edges, 15 the
+// full column, and τ runs linearly from `near` to `near + 1` by `blend`. A star aggregate resolves
+// it once per blob (one log) and decodes it per fragment.
+struct ExtinctionBracket {
+  near: u32,
+  blend: f32,
+};
+
+fn extinctionTauEdge(texel: vec4u, edge: u32) -> f32 {
+  if (edge == 0u) { return 0.0; }
+  if (edge > EXTINCTION_SLICE_COUNT) { return extinctionTauColumn(texel); }
+  return extinctionTauSlice(texel, edge - 1u);
+}
+
+// τ is monotone in distance, so linear between edges is sound; past the last edge the bracket
+// is the column twice. The edges are geometric, so one log finds the bracket.
+fn extinctionBracket(eyeDistPc: f32) -> ExtinctionBracket {
   let last = EXTINCTION_SLICE_COUNT - 1u;
   let firstEdge = EXTINCTION_SLICE_EDGES_PC[0];
   if (eyeDistPc >= EXTINCTION_SLICE_EDGES_PC[last]) {
-    return extinctionTauColumn(texel);
+    return ExtinctionBracket(EXTINCTION_SLICE_COUNT + 1u, 0.0);
   }
   if (eyeDistPc < firstEdge) {
-    return extinctionTauSlice(texel, 0u) * max(eyeDistPc, 0.0) / firstEdge;
+    return ExtinctionBracket(0u, max(eyeDistPc, 0.0) / firstEdge);
   }
   let logStep = log(EXTINCTION_SLICE_EDGES_PC[1] / firstEdge);
   let slice = min(u32(log(eyeDistPc / firstEdge) / logStep), last - 1u);
   let nearEdge = EXTINCTION_SLICE_EDGES_PC[slice];
   let farEdge = EXTINCTION_SLICE_EDGES_PC[slice + 1u];
-  let blend = clamp((eyeDistPc - nearEdge) / (farEdge - nearEdge), 0.0, 1.0);
-  return mix(extinctionTauSlice(texel, slice), extinctionTauSlice(texel, slice + 1u), blend);
+  return ExtinctionBracket(slice + 1u, clamp((eyeDistPc - nearEdge) / (farEdge - nearEdge), 0.0, 1.0));
+}
+
+fn extinctionTauIn(texel: vec4u, bracket: ExtinctionBracket) -> f32 {
+  let nearTau = extinctionTauEdge(texel, bracket.near);
+  return mix(nearTau, extinctionTauEdge(texel, bracket.near + 1u), bracket.blend);
 }
 
 fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f {
   return exp(-tau * kRgb);
+}
+
+// SCALE_UNITS.MPC_TO_PC: star positions are Mpc. Pinned by starExtinction.parity.test.ts.
+const EXTINCTION_PC_PER_MPC: f32 = 1000000.0;
+// Rec. 709 luminance as multiples of 2^-16 summing to exactly 1 in any order, so the τ = 0
+// placeholder leaves a star's flux and tint bit for bit (starExtinction.parity.test.ts).
+const EXTINCTION_LUMA = vec3f(13933.0, 46871.0, 4732.0) / 65536.0;
+
+// What the dust in front of a star leaves of it: `.a` scales its flux, `.rgb` (T over its
+// luminance) its tint. One load at `uv` (0..1, y down) of the row, clamped: the placeholder is
+// 1×1, and an off-screen star's texel is never seen.
+fn extinctionDimAt(row: texture_2d<u32>, uv: vec2f, bracket: ExtinctionBracket, kRgb: vec3f) -> vec4f {
+  let size = textureDimensions(row);
+  let pixel = min(vec2u(max(uv * vec2f(size), vec2f(0.0))), size - 1u);
+  let tau = extinctionTauIn(textureLoad(row, pixel, 0), bracket);
+  let transmittance = extinctionT(tau, kRgb);
+  let luma = dot(transmittance, EXTINCTION_LUMA);
+  return vec4f(transmittance / luma, luma);
+}
+
+fn extinctionClipUv(clip: vec4f) -> vec2f {
+  return clip.xy / clip.w * vec2f(0.5, -0.5) + 0.5;
+}
+
+fn extinctionDim(row: texture_2d<u32>, clip: vec4f, distMpc: f32, kRgb: vec3f) -> vec4f {
+  let bracket = extinctionBracket(distMpc * EXTINCTION_PC_PER_MPC);
+  return extinctionDimAt(row, extinctionClipUv(clip), bracket, kRgb);
 }
 
 // `dither` in [−0.5, 0.5), the march's jitter, turns the 8-bit steps into noise, not bands.

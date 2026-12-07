@@ -17,6 +17,9 @@ import { createStarPointRenderer } from '../../../../../src/layers/starCatalog/s
 import type { PositionedStar } from '../../../../../src/layers/starCatalog/seededStars/@types/PositionedStar';
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 
+const EXTINCTION_BGL = {} as GPUBindGroupLayout;
+const EXTINCTION = {} as GPUBindGroup;
+
 function mockDevice(renderPipelines?: GPURenderPipelineDescriptor[]): GPUDevice {
   return {
     createShaderModule: vi.fn(() => ({
@@ -68,10 +71,16 @@ const SIRIUS: PositionedStar = {
 };
 
 describe('createStarPointRenderer', () => {
-  const DRAW_OPTS = { sizePx: 2.5, brightness: 1, pxPerRad: 935, viewSlot: 0 };
+  const DRAW_OPTS = {
+    sizePx: 2.5,
+    brightness: 1,
+    pxPerRad: 935,
+    viewSlot: 0,
+    extinction: EXTINCTION,
+  };
 
   it('draw is a no-op before setStars, draws 6×N after, and clears on empty upload', () => {
-    const renderer = createStarPointRenderer(mockDevice(), 'rgba16float');
+    const renderer = createStarPointRenderer(mockDevice(), 'rgba16float', EXTINCTION_BGL);
 
     // Late binding: nothing uploaded yet — no draw call recorded.
     const before = mockPass();
@@ -96,7 +105,7 @@ describe('createStarPointRenderer', () => {
 
   it('writes sizePx / brightness / pxPerRad into the uniform tail at floats 20..22, buffer sized 96', () => {
     const device = mockDevice();
-    const renderer = createStarPointRenderer(device, 'rgba16float');
+    const renderer = createStarPointRenderer(device, 'rgba16float', EXTINCTION_BGL);
     const createBuffer = device.createBuffer as unknown as ReturnType<typeof vi.fn>;
     const writeBuffer = device.queue.writeBuffer as unknown as ReturnType<typeof vi.fn>;
 
@@ -114,6 +123,7 @@ describe('createStarPointRenderer', () => {
       brightness: 42,
       pxPerRad: 777,
       viewSlot: 0,
+      extinction: EXTINCTION,
     });
 
     const uniformWrite = writeBuffer.mock.calls.find(
@@ -130,7 +140,7 @@ describe('createStarPointRenderer', () => {
 
   it('reuses the instance buffer across same-length setStars — one createBuffer, one writeBuffer per upload', () => {
     const device = mockDevice();
-    const renderer = createStarPointRenderer(device, 'rgba16float');
+    const renderer = createStarPointRenderer(device, 'rgba16float', EXTINCTION_BGL);
 
     const createBuffer = device.createBuffer as unknown as ReturnType<typeof vi.fn>;
     const writeBuffer = device.queue.writeBuffer as unknown as ReturnType<typeof vi.fn>;
@@ -156,7 +166,7 @@ describe('createStarPointRenderer', () => {
 
   it('viewSlot — two draw() calls with different viewSlot land their camera uniform in different buffers', () => {
     const device = mockDevice();
-    const renderer = createStarPointRenderer(device, 'rgba16float');
+    const renderer = createStarPointRenderer(device, 'rgba16float', EXTINCTION_BGL);
     const writeBuffer = device.queue.writeBuffer as unknown as ReturnType<typeof vi.fn>;
 
     // Two "faces" of a capture sweep, each with its own star set and camera,
@@ -169,12 +179,14 @@ describe('createStarPointRenderer', () => {
       brightness: 1,
       pxPerRad: 222,
       viewSlot: 1,
+      extinction: EXTINCTION,
     });
     renderer.draw(mockPass(), new Float32Array(16), [256, 256], {
       sizePx: 2.5,
       brightness: 1,
       pxPerRad: 222,
       viewSlot: 2,
+      extinction: EXTINCTION,
     });
 
     const uniformSlot1 = writeBuffer.mock.calls.find(
@@ -199,7 +211,7 @@ describe('createStarPointRenderer', () => {
 
   it('bakes the additive depthless profile — targetFormat + one/one blend, no depthStencil', () => {
     const renderPipelines: GPURenderPipelineDescriptor[] = [];
-    createStarPointRenderer(mockDevice(renderPipelines), 'rgba16float');
+    createStarPointRenderer(mockDevice(renderPipelines), 'rgba16float', EXTINCTION_BGL);
     expect(renderPipelines).toHaveLength(1);
     const desc = renderPipelines[0]!;
     const target = Array.from(desc.fragment!.targets!)[0]!;
@@ -215,7 +227,7 @@ describe('createStarPointRenderer', () => {
 
   it('instance layout stays byte-exact with starPoints/vertex.wesl — stride 28, offsets 0/12/24', () => {
     const renderPipelines: GPURenderPipelineDescriptor[] = [];
-    createStarPointRenderer(mockDevice(renderPipelines), 'rgba16float');
+    createStarPointRenderer(mockDevice(renderPipelines), 'rgba16float', EXTINCTION_BGL);
     const buffers = Array.from(renderPipelines[0]!.vertex.buffers!);
     expect(buffers).toHaveLength(1);
     const layout = buffers[0]!;

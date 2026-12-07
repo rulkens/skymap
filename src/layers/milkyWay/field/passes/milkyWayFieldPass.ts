@@ -1,8 +1,9 @@
 /**
  * milkyWayFieldPass — the `milky-way-field` composite: the field's reduced-res
- * targets added into HDR. v1 dust never draws with the field, whose own dust
- * is in-shader, so its slot after `milky-way-upsample` is placement only. One
- * hand-written pass rather than an
+ * targets added into HDR, each dimmed by the dust's full column as v1's glow is
+ * (spec R14), on top of the field's own in-shader dust: the owner accepts the
+ * double count. v1 dust never draws with the field, so its slot after
+ * `milky-way-upsample` is placement only. One hand-written pass rather than an
  * upsample row per target, because the planner's `plan.composites` varies by
  * frame. Shares the compute's gate, toggle included; no pick.
  */
@@ -23,12 +24,13 @@ export function milkyWayFieldPass(
     fade: 'milkyWayDisk',
     enabled: (state, ctx, _view, fade) =>
       milkyWayFieldAlpha(runtime, planner, state, ctx, fade) !== null,
-    draw(pass, _view, ctx) {
+    draw(pass, view, ctx, state) {
       // Non-null: `enabled` declines a null value.
       const { plan } = ctx.snapshot.plans.get(planner, ctx)!;
+      const extinction = runtime.extinction.bindGroupFor(view, state.settings.extinction);
       encodeFieldComposites(
         pass,
-        runtime.additiveUpsample,
+        { draw: (encoder, source) => runtime.extinctedUpsample.draw(encoder, source, extinction) },
         plan,
         fieldRenderTargetsOf(ctx.snapshot.renderTargets),
       );

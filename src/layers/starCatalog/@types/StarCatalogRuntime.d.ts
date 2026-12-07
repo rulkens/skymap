@@ -18,6 +18,7 @@ import type { OctreeChunkStream } from '../../../@types/octree/OctreeChunkStream
 import type { OctreePoolHost } from '../../../@types/octree/OctreePoolHost';
 import type { StarColumns } from '../survey/@types/StarColumns';
 import type { CatalogPickCodes } from '../../../@types/engine/selection/CatalogPickCodes';
+import type { ExtinctionBinding } from '../../../@types/rendering/ExtinctionBinding';
 
 export type StarCatalogRuntime = {
   /** One slot per survey source. */
@@ -32,6 +33,8 @@ export type StarCatalogRuntime = {
   readonly starRenderer: StarRenderer; // spheres (starSpheresPass, fieldStarSpherePass)
   readonly starPointRenderer: StarPointRenderer; // starPointsPass
   readonly aggregateUpsample: StarAggregateUpsample;
+  /** The dust's extinction row for the survey and seeded star pipelines. */
+  readonly extinction: ExtinctionBinding;
   /** Read by `resizeStarPools` (via `frame.ts`) to re-install pools; the slots hold the same object. */
   readonly poolHost: OctreePoolHost<StarColumns>;
   readonly publish: (patch: Partial<StarCatalogFacts>) => void;

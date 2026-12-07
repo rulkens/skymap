@@ -32,6 +32,7 @@ use crate::format::{
     abs_mag_bin, abs_mag_to_lut_index, bp_rp_bin, bp_rp_to_color_idx, lut_index_to_abs_mag,
     pack_star_record, Grid, STAR_ABSMAG_LEVELS, STAR_COLORIDX_LEVELS,
 };
+use crate::dust::{EXTINCTION_BUILD_RV, GAIA_BP_RP_PER_AV, GAIA_G_PER_AV, HIPPARCOS_HP_PER_AV};
 use crate::morton::morton_encode3;
 use crate::parse::{GaiaMainRow, GcnsRow, Hip2Row};
 use crate::taper::keep_star;
@@ -87,8 +88,7 @@ pub const DEFAULT_MORTON_BITS: u32 = 10;
 // It is `include!`d rather than declared as its own `mod famous_ids;` so the
 // const lands directly in THIS module's namespace, exactly where the
 // hand-maintained array used to live: the consumer below reads
-// `FAMOUS_STAR_GAIA_IDS` with no `use`, and there is no runtime JSON parse
-// (Cargo carries no serde/json dependency by design — hence committed codegen).
+// `FAMOUS_STAR_GAIA_IDS` with no `use`, and there is no runtime parse of the seed.
 include!("famous_ids.generated.rs");
 
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
@@ -239,12 +239,18 @@ fn positional_gap_subtraction(
 /// with the TS counter semantics: per Gaia row, the hipMatched subtraction is
 /// tested before the famous one; a bright Hipparcos row is famous only via
 /// its cross-matched Gaia id.
+///
+/// `tau_v` is the Sun-side dust column (A_V, mag) to an equatorial position in pc. Every Gaia,
+/// GCNS and Hipparcos star sheds it before its absolute magnitude, as `buildStars.ts` does, so
+/// the runtime extinction is the only dimming it sees. `app_mag` stays observed: it ranks the
+/// tier cut and matches constellation vertices against catalog magnitudes.
 pub fn build_population(
     gaia: &[GaiaMainRow],
     gcns: &[GcnsRow],
     hip_rows: &[Hip2Row],
     hip_skipped: u64,
     hip_to_source_id: &FxHashMap<u32, u64>,
+    tau_v: &(impl Fn([f64; 3]) -> f64 + Sync),
 ) -> Population {
     let famous: FxHashSet<u64> = FAMOUS_STAR_GAIA_IDS.iter().copied().collect();
     let famous_hip: FxHashSet<u32> = FAMOUS_STAR_HIP_IDS.iter().copied().collect();
@@ -348,10 +354,12 @@ pub fn build_population(
                     gap_sub += 1;
                     continue;
                 }
+                let position = ra_dec_dist_to_cartesian(row.ra_deg, row.dec_deg, dist_pc);
+                let tau = tau_v(position);
                 out.push(Star {
-                    position: ra_dec_dist_to_cartesian(row.ra_deg, row.dec_deg, dist_pc),
-                    abs_mag: absolute_magnitude(row.g_mag, dist_pc),
-                    bp_rp: row.bp_rp,
+                    position,
+                    abs_mag: absolute_magnitude(row.g_mag - tau * GAIA_G_PER_AV, dist_pc),
+                    bp_rp: row.bp_rp - tau * GAIA_BP_RP_PER_AV,
                     app_mag: row.g_mag,
                     is_supplement: false,
                 });
@@ -410,10 +418,12 @@ pub fn build_population(
             drops.positional_gap_subtracted += 1;
             continue;
         }
+        let position = ra_dec_dist_to_cartesian(row.ra_deg, row.dec_deg, row.dist_pc);
+        let tau = tau_v(position);
         stars.push(Star {
-            position: ra_dec_dist_to_cartesian(row.ra_deg, row.dec_deg, row.dist_pc),
-            abs_mag: absolute_magnitude(row.g_mag, row.dist_pc),
-            bp_rp: row.bp_rp,
+            position,
+            abs_mag: absolute_magnitude(row.g_mag - tau * GAIA_G_PER_AV, row.dist_pc),
+            bp_rp: row.bp_rp - tau * GAIA_BP_RP_PER_AV,
             app_mag: row.g_mag,
             is_supplement: true,
         });
@@ -434,10 +444,12 @@ pub fn build_population(
             drops.famous_subtracted += 1;
             continue;
         }
+        let position = ra_dec_dist_to_cartesian(row.ra_deg, row.dec_deg, row.dist_pc);
+        let tau = tau_v(position);
         stars.push(Star {
-            position: ra_dec_dist_to_cartesian(row.ra_deg, row.dec_deg, row.dist_pc),
-            abs_mag: absolute_magnitude(row.hp_mag, row.dist_pc),
-            bp_rp: bv_to_bp_rp(row.bv),
+            position,
+            abs_mag: absolute_magnitude(row.hp_mag - tau * HIPPARCOS_HP_PER_AV, row.dist_pc),
+            bp_rp: bv_to_bp_rp(row.bv - tau / EXTINCTION_BUILD_RV),
             app_mag: row.hp_mag,
             is_supplement: false,
         });
@@ -682,6 +694,28 @@ mod tests {
         pairs.iter().copied().collect()
     }
 
+    #[test]
+    fn every_loop_sheds_the_dust_column_by_its_band_coefficients() {
+        let gaia = vec![gaia_row(1001, 10.0, 20.0, 50.0, 9.0)];
+        let gcns = vec![gcns_row(2002, 30.0, 40.0, 50.0, 12.0)];
+        let hip = vec![hip_row(900_001, 50.0, 60.0, 50.0, 3.0)];
+        let clear = build_population(&gaia, &gcns, &hip, 0, &FxHashMap::default(), &|_| 0.0);
+        let dusty = build_population(&gaia, &gcns, &hip, 0, &FxHashMap::default(), &|_| 2.0);
+
+        let shed = |i: usize| {
+            let (c, d) = (&clear.stars[i], &dusty.stars[i]);
+            (c.abs_mag - d.abs_mag, c.bp_rp - d.bp_rp)
+        };
+        for i in 0..2 {
+            let (mag, colour) = shed(i);
+            assert!((mag - 2.0 * GAIA_G_PER_AV).abs() < 1e-12);
+            assert!((colour - 2.0 * GAIA_BP_RP_PER_AV).abs() < 1e-12);
+        }
+        assert!((shed(2).0 - 2.0 * HIPPARCOS_HP_PER_AV).abs() < 1e-12);
+        assert_eq!(dusty.stars[2].bp_rp, bv_to_bp_rp(0.5 - 2.0 / EXTINCTION_BUILD_RV));
+        assert_eq!(dusty.stars[0].app_mag, 9.0);
+    }
+
     // ── Task 3: the ids sidecar ───────────────────────────────────────────
 
     #[test]
@@ -695,7 +729,7 @@ mod tests {
         let hip = vec![hip_row(900_001, 50.0, 60.0, 50.0, 3.0)];
         let xm = xmatch(&[(900_001, 3003)]);
 
-        let pop = build_population(&gaia, &gcns, &hip, 0, &xm);
+        let pop = build_population(&gaia, &gcns, &hip, 0, &xm, &|_| 0.0);
 
         assert_eq!(pop.stars.len(), 3);
         assert_eq!(pop.ids.len(), pop.stars.len());
@@ -715,7 +749,7 @@ mod tests {
             gaia_row(1001, 0.0, 0.0, 50.0, 9.0),
             gaia_row(1002, 0.0, 0.0, MAX_STAR_DISTANCE_PC + 1000.0, 9.0),
         ];
-        let pop = build_population(&gaia, &[], &[], 0, &FxHashMap::default());
+        let pop = build_population(&gaia, &[], &[], 0, &FxHashMap::default(), &|_| 0.0);
 
         assert_eq!(pop.stars.len(), 1);
         assert_eq!(pop.ids.len(), 1);
@@ -749,7 +783,7 @@ mod tests {
         // Gaia saturates on it — so no crossmatch entry exists. Only the direct
         // row.hip ∈ famous_hip check can subtract it from the bright patch.
         let hip = vec![hip_row(32349, 101.3, -16.7, 2.64, -1.46)];
-        let pop = build_population(&[], &[], &hip, 0, &FxHashMap::default());
+        let pop = build_population(&[], &[], &hip, 0, &FxHashMap::default(), &|_| 0.0);
 
         assert!(pop.stars.is_empty());
         assert_eq!(pop.drops.famous_subtracted, 1);
@@ -813,7 +847,7 @@ mod tests {
         // can dedupe the pair.
         let hip = vec![hip_row(500_001, 100.0, 0.0, 100.0, 3.0)];
         let gaia = vec![gaia_row(88_888, 100.0 + arcsec(8.0), 0.0, 100.0, 3.1)];
-        let pop = build_population(&gaia, &[], &hip, 0, &FxHashMap::default());
+        let pop = build_population(&gaia, &[], &hip, 0, &FxHashMap::default(), &|_| 0.0);
 
         // The Gaia twin is gone; the star appears exactly once, as the
         // Hipparcos version, counted against the gap counter (not famous).
@@ -844,7 +878,7 @@ mod tests {
             r_med_photogeo: Some(20.0),
         }];
         let (hip_rows, hip_to_source_id) = no_hip();
-        let pop = build_population(&gaia, &[], &hip_rows, 0, &hip_to_source_id);
+        let pop = build_population(&gaia, &[], &hip_rows, 0, &hip_to_source_id, &|_| 0.0);
 
         assert_eq!(pop.stars.len(), 0);
         assert_eq!(pop.drops.no_photometry, 1);
@@ -864,7 +898,7 @@ mod tests {
             bp_rp: 1.0,
         }];
         let (hip_rows, hip_to_source_id) = no_hip();
-        let pop = build_population(&[], &gcns, &hip_rows, 0, &hip_to_source_id);
+        let pop = build_population(&[], &gcns, &hip_rows, 0, &hip_to_source_id, &|_| 0.0);
 
         assert_eq!(pop.stars.len(), 0);
         assert_eq!(pop.drops.no_photometry, 1);

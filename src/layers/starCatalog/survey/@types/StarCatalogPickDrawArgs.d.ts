@@ -15,4 +15,6 @@ export type StarCatalogPickDrawArgs = {
   readonly pxPerRad: number;
   readonly sizePx: number;
   readonly focus: StarFocusSphere;
+  /** `@group(3)`: the placeholder, since the pick view samples no row. */
+  readonly extinction: GPUBindGroup;
 };

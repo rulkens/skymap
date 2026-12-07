@@ -54,4 +54,10 @@ struct VSOut {
   @location(3) intensity: f32,
   // Pool-absolute record index; the pick fragment packs it, the renderer maps it to an ordinal.
   @location(4) @interpolate(flat) recordIdx: u32,
+  // The dust bracket at the record's distance (lib/extinction.wesl's ExtinctionBracket), which
+  // fsLinear decodes per fragment; a leaf dims in the vertex stage and leaves it unread.
+  @location(5) @interpolate(flat) dustNear: u32,
+  @location(6) @interpolate(flat) dustBlend: f32,
+  // The ceiling on the dimmed peak: the aggregates' Fog cap, a leaf's own peak (no cap).
+  @location(7) @interpolate(flat) peakCap: f32,
 };

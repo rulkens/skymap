@@ -32,7 +32,15 @@ export function starAggregatesPass(runtime: StarCatalogRuntime): ContentPass<'st
           ? ctx.canvasSize
           : ctx.snapshot.renderTargets.sizeOf('star-aggregates');
 
-      drawStarCut(runtime.renderer, pass, { ...view, viewportPx: [vw, vh] }, ctx, 'aggregate');
+      const extinction = runtime.extinction.bindGroupFor(view, state.settings.extinction);
+      drawStarCut(
+        runtime.renderer,
+        pass,
+        { ...view, viewportPx: [vw, vh] },
+        ctx,
+        'aggregate',
+        extinction,
+      );
     },
   };
 }

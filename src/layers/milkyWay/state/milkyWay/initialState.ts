@@ -10,7 +10,7 @@ import type { MilkyWaySettings } from '../../@types/MilkyWaySettings';
 export const initialState: MilkyWaySettings = {
   enabled: true,
   labelEnabled: true,
-  renderer: 'v1',
+  renderer: 'v2',
   cloud: { ...MILKY_WAY_CLOUD_TUNING_DEFAULTS },
   field: MILKY_WAY_FIELD_TUNING_DEFAULTS,
 };

@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 
 import {
   buildStarCatalog,
@@ -13,6 +13,18 @@ import {
 import { parseHipparcos2 } from '../../../tools/parsers/hipparcos2';
 import { decodeOctreeIndex } from '../../../src/data/octree/decodeOctreeIndex';
 import { writeOctreeCatalog } from '../../../tools/octree/writeOctreeCatalog';
+import { readDustBricks } from '../../../tools/volumes/dust/readDustBricks';
+import { eqCartToRaDecDist } from '../../../tools/utils/math/eqCartToRaDecDist';
+import { galToEq } from '../../../tools/utils/math/galToEq';
+import {
+  DUST_FIXTURE_ID,
+  writeDustBrickFixture,
+} from '../../helpers/volumes/writeDustBrickFixture';
+
+const dustDir = mkdtempSync(join(tmpdir(), 'stars-dust-'));
+writeDustBrickFixture(dustDir);
+const dust = readDustBricks(dustDir, DUST_FIXTURE_ID);
+afterAll(() => rmSync(dustDir, { recursive: true }));
 
 /**
  * These tests drive the *pure* composition (`buildStarCatalog`) on a tiny
@@ -148,6 +160,7 @@ describe('buildStarCatalog', () => {
       hipNonPositivePlx: hip.skipped,
       hipToSourceId,
       famousGaiaIds,
+      dust,
     });
 
     // The written index decodes and counts the post-dedup population: g1 (kept),
@@ -173,7 +186,7 @@ describe('buildStarCatalog', () => {
 
     // The fixture's photometry sits inside the frozen LUT windows, so nothing
     // saturates — a nonzero count here would mean a clamp-detection sign error.
-    expect(result.clamps).toEqual({ absMag: 0, colorIdx: 0 });
+    expect(result.clamps).toEqual({ absMag: 0, colorIdx: 0, colorIdxFromDust: 0 });
   });
 
   it('derives the famous-dedup set from the seed — a non-null gaiaDr3 is subtracted, a null contributes nothing', () => {
@@ -187,6 +200,37 @@ describe('buildStarCatalog', () => {
     expect(set.size).toBe(1);
   });
 
+  it('dereddens Gaia and Hipparcos rows: those behind the fixture cloud cross the colour floor, those in front do not', () => {
+    // Galactic x > 10 pc is cloud (τ_V ≈ 1.4 at 60 pc): BP−RP −0.5 dereddens to ≈ −1.26, and
+    // B−V −0.3 (BP−RP ≈ −0.50) to ≈ −0.75 (BP−RP ≈ −1.9).
+    const sky = (xGalPc: number) => {
+      const { raHours, decDeg } = eqCartToRaDecDist(galToEq([xGalPc, 0, 0]));
+      return { raDeg: raHours * 15, decDeg };
+    };
+    const row = (sourceId: bigint, xGalPc: number): GaiaMainRow => {
+      const { raDeg, decDeg } = sky(xGalPc);
+      return {
+        sourceId,
+        raDeg,
+        decDeg,
+        gMag: 8,
+        bpRp: -0.5,
+        rMedGeo: null,
+        rMedPhotogeo: Math.abs(xGalPc),
+      };
+    };
+    const result = buildStarCatalog({
+      gaia: [row(1n, 60), row(2n, 5)],
+      gcns: [],
+      hipparcos: [60, 5].map((x, i) => ({ hip: i, ...sky(x), distPc: x, hpMag: 2, bv: -0.3 })),
+      hipNonPositivePlx: 0,
+      hipToSourceId: new Map(),
+      famousGaiaIds: new Set(),
+      dust,
+    });
+    expect(result.clamps).toEqual({ absMag: 0, colorIdx: 2, colorIdxFromDust: 2 });
+  });
+
   it('reports the drop counters', () => {
     const { gaia, gcns, hip, hipToSourceId, famousGaiaIds } = buildFixture();
 
@@ -197,6 +241,7 @@ describe('buildStarCatalog', () => {
       hipNonPositivePlx: hip.skipped,
       hipToSourceId,
       famousGaiaIds,
+      dust,
     });
 
     expect(result.drops).toEqual({

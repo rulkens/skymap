@@ -23,4 +23,6 @@ export type StarCatalogCutDrawArgs = {
   readonly aggregateIntensityCap: number;
   readonly focus: StarFocusSphere;
   readonly viewSlot: number;
+  /** `@group(3)`, the Layer's `ExtinctionBinding.bindGroupFor` this view. */
+  readonly extinction: GPUBindGroup;
 };

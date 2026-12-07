@@ -42,7 +42,9 @@ which runs `cargo run --manifest-path tools/stars-rs/Cargo.toml --release --
 --out public/data`. `--out` names the data root, same as the TS builder's
 `--out-dir` — the binary resolves its raw inputs from `data/raw/gaia`
 (anchored to the crate location, so cwd does not matter) and writes the three
-`.bin` files under `public/data/star-catalog/v1/`. Both directories can be overridden:
+`.bin` files under `public/data/star-catalog/v1/`. It reads the `edenhofer-dust` L0 bricks
+from the same `--out` directory, so run it after `npm run build-dust-bricks`. Both directories
+can be overridden:
 
 ```bash
 cargo run --release -- [--data <gaia dir>] [--out <dir>] [--pages <n>] [--compare <ref bin dir>]
@@ -56,7 +58,7 @@ cargo run --release -- [--data <gaia dir>] [--out <dir>] [--pages <n>] [--compar
 ## Parity with the TS builder
 
 The two builders share one encode/quantize/tier pipeline. The port mirrors these
-five behaviours from `tools/stars/buildStars.ts` exactly (each has a
+six behaviours from `tools/stars/buildStars.ts` exactly (each has a
 corresponding constant/test in this crate):
 
 1. **Mean-flux aggregate encode.** Octree aggregate nodes carry their subtree's
@@ -81,12 +83,29 @@ corresponding constant/test in this crate):
    stateful PRNG — so the decision is order- and language-free. Known answer:
    `splitmix64(0) = 0xE220A8397B1DCDAF`, matching
    `tools/utils/random/splitmix64.ts`. (`taper.rs`)
+6. **Build-time dereddening.** Every Gaia, GCNS and bright Hipparcos star sheds the
+   Edenhofer dust column from the Sun before its absolute magnitude: G and BP−RP
+   by the Babusiaux et al. 2018 coefficients, Hp by k_Hp and B−V by 1/R_V. The
+   column is `dustColumnTau.ts` step for step (1 pc midpoint rule, trilinear over
+   the r8 L0 codes, decoded after filtering against the native peak).
+   `app_mag` stays observed, so the tier cut and the constellation matcher still
+   rank by catalog magnitude. The coefficients live once in `dust.rs`; its test
+   pins them and the column to the TS values through the checked-in fixture
+   `tests/fixtures/dust-column/` (five points, τ agrees to ~1e-15). The TS test
+   `tests/tools/volumes/dust/dustColumnTau.rustFixture.test.ts` writes that
+   fixture, so a TS change fails there until you run `vitest -u`, then fails here
+   until the Rust follows. On the real bricks the two columns agreed to 7.5e-15
+   over 3,000 random points out to 3 kpc. (`dust.rs`, `population.rs`)
 
-Across those five behaviours the two builders agree to the bit, modulo two
+Across those six behaviours the two builders agree to the bit, modulo two
 documented, accepted sources of rare divergence at the quantization-bin boundary:
 `libm` sin/cos vs V8's fdlibm port may differ by ulps, and zlib-ng's deflate may
 pick a truncation `k` a hair off Node's zlib. Neither has ever moved the output;
 the equivalence report (`--compare`) tolerates them by design.
+
+`--compare` needs TS-built v1 bins, and the TS builder now bakes only the v2 octree,
+so no TS-vs-Rust output diff can run today; the shipped v1 bins are this crate's own.
+Until the v2 port lands, parity rests on the shared constants and their tests.
 
 ### Canonical-builder-only dedup
 
@@ -97,7 +116,7 @@ drift. `cargo run -- --compare <ref bin dir>` surfaces their subtractions as
 unpaired records in the equivalence report; that is the expected shape of the
 delta, not a parity failure to chase back into byte-agreement. Do **not** port
 them into `tools/stars/`; the TS builder stays the leaner executable spec for the
-five shared behaviours above.
+six shared behaviours above.
 
 1. **Famous subtraction over Gaia ∪ HIP.** The famous-star seed carries two dedup
    keys — a Gaia `source_id` and a Hipparcos `HIP` — because the brightest famous
@@ -124,5 +143,6 @@ cargo test
 
 The unit tests cover the record packing/gzip layer, Morton round-trips, the
 octree leaf-merge and flux-aggregate reconstruction, the GCNS distance-unit
-boundary, and the splitmix64 taper known-answer — the behaviours where a silent
+boundary, the splitmix64 taper known-answer, and the dust column and coefficients
+against the TS fixture — the behaviours where a silent
 drift would break parity with the reference builder.
