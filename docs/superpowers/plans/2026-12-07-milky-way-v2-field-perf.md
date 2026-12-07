@@ -710,6 +710,11 @@ the scratchpad and lands as its own revertable commit; the morning ask collects 
     cherry-pick, owner's sign-off needed, a one-load A/B not yet made.
   - Dash ask `LNDT` open (10:10): dust check, what 2 ms counts, young tier outside the disc,
     softer dust, Task 8, cache feel, wrap up or go on.
+- Owner's rulings, 11:30: (1) open a PR now with what is on this branch, the 1e-3 floor
+  included; (2) the direction cache stays parked on its own branch
+  (`parked/mw-perf-direction-cache` = `mw-perf-cache-on-main` at `4f827679c`): it may be used at
+  a later stage, but needs more care to be integrated properly with the main app. No cache work
+  rides this PR.
 - Track A queue is now: Task 2 wrap-up, Task 3 (axis-aligned exact bound only), Task 4 (floor a
   knob, default 1e-4), then multi-resolution routing if the census after Task 4 still earns it.
 - A halted task is parked on a `parked/` branch, never discarded: land or park is the owner's
