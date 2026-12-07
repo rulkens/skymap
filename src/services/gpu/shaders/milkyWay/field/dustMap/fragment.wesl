@@ -2,11 +2,11 @@
 // screen-space column map: additively accumulating FOUR depth-sliced
 // optical-depth channels (tau_0..tau_3, see io.wesl's dustSlices doc) per
 // pixel, at fieldTex's own divisor-matched resolution (createGalaxyEngine.ts's
-// dustMapTex declaration — NOT full canvas res). fieldSplat/fragment.wesl
-// reads this map with one textureLoad per primary emission fragment; the
-// JWST view mode (dustPresent/fragment.wesl) reads it too, summing the four
-// channels to present the total column through a palette instead of using
-// it to attenuate emission.
+// dustMapTex declaration — NOT full canvas res). dustTransmit/fragment.wesl
+// turns this map into the per-slice attenuations the emission fragments
+// sample; the JWST view mode (dustPresent/fragment.wesl) reads it too,
+// summing the four channels to present the total column through a palette
+// instead of using it to attenuate emission.
 
 import package::milkyWay::field::dustMap::io::DustMapOut;
 import package::lib::splatSilhouette::SPLAT_CUT;

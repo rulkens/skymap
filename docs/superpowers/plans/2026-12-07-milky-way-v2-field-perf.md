@@ -130,7 +130,13 @@ Today every emission fragment recomputes the four slice attenuations from the du
 
 Known visible difference: attenuation is now filtered after the `exp` instead of before.
 
-- [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
+As landed: the three attachments are the layers of one array target
+(`GalaxyFieldRenderTargets.dustTransmit`, app row `mw-field-dustTransmit` on the dust map's
+divisor), outside `FieldTargetId`, and the pass rides the `dustMap` encode; a new id would have
+needed a divisor, a slider and a timing slot. The `dustApplies` gate is gone; extras keep a
+one-evaluation path behind the primary gate.
+
+- [x] Perf gate before. Implement. Perf gate after. Commit only if it passes.
 
 ### Task 2 (lever B): erfc-free fast path, per-instance work in the vertex stage — `review: yes`
 
@@ -185,17 +191,57 @@ used by both the quad and the fragment cut.
 
 - [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
 
+### Task 5 (lever E): cheaper young-star grain — `review: yes`
+
+`starGrainTerm` (`hiiSplat/starGrain.wesl`) costs up to one warp fetch, three 3D fetches and three
+`pow` per young fragment. The three octaves sit at 1×, 4× and 16× the tile frequency, so they
+cannot share one 128³ texel grid: "one fetch" is not reachable without a 2048³ volume. What is
+reachable is below. Added by the owner 2026-12-07.
+
+**Files:** `src/services/gpu/shaders/milkyWay/field/hiiSplat/starGrain.wesl`,
+`starGrainBake.wesl`, `src/layers/milkyWay/field/render/bakeVolumeTexture.ts` and its caller in
+`createGalaxyFieldRenderer.ts`, `tools/galaxy-renderer/perf/measureFieldPerf.ts`
+
+**Contract:**
+
+- Step 1, price it: the driver gains a `grain off` knock-out (grain term forced to 1). If the
+  grain costs under 0.3 ms at every pose, stop here and report; the task ends with the knock-out
+  committed.
+- Step 2, if it earns it:
+  - the contrast `pow` and the gain move into the bake (re-baked when the contrast knob moves),
+    so a tap is a fetch and nothing else;
+  - the volume gets a mip chain, and each octave reads the mip matching its pixel footprint in
+    place of the hand-rolled band-limit weight, so a sub-pixel octave resolves to the mean
+    instead of fading by a computed weight;
+  - an octave whose footprint is past the coarsest mip still skips its fetch.
+
+**Hard constraint (owner, 2026-12-07): no visible texture repeat.** Everything that breaks the
+tile repeat today stays exactly as it is: the domain-warp fetch, its golden-ratio period
+(`STAR_GRAIN_WARP_SCALE`), the live warp amplitude, and the half-tile offsets between octaves. No
+step may trade any of them for speed. The task's shots include a long young-star chain seen
+close, where a repeat would show, next to the same view with the warp amplitude at 0 as proof
+that the view would reveal one.
+
+Known visible difference: mip filtering replaces the linear weight ramp, so the grain's fade with
+distance changes shape.
+
+- [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
+
 ## Results
 
 | after task | overview | edge-on | close | in-disc | core | sun-centre | sun-anticentre |
 | ---------- | -------- | ------- | ----- | ------- | ---- | ---------- | -------------- |
 | baseline   | 4.90     | 5.69    | 6.77  | 13.97   | 11.57 | 18.18      | 7.68           |
+| before task 1 | 4.87  | 5.70    | 6.77  | 14.13   | 11.55 | 17.95      | 7.59           |
+| after task 1 | 4.47   | 5.13    | 6.19  | 11.58   | 10.41 | 14.91      | 6.64           |
+
+After task 1 is the per-pose median of five runs: another GPU client put one drift warning,
+at a different pose, in each; the first totals agree within 0.1 ms except where it struck.
 
 ## Definition of Done
 
 - `npm run galaxy-renderer:perf` exists and its pose links open the poses in the workbench.
 - The Results table has a measured row per landed task.
 - The owner has signed off the before/after pair of every pose for every landed task.
-- Out of scope, for the second wave: multi-resolution splat routing (lever D), the young grain as
-  one mipped fetch (lever E), a far-field environment cache, merged composites, making v2 the
+- Out of scope, for the second wave: multi-resolution splat routing (lever D), a far-field environment cache, merged composites, making v2 the
   default.

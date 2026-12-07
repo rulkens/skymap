@@ -332,15 +332,20 @@
 // thinner than the mismatch into beads, or misregisters the whole map toward
 // one corner.
 //
-// dustAttenuation.wesl's componentEmission runs at each pass's own (coarser)
-// resolution instead, so a 1:1 texel load would be wrong here — it reads
-// this map through 'dustMapSmp' (binding 6), a normalized-UV, linearly
-// filtered sample built from counts2.zw (fieldSizePx) above. Bilinear is
-// not a correct box downsample of a finer source, so fine dust structure
-// can shimmer under camera motion; a mip chain sampled at the resolution
-// ratio's LOD would fix that and is a deliberate, not-yet-done follow-up.
-// Only bound by the emission splat pipeline (dustAttenuation.wesl imports
-// it, along with dustMapSmp); the splat pass that WRITES it never reads it.
+// The emission pipelines never bind this map: dustTransmit/fragment.wesl
+// turns it into per-slice attenuations once per pixel (DUST TRANSMIT below),
+// and dustPresent reads it raw.
+//
+// DUST TRANSMIT (bindings 17 + 6) — dustTransmitTex, a three-layer array at
+// the dust map's own size holding the four slices' RGB attenuations
+// (dustTransmit/io.wesl has the lane table). dustAttenuation.wesl's
+// componentEmission runs at each pass's own (coarser) resolution, so a 1:1
+// texel load would be wrong — it samples through 'dustTransmitSmp', a
+// normalized-UV, linearly filtered sample built from counts2.zw
+// (fieldSizePx) above. Bilinear is not a correct box downsample of a finer
+// source, so fine dust structure can shimmer under camera motion; a mip
+// chain sampled at the resolution ratio's LOD would fix that and is a
+// deliberate, not-yet-done follow-up.
 //
 // Bindings 3/7/8 belong to dustDetail.wesl (grid uniform, ismCartesianSmp,
 // ismCartesianTex) — declared THERE, not here, so io.wesl does not force
@@ -391,13 +396,12 @@ struct FieldUniforms {
 // unaffected by this file growing.
 @group(0) @binding(4) var dustNoiseTex: texture_3d<f32>;
 @group(0) @binding(5) var dustNoiseSmp: sampler;
-// Binding 6: dustMapTex's own sampler — ONLY dustAttenuation.wesl imports it (see the
-// DUST MAP entry above for why its fs needs a filtered UV sample where
-// dustMap.wesl is write-only and dustPresent.wesl's still-1:1 read of its
-// own divisor-matched target does not). rgba16float is filterable
-// in WebGPU core, so a plain 'filtering' sampler suffices — no comparison,
-// no manual mip selection.
-@group(0) @binding(6) var dustMapSmp: sampler;
+// Bindings 6/17: the per-slice dust attenuations and their sampler — ONLY
+// dustAttenuation.wesl imports them (the DUST TRANSMIT entry above).
+// rgba16float is filterable in WebGPU core, so a plain 'filtering' sampler
+// suffices.
+@group(0) @binding(6) var dustTransmitSmp: sampler;
+@group(0) @binding(17) var dustTransmitTex: texture_2d_array<f32>;
 // Bindings 10/11: the baked star-grain volume (starGrainBake.wesl) —
 // starGrain.wesl's starGrainTerm samples these for the YOUNG STARS
 // (association) branch of the HII texture breakup ONLY; hiiNoiseTerm's

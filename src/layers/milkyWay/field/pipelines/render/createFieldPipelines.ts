@@ -1,6 +1,7 @@
 /**
- * createFieldPipelines — the analytic field's six render pipelines (field
- * splat, three HII splats, dust-column map, dust-map presentation) and every
+ * createFieldPipelines — the analytic field's seven render pipelines (field
+ * splat, three HII splats, dust-column map, dust transmittance, dust-map
+ * presentation) and every
  * `layout: 'auto'` bind group built against them, pulled from the resources
  * `sync` is handed rather than pushed at allocation.
  * `layout: 'auto'` derives a bind-group layout from a pipeline's OWN
@@ -21,8 +22,11 @@ import hiiErosionFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field
 import hiiExtrasFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/hiiSplat/extrasFragment.wesl?static';
 import dustMapVsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustMap/vertex.wesl?static';
 import dustMapFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustMap/fragment.wesl?static';
+import dustTransmitVsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustTransmit/vertex.wesl?static';
+import dustTransmitFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustTransmit/fragment.wesl?static';
 import dustPresentVsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustPresent/vertex.wesl?static';
 import dustPresentFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustPresent/fragment.wesl?static';
+import { DUST_TRANSMIT_LAYER_COUNT } from '../../data/dustTransmitRow';
 import type { FieldBindGroups } from '../@types/FieldBindGroups';
 import type { BindGroupResourceKey } from '../@types/BindGroupResourceKey';
 import type { BindGroupRole } from '../@types/BindGroupRole';
@@ -37,9 +41,10 @@ import type { FieldPipelineDeps } from '../@types/FieldPipelineDeps';
  */
 const BIND_GROUP_DEPS: Record<BindGroupRole, readonly BindGroupResourceKey[]> = {
   dustMap: ['fieldComps'],
-  fieldSplat: ['fieldComps', 'dustMap'],
-  hii: ['hiiComps', 'dustMap'],
-  tiers: ['hiiComps', 'dustMap'],
+  dustTransmit: ['dustMap'],
+  fieldSplat: ['fieldComps', 'dustTransmit'],
+  hii: ['hiiComps', 'dustTransmit'],
+  tiers: ['hiiComps', 'dustTransmit'],
   dustPresent: ['dustMap'],
 };
 
@@ -66,9 +71,9 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
   } = deps;
 
   // ---- field/HII splat pipelines: one instanced quad per component ----
-  // fieldSplatPipe's own binding set — {0 u, 1 comps, 2 dustMapTex, 6
-  // dustMapSmp} — has no HII texture machinery at all, since fieldSplat's own
-  // fragment never imports it. See the module header for what that buys.
+  // fieldSplatPipe's own binding set — {0 u, 1 comps, 6 dustTransmitSmp, 15,
+  // 16, 17 dustTransmitTex} — has no HII texture machinery at all, since
+  // fieldSplat's own fragment never imports it.
   const fieldSplatVsMod = makeShader(fieldSplatVsWgsl, 'galaxy:fieldSplat.vertex');
   const fieldSplatFsMod = makeShader(fieldSplatFsWgsl, 'galaxy:fieldSplat.fragment');
   const fieldSplatPipe = device.createRenderPipeline({
@@ -102,19 +107,19 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
     primitive: { topology: 'triangle-list' },
   });
   // The 'young' tier — youngFragment.wesl keeps the starGrainTerm
-  // branch only, {0,1,2,3,6,7,8,10,11,12,13}: no 4/5 (dustNoiseTex/Smp) —
+  // branch only, {0,1,3,6,7,8,10,11,12,13,17}: no 4/5 (dustNoiseTex/Smp) —
   // starGrain.wesl's own warp tap rides warpNoiseTex (12/13), not dustNoiseTex.
   const hiiYoungPipe = device.createRenderPipeline(
     hiiPipeDescriptor(hiiYoungFsMod, 'galaxy:hiiYoungPipe'),
   );
   // The 'shells' AND 'dig' tiers both route here (hiiTierPipeline below) —
   // erosionFragment.wesl serves both with its ridged-noise-only term,
-  // {0,1,2,4,5,6}: no star-grain, warp-noise or ISM-cartesian bindings.
+  // {0,1,4,5,6,17}: no star-grain, warp-noise or ISM-cartesian bindings.
   const hiiErosionPipe = device.createRenderPipeline(
     hiiPipeDescriptor(hiiErosionFsMod, 'galaxy:hiiErosionPipe'),
   );
   // The `hii:extras` pass — background extras' concatenated shells/DIG/young
-  // mixture, the full {0,1,2,3,4,5,6,7,8,10,11,12,13}: imports BOTH
+  // mixture, the full {0,1,3,4,5,6,7,8,10,11,12,13,17}: imports BOTH
   // hiiNoiseTerm (dustNoiseTex/Smp) and starGrainTerm (star-grain + warp-noise
   // + ISM-cartesian).
   const hiiExtrasPipe = device.createRenderPipeline(
@@ -125,8 +130,7 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
   // `milkyWay/field/dustMap/`: one instanced quad per PRIMARY dust component
   // (dustMap/vertex.wesl's own silhouette math via `lib/splatSilhouette`),
   // additively accumulating four depth-sliced optical depths into
-  // `dustMapTex` — see dustAttenuation.wesl's header for how the shader
-  // consumes it.
+  // `dustMapTex`, which the transmit pass below and the JWST view read.
   const dustMapVsMod = makeShader(dustMapVsWgsl, 'galaxy:dustMap.vertex');
   const dustMapFsMod = makeShader(dustMapFsWgsl, 'galaxy:dustMap.fragment');
   const dustMapPipe = device.createRenderPipeline({
@@ -137,6 +141,25 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
       module: dustMapFsMod,
       entryPoint: 'fs',
       targets: [{ format: dustMapFormat, blend: ADDITIVE_BLEND }],
+    },
+    primitive: { topology: 'triangle-list' },
+  });
+
+  // ---- dust transmittance pipeline ----
+  // `milkyWay/field/dustTransmit/`: a fullscreen triangle over `dustMapTex`
+  // writing the per-slice attenuations every emission fragment samples, one
+  // attachment per layer of the transmit target.
+  const dustTransmitPipe = device.createRenderPipeline({
+    label: 'galaxy:dustTransmitPipe',
+    layout: 'auto',
+    vertex: {
+      module: makeShader(dustTransmitVsWgsl, 'galaxy:dustTransmit.vertex'),
+      entryPoint: 'vs',
+    },
+    fragment: {
+      module: makeShader(dustTransmitFsWgsl, 'galaxy:dustTransmit.fragment'),
+      entryPoint: 'fs',
+      targets: Array.from({ length: DUST_TRANSMIT_LAYER_COUNT }, () => ({ format: dustMapFormat })),
     },
     primitive: { topology: 'triangle-list' },
   });
@@ -190,9 +213,22 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
     });
   }
 
+  // Its own group though the entries match dustPresent's: 'auto' layouts are
+  // per pipeline.
+  function buildDustTransmitBindGroup(dustMapView: GPUTextureView): GPUBindGroup {
+    return device.createBindGroup({
+      label: 'galaxy:dustTransmitBG',
+      layout: dustTransmitPipe.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: fieldUbo } },
+        { binding: 2, resource: dustMapView },
+      ],
+    });
+  }
+
   function buildFieldSplatBindGroup(
     fieldCompsBuffer: GPUBuffer,
-    dustMapView: GPUTextureView,
+    dustTransmitView: GPUTextureView,
   ): GPUBindGroup {
     return device.createBindGroup({
       label: 'galaxy:fieldSplatBG',
@@ -200,11 +236,10 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
       entries: [
         { binding: 0, resource: { buffer: fieldUbo } },
         { binding: 1, resource: { buffer: fieldCompsBuffer } },
-        // dustAttenuation.wesl's own two bindings — fieldSplat/fragment.wesl
-        // is the only reader of dustMapTex through a FILTERED sample
-        // (dustPresent.wesl gets away with a 1:1 texel load below).
-        { binding: 2, resource: dustMapView },
+        // dustAttenuation.wesl's own two bindings: a FILTERED sample, since
+        // the transmit target has the dust map's size, not this pass's.
         { binding: 6, resource: dustMapSampler },
+        { binding: 17, resource: dustTransmitView },
         // The arm/spur renorm scales — only fieldSplat/fragment.wesl
         // imports these, so 'layout: auto' adds these entries to
         // fieldSplatPipe's bind group alone (dustMapBG's own binding-14
@@ -241,12 +276,12 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
     label: string,
     pipe: GPURenderPipeline,
     hiiCompsBuffer: GPUBuffer,
-    dustMapView: GPUTextureView,
+    dustTransmitView: GPUTextureView,
   ): GPUBindGroup {
     const entries: GPUBindGroupEntry[] = [
       { binding: 0, resource: { buffer: ubo } },
       { binding: 1, resource: { buffer: hiiCompsBuffer } },
-      { binding: 2, resource: dustMapView },
+      { binding: 17, resource: dustTransmitView },
       { binding: 3, resource: { buffer: ismMapGenerator.gridBuffer } },
       { binding: 7, resource: dustMapSampler },
       { binding: 8, resource: ismMapGenerator.cartesianTexture.createView() },
@@ -280,7 +315,7 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
     ubo: GPUBuffer,
     label: string,
     hiiCompsBuffer: GPUBuffer,
-    dustMapView: GPUTextureView,
+    dustTransmitView: GPUTextureView,
   ): GPUBindGroup {
     return device.createBindGroup({
       label,
@@ -288,7 +323,7 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
       entries: [
         { binding: 0, resource: { buffer: ubo } },
         { binding: 1, resource: { buffer: hiiCompsBuffer } },
-        { binding: 2, resource: dustMapView },
+        { binding: 17, resource: dustTransmitView },
         { binding: 4, resource: dustNoiseTex.createView() },
         { binding: 5, resource: dustNoiseSampler },
         { binding: 6, resource: dustMapSampler },
@@ -300,14 +335,15 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
     fieldComps: GPUBuffer | null;
     hiiComps: GPUBuffer | null;
     dustMap: GPUTextureView | null;
-  } = { fieldComps: null, hiiComps: null, dustMap: null };
+    dustTransmit: GPUTextureView | null;
+  } = { fieldComps: null, hiiComps: null, dustMap: null, dustTransmit: null };
 
   /** What the last `sync` returned — a role whose inputs didn't move rides along unrebuilt. */
   let groups: FieldBindGroups | null = null;
   let tierGroups: Record<HiiTier, GPUBindGroup> | null = null;
 
   function sync(resources: FieldBindGroupResources): FieldBindGroups {
-    const { fieldComps, hiiComps, dustMap } = resources;
+    const { fieldComps, hiiComps, dustMap, dustTransmit } = resources;
     const changed = new Set<BindGroupResourceKey>();
     if (!Object.is(lastIdentity.fieldComps, fieldComps)) {
       lastIdentity.fieldComps = fieldComps;
@@ -320,6 +356,10 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
     if (!Object.is(lastIdentity.dustMap, dustMap)) {
       lastIdentity.dustMap = dustMap;
       changed.add('dustMap');
+    }
+    if (!Object.is(lastIdentity.dustTransmit, dustTransmit)) {
+      lastIdentity.dustTransmit = dustTransmit;
+      changed.add('dustTransmit');
     }
 
     const fresh = (role: BindGroupRole): boolean =>
@@ -336,9 +376,14 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
                   `galaxy:hiiBG:${kind}`,
                   hiiYoungPipe,
                   hiiComps,
-                  dustMap,
+                  dustTransmit,
                 )
-              : buildHiiErosionBindGroup(tierUbo[kind], `galaxy:hiiBG:${kind}`, hiiComps, dustMap),
+              : buildHiiErosionBindGroup(
+                  tierUbo[kind],
+                  `galaxy:hiiBG:${kind}`,
+                  hiiComps,
+                  dustTransmit,
+                ),
           );
     tierGroups = tiers;
     groups = {
@@ -346,10 +391,14 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
         previous !== null && fresh('dustMap')
           ? previous.dustMap
           : buildDustMapBindGroup(fieldComps),
+      dustTransmit:
+        previous !== null && fresh('dustTransmit')
+          ? previous.dustTransmit
+          : buildDustTransmitBindGroup(dustMap),
       fieldSplat:
         previous !== null && fresh('fieldSplat')
           ? previous.fieldSplat
-          : buildFieldSplatBindGroup(fieldComps, dustMap),
+          : buildFieldSplatBindGroup(fieldComps, dustTransmit),
       dustPresent:
         previous !== null && fresh('dustPresent')
           ? previous.dustPresent
@@ -357,7 +406,7 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
       hii:
         previous !== null && fresh('hii')
           ? previous.hii
-          : buildHiiFullBindGroup(hiiUbo, 'galaxy:hiiBG', hiiExtrasPipe, hiiComps, dustMap),
+          : buildHiiFullBindGroup(hiiUbo, 'galaxy:hiiBG', hiiExtrasPipe, hiiComps, dustTransmit),
       tier: (kind) => tiers[kind],
     };
     return groups;
@@ -369,6 +418,7 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
     hiiErosionPipe,
     hiiExtrasPipe,
     dustMapPipe,
+    dustTransmitPipe,
     dustPresentPipe,
     hiiTierPipeline,
     sync,

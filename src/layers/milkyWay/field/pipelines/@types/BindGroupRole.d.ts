@@ -1,1 +1,7 @@
-export type BindGroupRole = 'dustMap' | 'fieldSplat' | 'hii' | 'tiers' | 'dustPresent';
+export type BindGroupRole =
+  | 'dustMap'
+  | 'dustTransmit'
+  | 'fieldSplat'
+  | 'hii'
+  | 'tiers'
+  | 'dustPresent';
