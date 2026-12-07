@@ -2,10 +2,11 @@
  * VolumeFieldRenderer — multi-field, palette-driven, additive 3D scalar-field raymarch (spec:
  * 'docs/superpowers/specs/2026-05-09-scalar-volume-renderer-design.md'). `upload` takes a finished
  * `GpuVolume` and owns it from then on (AssetSlot's rule: a committed payload belongs to the
- * consumer). User knobs are read per frame through `settingsOf`, never mirrored. The jitter index,
- * step count and blend weight `w` arrive per draw as `inputs`: this renderer holds no frame
- * counter. Below w = 1 one decay triangle scales the target by (1 − w), then every field adds at w,
- * so the target holds a running mean.
+ * consumer); `borrow` places a volume that another owner frees, so its texture is never destroyed
+ * here. User knobs are read per frame through `settingsOf`, never mirrored. The jitter index, step
+ * count and blend weight `w` arrive per draw as `inputs`: this renderer holds no frame counter.
+ * Below w = 1 one decay triangle scales the target by (1 − w), then every field adds at w, so the
+ * target holds a running mean.
  */
 
 import { mat4, type Mat4 } from 'wgpu-matrix';
@@ -34,12 +35,11 @@ import decayFsCode from '../../shaders/scalarVolume/decayFragment.wesl?static';
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { buildCubeModelMatrix } from '../../../../utils/math/buildCubeModelMatrix';
 import { writeCameraPrefix } from '../../lib/cameraUniforms';
+import { REGION_UNIFORM_BYTES, writeRegionUniforms } from '../../lib/regionUniforms';
 
 // Fields through nativeBoxScale (300 B), rounded up to 16 for a uniform struct. Pinned against
 // io.wesl by volumeUniformsLayout.parity.test.ts.
 const UNIFORM_BYTES = 304;
-// RegionUniforms, pinned the same way.
-const REGION_UNIFORM_BYTES = 112;
 const REGION_PLACEHOLDER_LABEL = 'density-region-placeholder';
 
 // Caps `inputs.jitterIndex` (never wrapped upstream) so the integer survives the f32 uniform.
@@ -231,7 +231,7 @@ export function createVolumeFieldRenderer<Id extends string>({
 
   const fields = new Map<Id, FieldEntry>();
   const regions = new Map<Id, RegionEntry>();
-  // Both scratches are reused across fields and draws, so each is zero-filled before a write.
+  // Both scratches are reused across fields and draws; each writer zero-fills its own.
   const scratch = new Float32Array(UNIFORM_BYTES / 4);
   const regionScratch = new Float32Array(REGION_UNIFORM_BYTES / 4);
 
@@ -290,17 +290,22 @@ export function createVolumeFieldRenderer<Id extends string>({
     );
   }
 
-  function upload(
+  function releaseField(e: FieldEntry): void {
+    if (e.ownsVolume) e.volume.texture.destroy();
+    e.paletteTexture.destroy();
+    e.uniformBuffer.destroy();
+    e.fadeBuffer.destroy();
+  }
+
+  function place(
     id: Id,
     volume: GpuVolume,
     statics: Pick<VolumeFieldDefaults, 'paletteId' | 'contrastCenter' | 'envelope'>,
+    ownsVolume: boolean,
   ): void {
     const existing = fields.get(id);
     if (existing) {
-      existing.volume.texture.destroy();
-      existing.paletteTexture.destroy();
-      existing.uniformBuffer.destroy();
-      existing.fadeBuffer.destroy();
+      releaseField(existing);
       fields.delete(id);
     }
     const modelMatrix = buildCubeModelMatrix(volume.placement);
@@ -337,6 +342,7 @@ export function createVolumeFieldRenderer<Id extends string>({
       envelopeInner: statics.envelope.inner,
       envelopeOuter: statics.envelope.outer,
       residentPaletteId: statics.paletteId,
+      ownsVolume,
       modelMatrix,
       invModelMatrix,
       volume,
@@ -370,10 +376,7 @@ export function createVolumeFieldRenderer<Id extends string>({
     const entry = fields.get(id);
     if (!entry) return;
     // Fade identities are core's, seeded at boot and kept across unload: only GPU resources go.
-    entry.volume.texture.destroy();
-    entry.paletteTexture.destroy();
-    entry.uniformBuffer.destroy();
-    entry.fadeBuffer.destroy();
+    releaseField(entry);
     fields.delete(id);
   }
 
@@ -472,23 +475,10 @@ export function createVolumeFieldRenderer<Id extends string>({
       device.queue.writeBuffer(e.uniformBuffer, 0, scratch);
       fadeScratchF32[0] = opacity;
       device.queue.writeBuffer(e.fadeBuffer, 0, fadeScratchBuffer);
-      // RegionUniforms: settledLo 0, voxelMpc 12, settledHi 16, fadeW 28, texScale 32, intoLo 48,
-      // intoHi 64, outLo 80, outHi 96; the fade members stay 0 while steady.
       const region = regionOf(id);
       const bound = region ? regions.get(id) : undefined;
       if (region && bound) {
-        regionScratch.fill(0);
-        regionScratch.set(region.settledLo, 0);
-        regionScratch[3] = region.voxelMpc;
-        regionScratch.set(region.settledHi, 4);
-        regionScratch.set(region.texScale, 8);
-        if (region.fade) {
-          regionScratch[7] = region.fade.w;
-          regionScratch.set(region.fade.intoLo, 12);
-          regionScratch.set(region.fade.intoHi, 16);
-          regionScratch.set(region.fade.outLo, 20);
-          regionScratch.set(region.fade.outHi, 24);
-        }
+        writeRegionUniforms(regionScratch, region);
         device.queue.writeBuffer(bound.uniformBuffer, 0, regionScratch);
       }
       const variant = !bound ? 0 : region?.fade ? 2 : 1;
@@ -505,12 +495,7 @@ export function createVolumeFieldRenderer<Id extends string>({
   }
 
   function destroy(): void {
-    for (const e of fields.values()) {
-      e.volume.texture.destroy();
-      e.paletteTexture.destroy();
-      e.uniformBuffer.destroy();
-      e.fadeBuffer.destroy();
-    }
+    for (const e of fields.values()) releaseField(e);
     fields.clear();
     for (const r of regions.values()) r.uniformBuffer.destroy();
     regions.clear();
@@ -522,7 +507,8 @@ export function createVolumeFieldRenderer<Id extends string>({
 
   const renderer: VolumeFieldRenderer<Id> = {
     label: 'volumeFieldRenderer',
-    upload,
+    upload: (id, volume, statics) => place(id, volume, statics, true),
+    borrow: (id, volume, statics) => place(id, volume, statics, false),
     attachRegion,
     unload,
     hasActiveFields,

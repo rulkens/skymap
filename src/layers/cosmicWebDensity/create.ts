@@ -19,7 +19,7 @@ import { createAdditiveUpsample } from '../../services/gpu/passes/additiveUpsamp
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from './sources/cosmicWebDensitySourceRows';
 import { createCosmicWebDensitySlot } from './densityCubes/load/createCosmicWebDensitySlot';
 import { createCosmicWebDensityFetcher } from './densityCubes/load/createCosmicWebDensityFetcher';
-import { createJitterMaskSlot } from './densityCubes/load/createJitterMaskSlot';
+import { createJitterMaskSlot } from '../../services/loading/volume/createJitterMaskSlot';
 import { createDetailRegionHost } from '../../services/loading/volume/detailRegion/load/createDetailRegionHost';
 
 export function create(deps: LayerCoreDeps): CosmicWebDensityRuntime {
@@ -43,7 +43,7 @@ export function create(deps: LayerCoreDeps): CosmicWebDensityRuntime {
     renderer,
     upsample: createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT),
     jitterMask,
-    jitterMaskSlot: createJitterMaskSlot(deps.ctx.device, jitterMask),
+    jitterMaskSlot: createJitterMaskSlot(deps.ctx.device, jitterMask, 'jitter-mask'),
     // `Object.fromEntries` widens keys to `string`; the rows tuple names every field id.
     slots: Object.fromEntries(
       COSMIC_WEB_DENSITY_SOURCE_ROWS.map((entry) => [

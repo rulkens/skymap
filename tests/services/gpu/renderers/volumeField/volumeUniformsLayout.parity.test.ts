@@ -18,6 +18,10 @@ import { weslStructLayout } from '../../../../helpers/wesl/weslStructLayout';
 
 const SHADERS = join(process.cwd(), 'src/services/gpu/shaders/scalarVolume');
 const io = readFileSync(join(SHADERS, 'io.wesl'), 'utf-8');
+const volumeSample = readFileSync(
+  join(process.cwd(), 'src/services/gpu/shaders/lib/volumeSample.wesl'),
+  'utf-8',
+);
 
 const VOLUME: GpuVolume = {
   texture: {
@@ -149,7 +153,7 @@ describe('VolumeUniforms layout', () => {
 });
 
 describe('RegionUniforms layout', () => {
-  const struct = weslStructLayout(io, 'RegionUniforms', 'uniform');
+  const struct = weslStructLayout(volumeSample, 'RegionUniforms', 'uniform');
 
   it('every RegionUniforms field lands at its offset', () => {
     const device = mockDevice();

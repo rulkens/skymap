@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import { destroy } from '../../../src/layers/cosmicWebDensity/destroy';
-import { createJitterMaskSlot } from '../../../src/layers/cosmicWebDensity/densityCubes/load/createJitterMaskSlot';
+import { createJitterMaskSlot } from '../../../src/services/loading/volume/createJitterMaskSlot';
 import { createCosmicWebDensitySlot } from '../../../src/layers/cosmicWebDensity/densityCubes/load/createCosmicWebDensitySlot';
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../../src/layers/cosmicWebDensity/sources/cosmicWebDensitySourceRows';
 import type { CosmicWebDensityRuntime } from '../../../src/layers/cosmicWebDensity/@types/CosmicWebDensityRuntime';
@@ -20,7 +20,7 @@ describe('cosmicWebDensity destroy', () => {
     const writeTexture = vi.fn();
     const device = { queue: { writeTexture } } as unknown as GPUDevice;
     const jitterMask = { width: 1, height: 1, destroy: vi.fn() } as unknown as GPUTexture;
-    const jitterMaskSlot = createJitterMaskSlot(device, jitterMask);
+    const jitterMaskSlot = createJitterMaskSlot(device, jitterMask, 'jitter-mask');
     const loaded = jitterMaskSlot.load();
 
     destroy({

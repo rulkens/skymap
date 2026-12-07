@@ -13,6 +13,8 @@ export type FieldEntry = {
   envelopeOuter: number;
   /** What `paletteTexture` holds, not the setting: `draw` re-uploads the LUT when they differ. */
   residentPaletteId: ScalarFieldPaletteId;
+  /** False for a `borrow`ed volume: its owner frees the texture, never this renderer. */
+  ownsVolume: boolean;
   modelMatrix: Mat4;
   invModelMatrix: Mat4;
   volume: GpuVolume;

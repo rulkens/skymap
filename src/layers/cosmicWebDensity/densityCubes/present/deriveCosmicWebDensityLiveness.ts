@@ -12,7 +12,7 @@ import type { FrameView } from '../../../../@types/engine/frame/FrameView';
 import type { CosmicWebDensityFieldId } from '../../@types/CosmicWebDensityFieldId';
 import type { VolumeFieldLiveness } from '../../../../@types/rendering/VolumeFieldLiveness';
 import type { CosmicWebDensityRuntime } from '../../@types/CosmicWebDensityRuntime';
-import { deriveVolumeLiveness } from '../utils/deriveVolumeLiveness';
+import { deriveVolumeLiveness } from '../../../../utils/volume/deriveVolumeLiveness';
 import { cosmicWebDensityRegionPlanner } from '../plan/cosmicWebDensityRegionPlanner';
 import { densityFadeOpacityOf } from './densityFadeOpacityOf';
 

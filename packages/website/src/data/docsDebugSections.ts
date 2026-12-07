@@ -69,6 +69,12 @@ export const DOCS_DEBUG_SECTIONS: readonly DocsDebugSection[] = [
     file: 'src/layers/localBubble/shell/ui/LocalBubbleTuningSectionContainer.tsx',
   },
   {
+    heading: 'Interstellar dust (tuning)',
+    shows:
+      'What the dust shows: the stars it dims and reddens, or the dust itself as a warm glow or in the cosmic web’s density colours. Each view has its own sliders: for extinction, how strongly the dust dims, the size of the texture that holds it, R_V, the reddening law, and its redness; for the glow, its contrast, trim, density and exposure; for density, its density and contrast.',
+    file: 'src/layers/interstellarDust/controls/ui/InterstellarDustTuningSectionContainer.tsx',
+  },
+  {
     heading: 'Stellar streams tuning',
     shows:
       'Each stream is drawn twice, as sharp streaks and as a wide haze; for each, its brightness, size, stretch along the orbit, smallest size on screen and drift. A button puts both back to their defaults.',

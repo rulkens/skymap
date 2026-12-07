@@ -10,7 +10,7 @@ import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { FrameContentPlanner } from '../../../../@types/engine/frame/FrameContentPlanner';
 import type { CosmicWebDensityFieldId } from '../../@types/CosmicWebDensityFieldId';
 import type { CosmicWebDensityRuntime } from '../../@types/CosmicWebDensityRuntime';
-import type { VolumeAccumulationPlan } from '../../@types/VolumeAccumulationPlan';
+import type { VolumeAccumulationPlan } from '../../../../@types/rendering/VolumeAccumulationPlan';
 import { createScalarVolumePass } from '../../../../services/engine/frame/passes/createScalarVolumePass';
 import { deriveCosmicWebDensityLiveness } from '../present/deriveCosmicWebDensityLiveness';
 

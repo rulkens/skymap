@@ -8,6 +8,7 @@
 import type { FrameSection } from '../../@types/engine/frame/FrameSection';
 import { APP_SKY_CAPTURE_KEYS } from '../../compositions/appCubemapCaptures';
 import { COSMO, NEAR0 } from '../../services/engine/frame/slabs';
+import { EXTINCTION_TARGET_ID } from './extinctionTarget';
 
 export const PRELUDE: FrameSection = {
   scope: 'once',
@@ -25,6 +26,7 @@ export const PRELUDE: FrameSection = {
     { kind: 'plan', name: 'surface-tiles' },
     // Once for every view: a dome's faces share one detail region, keyed by the anchor eye.
     { kind: 'plan', name: 'cosmic-web-density-region' },
+    { kind: 'plan', name: 'interstellar-dust-region' },
     // Every view's body slabs, so the once `sky-view` bake covers exactly what any view draws.
     { kind: 'plan', name: 'atmosphere-roster' },
     // `sky-view` re-bakes its LUT whenever camera altitude or sun direction moves, unlike
@@ -104,10 +106,11 @@ export const SCENE: FrameSection = {
   scope: 'perView',
   steps: [
     // Plan rows first (`checkFrameOrder`'s boot rule): this view's markers, sized and
-    // culled from its own eye, and its density-mean step, before its first GPU step
+    // culled from its own eye, and its volume-mean steps, before its first GPU step
     // (`runPlanSteps`).
     { kind: 'plan', name: 'structure-markers' },
     { kind: 'plan', name: 'cosmic-web-density-accumulation' },
+    { kind: 'plan', name: 'interstellar-dust-glow-accumulation' },
     // Bakes the froxel volume its apply row (below) reads, once PER VIEW: each view is
     // its own submit, so the bake lands after the previous view's apply and before this
     // view's; no once-scope PRELUDE line could give that ordering.
@@ -149,6 +152,14 @@ export const SCENE: FrameSection = {
         'structure-markers-cosmo',
       ],
     },
+    // The dust's extinction row (τ to fixed distance edges), ahead of every star step that
+    // samples it.
+    {
+      kind: 'render',
+      target: EXTINCTION_TARGET_ID,
+      slab: NEAR0,
+      passes: ['interstellar-dust-extinction'],
+    },
     // Survey-star AGGREGATE glows at half res (the fill-bound half of the star pass),
     // through NEAR0. Precedes the hdr NEAR0 step so `star-upsample` can composite it.
     { kind: 'render', target: 'star-aggregates', slab: NEAR0, passes: ['star-aggregates'] },
@@ -156,6 +167,16 @@ export const SCENE: FrameSection = {
     // so cost drops by the divisor squared). Precedes the hdr NEAR0 step, where its
     // consumer `milky-way-upsample` and the dust that extincts it live.
     { kind: 'render', target: 'mw-aggregate', slab: NEAR0, passes: ['milky-way-aggregate'] },
+    // The dust glow at half res, merged into HDR by `interstellar-dust-glow-upsample` on the hdr
+    // NEAR0 line below: NEAR0, since COSMO's near plane would clip a field 1.25 kpc across.
+    // Retained, restarted by its accumulation planner.
+    {
+      kind: 'render',
+      target: 'dust-glow',
+      slab: NEAR0,
+      passes: ['interstellar-dust-glow'],
+      restartPlanner: 'interstellar-dust-glow-accumulation',
+    },
     // The streams' wide haze at half res, same reasoning; composited by
     // `stellar-streams-haze-upsample` on the hdr NEAR0 line below.
     {
@@ -183,6 +204,9 @@ export const SCENE: FrameSection = {
     // accumulated after the dust multiply escapes it, and the shell's additive Fresnel
     // glow must not be darkened.
     //
+    // `interstellar-dust-glow-upsample` follows them for the same reason (R14: no measured or
+    // modelled dust darkens the glow).
+    //
     // Other additive rows are listing choices (`star-upsample` sits by `star-catalog`
     // for timing legibility). `structure-markers-near` is not: it blends
     // premultiplied-over, so what precedes it is what it covers. `constellations` is
@@ -196,6 +220,7 @@ export const SCENE: FrameSection = {
         'milky-way-field',
         'milky-way',
         'local-bubble',
+        'interstellar-dust-glow-upsample',
         'stellar-streams-haze-upsample',
         'stellar-streams',
         'light-time-spheres',

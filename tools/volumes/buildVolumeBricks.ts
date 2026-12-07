@@ -9,45 +9,26 @@
  * `build-2mrs-bricks`. Runs on the owner's machine: the d1 inputs are only there.
  */
 
-import {
-  closeSync,
-  mkdirSync,
-  openSync,
-  readdirSync,
-  readSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { dirname, join } from 'node:path';
+import { closeSync, openSync, readSync } from 'node:fs';
+import { join } from 'node:path';
 import { readNpyHeader } from '../parsers/readNpyHeader';
 import { rawDataPath } from '../utils/io/rawDataRegistry';
-import { encodeArchiveIndex } from '../utils/archive/encodeArchiveIndex';
-import { planArchiveParts } from '../utils/archive/planArchiveParts';
 import { basisuEncodeLevel } from './utils/basisuEncodeLevel';
 import { basisuVersionLine } from './utils/basisuVersionLine';
 import { brickEntryBytes } from './utils/brickEntryBytes';
-import { brickPartFiles } from './utils/brickPartFiles';
 import { cutBrick } from './utils/cutBrick';
 import { encodeVolumeLevel } from './utils/encodeVolumeLevel';
 import { npyPeak } from './utils/npyPeak';
 import { readNpySlab } from './utils/readNpySlab';
+import { writeBrickArchive } from './utils/writeBrickArchive';
 import { volumePyramidFieldRow } from './utils/volumePyramidFieldRow';
-import { ARCHIVE_MAX_PART_BYTES } from '../../src/data/archive/archiveFormat';
-import { VOLUME_PYRAMID_DATA_PREFIX } from '../../src/data/volume/volumePyramidDataPrefix';
 import { TEXTURE_BYTES_PER_TEXEL } from '../../src/data/gpu/textureBytesPerTexel';
 import { VOLUME_BRICK_EDGE as E } from '../../src/data/volume/volumeBrickEdge';
 import { VOLUME_PYRAMID_FORMATS } from '../../src/data/volume/volumePyramidFormats';
 import { levelByteLength } from '../../src/utils/gpu/memory/levelByteLength';
 import { brickId } from '../../src/utils/volume/brickId';
-import { volumeBrickArchivePath } from '../../src/utils/volume/volumeBrickArchivePath';
 import type { VolumePyramidFieldRow } from '../@types/volumes/VolumePyramidFieldRow';
 import type { Vec3 } from '../../packages/shared/src/@types/math/Vec3';
-
-function writeOut(path: string, bytes: Uint8Array): void {
-  const out = `public/data/${path}`;
-  mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, bytes);
-}
 
 async function buildVolumeBricks(row: VolumePyramidFieldRow): Promise<void> {
   const path = join(rawDataPath(row.npy.dir), `${row.npy.stem}_d1.npy`);
@@ -119,22 +100,10 @@ async function buildVolumeBricks(row: VolumePyramidFieldRow): Promise<void> {
 
     const rows: Record<string, string | number>[] = [];
     for (const [format, byId] of bricks) {
-      const sorted = [...byId].sort(([a], [b]) => a - b);
-      const { entries, partCount } = planArchiveParts(
-        sorted.map(([key, bytes]) => ({ key, length: bytes.length })),
-        ARCHIVE_MAX_PART_BYTES,
-      );
-      const dir = `public/data/${VOLUME_PYRAMID_DATA_PREFIX}`;
-      mkdirSync(dir, { recursive: true });
-      for (const name of brickPartFiles(readdirSync(dir), row.id, format)) rmSync(join(dir, name));
-      for (let part = 0; part < partCount; part++) {
-        const members = sorted.filter((_, i) => entries[i]!.part === part).map(([, b]) => b);
-        writeOut(volumeBrickArchivePath(row.id, format, part), Buffer.concat(members));
-      }
-      writeOut(volumeBrickArchivePath(row.id, format), encodeArchiveIndex(entries, partCount));
+      const { entries, partCount } = writeBrickArchive('public/data', row.id, format, byId);
       rows.push({
         format,
-        bricks: sorted.length,
+        bricks: entries.length,
         occupied: entries.filter((e) => e.length > 0).length,
         packedBytes: entries.reduce((sum, e) => sum + e.length, 0),
         parts: partCount,

@@ -100,6 +100,7 @@ describe('expandFrameOrder', () => {
       'milky-way-field',
       'milky-way',
       'local-bubble',
+      'interstellar-dust-glow-upsample',
       'stellar-streams-haze-upsample',
       'stellar-streams',
       'light-time-spheres',
@@ -155,7 +156,7 @@ describe('expandFrameOrder', () => {
     expect(targets.slice(0, 3)).toEqual([
       `cosmic-web-density·${COSMO}`,
       `hdr·${COSMO}`,
-      `star-aggregates·0`,
+      `extinction·${NEAR0}`,
     ]);
   });
 

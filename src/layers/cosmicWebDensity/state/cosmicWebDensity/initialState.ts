@@ -5,7 +5,7 @@
  * `intensity` are literals here — the app-state half no row provides.
  */
 
-import { buildVolumeFieldSettings } from '../defaults';
+import { buildVolumeFieldSettings } from '../../../../utils/volume/buildVolumeFieldSettings';
 import { MCPM_ENTRY } from '../../sources/mcpm';
 import { MCPM_2MRS_ENTRY } from '../../sources/mcpm-2mrs';
 import { MCPM_WORKBENCH_ENTRY } from '../../sources/mcpm-workbench';

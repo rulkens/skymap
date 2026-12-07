@@ -19,6 +19,6 @@ export type DetailRegionPlannerDeps<Id extends string, K extends ShowKey> = {
     ...fade: FadeParam<K, ShowKey>
   ): boolean;
   /** The target's scale: a view's `drawPxPerRad` over it is the gate's pixels per radian. */
-  readonly targetScale: number;
+  targetScale(state: PassState): number;
   readonly bricksByTier: Readonly<Record<Tier, number>>;
 };
