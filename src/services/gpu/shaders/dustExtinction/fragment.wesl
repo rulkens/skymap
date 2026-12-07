@@ -70,7 +70,10 @@ fn fs(in: FullscreenOut) -> @location(0) vec4<u32> {
   }
   let maxLod = f32(textureNumLevels(volume) - 1u);
 
-  let stepMpc = (tMax - tMin) / uniforms.steps;
+  // Steps no longer than a centre-out ray's, radius / steps: a shorter chord takes fewer.
+  let marchSteps = min(uniforms.steps,
+                       ceil((tMax - tMin) * uniforms.steps / uniforms.supportRadiusMpc));
+  let stepMpc = (tMax - tMin) / marchSteps;
   // τ per unit decoded density over one whole step.
   let tauPerRho = ZGR23_TO_AV * uniforms.densityScale * stepMpc * MPC_TO_PC;
   var taus: array<f32, EXTINCTION_SLICE_COUNT>;
@@ -80,7 +83,7 @@ fn fs(in: FullscreenOut) -> @location(0) vec4<u32> {
   while (slice < EXTINCTION_SLICE_COUNT && EXTINCTION_SLICE_EDGES_PC[slice] / MPC_TO_PC <= tMin) {
     slice++;
   }
-  for (var stepIndex = 0u; stepIndex < u32(uniforms.steps); stepIndex++) {
+  for (var stepIndex = 0u; stepIndex < u32(marchSteps); stepIndex++) {
     let stepStart = tMin + f32(stepIndex) * stepMpc;
     // One stratified read per step, at the mask's phase within it.
     let sampleDistance = stepStart + jitter * stepMpc;

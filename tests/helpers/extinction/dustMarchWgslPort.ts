@@ -63,12 +63,13 @@ export function dustMarch(input: DustMarchInput): { taus: number[]; column: numb
   const tMax = Math.min(boxRange[1], sphereRange[1]);
   if (tMax <= tMin) return { taus, column: 0 };
 
-  const stepMpc = (tMax - tMin) / steps;
+  const marchSteps = Math.min(steps, Math.ceil(((tMax - tMin) * steps) / supportRadiusMpc));
+  const stepMpc = (tMax - tMin) / marchSteps;
   const tauPerRho = ZGR23_TO_AV * densityScale * stepMpc * MPC_TO_PC;
   let tau = 0;
   let slice = 0;
   while (slice < count && edgeMpc(slice) <= tMin) slice++;
-  for (let stepIndex = 0; stepIndex < steps; stepIndex++) {
+  for (let stepIndex = 0; stepIndex < marchSteps; stepIndex++) {
     const stepStart = tMin + stepIndex * stepMpc;
     const sampleDistance = stepStart + jitter * stepMpc;
     const code = codeAt(origin.map((o, a) => o + dir[a]! * sampleDistance) as Vec3, sampleDistance);

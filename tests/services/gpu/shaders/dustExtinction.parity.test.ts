@@ -19,7 +19,6 @@ import {
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
 import { VOLUME_BRICK_EDGE as E } from '../../../../src/data/volume/volumeBrickEdge';
 import { DUST_MARCH_STEPS_BY_TIER } from '../../../../src/layers/interstellarDust/extinction/data/dustMarchStepsByTier';
-import { DUST_SUPPORT_RADIUS_PC } from '../../../../src/layers/interstellarDust/extinction/data/dustSupportRadiusPc';
 import {
   DUST_EXTINCTION_UNIFORM_BYTES,
   packDustExtinctionUniforms,
@@ -103,6 +102,10 @@ function packedLogPeak(nativePeak: number): number {
   return out[uniformLayout.fields.find((f) => f.name === 'logPeak')!.offset / 4]!;
 }
 
+// A step is radius / steps, so the 96 pc fixture gets a sphere its own size: under the map's 1250
+// pc it would march about ten steps. It still holds every box exit the cases below reach.
+const FIXTURE_RADIUS_PC = 100;
+
 const sliceStep = Math.log1p(EXTINCTION_TAU_MAX_SLICE) / 255;
 const codeError = (tau: number, reference: number) =>
   Math.abs(Math.log1p(tau) - Math.log1p(reference));
@@ -113,7 +116,7 @@ function expectSunMarchMatches(
   dust: DustBricks,
   unit: Vec3,
   codeAt: (pos: Vec3) => number,
-  supportRadiusPc = DUST_SUPPORT_RADIUS_PC,
+  supportRadiusPc = FIXTURE_RADIUS_PC,
 ): void {
   const extentPc = dust.dims.map((d) => d * dust.voxelPc) as Vec3;
   const { taus, column } = dustMarch({
@@ -160,6 +163,29 @@ describe('the extinction march from the Sun', () => {
     expectSunMarchMatches(dust, [1, 0, 0], regionCode, 60);
   });
 
+  it('marches the full count only on a chord as long as the radius', () => {
+    const extentPc = dust.dims.map((d) => d * dust.voxelPc) as Vec3;
+    const stepsAlong = (unit: Vec3) => {
+      let reads = 0;
+      dustMarch({
+        origin: dust.boxLoPc.map((lo, a) => -lo / extentPc[a]!) as Vec3,
+        dir: unit.map((c, a) => (c * SCALE_UNITS.MPC_TO_PC) / extentPc[a]!) as Vec3,
+        eye: [0, 0, 0],
+        rayDir: unit,
+        supportRadiusMpc: 96 / SCALE_UNITS.MPC_TO_PC,
+        steps: 64,
+        jitter: 0.5,
+        densityScale: 1,
+        codeAt: () => (reads++, 0),
+        logPeak: 1,
+      });
+      return reads;
+    };
+    // +x leaves box and 96 pc sphere together; +y leaves the box at 48 pc, half the radius.
+    expect(stepsAlong([1, 0, 0])).toBe(64);
+    expect(stepsAlong([0, 1, 0])).toBe(32);
+  });
+
   it('reaches a real column through the cloud', () => {
     const extentPc = dust.dims.map((d) => d * dust.voxelPc) as Vec3;
     const { column } = dustMarch({
@@ -167,7 +193,7 @@ describe('the extinction march from the Sun', () => {
       dir: [SCALE_UNITS.MPC_TO_PC / extentPc[0], 0, 0],
       eye: [0, 0, 0],
       rayDir: [1, 0, 0],
-      supportRadiusMpc: DUST_SUPPORT_RADIUS_PC / SCALE_UNITS.MPC_TO_PC,
+      supportRadiusMpc: FIXTURE_RADIUS_PC / SCALE_UNITS.MPC_TO_PC,
       steps: DUST_MARCH_STEPS_BY_TIER.medium,
       jitter: 0.5,
       densityScale: 1,
