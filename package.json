@@ -153,6 +153,7 @@
     "site:requests": "tsx tools/site/shotRequests.ts",
     "site:external": "tsx tools/site/checkExternalLinks.ts",
     "site:repeats": "vitest run tests/packages/website/factRepeats.test.ts",
+    "site:modes": "vitest run --config vitest.site.config.ts",
     "site:compare": "tsx tools/site/compareSite.ts",
     "site:fold": "tsx tools/site/checkFold.ts",
     "site:shots": "tsx tools/site/shootSiteShots.ts",

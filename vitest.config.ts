@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 import { weslStaticPlugin } from './tools/utils/vite/weslStaticPlugin.ts';
 import react from '@vitejs/plugin-react';
 
@@ -26,6 +26,8 @@ export default defineConfig({
       'packages/shared/tests/**/*.test.{ts,tsx}',
       'packages/mcpm-workbench/tests/**/*.test.{ts,tsx}',
     ],
+    // Two astro builds (~20 s); run by `npm run site:modes` (vitest.site.config.ts).
+    exclude: [...configDefaults.exclude, 'tests/packages/website/siteMode.test.ts'],
     setupFiles: ['tests/setup/webgpuGlobals.ts', 'tests/setup/reactTestEnv.ts'],
   },
 });
