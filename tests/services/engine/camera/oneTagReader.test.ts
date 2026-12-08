@@ -8,7 +8,7 @@
  * of the render slabs.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { Project, SyntaxKind, Node, type BinaryExpression } from 'ts-morph';
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -127,16 +127,13 @@ describe('the arm vocabulary is the only reader of the frame tag', () => {
     }
   });
 
-  it('no file branches on a raw PoseFrame tag', () => {
+  it('no file branches on a raw PoseFrame tag', { timeout: 30_000 }, () => {
     const offenders = FILES.flatMap(tagComparisons);
     expect(offenders).toEqual([]);
   });
 
-  it('no file reads .frame.body', () => {
+  it('no file reads .frame.body', { timeout: 30_000 }, () => {
     const offenders = FILES.flatMap(frameBodyReads);
     expect(offenders).toEqual([]);
   });
 });
-
-// One `it` walks the whole tree, so the 5 s default is too tight on a slow CI runner.
-vi.setConfig({ testTimeout: 30_000 });

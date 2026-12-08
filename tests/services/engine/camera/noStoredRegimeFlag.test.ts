@@ -10,11 +10,12 @@
  * where in the file it sits.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   Node,
   Project,
   SyntaxKind,
+  type Expression,
   type PropertyDeclaration,
   type PropertySignature,
   type SourceFile,
@@ -76,14 +77,20 @@ const NEVER_BOOLEAN_INITIALIZERS: ReadonlySet<SyntaxKind> = new Set([
   SyntaxKind.NewExpression,
 ]);
 
+// `false as const` is still the literal `false`, so look through the assertion at what it wraps.
+function unwrapped(expr: Expression): Expression {
+  return Node.isAsExpression(expr) || Node.isSatisfiesExpression(expr)
+    ? unwrapped(expr.getExpression())
+    : expr;
+}
+
 function mightBeUnannotatedBoolean(decl: NamedDeclaration): boolean {
   if (decl.getTypeNode() !== undefined) return false;
   const init = decl.getInitializer();
   // `for (const engaged of xs)` is the one declaration typed by something other than an initializer.
   if (init === undefined) return Node.isForOfStatement(decl.getParent()?.getParent());
   if (Node.isVariableDeclaration(decl) && !Node.isIdentifier(decl.getNameNode())) return false;
-  if (Node.isAsExpression(init) && init.getTypeNode()?.getText() === 'const') return false;
-  return !NEVER_BOOLEAN_INITIALIZERS.has(init.getKind());
+  return !NEVER_BOOLEAN_INITIALIZERS.has(unwrapped(init).getKind());
 }
 
 let resolvingProject: Project | undefined;
@@ -118,11 +125,8 @@ describe('no stored regime flag: camera.base.frame is the only discriminant', ()
     expect(FILES.length).toBeGreaterThan(20);
   });
 
-  it('no file declares a surface/regime/engaged boolean', () => {
+  it('no file declares a surface/regime/engaged boolean', { timeout: 30_000 }, () => {
     const offenders = FILES.filter((f) => !ALLOW_LIST.has(f)).flatMap(regimeBooleanOffenders);
     expect(offenders).toEqual([]);
   });
 });
-
-// One `it` walks the whole tree, so the 5 s default is too tight on a slow CI runner.
-vi.setConfig({ testTimeout: 30_000 });

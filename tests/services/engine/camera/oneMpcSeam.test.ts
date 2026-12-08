@@ -7,7 +7,7 @@
  * no behavioural test can express "these files never touch these constants" (cf.
  * `forbiddenPaths.test.ts`). `.wesl` files have no TS import graph, so get an occurrence scan.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { SyntaxKind } from 'ts-morph';
 import { readFileSync } from 'node:fs';
 import { parseOnlyProject } from '../../../helpers/conventions/parseOnlyProject';
@@ -142,22 +142,30 @@ describe('the body-slab path never re-derives the Mpc<->metre conversion', () =>
     }
   });
 
-  it('no file outside the allow-list references SCALE_UNITS.MPC_TO_M or .M_TO_MPC', () => {
-    const offenders = TS_FILES.filter((f) => !SCALE_UNITS_ALLOW_LIST.has(f)).flatMap((file) =>
-      scaleUnitsMembersUsed(file).map((member) => `${file}: SCALE_UNITS.${member}`),
-    );
-    expect(offenders).toEqual([]);
-  });
+  it(
+    'no file outside the allow-list references SCALE_UNITS.MPC_TO_M or .M_TO_MPC',
+    { timeout: 30_000 },
+    () => {
+      const offenders = TS_FILES.filter((f) => !SCALE_UNITS_ALLOW_LIST.has(f)).flatMap((file) =>
+        scaleUnitsMembersUsed(file).map((member) => `${file}: SCALE_UNITS.${member}`),
+      );
+      expect(offenders).toEqual([]);
+    },
+  );
 
-  it('every allow-listed file still uses a SCALE_UNITS Mpc<->metre member', () => {
-    // A file wrongly listed here (no actual use) is stale.
-    const stale = [...SCALE_UNITS_ALLOW_LIST.keys()].filter(
-      (file) => scaleUnitsMembersUsed(file).length === 0,
-    );
-    expect(stale).toEqual([]);
-  });
+  it(
+    'every allow-listed file still uses a SCALE_UNITS Mpc<->metre member',
+    { timeout: 30_000 },
+    () => {
+      // A file wrongly listed here (no actual use) is stale.
+      const stale = [...SCALE_UNITS_ALLOW_LIST.keys()].filter(
+        (file) => scaleUnitsMembersUsed(file).length === 0,
+      );
+      expect(stale).toEqual([]);
+    },
+  );
 
-  it('no .wesl file contains an Mpc<->metre conversion constant', () => {
+  it('no .wesl file contains an Mpc<->metre conversion constant', { timeout: 30_000 }, () => {
     const offenders = WESL_FILES.flatMap((file) => {
       const source = readFileSync(file, 'utf8');
       return FORBIDDEN_MEMBERS.filter((member) => source.includes(member)).map(
@@ -167,6 +175,3 @@ describe('the body-slab path never re-derives the Mpc<->metre conversion', () =>
     expect(offenders).toEqual([]);
   });
 });
-
-// One `it` walks the whole tree, so the 5 s default is too tight on a slow CI runner.
-vi.setConfig({ testTimeout: 30_000 });

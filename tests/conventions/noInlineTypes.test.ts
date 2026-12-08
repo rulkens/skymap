@@ -6,7 +6,7 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Node } from 'ts-morph';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { INLINE_TYPE_FILES } from '../helpers/conventions/inlineTypeFiles';
 import { parseOnlyProject } from '../helpers/conventions/parseOnlyProject';
 
@@ -58,7 +58,7 @@ function inlineTypeLine(file: string): number | undefined {
 }
 
 describe('no inline type/interface declarations outside a types home', () => {
-  it('no file outside INLINE_TYPE_FILES declares one', () => {
+  it('no file outside INLINE_TYPE_FILES declares one', { timeout: 30_000 }, () => {
     const offenders = files
       .filter((f) => !INLINE_TYPE_FILES.has(f))
       .flatMap((file) => {
@@ -68,13 +68,14 @@ describe('no inline type/interface declarations outside a types home', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('every INLINE_TYPE_FILES entry still exists and still declares one', () => {
-    const stale = [...INLINE_TYPE_FILES].filter(
-      (file) => !files.includes(file) || inlineTypeLine(file) === undefined,
-    );
-    expect(stale).toEqual([]);
-  });
+  it(
+    'every INLINE_TYPE_FILES entry still exists and still declares one',
+    { timeout: 30_000 },
+    () => {
+      const stale = [...INLINE_TYPE_FILES].filter(
+        (file) => !files.includes(file) || inlineTypeLine(file) === undefined,
+      );
+      expect(stale).toEqual([]);
+    },
+  );
 });
-
-// One `it` walks the whole tree, so the 5 s default is too tight on a slow CI runner.
-vi.setConfig({ testTimeout: 30_000 });
