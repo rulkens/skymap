@@ -13,12 +13,24 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { runMoveFiles } from '../src/runMoveFiles';
 import { makeRepo } from './helpers/makeRepo';
 
 const tsx = resolve('node_modules/.bin/tsx');
 const cli = resolve('packages/move-files/src/cli.ts');
-const run = (cwd: string, ...args: string[]) =>
+const spawnCli = (cwd: string, ...args: string[]) =>
   spawnSync(tsx, [cli, ...args], { cwd, encoding: 'utf8' });
+
+// In-process: the same body the bin runs, with its output captured.
+const run = (cwd: string, ...args: string[]) => {
+  let stdout = '';
+  let stderr = '';
+  const status = runMoveFiles(args, cwd, {
+    stdout: (text) => (stdout += text),
+    stderr: (text) => (stderr += text),
+  });
+  return { status, stdout, stderr };
+};
 
 const repo = () =>
   makeRepo({
@@ -30,8 +42,16 @@ const repo = () =>
 const probe = makeRepo({ 'Probe.txt': '' });
 const diskFoldsCase = existsSync(join(probe, 'probe.txt'));
 
-// Every test spawns a tsx process (~0.5s alone); a loaded full run can pass Vitest's 5s default.
-describe('cli', { timeout: 30_000 }, () => {
+describe('cli', () => {
+  // The bin entry: argv, cwd and the exit code reach runMoveFiles.
+  it('the bin moves a file and exits with the findings code', { timeout: 30_000 }, () => {
+    const root = repo();
+    const r = spawnCli(root, 'src/lib/a.ts', 'src/a.ts');
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain('move-files: saved.');
+    expect(existsSync(join(root, 'src/a.ts'))).toBe(true);
+  });
+
   it('exits 2 and writes nothing on a refusal', () => {
     const root = repo();
     const r = run(root, 'src/lib/gone.ts', 'src/x.ts');
