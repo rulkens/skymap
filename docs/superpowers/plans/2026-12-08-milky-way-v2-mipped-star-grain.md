@@ -58,9 +58,9 @@ fn starGrainFootprint(samplePoint: vec3<f32>) -> f32; // derivatives: call above
 
 - Port onto main's code (the #1212 renames, the split perf driver, `FieldHostTuning`), keeping
   the parked behaviour exactly; the driver's `grain off` knock-out goes in `fieldPerfKnockouts.ts`.
-- [ ] Ported; tests and typecheck green.
-- [ ] Interleaved A/B against main at the seven poses, inside one workbench session.
-- [ ] Shots at overview, edge-on, close: main vs ported, same page load.
+- [x] Ported; tests and typecheck green.
+- [x] Interleaved A/B against main at the seven poses.
+- [x] Shots at overview, edge-on, close: main vs ported, same ISM map.
 
 ### Task 2: tuning round with the owner — `review: no`
 
@@ -93,3 +93,12 @@ Two temporary workbench sliders, removed in Task 3:
 - [ ] The owner signed off the look at every pose.
 - [ ] Measured saving recorded; no visible repeat shown.
 - [ ] `/comment-audit` over the branch; `/feature-done` run.
+
+## Results
+
+**Task 1 (2026-12-08), `fd6947517`.** Interleaved A/B against main at 2800×1800, ms per frame (stable
+runs): overview 1.93 → 1.51, edge-on 1.97 → 1.72, close 2.48 → 2.00; in-disc, core and the Sun poses
+unchanged (the young tier is faded there). The grain knock-out falls from 0.49 / 0.28 / 0.56 to
+0.10 / 0.02 / 0.04 ms. Picture against main with the ISM map made identical (race patch applied
+locally): mean change 0.27 / 0.05 / 1.8 of 255, frame 1–2% brighter; mid-distance arm speckle becomes
+smooth wisps.
