@@ -8,11 +8,18 @@ import type { ReactNode } from 'react';
 import { Panel } from '../common/Panel/Panel';
 import TierChipContainer from '../containers/TierChipContainer';
 import { SettingsSections } from './SettingsSections';
+import type { Layer } from '../../@types/engine/layer/Layer';
 
-export const SettingsPanel = memo(function SettingsPanel(): ReactNode {
+export type SettingsPanelProps = {
+  layers: readonly Layer<string, unknown>[];
+};
+
+export const SettingsPanel = memo(function SettingsPanel({
+  layers,
+}: SettingsPanelProps): ReactNode {
   return (
     <Panel title="Settings" ariaLabel="Renderer settings" headerExtra={<TierChipContainer />}>
-      <SettingsSections />
+      <SettingsSections layers={layers} />
     </Panel>
   );
 });

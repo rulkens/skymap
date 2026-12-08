@@ -11,6 +11,7 @@ import { render, fireEvent } from '@testing-library/react';
 import { createElement, type ReactNode, createRef } from 'react';
 import { Provider } from 'react-redux';
 import DebugPanel from '../../../src/components/DebugPanel/DebugPanel';
+import { galaxyCatalogLayer } from '../../../src/layers/galaxyCatalog/layer';
 import { createTestStore as createAppStore } from '../../support/createTestStore';
 import { selectDebugOverlays, selectDisabledPasses } from '../../../src/state/settings/selectors';
 import { selectGalaxyProvenance } from '../../../src/layers/galaxyCatalog/state/galaxyCatalogs/selectors';
@@ -53,6 +54,7 @@ function makeWrapper(store: ReturnType<typeof createAppStore>['store']) {
 function renderContainer(store: ReturnType<typeof createAppStore>['store']) {
   return render(
     createElement(DebugPanel, {
+      layers: [galaxyCatalogLayer],
       slots: stubSlots,
       timingService: stubTimingService,
       frameStats: () => ({ fps: 0, cpuMs: 0, idle: true }),

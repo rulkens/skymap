@@ -23,6 +23,8 @@ import { render, screen } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { Provider } from 'react-redux';
 import InfoCard from '../../../src/components/InfoCard/InfoCard';
+import { structureLayer } from '../../../src/layers/structure/layer';
+import { galaxyCatalogLayer } from '../../../src/layers/galaxyCatalog/layer';
 import { createAppStore } from '../../../src/store/createAppStore';
 import type { FocusableTargetBase } from '../../../src/@types/engine/selection/FocusableTargetBase';
 import type { StructureTarget } from '../../../src/layers/structure/selection/@types/StructureTarget';
@@ -99,11 +101,14 @@ const galaxyStub = {
   thumbnailUrl: '',
 } as unknown as FocusableTargetBase;
 
+const LAYERS = [galaxyCatalogLayer, structureLayer];
+
 describe('InfoCard hovered structure', () => {
   it('renders the structure hover preview when only a hovered structure is set', () => {
     render(
       withStore(
         createElement(InfoCard, {
+          layers: LAYERS,
           hovered: virgo,
           selected: null,
         }),
@@ -120,6 +125,7 @@ describe('InfoCard hovered structure', () => {
     render(
       withStore(
         createElement(InfoCard, {
+          layers: LAYERS,
           hovered: virgo,
           selected: virgo,
         }),
@@ -139,6 +145,7 @@ describe('InfoCard hovered structure', () => {
     render(
       withStore(
         createElement(InfoCard, {
+          layers: LAYERS,
           hovered: virgo,
           selected: coma,
         }),
@@ -154,6 +161,7 @@ describe('InfoCard hovered structure', () => {
     render(
       withStore(
         createElement(InfoCard, {
+          layers: LAYERS,
           hovered: virgo,
           selected: galaxyStub,
         }),
