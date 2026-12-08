@@ -244,7 +244,7 @@ more at most, and did the measuring.
   tangent slopes of the body's projection, a half-infinite bound when it straddles the camera
   plane, the whole axis only when the eye is inside the projection. `cut` is a parameter of
   `splatNdc`.
-- The maths is the census's (`tools/galaxy-renderer/perf/fieldCensus.ts`) in an f32-stable form:
+- The maths is the census's (`fieldCensus.ts` on `parked/mw-perf-census`) in an f32-stable form:
   Σ is never formed, the view axes go through the inverse Cholesky factor of `M`, and the
   discriminant is a difference of two squares. An f32 emulation on the live records, 8 million
   on-screen surface points at the seven poses, puts 9 outside the bound, by 1.4e-5 texels at
@@ -336,13 +336,11 @@ that the view would reveal one.
 Known visible difference: mip filtering replaces the linear weight ramp, so the grain's fade with
 distance changes shape.
 
-- [ ] Perf gate before. Implement. Perf gate after. Commit only if it passes.
-
-As landed: NOT landed. Built on `parked/mw-perf-grain` (`ea45d5d27`): a mip chain with a
-footprint-matched level saves 1.2, 0.4 and 1.4 ms at overview, edge-on and close (on task 1's
-code; about 0.65, 0.4, 0.8 now) with no repeat, but the arm speckle becomes smooth wisps and the
-tier reads 11-18% brighter. The owner has not accepted that look; it is an option in the
-successor backlog item.
+Not landed in this plan, by the owner's ruling of 2026-12-08: it is the first follow-up PR. Built
+on `parked/mw-perf-grain` (`ea45d5d27`): a mip chain with a footprint-matched level saves 1.2,
+0.4 and 1.4 ms at overview, edge-on and close (on task 1's code; about 0.65, 0.4, 0.8 now) with
+no repeat, but the arm speckle becomes smooth wisps and the tier reads 11-18% brighter. The owner
+looked at it and ruled that with some tuning it is good enough to land.
 
 ### Task 6 (lever F): the dust tier's own cut — `review: yes`
 
@@ -532,6 +530,12 @@ an association (the far-arm dimming the owner saw when choosing 1e-3); the HII q
 deleted; what is left goes to one backlog item; the idle draw at the `milky-way` pose and the
 per-load ISM map go to the backlog; the direction cache stays parked.
 
+Rulings in ask 99j5 (2026-12-08, after the review round): the per-load ISM map fix is its own PR;
+the young disc fade's unscaled cut floor goes to the backlog; the young disc fade is computed
+once, in the frame plan, and carried into the header; the driver's GPU-call counting (Task 0b's
+instrument) is removed; the "Disc fade" and "Cut floor" sliders stay; the header packing test
+pins the three renorm-range lanes.
+
 ## Parked and open
 
 The 2 ms target is met at four of seven poses in the workbench's whole-frame figure (about
@@ -543,7 +547,7 @@ backlog item "Milky Way v2 field: the last millisecond"
 | branch (on origin) | commit | what it holds | what it needs |
 | --- | --- | --- | --- |
 | `parked/mw-perf-direction-cache` | `4f827679c` | cube maps round a still eye, workbench and app, on this branch's code | the owner's ruling: more care to integrate with the app (recorder path, gain octave at the 1e-3 floor) |
-| `parked/mw-perf-grain` | `ea45d5d27` | Task 5, mipped star grain | the owner's eye on the look |
+| `parked/mw-perf-grain` | `ea45d5d27` | Task 5, mipped star grain | a tuning round with the owner; the first follow-up PR |
 | `parked/mw-perf-census` | `fec4b6dee` | fragment census and pass-ablation driver | the census to model the carve-edge cut |
 | `parked/mw-perf-task2` | `7741a0e36` | per-instance work in flat varyings | nothing: costs 0.5-2 ms |
 | `parked/mw-perf-task6` | `3918a0e64` | dust optical-depth floor | nothing: inert on top of the carve cut |
@@ -553,7 +557,10 @@ Findings that outlive this plan:
 - Five flat interpolants per fragment cost more than one storage read.
 - On Apple Silicon halving a target saves 26-61% of its cost, not 75%.
 - The fluid ISM map differs per page load, so image comparisons run inside one load (toggle a
-  knob), or with the ISM generator "none" where the dust tier is not the subject.
+  knob), or with the ISM generator "none" where the dust tier is not the subject. Cause, found
+  2026-12-08: `ismMapFluidVelocity.wesl` fills each tile's event list in thread-scheduling order
+  and sums the kicks in that order. Sorting the list makes loads bit-identical (about 12 ms on
+  an 80 ms rebuild); the fix is not in this plan.
 - The app draws no v2 field within about 200 pc of the Sun or near the galactic centre, so the
   workbench's Sun and core poses are not app poses.
 - The driver's `total (last)` drifts 1-2 ms above the first `total` at heavy poses; use the
