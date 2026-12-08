@@ -11,10 +11,4 @@ export type PerfSliderKey =
   | 'youngDivisor'
   | 'hiiNearFadeStart'
   | 'hiiNearFadeEnd'
-  | 'starGrainFeatureScaleNear'
-  | 'starGrainFeatureScaleFar'
-  | 'starGrainWarpAmp'
-  | 'starGrainLodBias'
-  | 'starGrainFootprintAniso'
-  | 'starGrainMean'
   | 'cutFloor';

@@ -1,7 +1,7 @@
 /**
  * PerfSection — the PERFORMANCE (LOD) knobs, clustered by the render target or
  * tier each one drives: sprites (the `lod` bag and the star target), then the
- * `PERF_SLIDER_GROUPS` table (analytic field, dust, HII, young-star grain).
+ * `PERF_SLIDER_GROUPS` table (analytic field, dust, HII).
  * The copy payload lists every knob flat, whatever its group.
  */
 import type { ReactNode } from 'react';
@@ -58,12 +58,6 @@ function PerfSection(): ReactNode {
           youngDivisor: render.youngDivisor,
           hiiNearFadeStart: render.hiiNearFadeStart,
           hiiNearFadeEnd: render.hiiNearFadeEnd,
-          starGrainFeatureScaleNear: render.starGrainFeatureScaleNear,
-          starGrainFeatureScaleFar: render.starGrainFeatureScaleFar,
-          starGrainWarpAmp: render.starGrainWarpAmp,
-          starGrainLodBias: render.starGrainLodBias,
-          starGrainFootprintAniso: render.starGrainFootprintAniso,
-          starGrainMean: render.starGrainMean,
           cutFloor: render.cutFloor,
         },
       }}
