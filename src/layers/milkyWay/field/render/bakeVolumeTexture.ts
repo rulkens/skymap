@@ -1,6 +1,6 @@
 /**
- * bakeVolumeTexture — the one-shot compute bake shared by dustNoiseTex,
- * warpNoiseTex and starGrainTex: build a compute pipeline from the given
+ * bakeVolumeTexture — the one-shot compute bake shared by dustNoiseTex
+ * and warpNoiseTex: build a compute pipeline from the given
  * WGSL, dispatch it once into a fresh `size^3` rgba8unorm storage texture,
  * and hand back a repeat/linear sampler alongside it. Every caller's volume
  * is view- and param-independent (fixed octave bands, no camera/galaxy

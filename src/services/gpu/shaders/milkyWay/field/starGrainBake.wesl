@@ -1,7 +1,9 @@
-// milkyWay/field/starGrainBake.wesl — one-shot compute bake of the 128^3
-// star-grain volume hiiSplat/youngFragment.wesl's (and extrasFragment.wesl's
-// association branch) samples for its "thousands of unresolved stars" look
-// (see starGrainTerm in hiiSplat/starGrain.wesl).
+// milkyWay/field/starGrainBake.wesl — compute bake of the 128^3 star-grain
+// point field, the first step of createStarGrainVolume.ts's bake:
+// starGrainMips.wesl turns it into the mean-1 mip chain
+// hiiSplat/youngFragment.wesl (and extrasFragment.wesl's association branch)
+// samples for its "thousands of unresolved stars" look (see starGrainTerm in
+// hiiSplat/starGrain.wesl).
 //
 // Deliberately NOT dustNoiseBake.wesl's ridged fbm: that field is a smooth,
 // spatially CORRELATED lattice (each octave's value at one point predicts
@@ -41,7 +43,11 @@ fn saturate(value: f32) -> f32 {
   return clamp(value, 0.0, 1.0);
 }
 
-@group(0) @binding(0) var dst: texture_storage_3d<rgba8unorm, write>;
+@group(0) @binding(0) var dst: texture_storage_3d<r32float, write>;
+// .x: the grain contrast exponent (GalaxyHiiShellsTuning.textureContrast).
+// Applied here, before the mips are built, so every level is the mean of the
+// SHAPED field; pow of an averaged level would not be.
+@group(0) @binding(1) var<uniform> bakeParams: vec4<f32>;
 
 /** Lattice cells per axis — one point per cell, ~CELLS^3 points total (32768 at 32). */
 const CELLS: u32 = 32u;
@@ -95,5 +101,5 @@ fn cs(@builtin(global_invocation_id) gid: vec3<u32>) {
       }
     }
   }
-  textureStore(dst, vec3<i32>(gid), vec4<f32>(saturate(value)));
+  textureStore(dst, vec3<i32>(gid), vec4<f32>(pow(saturate(value), max(bakeParams.x, 1e-4))));
 }

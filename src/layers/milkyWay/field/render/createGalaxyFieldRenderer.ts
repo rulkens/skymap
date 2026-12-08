@@ -56,6 +56,7 @@ import {
 import { bakeVolumeTexture } from './bakeVolumeTexture';
 import type { BakeVolumeTextureSpec } from './bakeVolumeTexture';
 import { createGrowOnlyRecordBuffer } from './createGrowOnlyRecordBuffer';
+import { createStarGrainVolume } from '../starFormation/render/createStarGrainVolume';
 import { createIsmMapChain } from '../ismMap/render/createIsmMapChain';
 import { createGalaxyFieldModel } from '../subsystems/createGalaxyFieldModel';
 import { createGalaxyFieldProbe } from '../probe/render/createGalaxyFieldProbe';
@@ -63,7 +64,6 @@ import { GALAXY_FIELD_STAGES } from '../data/galaxyFieldStages';
 
 import dustNoiseBakeWgsl from '../../../../services/gpu/shaders/milkyWay/field/dustNoiseBake.wesl?static';
 import warpNoiseBakeWgsl from '../../../../services/gpu/shaders/milkyWay/field/warpNoiseBake.wesl?static';
-import starGrainBakeWgsl from '../../../../services/gpu/shaders/milkyWay/field/starGrainBake.wesl?static';
 import { HII_MAX_COUNT } from '../starFormation/data/hiiMaxCount';
 
 /** Baked ONCE at construction — fixed octave bands, no camera/galaxy input, never re-baked per frame. Each `workgroupSize` matches its shader's own `@workgroup_size`. */
@@ -71,7 +71,6 @@ const BAKED_VOLUMES = {
   dustNoise: { code: dustNoiseBakeWgsl, size: 128, workgroupSize: 4 },
   // 64, not 128: low-frequency value noise (three octaves over an 8-cell base lattice) resolves fine at this size.
   warpNoise: { code: warpNoiseBakeWgsl, size: 64, workgroupSize: 4 },
-  starGrain: { code: starGrainBakeWgsl, size: 128, workgroupSize: 4 },
 } as const satisfies Record<string, Omit<BakeVolumeTextureSpec, 'label' | 'makeShader'>>;
 
 const EMPTY_INPUT: GalaxyFieldMixtureInput = {
@@ -143,7 +142,7 @@ export function createGalaxyFieldRenderer(
     ),
   );
 
-  // ---- three baked volumes, each baked ONCE via bakeVolumeTexture ----
+  // ---- two noise volumes, each baked ONCE via bakeVolumeTexture ----
   const bake = (name: keyof typeof BAKED_VOLUMES) => {
     const { texture, sampler } = bakeVolumeTexture(device, {
       ...BAKED_VOLUMES[name],
@@ -155,8 +154,9 @@ export function createGalaxyFieldRenderer(
   const baked = {
     dustNoise: bake('dustNoise'),
     warpNoise: bake('warpNoise'),
-    starGrain: bake('starGrain'),
   };
+  // Filled by the `bake:starGrain` stage, not here: its contrast is a tuning lane.
+  const starGrain = own(createStarGrainVolume(device, makeShader));
 
   // dustAttenuation.wesl's own sampler for the dust transmit target (io.wesl
   // binding 6) — a plain filtering sampler, no address-mode wrap needed since
@@ -191,8 +191,8 @@ export function createGalaxyFieldRenderer(
     dustNoiseSampler: baked.dustNoise.sampler,
     warpNoiseTex: baked.warpNoise.texture,
     warpNoiseSampler: baked.warpNoise.sampler,
-    starGrainTex: baked.starGrain.texture,
-    starGrainSampler: baked.starGrain.sampler,
+    starGrainTex: starGrain.texture,
+    starGrainSampler: starGrain.sampler,
     dustMapSampler,
     dustRenormBuffer: chain.ringReduce.dustRenormBuffer,
     armRenormBuffer: chain.ringReduce.armCloudRenormBuffer,
@@ -269,6 +269,7 @@ export function createGalaxyFieldRenderer(
     device,
     input: current,
     chain,
+    starGrain,
     fieldComps,
     hiiComps,
     model,

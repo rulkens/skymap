@@ -94,7 +94,8 @@
 // textureWeight): hiiTextureScale/hiiTextureContrast (.yz) feed hiiNoise.wesl's
 // hiiNoiseTerm, and scale 0 lets a pass skip the noise sample on a uniform
 // branch; starGrainFeatureScale (.w) multiplies STAR_GRAIN_POINT_SIGMA_FRAC
-// into the feature size of starGrain.wesl's band-limit.
+// into the pixel footprint past which a grain octave is resolved into the mean.
+// The grain never reads .z: its contrast is baked (bake:starGrain).
 //
 // dustCarve carves the dust's silhouette (dustMap/carve.wesl). carve (.x)
 // <= 0 is the MANDATORY identity: the shader branches out, because the
@@ -196,8 +197,8 @@ struct FieldUniforms {
 // core, so a plain 'filtering' sampler suffices.
 @group(0) @binding(6) var dustTransmitSmp: sampler;
 @group(0) @binding(17) var dustTransmitTex: texture_2d_array<f32>;
-// Bindings 10/11: the baked star-grain volume (starGrainBake.wesl),
-// uncorrelated point grains for the YOUNG STARS branch of the HII texture
+// Bindings 10/11: the baked, mip-mapped star-grain volume
+// (createStarGrainVolume.ts), uncorrelated point grains for the YOUNG STARS branch of the HII texture
 // breakup; only starGrain.wesl imports them.
 @group(0) @binding(10) var starGrainTex: texture_3d<f32>;
 @group(0) @binding(11) var starGrainSmp: sampler;

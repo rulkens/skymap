@@ -9,11 +9,13 @@ import type { IsmMapChain } from '../ismMap/@types/IsmMapChain';
 import type { GalaxyFieldMixtureInput } from '../mixture/@types/GalaxyFieldMixtureInput';
 import type { GalaxyFieldModel } from './GalaxyFieldModel';
 import type { GalaxyFieldRendererDeps } from './GalaxyFieldRendererDeps';
+import type { StarGrainVolume } from '../starFormation/@types/StarGrainVolume';
 
 export type GalaxyFieldStageContext = {
   readonly device: GPUDevice;
   readonly input: GalaxyFieldMixtureInput;
   readonly chain: IsmMapChain;
+  readonly starGrain: StarGrainVolume;
   readonly fieldComps: GrowOnlyRecordBuffer;
   readonly hiiComps: GrowOnlyRecordBuffer;
   readonly model: GalaxyFieldModel;
