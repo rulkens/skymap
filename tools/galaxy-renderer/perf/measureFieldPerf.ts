@@ -1,156 +1,117 @@
 /**
  * measureFieldPerf — wall-clock ms per frame of the galaxy workbench's Milky Way
- * field at fixed poses, and what each tier costs (the drop when its target goes
- * to divisor 64). Usage: tools/galaxy-renderer/README.md.
+ * field at fixed poses, and what each tier costs (the drop when its target is
+ * knocked out). Usage: tools/galaxy-renderer/README.md.
  *
- * Wall clock, not GPU timestamps: those are ordinal on a tiled GPU. A frame is
- * (41 steps + one readback) minus (1 step + readback), over 40, so the readback
- * that makes the GPU finish is not counted. 'all' runs first and last per pose;
- * a gap over WARN_DRIFT_MS means the machine moved under the measurement.
+ * Wall clock, not GPU timestamps: those are ordinal on a tiled GPU. Every run is
+ * the workbench's default render settings plus one patch, so no run inherits
+ * the one before it. 'all' runs first and last per pose; a gap over
+ * WARN_DRIFT_MS means the machine moved under the measurement.
  */
+import type { Browser, Page } from '@playwright/test';
 import { launchChromium } from '../../utils/browser/launchChromium';
 import { argValue } from '../../utils/cli/argValue';
 import { DEV_PORTS } from '../../utils/io/devPorts';
+import { median } from '../../utils/perf/median';
+import type { RenderSettings } from '../@types/engine/RenderSettings';
+import type { ViewPose } from '../@types/engine/ViewPose';
+import type { FieldPerfGpuCalls } from '../@types/perf/FieldPerfGpuCalls';
+import type { FieldPerfPose } from '../@types/perf/FieldPerfPose';
 import type { FieldPerfRow } from '../@types/perf/FieldPerfRow';
-import { GPU_COUNT_INIT_SCRIPT } from './gpuCountInitScript';
+import type { FieldPerfTier } from '../@types/perf/FieldPerfTier';
+import { DEFAULT_RENDER_SETTINGS } from '../src/data/defaultRenderSettings';
+import { FIELD_PERF_KNOCKOUTS } from './fieldPerfKnockouts';
 import { FIELD_PERF_POSES } from './fieldPerfPoses';
+import { FRAME_MS_PAGE_FUNCTION } from './frameMsPageFunction';
+import { GPU_CALLS_PAGE_FUNCTION } from './gpuCallsPageFunction';
+import { GPU_COUNT_INIT_SCRIPT } from './gpuCountInitScript';
+import { fieldPerfGpuCallTable } from './utils/fieldPerfGpuCallTable';
+import { fieldPerfTimingTable } from './utils/fieldPerfTimingTable';
 
-const BASE = {
-  fieldDivisor: 6,
-  dustDivisor: 5,
-  youngDivisor: 2,
-  shellsDivisor: 1,
-  digDivisor: 4,
-  analyticField: true,
-};
-const KNOCKOUTS = {
-  field: { fieldDivisor: 64 },
-  young: { youngDivisor: 64 },
-  dustMap: { dustDivisor: 64 },
-  dig: { digDivisor: 64 },
-  shells: { shellsDivisor: 64 },
-} as const;
-const FIELD_OFF = { analyticField: false };
+/** Pixel area sets the fill cost, so every run shares one backing size. */
+const VIEWPORT = { width: 1400, height: 900 };
+const DEVICE_SCALE_FACTOR = 2;
+const ENGINE_TIMEOUT_MS = 60_000;
+/** The engine handle appears when generation is submitted; its readbacks land later. */
+const BOOT_SETTLE_MS = 4000;
 const WARN_DRIFT_MS = 0.3;
+const FIELD_OFF: Partial<RenderSettings> = { analyticField: false };
 
-/** Page code as a string: tsx injects `__name` into serialised functions, which the page lacks. */
-const MEASURE_BODY = `async ({ pose, patch, base }) => {
-  const e = window.__probeEngine;
-  e.setAutoRotate(false);
-  e.setRender({ ...base, ...patch });
-  e.setView(pose, true);
-  for (let i = 0; i < 200; i++) e.step(performance.now() + i * 16);
-  await e.sample();
-  const reps = [];
-  for (let r = 0; r < 5; r++) {
-    let t0 = performance.now();
-    e.step(); await e.sample();
-    const t1 = performance.now() - t0;
-    t0 = performance.now();
-    for (let i = 0; i < 41; i++) e.step();
-    await e.sample();
-    reps.push((performance.now() - t0 - t1) / 40);
+function selectPoses(only: string | undefined): readonly FieldPerfPose[] {
+  const poses = FIELD_PERF_POSES.filter(({ name }) => only === undefined || name === only);
+  if (poses.length === 0) {
+    const known = FIELD_PERF_POSES.map(({ name }) => name).join(', ');
+    throw new Error(`unknown --pose ${only}; known: ${known}`);
   }
-  reps.sort((a, b) => a - b);
-  return reps[2];
-}`;
+  return poses;
+}
 
-/** GPU calls per frame by label, camera still then camera moving (see gpuCountInitScript). */
-const COUNT_BODY = `async ({ pose, base }) => {
-  const e = window.__probeEngine;
-  const FRAMES = 40;
-  e.setAutoRotate(false);
-  e.setRender({ ...base });
-  e.setView(pose, true);
-  for (let i = 0; i < 200; i++) e.step(performance.now() + i * 16);
-  await e.sample();
-  const run = async (move) => {
-    for (const k of Object.keys(window.__gpuCounts)) delete window.__gpuCounts[k];
-    for (let i = 0; i < FRAMES; i++) {
-      if (move) e.setView({ az: pose.az + (i + 1) * 0.01 });
-      e.step();
-    }
-    const out = {};
-    for (const [k, v] of Object.entries(window.__gpuCounts)) out[k] = v / FRAMES;
-    await e.sample(); // after the read: the readback's own submits are not frames
-    return out;
-  };
-  return { rest: await run(false), moving: await run(true) };
-}`;
+async function openWorkbench(browser: Browser, url: string): Promise<Page> {
+  const context = await browser.newContext({
+    viewport: VIEWPORT,
+    deviceScaleFactor: DEVICE_SCALE_FACTOR,
+  });
+  const page = await context.newPage();
+  page.on('pageerror', (error) => console.error('pageerror', error.message));
+  await page.addInitScript(GPU_COUNT_INIT_SCRIPT);
+  // `?probeReadback` is what puts the engine on `window.__probeEngine` (Viewport.tsx).
+  await page.goto(`${url}/?probeReadback`);
+  await page.waitForFunction('window.__probeEngine != null', null, { timeout: ENGINE_TIMEOUT_MS });
+  await page.waitForTimeout(BOOT_SETTLE_MS);
+  return page;
+}
 
-const url = argValue(process.argv, '--url') ?? `http://localhost:${DEV_PORTS.galaxyRenderer}`;
-const only = argValue(process.argv, '--pose');
-const asJson = process.argv.includes('--json');
-const poses = FIELD_PERF_POSES.filter((p) => only === undefined || p.name === only);
-if (poses.length === 0) {
-  throw new Error(
-    `unknown --pose ${only}; known: ${FIELD_PERF_POSES.map((p) => p.name).join(', ')}`,
+/** Page code travels as source text: tsx injects `__name` into serialised functions, which the page lacks. */
+function callInPage<Result>(page: Page, pageFunction: string, args: object): Promise<Result> {
+  return page.evaluate<Result>(`(${pageFunction})(${JSON.stringify(args)})`);
+}
+
+async function frameMs(
+  page: Page,
+  pose: ViewPose,
+  patch: Partial<RenderSettings>,
+): Promise<number> {
+  const render = { ...DEFAULT_RENDER_SETTINGS, ...patch };
+  return median(await callInPage<number[]>(page, FRAME_MS_PAGE_FUNCTION, { pose, render }));
+}
+
+async function measureRow(page: Page, { name, pose }: FieldPerfPose): Promise<FieldPerfRow> {
+  const total = await frameMs(page, pose, {});
+  const drops = {} as Record<FieldPerfTier, number>;
+  for (const [tier, patch] of Object.entries(FIELD_PERF_KNOCKOUTS)) {
+    drops[tier as FieldPerfTier] = total - (await frameMs(page, pose, patch));
+  }
+  const fieldOff = await frameMs(page, pose, FIELD_OFF);
+  const totalLast = await frameMs(page, pose, {});
+  const counts = await callInPage<FieldPerfGpuCalls>(page, GPU_CALLS_PAGE_FUNCTION, {
+    pose,
+    render: DEFAULT_RENDER_SETTINGS,
+  });
+  return { pose: name, total, drops, fieldOff, totalLast, counts };
+}
+
+function warnOnDrift({ pose, total, totalLast }: FieldPerfRow): void {
+  if (Math.abs(total - totalLast) <= WARN_DRIFT_MS) return;
+  console.error(
+    `warning: ${pose} drifted ${total.toFixed(2)} -> ${totalLast.toFixed(2)} ms between first and last 'all'`,
   );
 }
 
+const url = argValue(process.argv, '--url') ?? `http://localhost:${DEV_PORTS.galaxyRenderer}`;
+const poses = selectPoses(argValue(process.argv, '--pose'));
 const browser = await launchChromium();
 try {
-  const ctx = await browser.newContext({
-    viewport: { width: 1400, height: 900 },
-    deviceScaleFactor: 2,
-  });
-  const page = await ctx.newPage();
-  page.on('pageerror', (e) => console.error('pageerror', e.message));
-  await page.addInitScript(GPU_COUNT_INIT_SCRIPT);
-  await page.goto(`${url}/?probeReadback`);
-  await page.waitForFunction('window.__probeEngine != null', null, { timeout: 60_000 });
-  await page.waitForTimeout(4000);
-
-  const measure = (pose: object, patch: object): Promise<number> =>
-    page.evaluate(`(${MEASURE_BODY})(${JSON.stringify({ pose, patch, base: BASE })})`);
-
+  const page = await openWorkbench(browser, url);
   const rows: FieldPerfRow[] = [];
-  for (const { name, pose } of poses) {
-    const total = await measure(pose, {});
-    const drops = {} as Record<keyof typeof KNOCKOUTS, number>;
-    for (const [tier, patch] of Object.entries(KNOCKOUTS)) {
-      drops[tier as keyof typeof KNOCKOUTS] = total - (await measure(pose, patch));
-    }
-    const fieldOff = await measure(pose, FIELD_OFF);
-    const totalLast = await measure(pose, {});
-    if (Math.abs(total - totalLast) > WARN_DRIFT_MS) {
-      console.error(
-        `warning: ${name} drifted ${total.toFixed(2)} -> ${totalLast.toFixed(2)} ms between first and last 'all'`,
-      );
-    }
-    const counts: FieldPerfRow['counts'] = await page.evaluate(
-      `(${COUNT_BODY})(${JSON.stringify({ pose, base: BASE })})`,
-    );
-    rows.push({ pose: name, total, drops, fieldOff, totalLast, counts });
+  for (const pose of poses) {
+    const row = await measureRow(page, pose);
+    warnOnDrift(row);
+    rows.push(row);
   }
-
-  if (asJson) console.log(JSON.stringify(rows, null, 2));
+  if (process.argv.includes('--json')) console.log(JSON.stringify(rows, null, 2));
   else {
-    const f = (x: number): string => x.toFixed(2);
-    console.table(
-      rows.map((r) => ({
-        pose: r.pose,
-        total: f(r.total),
-        'total (last)': f(r.totalLast),
-        ...Object.fromEntries(Object.entries(r.drops).map(([k, v]) => [k, f(v)])),
-        'field off': f(r.fieldOff),
-      })),
-    );
-    // Expected: 0 compute passes (no keyed stage re-ran) and 1 submit per frame.
-    const sum = (c: Record<string, number>, prefix: string): number =>
-      Object.entries(c).reduce((n, [k, v]) => n + (k.startsWith(prefix) ? v : 0), 0);
-    console.table(
-      rows.map((r) => ({
-        pose: r.pose,
-        'compute/frame rest': sum(r.counts.rest, 'compute:'),
-        'compute/frame moving': sum(r.counts.moving, 'compute:'),
-        'submit/frame rest': r.counts.rest.submit ?? 0,
-        'submit/frame moving': r.counts.moving.submit ?? 0,
-        'compute labels': Object.keys({ ...r.counts.rest, ...r.counts.moving })
-          .filter((k) => k.startsWith('compute:'))
-          .join(' '),
-      })),
-    );
+    console.table(fieldPerfTimingTable(rows));
+    console.table(fieldPerfGpuCallTable(rows));
   }
 } finally {
   await browser.close();
