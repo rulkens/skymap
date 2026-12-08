@@ -17,6 +17,7 @@ export default defineConfig({
   resolve: { alias: satelliteJsDistAlias },
   plugins: [react(), weslStaticPlugin()],
   test: {
+    experimental: { fsModuleCache: true },
     environment: 'node',
     include: [
       'tests/**/*.test.ts',
