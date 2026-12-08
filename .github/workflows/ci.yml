@@ -19,8 +19,8 @@ on:
       - 'docs/superpowers/specs/**'
 
 jobs:
-  checks:
-    name: checks
+  typecheck-lint:
+    name: typecheck · lint
     runs-on: ubuntu-latest
 
     steps:
@@ -49,6 +49,23 @@ jobs:
       # house conventions. Hard-fails like typecheck.
       - name: Lint
         run: npm run lint
+
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
 
       # The desktop app is its own workspace with its own tsconfig and vitest config.
       - name: Desktop typecheck and tests
@@ -81,16 +98,16 @@ jobs:
       # current ruleset, so wiring it up here would fail on every PR.
       # Re-enable once a one-time `npm run format` pass has been merged.
 
-  # The suite in four parallel shards. Each restores vitest's module cache from
+  # The suite in six parallel shards. Each restores vitest's module cache from
   # an earlier run of the same shard; the key is unique per run because a cache
   # key cannot be saved twice, and restore-keys pick the newest earlier entry.
   test:
-    name: test (${{ matrix.shard }}/4)
+    name: test (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
 
     steps:
       - name: Checkout
@@ -115,7 +132,7 @@ jobs:
             vitest-cache-${{ runner.os }}-
 
       - name: Tests
-        run: npm test -- --shard=${{ matrix.shard }}/4
+        run: npm test -- --shard=${{ matrix.shard }}/6
 
   # The Rust cloud bake's unit tests; its C deps (libwebp-sys, mozjpeg) build with the runner's cc.
   cloud-bake-rs:
