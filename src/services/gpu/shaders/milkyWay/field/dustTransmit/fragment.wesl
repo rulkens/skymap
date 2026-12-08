@@ -1,8 +1,8 @@
 // dustTransmit/fragment.wesl — turns dustMap's four depth-sliced optical
 // depths into the four per-slice RGB attenuations, once per dust-map pixel.
-// Every emission fragment used to redo this (seven vec3 exp) per component,
-// though it depends on the pixel alone. Each slice attenuates only by the
-// tau IN FRONT of it, so opacity can reach 100% as tau does (io.wesl's
+// It depends on the pixel alone, so it runs here and not (seven vec3 exp) in
+// every emission fragment of every component. Each slice attenuates only by
+// the tau IN FRONT of it, so opacity can reach 100% as tau does (io.wesl's
 // dustSlices doc). No dust gives exactly 1 in every lane.
 
 import package::lib::fullscreenTri::FullscreenOut;

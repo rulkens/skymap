@@ -1,27 +1,11 @@
-// lib/splatSilhouette.wesl — shader-math derivation file (exceeds the usual
-// comment budget on that basis): the per-component silhouette-quad vertex
-// math shared by the analytic Milky Way field's splat passes: fieldSplat/vertex.wesl
-// and hiiSplat/vertex.wesl (one quad per EMISSION component) and
-// dustMap/vertex.wesl (one quad per DUST component). All draw instanced
-// quads sized to a Gaussian's own screen footprint from the same camera
-// basis; this is that footprint, extracted so the vertex stages cannot
-// drift apart.
-//
-// The footprint is that of the CUT ELLIPSOID (p - centre)^T M (p - centre)
-// <= cut^2, met with that of the TRUNCATION SPHERE |p - centre| <= SPLAT_CUT
-// * boundRadius. The sphere contains the ellipsoid when boundRadius is the
-// largest sigma; a builder that stores less truncates its components early
-// (youngStarChain.ts). 'cut' is per component: splatCutSq() shrinks it to
-// where the component's own column falls under what its target can show.
-//
-// With Sigma = M^-1 and c the centre in view axes, a plane through the eye
-// with normal n touches the ellipsoid iff (n.c)^2 = cut^2 * n^T Sigma n.
-// Sigma never appears as a matrix: with M = L L^T, |L^-1 n|^2 = n^T Sigma n,
-// so the three view axes carried through L^-1 (SplatAxes) give every entry
-// as a dot product, and every 2x2 minor as a cross product, with no
-// cancellation for a thin component or a far one.
-// tests/services/gpu/shaders/splatSilhouette.bound.test.ts holds a TS twin
-// of the bound and its conservativeness sweep.
+// lib/splatSilhouette.wesl — shader-math derivation file (over the comment
+// budget on that basis): one Gaussian component's silhouette quad, shared by
+// the Milky Way field's splat vertex stages (fieldSplat, hiiSplat, dustMap)
+// so they cannot drift apart. The footprint is that of the CUT ELLIPSOID
+// (p - centre)^T M (p - centre) <= cut^2, met with that of the TRUNCATION
+// SPHERE |p - centre| <= SPLAT_CUT * boundRadius.
+// tests/helpers/splatSilhouette/ holds a TS twin of the bound, and
+// tests/services/gpu/shaders/splatSilhouette.bound.test.ts sweeps it.
 
 import package::lib::camera::ndcFromTangent;
 
@@ -49,6 +33,12 @@ const SPLAT_TAU: f32 = 6.283185307;
 // The view axes (right, up, forward) carried through the component's inverse
 // Cholesky factor, in boundRadius units: |axis|^2 is the variance along it,
 // the dot of two is their covariance.
+//
+// With Sigma = M^-1 and c the centre in view axes, a plane through the eye
+// with normal n touches the cut ellipsoid iff (n.c)^2 = cut^2 * n^T Sigma n.
+// Sigma never appears as a matrix: with M = L L^T, |L^-1 n|^2 = n^T Sigma n,
+// so these axes give every entry as a dot product, and every 2x2 minor as a
+// cross product, with no cancellation for a thin component or a far one.
 struct SplatAxes {
   right: vec3<f32>,
   up: vec3<f32>,
@@ -132,9 +122,8 @@ fn splatCutSq(axes: SplatAxes, boundRadius: f32, density: f32, cutFloor: f32) ->
 
 // tangentInterval — the slope interval (lo, hi) that the in-front part of
 // the cut ellipsoid covers on one screen axis; lo > hi when nothing is in
-// front. 'centerAcross'/'centerDepth' are the centre along that axis and
-// along the gaze, 'axisAcross'/'axisDepth' the matching SplatAxes (the unit
-// axes themselves for a sphere).
+// front. The 'across' arguments are along that axis, the 'depth' ones along
+// the gaze; a sphere passes the unit axes themselves.
 //
 // In that axis's plane the ellipsoid projects to an ellipse, and with
 // A = c c^T - cut^2 * Sigma the tangent lines through the eye have slopes t
@@ -199,18 +188,17 @@ fn tangentInterval(
 
 // splatNdc — one corner's NDC of a component's silhouette quad.
 //
-//   corner      — the unit-quad corner from quadCorner(vertexIndex), in [-1,1]^2
-//   centerView  — the component centre's VIEW-space offset from the eye
-//                 (across camRight, across camUp, along camFwd)
-//   boundRadius — the truncation sphere's radius over SPLAT_CUT: the largest
-//                 sigma, or less where the builder truncates early
-//   axes        — splatAxes() of the component
+//   centerView  — the centre's view-space offset from the eye (across
+//                 camRight, across camUp, along camFwd)
+//   boundRadius — the truncation sphere's radius over SPLAT_CUT. The sphere
+//                 contains the ellipsoid when this is the largest sigma; a
+//                 builder that stores less truncates its components early
+//                 (youngStarChain.ts)
 //   cut         — the Mahalanobis radius of the ellipsoid the footprint
-//                 must cover; the fragment's own cut must not exceed it.
-//                 The sphere stays at SPLAT_CUT whatever this is.
-//   frustum     — (tanLeft, tanRight, tanDown, tanUp), io.wesl's frustum,
-//                 used to map view-space tangent slopes to NDC
-//   texelNdc    — one target texel in NDC, per axis
+//                 must cover, per component (splatCutSq); the fragment's
+//                 own cut must not exceed it. The sphere stays at SPLAT_CUT
+//                 whatever this is.
+//   frustum     — (tanLeft, tanRight, tanDown, tanUp), io.wesl's frustum
 //
 // The fragment stage reconstructs its ray FROM the interpolated NDC
 // position, so the quad's shape changes only which pixels get shaded, not

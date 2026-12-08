@@ -5,9 +5,8 @@
  * frame. UNCONDITIONAL — not gated on `enabled` — so re-enabling after a tier
  * change never draws a stale cloud for one frame. The value carries the one
  * `plan()` of the frame, at the anchor view's eye, so the compute and the
- * composite cannot disagree.
- * No wake vote: the cloud regenerates synchronously, and the field's ISM
- * landing requests its own frame.
+ * composite cannot disagree. No wake vote: the cloud regenerates
+ * synchronously, and the field's ISM landing requests its own frame.
  */
 
 import type { FrameContentPlanner } from '../../@types/engine/frame/FrameContentPlanner';

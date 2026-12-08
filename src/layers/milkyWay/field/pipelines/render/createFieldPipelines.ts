@@ -1,9 +1,8 @@
 /**
  * createFieldPipelines — the analytic field's seven render pipelines (field
  * splat, three HII splats, dust-column map, dust transmittance, dust-map
- * presentation) and every
- * `layout: 'auto'` bind group built against them, pulled from the resources
- * `sync` is handed rather than pushed at allocation.
+ * presentation) and every `layout: 'auto'` bind group built against them,
+ * pulled from the resources `sync` is handed rather than pushed at allocation.
  * `layout: 'auto'` derives a bind-group layout from a pipeline's OWN
  * vertex+fragment pair, so a binding two pipelines' modules disagree on
  * (stage visibility) forces separate module pairs per pipeline — a mismatched
