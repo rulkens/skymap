@@ -31,6 +31,9 @@ The app draws no v2 field within about 200 pc of the Sun or near the galactic ce
 | Eye-inside components at quarter resolution | up to 0.6 at sun-centre | none if the dust is re-applied at composite (three more targets) | not built |
 | Direction cache (cube maps round a still eye) | served frame 0.4–0.9 inside the disc | a mean 0.25/255 step when it starts serving at the 1e-3 floor; 61–118 MB | `parked/mw-perf-direction-cache` |
 
+**First follow-up:** the mipped star grain. The owner looked at it on 2026-12-08 and ruled that with
+some tuning it looks good enough to land, as its own PR after #1212.
+
 The direction cache works in the workbench and behind a setting in the app, but the owner ruled it
 needs more care to be integrated properly: the recorder is direct only because the setting defaults
 off, and its gain octave shows at the 1e-3 floor.
