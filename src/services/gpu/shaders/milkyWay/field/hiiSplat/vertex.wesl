@@ -52,8 +52,9 @@ fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) inst: u3
   }
 
   let axes = splatAxes(comps[inst].invCovDiagonal, comps[inst].invCovOffDiagonal, boundRadius, camRight, camUp, camFwd);
-  // Everything the fragment multiplies this component's column by, but the
-  // texture terms: they average 1, so the floor is on the smooth envelope.
+  // Every fragment multiplier but the texture terms, which average 1 but peak
+  // at STAR_GRAIN_GAIN (8) per resolved octave, 512 over three. So the cut also
+  // drops an association's outlying grains, not only sub-floor haze: accepted.
   let color = comps[inst].color;
   let density = abs(comps[inst].amplitude) * max(color.r, max(color.g, color.b))
     * uniforms.eye.w * uniforms.debugView.w;

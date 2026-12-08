@@ -33,6 +33,7 @@ import { describeGalaxy } from '../../src/services/engine/galaxyGenerator/shared
 import { MILKY_WAY_GALAXY_PARAMS } from '../../src/data/milkyWay/milkyWayGalaxyParams';
 import { DEFAULT_GALAXY_DUST_PARAMS } from '../../src/layers/milkyWay/field/dust/data/defaultGalaxyDustParams';
 import { DEFAULT_GALAXY_FIELD_TUNING } from '../../src/layers/milkyWay/field/mixture/utils/galaxyFieldMixture';
+import { FIELD_CALIBRATION } from '../../src/layers/milkyWay/field/data/fieldCalibration';
 import { buildArmSpurs } from '../../src/layers/milkyWay/field/arms/utils/buildArmSpurs';
 import { deriveArmSpurCloudCount } from '../../src/layers/milkyWay/field/armClouds/utils/deriveArmSpurCloudCount';
 import { deriveArmCloudCount } from '../../src/layers/milkyWay/field/armClouds/utils/deriveArmCloudCount';
@@ -101,16 +102,13 @@ const ARM_CLOUD_FLUX_TOLERANCE = 1e-2;
 // `readback:placeArmSpurCloud`/`readback:placeArmCloud`'s own consuming-
 // multiply budget — `requestArmCloudRenderedFluxSum`/
 // `requestArmSpurCloudRenderedFluxSum` draw ONLY the reservation's own
-// instance range, isolated from every other component; the check compares
-// two such isolated measurements before/after an elongation-only tuning
-// change, so every per-frame/per-record constant (color, exposure, gauge,
-// fade) is identical on both sides and cancels — the predicted ratio is
-// exactly 1 by the Gaussian mixture's own amplitude := flux/(TAU_ROOT3*sigmas)
-// definition. This tolerance covers only ordinary SPLAT_CUT-truncation/float
-// noise, not any cross-tier or unmodelled-constant confound (two dead-end
-// designs — a whole-field-sum comparison, then an absolute per-record
-// prediction — both hit deviations no tolerance here should paper over; see
-// the (2.6) comment for the fix-round history).
+// instance range; the check takes the ratio of two such sums across an
+// elongation-only tuning change, so every per-frame/per-record constant
+// (color, exposure, gauge, fade) cancels and the predicted ratio is exactly 1
+// by the mixture's own amplitude := flux/(TAU_ROOT3*sigmas) definition. Both
+// sums are drawn at `cutFloor: 0` (`setCutFloor`): the adaptive cut moves
+// with a component's shape, so it would be measured too. This tolerance then
+// covers only the fixed SPLAT_CUT truncation and float noise.
 const ARM_CLOUD_FIELD_INVARIANCE_TOLERANCE = 0.02;
 // Wider than the arm-cloud budget above: the spur reservation is only 15
 // particles at the boot preset (SPUR_CLOUD_MAX_COUNT's own "accent tier, not
@@ -331,6 +329,15 @@ async function settleFrames(page: Page, count: number): Promise<void> {
   for (let frame = 0; frame < count; frame++) {
     await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
   }
+}
+
+/** Sets the adaptive cut's floor and waits for a frame to pack it: the rendered-flux probes draw through the live field header. */
+async function setCutFloor(page: Page, cutFloor: number): Promise<void> {
+  await page.evaluate((floor) => {
+    const bridge = (globalThis as unknown as { __probeEngine?: GalaxyEngineHandle }).__probeEngine;
+    bridge!.setRender({ cutFloor: floor });
+  }, cutFloor);
+  await settleFrames(page, SETTLE_FRAMES);
 }
 
 /** Drive a `role="slider"` pill by keyboard — Slider.tsx has no native input to set. */
@@ -1348,8 +1355,8 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
           `  readback:placeArmSpurCloud flux-weight-sum renorm scale matches CPU recomputation (gpu=${first.renormScale}, cpu=${expectedScale}, weightSum=${weightSum})`,
         );
 
-        // (2.6) The CONSUMING multiply — fieldSplat/fragment.wesl's
-        // 'renormScale = spurCloudRenorm[0]' branch — must actually run.
+        // (2.6) The CONSUMING multiply — fieldSplat/renorm.wesl's
+        // fieldRenormScale, its spurCloudRenorm[0] branch — must actually run.
         // (2.5) above only proves the REDUCTION is correct; the existing (4)
         // flux-parity check below only proves the RAW (pre-renorm) per-record
         // amplitude is correct; neither reads the ACTUAL rendered pixels, so
@@ -1386,6 +1393,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
         // INVARIANT by the amplitude := flux/(TAU_ROOT3*sigmas) identity — a
         // missing/wrong renorm instead renders raw totalFlux*weightSum, which
         // DOES move with elongation via weightSum's own count dependence.
+        await setCutFloor(page, 0);
         const isolatedBefore = await page.evaluate(async () => {
           const bridge = (globalThis as unknown as { __probeEngine?: GalaxyEngineHandle })
             .__probeEngine;
@@ -1414,7 +1422,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
             .__probeEngine;
           bridge!.setFieldTuning({ arms });
         }, DEFAULT_GALAXY_FIELD_TUNING.arms);
-        await settleFrames(page, SETTLE_FRAMES);
+        await setCutFloor(page, FIELD_CALIBRATION.render.cutFloor);
 
         if (isolatedAfter === null) {
           throw new Error(
@@ -1432,7 +1440,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
           throw new Error(
             `readback:placeArmSpurCloud — isolated rendered flux did not stay invariant under a spurs.elongation-only change: before=${isolatedBefore}, after=${isolatedAfter}, ` +
               `observed ratio=${isolatedRatio} (expected ~1), relErr=${isolatedRatioErr} — ` +
-              'fieldSplat/fragment.wesl may not be reading spurCloudRenorm[0], reading the wrong buffer, or gating the wrong slot range',
+              "fieldSplat/renorm.wesl's fieldRenormScale may not be reading spurCloudRenorm[0], reading the wrong buffer, or gating the wrong slot range",
           );
         }
         console.error(
@@ -1722,8 +1730,8 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
           `  readback:placeArmCloud flux-weight-sum renorm scale matches CPU recomputation (gpu=${first.renormScale}, cpu=${expectedScale}, weightSum=${weightSum})`,
         );
 
-        // (2.6) The CONSUMING multiply — fieldSplat/fragment.wesl's
-        // 'renormScale = armCloudRenorm[0]' branch — must actually run.
+        // (2.6) The CONSUMING multiply — fieldSplat/renorm.wesl's
+        // fieldRenormScale, its armCloudRenorm[0] branch — must actually run.
         // Same derivation and fix-round findings as
         // `readback:placeArmSpurCloud`'s own (2.6) — a whole-field-sum
         // comparison isn't clean (ridge-chain residual emission unrelated to
@@ -1736,6 +1744,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
         // `sizeScale` — see `readback:placeArmSpurCloud`'s own (2.6) for why
         // that knob has no discriminating power) cancels every per-frame/
         // per-record constant instead of trying to reconstruct them all.
+        await setCutFloor(page, 0);
         const isolatedBefore = await page.evaluate(async () => {
           const bridge = (globalThis as unknown as { __probeEngine?: GalaxyEngineHandle })
             .__probeEngine;
@@ -1764,7 +1773,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
             .__probeEngine;
           bridge!.setFieldTuning({ arms });
         }, DEFAULT_GALAXY_FIELD_TUNING.arms);
-        await settleFrames(page, SETTLE_FRAMES);
+        await setCutFloor(page, FIELD_CALIBRATION.render.cutFloor);
 
         if (isolatedAfter === null) {
           throw new Error(
@@ -1782,7 +1791,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
           throw new Error(
             `readback:placeArmCloud — isolated rendered flux did not stay invariant under a cloud.elongation-only change: before=${isolatedBefore}, after=${isolatedAfter}, ` +
               `observed ratio=${isolatedRatio} (expected ~1), relErr=${isolatedRatioErr} — ` +
-              'fieldSplat/fragment.wesl may not be reading armCloudRenorm[0], reading the wrong buffer, or gating the wrong slot range',
+              "fieldSplat/renorm.wesl's fieldRenormScale may not be reading armCloudRenorm[0], reading the wrong buffer, or gating the wrong slot range",
           );
         }
         console.error(
