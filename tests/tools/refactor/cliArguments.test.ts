@@ -40,13 +40,22 @@ describe('refactor CLI arguments', () => {
     expect(check('refs', 'tools/utils/refactor/parseTs.ts#parseTs')).toBeNull();
   });
 
-  // Bin to main wiring: the exit code and stderr that users see.
+  // Bin to main wiring: the exit code, stderr and stdout that users see. Arguments fail
+  // before the engine opens, so each spawn costs only tsx startup.
+  const spawnCli = (...args: string[]) =>
+    spawnSync('npx', ['tsx', 'tools/refactor/refactor.ts', ...args], { encoding: 'utf8' });
+
   it('the CLI exits 1 with the subcommand usage on missing arguments', () => {
-    const run = spawnSync('npx', ['tsx', 'tools/refactor/refactor.ts', 'inline'], {
-      encoding: 'utf8',
-    });
+    const run = spawnCli('inline');
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('refactor inline: missing arguments');
     expect(run.stderr).toContain('Usage: refactor');
+  });
+
+  it('the CLI refuses a missing file once, exit 1, before any preview', () => {
+    const run = spawnCli('refs', 'src/does/not/exist.ts#nothing');
+    expect(run.status).toBe(1);
+    expect(run.stderr.match(/does not exist/g)).toHaveLength(1);
+    expect(run.stdout).toBe('');
   });
 });
