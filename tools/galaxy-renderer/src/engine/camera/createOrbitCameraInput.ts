@@ -121,9 +121,7 @@ export function createOrbitCameraInput(
 
   return {
     update(dt: number, now: number): ResolvedView {
-      // idle auto-rotate
       if (autoRotate && now - lastInteract > 2500 && !dragging) cam.az += dt * 0.12;
-      // damping
       const k = Math.min(1, dt * 10);
       camAnim.az += (cam.az - camAnim.az) * k;
       camAnim.el += (cam.el - camAnim.el) * k;

@@ -1,9 +1,8 @@
 /**
  * FIELD_CALIBRATION — the analytic field's calibrated defaults, the one row
  * the tool's boot settings and the app's settings both read, so a look tuned
- * in the tool transfers. `render`'s debug lanes are neutral (no debug view,
- * full galaxy, every ISM channel, no seeding overlay): inert in the app, the
- * starting point the tool overrides from its own knobs.
+ * in the tool transfers. `render`'s debug lanes are neutral: inert in the app,
+ * the starting point the tool overrides from its own knobs.
  */
 import type { FieldHostTuning } from '../host/@types/FieldHostTuning';
 import type { FieldTargetId } from '../@types/FieldTargetId';
@@ -13,20 +12,17 @@ export const FIELD_CALIBRATION = {
   exposure: 1,
   divisors: {
     // Coarse because the field is FILL-bound and a sum of wide Gaussians
-    // survives it: measured 2.5-3 ms at the sprite divisor against under 1 ms
-    // at 5, with no visible difference. The ceiling is bloom FIREFLIES zoomed
-    // far out: the closed-form integral point-samples the ray, so a bulge core
-    // narrower than a texel aliases past the bloom threshold.
+    // survives it: 2.5-3 ms at the sprite divisor against under 1 ms at 5, no
+    // visible difference. The ceiling is bloom FIREFLIES zoomed far out: a
+    // bulge core narrower than a texel aliases past the bloom threshold.
     field: 6,
-    // Finer than the field would need: the dust map carries the particle-cloud
-    // tier, cloud-scale detail (io.wesl's DUST MAP doc). Only one step, though:
-    // diving toward the centre puts the big splats over the whole screen, and
-    // 2 is measurably too expensive there.
+    // Finer than the field: the dust map carries the particle-cloud tier's
+    // cloud-scale detail. One step only: diving toward the centre puts the big
+    // splats over the whole screen, and 2 is measurably too expensive there.
     dustMap: 5,
-    // Full resolution for the extras and the shells: an embedded shell is
-    // small and bright by construction, so any downsampled target collapses it
-    // under a texel and bloom promotes the spike into a firefly
-    // (`docs/research/milky-way/hii-regions.md`).
+    // Full resolution: an embedded shell is small and bright by construction,
+    // so a downsampled target collapses it under a texel and bloom promotes
+    // the spike into a firefly (`docs/research/milky-way/hii-regions.md`).
     extras: 1,
     shells: 1,
     // 2: the grain band-limit (hiiSplat/starGrain.wesl's starGrainTerm) makes
@@ -54,9 +50,8 @@ export const FIELD_CALIBRATION = {
     // blends them by camera distance.
     starGrainFeatureScaleNear: 4,
     starGrainFeatureScaleFar: 15,
-    // A small DERIVATIVE scale (noise suppression before the gradient) and a
-    // larger INTEGRATION scale (averaging after the tensor), conventionally
-    // 2-3x the derivative one.
+    // DERIVATIVE scale (noise suppression before the gradient), then the
+    // INTEGRATION scale (averaging after the tensor), conventionally 2-3x it.
     orientationSigmaDerivTexels: 1.5,
     orientationSigmaIntegTexels: 4,
     // About 1 kpc and 3 kpc for the Milky Way: inside, the app's own stars

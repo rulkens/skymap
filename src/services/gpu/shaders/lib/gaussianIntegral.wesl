@@ -5,13 +5,9 @@
 // a = d.M.d, b = o.M.d, c = o.M.o, the emission gathered from the eye to
 // infinity is
 //   A * sqrt(PI / (2a)) * exp(-0.5 * (c - b*b/a)) * erfc(b / sqrt(2a))
-// One evaluation replaces a whole marched ray, which is the point: a
-// mixture of these is a galaxy's smooth stellar field in closed form.
 //
-// Callers pass M as its own six independent entries in WORLD space, not a
-// diagonal plus a rotation to apply here: the galactic warp shears a blob out
-// of every axis-aligned frame, so no rotation of o and d can diagonalise it,
-// and building the general form per ray would repeat CPU work per fragment.
+// M arrives as six independent WORLD-space entries, not a diagonal plus a
+// rotation: the galactic warp shears a blob out of every axis-aligned frame.
 
 const GAUSS_PI: f32 = 3.14159265;
 

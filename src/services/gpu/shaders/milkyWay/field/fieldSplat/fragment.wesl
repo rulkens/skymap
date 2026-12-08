@@ -2,8 +2,7 @@
 // bulge). Ray coeffs + the cut early-out, then the four-slice dust-
 // attenuated emission via dustAttenuation.wesl. No texture machinery, no
 // near-fade: this pass's header always packs dustDetail.y (the HII texture
-// gate) at 0, so the absence of that code here is structural, matching what
-// that knob already forces at runtime.
+// gate) at 0.
 
 import package::milkyWay::field::fieldSplat::io::FieldSplatOut;
 import package::milkyWay::field::fieldSplat::renorm::fieldRenormScale;
@@ -15,8 +14,7 @@ import package::milkyWay::field::dustAttenuation::componentEmission;
 
 @fragment
 fn fs(input: FieldSplatOut) -> @location(0) vec4<f32> {
-  // Reconstructs the world-space ray from the interpolated NDC rather than
-  // passing one down from the vertex stage: cheap and avoids an extra varying.
+  // The ray is rebuilt from the interpolated NDC: cheaper than a varying.
   let rayDir = cameraRayFromNdc(input.ndc, uniforms.camRight.xyz, uniforms.camUp.xyz, uniforms.camFwd.xyz, uniforms.frustum);
   let rayOrigin = uniforms.eye.xyz;
 
@@ -44,12 +42,9 @@ fn fs(input: FieldSplatOut) -> @location(0) vec4<f32> {
     rec.color,
   );
 
-  // Exposure (eye.w) multiplies emission only, never the attenuation
-  // above: the dust column is physical, not a look knob that should
-  // brighten or dim with the field's whole-frame exposure. debugView.w is
-  // the combined galaxy dimming weight (io.wesl's debugView doc) — 1 with
-  // every debug view off, so this multiply is a no-op at the default.
-  // Alpha 0: the additive upsample folds this into HDR and the compositor
-  // forces 1.0, so a quad writing coverage would swamp nothing usefully.
+  // Exposure (eye.w) multiplies emission only, never the attenuation above:
+  // the dust column is physical, not a look knob. debugView.w is the combined
+  // galaxy dimming weight, 1 with every debug view off. Alpha 0: the additive
+  // upsample folds this into HDR and the compositor forces 1.0.
   return vec4<f32>(emission * uniforms.eye.w * uniforms.debugView.w, 0.0);
 }

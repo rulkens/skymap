@@ -1,20 +1,11 @@
 /**
  * HiiSection — the analytic field's HII-region tier
- * (`src/layers/milkyWay/field/starFormation/utils/buildHiiShellsAndYoungWithSegments.ts`): discrete
- * emission sprites with a limb-brightened shell, an embedded OB cluster
- * core, and a dust cavity they carve into the analytic dust lane. Own
- * section, own header pill (`fieldTuning.hii.enabled`).
- *
- * SHELLS, DIG and YOUNG STARS nest inside it (`variant="nested"`) rather
- * than as top-level siblings — flattening every slider alongside the
- * tier-shared ones read as one endless list. Texture scale/contrast stay in
- * the outer body: they're shared by all three nested groups.
- *
- * A slider's `bag` isn't always the group it visually sits in — SHELLS mixes
- * in `starFormation.sfActivity` alongside its own fields — so each spec
- * carries its own bag rather than the group inheriting one, dispatched
- * through the `bag`-keyed tables below (table dispatch, not a branch per
- * slider).
+ * (`src/layers/milkyWay/field/starFormation/utils/buildHiiShellsAndYoungWithSegments.ts`),
+ * under its own header pill (`fieldTuning.hii.enabled`). SHELLS, DIG and YOUNG
+ * STARS nest inside it; texture scale/contrast stay in the outer body because
+ * all three share them. A slider's `bag` isn't always the group it sits in
+ * (SHELLS mixes in `starFormation.sfActivity`), so each spec carries its own
+ * bag, dispatched through the `bag`-keyed tables below.
  */
 import type { ReactNode } from 'react';
 import type { GalaxyHiiDigTuning } from '../../../../../src/layers/milkyWay/field/starFormation/@types/GalaxyHiiDigTuning';

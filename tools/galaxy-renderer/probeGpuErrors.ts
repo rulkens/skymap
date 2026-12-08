@@ -60,8 +60,8 @@ const NUDGE_FRAMES = 2;
 const BOOT_TIMEOUT_MS = 60_000;
 // `readback:ringMeans`'s max-|CPU-GPU| budget for one ring's dust mean.
 // Measured 1.19e-7 at boot's default preset (float32 tree-reduction sum
-// order vs. the CPU's sequential one, over the SAME f16-decoded texels) —
-// see task-5-report.md for the run. 1e-3 leaves ~8000x headroom for a
+// order vs. the CPU's sequential one, over the SAME f16-decoded texels).
+// 1e-3 leaves ~8000x headroom for a
 // different preset's larger sums while still catching a genuinely wrong
 // computation (e.g. a channel swap), not just reduction-order noise.
 const RING_MEANS_TOLERANCE = 1e-3;
@@ -119,7 +119,7 @@ const ARM_CLOUD_FIELD_INVARIANCE_TOLERANCE = 0.02;
 // confirming it's the population-size floor, not a smooth truncation
 // effect). Arm cloud's own 1655-particle measurement hits 0.03% under the
 // identical code path, the strongest evidence this is a small-N sampling
-// artifact rather than a Task 15 defect.
+// artifact rather than a renorm defect.
 const ARM_SPUR_CLOUD_FIELD_INVARIANCE_TOLERANCE = 0.1;
 
 /**
@@ -419,13 +419,13 @@ async function nudgeSlider(page: Page, slider: Locator): Promise<void> {
  * step per DIRECT child section found inside — `main`'s queue runs those
  * right after this one (`queue.unshift`), so a section is fully expanded and
  * driven before the sweep moves on to its next sibling. The same recursion
- * now covers every depth the panel has (ANALYTIC MODEL → ISM → DIG is
+ * covers every depth the panel has (ANALYTIC MODEL → ISM → DIG is
  * three), because the header is re-resolved by TITLE below rather than a
  * position captured up front — a `.nth(index)` locator re-queries the DOM
  * by ordinal at click time, and an earlier sibling's expansion inserting new
  * matching headers ahead of a later one's captured index is exactly the
  * "section header now reads X, not Y" failure a `group` section made common
- * (two levels of siblings can now shift each other instead of one).
+ * (two levels of siblings can shift each other).
  *
  * `rows` is filled as the sweep goes and is what the coverage report at the
  * end is printed from.
@@ -439,7 +439,7 @@ function exerciseSection(title: string, rows: SectionRow[]): ExerciseStep {
 
       // Accessible name, not a captured locator: the chevron is aria-hidden,
       // so `title` (already stripped of it) is the whole name, and section
-      // titles are unique panel-wide (grepped at the time this was written).
+      // titles are unique panel-wide.
       // Zero matches is the one shape-change still worth failing loudly on —
       // a section that existed at discovery time and is truly gone now, not
       // one that merely moved.
@@ -507,9 +507,9 @@ function sweepSections(rows: SectionRow[]): ExerciseStep {
  * `fixtureArmB`/`LOG_R` hard-code — hand-mirrored, not read back from the
  * shader (a WGSL const has no run-time path to this file). Every field the
  * probed functions read is real, INCLUDING the four warp fields and
- * `armFullRadius` (fix round 1 — needed once `armRidgeFrameAt`'s
- * `warpHeight`/`warpSurfaceFrame` calls and `armExcessSurfaceShape` joined
- * the probe); the rest of `GalaxyDescription`/`GalaxyFieldTuning` is dead
+ * `armFullRadius` (`armRidgeFrameAt`'s `warpHeight`/`warpSurfaceFrame`
+ * calls and `armExcessSurfaceShape` read them); the rest of
+ * `GalaxyDescription`/`GalaxyFieldTuning` is dead
  * weight this exercise never reaches, hence the cast rather than a full
  * literal.
  */
@@ -574,10 +574,10 @@ const ARM_RIDGE_FIXTURE_RADIAL_T = [0.8, 0.6, 0.4, 0.2];
 /**
  * armRidgeDebugSample.wesl's own per-sample lane order, computed the CPU
  * way: angle, fadeEnvelope, crossSigma, then `armRidgeFrameAt`'s
- * point/along/across/pole (the fix-round-1 addition — the only probed path
- * that reaches `armRidgeCurvePoint`/`warpHeight`/`warpSurfaceFrame`, so a
- * mismatch here is the derivative/Gram-Schmidt/cross-product canary the
- * original trio couldn't be), then excessSurfaceShape, then color.
+ * point/along/across/pole (the only probed path that reaches
+ * `armRidgeCurvePoint`/`warpHeight`/`warpSurfaceFrame`, so a mismatch here
+ * is the derivative/Gram-Schmidt/cross-product canary), then
+ * excessSurfaceShape, then color.
  */
 function armRidgeSampleCpuReference(): number[] {
   const out: number[] = [];
@@ -715,7 +715,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
       },
     },
     {
-      // Task 12's own numeric-validation exception (armRidge.wesl has no
+      // A numeric-validation exception (armRidge.wesl has no
       // non-GPU path to check its output against) — same shape as
       // `readback:ringMeans` above, minus the ismMap generator dependency:
       // `requestArmRidgeSampleReadback` dispatches its own fixed compute
@@ -762,17 +762,16 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
       },
     },
     {
-      // Task 6's own numeric-validation exception (ismMapDustCdfScan.wesl
-      // has no production caller yet — Tasks 7/8 wire the real ISM-map
-      // texture through it). `requestIsmMapDustCdfScanReadback` dispatches
+      // A numeric-validation exception for ismMapDustCdfScan.wesl.
+      // `requestIsmMapDustCdfScanReadback` dispatches
       // its own small fixture and hands the fixture's raw texel data BACK
       // alongside the GPU prefix — the CPU reference below runs the real
       // `buildIsmMapDustCdf` over that same data, no hand-duplicated
       // fixture literal to drift out of sync with the shader's own.
       //
-      // Task 7's fix round: the density callback below is no longer a bare
-      // channel read — it mirrors dustParticleCloud.ts's density() closure
-      // (:208-218) exactly (ring-mean-normalised, capped by the SAME
+      // The density callback below is not a bare channel read: it mirrors
+      // dustParticleCloud.ts's density() closure exactly
+      // (ring-mean-normalised, capped by the SAME
       // `ringCap` the GPU fixture dispatched with), so this comparison
       // proves `dustPlacementCap` is live on the GPU path, not just that a
       // bare-channel scan still agrees with itself.
@@ -832,8 +831,8 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
           );
         }
 
-        // Tasks 7/8's binary search assumes a non-decreasing prefix buffer —
-        // the review flagged this as ASSERTED, not proven (float
+        // The placement's binary search assumes a non-decreasing prefix
+        // buffer, which is ASSERTED, not proven (float
         // non-associativity across the tree-scan/fold boundary could in
         // principle produce a tiny local decrease). Check it on the real
         // GPU output rather than argue it analytically.
@@ -857,10 +856,10 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
       },
     },
     {
-      // Task 7's own numeric-validation exception — placeDust.wesl has no
+      // A numeric-validation exception — placeDust.wesl has no
       // CPU reference to diff against (unlike ringMeans/ismMapDustCdfScan
       // above, it's a fresh algorithm, not a port of a still-live CPU
-      // twin): what's checked instead is the plan's own three DoD
+      // twin): what's checked instead is three
       // properties — (1) determinism: two independent dispatches at the
       // same (seed, grid) must be bit-identical, no epsilon slack;
       // (2) count matches `computePlaceDustBudget`'s own CPU budget math
@@ -944,9 +943,9 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
         }
         console.error(`  readback:placeDust count matches budget math (${first.count})`);
 
-        // (2.5) Task 9's survivor-sum renorm — ringReduce.wesl's
+        // (2.5) The survivor-sum renorm — ringReduce.wesl's
         // csSurvivorSum output must match a CPU recomputation of
-        // dustParticleCloud.ts:290-293's own formula (`massPerR2 =
+        // dustParticleCloud.ts's own formula (`massPerR2 =
         // totalMass / sumR2`) over the SAME GPU-placed mass array `first.mass`
         // came from. `expectedBudget.totalMass` is the SAME pure CPU value
         // `dispatchSurvivorSum` was packed with, so a mismatch here can only
@@ -1043,20 +1042,19 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
 
         // (3) Survival-floor zeroing is OBSERVABLE — amplitude sits at lane 3
         // of every FIELD_COMPONENT_FLOATS-wide record (records.wesl's own
-        // layout: invCovDiagonal.xyz then amplitude). Probe-flake fix: this
-        // used to sample `first` (the BOOT preset's own live dust dispatch,
-        // `dustPlacementCap` at its generous default of 2) — under that
+        // layout: invCovDiagonal.xyz then amplitude). Not sampled from
+        // `first` (the BOOT preset's own live dust dispatch,
+        // `dustPlacementCap` at its generous default of 2): under that
         // tuning the floor only fires for the rare particle whose child
         // scatter happens to drift into a true gap, observed swinging 0-7
         // out of 6500 across separate probe runs of IDENTICAL code (GPU
         // float noise in the fluid ISM map's own reductions, the same class
-        // of noise `RING_MEANS_TOLERANCE`'s own doc documents) — landing on
-        // exactly 0 made this assertion itself flaky, not the shader.
+        // of noise `RING_MEANS_TOLERANCE`'s own doc documents), and landing
+        // on exactly 0 makes the assertion flaky, not the shader.
         //
-        // Fixed by driving a dedicated, DETERMINISTIC fixture through the
+        // A dedicated, DETERMINISTIC fixture is driven instead, through the
         // SAME production `setFieldTuning` API the "survives a tuning
-        // change" steps below already use, rather than sampling whatever the
-        // boot preset's fluid state happens to hold:
+        // change" steps below use:
         // `dust.cloud.dustPlacementCap`, driven well BELOW
         // `DUST_SURVIVAL_FLOOR_FRAC` itself (0.01, placeDust.wesl's own
         // mirrored constant), flattens the placement CDF (dustParticleCloud.ts's
@@ -1068,8 +1066,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
         // span, an area-uniform pick lands the MAJORITY of complexes where
         // the map's TRUE (uncapped) density is well under that ring's mean
         // — a large, noise-dominating floor-miss population, not a handful.
-        // Calibrated empirically (task-13-report.md's "Probe flake fix"
-        // section records the runs): 0.01 (= the floor fraction itself) only
+        // Calibrated empirically: 0.01 (= the floor fraction itself) only
         // pushed the miss count to ~106/6500; the effect SATURATES quickly
         // past that (0.001 -> ~247/6500, 0.0001 -> ~270/6500, diminishing
         // returns past an order of magnitude below the floor) — this map's
@@ -1112,8 +1109,8 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
         }
         // A real margin over the noise this fixture exists to swamp (that
         // noise swung 0-7/6500 under the UNCAPPED boot tuning, observed
-        // across multiple runs of identical code — see task-13-report.md's
-        // "Probe flake fix" section) — not a bare >0, which would still
+        // across multiple runs of identical code) — not a bare >0, which
+        // would still
         // flake if the fixture's own effect were ever marginal. 100 sits
         // comfortably under this fixture's own measured range (~247-270/6500
         // at cap 0.001/0.0001) while staying an order of magnitude above
@@ -1142,14 +1139,12 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
         // in-shader gate forces this mode whenever generatorIsFluid is
         // false, so requesting the readback with `forceGeneratorIsFluid:
         // false` exercises the branch buildClusteredDiscPlacementChild's
-        // mode 1 owns, pinning it before Task 13 adds mode 2 to the same
-        // function. Deliberately NOT `setFieldTuning({ ismMap: { generator:
+        // mode 1 owns. Deliberately NOT `setFieldTuning({ ismMap: { generator:
         // 'none' } })` — that DOES flip the tuning for real and hits an
-        // unrelated, pre-existing bug in `ismMapGenerator.rebuild`'s own
+        // unrelated bug in `ismMapGenerator.rebuild`'s own
         // disabled-generator clear path (its `writeTexture` calls target
         // `ismMapTex`/`ismMapDustBlurTex`/`ismMapCartesianTex`, none of
-        // which carry `COPY_DST` — out of this task's scope to fix, flagged
-        // in the report instead). `forceGeneratorIsFluid` overrides only
+        // which carry `COPY_DST`). `forceGeneratorIsFluid` overrides only
         // placeDust.wesl's OWN uniform for this one dispatch, leaving the
         // live tuning (and every other texture) untouched.
         const smoothFirst = await page.evaluate(async () => {
@@ -1213,8 +1208,8 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
           `  readback:placeDust (smoothDisc) count matches budget math (${smoothFirst.count})`,
         );
 
-        // dustParticleCloud.ts's smoothDisc path never runs S3's survival
-        // filter (alive is always true off the map path, dustParticleCloud.ts:264)
+        // dustParticleCloud.ts's smoothDisc path never runs the survival
+        // filter (alive is always true off the map path)
         // — matching the CPU exactly means EVERY record's amplitude is
         // nonzero here, the mirror image of the mapDensity assertion above.
         let smoothZeroAmplitudeCount = 0;
@@ -1232,7 +1227,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
       },
     },
     {
-      // Task 14's own numeric-validation exception — placeArmSpurCloud.wesl
+      // A numeric-validation exception — placeArmSpurCloud.wesl
       // has no CPU reference to diff against either (a fresh shader, not a
       // port of a still-live CPU twin's exact bytes). Checked instead: (1)
       // determinism, same bit-identical bar placeDust's own check sets; (2)
@@ -1241,7 +1236,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
       // positive, the mirror image of placeDust's survival-floor check: the
       // CPU original (buildArmSpurParticleCloud) never zeroes an individual
       // placed sprite, so NONE zeroed here is the matching behaviour, not a
-      // gap; (4) flux parity — the review's own fix-round-1 finding: the
+      // gap; (4) flux parity: the
       // vitest ledger can only check `buildGalaxyFieldMixture`'s debit/credit
       // BOOKKEEPING (`galaxyFieldFluxLedger.test.ts`'s own doc), not that the
       // SHADER actually encodes that much flux — this is the one place in
@@ -1333,7 +1328,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
         }
         console.error(`  readback:placeArmSpurCloud count matches budget math (${first.count})`);
 
-        // (2.5) Task 15's flux-weight-sum renorm — ringReduce.wesl's
+        // (2.5) The flux-weight-sum renorm — ringReduce.wesl's
         // csArmSpurFluxWeightSum output must match a CPU sum of the read-back
         // flux weights (a bare '1/weightSum',
         // NOT 'spurFlux/weightSum' — placeArmSpurCloud.wesl already bakes
@@ -1363,14 +1358,14 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
         // a dropped/misrouted multiply (or a range-gate that never matches
         // 'input.inst') would leave both passing.
         //
-        // Fix-round findings (two dead ends before this shape): (1) a
+        // Two simpler shapes do not work: (1) a
         // whole-field-sum comparison — even isolated via an exact flux-share
         // boundary — is NOT clean, the ridge chain carries residual emission
-        // at those boundaries unrelated to Task 15; (2) an ABSOLUTE
+        // at those boundaries unrelated to the renorm; (2) an ABSOLUTE
         // comparison against a per-record color-weighted prediction (summing
         // `colorSum_i * amplitude_i * renormScale * TAU_ROOT3/sqrt(det_i)`)
-        // got the color factor right (armColor is not a unit-sum RGB vector,
-        // ~3-4x observed before that fix) but still missed ~1.5-1.7x —
+        // must weight by colour (armColor is not a unit-sum RGB vector) and
+        // still misses by ~1.5-1.7x:
         // `eye.w`/`debugView.w` (exposure/galaxyWeight, both baked into
         // the rendered texel by fieldSplat/fragment.wesl's fs) are additional
         // unknown-to-the-probe multipliers no amount of per-record CPU
@@ -1380,7 +1375,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
         // `requestArmSpurCloudRenderedFluxSum` already isolates this
         // reservation's own instance range (drawn via `encodeSplatPass`'s
         // `firstInstance` through the REAL `fieldSplatPipe`/`fieldSplatBG`,
-        // no ridge-chain contamination) — the fix is comparing a RATIO of two
+        // no ridge-chain contamination) — the check compares a RATIO of two
         // such isolated measurements instead of one to an absolute
         // prediction: every per-frame/per-record constant (color, exposure,
         // gauge, fade) is IDENTICAL across both and cancels. `arms.spurs.elongation`
@@ -1618,10 +1613,9 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
       },
     },
     {
-      // Task 13's own numeric-validation exception — placeArmCloud.wesl has
-      // no CPU reference to diff against either (a fresh shader, not a port
-      // of a still-live CPU twin's exact bytes — `buildArmParticleCloud`
-      // stopped being called from `buildGalaxyFieldMixture` this task).
+      // A numeric-validation exception — placeArmCloud.wesl has no CPU
+      // reference to diff against either (`buildGalaxyFieldMixture` does not
+      // call `buildArmParticleCloud`).
       // Checked instead, the SAME four-part bar `readback:placeArmSpurCloud`
       // sets: (1) determinism; (2) count matches `deriveArmCloudCount`'s own
       // CPU budget math for the boot preset; (3) liveness — every record's
@@ -1709,7 +1703,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
         }
         console.error(`  readback:placeArmCloud count matches budget math (${first.count})`);
 
-        // (2.5) Task 15's flux-weight-sum renorm — ringReduce.wesl's
+        // (2.5) The flux-weight-sum renorm — ringReduce.wesl's
         // csArmCloudFluxWeightSum output must match a CPU sum of the read-back
         // flux weights (a bare '1/weightSum', NOT
         // 'cloudFlux/weightSum' — placeArmCloud.wesl already bakes cloudFlux
@@ -1732,10 +1726,10 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
 
         // (2.6) The CONSUMING multiply — fieldSplat/renorm.wesl's
         // fieldRenormScale, its armCloudRenorm[0] branch — must actually run.
-        // Same derivation and fix-round findings as
+        // Same derivation and dead ends as
         // `readback:placeArmSpurCloud`'s own (2.6) — a whole-field-sum
         // comparison isn't clean (ridge-chain residual emission unrelated to
-        // Task 15), and an ABSOLUTE prediction (even color-weighted) can't
+        // the renorm), and an ABSOLUTE prediction (even color-weighted) can't
         // reach `eye.w`/`debugView.w` (exposure/galaxyWeight) from the
         // probe's own vantage point. `requestArmCloudRenderedFluxSum`
         // isolates this reservation's own instance range through the REAL
@@ -1834,9 +1828,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
         const tiltRef = tiltReferenceRadius(geometryForFlux);
         // placeArmCloud.wesl's own SPRITE_POLE_RATIO — mirrored, no parity
         // test (same treatment placeArmSpurCloud.wesl's own copy gets — the
-        // shader has no TS twin to test it against; formerly
-        // deriveArmCloudCount.ts's own copy too, before Task 16 deleted it
-        // along with the CPU placement body that used it).
+        // shader has no TS twin to test it against).
         const SPRITE_POLE_RATIO = 0.6;
         const TAU_ROOT3_TS = (2 * Math.PI) ** 1.5;
 
@@ -2027,9 +2019,9 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
       },
     },
     {
-      // Task 8's own numeric-validation exception — `placeDigVeil.wesl` has
-      // no non-GPU path to check its output against (the CPU original,
-      // `buildDigVeil`, no longer runs for the central galaxy at all).
+      // A numeric-validation exception — `placeDigVeil.wesl` has no non-GPU
+      // path to check its output against (`buildDigVeil` does not run for
+      // the central galaxy).
       // Checked instead: (1) determinism; (2) count matches
       // `computeDigVeilBudget`'s own CPU budget math for the boot preset,
       // fed `shellFluxSum`/`recentEventCount` off a FRESH
@@ -2040,7 +2032,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
       // placeArmCloud's own liveness bar, not placeDust's partial-survival
       // one); (4) sigma-distribution parity, NOT flux parity — DIG's own
       // CPU brightness law is position-independent (see step (4)'s own
-      // inline doc, fix-round-1: a flux check here would be tautological,
+      // inline doc: a flux check here would be tautological,
       // unlike the arm/spur tiers' genuinely radius-dependent one), so the
       // one thing left to pin independently is the sigma DRAW itself —
       // recovered from `det(invCov)`, checked against `[sigmaMin, sigmaMax]`
@@ -2161,11 +2153,11 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
         // own `amplitude`/`invCovDiagonal` definitions (both functions of
         // the SAME local `sigma`) shows `amplitude * TAU_ROOT3 * sigma^3 ==
         // amplitudeBase` holds identically for every possible `sigma`, so a
-        // flux-parity check here would be tautological (fix-round-1
-        // finding — a wrong RNG slot or a sigma draw from the wrong range
+        // flux-parity check here would be tautological (a wrong RNG slot or
+        // a sigma draw from the wrong range
         // would pass it silently). What CAN be checked independently is the
         // SIGMA DRAW ITSELF: `sigma = sigmaMin + (sigmaMax - sigmaMin) *
-        // genRand(...)`, uniform over a KNOWN range this task's own
+        // genRand(...)`, uniform over a KNOWN range
         // `computeDigVeilBudget` already derived (`expectedBudget.sigmaMin/
         // sigmaMax`) — recovered from `det(invCovDiagonal, invCovOffDiagonal)`
         // (isotropic: xx≈yy≈zz, off-diagonal≈0, checked directly — a bug
@@ -2178,8 +2170,7 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
         // catch a subtler bug that stays in-range but narrows/shifts the
         // distribution (e.g. a halved range, a min/max swap). This cannot
         // catch a wrong PLACEMENT radius/angle — DIG's flat brightness law
-        // gives no independent signal for that; see the report's own
-        // "Concerns" for what would.
+        // gives no independent signal for that.
         const digSigmaMin = expectedBudget.sigmaMin;
         const digSigmaMax = expectedBudget.sigmaMax;
         const digSigmaRange = digSigmaMax - digSigmaMin;

@@ -31,14 +31,11 @@ export type GalaxyEngineHandle = {
   getCamera(): ViewPose;
   // The ISM-map generator's packed output (gas / stars / activity / dust,
   // log-polar) — see the field renderer's `ismMap` stage row.
-  // Consumed by nothing but its own overlay yet; exposed for the sibling UI
-  // and future consumers.
   getIsmMapTexture(): GPUTexture;
   // The same output read back to the CPU, once per generation — null until
   // the first readback lands (the field host's `createIsmMapReadbacks`).
-  // Off the placement path since Task 10 — `placeDust.wesl` reads the GPU
-  // texture directly; this feeds the seeding debug view and
-  // `youngStars.invMeanNorm` instead.
+  // Not on the placement path (`placeDust.wesl` reads the GPU texture
+  // directly): this feeds the seeding debug view and `youngStars.invMeanNorm`.
   getIsmMapData(): GalaxyIsmMap | null;
   // Debug-only: probeGpuErrors.ts's sole entry point into every numeric-
   // validation exception this engine exposes — see GalaxyProbeApi.d.ts. No

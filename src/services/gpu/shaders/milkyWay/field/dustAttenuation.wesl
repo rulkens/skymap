@@ -1,10 +1,9 @@
 // milkyWay/field/dustAttenuation.wesl — the four-slice dust-attenuated
-// emission integral shared by every emission fragment (fieldSplat's primary
-// disc/arm/bulge AND every hiiSplat pipeline). The four per-slice RGB
-// attenuations depend on the pixel alone, so dustTransmit/fragment.wesl
-// computes them once into dustTransmitTex; a component here only splits its
-// own column into the four slice masses and weights them. See io.wesl's
-// dustSlices doc for the depth partition.
+// emission integral shared by every emission fragment (fieldSplat AND every
+// hiiSplat pipeline). The four per-slice RGB attenuations depend on the pixel
+// alone, so dustTransmit/fragment.wesl computes them once into
+// dustTransmitTex; a component here only splits its own column into the four
+// slice masses and weights them (io.wesl's dustSlices doc).
 //
 // The attenuation is therefore filtered AFTER its exp (a linear sample of
 // T), not before (a linear sample of tau).
@@ -19,8 +18,7 @@ import package::milkyWay::field::io::dustTransmitSmp;
 // componentEmission — one component's dust-attenuated emission integral.
 // 'fragPos' is this fragment's framebuffer coordinate; 'instanceIndex'/
 // 'primaryCount' gate attenuation to the PRIMARY galaxy's own components
-// (io.wesl's counts.w doc — an extra's emission must never darken under the
-// primary's dust); 'coeffs' is this component's own gaussianRayCoeffs().
+// (io.wesl's counts doc); 'coeffs' is this component's gaussianRayCoeffs().
 fn componentEmission(
   fragPos: vec2<f32>,
   instanceIndex: u32,
@@ -53,14 +51,12 @@ fn componentEmission(
   if (tails.x <= 0.0) {
     return vec3<f32>(0.0);
   }
-  // Clamped: two close tail values subtracted can lose precision to the
-  // erfc rational approximation's branch seam, and a tiny negative mass
-  // would otherwise darken this slice rather than mean "no mass here."
+  // Clamped: two close tails subtracted can lose precision at the erfc
+  // approximation's branch seam, and a tiny negative mass would darken the slice.
   let sliceMass = max(tails - vec4<f32>(tails.yzw, 0.0), vec4<f32>(0.0));
 
-  // dustTransmitTex has the dust map's size, not this pass's target's, so
-  // counts2.zw (this target's size) turns the fragment coordinate into a UV.
-  // Lane packing: dustTransmit/io.wesl.
+  // dustTransmitTex has the dust map's size, not this target's: counts2.zw
+  // turns the fragment coordinate into a UV. Lanes: dustTransmit/io.wesl.
   let dustUv = fragPos / uniforms.counts2.zw;
   let layer0 = textureSampleLevel(dustTransmitTex, dustTransmitSmp, dustUv, 0, 0.0);
   let layer1 = textureSampleLevel(dustTransmitTex, dustTransmitSmp, dustUv, 1, 0.0);

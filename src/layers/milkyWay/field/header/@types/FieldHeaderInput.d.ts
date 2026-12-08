@@ -1,6 +1,7 @@
 /**
  * FieldHeaderInput — everything one `FieldUniforms` header needs, all of it
- * per-pass. `packFieldHeaderUniforms` is the only reader.
+ * per-pass. `packFieldHeaderUniforms` is the only reader. An absent optional
+ * lane packs its inert value; `io.wesl`'s header says which shader reads each.
  */
 
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
@@ -17,7 +18,7 @@ export type FieldHeaderInput = {
   readonly camera: FieldView;
   /** Whole-field intensity multiplier: emission only, never the dust attenuation. */
   readonly exposure: number;
-  /** The draw call's own instance count — dust components are never drawn as quads. */
+  /** The draw call's own instance count: emission components only, the dust slice excluded. */
   readonly emissionCount: number;
   /**
    * The CENTRAL galaxy's share of `emissionCount` (its components pack first).
@@ -27,56 +28,25 @@ export type FieldHeaderInput = {
    */
   readonly primaryCount: number;
   /**
-   * The pixel size of THIS pass's own target (`field` for the field header,
-   * `extras` for the `hii:extras` one, each HII tier's own target for its
-   * own header) — not the canvas, and not dustMapTex, which
-   * carries its own divisor. Feeds `counts2.w`, which dustAttenuation.wesl's
-   * componentEmission reads for its footprint gates AND turns a fragment position into a normalized
-   * dustMapTex UV with (io.wesl's DUST MAP doc) — so this must always be the
-   * pass's REAL resolution, never borrowed from a sibling pass sharing the
-   * same `comps` buffer.
+   * The pixel size of THIS pass's own target, not the canvas and not
+   * dustMapTex. dustAttenuation.wesl turns a fragment position into a
+   * normalized dust UV with it, so it must be the pass's REAL resolution,
+   * never borrowed from a sibling pass sharing the same `comps` buffer.
    */
   readonly targetSizePx: Vec2;
   /** Absent means the pass has no dust; the lanes are still written, inert. */
   readonly dust?: FieldDust;
-  /**
-   * Absent means the pass draws no HII texture — packed 0/1 (scale/contrast),
-   * which is what lets hiiSplat's per-tier fragments (youngFragment.wesl/
-   * erosionFragment.wesl/extrasFragment.wesl) skip the noise sample on a
-   * UNIFORM branch. Only the HII draw's own header (`model.hiiTexture`) passes real
-   * values; the primary field draw's own components never carry a nonzero
-   * `textureWeight`, so leaving this absent costs it nothing.
-   */
+  /** Only the HII headers pass it. Absent packs scale 0, which lets the HII fragments skip the noise sample on a UNIFORM branch. */
   readonly hiiTexture?: HiiTextureLanes;
   readonly debugViews: DebugViewWeights;
-  /**
-   * `1 - max(every view weight)`, clamped to 0 — see `debugGalaxyWeight`. Not a
-   * member of `debugViews` because it is not a view; it is what the galaxy is
-   * left with once they have taken their share.
-   */
+  /** `1 - max(every view weight)`, clamped to 0 (`debugGalaxyWeight`): what the galaxy keeps once the debug views have taken their share. */
   readonly galaxyWeight: number;
   readonly ismMapChannels: IsmMapChannelWeights;
-  /** Absent means this pass's `bubbleView` carries no seeding overlay — packed inert (all 0), same idiom as `dust`/`hiiTexture`. Only the FIELD header (not the HII one) passes real values: ismMapPresent.wesl binds the field header alone. */
+  /** Only the FIELD header passes it: ismMapPresent.wesl binds the field header alone. Absent packs all 0. */
   readonly ismMapSeeding?: IsmMapSeedingLanes;
-  /**
-   * Absent means this pass draws no young-stars chain — packed to a neutral
-   * (1, 1) so hiiSplat/youngFragment.wesl's (and extrasFragment.wesl's young
-   * branch) shaped-read multiply is a no-op if ever reached.
-   * Only the HII header (`model.youngStars`) carries real values, same
-   * asymmetry `hiiTexture` documents above: the field draw's own components
-   * never carry a nonzero `starsWeight`.
-   */
+  /** Only the HII headers pass it. Absent packs a neutral (1, 1), so the young fragments' shaped-read multiply is a no-op if ever reached. */
   readonly youngStars?: YoungStarsLanes;
-  /**
-   * `deriveFieldFrameLanes`'s per-frame blend of `render.starGrainFeatureScaleNear`/
-   * `Far` by camera distance — packs to `io.wesl`'s free `dustDetail.w` lane
-   * (that struct's own doc), the multiplier `hiiSplat/starGrain.wesl`'s `starGrainTerm`
-   * applies to the baked star-grain point's fixed sigma to get its per-octave
-   * band-limit's feature size. Absent packs 0, the same "only the HII header
-   * carries a real value" asymmetry as `hiiTexture`/`youngStars` above —
-   * harmless, since a pass with no nonzero `textureWeight` component never
-   * reaches `starGrainTerm` either.
-   */
+  /** `deriveFieldFrameLanes`'s per-frame blend of `render.starGrainFeatureScaleNear`/`Far` by camera distance; packs to `dustDetail.w`. Only the HII headers pass it. */
   readonly starGrainFeatureScale?: number;
   /**
    * Packs to `io.wesl`'s `camRight.w`: the level, in the units this pass
@@ -86,26 +56,13 @@ export type FieldHeaderInput = {
    * fade never moves the cut. Absent packs 0, which turns the adaptive cut off.
    */
   readonly cutFloor?: number;
-  /**
-   * `render.starGrainWarpAmp` — packs to `io.wesl`'s `perf.y` lane,
-   * `starGrain.wesl`'s domain-warp displacement amplitude (world units) that
-   * keeps the YOUNG STARS point-grain volume from visibly repeating its
-   * tile. Absent packs 0, the same "only the HII header carries a real
-   * value" asymmetry as `starGrainFeatureScale` above.
-   */
+  /** `render.starGrainWarpAmp` (world units); packs to `perf.y`. Only the HII headers pass it. */
   readonly starGrainWarpAmp?: number;
   /**
-   * Task 15's arm-cloud/spur-cloud consume-time renorm gates —
-   * `GalaxyFieldMixtureResult.armCloudReservation`/`spurCloudReservation`'s
-   * own `[offset, offset + count)` slot ranges in THIS pass's `comps`.
-   * `fieldSplat/fragment.wesl`'s fs multiplies `armCloudRenorm[0]`/
-   * `spurCloudRenorm[0]` into a component's amplitude only when its own
-   * `input.inst` falls in the matching range — packs to `io.wesl`'s free
-   * `perf.zw`/`counts2.x`+`dustCarve.w` lanes (that struct's own doc).
-   * Absent packs an EMPTY range (0, 0), the INVERSE asymmetry from
-   * `starGrainWarpAmp` above: only the FIELD header ever passes
-   * real values here, since arm/spur cloud components exist only in
-   * `fieldComps`, never `hiiComps`.
+   * The arm-cloud and spur-cloud reservations' `[start, end)` slot ranges in
+   * THIS pass's `comps`: `fieldSplat/renorm.wesl` applies each renorm scale
+   * only to instances in its range. Only the FIELD header passes them (the
+   * clouds live in `fieldComps` alone); absent packs an empty (0, 0) range.
    */
   readonly armCloudRange?: { readonly start: number; readonly end: number };
   readonly spurCloudRange?: { readonly start: number; readonly end: number };

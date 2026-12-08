@@ -1,9 +1,5 @@
 // hiiSplat/vertex.wesl — silhouette-quad vertex stage shared by every HII
-// pipeline (hiiYoung, hiiErosion, hiiExtras). Every draw through this module
-// IS an HII draw, so there is no need for an is-HII proxy check here — only
-// the fadeStart/fadeEnd window check below, since that is a genuine live
-// value this module's own header carries, independent of which draw family
-// runs.
+// pipeline (hiiYoung, hiiErosion, hiiExtras).
 
 import package::milkyWay::field::hiiSplat::io::HiiSplatOut;
 import package::lib::billboard::quadCorner;

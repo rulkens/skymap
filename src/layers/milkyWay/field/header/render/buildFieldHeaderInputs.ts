@@ -1,11 +1,9 @@
 /**
  * buildFieldHeaderInputs — the three `FieldHeaderInput` object literals one
- * frame needs (the primary field draw, the `hii:extras` draw, and every
- * HII tier), assembled from explicit inputs rather than an engine
- * closure — pure arithmetic so a test can reach it without a device
- * (`packFieldHeaderUniforms` + `queue.writeBuffer` stay put). The three share
- * one `camera` and mostly diverge on which lanes carry REAL values versus
- * the packer's own inert defaults — see each field's own comment below.
+ * frame needs (the primary field draw, the `hii:extras` draw, and every HII
+ * tier), pure arithmetic so a test can reach it without a device. The three
+ * share one `camera` and mostly diverge on which lanes carry REAL values
+ * versus the packer's own inert defaults.
  */
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { DustHeaderLanes } from '../../dust/@types/DustHeaderLanes';
@@ -67,7 +65,6 @@ export function buildFieldHeaderInputs(deps: FieldHeaderInputsDeps): FieldHeader
     cutFloor: frame.cutFloor,
     dust: {
       count: model.fieldCounts.dust,
-      // All three from the `dustHeaderLanes` node, not recomputed per frame.
       extinctionRgb: model.dustHeaderLanes.extinctionRgb,
       noise: model.dustHeaderLanes.noise,
       carve: model.dustHeaderLanes.carve,
@@ -76,19 +73,14 @@ export function buildFieldHeaderInputs(deps: FieldHeaderInputsDeps): FieldHeader
       slices: dustSlices,
       mapHeightPx: targetSizes.dustMap[1],
     },
-    // Each present shader reads its own view's lane out of this; bubble's
-    // does so through its own bind group, bound to THIS header's `fieldUbo`
-    // and never to the HII one below.
     debugViews,
     galaxyWeight,
     ismMapChannels,
     // ismMapPresent.wesl binds ONLY this header (createIsmMapOutput.ts's
-    // presentBindGroup) — the HII header below omits this and packs the
-    // seeding lanes inert.
+    // presentBindGroup).
     ismMapSeeding: render.ismMapSeeding,
-    // Task 15 — real only on THIS header (arm/spur cloud components exist
-    // only in fieldComps, never hiiComps); `null` reservation packs the
-    // absent-range default (`FieldHeaderInput`'s own doc).
+    // Real only on THIS header: arm/spur cloud components exist only in
+    // fieldComps, never hiiComps.
     armCloudRange: model.armCloudReservation
       ? {
           start: model.armCloudReservation.offset,
@@ -104,16 +96,13 @@ export function buildFieldHeaderInputs(deps: FieldHeaderInputsDeps): FieldHeader
   };
 
   // `primaryCount` is packed to THIS pass's own instance count, not the
-  // primary galaxy's — dustAttenuation.wesl's componentEmission gates its
+  // primary galaxy's: dustAttenuation.wesl's componentEmission gates its
   // attenuation branch on `instanceIndex < primaryCount`, true for every HII
   // sprite, so the whole tier darkens under the same dust law the disc reads.
   //
-  // `dust.extinctionRgb`/`.slices` carry the field header's own live values —
-  // the only two lanes componentEmission reads. Everything else in `dust`
-  // stays INERT: `noise`/`detail`/`count`/`mapHeightPx` feed dustMap.wesl's
-  // accumulation pass, which this draw never runs — carrying the field's real
-  // `dust.noise` here would silently retune hiiNoiseTerm's sampling
-  // frequency as a side effect of a fix that is only about attenuation.
+  // `dust.extinctionRgb`/`.slices` are the only two lanes componentEmission
+  // reads. The rest of `dust` stays INERT: carrying the field's real
+  // `dust.noise` here would silently retune hiiNoiseTerm's sampling frequency.
   const hii: FieldHeaderInput = {
     camera,
     exposure,
@@ -130,11 +119,7 @@ export function buildFieldHeaderInputs(deps: FieldHeaderInputsDeps): FieldHeader
       mapHeightPx: 0,
     },
     // `hiiTexture`/`youngStars`/`starGrainFeatureScale`/`starGrainWarpAmp`
-    // all carry REAL values only on this header — the field
-    // draw's own components never carry a nonzero `textureWeight`/
-    // `starsWeight`, so leaving them off `field` above costs it nothing (see
-    // each field's own doc on `FieldHeaderInput`). `nearFadeStart`/`End` ride
-    // `render`, not `model` — a live perf knob, not per-galaxy tuning.
+    // carry REAL values only on this header (`FieldHeaderInput`).
     hiiTexture: model.hiiTexture,
     youngStars: {
       contrastGamma: model.youngStars.contrastGamma,
@@ -150,13 +135,9 @@ export function buildFieldHeaderInputs(deps: FieldHeaderInputsDeps): FieldHeader
     ismMapChannels,
   };
 
-  // Every HII tier's own header — identical to `hii` above (same
-  // whole-tier `primaryCount`, so the dust-attenuation gate is correct for
-  // whichever sub-range a given pass draws) EXCEPT `targetSizePx`: each tier
-  // has its OWN reduced target, and that lane is what `counts2.w` feeds the
-  // shader's footprint gates and dustMapTex UV reconstruction with — reusing
-  // `hii.targetSizePx` here would silently hand every tier's splat the
-  // extras target's resolution instead of its own.
+  // Every HII tier's own header: `hii` above EXCEPT `targetSizePx`. Each tier
+  // has its OWN reduced target, and reusing `hii.targetSizePx` would silently
+  // hand every tier's splat the extras target's resolution.
   // The young tier alone also carries the disc fade (`youngDiscFade`); at 0
   // `planFieldFrame` drops its pass, so this only ever dims a pass that runs.
   const tiers = mapHiiTiers((kind) => ({

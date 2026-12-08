@@ -107,13 +107,11 @@ export async function createGalaxyEngine(
   if (adapter.features.has('timestamp-query')) requiredFeatures.push('timestamp-query');
   const device = await adapter.requestDevice({ requiredFeatures });
   const ctx = canvas.getContext('webgpu') as GPUCanvasContext;
-  // Swap-chain config copied from `services/gpu/device.ts`, incl. alphaMode:
+  // Swap-chain config copied from `services/gpu/device.ts`:
   // `getPreferredCanvasFormat()` is NON-sRGB (`bgra8unorm` on macOS), so no
   // transfer function applies between the compositor's tone-mapped output and
-  // the display. `alphaMode: 'premultiplied'` matches too — the compositor
-  // forces alpha to 1.0 on a 'replace' composite, so it's behaviourally
-  // identical to 'opaque', but matching removes one more place the two chains
-  // could quietly diverge.
+  // the display. `alphaMode: 'premultiplied'` matches too, so the two chains
+  // cannot quietly diverge there.
   const format = navigator.gpu.getPreferredCanvasFormat();
   ctx.configure({ device, format, alphaMode: 'premultiplied' });
 
@@ -176,11 +174,9 @@ export async function createGalaxyEngine(
   );
 
   // ---- sprite-billboard pipelines: `createCloudPipelines.ts` ----
-  // The two additive/transmittance sprite passes, their own `io.wesl` shader
-  // pairs, and the one bind group each needs — see that module's own header
-  // for the "ONE uniform buffer per pass" and "SEPARATE shader module per
-  // pass" landmines. `starUbo`/`dustUbo` are the module's own allocations, so
-  // they're wrapped in this file's ownership ledger here.
+  // See that module's header for the "ONE uniform buffer per pass" and
+  // "SEPARATE shader module per pass" landmines. `starUbo`/`dustUbo` are its
+  // allocations, registered in this file's ownership ledger here.
   const cloudPipelines = createCloudPipelines({ device, makeShader, hdrFormat: HDR });
   const starUbo = own(cloudPipelines.starUbo);
   const dustUbo = own(cloudPipelines.dustUbo);
@@ -427,11 +423,9 @@ export async function createGalaxyEngine(
 
     // Two packs of the same struct, differing only in `viewportPx`: star gets
     // the AGGREGATE's dimensions (`stars.wesl` clamps sprite half-extents
-    // against it), dust gets the canvas's. Both writes land before either
-    // pass is encoded — safe since they target different buffers.
-    // `fadeAlpha` carries `debugGalaxyWeight`, dimming the legacy sprites the
-    // same way the analytic field's fieldSplat/hiiSplat shaders do: a
-    // symmetric dim, never a hard suppression of the primary alone.
+    // against it), dust gets the canvas's. `fadeAlpha` carries
+    // `debugGalaxyWeight`, dimming the legacy sprites as the analytic field's
+    // shaders do.
     const tuning = toMilkyWayCloudTuning(render, model.starCount);
     const aggregatePx = targets.reducedSize(render.aggregateDivisor);
     // Each pack's own target height gives its focal term (symmetric fovY).
@@ -458,10 +452,6 @@ export async function createGalaxyEngine(
     );
     device.queue.writeBuffer(dustUbo, 0, cloudData);
 
-    // The five field headers are packed and written inside `host.encode`
-    // below; the post chain's uniforms are written by the shared factories at
-    // draw time, so there is nothing else to pack here.
-
     // Before the encoder exists, not after: a rebuild can destroy and replace
     // `bubbleComps`'s buffer, which a recorded draw would already be holding,
     // and the orientation chain submits an encoder of its own that must
@@ -479,15 +469,11 @@ export async function createGalaxyEngine(
     const timingCtx = timing.beginFrame();
     const enc = device.createCommandEncoder({ label: 'galaxy:frame' });
     // Star pass: additive billboards into the reduced-resolution aggregate,
-    // like the app's `mw-aggregate` row. `spriteField` OFF (boot default, see
-    // `defaultRenderSettings.ts`) empties this list wholesale — sprites off
-    // means sprite COST off, which `encodeStarPass` gives by issuing only its
-    // clear. The four debug views never suppress a draw; they dim the galaxy
-    // through fadeAlpha's debugGalaxyWeight factor packed above, so k=0.5
-    // reads as half galaxy / half map, not a hard cut.
-    // No `setViewport`: the pass's only attachment is `aggregateTex`, whose
-    // default viewport is its full size — the same `floor(canvas / divisor)`
-    // the uniform above was packed with.
+    // like the app's `mw-aggregate` row. `spriteField` OFF empties this list:
+    // sprites off means sprite COST off, `encodeStarPass` issuing only its
+    // clear. The debug views never suppress a draw; they dim the galaxy
+    // through fadeAlpha's debugGalaxyWeight factor. No `setViewport`: the
+    // aggregate's default viewport is the size the uniform was packed with.
     const starInstances: InstanceDraw[] = render.spriteField ? model.starInstances() : [];
     encodeStarPass({
       enc,
@@ -551,20 +537,15 @@ export async function createGalaxyEngine(
               : null,
         });
       }
-      // Primary AND extras, and — unlike the star list above — under no
-      // `spriteField` gate: that's the legacy STAR half; the legacy DUST half
-      // gates UPSTREAM of generation instead. `legacyDustEnabled` off (boot
-      // state) makes `engineBridge`'s `paramsForEngine` hand `spriteDust: 0`,
-      // so `carveDustLayout` carves capacity 0 and `generateGalaxy` allocates
-      // no dust buffer — this list is empty at boot with no gate needed here.
-      // Adding one would double-gate the dust pill behind the star pill.
-      // Debug views only dim it, through the same debugGalaxyWeight factor the
-      // sprites carry.
+      // Primary AND extras, under no `spriteField` gate: the legacy DUST half
+      // gates UPSTREAM of generation. `legacyDustEnabled` off makes
+      // `engineBridge`'s `paramsForEngine` hand `spriteDust: 0`, so no dust
+      // buffer is allocated and this list is empty. A gate here would
+      // double-gate the dust pill behind the star pill.
       const dustInstances = model.dustInstances();
       encodeTransmittanceDust(pass, dustPipe, dustBG, quad, dustInstances);
       pass.end();
     }
-    // bloom pyramid, folded back into sceneTex before the tone curve.
     encodeBloom(
       enc,
       toBloomPassInputs(bloomPyramid, targets, {
@@ -573,7 +554,6 @@ export async function createGalaxyEngine(
         timestamps: timing.descriptorFor('bloom'),
       }),
     );
-    // tone-map composite -> canvas (+ the tool-only grade trailer, if active)
     encodePost(enc, ctx.getCurrentTexture().createView(), targets.ldrTex.createView(), true);
     // Resolve + copy the query set into this frame's staging buffer. Must be
     // recorded into the encoder before it is finished, and the service's own
@@ -673,15 +653,12 @@ export async function createGalaxyEngine(
       // multiply a buffer-only check cannot. `targets.dustMapTex` is read
       // live, not captured, since a resize or divisor drag replaces it.
       requestDustMapChannelSum: () => readTextureChannelSum(device, targets.dustMapTex),
-      // Draws ONLY the arm-cloud reservation's own instance range
-      // (`debug.renderer.armCloudReservation`) into `targets.fieldTex`, through the
-      // SAME `fieldSplatPipe`/`fieldSplatBG` the production draw uses — this
-      // exercises the REAL fragment shader's REAL `armCloudRenorm[0]` read,
-      // not a buffer readback that would validate the reduction but never the
-      // consuming multiply. Isolated from every other component, so the sum
-      // is directly comparable to `armCloudReservation.flux` with no
-      // cross-tier confound. `targets.fieldTex` is safely clobbered: the next
-      // production frame's `encodeSplatPass` redraws it in full.
+      // Draws ONLY the arm-cloud reservation's instance range into
+      // `targets.fieldTex`, through the SAME `fieldSplatPipe`/`fieldSplatBG`
+      // the production draw uses, so the REAL fragment shader's
+      // `armCloudRenorm[0]` read is exercised, not just the reduction. The
+      // sum is directly comparable to `armCloudReservation.flux`.
+      // `targets.fieldTex` is safely clobbered: the next frame redraws it.
       async requestArmCloudRenderedFluxSum(): Promise<number | null> {
         const reservation = debug.renderer.armCloudReservation;
         const bindGroup = debug.renderer.probe.fieldSplatBG;

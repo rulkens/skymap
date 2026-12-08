@@ -4,30 +4,9 @@
  * byte-for-byte. THAT FILE'S HEADER IS THE OFFSET AUTHORITY; a wrong index
  * here produces no error, just silently garbage uniforms.
  *
- * packFieldUniforms — the packers for the analytic Milky Way field pass.
- *
- * Two packers, not one, because the header and the components change at
- * different rates: `packFieldHeaderUniforms` runs every frame (its
- * `exposure` lane tracks the per-frame visibility fade), while
- * `packFieldComponents` only needs to run when a mixture actually changes —
- * a galaxy (re)generated, an extra set replaced, or the field tuning
- * dragged. A single packed buffer would force repacking every background
- * galaxy's Gaussians every frame for no reader, and would cap `comps` around
- * ~1000 components (~3 galaxies' worth) at a 64 KiB uniform limit; `comps` is
- * instead a read-only storage array with no such ceiling, so N background
- * extras can outgrow it (`createGalaxyFieldRenderer.ts`'s `fieldComps` sizes
- * and grows the backing GPUBuffer; `GALAXY_FIELD_MAX_COMPONENTS` remains only
- * the PER-GALAXY cap `buildGalaxyFieldMixture` enforces).
- *
- * ## Why a camera BASIS and not an inverse view-projection
- *
- * The shader needs a ray per fragment, and `FieldView` already hands this
- * packer the basis and the four frustum tangents in the galaxy frame, so the
- * ray is `right·t.x + up·t.y + fwd` with no matrix inverse and no
- * [0,1]-vs-[-1,1] depth bookkeeping. The frustum carries the lens shift (the
- * engine slides the window to keep the galaxy centred in the panel-free part
- * of the canvas); dropping it would slide the analytic field against the
- * sprites whenever a side panel opens.
+ * Two packers because the two change at different rates: the header every
+ * frame, the components only when a mixture changes. `comps` is a storage
+ * array, so background extras can outgrow a uniform's 64 KiB ceiling.
  */
 
 import type { GalaxyFieldComponent } from '../../mixture/@types/GalaxyFieldComponent';
@@ -37,13 +16,13 @@ import type { HiiTextureLanes } from '../@types/HiiTextureLanes';
 import type { IsmMapSeedingLanes } from '../@types/IsmMapSeedingLanes';
 import type { YoungStarsLanes } from '../@types/YoungStarsLanes';
 
-/** Float count of `io.wesl`'s `FieldUniforms` header — 17 vec4, camera + frustum + counts + counts2 + dustExtinction + dustNoise + dustSlices + debugView + ismMapChannels + bubbleView + dustDetail + dustCarve + youngStars + perf. */
+/** Float count of `io.wesl`'s `FieldUniforms` header: 17 vec4. */
 export const FIELD_HEADER_FLOATS = 68;
 
 /** Byte size of the header struct, for `createBuffer`. */
 export const FIELD_HEADER_BUFFER_SIZE = FIELD_HEADER_FLOATS * 4;
 
-/** Floats per `comps` entry — four vec4, as `io.wesl`'s layout comment documents. */
+/** Floats per `comps` entry: four vec4 (`records.wesl`'s `FieldComponentRec`). */
 export const FIELD_COMPONENT_FLOATS = 16;
 
 /**
@@ -57,38 +36,24 @@ const INERT_DUST: FieldDust = {
   extinctionRgb: [0, 0, 0],
   noise: { tileUnits: 1, amplitude: 0, cloudOffset: 0, contrastExp: 1 },
   // `carve: 0` is the mandatory identity (dustMap.wesl branches out); the
-  // other two lanes are unread in that case, but named at their own
-  // identity values rather than 0 so a future reader never has to ask.
+  // other two lanes are then unread.
   carve: { carve: 0, sharpness: 0.5, stretch: 1 },
   slices: { t1: 0, t2: 0, t3: 0 },
   mapHeightPx: 0,
-  // A pass with no dust has nothing for the map to modulate.
   detail: 0,
 };
 
-/**
- * "This pass draws no HII texture" — scale 0 is what lets hiiSplat's
- * per-tier fragments (youngFragment.wesl/erosionFragment.wesl/
- * extrasFragment.wesl) skip the noise sample on a uniform branch (see
- * `FieldHeaderInput`'s `hiiTexture` doc); contrast 1 is inert but never
- * read while scale gates the branch closed.
- */
+/** "This pass draws no HII texture": scale 0 lets the HII fragments skip the noise sample on a uniform branch, and contrast is then never read. */
 const NO_HII_TEXTURE: HiiTextureLanes = { scale: 0, contrast: 1 };
 
-/** "This pass has no seeding overlay" — the HII header packs this; only the field header (ismMapPresent.wesl's own bind group) ever passes real lanes. `cap: 0` matches `dustPlacementCap`'s own "0 = uncapped" default. */
+/** "This pass has no seeding overlay". `cap: 0` matches `dustPlacementCap`'s own "0 = uncapped". */
 const INERT_ISM_MAP_SEEDING: IsmMapSeedingLanes = { weight: 0, cap: 0, globalMean: 0 };
 
 /**
- * "This pass draws no young-stars chain" — `contrastGamma`/`invMeanNorm` are
- * neutral (not zero), since hiiSplat/youngFragment.wesl's (and
- * extrasFragment.wesl's young branch) `pow`/multiply would otherwise turn
- * a stray nonzero `starsWeight` into a black hole rather than a no-op; only
- * the HII header ever passes real lanes (`model.youngStars`).
- * `nearFadeStart`/`nearFadeEnd` are 0/0 instead — the field draw's own gate
- * (`u.dustDetail.y > 0.0`) already keeps this pass's fade branch closed, but
- * 0 is also hiiSplat/shadeCommon.wesl's own "fade disabled" guard value
- * (`hiiNearFade`, mirrored in hiiSplat/vertex.wesl's own gate), so a stray
- * read degrades to no-op rather than a bogus window.
+ * "This pass draws no young-stars chain". `contrastGamma`/`invMeanNorm` are a
+ * neutral 1, not 0: the young fragments' `pow`/multiply would turn a stray
+ * nonzero `starsWeight` into a black hole. The fade lanes are 0,
+ * hiiSplat/shadeCommon.wesl's "fade disabled" value (`hiiNearFade`).
  */
 const NO_YOUNG_STARS: YoungStarsLanes = {
   contrastGamma: 1,
@@ -156,8 +121,6 @@ export function packFieldHeaderUniforms(input: FieldHeaderInput, dst?: Float32Ar
   out[23] = primaryCount;
 
   // counts2 24..27 = (spurCloudStart, dustMapHeightPx, targetWidthPx, targetHeightPx).
-  // spurCloudStart pairs with dustCarve.w (spurCloudEnd) below — Task 15's
-  // consume-time renorm gate, absent packs an empty (0,0) range.
   out[24] = input.spurCloudRange?.start ?? 0;
   out[25] = dust.mapHeightPx;
   out[26] = targetSizePx[0];
@@ -184,8 +147,7 @@ export function packFieldHeaderUniforms(input: FieldHeaderInput, dst?: Float32Ar
   // debugView 40..43 = (dust, ismMap, orientation, galaxyWeight). Hand-written
   // lane by lane, NOT iterated over `debugViews`: a loop would hang a GPU byte
   // layout on JS object key order, so reordering two `DEBUG_VIEWS` rows would
-  // silently swap orientation with bubble. The four views do NOT share one
-  // vec4 — .w is the galaxy weight, so `bubble` gets a vec4 of its own below.
+  // silently swap orientation with bubble.
   out[40] = debugViews.dust;
   out[41] = debugViews.ismMap;
   out[42] = debugViews.orientation;
@@ -198,66 +160,32 @@ export function packFieldHeaderUniforms(input: FieldHeaderInput, dst?: Float32Ar
   out[47] = ismMapChannels.dustWeight;
 
   // bubbleView 48..51 = (intensity, ismMapSeedingWeight, ismMapSeedingCap,
-  // ismMapSeedingGlobalMean). .y/.z/.w ride bubbleView's free lanes for the
-  // same reason dustDetail's .yz do (io.wesl's doc) — ismMapPresent.wesl's
-  // "seeding" debug view. .z carries the placement CAP (`ismMapSeeding.cap`),
-  // .w the mean of the map's own per-ring dust means
-  // (`arrayMean(ismMapRingMeans(...))`, the tool's `createGalaxyModel.ts`
-  // `ismMapSeedingView` getter) — the divisor of the radial-envelope term
-  // both sides of the CDF density share. Per-RING, not one flat map-wide
-  // mean, is what keeps the cap from also flattening the radial profile (see
-  // io.wesl's own doc and dustParticleCloud.ts's placement comment). The
-  // per-ring means themselves ride a separate storage buffer
-  // (createIsmMapOutput.ts's ringMeansBuffer/writeRingMeans) — 512 floats has
-  // no home in a vec4.
+  // ismMapSeedingGlobalMean). .yzw are ismMapPresent.wesl's seeding view.
   out[48] = debugViews.bubble;
   out[49] = ismMapSeeding.weight;
   out[50] = ismMapSeeding.cap;
   out[51] = ismMapSeeding.globalMean;
 
   // dustDetail 52..55 = (strength, hiiTextureScale, hiiTextureContrast,
-  // starGrainFeatureScale). .y/.z are unrelated to S4's own strength lane —
-  // they ride this vec4's two free lanes for the HII tier's tier-global
-  // texture modulation (io.wesl's dustDetail doc); NO_HII_TEXTURE's scale 0
-  // is what lets hiiSplat's per-tier fragments (youngFragment.wesl/
-  // erosionFragment.wesl/extrasFragment.wesl) skip the noise sample on a
-  // uniform branch for every pass but the HII one. .w is `starGrainFeatureScale` (io.wesl's
-  // own doc) — absent packs 0, harmless for the same reason NO_HII_TEXTURE's
-  // scale 0 is: a pass whose components never carry a nonzero textureWeight
-  // never reaches starGrainTerm.
+  // starGrainFeatureScale). .yzw are the HII tier's lanes.
   out[52] = dust.detail;
   out[53] = hiiTexture.scale;
   out[54] = hiiTexture.contrast;
   out[55] = input.starGrainFeatureScale ?? 0;
 
-  // dustCarve 56..59 = (carve, sharpness, stretch, spurCloudEnd). S5 (io.wesl's
-  // own doc) — carve <= 0 is dustMap.wesl's mandatory identity branch, so the
-  // other two S5 lanes are inert-but-harmless whenever `dust` is `INERT_DUST`.
-  // .w pairs with counts2.x (spurCloudStart) above — Task 15's own free lane.
+  // dustCarve 56..59 = (carve, sharpness, stretch, spurCloudEnd).
   out[56] = dust.carve.carve;
   out[57] = dust.carve.sharpness;
   out[58] = dust.carve.stretch;
   out[59] = input.spurCloudRange?.end ?? 0;
 
-  // youngStars 60..63 = (contrastGamma, invMeanNorm, nearFadeStart,
-  // nearFadeEnd). Only the HII header ever passes real values (`youngStars`'s
-  // own doc) — the field header's `NO_YOUNG_STARS` default is neutral (1, 1)
-  // for the first two lanes, since hiiSplat/youngFragment.wesl's fs (and
-  // extrasFragment.wesl's young branch) only ever reaches them
-  // behind `g3.w > 0.0`, a gate the field draw's own components never open;
-  // the fade lanes default to 0 (`?? 0`), hiiSplat/shadeCommon.wesl's own
-  // "disabled" value (`hiiNearFade`).
+  // youngStars 60..63 = (contrastGamma, invMeanNorm, nearFadeStart, nearFadeEnd).
   out[60] = youngStars.contrastGamma;
   out[61] = youngStars.invMeanNorm;
   out[62] = youngStars.nearFadeStart ?? 0;
   out[63] = youngStars.nearFadeEnd ?? 0;
 
   // perf 64..67 = (spare, starGrainWarpAmp, armCloudStart, armCloudEnd).
-  // .y follows the "only the HII header ever passes a real value" idiom
-  // (`FieldHeaderInput`'s own doc) — absent packs 0, `starGrain.wesl`'s
-  // zero-amplitude no-op. .zw are the INVERSE asymmetry — Task 15's
-  // arm-cloud renorm gate, real only on the FIELD header, absent packs an
-  // empty (0,0) range.
   out[64] = 0;
   out[65] = input.starGrainWarpAmp ?? 0;
   out[66] = input.armCloudRange?.start ?? 0;
@@ -267,21 +195,15 @@ export function packFieldHeaderUniforms(input: FieldHeaderInput, dst?: Float32Ar
 }
 
 /**
- * packFieldComponents — one galaxy-agnostic flat list of components (the
- * caller concatenates the central galaxy's emission mixture, every extra's
- * — already transformed into world space, see `transformGalaxyFieldComponent.ts`
- * — then the central galaxy's dust mixture last) into the storage buffer's
- * bytes. There is no tail to zero: bytes past
- * `mixture.length` are never read even when the backing GPUBuffer's capacity
- * (grown, never shrunk) is larger. `fieldSplatPipe`'s draw instances
- * `emissionCount` quads, NOT `mixture.length` — dust components ride this
- * same buffer but are drawn by their own separate pass instead
- * (`dustMapPipe`'s `dustMap/vertex.wesl`+`dustMap/fragment.wesl`, instanced
- * over `dust.count`; see `createGalaxyFieldRenderer`'s dust-column map pipeline).
+ * packFieldComponents — one flat list of components (the central galaxy's
+ * emission, every extra's already in world space, then the central galaxy's
+ * dust last) into the storage buffer's bytes. No tail to zero: bytes past
+ * `mixture.length` are never read, even when the grown-never-shrunk GPUBuffer
+ * is larger.
  *
  * The byte order below is a MIRROR, not the authority: `records.wesl`'s
- * `FieldComponentRec` is the layout SSoT (`comps: array<FieldComponentRec>`,
- * `io.wesl`), checked against this function by `records.parity.test.ts`.
+ * `FieldComponentRec` is the layout SSoT, checked against this function by
+ * `records.parity.test.ts`.
  */
 export function packFieldComponents(
   mixture: readonly GalaxyFieldComponent[],
@@ -302,14 +224,10 @@ export function packFieldComponents(
     out[base + 8] = c.color[0];
     out[base + 9] = c.color[1];
     out[base + 10] = c.color[2];
-    // textureWeight (io.wesl's comps doc) — 0 (untouched) for every producer
-    // except buildHiiShellsAndYoungWithSegments.ts's pushes.
     out[base + 11] = c.textureWeight ?? 0;
     out[base + 12] = c.center[0];
     out[base + 13] = c.center[1];
     out[base + 14] = c.center[2];
-    // starsWeight (io.wesl's comps doc) — 0 (untouched) for every producer
-    // except youngStarChain.ts's pushes.
     out[base + 15] = c.starsWeight ?? 0;
   }
   return out;

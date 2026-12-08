@@ -45,9 +45,8 @@ fn baseHiiShading(input: HiiSplatOut) -> HiiComponentShading {
 
   var result: HiiComponentShading;
   result.coeffs = coeffs;
-  // HiiComponentShading's own two fields stay vec4 — youngFragment.wesl/
-  // erosionFragment.wesl/extrasFragment.wesl (outside this task's scope)
-  // still read '.w' off them for textureWeight/starsWeight.
+  // Both fields stay vec4: the fragment files read '.w' off them for
+  // textureWeight/starsWeight.
   result.emissionColorTextureWeight = vec4<f32>(rec.color, rec.textureWeight);
   result.centerStarsWeight = vec4<f32>(rec.center, rec.starsWeight);
   result.boundRadius = rec.boundRadius;

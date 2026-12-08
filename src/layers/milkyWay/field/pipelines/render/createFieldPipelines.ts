@@ -197,8 +197,7 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
         { binding: 1, resource: { buffer: fieldCompsBuffer } },
         { binding: 4, resource: dustNoiseTex.createView() },
         { binding: 5, resource: dustNoiseSampler },
-        // S4's ISM-map detail term (dustDetail.wesl) rides the accumulation
-        // pass, applied per dust splat — reads the cartesian bake (stage 2),
+        // The ISM-map detail term (dustDetail.wesl) reads the cartesian bake,
         // not the packed log-polar map.
         { binding: 3, resource: { buffer: ismMapGenerator.gridBuffer } },
         { binding: 7, resource: dustMapSampler },
@@ -256,8 +255,8 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
       entries: [
         { binding: 0, resource: { buffer: fieldUbo } },
         { binding: 2, resource: dustMapView },
-        // No 3/7/8/9: S4's detail term applies at accumulation (dustMap.wesl);
-        // this pass just presents the already-modulated column.
+        // No 3/7/8/9: the detail term applies at accumulation; this pass
+        // presents the already-modulated column.
       ],
     });
   }

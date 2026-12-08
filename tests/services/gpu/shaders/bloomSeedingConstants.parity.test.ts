@@ -1,19 +1,12 @@
 /**
- * Parity + ordering guard for the bloom-seeding constants.
- *
- * The resolved Sun blooms only while three values stay ordered:
- * `DEFAULT_BLOOM_THRESHOLD < STAR_KNEE <= STAR_EMISSIVE`. Two of those live in
- * shaders (`KNEE` in `lib/starKnee.wesl`, `EMISSIVE` in
- * `bodies/star/fragment.wesl`) as hand-written mirrors of the authoritative TS
- * home `starRenderConstants.ts` — `?static` WESL linking does pure build-time
- * linking with NO value injection, so a test, not the compiler, keeps the two
- * sides in step. This asserts BOTH the WESL↔TS parity and the ordering, so a
- * retune of one number (e.g. dropping KNEE to 4 via HMR) that forgets the
- * threshold fails here instead of silently killing the Sun's glow.
- *
- * Unlike `flow/constants.wesl` these two `.wesl` files are not dedicated
- * constant-mirror files, so we assert only the two named constants rather than
- * sweeping for orphans.
+ * Parity + ordering guard for the bloom-seeding constants. The resolved Sun
+ * blooms only while `DEFAULT_BLOOM_THRESHOLD < STAR_KNEE <= STAR_EMISSIVE`.
+ * Two of those live in shaders (`KNEE` in `lib/starKnee.wesl`, `EMISSIVE` in
+ * `bodies/star/fragment.wesl`) as hand-written mirrors of
+ * `starRenderConstants.ts`: `?static` WESL linking injects NO values, so a
+ * test, not the compiler, keeps the two sides in step. Neither `.wesl` file
+ * is a dedicated constant-mirror file, so only the two named constants are
+ * asserted, with no sweep for orphans.
  */
 import { describe, expect, it } from 'vitest';
 
