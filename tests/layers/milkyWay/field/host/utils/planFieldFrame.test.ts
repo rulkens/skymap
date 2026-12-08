@@ -23,7 +23,7 @@ describe('planFieldFrame', () => {
     expect(plan.composites).not.toContain('shells');
   });
 
-  it('planFieldFrame omits young at fade 0', () => {
+  it('omits young at disc fade 0 and keeps it at any fade above', () => {
     const segments = [segment('hii:shells'), segment('hii:young'), segment('hii:dig')];
     const gone = planFieldFrame(segments, FIELD_TARGET_IDS, 0);
     expect(gone.encodes).toEqual(['dustMap', 'field', 'shells', 'dig']);
