@@ -92,7 +92,7 @@ export function createGalaxyFieldHost(
       return planFieldFrame(renderer.hiiSegments, deps.targetIds, youngFade);
     },
 
-    encode(encoder, plan, camera, exposure, targets, timestampWrites): void {
+    encode(encoder, plan, camera, exposure, fade, targets, timestampWrites): void {
       if (!tuning) return;
       const { render } = tuning;
       renderer.encode(encoder, plan, targets, {
@@ -100,6 +100,7 @@ export function createGalaxyFieldHost(
         view: deriveFieldFrameLanes({
           camera,
           exposure,
+          fade,
           dustReachR: renderer.dustHeaderLanes.reachR,
           outerRadius: tuning.geometry.outerRadius,
           render,

@@ -20,11 +20,13 @@ export type GalaxyFieldHost = {
    * once per frame, by the planner.
    */
   plan(eye: Readonly<Vec3>): FieldFramePlan;
+  /** `fade` is the caller's visibility alpha: it scales the picture, so the cut floor follows it; `exposure` is the user's knob alone. */
   encode(
     encoder: GPUCommandEncoder,
     plan: FieldFramePlan,
     camera: FieldView,
     exposure: number,
+    fade: number,
     targets: GalaxyFieldRenderTargets,
     timestampWrites?: (id: FieldTargetId) => GPURenderPassTimestampWrites | undefined,
   ): void;

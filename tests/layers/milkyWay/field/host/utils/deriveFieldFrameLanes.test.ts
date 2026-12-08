@@ -25,6 +25,7 @@ const lanes = (
   deriveFieldFrameLanes({
     camera: camera([0, 0, 30]),
     exposure: 1,
+    fade: 1,
     dustReachR: 5,
     outerRadius: 10,
     render: { ...FIELD_CALIBRATION.render, ...render },

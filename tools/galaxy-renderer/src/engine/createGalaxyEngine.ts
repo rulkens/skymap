@@ -501,13 +501,12 @@ export async function createGalaxyEngine(
     // Read per frame, not captured: a resize or a divisor drag replaces rows.
     const fieldTargets = targets.fieldTargets;
     if (fieldLive) {
-      // The fade folds into the exposure, the same product the app's
-      // visibility alpha makes.
       host.encode(
         enc,
         plan,
         frameView.camera,
-        render.analyticExposure * fade.alpha,
+        render.analyticExposure,
+        fade.alpha,
         fieldTargets,
         (id) => timing.descriptorFor(id === 'field' || id === 'dustMap' ? id : `hii:${id}`),
       );
