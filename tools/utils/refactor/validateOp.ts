@@ -1,7 +1,7 @@
-import { normaliseAddress } from '../utils/refactor/normaliseAddress';
-import { parseTarget } from '../utils/refactor/parseTarget';
-import type { OpProblem } from './@types/OpProblem';
-import type { OpRow } from './@types/OpRow';
+import { normaliseAddress } from './normaliseAddress';
+import { parseTarget } from './parseTarget';
+import type { OpProblem } from '../../refactor/@types/OpProblem';
+import type { OpRow } from '../../refactor/@types/OpRow';
 
 /**
  * What is wrong with one op's arguments, or null. `usage` errors print with the usage

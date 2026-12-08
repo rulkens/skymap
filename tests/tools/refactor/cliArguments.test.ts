@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { SUBCOMMANDS } from '../../../tools/refactor/SUBCOMMANDS';
-import { validateOp } from '../../../tools/refactor/validateOp';
+import { SUBCOMMANDS } from '../../../tools/refactor/subcommands';
+import { validateOp } from '../../../tools/utils/refactor/validateOp';
 
 const ROOT = process.cwd();
 
