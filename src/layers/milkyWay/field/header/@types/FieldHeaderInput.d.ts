@@ -58,6 +58,12 @@ export type FieldHeaderInput = {
   readonly cutFloor?: number;
   /** `render.starGrainWarpAmp` (world units); packs to `perf.y`. Only the HII headers pass it. */
   readonly starGrainWarpAmp?: number;
+  /** TEMPORARY workbench knobs: packs to `dustExtinction.w`. Only the HII headers pass it. */
+  readonly starGrainLodBias?: number;
+  /** TEMPORARY: packs to `dustSlices.w`. Only the HII headers pass it. */
+  readonly starGrainFootprintAniso?: number;
+  /** TEMPORARY: packs to `perf.x`; absent packs the neutral 1. Only the HII headers pass it. */
+  readonly starGrainMean?: number;
   /**
    * The arm-cloud and spur-cloud reservations' `[start, end)` slot ranges in
    * THIS pass's `comps`: `fieldSplat/renorm.wesl` applies each renorm scale

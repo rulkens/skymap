@@ -81,6 +81,9 @@ const input: FieldHeaderInput = {
   },
   starGrainFeatureScale: 26000,
   starGrainWarpAmp: 30000,
+  starGrainLodBias: 33000,
+  starGrainFootprintAniso: 33001,
+  starGrainMean: 33002,
   cutFloor: 31000,
   armCloudRange: { start: 32000, end: 32001 },
   spurCloudRange: { start: 32002, end: 32003 },
@@ -151,7 +154,11 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
     expect(observed(29001)).toBe(at('youngStars') + 4);
     expect(observed(29002)).toBe(at('youngStars') + 8);
     expect(observed(29003)).toBe(at('youngStars') + 12);
-    // perf.x is spare; .y is starGrainWarpAmp.
+    // The temporary star-grain knobs ride spare lanes: dustExtinction.w, dustSlices.w, perf.x.
+    expect(observed(33000)).toBe(at('dustExtinction') + 12);
+    expect(observed(33001)).toBe(at('dustSlices') + 12);
+    expect(observed(33002)).toBe(at('perf'));
+    // perf.y is starGrainWarpAmp.
     expect(observed(30000)).toBe(at('perf') + 4);
     // The renorm ranges: arm in perf.zw, spur split across counts2.x and dustCarve.w.
     expect(observed(32000)).toBe(at('perf') + 8);
@@ -177,6 +184,9 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
       youngStars: _omittedYoungStars,
       starGrainFeatureScale: _omittedStarGrainFeatureScale,
       starGrainWarpAmp: _omittedStarGrainWarpAmp,
+      starGrainLodBias: _omittedStarGrainLodBias,
+      starGrainFootprintAniso: _omittedStarGrainFootprintAniso,
+      starGrainMean: _omittedStarGrainMean,
       cutFloor: _omittedCutFloor,
       armCloudRange: _omittedArmCloudRange,
       spurCloudRange: _omittedSpurCloudRange,
@@ -202,7 +212,8 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
     // contrastGamma/invMeanNorm are a neutral (1, 1), not (0, 0): a stray
     // nonzero `starsWeight` would otherwise pow() toward a black hole.
     expect(four(at('youngStars'))).toEqual([1, 1, 0, 0]);
-    expect(four(at('perf'))).toEqual([0, 0, 0, 0]);
+    // starGrainMean absent packs the neutral 1, not 0.
+    expect(four(at('perf'))).toEqual([1, 0, 0, 0]);
     // `cutFloor` omitted too: 0 is splatCutSq's own "adaptive cut off".
     expect(dst[at('camRight') / 4 + 3]).toBe(0);
   });

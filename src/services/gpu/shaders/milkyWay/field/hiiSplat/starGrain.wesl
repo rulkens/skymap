@@ -50,7 +50,16 @@ const STAR_GRAIN_POINT_SIGMA_FRAC: f32 = 0.28 / 32.0;
 // Takes screen-space derivatives, so call it in uniform control flow, above
 // a fragment's first early return.
 fn starGrainFootprint(samplePoint: vec3<f32>) -> f32 {
-  return max(length(dpdx(samplePoint)), length(dpdy(samplePoint)));
+  let dxLen = length(dpdx(samplePoint));
+  let dyLen = length(dpdy(samplePoint));
+  let widest = max(dxLen, dyLen);
+  // TEMPORARY (starGrainFootprintAniso, uniforms.dustSlices.w): log-space blend
+  // from the widest axis (0) to the narrowest (1).
+  let aniso = uniforms.dustSlices.w;
+  if (aniso <= 0.0) {
+    return widest;
+  }
+  return exp2(mix(log2(max(widest, 1e-9)), log2(max(min(dxLen, dyLen), 1e-9)), aniso));
 }
 
 // starGrainOctave — one tap of the baked volume, a fetch and nothing else:
@@ -98,10 +107,13 @@ fn starGrainTerm(worldPos: vec3<f32>, footprint: f32, scale: f32) -> f32 {
   // Both in the base octave's mip-0 texels. A feature scale of 0 resolves
   // every octave (grain off); a degenerate ray's zero footprint none.
   let texels = f32(textureDimensions(starGrainTex).x);
-  let footprintTexels = footprint * texels / tileUnits0;
+  // TEMPORARY: starGrainLodBias (uniforms.dustExtinction.w) in mip levels, and
+  // starGrainMean (uniforms.perf.x) scaling the whole term, resolved included.
+  let footprintTexels = footprint * texels / tileUnits0 * exp2(uniforms.dustExtinction.w);
+  let grainMean = uniforms.perf.x;
   let resolvedTexels = 0.5 * max(uniforms.dustDetail.w, 0.0) * STAR_GRAIN_POINT_SIGMA_FRAC * texels;
   if (footprintTexels >= resolvedTexels) {
-    return 1.0;
+    return grainMean;
   }
   let resolvedLevel = log2(resolvedTexels);
   let level0 = log2(max(footprintTexels, 1e-9));
@@ -119,5 +131,5 @@ fn starGrainTerm(worldPos: vec3<f32>, footprint: f32, scale: f32) -> f32 {
     term = term * starGrainOctave(pWarped, tileUnits2, vec3<f32>(0.5), level2, resolvedLevel);
   }
 
-  return term;
+  return term * grainMean;
 }

@@ -126,11 +126,11 @@ export function packFieldHeaderUniforms(input: FieldHeaderInput, dst?: Float32Ar
   out[26] = targetSizePx[0];
   out[27] = targetSizePx[1];
 
-  // dustExtinction 28..31 = (A_lambda/A_V per channel, unused).
+  // dustExtinction 28..31 = (A_lambda/A_V per channel, starGrainLodBias).
   out[28] = dust.extinctionRgb[0];
   out[29] = dust.extinctionRgb[1];
   out[30] = dust.extinctionRgb[2];
-  out[31] = 0;
+  out[31] = input.starGrainLodBias ?? 0;
 
   // dustNoise 32..35 = (tileUnits, amplitude, cloudOffset, contrastExp).
   out[32] = dust.noise.tileUnits;
@@ -138,11 +138,11 @@ export function packFieldHeaderUniforms(input: FieldHeaderInput, dst?: Float32Ar
   out[34] = dust.noise.cloudOffset;
   out[35] = dust.noise.contrastExp;
 
-  // dustSlices 36..39 = (t1, t2, t3, unused).
+  // dustSlices 36..39 = (t1, t2, t3, starGrainFootprintAniso).
   out[36] = dust.slices.t1;
   out[37] = dust.slices.t2;
   out[38] = dust.slices.t3;
-  out[39] = 0;
+  out[39] = input.starGrainFootprintAniso ?? 0;
 
   // debugView 40..43 = (dust, ismMap, orientation, galaxyWeight). Hand-written
   // lane by lane, NOT iterated over `debugViews`: a loop would hang a GPU byte
@@ -185,8 +185,8 @@ export function packFieldHeaderUniforms(input: FieldHeaderInput, dst?: Float32Ar
   out[62] = youngStars.nearFadeStart ?? 0;
   out[63] = youngStars.nearFadeEnd ?? 0;
 
-  // perf 64..67 = (spare, starGrainWarpAmp, armCloudStart, armCloudEnd).
-  out[64] = 0;
+  // perf 64..67 = (starGrainMean, starGrainWarpAmp, armCloudStart, armCloudEnd).
+  out[64] = input.starGrainMean ?? 1;
   out[65] = input.starGrainWarpAmp ?? 0;
   out[66] = input.armCloudRange?.start ?? 0;
   out[67] = input.armCloudRange?.end ?? 0;

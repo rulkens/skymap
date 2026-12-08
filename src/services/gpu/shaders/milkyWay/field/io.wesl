@@ -23,7 +23,7 @@
 //   offset 208 : dustDetail: vec4 (strength, hiiTextureScale, hiiTextureContrast, starGrainFeatureScale)
 //   offset 224 : dustCarve: vec4 (carve, sharpness, stretch, spurCloudEnd)
 //   offset 240 : youngStars: vec4 (contrastGamma, invMeanNorm, nearFadeStart, nearFadeEnd)
-//   offset 256 : perf: vec4 (spare, starGrainWarpAmp, armCloudStart, armCloudEnd)
+//   offset 256 : perf: vec4 (starGrainMean, starGrainWarpAmp, armCloudStart, armCloudEnd)
 //   total: 272 bytes.
 //
 // The ray comes from a camera BASIS plus the four frustum tangents rather
@@ -112,7 +112,11 @@
 // boundRadius multiples of shadeCommon.wesl's near-camera fade (hiiNearFade),
 // applied to every HII group; <= 0 disables it.
 //
-// perf: .x is spare, packed 0. .y is starGrainWarpAmp (world units), real
+// TEMPORARY star-grain knobs (removed with the workbench sliders), real only
+// in an HII header: dustExtinction.w is starGrainLodBias, dustSlices.w is
+// starGrainFootprintAniso, perf.x is starGrainMean (packed 1 when absent).
+//
+// perf: .x is starGrainMean (above). .y is starGrainWarpAmp (world units), real
 // only in an HII header: starGrain.wesl's domain-warp displacement. .zw are
 // armCloudStart/armCloudEnd, real only in the FIELD header: fieldSplat/
 // renorm.wesl applies the arm-cloud scale to instances in that range.

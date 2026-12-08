@@ -269,6 +269,9 @@ type RenderSliderKey =
   | 'starGrainFeatureScaleNear'
   | 'starGrainFeatureScaleFar'
   | 'starGrainWarpAmp'
+  | 'starGrainLodBias'
+  | 'starGrainFootprintAniso'
+  | 'starGrainMean'
   | 'cutFloor';
 
 type RenderSliderSpec = {
@@ -392,6 +395,33 @@ const PERF_SLIDERS: readonly RenderSliderSpec[] = [
     step: 0.01,
     format: (v) => v.toFixed(2),
     info: 'Domain-warp displacement (world units) applied to the star-grain lookup before all three octaves — fixes the grain visibly repeating its own tile. Too large and the warp starts shredding the grain apart instead of just breaking the repeat; that begins around 1x the tile width.',
+  },
+  {
+    key: 'starGrainLodBias',
+    label: 'Grain LOD bias',
+    min: -3,
+    max: 1,
+    step: 0.25,
+    format: (v) => v.toFixed(2),
+    info: 'Mip levels added to every star-grain octave. Negative keeps the speckle sharper further out, at the cost of more fetches. Temporary.',
+  },
+  {
+    key: 'starGrainFootprintAniso',
+    label: 'Grain footprint aniso',
+    min: 0,
+    max: 1,
+    step: 0.05,
+    format: (v) => v.toFixed(2),
+    info: 'Blends the grain footprint from the widest screen axis (0) to the narrowest (1): keeps grazing-angle speckle without a global bias. Temporary.',
+  },
+  {
+    key: 'starGrainMean',
+    label: 'Grain mean',
+    min: 0.7,
+    max: 1.2,
+    step: 0.01,
+    format: (v) => v.toFixed(2),
+    info: 'Multiplies the final grain term; 1 is the mean-1 mip chain, about 0.87 matches the old term brightness. Temporary.',
   },
   {
     key: 'cutFloor',
@@ -873,6 +903,9 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
               starGrainFeatureScaleNear: render.starGrainFeatureScaleNear,
               starGrainFeatureScaleFar: render.starGrainFeatureScaleFar,
               starGrainWarpAmp: render.starGrainWarpAmp,
+              starGrainLodBias: render.starGrainLodBias,
+              starGrainFootprintAniso: render.starGrainFootprintAniso,
+              starGrainMean: render.starGrainMean,
               cutFloor: render.cutFloor,
             },
           }}
