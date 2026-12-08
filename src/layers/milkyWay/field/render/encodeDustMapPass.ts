@@ -1,7 +1,7 @@
 /**
  * encodeDustMapPass — the primary galaxy's dust slice splatted into
  * `dustMapTex` (`dustMap.wesl`, additive, four depth-sliced optical depths),
- * the map both dustAttenuation.wesl's componentEmission and the JWST view read.
+ * the map both the dust transmit pass and the JWST view read.
  *
  * Encoded on every frame the field encodes, dust or not: a skipped pass would
  * leave the last frame's dust in the map, and an empty clear of a reduced

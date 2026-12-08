@@ -2,16 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { weslF32Constant } from '../../../helpers/wesl/weslF32Constant';
+
 const SOURCE = readFileSync(
   join(process.cwd(), 'src/services/gpu/shaders/lib/pickDepthBands.wesl'),
   'utf8',
 );
 
-const band = (name: string): number => {
-  const m = new RegExp(`const ${name}: f32 = ([0-9.e-]+);`).exec(SOURCE);
-  expect(m, `${name} missing from pickDepthBands.wesl`).not.toBeNull();
-  return Number(m![1]);
-};
+const band = (name: string): number => weslF32Constant(SOURCE, name);
 
 describe('pickDepthBands.wesl ring band', () => {
   it('a structure ring ranks above both star bands and below the glints', () => {

@@ -1,7 +1,7 @@
 /**
  * createGalaxyFieldRenderer — one instantiable owner of the v2 analytic
  * field: the Gaussian-mixture + HII component buffers, the fluid ISM map and
- * its orientation/CDF/placement chain, the six splat pipelines and the
+ * its orientation/CDF/placement chain, the splat pipelines and the
  * per-frame encode. The host owns the render targets, the camera, the sprite
  * tier and every CPU readback.
  *
@@ -43,6 +43,7 @@ import { createFieldPipelines } from '../pipelines/render/createFieldPipelines';
 import type { FieldBindGroups } from '../pipelines/@types/FieldBindGroups';
 import { encodeDustMapPass } from './encodeDustMapPass';
 import { encodeDustPresentPass } from './encodeDustPresentPass';
+import { encodeDustTransmitPass } from './encodeDustTransmitPass';
 import { encodeSplatPass } from './encodeSplatPass';
 import { findHiiSegment } from '../starFormation/utils/findHiiSegment';
 import { fieldTargetOf } from '../utils/fieldTargetOf';
@@ -157,10 +158,10 @@ export function createGalaxyFieldRenderer(
     starGrain: bake('starGrain'),
   };
 
-  // dustAttenuation.wesl's own sampler for `dustMapTex` (io.wesl binding 6) —
-  // a plain filtering sampler, no address-mode wrap needed since the UV it is
-  // fed is always clamped to the [0,1] the field pass's own fragment coords
-  // cover. `rgba16float` is filterable in WebGPU core.
+  // dustAttenuation.wesl's own sampler for the dust transmit target (io.wesl
+  // binding 6) — a plain filtering sampler, no address-mode wrap needed since
+  // the UV it is fed is always clamped to the [0,1] the field pass's own
+  // fragment coords cover. `rgba16float` is filterable in WebGPU core.
   const dustMapSampler = device.createSampler({
     label: 'galaxy:dustMapSampler',
     magFilter: 'linear',
@@ -320,6 +321,7 @@ export function createGalaxyFieldRenderer(
       fieldComps: fieldComps.getBuffer(),
       hiiComps: hiiComps.getBuffer(),
       dustMap: frameTargets.dustMap.view,
+      dustTransmit: frameTargets.dustTransmit.view,
     });
 
     // Every FieldHeaderInput this frame needs — field, `hii:extras`, and
@@ -376,6 +378,14 @@ export function createGalaxyFieldRenderer(
           bindGroup: groups.dustMap,
           instanceCount: fieldCounts.dust,
         });
+        // Rides this id rather than one of its own: it has no divisor, timing
+        // slot or composite, and must run whenever the map was rewritten.
+        encodeDustTransmitPass({
+          enc: encoder,
+          layerViews: frameTargets.dustTransmit.layers,
+          pipeline: fieldPipelines.dustTransmitPipe,
+          bindGroup: groups.dustTransmit,
+        });
         // JWST dust-view presentation, into its OWN target, beside the emission
         // splat rather than replacing it: the debug views crossfade
         // independently. Gated on the lane the headers above were packed from.
@@ -391,7 +401,7 @@ export function createGalaxyFieldRenderer(
       } else if (id === 'field') {
         // One draw for the WHOLE emission list `upload:field` wrote, central
         // galaxy then every extra. `fieldCounts.emission`, NOT the packed
-        // total: the dust slice is only read from inside an emission fragment.
+        // total: the dust slice is drawn by the dust map pass alone.
         encodeSplatPass({
           enc: encoder,
           label: 'galaxy:fieldPass',

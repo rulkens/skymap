@@ -3,8 +3,8 @@
  * `milky-way-field` composite share, so the composite never adds a target the
  * compute did not write this frame. Compute-written targets are invisible to
  * `touched`, which is why the DebugPanel toggle `executeFrame` honours for the
- * compute has to be read here too. Else the cloud's alpha, which the field's
- * exposure takes on as the tool folds its fade into `analyticExposure`.
+ * compute has to be read here too. Else the cloud's alpha, which the host
+ * takes as its `fade`.
  */
 import type { FrameContentPlanner } from '../../../../@types/engine/frame/FrameContentPlanner';
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';

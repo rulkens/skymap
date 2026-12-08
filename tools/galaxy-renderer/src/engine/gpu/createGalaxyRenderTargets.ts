@@ -7,6 +7,7 @@
  * tool-only grade trailer reads. Each field target's view is made once per
  * allocation: the field module's bind-group cache keys on view identity.
  */
+import type { DustTransmitTarget } from '../../../../../src/layers/milkyWay/field/dust/@types/DustTransmitTarget';
 import type { FieldRow } from '../../../@types/engine/FieldRow';
 import type { FieldRowKey } from '../../../@types/engine/FieldRowKey';
 import type { FieldTargetId } from '../../../../../src/layers/milkyWay/field/@types/FieldTargetId';
@@ -16,6 +17,7 @@ import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 
 import { BLOOM_LEVELS, bloomScale } from '../../../../../src/data/bloomConstants';
 import { mapHiiTiers } from '../../../../../src/layers/milkyWay/field/starFormation/data/hiiTiers';
+import { DUST_TRANSMIT_LAYER_COUNT } from '../../../../../src/layers/milkyWay/field/data/dustTransmitRow';
 import { FIELD_TARGET_IDS } from '../../../../../src/layers/milkyWay/field/data/fieldTargetIds';
 import { reducedTargetSize } from '../../../../../src/utils/gpu/reducedTargetSize';
 import type { TargetDivisors } from '../../../@types/engine/TargetDivisors';
@@ -42,6 +44,8 @@ export function createGalaxyRenderTargets(
   const fieldRows = new Map<FieldRowKey, FieldRow>();
   // Non-null: every reader runs after `rebuildAll` has allocated every row.
   const row = (key: FieldRowKey) => fieldRows.get(key)!;
+  let dustTransmitTex: GPUTexture | undefined;
+  let dustTransmit: DustTransmitTarget;
   let bloomMips: GPUTexture[] = [];
   const RA_TB = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
   const COPY_SRC = GPUTextureUsage.COPY_SRC;
@@ -101,16 +105,31 @@ export function createGalaxyRenderTargets(
 
   /**
    * The dust-column map (dustMap.wesl, four depth-sliced optical depths) and
-   * the JWST view's target (dustPresent.wesl), which reads the map 1:1 — so
-   * they rebuild TOGETHER on one divisor, finer than the field's, since thin
-   * lanes decimate into beads at the field's resolution. The field's
-   * componentEmission samples the map through a linear sampler instead (see
-   * field/io.wesl's DUST MAP doc for that trade). COPY_SRC beyond production
+   * its two 1:1 readers' targets — the JWST view's (dustPresent.wesl) and the
+   * per-slice transmit array (dustTransmit/) — so all three rebuild TOGETHER
+   * on one divisor, finer than the field's, since thin lanes decimate into
+   * beads at the field's resolution. The field's componentEmission samples
+   * the transmit array through a linear sampler instead (see field/io.wesl's
+   * DUST TRANSMIT doc for that trade). COPY_SRC beyond production
    * need: the probe's `requestDustMapChannelSum` reads the whole map back.
    */
   function allocateDust(w: number, h: number): void {
     allocateFieldRow('dustMap', 'galaxy:dustMapTex', w, h, formats.dustMap, RA_TB | COPY_SRC);
     allocateFieldRow('dustView', 'galaxy:dustViewTex', w, h, formats.hdr, RA_TB);
+    dustTransmitTex?.destroy();
+    const texture = device.createTexture({
+      label: 'galaxy:dustTransmitTex',
+      size: [w, h, DUST_TRANSMIT_LAYER_COUNT],
+      format: formats.dustMap,
+      usage: RA_TB,
+    });
+    dustTransmitTex = texture;
+    dustTransmit = {
+      view: texture.createView({ dimension: '2d-array' }),
+      layers: Array.from({ length: DUST_TRANSMIT_LAYER_COUNT }, (_unused, layer) =>
+        texture.createView({ dimension: '2d', baseArrayLayer: layer, arrayLayerCount: 1 }),
+      ),
+    };
   }
 
   /**
@@ -216,6 +235,7 @@ export function createGalaxyRenderTargets(
       return {
         field: row('field').target,
         dustMap: row('dustMap').target,
+        dustTransmit,
         extras: row('extras').target,
         ...mapHiiTiers((kind) => row(kind).target),
         dustView: row('dustView').target,
@@ -253,6 +273,7 @@ export function createGalaxyRenderTargets(
       if (ldrTex) ldrTex.destroy();
       if (aggregateTex) aggregateTex.destroy();
       for (const { texture } of fieldRows.values()) texture.destroy();
+      dustTransmitTex?.destroy();
       for (const m of bloomMips) m.destroy();
     },
   };

@@ -19,7 +19,7 @@ export type FieldPipelineDeps = {
   readonly dustMapSampler: GPUSampler;
   /** dustMap/fragment.wesl binding 14 — the Larson renorm scale, GPU-written by `ringReduce.dispatchSurvivorSum`. Fixed-lifetime, never regrows (see `createIsmMapRingReduce.ts`'s own `dustRenormBuffer`), so it rides here like `fieldUbo`/`hiiUbo` rather than in `FieldBindGroupResources`. */
   readonly dustRenormBuffer: GPUBuffer;
-  /** fieldSplat/fragment.wesl bindings 15/16 — the arm-cloud/spur-cloud reciprocal-weightSum scales, GPU-written by `ringReduce.dispatchArmCloudFluxWeightSum`/`dispatchArmSpurFluxWeightSum`. Same fixed-lifetime shape as `dustRenormBuffer` above. */
+  /** fieldSplat/renorm.wesl bindings 15/16 — the arm-cloud/spur-cloud reciprocal-weightSum scales, GPU-written by `ringReduce.dispatchArmCloudFluxWeightSum`/`dispatchArmSpurFluxWeightSum`. Same fixed-lifetime shape as `dustRenormBuffer` above. */
   readonly armRenormBuffer: GPUBuffer;
   readonly spurRenormBuffer: GPUBuffer;
 };

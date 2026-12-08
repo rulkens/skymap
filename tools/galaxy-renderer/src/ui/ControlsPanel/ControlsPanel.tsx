@@ -1,14 +1,11 @@
 /**
  * ControlsPanel — the 340px right column: every galaxy-shape, rendering,
- * and perf-test knob in one scrollable rail. A layout/dispatch shell — the
- * domain logic (Hubble-type nudges, random draws, slider ranges) lives in
- * `hubbleTypePatch`/`randomGalaxyParams`/`PARAM_SPEC`; this component only
- * decides which sliders show for the current category and wires their
- * `onChange` to a `paramsPatched` dispatch.
- *
- * Every entropy-consuming click seeds a fresh `mulberry32` from
- * `Math.random()` at the click site, per the house rule that pure functions
- * never own their own entropy source (`randomGalaxyParams`'s docblock).
+ * and perf-test knob in one scrollable rail. A layout/dispatch shell: the
+ * domain logic lives in `hubbleTypePatch`/`randomGalaxyParams`/`PARAM_SPEC`;
+ * this component only decides which sliders show for the current category
+ * and wires their `onChange` to a `paramsPatched` dispatch. Every
+ * entropy-consuming click seeds a fresh `mulberry32` from `Math.random()` at
+ * the click site: pure functions never own their entropy source.
  */
 import { type ReactNode } from 'react';
 import type { GalaxyLegacyParams } from '../../../../../src/@types/galaxy/GalaxyLegacyParams';
@@ -95,9 +92,8 @@ type SliderSpec = {
   readonly info?: string;
 };
 
-// The three fields whose range input still emits fractional
-// values at the resolution a `<input type=range step=1>` can drift to;
-// the spike rounds these three defensively on every change.
+// A `<input type=range step=1>` can still emit fractional values for these
+// three, so every change rounds them.
 const INTEGER_KEYS: ReadonlySet<GalaxySliderKey> = new Set([
   'armCount',
   'globularCount',
@@ -219,12 +215,9 @@ function buildArmSliders(category: ReturnType<typeof classifyHubbleType>): Slide
   ];
 }
 
-// hii/youngStars/metallicity for star-forming categories.
-// The spike gave irregular's hii slider a narrower [0, 0.5] display range
-// than spiral/barred's [0, 2]; PARAM_SPEC has one
-// `hii` entry, so this port uses [0, 2] for every category — a cosmetic
-// widening only, since `randomGalaxyParams` already caps irregular's
-// *sampled* hii at 0.5 behaviourally (its own docblock).
+// hii/youngStars/metallicity for star-forming categories. PARAM_SPEC has one
+// `hii` entry, so every category shows [0, 2], though `randomGalaxyParams`
+// caps irregular's *sampled* hii at 0.5.
 function buildPopSliders(category: ReturnType<typeof classifyHubbleType>): SliderSpec[] {
   if (category !== 'spiral' && category !== 'barred' && category !== 'irregular') return [];
   const specs: SliderSpec[] = [
@@ -276,7 +269,7 @@ type RenderSliderKey =
   | 'starGrainFeatureScaleNear'
   | 'starGrainFeatureScaleFar'
   | 'starGrainWarpAmp'
-  | 'hiiQuadCap';
+  | 'cutFloor';
 
 type RenderSliderSpec = {
   readonly key: RenderSliderKey;
@@ -292,9 +285,8 @@ type RenderSliderSpec = {
 
 const roundedCount = (v: number): string => String(Math.round(v));
 
-// LOD's own min-on-screen-size slider and the star-target divisor stay
-// hand-written above this table — both predate the divisor family below and
-// the LOD one drives `lod.lodApparent`, a different state bag entirely.
+// Not in this table: the star-target divisor, and the LOD min-on-screen-size
+// slider, which drives `lod.lodApparent`, a different state bag.
 const PERF_SLIDERS: readonly RenderSliderSpec[] = [
   {
     key: 'fieldDivisor',
@@ -402,13 +394,13 @@ const PERF_SLIDERS: readonly RenderSliderSpec[] = [
     info: 'Domain-warp displacement (world units) applied to the star-grain lookup before all three octaves — fixes the grain visibly repeating its own tile. Too large and the warp starts shredding the grain apart instead of just breaking the repeat; that begins around 1x the tile width.',
   },
   {
-    key: 'hiiQuadCap',
-    label: 'HII quad cap',
+    key: 'cutFloor',
+    label: 'Cut floor',
     min: 0,
-    max: 1,
-    step: 0.01,
-    format: (v) => v.toFixed(2),
-    info: "Ceiling on an HII component's own projected quad half-extent in NDC — a close silhouette or fullscreen fallback both truncate the Gaussian's screen support at this cap, masked by the tier's grain texture and near-fade. 0 disables it, the byte-identical boot default; this is a live calibration lever, not a derived constant.",
+    max: 0.002,
+    step: 0.00005,
+    format: (v) => v.toExponential(1),
+    info: 'A field or HII component is drawn only out to where its own light falls under this level (target units, after exposure). Higher is faster and drops more faint light; 0 draws every component to 4.5 sigma.',
   },
 ];
 
@@ -610,18 +602,12 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
           <DustCloudSection />
         </CollapsibleSection>
 
-        {/* Everything the sprite generator still drives, one fold below the
-            analytic model it's being replaced by — the star bag is scheduled
-            for deletion (see `docs/research/milky-way/goal-and-history.md`),
-            and this group is how its remaining usefulness (a reference to
-            compare against) stays reachable without scrolling past the
-            active work above it. The header pill is `render.spriteField`,
-            symmetric with ANALYTIC MODEL's — but unlike that one it gates
-            only the legacy STAR half, same as the checkbox it replaces: the
-            legacy DUST half keeps its OWN pill on DUST (LEGACY) below
-            (`createGalaxyEngine.ts`'s frame-loop comment spells out why the
-            two were never one switch — dust gates upstream, at generation,
-            not the draw list this one empties). */}
+        {/* Everything the sprite generator drives, one fold below the analytic
+            model: a reference to compare against. The header pill is
+            `render.spriteField`, symmetric with ANALYTIC MODEL's, but it gates
+            only the legacy STAR half: the legacy DUST half keeps its OWN pill
+            on DUST (LEGACY) below, because dust gates upstream, at
+            generation, not the draw list this one empties. */}
         <CollapsibleSection
           title="LEGACY MODEL"
           open={ui.openSections.legacyModel}
@@ -680,9 +666,8 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
             </CollapsibleSection>
           )}
 
-          {/* Sprite-generated clusters, not analytic — the legacy model's own
-              globular population, so it moved in here with the rest of what
-              the sprite generator drives. */}
+          {/* Sprite-generated clusters, not analytic: the legacy model's own
+              globular population. */}
           <CollapsibleSection
             title="GLOBULAR CLUSTERS"
             open={ui.openSections.glob}
@@ -746,9 +731,8 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
               over the app's own ranges (`src/layers/milkyWay/tuning/data/milkyWayCloudSliderFields.ts`),
               driving the app's own `milkyWay/sprites/` shaders — so a number read
               off this panel can be typed straight into the app's DebugPanel.
-              `Star size` and `Star intensity` keep this tool's narrower spike
-              ranges: they predate the shared shaders and are the two knobs the
-              reference-gallery auto-fit drives. */}
+              `Star size` and `Star intensity` keep this tool's narrower ranges:
+              they are the two knobs the reference-gallery auto-fit drives. */}
           <ParamSlider
             label="Star size"
             value={render.sizeScale}
@@ -889,7 +873,7 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
               starGrainFeatureScaleNear: render.starGrainFeatureScaleNear,
               starGrainFeatureScaleFar: render.starGrainFeatureScaleFar,
               starGrainWarpAmp: render.starGrainWarpAmp,
-              hiiQuadCap: render.hiiQuadCap,
+              cutFloor: render.cutFloor,
             },
           }}
         >

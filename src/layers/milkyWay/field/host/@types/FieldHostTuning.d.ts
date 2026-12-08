@@ -23,6 +23,10 @@ export type FieldHostTuning = {
     readonly starGrainFeatureScaleFar: number;
     readonly orientationSigmaDerivTexels: number;
     readonly orientationSigmaIntegTexels: number;
+    readonly cutFloor: number;
+    /** `youngDiscFade`'s band, in fractions of the outer radius: the young tier is not drawn within `Gone` of the disc and full from `Full`. */
+    readonly youngDiscFadeGone: number;
+    readonly youngDiscFadeFull: number;
     readonly debugViews: DebugViewWeights;
     readonly galaxyWeight: number;
     readonly ismMapChannels: IsmMapChannelWeights;
