@@ -129,5 +129,10 @@ describe('createLocalTransport', () => {
       host.send('{"kind":"menu"}');
       expect(texts[0]).toBe('{"kind":"menu"}');
     }, WAIT);
+    // Admitted: the status sequence ends on 'open' and no retry follows it.
+    const admitted = statuses.length;
+    expect(statuses.at(-1)).toBe('open');
+    await pause(PAST_RETRY_MS);
+    expect(statuses).toHaveLength(admitted);
   });
 });
