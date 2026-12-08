@@ -8,6 +8,7 @@
  */
 import type { Browser } from '@playwright/test';
 import { launchChromium } from '../utils/browser/launchChromium';
+import { launchFirefox } from '../utils/browser/launchFirefox';
 import { ensureDataSymlink } from '../utils/serve/ensureDataSymlink';
 import { ensureServeBuild } from '../utils/serve/ensureServeBuild';
 import { spawnViteServer } from '../utils/serve/spawnViteServer';
@@ -52,7 +53,7 @@ async function main(): Promise<number> {
       base = server.url;
       console.error(`shot: serving at ${base}`);
     }
-    browser = await launchChromium();
+    browser = options.browser === 'firefox' ? await launchFirefox() : await launchChromium();
     const taken = new Set<string>();
     let warnCheckout = true;
     for (const link of options.links) {

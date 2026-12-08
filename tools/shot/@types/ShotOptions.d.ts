@@ -1,3 +1,4 @@
+import type { ShotBrowser } from './ShotBrowser';
 import type { ShotFormat } from './ShotFormat';
 import type { ShotLink } from './ShotLink';
 
@@ -13,4 +14,5 @@ export type ShotOptions = {
   readonly hideLabels: boolean;
   readonly timeoutMs: number;
   readonly format: ShotFormat;
+  readonly browser: ShotBrowser;
 };
