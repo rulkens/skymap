@@ -19,7 +19,6 @@ const render = {
   hiiNearFadeStart: 101,
   hiiNearFadeEnd: 102,
   starGrainWarpAmp: 103,
-  hiiQuadCap: 104,
   cutFloor: 105,
   ismMapSeeding: { weight: 9, cap: 10, globalMean: 11 },
 };
@@ -101,14 +100,12 @@ describe('buildFieldHeaderInputs', () => {
     expect(inputs.field.hiiTexture).toBeUndefined();
     expect(inputs.field.youngStars).toBeUndefined();
     expect(inputs.field.starGrainWarpAmp).toBeUndefined();
-    expect(inputs.field.quadCapNdc).toBeUndefined();
 
     expect(inputs.hii.hiiTexture).toEqual({ scale: 12, contrast: 13 });
     expect(inputs.hii.starGrainWarpAmp).toBe(103);
-    expect(inputs.hii.quadCapNdc).toBe(104);
     // Every tier inherits hii's real-value lanes via the same spread.
     expect(inputs.tiers.young!.hiiTexture).toEqual({ scale: 12, contrast: 13 });
-    expect(inputs.tiers.young!.quadCapNdc).toBe(104);
+    expect(inputs.tiers.young!.starGrainWarpAmp).toBe(103);
   });
 
   it("scales every header's cut floor with the caller's fade, so a fading field keeps its cut", () => {

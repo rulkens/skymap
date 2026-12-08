@@ -78,7 +78,6 @@ export const DEFAULT_RENDER_SETTINGS: RenderSettings = {
   starGrainFeatureScaleNear: FIELD_CALIBRATION.render.starGrainFeatureScaleNear,
   starGrainFeatureScaleFar: FIELD_CALIBRATION.render.starGrainFeatureScaleFar,
   starGrainWarpAmp: FIELD_CALIBRATION.render.starGrainWarpAmp,
-  hiiQuadCap: FIELD_CALIBRATION.render.hiiQuadCap,
   cutFloor: FIELD_CALIBRATION.render.cutFloor,
   youngDiscFadeGone: FIELD_CALIBRATION.render.youngDiscFadeGone,
   youngDiscFadeFull: FIELD_CALIBRATION.render.youngDiscFadeFull,

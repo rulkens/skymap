@@ -1,9 +1,5 @@
 // fieldSplat/vertex.wesl — silhouette-quad vertex stage for the primary
-// field emission pass. Passes capHalfNdc = 0.0 as a LITERAL rather than
-// reading uniforms.perf.x: the quad cap (the quad-cap lever) is an HII-only knob (io.wesl's
-// perf.x doc) and this pass's own header always packs it 0, so the literal
-// makes that dead weight visible at the call site instead of only in a
-// header comment. No near-fade either (contrast hiiSplat/vertex.wesl): the
+// field emission pass. No near-fade (contrast hiiSplat/vertex.wesl): the
 // primary's disc/bulge components have a boundRadius the eye is ALWAYS
 // inside at any interesting pose, so fading here would black the galaxy.
 
@@ -49,7 +45,6 @@ fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) inst: u3
     axes,
     sqrt(cutSq),
     uniforms.frustum,
-    0.0,
     2.0 / uniforms.counts2.zw,
   );
   out.pos = vec4<f32>(ndc, 0.0, 1.0);

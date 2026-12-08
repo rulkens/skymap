@@ -79,15 +79,6 @@ export type FieldHeaderInput = {
    */
   readonly starGrainFeatureScale?: number;
   /**
-   * `render.hiiQuadCap` — packs to `io.wesl`'s `perf.x` lane, the ceiling
-   * `splatSilhouette.wesl`'s `splatNdc` clamps its own quad half-extent to,
-   * in NDC units (0 = off). Absent packs 0, the same "only the HII header
-   * carries a real value" asymmetry as `hiiTexture`/`youngStars` above — the
-   * field header's draw (and `dustMap.wesl`, which binds only that header)
-   * never reads this lane, so leaving it absent doesn't change their bytes.
-   */
-  readonly quadCapNdc?: number;
-  /**
    * Packs to `io.wesl`'s `camRight.w`: the level, in the units this pass
    * writes to its target, under which a component's column is not drawn
    * (`splatSilhouette.wesl`'s `splatCutSq`). `deriveFieldFrameLanes` scales
@@ -112,7 +103,7 @@ export type FieldHeaderInput = {
    * `input.inst` falls in the matching range — packs to `io.wesl`'s free
    * `perf.zw`/`counts2.x`+`dustCarve.w` lanes (that struct's own doc).
    * Absent packs an EMPTY range (0, 0), the INVERSE asymmetry from
-   * `quadCapNdc`/`starGrainWarpAmp` above: only the FIELD header ever passes
+   * `starGrainWarpAmp` above: only the FIELD header ever passes
    * real values here, since arm/spur cloud components exist only in
    * `fieldComps`, never `hiiComps`.
    */

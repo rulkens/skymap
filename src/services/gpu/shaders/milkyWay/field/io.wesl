@@ -30,7 +30,7 @@
 //   offset 208 : dustDetail: vec4 (strength, hiiTextureScale, hiiTextureContrast, spare)
 //   offset 224 : dustCarve: vec4 (carve, sharpness, stretch, spare)
 //   offset 240 : youngStars: vec4 (contrastGamma, invMeanNorm, nearFadeStart, nearFadeEnd)
-//   offset 256 : perf: vec4 (quadCapNdc, starGrainWarpAmp, spare, spare)
+//   offset 256 : perf: vec4 (spare, starGrainWarpAmp, armCloudStart, armCloudEnd)
 //   total: 272 bytes.
 //
 // counts.x is the live EMISSION component count — the central galaxy's plus
@@ -231,23 +231,16 @@
 // row's fade lanes 0 too (dead weight behind the vs/fs's own dustDetail.y
 // gate, but zero is also the fade's own "off" value).
 //
-// perf (offset 256) is the screen-space quad cap (the quad-cap lever): .x, quadCapNdc, is a
-// ceiling on splatSilhouette.wesl's own quad half-extent in NDC — 0 disables
-// it (the mandatory identity, same idiom as dustCarve's carve lane), 1.0
-// spans the full viewport height from a centered quad. Only the HII header
-// carries a real value (same "only the HII header" asymmetry as hiiTexture/
-// youngStars above); the field header packs 0, so its own draw AND
-// dustMap.wesl's (which binds only fieldUbo, never the HII header) stay
-// byte-identical to before this row existed. .y, starGrainWarpAmp
+// perf (offset 256): .x is spare, packed 0. .y, starGrainWarpAmp
 // (render.starGrainWarpAmp, world units, default 0.12), is starGrain.wesl's
 // own live calibration knob — the domain-warp displacement that keeps the
 // YOUNG STARS point-grain volume from visibly repeating every
 // STAR_GRAIN_TILE_UNITS; see that file's starGrainTerm for the shredding
-// ceiling (~1x tile) the user is expected to stay under. Same "only the HII
-// header" asymmetry as .x — the field header packs 0, harmless since its own
+// ceiling (~1x tile) the user is expected to stay under. Only the HII header
+// carries a real value — the field header packs 0, harmless since its own
 // components never carry a nonzero textureWeight and starGrainTerm never
 // runs there. .zw are armCloudStart/armCloudEnd (Task 15) — the INVERSE
-// asymmetry from .xy: only the FIELD header carries real values here (the
+// asymmetry from .y: only the FIELD header carries real values here (the
 // arm cloud has no HII counterpart), so the HII header packs both 0, an
 // empty range no HII instance index ever falls in. fieldSplat/renorm.wesl
 // gates the armCloudRenorm multiply on the instance index falling in

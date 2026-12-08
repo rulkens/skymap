@@ -210,7 +210,6 @@ fn tangentInterval(
 //                 The sphere stays at SPLAT_CUT whatever this is.
 //   frustum     — (tanLeft, tanRight, tanDown, tanUp), io.wesl's frustum,
 //                 used to map view-space tangent slopes to NDC
-//   capHalfNdc  — screen-space quad cap (the quad-cap lever), io.wesl's perf.x; 0 disables
 //   texelNdc    — one target texel in NDC, per axis
 //
 // The fragment stage reconstructs its ray FROM the interpolated NDC
@@ -221,14 +220,6 @@ fn tangentInterval(
 // sphere's tangentInterval()s meet, clamped to the screen. It is the whole
 // screen only when the eye is inside both axis projections of both bodies,
 // which an eye inside both always is.
-//
-// capHalfNdc truncates the returned quad's own half-extent, which truncates
-// the Gaussian's screen support — fragments outside the smaller quad are
-// simply not shaded. Accepted for the HII tiers only (the header lane that
-// carries a nonzero cap): their grain texture and the existing near-fade
-// already mask a cut edge. An axis with no two-sided bound caps around the
-// component's own projected centre, guarded by depth > 1e-4: behind that
-// plane the projection is unstable.
 fn splatNdc(
   corner: vec2<f32>,
   centerView: vec3<f32>,
@@ -236,7 +227,6 @@ fn splatNdc(
   axes: SplatAxes,
   cut: f32,
   frustum: vec4<f32>,
-  capHalfNdc: f32,
   texelNdc: vec2<f32>,
 ) -> vec2<f32> {
   let collapsed = vec2<f32>(2.0, 2.0);
@@ -308,20 +298,7 @@ fn splatNdc(
   }
   let screenLo = max(ndcLo, vec2<f32>(-1.0));
   let screenHi = min(ndcHi, vec2<f32>(1.0));
-  var mid = 0.5 * (screenLo + screenHi);
-  var half = 0.5 * (screenHi - screenLo);
-  if (capHalfNdc > 0.0) {
-    let twoSided = (max(ellipsoidLo, sphereLo) > vec2<f32>(-SPLAT_UNBOUNDED))
-      & (min(ellipsoidHi, sphereHi) < vec2<f32>(SPLAT_UNBOUNDED));
-    let cap = vec2<f32>(capHalfNdc);
-    var openMid = mid;
-    var openHalf = half;
-    if (centerView.z > 1e-4) {
-      openMid = ndcFromTangent(centerView.xy / centerView.z, frustum);
-      openHalf = cap;
-    }
-    mid = select(openMid, 0.5 * (ndcLo + ndcHi), twoSided);
-    half = select(openHalf, min(0.5 * (ndcHi - ndcLo), cap), twoSided);
-  }
+  let mid = 0.5 * (screenLo + screenHi);
+  let half = 0.5 * (screenHi - screenLo);
   return mid + corner * half;
 }

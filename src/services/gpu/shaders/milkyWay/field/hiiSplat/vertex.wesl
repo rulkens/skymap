@@ -33,7 +33,6 @@ fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) inst: u3
 
   var out: HiiSplatOut;
   out.instCut = vec2<u32>(inst, 0u);
-  out.corner = corner;
 
   // A component the eye has flown inside fades to nothing rather than
   // shading its fullscreen-fallback quad (splatSilhouette.wesl's SPLAT_CUT)
@@ -67,7 +66,6 @@ fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) inst: u3
     axes,
     sqrt(cutSq),
     uniforms.frustum,
-    uniforms.perf.x,
     2.0 / uniforms.counts2.zw,
   );
   out.pos = vec4<f32>(ndc, 0.0, 1.0);

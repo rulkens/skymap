@@ -46,9 +46,6 @@ export const FIELD_CALIBRATION = {
     // Breaks the grain's tile repeat while staying under one tile
     // (starGrain.wesl's own doc); 0 makes the repeat visible again.
     starGrainWarpAmp: 0.04,
-    // 0 = off (io.wesl's perf.x quad cap), until a value is settled against
-    // the reference gallery.
-    hiiQuadCap: 0,
     // The level under which a component's column is not drawn, in target
     // units. The owner's pick: it dims the far arms by a few 8-bit steps
     // for about 1 ms a frame. 1e-4 keeps the canvas within one step.

@@ -129,8 +129,8 @@ export function buildFieldHeaderInputs(deps: FieldHeaderInputsDeps): FieldHeader
       slices: dustSlices,
       mapHeightPx: 0,
     },
-    // `hiiTexture`/`youngStars`/`starGrainFeatureScale`/`starGrainWarpAmp`/
-    // `quadCapNdc` all carry REAL values only on this header — the field
+    // `hiiTexture`/`youngStars`/`starGrainFeatureScale`/`starGrainWarpAmp`
+    // all carry REAL values only on this header — the field
     // draw's own components never carry a nonzero `textureWeight`/
     // `starsWeight`, so leaving them off `field` above costs it nothing (see
     // each field's own doc on `FieldHeaderInput`). `nearFadeStart`/`End` ride
@@ -144,7 +144,6 @@ export function buildFieldHeaderInputs(deps: FieldHeaderInputsDeps): FieldHeader
     },
     starGrainFeatureScale,
     starGrainWarpAmp: render.starGrainWarpAmp,
-    quadCapNdc: render.hiiQuadCap,
     cutFloor: frame.cutFloor,
     debugViews,
     galaxyWeight,

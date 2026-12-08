@@ -252,14 +252,13 @@ export function packFieldHeaderUniforms(input: FieldHeaderInput, dst?: Float32Ar
   out[62] = youngStars.nearFadeStart ?? 0;
   out[63] = youngStars.nearFadeEnd ?? 0;
 
-  // perf 64..67 = (quadCapNdc, starGrainWarpAmp, armCloudStart, armCloudEnd).
-  // .x/.y follow the same "only the HII header ever passes a real value"
-  // idiom (`FieldHeaderInput`'s own doc) — absent packs 0, each lane's own
-  // consumer guard value (`splatSilhouette.wesl`'s cap disabled, `starGrain.
-  // wesl`'s zero-amplitude no-op). .zw are the INVERSE asymmetry — Task 15's
+  // perf 64..67 = (spare, starGrainWarpAmp, armCloudStart, armCloudEnd).
+  // .y follows the "only the HII header ever passes a real value" idiom
+  // (`FieldHeaderInput`'s own doc) — absent packs 0, `starGrain.wesl`'s
+  // zero-amplitude no-op. .zw are the INVERSE asymmetry — Task 15's
   // arm-cloud renorm gate, real only on the FIELD header, absent packs an
   // empty (0,0) range.
-  out[64] = input.quadCapNdc ?? 0;
+  out[64] = 0;
   out[65] = input.starGrainWarpAmp ?? 0;
   out[66] = input.armCloudRange?.start ?? 0;
   out[67] = input.armCloudRange?.end ?? 0;

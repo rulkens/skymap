@@ -276,7 +276,6 @@ type RenderSliderKey =
   | 'starGrainFeatureScaleNear'
   | 'starGrainFeatureScaleFar'
   | 'starGrainWarpAmp'
-  | 'hiiQuadCap'
   | 'cutFloor';
 
 type RenderSliderSpec = {
@@ -401,15 +400,6 @@ const PERF_SLIDERS: readonly RenderSliderSpec[] = [
     step: 0.01,
     format: (v) => v.toFixed(2),
     info: 'Domain-warp displacement (world units) applied to the star-grain lookup before all three octaves — fixes the grain visibly repeating its own tile. Too large and the warp starts shredding the grain apart instead of just breaking the repeat; that begins around 1x the tile width.',
-  },
-  {
-    key: 'hiiQuadCap',
-    label: 'HII quad cap',
-    min: 0,
-    max: 1,
-    step: 0.01,
-    format: (v) => v.toFixed(2),
-    info: "Ceiling on an HII component's own projected quad half-extent in NDC — a close silhouette or fullscreen fallback both truncate the Gaussian's screen support at this cap, masked by the tier's grain texture and near-fade. 0 disables it, the byte-identical boot default; this is a live calibration lever, not a derived constant.",
   },
   {
     key: 'cutFloor',
@@ -899,7 +889,6 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
               starGrainFeatureScaleNear: render.starGrainFeatureScaleNear,
               starGrainFeatureScaleFar: render.starGrainFeatureScaleFar,
               starGrainWarpAmp: render.starGrainWarpAmp,
-              hiiQuadCap: render.hiiQuadCap,
               cutFloor: render.cutFloor,
             },
           }}

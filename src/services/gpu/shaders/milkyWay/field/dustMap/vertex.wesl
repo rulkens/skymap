@@ -57,7 +57,6 @@ fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) inst: u3
     // The fragment's own cut, so the quad covers nothing it would discard.
     sqrt(dustCutSq(dustCarved(inst))),
     frustum,
-    uniforms.perf.x,
     2.0 / mapSizePx,
   );
   out.pos = vec4<f32>(ndc, 0.0, 1.0);

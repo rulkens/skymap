@@ -17,7 +17,6 @@ export function fieldHostRender(
     hiiNearFadeStart: render.hiiNearFadeStart,
     hiiNearFadeEnd: render.hiiNearFadeEnd,
     starGrainWarpAmp: render.starGrainWarpAmp,
-    hiiQuadCap: render.hiiQuadCap,
     cutFloor: render.cutFloor,
     starGrainFeatureScaleNear: render.starGrainFeatureScaleNear,
     starGrainFeatureScaleFar: render.starGrainFeatureScaleFar,

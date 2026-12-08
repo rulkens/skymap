@@ -80,7 +80,7 @@ const input: FieldHeaderInput = {
     nearFadeEnd: 29003,
   },
   starGrainFeatureScale: 26000,
-  quadCapNdc: 30000,
+  starGrainWarpAmp: 30000,
   cutFloor: 31000,
 };
 
@@ -159,8 +159,8 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
     expect(observed(29001)).toBe(at('youngStars') + 4);
     expect(observed(29002)).toBe(at('youngStars') + 8);
     expect(observed(29003)).toBe(at('youngStars') + 12);
-    // perf.x (#71) is quadCapNdc, render.hiiQuadCap's own lane.
-    expect(observed(30000)).toBe(at('perf'));
+    // perf.x is spare; .y is starGrainWarpAmp.
+    expect(observed(30000)).toBe(at('perf') + 4);
   });
 
   it('derives dustOffset as emissionCount, since dust is appended last', () => {
@@ -181,7 +181,7 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
       ismMapSeeding: _omittedIsmMapSeeding,
       youngStars: _omittedYoungStars,
       starGrainFeatureScale: _omittedStarGrainFeatureScale,
-      quadCapNdc: _omittedQuadCapNdc,
+      starGrainWarpAmp: _omittedStarGrainWarpAmp,
       cutFloor: _omittedCutFloor,
       ...noDust
     } = input;
@@ -217,8 +217,6 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
     // than a no-op; nearFadeStart/nearFadeEnd are 0, splat.wesl's own
     // fade-disabled value.
     expect(four(at('youngStars'))).toEqual([1, 1, 0, 0]);
-    // `quadCapNdc` omitted too — 0 is splatSilhouette.wesl's own "cap
-    // disabled" guard value, so a stray read degrades to no-op.
     expect(four(at('perf'))).toEqual([0, 0, 0, 0]);
     // `cutFloor` omitted too: 0 is splatCutSq's own "adaptive cut off".
     expect(dst[at('camRight') / 4 + 3]).toBe(0);
