@@ -62,8 +62,10 @@ fn styleOf(recordIndex: u32) -> LabelStyle {
 fn placeRecord(recordIndex: u32, style: LabelStyle) -> PlacedRecord {
   let record = records[recordIndex];
   let projection = recordUniforms.out;
-  let viewVec = projection.viewFromWorld
-    * ((record.atHi - projection.camHi) + (record.atLo - projection.camLo));
+  // A local, not inline: naga's MSL keeps these struct vec3s packed_float3, and
+  // Metal rejects mat3x3 * packed_float3 (black canvas in Firefox on macOS).
+  let fromCamera = (record.atHi - projection.camHi) + (record.atLo - projection.camLo);
+  let viewVec = projection.viewFromWorld * fromCamera;
   let subject = projectLabel(viewVec, projection);
   var anchor = subject;
   if ((style.flags & STYLE_ABOVE) != 0u) {
