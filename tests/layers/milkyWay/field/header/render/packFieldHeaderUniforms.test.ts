@@ -82,6 +82,8 @@ const input: FieldHeaderInput = {
   starGrainFeatureScale: 26000,
   starGrainWarpAmp: 30000,
   cutFloor: 31000,
+  armCloudRange: { start: 32000, end: 32001 },
+  spurCloudRange: { start: 32002, end: 32003 },
 };
 
 const packed = packFieldHeaderUniforms(input);
@@ -151,6 +153,11 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
     expect(observed(29003)).toBe(at('youngStars') + 12);
     // perf.x is spare; .y is starGrainWarpAmp.
     expect(observed(30000)).toBe(at('perf') + 4);
+    // The renorm ranges: arm in perf.zw, spur split across counts2.x and dustCarve.w.
+    expect(observed(32000)).toBe(at('perf') + 8);
+    expect(observed(32001)).toBe(at('perf') + 12);
+    expect(observed(32002)).toBe(at('counts2'));
+    expect(observed(32003)).toBe(at('dustCarve') + 12);
   });
 
   it('derives dustOffset as emissionCount, since dust is appended last', () => {
@@ -171,6 +178,8 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
       starGrainFeatureScale: _omittedStarGrainFeatureScale,
       starGrainWarpAmp: _omittedStarGrainWarpAmp,
       cutFloor: _omittedCutFloor,
+      armCloudRange: _omittedArmCloudRange,
+      spurCloudRange: _omittedSpurCloudRange,
       ...noDust
     } = input;
     packFieldHeaderUniforms(noDust, dst);
