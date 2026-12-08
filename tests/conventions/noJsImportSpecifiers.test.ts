@@ -4,7 +4,7 @@
  * carried 179 of them). Only the `.js` family is banned:
  * `tools/` legitimately imports `.ts`-suffixed paths for the curator plugin.
  */
-import { describe, expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { parseOnlyProject } from '../helpers/conventions/parseOnlyProject';
 import { walkFiles } from '../helpers/conventions/walkFiles';
 
@@ -28,13 +28,20 @@ const files = ROOTS.flatMap((root) => walkFiles(root, ['.ts', '.tsx', '.cts', '.
 
 expect(files.length).toBeGreaterThan(0);
 
-// One test per file, as in noInlineTypes: one test parsing the whole tree outgrew the 5 s timeout.
-describe('no relative import names a .js file', () => {
-  it.each(files)('%s', (file) => {
+it('no relative import names a .js file: drop the suffix', () => {
+  const offenders = files.flatMap((file) => {
     const sourceFile = parseOnlyProject.addSourceFileAtPath(file);
-    const offenders = [...sourceFile.getImportDeclarations(), ...sourceFile.getExportDeclarations()]
-      .map((decl) => decl.getModuleSpecifierValue())
-      .filter((spec): spec is string => spec?.startsWith('.') === true && JS_SUFFIX.test(spec));
-    expect(offenders, 'Drop the suffix.').toEqual([]);
+    return [...sourceFile.getImportDeclarations(), ...sourceFile.getExportDeclarations()]
+      .filter((decl) => {
+        const spec = decl.getModuleSpecifierValue();
+        return spec?.startsWith('.') === true && JS_SUFFIX.test(spec);
+      })
+      .map(
+        (decl) => `${file}:${decl.getStartLineNumber()} imports ${decl.getModuleSpecifierValue()}`,
+      );
   });
+  expect(offenders).toEqual([]);
 });
+
+// One `it` walks the whole tree, so the 5 s default is too tight on a slow CI runner.
+vi.setConfig({ testTimeout: 30_000 });

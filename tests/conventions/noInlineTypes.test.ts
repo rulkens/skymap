@@ -6,7 +6,7 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Node } from 'ts-morph';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { INLINE_TYPE_FILES } from '../helpers/conventions/inlineTypeFiles';
 import { parseOnlyProject } from '../helpers/conventions/parseOnlyProject';
 
@@ -44,23 +44,37 @@ const files = [
 ];
 expect(files.length).toBeGreaterThan(0);
 
-/** A top-level `type`/`interface` other than a `.tsx` file's `*Props` (componentPropsName.test.ts names those). */
-function hasInlineType(file: string): boolean {
+/** The first top-level `type`/`interface` other than a `.tsx` file's `*Props` (componentPropsName.test.ts names those). */
+function inlineTypeLine(file: string): number | undefined {
   const sourceFile = parseOnlyProject.addSourceFileAtPath(file);
   const isTsx = file.endsWith('.tsx');
-  return sourceFile.getStatements().some((stmt) => {
-    if (!Node.isTypeAliasDeclaration(stmt) && !Node.isInterfaceDeclaration(stmt)) return false;
-    return !(isTsx && stmt.getName().endsWith('Props'));
-  });
+  return sourceFile
+    .getStatements()
+    .find((stmt) => {
+      if (!Node.isTypeAliasDeclaration(stmt) && !Node.isInterfaceDeclaration(stmt)) return false;
+      return !(isTsx && stmt.getName().endsWith('Props'));
+    })
+    ?.getStartLineNumber();
 }
 
 describe('no inline type/interface declarations outside a types home', () => {
-  it.each(files.filter((f) => !INLINE_TYPE_FILES.has(f)))('%s', (file) => {
-    expect(hasInlineType(file)).toBe(false);
+  it('no file outside INLINE_TYPE_FILES declares one', () => {
+    const offenders = files
+      .filter((f) => !INLINE_TYPE_FILES.has(f))
+      .flatMap((file) => {
+        const line = inlineTypeLine(file);
+        return line === undefined ? [] : [`${file}:${line} declares an inline type`];
+      });
+    expect(offenders).toEqual([]);
   });
 
-  it.each([...INLINE_TYPE_FILES])('%s still declares an inline type', (file) => {
-    expect(files).toContain(file);
-    expect(hasInlineType(file)).toBe(true);
+  it('every INLINE_TYPE_FILES entry still exists and still declares one', () => {
+    const stale = [...INLINE_TYPE_FILES].filter(
+      (file) => !files.includes(file) || inlineTypeLine(file) === undefined,
+    );
+    expect(stale).toEqual([]);
   });
 });
+
+// One `it` walks the whole tree, so the 5 s default is too tight on a slow CI runner.
+vi.setConfig({ testTimeout: 30_000 });
