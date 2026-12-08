@@ -249,22 +249,8 @@ deep links, `?view=az,el,dist[,tx,ty,tz]` (auto-rotate off):
 - [overview](http://localhost:5400/?view=0.5,1.05,31) · [edge-on](http://localhost:5400/?view=0.5,0.06,30) · [close](http://localhost:5400/?view=0.5,0.5,14) · [in-disc](http://localhost:5400/?view=0.5,0.03,8) · [core](http://localhost:5400/?view=0.5,0.3,2)
 - [sun-centre](http://localhost:5400/?view=0.5,0.03,4.9068,0,0,0) · [sun-anticentre](http://localhost:5400/?view=3.6416,-0.03,4,7.8129,0.2672,4.2682)
 
-**Field census.** `npx tsx tools/galaxy-renderer/perf/fieldCensus.ts --url http://localhost:5400 [--pose a,b] [--raw raw.json] [--out census.json] [--verify]`
-counts, per pose and tier, where the splat quads go: instances per `splatNdc` branch, target
-texels rasterised today, texels that pass the cut, and what tighter bounds (the cut ellipsoid's
-exact box, its conic's oriented rectangle, an adaptive cut) would rasterise. It mirrors the
-shader maths on the CPU from the live records and the headers the renderer wrote; no timing.
-`--raw` splits the run, so only the browser phase needs the GPU. `--verify` checks the bounds
-against a brute-force grid. `--dust-floor-error` prices each `--dust-floors` value as the
-change of transmittance it causes, which is what decides whether a floor is visible.
-
-**Pass ablation.** `npx tsx tools/galaxy-renderer/perf/measureFieldAblation.ts --url http://localhost:5400 --pose in-disc`
-prices one splat pass as the total minus the total with that pass's draw dropped, so the
-composites cancel. Run it against a temporary shader edit (quads collapsed, fragment
-returning early) to split a pass into vertex, raster and shading cost. `--configs a,b` runs
-only the named configs (`young@3`, `dust@10`, `everyDraw`, `cutFloor@1e-3`, ...) and
-`--rounds n` sets the paired rounds; other GPU clients move single readings by 0.3 ms or
-more, so take the median of three invocations.
+The field census (where the splat quads go, per pose and tier) and the pass-ablation driver
+live on branch `parked/mw-perf-census`.
 
 ## Status
 

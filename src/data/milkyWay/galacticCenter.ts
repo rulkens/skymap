@@ -41,6 +41,9 @@ import { GALACTIC_CENTRE_ANCHOR } from '../places/galacticCentre';
  */
 export const MILKY_WAY_CENTER_WORLD: Vec3 = GALACTIC_CENTRE_ANCHOR.positionMpc as Vec3;
 
+/** The Sun's galactocentric radius R₀ (kpc): the anchor's own distance, the world origin being the observer. */
+export const SUN_GALACTOCENTRIC_RADIUS_KPC = Math.hypot(...MILKY_WAY_CENTER_WORLD) * 1000;
+
 /**
  * Physical radius (kpc) of the Milky Way's stellar disc — THE single home
  * of the number.  The rendered point cloud and the pick target size from

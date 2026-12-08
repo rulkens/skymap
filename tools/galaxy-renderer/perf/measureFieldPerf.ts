@@ -1,18 +1,16 @@
 /**
  * measureFieldPerf — wall-clock ms per frame of the galaxy workbench's Milky Way
  * field at fixed poses, and what each tier costs (the drop when its target goes
- * to divisor 64).
+ * to divisor 64). Usage: tools/galaxy-renderer/README.md.
  *
- *   npm run galaxy-renderer:perf -- --url http://localhost:5400 [--pose in-disc] [--json]
- *
- * Wall clock, not GPU timestamps: those are ordinal on a tiled GPU (see the
- * README). A frame is (41 steps + one readback) minus (1 step + readback), over
- * 40, so the readback that forces the GPU to finish is not counted. 'all' runs
- * first and last per pose; a gap over WARN_DRIFT_MS means the machine moved
- * under the measurement (thermals, another GPU client).
+ * Wall clock, not GPU timestamps: those are ordinal on a tiled GPU. A frame is
+ * (41 steps + one readback) minus (1 step + readback), over 40, so the readback
+ * that makes the GPU finish is not counted. 'all' runs first and last per pose;
+ * a gap over WARN_DRIFT_MS means the machine moved under the measurement.
  */
 import { launchChromium } from '../../utils/browser/launchChromium';
 import { argValue } from '../../utils/cli/argValue';
+import { DEV_PORTS } from '../../utils/io/devPorts';
 import type { FieldPerfRow } from '../@types/perf/FieldPerfRow';
 import { GPU_COUNT_INIT_SCRIPT } from './gpuCountInitScript';
 import { FIELD_PERF_POSES } from './fieldPerfPoses';
@@ -80,7 +78,7 @@ const COUNT_BODY = `async ({ pose, base }) => {
   return { rest: await run(false), moving: await run(true) };
 }`;
 
-const url = argValue(process.argv, '--url') ?? 'http://localhost:5173';
+const url = argValue(process.argv, '--url') ?? `http://localhost:${DEV_PORTS.galaxyRenderer}`;
 const only = argValue(process.argv, '--pose');
 const asJson = process.argv.includes('--json');
 const poses = FIELD_PERF_POSES.filter((p) => only === undefined || p.name === only);
