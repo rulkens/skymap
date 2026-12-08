@@ -38,7 +38,7 @@ const frameAt = (fade: number) =>
     exposure: DEFAULT_RENDER_SETTINGS.analyticExposure,
     fade,
     dustReachR: 5,
-    outerRadius: 10,
+    youngDiscFade: 1,
     render,
   });
 const frame = frameAt(1);

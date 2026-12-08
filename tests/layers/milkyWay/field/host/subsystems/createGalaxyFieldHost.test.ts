@@ -33,7 +33,7 @@ describe('createGalaxyFieldHost', () => {
   it('plans nothing and encodes nothing until its first tuning', () => {
     const host = makeHost();
     const plan = host.plan([0, 0, 0]);
-    expect(plan).toEqual({ encodes: [], composites: [] });
+    expect(plan).toEqual({ encodes: [], composites: [], youngDiscFade: 0 });
     host.encode(
       {} as GPUCommandEncoder,
       plan,

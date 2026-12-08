@@ -1,9 +1,9 @@
 /**
  * deriveFieldFrameLanes — the per-frame header lanes one camera and the
  * field's render tuning determine: the exposure against its gauge, the cut
- * floor, the dust slice edges, the star-grain scale blend and the young
- * tier's disc fade. All are measured from the galaxy (`camera.eye`, galaxy
- * frame), never an orbit target.
+ * floor, the dust slice edges and the star-grain scale blend, plus the young
+ * tier's disc fade, which the frame plan fixed once for every view. All are
+ * measured from the galaxy (`camera.eye`, galaxy frame), never an orbit target.
  */
 import type { FieldHeaderFrameLanes } from '../../header/@types/FieldHeaderFrameLanes';
 import type { FieldHostTuning } from '../@types/FieldHostTuning';
@@ -13,7 +13,6 @@ import { FIELD_EXPOSURE_GAUGE } from '../data/fieldExposureGauge';
 import { dustSliceEdges } from '../../dust/utils/dustSliceEdges';
 import { lerp } from '../../../../../../packages/shared/src/utils/math/lerp';
 import { smoothstep } from '../../../../../utils/math/smoothstep';
-import { youngDiscFade } from './youngDiscFade';
 
 // Disc radii: below NEAR the near grain calibration alone applies, beyond FAR
 // the far one. Eyeballed, tunable alongside `starGrainFeatureScaleNear`/`Far`.
@@ -32,15 +31,11 @@ export function deriveFieldFrameLanes(input: {
   readonly fade: number;
   /** The dust's reach R, cached by the dust rebuild; only the slice edges are view-dependent. */
   readonly dustReachR: number;
-  /** The primary galaxy's `GalaxyDescription.outerRadius`. */
-  readonly outerRadius: number;
+  /** `FieldFramePlan.youngDiscFade`: the plan gated the young pass on it, so every view's header agrees. */
+  readonly youngDiscFade: number;
   readonly render: Pick<
     FieldHostTuning['render'],
-    | 'cutFloor'
-    | 'starGrainFeatureScaleNear'
-    | 'starGrainFeatureScaleFar'
-    | 'youngDiscFadeGone'
-    | 'youngDiscFadeFull'
+    'cutFloor' | 'starGrainFeatureScaleNear' | 'starGrainFeatureScaleFar'
   >;
 }): FieldHeaderFrameLanes {
   const { camera, render } = input;
@@ -61,9 +56,6 @@ export function deriveFieldFrameLanes(input: {
       render.starGrainFeatureScaleFar,
       grainT,
     ),
-    youngDiscFade: youngDiscFade(camera.eye, input.outerRadius, {
-      gone: render.youngDiscFadeGone,
-      full: render.youngDiscFadeFull,
-    }),
+    youngDiscFade: input.youngDiscFade,
   };
 }

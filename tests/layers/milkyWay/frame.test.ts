@@ -15,7 +15,11 @@ import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
 import { createFieldHostSlot } from '../../../src/layers/milkyWay/field/host/subsystems/createFieldHostSlot';
 import type { FieldHostTuning } from '../../../src/layers/milkyWay/field/host/@types/FieldHostTuning';
 
-const PLAN: FieldFramePlan = { encodes: ['dustMap', 'field'], composites: ['field'] };
+const PLAN: FieldFramePlan = {
+  encodes: ['dustMap', 'field'],
+  composites: ['field'],
+  youngDiscFade: 1,
+};
 
 function makeRuntime(reconcile = vi.fn()) {
   const host = {

@@ -27,7 +27,7 @@ const lanes = (
     exposure: 1,
     fade: 1,
     dustReachR: 5,
-    outerRadius: 10,
+    youngDiscFade: 1,
     render: { ...FIELD_CALIBRATION.render, ...render },
     ...over,
   });
@@ -50,8 +50,8 @@ describe('deriveFieldFrameLanes', () => {
     expect(far.starGrainFeatureScale).toBeCloseTo(15, 5);
   });
 
-  it('fades the young tier out for an eye in the disc', () => {
-    expect(lanes({ camera: camera([0, 0.1, 5]) }).youngDiscFade).toBe(0);
-    expect(lanes().youngDiscFade).toBe(1);
+  it("takes the young tier's disc fade from the plan, whatever this view's eye", () => {
+    // An eye in the disc would fade to 0 if the lane were recomputed here.
+    expect(lanes({ camera: camera([0, 0.1, 5]), youngDiscFade: 0.3 }).youngDiscFade).toBe(0.3);
   });
 });
