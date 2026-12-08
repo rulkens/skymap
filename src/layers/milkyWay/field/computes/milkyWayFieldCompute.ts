@@ -33,7 +33,8 @@ export function milkyWayFieldCompute(
         encoder,
         plan,
         deriveFieldView(ctx, milkyWayInverseModelCached()),
-        state.settings.milkyWay.field.exposure * alpha,
+        state.settings.milkyWay.field.exposure,
+        alpha,
         fieldRenderTargetsOf(ctx.snapshot.renderTargets),
         spanTimestampWrites(claim, plan),
       );

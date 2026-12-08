@@ -23,13 +23,13 @@ import {
   DUST_EXTINCTION_UNIFORM_BYTES,
   packDustExtinctionUniforms,
 } from '../../../../src/layers/interstellarDust/extinction/render/packDustExtinctionUniforms';
-import type { DustOccupancy } from '../../../../src/layers/interstellarDust/volume/@types/DustOccupancy';
-import { bakeDustOccupancy } from '../../../../src/layers/interstellarDust/volume/utils/bakeDustOccupancy';
+import { DUST_CODE_CURVE } from '../../../../src/layers/interstellarDust/volume/data/dustCodeCurve';
 import { dustColumnTau } from '../../../../tools/volumes/dust/dustColumnTau';
 import { readDustBricks } from '../../../../tools/volumes/dust/readDustBricks';
 import { ZGR23_TO_AV } from '../../../../tools/volumes/dust/data/zgr23ToAv';
 import { encodeVolumeLevel } from '../../../../tools/volumes/utils/encodeVolumeLevel';
 import { dustAxisParts } from '../../../../tools/volumes/utils/dustAxisParts';
+import { VOLUME_PYRAMID_FIELDS } from '../../../../tools/volumes/data/volumePyramidFields';
 import { dustMarch } from '../../../helpers/extinction/dustMarchWgslPort';
 import {
   DUST_FIXTURE_ID,
@@ -93,20 +93,20 @@ const uniformLayout = weslStructLayout(
 );
 
 // The decode scale the runtime packs, read back at the struct's own field offset.
-function packedLogPeak(nativePeak: number): number {
+function packedTop(codeTop: number): number {
   const out = new Float32Array(DUST_EXTINCTION_UNIFORM_BYTES / 4);
   packDustExtinctionUniforms(out, {
     invViewProj: new Float32Array(16),
     invModelMatrix: new Float32Array(16),
     cameraPosWorld: [0, 0, 0],
     pxPerRad: 1,
-    nativePeak,
+    codeTop,
     baseVoxelMpc: 1,
     steps: 1,
     densityScale: 1,
     supportRadiusMpc: 1,
   });
-  return out[uniformLayout.fields.find((f) => f.name === 'logPeak')!.offset / 4]!;
+  return out[uniformLayout.fields.find((f) => f.name === 'codeTop')!.offset / 4]!;
 }
 
 // A step is radius / steps, so the 96 pc fixture gets a sphere its own size: under the map's 1250
@@ -117,54 +117,30 @@ const sliceStep = Math.log1p(EXTINCTION_TAU_MAX_SLICE) / 255;
 const codeError = (tau: number, reference: number) =>
   Math.abs(Math.log1p(tau) - Math.log1p(reference));
 
-type MarchInput = Parameters<typeof dustMarch>[0];
-
-// The fixture's own skip map, by the archive's rule: a brick of all-zero codes is empty.
-const occupancyOf = (dust: DustBricks): DustOccupancy => ({
-  grid: gridOf(dust.dims),
-  codes: bakeDustOccupancy((b) => dust.bricks[b]!.every((code) => code === 0), gridOf(dust.dims)),
-});
-
-// The march from the Sun along `unit`, read through `codeAt` at the stored box's level 0.
-function sunMarch(
+// The march from the Sun along `unit` against dustColumnTau at every slice edge and the box exit,
+// both cut at the support sphere's radius.
+function expectSunMarchMatches(
   dust: DustBricks,
   unit: Vec3,
-  codeAt: MarchInput['codeAt'],
-  overrides: Partial<MarchInput> = {},
-): ReturnType<typeof dustMarch> {
+  codeAt: (pos: Vec3) => number,
+  supportRadiusPc = FIXTURE_RADIUS_PC,
+): void {
   const extentPc = dust.dims.map((d) => d * dust.voxelPc) as Vec3;
-  return dustMarch({
+  const { taus, column } = dustMarch({
     origin: dust.boxLoPc.map((lo, a) => -lo / extentPc[a]!) as Vec3,
     dir: unit.map((c, a) => (c * SCALE_UNITS.MPC_TO_PC) / extentPc[a]!) as Vec3,
     eye: [0, 0, 0],
     rayDir: unit,
-    supportRadiusMpc: FIXTURE_RADIUS_PC / SCALE_UNITS.MPC_TO_PC,
+    supportRadiusMpc: supportRadiusPc / SCALE_UNITS.MPC_TO_PC,
     steps: DUST_MARCH_STEPS_BY_TIER.medium,
     // dustColumnTau samples step midpoints.
     jitter: 0.5,
     densityScale: 1,
-    occupancy: occupancyOf(dust),
-    skipMargin: dust.dims.map((d) => 0.5 / d) as Vec3,
     codeAt,
-    logPeak: packedLogPeak(dust.nativePeak),
-    ...overrides,
+    codeTop: packedTop(dust.codeTop),
   });
-}
-
-// The march against dustColumnTau at every slice edge and the box exit, both cut at the support
-// sphere's radius.
-function expectSunMarchMatches(
-  dust: DustBricks,
-  unit: Vec3,
-  codeAt: MarchInput['codeAt'],
-  overrides: Partial<MarchInput> = {},
-): void {
-  const { taus, column } = sunMarch(dust, unit, codeAt, overrides);
-  const radiusPc =
-    (overrides.supportRadiusMpc ?? FIXTURE_RADIUS_PC / SCALE_UNITS.MPC_TO_PC) *
-    SCALE_UNITS.MPC_TO_PC;
   const columnTo = (pc: number) =>
-    dustColumnTau(dust, unit.map((c) => c * Math.min(pc, radiusPc)) as Vec3);
+    dustColumnTau(dust, unit.map((c) => c * Math.min(pc, supportRadiusPc)) as Vec3);
   EXTINCTION_SLICE_EDGES_PC.forEach((edgePc, slice) => {
     expect(codeError(taus[slice]!, columnTo(edgePc)), `edge ${edgePc} pc`).toBeLessThanOrEqual(
       sliceStep,
@@ -191,18 +167,24 @@ describe('the extinction march from the Sun', () => {
 
   // The cloud runs out to the box face at 96 pc; a 60 pc sphere must end the column inside it.
   it('ends the column at the support sphere inside the box', () => {
-    expectSunMarchMatches(dust, [1, 0, 0], regionCode, {
-      supportRadiusMpc: 60 / SCALE_UNITS.MPC_TO_PC,
-    });
+    expectSunMarchMatches(dust, [1, 0, 0], regionCode, 60);
   });
 
   it('marches the full count only on a chord as long as the radius', () => {
+    const extentPc = dust.dims.map((d) => d * dust.voxelPc) as Vec3;
     const stepsAlong = (unit: Vec3) => {
       let reads = 0;
-      sunMarch(dust, unit, () => (reads++, 0), {
+      dustMarch({
+        origin: dust.boxLoPc.map((lo, a) => -lo / extentPc[a]!) as Vec3,
+        dir: unit.map((c, a) => (c * SCALE_UNITS.MPC_TO_PC) / extentPc[a]!) as Vec3,
+        eye: [0, 0, 0],
+        rayDir: unit,
         supportRadiusMpc: 96 / SCALE_UNITS.MPC_TO_PC,
         steps: 64,
-        occupancy: { grid: [1, 1, 1], codes: new Uint8Array(1) },
+        jitter: 0.5,
+        densityScale: 1,
+        codeAt: () => (reads++, 0),
+        codeTop: 1,
       });
       return reads;
     };
@@ -211,61 +193,33 @@ describe('the extinction march from the Sun', () => {
     expect(stepsAlong([0, 1, 0])).toBe(32);
   });
 
-  // Brick 0 is empty: past the margin its reads are all 0, so jumping them changes no bit.
-  it.each([
-    ['through the cloud', [1, 0, 0]],
-    ['through the empty brick', [-1, 0, 0]],
-    ['obliquely, out through a side face', [0.8, 0.5, -0.33]],
-  ] as const)('skips the empty brick to the same τ as the plain march, %s', (_label, direction) => {
-    const length = Math.hypot(...direction);
-    const unit = direction.map((c) => c / length) as Vec3;
-    let skipped = 0;
-    let plain = 0;
-    const skipping = sunMarch(dust, unit, (pos) => (skipped++, regionCode(pos)));
-    const marched = sunMarch(dust, unit, (pos) => (plain++, regionCode(pos)), {
-      occupancy: { grid: gridOf(dust.dims), codes: new Uint8Array(2) },
-    });
-    expect(skipping).toEqual(marched);
-    if (unit[0] < 0) expect(skipped).toBeLessThan(plain / 4);
-  });
-
-  // Dust from the face on: trilinear reads take half a voxel of it into the empty brick.
-  it('still reads the margin an empty brick takes from dust at its face', () => {
-    const dims: Vec3 = [2 * E, E, E];
-    const values = new Float32Array(dims[0] * dims[1] * dims[2]).fill(0.01, E * E * E);
-    const faceDust: DustBricks = {
-      ...dust,
-      nativePeak: 0.01,
-      bricks: [0, 1].map((bx) =>
-        encodeVolumeLevel(values, dims, { originVox: [bx * E, 0, 0], dims: [E, E, E] }, 0.01, 0),
-      ),
-    };
-    const code = filteredCode(dims, brickCode(faceDust));
-    const skipping = sunMarch(faceDust, [-1, 0, 0], code);
-    expect(skipping.column).toBeGreaterThan(0);
-    expect(skipping).toEqual(
-      sunMarch(faceDust, [-1, 0, 0], code, {
-        occupancy: { grid: [2, 1, 1], codes: new Uint8Array(2) },
-      }),
-    );
-  });
-
   it('reaches a real column through the cloud', () => {
-    expect(sunMarch(dust, [1, 0, 0], regionCode).column).toBeGreaterThan(2);
+    const extentPc = dust.dims.map((d) => d * dust.voxelPc) as Vec3;
+    const { column } = dustMarch({
+      origin: dust.boxLoPc.map((lo, a) => -lo / extentPc[a]!) as Vec3,
+      dir: [SCALE_UNITS.MPC_TO_PC / extentPc[0], 0, 0],
+      eye: [0, 0, 0],
+      rayDir: [1, 0, 0],
+      supportRadiusMpc: FIXTURE_RADIUS_PC / SCALE_UNITS.MPC_TO_PC,
+      steps: DUST_MARCH_STEPS_BY_TIER.medium,
+      jitter: 0.5,
+      densityScale: 1,
+      codeAt: regionCode,
+      codeTop: packedTop(dust.codeTop),
+    });
+    expect(column).toBeGreaterThan(2);
   });
 
-  // The bake codes every level against the native peak, and a level's own peak sits below it (a
+  // The bake codes every level against the code top, and a level's own peak sits below it (a
   // block mean flattens cores): here a core 8x the cloud, off the ray, gives L1 a peak under 1/4.
   it('matches dustColumnTau through base level 1, with no detail region', () => {
     const dims: Vec3 = [2 * E, E, E];
     const cloud = 0.01;
-    const values = new Float32Array(dims[0] * dims[1] * dims[2]); // C-order, x slowest
-    // The cloud face at 12 pc sits on an L1 texel edge, so both levels' filtered faces agree.
-    for (let x = 0; x < dims[0]; x++) {
-      if (-95 + 2 * x > 12) values.fill(cloud, x * E * E, (x + 1) * E * E);
-    }
+    // C-order, x slowest. No cloud face on the ray: L1 ramps a face over twice L0's width, and a
+    // ramp of cube-root codes decodes to less the wider it is.
+    const values = new Float32Array(dims[0] * dims[1] * dims[2]).fill(cloud);
     values[(dims[0] - 1) * E * E] = 8 * cloud;
-    const nativePeak = 8 * cloud;
+    const codeTop = 8 * cloud;
     const half: Vec3 = [E, E / 2, E / 2];
     const l1 = new Float32Array(half[0] * half[1] * half[2]);
     for (let x = 0; x < half[0]; x++)
@@ -283,13 +237,14 @@ describe('the extinction march from the Sun', () => {
       voxelPc: 2,
       dims,
       ...dustAxisParts(dims),
-      nativePeak,
+      codeTop,
       bricks: [0, 1].map((bx) =>
         encodeVolumeLevel(
           values,
           dims,
           { originVox: [bx * E, 0, 0], dims: [E, E, E] },
-          nativePeak,
+          codeTop,
+          DUST_CODE_CURVE,
           0,
         ),
       ),
@@ -298,12 +253,32 @@ describe('the extinction march from the Sun', () => {
       l1,
       half,
       { originVox: [0, 0, 0], dims: half },
-      nativePeak,
+      codeTop,
+      DUST_CODE_CURVE,
       0,
     );
     const l1Code = filteredCode(half, (x, y, z) => l1Codes[x + half[0] * (y + half[1] * z)]!);
-    expectSunMarchMatches(native, [1, 0, 0], l1Code, {
-      skipMargin: half.map((d) => 0.5 / d) as Vec3,
-    });
+    expectSunMarchMatches(native, [1, 0, 0], l1Code);
+  });
+});
+
+// Diffuse dust is most of a sight line's column: the dust row's codes must keep it, decoded the way
+// the runtime packs the scale, to within half a code.
+describe('the dust code scale', () => {
+  const row = VOLUME_PYRAMID_FIELDS['edenhofer-dust']!;
+  it.each([1e-4, 3e-4])('keeps %f ZGR23/pc through the bake and the runtime decode', (rho) => {
+    const one: Vec3 = [1, 1, 1];
+    const box = { originVox: [0, 0, 0] as Vec3, dims: one };
+    const code = encodeVolumeLevel(
+      Float64Array.of(rho),
+      one,
+      box,
+      row.codeTop.value,
+      row.codeCurve,
+      row.zeroBelowRaw,
+    )[0]!;
+    const top = packedTop(row.codeTop.value);
+    const codeOf = (v: number) => 255 * Math.cbrt(v / top);
+    expect(Math.abs(code - codeOf(rho))).toBeLessThanOrEqual(0.5 + 1e-4);
   });
 });

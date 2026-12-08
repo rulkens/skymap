@@ -16,7 +16,7 @@ export function packDustExtinctionUniforms(
   out.set(inputs.invModelMatrix, 16);
   out.set(inputs.cameraPosWorld, 32);
   out[35] = inputs.pxPerRad;
-  out[36] = Math.log1p(inputs.nativePeak);
+  out[36] = inputs.codeTop;
   out[37] = inputs.baseVoxelMpc;
   out[38] = inputs.steps;
   out[39] = inputs.densityScale;

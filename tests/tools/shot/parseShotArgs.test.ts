@@ -38,6 +38,11 @@ describe('parseShotArgs', () => {
     expect(() => parseShotArgs([LINK, '--url', 'http://x/?a'])).toThrow(/--url/);
     expect(() => parseShotArgs([LINK, '--url', 'http://x/#a'])).toThrow(/--url/);
   });
+  it('--browser defaults to chromium, takes firefox and rejects anything else', () => {
+    expect(parseShotArgs([LINK]).browser).toBe('chromium');
+    expect(parseShotArgs([LINK, '--browser', 'firefox']).browser).toBe('firefox');
+    expect(() => parseShotArgs([LINK, '--browser', 'webkit'])).toThrow(/--browser must be/);
+  });
   it('throws on an unknown flag', () => {
     expect(() => parseShotArgs([LINK, '--bogus'])).toThrow(/--bogus/);
   });

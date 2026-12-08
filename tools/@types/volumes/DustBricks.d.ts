@@ -12,8 +12,8 @@ export type DustBricks = {
    *  x fastest), so a texel is `bricks[bx + by + bz][ox + oy + oz]`. Built once per map. */
   readonly brickPart: readonly [Int32Array, Int32Array, Int32Array];
   readonly offsetPart: readonly [Int32Array, Int32Array, Int32Array];
-  /** Code c decodes as expm1(c · log1p(nativePeak) / 255), ZGR23 per pc. */
-  readonly nativePeak: number;
+  /** Code c decodes as codeTop · (c / 255)³, ZGR23 per pc (DUST_CODE_CURVE, checked on read). */
+  readonly codeTop: number;
   /** Each brick's codes by `brickId`, x fastest. Empty bricks share one zero array, so the
    *  integrator's hot loop reads every brick alike. */
   readonly bricks: readonly Uint8Array[];

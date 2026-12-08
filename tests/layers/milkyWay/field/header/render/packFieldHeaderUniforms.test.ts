@@ -80,7 +80,10 @@ const input: FieldHeaderInput = {
     nearFadeEnd: 29003,
   },
   starGrainFeatureScale: 26000,
-  quadCapNdc: 30000,
+  starGrainWarpAmp: 30000,
+  cutFloor: 31000,
+  armCloudRange: { start: 32000, end: 32001 },
+  spurCloudRange: { start: 32002, end: 32003 },
 };
 
 const packed = packFieldHeaderUniforms(input);
@@ -105,6 +108,8 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
     // Exposure rides the eye's free w lane, not a vec4 of its own.
     expect(observed(13002)).toBe(at('eye') + 12);
     expect(observed(12000)).toBe(at('camRight'));
+    // cutFloor rides camRight's free w lane.
+    expect(observed(31000)).toBe(at('camRight') + 12);
     expect(observed(12003)).toBe(at('camUp'));
     expect(observed(12006)).toBe(at('camFwd'));
     expect(observed(13000)).toBe(at('frustum'));
@@ -116,7 +121,7 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
     // locatable.
     expect(observed(14001)).toBe(at('counts') + 8);
     expect(observed(14002)).toBe(at('counts') + 12);
-    // counts2.x is unused; dustMapHeightPx rides lane 1.
+    // dustMapHeightPx rides counts2's lane 1.
     expect(observed(16000)).toBe(at('counts2') + 4);
     expect(observed(17000)).toBe(at('dustExtinction'));
     expect(observed(18000)).toBe(at('dustNoise'));
@@ -126,38 +131,33 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
     // bubble view needs a vec4 of its own.
     expect(observed(22000)).toBe(at('debugView') + 12);
     expect(observed(21003)).toBe(at('bubbleView'));
-    // bubbleView.y/.z/.w are the seeding view's own weight/cap/globalMean
-    // (io.wesl's bubbleView doc) — free lanes claimed alongside the bubble
-    // intensity at .x, not a fourth debug view.
+    // bubbleView.yzw are the seeding view's weight/cap/globalMean, not a
+    // fourth debug view.
     expect(observed(27000)).toBe(at('bubbleView') + 4);
     expect(observed(27001)).toBe(at('bubbleView') + 8);
     expect(observed(27002)).toBe(at('bubbleView') + 12);
     expect(observed(23000)).toBe(at('ismMapChannels'));
-    // ismMapChannels.w was the header's one slack scalar — dustWeight now
-    // fills it, so this pins it stays put rather than silently colliding
-    // with the next vec4.
     expect(observed(23003)).toBe(at('ismMapChannels') + 12);
     expect(observed(24000)).toBe(at('dustDetail'));
-    // dustDetail.y/.z are the HII tier's own tier-global texture scale/
-    // contrast, unrelated to S4's own strength lane at .x — they ride this
-    // vec4's two free lanes (io.wesl's dustDetail doc). .w is
-    // starGrainFeatureScale (deriveFieldFrameLanes's near/far distance blend),
-    // splat.wesl's starGrainTerm calibration knob.
+    // dustDetail.yzw are the HII tier's lanes: texture scale/contrast, then
+    // starGrainFeatureScale.
     expect(observed(25000)).toBe(at('dustDetail') + 4);
     expect(observed(25001)).toBe(at('dustDetail') + 8);
     expect(observed(26000)).toBe(at('dustDetail') + 12);
-    // dustCarve (S5) — carve/sharpness/stretch, .w spare.
     expect(observed(28000)).toBe(at('dustCarve'));
     expect(observed(28001)).toBe(at('dustCarve') + 4);
     expect(observed(28002)).toBe(at('dustCarve') + 8);
-    // youngStars (§5) — contrastGamma/invMeanNorm, then the near-fade
-    // window's start/end (render.hiiNearFadeStart/hiiNearFadeEnd).
     expect(observed(29000)).toBe(at('youngStars'));
     expect(observed(29001)).toBe(at('youngStars') + 4);
     expect(observed(29002)).toBe(at('youngStars') + 8);
     expect(observed(29003)).toBe(at('youngStars') + 12);
-    // perf.x (#71) is quadCapNdc, render.hiiQuadCap's own lane.
-    expect(observed(30000)).toBe(at('perf'));
+    // perf.x is spare; .y is starGrainWarpAmp.
+    expect(observed(30000)).toBe(at('perf') + 4);
+    // The renorm ranges: arm in perf.zw, spur split across counts2.x and dustCarve.w.
+    expect(observed(32000)).toBe(at('perf') + 8);
+    expect(observed(32001)).toBe(at('perf') + 12);
+    expect(observed(32002)).toBe(at('counts2'));
+    expect(observed(32003)).toBe(at('dustCarve') + 12);
   });
 
   it('derives dustOffset as emissionCount, since dust is appended last', () => {
@@ -168,17 +168,18 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
     // `dst` is a scratch reused across frames and headers, so a skipped write
     // would ship the previous pass's dust to a pass that has none.
     const dst = new Float32Array(FIELD_HEADER_FLOATS).fill(-999);
-    // `hiiTexture`/`ismMapSeeding` omitted too — the HII pass packs `dust` and
-    // `ismMapSeeding` inert (ismMapPresent.wesl binds only the field header),
-    // and this is the one call that pins every default lands without
-    // clobbering another in a shared vec4.
+    // Every optional lane omitted: the one call that pins each default lands
+    // without clobbering another in a shared vec4.
     const {
       dust: _omittedDust,
       hiiTexture: _omittedHiiTexture,
       ismMapSeeding: _omittedIsmMapSeeding,
       youngStars: _omittedYoungStars,
       starGrainFeatureScale: _omittedStarGrainFeatureScale,
-      quadCapNdc: _omittedQuadCapNdc,
+      starGrainWarpAmp: _omittedStarGrainWarpAmp,
+      cutFloor: _omittedCutFloor,
+      armCloudRange: _omittedArmCloudRange,
+      spurCloudRange: _omittedSpurCloudRange,
       ...noDust
     } = input;
     packFieldHeaderUniforms(noDust, dst);
@@ -191,30 +192,18 @@ describe('packFieldHeaderUniforms ↔ milkyWay/field/io.wesl FieldUniforms', () 
     // first and raises `pow` to the second.
     expect(four(at('dustNoise'))).toEqual([1, 0, 0, 1]);
     expect(four(at('dustSlices'))).toEqual([0, 0, 0, 0]);
-    // .x (S4 strength) is 0 like every other inert dust lane; .y (hiiTexture
-    // scale) is 0 too, but .z (hiiTexture contrast) is 1, not 0 — same
-    // "the neutral value, not zero" reasoning `dustNoise`'s tileUnits/
-    // contrastExp lanes use just above. .w (starGrainFeatureScale) is 0 too,
-    // omitted here alongside `youngStars` — the same pass, no nonzero
-    // textureWeight, that never reaches starGrainTerm to read it.
+    // .z (hiiTexture contrast) is the neutral 1, not 0.
     expect(four(at('dustDetail'))).toEqual([0, 0, 1, 0]);
     // .x (carve) is the mandatory-identity 0; .y/.z (sharpness/stretch) are
-    // INERT_DUST's own named identity values, not 0, since dustMap.wesl skips
-    // the whole S5 branch on .x alone and never reads them here.
+    // INERT_DUST's own identity values, not 0.
     expect(four(at('dustCarve'))).toEqual([0, 0.5, 1, 0]);
-    // .x (bubble intensity, from `debugViews`, still supplied) stays; .y/.z/.w
-    // (weight/cap/globalMean) are all inert at 0 — `ismMapSeeding` omitted
-    // too, so INERT_ISM_MAP_SEEDING lands here (its own doc: cap 0 is
-    // "uncapped", the SAME neutral value as everything else in this vec4).
+    // .x (bubble intensity) is still supplied; the seeding lanes are inert at 0.
     expect(four(at('bubbleView'))).toEqual([21003, 0, 0, 0]);
-    // `youngStars` omitted too — NO_YOUNG_STARS's (1, 1, 0, 0): contrastGamma/
-    // invMeanNorm are (1, 1), not (0, 0), since a stray nonzero `starsWeight`
-    // reaching those lanes would otherwise pow() toward a black hole rather
-    // than a no-op; nearFadeStart/nearFadeEnd are 0, splat.wesl's own
-    // fade-disabled value.
+    // contrastGamma/invMeanNorm are a neutral (1, 1), not (0, 0): a stray
+    // nonzero `starsWeight` would otherwise pow() toward a black hole.
     expect(four(at('youngStars'))).toEqual([1, 1, 0, 0]);
-    // `quadCapNdc` omitted too — 0 is splatSilhouette.wesl's own "cap
-    // disabled" guard value, so a stray read degrades to no-op.
     expect(four(at('perf'))).toEqual([0, 0, 0, 0]);
+    // `cutFloor` omitted too: 0 is splatCutSq's own "adaptive cut off".
+    expect(dst[at('camRight') / 4 + 3]).toBe(0);
   });
 });

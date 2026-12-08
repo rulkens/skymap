@@ -10,7 +10,7 @@ export type DustExtinctionUniformInputs = {
   readonly cameraPosWorld: Readonly<Vec3>;
   /** The extinction row's own focal term (its height, not the canvas's). */
   readonly pxPerRad: number;
-  readonly nativePeak: number;
+  readonly codeTop: number;
   readonly baseVoxelMpc: number;
   readonly steps: number;
   readonly densityScale: number;

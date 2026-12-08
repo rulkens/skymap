@@ -53,7 +53,7 @@ export function interstellarDustExtinctionPass(
         cameraPosWorld: view.camPos,
         // The row spans the canvas's frustum in fewer rows, so its focal term scales with height.
         pxPerRad: ctx.drawPxPerRad * (height / ctx.canvasSize.height),
-        nativePeak: volume.nativePeak,
+        codeTop: volume.codeTop,
         baseVoxelMpc: volume.placement.voxelSize,
         steps: DUST_MARCH_STEPS_BY_TIER[state.tier],
         densityScale: state.settings.interstellarDust.extinction.densityScale * fade,

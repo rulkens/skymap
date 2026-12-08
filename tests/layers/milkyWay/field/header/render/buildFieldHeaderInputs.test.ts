@@ -19,7 +19,7 @@ const render = {
   hiiNearFadeStart: 101,
   hiiNearFadeEnd: 102,
   starGrainWarpAmp: 103,
-  hiiQuadCap: 104,
+  cutFloor: 105,
   ismMapSeeding: { weight: 9, cap: 10, globalMean: 11 },
 };
 
@@ -32,12 +32,16 @@ const { camera } = deriveFrameView({
   viewportPx: [1600, 900],
   render: DEFAULT_RENDER_SETTINGS,
 });
-const frame = deriveFieldFrameLanes({
-  camera,
-  exposure: DEFAULT_RENDER_SETTINGS.analyticExposure,
-  dustReachR: 5,
-  render,
-});
+const frameAt = (fade: number) =>
+  deriveFieldFrameLanes({
+    camera,
+    exposure: DEFAULT_RENDER_SETTINGS.analyticExposure,
+    fade,
+    dustReachR: 5,
+    youngDiscFade: 1,
+    render,
+  });
+const frame = frameAt(1);
 
 // Distinct per-tier target sizes, so a tier that reuses a sibling's (or
 // `hii`'s) resolution is caught rather than passing by coincidence.
@@ -45,32 +49,34 @@ const tierTargetSizePx = Object.fromEntries(
   HII_TIER_KINDS.map((kind, i) => [kind, [200 + i, 300 + i]]),
 ) as Record<HiiTier, [number, number]>;
 
-const inputs = buildFieldHeaderInputs({
-  camera,
-  frame,
-  render,
-  model: {
-    fieldCounts: { emission: 11, primary: 5, dust: 7 },
-    dustHeaderLanes: {
-      extinctionRgb: [0.1, 0.2, 0.3],
-      noise: { tileUnits: 1, amplitude: 2, cloudOffset: 3, contrastExp: 4 },
-      carve: { carve: 5, sharpness: 6, stretch: 7 },
-      reachR: 5,
-      detail: 8,
+const inputsAt = (fade: number) =>
+  buildFieldHeaderInputs({
+    camera,
+    frame: { ...frameAt(fade), youngDiscFade: 0.25 },
+    render,
+    model: {
+      fieldCounts: { emission: 11, primary: 5, dust: 7 },
+      dustHeaderLanes: {
+        extinctionRgb: [0.1, 0.2, 0.3],
+        noise: { tileUnits: 1, amplitude: 2, cloudOffset: 3, contrastExp: 4 },
+        carve: { carve: 5, sharpness: 6, stretch: 7 },
+        reachR: 5,
+        detail: 8,
+      },
+      hiiCount: 42,
+      hiiTexture: { scale: 12, contrast: 13 },
+      youngStars: { contrastGamma: 14, invMeanNorm: 15 },
+      armCloudReservation: { offset: 16, count: 17 },
+      spurCloudReservation: { offset: 33, count: 3 },
     },
-    hiiCount: 42,
-    hiiTexture: { scale: 12, contrast: 13 },
-    youngStars: { contrastGamma: 14, invMeanNorm: 15 },
-    armCloudReservation: { offset: 16, count: 17 },
-    spurCloudReservation: { offset: 33, count: 3 },
-  },
-  targetSizes: {
-    field: [400, 500],
-    dustMap: [550, 600],
-    extras: [700, 800],
-    ...tierTargetSizePx,
-  },
-});
+    targetSizes: {
+      field: [400, 500],
+      dustMap: [550, 600],
+      extras: [700, 800],
+      ...tierTargetSizePx,
+    },
+  });
+const inputs = inputsAt(1);
 
 describe('buildFieldHeaderInputs', () => {
   it('routes hii/primaryCount to the HII draw count, not the field mixture', () => {
@@ -94,14 +100,28 @@ describe('buildFieldHeaderInputs', () => {
     expect(inputs.field.hiiTexture).toBeUndefined();
     expect(inputs.field.youngStars).toBeUndefined();
     expect(inputs.field.starGrainWarpAmp).toBeUndefined();
-    expect(inputs.field.quadCapNdc).toBeUndefined();
 
     expect(inputs.hii.hiiTexture).toEqual({ scale: 12, contrast: 13 });
     expect(inputs.hii.starGrainWarpAmp).toBe(103);
-    expect(inputs.hii.quadCapNdc).toBe(104);
     // Every tier inherits hii's real-value lanes via the same spread.
     expect(inputs.tiers.young!.hiiTexture).toEqual({ scale: 12, contrast: 13 });
-    expect(inputs.tiers.young!.quadCapNdc).toBe(104);
+    expect(inputs.tiers.young!.starGrainWarpAmp).toBe(103);
+  });
+
+  it("scales every header's cut floor with the caller's fade, so a fading field keeps its cut", () => {
+    // The shader's cut reads only peak / floor, and the peak is linear in the
+    // header's exposure: an unscaled floor thins a faded galaxy from its faint
+    // structure inward.
+    const faded = inputsAt(0.1);
+    expect(faded.field.cutFloor).toBeCloseTo(10.5, 10);
+    const headers = (of: typeof inputs) => [of.field, of.hii, of.tiers.young!, of.tiers.dig!];
+    const full = headers(inputs);
+    headers(faded).forEach((header, i) => {
+      expect(header.exposure / header.cutFloor!).toBeCloseTo(
+        full[i]!.exposure / full[i]!.cutFloor!,
+        10,
+      );
+    });
   });
 
   it('zeroes the HII draw of dust it never accumulates, but keeps the shared attenuation lanes live', () => {
@@ -116,6 +136,14 @@ describe('buildFieldHeaderInputs', () => {
     // componentEmission actually reads, so they carry the field's real values.
     expect(inputs.hii.dust!.extinctionRgb).toEqual(inputs.field.dust!.extinctionRgb);
     expect(inputs.hii.dust!.slices).toEqual(inputs.field.dust!.slices);
+  });
+
+  it('fades the exposure of the young tier near the disc, and of no other header', () => {
+    const exposure = frame.analyticExposure;
+    expect(inputs.tiers.young!.exposure).toBeCloseTo(exposure * 0.25, 10);
+    for (const header of [inputs.field, inputs.hii, inputs.tiers.shells!, inputs.tiers.dig!]) {
+      expect(header.exposure).toBe(exposure);
+    }
   });
 
   it('shares one camera object across field, hii and every tier', () => {

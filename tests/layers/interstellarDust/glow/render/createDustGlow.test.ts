@@ -22,7 +22,7 @@ describe('createDustGlow', () => {
   // At gain 1 these all sit under t 0.06, so contrast 1.05 already cut the whole map: the slider
   // flipped the glow off instead of thinning it.
   it('binds the pyramid with a gain that spreads the populated codes over the window', () => {
-    const volume = { texture: {}, gain: 1, nativePeak: 0.2 } as unknown as DustVolume;
+    const volume = { texture: {}, gain: 1, codeTop: 0.2 } as unknown as DustVolume;
     createDustGlow({} as GPUDevice, {} as FadeUniformsBgl, {} as GPUTexture).bind(volume);
 
     const [, bound] = borrow.mock.calls[0]!;

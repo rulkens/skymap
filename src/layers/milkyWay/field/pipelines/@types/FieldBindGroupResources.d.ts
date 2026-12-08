@@ -3,4 +3,6 @@ export type FieldBindGroupResources = {
   readonly fieldComps: GPUBuffer;
   readonly hiiComps: GPUBuffer;
   readonly dustMap: GPUTextureView;
+  /** The array view over every dust transmit layer. */
+  readonly dustTransmit: GPUTextureView;
 };

@@ -1,12 +1,11 @@
 /**
  * dustExtinctionRenderer — the fullscreen extinction march into the `rgba32uint` extinction row
- * (`shaders/dustExtinction/`). It owns pipelines, samplers, the uniform ring, the region placeholder
- * and the volume's occupancy texture: the pyramid and the region texture are borrowed, so group 1
- * (and the occupancy) is rebuilt when the committed volume changes identity and group 2 when the
- * host attaches another texture.
+ * (`shaders/dustExtinction/`). It owns only pipelines, samplers, the uniform ring and the region
+ * placeholder: the pyramid and the region texture are borrowed, so group 1 is rebuilt when the
+ * committed volume changes identity and group 2 when the host attaches another texture.
  */
 
-import type { DustVolume } from '../../volume/@types/DustVolume';
+import type { GpuVolume } from '../../../../@types/rendering/GpuVolume';
 import type { DustExtinctionRenderer } from '../@types/DustExtinctionRenderer';
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { createViewSlotUniformRing } from '../../../../utils/gpu/createViewSlotUniformRing';
@@ -51,11 +50,6 @@ export function createDustExtinctionRenderer(
       { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension: '3d' } },
       { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
       { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension: '2d' } },
-      {
-        binding: 3,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'uint', viewDimension: '3d' },
-      },
     ],
   });
   const regionBgl = device.createBindGroupLayout({
@@ -123,9 +117,8 @@ export function createDustExtinctionRenderer(
   const placeholderBindGroup = regionBindGroupOf(placeholderTexture);
   let regionBindGroup: GPUBindGroup | null = null;
 
-  let boundVolume: DustVolume | null = null;
+  let boundVolume: GpuVolume | null = null;
   let volumeBindGroup: GPUBindGroup | null = null;
-  let occupancyTexture: GPUTexture | null = null;
 
   return {
     label: 'dustExtinctionRenderer',
@@ -137,21 +130,6 @@ export function createDustExtinctionRenderer(
     draw(pass, { volume, region, uniforms, viewSlot }) {
       if (volume !== boundVolume) {
         boundVolume = volume;
-        const { grid, codes } = volume.occupancy;
-        occupancyTexture?.destroy();
-        occupancyTexture = device.createTexture({
-          label: `${LABEL}-occupancy`,
-          size: { width: grid[0], height: grid[1], depthOrArrayLayers: grid[2] },
-          format: 'r8uint',
-          dimension: '3d',
-          usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
-        });
-        device.queue.writeTexture(
-          { texture: occupancyTexture },
-          codes,
-          { bytesPerRow: grid[0], rowsPerImage: grid[1] },
-          { width: grid[0], height: grid[1], depthOrArrayLayers: grid[2] },
-        );
         volumeBindGroup = device.createBindGroup({
           label: `${LABEL}-bg-volume`,
           layout: volumeBgl,
@@ -159,7 +137,6 @@ export function createDustExtinctionRenderer(
             { binding: 0, resource: volume.texture.createView() },
             { binding: 1, resource: volumeSampler },
             { binding: 2, resource: jitterMaskView },
-            { binding: 3, resource: occupancyTexture.createView() },
           ],
         });
       }
@@ -181,8 +158,6 @@ export function createDustExtinctionRenderer(
       ring.destroy();
       regionBuffer.destroy();
       placeholderTexture.destroy();
-      occupancyTexture?.destroy();
-      occupancyTexture = null;
       boundVolume = null;
       volumeBindGroup = null;
       regionBindGroup = null;

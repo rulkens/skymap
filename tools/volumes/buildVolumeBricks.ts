@@ -18,7 +18,7 @@ import { basisuVersionLine } from './utils/basisuVersionLine';
 import { brickEntryBytes } from './utils/brickEntryBytes';
 import { cutBrick } from './utils/cutBrick';
 import { encodeVolumeLevel } from './utils/encodeVolumeLevel';
-import { npyPeak } from './utils/npyPeak';
+import { npyPeakAndTail } from './utils/npyPeakAndTail';
 import { readNpySlab } from './utils/readNpySlab';
 import { writeBrickArchive } from './utils/writeBrickArchive';
 import { volumePyramidFieldRow } from './utils/volumePyramidFieldRow';
@@ -46,9 +46,16 @@ async function buildVolumeBricks(row: VolumePyramidFieldRow): Promise<void> {
       throw new Error(`dataBox ${dims.join('x')}: x and y must be multiples of ${E}`);
     }
     // The whole file, not the box: the grid's peak may sit outside it and still be the scale.
-    const peak = npyPeak(fd, header);
+    const { peak, positive, above } = npyPeakAndTail(fd, header, row.codeTop.value);
     if (peak !== row.nativePeak) {
       throw new Error(`${path}: peak ${peak}, the field row's nativePeak is ${row.nativePeak}`);
+    }
+    // codeTop.value is the quantile's value only if exactly the voxels past its rank lie above it.
+    const pastRank = positive - Math.ceil(row.codeTop.quantile * positive);
+    if (above !== pastRank) {
+      throw new Error(
+        `${path}: ${above} voxels above codeTop ${row.codeTop.value}, its quantile ${row.codeTop.quantile} leaves ${pastRank}`,
+      );
     }
 
     const grid = dims.map((d) => Math.ceil(d / E)) as Vec3;
@@ -72,7 +79,8 @@ async function buildVolumeBricks(row: VolumePyramidFieldRow): Promise<void> {
         slab,
         [E, row.gridDims[1], row.gridDims[2]],
         { originVox: [0, originVox[1], originVox[2]], dims: [E, dy, dz] },
-        row.nativePeak,
+        row.codeTop.value,
+        row.codeCurve,
         row.zeroBelowRaw,
       );
       const padded = new Uint8Array(E * dy * nz * E); // z padded with zero slices to the grid
