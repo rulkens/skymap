@@ -1,4 +1,3 @@
-import type { FieldPerfGpuCalls } from './FieldPerfGpuCalls';
 import type { FieldPerfTier } from './FieldPerfTier';
 
 /**
@@ -12,5 +11,4 @@ export type FieldPerfRow = {
   readonly drops: Readonly<Record<FieldPerfTier, number>>;
   readonly fieldOff: number;
   readonly totalLast: number;
-  readonly counts: FieldPerfGpuCalls;
 };

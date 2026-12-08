@@ -15,7 +15,6 @@ import { DEV_PORTS } from '../../utils/io/devPorts';
 import { median } from '../../utils/perf/median';
 import type { RenderSettings } from '../@types/engine/RenderSettings';
 import type { ViewPose } from '../@types/engine/ViewPose';
-import type { FieldPerfGpuCalls } from '../@types/perf/FieldPerfGpuCalls';
 import type { FieldPerfPose } from '../@types/perf/FieldPerfPose';
 import type { FieldPerfRow } from '../@types/perf/FieldPerfRow';
 import type { FieldPerfTier } from '../@types/perf/FieldPerfTier';
@@ -23,9 +22,6 @@ import { DEFAULT_RENDER_SETTINGS } from '../src/data/defaultRenderSettings';
 import { FIELD_PERF_KNOCKOUTS } from './fieldPerfKnockouts';
 import { FIELD_PERF_POSES } from './fieldPerfPoses';
 import { FRAME_MS_PAGE_FUNCTION } from './frameMsPageFunction';
-import { GPU_CALLS_PAGE_FUNCTION } from './gpuCallsPageFunction';
-import { GPU_COUNT_INIT_SCRIPT } from './gpuCountInitScript';
-import { fieldPerfGpuCallTable } from './utils/fieldPerfGpuCallTable';
 import { fieldPerfTimingTable } from './utils/fieldPerfTimingTable';
 
 /** Pixel area sets the fill cost, so every run shares one backing size. */
@@ -53,7 +49,6 @@ async function openWorkbench(browser: Browser, url: string): Promise<Page> {
   });
   const page = await context.newPage();
   page.on('pageerror', (error) => console.error('pageerror', error.message));
-  await page.addInitScript(GPU_COUNT_INIT_SCRIPT);
   // `?probeReadback` is what puts the engine on `window.__probeEngine` (Viewport.tsx).
   await page.goto(`${url}/?probeReadback`);
   await page.waitForFunction('window.__probeEngine != null', null, { timeout: ENGINE_TIMEOUT_MS });
@@ -83,11 +78,7 @@ async function measureRow(page: Page, { name, pose }: FieldPerfPose): Promise<Fi
   }
   const fieldOff = await frameMs(page, pose, FIELD_OFF);
   const totalLast = await frameMs(page, pose, {});
-  const counts = await callInPage<FieldPerfGpuCalls>(page, GPU_CALLS_PAGE_FUNCTION, {
-    pose,
-    render: DEFAULT_RENDER_SETTINGS,
-  });
-  return { pose: name, total, drops, fieldOff, totalLast, counts };
+  return { pose: name, total, drops, fieldOff, totalLast };
 }
 
 function warnOnDrift({ pose, total, totalLast }: FieldPerfRow): void {
@@ -109,10 +100,7 @@ try {
     rows.push(row);
   }
   if (process.argv.includes('--json')) console.log(JSON.stringify(rows, null, 2));
-  else {
-    console.table(fieldPerfTimingTable(rows));
-    console.table(fieldPerfGpuCallTable(rows));
-  }
+  else console.table(fieldPerfTimingTable(rows));
 } finally {
   await browser.close();
 }
