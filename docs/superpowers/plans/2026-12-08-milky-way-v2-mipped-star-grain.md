@@ -1,0 +1,95 @@
+# Milky Way v2: mipped young-star grain
+
+**Goal:** the young-star grain reads a baked, mean-1 mip chain at the level its screen footprint
+asks for, saving about 0.65 / 0.4 / 0.8 ms at overview / edge-on / close, tuned with the owner
+until the arms look right.
+
+**Source:** Task 5 of [the v2 perf pass](completed/2026-12-07-milky-way-v2-field-perf.md), built
+on `parked/mw-perf-grain` (`ea45d5d27`). That commit sits on Task 1's code (pre-#1212), so it is
+ported onto main, not merged. Picks the "Mipped star grain" row out of backlog item
+[the last millisecond](../../backlog/2026-12-07-milky-way-v2-field-last-millisecond.md).
+
+**Spec:** none. Ground preparation: none needed, because the parked commit already found the
+joints (bake, sampler, header lane) on the same structure main has.
+
+## Hard constraint (owner, 2026-12-07): no visible texture repeat
+
+The domain-warp fetch, its golden-ratio period (`STAR_GRAIN_WARP_SCALE`), the live warp
+amplitude (`uniforms.perf.y`) and the half-tile offsets between octaves stay exactly as they are.
+No step trades any of them for speed.
+
+## Known look change, to tune
+
+On the parked branch the arm speckle became smooth wisps and the tier read 11–18% brighter:
+
+- **Wisps.** The footprint is `max(|dpdx|, |dpdy|)` of the sample point, so a thin splat at a
+  grazing angle resolves to the mean much nearer than the old depth × pixel-angle weight did.
+- **Brighter.** The chain is divided to mean 1; the old `pow` + `GAIN = 8` term averaged 0.85–0.9.
+
+## File structure
+
+- Modified: `src/services/gpu/shaders/milkyWay/field/hiiSplat/{starGrain,youngFragment,extrasFragment}.wesl`,
+  `src/services/gpu/shaders/milkyWay/field/{starGrainBake,io}.wesl`,
+  `src/layers/milkyWay/field/render/{bakeVolumeTexture,createGalaxyFieldRenderer}.ts`,
+  `src/layers/milkyWay/field/data/{fieldCalibration,galaxyFieldStages}.ts` and the stage types,
+  `src/layers/milkyWay/field/header/@types/FieldHeaderInput.d.ts`,
+  `tools/galaxy-renderer/perf/fieldPerfKnockouts.ts`, `tools/galaxy-renderer/README.md`
+- Created: `src/services/gpu/shaders/milkyWay/field/starGrainMips.wesl` (+ the workbench's
+  shader link), `src/layers/milkyWay/field/starFormation/render/createStarGrainVolume.ts`,
+  `src/layers/milkyWay/field/starFormation/@types/StarGrainVolume.d.ts`
+
+## Tasks
+
+### Task 1: port the parked commit onto main — `review: yes`
+
+Contract, as `ea45d5d27` built it:
+
+```ts
+// createStarGrainVolume.ts — one r16float 3D texture, full mip chain, every level mean 1.
+// Re-baked when the contrast knob moves; a tap in starGrain.wesl is one fetch.
+type StarGrainVolume = { texture: GPUTexture; rebake(contrast: number): void; destroy(): void };
+```
+
+```wgsl
+// starGrain.wesl — per octave: level = log2(footprint texels) + log2(octave div);
+// fetch only while level < resolvedLevel (the point's visible extent under two pixels).
+fn starGrainFootprint(samplePoint: vec3<f32>) -> f32; // derivatives: call above any early return
+```
+
+- Port onto main's code (the #1212 renames, the split perf driver, `FieldHostTuning`), keeping
+  the parked behaviour exactly; the driver's `grain off` knock-out goes in `fieldPerfKnockouts.ts`.
+- [ ] Ported; tests and typecheck green.
+- [ ] Interleaved A/B against main at the seven poses, inside one workbench session.
+- [ ] Shots at overview, edge-on, close: main vs ported, same page load.
+
+### Task 2: tuning round with the owner — `review: no`
+
+Two temporary workbench sliders, removed in Task 3:
+
+- `grainLodBias` (levels, default 0): added to every octave's level. Negative keeps the speckle
+  further out, at the cost of shimmer and some of the saving.
+- `grainMean` (default 1): scales the term, to bring the tier back to the old brightness if the
+  owner wants it.
+
+- [ ] Sliders in; the owner tunes per pose; values recorded here.
+
+### Task 3: freeze, measure, prove no repeat — `review: yes`
+
+- [ ] The owner's values become constants (or the knob is deleted at its default); sliders gone.
+- [ ] A/B against main at the seven poses; the plan records the numbers.
+- [ ] A long young-star chain seen close, next to the same view at warp amplitude 0 (proof the
+      view would show a repeat); the owner signs off each pose.
+- [ ] Backlog: the "Mipped star grain" row leaves the last-millisecond detail, and its index line
+      stops naming it.
+
+## Out of scope
+
+- The fluid ISM map race (own PR, `docs/backlog/2026-12-08-fluid-ism-map-thread-race.md`). Until
+  it lands, compare shots only inside one page load.
+
+## Definition of Done
+
+- [ ] Tests and typecheck green; CI green.
+- [ ] The owner signed off the look at every pose.
+- [ ] Measured saving recorded; no visible repeat shown.
+- [ ] `/comment-audit` over the branch; `/feature-done` run.
