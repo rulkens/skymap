@@ -211,12 +211,16 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
     });
   }
 
-  // Its own group though the entries match dustPresent's: 'auto' layouts are
-  // per pipeline.
-  function buildDustTransmitBindGroup(dustMapView: GPUTextureView): GPUBindGroup {
+  // dustTransmit and dustPresent each get their own group though the entries
+  // match: 'auto' layouts are per pipeline.
+  function buildDustMapReaderBindGroup(
+    pipe: GPURenderPipeline,
+    label: string,
+    dustMapView: GPUTextureView,
+  ): GPUBindGroup {
     return device.createBindGroup({
-      label: 'galaxy:dustTransmitBG',
-      layout: dustTransmitPipe.getBindGroupLayout(0),
+      label,
+      layout: pipe.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: { buffer: fieldUbo } },
         { binding: 2, resource: dustMapView },
@@ -244,19 +248,6 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
         // precedent above).
         { binding: 15, resource: { buffer: armRenormBuffer } },
         { binding: 16, resource: { buffer: spurRenormBuffer } },
-      ],
-    });
-  }
-
-  function buildDustPresentBindGroup(dustMapView: GPUTextureView): GPUBindGroup {
-    return device.createBindGroup({
-      label: 'galaxy:dustPresentBG',
-      layout: dustPresentPipe.getBindGroupLayout(0),
-      entries: [
-        { binding: 0, resource: { buffer: fieldUbo } },
-        { binding: 2, resource: dustMapView },
-        // No 3/7/8/9: the detail term applies at accumulation; this pass
-        // presents the already-modulated column.
       ],
     });
   }
@@ -392,7 +383,7 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
       dustTransmit:
         previous !== null && fresh('dustTransmit')
           ? previous.dustTransmit
-          : buildDustTransmitBindGroup(dustMap),
+          : buildDustMapReaderBindGroup(dustTransmitPipe, 'galaxy:dustTransmitBG', dustMap),
       fieldSplat:
         previous !== null && fresh('fieldSplat')
           ? previous.fieldSplat
@@ -400,7 +391,7 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
       dustPresent:
         previous !== null && fresh('dustPresent')
           ? previous.dustPresent
-          : buildDustPresentBindGroup(dustMap),
+          : buildDustMapReaderBindGroup(dustPresentPipe, 'galaxy:dustPresentBG', dustMap),
       hii:
         previous !== null && fresh('hii')
           ? previous.hii

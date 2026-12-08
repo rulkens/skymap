@@ -16,13 +16,12 @@ import package::milkyWay::field::io::dustTransmitTex;
 import package::milkyWay::field::io::dustTransmitSmp;
 
 // componentEmission — one component's dust-attenuated emission integral.
-// 'fragPos' is this fragment's framebuffer coordinate; 'instanceIndex'/
-// 'primaryCount' gate attenuation to the PRIMARY galaxy's own components
-// (io.wesl's counts doc); 'coeffs' is this component's gaussianRayCoeffs().
+// 'fragPos' is this fragment's framebuffer coordinate; 'instanceIndex'
+// gates attenuation to the PRIMARY galaxy's own components (io.wesl's
+// counts doc); 'coeffs' is this component's gaussianRayCoeffs().
 fn componentEmission(
   fragPos: vec2<f32>,
   instanceIndex: u32,
-  primaryCount: u32,
   coeffs: vec3<f32>,
   amplitude: f32,
   emissionColor: vec3<f32>,
@@ -36,7 +35,7 @@ fn componentEmission(
   let erfcArgAtNear = coeffs.y / sqrtHalfA;
   let columnScale = amplitude * sqrt(GAUSS_PI / (2.0 * quadraticCoeff));
 
-  if (instanceIndex >= primaryCount) {
+  if (instanceIndex >= u32(uniforms.counts.w)) {
     return emissionColor * (columnScale * expHalfErfc(coeffs.z, erfcArgAtNear));
   }
 

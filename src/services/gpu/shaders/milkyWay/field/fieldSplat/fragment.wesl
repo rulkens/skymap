@@ -32,11 +32,9 @@ fn fs(input: FieldSplatOut) -> @location(0) vec4<f32> {
     return vec4<f32>(0.0);
   }
 
-  let primaryCount = u32(uniforms.counts.w);
   let emission = componentEmission(
     input.pos.xy,
     inst,
-    primaryCount,
     coeffs,
     rec.amplitude * fieldRenormScale(inst),
     rec.color,

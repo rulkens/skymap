@@ -60,11 +60,9 @@ fn baseHiiShading(input: HiiSplatOut) -> HiiComponentShading {
     return result;
   }
 
-  let primaryCount = u32(uniforms.counts.w);
   result.emission = componentEmission(
     input.pos.xy,
     inst,
-    primaryCount,
     coeffs,
     rec.amplitude,
     rec.color,

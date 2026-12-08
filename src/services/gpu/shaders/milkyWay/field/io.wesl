@@ -13,15 +13,15 @@
 //   offset 48  : camFwd: vec4   (into the screen)
 //   offset 64  : frustum: vec4  (tanLeft, tanRight, tanDown, tanUp), signed
 //   offset 80  : counts: vec4   (emissionCount, dustOffset, dustCount, primaryCount)
-//   offset 96  : counts2: vec4  (spurCloudStart, dustMapHeightPx, fieldWidthPx, fieldHeightPx)
+//   offset 96  : counts2: vec4  (spurCloudStart, dustMapHeightPx, targetWidthPx, targetHeightPx)
 //   offset 112 : dustExtinction: vec4 (A_lambda/A_V per channel, w unused)
 //   offset 128 : dustNoise: vec4 (tileUnits, amplitude, cloudOffset, contrastExp)
 //   offset 144 : dustSlices: vec4 (t1, t2, t3, unused)
 //   offset 160 : debugView: vec4 (dustViewIntensity, ismMapViewIntensity, orientationViewIntensity, galaxyWeight)
 //   offset 176 : ismMapChannels: vec4 (gasWeight, recentSfWeight, activityWeight, dustWeight)
 //   offset 192 : bubbleView: vec4 (intensity, ismMapSeedingWeight, ismMapSeedingCap, ismMapSeedingGlobalMean)
-//   offset 208 : dustDetail: vec4 (strength, hiiTextureScale, hiiTextureContrast, spare)
-//   offset 224 : dustCarve: vec4 (carve, sharpness, stretch, spare)
+//   offset 208 : dustDetail: vec4 (strength, hiiTextureScale, hiiTextureContrast, starGrainFeatureScale)
+//   offset 224 : dustCarve: vec4 (carve, sharpness, stretch, spurCloudEnd)
 //   offset 240 : youngStars: vec4 (contrastGamma, invMeanNorm, nearFadeStart, nearFadeEnd)
 //   offset 256 : perf: vec4 (spare, starGrainWarpAmp, armCloudStart, armCloudEnd)
 //   total: 272 bytes.
