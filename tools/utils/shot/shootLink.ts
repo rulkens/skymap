@@ -102,7 +102,13 @@ export async function shootLink(
           readCanvas(page, opts.format),
           BROWSER_CALL_TIMEOUT_MS,
           'reading the canvas',
-        ).catch(() => undefined);
+        ).catch((err: unknown) => {
+          console.warn(
+            `shot: canvas readback failed (${err instanceof Error ? err.message : err}); ` +
+              'taking a page screenshot instead',
+          );
+          return undefined;
+        });
       }
       image ??= await page.screenshot({
         type: opts.format,
