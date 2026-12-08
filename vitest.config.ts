@@ -1,8 +1,35 @@
 import { configDefaults, defineConfig } from 'vitest/config';
+import type { Plugin } from 'vite';
 import { weslStaticPlugin } from './tools/utils/vite/weslStaticPlugin.ts';
 import react from '@vitejs/plugin-react';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 
 import { satelliteJsDistAlias } from './tools/utils/vite/satelliteJsDistAlias.ts';
+
+// Vite's TS/JSX transform reads the nearest tsconfig.json (target, jsx), which
+// vitest's fs module cache does not key on; a tsconfig edit would serve stale code.
+const tsconfigByDir = new Map<string, string>();
+function nearestTsconfigHash(dir: string): string {
+  const known = tsconfigByDir.get(dir);
+  if (known !== undefined) return known;
+  const file = path.join(dir, 'tsconfig.json');
+  const hash = existsSync(file)
+    ? createHash('sha1').update(readFileSync(file)).digest('hex')
+    : dir === path.dirname(dir)
+      ? ''
+      : nearestTsconfigHash(path.dirname(dir));
+  tsconfigByDir.set(dir, hash);
+  return hash;
+}
+const tsconfigCacheKey: Plugin = {
+  name: 'skymap:tsconfig-cache-key',
+  configureVitest: ({ experimental_defineCacheKeyGenerator }) =>
+    experimental_defineCacheKeyGenerator(({ id }) =>
+      nearestTsconfigHash(path.dirname(id.split('?')[0]!)),
+    ),
+};
 
 // Vitest doesn't auto-inherit plugins from vite.config.ts in our setup,
 // so we re-register weslStaticPlugin here. Without this, Vitest's SSR transform
@@ -15,7 +42,7 @@ import { satelliteJsDistAlias } from './tools/utils/vite/satelliteJsDistAlias.ts
 // test files triggers a parse error in the SSR pipeline.
 export default defineConfig({
   resolve: { alias: satelliteJsDistAlias },
-  plugins: [react(), weslStaticPlugin()],
+  plugins: [react(), weslStaticPlugin(), tsconfigCacheKey],
   test: {
     experimental: { fsModuleCache: true },
     environment: 'node',
