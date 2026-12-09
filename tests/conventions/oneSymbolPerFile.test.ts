@@ -39,10 +39,13 @@ import { utilsFunctionSweepFiles } from '../helpers/conventions/utilsFunctionSwe
 describe('src/utils: one exported function per file', () => {
   expect(utilsFunctionSweepFiles.length).toBeGreaterThan(0);
 
-  it.each(utilsFunctionSweepFiles)('%s exports at most one function', (file) => {
-    const functionNames = [...exportedDeclarations(file).entries()]
-      .filter(([, decls]) => decls.some(isFunctionShaped))
-      .map(([name]) => name);
-    expect(functionNames.length).toBeLessThanOrEqual(1);
+  it('every file exports at most one function', () => {
+    const offenders = utilsFunctionSweepFiles.flatMap((file) => {
+      const functionNames = [...exportedDeclarations(file).entries()]
+        .filter(([, decls]) => decls.some(isFunctionShaped))
+        .map(([name]) => name);
+      return functionNames.length > 1 ? [`${file} exports ${functionNames.join(', ')}`] : [];
+    });
+    expect(offenders).toEqual([]);
   });
 });
