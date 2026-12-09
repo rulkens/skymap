@@ -44,7 +44,8 @@ export default defineConfig({
   resolve: { alias: satelliteJsDistAlias },
   plugins: [react(), weslStaticPlugin(), tsconfigCacheKey],
   test: {
-    experimental: { fsModuleCache: true },
+    // Outside node_modules so CI's dependency cache never carries it.
+    experimental: { fsModuleCache: true, fsModuleCachePath: '.vitest-cache' },
     environment: 'node',
     include: [
       'tests/**/*.test.ts',

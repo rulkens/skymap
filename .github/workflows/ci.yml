@@ -31,10 +31,30 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version-file: '.nvmrc'
-          cache: 'npm'
+
+      # node_modules is keyed on the lockfile; a partial restore is worse than none, so no restore-keys.
+      # Jobs that miss together race to save: the loser logs a warning, which is fine.
+      - name: Restore dependencies
+        id: deps
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: deps-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
 
       - name: Install dependencies
-        run: npm ci
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: Save dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: deps-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
 
       # typescript-native (TS 7) also declares a `tsc` bin; npm's link order is not a
       # documented guarantee, so fail loudly if the gate ever lands on it.
@@ -62,10 +82,30 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version-file: '.nvmrc'
-          cache: 'npm'
+
+      # node_modules is keyed on the lockfile; a partial restore is worse than none, so no restore-keys.
+      # Jobs that miss together race to save: the loser logs a warning, which is fine.
+      - name: Restore dependencies
+        id: deps
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: deps-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
 
       - name: Install dependencies
-        run: npm ci
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: Save dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: deps-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
 
       # The desktop app is its own workspace with its own tsconfig and vitest config.
       - name: Desktop typecheck and tests
@@ -117,15 +157,35 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version-file: '.nvmrc'
-          cache: 'npm'
+
+      # node_modules is keyed on the lockfile; a partial restore is worse than none, so no restore-keys.
+      # Jobs that miss together race to save: the loser logs a warning, which is fine.
+      - name: Restore dependencies
+        id: deps
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: deps-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
 
       - name: Install dependencies
-        run: npm ci
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: Save dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: deps-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
 
       - name: Restore vitest module cache
         uses: actions/cache@v6
         with:
-          path: node_modules/.experimental-vitest-cache
+          path: .vitest-cache
           key: vitest-cache-${{ runner.os }}-${{ matrix.shard }}-${{ github.sha }}
           restore-keys: |
             vitest-cache-${{ runner.os }}-${{ matrix.shard }}-
