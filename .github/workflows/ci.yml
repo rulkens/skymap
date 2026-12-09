@@ -19,8 +19,8 @@ on:
       - 'docs/superpowers/specs/**'
 
 jobs:
-  typecheck-lint:
-    name: typecheck · lint
+  typecheck:
+    name: typecheck
     runs-on: ubuntu-latest
 
     steps:
@@ -64,6 +64,43 @@ jobs:
       # tsc --noEmit on both src and tools tsconfigs.
       - name: Typecheck
         run: npm run typecheck
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+
+      # node_modules is keyed on the lockfile; a partial restore is worse than none, so no restore-keys.
+      # Jobs that miss together race to save: the loser logs a warning, which is fine.
+      - name: Restore dependencies
+        id: deps
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: deps-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
+
+      - name: Install dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: Save dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: deps-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
 
       # eslint — narrow correctness net (Rules of Hooks, floating promises) +
       # house conventions. Hard-fails like typecheck.
