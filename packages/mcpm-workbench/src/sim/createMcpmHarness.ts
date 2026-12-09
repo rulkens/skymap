@@ -330,18 +330,18 @@ export async function createMcpmHarness(opts: {
     histogramOwnBindGroup,
   });
 
-  // Deposit-only iterations from zero: only persistence, the catalog and the box shape
-  // D* (agent deposit is 0), and a box or catalog change rebuilds the harness anyway.
-  // One submit per iteration keeps each command buffer as short as a normal step's.
-  function warmUpDeposit(params: McpmParams, steps: number): void {
-    clearBuffers([buffers.depositA, buffers.depositB]);
-    writeMcpmUniforms(device, stepWith(propagatePipeline, warmupDecayPipeline, parity, 0), params);
-    for (let i = 0; i < steps; i += 1) {
-      flipParity();
-      const encoder = device.createCommandEncoder({ label: 'mcpm-deposit-warmup' });
-      encodeDepositWarmup(encoder, stepWith(propagatePipeline, warmupDecayPipeline, parity, 0));
-      device.queue.submit([encoder.finish()]);
-    }
+  // Warm-up iterations still owed before frozen steps may run.
+  let warmupLeft = 0;
+
+  // One deposit-only iteration. Only persistence, the catalog and the box shape D*
+  // (agent deposit is 0), and a box or catalog change rebuilds the harness anyway.
+  function warmUpDepositOnce(params: McpmParams): void {
+    flipParity();
+    const warmup = stepWith(propagatePipeline, warmupDecayPipeline, parity, 0);
+    writeMcpmUniforms(device, warmup, params);
+    const encoder = device.createCommandEncoder({ label: 'mcpm-deposit-warmup' });
+    encodeDepositWarmup(encoder, warmup);
+    device.queue.submit([encoder.finish()]);
   }
 
   function uploadAgents(mode: AgentInitMode, seed: number): void {
@@ -393,13 +393,22 @@ export async function createMcpmHarness(opts: {
       nDataPoints: opts.points.count,
       count: opts.points.count,
     },
-    step(params: McpmParams, sampleRandomly: boolean, freeze?: DepositFreeze): void {
+    step(params: McpmParams, sampleRandomly: boolean, freeze?: DepositFreeze): boolean {
       let step: McpmStep;
       if (freeze) {
         const key = `${params.persistence}:${freeze.warmupSteps}`;
         if (frozenFor !== key) {
-          warmUpDeposit(params, freeze.warmupSteps);
+          clearBuffers([buffers.depositA, buffers.depositB]);
           frozenFor = key;
+          warmupLeft = freeze.warmupSteps;
+        }
+        // One warm-up iteration per call, never the lot in one go: queueing all 60 grid-wide
+        // blurs at once (~15 s of GPU work at the anchor box) left every later step a
+        // silent no-op on this Mac, with no WebGPU error and no device loss.
+        if (warmupLeft > 0) {
+          warmUpDepositOnce(params);
+          warmupLeft -= 1;
+          return false;
         }
         // No flip: propagate senses D* + S on `parity`, decay reads D* on the other side.
         const other = parity === 0 ? 1 : 0;
@@ -414,6 +423,7 @@ export async function createMcpmHarness(opts: {
       encodeStep(device, encoder, step, params, sampleRandomly);
       device.queue.submit([encoder.finish()]);
       iteration += 1; // the fork increments at the END of the frame
+      return true;
     },
     clearTrace(): void {
       clearBuffers([buffers.trace]);

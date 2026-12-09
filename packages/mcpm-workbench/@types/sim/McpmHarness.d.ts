@@ -47,10 +47,11 @@ export type McpmHarness = {
    * `nDataPoints` invocations do real work) so its GPU-side counts/densities
    * are always fresh; `sampleRandomly` toggles its jittered-position mode.
    * Throttling which steps bother to call `readHistogram` is the caller's job.
-   * With `freeze`, the deposit field stays frozen at its converged value; the harness
-   * runs the warm-up first whenever the field it holds is stale (see DepositFreeze).
+   * With `freeze`, the deposit field stays frozen at its converged value; whenever the
+   * field it holds is stale, the call runs one warm-up iteration instead of a step and
+   * returns false (see DepositFreeze). True means a sim step ran.
    */
-  step(params: McpmParams, sampleRandomly: boolean, freeze?: DepositFreeze): void;
+  step(params: McpmParams, sampleRandomly: boolean, freeze?: DepositFreeze): boolean;
   /** Zeroes the trace grid only; agents and deposit survive. */
   clearTrace(): void;
   /** Re-seeds agents and zeroes every grid; resets the step counter. */

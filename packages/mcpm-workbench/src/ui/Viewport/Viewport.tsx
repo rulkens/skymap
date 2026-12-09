@@ -30,6 +30,7 @@ import { CANVAS_STYLE } from './data/canvasStyle.constant';
 import { CONTRAST } from './data/contrast.constant';
 import { EXPOSURE } from './data/exposure.constant';
 import { FPS_PUSH_INTERVAL_MS } from './data/fpsPushIntervalMs.constant';
+import { MAX_STEPS_IN_FLIGHT } from './data/maxStepsInFlight.constant';
 import { STEP_RATE_WINDOW } from './data/stepRateWindow.constant';
 import { stepsPerSecondOf } from './utils/stepsPerSecondOf';
 import { traceViewFor } from './utils/traceViewFor';
@@ -85,9 +86,10 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
     let fpsEma = 0;
     let lastFpsPushTime = 0;
     let lastPushedFps = 0;
-    // The rolling steps/s readout: the last STEP_RATE_WINDOW step times.
+    // The rolling steps/s readout: the GPU completion times of the last STEP_RATE_WINDOW steps.
     const stepTimes: number[] = [];
     let lastStepRatePushTime = 0;
+    let stepsInFlight = 0;
     // Task FLE: render-on-demand. Set by the store subscriber (storeWriteIsDirty,
     // fps-write excluded) and by pointer/wheel events on the canvas below; consumed
     // and cleared once per frame() tick. Starts true so the very first frame — whatever
@@ -138,18 +140,28 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
       // boost below): a step on a large cube can cost ~300ms of unpreemptible GPU
       // time, so throttling its cadence still hitches every drag — only not stepping
       // keeps the canvas fluid. Resumes SETTLE_MS after the last input.
-      if (h && s.sim.running && now - lastInteractionMs >= SETTLE_MS) {
-        h.step(s.sim.params, s.histogram.sampleRandomly, selectDepositFreeze(s));
-        store.dispatch(incrementStep());
-        stepTimes.push(now);
-        if (stepTimes.length > STEP_RATE_WINDOW) stepTimes.shift();
-        if (stepTimes.length > 1 && now - lastStepRatePushTime >= FPS_PUSH_INTERVAL_MS) {
-          lastStepRatePushTime = now;
-          store.dispatch(setStepsPerSecond(stepsPerSecondOf(stepTimes)));
-        }
-      } else {
+      if (!h || !s.sim.running || now - lastInteractionMs < SETTLE_MS) {
         // A pause must not fold into the average; the readout keeps its last value.
         stepTimes.length = 0;
+      } else if (stepsInFlight < MAX_STEPS_IN_FLIGHT) {
+        // Gated on GPU completion, not on rAF: a step shorter than a frame would
+        // otherwise queue one per frame however long the GPU takes to run it.
+        // False: the harness spent this call on a frozen-deposit warm-up iteration.
+        const stepped = h.step(s.sim.params, s.histogram.sampleRandomly, selectDepositFreeze(s));
+        if (stepped) store.dispatch(incrementStep());
+        else stepTimes.length = 0;
+        stepsInFlight += 1;
+        void gpu.device.queue.onSubmittedWorkDone().then(() => {
+          stepsInFlight -= 1;
+          if (!stepped) return;
+          const doneMs = performance.now();
+          stepTimes.push(doneMs);
+          if (stepTimes.length > STEP_RATE_WINDOW) stepTimes.shift();
+          if (stepTimes.length > 1 && doneMs - lastStepRatePushTime >= FPS_PUSH_INTERVAL_MS) {
+            lastStepRatePushTime = doneMs;
+            store.dispatch(setStepsPerSecond(stepsPerSecondOf(stepTimes)));
+          }
+        });
       }
 
       const gridShapeKey = JSON.stringify(gridShapeKeyFor(s));
