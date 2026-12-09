@@ -6,15 +6,22 @@
 
 import { memo, useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { APP_COMPOSITION } from '../../compositions/app';
+import type { Layer } from '../../@types/engine/layer/Layer';
 import { APP_LABELS_AND_GUIDES_REGISTRY } from '../../compositions/appLabelsAndGuidesRows';
 import { layerUiEntries } from '../../utils/layer/layerUiEntries';
 import LabelsAndGuidesSectionContainer from '../containers/LabelsAndGuidesSectionContainer';
 import DisplaySectionContainer from '../containers/DisplaySectionContainer';
 import CameraControlsSectionContainer from '../containers/CameraControlsSectionContainer';
 
-export const SettingsSections = memo(function SettingsSections(): ReactNode {
-  const mainSections = useMemo(() => layerUiEntries(APP_COMPOSITION.layers, 'main'), []);
+export type SettingsSectionsProps = {
+  /** The composed Layers whose `main` sections render first, in order. */
+  layers: readonly Layer<string, unknown>[];
+};
+
+export const SettingsSections = memo(function SettingsSections({
+  layers,
+}: SettingsSectionsProps): ReactNode {
+  const mainSections = useMemo(() => layerUiEntries(layers, 'main'), [layers]);
   return (
     <>
       {mainSections.map(({ content: Section, title }, index) => (

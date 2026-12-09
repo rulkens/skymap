@@ -10,6 +10,7 @@
 import { memo } from 'react';
 import type { RefObject } from 'react';
 import type { EngineHandle } from '../../@types/engine/EngineHandle';
+import { APP_COMPOSITION } from '../../compositions/app';
 import DebugPanel from '../DebugPanel/DebugPanel';
 
 export type DebugPanelContainerProps = {
@@ -23,6 +24,7 @@ function DebugPanelContainer({
   if (!debug) return null;
   return (
     <DebugPanel
+      layers={APP_COMPOSITION.layers}
       slots={debug.assetSlots}
       timingService={debug.timingService}
       frameStats={debug.frameStats}
