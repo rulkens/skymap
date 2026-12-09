@@ -12,7 +12,6 @@
 import package::milkyWay::field::hiiSplat::io::HiiSplatOut;
 import package::milkyWay::field::hiiSplat::shadeCommon::baseHiiShading;
 import package::milkyWay::field::hiiSplat::shadeCommon::hiiNearFade;
-import package::milkyWay::field::hiiSplat::shadeCommon::quadCapFeather;
 import package::milkyWay::field::hiiSplat::shadeCommon::hiiExposureMultiply;
 import package::milkyWay::field::hiiSplat::starGrain::starGrainTerm;
 import package::milkyWay::field::hiiSplat::hiiNoise::hiiNoiseTerm;
@@ -57,6 +56,5 @@ fn fs(input: HiiSplatOut) -> @location(0) vec4<f32> {
   }
 
   let fade = hiiNearFade(shading.originFromCenter, shading.boundRadius);
-  let feather = quadCapFeather(input.corner);
-  return vec4<f32>(hiiExposureMultiply(emission * fade * feather), 0.0);
+  return vec4<f32>(hiiExposureMultiply(emission * fade), 0.0);
 }

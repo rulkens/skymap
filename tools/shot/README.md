@@ -1,8 +1,8 @@
 # Shot — screenshot of any deep link
 
-`npm run shot` opens each link in headless Chromium, waits for the app to settle on it, and writes
-a JPEG (or PNG) of what the app shows. It prints one absolute path per shot on stdout and everything else
-on stderr.
+`npm run shot` opens each link in headless Chromium (or Firefox, with `--browser firefox`), waits
+for the app to settle on it, and writes a JPEG (or PNG) of what the app shows. It prints one
+absolute path per shot on stdout and everything else on stderr.
 
 ## Usage
 
@@ -19,17 +19,18 @@ links make several shots in one run.
 
 ## Flags
 
-| flag              | default    | meaning                                                             |
-| ----------------- | ---------- | ------------------------------------------------------------------- |
-| `--url <base>`    | none       | Reuse a running server; never started or stopped. No query or hash. |
-| `--build`         | off        | Rebuild into `tools/shot/.build` and serve it. Conflicts `--url`.   |
-| `--out <file>`    | see below  | Output file; one link only.                                         |
-| `--size WxH`      | `1600x900` | Viewport in CSS pixels.                                             |
-| `--dpr <n>`       | `2`        | Device pixel ratio; the image is size × dpr.                        |
-| `--png`           | off        | Lossless PNG instead of the default JPEG (quality 90).              |
-| `--hide-ui`       | off        | Adds `cinema` to the link's query unless it is already there.       |
-| `--hide-labels`   | off        | Turns every label off before the shot.                              |
-| `--timeout <sec>` | `30`       | How long to wait for the link to settle.                            |
+| flag               | default    | meaning                                                             |
+| ------------------ | ---------- | ------------------------------------------------------------------- |
+| `--url <base>`     | none       | Reuse a running server; never started or stopped. No query or hash. |
+| `--build`          | off        | Rebuild into `tools/shot/.build` and serve it. Conflicts `--url`.   |
+| `--out <file>`     | see below  | Output file; one link only.                                         |
+| `--size WxH`       | `1600x900` | Viewport in CSS pixels.                                             |
+| `--dpr <n>`        | `2`        | Device pixel ratio; the image is size × dpr.                        |
+| `--png`            | off        | Lossless PNG instead of the default JPEG (quality 90).              |
+| `--hide-ui`        | off        | Adds `cinema` to the link's query unless it is already there.       |
+| `--hide-labels`    | off        | Turns every label off before the shot.                              |
+| `--timeout <sec>`  | `30`       | How long to wait for the link to settle.                            |
+| `--browser <name>` | `chromium` | `chromium` or `firefox`; see [Firefox](#firefox).                   |
 
 With neither `--url` nor `--build` the tool runs `vite` on a free port from its own checkout.
 
@@ -66,7 +67,18 @@ clock do not hold it back; a playing `clip` or `tour` is not waited for either.
 
 With `--hide-ui` the image is read straight from the WebGPU canvas (`toBlob`, in the same task as a
 fresh frame, since a presented WebGPU canvas is cleared), so no page chrome can leak in; otherwise,
-and whenever that read fails, it is a Playwright page screenshot.
+and whenever that read fails (stderr says so), it is a Playwright page screenshot.
+
+## Firefox
+
+`--browser firefox` runs Playwright's own Firefox build (`npx playwright install firefox`), to see
+the app through naga, Firefox's WGSL compiler, instead of Chromium's Tint. It needs a GPU: Firefox
+has no software adapter, so with no WebGPU adapter the run fails instead of falling back.
+
+Both browsers log an uncaptured WebGPU error as a console warning, not an error; the shot reports
+those as `page webgpu: …` lines beside the page's console errors. A frame whose command buffer
+holds an invalid pipeline draws nothing in Firefox, so the canvas reads back empty and the shot is
+black.
 
 ## Cloud containers (no GPU, no local data)
 

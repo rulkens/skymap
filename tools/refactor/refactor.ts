@@ -26,18 +26,13 @@ import { syncOverlay } from '../utils/refactor/engine/syncOverlay';
 import { foldPlan } from '../utils/refactor/foldPlan';
 import { normaliseAddress } from '../utils/refactor/normaliseAddress';
 import { parseTarget } from '../utils/refactor/parseTarget';
-import { planDelete } from '../utils/refactor/planDelete';
-import { planRename } from '../utils/refactor/planRename';
-import { planParamsToObject } from '../utils/refactor/planParamsToObject';
-import { planRemoveProp } from '../utils/refactor/planRemoveProp';
-import { planRenameProp } from '../utils/refactor/planRenameProp';
 import { overlaidTexts } from '../utils/refactor/overlaidTexts';
 import { readManifest } from '../utils/refactor/readManifest';
-import { renameMergeRefusal } from '../utils/refactor/renameMergeRefusal';
 import { renderRefReport } from '../utils/refactor/renderRefReport';
 import { renderTypeErrors } from '../utils/refactor/renderTypeErrors';
-import { resolveSymbol } from '../utils/refactor/resolveSymbol';
 import { writePlan } from '../utils/refactor/writePlan';
+import { SUBCOMMANDS } from './subcommands';
+import { validateOp } from '../utils/refactor/validateOp';
 import type { DiskView } from '../@types/refactor/DiskView';
 import type { Finding } from '../@types/refactor/Finding';
 import type { LegacyInput } from './@types/LegacyInput';
@@ -49,7 +44,6 @@ import type { PlanResult } from '../@types/refactor/PlanResult';
 import type { PropAddress } from '../@types/refactor/PropAddress';
 import type { RefReport } from '../@types/refactor/RefReport';
 import type { SymbolAddress } from '../@types/refactor/SymbolAddress';
-import type { Target } from '../@types/refactor/Target';
 import type { RunBase } from './@types/RunBase';
 import type { Subcommand } from './@types/Subcommand';
 
@@ -60,134 +54,11 @@ const FLAG_SCHEMA = {
   '--no-check': 'bool',
 } as const;
 
-// A `legacy` row mutates the ts-morph project after the driver printed its preview; a
-// `plan` row only describes what to change. `arity` is how many positionals the row needs.
-const SUBCOMMANDS: readonly Subcommand[] = [
-  {
-    accepts: 'symbol',
-    kind: 'plan',
-    name: 'rename',
-    arity: 2,
-    checks: false,
-    usage: 'refactor rename  <file>#<symbol> <newName>   [--no-file-rename]',
-    plan: ({ engine, address, found, read, exists, positionals, flags }) =>
-      planRename({
-        address,
-        found,
-        newName: positionals[1] ?? '',
-        renameFile: !flags['--no-file-rename'],
-        root: engine.root,
-        read,
-        exists,
-      }),
-  },
-  {
-    accepts: 'symbol',
-    kind: 'legacy',
-    name: 'extract',
-    arity: 2,
-    checks: false,
-    usage: 'refactor extract <file>#<symbol> <dest.ts>',
-    run: async ({ project, address, positionals }) => {
-      const { planExtract } = await import('../utils/refactor/planExtract');
-      planExtract(project, resolveSymbol(project, address), positionals[1] ?? '');
-    },
-  },
-  {
-    accepts: 'symbol',
-    kind: 'legacy',
-    name: 'inline',
-    arity: 1,
-    checks: false,
-    usage: 'refactor inline  <file>#<symbol>',
-    run: async ({ project, address, report }) => {
-      const { planInline } = await import('../utils/refactor/planInline');
-      planInline(project, resolveSymbol(project, address), report);
-    },
-  },
-  {
-    accepts: 'symbol',
-    kind: 'plan',
-    name: 'delete',
-    arity: 1,
-    checks: false,
-    usage: 'refactor delete  <file>#<symbol>',
-    plan: ({ engine, address, found, read, exists }) =>
-      planDelete({ found, root: engine.root, read, exists }),
-  },
-  {
-    accepts: 'symbol',
-    kind: 'report',
-    name: 'refs',
-    arity: 1,
-    checks: false,
-    usage: 'refactor refs    <file>#<symbol>',
-    report: ({ found, flags }) => renderRefReport(found.report, flags['--json']),
-  },
-  {
-    accepts: 'prop',
-    kind: 'report',
-    name: 'prop-refs',
-    arity: 1,
-    checks: false,
-    usage: 'refactor prop-refs <file>#<Type>.<prop>',
-    report: ({ found, address, flags }) =>
-      renderRefReport(found.report, flags['--json'], {
-        prop: address.prop,
-        findings: found.unreported,
-      }),
-  },
-  {
-    accepts: 'prop',
-    kind: 'plan',
-    name: 'rename-prop',
-    arity: 2,
-    checks: true,
-    usage: 'refactor rename-prop <file>#<Type>.<prop> <newName>',
-    plan: ({ address, found, read, positionals }) =>
-      planRenameProp({ address, found, newName: positionals[1] ?? '', read }),
-    after: ({ engine, read, address, found, positionals }, plan) =>
-      renameMergeRefusal({
-        engine,
-        read,
-        address,
-        newName: positionals[1] ?? '',
-        before: found,
-        plan,
-      }),
-  },
-  {
-    accepts: 'prop',
-    kind: 'plan',
-    name: 'remove-prop',
-    arity: 1,
-    checks: true,
-    usage: 'refactor remove-prop <file>#<Type>.<prop>',
-    plan: ({ address, found, read }) => planRemoveProp({ address, found, read }),
-  },
-  {
-    accepts: 'symbol',
-    kind: 'plan',
-    name: 'params-to-object',
-    arity: 1,
-    checks: true,
-    usage: 'refactor params-to-object <file>#<function>',
-    plan: ({ address, found, read }) => planParamsToObject({ address, found, read }),
-  },
-];
-
 const USAGE = `Usage: refactor <subcommand> <args...> [--dry] [--json]
 
 ${SUBCOMMANDS.map((row) => `  ${row.usage}`).join('\n')}
 
 Batch form (any subcommand): refactor <subcommand> --manifest <ops.json>`;
-
-// Before any engine query: a property address given to a symbol row, or the other way.
-function wrongKind(row: Subcommand, target: string, given: Target['kind']): string {
-  const use = SUBCOMMANDS.filter((other) => other.accepts === given).map((other) => other.name);
-  const noun = given === 'prop' ? 'property' : 'symbol';
-  return `refactor ${row.name}: '${target}' is a ${noun} address; use ${use.join(', ')}.`;
-}
 
 function refuse(message: string): false {
   process.stderr.write(`${message}\n`);
@@ -198,11 +69,7 @@ function refuse(message: string): false {
 // Argument errors throw before anything runs, so a batch aborts before it writes. One
 // engine query serves the preview and the row.
 async function runOp(row: Subcommand, base: RunBase, context: OpContext): Promise<boolean> {
-  const [target] = base.positionals;
-  if (target === undefined || base.positionals.length < row.arity) {
-    throw new Error(`refactor ${row.name}: missing arguments.\n  ${row.usage}`);
-  }
-  const parsed = parseTarget(target);
+  const parsed = parseTarget(base.positionals[0] ?? '');
   if (row.accepts === 'prop' && parsed.kind === 'prop') {
     const { file, typeName, prop } = parsed;
     return runPropOp(row, { file, typeName, prop }, base, context);
@@ -210,7 +77,7 @@ async function runOp(row: Subcommand, base: RunBase, context: OpContext): Promis
   if (row.accepts === 'symbol' && parsed.kind === 'symbol') {
     return runSymbolOp(row, { file: parsed.file, symbol: parsed.symbol }, base, context);
   }
-  throw new Error(wrongKind(row, target, parsed.kind));
+  throw new Error('unreachable: validateOp checks the address kind before the engine opens');
 }
 
 // A legacy row's preview shows the references as they stand BEFORE it mutates, and in a
@@ -353,6 +220,20 @@ async function main(): Promise<void> {
 
   const flags = parseFlags(argv, FLAG_SCHEMA);
   const root = realpathSync.native(process.cwd());
+  const manifest = readManifest(argv);
+  const ops =
+    manifest === null
+      ? [argv.slice(1).filter((arg) => !arg.startsWith('--'))]
+      : manifest.map(entryToPositionals);
+  // Before the engine opens (~10 s): a typo in the arguments fails at once.
+  for (const positionals of ops) {
+    const bad = validateOp(SUBCOMMANDS, { row, positionals, root, batch: manifest !== null });
+    if (bad?.kind === 'usage') throw new Error(bad.message);
+    if (bad) {
+      refuse(bad.message);
+      return;
+    }
+  }
   const engine = openEngine({ root, projects: ENGINE_PROJECTS });
   try {
     // ts-morph costs ~0.6 s to import and more to load the repo, so only a legacy row
@@ -380,7 +261,6 @@ async function main(): Promise<void> {
     const verifies = row.kind === 'plan' && row.accepts === 'prop' && row.after !== undefined;
     let last = false;
     let unsynced: OverlayChanges | undefined;
-    const manifest = readManifest(argv);
     const context: OpContext = {
       project,
       findings,
@@ -396,10 +276,6 @@ async function main(): Promise<void> {
         unsynced = undefined;
       },
     };
-    const ops =
-      manifest === null
-        ? [argv.slice(1).filter((arg) => !arg.startsWith('--'))]
-        : manifest.map(entryToPositionals);
     for (const [index, positionals] of ops.entries()) {
       last = index === ops.length - 1;
       if (unsynced) syncOverlay(engine, unsynced);

@@ -7,6 +7,7 @@
  */
 
 import { memo, useCallback } from 'react';
+import { APP_COMPOSITION } from '../../compositions/app';
 import InfoCard from '../InfoCard/InfoCard';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectHoveredFocusable, selectSelectedFocusable } from '../../state/selection/selectors';
@@ -24,7 +25,15 @@ function InfoCardContainer(): React.ReactElement {
   );
   const onClose = useCallback(() => dispatch(clearSelection()), [dispatch]);
 
-  return <InfoCard hovered={hovered} selected={selected} onFocus={onFocus} onClose={onClose} />;
+  return (
+    <InfoCard
+      layers={APP_COMPOSITION.layers}
+      hovered={hovered}
+      selected={selected}
+      onFocus={onFocus}
+      onClose={onClose}
+    />
+  );
 }
 
 export default memo(InfoCardContainer);

@@ -18,14 +18,17 @@ import { utilsFunctionSweepFiles } from '../helpers/conventions/utilsFunctionSwe
 describe('src/utils: exported function name matches its filename', () => {
   expect(utilsFunctionSweepFiles.length).toBeGreaterThan(0);
 
-  it.each(utilsFunctionSweepFiles)('%s', (file) => {
-    const functionEntry = [...exportedDeclarations(file).entries()].find(([, decls]) =>
-      decls.some(isFunctionShaped),
-    );
-    // Constants-only modules (a lone `export const N = …`) have no function
-    // to name; filename===export governs only the file that HAS one function.
-    if (functionEntry === undefined) return;
-    const [exportedName] = functionEntry;
-    expect(exportedName).toBe(basename(file, '.ts'));
+  it('every file with an exported function names it for the file', () => {
+    const offenders = utilsFunctionSweepFiles.flatMap((file) => {
+      const functionEntry = [...exportedDeclarations(file).entries()].find(([, decls]) =>
+        decls.some(isFunctionShaped),
+      );
+      // Constants-only modules (a lone `export const N = …`) have no function
+      // to name; filename===export governs only the file that HAS one function.
+      if (functionEntry === undefined) return [];
+      const [exportedName] = functionEntry;
+      return exportedName === basename(file, '.ts') ? [] : [`${file} exports ${exportedName}`];
+    });
+    expect(offenders).toEqual([]);
   });
 });

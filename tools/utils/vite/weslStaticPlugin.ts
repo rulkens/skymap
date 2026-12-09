@@ -14,6 +14,7 @@ import { parse } from 'smol-toml';
 import { glob } from 'tinyglobby';
 import { link } from 'wesl';
 import type { Plugin } from 'vite';
+import type {} from 'vitest/config'; // augments Plugin with configureVitest
 import type { WeslProject } from '../../@types/vite/WeslProject';
 
 const STATIC_ID = /^(?<file>[^?]+\.wesl)\?static$/;
@@ -54,6 +55,11 @@ export function weslStaticPlugin(options: { weslToml?: string } = {}): Plugin {
     },
     watchChange(id) {
       if (id.endsWith('.wesl') || path.resolve(id) === tomlFile) project = null;
+    },
+    // Vitest's fs module cache keys a module on its own source, but a linked
+    // shader's output depends on every lib .wesl it imports; `false` opts it out.
+    configureVitest({ experimental_defineCacheKeyGenerator }) {
+      experimental_defineCacheKeyGenerator(({ id }) => (STATIC_ID.test(id) ? false : undefined));
     },
     // Dev: any shader can import the one that changed, so every linked
     // module is stale; returning them makes Vite reload their importers.

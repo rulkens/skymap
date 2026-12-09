@@ -19,8 +19,8 @@ on:
       - 'docs/superpowers/specs/**'
 
 jobs:
-  ci:
-    name: typecheck · test · format
+  typecheck-lint:
+    name: typecheck · lint
     runs-on: ubuntu-latest
 
     steps:
@@ -31,10 +31,30 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version-file: '.nvmrc'
-          cache: 'npm'
+
+      # node_modules is keyed on the lockfile; a partial restore is worse than none, so no restore-keys.
+      # Jobs that miss together race to save: the loser logs a warning, which is fine.
+      - name: Restore dependencies
+        id: deps
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: deps-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
 
       - name: Install dependencies
-        run: npm ci
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: Save dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: deps-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
 
       # typescript-native (TS 7) also declares a `tsc` bin; npm's link order is not a
       # documented guarantee, so fail loudly if the gate ever lands on it.
@@ -50,9 +70,42 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # vitest run, single pass.  All 594 tests pass at time of writing.
-      - name: Tests
-        run: npm test
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+
+      # node_modules is keyed on the lockfile; a partial restore is worse than none, so no restore-keys.
+      # Jobs that miss together race to save: the loser logs a warning, which is fine.
+      - name: Restore dependencies
+        id: deps
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: deps-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
+
+      - name: Install dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: Save dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: deps-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
 
       # The desktop app is its own workspace with its own tsconfig and vitest config.
       - name: Desktop typecheck and tests
@@ -76,10 +129,70 @@ jobs:
       - name: Check repeated fact rows
         run: npm run site:repeats
 
+      # Builds the site in preview and live mode; kept out of `npm test` (~20 s).
+      - name: Check site modes
+        run: npm run site:modes
+
       # `npm run format:check` is intentionally not run in CI yet — there
       # are pre-existing files in the repo that don't match Prettier's
       # current ruleset, so wiring it up here would fail on every PR.
       # Re-enable once a one-time `npm run format` pass has been merged.
+
+  # The suite in six parallel shards. Each restores vitest's module cache from
+  # an earlier run of the same shard; the key is unique per run because a cache
+  # key cannot be saved twice, and restore-keys pick the newest earlier entry.
+  test:
+    name: test (${{ matrix.shard }}/6)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+
+      # node_modules is keyed on the lockfile; a partial restore is worse than none, so no restore-keys.
+      # Jobs that miss together race to save: the loser logs a warning, which is fine.
+      - name: Restore dependencies
+        id: deps
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: deps-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
+
+      - name: Install dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: Save dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+          key: deps-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
+
+      - name: Restore vitest module cache
+        uses: actions/cache@v6
+        with:
+          path: .vitest-cache
+          key: vitest-cache-${{ runner.os }}-${{ matrix.shard }}-${{ github.sha }}
+          restore-keys: |
+            vitest-cache-${{ runner.os }}-${{ matrix.shard }}-
+            vitest-cache-${{ runner.os }}-
+
+      - name: Tests
+        run: npm test -- --shard=${{ matrix.shard }}/6
 
   # The Rust cloud bake's unit tests; its C deps (libwebp-sys, mozjpeg) build with the runner's cc.
   cloud-bake-rs:

@@ -1,15 +1,10 @@
 /**
  * Viewport — owns the <canvas>, boots the galaxy engine, and reports the
- * live handle to its parent.
- *
- * On mount it creates the engine, seeds it with the tool's boot defaults,
- * and only then reports the handle via `onEngine` — a caller that reaches
- * for it earlier would find nothing drawn yet. `createGalaxyEngine` is
- * async and can still be in flight when this component unmounts; the
- * `disposed` flag guards that race by disposing the just-resolved handle
- * rather than handing it to a parent that already stopped listening.
- *
- * Camera input is engine-internal, so this component adds none of its own.
+ * live handle to its parent via `onEngine` only once the boot defaults are
+ * seeded: a caller that reached for it earlier would find nothing drawn.
+ * `createGalaxyEngine` is async and can still be in flight at unmount; the
+ * `disposed` flag guards that race by disposing the just-resolved handle.
+ * Camera input is engine-internal.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { GalaxyEngineHandle } from '../../../@types/engine/GalaxyEngineHandle';
@@ -21,6 +16,7 @@ import { createGalaxyEngine } from '../../engine/createGalaxyEngine';
 import { DEFAULT_GALAXY_PARAMS } from '../../data/defaultGalaxyParams';
 import { DEFAULT_RENDER_SETTINGS } from '../../data/defaultRenderSettings';
 import { DEFAULT_LOD_SETTINGS } from '../../data/defaultLodSettings';
+import { parseViewParam } from '../../engine/camera/utils/parseViewParam';
 import { hasUrlGate } from '../../../../../packages/shared/src/utils/url/hasUrlGate';
 import styles from './Viewport.module.css';
 
@@ -80,6 +76,11 @@ function Viewport({
         if (disposed) {
           engine.dispose();
           return;
+        }
+        const view = parseViewParam(window.location.search);
+        if (view) {
+          engine.setView(view, true);
+          engine.setAutoRotate(false);
         }
         handle = engine;
         setStatus('live');

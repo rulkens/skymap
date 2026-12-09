@@ -19,7 +19,7 @@ import { deriveFieldFrameLanes } from '../utils/deriveFieldFrameLanes';
 import { ismMapGridRadius } from '../../ismMap/utils/ismMapGridRadius';
 import { planFieldFrame } from '../utils/planFieldFrame';
 
-const EMPTY_PLAN: FieldFramePlan = { encodes: [], composites: [] };
+const EMPTY_PLAN: FieldFramePlan = { encodes: [], composites: [], youngDiscFade: 0 };
 
 export function createGalaxyFieldHost(
   device: GPUDevice,
@@ -81,9 +81,21 @@ export function createGalaxyFieldHost(
       renderer.stepIsmMap();
     },
 
-    plan: () => (tuning ? planFieldFrame(renderer.hiiSegments, deps.targetIds) : EMPTY_PLAN),
+    plan(eye): FieldFramePlan {
+      if (!tuning) return EMPTY_PLAN;
+      return planFieldFrame(
+        renderer.hiiSegments,
+        deps.targetIds,
+        eye,
+        tuning.geometry.outerRadius,
+        {
+          gone: tuning.render.youngDiscFadeGone,
+          full: tuning.render.youngDiscFadeFull,
+        },
+      );
+    },
 
-    encode(encoder, plan, camera, exposure, targets, timestampWrites): void {
+    encode(encoder, plan, camera, exposure, fade, targets, timestampWrites): void {
       if (!tuning) return;
       const { render } = tuning;
       renderer.encode(encoder, plan, targets, {
@@ -91,7 +103,9 @@ export function createGalaxyFieldHost(
         view: deriveFieldFrameLanes({
           camera,
           exposure,
+          fade,
           dustReachR: renderer.dustHeaderLanes.reachR,
+          youngDiscFade: plan.youngDiscFade,
           render,
         }),
         render,

@@ -23,6 +23,7 @@ import { layoutWgslStruct } from '../../../../tools/utils/wgsl/layoutWgslStruct'
 import { parseWgslStructFields } from '../../../../tools/utils/wgsl/parseWgslStructFields';
 import { readShaderSource } from '../../../../tools/utils/wgsl/readShaderSource';
 import { wgslPrimitiveLayout } from '../../../../tools/utils/wgsl/wgslPrimitiveLayout';
+import { weslF32Constant } from '../../../helpers/wesl/weslF32Constant';
 
 const IO = 'src/services/gpu/shaders/labels/io.wesl';
 
@@ -37,13 +38,6 @@ function layoutOf(struct: string) {
 function wgslU32(name: string): number {
   const match = new RegExp(`const\\s+${name}\\s*:\\s*u32\\s*=\\s*(0x[0-9a-f]+|\\d+)u;`).exec(
     readShaderSource(IO),
-  );
-  return Number(match![1]);
-}
-
-function wgslF32(file: string, name: string): number {
-  const match = new RegExp(`const\\s+${name}\\s*:\\s*f32\\s*=\\s*([0-9.e+-]+);`).exec(
-    readShaderSource(`src/services/gpu/shaders/labels/${file}`),
   );
   return Number(match![1]);
 }
@@ -86,6 +80,7 @@ describe('labels/io.wesl LabelRecord parity', () => {
 
   it('shader constants match their TS homes', () => {
     const mpcToKm = SCALE_UNITS.MPC_TO_M * SCALE_UNITS.M_TO_KM;
-    expect(wgslF32('vertexOcclude.wesl', 'MPC_TO_KM') / mpcToKm).toBeCloseTo(1, 12);
+    const occlude = readShaderSource('src/services/gpu/shaders/labels/vertexOcclude.wesl');
+    expect(weslF32Constant(occlude, 'MPC_TO_KM') / mpcToKm).toBeCloseTo(1, 12);
   });
 });

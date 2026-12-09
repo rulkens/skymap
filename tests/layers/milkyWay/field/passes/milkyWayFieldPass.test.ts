@@ -21,7 +21,11 @@ describe('milkyWayFieldPass', () => {
     } as unknown as MilkyWayRuntime;
     const value: FieldPlannerValue = {
       host: {} as never,
-      plan: { encodes: ['dustMap', 'field', 'shells'], composites: ['field', 'shells'] },
+      plan: {
+        encodes: ['dustMap', 'field', 'shells'],
+        composites: ['field', 'shells'],
+        youngDiscFade: 1,
+      },
     };
     const rowViews = new Map<string, GPUTextureView>();
     const rowView = (id: string): GPUTextureView => {
@@ -32,7 +36,11 @@ describe('milkyWayFieldPass', () => {
       id: 'main',
       snapshot: {
         plans: { get: () => value },
-        renderTargets: { viewOf: rowView, sizeOf: () => ({ width: 1, height: 1 }) },
+        renderTargets: {
+          viewOf: rowView,
+          layerViewOf: (id: string, layer: number) => rowView(`${id}:${layer}`),
+          sizeOf: () => ({ width: 1, height: 1 }),
+        },
       },
     } as unknown as FrameView;
     const view = {} as SlabView;

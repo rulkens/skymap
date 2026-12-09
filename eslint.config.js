@@ -52,7 +52,15 @@ const plugins = {
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'coverage', 'public', 'node_modules', 'tools/stars-rs/target', '**/*.wesl'],
+    ignores: [
+      'dist',
+      'coverage',
+      'public',
+      'node_modules',
+      '.vitest-cache',
+      'tools/stars-rs/target',
+      '**/*.wesl',
+    ],
   },
 
   // Product code and the shared package → root tsconfig.json (discovered via projectService).

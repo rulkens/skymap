@@ -3,7 +3,8 @@
  * things at once: the robots meta, the base path, the canonical and structured
  * data origin, the sitemap and robots.txt, and the asset directory. A half-flip
  * leaks noindex into a live site or indexes a preview, so this builds Home in
- * each mode into a scratch directory and reads what came out.
+ * each mode into a scratch directory and reads what came out. Runs under
+ * `npm run site:modes`, not `npm test`: two astro builds take ~20 s.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
