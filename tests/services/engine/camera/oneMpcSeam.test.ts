@@ -142,25 +142,36 @@ describe('the body-slab path never re-derives the Mpc<->metre conversion', () =>
     }
   });
 
-  it.each(TS_FILES.filter((f) => !SCALE_UNITS_ALLOW_LIST.has(f)))(
-    '%s does not reference SCALE_UNITS.MPC_TO_M or .M_TO_MPC',
-    (file) => {
-      expect(scaleUnitsMembersUsed(file)).toEqual([]);
+  it(
+    'no file outside the allow-list references SCALE_UNITS.MPC_TO_M or .M_TO_MPC',
+    { timeout: 30_000 },
+    () => {
+      const offenders = TS_FILES.filter((f) => !SCALE_UNITS_ALLOW_LIST.has(f)).flatMap((file) =>
+        scaleUnitsMembersUsed(file).map((member) => `${file}: SCALE_UNITS.${member}`),
+      );
+      expect(offenders).toEqual([]);
     },
   );
 
-  it.each([...SCALE_UNITS_ALLOW_LIST.entries()])(
-    '%s: every SCALE_UNITS Mpc<->metre use is the allow-listed bridge (%s)',
-    (file, _justification) => {
-      // The allow-list still asserts something: a file wrongly listed here (no actual use) fails this.
-      expect(scaleUnitsMembersUsed(file).length).toBeGreaterThan(0);
+  it(
+    'every allow-listed file still uses a SCALE_UNITS Mpc<->metre member',
+    { timeout: 30_000 },
+    () => {
+      // A file wrongly listed here (no actual use) is stale.
+      const stale = [...SCALE_UNITS_ALLOW_LIST.keys()].filter(
+        (file) => scaleUnitsMembersUsed(file).length === 0,
+      );
+      expect(stale).toEqual([]);
     },
   );
 
-  it.each(WESL_FILES)('%s contains no Mpc<->metre conversion constant', (file) => {
-    const source = readFileSync(file, 'utf8');
-    for (const member of FORBIDDEN_MEMBERS) {
-      expect(source).not.toContain(member);
-    }
+  it('no .wesl file contains an Mpc<->metre conversion constant', { timeout: 30_000 }, () => {
+    const offenders = WESL_FILES.flatMap((file) => {
+      const source = readFileSync(file, 'utf8');
+      return FORBIDDEN_MEMBERS.filter((member) => source.includes(member)).map(
+        (member) => `${file}: ${member}`,
+      );
+    });
+    expect(offenders).toEqual([]);
   });
 });

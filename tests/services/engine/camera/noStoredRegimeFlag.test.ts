@@ -12,14 +12,17 @@
 
 import { describe, it, expect } from 'vitest';
 import {
+  Node,
   Project,
   SyntaxKind,
+  type Expression,
   type PropertyDeclaration,
   type PropertySignature,
   type SourceFile,
   type VariableDeclaration,
 } from 'ts-morph';
 import { readFileSync } from 'node:fs';
+import { parseOnlyProject } from '../../../helpers/conventions/parseOnlyProject';
 import { walkFiles } from '../../../helpers/conventions/walkFiles';
 
 const NAME_PATTERN = /surface|regime|engaged/i;
@@ -57,40 +60,73 @@ function namedDeclarations(sourceFile: SourceFile): readonly NamedDeclaration[] 
   ];
 }
 
-// A resolving project, not the shared parse-only one: an annotation-less
-// declaration (`const engaged = a > b`) needs the CHECKER to be recognised as
-// boolean. The text pre-filter below keeps the file set — and so the program —
-// tiny, which is where the resolve cost actually lives.
-const project = new Project({ useInMemoryFileSystem: false });
+// Parse-only, as in the sibling sweeps: a type checker over the whole sweep made this test 8 s.
+// An annotation-less name hit whose initializer could be boolean (`const engaged = a > b`,
+// `const engaged = isEngaged(x)`) needs the checker, so only those declarations are resolved,
+// on one lazily-built project.
+const NEVER_BOOLEAN_INITIALIZERS: ReadonlySet<SyntaxKind> = new Set([
+  SyntaxKind.NumericLiteral,
+  SyntaxKind.StringLiteral,
+  SyntaxKind.NoSubstitutionTemplateLiteral,
+  SyntaxKind.TemplateExpression,
+  SyntaxKind.ObjectLiteralExpression,
+  SyntaxKind.ArrayLiteralExpression,
+  SyntaxKind.ArrowFunction,
+  SyntaxKind.FunctionExpression,
+  SyntaxKind.ClassExpression,
+  SyntaxKind.NewExpression,
+]);
 
-function regimeBooleanNames(file: string): string[] {
+// `false as const` is still the literal `false`, so look through the assertion at what it wraps.
+function unwrapped(expr: Expression): Expression {
+  return Node.isAsExpression(expr) || Node.isSatisfiesExpression(expr)
+    ? unwrapped(expr.getExpression())
+    : expr;
+}
+
+function mightBeUnannotatedBoolean(decl: NamedDeclaration): boolean {
+  if (decl.getTypeNode() !== undefined) return false;
+  const init = decl.getInitializer();
+  // `for (const engaged of xs)` is the one declaration typed by something other than an initializer.
+  if (init === undefined) return Node.isForOfStatement(decl.getParent()?.getParent());
+  if (Node.isVariableDeclaration(decl) && !Node.isIdentifier(decl.getNameNode())) return false;
+  return !NEVER_BOOLEAN_INITIALIZERS.has(unwrapped(init).getKind());
+}
+
+let resolvingProject: Project | undefined;
+function resolvedTypeText(file: string, decl: NamedDeclaration): string {
+  resolvingProject ??= new Project({ useInMemoryFileSystem: false });
+  const sourceFile = resolvingProject.addSourceFileAtPath(file);
+  const twin = namedDeclarations(sourceFile).find((d) => d.getStart() === decl.getStart());
+  return twin!.getType().getText();
+}
+
+function regimeBooleanOffenders(file: string): string[] {
   // A declaration NAME the pattern matches is text in the file, so a file whose
   // text misses it cannot hit, and parsing it is the sweep's whole cost.
   if (!NAME_PATTERN.test(readFileSync(file, 'utf8'))) return [];
 
-  return namedDeclarations(project.addSourceFileAtPath(file))
+  return namedDeclarations(parseOnlyProject.addSourceFileAtPath(file))
     .filter((decl) => NAME_PATTERN.test(decl.getName()))
     .filter((decl) => {
       const typeNode = decl.getTypeNode();
-      return BOOLEAN_TYPE_TEXTS.has(
-        typeNode !== undefined ? typeNode.getText() : decl.getType().getText(),
+      if (typeNode !== undefined) return BOOLEAN_TYPE_TEXTS.has(typeNode.getText());
+      return (
+        mightBeUnannotatedBoolean(decl) && BOOLEAN_TYPE_TEXTS.has(resolvedTypeText(file, decl))
       );
     })
-    .map((decl) => decl.getName());
+    .map((decl) => `${file}:${decl.getStartLineNumber()} ${decl.getName()}`);
 }
 
 describe('no stored regime flag: camera.base.frame is the only discriminant', () => {
   it('the sweep found real files across every swept directory', () => {
-    // Loud-failure guard: a typo'd dir name returns [] silently and every
-    // it.each below vacuously passes — see oneMpcSeam.test.ts for the same
-    // shape of check.
+    // Loud-failure guard: a typo'd dir name returns [] silently and the sweep below
+    // vacuously passes — see oneMpcSeam.test.ts for the same shape of check.
     expect(FILES.length).toBeGreaterThan(20);
   });
 
-  it.each(FILES.filter((f) => !ALLOW_LIST.has(f)))(
-    '%s declares no surface/regime/engaged boolean',
-    (file) => {
-      expect(regimeBooleanNames(file)).toEqual([]);
-    },
-  );
+  it('no file declares a surface/regime/engaged boolean', { timeout: 30_000 }, () => {
+    const offenders = FILES.filter((f) => !ALLOW_LIST.has(f)).flatMap(regimeBooleanOffenders);
+    expect(offenders).toEqual([]);
+  });
 });
