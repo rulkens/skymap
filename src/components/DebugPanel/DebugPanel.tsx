@@ -10,7 +10,7 @@ import type { AssetSlot } from '../../../packages/shared/src/@types/loading/Asse
 import type { GpuTimingService } from '../../@types/gpu/timing/GpuTimingService';
 import type { FrameStats } from '../../@types/engine/FrameStats';
 import type { EngineHandle } from '../../@types/engine/EngineHandle';
-import { APP_COMPOSITION } from '../../compositions/app';
+import type { Layer } from '../../@types/engine/layer/Layer';
 import { layerUiContents } from '../../utils/layer/layerUiContents';
 import AssetLoadingSection from './AssetLoadingSection';
 import { FrameStatsRow } from './FrameStatsRow';
@@ -28,6 +28,8 @@ import ClipPathInspectorSectionContainer from '../containers/ClipPathInspectorSe
 import styles from './DebugPanel.module.css';
 
 export type DebugPanelProps = {
+  /** The composed Layers whose `debug` sections render after the render toggles. */
+  layers: readonly Layer<string, unknown>[];
   slots: ReadonlyMap<string, AssetSlot<unknown, unknown>>;
   timingService: GpuTimingService;
   /** Always-on CPU-side fps + JS-body-ms getter, polled by `FrameStatsRow` (no GPU query). */
@@ -41,6 +43,7 @@ export type DebugPanelProps = {
 };
 
 function DebugPanel({
+  layers,
   slots,
   timingService,
   frameStats,
@@ -57,7 +60,7 @@ function DebugPanel({
       <MemorySectionContainer engineHandleRef={engineHandleRef} />
       <CameraStateSectionContainer engineHandleRef={engineHandleRef} />
       <RenderTogglesSectionContainer passNames={passNames} />
-      {layerUiContents(APP_COMPOSITION.layers, 'debug').map((Section, index) => (
+      {layerUiContents(layers, 'debug').map((Section, index) => (
         <Section key={index} />
       ))}
       <DebugOverlaysSectionContainer />

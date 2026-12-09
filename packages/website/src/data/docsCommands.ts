@@ -273,6 +273,11 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         manual: 'tools/perf/cpuPerf.ts',
       },
       {
+        scripts: ['galaxy-renderer:perf'],
+        does: 'Opens the running galaxy renderer at fixed views in a headless browser and reports the milliseconds its Milky Way model takes over a frame, and how much of that each part of the model costs.',
+        manual: 'tools/galaxy-renderer/README.md',
+      },
+      {
         scripts: ['loadtime'],
         does: 'Builds the app and loads it in a headless browser at phone size on a slow connection, and reports the seconds until each step of the loading is done.',
         manual: 'tools/loadtime/README.md',

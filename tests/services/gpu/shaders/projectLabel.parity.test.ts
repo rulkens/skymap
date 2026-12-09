@@ -16,6 +16,7 @@ import { layoutWgslStruct } from '../../../../tools/utils/wgsl/layoutWgslStruct'
 import { parseWgslStructFields } from '../../../../tools/utils/wgsl/parseWgslStructFields';
 import { readShaderSource } from '../../../../tools/utils/wgsl/readShaderSource';
 import { wgslPrimitiveLayout } from '../../../../tools/utils/wgsl/wgslPrimitiveLayout';
+import { weslF32Constant } from '../../../helpers/wesl/weslF32Constant';
 
 const source = readShaderSource('src/services/gpu/shaders/lib/projectLabel.wesl');
 
@@ -103,9 +104,7 @@ describe('lib/projectLabel.wesl parity', () => {
         .sort();
     expect(names('OutputProjection')).toEqual(Object.keys(projection).sort());
     expect(names('ProjectedLabel')).toEqual(Object.keys(projected).sort());
-    const eps = /const\s+PARALLEL_TANGENT_EPS\s*:\s*f32\s*=\s*([0-9.e-]+)\s*;/.exec(source);
-    expect(Number(eps![1])).toBe(PARALLEL_TANGENT_EPS);
-    const margin = /const\s+LIFT_ZENITH_MARGIN_RAD\s*:\s*f32\s*=\s*([0-9.e-]+)\s*;/.exec(source);
-    expect(Number(margin![1])).toBe(LIFT_ZENITH_MARGIN_RAD);
+    expect(weslF32Constant(source, 'PARALLEL_TANGENT_EPS')).toBe(PARALLEL_TANGENT_EPS);
+    expect(weslF32Constant(source, 'LIFT_ZENITH_MARGIN_RAD')).toBe(LIFT_ZENITH_MARGIN_RAD);
   });
 });

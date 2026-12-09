@@ -1,0 +1,34 @@
+import { normaliseAddress } from './normaliseAddress';
+import { parseTarget } from './parseTarget';
+import type { OpProblem } from '../../refactor/@types/OpProblem';
+import type { OpRow } from '../../refactor/@types/OpRow';
+
+/**
+ * What is wrong with one op's arguments, or null. `usage` errors print with the usage
+ * text, a `refusal` prints alone. Runs before the engine opens, so a typo fails at once;
+ * the file check is skipped in a batch, where an earlier entry may have created the file.
+ */
+export function validateOp(
+  rows: readonly OpRow[],
+  op: { row: OpRow; positionals: readonly string[]; root: string; batch: boolean },
+): OpProblem | null {
+  const { row, positionals, root, batch } = op;
+  const [target] = positionals;
+  if (target === undefined || positionals.length < row.arity) {
+    return { kind: 'usage', message: `refactor ${row.name}: missing arguments.\n  ${row.usage}` };
+  }
+  const parsed = parseTarget(target);
+  if (parsed.kind !== row.accepts) {
+    const use = rows.filter((other) => other.accepts === parsed.kind).map((other) => other.name);
+    const noun = parsed.kind === 'prop' ? 'property' : 'symbol';
+    return {
+      kind: 'usage',
+      message: `refactor ${row.name}: '${target}' is a ${noun} address; use ${use.join(', ')}.`,
+    };
+  }
+  if (!batch) {
+    const normal = normaliseAddress(root, parsed);
+    if (!normal.ok) return { kind: 'refusal', message: normal.refusal };
+  }
+  return null;
+}

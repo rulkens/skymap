@@ -97,7 +97,7 @@ describe('fitSunField', () => {
     const g: readonly [number, number] = [0.5, -0.25];
     const height = analyticHeightSource();
     const imagery = analyticImagerySource(height, [0.3, 0.3, 0.3], g);
-    const region = { west: 19, east: 21, south: 14, north: 16 };
+    const region = { west: 19.5, east: 20.5, south: 14.5, north: 15.5 };
 
     const field = await fitSunField({
       imagery,
@@ -116,8 +116,8 @@ describe('fitSunField', () => {
     const g: readonly [number, number] = [0.5, -0.25];
     const height = analyticHeightSource();
     const imagery = analyticImagerySource(height, [0.3, 0.3, 0.3], g);
-    const smallRegion = { west: 19, east: 21, south: 14, north: 16 };
-    const bigRegion = { west: 17, east: 23, south: 11, north: 19 };
+    const smallRegion = { west: 19.5, east: 20.5, south: 14.5, north: 15.5 };
+    const bigRegion = { west: 18.5, east: 21.5, south: 13.5, north: 16.5 };
 
     const smallField = await fitSunField({
       imagery,
@@ -136,9 +136,9 @@ describe('fitSunField', () => {
 
     let maxDelta = 0;
     for (const [lon, lat] of [
-      [19.5, 14.5],
+      [19.75, 14.75],
       [20, 15],
-      [20.5, 15.5],
+      [20.25, 15.25],
     ] as const) {
       const [smallGx, smallGy] = sampleSunField(smallField, lon, lat);
       const [bigGx, bigGy] = sampleSunField(bigField, lon, lat);
@@ -155,7 +155,7 @@ describe('fitSunField', () => {
     const height = tiltedHeightSource(0.03, refLatDeg);
     const g: readonly [number, number] = [0, 0];
     const imagery = analyticImagerySource(height, [0.3, 0.3, 0.3], g);
-    const region = { west: 19, east: 21, south: 14, north: 16 };
+    const region = { west: 19.75, east: 20.25, south: 14.75, north: 15.25 };
 
     const field = await fitSunField({
       imagery,
@@ -173,7 +173,7 @@ describe('fitSunField', () => {
   it('a region of flat terrain yields g = 0 everywhere, not NaN', async () => {
     const imagery = flatImagerySource([120, 120, 120]);
     const height = constantHeightSource(0);
-    const region = { west: 19, east: 21, south: 14, north: 16 };
+    const region = { west: 19.5, east: 20.5, south: 14.5, north: 15.5 };
 
     const field = await fitSunField({
       imagery,

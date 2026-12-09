@@ -89,6 +89,7 @@
     "flow-workbench:build": "vite build --config tools/flow-workbench/vite.config.ts",
     "galaxy-renderer": "vite --config tools/galaxy-renderer/vite.config.ts",
     "galaxy-renderer:build": "vite build --config tools/galaxy-renderer/vite.config.ts",
+    "galaxy-renderer:perf": "tsx tools/galaxy-renderer/perf/measureFieldPerf.ts",
     "galaxy-renderer:probe": "tsx tools/galaxy-renderer/probeGpuErrors.ts",
     "mcpm-workbench": "vite --config packages/mcpm-workbench/vite.config.ts",
     "mcpm-workbench:build": "vite build --config packages/mcpm-workbench/vite.config.ts",

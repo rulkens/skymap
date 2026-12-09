@@ -4,7 +4,7 @@ import type { SelectionFocus } from './SelectionFocus';
 
 /**
  * One selectable kind's static facts, declared by its Layer and read by core through
- * `selectionKindOf(type)`. Static (no runtime) because `detailCardTable` folds them at module load,
+ * `selectionKindOf(type)`. Static (no runtime) because `detailCardTable` folds them on first render,
  * before any Layer has run `create`. Method syntax keeps narrower `Ref`/`Row`/`Target` assignable.
  */
 export type SelectionKindFacts<

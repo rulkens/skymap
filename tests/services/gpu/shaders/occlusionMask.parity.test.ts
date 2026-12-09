@@ -8,13 +8,12 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
 import { OCCLUSION_MASK_NO_SURFACE_KM } from '../../../../src/data/rendering/occlusionMaskClear';
+import { weslF32Constant } from '../../../helpers/wesl/weslF32Constant';
 
 it('occlusionMask/io.wesl NO_SURFACE_KM equals the mask targets’ clear distance', () => {
   const source = readFileSync(
     join(process.cwd(), 'src/services/gpu/shaders/occlusionMask/io.wesl'),
     'utf-8',
   );
-  const declared = /const\s+NO_SURFACE_KM\s*:\s*f32\s*=\s*([0-9.e+-]+)\s*;/.exec(source);
-  expect(declared, 'NO_SURFACE_KM declaration not found').not.toBeNull();
-  expect(Number(declared![1])).toBe(OCCLUSION_MASK_NO_SURFACE_KM);
+  expect(weslF32Constant(source, 'NO_SURFACE_KM')).toBe(OCCLUSION_MASK_NO_SURFACE_KM);
 });

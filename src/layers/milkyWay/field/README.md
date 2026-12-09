@@ -24,8 +24,8 @@ the ridge vocabulary and spur records.
 
 | entry point                                                                    | output                                   | drawn by                                     |
 | ------------------------------------------------------------------------------ | ---------------------------------------- | -------------------------------------------- |
-| `buildGalaxyFieldMixture` (emission)                                           | disc, bulge, bar, arm ridges             | `milkyWay/field/splat.wesl`                  |
-| `buildHiiRegions`                                                              | Strömgren shells + OB cores              | `splat.wesl`, own target                     |
+| `buildGalaxyFieldMixture` (emission)                                           | disc, bulge, bar, arm ridges             | `milkyWay/field/fieldSplat/`                 |
+| `buildHiiRegions`                                                              | Strömgren shells + OB cores              | `milkyWay/field/hiiSplat/`, own targets      |
 | `buildGalaxyIsmMapArmForcing` + `sfEventCatalog` / `buildDustBubblePlacements` | ISM-map forcing grid, SF events, bubbles | `ismMapFluidStep.wesl`, `bubblePresent.wesl` |
 
 All three take the same `GalaxyDescription` that `shared/describeGalaxy` produced
@@ -47,9 +47,23 @@ app and the tool share: per frame `setTuning`, `ensureFresh`, `plan`, then
 `encode` with that plan. It owns the renderer, the ISM-map readbacks behind
 `youngStars.invMeanNorm`, and the per-frame lane derivation
 (`host/utils/deriveFieldFrameLanes.ts`). Until its first `setTuning` it plans
-and encodes nothing. The app draws it behind the `renderer` debug setting
+and encodes nothing. `plan` takes the eye: near the disc the app shows its own
+stars, so `host/utils/youngDiscFade.ts` fades the young tier out there and the
+plan drops its pass. The app draws it behind the `renderer` debug setting
 (the milkyWay Layer's `computes` and `passes`); the tool and the app share
 `host/`.
+
+## Per-frame passes
+
+One view's `encode`, in order: the dust column map (one quad per dust
+component, stopped at the carve edge), the dust transmit pass (the map's four
+slices turned into RGB attenuations once per pixel), then the planned emission
+splats (field, shells, young, DIG), each into its own target and sampling that
+transmittance. The app then adds the emission targets into `hdr`. Every quad
+bounds its component's cut ellipsoid exactly
+(`src/services/gpu/shaders/lib/splatSilhouette.wesl`), and an emission
+component's cut ends where its column falls under `render.cutFloor`, a floor
+the host scales by the caller's fade.
 
 ## `pipelines/` — the render pipelines
 
@@ -91,9 +105,9 @@ overflow is impossible; other populations are silently CLAMPED by
 `packFieldUniforms`.
 
 **Dust components live in the same `comps` array as emission, appended after
-it,** and are never drawn as quads — the draw's instance count is the emission
-count only. `counts.w` (`primaryCount`) is what stops an extra's emission from
-reading the primary galaxy's dust.
+it.** The dust map pass draws them as quads; an emission draw's instance count
+is the emission count only. `counts.w` (`primaryCount`) is what stops an
+extra's emission from reading the primary galaxy's dust.
 
 **Nothing here imports `shared/`.** The geometry arrives as an argument. Keep it
 that way; a `v2 → shared` import edge would tie this tier to the packed UBO

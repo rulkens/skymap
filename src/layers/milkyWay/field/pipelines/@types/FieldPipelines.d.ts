@@ -8,6 +8,7 @@ export type FieldPipelines = {
   readonly hiiErosionPipe: GPURenderPipeline;
   readonly hiiExtrasPipe: GPURenderPipeline;
   readonly dustMapPipe: GPURenderPipeline;
+  readonly dustTransmitPipe: GPURenderPipeline;
   readonly dustPresentPipe: GPURenderPipeline;
   /** Which pipeline draws a given HII tier — see its own doc below. */
   hiiTierPipeline(kind: HiiTier): GPURenderPipeline;

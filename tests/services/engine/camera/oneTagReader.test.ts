@@ -91,7 +91,7 @@ function tagComparisons(file: string): string[] {
   return [
     ...sourceFile.getDescendantsOfKind(SyntaxKind.BinaryExpression).filter(comparesTheTag),
     ...sourceFile.getDescendantsOfKind(SyntaxKind.CaseClause).filter(switchesOnTheTag),
-  ].map((node) => node.getText());
+  ].map((node) => `${file}:${node.getStartLineNumber()} ${node.getText()}`);
 }
 
 function frameBodyReads(file: string): string[] {
@@ -114,7 +114,7 @@ function frameBodyReads(file: string): string[] {
       const init = node.getFirstAncestorByKind(SyntaxKind.VariableDeclaration)?.getInitializer();
       return init !== undefined && readsTheFrame(init);
     }),
-  ].map((node) => node.getText());
+  ].map((node) => `${file}:${node.getStartLineNumber()} ${node.getText()}`);
 }
 
 describe('the arm vocabulary is the only reader of the frame tag', () => {
@@ -127,11 +127,13 @@ describe('the arm vocabulary is the only reader of the frame tag', () => {
     }
   });
 
-  it.each(FILES)('%s branches on no raw PoseFrame tag', (file) => {
-    expect(tagComparisons(file)).toEqual([]);
+  it('no file branches on a raw PoseFrame tag', { timeout: 30_000 }, () => {
+    const offenders = FILES.flatMap(tagComparisons);
+    expect(offenders).toEqual([]);
   });
 
-  it.each(FILES)('%s does not read .frame.body', (file) => {
-    expect(frameBodyReads(file)).toEqual([]);
+  it('no file reads .frame.body', { timeout: 30_000 }, () => {
+    const offenders = FILES.flatMap(frameBodyReads);
+    expect(offenders).toEqual([]);
   });
 });
