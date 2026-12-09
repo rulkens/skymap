@@ -22,6 +22,8 @@ import { colourMatchedImagerySource } from '../../../tools/textures/colourMatche
 const PRIMARY_LEVEL = 13;
 const REFERENCE_LEVEL = 7;
 const TILE_PX = 512;
+// The probe tile's output size; the canvas stays TILE_PX, so this only shrinks the raster read back.
+const OUT_PX = 128;
 
 const DARK = [40, 60, 50] as const;
 const BRIGHT = [140, 160, 170] as const;
@@ -199,10 +201,10 @@ describe('colourMatchedImagerySource', () => {
 
     // A tile in the middle of the covered patch: the whole neighbourhood the
     // kernel sees is the same flat pair, so the offset is exactly the gap.
-    const rgba = await matched.readBox(tileBox(PRIMARY_LEVEL, 4001, 1001, 1, 1), TILE_PX, TILE_PX);
+    const rgba = await matched.readBox(tileBox(PRIMARY_LEVEL, 4001, 1001, 1, 1), OUT_PX, OUT_PX);
     expect(rgba).not.toBeNull();
 
-    const centre = (TILE_PX * (TILE_PX / 2) + TILE_PX / 2) * 4;
+    const centre = (OUT_PX * (OUT_PX / 2) + OUT_PX / 2) * 4;
     for (let c = 0; c < 3; c++) {
       expect(Math.abs(rgba![centre + c]! - BRIGHT[c]!)).toBeLessThanOrEqual(2);
     }
@@ -266,9 +268,10 @@ describe('colourMatchedImagerySource', () => {
       waterMaskPath: await allLandMaskPath(),
     });
 
-    const rgba = await matched.readBox(tileBox(PRIMARY_LEVEL, 4001, 1001, 1, 1), TILE_PX, TILE_PX);
-    const transparent = (256 * TILE_PX + 100) * 4;
-    const opaque = (256 * TILE_PX + 400) * 4;
+    const rgba = await matched.readBox(tileBox(PRIMARY_LEVEL, 4001, 1001, 1, 1), OUT_PX, OUT_PX);
+    const row = (OUT_PX / 2) * OUT_PX;
+    const transparent = (row + Math.floor(OUT_PX * 0.2)) * 4;
+    const opaque = (row + Math.floor(OUT_PX * 0.8)) * 4;
 
     expect([...rgba!.slice(transparent, transparent + 4)]).toEqual([...DARK, 0]);
     for (let c = 0; c < 3; c++) {
@@ -358,10 +361,10 @@ describe('colourMatchedImagerySource', () => {
 
     const matched = colourMatchedImagerySource(primary, reference, { sigmaDeg: SIGMA_DEG });
 
-    const rgba = await matched.readBox(tileBox(PRIMARY_LEVEL, 4001, 1001, 1, 1), TILE_PX, TILE_PX);
+    const rgba = await matched.readBox(tileBox(PRIMARY_LEVEL, 4001, 1001, 1, 1), OUT_PX, OUT_PX);
     expect(rgba).not.toBeNull();
 
-    const centre = (TILE_PX * (TILE_PX / 2) + TILE_PX / 2) * 4;
+    const centre = (OUT_PX * (OUT_PX / 2) + OUT_PX / 2) * 4;
     for (let c = 0; c < 3; c++) {
       expect(Math.abs(rgba![centre + c]! - RED_BROWN[c]!)).toBeLessThanOrEqual(2);
     }
@@ -382,7 +385,7 @@ describe('colourMatchedImagerySource', () => {
       waterMaskPath: await allLandMaskPath(),
     });
 
-    const rgba = await matched.readBox(tileBox(PRIMARY_LEVEL, 10, 10, 1, 1), TILE_PX, TILE_PX);
+    const rgba = await matched.readBox(tileBox(PRIMARY_LEVEL, 10, 10, 1, 1), OUT_PX, OUT_PX);
 
     expect(rgba).toBeNull();
     expect(reference.readBox).not.toHaveBeenCalled();
