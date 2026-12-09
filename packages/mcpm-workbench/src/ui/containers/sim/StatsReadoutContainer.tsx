@@ -13,12 +13,14 @@ function StatsReadoutContainer(): ReactNode {
   const grid = useAppSelector((s) => s.grid);
   const agentCount = useAppSelector((s) => s.sim.agentCount);
   const stepCount = useAppSelector((s) => s.sim.stepCount);
+  const stepsPerSecond = useAppSelector((s) => s.sim.stepsPerSecond);
   const fps = useAppSelector((s) => s.view.fps);
   return (
     <StatsReadout
       pointCount={pointCount}
       nanFillCount={nanFillCount}
       stepCount={stepCount}
+      stepsPerSecond={stepsPerSecond}
       fps={fps}
       gpuBytes={estimateBoxGpuBytes(grid, agentCount, pointCount)}
       maxBufferBytes={grid.maxBufferBytes}

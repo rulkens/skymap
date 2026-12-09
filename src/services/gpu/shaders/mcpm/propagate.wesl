@@ -31,6 +31,9 @@ override PROBABILISTIC_SAMPLING: bool = true;
 override AGENT_REROUTING: bool = true;
 override FIXED_AGENT_DISTANCE_SAMPLING: bool = false;
 override IGNORE_DATA: bool = false;
+// Spike, the frozen-deposit mode: 'deposit' holds the converged field plus the catalog
+// deposits, warmed up by the host, so this pass senses it and writes nothing to it.
+override FROZEN_DEPOSIT: bool = false;
 
 // The fork's truncated pi, verbatim: it biases randomAngle and must not be 'fixed'.
 const PI: f32 = 3.141592;
@@ -79,7 +82,7 @@ fn cs(
 
   // Indices [0, nDataPoints) are the catalog points: sentinel theta = -5.0, deposit only.
   if (theta < -1.0) {
-    if (!IGNORE_DATA) {
+    if (!IGNORE_DATA && !FROZEN_DEPOSIT) {
       // Raw, unwrapped position. The fork's load/store pair here is unguarded because an
       // out-of-range store is discarded, which makes the paired load dead; addDeposit
       // no-ops the whole read-modify-write, which is that same behaviour on buffers.
@@ -233,7 +236,9 @@ fn cs(
   // where it moved to. Both accumulations race by design (grid.wesl's addDeposit/addTrace
   // header) and the deposit one re-reads a texel this invocation already read stale.
   let finalVoxel = vec3<i32>(vec3<f32>(posX, posY, posZ));
-  addDeposit(finalVoxel, sim.depositValue);
+  if (!FROZEN_DEPOSIT) {
+    addDeposit(finalVoxel, sim.depositValue);
+  }
   // An agent that sensed far leaves proportionally more trace; normalizationFactor is
   // pinned to 1.0 upstream, so this reduces to a bare distance weighting.
   addTrace(finalVoxel, (1.0 / sim.normalizationFactor) * distanceScalingFactor);

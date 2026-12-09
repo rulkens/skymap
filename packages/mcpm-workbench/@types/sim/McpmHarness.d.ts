@@ -2,6 +2,7 @@ import type { AgentBuffers } from './AgentBuffers';
 import type { GridBox } from '../grid/GridBox';
 import type { GridElement } from '../grid/GridElement';
 import type { AgentInitMode } from './AgentInitMode';
+import type { DepositFreeze } from './DepositFreeze';
 import type { HistogramReadback } from './HistogramReadback';
 import type { McpmParams } from './McpmParams';
 import type { TraceReadback } from './TraceReadback';
@@ -46,8 +47,10 @@ export type McpmHarness = {
    * `nDataPoints` invocations do real work) so its GPU-side counts/densities
    * are always fresh; `sampleRandomly` toggles its jittered-position mode.
    * Throttling which steps bother to call `readHistogram` is the caller's job.
+   * With `freeze`, the deposit field stays frozen at its converged value; the harness
+   * runs the warm-up first whenever the field it holds is stale (see DepositFreeze).
    */
-  step(params: McpmParams, sampleRandomly: boolean): void;
+  step(params: McpmParams, sampleRandomly: boolean, freeze?: DepositFreeze): void;
   /** Zeroes the trace grid only; agents and deposit survive. */
   clearTrace(): void;
   /** Re-seeds agents and zeroes every grid; resets the step counter. */

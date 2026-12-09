@@ -1,6 +1,6 @@
 /**
  * McpmParams — the MCPM simulation knobs in HUMAN units (degrees, Mpc), as the
- * UI carries them. `encodeStep` converts to the shader's units (radians,
+ * UI carries them. `writeMcpmUniforms` converts to the shader's units (radians,
  * voxels) at the uniform-write boundary; nothing downstream of that sees Mpc.
  * Defaults noted per field are the SDSS-VAC preset the fork shipped.
  */

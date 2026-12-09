@@ -22,10 +22,13 @@ import package::mcpm::rng::wangHash;
 import package::mcpm::rng::rngSetSeed;
 import package::mcpm::rng::rngNextFloat;
 
-@compute @workgroup_size(DECAY_WG_X, DECAY_WG_Y, DECAY_WG_Z)
-fn cs(@builtin(global_invocation_id) gid: vec3<u32>) {
-  let voxel = vec3<i32>(gid);
+// Spike, the frozen-deposit split of this pass. The host's warm-up blurs the deposit and
+// leaves the trace alone (DECAY_TRACE off); the frozen step skips the blur and seeds the
+// trace dither from the converged field it keeps in 'deposit' (BLUR_DEPOSIT off).
+override BLUR_DEPOSIT: bool = true;
+override DECAY_TRACE: bool = true;
 
+fn blurDeposit(voxel: vec3<i32>) -> f32 {
   // The fork accumulates a vec2 whose second lane is structurally dead: the bound D3D11
   // format was single-channel R16_FLOAT, so it never carried anything but 0.
   var blurredDeposit: f32 = 0.0;
@@ -68,10 +71,23 @@ fn cs(@builtin(global_invocation_id) gid: vec3<u32>) {
       }
     }
   }
-  blurredDeposit = blurredDeposit / weightSum;
+  return blurredDeposit / weightSum;
+}
 
-  blurredDeposit = blurredDeposit * sim.decayFactor;
-  storeDepositOut(voxel, blurredDeposit);
+@compute @workgroup_size(DECAY_WG_X, DECAY_WG_Y, DECAY_WG_Z)
+fn cs(@builtin(global_invocation_id) gid: vec3<u32>) {
+  let voxel = vec3<i32>(gid);
+
+  var blurredDeposit: f32;
+  if (BLUR_DEPOSIT) {
+    blurredDeposit = blurDeposit(voxel) * sim.decayFactor;
+    storeDepositOut(voxel, blurredDeposit);
+  } else {
+    // Frozen: 'deposit' already holds the converged field, the value the blur would write,
+    // though rounded to GridElem, so on f16 a voxel's dither seed can land one off.
+    blurredDeposit = loadDeposit(voxel);
+  }
+  if (!DECAY_TRACE) { return; }
 
   // Both seeds are deliberately terrible and stay that way: 113.0 * blurredDeposit truncates to 0
   // across all of empty space, and the coordinate product is 0 on the whole x/y/z = 0

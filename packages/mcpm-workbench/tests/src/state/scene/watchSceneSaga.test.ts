@@ -71,6 +71,9 @@ const SIM_FIXTURES: {
   setSeed: simSlice.actions.setSeed(2),
   resetStepCount: simSlice.actions.resetStepCount(),
   incrementStep: simSlice.actions.incrementStep(),
+  setFreezeDeposit: simSlice.actions.setFreezeDeposit(true),
+  setWarmupSteps: simSlice.actions.setWarmupSteps(10),
+  setStepsPerSecond: simSlice.actions.setStepsPerSecond(2.5),
 };
 
 // createMcpmHarness's own three build-time inputs from SimSlice — the sim fields

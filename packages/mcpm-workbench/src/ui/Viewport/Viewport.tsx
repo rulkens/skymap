@@ -19,7 +19,8 @@ import { effectiveVolpathDivisor } from '../../render/effectiveVolpathDivisor';
 import { createRenderResources } from '../../render/renderResources';
 import { volpathKeyFor } from '../../render/volpathKeyFor';
 import { gridShapeKeyFor } from '../../state/grid/gridShapeKeyFor';
-import { incrementStep } from '../../state/sim/simSlice';
+import { selectDepositFreeze } from '../../state/sim/selectDepositFreeze';
+import { incrementStep, setStepsPerSecond } from '../../state/sim/simSlice';
 import { setFps } from '../../state/view/viewSlice';
 import { storeWriteIsDirty } from '../../store/storeWriteIsDirty';
 import type { RegisterSagaContext, WorkbenchStore } from '../../store/types';
@@ -29,6 +30,8 @@ import { CANVAS_STYLE } from './data/canvasStyle.constant';
 import { CONTRAST } from './data/contrast.constant';
 import { EXPOSURE } from './data/exposure.constant';
 import { FPS_PUSH_INTERVAL_MS } from './data/fpsPushIntervalMs.constant';
+import { STEP_RATE_WINDOW } from './data/stepRateWindow.constant';
+import { stepsPerSecondOf } from './utils/stepsPerSecondOf';
 import { traceViewFor } from './utils/traceViewFor';
 import { SETTLE_MS } from '../../render/settleMs.constant';
 import { disposeScene } from '../../render/disposeScene';
@@ -82,6 +85,9 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
     let fpsEma = 0;
     let lastFpsPushTime = 0;
     let lastPushedFps = 0;
+    // The rolling steps/s readout: the last STEP_RATE_WINDOW step times.
+    const stepTimes: number[] = [];
+    let lastStepRatePushTime = 0;
     // Task FLE: render-on-demand. Set by the store subscriber (storeWriteIsDirty,
     // fps-write excluded) and by pointer/wheel events on the canvas below; consumed
     // and cleared once per frame() tick. Starts true so the very first frame — whatever
@@ -133,8 +139,17 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
       // time, so throttling its cadence still hitches every drag — only not stepping
       // keeps the canvas fluid. Resumes SETTLE_MS after the last input.
       if (h && s.sim.running && now - lastInteractionMs >= SETTLE_MS) {
-        h.step(s.sim.params, s.histogram.sampleRandomly);
+        h.step(s.sim.params, s.histogram.sampleRandomly, selectDepositFreeze(s));
         store.dispatch(incrementStep());
+        stepTimes.push(now);
+        if (stepTimes.length > STEP_RATE_WINDOW) stepTimes.shift();
+        if (stepTimes.length > 1 && now - lastStepRatePushTime >= FPS_PUSH_INTERVAL_MS) {
+          lastStepRatePushTime = now;
+          store.dispatch(setStepsPerSecond(stepsPerSecondOf(stepTimes)));
+        }
+      } else {
+        // A pause must not fold into the average; the readout keeps its last value.
+        stepTimes.length = 0;
       }
 
       const gridShapeKey = JSON.stringify(gridShapeKeyFor(s));

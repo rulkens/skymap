@@ -27,6 +27,10 @@ export const defaultSimSlice: SimSlice = {
   running: true,
   stepCount: 0,
   seed: 1,
+  freezeDeposit: false,
+  // 0.8^60 ≈ 1.5e-6 of the field left unconverged at the VAC persistence.
+  warmupSteps: 60,
+  stepsPerSecond: 0,
 };
 
 export const simSlice = createSlice({
@@ -62,6 +66,15 @@ export const simSlice = createSlice({
     incrementStep: (state) => {
       state.stepCount += 1;
     },
+    setFreezeDeposit: (state, action: PayloadAction<boolean>) => {
+      state.freezeDeposit = action.payload;
+    },
+    setWarmupSteps: (state, action: PayloadAction<number>) => {
+      state.warmupSteps = Math.max(1, Math.round(action.payload));
+    },
+    setStepsPerSecond: (state, action: PayloadAction<number>) => {
+      state.stepsPerSecond = action.payload;
+    },
   },
 });
 
@@ -73,4 +86,7 @@ export const {
   setSeed,
   resetStepCount,
   incrementStep,
+  setFreezeDeposit,
+  setWarmupSteps,
+  setStepsPerSecond,
 } = simSlice.actions;

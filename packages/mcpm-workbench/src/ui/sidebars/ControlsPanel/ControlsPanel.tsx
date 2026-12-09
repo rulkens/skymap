@@ -33,6 +33,7 @@ import { RENDERER_ICONS } from './data/rendererIcons.constant';
 import { RENDERER_LABELS } from './data/rendererLabels.constant';
 import { RENDERER_ROWS } from './data/rendererRows.constant';
 import { RENDERERS } from './data/renderers.constant';
+import { WARMUP_SLIDER_FIELDS } from './data/warmupSliderFields.constant';
 import styles from './ControlsPanel.module.css';
 
 export type ControlsPanelProps = {
@@ -47,6 +48,8 @@ export type ControlsPanelProps = {
   readonly renderer: RendererId;
   readonly showGalaxies: boolean;
   readonly galaxies: ViewSlice['galaxies'];
+  readonly freezeDeposit: boolean;
+  readonly warmupSteps: number;
   readonly onRunningChange: (on: boolean) => void;
   readonly onInitModeChange: (mode: AgentInitMode) => void;
   readonly onWeightModeChange: (mode: CatalogSlice['weightMode']) => void;
@@ -57,6 +60,8 @@ export type ControlsPanelProps = {
   readonly onRendererChange: (renderer: RendererId) => void;
   readonly onShowGalaxiesChange: (on: boolean) => void;
   readonly onGalaxiesChange: (key: keyof ViewSlice['galaxies'], value: number) => void;
+  readonly onFreezeDepositChange: (on: boolean) => void;
+  readonly onWarmupStepsChange: (warmupSteps: number) => void;
 };
 
 function ControlsPanel({
@@ -71,6 +76,8 @@ function ControlsPanel({
   renderer,
   showGalaxies,
   galaxies,
+  freezeDeposit,
+  warmupSteps,
   onRunningChange,
   onInitModeChange,
   onWeightModeChange,
@@ -81,7 +88,10 @@ function ControlsPanel({
   onRendererChange,
   onShowGalaxiesChange,
   onGalaxiesChange,
+  onFreezeDepositChange,
+  onWarmupStepsChange,
 }: ControlsPanelProps): ReactNode {
+  const freezeAvailable = params.depositValue === 0;
   // No open/close slice for the workbench's panel sections yet — PanelSection
   // is controlled, so local flags are enough until a section's state must persist.
   const [simOpen, setSimOpen] = useState(true);
@@ -159,6 +169,25 @@ function ControlsPanel({
               path="sim"
               onChange={(_, value) => onAgentCountChange(value)}
             />
+          </SubsectionGroup>
+          {/* Spike: the frozen-deposit speed-up, for an on/off comparison of speed and look. */}
+          <SubsectionGroup title="Frozen deposit">
+            <ToggleRow
+              label="freeze deposit"
+              on={freezeDeposit && freezeAvailable}
+              disabled={!freezeAvailable}
+              hint={freezeAvailable ? undefined : 'needs deposit value 0'}
+              info="At deposit value 0 only the galaxies feed the deposit field, so it settles to a fixed field. On, that field is computed once in a warm-up, and each step skips the blur over the grid."
+              onChange={onFreezeDepositChange}
+            />
+            {freezeDeposit && freezeAvailable && (
+              <SliderRows
+                fields={WARMUP_SLIDER_FIELDS}
+                values={{ warmupSteps }}
+                path="sim"
+                onChange={(_, value) => onWarmupStepsChange(value)}
+              />
+            )}
           </SubsectionGroup>
         </PanelSection>
 

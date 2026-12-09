@@ -1,6 +1,6 @@
 /**
  * TS↔WESL parity: io.wesl's `McpmUniforms` struct vs. `UNIFORM_BYTES`
- * (uniformBytes.constant.ts, the buffer's allocated size) and encodeStep.ts's
+ * (uniformBytes.constant.ts, the buffer's allocated size) and writeMcpmUniforms.ts's
  * field-by-index `Float32Array`/`Int32Array` write (the layout that write
  * actually encodes — see its inline comments for the field each index
  * represents). `?static` WESL linking is pure text substitution with no value
@@ -28,7 +28,7 @@ function parseWeslStructFields(text: string, structName: string): Array<[string,
   return fields;
 }
 
-describe('McpmUniforms TS↔WESL parity (io.wesl ↔ uniformBytes.constant.ts + encodeStep.ts)', () => {
+describe('McpmUniforms TS↔WESL parity (io.wesl ↔ uniformBytes.constant.ts + writeMcpmUniforms.ts)', () => {
   const text = readFileSync(join(process.cwd(), 'src/services/gpu/shaders/mcpm/io.wesl'), 'utf-8');
   const fields = parseWeslStructFields(text, 'McpmUniforms');
 
@@ -42,8 +42,8 @@ describe('McpmUniforms TS↔WESL parity (io.wesl ↔ uniformBytes.constant.ts + 
     expect(fields.length * 4).toBe(UNIFORM_BYTES);
   });
 
-  it('field order matches encodeStep.ts’s index-by-index write (its inline comments name each field)', () => {
-    // Mirrors encodeStep.ts: f32[0..6]/i32[7..15] in this exact order — see its
+  it('field order matches writeMcpmUniforms.ts’s index-by-index write (its inline comments name each field)', () => {
+    // Mirrors writeMcpmUniforms.ts: f32[0..6]/i32[7..15] in this exact order — see its
     // `f32[N] = params.X` / `i32[N] = ...` lines.
     const expected = [
       'senseSpread',

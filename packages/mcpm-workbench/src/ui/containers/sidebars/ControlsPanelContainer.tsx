@@ -12,7 +12,14 @@ import type { ViewSlice } from '../../../../@types/view/ViewSlice';
 import { setWeightMode } from '../../../state/catalog/catalogSlice';
 import { clearTraceRequested, resetRequested } from '../../../state/commands';
 import { selectSimRunning } from '../../../state/sim/selectSimRunning';
-import { setAgentCount, setInitMode, setRunning, setSimParam } from '../../../state/sim/simSlice';
+import {
+  setAgentCount,
+  setFreezeDeposit,
+  setInitMode,
+  setRunning,
+  setSimParam,
+  setWarmupSteps,
+} from '../../../state/sim/simSlice';
 import {
   setGalaxyIntensity,
   setGalaxyPointSize,
@@ -39,6 +46,8 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
   const renderer = useAppSelector((s) => s.view.renderer);
   const showGalaxies = useAppSelector((s) => s.view.showGalaxies);
   const galaxies = useAppSelector((s) => s.view.galaxies);
+  const freezeDeposit = useAppSelector((s) => s.sim.freezeDeposit);
+  const warmupSteps = useAppSelector((s) => s.sim.warmupSteps);
 
   const onRunningChange = useCallback((on: boolean) => dispatch(setRunning(on)), [dispatch]);
   const onInitModeChange = useCallback(
@@ -72,6 +81,14 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
       dispatch(key === 'intensity' ? setGalaxyIntensity(value) : setGalaxyPointSize(value)),
     [dispatch],
   );
+  const onFreezeDepositChange = useCallback(
+    (on: boolean) => dispatch(setFreezeDeposit(on)),
+    [dispatch],
+  );
+  const onWarmupStepsChange = useCallback(
+    (steps: number) => dispatch(setWarmupSteps(steps)),
+    [dispatch],
+  );
 
   return (
     <ControlsPanel
@@ -86,6 +103,8 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
       renderer={renderer}
       showGalaxies={showGalaxies}
       galaxies={galaxies}
+      freezeDeposit={freezeDeposit}
+      warmupSteps={warmupSteps}
       onRunningChange={onRunningChange}
       onInitModeChange={onInitModeChange}
       onWeightModeChange={onWeightModeChange}
@@ -96,6 +115,8 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
       onRendererChange={onRendererChange}
       onShowGalaxiesChange={onShowGalaxiesChange}
       onGalaxiesChange={onGalaxiesChange}
+      onFreezeDepositChange={onFreezeDepositChange}
+      onWarmupStepsChange={onWarmupStepsChange}
     />
   );
 }
