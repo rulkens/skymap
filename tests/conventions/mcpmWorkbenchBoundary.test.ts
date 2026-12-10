@@ -37,6 +37,10 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/utils/math/withAxis.ts',
   'src/utils/random/uniformInSphere.ts',
   // MCPM shaders: one WESL package root, src/services/gpu/shaders (wesl-shaders skill).
+  'src/services/gpu/shaders/mcpm/agentSort/count.wesl',
+  'src/services/gpu/shaders/mcpm/agentSort/dest.wesl',
+  'src/services/gpu/shaders/mcpm/agentSort/scan.wesl',
+  'src/services/gpu/shaders/mcpm/agentSort/scatter.wesl',
   'src/services/gpu/shaders/mcpm/boxLines.wesl',
   'src/services/gpu/shaders/mcpm/decay.wesl',
   'src/services/gpu/shaders/mcpm/fragment.wesl',

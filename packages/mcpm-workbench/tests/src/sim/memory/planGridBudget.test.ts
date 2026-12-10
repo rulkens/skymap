@@ -74,8 +74,9 @@ describe('planGridBudget', () => {
 describe('estimateGridBudgetBytes', () => {
   it('sums the grid term and the agent term, hand-computed', () => {
     // dims 8x8x8 = 512 voxels; f32 grid = 512*4 = 2048 bytes/grid, three
-    // grids = 6144. 6 agent lanes x 100 agents x 4 bytes/entry = 2400; densities follow the 0 points.
-    expect(estimateGridBudgetBytes([8, 8, 8], lanesOf(100), 'f32')).toBe(6144 + 2400);
+    // grids = 6144. 6 agent lanes + the sort's two x 100 agents x 4 bytes/entry = 3200; densities
+    // follow the 0 points. Sort bricks of 32x4x4: 1 x 2 x 2 = 4 buckets x 4 bytes = 16.
+    expect(estimateGridBudgetBytes([8, 8, 8], lanesOf(100), 'f32')).toBe(6144 + 3200 + 16);
   });
 
   it('the agent term dominates at high agent count on a coarse grid', () => {
@@ -84,7 +85,8 @@ describe('estimateGridBudgetBytes', () => {
     // agent-lane term outweighs the grid term by two orders of magnitude.
     const gridOnly = estimateGridBudgetBytes([56, 56, 56], lanesOf(0), 'f32');
     const withMaxAgents = estimateGridBudgetBytes([56, 56, 56], lanesOf(10_000_000), 'f32');
-    expect(withMaxAgents - gridOnly).toBe(6 * 10_000_000 * 4);
+    // Six agent lanes plus the sort's sortDest and laneScratch, all sized per row.
+    expect(withMaxAgents - gridOnly).toBe(8 * 10_000_000 * 4);
     expect(withMaxAgents).toBeGreaterThan(gridOnly * 100);
   });
 });

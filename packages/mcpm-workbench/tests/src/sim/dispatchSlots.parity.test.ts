@@ -25,6 +25,11 @@ import {
 } from '../../../src/sim/createMcpmHarness';
 import { AGENT_LANES } from '../../../src/sim/agentLanes.constant';
 import { DECAY_WG_EDGE } from '../../../src/sim/decayWgEdge.constant';
+import { AGENT_SORT_GROUP_SIZE, AGENT_SORT_SLOTS } from '../../../src/sim/sort/createAgentSort';
+import countSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/count.wesl?static';
+import scanSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/scan.wesl?static';
+import destSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/dest.wesl?static';
+import scatterSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/scatter.wesl?static';
 
 /** Parses every `@group(1) @binding(N) var<...> NAME: ...;` line into a name -> slot map. */
 function parseGroup1Bindings(text: string): Map<string, number> {
@@ -74,6 +79,32 @@ describe('dispatch bind-group slot parity (io.wesl ↔ createMcpmHarness.ts)', (
   it('HISTOGRAM_STORAGE_SLOTS matches its subset of io.wesl’s group(1) bindings', () => {
     expect(HISTOGRAM_STORAGE_SLOTS).toEqual(
       slotsFor(['trace', 'agentX', 'agentY', 'agentZ', 'agentWeight']),
+    );
+  });
+});
+
+describe('agent sort slot parity (agentSort/io.wesl ↔ createAgentSort.ts)', () => {
+  const sortDir = join(process.cwd(), 'src/services/gpu/shaders/mcpm/agentSort');
+  const bindings = parseGroup1Bindings(readFileSync(join(sortDir, 'io.wesl'), 'utf-8'));
+  const slotsFor = (names: readonly string[]): number[] => names.map((name) => bindings.get(name)!);
+  // Slots each linked kernel declares: a stray import adding slot 3's second view shows here.
+  const linkedSlots = (source: string): number[] =>
+    [...source.matchAll(/@group\(1\)\s*@binding\((\d+)\)/g)].map((m) => parseInt(m[1]!, 10));
+
+  it.each([
+    ['count', ['posX', 'posY', 'posZ', 'bucketCounts', 'sortDest'], countSource],
+    ['scan', ['bucketOffsets', 'blockSums'], scanSource],
+    ['dest', ['posX', 'posY', 'posZ', 'bucketOffsets', 'sortDest'], destSource],
+    ['scatter', ['sortDest', 'lane', 'laneScratch'], scatterSource],
+  ] as const)('%s binds its io.wesl slots and links exactly them', (pass, names, source) => {
+    expect(AGENT_SORT_SLOTS[pass]).toEqual(slotsFor(names));
+    expect(linkedSlots(source).sort((a, b) => a - b)).toEqual(AGENT_SORT_SLOTS[pass]);
+  });
+
+  it("AGENT_SORT_GROUP_SIZE matches key.wesl's SORT_GROUP_SIZE", () => {
+    const key = readFileSync(join(sortDir, 'key.wesl'), 'utf-8');
+    expect(/const\s+SORT_GROUP_SIZE\s*:\s*u32\s*=\s*(\d+)u\s*;/.exec(key)?.[1]).toBe(
+      String(AGENT_SORT_GROUP_SIZE),
     );
   });
 });

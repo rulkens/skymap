@@ -43,6 +43,9 @@ export function createGridBuffers(
       usage: storageUsage,
     }),
     densities: sized('densities'),
+    sortDest: sized('sortDest'),
+    laneScratch: sized('laneScratch'),
+    bucketCounts: sized('bucketCounts'),
     histogramFlags: device.createBuffer({
       label: 'mcpm-histogram-flags',
       size: HISTOGRAM_FLAGS_BYTES,
