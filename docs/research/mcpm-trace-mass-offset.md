@@ -21,7 +21,7 @@ A closed three-stage investigation (2026-08-18 → 2026-08-21) ruled this an
 ## Elimination trail
 
 **Ported quirk flags** — the one flag with a measured mass-ratio effect
-(`QUIRK_DITHERED_TRACE_DECAY`, `decay.wesl:85-89`) moves the ratio the
+(`QUIRK_DITHERED_TRACE_DECAY`, then in `decay.wesl`; removed 2026-12-10, see below) moves the ratio the
 _wrong_ way when disabled: 9.28× → 10.11×. No quirk flag closes the gap; the
 one that's measurable widens it.
 

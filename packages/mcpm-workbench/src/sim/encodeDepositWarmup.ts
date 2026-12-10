@@ -5,7 +5,7 @@ import { PROPAGATE_ROWS_PER_SLICE } from './propagateRowsPerSlice.constant';
 
 /**
  * encodeDepositWarmup — one deposit-only iteration of frozen-deposit mode's warm-up: the
- * catalog lanes of propagate, then decay's blur with the trace untouched. The caller
+ * catalog lanes of propagate, then decay's blur; no agent runs, so the trace is untouched. The caller
  * writes nAgents = 0 into the uniforms, so propagate's idx guard stops at the catalog.
  * The dispatch COVERS every catalog point: encodeStep's truncation would drop a tail of
  * up to 99,999 of them with no agents behind it.

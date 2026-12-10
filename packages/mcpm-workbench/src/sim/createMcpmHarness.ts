@@ -33,6 +33,7 @@ import { encodeHistogram } from './encodeHistogram';
 import { encodeDepositWarmup } from './encodeDepositWarmup';
 import { encodeStep } from './encodeStep';
 import { traceScale } from './traceScale';
+import { advanceTraceDebt } from './advanceTraceDebt';
 import { writeMcpmUniforms } from './writeMcpmUniforms';
 import { planGridBudget } from './memory/planGridBudget';
 import { readbackHistogram } from './readbackHistogram';
@@ -41,7 +42,7 @@ import { seedAgents } from './seedAgents';
 import { specializeGridElement } from './specializeGridElement';
 import { AGENT_COUNT_STEP } from './agentCountStep.constant';
 import { PROPAGATE_ROWS_PER_SLICE } from './propagateRowsPerSlice.constant';
-import { TRACE_DECAY_WINDOW } from './traceDecayWindow.constant';
+import { MAX_OWED_TRACE_DECAYS } from './maxOwedTraceDecays.constant';
 import { TRACE_SCALE_FIELD } from './traceScaleField.constant';
 import { propagateRunCount } from './propagateRunCount';
 import { createAgentSort } from './sort/createAgentSort';
@@ -352,7 +353,12 @@ export async function createMcpmHarness(opts: {
   const flipParity = (): void => {
     parity = parity === 0 ? 1 : 0;
   };
-  const stepWith = (propagate: GPUComputePipeline, decays: boolean, nAgents: number): McpmStep => ({
+  const stepWith = (
+    propagate: GPUComputePipeline,
+    decays: boolean,
+    nAgents: number,
+    addScale: number,
+  ): McpmStep => ({
     propagatePipeline: propagate,
     decayPipeline,
     uniformBuffer: buffers.uniform,
@@ -363,7 +369,7 @@ export async function createMcpmHarness(opts: {
     nDataPoints: culled.points.count,
     nAgents,
     iteration,
-    traceScale: traceScale(owedDecays),
+    traceScale: addScale,
     decays,
   });
 
@@ -434,7 +440,7 @@ export async function createMcpmHarness(opts: {
       // Flips like a normal step, so the last iteration leaves D* + S on `parity`. No agent
       // runs, so the trace neither gains nor owes anything.
       flipParity();
-      const warmup = stepWith(propagatePipeline, true, 0);
+      const warmup = stepWith(propagatePipeline, true, 0, traceScale(owedDecays));
       writeMcpmUniforms(device, warmup, params);
       const encoder = device.createCommandEncoder({ label: 'mcpm-deposit-warmup' });
       encodeDepositWarmup(encoder, warmup);
@@ -444,17 +450,18 @@ export async function createMcpmHarness(opts: {
       // A normal step flips BEFORE encoding, as the fork does at the top of its propagate
       // block; a frozen one holds still, so propagate keeps sensing D* + S on `parity`.
       if (!frozen) flipParity();
+      const debt = advanceTraceDebt(owedDecays, MAX_OWED_TRACE_DECAYS);
       const step = frozen
-        ? stepWith(frozenPropagatePipeline, false, opts.agentCount)
-        : stepWith(propagatePipeline, true, opts.agentCount);
+        ? stepWith(frozenPropagatePipeline, false, opts.agentCount, debt.addScale)
+        : stepWith(propagatePipeline, true, opts.agentCount, debt.addScale);
       const encoder = device.createCommandEncoder({ label: 'mcpm-step' });
       // Reset and a new harness restart iteration at 0, so their first step sorts.
       if (iteration % AGENT_SORT_INTERVAL === 0) agentSort.encode(encoder);
       encodeStep(device, encoder, step, params);
       device.queue.submit([encoder.finish()]);
       iteration += 1; // the fork increments at the END of the frame
-      owedDecays += 1;
-      if (owedDecays === TRACE_DECAY_WINDOW) flushTrace();
+      owedDecays = debt.owedAfter;
+      if (debt.flushes) flushTrace();
     },
     flushTrace,
     clearTrace(): void {

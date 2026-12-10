@@ -38,9 +38,9 @@ struct McpmUniforms {
 
 // @group(1) is the per-pass resource group and these slot numbers are the contract the
 // harness's explicit bind-group layouts are built from; a pass binds only the slots its
-// kernel references (propagate 0 and 2..8, decay 0..1, the trace flush 2). Decay's slots
-// are the fork's registers unchanged (u0 in, u1 out, u2 trace); propagate's sit one later
-// than its own (u1 trace -> 2, u2..u7 particles -> 3..8) because slot 1 is decay's. The
+// kernel references (propagate 0 and 2..8, decay 0..1, the trace flush 2). Slots are the
+// fork's decay registers (u0 in, u1 out, u2 trace); propagate's sit one later than its own
+// (u1 trace -> 2, u2..u7 particles -> 3..8) because slot 1 is decay's. The
 // host swaps the physical buffers per step (the fork's is_a ping-pong); 'deposit' is
 // read_write because WGSL storage has no write-only mode and propagate accumulates into
 // the same buffer through its word view, below.

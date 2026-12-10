@@ -107,7 +107,7 @@ deposit-only iterations (`warmupStepCount`: enough that persistence^n falls unde
 progress bar under the toggle), then each step skips the deposit blur. In both modes
 the trace's flat 0.99 decay is lazy: agents scale their trace adds by one global
 `traceScale`, and a flush (`traceFlush.wesl`) applies the owed decay before every trace
-read and at the latest every `TRACE_DECAY_WINDOW` steps, so a step never rewrites the
+read and at the latest every `MAX_OWED_TRACE_DECAYS` steps, so a step never rewrites the
 whole trace. Every 16th
 step (`AGENT_SORT_INTERVAL`) first re-sorts the running agents into grid-brick
 order (`src/sim/sort/`), so propagate's grid reads and adds stay local. A redraw
