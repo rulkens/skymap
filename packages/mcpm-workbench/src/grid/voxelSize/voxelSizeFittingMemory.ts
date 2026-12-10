@@ -1,6 +1,6 @@
 import type { GridSlice } from '../../../@types/grid/GridSlice';
 import type { SimLaneCounts } from '../../../@types/sim/SimLaneCounts';
-import { DECAY_WG_EDGE } from '../../sim/decayWgEdge.constant';
+import { GRID_DIM_STEP } from '../gridDimStep.constant';
 import { estimateBoxGpuBytes } from '../../sim/memory/estimateBoxGpuBytes';
 import { simMemoryZone } from '../../sim/memory/simMemoryZone';
 import { VOXEL_SIZE_STEP_LOG10 } from './voxelSizeStepLog10.constant';
@@ -30,7 +30,7 @@ export function voxelSizeFittingMemory(grid: GridSlice, lanes: SimLaneCounts): n
   const stepOf = (voxelSizeMpc: number) =>
     Math.ceil(Math.log10(voxelSizeMpc) / VOXEL_SIZE_STEP_LOG10);
   let lo = stepOf(grid.manualVoxelSizeMpc);
-  let hi = Math.max(lo, stepOf(Math.max(...grid.manualSizeMpc) / DECAY_WG_EDGE));
+  let hi = Math.max(lo, stepOf(Math.max(...grid.manualSizeMpc) / GRID_DIM_STEP));
   if (!fitsAt(voxelAt(hi))) return voxelAt(hi);
   while (lo < hi) {
     const mid = Math.floor((lo + hi) / 2);

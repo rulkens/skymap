@@ -5,7 +5,7 @@ import type { SimLaneCounts } from '../../../@types/sim/SimLaneCounts';
 import { bufferLimitBytes } from './bufferLimitBytes';
 import { BYTES_PER_ELEMENT } from '../bytesPerElement.constant';
 import { bufferBytesForDims } from './bufferBytesForDims';
-import { DECAY_WG_EDGE } from '../decayWgEdge.constant';
+import { GRID_DIM_STEP } from '../../grid/gridDimStep.constant';
 import { simBufferBytes } from './simBufferBytes';
 
 /**
@@ -32,7 +32,7 @@ export function planGridBudget(
   const gridBytes = bufferBytesForDims(box.dims, BYTES_PER_ELEMENT[element]);
   const longAxis = Math.max(box.dims[0], box.dims[1], box.dims[2]);
   const fittingAxis = longAxis * Math.cbrt(limitBytes / gridBytes);
-  const maxLongAxis = Math.floor(fittingAxis / DECAY_WG_EDGE) * DECAY_WG_EDGE;
+  const maxLongAxis = Math.floor(fittingAxis / GRID_DIM_STEP) * GRID_DIM_STEP;
 
   return {
     perBufferBytes,

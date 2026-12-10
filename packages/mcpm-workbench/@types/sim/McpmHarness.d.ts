@@ -41,17 +41,20 @@ export type McpmHarness = {
    */
   readonly overlayAgents: AgentBuffers;
   /**
-   * Queues one propagate + decay + histogram triple and advances the step
-   * counter. The histogram dispatch runs every step (cheap: only
-   * `nDataPoints` invocations do real work) so its GPU-side counts/densities
-   * are always fresh; `sampleRandomly` toggles its jittered-position mode.
-   * Throttling which steps bother to call `readHistogram` is the caller's job.
+   * Queues one propagate + decay pair and advances the step counter.
    * `frozen` steps leave the deposit field as it is: run them only after a full
    * `warmUpDeposit` series and with no normal step since (watchDepositWarmupSaga).
+   * They decay the trace once per TRACE_DECAY_WINDOW steps, so between those the trace
+   * buffer is mid-window: `flushTrace` before reading it.
    * A step at iteration 0, AGENT_SORT_INTERVAL, 2 x AGENT_SORT_INTERVAL… re-sorts the running
    * agents into brick order before it runs: rows move, so a seed reproduces statistics, not bits.
    */
-  step(params: McpmParams, sampleRandomly: boolean, frozen: boolean): void;
+  step(params: McpmParams, frozen: boolean): void;
+  /**
+   * Applies the trace decay frozen steps still owe, so `traceBuffer` holds what per-step
+   * decay would have left. A no-op when none is owed. The harness's own readers call it.
+   */
+  flushTrace(): void;
   /**
    * Queues one deposit-only iteration (catalog deposits, then the blur; agents and trace
    * untouched). `persistence^n` of the field before n of them is what remains of it.
@@ -64,6 +67,9 @@ export type McpmHarness = {
   dispose(): void;
   /** Copies the trace grid to the CPU; rejects before allocating if the MAP_READ staging copy would exceed the device's `maxBufferSize`. */
   readbackTrace(): Promise<TraceReadback>;
-  /** Copies back the last `step()`'s histogram counts + per-point densities. */
-  readHistogram(): Promise<HistogramReadback>;
+  /**
+   * Runs the histogram pass over the current trace and copies back its counts and
+   * per-point densities; `sampleRandomly` toggles its jittered-position mode.
+   */
+  readHistogram(sampleRandomly: boolean): Promise<HistogramReadback>;
 };

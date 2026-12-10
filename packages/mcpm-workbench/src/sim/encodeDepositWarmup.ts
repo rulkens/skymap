@@ -1,5 +1,5 @@
 import type { McpmStep } from '../../@types/sim/McpmStep';
-import { DECAY_WG_EDGE } from './decayWgEdge.constant';
+import { decayDispatch } from './decayDispatch';
 import { PROPAGATE_DISPATCH } from './propagateDispatch.constant';
 import { PROPAGATE_ROWS_PER_SLICE } from './propagateRowsPerSlice.constant';
 
@@ -26,11 +26,7 @@ export function encodeDepositWarmup(encoder: GPUCommandEncoder, step: McpmStep):
 
   pass.setPipeline(step.decayPipeline);
   pass.setBindGroup(1, step.decayBindGroup);
-  pass.dispatchWorkgroups(
-    box.dims[0] / DECAY_WG_EDGE,
-    box.dims[1] / DECAY_WG_EDGE,
-    box.dims[2] / DECAY_WG_EDGE,
-  );
+  pass.dispatchWorkgroups(...decayDispatch(box.dims));
 
   pass.end();
 }
