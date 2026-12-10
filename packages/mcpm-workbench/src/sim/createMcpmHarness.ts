@@ -15,6 +15,7 @@ import type { AgentWeights } from '../../@types/catalog/AgentWeights';
 import type { CatalogPoints } from '../../@types/catalog/CatalogPoints';
 import type { GridBox } from '../../@types/grid/GridBox';
 import type { GridElement } from '../../@types/grid/GridElement';
+import type { FrozenTraceStep } from '../../@types/sim/FrozenTraceStep';
 import type { HistogramPass } from '../../@types/sim/HistogramPass';
 import type { HistogramReadback } from '../../@types/sim/HistogramReadback';
 import type { McpmHarness } from '../../@types/sim/McpmHarness';
@@ -46,6 +47,8 @@ import { propagateRunCount } from './propagateRunCount';
 import { createAgentSort } from './sort/createAgentSort';
 import { AGENT_SORT_INTERVAL } from './sort/agentSortInterval.constant';
 import { createStorageBindGroupLayout } from '../utils/gpu/createStorageBindGroupLayout';
+import { PROPAGATE_DISPATCH } from './propagateDispatch.constant';
+import { computeLimitShortfall } from './computeLimitShortfall';
 
 // io.wesl's @group(1) slot contract: propagate binds 0..8, decay 0..2, the
 // histogram pass a subset of propagate's — trace, agent positions, and the (dead-read)
@@ -105,6 +108,18 @@ export async function createMcpmHarness(opts: {
 
   const { gpu } = opts;
   const { device } = gpu;
+  // initGpu clamps each requested limit to the adapter's, so a short adapter would
+  // otherwise surface only as an invalid pipeline and a sim that never moves.
+  const shortfall = computeLimitShortfall(device.limits, {
+    maxStorageBuffersPerShaderStage: PROPAGATE_SLOTS.length,
+    maxComputeInvocationsPerWorkgroup: PROPAGATE_DISPATCH.invocationsPerGroup,
+  });
+  if (shortfall) {
+    const { limit, needed, available } = shortfall;
+    throw new Error(
+      `createMcpmHarness: the sim needs ${limit} >= ${needed}; this device allows ${available}.`,
+    );
+  }
 
   // The device's own answer picks the element, so the flag and the device can
   // never disagree — there is deliberately no user toggle.
@@ -333,8 +348,7 @@ export async function createMcpmHarness(opts: {
     decay: GPUComputePipeline,
     decaySide: 0 | 1,
     nAgents: number,
-    traceWindowStep = 0,
-    decays = true,
+    frozenWindow?: FrozenTraceStep,
   ): McpmStep => ({
     propagatePipeline: propagate,
     decayPipeline: decay,
@@ -346,15 +360,17 @@ export async function createMcpmHarness(opts: {
     nDataPoints: culled.points.count,
     nAgents,
     iteration,
-    traceWindowStep,
-    decays,
+    traceWindowStep: frozenWindow?.traceWindowStep ?? 0,
+    decays: frozenWindow?.decays ?? true,
   });
 
-  // Applies the owed d^m and closes the window: decay-frozen with traceWindowStep m - 1
-  // scales by d^m. Only that one uniform field changes; the next step rewrites them all.
+  // Applies the owed d^m and closes the window. Only that one uniform field changes; the
+  // next step rewrites them all.
   function flushTrace(): void {
     if (deferredDecays === 0) return;
-    const windowStep = new Uint32Array([deferredDecays - 1]);
+    // The owed steps as a window cut short, closing on its last step: decay scales by d^m.
+    const closing = frozenTraceStep(deferredDecays - 1, deferredDecays);
+    const windowStep = new Uint32Array([closing.traceWindowStep]);
     device.queue.writeBuffer(buffers.uniform, TRACE_WINDOW_STEP_FIELD * 4, windowStep);
     const encoder = device.createCommandEncoder({ label: 'mcpm-trace-flush' });
     const pass = encoder.beginComputePass({ label: 'mcpm-trace-flush' });
@@ -435,8 +451,7 @@ export async function createMcpmHarness(opts: {
           frozenDecayPipeline,
           otherSide(),
           opts.agentCount,
-          window.traceWindowStep,
-          window.decays,
+          window,
         );
       } else {
         flushTrace();

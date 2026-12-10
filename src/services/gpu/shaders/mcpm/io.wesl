@@ -12,8 +12,8 @@
 alias GridElem = f32;
 
 // Polyphorm's SimulationConfig (main.cpp:250); 'sharpness' is its move_sense_coef, and
-// 'traceWindowStep' (traceDecay.wesl) takes its filler3's place. Every member is a 4-byte scalar, so offset = 4 x declaration
-// index and sizeof == 64 with no padding anywhere. UNITS: angles in radians; positions
+// 'traceWindowStep' (traceDecay.wesl) takes its filler3's place. Every member is a 4-byte
+// scalar, so offset = 4 x declaration index and sizeof == 64 with no padding anywhere. UNITS: angles in radians; positions
 // and both distances in VOXELS — the host converts from Mpc through the grid box.
 struct McpmUniforms {
   senseSpread: f32,

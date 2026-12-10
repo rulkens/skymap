@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { frozenTraceStep } from '../../../src/sim/frozenTraceStep';
 
 // One voxel in f64 under the shaders' contract (traceDecay.wesl): an add at window step w is
-// divided by d^w, a closing step scales by d^(w + 1), a flush by d^(decays owed).
+// divided by d^w and a closing step scales by d^(w + 1). A flush closes the owed steps as a
+// window cut short, derived exactly as createMcpmHarness's flushTrace derives it.
+function flushScale(owed: number, d: number): number {
+  if (owed === 0) return 1;
+  const closing = frozenTraceStep(owed - 1, owed);
+  expect(closing.decays).toBe(true);
+  return d ** (closing.traceWindowStep + 1);
+}
+
 function lazyTrace(
   adds: readonly number[],
   flushAfter: ReadonlySet<number>,
@@ -17,11 +25,11 @@ function lazyTrace(
     if (step.decays) trace *= d ** (step.traceWindowStep + 1);
     owed = step.deferredDecays;
     if (flushAfter.has(i)) {
-      trace *= d ** owed;
+      trace *= flushScale(owed, d);
       owed = 0;
     }
   });
-  return trace * d ** owed;
+  return trace * flushScale(owed, d);
 }
 
 describe('frozenTraceStep', () => {
