@@ -38,14 +38,19 @@ import { SETTLE_MS } from '../../render/settleMs.constant';
 import { disposeScene } from '../../render/disposeScene';
 
 /**
- * `?probe`-gated boot signal: probeGpuErrors.ts polls `__mcpmProbeMeanLogTraceAtPoints`
- * for the energy smoke test (a getter, not a snapshot — every call reads whatever the
- * store holds at that instant). `__mcpmProbeReady` (the OTHER probe signal) is set by
- * `watchSceneSaga` now, not here — it marks a completed HARNESS build, which this
- * component no longer performs.
+ * `?probe`-only hooks for probeGpuErrors.ts's energy smoke test. `__mcpmProbeEnergy` is a
+ * getter, read at call time: the step count and the latest histogram sample.
+ * `__mcpmProbeStepLimit`, set by the probe, keeps the frame loop from stepping past that
+ * count, so the sample lands at an exact step however fast the sim runs.
+ * `__mcpmProbeReady` is set by `watchSceneSaga`, on a completed harness build.
  */
 type ProbeWindow = {
-  __mcpmProbeMeanLogTraceAtPoints?: () => number;
+  __mcpmProbeEnergy?: () => {
+    stepCount: number;
+    sampleStep: number | undefined;
+    meanLogTraceAtPoints: number;
+  };
+  __mcpmProbeStepLimit?: number;
 };
 
 export type ViewportProps = {
@@ -113,8 +118,14 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
     // `store` is the App.tsx-memoized instance for this component's whole
     // lifetime, so installing the getter once here (rather than per-build) is enough.
     if (hasUrlGate('probe')) {
-      (window as unknown as ProbeWindow).__mcpmProbeMeanLogTraceAtPoints = () =>
-        store.getState().histogram.meanLogTraceAtPoints;
+      (window as unknown as ProbeWindow).__mcpmProbeEnergy = () => {
+        const { sim, histogram } = store.getState();
+        return {
+          stepCount: sim.stepCount,
+          sampleStep: histogram.history.at(-1)?.stepCount,
+          meanLogTraceAtPoints: histogram.meanLogTraceAtPoints,
+        };
+      };
     }
 
     const frame = (): void => {
@@ -156,7 +167,8 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
         // otherwise queue one per frame however long the GPU takes to run it. Filled to
         // the cap in one tick: the next tick waits on this tick's present, which sits
         // behind the queued steps, so one step per tick left the GPU idle between ticks.
-        while (stepsInFlight < MAX_STEPS_IN_FLIGHT) {
+        const stepLimit = (window as unknown as ProbeWindow).__mcpmProbeStepLimit ?? Infinity;
+        while (stepsInFlight < MAX_STEPS_IN_FLIGHT && store.getState().sim.stepCount < stepLimit) {
           h.step(s.sim.params, s.histogram.sampleRandomly, stepMode === 'frozen');
           store.dispatch(incrementStep());
           stepsInFlight += 1;

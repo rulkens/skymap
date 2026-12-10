@@ -454,11 +454,23 @@ workbench band above — the center and spread here come from 5 repeated
 measurements of THIS step at THIS HEAD, not from a two-sided comparison:
 4.969708, 4.986995, 4.956796, 4.991052, 4.985401 (mean 4.977991, max abs
 deviation from the mean 0.021194, on run 3). Band = mean ± 6× that spread,
-rounded up: **4.97799 ± 0.13**. The spread was measured while the grid
-adds were racy (non-atomic, as on D3D11); since 2026-12-10 they are exact
-(`gridWords.wesl`, a CAS on the word), and the noise left is the GPU's
-order of those f16-rounded adds. `npm run mcpm-workbench:probe` passed 3
+rounded up: **4.97799 ± 0.13**. `npm run mcpm-workbench:probe` passed 3
 consecutive times at this band, and doubling the trace add's deposit locally
 (reverted before commit) moved the mean to 5.6705 — 5.3× the half-width
 outside the band, confirming the step actually catches an energy-scale
 regression rather than passing unconditionally.
+
+Recalibrated 2026-12-10. The step used to settle a number of FRAMES and
+assume one sim step per frame; once several steps could land per frame
+(steps in flight, the draws/sec cap) a faster sim reached more steps before
+the sample, and the mean drifted out of the band. The step now resets the
+sim itself, holds it at exactly 100 steps through a `?probe`-only step
+budget in Viewport, and samples the histogram readback of step 100, so sim
+speed no longer moves it. The grid adds are exact since the same day
+(`gridWords.wesl`); the noise left is the GPU's order of those f16-rounded
+adds. The band's width comes from the spread across seeds, not reruns of one
+seed, because any change that reorders agents (the agent sort) gives each
+agent a different RNG stream: a new realization with the same statistics.
+Seeds 1–5: 6.175951, 6.174000, 6.172151, 6.179511, 6.176292. Center = the
+seed-1 value (the probe runs seed 1), half-width = 6× the max deviation from
+it (0.003800, seed 3), rounded up: **6.17595 ± 0.023**.
