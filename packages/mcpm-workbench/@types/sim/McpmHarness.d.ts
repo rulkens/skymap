@@ -46,11 +46,20 @@ export type McpmHarness = {
    * `nDataPoints` invocations do real work) so its GPU-side counts/densities
    * are always fresh; `sampleRandomly` toggles its jittered-position mode.
    * Throttling which steps bother to call `readHistogram` is the caller's job.
+   * `frozen` steps leave the deposit field as it is: run them only after a full
+   * `warmUpDeposit` series and with no normal step since (watchDepositWarmupSaga).
+   * A step at iteration 0, AGENT_SORT_INTERVAL, 2 x AGENT_SORT_INTERVAL… re-sorts the running
+   * agents into brick order before it runs: rows move, so a seed reproduces statistics, not bits.
    */
-  step(params: McpmParams, sampleRandomly: boolean): void;
+  step(params: McpmParams, sampleRandomly: boolean, frozen: boolean): void;
+  /**
+   * Queues one deposit-only iteration (catalog deposits, then the blur; agents and trace
+   * untouched). `persistence^n` of the field before n of them is what remains of it.
+   */
+  warmUpDeposit(params: McpmParams): void;
   /** Zeroes the trace grid only; agents and deposit survive. */
   clearTrace(): void;
-  /** Re-seeds agents and zeroes every grid; resets the step counter. */
+  /** Re-seeds agents and zeroes every grid; resets the step counter, so the next step sorts. */
   reset(mode: AgentInitMode, seed: number): void;
   dispose(): void;
   /** Copies the trace grid to the CPU; rejects before allocating if the MAP_READ staging copy would exceed the device's `maxBufferSize`. */

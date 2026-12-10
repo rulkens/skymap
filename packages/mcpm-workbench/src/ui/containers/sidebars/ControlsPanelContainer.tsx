@@ -1,6 +1,6 @@
 /**
- * ControlsPanelContainer — store boundary for the Simulation and Galaxies sections and the
- * renderer pick. Each value is its own subscription; the renderer rows have containers of
+ * ControlsPanelContainer — store boundary for the Simulation and Galaxies sections, the
+ * renderer pick and the draw rate. Each value is its own subscription; the renderer rows have containers of
  * their own, so a rendering knob never re-renders the panel.
  */
 import { memo, useCallback, type ReactNode } from 'react';
@@ -11,9 +11,17 @@ import type { RendererId } from '../../../../@types/view/RendererId';
 import type { ViewSlice } from '../../../../@types/view/ViewSlice';
 import { setWeightMode } from '../../../state/catalog/catalogSlice';
 import { clearTraceRequested, resetRequested } from '../../../state/commands';
+import { selectDepositFreeze } from '../../../state/sim/selectDepositFreeze';
 import { selectSimRunning } from '../../../state/sim/selectSimRunning';
-import { setAgentCount, setInitMode, setRunning, setSimParam } from '../../../state/sim/simSlice';
 import {
+  setAgentCount,
+  setFreezeDeposit,
+  setInitMode,
+  setRunning,
+  setSimParam,
+} from '../../../state/sim/simSlice';
+import {
+  setDrawsPerSecond,
   setGalaxyIntensity,
   setGalaxyPointSize,
   setRenderer,
@@ -37,8 +45,11 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
   const params = useAppSelector((s) => s.sim.params);
   const agentCount = useAppSelector((s) => s.sim.agentCount);
   const renderer = useAppSelector((s) => s.view.renderer);
+  const drawsPerSecond = useAppSelector((s) => s.view.drawsPerSecond);
   const showGalaxies = useAppSelector((s) => s.view.showGalaxies);
   const galaxies = useAppSelector((s) => s.view.galaxies);
+  const freezeActive = useAppSelector(selectDepositFreeze);
+  const warmup = useAppSelector((s) => s.sim.warmup);
 
   const onRunningChange = useCallback((on: boolean) => dispatch(setRunning(on)), [dispatch]);
   const onInitModeChange = useCallback(
@@ -63,6 +74,10 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
     (next: RendererId) => dispatch(setRenderer(next)),
     [dispatch],
   );
+  const onDrawsPerSecondChange = useCallback(
+    (rate: number) => dispatch(setDrawsPerSecond(rate)),
+    [dispatch],
+  );
   const onShowGalaxiesChange = useCallback(
     (on: boolean) => dispatch(setShowGalaxies(on)),
     [dispatch],
@@ -70,6 +85,10 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
   const onGalaxiesChange = useCallback(
     (key: keyof ViewSlice['galaxies'], value: number) =>
       dispatch(key === 'intensity' ? setGalaxyIntensity(value) : setGalaxyPointSize(value)),
+    [dispatch],
+  );
+  const onFreezeDepositChange = useCallback(
+    (on: boolean) => dispatch(setFreezeDeposit(on)),
     [dispatch],
   );
 
@@ -84,8 +103,11 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
       params={params}
       agentCount={agentCount}
       renderer={renderer}
+      drawsPerSecond={drawsPerSecond}
       showGalaxies={showGalaxies}
       galaxies={galaxies}
+      freezeActive={freezeActive}
+      warmup={warmup}
       onRunningChange={onRunningChange}
       onInitModeChange={onInitModeChange}
       onWeightModeChange={onWeightModeChange}
@@ -94,8 +116,10 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
       onParamChange={onParamChange}
       onAgentCountChange={onAgentCountChange}
       onRendererChange={onRendererChange}
+      onDrawsPerSecondChange={onDrawsPerSecondChange}
       onShowGalaxiesChange={onShowGalaxiesChange}
       onGalaxiesChange={onGalaxiesChange}
+      onFreezeDepositChange={onFreezeDepositChange}
     />
   );
 }

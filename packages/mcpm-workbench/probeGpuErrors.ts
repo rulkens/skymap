@@ -14,8 +14,8 @@ import { createServer, type ViteDevServer } from 'vite';
 import { createServer as createNetServer } from 'node:net';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import type { ProbeEnergy } from './@types/view/ProbeEnergy';
 import type { RendererId } from './@types/view/RendererId';
-import { SETTLE_MS } from './src/render/settleMs.constant';
 
 const VIEWPORT = { width: 1280, height: 800 };
 // A control change reaches the GPU through store → Viewport's rAF loop, so
@@ -27,22 +27,20 @@ const SETTLE_FRAMES = 6;
 // mapAsync round trip needs a longer settle to guarantee it fires at least once.
 const HISTOGRAM_SETTLE_FRAMES = 21;
 const BOOT_TIMEOUT_MS = 60_000;
-// 5x HISTOGRAM_INTERVAL_STEPS (watchHistogramSaga) so
-// 'sim:energy-smoke' below rides 5 periodic histogram readbacks, not just the
-// first noisy one.
+// A multiple of HISTOGRAM_INTERVAL_STEPS (watchHistogramSaga), so a histogram
+// readback fires at exactly the step 'sim:energy-smoke' stops on.
 const ENERGY_SMOKE_STEPS = 100;
-// Same margin as HISTOGRAM_SETTLE_FRAMES: settling only ENERGY_SMOKE_STEPS frames
-// races the LAST periodic readback's own mapAsync round trip.
-const ENERGY_SMOKE_SETTLE_FRAMES = ENERGY_SMOKE_STEPS + HISTOGRAM_SETTLE_FRAMES;
 // Band derivation: the tiny synthetic catalog has no fork reference, so center and
-// spread come from measurement, not from the fork-vs-workbench floor. 5 consecutive
-// `npx tsx packages/mcpm-workbench/probeGpuErrors.ts` runs at commit d23ad70dd, each
-// a fresh reset -> 100 steps: 4.969708, 4.986995, 4.956796, 4.991052, 4.985401
-// (mean 4.977991, max abs deviation from mean 0.021194 — run 3). Width = 6x that
-// spread (0.12717), rounded up to 0.13 for headroom; a 2x shift (0.6925 away) is
-// ~5.3x the half-width, comfortably caught.
-const ENERGY_SMOKE_CENTER = 4.97799;
-const ENERGY_SMOKE_HALF_WIDTH = 0.13;
+// spread come from measurement. Width comes from the spread across SEEDS, not reruns
+// of one seed: any change that reorders agents (the agent sort) hands each its RNG
+// stream by row index, a new realization with the same statistics. 2026-12-10, on
+// c9eea8402 plus the fixed step count, exact grid adds, seeds 1-5 (simSlice's default
+// seed edited by hand), each a fresh reset -> exactly 100 steps: 6.175951, 6.174000,
+// 6.172151, 6.179511, 6.176292. Center = seed 1 (the probe's seed); width = 6x the max
+// |value - center| (0.003800, seed 3) = 0.0228, rounded up to 0.023. Sampled at a fixed
+// step count, so sim speed no longer moves it; doubling the trace deposit is a 0.69 shift.
+const ENERGY_SMOKE_CENTER = 6.17595;
+const ENERGY_SMOKE_HALF_WIDTH = 0.023;
 
 /** One `uncapturederror` / device-loss entry, tagged with the step that provoked it. */
 type GpuErrorEntry = { kind: string; message: string; step: string };
@@ -294,9 +292,9 @@ function buildSteps(url: string): readonly ExerciseStep[] {
       run: async (page) => settleFrames(page, SETTLE_FRAMES),
     },
     {
-      // pause stops `harness.step()` but the raymarch keeps drawing every
-      // frame regardless (Viewport.tsx's frame() draws unconditionally) —
-      // both branches of that guard get exercised here.
+      // pause stops `harness.step()`; the view still draws on a store write or a
+      // settle deadline (frameNeedsRender), so the stepping guard's paused branch
+      // and the draw path both run here.
       name: 'toggle:pause',
       run: async (page) => {
         await page.getByRole('checkbox', { name: 'running', exact: true }).uncheck();
@@ -338,29 +336,55 @@ function buildSteps(url: string): readonly ExerciseStep[] {
     {
       // The energy smoke test — asserts the sim's actual output
       // MAGNITUDE, not just that it ran error-free (every other step here only
-      // checks for GPU/console errors). Placed right after 'command:reset' so the
-      // box/catalog are still exactly the `?probe` boot defaults (nothing before
-      // this point in the queue has touched the grid box yet) and agents/trace/
-      // stepCount are freshly reseeded from `sim.seed` — the same deterministic
-      // starting point every run of this step gets. Racy float deposits (parallel
-      // atomic accumulation, not a quirk — see constants.wesl's own note) still
-      // make the result NONdeterministic run-to-run, which is exactly why this can
+      // checks for GPU/console errors). Runs before anything in the queue touches the
+      // grid box, so box/catalog are still the `?probe` boot defaults, and resets the
+      // sim itself so agents/trace/stepCount start from `sim.seed` every run. The
+      // order in which the GPU applies the exact f16 grid adds (gridWords.wesl) still
+      // makes the result NONdeterministic run-to-run, which is exactly why this can
       // only ever be a band assertion; see the constants' own derivation comment.
       name: 'sim:energy-smoke',
       run: async (page) => {
-        // 'command:reset' (previous step) is a UI write — it arms Viewport's
-        // interaction-priority quality window, which now throttles the sim step cadence
-        // too (SETTLE_MS after the click). This step's step:frame ratio is exactly what
-        // ENERGY_SMOKE_CENTER was calibrated against, so wait the boost out in real wall
-        // time before the calibrated settle below, rather than let it silently eat some
-        // of the 100 steps the band assumes.
-        await page.waitForTimeout(SETTLE_MS);
-        await settleFrames(page, ENERGY_SMOKE_SETTLE_FRAMES);
-        const mean = await page.evaluate(() =>
-          (
-            globalThis as unknown as { __mcpmProbeMeanLogTraceAtPoints?: () => number }
-          ).__mcpmProbeMeanLogTraceAtPoints?.(),
-        );
+        // Viewport's `?probe` step budget: 0 holds the loop still across the reset,
+        // then exactly ENERGY_SMOKE_STEPS run, however many land per frame.
+        const setStepLimit = (limit: number | undefined) =>
+          page.evaluate((value) => {
+            (globalThis as unknown as { __mcpmProbeStepLimit?: number }).__mcpmProbeStepLimit =
+              value;
+          }, limit);
+        const readEnergy = (): Promise<ProbeEnergy | undefined> =>
+          page.evaluate(() =>
+            (
+              globalThis as unknown as { __mcpmProbeEnergy?: () => ProbeEnergy }
+            ).__mcpmProbeEnergy?.(),
+          );
+        await setStepLimit(0);
+        let mean: number | undefined;
+        try {
+          await page.getByRole('button', { name: 'reset', exact: true }).click();
+          await page.waitForFunction(
+            () =>
+              (
+                globalThis as unknown as { __mcpmProbeEnergy?: () => ProbeEnergy }
+              ).__mcpmProbeEnergy?.().stepCount === 0,
+            undefined,
+            { timeout: BOOT_TIMEOUT_MS },
+          );
+          await setStepLimit(ENERGY_SMOKE_STEPS);
+          // The histogram readback at the last step has to land too, not just the step.
+          await page.waitForFunction(
+            (steps) => {
+              const energy = (
+                globalThis as unknown as { __mcpmProbeEnergy?: () => ProbeEnergy }
+              ).__mcpmProbeEnergy?.();
+              return energy?.stepCount === steps && energy.sampleStep === steps;
+            },
+            ENERGY_SMOKE_STEPS,
+            { timeout: BOOT_TIMEOUT_MS },
+          );
+          mean = (await readEnergy())?.meanLogTraceAtPoints;
+        } finally {
+          await setStepLimit(undefined);
+        }
         if (mean === undefined || Number.isNaN(mean)) {
           throw new Error(
             `sim:energy-smoke: meanLogTraceAtPoints unavailable (probe hook returned ${mean})`,
@@ -380,6 +404,23 @@ function buildSteps(url: string): readonly ExerciseStep[] {
       name: 'command:clear-trace',
       run: async (page) => {
         await page.getByRole('button', { name: 'clear trace', exact: true }).click();
+        await settleFrames(page, SETTLE_FRAMES);
+      },
+    },
+    {
+      // Frozen deposit (deposit value is 0 at boot): the warm-up's deposit-only
+      // iterations, then frozen steps, then a normal step flipping back off the field.
+      // The settle before the wait lets watchDepositWarmupSaga start the warm-up.
+      name: 'toggle:freeze-deposit',
+      run: async (page) => {
+        const freeze = page.getByRole('checkbox', { name: 'freeze deposit', exact: true });
+        await freeze.check();
+        await settleFrames(page, SETTLE_FRAMES);
+        await page
+          .getByRole('progressbar', { name: 'Deposit warm-up' })
+          .waitFor({ state: 'hidden', timeout: BOOT_TIMEOUT_MS });
+        await settleFrames(page, SETTLE_FRAMES);
+        await freeze.uncheck();
         await settleFrames(page, SETTLE_FRAMES);
       },
     },

@@ -19,9 +19,11 @@ export type ToggleRowProps = {
    * row stays fully toggleable.
    */
   readonly hint?: string;
+  /** Greys the pill out; pair it with a `hint` saying why. */
+  readonly disabled?: boolean;
 };
 
-function ToggleRow({ label, on, onChange, info, hint }: ToggleRowProps): ReactNode {
+function ToggleRow({ label, on, onChange, info, hint, disabled }: ToggleRowProps): ReactNode {
   return (
     <PanelRow
       info={info}
@@ -45,6 +47,7 @@ function ToggleRow({ label, on, onChange, info, hint }: ToggleRowProps): ReactNo
         className={styles.toggle}
         aria-label={label}
         checked={on}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
       />
     </PanelRow>

@@ -1,18 +1,19 @@
 import type { GridBox } from '../grid/GridBox';
 
-/** Everything one propagate + decay pair needs; parity selects the ping-pong side. */
+/**
+ * Everything one propagate + decay pair needs. The harness picks the pipelines (normal,
+ * warm-up or frozen deposit) and the ping-pong side of each bind group.
+ */
 export type McpmStep = {
   readonly propagatePipeline: GPUComputePipeline;
   readonly decayPipeline: GPUComputePipeline;
   readonly uniformBuffer: GPUBuffer;
   readonly uniformBindGroup: GPUBindGroup;
-  /** Indexed by parity: [0] binds deposit = A, [1] binds deposit = B. */
-  readonly propagateBindGroups: readonly [GPUBindGroup, GPUBindGroup];
-  readonly decayBindGroups: readonly [GPUBindGroup, GPUBindGroup];
+  readonly propagateBindGroup: GPUBindGroup;
+  readonly decayBindGroup: GPUBindGroup;
   readonly box: GridBox;
   readonly nDataPoints: number;
   readonly nAgents: number;
-  readonly parity: 0 | 1;
   readonly iteration: number;
   /**
    * The histogram pass. Its group(0) is `uniformBindGroup` above, reused

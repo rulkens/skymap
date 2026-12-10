@@ -83,3 +83,5 @@ log space or at fixed point locations (`meanLogTraceAtPoints`, TV distance
 on histograms, axis marginals) are unaffected and need no correction — the
 `compareTraceCubes.ts` validator (which reports exactly those statistics,
 not total mass) is unaffected by this offset.
+
+2026-12-10: the workbench's racy grid adds cost about 0.4–0.6% of mass (normal mode, deposit 0, against exact adds); propagate now adds exactly (u32 CAS, `gridWords.wesl`). The 9.28× offset above is unaffected.

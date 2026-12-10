@@ -42,12 +42,20 @@ struct McpmUniforms {
 // registers unchanged (u0 in, u1 out, u2 trace); propagate's sit one later than its own
 // (u1 trace -> 2, u2..u7 particles -> 3..8) because slot 1 is decay's write target. The
 // host swaps the physical buffers per step (the fork's is_a ping-pong); 'deposit' is
-// read_write because WGSL storage has no write-only mode and propagate accumulates here.
+// read_write because WGSL storage has no write-only mode and propagate accumulates into
+// the same buffer through its word view, below.
 // Fork names: deposit/depositOut/trace were tex_deposit (tex_in in the decay kernel),
 // tex_out, and tex_trace.
 @group(1) @binding(0) var<storage, read_write> deposit: array<GridElem>;
 @group(1) @binding(1) var<storage, read_write> depositOut: array<GridElem>;
 @group(1) @binding(2) var<storage, read_write> trace: array<GridElem>;
+
+// The same two buffers as 32-bit words, for propagate's exact adds (gridWords.wesl).
+// WGSL types a buffer per declaration, so a pass imports ONE view per slot, never both:
+// the linker emits only what a pass reaches, and a second declaration at a slot fails
+// at createShaderModule.
+@group(1) @binding(0) var<storage, read_write> depositWords: array<atomic<u32>>;
+@group(1) @binding(2) var<storage, read_write> traceWords: array<atomic<u32>>;
 
 // The six SoA agent buffers in the fork's register order (u2..u7), each of length
 // nDataPoints + nAgents; indices [0, nDataPoints) are the catalog points, theta = -5.0.

@@ -8,6 +8,9 @@
 
 .title {
   grid-column: content;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   margin: 0;
   font-size: var(--font-size-xs);
   font-weight: inherit;

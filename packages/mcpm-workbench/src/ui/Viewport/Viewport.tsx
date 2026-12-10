@@ -9,6 +9,7 @@
  * below notices a rebuild landed, to reset per-scene bookkeeping.
  */
 import { useEffect, useRef, type ReactNode } from 'react';
+import type { ProbeEnergy } from '../../../@types/view/ProbeEnergy';
 import type { RendererId } from '../../../@types/view/RendererId';
 import { resizeCanvasToDisplay } from '../../../../shared/src/services/gpu/device';
 import { hasUrlGate } from '../../../../shared/src/utils/url/hasUrlGate';
@@ -19,7 +20,8 @@ import { effectiveVolpathDivisor } from '../../render/effectiveVolpathDivisor';
 import { createRenderResources } from '../../render/renderResources';
 import { volpathKeyFor } from '../../render/volpathKeyFor';
 import { gridShapeKeyFor } from '../../state/grid/gridShapeKeyFor';
-import { incrementStep } from '../../state/sim/simSlice';
+import { selectSimStepMode } from '../../state/sim/selectSimStepMode';
+import { incrementStep, setStepsPerSecond } from '../../state/sim/simSlice';
 import { setFps } from '../../state/view/viewSlice';
 import { storeWriteIsDirty } from '../../store/storeWriteIsDirty';
 import type { RegisterSagaContext, WorkbenchStore } from '../../store/types';
@@ -29,19 +31,23 @@ import { CANVAS_STYLE } from './data/canvasStyle.constant';
 import { CONTRAST } from './data/contrast.constant';
 import { EXPOSURE } from './data/exposure.constant';
 import { FPS_PUSH_INTERVAL_MS } from './data/fpsPushIntervalMs.constant';
+import { MAX_STEPS_IN_FLIGHT } from './data/maxStepsInFlight.constant';
+import { STEP_RATE_WINDOW } from './data/stepRateWindow.constant';
+import { stepsPerSecondOf } from './utils/stepsPerSecondOf';
 import { traceViewFor } from './utils/traceViewFor';
 import { SETTLE_MS } from '../../render/settleMs.constant';
 import { disposeScene } from '../../render/disposeScene';
 
 /**
- * `?probe`-gated boot signal: probeGpuErrors.ts polls `__mcpmProbeMeanLogTraceAtPoints`
- * for the energy smoke test (a getter, not a snapshot — every call reads whatever the
- * store holds at that instant). `__mcpmProbeReady` (the OTHER probe signal) is set by
- * `watchSceneSaga` now, not here — it marks a completed HARNESS build, which this
- * component no longer performs.
+ * `?probe`-only hooks for probeGpuErrors.ts's energy smoke test. `__mcpmProbeEnergy` is a
+ * getter, read at call time: the step count and the latest histogram sample.
+ * `__mcpmProbeStepLimit`, set by the probe, keeps the frame loop from stepping past that
+ * count, so the sample lands at an exact step however fast the sim runs.
+ * `__mcpmProbeReady` is set by `watchSceneSaga`, on a completed harness build.
  */
 type ProbeWindow = {
-  __mcpmProbeMeanLogTraceAtPoints?: () => number;
+  __mcpmProbeEnergy?: () => ProbeEnergy;
+  __mcpmProbeStepLimit?: number;
 };
 
 export type ViewportProps = {
@@ -82,6 +88,16 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
     let fpsEma = 0;
     let lastFpsPushTime = 0;
     let lastPushedFps = 0;
+    // The rolling steps/s readout: the GPU completion times of the last STEP_RATE_WINDOW steps.
+    const stepTimes: number[] = [];
+    let lastStepRatePushTime = 0;
+    let stepsInFlight = 0;
+    // A step finished on the GPU since the last render: while the sim runs, the trace only
+    // changes then. Drawn at most `view.drawsPerSecond` times a second, since a raymarch
+    // costs about as much as a step. Cleared only by a draw, so a pause still shows the last
+    // steps once the interval runs out.
+    let stepLanded = false;
+    let lastDrawMs = -Infinity;
     // Task FLE: render-on-demand. Set by the store subscriber (storeWriteIsDirty,
     // fps-write excluded) and by pointer/wheel events on the canvas below; consumed
     // and cleared once per frame() tick. Starts true so the very first frame — whatever
@@ -98,9 +114,16 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
 
     // `store` is the App.tsx-memoized instance for this component's whole
     // lifetime, so installing the getter once here (rather than per-build) is enough.
-    if (hasUrlGate('probe')) {
-      (window as unknown as ProbeWindow).__mcpmProbeMeanLogTraceAtPoints = () =>
-        store.getState().histogram.meanLogTraceAtPoints;
+    const probeWindow = hasUrlGate('probe') ? (window as unknown as ProbeWindow) : undefined;
+    if (probeWindow) {
+      probeWindow.__mcpmProbeEnergy = () => {
+        const { sim, histogram } = store.getState();
+        return {
+          stepCount: sim.stepCount,
+          sampleStep: histogram.history.at(-1)?.stepCount,
+          meanLogTraceAtPoints: histogram.meanLogTraceAtPoints,
+        };
+      };
     }
 
     const frame = (): void => {
@@ -131,10 +154,34 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
       // Sim pauses outright while an interaction is fresh (same window as the divisor
       // boost below): a step on a large cube can cost ~300ms of unpreemptible GPU
       // time, so throttling its cadence still hitches every drag — only not stepping
-      // keeps the canvas fluid. Resumes SETTLE_MS after the last input.
-      if (h && s.sim.running && now - lastInteractionMs >= SETTLE_MS) {
-        h.step(s.sim.params, s.histogram.sampleRandomly);
-        store.dispatch(incrementStep());
+      // keeps the canvas fluid. Resumes SETTLE_MS after the last input. Also held while
+      // watchDepositWarmupSaga converges the frozen field.
+      const stepMode = selectSimStepMode(s);
+      if (!h || !s.sim.running || stepMode === 'warmingUp' || now - lastInteractionMs < SETTLE_MS) {
+        // A pause must not fold into the average; the readout keeps its last value.
+        stepTimes.length = 0;
+      } else {
+        // Gated on GPU completion, not on rAF: a step shorter than a frame would
+        // otherwise queue one per frame however long the GPU takes to run it. Filled to
+        // the cap in one tick: the next tick waits on this tick's present, which sits
+        // behind the queued steps, so one step per tick left the GPU idle between ticks.
+        const stepLimit = probeWindow?.__mcpmProbeStepLimit ?? Infinity;
+        while (stepsInFlight < MAX_STEPS_IN_FLIGHT && store.getState().sim.stepCount < stepLimit) {
+          h.step(s.sim.params, s.histogram.sampleRandomly, stepMode === 'frozen');
+          store.dispatch(incrementStep());
+          stepsInFlight += 1;
+          void gpu.device.queue.onSubmittedWorkDone().then(() => {
+            stepsInFlight -= 1;
+            stepLanded = true;
+            const doneMs = performance.now();
+            stepTimes.push(doneMs);
+            if (stepTimes.length > STEP_RATE_WINDOW) stepTimes.shift();
+            if (stepTimes.length > 1 && doneMs - lastStepRatePushTime >= FPS_PUSH_INTERVAL_MS) {
+              lastStepRatePushTime = doneMs;
+              store.dispatch(setStepsPerSecond(stepsPerSecondOf(stepTimes)));
+            }
+          });
+        }
       }
 
       const gridShapeKey = JSON.stringify(gridShapeKeyFor(s));
@@ -158,7 +205,9 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
       const holdUntilMs = Math.max(boxPreviewUntil, lastInteractionMs + SETTLE_MS);
       const needsRender = frameNeedsRender({
         dirty: frameDirty,
-        simRunning: h !== null && s.sim.running,
+        stepLanded,
+        drawsPerSecond: s.view.drawsPerSecond,
+        lastDrawMs,
         pathTracerOn: h !== null && s.view.renderer === 'pathTracer',
         pathTracerSampleCount: volpathSampleCount,
         pathTracerSampleCap: s.view.pathTracer.sampleCap,
@@ -174,6 +223,8 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
         lastFrameTime = -1;
         return;
       }
+      stepLanded = false;
+      lastDrawMs = now;
 
       if (lastFrameTime >= 0) {
         const dt = now - lastFrameTime;
