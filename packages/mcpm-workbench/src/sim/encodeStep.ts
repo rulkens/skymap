@@ -33,7 +33,9 @@ export function encodeStep(
 
   const perSlice =
     PROPAGATE_DISPATCH.x * PROPAGATE_DISPATCH.y * PROPAGATE_DISPATCH.invocationsPerGroup;
-  const gridZ = propagateRunCount(step.nDataPoints + step.nAgents) / perSlice;
+  // Whole slices under the truncation quirk; otherwise the last one is partial and the
+  // kernel's idx guard idles its tail.
+  const gridZ = Math.ceil(propagateRunCount(step.nDataPoints + step.nAgents) / perSlice);
 
   const pass = encoder.beginComputePass({ label: 'mcpm-step' });
   pass.setBindGroup(0, step.uniformBindGroup);

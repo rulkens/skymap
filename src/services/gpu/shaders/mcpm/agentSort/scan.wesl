@@ -4,6 +4,9 @@
 // adds each level's scanned totals back down (createAgentSort). Level 0's data is the
 // bucket table, every later level's a range of blockSums: the overrides pick which, since
 // a ptr<storage> parameter needs the unrestricted_pointer_parameters language feature.
+// The host spills blocks into y past maxComputeWorkgroupsPerDimension, so the only bucket
+// ceiling is that limit squared times SORT_GROUP_SIZE: a thin box (x = 8) of an f16 grid at
+// 4 GiB already reaches 2^24 buckets, 65,536 level-0 blocks.
 
 import package::mcpm::agentSort::io::bucketOffsets;
 import package::mcpm::agentSort::io::blockSums;
@@ -17,6 +20,10 @@ override SCAN_SUMS_OFFSET: u32;  // where this level writes its block totals in 
 
 var<workgroup> partial: array<u32, SORT_GROUP_SIZE>;
 
+fn blockIndex(block: vec3<u32>, groups: vec3<u32>) -> u32 {
+  return block.x + block.y * groups.x;
+}
+
 fn loadScanned(index: u32) -> u32 {
   if (SCAN_BUCKETS) { return bucketOffsets[index]; }
   return blockSums[SCAN_DATA_OFFSET + index];
@@ -29,9 +36,11 @@ fn storeScanned(index: u32, value: u32) {
 @compute @workgroup_size(SORT_GROUP_SIZE)
 fn scanBlock(
   @builtin(local_invocation_index) slot: u32,
-  @builtin(workgroup_id) block: vec3<u32>,
+  @builtin(workgroup_id) workgroup: vec3<u32>,
+  @builtin(num_workgroups) groups: vec3<u32>,
 ) {
-  let index = block.x * SORT_GROUP_SIZE + slot;
+  let block = blockIndex(workgroup, groups);
+  let index = block * SORT_GROUP_SIZE + slot;
   var value = 0u;
   if (index < SCAN_COUNT) { value = loadScanned(index); }
   partial[slot] = value;
@@ -45,15 +54,20 @@ fn scanBlock(
     workgroupBarrier();
   }
   if (index < SCAN_COUNT) { storeScanned(index, partial[slot] - value); }
-  if (slot == SORT_GROUP_SIZE - 1u) { blockSums[SCAN_SUMS_OFFSET + block.x] = partial[slot]; }
+  // A spilled dispatch can run whole blocks past the data; they must not write a total.
+  if (slot == SORT_GROUP_SIZE - 1u && block * SORT_GROUP_SIZE < SCAN_COUNT) {
+    blockSums[SCAN_SUMS_OFFSET + block] = partial[slot];
+  }
 }
 
 @compute @workgroup_size(SORT_GROUP_SIZE)
 fn addBlockSums(
   @builtin(local_invocation_index) slot: u32,
-  @builtin(workgroup_id) block: vec3<u32>,
+  @builtin(workgroup_id) workgroup: vec3<u32>,
+  @builtin(num_workgroups) groups: vec3<u32>,
 ) {
-  let index = block.x * SORT_GROUP_SIZE + slot;
+  let block = blockIndex(workgroup, groups);
+  let index = block * SORT_GROUP_SIZE + slot;
   if (index >= SCAN_COUNT) { return; }
-  storeScanned(index, loadScanned(index) + blockSums[SCAN_SUMS_OFFSET + block.x]);
+  storeScanned(index, loadScanned(index) + blockSums[SCAN_SUMS_OFFSET + block]);
 }

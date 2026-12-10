@@ -48,8 +48,8 @@ export type McpmHarness = {
    * Throttling which steps bother to call `readHistogram` is the caller's job.
    * `frozen` steps leave the deposit field as it is: run them only after a full
    * `warmUpDeposit` series and with no normal step since (watchDepositWarmupSaga).
-   * Every AGENT_SORT_INTERVAL-th step, the first included, first re-sorts the running
-   * agents into brick order: rows move, so a seed reproduces statistics, not bits.
+   * A step at iteration 0, AGENT_SORT_INTERVAL, 2 x AGENT_SORT_INTERVAL… re-sorts the running
+   * agents into brick order before it runs: rows move, so a seed reproduces statistics, not bits.
    */
   step(params: McpmParams, sampleRandomly: boolean, frozen: boolean): void;
   /**

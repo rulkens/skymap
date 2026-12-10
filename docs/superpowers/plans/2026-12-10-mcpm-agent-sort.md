@@ -417,7 +417,8 @@ export const AGENT_SORT_SLOTS: { readonly count: readonly number[]; readonly sca
 - Explicit bind-group layouts, never `'auto'` (`createMcpmHarness.ts:5-7`). The uniform is written once at
   creation: box, `nDataPoints` and `runCount` are fixed for a harness's life.
 - Row dispatches cover `nRun − nData` invocations, 256 per workgroup, on a 2D grid when the group count passes
-  65,535. The scan handles any bucket count the budget admits (an f16 grid at a 4 GiB limit is 2²² buckets).
+  65,535. The scan's block dispatches spill the same way: a thin f16 box (x = 8) at a 4 GiB limit reaches 2²⁴
+  buckets, 65,536 level-0 blocks, so no bucket count the budget admits hits the dispatch limit.
 - Each kernel file links only the io declarations it reaches, so slot 3's two views never meet.
 
 **Tests:**

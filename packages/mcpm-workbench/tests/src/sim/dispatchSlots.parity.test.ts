@@ -25,7 +25,8 @@ import {
 } from '../../../src/sim/createMcpmHarness';
 import { AGENT_LANES } from '../../../src/sim/agentLanes.constant';
 import { DECAY_WG_EDGE } from '../../../src/sim/decayWgEdge.constant';
-import { AGENT_SORT_GROUP_SIZE, AGENT_SORT_SLOTS } from '../../../src/sim/sort/createAgentSort';
+import { AGENT_SORT_SLOTS } from '../../../src/sim/sort/createAgentSort';
+import { AGENT_SORT_GROUP_SIZE } from '../../../src/sim/sort/agentSortGroupSize.constant';
 import countSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/count.wesl?static';
 import scanSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/scan.wesl?static';
 import destSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/dest.wesl?static';

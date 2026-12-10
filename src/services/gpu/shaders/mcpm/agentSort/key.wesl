@@ -5,8 +5,8 @@ import package::mcpm::agentSort::io::posX;
 import package::mcpm::agentSort::io::posY;
 import package::mcpm::agentSort::io::posZ;
 
-// Invocations per workgroup, for the row passes and the scan's block; createAgentSort's
-// AGENT_SORT_GROUP_SIZE mirrors it (dispatchSlots.parity.test.ts).
+// Invocations per workgroup, for the row passes and the scan's block; AGENT_SORT_GROUP_SIZE
+// (agentSortGroupSize.constant.ts) mirrors it (dispatchSlots.parity.test.ts).
 const SORT_GROUP_SIZE: u32 = 256u;
 
 // The row an invocation sorts. The host spills past maxComputeWorkgroupsPerDimension into y;
