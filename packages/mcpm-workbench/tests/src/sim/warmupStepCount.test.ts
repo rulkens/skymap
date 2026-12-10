@@ -15,10 +15,11 @@ describe('warmupStepCount', () => {
     expect(warmupStepCount(0)).toBe(1);
     expect(warmupStepCount(-0.5)).toBe(1);
   });
-  it('clamps persistence 1 and slow decays to the cap', () => {
+  it('clamps persistence 1 and slow decays to the cap, and 0.99 still converges', () => {
     expect(warmupStepCount(1)).toBe(MAX_WARMUP_STEPS);
     expect(warmupStepCount(1.5)).toBe(MAX_WARMUP_STEPS);
-    expect(warmupStepCount(0.99)).toBe(MAX_WARMUP_STEPS);
+    expect(warmupStepCount(0.995)).toBe(MAX_WARMUP_STEPS);
+    expect(warmupStepCount(0.99)).toBe(759);
   });
   it('never decreases as persistence rises', () => {
     let prev = 0;
