@@ -332,6 +332,10 @@ propagatePipelineWith(label, constants) // constants merged with { GRID_ELEM_PAC
 - [ ] A/B, natural order, 800 steps, seed 1: the three T4 runs labelled `exact-d0-s1`, `exact-d005-s1`,
   `exact-frozen-d0-s1`, compared against the same baselines with the same pass rule (T4 lists commands and
   metrics). Normal-mode deposit exactness is the untested part: out of range → halt, report, user rules.
+- [ ] Confirm the f16 word-clobber hypothesis before T4 documents it: a scratch kernel where threads in different
+  workgroups each write one f16 voxel of a shared word non-atomically (load, add, store), on a cleared buffer;
+  count lost adds. If nothing is lost, the probe's racy-leader loss had another cause: say so in the report and
+  word T4's RENDERER.md line as the observed loss, not the mechanism.
 - [ ] Do not carry over the patch's `subgroups` feature request (`watchSceneSaga.ts`); nothing here needs it.
 - [ ] Commit `perf(mcpm): make propagate's grid adds exact with a CAS on the word`.
 
@@ -493,7 +497,7 @@ No product code beyond the interval constant and the docs below.
   mass < 0.001%, 50 steps render. Revert.
 
 **Docs:**
-- [ ] `docs/RENDERER.md` landmines, one line: an f16 storage write may rewrite its whole 32-bit word, so racy
+- [ ] `docs/RENDERER.md` landmines, one line (worded per T1's clobber check): an f16 storage write may rewrite its whole 32-bit word, so racy
   neighbouring f16 adds from different waves clobber each other; exact adds go through a u32 CAS
   (`mcpm/gridWords.wesl`). Decay stays safe: a word's two voxels share a wave (x is 8-aligned).
 - [ ] `docs/research/mcpm-trace-mass-offset.md`: one dated line, the race cost 0.13% of mass and is gone; the
@@ -527,4 +531,4 @@ lost-mass numbers (trace frozen, trace + deposit normal, f32).
 - A bricked grid layout (proposal C): sorted reads cost 2.5 ms, not needed.
 - An id lane for bitwise-reproducible seeds (ruling 3).
 - Slicing a step over frames (backlog item stays, with T4's note).
-- Throttling raymarch redraws while the sim runs.
+- Throttling raymarch redraws while the sim runs: landing separately (draws/sec slider), not part of this plan.
