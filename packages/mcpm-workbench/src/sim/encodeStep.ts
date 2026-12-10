@@ -1,5 +1,5 @@
 import type { McpmParams } from '../../@types/sim/McpmParams';
-import { DECAY_WG_EDGE } from './decayWgEdge.constant';
+import { decayDispatch } from './decayDispatch';
 import type { McpmStep } from '../../@types/sim/McpmStep';
 import { PROPAGATE_DISPATCH } from './propagateDispatch.constant';
 import { propagateRunCount } from './propagateRunCount';
@@ -47,11 +47,7 @@ export function encodeStep(
 
   pass.setPipeline(step.decayPipeline);
   pass.setBindGroup(1, step.decayBindGroup);
-  pass.dispatchWorkgroups(
-    box.dims[0] / DECAY_WG_EDGE,
-    box.dims[1] / DECAY_WG_EDGE,
-    box.dims[2] / DECAY_WG_EDGE,
-  );
+  pass.dispatchWorkgroups(...decayDispatch(box.dims));
 
   // main.cpp recomputes grid_z with the identical formula for this pass (its own
   // 'active_agents + data_count' quantity), so it shares propagate's dispatch shape and

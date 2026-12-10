@@ -13,9 +13,12 @@ override PROPAGATE_WG_X: u32 = 10u;  // cs_agents_propagate.hlsl:86 numthreads(1
 override PROPAGATE_WG_Y: u32 = 10u;  // 1000 invocations, over the DEFAULT limit of 256, so
 override PROPAGATE_WG_Z: u32 = 10u;  // the harness must request 1024 or reshape via these.
 
-override DECAY_WG_X: u32 = 8u;       // cs_field_decay.hlsl:57 numthreads(8,8,8) — 512, also
-override DECAY_WG_Y: u32 = 8u;       // over 256, but each invocation writes one voxel from
-override DECAY_WG_Z: u32 = 8u;       // its own global id, so a reshape is bitwise identical.
+// Decay's tile: a 16x4 column of voxels marched through 64 planes per workgroup, the fastest
+// of the shapes tried at the anchor box (2026-12-10). Consts, not overrides: they size
+// decay's function-scope arrays. decayTile.constant.ts mirrors them for the dispatch.
+const DECAY_TILE_X: u32 = 16u;
+const DECAY_TILE_Y: u32 = 4u;
+const DECAY_Z_CHUNK: u32 = 64u;
 
 const N_HISTOGRAM_BINS: u32 = 17u;   // main.cpp:206 — 0..15 count, 16 holds 1e5 x max
 // config.polyp's 'Histogram base = 10.0' default.
