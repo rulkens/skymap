@@ -2,21 +2,8 @@ import type { McpmParams } from '../../@types/sim/McpmParams';
 import { DECAY_WG_EDGE } from './decayWgEdge.constant';
 import type { McpmStep } from '../../@types/sim/McpmStep';
 import { PROPAGATE_DISPATCH } from './propagateDispatch.constant';
+import { propagateRunCount } from './propagateRunCount';
 import { writeMcpmUniforms } from './writeMcpmUniforms';
-
-/**
- * The fork dispatches propagate as `run_compute(10, 10, grid_z)` with
- * `grid_z = ((active_agents + data_count) / 100) / THREAD_GROUP_SIZE`
- * (main.cpp:205, :1121, :1122) — both divisions are C integer division, so
- * the covered invocation count truncates to whole multiples of 100,000,
- * dropping a tail of up to 99,999 items. Kept ON for fidelity; OFF covers
- * every item with a ceil over the same (10, 10, z) shape. Either way the
- * dispatch is fork-exact in SHAPE: propagate.wesl:60-61's `groupIdx`
- * linearises `groupId.x + groupId.y*nGroups.x + groupId.z*nGroups.x*nGroups.y`,
- * a bijection under any dispatch shape, and the kernel's idx guard makes any
- * size safe.
- */
-export const QUIRK_DISPATCH_TRUNCATION = true;
 
 /**
  * encodeStep — one simulation iteration: propagate over the agents, then decay
@@ -44,16 +31,9 @@ export function encodeStep(
   // clearBuffer is an encoder-level command — must run before the compute pass begins.
   encoder.clearBuffer(step.histogramCountsBuffer);
 
-  const items = step.nDataPoints + step.nAgents;
   const perSlice =
     PROPAGATE_DISPATCH.x * PROPAGATE_DISPATCH.y * PROPAGATE_DISPATCH.invocationsPerGroup;
-  // main.cpp:1121 — ((active_agents + data_count) / 100) / THREAD_GROUP_SIZE, both C
-  // integer divisions: the dispatch covers 100_000 * floor(items / 100_000) items and
-  // the tail (up to 99,999) never runs. Equivalent to Math.floor(items / 100_000).
-  // createMcpmHarness enforces items >= 100_000 before any GPU work, so gridZ >= 1 always.
-  const gridZ = QUIRK_DISPATCH_TRUNCATION
-    ? Math.floor(items / perSlice)
-    : Math.ceil(items / perSlice);
+  const gridZ = propagateRunCount(step.nDataPoints + step.nAgents) / perSlice;
 
   const pass = encoder.beginComputePass({ label: 'mcpm-step' });
   pass.setBindGroup(0, step.uniformBindGroup);
