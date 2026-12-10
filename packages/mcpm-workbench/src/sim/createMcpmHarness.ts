@@ -7,6 +7,7 @@
  * the deposit ping-pong needs two bind groups that differ only in which
  * physical buffer sits at slot 0.
  */
+import { AGENT_LANES } from './agentLanes.constant';
 import type { AgentInitMode } from '../../@types/sim/AgentInitMode';
 import type { McpmStep } from '../../@types/sim/McpmStep';
 import type { AgentWeights } from '../../@types/catalog/AgentWeights';
@@ -254,14 +255,10 @@ export async function createMcpmHarness(opts: {
   // The fork's is_a ping-pong: propagate accumulates into the deposit grid that
   // decay reads this step, and decay writes the other one, which the next
   // step's flipped parity hands back to propagate (main.cpp:1107/1162).
-  const agentEntries = [
-    buffers.agentX,
-    buffers.agentY,
-    buffers.agentZ,
-    buffers.agentPhi,
-    buffers.agentTheta,
-    buffers.agentWeight,
-  ].map((buffer, i) => ({ binding: 3 + i, resource: { buffer } }));
+  const agentEntries = AGENT_LANES.map((lane, i) => ({
+    binding: 3 + i,
+    resource: { buffer: buffers[lane.buffer] },
+  }));
 
   const propagateBindGroup = (deposit: GPUBuffer, label: string): GPUBindGroup =>
     device.createBindGroup({
@@ -336,12 +333,9 @@ export async function createMcpmHarness(opts: {
       mode,
       seed,
     });
-    device.queue.writeBuffer(buffers.agentX, 0, seeded.x);
-    device.queue.writeBuffer(buffers.agentY, 0, seeded.y);
-    device.queue.writeBuffer(buffers.agentZ, 0, seeded.z);
-    device.queue.writeBuffer(buffers.agentPhi, 0, seeded.phi);
-    device.queue.writeBuffer(buffers.agentTheta, 0, seeded.theta);
-    device.queue.writeBuffer(buffers.agentWeight, 0, seeded.weight);
+    for (const lane of AGENT_LANES) {
+      device.queue.writeBuffer(buffers[lane.buffer], 0, seeded[lane.seeded]);
+    }
   }
 
   function clearBuffers(targets: readonly GPUBuffer[]): void {

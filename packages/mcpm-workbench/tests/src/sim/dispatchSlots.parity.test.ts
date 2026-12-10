@@ -23,6 +23,7 @@ import {
   HISTOGRAM_STORAGE_SLOTS,
   PROPAGATE_SLOTS,
 } from '../../../src/sim/createMcpmHarness';
+import { AGENT_LANES } from '../../../src/sim/agentLanes.constant';
 import { DECAY_WG_EDGE } from '../../../src/sim/decayWgEdge.constant';
 
 /** Parses every `@group(1) @binding(N) var<...> NAME: ...;` line into a name -> slot map. */
@@ -58,6 +59,12 @@ describe('dispatch bind-group slot parity (io.wesl ↔ createMcpmHarness.ts)', (
         'agentWeight',
       ]),
     );
+  });
+
+  it('AGENT_LANES binds each lane at its io.wesl slot', () => {
+    AGENT_LANES.forEach((lane, i) => {
+      expect(bindings.get(lane.buffer), lane.buffer).toBe(3 + i);
+    });
   });
 
   it('DECAY_SLOTS matches deposit/depositOut/trace binding numbers', () => {
