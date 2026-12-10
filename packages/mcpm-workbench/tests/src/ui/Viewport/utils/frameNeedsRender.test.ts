@@ -3,7 +3,7 @@ import { frameNeedsRender } from '../../../../../src/ui/Viewport/utils/frameNeed
 
 const BASE = {
   dirty: false,
-  simRunning: false,
+  stepLanded: false,
   pathTracerOn: false,
   pathTracerSampleCount: 0,
   pathTracerSampleCap: 10,
@@ -20,8 +20,8 @@ describe('frameNeedsRender', () => {
     expect(frameNeedsRender({ ...BASE, dirty: true })).toBe(true);
   });
 
-  it('renders while the sim is running, dirty or not', () => {
-    expect(frameNeedsRender({ ...BASE, simRunning: true })).toBe(true);
+  it('renders when a sim step landed since the last render', () => {
+    expect(frameNeedsRender({ ...BASE, stepLanded: true })).toBe(true);
   });
 
   it('goes idle once the path tracer reaches its sample cap', () => {

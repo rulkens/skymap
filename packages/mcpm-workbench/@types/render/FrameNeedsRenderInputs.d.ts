@@ -9,7 +9,8 @@ export type FrameNeedsRenderInputs = {
   /** A store write, pointer event, or canvas resize since the last frame — see
    *  storeWriteIsDirty.ts for the store-write half (the FPS-badge exclusion lives there). */
   readonly dirty: boolean;
-  readonly simRunning: boolean;
+  /** A sim step finished on the GPU since the last render. */
+  readonly stepLanded: boolean;
   readonly pathTracerOn: boolean;
   /** Progressive accumulator sample count vs. its cap — see ViewSlice.d.ts's
    *  pathTracer.sampleCap doc comment for the convergence rationale. */

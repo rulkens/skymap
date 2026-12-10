@@ -90,6 +90,9 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
     const stepTimes: number[] = [];
     let lastStepRatePushTime = 0;
     let stepsInFlight = 0;
+    // A step finished on the GPU since the last render: while the sim runs, the trace only
+    // changes then, and a raymarch per rAF tick queued ~10 renders between two steps.
+    let stepLanded = false;
     // Task FLE: render-on-demand. Set by the store subscriber (storeWriteIsDirty,
     // fps-write excluded) and by pointer/wheel events on the canvas below; consumed
     // and cleared once per frame() tick. Starts true so the very first frame — whatever
@@ -143,25 +146,30 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
       if (!h || !s.sim.running || now - lastInteractionMs < SETTLE_MS) {
         // A pause must not fold into the average; the readout keeps its last value.
         stepTimes.length = 0;
-      } else if (stepsInFlight < MAX_STEPS_IN_FLIGHT) {
+      } else {
         // Gated on GPU completion, not on rAF: a step shorter than a frame would
-        // otherwise queue one per frame however long the GPU takes to run it.
-        // False: the harness spent this call on a frozen-deposit warm-up iteration.
-        const stepped = h.step(s.sim.params, s.histogram.sampleRandomly, selectDepositFreeze(s));
-        if (stepped) store.dispatch(incrementStep());
-        else stepTimes.length = 0;
-        stepsInFlight += 1;
-        void gpu.device.queue.onSubmittedWorkDone().then(() => {
-          stepsInFlight -= 1;
-          if (!stepped) return;
-          const doneMs = performance.now();
-          stepTimes.push(doneMs);
-          if (stepTimes.length > STEP_RATE_WINDOW) stepTimes.shift();
-          if (stepTimes.length > 1 && doneMs - lastStepRatePushTime >= FPS_PUSH_INTERVAL_MS) {
-            lastStepRatePushTime = doneMs;
-            store.dispatch(setStepsPerSecond(stepsPerSecondOf(stepTimes)));
-          }
-        });
+        // otherwise queue one per frame however long the GPU takes to run it. Filled to
+        // the cap in one tick: the next tick waits on this tick's present, which sits
+        // behind the queued steps, so one step per tick left the GPU idle between ticks.
+        while (stepsInFlight < MAX_STEPS_IN_FLIGHT) {
+          // False: the harness spent this call on a frozen-deposit warm-up iteration.
+          const stepped = h.step(s.sim.params, s.histogram.sampleRandomly, selectDepositFreeze(s));
+          if (stepped) store.dispatch(incrementStep());
+          else stepTimes.length = 0;
+          stepsInFlight += 1;
+          void gpu.device.queue.onSubmittedWorkDone().then(() => {
+            stepsInFlight -= 1;
+            if (!stepped) return;
+            stepLanded = true;
+            const doneMs = performance.now();
+            stepTimes.push(doneMs);
+            if (stepTimes.length > STEP_RATE_WINDOW) stepTimes.shift();
+            if (stepTimes.length > 1 && doneMs - lastStepRatePushTime >= FPS_PUSH_INTERVAL_MS) {
+              lastStepRatePushTime = doneMs;
+              store.dispatch(setStepsPerSecond(stepsPerSecondOf(stepTimes)));
+            }
+          });
+        }
       }
 
       const gridShapeKey = JSON.stringify(gridShapeKeyFor(s));
@@ -185,7 +193,7 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
       const holdUntilMs = Math.max(boxPreviewUntil, lastInteractionMs + SETTLE_MS);
       const needsRender = frameNeedsRender({
         dirty: frameDirty,
-        simRunning: h !== null && s.sim.running,
+        stepLanded,
         pathTracerOn: h !== null && s.view.renderer === 'pathTracer',
         pathTracerSampleCount: volpathSampleCount,
         pathTracerSampleCap: s.view.pathTracer.sampleCap,
@@ -201,6 +209,7 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
         lastFrameTime = -1;
         return;
       }
+      stepLanded = false;
 
       if (lastFrameTime >= 0) {
         const dt = now - lastFrameTime;
