@@ -50,10 +50,15 @@ describe('Selection sliders for a ±8,000 Mpc catalog', () => {
   it('auto fits a box the device builds, above the usual voxel-size top end', () => {
     const grid = autoFitted();
     expect(voxelSizeFloorMpc(grid)!).toBeGreaterThan(4);
-    const budget = planGridBudget(deriveGridBox(grid), POINT_COUNT + AGENT_COUNT_MIN, 'f16', {
-      maxBufferSize: DEVICE_LIMIT_BYTES,
-      maxStorageBufferBindingSize: DEVICE_LIMIT_BYTES,
-    });
+    const budget = planGridBudget(
+      deriveGridBox(grid),
+      { agentCount: AGENT_COUNT_MIN, pointCount: POINT_COUNT },
+      'f16',
+      {
+        maxBufferSize: DEVICE_LIMIT_BYTES,
+        maxStorageBufferBindingSize: DEVICE_LIMIT_BYTES,
+      },
+    );
     expect(budget.refusal).toBeNull();
   });
 

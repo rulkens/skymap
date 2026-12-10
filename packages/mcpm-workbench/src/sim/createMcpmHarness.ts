@@ -7,6 +7,7 @@
  * the deposit ping-pong needs two bind groups that differ only in which
  * physical buffer sits at slot 0.
  */
+import type { SimLaneCounts } from '../../@types/sim/SimLaneCounts';
 import { AGENT_LANES } from './agentLanes.constant';
 import type { AgentInitMode } from '../../@types/sim/AgentInitMode';
 import type { McpmStep } from '../../@types/sim/McpmStep';
@@ -113,7 +114,8 @@ export async function createMcpmHarness(opts: {
   const element: GridElement = device.features.has('shader-f16') ? 'f16' : 'f32';
 
   const agentBufferLength = culled.points.count + opts.agentCount;
-  const budget = planGridBudget(opts.box, agentBufferLength, element, device.limits);
+  const lanes: SimLaneCounts = { agentCount: opts.agentCount, pointCount: culled.points.count };
+  const budget = planGridBudget(opts.box, lanes, element, device.limits);
   if (budget.refusal) {
     const { buffer, requestedBytes, limitBytes, maxLongAxis } = budget.refusal;
     throw new Error(
@@ -203,7 +205,7 @@ export async function createMcpmHarness(opts: {
     compute: { module: histogramModule, entryPoint: 'cs' },
   });
 
-  const buffers = createGridBuffers(device, opts.box, agentBufferLength, element);
+  const buffers = createGridBuffers(device, opts.box, lanes, element);
 
   // A one-time upload, separate from `buffers.agent*`: the compute kernels never touch
   // these, only createGalaxyOverlayPass's vertex stage reads them, so they don't ride
