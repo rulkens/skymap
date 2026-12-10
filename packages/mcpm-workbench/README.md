@@ -425,7 +425,7 @@ an f32 A/B once budget allows it); the unresolved step-count mismatch
 divergence — this port ran to visual/numeric convergence at 800, the fork
 ran to whatever its own author chose — could account for a mass gap that a
 converged per-step statistic like `meanLogTraceAtPoints` wouldn't show);
-deposit scaling (`addDeposit(..., 10.0 * weight)` in `propagate.wesl` —
+deposit scaling (`addDepositWord(..., 10.0 * weight)` in `propagate.wesl` —
 unverified against the fork's own deposit constant); data-point weight
 normalization (the 52-point count mismatch between `export_metadata.txt`
 and the packed catalog, § above, plus whether `declaredMeanWeight`

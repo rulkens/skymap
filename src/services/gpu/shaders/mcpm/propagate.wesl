@@ -1,6 +1,7 @@
 // mcpm/propagate.wesl — Polyphorm's cs_agents_propagate: the algorithm verbatim, the
-// addressing transformed. Every grid load and add is a gridWords.wesl call and nothing else
-// moved, so the port stays bug-for-bug faithful until the VAC validation gate passes;
+// addressing transformed. Every grid load and add is a gridWords.wesl call. The one
+// departure: those adds are exact where the fork's raced (user ruling, 2026-12-10).
+// Otherwise the port stays bug-for-bug faithful until the VAC validation gate passes;
 // each surviving oddity is either a QUIRK_* override from constants.wesl or carries a
 // note where it sits. The grids are single-channel here, so the fork's deposit 'color'
 // lane and the trace direction lanes are dropped rather than ported: its own R16_FLOAT
@@ -233,8 +234,7 @@ fn cs(
   agentWeight[idx] = weight;
 
   // POST-REROUTE position: a rerouted agent deposits at its new random location, not
-  // where it moved to. Both adds are exact, a CAS on the word (gridWords.wesl); the racy
-  // adds they replace, the fork's, lost 0.13% of the trace mass.
+  // where it moved to. Both adds are exact (gridWords.wesl).
   let finalVoxel = vec3<i32>(vec3<f32>(posX, posY, posZ));
   // A zero add is a no-op, so skipping it stays exact and saves the CAS at deposit 0.
   if (!FROZEN_DEPOSIT && sim.depositValue != 0.0) {

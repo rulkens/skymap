@@ -40,7 +40,8 @@ const ENERGY_SMOKE_SETTLE_FRAMES = ENERGY_SMOKE_STEPS + HISTOGRAM_SETTLE_FRAMES;
 // a fresh reset -> 100 steps: 4.969708, 4.986995, 4.956796, 4.991052, 4.985401
 // (mean 4.977991, max abs deviation from mean 0.021194 — run 3). Width = 6x that
 // spread (0.12717), rounded up to 0.13 for headroom; a 2x shift (0.6925 away) is
-// ~5.3x the half-width, comfortably caught.
+// ~5.3x the half-width, comfortably caught. Measured on the racy-add version, before
+// the grid adds became exact (2026-12-10).
 const ENERGY_SMOKE_CENTER = 4.97799;
 const ENERGY_SMOKE_HALF_WIDTH = 0.13;
 
@@ -342,10 +343,10 @@ function buildSteps(url: string): readonly ExerciseStep[] {
       // box/catalog are still exactly the `?probe` boot defaults (nothing before
       // this point in the queue has touched the grid box yet) and agents/trace/
       // stepCount are freshly reseeded from `sim.seed` — the same deterministic
-      // starting point every run of this step gets. Racy float deposits (parallel
-      // atomic accumulation, not a quirk — see constants.wesl's own note) still
-      // make the result NONdeterministic run-to-run, which is exactly why this can
-      // only ever be a band assertion; see the constants' own derivation comment.
+      // starting point every run of this step gets. The order in which the GPU
+      // applies the exact f16 grid adds (gridWords.wesl) still makes the result
+      // NONdeterministic run-to-run, which is exactly why this can only ever be a
+      // band assertion; see the constants' own derivation comment.
       name: 'sim:energy-smoke',
       run: async (page) => {
         // 'command:reset' (previous step) is a UI write — it arms Viewport's
