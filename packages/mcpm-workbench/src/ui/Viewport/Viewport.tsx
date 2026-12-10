@@ -19,7 +19,7 @@ import { effectiveVolpathDivisor } from '../../render/effectiveVolpathDivisor';
 import { createRenderResources } from '../../render/renderResources';
 import { volpathKeyFor } from '../../render/volpathKeyFor';
 import { gridShapeKeyFor } from '../../state/grid/gridShapeKeyFor';
-import { selectDepositFreeze } from '../../state/sim/selectDepositFreeze';
+import { selectSimStepMode } from '../../state/sim/selectSimStepMode';
 import { incrementStep, setStepsPerSecond } from '../../state/sim/simSlice';
 import { setFps } from '../../state/view/viewSlice';
 import { storeWriteIsDirty } from '../../store/storeWriteIsDirty';
@@ -142,8 +142,10 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
       // Sim pauses outright while an interaction is fresh (same window as the divisor
       // boost below): a step on a large cube can cost ~300ms of unpreemptible GPU
       // time, so throttling its cadence still hitches every drag — only not stepping
-      // keeps the canvas fluid. Resumes SETTLE_MS after the last input.
-      if (!h || !s.sim.running || now - lastInteractionMs < SETTLE_MS) {
+      // keeps the canvas fluid. Resumes SETTLE_MS after the last input. Also held while
+      // watchDepositWarmupSaga converges the frozen field.
+      const stepMode = selectSimStepMode(s);
+      if (!h || !s.sim.running || stepMode === 'warmingUp' || now - lastInteractionMs < SETTLE_MS) {
         // A pause must not fold into the average; the readout keeps its last value.
         stepTimes.length = 0;
       } else {
@@ -152,14 +154,11 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
         // the cap in one tick: the next tick waits on this tick's present, which sits
         // behind the queued steps, so one step per tick left the GPU idle between ticks.
         while (stepsInFlight < MAX_STEPS_IN_FLIGHT) {
-          // False: the harness spent this call on a frozen-deposit warm-up iteration.
-          const stepped = h.step(s.sim.params, s.histogram.sampleRandomly, selectDepositFreeze(s));
-          if (stepped) store.dispatch(incrementStep());
-          else stepTimes.length = 0;
+          h.step(s.sim.params, s.histogram.sampleRandomly, stepMode === 'frozen');
+          store.dispatch(incrementStep());
           stepsInFlight += 1;
           void gpu.device.queue.onSubmittedWorkDone().then(() => {
             stepsInFlight -= 1;
-            if (!stepped) return;
             stepLanded = true;
             const doneMs = performance.now();
             stepTimes.push(doneMs);

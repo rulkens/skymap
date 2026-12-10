@@ -1,4 +1,5 @@
 import type { AgentInitMode } from './AgentInitMode';
+import type { DepositWarmup } from './DepositWarmup';
 import type { McpmParams } from './McpmParams';
 
 /**
@@ -15,12 +16,14 @@ export type SimSlice = {
   readonly stepCount: number;
   readonly seed: number;
   /**
-   * Spike: run on a frozen, pre-converged deposit field (DepositFreeze). The user's
-   * wish; it takes effect only at agent deposit 0, see `selectDepositFreeze`.
+   * Spike: run on a frozen, pre-converged deposit field. The user's wish; it takes
+   * effect only at agent deposit 0, see `selectDepositFreeze`.
    */
   readonly freezeDeposit: boolean;
   /** Deposit-only iterations the frozen field converges over; persistence^n is what's left. */
   readonly warmupSteps: number;
+  /** The held field's warm-up, written by watchDepositWarmupSaga alone; null while the freeze is off. */
+  readonly warmup: DepositWarmup | null;
   /** Viewport's rolling average of sim steps per second; 0 = not measured (paused or just started). */
   readonly stepsPerSecond: number;
 };

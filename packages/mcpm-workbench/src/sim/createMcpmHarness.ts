@@ -8,7 +8,6 @@
  * physical buffer sits at slot 0.
  */
 import type { AgentInitMode } from '../../@types/sim/AgentInitMode';
-import type { DepositFreeze } from '../../@types/sim/DepositFreeze';
 import type { McpmStep } from '../../@types/sim/McpmStep';
 import type { AgentWeights } from '../../@types/catalog/AgentWeights';
 import type { CatalogPoints } from '../../@types/catalog/CatalogPoints';
@@ -301,8 +300,6 @@ export async function createMcpmHarness(opts: {
   // sense) and the other side holds D* (what decay writes, and what seeds the trace
   // dither). The warm-up leaves both there, and frozen steps hold parity still so they
   // stay put; a normal step afterwards flips onto D* and carries on as if never frozen.
-  // `frozenFor` names the params the held field converged for; null means stale.
-  let frozenFor: string | null = null;
 
   const flipParity = (): void => {
     parity = parity === 0 ? 1 : 0;
@@ -329,20 +326,6 @@ export async function createMcpmHarness(opts: {
     histogramStorageBindGroup,
     histogramOwnBindGroup,
   });
-
-  // Warm-up iterations still owed before frozen steps may run.
-  let warmupLeft = 0;
-
-  // One deposit-only iteration. Only persistence, the catalog and the box shape D*
-  // (agent deposit is 0), and a box or catalog change rebuilds the harness anyway.
-  function warmUpDepositOnce(params: McpmParams): void {
-    flipParity();
-    const warmup = stepWith(propagatePipeline, warmupDecayPipeline, parity, 0);
-    writeMcpmUniforms(device, warmup, params);
-    const encoder = device.createCommandEncoder({ label: 'mcpm-deposit-warmup' });
-    encodeDepositWarmup(encoder, warmup);
-    device.queue.submit([encoder.finish()]);
-  }
 
   function uploadAgents(mode: AgentInitMode, seed: number): void {
     const seeded = seedAgents({
@@ -393,28 +376,22 @@ export async function createMcpmHarness(opts: {
       nDataPoints: opts.points.count,
       count: opts.points.count,
     },
-    step(params: McpmParams, sampleRandomly: boolean, freeze?: DepositFreeze): boolean {
+    warmUpDeposit(params: McpmParams): void {
+      // Flips like a normal step, so the last iteration leaves D* + S on `parity`.
+      flipParity();
+      const warmup = stepWith(propagatePipeline, warmupDecayPipeline, parity, 0);
+      writeMcpmUniforms(device, warmup, params);
+      const encoder = device.createCommandEncoder({ label: 'mcpm-deposit-warmup' });
+      encodeDepositWarmup(encoder, warmup);
+      device.queue.submit([encoder.finish()]);
+    },
+    step(params: McpmParams, sampleRandomly: boolean, frozen: boolean): void {
       let step: McpmStep;
-      if (freeze) {
-        const key = `${params.persistence}:${freeze.warmupSteps}`;
-        if (frozenFor !== key) {
-          clearBuffers([buffers.depositA, buffers.depositB]);
-          frozenFor = key;
-          warmupLeft = freeze.warmupSteps;
-        }
-        // One warm-up iteration per call, never the lot in one go: queueing all 60 grid-wide
-        // blurs at once (~15 s of GPU work at the anchor box) left every later step a
-        // silent no-op on this Mac, with no WebGPU error and no device loss.
-        if (warmupLeft > 0) {
-          warmUpDepositOnce(params);
-          warmupLeft -= 1;
-          return false;
-        }
+      if (frozen) {
         // No flip: propagate senses D* + S on `parity`, decay reads D* on the other side.
         const other = parity === 0 ? 1 : 0;
         step = stepWith(frozenPropagatePipeline, frozenDecayPipeline, other, opts.agentCount);
       } else {
-        frozenFor = null;
         // Flip BEFORE encoding, as the fork does at the top of its propagate block.
         flipParity();
         step = stepWith(propagatePipeline, decayPipeline, parity, opts.agentCount);
@@ -423,7 +400,6 @@ export async function createMcpmHarness(opts: {
       encodeStep(device, encoder, step, params, sampleRandomly);
       device.queue.submit([encoder.finish()]);
       iteration += 1; // the fork increments at the END of the frame
-      return true;
     },
     clearTrace(): void {
       clearBuffers([buffers.trace]);
@@ -432,7 +408,6 @@ export async function createMcpmHarness(opts: {
       uploadAgents(mode, seed);
       clearBuffers([buffers.depositA, buffers.depositB, buffers.trace]);
       iteration = 0;
-      frozenFor = null;
     },
     dispose(): void {
       // The device stays alive because the harness never acquired it — it only reads

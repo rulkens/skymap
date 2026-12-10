@@ -1,5 +1,5 @@
 /**
- * watchSceneSaga structural-trigger coverage: `GRID_FIXTURES`/`SIM_FIXTURES` are
+ * watchSceneSaga structural-trigger coverage: `GRID_FIXTURES`/`SIM_ACTION_FIXTURES` are
  * typed `{ [K in keyof typeof slice.actions]: … }`, so a new grid/sim action without
  * a fixture fails to compile. For every fixture, trigger-list membership must agree
  * with "does this action move a structural field" in BOTH directions — a missing one
@@ -13,6 +13,7 @@ import { catalogLoaded, setWeightMode } from '../../../../src/state/catalog/cata
 import { defaultGridSlice, gridSlice } from '../../../../src/state/grid/gridSlice';
 import { defaultSimSlice, simSlice } from '../../../../src/state/sim/simSlice';
 import { SCENE_REBUILD_TRIGGERS } from '../../../../src/state/scene/watchSceneSaga';
+import { SIM_ACTION_FIXTURES } from '../../../fixtures/simActionFixtures';
 
 const TRIGGER_TYPES: Set<string> = new Set(SCENE_REBUILD_TRIGGERS.map((action) => action.type));
 
@@ -61,21 +62,6 @@ describe('grid-slice actions vs SCENE_REBUILD_TRIGGERS', () => {
   }
 });
 
-const SIM_FIXTURES: {
-  [K in keyof typeof simSlice.actions]: ReturnType<(typeof simSlice.actions)[K]>;
-} = {
-  setSimParam: simSlice.actions.setSimParam({ key: 'senseSpreadDeg', value: 99 }),
-  setAgentCount: simSlice.actions.setAgentCount(2_000_000),
-  setInitMode: simSlice.actions.setInitMode('uniform'),
-  setRunning: simSlice.actions.setRunning(false),
-  setSeed: simSlice.actions.setSeed(2),
-  resetStepCount: simSlice.actions.resetStepCount(),
-  incrementStep: simSlice.actions.incrementStep(),
-  setFreezeDeposit: simSlice.actions.setFreezeDeposit(true),
-  setWarmupSteps: simSlice.actions.setWarmupSteps(10),
-  setStepsPerSecond: simSlice.actions.setStepsPerSecond(2.5),
-};
-
 // createMcpmHarness's own three build-time inputs from SimSlice — the sim fields
 // buildKey used to serialize, now hand-checked the same way gridShapeOf is above.
 function simStructuralFieldsOf(sim: typeof defaultSimSlice) {
@@ -90,7 +76,7 @@ function isSimStructural(next: typeof defaultSimSlice): boolean {
 }
 
 describe('sim-slice actions vs SCENE_REBUILD_TRIGGERS', () => {
-  for (const action of Object.values(SIM_FIXTURES) as Action[]) {
+  for (const action of Object.values(SIM_ACTION_FIXTURES) as Action[]) {
     it(`${action.type}: trigger membership matches whether it moves agentCount/initMode/seed`, () => {
       const next = simSlice.reducer(defaultSimSlice, action);
       expect(TRIGGER_TYPES.has(action.type)).toBe(isSimStructural(next));

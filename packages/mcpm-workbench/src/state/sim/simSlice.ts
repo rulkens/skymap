@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { SimSlice } from '../../../@types/sim/SimSlice';
 import type { AgentInitMode } from '../../../@types/sim/AgentInitMode';
+import type { DepositWarmup } from '../../../@types/sim/DepositWarmup';
 import type { McpmParams } from '../../../@types/sim/McpmParams';
 import { AGENT_COUNT_STEP } from '../../sim/agentCountStep.constant';
 
@@ -30,6 +31,7 @@ export const defaultSimSlice: SimSlice = {
   freezeDeposit: false,
   // 0.8^60 ≈ 1.5e-6 of the field left unconverged at the VAC persistence.
   warmupSteps: 60,
+  warmup: null,
   stepsPerSecond: 0,
 };
 
@@ -59,7 +61,7 @@ export const simSlice = createSlice({
     setSeed: (state, action: PayloadAction<number>) => {
       state.seed = action.payload;
     },
-    /** Viewport calls this once it has actually reseeded, zeroing Stats' step counter. */
+    /** Put once the sim restarted from zero: after a reset and after a rebuild. */
     resetStepCount: (state) => {
       state.stepCount = 0;
     },
@@ -75,6 +77,9 @@ export const simSlice = createSlice({
     setStepsPerSecond: (state, action: PayloadAction<number>) => {
       state.stepsPerSecond = action.payload;
     },
+    setWarmup: (state, action: PayloadAction<DepositWarmup | null>) => {
+      state.warmup = action.payload;
+    },
   },
 });
 
@@ -89,4 +94,5 @@ export const {
   setFreezeDeposit,
   setWarmupSteps,
   setStepsPerSecond,
+  setWarmup,
 } = simSlice.actions;

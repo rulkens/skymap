@@ -2,7 +2,6 @@ import type { AgentBuffers } from './AgentBuffers';
 import type { GridBox } from '../grid/GridBox';
 import type { GridElement } from '../grid/GridElement';
 import type { AgentInitMode } from './AgentInitMode';
-import type { DepositFreeze } from './DepositFreeze';
 import type { HistogramReadback } from './HistogramReadback';
 import type { McpmParams } from './McpmParams';
 import type { TraceReadback } from './TraceReadback';
@@ -47,11 +46,15 @@ export type McpmHarness = {
    * `nDataPoints` invocations do real work) so its GPU-side counts/densities
    * are always fresh; `sampleRandomly` toggles its jittered-position mode.
    * Throttling which steps bother to call `readHistogram` is the caller's job.
-   * With `freeze`, the deposit field stays frozen at its converged value; whenever the
-   * field it holds is stale, the call runs one warm-up iteration instead of a step and
-   * returns false (see DepositFreeze). True means a sim step ran.
+   * `frozen` steps leave the deposit field as it is: run them only after a full
+   * `warmUpDeposit` series and with no normal step since (watchDepositWarmupSaga).
    */
-  step(params: McpmParams, sampleRandomly: boolean, freeze?: DepositFreeze): boolean;
+  step(params: McpmParams, sampleRandomly: boolean, frozen: boolean): void;
+  /**
+   * Queues one deposit-only iteration (catalog deposits, then the blur; agents and trace
+   * untouched). `persistence^n` of the field before n of them is what remains of it.
+   */
+  warmUpDeposit(params: McpmParams): void;
   /** Zeroes the trace grid only; agents and deposit survive. */
   clearTrace(): void;
   /** Re-seeds agents and zeroes every grid; resets the step counter. */
