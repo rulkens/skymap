@@ -28,6 +28,6 @@ export function simBufferBytes(
     agentPhi: lane,
     agentTheta: lane,
     agentWeight: lane,
-    densities: lane,
+    densities: lanes.pointCount * BYTES_PER_AGENT_LANE_ENTRY, // histogram.wesl writes idx < nDataPoints only
   };
 }
