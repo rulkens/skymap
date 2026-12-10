@@ -15,7 +15,6 @@ import type { AgentWeights } from '../../@types/catalog/AgentWeights';
 import type { CatalogPoints } from '../../@types/catalog/CatalogPoints';
 import type { GridBox } from '../../@types/grid/GridBox';
 import type { GridElement } from '../../@types/grid/GridElement';
-import type { FrozenTraceStep } from '../../@types/sim/FrozenTraceStep';
 import type { HistogramPass } from '../../@types/sim/HistogramPass';
 import type { HistogramReadback } from '../../@types/sim/HistogramReadback';
 import type { McpmHarness } from '../../@types/sim/McpmHarness';
@@ -25,6 +24,7 @@ import { createShaderModuleWithDevLog } from '../../../shared/src/services/gpu/s
 import propagateSource from '../../../../src/services/gpu/shaders/mcpm/propagate.wesl?static';
 import decaySource from '../../../../src/services/gpu/shaders/mcpm/decay.wesl?static';
 import histogramSource from '../../../../src/services/gpu/shaders/mcpm/histogram.wesl?static';
+import traceFlushSource from '../../../../src/services/gpu/shaders/mcpm/traceFlush.wesl?static';
 import { buildOverlayCatalog } from '../catalog/buildOverlayCatalog';
 import { cullPointsToBox } from '../catalog/cullPointsToBox';
 import { createGridBuffers } from './createGridBuffers';
@@ -32,7 +32,7 @@ import { decayDispatch } from './decayDispatch';
 import { encodeHistogram } from './encodeHistogram';
 import { encodeDepositWarmup } from './encodeDepositWarmup';
 import { encodeStep } from './encodeStep';
-import { frozenTraceStep } from './frozenTraceStep';
+import { traceScale } from './traceScale';
 import { writeMcpmUniforms } from './writeMcpmUniforms';
 import { planGridBudget } from './memory/planGridBudget';
 import { readbackHistogram } from './readbackHistogram';
@@ -42,7 +42,7 @@ import { specializeGridElement } from './specializeGridElement';
 import { AGENT_COUNT_STEP } from './agentCountStep.constant';
 import { PROPAGATE_ROWS_PER_SLICE } from './propagateRowsPerSlice.constant';
 import { TRACE_DECAY_WINDOW } from './traceDecayWindow.constant';
-import { TRACE_WINDOW_STEP_FIELD } from './traceWindowStepField.constant';
+import { TRACE_SCALE_FIELD } from './traceScaleField.constant';
 import { propagateRunCount } from './propagateRunCount';
 import { createAgentSort } from './sort/createAgentSort';
 import { AGENT_SORT_INTERVAL } from './sort/agentSortInterval.constant';
@@ -50,11 +50,12 @@ import { createStorageBindGroupLayout } from '../utils/gpu/createStorageBindGrou
 import { PROPAGATE_DISPATCH } from './propagateDispatch.constant';
 import { computeLimitShortfall } from './computeLimitShortfall';
 
-// io.wesl's @group(1) slot contract: propagate binds 0..8, decay 0..2, the
-// histogram pass a subset of propagate's — trace, agent positions, and the (dead-read)
-// weight lane — at 2, 3, 4, 5, 8. Exported for dispatchSlots.parity.test.ts.
-export const PROPAGATE_SLOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-export const DECAY_SLOTS = [0, 1, 2];
+// io.wesl's @group(1) slot contract: propagate binds 0 and 2..8, decay 0..1, the trace
+// flush 2, the histogram pass a subset of propagate's — trace, agent positions, and the
+// (dead-read) weight lane — at 2, 3, 4, 5, 8. Exported for dispatchSlots.parity.test.ts.
+export const PROPAGATE_SLOTS = [0, 2, 3, 4, 5, 6, 7, 8];
+export const DECAY_SLOTS = [0, 1];
+export const TRACE_FLUSH_SLOTS = [2];
 export const HISTOGRAM_STORAGE_SLOTS = [2, 3, 4, 5, 8];
 
 const uniformLayoutFor = (device: GPUDevice, label: string): GPUBindGroupLayout =>
@@ -152,6 +153,11 @@ export async function createMcpmHarness(opts: {
     specializeGridElement(histogramSource, element),
     'mcpm-histogram',
   );
+  const traceFlushModule = createShaderModuleWithDevLog(
+    device,
+    specializeGridElement(traceFlushSource, element),
+    'mcpm-trace-flush',
+  );
 
   const uniformLayout = uniformLayoutFor(device, 'mcpm-uniform-layout');
   const propagateLayout = createStorageBindGroupLayout(
@@ -160,6 +166,11 @@ export async function createMcpmHarness(opts: {
     PROPAGATE_SLOTS,
   );
   const decayLayout = createStorageBindGroupLayout(device, 'mcpm-decay-layout', DECAY_SLOTS);
+  const traceFlushLayout = createStorageBindGroupLayout(
+    device,
+    'mcpm-trace-flush-layout',
+    TRACE_FLUSH_SLOTS,
+  );
   // histogram.wesl's own group(1)/group(2): group(0) is McpmUniforms, reused as-is — a
   // second @group(0)@binding(0) uniform does not link (histogram.wesl's header). group(2)
   // is its own set of resources: the sampleRandomly flag plus the histogram-counts/densities
@@ -197,24 +208,21 @@ export async function createMcpmHarness(opts: {
         constants: { ...constants, GRID_ELEM_PACKED: element === 'f16' ? 1 : 0 },
       },
     });
-  const decayPipelineWith = (
-    label: string,
-    constants: Record<string, number>,
-  ): GPUComputePipeline =>
-    device.createComputePipeline({
-      label,
-      layout: decayPipelineLayout,
-      compute: { module: decayModule, entryPoint: 'cs', constants },
-    });
   const propagatePipeline = propagatePipelineWith('mcpm-propagate', {});
-  const decayPipeline = decayPipelineWith('mcpm-decay', {});
-  // Frozen-deposit mode's variants, specialised through propagate/decay.wesl's
-  // overrides: the warm-up blurs the deposit only, the frozen step never writes it.
-  const warmupDecayPipeline = decayPipelineWith('mcpm-decay-warmup', { DECAY_TRACE: 0 });
+  // Frozen-deposit mode's propagate, which senses the deposit and never writes it.
   const frozenPropagatePipeline = propagatePipelineWith('mcpm-propagate-frozen', {
     FROZEN_DEPOSIT: 1,
   });
-  const frozenDecayPipeline = decayPipelineWith('mcpm-decay-frozen', { BLUR_DEPOSIT: 0 });
+  const decayPipeline = device.createComputePipeline({
+    label: 'mcpm-decay',
+    layout: decayPipelineLayout,
+    compute: { module: decayModule, entryPoint: 'cs' },
+  });
+  const traceFlushPipeline = device.createComputePipeline({
+    label: 'mcpm-trace-flush',
+    layout: device.createPipelineLayout({ bindGroupLayouts: [uniformLayout, traceFlushLayout] }),
+    compute: { module: traceFlushModule, entryPoint: 'cs' },
+  });
   const histogramPipeline = device.createComputePipeline({
     label: 'mcpm-histogram',
     layout: device.createPipelineLayout({
@@ -278,6 +286,11 @@ export async function createMcpmHarness(opts: {
       { binding: 2, resource: { buffer: buffers.densities } },
     ],
   });
+  const traceFlushBindGroup = device.createBindGroup({
+    label: 'mcpm-trace-flush',
+    layout: traceFlushLayout,
+    entries: [{ binding: 2, resource: { buffer: buffers.trace } }],
+  });
 
   // The fork's is_a ping-pong: propagate accumulates into the deposit grid that
   // decay reads this step, and decay writes the other one, which the next
@@ -287,14 +300,12 @@ export async function createMcpmHarness(opts: {
     resource: { buffer: buffers[lane.buffer] },
   }));
 
-  // Slot 1 is the side decay reads on a frozen step: the field the trace dither seeds from.
-  const propagateBindGroup = (deposit: GPUBuffer, other: GPUBuffer, label: string): GPUBindGroup =>
+  const propagateBindGroup = (deposit: GPUBuffer, label: string): GPUBindGroup =>
     device.createBindGroup({
       label,
       layout: propagateLayout,
       entries: [
         { binding: 0, resource: { buffer: deposit } },
-        { binding: 1, resource: { buffer: other } },
         { binding: 2, resource: { buffer: buffers.trace } },
         ...agentEntries,
       ],
@@ -306,13 +317,12 @@ export async function createMcpmHarness(opts: {
       entries: [
         { binding: 0, resource: { buffer: deposit } },
         { binding: 1, resource: { buffer: out } },
-        { binding: 2, resource: { buffer: buffers.trace } },
       ],
     });
 
   const propagateBindGroups = [
-    propagateBindGroup(buffers.depositA, buffers.depositB, 'mcpm-propagate-a'),
-    propagateBindGroup(buffers.depositB, buffers.depositA, 'mcpm-propagate-b'),
+    propagateBindGroup(buffers.depositA, 'mcpm-propagate-a'),
+    propagateBindGroup(buffers.depositB, 'mcpm-propagate-b'),
   ] as const;
   const decayBindGroups = [
     decayBindGroup(buffers.depositA, buffers.depositB, 'mcpm-decay-a'),
@@ -330,57 +340,48 @@ export async function createMcpmHarness(opts: {
 
   let parity: 0 | 1 = 0;
   let iteration = 0;
-  // Frozen steps whose trace decay is still owed (traceDecay.wesl). Every trace reader
-  // flushes first, so only the steps themselves ever see a trace mid-window.
-  let deferredDecays = 0;
+  // Steps whose trace decay is still owed: the trace is stored times traceScale(owedDecays).
+  // Every trace reader flushes first, so only the steps themselves see a scaled trace.
+  let owedDecays = 0;
   // Frozen-deposit mode. At the fixed point of the normal step, the deposit side
   // propagate binds holds D* + S (converged field plus catalog deposits; what agents
-  // sense) and the other side holds D* (what decay writes, and what seeds the trace
-  // dither). The warm-up leaves both there, and frozen steps hold parity still so they
-  // stay put; a normal step afterwards flips onto D* and carries on as if never frozen.
+  // sense) and the other side holds D* (what decay writes). The warm-up leaves both
+  // there, and frozen steps hold parity still so they stay put; a normal step afterwards
+  // flips onto D* and carries on as if never frozen.
 
-  const otherSide = (): 0 | 1 => (parity === 0 ? 1 : 0);
   const flipParity = (): void => {
-    parity = otherSide();
+    parity = parity === 0 ? 1 : 0;
   };
-  const stepWith = (
-    propagate: GPUComputePipeline,
-    decay: GPUComputePipeline,
-    decaySide: 0 | 1,
-    nAgents: number,
-    frozenWindow?: FrozenTraceStep,
-  ): McpmStep => ({
+  const stepWith = (propagate: GPUComputePipeline, decays: boolean, nAgents: number): McpmStep => ({
     propagatePipeline: propagate,
-    decayPipeline: decay,
+    decayPipeline,
     uniformBuffer: buffers.uniform,
     uniformBindGroup,
     propagateBindGroup: propagateBindGroups[parity],
-    decayBindGroup: decayBindGroups[decaySide],
+    decayBindGroup: decayBindGroups[parity],
     box: opts.box,
     nDataPoints: culled.points.count,
     nAgents,
     iteration,
-    traceWindowStep: frozenWindow?.traceWindowStep ?? 0,
-    decays: frozenWindow?.decays ?? true,
+    traceScale: traceScale(owedDecays),
+    decays,
   });
 
-  // Applies the owed d^m and closes the window. Only that one uniform field changes; the
-  // next step rewrites them all.
+  // Divides the owed scale out of the trace. Only that one uniform field changes; the next
+  // step rewrites them all.
   function flushTrace(): void {
-    if (deferredDecays === 0) return;
-    // The owed steps as a window cut short, closing on its last step: decay scales by d^m.
-    const closing = frozenTraceStep(deferredDecays - 1, deferredDecays);
-    const windowStep = new Uint32Array([closing.traceWindowStep]);
-    device.queue.writeBuffer(buffers.uniform, TRACE_WINDOW_STEP_FIELD * 4, windowStep);
+    if (owedDecays === 0) return;
+    const scale = new Float32Array([traceScale(owedDecays)]);
+    device.queue.writeBuffer(buffers.uniform, TRACE_SCALE_FIELD * 4, scale);
     const encoder = device.createCommandEncoder({ label: 'mcpm-trace-flush' });
     const pass = encoder.beginComputePass({ label: 'mcpm-trace-flush' });
     pass.setBindGroup(0, uniformBindGroup);
-    pass.setPipeline(frozenDecayPipeline);
-    pass.setBindGroup(1, decayBindGroups[otherSide()]);
+    pass.setPipeline(traceFlushPipeline);
+    pass.setBindGroup(1, traceFlushBindGroup);
     pass.dispatchWorkgroups(...decayDispatch(opts.box.dims));
     pass.end();
     device.queue.submit([encoder.finish()]);
-    deferredDecays = 0;
+    owedDecays = 0;
   }
 
   function uploadAgents(mode: AgentInitMode, seed: number): void {
@@ -430,52 +431,41 @@ export async function createMcpmHarness(opts: {
       count: opts.points.count,
     },
     warmUpDeposit(params: McpmParams): void {
-      // The owed decay seeds from the field the warm-up is about to replace.
-      flushTrace();
-      // Flips like a normal step, so the last iteration leaves D* + S on `parity`.
+      // Flips like a normal step, so the last iteration leaves D* + S on `parity`. No agent
+      // runs, so the trace neither gains nor owes anything.
       flipParity();
-      const warmup = stepWith(propagatePipeline, warmupDecayPipeline, parity, 0);
+      const warmup = stepWith(propagatePipeline, true, 0);
       writeMcpmUniforms(device, warmup, params);
       const encoder = device.createCommandEncoder({ label: 'mcpm-deposit-warmup' });
       encodeDepositWarmup(encoder, warmup);
       device.queue.submit([encoder.finish()]);
     },
     step(params: McpmParams, frozen: boolean): void {
-      let step: McpmStep;
-      if (frozen) {
-        // No flip: propagate senses D* + S on `parity`, decay reads D* on the other side.
-        const window = frozenTraceStep(deferredDecays, TRACE_DECAY_WINDOW);
-        deferredDecays = window.deferredDecays;
-        step = stepWith(
-          frozenPropagatePipeline,
-          frozenDecayPipeline,
-          otherSide(),
-          opts.agentCount,
-          window,
-        );
-      } else {
-        flushTrace();
-        // Flip BEFORE encoding, as the fork does at the top of its propagate block.
-        flipParity();
-        step = stepWith(propagatePipeline, decayPipeline, parity, opts.agentCount);
-      }
+      // A normal step flips BEFORE encoding, as the fork does at the top of its propagate
+      // block; a frozen one holds still, so propagate keeps sensing D* + S on `parity`.
+      if (!frozen) flipParity();
+      const step = frozen
+        ? stepWith(frozenPropagatePipeline, false, opts.agentCount)
+        : stepWith(propagatePipeline, true, opts.agentCount);
       const encoder = device.createCommandEncoder({ label: 'mcpm-step' });
       // Reset and a new harness restart iteration at 0, so their first step sorts.
       if (iteration % AGENT_SORT_INTERVAL === 0) agentSort.encode(encoder);
       encodeStep(device, encoder, step, params);
       device.queue.submit([encoder.finish()]);
       iteration += 1; // the fork increments at the END of the frame
+      owedDecays += 1;
+      if (owedDecays === TRACE_DECAY_WINDOW) flushTrace();
     },
     flushTrace,
     clearTrace(): void {
       clearBuffers([buffers.trace]);
-      deferredDecays = 0;
+      owedDecays = 0;
     },
     reset(mode: AgentInitMode, seed: number): void {
       uploadAgents(mode, seed);
       clearBuffers([buffers.depositA, buffers.depositB, buffers.trace]);
       iteration = 0;
-      deferredDecays = 0;
+      owedDecays = 0;
     },
     dispose(): void {
       // The device stays alive because the harness never acquired it — it only reads

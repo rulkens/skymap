@@ -21,13 +21,10 @@ import package::mcpm::io::agentWeight;
 import package::mcpm::gridWords::loadDepositWord;
 import package::mcpm::gridWords::addDepositWord;
 import package::mcpm::gridWords::addTraceWord;
-import package::mcpm::gridWords::loadDepositOutWord;
 import package::mcpm::rng::Rng;
 import package::mcpm::rng::wangHash;
 import package::mcpm::rng::rngSetSeed;
 import package::mcpm::rng::rngNextFloat;
-import package::mcpm::traceDecay::traceDecayFactor;
-import package::mcpm::traceDecay::traceDecayPower;
 
 // The fork's four feature #defines (cs_agents_propagate.hlsl:11-14) with its shipped
 // defaults. Quirks are not declared here — constants.wesl is their one registry.
@@ -244,12 +241,8 @@ fn cs(
     addDepositWord(finalVoxel, sim.depositValue);
   }
   // An agent that sensed far leaves proportionally more trace; normalizationFactor is
-  // pinned to 1.0 upstream, so this reduces to a bare distance weighting.
-  var traceAdd = (1.0 / sim.normalizationFactor) * distanceScalingFactor;
-  if (FROZEN_DEPOSIT) {
-    // The trace decays once per window here: an add w steps in is divided by d^w.
-    let decay = traceDecayFactor(finalVoxel, loadDepositOutWord(finalVoxel));
-    traceAdd = traceAdd / traceDecayPower(decay, sim.traceWindowStep);
-  }
-  addTraceWord(finalVoxel, traceAdd);
+  // pinned to 1.0 upstream, so this reduces to a bare distance weighting. The trace is
+  // stored times sim.traceScale (traceFlush.wesl), so its adds carry that scale too.
+  let traceAdd = (1.0 / sim.normalizationFactor) * distanceScalingFactor;
+  addTraceWord(finalVoxel, traceAdd * sim.traceScale);
 }

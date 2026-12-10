@@ -1,9 +1,9 @@
 // mcpm/decay.wesl — Polyphorm's cs_field_decay: one 27-tap weighted blur of the deposit
-// field times decayFactor, plus a per-voxel dithered decay of the trace.
+// field times decayFactor. The fork's trace decay happens lazily instead (traceFlush.wesl).
 //
 // A workgroup owns a DECAY_TILE_X x DECAY_TILE_Y column and marches it through DECAY_Z_CHUNK
 // planes, staging each deposit plane plus a 1-voxel halo in workgroup memory once instead of
-// 27 scattered loads per voxel (decay 56 -> 21 ms at the anchor box). Taps read 'deposit'
+// 27 scattered loads per voxel (41 -> 14 ms at the anchor box). Taps read 'deposit'
 // and land in 'depositOut'; the host swaps the physical buffers per step, so no tap can
 // observe this step's writes. Partial tiles at the far faces are guarded: the dispatch
 // only has to cover the grid.
@@ -14,17 +14,7 @@ import package::mcpm::constants::DECAY_Z_CHUNK;
 import package::mcpm::constants::QUIRK_DECAY_WEIGHT_ALL_INT3;
 import package::mcpm::io::sim;
 import package::mcpm::io::deposit;
-import package::mcpm::grid::loadDeposit;
 import package::mcpm::grid::storeDepositOut;
-import package::mcpm::grid::scaleTrace;
-import package::mcpm::traceDecay::traceDecayFactor;
-import package::mcpm::traceDecay::traceDecayPower;
-
-// Frozen-deposit mode's split of this pass. The host's warm-up blurs the deposit and
-// leaves the trace alone (DECAY_TRACE off); the frozen step skips the blur and seeds the
-// trace dither from the converged field it keeps in 'deposit' (BLUR_DEPOSIT off).
-override BLUR_DEPOSIT: bool = true;
-override DECAY_TRACE: bool = true;
 
 const HALO_X: u32 = DECAY_TILE_X + 2u;
 const HALO_SLOTS: u32 = HALO_X * (DECAY_TILE_Y + 2u);
@@ -68,18 +58,6 @@ fn loadPlaneSlots(slotIndex: array<u32, SLOTS_PER_THREAD>, slotLive: array<bool,
   return values;
 }
 
-// A blurring step decays the trace by d once, as the fork does. A frozen step closes a
-// window ending at sim.traceWindowStep, so it scales by d once per step of that window.
-// The split is by pipeline: the per-voxel power loop cost the blur pass 1.2 ms.
-fn decayTrace(voxel: vec3<i32>, blurredDeposit: f32) {
-  let decay = traceDecayFactor(voxel, blurredDeposit);
-  if (BLUR_DEPOSIT) {
-    scaleTrace(voxel, decay);
-  } else {
-    scaleTrace(voxel, traceDecayPower(decay, sim.traceWindowStep + 1u));
-  }
-}
-
 @compute @workgroup_size(DECAY_TILE_X, DECAY_TILE_Y, 1)
 fn cs(
   @builtin(workgroup_id) tile: vec3<u32>,
@@ -91,18 +69,6 @@ fn cs(
   let column = origin.xy + vec2<i32>(local.xy);
   let ownsColumn = all(column < dims.xy);
   let zEnd = min(origin.z + i32(DECAY_Z_CHUNK), dims.z);
-
-  if (!BLUR_DEPOSIT) {
-    // Frozen: 'deposit' already holds the converged field, the value the blur would write,
-    // though rounded to GridElem, so on f16 a voxel's dither seed can land one off.
-    if (ownsColumn) {
-      for (var planeZ = origin.z; planeZ < zEnd; planeZ = planeZ + 1) {
-        let voxel = vec3<i32>(column, planeZ);
-        decayTrace(voxel, loadDeposit(voxel));
-      }
-    }
-    return;
-  }
 
   var slotIndex: array<u32, SLOTS_PER_THREAD>;
   var slotLive: array<bool, SLOTS_PER_THREAD>;
@@ -151,7 +117,6 @@ fn cs(
       }
       blurredDeposit = blurredDeposit * sim.decayFactor;
       storeDepositOut(voxel, blurredDeposit);
-      if (DECAY_TRACE) { decayTrace(voxel, blurredDeposit); }
     }
     belowSide = ownSide;
     ownCentre = tapCentre + axis + edgeWeight * diagonal;

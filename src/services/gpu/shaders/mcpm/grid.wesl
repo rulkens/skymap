@@ -45,7 +45,7 @@ fn loadTrace(voxel: vec3<i32>) -> f32 {
   return f32(trace[voxelIndex(voxel)]);
 }
 
-// Race-free: the decay pass gives one invocation to each voxel and nothing else in that
+// Race-free: the trace flush gives one invocation to each voxel and nothing else in that
 // dispatch touches it.
 fn scaleTrace(voxel: vec3<i32>, factor: f32) {
   if (!inGrid(voxel)) { return; }

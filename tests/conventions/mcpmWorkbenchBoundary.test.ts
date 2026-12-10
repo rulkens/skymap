@@ -51,6 +51,7 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'src/services/gpu/shaders/mcpm/propagate.wesl',
   'src/services/gpu/shaders/mcpm/splatBlit.wesl',
   'src/services/gpu/shaders/mcpm/splatTransform.wesl',
+  'src/services/gpu/shaders/mcpm/traceFlush.wesl',
   'src/services/gpu/shaders/mcpm/traceUpsample.wesl',
   'src/services/gpu/shaders/mcpm/vertex.wesl',
   'src/services/gpu/shaders/mcpm/volpath.wesl',

@@ -32,13 +32,13 @@ const ENERGY_SMOKE_STEPS = 100;
 // Band derivation: the tiny synthetic catalog has no fork reference, so center and
 // spread come from measurement. Width comes from the spread across SEEDS, not reruns
 // of one seed: any change that reorders agents (the agent sort) hands each its RNG
-// stream by row index, a new realization with the same statistics. 2026-12-10, on
-// c9eea8402 plus the fixed step count, exact grid adds, seeds 1-5 (simSlice's default
-// seed edited by hand), each a fresh reset -> exactly 100 steps: 6.175951, 6.174000,
-// 6.172151, 6.179511, 6.176292. Center = seed 1 (the probe's seed); width = 6x the max
-// |value - center| (0.003800, seed 3) = 0.0228, rounded up to 0.023. Sampled at a fixed
+// stream by row index, a new realization with the same statistics. Moved by ruling
+// 2026-12-10 (the flat 0.99 trace decay; was 6.17595): seeds 1-5 (simSlice's default seed
+// edited by hand), each a fresh reset -> exactly 100 steps: 6.162819, 6.160617, 6.162153,
+// 6.159116, 6.159604. Center = seed 1 (the probe's seed); width = 6x the max
+// |value - center| (0.003703, seed 4) = 0.0222, rounded up to 0.023. Sampled at a fixed
 // step count, so sim speed no longer moves it; doubling the trace deposit is a 0.69 shift.
-const ENERGY_SMOKE_CENTER = 6.17595;
+const ENERGY_SMOKE_CENTER = 6.16282;
 const ENERGY_SMOKE_HALF_WIDTH = 0.023;
 
 /** One `uncapturederror` / device-loss entry, tagged with the step that provoked it. */

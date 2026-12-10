@@ -15,8 +15,8 @@ export type McpmStep = {
   readonly nDataPoints: number;
   readonly nAgents: number;
   readonly iteration: number;
-  /** This step's place in its trace-decay window (traceDecay.wesl); 0 outside frozen mode. */
-  readonly traceWindowStep: number;
-  /** False on a frozen step that defers the decay to a later step of its window. */
+  /** The scale the stored trace carries over the true one (traceScale); trace adds carry it too. */
+  readonly traceScale: number;
+  /** False on a frozen step: the deposit holds still, so there is nothing to blur. */
   readonly decays: boolean;
 };

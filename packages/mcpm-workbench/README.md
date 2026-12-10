@@ -104,9 +104,11 @@ the per-frame layers off `resources`; it dispatches only `setFps`,
 The frame loop keeps a few steps in flight on the GPU rather than one per frame.
 At deposit value 0, "freeze deposit" holds the deposit field still: a warm-up of
 deposit-only iterations (`warmupStepCount`: enough that persistence^n falls under the f16 half-ULP, 35 at the default) converges it once (the sim stands still meanwhile, with a
-progress bar under the toggle), then each step skips the deposit blur and decays the
-trace only once per `TRACE_DECAY_WINDOW` steps, agents pre-scaling their trace adds to
-match (`traceDecay.wesl`); every trace reader flushes the owed decay first. Every 16th
+progress bar under the toggle), then each step skips the deposit blur. In both modes
+the trace's flat 0.99 decay is lazy: agents scale their trace adds by one global
+`traceScale`, and a flush (`traceFlush.wesl`) applies the owed decay before every trace
+read and at the latest every `TRACE_DECAY_WINDOW` steps, so a step never rewrites the
+whole trace. Every 16th
 step (`AGENT_SORT_INTERVAL`) first re-sorts the running agents into grid-brick
 order (`src/sim/sort/`), so propagate's grid reads and adds stay local. A redraw
 costs about as much as a step, so the draws/sec slider caps the redraws finished
@@ -378,7 +380,13 @@ statistic = **KEEP**, annotated with the delta in `constants.wesl`.
 | `QUIRK_INT3_TRUNCATED_SENSING`    | 18.3×               | 1.3×                  | −2.157% (399.5×)               | not computed (see below)    | KEEP    |
 | `QUIRK_DEAD_CURRENT_DEPOSIT_READ` | 0.0×                | 0.0×                  | −0.011% (2.1×)                 | not computed (see below)    | DELETE  |
 | `QUIRK_DECAY_WEIGHT_ALL_INT3`     | 0.1×                | 0.1×                  | +0.148% (27.4×)                | not computed (see below)    | KEEP    |
-| `QUIRK_DITHERED_TRACE_DECAY`      | 5.3×                | 1.7×                  | −0.838% (155.2×)               | **9.28× → 10.11×**          | KEEP    |
+| `QUIRK_DITHERED_TRACE_DECAY`      | 5.3×                | 1.7×                  | −0.838% (155.2×)               | **9.28× → 10.11×**          | REMOVED |
+
+**`QUIRK_DITHERED_TRACE_DECAY` removed by user ruling, 2026-12-10.** Its seed
+has no step index, so each voxel kept a near-fixed factor in [0.985, 0.995]: a
+frozen 3× pattern in the trace and about +10% mass (Jensen), not the per-step
+dither its comment claimed, and no MCPM paper describes any dither. The trace now
+decays by a flat 0.99 (`traceDecay.constant.ts`), the new reference.
 
 **Mass ratio — measured for 2 of 6 configurations, not 6.** Both prior T24
 legs computed each flag's total-trace-mass ratio with `computeTraceMass.ts`
@@ -410,7 +418,7 @@ on every sensing draw for every agent, every step), `QUIRK_DECAY_WEIGHT_ALL_INT3
 point-sampled `meanLogTraceAtPoints`, not the global histogram/marginals),
 and `QUIRK_DITHERED_TRACE_DECAY` (the largest effect overall, and the only
 one of the six with a measured mass number — turning it off makes the
-9.28× gap **worse**, not better).
+9.28× gap **worse**, not better; kept by the sweep, removed later by ruling, above).
 
 **Mass-ratio conclusion: NOT explained by any single quirk flag.** The one
 flag with a measured mass ratio (`ditheredDecayOff`, 10.11×) moved the
@@ -469,6 +477,8 @@ adds are exact (`gridWords.wesl`); the noise left is the GPU's order of those
 f16-rounded adds. The band's width comes from the spread across seeds, not
 reruns of one seed, because any change that reorders agents (the agent sort)
 gives each agent a different RNG stream: a new realization with the same
-statistics. Seeds 1–5: 6.175951, 6.174000, 6.172151, 6.179511, 6.176292.
+statistics. Seeds 1–5: 6.162819, 6.160617, 6.162153, 6.159116, 6.159604.
 Center = the seed-1 value (the probe runs seed 1), half-width = 6× the max
-deviation from it (0.003800, seed 3), rounded up: **6.17595 ± 0.023**.
+deviation from it (0.003703, seed 4), rounded up: **6.16282 ± 0.023**. The center
+moved from 6.17595 by user ruling on 2026-12-10, when the trace's dithered decay
+gave way to a flat 0.99.

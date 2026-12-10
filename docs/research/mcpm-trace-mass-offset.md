@@ -85,3 +85,5 @@ on histograms, axis marginals) are unaffected and need no correction — the
 not total mass) is unaffected by this offset.
 
 2026-12-10: the workbench's racy grid adds cost about 0.4–0.6% of mass (normal mode, deposit 0, against exact adds); propagate now adds exactly (u32 CAS, `gridWords.wesl`). The 9.28× offset above is unaffected.
+
+2026-12-10: the trace dither (`QUIRK_DITHERED_TRACE_DECAY`) is removed by user ruling; the trace decays by a flat 0.99. Measured at 800 steps, seed 1, normal mode, deposit 0: fork-to-workbench mass ratio 9.21× → 10.10×, workbench mass −8.8%, meanLogTraceAtPoints −0.93%.

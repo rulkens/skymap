@@ -9,8 +9,8 @@ import { writeMcpmUniforms } from './writeMcpmUniforms';
 /**
  * encodeStep — one simulation iteration: propagate over the agents, then decay over the
  * grid (main.cpp:1105, 1159), in one compute pass; WebGPU orders dispatches within a pass,
- * so decay cannot observe a half-written deposit field. A frozen step inside a trace-decay
- * window skips the decay. The fork's per-frame histogram pass runs only when read
+ * so decay cannot observe a half-written deposit field. A frozen step skips the decay; the
+ * trace's decay is the harness's lazy flush (traceScale), never a step's. The fork's per-frame histogram pass runs only when read
  * (encodeHistogram), on the same post-step state.
  */
 export function encodeStep(
