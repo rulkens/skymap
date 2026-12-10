@@ -35,6 +35,20 @@
   animation-play-state: running;
 }
 
+/* The hourglass turns over every 1.6 s: a wait, not a run. */
+.glass {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: flip 1.6s ease-in-out infinite;
+}
+
+@keyframes flip {
+  60%,
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
 @keyframes turn {
   to {
     transform: rotate(1turn);
@@ -42,7 +56,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .loop {
+  .loop,
+  .glass {
     animation: none;
   }
 }
