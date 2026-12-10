@@ -7,6 +7,7 @@
 // Grid dims are multiples of 8 (GridBox.dims), so a grid is always a whole number of words.
 
 import package::mcpm::io::depositWords;
+import package::mcpm::io::depositOutWords;
 import package::mcpm::io::traceWords;
 import package::mcpm::grid::inGrid;
 import package::mcpm::grid::voxelIndex;
@@ -42,6 +43,13 @@ fn loadDepositWord(voxel: vec3<i32>) -> f32 {
   if (!inGrid(voxel)) { return 0.0; }
   let flatIndex = voxelIndex(voxel);
   return wordValue(atomicLoad(&depositWords[wordIndex(flatIndex)]), flatIndex);
+}
+
+// On a frozen step slot 1 holds the converged field, what decay seeds the trace dither from.
+fn loadDepositOutWord(voxel: vec3<i32>) -> f32 {
+  if (!inGrid(voxel)) { return 0.0; }
+  let flatIndex = voxelIndex(voxel);
+  return wordValue(depositOutWords[wordIndex(flatIndex)], flatIndex);
 }
 
 // The two add loops differ only in their buffer: a ptr<storage> parameter would need the

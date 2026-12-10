@@ -15,16 +15,8 @@ export type McpmStep = {
   readonly nDataPoints: number;
   readonly nAgents: number;
   readonly iteration: number;
-  /**
-   * The histogram pass. Its group(0) is `uniformBindGroup` above, reused
-   * as-is (histogram.wesl's header explains why it can't have its own
-   * full-size uniform); group(1)/group(2) are STATIC (unlike propagate/decay's
-   * ping-ponged pair) — neither trace, the agent lanes, nor the
-   * histogram/densities buffers swap sides.
-   */
-  readonly histogramPipeline: GPUComputePipeline;
-  readonly histogramFlagsBuffer: GPUBuffer;
-  readonly histogramCountsBuffer: GPUBuffer;
-  readonly histogramStorageBindGroup: GPUBindGroup;
-  readonly histogramOwnBindGroup: GPUBindGroup;
+  /** This step's place in its trace-decay window (traceDecay.wesl); 0 outside frozen mode. */
+  readonly traceWindowStep: number;
+  /** False on a frozen step that defers the decay to a later step of its window. */
+  readonly decays: boolean;
 };

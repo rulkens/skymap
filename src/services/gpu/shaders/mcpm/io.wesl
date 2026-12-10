@@ -11,8 +11,8 @@
 // exact spelling.
 alias GridElem = f32;
 
-// Polyphorm's SimulationConfig (main.cpp:250); 'sharpness' is its move_sense_coef and
-// '_pad0' its filler3. Every member is a 4-byte scalar, so offset = 4 x declaration
+// Polyphorm's SimulationConfig (main.cpp:250); 'sharpness' is its move_sense_coef, and
+// 'traceWindowStep' (traceDecay.wesl) takes its filler3's place. Every member is a 4-byte scalar, so offset = 4 x declaration
 // index and sizeof == 64 with no padding anywhere. UNITS: angles in radians; positions
 // and both distances in VOXELS — the host converts from Mpc through the grid box.
 struct McpmUniforms {
@@ -31,14 +31,14 @@ struct McpmUniforms {
   nDataPoints: i32,
   nAgents: i32,
   nIteration: i32,
-  _pad0: i32,
+  traceWindowStep: u32,
 };
 
 @group(0) @binding(0) var<uniform> sim: McpmUniforms;
 
 // @group(1) is the per-pass resource group and these slot numbers are the contract the
 // harness's explicit bind-group layouts are built from; a pass binds only the slots its
-// kernel references (propagate 0 and 2..8, decay 0..2). Decay's slots are the fork's
+// kernel references (propagate 0..8, decay 0..2). Decay's slots are the fork's
 // registers unchanged (u0 in, u1 out, u2 trace); propagate's sit one later than its own
 // (u1 trace -> 2, u2..u7 particles -> 3..8) because slot 1 is decay's write target. The
 // host swaps the physical buffers per step (the fork's is_a ping-pong); 'deposit' is
@@ -50,11 +50,12 @@ struct McpmUniforms {
 @group(1) @binding(1) var<storage, read_write> depositOut: array<GridElem>;
 @group(1) @binding(2) var<storage, read_write> trace: array<GridElem>;
 
-// The same two buffers as 32-bit words, for propagate's exact adds (gridWords.wesl).
+// The same buffers as 32-bit words, for propagate's exact adds (gridWords.wesl).
 // WGSL types a buffer per declaration, so a pass imports ONE view per slot, never both:
 // the linker emits only what a pass reaches, and a second declaration at a slot fails
-// at createShaderModule.
+// at createShaderModule. Propagate only reads slot 1, the field frozen decay seeds from.
 @group(1) @binding(0) var<storage, read_write> depositWords: array<atomic<u32>>;
+@group(1) @binding(1) var<storage, read_write> depositOutWords: array<u32>;
 @group(1) @binding(2) var<storage, read_write> traceWords: array<atomic<u32>>;
 
 // The six SoA agent buffers in the fork's register order (u2..u7), each of length

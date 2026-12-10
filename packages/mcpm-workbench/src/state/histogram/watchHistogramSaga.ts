@@ -22,9 +22,12 @@ export function* watchHistogramSaga() {
     if (!resources || !h) return;
     const stepCount = yield* select((s: RootState) => s.sim.stepCount);
     if (stepCount % HISTOGRAM_INTERVAL_STEPS !== 0) return;
+    const sampleRandomly = yield* select((s: RootState) => s.histogram.sampleRandomly);
     const epoch = resources.epoch;
     try {
-      const { counts, sampledCount, densities } = yield* call(() => h.readHistogram());
+      const { counts, sampledCount, densities } = yield* call(() =>
+        h.readHistogram(sampleRandomly),
+      );
       if (resources.epoch !== epoch) return; // scene rebuilt mid-readback — drop it
       yield* put(recordHistogramSample({ counts, sampledCount, densities, stepCount }));
     } catch (err) {

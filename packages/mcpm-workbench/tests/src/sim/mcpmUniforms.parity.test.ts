@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { TRACE_WINDOW_STEP_FIELD } from '../../../src/sim/traceWindowStepField.constant';
 import { UNIFORM_BYTES } from '../../../src/sim/uniformBytes.constant';
 
 const WGSL_SCALAR_BYTES: Record<string, number> = { f32: 4, i32: 4, u32: 4 };
@@ -61,8 +62,12 @@ describe('McpmUniforms TS↔WESL parity (io.wesl ↔ uniformBytes.constant.ts + 
       'nDataPoints',
       'nAgents',
       'nIteration',
-      '_pad0',
+      'traceWindowStep',
     ];
     expect(fields.map(([name]) => name)).toEqual(expected);
+  });
+
+  it('TRACE_WINDOW_STEP_FIELD indexes traceWindowStep, the field a trace flush rewrites alone', () => {
+    expect(fields[TRACE_WINDOW_STEP_FIELD]?.[0]).toBe('traceWindowStep');
   });
 });

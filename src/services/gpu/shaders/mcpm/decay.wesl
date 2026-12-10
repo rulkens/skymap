@@ -12,16 +12,13 @@ import package::mcpm::constants::DECAY_TILE_X;
 import package::mcpm::constants::DECAY_TILE_Y;
 import package::mcpm::constants::DECAY_Z_CHUNK;
 import package::mcpm::constants::QUIRK_DECAY_WEIGHT_ALL_INT3;
-import package::mcpm::constants::QUIRK_DITHERED_TRACE_DECAY;
 import package::mcpm::io::sim;
 import package::mcpm::io::deposit;
 import package::mcpm::grid::loadDeposit;
 import package::mcpm::grid::storeDepositOut;
 import package::mcpm::grid::scaleTrace;
-import package::mcpm::rng::Rng;
-import package::mcpm::rng::wangHash;
-import package::mcpm::rng::rngSetSeed;
-import package::mcpm::rng::rngNextFloat;
+import package::mcpm::traceDecay::traceDecayFactor;
+import package::mcpm::traceDecay::traceDecayPower;
 
 // Frozen-deposit mode's split of this pass. The host's warm-up blurs the deposit and
 // leaves the trace alone (DECAY_TRACE off); the frozen step skips the blur and seeds the
@@ -71,24 +68,16 @@ fn loadPlaneSlots(slotIndex: array<u32, SLOTS_PER_THREAD>, slotLive: array<bool,
   return values;
 }
 
-// Both seeds are deliberately terrible and stay that way: 113.0 * blurredDeposit truncates
-// to 0 across all of empty space, and the coordinate product is 0 on the whole x/y/z = 0
-// planes and aliases badly elsewhere, so the dither is banded by deposit magnitude rather
-// than white — the published cube was fitted with that noise. The product stays in u32
-// for the fork's wraparound.
+// A blurring step decays the trace by d once, as the fork does. A frozen step closes a
+// window ending at sim.traceWindowStep, so it scales by d once per step of that window.
+// The split is by pipeline: the per-voxel power loop cost the blur pass 1.2 ms.
 fn decayTrace(voxel: vec3<i32>, blurredDeposit: f32) {
-  let cell = vec3<u32>(voxel);
-  var rng: Rng;
-  rngSetSeed(&rng, wangHash(u32(113.0 * blurredDeposit)), wangHash(cell.x * cell.y * cell.z));
-
-  var traceDecay: f32;
-  if (QUIRK_DITHERED_TRACE_DECAY) {
-    traceDecay = 0.985 + 0.01 * rngNextFloat(&rng);
+  let decay = traceDecayFactor(voxel, blurredDeposit);
+  if (BLUR_DEPOSIT) {
+    scaleTrace(voxel, decay);
   } else {
-    // The fork's own commented-out constant (HLSL:87), which is the dither's mean, not 1.0.
-    traceDecay = 0.99;
+    scaleTrace(voxel, traceDecayPower(decay, sim.traceWindowStep + 1u));
   }
-  scaleTrace(voxel, traceDecay);
 }
 
 @compute @workgroup_size(DECAY_TILE_X, DECAY_TILE_Y, 1)

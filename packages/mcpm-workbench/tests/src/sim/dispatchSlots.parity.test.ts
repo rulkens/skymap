@@ -50,10 +50,11 @@ describe('dispatch bind-group slot parity (io.wesl ↔ createMcpmHarness.ts)', (
       return slot;
     });
 
-  it('PROPAGATE_SLOTS matches depositWords/traceWords/agent* binding numbers', () => {
+  it('PROPAGATE_SLOTS matches depositWords/depositOutWords/traceWords/agent* binding numbers', () => {
     expect(PROPAGATE_SLOTS).toEqual(
       slotsFor([
         'depositWords',
+        'depositOutWords',
         'traceWords',
         'agentX',
         'agentY',

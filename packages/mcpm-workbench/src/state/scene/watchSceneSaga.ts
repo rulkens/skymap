@@ -57,6 +57,7 @@ const GPU_REQUEST_OPTIONS = {
   requiredFeatures: ['shader-f16'] as const,
   requiredLimits: {
     maxComputeInvocationsPerWorkgroup: 1024, // propagate's 10x10x10 = 1000
+    maxStorageBuffersPerShaderStage: 9, // propagate: both deposit sides, trace, 6 agent lanes
     maxBufferSize: Number.MAX_SAFE_INTEGER, // clamped to the adapter's max by initGpu
     maxStorageBufferBindingSize: Number.MAX_SAFE_INTEGER,
   },

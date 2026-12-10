@@ -167,7 +167,7 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
         // behind the queued steps, so one step per tick left the GPU idle between ticks.
         const stepLimit = probeWindow?.__mcpmProbeStepLimit ?? Infinity;
         while (stepsInFlight < MAX_STEPS_IN_FLIGHT && store.getState().sim.stepCount < stepLimit) {
-          h.step(s.sim.params, s.histogram.sampleRandomly, stepMode === 'frozen');
+          h.step(s.sim.params, stepMode === 'frozen');
           store.dispatch(incrementStep());
           stepsInFlight += 1;
           void gpu.device.queue.onSubmittedWorkDone().then(() => {
@@ -241,6 +241,8 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
       lastFrameTime = now;
 
       graph.resize(canvas.width, canvas.height);
+      // Every renderer reads the trace, so a frozen window still open gets closed first.
+      h?.flushTrace();
 
       const encoder = gpu.device.createCommandEncoder({ label: 'mcpm-workbench-frame' });
       const cam = cameraViewFor(input.getCameraPose(), [canvas.width, canvas.height]);
