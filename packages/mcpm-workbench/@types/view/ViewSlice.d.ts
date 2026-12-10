@@ -32,6 +32,12 @@ export type ViewSlice = {
   /** Viewport's rAF-loop EMA, throttled to the store at most every 500ms; 0 = not measured yet. */
   readonly fps: number;
   /**
+   * Integer 1-30: the most draws per second a running sim's landed steps get. A draw
+   * costs about as much as a sim step, so a lower cap buys steps/s. Only landed steps
+   * wait on it; camera input and every other dirty frame still draw at once.
+   */
+  readonly drawsPerSecond: number;
+  /**
    * Set once by `watchSceneSaga`'s device-lost watcher (a real loss, never the
    * intentional-`destroy()` case) and never cleared — the frame driver reads it
    * to stop the rAF loop instead of drawing onto a dead device, and

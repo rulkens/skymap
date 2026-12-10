@@ -29,6 +29,7 @@ import SubsectionGroup from '../../panel/SubsectionGroup/SubsectionGroup';
 import ToggleRow from '../../panel/ToggleRow/ToggleRow';
 import WarmupProgress from '../../sim/WarmupProgress/WarmupProgress';
 import { AGENT_COUNT_SLIDER_FIELDS } from './data/agentCountSliderFields.constant';
+import { DRAW_RATE_SLIDER_FIELDS } from './data/drawRateSliderFields.constant';
 import { GALAXIES_SLIDER_FIELDS } from './data/galaxiesSliderFields.constant';
 import { PARAM_SLIDER_FIELDS } from './data/paramSliderFields.constant';
 import { RENDERER_ICONS } from './data/rendererIcons.constant';
@@ -48,6 +49,7 @@ export type ControlsPanelProps = {
   readonly params: McpmParams;
   readonly agentCount: number;
   readonly renderer: RendererId;
+  readonly drawsPerSecond: number;
   readonly showGalaxies: boolean;
   readonly galaxies: ViewSlice['galaxies'];
   readonly freezeDeposit: boolean;
@@ -61,6 +63,7 @@ export type ControlsPanelProps = {
   readonly onParamChange: (key: keyof McpmParams, value: number) => void;
   readonly onAgentCountChange: (agentCount: number) => void;
   readonly onRendererChange: (renderer: RendererId) => void;
+  readonly onDrawsPerSecondChange: (drawsPerSecond: number) => void;
   readonly onShowGalaxiesChange: (on: boolean) => void;
   readonly onGalaxiesChange: (key: keyof ViewSlice['galaxies'], value: number) => void;
   readonly onFreezeDepositChange: (on: boolean) => void;
@@ -77,6 +80,7 @@ function ControlsPanel({
   params,
   agentCount,
   renderer,
+  drawsPerSecond,
   showGalaxies,
   galaxies,
   freezeDeposit,
@@ -90,6 +94,7 @@ function ControlsPanel({
   onParamChange,
   onAgentCountChange,
   onRendererChange,
+  onDrawsPerSecondChange,
   onShowGalaxiesChange,
   onGalaxiesChange,
   onFreezeDepositChange,
@@ -213,6 +218,13 @@ function ControlsPanel({
             />
           }
         >
+          {/* Caps every renderer's draws, so it sits above the chosen renderer's own rows. */}
+          <SliderRows
+            fields={DRAW_RATE_SLIDER_FIELDS}
+            values={{ drawsPerSecond }}
+            path="view"
+            onChange={(_, value) => onDrawsPerSecondChange(value)}
+          />
           <RendererRows />
         </PanelSection>
 

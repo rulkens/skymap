@@ -11,6 +11,9 @@ export type FrameNeedsRenderInputs = {
   readonly dirty: boolean;
   /** A sim step finished on the GPU since the last render. */
   readonly stepLanded: boolean;
+  /** A landed step alone draws once `1000 / drawsPerSecond` ms have passed since `lastDrawMs`. */
+  readonly drawsPerSecond: number;
+  readonly lastDrawMs: number;
   readonly pathTracerOn: boolean;
   /** Progressive accumulator sample count vs. its cap — see ViewSlice.d.ts's
    *  pathTracer.sampleCap doc comment for the convergence rationale. */

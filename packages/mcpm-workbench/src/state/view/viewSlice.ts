@@ -24,6 +24,9 @@ export const defaultViewSlice: ViewSlice = {
   // pointSizePx 1 is the single-pixel footprint splatTransform.wesl always wrote.
   agents: { intensity: 1, pointSizePx: 1 },
   fps: 0,
+  // Twice a second keeps a running sim visibly live while the raymarch (~72 ms per draw
+  // at 1600x1000) leaves most of the GPU to the steps.
+  drawsPerSecond: 2,
   deviceLost: false,
   camera: { yaw: 0.6, pitch: 0.35, distance: 600, targetMpc: [0, 0, 0] },
   raymarch: {
@@ -109,6 +112,9 @@ export const viewSlice = createSlice({
     setFps: (state, action: PayloadAction<number>) => {
       state.fps = action.payload;
     },
+    setDrawsPerSecond: (state, action: PayloadAction<number>) => {
+      state.drawsPerSecond = action.payload;
+    },
     /** `watchSceneSaga`'s device-lost watcher only — never dispatched by the UI. */
     deviceLost: (state) => {
       state.deviceLost = true;
@@ -177,6 +183,7 @@ export const {
   setAgentIntensity,
   setAgentPointSize,
   setFps,
+  setDrawsPerSecond,
   deviceLost,
   commitCameraPose,
   setRaymarchPaletteId,

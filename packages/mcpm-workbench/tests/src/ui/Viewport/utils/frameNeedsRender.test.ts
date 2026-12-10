@@ -4,6 +4,8 @@ import { frameNeedsRender } from '../../../../../src/ui/Viewport/utils/frameNeed
 const BASE = {
   dirty: false,
   stepLanded: false,
+  drawsPerSecond: 2,
+  lastDrawMs: 0,
   pathTracerOn: false,
   pathTracerSampleCount: 0,
   pathTracerSampleCap: 10,
@@ -20,8 +22,10 @@ describe('frameNeedsRender', () => {
     expect(frameNeedsRender({ ...BASE, dirty: true })).toBe(true);
   });
 
-  it('renders when a sim step landed since the last render', () => {
-    expect(frameNeedsRender({ ...BASE, stepLanded: true })).toBe(true);
+  it('holds a landed step until 1000 / drawsPerSecond ms after the last draw', () => {
+    const landed = { ...BASE, stepLanded: true, drawsPerSecond: 2, lastDrawMs: 500 };
+    expect(frameNeedsRender({ ...landed, nowMs: 999 })).toBe(false);
+    expect(frameNeedsRender({ ...landed, nowMs: 1000 })).toBe(true);
   });
 
   it('goes idle once the path tracer reaches its sample cap', () => {

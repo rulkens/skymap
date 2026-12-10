@@ -1,6 +1,6 @@
 /**
- * ControlsPanelContainer — store boundary for the Simulation and Galaxies sections and the
- * renderer pick. Each value is its own subscription; the renderer rows have containers of
+ * ControlsPanelContainer — store boundary for the Simulation and Galaxies sections, the
+ * renderer pick and the draw rate. Each value is its own subscription; the renderer rows have containers of
  * their own, so a rendering knob never re-renders the panel.
  */
 import { memo, useCallback, type ReactNode } from 'react';
@@ -21,6 +21,7 @@ import {
   setWarmupSteps,
 } from '../../../state/sim/simSlice';
 import {
+  setDrawsPerSecond,
   setGalaxyIntensity,
   setGalaxyPointSize,
   setRenderer,
@@ -44,6 +45,7 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
   const params = useAppSelector((s) => s.sim.params);
   const agentCount = useAppSelector((s) => s.sim.agentCount);
   const renderer = useAppSelector((s) => s.view.renderer);
+  const drawsPerSecond = useAppSelector((s) => s.view.drawsPerSecond);
   const showGalaxies = useAppSelector((s) => s.view.showGalaxies);
   const galaxies = useAppSelector((s) => s.view.galaxies);
   const freezeDeposit = useAppSelector((s) => s.sim.freezeDeposit);
@@ -71,6 +73,10 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
   );
   const onRendererChange = useCallback(
     (next: RendererId) => dispatch(setRenderer(next)),
+    [dispatch],
+  );
+  const onDrawsPerSecondChange = useCallback(
+    (rate: number) => dispatch(setDrawsPerSecond(rate)),
     [dispatch],
   );
   const onShowGalaxiesChange = useCallback(
@@ -102,6 +108,7 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
       params={params}
       agentCount={agentCount}
       renderer={renderer}
+      drawsPerSecond={drawsPerSecond}
       showGalaxies={showGalaxies}
       galaxies={galaxies}
       freezeDeposit={freezeDeposit}
@@ -115,6 +122,7 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
       onParamChange={onParamChange}
       onAgentCountChange={onAgentCountChange}
       onRendererChange={onRendererChange}
+      onDrawsPerSecondChange={onDrawsPerSecondChange}
       onShowGalaxiesChange={onShowGalaxiesChange}
       onGalaxiesChange={onGalaxiesChange}
       onFreezeDepositChange={onFreezeDepositChange}

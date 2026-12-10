@@ -91,8 +91,11 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
     let lastStepRatePushTime = 0;
     let stepsInFlight = 0;
     // A step finished on the GPU since the last render: while the sim runs, the trace only
-    // changes then, and a raymarch per rAF tick queued ~10 renders between two steps.
+    // changes then. Drawn at most `view.drawsPerSecond` times a second, since a raymarch
+    // costs about as much as a step. Cleared only by a draw, so a pause still shows the last
+    // steps once the interval runs out.
     let stepLanded = false;
+    let lastDrawMs = -Infinity;
     // Task FLE: render-on-demand. Set by the store subscriber (storeWriteIsDirty,
     // fps-write excluded) and by pointer/wheel events on the canvas below; consumed
     // and cleared once per frame() tick. Starts true so the very first frame — whatever
@@ -193,6 +196,8 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
       const needsRender = frameNeedsRender({
         dirty: frameDirty,
         stepLanded,
+        drawsPerSecond: s.view.drawsPerSecond,
+        lastDrawMs,
         pathTracerOn: h !== null && s.view.renderer === 'pathTracer',
         pathTracerSampleCount: volpathSampleCount,
         pathTracerSampleCap: s.view.pathTracer.sampleCap,
@@ -209,6 +214,7 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
         return;
       }
       stepLanded = false;
+      lastDrawMs = now;
 
       if (lastFrameTime >= 0) {
         const dt = now - lastFrameTime;
