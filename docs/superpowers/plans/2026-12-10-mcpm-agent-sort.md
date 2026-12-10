@@ -498,11 +498,11 @@ No product code beyond the interval constant and the docs below.
   mass < 0.001%, 50 steps render. Revert.
 
 **Docs:**
-- [ ] `docs/RENDERER.md` landmines, one line (worded per T1's clobber check): an f16 storage write may rewrite its whole 32-bit word, so racy
-  neighbouring f16 adds from different waves clobber each other; exact adds go through a u32 CAS
-  (`mcpm/gridWords.wesl`). Decay stays safe: a word's two voxels share a wave (x is 8-aligned).
-- [ ] `docs/research/mcpm-trace-mass-offset.md`: one dated line, the race cost 0.13% of mass and is gone; the
-  9.28× offset is unaffected.
+- [ ] `docs/RENDERER.md` landmines, one line stating the observed loss (the f16 word-clobber mechanism was refuted on
+  this device): racy non-atomic grid adds lose updates, about 0.4–0.6% of normal-mode mass and 17–30% of trace mass
+  once the agents are sorted; propagate's adds go through a u32 CAS (`mcpm/gridWords.wesl`); decay is a pure gather
+  and needs no atomics.
+- [ ] `docs/research/mcpm-trace-mass-offset.md`: one dated line, the racy adds cost about 0.4–0.6% of mass (normal, d0, against exact); the 9.28× offset is unaffected.
 - [ ] `docs/backlog/2026-11-25-mcpm-workbench-sliced-sim-step.md`: one dated line with the new per-pass numbers,
   and that a propagate slice by row range must not straddle a sort.
 - [ ] `.claude/desk/mcpm-optimization-notes.md`: the T4 numbers under a RESULT bullet.
