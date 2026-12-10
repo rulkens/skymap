@@ -14,6 +14,7 @@ import { createServer, type ViteDevServer } from 'vite';
 import { createServer as createNetServer } from 'node:net';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import type { ProbeEnergy } from './@types/view/ProbeEnergy';
 import type { RendererId } from './@types/view/RendererId';
 
 const VIEWPORT = { width: 1280, height: 800 };
@@ -40,13 +41,6 @@ const ENERGY_SMOKE_STEPS = 100;
 // step count, so sim speed no longer moves it; doubling the trace deposit is a 0.69 shift.
 const ENERGY_SMOKE_CENTER = 6.17595;
 const ENERGY_SMOKE_HALF_WIDTH = 0.023;
-
-/** Viewport's `?probe` energy getter: the step count and the latest histogram sample. */
-type ProbeEnergy = {
-  stepCount: number;
-  sampleStep: number | undefined;
-  meanLogTraceAtPoints: number;
-};
 
 /** One `uncapturederror` / device-loss entry, tagged with the step that provoked it. */
 type GpuErrorEntry = { kind: string; message: string; step: string };
@@ -298,9 +292,9 @@ function buildSteps(url: string): readonly ExerciseStep[] {
       run: async (page) => settleFrames(page, SETTLE_FRAMES),
     },
     {
-      // pause stops `harness.step()` but the raymarch keeps drawing every
-      // frame regardless (Viewport.tsx's frame() draws unconditionally) —
-      // both branches of that guard get exercised here.
+      // pause stops `harness.step()`; the view still draws on a store write or a
+      // settle deadline (frameNeedsRender), so the stepping guard's paused branch
+      // and the draw path both run here.
       name: 'toggle:pause',
       run: async (page) => {
         await page.getByRole('checkbox', { name: 'running', exact: true }).uncheck();
@@ -364,29 +358,33 @@ function buildSteps(url: string): readonly ExerciseStep[] {
             ).__mcpmProbeEnergy?.(),
           );
         await setStepLimit(0);
-        await page.getByRole('button', { name: 'reset', exact: true }).click();
-        await page.waitForFunction(
-          () =>
-            (
-              globalThis as unknown as { __mcpmProbeEnergy?: () => ProbeEnergy }
-            ).__mcpmProbeEnergy?.().stepCount === 0,
-          undefined,
-          { timeout: BOOT_TIMEOUT_MS },
-        );
-        await setStepLimit(ENERGY_SMOKE_STEPS);
-        // The histogram readback at the last step has to land too, not just the step.
-        await page.waitForFunction(
-          (steps) => {
-            const energy = (
-              globalThis as unknown as { __mcpmProbeEnergy?: () => ProbeEnergy }
-            ).__mcpmProbeEnergy?.();
-            return energy?.stepCount === steps && energy.sampleStep === steps;
-          },
-          ENERGY_SMOKE_STEPS,
-          { timeout: BOOT_TIMEOUT_MS },
-        );
-        const mean = (await readEnergy())?.meanLogTraceAtPoints;
-        await setStepLimit(undefined);
+        let mean: number | undefined;
+        try {
+          await page.getByRole('button', { name: 'reset', exact: true }).click();
+          await page.waitForFunction(
+            () =>
+              (
+                globalThis as unknown as { __mcpmProbeEnergy?: () => ProbeEnergy }
+              ).__mcpmProbeEnergy?.().stepCount === 0,
+            undefined,
+            { timeout: BOOT_TIMEOUT_MS },
+          );
+          await setStepLimit(ENERGY_SMOKE_STEPS);
+          // The histogram readback at the last step has to land too, not just the step.
+          await page.waitForFunction(
+            (steps) => {
+              const energy = (
+                globalThis as unknown as { __mcpmProbeEnergy?: () => ProbeEnergy }
+              ).__mcpmProbeEnergy?.();
+              return energy?.stepCount === steps && energy.sampleStep === steps;
+            },
+            ENERGY_SMOKE_STEPS,
+            { timeout: BOOT_TIMEOUT_MS },
+          );
+          mean = (await readEnergy())?.meanLogTraceAtPoints;
+        } finally {
+          await setStepLimit(undefined);
+        }
         if (mean === undefined || Number.isNaN(mean)) {
           throw new Error(
             `sim:energy-smoke: meanLogTraceAtPoints unavailable (probe hook returned ${mean})`,
@@ -406,6 +404,23 @@ function buildSteps(url: string): readonly ExerciseStep[] {
       name: 'command:clear-trace',
       run: async (page) => {
         await page.getByRole('button', { name: 'clear trace', exact: true }).click();
+        await settleFrames(page, SETTLE_FRAMES);
+      },
+    },
+    {
+      // Frozen deposit (deposit value is 0 at boot): the warm-up's deposit-only
+      // iterations, then frozen steps, then a normal step flipping back off the field.
+      // The settle before the wait lets watchDepositWarmupSaga start the warm-up.
+      name: 'toggle:freeze-deposit',
+      run: async (page) => {
+        const freeze = page.getByRole('checkbox', { name: 'freeze deposit', exact: true });
+        await freeze.check();
+        await settleFrames(page, SETTLE_FRAMES);
+        await page
+          .getByRole('progressbar', { name: 'Deposit warm-up' })
+          .waitFor({ state: 'hidden', timeout: BOOT_TIMEOUT_MS });
+        await settleFrames(page, SETTLE_FRAMES);
+        await freeze.uncheck();
         await settleFrames(page, SETTLE_FRAMES);
       },
     },

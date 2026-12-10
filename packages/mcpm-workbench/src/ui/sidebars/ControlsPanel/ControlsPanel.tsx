@@ -52,7 +52,8 @@ export type ControlsPanelProps = {
   readonly drawsPerSecond: number;
   readonly showGalaxies: boolean;
   readonly galaxies: ViewSlice['galaxies'];
-  readonly freezeDeposit: boolean;
+  /** selectDepositFreeze: the toggle is on and deposit value is 0. */
+  readonly freezeActive: boolean;
   readonly warmupSteps: number;
   readonly warmup: DepositWarmup | null;
   readonly onRunningChange: (on: boolean) => void;
@@ -83,7 +84,7 @@ function ControlsPanel({
   drawsPerSecond,
   showGalaxies,
   galaxies,
-  freezeDeposit,
+  freezeActive,
   warmupSteps,
   warmup,
   onRunningChange,
@@ -179,17 +180,17 @@ function ControlsPanel({
               onChange={(_, value) => onAgentCountChange(value)}
             />
           </SubsectionGroup>
-          {/* Spike: the frozen-deposit speed-up, for an on/off comparison of speed and look. */}
+          {/* Frozen deposit: a faster step at deposit value 0, on its warmed-up field. */}
           <SubsectionGroup title="Frozen deposit">
             <ToggleRow
               label="freeze deposit"
-              on={freezeDeposit && freezeAvailable}
+              on={freezeActive}
               disabled={!freezeAvailable}
               hint={freezeAvailable ? undefined : 'needs deposit value 0'}
               info="At deposit value 0 only the galaxies feed the deposit field, so it settles to a fixed field. On, that field is computed once in a warm-up, and each step skips the blur over the grid."
               onChange={onFreezeDepositChange}
             />
-            {freezeDeposit && freezeAvailable && (
+            {freezeActive && (
               <SliderRows
                 fields={WARMUP_SLIDER_FIELDS}
                 values={{ warmupSteps }}
@@ -218,7 +219,8 @@ function ControlsPanel({
             />
           }
         >
-          {/* Caps every renderer's draws, so it sits above the chosen renderer's own rows. */}
+          {/* Caps the redraws a finished step triggers, for every renderer, so it sits above
+              the chosen renderer's own rows. */}
           <SliderRows
             fields={DRAW_RATE_SLIDER_FIELDS}
             values={{ drawsPerSecond }}

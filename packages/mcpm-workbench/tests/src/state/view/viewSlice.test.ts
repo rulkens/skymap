@@ -55,3 +55,15 @@ describe('viewSlice commitCameraPose', () => {
     expect(next.camera.distance).toBe(1);
   });
 });
+
+describe('viewSlice setDrawsPerSecond', () => {
+  // frameNeedsRender divides by it, so 0 would stop step-driven redraws for good.
+  it('clamps to 1..30 draws per second', () => {
+    const draws = (value: number): number =>
+      viewSlice.reducer(defaultViewSlice, viewSlice.actions.setDrawsPerSecond(value))
+        .drawsPerSecond;
+    expect(draws(0)).toBe(1);
+    expect(draws(31)).toBe(30);
+    expect(draws(12)).toBe(12);
+  });
+});

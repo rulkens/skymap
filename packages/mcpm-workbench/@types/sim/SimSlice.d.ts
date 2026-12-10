@@ -16,8 +16,8 @@ export type SimSlice = {
   readonly stepCount: number;
   readonly seed: number;
   /**
-   * Spike: run on a frozen, pre-converged deposit field. The user's wish; it takes
-   * effect only at agent deposit 0, see `selectDepositFreeze`.
+   * Run on a frozen, pre-converged deposit field, which skips the deposit blur each
+   * step. Takes effect only at agent deposit 0, see `selectDepositFreeze`.
    */
   readonly freezeDeposit: boolean;
   /** Deposit-only iterations the frozen field converges over; persistence^n is what's left. */

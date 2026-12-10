@@ -23,7 +23,7 @@ import package::mcpm::rng::wangHash;
 import package::mcpm::rng::rngSetSeed;
 import package::mcpm::rng::rngNextFloat;
 
-// Spike, the frozen-deposit split of this pass. The host's warm-up blurs the deposit and
+// Frozen-deposit mode's split of this pass. The host's warm-up blurs the deposit and
 // leaves the trace alone (DECAY_TRACE off); the frozen step skips the blur and seeds the
 // trace dither from the converged field it keeps in 'deposit' (BLUR_DEPOSIT off).
 override BLUR_DEPOSIT: bool = true;
@@ -52,11 +52,11 @@ fn axisTaps(coord: i32, size: i32) -> vec3<i32> {
   return vec3<i32>(coord - 1, coord, select(coord + 1, 0, coord + 1 == size));
 }
 
-// The per-axis wrap and the low-face test run once per voxel rather than once per tap, which
-// is what made this pass 4x slower. Taps sum in the old x-outer, z-inner order; the f32 result
-// stays within a few ulp of the per-tap kernel (whose runtime 1/sqrt(3) was itself approximate
-// on Metal) and rounds to the same f16 almost everywhere. A low-face tap loads a clamped
-// in-grid voxel and then selects 0, the value the guarded load returned.
+// The per-axis wrap and the low-face test run once per voxel rather than once per tap. Taps
+// sum in the old x-outer, z-inner order; the f32 result stays within a few ulp of the per-tap
+// kernel (whose runtime 1/sqrt(3) was itself approximate on Metal) and rounds to the same f16
+// almost everywhere. A low-face tap loads a clamped in-grid voxel and then selects 0, the
+// value the guarded load returned.
 fn blurDeposit(voxel: vec3<i32>) -> f32 {
   let tapsX = axisTaps(voxel.x, sim.worldWidth);
   let tapsY = axisTaps(voxel.y, sim.worldHeight);

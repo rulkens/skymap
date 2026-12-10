@@ -38,6 +38,7 @@ import { AGENT_COUNT_STEP } from './agentCountStep.constant';
 import { propagateRunCount } from './propagateRunCount';
 import { createAgentSort } from './sort/createAgentSort';
 import { AGENT_SORT_INTERVAL } from './sort/agentSortInterval.constant';
+import { createStorageBindGroupLayout } from '../utils/gpu/createStorageBindGroupLayout';
 
 // io.wesl's @group(1) slot contract: propagate binds 0 and 2..8, decay 0..2, the
 // histogram pass a subset of propagate's — trace, agent positions, and the (dead-read)
@@ -45,20 +46,6 @@ import { AGENT_SORT_INTERVAL } from './sort/agentSortInterval.constant';
 export const PROPAGATE_SLOTS = [0, 2, 3, 4, 5, 6, 7, 8];
 export const DECAY_SLOTS = [0, 1, 2];
 export const HISTOGRAM_STORAGE_SLOTS = [2, 3, 4, 5, 8];
-
-const storageLayout = (
-  device: GPUDevice,
-  label: string,
-  slots: readonly number[],
-): GPUBindGroupLayout =>
-  device.createBindGroupLayout({
-    label,
-    entries: slots.map((binding) => ({
-      binding,
-      visibility: GPUShaderStage.COMPUTE,
-      buffer: { type: 'storage' as const },
-    })),
-  });
 
 const uniformLayoutFor = (device: GPUDevice, label: string): GPUBindGroupLayout =>
   device.createBindGroupLayout({
@@ -145,13 +132,17 @@ export async function createMcpmHarness(opts: {
   );
 
   const uniformLayout = uniformLayoutFor(device, 'mcpm-uniform-layout');
-  const propagateLayout = storageLayout(device, 'mcpm-propagate-layout', PROPAGATE_SLOTS);
-  const decayLayout = storageLayout(device, 'mcpm-decay-layout', DECAY_SLOTS);
+  const propagateLayout = createStorageBindGroupLayout(
+    device,
+    'mcpm-propagate-layout',
+    PROPAGATE_SLOTS,
+  );
+  const decayLayout = createStorageBindGroupLayout(device, 'mcpm-decay-layout', DECAY_SLOTS);
   // histogram.wesl's own group(1)/group(2): group(0) is McpmUniforms, reused as-is — a
   // second @group(0)@binding(0) uniform does not link (histogram.wesl's header). group(2)
   // is its own set of resources: the sampleRandomly flag plus the histogram-counts/densities
   // buffers — never io.wesl's group(1) contract.
-  const histogramStorageLayout = storageLayout(
+  const histogramStorageLayout = createStorageBindGroupLayout(
     device,
     'mcpm-histogram-storage-layout',
     HISTOGRAM_STORAGE_SLOTS,
@@ -195,7 +186,7 @@ export async function createMcpmHarness(opts: {
     });
   const propagatePipeline = propagatePipelineWith('mcpm-propagate', {});
   const decayPipeline = decayPipelineWith('mcpm-decay', {});
-  // The frozen-deposit spike's variants, specialised through propagate/decay.wesl's
+  // Frozen-deposit mode's variants, specialised through propagate/decay.wesl's
   // overrides: the warm-up blurs the deposit only, the frozen step never writes it.
   const warmupDecayPipeline = decayPipelineWith('mcpm-decay-warmup', { DECAY_TRACE: 0 });
   const frozenPropagatePipeline = propagatePipelineWith('mcpm-propagate-frozen', {
@@ -306,7 +297,7 @@ export async function createMcpmHarness(opts: {
 
   let parity: 0 | 1 = 0;
   let iteration = 0;
-  // The frozen-deposit spike. At the fixed point of the normal step, the deposit side
+  // Frozen-deposit mode. At the fixed point of the normal step, the deposit side
   // propagate binds holds D* + S (converged field plus catalog deposits; what agents
   // sense) and the other side holds D* (what decay writes, and what seeds the trace
   // dither). The warm-up leaves both there, and frozen steps hold parity still so they

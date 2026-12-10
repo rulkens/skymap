@@ -32,7 +32,7 @@ override PROBABILISTIC_SAMPLING: bool = true;
 override AGENT_REROUTING: bool = true;
 override FIXED_AGENT_DISTANCE_SAMPLING: bool = false;
 override IGNORE_DATA: bool = false;
-// Spike, the frozen-deposit mode: 'deposit' holds the converged field plus the catalog
+// Frozen-deposit mode: 'deposit' holds the converged field plus the catalog
 // deposits, warmed up by the host, so this pass senses it and writes nothing to it.
 override FROZEN_DEPOSIT: bool = false;
 

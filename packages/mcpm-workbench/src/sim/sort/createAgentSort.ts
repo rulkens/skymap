@@ -13,6 +13,7 @@ import scanSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/s
 import destSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/dest.wesl?static';
 import scatterSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/scatter.wesl?static';
 import { AGENT_LANES } from '../agentLanes.constant';
+import { createStorageBindGroupLayout } from '../../utils/gpu/createStorageBindGroupLayout';
 import { AGENT_SORT_GROUP_SIZE } from './agentSortGroupSize.constant';
 import { agentSortBricksPerAxis } from './agentSortBricksPerAxis';
 import { agentSortScanLevels } from './agentSortScanLevels';
@@ -57,14 +58,7 @@ export function createAgentSort(opts: {
     entries: [{ binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } }],
   });
   const layoutsFor = (label: string, slots: readonly number[]) => {
-    const storage = device.createBindGroupLayout({
-      label,
-      entries: slots.map((binding) => ({
-        binding,
-        visibility: GPUShaderStage.COMPUTE,
-        buffer: { type: 'storage' as const },
-      })),
-    });
+    const storage = createStorageBindGroupLayout(device, label, slots);
     const pipeline = device.createPipelineLayout({
       label,
       bindGroupLayouts: [uniformLayout, storage],

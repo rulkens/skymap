@@ -1,10 +1,10 @@
 // mcpm/gridWords.wesl — propagate's grid access through io.wesl's word views, so every
 // add is exact: a compare-exchange loop on the 32-bit word holding the voxel (WebGPU has
-// no float atomics). Racy adds lost ~0.13% of trace mass per step in natural order and
-// far more once agents are sorted, and agents' racy +0 deposit writes likely erased
-// catalog deposits in the same voxel (probes 2026-12-10). f16 packs voxel i into the
-// low half of word i >> 1 when i is even; f32 is one voxel per word, by bitcast. Grid
-// dims are multiples of 8 (GridBox.dims), so a grid is always a whole number of words.
+// no float atomics). Racy adds lost updates, far more once agents are sorted, and agents'
+// racy +0 deposit writes likely erased catalog deposits in the same voxel; these adds are
+// exact (figures: docs/RENDERER.md, "Racy non-atomic MCPM grid adds"). f16 packs voxel i
+// into the low half of word i >> 1 when i is even; f32 is one voxel per word, by bitcast.
+// Grid dims are multiples of 8 (GridBox.dims), so a grid is always a whole number of words.
 
 import package::mcpm::io::depositWords;
 import package::mcpm::io::traceWords;

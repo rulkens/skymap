@@ -11,6 +11,7 @@ import type { RendererId } from '../../../../@types/view/RendererId';
 import type { ViewSlice } from '../../../../@types/view/ViewSlice';
 import { setWeightMode } from '../../../state/catalog/catalogSlice';
 import { clearTraceRequested, resetRequested } from '../../../state/commands';
+import { selectDepositFreeze } from '../../../state/sim/selectDepositFreeze';
 import { selectSimRunning } from '../../../state/sim/selectSimRunning';
 import {
   setAgentCount,
@@ -48,7 +49,7 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
   const drawsPerSecond = useAppSelector((s) => s.view.drawsPerSecond);
   const showGalaxies = useAppSelector((s) => s.view.showGalaxies);
   const galaxies = useAppSelector((s) => s.view.galaxies);
-  const freezeDeposit = useAppSelector((s) => s.sim.freezeDeposit);
+  const freezeActive = useAppSelector(selectDepositFreeze);
   const warmupSteps = useAppSelector((s) => s.sim.warmupSteps);
   const warmup = useAppSelector((s) => s.sim.warmup);
 
@@ -111,7 +112,7 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
       drawsPerSecond={drawsPerSecond}
       showGalaxies={showGalaxies}
       galaxies={galaxies}
-      freezeDeposit={freezeDeposit}
+      freezeActive={freezeActive}
       warmupSteps={warmupSteps}
       warmup={warmup}
       onRunningChange={onRunningChange}

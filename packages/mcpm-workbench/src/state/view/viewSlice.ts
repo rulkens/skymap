@@ -4,6 +4,7 @@ import type { ViewSlice } from '../../../@types/view/ViewSlice';
 import type { ScalarFieldPaletteId } from '../../../../shared/src/@types/data/volume/ScalarFieldPaletteId';
 import { PITCH_LIMIT } from './pitchLimit.constant';
 import { CAMERA_DISTANCE_FLOOR } from './cameraDistanceFloor.constant';
+import { MAX_DRAWS_PER_SECOND } from './maxDrawsPerSecond.constant';
 
 /**
  * defaultViewSlice — the raymarch with the galaxy overlay, framing a box a few hundred Mpc across
@@ -113,7 +114,11 @@ export const viewSlice = createSlice({
       state.fps = action.payload;
     },
     setDrawsPerSecond: (state, action: PayloadAction<number>) => {
-      state.drawsPerSecond = action.payload;
+      // frameNeedsRender divides by it: 0 would never redraw on a step again.
+      state.drawsPerSecond = Math.min(
+        MAX_DRAWS_PER_SECOND,
+        Math.max(1, Math.round(action.payload)),
+      );
     },
     /** `watchSceneSaga`'s device-lost watcher only — never dispatched by the UI. */
     deviceLost: (state) => {

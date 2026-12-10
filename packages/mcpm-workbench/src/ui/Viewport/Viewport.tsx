@@ -9,6 +9,7 @@
  * below notices a rebuild landed, to reset per-scene bookkeeping.
  */
 import { useEffect, useRef, type ReactNode } from 'react';
+import type { ProbeEnergy } from '../../../@types/view/ProbeEnergy';
 import type { RendererId } from '../../../@types/view/RendererId';
 import { resizeCanvasToDisplay } from '../../../../shared/src/services/gpu/device';
 import { hasUrlGate } from '../../../../shared/src/utils/url/hasUrlGate';
@@ -45,11 +46,7 @@ import { disposeScene } from '../../render/disposeScene';
  * `__mcpmProbeReady` is set by `watchSceneSaga`, on a completed harness build.
  */
 type ProbeWindow = {
-  __mcpmProbeEnergy?: () => {
-    stepCount: number;
-    sampleStep: number | undefined;
-    meanLogTraceAtPoints: number;
-  };
+  __mcpmProbeEnergy?: () => ProbeEnergy;
   __mcpmProbeStepLimit?: number;
 };
 
@@ -117,8 +114,9 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
 
     // `store` is the App.tsx-memoized instance for this component's whole
     // lifetime, so installing the getter once here (rather than per-build) is enough.
-    if (hasUrlGate('probe')) {
-      (window as unknown as ProbeWindow).__mcpmProbeEnergy = () => {
+    const probeWindow = hasUrlGate('probe') ? (window as unknown as ProbeWindow) : undefined;
+    if (probeWindow) {
+      probeWindow.__mcpmProbeEnergy = () => {
         const { sim, histogram } = store.getState();
         return {
           stepCount: sim.stepCount,
@@ -167,7 +165,7 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
         // otherwise queue one per frame however long the GPU takes to run it. Filled to
         // the cap in one tick: the next tick waits on this tick's present, which sits
         // behind the queued steps, so one step per tick left the GPU idle between ticks.
-        const stepLimit = (window as unknown as ProbeWindow).__mcpmProbeStepLimit ?? Infinity;
+        const stepLimit = probeWindow?.__mcpmProbeStepLimit ?? Infinity;
         while (stepsInFlight < MAX_STEPS_IN_FLIGHT && store.getState().sim.stepCount < stepLimit) {
           h.step(s.sim.params, s.histogram.sampleRandomly, stepMode === 'frozen');
           store.dispatch(incrementStep());

@@ -88,15 +88,28 @@ State lives in an RTK store (`src/store/`) mirroring skymap's own `src/store/`
 scaffold: five slices (`catalog`, `grid`, `sim`, `view`, `histogram`, each in
 `src/state/<slice>/`) plus `src/state/commands.ts` for one-shot
 actions (reset, clear-trace, export). Redux-saga
-owns every side effect — seven watch-sagas (catalog load, scene
-build/rebuild/device-loss, sim commands, npy/scfd export, previewPacked
-pack/dispose, histogram readback, palette re-attach) — each mediating one
+owns every side effect — eight watch-sagas (catalog load, scene
+build/rebuild/device-loss, sim commands, frozen-deposit warm-up
+(`watchDepositWarmupSaga`), npy/scfd export, previewPacked pack/dispose,
+histogram readback, palette re-attach) — each mediating one
 concern against the WebGPU objects held in `RenderResources`
 (`src/render/renderResources.ts`), handed to the saga layer once via
 `registerSagaContext`. `src/ui/Viewport/Viewport.tsx` stays a dumb frame driver: it owns the
 canvas and the rAF loop's dirty/FPS/interaction-boost bookkeeping and draws
-the per-frame layers off `resources`; it dispatches only `setFps` and the
-sim-step counter, everything else is a saga's job.
+the per-frame layers off `resources`; it dispatches only `setFps`,
+`setStepsPerSecond` and the sim-step counter, everything else is a saga's job.
+
+### Sim speed
+
+The frame loop keeps a few steps in flight on the GPU rather than one per frame.
+At deposit value 0, "freeze deposit" holds the deposit field still: a warm-up of
+deposit-only iterations converges it once (the sim stands still meanwhile, with a
+progress bar under the toggle), then each step skips the deposit blur. Every 16th
+step (`AGENT_SORT_INTERVAL`) first re-sorts the running agents into grid-brick
+order (`src/sim/sort/`), so propagate's grid reads and adds stay local. A redraw
+costs about as much as a step, so the draws/sec slider caps the redraws finished
+steps trigger. The Stats panel's "sim speed" shows steps/s, a rolling average
+over the last `STEP_RATE_WINDOW` steps.
 
 ## Shaders
 
@@ -440,37 +453,20 @@ a reason to restore the flag.
 
 ### Phase 4 — energy smoke test in the probe (T25)
 
-2026-08-20, HEAD `d23ad70dd` (post-T24 strip). `npm run mcpm-workbench:probe`
-grew a `sim:energy-smoke` step: right after `command:reset` (fresh agents,
-fresh trace, `stepCount` 0, still the `?probe` boot box/catalog — nothing
-earlier in the queue has touched the grid box yet), it settles 100 sim steps
-(5× `HISTOGRAM_INTERVAL_STEPS`) plus the usual readback margin, then asserts
-`meanLogTraceAtPoints` — read via a probe-only getter Viewport installs on
-`window`, not read off the page — lands in a band.
+`npm run mcpm-workbench:probe` has a `sim:energy-smoke` step (added 2026-08-20,
+recalibrated 2026-12-10). It resets the sim on the `?probe` boot box and catalog,
+holds it at exactly 100 steps through a `?probe`-only step budget in Viewport, and
+asserts that `meanLogTraceAtPoints` from the histogram readback of step 100 —
+read via a probe-only getter Viewport installs on `window`, not read off the page
+— lands in a band. Sampling a fixed step count means sim speed does not move it.
 
 This step's catalog has no fork export to compare against (T12's tiny
 synthetic clusters, not the VAC anchor), so — unlike § Floor's fork-vs-
-workbench band above — the center and spread here come from 5 repeated
-measurements of THIS step at THIS HEAD, not from a two-sided comparison:
-4.969708, 4.986995, 4.956796, 4.991052, 4.985401 (mean 4.977991, max abs
-deviation from the mean 0.021194, on run 3). Band = mean ± 6× that spread,
-rounded up: **4.97799 ± 0.13**. `npm run mcpm-workbench:probe` passed 3
-consecutive times at this band, and doubling the trace add's deposit locally
-(reverted before commit) moved the mean to 5.6705 — 5.3× the half-width
-outside the band, confirming the step actually catches an energy-scale
-regression rather than passing unconditionally.
-
-Recalibrated 2026-12-10. The step used to settle a number of FRAMES and
-assume one sim step per frame; once several steps could land per frame
-(steps in flight, the draws/sec cap) a faster sim reached more steps before
-the sample, and the mean drifted out of the band. The step now resets the
-sim itself, holds it at exactly 100 steps through a `?probe`-only step
-budget in Viewport, and samples the histogram readback of step 100, so sim
-speed no longer moves it. The grid adds are exact since the same day
-(`gridWords.wesl`); the noise left is the GPU's order of those f16-rounded
-adds. The band's width comes from the spread across seeds, not reruns of one
-seed, because any change that reorders agents (the agent sort) gives each
-agent a different RNG stream: a new realization with the same statistics.
-Seeds 1–5: 6.175951, 6.174000, 6.172151, 6.179511, 6.176292. Center = the
-seed-1 value (the probe runs seed 1), half-width = 6× the max deviation from
-it (0.003800, seed 3), rounded up: **6.17595 ± 0.023**.
+workbench band above — the center and spread come from measurement. The grid
+adds are exact (`gridWords.wesl`); the noise left is the GPU's order of those
+f16-rounded adds. The band's width comes from the spread across seeds, not
+reruns of one seed, because any change that reorders agents (the agent sort)
+gives each agent a different RNG stream: a new realization with the same
+statistics. Seeds 1–5: 6.175951, 6.174000, 6.172151, 6.179511, 6.176292.
+Center = the seed-1 value (the probe runs seed 1), half-width = 6× the max
+deviation from it (0.003800, seed 3), rounded up: **6.17595 ± 0.023**.

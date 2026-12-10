@@ -11,6 +11,7 @@
 import type { ReactNode } from 'react';
 import { formatBytes } from '../../../utils/format/formatBytes';
 import { formatFps } from '../../../utils/format/formatFps';
+import { STEP_RATE_WINDOW } from '../../Viewport/data/stepRateWindow.constant';
 import GpuBufferMeter from '../GpuBufferMeter/GpuBufferMeter';
 import PanelRow from '../../panel/PanelRow/PanelRow';
 import styles from './StatsReadout.module.css';
@@ -55,7 +56,10 @@ function StatsReadout({
         </div>
         <div className={styles.cell}>
           <dt className={styles.label}>sim speed</dt>
-          <dd className={styles.value} title="Rolling average over the last 20 steps">
+          <dd
+            className={styles.value}
+            title={`Rolling average over the last ${STEP_RATE_WINDOW} steps`}
+          >
             {stepsPerSecond === 0 ? '—' : `${stepsPerSecond.toFixed(2)} steps/s`}
           </dd>
         </div>
