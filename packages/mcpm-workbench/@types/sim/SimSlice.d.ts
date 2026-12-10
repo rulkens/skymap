@@ -20,8 +20,6 @@ export type SimSlice = {
    * step. Takes effect only at agent deposit 0, see `selectDepositFreeze`.
    */
   readonly freezeDeposit: boolean;
-  /** Deposit-only iterations the frozen field converges over; persistence^n is what's left. */
-  readonly warmupSteps: number;
   /** The held field's warm-up, written by watchDepositWarmupSaga alone; null while the freeze is off. */
   readonly warmup: DepositWarmup | null;
   /** Viewport's rolling average of sim steps per second; 0 = not measured (paused or just started). */

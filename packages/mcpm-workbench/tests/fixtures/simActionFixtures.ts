@@ -16,7 +16,6 @@ export const SIM_ACTION_FIXTURES: {
   resetStepCount: simSlice.actions.resetStepCount(),
   incrementStep: simSlice.actions.incrementStep(),
   setFreezeDeposit: simSlice.actions.setFreezeDeposit(true),
-  setWarmupSteps: simSlice.actions.setWarmupSteps(10),
   setStepsPerSecond: simSlice.actions.setStepsPerSecond(2.5),
   setWarmup: simSlice.actions.setWarmup({ done: 1, total: 60 }),
 };

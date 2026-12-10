@@ -1,5 +1,5 @@
 import type { Action } from '@reduxjs/toolkit';
-import { resetStepCount, setFreezeDeposit, setSimParam, setWarmupSteps } from './simSlice';
+import { resetStepCount, setFreezeDeposit, setSimParam } from './simSlice';
 
 /**
  * restartsDepositWarmup — the actions after which the held deposit field may no longer
@@ -11,7 +11,5 @@ export function restartsDepositWarmup(action: Action): boolean {
   if (setSimParam.match(action)) {
     return action.payload.key === 'persistence' || action.payload.key === 'depositValue';
   }
-  return (
-    setFreezeDeposit.match(action) || setWarmupSteps.match(action) || resetStepCount.match(action)
-  );
+  return setFreezeDeposit.match(action) || resetStepCount.match(action);
 }

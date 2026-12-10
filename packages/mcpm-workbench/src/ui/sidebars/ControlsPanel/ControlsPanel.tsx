@@ -36,7 +36,6 @@ import { RENDERER_ICONS } from './data/rendererIcons.constant';
 import { RENDERER_LABELS } from './data/rendererLabels.constant';
 import { RENDERER_ROWS } from './data/rendererRows.constant';
 import { RENDERERS } from './data/renderers.constant';
-import { WARMUP_SLIDER_FIELDS } from './data/warmupSliderFields.constant';
 import styles from './ControlsPanel.module.css';
 
 export type ControlsPanelProps = {
@@ -54,7 +53,6 @@ export type ControlsPanelProps = {
   readonly galaxies: ViewSlice['galaxies'];
   /** selectDepositFreeze: the toggle is on and deposit value is 0. */
   readonly freezeActive: boolean;
-  readonly warmupSteps: number;
   readonly warmup: DepositWarmup | null;
   readonly onRunningChange: (on: boolean) => void;
   readonly onInitModeChange: (mode: AgentInitMode) => void;
@@ -68,7 +66,6 @@ export type ControlsPanelProps = {
   readonly onShowGalaxiesChange: (on: boolean) => void;
   readonly onGalaxiesChange: (key: keyof ViewSlice['galaxies'], value: number) => void;
   readonly onFreezeDepositChange: (on: boolean) => void;
-  readonly onWarmupStepsChange: (warmupSteps: number) => void;
 };
 
 function ControlsPanel({
@@ -85,7 +82,6 @@ function ControlsPanel({
   showGalaxies,
   galaxies,
   freezeActive,
-  warmupSteps,
   warmup,
   onRunningChange,
   onInitModeChange,
@@ -99,7 +95,6 @@ function ControlsPanel({
   onShowGalaxiesChange,
   onGalaxiesChange,
   onFreezeDepositChange,
-  onWarmupStepsChange,
 }: ControlsPanelProps): ReactNode {
   const freezeAvailable = params.depositValue === 0;
   // No open/close slice for the workbench's panel sections yet — PanelSection
@@ -190,14 +185,6 @@ function ControlsPanel({
               info="At deposit value 0 only the galaxies feed the deposit field, so it settles to a fixed field. On, that field is computed once in a warm-up, and each step skips the blur over the grid."
               onChange={onFreezeDepositChange}
             />
-            {freezeActive && (
-              <SliderRows
-                fields={WARMUP_SLIDER_FIELDS}
-                values={{ warmupSteps }}
-                path="sim"
-                onChange={(_, value) => onWarmupStepsChange(value)}
-              />
-            )}
             {warmup !== null && warmup.done < warmup.total && <WarmupProgress warmup={warmup} />}
           </SubsectionGroup>
         </PanelSection>

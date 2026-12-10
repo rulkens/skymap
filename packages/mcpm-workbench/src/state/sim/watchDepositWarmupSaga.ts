@@ -10,6 +10,7 @@ import { takeLatest, call, put, select, getContext } from 'typed-redux-saga';
 
 import type { WorkbenchSagaContext } from '../../../@types/store/WorkbenchSagaContext';
 import type { RootState } from '../../store/types';
+import { warmupStepCount } from '../../sim/warmupStepCount';
 import { restartsDepositWarmup } from './restartsDepositWarmup';
 import { selectDepositFreeze } from './selectDepositFreeze';
 import { setWarmup } from './simSlice';
@@ -22,7 +23,7 @@ function* warmUpWorker() {
     yield* put(setWarmup(null));
     return;
   }
-  const total = s.sim.warmupSteps;
+  const total = warmupStepCount(s.sim.params.persistence);
   yield* put(setWarmup({ done: 0, total }));
   for (let done = 1; done <= total; done += 1) {
     // Disposed by a rebuild; the rebuild's own resetStepCount starts the next warm-up.

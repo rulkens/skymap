@@ -19,7 +19,6 @@ import {
   setInitMode,
   setRunning,
   setSimParam,
-  setWarmupSteps,
 } from '../../../state/sim/simSlice';
 import {
   setDrawsPerSecond,
@@ -50,7 +49,6 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
   const showGalaxies = useAppSelector((s) => s.view.showGalaxies);
   const galaxies = useAppSelector((s) => s.view.galaxies);
   const freezeActive = useAppSelector(selectDepositFreeze);
-  const warmupSteps = useAppSelector((s) => s.sim.warmupSteps);
   const warmup = useAppSelector((s) => s.sim.warmup);
 
   const onRunningChange = useCallback((on: boolean) => dispatch(setRunning(on)), [dispatch]);
@@ -93,10 +91,6 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
     (on: boolean) => dispatch(setFreezeDeposit(on)),
     [dispatch],
   );
-  const onWarmupStepsChange = useCallback(
-    (steps: number) => dispatch(setWarmupSteps(steps)),
-    [dispatch],
-  );
 
   return (
     <ControlsPanel
@@ -113,7 +107,6 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
       showGalaxies={showGalaxies}
       galaxies={galaxies}
       freezeActive={freezeActive}
-      warmupSteps={warmupSteps}
       warmup={warmup}
       onRunningChange={onRunningChange}
       onInitModeChange={onInitModeChange}
@@ -127,7 +120,6 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
       onShowGalaxiesChange={onShowGalaxiesChange}
       onGalaxiesChange={onGalaxiesChange}
       onFreezeDepositChange={onFreezeDepositChange}
-      onWarmupStepsChange={onWarmupStepsChange}
     />
   );
 }

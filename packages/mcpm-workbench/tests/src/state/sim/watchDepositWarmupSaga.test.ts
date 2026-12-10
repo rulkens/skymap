@@ -8,6 +8,7 @@ import createSagaMiddleware from 'redux-saga';
 import { describe, expect, it, vi } from 'vitest';
 import type { McpmHarness } from '../../../../@types/sim/McpmHarness';
 import type { RenderResources } from '../../../../@types/render/RenderResources';
+import { warmupStepCount } from '../../../../src/sim/warmupStepCount';
 import { restartsDepositWarmup } from '../../../../src/state/sim/restartsDepositWarmup';
 import { selectSimStepMode } from '../../../../src/state/sim/selectSimStepMode';
 import {
@@ -15,7 +16,6 @@ import {
   resetStepCount,
   setFreezeDeposit,
   setSimParam,
-  setWarmupSteps,
   simSlice,
 } from '../../../../src/state/sim/simSlice';
 import { watchDepositWarmupSaga } from '../../../../src/state/sim/watchDepositWarmupSaga';
@@ -25,7 +25,7 @@ import { SIM_ACTION_FIXTURES } from '../../../fixtures/simActionFixtures';
 // What the held field converged for, plus whether the freeze is in effect at all.
 function warmupInputsOf(sim: typeof defaultSimSlice) {
   const { persistence, depositValue } = sim.params;
-  return { persistence, depositValue, freezeDeposit: sim.freezeDeposit, steps: sim.warmupSteps };
+  return { persistence, depositValue, freezeDeposit: sim.freezeDeposit };
 }
 
 describe('restartsDepositWarmup', () => {
@@ -78,19 +78,20 @@ function setup() {
 
 describe('watchDepositWarmupSaga', () => {
   it('a persistence change mid-warm-up starts over, and only the new warm-up runs on', async () => {
+    const before = warmupStepCount(defaultSimSlice.params.persistence);
+    const after = warmupStepCount(0.7);
     const { store, warmUpDeposit, gpuDone, finishGpuWork } = setup();
-    store.dispatch(setWarmupSteps(3));
     store.dispatch(setFreezeDeposit(true));
     await finishGpuWork();
-    expect(store.getState().sim.warmup).toEqual({ done: 1, total: 3 });
+    expect(store.getState().sim.warmup).toEqual({ done: 1, total: before });
 
     store.dispatch(setSimParam({ key: 'persistence', value: 0.7 }));
-    expect(store.getState().sim.warmup).toEqual({ done: 0, total: 3 });
+    expect(store.getState().sim.warmup).toEqual({ done: 0, total: after });
     while (gpuDone.length > 0) await finishGpuWork();
 
-    expect(warmUpDeposit).toHaveBeenCalledTimes(2 + 3);
+    expect(warmUpDeposit).toHaveBeenCalledTimes(2 + after);
     expect(warmUpDeposit.mock.calls.at(-1)?.[0].persistence).toBe(0.7);
-    expect(store.getState().sim.warmup).toEqual({ done: 3, total: 3 });
+    expect(store.getState().sim.warmup).toEqual({ done: after, total: after });
     expect(selectSimStepMode(store.getState())).toBe('frozen');
   });
 

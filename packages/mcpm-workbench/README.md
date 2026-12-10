@@ -103,7 +103,7 @@ the per-frame layers off `resources`; it dispatches only `setFps`,
 
 The frame loop keeps a few steps in flight on the GPU rather than one per frame.
 At deposit value 0, "freeze deposit" holds the deposit field still: a warm-up of
-deposit-only iterations converges it once (the sim stands still meanwhile, with a
+deposit-only iterations (`warmupStepCount`: enough that persistence^n falls under the f16 half-ULP, 35 at the default) converges it once (the sim stands still meanwhile, with a
 progress bar under the toggle), then each step skips the deposit blur. Every 16th
 step (`AGENT_SORT_INTERVAL`) first re-sorts the running agents into grid-brick
 order (`src/sim/sort/`), so propagate's grid reads and adds stay local. A redraw
