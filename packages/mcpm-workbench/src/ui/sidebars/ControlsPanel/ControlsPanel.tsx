@@ -12,6 +12,7 @@ import Button from '../../../../../shared/src/components/common/Button/Button';
 import EyeIcon from '../../../../../shared/src/components/icons/EyeIcon/EyeIcon';
 import type { CatalogSlice } from '../../../../@types/catalog/CatalogSlice';
 import type { AgentInitMode } from '../../../../@types/sim/AgentInitMode';
+import type { DepositWarmup } from '../../../../@types/sim/DepositWarmup';
 import type { McpmParams } from '../../../../@types/sim/McpmParams';
 import type { RendererId } from '../../../../@types/view/RendererId';
 import type { ViewSlice } from '../../../../@types/view/ViewSlice';
@@ -26,6 +27,7 @@ import Select from '../../../../../../src/components/common/Select/Select';
 import SliderRows from '../../panel/SliderRows/SliderRows';
 import SubsectionGroup from '../../panel/SubsectionGroup/SubsectionGroup';
 import ToggleRow from '../../panel/ToggleRow/ToggleRow';
+import WarmupProgress from '../../sim/WarmupProgress/WarmupProgress';
 import { AGENT_COUNT_SLIDER_FIELDS } from './data/agentCountSliderFields.constant';
 import { GALAXIES_SLIDER_FIELDS } from './data/galaxiesSliderFields.constant';
 import { PARAM_SLIDER_FIELDS } from './data/paramSliderFields.constant';
@@ -50,6 +52,7 @@ export type ControlsPanelProps = {
   readonly galaxies: ViewSlice['galaxies'];
   readonly freezeDeposit: boolean;
   readonly warmupSteps: number;
+  readonly warmup: DepositWarmup | null;
   readonly onRunningChange: (on: boolean) => void;
   readonly onInitModeChange: (mode: AgentInitMode) => void;
   readonly onWeightModeChange: (mode: CatalogSlice['weightMode']) => void;
@@ -78,6 +81,7 @@ function ControlsPanel({
   galaxies,
   freezeDeposit,
   warmupSteps,
+  warmup,
   onRunningChange,
   onInitModeChange,
   onWeightModeChange,
@@ -188,6 +192,7 @@ function ControlsPanel({
                 onChange={(_, value) => onWarmupStepsChange(value)}
               />
             )}
+            {warmup !== null && warmup.done < warmup.total && <WarmupProgress warmup={warmup} />}
           </SubsectionGroup>
         </PanelSection>
 

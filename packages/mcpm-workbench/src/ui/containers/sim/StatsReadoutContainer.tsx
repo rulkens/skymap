@@ -4,6 +4,7 @@
  */
 import { memo, type ReactNode } from 'react';
 import { estimateBoxGpuBytes } from '../../../sim/memory/estimateBoxGpuBytes';
+import { selectSimStepMode } from '../../../state/sim/selectSimStepMode';
 import { useAppSelector } from '../../../store/hooks';
 import StatsReadout from '../../sim/StatsReadout/StatsReadout';
 
@@ -13,7 +14,10 @@ function StatsReadoutContainer(): ReactNode {
   const grid = useAppSelector((s) => s.grid);
   const agentCount = useAppSelector((s) => s.sim.agentCount);
   const stepCount = useAppSelector((s) => s.sim.stepCount);
-  const stepsPerSecond = useAppSelector((s) => s.sim.stepsPerSecond);
+  // Not measured while the deposit warms up: the last rate belongs to the run before it.
+  const stepsPerSecond = useAppSelector((s) =>
+    selectSimStepMode(s) === 'warmingUp' ? 0 : s.sim.stepsPerSecond,
+  );
   const fps = useAppSelector((s) => s.view.fps);
   return (
     <StatsReadout

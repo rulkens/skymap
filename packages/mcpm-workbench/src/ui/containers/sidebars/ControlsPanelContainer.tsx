@@ -48,6 +48,7 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
   const galaxies = useAppSelector((s) => s.view.galaxies);
   const freezeDeposit = useAppSelector((s) => s.sim.freezeDeposit);
   const warmupSteps = useAppSelector((s) => s.sim.warmupSteps);
+  const warmup = useAppSelector((s) => s.sim.warmup);
 
   const onRunningChange = useCallback((on: boolean) => dispatch(setRunning(on)), [dispatch]);
   const onInitModeChange = useCallback(
@@ -105,6 +106,7 @@ function ControlsPanelContainer({ id, collapsed }: ControlsPanelContainerProps):
       galaxies={galaxies}
       freezeDeposit={freezeDeposit}
       warmupSteps={warmupSteps}
+      warmup={warmup}
       onRunningChange={onRunningChange}
       onInitModeChange={onInitModeChange}
       onWeightModeChange={onWeightModeChange}
