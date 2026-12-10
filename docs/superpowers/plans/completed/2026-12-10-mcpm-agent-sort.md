@@ -157,10 +157,10 @@ never-run tail) are essential: catalog rows never move, and the tail never runs;
 
 No code. Perf skill: measure before and after.
 
-- [ ] With :5500 serving this worktree's HEAD, run
+- [x] With :5500 serving this worktree's HEAD, run
   `npx tsx $S/timing/runTiming.ts $S/timing/out sort-base-normal 0 1 400` and
   `npx tsx $S/timing/runTiming.ts $S/timing/out sort-base-frozen 0 1 400 frozen`.
-- [ ] Record per-pass GPU ms (propagate, decay, histogram, raymarch) and steps/s in the ledger. Expect propagate
+- [x] Record per-pass GPU ms (propagate, decay, histogram, raymarch) and steps/s in the ledger. Expect propagate
   72–84 ms natural order, frozen ~7.6 steps/s.
 
 ## P1: Extract the propagate run count
@@ -181,9 +181,9 @@ export function propagateRunCount(items: number): number;
 `encodeStep` derives `gridZ = propagateRunCount(items) / perSlice` for propagate and the histogram. The warm-up's
 ceil over catalog rows (`encodeDepositWarmup.ts:22-26`) is a different range and stays.
 
-- [ ] Test `propagateRunCount keeps whole 100,000-row slices`: 10,324,901 → 10,300,000; 200,000 → 200,000.
-- [ ] `npm test -- propagateRunCount encodeStep`; `npm run typecheck:fast`.
-- [ ] Commit `refactor(mcpm): give the propagate run count one home`.
+- [x] Test `propagateRunCount keeps whole 100,000-row slices`: 10,324,901 → 10,300,000; 200,000 → 200,000.
+- [x] `npm test -- propagateRunCount encodeStep`; `npm run typecheck:fast`.
+- [x] Commit `refactor(mcpm): give the propagate run count one home`.
 
 ## P2: One registry of the agent lanes
 
@@ -207,11 +207,11 @@ export const AGENT_LANES: readonly AgentLane[];
 **Behaviour:** `agentEntries` (`createMcpmHarness.ts:244-251`) and `uploadAgents` (`:295-310`) map over
 `AGENT_LANES`. `GridBuffers` keeps its flat `agentX`..`agentWeight` fields. No behaviour change.
 
-- [ ] Test (in `dispatchSlots.parity.test.ts`) `AGENT_LANES binds each lane at its io.wesl slot`: for each entry,
+- [x] Test (in `dispatchSlots.parity.test.ts`) `AGENT_LANES binds each lane at its io.wesl slot`: for each entry,
   io.wesl's slot for the WGSL name equal to `buffer` is `3 + index`. Catches a swapped pair, which binds x as y
   silently.
-- [ ] `npm test -- dispatchSlots seedAgents`; `npm run typecheck:fast`.
-- [ ] Commit `refactor(mcpm): list the agent lanes once, in slot order`.
+- [x] `npm test -- dispatchSlots seedAgents`; `npm run typecheck:fast`.
+- [x] Commit `refactor(mcpm): list the agent lanes once, in slot order`.
 
 ## P3: One buffer-size table for allocation and budget
 
@@ -247,10 +247,10 @@ fixed-size buffers (`histogram`, `histogramFlags`, `uniform`) stay as they are. 
 sum of the table; `AGENT_LANES = 7` and its comment go. `planGridBudget` refuses the first key over the limit,
 in key order. Sizes unchanged in this task (`densities` still a full lane).
 
-- [ ] No new test: the hand-computed totals in `planGridBudget.test.ts:75-83` and `estimateBoxGpuBytes.test.ts`
+- [x] No new test: the hand-computed totals in `planGridBudget.test.ts:75-83` and `estimateBoxGpuBytes.test.ts`
   must pass unchanged. Only `perBufferBytes.agents` renames to `perBufferBytes.agentX`.
-- [ ] `npm test -- memory SelectionControls LoadCatalogDialog gridSlice voxelSize`; `npm run typecheck:fast`.
-- [ ] Commit `refactor(mcpm): size every sim buffer from one table`.
+- [x] `npm test -- memory SelectionControls LoadCatalogDialog gridSlice voxelSize`; `npm run typecheck:fast`.
+- [x] Commit `refactor(mcpm): size every sim buffer from one table`.
 
 ## P4: Right-size `densities`
 
@@ -261,12 +261,12 @@ in key order. Sizes unchanged in this task (`densities` still a full lane).
 **Behaviour:** the `densities` row becomes `pointCount × 4` bytes. `histogram.wesl` writes it only for
 `idx < nDataPoints`; `readbackHistogram` reads `nDataPoints` entries. −40 MB at the anchor box (41.3 → 1.3 MB).
 
-- [ ] Update the hand-computed expectations; rename the affected case to
+- [x] Update the hand-computed expectations; rename the affected case to
   `estimateBoxGpuBytes counts densities per catalog point, not per lane`.
-- [ ] Delete the backlog line "mcpm-workbench: `densities` allocated as a full agent lane" (no detail file).
-- [ ] Smoke: load the anchor box on :5500, run 20 steps, the histogram panel still reads (a `densities` too small
+- [x] Delete the backlog line "mcpm-workbench: `densities` allocated as a full agent lane" (no detail file).
+- [x] Smoke: load the anchor box on :5500, run 20 steps, the histogram panel still reads (a `densities` too small
   shows as a validation error in the console).
-- [ ] Commit `perf(mcpm): size the densities buffer to the catalog rows`.
+- [x] Commit `perf(mcpm): size the densities buffer to the catalog rows`.
 
 ## T1: Exact grid adds through a word view (shader)
 
@@ -315,29 +315,29 @@ propagatePipelineWith(label, constants) // constants merged with { GRID_ELEM_PAC
 - `PROPAGATE_SLOTS` names in the parity test become `depositWords`, `traceWords`; slot numbers unchanged.
 
 **Tests:**
-- [ ] `linked propagate binds deposit and trace only as atomic words`: import `propagate.wesl?static`; it declares
+- [x] `linked propagate binds deposit and trace only as atomic words`: import `propagate.wesl?static`; it declares
   `depositWords` and `traceWords` as `array<atomic<u32>>` and contains no `GridElem`. This is the only pre-GPU
   catch for a second binding at slot 0 or 2, which otherwise fails at `createShaderModule` on a device.
-- [ ] Parity test updated as above.
+- [x] Parity test updated as above.
 
 **Verification (GPU, scratch debug handle from `probe-accum.patch` applied by hand, not committed):**
-- [ ] Lost trace mass, natural order, frozen: one propagate on a cleared trace against `probeLib.js`'s
+- [x] Lost trace mass, natural order, frozen: one propagate on a cleared trace against `probeLib.js`'s
   `expectedMass` → |loss| < 0.001% (today 0.13%).
-- [ ] Lost deposit mass, normal mode at deposit 0.005: one propagate on a cleared deposit side; expected
+- [x] Lost deposit mass, normal mode at deposit 0.005: one propagate on a cleared deposit side; expected
   Σ over in-grid catalog rows of `10·weight` plus `(runCount − nDataPoints) × 0.005`. Pass at |loss| < 0.01%; if
   not, compare against the same sum accumulated per voxel in row order through `Float16Array` and pass at 0.01%
   of that (f16 rounding, not a race).
-- [ ] Natural-order propagate timing (runTiming, as Task 0): frozen within 5% of the Task 0 baseline (the
+- [x] Natural-order propagate timing (runTiming, as Task 0): frozen within 5% of the Task 0 baseline (the
   `atomicLoad` sensing gate; on a miss halt and report), normal recorded.
-- [ ] A/B, natural order, 800 steps, seed 1: the three T4 runs labelled `exact-d0-s1`, `exact-d005-s1`,
+- [x] A/B, natural order, 800 steps, seed 1: the three T4 runs labelled `exact-d0-s1`, `exact-d005-s1`,
   `exact-frozen-d0-s1`, compared against the same baselines with the same pass rule (T4 lists commands and
   metrics). Normal-mode deposit exactness is the untested part: out of range → halt, report, user rules.
-- [ ] Confirm the f16 word-clobber hypothesis before T4 documents it: a scratch kernel where threads in different
+- [x] Confirm the f16 word-clobber hypothesis before T4 documents it: a scratch kernel where threads in different
   workgroups each write one f16 voxel of a shared word non-atomically (load, add, store), on a cleared buffer;
   count lost adds. If nothing is lost, the probe's racy-leader loss had another cause: say so in the report and
   word T4's RENDERER.md line as the observed loss, not the mechanism.
-- [ ] Do not carry over the patch's `subgroups` feature request (`watchSceneSaga.ts`); nothing here needs it.
-- [ ] Commit `perf(mcpm): make propagate's grid adds exact with a CAS on the word`.
+- [x] Do not carry over the patch's `subgroups` feature request (`watchSceneSaga.ts`); nothing here needs it.
+- [x] Commit `perf(mcpm): make propagate's grid adds exact with a CAS on the word`.
 
 ## T2: Agent sort kernels and their encoder (shader)
 
@@ -422,13 +422,13 @@ export const AGENT_SORT_SLOTS: { readonly count: readonly number[]; readonly sca
 - Each kernel file links only the io declarations it reaches, so slot 3's two views never meet.
 
 **Tests:**
-- [ ] `agentSortUniforms.parity`: offsets of `AgentSortUniforms` parsed from `agentSort/io.wesl` match the bytes
+- [x] `agentSortUniforms.parity`: offsets of `AgentSortUniforms` parsed from `agentSort/io.wesl` match the bytes
   `packAgentSortUniforms` writes (pattern: `mcpmUniforms.parity.test.ts`).
-- [ ] Slot parity: each pass's TS slot list matches `agentSort/io.wesl` by name (pattern:
+- [x] Slot parity: each pass's TS slot list matches `agentSort/io.wesl` by name (pattern:
   `dispatchSlots.parity.test.ts`).
-- [ ] `agentSortBricksPerAxis rounds partial bricks up`: [712, 1200, 728] → [23, 300, 182].
-- [ ] `npm test -- sort dispatchSlots`; `npm run typecheck:fast`.
-- [ ] Commit `perf(mcpm): agent counting sort into raster brick order`. Not yet wired; T3 verifies it on the GPU.
+- [x] `agentSortBricksPerAxis rounds partial bricks up`: [712, 1200, 728] → [23, 300, 182].
+- [x] `npm test -- sort dispatchSlots`; `npm run typecheck:fast`.
+- [x] Commit `perf(mcpm): agent counting sort into raster brick order`. Not yet wired; T3 verifies it on the GPU.
 
 ## T3: Wire the sort into the step
 
@@ -457,56 +457,56 @@ export const AGENT_SORT_INTERVAL = 16; // steps between sorts
 - No store, saga or UI change.
 
 **Tests:**
-- [ ] Update the hand-computed totals for the three new rows (2 × 41.3 + 5.0 = 87.6 MB at the anchor box). No new test.
+- [x] Update the hand-computed totals for the three new rows (2 × 41.3 + 5.0 = 87.6 MB at the anchor box). No new test.
 
 **Verification (GPU, scratch debug handle, not committed):**
-- [ ] Sort check after one sort at the anchor box: rows `[0, nDataPoints)` and `[runCount, items)` bitwise
+- [x] Sort check after one sort at the anchor box: rows `[0, nDataPoints)` and `[runCount, items)` bitwise
   unchanged in all six lanes; the multiset of `(x, y, z, phi, theta, weight)` tuples in the range unchanged
   (sort by x then compare); `brickKey` non-decreasing over the range.
-- [ ] Same check after `reset`, after a warm-up then 16 frozen steps, and after a box rebuild.
-- [ ] Lost trace mass after a sort, frozen: |loss| < 0.001% (racy sorted was 17–30%).
-- [ ] Commit `perf(mcpm): sort the agents every 16 steps`.
+- [x] Same check after `reset`, after a warm-up then 16 frozen steps, and after a box rebuild.
+- [x] Lost trace mass after a sort, frozen: |loss| < 0.001% (racy sorted was 17–30%).
+- [x] Commit `perf(mcpm): sort the agents every 16 steps`.
 
 ## T4: Measure, tune and document
 
 No product code beyond the interval constant and the docs below.
 
 **Timing** (runTiming, as Task 0, labels `sort-normal` / `sort-frozen`):
-- [ ] Per-pass GPU ms. Targets from the probes: frozen propagate ≤ ~5.5 ms median over a 16-step window (4.65–5.3
+- [x] Per-pass GPU ms. Targets from the probes: frozen propagate ≤ ~5.5 ms median over a 16-step window (4.65–5.3
   sorted with CAS, ~5 after 16 replays); a full sort ≤ ~10 ms. Record normal-mode propagate (deposit CAS, untested).
-- [ ] Steps/s normal and frozen against Task 0. A frozen gain under 1.5× is neutral evidence: halt, report.
-- [ ] Interval: rerun frozen with `AGENT_SORT_INTERVAL = 24`; keep whichever gives the lower
+- [x] Steps/s normal and frozen against Task 0. A frozen gain under 1.5× is neutral evidence: halt, report.
+- [x] Interval: rerun frozen with `AGENT_SORT_INTERVAL = 24`; keep whichever gives the lower
   `(propagate × interval + sort) / interval`. Commit the constant only if it changes.
 
 **A/B** (800 steps, seed 1; driver `.claude/desk/mcpm-ab-scripts/runDepositAb.ts <outDir> <label> <deposit> <seed> [steps] [frozen]`):
-- [ ] `npx tsx .claude/desk/mcpm-ab-scripts/runDepositAb.ts $S/ab/out sort-d0-s1 0 1 800`
-- [ ] `npx tsx .claude/desk/mcpm-ab-scripts/runDepositAb.ts $S/ab/out sort-d005-s1 0.005 1 800`
-- [ ] `npx tsx .claude/desk/mcpm-ab-scripts/runDepositAb.ts $S/ab/out sort-frozen-d0-s1 0 1 800 frozen`
-- [ ] Compare each against its baseline the way `.claude/desk/mcpm-ab-scripts/compareAll.sh` does
+- [x] `npx tsx .claude/desk/mcpm-ab-scripts/runDepositAb.ts $S/ab/out sort-d0-s1 0 1 800`
+- [x] `npx tsx .claude/desk/mcpm-ab-scripts/runDepositAb.ts $S/ab/out sort-d005-s1 0.005 1 800`
+- [x] `npx tsx .claude/desk/mcpm-ab-scripts/runDepositAb.ts $S/ab/out sort-frozen-d0-s1 0 1 800 frozen`
+- [x] Compare each against its baseline the way `.claude/desk/mcpm-ab-scripts/compareAll.sh` does
   (`packages/mcpm-workbench/validate/compareTraceCubes.ts --dims 712,1200,728 --points <SDSS .bin>` plus
   `blockCompare.mts`): `sort-d0-s1` vs `blurA-d0-s1`, `sort-d005-s1` vs `blurA-d005-s1`, `sort-frozen-d0-s1` vs
   `blurA-frozen-d0-s1`. Also each `sort-*` against its `exact-*` from T1: that pair isolates the sort's own
   effect and must sit within the seed floor with mass within ±0.1%.
-- [ ] Pass: total trace mass +0.13% ± 0.1%; meanLogTraceAtPoints, TV 3 Mpc, TV 12 Mpc, Pearson log density
+- [x] Pass: total trace mass +0.13% ± 0.1%; meanLogTraceAtPoints, TV 3 Mpc, TV 12 Mpc, Pearson log density
   6 Mpc, log-histogram TV and empty-space density each within the seed floor (`cmp-d0-s1-vs-d0-s2.json`,
   `cmp-d005-s1-vs-d005-s2.json`, `block-*-vs-*-s2.json`; table in `mcpm-optimization-notes.md`, "Deposit A/B").
   Any miss halts landing; the user rules.
-- [ ] Lost mass 0.000% (both modes) restated from T1/T3 in the report.
+- [x] Lost mass 0.000% (both modes) restated from T1/T3 in the report.
 
 **f32 fallback** (no f32 device here):
-- [ ] Scratch-only: force `element = 'f32'` in the harness at a 64×64×56 box, 100k agents; lost trace and deposit
+- [x] Scratch-only: force `element = 'f32'` in the harness at a 64×64×56 box, 100k agents; lost trace and deposit
   mass < 0.001%, 50 steps render. Revert.
 
 **Docs:**
-- [ ] `docs/RENDERER.md` landmines, one line stating the observed loss (the f16 word-clobber mechanism was refuted on
+- [x] `docs/RENDERER.md` landmines, one line stating the observed loss (the f16 word-clobber mechanism was refuted on
   this device): racy non-atomic grid adds lose updates, about 0.4–0.6% of normal-mode mass and 17–30% of trace mass
   once the agents are sorted; propagate's adds go through a u32 CAS (`mcpm/gridWords.wesl`); decay is a pure gather
   and needs no atomics.
-- [ ] `docs/research/mcpm-trace-mass-offset.md`: one dated line, the racy adds cost about 0.4–0.6% of mass (normal, d0, against exact); the 9.28× offset is unaffected.
-- [ ] `docs/backlog/2026-11-25-mcpm-workbench-sliced-sim-step.md`: one dated line with the new per-pass numbers,
+- [x] `docs/research/mcpm-trace-mass-offset.md`: one dated line, the racy adds cost about 0.4–0.6% of mass (normal, d0, against exact); the 9.28× offset is unaffected.
+- [x] `docs/backlog/2026-11-25-mcpm-workbench-sliced-sim-step.md`: one dated line with the new per-pass numbers,
   and that a propagate slice by row range must not straddle a sort.
-- [ ] `.claude/desk/mcpm-optimization-notes.md`: the T4 numbers under a RESULT bullet.
-- [ ] Commit `docs(mcpm): record the agent sort's numbers and the f16 word landmine`.
+- [x] `.claude/desk/mcpm-optimization-notes.md`: the T4 numbers under a RESULT bullet.
+- [x] Commit `docs(mcpm): record the agent sort's numbers and the f16 word landmine`.
 
 ## Definition of Done
 
