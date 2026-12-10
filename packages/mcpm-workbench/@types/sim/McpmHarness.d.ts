@@ -48,6 +48,8 @@ export type McpmHarness = {
    * Throttling which steps bother to call `readHistogram` is the caller's job.
    * `frozen` steps leave the deposit field as it is: run them only after a full
    * `warmUpDeposit` series and with no normal step since (watchDepositWarmupSaga).
+   * Every AGENT_SORT_INTERVAL-th step, the first included, first re-sorts the running
+   * agents into brick order: rows move, so a seed reproduces statistics, not bits.
    */
   step(params: McpmParams, sampleRandomly: boolean, frozen: boolean): void;
   /**
@@ -57,7 +59,7 @@ export type McpmHarness = {
   warmUpDeposit(params: McpmParams): void;
   /** Zeroes the trace grid only; agents and deposit survive. */
   clearTrace(): void;
-  /** Re-seeds agents and zeroes every grid; resets the step counter. */
+  /** Re-seeds agents and zeroes every grid; resets the step counter, so the next step sorts. */
   reset(mode: AgentInitMode, seed: number): void;
   dispose(): void;
   /** Copies the trace grid to the CPU; rejects before allocating if the MAP_READ staging copy would exceed the device's `maxBufferSize`. */

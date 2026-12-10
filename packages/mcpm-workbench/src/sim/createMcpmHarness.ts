@@ -35,6 +35,9 @@ import { readbackTrace } from './readbackTrace';
 import { seedAgents } from './seedAgents';
 import { specializeGridElement } from './specializeGridElement';
 import { AGENT_COUNT_STEP } from './agentCountStep.constant';
+import { propagateRunCount } from './propagateRunCount';
+import { createAgentSort } from './sort/createAgentSort';
+import { AGENT_SORT_INTERVAL } from './sort/agentSortInterval.constant';
 
 // io.wesl's @group(1) slot contract: propagate binds 0 and 2..8, decay 0..2, the
 // histogram pass a subset of propagate's — trace, agent positions, and the (dead-read)
@@ -208,6 +211,13 @@ export async function createMcpmHarness(opts: {
   });
 
   const buffers = createGridBuffers(device, opts.box, lanes, element);
+  const agentSort = createAgentSort({
+    device,
+    buffers,
+    box: opts.box,
+    nDataPoints: culled.points.count,
+    runCount: propagateRunCount(agentBufferLength),
+  });
 
   // A one-time upload, separate from `buffers.agent*`: the compute kernels never touch
   // these, only createGalaxyOverlayPass's vertex stage reads them, so they don't ride
@@ -395,6 +405,8 @@ export async function createMcpmHarness(opts: {
         step = stepWith(propagatePipeline, decayPipeline, parity, opts.agentCount);
       }
       const encoder = device.createCommandEncoder({ label: 'mcpm-step' });
+      // Reset and a new harness restart iteration at 0, so their first step sorts.
+      if (iteration % AGENT_SORT_INTERVAL === 0) agentSort.encode(encoder);
       encodeStep(device, encoder, step, params, sampleRandomly);
       device.queue.submit([encoder.finish()]);
       iteration += 1; // the fork increments at the END of the frame
@@ -412,6 +424,7 @@ export async function createMcpmHarness(opts: {
       // opts.gpu.device (post-R5). disposeScene() tears down the render graph and
       // this harness together, so ownership isn't "outlives", it's "never owned".
       buffers.destroy();
+      agentSort.destroy();
       for (const buffer of Object.values(overlayBuffers)) buffer.destroy();
     },
     readbackTrace() {
