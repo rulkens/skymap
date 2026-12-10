@@ -35,15 +35,6 @@ fn loadDeposit(voxel: vec3<i32>) -> f32 {
   return f32(deposit[voxelIndex(voxel)]);
 }
 
-// Non-atomic on purpose: neither D3D11 nor WebGPU has float atomics, and the updates
-// this loses launder into MCPM's Monte Carlo noise. It stays racy forever, including
-// past the quirk strip.
-fn addDeposit(voxel: vec3<i32>, amount: f32) {
-  if (!inGrid(voxel)) { return; }
-  let flatIndex = voxelIndex(voxel);
-  deposit[flatIndex] = GridElem(f32(deposit[flatIndex]) + amount);
-}
-
 fn storeDepositOut(voxel: vec3<i32>, value: f32) {
   if (!inGrid(voxel)) { return; }
   depositOut[voxelIndex(voxel)] = GridElem(value);
@@ -52,13 +43,6 @@ fn storeDepositOut(voxel: vec3<i32>, value: f32) {
 fn loadTrace(voxel: vec3<i32>) -> f32 {
   if (!inGrid(voxel)) { return 0.0; }
   return f32(trace[voxelIndex(voxel)]);
-}
-
-// Racy in the same way and for the same reason as addDeposit.
-fn addTrace(voxel: vec3<i32>, amount: f32) {
-  if (!inGrid(voxel)) { return; }
-  let flatIndex = voxelIndex(voxel);
-  trace[flatIndex] = GridElem(f32(trace[flatIndex]) + amount);
 }
 
 // Race-free: the decay pass gives one invocation to each voxel and nothing else in that

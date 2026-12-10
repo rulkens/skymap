@@ -454,11 +454,11 @@ workbench band above — the center and spread here come from 5 repeated
 measurements of THIS step at THIS HEAD, not from a two-sided comparison:
 4.969708, 4.986995, 4.956796, 4.991052, 4.985401 (mean 4.977991, max abs
 deviation from the mean 0.021194, on run 3). Band = mean ± 6× that spread,
-rounded up: **4.97799 ± 0.13**. The racy float `addDeposit`/`addTrace`
-accumulation (grid.wesl — non-atomic on both D3D11 and WebGPU, called out
-in its own doc comment as permanently racy, not a quirk) is the noise
-source the spread absorbs; `npm run mcpm-workbench:probe` passed 3
-consecutive times at this band, and doubling `addTrace`'s deposit locally
+rounded up: **4.97799 ± 0.13**. The spread was measured while the grid
+adds were racy (non-atomic, as on D3D11); since 2026-12-10 they are exact
+(`gridWords.wesl`, a CAS on the word), and the noise left is the GPU's
+order of those f16-rounded adds. `npm run mcpm-workbench:probe` passed 3
+consecutive times at this band, and doubling the trace add's deposit locally
 (reverted before commit) moved the mean to 5.6705 — 5.3× the half-width
 outside the band, confirming the step actually catches an energy-scale
 regression rather than passing unconditionally.

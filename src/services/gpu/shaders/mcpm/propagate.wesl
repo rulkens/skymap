@@ -1,5 +1,5 @@
 // mcpm/propagate.wesl — Polyphorm's cs_agents_propagate: the algorithm verbatim, the
-// addressing transformed. Every grid load and store is a grid.wesl call and nothing else
+// addressing transformed. Every grid load and add is a gridWords.wesl call and nothing else
 // moved, so the port stays bug-for-bug faithful until the VAC validation gate passes;
 // each surviving oddity is either a QUIRK_* override from constants.wesl or carries a
 // note where it sits. The grids are single-channel here, so the fork's deposit 'color'
@@ -17,9 +17,9 @@ import package::mcpm::io::agentZ;
 import package::mcpm::io::agentPhi;
 import package::mcpm::io::agentTheta;
 import package::mcpm::io::agentWeight;
-import package::mcpm::grid::loadDeposit;
-import package::mcpm::grid::addDeposit;
-import package::mcpm::grid::addTrace;
+import package::mcpm::gridWords::loadDepositWord;
+import package::mcpm::gridWords::addDepositWord;
+import package::mcpm::gridWords::addTraceWord;
 import package::mcpm::rng::Rng;
 import package::mcpm::rng::wangHash;
 import package::mcpm::rng::rngSetSeed;
@@ -84,9 +84,9 @@ fn cs(
   if (theta < -1.0) {
     if (!IGNORE_DATA && !FROZEN_DEPOSIT) {
       // Raw, unwrapped position. The fork's load/store pair here is unguarded because an
-      // out-of-range store is discarded, which makes the paired load dead; addDeposit
+      // out-of-range store is discarded, which makes the paired load dead; addDepositWord
       // no-ops the whole read-modify-write, which is that same behaviour on buffers.
-      addDeposit(vec3<i32>(vec3<f32>(posX, posY, posZ)), 10.0 * weight);
+      addDepositWord(vec3<i32>(vec3<f32>(posX, posY, posZ)), 10.0 * weight);
     }
     return;
   }
@@ -118,23 +118,23 @@ fn cs(
   // so it is not ported here.
 
   // Sensing does NOT wrap, unlike movement below: an offset leaving the grid falls to
-  // loadDeposit's zero, which is what D3D11 returned for an out-of-range typed-UAV load.
+  // loadDepositWord's zero, which is what D3D11 returned for an out-of-range typed-UAV load.
   let centerSensePos = centerAxis * senseDistanceProb;
   var depositAhead: f32;
   if (QUIRK_INT3_TRUNCATED_SENSING) {
     // Truncation toward zero biases the sensed cell toward the agent on every axis.
-    depositAhead = loadDeposit(agentVoxel + vec3<i32>(centerSensePos));
+    depositAhead = loadDepositWord(agentVoxel + vec3<i32>(centerSensePos));
   } else {
-    depositAhead = loadDeposit(agentVoxel + vec3<i32>(round(centerSensePos)));
+    depositAhead = loadDepositWord(agentVoxel + vec3<i32>(round(centerSensePos)));
   }
 
   let randomAngle = rngNextFloat(&rng) * TWOPI - PI;  // draw 3
   let senseOffset = rotate(offCenterBaseDir, centerAxis, randomAngle) * senseDistanceProb;
   var senseDeposit: f32;
   if (QUIRK_INT3_TRUNCATED_SENSING) {
-    senseDeposit = loadDeposit(agentVoxel + vec3<i32>(senseOffset));
+    senseDeposit = loadDepositWord(agentVoxel + vec3<i32>(senseOffset));
   } else {
-    senseDeposit = loadDeposit(agentVoxel + vec3<i32>(round(senseOffset)));
+    senseDeposit = loadDepositWord(agentVoxel + vec3<i32>(round(senseOffset)));
   }
 
   var pStraight: f32;
@@ -211,7 +211,7 @@ fn cs(
 
   // Read at the POST-MOVE position — the two accumulations at the end of the kernel
   // write at the post-reroute one instead.
-  let currentDeposit = loadDeposit(vec3<i32>(vec3<f32>(posX, posY, posZ)));
+  let currentDeposit = loadDepositWord(vec3<i32>(vec3<f32>(posX, posY, posZ)));
   weight = weightRetention * weight + (1.0 - weightRetention) * currentDeposit;
 
   if (AGENT_REROUTING) {
@@ -233,13 +233,14 @@ fn cs(
   agentWeight[idx] = weight;
 
   // POST-REROUTE position: a rerouted agent deposits at its new random location, not
-  // where it moved to. Both accumulations race by design (grid.wesl's addDeposit/addTrace
-  // header) and the deposit one re-reads a texel this invocation already read stale.
+  // where it moved to. Both adds are exact, a CAS on the word (gridWords.wesl); the racy
+  // adds they replace, the fork's, lost 0.13% of the trace mass.
   let finalVoxel = vec3<i32>(vec3<f32>(posX, posY, posZ));
-  if (!FROZEN_DEPOSIT) {
-    addDeposit(finalVoxel, sim.depositValue);
+  // A zero add is a no-op, so skipping it stays exact and saves the CAS at deposit 0.
+  if (!FROZEN_DEPOSIT && sim.depositValue != 0.0) {
+    addDepositWord(finalVoxel, sim.depositValue);
   }
   // An agent that sensed far leaves proportionally more trace; normalizationFactor is
   // pinned to 1.0 upstream, so this reduces to a bare distance weighting.
-  addTrace(finalVoxel, (1.0 / sim.normalizationFactor) * distanceScalingFactor);
+  addTraceWord(finalVoxel, (1.0 / sim.normalizationFactor) * distanceScalingFactor);
 }
