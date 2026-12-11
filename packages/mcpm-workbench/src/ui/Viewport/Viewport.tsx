@@ -32,7 +32,7 @@ import { CONTRAST } from './data/contrast.constant';
 import { EXPOSURE } from './data/exposure.constant';
 import { FPS_PUSH_INTERVAL_MS } from './data/fpsPushIntervalMs.constant';
 import { MAX_STEPS_IN_FLIGHT } from './data/maxStepsInFlight.constant';
-import { STEP_RATE_WINDOW } from './data/stepRateWindow.constant';
+import { STEP_RATE_WINDOW_MS } from './data/stepRateWindowMs.constant';
 import { stepsPerSecondOf } from './utils/stepsPerSecondOf';
 import { traceViewFor } from './utils/traceViewFor';
 import { SETTLE_MS } from '../../render/settleMs.constant';
@@ -88,7 +88,8 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
     let fpsEma = 0;
     let lastFpsPushTime = 0;
     let lastPushedFps = 0;
-    // The rolling steps/s readout: the GPU completion times of the last STEP_RATE_WINDOW steps.
+    // The rolling steps/s readout: GPU completion times over the last STEP_RATE_WINDOW_MS, plus
+    // the one just before, which tells stepsPerSecondOf the series spans the whole window.
     const stepTimes: number[] = [];
     let lastStepRatePushTime = 0;
     let stepsInFlight = 0;
@@ -175,10 +176,17 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
             stepLanded = true;
             const doneMs = performance.now();
             stepTimes.push(doneMs);
-            if (stepTimes.length > STEP_RATE_WINDOW) stepTimes.shift();
-            if (stepTimes.length > 1 && doneMs - lastStepRatePushTime >= FPS_PUSH_INTERVAL_MS) {
+            while (stepTimes.length > 1 && stepTimes[1]! <= doneMs - STEP_RATE_WINDOW_MS)
+              stepTimes.shift();
+            // A span floor, not a count: the steps still in flight when a pause clears the
+            // window land a fraction of a ms apart, and would read as thousands of steps/s.
+            const spanMs = doneMs - stepTimes[0]!;
+            if (
+              spanMs >= FPS_PUSH_INTERVAL_MS &&
+              doneMs - lastStepRatePushTime >= FPS_PUSH_INTERVAL_MS
+            ) {
               lastStepRatePushTime = doneMs;
-              store.dispatch(setStepsPerSecond(stepsPerSecondOf(stepTimes)));
+              store.dispatch(setStepsPerSecond(stepsPerSecondOf(stepTimes, STEP_RATE_WINDOW_MS)));
             }
           });
         }
