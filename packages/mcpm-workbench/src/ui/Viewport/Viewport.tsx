@@ -241,7 +241,7 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
       lastFrameTime = now;
 
       graph.resize(canvas.width, canvas.height);
-      // Every renderer reads the trace, so a frozen window still open gets closed first.
+      // Every renderer reads the trace, so the decay steps still owe is applied first.
       h?.flushTrace();
 
       const encoder = gpu.device.createCommandEncoder({ label: 'mcpm-workbench-frame' });

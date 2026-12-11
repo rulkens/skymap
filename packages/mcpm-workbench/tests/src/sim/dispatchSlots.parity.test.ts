@@ -1,7 +1,7 @@
 /**
  * TS↔WESL parity for io.wesl's @group(1) binding-slot contract and
  * constants.wesl's decay tile:
- * - `PROPAGATE_SLOTS` / `DECAY_SLOTS` / `HISTOGRAM_STORAGE_SLOTS`
+ * - `PROPAGATE_SLOTS` / `DECAY_SLOTS` / `TRACE_FLUSH_SLOTS` / `HISTOGRAM_STORAGE_SLOTS`
  *   (createMcpmHarness.ts) mirror io.wesl's `@group(1) @binding(N)` numbers —
  *   a binding-slot mismatch fails LOUD (WebGPU validation rejects the bind
  *   group), but only if the exact mirror it's checked against is itself
@@ -20,6 +20,7 @@ import {
   DECAY_SLOTS,
   HISTOGRAM_STORAGE_SLOTS,
   PROPAGATE_SLOTS,
+  TRACE_FLUSH_SLOTS,
 } from '../../../src/sim/createMcpmHarness';
 import { AGENT_LANES } from '../../../src/sim/agentLanes.constant';
 import { DECAY_TILE } from '../../../src/sim/decayTile.constant';
@@ -50,11 +51,10 @@ describe('dispatch bind-group slot parity (io.wesl ↔ createMcpmHarness.ts)', (
       return slot;
     });
 
-  it('PROPAGATE_SLOTS matches depositWords/depositOutWords/traceWords/agent* binding numbers', () => {
+  it('PROPAGATE_SLOTS matches depositWords/traceWords/agent* binding numbers', () => {
     expect(PROPAGATE_SLOTS).toEqual(
       slotsFor([
         'depositWords',
-        'depositOutWords',
         'traceWords',
         'agentX',
         'agentY',
@@ -72,8 +72,12 @@ describe('dispatch bind-group slot parity (io.wesl ↔ createMcpmHarness.ts)', (
     });
   });
 
-  it('DECAY_SLOTS matches deposit/depositOut/trace binding numbers', () => {
-    expect(DECAY_SLOTS).toEqual(slotsFor(['deposit', 'depositOut', 'trace']));
+  it('DECAY_SLOTS matches deposit/depositOut binding numbers', () => {
+    expect(DECAY_SLOTS).toEqual(slotsFor(['deposit', 'depositOut']));
+  });
+
+  it('TRACE_FLUSH_SLOTS matches the trace binding number', () => {
+    expect(TRACE_FLUSH_SLOTS).toEqual(slotsFor(['trace']));
   });
 
   it('HISTOGRAM_STORAGE_SLOTS matches its subset of io.wesl’s group(1) bindings', () => {

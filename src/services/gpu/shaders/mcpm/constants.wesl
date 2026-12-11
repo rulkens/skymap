@@ -40,6 +40,6 @@ override QUIRK_INT3_TRUNCATED_SENSING: bool = true;
 // T24 sweep: off shifts meanLogTraceAtPoints +0.148% (~82x floor); histogram/marginals unmoved — load-bearing.
 override QUIRK_DECAY_WEIGHT_ALL_INT3: bool = true;
 
-// cs_field_decay.hlsl:93 trace decay is 0.985 + 0.01 * rand; off = the commented-out flat 0.99 (NOT 1.0).
-// T24 sweep: off shifts meanLogTraceAtPoints -0.84% (~466x floor) and widens the fork mass ratio 9.28x -> 10.11x — load-bearing.
-override QUIRK_DITHERED_TRACE_DECAY: bool = true;
+// cs_field_decay.hlsl:93's trace dither (0.985 + 0.01 * rand) is gone, not a quirk, by user
+// ruling 2026-12-10: its seed has no step index, so it froze a per-voxel factor no MCPM paper
+// describes. The trace decays by the fork's commented-out flat 0.99 (traceDecay.constant.ts).

@@ -1,6 +1,6 @@
 import type { McpmParams } from '../../@types/sim/McpmParams';
 import type { McpmStep } from '../../@types/sim/McpmStep';
-import { TRACE_WINDOW_STEP_FIELD } from './traceWindowStepField.constant';
+import { TRACE_SCALE_FIELD } from './traceScaleField.constant';
 import { UNIFORM_BYTES } from './uniformBytes.constant';
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -30,6 +30,6 @@ export function writeMcpmUniforms(device: GPUDevice, step: McpmStep, params: Mcp
   i32[12] = step.nDataPoints;
   i32[13] = step.nAgents;
   i32[14] = step.iteration;
-  u32[TRACE_WINDOW_STEP_FIELD] = step.traceWindowStep;
+  f32[TRACE_SCALE_FIELD] = step.traceScale;
   device.queue.writeBuffer(step.uniformBuffer, 0, uniforms);
 }
