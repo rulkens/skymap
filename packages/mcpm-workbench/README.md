@@ -112,8 +112,10 @@ whole trace. Every 16th
 step (`AGENT_SORT_INTERVAL`) first re-sorts the running agents into grid-brick
 order (`src/sim/sort/`), so propagate's grid reads and adds stay local. A redraw
 costs about as much as a step, so the draws/sec slider caps the redraws finished
-steps trigger. The Stats panel's "sim speed" shows steps/s, a rolling average
-over the last `STEP_RATE_WINDOW` steps.
+steps trigger. The Stats panel's "sim speed" shows the steps finished in the
+last `STEP_RATE_WINDOW_MS` (2 s), per second: a fixed time rather than a fixed
+step count, so the redraws and trace flushes between bursts of steps always
+count toward it.
 
 ## Shaders
 
