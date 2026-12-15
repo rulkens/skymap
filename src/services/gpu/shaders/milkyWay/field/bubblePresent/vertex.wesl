@@ -4,7 +4,7 @@
 // — same simplification fieldSplat/vertex.wesl relies on implicitly by
 // never touching viewDepth per-corner.
 
-import package::milkyWay::field::bubblePresent::io::VsOut;
+import package::milkyWay::field::bubblePresent::io::{VsOut, SHELL_OUTER};
 import package::lib::billboard::quadCorner;
 import package::lib::camera::ndcFromTangent;
 import package::milkyWay::field::io::uniforms;
@@ -15,7 +15,9 @@ fn vs(
   @location(0) centerAndRadius: vec4<f32>,
   @location(1) kind: f32,
 ) -> VsOut {
-  let corner = quadCorner(vertexIndex);
+  // Scaled so |uv| == 1 stays at the placement's radius while the quad also
+  // covers the band's outer falloff.
+  let corner = quadCorner(vertexIndex) * (1.0 + SHELL_OUTER);
   let center = centerAndRadius.xyz;
   let radius = centerAndRadius.w;
 
