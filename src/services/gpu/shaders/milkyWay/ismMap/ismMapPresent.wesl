@@ -88,27 +88,16 @@ fn fs(input: FullscreenOut) -> @location(0) vec4<f32> {
   // GalaxyIsmMap.ts's contract table) — written RAW there, so swept-shell
   // rims legitimately read above 1, up to the snowplough's 8.0 ceiling.
   let dust = texel.w;
-  // Presentation palette, NOT physics — chosen so the four channels stay
-  // separable by eye: dim cool navy for unspent gas, bright magenta-violet
-  // for the decaying activity wake, warm near-white for the stars tracer
-  // (an advected young-stars density), teal-green for dust. Activity avoids
-  // amber: that would sit right next to the stars channel's warm near-white
-  // (the two would blend into one warm smear) and duplicate dustPresent.wesl's
-  // own red-orange-white band; magenta-violet and teal-green are the two
-  // hues nothing else in the debug-view set
-  // (dustPresent's red-orange-white, bubble's amber/cyan) claims. The four
-  // peak colours are still deliberately NOT equal-brightness — gas maxes at
-  // 0.25, stars at 1.0, activity's red/blue channels at 1.3 (above the
-  // Reinhard whitepoint's linear range, spending some of the HDR target's
-  // real headroom) — so uniforms.ismMapChannels is the only way to see the gas
-  // channel at all against the other three, and zeroing three weights
-  // isolates the fourth. Dust is scaled by its weight the same raw way,
-  // un-clamped, before the sum — the weight is how the slider pulls rim
-  // overshoot back into a readable range, not a clip.
-  let gasColor = vec3<f32>(0.05, 0.08, 0.25) * gas * uniforms.ismMapChannels.x;
+  // Presentation palette, NOT physics: one hue band per channel (gas blue,
+  // stars yellow, activity magenta, dust green; white is only the seeding
+  // composite), distinct from dustPresent's red-orange and bubble's violet/cyan.
+  // Peaks are deliberately unequal (gas 0.35, activity 1.3 above the Reinhard
+  // linear range), so ismMapChannels is how you see the gas at all. Dust is
+  // weighted raw, un-clamped: the slider pulls rim overshoot back, not a clip.
+  let gasColor = vec3<f32>(0.06, 0.12, 0.35) * gas * uniforms.ismMapChannels.x;
   let oldColor = vec3<f32>(1.3, 0.25, 1.15) * old * uniforms.ismMapChannels.z;
-  let starsColor = vec3<f32>(1.0, 0.95, 0.85) * stars * ISM_STARS_DISPLAY_SCALE * uniforms.ismMapChannels.y;
-  let dustColor = vec3<f32>(0.15, 1.0, 0.55) * dust * uniforms.ismMapChannels.w;
+  let starsColor = vec3<f32>(1.0, 0.85, 0.15) * stars * ISM_STARS_DISPLAY_SCALE * uniforms.ismMapChannels.y;
+  let dustColor = vec3<f32>(0.2, 1.0, 0.25) * dust * uniforms.ismMapChannels.w;
 
   // The fifth, composite term: NOT another raw-channel isolation like the
   // four above — this MIRRORS ismMapDustCdfScan.wesl's evalWeight (the GPU
@@ -146,9 +135,9 @@ fn fs(input: FullscreenOut) -> @location(0) vec4<f32> {
     let capped = select(local, min(local, cap), cap > 0.0);
     seedingDensity = (ringMean / globalMean) * capped;
   }
-  // Warm-white, deliberately brighter/cooler than starsColor's near-white so
-  // the composite reads as its own layer rather than blending into it.
-  let seedingColor = vec3<f32>(1.4, 1.3, 1.15) * seedingDensity * uniforms.bubbleView.y;
+  // Neutral white: the only white in the palette, so the composite reads as
+  // its own layer.
+  let seedingColor = vec3<f32>(1.3, 1.3, 1.3) * seedingDensity * uniforms.bubbleView.y;
 
   let color = (gasColor + oldColor + starsColor + dustColor + seedingColor) * edgeFade;
 

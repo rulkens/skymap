@@ -61,7 +61,7 @@ function DebugViewsSection(): ReactNode {
           format={(v) => v.toFixed(2)}
           onChange={(v) => dispatch(renderPatched({ ismMapGasWeight: v }))}
           path="render.ismMapGasWeight"
-          info="Isolates the gas channel: unspent ISM fuel, driven to 0 by an ignition and refilled over 1/gasRegen steps. The palette's dimmest colour by a wide margin — zero the other three to see it at all."
+          info="Isolates the gas channel: unspent ISM fuel, driven to 0 by an ignition and refilled over 1/gasRegen steps. Blue, the palette's dimmest colour by a wide margin — zero the other three to see it at all."
         />
         <ParamSlider
           label="ISM map · stars"
@@ -72,7 +72,7 @@ function DebugViewsSection(): ReactNode {
           format={(v) => v.toFixed(2)}
           onChange={(v) => dispatch(renderPatched({ ismMapStarsWeight: v }))}
           path="render.ismMapStarsWeight"
-          info="Isolates the young-stars channel: an advected tracer deposited at SF events and decaying over the run. Warm near-white and usually what washes out the gas channel in the combined view."
+          info="Isolates the young-stars channel: an advected tracer deposited at SF events and decaying over the run. Yellow, and usually what washes out the gas channel in the combined view."
         />
         <ParamSlider
           label="ISM map · activity"
@@ -83,7 +83,7 @@ function DebugViewsSection(): ReactNode {
           format={(v) => v.toFixed(2)}
           onChange={(v) => dispatch(renderPatched({ ismMapActivityWeight: v }))}
           path="render.ismMapActivityWeight"
-          info="Isolates the activity channel: the accumulated trace of every front that passed, decayed per step by activityDecay. This is the channel dust placement actually reads. Bright magenta-violet, the single brightest channel in the combined view — zero the other three to isolate it, though it rarely needs isolating."
+          info="Isolates the activity channel: the accumulated trace of every front that passed, decayed per step by activityDecay. This is the channel dust placement actually reads. Bright magenta, the single brightest channel in the combined view — zero the other three to isolate it, though it rarely needs isolating."
         />
         <ParamSlider
           label="ISM map · dust"
@@ -94,7 +94,7 @@ function DebugViewsSection(): ReactNode {
           format={(v) => v.toFixed(2)}
           onChange={(v) => dispatch(renderPatched({ ismMapDustWeight: v }))}
           path="render.ismMapDustWeight"
-          info="Isolates the conserved dust channel (the packed texel's own .w lane, since 9aa9fe5d): swept dust, unclamped past ambient — rims legitimately overshoot to the 8.0 ceiling. Teal-green. Lower the weight to bring rim overshoot back into a readable range."
+          info="Isolates the conserved dust channel (the packed texel's own .w lane, since 9aa9fe5d): swept dust, unclamped past ambient — rims legitimately overshoot to the 8.0 ceiling. Green. Lower the weight to bring rim overshoot back into a readable range."
         />
         <ParamSlider
           label="ISM map · seeding"
@@ -105,7 +105,7 @@ function DebugViewsSection(): ReactNode {
           format={(v) => v.toFixed(2)}
           onChange={(v) => dispatch(renderPatched({ ismMapSeedingViewWeight: v }))}
           path="render.ismMapSeedingViewWeight"
-          info="NOT a channel isolation like the four above — this is the exact composite density dust placement consumes: overshoot/meanOvershoot, the swept-dust channel's excess above the generator's ambient pedestal. Shows what the raw channels can't: an ambient pedestal glows teal in the dust channel above without contributing any placement mass. Warm-white. Shows the density BEFORE texel-area weighting — the CDF multiplies by area, so outer texels weigh more in placement than they glow here."
+          info="NOT a channel isolation like the four above — this is the exact composite density dust placement consumes: overshoot/meanOvershoot, the swept-dust channel's excess above the generator's ambient pedestal. Shows what the raw channels can't: an ambient pedestal glows green in the dust channel above without contributing any placement mass. White. Shows the density BEFORE texel-area weighting — the CDF multiplies by area, so outer texels weigh more in placement than they glow here."
         />
         <ParamSlider
           label={DEBUG_VIEWS.orientation.label}
