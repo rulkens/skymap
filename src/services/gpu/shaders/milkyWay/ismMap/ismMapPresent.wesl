@@ -30,6 +30,11 @@ import package::milkyWay::ismMap::ismMapGrid::IsmMapGrid;
 // splats.
 const DUST_SURVIVAL_FLOOR_FRAC: f32 = 0.01;
 
+// The stars tracer's natural range is ~0..11 (p99 on the default map), not the
+// 0..1 the palette below assumes; 1/p99 brings it in so the stars weight stays
+// neutral at 1 like the other channels.
+const ISM_STARS_DISPLAY_SCALE: f32 = 0.1;
+
 // grid: the log-radial bounds THIS galaxy's grid was built over
 // (buildGalaxyIsmMapArmForcing.ts's ismMapGridRadius) — written once per ISM-map
 // rebuild, not every frame like io.wesl's 'uniforms' above.
@@ -102,7 +107,7 @@ fn fs(input: FullscreenOut) -> @location(0) vec4<f32> {
   // overshoot back into a readable range, not a clip.
   let gasColor = vec3<f32>(0.05, 0.08, 0.25) * gas * uniforms.ismMapChannels.x;
   let oldColor = vec3<f32>(1.3, 0.25, 1.15) * old * uniforms.ismMapChannels.z;
-  let starsColor = vec3<f32>(1.0, 0.95, 0.85) * stars * uniforms.ismMapChannels.y;
+  let starsColor = vec3<f32>(1.0, 0.95, 0.85) * stars * ISM_STARS_DISPLAY_SCALE * uniforms.ismMapChannels.y;
   let dustColor = vec3<f32>(0.15, 1.0, 0.55) * dust * uniforms.ismMapChannels.w;
 
   // The fifth, composite term: NOT another raw-channel isolation like the
