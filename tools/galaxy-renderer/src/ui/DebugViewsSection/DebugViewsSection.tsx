@@ -1,7 +1,7 @@
 /**
  * DebugViewsSection — the four debug-view crossfade sliders, each interleaved
- * with the knobs that only matter while it is up (the ISM map's three channel
- * isolations, the orientation chain's two sigmas). Each view slider is a
+ * with the ISM map's channel isolations; the orientation view and its two
+ * sigmas close the panel as their own "Orientation" group. Each view slider is a
  * weight in [0,1]: 0 is pure galaxy, 1 the debug layer alone, and the four
  * blend independently — `RenderSettings` carries the crossfade contract.
  *
@@ -16,6 +16,7 @@ import { sectionToggled } from '../../state/slices/uiSlice';
 import CollapsibleSection from '../../../../../src/components/common/CollapsibleSection/CollapsibleSection';
 import { DEBUG_VIEWS } from '../../data/debugViews';
 import ParamSlider from '../../../../../packages/shared/src/components/common/ParamSlider/ParamSlider';
+import SliderGroup from '../../../../../src/components/common/SliderGroup/SliderGroup';
 import styles from './DebugViewsSection.module.css';
 
 function DebugViewsSection(): ReactNode {
@@ -108,39 +109,6 @@ function DebugViewsSection(): ReactNode {
           info="NOT a channel isolation like the four above — this is the exact composite density dust placement consumes: overshoot/meanOvershoot, the swept-dust channel's excess above the generator's ambient pedestal. Shows what the raw channels can't: an ambient pedestal glows green in the dust channel above without contributing any placement mass. White. Shows the density BEFORE texel-area weighting — the CDF multiplies by area, so outer texels weigh more in placement than they glow here."
         />
         <ParamSlider
-          label={DEBUG_VIEWS.orientation.label}
-          value={render.orientationViewIntensity}
-          min={0}
-          max={1}
-          step={0.05}
-          format={(v) => v.toFixed(2)}
-          onChange={(v) => dispatch(renderPatched({ orientationViewIntensity: v }))}
-          path="render.orientationViewIntensity"
-          info={DEBUG_VIEWS.orientation.info}
-        />
-        <ParamSlider
-          label="Orientation sigma (deriv)"
-          value={render.orientationSigmaDerivTexels}
-          min={0.5}
-          max={6}
-          step={0.1}
-          format={(v) => v.toFixed(1)}
-          onChange={(v) => dispatch(renderPatched({ orientationSigmaDerivTexels: v }))}
-          path="render.orientationSigmaDerivTexels"
-          info="Gaussian sigma (ismMap grid texels) for the pass chain's field-smoothing stage, before the central-difference gradient. Moving it re-runs the pass chain — and the dust rebuild, if seeding is on."
-        />
-        <ParamSlider
-          label="Orientation sigma (integ)"
-          value={render.orientationSigmaIntegTexels}
-          min={0.5}
-          max={12}
-          step={0.1}
-          format={(v) => v.toFixed(1)}
-          onChange={(v) => dispatch(renderPatched({ orientationSigmaIntegTexels: v }))}
-          path="render.orientationSigmaIntegTexels"
-          info="Gaussian sigma (ismMap grid texels) for the tensor-smoothing stage, after Jxx/Jxy/Jyy are built. Conventionally 2-3x the derivative sigma. Moving it re-runs the pass chain — and the dust rebuild, if seeding is on."
-        />
-        <ParamSlider
           label={DEBUG_VIEWS.bubble.label}
           value={render.bubbleViewIntensity}
           min={0}
@@ -151,6 +119,41 @@ function DebugViewsSection(): ReactNode {
           path="render.bubbleViewIntensity"
           info={DEBUG_VIEWS.bubble.info}
         />
+        <SliderGroup title="Orientation">
+          <ParamSlider
+            label={DEBUG_VIEWS.orientation.label}
+            value={render.orientationViewIntensity}
+            min={0}
+            max={1}
+            step={0.05}
+            format={(v) => v.toFixed(2)}
+            onChange={(v) => dispatch(renderPatched({ orientationViewIntensity: v }))}
+            path="render.orientationViewIntensity"
+            info={DEBUG_VIEWS.orientation.info}
+          />
+          <ParamSlider
+            label="Orientation sigma (deriv)"
+            value={render.orientationSigmaDerivTexels}
+            min={0.5}
+            max={6}
+            step={0.1}
+            format={(v) => v.toFixed(1)}
+            onChange={(v) => dispatch(renderPatched({ orientationSigmaDerivTexels: v }))}
+            path="render.orientationSigmaDerivTexels"
+            info="Gaussian sigma (ismMap grid texels) for the pass chain's field-smoothing stage, before the central-difference gradient. Moving it re-runs the pass chain — and the dust rebuild, if seeding is on."
+          />
+          <ParamSlider
+            label="Orientation sigma (integ)"
+            value={render.orientationSigmaIntegTexels}
+            min={0.5}
+            max={12}
+            step={0.1}
+            format={(v) => v.toFixed(1)}
+            onChange={(v) => dispatch(renderPatched({ orientationSigmaIntegTexels: v }))}
+            path="render.orientationSigmaIntegTexels"
+            info="Gaussian sigma (ismMap grid texels) for the tensor-smoothing stage, after Jxx/Jxy/Jyy are built. Conventionally 2-3x the derivative sigma. Moving it re-runs the pass chain — and the dust rebuild, if seeding is on."
+          />
+        </SliderGroup>
       </div>
     </CollapsibleSection>
   );

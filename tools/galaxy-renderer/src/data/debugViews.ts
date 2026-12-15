@@ -6,7 +6,8 @@
  * not an array: the compiler then demands a row per kind. The `label`/`info`
  * strings live here rather than in DebugViewsSection so the panel can read
  * them without a second copy — its four view sliders are deliberately
- * interleaved with five non-view ones, so it cannot simply map this table.
+ * interleaved with non-view ones (the ISM channel sliders, the orientation
+ * group), so it cannot simply map this table.
  */
 
 import type { DebugViewKind } from '../../../../src/layers/milkyWay/field/header/@types/DebugViewKind';
