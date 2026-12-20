@@ -92,7 +92,7 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
     fontAtlases: state.gpu.fontAtlases!,
     envBrdfLut: state.gpu.envBrdfLut!,
   };
-  constructGpuHandles(
+  await constructGpuHandles(
     GPU_HANDLE_ROWS.filter((row: GpuHandleRow) => row.constructPhase !== 'wireInput'),
     state,
     handleDeps,

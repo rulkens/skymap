@@ -16,7 +16,10 @@ import type { GpuHandleRow } from '../../../@types/engine/handles/GpuHandleRow';
 import type { GpuHandleConstructDeps } from '../../../@types/engine/handles/GpuHandleConstructDeps';
 import type { Disposable } from '../../../@types/engine/handles/Disposable';
 
-export function buildSwapRenderers(state: EngineState, format: GPUTextureFormat): void {
+export async function buildSwapRenderers(
+  state: EngineState,
+  format: GPUTextureFormat,
+): Promise<void> {
   const uiCtx = state.gpu.uiCtx!;
   const fontAtlases = state.gpu.fontAtlases!;
 
@@ -48,6 +51,6 @@ export function buildSwapRenderers(state: EngineState, format: GPUTextureFormat)
     (row: GpuHandleRow) => row.rebuildOnSwapFormat === true,
   )) {
     (state.gpu as Record<GpuHandleKey, Disposable | null>)[row.key]?.destroy();
-    (state.gpu as Record<GpuHandleKey, unknown>)[row.key] = row.construct(state, deps);
+    (state.gpu as Record<GpuHandleKey, unknown>)[row.key] = await row.construct(state, deps);
   }
 }

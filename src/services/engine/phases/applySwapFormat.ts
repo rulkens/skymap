@@ -30,7 +30,7 @@ export function applySwapFormat(state: EngineState, desired: GPUTextureFormat): 
     ...(desired === 'rgba16float' ? { toneMapping: { mode: 'extended' } } : {}),
   });
   renderTargets.setSwapFormat(desired);
-  buildSwapRenderers(state, desired);
+  void buildSwapRenderers(state, desired);
   // context.configure() replaces the drawing buffer; neither trigger
   // (setHdrEnabled, engineHdrCapabilityChanged) is a wake route, so without
   // this the canvas stays blank until the next interaction wakes the loop.

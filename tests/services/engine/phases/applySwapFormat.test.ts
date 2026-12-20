@@ -78,7 +78,9 @@ describe('applySwapFormat', () => {
     const calls: string[] = [];
     const configure = vi.fn(() => calls.push('configure'));
     const setSwapFormat = vi.fn(() => calls.push('setSwapFormat'));
-    vi.mocked(buildSwapRenderers).mockImplementation(() => calls.push('buildSwapRenderers'));
+    vi.mocked(buildSwapRenderers).mockImplementation(
+      async () => void calls.push('buildSwapRenderers'),
+    );
     const specs = [makeSwapSpec('bgra8unorm')];
     const state = {
       gpu: {

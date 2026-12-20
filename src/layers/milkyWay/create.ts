@@ -23,7 +23,7 @@ import { milkyWayFieldHostTuningFor } from './field/host/utils/milkyWayFieldHost
 import { DUST_MAP_FORMAT } from './field/host/data/dustMapFormat';
 import { APP_FIELD_TARGET_IDS } from './field/data/appFieldTargetIds';
 
-export function create(deps: LayerCoreDeps): MilkyWayRuntime {
+export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
   const pickCode = deps.pickCode(MILKY_WAY_ENTRY.id);
   return {
     pickCode,

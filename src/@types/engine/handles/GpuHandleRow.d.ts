@@ -13,7 +13,7 @@ export type GpuHandleRow = {
     readonly construct: (
       state: EngineState,
       deps: GpuHandleConstructDeps,
-    ) => NonNullable<EngineGpuHandles[K]>;
+    ) => Promise<NonNullable<EngineGpuHandles[K]>>;
     readonly rebuildOnSwapFormat?: true;
     // Present only on the 2 rows `wireInput.ts` constructs (they read
     // `state.gpu.focusUniform`, built by `initGpu`'s earlier walker call).

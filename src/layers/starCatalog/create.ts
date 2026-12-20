@@ -31,7 +31,7 @@ import { STAR_CATALOG_SOURCE_ROWS } from './sources/starCatalogSourceRows';
 import { catalogPickCodes } from '../../utils/picking/catalogPickCodes';
 import type { StarColumns } from './survey/@types/StarColumns';
 
-export function create(deps: LayerCoreDeps<StarCatalogFacts>): StarCatalogRuntime {
+export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<StarCatalogRuntime> {
   // `star-<id>` splits seeded from survey on the all-digits test
   // (`decodeStarFocusId`), so an all-digits seed id would silently deep-link to
   // a Gaia bin index instead of the star it names.

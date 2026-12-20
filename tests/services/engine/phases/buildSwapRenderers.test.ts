@@ -63,9 +63,9 @@ function makeState(): EngineState {
 }
 
 describe('buildSwapRenderers', () => {
-  it('destroys the previous renderers before replacing them', () => {
+  it('destroys the previous renderers before replacing them', async () => {
     const state = makeState();
-    buildSwapRenderers(state, 'bgra8unorm');
+    await buildSwapRenderers(state, 'bgra8unorm');
 
     const firstRound = {
       labelRendererCosmo: state.gpu.labelRendererCosmo,
@@ -76,7 +76,7 @@ describe('buildSwapRenderers', () => {
       labelRendererNear: state.gpu.labelRendererNear,
     } as const;
 
-    buildSwapRenderers(state, 'rgba16float');
+    await buildSwapRenderers(state, 'rgba16float');
 
     for (const [key, prevHandle] of Object.entries(firstRound)) {
       const stub = prevHandle as unknown as { destroy: ReturnType<typeof vi.fn> };
@@ -86,12 +86,12 @@ describe('buildSwapRenderers', () => {
     }
   });
 
-  it("a non-swap-format row's handle identity is unchanged across a rebuild", () => {
+  it("a non-swap-format row's handle identity is unchanged across a rebuild", async () => {
     const state = makeState();
     const label3DRenderer = state.gpu.label3DRenderer;
 
-    buildSwapRenderers(state, 'bgra8unorm');
-    buildSwapRenderers(state, 'rgba16float');
+    await buildSwapRenderers(state, 'bgra8unorm');
+    await buildSwapRenderers(state, 'rgba16float');
 
     // Proves the rebuildOnSwapFormat filter is exact, not a superset: a row
     // absent from GPU_HANDLE_ROWS's flagged 8 must survive two rebuilds

@@ -34,7 +34,9 @@ import { galaxySourceCanLoad } from './records/load/galaxySourceCanLoad';
 import { galaxyRecordBridge } from './selection/present/galaxyRecordBridge';
 import { catalogPickCodes } from '../../utils/picking/catalogPickCodes';
 
-export function create(deps: LayerCoreDeps<GalaxyCatalogFacts>): GalaxyCatalogRuntime {
+export async function create(
+  deps: LayerCoreDeps<GalaxyCatalogFacts>,
+): Promise<GalaxyCatalogRuntime> {
   const device = deps.ctx.device;
   const catalogs = new Map<GalaxyCatalogId, GalaxyCatalog>();
   const records = new Map<GalaxyCatalogId, GalaxyRecordSource>();
