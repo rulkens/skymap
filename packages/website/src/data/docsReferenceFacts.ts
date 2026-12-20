@@ -407,7 +407,7 @@ export const DOCS_REFERENCE_FACTS: readonly Fact[] = [
     id: 'ref-settings-sizes',
     about: 'app',
     text: 'The counts are as the Settings panel showed them at each data size on 7 October 2026.',
-    source: 'https://skymap-data.rulkens.com/data/manifest.json',
+    source: 'https://data.cosmomap.org/data/manifest.json',
     sourceLabel: 'the published data manifest',
     checked: CHECKED,
   },

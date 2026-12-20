@@ -120,7 +120,7 @@ The pre-computed HyperLEDA cache shipped from R2 is deliberately partial (~52k o
 
 ```bash
 mkdir -p data/raw/hyperleda
-curl -L -o data/raw/hyperleda/hyperleda_pa.csv.gz https://skymap-data.rulkens.com/data/hyperleda_pa.csv.gz
+curl -L -o data/raw/hyperleda/hyperleda_pa.csv.gz https://data.cosmomap.org/data/hyperleda_pa.csv.gz
 gunzip data/raw/hyperleda/hyperleda_pa.csv.gz
 ```
 

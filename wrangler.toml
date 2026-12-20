@@ -12,7 +12,7 @@
 # `compatibility_date` pins the Workers runtime API surface to a specific
 # day's behaviour.  Bump it deliberately (after testing) to opt into newer
 # runtime features; never silently track latest.
-name = "skymap"
+name = "cosmomap"
 main = "src/worker.ts"
 compatibility_date = "2026-05-05"
 
@@ -46,4 +46,4 @@ run_worker_first = ["/api/contact", "/app"]
 # This is the "non-secret config in code" pattern.  Real secrets go
 # via `npx wrangler secret put`, never in this file.
 [vars]
-VITE_DATA_BASE_URL = "https://pub-1bb6105b369a485ebe7acaa36779d91e.r2.dev"
+VITE_DATA_BASE_URL = "https://data.cosmomap.org"

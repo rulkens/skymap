@@ -7,7 +7,7 @@ describe('tabulateDataRequests', () => {
     const rows = tabulateDataRequests([
       { url: 'https://10.0.0.2:4443/data/stars/a.bin', status: 200, bytes: 1000 },
       { url: 'https://10.0.0.2:4443/data/stars/b.bin?v=2', status: 200, bytes: 500 },
-      { url: 'https://skymap-data.rulkens.com/data/stars/c.bin', failed: 'net::ERR_FAILED' },
+      { url: 'https://data.cosmomap.org/data/stars/c.bin', failed: 'net::ERR_FAILED' },
       { url: 'https://10.0.0.2:4443/data/stars/d.bin', status: 404, bytes: 10 },
       {
         url: 'https://10.0.0.2:4443/data/stars/e.bin',
@@ -20,7 +20,7 @@ describe('tabulateDataRequests', () => {
     expect(rows).toEqual([
       { dir: 'https://10.0.0.2:4443/data/stars/', outcome: '200', count: 2, bytes: 1500 },
       {
-        dir: 'https://skymap-data.rulkens.com/data/stars/',
+        dir: 'https://data.cosmomap.org/data/stars/',
         outcome: 'FAILED net::ERR_FAILED',
         count: 1,
         bytes: 0,

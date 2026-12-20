@@ -3129,7 +3129,7 @@ and where they come from".
 
 ### skymap's own records and hosts
 
-<!-- attribution: id=skymap-own; keys=textures.dir,textures.sha256,textures.readme,meshes.dir,meshes.sha256,meshes.readme; hosts=skymap-data.rulkens.com,skymap.rulkens.com,rulkens.com -->
+<!-- attribution: id=skymap-own; keys=textures.dir,textures.sha256,textures.readme,meshes.dir,meshes.sha256,meshes.readme; hosts=data.cosmomap.org,cosmomap.org,rulkens.com -->
 
 - **What:** Checksum files, provenance READMEs and download folders of the
   registry that belong to no single source; and the project's own hosts: the

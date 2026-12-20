@@ -86,7 +86,7 @@ A Claude Code cloud container has no `public/data/` and no GPU. Serve the catalo
 R2's CORS rule admits `http://localhost:5173` only, so keep the default port:
 
 ```bash
-VITE_DATA_BASE_URL=https://skymap-data.rulkens.com npm run dev   # leave running
+VITE_DATA_BASE_URL=https://data.cosmomap.org npm run dev   # leave running
 npm run shot -- 'focus=body-saturn' --url http://localhost:5173
 ```
 

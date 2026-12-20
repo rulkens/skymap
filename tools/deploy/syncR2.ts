@@ -1,5 +1,5 @@
 /**
- * Publish the deploy artefacts to the `skymap-data` R2 bucket.
+ * Publish the deploy artefacts to the `cosmomap-data` R2 bucket.
  *
  * The .bin catalogs are gitignored build outputs (~370 MB) that blow past
  * Workers Assets' per-file cap and don't change on every code push, so the
@@ -42,7 +42,7 @@ const HIRES_DIR = 'public/data/images/famous-hires';
 const TEXTURES_DIR = 'public/data/images/textures';
 const IMAGES_DIR = 'public/data/images';
 
-const BUCKET = 'skymap-data';
+const BUCKET = 'cosmomap-data';
 /**
  * One day. These artefacts are content-stable but not hash-fingerprinted (the
  * URL is hard-coded in the runtime), so this caps how long a stale catalog can

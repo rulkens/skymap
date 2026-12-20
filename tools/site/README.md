@@ -64,8 +64,8 @@ One-shot generators for the website's committed assets and its hero media. Each 
 
 | Picture   | Command, after `npx tsx tools/site/shootWorkbench.ts`                                       |
 | --------- | ------------------------------------------------------------------------------------------- |
-| `galaxy`  | `galaxy https://skymap.rulkens.com/galaxy/`                                                 |
-| `mcpm`    | `mcpm https://skymap.rulkens.com/mcpm/ --quality 40`                                        |
+| `galaxy`  | `galaxy https://cosmomap.org/galaxy/`                                                       |
+| `mcpm`    | `mcpm https://cosmomap.org/mcpm/ --quality 40`                                              |
 | `flow`    | `flow http://localhost:<port>/ --fill intensity=0.8 --wheel=-4000 --settle 25000`           |
 | `scene`   | `scene http://localhost:<port>/ --settle 25000`                                             |
 | `curator` | `curator --from-master`, after the steps under the table                                    |

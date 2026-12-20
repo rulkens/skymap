@@ -9,7 +9,7 @@ Skymap draws one fisheye disc for your dome system to project. Dome mode runs fr
 
 ## Open dome mode
 
-1. On the computer that feeds your dome system, open Skymap with `?dome` before the `#`, in small letters and with no value: `skymap.rulkens.com/app/?dome#focus=body-saturn`. For a phone remote, open the address under [Pair a phone](#pair-a-phone) instead.
+1. On the computer that feeds your dome system, open Skymap with `?dome` before the `#`, in small letters and with no value: `cosmomap.org/app/?dome#focus=body-saturn`. For a phone remote, open the address under [Pair a phone](#pair-a-phone) instead.
 2. Make the window full screen: <Keys of="F11" />, or on a Mac <Keys of="Ctrl+Cmd+F" />.
 3. Show the window on the output your dome system takes its fisheye from.
 4. Dome mode opens with the interface hidden. <Keys of="Tab" /> shows it, flat over the disc where the audience sees it, and hides it again.
@@ -45,12 +45,12 @@ If the picture stutters, the steps under [When it stutters](/docs/guide/screens-
    ```
 3. Start the server. In a terminal on macOS or Linux:
    ```
-   export VITE_DATA_BASE_URL=https://skymap-data.rulkens.com
+   export VITE_DATA_BASE_URL=https://data.cosmomap.org
    npm run dev -- --host
    ```
    On Windows, in PowerShell:
    ```
-   $env:VITE_DATA_BASE_URL = "https://skymap-data.rulkens.com"
+   $env:VITE_DATA_BASE_URL = "https://data.cosmomap.org"
    npm run dev '--' --host
    ```
    PowerShell drops a bare `--`, so it is in quotes there. The first line makes the app load its catalogues and pictures from our data server, as the published site does. `--host` lets other devices reach the server. It prints a Network address for each network the computer is on, and a Remote line with the address a phone opens. The Local line must read port 5173, the one address our data server answers: if it reads another, close what holds 5173 and start again.
@@ -151,7 +151,7 @@ On a phone that is connected, tap Setup, then Add a phone. The dome shows the ca
 
 - **The QR code opens a `localhost` address on the phone.** The server was started without `--host`. Stop it with <Keys of="Ctrl+C" /> and start it with the command under [Run Skymap for a phone remote](#run-skymap-for-a-phone-remote).
 - **The phone’s browser cannot open the page.** The phone does not reach the dome’s computer: check that both are on the same network and that the firewall allows port 5173. A guest Wi-Fi often keeps its devices apart.
-- **The phone reads Looking for the dome, then Dome not there.** The room code is not the one the dome shows, or the dome’s page came from skymap.rulkens.com, which has no relay, or the room already holds three phones.
+- **The phone reads Looking for the dome, then Dome not there.** The room code is not the one the dome shows, or the dome’s page came from cosmomap.org, which has no relay, or the room already holds three phones.
 - **The phone reads Dome needs a reload or Remote needs a reload.** The dome’s page and the phone’s page come from different versions of Skymap. Reload the page it names: tap Reload page on the phone, or reload the dome’s page and scan its new code.
 - **The dome shows no card.** Its address has no `?remote`, or a phone has paired already: tap Add a phone on that phone.
 - **The phone cannot read the card off the monitor.** The card is bent to the fisheye. Scan the flat QR code in the top left corner.

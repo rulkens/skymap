@@ -67,7 +67,7 @@ export const PRIVACY_FACTS: readonly Fact[] = [
   {
     id: 'privacy-host',
     about: 'app',
-    text: 'Cloudflare serves this website, the app and the counter, and the app’s data files and the home page’s film from its R2 storage at skymap-data.rulkens.com.',
+    text: 'Cloudflare serves this website, the app and the counter, and the app’s data files and the home page’s film from its R2 storage at data.cosmomap.org.',
     source: `${REPO_BLOB}/docs/DEPLOY.md`,
     sourceLabel: `how Skymap is deployed, ${IN_REPO}`,
     checked: CHECKED,

@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const SITE = 'https://skymap.rulkens.com';
+const SITE = 'https://cosmomap.org';
 
 async function appAddressIn(mode: string) {
   vi.stubEnv('MODE', mode);

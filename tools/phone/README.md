@@ -26,7 +26,7 @@ npm run phone -- shot 'focus=body-saturn' --wait 15000    # new tab, wait, scree
 npm run phone -- tap '[aria-label=Search]'                # touch an element (or x,y in CSS px) on the last tab
 npm run phone -- swipe 200,780 200,300 --ms 400           # drag between two CSS-pixel points
 npm run phone -- net 'focus=body-saturn' --for 20000      # cold load: /data/ requests + console
-npm run phone -- boot --url https://skymap.rulkens.com --for 15000 [--trace]  # cold boot: milestones, freeze, requests, filmstrip
+npm run phone -- boot --url https://cosmomap.org --for 15000 [--trace]  # cold boot: milestones, freeze, requests, filmstrip
 npm run phone -- trace 'tour=long-way-out' --for 5000     # frame-time summary + raw trace
 ```
 
@@ -69,7 +69,7 @@ the front: a background tab draws nothing.
   last end). `.phone/boot/<stamp>/` holds the filmstrip (`03.42s.jpg`), `requests.txt` (full
   timeline) and, with `--trace`, `trace.json`: open it in DevTools Performance (Load profile) or
   ui.perfetto.dev for the GPU process threads. A locked or dark screen paints nothing: no frames, no
-  `fcp`. Use `--url https://skymap.rulkens.com` to measure production over the phone's own network.
+  `fcp`. Use `--url https://cosmomap.org` to measure production over the phone's own network.
 - `trace`: the raw trace in `.phone/traces/trace-<time>.json` (open it in DevTools' Performance
   panel), and a summary of the app's `requestAnimationFrame` callbacks: count, median and p95
   interval between them, median and p95 callback duration.

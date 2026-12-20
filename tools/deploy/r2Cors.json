@@ -3,9 +3,9 @@
     {
       "allowed": {
         "origins": [
-          "https://skymap.rulkens.com",
-          "https://skymap.rulkens.workers.dev",
-          "https://*-skymap.rulkens.workers.dev",
+          "https://cosmomap.org",
+          "https://cosmomap.rulkens.workers.dev",
+          "https://*-cosmomap.rulkens.workers.dev",
           "http://localhost:5173"
         ],
         "methods": ["GET", "HEAD"],
