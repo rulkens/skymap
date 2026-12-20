@@ -23,6 +23,7 @@ import { customMedia } from '../../tools/site/customMedia.ts';
 import { feedbackPlugin } from '../../tools/site/feedbackPlugin.ts';
 import { jsxSourceAttributes } from '../../tools/site/jsxSourceAttributes.ts';
 import { reviewPlugin } from '../../tools/site/reviewPlugin.ts';
+import { toolPages } from '../../tools/utils/io/toolPages.ts';
 import { SITE_SHOTS_DIR } from '../../tools/site/SITE_SHOTS_DIR.ts';
 import { shotFiles } from '../../tools/site/shotFiles.ts';
 import { BASE, SITE_ORIGIN } from './src/data/site.ts';
@@ -56,9 +57,11 @@ const crawlFiles = {
   name: 'crawl-files',
   hooks: {
     'astro:build:done': ({ dir, pages }) => {
-      const urls = pages
-        .map((p) => new URL(p.pathname, SITE_ORIGIN + BASE).href)
-        .filter((u) => !u.endsWith('/404/'));
+      // The app is a page of the app build, not of Astro's, so it is not in `pages`.
+      const urls = [
+        ...pages.map((p) => new URL(p.pathname, SITE_ORIGIN + BASE).href),
+        `${SITE_ORIGIN}/${toolPages.app}/`,
+      ].filter((u) => !u.endsWith('/404/'));
       writeFileSync(join(fileURLToPath(dir), 'sitemap.xml'), sitemapXml(urls));
       writeFileSync(
         join(fileURLToPath(dir), 'robots.txt'),

@@ -50,6 +50,9 @@ describe('crawl files and caching', () => {
     expect(built.html).toContain('<link rel="sitemap" href="/sitemap.xml">');
     expect(built.tag(/<link rel="canonical" href="([^"]+)"/)).toBe(`${ORIGIN}/`);
     expect(readFileSync(join(built.out, 'sitemap.xml'), 'utf8')).toContain(`<loc>${ORIGIN}/</loc>`);
+    expect(readFileSync(join(built.out, 'sitemap.xml'), 'utf8')).toContain(
+      `<loc>${ORIGIN}/app/</loc>`,
+    );
     expect(readFileSync(join(built.out, 'robots.txt'), 'utf8')).toContain(
       `Sitemap: ${ORIGIN}/sitemap.xml`,
     );

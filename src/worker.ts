@@ -6,11 +6,12 @@
  * docs/DEPLOY.md, "Why there is a Worker".
  */
 import type { WorkerEnv } from './@types/worker/WorkerEnv';
+import { toolPages } from '../tools/utils/io/toolPages';
 import { CONTACT_PATH } from './data/worker/contactConfig';
 import { handleContact } from './services/worker/handleContact';
 
-// tools/utils/io/toolPages.ts `app`. Answered here, not by the assets' own trailing-slash redirect, so it is a permanent 301.
-const APP_PATH = '/app';
+// Answered here, not by the assets' own trailing-slash redirect, so it is a permanent 301.
+const APP_PATH = `/${toolPages.app}`;
 
 export default {
   fetch(request: Request, env: WorkerEnv): Promise<Response> {

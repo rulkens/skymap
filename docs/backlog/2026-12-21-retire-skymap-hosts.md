@@ -6,7 +6,10 @@
 
 **Steps.**
 
-1. Redirect rule on `rulkens.com`: `skymap.rulkens.com/*` → 301 → `https://cosmomap.org/app/${1}`, query kept. Root deep links need the path added: `/?…#…` → `/app/?…#…` (the hash survives a 301 in browsers).
-2. Redirect rule: `skymap-data.rulkens.com/*` → 301 → `https://data.cosmomap.org/${1}`. Old installed desktop kiosks and old cached builds fetch from it, so check the access logs first.
+1. Redirect rules on `rulkens.com`, 301, in this order. The URL hash never reaches the server, but browsers carry it across a 301 whose `Location` has no fragment, so deep links keep their `#…` and no site code is needed.
+   - `skymap.rulkens.com`, path exactly `/` (any query) → `https://cosmomap.org/app/` + the query.
+   - `skymap.rulkens.com/home/*` → `https://cosmomap.org/*`.
+   - `skymap.rulkens.com`, everything else → `https://cosmomap.org/<same path>` + the query.
+2. Redirect rule: `skymap-data.rulkens.com/*` → 301 → `https://data.cosmomap.org/*`. Old installed desktop kiosks and old cached builds fetch from it, so check the access logs first.
 3. After the redirects have run a while, delete the `skymap` Worker and the `skymap-data` bucket (empty it first), and drop the old CORS and lifecycle rules with them.
 4. Remove the "Old hosts" section of `docs/DEPLOY.md`.
