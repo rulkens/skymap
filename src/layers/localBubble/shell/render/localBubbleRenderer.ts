@@ -29,10 +29,11 @@ import type { LocalBubbleRenderer } from '../@types/LocalBubbleRenderer';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
-import shellCode from '../../../../services/gpu/shaders/localBubble/shell.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
+import type { ShellMeshDtype } from '../../@types/ShellMeshDtype';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { SHELL_VERTEX_FORMAT } from '../data/shellVertexFormats';
+import { LOCAL_BUBBLE_UNIFORMS_LAYOUT, localBubblePipeline } from './localBubblePipelines';
 import { FRAME_TO_WORLD } from '../../../../data/frameToWorld';
 import { SCALE_UNITS } from '../../../../data/scaleUnits';
 import { LOCAL_BUBBLE_TINT } from '../data/localBubbleTint';
@@ -44,8 +45,6 @@ const MODEL_F32_INDEX = 20;
 const EYE_F32_INDEX = 36;
 const OPACITY_F32_INDEX = 39;
 const TINT_F32_INDEX = 40;
-
-const COMPONENTS_PER_VERTEX = 4;
 
 /**
  * FRAME_TO_WORLD[frame] × translate(centrePc·PC_TO_MPC) × scale(PC_TO_MPC).
@@ -65,22 +64,11 @@ function buildModelMatrix(mesh: ShellMesh): Float32Array {
   return model as Float32Array;
 }
 
-export function createLocalBubbleRenderer(
+export async function createLocalBubbleRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): LocalBubbleRenderer {
-  const shellModule = createShaderModuleWithDevLog(device, shellCode, 'local-bubble.shell');
-
-  const uniformsBgl = device.createBindGroupLayout({
-    label: 'local-bubble-bgl-uniforms',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-    ],
-  });
+): Promise<LocalBubbleRenderer> {
+  const uniformsBgl = bindGroupLayout(device, LOCAL_BUBBLE_UNIFORMS_LAYOUT);
   const uniformsBuffer = device.createBuffer({
     label: 'local-bubble-uniforms-buffer',
     size: UNIFORMS_BYTES,
@@ -96,10 +84,12 @@ export function createLocalBubbleRenderer(
   // per-frame allocation. Model + tint land at `upload`; `draw` patches the rest.
   const uniformsScratch = new Float32Array(UNIFORMS_BYTES / 4);
 
-  const pipelineLayout = device.createPipelineLayout({
-    label: 'local-bubble-pipeline-layout',
-    bindGroupLayouts: [uniformsBgl],
-  });
+  // Compiled up front: `upload` is synchronous and only picks the mesh dtype's pipeline.
+  const dtypes = Object.keys(SHELL_VERTEX_FORMAT) as ShellMeshDtype[];
+  const compiled = await Promise.all(
+    dtypes.map((dtype) => renderPipeline(device, localBubblePipeline(dtype, targetFormat))),
+  );
+  const pipelineOf = new Map(dtypes.map((dtype, i) => [dtype, compiled[i]!]));
 
   let pipeline: GPURenderPipeline | null = null;
   let positionBuffer: GPUBuffer | null = null;
@@ -143,31 +133,8 @@ export function createLocalBubbleRenderer(
     device.queue.writeBuffer(indexBuffer, 0, mesh.indices);
     indexCount = mesh.indices.length;
 
-    const stride = mesh.positions.BYTES_PER_ELEMENT * COMPONENTS_PER_VERTEX;
-    pipeline = device.createRenderPipeline({
-      label: `local-bubble-pipeline-${mesh.dtype}`,
-      layout: pipelineLayout,
-      vertex: {
-        module: shellModule,
-        entryPoint: 'vs',
-        buffers: [
-          {
-            arrayStride: stride,
-            attributes: [{ shaderLocation: 0, offset: 0, format: SHELL_VERTEX_FORMAT[mesh.dtype] }],
-          },
-          {
-            arrayStride: stride,
-            attributes: [{ shaderLocation: 1, offset: 0, format: SHELL_VERTEX_FORMAT[mesh.dtype] }],
-          },
-        ],
-      },
-      fragment: {
-        module: shellModule,
-        entryPoint: 'fs',
-        targets: [{ format: targetFormat, blend: ADDITIVE_BLEND }],
-      },
-      primitive: { topology: 'triangle-list', cullMode: 'none' },
-    });
+    pipeline = pipelineOf.get(mesh.dtype) ?? null;
+    if (!pipeline) throw new Error(`no local-bubble pipeline compiled for dtype ${mesh.dtype}`);
 
     uniformsScratch.set(buildModelMatrix(mesh), MODEL_F32_INDEX);
     uniformsScratch.set(LOCAL_BUBBLE_TINT, TINT_F32_INDEX);
