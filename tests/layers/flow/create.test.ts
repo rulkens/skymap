@@ -54,7 +54,7 @@ function mockCube(): ScalarCube {
 describe('flow create', () => {
   it('mints a non-null renderer and a slot whose commit uploads into it', async () => {
     const deps = { ctx: { device: mockDevice() } } as unknown as LayerCoreDeps;
-    const runtime = create(deps);
+    const runtime = await create(deps);
     expect(runtime.renderer).not.toBeNull();
     expect(runtime.slot).not.toBeNull();
 
@@ -70,9 +70,9 @@ describe('flow create', () => {
     expect(uploadSpy).toHaveBeenCalledWith(cube);
   });
 
-  it('contributes exactly one named "flow" row to each runtime-bound surface', () => {
+  it('contributes exactly one named "flow" row to each runtime-bound surface', async () => {
     const deps = { ctx: { device: mockDevice() } } as unknown as LayerCoreDeps;
-    const runtime = flowLayer.create(deps);
+    const runtime = await flowLayer.create(deps);
 
     expect(flowLayer.passes(runtime).map((p) => p.name)).toEqual(['flow']);
     expect(flowLayer.computes?.(runtime).map((c) => c.name)).toEqual(['flow']);

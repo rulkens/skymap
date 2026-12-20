@@ -58,7 +58,7 @@ export async function wireInput(state: EngineState, deps: BootstrapDeps): Promis
   };
   // Complement of initGpu.ts's filter, by construction: this phase builds
   // only the rows marked `constructPhase: 'wireInput'`.
-  constructGpuHandles(
+  await constructGpuHandles(
     GPU_HANDLE_ROWS.filter((row: GpuHandleRow) => row.constructPhase === 'wireInput'),
     state,
     handleDeps,

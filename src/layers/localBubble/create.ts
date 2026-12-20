@@ -12,7 +12,7 @@ import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { createLocalBubbleRenderer } from './shell/render/localBubbleRenderer';
 import { createLocalBubbleSlot } from './shell/load/localBubbleSlot';
 
-export function create(deps: LayerCoreDeps): LocalBubbleRuntime {
+export async function create(deps: LayerCoreDeps): Promise<LocalBubbleRuntime> {
   const renderer = createLocalBubbleRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
   return { renderer, slot: createLocalBubbleSlot(renderer) };
 }

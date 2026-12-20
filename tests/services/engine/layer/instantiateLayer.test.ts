@@ -6,7 +6,7 @@ import type { LayerCoreDeps } from '../../../../src/@types/engine/layer/LayerCor
 const STUB_DEPS = {} as LayerCoreDeps<undefined>;
 
 describe('instantiateLayer', () => {
-  it('binds planners and selection to the runtime create returned', () => {
+  it('binds planners and selection to the runtime create returned', async () => {
     const runtime = { tag: 'stub-runtime' };
     const plannerSpy = vi.fn(() => ({
       value: undefined,
@@ -16,7 +16,7 @@ describe('instantiateLayer', () => {
     }));
     const layer: Layer<'stub', typeof runtime, readonly [], readonly [], undefined> = {
       name: 'stub',
-      create: () => runtime,
+      create: async () => runtime,
       destroy: vi.fn(),
       passes: () => [],
       selection: { kinds: [], rows: () => [{ type: 'milkyWay' } as never] },
@@ -26,7 +26,7 @@ describe('instantiateLayer', () => {
       },
     };
 
-    const instance = instantiateLayer(layer, STUB_DEPS);
+    const instance = await instantiateLayer(layer, STUB_DEPS);
 
     expect(instance.name).toBe('stub');
     expect(instance.selection).toHaveLength(1);

@@ -22,7 +22,7 @@ import { createCosmicWebDensityFetcher } from './densityCubes/load/createCosmicW
 import { createJitterMaskSlot } from './densityCubes/load/createJitterMaskSlot';
 import { createDetailRegionHost } from '../../services/loading/volume/detailRegion/load/createDetailRegionHost';
 
-export function create(deps: LayerCoreDeps): CosmicWebDensityRuntime {
+export async function create(deps: LayerCoreDeps): Promise<CosmicWebDensityRuntime> {
   const jitterMask = deps.ctx.device.createTexture({
     label: 'scalarVolume-jitter-mask',
     size: [BLUE_NOISE_MASK_SIZE, BLUE_NOISE_MASK_SIZE * BLUE_NOISE_MASK_SLICES],

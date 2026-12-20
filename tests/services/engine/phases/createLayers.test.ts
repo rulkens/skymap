@@ -57,7 +57,7 @@ function stubLayer(
 ): Layer<string, { name: string }> {
   return {
     name,
-    create: () => ({ name }),
+    create: async () => ({ name }),
     destroy: () => {},
     passes: () => [],
     ...opts,
@@ -69,7 +69,7 @@ describe('createLayers', () => {
     const { store } = createAppStore();
     let received: LayerCoreDeps<undefined> | undefined;
     const layer = stubLayer('stub', {
-      create: (deps) => {
+      create: async (deps) => {
         received = deps;
         return { name: 'stub' };
       },
@@ -85,8 +85,8 @@ describe('createLayers', () => {
   it('creates in tuple order and stores instances in that order', async () => {
     const { store } = createAppStore();
     const order: string[] = [];
-    const layerA = stubLayer('a', { create: () => (order.push('a'), { name: 'a' }) });
-    const layerB = stubLayer('b', { create: () => (order.push('b'), { name: 'b' }) });
+    const layerA = stubLayer('a', { create: async () => (order.push('a'), { name: 'a' }) });
+    const layerB = stubLayer('b', { create: async () => (order.push('b'), { name: 'b' }) });
     const state = makeState();
 
     await createLayers(state, makeDeps([layerA, layerB], store));

@@ -20,7 +20,7 @@ import { STRUCTURE_IDS } from '../../data/structure/structureIds';
 import { createStructureCatalogSlot } from './catalog/load/structureCatalogSlot';
 import { wireStructureProjection } from './catalog/load/wireStructureProjection';
 
-export function create(deps: LayerCoreDeps<StructureFacts>): StructureRuntime {
+export async function create(deps: LayerCoreDeps<StructureFacts>): Promise<StructureRuntime> {
   const store = createStructureStore();
   const pickCodes = catalogPickCodes(
     STRUCTURE_IDS.map((id) => ({ id })),

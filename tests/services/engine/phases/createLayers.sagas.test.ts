@@ -55,7 +55,7 @@ describe('createLayers — Layer sagas', () => {
     }
     const layer: Layer<string, unknown> = {
       name: 'stub',
-      create: () => ({}),
+      create: async () => ({}),
       destroy: () => {},
       passes: () => [],
       sagas: [watchMarkerSaga],
@@ -78,7 +78,7 @@ describe('createLayers — Layer sagas', () => {
     }
     const layer: Layer<string, unknown> = {
       name: 'stub',
-      create: () => ({}),
+      create: async () => ({}),
       destroy: () => {},
       passes: () => [],
       sagas: [watchMarkerSaga],
