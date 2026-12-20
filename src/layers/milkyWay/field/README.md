@@ -49,7 +49,7 @@ app and the tool share: per frame `setTuning`, `ensureFresh`, `plan`, then
 (`host/utils/deriveFieldFrameLanes.ts`). Until its first `setTuning` it plans
 and encodes nothing. `plan` takes the eye: near the disc the app shows its own
 stars, so `host/utils/youngDiscFade.ts` fades the young tier out there and the
-plan drops its pass. The app draws it behind the `renderer` debug setting
+plan drops its pass. The app draws it by default; the `renderer` debug setting switches to v1
 (the milkyWay Layer's `computes` and `passes`); the tool and the app share
 `host/`.
 

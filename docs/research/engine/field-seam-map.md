@@ -35,7 +35,7 @@
 
 ## 2. APP SIDE — the shipped wiring (v1 cloud and v2 field in one Layer)
 
-Both renderers live in `src/layers/milkyWay/`. `settings.milkyWay.renderer` (`'v1' | 'v2' | 'both'`, default `'v1'`) picks the parts that draw; `selectMilkyWayParts` (`state/milkyWay/selectors.ts`) is its only reader. Knobs are grouped: `settings.milkyWay.cloud` (v1) and `settings.milkyWay.field` (`exposure`, `dust`, per-target `divisors`; defaults from `FIELD_CALIBRATION`, shared with the tool). The DebugPanel section (`tuning/ui/MilkyWayTuningSection.tsx`) holds the switch and both sets of rows.
+Both renderers live in `src/layers/milkyWay/`. `settings.milkyWay.renderer` (`'v1' | 'v2'`, default `'v2'`) picks the parts that draw; `selectMilkyWayParts` (`state/milkyWay/selectors.ts`) is its only reader. Knobs are grouped: `settings.milkyWay.cloud` (v1) and `settings.milkyWay.field` (`exposure`, `dust`, per-target `divisors`; defaults from `FIELD_CALIBRATION`, shared with the tool). The DebugPanel section (`tuning/ui/MilkyWayTuningSection.tsx`) holds the switch and both sets of rows.
 
 - **Host.** `field/host/subsystems/createGalaxyFieldHost.ts` is the narrow `GalaxyFieldHost` (`setTuning`, `ensureFresh`, `plan`, `encode`) that the app and the tool share. `createFieldHostSlot.ts` creates it lazily when the field part first turns on and frees it when it turns off.
 - **Planner.** `frame.ts` `milkyWayPlanner` (scope `'once'`) reconciles the cloud's star count, syncs the host and calls `host.plan()` once per frame. Its `FieldPlannerValue` (`{ host, plan }` or null) is what the compute and the composite both read, so they cannot disagree.

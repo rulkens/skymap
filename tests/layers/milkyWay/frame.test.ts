@@ -63,9 +63,6 @@ describe('milkyWay frame planner', () => {
       host,
       plan: PLAN,
     });
-    expect(planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'both')).value?.host).toBe(
-      host,
-    );
     expect(planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v1')).value).toBeNull();
     expect(host.destroy).toHaveBeenCalledTimes(1);
   });

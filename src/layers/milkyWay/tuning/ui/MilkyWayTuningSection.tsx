@@ -33,7 +33,7 @@ export type MilkyWayTuningSectionProps = {
   onRendererChange: (renderer: MilkyWayRenderer) => void;
 };
 
-const RENDERERS: readonly MilkyWayRenderer[] = ['v1', 'v2', 'both'];
+const RENDERERS: readonly MilkyWayRenderer[] = ['v1', 'v2'];
 
 export function MilkyWayTuningSection({
   milkyWay,
@@ -49,7 +49,7 @@ export function MilkyWayTuningSection({
           label="renderer"
           value={milkyWay.renderer}
           options={RENDERERS}
-          title="Which Milky Way draws: v1 star sprites, v2 analytic field, or both summed."
+          title="Which Milky Way draws: v1 star sprites or v2 analytic field."
           onChange={onRendererChange}
         />
       </DebugSection>
