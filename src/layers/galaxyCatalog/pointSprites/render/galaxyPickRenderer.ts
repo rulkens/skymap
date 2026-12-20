@@ -24,26 +24,15 @@
  * @module
  */
 
-// Vertex source is textually shared with GalaxyPointRenderer but compiled
-// into our own GPUShaderModule — never share modules across pipelines
-// (see the `auto` bind-group-layout trap in galaxyPointRenderer.ts).
-import vsCode from '../../../../services/gpu/shaders/galaxyCatalog/points/vertex.wesl?static';
-import pickFsCode from '../../../../services/gpu/shaders/galaxyCatalog/points/pickFragment.wesl?static';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { PickSourceDraw } from '../@types/PickSourceDraw';
 import type { GalaxyPickRenderer } from '../@types/GalaxyPickRenderer';
 import { createDummyFadeBindGroup } from '../../../../services/gpu/lib/dummyFade';
-import {
-  POINT_STRIDE,
-  GALAXY_POINT_VERTEX_ATTRIBUTES,
-  UNIFORM_BYTES,
-} from './galaxyPointVertexLayout';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
-import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
+import { UNIFORM_BYTES } from './galaxyPointVertexLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { SOURCE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/sourceUniforms';
-import { FOCUS_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/focusUniforms';
+import { galaxyPickPipeline, GALAXY_PICK_LAYOUT } from './galaxyPickPipelines';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 
 // ─── Factory ──────────────────────────────────────────────────────────────────
 
@@ -62,37 +51,11 @@ import { FOCUS_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts
  * `SLAB_REVERSED_Z`): `false` ⇒ smaller-z-wins (`depthCompare: 'less'`),
  * `true` ⇒ reversed-Z greater-wins. Resolved through `resolveDepthCompare`.
  */
-export function createGalaxyPickRenderer(
+export async function createGalaxyPickRenderer(
   device: GPUDevice,
   focusBindGroup: GPUBindGroup,
   reversedZ: boolean,
-): GalaxyPickRenderer {
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'pick.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, pickFsCode, 'pick.pickFragment');
-
-  // Explicit pipeline layout (not 'auto') so @group(1) FadeUniforms
-  // and @group(2) SourceUniforms share identity with the visual
-  // pipeline — bind groups built against the canonical BGLs work for
-  // either pipeline.
-  const pipelineLayout = device.createPipelineLayout({
-    label: 'pick-pipeline-layout',
-    bindGroupLayouts: [
-      device.createBindGroupLayout({
-        label: 'pick-bgl-group0',
-        entries: [
-          {
-            binding: 0,
-            visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-            buffer: { type: 'uniform' },
-          },
-        ],
-      }),
-      bindGroupLayout(device, FADE_UNIFORMS_LAYOUT),
-      bindGroupLayout(device, SOURCE_UNIFORMS_LAYOUT),
-      bindGroupLayout(device, FOCUS_UNIFORMS_LAYOUT),
-    ],
-  });
-
+): Promise<GalaxyPickRenderer> {
   // The shared vertex shader's layout declares @group(1) FadeUniforms
   // even though the pick fragment never reads fade.opacity.  Zeroed
   // dummy buffer keeps the bind group valid.
@@ -107,46 +70,7 @@ export function createGalaxyPickRenderer(
   // sourceBuffer invalidates the cached bind group via GC.
   const sourceBindGroupCache = new WeakMap<GPUBuffer, GPUBindGroup>();
 
-  const pipeline = device.createRenderPipeline({
-    label: 'pick-pipeline',
-    layout: pipelineLayout,
-
-    vertex: {
-      module: vsModule,
-      entryPoint: 'vs',
-      // Layout imported from GalaxyPointRenderer as the single source of
-      // truth — both pipelines bind the same const so drift is
-      // structurally impossible.  Spread because @webgpu/types
-      // declares `attributes` as mutable.
-      buffers: [
-        {
-          arrayStride: POINT_STRIDE,
-          stepMode: 'instance',
-          attributes: [...GALAXY_POINT_VERTEX_ATTRIBUTES],
-        },
-      ],
-    },
-
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fsPick',
-      // r32uint: 32-bit unsigned int per texel.  No blend descriptor;
-      // WebGPU disallows blending on integer formats.  Depth test
-      // resolves overlapping fragments instead.
-      targets: [{ format: 'r32uint' }],
-    },
-
-    primitive: { topology: 'triangle-list' },
-
-    // Front-most point wins per pixel (the visual pass omits depth so
-    // additive halos can overlap; the pick pass needs single-claim).
-    // `depthWriteEnabled` must be true or every fragment passes.
-    depthStencil: {
-      format: 'depth24plus',
-      depthWriteEnabled: true,
-      depthCompare: resolveDepthCompare('nearer', reversedZ),
-    },
-  });
+  const pipeline = await renderPipeline(device, galaxyPickPipeline(reversedZ));
 
   // The pick renderer's own uniform buffer.  `drawPoints` uploads the
   // caller's `uniformBytes` (the complete, already-pick-shaped image built at
@@ -166,7 +90,7 @@ export function createGalaxyPickRenderer(
   // and lets the pipeline layout's group(0) slot hold a stable object.
   const pickUniformBindGroup = device.createBindGroup({
     label: 'pick-uniform-bg',
-    layout: pipeline.getBindGroupLayout(0),
+    layout: bindGroupLayout(device, GALAXY_PICK_LAYOUT),
     entries: [{ binding: 0, resource: { buffer: pickUniformBuffer } }],
   });
 

@@ -11,6 +11,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import { createStarCatalogRenderer } from '../../../../../src/layers/starCatalog/survey/render/starCatalogRenderer';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { STAR_FOCUS_AT_REST } from '../../../../fixtures/starFocusAtRest';
 import type { Octree } from '../../../../../src/@types/octree/Octree';
 import type { StarCatalogCutDrawArgs } from '../../../../../src/layers/starCatalog/octreeCut/@types/StarCatalogCutDrawArgs';
@@ -19,7 +20,6 @@ import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@
 // The cut's own GPU resources are not under test; stub it to always have a list.
 vi.mock('../../../../../src/services/gpu/octree/octreeCutGpu', () => ({
   createOctreeCutGpu: () => ({
-    drawBgl: {},
     upload: vi.fn(),
     drawOf: () => ({ bindGroup: {}, indirect: {}, indirectOffset: 0 }),
     submitCapture: vi.fn(),
@@ -27,20 +27,6 @@ vi.mock('../../../../../src/services/gpu/octree/octreeCutGpu', () => ({
     destroy: vi.fn(),
   }),
 }));
-
-function mockDevice(): GPUDevice {
-  return {
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBuffer: vi.fn((desc: GPUBufferDescriptor) => ({ label: desc.label, destroy: vi.fn() })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createBindGroup: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => ({ label: desc.label })),
-    queue: { writeBuffer: vi.fn() },
-  } as unknown as GPUDevice;
-}
 
 const CATALOG = {
   records: {
@@ -72,9 +58,9 @@ function args(viewSlot: number): StarCatalogCutDrawArgs {
 }
 
 describe('starCatalogRenderer viewSlot isolation', () => {
-  it('writes each slot camera uniform into a different physical buffer', () => {
-    const device = mockDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+  it('writes each slot camera uniform into a different physical buffer', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', CATALOG, 0);
     const pass = {
       setPipeline: vi.fn(),
@@ -85,17 +71,16 @@ describe('starCatalogRenderer viewSlot isolation', () => {
     renderer.drawCut(pass, args(1));
     renderer.drawCut(pass, args(2));
 
-    const writeBuffer = device.queue.writeBuffer as unknown as ReturnType<typeof vi.fn>;
-    const cameraWrites = writeBuffer.mock.calls.filter(([buf]) =>
-      (buf as { label?: string }).label?.startsWith('star-catalog-camera-uniform-'),
+    const cameraWrites = device.calls.writeBuffer.filter((w) =>
+      (w.buffer as { label?: string }).label?.startsWith('star-catalog-camera-uniform-'),
     );
     expect(cameraWrites).toHaveLength(2);
-    expect(cameraWrites[0]![0]).not.toBe(cameraWrites[1]![0]);
+    expect(cameraWrites[0]!.buffer).not.toBe(cameraWrites[1]!.buffer);
   });
 
-  it('the leaf and aggregate streams of one view slot write different camera buffers', () => {
-    const device = mockDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+  it('the leaf and aggregate streams of one view slot write different camera buffers', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', CATALOG, 0);
     const pass = {
       setPipeline: vi.fn(),
@@ -106,17 +91,16 @@ describe('starCatalogRenderer viewSlot isolation', () => {
     renderer.drawCut(pass, { ...args(0), stream: 'aggregate', viewportPx: [640, 360] });
     renderer.drawCut(pass, args(0));
 
-    const writeBuffer = device.queue.writeBuffer as unknown as ReturnType<typeof vi.fn>;
-    const cameraWrites = writeBuffer.mock.calls.filter(([buf]) =>
-      (buf as { label?: string }).label?.startsWith('star-catalog-camera-uniform-'),
+    const cameraWrites = device.calls.writeBuffer.filter((w) =>
+      (w.buffer as { label?: string }).label?.startsWith('star-catalog-camera-uniform-'),
     );
     expect(cameraWrites).toHaveLength(2);
-    expect(cameraWrites[0]![0]).not.toBe(cameraWrites[1]![0]);
+    expect(cameraWrites[0]!.buffer).not.toBe(cameraWrites[1]!.buffer);
   });
 
   // Aggregates draw linear for `star-upsample` to knee; a capture face has no upsample.
-  it('picks the kneed pipeline for leaves and capture aggregates, linear for real-view aggregates', () => {
-    const renderer = createStarCatalogRenderer(mockDevice(), 'rgba16float');
+  it('picks the kneed pipeline for leaves and capture aggregates, linear for real-view aggregates', async () => {
+    const renderer = await createStarCatalogRenderer(fakeGpuDevice(), 'rgba16float');
     renderer.upload('gaiaStars', CATALOG, 0);
     const setPipeline = vi.fn();
     const pass = {

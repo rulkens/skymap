@@ -23,11 +23,14 @@ import type { OctreePoolLayout } from '../../../../@types/octree/OctreePoolLayou
 import { recordOrdinal } from '../../../../utils/octree/recordOrdinal';
 import { poolRecordIndex } from '../../../../utils/octree/poolRecordIndex';
 import { GPU_RECORD_WORDS, packStarGpuRecords } from '../utils/packStarGpuRecords';
-import vsCode from '../../../../services/gpu/shaders/starCatalog/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/starCatalog/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  STAR_CAMERA_LAYOUT,
+  STAR_RECORDS_LAYOUT,
+  starCatalogPipeline,
+} from './starCatalogPipelines';
 import { writeCameraPrefix } from '../../../../services/gpu/lib/cameraUniforms';
-import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { createViewSlotUniformRing } from '../../../../utils/gpu/createViewSlotUniformRing';
 import {
   STAR_UNIFORM_BYTES,
@@ -58,10 +61,10 @@ type LoadedStarSource = {
   recordsBindGroup: GPUBindGroup;
 };
 
-export function createStarCatalogRenderer(
+export async function createStarCatalogRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): StarCatalogRenderer {
+): Promise<StarCatalogRenderer> {
   // ONE fact for the whole frame, so plain closure state, not a map keyed per ctx.
   let frameCut: StarCutInputs | null = null;
   let frameRecut = true;
@@ -69,18 +72,6 @@ export function createStarCatalogRenderer(
 
   const cameraScratch = new Float32Array(STAR_UNIFORM_BYTES / 4);
 
-  // Explicit layouts, not 'auto' — layouts don't cross pipelines.
-  const cameraBgl = device.createBindGroupLayout({
-    label: 'star-catalog-camera-bgl',
-    // FRAGMENT for the pick fragment's `pickCode` read (starCatalog/pickFragment.wesl).
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-    ],
-  });
   // One camera buffer per view slot: a capture sweep's faces and the real view
   // each carry a different vp, all before one `submit()`, and a shared buffer
   // would hand every draw the LAST write (docs/RENDERER.md landmine #1).
@@ -91,43 +82,18 @@ export function createStarCatalogRenderer(
       device,
       label: `star-catalog-camera-uniform-${stream}`,
       byteSize: STAR_UNIFORM_BYTES,
-      layout: cameraBgl,
+      layout: bindGroupLayout(device, STAR_CAMERA_LAYOUT),
     });
   const cameraRings = { leaf: makeCameraRing('leaf'), aggregate: makeCameraRing('aggregate') };
-  const recordsBgl = device.createBindGroupLayout({
-    label: 'star-catalog-records-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-    ],
-  });
-
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'starCatalog.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'starCatalog.fragment');
-  const pipelineLayout = device.createPipelineLayout({
-    label: 'star-catalog-pipeline-layout',
-    bindGroupLayouts: [cameraBgl, cut.drawBgl, recordsBgl],
-  });
-  function makePipeline(label: string, entryPoint: 'fs' | 'fsLinear'): GPURenderPipeline {
-    return device.createRenderPipeline({
-      label,
-      layout: pipelineLayout,
-      vertex: { module: vsModule, entryPoint: 'vs' }, // records vertex-pulled, no vertex buffers
-      fragment: {
-        module: fsModule,
-        entryPoint,
-        // One/one additive on premultiplied output — overlapping stars brighten.
-        targets: [{ format: targetFormat, blend: ADDITIVE_BLEND }],
-      },
-      // Three vertices per instanced circumscribing-triangle billboard.
-      primitive: { topology: 'triangle-list' },
-      // NO depthStencil: neither the hdr nor the star-aggregates target has depth.
-    });
-  }
   // Keyed by COMPRESSION, not by stream (see the pick in `drawCut`).
-  const pipelines = {
-    kneed: makePipeline('star-catalog-kneed-pipeline', 'fs'),
-    linear: makePipeline('star-catalog-linear-pipeline', 'fsLinear'),
-  };
+  const [kneed, linear] = await Promise.all([
+    renderPipeline(device, starCatalogPipeline('star-catalog-kneed-pipeline', 'fs', targetFormat)),
+    renderPipeline(
+      device,
+      starCatalogPipeline('star-catalog-linear-pipeline', 'fsLinear', targetFormat),
+    ),
+  ]);
+  const pipelines = { kneed, linear };
 
   const sources = new Map<StarCatalogId, LoadedStarSource>();
 
@@ -151,7 +117,7 @@ export function createStarCatalogRenderer(
     device.queue.writeBuffer(recordsBuffer, 0, packed);
     const recordsBindGroup = device.createBindGroup({
       label: `star-catalog-records-bg-${source}`,
-      layout: recordsBgl,
+      layout: bindGroupLayout(device, STAR_RECORDS_LAYOUT),
       entries: [{ binding: 0, resource: { buffer: recordsBuffer } }],
     });
     sources.set(source, {
@@ -292,9 +258,6 @@ export function createStarCatalogRenderer(
 
   function pickResources(): StarCatalogPickResources {
     return {
-      cameraBgl,
-      drawBgl: cut.drawBgl,
-      recordsBgl,
       recordsBindGroup: (source) => sources.get(source)?.recordsBindGroup ?? null,
       leafDraw: (source) => cut.drawOf(source, 'leaf', false),
     };

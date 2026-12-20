@@ -64,27 +64,14 @@ import type { InstancedQuadConfig } from '../@types/InstancedQuadConfig';
 import type { InstancedQuadRenderer } from '../@types/InstancedQuadRenderer';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
-import { createShaderModuleWithDevLog } from '../../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { writeCameraPrefix } from '../../../../../services/gpu/lib/cameraUniforms';
-import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { FOCUS_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/focusUniforms';
-
-/**
- * Per-instance vertex layout shared by all three consumers: four
- * 'float32x4' attributes at locations 0/1/2/3, totalling 64 bytes.
- * Exported so consumers can size their packed 'Float32Array' against
- * the same constant rather than rederiving it.
- *
- * Slot 3 ('vec4<f32>' at offset 48) carries the textured-disk consumer's
- * (hiResLayerIdx, hiResCrossfadeAlpha, _, _) tuple. Quad + procedural
- * consumers zero-fill it. A 'float32x2' attribute would have forced
- * those consumers into an awkward two-float-of-vec4 shape anyway;
- * keeping every consumer on a uniform 'vec4<f32>' stride is cleaner.
- * Slots 14, 15 are a free shelf for the next per-instance attribute.
- */
-export const FLOATS_PER_INSTANCE = 16;
-export const BYTES_PER_INSTANCE = FLOATS_PER_INSTANCE * 4;
+import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  BYTES_PER_INSTANCE,
+  instancedQuadPipeline,
+  quadUniformsLayout,
+} from './instancedQuadPipelines';
 
 /**
  * Uniform buffer size matching the 'CameraUniforms'-extended struct
@@ -104,111 +91,27 @@ export const BYTES_PER_INSTANCE = FLOATS_PER_INSTANCE * 4;
  */
 export const UNIFORM_BYTES = 96;
 
-export function createInstancedQuadRenderer(
+export async function createInstancedQuadRenderer(
   // Only the device is needed from the GPU context — the colour-target format
   // arrives through `config.targetFormat`, never off a `GpuContext.format`
   // (which is always the swap-chain format). Taking a bare device keeps that
   // separation legible and lets the disk wrappers forward their own target.
   device: GPUDevice,
   config: InstancedQuadConfig,
-): InstancedQuadRenderer {
+): Promise<InstancedQuadRenderer> {
   const {
     label,
-    vertexSource,
-    fragmentSource,
     atlas,
     capacity,
-    blend,
-    targetFormat,
     uniformVisibility = GPUShaderStage.VERTEX,
     viewSlotCount = 1,
   } = config;
 
-  // ── Bind group layout ──────────────────────────────────────────────
-  //
-  // Built explicitly (not via 'pipeline.getBindGroupLayout(0)') because
-  // auto-derived layouts are pipeline-specific identities and can't be
-  // shared across pipelines — see the WebGPU layout-auto trap memory note.
-  // When 'atlas.hiResArray' is set, the layout appends a 'texture_2d_array'
-  // + linear sampler at bindings 3 + 4 so the texturedDisk consumer can
-  // sample full-resolution famous-galaxy tiles. Bindings must line up
-  // with the WGSL @group/@binding decorations in the shader.
-  const atlasEntries: GPUBindGroupLayoutEntry[] = atlas
-    ? [
-        { binding: 0, visibility: uniformVisibility, buffer: { type: 'uniform' } },
-        { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-        { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-      ]
-    : [{ binding: 0, visibility: uniformVisibility, buffer: { type: 'uniform' } }];
-  if (atlas?.hiResArray) {
-    atlasEntries.push(
-      {
-        binding: 3,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'float', viewDimension: '2d-array' },
-      },
-      { binding: 4, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-    );
-  }
-  const uniformsLayout = device.createBindGroupLayout({
-    label: `${label}-bgl`,
-    entries: atlasEntries,
-  });
-
-  const vsModule = createShaderModuleWithDevLog(device, vertexSource, `${label}.vertex`);
-  const fsModule = createShaderModuleWithDevLog(device, fragmentSource, `${label}.fragment`);
-
-  // Additive: emissive pass — overlapping impostors accumulate naturally
-  // in the HDR buffer. Alpha: standard premultiplied OVER, reserved for
-  // opaque-material consumers (none today).
-  const blendDescriptor: GPUBlendState =
-    blend === 'additive'
-      ? ADDITIVE_BLEND
-      : // Straight-alpha OVER — the 'src-alpha' colour factor (NOT premultiplied
-        // 'one') is load-bearing for the forward-compat opaque-material variant,
-        // so this branch stays inline rather than folding into a shared OVER.
-        {
-          color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
-          alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
-        };
-
-  const pipeline = device.createRenderPipeline({
-    label: `${label}-pipeline`,
-    layout: device.createPipelineLayout({
-      label: `${label}-pipeline-layout`,
-      // @group(0) per-renderer uniforms (+ optional atlas/hi-res bindings);
-      // @group(1) the shared focus uniform. Unlike the points
-      // pipeline (which carries fade@1 + source@2 and so parks focus at
-      // @group(3)), the impostor pipelines have no intervening groups, so
-      // focus sits at the first free slot.
-      bindGroupLayouts: [uniformsLayout, bindGroupLayout(device, FOCUS_UNIFORMS_LAYOUT)],
-    }),
-    vertex: {
-      module: vsModule,
-      entryPoint: 'vs',
-      buffers: [
-        {
-          arrayStride: BYTES_PER_INSTANCE,
-          stepMode: 'instance',
-          attributes: [
-            { shaderLocation: 0, offset: 0, format: 'float32x4' },
-            { shaderLocation: 1, offset: 16, format: 'float32x4' },
-            { shaderLocation: 2, offset: 32, format: 'float32x4' },
-            // Slot 3 carries the textured-disk hi-res LOD tuple
-            // (hiResLayerIdx, hiResCrossfadeAlpha, 0, 0). Quad +
-            // procedural consumers zero-fill it.
-            { shaderLocation: 3, offset: 48, format: 'float32x4' },
-          ],
-        },
-      ],
-    },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [{ format: targetFormat, blend: blendDescriptor }],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
+  const pipeline = await renderPipeline(
+    device,
+    instancedQuadPipeline({ ...config, uniformVisibility }),
+  );
+  const uniformsLayout = bindGroupLayout(device, quadUniformsLayout(atlas, uniformVisibility));
 
   // One `@group(0)` buffer per view slot (default 1 — see `viewSlotCount`'s
   // doc on `InstancedQuadConfig`). Slot 0 keeps the original `${label}-uniforms`

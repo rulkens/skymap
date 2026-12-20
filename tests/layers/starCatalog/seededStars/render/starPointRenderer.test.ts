@@ -1,9 +1,8 @@
 /**
  * starPointRenderer construction + structural tests.
  *
- * Vitest runs in Node without a WebGPU surface, so every `create*` call the
- * renderer issues at construction returns a plausibly-shaped stand-in
- * (mirrors `earthRenderer.test.ts`). These tests pin the `Renderer`
+ * Vitest runs in Node without a WebGPU surface, so the renderer is built on
+ * `fakeGpuDevice()`. These tests pin the `Renderer`
  * contract, the `setStars` / `draw` method surface, the late-binding
  * behaviour (draw is a no-op until stars land, and again after an empty
  * upload), and the additive-depthless pipeline profile — the load-bearing
@@ -12,35 +11,17 @@
  * depth attachment.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { createStarPointRenderer } from '../../../../../src/layers/starCatalog/seededStars/render/starPointRenderer';
 import type { PositionedStar } from '../../../../../src/layers/starCatalog/seededStars/@types/PositionedStar';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 
-function mockDevice(renderPipelines?: GPURenderPipelineDescriptor[]): GPUDevice {
-  return {
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBuffer: vi.fn((desc: GPUBufferDescriptor) => ({ label: desc.label, destroy: vi.fn() })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createBindGroup: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-      renderPipelines?.push(desc);
-      return {};
-    }),
-    queue: { writeBuffer: vi.fn() },
-  } as unknown as GPUDevice;
-}
-
-function mockPass(): GPURenderPassEncoder {
-  return {
-    setPipeline: vi.fn(),
-    setBindGroup: vi.fn(),
-    setVertexBuffer: vi.fn(),
-    draw: vi.fn(),
-  } as unknown as GPURenderPassEncoder;
+/** A fresh pass plus the commands recorded on it. */
+function newPass(device: ReturnType<typeof fakeGpuDevice>) {
+  const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
+  const { commands } = device.calls.passes.at(-1)!;
+  return { pass, draws: () => commands.filter((c) => c.method === 'draw') };
 }
 
 const SUN: PositionedStar = {
@@ -70,56 +51,54 @@ const SIRIUS: PositionedStar = {
 describe('createStarPointRenderer', () => {
   const DRAW_OPTS = { sizePx: 2.5, brightness: 1, pxPerRad: 935, viewSlot: 0 };
 
-  it('draw is a no-op before setStars, draws 6×N after, and clears on empty upload', () => {
-    const renderer = createStarPointRenderer(mockDevice(), 'rgba16float');
+  it('draw is a no-op before setStars, draws 6×N after, and clears on empty upload', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createStarPointRenderer(device, 'rgba16float');
 
     // Late binding: nothing uploaded yet — no draw call recorded.
-    const before = mockPass();
+    const before = newPass(device);
     expect(() =>
-      renderer.draw(before, new Float32Array(16), [1920, 1080], DRAW_OPTS),
+      renderer.draw(before.pass, new Float32Array(16), [1920, 1080], DRAW_OPTS),
     ).not.toThrow();
-    expect(before.draw).not.toHaveBeenCalled();
+    expect(before.draws()).toHaveLength(0);
 
     // Two stars uploaded — one instanced draw of 6 vertices × 2 instances.
     renderer.setStars([SUN, SIRIUS], 0);
-    const after = mockPass();
-    renderer.draw(after, new Float32Array(16), [1920, 1080], DRAW_OPTS);
-    expect(after.draw).toHaveBeenCalledTimes(1);
-    expect(after.draw).toHaveBeenCalledWith(6, 2);
+    const after = newPass(device);
+    renderer.draw(after.pass, new Float32Array(16), [1920, 1080], DRAW_OPTS);
+    expect(after.draws().map((c) => c.args)).toEqual([[6, 2]]);
 
     // Empty upload clears the renderer back to the no-op state.
     renderer.setStars([], 0);
-    const cleared = mockPass();
-    renderer.draw(cleared, new Float32Array(16), [1920, 1080], DRAW_OPTS);
-    expect(cleared.draw).not.toHaveBeenCalled();
+    const cleared = newPass(device);
+    renderer.draw(cleared.pass, new Float32Array(16), [1920, 1080], DRAW_OPTS);
+    expect(cleared.draws()).toHaveLength(0);
   });
 
-  it('writes sizePx / brightness / pxPerRad into the uniform tail at floats 20..22, buffer sized 96', () => {
-    const device = mockDevice();
-    const renderer = createStarPointRenderer(device, 'rgba16float');
-    const createBuffer = device.createBuffer as unknown as ReturnType<typeof vi.fn>;
-    const writeBuffer = device.queue.writeBuffer as unknown as ReturnType<typeof vi.fn>;
+  it('writes sizePx / brightness / pxPerRad into the uniform tail at floats 20..22, buffer sized 96', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createStarPointRenderer(device, 'rgba16float');
 
     // The StarPointUniforms buffer is the CameraUniforms prefix (80 B) plus the
     // sizePx / brightness tail rounded to 96 B — must match starPoints/io.wesl.
     // One physical buffer per view slot (Task 13b); slot 0's is checked here.
-    const uniformCreate = createBuffer.mock.calls.find(
-      ([desc]) => (desc as GPUBufferDescriptor).label === 'star-points-uniform-slot0',
+    const uniformCreate = device.calls.createBuffer.find(
+      (desc) => desc.label === 'star-points-uniform-slot0',
     );
-    expect((uniformCreate![0] as GPUBufferDescriptor).size).toBe(96);
+    expect(uniformCreate!.size).toBe(96);
 
     renderer.setStars([SUN, SIRIUS], 0);
-    renderer.draw(mockPass(), new Float32Array(16), [1920, 1080], {
+    renderer.draw(newPass(device).pass, new Float32Array(16), [1920, 1080], {
       sizePx: 3.5,
       brightness: 42,
       pxPerRad: 777,
       viewSlot: 0,
     });
 
-    const uniformWrite = writeBuffer.mock.calls.find(
-      ([buffer]) => (buffer as { label?: string }).label === 'star-points-uniform-slot0',
+    const uniformWrite = device.calls.writeBuffer.find(
+      (w) => (w.buffer as { label?: string }).label === 'star-points-uniform-slot0',
     );
-    const scratch = uniformWrite![2] as Float32Array;
+    const scratch = uniformWrite!.data as Float32Array;
     // sizePx at float 20 (byte 80), brightness at float 21 (byte 84); the pad
     // floats 22..23 stay zero.
     expect(scratch[20]).toBe(3.5);
@@ -128,20 +107,16 @@ describe('createStarPointRenderer', () => {
     expect(scratch[23]).toBe(0);
   });
 
-  it('reuses the instance buffer across same-length setStars — one createBuffer, one writeBuffer per upload', () => {
-    const device = mockDevice();
-    const renderer = createStarPointRenderer(device, 'rgba16float');
-
-    const createBuffer = device.createBuffer as unknown as ReturnType<typeof vi.fn>;
-    const writeBuffer = device.queue.writeBuffer as unknown as ReturnType<typeof vi.fn>;
+  it('reuses the instance buffer across same-length setStars — one createBuffer, one writeBuffer per upload', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createStarPointRenderer(device, 'rgba16float');
 
     const instanceCreates = () =>
-      createBuffer.mock.calls.filter(
-        ([desc]) => (desc as GPUBufferDescriptor).label === 'star-points-instance-buffer-slot0',
-      ).length;
+      device.calls.createBuffer.filter((d) => d.label === 'star-points-instance-buffer-slot0')
+        .length;
     const instanceUploads = () =>
-      writeBuffer.mock.calls.filter(
-        ([buffer]) => (buffer as { label?: string }).label === 'star-points-instance-buffer-slot0',
+      device.calls.writeBuffer.filter(
+        (w) => (w.buffer as { label?: string }).label === 'star-points-instance-buffer-slot0',
       ).length;
 
     // Per-frame `starPointsPass.draw` re-hands camera-relative anchors each
@@ -154,52 +129,44 @@ describe('createStarPointRenderer', () => {
     expect(instanceUploads()).toBe(2);
   });
 
-  it('viewSlot — two draw() calls with different viewSlot land their camera uniform in different buffers', () => {
-    const device = mockDevice();
-    const renderer = createStarPointRenderer(device, 'rgba16float');
-    const writeBuffer = device.queue.writeBuffer as unknown as ReturnType<typeof vi.fn>;
+  it('viewSlot — two draw() calls with different viewSlot land their camera uniform in different buffers', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createStarPointRenderer(device, 'rgba16float');
 
     // Two "faces" of a capture sweep, each with its own star set and camera,
     // both drawn before the frame's single submit — the writeBuffer/submit
     // race `viewSlot` exists to close (docs/RENDERER.md landmine #1).
     renderer.setStars([SUN], 1);
     renderer.setStars([SIRIUS], 2);
-    renderer.draw(mockPass(), new Float32Array(16), [256, 256], {
+    renderer.draw(newPass(device).pass, new Float32Array(16), [256, 256], {
       sizePx: 2.5,
       brightness: 1,
       pxPerRad: 222,
       viewSlot: 1,
     });
-    renderer.draw(mockPass(), new Float32Array(16), [256, 256], {
+    renderer.draw(newPass(device).pass, new Float32Array(16), [256, 256], {
       sizePx: 2.5,
       brightness: 1,
       pxPerRad: 222,
       viewSlot: 2,
     });
 
-    const uniformSlot1 = writeBuffer.mock.calls.find(
-      ([buffer]) => (buffer as { label?: string }).label === 'star-points-uniform-slot1',
-    );
-    const uniformSlot2 = writeBuffer.mock.calls.find(
-      ([buffer]) => (buffer as { label?: string }).label === 'star-points-uniform-slot2',
-    );
+    const uniformWriteTo = (label: string) =>
+      device.calls.writeBuffer.find((w) => (w.buffer as { label?: string }).label === label);
+    const uniformSlot1 = uniformWriteTo('star-points-uniform-slot1');
+    const uniformSlot2 = uniformWriteTo('star-points-uniform-slot2');
     // Distinct GPU buffer objects — slot 2's write never touched slot 1's.
-    expect(uniformSlot1![0]).not.toBe(uniformSlot2![0]);
+    expect(uniformSlot1!.buffer).not.toBe(uniformSlot2!.buffer);
 
-    const instanceSlot1 = device.createBuffer as unknown as ReturnType<typeof vi.fn>;
-    const slot1Label = instanceSlot1.mock.calls.find(
-      ([desc]) => (desc as GPUBufferDescriptor).label === 'star-points-instance-buffer-slot1',
-    );
-    const slot2Label = instanceSlot1.mock.calls.find(
-      ([desc]) => (desc as GPUBufferDescriptor).label === 'star-points-instance-buffer-slot2',
-    );
-    expect(slot1Label).toBeDefined();
-    expect(slot2Label).toBeDefined();
+    const instanceLabels = device.calls.createBuffer.map((d) => d.label);
+    expect(instanceLabels).toContain('star-points-instance-buffer-slot1');
+    expect(instanceLabels).toContain('star-points-instance-buffer-slot2');
   });
 
-  it('bakes the additive depthless profile — targetFormat + one/one blend, no depthStencil', () => {
-    const renderPipelines: GPURenderPipelineDescriptor[] = [];
-    createStarPointRenderer(mockDevice(renderPipelines), 'rgba16float');
+  it('bakes the additive depthless profile — targetFormat + one/one blend, no depthStencil', async () => {
+    const device = fakeGpuDevice();
+    await createStarPointRenderer(device, 'rgba16float');
+    const renderPipelines = device.calls.createRenderPipelineAsync;
     expect(renderPipelines).toHaveLength(1);
     const desc = renderPipelines[0]!;
     const target = Array.from(desc.fragment!.targets!)[0]!;
@@ -213,10 +180,10 @@ describe('createStarPointRenderer', () => {
     expect(desc.depthStencil).toBeUndefined();
   });
 
-  it('instance layout stays byte-exact with starPoints/vertex.wesl — stride 28, offsets 0/12/24', () => {
-    const renderPipelines: GPURenderPipelineDescriptor[] = [];
-    createStarPointRenderer(mockDevice(renderPipelines), 'rgba16float');
-    const buffers = Array.from(renderPipelines[0]!.vertex.buffers!);
+  it('instance layout stays byte-exact with starPoints/vertex.wesl — stride 28, offsets 0/12/24', async () => {
+    const device = fakeGpuDevice();
+    await createStarPointRenderer(device, 'rgba16float');
+    const buffers = Array.from(device.calls.createRenderPipelineAsync[0]!.vertex.buffers!);
     expect(buffers).toHaveLength(1);
     const layout = buffers[0]!;
     expect(layout!.arrayStride).toBe(28);

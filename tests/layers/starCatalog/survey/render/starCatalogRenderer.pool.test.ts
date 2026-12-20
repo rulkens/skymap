@@ -4,7 +4,7 @@
  * chunk's writes reach the queue (a root must never refine over rows that are
  * not its chunk's).
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, type Mock } from 'vitest';
 
 import { createStarCatalogRenderer } from '../../../../../src/layers/starCatalog/survey/render/starCatalogRenderer';
 import {
@@ -17,6 +17,7 @@ import {
   WORD_BYTES,
 } from '../../../../../src/services/gpu/octree/octreeCutLayout';
 import { NO_CHUNK_REF } from '../../../../../src/data/octree/octreeFormat';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { STAR_FOCUS_AT_REST } from '../../../../fixtures/starFocusAtRest';
 import type { Octree } from '../../../../../src/@types/octree/Octree';
 import type { OctreeChunk } from '../../../../../src/@types/octree/OctreeChunk';
@@ -27,56 +28,37 @@ import { STAR_COLUMN_SCHEMA } from '../../../../../src/data/octree/starOctreeFam
 type Write = { label: string; offset: number; bytes: number; data: ArrayBufferView | ArrayBuffer };
 
 function recordingDevice() {
-  const buffers: { label: string; size: number; destroy: ReturnType<typeof vi.fn> }[] = [];
+  const buffers: (GPUBuffer & { destroy: Mock })[] = [];
   const writes: Write[] = [];
-  const pass = {
-    setBindGroup: vi.fn(),
-    setPipeline: vi.fn(),
-    dispatchWorkgroups: vi.fn(),
-    end: vi.fn(),
+  const device = fakeGpuDevice();
+  const createBuffer = device.createBuffer.bind(device);
+  device.createBuffer = (desc) => {
+    const buffer = createBuffer(desc) as GPUBuffer & { destroy: Mock };
+    buffer.destroy = vi.fn();
+    buffers.push(buffer);
+    return buffer;
   };
-  const device = {
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBuffer: vi.fn((d: GPUBufferDescriptor) => {
-      const buffer = { label: d.label ?? '', size: d.size, usage: d.usage, destroy: vi.fn() };
-      buffers.push(buffer);
-      return buffer;
-    }),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createBindGroup: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn(() => ({})),
-    createComputePipeline: vi.fn(() => ({})),
-    createCommandEncoder: vi.fn(() => ({ beginComputePass: () => pass, finish: () => ({}) })),
-    queue: {
-      submit: vi.fn(),
-      writeBuffer: vi.fn(
-        (
-          buf: { label: string; usage: number },
-          offset: number,
-          data: ArrayBufferView | ArrayBuffer,
-          from = 0,
-          count?: number,
-        ) => {
-          // WebGPU rejects a write into a buffer created without COPY_DST.
-          if ((buf.usage & GPUBufferUsage.COPY_DST) === 0) {
-            throw new Error(`writeBuffer into ${buf.label}, which lacks COPY_DST`);
-          }
-          // writeBuffer copies at the call, so the record does too; a typed array's
-          // `from`/`count` are in elements.
-          const copy = ArrayBuffer.isView(data)
-            ? (data as Uint32Array).slice(from, count === undefined ? undefined : from + count)
-            : data.slice(0);
-          writes.push({ label: buf.label, offset, bytes: copy.byteLength, data: copy });
-        },
-      ),
-    },
+  device.queue.writeBuffer = (
+    buf: GPUBuffer,
+    offset: number,
+    data: GPUAllowSharedBufferSource,
+    from = 0,
+    count?: number,
+  ) => {
+    // WebGPU rejects a write into a buffer created without COPY_DST.
+    if ((buf.usage & GPUBufferUsage.COPY_DST) === 0) {
+      throw new Error(`writeBuffer into ${buf.label}, which lacks COPY_DST`);
+    }
+    // writeBuffer copies at the call, so the record does too; a typed array's
+    // `from`/`count` are in elements.
+    const copy = ArrayBuffer.isView(data)
+      ? (data as Uint32Array).slice(from, count === undefined ? undefined : from + count)
+      : (data as ArrayBuffer).slice(0);
+    writes.push({ label: buf.label, offset, bytes: copy.byteLength, data: copy });
   };
-  const encoder = { beginComputePass: () => pass } as unknown as GPUCommandEncoder;
+  const encoder = device.createCommandEncoder();
   const sizeOf = (label: string) => buffers.find((b) => b.label === label)!.size;
-  return { device: device as unknown as GPUDevice, writes, encoder, sizeOf, buffers };
+  return { device, writes, encoder, sizeOf, buffers };
 }
 
 function columns(count: number): StarColumns {
@@ -182,17 +164,17 @@ const rootWords = (row: number) => [
 const word = (w: Write) => (w.data as Uint32Array)[0]!;
 
 describe('starCatalogRenderer chunk pool', () => {
-  it('upload sizes the pool from the index and the slot count', () => {
+  it('upload sizes the pool from the index and the slot count', async () => {
     const { device, sizeOf } = recordingDevice();
-    createStarCatalogRenderer(device, 'rgba16float').upload('gaiaStars', octreeOf(), 2);
+    (await createStarCatalogRenderer(device, 'rgba16float')).upload('gaiaStars', octreeOf(), 2);
     expect(sizeOf(NODES)).toBe((10 + 14) * 24);
     expect(sizeOf(OPACITY)).toBe(24 * 2 * 4);
     expect(sizeOf(RECORDS)).toBe((100 + 100) * 8);
   });
 
-  it("release frees the catalog's records and cut buffers; a reload uploads afresh", () => {
+  it("release frees the catalog's records and cut buffers; a reload uploads afresh", async () => {
     const { device, buffers } = recordingDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', octreeOf(), 2);
     const first = buffers.filter((b) => b.label.endsWith(`-${'gaiaStars'}`));
     expect(first.map((b) => b.label)).toEqual(expect.arrayContaining([NODES, RECORDS, OPACITY]));
@@ -204,18 +186,18 @@ describe('starCatalogRenderer chunk pool', () => {
     for (const b of first) expect(b.destroy, b.label).toHaveBeenCalledOnce();
   });
 
-  it('upload throws naming the slot count that fits when the record cap is exceeded', () => {
+  it('upload throws naming the slot count that fits when the record cap is exceeded', async () => {
     const { device } = recordingDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     expect(() => renderer.upload('gaiaStars', octreeOf({ chunkCapacity: 2 ** 25 }), 3)).toThrow(
       /1 slot/,
     );
     expect([...renderer.loadedCatalogs()]).toEqual([]);
   });
 
-  it('an index with no chunks gets no pool rows and still draws', () => {
+  it('an index with no chunks gets no pool rows and still draws', async () => {
     const { device, sizeOf, encoder } = recordingDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', octreeOf({ chunks: 0 }), 256);
     expect(sizeOf(NODES)).toBe(10 * 24);
     expect(sizeOf(RECORDS)).toBe(100 * 8);
@@ -225,9 +207,9 @@ describe('starCatalogRenderer chunk pool', () => {
     expect([...renderer.loadedCatalogs()].map((c) => c.source)).toEqual(['gaiaStars']);
   });
 
-  it("uploadChunk writes the rows and records before the root's resident bit; evictChunk clears the bit first", () => {
+  it("uploadChunk writes the rows and records before the root's resident bit; evictChunk clears the bit first", async () => {
     const { device, writes } = recordingDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', octreeOf(), 2);
     const nodeBase = 10 + 1 * 7;
     const recordBase = 100 + 1 * 50;
@@ -256,9 +238,9 @@ describe('starCatalogRenderer chunk pool', () => {
     expect(word(writes[1]!)).toBe(0);
   });
 
-  it('a chunk with several roots marks every root resident last and clears every root first', () => {
+  it('a chunk with several roots marks every root resident last and clears every root first', async () => {
     const { device, writes } = recordingDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     const base = octreeOf({ chunks: 2 });
     // Chunk 1 holds the roots at index rows 1 and 2 (level 1, Morton 1 and 2).
     const octree: Octree<StarColumns> = {
@@ -318,9 +300,9 @@ describe('starCatalogRenderer chunk pool', () => {
     ]);
   });
 
-  it('a slot evicted and refilled between the pick draw and its readback resolves to the star that was drawn', () => {
+  it('a slot evicted and refilled between the pick draw and its readback resolves to the star that was drawn', async () => {
     const { device } = recordingDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', octreeOf(), 2);
     renderer.uploadChunk('gaiaStars', 1, CHUNK, null);
     renderer.snapshotPickSlots();
@@ -343,32 +325,25 @@ describe('starCatalogRenderer chunk pool', () => {
     expect(renderer.poolRecordIndex('gaiaStars', 108)).toBe(152);
   });
 
-  it("a landed chunk's opacity rows are zeroed in both the live and the capture state", () => {
+  it("a landed chunk's opacity rows are zeroed in both the live and the capture state", async () => {
     const { device, writes } = recordingDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', octreeOf(), 2);
     renderer.setFrameCut(frame(0), true);
-    renderer.drawCut(
-      {
-        setPipeline: vi.fn(),
-        setBindGroup: vi.fn(),
-        drawIndirect: vi.fn(),
-      } as unknown as GPURenderPassEncoder,
-      {
-        source: 'gaiaStars',
-        focus: STAR_FOCUS_AT_REST,
-        stream: 'leaf',
-        capture: true,
-        vp: new Float32Array(16),
-        viewportPx: [64, 64],
-        pxPerRad: 100,
-        sizePx: 2.5,
-        brightness: 1,
-        glowOverlap: 1,
-        aggregateIntensityCap: 0.06,
-        viewSlot: 1,
-      },
-    );
+    renderer.drawCut(device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor), {
+      source: 'gaiaStars',
+      focus: STAR_FOCUS_AT_REST,
+      stream: 'leaf',
+      capture: true,
+      vp: new Float32Array(16),
+      viewportPx: [64, 64],
+      pxPerRad: 100,
+      sizePx: 2.5,
+      brightness: 1,
+      glowOverlap: 1,
+      aggregateIntensityCap: 0.06,
+      viewSlot: 1,
+    });
 
     writes.length = 0;
     renderer.uploadChunk('gaiaStars', 1, CHUNK, null);
@@ -380,9 +355,9 @@ describe('starCatalogRenderer chunk pool', () => {
     ]);
     for (const w of zeroed) expect([...(w.data as Float32Array)].every((v) => v === 0)).toBe(true);
   });
-  it("a nested chunk's roots are written in its parent's slot rows", () => {
+  it("a nested chunk's roots are written in its parent's slot rows", async () => {
     const { device, writes } = recordingDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     // Index: level-2 row 0 roots chunk 0; the level-3 root. Chunk 0's level-1 row roots chunk 1.
     const row = (level: number, childMask: number, ownCount: number, chunkRef: number) => ({
       count: 1,

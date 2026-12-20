@@ -9,6 +9,8 @@ import { describe, expect, it } from 'vitest';
 import {
   SATELLITE_INSTANCE_ATTRIBUTES,
   SATELLITE_INSTANCE_STRIDE,
+} from '../../../../src/layers/satellites/points/render/satellitePointPipelines';
+import {
   SATELLITE_UNIFORM_BYTES,
   SATELLITE_UNIFORM_OFFSETS,
 } from '../../../../src/layers/satellites/points/render/satellitePointRenderer';

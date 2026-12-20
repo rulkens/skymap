@@ -8,16 +8,16 @@
 import type { StellarStreamsRibbonPickRenderer } from '../@types/StellarStreamsRibbonPickRenderer';
 import type { StellarStreamRibbons } from '../@types/StellarStreamRibbons';
 
-import vsCode from '../../../../services/gpu/shaders/stellarStreams/ribbonPick/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/stellarStreams/ribbonPick/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  STELLAR_STREAMS_RIBBON_PICK_LAYOUT,
+  STELLAR_STREAMS_RIBBON_PICK_PIPELINE,
+} from './stellarStreamsRibbonPickPipelines';
 import {
   CAMERA_UNIFORM_BYTES,
   writeCameraPrefix,
 } from '../../../../services/gpu/lib/cameraUniforms';
-import { NEAR0, SLAB_REVERSED_Z } from '../../../../services/engine/frame/slabs';
-import { pickDepthFormat } from '../../../../services/engine/frame/pickProgram';
-import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { packPickWord } from '../../../../data/selectionEncoding';
 import { STELLAR_STREAMS_PICK_MIN_ACROSS_PX } from '../data/stellarStreamsPickMinAcrossPx.constants';
 import { STELLAR_STREAM_RIBBON_RECORD_LANES } from '../data/stellarStreamRibbonRecord.constants';
@@ -30,16 +30,11 @@ const EYE = CAMERA_UNIFORM_BYTES / 4;
 const MIN_HALF_WIDTH_PX = EYE + 3;
 const PICK_BASE = EYE + 4;
 
-export function createStellarStreamsRibbonPickRenderer(
+export async function createStellarStreamsRibbonPickRenderer(
   device: GPUDevice,
   pickCode: number,
-): StellarStreamsRibbonPickRenderer {
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'stellar-streams-ribbon-pick-vs');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'stellar-streams-ribbon-pick-fs');
-  const bgl = device.createBindGroupLayout({
-    label: 'stellar-streams-ribbon-pick-bgl',
-    entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } }],
-  });
+): Promise<StellarStreamsRibbonPickRenderer> {
+  const pipeline = await renderPipeline(device, STELLAR_STREAMS_RIBBON_PICK_PIPELINE);
   const uniforms = device.createBuffer({
     label: 'stellar-streams-ribbon-pick-uniforms',
     size: UNIFORMS_BYTES,
@@ -47,35 +42,8 @@ export function createStellarStreamsRibbonPickRenderer(
   });
   const bindGroup = device.createBindGroup({
     label: 'stellar-streams-ribbon-pick-bg',
-    layout: bgl,
+    layout: bindGroupLayout(device, STELLAR_STREAMS_RIBBON_PICK_LAYOUT),
     entries: [{ binding: 0, resource: { buffer: uniforms } }],
-  });
-  const pipeline = device.createRenderPipeline({
-    label: 'stellar-streams-ribbon-pick-pipeline',
-    layout: device.createPipelineLayout({ bindGroupLayouts: [bgl] }),
-    vertex: {
-      module: vsModule,
-      entryPoint: 'vs',
-      buffers: [
-        {
-          arrayStride: STELLAR_STREAM_RIBBON_RECORD_LANES * 4,
-          stepMode: 'instance',
-          attributes: [
-            { shaderLocation: 0, offset: 0, format: 'float32x3' },
-            { shaderLocation: 1, offset: 12, format: 'float32x3' },
-            { shaderLocation: 2, offset: 24, format: 'float32' },
-            { shaderLocation: 3, offset: 28, format: 'uint32' },
-          ],
-        },
-      ],
-    },
-    fragment: { module: fsModule, entryPoint: 'fs', targets: [{ format: 'r32uint' }] },
-    primitive: { topology: 'triangle-strip' },
-    depthStencil: {
-      format: pickDepthFormat(NEAR0),
-      depthWriteEnabled: true,
-      depthCompare: resolveDepthCompare('nearer', SLAB_REVERSED_Z[NEAR0]!),
-    },
   });
   const scratch = new Float32Array(UNIFORMS_BYTES / 4);
   new Uint32Array(scratch.buffer)[PICK_BASE] = packPickWord(pickCode, 0);

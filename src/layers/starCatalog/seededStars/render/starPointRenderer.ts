@@ -60,24 +60,19 @@ import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { StarPointRenderer } from '../@types/StarPointRenderer';
 import type { PositionedStar } from '../@types/PositionedStar';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
-import vsCode from '../../../../services/gpu/shaders/bodies/starPoints/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/bodies/starPoints/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  FLOATS_PER_STAR,
+  STAR_POINTS_LAYOUT,
+  STAR_STRIDE,
+  starPointPipeline,
+} from './starPointPipelines';
 import { writeCameraPrefix } from '../../../../services/gpu/lib/cameraUniforms';
 import {
   createViewSlotUniformRing,
   VIEW_SLOT_COUNT,
 } from '../../../../utils/gpu/createViewSlotUniformRing';
-import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
-
-/**
- * Per-star instance record: position (f32x3) + colour (f32x3) + absMag
- * (f32) = 7 floats, 28 bytes.  Must stay byte-exact with the attribute
- * declarations in `starPoints/vertex.wesl` (locations 0/1/2 at offsets
- * 0/12/24).
- */
-const FLOATS_PER_STAR = 7;
-const STAR_STRIDE = FLOATS_PER_STAR * 4; // 28 bytes
 
 /**
  * Uniform-buffer size for `StarPointUniforms` (`starPoints/io.wesl`): the shared
@@ -91,10 +86,10 @@ const UNIFORM_SIZEPX_INDEX = 20;
 const UNIFORM_BRIGHTNESS_INDEX = 21;
 const UNIFORM_PX_PER_RAD_INDEX = 22;
 
-export function createStarPointRenderer(
+export async function createStarPointRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): StarPointRenderer {
+): Promise<StarPointRenderer> {
   // ── Uniform ring + CPU scratch ─────────────────────────────────────────────
   //
   // The 80-byte CameraUniforms prefix (floats 0..15 = viewProj, 16..17 =
@@ -102,17 +97,6 @@ export function createStarPointRenderer(
   // pxPerRad tail at floats 20..22 (23 pad, stays 0). See STAR_POINT_UNIFORM_BYTES.
   const uniformScratch = new Float32Array(STAR_POINT_UNIFORM_BYTES / 4);
 
-  // ── Bind group layout (explicit, not 'auto') ──────────────────────────────
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'star-points-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX,
-        buffer: { type: 'uniform' },
-      },
-    ],
-  });
   // One physical buffer + bind group per view slot: a sky-cubemap
   // capture sweep calls `draw()` several times per frame with different
   // cameras, all before one `submit()` — a shared buffer would keep only the
@@ -121,50 +105,11 @@ export function createStarPointRenderer(
     device,
     label: 'star-points-uniform',
     byteSize: STAR_POINT_UNIFORM_BYTES,
-    layout: bindGroupLayout,
+    layout: bindGroupLayout(device, STAR_POINTS_LAYOUT),
   });
-
-  // ── Shader modules ────────────────────────────────────────────────────────
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'starPoints.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'starPoints.fragment');
 
   // ── Render pipeline (additive, depthless — see module header) ────────────
-  const pipeline = device.createRenderPipeline({
-    label: 'star-points-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'star-points-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: {
-      module: vsModule,
-      entryPoint: 'vs',
-      buffers: [
-        {
-          arrayStride: STAR_STRIDE,
-          stepMode: 'instance',
-          attributes: [
-            { shaderLocation: 0, offset: 0, format: 'float32x3' }, // position
-            { shaderLocation: 1, offset: 12, format: 'float32x3' }, // color
-            { shaderLocation: 2, offset: 24, format: 'float32' }, // absMag
-          ],
-        },
-      ],
-    },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [
-        {
-          format: targetFormat,
-          // One/one additive blend on premultiplied output — overlapping
-          // stars brighten, matching the survey points' HDR convention.
-          blend: ADDITIVE_BLEND,
-        },
-      ],
-    },
-    primitive: { topology: 'triangle-list' },
-    // NO depthStencil: the hdr target has no depth attachment.
-  });
+  const pipeline = await renderPipeline(device, starPointPipeline(targetFormat));
 
   // ── Star instance buffers (late-bound via setStars) ───────────────────────
   //

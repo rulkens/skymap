@@ -26,19 +26,18 @@
  * the LOD-symmetry the split exists to restore.
  */
 
-import vsCode from '../../../../services/gpu/shaders/starAggregateUpsample/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/starAggregateUpsample/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  STAR_AGGREGATE_UPSAMPLE_LAYOUT,
+  starAggregateUpsamplePipeline,
+} from './starAggregateUpsamplePipelines';
 import type { StarAggregateUpsample } from '../@types/StarAggregateUpsample';
 
-export function createStarAggregateUpsample(
+export async function createStarAggregateUpsample(
   device: GPUDevice,
   hdrFormat: GPUTextureFormat,
-): StarAggregateUpsample {
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'starAggregateUpsample.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'starAggregateUpsample.fragment');
-
+): Promise<StarAggregateUpsample> {
   // Linear sampler — the free 2x bilinear upscale of the low-frequency glow haze.
   const sampler = device.createSampler({
     label: 'starAggregateUpsample-sampler',
@@ -46,31 +45,7 @@ export function createStarAggregateUpsample(
     minFilter: 'linear',
   });
 
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'starAggregateUpsample-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-    ],
-  });
-
-  const pipeline = device.createRenderPipeline({
-    label: 'starAggregateUpsample-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'starAggregateUpsample-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: { module: vsModule, entryPoint: 'vs' },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      // Additive blend for BOTH colour and alpha — matches the aggregate
-      // stream's blend byte-for-byte. Module header explains why it is
-      // load-bearing.
-      targets: [{ format: hdrFormat, blend: ADDITIVE_BLEND }],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
+  const pipeline = await renderPipeline(device, starAggregateUpsamplePipeline(hdrFormat));
 
   return {
     draw(pass: GPURenderPassEncoder, lowResView: GPUTextureView): void {
@@ -79,7 +54,7 @@ export function createStarAggregateUpsample(
       // the fullscreen composite it carries.
       const bindGroup = device.createBindGroup({
         label: 'starAggregateUpsample-bg',
-        layout: bindGroupLayout,
+        layout: bindGroupLayout(device, STAR_AGGREGATE_UPSAMPLE_LAYOUT),
         entries: [
           { binding: 0, resource: lowResView },
           { binding: 1, resource: sampler },

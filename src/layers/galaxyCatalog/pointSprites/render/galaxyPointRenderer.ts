@@ -40,26 +40,15 @@ import type { GalaxyPointDrawSettings } from '../@types/GalaxyPointDrawSettings'
 import type { GalaxyPointRenderer } from '../@types/GalaxyPointRenderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 
-// `?static` runs the WESL linker at build time and hands back a plain
-// WGSL string with imports resolved.
-import vsCode from '../../../../services/gpu/shaders/galaxyCatalog/points/vertex.wesl?static';
-import colorFsCode from '../../../../services/gpu/shaders/galaxyCatalog/points/colorFragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { packGalaxyPointUniforms } from './packGalaxyPointUniforms';
 import { createViewSlotUniformRing } from '../../../../utils/gpu/createViewSlotUniformRing';
-import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
-import {
-  POINT_STRIDE,
-  GALAXY_POINT_VERTEX_ATTRIBUTES,
-  UNIFORM_BYTES,
-} from './galaxyPointVertexLayout';
+import { UNIFORM_BYTES } from './galaxyPointVertexLayout';
 import { createCatalogStore } from './catalogStore';
 import type { BuildRunner } from '../@types/BuildRunner';
 import type { GalaxyCatalogId } from '../../@types/GalaxyCatalogId';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
-import { SOURCE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/sourceUniforms';
-import { FOCUS_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/focusUniforms';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { GALAXY_POINT_LAYOUT, galaxyPointPipeline } from './galaxyPointPipelines';
 
 /**
  * Build the render pipeline, allocate the uniform buffer, create the
@@ -87,79 +76,15 @@ import { FOCUS_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts
  *                           between tests, so an override installed for one
  *                           case silently governs the next.
  */
-export function createGalaxyPointRenderer(init: {
+export async function createGalaxyPointRenderer(init: {
   device: GPUDevice;
   targetFormat: GPUTextureFormat;
   pickCodeOf: (source: GalaxyCatalogId) => number;
   buildRunner?: BuildRunner;
-}): GalaxyPointRenderer {
+}): Promise<GalaxyPointRenderer> {
   const { device, targetFormat } = init;
 
-  // Each renderer compiles its own GPUShaderModule from the shared
-  // vertex source — sharing modules across pipelines hits the WebGPU
-  // 'auto' bind-group-layout trap (auto layouts have pipeline-specific
-  // identity).
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'points.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, colorFsCode, 'points.colorFragment');
-
-  // @group(0) per-frame Uniforms (points-pipeline-specific). Named so the
-  // view-slot ring below (Task 13b) can build its per-slot bind groups
-  // against the SAME layout the pipeline binds.
-  const uniformsBgl = device.createBindGroupLayout({
-    label: 'points-bgl-group0',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-    ],
-  });
-
-  const pipelineLayout = device.createPipelineLayout({
-    label: 'points-pipeline-layout',
-    bindGroupLayouts: [
-      uniformsBgl,
-      bindGroupLayout(device, FADE_UNIFORMS_LAYOUT), // @group(1) FadeUniforms
-      bindGroupLayout(device, SOURCE_UNIFORMS_LAYOUT), // @group(2) SourceUniforms (shared with GalaxyPickRenderer)
-      // @group(3) FocusUniforms — a single shared/global binding (only
-      // one POI focused at a time), unlike the per-source @group(1) fade.
-      bindGroupLayout(device, FOCUS_UNIFORMS_LAYOUT),
-    ],
-  });
-
-  const pipeline = device.createRenderPipeline({
-    label: 'points-pipeline',
-    layout: pipelineLayout,
-
-    vertex: {
-      module: vsModule,
-      entryPoint: 'vs',
-      buffers: [
-        {
-          arrayStride: POINT_STRIDE,
-          stepMode: 'instance',
-          // Spread because `@webgpu/types` declares the field mutable
-          // while the canonical export is readonly.
-          attributes: [...GALAXY_POINT_VERTEX_ATTRIBUTES],
-        },
-      ],
-    },
-
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [
-        {
-          format: targetFormat,
-          // Additive blend so overlapping halos brighten (long-exposure style).
-          blend: ADDITIVE_BLEND,
-        },
-      ],
-    },
-
-    primitive: { topology: 'triangle-list' },
-  });
+  const pipeline = await renderPipeline(device, galaxyPointPipeline(targetFormat));
 
   // One physical buffer + bind group per view slot (Task 13b): a sky-cubemap
   // capture sweep calls `draw()` several times — different camera, same
@@ -169,7 +94,7 @@ export function createGalaxyPointRenderer(init: {
     device,
     label: 'points-uniform',
     byteSize: UNIFORM_BYTES,
-    layout: uniformsBgl,
+    layout: bindGroupLayout(device, GALAXY_POINT_LAYOUT),
   });
 
   // 16 bytes (opacity + pad) of scratch reused per-source-per-frame

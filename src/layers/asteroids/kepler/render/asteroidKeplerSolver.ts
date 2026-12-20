@@ -11,8 +11,8 @@ import type { AsteroidKeplerRows } from '../@types/AsteroidKeplerRows';
 import type { AsteroidKeplerFrame } from '../@types/AsteroidKeplerFrame';
 import type { AsteroidCatalog } from '../../catalog/@types/AsteroidCatalog';
 import type { ClaimTimestampWrites } from '../../../../@types/gpu/timing/ClaimTimestampWrites';
-import computeCode from '../../../../services/gpu/shaders/asteroids/kepler/compute.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { ASTEROID_KEPLER_PIPELINE } from './asteroidKeplerPipelines';
 import { ASTEROID_CLASSES } from '../../../../data/asteroids/asteroidClasses';
 
 /** Byte offsets inside `KeplerUniforms` (`asteroids/kepler/compute.wesl`). */
@@ -36,15 +36,8 @@ const VERTICES_PER_DOT = 3;
 const DRAW_ARGS = new Uint32Array([VERTICES_PER_DOT, 0, 0, 0]);
 const INSTANCE_COUNT_BYTE = 4;
 
-export function createAsteroidKeplerSolver(device: GPUDevice): AsteroidKeplerSolver {
-  const pipeline = device.createComputePipeline({
-    label: 'asteroid-kepler-pipeline',
-    layout: 'auto',
-    compute: {
-      module: createShaderModuleWithDevLog(device, computeCode, 'asteroidKepler.compute'),
-      entryPoint: 'main',
-    },
-  });
+export async function createAsteroidKeplerSolver(device: GPUDevice): Promise<AsteroidKeplerSolver> {
+  const pipeline = await computePipeline(device, ASTEROID_KEPLER_PIPELINE);
   const uniformBuffer = device.createBuffer({
     label: 'asteroid-kepler-uniform',
     size: KEPLER_UNIFORM_BYTES,

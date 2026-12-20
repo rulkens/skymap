@@ -14,7 +14,7 @@ import { createOrbitTrailRenderer } from '../../services/gpu/renderers/bodies/or
 import AsteroidCatalogWorker from './catalog/load/parseAsteroidCatalog.worker?worker';
 
 export async function create(deps: LayerCoreDeps<AsteroidsFacts>): Promise<AsteroidsRuntime> {
-  const solver = createAsteroidKeplerSolver(deps.ctx.device);
+  const solver = await createAsteroidKeplerSolver(deps.ctx.device);
   const pickCode = deps.pickCode('asteroid');
   const slot = createAsteroidsSlot(AsteroidCatalogWorker, solver);
   slot.subscribe((state) => {
@@ -24,7 +24,7 @@ export async function create(deps: LayerCoreDeps<AsteroidsFacts>): Promise<Aster
   return {
     slot,
     solver,
-    renderer: createAsteroidPointRenderer({
+    renderer: await createAsteroidPointRenderer({
       device: deps.ctx.device,
       targetFormat: HDR_TARGET_FORMAT,
       pickCode,

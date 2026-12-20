@@ -9,13 +9,12 @@
  * pipeline descriptor, the composed `draw()`, and the composed teardown
  * (which must reach through the store as well as its own uniform buffer).
  *
- * ### Why a stub `GPUDevice`
+ * ### Why a fake `GPUDevice`
  *
- * `createGalaxyPointRenderer`'s constructor calls real WebGPU APIs
- * (`createShaderModule`, `createRenderPipeline`, `createBuffer`, …) that
- * only exist on a live device. The stub's `createBuffer` returns a sentinel
- * (no VRAM) and the pipeline factories return just enough shape for
- * construction. Pixel-level assertions need a real browser harness.
+ * `createGalaxyPointRenderer`'s constructor calls real WebGPU APIs, so the
+ * suite runs on `fakeGpuDevice()`: buffers hold no VRAM, and its pass encoders
+ * reject a bind group whose layout doesn't fit the bound pipeline. Pixel-level
+ * assertions need a real browser harness.
  */
 
 import { SOURCE_IDS } from '../../../../../src/data/sourceIds';
@@ -27,6 +26,8 @@ import { buildPointInterleavedBuffer } from '../../../../../src/layers/galaxyCat
 import type { GalaxyCatalog } from '../../../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { GalaxyCatalogId } from '../../../../../src/layers/galaxyCatalog/@types/GalaxyCatalogId';
 import type { Mat4 } from 'wgpu-matrix';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { focusBindGroupOf } from '../../../../helpers/gpu/focusBindGroupOf';
 import { makeGalaxyCatalog } from '../../../../fixtures/makeGalaxyCatalog';
 
 /** Stats are the record source's to compute; these suites only exercise buffers. */
@@ -59,53 +60,9 @@ function makeCloud(count: number): GalaxyCatalog {
   });
 }
 
-/**
- * A skeletal stand-in for `GPUDevice` — just enough surface area for the
- * `GalaxyPointRenderer` constructor (and the store it composes) to run without
- * throwing. Returned `GPUBuffer`s carry a `destroy` method and a `size`
- * field, but no real GPU memory backs them.
- */
-function makeStubDevice(): GPUDevice {
-  // Each helper mints a sentinel object that satisfies the structural type
-  // expected by `GalaxyPointRenderer`. `as unknown as T` is the standard way to
-  // squeeze a stub through TypeScript's strict structural checks.
-  const stubBuffer = (): GPUBuffer =>
-    ({
-      destroy: () => {},
-      size: 0,
-    }) as unknown as GPUBuffer;
-
-  return {
-    // GalaxyPointRenderer routes shader-module creation through
-    // `createShaderModuleWithDevLog`, which calls `getCompilationInfo()`
-    // when `import.meta.env.DEV` is true (Vitest's default).  The stub
-    // therefore must expose a Promise-returning `getCompilationInfo` —
-    // otherwise the helper throws on `module.getCompilationInfo is not
-    // a function`.
-    createShaderModule: () =>
-      ({
-        getCompilationInfo: () => Promise.resolve({ messages: [] }),
-      }) as unknown as GPUShaderModule,
-    createPipelineLayout: () => ({}) as unknown as GPUPipelineLayout,
-    createBindGroupLayout: () => ({}) as unknown as GPUBindGroupLayout,
-    createRenderPipeline: () =>
-      ({
-        // `getBindGroupLayout` is invoked by the constructor when wiring the
-        // uniform buffer into the bind group; return a sentinel.
-        getBindGroupLayout: () => ({}) as unknown as GPUBindGroupLayout,
-      }) as unknown as GPURenderPipeline,
-    createBuffer: () => stubBuffer(),
-    createBindGroup: () => ({}) as unknown as GPUBindGroup,
-    queue: {
-      // `writeBuffer` is invoked from `upload()` and per-frame from `draw()`.
-      writeBuffer: () => {},
-    },
-  } as unknown as GPUDevice;
+function renderPass(device: ReturnType<typeof fakeGpuDevice>): GPURenderPassEncoder {
+  return device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
 }
-
-// Stub shared focus bind group passed into draw() — the renderer only
-// binds it (setBindGroup(3, …)), never introspects it.
-const FOCUS_BIND_GROUP = {} as unknown as GPUBindGroup;
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
@@ -129,30 +86,15 @@ const FOCUS_BIND_GROUP = {} as unknown as GPUBindGroup;
 // up-front.  We can therefore predict the exact destroy fan-out for any given
 // upload sequence.
 
-/**
- * Build a stub device whose `createBuffer` returns *trackable* stub
- * buffers.  Each returned buffer carries a `destroyCount` we can read
- * post-`renderer.destroy()` to assert it was released.  The device also
- * appends every created buffer to the supplied array so tests can iterate
- * the fan-out.
- *
- * Why not `vi.spyOn` the existing `makeStubDevice` factory?  The
- * `destroy()` method lives on each *individual* buffer, not on the
- * factory, and `makeStubDevice`'s `stubBuffer()` closure mints fresh
- * objects that aren't reachable from outside.  A tracking factory is the
- * cleanest extension that doesn't refactor the original helper.
- */
+/** A fake device whose buffers count their `destroy()` calls and are collected in `createdBuffers`. */
 type TrackedBuffer = GPUBuffer & { destroyCount: number };
-function makeDestroyTrackingDevice(createdBuffers: TrackedBuffer[]): GPUDevice {
-  const device = makeStubDevice();
-  (device as unknown as { createBuffer: () => GPUBuffer }).createBuffer = (): GPUBuffer => {
-    const buf: TrackedBuffer = {
-      destroy() {
-        buf.destroyCount += 1;
-      },
-      size: 0,
-      destroyCount: 0,
-    } as unknown as TrackedBuffer;
+function makeDestroyTrackingDevice(createdBuffers: TrackedBuffer[]) {
+  const device = fakeGpuDevice();
+  const create = device.createBuffer.bind(device);
+  device.createBuffer = (desc) => {
+    const buf = create(desc) as TrackedBuffer;
+    buf.destroyCount = 0;
+    buf.destroy = () => void (buf.destroyCount += 1);
     createdBuffers.push(buf);
     return buf;
   };
@@ -163,7 +105,7 @@ describe('GalaxyPointRenderer.destroy', () => {
   it('releases each per-source buffer + fade ring', async () => {
     const buffers: TrackedBuffer[] = [];
     const device = makeDestroyTrackingDevice(buffers);
-    const renderer = createGalaxyPointRenderer({
+    const renderer = await createGalaxyPointRenderer({
       device,
       targetFormat: 'rgba16float',
       pickCodeOf: PICK_CODE_OF,
@@ -194,8 +136,8 @@ describe('GalaxyPointRenderer.destroy', () => {
   });
 
   it('clears the galaxyCatalogs map', async () => {
-    const renderer = createGalaxyPointRenderer({
-      device: makeStubDevice(),
+    const renderer = await createGalaxyPointRenderer({
+      device: fakeGpuDevice(),
       targetFormat: 'rgba16float',
       pickCodeOf: PICK_CODE_OF,
       buildRunner: testRunner,
@@ -216,8 +158,9 @@ describe('GalaxyPointRenderer.draw — GalaxyPointDrawSettings shape', () => {
     // contribution, so the per-source loop drops the draw call entirely when
     // the fadeOpacityOf callback resolves to exactly 0 (a fade reaches 0
     // continuously before the skip engages, so no pop is possible).
-    const renderer = createGalaxyPointRenderer({
-      device: makeStubDevice(),
+    const device = fakeGpuDevice();
+    const renderer = await createGalaxyPointRenderer({
+      device,
       targetFormat: 'bgra8unorm',
       pickCodeOf: PICK_CODE_OF,
       buildRunner: testRunner,
@@ -225,13 +168,7 @@ describe('GalaxyPointRenderer.draw — GalaxyPointDrawSettings shape', () => {
     await renderer.upload('sdss', makeCloud(10), STATS);
     await renderer.upload('glade', makeCloud(10), STATS);
 
-    const drawnCounts: number[] = [];
-    const pass = {
-      setPipeline: () => {},
-      setBindGroup: () => {},
-      setVertexBuffer: () => {},
-      draw: (_verts: number, instances: number) => drawnCounts.push(instances),
-    } as unknown as GPURenderPassEncoder;
+    const pass = renderPass(device);
 
     renderer.draw(pass, new Float32Array(16) as unknown as Mat4, [800, 600], {
       pointSizePx: 1,
@@ -251,7 +188,7 @@ describe('GalaxyPointRenderer.draw — GalaxyPointDrawSettings shape', () => {
       falloffStrength: 0.8,
       pxFadeStart: 0,
       pxFadeEnd: 0,
-      focusBindGroup: FOCUS_BIND_GROUP,
+      focusBindGroup: focusBindGroupOf(device),
       // SDSS fully faded → skipped; GLADE at partial opacity → drawn.
       fadeOpacityOf: (source) => (source === 'sdss' ? 0 : 0.5),
       viewSlot: 0,
@@ -259,7 +196,8 @@ describe('GalaxyPointRenderer.draw — GalaxyPointDrawSettings shape', () => {
 
     // Exactly one instanced draw fired (GLADE's 10 instances); SDSS's was
     // dropped by the skip, not merely drawn at alpha 0.
-    expect(drawnCounts).toEqual([10]);
+    const draws = device.calls.passes[0]!.commands.filter((c) => c.method === 'draw');
+    expect(draws.map((c) => c.args[1])).toEqual([10]);
   });
 });
 
@@ -267,7 +205,7 @@ describe('GalaxyPointRenderer.draw — viewSlot (Task 13b)', () => {
   it('two draw() calls with different viewSlot land their @group(0) uniform and fade writes in different buffers', async () => {
     const buffers: TrackedBuffer[] = [];
     const device = makeDestroyTrackingDevice(buffers);
-    const renderer = createGalaxyPointRenderer({
+    const renderer = await createGalaxyPointRenderer({
       device,
       targetFormat: 'rgba16float',
       pickCodeOf: PICK_CODE_OF,
@@ -275,17 +213,7 @@ describe('GalaxyPointRenderer.draw — viewSlot (Task 13b)', () => {
     });
     await renderer.upload('sdss', makeCloud(2), STATS);
 
-    const bindGroupsAt0: unknown[] = [];
-    const bindGroupsAt1: unknown[] = [];
-    const pass = {
-      setPipeline: () => {},
-      setBindGroup: (slot: number, bg: unknown) => {
-        if (slot === 0) bindGroupsAt0.push(bg);
-        if (slot === 1) bindGroupsAt1.push(bg);
-      },
-      setVertexBuffer: () => {},
-      draw: () => {},
-    } as unknown as GPURenderPassEncoder;
+    const pass = renderPass(device);
 
     const settings = (viewSlot: number) => ({
       pointSizePx: 1,
@@ -305,7 +233,7 @@ describe('GalaxyPointRenderer.draw — viewSlot (Task 13b)', () => {
       falloffStrength: 0.8,
       pxFadeStart: 0,
       pxFadeEnd: 0,
-      focusBindGroup: FOCUS_BIND_GROUP,
+      focusBindGroup: focusBindGroupOf(device),
       fadeOpacityOf: () => 1,
       viewSlot,
     });
@@ -319,7 +247,11 @@ describe('GalaxyPointRenderer.draw — viewSlot (Task 13b)', () => {
     // each resolve to a DIFFERENT physical bind group per view slot — slot
     // 2's write can never land in slot 1's buffer (the writeBuffer/submit
     // race this ring closes; docs/RENDERER.md landmine #1).
-    expect(bindGroupsAt0[0]).not.toBe(bindGroupsAt0[1]);
-    expect(bindGroupsAt1[0]).not.toBe(bindGroupsAt1[1]);
+    const bindGroupsAt = (index: number) =>
+      device.calls.passes[0]!.commands.filter(
+        (c) => c.method === 'setBindGroup' && c.args[0] === index,
+      ).map((c) => c.args[1]);
+    expect(bindGroupsAt(0)[0]).not.toBe(bindGroupsAt(0)[1]);
+    expect(bindGroupsAt(1)[0]).not.toBe(bindGroupsAt(1)[1]);
   });
 });

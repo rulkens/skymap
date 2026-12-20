@@ -2,8 +2,8 @@
  * starCatalogPickRenderer — the r32uint pick twin of `starCatalogRenderer`. It
  * draws the frame cut's LEAF list (an aggregate has no single star to name),
  * stamping `(pickCode << 26) | recordIdx`; a leaf is listed only while
- * on screen with fade above zero, so what clicks is what drew. Layouts, records
- * and lists are the visual renderer's (`pickResources`); it owns only its
+ * on screen with fade above zero, so what clicks is what drew. Records and lists are
+ * the visual renderer's (`pickResources`); layouts are the shared specs; it owns only its
  * `StarUniforms` (`pickPass = 1`), since a pick draw writing the visual camera
  * buffer would race at submit. Depth-tested in the NEAR0 slab's convention.
  */
@@ -12,11 +12,10 @@ import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { StarCatalogPickRenderer } from '../@types/StarCatalogPickRenderer';
 import type { StarCatalogPickResources } from '../@types/StarCatalogPickResources';
 import type { StarCatalogPickDrawArgs } from '../@types/StarCatalogPickDrawArgs';
-import vsCode from '../../../../services/gpu/shaders/starCatalog/vertex.wesl?static';
-import pickFsCode from '../../../../services/gpu/shaders/starCatalog/pickFragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { STAR_CAMERA_LAYOUT, starCatalogPickPipeline } from './starCatalogPipelines';
 import { writeCameraPrefix } from '../../../../services/gpu/lib/cameraUniforms';
-import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import {
   STAR_UNIFORM_BYTES,
   SIZE_PX_FLOAT_INDEX,
@@ -27,39 +26,15 @@ import {
   writeStarFocus,
 } from './starCatalogLayout';
 
-export function createStarCatalogPickRenderer(
+export async function createStarCatalogPickRenderer(
   device: GPUDevice,
   resources: StarCatalogPickResources,
   /** The NEAR0 slab's depth convention (`SLAB_REVERSED_Z`). */
   reversedZ: boolean,
   /** The survey's pick code; one survey source, so it is written once here. */
   pickCode: number,
-): StarCatalogPickRenderer {
-  const { cameraBgl, drawBgl, recordsBgl } = resources;
-
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'starCatalogPick.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, pickFsCode, 'starCatalogPick.pickFragment');
-
-  const pipeline = device.createRenderPipeline({
-    label: 'star-catalog-pick-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'star-catalog-pick-pipeline-layout',
-      bindGroupLayouts: [cameraBgl, drawBgl, recordsBgl],
-    }),
-    vertex: { module: vsModule, entryPoint: 'vs' },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fsPick',
-      // No blend: the last-written fragment's packed id wins.
-      targets: [{ format: 'r32uint' }],
-    },
-    primitive: { topology: 'triangle-list' },
-    depthStencil: {
-      format: 'depth32float',
-      depthWriteEnabled: true,
-      depthCompare: resolveDepthCompare('nearer', reversedZ),
-    },
-  });
+): Promise<StarCatalogPickRenderer> {
+  const pipeline = await renderPipeline(device, starCatalogPickPipeline(reversedZ));
 
   const uniformBuffer = device.createBuffer({
     label: 'star-catalog-pick-uniform',
@@ -68,7 +43,7 @@ export function createStarCatalogPickRenderer(
   });
   const uniformBindGroup = device.createBindGroup({
     label: 'star-catalog-pick-uniform-bg',
-    layout: cameraBgl,
+    layout: bindGroupLayout(device, STAR_CAMERA_LAYOUT),
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
   // Two typed views over ONE buffer: the struct mixes f32 with the u32

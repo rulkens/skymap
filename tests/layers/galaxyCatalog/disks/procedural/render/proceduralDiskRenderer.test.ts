@@ -12,62 +12,39 @@
  * doesn't read them — its trailing 4 floats must be zero so the shared
  * vertex buffer is well-defined for every consumer.
  *
- * We intercept the inner factory's `draw` call by stubbing the GPUDevice
- * and reading back the `writeBuffer` payload the factory hands to the
- * GPU queue. That's the same byte stream the shader sees.
+ * We intercept the inner factory's `draw` call on a fake GPUDevice and read
+ * back the `writeBuffer` payload the factory hands to the GPU queue. That's
+ * the same byte stream the shader sees.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { createProceduralDiskRenderer } from '../../../../../../src/layers/galaxyCatalog/disks/procedural/render/proceduralDiskRenderer';
-import { FLOATS_PER_INSTANCE } from '../../../../../../src/layers/galaxyCatalog/disks/quad/render/instancedQuadRenderer';
+import { FLOATS_PER_INSTANCE } from '../../../../../../src/layers/galaxyCatalog/disks/quad/render/instancedQuadPipelines';
+import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
+import { focusBindGroupOf } from '../../../../../helpers/gpu/focusBindGroupOf';
 import { packSelection } from '../../../../../../src/data/selectionEncoding';
 import type { ProceduralDiskInstance } from '../../../../../../src/layers/galaxyCatalog/disks/procedural/@types/ProceduralDiskInstance';
 
+/** A fake device whose `writeBuffer` also keeps a copy of exactly the bytes it was told to write. */
 function makeStubInit() {
   const writeBufferCalls: Array<{ data: Float32Array; offset: number }> = [];
-  const renderPipelines: GPURenderPipelineDescriptor[] = [];
-  const device = {
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-      renderPipelines.push(desc);
-      return { getBindGroupLayout: () => ({}) };
-    }),
-    createPipelineLayout: vi.fn(() => ({})),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-    createBindGroup: vi.fn(() => ({})),
-    createSampler: vi.fn(() => ({})),
-    queue: {
-      // Three writeBuffer calls per frame: uniforms [0], visual instances [1],
-      // pick-buffer mirror [2]. We snapshot every call so assertions can
-      // address each by index.
-      writeBuffer: vi.fn(
-        (
-          _buf: GPUBuffer,
-          _bufOff: number,
-          data: ArrayBufferView | ArrayBuffer,
-          dataOff?: number,
-          size?: number,
-        ) => {
-          const ab = (data as ArrayBufferView).buffer ?? (data as ArrayBuffer);
-          const offset = dataOff ?? (data as ArrayBufferView).byteOffset ?? 0;
-          const len =
-            size ?? (data as ArrayBufferView).byteLength ?? (ab as ArrayBuffer).byteLength;
-          // Copy the snapshot — the renderer reuses its scratch
-          // Float32Array, so a live view would mutate between draws.
-          const copy = new Uint8Array(len);
-          copy.set(new Uint8Array(ab as ArrayBuffer, offset, len));
-          writeBufferCalls.push({
-            data: new Float32Array(copy.buffer),
-            offset: _bufOff,
-          });
-        },
-      ),
-      submit: vi.fn(),
-    },
-  } as unknown as GPUDevice;
+  const device = fakeGpuDevice();
+  // Three writeBuffer calls per frame: uniforms [0], visual instances [1],
+  // pick-buffer mirror [2]. We snapshot every call so assertions can
+  // address each by index.
+  const record = device.queue.writeBuffer.bind(device.queue);
+  device.queue.writeBuffer = (buf, bufOff, data, dataOff, size) => {
+    record(buf, bufOff, data);
+    const view = data as ArrayBufferView;
+    const ab = (view.buffer ?? data) as ArrayBuffer;
+    const offset = dataOff ?? view.byteOffset ?? 0;
+    const len = size ?? view.byteLength ?? ab.byteLength;
+    // Copy the snapshot — the renderer reuses its scratch
+    // Float32Array, so a live view would mutate between draws.
+    const copy = new Uint8Array(len);
+    copy.set(new Uint8Array(ab, offset, len));
+    writeBufferCalls.push({ data: new Float32Array(copy.buffer), offset: bufOff });
+  };
 
   return {
     init: {
@@ -78,8 +55,8 @@ function makeStubInit() {
       reversedZ: false,
       pickCodeOf: (source: string) => FAKE_PICK_CODES[source]!,
     },
+    device,
     writeBufferCalls,
-    renderPipelines,
   };
 }
 
@@ -90,8 +67,13 @@ const FAKE_PICK_CODES: Readonly<Record<string, number>> = {
   ['glade']: 43,
 };
 
-// Stub shared focus bind group passed into draw() — only bound, never read.
-const FOCUS_BIND_GROUP = {} as unknown as GPUBindGroup;
+/** A fresh pass plus the commands recorded on it. */
+function newPass(device: GPUDevice) {
+  const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
+  const { commands } = (device as ReturnType<typeof fakeGpuDevice>).calls.passes.at(-1)!;
+  const named = (method: string) => commands.filter((c) => c.method === method);
+  return { pass, named };
+}
 
 function fakeProceduralInstance(
   overrides: Partial<ProceduralDiskInstance> = {},
@@ -114,30 +96,27 @@ function fakeProceduralInstance(
 }
 
 describe('proceduralDiskRenderer colour target', () => {
-  it('forwards init.targetFormat to the inner (visual) pipeline colour target', () => {
-    const { init, renderPipelines } = makeStubInit();
-    createProceduralDiskRenderer(init);
+  it('forwards init.targetFormat to the inner (visual) pipeline colour target', async () => {
+    const { init, device } = makeStubInit();
+    await createProceduralDiskRenderer(init);
     // Two pipelines build: the additive visual pipeline (targetFormat) and the
     // r32uint pick pipeline. The visual one must carry the forwarded format.
-    const formats = renderPipelines.map((p) => Array.from(p.fragment!.targets!)[0]!.format);
+    const formats = device.calls.createRenderPipelineAsync.map(
+      (p) => Array.from(p.fragment!.targets!)[0]!.format,
+    );
     expect(formats).toContain('rgba16float');
   });
 });
 
 describe('proceduralDiskRenderer pack loop (Task R2)', () => {
-  it('pack writes the packed pick id into slot 6 as u32 bits', () => {
+  it('pack writes the packed pick id into slot 6 as u32 bits', async () => {
     // 1_000_000 exercises the float-vs-bits distinction: Math.fround(1_000_000)
     // === 1_000_000, but a non-round value like 0x07fffffe would not round-trip
     // as f32 and would corrupt the id if written via packed[o+6] = value.
-    const { init, writeBufferCalls } = makeStubInit();
-    const renderer = createProceduralDiskRenderer(init);
+    const { init, device, writeBufferCalls } = makeStubInit();
+    const renderer = await createProceduralDiskRenderer(init);
 
-    const pass = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      draw: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+    const { pass } = newPass(device);
 
     const instances: ProceduralDiskInstance[] = [
       fakeProceduralInstance({ source: 'sdss', localIdx: 7 }),
@@ -150,7 +129,7 @@ describe('proceduralDiskRenderer pack loop (Task R2)', () => {
       [800, 600],
       [0, 0, 0],
       100,
-      FOCUS_BIND_GROUP,
+      focusBindGroupOf(device),
       instances,
     );
 
@@ -167,25 +146,26 @@ describe('proceduralDiskRenderer pack loop (Task R2)', () => {
 });
 
 describe('proceduralDiskRenderer.pickDisks camera', () => {
-  it('pickDisks draws with the caller-supplied camera, not a cached frame value', () => {
+  it('pickDisks draws with the caller-supplied camera, not a cached frame value', async () => {
     // The pick uniform is written from pickDisks' ARGUMENTS, not a value
     // stashed by the last draw(). We prove this by drawing with camera A
     // (all-zero viewProj, camPos [0,0,0], pxPerRad 100) and then picking
     // with a DIFFERENT camera B — the pick uniform payload must carry B.
-    const { init, writeBufferCalls } = makeStubInit();
-    const renderer = createProceduralDiskRenderer(init);
+    const { init, device, writeBufferCalls } = makeStubInit();
+    const renderer = await createProceduralDiskRenderer(init);
 
-    const drawPass = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      draw: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+    const { pass: drawPass } = newPass(device);
 
     // draw() with camera A — uploads one instance so pickDisks has content.
-    renderer.draw(drawPass, new Float32Array(16), [800, 600], [0, 0, 0], 100, FOCUS_BIND_GROUP, [
-      fakeProceduralInstance(),
-    ]);
+    renderer.draw(
+      drawPass,
+      new Float32Array(16),
+      [800, 600],
+      [0, 0, 0],
+      100,
+      focusBindGroupOf(device),
+      [fakeProceduralInstance()],
+    );
 
     // draw() emits three writeBuffer calls (uniforms, visual, pick mirror).
     // The next writeBuffer is pickDisks' own pick-uniform upload.
@@ -194,14 +174,9 @@ describe('proceduralDiskRenderer.pickDisks camera', () => {
     // Camera B — a distinctive viewProj[0] plus non-zero camPos / pxPerRad.
     const viewProjB = new Float32Array(16);
     viewProjB[0] = 42;
-    const pickPass = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      draw: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+    const { pass: pickPass } = newPass(device);
 
-    renderer.pickDisks(pickPass, viewProjB, [1024, 768], [7, 8, 9], 250, FOCUS_BIND_GROUP);
+    renderer.pickDisks(pickPass, viewProjB, [1024, 768], [7, 8, 9], 250, focusBindGroupOf(device));
 
     // The pick uniform layout mirrors the visual pipeline's:
     //   f32[0..15] viewProj  f32[16..17] viewport  f32[20..22] camPos  f32[23] pxPerRad
@@ -217,16 +192,11 @@ describe('proceduralDiskRenderer.pickDisks camera', () => {
 });
 
 describe('proceduralDiskRenderer pack loop (Task R1)', () => {
-  it('pack writes 16 floats per instance — last 4 are zero (procedural shader does not read them)', () => {
-    const { init, writeBufferCalls } = makeStubInit();
-    const renderer = createProceduralDiskRenderer(init);
+  it('pack writes 16 floats per instance — last 4 are zero (procedural shader does not read them)', async () => {
+    const { init, device, writeBufferCalls } = makeStubInit();
+    const renderer = await createProceduralDiskRenderer(init);
 
-    const pass = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      draw: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+    const { pass } = newPass(device);
 
     const instances: ProceduralDiskInstance[] = [
       fakeProceduralInstance({ x: 10, y: 20, z: 30 }),
@@ -239,7 +209,7 @@ describe('proceduralDiskRenderer pack loop (Task R1)', () => {
       [800, 600],
       [0, 0, 0],
       100,
-      FOCUS_BIND_GROUP,
+      focusBindGroupOf(device),
       instances,
     );
 
@@ -281,17 +251,9 @@ describe('proceduralDiskRenderer.pickDisks draw count', () => {
   const PICK_CAM_POS: [number, number, number] = [0, 0, 0];
   const PICK_PX_PER_RAD = 100;
 
-  function makeStubPass() {
-    return {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      draw: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
-  }
-
   function pick(
-    renderer: ReturnType<typeof createProceduralDiskRenderer>,
+    device: GPUDevice,
+    renderer: Awaited<ReturnType<typeof createProceduralDiskRenderer>>,
     pass: GPURenderPassEncoder,
   ) {
     renderer.pickDisks(
@@ -300,21 +262,21 @@ describe('proceduralDiskRenderer.pickDisks draw count', () => {
       PICK_VIEWPORT,
       PICK_CAM_POS,
       PICK_PX_PER_RAD,
-      FOCUS_BIND_GROUP,
+      focusBindGroupOf(device),
     );
   }
 
-  it('issues draw(6, N) after draw() with N instances', () => {
-    const { init } = makeStubInit();
-    const renderer = createProceduralDiskRenderer(init);
+  it('issues draw(6, N) after draw() with N instances', async () => {
+    const { init, device } = makeStubInit();
+    const renderer = await createProceduralDiskRenderer(init);
 
     renderer.draw(
-      makeStubPass(),
+      newPass(device).pass,
       new Float32Array(16),
       [800, 600],
       [0, 0, 0],
       100,
-      FOCUS_BIND_GROUP,
+      focusBindGroupOf(device),
       [
         fakeProceduralInstance({ source: 'sdss', localIdx: 42 }),
         fakeProceduralInstance({ source: '2mrs', localIdx: 99 }),
@@ -322,63 +284,63 @@ describe('proceduralDiskRenderer.pickDisks draw count', () => {
       ],
     );
 
-    const pickPass = makeStubPass();
-    pick(renderer, pickPass);
+    const pickPass = newPass(device);
+    pick(device, renderer, pickPass.pass);
 
-    expect(pickPass.setPipeline).toHaveBeenCalledTimes(1);
-    expect(pickPass.draw).toHaveBeenCalledWith(6, 3);
+    expect(pickPass.named('setPipeline')).toHaveLength(1);
+    expect(pickPass.named('draw').map((c) => c.args)).toEqual([[6, 3]]);
   });
 
-  it('is a no-op on a fresh renderer with no prior draw', () => {
-    const { init } = makeStubInit();
-    const renderer = createProceduralDiskRenderer(init);
+  it('is a no-op on a fresh renderer with no prior draw', async () => {
+    const { init, device } = makeStubInit();
+    const renderer = await createProceduralDiskRenderer(init);
 
-    const pickPass = makeStubPass();
-    pick(renderer, pickPass);
+    const pickPass = newPass(device);
+    pick(device, renderer, pickPass.pass);
 
     // Nothing should have been called — lastPickInstanceCount is 0.
-    expect(pickPass.setPipeline).not.toHaveBeenCalled();
-    expect(pickPass.draw).not.toHaveBeenCalled();
+    expect(pickPass.named('setPipeline')).toHaveLength(0);
+    expect(pickPass.named('draw')).toHaveLength(0);
   });
 
-  it('is a no-op after draw() is called with an empty instances array', () => {
+  it('is a no-op after draw() is called with an empty instances array', async () => {
     // Regression: draw() with 0 instances must zero lastPickInstanceCount
     // (a stale prior-frame count would make pickDisks() re-draw the
     // previous frame's disks into the pick texture).
-    const { init } = makeStubInit();
-    const renderer = createProceduralDiskRenderer(init);
+    const { init, device } = makeStubInit();
+    const renderer = await createProceduralDiskRenderer(init);
 
     // First draw: 3 instances. pickDisks confirms something was drawn.
     renderer.draw(
-      makeStubPass(),
+      newPass(device).pass,
       new Float32Array(16),
       [800, 600],
       [0, 0, 0],
       100,
-      FOCUS_BIND_GROUP,
+      focusBindGroupOf(device),
       [
         fakeProceduralInstance({ source: 'sdss', localIdx: 10 }),
         fakeProceduralInstance({ source: 'sdss', localIdx: 11 }),
         fakeProceduralInstance({ source: 'sdss', localIdx: 12 }),
       ],
     );
-    const pickPass1 = makeStubPass();
-    pick(renderer, pickPass1);
-    expect(pickPass1.draw).toHaveBeenCalledWith(6, 3); // sanity
+    const pickPass1 = newPass(device);
+    pick(device, renderer, pickPass1.pass);
+    expect(pickPass1.named('draw').map((c) => c.args)).toEqual([[6, 3]]); // sanity
 
     // Second draw: empty. pickDisks on a fresh pass must be a no-op.
     renderer.draw(
-      makeStubPass(),
+      newPass(device).pass,
       new Float32Array(16),
       [800, 600],
       [0, 0, 0],
       100,
-      FOCUS_BIND_GROUP,
+      focusBindGroupOf(device),
       [],
     );
-    const pickPass2 = makeStubPass();
-    pick(renderer, pickPass2);
-    expect(pickPass2.setPipeline).not.toHaveBeenCalled();
-    expect(pickPass2.draw).not.toHaveBeenCalled();
+    const pickPass2 = newPass(device);
+    pick(device, renderer, pickPass2.pass);
+    expect(pickPass2.named('setPipeline')).toHaveLength(0);
+    expect(pickPass2.named('draw')).toHaveLength(0);
   });
 });
