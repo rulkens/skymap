@@ -2,7 +2,7 @@ import vertex from '../../../../../../src/services/gpu/shaders/bodies/surfaceTil
 import { SURFACE_TILE_LANE_SPECS } from '../../../../../../src/layers/body/surfaceTiles/stream/data/surfaceTileLaneSpecs';
 import { describe, expect, it } from 'vitest';
 import { SURFACE_TILE_REGISTRY } from '../../../../../../src/layers/body/surfaceTiles/format/data/surfaceTileRegistry';
-import { SURFACE_TILE_SHADER_VARIANTS } from '../../../../../../src/layers/body/surfaceTiles/patch/render/surfaceTileShaderVariants';
+import { SURFACE_TILE_SHADER_VARIANTS } from '../../../../../../src/layers/body/surfaceTiles/patch/render/surfaceTilePipelines';
 import { surfaceEffectsKey } from '../../../../../../src/layers/body/surfaceTiles/plan/subsystems/surfaceEffectsKey';
 
 describe('SURFACE_TILE_SHADER_VARIANTS', () => {
@@ -26,7 +26,7 @@ describe('SURFACE_TILE_SHADER_VARIANTS', () => {
     for (const [key, variant] of Object.entries(SURFACE_TILE_SHADER_VARIANTS)) {
       const declared = new Set([
         ...declaredBindings(vertex),
-        ...declaredBindings(variant.fragment),
+        ...declaredBindings(variant.fragment.code),
       ]);
       const layout = new Set([...SHARED_BINDINGS, ...variant.bindings]);
       expect(

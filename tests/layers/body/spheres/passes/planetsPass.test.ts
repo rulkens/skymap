@@ -13,7 +13,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { planetsPass } from '../../../../../src/layers/body/spheres/passes/planetsPass';
 import { texturedBodiesPass } from '../../../../../src/layers/body/spheres/passes/texturedBodiesPass';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
-import { INSTANCE_FLOATS } from '../../../../../src/layers/body/spheres/render/planetRenderer';
+import { INSTANCE_FLOATS } from '../../../../../src/layers/body/spheres/render/planetPipelines';
 import { BODY_PICK_MIN_RADIUS_PX } from '../../../../../src/services/engine/helpers/minPickRadiusMpc';
 import { RENDER_ORIGIN_MPC } from '../../../../../src/data/renderOrigin';
 import { sunDirLocal } from '../../../../../src/utils/camera/bodyCompose/sunDirLocal';

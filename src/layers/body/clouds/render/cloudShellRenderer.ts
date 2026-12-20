@@ -14,13 +14,12 @@ import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { CloudShellRenderer } from '../@types/CloudShellRenderer';
 import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
 import { CLOUD_SHELL_UNIFORM_FLOATS } from './packCloudShellUniforms';
-import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { generateMipChain, mipLevelCount } from '../../../../services/gpu/lib/generateMipChain';
 import { compileMipChainPipelines } from '../../../../services/gpu/lib/mipChainPipelines';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout as bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { bodyTextureFormat } from '../../../../utils/bodyTextures/bodyTextureFormat';
-import vsCode from '../../../../services/gpu/shaders/bodies/cloudShell/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/bodies/cloudShell/fragment.wesl?static';
+import { CLOUD_SHELL_LAYOUT, cloudShellPipelineSpec } from './cloudShellPipelines';
 
 /** 128x64. A UV-sphere facet centre sags to 1 - cos^2(pi/SEGMENTS) of the radius, which
  *  MUST stay below the shell margin (`CLOUD_SHELL_PARAMS.radiusRatio - 1 = 0.002`) or
@@ -85,7 +84,6 @@ export async function createCloudShellRenderer(
   });
 
   const format = bodyTextureFormat('clouds');
-  const mipPipelineFor = await compileMipChainPipelines(device, [format]);
 
   // Zero coverage until the map lands, so the shell draws nothing rather than a solid ball.
   const placeholder = device.createTexture({
@@ -101,18 +99,13 @@ export async function createCloudShellRenderer(
     [1, 1, 1],
   );
 
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'cloudShell-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-    ],
-  });
+  const bindGroupLayout = bindGroupLayoutOf(device, CLOUD_SHELL_LAYOUT);
+  // The pair differs ONLY in `cullMode`, so they cannot cover different pixels.
+  const [mipPipelineFor, outsidePipeline, insidePipeline] = await Promise.all([
+    compileMipChainPipelines(device, [format]),
+    renderPipeline(device, cloudShellPipelineSpec('back', targetFormat, depthFormat, reversedZ)),
+    renderPipeline(device, cloudShellPipelineSpec('front', targetFormat, depthFormat, reversedZ)),
+  ]);
 
   // The real map, or null while the placeholder stands in (before commit, after release).
   let committed: GPUTexture | null = null;
@@ -128,68 +121,6 @@ export async function createCloudShellRenderer(
     });
   }
   let bindGroup = buildBindGroup();
-
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'cloudShell.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'cloudShell.fragment');
-
-  const pipelineLayout = device.createPipelineLayout({
-    label: 'cloudShell-pipeline-layout',
-    bindGroupLayouts: [bindGroupLayout],
-  });
-  const vertexState: GPUVertexState = {
-    module: vsModule,
-    entryPoint: 'vs',
-    buffers: [
-      {
-        arrayStride: 12, // 3 × f32 position
-        attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }],
-      },
-      {
-        arrayStride: 8, // 2 × f32 uv
-        attributes: [{ shaderLocation: 1, offset: 0, format: 'float32x2' }],
-      },
-    ],
-  };
-  const fragmentState: GPUFragmentState = {
-    module: fsModule,
-    entryPoint: 'fs',
-    targets: [
-      {
-        format: targetFormat,
-        blend: {
-          color: {
-            srcFactor: 'src-alpha',
-            dstFactor: 'one-minus-src-alpha',
-            operation: 'add',
-          },
-          alpha: {
-            srcFactor: 'one',
-            dstFactor: 'one-minus-src-alpha',
-            operation: 'add',
-          },
-        },
-      },
-    ],
-  };
-  const depthStencilState: GPUDepthStencilState = {
-    format: depthFormat,
-    depthWriteEnabled: false,
-    depthCompare: resolveDepthCompare('nearer', reversedZ),
-  };
-
-  // The pair differs ONLY in `cullMode`, so they cannot cover different pixels.
-  function createShellPipeline(label: string, cullMode: GPUCullMode): GPURenderPipeline {
-    return device.createRenderPipeline({
-      label,
-      layout: pipelineLayout,
-      vertex: vertexState,
-      fragment: fragmentState,
-      primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode },
-      depthStencil: depthStencilState,
-    });
-  }
-  const outsidePipeline = createShellPipeline('cloudShell-pipeline-outside', 'back');
-  const insidePipeline = createShellPipeline('cloudShell-pipeline-inside', 'front');
 
   function setTexture(bitmap: ImageBitmap): void {
     committed?.destroy();

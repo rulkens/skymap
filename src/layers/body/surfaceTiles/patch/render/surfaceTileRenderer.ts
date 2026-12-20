@@ -8,7 +8,7 @@
  * the base globe's nominal radius, so ties must resolve in ITS favour. It
  * owns neither the tile atlas nor any effect map — both arrive on every
  * `draw` call. One pipeline per effects set (`SURFACE_TILE_SHADER_VARIANTS`),
- * built on first use.
+ * all built at construction.
  *
  * @module
  */
@@ -16,13 +16,12 @@
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
 import type { SurfaceEffect } from '../../format/@types/SurfaceEffect';
 import type { SurfaceTileRenderer } from '../@types/SurfaceTileRenderer';
-import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
 import { IDENTITY_MAT3 } from '../../../../../utils/math/identityMat3';
 import { patchOriginRelEyeM } from '../subsystems/patchOriginRelEyeM';
 import { surfacePatchIndices } from '../subsystems/surfacePatchIndices';
 import { surfaceEffectsKey } from '../../plan/subsystems/surfaceEffectsKey';
-import { createShaderModuleWithDevLog } from '../../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import vsCode from '../../../../../services/gpu/shaders/bodies/surfaceTile/vertex.wesl?static';
+import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import {
   PATCH_INSTANCE_BYTES,
   SURFACE_TILE_UNIFORM_BYTES,
@@ -34,7 +33,12 @@ import { surfaceTileFadeWeight } from '../subsystems/surfaceTileFadeWeight';
 import { HEIGHT_POSTS_PER_TILE } from '../../format/data/heightTileFormat';
 import { SURFACE_TILE_PRODUCTS } from '../../format/data/surfaceTileProducts';
 import { SURFACE_TILE_LANE_SPECS } from '../../stream/data/surfaceTileLaneSpecs';
-import { SURFACE_TILE_SHADER_VARIANTS } from './surfaceTileShaderVariants';
+import {
+  MESH_SHADOW_LAYOUT,
+  SHARED_LAYOUT_ENTRIES,
+  SURFACE_TILE_SHADER_VARIANTS,
+  surfaceTilePipelineSpec,
+} from './surfaceTilePipelines';
 import { horizonRectOf } from '../../horizon/utils/horizonRectOf';
 import { NO_HORIZON_RECT } from '../../../../../data/gpu/horizonRects';
 import type { SurfaceTileDrawArgs } from '../@types/SurfaceTileDrawArgs';
@@ -54,14 +58,14 @@ const NO_NIGHT_RECT: Readonly<Vec4> = [0, 0, 0, 0];
  *   `resolveDepthCompare` with intent `'nearer-or-equal'` (see the module header).
  * @param horizonConstants `horizonLookupConstants`, passed to the fragment stage as is.
  */
-export function createSurfaceTileRenderer(
+export async function createSurfaceTileRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
   resolution: number,
   horizonConstants: Record<string, GPUPipelineConstantValue>,
-): SurfaceTileRenderer {
+): Promise<SurfaceTileRenderer> {
   // Mirrors earthRenderer's whole-globe sampler: these views carry the base globe's mip chain.
   const baseSampler = device.createSampler({
     label: 'surface-tile-base-sampler',
@@ -92,22 +96,7 @@ export function createSurfaceTileRenderer(
   const horizonStandInView = horizonStandIn.createView();
 
   // Group 1: the site bodies' sun shadows on this ground (`lib/meshShadow.wesl`).
-  const meshShadowBindGroupLayout = device.createBindGroupLayout({
-    label: 'surface-tile-mesh-shadow-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform', minBindingSize: MESH_SHADOW_CASTERS_BYTES },
-      },
-      {
-        binding: 1,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'depth', viewDimension: '2d-array' },
-      },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'comparison' } },
-    ],
-  });
+  const meshShadowBindGroupLayout = bindGroupLayout(device, MESH_SHADOW_LAYOUT);
   const meshShadowSampler = device.createSampler(MESH_SHADOW_SAMPLER);
   const meshShadowBuffer = device.createBuffer({
     label: 'surface-tile-mesh-shadow-casters',
@@ -153,99 +142,51 @@ export function createSurfaceTileRenderer(
   });
   device.queue.writeBuffer(indexBuffer, 0, indices);
 
-  const sharedLayoutEntries: readonly GPUBindGroupLayoutEntry[] = [
-    {
-      binding: 0,
-      visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-      buffer: { type: 'uniform' },
-    },
-    {
-      binding: 1,
-      visibility: GPUShaderStage.VERTEX,
-      buffer: { type: 'read-only-storage', minBindingSize: PATCH_INSTANCE_BYTES },
-    },
-    // Terrain-RGB codes are `textureLoad`ed by the vertex stage, never sampled: unfilterable.
-    {
-      binding: 2,
-      visibility: GPUShaderStage.VERTEX,
-      texture: { sampleType: 'unfilterable-float' },
-    },
-    { binding: 4, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-  ];
   const atlasBindings = new Set(
     SURFACE_TILE_PRODUCTS.map((p) => SURFACE_TILE_LANE_SPECS[p].binding),
   );
-  const sharedBindings = new Set(sharedLayoutEntries.map((entry) => entry.binding));
-  // No binding 8 (whole-globe normal map): patches take their normal from the
-  // height field, and compositing both would shade the same relief twice.
-  const fragmentLayoutEntries: Readonly<Record<number, GPUBindGroupLayoutEntry>> = {
-    3: { binding: 3, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-    5: { binding: 5, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-    6: { binding: 6, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-    7: { binding: 7, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-    9: { binding: 9, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-    10: { binding: 10, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-    // Horizon angle bytes, `textureLoad`ed and decoded per post (`lib/horizonLookup.wesl`).
-    11: {
-      binding: 11,
-      visibility: GPUShaderStage.FRAGMENT,
-      texture: { sampleType: 'unfilterable-float' },
-    },
-  };
+  const sharedBindings = new Set(SHARED_LAYOUT_ENTRIES.map((entry) => entry.binding));
 
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'surfaceTile.vertex');
-
-  function buildVariant(key: string) {
-    const variant = SURFACE_TILE_SHADER_VARIANTS[key];
-    if (variant === undefined) {
-      throw new Error(`surfaceTileRenderer: no shader variant for effects '${key}'`);
-    }
-    const bindGroupLayout = device.createBindGroupLayout({
-      label: `surface-tile-bgl[${key}]`,
-      entries: [
-        ...sharedLayoutEntries,
-        ...variant.bindings.map((binding) => fragmentLayoutEntries[binding]!),
-      ],
-    });
-    const fsModule = createShaderModuleWithDevLog(
-      device,
-      variant.fragment,
-      `surfaceTile.fragment[${key}]`,
-    );
-    // `cullMode` is the one difference: a capture face mirrors winding (`viewFlipsWinding`).
-    const createPipeline = (cullMode: GPUCullMode): GPURenderPipeline =>
-      device.createRenderPipeline({
-        label: `surface-tile-pipeline[${key}]-cull-${cullMode}`,
-        layout: device.createPipelineLayout({
-          label: `surface-tile-pipeline-layout[${key}]`,
-          bindGroupLayouts: [bindGroupLayout, meshShadowBindGroupLayout],
-        }),
-        vertex: { module: vsModule, entryPoint: 'vs' },
-        fragment: {
-          module: fsModule,
-          entryPoint: 'fs',
-          constants: horizonConstants,
-          targets: [{ format: targetFormat }], // opaque replace, alpha=1
-        },
-        primitive: {
-          topology: 'triangle-list',
-          frontFace: 'ccw', // matches surfacePatchIndices' east x north = outward winding
-          cullMode,
-        },
-        depthStencil: {
-          format: depthFormat,
-          depthWriteEnabled: true,
-          depthCompare: resolveDepthCompare('nearer-or-equal', reversedZ),
-        },
-      });
-    return {
-      bindGroupLayout,
-      pipeline: createPipeline('back'),
-      mirroredPipeline: createPipeline('front'),
-      bindings: variant.bindings,
-    };
-  }
-  const variants = new Map<string, ReturnType<typeof buildVariant>>();
+  // Every variant compiles up front: `draw` is synchronous, so it cannot await a lazy build.
+  const variants = new Map(
+    await Promise.all(
+      Object.entries(SURFACE_TILE_SHADER_VARIANTS).map(async ([key, variant]) => {
+        const [pipeline, mirroredPipeline] = await Promise.all([
+          renderPipeline(
+            device,
+            surfaceTilePipelineSpec(
+              key,
+              'back',
+              targetFormat,
+              depthFormat,
+              reversedZ,
+              horizonConstants,
+            ),
+          ),
+          renderPipeline(
+            device,
+            surfaceTilePipelineSpec(
+              key,
+              'front',
+              targetFormat,
+              depthFormat,
+              reversedZ,
+              horizonConstants,
+            ),
+          ),
+        ]);
+        return [
+          key,
+          {
+            bindGroupLayout: bindGroupLayout(device, variant.layout),
+            pipeline,
+            mirroredPipeline,
+            bindings: variant.bindings,
+          },
+        ] as const;
+      }),
+    ),
+  );
 
   const uniformBuffer = device.createBuffer({
     label: 'surface-tile-uniform-buffer',
@@ -311,10 +252,9 @@ export function createSurfaceTileRenderer(
         `surfaceTileRenderer: effect inputs '${suppliedKey}' do not match effects '${key}'`,
       );
     }
-    let variant = variants.get(key);
+    const variant = variants.get(key);
     if (variant === undefined) {
-      variant = buildVariant(key);
-      variants.set(key, variant);
+      throw new Error(`surfaceTileRenderer: no shader variant for effects '${key}'`);
     }
     const { materialMap, nightLights, cloudShadows } = effectInputs;
 

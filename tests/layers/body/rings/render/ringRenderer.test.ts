@@ -1,55 +1,17 @@
 /**
- * ringRenderer construction + structural tests + the RingUniforms byte-layout keep-rule. Node has no
- * WebGPU surface, so every `create*` call returns a plausibly-shaped stand-in (mirrors
- * `earthRenderer.test.ts`). Pins the `Renderer` contract, the method surface (`setTexture` / `draw`
+ * ringRenderer construction + structural tests + the RingUniforms byte-layout keep-rule. Pins the `Renderer` contract, the method surface (`setTexture` / `draw`
  * arity), the ring pipeline profile (OVER blend, `cullMode: 'none'`, depth-tested but
  * `depthWriteEnabled: false`) and the `packRingUniforms` byte offsets, whose silent drift is the
  * invisible-until-iOS-drops-the-frame class.
  */
 
 import { describe, it, expect, vi } from 'vitest';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createRingRenderer } from '../../../../../src/layers/body/rings/render/ringRenderer';
 import {
   packRingUniforms,
   RING_UNIFORM_FLOATS,
 } from '../../../../../src/layers/body/rings/render/packRingUniforms';
-
-function mockDevice(recorders?: {
-  renderPipelines?: GPURenderPipelineDescriptor[];
-  bindGroupLayouts?: GPUBindGroupLayoutDescriptor[];
-  textures?: GPUTextureDescriptor[];
-}): GPUDevice {
-  return {
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-    createSampler: vi.fn(() => ({})),
-    createTexture: vi.fn((desc: GPUTextureDescriptor) => {
-      recorders?.textures?.push(desc);
-      return {
-        createView: () => ({}),
-        destroy: vi.fn(),
-        format: desc.format,
-      };
-    }),
-    createBindGroupLayout: vi.fn((desc: GPUBindGroupLayoutDescriptor) => {
-      recorders?.bindGroupLayouts?.push(desc);
-      return {};
-    }),
-    createBindGroup: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-      recorders?.renderPipelines?.push(desc);
-      return {};
-    }),
-    queue: {
-      writeBuffer: vi.fn(),
-      writeTexture: vi.fn(),
-      copyExternalImageToTexture: vi.fn(),
-    },
-  } as unknown as GPUDevice;
-}
 
 function stubPass(): GPURenderPassEncoder & { drawIndexed: ReturnType<typeof vi.fn> } {
   return {
@@ -62,8 +24,13 @@ function stubPass(): GPURenderPassEncoder & { drawIndexed: ReturnType<typeof vi.
 }
 
 describe('createRingRenderer', () => {
-  it('setTexture / draw are callable with the right arity', () => {
-    const renderer = createRingRenderer(mockDevice(), 'rgba16float', 'depth32float', false);
+  it('setTexture / draw are callable with the right arity', async () => {
+    const renderer = await createRingRenderer(
+      fakeGpuDevice(),
+      'rgba16float',
+      'depth32float',
+      false,
+    );
     expect(typeof renderer.setTexture).toBe('function');
     expect(renderer.setTexture.length).toBe(1);
     expect(typeof renderer.draw).toBe('function');
@@ -77,28 +44,25 @@ describe('createRingRenderer', () => {
     expect(pass.drawIndexed).toHaveBeenCalledTimes(1);
   });
 
-  it('sizes the ring strip with RENDER_ATTACHMENT usage', () => {
+  it('sizes the ring strip with RENDER_ATTACHMENT usage', async () => {
     // copyExternalImageToTexture needs BOTH COPY_DST and RENDER_ATTACHMENT on the destination (a
     // WebGPU runtime rule no compiler check catches); without it Dawn rejects the upload and the ring
     // samples a zeroed strip.
-    const textures: GPUTextureDescriptor[] = [];
-    const renderer = createRingRenderer(
-      mockDevice({ textures }),
-      'rgba16float',
-      'depth32float',
-      false,
-    );
+    const device = fakeGpuDevice();
+    const renderer = await createRingRenderer(device, 'rgba16float', 'depth32float', false);
     renderer.setTexture({ width: 512, height: 1 } as unknown as ImageBitmap);
-    const stripTex = textures.find((t) => Array.isArray(t.size) && t.size[0] === 512);
+    const stripTex = device.calls.createTexture.find(
+      (t) => Array.isArray(t.size) && t.size[0] === 512,
+    );
     expect(stripTex).toBeDefined();
     expect((stripTex!.usage & GPUTextureUsage.RENDER_ATTACHMENT) !== 0).toBe(true);
   });
 
-  it('bakes the foreground profile: over blend, two-sided, depth read / no write', () => {
-    const renderPipelines: GPURenderPipelineDescriptor[] = [];
-    createRingRenderer(mockDevice({ renderPipelines }), 'rgba16float', 'depth32float', false);
-    expect(renderPipelines).toHaveLength(1);
-    const pipeline = renderPipelines[0]!;
+  it('bakes the foreground profile: over blend, two-sided, depth read / no write', async () => {
+    const device = fakeGpuDevice();
+    await createRingRenderer(device, 'rgba16float', 'depth32float', false);
+    expect(device.calls.createRenderPipelineAsync).toHaveLength(1);
+    const pipeline = device.calls.createRenderPipelineAsync[0]!;
     const target = Array.from(pipeline.fragment!.targets!)[0]!;
     expect(target!.format).toBe('rgba16float');
     // Premultiplied OVER — the fragment premultiplies its reflected colour by
@@ -112,10 +76,10 @@ describe('createRingRenderer', () => {
     expect(pipeline.depthStencil!.depthWriteEnabled).toBe(false);
   });
 
-  it('declares a three-binding layout: uniform, sampler, ring strip', () => {
-    const bindGroupLayouts: GPUBindGroupLayoutDescriptor[] = [];
-    createRingRenderer(mockDevice({ bindGroupLayouts }), 'rgba16float', 'depth32float', false);
-    const entries = Array.from(bindGroupLayouts[0]!.entries);
+  it('declares a three-binding layout: uniform, sampler, ring strip', async () => {
+    const device = fakeGpuDevice();
+    await createRingRenderer(device, 'rgba16float', 'depth32float', false);
+    const entries = Array.from(device.calls.createBindGroupLayout[0]!.entries);
     const byBinding = new Map(entries.map((e) => [e.binding, e]));
     expect(byBinding.get(0)!.buffer!.type).toBe('uniform');
     expect(byBinding.get(1)!.sampler).toBeDefined();
