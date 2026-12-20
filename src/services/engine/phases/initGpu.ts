@@ -50,6 +50,10 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
     requiredFeatures: [DUAL_SOURCE_FEATURE, ...VOLUME_PYRAMID_FORMATS.flatMap((r) => r.features)],
   });
   state.gpu.memory = trackGpuMemory(device);
+  // Validation errors otherwise surface far from the call that caused them; logged, never thrown.
+  device.addEventListener('uncapturederror', (e) =>
+    console.error('[webgpu] uncaptured error:', e.error.message),
+  );
 
   // Assigned now so a later throw still lets `destroy()` remove the HDR listener.
   deps.cb.store.dispatch(engineHdrCapabilityChanged(hdrCapable));

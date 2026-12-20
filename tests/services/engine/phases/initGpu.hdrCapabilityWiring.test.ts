@@ -39,6 +39,7 @@ vi.mock('../../../../packages/shared/src/services/gpu/device', () => ({
     // `getCompilationInfo` because `createShaderModuleWithDevLog` consumes it under vitest's DEV env.
     device: {
       __mockDevice: true,
+      addEventListener: vi.fn(),
       createShaderModule: vi.fn(() => ({
         getCompilationInfo: () => Promise.resolve({ messages: [] }),
       })),
