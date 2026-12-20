@@ -105,7 +105,7 @@ function bindGroupLayoutSpec(label: string, entries: readonly GPUBindGroupLayout
 pipeline at call time today. Each takes its compiled pipeline as an argument instead. The owner awaits
 it at construction:
 
-- the body renderers compile `mipBlitPipeline(format)`;
+- the body renderers compile `mipChainPipeline(format)`;
 - the cubemap capture's owner compiles the prefilter pipeline.
 
 Call sites stay synchronous.

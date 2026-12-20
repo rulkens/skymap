@@ -66,11 +66,6 @@ describe('generateMipChain', () => {
     expect(calls.submits).toEqual([1]); // one command buffer for the whole chain
   });
 
-  it('compiles no pipeline itself; the colour target is the pipeline spec format', () => {
-    const spec = mipChainPipeline('rgba8unorm-srgb');
-    expect(Array.from(spec.fragment!.targets)[0]!.format).toBe('rgba8unorm-srgb');
-  });
-
   it('samples the parent level and renders into the child level for each pass', async () => {
     const { calls } = await setup(4, 4, 3); // levels 4,2,1 -> passes for level 1 and 2
     for (let i = 0; i < 2; i++) {

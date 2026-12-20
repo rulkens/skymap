@@ -1,45 +1,12 @@
 /**
- * generateMipChain — fill a texture's mip levels 1..N-1 from level 0 with a
- * render-pass 2× downsample chain, plus the pure `mipLevelCount` the callers
- * use to size the texture in the first place.
- *
- * ## Why this exists — WebGPU has no built-in mipmap generation
- *
- * `copyExternalImageToTexture` and `queue.writeTexture` populate mip level 0
- * only; every level below stays undefined. Sampling an 8k body texture with
- * `mipmapFilter: 'linear'` but no mip data would minify straight off level 0
- * and shimmer badly as the body shrinks toward the sub-pixel glint handoff.
- * There is no `device.generateMipmaps()` — the portable idiom is to render the
- * chain: each level below 0 is a fullscreen blit of the level above through
- * `shaders/lib/mipBlit.wesl` (a single linear tap = the 2×2 box downsample).
- *
- * ## The RENDER_ATTACHMENT usage requirement (caller's contract)
- *
- * Every mip level here is the colour attachment of exactly one render pass, so
- * the texture MUST be created with `GPUTextureUsage.RENDER_ATTACHMENT` — on top
- * of the `TEXTURE_BINDING` needed to sample the parent level and the `COPY_DST`
- * needed to upload level 0. The renderers that call this (`earthRenderer`,
- * `texturedBodyRenderer`) own that usage flag on their body textures; a texture
- * created without RENDER_ATTACHMENT will fail at the first `beginRenderPass`.
- *
- * ## Level count — one source of truth
- *
- * A full chain has `floor(log2(max(w, h))) + 1` levels (`mipLevelCount` below).
- * The caller bakes that count into the texture at creation and passes each
- * level-0 bitmap; this function then reads `texture.mipLevelCount` and fills
- * every level after 0. Reading the count off the texture rather than
- * recomputing it means the loop always matches what was actually allocated —
- * the two can't drift.
- *
- * All N-1 downsample passes go into ONE command encoder and one submit: within
- * a command buffer the passes execute in order, so pass i reliably reads the
- * output pass i-1 wrote into the parent level.
- *
- * (This file exports a helper AND a function — the one-symbol-per-file rule is
- * a `utils/` and `@types/` rule; the gpu-wide shared-primitives `lib/` groups a
- * domain's pieces together, like `lib/unitQuad.ts` pairs its data with its
- * layout.)
- *
+ * generateMipChain — fill mip levels 1..N-1 from level 0 by a chain of 2×
+ * downsample render passes (WebGPU has no generateMipmaps); `mipLevelCount`
+ * sizes the texture. Without mips, `mipmapFilter: 'linear'` minifies straight
+ * off level 0 and the body shimmers as it shrinks toward the glint handoff.
+ * Caller's contract: the texture carries RENDER_ATTACHMENT (each level is one
+ * pass's colour attachment) and the pipeline matches its format. The loop reads
+ * `texture.mipLevelCount`, so it always matches what was allocated. One encoder,
+ * one submit: passes run in order, so pass i reads what pass i-1 wrote.
  * @module
  */
 
