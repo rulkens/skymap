@@ -123,6 +123,19 @@ describe('applySwapFormat', () => {
     expect(setSwapFormat).toHaveBeenCalledWith('rgba8unorm');
   });
 
+  it('retries a format whose build rejected', async () => {
+    const { state } = makeState('bgra8unorm');
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(buildSwapRenderers).mockRejectedValueOnce(new Error('pipeline failed'));
+
+    applySwapFormat(state, 'rgba16float');
+    await flush();
+    applySwapFormat(state, 'rgba16float');
+
+    expect(buildSwapRenderers).toHaveBeenCalledTimes(2);
+    consoleError.mockRestore();
+  });
+
   // context.configure() swaps the drawing buffer, and neither trigger
   // (setHdrEnabled, engineHdrCapabilityChanged) is a WAKE_ROUTE (see
   // watchWakeSaga): missing this leaves a paused canvas blank.

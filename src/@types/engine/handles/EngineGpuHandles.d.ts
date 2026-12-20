@@ -87,9 +87,9 @@ export type EngineGpuHandles = {
   fontAtlases: LoadedFontAtlases | null;
   /**
    * The split-sum environment BRDF (`public/lut/envBrdf.bin`), uploaded once at boot as
-   * a `meshBodyRenderer` construction input. Not a `GPU_HANDLE_ROWS` row (a row's
-   * `construct` is synchronous; this arrives from a fetch), but a GPU resource, so
-   * `destroy()` releases it.
+   * a `meshBodyRenderer` construction input. Not a `GPU_HANDLE_ROWS` row (it is a
+   * fetched input the rows read through `deps`), but a GPU resource, so `destroy()`
+   * releases it.
    */
   envBrdfLut: GPUTexture | null;
   /**

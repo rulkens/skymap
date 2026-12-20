@@ -65,7 +65,7 @@ export const GPU_HANDLE_ROWS = [
         state,
       ),
   },
-  // The swap-chain-format rows, in buildSwapRenderers.ts order.
+  // The swap-chain-format rows `buildSwapRenderers` rebuilds.
   {
     key: 'labelRendererCosmo',
     rebuildOnSwapFormat: true,

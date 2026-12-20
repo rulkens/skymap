@@ -4,7 +4,7 @@
  * the setting untouched (an SDR-monitor move) — a settings-only watch misses it.
  *
  * No payload guard: both triggers are meaningful, and the no-op-if-unchanged
- * guard already lives in `applySwapFormat`, which sees the live format.
+ * guard already lives in `applySwapFormat`, which sees the pending-else-live format.
  */
 
 import { takeEvery, getContext, select } from 'typed-redux-saga';

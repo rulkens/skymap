@@ -1,11 +1,11 @@
 /**
- * buildSwapRenderers — the re-runnable seam for the eight
+ * buildSwapRenderers — the re-runnable seam for the six
  * `rebuildOnSwapFormat` renderers `GPU_HANDLE_ROWS` flags. Each factory
  * builds a real `GPURenderPipeline` against `device`, which JSDOM's stub
  * `GPUDevice` can't service — mocked so the run completes and the returned
  * set can be checked against the untouched `state.gpu.*`.
  * Importing this file also imports the REST of `GPU_HANDLE_ROWS`'s
- * factories transitively; those stay unmocked safely because only the 8
+ * factories transitively; those stay unmocked safely because only the 6
  * flagged rows' `construct` ever runs here.
  */
 

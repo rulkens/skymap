@@ -78,9 +78,7 @@ describe('createClipPathInspectSeam', () => {
     // to the live pose at compute time, so a later play flies the EXACT route.
     expect(seam.pinnedClip()).toBeNull();
     seam.compute('flyout', APP_CLIP_REGISTRY['flyout'].data);
-    expect(seam.pinnedClip()).toEqual(
-      resolveClipStart(APP_CLIP_REGISTRY['flyout'].data, LIVE_POSE),
-    );
+    expect(seam.pinnedClip()).toEqual(resolveClipStart(APP_CLIP_REGISTRY['flyout'].data, LIVE_POSE));
     seam.clear();
     expect(seam.pinnedClip()).toBeNull();
   });
