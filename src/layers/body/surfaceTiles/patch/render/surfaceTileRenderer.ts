@@ -8,13 +8,14 @@
  * the base globe's nominal radius, so ties must resolve in ITS favour. It
  * owns neither the tile atlas nor any effect map — both arrive on every
  * `draw` call. One pipeline per effects set (`SURFACE_TILE_SHADER_VARIANTS`),
- * all built at construction.
+ * all built asynchronously on the first draw with tiles; none draw while they compile.
  *
  * @module
  */
 
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
 import type { SurfaceEffect } from '../../format/@types/SurfaceEffect';
+import type { SurfaceTileVariantPipelines } from '../@types/SurfaceTileVariantPipelines';
 import type { SurfaceTileRenderer } from '../@types/SurfaceTileRenderer';
 import { IDENTITY_MAT3 } from '../../../../../utils/math/identityMat3';
 import { patchOriginRelEyeM } from '../subsystems/patchOriginRelEyeM';
@@ -146,46 +147,54 @@ export async function createSurfaceTileRenderer(
   );
   const sharedBindings = new Set(SHARED_LAYOUT_ENTRIES.map((entry) => entry.binding));
 
-  // Every variant compiles up front: `draw` is synchronous, so it cannot await a lazy build.
-  const variants = new Map(
-    await Promise.all(
-      Object.entries(SURFACE_TILE_SHADER_VARIANTS).map(async ([key, variant]) => {
-        const [pipeline, mirroredPipeline] = await Promise.all([
-          renderPipeline(
-            device,
-            surfaceTilePipelineSpec(
-              key,
-              'back',
-              targetFormat,
-              depthFormat,
-              reversedZ,
-              horizonConstants,
-            ),
-          ),
-          renderPipeline(
-            device,
-            surfaceTilePipelineSpec(
-              key,
-              'front',
-              targetFormat,
-              depthFormat,
-              reversedZ,
-              horizonConstants,
-            ),
-          ),
-        ]);
-        return [
-          key,
-          {
-            bindGroupLayout: bindGroupLayout(device, variant.layout),
-            pipeline,
-            mirroredPipeline,
-            bindings: variant.bindings,
-          },
-        ] as const;
-      }),
-    ),
-  );
+  // Compiled on the first draw with tiles, not at boot: the globe beneath covers the
+  // gap, and an Earth-fragment compile would otherwise sit on every cold start.
+  let variants: ReadonlyMap<string, SurfaceTileVariantPipelines> | null = null;
+  let building = false;
+  // A rejected build stays failed for the session, so a broken compile is reported
+  // once and the layer runs without tiles instead of retrying every frame.
+  let failed = false;
+  let destroyed = false;
+
+  function buildVariants(): void {
+    building = true;
+    const entries = Object.entries(SURFACE_TILE_SHADER_VARIANTS);
+    const specFor = (key: string, cullMode: GPUCullMode) =>
+      surfaceTilePipelineSpec(
+        key,
+        cullMode,
+        targetFormat,
+        depthFormat,
+        reversedZ,
+        horizonConstants,
+      );
+    Promise.all(
+      entries.flatMap(([key]) => [
+        renderPipeline(device, specFor(key, 'back')),
+        renderPipeline(device, specFor(key, 'front')),
+      ]),
+    )
+      .then((pipelines) => {
+        building = false;
+        if (destroyed) return;
+        variants = new Map(
+          entries.map(([key, variant], i) => [
+            key,
+            {
+              bindGroupLayout: bindGroupLayout(device, variant.layout),
+              pipeline: pipelines[2 * i]!,
+              mirroredPipeline: pipelines[2 * i + 1]!,
+              bindings: variant.bindings,
+            },
+          ]),
+        );
+      })
+      .catch((error: unknown) => {
+        building = false;
+        failed = true;
+        console.error('Surface tile pipelines failed to build', error);
+      });
+  }
 
   const uniformBuffer = device.createBuffer({
     label: 'surface-tile-uniform-buffer',
@@ -239,6 +248,10 @@ export async function createSurfaceTileRenderer(
     } = args;
     const tileCount = tiles.length;
     if (tileCount === 0) return;
+    if (variants === null) {
+      if (!building && !failed && !destroyed) buildVariants();
+      return;
+    }
 
     const key = surfaceEffectsKey(effects);
     const suppliedKey = surfaceEffectsKey(
@@ -386,6 +399,7 @@ export async function createSurfaceTileRenderer(
   }
 
   function destroy(): void {
+    destroyed = true;
     patchBuffer?.destroy();
     horizonStandIn.destroy();
     meshShadowStandIn.destroy();
@@ -398,6 +412,9 @@ export async function createSurfaceTileRenderer(
   const renderer: SurfaceTileRenderer = {
     label: 'surfaceTileRenderer',
     draw,
+    get pending() {
+      return building;
+    },
     horizonStandInView,
     destroy,
   };
