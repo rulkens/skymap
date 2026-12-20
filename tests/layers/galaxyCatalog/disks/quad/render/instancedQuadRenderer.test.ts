@@ -48,6 +48,7 @@ function makeStubContext() {
   const focusBindGroup = focusBindGroupOf(device);
   device.calls.createBuffer.length = 0;
   device.calls.createBindGroup.length = 0;
+  device.calls.createBindGroupLayout.length = 0; // the focus layout is cached from here on
   const calls = Object.assign(device.calls, { bufferDestroyed, focusBindGroup });
 
   const ctx: GpuContext = {
@@ -77,10 +78,7 @@ describe('createInstancedQuadRenderer', () => {
 
       // Exactly one BGL created — the factory builds it explicitly
       // (NOT via `layout: 'auto'`, per the WebGPU layout-auto trap).
-      expect(calls.createBindGroupLayout.map((d) => d.label)).toEqual([
-        'quad-atlas-bgl',
-        'focusUniforms-bgl',
-      ]);
+      expect(calls.createBindGroupLayout.map((d) => d.label)).toEqual(['quad-atlas-bgl']);
       const bgl = calls.createBindGroupLayout[0]!;
       const entries = bgl.entries as ReadonlyArray<GPUBindGroupLayoutEntry>;
       expect(entries).toHaveLength(3);
@@ -104,10 +102,7 @@ describe('createInstancedQuadRenderer', () => {
         targetFormat: 'rgba16float',
       });
 
-      expect(calls.createBindGroupLayout.map((d) => d.label)).toEqual([
-        'quad-bgl',
-        'focusUniforms-bgl',
-      ]);
+      expect(calls.createBindGroupLayout.map((d) => d.label)).toEqual(['quad-bgl']);
       const entries = calls.createBindGroupLayout[0]!
         .entries as ReadonlyArray<GPUBindGroupLayoutEntry>;
       expect(entries).toHaveLength(1);
@@ -192,10 +187,7 @@ describe('createInstancedQuadRenderer', () => {
         targetFormat: 'rgba16float',
       });
 
-      expect(calls.createBindGroupLayout.map((d) => d.label)).toEqual([
-        'quad-hires-bgl',
-        'focusUniforms-bgl',
-      ]);
+      expect(calls.createBindGroupLayout.map((d) => d.label)).toEqual(['quad-hires-bgl']);
       const entries = calls.createBindGroupLayout[0]!
         .entries as ReadonlyArray<GPUBindGroupLayoutEntry>;
       expect(entries).toHaveLength(5);
