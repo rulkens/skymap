@@ -74,6 +74,20 @@ export default tseslint.config(
     rules: { ...CORRECTNESS_RULES, ...CONVENTION_RULES, ...COMMENT_RULES },
   },
 
+  // Layout caches key on the spec object, so a spec built per call defeats them.
+  {
+    files: ['src/**/*.{ts,tsx}', 'packages/shared/src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: ":function CallExpression[callee.name='bindGroupLayoutSpec']",
+          message: 'Layout specs are module-level consts (one source of entries per layout).',
+        },
+      ],
+    },
+  },
+
   // Build pipeline + dev sub-apps → tsconfig.tools.json (not auto-discovered,
   // since the nearest tsconfig.json up-tree excludes tools/).
   {
