@@ -32,7 +32,7 @@
  *   fadeBuffer                : 16 bytes (FadeUniforms — per-frame opacity)
  *
  * Public API:
- *   - createConstellationRenderer(device, targetFormat, fadeBgl)
+ *   - createConstellationRenderer(device, targetFormat)
  *   - upload(artifact)  → caches the absolute instance data + sizes the buffer
  *   - hasData()         → whether a drawable segment set is committed
  *   - clear()           → drops the instance buffer; draw is a no-op until the next upload
@@ -49,7 +49,6 @@ import fsCode from '../../../../services/gpu/shaders/constellations/fragment.wes
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { ConstellationRenderer } from '../@types/ConstellationRenderer';
 import type { ConstellationsArtifact } from '../@types/ConstellationsArtifact';
-import type { FadeUniformsBgl } from '../../../../@types/rendering/FadeUniformsBgl';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
@@ -60,6 +59,8 @@ import {
 } from '../../../../services/gpu/lib/unitQuad';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { buildConstellationInstances, FLOATS_PER_SEGMENT } from './buildConstellationInstances';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 
 // Uniform block layout, mirroring 'struct Uniforms' in
 // 'shaders/constellations/io.wesl'. Bytes 0..79 are the shared 'CameraUniforms'
@@ -93,7 +94,6 @@ export function createConstellationRenderer(
    * Passed explicitly (never read off a swap-chain `format`).
    */
   targetFormat: GPUTextureFormat,
-  fadeBgl: FadeUniformsBgl,
 ): ConstellationRenderer {
   const vsModule = createShaderModuleWithDevLog(device, vsCode, 'constellations.vertex');
   const fsModule = createShaderModuleWithDevLog(device, fsCode, 'constellations.fragment');
@@ -121,7 +121,7 @@ export function createConstellationRenderer(
   });
   device.queue.writeBuffer(quadVertexBuffer, 0, UNIT_QUAD_STRIP_CORNERS);
 
-  const bindGroupLayout = device.createBindGroupLayout({
+  const uniformsLayout = device.createBindGroupLayout({
     label: 'constellations-bgl-uniforms',
     entries: [
       {
@@ -134,7 +134,7 @@ export function createConstellationRenderer(
 
   const bindGroup = device.createBindGroup({
     label: 'constellations-bg-uniforms',
-    layout: bindGroupLayout,
+    layout: uniformsLayout,
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
 
@@ -142,7 +142,7 @@ export function createConstellationRenderer(
     label: 'constellations-pipeline',
     layout: device.createPipelineLayout({
       label: 'constellations-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout, fadeBgl],
+      bindGroupLayouts: [uniformsLayout, bindGroupLayout(device, FADE_UNIFORMS_LAYOUT)],
     }),
     vertex: {
       module: vsModule,
@@ -228,7 +228,7 @@ export function createConstellationRenderer(
       });
       fadeBindGroup = device.createBindGroup({
         label: 'constellations-fade-bg',
-        layout: fadeBgl,
+        layout: bindGroupLayout(device, FADE_UNIFORMS_LAYOUT),
         entries: [{ binding: 0, resource: { buffer: fadeBuffer } }],
       });
     }

@@ -16,7 +16,7 @@
  *   uniformBuffer               :  128 bytes (CameraUniforms prefix + halfWidth + intensityScale + baseTint + hotTint + pads)
  *
  * Public API:
- *   - createFilamentRenderer(device, targetFormat, fadeBgl)
+ *   - createFilamentRenderer(device, targetFormat)
  *   - upload(cloud: FilamentCloud)  → builds the instance buffer
  *   - draw(pass, viewProj, viewportPx, halfWidthPx, intensityScale, fadeOpacity, baseTint, hotTint)
  *   - clear()                       → drops the instance buffer
@@ -38,7 +38,6 @@ import type { FilamentCloud } from '../../@types/FilamentCloud';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { FilamentRenderer } from '../@types/FilamentRenderer';
 import type { Mat4 } from 'wgpu-matrix';
-import type { FadeUniformsBgl } from '../../../../@types/rendering/FadeUniformsBgl';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
@@ -50,6 +49,8 @@ import {
 } from '../../../../services/gpu/lib/unitQuad';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { buildSegmentInstances, FLOATS_PER_SEGMENT } from './buildSegmentInstances';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 
 // Uniform block layout, mirroring 'struct Uniforms' in
 // 'shaders/filaments/io.wesl'. The first 80 bytes are the shared
@@ -88,7 +89,6 @@ export function createFilamentRenderer(
    * off a `GpuContext.format`, which is always the swap-chain format).
    */
   targetFormat: GPUTextureFormat,
-  fadeBgl: FadeUniformsBgl,
 ): FilamentRenderer {
   const vsModule = createShaderModuleWithDevLog(device, vsCode, 'filaments.vertex');
   const fsModule = createShaderModuleWithDevLog(device, fsCode, 'filaments.fragment');
@@ -116,7 +116,7 @@ export function createFilamentRenderer(
   });
   device.queue.writeBuffer(quadVertexBuffer, 0, UNIT_QUAD_STRIP_CORNERS);
 
-  const bindGroupLayout = device.createBindGroupLayout({
+  const uniformsLayout = device.createBindGroupLayout({
     label: 'filaments-bgl-uniforms',
     entries: [
       {
@@ -129,7 +129,7 @@ export function createFilamentRenderer(
 
   const bindGroup = device.createBindGroup({
     label: 'filaments-bg-uniforms',
-    layout: bindGroupLayout,
+    layout: uniformsLayout,
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
 
@@ -137,7 +137,7 @@ export function createFilamentRenderer(
     label: 'filaments-pipeline',
     layout: device.createPipelineLayout({
       label: 'filaments-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout, fadeBgl],
+      bindGroupLayouts: [uniformsLayout, bindGroupLayout(device, FADE_UNIFORMS_LAYOUT)],
     }),
     vertex: {
       module: vsModule,
@@ -226,7 +226,7 @@ export function createFilamentRenderer(
       });
       fadeBindGroup = device.createBindGroup({
         label: 'filaments-fade-bg',
-        layout: fadeBgl,
+        layout: bindGroupLayout(device, FADE_UNIFORMS_LAYOUT),
         entries: [{ binding: 0, resource: { buffer: fadeBuffer } }],
       });
     }

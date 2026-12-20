@@ -103,19 +103,6 @@ function makeStubDevice(): GPUDevice {
   } as unknown as GPUDevice;
 }
 
-// Stub BGLs — createGalaxyPointRenderer requires fadeBgl + sourceBgl +
-// focusBgl as canonical shared layouts. These stubs satisfy the branded
-// opaque-newtype shape structurally.
-function makeStubFadeBgl() {
-  return {} as import('../../../../../src/@types/rendering/FadeUniformsBgl').FadeUniformsBgl;
-}
-function makeStubSourceBgl() {
-  return {} as import('../../../../../src/@types/rendering/SourceUniformsBgl').SourceUniformsBgl;
-}
-function makeStubFocusBgl() {
-  return {} as import('../../../../../src/@types/rendering/FocusUniformsBgl').FocusUniformsBgl;
-}
-
 // Stub shared focus bind group passed into draw() — the renderer only
 // binds it (setBindGroup(3, …)), never introspects it.
 const FOCUS_BIND_GROUP = {} as unknown as GPUBindGroup;
@@ -179,10 +166,7 @@ describe('GalaxyPointRenderer.destroy', () => {
     const renderer = createGalaxyPointRenderer({
       device,
       targetFormat: 'rgba16float',
-      fadeBgl: makeStubFadeBgl(),
-      sourceBgl: makeStubSourceBgl(),
       pickCodeOf: PICK_CODE_OF,
-      focusBgl: makeStubFocusBgl(),
       buildRunner: testRunner,
     });
     // Constructor allocates the renderer's own per-view-slot uniform ring
@@ -213,10 +197,7 @@ describe('GalaxyPointRenderer.destroy', () => {
     const renderer = createGalaxyPointRenderer({
       device: makeStubDevice(),
       targetFormat: 'rgba16float',
-      fadeBgl: makeStubFadeBgl(),
-      sourceBgl: makeStubSourceBgl(),
       pickCodeOf: PICK_CODE_OF,
-      focusBgl: makeStubFocusBgl(),
       buildRunner: testRunner,
     });
     await renderer.upload('sdss', makeCloud(2), STATS);
@@ -238,10 +219,7 @@ describe('GalaxyPointRenderer.draw — GalaxyPointDrawSettings shape', () => {
     const renderer = createGalaxyPointRenderer({
       device: makeStubDevice(),
       targetFormat: 'bgra8unorm',
-      fadeBgl: makeStubFadeBgl(),
-      sourceBgl: makeStubSourceBgl(),
       pickCodeOf: PICK_CODE_OF,
-      focusBgl: makeStubFocusBgl(),
       buildRunner: testRunner,
     });
     await renderer.upload('sdss', makeCloud(10), STATS);
@@ -292,10 +270,7 @@ describe('GalaxyPointRenderer.draw — viewSlot (Task 13b)', () => {
     const renderer = createGalaxyPointRenderer({
       device,
       targetFormat: 'rgba16float',
-      fadeBgl: makeStubFadeBgl(),
-      sourceBgl: makeStubSourceBgl(),
       pickCodeOf: PICK_CODE_OF,
-      focusBgl: makeStubFocusBgl(),
       buildRunner: testRunner,
     });
     await renderer.upload('sdss', makeCloud(2), STATS);

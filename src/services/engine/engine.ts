@@ -160,9 +160,6 @@ export function createEngine(
       pickProgram: null,
       // Canonical bind-group layouts shared by every renderer's createPipelineLayout
       // (the layout:'auto' trap: services/gpu/bindGroupLayouts/fadeUniforms.ts).
-      fadeBgl: null,
-      sourceBgl: null,
-      focusBgl: null,
       focusUniform: null,
       renderTargets: null,
       compositor: null,

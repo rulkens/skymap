@@ -13,11 +13,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { createTexturedDiskRenderer } from '../../../../../../src/layers/galaxyCatalog/disks/textured/render/texturedDiskRenderer';
 import { FLOATS_PER_INSTANCE } from '../../../../../../src/layers/galaxyCatalog/disks/quad/render/instancedQuadRenderer';
 import type { DiskInstance } from '../../../../../../src/layers/galaxyCatalog/disks/textured/@types/DiskInstance';
-import type { FocusUniformsBgl } from '../../../../../../src/@types/rendering/FocusUniformsBgl';
 
 // Stub focus BGL (forwarded into the pipeline layout) + shared focus bind
 // group (passed into draw, only bound). Both are opaque to the mock device.
-const FOCUS_BGL = {} as unknown as FocusUniformsBgl;
 const FOCUS_BIND_GROUP = {} as unknown as GPUBindGroup;
 
 function makeStubCtx() {
@@ -98,7 +96,7 @@ function fakeDiskInstance(overrides: Partial<DiskInstance> = {}): DiskInstance {
 describe('texturedDiskRenderer pack loop (Task R1)', () => {
   it('pack writes hiResLayerIdx + hiResCrossfadeAlpha into slots 12, 13 and nucleusOffset into slots 14, 15', () => {
     const { ctx, writeBufferCalls } = makeStubCtx();
-    const renderer = createTexturedDiskRenderer(ctx, FOCUS_BGL);
+    const renderer = createTexturedDiskRenderer(ctx);
 
     // The textured disk renderer is atlas-capable AND hi-res-array-
     // capable (Task R3 flipped 'atlas.hiResArray: true' on the inner
@@ -163,7 +161,7 @@ describe('texturedDiskRenderer pack loop (Task R1)', () => {
 
   it('forwards init.targetFormat to the inner pipeline colour target', () => {
     const { ctx, renderPipelines } = makeStubCtx();
-    createTexturedDiskRenderer(ctx, FOCUS_BGL);
+    createTexturedDiskRenderer(ctx);
     expect(renderPipelines).toHaveLength(1);
     const target = Array.from(renderPipelines[0]!.fragment!.targets!)[0]!;
     expect(target!.format).toBe('rgba16float');
@@ -173,7 +171,7 @@ describe('texturedDiskRenderer pack loop (Task R1)', () => {
 describe('texturedDiskRenderer.draw — viewSlot (Task 13b)', () => {
   it('two draw() calls with different viewSlot land their @group(0) uniform write in different buffers', () => {
     const { ctx, writeBufferCalls } = makeStubCtx();
-    const renderer = createTexturedDiskRenderer(ctx, FOCUS_BGL);
+    const renderer = createTexturedDiskRenderer(ctx);
     renderer.bindAtlas({} as GPUTextureView);
     renderer.bindHiResArray({} as GPUTextureView);
 
@@ -234,7 +232,7 @@ describe('texturedDiskRenderer.draw — viewSlot (Task 13b)', () => {
   // nothing else would notice.
   it('packs identical instance bytes for different view slots and cameras', () => {
     const { ctx, writeBufferCalls } = makeStubCtx();
-    const renderer = createTexturedDiskRenderer(ctx, FOCUS_BGL);
+    const renderer = createTexturedDiskRenderer(ctx);
     renderer.bindAtlas({} as GPUTextureView);
     renderer.bindHiResArray({} as GPUTextureView);
 

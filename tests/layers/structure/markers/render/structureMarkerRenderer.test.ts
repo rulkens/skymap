@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { COSMO, NEAR0 } from '../../../../../src/services/engine/frame/slabs';
 import { createStructureMarkerRenderer } from '../../../../../src/layers/structure/markers/render/structureMarkerRenderer';
 import type { StructureMarkerDescriptor } from '../../../../../src/layers/structure/markers/@types/StructureMarkerDescriptor';
-import type { FadeUniformsBgl } from '../../../../../src/@types/rendering/FadeUniformsBgl';
 import { CAMERA_UNIFORM_BYTES } from '../../../../../src/services/gpu/lib/cameraUniforms';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import { STRUCTURE_IDS } from '../../../../../src/data/structure/structureIds';
@@ -24,7 +23,6 @@ const newRenderer = (initialCapacity?: number) => {
   return createStructureMarkerRenderer(
     ctx,
     'rgba16float',
-    null as unknown as FadeUniformsBgl,
     COSMO,
     STRUCTURE_IDS,
     CODE_OF,
@@ -136,7 +134,6 @@ describe('StructureMarkerRenderer categories', () => {
         hdrCapable: false,
       },
       'rgba16float',
-      null as unknown as FadeUniformsBgl,
       COSMO,
       ['void'],
       CODE_OF,
@@ -155,14 +152,7 @@ describe('StructureMarkerRenderer colour target', () => {
         return { getBindGroupLayout: () => ({}) };
       }),
     });
-    createStructureMarkerRenderer(
-      ctxOf(device),
-      'rgba16float',
-      {} as unknown as FadeUniformsBgl,
-      COSMO,
-      STRUCTURE_IDS,
-      CODE_OF,
-    );
+    createStructureMarkerRenderer(ctxOf(device), 'rgba16float', COSMO, STRUCTURE_IDS, CODE_OF);
 
     const formatByLabel = new Map(
       captured.map((p) => [p.label, Array.from(p.fragment!.targets!)[0]!.format]),
@@ -184,14 +174,7 @@ describe('StructureMarkerRenderer colour target', () => {
         return { getBindGroupLayout: () => ({}) };
       }),
     });
-    createStructureMarkerRenderer(
-      ctxOf(device),
-      'rgba16float',
-      {} as unknown as FadeUniformsBgl,
-      NEAR0,
-      STRUCTURE_IDS,
-      CODE_OF,
-    );
+    createStructureMarkerRenderer(ctxOf(device), 'rgba16float', NEAR0, STRUCTURE_IDS, CODE_OF);
     const pick = captured.find((p) => p.label === 'structure-marker-ring-pick-pipeline');
     expect(pick?.depthStencil?.format).toBe('depth32float');
   });
@@ -219,7 +202,6 @@ describe('StructureMarkerRenderer pick camera', () => {
     const renderer = createStructureMarkerRenderer(
       ctx,
       'rgba16float',
-      {} as unknown as FadeUniformsBgl,
       COSMO,
       STRUCTURE_IDS,
       CODE_OF,
@@ -294,7 +276,6 @@ describe('StructureMarkerRenderer instance eye', () => {
     const renderer = createStructureMarkerRenderer(
       ctxOf(device),
       'rgba16float',
-      {} as unknown as FadeUniformsBgl,
       COSMO,
       STRUCTURE_IDS,
       CODE_OF,
@@ -315,7 +296,6 @@ describe('StructureMarkerRenderer instance eye', () => {
     const renderer = createStructureMarkerRenderer(
       ctxOf(device),
       'rgba16float',
-      {} as unknown as FadeUniformsBgl,
       COSMO,
       STRUCTURE_IDS,
       CODE_OF,
@@ -339,7 +319,6 @@ describe('StructureMarkerRenderer instance eye', () => {
     const renderer = createStructureMarkerRenderer(
       ctxOf(device),
       'rgba16float',
-      {} as unknown as FadeUniformsBgl,
       COSMO,
       STRUCTURE_IDS,
       CODE_OF,

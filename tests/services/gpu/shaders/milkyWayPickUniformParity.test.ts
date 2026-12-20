@@ -15,7 +15,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createMilkyWayPickRenderer } from '../../../../src/layers/milkyWay/picking/render/milkyWayPickRenderer';
-import type { FadeUniformsBgl } from '../../../../src/@types/rendering/FadeUniformsBgl';
 import { layoutWgslStruct } from '../../../../tools/utils/wgsl/layoutWgslStruct';
 import { parseWgslStructFields } from '../../../../tools/utils/wgsl/parseWgslStructFields';
 import { readShaderSource } from '../../../../tools/utils/wgsl/readShaderSource';
@@ -93,7 +92,6 @@ function uploadedCameraImage(): Float32Array {
       canvas: null as unknown as HTMLCanvasElement,
       hdrCapable: false,
     },
-    {} as FadeUniformsBgl,
     false,
     37,
   );

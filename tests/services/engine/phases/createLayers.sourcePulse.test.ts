@@ -24,9 +24,6 @@ import type { BootstrapDeps } from '../../../../src/@types/engine/BootstrapDeps'
 function makeState(): EngineState {
   return {
     gpu: {
-      fadeBgl: {},
-      sourceBgl: {},
-      focusBgl: {},
       focusUniform: {},
       uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
     },

@@ -21,19 +21,10 @@ export async function buildSwapRenderers(
   const uiCtx = state.gpu.uiCtx!;
   const fontAtlases = state.gpu.fontAtlases!;
 
-  // fadeBgl/sourceBgl/focusBgl/envBrdfLut: none of the flagged rows read them;
-  // getters keep that true instead of widening this call's state requirement.
+  // envBrdfLut: none of the flagged rows read it; the getter keeps that true
+  // instead of widening this call's state requirement.
   const deps: GpuHandleConstructDeps = {
     ctx: { ...uiCtx, format },
-    get fadeBgl() {
-      return state.gpu.fadeBgl!;
-    },
-    get sourceBgl() {
-      return state.gpu.sourceBgl!;
-    },
-    get focusBgl() {
-      return state.gpu.focusBgl!;
-    },
     fontAtlases,
     get envBrdfLut() {
       return state.gpu.envBrdfLut!;

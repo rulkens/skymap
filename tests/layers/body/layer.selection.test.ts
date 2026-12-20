@@ -29,9 +29,6 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 function makeState(): EngineState {
   return {
     gpu: {
-      fadeBgl: {},
-      sourceBgl: {},
-      focusBgl: {},
       focusUniform: {},
       uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
     },

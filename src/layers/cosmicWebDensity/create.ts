@@ -32,7 +32,6 @@ export async function create(deps: LayerCoreDeps): Promise<CosmicWebDensityRunti
   const renderer = createVolumeFieldRenderer<CosmicWebDensityFieldId>({
     device: deps.ctx.device,
     targetFormat: HDR_TARGET_FORMAT,
-    fadeBgl: deps.fadeBgl,
     jitterMask,
   });
   const slotDeps: CosmicWebDensitySlotDeps = {

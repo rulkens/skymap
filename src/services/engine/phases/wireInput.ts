@@ -46,9 +46,6 @@ export async function wireInput(state: EngineState, deps: BootstrapDeps): Promis
         return state.gpu.uiCtx!.hdrCapable;
       },
     },
-    fadeBgl: state.gpu.fadeBgl!,
-    sourceBgl: state.gpu.sourceBgl!,
-    focusBgl: state.gpu.focusBgl!,
     get fontAtlases() {
       return state.gpu.fontAtlases!;
     },

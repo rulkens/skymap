@@ -6,7 +6,6 @@
 import type { AtlasConfig } from './AtlasConfig';
 import type { BlendMode } from './BlendMode';
 import type { CapacityStrategy } from './CapacityStrategy';
-import type { FocusUniformsBgl } from '../../../../../@types/rendering/FocusUniformsBgl';
 
 export type InstancedQuadConfig = {
   /** Human-readable label prefix for GPU resource labels and shader
@@ -34,12 +33,6 @@ export type InstancedQuadConfig = {
    *  (not `format`) so it never reads as a `GpuContext.format`, which is
    *  always the swap-chain format. */
   targetFormat: GPUTextureFormat;
-  /** Canonical focus bind-group layout, bound at `@group(1)`.
-   *  The focus dim (non-members of a focused structure fade to 8%) is computed
-   *  per instance in each consumer's vertex stage via
-   *  `focusAlphaMultiplier`; the same shared layout serves every impostor
-   *  pipeline so the points pass and the disks fade in lockstep. */
-  focusBgl: FocusUniformsBgl;
   /** Visibility for the uniform binding. Defaults to `VERTEX` —
    *  matches TexturedQuadRenderer + TexturedDiskRenderer. ProceduralDiskRenderer
    *  passes `VERTEX | FRAGMENT` to mirror its existing BGL even

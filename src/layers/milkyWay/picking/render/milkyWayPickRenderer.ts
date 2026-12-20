@@ -11,7 +11,6 @@
 import type { GpuContext } from '../../../../../packages/shared/src/@types/rendering/GpuContext';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { MilkyWayPickRenderer } from '../@types/MilkyWayPickRenderer';
-import type { FadeUniformsBgl } from '../../../../@types/rendering/FadeUniformsBgl';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { createDummyFadeBindGroup } from '../../../../services/gpu/lib/dummyFade';
@@ -26,6 +25,8 @@ import vsCode from '../../../../services/gpu/shaders/milkyWay/pick/vertex.wesl?s
 import pickFsCode from '../../../../services/gpu/shaders/milkyWay/pick/pick.wesl?static';
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 
 /**
  * @group(2) MilkyWayPickUniforms — vec3 centreWorld (0) + u32 sourceCode
@@ -50,14 +51,6 @@ const MW_MIN_SIZE_PX_BYTE_OFFSET = 20;
 
 export function createMilkyWayPickRenderer(
   ctx: GpuContext,
-  /**
-   * The shared `FadeUniformsBgl` other pick / HDR pipelines use at
-   * `@group(1)`.  This shader DOES NOT read fade, but the slot must
-   * appear in the pipeline layout AND match the BindGroupLayout of the
-   * fade group a prior pass already bound at slot 1 in the same encoder.
-   * Mirrors the `fadeBgl` arg on `createStructureMarkerRenderer`.
-   */
-  fadeBgl: FadeUniformsBgl,
   /**
    * Selects the NEAR0 slab's depth convention (single-sourced in
    * `SLAB_REVERSED_Z`): `false` ⇒ smaller-z-wins (`depthCompare: 'less'`),
@@ -105,12 +98,12 @@ export function createMilkyWayPickRenderer(
 
     // EXPLICIT layout, never `layout: 'auto'`: auto-derived BGLs are
     // pipeline-specific identities, so a bind group built against one pipeline
-    // is invalid on another. @group(1) lists the canonical shared `fadeBgl` so
+    // is invalid on another. @group(1) lists the shared `FADE_UNIFORMS_LAYOUT` so
     // whatever fade group a prior pass left bound at slot 1 stays
     // layout-compatible through our `setPipeline`.
     const pipelineLayout = device.createPipelineLayout({
       label: 'milky-way-pick-pipeline-layout',
-      bindGroupLayouts: [cameraBgl, fadeBgl, mwBgl],
+      bindGroupLayouts: [cameraBgl, bindGroupLayout(device, FADE_UNIFORMS_LAYOUT), mwBgl],
     });
 
     // Separate GPUShaderModule per pipeline (this layout is explicit, but the
@@ -186,7 +179,7 @@ export function createMilkyWayPickRenderer(
     // 16-byte zeroed FadeUniforms — bound at @group(1) for layout
     // symmetry; the shader never reads it.  UNIFORM-only (no COPY_DST):
     // the default-zero contents are what we want.
-    const dummyFade = createDummyFadeBindGroup(device, fadeBgl, 'milky-way-pick');
+    const dummyFade = createDummyFadeBindGroup(device, 'milky-way-pick');
     dummyFadeBuffer = dummyFade.buffer;
     dummyFadeBindGroup = dummyFade.bindGroup;
   }
