@@ -26,21 +26,23 @@ npm run phone -- shot 'focus=body-saturn' --wait 15000    # new tab, wait, scree
 npm run phone -- tap '[aria-label=Search]'                # touch an element (or x,y in CSS px) on the last tab
 npm run phone -- swipe 200,780 200,300 --ms 400           # drag between two CSS-pixel points
 npm run phone -- net 'focus=body-saturn' --for 20000      # cold load: /data/ requests + console
+npm run phone -- boot --url https://skymap.rulkens.com --for 15000 [--trace]  # cold boot: milestones, freeze, requests, filmstrip
 npm run phone -- trace 'tour=long-way-out' --for 5000     # frame-time summary + raw trace
 ```
 
 A link is anything `npm run shot` takes: a share URL, a bare hash body or `?query#hash`. Its origin
 is dropped; the page always comes from `--url`, which defaults to `https://<lan-ip>:<--port>`.
 
-| flag          | default      | meaning                                                                       |
-| ------------- | ------------ | ----------------------------------------------------------------------------- |
-| `--url <o>`   | LAN `serve`  | Origin of the server the phone loads from. No query or hash.                  |
-| `--port <n>`  | `4443`       | Port `serve --build` listens on, and of the default `--url`.                  |
-| `--build`     | off          | `serve` only: build and serve; without it `serve` prints the dev recipe.      |
-| `--wait <ms>` | 10000 / 0    | `shot`, `trace`: wait after loading a link (10 s), or before a bare shot (0). |
-| `--for <ms>`  | 15000 / 5000 | How long `net` listens (15 s) and `trace` records (5 s).                      |
-| `--ms <ms>`   | 300          | `swipe` only: how long the finger drags.                                      |
-| `--out <f>`   | see below    | `shot` only: output file.                                                     |
+| flag          | default              | meaning                                                                         |
+| ------------- | -------------------- | ------------------------------------------------------------------------------- |
+| `--url <o>`   | LAN `serve`          | Origin of the server the phone loads from. No query or hash.                    |
+| `--port <n>`  | `4443`               | Port `serve --build` listens on, and of the default `--url`.                    |
+| `--build`     | off                  | `serve` only: build and serve; without it `serve` prints the dev recipe.        |
+| `--wait <ms>` | 10000 / 0            | `shot`, `trace`: wait after loading a link (10 s), or before a bare shot (0).   |
+| `--for <ms>`  | 15000 / 20000 / 5000 | How long `net` listens (15 s), `boot` listens (20 s) and `trace` records (5 s). |
+| `--trace`     | off                  | `boot` only: also record a JS-sampling trace of the load (`trace.json`).        |
+| `--ms <ms>`   | 300                  | `swipe` only: how long the finger drags.                                        |
+| `--out <f>`   | see below            | `shot` only: output file.                                                       |
 
 `tap` and `swipe` act on the last tab (or load a link in a new one first, then wait `--wait`, default
 10 s) and print what they touched; chain `tap … && shot` on the same tab. A selector is resolved to its
@@ -60,6 +62,14 @@ the front: a background tab draws nothing.
   window closed first): request count, MB on the wire, directory with its origin. `200 text/html`
   means a missing file: Vite answers it with `index.html`. Then the first 20
   console errors, warnings and uncaught exceptions. The cache is disabled for the load.
+- `boot`: opens a fresh tab, clears the origin's storage and the cache, and loads cold. Prints, in
+  seconds since the document request: `fcp`, `mounted`, `ctaReady`, `loaded` (`window.__skymap.ready`),
+  the longest gap between screencast frames (the splash freeze; a still page emits no frames, so the
+  tail after the last frame is not counted), and the requests by directory (count, MB, first start,
+  last end). `.phone/boot/<stamp>/` holds the filmstrip (`03.42s.jpg`), `requests.txt` (full
+  timeline) and, with `--trace`, `trace.json`: open it in DevTools Performance (Load profile) or
+  ui.perfetto.dev for the GPU process threads. A locked or dark screen paints nothing: no frames, no
+  `fcp`. Use `--url https://skymap.rulkens.com` to measure production over the phone's own network.
 - `trace`: the raw trace in `.phone/traces/trace-<time>.json` (open it in DevTools' Performance
   panel), and a summary of the app's `requestAnimationFrame` callbacks: count, median and p95
   interval between them, median and p95 callback duration.
