@@ -54,9 +54,10 @@ compiled.
   last.
 - **Swap-format rebuild (HDR toggle).** The new renderer set is built while the old set keeps drawing.
   In one synchronous step, the stale-build check runs, then `context.configure`, `setSwapFormat`, the
-  swap of the 7 `rebuildOnSwapFormat` rows, and the destruction of the old set. A generation counter
-  discards a build that a newer toggle has overtaken. `ReconcileEffects.applySwapFormat` keeps its
-  `void` signature.
+  swap of the 6 `rebuildOnSwapFormat` rows, and the destruction of the old set. The newest requested
+  format lives in `EngineState.pendingSwapFormat`; a build for any other format is destroyed instead of
+  swapped in (two builds of one format are interchangeable, so no generation counter). A toggle back to
+  the live format clears it. `ReconcileEffects.applySwapFormat` keeps its `void` signature.
 - **A ratchet.** An ESLint `no-restricted-syntax` rule bans `device.createRenderPipeline(` and
   `createComputePipeline(` outside a named allowlist, so new renderers default to async.
 
@@ -70,7 +71,7 @@ was rejected because no row depends on another.
 | --------------------------------------------- | -------- | -------------------------------------- |
 | `GpuHandleRow.construct` + `constructGpuHandles` | contract | prep 1: async seam                  |
 | `Layer.create` + `instantiateLayer` + `createLayers` | contract | prep 1: async seam (owner said yes to the Layer contract change) |
-| `applySwapFormat` / `buildSwapRenderers`      | contract | prep 2: build-then-swap with a generation guard |
+| `applySwapFormat` / `buildSwapRenderers`      | contract | prep 2: build-then-swap with a stale-format guard |
 | ~90 factories                                 | growth   | `async` + `await Promise.all(create*PipelineAsync)` |
 | 53 test files mocking pipeline creation       | growth   | add the async mock                     |
 
