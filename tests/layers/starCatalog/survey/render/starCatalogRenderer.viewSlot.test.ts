@@ -18,15 +18,29 @@ import type { StarCatalogCutDrawArgs } from '../../../../../src/layers/starCatal
 import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@types/StarColumns';
 
 // The cut's own GPU resources are not under test; stub it to always have a list.
-vi.mock('../../../../../src/services/gpu/octree/octreeCutGpu', () => ({
-  createOctreeCutGpu: () => ({
-    upload: vi.fn(),
-    drawOf: () => ({ bindGroup: {}, indirect: {}, indirectOffset: 0 }),
-    submitCapture: vi.fn(),
-    encode: vi.fn(),
-    destroy: vi.fn(),
-  }),
-}));
+// Its draw list carries a real bind group, so the fake pass checks it against the pipeline layout.
+vi.mock('../../../../../src/services/gpu/octree/octreeCutGpu', async () => {
+  const { bindGroupLayout } =
+    await import('../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout');
+  const { STAR_CUT_DRAW_LAYOUT } =
+    await import('../../../../../src/layers/starCatalog/survey/render/starCatalogPipelines');
+  return {
+    createOctreeCutGpu: (device: GPUDevice) => ({
+      upload: vi.fn(),
+      drawOf: () => ({
+        bindGroup: device.createBindGroup({
+          layout: bindGroupLayout(device, STAR_CUT_DRAW_LAYOUT),
+          entries: [],
+        }),
+        indirect: device.createBuffer({ size: 16, usage: GPUBufferUsage.INDIRECT }),
+        indirectOffset: 0,
+      }),
+      submitCapture: vi.fn(),
+      encode: vi.fn(),
+      destroy: vi.fn(),
+    }),
+  };
+});
 
 const CATALOG = {
   records: {
@@ -62,11 +76,7 @@ describe('starCatalogRenderer viewSlot isolation', () => {
     const device = fakeGpuDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', CATALOG, 0);
-    const pass = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      drawIndirect: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+    const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
 
     renderer.drawCut(pass, args(1));
     renderer.drawCut(pass, args(2));
@@ -82,11 +92,7 @@ describe('starCatalogRenderer viewSlot isolation', () => {
     const device = fakeGpuDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', CATALOG, 0);
-    const pass = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      drawIndirect: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+    const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
 
     renderer.drawCut(pass, { ...args(0), stream: 'aggregate', viewportPx: [640, 360] });
     renderer.drawCut(pass, args(0));
@@ -100,20 +106,18 @@ describe('starCatalogRenderer viewSlot isolation', () => {
 
   // Aggregates draw linear for `star-upsample` to knee; a capture face has no upsample.
   it('picks the kneed pipeline for leaves and capture aggregates, linear for real-view aggregates', async () => {
-    const renderer = await createStarCatalogRenderer(fakeGpuDevice(), 'rgba16float');
+    const device = fakeGpuDevice();
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', CATALOG, 0);
-    const setPipeline = vi.fn();
-    const pass = {
-      setPipeline,
-      setBindGroup: vi.fn(),
-      drawIndirect: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+    const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
 
     renderer.drawCut(pass, args(0));
     renderer.drawCut(pass, { ...args(0), stream: 'aggregate' });
     renderer.drawCut(pass, { ...args(0), stream: 'aggregate', capture: true });
 
-    const labels = setPipeline.mock.calls.map(([p]) => (p as { label: string }).label);
+    const labels = device.calls.passes[0]!.commands.filter((c) => c.method === 'setPipeline').map(
+      (c) => (c.args[0] as { label: string }).label,
+    );
     expect(labels).toEqual([
       'star-catalog-kneed-pipeline',
       'star-catalog-linear-pipeline',

@@ -11,7 +11,7 @@
  * passed in.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   createInstancedQuadRenderer,
   UNIFORM_BYTES,
@@ -21,11 +21,17 @@ import {
   FLOATS_PER_INSTANCE,
 } from '../../../../../../src/layers/galaxyCatalog/disks/quad/render/instancedQuadPipelines';
 import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
+import { focusBindGroupOf } from '../../../../../helpers/gpu/focusBindGroupOf';
 import type { GpuContext } from '../../../../../../packages/shared/src/@types/rendering/GpuContext';
 
-// Stub shared focus bind group passed into draw(). The factory only binds
-// it (setBindGroup) — never introspected — so {} is enough.
-const FOCUS_BIND_GROUP = {} as unknown as GPUBindGroup;
+function renderPass(device: GPUDevice): GPURenderPassEncoder {
+  return device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
+}
+
+/** Every command recorded on the one pass a test opens. */
+function commandsOf(calls: ReturnType<typeof fakeGpuDevice>['calls']) {
+  return calls.passes[0]!.commands;
+}
 
 /** A fake device whose buffers record their `destroy()` by creation index. */
 function makeStubContext() {
@@ -38,7 +44,11 @@ function makeStubContext() {
     buffer.destroy = () => void bufferDestroyed.push(idx);
     return buffer;
   };
-  const calls = Object.assign(device.calls, { bufferDestroyed });
+  // Built before the counters below start, so it never shows up in a creation count.
+  const focusBindGroup = focusBindGroupOf(device);
+  device.calls.createBuffer.length = 0;
+  device.calls.createBindGroup.length = 0;
+  const calls = Object.assign(device.calls, { bufferDestroyed, focusBindGroup });
 
   const ctx: GpuContext = {
     device,
@@ -282,18 +292,13 @@ describe('createInstancedQuadRenderer', () => {
         targetFormat: 'rgba16float',
       });
 
-      const pass = {
-        setPipeline: vi.fn(),
-        setBindGroup: vi.fn(),
-        setVertexBuffer: vi.fn(),
-        draw: vi.fn(),
-      } as unknown as GPURenderPassEncoder;
+      const pass = renderPass(ctx.device);
 
       const viewProj = new Float32Array(16);
 
       // First draw: 10 instances → buffer sized at 64 (the floor).
       r.draw({
-        focusBindGroup: FOCUS_BIND_GROUP,
+        focusBindGroup: calls.focusBindGroup,
         pass,
         viewProj,
         viewport: [800, 600],
@@ -306,7 +311,7 @@ describe('createInstancedQuadRenderer', () => {
 
       // Second draw within capacity: no realloc.
       r.draw({
-        focusBindGroup: FOCUS_BIND_GROUP,
+        focusBindGroup: calls.focusBindGroup,
         pass,
         viewProj,
         viewport: [800, 600],
@@ -319,7 +324,7 @@ describe('createInstancedQuadRenderer', () => {
       // Third draw exceeds capacity: old buffer destroyed, new one
       // allocated at the requested size.
       r.draw({
-        focusBindGroup: FOCUS_BIND_GROUP,
+        focusBindGroup: calls.focusBindGroup,
         pass,
         viewProj,
         viewport: [800, 600],
@@ -343,16 +348,10 @@ describe('createInstancedQuadRenderer', () => {
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
-      const drawSpy = vi.fn();
-      const pass = {
-        setPipeline: vi.fn(),
-        setBindGroup: vi.fn(),
-        setVertexBuffer: vi.fn(),
-        draw: drawSpy,
-      } as unknown as GPURenderPassEncoder;
+      const pass = renderPass(ctx.device);
 
       r.draw({
-        focusBindGroup: FOCUS_BIND_GROUP,
+        focusBindGroup: calls.focusBindGroup,
         pass,
         viewProj: new Float32Array(16),
         viewport: [100, 100],
@@ -361,7 +360,7 @@ describe('createInstancedQuadRenderer', () => {
         instanceCount: 0,
       });
 
-      expect(drawSpy).not.toHaveBeenCalled();
+      expect(commandsOf(calls).filter((c) => c.method === 'draw')).toHaveLength(0);
       // Still no instance buffer allocated.
       expect(calls.createBuffer).toHaveLength(1);
     });
@@ -377,17 +376,11 @@ describe('createInstancedQuadRenderer', () => {
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
-      const drawSpy = vi.fn();
-      const pass = {
-        setPipeline: vi.fn(),
-        setBindGroup: vi.fn(),
-        setVertexBuffer: vi.fn(),
-        draw: drawSpy,
-      } as unknown as GPURenderPassEncoder;
+      const pass = renderPass(ctx.device);
 
       // No bindAtlas() call — bind group is undefined.
       r.draw({
-        focusBindGroup: FOCUS_BIND_GROUP,
+        focusBindGroup: calls.focusBindGroup,
         pass,
         viewProj: new Float32Array(16),
         viewport: [100, 100],
@@ -396,7 +389,7 @@ describe('createInstancedQuadRenderer', () => {
         instanceCount: 5,
       });
 
-      expect(drawSpy).not.toHaveBeenCalled();
+      expect(commandsOf(calls).filter((c) => c.method === 'draw')).toHaveLength(0);
       // No bind group ever built.
       expect(calls.createBindGroup).toHaveLength(0);
     });
@@ -468,20 +461,12 @@ describe('createInstancedQuadRenderer', () => {
         viewSlotCount: 3,
       });
 
-      const bindGroupsSeen: unknown[] = [];
-      const pass = {
-        setPipeline: vi.fn(),
-        setBindGroup: (slot: number, bg: unknown) => {
-          if (slot === 0) bindGroupsSeen.push(bg);
-        },
-        setVertexBuffer: vi.fn(),
-        draw: vi.fn(),
-      } as unknown as GPURenderPassEncoder;
+      const pass = renderPass(ctx.device);
 
       // A sky-cubemap capture sweep: two `draw()` calls (different faces) in
       // the same frame, both before one `submit()`.
       r.draw({
-        focusBindGroup: FOCUS_BIND_GROUP,
+        focusBindGroup: calls.focusBindGroup,
         pass,
         viewProj: new Float32Array(16),
         viewport: [512, 512],
@@ -491,7 +476,7 @@ describe('createInstancedQuadRenderer', () => {
         viewSlot: 1,
       });
       r.draw({
-        focusBindGroup: FOCUS_BIND_GROUP,
+        focusBindGroup: calls.focusBindGroup,
         pass,
         viewProj: new Float32Array(16),
         viewport: [512, 512],
@@ -503,6 +488,9 @@ describe('createInstancedQuadRenderer', () => {
 
       // The @group(0) bind group resolves to a DIFFERENT physical bind group
       // (over a different uniform buffer) per view slot.
+      const bindGroupsSeen = commandsOf(calls)
+        .filter((c) => c.method === 'setBindGroup' && c.args[0] === 0)
+        .map((c) => c.args[1]);
       expect(bindGroupsSeen[0]).not.toBe(bindGroupsSeen[1]);
 
       // The uniform writeBuffer calls target different underlying buffers —
