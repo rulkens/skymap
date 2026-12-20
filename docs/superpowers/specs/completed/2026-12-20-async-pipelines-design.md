@@ -1,5 +1,8 @@
 # Async pipeline compilation at boot
 
+> **Superseded from PR B on.** PR A (async seams) shipped as #1228. The factory conversion is replaced by
+> [pipelines as data](../../specs/2026-12-20-pipelines-as-data-design.md) and its plan.
+
 ## Problem
 
 A cold load on a mid-range Android phone (OnePlus 7T, Brave, skymap.rulkens.com, WiFi) freezes the splash

@@ -1,5 +1,8 @@
 # Async pipeline compilation at boot — plan
 
+> **Superseded from PR B on.** PR A (async seams) shipped as #1228. The factory conversion is replaced by
+> [pipelines as data](../../specs/2026-12-20-pipelines-as-data-design.md) and its plan.
+
 Spec: [`../specs/2026-12-20-async-pipelines-design.md`](../specs/2026-12-20-async-pipelines-design.md).
 Two PRs. **PR A (prep)** is Tasks 1–2: the async seams, with no behaviour change. **PR B (feature)** is
 Tasks 3–8, branched from PR A.
