@@ -3,22 +3,24 @@
  * `createInstancedQuadRenderer`.
  */
 
+import type { BindGroupLayoutSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/BindGroupLayoutSpec';
+import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import type { AtlasConfig } from './AtlasConfig';
 import type { BlendMode } from './BlendMode';
 import type { CapacityStrategy } from './CapacityStrategy';
 
 export type InstancedQuadConfig = {
   /** Human-readable label prefix for GPU resource labels and shader
-   *  compile errors. The factory builds `${label}-bgl`,
-   *  `${label}-pipeline`, `${label}-uniforms`, `${label}-instances`
+   *  compile errors. The factory builds `${label}-pipeline`, `${label}-uniforms`, `${label}-instances`
    *  so each consumer's labels stay distinguishable in devtools. */
   label: string;
-  /** Vertex shader source (WESL or WGSL) — typically imported via
-   *  `?static` at the consumer module, which `weslStaticPlugin` links
-   *  at build time. */
-  vertexSource: string;
-  /** Fragment shader source — same import convention as `vertexSource`. */
-  fragmentSource: string;
+  /** Vertex shader, linked at build time by `weslStaticPlugin`; a module-level const per consumer. */
+  vertexSource: ShaderSource;
+  /** Fragment shader — same convention as `vertexSource`. */
+  fragmentSource: ShaderSource;
+  /** The consumer's `@group(0)` layout: binding 0 the uniforms, plus the atlas bindings
+   *  `atlas` declares. A module-level const (layout identity is the sharing key). */
+  uniformsLayout: BindGroupLayoutSpec;
   /** Atlas binding shape. Present → 3-binding BGL with `bindAtlas`;
    *  absent → 1-binding BGL with the bind group prebuilt at
    *  construction. */
@@ -33,13 +35,6 @@ export type InstancedQuadConfig = {
    *  (not `format`) so it never reads as a `GpuContext.format`, which is
    *  always the swap-chain format. */
   targetFormat: GPUTextureFormat;
-  /** Visibility for the uniform binding. Defaults to `VERTEX` —
-   *  matches TexturedQuadRenderer + TexturedDiskRenderer. ProceduralDiskRenderer
-   *  passes `VERTEX | FRAGMENT` to mirror its existing BGL even
-   *  though the fragment doesn't actually read the uniform. The
-   *  flag is preserved as-is to avoid silently changing the
-   *  pipeline-layout introspection signature. */
-  uniformVisibility?: GPUShaderStageFlags;
   /**
    * Number of physical `@group(0)` buffer+bindGroup copies to allocate,
    * indexed by `draw()`'s `viewSlot` arg. Defaults to 1 (single shared

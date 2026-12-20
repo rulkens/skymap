@@ -54,8 +54,6 @@
  * silently change the layout signature across the three sibling renderers.
  */
 
-import vsCode from '../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/vertex.wesl?static';
-import fsCode from '../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/fragment.wesl?static';
 import type { ProceduralDiskInstance } from '../@types/ProceduralDiskInstance';
 import type { GalaxyCatalogId } from '../../../@types/GalaxyCatalogId';
 import type { ProceduralDiskRenderer } from '../@types/ProceduralDiskRenderer';
@@ -67,7 +65,13 @@ import {
   createInstancedQuadRenderer,
 } from '../../quad/render/instancedQuadRenderer';
 import { FLOATS_PER_INSTANCE, BYTES_PER_INSTANCE } from '../../quad/render/instancedQuadPipelines';
-import { PROCEDURAL_PICK_CAMERA_LAYOUT, proceduralPickPipeline } from './proceduralDiskPipelines';
+import {
+  PROCEDURAL_DISK_FRAGMENT,
+  PROCEDURAL_DISK_LAYOUT,
+  PROCEDURAL_DISK_VERTEX,
+  PROCEDURAL_PICK_CAMERA_LAYOUT,
+  proceduralPickPipeline,
+} from './proceduralDiskPipelines';
 import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { packSelection } from '../../../../../data/selectionEncoding';
 import { writeCameraPrefix } from '../../../../../services/gpu/lib/cameraUniforms';
@@ -98,18 +102,15 @@ export async function createProceduralDiskRenderer(init: Init): Promise<Procedur
   const [inner, pickPipeline] = await Promise.all([
     createInstancedQuadRenderer(init.device, {
       label: 'proceduralDisks',
-      vertexSource: vsCode,
-      fragmentSource: fsCode,
+      vertexSource: PROCEDURAL_DISK_VERTEX,
+      fragmentSource: PROCEDURAL_DISK_FRAGMENT,
+      uniformsLayout: PROCEDURAL_DISK_LAYOUT,
       // No atlas — the procedural fragment shader generates the
       // brightness profile from scratch.
       capacity: { kind: 'grow' },
       // Procedural disks are EMISSIVE; same rationale as quad/disk.
       blend: 'additive',
       targetFormat: init.targetFormat,
-      // Tagged VERTEX | FRAGMENT even though the fragment doesn't read
-      // 'u' — keeps the pipeline-layout introspection signature stable
-      // across the sibling renderers. See module header.
-      uniformVisibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
     }),
     // The visual pipeline belongs to the quad factory; this renderer owns a
     // second one, with its own camera uniform, for the pick pass.

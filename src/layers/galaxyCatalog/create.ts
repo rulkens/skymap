@@ -48,8 +48,6 @@ export async function create(
   let catalogsVersion = 0;
   const pickCodes = catalogPickCodes(GALAXY_CATALOG_SOURCE_ROWS, deps.pickCode);
 
-  // Captures `focusUniform.bindGroup` at construction, which is why core
-  // destroys the focus uniform after every Layer (D8).
   const [pointRenderer, texturedDiskRenderer, proceduralDiskRenderer, pickRenderer] =
     await Promise.all([
       createGalaxyPointRenderer({
@@ -71,6 +69,8 @@ export async function create(
         reversedZ: SLAB_REVERSED_Z[COSMO]!,
         pickCodeOf: pickCodes.pickCodeOf,
       }),
+      // Captures `focusUniform.bindGroup` at construction, which is why core
+      // destroys the focus uniform after every Layer (D8).
       createGalaxyPickRenderer(device, deps.focusUniform.bindGroup, SLAB_REVERSED_Z[COSMO]!),
     ]);
 

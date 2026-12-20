@@ -11,7 +11,6 @@ import { SOURCE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayout
 import { FOCUS_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/focusUniforms';
 import { POINT_STRIDE, GALAXY_POINT_VERTEX_ATTRIBUTES } from './galaxyPointVertexLayout';
 
-// Own modules, not the pick pipeline's: the shared vertex source compiles once per pipeline.
 const VERTEX: ShaderSource = { label: 'points.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'points.colorFragment', code: colorFsCode };
 

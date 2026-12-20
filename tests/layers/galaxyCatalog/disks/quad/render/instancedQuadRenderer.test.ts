@@ -22,6 +22,8 @@ import {
 } from '../../../../../../src/layers/galaxyCatalog/disks/quad/render/instancedQuadPipelines';
 import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
 import { focusBindGroupOf } from '../../../../../helpers/gpu/focusBindGroupOf';
+import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
+import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import type { GpuContext } from '../../../../../../packages/shared/src/@types/rendering/GpuContext';
 
 function renderPass(device: GPUDevice): GPURenderPassEncoder {
@@ -48,7 +50,6 @@ function makeStubContext() {
   const focusBindGroup = focusBindGroupOf(device);
   device.calls.createBuffer.length = 0;
   device.calls.createBindGroup.length = 0;
-  device.calls.createBindGroupLayout.length = 0; // the focus layout is cached from here on
   const calls = Object.assign(device.calls, { bufferDestroyed, focusBindGroup });
 
   const ctx: GpuContext = {
@@ -62,81 +63,39 @@ function makeStubContext() {
   return { ctx, calls };
 }
 
+const TEST_VERTEX: ShaderSource = { label: 'test.vertex', code: '@vertex fn vs() {}' };
+const TEST_FRAGMENT: ShaderSource = { label: 'test.fragment', code: '@fragment fn fs() {}' };
+const UNIFORM_ENTRY: GPUBindGroupLayoutEntry = {
+  binding: 0,
+  visibility: GPUShaderStage.VERTEX,
+  buffer: { type: 'uniform' },
+};
+const ATLAS_ENTRIES: GPUBindGroupLayoutEntry[] = [
+  { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
+  { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
+];
+const PLAIN_LAYOUT = bindGroupLayoutSpec('test-plain-bgl', [UNIFORM_ENTRY]);
+const ATLAS_LAYOUT = bindGroupLayoutSpec('test-atlas-bgl', [UNIFORM_ENTRY, ...ATLAS_ENTRIES]);
+const HI_RES_LAYOUT = bindGroupLayoutSpec('test-hires-bgl', [
+  UNIFORM_ENTRY,
+  ...ATLAS_ENTRIES,
+  {
+    binding: 3,
+    visibility: GPUShaderStage.FRAGMENT,
+    texture: { sampleType: 'float', viewDimension: '2d-array' },
+  },
+  { binding: 4, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
+]);
+
 describe('createInstancedQuadRenderer', () => {
-  describe('bind-group layout shape', () => {
-    it('builds a 3-binding BGL when atlas is configured', async () => {
-      const { ctx, calls } = makeStubContext();
-      await createInstancedQuadRenderer(ctx.device, {
-        label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
-        atlas: {},
-        capacity: { kind: 'fixed', max: 256 },
-        blend: 'additive',
-        targetFormat: 'rgba16float',
-      });
-
-      // Exactly one BGL created — the factory builds it explicitly
-      // (NOT via `layout: 'auto'`, per the WebGPU layout-auto trap).
-      expect(calls.createBindGroupLayout.map((d) => d.label)).toEqual(['quad-atlas-bgl']);
-      const bgl = calls.createBindGroupLayout[0]!;
-      const entries = bgl.entries as ReadonlyArray<GPUBindGroupLayoutEntry>;
-      expect(entries).toHaveLength(3);
-      expect(entries[0]!.binding).toBe(0);
-      expect(entries[1]!.binding).toBe(1);
-      expect(entries[2]!.binding).toBe(2);
-      // Texture + sampler bindings are FRAGMENT-only — the vertex stage
-      // never samples.
-      expect(entries[1]!.visibility).toBe(GPUShaderStage.FRAGMENT);
-      expect(entries[2]!.visibility).toBe(GPUShaderStage.FRAGMENT);
-    });
-
-    it('builds a 1-binding BGL when atlas is omitted', async () => {
-      const { ctx, calls } = makeStubContext();
-      await createInstancedQuadRenderer(ctx.device, {
-        label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
-        capacity: { kind: 'grow' },
-        blend: 'additive',
-        targetFormat: 'rgba16float',
-      });
-
-      expect(calls.createBindGroupLayout.map((d) => d.label)).toEqual(['quad-bgl']);
-      const entries = calls.createBindGroupLayout[0]!
-        .entries as ReadonlyArray<GPUBindGroupLayoutEntry>;
-      expect(entries).toHaveLength(1);
-      expect(entries[0]!.binding).toBe(0);
-    });
-
-    it('honours uniformVisibility config when overridden', async () => {
-      const { ctx, calls } = makeStubContext();
-      await createInstancedQuadRenderer(ctx.device, {
-        label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
-        capacity: { kind: 'grow' },
-        blend: 'additive',
-        targetFormat: 'rgba16float',
-        // ProceduralDiskRenderer's BGL pre-Spec-G — preserve the
-        // VERTEX|FRAGMENT visibility on binding 0 even though only
-        // the vertex stage actually reads the uniform.
-        uniformVisibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-      });
-
-      const entries = calls.createBindGroupLayout[0]!
-        .entries as ReadonlyArray<GPUBindGroupLayoutEntry>;
-      expect(entries[0]!.visibility).toBe(GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT);
-    });
-  });
-
   describe('atlas binding', () => {
     it('prebuilds the bind group at construction when no atlas (no late binding)', async () => {
       const { ctx, calls } = makeStubContext();
       await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'additive',
         targetFormat: 'rgba16float',
@@ -150,8 +109,9 @@ describe('createInstancedQuadRenderer', () => {
       const { ctx, calls } = makeStubContext();
       const r = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: ATLAS_LAYOUT,
         atlas: {},
         capacity: { kind: 'fixed', max: 16 },
         blend: 'additive',
@@ -175,43 +135,13 @@ describe('createInstancedQuadRenderer', () => {
     // that don't sample the array (texturedQuad, proceduralDisk) keep
     // their 1- and 3-entry BGL shapes unchanged.
 
-    it('extends the BGL from 3 → 5 entries when atlas.hiResArray is true', async () => {
-      const { ctx, calls } = makeStubContext();
-      await createInstancedQuadRenderer(ctx.device, {
-        label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
-        atlas: { hiResArray: true },
-        capacity: { kind: 'fixed', max: 256 },
-        blend: 'additive',
-        targetFormat: 'rgba16float',
-      });
-
-      expect(calls.createBindGroupLayout.map((d) => d.label)).toEqual(['quad-hires-bgl']);
-      const entries = calls.createBindGroupLayout[0]!
-        .entries as ReadonlyArray<GPUBindGroupLayoutEntry>;
-      expect(entries).toHaveLength(5);
-      expect(entries[3]!.binding).toBe(3);
-      expect(entries[4]!.binding).toBe(4);
-      // Hi-res array texture: FRAGMENT-only, float sample type,
-      // '2d-array' view dimension. The viewDimension literal is what
-      // makes WGSL's `texture_2d_array<f32>` resolve at pipeline-link time.
-      expect(entries[3]!.visibility).toBe(GPUShaderStage.FRAGMENT);
-      expect(entries[3]!.texture).toBeDefined();
-      expect(entries[3]!.texture!.sampleType).toBe('float');
-      expect(entries[3]!.texture!.viewDimension).toBe('2d-array');
-      // Binding 4 is the linear sampler for the hi-res array.
-      expect(entries[4]!.visibility).toBe(GPUShaderStage.FRAGMENT);
-      expect(entries[4]!.sampler).toBeDefined();
-      expect(entries[4]!.sampler!.type).toBe('filtering');
-    });
-
     it('defers bind-group composition until both bindAtlas + bindHiResArray are called', async () => {
       const { ctx, calls } = makeStubContext();
       const r = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: HI_RES_LAYOUT,
         atlas: { hiResArray: true },
         capacity: { kind: 'fixed', max: 16 },
         blend: 'additive',
@@ -242,8 +172,9 @@ describe('createInstancedQuadRenderer', () => {
       const { ctx, calls } = makeStubContext();
       await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: ATLAS_LAYOUT,
         atlas: {},
         capacity: { kind: 'fixed', max: 100 },
         blend: 'additive',
@@ -262,8 +193,9 @@ describe('createInstancedQuadRenderer', () => {
       const { ctx, calls } = makeStubContext();
       await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'additive',
         targetFormat: 'rgba16float',
@@ -277,8 +209,9 @@ describe('createInstancedQuadRenderer', () => {
       const { ctx, calls } = makeStubContext();
       const r = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'additive',
         targetFormat: 'rgba16float',
@@ -334,8 +267,9 @@ describe('createInstancedQuadRenderer', () => {
       const { ctx, calls } = makeStubContext();
       const r = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'additive',
         targetFormat: 'rgba16float',
@@ -361,8 +295,9 @@ describe('createInstancedQuadRenderer', () => {
       const { ctx, calls } = makeStubContext();
       const r = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: ATLAS_LAYOUT,
         atlas: {},
         capacity: { kind: 'fixed', max: 16 },
         blend: 'additive',
@@ -392,8 +327,9 @@ describe('createInstancedQuadRenderer', () => {
       const { ctx, calls } = makeStubContext();
       const r = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: ATLAS_LAYOUT,
         atlas: {},
         capacity: { kind: 'fixed', max: 16 },
         blend: 'additive',
@@ -408,8 +344,9 @@ describe('createInstancedQuadRenderer', () => {
       const { ctx, calls } = makeStubContext();
       const r = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'additive',
         targetFormat: 'rgba16float',
@@ -425,8 +362,9 @@ describe('createInstancedQuadRenderer', () => {
       const { ctx, calls } = makeStubContext();
       await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'additive',
         targetFormat: 'rgba16float',
@@ -445,8 +383,9 @@ describe('createInstancedQuadRenderer', () => {
       const { ctx, calls } = makeStubContext();
       const r = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'additive',
         targetFormat: 'rgba16float',
@@ -499,8 +438,9 @@ describe('createInstancedQuadRenderer', () => {
       const { ctx, calls } = makeStubContext();
       await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'additive',
         targetFormat: 'rgba16float',
@@ -516,8 +456,9 @@ describe('createInstancedQuadRenderer', () => {
       const { ctx, calls } = makeStubContext();
       await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'alpha',
         targetFormat: 'rgba16float',

@@ -67,11 +67,7 @@ import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec
 import { writeCameraPrefix } from '../../../../../services/gpu/lib/cameraUniforms';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
-import {
-  BYTES_PER_INSTANCE,
-  instancedQuadPipeline,
-  quadUniformsLayout,
-} from './instancedQuadPipelines';
+import { BYTES_PER_INSTANCE, instancedQuadPipeline } from './instancedQuadPipelines';
 
 /**
  * Uniform buffer size matching the 'CameraUniforms'-extended struct
@@ -99,19 +95,10 @@ export async function createInstancedQuadRenderer(
   device: GPUDevice,
   config: InstancedQuadConfig,
 ): Promise<InstancedQuadRenderer> {
-  const {
-    label,
-    atlas,
-    capacity,
-    uniformVisibility = GPUShaderStage.VERTEX,
-    viewSlotCount = 1,
-  } = config;
+  const { label, atlas, capacity, uniformsLayout: uniformsLayoutSpec, viewSlotCount = 1 } = config;
 
-  const pipeline = await renderPipeline(
-    device,
-    instancedQuadPipeline({ ...config, uniformVisibility }),
-  );
-  const uniformsLayout = bindGroupLayout(device, quadUniformsLayout(atlas, uniformVisibility));
+  const pipeline = await renderPipeline(device, instancedQuadPipeline(config));
+  const uniformsLayout = bindGroupLayout(device, uniformsLayoutSpec);
 
   // One `@group(0)` buffer per view slot (default 1 — see `viewSlotCount`'s
   // doc on `InstancedQuadConfig`). Slot 0 keeps the original `${label}-uniforms`
