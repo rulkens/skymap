@@ -1,5 +1,5 @@
 /**
- * octreeCutPipelines — the cut's three compute pipelines as data, all off one
+ * octreeCutGpuPipelines — the cut's three compute pipelines as data, all off one
  * explicit layout and one shader module (`cut.wesl`). The draw layout is the
  * one the star renderer's render pipelines bind the cut's lists through.
  */
@@ -32,7 +32,7 @@ export const STAR_CUT_COMPUTE_LAYOUT = bindGroupLayoutSpec('star-cut-compute-bgl
   computeEntry(7, 'read-only-storage'),
 ]);
 
-export const STAR_CUT_DRAW_LAYOUT = bindGroupLayoutSpec('star-cut-draw-bgl', [
+export const OCTREE_CUT_DRAW_LAYOUT = bindGroupLayoutSpec('star-cut-draw-bgl', [
   drawEntry(0, 'uniform'),
   drawEntry(1, 'read-only-storage'),
   drawEntry(2, 'read-only-storage'),

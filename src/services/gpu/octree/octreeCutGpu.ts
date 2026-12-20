@@ -24,11 +24,11 @@ import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pi
 import { computePipeline } from '../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
 import {
   STAR_CUT_COMPUTE_LAYOUT,
-  STAR_CUT_DRAW_LAYOUT,
+  OCTREE_CUT_DRAW_LAYOUT,
   STAR_CUT_EMIT_PIPELINE,
   STAR_CUT_HISTOGRAM_PIPELINE,
   STAR_CUT_PICK_THRESHOLD_PIPELINE,
-} from './octreeCutPipelines';
+} from './octreeCutGpuPipelines';
 import { NODE_FADE_MAX_DT_MS, NODE_FADE_MS } from '../../../data/octree/octreeNodeFade';
 import {
   AGG_DRAW_BYTE_OFFSET,
@@ -65,7 +65,7 @@ export async function createOctreeCutGpu(device: GPUDevice): Promise<OctreeCutGp
   const STORAGE = GPUBufferUsage.STORAGE;
 
   const computeBgl = bindGroupLayout(device, STAR_CUT_COMPUTE_LAYOUT);
-  const drawBgl = bindGroupLayout(device, STAR_CUT_DRAW_LAYOUT);
+  const drawBgl = bindGroupLayout(device, OCTREE_CUT_DRAW_LAYOUT);
   const [histogram, pickThreshold, emit] = await Promise.all([
     computePipeline(device, STAR_CUT_HISTOGRAM_PIPELINE),
     computePipeline(device, STAR_CUT_PICK_THRESHOLD_PIPELINE),
