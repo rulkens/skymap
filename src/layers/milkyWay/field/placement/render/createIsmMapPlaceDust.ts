@@ -8,7 +8,8 @@
  * (a growable record buffer regrows; the ISM-map generator's own buffers are
  * stable but this keeps one discipline, not two).
  */
-import placeDustWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/placeDust.wesl?static';
+import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { PLACE_DUST_PIPELINE } from './ismMapPlacePipelines';
 
 import { packPlaceDustParams, PLACE_DUST_PARAMS_BUFFER_SIZE } from './packPlaceDustParams';
 import type { PlaceDustParamsInput } from './packPlaceDustParams';
@@ -46,16 +47,8 @@ function toUniformInput(input: PlaceDustDispatchInput): PlaceDustParamsInput {
   };
 }
 
-export function createIsmMapPlaceDust(
-  device: GPUDevice,
-  deps: { readonly makeShader: (code: string, label: string) => GPUShaderModule },
-): IsmMapPlaceDust {
-  const mod = deps.makeShader(placeDustWgsl, 'galaxy:placeDust');
-  const pipeline = device.createComputePipeline({
-    label: 'galaxy:placeDustPipe',
-    layout: 'auto',
-    compute: { module: mod, entryPoint: 'cs' },
-  });
+export async function createIsmMapPlaceDust(device: GPUDevice): Promise<IsmMapPlaceDust> {
+  const pipeline = await computePipeline(device, PLACE_DUST_PIPELINE);
   const paramsBuffer = device.createBuffer({
     label: 'galaxy:placeDustParams',
     size: PLACE_DUST_PARAMS_BUFFER_SIZE,

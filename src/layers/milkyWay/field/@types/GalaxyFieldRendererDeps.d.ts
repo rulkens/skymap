@@ -1,7 +1,6 @@
 import type { GalaxyIsmMapGridRadius } from '../ismMap/@types/GalaxyIsmMapGridRadius';
 
 export type GalaxyFieldRendererDeps = {
-  readonly makeShader: (code: string, label: string) => GPUShaderModule;
   readonly hdrFormat: GPUTextureFormat;
   readonly dustMapFormat: GPUTextureFormat;
   /**

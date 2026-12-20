@@ -5,35 +5,23 @@
  * (full-res HDR). Both targets are `rgba16float`, so one `targetFormat`
  * describes both pipelines.
  *
- * Stars and dust compile from two DISJOINT WESL modules sharing only
- * `io.wesl`'s uniform declaration — they can't share a module: WebGPU's
- * `layout: 'auto'` derives a bind-group layout per module, and a module used
- * by two pipelines with divergent stage visibility fails the
- * group-equivalent check. An `auto` layout is also PIPELINE-SPECIFIC, so each
+ * Stars and dust compile from two DISJOINT WESL modules (see
+ * `milkyWayCloudPipelines.ts`). An `auto` layout is PIPELINE-SPECIFIC, so each
  * pipeline owns its own bind group AND its own uniform buffer:
  * `queue.writeBuffer` orders against `queue.submit`, not the passes encoded
  * in between, so two writes to one buffer within a frame would both land
  * before either pass ran and the second would silently win for both.
  *
- * Dust's blend is a pinned per-channel MULTIPLY (`srcFactor: 'dst'`,
- * `dstFactor: 'zero'`): the fragment's transmittance T composes as `T * dst`,
- * exactly how extinction works (no light behind dust ⇒ 0). Swapped factors
- * give a plausible but physically-wrong image with no error — pinned in tests.
- *
- * Neither pipeline declares `depthStencil`: order-independent glow sharing
- * targets with passes that manage their own depth.
+ * Dust's blend is a pinned per-channel MULTIPLY, in `milkyWayCloudPipelines.ts`.
  */
 
-import starsCode from '../../../../services/gpu/shaders/milkyWay/sprites/stars.wesl?static';
-import dustCode from '../../../../services/gpu/shaders/milkyWay/sprites/dust.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { GEN_RECORD_BYTES } from '../../../../services/engine/galaxyGenerator/v1/genRecordBytes';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { milkyWayCloudDustPipeline, milkyWayCloudStarPipeline } from './milkyWayCloudPipelines';
 import { MILKY_WAY_MODEL_SCALE } from '../../../../data/milkyWay/milkyWayModelScale';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { MilkyWayCloudRenderer } from '../@types/MilkyWayCloudRenderer';
 import type { MilkyWayCloudDrawArgs } from '../@types/MilkyWayCloudDrawArgs';
 import { writeCameraPrefix } from '../../../../services/gpu/lib/cameraUniforms';
-import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { MILKY_WAY_CLOUD_UNIFORM_BUFFER_SIZE } from '../../../../data/milkyWay/milkyWayCloudUniformBufferSize';
 
 type Init = {
@@ -50,84 +38,13 @@ type Init = {
 // into a camera-facing billboard by pushing these corners along camRight/camUp.
 const CORNER_QUAD = new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]);
 
-// Dust's MULTIPLY blend (see module header) matches no shared descriptor.
-const DUST_BLEND: GPUBlendState = {
-  color: { srcFactor: 'dst', dstFactor: 'zero', operation: 'add' },
-  alpha: { srcFactor: 'zero', dstFactor: 'one', operation: 'add' },
-};
-
-// Slot-0 corner-quad layout (stride 8, one float32x2 at location 0), shared by
-// both pipelines.
-const CORNER_LAYOUT: GPUVertexBufferLayout = {
-  arrayStride: 8,
-  attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x2' }],
-};
-
-// Slot-1 per-instance layouts, one per pass, mirroring generate.wesl's record
-// writers exactly. Stars: pos@0, color@12, (size, brightness)@24. Dust:
-// pos@0, size@12, color@16, opacity@28. Both read arrayStride from
-// GEN_RECORD_BYTES so a stride change is one edit.
-const STAR_INSTANCE_LAYOUT: GPUVertexBufferLayout = {
-  arrayStride: GEN_RECORD_BYTES,
-  stepMode: 'instance',
-  attributes: [
-    { shaderLocation: 1, offset: 0, format: 'float32x3' },
-    { shaderLocation: 2, offset: 12, format: 'float32x3' },
-    { shaderLocation: 3, offset: 24, format: 'float32x2' },
-  ],
-};
-const DUST_INSTANCE_LAYOUT: GPUVertexBufferLayout = {
-  arrayStride: GEN_RECORD_BYTES,
-  stepMode: 'instance',
-  attributes: [
-    { shaderLocation: 1, offset: 0, format: 'float32x3' },
-    { shaderLocation: 2, offset: 12, format: 'float32' },
-    { shaderLocation: 3, offset: 16, format: 'float32x3' },
-    { shaderLocation: 4, offset: 28, format: 'float32' },
-  ],
-};
-
-export function createMilkyWayCloudRenderer(init: Init): MilkyWayCloudRenderer {
+export async function createMilkyWayCloudRenderer(init: Init): Promise<MilkyWayCloudRenderer> {
   const { device, targetFormat } = init;
 
-  const starModule = createShaderModuleWithDevLog(device, starsCode, 'milkyWayCloud.stars');
-  const dustModule = createShaderModuleWithDevLog(device, dustCode, 'milkyWayCloud.dust');
-
-  const makePipeline = (
-    label: string,
-    module: GPUShaderModule,
-    instanceLayout: GPUVertexBufferLayout,
-    blend: GPUBlendState,
-  ): GPURenderPipeline =>
-    device.createRenderPipeline({
-      label,
-      layout: 'auto', // pipeline-specific — see module header
-      vertex: {
-        module,
-        entryPoint: 'vs',
-        buffers: [CORNER_LAYOUT, instanceLayout],
-      },
-      fragment: {
-        module,
-        entryPoint: 'fs',
-        targets: [{ format: targetFormat, blend }],
-      },
-      // No depthStencil — see the module header (order-independent glow).
-      primitive: { topology: 'triangle-list' },
-    });
-
-  const starPipeline = makePipeline(
-    'milkyWayCloud-star-pipeline',
-    starModule,
-    STAR_INSTANCE_LAYOUT,
-    ADDITIVE_BLEND,
-  );
-  const dustPipeline = makePipeline(
-    'milkyWayCloud-dust-pipeline',
-    dustModule,
-    DUST_INSTANCE_LAYOUT,
-    DUST_BLEND,
-  );
+  const [starPipeline, dustPipeline] = await Promise.all([
+    renderPipeline(device, milkyWayCloudStarPipeline(targetFormat)),
+    renderPipeline(device, milkyWayCloudDustPipeline(targetFormat)),
+  ]);
 
   const cornerBuffer = device.createBuffer({
     label: 'milkyWayCloud-corner-quad',

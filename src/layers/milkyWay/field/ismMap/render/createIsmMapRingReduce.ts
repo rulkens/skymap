@@ -10,26 +10,32 @@
  */
 import { ISM_MAP_RINGS } from '../data/ismMapRings';
 
-import ringReduceWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ringReduce.wesl?static';
+import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import {
+  ARM_CLOUD_FLUX_WEIGHT_SUM_PIPELINE,
+  ARM_SPUR_FLUX_WEIGHT_SUM_PIPELINE,
+  RING_MEANS_PIPELINE,
+  SURVIVOR_SUM_PIPELINE,
+} from './ismMapRingReducePipelines';
 import type { IsmMapRingReduce } from '../@types/IsmMapRingReduce';
 
 const SURVIVOR_SUM_PARAMS_BUFFER_SIZE = 16; // count: u32, totalMass: f32, 2x pad — ringReduce.wesl's SurvivorSumParams
 const FLUX_WEIGHT_SUM_PARAMS_BUFFER_SIZE = 16; // count: u32, 3x pad — ringReduce.wesl's FluxWeightSumParams
 
-export function createIsmMapRingReduce(
+export async function createIsmMapRingReduce(
   device: GPUDevice,
   deps: {
-    readonly makeShader: (code: string, label: string) => GPUShaderModule;
     readonly ismMapTexture: GPUTexture;
     readonly ringMeansBuffer: GPUBuffer;
   },
-): IsmMapRingReduce {
-  const mod = deps.makeShader(ringReduceWgsl, 'galaxy:ismMapRingReduce');
-  const ringMeansPipe = device.createComputePipeline({
-    label: 'galaxy:ismMapRingReduceRingMeansPipe',
-    layout: 'auto',
-    compute: { module: mod, entryPoint: 'csRingMeans' },
-  });
+): Promise<IsmMapRingReduce> {
+  const [ringMeansPipe, survivorSumPipe, armCloudFluxWeightSumPipe, armSpurFluxWeightSumPipe] =
+    await Promise.all([
+      computePipeline(device, RING_MEANS_PIPELINE),
+      computePipeline(device, SURVIVOR_SUM_PIPELINE),
+      computePipeline(device, ARM_CLOUD_FLUX_WEIGHT_SUM_PIPELINE),
+      computePipeline(device, ARM_SPUR_FLUX_WEIGHT_SUM_PIPELINE),
+    ]);
   const ringMeansBindGroup = device.createBindGroup({
     label: 'galaxy:ismMapRingReduceRingMeansBG',
     layout: ringMeansPipe.getBindGroupLayout(0),
@@ -39,11 +45,6 @@ export function createIsmMapRingReduce(
     ],
   });
 
-  const survivorSumPipe = device.createComputePipeline({
-    label: 'galaxy:ismMapRingReduceSurvivorSumPipe',
-    layout: 'auto',
-    compute: { module: mod, entryPoint: 'csSurvivorSum' },
-  });
   const survivorParamsBuffer = device.createBuffer({
     label: 'galaxy:ismMapRingReduceSurvivorParams',
     size: SURVIVOR_SUM_PARAMS_BUFFER_SIZE,
@@ -69,11 +70,6 @@ export function createIsmMapRingReduce(
   // Arm-cloud/spur-cloud flux-weight-sum kernels, same shape as the
   // survivor-sum pipeline above minus a `totalX` factor (ringReduce.wesl's
   // own doc for why the output is a bare reciprocal).
-  const armCloudFluxWeightSumPipe = device.createComputePipeline({
-    label: 'galaxy:ismMapRingReduceArmCloudFluxWeightSumPipe',
-    layout: 'auto',
-    compute: { module: mod, entryPoint: 'csArmCloudFluxWeightSum' },
-  });
   const armCloudFluxWeightSumParamsBuffer = device.createBuffer({
     label: 'galaxy:ismMapRingReduceArmCloudFluxWeightSumParams',
     size: FLUX_WEIGHT_SUM_PARAMS_BUFFER_SIZE,
@@ -90,11 +86,6 @@ export function createIsmMapRingReduce(
     usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
   });
 
-  const armSpurFluxWeightSumPipe = device.createComputePipeline({
-    label: 'galaxy:ismMapRingReduceArmSpurFluxWeightSumPipe',
-    layout: 'auto',
-    compute: { module: mod, entryPoint: 'csArmSpurFluxWeightSum' },
-  });
   const armSpurFluxWeightSumParamsBuffer = device.createBuffer({
     label: 'galaxy:ismMapRingReduceArmSpurFluxWeightSumParams',
     size: FLUX_WEIGHT_SUM_PARAMS_BUFFER_SIZE,

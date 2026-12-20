@@ -8,46 +8,51 @@
  * stays with the caller — it reads the render bag and field tuning, neither
  * of which this module should know about.
  */
-import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
 import { ISM_MAP_WORKGROUP_SIZE } from '../data/ismMapWorkgroupSize';
 import { alignedBytesPerRow } from '../../../../../utils/gpu/alignedBytesPerRow';
 
-import orientationPresentWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/orientationPresent.wesl?static';
-import ismMapOrientationFieldWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapOrientationField.wesl?static';
-import ismMapOrientationTensorWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapOrientationTensor.wesl?static';
-import ismMapOrientationTensorBlurWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapOrientationTensorBlur.wesl?static';
-import ismMapOrientationCoherenceWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapOrientationCoherence.wesl?static';
+import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  COHERENCE_PIPELINE,
+  FIELD_BLUR_AZIMUTH_PIPELINE,
+  FIELD_BLUR_RING_PIPELINE,
+  orientationPresentPipeline,
+  TENSOR_BLUR_AZIMUTH_PIPELINE,
+  TENSOR_BLUR_RING_PIPELINE,
+  TENSOR_PIPELINE,
+} from './ismMapOrientationPipelines';
 import type { IsmMapOrientation } from '../@types/IsmMapOrientation';
 import { ISM_MAP_AZ } from '../data/ismMapAz';
 import { ISM_MAP_RINGS } from '../data/ismMapRings';
 
-export function createIsmMapOrientation(
+export async function createIsmMapOrientation(
   device: GPUDevice,
   deps: {
-    readonly makeShader: (code: string, label: string) => GPUShaderModule;
     readonly hdrFormat: GPUTextureFormat;
     /** io.wesl's per-frame camera uniform — the present bind group's binding 0. */
     readonly fieldUbo: GPUBuffer;
     /** The active generator's packed output; this chain's input. */
     readonly sourceTexture: GPUTexture;
   },
-): IsmMapOrientation {
-  const { makeShader } = deps;
-
-  const presentMod = makeShader(orientationPresentWgsl, 'galaxy:orientationPresent');
-  const presentPipe = device.createRenderPipeline({
-    label: 'galaxy:orientationPresentPipe',
-    layout: 'auto',
-    vertex: { module: presentMod, entryPoint: 'vs' },
-    // Additive into sceneTex, same reasoning as the ismMap present pass: this
-    // draw must sum with whatever background extras' sprites already put there.
-    fragment: {
-      module: presentMod,
-      entryPoint: 'fs',
-      targets: [{ format: deps.hdrFormat, blend: ADDITIVE_BLEND }],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
+): Promise<IsmMapOrientation> {
+  const [
+    presentPipe,
+    fieldBlurAzimuth,
+    fieldBlurRing,
+    tensor,
+    tensorBlurAzimuth,
+    tensorBlurRing,
+    coherence,
+  ] = await Promise.all([
+    renderPipeline(device, orientationPresentPipeline(deps.hdrFormat)),
+    computePipeline(device, FIELD_BLUR_AZIMUTH_PIPELINE),
+    computePipeline(device, FIELD_BLUR_RING_PIPELINE),
+    computePipeline(device, TENSOR_PIPELINE),
+    computePipeline(device, TENSOR_BLUR_AZIMUTH_PIPELINE),
+    computePipeline(device, TENSOR_BLUR_RING_PIPELINE),
+    computePipeline(device, COHERENCE_PIPELINE),
+  ]);
   // Bilinear sampling is safe here BECAUSE the two channels are the packed
   // (cos2theta, sin2theta) double-angle vector, not a bare angle — only that
   // representation interpolates across the pi wrap without a false
@@ -134,23 +139,6 @@ export function createIsmMapOrientation(
   const tensorBlurTex = makeScratch('galaxy:orientationTensorBlurTex', 'rgba16float');
   const tensorFinalTex = makeScratch('galaxy:orientationTensorFinalTex', 'rgba16float');
 
-  const fieldMod = makeShader(ismMapOrientationFieldWgsl, 'galaxy:ismMapOrientationField');
-  const tensorMod = makeShader(ismMapOrientationTensorWgsl, 'galaxy:ismMapOrientationTensor');
-  const tensorBlurMod = makeShader(
-    ismMapOrientationTensorBlurWgsl,
-    'galaxy:ismMapOrientationTensorBlur',
-  );
-  const coherenceMod = makeShader(
-    ismMapOrientationCoherenceWgsl,
-    'galaxy:ismMapOrientationCoherence',
-  );
-  const makeComputePipe = (
-    label: string,
-    module: GPUShaderModule,
-    entryPoint: string,
-  ): GPUComputePipeline =>
-    device.createComputePipeline({ label, layout: 'auto', compute: { module, entryPoint } });
-
   // One bind group per pipeline ('auto' layouts never cross pipelines, even
   // where the bindings are structurally identical) — built once, since every
   // resource here is allocated for this module's whole lifetime. `extra` is
@@ -178,96 +166,72 @@ export function createIsmMapOrientation(
     });
 
   // Ordered exactly as they dispatch; each stage reads the previous stage's write.
-  const stages: readonly { pipeline: GPUComputePipeline; bindGroup: GPUBindGroup }[] = (() => {
-    const fieldBlurAzimuth = makeComputePipe(
-      'galaxy:ismMapOrientationFieldBlurAzimuthPipe',
-      fieldMod,
-      'csBlurAzimuth',
-    );
-    const fieldBlurRing = makeComputePipe(
-      'galaxy:ismMapOrientationFieldBlurRingPipe',
-      fieldMod,
-      'csBlurRing',
-    );
-    const tensor = makeComputePipe('galaxy:ismMapOrientationTensorPipe', tensorMod, 'cs');
-    const tensorBlurAzimuth = makeComputePipe(
-      'galaxy:ismMapOrientationTensorBlurAzimuthPipe',
-      tensorBlurMod,
-      'csBlurAzimuth',
-    );
-    const tensorBlurRing = makeComputePipe(
-      'galaxy:ismMapOrientationTensorBlurRingPipe',
-      tensorBlurMod,
-      'csBlurRing',
-    );
-    const coherence = makeComputePipe('galaxy:ismMapOrientationCoherencePipe', coherenceMod, 'cs');
-    return [
-      {
-        pipeline: fieldBlurAzimuth,
-        bindGroup: makeStageBindGroup(
-          'galaxy:ismMapOrientationFieldBlurAzimuthBG',
-          fieldBlurAzimuth,
-          deps.sourceTexture,
-          fieldBlurTex,
-          sigmaUbo,
-          pedestalUbo,
-        ),
-      },
-      {
-        pipeline: fieldBlurRing,
-        bindGroup: makeStageBindGroup(
-          'galaxy:ismMapOrientationFieldBlurRingBG',
-          fieldBlurRing,
-          fieldBlurTex,
-          fieldSmoothTex,
-          sigmaUbo,
-        ),
-      },
-      {
-        // The tensor stage takes the GRID uniform, not the sigma one.
-        pipeline: tensor,
-        bindGroup: makeStageBindGroup(
-          'galaxy:ismMapOrientationTensorBG',
-          tensor,
-          fieldSmoothTex,
-          tensorRawTex,
-          gridUbo,
-        ),
-      },
-      {
-        pipeline: tensorBlurAzimuth,
-        bindGroup: makeStageBindGroup(
-          'galaxy:ismMapOrientationTensorBlurAzimuthBG',
-          tensorBlurAzimuth,
-          tensorRawTex,
-          tensorBlurTex,
-          sigmaUbo,
-        ),
-      },
-      {
-        pipeline: tensorBlurRing,
-        bindGroup: makeStageBindGroup(
-          'galaxy:ismMapOrientationTensorBlurRingBG',
-          tensorBlurRing,
-          tensorBlurTex,
-          tensorFinalTex,
-          sigmaUbo,
-        ),
-      },
-      {
-        // The coherence stage takes no uniform — src and dst only.
-        pipeline: coherence,
-        bindGroup: device.createBindGroup({
-          label: 'galaxy:ismMapOrientationCoherenceBG',
-          layout: coherence.getBindGroupLayout(0),
-          entries: [
-            { binding: 0, resource: tensorFinalTex.createView() },
-            { binding: 1, resource: texture.createView() },
-          ],
-        }),
-      },
-    ];
-  })();
+  const stages: readonly { pipeline: GPUComputePipeline; bindGroup: GPUBindGroup }[] = [
+    {
+      pipeline: fieldBlurAzimuth,
+      bindGroup: makeStageBindGroup(
+        'galaxy:ismMapOrientationFieldBlurAzimuthBG',
+        fieldBlurAzimuth,
+        deps.sourceTexture,
+        fieldBlurTex,
+        sigmaUbo,
+        pedestalUbo,
+      ),
+    },
+    {
+      pipeline: fieldBlurRing,
+      bindGroup: makeStageBindGroup(
+        'galaxy:ismMapOrientationFieldBlurRingBG',
+        fieldBlurRing,
+        fieldBlurTex,
+        fieldSmoothTex,
+        sigmaUbo,
+      ),
+    },
+    {
+      // The tensor stage takes the GRID uniform, not the sigma one.
+      pipeline: tensor,
+      bindGroup: makeStageBindGroup(
+        'galaxy:ismMapOrientationTensorBG',
+        tensor,
+        fieldSmoothTex,
+        tensorRawTex,
+        gridUbo,
+      ),
+    },
+    {
+      pipeline: tensorBlurAzimuth,
+      bindGroup: makeStageBindGroup(
+        'galaxy:ismMapOrientationTensorBlurAzimuthBG',
+        tensorBlurAzimuth,
+        tensorRawTex,
+        tensorBlurTex,
+        sigmaUbo,
+      ),
+    },
+    {
+      pipeline: tensorBlurRing,
+      bindGroup: makeStageBindGroup(
+        'galaxy:ismMapOrientationTensorBlurRingBG',
+        tensorBlurRing,
+        tensorBlurTex,
+        tensorFinalTex,
+        sigmaUbo,
+      ),
+    },
+    {
+      // The coherence stage takes no uniform — src and dst only.
+      pipeline: coherence,
+      bindGroup: device.createBindGroup({
+        label: 'galaxy:ismMapOrientationCoherenceBG',
+        layout: coherence.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: tensorFinalTex.createView() },
+          { binding: 1, resource: texture.createView() },
+        ],
+      }),
+    },
+  ];
 
   const dispatchX = ISM_MAP_AZ / ISM_MAP_WORKGROUP_SIZE;
   const dispatchY = ISM_MAP_RINGS / ISM_MAP_WORKGROUP_SIZE;

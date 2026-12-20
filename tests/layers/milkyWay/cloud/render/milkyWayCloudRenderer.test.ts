@@ -1,70 +1,33 @@
 import { describe, it, expect, vi } from 'vitest';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import type { FakeGpuCalls } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createMilkyWayCloudRenderer } from '../../../../../src/layers/milkyWay/cloud/render/milkyWayCloudRenderer';
 import { GEN_RECORD_BYTES } from '../../../../../src/services/engine/galaxyGenerator/v1/genRecordBytes';
 import { MILKY_WAY_MODEL_SCALE } from '../../../../../src/data/milkyWay/milkyWayModelScale';
 import type { MilkyWayCloudBuffers } from '../../../../../src/layers/milkyWay/cloud/@types/MilkyWayCloudBuffers';
 import type { MilkyWayCloudDrawArgs } from '../../../../../src/layers/milkyWay/cloud/@types/MilkyWayCloudDrawArgs';
 
-/**
- * The pipeline descriptors the renderer hands to `createRenderPipeline`, keyed
- * by the label we assert against. The mock records the whole descriptor so a
- * test can inspect the blend state, vertex-buffer layout, and depthStencil of
- * either pipeline by name (`'milkyWayCloud-star-pipeline'` /
- * `'milkyWayCloud-dust-pipeline'`) rather than relying on call order.
- */
-type PipelineDesc = GPURenderPipelineDescriptor & { label: string };
-
-function mockDevice() {
-  const writeBuffer = vi.fn<(buffer: GPUBuffer, offset: number, data: BufferSource) => void>();
-  // Each pipeline mock carries its own label so setPipeline order can be read
-  // back by label, and its own getBindGroupLayout so the renderer can build one
-  // bind group per pipeline (the auto-layout-doesn't-cross-pipelines rule).
-  const createRenderPipeline = vi.fn((desc: PipelineDesc) => ({
-    label: desc.label,
-    getBindGroupLayout: vi.fn(() => ({})),
-  }));
-  const device = {
-    createBuffer: vi.fn(() => ({
-      destroy: vi.fn(),
-      getMappedRange: () => new ArrayBuffer(48),
-      unmap: vi.fn(),
-    })),
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBindGroup: vi.fn(() => ({})),
-    createRenderPipeline,
-    queue: { writeBuffer },
-  } as unknown as GPUDevice;
-  return { device, createRenderPipeline, writeBuffer };
+/** What `drawStars`/`drawDust` recorded on the one pass, as pipeline-label / draw events. */
+type Recorded = { kind: 'pipeline'; label: string } | { kind: 'draw'; instances: number };
+function recorded(device: { calls: FakeGpuCalls }, passIndex: number): Recorded[] {
+  return device.calls.passes[passIndex]!.commands.flatMap((c): Recorded[] =>
+    c.method === 'setPipeline'
+      ? [{ kind: 'pipeline', label: (c.args[0] as { label: string }).label }]
+      : c.method === 'draw'
+        ? [{ kind: 'draw', instances: c.args[1] as number }]
+        : [],
+  );
 }
 
-/**
- * A pass encoder that records the ordered sequence of setPipeline / draw calls
- * so the stars-before-dust ordering (and the dust skip) can be asserted.
- */
-function mockPass(): {
-  pass: GPURenderPassEncoder;
-  events: Array<{ kind: 'pipeline'; label: string } | { kind: 'draw'; instances: number }>;
-} {
-  const events: Array<{ kind: 'pipeline'; label: string } | { kind: 'draw'; instances: number }> =
-    [];
-  const pass = {
-    setPipeline: vi.fn((p: { label: string }) => events.push({ kind: 'pipeline', label: p.label })),
-    setBindGroup: vi.fn(),
-    setVertexBuffer: vi.fn(),
-    draw: vi.fn((_verts: number, instances: number) => events.push({ kind: 'draw', instances })),
-  } as unknown as GPURenderPassEncoder;
-  return { pass, events };
+function newPass(device: GPUDevice): GPURenderPassEncoder {
+  return device.createCommandEncoder().beginRenderPass({ colorAttachments: [] });
 }
 
-function findPipeline(
-  createRenderPipeline: { mock: { calls: readonly unknown[][] } },
-  label: string,
-): PipelineDesc {
-  const call = createRenderPipeline.mock.calls.find((c) => (c[0] as PipelineDesc).label === label);
-  if (call === undefined) throw new Error(`no pipeline created with label ${label}`);
-  return call[0] as PipelineDesc;
+/** The descriptor the renderer compiled under `label`, found by label rather than call order. */
+function findPipeline(device: { calls: FakeGpuCalls }, label: string): GPURenderPipelineDescriptor {
+  const desc = device.calls.createRenderPipelineAsync.find((d) => d.label === label);
+  if (desc === undefined) throw new Error(`no pipeline created with label ${label}`);
+  return desc;
 }
 
 const starBuf = { destroy: vi.fn() } as unknown as GPUBuffer;
@@ -109,19 +72,19 @@ function drawArgs(withDust: boolean): MilkyWayCloudDrawArgs {
 }
 
 describe('createMilkyWayCloudRenderer — pipeline blend states', () => {
-  it('star pipeline blends one/one additive on color and alpha', () => {
-    const { device, createRenderPipeline } = mockDevice();
-    createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
-    const star = findPipeline(createRenderPipeline, 'milkyWayCloud-star-pipeline');
+  it('star pipeline blends one/one additive on color and alpha', async () => {
+    const device = fakeGpuDevice();
+    await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+    const star = findPipeline(device, 'milkyWayCloud-star-pipeline');
     const blend = Array.from(star.fragment!.targets!)[0]!.blend!;
     expect(blend.color).toEqual({ srcFactor: 'one', dstFactor: 'one', operation: 'add' });
     expect(blend.alpha).toEqual({ srcFactor: 'one', dstFactor: 'one', operation: 'add' });
   });
 
-  it('dust pipeline blends srcFactor dst / dstFactor zero on color and zero/one on alpha', () => {
-    const { device, createRenderPipeline } = mockDevice();
-    createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
-    const dust = findPipeline(createRenderPipeline, 'milkyWayCloud-dust-pipeline');
+  it('dust pipeline blends srcFactor dst / dstFactor zero on color and zero/one on alpha', async () => {
+    const device = fakeGpuDevice();
+    await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+    const dust = findPipeline(device, 'milkyWayCloud-dust-pipeline');
     const blend = Array.from(dust.fragment!.targets!)[0]!.blend!;
     // The load-bearing multiply: src*dst on colour multiplies the sprite's
     // transmittance onto whatever light is already in the HDR target; the alpha
@@ -132,11 +95,11 @@ describe('createMilkyWayCloudRenderer — pipeline blend states', () => {
 });
 
 describe('createMilkyWayCloudRenderer — colour target', () => {
-  it('bakes the given targetFormat into both pipeline colour targets', () => {
-    const { device, createRenderPipeline } = mockDevice();
-    createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+  it('bakes the given targetFormat into both pipeline colour targets', async () => {
+    const device = fakeGpuDevice();
+    await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
     for (const label of ['milkyWayCloud-star-pipeline', 'milkyWayCloud-dust-pipeline']) {
-      const desc = findPipeline(createRenderPipeline, label);
+      const desc = findPipeline(device, label);
       const target = Array.from(desc.fragment!.targets!)[0]!;
       expect(target!.format).toBe('rgba16float');
     }
@@ -144,11 +107,11 @@ describe('createMilkyWayCloudRenderer — colour target', () => {
 });
 
 describe('createMilkyWayCloudRenderer — vertex layout & depth', () => {
-  it('both pipelines take the instance buffer at arrayStride GEN_RECORD_BYTES', () => {
-    const { device, createRenderPipeline } = mockDevice();
-    createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+  it('both pipelines take the instance buffer at arrayStride GEN_RECORD_BYTES', async () => {
+    const device = fakeGpuDevice();
+    await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
     for (const label of ['milkyWayCloud-star-pipeline', 'milkyWayCloud-dust-pipeline']) {
-      const desc = findPipeline(createRenderPipeline, label);
+      const desc = findPipeline(device, label);
       // Slot 0 is the shared corner quad (stride 8); slot 1 is the per-instance
       // generated record.
       const instanceLayout = Array.from(desc.vertex.buffers!)[1]!;
@@ -157,11 +120,11 @@ describe('createMilkyWayCloudRenderer — vertex layout & depth', () => {
     }
   });
 
-  it('neither pipeline declares depthStencil', () => {
-    const { device, createRenderPipeline } = mockDevice();
-    createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+  it('neither pipeline declares depthStencil', async () => {
+    const device = fakeGpuDevice();
+    await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
     for (const label of ['milkyWayCloud-star-pipeline', 'milkyWayCloud-dust-pipeline']) {
-      const desc = findPipeline(createRenderPipeline, label);
+      const desc = findPipeline(device, label);
       expect(desc.depthStencil).toBeUndefined();
     }
   });
@@ -173,63 +136,60 @@ describe('createMilkyWayCloudRenderer — the two entry points', () => {
   // dust pass would put multiplicative-transmittance quads in the additive
   // offscreen, and vice versa. Their relative ORDER comes from FRAME_ORDER
   // plus the Layer's own `passes`, not this module's concern.
-  it('drawStars records only the star pipeline', () => {
-    const { device } = mockDevice();
-    const renderer = createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+  it('drawStars records only the star pipeline', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
 
-    const stars = mockPass();
-    renderer.drawStars(stars.pass, drawArgs(true));
-    expect(stars.events).toEqual([
+    renderer.drawStars(newPass(device), drawArgs(true));
+    expect(recorded(device, 0)).toEqual([
       { kind: 'pipeline', label: 'milkyWayCloud-star-pipeline' },
       { kind: 'draw', instances: 5 },
     ]);
   });
 
-  it('drawDust records only the dust pipeline, and is a no-op when dustBuf is null', () => {
-    const { device } = mockDevice();
-    const renderer = createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+  it('drawDust records only the dust pipeline, and is a no-op when dustBuf is null', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
 
-    const withDust = mockPass();
-    renderer.drawDust(withDust.pass, drawArgs(true));
-    expect(withDust.events).toEqual([
+    renderer.drawDust(newPass(device), drawArgs(true));
+    expect(recorded(device, 0)).toEqual([
       { kind: 'pipeline', label: 'milkyWayCloud-dust-pipeline' },
       { kind: 'draw', instances: 3 },
     ]);
 
     // A generation that carved no dust layout must record nothing at all — not
     // even a pipeline bind, or the executor would open a pass for an empty draw.
-    const noDust = mockPass();
-    renderer.drawDust(noDust.pass, drawArgs(false));
-    expect(noDust.events).toEqual([]);
+    renderer.drawDust(newPass(device), drawArgs(false));
+    expect(recorded(device, 1)).toEqual([]);
   });
 
   // The two passes cannot share a uniform buffer: queue writes are ordered
   // against submit, not against the passes encoded between them, so a shared
   // buffer would give both passes whichever write landed last — silently
   // feeding the star pass the dust pass's (full-res) viewport.
-  it('writes each pass its own uniform buffer', () => {
-    const { device, writeBuffer } = mockDevice();
-    const renderer = createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
-    const { pass } = mockPass();
+  it('writes each pass its own uniform buffer', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+    const pass = newPass(device);
 
     renderer.drawStars(pass, drawArgs(true));
     renderer.drawDust(pass, drawArgs(true));
 
-    const starTarget = writeBuffer.mock.calls[0]![0];
-    const dustTarget = writeBuffer.mock.calls[1]![0];
+    const starTarget = device.calls.writeBuffer[0]!.buffer;
+    const dustTarget = device.calls.writeBuffer[1]!.buffer;
     expect(starTarget).not.toBe(dustTarget);
   });
 });
 
 describe('createMilkyWayCloudRenderer — uniform packing', () => {
-  it('packs model at f32 20..35, camRight at 36..39, and the params scalars', () => {
-    const { device, writeBuffer } = mockDevice();
-    const renderer = createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
-    const { pass } = mockPass();
+  it('packs model at f32 20..35, camRight at 36..39, and the params scalars', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+    const pass = newPass(device);
     const args = drawArgs(true);
     renderer.drawStars(pass, args);
 
-    const payload = writeBuffer.mock.calls[0]![2] as Float32Array;
+    const payload = device.calls.writeBuffer[0]!.data as Float32Array;
     const f32 =
       payload instanceof Float32Array
         ? payload

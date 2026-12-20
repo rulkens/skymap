@@ -1,4 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createMilkyWayPickRenderer } from '../../../../../src/layers/milkyWay/picking/render/milkyWayPickRenderer';
 import { MILKY_WAY_CENTER_WORLD } from '../../../../../src/data/milkyWay/galacticCenter';
 import { MILKY_WAY_RADIUS_MPC } from '../../../../../src/data/milkyWay/milkyWayRadiusMpc';
@@ -23,50 +24,19 @@ const newRenderer = () => {
   return createMilkyWayPickRenderer(ctx, false, PICK_CODE);
 };
 
-// Stub device with a tracked writeBuffer — lets the construction test
-// assert exactly what lands in the @group(2) uniform.  Same shape as the
-// galaxyPickRenderer.test.ts stubs (GPUBufferUsage / GPUShaderStage globals come
-// from the shared tests/setup/webgpuGlobals.ts setupFile).
-function makeStubDevice() {
-  const writeBufferCalls: Array<{
-    buffer: unknown;
-    offset: number;
-    data: ArrayBuffer | ArrayBufferView;
-  }> = [];
-
-  const device = {
-    // createShaderModuleWithDevLog calls getCompilationInfo() under
-    // import.meta.env.DEV (true in Vitest).
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn(() => ({})),
-    createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-    createBindGroup: vi.fn(() => ({})),
-    queue: {
-      writeBuffer: vi.fn((buffer: unknown, offset: number, data: ArrayBuffer | ArrayBufferView) => {
-        writeBufferCalls.push({ buffer, offset, data });
-      }),
-      submit: vi.fn(),
-    },
-  };
-
-  return { device: device as unknown as GPUDevice, writeBufferCalls };
-}
-
-function makeStubPass(): GPURenderPassEncoder & { draw: ReturnType<typeof vi.fn> } {
+function ctxOf(device: GPUDevice) {
   return {
-    setPipeline: vi.fn(),
-    setBindGroup: vi.fn(),
-    draw: vi.fn(),
-  } as unknown as GPURenderPassEncoder & { draw: ReturnType<typeof vi.fn> };
+    device,
+    context: null as unknown as GPUCanvasContext,
+    format: 'rgba16float' as GPUTextureFormat,
+    canvas: null as unknown as HTMLCanvasElement,
+    hdrCapable: false,
+  };
 }
 
 describe('milkyWayPickRenderer (null device)', () => {
-  it('constructs under a null device', () => {
-    const r = newRenderer();
+  it('constructs under a null device', async () => {
+    const r = await newRenderer();
     expect(r).toBeDefined();
     // pickMilkyWay / destroy are callable no-ops with no GPU device.
     expect(() =>
@@ -83,20 +53,14 @@ describe('milkyWayPickRenderer (null device)', () => {
 });
 
 describe('milkyWayPickRenderer (stub device)', () => {
-  it('writes the FULLY STATIC uniform once at construction: centre + source code + radiusMpc + minSizePx', () => {
+  it('writes the FULLY STATIC uniform once at construction: centre + source code + radiusMpc + minSizePx', async () => {
     // The @group(2) uniform carries only physical scene constants — the
     // apparent size is derived in the vertex shader from the caller's
     // camera uniforms — so ONE construction-time write must cover the
     // buffer's whole lifetime.
-    const { device, writeBufferCalls } = makeStubDevice();
-    const ctx = {
-      device,
-      context: null as unknown as GPUCanvasContext,
-      format: 'rgba16float' as GPUTextureFormat,
-      canvas: null as unknown as HTMLCanvasElement,
-      hdrCapable: false,
-    };
-    createMilkyWayPickRenderer(ctx, false, PICK_CODE);
+    const device = fakeGpuDevice();
+    const writeBufferCalls = device.calls.writeBuffer;
+    await createMilkyWayPickRenderer(ctxOf(device), false, PICK_CODE);
 
     expect(writeBufferCalls).toHaveLength(1);
     const { offset, data } = writeBufferCalls[0]!;
@@ -120,23 +84,17 @@ describe('milkyWayPickRenderer (stub device)', () => {
     expect(f32[5]).toBe(MILKY_WAY_PICK_MIN_SIZE_PX);
   });
 
-  it('pickMilkyWay self-binds @group(0): packs the camera into its OWN buffer', () => {
+  it('pickMilkyWay self-binds @group(0): packs the camera into its OWN buffer', async () => {
     // pickMilkyWay must pack the pick-time camera into its own buffer and
     // bind @group(0) itself. Dropping the upload + slot-0 bind leaves the
     // pass with an unbound camera group — a validation error that silently
     // drops the whole pick submit.
-    const { device, writeBufferCalls } = makeStubDevice();
-    const ctx = {
-      device,
-      context: null as unknown as GPUCanvasContext,
-      format: 'rgba16float' as GPUTextureFormat,
-      canvas: null as unknown as HTMLCanvasElement,
-      hdrCapable: false,
-    };
-    const r = createMilkyWayPickRenderer(ctx, false, PICK_CODE);
+    const device = fakeGpuDevice();
+    const writeBufferCalls = device.calls.writeBuffer;
+    const r = await createMilkyWayPickRenderer(ctxOf(device), false, PICK_CODE);
 
     writeBufferCalls.length = 0; // discard the construction write
-    const pass = makeStubPass();
+    const pass = device.createCommandEncoder().beginRenderPass({ colorAttachments: [] });
     r.pickMilkyWay(pass, new Float32Array(16), [1280, 720], [1, 2, 3], 500);
 
     // Exactly one upload — the packed 96-byte camera image, at offset 0.
@@ -146,11 +104,10 @@ describe('milkyWayPickRenderer (stub device)', () => {
 
     // Slot 0 is bound by THIS draw (self-bind), alongside the dummy fade (1)
     // and the static MW uniform (2).
-    const setBindGroup = pass.setBindGroup as unknown as ReturnType<typeof vi.fn>;
-    const slots = setBindGroup.mock.calls.map((c) => c[0]);
-    expect(slots).toContain(0);
-    expect(slots).toContain(1);
-    expect(slots).toContain(2);
-    expect(pass.draw).toHaveBeenCalledWith(6, 1);
+    // The fake pass also rejects a bind group that does not fit the explicit pipeline layout.
+    const { commands } = device.calls.passes[0]!;
+    const slots = commands.filter((c) => c.method === 'setBindGroup').map((c) => c.args[0]);
+    expect(slots).toEqual([0, 1, 2]);
+    expect(commands.find((c) => c.method === 'draw')!.args).toEqual([6, 1]);
   });
 });

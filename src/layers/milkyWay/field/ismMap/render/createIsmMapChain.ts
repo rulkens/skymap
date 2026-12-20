@@ -18,53 +18,49 @@ import { createIsmMapRingReduce } from './createIsmMapRingReduce';
 import type { IsmMapChain } from '../@types/IsmMapChain';
 import { ISM_MAP_AZ } from '../data/ismMapAz';
 
-export function createIsmMapChain(
+export async function createIsmMapChain(
   device: GPUDevice,
   deps: {
-    readonly makeShader: (code: string, label: string) => GPUShaderModule;
     readonly hdrFormat: GPUTextureFormat;
     readonly fieldUbo: GPUBuffer;
   },
-): IsmMapChain {
-  const { makeShader, hdrFormat, fieldUbo } = deps;
+): Promise<IsmMapChain> {
+  const { hdrFormat, fieldUbo } = deps;
 
-  const generator = createIsmMapGenerator(device, { makeShader, hdrFormat, fieldUbo });
-  const orientation = createIsmMapOrientation(device, {
-    makeShader,
-    hdrFormat,
-    fieldUbo,
-    sourceTexture: generator.texture,
-  });
-  // GPU replacement for `ismMapRingMeans.ts`'s CPU loop — see its own header.
-  const ringReduce = createIsmMapRingReduce(device, {
-    makeShader,
-    ismMapTexture: generator.texture,
-    ringMeansBuffer: generator.ringMeansBuffer,
-  });
-  // GPU replacement for `buildIsmMapDustCdf.ts`'s CPU prefix sum.
-  const dustCdfScan = createIsmMapDustCdfScan(device, {
-    makeShader,
-    maxRings: ISM_MAP_RINGS,
-    maxAz: ISM_MAP_AZ,
-  });
-  // A SECOND instance of the same factory, at the same ceiling — the DIG
-  // veil's own arm-biased weight table. Its OWN buffer, never sharing
-  // `dustCdfScan`'s: dust's and DIG's placement dispatches are each deferred
-  // independently to `stepIsmMap()`, so one shared `prefixBuffer` would let
-  // whichever dispatch runs second silently overwrite the first's input.
-  const digCdfScan = createIsmMapDustCdfScan(device, {
-    makeShader,
-    maxRings: ISM_MAP_RINGS,
-    maxAz: ISM_MAP_AZ,
-  });
-  // GPU replacement for `buildDustParticleCloud`'s map-seeded placement.
-  const placeDust = createIsmMapPlaceDust(device, { makeShader });
-  // GPU replacement for `buildArmSpurParticleCloud`'s placement body.
-  const placeArmSpurCloud = createIsmMapPlaceArmSpurCloud(device, { makeShader });
-  // GPU replacement for `buildArmParticleCloud`'s placement body.
-  const placeArmCloud = createIsmMapPlaceArmCloud(device, { makeShader });
-  // GPU replacement for `buildDigVeil`'s complex/children placement.
-  const placeDigVeil = createIsmMapPlaceDigVeil(device, { makeShader });
+  // The orientation and ring-reduce stages bind the generator's own
+  // texture/buffers, so it comes first; every stage after it is independent.
+  const generator = await createIsmMapGenerator(device, { hdrFormat, fieldUbo });
+  const [
+    orientation,
+    // GPU replacement for `ismMapRingMeans.ts`'s CPU loop — see its own header.
+    ringReduce,
+    // GPU replacement for `buildIsmMapDustCdf.ts`'s CPU prefix sum.
+    dustCdfScan,
+    // A SECOND instance of the same factory, at the same ceiling — the DIG
+    // veil's own arm-biased weight table. Its OWN buffer, never sharing
+    // `dustCdfScan`'s: dust's and DIG's placement dispatches are each deferred
+    // independently to `stepIsmMap()`, so one shared `prefixBuffer` would let
+    // whichever dispatch runs second silently overwrite the first's input.
+    digCdfScan,
+    // GPU replacements for `buildDustParticleCloud`, `buildArmSpurParticleCloud`,
+    // `buildArmParticleCloud` and `buildDigVeil`'s placement bodies.
+    placeDust,
+    placeArmSpurCloud,
+    placeArmCloud,
+    placeDigVeil,
+  ] = await Promise.all([
+    createIsmMapOrientation(device, { hdrFormat, fieldUbo, sourceTexture: generator.texture }),
+    createIsmMapRingReduce(device, {
+      ismMapTexture: generator.texture,
+      ringMeansBuffer: generator.ringMeansBuffer,
+    }),
+    createIsmMapDustCdfScan(device, { maxRings: ISM_MAP_RINGS, maxAz: ISM_MAP_AZ }),
+    createIsmMapDustCdfScan(device, { maxRings: ISM_MAP_RINGS, maxAz: ISM_MAP_AZ }),
+    createIsmMapPlaceDust(device),
+    createIsmMapPlaceArmSpurCloud(device),
+    createIsmMapPlaceArmCloud(device),
+    createIsmMapPlaceDigVeil(device),
+  ]);
 
   const parts = [
     generator,

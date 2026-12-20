@@ -21,12 +21,13 @@ import {
   CAMERA_UNIFORM_BYTES,
   writeCameraPrefix,
 } from '../../../../services/gpu/lib/cameraUniforms';
-import vsCode from '../../../../services/gpu/shaders/milkyWay/pick/vertex.wesl?static';
-import pickFsCode from '../../../../services/gpu/shaders/milkyWay/pick/pick.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  MILKY_WAY_PICK_CAMERA_LAYOUT,
+  MILKY_WAY_PICK_SOURCE_LAYOUT,
+  milkyWayPickPipeline,
+} from './milkyWayPickPipelines';
 
 /**
  * @group(2) MilkyWayPickUniforms — vec3 centreWorld (0) + u32 sourceCode
@@ -49,7 +50,7 @@ const MW_RADIUS_MPC_BYTE_OFFSET = 16;
 /** Byte offset of the apparent-size floor f32 in the @group(2) uniform. */
 const MW_MIN_SIZE_PX_BYTE_OFFSET = 20;
 
-export function createMilkyWayPickRenderer(
+export async function createMilkyWayPickRenderer(
   ctx: GpuContext,
   /**
    * Selects the NEAR0 slab's depth convention (single-sourced in
@@ -59,7 +60,7 @@ export function createMilkyWayPickRenderer(
   reversedZ: boolean,
   /** The disk's pick code, written once into the SourceUniforms the pick fragment stamps. */
   pickCode: number,
-): MilkyWayPickRenderer {
+): Promise<MilkyWayPickRenderer> {
   const device = ctx.device as GPUDevice | null;
 
   // GPU resources — null when device is null.
@@ -72,68 +73,9 @@ export function createMilkyWayPickRenderer(
   let dummyFadeBindGroup: GPUBindGroup | null = null;
 
   if (device) {
-    // @group(0) CameraUniforms BGL — same single-uniform shape the points
-    // pick pipeline declares.
-    const cameraBgl = device.createBindGroupLayout({
-      label: 'milky-way-pick-camera-bgl',
-      entries: [
-        {
-          binding: 0,
-          visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-          buffer: { type: 'uniform' },
-        },
-      ],
-    });
-    // @group(2) MilkyWayPickUniforms BGL — read by the vertex stage.
-    const mwBgl = device.createBindGroupLayout({
-      label: 'milky-way-pick-source-bgl',
-      entries: [
-        {
-          binding: 0,
-          visibility: GPUShaderStage.VERTEX,
-          buffer: { type: 'uniform' },
-        },
-      ],
-    });
-
-    // EXPLICIT layout, never `layout: 'auto'`: auto-derived BGLs are
-    // pipeline-specific identities, so a bind group built against one pipeline
-    // is invalid on another. @group(1) lists the shared `FADE_UNIFORMS_LAYOUT` so
-    // whatever fade group a prior pass left bound at slot 1 stays
-    // layout-compatible through our `setPipeline`.
-    const pipelineLayout = device.createPipelineLayout({
-      label: 'milky-way-pick-pipeline-layout',
-      bindGroupLayouts: [cameraBgl, bindGroupLayout(device, FADE_UNIFORMS_LAYOUT), mwBgl],
-    });
-
-    // Separate GPUShaderModule per pipeline (this layout is explicit, but the
-    // convention sidesteps the 'auto'-layout trap regardless).
-    const vs = createShaderModuleWithDevLog(device, vsCode, 'milkyWayPick.vertex');
-    const fs = createShaderModuleWithDevLog(device, pickFsCode, 'milkyWayPick.pick');
-
-    pickPipeline = device.createRenderPipeline({
-      label: 'milky-way-pick-pipeline',
-      layout: pipelineLayout,
-      // No vertex buffers — the six corners come from quadCorner(vi) and
-      // the world centre + identity ride in the @group(2) uniform.
-      vertex: { module: vs, entryPoint: 'vs' },
-      fragment: {
-        module: fs,
-        entryPoint: 'fsPick',
-        // r32uint pick texture; no blend (integer formats can't blend).
-        targets: [{ format: 'r32uint' }],
-      },
-      primitive: { topology: 'triangle-list' },
-      // depth32float matches the NEAR0 pick target's depth attachment
-      // (NEAR0_DEPTH_FORMAT in pickProgram.ts; a mismatch is a validation
-      // error). Cross-slab occlusion is resolved by the pick program's CPU
-      // fold, not this attachment.
-      depthStencil: {
-        format: 'depth32float',
-        depthWriteEnabled: true,
-        depthCompare: resolveDepthCompare('nearer', reversedZ),
-      },
-    });
+    const cameraBgl = bindGroupLayout(device, MILKY_WAY_PICK_CAMERA_LAYOUT);
+    const mwBgl = bindGroupLayout(device, MILKY_WAY_PICK_SOURCE_LAYOUT);
+    pickPipeline = await renderPipeline(device, milkyWayPickPipeline(reversedZ));
 
     // The renderer's OWN @group(0) pick-camera buffer + bind group — the
     // self-bind seam (module header). Built once; `pickMilkyWay` repacks and

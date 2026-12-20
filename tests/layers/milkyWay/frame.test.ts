@@ -21,6 +21,9 @@ const PLAN: FieldFramePlan = {
   youngDiscFade: 1,
 };
 
+/** Lets the slot's `create().then(...)` run. */
+const landed = () => new Promise<void>((resolve) => setTimeout(resolve));
+
 function makeRuntime(reconcile = vi.fn()) {
   const host = {
     setTuning: vi.fn(),
@@ -29,7 +32,8 @@ function makeRuntime(reconcile = vi.fn()) {
     plan: vi.fn(() => PLAN),
   } as unknown as GalaxyFieldHost;
   const fieldHost = createFieldHostSlot({
-    create: () => host,
+    create: async () => host,
+    onBuilt: () => {},
     tuningFor: () => ({}) as FieldHostTuning,
   });
   return { runtime: { cloud: { reconcile }, fieldHost } as unknown as MilkyWayRuntime, host };
@@ -55,10 +59,13 @@ describe('milkyWay frame planner', () => {
     expect(reconcile).toHaveBeenCalledWith(100000);
   });
 
-  it('the planner value carries the host and its plan only while the field part is on', () => {
+  it('the planner value carries the host and its plan only while the field part is on', async () => {
     const { runtime, host } = makeRuntime();
     const planner = milkyWayPlanner(runtime);
     expect(planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v1')).value).toBeNull();
+    // The host builds asynchronously: the first field frame has none yet.
+    expect(planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2')).value).toBeNull();
+    await landed();
     expect(planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2')).value).toEqual({
       host,
       plan: PLAN,
@@ -70,9 +77,12 @@ describe('milkyWay frame planner', () => {
     expect(host.destroy).toHaveBeenCalledTimes(1);
   });
 
-  it('plans with the eye in the galaxy frame: the Sun sits in the disc plane', () => {
+  it('plans with the eye in the galaxy frame: the Sun sits in the disc plane', async () => {
     const { runtime, host } = makeRuntime();
-    milkyWayPlanner(runtime).plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2'));
+    const planner = milkyWayPlanner(runtime);
+    planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2'));
+    await landed();
+    planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2'));
     const [eye] = vi.mocked(host.plan).mock.calls[0]!;
     // 8.178 kpc of the disc's 17.5, in model units of a 10.5 outer radius.
     expect(Math.hypot(eye[0], eye[2])).toBeCloseTo(4.907, 2);

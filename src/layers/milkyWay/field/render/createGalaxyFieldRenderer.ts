@@ -61,18 +61,24 @@ import { createGalaxyFieldModel } from '../subsystems/createGalaxyFieldModel';
 import { createGalaxyFieldProbe } from '../probe/render/createGalaxyFieldProbe';
 import { GALAXY_FIELD_STAGES } from '../data/galaxyFieldStages';
 
+import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
+
 import dustNoiseBakeWgsl from '../../../../services/gpu/shaders/milkyWay/field/dustNoiseBake.wesl?static';
 import warpNoiseBakeWgsl from '../../../../services/gpu/shaders/milkyWay/field/warpNoiseBake.wesl?static';
 import starGrainBakeWgsl from '../../../../services/gpu/shaders/milkyWay/field/starGrainBake.wesl?static';
 import { HII_MAX_COUNT } from '../starFormation/data/hiiMaxCount';
 
+function bakeSource(name: string, code: string): ShaderSource {
+  return { label: `galaxy:${name}Bake`, code };
+}
+
 /** Baked ONCE at construction — fixed octave bands, no camera/galaxy input, never re-baked per frame. Each `workgroupSize` matches its shader's own `@workgroup_size`. */
 const BAKED_VOLUMES = {
-  dustNoise: { code: dustNoiseBakeWgsl, size: 128, workgroupSize: 4 },
+  dustNoise: { shader: bakeSource('dustNoise', dustNoiseBakeWgsl), size: 128, workgroupSize: 4 },
   // 64, not 128: low-frequency value noise (three octaves over an 8-cell base lattice) resolves fine at this size.
-  warpNoise: { code: warpNoiseBakeWgsl, size: 64, workgroupSize: 4 },
-  starGrain: { code: starGrainBakeWgsl, size: 128, workgroupSize: 4 },
-} as const satisfies Record<string, Omit<BakeVolumeTextureSpec, 'label' | 'makeShader'>>;
+  warpNoise: { shader: bakeSource('warpNoise', warpNoiseBakeWgsl), size: 64, workgroupSize: 4 },
+  starGrain: { shader: bakeSource('starGrain', starGrainBakeWgsl), size: 128, workgroupSize: 4 },
+} as const satisfies Record<string, Omit<BakeVolumeTextureSpec, 'label'>>;
 
 const EMPTY_INPUT: GalaxyFieldMixtureInput = {
   geometry: null,
@@ -84,11 +90,11 @@ const EMPTY_INPUT: GalaxyFieldMixtureInput = {
   orientationViewWanted: false,
 };
 
-export function createGalaxyFieldRenderer(
+export async function createGalaxyFieldRenderer(
   device: GPUDevice,
   deps: GalaxyFieldRendererDeps,
-): GalaxyFieldRenderer {
-  const { makeShader, hdrFormat, dustMapFormat } = deps;
+): Promise<GalaxyFieldRenderer> {
+  const { hdrFormat, dustMapFormat } = deps;
 
   // ---- ownership ledger ----
   // Every GPU-destroyable resource this module allocates registers here at
@@ -144,18 +150,12 @@ export function createGalaxyFieldRenderer(
   );
 
   // ---- three baked volumes, each baked ONCE via bakeVolumeTexture ----
-  const bake = (name: keyof typeof BAKED_VOLUMES) => {
-    const { texture, sampler } = bakeVolumeTexture(device, {
+  const bake = async (name: keyof typeof BAKED_VOLUMES) => {
+    const { texture, sampler } = await bakeVolumeTexture(device, {
       ...BAKED_VOLUMES[name],
       label: `galaxy:${name}`,
-      makeShader,
     });
     return { texture: own(texture), sampler };
-  };
-  const baked = {
-    dustNoise: bake('dustNoise'),
-    warpNoise: bake('warpNoise'),
-    starGrain: bake('starGrain'),
   };
 
   // dustAttenuation.wesl's own sampler for the dust transmit target (io.wesl
@@ -170,7 +170,15 @@ export function createGalaxyFieldRenderer(
 
   // The ISM-map generator and every stage hanging off it, as one owned bundle
   // — the stages and the probe reach it through their context, not from here.
-  const chain = own(createIsmMapChain(device, { makeShader, hdrFormat, fieldUbo }));
+  // Independent of the bakes, so the two compile together.
+  const [dustNoise, warpNoise, starGrain, builtChain] = await Promise.all([
+    bake('dustNoise'),
+    bake('warpNoise'),
+    bake('starGrain'),
+    createIsmMapChain(device, { hdrFormat, fieldUbo }),
+  ]);
+  const baked = { dustNoise, warpNoise, starGrain };
+  const chain = own(builtChain);
 
   /** What the last `encode`'s `sync` returned — the probe's isolated-range draw reads it. */
   let bindGroups: FieldBindGroups | null = null;
@@ -178,28 +186,28 @@ export function createGalaxyFieldRenderer(
   // ---- field/HII splat pipelines + their bind-group apparatus ----
   // Must come after everything above: it takes all three UBOs, the generator,
   // all three noise volumes and the ring-reduce renorm buffers.
-  const fieldPipelines = createFieldPipelines({
-    device,
-    makeShader,
-    hdrFormat,
-    dustMapFormat,
-    fieldUbo,
-    hiiUbo,
-    tierUbo,
-    ismMapGenerator: chain.generator,
-    dustNoiseTex: baked.dustNoise.texture,
-    dustNoiseSampler: baked.dustNoise.sampler,
-    warpNoiseTex: baked.warpNoise.texture,
-    warpNoiseSampler: baked.warpNoise.sampler,
-    starGrainTex: baked.starGrain.texture,
-    starGrainSampler: baked.starGrain.sampler,
-    dustMapSampler,
-    dustRenormBuffer: chain.ringReduce.dustRenormBuffer,
-    armRenormBuffer: chain.ringReduce.armCloudRenormBuffer,
-    spurRenormBuffer: chain.ringReduce.spurCloudRenormBuffer,
-  });
-
-  const bubblePresent = createBubblePresentPipeline({ device, makeShader, hdrFormat, fieldUbo });
+  const [fieldPipelines, bubblePresent] = await Promise.all([
+    createFieldPipelines({
+      device,
+      hdrFormat,
+      dustMapFormat,
+      fieldUbo,
+      hiiUbo,
+      tierUbo,
+      ismMapGenerator: chain.generator,
+      dustNoiseTex: baked.dustNoise.texture,
+      dustNoiseSampler: baked.dustNoise.sampler,
+      warpNoiseTex: baked.warpNoise.texture,
+      warpNoiseSampler: baked.warpNoise.sampler,
+      starGrainTex: baked.starGrain.texture,
+      starGrainSampler: baked.starGrain.sampler,
+      dustMapSampler,
+      dustRenormBuffer: chain.ringReduce.dustRenormBuffer,
+      armRenormBuffer: chain.ringReduce.armCloudRenormBuffer,
+      spurRenormBuffer: chain.ringReduce.spurCloudRenormBuffer,
+    }),
+    createBubblePresentPipeline({ device, hdrFormat, fieldUbo }),
+  ]);
 
   // ---- the scene's component buffers ----
   // `comps` (io.wesl binding 1): every mixture's Gaussians, already

@@ -23,9 +23,12 @@ import {
 import { packIsmMapFluidEvents, ISM_MAP_FLUID_EVENT_STRIDE } from './packIsmMapFluidEvents';
 import type { IsmMapOutput } from './createIsmMapOutput';
 
-import ismMapFluidVelocityWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapFluidVelocity.wesl?static';
-import ismMapFluidStepWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapFluidStep.wesl?static';
-import ismMapFluidPackWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapFluidPack.wesl?static';
+import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import {
+  FLUID_PACK_PIPELINE,
+  FLUID_STEP_PIPELINE,
+  FLUID_VELOCITY_PIPELINE,
+} from './ismMapFluidRunnerPipelines';
 import { ISM_MAP_AZ } from '../data/ismMapAz';
 import { ISM_MAP_RINGS } from '../data/ismMapRings';
 import { ISM_MAP_WORKGROUP_SIZE } from '../data/ismMapWorkgroupSize';
@@ -41,33 +44,17 @@ type IsmMapFluidRunner = {
   dispose(): void;
 };
 
-export function createIsmMapFluidRunner(
+export async function createIsmMapFluidRunner(
   device: GPUDevice,
-  deps: {
-    readonly makeShader: (code: string, label: string) => GPUShaderModule;
-    readonly output: IsmMapOutput;
-  },
-): IsmMapFluidRunner {
-  const { makeShader, output } = deps;
+  deps: { readonly output: IsmMapOutput },
+): Promise<IsmMapFluidRunner> {
+  const { output } = deps;
 
-  const velocityMod = makeShader(ismMapFluidVelocityWgsl, 'galaxy:ismMapFluidVelocity');
-  const velocityPipe = device.createComputePipeline({
-    label: 'galaxy:ismMapFluidVelocityPipe',
-    layout: 'auto',
-    compute: { module: velocityMod, entryPoint: 'cs' },
-  });
-  const stepMod = makeShader(ismMapFluidStepWgsl, 'galaxy:ismMapFluidStep');
-  const stepPipe = device.createComputePipeline({
-    label: 'galaxy:ismMapFluidStepPipe',
-    layout: 'auto',
-    compute: { module: stepMod, entryPoint: 'cs' },
-  });
-  const packMod = makeShader(ismMapFluidPackWgsl, 'galaxy:ismMapFluidPack');
-  const packPipe = device.createComputePipeline({
-    label: 'galaxy:ismMapFluidPackPipe',
-    layout: 'auto',
-    compute: { module: packMod, entryPoint: 'cs' },
-  });
+  const [velocityPipe, stepPipe, packPipe] = await Promise.all([
+    computePipeline(device, FLUID_VELOCITY_PIPELINE),
+    computePipeline(device, FLUID_STEP_PIPELINE),
+    computePipeline(device, FLUID_PACK_PIPELINE),
+  ]);
   const makeStateTex = (label: string): GPUTexture =>
     device.createTexture({
       label,

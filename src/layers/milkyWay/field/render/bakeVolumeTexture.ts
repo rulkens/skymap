@@ -1,18 +1,21 @@
 /**
  * bakeVolumeTexture — the one-shot compute bake shared by dustNoiseTex,
  * warpNoiseTex and starGrainTex: build a compute pipeline from the given
- * WGSL, dispatch it once into a fresh `size^3` rgba8unorm storage texture,
+ * shader, dispatch it once into a fresh `size^3` rgba8unorm storage texture,
  * and hand back a repeat/linear sampler alongside it. Every caller's volume
  * is view- and param-independent (fixed octave bands, no camera/galaxy
  * input), so this runs ONCE at construction in its own encoder — never
  * inside the per-frame encoder. `repeat` addressing is what lets each
  * consumer shader tile the volume in world space with no manual wrap.
  */
+import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
+import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { bakeVolumePipeline } from './bakeVolumePipelines';
+
 export type BakeVolumeTextureSpec = {
   /** Base debug label (e.g. `'galaxy:dustNoise'`) — suffixed per sub-resource. */
   readonly label: string;
-  readonly code: string;
-  readonly makeShader: (code: string, label: string) => GPUShaderModule;
+  readonly shader: ShaderSource;
   /** Cube edge length in texels. */
   readonly size: number;
   /** Matches the shader's own `@workgroup_size(N, N, N)` — dispatch is `size / workgroupSize` per axis. */
@@ -24,16 +27,11 @@ type BakedVolumeTexture = {
   readonly sampler: GPUSampler;
 };
 
-export function bakeVolumeTexture(
+export async function bakeVolumeTexture(
   device: GPUDevice,
   spec: BakeVolumeTextureSpec,
-): BakedVolumeTexture {
-  const module = spec.makeShader(spec.code, `${spec.label}Bake`);
-  const pipeline = device.createComputePipeline({
-    label: `${spec.label}BakePipe`,
-    layout: 'auto',
-    compute: { module, entryPoint: 'cs' },
-  });
+): Promise<BakedVolumeTexture> {
+  const pipeline = await computePipeline(device, bakeVolumePipeline(spec.label, spec.shader));
   const texture = device.createTexture({
     label: `${spec.label}Tex`,
     size: [spec.size, spec.size, spec.size],

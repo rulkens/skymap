@@ -7,14 +7,17 @@
  * (orientation chain, readback, present draw) stay wired to ONE stable
  * texture/bind-group regardless of whether the generator is running.
  */
-import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
 import { ISM_MAP_RINGS } from '../data/ismMapRings';
 import type { GalaxyIsmMapGridRadius } from '../@types/GalaxyIsmMapGridRadius';
 import { alignedBytesPerRow } from '../../../../../utils/gpu/alignedBytesPerRow';
 
-import ismMapPresentWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapPresent.wesl?static';
-import ismMapDustBlurWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapDustBlur.wesl?static';
-import ismMapCartesianBakeWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapCartesianBake.wesl?static';
+import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  CARTESIAN_BAKE_PIPELINE,
+  DUST_BLUR_PIPELINE,
+  ismMapPresentPipeline,
+} from './ismMapOutputPipelines';
 import { ISM_MAP_AZ } from '../data/ismMapAz';
 
 /** Mirrored by BLUR_FACTOR in ismMapDustBlur.wesl; also sets the S4 high-pass crossover (~8 texels, roughly the scale the dust splats stop resolving). */
@@ -80,46 +83,19 @@ export type IsmMapOutput = {
   dispose(): void;
 };
 
-export function createIsmMapOutput(
+export async function createIsmMapOutput(
   device: GPUDevice,
   deps: {
-    readonly makeShader: (code: string, label: string) => GPUShaderModule;
     readonly hdrFormat: GPUTextureFormat;
     /** io.wesl's per-frame camera uniform — the present bind group's binding 0. */
     readonly fieldUbo: GPUBuffer;
   },
-): IsmMapOutput {
-  const { makeShader } = deps;
-
-  const dustBlurMod = makeShader(ismMapDustBlurWgsl, 'galaxy:ismMapDustBlur');
-  const dustBlurPipe = device.createComputePipeline({
-    label: 'galaxy:ismMapDustBlurPipe',
-    layout: 'auto',
-    compute: { module: dustBlurMod, entryPoint: 'cs' },
-  });
-  const cartesianBakeMod = makeShader(ismMapCartesianBakeWgsl, 'galaxy:ismMapCartesianBake');
-  const cartesianBakePipe = device.createComputePipeline({
-    label: 'galaxy:ismMapCartesianBakePipe',
-    layout: 'auto',
-    compute: { module: cartesianBakeMod, entryPoint: 'cs' },
-  });
-  const presentMod = makeShader(ismMapPresentWgsl, 'galaxy:ismMapPresent');
-  const presentPipe = device.createRenderPipeline({
-    label: 'galaxy:ismMapPresentPipe',
-    layout: 'auto',
-    vertex: { module: presentMod, entryPoint: 'vs' },
-    // Additive, not a bare overwrite: this pass draws straight into the scene
-    // pass's `sceneTex`, which already carries any background extras' sprite
-    // glow by the time this draw runs — a replace blend would erase them under
-    // the diagnostic. Against a freshly-cleared target the two are identical,
-    // so this is a strict fix, not a behaviour trade.
-    fragment: {
-      module: presentMod,
-      entryPoint: 'fs',
-      targets: [{ format: deps.hdrFormat, blend: ADDITIVE_BLEND }],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
+): Promise<IsmMapOutput> {
+  const [dustBlurPipe, cartesianBakePipe, presentPipe] = await Promise.all([
+    computePipeline(device, DUST_BLUR_PIPELINE),
+    computePipeline(device, CARTESIAN_BAKE_PIPELINE),
+    renderPipeline(device, ismMapPresentPipeline(deps.hdrFormat)),
+  ]);
   // 'repeat' in U (azimuth wraps at theta=0/2*PI), 'clamp-to-edge' in V
   // (radius does not) — ismMapPresent.wesl's fs resamples through this, and
   // dustPresent.wesl's S4 read shares it for the same wrap semantics.

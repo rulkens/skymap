@@ -12,7 +12,8 @@
  * offset and fails here; on hardware it is a silently mis-sized hit target.
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
 
 import { createMilkyWayPickRenderer } from '../../../../src/layers/milkyWay/picking/render/milkyWayPickRenderer';
 import { layoutWgslStruct } from '../../../../tools/utils/wgsl/layoutWgslStruct';
@@ -67,24 +68,10 @@ const SENTINEL = {
 } as const;
 
 /** The @group(0) bytes `pickMilkyWay` uploads for one sentinel pick. */
-function uploadedCameraImage(): Float32Array {
-  const uploads: ArrayBufferView[] = [];
-  const device = {
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn(() => ({})),
-    createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-    createBindGroup: vi.fn(() => ({})),
-    queue: {
-      writeBuffer: vi.fn((_b: unknown, _o: number, data: ArrayBufferView) => {
-        uploads.push(data);
-      }),
-    },
-  } as unknown as GPUDevice;
-  const renderer = createMilkyWayPickRenderer(
+async function uploadedCameraImage(): Promise<Float32Array> {
+  const device = fakeGpuDevice();
+  const uploads = device.calls.writeBuffer;
+  const renderer = await createMilkyWayPickRenderer(
     {
       device,
       context: null as unknown as GPUCanvasContext,
@@ -100,18 +87,14 @@ function uploadedCameraImage(): Float32Array {
   const viewProj = new Float32Array(16);
   for (let i = 0; i < 16; i++) viewProj[i] = 1001 + i; // distinct, none collide
   renderer.pickMilkyWay(
-    {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      draw: vi.fn(),
-    } as unknown as GPURenderPassEncoder,
+    device.createCommandEncoder().beginRenderPass({ colorAttachments: [] }),
     viewProj,
     [SENTINEL.viewportPxX, 720],
     [SENTINEL.camPosWorldX, SENTINEL.camPosWorldX + 1, SENTINEL.camPosWorldX + 2],
     SENTINEL.pxPerRad,
   );
   expect(uploads).toHaveLength(1);
-  return uploads[0] as Float32Array;
+  return uploads[0]!.data as Float32Array;
 }
 
 /** Byte offset of a sentinel float in the uploaded image (must be unique). */
@@ -133,8 +116,8 @@ describe('milkyWay/pick/io.wesl ↔ milkyWayPickRenderer uniform parity', () => 
     expect(uniforms.layout.size).toBe(96);
   });
 
-  it('pickMilkyWay uploads the prefix, camPosWorld and pxPerRad where the WESL struct reads them, and nothing longer', () => {
-    const image = uploadedCameraImage();
+  it('pickMilkyWay uploads the prefix, camPosWorld and pxPerRad where the WESL struct reads them, and nothing longer', async () => {
+    const image = await uploadedCameraImage();
     expect(image.byteLength).toBe(uniforms.layout.size);
 
     const viewportInCam = camera.offsets.get('viewportPx');

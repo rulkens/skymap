@@ -3,29 +3,21 @@
  * splat, three HII splats, dust-column map, dust transmittance, dust-map
  * presentation) and every `layout: 'auto'` bind group built against them,
  * pulled from the resources `sync` is handed rather than pushed at allocation.
- * `layout: 'auto'` derives a bind-group layout from a pipeline's OWN
- * vertex+fragment pair, so a binding two pipelines' modules disagree on
- * (stage visibility) forces separate module pairs per pipeline — a mismatched
- * entry list is a validation error, not a no-op.
+ * The pipelines themselves are data in `fieldPipelineSpecs.ts`.
  */
 import type { HiiTier } from '../../starFormation/@types/HiiTier';
 
 import { mapHiiTiers } from '../../starFormation/data/hiiTiers';
-import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
-
-import fieldSplatVsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/fieldSplat/vertex.wesl?static';
-import fieldSplatFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/fieldSplat/fragment.wesl?static';
-import hiiSplatVsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/hiiSplat/vertex.wesl?static';
-import hiiYoungFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/hiiSplat/youngFragment.wesl?static';
-import hiiErosionFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/hiiSplat/erosionFragment.wesl?static';
-import hiiExtrasFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/hiiSplat/extrasFragment.wesl?static';
-import dustMapVsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustMap/vertex.wesl?static';
-import dustMapFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustMap/fragment.wesl?static';
-import dustTransmitVsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustTransmit/vertex.wesl?static';
-import dustTransmitFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustTransmit/fragment.wesl?static';
-import dustPresentVsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustPresent/vertex.wesl?static';
-import dustPresentFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustPresent/fragment.wesl?static';
-import { DUST_TRANSMIT_LAYER_COUNT } from '../../data/dustTransmitRow';
+import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  dustMapPipeline,
+  dustPresentPipeline,
+  dustTransmitPipeline,
+  fieldSplatPipeline,
+  hiiErosionPipeline,
+  hiiExtrasPipeline,
+  hiiYoungPipeline,
+} from './fieldPipelineSpecs';
 import type { FieldBindGroups } from '../@types/FieldBindGroups';
 import type { BindGroupResourceKey } from '../@types/BindGroupResourceKey';
 import type { BindGroupRole } from '../@types/BindGroupRole';
@@ -47,10 +39,9 @@ const BIND_GROUP_DEPS: Record<BindGroupRole, readonly BindGroupResourceKey[]> = 
   dustPresent: ['dustMap'],
 };
 
-export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
+export async function createFieldPipelines(deps: FieldPipelineDeps): Promise<FieldPipelines> {
   const {
     device,
-    makeShader,
     hdrFormat,
     dustMapFormat,
     fieldUbo,
@@ -72,112 +63,28 @@ export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
   // ---- field/HII splat pipelines: one instanced quad per component ----
   // fieldSplatPipe's own binding set — {0 u, 1 comps, 6 dustTransmitSmp, 15,
   // 16, 17 dustTransmitTex} — has no HII texture machinery at all, since
-  // fieldSplat's own fragment never imports it.
-  const fieldSplatVsMod = makeShader(fieldSplatVsWgsl, 'galaxy:fieldSplat.vertex');
-  const fieldSplatFsMod = makeShader(fieldSplatFsWgsl, 'galaxy:fieldSplat.fragment');
-  const fieldSplatPipe = device.createRenderPipeline({
-    label: 'galaxy:fieldSplatPipe',
-    layout: 'auto',
-    vertex: { module: fieldSplatVsMod, entryPoint: 'vs' },
-    fragment: {
-      module: fieldSplatFsMod,
-      entryPoint: 'fs',
-      targets: [{ format: hdrFormat, blend: ADDITIVE_BLEND }],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
-  // One vertex stage shared by every HII draw (young/shells/dig/extras).
-  const hiiSplatVsMod = makeShader(hiiSplatVsWgsl, 'galaxy:hiiSplat.vertex');
-  const hiiYoungFsMod = makeShader(hiiYoungFsWgsl, 'galaxy:hiiSplat.youngFragment');
-  const hiiErosionFsMod = makeShader(hiiErosionFsWgsl, 'galaxy:hiiSplat.erosionFragment');
-  const hiiExtrasFsMod = makeShader(hiiExtrasFsWgsl, 'galaxy:hiiSplat.extrasFragment');
-  const hiiPipeDescriptor = (
-    fsMod: GPUShaderModule,
-    label: string,
-  ): GPURenderPipelineDescriptor => ({
-    label,
-    layout: 'auto',
-    vertex: { module: hiiSplatVsMod, entryPoint: 'vs' },
-    fragment: {
-      module: fsMod,
-      entryPoint: 'fs',
-      targets: [{ format: hdrFormat, blend: ADDITIVE_BLEND }],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
-  // The 'young' tier — youngFragment.wesl keeps the starGrainTerm
-  // branch only, {0,1,3,6,7,8,10,11,12,13,17}: no 4/5 (dustNoiseTex/Smp) —
-  // starGrain.wesl's own warp tap rides warpNoiseTex (12/13), not dustNoiseTex.
-  const hiiYoungPipe = device.createRenderPipeline(
-    hiiPipeDescriptor(hiiYoungFsMod, 'galaxy:hiiYoungPipe'),
-  );
-  // The 'shells' AND 'dig' tiers both route here (hiiTierPipeline below) —
-  // erosionFragment.wesl serves both with its ridged-noise-only term,
-  // {0,1,4,5,6,17}: no star-grain, warp-noise or ISM-cartesian bindings.
-  const hiiErosionPipe = device.createRenderPipeline(
-    hiiPipeDescriptor(hiiErosionFsMod, 'galaxy:hiiErosionPipe'),
-  );
-  // The `hii:extras` pass — background extras' concatenated shells/DIG/young
-  // mixture, the full {0,1,3,4,5,6,7,8,10,11,12,13,17}: imports BOTH
-  // hiiNoiseTerm (dustNoiseTex/Smp) and starGrainTerm (star-grain + warp-noise
-  // + ISM-cartesian).
-  const hiiExtrasPipe = device.createRenderPipeline(
-    hiiPipeDescriptor(hiiExtrasFsMod, 'galaxy:hiiExtrasPipe'),
-  );
-
-  // ---- dust-column map pipeline (screen-space dust splat) ----
-  // `milkyWay/field/dustMap/`: one instanced quad per PRIMARY dust component
-  // (dustMap/vertex.wesl's own silhouette math via `lib/splatSilhouette`),
-  // additively accumulating four depth-sliced optical depths into
-  // `dustMapTex`, which the transmit pass below and the JWST view read.
-  const dustMapVsMod = makeShader(dustMapVsWgsl, 'galaxy:dustMap.vertex');
-  const dustMapFsMod = makeShader(dustMapFsWgsl, 'galaxy:dustMap.fragment');
-  const dustMapPipe = device.createRenderPipeline({
-    label: 'galaxy:dustMapPipe',
-    layout: 'auto',
-    vertex: { module: dustMapVsMod, entryPoint: 'vs' },
-    fragment: {
-      module: dustMapFsMod,
-      entryPoint: 'fs',
-      targets: [{ format: dustMapFormat, blend: ADDITIVE_BLEND }],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
-
-  // ---- dust transmittance pipeline ----
-  // `milkyWay/field/dustTransmit/`: a fullscreen triangle over `dustMapTex`
-  // writing the per-slice attenuations every emission fragment samples, one
-  // attachment per layer of the transmit target.
-  const dustTransmitPipe = device.createRenderPipeline({
-    label: 'galaxy:dustTransmitPipe',
-    layout: 'auto',
-    vertex: {
-      module: makeShader(dustTransmitVsWgsl, 'galaxy:dustTransmit.vertex'),
-      entryPoint: 'vs',
-    },
-    fragment: {
-      module: makeShader(dustTransmitFsWgsl, 'galaxy:dustTransmit.fragment'),
-      entryPoint: 'fs',
-      targets: Array.from({ length: DUST_TRANSMIT_LAYER_COUNT }, () => ({ format: dustMapFormat })),
-    },
-    primitive: { topology: 'triangle-list' },
-  });
-
-  // ---- dust-map presentation pipeline ("JWST" view) ----
-  // `milkyWay/field/dustPresent/`: a fullscreen triangle over `dustMapTex`,
-  // mapping its column to a hot palette. Drawn ALONGSIDE fieldSplatPipe's
-  // emission draw, gated on `targets.dustView && debugViews.dust > 0` inside the
-  // renderer — the four debug views crossfade independently. No blend: it is
-  // the pass's only draw into a freshly cleared dust-view target.
-  const dustPresentVsMod = makeShader(dustPresentVsWgsl, 'galaxy:dustPresent.vertex');
-  const dustPresentFsMod = makeShader(dustPresentFsWgsl, 'galaxy:dustPresent.fragment');
-  const dustPresentPipe = device.createRenderPipeline({
-    label: 'galaxy:dustPresentPipe',
-    layout: 'auto',
-    vertex: { module: dustPresentVsMod, entryPoint: 'vs' },
-    fragment: { module: dustPresentFsMod, entryPoint: 'fs', targets: [{ format: hdrFormat }] },
-    primitive: { topology: 'triangle-list' },
-  });
+  // fieldSplat's own fragment never imports it. The HII fragments differ the
+  // same way: young keeps the starGrainTerm branch only, {0,1,3,6,7,8,10,11,12,13,17};
+  // erosion (the 'shells' AND 'dig' tiers, see hiiTierPipeline) its ridged-noise
+  // term only, {0,1,4,5,6,17}; extras (background extras' concatenated mixture)
+  // imports both, {0,1,3,4,5,6,7,8,10,11,12,13,17}.
+  const [
+    fieldSplatPipe,
+    hiiYoungPipe,
+    hiiErosionPipe,
+    hiiExtrasPipe,
+    dustMapPipe,
+    dustTransmitPipe,
+    dustPresentPipe,
+  ] = await Promise.all([
+    renderPipeline(device, fieldSplatPipeline(hdrFormat)),
+    renderPipeline(device, hiiYoungPipeline(hdrFormat)),
+    renderPipeline(device, hiiErosionPipeline(hdrFormat)),
+    renderPipeline(device, hiiExtrasPipeline(hdrFormat)),
+    renderPipeline(device, dustMapPipeline(dustMapFormat)),
+    renderPipeline(device, dustTransmitPipeline(dustMapFormat)),
+    renderPipeline(device, dustPresentPipeline(hdrFormat)),
+  ]);
 
   function hiiTierPipeline(kind: HiiTier): GPURenderPipeline {
     return kind === 'young' ? hiiYoungPipe : hiiErosionPipe;

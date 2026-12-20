@@ -8,7 +8,8 @@
  * "small, infrequent, rebuild the bind group" discipline `createFieldPipelines`'s
  * rebuild-on-change bind groups already use elsewhere in this tree.
  */
-import ismMapDustCdfScanWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapDustCdfScan.wesl?static';
+import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { APPLY_PIPELINE, FOLD_PIPELINE, RING_SCAN_PIPELINE } from './ismMapDustCdfScanPipelines';
 
 import { packIsmMapCdfParams, ISM_MAP_CDF_PARAMS_BUFFER_SIZE } from './packIsmMapCdfParams';
 import type { IsmMapCdfChannelWeights } from '../@types/IsmMapCdfChannelWeights';
@@ -24,32 +25,19 @@ export type { IsmMapCdfChannelWeights, IsmMapCdfArmEnvelopeEntry };
 /** Headroom over any real preset's arm count (buildHiiShellsAndYoungWithSegments.ts callers run well under this) — just sizes the fixed armEnvelopeBuffer allocation. */
 const ISM_MAP_CDF_MAX_ARM_COUNT = 8;
 
-export function createIsmMapDustCdfScan(
+export async function createIsmMapDustCdfScan(
   device: GPUDevice,
   deps: {
-    readonly makeShader: (code: string, label: string) => GPUShaderModule;
     readonly maxRings: number;
     readonly maxAz: number;
   },
-): IsmMapDustCdfScan {
+): Promise<IsmMapDustCdfScan> {
   const { maxRings, maxAz } = deps;
-  const mod = deps.makeShader(ismMapDustCdfScanWgsl, 'galaxy:ismMapDustCdfScan');
-
-  const ringScanPipe = device.createComputePipeline({
-    label: 'galaxy:ismMapDustCdfScanRingScanPipe',
-    layout: 'auto',
-    compute: { module: mod, entryPoint: 'csRingScan' },
-  });
-  const foldPipe = device.createComputePipeline({
-    label: 'galaxy:ismMapDustCdfScanFoldPipe',
-    layout: 'auto',
-    compute: { module: mod, entryPoint: 'csFoldRingOffsets' },
-  });
-  const applyPipe = device.createComputePipeline({
-    label: 'galaxy:ismMapDustCdfScanApplyPipe',
-    layout: 'auto',
-    compute: { module: mod, entryPoint: 'csApplyRingOffsets' },
-  });
+  const [ringScanPipe, foldPipe, applyPipe] = await Promise.all([
+    computePipeline(device, RING_SCAN_PIPELINE),
+    computePipeline(device, FOLD_PIPELINE),
+    computePipeline(device, APPLY_PIPELINE),
+  ]);
 
   const paramsBuffer = device.createBuffer({
     label: 'galaxy:ismMapDustCdfScanParams',

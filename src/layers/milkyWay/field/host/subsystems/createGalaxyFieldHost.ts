@@ -21,14 +21,13 @@ import { planFieldFrame } from '../utils/planFieldFrame';
 
 const EMPTY_PLAN: FieldFramePlan = { encodes: [], composites: [], youngDiscFade: 0 };
 
-export function createGalaxyFieldHost(
+export async function createGalaxyFieldHost(
   device: GPUDevice,
   deps: GalaxyFieldHostDeps,
-): { host: GalaxyFieldHost; debug: GalaxyFieldHostDebug } {
+): Promise<{ host: GalaxyFieldHost; debug: GalaxyFieldHostDebug }> {
   // The hook fires only from a rebuild inside `setMixture`/`stepIsmMap`, never
   // during construction, so `readbacks` is initialised by the time it runs.
-  const renderer = createGalaxyFieldRenderer(device, {
-    makeShader: deps.makeShader,
+  const renderer = await createGalaxyFieldRenderer(device, {
     hdrFormat: deps.hdrFormat,
     dustMapFormat: deps.dustMapFormat,
     // The landing is the map `invMeanNorm` is computed from, which the shader
