@@ -50,6 +50,7 @@ export function surfaceTilePlanner(
         (t) => surfaceTileFadeWeight(t.albedo, snapshot.nowMs) < 1,
       );
       // The renderer draws no tiles while it compiles; hold the loop and the settle gate for it.
+      if (tiles.plan.cut.length > 0) runtime.surfaceTileRenderer.ensureCompiling();
       const compiling = runtime.surfaceTileRenderer.pending;
       return {
         value: undefined,

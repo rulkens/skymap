@@ -59,7 +59,7 @@ describe('surfaceTilePlanner', () => {
     };
     const runtime = {
       surfaceTiles: { stream: { residency, apply }, plan: IDLE_SURFACE_TILE_PLAN },
-      surfaceTileRenderer: { pending: false },
+      surfaceTileRenderer: { pending: false, ensureCompiling: vi.fn() },
       textureSlots: new Map(),
       debugPanelOpen: () => false,
       publish: vi.fn(),
@@ -89,7 +89,7 @@ describe('surfaceTilePlanner', () => {
     const fadingTile = { albedo: { fallback: {}, readyAtMs: 1000 } };
     const runtime = {
       surfaceTiles: { stream: { apply: vi.fn() }, plan: IDLE_SURFACE_TILE_PLAN },
-      surfaceTileRenderer: { pending: false },
+      surfaceTileRenderer: { pending: false, ensureCompiling: vi.fn() },
       textureSlots: new Map(),
       debugPanelOpen: () => false,
     } as unknown as BodyRuntime;
@@ -103,10 +103,30 @@ describe('surfaceTilePlanner', () => {
     expect([done.awake, done.loading]).toEqual([false, false]);
   });
 
+  it('a non-empty cut starts the tile compile and votes loading in that same pass', () => {
+    const renderer = {
+      pending: false,
+      ensureCompiling: vi.fn(() => void (renderer.pending = true)),
+    };
+    const runtime = {
+      surfaceTiles: { stream: { apply: vi.fn() }, plan: IDLE_SURFACE_TILE_PLAN },
+      surfaceTileRenderer: renderer,
+      textureSlots: new Map(),
+      debugPanelOpen: () => false,
+    } as unknown as BodyRuntime;
+    const plan = { ...IDLE_SURFACE_TILE_PLAN, cut: [{ albedo: { fallback: null, readyAtMs: 0 } }] };
+    vi.mocked(planSurfaceTiles).mockReturnValueOnce(plan as unknown as SurfaceTilePlan);
+
+    const result = surfaceTilePlanner(runtime).plan(snapshotAt(0), [], STATE);
+
+    expect(renderer.ensureCompiling).toHaveBeenCalledOnce();
+    expect([result.awake, result.loading]).toEqual([true, true]);
+  });
+
   it("votes awake and loading while the tile renderer's pipelines compile", () => {
     const runtime = {
       surfaceTiles: { stream: { apply: vi.fn() }, plan: IDLE_SURFACE_TILE_PLAN },
-      surfaceTileRenderer: { pending: true },
+      surfaceTileRenderer: { pending: true, ensureCompiling: vi.fn() },
       textureSlots: new Map(),
       debugPanelOpen: () => false,
     } as unknown as BodyRuntime;
@@ -126,7 +146,7 @@ describe('surfaceTilePlanner', () => {
         stream: createSurfaceTileStream({ device: {} as GPUDevice, requestRender: () => {} }),
         plan: IDLE_SURFACE_TILE_PLAN,
       },
-      surfaceTileRenderer: { pending: false },
+      surfaceTileRenderer: { pending: false, ensureCompiling: vi.fn() },
       textureSlots: new Map(),
       debugPanelOpen: () => open,
       publish,

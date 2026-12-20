@@ -387,6 +387,9 @@ export async function createSurfaceTileRenderer(
   const renderer: SurfaceTileRenderer = {
     label: 'surfaceTileRenderer',
     draw,
+    ensureCompiling() {
+      variants.get();
+    },
     get pending() {
       return variants.pending;
     },
