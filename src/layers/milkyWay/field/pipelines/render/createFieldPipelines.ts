@@ -3,7 +3,7 @@
  * splat, three HII splats, dust-column map, dust transmittance, dust-map
  * presentation) and every `layout: 'auto'` bind group built against them,
  * pulled from the resources `sync` is handed rather than pushed at allocation.
- * The pipelines themselves are data in `fieldPipelineSpecs.ts`.
+ * The pipelines themselves are data in `galaxyFieldPipelines.ts`.
  */
 import type { HiiTier } from '../../starFormation/@types/HiiTier';
 
@@ -17,7 +17,7 @@ import {
   hiiErosionPipeline,
   hiiExtrasPipeline,
   hiiYoungPipeline,
-} from './fieldPipelineSpecs';
+} from './galaxyFieldPipelines';
 import type { FieldBindGroups } from '../@types/FieldBindGroups';
 import type { BindGroupResourceKey } from '../@types/BindGroupResourceKey';
 import type { BindGroupRole } from '../@types/BindGroupRole';

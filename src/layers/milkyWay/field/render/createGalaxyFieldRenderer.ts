@@ -53,6 +53,7 @@ import {
   FIELD_HEADER_FLOATS,
   packFieldHeaderUniforms,
 } from '../header/render/packFieldUniforms';
+import { DUST_NOISE_BAKE, STAR_GRAIN_BAKE, WARP_NOISE_BAKE } from './bakeVolumePipelines';
 import { bakeVolumeTexture } from './bakeVolumeTexture';
 import type { BakeVolumeTextureSpec } from './bakeVolumeTexture';
 import { createGrowOnlyRecordBuffer } from './createGrowOnlyRecordBuffer';
@@ -61,23 +62,14 @@ import { createGalaxyFieldModel } from '../subsystems/createGalaxyFieldModel';
 import { createGalaxyFieldProbe } from '../probe/render/createGalaxyFieldProbe';
 import { GALAXY_FIELD_STAGES } from '../data/galaxyFieldStages';
 
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
-
-import dustNoiseBakeWgsl from '../../../../services/gpu/shaders/milkyWay/field/dustNoiseBake.wesl?static';
-import warpNoiseBakeWgsl from '../../../../services/gpu/shaders/milkyWay/field/warpNoiseBake.wesl?static';
-import starGrainBakeWgsl from '../../../../services/gpu/shaders/milkyWay/field/starGrainBake.wesl?static';
 import { HII_MAX_COUNT } from '../starFormation/data/hiiMaxCount';
-
-function bakeSource(name: string, code: string): ShaderSource {
-  return { label: `galaxy:${name}Bake`, code };
-}
 
 /** Baked ONCE at construction — fixed octave bands, no camera/galaxy input, never re-baked per frame. Each `workgroupSize` matches its shader's own `@workgroup_size`. */
 const BAKED_VOLUMES = {
-  dustNoise: { shader: bakeSource('dustNoise', dustNoiseBakeWgsl), size: 128, workgroupSize: 4 },
+  dustNoise: { shader: DUST_NOISE_BAKE, size: 128, workgroupSize: 4 },
   // 64, not 128: low-frequency value noise (three octaves over an 8-cell base lattice) resolves fine at this size.
-  warpNoise: { shader: bakeSource('warpNoise', warpNoiseBakeWgsl), size: 64, workgroupSize: 4 },
-  starGrain: { shader: bakeSource('starGrain', starGrainBakeWgsl), size: 128, workgroupSize: 4 },
+  warpNoise: { shader: WARP_NOISE_BAKE, size: 64, workgroupSize: 4 },
+  starGrain: { shader: STAR_GRAIN_BAKE, size: 128, workgroupSize: 4 },
 } as const satisfies Record<string, Omit<BakeVolumeTextureSpec, 'label'>>;
 
 const EMPTY_INPUT: GalaxyFieldMixtureInput = {

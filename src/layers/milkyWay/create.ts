@@ -49,7 +49,6 @@ export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
             onIsmMapLanded: deps.requestRender,
           })
         ).host,
-      onBuilt: deps.requestRender,
       tuningFor: milkyWayFieldHostTuningFor(),
     }),
   };

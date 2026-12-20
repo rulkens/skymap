@@ -9,5 +9,7 @@ export type FieldHostSlot = {
    * sections, so re-tuning every frame is free.
    */
   sync(field: boolean, dust: boolean): GalaxyFieldHost | null;
+  /** True while a build is in flight; false once landed, failed or off. */
+  readonly pending: boolean;
   destroy(): void;
 };

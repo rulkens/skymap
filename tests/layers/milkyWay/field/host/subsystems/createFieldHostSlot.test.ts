@@ -28,37 +28,34 @@ function setup() {
     hosts.push(host);
     return host;
   });
-  const onBuilt = vi.fn();
   const slot = createFieldHostSlot({
     create,
-    onBuilt,
     tuningFor: (dust) => (dust ? WITH_DUST : WITHOUT_DUST),
   });
-  return { slot, create, onBuilt, hosts };
+  return { slot, create, hosts };
 }
 
 describe('createFieldHostSlot', () => {
-  it('starts one build on the first field frame, answers null until it lands, then asks for a frame', async () => {
-    const { slot, create, onBuilt, hosts } = setup();
+  it('starts one build on the first field frame, answers null until it lands, and reports pending meanwhile', async () => {
+    const { slot, create, hosts } = setup();
     expect(slot.sync(false, true)).toBeNull();
     expect(create).not.toHaveBeenCalled();
     expect(slot.sync(true, true)).toBeNull();
     expect(slot.sync(true, true)).toBeNull();
     expect(create).toHaveBeenCalledTimes(1);
-    expect(onBuilt).not.toHaveBeenCalled();
+    expect(slot.pending).toBe(true);
     await landed();
-    expect(onBuilt).toHaveBeenCalledTimes(1);
+    expect(slot.pending).toBe(false);
     expect(slot.sync(true, true)).toBe(hosts[0]);
     expect(create).toHaveBeenCalledTimes(1);
   });
 
   it('destroys a host that lands after the field part turned off', async () => {
-    const { slot, onBuilt, hosts } = setup();
+    const { slot, hosts } = setup();
     slot.sync(true, true);
     slot.sync(false, true);
     await landed();
     expect(hosts[0]!.destroy).toHaveBeenCalledTimes(1);
-    expect(onBuilt).not.toHaveBeenCalled();
     expect(slot.sync(false, true)).toBeNull();
   });
 
@@ -97,5 +94,24 @@ describe('createFieldHostSlot', () => {
     await landed();
     slot.destroy();
     expect(hosts[0]!.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('a rejected build stops pending, is not retried while on, and rebuilds after off then on', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const create = vi.fn().mockRejectedValueOnce(new Error('compile'));
+    const slot = createFieldHostSlot({ create, tuningFor: () => WITH_DUST });
+    slot.sync(true, true);
+    expect(slot.pending).toBe(true);
+    await landed();
+    expect(slot.pending).toBe(false);
+    expect(error).toHaveBeenCalledTimes(1);
+    slot.sync(true, true);
+    slot.sync(true, true);
+    expect(create).toHaveBeenCalledTimes(1);
+    create.mockResolvedValue(fakeHost());
+    slot.sync(false, true);
+    slot.sync(true, true);
+    expect(create).toHaveBeenCalledTimes(2);
+    error.mockRestore();
   });
 });

@@ -33,7 +33,6 @@ function makeRuntime(reconcile = vi.fn()) {
   } as unknown as GalaxyFieldHost;
   const fieldHost = createFieldHostSlot({
     create: async () => host,
-    onBuilt: () => {},
     tuningFor: () => ({}) as FieldHostTuning,
   });
   return { runtime: { cloud: { reconcile }, fieldHost } as unknown as MilkyWayRuntime, host };
