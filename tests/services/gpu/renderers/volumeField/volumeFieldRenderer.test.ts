@@ -409,7 +409,7 @@ function drawWith(
   const group2 = record.commands.find((c) => c.method === 'setBindGroup' && c.args[0] === 2)
     ?.args[1];
   const pipeline = record.commands.filter((c) => c.method === 'setPipeline').at(-1)?.args[0];
-  return { pipeline: variantOf(pipeline), group2 };
+  return { pipeline: pipeline ? variantOf(pipeline) : 'none', group2 };
 }
 
 describe('createVolumeFieldRenderer detail regions', () => {
@@ -439,19 +439,26 @@ describe('createVolumeFieldRenderer detail regions', () => {
     expect(groupLabelOf(steady.group2)).not.toBe('density-region-placeholder');
   });
 
-  // The LEVELS twins compile with the rest at construction: draw is synchronous, and the
-  // pipeline an async compile would hand over late is not one a frame can wait for.
-  it('showLevels draws the LEVELS twin of the chosen variant', async () => {
+  // The debug view must cost nothing until it is turned on: its pipelines start building on
+  // the first debug draw, which draws nothing, and the next draw goes through them.
+  it('showLevels draws the LEVELS twin of the chosen variant, built on first use only', async () => {
     const { device, renderer: r } = await build();
-    const levelsBuilt = device.calls.createRenderPipelineAsync.filter(
-      (desc) => desc.fragment?.constants?.LEVELS === 1,
-    );
-    expect(levelsBuilt).toHaveLength(3);
+    const levelsBuilt = () =>
+      device.calls.createRenderPipelineAsync.filter(
+        (desc) => desc.fragment?.constants?.LEVELS === 1,
+      ).length;
+    expect(levelsBuilt()).toBe(0);
     r.upload('mcpm', fixture(), MCPM_ENTRY);
     r.attachRegion('mcpm', regionTexture());
+    drawWith(device, r, FADING);
+    expect(levelsBuilt()).toBe(0);
+    expect(drawWith(device, r, FADING, true).pipeline).toBe('none');
+    expect(levelsBuilt()).toBe(3);
+    await new Promise((resolve) => setTimeout(resolve));
     expect(drawWith(device, r, FADING, true).pipeline).toBe('2-levels');
     expect(drawWith(device, r, STEADY, true).pipeline).toBe('1-levels');
     expect(drawWith(device, r, STEADY).pipeline).toBe('1');
+    expect(levelsBuilt()).toBe(3);
   });
 
   it('a region value with no attached texture draws the base pipeline', async () => {

@@ -101,14 +101,20 @@ describe('createOrbitTrailRenderer', () => {
     expect(Array.from(vbs[0]!.attributes)).toEqual(expectedAttributes);
   });
 
-  it('builds the production ribbon pipeline — vsRibbon + fs — beside the debug one on fsImpostorRibbon', async () => {
-    const { device } = await setup();
-    const [production, debug] = device.calls.createRenderPipelineAsync;
-    expect(device.calls.createRenderPipelineAsync).toHaveLength(2);
+  it('builds the production ribbon pipeline — vsRibbon + fs — and the debug one only on first use', async () => {
+    const { device, renderer, newPass } = await setup();
+    const [production] = device.calls.createRenderPipelineAsync;
+    expect(device.calls.createRenderPipelineAsync).toHaveLength(1);
     expect(production!.vertex.entryPoint).toBe('vsRibbon');
     expect(production!.fragment!.entryPoint).toBe('fs');
-    expect(debug!.vertex.entryPoint).toBe('vsRibbon');
-    expect(debug!.fragment!.entryPoint).toBe('fsImpostorRibbon');
+
+    const instances = new Float32Array(INSTANCE_FLOATS);
+    const args = { instances, count: 1, occluders: NO_OCCLUDERS, depth: noDepthFrame() };
+    renderer.draw(newPass().pass, { ...args, showImpostor: true });
+    expect(device.calls.createRenderPipelineAsync).toHaveLength(2);
+    expect(device.calls.createRenderPipelineAsync[1]!.fragment!.entryPoint).toBe(
+      'fsImpostorRibbon',
+    );
   });
 
   it('bakes the additive depthless hdr profile — one/one blend, no depthStencil, cull none', async () => {
@@ -276,34 +282,31 @@ describe('createOrbitTrailRenderer', () => {
     expect(argsOf(record, 'draw').at(-1)![1]).toBe(7);
   });
 
-  it('the impostor overlay draws the ribbon hull only when enabled', async () => {
+  it('the impostor overlay draws the ribbon hull only when enabled and its pipeline is built', async () => {
     // debug.overlays['orbit-trail-impostor']: the extra draw reuses the SAME
     // vertex count as the production draw — the overlay is a lens over the
     // real geometry, not an independently-derived footprint.
     const { renderer, newPass } = await setup();
-    const slots = 10;
-    const instances = new Float32Array(slots * INSTANCE_FLOATS);
+    const instances = new Float32Array(10 * INSTANCE_FLOATS);
     const count = 7;
+    const args = { instances, count, occluders: NO_OCCLUDERS, depth: noDepthFrame() };
 
-    // Flag omitted (defaults false) — only the one production draw is issued.
     const off = newPass();
-    renderer.draw(off.pass, { instances, count, occluders: NO_OCCLUDERS, depth: noDepthFrame() });
+    renderer.draw(off.pass, args);
     expect(argsOf(off.record, 'draw')).toHaveLength(1);
 
-    // Flag true — exactly one ADDITIONAL draw lands, matching the production
-    // draw's vertex count exactly.
+    // The first enabled frame starts the build and draws only the production ribbon.
+    const pending = newPass();
+    renderer.draw(pending.pass, { ...args, showImpostor: true });
+    expect(argsOf(pending.record, 'draw')).toHaveLength(1);
+
+    await new Promise((resolve) => setTimeout(resolve));
     const on = newPass();
-    renderer.draw(on.pass, {
-      instances,
-      count,
-      occluders: NO_OCCLUDERS,
-      depth: noDepthFrame(),
-      showImpostor: true,
-    });
-    const calls = argsOf(on.record, 'draw');
-    expect(calls).toHaveLength(2);
-    expect(calls[0]).toEqual([RIBBON_SEGMENTS * 6, count, 0, 0]);
-    expect(calls[1]).toEqual([RIBBON_SEGMENTS * 6, count, 0, 0]);
+    renderer.draw(on.pass, { ...args, showImpostor: true });
+    expect(argsOf(on.record, 'draw')).toEqual([
+      [RIBBON_SEGMENTS * 6, count, 0, 0],
+      [RIBBON_SEGMENTS * 6, count, 0, 0],
+    ]);
   });
 
   it('a count that overruns the packed array throws', async () => {

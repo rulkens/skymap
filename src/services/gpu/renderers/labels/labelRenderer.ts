@@ -17,6 +17,7 @@ import type { FontMetrics } from '../../../../@types/rendering/FontMetrics';
 import type { LoadedFontAtlases } from '../../../../@types/rendering/LoadedFontAtlases';
 import { FONT_IDS } from '../../../../data/fonts';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { lazyCompile } from '../../../../../packages/shared/src/services/gpu/pipelines/lazyCompile';
 import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import type { OverlaySceneOcclusion } from '../../../../@types/rendering/OverlaySceneOcclusion';
 import {
@@ -26,12 +27,7 @@ import {
   createOcclusionDepthFrameBuffer,
   writeOcclusionDepthFrame,
 } from './occlusionCoverageGroup';
-import {
-  LABEL_LAYOUT,
-  LABEL_OCCLUSION_MASK_LAYOUT,
-  labelPipeline,
-  type LabelVariant,
-} from './labelRendererPipelines';
+import { LABEL_LAYOUT, LABEL_OCCLUSION_MASK_LAYOUT, labelPipeline } from './labelRendererPipelines';
 import { writeOutputProjection } from '../../lib/outputProjectionUniform';
 import { UNIT_QUAD_STRIP_CORNERS } from '../../lib/unitQuad';
 import { GLYPH_INSTANCE_BYTES } from '../../../../data/labels/glyphInstanceBytes';
@@ -75,7 +71,7 @@ export async function createLabelRenderer(
   const maskLayout = bindGroupLayout(device, LABEL_OCCLUSION_MASK_LAYOUT);
   const occlusionDepthFrameBuffer = createOcclusionDepthFrameBuffer(device, 'label-depth-frame');
 
-  const pair = async (variant: LabelVariant): Promise<LabelPipelines> => {
+  const pair = async (variant: Parameters<typeof labelPipeline>[0]): Promise<LabelPipelines> => {
     const [glyphs, leaders] = await Promise.all([
       renderPipeline(device, labelPipeline(variant, 'glyphs', targetFormat)),
       renderPipeline(device, labelPipeline(variant, 'leaders', targetFormat)),
@@ -84,13 +80,10 @@ export async function createLabelRenderer(
   };
   // Picked per draw from the occlusion value handed over: a frame in which no foreground
   // body drew has none, and still paints its labels through a valid plain draw rather than
-  // an occlusion draw with group(1) unbound. The mask pair serves only the dome; it compiles
-  // here because `draw` is synchronous.
-  const [plainPipelines, occludePipelines, maskPipelines] = await Promise.all([
-    pair('plain'),
-    pair('occlude'),
-    pair('mask'),
-  ]);
+  // an occlusion draw with group(1) unbound. The mask pair serves only the dome, so it
+  // compiles on first use.
+  const [plainPipelines, occludePipelines] = await Promise.all([pair('plain'), pair('occlude')]);
+  const maskPipelines = lazyCompile('label-mask', () => pair('mask'));
 
   const cornerBuffer = device.createBuffer({
     label: 'label-corners',
@@ -216,9 +209,11 @@ export async function createLabelRenderer(
     pass: GPURenderPassEncoder,
     scene: OverlaySceneOcclusion | undefined,
     sizePx: readonly [number, number],
-  ): LabelPipelines {
+  ): LabelPipelines | null {
     if (!scene) return plainPipelines;
     if (scene.kind === 'mask') {
+      const masked = maskPipelines.get();
+      if (!masked) return null;
       // Rebuilt per draw, as the coverage group is: `reconcile()` replaces the view.
       pass.setBindGroup(
         OCCLUSION_COVERAGE_GROUP_INDEX,
@@ -228,7 +223,7 @@ export async function createLabelRenderer(
           entries: [{ binding: 0, resource: scene.maskView }],
         }),
       );
-      return maskPipelines;
+      return masked;
     }
     writeOcclusionDepthFrame(device, occlusionDepthFrameBuffer, scene.frame, sizePx);
     pass.setBindGroup(
@@ -261,6 +256,7 @@ export async function createLabelRenderer(
     device.queue.writeBuffer(uniformBuffer, 0, uniformF32);
 
     const pipelines = bindScene(pass, scene, projection.sizePx);
+    if (!pipelines) return;
     // Leaders first, so the glyphs composite over the line where they meet; the shader
     // collapses the quad of a record without one.
     pass.setPipeline(pipelines.leaders);

@@ -12,9 +12,6 @@ import { PREMULTIPLIED_OVER_BLEND } from '../../lib/blendStates';
 import { UNIT_QUAD_VERTEX_LAYOUT } from '../../lib/unitQuad';
 import { OCCLUSION_COVERAGE_LAYOUT } from './occlusionCoverageGroup';
 
-export type LabelVariant = 'plain' | 'occlude' | 'mask';
-export type LabelEntry = 'glyphs' | 'leaders';
-
 // Group 0: uniforms and records for the vertex stage, the atlas (2, 3, read by
 // lib/msdf.wesl), and the style table at 4. The mask fragment reads the uniforms too:
 // the output size maps its px onto a mask of another size.
@@ -110,8 +107,8 @@ const GLYPH_BUFFERS: readonly GPUVertexBufferLayout[] = [
 // One variant is the glyphs plus the leaders: the same modules and layout, one leader instance
 // per record instead of one per glyph. No depthStencil: labels are a pure UI overlay.
 export function labelPipeline(
-  variant: LabelVariant,
-  entry: LabelEntry,
+  variant: 'plain' | 'occlude' | 'mask',
+  entry: 'glyphs' | 'leaders',
   targetFormat: GPUTextureFormat,
 ): RenderPipelineSpec {
   const v = VARIANTS[variant];

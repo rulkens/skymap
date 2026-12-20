@@ -124,18 +124,22 @@ describe('LabelRenderer draw', () => {
 });
 
 describe('LabelRenderer occlusion variant', () => {
-  it('builds all three pairs up front, since draw is synchronous', async () => {
+  it('builds the plain and sampled-depth pairs up front, the mask pair on its first draw', async () => {
     // A device-only pipeline-validation error (wrong group count) never surfaces in a
     // headless suite, so the layout shape is pinned here.
-    const { calls, renderPipelines } = await build();
-    const groupCounts = calls.createPipelineLayout.map(
-      (layout) => Array.from(layout.bindGroupLayouts).length,
-    );
-    // The label BGL (shared by every pipeline), the coverage joint and the mask texture.
-    expect(calls.createBindGroupLayout).toHaveLength(3);
-    expect(groupCounts).toEqual([1, 1, 2, 2, 2, 2]);
+    const { calls, renderPipelines, renderer, device } = await build();
+    const groupCounts = () =>
+      calls.createPipelineLayout.map((layout) => Array.from(layout.bindGroupLayouts).length);
+    expect(groupCounts()).toEqual([1, 1, 2, 2]);
+    expect(renderPipelines).toHaveLength(4);
+
+    renderer.set(stageRecords([{ text: 'A', position: [0, 0, -1] }]));
+    const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
+    const view = { projection: STAGE_CAMERA.output, hoveredPick: null, selectedPick: null };
+    renderer.draw(pass, view, { kind: 'mask', maskView: {} as GPUTextureView });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(groupCounts()).toEqual([1, 1, 2, 2, 2, 2]);
     expect(renderPipelines).toHaveLength(6);
-    expect(calls.createShaderModule).toHaveLength(6);
   });
 
   it('picks the pipeline pair from the occlusion it is handed', async () => {
@@ -150,11 +154,14 @@ describe('LabelRenderer occlusion variant', () => {
       const setPipeline = device.calls.passes
         .at(-1)!
         .commands.find((c) => c.method === 'setPipeline');
-      return (setPipeline!.args[0] as { label: string }).label;
+      return setPipeline ? (setPipeline.args[0] as { label: string }).label : 'none';
     };
     const maskView = { id: 'mask' } as unknown as GPUTextureView;
 
     expect(leadersOf()).toBe('label-pipeline-leaders');
+    // The first mask draw starts the build and draws nothing; the next one goes through it.
+    expect(leadersOf({ kind: 'mask', maskView })).toBe('none');
+    await new Promise((resolve) => setTimeout(resolve));
     expect(leadersOf({ kind: 'mask', maskView })).toBe('label-pipeline-occlude-mask-leaders');
     const maskGroup = device.calls.createBindGroup.at(-1)!;
     expect(Array.from(maskGroup.entries)).toEqual([{ binding: 0, resource: maskView }]);

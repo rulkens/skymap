@@ -30,6 +30,7 @@ import { BLUE_NOISE_MASK_SLICES } from '../../../../data/volume/blueNoiseMask';
 import { buildCubeModelMatrix } from '../../../../utils/math/buildCubeModelMatrix';
 import { writeCameraPrefix } from '../../lib/cameraUniforms';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { lazyCompile } from '../../../../../packages/shared/src/services/gpu/pipelines/lazyCompile';
 import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { FADE_UNIFORMS_LAYOUT } from '../../bindGroupLayouts/fadeUniforms';
 import {
@@ -108,17 +109,19 @@ export async function createVolumeFieldRenderer<Id extends string>({
   const group0Layout = bindGroupLayout(device, VOLUME_FIELD_LAYOUT);
   const regionLayout = bindGroupLayout(device, VOLUME_REGION_LAYOUT);
 
-  // All six march variants compile here, so a WGSL error in any of them shows at creation, region
-  // or not. Indexed by REGION variant.
-  const [marchPipelines, levelPipelines, decayPipeline] = await Promise.all([
+  // The three march variants compile here, indexed by REGION variant, so a WGSL error in any of
+  // them shows at creation, region or not. The LEVELS debug twins compile on first use.
+  const [marchPipelines, decayPipeline] = await Promise.all([
     Promise.all(
       [0, 1, 2].map((v) => renderPipeline(device, volumeMarchPipeline(targetFormat, v, false))),
     ),
+    renderPipeline(device, volumeDecayPipeline(targetFormat)),
+  ]);
+  const levelPipelines = lazyCompile('scalarVolume-levels', () =>
     Promise.all(
       [0, 1, 2].map((v) => renderPipeline(device, volumeMarchPipeline(targetFormat, v, true))),
     ),
-    renderPipeline(device, volumeDecayPipeline(targetFormat)),
-  ]);
+  );
 
   // Shared by every field: `writeBuffer` copies it at call time.
   const fadeScratchBuffer = new ArrayBuffer(16);
@@ -387,7 +390,10 @@ export async function createVolumeFieldRenderer<Id extends string>({
         device.queue.writeBuffer(bound.uniformBuffer, 0, regionScratch);
       }
       const variant = !bound ? 0 : region?.fade ? 2 : 1;
-      pass.setPipeline(s.showLevels ? levelPipelines[variant]! : marchPipelines[variant]!);
+      // The debug view skips its draw until its pipelines are built.
+      const march = s.showLevels ? levelPipelines.get()?.[variant] : marchPipelines[variant]!;
+      if (!march) continue;
+      pass.setPipeline(march);
       pass.setBindGroup(0, e.bindGroup);
       pass.setBindGroup(1, e.fadeBindGroup);
       pass.setBindGroup(2, bound ? bound.bindGroup : placeholderBindGroup);
