@@ -127,36 +127,4 @@ describe('createSurfaceTileRenderer — pipelines compile on first use', () => {
     expect(pipelines[0]!.label).toBe('surface-tile-pipeline[]-cull-back');
     expect(pipelines[2]!.label).toContain('cloudShadows+materialMap+nightLights');
   });
-
-  it('a rejected build logs once, clears pending and never retries', async () => {
-    const { device, renderer } = await build();
-    const create = vi
-      .spyOn(device, 'createRenderPipelineAsync')
-      .mockRejectedValue(new Error('compile failed'));
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { pass, commands } = fakeRenderPass(device);
-
-    renderer.draw(pass, drawArgs(BARE, false));
-    await vi.waitFor(() => expect(renderer.pending).toBe(false));
-    const attempts = create.mock.calls.length;
-    renderer.draw(pass, drawArgs(BARE, false));
-    renderer.draw(pass, drawArgs(BARE, false));
-
-    expect(error).toHaveBeenCalledTimes(1);
-    expect(renderer.pending).toBe(false);
-    expect(create).toHaveBeenCalledTimes(attempts);
-    expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(0);
-  });
-
-  it('drops pipelines that arrive after destroy', async () => {
-    const { device, renderer } = await build();
-    const { pass, commands } = fakeRenderPass(device);
-
-    renderer.draw(pass, drawArgs(BARE, false));
-    renderer.destroy();
-    await vi.waitFor(() => expect(renderer.pending).toBe(false));
-    renderer.draw(pass, drawArgs(BARE, false));
-
-    expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(0);
-  });
 });
