@@ -69,6 +69,8 @@ import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu
 import {
   MARKER_CAMERA_LAYOUT,
   MARKER_INSTANCE_BYTES,
+  MARKER_INSTANCE_FLOATS,
+  MARKER_PICKABLE_FLOAT,
   MARKER_SOURCE_LAYOUT,
   markerHaloPipeline,
   markerRingPickPipeline,
@@ -91,8 +93,6 @@ import {
  * halo's RGB across both pipelines would save stride but can't
  * express that void colour split.
  */
-const MARKER_INSTANCE_FLOATS = 13;
-const MARKER_PICKABLE_FLOAT = 12;
 
 /** SourceUniforms = u32 sourceCode + 12 bytes pad = 16 bytes. */
 const SOURCE_UNIFORM_BYTES = 16;

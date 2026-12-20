@@ -9,12 +9,10 @@ import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services
 import shellCode from '../../../../services/gpu/shaders/localBubble/shell.wesl?static';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import type { ShellMeshDtype } from '../../@types/ShellMeshDtype';
+import { BYTES_PER_COMPONENT, COMPONENTS_PER_VERTEX } from '../data/shellMeshFormat';
 import { SHELL_VERTEX_FORMAT } from '../data/shellVertexFormats';
 
 const SHELL: ShaderSource = { label: 'local-bubble.shell', code: shellCode };
-
-const COMPONENTS_PER_VERTEX = 4;
-const BYTES_PER_COMPONENT: Record<ShellMeshDtype, number> = { f16: 2, f32: 4 };
 
 export const LOCAL_BUBBLE_UNIFORMS_LAYOUT = bindGroupLayoutSpec('local-bubble-bgl-uniforms', [
   {

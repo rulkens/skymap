@@ -23,7 +23,7 @@ import {
   UPSAMPLE_FRAGMENT,
   VEIL_FRAGMENT,
   bloomPipeline,
-} from './bloomPipelines';
+} from './bloomPyramidPipelines';
 import type { BloomPyramid } from '../../../@types/rendering/BloomPyramid';
 import type { BrightParams } from '../../../@types/rendering/BrightParams';
 import type { FoldKind } from '../../../@types/rendering/FoldKind';

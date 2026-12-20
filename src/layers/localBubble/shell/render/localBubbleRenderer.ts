@@ -89,7 +89,10 @@ export async function createLocalBubbleRenderer(
   const compiled = await Promise.all(
     dtypes.map((dtype) => renderPipeline(device, localBubblePipeline(dtype, targetFormat))),
   );
-  const pipelineOf = new Map(dtypes.map((dtype, i) => [dtype, compiled[i]!]));
+  const pipelineOf = Object.fromEntries(dtypes.map((dtype, i) => [dtype, compiled[i]])) as Record<
+    ShellMeshDtype,
+    GPURenderPipeline
+  >;
 
   let pipeline: GPURenderPipeline | null = null;
   let positionBuffer: GPUBuffer | null = null;
@@ -133,8 +136,7 @@ export async function createLocalBubbleRenderer(
     device.queue.writeBuffer(indexBuffer, 0, mesh.indices);
     indexCount = mesh.indices.length;
 
-    pipeline = pipelineOf.get(mesh.dtype) ?? null;
-    if (!pipeline) throw new Error(`no local-bubble pipeline compiled for dtype ${mesh.dtype}`);
+    pipeline = pipelineOf[mesh.dtype];
 
     uniformsScratch.set(buildModelMatrix(mesh), MODEL_F32_INDEX);
     uniformsScratch.set(LOCAL_BUBBLE_TINT, TINT_F32_INDEX);

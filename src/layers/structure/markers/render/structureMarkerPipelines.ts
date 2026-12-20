@@ -50,11 +50,16 @@ export const MARKER_SOURCE_LAYOUT = bindGroupLayoutSpec('structure-marker-source
  */
 const MARKER_LAYOUT = [MARKER_CAMERA_LAYOUT, FADE_UNIFORMS_LAYOUT, MARKER_SOURCE_LAYOUT];
 
-/** 13 floats per instance (VsIn in structureMarker/io.wesl); the offsets are bytes. */
-export const MARKER_INSTANCE_BYTES = 13 * 4;
+/**
+ * Instance layout (VsIn in structureMarker/io.wesl): position.xyz + radius, halo rgba,
+ * ring rgba, pickable.
+ */
+export const MARKER_INSTANCE_FLOATS = 13;
+export const MARKER_PICKABLE_FLOAT = 12;
+export const MARKER_INSTANCE_BYTES = MARKER_INSTANCE_FLOATS * 4;
 const MARKER_HALO_BYTE_OFFSET = 4 * 4;
 const MARKER_RING_BYTE_OFFSET = 8 * 4;
-const MARKER_PICKABLE_BYTE_OFFSET = 12 * 4;
+const MARKER_PICKABLE_BYTE_OFFSET = MARKER_PICKABLE_FLOAT * 4;
 
 const VERTEX_BUFFERS: GPUVertexBufferLayout[] = [
   {

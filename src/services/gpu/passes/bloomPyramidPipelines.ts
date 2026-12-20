@@ -48,7 +48,6 @@ export const REVERSE_SUBTRACT_BLEND: GPUBlendState = {
   alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'reverse-subtract' },
 };
 
-/** One stage: the shared vertex plus the stage's fragment, into one HDR target with its blend. */
 export function bloomPipeline(
   stage: string,
   fragment: ShaderSource,
