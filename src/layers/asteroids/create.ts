@@ -30,7 +30,7 @@ export async function create(deps: LayerCoreDeps<AsteroidsFacts>): Promise<Aster
       pickCode,
       solver,
     }),
-    orbitRenderer: createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
+    orbitRenderer: await createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
     pickCode,
   };
 }

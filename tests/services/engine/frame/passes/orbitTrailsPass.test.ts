@@ -16,7 +16,7 @@ import { positionedBodiesOf } from '../../../../helpers/frame/positionedBodiesOf
 import { describe, it, expect, vi } from 'vitest';
 import { mat4d } from 'wgpu-matrix';
 
-import { INSTANCE_FLOATS } from '../../../../../src/services/gpu/renderers/bodies/orbitTrailRenderer';
+import { INSTANCE_FLOATS } from '../../../../../src/services/gpu/renderers/bodies/orbitTrailRendererPipelines';
 import { orbitTrailsPass } from '../../../../../src/services/engine/frame/passes/orbitTrailsPass';
 import { gateTrailGroup } from '../../../../../src/services/engine/layer/gateTrailGroup';
 import { APP_VISIBILITY_REGISTRY } from '../../../../../src/compositions/appVisibility';

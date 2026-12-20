@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createLabel3DRenderer } from '../../../../../src/services/gpu/renderers/labels3d/label3DRenderer';
 import { parseFontMetrics } from '../../../../../src/services/gpu/labelLayout/fontMetrics';
 import type { LoadedFontAtlases } from '../../../../../src/@types/rendering/LoadedFontAtlases';
@@ -40,44 +41,27 @@ const FIXTURE_ATLASES: LoadedFontAtlases = {
   bitmaps: [],
 };
 
-// Mock GPUDevice that records every queue.writeBuffer call, keyed by the
-// target buffer's `label` (createBuffer's descriptor), so a test can decode
-// exactly what setLabels packed for a given GPU resource — mirrors
-// labelRenderer.test.ts / zoneOfAvoidanceRenderer.test.ts's capturing-mock
-// pattern, extended to buffer writes.
+// Fake device whose queue writes are also snapshotted by target buffer label, so a test can
+// decode exactly what setLabels packed for a given GPU resource.
 function newCapturingDevice(writes: Map<string, Float32Array>) {
-  return {
-    createBindGroupLayout: vi.fn(() => ({})),
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn(() => ({})),
-    createBuffer: vi.fn((desc: GPUBufferDescriptor) => ({
-      __label: desc.label as string,
-      destroy: vi.fn(),
-    })),
-    createTexture: vi.fn(() => ({ createView: vi.fn(() => ({})), destroy: vi.fn() })),
-    createSampler: vi.fn(() => ({})),
-    createBindGroup: vi.fn(() => ({})),
-    queue: {
-      writeBuffer: vi.fn(
-        (
-          buffer: { __label?: string },
-          _offset: number,
-          data: Float32Array,
-          _dataOffset = 0,
-          size?: number,
-        ) => {
-          const label = buffer.__label ?? '';
-          // Snapshot: the source view is a reused scratch buffer the
-          // renderer keeps writing into, so copy the live window now.
-          writes.set(label, data.slice(0, size ?? data.length));
-        },
-      ),
-      copyExternalImageToTexture: vi.fn(),
+  const device = fakeGpuDevice();
+  const write = device.queue.writeBuffer.bind(device.queue);
+  vi.spyOn(device.queue, 'writeBuffer').mockImplementation(
+    (
+      buffer: GPUBuffer,
+      offset: number,
+      data: GPUAllowSharedBufferSource,
+      from?: number,
+      size?: number,
+    ) => {
+      const view = data as Float32Array;
+      // Snapshot: the source view is a reused scratch buffer the
+      // renderer keeps writing into, so copy the live window now.
+      writes.set(buffer.label, view.slice(0, size ?? view.length));
+      write(buffer, offset, data, from, size);
     },
-  } as unknown as GPUDevice;
+  );
+  return device;
 }
 
 const newRenderer = (writes: Map<string, Float32Array>) =>
@@ -131,9 +115,9 @@ function computeArcAnchorWorldPos(args: {
 }
 
 describe('label3DRenderer placement (WGSL/TS parity)', () => {
-  it('a glyph at localOffset.x = 0, repeatIndex = 0, startAngleRad = 0 lands at center + radiusMpc * referenceDir', () => {
+  it('a glyph at localOffset.x = 0, repeatIndex = 0, startAngleRad = 0 lands at center + radiusMpc * referenceDir', async () => {
     const writes = new Map<string, Float32Array>();
-    const r = newRenderer(writes);
+    const r = await newRenderer(writes);
 
     const label: Label3D = {
       id: 'zoa',
@@ -276,8 +260,8 @@ describe('label3DRenderer WESL binding parity', () => {
 });
 
 describe('label3DRenderer (CPU state)', () => {
-  it('counts one glyph per repeat across repeatCount copies', () => {
-    const r = newRenderer(new Map());
+  it('counts one glyph per repeat across repeatCount copies', async () => {
+    const r = await newRenderer(new Map());
     r.setLabels([
       {
         id: 'a',
@@ -299,8 +283,8 @@ describe('label3DRenderer (CPU state)', () => {
     expect(r.glyphCount()).toBe(3);
   });
 
-  it('drops glyphs not present in metrics', () => {
-    const r = newRenderer(new Map());
+  it('drops glyphs not present in metrics', async () => {
+    const r = await newRenderer(new Map());
     r.setLabels([
       {
         id: 'x',
@@ -322,8 +306,8 @@ describe('label3DRenderer (CPU state)', () => {
     expect(r.glyphCount()).toBe(2);
   });
 
-  it('replaces (not appends) on subsequent setLabels', () => {
-    const r = newRenderer(new Map());
+  it('replaces (not appends) on subsequent setLabels', async () => {
+    const r = await newRenderer(new Map());
     const placement = {
       center: [0, 0, 0] as Vec3,
       planeNormal: [0, 0, 1] as Vec3,
@@ -340,28 +324,13 @@ describe('label3DRenderer (CPU state)', () => {
 });
 
 describe('label3DRenderer colour target + blend', () => {
-  it('bakes the given targetFormat and an ADDITIVE blend into the pipeline', () => {
-    const renderPipelines: GPURenderPipelineDescriptor[] = [];
-    const device = {
-      createBindGroupLayout: vi.fn(() => ({})),
-      createShaderModule: vi.fn(() => ({
-        getCompilationInfo: () => Promise.resolve({ messages: [] }),
-      })),
-      createPipelineLayout: vi.fn(() => ({})),
-      createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-        renderPipelines.push(desc);
-        return {};
-      }),
-      createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-      createTexture: vi.fn(() => ({ createView: vi.fn(() => ({})), destroy: vi.fn() })),
-      createSampler: vi.fn(() => ({})),
-      createBindGroup: vi.fn(() => ({})),
-      queue: { writeBuffer: vi.fn(), copyExternalImageToTexture: vi.fn() },
-    } as unknown as GPUDevice;
+  it('bakes the given targetFormat and an ADDITIVE blend into the pipeline', async () => {
+    const device = fakeGpuDevice();
 
     // ctx.format-style call: pass a DIFFERENT format than the swap chain
     // would use, so a regression to a hard-coded format fails this test.
-    createLabel3DRenderer(device, 'rgba16float', FIXTURE_ATLASES);
+    await createLabel3DRenderer(device, 'rgba16float', FIXTURE_ATLASES);
+    const renderPipelines = device.calls.createRenderPipelineAsync;
     expect(renderPipelines).toHaveLength(1);
     const target = Array.from(renderPipelines[0]!.fragment!.targets!)[0]!;
     expect(target!.format).toBe('rgba16float');

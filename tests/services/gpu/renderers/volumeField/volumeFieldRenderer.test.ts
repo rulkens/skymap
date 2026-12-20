@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { Mat4 } from 'wgpu-matrix';
+import { descriptorOf, fakeGpuDevice, type FakePass } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createVolumeFieldRenderer } from '../../../../../src/services/gpu/renderers/volumeField/volumeFieldRenderer';
 import { MCPM_ENTRY } from '../../../../../src/layers/cosmicWebDensity/sources/mcpm';
 import type { GpuVolume } from '../../../../../src/@types/rendering/GpuVolume';
@@ -23,29 +24,32 @@ function fixture(): GpuVolume {
   };
 }
 
-/** Enough GPUDevice for construction and draw; draw tests assert on the recorded `writeBuffer` and
- *  `writeTexture` calls. */
-function mockDevice(renderPipelines?: GPURenderPipelineDescriptor[]): GPUDevice {
-  const makeTexture = () => ({
-    createView: vi.fn(() => ({})),
-    destroy: vi.fn(),
-  });
-  return {
-    createTexture: vi.fn(() => makeTexture()),
-    createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-    createSampler: vi.fn(() => ({})),
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-      renderPipelines?.push(desc);
-      return {};
-    }),
-    createBindGroup: vi.fn(() => ({})),
-    queue: { writeBuffer: vi.fn(), writeTexture: vi.fn() },
-  } as unknown as GPUDevice;
+/** The fake device, with `destroy` spied on every texture and buffer it creates, in creation order. */
+function trackedDevice() {
+  const device = fakeGpuDevice();
+  const textures: GPUTexture[] = [];
+  const buffers: GPUBuffer[] = [];
+  const createTexture = device.createTexture.bind(device);
+  const createBuffer = device.createBuffer.bind(device);
+  device.createTexture = (desc) => {
+    const texture = createTexture(desc);
+    vi.spyOn(texture, 'destroy');
+    textures.push(texture);
+    return texture;
+  };
+  device.createBuffer = (desc) => {
+    const buffer = createBuffer(desc);
+    vi.spyOn(buffer, 'destroy');
+    buffers.push(buffer);
+    return buffer;
+  };
+  return { device, textures, buffers };
+}
+
+async function build() {
+  const { device, textures, buffers } = trackedDevice();
+  const renderer = await createVolumeFieldRenderer(deps(device));
+  return { device, renderer, textures, buffers };
 }
 
 function deps(device: GPUDevice): VolumeFieldRendererDeps {
@@ -56,17 +60,14 @@ function deps(device: GPUDevice): VolumeFieldRendererDeps {
   };
 }
 
-function makeFakePass() {
-  return {
-    setPipeline: vi.fn(),
-    setVertexBuffer: vi.fn(),
-    setIndexBuffer: vi.fn(),
-    setBindGroup: vi.fn(),
-    draw: vi.fn(),
-    drawIndexed: vi.fn(),
-    setBlendConstant: vi.fn(),
-  } as unknown as GPURenderPassEncoder;
+/** A recording pass; the commands land on `record` as the renderer calls them. */
+function makePass(device: GPUDevice) {
+  const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
+  const record = (device as unknown as { calls: { passes: FakePass[] } }).calls.passes.at(-1)!;
+  return { pass, record };
 }
+const countOf = (record: FakePass, method: string) =>
+  record.commands.filter((c) => c.method === method).length;
 
 const INPUTS: VolumeFieldDrawInputs = { jitterIndex: 1, steps: 128, weight: 1 };
 
@@ -85,20 +86,16 @@ function fullSettings(overrides: Record<string, unknown> = {}): VolumeFieldSetti
 
 /** The per-field uniform scratch (76 floats); the fade write is a 16-byte ArrayBuffer instead. */
 function uniformScratch(device: GPUDevice): Float32Array | undefined {
-  const calls = (device.queue.writeBuffer as unknown as { mock: { calls: unknown[][] } }).mock
-    .calls;
-  const hit = calls.find(
-    (c) => c[2] instanceof Float32Array && (c[2] as Float32Array).length === 76,
-  );
-  return hit?.[2] as Float32Array | undefined;
+  const writes = (device as unknown as ReturnType<typeof fakeGpuDevice>).calls.writeBuffer;
+  const hit = writes.find((w) => w.data instanceof Float32Array && w.data.length === 76);
+  return hit?.data as Float32Array | undefined;
 }
 
 describe('createVolumeFieldRenderer draw', () => {
-  it('draw reads field values from settingsOf', () => {
-    const device = mockDevice();
-    const r = createVolumeFieldRenderer(deps(device));
+  it('draw reads field values from settingsOf', async () => {
+    const { device, renderer: r } = await build();
     r.upload('mcpm', fixture(), MCPM_ENTRY);
-    const pass = makeFakePass();
+    const { pass } = makePass(device);
     r.draw(
       pass,
       new Float32Array(16) as unknown as Mat4,
@@ -118,10 +115,9 @@ describe('createVolumeFieldRenderer draw', () => {
     expect(s?.[62]).toBeCloseTo(0.1); // trim
   });
 
-  it('upload seeds contrastCenter / envelope from statics, for an id no registry row names', () => {
+  it('upload seeds contrastCenter / envelope from statics, for an id no registry row names', async () => {
     // The renderer names no registry, so a second caller on its own ids needs no wider id union.
-    const device = mockDevice();
-    const r = createVolumeFieldRenderer(deps(device));
+    const { device, renderer: r } = await build();
     const statics = {
       paletteId: 'viridis' as const,
       contrastCenter: 0.5,
@@ -129,7 +125,7 @@ describe('createVolumeFieldRenderer draw', () => {
     };
     expect(() => r.upload('dust', fixture(), statics)).not.toThrow();
     r.draw(
-      makeFakePass(),
+      makePass(device).pass,
       new Float32Array(16) as unknown as Mat4,
       [320, 180],
       1000,
@@ -145,15 +141,13 @@ describe('createVolumeFieldRenderer draw', () => {
     expect(s?.[60]).toBeCloseTo(statics.envelope.outer); // envelopeOuter
   });
 
-  it('draw re-uploads the LUT once when settingsOf paletteId changes', () => {
-    const device = mockDevice();
-    const r = createVolumeFieldRenderer(deps(device));
+  it('draw re-uploads the LUT once when settingsOf paletteId changes', async () => {
+    const { device, renderer: r } = await build();
     r.upload('mcpm', fixture(), MCPM_ENTRY);
-    const before = (device.queue.writeTexture as unknown as { mock: { calls: unknown[] } }).mock
-      .calls.length;
+    const before = device.calls.writeTexture.length;
     // Draw with the statics-seeded default palette (already resident).
     r.draw(
-      makeFakePass(),
+      makePass(device).pass,
       new Float32Array(16) as unknown as Mat4,
       [320, 180],
       1000,
@@ -163,12 +157,10 @@ describe('createVolumeFieldRenderer draw', () => {
       () => null,
       INPUTS,
     );
-    expect(
-      (device.queue.writeTexture as unknown as { mock: { calls: unknown[] } }).mock.calls.length,
-    ).toBe(before);
+    expect(device.calls.writeTexture).toHaveLength(before);
     // Draw with a different palette — mcpm defaults to 'inferno', so 'viridis' diverges.
     r.draw(
-      makeFakePass(),
+      makePass(device).pass,
       new Float32Array(16) as unknown as Mat4,
       [320, 180],
       1000,
@@ -178,12 +170,10 @@ describe('createVolumeFieldRenderer draw', () => {
       () => null,
       INPUTS,
     );
-    expect(
-      (device.queue.writeTexture as unknown as { mock: { calls: unknown[] } }).mock.calls.length,
-    ).toBe(before + 1);
+    expect(device.calls.writeTexture).toHaveLength(before + 1);
     // Draw again with 'viridis' — already resident, no further upload.
     r.draw(
-      makeFakePass(),
+      makePass(device).pass,
       new Float32Array(16) as unknown as Mat4,
       [320, 180],
       1000,
@@ -193,18 +183,15 @@ describe('createVolumeFieldRenderer draw', () => {
       () => null,
       INPUTS,
     );
-    expect(
-      (device.queue.writeTexture as unknown as { mock: { calls: unknown[] } }).mock.calls.length,
-    ).toBe(before + 1);
+    expect(device.calls.writeTexture).toHaveLength(before + 1);
   });
 
-  it('draw skips an ENABLED field whose resolved opacity is 0', () => {
+  it('draw skips an ENABLED field whose resolved opacity is 0', async () => {
     // Opacity is the sole visibility truth: an enabled field spatially faded
     // to 0 (the deep-zoom band) must not burn a raymarch.
-    const device = mockDevice();
-    const r = createVolumeFieldRenderer(deps(device));
+    const { device, renderer: r } = await build();
     r.upload('mcpm', fixture(), MCPM_ENTRY);
-    const pass = makeFakePass();
+    const { pass, record } = makePass(device);
     r.draw(
       pass,
       new Float32Array(16) as unknown as Mat4,
@@ -216,16 +203,15 @@ describe('createVolumeFieldRenderer draw', () => {
       () => null,
       INPUTS,
     );
-    expect(pass.drawIndexed).not.toHaveBeenCalled();
+    expect(countOf(record, 'drawIndexed')).toBe(0);
     expect(uniformScratch(device)).toBeUndefined();
   });
 
-  it('draw packs jitterIndex modulo the wrap', () => {
-    const device = mockDevice();
-    const r = createVolumeFieldRenderer(deps(device));
+  it('draw packs jitterIndex modulo the wrap', async () => {
+    const { device, renderer: r } = await build();
     r.upload('mcpm', fixture(), MCPM_ENTRY);
     r.draw(
-      makeFakePass(),
+      makePass(device).pass,
       new Float32Array(16) as unknown as Mat4,
       [320, 180],
       1000,
@@ -241,26 +227,11 @@ describe('createVolumeFieldRenderer draw', () => {
   // A decay per field would fade every field drawn before it (MCPM −65% with 2MRS on). One decay,
   // then every field adds at w: dst·(1−w) + w·Σ fields. The blend constant must be set too:
   // WebGPU's default of 0 erases the volume.
-  it('below weight 1, one decay draw precedes every field', () => {
-    const pipelines: GPURenderPipelineDescriptor[] = [];
-    const device = mockDevice(pipelines);
-    const r = createVolumeFieldRenderer(deps(device));
+  it('below weight 1, one decay draw precedes every field', async () => {
+    const { device, renderer: r } = await build();
     r.upload('mcpm', fixture(), MCPM_ENTRY);
     r.upload('mcpm-2mrs', fixture(), MCPM_ENTRY);
-    const log: unknown[][] = [];
-    const record =
-      (name: string) =>
-      (...args: unknown[]) =>
-        log.push([name, ...args]);
-    const pass = {
-      setPipeline: record('setPipeline'),
-      setVertexBuffer: () => undefined,
-      setIndexBuffer: () => undefined,
-      setBindGroup: () => undefined,
-      setBlendConstant: record('setBlendConstant'),
-      draw: record('draw'),
-      drawIndexed: record('drawIndexed'),
-    } as unknown as GPURenderPassEncoder;
+    const { pass, record } = makePass(device);
     r.draw(
       pass,
       new Float32Array(16) as unknown as Mat4,
@@ -273,17 +244,10 @@ describe('createVolumeFieldRenderer draw', () => {
       { ...INPUTS, weight: 0.25 },
     );
 
-    const decayComponent = { srcFactor: 'zero', dstFactor: 'one-minus-constant', operation: 'add' };
-    const decayAt = pipelines.findIndex((p) => {
-      const blend = [...(p.fragment?.targets ?? [])][0]?.blend;
-      return (
-        JSON.stringify(blend?.color) === JSON.stringify(decayComponent) &&
-        JSON.stringify(blend?.alpha) === JSON.stringify(decayComponent)
-      );
-    });
-    const decayPipeline = vi.mocked(device.createRenderPipeline).mock.results[decayAt]?.value;
-    expect(decayPipeline).toBeDefined();
-    expect(log.map(([name]) => name)).toEqual([
+    const log = record.commands.filter((c) =>
+      ['setBlendConstant', 'setPipeline', 'draw', 'drawIndexed'].includes(c.method),
+    );
+    expect(log.map((c) => c.method)).toEqual([
       'setBlendConstant',
       'setPipeline',
       'draw',
@@ -292,16 +256,20 @@ describe('createVolumeFieldRenderer draw', () => {
       'setPipeline',
       'drawIndexed',
     ]);
-    expect(log[0]).toEqual(['setBlendConstant', { r: 0.25, g: 0.25, b: 0.25, a: 0.25 }]);
-    expect(log[1]).toEqual(['setPipeline', decayPipeline]);
-    expect(log[2]).toEqual(['draw', 3]);
+    expect(log[0]!.args).toEqual([{ r: 0.25, g: 0.25, b: 0.25, a: 0.25 }]);
+    const decay = descriptorOf<GPURenderPipelineDescriptor>(log[1]!.args[0] as object);
+    const decayComponent = { srcFactor: 'zero', dstFactor: 'one-minus-constant', operation: 'add' };
+    const blend = [...(decay.fragment?.targets ?? [])][0]?.blend;
+    expect(blend?.color).toEqual(decayComponent);
+    expect(blend?.alpha).toEqual(decayComponent);
+    expect(log[2]!.args).toEqual([3]);
   });
 
   // At weight 1 the executor has just cleared the target, so a decay would scale zero.
-  it('at weight 1 no decay draw is issued', () => {
-    const r = createVolumeFieldRenderer(deps(mockDevice()));
+  it('at weight 1 no decay draw is issued', async () => {
+    const { device, renderer: r } = await build();
     r.upload('mcpm', fixture(), MCPM_ENTRY);
-    const pass = makeFakePass();
+    const { pass, record } = makePass(device);
     r.draw(
       pass,
       new Float32Array(16) as unknown as Mat4,
@@ -313,27 +281,17 @@ describe('createVolumeFieldRenderer draw', () => {
       () => null,
       INPUTS,
     );
-    expect(pass.draw).not.toHaveBeenCalled();
-    expect(pass.drawIndexed).toHaveBeenCalledOnce();
+    expect(countOf(record, 'draw')).toBe(0);
+    expect(countOf(record, 'drawIndexed')).toBe(1);
   });
 });
 
-/** The mocks `createTexture` (below: `createBuffer`) returned, in call order, so a test asserts
- *  `destroy` on a specific one. */
-function createdTextures(device: GPUDevice): { destroy: () => void }[] {
-  return (
-    device.createTexture as unknown as { mock: { results: { value: { destroy: () => void } }[] } }
-  ).mock.results.map((r) => r.value);
-}
-function createdBuffers(device: GPUDevice): { destroy: () => void }[] {
-  return (
-    device.createBuffer as unknown as { mock: { results: { value: { destroy: () => void } }[] } }
-  ).mock.results.map((r) => r.value);
-}
-
 // How many fields one draw raymarches, every field at full settings and opacity.
-function fieldsDrawn(r: ReturnType<typeof createVolumeFieldRenderer>): number {
-  const pass = makeFakePass();
+function fieldsDrawn(
+  device: GPUDevice,
+  r: Awaited<ReturnType<typeof createVolumeFieldRenderer>>,
+): number {
+  const { pass, record } = makePass(device);
   r.draw(
     pass,
     new Float32Array(16) as unknown as Mat4,
@@ -345,37 +303,35 @@ function fieldsDrawn(r: ReturnType<typeof createVolumeFieldRenderer>): number {
     () => null,
     INPUTS,
   );
-  return (pass.drawIndexed as unknown as { mock: { calls: unknown[] } }).mock.calls.length;
+  return countOf(record, 'drawIndexed');
 }
 
 describe('createVolumeFieldRenderer unload / re-upload', () => {
-  it("unload destroys the field's four GPU resources and drops it from the map", () => {
-    const device = mockDevice();
-    const r = createVolumeFieldRenderer(deps(device));
+  it("unload destroys the field's four GPU resources and drops it from the map", async () => {
+    const { device, renderer: r, textures, buffers } = await build();
     const volume = fixture();
-    const before = createdTextures(device).length;
+    const before = textures.length;
     r.upload('mcpm', volume, MCPM_ENTRY);
     // upload() creates one texture (the palette; the volume arrives finished) and, last among
     // buffers, [uniformBuffer, fadeBuffer]: the factory already made its own.
-    const textures = createdTextures(device).slice(before);
-    expect(textures).toHaveLength(1);
-    const [paletteTexture] = textures;
-    const [uniformBuffer, fadeBuffer] = createdBuffers(device).slice(-2);
+    const created = textures.slice(before);
+    expect(created).toHaveLength(1);
+    const [paletteTexture] = created;
+    const [uniformBuffer, fadeBuffer] = buffers.slice(-2);
     r.unload('mcpm');
     expect(volume.texture.destroy).toHaveBeenCalledTimes(1);
     expect(paletteTexture!.destroy).toHaveBeenCalledTimes(1);
     expect(uniformBuffer!.destroy).toHaveBeenCalledTimes(1);
     expect(fadeBuffer!.destroy).toHaveBeenCalledTimes(1);
-    expect(fieldsDrawn(r)).toBe(0);
+    expect(fieldsDrawn(device, r)).toBe(0);
   });
 
-  it("re-uploading the same id destroys the previous field's resources first", () => {
-    const device = mockDevice();
-    const r = createVolumeFieldRenderer(deps(device));
+  it("re-uploading the same id destroys the previous field's resources first", async () => {
+    const { device, renderer: r, textures, buffers } = await build();
     const first = fixture();
     r.upload('mcpm', first, MCPM_ENTRY);
-    const paletteTexture = createdTextures(device).at(-1);
-    const [uniformBuffer, fadeBuffer] = createdBuffers(device).slice(-2);
+    const paletteTexture = textures.at(-1);
+    const [uniformBuffer, fadeBuffer] = buffers.slice(-2);
     const second = fixture();
     r.upload('mcpm', second, MCPM_ENTRY);
     expect(first.texture.destroy).toHaveBeenCalledTimes(1);
@@ -384,17 +340,17 @@ describe('createVolumeFieldRenderer unload / re-upload', () => {
     expect(uniformBuffer!.destroy).toHaveBeenCalledTimes(1);
     expect(fadeBuffer!.destroy).toHaveBeenCalledTimes(1);
     // The replace, not an add: exactly one 'mcpm' entry survives.
-    expect(fieldsDrawn(r)).toBe(1);
+    expect(fieldsDrawn(device, r)).toBe(1);
   });
 });
 
 describe('createVolumeFieldRenderer hasActiveFields', () => {
-  it('is false when the only enabled field has opacity 0, true through a fade-out tail', () => {
+  it('is false when the only enabled field has opacity 0, true through a fade-out tail', async () => {
     // The liveness projection must see an enabled-but-fully-faded field as
     // INACTIVE (deep zoom: deriveVolumeLiveness goes null, both volume
     // layers disable), while a disabled field mid-fade-out stays ACTIVE so
     // its tail draws to completion — both from the single opacity test.
-    const r = createVolumeFieldRenderer(deps(mockDevice()));
+    const { renderer: r } = await build();
     r.upload('mcpm', fixture(), MCPM_ENTRY);
     expect(
       r.hasActiveFields(
@@ -423,25 +379,22 @@ const FADING: DetailRegionDraw = {
   fade: { intoLo: [0, 0, 0], intoHi: [0, 0, 0], outLo: [0, 0, 0], outHi: [0, 0, 0], w: 0.5 },
 };
 
-// The march pipeline built with `REGION` = `variant` (and `LEVELS`), and the group 2 each draw bound.
-function marchPipeline(device: GPUDevice, variant: number, levels = 0): unknown {
-  const { calls, results } = vi.mocked(device.createRenderPipeline).mock;
-  const at = calls.findIndex(
-    ([desc]) =>
-      desc.fragment?.constants?.REGION === variant && desc.fragment.constants.LEVELS === levels,
-  );
-  return results[at]?.value;
+// Which march variant a pipeline was built as: its `REGION` constant, `-levels` for the debug twin.
+function variantOf(pipeline: unknown): string {
+  const { fragment } = descriptorOf<GPURenderPipelineDescriptor>(pipeline as object);
+  const { REGION, LEVELS } = fragment!.constants as Record<string, number>;
+  return `${REGION}${LEVELS ? '-levels' : ''}`;
 }
-function placeholderGroup(device: GPUDevice): unknown {
-  const { calls, results } = vi.mocked(device.createBindGroup).mock;
-  return results[calls.findIndex(([desc]) => desc.label === 'density-region-placeholder')]?.value;
+function groupLabelOf(group: unknown): string | undefined {
+  return descriptorOf<GPUBindGroupDescriptor>(group as object).label;
 }
 function drawWith(
-  r: ReturnType<typeof createVolumeFieldRenderer>,
+  device: GPUDevice,
+  r: Awaited<ReturnType<typeof createVolumeFieldRenderer>>,
   region: DetailRegionDraw | null,
   showLevels = false,
-): { pipeline: unknown; group2: unknown } {
-  const pass = makeFakePass();
+): { pipeline: string; group2: unknown } {
+  const { pass, record } = makePass(device);
   r.draw(
     pass,
     new Float32Array(16) as unknown as Mat4,
@@ -453,80 +406,71 @@ function drawWith(
     () => region,
     INPUTS,
   );
-  const group2 = vi.mocked(pass.setBindGroup).mock.calls.find(([index]) => index === 2)?.[1];
-  return { pipeline: vi.mocked(pass.setPipeline).mock.calls.at(-1)?.[0], group2 };
+  const group2 = record.commands.find((c) => c.method === 'setBindGroup' && c.args[0] === 2)
+    ?.args[1];
+  const pipeline = record.commands.filter((c) => c.method === 'setPipeline').at(-1)?.args[0];
+  return { pipeline: variantOf(pipeline), group2 };
 }
 
 describe('createVolumeFieldRenderer detail regions', () => {
   const regionTexture = () =>
     ({ createView: vi.fn(() => ({})), destroy: vi.fn() }) as unknown as GPUTexture;
 
-  it('a field with no region draws the base pipeline with the placeholder group 2', () => {
-    const device = mockDevice();
-    const r = createVolumeFieldRenderer(deps(device));
+  it('a field with no region draws the base pipeline with the placeholder group 2', async () => {
+    const { device, renderer: r } = await build();
     r.upload('mcpm', fixture(), MCPM_ENTRY);
     r.attachRegion('mcpm', regionTexture());
-    const drawn = drawWith(r, null);
-    expect(drawn.pipeline).toBe(marchPipeline(device, 0));
-    expect(drawn.group2).toBe(placeholderGroup(device));
+    const drawn = drawWith(device, r, null);
+    expect(drawn.pipeline).toBe('0');
+    expect(groupLabelOf(drawn.group2)).toBe('density-region-placeholder');
   });
 
-  it('a region without a fade picks the steady pipeline; with a fade, the fading one', () => {
-    const device = mockDevice();
-    const r = createVolumeFieldRenderer(deps(device));
+  it('a region without a fade picks the steady pipeline; with a fade, the fading one', async () => {
+    const { device, renderer: r } = await build();
     r.upload('mcpm', fixture(), MCPM_ENTRY);
     r.attachRegion('mcpm', regionTexture());
-    const regionGroup = vi.mocked(device.createBindGroup).mock.results.at(-1)?.value;
-    expect(drawWith(r, STEADY)).toEqual({
-      pipeline: marchPipeline(device, 1),
-      group2: regionGroup,
-    });
-    expect(drawWith(r, FADING)).toEqual({
-      pipeline: marchPipeline(device, 2),
-      group2: regionGroup,
-    });
-    expect(regionGroup).not.toBe(placeholderGroup(device));
+    const regionGroup = device.calls.createBindGroup.at(-1);
+    const steady = drawWith(device, r, STEADY);
+    const fading = drawWith(device, r, FADING);
+    expect(steady.pipeline).toBe('1');
+    expect(fading.pipeline).toBe('2');
+    expect(descriptorOf(steady.group2 as object)).toBe(regionGroup);
+    expect(descriptorOf(fading.group2 as object)).toBe(regionGroup);
+    expect(groupLabelOf(steady.group2)).not.toBe('density-region-placeholder');
   });
 
-  // The debug view must cost nothing until it is turned on, and then pick the same REGION variant.
-  it('showLevels draws the LEVELS twin of the chosen variant, built on first use only', () => {
-    const device = mockDevice();
-    const r = createVolumeFieldRenderer(deps(device));
-    const levelsBuilt = () =>
-      vi
-        .mocked(device.createRenderPipeline)
-        .mock.calls.filter(([desc]) => desc.fragment?.constants?.LEVELS === 1).length;
-    expect(levelsBuilt()).toBe(0);
+  // The LEVELS twins compile with the rest at construction: draw is synchronous, and the
+  // pipeline an async compile would hand over late is not one a frame can wait for.
+  it('showLevels draws the LEVELS twin of the chosen variant', async () => {
+    const { device, renderer: r } = await build();
+    const levelsBuilt = device.calls.createRenderPipelineAsync.filter(
+      (desc) => desc.fragment?.constants?.LEVELS === 1,
+    );
+    expect(levelsBuilt).toHaveLength(3);
     r.upload('mcpm', fixture(), MCPM_ENTRY);
     r.attachRegion('mcpm', regionTexture());
-    const fading = drawWith(r, FADING, true).pipeline;
-    expect(fading).toBe(marchPipeline(device, 2, 1));
-    expect(drawWith(r, FADING, true).pipeline).toBe(fading);
-    expect(levelsBuilt()).toBe(1);
-    expect(drawWith(r, STEADY, true).pipeline).toBe(marchPipeline(device, 1, 1));
-    expect(drawWith(r, STEADY).pipeline).toBe(marchPipeline(device, 1));
+    expect(drawWith(device, r, FADING, true).pipeline).toBe('2-levels');
+    expect(drawWith(device, r, STEADY, true).pipeline).toBe('1-levels');
+    expect(drawWith(device, r, STEADY).pipeline).toBe('1');
   });
 
-  it('a region value with no attached texture draws the base pipeline', () => {
-    const device = mockDevice();
-    const r = createVolumeFieldRenderer(deps(device));
+  it('a region value with no attached texture draws the base pipeline', async () => {
+    const { device, renderer: r } = await build();
     r.upload('mcpm', fixture(), MCPM_ENTRY);
-    expect(drawWith(r, FADING)).toEqual({
-      pipeline: marchPipeline(device, 0),
-      group2: placeholderGroup(device),
-    });
+    const drawn = drawWith(device, r, FADING);
+    expect(drawn.pipeline).toBe('0');
+    expect(groupLabelOf(drawn.group2)).toBe('density-region-placeholder');
   });
 
-  it('attachRegion(id, null) drops the binding; a base re-upload keeps it; destroy never destroys a region texture', () => {
-    const device = mockDevice();
-    const r = createVolumeFieldRenderer(deps(device));
+  it('attachRegion(id, null) drops the binding; a base re-upload keeps it; destroy never destroys a region texture', async () => {
+    const { device, renderer: r } = await build();
     const texture = regionTexture();
     r.upload('mcpm', fixture(), MCPM_ENTRY);
     r.attachRegion('mcpm', texture);
     r.upload('mcpm', fixture(), MCPM_ENTRY);
-    expect(drawWith(r, STEADY).pipeline).toBe(marchPipeline(device, 1));
+    expect(drawWith(device, r, STEADY).pipeline).toBe('1');
     r.attachRegion('mcpm', null);
-    expect(drawWith(r, STEADY).pipeline).toBe(marchPipeline(device, 0));
+    expect(drawWith(device, r, STEADY).pipeline).toBe('0');
     r.attachRegion('mcpm', texture);
     r.unload('mcpm');
     r.destroy();

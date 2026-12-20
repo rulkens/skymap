@@ -7,8 +7,9 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { mat4, type Mat4 } from 'wgpu-matrix';
+import { descriptorOf, fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createVolumeFieldRenderer } from '../../../../../src/services/gpu/renderers/volumeField/volumeFieldRenderer';
 import { buildCubeModelMatrix } from '../../../../../src/utils/math/buildCubeModelMatrix';
 import type { GpuVolume } from '../../../../../src/@types/rendering/GpuVolume';
@@ -35,28 +36,12 @@ const VOLUME: GpuVolume = {
   nativeBox: { offset: [411, 412, 413], scale: [414, 415, 416] },
 };
 
-function mockDevice(): GPUDevice {
-  return {
-    createTexture: vi.fn(() => ({ createView: vi.fn(() => ({})), destroy: vi.fn() })),
-    createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-    createSampler: vi.fn(() => ({})),
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn(() => ({})),
-    createBindGroup: vi.fn(() => ({})),
-    queue: { writeBuffer: vi.fn(), writeTexture: vi.fn() },
-  } as unknown as GPUDevice;
-}
-
 describe('VolumeUniforms layout', () => {
   const struct = weslStructLayout(io, 'VolumeUniforms', 'uniform');
 
-  it('every field the WGSL struct declares lands at its offset', () => {
-    const device = mockDevice();
-    const renderer = createVolumeFieldRenderer({
+  it('every field the WGSL struct declares lands at its offset', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createVolumeFieldRenderer({
       device,
       targetFormat: 'rgba16float',
       jitterMask: { createView: () => ({}) } as unknown as GPUTexture,
@@ -75,16 +60,9 @@ describe('VolumeUniforms layout', () => {
       trim: 404,
       exposure: 408,
     } as VolumeFieldSettings;
-    const pass = {
-      setPipeline: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      setIndexBuffer: vi.fn(),
-      setBindGroup: vi.fn(),
-      setBlendConstant: vi.fn(),
-      drawIndexed: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+    const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
     // Construction writes the cube corners as a Float32Array too.
-    vi.mocked(device.queue.writeBuffer).mockClear();
+    device.calls.writeBuffer.length = 0;
     renderer.draw(
       pass,
       new Float32Array(16) as unknown as Mat4,
@@ -97,10 +75,9 @@ describe('VolumeUniforms layout', () => {
       { jitterIndex: 409, steps: 410, weight: 1 },
     );
 
-    const writes = vi.mocked(device.queue.writeBuffer).mock.calls;
-    const uniformWrite = writes.find((call) => call[2] instanceof Float32Array);
+    const uniformWrite = device.calls.writeBuffer.find((w) => w.data instanceof Float32Array);
     if (!uniformWrite) throw new Error('draw wrote no uniform scratch');
-    const scratch = uniformWrite[2] as Float32Array;
+    const scratch = uniformWrite.data as Float32Array;
     const model = buildCubeModelMatrix(VOLUME.placement);
     const sentinels: Record<string, ArrayLike<number>> = {
       modelMatrix: model,
@@ -132,10 +109,8 @@ describe('VolumeUniforms layout', () => {
     }
 
     // The scratch's buffer is the one draw wrote; its creation size is the binding's size.
-    const buffers = vi.mocked(device.createBuffer).mock;
-    const created = buffers.results.findIndex((result) => result.value === uniformWrite[0]);
     expect(struct.size).toBe(304);
-    expect(buffers.calls[created]?.[0].size).toBe(struct.size);
+    expect(descriptorOf<GPUBufferDescriptor>(uniformWrite.buffer).size).toBe(struct.size);
     expect(scratch.byteLength).toBe(struct.size);
   });
 
@@ -150,9 +125,9 @@ describe('VolumeUniforms layout', () => {
 describe('RegionUniforms layout', () => {
   const struct = weslStructLayout(io, 'RegionUniforms', 'uniform');
 
-  it('every RegionUniforms field lands at its offset', () => {
-    const device = mockDevice();
-    const renderer = createVolumeFieldRenderer({
+  it('every RegionUniforms field lands at its offset', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createVolumeFieldRenderer({
       device,
       targetFormat: 'rgba16float',
       jitterMask: { createView: () => ({}) } as unknown as GPUTexture,
@@ -166,7 +141,7 @@ describe('RegionUniforms layout', () => {
       createView: () => ({}),
       destroy: () => {},
     } as unknown as GPUTexture);
-    const regionBuffer = vi.mocked(device.createBuffer).mock.results.at(-1)?.value;
+    const regionBuffer = device.calls.createBuffer.at(-1)!;
     const region: DetailRegionDraw = {
       settledLo: [501, 502, 503],
       settledHi: [504, 505, 506],
@@ -181,14 +156,7 @@ describe('RegionUniforms layout', () => {
       },
     };
     renderer.draw(
-      {
-        setPipeline: vi.fn(),
-        setVertexBuffer: vi.fn(),
-        setIndexBuffer: vi.fn(),
-        setBindGroup: vi.fn(),
-        setBlendConstant: vi.fn(),
-        drawIndexed: vi.fn(),
-      } as unknown as GPURenderPassEncoder,
+      device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor),
       new Float32Array(16) as unknown as Mat4,
       [320, 180],
       1000,
@@ -199,9 +167,9 @@ describe('RegionUniforms layout', () => {
       { jitterIndex: 0, steps: 1, weight: 1 },
     );
 
-    const write = vi.mocked(device.queue.writeBuffer).mock.calls.find((c) => c[0] === regionBuffer);
+    const write = device.calls.writeBuffer.find((w) => descriptorOf(w.buffer) === regionBuffer);
     if (!write) throw new Error('draw wrote no region block');
-    const scratch = write[2] as Float32Array;
+    const scratch = write.data as Float32Array;
     const fade = region.fade!;
     const sentinels: Record<string, ArrayLike<number>> = {
       settledLo: region.settledLo,
@@ -223,10 +191,8 @@ describe('RegionUniforms layout', () => {
       );
     }
 
-    const buffers = vi.mocked(device.createBuffer).mock;
-    const created = buffers.results.findIndex((result) => result.value === regionBuffer);
     expect(struct.size).toBe(112);
-    expect(buffers.calls[created]?.[0].size).toBe(struct.size);
+    expect(regionBuffer.size).toBe(struct.size);
     expect(scratch.byteLength).toBe(struct.size);
   });
 });

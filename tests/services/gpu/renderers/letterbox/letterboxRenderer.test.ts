@@ -3,18 +3,9 @@
  * real `?static` imports so weslStaticPlugin links `letterbox/*.wesl` under Vitest.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { beforeAll, describe, it, expect, vi } from 'vitest';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createLetterboxRenderer } from '../../../../../src/services/gpu/renderers/letterbox/letterboxRenderer';
-
-function mockDevice(): GPUDevice {
-  return {
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn(() => ({})),
-  } as unknown as GPUDevice;
-}
 
 function recordingPass() {
   const calls: string[] = [];
@@ -27,7 +18,13 @@ function recordingPass() {
 }
 
 describe('createLetterboxRenderer', () => {
-  const renderer = createLetterboxRenderer({ device: mockDevice(), targetFormat: 'bgra8unorm' });
+  let renderer: Awaited<ReturnType<typeof createLetterboxRenderer>>;
+  beforeAll(async () => {
+    renderer = await createLetterboxRenderer({
+      device: fakeGpuDevice(),
+      targetFormat: 'bgra8unorm',
+    });
+  });
 
   it('draws a top and a bottom bar under scissor rects, then resets the scissor', () => {
     // floor((900 − 1600 / 2.39) / 2) = 115

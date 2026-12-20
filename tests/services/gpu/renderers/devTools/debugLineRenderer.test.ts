@@ -1,4 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createDebugLineRenderer } from '../../../../../src/services/gpu/renderers/devTools/debugLineRenderer';
@@ -16,22 +17,8 @@ function vsInLocations(): number[] {
 }
 
 describe('DebugLineRenderer vertex state', () => {
-  it('feeds every VsIn location of its shader', () => {
-    const pipelines: GPURenderPipelineDescriptor[] = [];
-    const device = {
-      createBindGroupLayout: vi.fn(() => ({})),
-      createShaderModule: vi.fn(() => ({
-        getCompilationInfo: () => Promise.resolve({ messages: [] }),
-      })),
-      createPipelineLayout: vi.fn(() => ({})),
-      createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-        pipelines.push(desc);
-        return {};
-      }),
-      createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-      createBindGroup: vi.fn(() => ({})),
-      queue: { writeBuffer: vi.fn() },
-    } as unknown as GPUDevice;
+  it('feeds every VsIn location of its shader', async () => {
+    const device = fakeGpuDevice();
     const ctx = {
       device,
       context: null as unknown as GPUCanvasContext,
@@ -40,9 +27,9 @@ describe('DebugLineRenderer vertex state', () => {
       hdrCapable: false,
     };
 
-    createDebugLineRenderer(ctx, ctx.format);
+    await createDebugLineRenderer(ctx, ctx.format);
 
-    const fed = Array.from(pipelines[0]!.vertex.buffers!)
+    const fed = Array.from(device.calls.createRenderPipelineAsync[0]!.vertex.buffers!)
       .flatMap((b) => Array.from(b!.attributes))
       .map((a) => a.shaderLocation)
       .sort();

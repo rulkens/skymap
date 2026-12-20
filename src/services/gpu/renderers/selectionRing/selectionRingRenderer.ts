@@ -39,19 +39,21 @@ import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { SelectionRingRenderer } from '../../../../@types/rendering/SelectionRingRenderer';
-import vsCode from '../../shaders/selectionRing/vertex.wesl?static';
-import fsCode from '../../shaders/selectionRing/fragment.wesl?static';
-import fsOccludeCode from '../../shaders/selectionRing/fragmentOcclude.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import type { SampledDepthSceneOcclusion } from '../../../../@types/rendering/SampledDepthSceneOcclusion';
 import {
   OCCLUSION_COVERAGE_GROUP_INDEX,
-  OCCLUSION_COVERAGE_LAYOUT_DESC,
+  OCCLUSION_COVERAGE_LAYOUT,
   createOcclusionCoverageBindGroup,
   createOcclusionDepthFrameBuffer,
 } from '../labels/occlusionCoverageGroup';
 import { CAMERA_UNIFORM_BYTES, writeCameraPrefix } from '../../lib/cameraUniforms';
-import { PREMULTIPLIED_OVER_BLEND } from '../../lib/blendStates';
+import {
+  SELECTION_RING_LAYOUT,
+  selectionRingOcclusionPipeline,
+  selectionRingPipeline,
+} from './selectionRingRendererPipelines';
 
 /**
  * SelectionRingUniforms: vec3<f32> worldPos + f32 ringRadiusPx + f32 alpha.
@@ -68,17 +70,17 @@ const SELECTION_UNIFORM_BYTES = 32;
  *
  * `init.occludeAgainstScene` opts this instance into per-pixel attenuation
  * behind the solar-system bodies. When set, the pipeline gains a group(1)
- * coverage binding (`OCCLUSION_COVERAGE_LAYOUT_DESC`) and compiles
+ * coverage binding (`OCCLUSION_COVERAGE_LAYOUT`) and compiles
  * `fragmentOcclude.wesl` alongside the plain entry; `draw` then selects the
  * occlude pipeline on any frame handed an `SampledDepthSceneOcclusion`. The default
  * (init omitted) keeps the plain single-BGL pipeline the NEAR0 selection ring
  * relies on — byte-for-byte unchanged, since that sibling passes nothing.
  */
-export function createSelectionRingRenderer(
+export async function createSelectionRingRenderer(
   ctx: GpuContext,
   targetFormat: GPUTextureFormat,
   init?: { occludeAgainstScene?: boolean },
-): SelectionRingRenderer {
+): Promise<SelectionRingRenderer> {
   // The cast lets a test pass `device: null as unknown as GPUDevice`
   // through. Runtime null-checks below gate every GPU call.
   const device = ctx.device as GPUDevice | null;
@@ -107,62 +109,20 @@ export function createSelectionRingRenderer(
   const occludesScene = init?.occludeAgainstScene === true;
 
   if (device) {
-    const bindGroupLayout = device.createBindGroupLayout({
-      label: 'selection-ring-bgl',
-      entries: [
-        { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-        { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-      ],
-    });
-
-    // Occlusion joint (opt-in): a second bind-group layout at group 1 (the
-    // shared coverage joint). Retained so `draw` can rebuild its per-frame
-    // bind group from the resize-recreated colour view.
+    // Occlusion joint (opt-in): the shared coverage layout at group 1, retained so
+    // `draw` can rebuild its per-frame bind group from the resize-recreated colour view.
     if (occludesScene) {
-      occlusionCoverageBGL = device.createBindGroupLayout(OCCLUSION_COVERAGE_LAYOUT_DESC);
+      occlusionCoverageBGL = bindGroupLayout(device, OCCLUSION_COVERAGE_LAYOUT);
       occlusionDepthFrameBuffer = createOcclusionDepthFrameBuffer(
         device,
         'selection-ring-depth-frame',
       );
     }
 
-    const vsModule = createShaderModuleWithDevLog(device, vsCode, 'selectionRing.vertex');
-    const fsModule = createShaderModuleWithDevLog(device, fsCode, 'selectionRing.fragment');
-
-    // Both pipelines draw the identical geometry into the identical target;
-    // only the fragment entry and the group(1) coverage binding differ, so the
-    // colour-target descriptor is shared.
-    const colorTargets: GPUColorTargetState[] = [{ format, blend: PREMULTIPLIED_OVER_BLEND }];
-
-    plainPipeline = device.createRenderPipeline({
-      label: 'selection-ring-pipeline',
-      layout: device.createPipelineLayout({
-        label: 'selection-ring-pipeline-layout',
-        bindGroupLayouts: [bindGroupLayout],
-      }),
-      vertex: { module: vsModule, entryPoint: 'vs' },
-      fragment: { module: fsModule, entryPoint: 'fs', targets: colorTargets },
-      primitive: { topology: 'triangle-list' },
-    });
-
-    if (occlusionCoverageBGL) {
-      const fsOccludeModule = createShaderModuleWithDevLog(
-        device,
-        fsOccludeCode,
-        'selectionRing.fragmentOcclude',
-      );
-      occludePipeline = device.createRenderPipeline({
-        label: 'selection-ring-pipeline-occlude',
-        layout: device.createPipelineLayout({
-          label: 'selection-ring-pipeline-occlude-layout',
-          // group 0 = the selection-ring BGL; group 1 = the shared coverage joint.
-          bindGroupLayouts: [bindGroupLayout, occlusionCoverageBGL],
-        }),
-        vertex: { module: vsModule, entryPoint: 'vs' },
-        fragment: { module: fsOccludeModule, entryPoint: 'fs', targets: colorTargets },
-        primitive: { topology: 'triangle-list' },
-      });
-    }
+    [plainPipeline, occludePipeline] = await Promise.all([
+      renderPipeline(device, selectionRingPipeline(format)),
+      occludesScene ? renderPipeline(device, selectionRingOcclusionPipeline(format)) : null,
+    ]);
 
     cameraBuffer = device.createBuffer({
       label: 'selection-ring-camera',
@@ -178,7 +138,7 @@ export function createSelectionRingRenderer(
 
     bindGroup = device.createBindGroup({
       label: 'selection-ring-bg',
-      layout: bindGroupLayout,
+      layout: bindGroupLayout(device, SELECTION_RING_LAYOUT),
       entries: [
         { binding: 0, resource: { buffer: cameraBuffer } },
         { binding: 1, resource: { buffer: selectionBuffer } },

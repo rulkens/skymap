@@ -10,6 +10,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
+import { descriptorOf, fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createMeshBodyRenderer } from '../../../../../src/services/gpu/renderers/bodies/meshBodyRenderer';
 import { MESH_TEXTURE_SLOTS } from '../../../../../src/data/mesh/meshTextureSlots';
 import { APP_CUBEMAP_CAPTURE_REGISTRY } from '../../../../../src/compositions/appCubemapCaptures';
@@ -22,68 +23,18 @@ function stubLut(): GPUTexture {
   return { createView: () => LUT_VIEW } as unknown as GPUTexture;
 }
 
-type TextureStub = { desc: GPUTextureDescriptor; destroy: ReturnType<typeof vi.fn> };
-
-function mockDevice(recorders?: {
-  bindGroupLayouts?: GPUBindGroupLayoutDescriptor[];
-  bindGroupDescs?: GPUBindGroupDescriptor[];
-  samplers?: GPUSamplerDescriptor[];
-  bindGroups?: Map<string, object>;
-  textures?: TextureStub[];
-}): GPUDevice {
-  return {
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-    createSampler: vi.fn((desc: GPUSamplerDescriptor) => {
-      recorders?.samplers?.push(desc);
-      return {};
-    }),
-    createTexture: vi.fn((desc: GPUTextureDescriptor) => {
-      const texture = {
-        desc,
-        createView: () => ({}),
-        destroy: vi.fn(),
-        // generateMipChain reads mipLevelCount off the texture to size its loop.
-        mipLevelCount: desc.mipLevelCount ?? 1,
-        format: desc.format,
-      };
-      recorders?.textures?.push(texture);
-      return texture;
-    }),
-    createBindGroupLayout: vi.fn((desc: GPUBindGroupLayoutDescriptor) => {
-      // The owner's mip/prefilter layouts are not the renderer's own.
-      if (!/^(mipBlit|prefilterCube)/.test(desc.label ?? ''))
-        recorders?.bindGroupLayouts?.push(desc);
-      return {};
-    }),
-    createBindGroup: vi.fn((desc: GPUBindGroupDescriptor) => {
-      recorders?.bindGroupDescs?.push(desc);
-      const group = {};
-      if (recorders?.bindGroups && typeof desc.label === 'string') {
-        recorders.bindGroups.set(desc.label, group);
-      }
-      return group;
-    }),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipelineAsync: vi.fn(async () => ({})),
-    createRenderPipeline: vi.fn(() => ({})),
-    createCommandEncoder: vi.fn(() => ({
-      beginRenderPass: vi.fn(() => ({
-        setPipeline: vi.fn(),
-        setBindGroup: vi.fn(),
-        draw: vi.fn(),
-        end: vi.fn(),
-      })),
-      finish: vi.fn(() => ({})),
-    })),
-    queue: {
-      writeBuffer: vi.fn(),
-      copyExternalImageToTexture: vi.fn(),
-      submit: vi.fn(),
-    },
-  } as unknown as GPUDevice;
+/** The fake device, with `destroy` spied on every texture it creates, in creation order. */
+function trackedDevice() {
+  const device = fakeGpuDevice();
+  const textures: GPUTexture[] = [];
+  const createTexture = device.createTexture.bind(device);
+  device.createTexture = (desc) => {
+    const texture = createTexture(desc);
+    vi.spyOn(texture, 'destroy');
+    textures.push(texture);
+    return texture;
+  };
+  return { device, textures };
 }
 
 async function makeRenderer(device: GPUDevice) {
@@ -95,6 +46,8 @@ async function makeRenderer(device: GPUDevice) {
     envBrdfLut: stubLut(),
   });
 }
+
+const descOf = (texture: GPUTexture) => descriptorOf<GPUTextureDescriptor>(texture);
 
 function stubAsset(): MeshAsset {
   const bitmap = { width: 2, height: 2 } as unknown as ImageBitmap;
@@ -117,20 +70,14 @@ function stubAssetWithContactShadow(): MeshAsset {
   return { ...stubAsset(), contactShadow: { width: 4, height: 4 } as unknown as ImageBitmap };
 }
 
-function stubPass(): GPURenderPassEncoder & { setBindGroup: ReturnType<typeof vi.fn> } {
-  return {
-    setPipeline: vi.fn(),
-    setBindGroup: vi.fn(),
-    setVertexBuffer: vi.fn(),
-    setIndexBuffer: vi.fn(),
-    drawIndexed: vi.fn(),
-  } as unknown as GPURenderPassEncoder & { setBindGroup: ReturnType<typeof vi.fn> };
-}
-
 describe('createMeshBodyRenderer', () => {
   it('mints the body, global and contact layouts; the per-body one carries the uniform, MESH_TEXTURE_SLOTS and probe-cube bindings and no sampler', async () => {
-    const bindGroupLayouts: GPUBindGroupLayoutDescriptor[] = [];
-    await makeRenderer(mockDevice({ bindGroupLayouts }));
+    const device = fakeGpuDevice();
+    await makeRenderer(device);
+    // The owners' mip/prefilter layouts are not the renderer's own.
+    const bindGroupLayouts = device.calls.createBindGroupLayout.filter(
+      (l) => !/^(mipBlit|prefilterCube)/.test(l.label ?? ''),
+    );
     expect(bindGroupLayouts.map((l) => l.label)).toEqual([
       'meshBody-body-bgl',
       'meshBody-global-bgl',
@@ -155,10 +102,13 @@ describe('createMeshBodyRenderer', () => {
   });
 
   it('binds the LUT and its clamp sampler in the global group', async () => {
-    const bindGroupLayouts: GPUBindGroupLayoutDescriptor[] = [];
-    const bindGroupDescs: GPUBindGroupDescriptor[] = [];
-    const samplers: GPUSamplerDescriptor[] = [];
-    await makeRenderer(mockDevice({ bindGroupLayouts, bindGroupDescs, samplers }));
+    const device = fakeGpuDevice();
+    await makeRenderer(device);
+    const bindGroupLayouts = device.calls.createBindGroupLayout.filter(
+      (l) => !/^(mipBlit|prefilterCube)/.test(l.label ?? ''),
+    );
+    const bindGroupDescs = device.calls.createBindGroup;
+    const samplers = device.calls.createSampler;
 
     // Layout and bind group must agree with the fragment's @group(1)
     // decorations: sampler, LUT texture, LUT sampler.
@@ -172,14 +122,14 @@ describe('createMeshBodyRenderer', () => {
 
     // Clamp-to-edge, not the material sampler's repeat: the LUT is indexed by
     // (NoV, roughness), so wrapping folds grazing NoV onto the NoV = 1 column.
-    const lutSampler = samplers.find((s) => s.label === 'meshBody-lut-sampler')!;
+    const lutSampler = samplers.find((s) => s?.label === 'meshBody-lut-sampler')!;
     expect(lutSampler.addressModeU).toBe('clamp-to-edge');
     expect(lutSampler.addressModeV).toBe('clamp-to-edge');
   });
 
   it('setMesh mints a 6-layer rgba16float probe cube with a full mip chain and a depth texture, both destroyed by clearMesh', async () => {
-    const textures: TextureStub[] = [];
-    const renderer = await makeRenderer(mockDevice({ textures }));
+    const { device, textures } = trackedDevice();
+    const renderer = await makeRenderer(device);
     renderer.setMesh('a', stubAsset());
 
     const probe = renderer.probeOf('a')!;
@@ -189,15 +139,15 @@ describe('createMeshBodyRenderer', () => {
     const faceSizePx = APP_CUBEMAP_CAPTURE_REGISTRY.probe.faceSizePx;
     const expectedMipLevelCount = mipLevelCount(faceSizePx, faceSizePx);
 
-    const cube = textures.find((t) => t.desc.format === 'rgba16float')!;
-    expect(cube.desc.size).toEqual([faceSizePx, faceSizePx, 6]);
-    expect(cube.desc.usage & GPUTextureUsage.RENDER_ATTACHMENT).toBeTruthy();
+    const cube = textures.find((t) => descOf(t).format === 'rgba16float')!;
+    expect(descOf(cube).size).toEqual([faceSizePx, faceSizePx, 6]);
+    expect(descOf(cube).usage & GPUTextureUsage.RENDER_ATTACHMENT).toBeTruthy();
     // Full chain: the coarsest mip is 1 px, the roughness-1 level the diffuse term reads.
     expect(faceSizePx >> (expectedMipLevelCount - 1)).toBe(1);
-    expect(cube.desc.mipLevelCount).toBe(expectedMipLevelCount);
+    expect(descOf(cube).mipLevelCount).toBe(expectedMipLevelCount);
 
-    const depth = textures.find((t) => t.desc.format === 'depth32float')!;
-    expect(depth.desc.size).toEqual([faceSizePx, faceSizePx, 1]);
+    const depth = textures.find((t) => descOf(t).format === 'depth32float')!;
+    expect(descOf(depth).size).toEqual([faceSizePx, faceSizePx, 1]);
 
     renderer.clearMesh('a');
     expect(cube.destroy).toHaveBeenCalledTimes(1);
@@ -206,37 +156,45 @@ describe('createMeshBodyRenderer', () => {
   });
 
   it('uploads a contact shadow as r8unorm and frees it on clear', async () => {
-    const textures: TextureStub[] = [];
-    const renderer = await makeRenderer(mockDevice({ textures }));
+    const { device, textures } = trackedDevice();
+    const renderer = await makeRenderer(device);
 
     renderer.setMesh('a', stubAsset());
-    expect(textures.some((t) => t.desc.format === 'r8unorm')).toBe(false);
+    expect(textures.some((t) => descOf(t).format === 'r8unorm')).toBe(false);
 
     renderer.setMesh('b', stubAssetWithContactShadow());
-    const shadow = textures.find((t) => t.desc.format === 'r8unorm')!;
-    expect(shadow.desc.size).toEqual([4, 4, 1]);
+    const shadow = textures.find((t) => descOf(t).format === 'r8unorm')!;
+    expect(descOf(shadow).size).toEqual([4, 4, 1]);
     // copyExternalImageToTexture rejects a destination without RENDER_ATTACHMENT,
     // leaving the mask all zeros — a black patch under the rover.
-    expect(shadow.desc.usage & GPUTextureUsage.RENDER_ATTACHMENT).not.toBe(0);
+    expect(descOf(shadow).usage & GPUTextureUsage.RENDER_ATTACHMENT).not.toBe(0);
 
     renderer.clearMesh('b');
     expect(shadow.destroy).toHaveBeenCalledTimes(1);
   });
 
   it("draw binds the body's own group at 0, the shared group at 1 and the horizon atlas at 2", async () => {
-    const bindGroups = new Map<string, object>();
-    const renderer = await makeRenderer(mockDevice({ bindGroups }));
+    const device = fakeGpuDevice();
+    const renderer = await makeRenderer(device);
     renderer.setMesh('a', stubAsset());
     renderer.setMesh('b', stubAsset());
 
-    const pass = stubPass();
+    const passesBefore = device.calls.passes.length;
+    const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
+    const record = device.calls.passes[passesBefore]!;
+    const bindGroups = {
+      get: (label: string) => device.calls.createBindGroup.find((d) => d.label === label),
+    };
     const atlas = {} as GPUTextureView;
     renderer.draw(pass, 'a', new Float32Array(32), atlas);
     renderer.draw(pass, 'b', new Float32Array(32), atlas);
     renderer.draw(pass, 'a', new Float32Array(32), null);
 
-    const bound = pass.setBindGroup.mock.calls as [number, object][];
-    const atIndex = (i: number) => bound.filter((c) => c[0] === i).map((c) => c[1]);
+    const bound = record.commands.filter((c) => c.method === 'setBindGroup');
+    const atIndex = (i: number) =>
+      bound
+        .filter((c) => c.args[0] === i)
+        .map((c) => descriptorOf<GPUBindGroupDescriptor>(c.args[1] as object));
     expect(atIndex(0)).toEqual([
       bindGroups.get('meshBody-bg-a'),
       bindGroups.get('meshBody-bg-b'),

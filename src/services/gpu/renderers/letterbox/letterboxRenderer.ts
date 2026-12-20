@@ -10,33 +10,16 @@
 import type { LetterboxRenderer } from '../../../../@types/rendering/LetterboxRenderer';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { Size } from '../../../../@types/rendering/Size';
-import vsCode from '../../shaders/letterbox/vertex.wesl?static';
-import fsCode from '../../shaders/letterbox/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { letterboxPipeline } from './letterboxRendererPipelines';
 
-export function createLetterboxRenderer(init: {
+export async function createLetterboxRenderer(init: {
   readonly device: GPUDevice;
   readonly targetFormat: GPUTextureFormat;
-}): LetterboxRenderer {
+}): Promise<LetterboxRenderer> {
   const { device, targetFormat } = init;
 
-  const pipeline = device.createRenderPipeline({
-    label: 'letterbox-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'letterbox-pipeline-layout',
-      bindGroupLayouts: [],
-    }),
-    vertex: {
-      module: createShaderModuleWithDevLog(device, vsCode, 'letterbox.vertex'),
-      entryPoint: 'vs',
-    },
-    fragment: {
-      module: createShaderModuleWithDevLog(device, fsCode, 'letterbox.fragment'),
-      entryPoint: 'fs',
-      targets: [{ format: targetFormat }],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
+  const pipeline = await renderPipeline(device, letterboxPipeline(targetFormat));
 
   function draw(pass: GPURenderPassEncoder, { width, height }: Size, aspect: number): void {
     const rowPx = Math.floor((height - width / aspect) / 2);

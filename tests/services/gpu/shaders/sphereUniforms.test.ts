@@ -8,7 +8,8 @@
  * `tests/layers/body/spheres/render/packTexturedBodyUniforms.test.ts`.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
+import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
 import {
   packLitBodyUniforms,
   LIT_BODY_UNIFORM_FLOATS,
@@ -51,42 +52,18 @@ const CAM_POS_LOCAL: Vec3 = [3.5, -1.25, 7.75];
 // High-bit-set so a signed read (or a lost `>>> 0`) would surface as a negative.
 const PACKED_ID = 0xdeadbeef;
 
-/** The narrowest `GPUDevice` stand-in `createBodyPickRenderer` needs, kept local rather than shared with
- *  `bodyPickRenderer.test.ts`, whose mock surfaces buffer/pipeline IDENTITY for a different contract. */
-function mockDevice(): GPUDevice {
-  return {
-    limits: { minUniformBufferOffsetAlignment: 256 },
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBuffer: vi.fn((desc: GPUBufferDescriptor) => ({ label: desc.label, destroy: vi.fn() })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createBindGroup: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn(() => ({})),
-    queue: { writeBuffer: vi.fn() },
-  } as unknown as GPUDevice;
-}
-
 describe('SpherePickUniforms byte offsets', () => {
-  it('drawSphere uploads mvp + camPosLocal@64 + packedId@76 as one 80-byte record', () => {
-    const device = mockDevice();
-    const renderer = createBodyPickRenderer(device, false);
-    const pass = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      setIndexBuffer: vi.fn(),
-      drawIndexed: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+  it('drawSphere uploads mvp + camPosLocal@64 + packedId@76 as one 80-byte record', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createBodyPickRenderer(device, false);
+    const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
 
     renderer.drawSphere(pass, { mvp: MVP, camPosLocal: CAM_POS_LOCAL, packedId: PACKED_ID });
 
-    const writeBuffer = device.queue.writeBuffer as unknown as ReturnType<typeof vi.fn>;
-    const uniformWrite = writeBuffer.mock.calls.find(
-      ([buffer]) => (buffer as { label?: string }).label === 'body-pick-sphere-uniform',
+    const uniformWrite = device.calls.writeBuffer.find(
+      (w) => w.buffer.label === 'body-pick-sphere-uniform',
     )!;
-    const data = uniformWrite[2] as ArrayBuffer;
+    const data = uniformWrite.data as ArrayBuffer;
 
     // 80 bytes, NOT 96: `packedId` lives in the 4 bytes `camPosLocal`'s 16-byte
     // alignment leaves over, so the struct did not grow a row. A 96-byte record

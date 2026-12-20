@@ -16,24 +16,24 @@ import type { LabelPipelines } from '../../../../@types/rendering/LabelPipelines
 import type { FontMetrics } from '../../../../@types/rendering/FontMetrics';
 import type { LoadedFontAtlases } from '../../../../@types/rendering/LoadedFontAtlases';
 import { FONT_IDS } from '../../../../data/fonts';
-import vsCode from '../../shaders/labels/vertex.wesl?static';
-import vsOccludeCode from '../../shaders/labels/vertexOcclude.wesl?static';
-import fsCode from '../../shaders/labels/fragment.wesl?static';
-import fsOccludeCode from '../../shaders/labels/fragmentOcclude.wesl?static';
-import vsOccludeMaskCode from '../../shaders/labels/vertexOccludeMask.wesl?static';
-import fsOccludeMaskCode from '../../shaders/labels/fragmentOccludeMask.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import type { OverlaySceneOcclusion } from '../../../../@types/rendering/OverlaySceneOcclusion';
 import {
   OCCLUSION_COVERAGE_GROUP_INDEX,
-  OCCLUSION_COVERAGE_LAYOUT_DESC,
+  OCCLUSION_COVERAGE_LAYOUT,
   createOcclusionCoverageBindGroup,
   createOcclusionDepthFrameBuffer,
   writeOcclusionDepthFrame,
 } from './occlusionCoverageGroup';
+import {
+  LABEL_LAYOUT,
+  LABEL_OCCLUSION_MASK_LAYOUT,
+  labelPipeline,
+  type LabelVariant,
+} from './labelRendererPipelines';
 import { writeOutputProjection } from '../../lib/outputProjectionUniform';
-import { UNIT_QUAD_STRIP_CORNERS, UNIT_QUAD_VERTEX_LAYOUT } from '../../lib/unitQuad';
-import { PREMULTIPLIED_OVER_BLEND } from '../../lib/blendStates';
+import { UNIT_QUAD_STRIP_CORNERS } from '../../lib/unitQuad';
 import { GLYPH_INSTANCE_BYTES } from '../../../../data/labels/glyphInstanceBytes';
 import type { LabelRecords } from '../../../../@types/rendering/LabelRecords';
 import type { LabelRecordView } from '../../../../@types/rendering/LabelRecordView';
@@ -54,13 +54,13 @@ import { packLabelStyleTable } from '../../../../utils/labels/packLabelStyleTabl
  * `targetFormat` is passed explicitly rather than read off `ctx.format`, so the target is
  * legible at the construction site. Labels are a post-tone-map overlay: the swap format.
  */
-export function createLabelRenderer(
+export async function createLabelRenderer(
   ctx: GpuContext,
   init: {
     targetFormat: GPUTextureFormat;
     atlases: LoadedFontAtlases;
   },
-): LabelRenderer {
+): Promise<LabelRenderer> {
   const { targetFormat, atlases } = init;
   const device = ctx.device;
 
@@ -68,150 +68,29 @@ export function createLabelRenderer(
   // metrics size the texture.
   const firstMetrics: FontMetrics = atlases.metricsByFont[FONT_IDS[0]!];
 
-  // Group 0: uniforms and records for the vertex stage, the atlas (2, 3, read by
-  // lib/msdf.wesl), and the style table at 4. The mask fragment reads the uniforms too:
-  // the output size maps its px onto a mask of another size.
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'label-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-      { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-      {
-        binding: 2,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'float', viewDimension: '2d-array' },
-      },
-      { binding: 3, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-      { binding: 4, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-    ],
-  });
-
+  const labelLayout = bindGroupLayout(device, LABEL_LAYOUT);
   // The coverage BGL is retained so `draw` can rebuild its bind group per frame (the colour
   // view changes on every resize — see occlusionCoverageGroup.ts).
-  const occlusionCoverageBGL = device.createBindGroupLayout(OCCLUSION_COVERAGE_LAYOUT_DESC);
+  const occlusionCoverageBGL = bindGroupLayout(device, OCCLUSION_COVERAGE_LAYOUT);
+  const maskLayout = bindGroupLayout(device, LABEL_OCCLUSION_MASK_LAYOUT);
   const occlusionDepthFrameBuffer = createOcclusionDepthFrameBuffer(device, 'label-depth-frame');
-  const vertexBuffers: GPUVertexBufferLayout[] = [
-    UNIT_QUAD_VERTEX_LAYOUT,
-    {
-      arrayStride: GLYPH_INSTANCE_BYTES,
-      stepMode: 'instance',
-      attributes: [
-        { shaderLocation: 1, offset: 0, format: 'float32x2' }, // localOffset
-        { shaderLocation: 2, offset: 8, format: 'float32x2' }, // localSize
-        { shaderLocation: 3, offset: 16, format: 'float32x4' }, // uvRect
-        { shaderLocation: 4, offset: 32, format: 'uint32' }, // labelIndex
-        { shaderLocation: 5, offset: 36, format: 'uint32' }, // fontIndex
-      ],
-    },
-  ];
-  const colorTargets: GPUColorTargetState[] = [
-    { format: targetFormat, blend: PREMULTIPLIED_OVER_BLEND },
-  ];
 
-  // A pair is the glyphs plus the leaders: the same modules and layout, one leader instance per
-  // record instead of one per glyph. No depthStencil: labels are a pure UI overlay.
-  function pipelinePair(
-    label: string,
-    layout: GPUPipelineLayout,
-    vs: { module: GPUShaderModule; glyphs: string; leaders: string },
-    fs: { module: GPUShaderModule; glyphs: string; leaders: string },
-  ): LabelPipelines {
-    const pipeline = (entry: 'glyphs' | 'leaders', buffers: GPUVertexBufferLayout[]) =>
-      device.createRenderPipeline({
-        label: `${label}-${entry}`,
-        layout,
-        vertex: { module: vs.module, entryPoint: vs[entry], buffers },
-        fragment: { module: fs.module, entryPoint: fs[entry], targets: colorTargets },
-        primitive: { topology: 'triangle-strip' },
-      });
-    return {
-      glyphs: pipeline('glyphs', vertexBuffers),
-      leaders: pipeline('leaders', [UNIT_QUAD_VERTEX_LAYOUT]),
-    };
-  }
-
+  const pair = async (variant: LabelVariant): Promise<LabelPipelines> => {
+    const [glyphs, leaders] = await Promise.all([
+      renderPipeline(device, labelPipeline(variant, 'glyphs', targetFormat)),
+      renderPipeline(device, labelPipeline(variant, 'leaders', targetFormat)),
+    ]);
+    return { glyphs, leaders };
+  };
   // Picked per draw from the occlusion value handed over: a frame in which no foreground
   // body drew has none, and still paints its labels through a valid plain draw rather than
-  // an occlusion draw with group(1) unbound.
-  const plainPipelines = pipelinePair(
-    'label-pipeline',
-    device.createPipelineLayout({
-      label: 'label-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    {
-      module: createShaderModuleWithDevLog(device, vsCode, 'labels.vertex'),
-      glyphs: 'vs',
-      leaders: 'vsLeader',
-    },
-    {
-      module: createShaderModuleWithDevLog(device, fsCode, 'labels.fragment'),
-      glyphs: 'fs',
-      leaders: 'fsLeader',
-    },
-  );
-  const occludePipelines = pipelinePair(
-    'label-pipeline-occlude',
-    device.createPipelineLayout({
-      label: 'label-pipeline-occlude-layout',
-      bindGroupLayouts: [bindGroupLayout, occlusionCoverageBGL],
-    }),
-    {
-      module: createShaderModuleWithDevLog(device, vsOccludeCode, 'labels.vertexOcclude'),
-      glyphs: 'vsOcclude',
-      leaders: 'vsLeaderOcclude',
-    },
-    {
-      module: createShaderModuleWithDevLog(device, fsOccludeCode, 'labels.fragmentOcclude'),
-      glyphs: 'fs',
-      leaders: 'fsLeaderOcclude',
-    },
-  );
-  // The mask pair is built on its first draw: only the dome hands a mask over, and mono
-  // would otherwise carry two shader modules and two pipelines it never uses. Its whole
-  // group(1) (`lib/occlusionMask.wesl`) is one 32-bit float texture read by `textureLoad`,
-  // in the vertex stage for the verdict and the fragment for coverage.
-  let mask: { layout: GPUBindGroupLayout; pipelines: LabelPipelines } | null = null;
-  function maskPair(): { layout: GPUBindGroupLayout; pipelines: LabelPipelines } {
-    if (mask) return mask;
-    const layout = device.createBindGroupLayout({
-      label: 'label-occlusion-mask-bgl',
-      entries: [
-        {
-          binding: 0,
-          visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX,
-          texture: { sampleType: 'unfilterable-float' },
-        },
-      ],
-    });
-    const pipelines = pipelinePair(
-      'label-pipeline-occlude-mask',
-      device.createPipelineLayout({
-        label: 'label-pipeline-occlude-mask-layout',
-        bindGroupLayouts: [bindGroupLayout, layout],
-      }),
-      {
-        module: createShaderModuleWithDevLog(device, vsOccludeMaskCode, 'labels.vertexOccludeMask'),
-        glyphs: 'vsOccludeMask',
-        leaders: 'vsLeaderOccludeMask',
-      },
-      {
-        module: createShaderModuleWithDevLog(
-          device,
-          fsOccludeMaskCode,
-          'labels.fragmentOccludeMask',
-        ),
-        glyphs: 'fs',
-        leaders: 'fsLeaderOccludeMask',
-      },
-    );
-    mask = { layout, pipelines };
-    return mask;
-  }
+  // an occlusion draw with group(1) unbound. The mask pair serves only the dome; it compiles
+  // here because `draw` is synchronous.
+  const [plainPipelines, occludePipelines, maskPipelines] = await Promise.all([
+    pair('plain'),
+    pair('occlude'),
+    pair('mask'),
+  ]);
 
   const cornerBuffer = device.createBuffer({
     label: 'label-corners',
@@ -286,7 +165,7 @@ export function createLabelRenderer(
     });
     bindGroup = device.createBindGroup({
       label: 'label-bg',
-      layout: bindGroupLayout,
+      layout: labelLayout,
       entries: [
         { binding: 0, resource: { buffer: uniformBuffer } },
         { binding: 1, resource: { buffer: recordBuffer } },
@@ -340,17 +219,16 @@ export function createLabelRenderer(
   ): LabelPipelines {
     if (!scene) return plainPipelines;
     if (scene.kind === 'mask') {
-      const { layout, pipelines } = maskPair();
       // Rebuilt per draw, as the coverage group is: `reconcile()` replaces the view.
       pass.setBindGroup(
         OCCLUSION_COVERAGE_GROUP_INDEX,
         device.createBindGroup({
           label: 'label-occlusion-mask-bg',
-          layout,
+          layout: maskLayout,
           entries: [{ binding: 0, resource: scene.maskView }],
         }),
       );
-      return pipelines;
+      return maskPipelines;
     }
     writeOcclusionDepthFrame(device, occlusionDepthFrameBuffer, scene.frame, sizePx);
     pass.setBindGroup(

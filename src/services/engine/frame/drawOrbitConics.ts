@@ -8,7 +8,7 @@ import type { OrbitTrail } from '../../../@types/rendering/orbitTrailRenderer/Or
 import type { OrbitTrailRenderer } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrailRenderer';
 import type { OrbitTrailView } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrailView';
 import { writeOrbitTrailRecord } from '../../../utils/orbit/writeOrbitTrailRecord';
-import { INSTANCE_FLOATS } from '../../gpu/renderers/bodies/orbitTrailRenderer';
+import { INSTANCE_FLOATS } from '../../gpu/renderers/bodies/orbitTrailRendererPipelines';
 
 let staging = new Float32Array(0);
 

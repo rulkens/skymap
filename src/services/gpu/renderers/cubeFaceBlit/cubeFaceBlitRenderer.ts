@@ -8,16 +8,17 @@
 import type { CubeFaceBlitRenderer } from '../../../../@types/rendering/CubeFaceBlitRenderer';
 import type { Mat3 } from '../../../../@types/math/Mat3';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
-import blitCode from '../../shaders/cubeFaceBlit/cubeFaceBlit.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { CUBE_FACE_BLIT_LAYOUT, cubeFaceBlitPipeline } from './cubeFaceBlitRendererPipelines';
 
 // A WGSL `mat3x3<f32>` is three 16-byte columns: 12 floats, not 9.
 const BASIS_UNIFORM_FLOATS = 12;
 
-export function createCubeFaceBlitRenderer(init: {
+export async function createCubeFaceBlitRenderer(init: {
   readonly device: GPUDevice;
   readonly targetFormat: GPUTextureFormat;
-}): CubeFaceBlitRenderer {
+}): Promise<CubeFaceBlitRenderer> {
   const { device, targetFormat } = init;
 
   const uniformBuffer = device.createBuffer({
@@ -33,32 +34,8 @@ export function createCubeFaceBlitRenderer(init: {
     minFilter: 'linear',
   });
 
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'cubeFaceBlit-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-      {
-        binding: 1,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'float', viewDimension: 'cube' },
-      },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-    ],
-  });
-
-  const module = createShaderModuleWithDevLog(device, blitCode, 'cubeFaceBlit');
-  const pipeline = device.createRenderPipeline({
-    label: 'cubeFaceBlit-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'cubeFaceBlit-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: { module, entryPoint: 'vs' },
-    // No blend and no depthStencil: the blit is the face's first, opaque draw
-    // into a depthless COSMO capture step.
-    fragment: { module, entryPoint: 'fs', targets: [{ format: targetFormat }] },
-    primitive: { topology: 'triangle-list' },
-  });
+  const blitLayout = bindGroupLayout(device, CUBE_FACE_BLIT_LAYOUT);
+  const pipeline = await renderPipeline(device, cubeFaceBlitPipeline(targetFormat));
 
   function draw(pass: GPURenderPassEncoder, basis: Readonly<Mat3>, cube: GPUTextureView): void {
     for (let column = 0; column < 3; column++) {
@@ -71,7 +48,7 @@ export function createCubeFaceBlitRenderer(init: {
     // reason: a cached group could bind a view a `reconcile()` has replaced.
     const bindGroup = device.createBindGroup({
       label: 'cubeFaceBlit-bg',
-      layout: bindGroupLayout,
+      layout: blitLayout,
       entries: [
         { binding: 0, resource: { buffer: uniformBuffer } },
         { binding: 1, resource: cube },

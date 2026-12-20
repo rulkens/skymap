@@ -13,13 +13,12 @@ import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { DebugLine } from '../../../../@types/rendering/DebugLine';
 import type { DebugLineRenderer } from '../../../../@types/rendering/DebugLineRenderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
-import vsCode from '../../shaders/debugLines/vertex.wesl?static';
-import fsCode from '../../shaders/debugLines/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { CAMERA_UNIFORM_BYTES, writeCameraPrefix } from '../../lib/cameraUniforms';
-import { UNIT_QUAD_STRIP_CORNERS, UNIT_QUAD_VERTEX_LAYOUT } from '../../lib/unitQuad';
-import { PREMULTIPLIED_OVER_BLEND } from '../../lib/blendStates';
+import { UNIT_QUAD_STRIP_CORNERS } from '../../lib/unitQuad';
 import { DEBUG_LINE_INSTANCE_LAYOUT } from '../../lib/debugLineInstanceLayout';
+import { DEBUG_LINE_LAYOUT, debugLinePipeline } from './debugLineRendererPipelines';
 
 const LINE_INSTANCE_BYTES = DEBUG_LINE_INSTANCE_LAYOUT.arrayStride;
 
@@ -41,11 +40,11 @@ const CORNER_BYTES = UNIT_QUAD_STRIP_CORNERS.byteLength;
  * large. `setLines` clamps silently, so this
  * ceiling must stay above 2·(sampleCount−1)+9.
  */
-export function createDebugLineRenderer(
+export async function createDebugLineRenderer(
   ctx: GpuContext,
   targetFormat: GPUTextureFormat,
   maxLines = 1024,
-): DebugLineRenderer {
+): Promise<DebugLineRenderer> {
   const device = ctx.device as GPUDevice | null;
   const format = targetFormat;
 
@@ -59,40 +58,7 @@ export function createDebugLineRenderer(
   let bindGroup: GPUBindGroup | null = null;
 
   if (device) {
-    const bindGroupLayout = device.createBindGroupLayout({
-      label: 'debug-line-bgl',
-      entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } }],
-    });
-
-    const vsModule = createShaderModuleWithDevLog(device, vsCode, 'debugLines.vertex');
-    const fsModule = createShaderModuleWithDevLog(device, fsCode, 'debugLines.fragment');
-
-    pipeline = device.createRenderPipeline({
-      label: 'debug-line-pipeline',
-      layout: device.createPipelineLayout({
-        label: 'debug-line-pipeline-layout',
-        bindGroupLayouts: [bindGroupLayout],
-      }),
-      vertex: {
-        module: vsModule,
-        entryPoint: 'vs',
-        buffers: [UNIT_QUAD_VERTEX_LAYOUT, DEBUG_LINE_INSTANCE_LAYOUT],
-      },
-      fragment: {
-        module: fsModule,
-        entryPoint: 'fs',
-        targets: [
-          {
-            format,
-            // Premultiplied-alpha OVER — debug lines occlude, not accumulate.
-            blend: PREMULTIPLIED_OVER_BLEND,
-          },
-        ],
-      },
-      primitive: { topology: 'triangle-strip' },
-      // No depthStencil — always-visible overlay (the approved design: the
-      // route + gizmo must read even when occluded by sky content).
-    });
+    pipeline = await renderPipeline(device, debugLinePipeline(format));
 
     uniformBuffer = device.createBuffer({
       label: 'debug-line-uniforms',
@@ -113,7 +79,7 @@ export function createDebugLineRenderer(
 
     bindGroup = device.createBindGroup({
       label: 'debug-line-bg',
-      layout: bindGroupLayout,
+      layout: bindGroupLayout(device, DEBUG_LINE_LAYOUT),
       entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
     });
   }

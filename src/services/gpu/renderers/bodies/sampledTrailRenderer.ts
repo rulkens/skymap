@@ -17,27 +17,19 @@ import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { SceneBodyId } from '../../../../@types/scene/SceneBodyId';
 import type { SampledTrail } from '../../../../@types/rendering/sampledTrailRenderer/SampledTrail';
 import type { SampledTrailGeometry } from '../../../../@types/rendering/sampledTrailRenderer/SampledTrailGeometry';
-import vsCode from '../../shaders/bodies/sampledTrail/vertex.wesl?static';
-import fsCode from '../../shaders/bodies/sampledTrail/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { ADDITIVE_BLEND } from '../../lib/blendStates';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { buildSampledTrails } from '../../../../utils/trails/buildSampledTrails';
 import { SAMPLED_TRAIL_WIDTH_PX } from '../../../../data/bodies/sampledTrailStyle';
 import { SCALE_UNITS } from '../../../../data/scaleUnits';
 import { writeHiLoVertex } from '../../../../utils/math/writeHiLoVertex';
 import { OCCLUDER_UNIFORM_BYTES, createTrailOcclusionUniforms } from './trailOcclusionUniforms';
-
-/** One vertex record: posHi (3 floats) then posLo (3 floats). */
-export const TRAIL_VERTEX_STRIDE = 24;
-
-/** The two attributes of one endpoint record; `firstLocation` is 0 for the
- *  segment's `a` end and 2 for its `b` end (see `sampledTrail/io.wesl`). */
-export function endpointAttributes(firstLocation: number): GPUVertexAttribute[] {
-  return [
-    { shaderLocation: firstLocation, offset: 0, format: 'float32x3' },
-    { shaderLocation: firstLocation + 1, offset: 12, format: 'float32x3' },
-  ];
-}
+import {
+  SAMPLED_TRAIL_LAYOUT,
+  TRAIL_UNIFORM_BYTES,
+  TRAIL_VERTEX_STRIDE,
+  sampledTrailPipeline,
+} from './sampledTrailRendererPipelines';
 
 /** Byte offsets inside `TrailUniforms` (`sampledTrail/io.wesl`). */
 export const TRAIL_UNIFORM_OFFSETS = {
@@ -52,7 +44,6 @@ export const TRAIL_UNIFORM_OFFSETS = {
   fadeInvKm: 124,
   fadeRelKm: 128,
 } as const;
-export const TRAIL_UNIFORM_BYTES = 144;
 
 // Dynamic offsets must be multiples of minUniformBufferOffsetAlignment (256 max).
 const SLOT_STRIDE = 256;
@@ -60,13 +51,10 @@ const MAX_TRAILS = 8;
 const HEAD_BYTES = 2 * TRAIL_VERTEX_STRIDE;
 const KM_TO_MPC = SCALE_UNITS.KM_TO_MPC;
 
-export function createSampledTrailRenderer(
+export async function createSampledTrailRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): SampledTrailRenderer {
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'sampledTrail.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'sampledTrail.fragment');
-
+): Promise<SampledTrailRenderer> {
   const occluderBuffer = device.createBuffer({
     label: 'sampled-trail-occluder-uniform',
     size: OCCLUDER_UNIFORM_BYTES,
@@ -84,48 +72,7 @@ export function createSampledTrailRenderer(
     usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
   });
 
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'sampled-trail-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
-      {
-        binding: 2,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: TRAIL_UNIFORM_BYTES },
-      },
-    ],
-  });
-  const pipeline = device.createRenderPipeline({
-    label: 'sampled-trail-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'sampled-trail-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: {
-      module: vsModule,
-      entryPoint: 'vs',
-      buffers: [
-        {
-          arrayStride: TRAIL_VERTEX_STRIDE,
-          stepMode: 'instance',
-          attributes: endpointAttributes(0),
-        },
-        {
-          arrayStride: TRAIL_VERTEX_STRIDE,
-          stepMode: 'instance',
-          attributes: endpointAttributes(2),
-        },
-      ],
-    },
-    // No depthStencil: the hdr target has no depth attachment.
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [{ format: targetFormat, blend: ADDITIVE_BLEND }],
-    },
-    primitive: { topology: 'triangle-list', cullMode: 'none' },
-  });
+  const pipeline = await renderPipeline(device, sampledTrailPipeline(targetFormat));
 
   let vertexBuffer: GPUBuffer | null = null;
   let uploadedVersion = -1;
@@ -178,7 +125,7 @@ export function createSampledTrailRenderer(
         depthView: depth.view,
         group: device.createBindGroup({
           label: 'sampled-trail-bg',
-          layout: bindGroupLayout,
+          layout: bindGroupLayout(device, SAMPLED_TRAIL_LAYOUT),
           entries: [
             { binding: 0, resource: { buffer: occluderBuffer } },
             { binding: 1, resource: depth.view },

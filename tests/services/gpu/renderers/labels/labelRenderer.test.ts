@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createLabelRenderer } from '../../../../../src/services/gpu/renderers/labels/labelRenderer';
 import { parseFontMetrics } from '../../../../../src/services/gpu/labelLayout/fontMetrics';
 import type { LoadedFontAtlases } from '../../../../../src/@types/rendering/LoadedFontAtlases';
@@ -41,45 +42,26 @@ const FIXTURE_ATLASES: LoadedFontAtlases = {
   bitmaps: [],
 };
 
-// The factory's descriptors and uploads are the only observable surface here — a
-// device that records them is what makes them assertable without WebGPU.
-function build() {
+// The fake records the factory's descriptors; the upload word counts are not recorded, so the
+// queue write is spied on.
+async function build() {
   const writes: { label: string; words: number }[] = [];
   const uniforms: Float32Array[] = [];
-  const bindGroupLayouts: GPUBindGroupLayoutDescriptor[] = [];
-  const pipelineLayouts: GPUPipelineLayoutDescriptor[] = [];
-  const renderPipelines: GPURenderPipelineDescriptor[] = [];
-  const device = {
-    createBindGroupLayout: vi.fn((desc: GPUBindGroupLayoutDescriptor) => {
-      bindGroupLayouts.push(desc);
-      return {};
-    }),
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createPipelineLayout: vi.fn((desc: GPUPipelineLayoutDescriptor) => {
-      pipelineLayouts.push(desc);
-      return {};
-    }),
-    createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-      renderPipelines.push(desc);
-      return { label: desc.label };
-    }),
-    createBuffer: vi.fn((desc: GPUBufferDescriptor) => ({ label: desc.label, destroy: vi.fn() })),
-    createTexture: vi.fn(() => ({ createView: vi.fn(() => ({})), destroy: vi.fn() })),
-    createSampler: vi.fn(() => ({})),
-    createBindGroup: vi.fn(() => ({})),
-    queue: {
-      writeBuffer: vi.fn(
-        (buffer: GPUBuffer, _at: number, data: unknown, _from?: number, words?: number) => {
-          if (buffer.label === 'label-uniforms')
-            uniforms.push(new Float32Array(data as Float32Array));
-          writes.push({ label: buffer.label, words: words ?? -1 });
-        },
-      ),
-      copyExternalImageToTexture: vi.fn(),
+  const device = fakeGpuDevice();
+  const write = device.queue.writeBuffer.bind(device.queue);
+  vi.spyOn(device.queue, 'writeBuffer').mockImplementation(
+    (
+      buffer: GPUBuffer,
+      at: number,
+      data: GPUAllowSharedBufferSource,
+      from?: number,
+      words?: number,
+    ) => {
+      if (buffer.label === 'label-uniforms') uniforms.push(new Float32Array(data as Float32Array));
+      writes.push({ label: buffer.label, words: words ?? -1 });
+      write(buffer, at, data, from, words);
     },
-  } as unknown as GPUDevice;
+  );
 
   const ctx = {
     device,
@@ -88,30 +70,30 @@ function build() {
     canvas: null as unknown as HTMLCanvasElement,
     hdrCapable: false,
   };
-  const renderer = createLabelRenderer(ctx, {
+  const renderer = await createLabelRenderer(ctx, {
     targetFormat: ctx.format,
     atlases: FIXTURE_ATLASES,
   });
+  const { calls } = device;
   return {
     renderer,
     device,
     writes,
     uniforms,
-    bindGroupLayouts,
-    pipelineLayouts,
-    renderPipelines,
+    calls,
+    renderPipelines: calls.createRenderPipelineAsync,
   };
 }
 
 describe('LabelRenderer set', () => {
-  it('a rebuilt renderer uploads every record and glyph, whatever the dirty range', () => {
+  it('a rebuilt renderer uploads every record and glyph, whatever the dirty range', async () => {
     const records = stageRecords([
       { text: 'AA', position: [0, 0, -1] },
       { text: 'A', position: [0, 0, -1] },
     ]);
     // The director spent the range on the renderer this one replaces.
     records.dirtyFrom = records.dirtyTo;
-    const { renderer, writes } = build();
+    const { renderer, writes } = await build();
     const uploads = () => writes.splice(0).filter((w) => w.label !== 'label-uniforms');
     uploads();
     renderer.set(records);
@@ -128,16 +110,11 @@ describe('LabelRenderer set', () => {
 });
 
 describe('LabelRenderer draw', () => {
-  it.each([1, 2, 3])("clamps the drawn text to the CPU rect's px range at dpr %i", (dpr) => {
+  it.each([1, 2, 3])("clamps the drawn text to the CPU rect's px range at dpr %i", async (dpr) => {
     const records = stageRecords([{ text: 'A', position: [0, 0, -1] }]);
-    const { renderer, uniforms } = build();
+    const { renderer, uniforms, device } = await build();
     renderer.set(records);
-    const pass = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      draw: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+    const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
     const projection = { ...STAGE_CAMERA.output, pxScale: dpr };
     renderer.draw(pass, { projection, hoveredPick: null, selectedPick: null });
     const sent = uniforms.at(-1)!;
@@ -147,61 +124,40 @@ describe('LabelRenderer draw', () => {
 });
 
 describe('LabelRenderer occlusion variant', () => {
-  it('builds the plain and sampled-depth pairs up front, the mask pair on its first draw', () => {
+  it('builds all three pairs up front, since draw is synchronous', async () => {
     // A device-only pipeline-validation error (wrong group count) never surfaces in a
-    // headless suite, so the layout shape is pinned here. Only the dome hands a mask over:
-    // mono must not carry its modules and pipelines.
-    const { renderer, device, bindGroupLayouts, pipelineLayouts, renderPipelines } = build();
-    renderer.set(stageRecords([{ text: 'A', position: [0, 0, -1] }]));
-    const draw = (scene: OverlaySceneOcclusion): void => {
-      const pass = {
-        setPipeline: vi.fn(),
-        setBindGroup: vi.fn(),
-        setVertexBuffer: vi.fn(),
-        draw: vi.fn(),
-      };
-      const view = { projection: STAGE_CAMERA.output, hoveredPick: null, selectedPick: null };
-      renderer.draw(pass as unknown as GPURenderPassEncoder, view, scene);
-    };
-    const groupCounts = () =>
-      pipelineLayouts.map((layout) => Array.from(layout.bindGroupLayouts).length);
-    const texView = {} as GPUTextureView;
-
-    draw({ kind: 'sampled-depth', colorView: texView, depthView: texView, frame: null });
-    // The label BGL (shared by every pipeline) and the coverage joint; glyphs + leaders each.
-    expect(bindGroupLayouts).toHaveLength(2);
-    expect(groupCounts()).toEqual([1, 2]);
-    expect(renderPipelines).toHaveLength(4);
-    expect(device.createShaderModule).toHaveBeenCalledTimes(4);
-
-    draw({ kind: 'mask', maskView: texView });
-    draw({ kind: 'mask', maskView: texView });
-    expect(bindGroupLayouts).toHaveLength(3);
-    expect(groupCounts()).toEqual([1, 2, 2]);
+    // headless suite, so the layout shape is pinned here.
+    const { calls, renderPipelines } = await build();
+    const groupCounts = calls.createPipelineLayout.map(
+      (layout) => Array.from(layout.bindGroupLayouts).length,
+    );
+    // The label BGL (shared by every pipeline), the coverage joint and the mask texture.
+    expect(calls.createBindGroupLayout).toHaveLength(3);
+    expect(groupCounts).toEqual([1, 1, 2, 2, 2, 2]);
     expect(renderPipelines).toHaveLength(6);
-    expect(device.createShaderModule).toHaveBeenCalledTimes(6);
+    expect(calls.createShaderModule).toHaveLength(6);
   });
 
-  it('picks the pipeline pair from the occlusion it is handed', () => {
+  it('picks the pipeline pair from the occlusion it is handed', async () => {
     // The dome's labels must go through the mask pair: the sampled-depth pair bound to
     // a mask view is a device-only validation error, and the plain pair hides nothing.
-    const { renderer, device } = build();
+    const { renderer, device } = await build();
     renderer.set(stageRecords([{ text: 'A', position: [0, 0, -1] }]));
     const leadersOf = (scene?: OverlaySceneOcclusion): string => {
-      const setPipeline = vi.fn();
-      const pass = { setPipeline, setBindGroup: vi.fn(), setVertexBuffer: vi.fn(), draw: vi.fn() };
+      const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
       const view = { projection: STAGE_CAMERA.output, hoveredPick: null, selectedPick: null };
-      renderer.draw(pass as unknown as GPURenderPassEncoder, view, scene);
-      return (setPipeline.mock.calls[0]![0] as { label: string }).label;
+      renderer.draw(pass, view, scene);
+      const setPipeline = device.calls.passes
+        .at(-1)!
+        .commands.find((c) => c.method === 'setPipeline');
+      return (setPipeline!.args[0] as { label: string }).label;
     };
     const maskView = { id: 'mask' } as unknown as GPUTextureView;
 
     expect(leadersOf()).toBe('label-pipeline-leaders');
     expect(leadersOf({ kind: 'mask', maskView })).toBe('label-pipeline-occlude-mask-leaders');
-    const maskGroup = (device.createBindGroup as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0];
-    expect(Array.from(maskGroup.entries as GPUBindGroupEntry[])).toEqual([
-      { binding: 0, resource: maskView },
-    ]);
+    const maskGroup = device.calls.createBindGroup.at(-1)!;
+    expect(Array.from(maskGroup.entries)).toEqual([{ binding: 0, resource: maskView }]);
     expect(
       leadersOf({ kind: 'sampled-depth', colorView: maskView, depthView: maskView, frame: null }),
     ).toBe('label-pipeline-occlude-leaders');
@@ -220,28 +176,28 @@ describe('LabelRenderer occlusion variant', () => {
     expect(vsOccludeMaskCode).not.toContain('fn vsOcclude(');
   });
 
-  it('draws the occlusion pipeline through vsOcclude, never vs — vs must stay clear of group(1)', () => {
+  it('draws the occlusion pipeline through vsOcclude, never vs — vs must stay clear of group(1)', async () => {
     // vertex.wesl's 'vs' cannot statically reference lib::sceneDepth's group(1)
     // bindings (the plain pipeline's layout has none), so the occlusion
     // pipeline's vertex stage MUST come from the separate vertexOcclude.wesl
     // module's 'vsOcclude' entry — a device-only pipeline-validation error
     // (group(1) used but not in the layout) never surfaces in this headless
     // suite, so pin the entry point here.
-    const { renderPipelines } = build();
+    const { renderPipelines } = await build();
     const plain = renderPipelines.find((p) => p.label === 'label-pipeline-glyphs');
     const occlude = renderPipelines.find((p) => p.label === 'label-pipeline-occlude-glyphs');
     expect(plain!.vertex.entryPoint).toBe('vs');
     expect(occlude!.vertex.entryPoint).toBe('vsOcclude');
   });
 
-  it('blends the occlusion pipeline PREMULTIPLIED — the contract sceneTransmittance depends on', () => {
+  it('blends the occlusion pipeline PREMULTIPLIED — the contract sceneTransmittance depends on', async () => {
     // `fragmentOcclude.wesl` returns `shade(...) * sceneTransmittance(...)`:
     // one scalar scaling an already-premultiplied rgba. That is only a fade
     // under a `one` source factor. Flip this target to the compositor's
     // straight-alpha OVER (`src-alpha`) and the hardware multiplies by alpha a
     // SECOND time — captions crush toward black instead of fading out, on a
     // device only. The shader can't state the requirement; this can.
-    const { renderPipelines } = build();
+    const { renderPipelines } = await build();
     const occlude = renderPipelines.find((p) => p.label?.includes('occlude'));
     const target = Array.from(occlude!.fragment!.targets!)[0]!;
     expect(target!.blend?.color.srcFactor).toBe('one');

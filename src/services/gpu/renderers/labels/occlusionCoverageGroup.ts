@@ -35,6 +35,7 @@
 
 import type { SampledDepthSceneOcclusion } from '../../../../@types/rendering/SampledDepthSceneOcclusion';
 import type { SampledDepthKmFrame } from '../../../../@types/rendering/SampledDepthKmFrame';
+import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 
 // The group index the overlay pipelines bind this joint at. Named once here
@@ -42,7 +43,7 @@ import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 // `@group(1)` in sceneDepth.wesl reference a single source of truth.
 export const OCCLUSION_COVERAGE_GROUP_INDEX = 1;
 
-// The bind-group-layout descriptor for the occlusion joint. Binding 0 matches
+// The bind-group-layout spec for the occlusion joint. Binding 0 matches
 // the WESL `texture_2d<f32>` read via `textureLoad` — `unfilterable-float` is
 // the narrowest sampleType a `rgba16float` target needs for an unfiltered load.
 // Bindings 1 and 2 add VERTEX visibility: the overlays' `vsOcclude` entries
@@ -51,26 +52,23 @@ export const OCCLUSION_COVERAGE_GROUP_INDEX = 1;
 // the km frame there too. Binding 0 (`sceneColorTex`) stays FRAGMENT-only —
 // `sceneTransmittance` is a fragment-only per-pixel read, never called from a
 // vertex stage.
-export const OCCLUSION_COVERAGE_LAYOUT_DESC: GPUBindGroupLayoutDescriptor = {
-  label: 'occlusion-coverage-bgl',
-  entries: [
-    {
-      binding: 0,
-      visibility: GPUShaderStage.FRAGMENT,
-      texture: { sampleType: 'unfilterable-float' },
-    },
-    {
-      binding: 1,
-      visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX,
-      texture: { sampleType: 'depth' },
-    },
-    {
-      binding: 2,
-      visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX,
-      buffer: { type: 'uniform' },
-    },
-  ],
-};
+export const OCCLUSION_COVERAGE_LAYOUT = bindGroupLayoutSpec('occlusion-coverage-bgl', [
+  {
+    binding: 0,
+    visibility: GPUShaderStage.FRAGMENT,
+    texture: { sampleType: 'unfilterable-float' },
+  },
+  {
+    binding: 1,
+    visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX,
+    texture: { sampleType: 'depth' },
+  },
+  {
+    binding: 2,
+    visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX,
+    buffer: { type: 'uniform' },
+  },
+]);
 
 /**
  * Byte offsets of the binding-2 uniform, mirroring `SampledDepthFrame` in

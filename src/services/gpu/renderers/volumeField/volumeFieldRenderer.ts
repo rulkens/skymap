@@ -27,15 +27,17 @@ import {
   PALETTE_LUT_SIZE,
 } from '../../../../../packages/shared/src/data/volume/scalarFieldPalettes';
 import { BLUE_NOISE_MASK_SLICES } from '../../../../data/volume/blueNoiseMask';
-import vsCode from '../../shaders/scalarVolume/vertex.wesl?static';
-import fsCode from '../../shaders/scalarVolume/fragment.wesl?static';
-import decayVsCode from '../../shaders/scalarVolume/vertexDecay.wesl?static';
-import decayFsCode from '../../shaders/scalarVolume/decayFragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { buildCubeModelMatrix } from '../../../../utils/math/buildCubeModelMatrix';
 import { writeCameraPrefix } from '../../lib/cameraUniforms';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { FADE_UNIFORMS_LAYOUT } from '../../bindGroupLayouts/fadeUniforms';
+import {
+  VOLUME_FIELD_LAYOUT,
+  VOLUME_REGION_LAYOUT,
+  volumeDecayPipeline,
+  volumeMarchPipeline,
+} from './volumeFieldRendererPipelines';
 
 // Fields through nativeBoxScale (300 B), rounded up to 16 for a uniform struct. Pinned against
 // io.wesl by volumeUniformsLayout.parity.test.ts.
@@ -47,20 +49,6 @@ const REGION_PLACEHOLDER_LABEL = 'density-region-placeholder';
 // Caps `inputs.jitterIndex` (never wrapped upstream) so the integer survives the f32 uniform.
 // A multiple of the mask's slice count, so the wrap never breaks the shader's slice cycle.
 const JITTER_INDEX_WRAP = BLUE_NOISE_MASK_SLICES * 62_500;
-
-// Each field's march adds in scaled by the pass's blend constant (`inputs.weight`); at 1 this
-// sums exactly as ADDITIVE_BLEND. Single site, so it stays here (blendStates.ts's rule).
-const WEIGHTED_ADDITIVE_BLEND: GPUBlendState = {
-  color: { srcFactor: 'constant', dstFactor: 'one', operation: 'add' },
-  alpha: { srcFactor: 'constant', dstFactor: 'one', operation: 'add' },
-};
-
-// Once per draw, never per field (that would fade the fields drawn before it). Single site too.
-const DECAY_COMPONENT: GPUBlendComponent = {
-  srcFactor: 'zero',
-  dstFactor: 'one-minus-constant',
-  operation: 'add',
-};
 
 const CUBE_CORNERS = new Float32Array([
   0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1,
@@ -81,11 +69,11 @@ const CUBE_INDICES = new Uint16Array([
   1, 3, 5, 3, 7, 5,
 ]);
 
-export function createVolumeFieldRenderer<Id extends string>({
+export async function createVolumeFieldRenderer<Id extends string>({
   device,
   targetFormat,
   jitterMask,
-}: VolumeFieldRendererDeps): VolumeFieldRenderer<Id> {
+}: VolumeFieldRendererDeps): Promise<VolumeFieldRenderer<Id>> {
   const jitterMaskView = jitterMask.createView();
   const cornerBuffer = device.createBuffer({
     size: CUBE_CORNERS.byteLength,
@@ -117,114 +105,20 @@ export function createVolumeFieldRenderer<Id extends string>({
     addressModeW: 'repeat',
   });
 
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'scalarVolume.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'scalarVolume.fragment');
+  const group0Layout = bindGroupLayout(device, VOLUME_FIELD_LAYOUT);
+  const regionLayout = bindGroupLayout(device, VOLUME_REGION_LAYOUT);
 
-  // Explicit layouts, not 'auto': every march variant shares one pipeline layout (field group 0,
-  // the shared fade layout at 1, region at 2), so any field's bind groups fit any variant. Group 0 holds the
-  // uniforms, the volume and its sampler, the palette LUT (2D, see createPaletteTexture) and its
-  // sampler, and the jitter mask.
-  const group0Bgl = device.createBindGroupLayout({
-    label: 'scalarVolume-bgl-group0',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-      {
-        binding: 1,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'float', viewDimension: '3d' },
-      },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-      {
-        binding: 3,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'float', viewDimension: '2d' },
-      },
-      { binding: 4, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-      {
-        binding: 5,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'float', viewDimension: '2d' },
-      },
-    ],
-  });
-
-  const group2Bgl = device.createBindGroupLayout({
-    label: 'scalarVolume-bgl-region',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-      {
-        binding: 1,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'float', viewDimension: '3d' },
-      },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-    ],
-  });
-
-  const pipelineLayout = device.createPipelineLayout({
-    label: 'scalarVolume-pipeline-layout',
-    bindGroupLayouts: [group0Bgl, bindGroupLayout(device, FADE_UNIFORMS_LAYOUT), group2Bgl],
-  });
-
-  // Indexed by REGION: 0 compiles the region code out (the spike measured an empty region branch
-  // at +0.1 ms), 1 the steady march, 2 the fading one. All three are built here, so a WGSL error in
-  // any of them shows at creation, region or not. The LEVELS (debug view) variants are built on
-  // first use: nobody else pays for them.
-  function createMarchPipeline(variant: number, levels: boolean): GPURenderPipeline {
-    return device.createRenderPipeline({
-      label: `scalarVolume-pipeline-region${variant}${levels ? '-levels' : ''}`,
-      layout: pipelineLayout,
-      vertex: {
-        module: vsModule,
-        entryPoint: 'vs_main',
-        buffers: [
-          {
-            arrayStride: 12,
-            attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }],
-          },
-        ],
-      },
-      fragment: {
-        module: fsModule,
-        entryPoint: 'fs_main',
-        constants: { REGION: variant, LEVELS: Number(levels) },
-        targets: [
-          {
-            format: targetFormat,
-            blend: WEIGHTED_ADDITIVE_BLEND,
-          },
-        ],
-      },
-      primitive: {
-        topology: 'triangle-list',
-        cullMode: 'front', // ← back faces only; see fragment.wesl module header
-      },
-    });
-  }
-  const marchPipelines = [0, 1, 2].map((variant) => createMarchPipeline(variant, false));
-  const levelPipelines: GPURenderPipeline[] = [];
-  const decayPipeline = device.createRenderPipeline({
-    label: 'scalarVolume-decay-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'scalarVolume-decay-pipeline-layout',
-      bindGroupLayouts: [],
-    }),
-    vertex: {
-      module: createShaderModuleWithDevLog(device, decayVsCode, 'scalarVolume.vertexDecay'),
-      entryPoint: 'vs',
-    },
-    fragment: {
-      module: createShaderModuleWithDevLog(device, decayFsCode, 'scalarVolume.decayFragment'),
-      entryPoint: 'fs',
-      targets: [
-        { format: targetFormat, blend: { color: DECAY_COMPONENT, alpha: DECAY_COMPONENT } },
-      ],
-    },
-  });
+  // All six march variants compile here, so a WGSL error in any of them shows at creation, region
+  // or not. Indexed by REGION variant.
+  const [marchPipelines, levelPipelines, decayPipeline] = await Promise.all([
+    Promise.all(
+      [0, 1, 2].map((v) => renderPipeline(device, volumeMarchPipeline(targetFormat, v, false))),
+    ),
+    Promise.all(
+      [0, 1, 2].map((v) => renderPipeline(device, volumeMarchPipeline(targetFormat, v, true))),
+    ),
+    renderPipeline(device, volumeDecayPipeline(targetFormat)),
+  ]);
 
   // Shared by every field: `writeBuffer` copies it at call time.
   const fadeScratchBuffer = new ArrayBuffer(16);
@@ -243,7 +137,7 @@ export function createVolumeFieldRenderer<Id extends string>({
   ): GPUBindGroup {
     return device.createBindGroup({
       label,
-      layout: group2Bgl,
+      layout: regionLayout,
       entries: [
         { binding: 0, resource: { buffer } },
         { binding: 1, resource: texture.createView() },
@@ -313,7 +207,7 @@ export function createVolumeFieldRenderer<Id extends string>({
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
     const bindGroup = device.createBindGroup({
-      layout: group0Bgl,
+      layout: group0Layout,
       entries: [
         { binding: 0, resource: { buffer: uniformBuffer } },
         { binding: 1, resource: volume.texture.createView() },
@@ -493,11 +387,7 @@ export function createVolumeFieldRenderer<Id extends string>({
         device.queue.writeBuffer(bound.uniformBuffer, 0, regionScratch);
       }
       const variant = !bound ? 0 : region?.fade ? 2 : 1;
-      pass.setPipeline(
-        s.showLevels
-          ? (levelPipelines[variant] ??= createMarchPipeline(variant, true))
-          : marchPipelines[variant]!,
-      );
+      pass.setPipeline(s.showLevels ? levelPipelines[variant]! : marchPipelines[variant]!);
       pass.setBindGroup(0, e.bindGroup);
       pass.setBindGroup(1, e.fadeBindGroup);
       pass.setBindGroup(2, bound ? bound.bindGroup : placeholderBindGroup);

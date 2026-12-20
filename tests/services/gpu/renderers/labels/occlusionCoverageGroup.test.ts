@@ -1,6 +1,6 @@
 /**
  * The overlay occlusion joint's two halves, pinned against each other. A
- * mismatch between `OCCLUSION_COVERAGE_LAYOUT_DESC` and the `@group(1)`
+ * mismatch between `OCCLUSION_COVERAGE_LAYOUT` and the `@group(1)`
  * declarations in `lib/sceneDepth.wesl` is a DEVICE-only pipeline-validation
  * error — headless tests build no pipelines — and `?static` WESL linking
  * injects no values, so nothing else catches it before hardware.
@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
-  OCCLUSION_COVERAGE_LAYOUT_DESC,
+  OCCLUSION_COVERAGE_LAYOUT,
   OCCLUSION_DEPTH_CAM_POS_OFFSET,
   OCCLUSION_DEPTH_INV_MVP_OFFSET,
   OCCLUSION_DEPTH_UNIFORM_BYTES,
@@ -37,7 +37,7 @@ function group1Declarations(): Map<number, string> {
 describe('occlusionCoverageGroup', () => {
   it('declares one layout entry per group(1) binding the shader reads, of the matching kind', () => {
     const declarations = group1Declarations();
-    const entries = [...OCCLUSION_COVERAGE_LAYOUT_DESC.entries];
+    const entries = [...OCCLUSION_COVERAGE_LAYOUT.entries];
     expect(entries.map((e) => e.binding).sort()).toEqual([...declarations.keys()].sort());
 
     // A `texture_depth_2d` bound as 'unfilterable-float' (or the reverse) is
@@ -55,7 +55,7 @@ describe('occlusionCoverageGroup', () => {
     // fragment-only per-pixel read, never called from a vertex stage. A
     // pipeline whose layout omits VERTEX here rejects vsOcclude at device
     // creation — the exact class of error this file exists to pin on the CPU.
-    const entries = [...OCCLUSION_COVERAGE_LAYOUT_DESC.entries];
+    const entries = [...OCCLUSION_COVERAGE_LAYOUT.entries];
     const byBinding = new Map(entries.map((e) => [e.binding, e]));
     expect(byBinding.get(0)!.visibility).toBe(GPUShaderStage.FRAGMENT);
     expect(byBinding.get(1)!.visibility).toBe(GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX);

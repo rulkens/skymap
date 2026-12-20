@@ -25,7 +25,7 @@ import {
   INSTANCE_ATTRIBUTES,
   INSTANCE_FLOATS,
   INSTANCE_STRIDE,
-} from '../../../../src/services/gpu/renderers/bodies/orbitTrailRenderer';
+} from '../../../../src/services/gpu/renderers/bodies/orbitTrailRendererPipelines';
 import {
   OCCLUDER_CAM_POS_OFFSET,
   OCCLUDER_COUNT_OFFSET,
