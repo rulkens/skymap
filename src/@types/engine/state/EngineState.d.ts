@@ -64,6 +64,9 @@ export type EngineState = {
   picking: EnginePickingState;
   gpu: EngineGpuHandles;
   subsystems: EngineSubsystemHandles;
+  /** The format an in-flight `applySwapFormat` build targets; null when none is pending. Its
+   *  only writer is `applySwapFormat`, which drops a finished build whose format no longer matches. */
+  pendingSwapFormat: GPUTextureFormat | null;
   /** True once `wireInput` seeded the first real camera pose. The gate every
    * pre-bootstrap bail reads; there is no boot camera object to read from. */
   booted: boolean;

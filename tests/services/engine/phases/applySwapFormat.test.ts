@@ -1,14 +1,15 @@
 /**
- * applySwapFormat tests — the pre-bootstrap guard, the half-initialised-engine
- * guard, the repeated-dispatch no-op, the reconfigure→repoint→rebuild call
- * order (a pipeline baked against the wrong colour-target format fails
- * WebGPU validation, per the plan's live-browser probe — see
- * task-7-brief.md), and the render-request that wakes the passive scheduler.
+ * applySwapFormat tests — the pre-bootstrap guard, the repeated-dispatch no-op,
+ * build-before-swap (the old set must keep drawing until the new one exists),
+ * the stale-build drop, the render-request that wakes the passive scheduler,
+ * and the toneMapping argument shape. `buildSwapRenderers` is mocked so each
+ * test controls when the build resolves.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { RenderTargetSpec } from '../../../../src/@types/engine/frame/RenderTargetSpec';
+import type { SwapRendererSet } from '../../../../src/@types/engine/handles/SwapRendererSet';
 
 vi.mock('../../../../src/services/engine/phases/buildSwapRenderers', () => ({
   buildSwapRenderers: vi.fn(),
@@ -18,116 +19,129 @@ vi.mock('../../../../src/services/engine/phases/buildSwapRenderers', () => ({
 import { applySwapFormat } from '../../../../src/services/engine/phases/applySwapFormat';
 import { buildSwapRenderers } from '../../../../src/services/engine/phases/buildSwapRenderers';
 
-function makeSwapSpec(format: GPUTextureFormat): RenderTargetSpec {
-  return { id: 'swap', format, depth: null, scale: 1, clearValue: { r: 0, g: 0, b: 0, a: 1 } };
+// Lets the build promise's `.then` and `.catch` run.
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+function deferredBuild() {
+  let resolve!: (set: SwapRendererSet) => void;
+  vi.mocked(buildSwapRenderers).mockReturnValueOnce(new Promise((r) => (resolve = r)));
+  return (set: SwapRendererSet) => resolve(set);
 }
 
-// `applySwapFormat` reads the live format via `renderTargets.specOf('swap')`,
-// so every fixture's single-row table needs this to resolve 'swap'.
-function specOfStub(specs: readonly RenderTargetSpec[]) {
-  return (id: string): RenderTargetSpec => {
-    const spec = specs.find((s) => s.id === id);
-    if (!spec) throw new Error(`fixture renderTargets: no spec row for '${id}'`);
-    return spec;
-  };
-}
+const makeRenderer = () => ({ destroy: vi.fn() });
 
-function makeState(liveFormat: GPUTextureFormat, requestRender: () => void) {
-  const specs = [makeSwapSpec(liveFormat)];
-  return {
+function makeState(liveFormat: GPUTextureFormat) {
+  const specs: RenderTargetSpec[] = [
+    {
+      id: 'swap',
+      format: liveFormat,
+      depth: null,
+      scale: 1,
+      clearValue: { r: 0, g: 0, b: 0, a: 1 },
+    },
+  ];
+  const device = {};
+  const configure = vi.fn();
+  const setSwapFormat = vi.fn();
+  const requestRender = vi.fn();
+  const oldRenderer = makeRenderer();
+  const state = {
+    pendingSwapFormat: null,
     gpu: {
-      renderTargets: { specs, specOf: specOfStub(specs), setSwapFormat: vi.fn() },
-      uiCtx: { device: {}, context: { configure: vi.fn() }, canvas: {} },
+      renderTargets: { specs, specOf: () => specs[0]!, setSwapFormat },
+      uiCtx: { device, context: { configure }, canvas: {} },
+      fontAtlases: {},
+      labelRendererCosmo: oldRenderer,
     },
     subsystems: { scheduler: { requestRender } },
   } as unknown as EngineState;
+  return { state, device, configure, setSwapFormat, requestRender, oldRenderer };
 }
 
 describe('applySwapFormat', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(buildSwapRenderers).mockResolvedValue(new Map());
   });
 
   it('does not throw when dispatched before renderTargets/uiCtx exist (boot ordering)', () => {
-    // Mirrors the real boot sequence: initGpu dispatches
-    // engineHdrCapabilityChanged (device.ts's watchHdrCapability snapshot)
-    // before it constructs either handle — both are still null.
+    // initGpu dispatches engineHdrCapabilityChanged before it constructs either handle.
     const state = { gpu: { renderTargets: null, uiCtx: null } } as unknown as EngineState;
 
     expect(() => applySwapFormat(state, 'bgra8unorm')).not.toThrow();
   });
 
-  it('is a no-op when the desired format already matches the live format', () => {
-    const configure = vi.fn();
-    const setSwapFormat = vi.fn();
-    const specs = [makeSwapSpec('bgra8unorm')];
-    const state = {
-      gpu: {
-        renderTargets: { specs, specOf: specOfStub(specs), setSwapFormat },
-        uiCtx: { device: {}, context: { configure }, canvas: {} },
-      },
-    } as unknown as EngineState;
+  it('is a no-op when the desired format already matches the live format', async () => {
+    const { state, configure } = makeState('bgra8unorm');
 
     applySwapFormat(state, 'bgra8unorm');
+    await flush();
 
+    expect(buildSwapRenderers).not.toHaveBeenCalled();
+    expect(configure).not.toHaveBeenCalled();
+  });
+
+  it('applySwapFormat keeps the old renderers until the new set is built', async () => {
+    const { state, configure, setSwapFormat, oldRenderer } = makeState('bgra8unorm');
+    const resolveBuild = deferredBuild();
+
+    applySwapFormat(state, 'rgba16float');
+    await flush();
+
+    expect(oldRenderer.destroy).not.toHaveBeenCalled();
     expect(configure).not.toHaveBeenCalled();
     expect(setSwapFormat).not.toHaveBeenCalled();
+
+    const fresh = makeRenderer();
+    resolveBuild(new Map([['labelRendererCosmo', fresh]]));
+    await flush();
+
+    expect(oldRenderer.destroy).toHaveBeenCalledTimes(1);
+    expect(state.gpu.labelRendererCosmo).toBe(fresh);
+    expect(setSwapFormat).toHaveBeenCalledWith('rgba16float');
   });
 
-  it('reconfigures the context, then repoints the swap spec, then rebuilds — in that order', () => {
-    const calls: string[] = [];
-    const configure = vi.fn(() => calls.push('configure'));
-    const setSwapFormat = vi.fn(() => calls.push('setSwapFormat'));
-    vi.mocked(buildSwapRenderers).mockImplementation(
-      async () => void calls.push('buildSwapRenderers'),
-    );
-    const specs = [makeSwapSpec('bgra8unorm')];
-    const state = {
-      gpu: {
-        renderTargets: { specs, specOf: specOfStub(specs), setSwapFormat },
-        uiCtx: { device: {}, context: { configure }, canvas: {} },
-      },
-      subsystems: { scheduler: { requestRender: vi.fn() } },
-    } as unknown as EngineState;
+  it('applySwapFormat drops a build overtaken by a newer format', async () => {
+    const { state, configure, setSwapFormat } = makeState('bgra8unorm');
+    const resolveFirst = deferredBuild();
+    const resolveSecond = deferredBuild();
 
     applySwapFormat(state, 'rgba16float');
+    applySwapFormat(state, 'rgba8unorm');
+    const second = makeRenderer();
+    resolveSecond(new Map([['labelRendererCosmo', second]]));
+    await flush();
+    const first = makeRenderer();
+    resolveFirst(new Map([['labelRendererCosmo', first]]));
+    await flush();
 
-    expect(calls).toEqual(['configure', 'setSwapFormat', 'buildSwapRenderers']);
+    expect(state.gpu.labelRendererCosmo).toBe(second);
+    expect(first.destroy).toHaveBeenCalledTimes(1);
+    expect(second.destroy).not.toHaveBeenCalled();
+    expect(configure).toHaveBeenCalledTimes(1);
+    expect(setSwapFormat).toHaveBeenCalledTimes(1);
+    expect(setSwapFormat).toHaveBeenCalledWith('rgba8unorm');
   });
 
-  // The reconfigure schedules no frame on its own: context.configure() swaps
-  // the drawing buffer, and neither trigger (setHdrEnabled,
-  // engineHdrCapabilityChanged) is a WAKE_ROUTE (see watchWakeSaga). With the
-  // clock paused, missing this leaves the canvas blank until the next
-  // interaction rather than merely flashing.
-
-  it('requests a render when the format actually changes', () => {
-    const requestRender = vi.fn();
-    const state = makeState('bgra8unorm', requestRender);
+  // context.configure() swaps the drawing buffer, and neither trigger
+  // (setHdrEnabled, engineHdrCapabilityChanged) is a WAKE_ROUTE (see
+  // watchWakeSaga): missing this leaves a paused canvas blank.
+  it('requests a render when the format actually changes', async () => {
+    const { state, requestRender } = makeState('bgra8unorm');
 
     applySwapFormat(state, 'rgba16float');
+    await flush();
 
     expect(requestRender).toHaveBeenCalledTimes(1);
   });
 
-  // The toneMapping spread IS the feature: it's what makes the swap chain
-  // display extended range instead of clamping at paper white. Call-order and
-  // call-count assertions above don't touch the argument shape, so a mutated
-  // or inverted conditional would pass every test above this one.
-
-  it('going to rgba16float requests extended tone mapping alongside the right device/format/alphaMode', () => {
-    const device = {};
-    const configure = vi.fn();
-    const specs = [makeSwapSpec('bgra8unorm')];
-    const state = {
-      gpu: {
-        renderTargets: { specs, specOf: specOfStub(specs), setSwapFormat: vi.fn() },
-        uiCtx: { device, context: { configure }, canvas: {} },
-      },
-      subsystems: { scheduler: { requestRender: vi.fn() } },
-    } as unknown as EngineState;
+  // The toneMapping spread IS the feature: it makes the swap chain display
+  // extended range instead of clamping at paper white.
+  it('going to rgba16float requests extended tone mapping alongside the right device/format/alphaMode', async () => {
+    const { state, device, configure } = makeState('bgra8unorm');
 
     applySwapFormat(state, 'rgba16float');
+    await flush();
 
     expect(configure).toHaveBeenCalledWith({
       device,
@@ -137,24 +151,14 @@ describe('applySwapFormat', () => {
     });
   });
 
-  it('going to the preferred SDR format requests no toneMapping key at all', () => {
-    const device = {};
-    const configure = vi.fn();
-    const specs = [makeSwapSpec('rgba16float')];
-    const state = {
-      gpu: {
-        renderTargets: { specs, specOf: specOfStub(specs), setSwapFormat: vi.fn() },
-        uiCtx: { device, context: { configure }, canvas: {} },
-      },
-      subsystems: { scheduler: { requestRender: vi.fn() } },
-    } as unknown as EngineState;
+  it('going to the preferred SDR format requests no toneMapping key at all', async () => {
+    const { state, device, configure } = makeState('rgba16float');
 
     applySwapFormat(state, 'bgra8unorm');
+    await flush();
 
-    // Object.keys, not toHaveProperty/toEqual: those treat an explicit
-    // `toneMapping: undefined` as equivalent to the key being absent, and an
-    // explicit undefined is a materially different request to the browser
-    // than omitting the key.
+    // Object.keys, not toEqual alone: toEqual treats an explicit
+    // `toneMapping: undefined` as an absent key, which the browser does not.
     const call = configure.mock.calls[0]![0] as Record<string, unknown>;
     expect(call).toEqual({ device, format: 'bgra8unorm', alphaMode: 'premultiplied' });
     expect(Object.keys(call)).not.toContain('toneMapping');

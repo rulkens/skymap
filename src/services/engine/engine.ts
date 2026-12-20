@@ -240,6 +240,7 @@ export function createEngine(
       resizeWake: null,
       loadProgress: null,
     },
+    pendingSwapFormat: null,
     booted: false,
     fadesAnimating: false,
     layersLoading: false,

@@ -1,38 +1,56 @@
 /**
- * applySwapFormat — reconfigure the canvas context, repoint the `swap` row,
- * then rebuild the renderers baking that format, in that order. No-ops when
- * `desired` already matches live (repeated dispatch must not rebuild eight
- * pipelines) — and also before `renderTargets`/`uiCtx`/`fontAtlases` exist:
- * initGpu builds `uiCtx`/`fontAtlases` before `renderTargets` (a
- * `GPU_HANDLE_ROWS` row), so a boot-time or leaked-listener call can land
- * between them regardless of which order they're built in — the guard is a
- * conjunction of all three, and `buildSwapRenderers` dereferences
- * `fontAtlases` non-null.
+ * applySwapFormat — builds the swap-format renderer set for `desired` while the
+ * old set keeps drawing, then in one synchronous step reconfigures the context,
+ * repoints the `swap` row and swaps the rows. A build that a newer request (or
+ * `destroy()`) overtook is dropped. No-ops when `desired` is already the newest
+ * requested format, and before `renderTargets`/`uiCtx`/`fontAtlases` all exist:
+ * initGpu builds them at different points, so a boot-time or leaked-listener
+ * call can land in between, and `buildSwapRenderers` dereferences `fontAtlases`.
  */
 
 import { buildSwapRenderers } from './buildSwapRenderers';
 
 import type { EngineState } from '../../../@types/engine/state/EngineState';
+import type { GpuHandleKey } from '../../../@types/engine/handles/GpuHandleKey';
+import type { Disposable } from '../../../@types/engine/handles/Disposable';
 
 export function applySwapFormat(state: EngineState, desired: GPUTextureFormat): void {
   if (state.gpu.renderTargets === null || state.gpu.uiCtx === null) return;
   if (state.gpu.fontAtlases === null) return;
 
   const renderTargets = state.gpu.renderTargets;
-  const live = renderTargets.specOf('swap').format;
-  if (live === desired) return;
+  if ((state.pendingSwapFormat ?? renderTargets.specOf('swap').format) === desired) return;
+  state.pendingSwapFormat = desired;
 
-  const { device, context } = state.gpu.uiCtx;
-  context.configure({
-    device,
-    format: desired,
-    alphaMode: 'premultiplied',
-    ...(desired === 'rgba16float' ? { toneMapping: { mode: 'extended' } } : {}),
-  });
-  renderTargets.setSwapFormat(desired);
-  void buildSwapRenderers(state, desired);
-  // context.configure() replaces the drawing buffer; neither trigger
-  // (setHdrEnabled, engineHdrCapabilityChanged) is a wake route, so without
-  // this the canvas stays blank until the next interaction wakes the loop.
-  state.subsystems.scheduler.requestRender();
+  buildSwapRenderers(state, desired)
+    .then((built) => {
+      // destroy() nulls uiCtx: the context and rows this build would replace are gone.
+      if (state.pendingSwapFormat !== desired || state.gpu.uiCtx === null) {
+        for (const handle of built.values()) handle.destroy();
+        return;
+      }
+      state.pendingSwapFormat = null;
+      const { device, context } = state.gpu.uiCtx;
+      context.configure({
+        device,
+        format: desired,
+        alphaMode: 'premultiplied',
+        ...(desired === 'rgba16float' ? { toneMapping: { mode: 'extended' } } : {}),
+      });
+      renderTargets.setSwapFormat(desired);
+      const gpu = state.gpu as Record<GpuHandleKey, Disposable | null>;
+      for (const [key, handle] of built) {
+        gpu[key]?.destroy();
+        gpu[key] = handle;
+      }
+      // context.configure() replaces the drawing buffer; neither trigger
+      // (setHdrEnabled, engineHdrCapabilityChanged) is a wake route, so without
+      // this the canvas stays blank until the next interaction wakes the loop.
+      state.subsystems.scheduler.requestRender();
+    })
+    .catch((err: unknown) => {
+      // Clear the claim, or a retry for the same format would no-op forever.
+      if (state.pendingSwapFormat === desired) state.pendingSwapFormat = null;
+      console.error(`applySwapFormat: rebuild for ${desired} failed`, err);
+    });
 }

@@ -2,8 +2,8 @@
  * buildSwapRenderers — the re-runnable seam for the eight
  * `rebuildOnSwapFormat` renderers `GPU_HANDLE_ROWS` flags. Each factory
  * builds a real `GPURenderPipeline` against `device`, which JSDOM's stub
- * `GPUDevice` can't service — mocked so the run completes and its
- * `state.gpu.*` writes can be observed directly.
+ * `GPUDevice` can't service — mocked so the run completes and the returned
+ * set can be checked against the untouched `state.gpu.*`.
  * Importing this file also imports the REST of `GPU_HANDLE_ROWS`'s
  * factories transitively; those stay unmocked safely because only the 8
  * flagged rows' `construct` ever runs here.
@@ -63,41 +63,19 @@ function makeState(): EngineState {
 }
 
 describe('buildSwapRenderers', () => {
-  it('destroys the previous renderers before replacing them', async () => {
+  // applySwapFormat's tests mock this module, so only here does a build that
+  // tears down or overwrites the live set (the old frame-loop window) fail.
+  it('builds a fresh set without destroying or replacing the live renderers', async () => {
     const state = makeState();
-    await buildSwapRenderers(state, 'bgra8unorm');
+    const live = makeStub();
+    state.gpu.labelRendererCosmo = live as unknown as typeof state.gpu.labelRendererCosmo;
 
-    const firstRound = {
-      labelRendererCosmo: state.gpu.labelRendererCosmo,
-      debugLineRenderer: state.gpu.debugLineRenderer,
-      letterboxRenderer: state.gpu.letterboxRenderer,
-      selectionRingRenderer: state.gpu.selectionRingRenderer,
-      pickDebugOverlay: state.gpu.pickDebugOverlay,
-      labelRendererNear: state.gpu.labelRendererNear,
-    } as const;
+    const built = await buildSwapRenderers(state, 'rgba16float');
 
-    await buildSwapRenderers(state, 'rgba16float');
-
-    for (const [key, prevHandle] of Object.entries(firstRound)) {
-      const stub = prevHandle as unknown as { destroy: ReturnType<typeof vi.fn> };
-      expect(stub.destroy).toHaveBeenCalledTimes(1);
-      const current = state.gpu[key as keyof typeof firstRound];
-      expect(current).not.toBe(prevHandle);
-    }
-  });
-
-  it("a non-swap-format row's handle identity is unchanged across a rebuild", async () => {
-    const state = makeState();
-    const label3DRenderer = state.gpu.label3DRenderer;
-
-    await buildSwapRenderers(state, 'bgra8unorm');
-    await buildSwapRenderers(state, 'rgba16float');
-
-    // Proves the rebuildOnSwapFormat filter is exact, not a superset: a row
-    // absent from GPU_HANDLE_ROWS's flagged 8 must survive two rebuilds
-    // untouched — same reference, destroy() never called.
-    const stub = label3DRenderer as unknown as { destroy: ReturnType<typeof vi.fn> };
-    expect(state.gpu.label3DRenderer).toBe(label3DRenderer);
-    expect(stub.destroy).not.toHaveBeenCalled();
+    expect(live.destroy).not.toHaveBeenCalled();
+    expect(state.gpu.labelRendererCosmo).toBe(live);
+    expect(built.get('labelRendererCosmo')).toBeDefined();
+    expect(built.get('labelRendererCosmo')).not.toBe(live);
+    expect(built.has('label3DRenderer')).toBe(false);
   });
 });
