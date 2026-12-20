@@ -1,16 +1,25 @@
 /**
  * The Skymap Worker: every request goes to the static assets in `dist/`
- * unchanged, except `POST /api/contact`, which `wrangler.toml` names in
- * `run_worker_first` so the SPA fallback does not answer it. Why the project
- * has a Worker script at all is in docs/DEPLOY.md, "Why there is a Worker".
+ * unchanged, except the paths `wrangler.toml` names in `run_worker_first`:
+ * `POST /api/contact`, and `/app`, which answers a permanent redirect to the
+ * app's folder. Why the project has a Worker script at all is in
+ * docs/DEPLOY.md, "Why there is a Worker".
  */
 import type { WorkerEnv } from './@types/worker/WorkerEnv';
 import { CONTACT_PATH } from './data/worker/contactConfig';
 import { handleContact } from './services/worker/handleContact';
 
+// tools/utils/io/toolPages.ts `app`. Answered here, not by the assets' own trailing-slash redirect, so it is a permanent 301.
+const APP_PATH = '/app';
+
 export default {
   fetch(request: Request, env: WorkerEnv): Promise<Response> {
-    if (request.method === 'POST' && new URL(request.url).pathname === CONTACT_PATH) {
+    const url = new URL(request.url);
+    if (url.pathname === APP_PATH) {
+      url.pathname = `${APP_PATH}/`;
+      return Promise.resolve(Response.redirect(url.href, 301));
+    }
+    if (request.method === 'POST' && url.pathname === CONTACT_PATH) {
       return handleContact(request, env);
     }
     return env.ASSETS.fetch(request);

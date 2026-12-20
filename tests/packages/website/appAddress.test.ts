@@ -19,8 +19,8 @@ describe('appAddress', () => {
   it.each(['development', 'production'])('is absolute on the site host in %s', async (mode) => {
     const appAddress = await appAddressIn(mode);
     expect(appAddress('focus=body-earth&t=2033-03-14', 'dome')).toBe(
-      `${SITE}/?dome#focus=body-earth&t=2033-03-14`,
+      `${SITE}/app/?dome#focus=body-earth&t=2033-03-14`,
     );
-    expect(appAddress()).toBe(`${SITE}/`);
+    expect(appAddress()).toBe(`${SITE}/app/`);
   });
 });

@@ -10,7 +10,7 @@ const PAGES = FOOTER_GROUPS.flatMap((group) => group.items).sort(
  * The drawing a ring link carries, from where it goes: a page of the site has
  * that page's icon, the repository's host has the code icon, any other site has
  * the mark of a link that leaves. A jump within the page and a file have none,
- * and keep the plain marker. `base` is the site's base path (`/home/` in preview).
+ * and keep the plain marker. `base` is the site's base path (`/`).
  */
 export function linkIcon(href: string, base: string): IconName | undefined {
   if (href.startsWith('#')) return undefined;

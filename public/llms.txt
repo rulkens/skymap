@@ -9,7 +9,7 @@ The data comes from published catalogues, parsed at build time into a custom bin
 A guided tour, "The Long Way Out", plays the whole journey with captions. Links can open a place (`#focus=`), a moment (`#t=`), an exact camera (`#pose=`), an exhibit (`#exhibit=`) or the tour (`#tour=`).
 
 ## Live app
-- [skymap.rulkens.com](https://skymap.rulkens.com/): the running app; needs a browser with WebGPU (Chrome or Edge 113+, Firefox 141+, Safari 26+)
+- [skymap.rulkens.com/app/](https://skymap.rulkens.com/app/): the running app; needs a browser with WebGPU (Chrome or Edge 113+, Firefox 141+, Safari 26+)
 
 ## Source code & citation
 - [GitHub repository](https://github.com/rulkens/skymap): full source, MIT-licensed

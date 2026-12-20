@@ -1,6 +1,6 @@
 # Skymap website
 
-The companion site in Astro, React and MDX. `npm run site` serves it on port 5800 under `/home/` (see `src/data/site.ts`).
+The companion site in Astro, React and MDX. `npm run site` serves it on port 5800 at the root (see `src/data/site.ts`).
 
 ## Where things live
 

@@ -1,11 +1,12 @@
 import { join } from 'node:path';
 
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { weslStaticPlugin } from './tools/utils/vite/weslStaticPlugin.ts';
 
 import { DEV_PORTS } from './tools/utils/io/devPorts.ts';
 import { distDir } from './tools/utils/io/distDir.ts';
+import { toolPages } from './tools/utils/io/toolPages.ts';
 import { readCertPair } from './tools/utils/serve/readCertPair.ts';
 import { inlineEntryCssPlugin } from './tools/utils/vite/inlineEntryCssPlugin.ts';
 import { remoteRelayPlugin } from './tools/utils/vite/remoteRelayPlugin.ts';
@@ -50,6 +51,23 @@ function lanHttpsServer(): { host: boolean; https: { cert: Buffer; key: Buffer }
   };
 }
 
+// The website owns `/` in a build; this dev server has no website, so `/` opens the app, as
+// does `/app`, which the Worker redirects in production. The browser keeps the hash across it.
+function devRootToAppPlugin(): Plugin {
+  return {
+    name: 'skymap:dev-root-to-app',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const { pathname, search } = new URL(req.url ?? '/', 'http://dev');
+        if (pathname !== '/' && pathname !== `/${toolPages.app}`) return next();
+        res.writeHead(302, { Location: `/${toolPages.app}/${search}` });
+        res.end();
+      });
+    },
+  };
+}
+
 // `weslStaticPlugin` resolves `import x from './foo.wesl?static'`: it runs
 // the WESL linker at build time and returns a flat WGSL string, so there
 // is no runtime linker dependency. Linking at runtime would buy
@@ -66,6 +84,7 @@ export default defineConfig(({ command }) => ({
     react(),
     inlineEntryCssPlugin(),
     remoteRelayPlugin(),
+    devRootToAppPlugin(),
   ],
   resolve: { alias: satelliteJsDistAlias },
   server: { port: DEV_PORTS.main, ...lanHttpsServer() },
@@ -79,7 +98,7 @@ export default defineConfig(({ command }) => ({
     license: { fileName: 'third-party-licenses.md' },
     rollupOptions: {
       input: {
-        main: join(import.meta.dirname, 'index.html'),
+        main: join(import.meta.dirname, toolPages.app, 'index.html'),
         remote: join(import.meta.dirname, 'remote.html'),
       },
     },

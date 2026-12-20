@@ -20,12 +20,23 @@ describe('worker routing', () => {
       'POST elsewhere',
       new Request('https://skymap.example/info/1', { method: 'POST', body: '{}' }),
     ],
-    ['the app', new Request('https://skymap.example/')],
-    ['the site', new Request('https://skymap.example/home/domes/')],
+    ['the app', new Request('https://skymap.example/app/?dome')],
+    ['the site', new Request('https://skymap.example/domes/')],
+    [
+      'a path that only starts like the app',
+      new Request('https://skymap.example/apple-touch-icon.png'),
+    ],
   ])('hands %s to the static assets unchanged', async (_label, request) => {
     assets.mockClear();
     const response = await worker.fetch(request, env);
     expect(await response.text()).toBe('asset');
     expect(assets).toHaveBeenCalledWith(request);
+  });
+
+  // The hash never reaches a server: the browser carries it across the redirect.
+  it('redirects /app to /app/ for good and keeps the query', async () => {
+    const response = await worker.fetch(new Request('https://skymap.example/app?dome&t=1'), env);
+    expect(response.status).toBe(301);
+    expect(response.headers.get('Location')).toBe('https://skymap.example/app/?dome&t=1');
   });
 });

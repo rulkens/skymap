@@ -20,19 +20,17 @@ compatibility_date = "2026-05-05"
 # `npm run build` (which writes `dist/`), then `wrangler deploy` reads
 # this block to bundle those assets alongside the Worker.  Requests that
 # match a file in `dist/` get served directly from Cloudflare's edge
-# without invoking the Worker; only unmatched paths reach the Worker's
-# fetch handler — which itself falls back to ASSETS via the SPA rule
-# below.  In practice this means single-page-app routes (e.g. /info/12345)
-# get index.html, and a real 404 only happens if the SPA fallback can't
-# resolve either.
+# without invoking the Worker.  The website owns the root, so a path that
+# matches nothing gets its 404 page; the app keeps its state in the query
+# and hash, so it has no paths of its own to fall back for.
 [assets]
 directory = "./dist"
 binding = "ASSETS"
-not_found_handling = "single-page-application"
-# The contact form's endpoint (docs/DEPLOY.md, "Opening the contact form").
-# Named here so the Worker sees it before the SPA fallback does; the Worker
-# hands every other method on this path to ASSETS, so nothing else changes.
-run_worker_first = ["/api/contact"]
+not_found_handling = "404-page"
+# Paths the Worker answers before the assets do: the contact form's endpoint
+# (docs/DEPLOY.md, "Opening the contact form"; every other method on it goes
+# on to ASSETS) and `/app`, redirected to `/app/` (src/worker.ts).
+run_worker_first = ["/api/contact", "/app"]
 
 # Worker-runtime + build-time variables.  Cloudflare's deploy pipeline
 # exposes `[vars]` to the build command's environment (so Vite picks

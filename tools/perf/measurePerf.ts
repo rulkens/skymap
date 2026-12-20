@@ -73,6 +73,7 @@ import type { PerfSample } from '../../src/@types/perf/PerfSample';
 import type { MemorySnapshot } from '../../src/@types/perf/MemorySnapshot';
 import type { Tier } from '../../packages/shared/src/@types/data/Tier';
 import { TIER_LADDER } from '../../packages/shared/src/data/tierLadder';
+import { appUrl } from '../utils/browser/appUrl';
 
 // Fixed viewport for every non-sweep run: pixel area is part of what determines
 // pass cost, so it stays constant across scenarios and only --dpr scales the
@@ -201,7 +202,7 @@ async function bootPerfPage(
 ): Promise<{ page: Page; slotGroups: Record<string, string>; pageErrors: string[] }> {
   const page = await context.newPage();
   const pageErrors = collectPageErrors(page);
-  await bootHookedPage(page, `${url}/?perf`);
+  await bootHookedPage(page, appUrl(url, { search: 'perf', hash: '' }));
   await warnIfWrongCheckout(page);
   const slotGroups = (await page.evaluate(
     () =>

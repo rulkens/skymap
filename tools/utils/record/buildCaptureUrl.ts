@@ -1,3 +1,5 @@
+import { appUrl } from '../browser/appUrl';
+
 /**
  * buildCaptureUrl — composes the harness's boot URL: the cinema gate plus the
  * pinned sim instant (`#t=<ISO>`, the exact shape `hashParamSources.ts`'s `t`
@@ -31,5 +33,8 @@ export function buildCaptureUrl(opts: {
       `--url must not carry its own query or hash (got '${rawBase}'); the harness appends '?cinema#t=<ISO>' itself.`,
     );
   }
-  return `${base}/?cinema${dome ? '&dome' : ''}#t=${simTime.toISOString()}${film ? '&film=1' : ''}`;
+  return appUrl(base, {
+    search: `cinema${dome ? '&dome' : ''}`,
+    hash: `t=${simTime.toISOString()}${film ? '&film=1' : ''}`,
+  });
 }

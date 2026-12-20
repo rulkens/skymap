@@ -1,18 +1,10 @@
 /**
- * Website — Astro config. Preview: mounted as a subpath of the main shell like
- * the dev-tool pages (docs/DEPLOY.md), so base and outDir come from the same
- * registries and `dist/home/` and `/home/` cannot drift apart. `SITE_MODE`
- * (src/data/site.ts) moves base and outDir to the root and turns on the
- * sitemap and robots.txt, all from one value.
+ * Website — Astro config. The site owns the root of `dist/`; the app and the dev-tool pages
+ * sit beside it in their own subfolders (tools/utils/io/toolPages.ts, docs/DEPLOY.md).
  *
- * `base` applies to dev too, so a link behaves identically in both. Shared
- * statics (`/fonts`, `/favicon.svg`, `/images/featured`) are root files of
- * the main shell and pages reference them root-absolute; the build ships none
- * of them. In dev Vite serves publicDir under `base` only, so `devRootStatics`
- * mounts the repo's `public/` and rewrites root requests for its files into
- * that mount (Astro 7 still has no supported way to do this, and the
- * middleware depends on Astro's own ordering, so check `npm run site` after
- * an Astro upgrade).
+ * The build ships no publicDir of its own: shared statics (`/fonts`, `/favicon.svg`,
+ * `/images/featured`) are root files of the app build and pages reference them
+ * root-absolute. In dev, `devRootStatics` serves the repo's `public/` in their place.
  *
  * `envDir` is the repo root so `VITE_DATA_BASE_URL` (committed in `.env.production`)
  * reaches the pages the same way it reaches the app.
@@ -21,52 +13,23 @@ import mdx from '@astrojs/mdx';
 import react from '@astrojs/react';
 import { defineConfig } from 'astro/config';
 import { createIndex } from 'pagefind';
-import { readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { DEV_PORTS } from '../../tools/utils/io/devPorts.ts';
 import { distDir } from '../../tools/utils/io/distDir.ts';
-import { toolPages } from '../../tools/utils/io/toolPages.ts';
 import { customMedia } from '../../tools/site/customMedia.ts';
 import { feedbackPlugin } from '../../tools/site/feedbackPlugin.ts';
 import { jsxSourceAttributes } from '../../tools/site/jsxSourceAttributes.ts';
 import { reviewPlugin } from '../../tools/site/reviewPlugin.ts';
 import { SITE_SHOTS_DIR } from '../../tools/site/SITE_SHOTS_DIR.ts';
 import { shotFiles } from '../../tools/site/shotFiles.ts';
-import { BASE, INDEXABLE, SITE_ORIGIN } from './src/data/site.ts';
+import { BASE, SITE_ORIGIN } from './src/data/site.ts';
 import { robotsTxt } from './src/utils/robotsTxt.ts';
 import { sitemapXml } from './src/utils/sitemapXml.ts';
 
 const publicDir = resolve(import.meta.dirname, '../../public');
-
-const isFile = (path) => {
-  try {
-    return statSync(path).isFile();
-  } catch {
-    return false;
-  }
-};
-
-const rootStatics = {
-  name: 'root-statics',
-  configureServer(server) {
-    // Post-hook + unshift: Astro's base guard is itself unshifted to the front
-    // and would 404 a root request before any ordinary middleware saw it.
-    return () => {
-      server.middlewares.stack.unshift({
-        route: '',
-        handle: (req, _res, next) => {
-          const path = (req.url ?? '').split('?')[0];
-          if (!path.startsWith(BASE) && isFile(join(publicDir, path))) {
-            req.url = BASE.slice(0, -1) + req.url;
-          }
-          next();
-        },
-      });
-    };
-  },
-};
 
 const devRootStatics = {
   name: 'dev-root-statics',
@@ -79,7 +42,6 @@ const devRootStatics = {
           // as does the source pointer on React elements that feedback notes read.
           vite: {
             plugins: [
-              rootStatics,
               jsxSourceAttributes(resolve(import.meta.dirname, 'src')),
               feedbackPlugin(`${BASE}__feedback`),
               reviewPlugin(BASE),
@@ -94,7 +56,6 @@ const crawlFiles = {
   name: 'crawl-files',
   hooks: {
     'astro:build:done': ({ dir, pages }) => {
-      if (!INDEXABLE) return;
       const urls = pages
         .map((p) => new URL(p.pathname, SITE_ORIGIN + BASE).href)
         .filter((u) => !u.endsWith('/404/'));
@@ -135,7 +96,7 @@ const generateScopedName = (name, file) => `${basename(dirname(file))}-${name}`;
 export default defineConfig({
   site: SITE_ORIGIN,
   base: BASE,
-  outDir: INDEXABLE ? distDir : resolve(distDir, toolPages.website),
+  outDir: distDir,
   trailingSlash: 'always',
   // The whole stylesheet is under 6 KB compressed: inlined, it saves the one render-blocking round trip.
   build: { format: 'directory', inlineStylesheets: 'always' },
@@ -145,6 +106,8 @@ export default defineConfig({
   integrations: [react(), mdx(), devRootStatics, crawlFiles, searchIndex],
   vite: {
     envDir: resolve(import.meta.dirname, '../..'),
+    // `npm run build` writes the app and the tool pages into dist/ first; the app's build is the one that empties it.
+    build: { emptyOutDir: false },
     // The shots are the site's own public/ files, which the build copies as they are; the pages get their listing.
     plugins: [shotFiles(resolve(import.meta.dirname, '../..', SITE_SHOTS_DIR), BASE)],
     // `@media (--narrow)` and the other names of src/data/media.ts (tools/site/customMedia.ts).

@@ -15,6 +15,7 @@ import type { SkymapWindow } from '../../../src/@types/automation/SkymapWindow';
 import type { ShotLink } from '../../shot/@types/ShotLink';
 import type { ShotOptions } from '../../shot/@types/ShotOptions';
 import type { ShotOutcome } from '../../shot/@types/ShotOutcome';
+import { appUrl } from '../browser/appUrl';
 
 const TIMED_OUT = Symbol('timedOut');
 /** Bounds the browser calls outside the settle race; Playwright never times them out. */
@@ -56,7 +57,7 @@ export async function shootLink(
     const params = new URLSearchParams(link.search);
     if (opts.hideUi && !params.has('cinema')) params.set('cinema', '');
     const search = params.toString().replace(/=(&|$)/g, '$1');
-    const url = `${base}/${search === '' ? '' : `?${search}`}#${link.hash}`;
+    const url = appUrl(base, { search, hash: link.hash });
 
     let booted = false;
     const boot = (async (): Promise<string | null> => {

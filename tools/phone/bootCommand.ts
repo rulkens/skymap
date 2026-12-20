@@ -6,7 +6,7 @@ import type { BootEventParams } from './@types/BootEventParams';
 import type { DataRequest } from './@types/DataRequest';
 import type { PhoneArgs } from './@types/PhoneArgs';
 import { attachPhoneTab } from './attachPhoneTab';
-import { linkUrl } from './linkUrl';
+import { appUrl } from '../utils/browser/appUrl';
 import { loadUrl } from './loadUrl';
 import { longestFrameGap } from './longestFrameGap';
 import { PHONE_PATHS } from './PHONE_PATHS';
@@ -97,7 +97,7 @@ export async function bootCommand(args: PhoneArgs): Promise<void> {
       s,
     );
     const stopTrace = args.trace ? await startTrace(client, s, TRACE_CATEGORIES) : undefined;
-    await loadUrl(client, s, linkUrl(origin, args.link ?? { search: '', hash: '' }));
+    await loadUrl(client, s, appUrl(origin, args.link ?? { search: '', hash: '' }));
     await delay(args.forMs ?? DEFAULT_FOR_MS);
     await client.call('Page.stopScreencast', {}, s).catch(() => {});
     const events = await stopTrace?.();

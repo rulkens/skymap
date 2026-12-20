@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { toolPages } from '../io/toolPages';
 
 const BUILD_LOG_TAIL_LINES = 40;
 
@@ -13,7 +14,7 @@ const BUILD_LOG_TAIL_LINES = 40;
  * a take that only ever plays on this machine.
  */
 export async function ensureServeBuild(dir: string, rebuild: boolean): Promise<void> {
-  if (!rebuild && existsSync(`${dir}/index.html`)) {
+  if (!rebuild && existsSync(`${dir}/${toolPages.app}/index.html`)) {
     console.log(`  reusing existing --serve build at ${dir} (pass --rebuild to force a fresh one)`);
     return;
   }

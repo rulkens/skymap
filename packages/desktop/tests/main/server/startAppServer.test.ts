@@ -16,8 +16,8 @@ let ca: string;
 
 beforeAll(async () => {
   root = mkdtempSync(join(tmpdir(), 'app-server-'));
-  for (const dir of ['dist', 'data', 'certs']) mkdirSync(join(root, dir));
-  writeFileSync(join(root, 'dist/index.html'), '<html>sky</html>');
+  for (const dir of ['dist/app', 'data', 'certs']) mkdirSync(join(root, dir), { recursive: true });
+  writeFileSync(join(root, 'dist/app/index.html'), '<html>sky</html>');
   writeFileSync(join(root, 'data/manifest.json'), '{}');
   writeFileSync(join(root, 'data/z8.p0.pack'), '0123456789');
   writeFileSync(join(root, 'secret.txt'), 'secret');
@@ -63,7 +63,7 @@ function get(
 
 describe('startAppServer', () => {
   it('serves dist, data and the CA to a client that trusts only the CA', async () => {
-    expect(await get('/?dome&remote')).toMatchObject({ status: 200, body: '<html>sky</html>' });
+    expect(await get('/app/?dome&remote')).toMatchObject({ status: 200, body: '<html>sky</html>' });
     expect(await get('/data/manifest.json')).toMatchObject({ status: 200, body: '{}' });
     expect(await get('/ca.crt')).toMatchObject({ type: 'application/x-x509-ca-cert', body: ca });
   });
@@ -107,6 +107,6 @@ describe('startAppServer', () => {
     expect(() => server.emit('error', new Error('EMFILE'))).not.toThrow();
     expect(logged).toHaveBeenCalledOnce();
     logged.mockRestore();
-    expect((await get('/')).status).toBe(200);
+    expect((await get('/app/')).status).toBe(200);
   });
 });

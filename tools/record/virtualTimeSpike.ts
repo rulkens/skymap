@@ -95,6 +95,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { grantAndAwaitExpiry } from './grantAndAwaitExpiry';
+import { appUrl } from '../utils/browser/appUrl';
 
 // 640x360 keeps screenshot latency low; the recorder itself will run larger.
 const VIEWPORT = { width: 640, height: 360 };
@@ -202,8 +203,9 @@ async function captureRun(
   const page = await context.newPage();
   const log = watchConsole(page);
 
-  console.log(`[${runLabel}] loading ${options.url}/?tour=x ...`);
-  await page.goto(`${options.url}/?tour=x`, { waitUntil: 'networkidle' });
+  const url = appUrl(options.url, { search: 'tour=x', hash: '' });
+  console.log(`[${runLabel}] loading ${url} ...`);
+  await page.goto(url, { waitUntil: 'networkidle' });
 
   // Engine-ready signal: the first catalog upload-done log. On timeout we
   // warn and continue — a worktree without linked data boots on the synthetic

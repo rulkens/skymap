@@ -16,6 +16,7 @@ import { launchChromium } from '../utils/browser/launchChromium';
 import { warnIfWrongCheckout } from '../utils/browser/warnIfWrongCheckout';
 import { SHOT_JPEG_QUALITY } from '../utils/shot/SHOT_JPEG_QUALITY';
 import { parseMockArgs } from './parseMockArgs';
+import { appUrl } from '../utils/browser/appUrl';
 
 const MOCKS_DIR = 'src/dev/mocks';
 const HMR_WAIT_MS = 3_000;
@@ -72,7 +73,10 @@ async function main(): Promise<void> {
   };
 
   const started = Date.now();
-  await bootHookedPage(page, `${options.url}/?mock=${options.name}#${options.hash}`);
+  await bootHookedPage(
+    page,
+    appUrl(options.url, { search: `mock=${options.name}`, hash: options.hash }),
+  );
   await warnIfWrongCheckout(page);
   await awaitMounted();
   await shoot(started);

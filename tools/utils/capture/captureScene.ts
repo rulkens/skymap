@@ -18,6 +18,7 @@ import { setAutoRotate } from '../../../src/state/camera/cameraIntentSlice';
 import type { SkymapWindow } from '../../../src/@types/automation/SkymapWindow';
 import type { SceneShot } from '../../@types/capture/SceneShot';
 import type { CaptureOutcome } from '../../@types/capture/CaptureOutcome';
+import { appUrl } from '../browser/appUrl';
 
 export async function captureScene(
   browser: Browser,
@@ -35,7 +36,7 @@ export async function captureScene(
         : shot.focusId !== undefined
           ? `focus=${shot.focusId}&t=${shot.t}`
           : `t=${shot.t}`;
-    await bootHookedPage(page, `${base}/?cinema#${hash}`);
+    await bootHookedPage(page, appUrl(base, { search: 'cinema', hash }));
 
     // Scene first, labels last, and the order is load-bearing: a snapshot is a
     // whole-cluster replacement, so a view's `galaxyCatalogs` carries its
