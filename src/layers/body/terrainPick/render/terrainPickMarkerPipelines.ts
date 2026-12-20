@@ -41,7 +41,7 @@ function markerPipeline(
   };
 }
 
-/** `'always'`: deliberately depth-blind, writes none; lays the whole silhouette down dim. */
+/** `'always'`: deliberately depth-blind, writes none. Lays the WHOLE silhouette down dim; the pass after it covers the visible part, leaving what the terrain buries. */
 export function occludedMarkerPipelineSpec(
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,

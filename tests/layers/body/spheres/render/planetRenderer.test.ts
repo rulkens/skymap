@@ -15,17 +15,8 @@ import {
   INSTANCE_STRIDE,
 } from '../../../../../src/layers/body/spheres/render/planetPipelines';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
-
-function mockPass(): GPURenderPassEncoder {
-  return {
-    setPipeline: vi.fn(),
-    setBindGroup: vi.fn(),
-    setVertexBuffer: vi.fn(),
-    setIndexBuffer: vi.fn(),
-    drawIndexed: vi.fn(),
-  } as unknown as GPURenderPassEncoder;
-}
 
 describe('createPlanetRenderer', () => {
   it('allocates the geometry buffers but no instance buffer at construction', async () => {
@@ -40,24 +31,21 @@ describe('createPlanetRenderer', () => {
   });
 
   it('draw is callable with (pass, bodyId, instance) and records ONE indexed draw', async () => {
-    const renderer = await createPlanetRenderer(
-      fakeGpuDevice(),
-      'rgba16float',
-      'depth32float',
-      false,
-    );
+    const device = fakeGpuDevice();
+    const renderer = await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
 
-    const pass = mockPass();
+    const { pass, commands } = fakeRenderPass(device);
     const instance = new Float32Array(INSTANCE_FLOATS);
     expect(() => renderer.draw(pass, asSceneBodyId('jupiter'), instance)).not.toThrow();
-    expect(pass.drawIndexed).toHaveBeenCalledTimes(1);
-    expect((pass.drawIndexed as ReturnType<typeof vi.fn>).mock.calls[0]![1]).toBe(1);
+    const draws = commandsNamed(commands, 'drawIndexed');
+    expect(draws).toHaveLength(1);
+    expect(draws[0]!.args[1]).toBe(1);
   });
 
   it('draw does exactly one writeBuffer of the caller`s record, all 28 float elements', async () => {
     const device = fakeGpuDevice();
     const renderer = await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
-    const pass = mockPass();
+    const { pass, commands } = fakeRenderPass(device);
     const instance = new Float32Array(INSTANCE_FLOATS);
 
     const writeMock = vi.spyOn(device.queue, 'writeBuffer'); // spied after construction: no geometry uploads
@@ -70,10 +58,8 @@ describe('createPlanetRenderer', () => {
     expect(dataOffset).toBe(0);
     expect(size).toBe(INSTANCE_FLOATS);
 
-    expect((pass.setVertexBuffer as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0])).toEqual([
-      0, 1,
-    ]);
-    expect(pass.setBindGroup).not.toHaveBeenCalled();
+    expect(commandsNamed(commands, 'setVertexBuffer').map((c) => c.args[0])).toEqual([0, 1]);
+    expect(commandsNamed(commands, 'setBindGroup')).toHaveLength(0);
   });
 
   it('two different bodies drawn in one submit get DISTINCT instance buffers (no clobber)', async () => {
@@ -83,13 +69,14 @@ describe('createPlanetRenderer', () => {
     const device = fakeGpuDevice();
     const renderer = await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
     const writeMock = vi.spyOn(device.queue, 'writeBuffer');
-    const pass = mockPass();
+    const { pass, commands } = fakeRenderPass(device);
 
     renderer.draw(pass, asSceneBodyId('mercury'), new Float32Array(INSTANCE_FLOATS));
     renderer.draw(pass, asSceneBodyId('mars'), new Float32Array(INSTANCE_FLOATS));
 
-    const setVbo = pass.setVertexBuffer as unknown as ReturnType<typeof vi.fn>;
-    const instanceVbos = setVbo.mock.calls.filter((c) => c[0] === 1).map((c) => c[1]);
+    const instanceVbos = commandsNamed(commands, 'setVertexBuffer')
+      .filter((c) => c.args[0] === 1)
+      .map((c) => c.args[1]);
     expect(instanceVbos).toHaveLength(2);
     expect(instanceVbos[0]).not.toBe(instanceVbos[1]);
 
@@ -104,7 +91,7 @@ describe('createPlanetRenderer', () => {
     const device = fakeGpuDevice();
     const renderer = await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
     const buffers = device.calls.createBuffer;
-    const pass = mockPass();
+    const { pass } = fakeRenderPass(device);
 
     renderer.draw(pass, asSceneBodyId('mars'), new Float32Array(INSTANCE_FLOATS));
     renderer.draw(pass, asSceneBodyId('mars'), new Float32Array(INSTANCE_FLOATS));

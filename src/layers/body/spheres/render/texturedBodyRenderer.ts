@@ -59,10 +59,6 @@ export async function createTexturedBodyRenderer(
   reversedZ: boolean,
   horizonConstants: Record<string, GPUPipelineConstantValue>,
 ): Promise<TexturedBodyRenderer> {
-  const mipPipelineFor = await compileMipChainPipelines(
-    device,
-    SPHERE_MAP_KINDS.map((kind) => KIND_CFG[kind].format),
-  );
   const mesh = uvSphereMesh(BODY_SPHERE_SEGMENTS, BODY_SPHERE_RINGS);
   const indexCount = mesh.indices.length;
 
@@ -132,10 +128,16 @@ export async function createTexturedBodyRenderer(
   );
 
   const bindGroupLayout = bindGroupLayoutOf(device, TEXTURED_BODY_LAYOUT);
-  const pipeline = await renderPipeline(
-    device,
-    texturedBodyPipelineSpec(targetFormat, depthFormat, reversedZ, horizonConstants),
-  );
+  const [mipPipelineFor, pipeline] = await Promise.all([
+    compileMipChainPipelines(
+      device,
+      SPHERE_MAP_KINDS.map((kind) => KIND_CFG[kind].format),
+    ),
+    renderPipeline(
+      device,
+      texturedBodyPipelineSpec(targetFormat, depthFormat, reversedZ, horizonConstants),
+    ),
+  ]);
 
   const bodies = new Map<BodyTextureId, BodyResources>();
 

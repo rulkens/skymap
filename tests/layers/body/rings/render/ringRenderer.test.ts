@@ -7,30 +7,17 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { createRingRenderer } from '../../../../../src/layers/body/rings/render/ringRenderer';
 import {
   packRingUniforms,
   RING_UNIFORM_FLOATS,
 } from '../../../../../src/layers/body/rings/render/packRingUniforms';
 
-function stubPass(): GPURenderPassEncoder & { drawIndexed: ReturnType<typeof vi.fn> } {
-  return {
-    setPipeline: vi.fn(),
-    setBindGroup: vi.fn(),
-    setVertexBuffer: vi.fn(),
-    setIndexBuffer: vi.fn(),
-    drawIndexed: vi.fn(),
-  } as unknown as GPURenderPassEncoder & { drawIndexed: ReturnType<typeof vi.fn> };
-}
-
 describe('createRingRenderer', () => {
   it('setTexture / draw are callable with the right arity', async () => {
-    const renderer = await createRingRenderer(
-      fakeGpuDevice(),
-      'rgba16float',
-      'depth32float',
-      false,
-    );
+    const device = fakeGpuDevice();
+    const renderer = await createRingRenderer(device, 'rgba16float', 'depth32float', false);
     expect(typeof renderer.setTexture).toBe('function');
     expect(renderer.setTexture.length).toBe(1);
     expect(typeof renderer.draw).toBe('function');
@@ -39,9 +26,9 @@ describe('createRingRenderer', () => {
     const strip = { width: 512, height: 1 } as unknown as ImageBitmap;
     expect(() => renderer.setTexture(strip)).not.toThrow();
 
-    const pass = stubPass();
+    const { pass, commands } = fakeRenderPass(device);
     expect(() => renderer.draw(pass, new Float32Array(RING_UNIFORM_FLOATS))).not.toThrow();
-    expect(pass.drawIndexed).toHaveBeenCalledTimes(1);
+    expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(1);
   });
 
   it('sizes the ring strip with RENDER_ATTACHMENT usage', async () => {

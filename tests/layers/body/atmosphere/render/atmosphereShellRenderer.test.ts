@@ -1,5 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { descriptorOf, fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import {
+  descriptorOf,
+  fakeGpuDevice,
+  type FakePassCommand,
+} from '../../../../helpers/gpu/fakeGpuDevice';
+import { commandsNamed, fakeComputePass, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { FOREGROUND_DEPTH_FORMAT } from '../../../../../src/data/renderTargetFormats';
 import { createAtmosphereShellRenderer } from '../../../../../src/layers/body/atmosphere/render/atmosphereShellRenderer';
 import { ATMOSPHERE_PARAMS } from '../../../../../src/layers/body/atmosphere/data/atmosphereParams';
@@ -45,24 +50,6 @@ const SCENE_DEPTH_VIEW = { label: 'foreground-depth' } as unknown as GPUTextureV
  *  far-placeholder case, which is what every draw below is. */
 function shellDepth(view: GPUTextureView = SCENE_DEPTH_VIEW): AtmosphereShellDepth {
   return { frame: null, view, viewportPx: [1280, 720], kmToLocal: 1 / 6471 };
-}
-
-function shellRenderPass(): GPURenderPassEncoder {
-  return {
-    setPipeline: vi.fn(),
-    setBindGroup: vi.fn(),
-    setVertexBuffer: vi.fn(),
-    setIndexBuffer: vi.fn(),
-    drawIndexed: vi.fn(),
-  } as unknown as GPURenderPassEncoder;
-}
-
-function aerialRenderPass(): GPURenderPassEncoder {
-  return {
-    setPipeline: vi.fn(),
-    setBindGroup: vi.fn(),
-    draw: vi.fn(),
-  } as unknown as GPURenderPassEncoder;
 }
 
 /** Classify a shell pipeline by what its colour blend DOES, not by its label —
@@ -151,39 +138,33 @@ describe('createAtmosphereShellRenderer — the MULTIPLY/ADD pair', () => {
   });
 
   it('draws the geometry twice, MULTIPLY before ADD', async () => {
-    const { renderer } = await build();
-    const order: string[] = [];
-    const pass = {
-      setPipeline: vi.fn((p: object) => {
-        order.push(blendRole(pipelineDescriptor(p)));
-      }),
-      setBindGroup: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      setIndexBuffer: vi.fn(),
-      drawIndexed: vi.fn(() => order.push('draw')),
-    } as unknown as GPURenderPassEncoder;
+    const { device, renderer } = await build();
+    const { pass, commands } = fakeRenderPass(device);
 
     renderer.draw(pass, 'earth', new Float32Array(ATMOSPHERE_UNIFORM_FLOATS), shellDepth());
 
+    const order = commands.flatMap((c: FakePassCommand) =>
+      c.method === 'setPipeline'
+        ? [blendRole(pipelineDescriptor(c.args[0] as object))]
+        : c.method === 'drawIndexed'
+          ? ['draw']
+          : [],
+    );
     expect(order).toEqual(['multiply', 'draw', 'add', 'draw']);
   });
 
   it('draws the geometry once where the device blends two sources', async () => {
     // One draw must leave what the pair leaves: `dst = emission + dst * transmit`, alpha too.
     // The pair staying in the draw list would apply the atmosphere twice.
-    const { renderer } = await build(DUAL_SOURCE);
-    const drawn: GPURenderPipelineDescriptor[] = [];
-    const pass = {
-      setPipeline: vi.fn((p: object) => drawn.push(pipelineDescriptor(p))),
-      setBindGroup: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      setIndexBuffer: vi.fn(),
-      drawIndexed: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+    const { device, renderer } = await build(DUAL_SOURCE);
+    const { pass, commands } = fakeRenderPass(device);
 
     renderer.draw(pass, 'earth', new Float32Array(ATMOSPHERE_UNIFORM_FLOATS), shellDepth());
 
-    expect(pass.drawIndexed).toHaveBeenCalledTimes(1);
+    expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(1);
+    const drawn = commandsNamed(commands, 'setPipeline').map((c) =>
+      pipelineDescriptor(c.args[0] as object),
+    );
     expect(drawn).toHaveLength(1);
     const blend = Array.from(drawn[0]!.fragment!.targets!)[0]!.blend!;
     expect(blend.color).toMatchObject({ srcFactor: 'one', dstFactor: 'src1' });
@@ -195,7 +176,8 @@ describe('createAtmosphereShellRenderer — the MULTIPLY/ADD pair', () => {
     // `depthViewOf` hands back a NEW view once the target reallocates; a cached group would keep
     // pointing at the destroyed texture (on iOS, a silently dropped frame). Rebuilding every draw would
     // be a needless per-frame allocation.
-    const { renderer, bindGroupLabels } = await build();
+    const { device, renderer, bindGroupLabels } = await build();
+    const shellRenderPass = () => fakeRenderPass(device).pass;
     const uniforms = new Float32Array(ATMOSPHERE_UNIFORM_FLOATS);
     renderer.draw(shellRenderPass(), 'earth', uniforms, shellDepth());
     const afterFirst = bindGroupLabels().length;
@@ -222,7 +204,9 @@ describe('reconcile — tier-switchable sky-view LUT size', () => {
   });
 
   it('recreates skyViewTex and rebuilds every bind group that references it, the aerial renderer included', async () => {
-    const { renderer, textureLabelled, bindGroupLabels } = await build();
+    const { device, renderer, textureLabelled, bindGroupLabels } = await build();
+    const shellRenderPass = () => fakeRenderPass(device).pass;
+    const aerialRenderPass = shellRenderPass;
     const before = textureLabelled('atmosphere-skyview-lut-earth');
     const beforeDestroy = vi.spyOn(before, 'destroy');
     const depthView = { label: 'depth' } as unknown as GPUTextureView;
@@ -264,61 +248,59 @@ describe('reconcile — tier-switchable sky-view LUT size', () => {
  *  params and the two startup LUTs never change), so a matching record re-bakes the
  *  table the texture already holds. */
 describe('dispatchSkyView — re-bake only a stale LUT', () => {
-  function computePass() {
-    return { setPipeline: vi.fn(), setBindGroup: vi.fn(), dispatchWorkgroups: vi.fn() };
-  }
   const STILL = new Float32Array([6400, 0.25, 0.1, 1]);
   const withSunZenith = (cos: number) => new Float32Array([STILL[0]!, cos, STILL[2]!, STILL[3]!]);
 
   it('skips while the record is identical, and re-bakes once view height moves by one ulp', async () => {
-    const { renderer } = await build();
-    const pass = computePass();
-    const gpuPass = pass as unknown as GPUComputePassEncoder;
+    const { device, renderer } = await build();
+    const { pass: gpuPass, commands } = fakeComputePass(device);
+    const dispatches = () => commandsNamed(commands, 'dispatchWorkgroups').length;
 
     renderer.dispatchSkyView(gpuPass, 'earth', STILL);
     renderer.dispatchSkyView(gpuPass, 'earth', new Float32Array(STILL));
-    expect(pass.dispatchWorkgroups).toHaveBeenCalledTimes(1);
+    expect(dispatches()).toBe(1);
 
     const moved = new Float32Array(STILL);
     new Uint32Array(moved.buffer)[0]! += 1;
     renderer.dispatchSkyView(gpuPass, 'earth', moved);
-    expect(pass.dispatchWorkgroups).toHaveBeenCalledTimes(2);
+    expect(dispatches()).toBe(2);
   });
 
   it('tolerates sun-zenith drift below 1e-3, measured from the last bake, not the last frame', async () => {
-    const { renderer } = await build();
-    const pass = computePass();
-    const gpuPass = pass as unknown as GPUComputePassEncoder;
+    const { device, renderer } = await build();
+    const { pass: gpuPass, commands } = fakeComputePass(device);
+    const dispatches = () => commandsNamed(commands, 'dispatchWorkgroups').length;
 
     renderer.dispatchSkyView(gpuPass, 'earth', withSunZenith(0.25));
     renderer.dispatchSkyView(gpuPass, 'earth', withSunZenith(0.25 + 0.6e-3));
-    expect(pass.dispatchWorkgroups).toHaveBeenCalledTimes(1);
+    expect(dispatches()).toBe(1);
 
     // Each step is sub-epsilon, but the drift since the bake is not.
     renderer.dispatchSkyView(gpuPass, 'earth', withSunZenith(0.25 + 1.2e-3));
-    expect(pass.dispatchWorkgroups).toHaveBeenCalledTimes(2);
+    expect(dispatches()).toBe(2);
   });
 
   it('re-bakes a recreated LUT even when the record is unchanged', async () => {
-    const { renderer } = await build();
-    const pass = computePass();
-    const gpuPass = pass as unknown as GPUComputePassEncoder;
+    const { device, renderer } = await build();
+    const { pass: gpuPass, commands } = fakeComputePass(device);
+    const dispatches = () => commandsNamed(commands, 'dispatchWorkgroups').length;
     renderer.dispatchSkyView(gpuPass, 'earth', STILL);
     renderer.reconcile({ skyViewLutSize: [64, 36] });
     renderer.dispatchSkyView(gpuPass, 'earth', STILL);
-    expect(pass.dispatchWorkgroups).toHaveBeenCalledTimes(2);
+    expect(dispatches()).toBe(2);
   });
 
   it('keeps one record per body, so a body baking the same record still gets its own table', async () => {
-    const renderer = await createAtmosphereShellRenderer(fakeGpuDevice(), 'rgba16float', {
+    const device = fakeGpuDevice();
+    const renderer = await createAtmosphereShellRenderer(device, 'rgba16float', {
       earth: ATMOSPHERE_PARAMS.earth!,
       mars: ATMOSPHERE_PARAMS.mars!,
     });
-    const pass = computePass();
-    const gpuPass = pass as unknown as GPUComputePassEncoder;
+    const { pass: gpuPass, commands } = fakeComputePass(device);
+    const dispatches = () => commandsNamed(commands, 'dispatchWorkgroups').length;
     renderer.dispatchSkyView(gpuPass, 'earth', STILL);
     renderer.dispatchSkyView(gpuPass, 'mars', STILL);
     renderer.dispatchSkyView(gpuPass, 'earth', STILL);
-    expect(pass.dispatchWorkgroups).toHaveBeenCalledTimes(2);
+    expect(dispatches()).toBe(2);
   });
 });

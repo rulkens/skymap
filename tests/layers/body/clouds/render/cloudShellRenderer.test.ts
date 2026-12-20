@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { descriptorOf, fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { createCloudShellRenderer } from '../../../../../src/layers/body/clouds/render/cloudShellRenderer';
 import { CLOUD_SHELL_UNIFORM_FLOATS } from '../../../../../src/layers/body/clouds/render/packCloudShellUniforms';
 
@@ -40,24 +41,17 @@ describe('createCloudShellRenderer — outside/inside pipeline pair', () => {
 
   // A capture face mirrors winding, so the outside wall then needs the front cull.
   it('draws front-cull inside and back-cull outside, swapped in a mirrored view', async () => {
-    const { renderer } = await build();
+    const { device, renderer } = await build();
     const cullModeOf = (p: unknown): GPUCullMode | undefined =>
       descriptorOf<GPURenderPipelineDescriptor>(p as object).primitive?.cullMode;
-    const pass = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      setIndexBuffer: vi.fn(),
-      drawIndexed: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+    const { pass, commands } = fakeRenderPass(device);
 
     renderer.draw(pass, new Float32Array(CLOUD_SHELL_UNIFORM_FLOATS), false, false);
     renderer.draw(pass, new Float32Array(CLOUD_SHELL_UNIFORM_FLOATS), true, false);
     renderer.draw(pass, new Float32Array(CLOUD_SHELL_UNIFORM_FLOATS), false, true);
     renderer.draw(pass, new Float32Array(CLOUD_SHELL_UNIFORM_FLOATS), true, true);
 
-    const setPipelineSpy = pass.setPipeline as unknown as ReturnType<typeof vi.fn>;
-    const culls = setPipelineSpy.mock.calls.map((call) => cullModeOf(call[0]));
+    const culls = commandsNamed(commands, 'setPipeline').map((c) => cullModeOf(c.args[0]));
     expect(culls).toEqual(['back', 'front', 'front', 'back']);
   });
 

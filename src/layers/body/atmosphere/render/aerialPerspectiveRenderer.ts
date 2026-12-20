@@ -55,7 +55,6 @@ export async function createAerialPerspectiveRenderer(
   const bakeBgl = bindGroupLayout(device, BAKE_LAYOUT);
   const applyBgl = bindGroupLayout(device, APPLY_LAYOUT);
   const dualSource = device.features.has(DUAL_SOURCE_FEATURE);
-  // The multiply/add pair is built even where dual-source replaces it, as it always was.
   // One draw where the device blends two sources, so `aerialSample` runs once per
   // pixel, not twice; the pair is the fallback. In draw order either way.
   const [

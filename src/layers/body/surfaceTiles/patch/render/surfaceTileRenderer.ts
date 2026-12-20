@@ -95,7 +95,6 @@ export async function createSurfaceTileRenderer(
   });
   const horizonStandInView = horizonStandIn.createView();
 
-  // Group 1: the site bodies' sun shadows on this ground (`lib/meshShadow.wesl`).
   const meshShadowBindGroupLayout = bindGroupLayout(device, MESH_SHADOW_LAYOUT);
   const meshShadowSampler = device.createSampler(MESH_SHADOW_SAMPLER);
   const meshShadowBuffer = device.createBuffer({

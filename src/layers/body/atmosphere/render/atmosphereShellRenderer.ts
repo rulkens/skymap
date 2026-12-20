@@ -164,34 +164,6 @@ export async function createAtmosphereShellRenderer(
     [1, 1, 1],
   );
 
-  // The multiply/add pair is built even where dual-source replaces it, as it always was.
-  // One draw where the device blends two sources, so `sampleShell` runs once per
-  // pixel, not twice; the pair is the fallback. In draw order either way.
-  const dualSource = device.features.has(DUAL_SOURCE_FEATURE);
-  const [
-    transmittancePipeline,
-    multiScatterPipeline,
-    skyViewPipeline,
-    shellMultiplyPipeline,
-    shellAddPipeline,
-    shellDualSourcePipeline,
-    probeShellMultiplyPipeline,
-    probeShellAddPipeline,
-  ] = await Promise.all([
-    computePipeline(device, TRANSMITTANCE_PIPELINE),
-    computePipeline(device, MULTI_SCATTER_PIPELINE),
-    computePipeline(device, SKY_VIEW_PIPELINE),
-    renderPipeline(device, shellMultiplyPipelineSpec(targetFormat)),
-    renderPipeline(device, shellAddPipelineSpec(targetFormat)),
-    dualSource ? renderPipeline(device, shellDualSourcePipelineSpec(targetFormat)) : null,
-    renderPipeline(device, probeShellMultiplyPipelineSpec(targetFormat)),
-    renderPipeline(device, probeShellAddPipelineSpec(targetFormat)),
-  ]);
-  const shellPipelines =
-    shellDualSourcePipeline === null
-      ? [shellMultiplyPipeline, shellAddPipeline]
-      : [shellDualSourcePipeline];
-
   // ScatteringParams is written once; SkyViewParams every frame; AtmosphereUniforms
   // per outside draw or inside bake.
   const bundles = new Map<string, AtmosphereBundle>();
@@ -360,6 +332,42 @@ export async function createAtmosphereShellRenderer(
     bundles.set(bodyId, createBundle(bodyId, params));
   }
 
+  // One draw where the device blends two sources, so `sampleShell` runs once per
+  // pixel, not twice; the pair is the fallback. In draw order either way.
+  const dualSource = device.features.has(DUAL_SOURCE_FEATURE);
+  const [
+    transmittancePipeline,
+    multiScatterPipeline,
+    skyViewPipeline,
+    shellMultiplyPipeline,
+    shellAddPipeline,
+    shellDualSourcePipeline,
+    probeShellMultiplyPipeline,
+    probeShellAddPipeline,
+    aerial,
+  ] = await Promise.all([
+    computePipeline(device, TRANSMITTANCE_PIPELINE),
+    computePipeline(device, MULTI_SCATTER_PIPELINE),
+    computePipeline(device, SKY_VIEW_PIPELINE),
+    renderPipeline(device, shellMultiplyPipelineSpec(targetFormat)),
+    renderPipeline(device, shellAddPipelineSpec(targetFormat)),
+    dualSource ? renderPipeline(device, shellDualSourcePipelineSpec(targetFormat)) : null,
+    renderPipeline(device, probeShellMultiplyPipelineSpec(targetFormat)),
+    renderPipeline(device, probeShellAddPipelineSpec(targetFormat)),
+    // The inside-the-shell half over the SAME bundles, so it is built after the bundle loop.
+    createAerialPerspectiveRenderer(
+      device,
+      targetFormat,
+      sampler,
+      placeholderRing.createView(),
+      bundles,
+    ),
+  ]);
+  const shellPipelines =
+    shellDualSourcePipeline === null
+      ? [shellMultiplyPipeline, shellAddPipeline]
+      : [shellDualSourcePipeline];
+
   // Transmittance THEN multi-scatter, per body, in ONE encoder and one submit: the
   // compute-pass boundary is the barrier WebGPU inserts between the two. Do NOT
   // submit per body. Sky-view is not baked here (per-frame camera and sun state).
@@ -392,16 +400,6 @@ export async function createAtmosphereShellRenderer(
 
     device.queue.submit([encoder.finish()]);
   }
-
-  // The inside-the-shell half over the SAME bundles; built after the bundle loop.
-  const placeholderRingView = placeholderRing.createView();
-  const aerial = await createAerialPerspectiveRenderer(
-    device,
-    targetFormat,
-    sampler,
-    placeholderRingView,
-    bundles,
-  );
 
   /** An unknown id is a programming error: `ATMOSPHERE_BODIES` ids come from the same `paramsById` table. */
   function bundleFor(bodyId: string): AtmosphereBundle {

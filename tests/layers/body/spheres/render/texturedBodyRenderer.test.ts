@@ -8,6 +8,7 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { createTexturedBodyRenderer } from '../../../../../src/layers/body/spheres/render/texturedBodyRenderer';
 import { mipLevelCount } from '../../../../../src/services/gpu/lib/generateMipChain';
 
@@ -71,7 +72,7 @@ describe('createTexturedBodyRenderer', () => {
     const { device, renderer } = await build();
     const uniformBuffers = () =>
       device.calls.createBuffer.filter((b) => (b.usage & GPUBufferUsage.UNIFORM) !== 0).length;
-    const pass = stubPass();
+    const { pass } = fakeRenderPass(device);
     const uniforms = new Float32Array(24);
     renderer.draw(pass, 'mars', uniforms);
     renderer.draw(pass, 'jupiter', uniforms);
@@ -83,10 +84,10 @@ describe('createTexturedBodyRenderer', () => {
   it('draw writes that body uniform buffer and records one indexed draw', async () => {
     const { device, renderer } = await build();
     const writeBuffer = vi.spyOn(device.queue, 'writeBuffer');
-    const pass = stubPass();
+    const { pass, commands } = fakeRenderPass(device);
     renderer.draw(pass, 'saturn', new Float32Array(24));
     expect(writeBuffer).toHaveBeenCalled();
-    expect(pass.drawIndexed).toHaveBeenCalledTimes(1);
+    expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(1);
   });
 
   it('setMap sizes the body surface texture with a full mip chain and runs the downsample passes', async () => {
@@ -153,13 +154,15 @@ describe('createTexturedBodyRenderer', () => {
   it('clearMap frees a body kind and reverts it to the placeholder', async () => {
     // clearMap must actually free the (up to ~135 MB) GPU texture, not leak it: after setMap the body
     // owns a real texture whose `.destroy()` clearMap calls, and the bind group is rebuilt.
-    const { renderer } = await build();
+    const { device, renderer } = await build();
     const bitmap = { width: 8, height: 4 } as unknown as ImageBitmap;
     renderer.setMap('mars', 'surface', bitmap);
     expect(() => renderer.clearMap('mars', 'surface')).not.toThrow();
     expect(() => renderer.clearMap('mars', 'surface')).not.toThrow();
     expect(() => renderer.clearMap('venus', 'surface')).not.toThrow();
-    expect(() => renderer.draw(stubPass(), 'mars', new Float32Array(24))).not.toThrow();
+    expect(() =>
+      renderer.draw(fakeRenderPass(device).pass, 'mars', new Float32Array(24)),
+    ).not.toThrow();
   });
 
   it('clearMap frees ONLY the named kind — a sibling kind survives and stays bound', async () => {
@@ -193,7 +196,9 @@ describe('createTexturedBodyRenderer', () => {
     const lastBg = device.calls.createBindGroup.at(-1)!;
     const binding4 = Array.from(lastBg.entries).find((e) => e.binding === 4)!;
     expect(binding4.resource).toBe(normalView.mock.results.at(-1)!.value);
-    expect(() => renderer.draw(stubPass(), 'mars', new Float32Array(24))).not.toThrow();
+    expect(() =>
+      renderer.draw(fakeRenderPass(device).pass, 'mars', new Float32Array(24)),
+    ).not.toThrow();
   });
 
   it('clearMap calls destroy on the body surface texture (no leak)', async () => {
@@ -214,13 +219,3 @@ describe('createTexturedBodyRenderer', () => {
     expect(surfaceDestroy).toHaveBeenCalledTimes(1);
   });
 });
-
-function stubPass(): GPURenderPassEncoder & { drawIndexed: ReturnType<typeof vi.fn> } {
-  return {
-    setPipeline: vi.fn(),
-    setBindGroup: vi.fn(),
-    setVertexBuffer: vi.fn(),
-    setIndexBuffer: vi.fn(),
-    drawIndexed: vi.fn(),
-  } as unknown as GPURenderPassEncoder & { drawIndexed: ReturnType<typeof vi.fn> };
-}

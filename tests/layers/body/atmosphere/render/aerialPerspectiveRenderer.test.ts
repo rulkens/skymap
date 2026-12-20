@@ -1,5 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { descriptorOf, fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import {
+  descriptorOf,
+  fakeGpuDevice,
+  type FakePassCommand,
+} from '../../../../helpers/gpu/fakeGpuDevice';
+import { commandsNamed, fakeComputePass, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { createAerialPerspectiveRenderer } from '../../../../../src/layers/body/atmosphere/render/aerialPerspectiveRenderer';
 import { FROXEL_DIMS } from '../../../../../src/layers/body/atmosphere/data/froxelVolume';
 import { ATMOSPHERE_UNIFORM_FLOATS } from '../../../../../src/layers/body/atmosphere/render/packAtmosphereUniforms';
@@ -49,22 +54,15 @@ function blendRole(desc: GPURenderPipelineDescriptor): string {
   return `other(${color.srcFactor}/${color.dstFactor})`;
 }
 
-function mockRenderPass(order: string[]) {
-  return {
-    setPipeline: vi.fn((p: object) => {
-      order.push(blendRole(descriptorOf<GPURenderPipelineDescriptor>(p)));
-    }),
-    setBindGroup: vi.fn(),
-    draw: vi.fn(() => order.push('draw')),
-  } as unknown as GPURenderPassEncoder;
-}
-
-function mockComputePass() {
-  return {
-    setPipeline: vi.fn(),
-    setBindGroup: vi.fn(),
-    dispatchWorkgroups: vi.fn(),
-  } as unknown as GPUComputePassEncoder;
+/** The draw order a pass recorded: each pipeline by its blend role, each draw as 'draw'. */
+function orderOf(commands: readonly FakePassCommand[]): string[] {
+  return commands.flatMap((c) =>
+    c.method === 'setPipeline'
+      ? [blendRole(descriptorOf<GPURenderPipelineDescriptor>(c.args[0] as object))]
+      : c.method === 'draw'
+        ? ['draw']
+        : [],
+  );
 }
 
 describe('createAerialPerspectiveRenderer — the froxel volumes', () => {
@@ -89,7 +87,7 @@ describe('createAerialPerspectiveRenderer — bake and apply share one uniform w
     // z is `bake.wesl`'s own slice loop, so the grid covers (x, y) only —
     // dispatching the depth too would re-march every column 64 times.
     const { device, renderer, bodies } = await build();
-    const pass = mockComputePass();
+    const { pass, commands } = fakeComputePass(device);
     const uniforms = new Float32Array(ATMOSPHERE_UNIFORM_FLOATS);
 
     renderer.writeUniforms('earth', uniforms);
@@ -101,18 +99,16 @@ describe('createAerialPerspectiveRenderer — bake and apply share one uniform w
       offset: 0,
       data: uniforms,
     });
-    expect(pass.dispatchWorkgroups).toHaveBeenCalledWith(
-      FROXEL_DIMS.x / BAKE_WORKGROUP_SIZE,
-      FROXEL_DIMS.y / BAKE_WORKGROUP_SIZE,
-      1,
-    );
+    expect(commandsNamed(commands, 'dispatchWorkgroups').map((c) => c.args)).toEqual([
+      [FROXEL_DIMS.x / BAKE_WORKGROUP_SIZE, FROXEL_DIMS.y / BAKE_WORKGROUP_SIZE, 1],
+    ]);
   });
 
   it('draw writes no buffer', async () => {
     // A second write of the same record between the bake and the apply would
     // unproject the apply's rays from a camera the volume never saw.
     const { device, renderer } = await build();
-    const pass = mockRenderPass([]);
+    const { pass } = fakeRenderPass(device);
 
     renderer.draw(pass, 'earth', {} as GPUTextureView);
 
@@ -120,24 +116,22 @@ describe('createAerialPerspectiveRenderer — bake and apply share one uniform w
   });
 
   it('draws twice, MULTIPLY before ADD', async () => {
-    const { renderer } = await build();
-    const order: string[] = [];
-    const pass = mockRenderPass(order);
+    const { device, renderer } = await build();
+    const { pass, commands } = fakeRenderPass(device);
 
     renderer.draw(pass, 'earth', {} as GPUTextureView);
 
-    expect(order).toEqual(['multiply', 'draw', 'add', 'draw']);
+    expect(orderOf(commands)).toEqual(['multiply', 'draw', 'add', 'draw']);
   });
 
   it('draws once where the device blends two sources', async () => {
     // The pair staying in the draw list would fog the frame twice.
-    const { renderer } = await build(['earth'], ['dual-source-blending']);
-    const order: string[] = [];
-    const pass = mockRenderPass(order);
+    const { device, renderer } = await build(['earth'], ['dual-source-blending']);
+    const { pass, commands } = fakeRenderPass(device);
 
     renderer.draw(pass, 'earth', {} as GPUTextureView);
 
-    expect(order).toEqual(['other(one/src1)', 'draw']);
+    expect(orderOf(commands)).toEqual(['other(one/src1)', 'draw']);
   });
 
   it('rebuilds the apply bind group only when the depth view changes identity', async () => {
@@ -146,7 +140,7 @@ describe('createAerialPerspectiveRenderer — bake and apply share one uniform w
     // validation error, and on iOS a silently dropped frame.
     const { device, renderer } = await build();
     const bindGroups = device.calls.createBindGroup;
-    const pass = mockRenderPass([]);
+    const { pass } = fakeRenderPass(device);
     const first = {} as GPUTextureView;
     const before = bindGroups.length;
 
@@ -171,7 +165,7 @@ describe('rebind', () => {
     };
 
     renderer.rebind('earth', replacement);
-    renderer.draw(mockRenderPass([]), 'earth', {} as GPUTextureView);
+    renderer.draw(fakeRenderPass(device).pass, 'earth', {} as GPUTextureView);
 
     const applied = device.calls.createBindGroup
       .filter((desc) => desc.label === 'atmosphere-aerial-bg-earth')

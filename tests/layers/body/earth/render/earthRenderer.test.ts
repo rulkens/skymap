@@ -6,6 +6,7 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { createEarthRenderer } from '../../../../../src/layers/body/earth/render/earthRenderer';
 import { mipLevelCount } from '../../../../../src/services/gpu/lib/generateMipChain';
 
@@ -13,13 +14,8 @@ const isEarth = (d: GPURenderPipelineDescriptor) => d.label?.startsWith('earth-p
 
 describe('createEarthRenderer', () => {
   it('setMap and draw are callable with the right arity', async () => {
-    const renderer = await createEarthRenderer(
-      fakeGpuDevice(),
-      'rgba16float',
-      'depth32float',
-      false,
-      {},
-    );
+    const device = fakeGpuDevice();
+    const renderer = await createEarthRenderer(device, 'rgba16float', 'depth32float', false, {});
 
     expect(typeof renderer.setMap).toBe('function');
     expect(renderer.setMap.length).toBe(2);
@@ -31,17 +27,10 @@ describe('createEarthRenderer', () => {
 
     expect(() => renderer.setMap('material', bitmap)).not.toThrow();
 
-    // draw writes the EarthSurfaceUniforms record and records
-    // the indexed draw against a stub pass.
-    const pass = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      setIndexBuffer: vi.fn(),
-      drawIndexed: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+    // draw writes the EarthSurfaceUniforms record and records the indexed draw.
+    const { pass, commands } = fakeRenderPass(device);
     expect(() => renderer.draw(pass, new Float32Array(28), false)).not.toThrow();
-    expect(pass.drawIndexed).toHaveBeenCalledTimes(1);
+    expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(1);
   });
 
   it('bakes the given targetFormat into the pipeline colour target', async () => {
