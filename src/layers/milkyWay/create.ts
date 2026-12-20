@@ -32,12 +32,12 @@ export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
     // `milkyWayPlanner` regenerates the cloud on divergence from the live
     // setting, so reading settings here would just add a second path to the
     // same answer.
-    cloud: createMilkyWayCloud(deps.ctx.device, MILKY_WAY_CLOUD_TUNING_DEFAULTS.starCount),
+    cloud: await createMilkyWayCloud(deps.ctx.device, MILKY_WAY_CLOUD_TUNING_DEFAULTS.starCount),
     cloudRenderer: createMilkyWayCloudRenderer({
       device: deps.ctx.device,
       targetFormat: HDR_TARGET_FORMAT,
     }),
-    additiveUpsample: createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT),
+    additiveUpsample: await createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT),
     fieldHost: createFieldHostSlot({
       create: () =>
         createGalaxyFieldHost(deps.ctx.device, {

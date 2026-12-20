@@ -72,9 +72,9 @@ function args(viewSlot: number): StarCatalogCutDrawArgs {
 }
 
 describe('starCatalogRenderer viewSlot isolation', () => {
-  it('writes each slot camera uniform into a different physical buffer', () => {
+  it('writes each slot camera uniform into a different physical buffer', async () => {
     const device = mockDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', CATALOG, 0);
     const pass = {
       setPipeline: vi.fn(),
@@ -93,9 +93,9 @@ describe('starCatalogRenderer viewSlot isolation', () => {
     expect(cameraWrites[0]![0]).not.toBe(cameraWrites[1]![0]);
   });
 
-  it('the leaf and aggregate streams of one view slot write different camera buffers', () => {
+  it('the leaf and aggregate streams of one view slot write different camera buffers', async () => {
     const device = mockDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', CATALOG, 0);
     const pass = {
       setPipeline: vi.fn(),
@@ -115,8 +115,8 @@ describe('starCatalogRenderer viewSlot isolation', () => {
   });
 
   // Aggregates draw linear for `star-upsample` to knee; a capture face has no upsample.
-  it('picks the kneed pipeline for leaves and capture aggregates, linear for real-view aggregates', () => {
-    const renderer = createStarCatalogRenderer(mockDevice(), 'rgba16float');
+  it('picks the kneed pipeline for leaves and capture aggregates, linear for real-view aggregates', async () => {
+    const renderer = await createStarCatalogRenderer(mockDevice(), 'rgba16float');
     renderer.upload('gaiaStars', CATALOG, 0);
     const setPipeline = vi.fn();
     const pass = {

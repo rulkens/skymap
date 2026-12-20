@@ -60,11 +60,17 @@ import { clampFlowParams } from '../utils/clampFlowParams';
 import { createReseedLatch } from '../utils/createReseedLatch';
 import { flowFrameDeltaSec } from '../utils/flowFrameDeltaSec';
 import { TRAIL, MAX_PARTICLES, HEAD_SPEED_SCALE, RIBBON_WIDTH } from '../data/flowFieldConstants';
-import flowComputeWgsl from '../../../../services/gpu/shaders/flow/compute.wesl?static';
-import flowVertexWgsl from '../../../../services/gpu/shaders/flow/vertex.wesl?static';
-import flowFragmentWgsl from '../../../../services/gpu/shaders/flow/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  FLOW_ADVECT_PIPELINE,
+  FLOW_COMPUTE_LAYOUT,
+  FLOW_RENDER_LAYOUT,
+  FLOW_SEED_PIPELINE,
+  FLOW_STREAMLINE_PIPELINE,
+  flowRibbonPipeline,
+} from './flowFieldPipelines';
 
 const WORKGROUP_SIZE = 64;
 
@@ -79,7 +85,7 @@ const MODE_STREAMLINE = 1;
 const COMP_PRM_BYTES = 48;
 const CAM_BYTES = 160;
 
-export function createFlowFieldRenderer(init: {
+export async function createFlowFieldRenderer(init: {
   device: GPUDevice;
   /**
    * The colour-target format the additive ribbon pipeline writes into — the
@@ -87,7 +93,7 @@ export function createFlowFieldRenderer(init: {
    * explicitly (never a `GpuContext.format`, which is always the swap format).
    */
   targetFormat: GPUTextureFormat;
-}): FlowFieldRenderer {
+}): Promise<FlowFieldRenderer> {
   const { device, targetFormat } = init;
 
   // ── One shared particle buffer set (see module header) ────────────────────
@@ -121,79 +127,15 @@ export function createFlowFieldRenderer(init: {
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
 
-  // ── Shader modules ────────────────────────────────────────────────────────
-  const computeModule = createShaderModuleWithDevLog(device, flowComputeWgsl, 'flow.compute');
-  const vertexModule = createShaderModuleWithDevLog(device, flowVertexWgsl, 'flow.vertex');
-  const fragmentModule = createShaderModuleWithDevLog(device, flowFragmentWgsl, 'flow.fragment');
-
-  // ── One explicit compute BGL + three pipelines off it ─────────────────────
-  // Visibility COMPUTE on every entry; bindings mirror flow/compute.wesl @group(0).
-  const computeBgl = device.createBindGroupLayout({
-    label: 'flow-compute-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
-      {
-        binding: 1,
-        visibility: GPUShaderStage.COMPUTE,
-        texture: { sampleType: 'float', viewDimension: '3d' },
-      },
-      { binding: 2, visibility: GPUShaderStage.COMPUTE, sampler: { type: 'filtering' } },
-      { binding: 3, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-      { binding: 4, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
-      { binding: 5, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
-    ],
-  });
-  const computePipelineLayout = device.createPipelineLayout({
-    label: 'flow-compute-pipeline-layout',
-    bindGroupLayouts: [computeBgl],
-  });
-  const seedPipeline = device.createComputePipeline({
-    label: 'flow-seed',
-    layout: computePipelineLayout,
-    compute: { module: computeModule, entryPoint: 'seed' },
-  });
-  const advectPipeline = device.createComputePipeline({
-    label: 'flow-advect',
-    layout: computePipelineLayout,
-    compute: { module: computeModule, entryPoint: 'advect' },
-  });
-  const streamlinePipeline = device.createComputePipeline({
-    label: 'flow-streamline',
-    layout: computePipelineLayout,
-    compute: { module: computeModule, entryPoint: 'streamline' },
-  });
-
-  // ── Explicit render BGL + pipeline ────────────────────────────────────────
-  // Cam is referenced only from the vertex stage (intensity folded there), so
-  // every entry is VERTEX-only — see the flow/vertex.wesl module header.
-  const renderBgl = device.createBindGroupLayout({
-    label: 'flow-render-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-      { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-    ],
-  });
-  const renderPipelineLayout = device.createPipelineLayout({
-    label: 'flow-render-pipeline-layout',
-    bindGroupLayouts: [renderBgl],
-  });
-  const renderPipeline = device.createRenderPipeline({
-    label: 'flow-render',
-    layout: renderPipelineLayout,
-    vertex: { module: vertexModule, entryPoint: 'vsTrail' },
-    fragment: {
-      module: fragmentModule,
-      entryPoint: 'fsTrail',
-      targets: [
-        {
-          format: targetFormat,
-          blend: ADDITIVE_BLEND,
-        },
-      ],
-    },
-    primitive: { topology: 'triangle-strip' },
-  });
+  // ── One explicit compute layout shared by three pipelines, plus the ribbon ──
+  const computeBgl = bindGroupLayout(device, FLOW_COMPUTE_LAYOUT);
+  const renderBgl = bindGroupLayout(device, FLOW_RENDER_LAYOUT);
+  const [seedPipeline, advectPipeline, streamlinePipeline, ribbonPipeline] = await Promise.all([
+    computePipeline(device, FLOW_SEED_PIPELINE),
+    computePipeline(device, FLOW_ADVECT_PIPELINE),
+    computePipeline(device, FLOW_STREAMLINE_PIPELINE),
+    renderPipeline(device, flowRibbonPipeline(targetFormat)),
+  ]);
 
   // Render bind group: all three resources (camBuf, trail, parts) exist now, so
   // it can be built at construction and reused for every draw.
@@ -410,7 +352,7 @@ export function createFlowFieldRenderer(init: {
       camF32[37] = f.boundaryFadeWidth;
       device.queue.writeBuffer(camBuf, 0, camF32);
 
-      pass.setPipeline(renderPipeline);
+      pass.setPipeline(ribbonPipeline);
       pass.setBindGroup(0, renderBindGroup);
       pass.draw(2 * TRAIL, f.count);
     },

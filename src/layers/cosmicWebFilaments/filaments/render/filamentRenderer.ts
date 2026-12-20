@@ -32,23 +32,18 @@
  * carries `let` bindings that the upload state machine mutates rather than
  * the constants of stateless drawers.
  */
-import vsCode from '../../../../services/gpu/shaders/filaments/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/filaments/fragment.wesl?static';
 import type { FilamentCloud } from '../../@types/FilamentCloud';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { FilamentRenderer } from '../@types/FilamentRenderer';
 import type { Mat4 } from 'wgpu-matrix';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { clampFilamentIntensity } from '../utils/clampFilamentIntensity';
 import { writeCameraPrefix } from '../../../../services/gpu/lib/cameraUniforms';
-import {
-  UNIT_QUAD_STRIP_CORNERS,
-  UNIT_QUAD_VERTEX_LAYOUT,
-} from '../../../../services/gpu/lib/unitQuad';
-import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
-import { buildSegmentInstances, FLOATS_PER_SEGMENT } from './buildSegmentInstances';
+import { UNIT_QUAD_STRIP_CORNERS } from '../../../../services/gpu/lib/unitQuad';
+import { buildSegmentInstances } from './buildSegmentInstances';
+import { FILAMENT_UNIFORMS_LAYOUT, filamentPipeline } from './filamentPipelines';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 
@@ -77,7 +72,7 @@ const UNIFORM_BYTES = 128;
 const BASE_TINT_F32 = 24; // byte 96
 const HOT_TINT_F32 = 28; // byte 112
 
-export function createFilamentRenderer(
+export async function createFilamentRenderer(
   device: GPUDevice,
   /**
    * The colour-attachment format the pipeline writes into.  In skymap
@@ -89,10 +84,7 @@ export function createFilamentRenderer(
    * off a `GpuContext.format`, which is always the swap-chain format).
    */
   targetFormat: GPUTextureFormat,
-): FilamentRenderer {
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'filaments.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'filaments.fragment');
-
+): Promise<FilamentRenderer> {
   const uniformBuffer = device.createBuffer({
     label: 'filaments-uniform-buffer',
     size: UNIFORM_BYTES,
@@ -116,16 +108,7 @@ export function createFilamentRenderer(
   });
   device.queue.writeBuffer(quadVertexBuffer, 0, UNIT_QUAD_STRIP_CORNERS);
 
-  const uniformsLayout = device.createBindGroupLayout({
-    label: 'filaments-bgl-uniforms',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-    ],
-  });
+  const uniformsLayout = bindGroupLayout(device, FILAMENT_UNIFORMS_LAYOUT);
 
   const bindGroup = device.createBindGroup({
     label: 'filaments-bg-uniforms',
@@ -133,50 +116,7 @@ export function createFilamentRenderer(
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
 
-  const pipeline = device.createRenderPipeline({
-    label: 'filaments-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'filaments-pipeline-layout',
-      bindGroupLayouts: [uniformsLayout, bindGroupLayout(device, FADE_UNIFORMS_LAYOUT)],
-    }),
-    vertex: {
-      module: vsModule,
-      entryPoint: 'vs',
-      buffers: [
-        // Per-quad-vertex: uv vec2
-        UNIT_QUAD_VERTEX_LAYOUT,
-        // Per-instance: startxyz + startDensity + endxyz + endDensity
-        {
-          arrayStride: FLOATS_PER_SEGMENT * 4,
-          stepMode: 'instance',
-          attributes: [
-            { shaderLocation: 1, offset: 0, format: 'float32x3' }, // startPos
-            { shaderLocation: 2, offset: 12, format: 'float32' }, // startDensity
-            { shaderLocation: 3, offset: 16, format: 'float32x3' }, // endPos
-            { shaderLocation: 4, offset: 28, format: 'float32' }, // endDensity
-          ],
-        },
-      ],
-    },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [
-        {
-          format: targetFormat,
-          // Additive blending — filaments glow over the existing scene
-          // without occluding the point cloud below them.
-          blend: ADDITIVE_BLEND,
-        },
-      ],
-    },
-    primitive: { topology: 'triangle-list' },
-    // Note: the HDR pass in `renderFrame.ts` does NOT attach a depth
-    // texture — points/quads/disks all skip depth.  Filaments follow
-    // the same convention; if a future plan adds a depth attachment
-    // to the HDR pass, mirror the points-pipeline's depthStencil
-    // block here.
-  });
+  const pipeline = await renderPipeline(device, filamentPipeline(targetFormat));
 
   // ── Stateful per-cloud bookkeeping ────────────────────────────────
   //

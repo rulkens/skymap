@@ -48,7 +48,7 @@ function recordingDevice() {
     createBindGroup: vi.fn(() => ({})),
     createPipelineLayout: vi.fn(() => ({})),
     createRenderPipeline: vi.fn(() => ({})),
-    createComputePipeline: vi.fn(() => ({})),
+    createComputePipelineAsync: vi.fn(async () => ({})),
     createCommandEncoder: vi.fn(() => ({ beginComputePass: () => pass, finish: () => ({}) })),
     queue: {
       submit: vi.fn(),
@@ -182,17 +182,17 @@ const rootWords = (row: number) => [
 const word = (w: Write) => (w.data as Uint32Array)[0]!;
 
 describe('starCatalogRenderer chunk pool', () => {
-  it('upload sizes the pool from the index and the slot count', () => {
+  it('upload sizes the pool from the index and the slot count', async () => {
     const { device, sizeOf } = recordingDevice();
-    createStarCatalogRenderer(device, 'rgba16float').upload('gaiaStars', octreeOf(), 2);
+    (await createStarCatalogRenderer(device, 'rgba16float')).upload('gaiaStars', octreeOf(), 2);
     expect(sizeOf(NODES)).toBe((10 + 14) * 24);
     expect(sizeOf(OPACITY)).toBe(24 * 2 * 4);
     expect(sizeOf(RECORDS)).toBe((100 + 100) * 8);
   });
 
-  it("release frees the catalog's records and cut buffers; a reload uploads afresh", () => {
+  it("release frees the catalog's records and cut buffers; a reload uploads afresh", async () => {
     const { device, buffers } = recordingDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', octreeOf(), 2);
     const first = buffers.filter((b) => b.label.endsWith(`-${'gaiaStars'}`));
     expect(first.map((b) => b.label)).toEqual(expect.arrayContaining([NODES, RECORDS, OPACITY]));
@@ -204,18 +204,18 @@ describe('starCatalogRenderer chunk pool', () => {
     for (const b of first) expect(b.destroy, b.label).toHaveBeenCalledOnce();
   });
 
-  it('upload throws naming the slot count that fits when the record cap is exceeded', () => {
+  it('upload throws naming the slot count that fits when the record cap is exceeded', async () => {
     const { device } = recordingDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     expect(() => renderer.upload('gaiaStars', octreeOf({ chunkCapacity: 2 ** 25 }), 3)).toThrow(
       /1 slot/,
     );
     expect([...renderer.loadedCatalogs()]).toEqual([]);
   });
 
-  it('an index with no chunks gets no pool rows and still draws', () => {
+  it('an index with no chunks gets no pool rows and still draws', async () => {
     const { device, sizeOf, encoder } = recordingDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', octreeOf({ chunks: 0 }), 256);
     expect(sizeOf(NODES)).toBe(10 * 24);
     expect(sizeOf(RECORDS)).toBe(100 * 8);
@@ -225,9 +225,9 @@ describe('starCatalogRenderer chunk pool', () => {
     expect([...renderer.loadedCatalogs()].map((c) => c.source)).toEqual(['gaiaStars']);
   });
 
-  it("uploadChunk writes the rows and records before the root's resident bit; evictChunk clears the bit first", () => {
+  it("uploadChunk writes the rows and records before the root's resident bit; evictChunk clears the bit first", async () => {
     const { device, writes } = recordingDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', octreeOf(), 2);
     const nodeBase = 10 + 1 * 7;
     const recordBase = 100 + 1 * 50;
@@ -256,9 +256,9 @@ describe('starCatalogRenderer chunk pool', () => {
     expect(word(writes[1]!)).toBe(0);
   });
 
-  it('a chunk with several roots marks every root resident last and clears every root first', () => {
+  it('a chunk with several roots marks every root resident last and clears every root first', async () => {
     const { device, writes } = recordingDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     const base = octreeOf({ chunks: 2 });
     // Chunk 1 holds the roots at index rows 1 and 2 (level 1, Morton 1 and 2).
     const octree: Octree<StarColumns> = {
@@ -318,9 +318,9 @@ describe('starCatalogRenderer chunk pool', () => {
     ]);
   });
 
-  it('a slot evicted and refilled between the pick draw and its readback resolves to the star that was drawn', () => {
+  it('a slot evicted and refilled between the pick draw and its readback resolves to the star that was drawn', async () => {
     const { device } = recordingDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', octreeOf(), 2);
     renderer.uploadChunk('gaiaStars', 1, CHUNK, null);
     renderer.snapshotPickSlots();
@@ -343,9 +343,9 @@ describe('starCatalogRenderer chunk pool', () => {
     expect(renderer.poolRecordIndex('gaiaStars', 108)).toBe(152);
   });
 
-  it("a landed chunk's opacity rows are zeroed in both the live and the capture state", () => {
+  it("a landed chunk's opacity rows are zeroed in both the live and the capture state", async () => {
     const { device, writes } = recordingDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     renderer.upload('gaiaStars', octreeOf(), 2);
     renderer.setFrameCut(frame(0), true);
     renderer.drawCut(
@@ -380,9 +380,9 @@ describe('starCatalogRenderer chunk pool', () => {
     ]);
     for (const w of zeroed) expect([...(w.data as Float32Array)].every((v) => v === 0)).toBe(true);
   });
-  it("a nested chunk's roots are written in its parent's slot rows", () => {
+  it("a nested chunk's roots are written in its parent's slot rows", async () => {
     const { device, writes } = recordingDevice();
-    const renderer = createStarCatalogRenderer(device, 'rgba16float');
+    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     // Index: level-2 row 0 roots chunk 0; the level-3 root. Chunk 0's level-1 row roots chunk 1.
     const row = (level: number, childMask: number, ownCount: number, chunkRef: number) => ({
       count: 1,

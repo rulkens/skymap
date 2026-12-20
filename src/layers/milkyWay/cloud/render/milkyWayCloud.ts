@@ -24,10 +24,13 @@ import { GENERATION_UBO } from '../../../../services/engine/galaxyGenerator/shar
 import { packGenerationUniforms } from '../../../../services/engine/galaxyGenerator/v1/packGenerationUniforms';
 import { splitStarBudget } from '../../../../services/engine/galaxyGenerator/v1/splitStarBudget';
 
-export function createMilkyWayCloud(device: GPUDevice, starCount: number): MilkyWayCloud {
+export async function createMilkyWayCloud(
+  device: GPUDevice,
+  starCount: number,
+): Promise<MilkyWayCloud> {
   // Built once, reused by every regenerate: pipelines are stateless shader
   // compilation, and the UBO is a fixed size that only ever gets rewritten.
-  const pipelines = createGenerationPipelines(device);
+  const pipelines = await createGenerationPipelines(device);
   const ubo = device.createBuffer({
     label: 'galaxy:mwGenUbo',
     size: GENERATION_UBO.byteLength,

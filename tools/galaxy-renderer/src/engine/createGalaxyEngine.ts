@@ -195,13 +195,13 @@ export async function createGalaxyEngine(
   // handed, additively blended into an `rgba16float` target. Its `draw`
   // rebuilds its bind group per call, so a reallocated aggregate view needs no
   // invalidation here.
-  const aggregateUpsample = createAdditiveUpsample(device, HDR);
+  const aggregateUpsample = await createAdditiveUpsample(device, HDR);
 
   // ---- post chain: the RUNTIME's bloom pyramid + compositor ----
   // Both factories own their pipelines, samplers, and uniform buffers, and
   // both link the runtime's shaders (symlinked into this tool's WESL root).
   // Nothing about the glow or the tone curve is re-implemented here.
-  const bloomPyramid = createBloomPyramid(device, HDR);
+  const bloomPyramid = await createBloomPyramid(device, HDR);
   const compositor = createCompositor({ device });
 
   // ---- the one tool-only post pipeline: `createGradePipeline.ts` ----
@@ -214,7 +214,7 @@ export async function createGalaxyEngine(
   // ---- the galaxy itself: sprite buffers, extras, readback diagnostics ----
   // The model holds what the field host is tuned from (geometry, tuning,
   // seed, extras); `drawFrame` hands it over once per frame.
-  const model = createGalaxyModel({
+  const model = await createGalaxyModel({
     device,
     readbacks: debug.readbacks,
     ismMapGenerator: debug.renderer.ismMapGenerator,

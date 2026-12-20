@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { mat4 } from 'wgpu-matrix';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import {
   createConstellationRenderer,
   CONSTELLATION_UNIFORM_BYTES,
@@ -10,25 +11,29 @@ import {
 import { CAMERA_UNIFORM_BYTES } from '../../../../../src/services/gpu/lib/cameraUniforms';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import type { ConstellationsArtifact } from '../../../../../src/layers/constellations/figures/@types/ConstellationsArtifact';
+import type { ConstellationRenderer } from '../../../../../src/layers/constellations/figures/@types/ConstellationRenderer';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
-/** Minimal GPUDevice mock — same shape as the filamentRenderer test. */
-function mockDevice(renderPipelines?: GPURenderPipelineDescriptor[]): GPUDevice {
-  return {
-    createBuffer: vi.fn((desc: GPUBufferDescriptor) => ({ label: desc.label, destroy: vi.fn() })),
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-      renderPipelines?.push(desc);
-      return { getBindGroupLayout: vi.fn(() => ({})) };
-    }),
-    createBindGroup: vi.fn(() => ({})),
-    queue: { writeBuffer: vi.fn() },
-  } as unknown as GPUDevice;
+function renderPass(device: GPUDevice): GPURenderPassEncoder {
+  return device
+    .createCommandEncoder()
+    .beginRenderPass({ colorAttachments: [] } as GPURenderPassDescriptor);
 }
+
+const drawArgs = (
+  pass: GPURenderPassEncoder,
+  camPos: Vec3 = [0, 0, 0],
+): Parameters<ConstellationRenderer['draw']> => [
+  pass,
+  mat4.identity() as Float32Array,
+  [1, 1],
+  1,
+  1,
+  1,
+  1,
+  camPos,
+  [1, 1, 1],
+];
 
 function oneSegmentArtifact(): ConstellationsArtifact {
   return {
@@ -44,48 +49,38 @@ function oneSegmentArtifact(): ConstellationsArtifact {
 }
 
 describe('createConstellationRenderer.hasData', () => {
-  it('is false before upload, true after a non-empty artifact', () => {
-    const renderer = createConstellationRenderer(mockDevice(), 'rgba16float');
+  it('is false before upload, true after a non-empty artifact', async () => {
+    const renderer = await createConstellationRenderer(fakeGpuDevice(), 'rgba16float');
     expect(renderer.hasData()).toBe(false);
     renderer.upload(oneSegmentArtifact());
     expect(renderer.hasData()).toBe(true);
   });
 
-  it('stays false when the uploaded artifact has zero segments', () => {
-    const renderer = createConstellationRenderer(mockDevice(), 'rgba16float');
+  it('stays false when the uploaded artifact has zero segments', async () => {
+    const renderer = await createConstellationRenderer(fakeGpuDevice(), 'rgba16float');
     renderer.upload({ version: 1, constellations: [] });
     expect(renderer.hasData()).toBe(false);
   });
 });
 
 describe('createConstellationRenderer.clear', () => {
-  it('frees the instance buffer once, stops drawing, and draws again after a re-upload', () => {
-    const device = mockDevice();
-    const renderer = createConstellationRenderer(device, 'rgba16float');
-    const created = (device.createBuffer as ReturnType<typeof vi.fn>).mock.results;
+  it('frees the instance buffer once, stops drawing, and draws again after a re-upload', async () => {
+    const device = fakeGpuDevice();
+    const created: GPUBuffer[] = [];
+    const createBuffer = device.createBuffer.bind(device);
+    device.createBuffer = (desc) => {
+      const buffer = createBuffer(desc);
+      buffer.destroy = vi.fn();
+      created.push(buffer);
+      return buffer;
+    };
+    const renderer = await createConstellationRenderer(device, 'rgba16float');
     const instanceBuffers = () =>
-      created
-        .map((r) => r.value as { label: string; destroy: ReturnType<typeof vi.fn> })
-        .filter((b) => b.label === 'constellations-instance-buffer');
-    const pass = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      setIndexBuffer: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      drawIndexed: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
-    const draw = () =>
-      renderer.draw(
-        pass,
-        mat4.identity() as Float32Array,
-        [1, 1],
-        1,
-        1,
-        1,
-        1,
-        [0, 0, 0],
-        [1, 1, 1],
-      );
+      created.filter((b) => b.label === 'constellations-instance-buffer');
+    const pass = renderPass(device);
+    const drawCount = () =>
+      device.calls.passes[0]!.commands.filter((c) => c.method === 'drawIndexed').length;
+    const draw = () => renderer.draw(...drawArgs(pass));
 
     renderer.upload(oneSegmentArtifact());
     renderer.clear();
@@ -93,11 +88,11 @@ describe('createConstellationRenderer.clear', () => {
     expect(first!.destroy).toHaveBeenCalledTimes(1);
     expect(renderer.hasData()).toBe(false);
     draw();
-    expect(pass.drawIndexed).not.toHaveBeenCalled();
+    expect(drawCount()).toBe(0);
 
     renderer.upload(oneSegmentArtifact());
     draw();
-    expect(pass.drawIndexed).toHaveBeenCalledTimes(1);
+    expect(drawCount()).toBe(1);
 
     renderer.destroy();
     const [, second] = instanceBuffers();
@@ -115,51 +110,21 @@ describe('createConstellationRenderer.clear', () => {
  * through untouched.
  */
 describe('createConstellationRenderer.draw camera-relative write', () => {
-  it('uploads endpoints as (absolute − camPos) with magnitudes untouched', () => {
-    const writeBuffer = vi.fn();
-    const device = {
-      createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-      createShaderModule: vi.fn(() => ({
-        getCompilationInfo: () => Promise.resolve({ messages: [] }),
-      })),
-      createBindGroupLayout: vi.fn(() => ({})),
-      createPipelineLayout: vi.fn(() => ({})),
-      createRenderPipeline: vi.fn(() => ({ getBindGroupLayout: vi.fn(() => ({})) })),
-      createBindGroup: vi.fn(() => ({})),
-      queue: { writeBuffer },
-    } as unknown as GPUDevice;
-
-    const renderer = createConstellationRenderer(device, 'rgba16float');
+  it('uploads endpoints as (absolute − camPos) with magnitudes untouched', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createConstellationRenderer(device, 'rgba16float');
     renderer.upload(oneSegmentArtifact()); // aPc [1,2,3] mag 0.5, bPc [4,5,6] mag 1.5
-
-    const pass = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      setIndexBuffer: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      drawIndexed: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
 
     const PC = SCALE_UNITS.PC_TO_MPC;
     const camPos: Vec3 = [0.5 * PC, 1 * PC, 1.5 * PC];
-    writeBuffer.mockClear();
-    renderer.draw(
-      pass,
-      mat4.identity() as Float32Array,
-      [1920, 1080],
-      1000,
-      0.9,
-      1,
-      1,
-      camPos,
-      [0.42, 0.58, 0.9],
-    );
+    device.calls.writeBuffer.length = 0;
+    renderer.draw(...drawArgs(renderPass(device), camPos));
 
     // The instance write is the only writeBuffer whose payload is a Float32Array
     // (uniform + fade writes hand ArrayBuffers).
-    const instanceWrite = writeBuffer.mock.calls.find((c) => c[2] instanceof Float32Array);
+    const instanceWrite = device.calls.writeBuffer.find((c) => c.data instanceof Float32Array);
     expect(instanceWrite).toBeDefined();
-    const data = instanceWrite![2] as Float32Array;
+    const data = instanceWrite!.data as Float32Array;
     // aWorld = aPc·PC − camPos; magnitudes pass through.
     expect(data[0]).toBeCloseTo(1 * PC - camPos[0], 12);
     expect(data[1]).toBeCloseTo(2 * PC - camPos[1], 12);

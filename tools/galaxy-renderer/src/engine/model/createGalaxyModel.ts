@@ -117,7 +117,7 @@ export type GalaxyModel = {
   destroy(): void;
 };
 
-export function createGalaxyModel(deps: GalaxyModelDeps): GalaxyModel {
+export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyModel> {
   const { device, readbacks, render } = deps;
 
   // One debug view's live weight, through `DEBUG_VIEWS` rather than a named
@@ -128,7 +128,7 @@ export function createGalaxyModel(deps: GalaxyModelDeps): GalaxyModel {
   // on every regeneration. Each extra gets its own per-extra UBO in
   // `setExtras` — packing N extras into one submit needs N distinct UBO
   // contents live at once, which one shared buffer cannot give.
-  const genPipelines = createGenerationPipelines(device);
+  const genPipelines = await createGenerationPipelines(device);
   const genUbo = device.createBuffer({
     label: 'galaxy:genUbo',
     size: GENERATION_UBO.byteLength,

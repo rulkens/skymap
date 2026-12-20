@@ -58,14 +58,14 @@ type LoadedStarSource = {
   recordsBindGroup: GPUBindGroup;
 };
 
-export function createStarCatalogRenderer(
+export async function createStarCatalogRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): StarCatalogRenderer {
+): Promise<StarCatalogRenderer> {
   // ONE fact for the whole frame, so plain closure state, not a map keyed per ctx.
   let frameCut: StarCutInputs | null = null;
   let frameRecut = true;
-  const cut = createOctreeCutGpu(device);
+  const cut = await createOctreeCutGpu(device);
 
   const cameraScratch = new Float32Array(STAR_UNIFORM_BYTES / 4);
 

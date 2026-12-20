@@ -56,26 +56,24 @@ import { STRUCTURE_IDS } from '../../../../data/structure/structureIds';
 import type { StructureId } from '../../../../@types/data/structure/StructureId';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import haloVsCode from '../../../../services/gpu/shaders/structureMarker/halo.wesl?static';
-import haloFsCode from '../../../../services/gpu/shaders/structureMarker/halo.wesl?static';
-import ringVsCode from '../../../../services/gpu/shaders/structureMarker/ring.wesl?static';
-import ringFsCode from '../../../../services/gpu/shaders/structureMarker/ring.wesl?static';
-import ringPickVsCode from '../../../../services/gpu/shaders/structureMarker/ring.wesl?static';
-import ringPickFsCode from '../../../../services/gpu/shaders/structureMarker/ringPick.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import {
   CAMERA_UNIFORM_BYTES,
   writeCameraPrefix,
 } from '../../../../services/gpu/lib/cameraUniforms';
-import { ADDITIVE_BLEND, PREMULTIPLIED_OVER_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { createDummyFadeBindGroup } from '../../../../services/gpu/lib/dummyFade';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
-import { COSMO, NEAR0, SLAB_REVERSED_Z } from '../../../../services/engine/frame/slabs';
-import { pickDepthFormat } from '../../../../services/engine/frame/pickProgram';
+import type { COSMO, NEAR0 } from '../../../../services/engine/frame/slabs';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
+import {
+  MARKER_CAMERA_LAYOUT,
+  MARKER_INSTANCE_BYTES,
+  MARKER_SOURCE_LAYOUT,
+  markerHaloPipeline,
+  markerRingPickPipeline,
+  markerRingPipeline,
+} from './structureMarkerPipelines';
 
 /**
  * 13 floats per instance × 4 bytes = 52 bytes/instance.
@@ -95,10 +93,6 @@ import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/
  */
 const MARKER_INSTANCE_FLOATS = 13;
 const MARKER_PICKABLE_FLOAT = 12;
-const MARKER_PICKABLE_BYTE_OFFSET = MARKER_PICKABLE_FLOAT * 4;
-const MARKER_HALO_BYTE_OFFSET = 4 * 4;
-const MARKER_RING_BYTE_OFFSET = 8 * 4;
-const MARKER_INSTANCE_BYTES = MARKER_INSTANCE_FLOATS * 4;
 
 /** SourceUniforms = u32 sourceCode + 12 bytes pad = 16 bytes. */
 const SOURCE_UNIFORM_BYTES = 16;
@@ -108,7 +102,7 @@ function byCategory<T>(init: T): Record<StructureId, T> {
   return Object.fromEntries(STRUCTURE_IDS.map((c) => [c, init])) as Record<StructureId, T>;
 }
 
-export function createStructureMarkerRenderer(
+export async function createStructureMarkerRenderer(
   ctx: GpuContext,
   /**
    * The colour-attachment format the halo + ring pipelines write into.
@@ -134,7 +128,7 @@ export function createStructureMarkerRenderer(
   /** Each category's pick code, written into its SourceUniforms for `ringPick.wesl`. */
   codeOf: (category: StructureId) => number,
   initialCapacity = 64,
-): StructureMarkerRenderer {
+): Promise<StructureMarkerRenderer> {
   const device = ctx.device as GPUDevice | null;
   const format = targetFormat;
 
@@ -193,153 +187,13 @@ export function createStructureMarkerRenderer(
   const sourceBindGroups = byCategory<GPUBindGroup | null>(null);
 
   if (device) {
-    const cameraBgl = device.createBindGroupLayout({
-      label: 'structure-marker-camera-bgl',
-      entries: [
-        {
-          binding: 0,
-          visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-          buffer: { type: 'uniform' },
-        },
-      ],
-    });
-    const markerSourceBgl = device.createBindGroupLayout({
-      label: 'structure-marker-source-bgl',
-      entries: [
-        {
-          binding: 0,
-          visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-          buffer: { type: 'uniform' },
-        },
-      ],
-    });
-    // @group(1) FadeUniforms slot — the structure-marker shaders do not
-    // reference it (alpha rides on the per-descriptor fields the
-    // CPU bakes in produceMarkers), but we MUST list the canonical
-    // shared FADE_UNIFORMS_LAYOUT in the layout at slot 1.
-    //
-    // Why: WebGPU's draw-time validator compares the pipeline layout's
-    // BGL at each slot against the BindGroupLayout of whatever
-    // BindGroup is currently bound at that slot on the encoder.  Other
-    // hdr-target layers (filaments, etc.) bind their filaments-fade-bg at
-    // @group(1) before our pass runs; the encoder still has that bind
-    // group set when our SetPipeline fires.  A placeholder BGL that
-    // didn't match the fade layout would trip "BindGroupLayout … does not
-    // match layout … set at group index 1".  Listing it here keeps
-    // the pipeline layout-compatible with whatever the prior pass
-    // bound; the draw and the pick bind an inert group against it.
-    const pipelineLayout = device.createPipelineLayout({
-      label: 'structure-marker-pipeline-layout',
-      bindGroupLayouts: [cameraBgl, bindGroupLayout(device, FADE_UNIFORMS_LAYOUT), markerSourceBgl],
-    });
-
-    const haloVs = createShaderModuleWithDevLog(device, haloVsCode, 'structureMarker.halo.vs');
-    const haloFs = createShaderModuleWithDevLog(device, haloFsCode, 'structureMarker.halo.fs');
-    const ringVs = createShaderModuleWithDevLog(device, ringVsCode, 'structureMarker.ring.vs');
-    const ringFs = createShaderModuleWithDevLog(device, ringFsCode, 'structureMarker.ring.fs');
-
-    const vertexBuffers: GPUVertexBufferLayout[] = [
-      {
-        arrayStride: MARKER_INSTANCE_BYTES,
-        stepMode: 'instance',
-        attributes: [
-          { shaderLocation: 0, offset: 0, format: 'float32x4' }, // positionAndRadius
-          { shaderLocation: 1, offset: MARKER_HALO_BYTE_OFFSET, format: 'float32x4' }, // haloColorAndAlpha
-          { shaderLocation: 2, offset: MARKER_RING_BYTE_OFFSET, format: 'float32x4' }, // ringColorAndAlpha
-          { shaderLocation: 3, offset: MARKER_PICKABLE_BYTE_OFFSET, format: 'float32' }, // pickable
-        ],
-      },
-    ];
-
-    haloPipeline = device.createRenderPipeline({
-      label: 'structure-marker-halo-pipeline',
-      layout: pipelineLayout,
-      vertex: { module: haloVs, entryPoint: 'vs', buffers: vertexBuffers },
-      fragment: {
-        module: haloFs,
-        entryPoint: 'fs',
-        targets: [
-          {
-            format,
-            // Additive — halo is emissive glow, not occluding overlay.
-            blend: ADDITIVE_BLEND,
-          },
-        ],
-      },
-      primitive: { topology: 'triangle-list' },
-      // No depthStencil — markers are UI overlay.
-    });
-
-    ringPipeline = device.createRenderPipeline({
-      label: 'structure-marker-ring-pipeline',
-      layout: pipelineLayout,
-      vertex: { module: ringVs, entryPoint: 'vs', buffers: vertexBuffers },
-      fragment: {
-        module: ringFs,
-        entryPoint: 'fs',
-        targets: [
-          {
-            format,
-            // Premultiplied-alpha OVER — ring is an opaque indicator
-            // edge, must occlude rather than accumulate.
-            blend: PREMULTIPLIED_OVER_BLEND,
-          },
-        ],
-      },
-      primitive: { topology: 'triangle-list' },
-    });
-
-    // ── Ring-pick pipeline ────────────────────────────────────────────
-    //
-    // Compiles a SEPARATE GPUShaderModule pair from the same vertex
-    // source as the visible-ring pipeline + the ringPick fragment.
-    // We deliberately do NOT reuse the visible-ring modules — sharing
-    // a GPUShaderModule across pipelines silently breaks `layout:'auto'`
-    // bind-group reuse (see feedback_webgpu_auto_layout_trap.md).  Our
-    // layout is explicit so we'd survive that trap, but the convention
-    // is one module per pipeline so any future contributor who adds an
-    // `auto` pipeline doesn't accidentally inherit a poisoned module.
-    //
-    // The pipeline layout is the same shared `pipelineLayout` the
-    // visible pipelines use ([cameraBgl, fade layout, markerSourceBgl]) — our own
-    // pick camera lands at @group(0), our dummy fade group at @group(1),
-    // per-category SourceUniforms at @group(2).
-    //
-    // Differences vs. the visible-ring pipeline:
-    //   - Fragment target is `r32uint` (integer pick texture).
-    //   - No blend descriptor — integer formats don't support blending.
-    //   - depthStencil enabled with the pick pass's depth format + writeEnabled
-    //     so a closer galaxy pick fragment (running just before us in
-    //     the same pass) wins the pixel over an occluded structure ring.
-    //     The depth attachment is the same texture the galaxy pick
-    //     draws used; we are intentionally a second batch INSIDE the
-    //     same pass, not a separate pass.
-    const ringPickVs = createShaderModuleWithDevLog(
-      device,
-      ringPickVsCode,
-      'structureMarker.pick.vs',
-    );
-    const ringPickFs = createShaderModuleWithDevLog(
-      device,
-      ringPickFsCode,
-      'structureMarker.pick.fs',
-    );
-    ringPickPipeline = device.createRenderPipeline({
-      label: 'structure-marker-ring-pick-pipeline',
-      layout: pipelineLayout,
-      vertex: { module: ringPickVs, entryPoint: 'vs', buffers: vertexBuffers },
-      fragment: {
-        module: ringPickFs,
-        entryPoint: slab === NEAR0 ? 'fsRingPickBanded' : 'fsRingPick',
-        targets: [{ format: 'r32uint' }],
-      },
-      primitive: { topology: 'triangle-list' },
-      depthStencil: {
-        format: pickDepthFormat(slab),
-        depthWriteEnabled: true,
-        depthCompare: resolveDepthCompare('nearer', SLAB_REVERSED_Z[slab]!),
-      },
-    });
+    const cameraBgl = bindGroupLayout(device, MARKER_CAMERA_LAYOUT);
+    const markerSourceBgl = bindGroupLayout(device, MARKER_SOURCE_LAYOUT);
+    [haloPipeline, ringPipeline, ringPickPipeline] = await Promise.all([
+      renderPipeline(device, markerHaloPipeline(format)),
+      renderPipeline(device, markerRingPipeline(format)),
+      renderPipeline(device, markerRingPickPipeline(slab)),
+    ]);
 
     const dummyFade = createDummyFadeBindGroup(device, 'structure-marker');
     dummyFadeBuffer = dummyFade.buffer;

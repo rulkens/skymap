@@ -13,28 +13,11 @@ vi.mock('../../../src/layers/flow/streamlines/load/flowFieldFetcher', () => ({
   flowFieldFetcher: mockFetch,
 }));
 
+import { fakeGpuDevice } from '../../helpers/gpu/fakeGpuDevice';
 import { create } from '../../../src/layers/flow/create';
 import { flowLayer } from '../../../src/layers/flow/layer';
 import type { LayerCoreDeps } from '../../../src/@types/engine/layer/LayerCoreDeps';
 import type { ScalarCube } from '../../../packages/shared/src/@types/data/volume/ScalarCube';
-
-/** Minimal GPUDevice mock — construction-only, mirrors flowFieldRenderer.test.ts. */
-function mockDevice(): GPUDevice {
-  return {
-    createTexture: vi.fn(() => ({ createView: vi.fn(() => ({})), destroy: vi.fn() })),
-    createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-    createSampler: vi.fn(() => ({})),
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createComputePipeline: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn(() => ({ getBindGroupLayout: vi.fn(() => ({})) })),
-    createBindGroup: vi.fn(() => ({})),
-    queue: { writeBuffer: vi.fn(), writeTexture: vi.fn() },
-  } as unknown as GPUDevice;
-}
 
 function mockCube(): ScalarCube {
   return {
@@ -53,7 +36,7 @@ function mockCube(): ScalarCube {
 
 describe('flow create', () => {
   it('mints a non-null renderer and a slot whose commit uploads into it', async () => {
-    const deps = { ctx: { device: mockDevice() } } as unknown as LayerCoreDeps;
+    const deps = { ctx: { device: fakeGpuDevice() } } as unknown as LayerCoreDeps;
     const runtime = await create(deps);
     expect(runtime.renderer).not.toBeNull();
     expect(runtime.slot).not.toBeNull();
@@ -71,7 +54,7 @@ describe('flow create', () => {
   });
 
   it('contributes exactly one named "flow" row to each runtime-bound surface', async () => {
-    const deps = { ctx: { device: mockDevice() } } as unknown as LayerCoreDeps;
+    const deps = { ctx: { device: fakeGpuDevice() } } as unknown as LayerCoreDeps;
     const runtime = await flowLayer.create(deps);
 
     expect(flowLayer.passes(runtime).map((p) => p.name)).toEqual(['flow']);

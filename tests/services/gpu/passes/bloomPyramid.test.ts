@@ -1,6 +1,6 @@
 /**
- * bloomPyramid — unit tests for the dual-filter bloom pyramid factory. Mocks
- * GPUDevice so the test runs in Vitest without a real GPU. Covers the two
+ * bloomPyramid — unit tests for the dual-filter bloom pyramid factory. Runs on
+ * the shared fake GPUDevice, without a real GPU. Covers the two
  * behaviours that a type-check cannot and that a real bug would silently break:
  *
  *   - the writeBuffer/submit anti-race: every draw writes AND binds its OWN
@@ -11,40 +11,14 @@
  *     streak and veil overwrite. Flipping either side would sum successive
  *     frames into garbage or drop the pyramid's accumulation.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { createBloomPyramid } from '../../../../src/services/gpu/passes/bloomPyramid';
+import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
 
-function mockDevice() {
-  const renderPipelineDescs: GPURenderPipelineDescriptor[] = [];
-  const writes: { buffer: unknown }[] = [];
-  const bindGroupDescs: GPUBindGroupDescriptor[] = [];
-  const device = {
-    createSampler: vi.fn(() => ({})),
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-      renderPipelineDescs.push(desc);
-      return {};
-    }),
-    createBuffer: vi.fn((desc: GPUBufferDescriptor) => ({ __label: desc.label, destroy: vi.fn() })),
-    createBindGroup: vi.fn((desc: GPUBindGroupDescriptor) => {
-      bindGroupDescs.push(desc);
-      return {};
-    }),
-    queue: { writeBuffer: vi.fn((buffer: unknown) => writes.push({ buffer })) },
-  };
-  return { device: device as unknown as GPUDevice, renderPipelineDescs, writes, bindGroupDescs };
-}
-
-function mockPass() {
-  return {
-    setPipeline: vi.fn(),
-    setBindGroup: vi.fn(),
-    draw: vi.fn(),
-  } as unknown as GPURenderPassEncoder;
+function renderPass(device: GPUDevice): GPURenderPassEncoder {
+  return device
+    .createCommandEncoder()
+    .beginRenderPass({ colorAttachments: [] } as GPURenderPassDescriptor);
 }
 
 /**
@@ -53,28 +27,29 @@ function mockPass() {
  * for a draw, and different objects across draws that must not share.
  */
 function drawAndCapture(
-  ctx: ReturnType<typeof mockDevice>,
+  device: ReturnType<typeof fakeGpuDevice>,
   record: () => void,
   nth = 0,
 ): { written: unknown; bound: unknown } {
-  const beforeWrites = ctx.writes.length;
-  const beforeBinds = ctx.bindGroupDescs.length;
+  const beforeWrites = device.calls.writeBuffer.length;
+  const beforeBinds = device.calls.createBindGroup.length;
   record();
-  const written = ctx.writes[beforeWrites + nth]!.buffer;
-  const desc = ctx.bindGroupDescs[beforeBinds + nth]!;
+  const written = device.calls.writeBuffer[beforeWrites + nth]!.buffer;
+  const desc = device.calls.createBindGroup[beforeBinds + nth]!;
   const entries = Array.from(desc.entries) as GPUBindGroupEntry[];
   const bound = (entries.find((e) => e.binding === 2)!.resource as GPUBufferBinding).buffer;
   return { written, bound };
 }
 
 describe('createBloomPyramid', () => {
-  it('upsample and fold blend additively, band reverse-subtracts; bright, downsample, streak and veil overwrite', () => {
-    const ctx = mockDevice();
-    createBloomPyramid(ctx.device, 'rgba16float');
+  it('upsample and fold blend additively, band reverse-subtracts; bright, downsample, streak and veil overwrite', async () => {
+    const device = fakeGpuDevice();
+    await createBloomPyramid(device, 'rgba16float');
     const blendOf = (stage: string) =>
       (
-        ctx.renderPipelineDescs.find((d) => d.label === `bloomPyramid-${stage}-pipeline`)!
-          .fragment as GPUFragmentState
+        device.calls.createRenderPipelineAsync.find(
+          (d) => d.label === `bloomPyramid-${stage}-pipeline`,
+        )!.fragment as GPUFragmentState
       ).targets![0]!.blend;
     for (const stage of ['bright', 'downsample', 'streak', 'veil']) {
       expect(blendOf(stage)).toBeUndefined();
@@ -91,29 +66,29 @@ describe('createBloomPyramid', () => {
     });
   });
 
-  it('each draw writes and binds its own per-level uniform buffer', () => {
-    const ctx = mockDevice();
-    const bloom = createBloomPyramid(ctx.device, 'rgba16float');
-    const pass = mockPass();
+  it('each draw writes and binds its own per-level uniform buffer', async () => {
+    const device = fakeGpuDevice();
+    const bloom = await createBloomPyramid(device, 'rgba16float');
+    const pass = renderPass(device);
     const view = {} as GPUTextureView;
 
-    const d1 = drawAndCapture(ctx, () => bloom.downsample(pass, view, 1, [0.5, 0.5], true));
-    const d2 = drawAndCapture(ctx, () => bloom.downsample(pass, view, 2, [0.25, 0.25], false));
-    const u3 = drawAndCapture(ctx, () => bloom.upsample(pass, view, 3, [0.1, 0.1]));
-    const d3 = drawAndCapture(ctx, () => bloom.downsample(pass, view, 3, [0.05, 0.05], false));
+    const d1 = drawAndCapture(device, () => bloom.downsample(pass, view, 1, [0.5, 0.5], true));
+    const d2 = drawAndCapture(device, () => bloom.downsample(pass, view, 2, [0.25, 0.25], false));
+    const u3 = drawAndCapture(device, () => bloom.upsample(pass, view, 3, [0.1, 0.1]));
+    const d3 = drawAndCapture(device, () => bloom.downsample(pass, view, 3, [0.05, 0.05], false));
     const folds = (['bloom', 'streak', 'veil'] as const).map((kind) =>
-      drawAndCapture(ctx, () => bloom.fold(pass, view, kind, 1)),
+      drawAndCapture(device, () => bloom.fold(pass, view, kind, 1)),
     );
     const taps = { texel: 0.01, stride: 1, threshold: 0, falloff: 48, tint: 0.7 };
     const streaks = ([0, 1, 2] as const).map((iteration) =>
-      drawAndCapture(ctx, () => bloom.streak(pass, view, iteration, taps)),
+      drawAndCapture(device, () => bloom.streak(pass, view, iteration, taps)),
     );
     const veils = (['x', 'y'] as const).map((axis) =>
-      drawAndCapture(ctx, () => bloom.veil(pass, view, axis, [0.1, 0.1])),
+      drawAndCapture(device, () => bloom.veil(pass, view, axis, [0.1, 0.1])),
     );
     // band's copy draw runs the fold pipeline, so it must not reuse a fold's buffer.
     const bands = [0, 1].map((nth) =>
-      drawAndCapture(ctx, () => bloom.band(pass, view, view, [0.1, 0.1]), nth),
+      drawAndCapture(device, () => bloom.band(pass, view, view, [0.1, 0.1]), nth),
     );
     const all = [d1, d2, u3, d3, ...folds, ...streaks, ...veils, ...bands];
 
@@ -124,9 +99,8 @@ describe('createBloomPyramid', () => {
     expect(new Set(all.map((d) => d.written)).size).toBe(all.length);
   });
 
-  it('destroy() releases the uniform buffers without throwing', () => {
-    const ctx = mockDevice();
-    const bloom = createBloomPyramid(ctx.device, 'rgba16float');
+  it('destroy() releases the uniform buffers without throwing', async () => {
+    const bloom = await createBloomPyramid(fakeGpuDevice(), 'rgba16float');
     expect(() => bloom.destroy()).not.toThrow();
   });
 });

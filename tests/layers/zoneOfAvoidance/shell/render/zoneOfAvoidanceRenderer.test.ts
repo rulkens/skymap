@@ -1,41 +1,21 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { createZoneOfAvoidanceRenderer } from '../../../../../src/layers/zoneOfAvoidance/shell/render/zoneOfAvoidanceRenderer';
 import { ZONE_OF_AVOIDANCE_SHELL } from '../../../../../src/layers/zoneOfAvoidance/shell/data/zoneOfAvoidanceShell';
 import type { OrbitCamera } from '../../../../../src/@types/camera/orbitCamera/OrbitCamera';
 import type { ZoneOfAvoidanceTuning } from '../../../../../src/layers/zoneOfAvoidance/@types/ZoneOfAvoidanceTuning';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { symmetricFrustum } from '../../../../../src/utils/camera/frustum/symmetricFrustum';
 
-// Minimal mock GPUDevice — Vitest runs in Node without a WebGPU surface.
-// Mirrors labelRenderer.test.ts's pattern:
-// every create* call returns a plausibly-shaped stand-in; createRenderPipeline
-// optionally records the descriptors so pipeline shape can be asserted.
-function mockDevice(renderPipelines?: GPURenderPipelineDescriptor[]): GPUDevice {
-  return {
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createBindGroup: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-      renderPipelines?.push(desc);
-      return {};
-    }),
-    createTexture: vi.fn(() => ({ createView: vi.fn(() => ({})), destroy: vi.fn() })),
-    createSampler: vi.fn(() => ({})),
-    queue: { writeBuffer: vi.fn(), copyExternalImageToTexture: vi.fn() },
-  } as unknown as GPUDevice;
-}
-
 describe('createZoneOfAvoidanceRenderer', () => {
-  it('builds a pick pipeline targeting r32uint with no blend and a depth test', () => {
+  it('builds a pick pipeline targeting r32uint with no blend and a depth test', async () => {
     // Regression guard: a blend key on an integer target is a validation
     // error, and a missing depthStencil breaks occlusion against other
     // COSMO pick draws.
-    const renderPipelines: GPURenderPipelineDescriptor[] = [];
-    createZoneOfAvoidanceRenderer(mockDevice(renderPipelines), 'rgba16float', 37);
-    const pick = renderPipelines.find((p) => p.label === 'zoneOfAvoidance-pick-pipeline');
+    const device = fakeGpuDevice();
+    await createZoneOfAvoidanceRenderer(device, 'rgba16float', 37);
+    const pick = device.calls.createRenderPipelineAsync.find(
+      (p) => p.label === 'zoneOfAvoidance-pick-pipeline',
+    );
     expect(pick).toBeDefined();
     const target = Array.from(pick!.fragment!.targets!)[0]!;
     expect(target!.format).toBe('r32uint');
@@ -60,28 +40,24 @@ describe('zoneOfAvoidanceRenderer window rect', () => {
     color: [1, 1, 1],
     labelColor: [1, 1, 1],
   } as ZoneOfAvoidanceTuning;
-  const PASS = {
-    setPipeline: vi.fn(),
-    setBindGroup: vi.fn(),
-    draw: vi.fn(),
-  } as unknown as GPURenderPassEncoder;
-
   // The uniform scratch is reused across calls, so each write is copied.
-  function build() {
-    const device = mockDevice();
-    const writes: Float32Array[] = [];
-    vi.mocked(device.queue.writeBuffer).mockImplementation((_buf, _off, data) => {
-      writes.push(new Float32Array(data as ArrayBuffer).slice());
-    });
-    const renderer = createZoneOfAvoidanceRenderer(device, 'rgba16float', 37);
-    const windowRect = () => Array.from(writes.at(-1)!.subarray(28, 32));
-    return { renderer, windowRect };
+  async function build() {
+    const device = fakeGpuDevice();
+    const pass = device
+      .createCommandEncoder()
+      .beginRenderPass({ colorAttachments: [] } as GPURenderPassDescriptor);
+    const renderer = await createZoneOfAvoidanceRenderer(device, 'rgba16float', 37);
+    const windowRect = () =>
+      Array.from(
+        new Float32Array(device.calls.writeBuffer.at(-1)!.data as ArrayBuffer).subarray(28, 32),
+      );
+    return { renderer, pass, windowRect };
   }
 
-  it("drawPick writes the window's canvas-NDC rect at bytes 112–127", () => {
-    const { renderer, windowRect } = build();
+  it("drawPick writes the window's canvas-NDC rect at bytes 112–127", async () => {
+    const { renderer, pass, windowRect } = await build();
     const window = { originPx: [0, 0], sizePx: [1, 1] } as const;
-    renderer.drawPick(PASS, CAM, FRUSTUM, [100, 50], window, TUNING, ZONE_OF_AVOIDANCE_SHELL, 1);
+    renderer.drawPick(pass, CAM, FRUSTUM, [100, 50], window, TUNING, ZONE_OF_AVOIDANCE_SHELL, 1);
     const [cx, cy, hx, hy] = windowRect();
     expect(cx).toBeCloseTo(-0.99, 6);
     expect(cy).toBeCloseTo(0.98, 6);
@@ -89,14 +65,14 @@ describe('zoneOfAvoidanceRenderer window rect', () => {
     expect(hy).toBeCloseTo(0.02, 6);
   });
 
-  it('draw writes the whole-canvas NDC rect', () => {
-    const { renderer, windowRect } = build();
+  it('draw writes the whole-canvas NDC rect', async () => {
+    const { renderer, pass, windowRect } = await build();
     const window = { originPx: [0, 0], sizePx: [1, 1] } as const;
-    renderer.draw(PASS, CAM, FRUSTUM, TUNING, ZONE_OF_AVOIDANCE_SHELL, 1);
+    renderer.draw(pass, CAM, FRUSTUM, TUNING, ZONE_OF_AVOIDANCE_SHELL, 1);
     expect(windowRect()).toEqual([0, 0, 1, 1]);
     // The buffer is shared, so a pick's rect must not leak.
-    renderer.drawPick(PASS, CAM, FRUSTUM, [100, 50], window, TUNING, ZONE_OF_AVOIDANCE_SHELL, 1);
-    renderer.draw(PASS, CAM, FRUSTUM, TUNING, ZONE_OF_AVOIDANCE_SHELL, 1);
+    renderer.drawPick(pass, CAM, FRUSTUM, [100, 50], window, TUNING, ZONE_OF_AVOIDANCE_SHELL, 1);
+    renderer.draw(pass, CAM, FRUSTUM, TUNING, ZONE_OF_AVOIDANCE_SHELL, 1);
     expect(windowRect()).toEqual([0, 0, 1, 1]);
   });
 });

@@ -10,15 +10,20 @@
  * other stage is its target's sole producer and overwrites it.
  */
 
-import vertexCode from '../shaders/bloom/vertex.wesl?static';
-import brightFragmentCode from '../shaders/bloom/brightFragment.wesl?static';
-import downsampleFragmentCode from '../shaders/bloom/downsampleFragment.wesl?static';
-import upsampleFragmentCode from '../shaders/bloom/upsampleFragment.wesl?static';
-import foldFragmentCode from '../shaders/bloom/foldFragment.wesl?static';
-import streakFragmentCode from '../shaders/bloom/streakFragment.wesl?static';
-import veilFragmentCode from '../shaders/bloom/veilFragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { ADDITIVE_BLEND } from '../lib/blendStates';
+import {
+  BLOOM_LAYOUT,
+  BRIGHT_FRAGMENT,
+  DOWNSAMPLE_FRAGMENT,
+  FOLD_FRAGMENT,
+  REVERSE_SUBTRACT_BLEND,
+  STREAK_FRAGMENT,
+  UPSAMPLE_FRAGMENT,
+  VEIL_FRAGMENT,
+  bloomPipeline,
+} from './bloomPipelines';
 import type { BloomPyramid } from '../../../@types/rendering/BloomPyramid';
 import type { BrightParams } from '../../../@types/rendering/BrightParams';
 import type { FoldKind } from '../../../@types/rendering/FoldKind';
@@ -29,14 +34,10 @@ import { BLOOM_LEVELS, FOLD_KINDS, VEIL_SIGMA_TEXELS } from '../../../data/bloom
 /** Written to the bright uniform's `u.y`; the shader derives its knee from the threshold and ignores this lane. */
 const BRIGHT_KNEE = 0.5;
 
-// dst − src: band's coarse draw takes the blurred level off the fine one. One
-// call site, so it stays here rather than in `blendStates.ts` (see its header).
-const REVERSE_SUBTRACT_BLEND: GPUBlendState = {
-  color: { srcFactor: 'one', dstFactor: 'one', operation: 'reverse-subtract' },
-  alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'reverse-subtract' },
-};
-
-export function createBloomPyramid(device: GPUDevice, hdrFormat: GPUTextureFormat): BloomPyramid {
+export async function createBloomPyramid(
+  device: GPUDevice,
+  hdrFormat: GPUTextureFormat,
+): Promise<BloomPyramid> {
   // Linear filtering lands the kernels' sub-texel taps; the default
   // clamp-to-edge is what the tent filter wants at the borders.
   const sampler = device.createSampler({
@@ -45,55 +46,27 @@ export function createBloomPyramid(device: GPUDevice, hdrFormat: GPUTextureForma
     minFilter: 'linear',
   });
 
-  // Every bloom shader binds sampler@0, texture@1, uniform@2, so one layout
-  // serves all pipelines and any bind group binds on any of them.
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'bloomPyramid-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-    ],
-  });
-  const pipelineLayout = device.createPipelineLayout({
-    label: 'bloomPyramid-pipeline-layout',
-    bindGroupLayouts: [bindGroupLayout],
-  });
-
-  const moduleOf = (name: string, code: string): GPUShaderModule =>
-    createShaderModuleWithDevLog(device, code, `bloom.${name}`);
-  const vertexModule = moduleOf('vertex', vertexCode);
-  const fragments = {
-    bright: moduleOf('brightFragment', brightFragmentCode),
-    downsample: moduleOf('downsampleFragment', downsampleFragmentCode),
-    upsample: moduleOf('upsampleFragment', upsampleFragmentCode),
-    fold: moduleOf('foldFragment', foldFragmentCode),
-    streak: moduleOf('streakFragment', streakFragmentCode),
-    veil: moduleOf('veilFragment', veilFragmentCode),
-  };
-  const pipelineFor = (
-    stage: string,
-    fragmentModule: GPUShaderModule,
-    blend: GPUBlendState | undefined,
-  ): GPURenderPipeline => {
-    const target: GPUColorTargetState = blend
-      ? { format: hdrFormat, blend }
-      : { format: hdrFormat };
-    return device.createRenderPipeline({
-      label: `bloomPyramid-${stage}-pipeline`,
-      layout: pipelineLayout,
-      vertex: { module: vertexModule, entryPoint: 'vs' },
-      fragment: { module: fragmentModule, entryPoint: 'fs', targets: [target] },
-      primitive: { topology: 'triangle-list' },
-    });
-  };
-  const brightPipeline = pipelineFor('bright', fragments.bright, undefined);
-  const downsamplePipeline = pipelineFor('downsample', fragments.downsample, undefined);
-  const upsamplePipeline = pipelineFor('upsample', fragments.upsample, ADDITIVE_BLEND);
-  const foldPipeline = pipelineFor('fold', fragments.fold, ADDITIVE_BLEND);
-  const bandPipeline = pipelineFor('band', fragments.upsample, REVERSE_SUBTRACT_BLEND);
-  const streakPipeline = pipelineFor('streak', fragments.streak, undefined);
-  const veilPipeline = pipelineFor('veil', fragments.veil, undefined);
+  const layout = bindGroupLayout(device, BLOOM_LAYOUT);
+  const [
+    brightPipeline,
+    downsamplePipeline,
+    upsamplePipeline,
+    foldPipeline,
+    bandPipeline,
+    streakPipeline,
+    veilPipeline,
+  ] = await Promise.all([
+    renderPipeline(device, bloomPipeline('bright', BRIGHT_FRAGMENT, hdrFormat)),
+    renderPipeline(device, bloomPipeline('downsample', DOWNSAMPLE_FRAGMENT, hdrFormat)),
+    renderPipeline(device, bloomPipeline('upsample', UPSAMPLE_FRAGMENT, hdrFormat, ADDITIVE_BLEND)),
+    renderPipeline(device, bloomPipeline('fold', FOLD_FRAGMENT, hdrFormat, ADDITIVE_BLEND)),
+    renderPipeline(
+      device,
+      bloomPipeline('band', UPSAMPLE_FRAGMENT, hdrFormat, REVERSE_SUBTRACT_BLEND),
+    ),
+    renderPipeline(device, bloomPipeline('streak', STREAK_FRAGMENT, hdrFormat)),
+    renderPipeline(device, bloomPipeline('veil', VEIL_FRAGMENT, hdrFormat)),
+  ]);
 
   const uniformBuffer = (label: string, size: number): GPUBuffer =>
     device.createBuffer({
@@ -130,7 +103,7 @@ export function createBloomPyramid(device: GPUDevice, hdrFormat: GPUTextureForma
       0,
       device.createBindGroup({
         label: 'bloomPyramid-bg',
-        layout: bindGroupLayout,
+        layout,
         entries: [
           { binding: 0, resource: sampler },
           { binding: 1, resource: srcView },

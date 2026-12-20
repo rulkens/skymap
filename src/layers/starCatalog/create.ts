@@ -48,7 +48,7 @@ export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<Sta
   const device = deps.ctx.device;
   const pickCodes = catalogPickCodes(STAR_CATALOG_SOURCE_ROWS, deps.pickCode);
 
-  const renderer = createStarCatalogRenderer(device, HDR_TARGET_FORMAT);
+  const renderer = await createStarCatalogRenderer(device, HDR_TARGET_FORMAT);
   // Cross-handle read: borrows the visual renderer's exposed BGLs + records
   // bind group, so `renderer` must construct first.
   const pickRenderer = createStarCatalogPickRenderer(

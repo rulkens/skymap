@@ -20,10 +20,9 @@ import { orbitForwardOf } from '../../../../utils/camera/orbitPose/orbitForwardO
 import { frustumRayAxis } from '../../../../utils/camera/frustum/frustumRayAxis';
 import { sphereNdcBounds } from '../../../../utils/math/sphereNdcBounds';
 import { LIGHT_TIME_SPHERES } from '../data/lightTimeSpheres';
-import vsCode from '../../../../services/gpu/shaders/lightTime/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/lightTime/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { LIGHT_TIME_UNIFORMS_LAYOUT, lightTimePipeline } from './lightTimePipelines';
 
 /** Slots in the WESL `spheres` array; the distance window never opens more at once. */
 const MAX_VISIBLE = 4;
@@ -44,47 +43,22 @@ const UNIFORM_BUFFER_SIZE = UNIFORM_FLOATS * Float32Array.BYTES_PER_ELEMENT;
 /** NDC slack: the rim is brightest exactly on the silhouette the rect is cut to. */
 const RECT_PAD = 0.01;
 
-export function createLightTimeSpheresRenderer(
+export async function createLightTimeSpheresRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): LightTimeSpheresRenderer {
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'lightTime.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'lightTime.fragment');
-
+): Promise<LightTimeSpheresRenderer> {
   const uniformBuffer = device.createBuffer({
     label: 'lightTime-uniform-buffer',
     size: UNIFORM_BUFFER_SIZE,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'lightTime-bgl-uniforms',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-    ],
-  });
+  const uniformsLayout = bindGroupLayout(device, LIGHT_TIME_UNIFORMS_LAYOUT);
   const bindGroup = device.createBindGroup({
     label: 'lightTime-bg-uniforms',
-    layout: bindGroupLayout,
+    layout: uniformsLayout,
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
-  const pipeline = device.createRenderPipeline({
-    label: 'lightTime-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'lightTime-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: { module: vsModule, entryPoint: 'vs' },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [{ format: targetFormat, blend: ADDITIVE_BLEND }],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
+  const pipeline = await renderPipeline(device, lightTimePipeline(targetFormat));
 
   // Per-frame scratch, allocated once.
   const f32 = new Float32Array(UNIFORM_FLOATS);

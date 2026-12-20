@@ -30,33 +30,16 @@
  * allocation versus the additiveUpsample shape.
  */
 
-import vsCode from '../shaders/pickDebugOverlay/vertex.wesl?static';
-import fsCode from '../shaders/pickDebugOverlay/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { PREMULTIPLIED_OVER_BLEND } from '../lib/blendStates';
 import type { PickDebugOverlay } from '../../../@types/rendering/PickDebugOverlay';
+import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { PICK_DEBUG_OVERLAY_LAYOUT, pickDebugOverlayPipeline } from './pickDebugOverlayPipelines';
 
-export function createPickDebugOverlay(
+export async function createPickDebugOverlay(
   device: GPUDevice,
   swapChainFormat: GPUTextureFormat,
-): PickDebugOverlay {
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'pickDebugOverlay.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'pickDebugOverlay.fragment');
-
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'pickDebugOverlay-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.FRAGMENT,
-        // sampleType 'uint' — matches the r32uint pick texture format.
-        // Float / sint would fail validation when the bind group is
-        // built against the actual texture view.
-        texture: { sampleType: 'uint' },
-      },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-    ],
-  });
+): Promise<PickDebugOverlay> {
+  const layout = bindGroupLayout(device, PICK_DEBUG_OVERLAY_LAYOUT);
   // One u32, the code `fragment.wesl` dims; 16 B is the smallest uniform block worth allocating.
   const dimCodeBuffer = device.createBuffer({
     label: 'pickDebugOverlay-dimCode',
@@ -64,31 +47,7 @@ export function createPickDebugOverlay(
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
 
-  const pipeline = device.createRenderPipeline({
-    label: 'pickDebugOverlay-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'pickDebugOverlay-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: { module: vsModule, entryPoint: 'vs' },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [
-        {
-          format: swapChainFormat,
-          // Premultiplied OVER — same convention as debugLines,
-          // labels, structureMarker.  Fragment shader emits
-          // 'vec4<f32>(col * alpha, alpha)' so this blend produces
-          // the standard "src on top of dst" composite.  Background
-          // pixels emit alpha = 0, which evaluates to a no-op blend
-          // (preserves the underlying scene exactly).
-          blend: PREMULTIPLIED_OVER_BLEND,
-        },
-      ],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
+  const pipeline = await renderPipeline(device, pickDebugOverlayPipeline(swapChainFormat));
 
   return {
     draw(pass: GPURenderPassEncoder, pickView: GPUTextureView, dimCode: number): void {
@@ -100,7 +59,7 @@ export function createPickDebugOverlay(
       // fullscreen blit.
       const bindGroup = device.createBindGroup({
         label: 'pickDebugOverlay-bg',
-        layout: bindGroupLayout,
+        layout,
         entries: [
           { binding: 0, resource: pickView },
           { binding: 1, resource: { buffer: dimCodeBuffer } },

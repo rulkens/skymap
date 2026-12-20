@@ -26,7 +26,7 @@ export async function create(deps: LayerCoreDeps<StructureFacts>): Promise<Struc
     STRUCTURE_IDS.map((id) => ({ id })),
     deps.pickCode,
   );
-  const cosmoRenderer = createStructureMarkerRenderer(
+  const cosmoRenderer = await createStructureMarkerRenderer(
     deps.ctx,
     HDR_TARGET_FORMAT,
     COSMO,
@@ -35,7 +35,7 @@ export async function create(deps: LayerCoreDeps<StructureFacts>): Promise<Struc
   );
   // Its own uniform + instance buffers: both marker passes record into one
   // encoder, so a shared uniform would hand both draws the last-written matrix.
-  const nearRenderer = createStructureMarkerRenderer(
+  const nearRenderer = await createStructureMarkerRenderer(
     deps.ctx,
     HDR_TARGET_FORMAT,
     NEAR0,

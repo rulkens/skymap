@@ -40,7 +40,7 @@ export async function create(deps: LayerCoreDeps): Promise<CosmicWebDensityRunti
   };
   return {
     renderer,
-    upsample: createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT),
+    upsample: await createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT),
     jitterMask,
     jitterMaskSlot: createJitterMaskSlot(deps.ctx.device, jitterMask),
     // `Object.fromEntries` widens keys to `string`; the rows tuple names every field id.
