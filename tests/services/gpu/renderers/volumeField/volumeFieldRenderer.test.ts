@@ -52,7 +52,6 @@ function deps(device: GPUDevice): VolumeFieldRendererDeps {
   return {
     device,
     targetFormat: 'bgra8unorm',
-    fadeBgl: {} as never,
     jitterMask: { createView: () => ({}) } as unknown as GPUTexture,
   };
 }

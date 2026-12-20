@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createGalaxyPickRenderer } from '../../../../../src/layers/galaxyCatalog/pointSprites/render/galaxyPickRenderer';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { SOURCE_UNIFORMS_LAYOUT } from '../../../../../src/services/gpu/bindGroupLayouts/sourceUniforms';
 import { UNIFORM_BYTES } from '../../../../../src/layers/galaxyCatalog/pointSprites/render/galaxyPointVertexLayout';
 
 // A minimal stub device with a tracked writeBuffer — allows assertions
@@ -53,18 +55,6 @@ function makeStubDevice() {
   };
 }
 
-// Stub BGLs — GalaxyPickRenderer requires fadeBgl + sourceBgl + focusBgl as
-// canonical shared layouts.
-function makeStubFadeBgl() {
-  return {} as import('../../../../../src/@types/rendering/FadeUniformsBgl').FadeUniformsBgl;
-}
-function makeStubSourceBgl() {
-  return {} as import('../../../../../src/@types/rendering/SourceUniformsBgl').SourceUniformsBgl;
-}
-function makeStubFocusBgl() {
-  return {} as import('../../../../../src/@types/rendering/FocusUniformsBgl').FocusUniformsBgl;
-}
-
 // A minimal dummy uniform bytes buffer for drawPoints calls.
 function makeUniformBytes(): ArrayBuffer {
   return new ArrayBuffer(UNIFORM_BYTES);
@@ -92,9 +82,6 @@ describe('createGalaxyPickRenderer', () => {
     const { device, writeBufferCalls, getOwnPickBuffer } = makeStubDevice();
     const galaxyPickRenderer = createGalaxyPickRenderer(
       device,
-      makeStubFadeBgl(),
-      makeStubSourceBgl(),
-      makeStubFocusBgl(),
       {} as unknown as GPUBindGroup,
       false,
     );
@@ -126,7 +113,7 @@ describe('createGalaxyPickRenderer', () => {
     expect(writeBufferCalls[0]!.data).toBe(uniformBytes);
   });
 
-  it('builds @group(2) source bind groups against the CANONICAL sourceBgl layout (regression: cross-pipeline auto-layout incompatibility)', () => {
+  it('builds @group(2) source bind groups against the SOURCE_UNIFORMS_LAYOUT layout (regression: cross-pipeline auto-layout incompatibility)', () => {
     // ── Why this test exists ──────────────────────────────────────────
     //
     // GalaxyPointRenderer and GalaxyPickRenderer use an explicit pipelineLayout with
@@ -136,14 +123,10 @@ describe('createGalaxyPickRenderer', () => {
     // auto-derived layouts are pipeline-specific and would not be.
     //
     // The contract, asserted below:
-    //   1. Pass a single canonical sourceBgl to the renderer.
+    //   1. The renderer takes the SOURCE_UNIFORMS_LAYOUT layout from the shared cache.
     //   2. Call `drawPoints` with two distinct sourceBuffers.
-    //   3. Every @group(2) `createBindGroup` call uses that canonical
-    //      sourceBgl — never a per-pipeline auto-derived layout.
-
-    const canonicalSourceBgl = makeStubSourceBgl();
-    const canonicalFadeBgl = makeStubFadeBgl();
-    const canonicalFocusBgl = makeStubFocusBgl();
+    //   3. Every @group(2) `createBindGroup` call uses that the
+    //      SOURCE_UNIFORMS_LAYOUT layout — never a per-pipeline auto-derived layout.
 
     const createBindGroupCalls: Array<{ layout: unknown; buffer: unknown }> = [];
 
@@ -172,13 +155,11 @@ describe('createGalaxyPickRenderer', () => {
 
     const galaxyPickRenderer = createGalaxyPickRenderer(
       device,
-      canonicalFadeBgl,
-      canonicalSourceBgl,
-      canonicalFocusBgl,
       {} as unknown as GPUBindGroup,
       false,
     );
 
+    const canonicalSourceLayout = bindGroupLayout(device, SOURCE_UNIFORMS_LAYOUT);
     const sourceBufA = { __source: 'A' } as unknown as GPUBuffer;
     const sourceBufB = { __source: 'B' } as unknown as GPUBuffer;
     const vbA = { __vb: 'A' } as unknown as GPUBuffer;
@@ -196,11 +177,13 @@ describe('createGalaxyPickRenderer', () => {
       makeUniformBytes(),
     );
 
-    // Every @group(2) `createBindGroup` call against the canonical sourceBgl
-    // must use the two sourceBuffers.  The layout identity is the canonical
-    // sourceBgl object passed at construction — not an auto-derived
+    // Every @group(2) `createBindGroup` call against SOURCE_UNIFORMS_LAYOUT
+    // must use the two sourceBuffers.  The layout identity is the same
+    // cached layout object — not an auto-derived
     // per-pipeline layout.
-    const sourceGroup2Calls = createBindGroupCalls.filter((c) => c.layout === canonicalSourceBgl);
+    const sourceGroup2Calls = createBindGroupCalls.filter(
+      (c) => c.layout === canonicalSourceLayout,
+    );
     expect(sourceGroup2Calls).toHaveLength(2);
     expect(sourceGroup2Calls.map((c) => c.buffer)).toEqual([sourceBufA, sourceBufB]);
   });

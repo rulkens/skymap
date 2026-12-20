@@ -33,9 +33,6 @@ import type { SampledTrailRow } from '../../../../src/@types/engine/layer/Sample
 function makeState(): EngineState {
   return {
     gpu: {
-      fadeBgl: {},
-      sourceBgl: {},
-      focusBgl: {},
       focusUniform: {},
       uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
     },

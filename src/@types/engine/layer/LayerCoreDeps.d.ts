@@ -8,9 +8,6 @@
  */
 
 import type { GpuContext } from '../../../../packages/shared/src/@types/rendering/GpuContext';
-import type { FadeUniformsBgl } from '../../rendering/FadeUniformsBgl';
-import type { SourceUniformsBgl } from '../../rendering/SourceUniformsBgl';
-import type { FocusUniformsBgl } from '../../rendering/FocusUniformsBgl';
 import type { FocusUniformBuffer } from '../../rendering/FocusUniformBuffer';
 import type { Tier } from '../../../../packages/shared/src/@types/data/Tier';
 import type { EngineSettingsState } from '../../settings/EngineSettingsState';
@@ -18,9 +15,6 @@ import type { MeshBodiesSink } from './MeshBodiesSink';
 
 export type LayerCoreDeps<Facts = undefined> = {
   readonly ctx: GpuContext;
-  readonly fadeBgl: FadeUniformsBgl;
-  readonly sourceBgl: SourceUniformsBgl;
-  readonly focusBgl: FocusUniformsBgl;
   /** Core-owned; Layers are destroyed before core (D8), so the capture is safe. */
   readonly focusUniform: FocusUniformBuffer;
   /** The live engine settings, read at call time. */

@@ -16,9 +16,6 @@ import type { LayerCoreDeps } from '../../../../src/@types/engine/layer/LayerCor
 function makeState(): EngineState {
   return {
     gpu: {
-      fadeBgl: { __tag: 'fadeBgl' },
-      sourceBgl: { __tag: 'sourceBgl' },
-      focusBgl: { __tag: 'focusBgl' },
       focusUniform: { __tag: 'focusUniform' },
       uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
     },

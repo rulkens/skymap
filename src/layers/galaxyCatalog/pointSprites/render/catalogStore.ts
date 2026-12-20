@@ -18,8 +18,6 @@ import type { GalaxyCatalogId } from '../../@types/GalaxyCatalogId';
 import type { BuildPointInterleavedBufferInput } from '../@types/BuildPointInterleavedBufferInput';
 import type { BuildPointInterleavedBufferResult } from '../@types/BuildPointInterleavedBufferResult';
 import type { GalaxyPointStats } from '../@types/GalaxyPointStats';
-import type { FadeUniformsBgl } from '../../../../@types/rendering/FadeUniformsBgl';
-import type { SourceUniformsBgl } from '../../../../@types/rendering/SourceUniformsBgl';
 import type { CatalogDrawEntry } from '../@types/CatalogDrawEntry';
 import type { CatalogStore } from '../@types/CatalogStore';
 import type { BuildRunner } from '../@types/BuildRunner';
@@ -33,6 +31,9 @@ import { createViewSlotUniformRing } from '../../../../utils/gpu/createViewSlotU
 // The bake runs off-thread to dodge a 10 s main-thread freeze on .bin arrival.
 // Node-only tests can't resolve `?worker`; they inject `buildRunner` instead.
 import BuildPointBufferWorker from './buildPointInterleavedBuffer.worker?worker';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
+import { SOURCE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/sourceUniforms';
 
 /**
  * Off-thread bake runner: one worker per call, because parallel catalog fetches
@@ -63,13 +64,11 @@ function defaultWorkerRunner(
  */
 export function createCatalogStore(init: {
   device: GPUDevice;
-  fadeBgl: FadeUniformsBgl;
-  sourceBgl: SourceUniformsBgl;
   /** The pick code the SourceUniforms carry — never the catalog id. */
   pickCodeOf: (source: GalaxyCatalogId) => number;
   buildRunner?: BuildRunner;
 }): CatalogStore {
-  const { device, fadeBgl, sourceBgl } = init;
+  const { device } = init;
   const buildRunner = init.buildRunner ?? defaultWorkerRunner;
 
   const galaxyCatalogs = new Map<GalaxyCatalogId, LoadedSource>();
@@ -122,7 +121,7 @@ export function createCatalogStore(init: {
       device,
       label: `points-fade-${id}`,
       byteSize: 16,
-      layout: fadeBgl,
+      layout: bindGroupLayout(device, FADE_UNIFORMS_LAYOUT),
     });
 
     // Constant per source, so written once; layout in lib/sourceUniforms.wesl.
@@ -140,7 +139,7 @@ export function createCatalogStore(init: {
     device.queue.writeBuffer(sourceBuffer, 0, sourceScratch);
     const sourceBindGroup = device.createBindGroup({
       label: `points-source-bg-${id}`,
-      layout: sourceBgl,
+      layout: bindGroupLayout(device, SOURCE_UNIFORMS_LAYOUT),
       entries: [{ binding: 0, resource: { buffer: sourceBuffer } }],
     });
 

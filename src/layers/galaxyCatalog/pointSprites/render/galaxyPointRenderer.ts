@@ -45,9 +45,6 @@ import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import vsCode from '../../../../services/gpu/shaders/galaxyCatalog/points/vertex.wesl?static';
 import colorFsCode from '../../../../services/gpu/shaders/galaxyCatalog/points/colorFragment.wesl?static';
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import type { FadeUniformsBgl } from '../../../../@types/rendering/FadeUniformsBgl';
-import type { SourceUniformsBgl } from '../../../../@types/rendering/SourceUniformsBgl';
-import type { FocusUniformsBgl } from '../../../../@types/rendering/FocusUniformsBgl';
 import { packGalaxyPointUniforms } from './packGalaxyPointUniforms';
 import { createViewSlotUniformRing } from '../../../../utils/gpu/createViewSlotUniformRing';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
@@ -59,6 +56,10 @@ import {
 import { createCatalogStore } from './catalogStore';
 import type { BuildRunner } from '../@types/BuildRunner';
 import type { GalaxyCatalogId } from '../../@types/GalaxyCatalogId';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
+import { SOURCE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/sourceUniforms';
+import { FOCUS_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/focusUniforms';
 
 /**
  * Build the render pipeline, allocate the uniform buffer, create the
@@ -89,13 +90,10 @@ import type { GalaxyCatalogId } from '../../@types/GalaxyCatalogId';
 export function createGalaxyPointRenderer(init: {
   device: GPUDevice;
   targetFormat: GPUTextureFormat;
-  fadeBgl: FadeUniformsBgl;
-  sourceBgl: SourceUniformsBgl;
-  focusBgl: FocusUniformsBgl;
   pickCodeOf: (source: GalaxyCatalogId) => number;
   buildRunner?: BuildRunner;
 }): GalaxyPointRenderer {
-  const { device, targetFormat, fadeBgl, sourceBgl, focusBgl } = init;
+  const { device, targetFormat } = init;
 
   // Each renderer compiles its own GPUShaderModule from the shared
   // vertex source — sharing modules across pipelines hits the WebGPU
@@ -122,11 +120,11 @@ export function createGalaxyPointRenderer(init: {
     label: 'points-pipeline-layout',
     bindGroupLayouts: [
       uniformsBgl,
-      fadeBgl, // @group(1) FadeUniforms (canonical)
-      sourceBgl, // @group(2) SourceUniforms (canonical, shared with GalaxyPickRenderer)
+      bindGroupLayout(device, FADE_UNIFORMS_LAYOUT), // @group(1) FadeUniforms
+      bindGroupLayout(device, SOURCE_UNIFORMS_LAYOUT), // @group(2) SourceUniforms (shared with GalaxyPickRenderer)
       // @group(3) FocusUniforms — a single shared/global binding (only
       // one POI focused at a time), unlike the per-source @group(1) fade.
-      focusBgl,
+      bindGroupLayout(device, FOCUS_UNIFORMS_LAYOUT),
     ],
   });
 
@@ -186,8 +184,6 @@ export function createGalaxyPointRenderer(init: {
   // are the ones this pipeline binds.
   const store = createCatalogStore({
     device,
-    fadeBgl,
-    sourceBgl,
     pickCodeOf: init.pickCodeOf,
     buildRunner: init.buildRunner,
   });

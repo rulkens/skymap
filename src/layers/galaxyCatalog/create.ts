@@ -52,21 +52,19 @@ export async function create(
     device,
     pickCodeOf: pickCodes.pickCodeOf,
     targetFormat: HDR_TARGET_FORMAT,
-    fadeBgl: deps.fadeBgl,
-    sourceBgl: deps.sourceBgl,
-    focusBgl: deps.focusBgl,
   });
 
-  const texturedDiskRenderer = createTexturedDiskRenderer(
-    { device, context: deps.ctx.context, targetFormat: HDR_TARGET_FORMAT, canvas: deps.ctx.canvas },
-    deps.focusBgl,
-  );
+  const texturedDiskRenderer = createTexturedDiskRenderer({
+    device,
+    context: deps.ctx.context,
+    targetFormat: HDR_TARGET_FORMAT,
+    canvas: deps.ctx.canvas,
+  });
   const proceduralDiskRenderer = createProceduralDiskRenderer({
     device,
     context: deps.ctx.context,
     targetFormat: HDR_TARGET_FORMAT,
     canvas: deps.ctx.canvas,
-    focusBgl: deps.focusBgl,
     reversedZ: SLAB_REVERSED_Z[COSMO]!,
     pickCodeOf: pickCodes.pickCodeOf,
   });
@@ -75,9 +73,6 @@ export async function create(
   // destroys the focus uniform after every Layer (D8).
   const pickRenderer = createGalaxyPickRenderer(
     device,
-    deps.fadeBgl,
-    deps.sourceBgl,
-    deps.focusBgl,
     deps.focusUniform.bindGroup,
     SLAB_REVERSED_Z[COSMO]!,
   );

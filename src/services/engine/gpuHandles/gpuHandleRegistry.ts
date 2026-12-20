@@ -46,7 +46,7 @@ export const GPU_HANDLE_ROWS = [
   {
     key: 'focusUniform',
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createFocusUniformBuffer(deps.ctx.device, deps.focusBgl),
+      createFocusUniformBuffer(deps.ctx.device),
   },
   {
     key: 'compositor',

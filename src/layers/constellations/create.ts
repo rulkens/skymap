@@ -12,6 +12,6 @@ import { createConstellationRenderer } from './figures/render/constellationRende
 import { createConstellationsSlot } from './figures/load/constellationsSlot';
 
 export async function create(deps: LayerCoreDeps): Promise<ConstellationsRuntime> {
-  const renderer = createConstellationRenderer(deps.ctx.device, HDR_TARGET_FORMAT, deps.fadeBgl);
+  const renderer = createConstellationRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
   return { renderer, slot: createConstellationsSlot(renderer) };
 }

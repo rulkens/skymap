@@ -75,8 +75,6 @@ function makeStubInit() {
       context: null as unknown as GPUCanvasContext,
       targetFormat: 'rgba16float' as GPUTextureFormat,
       canvas: null as unknown as HTMLCanvasElement,
-      focusBgl:
-        {} as unknown as import('../../../../../../src/@types/rendering/FocusUniformsBgl').FocusUniformsBgl,
       reversedZ: false,
       pickCodeOf: (source: string) => FAKE_PICK_CODES[source]!,
     },

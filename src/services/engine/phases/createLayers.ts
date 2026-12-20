@@ -55,12 +55,6 @@ export async function createLayers(state: EngineState, deps: BootstrapDeps): Pro
   // Narrowed to `const` locals, not read back off `state.gpu.*` inside the `.map`
   // below: a property narrow does not survive a closure boundary, but a `const`
   // binding's does. The contract is "throw naming the missing field", never `!`.
-  const fadeBgl = state.gpu.fadeBgl;
-  if (fadeBgl === null) throw new Error('createLayers: state.gpu.fadeBgl is null');
-  const sourceBgl = state.gpu.sourceBgl;
-  if (sourceBgl === null) throw new Error('createLayers: state.gpu.sourceBgl is null');
-  const focusBgl = state.gpu.focusBgl;
-  if (focusBgl === null) throw new Error('createLayers: state.gpu.focusBgl is null');
   const focusUniform = state.gpu.focusUniform;
   if (focusUniform === null) throw new Error('createLayers: state.gpu.focusUniform is null');
   const uiCtx = state.gpu.uiCtx;
@@ -103,9 +97,6 @@ export async function createLayers(state: EngineState, deps: BootstrapDeps): Pro
           canvas: deps.canvas,
           hdrCapable: uiCtx.hdrCapable,
         },
-        fadeBgl,
-        sourceBgl,
-        focusBgl,
         focusUniform,
         settings: () => deps.readRoot().settings,
         debugPanelOpen: () => deps.readRoot().ui.debugPanelOpen,

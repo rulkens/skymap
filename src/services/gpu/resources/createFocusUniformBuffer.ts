@@ -18,18 +18,15 @@
  * `lib/focusUniforms.wesl`.
  */
 
-import type { FocusUniformsBgl } from '../../../@types/rendering/FocusUniformsBgl';
+import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { FOCUS_UNIFORMS_LAYOUT } from '../bindGroupLayouts/focusUniforms';
 import type { FocusUniformsValue } from '../../../@types/rendering/FocusUniformsValue';
 import type { FocusUniformBuffer } from '../../../@types/rendering/FocusUniformBuffer';
 
 /** Byte size of the FocusUniforms block — see the module docblock for the layout. */
 const FOCUS_UNIFORM_BYTES = 32;
 
-export function createFocusUniformBuffer(
-  device: GPUDevice,
-  focusBgl: FocusUniformsBgl,
-  label = 'focus',
-): FocusUniformBuffer {
+export function createFocusUniformBuffer(device: GPUDevice, label = 'focus'): FocusUniformBuffer {
   const buffer = device.createBuffer({
     label: `${label}-focus-uniform`,
     size: FOCUS_UNIFORM_BYTES,
@@ -37,7 +34,7 @@ export function createFocusUniformBuffer(
   });
   const bindGroup = device.createBindGroup({
     label: `${label}-focus-bg`,
-    layout: focusBgl,
+    layout: bindGroupLayout(device, FOCUS_UNIFORMS_LAYOUT),
     entries: [{ binding: 0, resource: { buffer } }],
   });
 

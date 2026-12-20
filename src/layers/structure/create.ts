@@ -29,7 +29,6 @@ export async function create(deps: LayerCoreDeps<StructureFacts>): Promise<Struc
   const cosmoRenderer = createStructureMarkerRenderer(
     deps.ctx,
     HDR_TARGET_FORMAT,
-    deps.fadeBgl,
     COSMO,
     STRUCTURE_IDS_BY_SCALE.cosmic,
     pickCodes.pickCodeOf,
@@ -39,7 +38,6 @@ export async function create(deps: LayerCoreDeps<StructureFacts>): Promise<Struc
   const nearRenderer = createStructureMarkerRenderer(
     deps.ctx,
     HDR_TARGET_FORMAT,
-    deps.fadeBgl,
     NEAR0,
     STRUCTURE_IDS_BY_SCALE.milkyWay,
     pickCodes.pickCodeOf,
