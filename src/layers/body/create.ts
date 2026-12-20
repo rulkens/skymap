@@ -41,7 +41,7 @@ export async function create(deps: LayerCoreDeps<BodyFacts>): Promise<BodyRuntim
   // Read once: pipelines are built here and never rebuilt, so no live listener.
   const horizonConstants = horizonLookupConstants(!isCoarsePointer());
   const renderers = {
-    earthRenderer: createEarthRenderer(
+    earthRenderer: await createEarthRenderer(
       device,
       HDR_TARGET_FORMAT,
       FOREGROUND_DEPTH_FORMAT,
@@ -62,7 +62,7 @@ export async function create(deps: LayerCoreDeps<BodyFacts>): Promise<BodyRuntim
       FOREGROUND_DEPTH_FORMAT,
       reversedZ,
     ),
-    texturedBodyRenderer: createTexturedBodyRenderer(
+    texturedBodyRenderer: await createTexturedBodyRenderer(
       device,
       HDR_TARGET_FORMAT,
       FOREGROUND_DEPTH_FORMAT,
@@ -76,7 +76,7 @@ export async function create(deps: LayerCoreDeps<BodyFacts>): Promise<BodyRuntim
       reversedZ,
     ),
     ringRenderer: createRingRenderer(device, HDR_TARGET_FORMAT, FOREGROUND_DEPTH_FORMAT, reversedZ),
-    cloudShellRenderer: createCloudShellRenderer(
+    cloudShellRenderer: await createCloudShellRenderer(
       device,
       HDR_TARGET_FORMAT,
       FOREGROUND_DEPTH_FORMAT,

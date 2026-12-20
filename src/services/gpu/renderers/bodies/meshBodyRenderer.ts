@@ -43,6 +43,9 @@ import { MESH_VERTEX_SLOTS } from '../../../../data/mesh/meshVertexSlots';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { horizonLookupConstants } from '../../../../utils/gpu/horizonLookupConstants';
 import { generateMipChain, mipLevelCount } from '../../lib/generateMipChain';
+import { compileMipChainPipelines } from '../../lib/mipChainPipelines';
+import { prefilterCubeGgxPipeline } from '../../lib/prefilterCubeGgxPipelines';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import type { ContactShadowResources } from '../../../../@types/rendering/ContactShadowResources';
 import { CONTACT_SHADOW_UNIFORM_BYTES } from '../../../../data/mesh/contactShadowUniformLayout';
@@ -59,6 +62,8 @@ const CUBE_VERTEX_COUNT = 36;
 // `@group(0) @binding(5)` decoration mirrors this by hand.
 const PROBE_BINDING = 5;
 
+const PROBE_FORMAT: GPUTextureFormat = 'rgba16float';
+
 // `MeshShadowDepthUniforms` (shaders/bodies/meshShadow/io.wesl): one mat4.
 const SHADOW_DEPTH_UNIFORM_BYTES = 64;
 
@@ -69,14 +74,22 @@ const SHADOW_DEPTH_UNIFORM_BYTES = 64;
  * @param init.envBrdfLut the split-sum LUT loaded once at boot
  *   (`resources/loadEnvBrdfLut.ts`) and shared by every mesh body.
  */
-export function createMeshBodyRenderer(init: {
+export async function createMeshBodyRenderer(init: {
   readonly device: GPUDevice;
   readonly targetFormat: GPUTextureFormat;
   readonly depthFormat: GPUTextureFormat;
   readonly reversedZ: boolean;
   readonly envBrdfLut: GPUTexture;
-}): MeshBodyRenderer {
+}): Promise<MeshBodyRenderer> {
   const { device, targetFormat, depthFormat, reversedZ, envBrdfLut } = init;
+
+  const [mipPipelineFor, probePrefilter] = await Promise.all([
+    compileMipChainPipelines(
+      device,
+      MESH_TEXTURE_SLOTS.map((slot) => slot.format),
+    ),
+    renderPipeline(device, prefilterCubeGgxPipeline(PROBE_FORMAT)),
+  ]);
 
   const sampler = device.createSampler({
     label: 'meshBody-sampler',
@@ -382,7 +395,7 @@ export function createMeshBodyRenderer(init: {
     const cube = device.createTexture({
       label: `meshBody-probe-${id}`,
       size: [probeFaceSizePx, probeFaceSizePx, 6],
-      format: 'rgba16float',
+      format: PROBE_FORMAT,
       mipLevelCount: probeMipLevelCount,
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
     });
@@ -392,7 +405,7 @@ export function createMeshBodyRenderer(init: {
       format: 'depth32float',
       usage: GPUTextureUsage.RENDER_ATTACHMENT,
     });
-    return { cube, depth };
+    return { cube, depth, prefilter: probePrefilter };
   }
 
   function uploadTexture(id: string, field: string, format: GPUTextureFormat, src: ImageBitmap) {
@@ -417,7 +430,7 @@ export function createMeshBodyRenderer(init: {
       src.height,
       1,
     ]);
-    generateMipChain(device, texture);
+    generateMipChain(device, texture, mipPipelineFor(format));
     return texture;
   }
 

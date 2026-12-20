@@ -9,4 +9,6 @@ export type MeshProbe = {
   readonly cube: GPUTexture;
   /** depth32float, one layer, the capture's depth for the host body-m step. */
   readonly depth: GPUTexture;
+  /** The GGX prefilter pipeline for `cube`'s format, compiled once by the renderer. */
+  readonly prefilter: GPURenderPipeline;
 };

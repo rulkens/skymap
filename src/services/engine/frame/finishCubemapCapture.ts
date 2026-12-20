@@ -17,5 +17,6 @@ export function finishCubemapCapture(
   device: GPUDevice,
 ): void {
   if (APP_CUBEMAP_CAPTURE_REGISTRY[key].kind !== 'probe') return;
-  prefilterCubeGgx(device, subjectProbe(state).cube);
+  const { cube, prefilter } = subjectProbe(state);
+  prefilterCubeGgx(device, cube, prefilter);
 }

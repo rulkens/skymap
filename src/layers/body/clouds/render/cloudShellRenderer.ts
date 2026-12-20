@@ -16,6 +16,7 @@ import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
 import { CLOUD_SHELL_UNIFORM_FLOATS } from './packCloudShellUniforms';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { generateMipChain, mipLevelCount } from '../../../../services/gpu/lib/generateMipChain';
+import { compileMipChainPipelines } from '../../../../services/gpu/lib/mipChainPipelines';
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { bodyTextureFormat } from '../../../../utils/bodyTextures/bodyTextureFormat';
 import vsCode from '../../../../services/gpu/shaders/bodies/cloudShell/vertex.wesl?static';
@@ -36,12 +37,12 @@ const UNIFORM_BUFFER_SIZE = CLOUD_SHELL_UNIFORM_FLOATS * 4;
  *   `SLAB_REVERSED_Z`): `false` ⇒ smaller-z-wins (`depthCompare: 'less'`),
  *   `true` ⇒ reversed-Z greater-wins. Resolved through `resolveDepthCompare`.
  */
-export function createCloudShellRenderer(
+export async function createCloudShellRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
-): CloudShellRenderer {
+): Promise<CloudShellRenderer> {
   const mesh = uvSphereMesh(SEGMENTS, RINGS);
   const indexCount = mesh.indices.length;
 
@@ -84,6 +85,7 @@ export function createCloudShellRenderer(
   });
 
   const format = bodyTextureFormat('clouds');
+  const mipPipelineFor = await compileMipChainPipelines(device, [format]);
 
   // Zero coverage until the map lands, so the shell draws nothing rather than a solid ball.
   const placeholder = device.createTexture({
@@ -209,7 +211,7 @@ export function createCloudShellRenderer(
       bitmap.height,
       1,
     ]);
-    generateMipChain(device, texture);
+    generateMipChain(device, texture, mipPipelineFor(format));
     committed = texture;
     bindGroup = buildBindGroup();
   }

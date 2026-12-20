@@ -20,6 +20,7 @@ import {
   BODY_SPHERE_SEGMENTS,
 } from '../../../../data/bodies/sphereTessellation';
 import { generateMipChain, mipLevelCount } from '../../../../services/gpu/lib/generateMipChain';
+import { compileMipChainPipelines } from '../../../../services/gpu/lib/mipChainPipelines';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { TEXTURED_BODY_UNIFORM_FLOATS } from './packTexturedBodyUniforms';
@@ -70,13 +71,17 @@ type BodyResources = {
  *   through `resolveDepthCompare`.
  * @param horizonConstants `horizonLookupConstants`, passed to the fragment stage as is.
  */
-export function createTexturedBodyRenderer(
+export async function createTexturedBodyRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
   horizonConstants: Record<string, GPUPipelineConstantValue>,
-): TexturedBodyRenderer {
+): Promise<TexturedBodyRenderer> {
+  const mipPipelineFor = await compileMipChainPipelines(
+    device,
+    SPHERE_MAP_KINDS.map((kind) => KIND_CFG[kind].format),
+  );
   const mesh = uvSphereMesh(BODY_SPHERE_SEGMENTS, BODY_SPHERE_RINGS);
   const indexCount = mesh.indices.length;
 
@@ -278,7 +283,7 @@ export function createTexturedBodyRenderer(
       bitmap.height,
       1,
     ]);
-    if (!postLattice) generateMipChain(device, texture);
+    if (!postLattice) generateMipChain(device, texture, mipPipelineFor(texture.format));
     res.maps.set(kind, texture);
     res.bindGroup = buildBindGroup(bodyId, res);
   }
@@ -315,7 +320,7 @@ export function createTexturedBodyRenderer(
       { texture },
       [rect.w, rect.h, 1],
     );
-    generateMipChain(device, texture);
+    generateMipChain(device, texture, mipPipelineFor(texture.format));
     // Store BEFORE the rebuild: `buildBindGroup` resolves the placeholder through `bodies`.
     res.placeholders.set(kind, texture);
     res.bindGroup = buildBindGroup(bodyId, res);

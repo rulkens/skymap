@@ -40,11 +40,14 @@ function mockDevice(recorders?: {
       };
     }),
     createBindGroupLayout: vi.fn((desc: GPUBindGroupLayoutDescriptor) => {
-      recorders?.bindGroupLayouts?.push(desc);
+      // The owner's mip/prefilter layouts are not the renderer's own.
+      if (!/^(mipBlit|prefilterCube)/.test(desc.label ?? ''))
+        recorders?.bindGroupLayouts?.push(desc);
       return {};
     }),
     createBindGroup: vi.fn(() => ({})),
     createPipelineLayout: vi.fn(() => ({})),
+    createRenderPipelineAsync: vi.fn(async () => ({})),
     createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
       recorders?.renderPipelines?.push(desc);
       return {};
@@ -70,9 +73,9 @@ function mockDevice(recorders?: {
 }
 
 describe('createTexturedBodyRenderer', () => {
-  it('bakes the given targetFormat + depthFormat into the pipeline', () => {
+  it('bakes the given targetFormat + depthFormat into the pipeline', async () => {
     const renderPipelines: GPURenderPipelineDescriptor[] = [];
-    createTexturedBodyRenderer(
+    await createTexturedBodyRenderer(
       mockDevice({ renderPipelines }),
       'rgba16float',
       'depth32float',
@@ -86,10 +89,10 @@ describe('createTexturedBodyRenderer', () => {
   });
 
   // An unpassed override silently gives phones the 16-load horizon lookup.
-  it('passes the horizon constants to the pipeline', () => {
+  it('passes the horizon constants to the pipeline', async () => {
     const renderPipelines: GPURenderPipelineDescriptor[] = [];
     const constants = { HORIZON_SKY: 0 };
-    createTexturedBodyRenderer(
+    await createTexturedBodyRenderer(
       mockDevice({ renderPipelines }),
       'rgba16float',
       'depth32float',
@@ -99,9 +102,9 @@ describe('createTexturedBodyRenderer', () => {
     expect(renderPipelines[0]!.fragment!.constants).toBe(constants);
   });
 
-  it('declares an explicit five-binding layout: uniform, sampler, surface + ring + normal textures', () => {
+  it('declares an explicit five-binding layout: uniform, sampler, surface + ring + normal textures', async () => {
     const bindGroupLayouts: GPUBindGroupLayoutDescriptor[] = [];
-    createTexturedBodyRenderer(
+    await createTexturedBodyRenderer(
       mockDevice({ bindGroupLayouts }),
       'rgba16float',
       'depth32float',
@@ -118,9 +121,9 @@ describe('createTexturedBodyRenderer', () => {
     expect(byBinding.get(4)!.texture).toBeDefined();
   });
 
-  it('uses a mip-consuming sampler (mipmapFilter linear, repeat-U / clamp-V)', () => {
+  it('uses a mip-consuming sampler (mipmapFilter linear, repeat-U / clamp-V)', async () => {
     const device = mockDevice();
-    createTexturedBodyRenderer(device, 'rgba16float', 'depth32float', false, {});
+    await createTexturedBodyRenderer(device, 'rgba16float', 'depth32float', false, {});
     const samplerCalls = (device.createSampler as unknown as { mock: { calls: unknown[][] } }).mock
       .calls;
     const bodySampler = samplerCalls
@@ -131,9 +134,9 @@ describe('createTexturedBodyRenderer', () => {
     expect(bodySampler!.addressModeV).toBe('clamp-to-edge');
   });
 
-  it('each drawn body gets its OWN uniform buffer (no shared mid-frame uniform)', () => {
+  it('each drawn body gets its OWN uniform buffer (no shared mid-frame uniform)', async () => {
     const uniformBufferCount = { n: 0 };
-    const renderer = createTexturedBodyRenderer(
+    const renderer = await createTexturedBodyRenderer(
       mockDevice({ uniformBufferCount }),
       'rgba16float',
       'depth32float',
@@ -149,19 +152,25 @@ describe('createTexturedBodyRenderer', () => {
     expect(uniformBufferCount.n).toBe(2);
   });
 
-  it('draw writes that body uniform buffer and records one indexed draw', () => {
+  it('draw writes that body uniform buffer and records one indexed draw', async () => {
     const device = mockDevice();
-    const renderer = createTexturedBodyRenderer(device, 'rgba16float', 'depth32float', false, {});
+    const renderer = await createTexturedBodyRenderer(
+      device,
+      'rgba16float',
+      'depth32float',
+      false,
+      {},
+    );
     const pass = stubPass();
     renderer.draw(pass, 'saturn', new Float32Array(24));
     expect(device.queue.writeBuffer).toHaveBeenCalled();
     expect(pass.drawIndexed).toHaveBeenCalledTimes(1);
   });
 
-  it('setMap sizes the body surface texture with a full mip chain and runs the downsample passes', () => {
+  it('setMap sizes the body surface texture with a full mip chain and runs the downsample passes', async () => {
     const textures: GPUTextureDescriptor[] = [];
     const encoderCount = { n: 0 };
-    const renderer = createTexturedBodyRenderer(
+    const renderer = await createTexturedBodyRenderer(
       mockDevice({ textures, encoderCount }),
       'rgba16float',
       'depth32float',
@@ -178,9 +187,9 @@ describe('createTexturedBodyRenderer', () => {
     expect(encoderCount.n).toBeGreaterThan(0);
   });
 
-  it("setMap('moon','normal', …) creates a LINEAR rgba8unorm normal texture", () => {
+  it("setMap('moon','normal', …) creates a LINEAR rgba8unorm normal texture", async () => {
     const textures: GPUTextureDescriptor[] = [];
-    const renderer = createTexturedBodyRenderer(
+    const renderer = await createTexturedBodyRenderer(
       mockDevice({ textures }),
       'rgba16float',
       'depth32float',
@@ -198,12 +207,12 @@ describe('createTexturedBodyRenderer', () => {
     expect((normalTex!.usage & GPUTextureUsage.RENDER_ATTACHMENT) !== 0).toBe(true);
   });
 
-  it('the normal placeholder is the linear flat-normal texel', () => {
+  it('the normal placeholder is the linear flat-normal texel', async () => {
     // The normal placeholder texel [128,128,255,255] decodes in LINEAR rgba8unorm to (0,0,1), the
     // `perturbNormal` identity, so a body without a normal map shades as before; an sRGB format would
     // corrupt that.
     const device = mockDevice();
-    createTexturedBodyRenderer(device, 'rgba16float', 'depth32float', false, {});
+    await createTexturedBodyRenderer(device, 'rgba16float', 'depth32float', false, {});
     const writeCalls = (device.queue.writeTexture as unknown as { mock: { calls: unknown[][] } })
       .mock.calls;
     const flatNormalWrite = writeCalls.find((c) => {
@@ -221,8 +230,8 @@ describe('createTexturedBodyRenderer', () => {
     expect(target.format).toBe('rgba8unorm');
   });
 
-  it('setRingTexture does not throw and rebuilds that body bind group', () => {
-    const renderer = createTexturedBodyRenderer(
+  it('setRingTexture does not throw and rebuilds that body bind group', async () => {
+    const renderer = await createTexturedBodyRenderer(
       mockDevice(),
       'rgba16float',
       'depth32float',
@@ -233,12 +242,12 @@ describe('createTexturedBodyRenderer', () => {
     expect(() => renderer.setRingTexture('saturn', strip)).not.toThrow();
   });
 
-  it('sizes the ring-shadow strip with RENDER_ATTACHMENT usage', () => {
+  it('sizes the ring-shadow strip with RENDER_ATTACHMENT usage', async () => {
     // copyExternalImageToTexture needs BOTH COPY_DST and RENDER_ATTACHMENT on the destination (a
     // WebGPU runtime rule no compiler check catches); without it Dawn rejects the upload and the ring
     // samples a zeroed strip.
     const textures: GPUTextureDescriptor[] = [];
-    const renderer = createTexturedBodyRenderer(
+    const renderer = await createTexturedBodyRenderer(
       mockDevice({ textures }),
       'rgba16float',
       'depth32float',
@@ -251,10 +260,10 @@ describe('createTexturedBodyRenderer', () => {
     expect((stripTex!.usage & GPUTextureUsage.RENDER_ATTACHMENT) !== 0).toBe(true);
   });
 
-  it('clearMap frees a body kind and reverts it to the placeholder', () => {
+  it('clearMap frees a body kind and reverts it to the placeholder', async () => {
     // clearMap must actually free the (up to ~135 MB) GPU texture, not leak it: after setMap the body
     // owns a real texture whose `.destroy()` clearMap calls, and the bind group is rebuilt.
-    const renderer = createTexturedBodyRenderer(
+    const renderer = await createTexturedBodyRenderer(
       mockDevice(),
       'rgba16float',
       'depth32float',
@@ -269,7 +278,7 @@ describe('createTexturedBodyRenderer', () => {
     expect(() => renderer.draw(stubPass(), 'mars', new Float32Array(24))).not.toThrow();
   });
 
-  it('clearMap frees ONLY the named kind — a sibling kind survives and stays bound', () => {
+  it('clearMap frees ONLY the named kind — a sibling kind survives and stays bound', async () => {
     // Eviction of ONE kind must not destroy a sibling kind on the same body: surface and normal have
     // independent clamped tiers, so a per-body clear left the normal map gone with no re-demand. clearMap
     // must be per-kind.
@@ -299,7 +308,13 @@ describe('createTexturedBodyRenderer', () => {
         return {};
       }),
     } as unknown as GPUDevice;
-    const renderer = createTexturedBodyRenderer(device, 'rgba16float', 'depth32float', false, {});
+    const renderer = await createTexturedBodyRenderer(
+      device,
+      'rgba16float',
+      'depth32float',
+      false,
+      {},
+    );
     renderer.setMap('mars', 'surface', { width: 8, height: 4 } as unknown as ImageBitmap);
     renderer.setMap('mars', 'normal', { width: 16, height: 8 } as unknown as ImageBitmap);
     const surface = textures.find((t) => Array.isArray(t.desc.size) && t.desc.size[0] === 8)!;
@@ -318,7 +333,7 @@ describe('createTexturedBodyRenderer', () => {
     expect(() => renderer.draw(stubPass(), 'mars', new Float32Array(24))).not.toThrow();
   });
 
-  it('clearMap calls destroy on the body surface texture (no leak)', () => {
+  it('clearMap calls destroy on the body surface texture (no leak)', async () => {
     const created: Array<{ destroy: ReturnType<typeof vi.fn>; desc: GPUTextureDescriptor }> = [];
     const device = {
       ...(mockDevice() as unknown as Record<string, unknown>),
@@ -333,7 +348,13 @@ describe('createTexturedBodyRenderer', () => {
         };
       }),
     } as unknown as GPUDevice;
-    const renderer = createTexturedBodyRenderer(device, 'rgba16float', 'depth32float', false, {});
+    const renderer = await createTexturedBodyRenderer(
+      device,
+      'rgba16float',
+      'depth32float',
+      false,
+      {},
+    );
     const bitmap = { width: 8, height: 4 } as unknown as ImageBitmap;
     renderer.setMap('mars', 'surface', bitmap);
     const surface = created.find((t) => Array.isArray(t.desc.size) && t.desc.size[0] === 8)!;

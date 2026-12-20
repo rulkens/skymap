@@ -17,6 +17,7 @@ import type { AtlasTileRect } from '../../../../@types/data/AtlasTileRect';
 import type { TextureKind } from '../../../../@types/data/TextureKind';
 import { cubeSphereMesh } from '../../../../utils/math/cubeSphereMesh';
 import { generateMipChain, mipLevelCount } from '../../../../services/gpu/lib/generateMipChain';
+import { compileMipChainPipelines } from '../../../../services/gpu/lib/mipChainPipelines';
 import { bodyTextureFormat } from '../../../../utils/bodyTextures/bodyTextureFormat';
 import { EARTH_SURFACE_UNIFORM_FLOATS } from './packEarthSurfaceUniforms';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
@@ -108,13 +109,18 @@ function concatCubeSphereFaces(resolution: number): {
  * @param reversedZ this slab's depth convention (`SLAB_REVERSED_Z`), resolved by `resolveDepthCompare`.
  * @param horizonConstants `horizonLookupConstants`, passed to the fragment stage as is.
  */
-export function createEarthRenderer(
+export async function createEarthRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
   horizonConstants: Record<string, GPUPipelineConstantValue>,
-): EarthRenderer {
+): Promise<EarthRenderer> {
+  const mipPipelineFor = await compileMipChainPipelines(
+    device,
+    MAP_KINDS.map((kind) => bodyTextureFormat(kind)),
+  );
+
   // Tangents (unit +u=east) feed the fragment's tangent-space normal mapping.
   const mesh = concatCubeSphereFaces(CUBESPHERE_FACE_RESOLUTION);
   const indexCount = mesh.indices.length;
@@ -292,7 +298,7 @@ export function createEarthRenderer(
       { texture: fresh },
       [bitmap.width, bitmap.height, 1],
     );
-    if (!postLattice) generateMipChain(device, fresh);
+    if (!postLattice) generateMipChain(device, fresh, mipPipelineFor(fresh.format));
     // Retire ONLY a prior committed texture, never the placeholder underneath.
     committed.get(kind)?.destroy();
     committed.set(kind, fresh);
@@ -329,7 +335,7 @@ export function createEarthRenderer(
       { texture: fresh },
       [rect.w, rect.h, 1],
     );
-    generateMipChain(device, fresh);
+    generateMipChain(device, fresh, mipPipelineFor(fresh.format));
     // Retire ONLY the prior PLACEHOLDER, never the committed map.
     placeholders.get(kind)?.destroy();
     placeholders.set(kind, fresh);

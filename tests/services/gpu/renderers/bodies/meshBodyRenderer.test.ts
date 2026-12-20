@@ -53,7 +53,9 @@ function mockDevice(recorders?: {
       return texture;
     }),
     createBindGroupLayout: vi.fn((desc: GPUBindGroupLayoutDescriptor) => {
-      recorders?.bindGroupLayouts?.push(desc);
+      // The owner's mip/prefilter layouts are not the renderer's own.
+      if (!/^(mipBlit|prefilterCube)/.test(desc.label ?? ''))
+        recorders?.bindGroupLayouts?.push(desc);
       return {};
     }),
     createBindGroup: vi.fn((desc: GPUBindGroupDescriptor) => {
@@ -65,6 +67,7 @@ function mockDevice(recorders?: {
       return group;
     }),
     createPipelineLayout: vi.fn(() => ({})),
+    createRenderPipelineAsync: vi.fn(async () => ({})),
     createRenderPipeline: vi.fn(() => ({})),
     createCommandEncoder: vi.fn(() => ({
       beginRenderPass: vi.fn(() => ({
@@ -83,8 +86,8 @@ function mockDevice(recorders?: {
   } as unknown as GPUDevice;
 }
 
-function makeRenderer(device: GPUDevice) {
-  return createMeshBodyRenderer({
+async function makeRenderer(device: GPUDevice) {
+  return await createMeshBodyRenderer({
     device,
     targetFormat: 'rgba16float',
     depthFormat: 'depth32float',
@@ -125,9 +128,9 @@ function stubPass(): GPURenderPassEncoder & { setBindGroup: ReturnType<typeof vi
 }
 
 describe('createMeshBodyRenderer', () => {
-  it('mints the body, global and contact layouts; the per-body one carries the uniform, MESH_TEXTURE_SLOTS and probe-cube bindings and no sampler', () => {
+  it('mints the body, global and contact layouts; the per-body one carries the uniform, MESH_TEXTURE_SLOTS and probe-cube bindings and no sampler', async () => {
     const bindGroupLayouts: GPUBindGroupLayoutDescriptor[] = [];
-    makeRenderer(mockDevice({ bindGroupLayouts }));
+    await makeRenderer(mockDevice({ bindGroupLayouts }));
     expect(bindGroupLayouts.map((l) => l.label)).toEqual([
       'meshBody-body-bgl',
       'meshBody-global-bgl',
@@ -151,11 +154,11 @@ describe('createMeshBodyRenderer', () => {
     expect(bodyEntries.some((e) => e.sampler !== undefined)).toBe(false);
   });
 
-  it('binds the LUT and its clamp sampler in the global group', () => {
+  it('binds the LUT and its clamp sampler in the global group', async () => {
     const bindGroupLayouts: GPUBindGroupLayoutDescriptor[] = [];
     const bindGroupDescs: GPUBindGroupDescriptor[] = [];
     const samplers: GPUSamplerDescriptor[] = [];
-    makeRenderer(mockDevice({ bindGroupLayouts, bindGroupDescs, samplers }));
+    await makeRenderer(mockDevice({ bindGroupLayouts, bindGroupDescs, samplers }));
 
     // Layout and bind group must agree with the fragment's @group(1)
     // decorations: sampler, LUT texture, LUT sampler.
@@ -174,9 +177,9 @@ describe('createMeshBodyRenderer', () => {
     expect(lutSampler.addressModeV).toBe('clamp-to-edge');
   });
 
-  it('setMesh mints a 6-layer rgba16float probe cube with a full mip chain and a depth texture, both destroyed by clearMesh', () => {
+  it('setMesh mints a 6-layer rgba16float probe cube with a full mip chain and a depth texture, both destroyed by clearMesh', async () => {
     const textures: TextureStub[] = [];
-    const renderer = makeRenderer(mockDevice({ textures }));
+    const renderer = await makeRenderer(mockDevice({ textures }));
     renderer.setMesh('a', stubAsset());
 
     const probe = renderer.probeOf('a')!;
@@ -202,9 +205,9 @@ describe('createMeshBodyRenderer', () => {
     expect(renderer.probeOf('a')).toBeNull();
   });
 
-  it('uploads a contact shadow as r8unorm and frees it on clear', () => {
+  it('uploads a contact shadow as r8unorm and frees it on clear', async () => {
     const textures: TextureStub[] = [];
-    const renderer = makeRenderer(mockDevice({ textures }));
+    const renderer = await makeRenderer(mockDevice({ textures }));
 
     renderer.setMesh('a', stubAsset());
     expect(textures.some((t) => t.desc.format === 'r8unorm')).toBe(false);
@@ -220,9 +223,9 @@ describe('createMeshBodyRenderer', () => {
     expect(shadow.destroy).toHaveBeenCalledTimes(1);
   });
 
-  it("draw binds the body's own group at 0, the shared group at 1 and the horizon atlas at 2", () => {
+  it("draw binds the body's own group at 0, the shared group at 1 and the horizon atlas at 2", async () => {
     const bindGroups = new Map<string, object>();
-    const renderer = makeRenderer(mockDevice({ bindGroups }));
+    const renderer = await makeRenderer(mockDevice({ bindGroups }));
     renderer.setMesh('a', stubAsset());
     renderer.setMesh('b', stubAsset());
 

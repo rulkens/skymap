@@ -43,8 +43,8 @@
  * @module
  */
 
-import mipBlitCode from '../shaders/lib/mipBlit.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { MIP_BLIT_LAYOUT } from './mipChainPipelines';
 
 /**
  * Number of mip levels in a full chain for a `width` × `height` texture:
@@ -61,18 +61,17 @@ export function mipLevelCount(width: number, height: number): number {
  * Fill `texture`'s mip levels 1..mipLevelCount-1 by rendering each as a
  * fullscreen 2× downsample of the level above. No-op for a single-level
  * texture. The texture must have been created with `RENDER_ATTACHMENT` usage
- * (see the module header).
+ * (see the module header). `pipeline` is the owner's `mipChainPipeline` for the
+ * texture's format, compiled at construction.
  */
-export function generateMipChain(device: GPUDevice, texture: GPUTexture): void {
+export function generateMipChain(
+  device: GPUDevice,
+  texture: GPUTexture,
+  pipeline: GPURenderPipeline,
+): void {
   // A single-level texture has nothing below level 0 to fill — bail before
   // building any GPU objects.
   if (texture.mipLevelCount <= 1) return;
-
-  // The blit pipeline is rebuilt on each call rather than cached: this runs
-  // once per texture LOAD (a handful of times over the whole app lifetime, when
-  // a body's bitmap arrives), never per frame, so there is no cost to amortise
-  // and no module-level device cache to keep coherent.
-  const module = createShaderModuleWithDevLog(device, mipBlitCode, 'mipBlit');
 
   const sampler = device.createSampler({
     label: 'mipBlit-sampler',
@@ -85,30 +84,7 @@ export function generateMipChain(device: GPUDevice, texture: GPUTexture): void {
     addressModeV: 'clamp-to-edge',
   });
 
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'mipBlit-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-    ],
-  });
-
-  const pipeline = device.createRenderPipeline({
-    label: 'mipBlit-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'mipBlit-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: { module, entryPoint: 'vs' },
-    fragment: {
-      module,
-      entryPoint: 'fs',
-      // Colour target matches the texture being filled — the child level is the
-      // attachment, so its format is the texture's own format.
-      targets: [{ format: texture.format }],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
+  const layout = bindGroupLayout(device, MIP_BLIT_LAYOUT);
 
   // One encoder for the whole chain: passes run in submission order within a
   // command buffer, so level i is fully written before pass i+1 samples it.
@@ -128,7 +104,7 @@ export function generateMipChain(device: GPUDevice, texture: GPUTexture): void {
 
     const bindGroup = device.createBindGroup({
       label: `mipBlit-bg-${level}`,
-      layout: bindGroupLayout,
+      layout,
       entries: [
         { binding: 0, resource: srcView },
         { binding: 1, resource: sampler },

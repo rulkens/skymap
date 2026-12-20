@@ -48,6 +48,7 @@ vi.mock('../../../../packages/shared/src/services/gpu/device', () => ({
       createBindGroup: vi.fn(() => ({})),
       createPipelineLayout: vi.fn(() => ({})),
       createRenderPipeline: vi.fn(() => ({})),
+      createRenderPipelineAsync: vi.fn(async () => ({})),
       createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
       // `trackGpuMemory` (installed by the real, un-mocked `initGpu` phase)
       // wraps both create calls on whatever device `gpu/device`'s mocked
