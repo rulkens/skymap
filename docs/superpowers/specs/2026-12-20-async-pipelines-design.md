@@ -54,10 +54,10 @@ compiled.
   last.
 - **Swap-format rebuild (HDR toggle).** The new renderer set is built while the old set keeps drawing.
   In one synchronous step, the stale-build check runs, then `context.configure`, `setSwapFormat`, the
-  swap of the 6 `rebuildOnSwapFormat` rows, and the destruction of the old set. The newest requested
-  format lives in `EngineState.pendingSwapFormat`; a build for any other format is destroyed instead of
-  swapped in (two builds of one format are interchangeable, so no generation counter). A toggle back to
-  the live format clears it. `ReconcileEffects.applySwapFormat` keeps its `void` signature.
+  swap of the 6 `rebuildOnSwapFormat` rows, and the destruction of the old set. The store's desired
+  format (`EngineState.desiredSwapFormat`, a getter onto `selectDesiredSwapFormat`) decides staleness: a
+  build for any other format is destroyed instead of swapped in (two builds of one format are
+  interchangeable, so no generation counter), and a toggle back to the live format drops the in-flight one. `ReconcileEffects.applySwapFormat` keeps its `void` signature.
 - **A ratchet.** An ESLint `no-restricted-syntax` rule bans `device.createRenderPipeline(` and
   `createComputePipeline(` outside a named allowlist, so new renderers default to async.
 

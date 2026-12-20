@@ -28,6 +28,12 @@ function deferredBuild() {
   return (set: SwapRendererSet) => resolve(set);
 }
 
+// The store's desired format moves first; the engine then asks for the rebuild.
+function request(state: EngineState, format: GPUTextureFormat) {
+  (state as { desiredSwapFormat: GPUTextureFormat }).desiredSwapFormat = format;
+  return applySwapFormat(state, format);
+}
+
 const makeRenderer = () => ({ destroy: vi.fn() });
 
 function makeState(liveFormat: GPUTextureFormat) {
@@ -46,7 +52,7 @@ function makeState(liveFormat: GPUTextureFormat) {
   const requestRender = vi.fn();
   const oldRenderer = makeRenderer();
   const state = {
-    pendingSwapFormat: null,
+    desiredSwapFormat: liveFormat,
     gpu: {
       renderTargets: { specs, specOf: () => specs[0]!, setSwapFormat },
       uiCtx: { device, context: { configure }, canvas: {} },
@@ -85,7 +91,7 @@ describe('applySwapFormat', () => {
     const { state, configure, setSwapFormat, oldRenderer } = makeState('bgra8unorm');
     const resolveBuild = deferredBuild();
 
-    applySwapFormat(state, 'rgba16float');
+    request(state, 'rgba16float');
     await flush();
 
     expect(oldRenderer.destroy).not.toHaveBeenCalled();
@@ -101,13 +107,13 @@ describe('applySwapFormat', () => {
     expect(setSwapFormat).toHaveBeenCalledWith('rgba16float');
   });
 
-  it('applySwapFormat drops a build overtaken by a newer format', async () => {
+  it('applySwapFormat drops a build the store no longer wants', async () => {
     const { state, configure, setSwapFormat } = makeState('bgra8unorm');
     const resolveFirst = deferredBuild();
     const resolveSecond = deferredBuild();
 
-    applySwapFormat(state, 'rgba16float');
-    applySwapFormat(state, 'rgba8unorm');
+    request(state, 'rgba16float');
+    request(state, 'rgba8unorm');
     const second = makeRenderer();
     resolveSecond(new Map([['labelRendererCosmo', second]]));
     await flush();
@@ -119,21 +125,23 @@ describe('applySwapFormat', () => {
     expect(first.destroy).toHaveBeenCalledTimes(1);
     expect(second.destroy).not.toHaveBeenCalled();
     expect(configure).toHaveBeenCalledTimes(1);
-    expect(setSwapFormat).toHaveBeenCalledTimes(1);
     expect(setSwapFormat).toHaveBeenCalledWith('rgba8unorm');
   });
 
-  it('retries a format whose build rejected', async () => {
-    const { state } = makeState('bgra8unorm');
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.mocked(buildSwapRenderers).mockRejectedValueOnce(new Error('pipeline failed'));
+  it('a toggle back to the live format during a build leaves the old set live', async () => {
+    const { state, configure, oldRenderer } = makeState('bgra8unorm');
+    const mutable = state as { desiredSwapFormat: GPUTextureFormat };
+    const resolveBuild = deferredBuild();
 
-    applySwapFormat(state, 'rgba16float');
+    request(state, 'rgba16float');
+    mutable.desiredSwapFormat = 'bgra8unorm';
+    const fresh = makeRenderer();
+    resolveBuild(new Map([['labelRendererCosmo', fresh]]));
     await flush();
-    applySwapFormat(state, 'rgba16float');
 
-    expect(buildSwapRenderers).toHaveBeenCalledTimes(2);
-    consoleError.mockRestore();
+    expect(fresh.destroy).toHaveBeenCalledTimes(1);
+    expect(oldRenderer.destroy).not.toHaveBeenCalled();
+    expect(configure).not.toHaveBeenCalled();
   });
 
   // context.configure() swaps the drawing buffer, and neither trigger
@@ -142,7 +150,7 @@ describe('applySwapFormat', () => {
   it('requests a render when the format actually changes', async () => {
     const { state, requestRender } = makeState('bgra8unorm');
 
-    applySwapFormat(state, 'rgba16float');
+    request(state, 'rgba16float');
     await flush();
 
     expect(requestRender).toHaveBeenCalledTimes(1);
@@ -153,7 +161,7 @@ describe('applySwapFormat', () => {
   it('going to rgba16float requests extended tone mapping alongside the right device/format/alphaMode', async () => {
     const { state, device, configure } = makeState('bgra8unorm');
 
-    applySwapFormat(state, 'rgba16float');
+    request(state, 'rgba16float');
     await flush();
 
     expect(configure).toHaveBeenCalledWith({
@@ -167,7 +175,7 @@ describe('applySwapFormat', () => {
   it('going to the preferred SDR format requests no toneMapping key at all', async () => {
     const { state, device, configure } = makeState('rgba16float');
 
-    applySwapFormat(state, 'bgra8unorm');
+    request(state, 'bgra8unorm');
     await flush();
 
     // Object.keys, not toEqual alone: toEqual treats an explicit

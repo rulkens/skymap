@@ -46,6 +46,7 @@ import { cameraDebugSnapshotOf } from './camera/debug/cameraDebugSnapshotOf';
 import { readOrientDeltas } from './camera/orientation/orientDeltas';
 import { deriveSimDays } from '../../utils/time/deriveSimDays';
 import { selectTimeState } from '../../state/time/selectors';
+import { selectDesiredSwapFormat } from '../../state/engine/selectors';
 import { engineStatusChanged } from '../../state/engine/engineSlice';
 import type { AssetSlot } from '../../../packages/shared/src/@types/loading/AssetSlot';
 
@@ -133,6 +134,9 @@ export function createEngine(
     // here, and there is no engine-side mirror to drift.
     get settings() {
       return readRoot().settings;
+    },
+    get desiredSwapFormat() {
+      return selectDesiredSwapFormat(readRoot());
     },
     get tier() {
       return readRoot().tier;
@@ -240,7 +244,6 @@ export function createEngine(
       resizeWake: null,
       loadProgress: null,
     },
-    pendingSwapFormat: null,
     booted: false,
     fadesAnimating: false,
     layersLoading: false,
