@@ -10,7 +10,7 @@
 
 ![skymap: the descent from the cosmic web to Earth](docs/screenshots/hero.gif)
 
-**[Live demo →](https://skymap.rulkens.com)** &nbsp; · &nbsp; Chrome 113+ &nbsp; · &nbsp; Edge 113+ &nbsp; · &nbsp; Firefox 141+ (145+ on Apple Silicon macOS) &nbsp; · &nbsp; Safari 26+
+**[Live demo →](https://cosmomap.org/app/)** &nbsp; · &nbsp; Chrome 113+ &nbsp; · &nbsp; Edge 113+ &nbsp; · &nbsp; Firefox 141+ (145+ on Apple Silicon macOS) &nbsp; · &nbsp; Safari 26+
 
 ## The zoom
 
@@ -144,7 +144,7 @@ tests/          Vitest suite, mirrors src/
 
 ## Dev tools
 
-- Three renderer workbenches deploy next to the main app: [/galaxy/](https://skymap.rulkens.com/galaxy/) (procedural Hubble-sequence galaxy), [/mcpm/](https://skymap.rulkens.com/mcpm/) (MCPM cosmic-web workbench), [/flow/](https://skymap.rulkens.com/flow/) (CF4++ flow-field visualizer)
+- Three renderer workbenches deploy next to the main app: [/galaxy/](https://cosmomap.org/galaxy/) (procedural Hubble-sequence galaxy), [/mcpm/](https://cosmomap.org/mcpm/) (MCPM cosmic-web workbench), [/flow/](https://cosmomap.org/flow/) (CF4++ flow-field visualizer)
 - `npm run perf` measures per-pass GPU timings headlessly
 - `npm run record-tour` renders the guided tour to 4K video offline
 - The Vitest suite runs 7,500+ tests across 1,100+ files, mirroring the `src/` tree

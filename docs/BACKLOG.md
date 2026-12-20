@@ -353,6 +353,7 @@ Items with a **→ details** link have a full write-up in [`backlog/`](backlog/)
 
 ## External / blocked
 
+- [ ] **Retire the old `skymap` hosts** `blocked` — waits for the owner's end of the parallel period; then 301 the old site and data hosts to the new ones and delete the old Worker and bucket. → [details](backlog/2026-12-21-retire-skymap-hosts.md)
 - [ ] **Space-Track's full satellite catalog** `blocked` — ~30k objects with rocket bodies and all debris; needs an account and written approval to redistribute (satellites spec §9).
 - [ ] **Craft around other planets and at Lagrange points** `needs-design` — `/add-mission` rows on sampled tracks for halo orbits (a `HORIZONS_BODIES` state row each, which `buildSampledTracks` already builds; satellites spec §9).
 - [ ] **BepiColombo around Mercury** `blocked` — captured 2026-11-21, but Horizons still carries the pre-burn orbit and no textured model exists; revisit after the re-fit. → [details](backlog/2026-11-24-bepicolombo-mercury-orbit.md)
