@@ -25,6 +25,7 @@ something a command below does; extend the tool instead.
 | ---------------------------------- | ------------------------------------------------ |
 | what does the phone show?          | `npm run phone -- shot '<link>' [--wait 15000]`  |
 | what does it download, what fails? | `npm run phone -- net '<link>' [--for 20000]`    |
+| how fast does it boot / where does it freeze? | `npm run phone -- boot --url https://skymap.rulkens.com [--for 15000] [--trace]` |
 | how smooth is it?                  | `npm run phone -- trace '<link>' [--for 5000]`   |
 | reach a UI state (open a panel)    | `npm run phone -- tap '<selector>\|x,y'` then `shot` |
 | scroll / drag a sheet              | `npm run phone -- swipe x,y x,y [--ms 400]` then `shot` |

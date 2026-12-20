@@ -6,6 +6,7 @@
  */
 import type { PhoneArgs } from './@types/PhoneArgs';
 import type { PhoneCommand } from './@types/PhoneCommand';
+import { bootCommand } from './bootCommand';
 import { devicesCommand } from './devicesCommand';
 import { netCommand } from './netCommand';
 import { openCommand } from './openCommand';
@@ -22,6 +23,7 @@ const COMMANDS: Record<PhoneCommand, (args: PhoneArgs) => Promise<void>> = {
   open: openCommand,
   shot: shotCommand,
   net: netCommand,
+  boot: bootCommand,
   trace: traceCommand,
   tap: tapCommand,
   swipe: swipeCommand,

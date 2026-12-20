@@ -8,6 +8,7 @@ export type PhoneArgs = {
   readonly link: ShotLink | undefined;
   readonly url: string | undefined; // server origin, trailing slashes stripped
   readonly build: boolean;
+  readonly trace: boolean; // boot only: also record a JS-sampling trace of the load
   readonly port: number;
   readonly waitMs: number | undefined; // undefined: the command's own default
   readonly out: string | undefined;
