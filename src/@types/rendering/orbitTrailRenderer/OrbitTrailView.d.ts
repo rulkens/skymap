@@ -5,7 +5,7 @@
 
 import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
-import type { OrbitTrailDrawArgs } from './OrbitTrailDrawArgs';
+import type { OrbitTrailDrawArgs } from '../../../services/gpu/renderers/bodies/@types/OrbitTrailDrawArgs';
 
 export type OrbitTrailView = {
   /** `view.slab.vp`, NEVER `view.vp` (see `orbitTrailView`). */

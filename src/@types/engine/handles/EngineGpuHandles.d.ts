@@ -24,7 +24,7 @@ import type { DomeResampleRenderer } from '../../rendering/DomeResampleRenderer'
 import type { OcclusionMaskRenderer } from '../../rendering/OcclusionMaskRenderer';
 import type { LetterboxRenderer } from '../../rendering/LetterboxRenderer';
 import type { BodyPickRenderer } from '../../rendering/bodyPickRenderer/BodyPickRenderer';
-import type { OrbitTrailRenderer } from '../../rendering/orbitTrailRenderer/OrbitTrailRenderer';
+import type { OrbitTrailRenderer } from '../../../services/gpu/renderers/bodies/@types/OrbitTrailRenderer';
 import type { SampledTrailRenderer } from '../../rendering/sampledTrailRenderer/SampledTrailRenderer';
 import type { FocusUniformBuffer } from '../../rendering/FocusUniformBuffer';
 import type { Compositor } from '../../rendering/Compositor';

@@ -7,6 +7,8 @@
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { AsteroidsRuntime } from '../../@types/AsteroidsRuntime';
 import type { OrbitTrail } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrail';
+import type { OrbitTrailRenderer } from '../../../../services/gpu/renderers/bodies/@types/OrbitTrailRenderer';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import { drawOrbitConics } from '../../../../services/engine/frame/drawOrbitConics';
 import { orbitTrailView } from '../../../../services/engine/frame/orbitTrailView';
 import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
@@ -16,16 +18,11 @@ import { selectedAsteroidRows } from '../../selection/utils/selectedAsteroidRows
 import { asteroidOrbitTrail } from '../utils/asteroidOrbitTrail';
 
 export function asteroidOrbitsPass(runtime: AsteroidsRuntime): ContentPass<'asteroids'> {
-  return {
+  return defineContentPass<'asteroids', { orbits: OrbitTrailRenderer }>({
     name: 'asteroid-orbits',
     fade: 'asteroids',
 
-    drawRenderers: (state) => ({
-      orbitRenderer: runtime.orbitRenderer,
-      ...(state.settings.debug.overlays['orbit-trail-impostor']
-        ? { impostor: runtime.orbitRenderer.impostor }
-        : {}),
-    }),
+    drawRenderers: () => ({ orbits: runtime.orbitRenderer }),
 
     enabled(state, ctx) {
       const catalog = runtime.slot.current()?.catalog;
@@ -33,7 +30,7 @@ export function asteroidOrbitsPass(runtime: AsteroidsRuntime): ContentPass<'aste
       return selectedAsteroidRows(state.selection, catalog).length > 0;
     },
 
-    draw(pass, view, ctx, state, _renderers, fade) {
+    draw(pass, view, ctx, state, { orbits }, fade) {
       const catalog = runtime.slot.current()!.catalog;
       const { simDays } = ctx.snapshot;
       const windowFade = asteroidWindowFade(simDays);
@@ -53,7 +50,7 @@ export function asteroidOrbitsPass(runtime: AsteroidsRuntime): ContentPass<'aste
           ),
         );
       }
-      drawOrbitConics(pass, runtime.orbitRenderer, trails, orbitTrailView(view, ctx, state));
+      drawOrbitConics(pass, orbits, trails, orbitTrailView(view, ctx, state));
     },
-  };
+  });
 }

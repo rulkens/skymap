@@ -3,7 +3,7 @@
  * (its own instance, not core's) and the catalog slot.
  */
 import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
-import type { OrbitTrailRenderer } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrailRenderer';
+import type { OrbitTrailRenderer } from '../../../services/gpu/renderers/bodies/@types/OrbitTrailRenderer';
 import type { SatellitePointRenderer } from '../points/@types/SatellitePointRenderer';
 import type { SatellitePropagator } from '../sweep/@types/SatellitePropagator';
 import type { SimRateTracker } from '../sweep/@types/SimRateTracker';

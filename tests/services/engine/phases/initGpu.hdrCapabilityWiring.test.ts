@@ -119,10 +119,10 @@ vi.mock('../../../../src/services/gpu/renderers/bodies/bodyPickRenderer', () => 
 // Partial mock: orbitTrailsPass.ts (loaded transitively via the frame program's registry) reads the
 // real INSTANCE_FLOATS at module scope to size its staging buffer, so only the factory is stubbed.
 vi.mock(
-  '../../../../src/services/gpu/renderers/bodies/orbitTrailRenderer',
+  '../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer',
   async (importOriginal) => ({
     ...(await importOriginal<
-      typeof import('../../../../src/services/gpu/renderers/bodies/orbitTrailRenderer')
+      typeof import('../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer')
     >()),
     createOrbitTrailRenderer: vi.fn(() => makeStub('orbitTrailRenderer')),
   }),

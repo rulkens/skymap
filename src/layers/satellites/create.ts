@@ -9,7 +9,7 @@ import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { SATELLITE_SWEEP_TIMING } from './sweep/data/satelliteSweepTiming';
 import { createSatellitePointRenderer } from './points/render/satellitePointRenderer';
 import { SATELLITES_ENTRY } from './sources/satellites';
-import { createOrbitTrailRenderer } from '../../services/gpu/renderers/bodies/orbitTrailRenderer';
+import { createOrbitTrailRenderer } from '../../services/gpu/renderers/bodies/render/orbitTrailRenderer';
 import { createSatellitePropagator } from './sweep/subsystems/createSatellitePropagator';
 import { createSatellitesSlot } from './catalog/load/satellitesSlot';
 import { createSimRateTracker } from './sweep/subsystems/createSimRateTracker';
