@@ -1,4 +1,4 @@
-/** fftRadix2 — in-place complex FFT of a power-of-two length; the inverse divides by the length. */
+/** In-place complex FFT of a power-of-two length; the inverse divides by the length. */
 
 export function fftRadix2(real: Float64Array, imaginary: Float64Array, inverse: boolean): void {
   const length = real.length;

@@ -3,7 +3,7 @@ import { projectCurtainFluid } from './projectCurtainFluid';
 import { sampleCurtainField } from './sampleCurtainField';
 
 /**
- * one step of a Stam-type stable-fluids solver (Stam 1999) on the strip:
+ * One step of a Stam-type stable-fluids solver (Stam 1999) on the strip:
  * semi-Lagrangian advection of both velocity components and of the electron flux, each traced
  * back from its own sample point, then the pressure projection. No viscosity term: the
  * advection's own interpolation already diffuses.

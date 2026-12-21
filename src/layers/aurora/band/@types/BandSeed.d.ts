@@ -7,8 +7,9 @@ export type BandSeed = {
    *  takes a multiple of four slots: its points, then padding (`bandLinePoints`). */
   readonly points: Float32Array<ArrayBuffer>;
   /** Four floats per point: its label (km along the line as seeded, which the pleats ride on),
-   *  its brightness, its curtain's width there in cells (the soft body's standard deviation), and its link: 1 when a segment runs on to
-   *  the next point, 0 at a line's last point, -1 for padding. */
+   *  its brightness, its curtain's width there in cells (the soft body's standard deviation), and
+   *  its link: 1 when a segment runs on to the next point, 0 at a line's last point, -1 for
+   *  padding. */
   readonly attributes: Float32Array<ArrayBuffer>;
   /** Four floats per vortex: centre x and y, core radius, and its fastest swirl in cells per
    *  solver step, signed by the way it turns. At most `BAND_MAX_VORTICES`. */

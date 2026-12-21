@@ -1,5 +1,5 @@
 /**
- * buildAuroraLuts — bakes the aurora Layer's two generated modules under
+ * Bakes the aurora Layer's two generated modules under
  * `src/layers/aurora/curtains/data/`: the height profiles (the Lazarev deposition model over an
  * NRLMSISE-00 density run, and the red line's layer beside it) and the curtain strip flipbook (a
  * 2D fluid simulation). The deposition and the strip follow Lawlor & Genetti 2011, "Interactive

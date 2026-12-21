@@ -1,14 +1,11 @@
-// aurora/bandBake/fineFluid.wesl — the fine fluid: a second Stam solve on a grid FINE_CELLS
-// finer than the band's flow, which it rides on. It starts as a shear layer along every curtain
-// line (the paper's Kelvin-Helmholtz drive: the flow one way on one side of the sheet, the other
-// way on the other) with a little seeded noise, and rolls up by itself. Each step it carries
-// its own velocity, a wide band of dye laid along the lines, and the line points; the dye is
-// the footprint the march lights. Same staggered grid as flow.wesl, whose divergence and
-// projection it uses; lengths are fine cells and velocities fine cells per step.
+// aurora/bandBake/fineFluid.wesl — a second Stam solve, FINE_CELLS finer than the band's flow,
+// which it rides on. It starts as a shear layer along every curtain line (the paper's
+// Kelvin-Helmholtz drive) with a little seeded noise, and rolls up by itself, carrying its own
+// velocity, a wide band of dye (the footprint the march lights) and the line points. Same
+// staggered grid as flow.wesl, whose divergence and projection it uses; lengths are fine cells.
 //
 // Velocity and dye are carried by MacCormack's scheme (Selle et al. 2008): plain semi-Lagrangian
-// resampling blurs a little every step, and over the hundreds of steps here it thickens a
-// shear layer until it no longer rolls up and wears a filament of dye away.
+// resampling blurs every step, and over hundreds of steps a shear layer no longer rolls up.
 
 import package::aurora::io::FOOTPRINT_TOP;
 import package::aurora::io::VORTICITY_TOP;
@@ -190,7 +187,7 @@ fn seededVelocity(place: vec2<f32>) -> vec2<f32> {
     along = vec2<f32>(-slope.y, slope.x) / steep;
   }
   // Midway between two curtains the interpolated signed distance crosses zero with no sheet
-  // there (aurora/fragment.wesl's strandAt): the unsigned one tells.
+  // there (aurora/fragment.wesl's sheetAt): the unsigned one tells.
   let genuine = 1.0 - smoothstep(0.9, 1.6, (field.y - abs(field.x)) / (fine.cellKm * fine.scale));
   let lit = min(textureSampleLevel(strokes, tileSampler, place / vec2<f32>(fine.size), 0.0).r, 1.0);
   // Held to where tanh has flattened: some GPUs return no number for a large argument.

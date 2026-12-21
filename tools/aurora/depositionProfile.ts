@@ -2,7 +2,7 @@ import { lazarevDeposition } from './lazarevDeposition';
 import { shieldingMass } from './shieldingMass';
 
 /**
- * the auroral energy deposition rate at each row of a density table, summed
+ * The auroral energy deposition rate at each row of a density table, summed
  * with equal weight over the given electron energies (the paper sums 1 to 20 keV, figure 7).
  * Relative units; the caller normalises.
  *

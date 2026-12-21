@@ -12,7 +12,7 @@ const CONTROL_SPACING = 30;
 const POINT_SPACING = 1;
 
 /**
- * the curtains' centre lines before the flow touches them: a few long open
+ * The curtains' centre lines before the flow touches them: a few long open
  * splines, as astronauts photograph them. Each crosses the band at a slant, so none follows the
  * oval round (parallel lines read as rings from orbit). Two are sheets the flow will fold; one
  * long arc beside them stays straight; one peels off a sheet as a branch. Everything here is

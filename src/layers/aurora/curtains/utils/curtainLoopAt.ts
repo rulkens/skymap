@@ -1,6 +1,12 @@
 import type { CurtainLoop } from '../@types/CurtainLoop';
 
-/** Simulation seconds for the flipbook window to play through once. */
+/**
+ * The curtains' motion as a pure function of simulation time, so a deep link's `t=` and a
+ * recording redraw the same curtains. The speeds are illustration, not measured.
+ *
+ * @param simSeconds any epoch; only differences matter
+ * @param stripAlongKm the fluid strip's periodic length
+ */
 const LOOP_SECONDS = 48;
 const DRIFT_KM_PER_SECOND = 0.25;
 

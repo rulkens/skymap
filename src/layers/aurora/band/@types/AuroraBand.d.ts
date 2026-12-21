@@ -1,5 +1,5 @@
 /**
- * The baked band on the GPU: what `createBandBaker` hands over and the renderers draw from.
+ * The baked band on the GPU: what `bakeAuroraBand` hands over and the renderers draw from.
  * Whoever holds it destroys its two textures and two buffers.
  */
 export type AuroraBand = {

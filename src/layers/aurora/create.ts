@@ -19,10 +19,10 @@ import { meanBandActivity } from './oval/utils/meanBandActivity';
 import { ovalBandTable } from './oval/utils/ovalBandTable';
 
 /**
- * create — the curtain raymarcher with its two tables filled, the slot that fills its jitter
- * mask, the slot that bakes its band pattern on the GPU, the additive upsample and the band's debug preview; every draw goes into
- * the HDR format. The slot's progress is published as facts so the debug panel can show a bake
- * running.
+ * Builds the curtain raymarcher with its two tables filled, the slots that fill its jitter mask
+ * and bake its band pattern on the GPU, the additive upsample and the band's debug preview; every
+ * draw goes into the HDR format. The band slot's progress is published as facts, so the debug
+ * panel can show a bake running.
  */
 export async function create(deps: LayerCoreDeps<AuroraFacts>): Promise<AuroraRuntime> {
   const { device } = deps.ctx;

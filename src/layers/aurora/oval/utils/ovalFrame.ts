@@ -9,7 +9,7 @@ const MIN_LATITUDE_DEG = 40;
 const DEG = Math.PI / 180;
 
 /**
- * one hemisphere's oval chart: its centre is the area-weighted mean direction of the
+ * One hemisphere's oval chart: its centre is the area-weighted mean direction of the
  * grid cells where aurora is likely at all, which lands near the geomagnetic pole. A mask, not a
  * probability weighting: the oval is brightest around midnight, and weighting by probability
  * would drag the centre that way.

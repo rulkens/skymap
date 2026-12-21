@@ -23,7 +23,7 @@ import package::lib::sceneDepthRay::FAR_DEPTH;
 import package::lib::sceneDepthRay::sceneRayDistance;
 import package::atmosphere::scattering::sampleTransmittanceToTop;
 
-// Codes of AURORA_DEBUG_VIEWS (auroraDebugViews.ts), in its order.
+// Codes of AURORA_DEBUG_VIEWS (auroraDebugViews.constants.ts), in its order.
 const VIEW_FINAL: u32 = 0u;
 const VIEW_OUTLINE: u32 = 1u;
 const VIEW_ARCS: u32 = 2u;

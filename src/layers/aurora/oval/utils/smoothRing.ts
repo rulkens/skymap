@@ -1,4 +1,4 @@
-/** smoothRing — one (1, 2, 1) / 4 pass around a ring of values. */
+/** One (1, 2, 1) / 4 pass around a ring of values. */
 export function smoothRing(values: readonly number[]): number[] {
   const count = values.length;
   return values.map(

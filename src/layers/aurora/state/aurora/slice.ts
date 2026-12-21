@@ -1,4 +1,4 @@
-/** aurora — the Layer's settings cluster; `setVisibility` writes the switch. */
+/** The Layer's settings cluster; `setVisibility` writes the switch. */
 
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
@@ -17,7 +17,7 @@ export const auroraSlice = createSlice({
     setAuroraDebugView: (aurora, action: PayloadAction<AuroraDebugView>) => {
       aurora.debugView = action.payload;
     },
-    /** Each write re-bakes the band on the GPU, most of a second. */
+    /** Each write re-bakes the band on the GPU. */
     setAuroraBandParams: (aurora, action: PayloadAction<Partial<BandBakeParams>>) => {
       aurora.band = { ...aurora.band, ...action.payload };
     },

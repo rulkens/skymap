@@ -7,7 +7,7 @@ function lobe(wavelengthNm: number, centreNm: number, belowNm: number, aboveNm: 
 }
 
 /**
- * the linear sRGB colour of one spectral emission line of unit radiance, through
+ * The linear sRGB colour of one spectral emission line of unit radiance, through
  * CIE 1931 XYZ (the paper's route, section 3.3). The colour matching functions are the
  * multi-lobe Gaussian fit of Wyman, Sloan & Shirley 2013, "Simple Analytic Approximations to the
  * CIE XYZ Color Matching Functions" (JCGT 2(2)), good to about 1%. A pure line lies outside the

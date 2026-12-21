@@ -18,7 +18,7 @@ const PRESENT_PEAK = 0.03;
 const ROW_FLOATS = 4;
 
 /**
- * the forecast grid reduced to what places and lights the curtains
+ * The forecast grid reduced to what places and lights the curtains
  * (`OvalBandTable`). The grid is a probability on a 1-degree grid: it says where the band lies,
  * how wide, how likely and so how bright, and how disturbed. It never draws a curtain: the
  * curtains' shapes come from the baked band pattern, which this table only positions and dims.

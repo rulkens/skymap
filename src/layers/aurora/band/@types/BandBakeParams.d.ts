@@ -6,7 +6,7 @@
 export type BandBakeParams = {
   /** Redraws every random choice: wiggles, bright stretches, where the vortices sit. */
   readonly seed: number;
-  /** How many of the seeded centre lines are kept, longest sheet first. */
+  /** How many of the seeded centre lines are kept, in the order `seedBandSplines` declares them. */
   readonly lines: number;
   /** Scales every line's distance from the band's middle, and so how steeply it crosses. */
   readonly slant: number;

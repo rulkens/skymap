@@ -1,6 +1,6 @@
-// aurora/bandBake/vertexFootprint.wesl — the curtain lines of a stage as soft strokes, one quad
-// per stretch of line, added up: the footprint the march lights, as the paper rasterises its
-// splines (section 3.2). A stroke's weight is its stretch's length, so a straight line peaks at
+// aurora/bandBake/vertexFootprint.wesl — the curtain lines as seeded (stage 0 only), as soft
+// strokes, one quad per stretch of line, added up, as the paper rasterises its splines (section
+// 3.2). They seed the fine fluid's dye and, drawn wide, its shear. A stroke's weight is its stretch's length, so a straight line peaks at
 // its brightness however its points are spaced, and where a curtain folds back on itself the
 // strokes overlap and the footprint brightens. Two instances per segment: the second is the
 // copy round the periodic axis.

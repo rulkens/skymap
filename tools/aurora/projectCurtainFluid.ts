@@ -2,7 +2,7 @@ import type { CurtainFluid } from './@types/CurtainFluid';
 import { fftRadix2 } from './fftRadix2';
 
 /**
- * removes the divergence from the strip's velocity, exactly: the pressure
+ * Removes the divergence from the strip's velocity, exactly: the pressure
  * Poisson equation is solved by a Fourier transform along the periodic axis and one tridiagonal
  * solve per wavenumber across it. On the staggered grid the face differences of that pressure are
  * the discrete Laplacian's own gradient, so the result is divergence-free to rounding. The paper

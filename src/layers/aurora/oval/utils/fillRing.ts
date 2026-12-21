@@ -1,4 +1,4 @@
-/** fillRing — a ring of values with its invalid entries replaced by a blend of the nearest valid
+/** A ring of values with its invalid entries replaced by a blend of the nearest valid
  *  ones on either side, weighted by how near each is. At least one entry must be valid. */
 export function fillRing(values: readonly number[], valid: readonly boolean[]): number[] {
   const count = values.length;

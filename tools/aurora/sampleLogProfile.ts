@@ -1,4 +1,4 @@
-/** sampleLogProfile — a positive profile given on uneven heights, read at one height by
+/** A positive profile given on uneven heights, read at one height by
  *  interpolating its logarithm (such profiles fall off exponentially, so this follows them). */
 export function sampleLogProfile(
   heightsKm: readonly number[],

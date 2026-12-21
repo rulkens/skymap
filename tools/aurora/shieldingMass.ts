@@ -1,7 +1,7 @@
 const CM_PER_KM = 1e5;
 
 /**
- * the column mass above each row of a density table, in g/cm^2: the integral of
+ * The column mass above each row of a density table, in g/cm^2: the integral of
  * density from that height to space. Density is taken as exponential between rows (and above the
  * last one, on the last pair's scale height), which a trapezoid over 20 km rows would overshoot.
  *

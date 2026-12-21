@@ -10,7 +10,7 @@ import { BAND_PREVIEW_LINE_SET_UNIFORMS } from './uniforms/bandPreviewLineSetUni
 import { BAND_PREVIEW_UNIFORMS } from './uniforms/bandPreviewUniforms';
 
 /**
- * bandPreviewRenderer: the Fluid debug view's strip, one stage of the baked band laid flat
+ * The Fluid debug view's strip, one stage of the baked band laid flat
  * along the bottom of the view for tuning the bake by eye (`shaders/aurora/bandPreview/`).
  */
 export function createBandPreviewRenderer(

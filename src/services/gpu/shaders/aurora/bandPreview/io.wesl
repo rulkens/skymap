@@ -8,7 +8,6 @@ import package::aurora::io::SWING_SHARE;
 
 const MAX_VORTICES: u32 = 32u;
 
-// Mirrored byte-for-byte by createBandPreviewRenderer.ts (576 bytes; its header has the offsets).
 struct Preview {
   viewportPx: vec2<f32>,
   // Cells round the tile and across the band.

@@ -17,7 +17,7 @@ const STEPS_PER_FRAME = 8;
 const SEED = 1;
 
 /**
- * runs the strip's fluid simulation from its smooth start into turbulence
+ * Runs the strip's fluid simulation from its smooth start into turbulence
  * and keeps every `STEPS_PER_FRAME`-th state. The runtime reads early frames for quiet curtains
  * and late ones for active curtains, as the paper does. The grid is finer than the output, so a
  * fold thinner than an output texel still lands as partial brightness.

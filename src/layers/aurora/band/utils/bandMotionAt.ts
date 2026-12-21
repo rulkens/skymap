@@ -1,6 +1,12 @@
 import type { BandMotion } from '../@types/BandMotion';
 
-/** Simulation seconds for the folds to wind up and unwind once. */
+/**
+ * The band-scale motion at a time: the folds wind up and unwind (played forward then back, so
+ * nothing jumps) as the pattern slides round the oval. The speeds are illustration.
+ *
+ * @param simSeconds any epoch; only differences matter
+ * @param tileKm the band pattern's periodic length
+ */
 const SWING_SECONDS = 720;
 const DRIFT_KM_PER_SECOND = 0.08;
 

@@ -7,7 +7,7 @@ const RIPPLE_SPEED = 0.02;
 const RIPPLE_MODES = 24;
 
 /**
- * the strip's smooth start, set up for a Kelvin-Helmholtz instability as in
+ * The strip's smooth start, set up for a Kelvin-Helmholtz instability as in
  * the paper (section 2): the flow shears across the centre line, where the electron flux sits as
  * a thin sheet, and a small seeded ripple gives the instability something to grow from.
  *

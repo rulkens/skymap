@@ -22,7 +22,6 @@ struct VSOut {
   @location(0) uv: vec2<f32>,
 }
 
-// Mirrored byte-for-byte by auroraRenderer.ts (352 bytes; the offset table is in its header).
 // Everything is in Earth's BODY-FIXED axes and km; the ray is
 // 'rayBase + uv.x * rayAcrossU + uv.y * rayAcrossV', composed in f64 on the CPU so no inverse
 // view-projection is narrowed to f32 here.

@@ -1,5 +1,5 @@
 /**
- * sampleCurtainField — bilinear read of one staggered field at a point in cell units: periodic
+ * Bilinear read of one staggered field at a point in cell units: periodic
  * along the strip, clamped at the walls across it. `originAlong`/`originAcross` say where the
  * field's first sample sits inside its cell (0.5 for a centre, 0 for a low face).
  */

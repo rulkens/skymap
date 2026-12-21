@@ -21,7 +21,7 @@ import { EARTH_TRANSMITTANCE_PIPELINE } from './pipelines/earthTransmittancePipe
 import { AURORA_UNIFORMS } from './uniforms/auroraUniforms';
 
 /**
- * auroraRenderer: a fullscreen raymarch of the auroral curtains into the reduced-res `aurora`
+ * A fullscreen raymarch of the auroral curtains into the reduced-res `aurora`
  * target. The forecast grid is one baked snapshot, reduced to the band table. The transmittance
  * table is a second copy of one the body Layer already holds (256x64 rgba16float, 128 KB): that
  * one lives inside its atmosphere renderer, out of another Layer's reach.

@@ -14,7 +14,7 @@ const SPEED_SPREAD = 2 / 7;
 const OFFSET_CELLS = 6;
 
 /**
- * where the band's flow starts turning. The shear that rolls a curtain up sits on
+ * Where the band's flow starts turning. The shear that rolls a curtain up sits on
  * the curtain itself, so the flow starts as that shear already gathered into a handful of
  * vortices of uneven size, strength and spacing along the lines that fold; a folding line's last
  * stretch has none. Four floats each, as `BandSeed.vortices` says.

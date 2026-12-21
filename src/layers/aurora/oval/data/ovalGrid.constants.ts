@@ -1,4 +1,4 @@
-// The baked OVATION grid (`ovationOvalBase64.ts`): one byte per degree, probability = byte / 255.
+// The baked OVATION grid (`ovationOvalBase64.constants.ts`): one byte per degree, probability = byte / 255.
 // Longitude L sits at column L + 180 (so column 180 is the prime meridian), latitude B at row
 // 90 - B (row 0 is the north pole).
 export const OVAL_GRID_WIDTH = 360;

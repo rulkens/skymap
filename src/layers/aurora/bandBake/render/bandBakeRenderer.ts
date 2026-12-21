@@ -9,7 +9,7 @@ import { dyeReachPipeline } from './pipelines/dyeReachPipeline';
 import { fineFluidPipeline } from './pipelines/fineFluidPipeline';
 
 /**
- * bandBakeRenderer: the band-scale pattern baked on the GPU from a seed. It draws nothing in a
+ * The band-scale pattern baked on the GPU from a seed. It draws nothing in a
  * frame: `bakeAuroraBand` runs its pipelines, in encoders of its own.
  */
 export function createBandBakeRenderer(device: GPUDevice): BandBakeRenderer {
