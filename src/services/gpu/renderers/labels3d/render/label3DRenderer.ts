@@ -11,10 +11,10 @@ import { textureSpec } from '../../../resources/textureSpec';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { LABEL3D_ATLAS_SAMPLER } from './samplers/label3DAtlasSampler';
-import { LABEL3D_GLYPH_INSTANCE_BYTES } from '../data/label3DGlyphInstanceBytes.constants';
 import { LABEL3D_MAX_GLYPHS } from '../data/label3DMaxGlyphs.constants';
 import { LABEL3D_MAX_LABELS } from '../data/label3DMaxLabels.constants';
 import VERTEX from '../../../shaders/labels3d/vertex.wesl?static';
+import { LABEL3D_VERTEX_LAYOUT } from './layouts/label3DVertexLayout';
 import { label3DPipeline } from './pipelines/label3DPipeline';
 
 /**
@@ -36,14 +36,17 @@ export function createLabel3DRenderer(
       resources: {
         uniforms: uniformBuffer(CAMERA_UNIFORM_BYTES),
         labels: storageBuffer(LABEL3D_MAX_LABELS * VERTEX.structs.Label3DData.storage.size),
-        instances: vertexBuffer(LABEL3D_MAX_GLYPHS * LABEL3D_GLYPH_INSTANCE_BYTES),
+        instances: vertexBuffer(LABEL3D_MAX_GLYPHS * LABEL3D_VERTEX_LAYOUT[1].arrayStride),
         corners: vertexBuffer(UNIT_QUAD_STRIP_CORNERS.byteLength, UNIT_QUAD_STRIP_CORNERS),
         labelStaging: scratch({
           floats: (LABEL3D_MAX_LABELS * VERTEX.structs.Label3DData.storage.size) / 4,
         }),
-        glyphStaging: scratch({
-          bytes: LABEL3D_MAX_GLYPHS * LABEL3D_GLYPH_INSTANCE_BYTES,
-        }),
+        localOffset: scratch({ floats: LABEL3D_MAX_GLYPHS * 2 }),
+        localSize: scratch({ floats: LABEL3D_MAX_GLYPHS * 2 }),
+        uvRect: scratch({ floats: LABEL3D_MAX_GLYPHS * 4 }),
+        labelIndex: scratch({ floats: LABEL3D_MAX_GLYPHS }),
+        repeatIndex: scratch({ floats: LABEL3D_MAX_GLYPHS }),
+        fontIndex: scratch({ floats: LABEL3D_MAX_GLYPHS }),
         // One texture_2d_array layer per registered font; a glyph's fontIndex picks the layer.
         atlas: textureSpec(
           {
