@@ -8,9 +8,9 @@ import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer'
 import { MARKER_CAMERA_UNIFORMS } from '../uniforms/structureMarkerCameraUniforms';
 import { narrowMat4 } from '../../../../../utils/math/narrowMat4';
 import { rebaseViewProj } from '../../../../../utils/camera/projection/rebaseViewProj';
-import { MARKER_INSTANCE_BYTES } from '../../data/structureMarkerInstance.constants';
 import { MARKER_CAMERA_LAYOUT } from '../layouts/structureMarkerCameraLayout';
 import { MARKER_SOURCE_LAYOUT } from '../layouts/structureMarkerSourceLayout';
+import { MARKER_VERTEX_BUFFERS } from '../layouts/structureMarkerVertexLayout';
 
 /**
  * One ring-pick draw per category over the instances the last `drawStructureMarkers` uploaded,
@@ -41,7 +41,11 @@ export const drawStructureMarkerPick: DrawFn<
       2,
       bindGroup(device, MARKER_SOURCE_LAYOUT, { source: resources[`source-${cat}`] }),
     );
-    pass.setVertexBuffer(0, instances.current, batch.offsets[cat] * MARKER_INSTANCE_BYTES);
+    pass.setVertexBuffer(
+      0,
+      instances.current,
+      batch.offsets[cat] * MARKER_VERTEX_BUFFERS[0].arrayStride,
+    );
     pass.draw(6, batch.counts[cat], 0, 0);
   }
 };

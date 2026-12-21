@@ -1,4 +1,5 @@
 import type { StructureId } from '../../../../@types/data/structure/StructureId';
+import type { StructureMarkerColumns } from './StructureMarkerColumns';
 
 /**
  * The marker set `drawStructureMarkers` last packed and uploaded, which the ring pick reads
@@ -13,8 +14,6 @@ export type StructureMarkerBatch = {
   readonly offsets: Record<StructureId, number>;
   readonly counts: Record<StructureId, number>;
   total: number;
-  /** Doubles to fit the descriptor set: the count is data-driven, and a cap would drop whole categories. */
-  cpu: Float32Array;
-  /** The 80-byte camera prefix, rewritten per upload. */
-  readonly camera: Float32Array;
+  /** Doubles (all four together) to fit the descriptor set: the count is data-driven, and a cap would drop whole categories. */
+  columns: StructureMarkerColumns;
 };
