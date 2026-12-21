@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { compilesInFlight } from '../../../../../../packages/shared/src/services/gpu/pipelines/compilesInFlight';
+import { pipelineReady } from '../../../../../../packages/shared/src/services/gpu/pipelines/pipelineReady';
+import { specFamily } from '../../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
 import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 
@@ -68,29 +69,43 @@ describe('materialiser', () => {
   });
 });
 
-describe('compilesInFlight', () => {
-  it('counts a compile until it settles, including a failure', async () => {
+describe('pipeline cache', () => {
+  it('specFamily returns the same object for equal arguments', () => {
+    const family = specFamily((format: string, reversedZ: boolean) => ({ format, reversedZ }));
+    expect(family('rgba8unorm', true)).toBe(family('rgba8unorm', true));
+    expect(family('rgba8unorm', true)).not.toBe(family('rgba8unorm', false));
+  });
+
+  it('pipelineReady starts one compile, is false until it lands, then true', async () => {
     const device = fakeGpuDevice();
-    const gates: { ok: () => void; fail: () => void }[] = [];
+    let land!: () => void;
     device.createRenderPipelineAsync = () =>
-      new Promise<GPURenderPipeline>((resolve, reject) =>
-        gates.push({
-          ok: () => resolve({} as GPURenderPipeline),
-          fail: () => reject(new Error('x')),
-        }),
-      );
-    expect(compilesInFlight(device)).toBe(0);
+      new Promise<GPURenderPipeline>((resolve) => (land = () => resolve({} as GPURenderPipeline)));
+    const create = vi.spyOn(device, 'createRenderPipelineAsync');
+    const spec = specWith([LAYOUT]);
 
-    const first = renderPipeline(device, specWith([LAYOUT]));
-    const second = renderPipeline(device, specWith([LAYOUT]));
-    expect(compilesInFlight(device)).toBe(2);
+    expect(pipelineReady(device, spec)).toBe(false);
+    expect(pipelineReady(device, spec)).toBe(false);
+    expect(create).toHaveBeenCalledTimes(1);
 
-    gates[0]!.ok();
-    await first;
-    expect(compilesInFlight(device)).toBe(1);
+    land();
+    await renderPipeline(device, spec);
+    expect(pipelineReady(device, spec)).toBe(true);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
 
-    gates[1]!.fail();
-    await expect(second).rejects.toThrow('x');
-    expect(compilesInFlight(device)).toBe(0);
+  it('a failed compile is never retried and stays not ready', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const device = fakeGpuDevice();
+    device.createRenderPipelineAsync = () => Promise.reject(new Error('bad wgsl'));
+    const create = vi.spyOn(device, 'createRenderPipelineAsync');
+    const spec = specWith([LAYOUT]);
+
+    expect(pipelineReady(device, spec)).toBe(false);
+    await expect(renderPipeline(device, spec)).rejects.toThrow('bad wgsl');
+    expect(pipelineReady(device, spec)).toBe(false);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
   });
 });
