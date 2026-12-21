@@ -7,6 +7,7 @@
 
 import package::aurora::io::DYE_REACH_CELLS;
 import package::aurora::io::DYE_FLOOR;
+import package::aurora::bandBake::io::Kept;
 
 const WORKGROUP: u32 = 8u;
 const NONE: u32 = 0xffffffffu;
@@ -15,10 +16,6 @@ struct Reach {
   // Fine cells.
   size: vec2<u32>,
   stages: u32,
-}
-
-struct Kept {
-  stage: u32,
 }
 
 struct Flood {

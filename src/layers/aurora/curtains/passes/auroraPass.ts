@@ -1,11 +1,3 @@
-/**
- * auroraPass — the auroral curtain raymarch into the reduced-res `aurora` target, on the NEAR0
- * line after the body composite so `foreground:0`'s depth is complete. The view rays and the eye
- * are composed here in f64 and handed over in Earth's body-fixed axes, km: the far-plane point of
- * a pixel is affine in its uv, so three vectors carry every ray and no inverse view-projection is
- * narrowed to f32 (its Mpc-scaled cells would overflow a `normalize`).
- */
-
 import { mat4d, vec4d } from 'wgpu-matrix';
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
@@ -19,26 +11,38 @@ import { sampledDepthBinding } from '../../../../services/engine/frame/sampledDe
 import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
 import { SECONDS_PER_DAY } from '../../../../data/time/secondsPerDay';
 import { BAND_CELL_KM, BAND_WIDTH_CELLS } from '../../band/data/auroraBand.constants';
-import { CURTAIN_FLIPBOOK } from '../data/curtainFlipbook';
+import { CURTAIN_FLIPBOOK } from '../data/curtainFlipbook.constants';
 import { bandMotionAt } from '../../band/utils/bandMotionAt';
 import { curtainLoopAt } from '../utils/curtainLoopAt';
+import { passDef } from '../../../../services/engine/frame/passDef';
+import type { AuroraFrame } from '../@types/AuroraFrame';
+import { auroraUniformValues } from '../present/auroraUniformValues';
+import { drawAurora } from '../render/draw/drawAurora';
 
+/**
+ * The auroral curtain raymarch into the reduced-res `aurora` target, on the NEAR0 line after the
+ * body composite so `foreground:0`'s depth is complete. The view rays and the eye are composed
+ * here in f64 and handed over in Earth's body-fixed axes, km: the far-plane point of a pixel is
+ * affine in its uv, so three vectors carry every ray and no inverse view-projection is narrowed
+ * to f32 (its Mpc-scaled cells would overflow a `normalize`).
+ */
 export function auroraPass(runtime: AuroraRuntime): ContentPass<'aurora'> {
-  return {
+  return passDef({
     name: 'aurora',
     fade: 'aurora',
 
+    drawRenderers: () => ({ aurora: runtime.renderer }),
+
     enabled(state, ctx) {
       // Without the baked band there is nothing to march, and the target need not be cleared.
-      return (
-        runtime.bandSlot.committed() !== null && sceneBodyStates(state, ctx).has(SCENE_EARTH.id)
-      );
+      return runtime.band.current !== null && sceneBodyStates(state, ctx).has(SCENE_EARTH.id);
     },
 
-    draw(pass, view, ctx, state, fade) {
+    draw(pass, view, ctx, state, { aurora }, fade) {
       const earth = sceneBodyStates(state, ctx).get(SCENE_EARTH.id);
       const jitterMask = state.gpu.jitterMask;
-      if (earth === undefined || jitterMask === null) return;
+      const band = runtime.band.current;
+      if (earth === undefined || jitterMask === null || band === null) return;
       const eye = view.camPos;
       const toBodyFixed = (world: ArrayLike<number>, scale: number): Vec3 => {
         const turn: Readonly<Mat3> = earth.orientation;
@@ -71,7 +75,12 @@ export function auroraPass(runtime: AuroraRuntime): ContentPass<'aurora'> {
       ];
 
       const simSeconds = ctx.snapshot.simDays * SECONDS_PER_DAY;
-      runtime.renderer.draw(pass, {
+      const depth = sampledDepthBinding(
+        view.sampledDepth,
+        ctx.bodyPose,
+        ctx.snapshot.renderTargets,
+      );
+      const frame: AuroraFrame = {
         rayBase: toBodyFixed(base, scale),
         rayAcrossU: toBodyFixed(span(acrossU), scale),
         rayAcrossV: toBodyFixed(span(acrossV), scale),
@@ -84,14 +93,18 @@ export function auroraPass(runtime: AuroraRuntime): ContentPass<'aurora'> {
           1 / SCALE_UNITS.KM_TO_MPC,
         ),
         opacity: fade,
-        depth: sampledDepthBinding(view.sampledDepth, ctx.bodyPose, ctx.snapshot.renderTargets),
+        depth: depth.frame,
         // The scene clock, never the wall clock: `curtainLoopAt` says why.
         loop: curtainLoopAt(simSeconds, CURTAIN_FLIPBOOK.alongKm),
         band: bandMotionAt(simSeconds, BAND_WIDTH_CELLS * BAND_CELL_KM),
         debugView: state.settings.aurora.debugView,
         sheet: state.settings.aurora.sheet,
+      };
+      drawAurora(pass, aurora, auroraUniformValues(frame, band, runtime.ovalFrames), {
+        sceneDepth: depth.view,
         jitterMask,
+        band,
       });
     },
-  };
+  });
 }

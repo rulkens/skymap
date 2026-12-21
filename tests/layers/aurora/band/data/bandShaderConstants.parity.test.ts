@@ -8,6 +8,11 @@ import {
   BAND_MAX_VORTICES,
 } from '../../../../../src/layers/aurora/band/data/auroraBand.constants';
 
+import {
+  LINE_WORKGROUP,
+  WORKGROUP,
+} from '../../../../../src/layers/aurora/bandBake/data/bandBake.constants';
+
 const SHADERS = resolve(__dirname, '../../../../../src/services/gpu/shaders/aurora');
 const constantsOf = (file: string): Record<string, number> =>
   Object.fromEntries(
@@ -17,12 +22,6 @@ const constantsOf = (file: string): Record<string, number> =>
       ),
     ].map(([, name, value]) => [name!, Number(value)]),
   );
-const baker = readFileSync(
-  resolve(__dirname, '../../../../../src/layers/aurora/band/render/createBandBaker.ts'),
-  'utf8',
-);
-const bakerConstant = (name: string): number =>
-  Number(new RegExp(`const ${name} = (\\d+);`).exec(baker)![1]);
 
 describe('band shader constants', () => {
   // The vortex list is a fixed array in two uniform blocks; a longer TS cap would write past it.
@@ -50,9 +49,9 @@ describe('band shader constants', () => {
     'bandBake/dyeReach.wesl',
   ])('have the workgroup sizes the baker dispatches %s by', (file) => {
     const constants = constantsOf(file);
-    expect(constants.WORKGROUP).toBe(bakerConstant('WORKGROUP'));
+    expect(constants.WORKGROUP).toBe(WORKGROUP);
     if ('LINE_WORKGROUP' in constants) {
-      expect(constants.LINE_WORKGROUP).toBe(bakerConstant('LINE_WORKGROUP'));
+      expect(constants.LINE_WORKGROUP).toBe(LINE_WORKGROUP);
     }
   });
 });

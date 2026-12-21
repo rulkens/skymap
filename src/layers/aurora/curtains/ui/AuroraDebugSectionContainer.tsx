@@ -1,11 +1,3 @@
-/**
- * AuroraDebugSectionContainer — the aurora march's debug view picker, the band bake's knobs
- * (the band's flow, the fine fluid on it and its dye), the sheet's light, what the Fluid
- * view's strip shows, and their store boundary. A knob writes to the store
- * as it moves: each write re-bakes the band on the GPU, and the bake is quick enough to follow
- * a drag. The sheet's light is read by the march and bakes nothing.
- */
-
 import { memo, type ReactElement } from 'react';
 import DebugSection from '../../../../components/DebugPanel/DebugSection';
 import DebugSegmentedRow from '../../../../components/DebugPanel/DebugSegmentedRow';
@@ -31,7 +23,7 @@ import {
   setAuroraPreviewStage,
   setAuroraPreviewZoom,
 } from '../../state/aurora/slice';
-import { AURORA_DEBUG_VIEWS } from '../data/auroraDebugViews';
+import { AURORA_DEBUG_VIEWS } from '../data/auroraDebugViews.constants';
 import { SHEET_LIGHT_RANGES } from '../data/sheetLight.constants';
 import styles from './AuroraDebugSectionContainer.module.css';
 
@@ -164,4 +156,11 @@ function AuroraDebugSectionContainer(): ReactElement {
   );
 }
 
+/**
+ * AuroraDebugSectionContainer — the aurora march's debug view picker, the band bake's knobs
+ * (the band's flow, the fine fluid on it and its dye), the sheet's light, what the Fluid
+ * view's strip shows, and their store boundary. A knob writes to the store
+ * as it moves: each write re-bakes the band on the GPU, and the bake is quick enough to follow
+ * a drag. The sheet's light is read by the march and bakes nothing.
+ */
 export default memo(AuroraDebugSectionContainer);

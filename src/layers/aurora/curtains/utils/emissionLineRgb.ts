@@ -1,11 +1,3 @@
-/**
- * emissionLineRgb — the linear sRGB colour of one spectral emission line of unit radiance, through
- * CIE 1931 XYZ (the paper's route, section 3.3). The colour matching functions are the
- * multi-lobe Gaussian fit of Wyman, Sloan & Shirley 2013, "Simple Analytic Approximations to the
- * CIE XYZ Color Matching Functions" (JCGT 2(2)), good to about 1%. A pure line lies outside the
- * sRGB gamut, so negative components are clamped to 0.
- */
-
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
 /** A Gaussian with one width below its centre and another above. */
@@ -14,6 +6,13 @@ function lobe(wavelengthNm: number, centreNm: number, belowNm: number, aboveNm: 
   return Math.exp(-0.5 * offset * offset);
 }
 
+/**
+ * the linear sRGB colour of one spectral emission line of unit radiance, through
+ * CIE 1931 XYZ (the paper's route, section 3.3). The colour matching functions are the
+ * multi-lobe Gaussian fit of Wyman, Sloan & Shirley 2013, "Simple Analytic Approximations to the
+ * CIE XYZ Color Matching Functions" (JCGT 2(2)), good to about 1%. A pure line lies outside the
+ * sRGB gamut, so negative components are clamped to 0.
+ */
 export function emissionLineRgb(wavelengthNm: number): Vec3 {
   const x =
     1.056 * lobe(wavelengthNm, 599.8, 37.9, 31.0) +

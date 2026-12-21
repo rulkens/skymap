@@ -1,10 +1,3 @@
-/**
- * ovalFrame — one hemisphere's oval chart: its centre is the area-weighted mean direction of the
- * grid cells where aurora is likely at all, which lands near the geomagnetic pole. A mask, not a
- * probability weighting: the oval is brightest around midnight, and weighting by probability
- * would drag the centre that way.
- */
-
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { OvalFrame } from '../@types/OvalFrame';
 import { OVAL_GRID_HEIGHT, OVAL_GRID_WIDTH } from '../data/ovalGrid.constants';
@@ -15,7 +8,14 @@ const MASK_BYTE = 13;
 const MIN_LATITUDE_DEG = 40;
 const DEG = Math.PI / 180;
 
-/** @param hemisphere 1 for the north, -1 for the south */
+/**
+ * one hemisphere's oval chart: its centre is the area-weighted mean direction of the
+ * grid cells where aurora is likely at all, which lands near the geomagnetic pole. A mask, not a
+ * probability weighting: the oval is brightest around midnight, and weighting by probability
+ * would drag the centre that way.
+ *
+ * @param hemisphere 1 for the north, -1 for the south
+ */
 export function ovalFrame(oval: Uint8Array, hemisphere: 1 | -1): OvalFrame {
   const sum = [0, 0, 0];
   for (let row = 0; row < OVAL_GRID_HEIGHT; row += 1) {

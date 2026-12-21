@@ -1,10 +1,3 @@
-/**
- * bakeCurtainFlipbook — runs the strip's fluid simulation from its smooth start into turbulence
- * and keeps every `STEPS_PER_FRAME`-th state. The runtime reads early frames for quiet curtains
- * and late ones for active curtains, as the paper does. The grid is finer than the output, so a
- * fold thinner than an output texel still lands as partial brightness.
- */
-
 import type { CurtainFlipbook } from '../@types/aurora/CurtainFlipbook';
 import { createCurtainFluid } from './createCurtainFluid';
 import { stepCurtainFluid } from './stepCurtainFluid';
@@ -23,6 +16,12 @@ const FRAMES = 32;
 const STEPS_PER_FRAME = 8;
 const SEED = 1;
 
+/**
+ * runs the strip's fluid simulation from its smooth start into turbulence
+ * and keeps every `STEPS_PER_FRAME`-th state. The runtime reads early frames for quiet curtains
+ * and late ones for active curtains, as the paper does. The grid is finer than the output, so a
+ * fold thinner than an output texel still lands as partial brightness.
+ */
 export function bakeCurtainFlipbook(): CurtainFlipbook {
   const width = SIM_WIDTH / ALONG_CELLS_PER_TEXEL;
   const firstRow = (SIM_HEIGHT - OUTPUT_HEIGHT * ACROSS_CELLS_PER_TEXEL) / 2;

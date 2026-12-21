@@ -1,12 +1,13 @@
-/** sampleOvalOnChart — the grid's probability at a chart position (`OvalFrame`): `radiusKm` along
- *  the ground from the oval's centre, at `azimuth` radians. */
-
 import type { OvalFrame } from '../@types/OvalFrame';
 import { EARTH_DATUM_RADIUS_M } from '../../../../data/bodies/earthDatumRadiusM';
 import { sampleOval } from './sampleOval';
 
 const RAD_TO_DEG = 180 / Math.PI;
 
+/**
+ * the grid's probability at a chart position (`OvalFrame`): `radiusKm` along
+ *  the ground from the oval's centre, at `azimuth` radians.
+ */
 export function sampleOvalOnChart(
   oval: Uint8Array,
   frame: OvalFrame,

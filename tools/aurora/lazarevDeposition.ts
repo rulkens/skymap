@@ -1,12 +1,12 @@
 /**
- * lazarevDeposition — the Lazarev energy deposition rate of auroral electrons at one height, as
+ * the Lazarev energy deposition rate of auroral electrons at one height, as
  * Lawlor & Genetti 2011 give it (section 2.1, after Lummerzheim 1992). Valid below about 32 keV.
  * The result is relative: only its shape over height and energy is used.
- */
-
-/** @param energyKeV initial electron energy
+ *
+ * @param energyKeV initial electron energy
  *  @param shieldingMassGPerCm2 the atmosphere's column mass above this height
- *  @param densityGPerCm3 the atmosphere's density at this height */
+ *  @param densityGPerCm3 the atmosphere's density at this height
+ */
 export function lazarevDeposition(
   energyKeV: number,
   shieldingMassGPerCm2: number,

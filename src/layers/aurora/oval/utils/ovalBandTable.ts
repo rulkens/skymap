@@ -1,10 +1,3 @@
-/**
- * ovalBandTable — the forecast grid reduced to what places and lights the curtains
- * (`OvalBandTable`). The grid is a probability on a 1-degree grid: it says where the band lies,
- * how wide, how likely and so how bright, and how disturbed. It never draws a curtain: the
- * curtains' shapes come from the baked band pattern, which this table only positions and dims.
- */
-
 import type { OvalBandTable } from '../@types/OvalBandTable';
 import type { OvalFrame } from '../@types/OvalFrame';
 import { smoothstep } from '../../../../utils/math/smoothstep';
@@ -24,6 +17,12 @@ const DISTURBED_PROBABILITY = 0.35;
 const PRESENT_PEAK = 0.03;
 const ROW_FLOATS = 4;
 
+/**
+ * the forecast grid reduced to what places and lights the curtains
+ * (`OvalBandTable`). The grid is a probability on a 1-degree grid: it says where the band lies,
+ * how wide, how likely and so how bright, and how disturbed. It never draws a curtain: the
+ * curtains' shapes come from the baked band pattern, which this table only positions and dims.
+ */
 export function ovalBandTable(oval: Uint8Array): OvalBandTable {
   const frames: [OvalFrame, OvalFrame] = [ovalFrame(oval, 1), ovalFrame(oval, -1)];
   const rows = OVAL_BAND_SECTORS + 1;

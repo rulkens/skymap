@@ -1,12 +1,3 @@
-/**
- * The aurora Layer: volume-rendered auroral curtains around Earth after Lawlor & Genetti 2011,
- * marched at 1/3 resolution into its own `aurora` target and added to HDR by an upsample. NOAA's
- * OVATION forecast (one baked snapshot, 2026-12-04 18:48 UTC) says where curtains may sit and how
- * active they are; their shapes and motion are generated, an illustration and not an observation.
- * Its one asset is the band pattern, simulated on the GPU when the camera nears Earth; nothing
- * accumulates, and a frame depends on the scene clock alone.
- */
-
 import { defineLayer } from '../../services/engine/layer/defineLayer';
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import type { AuroraFacts } from './@types/AuroraFacts';
@@ -20,6 +11,14 @@ import { auroraUpsamplePass } from './curtains/passes/auroraUpsamplePass';
 import { bandPreviewPass } from './band/passes/bandPreviewPass';
 import AuroraDebugSectionContainer from './curtains/ui/AuroraDebugSectionContainer';
 
+/**
+ * The aurora Layer: volume-rendered auroral curtains around Earth after Lawlor & Genetti 2011,
+ * marched at 1/3 resolution into its own `aurora` target and added to HDR by an upsample. NOAA's
+ * OVATION forecast (one baked snapshot, 2026-12-04 18:48 UTC) says where curtains may sit and how
+ * active they are; their shapes and motion are generated, an illustration and not an observation.
+ * Its one asset is the band pattern, simulated on the GPU when the camera nears Earth; nothing
+ * accumulates, and a frame depends on the scene clock alone.
+ */
 export const auroraLayer = defineLayer({
   name: 'aurora',
   settings: auroraLayerSettings,

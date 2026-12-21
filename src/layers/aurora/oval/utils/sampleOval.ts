@@ -1,8 +1,9 @@
-/** sampleOval — the OVATION grid's aurora probability (0..1) at a point, bilinear between cells;
- *  longitude wraps, latitude clamps at the poles. */
-
 import { OVAL_GRID_HEIGHT, OVAL_GRID_WIDTH } from '../data/ovalGrid.constants';
 
+/**
+ * the OVATION grid's aurora probability (0..1) at a point, bilinear between cells;
+ *  longitude wraps, latitude clamps at the poles.
+ */
 export function sampleOval(oval: Uint8Array, longitudeDeg: number, latitudeDeg: number): number {
   const column = longitudeDeg + 180;
   const row = Math.min(Math.max(90 - latitudeDeg, 0), OVAL_GRID_HEIGHT - 1);

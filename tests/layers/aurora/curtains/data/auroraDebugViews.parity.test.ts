@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { AURORA_DEBUG_VIEWS } from '../../../../../src/layers/aurora/curtains/data/auroraDebugViews';
+import { AURORA_DEBUG_VIEWS } from '../../../../../src/layers/aurora/curtains/data/auroraDebugViews.constants';
 
 const shader = readFileSync(
   resolve(__dirname, '../../../../../src/services/gpu/shaders/aurora/fragment.wesl'),

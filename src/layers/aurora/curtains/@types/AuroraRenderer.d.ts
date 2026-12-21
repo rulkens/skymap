@@ -1,9 +1,5 @@
-import type { AuroraBand } from '../../band/@types/AuroraBand';
-import type { AuroraFrame } from './AuroraFrame';
+import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { AuroraDef } from './AuroraDef';
 
-export type AuroraRenderer = {
-  /** Takes a baked band over, destroying the one held; null only frees. Nothing draws without one. */
-  setBand(band: AuroraBand | null): void;
-  draw(pass: GPURenderPassEncoder, frame: AuroraFrame): void;
-  destroy(): void;
-};
+/** The curtain raymarcher; draws with `drawAurora`, and nothing before a band is baked. */
+export type AuroraRenderer = Renderer<AuroraDef>;

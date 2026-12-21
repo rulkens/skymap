@@ -12,6 +12,7 @@
 
 import package::aurora::io::FOOTPRINT_TOP;
 import package::aurora::io::VORTICITY_TOP;
+import package::aurora::bandBake::io::Kept;
 
 const WORKGROUP: u32 = 8u;
 const LINE_WORKGROUP: u32 = 64u;
@@ -36,11 +37,6 @@ struct Fine {
   cellKm: f32,
   // The band field's first stage, as a texture coordinate.
   firstStage: f32,
-}
-
-struct Kept {
-  // The stage a snapshot is written as.
-  stage: u32,
 }
 
 @group(0) @binding(0) var<uniform> fine: Fine;

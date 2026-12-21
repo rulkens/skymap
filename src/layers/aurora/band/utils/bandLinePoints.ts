@@ -1,13 +1,3 @@
-/**
- * bandLinePoints — the seeded centre lines as the dense points the GPU bake carries along its
- * flow, with what stays fixed to each point. The point count is fixed here (the bake cannot add
- * points where the flow stretches a line), so the points start an eighth of a cell apart. A
- * line's brightness follows its patches and fades to nothing over its last stretch at either
- * end, all measured in its label so the light stays with the material: an open curtain thins
- * out, it does not stop at a cut edge. Its soft body's width wanders between the two widths
- * asked for, and a wide stretch is dimmer: the same light over more ground.
- */
-
 import type { BandBakeParams } from '../@types/BandBakeParams';
 import type { BandSeed } from '../@types/BandSeed';
 import type { BandSpline } from '../@types/BandSpline';
@@ -22,6 +12,15 @@ const SUBDIVISIONS = 8;
 const PADDING = 3;
 const END_FADE_KM = 240;
 
+/**
+ * the seeded centre lines as the dense points the GPU bake carries along its
+ * flow, with what stays fixed to each point. The point count is fixed here (the bake cannot add
+ * points where the flow stretches a line), so the points start an eighth of a cell apart. A
+ * line's brightness follows its patches and fades to nothing over its last stretch at either
+ * end, all measured in its label so the light stays with the material: an open curtain thins
+ * out, it does not stop at a cut edge. Its soft body's width wanders between the two widths
+ * asked for, and a wide stretch is dimmer: the same light over more ground.
+ */
 export function bandLinePoints(
   splines: readonly BandSpline[],
   params: Pick<BandBakeParams, 'seed' | 'widthMinKm' | 'widthMaxKm' | 'widthLengthKm'>,

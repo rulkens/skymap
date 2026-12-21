@@ -1,9 +1,3 @@
-/**
- * ovalBandSectors — reads the oval's band off the grid along `count` evenly spaced azimuths of
- * its chart: the band's ridge, width and peak probability on each. Each azimuth averages a small
- * fan of rays, so one noisy grid column cannot move a control point.
- */
-
 import type { OvalBandSector } from '../@types/OvalBandSector';
 import type { OvalFrame } from '../@types/OvalFrame';
 import { sampleOvalOnChart } from './sampleOvalOnChart';
@@ -16,6 +10,11 @@ const STEP_KM = 25;
 const FLOOR = 0.02;
 const FAN_RAYS = 5;
 
+/**
+ * reads the oval's band off the grid along `count` evenly spaced azimuths of
+ * its chart: the band's ridge, width and peak probability on each. Each azimuth averages a small
+ * fan of rays, so one noisy grid column cannot move a control point.
+ */
 export function ovalBandSectors(
   oval: Uint8Array,
   frame: OvalFrame,

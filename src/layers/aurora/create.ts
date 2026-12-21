@@ -1,34 +1,40 @@
-/** create — the curtain raymarcher, the slot that bakes its band pattern on the GPU, the
- *  additive upsample and the band's debug preview; every draw goes into the HDR format. The
- *  slot's progress is published as facts so the debug panel can show a bake running. */
-
 import type { LayerCoreDeps } from '../../@types/engine/layer/LayerCoreDeps';
 import type { AuroraFacts } from './@types/AuroraFacts';
 import type { AuroraRuntime } from './@types/AuroraRuntime';
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
-import { createAdditiveUpsample } from '../../services/gpu/passes/additiveUpsample';
+import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/upsample/render/additiveUpsampleRenderer';
+import type { BandHolder } from './band/@types/BandHolder';
 import { createAuroraBandSlot } from './band/load/createAuroraBandSlot';
-import { createBandBaker } from './band/render/createBandBaker';
-import { createBandPreviewRenderer } from './band/render/createBandPreviewRenderer';
-import { CURTAIN_FLIPBOOK } from './curtains/data/curtainFlipbook';
+import { createBandPreviewRenderer } from './band/render/bandPreviewRenderer';
+import { createBandBakeRenderer } from './bandBake/render/bandBakeRenderer';
+import { bakeAuroraBand } from './bandBake/render/jobs/bakeAuroraBand';
+import { CURTAIN_FLIPBOOK } from './curtains/data/curtainFlipbook.constants';
 import { createAuroraRenderer } from './curtains/render/auroraRenderer';
-import { OVATION_OVAL_BASE64 } from './oval/data/ovationOvalBase64';
+import { bakeEarthTransmittance } from './curtains/render/jobs/bakeEarthTransmittance';
+import { uploadCurtainFlipbook } from './curtains/render/jobs/uploadCurtainFlipbook';
+import { bytesOfBase64 } from './curtains/utils/bytesOfBase64';
+import { OVATION_OVAL_BASE64 } from './oval/data/ovationOvalBase64.constants';
 import { meanBandActivity } from './oval/utils/meanBandActivity';
 import { ovalBandTable } from './oval/utils/ovalBandTable';
 
-export function create(deps: LayerCoreDeps<AuroraFacts>): AuroraRuntime {
+/**
+ * create — the curtain raymarcher with its two tables filled, the slot that bakes its band
+ * pattern on the GPU, the additive upsample and the band's debug preview; every draw goes into
+ * the HDR format. The slot's progress is published as facts so the debug panel can show a bake
+ * running.
+ */
+export async function create(deps: LayerCoreDeps<AuroraFacts>): Promise<AuroraRuntime> {
   const { device } = deps.ctx;
-  const oval = Uint8Array.from(atob(OVATION_OVAL_BASE64), (char) => char.charCodeAt(0));
+  const options = { targetFormat: HDR_TARGET_FORMAT };
+  const oval = bytesOfBase64(OVATION_OVAL_BASE64);
   const outline = ovalBandTable(oval);
-  const renderer = createAuroraRenderer(device, HDR_TARGET_FORMAT, oval, outline);
-  const preview = createBandPreviewRenderer(device, HDR_TARGET_FORMAT);
+  const renderer = createAuroraRenderer(device, { ...options, oval, bandTable: outline.table });
+  await Promise.all([uploadCurtainFlipbook(renderer), bakeEarthTransmittance(renderer)]);
+  const bandBake = createBandBakeRenderer(device);
+  const band: BandHolder = { current: null };
   const bandSlot = createAuroraBandSlot(
-    createBandBaker(device, CURTAIN_FLIPBOOK.alongKm),
-    (band) => {
-      // The preview first: the renderer frees the band it held.
-      preview.setBand(band);
-      renderer.setBand(band);
-    },
+    (seed) => bakeAuroraBand(bandBake, seed, CURTAIN_FLIPBOOK.alongKm),
+    band,
   );
   bandSlot.subscribe((state) => {
     if (state.kind === 'loading' || state.kind === 'committing') {
@@ -41,10 +47,13 @@ export function create(deps: LayerCoreDeps<AuroraFacts>): AuroraRuntime {
   });
   return {
     renderer,
+    bandBake,
     bandSlot,
+    band,
     bandParams: () => deps.settings().aurora.band,
-    upsample: createAdditiveUpsample(device, HDR_TARGET_FORMAT),
-    preview,
+    upsample: createAdditiveUpsampleRenderer(device, options),
+    preview: createBandPreviewRenderer(device, options),
     bandActivity: meanBandActivity(outline),
+    ovalFrames: outline.frames,
   };
 }

@@ -1,14 +1,6 @@
-/**
- * seedBandSplines — the curtains' centre lines before the flow touches them: a few long open
- * splines, as astronauts photograph them. Each crosses the band at a slant, so none follows the
- * oval round (parallel lines read as rings from orbit). Two are sheets the flow will fold; one
- * long arc beside them stays straight; one peels off a sheet as a branch. Everything here is
- * illustration from a seed; the forecast grid later decides which stretches are lit.
- * Every line is drawn from the seed whatever `lines` says, so dropping one leaves the rest as they were.
- */
-
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { BandBakeParams } from '../@types/BandBakeParams';
+import type { BandLineDraft } from '../@types/BandLineDraft';
 import type { BandSpline } from '../@types/BandSpline';
 import { mulberry32 } from '../../../../../packages/shared/src/utils/random/mulberry32';
 import { BAND_PATCH_KM } from '../data/auroraBand.constants';
@@ -19,6 +11,14 @@ import { openCatmullRom } from './openCatmullRom';
 const CONTROL_SPACING = 30;
 const POINT_SPACING = 1;
 
+/**
+ * the curtains' centre lines before the flow touches them: a few long open
+ * splines, as astronauts photograph them. Each crosses the band at a slant, so none follows the
+ * oval round (parallel lines read as rings from orbit). Two are sheets the flow will fold; one
+ * long arc beside them stays straight; one peels off a sheet as a branch. Everything here is
+ * illustration from a seed; the forecast grid later decides which stretches are lit.
+ * Every line is drawn from the seed whatever `lines` says, so dropping one leaves the rest as they were.
+ */
 export function seedBandSplines(
   { seed, lines: kept, slant: steepness }: Pick<BandBakeParams, 'seed' | 'lines' | 'slant'>,
   width: number,
@@ -39,8 +39,7 @@ export function seedBandSplines(
   };
   const main = slant(0.02, 0.5, -40, 20, 3);
 
-  type Line = readonly [number, number, (x: number) => number, number, boolean];
-  const lines: readonly Line[] = [
+  const lines: readonly BandLineDraft[] = [
     // from, to (fractions of the tile), offset from the band's middle, brightness, folds
     [0.02, 0.5, main, 1, true],
     [0.3, 0.9, slant(0.3, 0.9, 44, 26, 2), 0.8, false],

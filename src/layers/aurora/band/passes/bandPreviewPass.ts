@@ -1,26 +1,34 @@
-/** bandPreviewPass — the Fluid debug view's strip over the finished HDR scene, after the aurora
- *  has been added: full resolution, so its lines stay crisp where the march's 1/3-res target
- *  could not hold them. Drawn only in that view. */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import type { AuroraRuntime } from '../../@types/AuroraRuntime';
 import { SECONDS_PER_DAY } from '../../../../data/time/secondsPerDay';
+import { passDef } from '../../../../services/engine/frame/passDef';
+import type { AuroraRuntime } from '../../@types/AuroraRuntime';
 import { BAND_CELL_KM, BAND_WIDTH_CELLS } from '../data/auroraBand.constants';
+import { bandPreviewUniformValues } from '../present/bandPreviewUniformValues';
+import { drawBandPreview } from '../render/draw/drawBandPreview';
 import { bandMotionAt } from '../utils/bandMotionAt';
 import { previewStripWidthPx } from '../utils/previewStripWidthPx';
 
+/**
+ * The Fluid debug view's strip over the finished HDR scene, after the aurora has been added:
+ * full resolution, so its lines stay crisp where the march's 1/3-res target could not hold
+ * them. Drawn only in that view.
+ */
 export function bandPreviewPass(runtime: AuroraRuntime): ContentPass<'aurora'> {
-  return {
+  return passDef({
     name: 'aurora-band-preview',
     fade: 'aurora',
 
+    drawRenderers: () => ({ preview: runtime.preview }),
+
     enabled(state) {
-      return state.settings.aurora.debugView === 'fluid' && runtime.bandSlot.committed() !== null;
+      return state.settings.aurora.debugView === 'fluid' && runtime.band.current !== null;
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { preview }) {
+      const band = runtime.band.current;
+      if (band === null) return;
       const { previewStage, previewFollows, previewZoom, previewPan } = state.settings.aurora;
-      runtime.preview.draw(pass, {
+      const values = bandPreviewUniformValues(band, {
         viewportPx: view.viewportPx,
         stripWidthPx: previewStripWidthPx(view.viewportPx[0], ctx.dpr),
         pixelRatio: ctx.dpr,
@@ -32,6 +40,7 @@ export function bandPreviewPass(runtime: AuroraRuntime): ContentPass<'aurora'> {
           .swing,
         activity: runtime.bandActivity,
       });
+      drawBandPreview(pass, preview, values, band);
     },
-  };
+  });
 }

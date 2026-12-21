@@ -1,10 +1,3 @@
-/**
- * bandVortices — where the band's flow starts turning. The shear that rolls a curtain up sits on
- * the curtain itself, so the flow starts as that shear already gathered into a handful of
- * vortices of uneven size, strength and spacing along the lines that fold; a folding line's last
- * stretch has none. Four floats each, as `BandSeed.vortices` says.
- */
-
 import type { BandBakeParams } from '../@types/BandBakeParams';
 import type { BandSpline } from '../@types/BandSpline';
 import { mulberry32 } from '../../../../../packages/shared/src/utils/random/mulberry32';
@@ -20,6 +13,12 @@ const SPEED_SPREAD = 2 / 7;
 /** How far off its line a vortex may sit, cells. */
 const OFFSET_CELLS = 6;
 
+/**
+ * where the band's flow starts turning. The shear that rolls a curtain up sits on
+ * the curtain itself, so the flow starts as that shear already gathered into a handful of
+ * vortices of uneven size, strength and spacing along the lines that fold; a folding line's last
+ * stretch has none. Four floats each, as `BandSeed.vortices` says.
+ */
 export function bandVortices(
   params: Pick<BandBakeParams, 'seed' | 'vortexSpacingKm' | 'vortexSizeKm' | 'vortexSpeed'>,
   splines: readonly BandSpline[],

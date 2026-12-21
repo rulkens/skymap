@@ -1,12 +1,12 @@
-/**
- * shieldingMass — the column mass above each row of a density table, in g/cm^2: the integral of
- * density from that height to space. Density is taken as exponential between rows (and above the
- * last one, on the last pair's scale height), which a trapezoid over 20 km rows would overshoot.
- */
-
 const CM_PER_KM = 1e5;
 
-/** @param rows [altitude km, density g/cm^3], ascending in altitude */
+/**
+ * the column mass above each row of a density table, in g/cm^2: the integral of
+ * density from that height to space. Density is taken as exponential between rows (and above the
+ * last one, on the last pair's scale height), which a trapezoid over 20 km rows would overshoot.
+ *
+ * @param rows [altitude km, density g/cm^3], ascending in altitude
+ */
 export function shieldingMass(rows: readonly (readonly [number, number])[]): number[] {
   const mass = new Array<number>(rows.length).fill(0);
   let above = 0;

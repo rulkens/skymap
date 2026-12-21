@@ -39,7 +39,7 @@ function main(): void {
   );
   const red = heights.map((heightKm) => Number(redLineProfile(heightKm).toPrecision(4)));
   writeFileSync(
-    resolve(OUTPUT_DIR, 'depositionProfile.ts'),
+    resolve(OUTPUT_DIR, 'depositionProfile.constants.ts'),
     `${GENERATED}\n` +
       '// By height, evenly spaced from bottomKm to topKm, each with peak 1: `values` the relative\n' +
       '// auroral energy deposition (the green and the fringe), `red` the 630.0 nm red line.\n' +
@@ -49,7 +49,7 @@ function main(): void {
 
   const flipbook = bakeCurtainFlipbook();
   writeFileSync(
-    resolve(OUTPUT_DIR, 'curtainFlipbook.ts'),
+    resolve(OUTPUT_DIR, 'curtainFlipbook.constants.ts'),
     `${GENERATED}\n` +
       '// The curtain strip: `frames` states of the electron flux, smooth first, r8, each `width` texels\n' +
       '// along the curtain (periodic, alongKm) by `height` across it (acrossKm).\n' +

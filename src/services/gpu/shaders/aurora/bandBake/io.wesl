@@ -1,7 +1,11 @@
-// aurora/bandBake/io.wesl — shared by the draw that lays the curtain lines down as strokes: the
-// dye the fine fluid starts from (the rest of the bake is compute, in the files beside this one).
+// aurora/bandBake/io.wesl — shared by the bake's stages: the draw that lays the curtain lines
+// down as strokes (the dye the fine fluid starts from), and the stage two compute files keep.
 
-// Mirrored by createBandBaker.ts (16 bytes).
+struct Kept {
+  // The stage a snapshot is written as, or read back as.
+  stage: u32,
+}
+
 struct Raster {
   // Band cells across the target, whatever its size in texels.
   size: vec2<f32>,

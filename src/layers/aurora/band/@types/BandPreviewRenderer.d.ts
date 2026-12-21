@@ -1,9 +1,5 @@
-import type { AuroraBand } from './AuroraBand';
-import type { BandPreviewFrame } from './BandPreviewFrame';
+import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { BandPreviewDef } from './BandPreviewDef';
 
-export type BandPreviewRenderer = {
-  /** The band drawn from now on; it stays its owner's. Null before that owner frees it. */
-  setBand(band: AuroraBand | null): void;
-  draw(pass: GPURenderPassEncoder, frame: BandPreviewFrame): void;
-  destroy(): void;
-};
+/** The band preview; draws with `drawBandPreview`, from a band it does not own. */
+export type BandPreviewRenderer = Renderer<BandPreviewDef>;
