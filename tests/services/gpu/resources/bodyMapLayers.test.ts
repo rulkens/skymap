@@ -6,7 +6,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
 import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import { createBodyMapLayers } from '../../../../src/services/gpu/resources/createBodyMapLayers';
 import { mapLayers } from '../../../../src/services/gpu/resources/mapLayers';
 import { samplerSpec } from '../../../../src/services/gpu/resources/samplerSpec';
@@ -24,7 +23,7 @@ const SPEC = mapLayers({
   },
   layout: {
     ...bindGroupLayoutSpec('t-bgl', [
-      bufferEntry(0, GPUShaderStage.FRAGMENT, 'uniform'),
+      { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
       { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
       { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
       { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
