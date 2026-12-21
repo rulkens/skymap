@@ -16,14 +16,14 @@ export function createMilkyWayPickRenderer(
   device: GPUDevice,
   opts: MilkyWayPickRendererOptions,
 ): MilkyWayPickRenderer {
-  const { Uniforms, MilkyWayPickUniforms } = PICK_VS.structs;
+  const { CameraPosUniforms, MilkyWayPickUniforms } = PICK_VS.structs;
   return createRenderer(
     device,
     rendererDef({
       label: 'milkyWayPick',
       specs: { pick: milkyWayPickPipeline(opts) },
       resources: {
-        camera: uniformBuffer('milky-way-pick-camera', Uniforms.uniform.size),
+        camera: uniformBuffer('milky-way-pick-camera', CameraPosUniforms.uniform.size),
         source: uniformBuffer('milky-way-pick-uniform', MilkyWayPickUniforms.uniform.size),
         // One f32 opacity padded to 16 bytes; zero contents, the shader never reads it.
         fade: uniformBuffer('milky-way-pick-fade', 16),

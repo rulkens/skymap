@@ -79,6 +79,7 @@
 import package::lib::analyticSphere::PROXY_SCALE;
 import package::lib::analyticSphere::fragDepthFromClip;
 import package::lib::analyticSphere::hitUnitSphere;
+import package::lib::analyticSphere::SpherePickOut;
 import package::lib::sphere::clip_from_local;
 
 struct SpherePickUniforms {
@@ -93,7 +94,7 @@ struct SpherePickUniforms {
 
 // The one and ONLY '@builtin(position)'-bearing struct in this module. A second
 // one linked alongside it passes both the build and the WESL linker and is
-// rejected by 'createShaderModule' at runtime, which is why 'PickFSOut' below
+// rejected by 'createShaderModule' at runtime, which is why 'SpherePickOut' below
 // carries no position and the fragment reads it from here.
 struct SpherePickVSOut {
   @builtin(position) clip: vec4<f32>,
@@ -101,12 +102,6 @@ struct SpherePickVSOut {
   // frame (body radii). A point on the view ray -- nothing more. It is NOT unit
   // length, so the fragment normalizes the difference from the ray origin.
   @location(0) localPos: vec3<f32>,
-};
-
-// Identity + analytic depth.
-struct PickFSOut {
-  @location(0) id: vec4<u32>,
-  @builtin(frag_depth) depth: f32,
 };
 
 @vertex
@@ -119,7 +114,7 @@ fn vs(@location(0) position: vec3<f32>) -> SpherePickVSOut {
 }
 
 @fragment
-fn fsPick(in: SpherePickVSOut) -> PickFSOut {
+fn fsPick(in: SpherePickVSOut) -> SpherePickOut {
   let rayOrigin = uniforms.camPosLocal;
   // Renormalize AFTER interpolation: 'in.localPos' rides the scaled-up proxy, so
   // neither it nor its interpolant is unit length.
@@ -132,7 +127,7 @@ fn fsPick(in: SpherePickVSOut) -> PickFSOut {
     discard;
   }
 
-  var out: PickFSOut;
+  var out: SpherePickOut;
   // r-channel carries the identity; g/b/a stay 0 so the output is well-defined
   // (only the r channel is read back on the JS side).
   out.id = vec4<u32>(uniforms.packedId, 0u, 0u, 0u);

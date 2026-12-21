@@ -4,12 +4,6 @@
 // per-label storage-buffer / per-glyph instance-buffer split so multiple
 // labels share one draw call.
 
-import package::lib::camera::CameraUniforms;
-
-struct Uniforms {
-  cam: CameraUniforms,
-};
-
 // 80B: center+radiusMpc(16) + planeNormal+emMpc(16) + referenceDir+
 // startAngleRad(16) + color(16) + fadeAlpha+repeatCount+pad(16).
 struct Label3DData {

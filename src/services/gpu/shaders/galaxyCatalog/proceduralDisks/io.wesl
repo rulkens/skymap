@@ -12,7 +12,6 @@
 // renderer family. It declares the structs that BOTH the vertex and
 // fragment entry points need to agree on byte-for-byte:
 //
-//   - 'Uniforms'   — the @group(0) @binding(0) uniform buffer layout.
 //   - 'InstanceIn' — the per-instance vertex attributes.
 //   - 'VsOut'      — the vertex-to-fragment interface.
 //
@@ -39,37 +38,9 @@
 // only the vertex shader actually consuming the binding, the
 // 'FRAGMENT' bit is harmless paint).
 
-import package::lib::camera::CameraUniforms;
-
-// ── Uniforms layout (CameraUniforms-prefixed) ──────────────────────
-//
-// 96-byte uniform buffer.  The first 80 bytes are the shared
-// 'CameraUniforms' prefix (viewProj + viewportPx + pxPerRad + 4B pad);
-// the renderer-specific 'camPosWorld + pxPerRad' pair sits AFTER it
-// starting at offset 80, matching the disks / quads layout.
-//
-// 'camPosWorld' + 'pxPerRad' are preserved in the layout for ABI
-// continuity with the JS upload path
-// ('proceduralDiskRenderer.ts' still writes them at offsets 80/92),
-// but the world-fixed disk math doesn't read either — orientation
-// derives from the line of sight 'normalize(pos)' (Earth → galaxy),
-// not the camera, and the procedural shader has no apparent-size
-// scaling that would consult 'pxPerRad'. Same intentional ABI-
-// preservation pattern as disks.
-
-struct Uniforms {
-  cam: CameraUniforms,
-  // 'camPosWorld' + 'pxPerRad' are preserved in the layout for ABI
-  // continuity with the JS upload path (proceduralDiskRenderer.ts still
-  // writes them at offsets 80/92), but the world-fixed disk math
-  // doesn't read either — orientation derives from the line of sight
-  // 'normalize(pos)' (Earth → galaxy), not the camera, and the
-  // procedural shader has no apparent-size scaling that would consult
-  // 'pxPerRad'.  Same intentional ABI-preservation pattern as
-  // texturedDisks.
-  camPosWorld: vec3<f32>,
-  pxPerRad: f32,
-};
+// The @group(0) @binding(0) uniform is lib/camera.wesl's CameraPosUniforms. The disk math
+// reads only its 'cam' prefix: orientation derives from the line of sight 'normalize(pos)',
+// so 'camPosWorld' and 'pxPerRad' are kept for ABI continuity with the CPU upload.
 
 // ── per-instance attributes ────────────────────────────────────────
 

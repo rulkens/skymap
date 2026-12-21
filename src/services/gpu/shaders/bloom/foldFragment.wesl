@@ -2,7 +2,7 @@
 // hdr scaled by the strength; the pipeline's ADDITIVE blend does the adding.
 // Strength rides a uniform: the compositor's blend table has no slot for it.
 
-import package::bloom::io::FullscreenOut;
+import package::lib::fullscreenTri::FullscreenOut;
 
 struct FoldUniforms {
   strength: f32,

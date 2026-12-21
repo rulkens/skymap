@@ -23,7 +23,7 @@
 // builds. The fragment stage doesn't declare the binding because it
 // doesn't read 'uniforms' — only the vertex stage consumes 'cam.viewProj'.
 
-import package::galaxyCatalog::proceduralDisks::io::Uniforms;
+import package::lib::camera::CameraPosUniforms;
 import package::galaxyCatalog::proceduralDisks::io::InstanceIn;
 import package::galaxyCatalog::proceduralDisks::io::VsOut;
 import package::lib::camera::worldToClip;
@@ -57,7 +57,7 @@ import package::lib::orientation::diskAxes;
 import package::lib::focusUniforms::FocusUniforms;
 import package::lib::focusUniforms::focusAlphaMultiplier;
 
-@group(0) @binding(0) var<uniform> uniforms: Uniforms;
+@group(0) @binding(0) var<uniform> uniforms: CameraPosUniforms;
 // @group(1) focus uniform — the impostor pipelines have no fade /
 // source groups, so focus takes the first free slot (the points pipeline
 // parks it at @group(3)). Single shared binding: one structure focused at a time.

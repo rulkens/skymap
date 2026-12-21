@@ -26,19 +26,11 @@
 import package::bodies::planet::io::VSOut;
 import package::lib::analyticSphere::fragDepthFromClip;
 import package::lib::analyticSphere::hitUnitSphere;
+import package::lib::analyticSphere::SphereFragOut;
 import package::lib::bodyLighting::litShade;
 
-// Colour + analytic depth. No '@builtin(position)' here -- the entry point's
-// position arrives through 'VSOut', and two position-bearing structs in one
-// linked module is rejected at 'createShaderModule' having passed both the
-// build and the WESL linker.
-struct FSOut {
-  @location(0) colour: vec4<f32>,
-  @builtin(frag_depth) depth: f32,
-};
-
 @fragment
-fn fs(in: VSOut) -> FSOut {
+fn fs(in: VSOut) -> SphereFragOut {
   let rayOrigin = in.camPosLocal;
   // Renormalize AFTER interpolation: 'in.localPos' rides the PROXY_SCALE-scaled
   // shell, so neither it nor its interpolant is unit length.
@@ -53,7 +45,7 @@ fn fs(in: VSOut) -> FSOut {
   let surfaceNormal = surface.point;
   let shade = litShade(surfaceNormal, in.sunDirLocal);
 
-  var out: FSOut;
+  var out: SphereFragOut;
   out.colour = vec4<f32>(in.albedo * shade, 1.0);
   // Absolute local frame: the SAME mvp the vertex stage used, applied to the
   // real surface point.

@@ -22,8 +22,8 @@ export const drawMilkyWayPick: DrawFn<MilkyWayPickDef, [frame: MilkyWayPickFrame
   frame,
 ) => {
   const { device, pipelines, resources } = pick;
-  const { Uniforms, MilkyWayPickUniforms } = PICK_VS.structs;
-  writeUniformBuffer(device, resources.camera, Uniforms.uniform, {
+  const { CameraPosUniforms, MilkyWayPickUniforms } = PICK_VS.structs;
+  writeUniformBuffer(device, resources.camera, CameraPosUniforms.uniform, {
     cam: { viewProj: frame.viewProj, viewportPx: frame.viewportPx, pxPerRad: frame.pxPerRad },
     camPosWorld: frame.camPosWorld,
     pxPerRad: frame.pxPerRad,

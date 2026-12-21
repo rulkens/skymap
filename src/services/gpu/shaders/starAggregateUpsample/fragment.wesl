@@ -41,14 +41,14 @@
 // (a = 0) the region contributes nothing: the clear is (0,0,0,0) and the guard
 // below returns 0.
 
-import package::starAggregateUpsample::io::VSOut;
+import package::lib::fullscreenTri::FullscreenOut;
 import package::lib::starKnee::starKnee;
 
 @group(0) @binding(0) var aggregateTex: texture_2d<f32>;
 @group(0) @binding(1) var aggregateSampler: sampler;
 
 @fragment
-fn fs(in: VSOut) -> @location(0) vec4<f32> {
+fn fs(in: FullscreenOut) -> @location(0) vec4<f32> {
   let aggregateTexel = textureSample(aggregateTex, aggregateSampler, in.uv);
   let scalar = aggregateTexel.a; // summed RAW pre-knee scalar (offscreen alpha)
   // Knee the summed scalar, then rescale the summed tinted rgb onto it, hue

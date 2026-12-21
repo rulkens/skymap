@@ -1,8 +1,9 @@
-// compositor/io.wesl — the compositor's shared structs, and the byte-layout
+// compositor/io.wesl — the compositor's shared struct, and the byte-layout
 // contract for its uniform buffer: 'drawComposite' writes 'CompositorUniforms'
 // lane by lane against the table below, so this file runs over the comment
 // budget on purpose. Bindings live in fragment.wesl (WESL cannot export a
 // '@group @binding' var across modules); this struct is the one definition.
+// The vertex-to-fragment varying is lib/fullscreenTri's FullscreenOut.
 
 // ── Compositor uniform layout ───────────────────────────────────────
 //
@@ -60,15 +61,4 @@ struct CompositorUniforms {
   seed: u32,
   _pad0: f32,
   _pad1: f32,
-}
-
-// ── vertex-to-fragment interface ────────────────────────────────────
-//
-// The 'covering triangle' trick used by vs() emits clip-space
-// positions that span [-1, 1]² and matching UVs in [0, 1]² for the
-// fragment stage to sample the source texture with.
-
-struct VSOut {
-  @builtin(position) clip: vec4<f32>,
-  @location(0) uv: vec2<f32>,
 }
