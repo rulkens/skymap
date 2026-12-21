@@ -14,7 +14,7 @@ import {
   ATMOSPHERE_UNIFORM_FLOATS,
 } from '../../../../../src/layers/body/atmosphere/render/packAtmosphereUniforms';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { weslStructLayout } from '../../../../helpers/wesl/weslStructLayout';
+import { weslStructLayout } from '../../../../../tools/utils/wesl/weslStructLayout';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../../../../..');

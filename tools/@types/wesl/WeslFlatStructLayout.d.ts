@@ -1,5 +1,5 @@
-/** What {@link import('../weslStructLayout').weslStructLayout} reports for one WGSL struct. */
-export type WeslStructLayout = {
+/** What `weslStructLayout` reports for one WGSL struct: its top-level fields, flat. */
+export type WeslFlatStructLayout = {
   /** Declaration order; `offset` and `size` in bytes. */
   readonly fields: readonly {
     readonly name: string;

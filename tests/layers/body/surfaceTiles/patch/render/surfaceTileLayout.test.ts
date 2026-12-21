@@ -17,7 +17,7 @@ import {
   SURFACE_TILE_UNIFORM_BYTES,
   writePatchInstance,
 } from '../../../../../../src/layers/body/surfaceTiles/patch/render/surfaceTileLayout';
-import { weslStructLayout } from '../../../../../helpers/wesl/weslStructLayout';
+import { weslStructLayout } from '../../../../../../tools/utils/wesl/weslStructLayout';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../../../../../..');
