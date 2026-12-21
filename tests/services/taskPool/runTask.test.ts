@@ -137,3 +137,21 @@ it('inline (no Worker) a task cannot mutate the caller args', async () => {
   expect(spy).toHaveBeenCalled();
   expect(input.n).toBe(1);
 });
+
+it('a FormatVersionError thrown in a task reaches the caller as a FormatVersionError through the worker path', async () => {
+  const { FormatVersionError } =
+    await import('../../../packages/shared/src/data/formatVersionError');
+  const { encodeTaskError } = await import('../../../src/services/taskPool/encodeTaskError');
+  const runTask = await loadRunTask();
+  const call = runTask('ping', 1);
+  const [worker] = StubWorker.all as [StubWorker];
+  worker.reply(encodeTaskError(new FormatVersionError('asteroids', 1, 2, 'bad version')));
+  const error = await call.catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(FormatVersionError);
+  expect(error).toMatchObject({
+    format: 'asteroids',
+    found: 1,
+    expected: 2,
+    message: 'bad version',
+  });
+});
