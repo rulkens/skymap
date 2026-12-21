@@ -3,8 +3,8 @@ import FRAGMENT_BARE from '../../../../../services/gpu/shaders/bodies/surfaceTil
 import FRAGMENT_EARTH from '../../../../../services/gpu/shaders/bodies/surfaceTile/fragmentEarth.wesl?static';
 import { SURFACE_TILE_BARE_LAYOUT } from '../render/layouts/surfaceTileBareLayout';
 import { SURFACE_TILE_EARTH_LAYOUT } from '../render/layouts/surfaceTileEarthLayout';
-import { SURFACE_TILE_BARE_BINDINGS } from './surfaceTileBareBindings';
-import { SURFACE_TILE_EARTH_BINDINGS } from './surfaceTileEarthBindings';
+import { SURFACE_TILE_BARE_BINDINGS } from './surfaceTileBareBindings.constants';
+import { SURFACE_TILE_EARTH_BINDINGS } from './surfaceTileEarthBindings.constants';
 
 /**
  * One fragment variant per `surfaceEffectsKey`, with the fragment-only bindings it declares.

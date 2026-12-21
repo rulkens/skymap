@@ -1,4 +1,4 @@
-import { STAR_POINT_STRIDE_BYTES } from '../../data/starPointStrideBytes';
+import { STAR_POINT_STRIDE_BYTES } from '../../data/starPointStrideBytes.constants';
 
 export const STAR_POINTS_INSTANCE_LAYOUT: readonly GPUVertexBufferLayout[] = [
   {

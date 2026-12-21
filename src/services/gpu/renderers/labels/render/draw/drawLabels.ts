@@ -18,7 +18,7 @@ import {
   createOcclusionCoverageBindGroup,
   writeOcclusionDepthFrame,
 } from '../../occlusionCoverageGroup';
-import { OUTPUT_PROJECTION_KIND_CODE } from '../../data/outputProjectionKindCode';
+import { OUTPUT_PROJECTION_KIND_CODE } from '../../data/outputProjectionKindCode.constants';
 import { labelGlyphCountOf } from '../../utils/labelGlyphCountOf';
 import { LABEL_LAYOUT } from '../layouts/labelLayout';
 import { LABEL_OCCLUSION_MASK_LAYOUT } from '../layouts/labelOcclusionMaskLayout';

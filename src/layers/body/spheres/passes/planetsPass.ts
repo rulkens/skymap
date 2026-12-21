@@ -20,7 +20,7 @@ import { sunDirLocal } from '../../../../utils/camera/bodyCompose/sunDirLocal';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { bodySceneBodyPartition } from '../../slabs/present/bodySceneBodyPartition';
 import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
-import { PLANET_INSTANCE_FLOATS } from '../data/planetInstanceFloats';
+import { PLANET_INSTANCE_FLOATS } from '../data/planetInstanceFloats.constants';
 import { drawPlanet } from '../render/draw/drawPlanet';
 import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import { seedIndexOfBody } from '../../../../utils/picking/seedIndexOfBody';

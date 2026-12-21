@@ -11,9 +11,9 @@ import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { bufferSlot } from '../../../resources/bufferSlot';
-import { ORBIT_TRAIL_INSTANCE_STRIDE } from '../data/orbitTrailInstanceStride';
-import { ORBIT_TRAIL_INITIAL_TRAILS } from '../data/orbitTrailInitialTrails';
-import { TRAIL_OCCLUSION_UNIFORMS } from '../data/trailOcclusionUniforms';
+import { ORBIT_TRAIL_INSTANCE_STRIDE } from '../data/orbitTrailInstanceStride.constants';
+import { ORBIT_TRAIL_INITIAL_TRAILS } from '../data/orbitTrailInitialTrails.constants';
+import { TRAIL_OCCLUSION_UNIFORMS } from '../data/trailOcclusionUniforms.constants';
 import { orbitTrailPipeline } from './pipelines/orbitTrailPipeline';
 
 export function createOrbitTrailRenderer(

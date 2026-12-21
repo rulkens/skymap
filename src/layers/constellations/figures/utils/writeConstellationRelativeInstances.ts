@@ -1,6 +1,6 @@
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { ConstellationInstanceSet } from '../@types/ConstellationInstanceSet';
-import { FLOATS_PER_SEGMENT } from '../data/constellationSegmentFloats';
+import { FLOATS_PER_SEGMENT } from '../data/constellationSegmentFloats.constants';
 
 /**
  * Fill `set.relative` with every endpoint as `pos - camPos`; only the two xyz triples move, the

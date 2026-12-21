@@ -5,7 +5,7 @@ import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
-import { LABEL_PICK_INSTANCE_STRIDE } from '../data/labelPickInstanceStride';
+import { LABEL_PICK_INSTANCE_STRIDE } from '../data/labelPickInstanceStride.constants';
 import { labelPickPipeline } from './pipelines/labelPickPipeline';
 import { LABEL_PICK_UNIFORM_BYTES } from './uniforms/labelPickUniformBytes';
 

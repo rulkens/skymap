@@ -2,12 +2,12 @@ import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { OrbitTrailDef } from '../../@types/OrbitTrailDef';
 import type { OrbitTrailDrawArgs } from '../../@types/OrbitTrailDrawArgs';
 import { RIBBON_SEGMENTS } from '../../../../../../data/bodies/orbitTrailConstants';
-import { ORBIT_TRAIL_INSTANCE_FLOATS } from '../../data/orbitTrailInstanceFloats';
-import { ORBIT_TRAIL_VIEWPORT_FLOAT } from '../../data/orbitTrailViewportFloat';
+import { ORBIT_TRAIL_INSTANCE_FLOATS } from '../../data/orbitTrailInstanceFloats.constants';
+import { ORBIT_TRAIL_VIEWPORT_FLOAT } from '../../data/orbitTrailViewportFloat.constants';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { uploadTrailOcclusion } from '../../uploadTrailOcclusion';
 import { ensureBufferBytes } from '../../../../resources/ensureBufferBytes';
-import { ORBIT_TRAIL_INSTANCE_STRIDE } from '../../data/orbitTrailInstanceStride';
+import { ORBIT_TRAIL_INSTANCE_STRIDE } from '../../data/orbitTrailInstanceStride.constants';
 import { ORBIT_TRAIL_LAYOUT } from '../layouts/orbitTrailLayout';
 
 /**

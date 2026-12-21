@@ -4,7 +4,10 @@ import type { BufferSlot } from '../../../../../@types/rendering/resources/Buffe
 import type { FloatScratchRecord } from '../../../../../@types/rendering/resources/FloatScratchRecord';
 import type { Keyed } from '../../../../../@types/rendering/resources/Keyed';
 import { packSelection } from '../../../../../data/selectionEncoding';
-import { FLOATS_PER_INSTANCE, BYTES_PER_INSTANCE } from '../../quad/data/quadInstanceLayout';
+import {
+  FLOATS_PER_INSTANCE,
+  BYTES_PER_INSTANCE,
+} from '../../quad/data/quadInstanceLayout.constants';
 import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import { scratchFloats } from '../../../../../services/gpu/resources/scratchFloats';
 

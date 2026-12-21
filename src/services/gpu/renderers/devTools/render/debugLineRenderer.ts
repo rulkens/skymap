@@ -7,8 +7,8 @@ import { rendererDef } from '../../../rendererDef';
 import { scratch } from '../../../resources/scratch';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
-import { DEBUG_LINE_CHUNK_LINES } from '../data/debugLineChunkLines';
-import { DEBUG_LINE_MAX_LINES } from '../data/debugLineMaxLines';
+import { DEBUG_LINE_CHUNK_LINES } from '../data/debugLineChunkLines.constants';
+import { DEBUG_LINE_MAX_LINES } from '../data/debugLineMaxLines.constants';
 import { debugLinePipeline } from './pipelines/debugLinePipeline';
 
 /**

@@ -13,7 +13,7 @@ import { describe, it, expect } from 'vitest';
 import { createStarCatalogRenderer } from '../../../../../src/layers/starCatalog/survey/render/starCatalogRenderer';
 import { drawStarCutStream } from '../../../../../src/layers/starCatalog/survey/render/draw/drawStarCutStream';
 import { uploadStarCatalog } from '../../../../../src/layers/starCatalog/survey/utils/uploadStarCatalog';
-import { STAR_CAMERA_STRIDE_BYTES } from '../../../../../src/layers/starCatalog/survey/data/starCameraStrideBytes';
+import { STAR_CAMERA_STRIDE_BYTES } from '../../../../../src/layers/starCatalog/survey/data/starCameraStrideBytes.constants';
 import { NO_CHUNK_REF } from '../../../../../src/data/octree/octreeFormat';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { STAR_FOCUS_AT_REST } from '../../../../fixtures/starFocusAtRest';

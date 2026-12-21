@@ -15,7 +15,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createCompositorRenderer } from '../../../../../../src/services/gpu/renderers/compositor/render/compositorRenderer';
 import { drawComposite } from '../../../../../../src/services/gpu/renderers/compositor/render/draw/drawComposite';
-import { COMPOSITE_BLENDS } from '../../../../../../src/services/gpu/renderers/compositor/data/compositeBlends';
+import { COMPOSITE_BLENDS } from '../../../../../../src/services/gpu/renderers/compositor/data/compositeBlends.constants';
 import { compositorFor } from '../../../../../../src/services/engine/frame/compositorFor';
 import { GPU_HANDLE_ROWS } from '../../../../../../src/services/engine/gpuHandles/gpuHandleRegistry';
 import { destroyRenderer } from '../../../../../../src/services/gpu/destroyRenderer';

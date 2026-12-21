@@ -1,6 +1,6 @@
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import { TEXTURED_BODY_MAP_KINDS } from '../../data/texturedBodyMapKinds';
+import { TEXTURED_BODY_MAP_KINDS } from '../../data/texturedBodyMapKinds.constants';
 
 /** Binding 0 uniforms, 1 sampler, then one texture per map kind: the `mapLayers` contract. */
 export const TEXTURED_BODY_LAYOUT = bindGroupLayoutSpec('texturedBody-bgl', [

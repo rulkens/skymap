@@ -10,7 +10,7 @@ import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { STELLAR_STREAMS_RIBBON_PICK_UNIFORMS } from '../data/stellarStreamsRibbonPickUniforms';
+import { STELLAR_STREAMS_RIBBON_PICK_UNIFORMS } from '../data/stellarStreamsRibbonPickUniforms.constants';
 import { stellarStreamsRibbonPickPipeline } from './pipelines/stellarStreamsRibbonPickPipeline';
 
 export function createStellarStreamsRibbonPickRenderer(

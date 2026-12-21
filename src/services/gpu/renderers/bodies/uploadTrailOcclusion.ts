@@ -2,7 +2,7 @@ import type { OccluderSpheres } from '../../../../@types/rendering/OccluderSpher
 import type { SampledDepthBinding } from '../../../../@types/rendering/SampledDepthBinding';
 import { MAX_ORBIT_OCCLUDERS } from '../../../../data/bodies/orbitTrailConstants';
 import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
-import { TRAIL_OCCLUSION_UNIFORMS } from './data/trailOcclusionUniforms';
+import { TRAIL_OCCLUSION_UNIFORMS } from './data/trailOcclusionUniforms.constants';
 
 // A null frame arrives with the far-cleared placeholder view, so the fragment never reads these.
 const NO_MATRIX: readonly number[] = new Array<number>(16).fill(0);

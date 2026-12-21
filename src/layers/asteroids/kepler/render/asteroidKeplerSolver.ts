@@ -12,7 +12,7 @@ import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { KEPLER_UNIFORM_LAYOUT } from '../data/keplerUniformLayout';
+import { KEPLER_UNIFORM_LAYOUT } from '../data/keplerUniformLayout.constants';
 import { ASTEROID_KEPLER_PIPELINE } from './pipelines/asteroidKeplerPipeline';
 
 export function createAsteroidKeplerSolver(device: GPUDevice): AsteroidKeplerSolver {

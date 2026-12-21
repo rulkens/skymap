@@ -1,4 +1,4 @@
-import { BYTES_PER_INSTANCE } from '../../data/quadInstanceLayout';
+import { BYTES_PER_INSTANCE } from '../../data/quadInstanceLayout.constants';
 
 /** The instance buffer layout, byte-for-byte what both disk vertex shaders declare at @location 0..3. */
 export const QUAD_INSTANCE_BUFFER: GPUVertexBufferLayout = {

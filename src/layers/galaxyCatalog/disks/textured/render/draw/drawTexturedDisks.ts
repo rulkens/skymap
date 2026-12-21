@@ -7,8 +7,8 @@ import type { TexturedDiskViews } from '../../@types/TexturedDiskViews';
 import type { TexturedDiskDef } from '../../@types/TexturedDiskDef';
 import { UNIFORM_SLOT_STRIDE } from '../../../../../../services/gpu/resources/uniformSlotStride';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { FLOATS_PER_INSTANCE } from '../../../quad/data/quadInstanceLayout';
-import { TEXTURED_DISK_UNIFORM_LAYOUT } from '../../data/texturedDiskUniformLayout';
+import { FLOATS_PER_INSTANCE } from '../../../quad/data/quadInstanceLayout.constants';
+import { TEXTURED_DISK_UNIFORM_LAYOUT } from '../../data/texturedDiskUniformLayout.constants';
 import { texturedDiskBindGroup } from '../../utils/texturedDiskBindGroup';
 
 /**

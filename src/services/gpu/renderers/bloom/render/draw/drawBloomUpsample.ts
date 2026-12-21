@@ -2,7 +2,7 @@ import type { Vec2 } from '../../../../../../../packages/shared/src/@types/math/
 import type { BloomDef } from '../../../../../../@types/rendering/BloomDef';
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import UPSAMPLE from '../../../../shaders/bloom/upsampleFragment.wesl?static';
-import { BLOOM_SLOTS } from '../../data/bloomUniformSlots';
+import { BLOOM_SLOTS } from '../../data/bloomUniformSlots.constants';
 import { drawBloomBlit } from '../../utils/drawBloomBlit';
 
 /** `bloom[level+1]` → `bloom[level]` (3..0), added onto what the downsample wrote. */

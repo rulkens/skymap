@@ -1,5 +1,5 @@
 import type { PositionedStar } from '../@types/PositionedStar';
-import { STAR_POINT_FLOATS } from '../data/starPointFloats';
+import { STAR_POINT_FLOATS } from '../data/starPointFloats.constants';
 
 /**
  * The instance records for `stars`, in the order `starPoints/vertex.wesl` reads them. The vertex

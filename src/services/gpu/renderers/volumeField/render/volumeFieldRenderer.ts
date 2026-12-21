@@ -10,11 +10,11 @@ import {
   BLUE_NOISE_MASK_SIZE,
   BLUE_NOISE_MASK_SLICES,
 } from '../../../../../data/volume/blueNoiseMask';
-import { VOLUME_CUBE_CORNERS } from '../data/volumeCubeCorners';
-import { VOLUME_CUBE_INDICES } from '../data/volumeCubeIndices';
-import { VOLUME_FADE_UNIFORMS } from '../data/volumeFadeUniforms';
-import { VOLUME_UNIFORMS } from '../data/volumeUniforms';
-import { VOLUME_REGION_UNIFORMS } from '../data/volumeRegionUniforms';
+import { VOLUME_CUBE_CORNERS } from '../data/volumeCubeCorners.constants';
+import { VOLUME_CUBE_INDICES } from '../data/volumeCubeIndices.constants';
+import { VOLUME_FADE_UNIFORMS } from '../data/volumeFadeUniforms.constants';
+import { VOLUME_UNIFORMS } from '../data/volumeUniforms.constants';
+import { VOLUME_REGION_UNIFORMS } from '../data/volumeRegionUniforms.constants';
 import { volumeDecayPipeline } from './pipelines/volumeDecayPipeline';
 import { volumePaletteTexture } from './textures/volumePaletteTexture';
 import { volumeMarchPipeline } from './pipelines/volumeMarchPipeline';

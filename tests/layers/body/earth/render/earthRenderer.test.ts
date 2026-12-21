@@ -9,7 +9,7 @@ import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { createEarthRenderer } from '../../../../../src/layers/body/earth/render/earthRenderer';
 import { drawEarth } from '../../../../../src/layers/body/earth/render/draw/drawEarth';
-import { EARTH_MAP_KINDS } from '../../../../../src/layers/body/earth/data/earthMapKinds';
+import { EARTH_MAP_KINDS } from '../../../../../src/layers/body/earth/data/earthMapKinds.constants';
 import { EARTH_LAYOUT } from '../../../../../src/layers/body/earth/render/layouts/earthLayout';
 import { ready } from '../../../../../src/services/gpu/ready';
 

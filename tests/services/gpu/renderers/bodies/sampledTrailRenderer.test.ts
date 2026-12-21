@@ -5,9 +5,9 @@ import type { SampledTrail } from '../../../../../src/@types/rendering/sampledTr
 import type { SampledTrailGeometry } from '../../../../../src/@types/rendering/sampledTrailRenderer/SampledTrailGeometry';
 import type { SceneBodyId } from '../../../../../src/@types/scene/SceneBodyId';
 import { ready } from '../../../../../src/services/gpu/ready';
-import { SAMPLED_TRAIL_INITIAL_VERTICES } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailInitialVertices';
-import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailVertexStride';
-import { SAMPLED_TRAIL_SLOT_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailSlotStride';
+import { SAMPLED_TRAIL_INITIAL_VERTICES } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailInitialVertices.constants';
+import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailVertexStride.constants';
+import { SAMPLED_TRAIL_SLOT_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailSlotStride.constants';
 import { drawSampledTrails } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawSampledTrails';
 import { createSampledTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/sampledTrailRenderer';
 import { uploadTrailGeometry } from '../../../../../src/services/gpu/renderers/bodies/render/uploadTrailGeometry';

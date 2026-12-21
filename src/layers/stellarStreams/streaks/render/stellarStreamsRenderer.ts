@@ -10,7 +10,7 @@ import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { STELLAR_STREAMS_UNIFORMS } from '../data/stellarStreamsUniforms';
+import { STELLAR_STREAMS_UNIFORMS } from '../data/stellarStreamsUniforms.constants';
 import { stellarStreamsPipeline } from './pipelines/stellarStreamsPipeline';
 
 export function createStellarStreamsRenderer(

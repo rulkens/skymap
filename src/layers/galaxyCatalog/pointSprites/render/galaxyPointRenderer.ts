@@ -7,10 +7,10 @@ import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { keyed } from '../../../../services/gpu/resources/keyed';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { VIEW_SLOT_COUNT } from '../../../../data/rendering/viewSlotCount';
-import { GALAXY_FADE_UNIFORMS } from '../data/galaxyFadeUniforms';
-import { GALAXY_SOURCE_LAYOUT } from '../data/galaxySourceLayout';
-import { GALAXY_POINT_UNIFORM_LAYOUT } from '../data/galaxyPointUniformLayout';
+import { VIEW_SLOT_COUNT } from '../../../../data/rendering/viewSlotCount.constants';
+import { GALAXY_FADE_UNIFORMS } from '../data/galaxyFadeUniforms.constants';
+import { GALAXY_SOURCE_LAYOUT } from '../data/galaxySourceLayout.constants';
+import { GALAXY_POINT_UNIFORM_LAYOUT } from '../data/galaxyPointUniformLayout.constants';
 import { galaxyPointPipeline } from './pipelines/galaxyPointPipeline';
 
 /**

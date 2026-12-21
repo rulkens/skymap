@@ -1,5 +1,5 @@
 import { ISM_MAP_RINGS } from './ismMapRings';
-import { ISM_MAP_READBACK_BYTES_PER_ROW } from './ismMapReadbackBytesPerRow';
+import { ISM_MAP_READBACK_BYTES_PER_ROW } from './ismMapReadbackBytesPerRow.constants';
 import type { IsmStagingName } from '../@types/IsmStagingName';
 
 const TEXTURE_BYTES = ISM_MAP_READBACK_BYTES_PER_ROW * ISM_MAP_RINGS;

@@ -10,8 +10,8 @@ import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { createPlanetRenderer } from '../../../../../src/layers/body/spheres/render/planetRenderer';
 import { drawPlanet } from '../../../../../src/layers/body/spheres/render/draw/drawPlanet';
-import { PLANET_INSTANCE_FLOATS } from '../../../../../src/layers/body/spheres/data/planetInstanceFloats';
-import { PLANET_INSTANCE_STRIDE } from '../../../../../src/layers/body/spheres/data/planetInstanceStride';
+import { PLANET_INSTANCE_FLOATS } from '../../../../../src/layers/body/spheres/data/planetInstanceFloats.constants';
+import { PLANET_INSTANCE_STRIDE } from '../../../../../src/layers/body/spheres/data/planetInstanceStride.constants';
 import { ready } from '../../../../../src/services/gpu/ready';
 
 const OPTS = {

@@ -1,6 +1,6 @@
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { AtmospherePipelineOptions } from '../../@types/AtmospherePipelineOptions';
-import { MULTIPLY_BLEND } from '../../data/atmosphereBlends';
+import { MULTIPLY_BLEND } from '../../data/atmosphereBlends.constants';
 import { DUAL_SOURCE_BLEND } from '../../../../../data/rendering/dualSourceBlend';
 import { shellPipelineSpec } from '../../utils/shellPipelineSpec';
 import SHELL_DUAL_SOURCE from '../../../../../services/gpu/shaders/atmosphere/shell/fragmentDualSource.wesl?static';

@@ -1,5 +1,5 @@
 import type { UniformValues } from '../../@types/UniformValues';
-import type { TERRAIN_PICK_MARKER_UNIFORMS } from '../data/terrainPickMarkerUniforms';
+import type { TERRAIN_PICK_MARKER_UNIFORMS } from '../data/terrainPickMarkerUniforms.constants';
 
 /**
  * `TerrainPickMarkerUniforms`' fields: `vp` is the body-m slab's own eye-relative f32 reversed-Z

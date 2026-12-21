@@ -3,7 +3,7 @@ import type { JobFn } from '../../../../../@types/rendering/JobFn';
 import type { AsteroidKeplerDef } from '../../@types/AsteroidKeplerDef';
 import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import { setBufferData } from '../../../../../services/gpu/resources/setBufferData';
-import { ASTEROID_DRAW_ARGS } from '../../data/asteroidDrawArgs';
+import { ASTEROID_DRAW_ARGS } from '../../data/asteroidDrawArgs.constants';
 
 /** Replaces the solver's rows with `catalog`'s: the element columns, and the empty kept list the compute fills. */
 export const uploadAsteroidRows: JobFn<

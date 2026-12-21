@@ -15,10 +15,10 @@ import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
-import { CLOUD_SHELL_MAP_KINDS } from '../data/cloudShellMapKinds';
-import { CLOUD_SHELL_MAP_SAMPLER } from '../data/cloudShellMapSampler';
-import { CLOUD_SHELL_TESSELLATION } from '../data/cloudShellTessellation';
-import { CLOUD_SHELL_UNIFORMS } from '../data/cloudShellUniforms';
+import { CLOUD_SHELL_MAP_KINDS } from '../data/cloudShellMapKinds.constants';
+import { CLOUD_SHELL_MAP_SAMPLER } from '../data/cloudShellMapSampler.constants';
+import { CLOUD_SHELL_TESSELLATION } from '../data/cloudShellTessellation.constants';
+import { CLOUD_SHELL_UNIFORMS } from '../data/cloudShellUniforms.constants';
 import { CLOUD_SHELL_LAYOUT } from './layouts/cloudShellLayout';
 import { cloudShellPipeline } from './pipelines/cloudShellPipeline';
 

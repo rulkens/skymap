@@ -10,7 +10,7 @@ import type { DomeResampleRenderer } from '../../../../../@types/rendering/DomeR
 import type { DomeResampleRendererOptions } from '../../../../../@types/rendering/DomeResampleRendererOptions';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
-import { DOME_RESAMPLE_SAMPLER } from '../data/domeResampleSampler';
+import { DOME_RESAMPLE_SAMPLER } from '../data/domeResampleSampler.constants';
 import { domeResampleOcclusionPipeline } from './pipelines/domeResampleOcclusionPipeline';
 import { domeResamplePipeline } from './pipelines/domeResamplePipeline';
 

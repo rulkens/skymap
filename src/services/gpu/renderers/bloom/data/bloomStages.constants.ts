@@ -7,7 +7,7 @@ import VEIL_FRAGMENT from '../../../shaders/bloom/veilFragment.wesl?static';
 import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import type { BloomStage } from '../../../../../@types/rendering/BloomStage';
 import { ADDITIVE_BLEND } from '../../../lib/blendStates';
-import { REVERSE_SUBTRACT_BLEND } from './reverseSubtractBlend';
+import { REVERSE_SUBTRACT_BLEND } from './reverseSubtractBlend.constants';
 
 /**
  * Each stage's fragment and blend. Upsample and the folds add into their target, band's coarse

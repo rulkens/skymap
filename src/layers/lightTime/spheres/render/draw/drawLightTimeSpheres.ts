@@ -13,10 +13,10 @@ import { orbitForwardOf } from '../../../../../utils/camera/orbitPose/orbitForwa
 import { frustumRayAxis } from '../../../../../utils/camera/frustum/frustumRayAxis';
 import { sphereNdcBounds } from '../../../../../utils/math/sphereNdcBounds';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { LIGHT_TIME_MAX_VISIBLE_SPHERES } from '../../data/lightTimeMaxVisibleSpheres';
-import { LIGHT_TIME_RECT_PAD } from '../../data/lightTimeRectPad';
+import { LIGHT_TIME_MAX_VISIBLE_SPHERES } from '../../data/lightTimeMaxVisibleSpheres.constants';
+import { LIGHT_TIME_RECT_PAD } from '../../data/lightTimeRectPad.constants';
 import { LIGHT_TIME_SPHERES } from '../../data/lightTimeSpheres';
-import { LIGHT_TIME_UNIFORMS } from '../../data/lightTimeUniforms';
+import { LIGHT_TIME_UNIFORMS } from '../../data/lightTimeUniforms.constants';
 import { LIGHT_TIME_UNIFORMS_LAYOUT } from '../layouts/lightTimeUniformsLayout';
 
 /** `camPos` is the eye in the same absolute Mpc frame as `liveness.centre`. */

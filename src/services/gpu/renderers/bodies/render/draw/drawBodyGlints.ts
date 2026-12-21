@@ -5,7 +5,7 @@ import VERTEX from '../../../../shaders/bodies/bodyGlint/vertex.wesl?static';
 import { BODY_GLINT_INSTANCE_FLOATS } from '../../../../../../data/rendering/bodyGlintInstanceFloats';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
-import { MAX_GLINTS } from '../../data/maxGlints';
+import { MAX_GLINTS } from '../../data/maxGlints.constants';
 import { BODY_GLINT_LAYOUT } from '../layouts/bodyGlintLayout';
 
 /**

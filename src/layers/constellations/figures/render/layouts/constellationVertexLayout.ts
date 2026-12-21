@@ -1,5 +1,5 @@
 import { UNIT_QUAD_VERTEX_LAYOUT } from '../../../../../services/gpu/lib/unitQuad';
-import { FLOATS_PER_SEGMENT } from '../../data/constellationSegmentFloats';
+import { FLOATS_PER_SEGMENT } from '../../data/constellationSegmentFloats.constants';
 
 /** Slot 0 the shared unit-quad corners; slot 1 per instance aWorld + aAppMag + bWorld + bAppMag (32-byte stride). */
 export const CONSTELLATION_VERTEX_LAYOUT: GPUVertexBufferLayout[] = [

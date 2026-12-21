@@ -4,7 +4,7 @@ import { drawFullscreen } from '../../../../../services/gpu/resources/drawFullsc
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import type { AtmosphereUniformValues } from '../../@types/AtmosphereUniformValues';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { ATMOSPHERE_UNIFORMS_LAYOUT } from '../../data/atmosphereStructLayouts';
+import { ATMOSPHERE_UNIFORMS_LAYOUT } from '../../data/atmosphereStructLayouts.constants';
 import { AERIAL_APPLY_LAYOUT } from '../layouts/aerialApplyLayout';
 
 /**

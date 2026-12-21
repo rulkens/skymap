@@ -10,7 +10,7 @@ import type { OrbitTrailDef } from '../../gpu/renderers/bodies/@types/OrbitTrail
 import type { OrbitTrailImpostorDef } from '../../gpu/renderers/bodies/@types/OrbitTrailImpostorDef';
 import type { OrbitTrailView } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrailView';
 import { writeOrbitTrailRecord } from '../../../utils/orbit/writeOrbitTrailRecord';
-import { ORBIT_TRAIL_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../gpu/renderers/bodies/data/orbitTrailInstanceFloats';
+import { ORBIT_TRAIL_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../gpu/renderers/bodies/data/orbitTrailInstanceFloats.constants';
 import { drawOrbitTrails } from '../../gpu/renderers/bodies/render/draw/drawOrbitTrails';
 
 let staging = new Float32Array(0);

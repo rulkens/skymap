@@ -1,5 +1,5 @@
 import type { UniformValues } from '../../@types/UniformValues';
-import type { TEXTURED_BODY_UNIFORMS } from '../data/texturedBodyUniforms';
+import type { TEXTURED_BODY_UNIFORMS } from '../data/texturedBodyUniforms.constants';
 
 /** `TexturedBodyUniforms`' fields, named as the shader names them. */
 export type TexturedBodyUniformValues = UniformValues<typeof TEXTURED_BODY_UNIFORMS>;

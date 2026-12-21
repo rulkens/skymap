@@ -5,7 +5,7 @@ import { decodeIsmMapTexels } from '../../../host/utils/decodeIsmMapTexels';
 import type { GalaxyIsmMapGridRadius } from '../../@types/GalaxyIsmMapGridRadius';
 import type { IsmMapDef } from '../../@types/IsmMapDef';
 import { ISM_MAP_AZ } from '../../data/ismMapAz';
-import { ISM_MAP_READBACK_BYTES_PER_ROW } from '../../data/ismMapReadbackBytesPerRow';
+import { ISM_MAP_READBACK_BYTES_PER_ROW } from '../../data/ismMapReadbackBytesPerRow.constants';
 import { ISM_MAP_RINGS } from '../../data/ismMapRings';
 import { ismMapResident } from '../../resident/utils/ismMapResident';
 import { ismStaging } from '../../resident/utils/ismStaging';

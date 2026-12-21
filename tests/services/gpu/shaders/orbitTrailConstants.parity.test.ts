@@ -21,8 +21,8 @@ import {
   MAX_ORBIT_OCCLUDERS,
   RIBBON_SEGMENTS,
 } from '../../../../src/data/bodies/orbitTrailConstants';
-import { ORBIT_TRAIL_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../../../src/services/gpu/renderers/bodies/data/orbitTrailInstanceFloats';
-import { ORBIT_TRAIL_INSTANCE_STRIDE as INSTANCE_STRIDE } from '../../../../src/services/gpu/renderers/bodies/data/orbitTrailInstanceStride';
+import { ORBIT_TRAIL_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../../../src/services/gpu/renderers/bodies/data/orbitTrailInstanceFloats.constants';
+import { ORBIT_TRAIL_INSTANCE_STRIDE as INSTANCE_STRIDE } from '../../../../src/services/gpu/renderers/bodies/data/orbitTrailInstanceStride.constants';
 import { ORBIT_TRAIL_VERTEX_LAYOUT } from '../../../../src/services/gpu/renderers/bodies/render/layouts/orbitTrailVertexLayout';
 
 const INSTANCE_ATTRIBUTES = ORBIT_TRAIL_VERTEX_LAYOUT[0]!

@@ -9,19 +9,22 @@ import { textureSpec } from '../../../../services/gpu/resources/textureSpec';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { DUAL_SOURCE_FEATURE } from '../../../../data/rendering/dualSourceBlend';
 import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
-import { ATMOSPHERE_LUT_SAMPLER } from '../data/atmosphereLutSampler';
-import { ATMOSPHERE_MESH_RINGS, ATMOSPHERE_MESH_SEGMENTS } from '../data/atmosphereMeshResolution';
+import { ATMOSPHERE_LUT_SAMPLER } from '../data/atmosphereLutSampler.constants';
+import {
+  ATMOSPHERE_MESH_RINGS,
+  ATMOSPHERE_MESH_SEGMENTS,
+} from '../data/atmosphereMeshResolution.constants';
 import {
   ATMOSPHERE_UNIFORMS_LAYOUT,
   SCATTERING_PARAMS_LAYOUT,
   SHELL_DEPTH_FRAME_LAYOUT,
   SKY_VIEW_PARAMS_LAYOUT,
-} from '../data/atmosphereStructLayouts';
+} from '../data/atmosphereStructLayouts.constants';
 import {
   MULTI_SCATTER_LUT_SIZE,
   SKY_VIEW_LUT_SIZE,
   TRANSMITTANCE_LUT_SIZE,
-} from '../data/lutSizes';
+} from '../data/lutSizes.constants';
 import { aerialApplyAddPipeline } from './pipelines/aerialApplyAddPipeline';
 import { aerialApplyPipeline } from './pipelines/aerialApplyPipeline';
 import { aerialBakePipeline } from './pipelines/aerialBakePipeline';

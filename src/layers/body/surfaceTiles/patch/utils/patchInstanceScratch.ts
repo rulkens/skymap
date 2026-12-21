@@ -1,6 +1,6 @@
 import type { PatchInstanceScratch } from '../@types/PatchInstanceScratch';
-import { PATCH_INSTANCE } from '../data/patchInstance';
-import { SURFACE_TILE_INITIAL_PATCH_CAPACITY } from '../data/surfaceTileInitialPatchCapacity';
+import { PATCH_INSTANCE } from '../data/patchInstance.constants';
+import { SURFACE_TILE_INITIAL_PATCH_CAPACITY } from '../data/surfaceTileInitialPatchCapacity.constants';
 
 function allocate(capacity: number): PatchInstanceScratch {
   const N = capacity;

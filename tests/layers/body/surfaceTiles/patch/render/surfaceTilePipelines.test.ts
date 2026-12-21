@@ -2,7 +2,7 @@ import vertex from '../../../../../../src/services/gpu/shaders/bodies/surfaceTil
 import { SURFACE_TILE_LANE_SPECS } from '../../../../../../src/layers/body/surfaceTiles/stream/data/surfaceTileLaneSpecs';
 import { describe, expect, it } from 'vitest';
 import { SURFACE_TILE_REGISTRY } from '../../../../../../src/layers/body/surfaceTiles/format/data/surfaceTileRegistry';
-import { SURFACE_TILE_VARIANTS } from '../../../../../../src/layers/body/surfaceTiles/patch/data/surfaceTileVariants';
+import { SURFACE_TILE_VARIANTS } from '../../../../../../src/layers/body/surfaceTiles/patch/data/surfaceTileVariants.constants';
 import { surfaceEffectsKey } from '../../../../../../src/layers/body/surfaceTiles/plan/subsystems/surfaceEffectsKey';
 
 describe('SURFACE_TILE_VARIANTS', () => {

@@ -18,7 +18,7 @@ import type { BlackHolesRuntime } from '../../@types/BlackHolesRuntime';
 import { BLACK_HOLES } from '../../markers/data/blackHoles';
 import { BLACK_HOLE_SKY_CAPTURES } from '../data/blackHoleSkyCaptures';
 import { schwarzschildRadiusM } from '../../../../utils/physics/schwarzschildRadiusM';
-import { LUT_SAMPLE_COUNT } from '../data/blackHoleLensingLut';
+import { LUT_SAMPLE_COUNT } from '../data/blackHoleLensingLut.constants';
 import { MAX_IMPACT_PARAM_RS, MIN_IMPACT_PARAM_RS } from '../data/schwarzschildLutDomain';
 import { lensEdgeFadeEndRs } from '../utils/lensEdgeFadeEndRs';
 import { skyCaptureBandAlpha } from '../../../../services/engine/frame/skyCaptureBandAlpha';

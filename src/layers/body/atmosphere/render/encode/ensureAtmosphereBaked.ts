@@ -3,12 +3,12 @@ import { resourcesFor } from '../../../../../services/gpu/resources/resourcesFor
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import { ATMOSPHERE_PARAMS } from '../../data/atmosphereParams';
-import { SCATTERING_PARAMS_LAYOUT } from '../../data/atmosphereStructLayouts';
+import { SCATTERING_PARAMS_LAYOUT } from '../../data/atmosphereStructLayouts.constants';
 import {
   LUT_WORKGROUP_SIZE,
   MULTI_SCATTER_LUT_SIZE,
   TRANSMITTANCE_LUT_SIZE,
-} from '../../data/lutSizes';
+} from '../../data/lutSizes.constants';
 import { scatteringParamsValues } from '../../utils/scatteringParamsValues';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { MULTI_SCATTER_LAYOUT } from '../layouts/multiScatterLayout';

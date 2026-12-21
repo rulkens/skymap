@@ -1,7 +1,7 @@
 import VERTEX from '../../../../shaders/bloom/vertex.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { BloomPipelineOptions } from '../../../../../../@types/rendering/BloomPipelineOptions';
-import { BLOOM_STAGES } from '../../data/bloomStages';
+import { BLOOM_STAGES } from '../../data/bloomStages.constants';
 import { BLOOM_LAYOUT } from '../layouts/bloomLayout';
 
 export function bloomPipeline(opts: BloomPipelineOptions): RenderPipelineSpec {

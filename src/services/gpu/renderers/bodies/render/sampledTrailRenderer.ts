@@ -15,11 +15,11 @@ import { scratch } from '../../../resources/scratch';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { bufferSlot } from '../../../resources/bufferSlot';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
-import { SAMPLED_TRAIL_MAX_DRAWS } from '../data/sampledTrailMaxDraws';
-import { SAMPLED_TRAIL_INITIAL_VERTICES } from '../data/sampledTrailInitialVertices';
-import { SAMPLED_TRAIL_SLOT_STRIDE } from '../data/sampledTrailSlotStride';
-import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../data/sampledTrailVertexStride';
-import { TRAIL_OCCLUSION_UNIFORMS } from '../data/trailOcclusionUniforms';
+import { SAMPLED_TRAIL_MAX_DRAWS } from '../data/sampledTrailMaxDraws.constants';
+import { SAMPLED_TRAIL_INITIAL_VERTICES } from '../data/sampledTrailInitialVertices.constants';
+import { SAMPLED_TRAIL_SLOT_STRIDE } from '../data/sampledTrailSlotStride.constants';
+import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../data/sampledTrailVertexStride.constants';
+import { TRAIL_OCCLUSION_UNIFORMS } from '../data/trailOcclusionUniforms.constants';
 import { sampledTrailPipeline } from './pipelines/sampledTrailPipeline';
 
 export function createSampledTrailRenderer(

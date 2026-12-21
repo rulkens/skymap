@@ -13,10 +13,10 @@ import { SURFACE_TILE_MESH_RESOLUTION } from '../../../format/data/surfaceTilePa
 import { SURFACE_TILE_PRODUCTS } from '../../../format/data/surfaceTileProducts';
 import { surfaceEffectsKey } from '../../../plan/subsystems/surfaceEffectsKey';
 import { SURFACE_TILE_LANE_SPECS } from '../../../stream/data/surfaceTileLaneSpecs';
-import { PATCH_INSTANCE } from '../../data/patchInstance';
-import { SURFACE_TILE_SHARED_LAYOUT_ENTRIES } from '../../data/surfaceTileSharedLayoutEntries';
-import { SURFACE_TILE_UNIFORMS } from '../../data/surfaceTileUniforms';
-import { SURFACE_TILE_VARIANTS } from '../../data/surfaceTileVariants';
+import { PATCH_INSTANCE } from '../../data/patchInstance.constants';
+import { SURFACE_TILE_SHARED_LAYOUT_ENTRIES } from '../../data/surfaceTileSharedLayoutEntries.constants';
+import { SURFACE_TILE_UNIFORMS } from '../../data/surfaceTileUniforms.constants';
+import { SURFACE_TILE_VARIANTS } from '../../data/surfaceTileVariants.constants';
 import { fillPatchInstanceColumns } from '../../utils/fillPatchInstanceColumns';
 import { patchInstanceScratch } from '../../utils/patchInstanceScratch';
 import { surfaceTileMeshShadowBindGroup } from '../../utils/surfaceTileMeshShadowBindGroup';

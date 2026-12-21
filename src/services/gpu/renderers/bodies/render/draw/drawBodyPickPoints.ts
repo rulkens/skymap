@@ -5,8 +5,8 @@ import STAR_POINT_PICK from '../../../../shaders/bodies/starPointPick.wesl?stati
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { sizedBufferBinding } from '../../../../resources/sizedBufferBinding';
-import { BODY_PICK_GLINT_STRIDE } from '../../data/bodyPickGlintStride';
-import { BODY_PICK_POINT_STRIDE } from '../../data/bodyPickPointStride';
+import { BODY_PICK_GLINT_STRIDE } from '../../data/bodyPickGlintStride.constants';
+import { BODY_PICK_POINT_STRIDE } from '../../data/bodyPickPointStride.constants';
 import { bodyPickPointCall } from '../../utils/bodyPickPointCall';
 import { scratchFloats } from '../../../../resources/scratchFloats';
 import { ensureBufferBytes } from '../../../../resources/ensureBufferBytes';

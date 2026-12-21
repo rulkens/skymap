@@ -5,11 +5,11 @@ import type { StarPointFrame } from '../../@types/StarPointFrame';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { sizedBufferBinding } from '../../../../../services/gpu/resources/sizedBufferBinding';
 import VERTEX from '../../../../../services/gpu/shaders/bodies/starPoints/vertex.wesl?static';
-import { VIEW_SLOT_COUNT } from '../../../../../data/rendering/viewSlotCount';
+import { VIEW_SLOT_COUNT } from '../../../../../data/rendering/viewSlotCount.constants';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { STAR_POINT_CAPACITY } from '../../data/starPointCapacity';
-import { STAR_POINT_STRIDE_BYTES } from '../../data/starPointStrideBytes';
-import { STAR_POINT_UNIFORM_STRIDE_BYTES } from '../../data/starPointUniformStrideBytes';
+import { STAR_POINT_CAPACITY } from '../../data/starPointCapacity.constants';
+import { STAR_POINT_STRIDE_BYTES } from '../../data/starPointStrideBytes.constants';
+import { STAR_POINT_UNIFORM_STRIDE_BYTES } from '../../data/starPointUniformStrideBytes.constants';
 import { packStarPoints } from '../../utils/packStarPoints';
 import { STAR_POINTS_LAYOUT } from '../layouts/starPointsLayout';
 

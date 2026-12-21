@@ -1,4 +1,4 @@
-import { ORBIT_TRAIL_INSTANCE_STRIDE } from '../../data/orbitTrailInstanceStride';
+import { ORBIT_TRAIL_INSTANCE_STRIDE } from '../../data/orbitTrailInstanceStride.constants';
 
 /**
  * Per-instance attributes at `@location`s 1..12; there is no `@location(0)` because `vsRibbon`

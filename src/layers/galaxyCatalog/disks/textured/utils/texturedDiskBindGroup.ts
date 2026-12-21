@@ -3,7 +3,7 @@ import type { TexturedDiskRenderer } from '../@types/TexturedDiskRenderer';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { sizedBufferBinding } from '../../../../../services/gpu/resources/sizedBufferBinding';
 import { UNIFORM_SLOT_STRIDE } from '../../../../../services/gpu/resources/uniformSlotStride';
-import { TEXTURED_DISK_UNIFORM_LAYOUT } from '../data/texturedDiskUniformLayout';
+import { TEXTURED_DISK_UNIFORM_LAYOUT } from '../data/texturedDiskUniformLayout.constants';
 import { TEXTURED_DISK_LAYOUT } from '../render/layouts/texturedDiskLayout';
 
 /** This view slot's `@group(0)`, or null until both the atlas and the hi-res view are bound. */

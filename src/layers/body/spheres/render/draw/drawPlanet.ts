@@ -1,7 +1,7 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { PlanetDef } from '../../@types/PlanetDef';
-import { PLANET_INSTANCE_FLOATS } from '../../data/planetInstanceFloats';
-import { PLANET_INSTANCE_STRIDE } from '../../data/planetInstanceStride';
+import { PLANET_INSTANCE_FLOATS } from '../../data/planetInstanceFloats.constants';
+import { PLANET_INSTANCE_STRIDE } from '../../data/planetInstanceStride.constants';
 
 /**
  * Draw one planet into the current (opaque, depth-tested) pass. `instance` is 28 floats: 0..15

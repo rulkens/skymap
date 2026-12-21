@@ -1,6 +1,6 @@
 import type { Ready } from '../../../@types/rendering/Ready';
 import type { MeshBodyDef } from '../../gpu/renderers/bodies/@types/MeshBodyDef';
-import { NO_MESH_SHADOW_VALUES } from '../../gpu/renderers/bodies/data/noMeshShadowValues';
+import { NO_MESH_SHADOW_VALUES } from '../../gpu/renderers/bodies/data/noMeshShadowValues.constants';
 import { drawMeshBody } from '../../gpu/renderers/bodies/render/draw/drawMeshBody';
 import { meshShadowOf } from '../../gpu/renderers/bodies/utils/meshShadowOf';
 import type { PassState } from '../../../@types/engine/frame/PassState';

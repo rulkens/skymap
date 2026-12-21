@@ -1,6 +1,6 @@
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import { FROXEL_FORMAT } from '../../data/lutFormat';
+import { FROXEL_FORMAT } from '../../data/lutFormat.constants';
 
 // Mirrors `bake.wesl`'s `@group(0)` exactly.
 // `viewDimension: '3d'` is NOT optional: it defaults to '2d' and the bind

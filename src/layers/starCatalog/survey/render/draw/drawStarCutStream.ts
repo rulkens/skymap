@@ -6,7 +6,7 @@ import STAR_VERTEX from '../../../../../services/gpu/shaders/starCatalog/vertex.
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import type { StarCatalogCutDrawArgs } from '../../../octreeCut/@types/StarCatalogCutDrawArgs';
 import type { StarCatalogDef } from '../../@types/StarCatalogDef';
-import { STAR_CAMERA_STRIDE_BYTES } from '../../data/starCameraStrideBytes';
+import { STAR_CAMERA_STRIDE_BYTES } from '../../data/starCameraStrideBytes.constants';
 import { starFocusUniforms } from '../../utils/starFocusUniforms';
 import { STAR_CAMERA_LAYOUT } from '../layouts/starCameraLayout';
 

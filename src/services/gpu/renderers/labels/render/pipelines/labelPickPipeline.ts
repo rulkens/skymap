@@ -4,7 +4,7 @@ import type { RenderPipelineSpec } from '../../../../../../../packages/shared/sr
 import type { LabelPickPipelineOptions } from '../../@types/LabelPickPipelineOptions';
 import PICK from '../../../../shaders/labels/pick.wesl?static';
 import { resolveDepthCompare } from '../../../../../../utils/gpu/resolveDepthCompare';
-import { LABEL_PICK_INSTANCE_STRIDE } from '../../data/labelPickInstanceStride';
+import { LABEL_PICK_INSTANCE_STRIDE } from '../../data/labelPickInstanceStride.constants';
 import { LABEL_PICK_LAYOUT } from '../layouts/labelPickLayout';
 
 export function labelPickPipeline(opts: LabelPickPipelineOptions): RenderPipelineSpec {

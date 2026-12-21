@@ -3,9 +3,9 @@ import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer'
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import type { SkyViewParamValues } from '../../@types/SkyViewParamValues';
-import { SKY_VIEW_PARAMS_LAYOUT } from '../../data/atmosphereStructLayouts';
-import { LUT_WORKGROUP_SIZE } from '../../data/lutSizes';
-import { SKY_VIEW_SUN_ZENITH_EPSILON } from '../../data/skyViewSunZenithEpsilon';
+import { SKY_VIEW_PARAMS_LAYOUT } from '../../data/atmosphereStructLayouts.constants';
+import { LUT_WORKGROUP_SIZE } from '../../data/lutSizes.constants';
+import { SKY_VIEW_SUN_ZENITH_EPSILON } from '../../data/skyViewSunZenithEpsilon.constants';
 import { SKY_VIEW_LAYOUT } from '../layouts/skyViewLayout';
 
 /**

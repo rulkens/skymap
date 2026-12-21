@@ -13,10 +13,10 @@ import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../services/gpu/renderers/bodies/data/trailOcclusionUniforms';
+import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../services/gpu/renderers/bodies/data/trailOcclusionUniforms.constants';
 import { SATELLITE_PROFILE_CAPACITY } from '../data/satelliteProfileCapacity';
-import { SATELLITE_PROFILE_LAYOUT } from '../data/satelliteProfileLayout';
-import { SATELLITE_UNIFORM_LAYOUT } from '../data/satelliteUniformLayout';
+import { SATELLITE_PROFILE_LAYOUT } from '../data/satelliteProfileLayout.constants';
+import { SATELLITE_UNIFORM_LAYOUT } from '../data/satelliteUniformLayout.constants';
 import { satellitePointPipeline } from './pipelines/satellitePointPipeline';
 
 export function createSatellitePointRenderer(

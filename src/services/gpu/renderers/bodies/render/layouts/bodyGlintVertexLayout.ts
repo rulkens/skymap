@@ -1,4 +1,4 @@
-import { BODY_GLINT_STRIDE } from '../../data/bodyGlintStride';
+import { BODY_GLINT_STRIDE } from '../../data/bodyGlintStride.constants';
 
 export const BODY_GLINT_VERTEX_LAYOUT: GPUVertexBufferLayout[] = [
   {

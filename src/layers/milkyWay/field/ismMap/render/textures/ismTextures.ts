@@ -1,7 +1,7 @@
 import type { IsmTextureName } from '../../@types/IsmTextureName';
 import { ISM_MAP_AZ } from '../../data/ismMapAz';
-import { ISM_MAP_CARTESIAN_SIZE } from '../../data/ismMapCartesianSize';
-import { ISM_MAP_DUST_BLUR_FACTOR } from '../../data/ismMapDustBlurFactor';
+import { ISM_MAP_CARTESIAN_SIZE } from '../../data/ismMapCartesianSize.constants';
+import { ISM_MAP_DUST_BLUR_FACTOR } from '../../data/ismMapDustBlurFactor.constants';
 import { ISM_MAP_RINGS } from '../../data/ismMapRings';
 
 const FULL: [number, number] = [ISM_MAP_AZ, ISM_MAP_RINGS];

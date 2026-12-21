@@ -12,7 +12,7 @@ import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { OCCLUSION_DEPTH_UNIFORM_BYTES } from '../../labels/occlusionCoverageGroup';
-import { SELECTION_UNIFORM_BYTES } from '../data/selectionUniformBytes';
+import { SELECTION_UNIFORM_BYTES } from '../data/selectionUniformBytes.constants';
 import { selectionRingOcclusionPipeline } from './pipelines/selectionRingOcclusionPipeline';
 import { selectionRingPipeline } from './pipelines/selectionRingPipeline';
 

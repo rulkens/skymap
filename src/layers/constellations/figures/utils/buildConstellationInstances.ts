@@ -18,7 +18,7 @@
 import type { ConstellationsArtifact } from '../@types/ConstellationsArtifact';
 import type { ConstellationInstances } from '../@types/ConstellationInstances';
 import { SCALE_UNITS } from '../../../../data/scaleUnits';
-import { FLOATS_PER_SEGMENT } from '../data/constellationSegmentFloats';
+import { FLOATS_PER_SEGMENT } from '../data/constellationSegmentFloats.constants';
 
 export function buildConstellationInstances(
   artifact: ConstellationsArtifact,

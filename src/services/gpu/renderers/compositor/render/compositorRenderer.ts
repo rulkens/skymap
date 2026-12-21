@@ -11,8 +11,8 @@ import COMPOSITOR from '../../../shaders/compositor/fragment.wesl?static';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
-import { COMPOSITOR_LINEAR_SAMPLER } from '../data/compositorLinearSampler';
-import { COMPOSITOR_NEAREST_SAMPLER } from '../data/compositorNearestSampler';
+import { COMPOSITOR_LINEAR_SAMPLER } from '../data/compositorLinearSampler.constants';
+import { COMPOSITOR_NEAREST_SAMPLER } from '../data/compositorNearestSampler.constants';
 import { compositorPipeline } from './pipelines/compositorPipeline';
 
 export function createCompositorRenderer(

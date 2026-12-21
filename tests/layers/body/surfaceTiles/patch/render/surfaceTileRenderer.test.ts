@@ -7,8 +7,8 @@ import { descriptorOf, fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuD
 import { commandsNamed, fakeRenderPass } from '../../../../../helpers/gpu/fakePass';
 import { compiled } from '../../../../../helpers/gpu/trivialPipelineSpec';
 import { drawSurfaceTiles } from '../../../../../../src/layers/body/surfaceTiles/patch/render/draw/drawSurfaceTiles';
-import { PATCH_INSTANCE } from '../../../../../../src/layers/body/surfaceTiles/patch/data/patchInstance';
-import { SURFACE_TILE_INITIAL_PATCH_CAPACITY } from '../../../../../../src/layers/body/surfaceTiles/patch/data/surfaceTileInitialPatchCapacity';
+import { PATCH_INSTANCE } from '../../../../../../src/layers/body/surfaceTiles/patch/data/patchInstance.constants';
+import { SURFACE_TILE_INITIAL_PATCH_CAPACITY } from '../../../../../../src/layers/body/surfaceTiles/patch/data/surfaceTileInitialPatchCapacity.constants';
 import { ready } from '../../../../../../src/services/gpu/ready';
 
 const RADIUS_M = 6_371_000;

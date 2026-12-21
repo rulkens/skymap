@@ -2,7 +2,7 @@ import type { BloomDef } from '../../../../../../@types/rendering/BloomDef';
 import type { BrightParams } from '../../../../../../@types/rendering/BrightParams';
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import BRIGHT from '../../../../shaders/bloom/brightFragment.wesl?static';
-import { BLOOM_SLOTS } from '../../data/bloomUniformSlots';
+import { BLOOM_SLOTS } from '../../data/bloomUniformSlots.constants';
 import { drawBloomBlit } from '../../utils/drawBloomBlit';
 
 /** The shader derives its knee from the threshold and ignores this lane. */

@@ -1,5 +1,5 @@
 import type { SchwarzschildDeflectionLut } from '../@types/SchwarzschildDeflectionLut';
-import { CAPTURE_SENTINEL_RAD } from '../data/blackHoleLensingLut';
+import { CAPTURE_SENTINEL_RAD } from '../data/blackHoleLensingLut.constants';
 
 /**
  * Upload `lut` into its N×1 `r32float` texture. LANDMINE: captured samples are IEEE `Infinity`,

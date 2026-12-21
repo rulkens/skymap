@@ -4,7 +4,7 @@ import type { CloudShellUniformValues } from '../../@types/CloudShellUniformValu
 import { bodyMapBindGroup } from '../../../../../services/gpu/resources/bodyMapBindGroup';
 import { drawMesh } from '../../../../../services/gpu/resources/drawMesh';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { CLOUD_SHELL_UNIFORMS } from '../../data/cloudShellUniforms';
+import { CLOUD_SHELL_UNIFORMS } from '../../data/cloudShellUniforms.constants';
 
 /**
  * Draw the shell into the current pass. `inside` (camera below the shell

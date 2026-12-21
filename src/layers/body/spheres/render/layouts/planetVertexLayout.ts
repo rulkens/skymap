@@ -1,4 +1,4 @@
-import { PLANET_INSTANCE_STRIDE } from '../../data/planetInstanceStride';
+import { PLANET_INSTANCE_STRIDE } from '../../data/planetInstanceStride.constants';
 
 /**
  * Slot 0 the proxy sphere's positions, slot 1 the per-instance record at `@location`s 1..7. Byte

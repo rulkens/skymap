@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { KEPLER_WORKGROUP_SIZE } from '../../../../src/layers/asteroids/kepler/data/keplerWorkgroupSize';
+import { KEPLER_WORKGROUP_SIZE } from '../../../../src/layers/asteroids/kepler/data/keplerWorkgroupSize.constants';
 import { ASTEROID_PHOTOMETRY } from '../../../../src/layers/asteroids/points/data/asteroidPhotometry';
 import { ASTEROID_FORMAT } from '../../../../src/data/asteroids/asteroidFormat';
 import { ASTEROID_HIDDEN_FLAG } from '../../../../src/layers/asteroids/catalog/data/asteroidHiddenFlag';

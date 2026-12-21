@@ -7,7 +7,7 @@ import type { RenderPipelineSpec } from '../../../../../../../packages/shared/sr
 import type { BodyPickPipelineOptions } from '../../@types/BodyPickPipelineOptions';
 import STAR_POINT_PICK from '../../../../shaders/bodies/starPointPick.wesl?static';
 import { resolveDepthCompare } from '../../../../../../utils/gpu/resolveDepthCompare';
-import { BODY_PICK_POINT_STRIDE } from '../../data/bodyPickPointStride';
+import { BODY_PICK_POINT_STRIDE } from '../../data/bodyPickPointStride.constants';
 import { BODY_PICK_POINT_LAYOUT } from '../layouts/bodyPickPointLayout';
 
 export function bodyPickPointPipeline(opts: BodyPickPipelineOptions): RenderPipelineSpec {

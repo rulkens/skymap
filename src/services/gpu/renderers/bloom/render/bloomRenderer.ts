@@ -10,9 +10,9 @@ import type { TargetFormatOptions } from '../../../../../@types/rendering/Target
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
-import { BLOOM_SAMPLER } from '../data/bloomSampler';
-import { BLOOM_SLOT_BYTES } from '../data/bloomSlotBytes';
-import { BLOOM_SLOTS } from '../data/bloomUniformSlots';
+import { BLOOM_SAMPLER } from '../data/bloomSampler.constants';
+import { BLOOM_SLOT_BYTES } from '../data/bloomSlotBytes.constants';
+import { BLOOM_SLOTS } from '../data/bloomUniformSlots.constants';
 import { bloomPipeline } from './pipelines/bloomPipeline';
 
 export function createBloomRenderer(device: GPUDevice, opts: TargetFormatOptions): BloomRenderer {

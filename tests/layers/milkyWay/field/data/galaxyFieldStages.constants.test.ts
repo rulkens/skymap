@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { GALAXY_FIELD_STAGES } from '../../../../../src/layers/milkyWay/field/data/galaxyFieldStages';
+import { GALAXY_FIELD_STAGES } from '../../../../../src/layers/milkyWay/field/data/galaxyFieldStages.constants';
 
 describe('GALAXY_FIELD_STAGES', () => {
   it('names every row exactly once', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { writeBlackHoleLensingLut } from '../../../../../src/layers/blackHoles/lensing/utils/writeBlackHoleLensingLut';
-import { CAPTURE_SENTINEL_RAD } from '../../../../../src/layers/blackHoles/lensing/data/blackHoleLensingLut';
+import { CAPTURE_SENTINEL_RAD } from '../../../../../src/layers/blackHoles/lensing/data/blackHoleLensingLut.constants';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 
 describe('writeBlackHoleLensingLut', () => {

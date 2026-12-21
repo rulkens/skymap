@@ -11,8 +11,8 @@ import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../services/gpu/renderers/bodies/data/trailOcclusionUniforms';
-import { ASTEROID_UNIFORM_LAYOUT } from '../data/asteroidUniformLayout';
+import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../services/gpu/renderers/bodies/data/trailOcclusionUniforms.constants';
+import { ASTEROID_UNIFORM_LAYOUT } from '../data/asteroidUniformLayout.constants';
 import { asteroidPointPipeline } from './pipelines/asteroidPointPipeline';
 
 export function createAsteroidPointRenderer(
