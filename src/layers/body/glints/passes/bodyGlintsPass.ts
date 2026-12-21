@@ -38,7 +38,9 @@ import { visibilityEntryOf } from '../../../../utils/visibility/visibilityEntryO
 import { EARTH_ENTRY } from '../../sources/earth';
 import { PLANET_ENTRY } from '../../sources/planet';
 import { GLINT_MIN_BRIGHTNESS } from '../../../../data/rendering/glintMinBrightness';
-import { MAX_GLINTS } from '../../../../services/gpu/renderers/bodies/bodyGlintRenderer';
+import { MAX_GLINTS } from '../../../../services/gpu/renderers/bodies/data/maxGlints';
+import { drawBodyGlints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyGlints';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import { BODY_GLINT_INSTANCE_FLOATS } from '../../../../data/rendering/bodyGlintInstanceFloats';
 import { SCENE_EARTH } from '../../../../data/bodies/sceneEarth';
 
@@ -51,7 +53,7 @@ function captionShown(ctx: FrameView, item: string): boolean {
 }
 
 export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
-  return {
+  return defineContentPass({
     name: 'body-glints',
     drawRenderers: () => ({ bodyGlintRenderer: runtime.bodyGlintRenderer }),
     pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
@@ -74,7 +76,7 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
       );
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { bodyGlintRenderer }) {
       const { glints } = bodySceneBodyPartition(state, ctx, runtime);
       // Live positions from the per-frame snapshot, not the baked record fields.
       const states = sceneBodyStates(state, ctx);
@@ -91,8 +93,9 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
 
       // The slab's f64 `vp`, not the f32 `view.vp`; narrowed here at the upload boundary.
       const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
-      runtime.bodyGlintRenderer.draw(
+      drawBodyGlints(
         pass,
+        bodyGlintRenderer,
         staging,
         count,
         rebasedVp,
@@ -186,5 +189,5 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
         variant: 'glint',
       });
     },
-  };
+  });
 }

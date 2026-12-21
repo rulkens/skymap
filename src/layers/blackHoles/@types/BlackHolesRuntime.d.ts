@@ -5,7 +5,7 @@
  */
 
 import type { BlackHoleLensingRenderer } from '../lensing/@types/BlackHoleLensingRenderer';
-import type { BodyGlintRenderer } from '../../../@types/rendering/BodyGlintRenderer';
+import type { BodyGlintRenderer } from '../../../services/gpu/renderers/bodies/@types/BodyGlintRenderer';
 
 export type BlackHolesRuntime = {
   readonly lensRenderer: BlackHoleLensingRenderer;

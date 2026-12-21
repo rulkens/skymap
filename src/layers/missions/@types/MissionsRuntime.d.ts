@@ -1,4 +1,4 @@
-import type { BodyGlintRenderer } from '../../../@types/rendering/BodyGlintRenderer';
+import type { BodyGlintRenderer } from '../../../services/gpu/renderers/bodies/@types/BodyGlintRenderer';
 import type { MeshBodiesSink } from '../../../@types/engine/layer/MeshBodiesSink';
 
 /** The Layer's whole runtime. Non-null: `create` builds it before returning. */

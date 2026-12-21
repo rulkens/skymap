@@ -11,7 +11,7 @@ import type { BlackHolesRuntime } from './@types/BlackHolesRuntime';
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { createBlackHoleLensingRenderer } from './lensing/render/blackHoleLensingRenderer';
 import { SGR_A_STAR_ENTRY } from './sources/sgrAStar';
-import { createBodyGlintRenderer } from '../../services/gpu/renderers/bodies/bodyGlintRenderer';
+import { createBodyGlintRenderer } from '../../services/gpu/renderers/bodies/render/bodyGlintRenderer';
 
 export async function create(deps: LayerCoreDeps): Promise<BlackHolesRuntime> {
   return {

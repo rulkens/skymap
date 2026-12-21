@@ -10,6 +10,8 @@
  * Outside a focus sphere the marker dims and leaves the pick, like the stars.
  */
 
+import { drawBodyGlints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyGlints';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyPointPick } from '../../../../@types/rendering/bodyPickRenderer/BodyPointPick';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
@@ -30,7 +32,7 @@ export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
   // Reused across frames: the hot path allocates nothing.
   const staging = new Float32Array(BLACK_HOLES.length * BODY_GLINT_INSTANCE_FLOATS);
 
-  return {
+  return defineContentPass({
     name: 'black-hole-marker',
 
     drawRenderers: () => ({ markerRenderer: runtime.markerRenderer }),
@@ -49,7 +51,7 @@ export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
       return BLACK_HOLES.some((row) => blackHolePickable(row, state, ctx));
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { markerRenderer }) {
       const states = sceneBodyStates(state, ctx);
       const camPos = view.camPos;
       let count = 0;
@@ -69,8 +71,9 @@ export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
       }
       if (count === 0) return;
       const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
-      runtime.markerRenderer.draw(
+      drawBodyGlints(
         pass,
+        markerRenderer,
         staging,
         count,
         rebasedVp,
@@ -106,5 +109,5 @@ export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
         points,
       });
     },
-  };
+  });
 }

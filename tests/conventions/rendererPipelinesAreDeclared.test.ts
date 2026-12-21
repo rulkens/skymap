@@ -52,7 +52,6 @@ const ALLOWLIST = new Set([
   'src/layers/stellarStreams/streaks/render/stellarStreamsRibbonPickRenderer.ts', // rules 1,2,4
   'src/layers/structure/markers/render/structureMarkerRenderer.ts', // rules 1,2,4
   'src/layers/zoneOfAvoidance/shell/render/zoneOfAvoidanceRenderer.ts', // rules 1,2,4
-  'src/services/gpu/renderers/bodies/bodyGlintRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/bodies/bodyPickRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/bodies/meshBodyRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/bodies/orbitTrailRenderer.ts', // rules 1,2,4

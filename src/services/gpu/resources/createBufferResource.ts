@@ -12,5 +12,13 @@ export function createBufferResource(
   device: GPUDevice,
   spec: UniformBufferSpec | StorageBufferSpec | VertexBufferSpec,
 ): GPUBuffer {
-  return device.createBuffer({ label: spec.label, size: spec.bytes, usage: USAGE[spec.kind] });
+  const buffer = device.createBuffer({
+    label: spec.label,
+    size: spec.bytes,
+    usage: USAGE[spec.kind],
+  });
+  if (spec.kind === 'vertexBuffer' && spec.initial) {
+    device.queue.writeBuffer(buffer, 0, spec.initial as GPUAllowSharedBufferSource);
+  }
+  return buffer;
 }

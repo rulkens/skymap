@@ -6,8 +6,10 @@
  */
 
 import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
-import type { BodyGlintRenderer } from '../../../@types/rendering/BodyGlintRenderer';
+import type { BodyGlintRenderer } from '../../gpu/renderers/bodies/@types/BodyGlintRenderer';
 import { BODY_GLINT_INSTANCE_FLOATS } from '../../../data/rendering/bodyGlintInstanceFloats';
+import { drawBodyGlints } from '../../gpu/renderers/bodies/render/draw/drawBodyGlints';
+import { defineContentPass } from './defineContentPass';
 import { sceneBodyPartition } from './sceneBodyPartition';
 import { sceneBodyStates } from './sceneBodyStates';
 import { bodyGlintBackdropFade } from '../../../utils/scene/bodyGlintBackdropFade';
@@ -23,7 +25,7 @@ export function glintsPassOver(
   // Reused across frames: the hot path allocates nothing. One record per body at most.
   const staging = new Float32Array(roster.size * BODY_GLINT_INSTANCE_FLOATS);
 
-  return {
+  return defineContentPass({
     name,
 
     drawRenderers: () => ({ renderer: renderer }),
@@ -33,7 +35,7 @@ export function glintsPassOver(
       return sceneBodyPartition(state, ctx, roster, () => false).glints.length > 0;
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { renderer }) {
       const { glints } = sceneBodyPartition(state, ctx, roster, () => false);
       const states = sceneBodyStates(state, ctx);
       const camPos = view.camPos;
@@ -45,7 +47,7 @@ export function glintsPassOver(
       });
       if (count === 0) return;
       const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
-      renderer.draw(pass, staging, count, rebasedVp, view.viewportPx, ctx.drawPxPerRad);
+      drawBodyGlints(pass, renderer, staging, count, rebasedVp, view.viewportPx, ctx.drawPxPerRad);
     },
-  };
+  });
 }
