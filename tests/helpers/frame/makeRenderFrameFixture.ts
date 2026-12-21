@@ -148,6 +148,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     renderer: { label: 'volumeField', pipelines: {}, resources: {} },
     levels: { label: 'volumeLevels', pipelines: {}, resources: {} },
     upsample: { label: 'upsample', pipelines: {}, resources: {} },
+    jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
     slots: Object.fromEntries(
       COSMIC_WEB_DENSITY_SOURCE_ROWS.map((row) => [
         row.id,
