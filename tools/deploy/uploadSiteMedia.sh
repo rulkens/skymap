@@ -26,7 +26,7 @@ RCLONE_CONFIG_R2_ACCESS_KEY_ID="$ACCESS_KEY_ID" \
 RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$SECRET" \
 RCLONE_CONFIG_R2_ENDPOINT="https://${ACCOUNT_ID}.r2.cloudflarestorage.com" \
 RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true \
-rclone copyto "$FILE" "r2:cosmomap-data/data/site/$NAME" \
+rclone copyto "$FILE" "r2:skymap-data/data/site/$NAME" \
   --header-upload "Content-Type: $TYPE" \
   --header-upload "Cache-Control: $CACHE" \
   --progress

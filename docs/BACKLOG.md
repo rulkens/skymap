@@ -325,6 +325,7 @@ Items with a **→ details** link have a full write-up in [`backlog/`](backlog/)
 
 ## Docs & process
 
+- [ ] **Path deep links** `needs-design` — `cosmomap.org/app/mars/` instead of `#focus=…` hashes; every `/app/*` must serve the app; old hash links are translated by a final `skymap` redirector page. → [details](backlog/2026-12-21-path-deep-links.md)
 - [ ] **Rust tools: registry paths + CI for stars-rs** `ready` — stars-rs joins `data/raw` paths itself and no CI job runs its tests; follow `cloud-bake-rs`. → [details](backlog/2026-11-10-rust-tools-registry-and-ci.md)
 - [ ] **Website docs rows per Layer UI entry are hand-copied** `needs-design` — a new debug section, settings leaf, script or toggle needs a hand row in `packages/website/src/data/` (tests catch the omission); the `ui` entries carry no docs metadata to derive them from.
 - [ ] **`matteHiddenPasses` has no coverage test** `ready` — `tools/site/matteHiddenPasses.ts` is a hand list; its test only checks listed names exist, so a new sky pass silently stays in matte shots. Classify every FRAME_ORDER pass, or give `ContentPass` a sky/subject role.
@@ -353,7 +354,6 @@ Items with a **→ details** link have a full write-up in [`backlog/`](backlog/)
 
 ## External / blocked
 
-- [ ] **Retire the old `skymap` hosts** `blocked` — waits for the owner's end of the parallel period; then 301 the old site and data hosts to the new ones and delete the old Worker and bucket. → [details](backlog/2026-12-21-retire-skymap-hosts.md)
 - [ ] **Space-Track's full satellite catalog** `blocked` — ~30k objects with rocket bodies and all debris; needs an account and written approval to redistribute (satellites spec §9).
 - [ ] **Craft around other planets and at Lagrange points** `needs-design` — `/add-mission` rows on sampled tracks for halo orbits (a `HORIZONS_BODIES` state row each, which `buildSampledTracks` already builds; satellites spec §9).
 - [ ] **BepiColombo around Mercury** `blocked` — captured 2026-11-21, but Horizons still carries the pre-burn orbit and no textured model exists; revisit after the re-fit. → [details](backlog/2026-11-24-bepicolombo-mercury-orbit.md)

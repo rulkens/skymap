@@ -163,7 +163,7 @@
     "perf:cpu": "tsx tools/perf/cpuPerf.ts",
     "phone": "tsx tools/phone/phone.ts",
     "preview": "vite preview",
-    "r2-cors": "npx wrangler r2 bucket cors set cosmomap-data --file tools/deploy/r2Cors.json",
+    "r2-cors": "npx wrangler r2 bucket cors set skymap-data --file tools/deploy/r2Cors.json",
     "record-clip": "tsx tools/record/record.ts --clip",
     "record-tour": "tsx tools/record/record.ts",
     "mock": "tsx tools/mock/mock.ts",

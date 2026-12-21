@@ -4,7 +4,7 @@ Read this before any deploy, R2 sync, cache/CORS, or `.env` work.
 
 ## Deploy workflow (Cloudflare Workers Assets + R2)
 
-Two Cloudflare resources serve CosmoMap, updated independently. The Worker is `cosmomap` (`wrangler.toml`), the site is `https://cosmomap.org/`, the app `https://cosmomap.org/app/`, and the bucket `cosmomap-data` is served at `https://data.cosmomap.org`:
+Two Cloudflare resources serve CosmoMap, updated independently. The Worker is `cosmomap` (`wrangler.toml`), the site is `https://cosmomap.org/`, the app `https://cosmomap.org/app/`, and until the cut the bucket `skymap-data` (renamed `cosmomap-data` at the cut) is served at `https://data.cosmomap.org`:
 
 - **The static shell** (HTML, JS, CSS, WGSL, `_headers`, famous WebPs) ships to **Workers Assets** automatically on every push to `main` (Cloudflare's GitHub integration builds and uploads `dist/`). No local CLI step — `npm run deploy` is just `git push origin main`.
 - **The `.bin` catalog files** (~280 MB across tiers + filaments), plus famous/hi-res images, planet textures, baked mesh-body assets, and the baked Earth virtual-texture tiles, live in **R2** at `data.cosmomap.org`, synced manually via `npm run sync-r2-secure` after a `build-tiers` rerun, **not** on every push. (Large tiers exceed Workers Assets' per-file caps; R2 has no caps, zero egress fees, and decouples catalog refreshes from code deploys.)
@@ -64,7 +64,7 @@ Tile keys sit under a versioned prefix (currently `earth-tiles/v11`; the `TILE_P
 
 A manifest SHAPE change (not just pixels — e.g. `bands` growing a second band) is a sharper case: `fetchSurfaceTileManifest`'s runtime guard rejects any manifest shape it doesn't recognise, so between a merge that changes the shape and the next `npm run sync-r2-secure`, every client fetches the stale R2 manifest, gets rejected, and surface tiles are OFF in production entirely — the sync is a blocking merge step, not a follow-up.
 
-A height-only re-bake moves in this order, because only the height product's bytes changed: rename the local tree to the new prefix and rewrite `<manifestKey>/index.txt` and the `prefix` field in `<manifestKey>/manifest.json`; server-side copy `<old>/albedo` to `<new>/albedo` (same bytes, new prefix — no re-upload, `rclone copy r2:cosmomap-data/... r2:cosmomap-data/...` within the bucket); `bulk`-upload the new `<new>/height` tiles; sync the manifest last, which is the atomic switch since it is `no-cache` and purged. Height display is OFF in production for that whole window — the manifest still names the old prefix's height tiles, and the new decoder rejects them. That was the v8 → v9 move (raw f32 `.bin` → lossless Terrain-RGB `.webp`) and the v9 → v10 move (the `SHGT` header chunk grew the CPU post grid, so every height tile's bytes changed while its pixels did not). Prune the superseded prefix once the new one verifies.
+A height-only re-bake moves in this order, because only the height product's bytes changed: rename the local tree to the new prefix and rewrite `<manifestKey>/index.txt` and the `prefix` field in `<manifestKey>/manifest.json`; server-side copy `<old>/albedo` to `<new>/albedo` (same bytes, new prefix — no re-upload, `rclone copy r2:skymap-data/... r2:skymap-data/...` within the bucket); `bulk`-upload the new `<new>/height` tiles; sync the manifest last, which is the atomic switch since it is `no-cache` and purged. Height display is OFF in production for that whole window — the manifest still names the old prefix's height tiles, and the new decoder rejects them. That was the v8 → v9 move (raw f32 `.bin` → lossless Terrain-RGB `.webp`) and the v9 → v10 move (the `SHGT` header chunk grew the CPU post grid, so every height tile's bytes changed while its pixels did not). Prune the superseded prefix once the new one verifies.
 
 A new EOX region adds tiles to a few levels, and a level's archive changes as a whole, so it takes a new prefix and a full upload of that body (local steps in [DATA.md](DATA.md), "Adding an EOX region"). The old prefix stays valid throughout, so nothing goes dark; the manifest, synced last, switches the prefix. A server-side copy of `<old>` to `<new>` helps only for products whose levels are unchanged: their copied archives match the deterministic re-pack byte for byte, so rclone's checksum skips them, while any changed level's copied `.idx` and parts differ and `--immutable` fails the sync on them. The v10 → v11 move predates archives and went the loose-tile way.
 
@@ -89,13 +89,13 @@ rclone is configured entirely through `RCLONE_CONFIG_R2_*` environment variables
   export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$(key skymap-r2-secret-access-key)"
   export RCLONE_CONFIG_R2_ENDPOINT="https://$(key skymap-r2-account-id).r2.cloudflarestorage.com"
   export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
-  rclone copy r2:cosmomap-data/<from> r2:cosmomap-data/<to> --checksum --transfers 32 --checkers 32 --progress
+  rclone copy r2:skymap-data/<from> r2:skymap-data/<to> --checksum --transfers 32 --checkers 32 --progress
 )
 ```
 
 ### Films (`films/` prefix)
 
-Rendered takes that are too big to mail (a 4096² dome take is ~2 GB) go to the same bucket under `films/<YYYY-MM-DD>-<take>.mp4`, served at `https://data.cosmomap.org/films/...`. They are one-off deliverables, so they are deliberately outside `syncR2.ts`'s groups: upload with `rclone copyto <file> r2:cosmomap-data/films/<name>.mp4 --header-upload "Content-Type: video/mp4"` using the S3 credentials above, and list what is there with `rclone ls r2:cosmomap-data/films/`. The prefix carries a lifecycle rule that deletes objects after 90 days, so a link mailed out is temporary by design and nothing has to be remembered; re-apply the rule with `npx wrangler r2 bucket lifecycle add cosmomap-data films-expire-90d films/ --expire-days 90` if the bucket is ever recreated.
+Rendered takes that are too big to mail (a 4096² dome take is ~2 GB) go to the same bucket under `films/<YYYY-MM-DD>-<take>.mp4`, served at `https://data.cosmomap.org/films/...`. They are one-off deliverables, so they are deliberately outside `syncR2.ts`'s groups: upload with `rclone copyto <file> r2:skymap-data/films/<name>.mp4 --header-upload "Content-Type: video/mp4"` using the S3 credentials above, and list what is there with `rclone ls r2:skymap-data/films/`. The prefix carries a lifecycle rule that deletes objects after 90 days, so a link mailed out is temporary by design and nothing has to be remembered; re-apply the rule with `npx wrangler r2 bucket lifecycle add skymap-data films-expire-90d films/ --expire-days 90` if the bucket is ever recreated.
 
 ### Live datasets (`data/live/v1/` prefix, nightly, automated)
 
@@ -108,9 +108,9 @@ data/live/v1/files/<id>/<stamp>/<name>      dated file (stamp = build UTC to the
 
 `.github/workflows/live-datasets.yml` runs every day at 04:23 UTC (and on demand from the Actions tab). Its `plan` job turns the registry into a matrix (`npm run live-matrix`); each row calls the reusable `live-dataset.yml` with `fail-fast: false`, so one failing dataset does not stop the others. That workflow has two jobs: `build` runs the row's npm script (it exits non-zero on bad data, so an outage never reaches R2) and `npm run live-publish-list -- <id>`, which writes `publish.json` (dated files first, pointer last); `upload` has no checkout and no npm, so no install script shares a runner with the key, and `aws s3 cp`s each entry over R2's S3 API (gzipped where the registry says so). The pointer moves only after its files are up. The `v1/` folder is the version gate, and the files stay out of `syncR2.ts` and the manifest on purpose.
 
-The workflows need three repository secrets: `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` from an R2 API token (R2 → Manage API tokens) with **Object Read & Write** on `cosmomap-data` only, made for these workflows alone so revoking it touches nothing else, and `CLOUDFLARE_ACCOUNT_ID` for the endpoint. It uses the S3 API rather than wrangler because the REST API's only R2 permission, Workers R2 Storage Edit, covers every bucket in the account. A failed run shows in the Actions tab and GitHub's failure email.
+The workflows need three repository secrets: `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` from an R2 API token (R2 → Manage API tokens) with **Object Read & Write** on `skymap-data` only, made for these workflows alone so revoking it touches nothing else, and `CLOUDFLARE_ACCOUNT_ID` for the endpoint. It uses the S3 API rather than wrangler because the REST API's only R2 permission, Workers R2 Storage Edit, covers every bucket in the account. A failed run shows in the Actions tab and GitHub's failure email.
 
-Dated files pile up, so expire them once, by hand: `npx wrangler r2 bucket lifecycle add cosmomap-data live-files-expire-30d data/live/v1/files/ --expire-days 30`.
+Dated files pile up, so expire them once, by hand: `npx wrangler r2 bucket lifecycle add skymap-data live-files-expire-30d data/live/v1/files/ --expire-days 30`.
 
 Right after merging, dispatch "Live datasets" (Actions tab, or `gh workflow run live-datasets.yml`): until its first run the pointer 404s and production shows no satellites.
 
@@ -122,7 +122,7 @@ The website's hero film (`npm run site:media`, see `tools/site/README.md`) is on
 
 ```
 bash tools/deploy/uploadSiteMedia.sh   # reads the three Keychain entries, runs the rclone copyto below, prints the live HEAD status
-rclone copyto public/data/site/earth-to-universe-v1.mp4 r2:cosmomap-data/data/site/earth-to-universe-v1.mp4 --header-upload "Content-Type: video/mp4" --header-upload "Cache-Control: public, max-age=31536000, immutable"
+rclone copyto public/data/site/earth-to-universe-v1.mp4 r2:skymap-data/data/site/earth-to-universe-v1.mp4 --header-upload "Content-Type: video/mp4" --header-upload "Cache-Control: public, max-age=31536000, immutable"
 ```
 
 The name carries a version because the object is `immutable` and never purged: new bytes mean a new name, never an overwrite. Until the file is uploaded the page falls back to its poster. The data manifest's drift guard ignores `public/data/site/` (`allowDataFile` is an allow-list and names nothing there), so neither `build-data-manifest` nor `sync-r2` sees it.
@@ -159,14 +159,14 @@ curl -i -X POST http://localhost:8787/api/contact -H 'Origin: http://localhost:8
 
 To close the form again, delete any one secret (`npx wrangler secret delete CONTACT_TO`) and unset the site values; the endpoint answers 503 and the page shows its closed state.
 
-### Old hosts
+### Staging until the cut
 
-The `skymap` Worker (`skymap.rulkens.com`) and the `skymap-data` bucket (`skymap-data.rulkens.com`) serve a frozen copy of the last pre-rename build. Nothing deploys or syncs to them. Cloudflare can't rename either, so the new names are new resources. Retiring them is two redirect rules and two deletions, see [the backlog item](backlog/2026-12-21-retire-skymap-hosts.md).
+`cosmomap.org` is the `cosmomap` Worker, built from the long-lived `cosmomap-staging` branch; `skymap.rulkens.com` is the `skymap` Worker, still built from `main`. Both read the one bucket, `skymap-data`, which has two custom domains (`skymap-data.rulkens.com`, `data.cosmomap.org`); its CORS rule allows the old and the new origins. A Cloudflare response-header rule puts `X-Robots-Tag: noindex` on every `cosmomap.org` response so staging stays out of search. Code names the bucket `skymap-data` in `syncR2.ts`, `uploadSiteMedia.sh` and `r2-cors` until the cut flips it to `cosmomap-data`. The owner steps and the cut checklist are in [the rename plan](superpowers/plans/2026-12-20-cosmomap-rename.md).
 
 ### Cache-Control + CORS
 
 - **Cache:** shell via `public/_headers` (JS/CSS/WGSL/WASM `max-age=31536000, immutable`; famous WebPs `max-age=86400`) — these rules are belt-and-braces that only reach `public/data/` under a local `vite preview`; production data bytes come from R2, whose cache policy is set independently by `buildGroups()`. R2 objects get their `Cache-Control` per group from `buildGroups()` in `syncR2.ts`: every hashed data file (the five binary families under `public/data/` plus the root JSON) is `immutable, max-age=31536000` and never purged — the content hash invalidates a stale file, not the cache header. `manifest.json` is the one exception: `no-cache`, purged on every sync, and uploaded **last** so it never names a file the run hasn't finished uploading. Famous/hi-res images, planet textures, and every surface-tile manifest keep `max-age=86400`; the surface-tile bodies stay `immutable` (their own `<manifestKey>/vN` epoch, see above). `Mesh sources` is `no-cache` too but never purged: an edited `.blend` is re-saved under the same key, so an `immutable` header would hand a restore the pre-edit bytes. A purge must name each CORS origin: the CDN caches one copy per `Origin` header, and a bare-URL purge misses the copy the page fetches (`purgeFileEntries.ts` expands every URL over the `r2Cors.json` origins).
-- **CORS:** one R2 rule allows `GET`/`HEAD` from `cosmomap.org`, `cosmomap.rulkens.workers.dev`, the Workers branch and commit previews (`*-cosmomap.rulkens.workers.dev`, one wildcard pattern), and `localhost:5173`; re-apply with `npm run r2-cors` (`tools/deploy/r2Cors.json`). A preview origin missing from the rule loads the shell but no data: the browser blocks every R2 fetch. The CDN purge names only the exact origins, so a preview's cached copy of a non-immutable file ages out on its TTL.
+- **CORS:** one R2 rule allows `GET`/`HEAD` from `cosmomap.org`, `skymap.rulkens.com`, both `*.rulkens.workers.dev` Workers and their branch and commit previews (one wildcard pattern each), and `localhost:5173`; re-apply with `npm run r2-cors` (`tools/deploy/r2Cors.json`). A preview origin missing from the rule loads the shell but no data: the browser blocks every R2 fetch. The CDN purge names only the exact origins, so a preview's cached copy of a non-immutable file ages out on its TTL.
 
 ### Wire compression + edge cache
 
