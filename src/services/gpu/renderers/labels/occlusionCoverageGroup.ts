@@ -43,7 +43,7 @@ import MASK_VERTEX from '../../shaders/occlusionMask/vertex.wesl?static';
 import MASK_FRAGMENT from '../../shaders/occlusionMask/fragment.wesl?static';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import { bindGroup } from '../../resources/bindGroup';
-import { gpuBuffer } from '../../resources/gpuBuffer';
+import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
 
 // The group index the overlay pipelines bind this joint at, named once so `setBindGroup` and the
 // `@group(1)` in sceneDepth.wesl share one source of truth.
@@ -59,38 +59,27 @@ export const OCCLUSION_COVERAGE_LAYOUT = bindGroupLayoutOf(
   },
 );
 
-/**
- * Byte offsets of the binding-2 uniform, mirroring `SampledDepthFrame` in
- * `shaders/lib/sceneDepth.wesl`. Named rather than inline because a silent
- * drift here writes the camera where the shader reads padding. The
- * `vec3` ends at 76 and the following `vec2` aligns to 8, so 80, and WGSL
- * rounds the struct up to its 16-byte alignment.
- */
-export const OCCLUSION_DEPTH_INV_MVP_OFFSET = 0;
-export const OCCLUSION_DEPTH_CAM_POS_OFFSET = 64; // mat4x4<f32>
-export const OCCLUSION_DEPTH_VIEWPORT_OFFSET = 80;
-export const OCCLUSION_DEPTH_UNIFORM_BYTES = 96;
+const SAMPLED_DEPTH_FRAME = VERTEX_OCCLUDE.structs.SampledDepthFrame.uniform;
 
-/** Upload the binding-2 record. A null frame always arrives with the
- *  far-cleared placeholder view, so the shader never reads invMvp/camPosKm
- *  in that case: only the viewport is written then. */
+/** The binding-2 buffer's size: `SampledDepthFrame` (`shaders/lib/sceneDepth.wesl`) as the shader lays it out. */
+export const OCCLUSION_DEPTH_UNIFORM_BYTES = SAMPLED_DEPTH_FRAME.size;
+
+// A null frame arrives with the far-cleared placeholder view, so the shader never reads these.
+const NO_MATRIX: readonly number[] = new Array<number>(16).fill(0);
+const NO_POSITION = [0, 0, 0] as const;
+
+/** Upload the binding-2 record. */
 export function writeOcclusionDepthFrame(
   device: GPUDevice,
   buffer: GPUBuffer,
   frame: SampledDepthKmFrame | null,
   viewportPx: Readonly<Vec2>,
 ): void {
-  if (frame !== null) {
-    const camera = new Float32Array(OCCLUSION_DEPTH_VIEWPORT_OFFSET / 4);
-    camera.set(frame.invMvp, OCCLUSION_DEPTH_INV_MVP_OFFSET / 4);
-    camera.set(frame.camPosKm, OCCLUSION_DEPTH_CAM_POS_OFFSET / 4);
-    device.queue.writeBuffer(buffer, 0, camera);
-  }
-  device.queue.writeBuffer(
-    buffer,
-    OCCLUSION_DEPTH_VIEWPORT_OFFSET,
-    new Float32Array([viewportPx[0], viewportPx[1]]),
-  );
+  writeUniformBuffer(device, buffer, SAMPLED_DEPTH_FRAME, {
+    invMvp: frame?.invMvp ?? NO_MATRIX,
+    camPosKm: frame?.camPosKm ?? NO_POSITION,
+    viewportPx: [viewportPx[0], viewportPx[1]],
+  });
 }
 
 /** The group-1 bind group for `scene`; a resized target's new views make a new group. */
@@ -104,14 +93,4 @@ export function createOcclusionCoverageBindGroup(
     sceneDepthTex: scene.depthView,
     depthFrame: frameBuffer,
   });
-}
-
-/** The binding-2 buffer an occluding renderer owns, one per instance. */
-export function createOcclusionDepthFrameBuffer(device: GPUDevice, label: string): GPUBuffer {
-  return gpuBuffer(
-    device,
-    label,
-    GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-    OCCLUSION_DEPTH_UNIFORM_BYTES,
-  );
 }
