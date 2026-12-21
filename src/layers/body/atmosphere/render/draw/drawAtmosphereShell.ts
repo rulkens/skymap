@@ -1,6 +1,9 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
+import type { AtmosphereUniformValues } from '../../@types/AtmosphereUniformValues';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
+import { ATMOSPHERE_UNIFORMS_LAYOUT } from '../../data/atmosphereStructLayouts';
 import type { AtmosphereShellDepth } from '../../@types/AtmosphereShellDepth';
 import { drawShellMesh } from '../../utils/drawShellMesh';
 import { writeShellDepthFrame } from '../../utils/writeShellDepthFrame';
@@ -14,12 +17,12 @@ import { SHELL_LAYOUT } from '../layouts/shellLayout';
  */
 export const drawAtmosphereShell: DrawFn<
   AtmosphereDef,
-  [bodyId: string, uniforms: Float32Array, depth: AtmosphereShellDepth]
+  [bodyId: string, uniforms: AtmosphereUniformValues, depth: AtmosphereShellDepth]
 > = (pass, atmosphere, bodyId, uniforms, depth) => {
   const { device, pipelines, resources } = atmosphere;
   const body = resources.bodies.cache.get(bodyId);
   if (body === undefined) return;
-  device.queue.writeBuffer(body.shell, 0, uniforms);
+  writeUniformBuffer(device, body.shell, ATMOSPHERE_UNIFORMS_LAYOUT, uniforms);
   writeShellDepthFrame(atmosphere, body.shellDepthFrame, depth);
   drawShellMesh(
     pass,

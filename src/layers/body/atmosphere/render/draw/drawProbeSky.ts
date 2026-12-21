@@ -2,6 +2,9 @@ import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { drawFullscreen } from '../../../../../services/gpu/resources/drawFullscreen';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
+import type { AtmosphereUniformValues } from '../../@types/AtmosphereUniformValues';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
+import { ATMOSPHERE_UNIFORMS_LAYOUT } from '../../data/atmosphereStructLayouts';
 import { AERIAL_APPLY_LAYOUT } from '../layouts/aerialApplyLayout';
 
 /**
@@ -11,12 +14,12 @@ import { AERIAL_APPLY_LAYOUT } from '../layouts/aerialApplyLayout';
  */
 export const drawProbeSky: DrawFn<
   AtmosphereDef,
-  [bodyId: string, uniforms: Float32Array, farDepthView: GPUTextureView]
+  [bodyId: string, uniforms: AtmosphereUniformValues, farDepthView: GPUTextureView]
 > = (pass, atmosphere, bodyId, uniforms, farDepthView) => {
   const { device, pipelines, resources } = atmosphere;
   const body = resources.bodies.cache.get(bodyId);
   if (body === undefined) return;
-  device.queue.writeBuffer(body.probeSky, 0, uniforms);
+  writeUniformBuffer(device, body.probeSky, ATMOSPHERE_UNIFORMS_LAYOUT, uniforms);
   const group = cachedBindGroup(
     device,
     AERIAL_APPLY_LAYOUT,

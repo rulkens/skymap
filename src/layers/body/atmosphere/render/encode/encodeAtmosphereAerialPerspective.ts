@@ -43,7 +43,7 @@ export const encodeAtmosphereAerialPerspective: EncodeFn<
   writeAerialPerspectiveUniforms(
     atmosphere,
     entry.body.id,
-    atmosphereShellUniforms(atmosphere, entry, row, ctx, state),
+    atmosphereShellUniforms(entry, row, ctx, state),
   );
   if (!aerialBakeIsRead(entry)) return;
 

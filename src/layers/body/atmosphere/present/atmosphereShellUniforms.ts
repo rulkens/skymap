@@ -12,23 +12,19 @@ import { mat4d } from 'wgpu-matrix';
 import { FROXEL_SLICE_KM } from '../data/froxelVolume';
 import { SCENE_RINGS } from '../../../../data/bodies/sceneRings';
 import { composeBodySlabMvp } from '../../../../utils/camera/bodyCompose/composeBodySlabMvp';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
-import type { AtmosphereDef } from '../@types/AtmosphereDef';
-import { ATMOSPHERE_UNIFORMS_LAYOUT } from '../data/atmosphereStructLayouts';
-import { writeUniforms } from '../../../../utils/gpu/writeUniforms';
+import type { AtmosphereUniformValues } from '../@types/AtmosphereUniformValues';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { daylightWeight } from '../utils/daylightWeight';
 import { scatteringColumnAbove } from '../utils/scatteringColumnAbove';
 import { sunZenithCos } from '../utils/sunZenithCos';
 
-/** Writes the record into the renderer's scratch and returns it: copy it (`writeBuffer`) before the next call. */
+/** The `AtmosphereUniforms` values for `entry` on `slab`, for `writeUniformBuffer`. */
 export function atmosphereShellUniforms(
-  atmosphere: Renderer<AtmosphereDef>,
   entry: AtmosphereDrawEntry,
   slab: Slab,
   ctx: FrameView,
   state: PassState,
-): Float32Array {
+): AtmosphereUniformValues {
   const { body, params, atmosphereTopM, camLocal, sunLocal } = entry;
   // An entry exists only where bodyPose resolved (atmosphereEntry is null for a body with no pose).
   const pose = ctx.bodyPose(body.id)!;
@@ -55,8 +51,7 @@ export function atmosphereShellUniforms(
   const ringInnerRatio = ring === undefined ? 0 : ring.innerRadiusKm / params.atmosphereTopKm;
   const ringOuterRatio = ring === undefined ? 0 : ring.outerRadiusKm / params.atmosphereTopKm;
 
-  const scratch = atmosphere.resources.uniformScratch;
-  writeUniforms(ATMOSPHERE_UNIFORMS_LAYOUT, scratch, {
+  return {
     mvp: narrowMat4(mvp),
     sunDirLocal: sunLocal,
     bottomRadius,
@@ -67,6 +62,5 @@ export function atmosphereShellUniforms(
     ringOuterRatio,
     froxelSliceKm: FROXEL_SLICE_KM,
     invMvp: narrowMat4(invMvp),
-  });
-  return scratch;
+  };
 }

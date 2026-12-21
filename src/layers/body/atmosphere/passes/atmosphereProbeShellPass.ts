@@ -37,7 +37,7 @@ export function atmosphereProbeShellPass(runtime: BodyRuntime): ContentPass {
         pass,
         atmosphere,
         entry.body.id,
-        atmosphereShellUniforms(atmosphere, entry, view.slab, ctx, state),
+        atmosphereShellUniforms(entry, view.slab, ctx, state),
         ctx.snapshot.renderTargets.farDepthView(),
         view.viewportPx,
       );

@@ -39,7 +39,7 @@ export function atmosphereShellPass(runtime: BodyRuntime): ContentPass {
         pass,
         atmosphere,
         entry.body.id,
-        atmosphereShellUniforms(atmosphere, entry, view.slab, ctx, state),
+        atmosphereShellUniforms(entry, view.slab, ctx, state),
         {
           ...sampledDepthBinding(view.sampledDepth, ctx.bodyPose, ctx.snapshot.renderTargets),
           viewportPx: view.viewportPx,

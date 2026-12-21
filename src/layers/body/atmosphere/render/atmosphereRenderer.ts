@@ -121,15 +121,6 @@ export function createAtmosphereRenderer(
         rings: keyed('atmosphere-ring', (bodyId) => ({
           strip: textureSpec(`atmosphere-ring-${bodyId}`, RING_PLACEHOLDER_TEXTURE),
         })),
-        uniformScratch: scratch('atmosphere-uniform-scratch', {
-          floats: ATMOSPHERE_UNIFORMS_LAYOUT.size / 4,
-        }),
-        depthFrameScratch: scratch('atmosphere-depth-frame-scratch', {
-          floats: SHELL_DEPTH_FRAME_LAYOUT.size / 4,
-        }),
-        skyViewScratch: scratch('atmosphere-skyview-scratch', {
-          floats: SKY_VIEW_PARAMS_LAYOUT.size / 4,
-        }),
       },
     }),
   );

@@ -15,8 +15,6 @@
 import type { PassState } from '../../../../../@types/engine/frame/PassState';
 import type { EncodeFn } from '../../../../../@types/rendering/EncodeFn';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
-import { SKY_VIEW_PARAMS_LAYOUT } from '../../data/atmosphereStructLayouts';
 import { ensureAtmosphereBaked } from './ensureAtmosphereBaked';
 import { dispatchSkyView } from '../dispatch/dispatchSkyView';
 import type { FrameView } from '../../../../../@types/engine/frame/FrameView';
@@ -44,14 +42,12 @@ export const encodeAtmosphereSkyView: EncodeFn<
   });
   for (const { body, params, camLocal, sunLocal } of entries) {
     const radius = Math.hypot(camLocal[0], camLocal[1], camLocal[2]);
-    // Written VERBATIM into the scratch; a mis-pack mis-indexes the LUT silently.
-    writeUniforms(SKY_VIEW_PARAMS_LAYOUT, atmosphere.resources.skyViewScratch, {
+    dispatchSkyView(pass, atmosphere, body.id, {
       viewHeightKm: radius * params.atmosphereTopKm,
       sunZenithCos: sunZenithCos(camLocal, sunLocal),
       twilightSoftness: params.twilightSoftness,
       twilightIntensity: params.twilightIntensity,
     });
-    dispatchSkyView(pass, atmosphere, body.id, atmosphere.resources.skyViewScratch);
   }
   pass.end();
 };

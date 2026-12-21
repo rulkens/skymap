@@ -1,39 +1,44 @@
 import type { DispatchFn } from '../../../../../@types/rendering/DispatchFn';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
+import type { SkyViewParamValues } from '../../@types/SkyViewParamValues';
+import { SKY_VIEW_PARAMS_LAYOUT } from '../../data/atmosphereStructLayouts';
 import { LUT_WORKGROUP_SIZE } from '../../data/lutSizes';
 import { SKY_VIEW_SUN_ZENITH_EPSILON } from '../../data/skyViewSunZenithEpsilon';
 import { SKY_VIEW_LAYOUT } from '../layouts/skyViewLayout';
 
 /**
  * Regenerates body `bodyId`'s sky-view LUT (the sky colour at each view angle) in the caller's
- * open compute pass. `record` is the 16-byte `SkyViewParams`: viewHeightKm, sunZenithCos,
- * twilightSoftness, twilightIntensity. Skipped while it matches the record the LUT was last
- * baked from (the sun zenith within a tolerance); a body not baked yet draws nothing.
+ * open compute pass. Skipped while `params` match the ones the LUT was last baked from (the sun zenith within a tolerance); a body not baked yet draws nothing.
  */
-export const dispatchSkyView: DispatchFn<AtmosphereDef, [bodyId: string, record: Float32Array]> = (
-  pass,
-  atmosphere,
-  bodyId,
-  record,
-) => {
+export const dispatchSkyView: DispatchFn<
+  AtmosphereDef,
+  [bodyId: string, params: SkyViewParamValues]
+> = (pass, atmosphere, bodyId, params) => {
   const { device, pipelines, resources } = atmosphere;
   const body = resources.bodies.cache.get(bodyId);
   if (body === undefined) return;
-  device.queue.writeBuffer(body.skyViewParams, 0, record);
+  writeUniformBuffer(device, body.skyViewParams, SKY_VIEW_PARAMS_LAYOUT, params);
   const baked = body.skyViewRecord;
   // The bake is a pure function of this record, so a matching one would redraw the same table.
   // Only the sun zenith gets a tolerance, measured from the last bake: the live clock drifts it
   // every frame, and slow drift must still re-bake.
+  // `baked` is single precision, so the new values are rounded the same way before the compare.
   if (
-    record[0] === baked[0] &&
-    Math.abs(record[1]! - baked[1]!) < SKY_VIEW_SUN_ZENITH_EPSILON &&
-    record[2] === baked[2] &&
-    record[3] === baked[3]
+    Math.fround(params.viewHeightKm) === baked[0] &&
+    Math.abs(params.sunZenithCos - baked[1]!) < SKY_VIEW_SUN_ZENITH_EPSILON &&
+    Math.fround(params.twilightSoftness) === baked[2] &&
+    Math.fround(params.twilightIntensity) === baked[3]
   ) {
     return;
   }
-  baked.set(record);
+  baked.set([
+    params.viewHeightKm,
+    params.sunZenithCos,
+    params.twilightSoftness,
+    params.twilightIntensity,
+  ]);
   pass.setPipeline(pipelines.skyView);
   pass.setBindGroup(
     0,

@@ -2,6 +2,9 @@ import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
+import type { AtmosphereUniformValues } from '../../@types/AtmosphereUniformValues';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
+import { ATMOSPHERE_UNIFORMS_LAYOUT } from '../../data/atmosphereStructLayouts';
 import { drawShellMesh } from '../../utils/drawShellMesh';
 import { writeShellDepthFrame } from '../../utils/writeShellDepthFrame';
 import { SHELL_LAYOUT } from '../layouts/shellLayout';
@@ -13,12 +16,17 @@ import { SHELL_LAYOUT } from '../layouts/shellLayout';
  */
 export const drawProbeShell: DrawFn<
   AtmosphereDef,
-  [bodyId: string, uniforms: Float32Array, farDepthView: GPUTextureView, viewportPx: Vec2]
+  [
+    bodyId: string,
+    uniforms: AtmosphereUniformValues,
+    farDepthView: GPUTextureView,
+    viewportPx: Vec2,
+  ]
 > = (pass, atmosphere, bodyId, uniforms, farDepthView, viewportPx) => {
   const { device, pipelines, resources } = atmosphere;
   const body = resources.bodies.cache.get(bodyId);
   if (body === undefined) return;
-  device.queue.writeBuffer(body.probeShell, 0, uniforms);
+  writeUniformBuffer(device, body.probeShell, ATMOSPHERE_UNIFORMS_LAYOUT, uniforms);
   // kmToLocal scales a sampled depth, and the far placeholder samples none.
   writeShellDepthFrame(atmosphere, body.probeDepthFrame, {
     frame: null,

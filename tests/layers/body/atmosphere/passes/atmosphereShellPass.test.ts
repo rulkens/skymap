@@ -6,6 +6,7 @@
  * `composeBodySlabMvp` and `bodySlabCamLocal` are mocked; their math has its own tests.
  */
 
+import type { AtmosphereUniformValues } from '../../../../../src/layers/body/atmosphere/@types/AtmosphereUniformValues';
 import { describe, it, expect, vi } from 'vitest';
 import { bodySlabsOf } from '../../../../helpers/frame/bodySlabsOf';
 import { mat4d } from 'wgpu-matrix';
@@ -128,19 +129,18 @@ const STATE = {
   settings: { earth: { atmosphereExposure: ATMOSPHERE_PARAMS.earth!.exposure } },
 } as unknown as EngineState;
 
-/** The scratch is shared by every call, so each draw's record is copied as it is seen. */
 const drawSpy = vi.fn<(...args: unknown[]) => void>();
 const RENDERERS = {
-  atmosphere: { resources: { uniformScratch: new Float32Array(44) } },
+  atmosphere: { resources: {} },
 } as never;
 vi.mock('../../../../../src/layers/body/atmosphere/render/draw/drawAtmosphereShell', () => ({
   drawAtmosphereShell: (
     pass: unknown,
     atmosphere: unknown,
     bodyId: unknown,
-    uniforms: Float32Array,
+    uniforms: AtmosphereUniformValues,
     ...rest: unknown[]
-  ) => drawSpy(pass, atmosphere, bodyId, uniforms.slice(), ...rest),
+  ) => drawSpy(pass, atmosphere, bodyId, uniforms, ...rest),
 }));
 
 function makeFixture(renderer: unknown) {
@@ -207,27 +207,26 @@ describe('atmosphereShellPass.draw', () => {
       unknown,
       unknown,
       string,
-      Float32Array,
+      AtmosphereUniformValues,
     ];
     const [, , marsBodyId, marsUniforms] = drawSpy.mock.calls[1]! as [
       unknown,
       unknown,
       string,
-      Float32Array,
+      AtmosphereUniformValues,
     ];
     expect(earthBodyId).toBe('earth');
     expect(marsBodyId).toBe('mars');
 
-    // Float index 19 (byte 76) is bottomRadius (the AtmosphereUniforms byte
-    // layout) — recomputed independently per body, so a row reading the WRONG
+    // `bottomRadius` is recomputed independently per body, so a row reading the WRONG
     // ATMOSPHERE_PARAMS entry (e.g. both rows packing Earth's ratio) fails here.
     const expectedEarthBottom =
       ATMOSPHERE_PARAMS.earth!.planetRadiusKm / ATMOSPHERE_PARAMS.earth!.atmosphereTopKm;
     const expectedMarsBottom =
       ATMOSPHERE_PARAMS.mars!.planetRadiusKm / ATMOSPHERE_PARAMS.mars!.atmosphereTopKm;
-    expect(earthUniforms[19]).toBeCloseTo(expectedEarthBottom);
-    expect(marsUniforms[19]).toBeCloseTo(expectedMarsBottom);
-    expect(earthUniforms[19]).not.toBeCloseTo(marsUniforms[19]!, 3);
+    expect(earthUniforms.bottomRadius).toBeCloseTo(expectedEarthBottom);
+    expect(marsUniforms.bottomRadius).toBeCloseTo(expectedMarsBottom);
+    expect(earthUniforms.bottomRadius).not.toBeCloseTo(marsUniforms.bottomRadius!, 3);
   });
 
   it('hands the row’s sampled depth over with the frame that unprojects it, scaled to this body', () => {

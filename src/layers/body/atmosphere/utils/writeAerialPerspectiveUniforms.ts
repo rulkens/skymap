@@ -1,5 +1,8 @@
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { AtmosphereDef } from '../@types/AtmosphereDef';
+import type { AtmosphereUniformValues } from '../@types/AtmosphereUniformValues';
+import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
+import { ATMOSPHERE_UNIFORMS_LAYOUT } from '../data/atmosphereStructLayouts';
 
 /**
  * Writes body `bodyId`'s shell uniforms for the frame's aerial perspective: the froxel bake and
@@ -9,9 +12,9 @@ import type { AtmosphereDef } from '../@types/AtmosphereDef';
 export function writeAerialPerspectiveUniforms(
   atmosphere: Renderer<AtmosphereDef>,
   bodyId: string,
-  uniforms: Float32Array,
+  uniforms: AtmosphereUniformValues,
 ): void {
   const body = atmosphere.resources.bodies.cache.get(bodyId);
   if (body === undefined) return;
-  atmosphere.device.queue.writeBuffer(body.shell, 0, uniforms);
+  writeUniformBuffer(atmosphere.device, body.shell, ATMOSPHERE_UNIFORMS_LAYOUT, uniforms);
 }

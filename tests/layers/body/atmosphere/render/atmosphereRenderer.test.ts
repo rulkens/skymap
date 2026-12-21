@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
+import type { AtmosphereUniformValues } from '../../../../../src/layers/body/atmosphere/@types/AtmosphereUniformValues';
+import type { SkyViewParamValues } from '../../../../../src/layers/body/atmosphere/@types/SkyViewParamValues';
 import {
   descriptorOf,
   fakeGpuDevice,
@@ -32,7 +34,18 @@ import type { AtmosphereShellDepth } from '../../../../../src/layers/body/atmosp
  */
 
 const DUAL_SOURCE = ['dual-source-blending'];
-const UNIFORMS = new Float32Array(44);
+const UNIFORMS: AtmosphereUniformValues = {
+  mvp: new Float32Array(16),
+  sunDirLocal: [0, 0, 1],
+  bottomRadius: 0.5,
+  camPosLocal: [0, 0, 2],
+  daylight: 1,
+  exposure: 1,
+  ringInnerRatio: 0,
+  ringOuterRatio: 0,
+  froxelSliceKm: 1,
+  invMvp: new Float32Array(16),
+};
 /** `bake.wesl`'s `@workgroup_size(8, 8, 1)`, restated as the test's own truth. */
 const BAKE_WORKGROUP_SIZE = 8;
 
@@ -248,21 +261,24 @@ describe('reconcile — tier-switchable sky-view LUT size', () => {
  *  params and the two startup LUTs never change), so a matching record re-bakes the
  *  table the texture already holds. */
 describe('dispatchSkyView — re-bake only a stale LUT', () => {
-  const STILL = new Float32Array([6400, 0.25, 0.1, 1]);
-  const withSunZenith = (cos: number) => new Float32Array([STILL[0]!, cos, STILL[2]!, STILL[3]!]);
+  const STILL: SkyViewParamValues = {
+    viewHeightKm: 6400,
+    sunZenithCos: 0.25,
+    twilightSoftness: 0.1,
+    twilightIntensity: 1,
+  };
+  const withSunZenith = (cos: number): SkyViewParamValues => ({ ...STILL, sunZenithCos: cos });
 
-  it('skips while the record is identical, and re-bakes once view height moves by one ulp', async () => {
+  it('skips while the params are identical, and re-bakes once view height moves', async () => {
     const { device, renderer } = await build();
     const { pass: gpuPass, commands } = fakeComputePass(device);
     const dispatches = () => commandsNamed(commands, 'dispatchWorkgroups').length;
 
     dispatchSkyView(gpuPass, renderer, 'earth', STILL);
-    dispatchSkyView(gpuPass, renderer, 'earth', new Float32Array(STILL));
+    dispatchSkyView(gpuPass, renderer, 'earth', { ...STILL });
     expect(dispatches()).toBe(1);
 
-    const moved = new Float32Array(STILL);
-    new Uint32Array(moved.buffer)[0]! += 1;
-    dispatchSkyView(gpuPass, renderer, 'earth', moved);
+    dispatchSkyView(gpuPass, renderer, 'earth', { ...STILL, viewHeightKm: 6400.001 });
     expect(dispatches()).toBe(2);
   });
 

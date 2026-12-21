@@ -80,7 +80,7 @@ function spyRenderer(): Ready<AtmosphereDef> {
   writeUniformsSpy.mockClear();
   bakeSpy.mockClear();
   bakedSpy.mockClear();
-  return { resources: { uniformScratch: new Float32Array(44) } } as unknown as Ready<AtmosphereDef>;
+  return { resources: {} } as unknown as Ready<AtmosphereDef>;
 }
 
 const STUB_POSE = { eyeRelBodyM: [1, 2, 3] as Vec3, basisM: IDENTITY_MAT3 };
@@ -120,7 +120,7 @@ describe('encodeAtmosphereAerialPerspective', () => {
     expect(claim).not.toHaveBeenCalled();
   });
 
-  it('bakes the inside body once: one compute pass, one bake call with its id and a 44-float record', () => {
+  it('bakes the inside body once: one compute pass, one bake call with its id and the uniform values of the frame', () => {
     beginComputePass.mockClear();
     const renderer = spyRenderer();
     const claim = vi.fn(() => ({}));
@@ -138,11 +138,10 @@ describe('encodeAtmosphereAerialPerspective', () => {
     const [, bodyIdArg, uniforms] = writeUniformsSpy.mock.calls[0]! as [
       unknown,
       string,
-      Float32Array,
+      { bottomRadius: number },
     ];
     expect(bodyIdArg).toBe('earth');
-    expect(uniforms).toBeInstanceOf(Float32Array);
-    expect(uniforms).toHaveLength(44);
+    expect(uniforms.bottomRadius).toBeGreaterThan(0);
   });
 
   it('writes the record but opens no pass when the eye is too high for the apply to read the volume', () => {

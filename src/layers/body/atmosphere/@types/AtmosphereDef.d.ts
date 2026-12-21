@@ -42,9 +42,5 @@ export type AtmosphereDef = RendererDef<
     bodies: KeyedSpec<AtmosphereBodySpecs>;
     /** Per body, the ring strip its shell shows a ring in front of it through: 1x1 transparent until `setAtmosphereRingTexture` replaces it. */
     rings: KeyedSpec<{ strip: TextureSpec }>;
-    /** One scratch per record: `writeBuffer` copies at call time, so bodies can share them. */
-    uniformScratch: FloatScratchSpec;
-    depthFrameScratch: FloatScratchSpec;
-    skyViewScratch: FloatScratchSpec;
   }
 >;
