@@ -5,6 +5,8 @@ import type { TaskName } from './@types/TaskName';
 import type { TaskReply } from './@types/TaskReply';
 import type { TaskRequest } from './@types/TaskRequest';
 
+import { decodeTaskError } from './decodeTaskError';
+
 const MAX_WORKERS = 2;
 let slots: PoolSlot[] | null = null;
 const queue: PoolJob[] = [];
@@ -14,7 +16,7 @@ function settle(slot: PoolSlot, reply: TaskReply | Error): void {
   slot.job = null;
   if (reply instanceof Error) job?.reject(reply);
   else if (reply.ok) job?.resolve(reply.value);
-  else job?.reject(new Error(reply.error));
+  else job?.reject(decodeTaskError(reply));
   pump();
 }
 

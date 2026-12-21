@@ -13,6 +13,7 @@ import { blackHolesVisibility } from './visibility';
 import { BLACK_HOLE_SOURCE_ROWS } from './sources/blackHoleSourceRows';
 import { BLACK_HOLES } from './markers/data/blackHoles';
 import { create } from './create';
+import { blackHolesAssetRows } from './lensing/load/blackHolesAssetRows';
 import { destroy } from './destroy';
 import { blackHoleLensingPass } from './lensing/passes/blackHoleLensingPass';
 import { blackHoleMarkerPass } from './markers/passes/blackHoleMarkerPass';
@@ -37,6 +38,7 @@ export const blackHolesLayer = defineLayer({
   slabs: BLACK_HOLES.map(blackHoleSlabRow),
   create,
   destroy,
+  assets: blackHolesAssetRows,
   passes: (runtime) => [blackHoleLensingPass(runtime), blackHoleMarkerPass(runtime)],
   guides: (runtime) => ({
     screenLabels: [blackHoleLabelSource(runtime)],
