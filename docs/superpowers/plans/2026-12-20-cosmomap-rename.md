@@ -67,7 +67,9 @@ The implementer lists these in the staging PR body and runs none of them.
    `https://cosmomap.org/*`, the rest → `https://cosmomap.org/<same path>` + query.
    `skymap-data.rulkens.com/*` → `https://data.cosmomap.org/*`.
 5. Delete the `noindex` header rule.
-6. Rename the GitHub repo to `rulkens/cosmomap`; `git remote set-url` in each checkout.
+6. Rename the GitHub repo to `rulkens/cosmomap`; `git remote set-url` in each checkout. In the same
+   change, `github.com/rulkens/skymap` → `github.com/rulkens/cosmomap` in code and docs, and drop that
+   allowance from Task 9's guard (a new-name link would 404 before the rename).
 7. Cut a release (`/release`) so Zenodo mints a version under the new title; check the GitHub integration triggered.
 8. Desktop: build new installers; kiosks reinstall and re-mirror.
 9. Later: delete the `skymap` Worker and the `skymap-data` bucket.
