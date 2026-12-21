@@ -32,7 +32,7 @@
  * Blend descriptors whose factors differ from these two are genuinely
  * different primitives, not copies to consolidate:
  *
- *   - `instancedQuadRenderer`'s straight-alpha OVER branch
+ *   - the retired instanced-quad factory's straight-alpha OVER branch
  *     (`color.srcFactor: 'src-alpha'`) — its fragment has NOT premultiplied,
  *     so it needs the extra src-alpha multiply. Not this OVER.
  *   - `milkyWayCloudRenderer`'s dust-multiply (`dst`/`zero`) — physical

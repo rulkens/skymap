@@ -7,46 +7,54 @@
  */
 
 import type { ContentPass } from '../../../../../@types/engine/frame/ContentPass';
+import type { FrameView } from '../../../../../@types/engine/frame/FrameView';
+import type { SlabView } from '../../../../../@types/engine/frame/SlabView';
+import { defineContentPass } from '../../../../../services/engine/frame/defineContentPass';
 import type { GalaxyCatalogRuntime } from '../../../@types/GalaxyCatalogRuntime';
+import type { ProceduralDiskFrame } from '../@types/ProceduralDiskFrame';
+import { drawProceduralDiskPick } from '../render/draw/drawProceduralDiskPick';
+import { drawProceduralDisks } from '../render/draw/drawProceduralDisks';
 
 export function proceduralDisksPass(runtime: GalaxyCatalogRuntime): ContentPass {
-  return {
+  const frameOf = (view: SlabView, ctx: FrameView): ProceduralDiskFrame => ({
+    viewProj: view.vp,
+    viewportPx: view.viewportPx,
+    camPosWorld: view.camPos,
+    pxPerRad: ctx.drawPxPerRad,
+    focusBindGroup: runtime.focusBindGroup,
+    pickCodeOf: runtime.pickCodes.pickCodeOf,
+  });
+
+  return defineContentPass({
     name: 'procedural-disks',
 
-    drawRenderers: () => ({ proceduralDiskRenderer: runtime.proceduralDiskRenderer }),
+    drawRenderers: () => ({ disks: runtime.proceduralDiskRenderer }),
 
-    pickRenderers: () => ({ pick: runtime.proceduralDiskRenderer.pick }),
+    pickRenderers: () => ({ pick: runtime.proceduralDiskPickRenderer }),
 
     enabled(state) {
       if (!state.settings.thumbnails.enabled) return false;
       return runtime.proceduralDisks.lastOutput.instances.length > 0;
     },
 
-    draw(pass, view, ctx, state) {
-      runtime.proceduralDiskRenderer.draw(
+    draw(pass, view, ctx, _state, { disks }) {
+      drawProceduralDisks(
         pass,
-        view.vp,
-        view.viewportPx,
-        view.camPos,
-        ctx.drawPxPerRad,
-        runtime.focusBindGroup,
+        disks,
+        frameOf(view, ctx),
         runtime.proceduralDisks.lastOutput.instances,
       );
     },
 
-    // Pick aspect — replays the retained disk instances (the last-drawn LOD set,
-    // held inside the renderer) through the r32uint pick pipeline. Only the
-    // CAMERA is caller-supplied (from the resolved SlabView), so the pick uniform
-    // reflects the frame being picked, never a stale draw()-time stash.
-    drawPick(pass, view, ctx, state) {
-      runtime.proceduralDiskRenderer.pickDisks(
+    // Only the CAMERA is caller-supplied (the resolved SlabView), so the pick reflects the frame
+    // being picked; the instances are the same last-planned set the visual draw used.
+    drawPick(pass, view, ctx, _state, { pick }) {
+      drawProceduralDiskPick(
         pass,
-        view.vp,
-        view.viewportPx,
-        view.camPos,
-        ctx.drawPxPerRad,
-        runtime.focusBindGroup,
+        pick,
+        frameOf(view, ctx),
+        runtime.proceduralDisks.lastOutput.instances,
       );
     },
-  };
+  });
 }

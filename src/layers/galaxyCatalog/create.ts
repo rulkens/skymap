@@ -25,6 +25,7 @@ import { createGalaxyPointRenderer } from './pointSprites/render/galaxyPointRend
 import { createGalaxyPickRenderer } from './pointSprites/render/galaxyPickRenderer';
 import { createTexturedDiskRenderer } from './disks/textured/render/texturedDiskRenderer';
 import { createProceduralDiskRenderer } from './disks/procedural/render/proceduralDiskRenderer';
+import { createProceduralDiskPickRenderer } from './disks/procedural/render/proceduralDiskPickRenderer';
 import { wireImpostorSubsystems } from './disks/load/wireImpostorSubsystems';
 import { wireGalaxyCatalogSourceSlot } from './records/load/wireGalaxyCatalogSourceSlot';
 import { createFamousGalaxiesMetaSlot } from './famousGalaxies/load/famousGalaxiesMetaSlot';
@@ -49,19 +50,14 @@ export async function create(
   const pickCodes = catalogPickCodes(GALAXY_CATALOG_SOURCE_ROWS, deps.pickCode);
 
   const pointRenderer = createGalaxyPointRenderer(device, { targetFormat: HDR_TARGET_FORMAT });
-  const texturedDiskRenderer = createTexturedDiskRenderer({
-    device,
-    context: deps.ctx.context,
+  const texturedDiskRenderer = createTexturedDiskRenderer(device, {
     targetFormat: HDR_TARGET_FORMAT,
-    canvas: deps.ctx.canvas,
   });
-  const proceduralDiskRenderer = createProceduralDiskRenderer({
-    device,
-    context: deps.ctx.context,
+  const proceduralDiskRenderer = createProceduralDiskRenderer(device, {
     targetFormat: HDR_TARGET_FORMAT,
-    canvas: deps.ctx.canvas,
+  });
+  const proceduralDiskPickRenderer = createProceduralDiskPickRenderer(device, {
     reversedZ: SLAB_REVERSED_Z[COSMO]!,
-    pickCodeOf: pickCodes.pickCodeOf,
   });
   const pickRenderer = createGalaxyPickRenderer(device, { reversedZ: SLAB_REVERSED_Z[COSMO]! });
 
@@ -120,6 +116,7 @@ export async function create(
     pickRenderer,
     texturedDiskRenderer,
     proceduralDiskRenderer,
+    proceduralDiskPickRenderer,
     galaxyAtlas,
     texturedDisks,
     proceduralDisks,

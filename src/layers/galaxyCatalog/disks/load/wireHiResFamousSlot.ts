@@ -8,6 +8,7 @@
 import { createAssetSlot } from '../../../../../packages/shared/src/services/loading/AssetSlot';
 import { createHiResFamousTexture } from '../../hiResFamous/load/hiResFamousTexture';
 import { createHiResFamousSubsystem } from '../../hiResFamous/subsystems/hiResFamousSubsystem';
+import { bindTexturedDiskHiRes } from '../textured/utils/bindTexturedDiskHiRes';
 import { HI_RES_LAYER_COUNT } from '../../hiResFamous/data/hiResLayerCount';
 
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
@@ -19,7 +20,7 @@ import type { TexturedDiskSubsystem } from '../textured/@types/TexturedDiskSubsy
 export function wireHiResFamousSlot(deps: {
   readonly device: GPUDevice;
   readonly requestRender: () => void;
-  readonly texturedDiskRenderer: Pick<TexturedDiskRenderer, 'bindHiResArray'>;
+  readonly texturedDiskRenderer: TexturedDiskRenderer;
   readonly texturedDisks: Pick<TexturedDiskSubsystem, 'setHiResFamous'>;
 }): AssetSlot<HiResFamousPair, HiResFamousReq> {
   // What the renderer has bound, which a pair superseded mid-commit makes differ from
@@ -51,7 +52,7 @@ export function wireHiResFamousSlot(deps: {
       // Bind and hand over FIRST: between these two lines and the destroys below
       // there is no frame where the renderer samples a dead view or the planner
       // reference is absent, so no famous galaxy drops to its atlas tile.
-      deps.texturedDiskRenderer.bindHiResArray(pair.texture.getTextureView());
+      bindTexturedDiskHiRes(deps.texturedDiskRenderer, pair.texture.getTextureView());
       deps.texturedDisks.setHiResFamous(pair.subsystem);
       if (previous) destroyPair(previous);
     },

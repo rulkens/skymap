@@ -22,7 +22,7 @@
  * the third much-smaller layer would survive).
  *
  * This file owns the GPUTexture + view + bookkeeping ONLY; the bind-group
- * layout lives in 'texturedDiskRenderer.ts'.
+ * layout lives in 'texturedDiskLayout.ts'.
  */
 
 import type { HiResFamousTexture } from '../@types/HiResFamousTexture';

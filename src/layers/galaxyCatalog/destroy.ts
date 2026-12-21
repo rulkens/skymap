@@ -20,8 +20,9 @@ export function destroy(runtime: GalaxyCatalogRuntime): void {
   runtime.galaxyAtlas.destroy();
 
   destroyRenderer(runtime.pickRenderer);
-  runtime.proceduralDiskRenderer.destroy();
-  runtime.texturedDiskRenderer.destroy();
+  destroyRenderer(runtime.proceduralDiskRenderer);
+  destroyRenderer(runtime.proceduralDiskPickRenderer);
+  destroyRenderer(runtime.texturedDiskRenderer);
   destroyRenderer(runtime.pointRenderer);
 
   runtime.catalogs.clear();
