@@ -74,26 +74,14 @@ export function fieldHeaderValues(input: FieldHeaderInput): FieldHeaderValues {
     // Dust is always appended AFTER every emission component, so its slice starts at `emissionCount`.
     counts: [emissionCount, emissionCount, dust.count, primaryCount],
     counts2: [input.spurCloudRange?.start ?? 0, dust.mapHeightPx, targetSizePx[0], targetSizePx[1]],
-    // .w is the TEMPORARY starGrainLodBias.
-    dustExtinction: [
-      dust.extinctionRgb[0],
-      dust.extinctionRgb[1],
-      dust.extinctionRgb[2],
-      input.starGrainLodBias ?? 0,
-    ],
+    dustExtinction: [dust.extinctionRgb[0], dust.extinctionRgb[1], dust.extinctionRgb[2], 0],
     dustNoise: [
       dust.noise.tileUnits,
       dust.noise.amplitude,
       dust.noise.cloudOffset,
       dust.noise.contrastExp,
     ],
-    // .w is the TEMPORARY starGrainFootprintAniso.
-    dustSlices: [
-      dust.slices.t1,
-      dust.slices.t2,
-      dust.slices.t3,
-      input.starGrainFootprintAniso ?? 0,
-    ],
+    dustSlices: [dust.slices.t1, dust.slices.t2, dust.slices.t3, 0],
     // Named lane by lane, NOT iterated over `debugViews`: a loop would hang the GPU layout on
     // JS object key order.
     debugView: [debugViews.dust, debugViews.ismMap, debugViews.orientation, galaxyWeight],
@@ -129,9 +117,8 @@ export function fieldHeaderValues(input: FieldHeaderInput): FieldHeaderValues {
       youngStars.nearFadeStart ?? 0,
       youngStars.nearFadeEnd ?? 0,
     ],
-    // .x is the TEMPORARY starGrainMean; absent is the neutral 1, not 0.
     perf: [
-      input.starGrainMean ?? 1,
+      0,
       input.starGrainWarpAmp ?? 0,
       input.armCloudRange?.start ?? 0,
       input.armCloudRange?.end ?? 0,

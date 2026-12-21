@@ -51,9 +51,6 @@ const input: FieldHeaderInput = {
   },
   starGrainFeatureScale: 26000,
   starGrainWarpAmp: 30000,
-  starGrainLodBias: 33000,
-  starGrainFootprintAniso: 33001,
-  starGrainMean: 33002,
   cutFloor: 31000,
   armCloudRange: { start: 32000, end: 32001 },
   spurCloudRange: { start: 32002, end: 32003 },
@@ -71,16 +68,16 @@ describe('fieldHeaderValues', () => {
     // dustOffset is emissionCount: dust is appended last.
     expect(v.counts).toEqual([EMISSION_COUNT, EMISSION_COUNT, 14001, 14002]);
     expect(v.counts2).toEqual([32002, 16000, 15000, 15001]);
-    expect(v.dustExtinction).toEqual([17000, 17001, 17002, 33000]);
+    expect(v.dustExtinction).toEqual([17000, 17001, 17002, 0]);
     expect(v.dustNoise).toEqual([18000, 18001, 18002, 18003]);
-    expect(v.dustSlices).toEqual([19000, 19001, 19002, 33001]);
+    expect(v.dustSlices).toEqual([19000, 19001, 19002, 0]);
     expect(v.debugView).toEqual([21000, 21001, 21002, 22000]);
     expect(v.ismMapChannels).toEqual([23000, 23001, 23002, 23003]);
     expect(v.bubbleView).toEqual([21003, 27000, 27001, 27002]);
     expect(v.dustDetail).toEqual([24000, 25000, 25001, 26000]);
     expect(v.dustCarve).toEqual([28000, 28001, 28002, 32003]);
     expect(v.youngStars).toEqual([29000, 29001, 29002, 29003]);
-    expect(v.perf).toEqual([33002, 30000, 32000, 32001]);
+    expect(v.perf).toEqual([0, 30000, 32000, 32001]);
   });
 
   it('sets the dust lanes inert when a pass has no dust, rather than leaving them out', () => {
@@ -91,9 +88,6 @@ describe('fieldHeaderValues', () => {
       youngStars: _youngStars,
       starGrainFeatureScale: _starGrainFeatureScale,
       starGrainWarpAmp: _starGrainWarpAmp,
-      starGrainLodBias: _starGrainLodBias,
-      starGrainFootprintAniso: _starGrainFootprintAniso,
-      starGrainMean: _starGrainMean,
       cutFloor: _cutFloor,
       armCloudRange: _armCloudRange,
       spurCloudRange: _spurCloudRange,
@@ -113,8 +107,7 @@ describe('fieldHeaderValues', () => {
     expect(inert.bubbleView).toEqual([21003, 0, 0, 0]);
     // contrastGamma/invMeanNorm are a neutral (1, 1): a stray nonzero starsWeight would otherwise pow() toward a black hole.
     expect(inert.youngStars).toEqual([1, 1, 0, 0]);
-    // starGrainMean absent packs the neutral 1, not 0.
-    expect(inert.perf).toEqual([1, 0, 0, 0]);
+    expect(inert.perf).toEqual([0, 0, 0, 0]);
     expect(inert.camRight[3]).toBe(0);
   });
 });

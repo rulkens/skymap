@@ -59,9 +59,6 @@ type YoungStarsRenderKnobs = Pick<
   | 'starGrainFeatureScaleNear'
   | 'starGrainFeatureScaleFar'
   | 'starGrainWarpAmp'
-  | 'starGrainLodBias'
-  | 'starGrainFootprintAniso'
-  | 'starGrainMean'
 >;
 
 const HII_BAG_PATH_PREFIX: Record<HiiSliderSpec['bag'], string> = {
@@ -379,36 +376,6 @@ const HII_YOUNG_STARS_GRAIN_SLIDERS: readonly HiiSliderSpec[] = [
     format: (v) => v.toFixed(2),
     info: 'Domain-warp displacement (world units) applied to the star-grain lookup before all three octaves — fixes the grain visibly repeating its own tile. Too large and the warp starts shredding the grain apart instead of just breaking the repeat; that begins around 1x the tile width.',
   },
-  {
-    bag: 'render',
-    key: 'starGrainLodBias',
-    label: 'Grain LOD bias',
-    min: -3,
-    max: 1,
-    step: 0.25,
-    format: (v) => v.toFixed(2),
-    info: 'Mip levels added to every star-grain octave. Negative keeps the speckle sharper further out, at the cost of more fetches. Temporary.',
-  },
-  {
-    bag: 'render',
-    key: 'starGrainFootprintAniso',
-    label: 'Grain footprint aniso',
-    min: 0,
-    max: 1,
-    step: 0.05,
-    format: (v) => v.toFixed(2),
-    info: 'Blends the grain footprint from the widest screen axis (0) to the narrowest (1): keeps grazing-angle speckle without a global bias. Temporary.',
-  },
-  {
-    bag: 'render',
-    key: 'starGrainMean',
-    label: 'Grain mean',
-    min: 0.7,
-    max: 1.2,
-    step: 0.01,
-    format: (v) => v.toFixed(2),
-    info: 'Multiplies the final grain term; 1 is the mean-1 mip chain, about 0.87 matches the old term brightness. Temporary.',
-  },
 ];
 
 function HiiSection(): ReactNode {
@@ -422,9 +389,6 @@ function HiiSection(): ReactNode {
     starGrainFeatureScaleNear: render.starGrainFeatureScaleNear,
     starGrainFeatureScaleFar: render.starGrainFeatureScaleFar,
     starGrainWarpAmp: render.starGrainWarpAmp,
-    starGrainLodBias: render.starGrainLodBias,
-    starGrainFootprintAniso: render.starGrainFootprintAniso,
-    starGrainMean: render.starGrainMean,
   };
   const open = useAppSelector((state) => state.ui.openSections.hii);
   const shellsOpen = useAppSelector((state) => state.ui.openSections.hiiShells);

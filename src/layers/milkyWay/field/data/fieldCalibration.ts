@@ -42,18 +42,14 @@ export const FIELD_CALIBRATION = {
     // Breaks the grain's tile repeat while staying under one tile
     // (starGrain.wesl's own doc); 0 makes the repeat visible again.
     starGrainWarpAmp: 0.04,
-    // TEMPORARY workbench knobs; 0 / 0 / 1 reproduce the shipped grain.
-    starGrainLodBias: 0,
-    starGrainFootprintAniso: 0,
-    starGrainMean: 1,
     // The level under which a component's column is not drawn, in target
     // units. The owner's pick: it dims the far arms by a few 8-bit steps
     // for about 1 ms a frame. 1e-4 keeps the canvas within one step.
     cutFloor: 1e-3,
     // One static value could not serve both regimes; `deriveFieldFrameLanes`
     // blends them by camera distance.
-    starGrainFeatureScaleNear: 4,
-    starGrainFeatureScaleFar: 15,
+    starGrainFeatureScaleNear: 6,
+    starGrainFeatureScaleFar: 24,
     // DERIVATIVE scale (noise suppression before the gradient), then the
     // INTEGRATION scale (averaging after the tensor), conventionally 2-3x it.
     orientationSigmaDerivTexels: 1.5,

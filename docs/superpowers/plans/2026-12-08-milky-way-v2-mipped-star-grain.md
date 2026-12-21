@@ -64,18 +64,18 @@ fn starGrainFootprint(samplePoint: vec3<f32>) -> f32; // derivatives: call above
 
 ### Task 2: tuning round with the owner — `review: no`
 
-Two temporary workbench sliders, removed in Task 3:
+The tuning sliders (lod bias, footprint aniso, mean) are gone; the owner's values:
 
-- `grainLodBias` (levels, default 0): added to every octave's level. Negative keeps the speckle
-  further out, at the cost of shimmer and some of the saving.
-- `grainMean` (default 1): scales the term, to bring the tier back to the old brightness if the
-  owner wants it.
+- Feature scale near 6, far 24 (both stay live knobs).
+- Footprint aniso 0.4, frozen as `STAR_GRAIN_FOOTPRINT_ANISO` in `starGrain.wesl`.
+- LOD bias 0 and mean 1: knobs deleted, the code folded away.
+- `youngStars` values unchanged from the defaults.
 
-- [ ] Sliders in; the owner tunes per pose; values recorded here.
+- [x] Sliders in; the owner tunes per pose; values recorded here.
 
 ### Task 3: freeze, measure, prove no repeat — `review: yes`
 
-- [ ] The owner's values become constants (or the knob is deleted at its default); sliders gone.
+- [x] The owner's values become constants (or the knob is deleted at its default); sliders gone.
 - [ ] A/B against main at the seven poses; the plan records the numbers.
 - [ ] A long young-star chain seen close, next to the same view at warp amplitude 0 (proof the
       view would show a repeat); the owner signs off each pose.

@@ -78,12 +78,6 @@ export type RenderSettings = {
    * 0.64 world units). Past about 1x the tile width the warp shreds the grain.
    */
   readonly starGrainWarpAmp: number;
-  /** TEMPORARY: mip levels added to every grain octave's level; negative keeps speckle further out. */
-  readonly starGrainLodBias: number;
-  /** TEMPORARY: 0..1, grain footprint blends in log space from the widest screen axis (0) to the narrowest (1). */
-  readonly starGrainFootprintAniso: number;
-  /** TEMPORARY: multiplier on the final grain term. */
-  readonly starGrainMean: number;
   /**
    * The adaptive cut's floor (`splatSilhouette.wesl`'s `splatCutSq`): a field
    * or HII component is drawn only out to where its own column falls under

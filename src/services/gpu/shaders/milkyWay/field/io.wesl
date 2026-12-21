@@ -91,11 +91,7 @@
 // boundRadius multiples of shadeCommon.wesl's near-camera fade (hiiNearFade),
 // applied to every HII group; <= 0 disables it.
 //
-// TEMPORARY star-grain knobs (removed with the workbench sliders), real only
-// in an HII header: dustExtinction.w is starGrainLodBias, dustSlices.w is
-// starGrainFootprintAniso, perf.x is starGrainMean (packed 1 when absent).
-//
-// perf: .x is starGrainMean (above). .y is starGrainWarpAmp (world units), real
+// perf: .x is spare, packed 0. .y is starGrainWarpAmp (world units), real
 // only in an HII header: starGrain.wesl's domain-warp displacement. .zw are
 // armCloudStart/armCloudEnd, real only in the FIELD header: fieldSplat/
 // renorm.wesl applies the arm-cloud scale to instances in that range.
