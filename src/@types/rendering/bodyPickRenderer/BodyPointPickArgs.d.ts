@@ -19,6 +19,8 @@ import type { BodyGlintPick } from './BodyGlintPick';
  */
 export type BodyPointPickArgs =
   | {
+      /** Names this draw within its pick submit (say the slab index and what it draws): draws sharing a key share buffers. */
+      readonly callKey: string;
       /** Rebased camera-relative view-projection (`narrowMat4(rebaseViewProj(...))`). */
       readonly vp: Float32Array;
       /** Viewport size in physical pixels — feeds the pixel-size-to-clip conversion. */
@@ -30,6 +32,7 @@ export type BodyPointPickArgs =
       readonly variant?: 'sceneStar';
     }
   | {
+      readonly callKey: string;
       readonly vp: Float32Array;
       readonly viewportPx: Vec2;
       readonly pxPerRad: number;

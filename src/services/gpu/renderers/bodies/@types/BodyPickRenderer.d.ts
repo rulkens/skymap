@@ -3,7 +3,7 @@ import type { BodyPickDef } from './BodyPickDef';
 
 /**
  * The r32uint pick provider for the NEAR0 foreground bodies, recording into a pick pass the pick
- * program owns. `drawBodyPickSphere` and `drawBodyPickPoints` take a slot per call within one
- * submit; `beginBodyPickSubmit` resets the slots, once per submit.
+ * program owns. `drawBodyPickSphere` and `drawBodyPickPoints` each name their draw (`callKey`), so
+ * one submit can record any number of them.
  */
 export type BodyPickRenderer = Renderer<BodyPickDef>;

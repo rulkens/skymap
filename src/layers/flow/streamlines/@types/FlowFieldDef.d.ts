@@ -6,6 +6,7 @@ import type { SamplerSpec } from '../../../../@types/rendering/resources/Sampler
 import type { FloatScratchSpec } from '../../../../@types/rendering/resources/FloatScratchSpec';
 import type { StorageBufferSpec } from '../../../../@types/rendering/resources/StorageBufferSpec';
 import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
+import type { FlowCubeShape } from './FlowCubeShape';
 import type { FlowCubeRecord } from './FlowCubeRecord';
 
 /**
@@ -36,7 +37,7 @@ export type FlowFieldDef = RendererDef<
     /** Ribbon camera block, written each draw by `drawFlowRibbons`. */
     camUniforms: UniformBufferSpec;
     /** The committed cube's texture, keyed by its shape (`flowCubeKey`); empty until `uploadFlowField`. */
-    cubes: KeyedSpec<FlowCubeRecord>;
+    cubes: KeyedSpec<FlowCubeRecord, FlowCubeShape>;
     cubeSampler: SamplerSpec;
     /** The cube's model matrix, built once per upload and read every draw. */
     cubeModel: FloatScratchSpec;

@@ -145,6 +145,7 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
           orientation: IDENTITY_MAT3,
           oblateness: star.oblateness,
           packedId,
+          callKey: `star-${view.slab.index}-${packedId}`,
         });
       }
     },

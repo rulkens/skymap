@@ -102,6 +102,7 @@ export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
       });
       if (points.length === 0) return;
       drawBodyPickPoints(pass, pickRenderer, {
+        callKey: `black-holes-${view.slab.index}`,
         vp: narrowMat4(rebaseViewProj(view.slab.vp, camPos)),
         viewportPx: view.viewportPx,
         pxPerRad: ctx.drawPxPerRad,

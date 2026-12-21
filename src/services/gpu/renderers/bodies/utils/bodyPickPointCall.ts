@@ -4,10 +4,10 @@ import type { BodyPickDef } from '../@types/BodyPickDef';
 import type { BodyPickPointCallRecord } from '../@types/BodyPickPointCallRecord';
 import { resourcesFor } from '../../../resources/resourcesFor';
 
-/** The GPU bytes of point-pick call `slot`, made the first time a submit reaches that many calls. */
+/** The GPU bytes of the point-pick draw named `callKey`, made the first time it is drawn. */
 export function bodyPickPointCall(
   pick: Ready<BodyPickDef>,
-  slot: number,
+  callKey: string,
 ): Materialized<BodyPickPointCallRecord> {
-  return resourcesFor(pick.device, pick.resources.pointCalls, String(slot));
+  return resourcesFor(pick.device, pick.resources.pointCalls, callKey);
 }

@@ -12,16 +12,15 @@ import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { bufferSlot } from '../../../resources/bufferSlot';
 import { keyed } from '../../../resources/keyed';
 import { scratchPool } from '../../../resources/scratchPool';
-import { scratch } from '../../../resources/scratch';
 import {
   BODY_SPHERE_RINGS,
   BODY_SPHERE_SEGMENTS,
 } from '../../../../../data/bodies/sphereTessellation';
 import { uvSphereMesh } from '../../../../../utils/math/uvSphereMesh';
+import type { BodyPickSphereCallRecord } from '../@types/BodyPickSphereCallRecord';
 import type { BodyPickPointCallRecord } from '../@types/BodyPickPointCallRecord';
 import { BODY_PICK_GLINT_STRIDE } from '../data/bodyPickGlintStride';
 import { BODY_PICK_INITIAL_POINTS } from '../data/bodyPickInitialPoints';
-import { BODY_PICK_MAX_SPHERE_DRAWS } from '../data/bodyPickMaxSphereDraws';
 import { BODY_PICK_SLOT_STRIDE } from '../data/bodyPickSlotStride';
 import { bodyPickGlintPipeline } from './pipelines/bodyPickGlintPipeline';
 import { bodyPickPointPipeline } from './pipelines/bodyPickPointPipeline';
@@ -41,9 +40,11 @@ export function createBodyPickRenderer(device: GPUDevice, reversedZ: boolean): B
       },
       resources: {
         sphereMesh: meshBuffers('body-pick-sphere', [mesh.positions], mesh.indices),
-        sphereUniforms: uniformBuffer(
-          'body-pick-sphere-uniform',
-          BODY_PICK_MAX_SPHERE_DRAWS * BODY_PICK_SLOT_STRIDE,
+        sphereCalls: keyed(
+          'body-pick-sphere-calls',
+          (key): BodyPickSphereCallRecord => ({
+            uniforms: uniformBuffer(`body-pick-sphere-uniform-${key}`, BODY_PICK_SLOT_STRIDE),
+          }),
         ),
         pointCalls: keyed(
           'body-pick-point-calls',
@@ -57,8 +58,6 @@ export function createBodyPickRenderer(device: GPUDevice, reversedZ: boolean): B
           }),
         ),
         staging: scratchPool('body-pick-staging'),
-        sphereCursor: scratch('body-pick-sphere-cursor', { floats: 1 }),
-        pointCursor: scratch('body-pick-point-cursor', { floats: 1 }),
       },
     }),
   );

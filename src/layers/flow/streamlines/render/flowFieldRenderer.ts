@@ -18,7 +18,7 @@ import type { FlowFieldRenderer } from '../@types/FlowFieldRenderer';
 import type { FlowFieldPipelineOptions } from '../@types/FlowFieldPipelineOptions';
 import type { FlowCubeRecord } from '../@types/FlowCubeRecord';
 import { gpuTextureFormatForChannels } from '../../../../utils/gpu/gpuTextureFormatForChannels';
-import { parseFlowCubeKey } from '../utils/parseFlowCubeKey';
+import type { FlowCubeShape } from '../@types/FlowCubeShape';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { keyed } from '../../../../services/gpu/resources/keyed';
@@ -57,8 +57,8 @@ export function createFlowFieldRenderer(
         acc: storageBuffer('flow-acc', MAX_PARTICLES * 4),
         integratorUniforms: uniformBuffer('flow-compPrm', FLOW_INTEGRATOR_LAYOUT.size),
         camUniforms: uniformBuffer('flow-camBuf', FLOW_CAM_LAYOUT.size),
-        cubes: keyed('flow-field-cube', (key): FlowCubeRecord => {
-          const { n, channels } = parseFlowCubeKey(key);
+        cubes: keyed('flow-field-cube', (_key, shape: FlowCubeShape): FlowCubeRecord => {
+          const { n, channels } = shape;
           return {
             cube: textureSpec('flow-field-cube', {
               size: [n, n, n],

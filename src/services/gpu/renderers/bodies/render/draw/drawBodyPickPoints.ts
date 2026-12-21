@@ -15,11 +15,11 @@ import { BODY_PICK_POINT_LAYOUT } from '../layouts/bodyPickPointLayout';
 const CAMERA = STAR_POINT_PICK.structs.CameraUniforms.uniform;
 
 /**
- * Record a sub-pixel body point partition as one instanced pick-billboard draw. Safe to call once
- * per caller per submit (scene stars, glints, black-hole markers): each takes the next slot, whose
- * buffers grow to its batch (no cap on calls or points). The
+ * Records a sub-pixel body point partition as one instanced pick-billboard draw. `args.callKey`
+ * names this draw within its submit (scene stars, glints and black-hole markers each have their
+ * own): draws sharing a key would share buffers and all see the last write. The
  * glint variant carries a `bandClass` per point, required by its type so a forgotten class cannot
- * default to Earth's band. An empty batch costs no slot.
+ * default to Earth's band. An empty batch draws nothing.
  */
 export const drawBodyPickPoints: DrawFn<BodyPickDef, [args: BodyPointPickArgs]> = (
   pass,
@@ -30,8 +30,6 @@ export const drawBodyPickPoints: DrawFn<BodyPickDef, [args: BodyPointPickArgs]> 
   const n = points.length;
   if (n === 0) return;
   const { device, pipelines, resources } = pick;
-  const slot = resources.pointCursor[0]!;
-  resources.pointCursor[0] = slot + 1;
 
   const glintPoints = args.variant === 'glint' ? args.points : null;
   const stride = glintPoints !== null ? BODY_PICK_GLINT_STRIDE : BODY_PICK_POINT_STRIDE;
@@ -48,7 +46,7 @@ export const drawBodyPickPoints: DrawFn<BodyPickDef, [args: BodyPointPickArgs]> 
     if (glintPoints !== null) u32[base + 4] = glintPoints[i]!.bandClass >>> 0;
   }
 
-  const call = bodyPickPointCall(pick, slot);
+  const call = bodyPickPointCall(pick, args.callKey);
   writeUniformBuffer(device, call.uniforms, CAMERA, { viewProj: vp, viewportPx, pxPerRad });
   const instances = ensureBufferBytes(device, call.instances, n * stride);
   device.queue.writeBuffer(instances, 0, f32.buffer, 0, n * stride);

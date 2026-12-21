@@ -180,6 +180,7 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
 
       const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
       drawBodyPickPoints(pass, pickRenderer, {
+        callKey: `glints-${view.slab.index}`,
         vp: rebasedVp,
         viewportPx: view.viewportPx,
         pxPerRad: ctx.drawPxPerRad,

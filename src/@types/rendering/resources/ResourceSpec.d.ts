@@ -6,7 +6,6 @@ import type { MeshBuffersSpec } from './MeshBuffersSpec';
 import type { RegistrySpec } from './RegistrySpec';
 import type { SamplerSpec } from './SamplerSpec';
 import type { ScratchSpec } from './ScratchSpec';
-import type { StateSpec } from './StateSpec';
 import type { StorageBufferSpec } from './StorageBufferSpec';
 import type { TextureSpec } from './TextureSpec';
 import type { UniformBufferSpec } from './UniformBufferSpec';
@@ -24,5 +23,4 @@ export type ResourceSpec =
   | BufferSlotSpec
   | KeyedSpec<ResourceSpecRecord, never>
   | ScratchSpec
-  | RegistrySpec
-  | StateSpec;
+  | RegistrySpec;

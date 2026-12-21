@@ -22,14 +22,10 @@ import { mat4d } from 'wgpu-matrix';
 // (isEngineReady + assembleOrbitCamera + deriveSlabs) needs a fully-wired
 // EngineState. Mocking it lets each test hand the program a controlled ctx
 // (or null) — the real derivation is pinned in `pickFrameContext.test.ts`.
-vi.mock('../../../../src/services/gpu/renderers/bodies/render/beginBodyPickSubmit', () => ({
-  beginBodyPickSubmit: vi.fn(),
-}));
 vi.mock('../../../../src/services/engine/helpers/pickFrameContext', () => ({
   pickFrameContext: vi.fn(),
 }));
 
-import { beginBodyPickSubmit } from '../../../../src/services/gpu/renderers/bodies/render/beginBodyPickSubmit';
 import { createPickProgram } from '../../../../src/services/engine/frame/pickProgram';
 import { pickFrameContext } from '../../../../src/services/engine/helpers/pickFrameContext';
 import { NEAR0, COSMO, slabViewOf } from '../../../../src/services/engine/frame/slabs';
@@ -1080,68 +1076,6 @@ describe('createPickProgram', () => {
       expect(await program.pick(10, 10)).toEqual({ sourceCode: 9, localIdx: 3 });
       expect(callLog).toEqual(['caption', 'body', 'near0']);
     });
-  });
-
-  it('calls beginBodyPickSubmit ONCE per pick(), before any pass is recorded', async () => {
-    // The pick-clobber regression: a submit now spans multiple passes (one per
-    // body-m slab row). `beginSubmit()` must reset the sphere/point slot
-    // cursors exactly once, before the FIRST drawPick of the submit — not once
-    // per pass (that reset the cursor mid-submit and collapsed every sphere
-    // pick onto the last row's bytes; see bodyPickRenderer's module header).
-    const { device } = makeDevice();
-    vi.mocked(pickFrameContext).mockReturnValue(makeBodyCtx(['earth', 'mars']));
-
-    const callLog: string[] = [];
-    const beginSubmit = vi.mocked(beginBodyPickSubmit);
-    beginSubmit.mockClear();
-    beginSubmit.mockImplementation(() => void callLog.push('beginSubmit'));
-    const passes = [
-      makeContentPass({
-        slab: 'body',
-        enabled: true,
-        drawPick: () => callLog.push('drawPick'),
-      }),
-    ];
-    const state = {
-      gpu: {
-        timingService: { descriptorFor: vi.fn(() => undefined) },
-        bodyPickRenderer: {},
-      },
-    } as unknown as EngineState;
-    const program = createPickProgram({ device, canvas: CANVAS, state, passes });
-
-    await program.pick(10, 10);
-    expect(beginSubmit).toHaveBeenCalledTimes(1);
-    // beginSubmit precedes BOTH body-m row draws (two rows this submit).
-    expect(callLog).toEqual(['beginSubmit', 'drawPick', 'drawPick']);
-  });
-
-  it('renderForDebug also calls beginBodyPickSubmit once, before recording', () => {
-    const { device } = makeDevice();
-    vi.mocked(pickFrameContext).mockReturnValue(makeBodyCtx(['earth', 'mars']));
-
-    const callLog: string[] = [];
-    const beginSubmit = vi.mocked(beginBodyPickSubmit);
-    beginSubmit.mockClear();
-    beginSubmit.mockImplementation(() => void callLog.push('beginSubmit'));
-    const passes = [
-      makeContentPass({
-        slab: 'body',
-        enabled: true,
-        drawPick: () => callLog.push('drawPick'),
-      }),
-    ];
-    const state = {
-      gpu: {
-        timingService: { descriptorFor: vi.fn(() => undefined) },
-        bodyPickRenderer: {},
-      },
-    } as unknown as EngineState;
-    const program = createPickProgram({ device, canvas: CANVAS, state, passes });
-
-    program.renderForDebug();
-    expect(beginSubmit).toHaveBeenCalledTimes(1);
-    expect(callLog).toEqual(['beginSubmit', 'drawPick', 'drawPick']);
   });
 
   it('returns null when the engine is not ready to pick', async () => {

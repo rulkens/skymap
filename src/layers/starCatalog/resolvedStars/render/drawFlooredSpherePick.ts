@@ -93,6 +93,8 @@ export function drawFlooredSpherePick(
     readonly oblateness?: number;
     /** Fully-packed pick id (`packPickWord(pickCode, seedIndex)`). */
     readonly packedId: number;
+    /** Names this draw within its pick submit; see `BodySpherePickArgs`. */
+    readonly callKey: string;
   },
 ): void {
   const dx = args.positionMpc[0] - args.camPosMpc[0];
@@ -123,5 +125,6 @@ export function drawFlooredSpherePick(
     mvp: narrowMat4(mvp),
     camPosLocal: camLocal,
     packedId: args.packedId,
+    callKey: args.callKey,
   });
 }

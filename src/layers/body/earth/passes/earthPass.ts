@@ -106,6 +106,7 @@ export function earthPass(runtime: BodyRuntime): ContentPass {
       );
 
       drawBodyPickSphere(pass, pickRenderer, {
+        callKey: `${view.slab.index}-earth`,
         mvp,
         camPosLocal,
         packedId: packPickWord(runtime.pickCodes.pickCodeOf('earth'), 0),

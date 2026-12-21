@@ -50,6 +50,11 @@ export function drawMeshBodyPicksOnRow(
       body.boundingRadiusM,
       ctx.drawPxPerRad,
     );
-    drawBodyPickSphere(pass, pickRenderer, { mvp, camPosLocal, packedId });
+    drawBodyPickSphere(pass, pickRenderer, {
+      mvp,
+      camPosLocal,
+      packedId,
+      callKey: `mesh-${view.slab.index}-${body.id}`,
+    });
   }
 }
