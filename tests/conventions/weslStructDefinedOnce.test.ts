@@ -10,8 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 const SHADERS_DIR = fileURLToPath(new URL('../../src/services/gpu/shaders/', import.meta.url));
 
-/** The milkyWay field merge removes this pair (its agent dedupes the ISM-map fluid shaders). */
-const ALLOWED: readonly string[] = ['IsmMapFluidStepIndex'];
+const ALLOWED: readonly string[] = [];
 
 const stripComments = (src: string): string =>
   src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
