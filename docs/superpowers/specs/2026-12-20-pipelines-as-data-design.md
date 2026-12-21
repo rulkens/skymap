@@ -133,8 +133,8 @@ on. Four guards:
    type, so an inline object literal is a type error. A spec function names a layout and never builds
    one.
 2. **No `'auto'`.** `PipelineLayoutSpec` has no `'auto'` member, and the same ESLint block bans
-   `layout: 'auto'` and `.getBindGroupLayout(…)` in `src/**` and `packages/shared/src/**`. The
-   exceptions are the materialiser and `tools/`, which still call the raw device API.
+   `layout: 'auto'` and `.getBindGroupLayout(…)` in `src/**`, `packages/shared/src/**`, `tools/**` and
+   `packages/mcpm-workbench/src/**`. The materialiser is the only exception.
 3. **The shared test device checks compatibility.** `tests/helpers/gpu/fakeGpuDevice.ts` (which replaces
    the 53 hand-written mocks) records each pipeline's layout and each bind group's layout. Its pass
    encoder's `setBindGroup` throws unless the entries are equal. At pipeline creation it also checks
@@ -155,7 +155,8 @@ An ESLint `no-restricted-syntax` rule in `eslint.config.js` bans these member ca
 - `createComputePipeline`, `createComputePipelineAsync`
 - `createShaderModule`, `createBindGroupLayout`, `createPipelineLayout`
 
-`packages/mcpm-workbench` is exempt by path (a dev tool, never on the boot path).
+The dev tools (`tools/**`, `packages/mcpm-workbench/src/**`) are under the same ban (Task 18): one way
+to build a pipeline, wherever it runs.
 
 ### Unchanged from the async-pipelines design
 
@@ -203,9 +204,7 @@ Counts come from `rg` over `src` and `packages/shared/src`, tests excluded:
 
 **Left alone:**
 
-- `layout: 'auto'` is retired under `src/` and `packages/shared/src/` (Task 14). `tools/` keeps it.
 - No registry of all specs, no builder DSL, no hash dedupe.
-- `mcpm-workbench`'s 7 compute sites.
 
 ## Success criteria
 
@@ -223,4 +222,4 @@ Explore enabled 1.15 · freeze 4.02 s · Earth textures 5.73 · ready 8.02):
 
 ## Out of scope
 
-Lazy or per-pass compilation, device-loss recovery, and `mcpm-workbench`.
+Lazy or per-pass compilation, and device-loss recovery.

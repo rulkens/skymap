@@ -398,13 +398,40 @@ This is a controller inline edit: three `docs/BACKLOG.md` lines, each with a det
 - capability-selected specs, so that dual-source devices compile no multiply/add pair;
 - samplers as spec consts with a per-device cache.
 
+### Task 18: The dev tools build pipelines through the materialiser
+
+Owner ruling 2026-12-21: the dev tools convert too, and the lint scope extends to them. This supersedes the earlier "`mcpm-workbench` untouched" deferral.
+
+**Files:** the 19 files with raw pipeline calls at plan time (71 calls; `rg "\.(createRenderPipeline|createComputePipeline|createRenderPipelineAsync|createComputePipelineAsync|createShaderModule|createBindGroupLayout|createPipelineLayout)\(" tools packages/mcpm-workbench/src`):
+
+- `packages/mcpm-workbench/src/`: `RenderGraph`, the five `render/passes/*Pass.ts`, `sim/createMcpmHarness`, `sim/sort/createAgentSort`, `state/scene/watchSceneSaga`, and `utils/gpu/createStorageBindGroupLayout`, which is deleted in favour of specs;
+- `tools/galaxy-renderer/src/engine/`: `sprites/createCloudPipelines`, `field/createArmRidgeDebugSample`, `post/createGradePipeline`, and the `createGalaxyEngine` bind-group site;
+- `tools/flow-workbench/src/engine/RenderGraph`;
+- `tools/scene-workbench/src/render/`: `texturedMesh`, `splat`, `outlineOverlay`, `lidarPoint` and `sceneCameraUniform`;
+- `eslint.config.js`.
+
+**Contract:**
+
+- The same shape as `src`: module-level `bindGroupLayoutSpec` consts, `renderPipeline` / `computePipeline` (async), `bindGroupLayout(device, SPEC)` for bind groups, and `bufferEntry`. No `'auto'` and no `getBindGroupLayout`.
+- Specs sit in a sibling `<name>Pipelines.ts` wherever a file builds more than one pipeline.
+- Factories that become async are awaited by their callers. Tools have no planner, so a tool awaits at setup; no `lazyCompile`.
+- The pipeline ban (`no-restricted-syntax`, with the Task 14 additions) also applies to `tools/**` and `packages/mcpm-workbench/src/**`. The tools block already sets `no-restricted-syntax`, and a later block replaces the rule wholesale, so the selectors merge into one shared constant.
+
+**Done when:**
+
+- the `rg` above finds nothing outside `packages/shared/src/services/gpu/pipelines/`;
+- `npx eslint tools packages/mcpm-workbench/src` is clean;
+- `typecheck:fast` is clean;
+- the tool tests pass;
+- each tool loads in a real browser without WebGPU errors (`galaxy-renderer:probe`, plus a page load of mcpm, flow and scene workbench).
+
 ## Definition of Done
 
 - [ ] `packages/shared/src/services/gpu/pipelines/` exists with `renderPipeline`, `computePipeline`,
       `bindGroupLayout` and `bindGroupLayoutSpec`. It is the only creator of pipelines, modules and
       layouts (the ESLint rule passes).
 - [ ] No `fadeBgl` / `sourceBgl` / `focusBgl` field and no `*UniformsBgl` type remains.
-- [ ] Every pipeline site has a `<renderer>Pipelines.ts` sibling. `mcpm-workbench` is untouched.
+- [ ] Every pipeline site has a `<renderer>Pipelines.ts` sibling, dev tools included (Task 18).
 - [ ] `tests/helpers/gpu/fakeGpuDevice.ts` enforces layout compatibility. The four compatibility tests
       pass, and no test hand-mocks `createRenderPipeline`.
 - [ ] Phone boot, cold, median of 3: the longest frame gap is under 500 ms, Earth textures are
@@ -415,4 +442,4 @@ This is a controller inline edit: three `docs/BACKLOG.md` lines, each with a det
 - [ ] No `'auto'` layout and no `getBindGroupLayout` remain; `PipelineLayoutSpec` has no `'auto'`; inline buffer entries use `bufferEntry`.
 - [ ] `?static` imports are `ShaderSource`s; no hand-written `ShaderSource` consts remain.
 - [ ] The fake device rejects layout/WGSL mismatches (kind, format, access, missing used binding).
-- [ ] Deferred: device-loss recovery and `mcpm-workbench`; backlog: typed bind groups, capability-selected specs, samplers as specs.
+- [ ] Deferred: device-loss recovery; backlog: typed bind groups, capability-selected specs, samplers as specs.
