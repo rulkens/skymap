@@ -5,8 +5,8 @@
 - **Decision-makers:** Alexander Rulkens (with Claude)
 - **Supersedes:** —
 - **Superseded by:** —
-- **Related:** spec `docs/superpowers/specs/2026-12-20-pipelines-as-data-design.md` · plan
-  `docs/superpowers/plans/2026-12-20-pipelines-as-data.md` · materialiser
+- **Related:** spec `docs/superpowers/specs/completed/2026-12-20-pipelines-as-data-design.md` · plan
+  `docs/superpowers/plans/completed/2026-12-20-pipelines-as-data.md` · materialiser
   `packages/shared/src/services/gpu/pipelines/` · fake device `tests/helpers/gpu/fakeGpuDevice.ts` ·
   [ADR 0017](0017-shared-leaf-package.md) (where the materialiser lives)
 

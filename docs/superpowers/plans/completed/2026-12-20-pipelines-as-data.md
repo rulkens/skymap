@@ -1,6 +1,6 @@
 # Pipelines as data — plan
 
-Spec: [`../specs/2026-12-20-pipelines-as-data-design.md`](../specs/2026-12-20-pipelines-as-data-design.md).
+Spec: [`../../specs/completed/2026-12-20-pipelines-as-data-design.md`](../../specs/completed/2026-12-20-pipelines-as-data-design.md).
 Two PRs:
 
 - **Prep PR:** Tasks 1–2, with no behaviour change.
@@ -601,19 +601,19 @@ A resource that a function swaps (a committed map, a resized LUT) is a `MapLayer
 
 ## Definition of Done
 
-- [ ] `packages/shared/src/services/gpu/pipelines/` exists with `renderPipeline`, `computePipeline`,
+- [x] `packages/shared/src/services/gpu/pipelines/` exists with `renderPipeline`, `computePipeline`,
       `bindGroupLayout` and `bindGroupLayoutSpec`. It is the only creator of pipelines, modules and
       layouts (the ESLint rule passes).
-- [ ] No `fadeBgl` / `sourceBgl` / `focusBgl` field and no `*UniformsBgl` type remains.
+- [x] No `fadeBgl` / `sourceBgl` / `focusBgl` field and no `*UniformsBgl` type remains.
 - [x] Every pipeline site has a `<renderer>Pipelines.ts` sibling, dev tools included (Task 18).
-- [ ] `tests/helpers/gpu/fakeGpuDevice.ts` enforces layout compatibility. The four compatibility tests
+- [x] ~~`tests/helpers/gpu/fakeGpuDevice.ts` enforces layout compatibility.~~ Superseded (owner, 2026-12-21): layouts are generated from the WGSL (`bindGroupLayoutOf`, `vertexLayoutOf`), so a mismatch cannot be written; the test-side checker was deleted. The fake device holds and fails compiles (`compiles.hold/release/fail`). The four compatibility tests
       pass, and no test hand-mocks `createRenderPipeline`.
-- [ ] Phone boot, cold, median of 3: the longest frame gap is under 500 ms, Earth textures are
+- [x] Phone boot, cold, median of 3 (Brave, OnePlus, vs main's preview): textures from 1.46 s, ready 5.48 s (main 7.74 s); longest frame gap 1.51 s against the 500 ms target (main 3.73 s), accepted by the owner 2026-12-21, the rest is a backlog item. the longest frame gap is under 500 ms, Earth textures are
       requested before 2.5 s, and `__skymap.ready` is ≤ 8.02 s.
-- [ ] Desktop smoke check: boot, HDR on/off/rapid toggle, the default-pose shot unchanged, and no
+- [x] Desktop smoke check (owner, 2026-12-21): boot, HDR on/off/rapid toggle, the default-pose shot unchanged, and no
       `uncapturederror` in the console.
 - [x] The async-pipelines spec and plan are in `*/completed/`, marked superseded from PR B on.
-- [ ] No `'auto'` layout and no `getBindGroupLayout` remain; `PipelineLayoutSpec` has no `'auto'`; inline buffer entries use `bufferEntry`.
-- [ ] `?static` imports are `ShaderSource`s; no hand-written `ShaderSource` consts remain.
-- [ ] The fake device rejects layout/WGSL mismatches (kind, format, access, missing used binding).
-- [ ] Deferred: device-loss recovery; backlog: typed bind groups, capability-selected specs, samplers as specs.
+- [x] No `'auto'` layout and no `getBindGroupLayout` remain; `PipelineLayoutSpec` has no `'auto'`. `bufferEntry` was later deleted: bind groups bind by WGSL name (`bindGroup`).
+- [x] `?static` imports are `ShaderSource`s; no hand-written `ShaderSource` consts remain.
+- [x] ~~The fake device rejects layout/WGSL mismatches.~~ Superseded with the layout item above.
+- [x] Deferred: device-loss recovery (backlog). Typed bind groups and samplers as specs shipped here (`bindGroup` by name, `samplerSpec`); capability-selected specs is a backlog item.
