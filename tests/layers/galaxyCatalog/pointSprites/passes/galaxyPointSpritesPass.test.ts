@@ -148,7 +148,7 @@ function makeStateWithRenderer(
     focusBindGroup: {} as GPUBindGroup,
     pointRenderer: {
       resources: {
-        catalogs: new Map(
+        uploaded: new Map(
           loaded.map((source) => [
             source,
             { vertexBuffer: {}, count: 1, sourceBuffer: {}, fade: [] },
