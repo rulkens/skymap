@@ -14,7 +14,11 @@ export function constellationInstanceSet(
   let set = cache.get(artifact);
   if (!set) {
     const built = buildConstellationInstances(artifact);
-    set = { ...built, relative: new Float32Array(built.data.length) };
+    set = {
+      ...built,
+      relativeA: new Float32Array(built.aWorld.length),
+      relativeB: new Float32Array(built.bWorld.length),
+    };
     cache.set(artifact, set);
   }
   return set;
