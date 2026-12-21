@@ -21,16 +21,16 @@ export type ScalarVolumePassRow<Id extends string, K extends ShowKey = ShowKey> 
   /** `RenderTargetSpec.id` this raymarch draws into; its `sizeOf` is the viewport. */
   readonly targetId: string;
   readonly renderer: VolumeFieldRenderer;
-  /** The LEVELS debug twins, declared only while `levelsWanted`. */
-  readonly levels: VolumeLevelsRenderer;
+  /** The LEVELS debug twins; a row without them has no LEVELS view, so `levelsWanted` goes with it. */
+  readonly levels?: VolumeLevelsRenderer;
   /** `null` = nothing to march this frame. */
   liveness(
     state: PassState,
     ctx: FrameView,
     ...fade: FadeParam<K, ShowKey>
   ): VolumeFieldLiveness<Id> | null;
-  /** Whether any field draws the LEVELS debug view: its pipelines are declared only then. */
-  levelsWanted(state: PassState): boolean;
+  /** Whether any field draws the LEVELS debug view: its pipelines are declared only then. Required with `levels`. */
+  levelsWanted?(state: PassState): boolean;
   /** This view's march inputs, read once per draw. */
   inputs(state: PassState, ctx: FrameView): VolumeFieldDrawInputs;
 } & ([ShowKey] extends [K] ? { readonly fade?: K } : { readonly fade: K });

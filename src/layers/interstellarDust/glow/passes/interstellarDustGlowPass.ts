@@ -20,13 +20,10 @@ export function interstellarDustGlowPass(
     targetId: 'dust-glow',
     fade: 'interstellarDust',
     renderer: runtime.renderer,
-    levels: runtime.levels,
     liveness: (state, ctx, fade) =>
       ctx.snapshot.plans.get(planner, ctx).draw
         ? deriveDustGlowLiveness(runtime, state, ctx, fade)
         : null,
-    // The dust has no LEVELS control: `deriveDustGlowLiveness` forces `showLevels` off.
-    levelsWanted: () => false,
     inputs: (_state, ctx) => ctx.snapshot.plans.get(planner, ctx).inputs,
   });
 }
