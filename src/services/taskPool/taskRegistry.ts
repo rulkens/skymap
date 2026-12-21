@@ -14,4 +14,9 @@ export const TASKS = {
   asteroidCatalog: {
     load: () => import('../../layers/asteroids/catalog/load/parseAsteroidCatalog.task'),
   },
+  // Pinned: the field model's node graph lives in the worker's module scope, so every call must land on worker 0.
+  fieldModel: {
+    load: () => import('../../layers/milkyWay/field/tasks/fieldModel.task'),
+    pin: true,
+  },
 } as const satisfies Record<string, TaskRow>;

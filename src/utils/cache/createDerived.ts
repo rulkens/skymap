@@ -1,4 +1,4 @@
-import type { Derived } from '../../../@types/gpu/Derived';
+import type { Derived } from '../../@types/gpu/Derived';
 
 /**
  * the value-returning, key-derived sibling of

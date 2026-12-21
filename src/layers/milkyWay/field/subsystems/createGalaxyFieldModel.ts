@@ -15,7 +15,7 @@ import { transformGalaxyFieldComponent } from '../mixture/utils/transformGalaxyF
 import { buildGalaxyFieldMixture } from '../mixture/utils/galaxyFieldMixture';
 import { buildHiiShellsAndYoungWithSegments } from '../starFormation/utils/buildHiiShellsAndYoungWithSegments';
 import type { HiiShellsAndYoungResult } from '../starFormation/@types/HiiShellsAndYoungResult';
-import { createDerived } from '../../../../services/gpu/lib/createDerived';
+import { createDerived } from '../../../../utils/cache/createDerived';
 import { deriveDustHeaderLanes } from '../dust/utils/deriveDustHeaderLanes';
 import { packFieldSlices } from '../utils/packFieldSlices';
 import { packHiiSlices } from '../utils/packHiiSlices';
