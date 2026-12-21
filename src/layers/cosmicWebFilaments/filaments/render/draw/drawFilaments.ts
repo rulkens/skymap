@@ -9,8 +9,8 @@ import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer'
 import { FILAMENT_FADE_UNIFORMS } from '../uniforms/filamentFadeUniforms';
 import { FILAMENT_UNIFORMS } from '../uniforms/filamentUniforms';
 import { clampFilamentIntensity } from '../../utils/clampFilamentIntensity';
-import { FLOATS_PER_SEGMENT } from '../../utils/buildSegmentInstances';
 import { FILAMENT_LAYOUT } from '../layouts/filamentLayout';
+import { FILAMENT_VERTEX_LAYOUT } from '../layouts/filamentVertexLayout';
 
 /**
  * Draw the committed skeleton, or nothing while no cloud is committed. `baseTint` and `hotTint`
@@ -61,5 +61,5 @@ export const drawFilaments: DrawFn<
   pass.setIndexBuffer(quad.index, quad.indexFormat);
   pass.setVertexBuffer(0, quad.positions);
   pass.setVertexBuffer(1, segments.current);
-  pass.drawIndexed(quad.indexCount, segments.current.size / (FLOATS_PER_SEGMENT * 4));
+  pass.drawIndexed(quad.indexCount, segments.current.size / FILAMENT_VERTEX_LAYOUT[1].arrayStride);
 };
