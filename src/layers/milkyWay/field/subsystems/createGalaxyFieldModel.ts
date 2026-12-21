@@ -5,11 +5,11 @@ import type { GalaxyFieldComponent } from '../mixture/@types/GalaxyFieldComponen
 import type { GalaxyFieldExtra } from '../mixture/@types/GalaxyFieldExtra';
 import type { GalaxyFieldMixtureInput } from '../mixture/@types/GalaxyFieldMixtureInput';
 import type { GalaxyFieldMixtureResult } from '../mixture/@types/GalaxyFieldMixtureResult';
-import type { GalaxyFieldModelGraph } from '../@types/GalaxyFieldModelGraph';
 import type { IsmMapArmForcing } from '../ismMap/@types/IsmMapArmForcing';
 import type { IsmMapFluidEvents } from '../ismMap/@types/IsmMapFluidEvents';
 import { buildGalaxyIsmMapArmForcing } from '../ismMap/utils/buildGalaxyIsmMapArmForcing';
 import { buildGalaxyIsmMapFluidEvents } from '../ismMap/utils/buildGalaxyIsmMapFluidEvents';
+import type { GalaxyFieldModel } from '../@types/GalaxyFieldModel';
 import type { HiiSegment } from '../starFormation/@types/HiiSegment';
 import { transformGalaxyFieldComponent } from '../mixture/utils/transformGalaxyFieldComponent';
 import { buildGalaxyFieldMixture } from '../mixture/utils/galaxyFieldMixture';
@@ -35,7 +35,7 @@ const NO_EVENTS: IsmMapFluidEvents = [];
  * module-level — every node holds its own last key/value. Each call passes the current mixture
  * input, so no node can key on a stale galaxy.
  */
-export function createGalaxyFieldModel(): GalaxyFieldModelGraph {
+export function createGalaxyFieldModel(): (input: GalaxyFieldMixtureInput) => GalaxyFieldModel {
   /** Into world space — extras only; the central galaxy stays in its own frame. */
   function place(
     components: readonly GalaxyFieldComponent[],
