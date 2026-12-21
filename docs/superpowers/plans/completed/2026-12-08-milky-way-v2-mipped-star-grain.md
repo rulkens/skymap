@@ -4,10 +4,10 @@
 asks for, saving about 0.65 / 0.4 / 0.8 ms at overview / edge-on / close, tuned with the owner
 until the arms look right.
 
-**Source:** Task 5 of [the v2 perf pass](completed/2026-12-07-milky-way-v2-field-perf.md), built
+**Source:** Task 5 of [the v2 perf pass](2026-12-07-milky-way-v2-field-perf.md), built
 on `parked/mw-perf-grain` (`ea45d5d27`). That commit sits on Task 1's code (pre-#1212), so it is
 ported onto main, not merged. Picks the "Mipped star grain" row out of backlog item
-[the last millisecond](../../backlog/2026-12-07-milky-way-v2-field-last-millisecond.md).
+[the last millisecond](../../../backlog/2026-12-07-milky-way-v2-field-last-millisecond.md).
 
 **Spec:** none. Ground preparation: none needed, because the parked commit already found the
 joints (bake, sampler, header lane) on the same structure main has.
@@ -92,10 +92,10 @@ The tuning sliders (lod bias, footprint aniso, mean) are gone; the owner's value
 
 ## Definition of Done
 
-- [ ] Tests and typecheck green; CI green.
-- [ ] The owner signed off the look at every pose.
-- [ ] Measured saving recorded; no visible repeat shown.
-- [ ] `/comment-audit` over the branch; `/feature-done` run.
+- [x] Tests and typecheck green; CI green.
+- [x] The owner signed off the look at every pose.
+- [x] Measured saving recorded; no visible repeat shown.
+- [x] `/comment-audit` over the branch; `/feature-done` run.
 
 ## Results
 
