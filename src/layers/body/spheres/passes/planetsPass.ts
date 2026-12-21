@@ -23,16 +23,18 @@ import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStat
 import { INSTANCE_FLOATS } from '../render/planetPipelines';
 import { seedIndexOfBody } from '../../../../utils/picking/seedIndexOfBody';
 import { bodySlabFlooredPick } from '../../../../services/engine/helpers/bodySlabFlooredPick';
+import { drawBodyPickSphere } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickSphere';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 
 // A `'body'` row draws at most one planet, so one record is reused.
 const staging = new Float32Array(INSTANCE_FLOATS);
 
 export function planetsPass(runtime: BodyRuntime): ContentPass {
-  return {
+  return defineContentPass({
     name: 'planets',
 
     drawRenderers: () => ({ planetRenderer: runtime.planetRenderer }),
-    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
+    pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;
@@ -82,9 +84,8 @@ export function planetsPass(runtime: BodyRuntime): ContentPass {
 
     // The packed id carries the STABLE `SCENE_PLANETS` index, not a slot in any
     // resolved subset (`seedIndexOfBody`); -1 (absent) is skipped, else it aliases body 0.
-    drawPick(pass, view, ctx, state) {
-      const pickRenderer = state.gpu.bodyPickRenderer;
-      if (pickRenderer === null || view.slab.frame.kind !== 'body-m') return;
+    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
+      if (view.slab.frame.kind !== 'body-m') return;
       const bodyId = view.slab.frame.hostId;
       const { flat, textured } = bodySceneBodyPartition(state, ctx, runtime);
       const planet = flat.find((p) => p.id === bodyId) ?? textured.find((p) => p.id === bodyId);
@@ -101,11 +102,11 @@ export function planetsPass(runtime: BodyRuntime): ContentPass {
         ctx.drawPxPerRad,
       );
 
-      pickRenderer.drawSphere(pass, {
+      drawBodyPickSphere(pass, pickRenderer, {
         mvp,
         camPosLocal,
         packedId: packPickWord(runtime.pickCodes.pickCodeOf('planet'), seedIndex),
       });
     },
-  };
+  });
 }

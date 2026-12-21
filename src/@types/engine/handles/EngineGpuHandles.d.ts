@@ -23,7 +23,7 @@ import type { CubeFaceBlitRenderer } from '../../rendering/CubeFaceBlitRenderer'
 import type { DomeResampleRenderer } from '../../rendering/DomeResampleRenderer';
 import type { OcclusionMaskRenderer } from '../../rendering/OcclusionMaskRenderer';
 import type { LetterboxRenderer } from '../../rendering/LetterboxRenderer';
-import type { BodyPickRenderer } from '../../rendering/bodyPickRenderer/BodyPickRenderer';
+import type { BodyPickRenderer } from '../../../services/gpu/renderers/bodies/@types/BodyPickRenderer';
 import type { OrbitTrailRenderer } from '../../../services/gpu/renderers/bodies/@types/OrbitTrailRenderer';
 import type { SampledTrailRenderer } from '../../rendering/sampledTrailRenderer/SampledTrailRenderer';
 import type { FocusUniformBuffer } from '../../rendering/FocusUniformBuffer';

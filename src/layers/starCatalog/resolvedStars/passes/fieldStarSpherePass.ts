@@ -26,6 +26,9 @@ import { nearestResolvableStar } from '../utils/nearestResolvableStar';
 import { octreeResidency } from '../../../../services/octree/octreeResidency';
 import type { StarCatalogId } from '../../@types/StarCatalogId';
 import type { StarColumns } from '../../survey/@types/StarColumns';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import type { StarRenderer } from '../@types/StarRenderer';
+import type { BodyPickRenderer } from '../../../../services/gpu/renderers/bodies/@types/BodyPickRenderer';
 
 /** The star this layer currently draws a sphere for — the presence memory. */
 type PresentStar = { ordinal: number; positionMpc: Vec3; bpRp: number };
@@ -95,13 +98,17 @@ function nextPresent(
 }
 
 export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
-  return {
+  return defineContentPass<
+    'starCatalog',
+    { starRenderer: StarRenderer },
+    { picks: BodyPickRenderer | null }
+  >({
     name: 'field-star-sphere',
     fade: 'starCatalog',
 
     drawRenderers: () => ({ starRenderer: runtime.starRenderer }),
 
-    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
+    pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
     enabled(_state, ctx, _view, fade) {
       // The presence query needs the live catalog; null (no catalog committed
@@ -160,9 +167,7 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
     // fragment packs — so the sphere pick resolves to the SAME star; a star whose
     // chunk has left the pool stamps nothing. Both pick pipelines depth-test +
     // depth-write the shared NEAR0 depth, so the near sphere wins nearest-first.
-    drawPick(pass, view, ctx, state) {
-      const pickRenderer = state.gpu.bodyPickRenderer;
-      if (pickRenderer === null) return;
+    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
       const loaded = currentCatalog(runtime);
       if (loaded === null) return;
       const present = presentByCatalog.get(loaded.octree);
@@ -181,5 +186,5 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
         packedId: packPickWord(runtime.pickCodes.pickCodeOf(loaded.source), poolIndex),
       });
     },
-  };
+  });
 }

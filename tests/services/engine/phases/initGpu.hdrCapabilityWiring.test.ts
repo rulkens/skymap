@@ -113,7 +113,7 @@ vi.mock('../../../../src/services/gpu/passes/pickDebugOverlay', () => ({
 // The body pick renderer builds two r32uint pick pipelines (a dynamic-offset
 // sphere path + an instanced point path) against the full device API the plain
 // stub device can't service, so mock the factory like the other pick providers.
-vi.mock('../../../../src/services/gpu/renderers/bodies/bodyPickRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/bodies/render/bodyPickRenderer', () => ({
   createBodyPickRenderer: vi.fn(() => makeStub('bodyPickRenderer')),
 }));
 // Partial mock: orbitTrailsPass.ts (loaded transitively via the frame program's registry) reads the

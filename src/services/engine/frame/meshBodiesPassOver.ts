@@ -5,6 +5,7 @@
  * `materialOf` restyles the whole roster each frame; absent, every mesh renders as baked.
  */
 
+import { defineContentPass } from './defineContentPass';
 import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
 import { drawableMeshBodies } from './drawableMeshBodies';
 import { drawMeshBodiesOnRow } from './drawMeshBodiesOnRow';
@@ -19,11 +20,11 @@ export function meshBodiesPassOver(
   pickIdOf: (bodyId: SceneBodyId) => number | null,
   materialOf?: (state: PassState) => MeshMaterialFactors,
 ): ContentPass {
-  return {
+  return defineContentPass({
     name,
 
     drawRenderers: (state) => ({ meshBodyRenderer: state.gpu.meshBodyRenderer }),
-    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
+    pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;
@@ -36,10 +37,10 @@ export function meshBodiesPassOver(
       drawMeshBodiesOnRow(pass, view, ctx, state, bodies, materialOf?.(state));
     },
 
-    drawPick(pass, view, ctx, state) {
+    drawPick(pass, view, ctx, state, { picks }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const bodies = drawableMeshBodies(state, ctx, view.slab.frame.hostId, roster);
-      drawMeshBodyPicksOnRow(pass, view, ctx, state, bodies, pickIdOf);
+      drawMeshBodyPicksOnRow(pass, picks, view, ctx, state, bodies, pickIdOf);
     },
-  };
+  });
 }

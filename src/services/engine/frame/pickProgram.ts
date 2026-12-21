@@ -48,6 +48,7 @@
  * @module
  */
 
+import { beginBodyPickSubmit } from '../../gpu/renderers/bodies/render/beginBodyPickSubmit';
 import { LOADING, NOT_BUILT, readyRecord } from '../../gpu/readyRecord';
 import type { PickProgram } from '../../../@types/engine/frame/PickProgram';
 import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
@@ -394,7 +395,7 @@ export function createPickProgram(deps: {
     // NEAR0), so `bodyPickRenderer`'s slot cursors must reset ONCE here, before
     // any pass is recorded — never per pass (see its module header's
     // writeBuffer-vs-submit note).
-    state.gpu.bodyPickRenderer?.beginSubmit();
+    if (state.gpu.bodyPickRenderer) beginBodyPickSubmit(state.gpu.bodyPickRenderer);
 
     // Record every slab's pass + texel copy on ONE encoder; the staging
     // buffers are collected in slab order (near→far) so the readback fold is a
@@ -462,7 +463,7 @@ export function createPickProgram(deps: {
     // real pick.
     const encoder = device.createCommandEncoder({ label: 'pick-program-debug-encoder' });
     // Same per-submit reset as `pick()` — this encoder also spans multiple passes.
-    state.gpu.bodyPickRenderer?.beginSubmit();
+    if (state.gpu.bodyPickRenderer) beginBodyPickSubmit(state.gpu.bodyPickRenderer);
     const touched = new Set<number>();
     const texturesNearToFar: GPUTexture[] = [];
     for (const { slabIndex, view, passes: slabPickables } of groups) {

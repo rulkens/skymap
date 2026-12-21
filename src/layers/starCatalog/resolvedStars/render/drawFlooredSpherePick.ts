@@ -62,7 +62,9 @@
  * against.
  */
 
-import type { BodyPickRenderer } from '../../../../@types/rendering/bodyPickRenderer/BodyPickRenderer';
+import type { Ready } from '../../../../@types/rendering/Ready';
+import type { BodyPickDef } from '../../../../services/gpu/renderers/bodies/@types/BodyPickDef';
+import { drawBodyPickSphere } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickSphere';
 import type { Mat3 } from '../../../../@types/math/Mat3';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
@@ -72,7 +74,7 @@ import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { minPickRadiusMpc } from '../../../../services/engine/helpers/minPickRadiusMpc';
 
 export function drawFlooredSpherePick(
-  pickRenderer: BodyPickRenderer,
+  pickRenderer: Ready<BodyPickDef>,
   pass: GPURenderPassEncoder,
   args: {
     /** The slab's f64 view-projection (`view.slab.vp` — the f64 seam). */
@@ -117,7 +119,7 @@ export function drawFlooredSpherePick(
   );
   // Narrow here, at the r32uint pick pass's GPU upload — composeBodyMvp
   // returns f64 (see its header); this is a pure GPU-drawing consumer.
-  pickRenderer.drawSphere(pass, {
+  drawBodyPickSphere(pass, pickRenderer, {
     mvp: narrowMat4(mvp),
     camPosLocal: camLocal,
     packedId: args.packedId,

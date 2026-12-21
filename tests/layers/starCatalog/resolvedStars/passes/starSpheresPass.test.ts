@@ -58,6 +58,14 @@ import { catalogPickCodes } from '../../../../../src/utils/picking/catalogPickCo
 import { STAR_CATALOG_SOURCE_ROWS } from '../../../../../src/layers/starCatalog/sources/starCatalogSourceRows';
 import { testPickCode } from '../../../../support/testPickCode';
 
+vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickSphere', () => ({
+  drawBodyPickSphere: (
+    pass: unknown,
+    r: { drawSphere(p: unknown, a: unknown): void },
+    args: unknown,
+  ) => r.drawSphere(pass, args),
+}));
+
 /** Codes from 40 up: a stamp that packs the catalog value instead fails. */
 const PICK_CODES = catalogPickCodes(STAR_CATALOG_SOURCE_ROWS, testPickCode('starCatalog'));
 
@@ -350,7 +358,14 @@ describe('starSpheresPass.drawPick', () => {
     const state = { gpu: { bodyPickRenderer } } as unknown as EngineState;
     const pass = starSpheresPass(makeRuntime({ draw: vi.fn() }));
 
-    pass.drawPick!(PASS_STUB, view, makeCtx(camPos), state, {}, ALL_ON);
+    pass.drawPick!(
+      PASS_STUB,
+      view,
+      makeCtx(camPos),
+      state,
+      { picks: state.gpu.bodyPickRenderer } as never,
+      ALL_ON,
+    );
 
     // Exactly one sphere pick recorded — only Sirius resolved.
     expect(bodyPickRenderer.drawSphere).toHaveBeenCalledTimes(1);

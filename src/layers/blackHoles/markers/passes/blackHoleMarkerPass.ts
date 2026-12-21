@@ -27,6 +27,7 @@ import { blackHoleAnchorId } from '../present/blackHoleAnchorId';
 import { blackHoleMarkerBrightness } from '../present/blackHoleMarkerBrightness';
 import { blackHolePickable } from '../present/blackHolePickable';
 import { focusAlphaMultiplier } from '../../../../utils/structure/focusAlphaMultiplier';
+import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
 
 export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
   // Reused across frames: the hot path allocates nothing.
@@ -37,7 +38,7 @@ export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
 
     drawRenderers: () => ({ markerRenderer: runtime.markerRenderer }),
 
-    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
+    pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
     enabled(state, ctx, _view) {
       const states = sceneBodyStates(state, ctx);
@@ -82,9 +83,7 @@ export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
       );
     },
 
-    drawPick(pass, view, ctx, state) {
-      const pickRenderer = state.gpu.bodyPickRenderer;
-      if (pickRenderer === null) return;
+    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
       const states = sceneBodyStates(state, ctx);
       const camPos = view.camPos;
       const points: BodyPointPick[] = [];
@@ -102,7 +101,7 @@ export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
         });
       });
       if (points.length === 0) return;
-      pickRenderer.drawPoints(pass, {
+      drawBodyPickPoints(pass, pickRenderer, {
         vp: narrowMat4(rebaseViewProj(view.slab.vp, camPos)),
         viewportPx: view.viewportPx,
         pxPerRad: ctx.drawPxPerRad,

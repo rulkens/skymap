@@ -13,7 +13,7 @@ import { createMeshBodyRenderer } from '../../gpu/renderers/bodies/meshBodyRende
 import { createCubeFaceBlitRenderer } from '../../gpu/renderers/cubeFaceBlit/cubeFaceBlitRenderer';
 import { createDomeResampleRenderer } from '../../gpu/renderers/domeResample/domeResampleRenderer';
 import { createOcclusionMaskRenderer } from '../../gpu/renderers/occlusionMask/occlusionMaskRenderer';
-import { createBodyPickRenderer } from '../../gpu/renderers/bodies/bodyPickRenderer';
+import { createBodyPickRenderer } from '../../gpu/renderers/bodies/render/bodyPickRenderer';
 import { createOrbitTrailRenderer } from '../../gpu/renderers/bodies/render/orbitTrailRenderer';
 import { createSampledTrailRenderer } from '../../gpu/renderers/bodies/render/sampledTrailRenderer';
 import { SLAB_REVERSED_Z, NEAR0, COSMO } from '../frame/slabs';

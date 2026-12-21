@@ -68,15 +68,22 @@ import { SEEDED_STAR_REFS } from '../../seededStars/present/seededStarRefs';
 import { seededStarsHandedZero } from '../../seededStars/present/seededStarsHandedZero';
 import { drawFlooredSpherePick } from '../render/drawFlooredSpherePick';
 import { packPickWord } from '../../../../data/selectionEncoding';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import type { StarRenderer } from '../@types/StarRenderer';
+import type { BodyPickRenderer } from '../../../../services/gpu/renderers/bodies/@types/BodyPickRenderer';
 
 export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
-  return {
+  return defineContentPass<
+    'starCatalog',
+    { starRenderer: StarRenderer },
+    { picks: BodyPickRenderer | null }
+  >({
     name: 'star-spheres',
     fade: 'starCatalog',
 
     drawRenderers: () => ({ starRenderer: runtime.starRenderer }),
 
-    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
+    pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
     enabled(_state, ctx, _view, fade) {
       // Fade first, sort last — see the module header's gate note.
@@ -125,10 +132,7 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
     //
     // This row self-binds its own @group(0) pick camera inside `drawSphere` (the
     // sphere pick's per-draw uniform), like every other pickable row.
-    drawPick(pass, view, ctx, state) {
-      const pickRenderer = state.gpu.bodyPickRenderer;
-      if (pickRenderer === null) return;
-
+    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
       const spheres = positionedSeededStars(sceneBodyPresentation(ctx).resolved);
       for (const star of spheres) {
         const packedId = packPickWord(runtime.pickCodes.pickCodeOf(star.source), star.seedIndex);
@@ -149,5 +153,5 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
         });
       }
     },
-  };
+  });
 }

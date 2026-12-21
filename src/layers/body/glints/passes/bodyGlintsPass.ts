@@ -43,6 +43,7 @@ import { drawBodyGlints } from '../../../../services/gpu/renderers/bodies/render
 import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import { BODY_GLINT_INSTANCE_FLOATS } from '../../../../data/rendering/bodyGlintInstanceFloats';
 import { SCENE_EARTH } from '../../../../data/bodies/sceneEarth';
+import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
 
 // Reused every frame: the hot path allocates nothing.
 const staging = new Float32Array(MAX_GLINTS * BODY_GLINT_INSTANCE_FLOATS);
@@ -56,7 +57,7 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
   return defineContentPass({
     name: 'body-glints',
     drawRenderers: () => ({ bodyGlintRenderer: runtime.bodyGlintRenderer }),
-    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
+    pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
     enabled(state, ctx, _view) {
       // Opacity 0 means no render: disable rather than pack invisible points.
@@ -114,10 +115,7 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
     // carries a priority class (`glintBandClass`: 0 earth, 1 planet, 2 moon) that the
     // `'glint'` variant maps to a pick-depth band (`starPointPick.wesl`), so list
     // order carries no priority.
-    drawPick(pass, view, ctx, state) {
-      const pickRenderer = state.gpu.bodyPickRenderer;
-      if (pickRenderer === null) return;
-
+    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
       const { glints } = bodySceneBodyPartition(state, ctx, runtime);
       const states = sceneBodyStates(state, ctx);
 
@@ -181,7 +179,7 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
       }
 
       const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
-      pickRenderer.drawPoints(pass, {
+      drawBodyPickPoints(pass, pickRenderer, {
         vp: rebasedVp,
         viewportPx: view.viewportPx,
         pxPerRad: ctx.drawPxPerRad,
