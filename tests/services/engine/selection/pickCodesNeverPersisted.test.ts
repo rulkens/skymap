@@ -79,10 +79,7 @@ function casesUnder(allocator: PickCodeAllocator) {
     ),
     kind(
       starCatalogSelectionRow(
-        starRowRuntime(
-          { renderer: null as never, chunkStreams: new Map() },
-          pickCode('starCatalog'),
-        ),
+        starRowRuntime({ surveys: new Map(), chunkStreams: new Map() }, pickCode('starCatalog')),
       ),
       { type: 'starCatalog', source: 'famousStar', index: 3 },
     ),

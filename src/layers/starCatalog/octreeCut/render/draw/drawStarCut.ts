@@ -6,6 +6,7 @@ import { rebaseViewProj } from '../../../../../utils/camera/projection/rebaseVie
 import { narrowMat4 } from '../../../../../utils/math/narrowMat4';
 import type { StarCatalogDef } from '../../../survey/@types/StarCatalogDef';
 import { drawStarCutStream } from '../../../survey/render/draw/drawStarCutStream';
+import type { StarSurveyLedger } from '../../../survey/@types/StarSurveyLedger';
 import type { StarCutFrame } from '../../@types/StarCutFrame';
 import { submitStarCaptureCut } from '../../utils/submitStarCaptureCut';
 import { starFocusRelCam } from '../starFocusRelCam';
@@ -16,12 +17,18 @@ import { starFocusRelCam } from '../starFocusRelCam';
  */
 export const drawStarCut: DrawFn<
   StarCatalogDef,
-  [frame: StarCutFrame, view: SlabView, ctx: FrameView, stream: OctreeDrawStream]
-> = (pass, star, frame, view, ctx, stream) => {
+  [
+    surveys: StarSurveyLedger,
+    frame: StarCutFrame,
+    view: SlabView,
+    ctx: FrameView,
+    stream: OctreeDrawStream,
+  ]
+> = (pass, star, surveys, frame, view, ctx, stream) => {
   const { inputs } = frame;
   if (inputs === null) return;
   const capture = ctx.viewKind === 'capture';
-  if (capture) submitStarCaptureCut(star, frame);
+  if (capture) submitStarCaptureCut(star, surveys, frame);
   // About the CUT's origin, not this view's eye: identical for every source,
   // the only safe use of the renderer's one camera uniform per view slot.
   const vp = narrowMat4(rebaseViewProj(view.slab.vp, inputs.cut.originMpc));
@@ -30,7 +37,7 @@ export const drawStarCut: DrawFn<
   // frustum in fewer rows (the aggregate stream's low-res offscreen).
   const pxPerRad = ctx.drawPxPerRad * (view.viewportPx[1] / ctx.canvasSize.height);
   for (const { source } of inputs.cut.sources) {
-    drawStarCutStream(pass, star, {
+    drawStarCutStream(pass, star, surveys, {
       source,
       stream,
       capture,

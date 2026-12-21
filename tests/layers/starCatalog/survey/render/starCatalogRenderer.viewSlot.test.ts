@@ -21,6 +21,8 @@ import type { Ready } from '../../../../../src/@types/rendering/Ready';
 import type { Octree } from '../../../../../src/@types/octree/Octree';
 import type { StarCatalogCutDrawArgs } from '../../../../../src/layers/starCatalog/octreeCut/@types/StarCatalogCutDrawArgs';
 import type { StarCatalogDef } from '../../../../../src/layers/starCatalog/survey/@types/StarCatalogDef';
+import type { StarSurveyLedger } from '../../../../../src/layers/starCatalog/survey/@types/StarSurveyLedger';
+import { resourcesFor } from '../../../../../src/services/gpu/resources/resourcesFor';
 import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@types/StarColumns';
 
 /** One root row owning both records, no chunks. */
@@ -69,22 +71,23 @@ function args(viewSlot: number): StarCatalogCutDrawArgs {
 function setup() {
   const device = fakeGpuDevice();
   const renderer = createStarCatalogRenderer(device, { targetFormat: 'rgba16float' });
-  uploadStarCatalog(renderer, 'gaiaStars', CATALOG, 0);
-  renderer.resources.sources.get('gaiaStars')!.live.lastMs = 0;
+  const surveys: StarSurveyLedger = new Map();
+  uploadStarCatalog(renderer, surveys, 'gaiaStars', CATALOG, 0);
+  surveys.get('gaiaStars')!.live.lastMs = 0;
   const star = {
     ...renderer,
     pipelines: { kneed: { label: 'kneed' }, linear: { label: 'linear' } },
   } as unknown as Ready<StarCatalogDef>;
   const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
-  return { device, star, pass };
+  return { device, star, surveys, pass };
 }
 
 describe('drawStarCutStream viewSlot isolation', () => {
   it('writes each slot camera uniform at its own offset of the ring', () => {
-    const { device, star, pass } = setup();
+    const { device, star, surveys, pass } = setup();
 
-    drawStarCutStream(pass, star, args(1));
-    drawStarCutStream(pass, star, args(2));
+    drawStarCutStream(pass, star, surveys, args(1));
+    drawStarCutStream(pass, star, surveys, args(2));
 
     const cameraWrites = device.calls.writeBuffer.filter((w) =>
       /^starCatalog\.(leaf|aggregate)Camera$/.test((w.buffer as { label?: string }).label ?? ''),
@@ -96,10 +99,14 @@ describe('drawStarCutStream viewSlot isolation', () => {
   });
 
   it('the leaf and aggregate streams of one view slot write different camera buffers', () => {
-    const { device, star, pass } = setup();
+    const { device, star, surveys, pass } = setup();
 
-    drawStarCutStream(pass, star, { ...args(0), stream: 'aggregate', viewportPx: [640, 360] });
-    drawStarCutStream(pass, star, args(0));
+    drawStarCutStream(pass, star, surveys, {
+      ...args(0),
+      stream: 'aggregate',
+      viewportPx: [640, 360],
+    });
+    drawStarCutStream(pass, star, surveys, args(0));
 
     const cameraWrites = device.calls.writeBuffer.filter((w) =>
       /^starCatalog\.(leaf|aggregate)Camera$/.test((w.buffer as { label?: string }).label ?? ''),
@@ -110,14 +117,17 @@ describe('drawStarCutStream viewSlot isolation', () => {
 
   // Aggregates draw linear for `star-upsample` to knee; a capture face has no upsample.
   it('picks the kneed pipeline for leaves and capture aggregates, linear for real-view aggregates', () => {
-    const { device, star, pass } = setup();
+    const { device, star, surveys, pass } = setup();
     // A capture face reads the capture cut, which its first draw builds.
-    star.resources.sources.get('gaiaStars')!.capture =
-      star.resources.sources.get('gaiaStars')!.live;
+    resourcesFor(star.device, star.resources.captureCuts, 'gaiaStars', {
+      octree: CATALOG,
+      slots: 0,
+    });
+    surveys.get('gaiaStars')!.capture = { lastMs: 0, skipped: false };
 
-    drawStarCutStream(pass, star, args(0));
-    drawStarCutStream(pass, star, { ...args(0), stream: 'aggregate' });
-    drawStarCutStream(pass, star, { ...args(0), stream: 'aggregate', capture: true });
+    drawStarCutStream(pass, star, surveys, args(0));
+    drawStarCutStream(pass, star, surveys, { ...args(0), stream: 'aggregate' });
+    drawStarCutStream(pass, star, surveys, { ...args(0), stream: 'aggregate', capture: true });
 
     const labels = device.calls.passes[0]!.commands.filter((c) => c.method === 'setPipeline').map(
       (c) => (c.args[0] as { label: string }).label,

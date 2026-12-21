@@ -1,8 +1,8 @@
-import type { StarCatalogRenderer } from '../@types/StarCatalogRenderer';
+import type { StarSurveyLedger } from '../@types/StarSurveyLedger';
 
 /** Freeze which chunk each slot holds as the pick draw sees it: a readback names what was drawn, not what landed since. */
-export function snapshotStarPickSlots({ resources }: StarCatalogRenderer): void {
-  for (const entry of resources.sources.values()) {
+export function snapshotStarPickSlots(surveys: StarSurveyLedger): void {
+  for (const entry of surveys.values()) {
     entry.slotChunks.forEach((chunk, slot) => (entry.pickSlotChunks[slot] = chunk));
   }
 }

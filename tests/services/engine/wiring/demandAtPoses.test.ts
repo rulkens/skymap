@@ -107,7 +107,7 @@ const SELECTION_KIND_ROWS = [
   galaxyCatalogSelectionRow(galaxyRowRuntime({ catalogs: new Map() })),
   starCatalogSelectionRow(
     starRowRuntime({
-      renderer: { resources: { sources: new Map() } },
+      surveys: new Map(),
       chunkStreams: new Map(),
     } as never),
   ),

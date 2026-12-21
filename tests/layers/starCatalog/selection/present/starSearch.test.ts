@@ -34,7 +34,7 @@ describe('starSearch', () => {
   it('every id decodes to its own star', async () => {
     // Seed ids never look like bin indices, so decode needs no loaded survey.
     const runtime = starRowRuntime({
-      renderer: { resources: { sources: new Map() } },
+      surveys: new Map(),
     } as unknown as StarRowFixture);
     const focusId = starCatalogSelectionRow(runtime).focusId!;
     const all = await rows();

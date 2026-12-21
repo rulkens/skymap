@@ -43,9 +43,9 @@ const presentByCatalog = new WeakMap<Octree<StarColumns>, PresentStar | null>();
 
 /** The sole loaded star catalog (first committed Gaia catalog), or null. */
 function currentCatalog(
-  runtime: Pick<StarCatalogRuntime, 'renderer'>,
+  runtime: Pick<StarCatalogRuntime, 'surveys'>,
 ): { source: StarCatalogId; octree: Octree<StarColumns> } | null {
-  for (const loaded of loadedStarCatalogs(runtime.renderer)) return loaded;
+  for (const loaded of loadedStarCatalogs(runtime.surveys)) return loaded;
   return null;
 }
 
@@ -170,9 +170,9 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
       if (loaded === null) return;
       const present = presentByCatalog.get(loaded.octree);
       if (!present) return;
-      const poolIndex = starPoolRecordIndex(runtime.renderer, loaded.source, present.ordinal);
+      const poolIndex = starPoolRecordIndex(runtime.surveys, loaded.source, present.ordinal);
       if (poolIndex === null) return;
-      snapshotStarPickSlots(runtime.renderer);
+      snapshotStarPickSlots(runtime.surveys);
 
       drawFlooredSpherePick(pickRenderer, pass, {
         vp: view.slab.vp,

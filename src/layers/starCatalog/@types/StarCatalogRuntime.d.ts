@@ -8,6 +8,7 @@ import type { Octree } from '../../../@types/octree/Octree';
 import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { StarCatalogReq } from '../survey/@types/StarCatalogReq';
 import type { FamousStarsPayload } from '../card/@types/FamousStarsPayload';
+import type { StarSurveyLedger } from '../survey/@types/StarSurveyLedger';
 import type { StarCatalogRenderer } from '../survey/@types/StarCatalogRenderer';
 import type { StarCatalogPickRenderer } from '../survey/@types/StarCatalogPickRenderer';
 import type { StarRenderer } from '../resolvedStars/@types/StarRenderer';
@@ -29,6 +30,8 @@ export type StarCatalogRuntime = {
   /** Catalog ↔ pick code; every pick word this Layer stamps or decodes goes through it. */
   readonly pickCodes: CatalogPickCodes<StarCatalogId>;
   readonly renderer: StarCatalogRenderer;
+  /** The survey catalogs' CPU ledger (octree, slots, held chunks, cut fade clocks); their buffers are `renderer`'s. */
+  readonly surveys: StarSurveyLedger;
   /** The frame's one cut: written by the planner, read by the `star-cut` row and every draw. */
   readonly frameCut: StarCutFrame;
   readonly pickRenderer: StarCatalogPickRenderer;

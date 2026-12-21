@@ -75,7 +75,10 @@ const FRAME: StarCutInputs = {
 
 function makeRuntime() {
   drawCut.mockClear();
-  return { runtime: { frameCut: { inputs: FRAME } } as unknown as StarCatalogRuntime, drawCut };
+  return {
+    runtime: { surveys: new Map(), frameCut: { inputs: FRAME } } as unknown as StarCatalogRuntime,
+    drawCut,
+  };
 }
 
 function makeNear0View(): SlabView {
@@ -96,7 +99,7 @@ describe('starAggregatesPass', () => {
     const view = makeNear0View();
     starAggregatesPass(runtime).draw!(PASS_STUB, view, makeCtx(), STATE, RENDERERS, ALL_ON);
 
-    const args = drawCut.mock.calls[0]![2] as StarCatalogCutDrawArgs;
+    const args = drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs;
     expect(args.stream).toBe('aggregate');
     expect(args.viewportPx).toEqual([640, 360]);
     // Half the rows over the same frustum: half the pixels per radian.
@@ -115,7 +118,7 @@ describe('starAggregatesPass', () => {
       RENDERERS,
       ALL_ON,
     );
-    expect((drawCut.mock.calls[0]![2] as StarCatalogCutDrawArgs).viewportPx).toEqual([256, 256]);
-    expect((drawCut.mock.calls[0]![2] as StarCatalogCutDrawArgs).pxPerRad).toBe(600);
+    expect((drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs).viewportPx).toEqual([256, 256]);
+    expect((drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs).pxPerRad).toBe(600);
   });
 });

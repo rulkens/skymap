@@ -73,7 +73,7 @@ export function starCatalogPlanner(
       else {
         const streams: { stream: OctreeChunkStream<StarColumns>; octree: Octree<StarColumns> }[] =
           [];
-        for (const { source, octree } of loadedStarCatalogs(runtime.renderer)) {
+        for (const { source, octree } of loadedStarCatalogs(runtime.surveys)) {
           const stream = runtime.chunkStreams.get(source);
           if (stream === undefined || !inputs.cut.sources.some((s) => s.source === source)) {
             continue;

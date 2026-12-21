@@ -38,6 +38,7 @@ export function starAggregatesPass(runtime: StarCatalogRuntime): ContentPass<'st
       drawStarCut(
         pass,
         survey,
+        runtime.surveys,
         runtime.frameCut,
         { ...view, viewportPx: [vw, vh] },
         ctx,

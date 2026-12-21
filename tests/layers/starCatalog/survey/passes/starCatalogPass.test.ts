@@ -95,13 +95,10 @@ function makeRuntime(frame: StarCutInputs | null) {
   drawCut.mockClear();
   pickDraw.mockClear();
   const catalog = { starCount: 1 } as unknown as Octree<StarColumns>;
-  const renderer = {
-    resources: {
-      sources: new Map([['gaiaStars', { octree: catalog, slotChunks: [], pickSlotChunks: [] }]]),
-    },
-  };
+  const surveys = new Map([['gaiaStars', { octree: catalog, slotChunks: [], pickSlotChunks: [] }]]);
   const runtime = {
-    renderer,
+    renderer: {},
+    surveys,
     frameCut: { inputs: frame },
     pickCodes: { pickCodeOf: () => 5 },
   } as unknown as StarCatalogRuntime;
@@ -142,7 +139,7 @@ describe('starCatalogPass.draw', () => {
     starCatalogPass(runtime).draw!(PASS_STUB, view, makeCtx(camPos), STATE, RENDERERS, ALL_ON);
 
     expect(drawCut).toHaveBeenCalledTimes(2);
-    const [a, b] = drawCut.mock.calls.map((c) => c[2] as StarCatalogCutDrawArgs);
+    const [a, b] = drawCut.mock.calls.map((c) => c[3] as StarCatalogCutDrawArgs);
     expect(a!.stream).toBe('leaf');
     expect(a!.vp).toBe(b!.vp);
     expect(a!.vp).not.toBe(view.vp);
@@ -165,8 +162,8 @@ describe('starCatalogPass.draw', () => {
     pass.drawPick!(PASS_STUB, view, focused, STATE, RENDERERS, ALL_ON);
 
     for (const sphere of [
-      (drawCut.mock.calls[0]![2] as StarCatalogCutDrawArgs).focus,
-      (pickDraw.mock.calls[0]![4] as StarCatalogPickDrawArgs).focus,
+      (drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs).focus,
+      (pickDraw.mock.calls[0]![5] as StarCatalogPickDrawArgs).focus,
     ]) {
       expect(sphere.centerRelCamMpc).toEqual([3, 4, 5]);
       expect(sphere.blend).toBe(1);

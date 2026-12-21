@@ -49,7 +49,7 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 
 /** The star Layer's row with no survey bin committed — its seeded arm needs none. */
 const NO_SURVEY_STARS = {
-  renderer: { resources: { sources: new Map() } },
+  surveys: new Map(),
 } as unknown as StarRowFixture;
 
 const SIRIUS_REF = {
