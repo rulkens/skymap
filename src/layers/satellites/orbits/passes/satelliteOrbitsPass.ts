@@ -25,10 +25,12 @@ export function satelliteOrbitsPass(runtime: SatellitesRuntime): ContentPass<'sa
     name: 'satellite-orbits',
     fade: 'satellites',
 
-    drawRenderers: (state) => [
-      runtime.orbitRenderer,
-      state.settings.debug.overlays['orbit-trail-impostor'] ? runtime.orbitRenderer.impostor : null,
-    ],
+    drawRenderers: (state) => ({
+      orbitRenderer: runtime.orbitRenderer,
+      ...(state.settings.debug.overlays['orbit-trail-impostor']
+        ? { impostor: runtime.orbitRenderer.impostor }
+        : {}),
+    }),
 
     enabled(state, ctx) {
       const catalog = runtime.propagator.catalog();
@@ -36,7 +38,7 @@ export function satelliteOrbitsPass(runtime: SatellitesRuntime): ContentPass<'sa
       return satelliteLayerOpacity(catalog, ctx.snapshot.simDays) > 0;
     },
 
-    draw(pass, view, ctx, state, fade) {
+    draw(pass, view, ctx, state, _renderers, fade) {
       const earth = sceneBodyStates(state, ctx).get(SCENE_EARTH.id)!;
       const { simDays } = ctx.snapshot;
       const catalog = runtime.propagator.catalog()!;

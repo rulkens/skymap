@@ -11,12 +11,12 @@
  * `samples.length` for the uniform pack without re-deriving them.
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { SchwarzschildDeflectionLut } from './SchwarzschildDeflectionLut';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
-export type BlackHoleLensingRenderer = Renderer & {
+export type BlackHoleLensingRenderer = LegacyRenderer & {
   /** The CPU-side LUT this renderer's texture was built from — see the module header. */
   readonly lut: SchwarzschildDeflectionLut;
   /** Every pipeline `draw` fetches. */

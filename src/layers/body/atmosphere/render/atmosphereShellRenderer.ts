@@ -12,7 +12,7 @@
 
 import { rendererFacet } from '../../../../services/gpu/rendererFacet';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { AtmosphereShellDepth } from '../@types/AtmosphereShellDepth';
 import type { AtmosphereShellRenderer } from '../@types/AtmosphereShellRenderer';
 import type { AtmosphereParams } from '../@types/AtmosphereParams';
@@ -626,6 +626,6 @@ export async function createAtmosphereShellRenderer(
     destroy,
     reconcile,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

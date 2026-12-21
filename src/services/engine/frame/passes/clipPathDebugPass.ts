@@ -58,7 +58,7 @@ import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 export const clipPathDebugPass: ContentPass = {
   name: 'clip-path-debug',
 
-  drawRenderers: (state) => [state.gpu.debugLineRenderer],
+  drawRenderers: (state) => ({ debugLineRenderer: state.gpu.debugLineRenderer }),
 
   enabled(state, _ctx, _view) {
     if (state.gpu.debugLineRenderer === null) return false;

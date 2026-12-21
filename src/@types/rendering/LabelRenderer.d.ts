@@ -4,11 +4,11 @@
  */
 
 import type { OverlaySceneOcclusion } from './OverlaySceneOcclusion';
-import type { Renderer } from './Renderer';
+import type { LegacyRenderer } from './LegacyRenderer';
 import type { LabelRecords } from './LabelRecords';
 import type { LabelRecordView } from './LabelRecordView';
 
-export type LabelRenderer = Renderer & {
+export type LabelRenderer = LegacyRenderer & {
   /** Upload a director's records: the dirty word range (all of it for records not seen
    *  before), and the glyphs after a re-encode. The caller then clears the dirty range. */
   set(records: LabelRecords): void;
@@ -20,8 +20,8 @@ export type LabelRenderer = Renderer & {
    */
   draw(pass: GPURenderPassEncoder, view: LabelRecordView, scene?: OverlaySceneOcclusion): void;
   /** The occlusion variants' facets (`pipelineSpecs` is the plain pair): the row declares the one its view draws through. */
-  readonly occlude: Renderer;
-  readonly mask: Renderer;
+  readonly occlude: LegacyRenderer;
+  readonly mask: LegacyRenderer;
   /** Release all GPU resources. */
   destroy(): void;
 };

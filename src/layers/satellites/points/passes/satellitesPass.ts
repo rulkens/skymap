@@ -85,15 +85,15 @@ export function satellitesPass(runtime: SatellitesRuntime): ContentPass<'satelli
     name: 'satellites',
     fade: 'satellites',
 
-    drawRenderers: () => [runtime.renderer],
+    drawRenderers: () => ({ renderer: runtime.renderer }),
 
-    pickRenderers: () => [runtime.renderer.pick],
+    pickRenderers: () => ({ pick: runtime.renderer.pick }),
 
     enabled(_state, ctx) {
       return opacityOf(ctx.snapshot.simDays) > 0;
     },
 
-    draw(pass, view, ctx, state, fade) {
+    draw(pass, view, ctx, state, _renderers, fade) {
       const depth = sampledDepthBinding(
         view.sampledDepth,
         ctx.bodyPose,
@@ -104,7 +104,7 @@ export function satellitesPass(runtime: SatellitesRuntime): ContentPass<'satelli
 
     pickTarget: 'overlay',
 
-    drawPick(pass, view, ctx, state, fade) {
+    drawPick(pass, view, ctx, state, _renderers, fade) {
       const depth = { frame: null, view: ctx.snapshot.renderTargets.farDepthView() };
       runtime.renderer.drawPick(pass, frameOf(view, ctx, state, fade, depth));
     },

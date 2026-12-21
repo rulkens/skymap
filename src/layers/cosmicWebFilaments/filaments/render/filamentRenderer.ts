@@ -33,7 +33,7 @@
  * the constants of stateless drawers.
  */
 import type { FilamentCloud } from '../../@types/FilamentCloud';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { FilamentRenderer } from '../@types/FilamentRenderer';
 import type { Mat4 } from 'wgpu-matrix';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
@@ -249,6 +249,6 @@ export function createFilamentRenderer(
   };
   // `satisfies Renderer` confirms the shared label+destroy contract at
   // compile time without widening the static type seen by consumers.
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

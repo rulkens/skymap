@@ -36,7 +36,7 @@
  */
 
 import type { Mat4 } from 'wgpu-matrix';
-import type { Renderer } from '../../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../../@types/rendering/LegacyRenderer';
 import type { DiskInstance } from '../@types/DiskInstance';
 import type { TexturedDiskRenderer } from '../@types/TexturedDiskRenderer';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
@@ -160,6 +160,6 @@ export function createTexturedDiskRenderer(init: Init, maxInstances = 256): Text
   };
   // 'satisfies Renderer' confirms the shared label+destroy contract
   // without widening the static type seen by consumers.
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

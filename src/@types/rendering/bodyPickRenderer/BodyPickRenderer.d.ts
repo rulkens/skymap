@@ -49,12 +49,12 @@
  * nearer body writes a LARGER stored depth, so `greater` is what makes it win.
  */
 
-import type { Renderer } from '../Renderer';
+import type { LegacyRenderer } from '../LegacyRenderer';
 import type { BodySpherePickArgs } from './BodySpherePickArgs';
 import type { BodyPointPickArgs } from './BodyPointPickArgs';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
-export type BodyPickRenderer = Renderer & {
+export type BodyPickRenderer = LegacyRenderer & {
   /**
    * Reset the sphere + point slot cursors for a fresh submit. The submit owner
    * (`pickProgram.pick()` / `renderForDebug()`) calls this ONCE, before recording

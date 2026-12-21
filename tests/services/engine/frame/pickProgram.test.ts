@@ -108,11 +108,11 @@ function makeContentPass(opts: {
 }): ContentPass {
   return {
     name: borrowedName(opts.slab),
-    drawRenderers: () => [],
+    drawRenderers: () => ({}),
     enabled: () => opts.enabled,
     draw: vi.fn(),
     ...(opts.pickEnabled !== undefined ? { pickEnabled: () => opts.pickEnabled } : {}),
-    ...(opts.pickRenderers ? { pickRenderers: opts.pickRenderers } : {}),
+    pickRenderers: opts.pickRenderers ?? (() => ({})),
     ...(opts.pickTarget !== undefined ? { pickTarget: opts.pickTarget } : {}),
     ...(opts.drawPick ? { drawPick: opts.drawPick } : {}),
   } as ContentPass;
@@ -323,7 +323,7 @@ describe('createPickProgram', () => {
           slab: COSMO,
           enabled: true,
           drawPick,
-          pickRenderers: () => [{ label: 'pick', pipelineSpecs: [spec], destroy() {} }],
+          pickRenderers: () => ({ row: { label: 'pick', pipelineSpecs: [spec], destroy() {} } }),
         }),
       ],
     });

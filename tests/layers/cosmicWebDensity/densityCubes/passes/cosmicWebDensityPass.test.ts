@@ -62,7 +62,7 @@ describe('cosmicWebDensityPass', () => {
     expect(march.enabled(STATE, ctx, VIEW, FADE)).toBe(true);
     expect(upsample.enabled(STATE, ctx, VIEW, FADE)).toBe(true);
 
-    march.draw({} as GPURenderPassEncoder, VIEW, ctx, STATE, FADE);
+    march.draw({} as GPURenderPassEncoder, VIEW, ctx, STATE, {}, FADE);
     expect(draw).toHaveBeenCalledOnce();
     expect(draw.mock.calls[0]!.at(-1)).toEqual(INPUTS);
   });

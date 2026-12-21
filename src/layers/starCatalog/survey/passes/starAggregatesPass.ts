@@ -19,7 +19,7 @@ export function starAggregatesPass(runtime: StarCatalogRuntime): ContentPass<'st
     name: 'star-aggregates',
     fade: 'starCatalog',
 
-    drawRenderers: () => [runtime.renderer.aggregate],
+    drawRenderers: () => ({ aggregate: runtime.renderer.aggregate }),
 
     enabled: (state, ctx, _view, fade) => starCatalogVisible(runtime, fade, state, ctx),
 

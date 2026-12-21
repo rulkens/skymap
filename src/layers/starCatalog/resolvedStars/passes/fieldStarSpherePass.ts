@@ -99,9 +99,9 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
     name: 'field-star-sphere',
     fade: 'starCatalog',
 
-    drawRenderers: () => [runtime.starRenderer],
+    drawRenderers: () => ({ starRenderer: runtime.starRenderer }),
 
-    pickRenderers: (state) => [state.gpu.bodyPickRenderer],
+    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
 
     enabled(_state, ctx, _view, fade) {
       // The presence query needs the live catalog; null (no catalog committed
@@ -130,7 +130,7 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
       return next !== null;
     },
 
-    draw(pass, view, _ctx, _state, fade) {
+    draw(pass, view, _ctx, _state, _renderers, fade) {
       const loaded = currentCatalog(runtime);
       if (loaded === null) return;
       const present = presentByCatalog.get(loaded.octree);

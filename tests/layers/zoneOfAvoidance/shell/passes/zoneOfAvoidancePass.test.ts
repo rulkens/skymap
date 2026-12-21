@@ -58,7 +58,7 @@ describe('zoneOfAvoidancePass.draw', () => {
     const pass = zoneOfAvoidancePass(runtime);
     const state = liveState();
     const ctx = makeCtx();
-    pass.draw(PASS_STUB, {} as never, ctx, state, 0.5);
+    pass.draw(PASS_STUB, {} as never, ctx, state, {}, 0.5);
     expect(drawSpy).toHaveBeenCalledTimes(1);
     const args = drawSpy.mock.calls[0]!;
     // draw(pass, cam, frustum, tuning, shell, opacity)
@@ -78,6 +78,7 @@ describe('zoneOfAvoidancePass.draw', () => {
       {} as never,
       makeCtx(1),
       liveState(),
+      {},
       0.5,
     );
     expect(drawSpy.mock.calls[0]![5]).toBeCloseTo(0.5 * STRONG_RECESSION, 6);
@@ -100,7 +101,7 @@ describe('zoneOfAvoidancePass.drawPick', () => {
     const state = liveState();
     const ctx = makeCtx();
     const window = { originPx: [10, 20], sizePx: [1, 1] };
-    pass.drawPick!(PASS_STUB, { window } as never, ctx, state, 0.5);
+    pass.drawPick!(PASS_STUB, { window } as never, ctx, state, {}, 0.5);
     expect(drawPickSpy).toHaveBeenCalledTimes(1);
     const args = drawPickSpy.mock.calls[0]!;
     // drawPick(pass, cam, frustum, canvasPx, window, tuning, shell, opacity)

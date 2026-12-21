@@ -25,14 +25,14 @@ export function galaxyPointSpritesPass(runtime: GalaxyCatalogRuntime): ContentPa
     name: 'point-sprites',
     fade: 'survey',
 
-    drawRenderers: () => [runtime.pointRenderer],
+    drawRenderers: () => ({ pointRenderer: runtime.pointRenderer }),
 
-    pickRenderers: () => [runtime.pickRenderer],
+    pickRenderers: () => ({ pickRenderer: runtime.pickRenderer }),
 
     // No handle gate: the renderer lives as long as the Layer does.
     enabled: () => true,
 
-    draw(pass, view, ctx, state, fade) {
+    draw(pass, view, ctx, state, _renderers, fade) {
       const { drawPxPerRad } = ctx;
 
       // The shader compares the pick word without its `+ PICK_SENTINEL_OFFSET`;
@@ -71,7 +71,7 @@ export function galaxyPointSpritesPass(runtime: GalaxyCatalogRuntime): ContentPa
 
     // Pick takes exactly the sources the draw takes: the same handed value, so a
     // catalog that is invisible, faded or clipped to 0 is not clickable either.
-    drawPick(pass, view, ctx, state, fade) {
+    drawPick(pass, view, ctx, state, _renderers, fade) {
       const sources = Array.from(runtime.pointRenderer.loadedSources()).filter(
         (s) => fade[s.source] !== 0,
       );

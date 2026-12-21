@@ -91,7 +91,7 @@ describe('flowFieldPass.draw', () => {
     const pass = flowFieldPass(makeRuntime({ draw: drawSpy }));
     const state = makeState();
     const view = makeView();
-    pass.draw(PASS_STUB, view, makeCtx(), state, 0.42);
+    pass.draw(PASS_STUB, view, makeCtx(), state, {}, 0.42);
     expect(drawSpy).toHaveBeenCalledTimes(1);
     const call = drawSpy.mock.calls[0]!;
     expect(call[0]).toBe(PASS_STUB);

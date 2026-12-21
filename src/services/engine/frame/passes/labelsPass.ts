@@ -22,10 +22,13 @@ export function labelsPass(row: LabelsPassRow): ContentPass {
     // `plain` is the fallback of a frame with no occlusion yet.
     drawRenderers(state, view) {
       const renderer = state.gpu[row.renderer];
-      return [renderer, view.sampledColour === undefined ? renderer?.occlude : renderer?.mask];
+      return {
+        renderer,
+        occlusion: view.sampledColour === undefined ? renderer?.occlude : renderer?.mask,
+      };
     },
 
-    pickRenderers: (state) => [state.gpu[row.pickRenderer]],
+    pickRenderers: (state) => ({ pick: state.gpu[row.pickRenderer] }),
 
     enabled(state, _ctx, _view) {
       return state.gpu[row.renderer] !== null && shownLabelRecords(state, row.slab) !== null;

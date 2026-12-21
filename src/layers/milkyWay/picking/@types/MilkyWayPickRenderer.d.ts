@@ -4,11 +4,11 @@
  * the r32uint pick texture, identity `packPickWord(pickCode, 0)`.
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
-export type MilkyWayPickRenderer = Renderer & {
+export type MilkyWayPickRenderer = LegacyRenderer & {
   /**
    * Record ONE pick billboard at `MILKY_WAY_CENTER_WORLD`, sized in the vertex
    * shader from the camera facts; gating on disc visibility is the caller's. The

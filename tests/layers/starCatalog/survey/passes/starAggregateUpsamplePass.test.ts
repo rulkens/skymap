@@ -77,7 +77,7 @@ describe('starAggregateUpsamplePass', () => {
     const drawSpy = vi.fn();
     const runtime = makeRuntime({ draw: drawSpy, destroy: vi.fn() });
     const pass = starAggregateUpsamplePass(runtime);
-    pass.draw!(PASS_STUB, VIEW_STUB, makeCtx(offscreenView, inBand), PASS_STATE, ALL_ON);
+    pass.draw!(PASS_STUB, VIEW_STUB, makeCtx(offscreenView, inBand), PASS_STATE, {}, ALL_ON);
     expect(drawSpy).toHaveBeenCalledTimes(1);
     expect(drawSpy.mock.calls[0]![0]).toBe(PASS_STUB);
     expect(drawSpy.mock.calls[0]![1]).toBe(offscreenView);

@@ -4,7 +4,7 @@
  * textured disks (~24 px).
  */
 
-import type { Renderer } from '../../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../../@types/rendering/LegacyRenderer';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import type { ProceduralDiskInstance } from './ProceduralDiskInstance';
@@ -52,7 +52,7 @@ export type ProceduralDiskRenderer = {
   /** Every pipeline `draw` fetches. */
   readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /** Every pipeline `pickDisks` fetches. */
-  readonly pick: Renderer;
+  readonly pick: LegacyRenderer;
   /** Release the uniform + per-instance vertex buffers. */
   destroy(): void;
 };

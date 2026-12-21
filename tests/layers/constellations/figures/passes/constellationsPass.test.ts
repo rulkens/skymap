@@ -65,6 +65,7 @@ describe('constellationsPass draw', () => {
       slabViewOf(ctx, NEAR0),
       ctx,
       makeState(),
+      {},
       1,
     );
     expect(drawSpy).not.toHaveBeenCalled();
@@ -78,6 +79,7 @@ describe('constellationsPass draw', () => {
       slabViewOf(ctx, NEAR0),
       ctx,
       makeState(),
+      {},
       1,
     );
     expect(drawSpy).toHaveBeenCalledTimes(1);
@@ -88,7 +90,7 @@ describe('constellationsPass draw', () => {
       const drawSpy = vi.fn();
       const ctx = makeCtx([0, 0, 0], focusBlend);
       const pass = constellationsPass(makeRuntime(true, drawSpy));
-      pass.draw(PASS_STUB, slabViewOf(ctx, NEAR0), ctx, makeState(), 1);
+      pass.draw(PASS_STUB, slabViewOf(ctx, NEAR0), ctx, makeState(), {}, 1);
       // Args: (pass, vp, viewport, pxPerRad, halfwidth, intensity, opacity, …).
       return drawSpy.mock.calls[0]![6] as number;
     };

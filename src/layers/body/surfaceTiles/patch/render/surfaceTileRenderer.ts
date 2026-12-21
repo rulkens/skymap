@@ -13,7 +13,7 @@
  * @module
  */
 
-import type { Renderer } from '../../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../../@types/rendering/LegacyRenderer';
 import type { SurfaceEffect } from '../../format/@types/SurfaceEffect';
 import type { SurfaceTileRenderer } from '../@types/SurfaceTileRenderer';
 import { IDENTITY_MAT3 } from '../../../../../utils/math/identityMat3';
@@ -369,6 +369,6 @@ export function createSurfaceTileRenderer(
     horizonStandInView,
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

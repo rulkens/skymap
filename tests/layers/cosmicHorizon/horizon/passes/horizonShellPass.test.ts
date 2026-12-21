@@ -105,7 +105,7 @@ describe('horizonShellPass.draw', () => {
     const drawSpy = vi.fn();
     const ctx = makeCtx();
     const view = slabViewOf(ctx, COSMO);
-    makePass(drawSpy).draw(PASS_STUB, view, ctx, STATE_STUB, 0.37);
+    makePass(drawSpy).draw(PASS_STUB, view, ctx, STATE_STUB, {}, 0.37);
     expect(drawSpy).toHaveBeenCalledTimes(1);
     const args = drawSpy.mock.calls[0]!;
     expect(args[0]).toBe(PASS_STUB);

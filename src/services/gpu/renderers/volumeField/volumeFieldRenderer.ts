@@ -16,7 +16,7 @@ import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { DetailRegionDraw } from '../../../../@types/rendering/DetailRegionDraw';
 import type { GpuVolume } from '../../../../@types/rendering/GpuVolume';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { VolumeFieldDrawInputs } from '../../../../@types/rendering/VolumeFieldDrawInputs';
 import type { VolumeFieldRenderer } from '../../../../@types/rendering/VolumeFieldRenderer';
 import type { FieldEntry } from '../../../../@types/rendering/FieldEntry';
@@ -421,6 +421,6 @@ export function createVolumeFieldRenderer<Id extends string>({
     draw,
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

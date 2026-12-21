@@ -12,7 +12,7 @@ export function aerialPerspectiveCompute(runtime: BodyRuntime): ContentCompute {
   return {
     name: 'aerial-perspective',
     scope: 'perView',
-    encodeRenderers: () => [runtime.atmosphereShellRenderer.facets.aerialBake],
+    encodeRenderers: () => ({ aerialBake: runtime.atmosphereShellRenderer.facets.aerialBake }),
     encode: (encoder, ctx, state, claimTimestampWrites) =>
       encodeAtmosphereAerialPerspective(
         runtime.atmosphereShellRenderer,

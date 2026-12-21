@@ -11,7 +11,7 @@
 
 import type { LabelPickQuad } from '../../../../@types/rendering/LabelPickQuad';
 import type { LabelPickRenderer } from '../../../../@types/rendering/LabelPickRenderer';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { PickWindow } from '../../../../@types/engine/frame/PickWindow';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
@@ -118,6 +118,6 @@ export function createLabelPickRenderer(
     pipelineSpecs: [spec],
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

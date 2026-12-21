@@ -9,7 +9,7 @@
  * uniform buffer + bind group, so no per-frame write can race another body's draw.
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { TexturedBodyRenderer } from '../@types/TexturedBodyRenderer';
 import type { AtlasTileRect } from '../../../../@types/data/AtlasTileRect';
 import type { BodyTextureId } from '../../../../@types/data/BodyTextureId';
@@ -341,6 +341,6 @@ export function createTexturedBodyRenderer(
     draw,
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

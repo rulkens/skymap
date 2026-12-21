@@ -16,7 +16,7 @@ export function terrainPickMarkerPass(runtime: BodyRuntime): ContentPass {
   return {
     name: 'terrain-pick-marker',
 
-    drawRenderers: () => [runtime.terrainPickMarkerRenderer],
+    drawRenderers: () => ({ terrainPickMarkerRenderer: runtime.terrainPickMarkerRenderer }),
 
     enabled(state, _ctx, view) {
       if (!state.settings.terrainPickMarker.enabled) return false;

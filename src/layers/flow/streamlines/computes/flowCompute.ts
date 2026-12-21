@@ -15,10 +15,10 @@ export function flowCompute(runtime: FlowRuntime): ContentCompute<'flow'> {
     name: 'flow',
     scope: 'once',
     fade: 'flow',
-    encodeRenderers: (state) => [
-      slotReady(runtime.slot) ? runtime.renderer.compute[state.settings.flow.mode] : null,
-    ],
-    encode(encoder, ctx, state, claimTimestampWrites, fade) {
+    encodeRenderers: (state) => ({
+      compute: slotReady(runtime.slot) ? runtime.renderer.compute[state.settings.flow.mode] : null,
+    }),
+    encode(encoder, ctx, state, claimTimestampWrites, _renderers, fade) {
       if (fade === 0 || !slotReady(runtime.slot)) return;
       runtime.renderer.encodeCompute(
         encoder,

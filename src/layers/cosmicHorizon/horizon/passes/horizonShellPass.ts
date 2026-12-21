@@ -15,11 +15,11 @@ export function horizonShellPass(runtime: CosmicHorizonRuntime): ContentPass<'co
     name: 'horizon-shell',
     fade: 'cosmicHorizon',
 
-    drawRenderers: () => [runtime.renderer],
+    drawRenderers: () => ({ renderer: runtime.renderer }),
 
     enabled: () => true,
 
-    draw(pass, _view, ctx, _state, fade) {
+    draw(pass, _view, ctx, _state, _renderers, fade) {
       runtime.renderer.draw(pass, ctx.cam, ctx.frustum, fade);
     },
   };

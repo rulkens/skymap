@@ -50,7 +50,7 @@ import type { FlowField } from '../@types/FlowField';
 import type { FlowSettings } from '../../@types/FlowSettings';
 import type { ClaimTimestampWrites } from '../../../../@types/gpu/timing/ClaimTimestampWrites';
 import type { FlowFieldRenderer } from '../@types/FlowFieldRenderer';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import { flowFieldFromCube } from './flowFieldFromCube';
 import { buildCubeModelMatrix } from '../../../../utils/math/buildCubeModelMatrix';
 import { clampFlowParams } from '../utils/clampFlowParams';
@@ -369,6 +369,6 @@ export function createFlowFieldRenderer(init: {
 
   // `satisfies Renderer` confirms the shared label+destroy contract at compile
   // time without widening the static type consumers see.
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

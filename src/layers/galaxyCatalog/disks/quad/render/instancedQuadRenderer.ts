@@ -55,7 +55,7 @@
  * (e.g. a future opaque-material impostor) but no current consumer uses it.
  */
 
-import type { Renderer } from '../../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../../@types/rendering/LegacyRenderer';
 import type { InstancedQuadConfig } from '../@types/InstancedQuadConfig';
 import type { InstancedQuadRenderer } from '../@types/InstancedQuadRenderer';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
@@ -314,6 +314,6 @@ export function createInstancedQuadRenderer(
     : base;
   // 'satisfies Renderer' confirms the shared label+destroy contract
   // without widening the static type seen by consumers.
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

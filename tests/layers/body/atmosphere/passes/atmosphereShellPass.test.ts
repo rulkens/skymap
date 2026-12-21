@@ -160,7 +160,7 @@ describe('atmosphereShellPass.draw', () => {
     const ctx = makeCtx();
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    pass.draw(PASS_STUB, view, ctx, state);
+    pass.draw(PASS_STUB, view, ctx, state, {});
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const call = mvpMock.mock.calls[0]!;
@@ -183,9 +183,9 @@ describe('atmosphereShellPass.draw', () => {
     const { state, pass } = makeFixture({ draw: drawSpy });
     const ctx = makeCtx();
 
-    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('earth')), ctx, state);
-    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state);
-    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('moon')), ctx, state);
+    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('earth')), ctx, state, {});
+    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state, {});
+    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('moon')), ctx, state, {});
 
     expect(drawSpy).toHaveBeenCalledTimes(2);
 
@@ -219,6 +219,7 @@ describe('atmosphereShellPass.draw', () => {
       { ...view, sampledDepth: { view: ROW_DEPTH_VIEW, row: view.slab } },
       makeCtx(),
       state,
+      {},
     );
 
     const depth = drawSpy.mock.calls[0]![3] as AtmosphereShellDepth;
@@ -235,7 +236,7 @@ describe('atmosphereShellPass.draw', () => {
     const drawSpy = vi.fn<(...args: unknown[]) => void>();
     const { state, pass } = makeFixture({ draw: drawSpy });
 
-    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('earth')), makeCtx(), state);
+    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('earth')), makeCtx(), state, {});
 
     const depth = drawSpy.mock.calls[0]![3] as AtmosphereShellDepth;
     expect(depth.frame).toBeNull();

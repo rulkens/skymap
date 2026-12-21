@@ -25,8 +25,8 @@ export function milkyWayFieldCompute(
     scope: 'perView',
     fade: 'milkyWayDisk',
     // The host exists only while the field part is on: its pipelines compile on first show.
-    encodeRenderers: () => [runtime.fieldHost.host],
-    encode(encoder, ctx, state, claim, fade) {
+    encodeRenderers: () => ({ host: runtime.fieldHost.host }),
+    encode(encoder, ctx, state, claim, _renderers, fade) {
       const alpha = milkyWayFieldAlpha(runtime, planner, state, ctx, fade);
       if (alpha === null) return;
       // Non-null: the gate above declines a null value.

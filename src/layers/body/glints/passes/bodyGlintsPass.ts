@@ -53,8 +53,8 @@ function captionShown(ctx: FrameView, item: string): boolean {
 export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
   return {
     name: 'body-glints',
-    drawRenderers: () => [runtime.bodyGlintRenderer],
-    pickRenderers: (state) => [state.gpu.bodyPickRenderer],
+    drawRenderers: () => ({ bodyGlintRenderer: runtime.bodyGlintRenderer }),
+    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
 
     enabled(state, ctx, _view) {
       // Opacity 0 means no render: disable rather than pack invisible points.

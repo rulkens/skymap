@@ -27,7 +27,7 @@ export function blackHoleLensingPass(runtime: BlackHolesRuntime): ContentPass {
   return {
     name: 'black-hole-lensing',
 
-    drawRenderers: () => [runtime.lensRenderer],
+    drawRenderers: () => ({ lensRenderer: runtime.lensRenderer }),
 
     enabled(_state, _ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;

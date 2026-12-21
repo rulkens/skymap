@@ -1,7 +1,7 @@
 /** VolumeFieldRenderer — the multi-field scalar-volume raymarcher's handle. Cubes upload per id; the
  *  tunables are never set here, `draw` reads them each frame through `settingsOf`. */
 
-import type { Renderer } from './Renderer';
+import type { LegacyRenderer } from './LegacyRenderer';
 import type { Mat4 } from 'wgpu-matrix';
 import type { GpuVolume } from './GpuVolume';
 import type { VolumeFieldSettings } from '../settings/VolumeFieldSettings';
@@ -11,7 +11,7 @@ import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import type { VolumeFieldDrawInputs } from './VolumeFieldDrawInputs';
 import type { DetailRegionDraw } from './DetailRegionDraw';
 
-export type VolumeFieldRenderer<Id extends string = string> = Renderer & {
+export type VolumeFieldRenderer<Id extends string = string> = LegacyRenderer & {
   /** Takes ownership of `volume.texture` (destroyed on re-upload, `unload` and `destroy`). */
   upload(
     id: Id,
@@ -41,7 +41,7 @@ export type VolumeFieldRenderer<Id extends string = string> = Renderer & {
     inputs: VolumeFieldDrawInputs,
   ): void;
   /** The LEVELS debug twins a `showLevels` field draws through: declared only while one is wanted. */
-  readonly levels: Renderer;
+  readonly levels: LegacyRenderer;
   /** Starts the LEVELS debug twins' first-use compile if idle; true once they are built. The pass skips
    *  a `showLevels` frame until then, so the accumulation key must change on landing. */
   levelsReady(): boolean;

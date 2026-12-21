@@ -11,7 +11,7 @@
 
 import { rendererFacet } from '../../rendererFacet';
 import type { GpuContext } from '../../../../../packages/shared/src/@types/rendering/GpuContext';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { LabelRenderer } from '../../../../@types/rendering/LabelRenderer';
 import type { LabelPipelines } from '../../../../@types/rendering/LabelPipelines';
 import type { FontMetrics } from '../../../../@types/rendering/FontMetrics';
@@ -290,6 +290,6 @@ export function createLabelRenderer(
     mask: rendererFacet('labelMask', pairSpecs('mask')),
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

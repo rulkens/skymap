@@ -10,7 +10,7 @@
  * camera is within the sphere.
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { CloudShellRenderer } from '../@types/CloudShellRenderer';
 import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
 import { CLOUD_SHELL_UNIFORM_FLOATS } from './packCloudShellUniforms';
@@ -187,6 +187,6 @@ export function createCloudShellRenderer(
     draw,
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

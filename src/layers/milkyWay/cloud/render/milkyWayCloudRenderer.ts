@@ -23,7 +23,7 @@ import {
   milkyWayCloudStarPipeline,
 } from './milkyWayCloudPipelines';
 import { MILKY_WAY_MODEL_SCALE } from '../../../../data/milkyWay/milkyWayModelScale';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { MilkyWayCloudRenderer } from '../@types/MilkyWayCloudRenderer';
 import type { MilkyWayCloudDrawArgs } from '../@types/MilkyWayCloudDrawArgs';
 import { writeCameraPrefix } from '../../../../services/gpu/lib/cameraUniforms';
@@ -164,6 +164,6 @@ export function createMilkyWayCloudRenderer(init: Init): MilkyWayCloudRenderer {
     destroy,
   };
   // Confirm the shared label+destroy contract without widening the public type.
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

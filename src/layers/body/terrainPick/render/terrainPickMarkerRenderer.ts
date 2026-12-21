@@ -9,7 +9,7 @@
  * the seam.
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { TerrainPickMarkerRenderer } from '../@types/TerrainPickMarkerRenderer';
 import { bindGroupLayout as bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
@@ -81,6 +81,6 @@ export function createTerrainPickMarkerRenderer(
       uniformBuffer.destroy();
     },
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

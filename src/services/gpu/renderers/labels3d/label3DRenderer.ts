@@ -31,7 +31,7 @@
  * physical size and `setLabels` can rebuild the whole set every frame.
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { Label3D } from '../../../../@types/rendering/Label3D';
 import type { Label3DRenderer } from '../../../../@types/rendering/Label3DRenderer';
 import type { FontMetrics } from '../../../../@types/rendering/FontMetrics';
@@ -279,6 +279,6 @@ export function createLabel3DRenderer(
     glyphCount,
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

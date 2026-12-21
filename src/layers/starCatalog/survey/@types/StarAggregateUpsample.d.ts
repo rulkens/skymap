@@ -28,9 +28,9 @@
  * bookkeeping here.
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 
-export type StarAggregateUpsample = Renderer & {
+export type StarAggregateUpsample = LegacyRenderer & {
   /**
    * Encode the fullscreen composite draw into an already-open render pass
    * against the HDR target. The caller owns the pass lifecycle

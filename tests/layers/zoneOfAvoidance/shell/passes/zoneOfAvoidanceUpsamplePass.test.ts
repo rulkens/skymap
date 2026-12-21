@@ -58,7 +58,7 @@ describe('zoneOfAvoidanceUpsamplePass.draw', () => {
     const pass = zoneOfAvoidanceUpsamplePass(makeRuntime(upsampleDraw));
     const ctx = makeCtx();
     const view = slabViewOf(ctx, COSMO);
-    pass.draw(PASS_STUB, view, ctx, {} as EngineState, 1);
+    pass.draw(PASS_STUB, view, ctx, {} as EngineState, {}, 1);
 
     expect(upsampleDraw).toHaveBeenCalledTimes(1);
     expect(upsampleDraw.mock.calls[0]![0]).toBe(PASS_STUB);

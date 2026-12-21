@@ -10,7 +10,7 @@
  * @module
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { SampledTrailRenderer } from '../../../../@types/rendering/sampledTrailRenderer/SampledTrailRenderer';
 import type { SampledTrailFrame } from '../../../../@types/rendering/sampledTrailRenderer/SampledTrailFrame';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
@@ -221,6 +221,6 @@ export function createSampledTrailRenderer(
     drawTrail,
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

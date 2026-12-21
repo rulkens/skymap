@@ -9,7 +9,7 @@
  */
 
 import type { GpuContext } from '../../../../../packages/shared/src/@types/rendering/GpuContext';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { DebugLine } from '../../../../@types/rendering/DebugLine';
 import type { DebugLineRenderer } from '../../../../@types/rendering/DebugLineRenderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
@@ -154,6 +154,6 @@ export function createDebugLineRenderer(
     pipelineSpecs: [spec],
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

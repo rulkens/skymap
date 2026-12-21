@@ -18,7 +18,7 @@ export function atmosphereProbeSkyPass(runtime: BodyRuntime): ContentPass {
   return {
     name: 'atmosphere-probe-sky',
 
-    drawRenderers: () => [runtime.atmosphereShellRenderer.facets.probeSky],
+    drawRenderers: () => ({ probeSky: runtime.atmosphereShellRenderer.facets.probeSky }),
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;

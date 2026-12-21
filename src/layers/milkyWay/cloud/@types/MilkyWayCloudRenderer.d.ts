@@ -5,13 +5,13 @@
  * module header for why. Satisfies the shared `Renderer` contract.
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { MilkyWayCloudDrawArgs } from './MilkyWayCloudDrawArgs';
 
-export type MilkyWayCloudRenderer = Renderer & {
+export type MilkyWayCloudRenderer = LegacyRenderer & {
   /** The rows' facets: `drawStars` and `drawDust` each draw in their own pass. */
-  readonly stars: Renderer;
-  readonly dust: Renderer;
+  readonly stars: LegacyRenderer;
+  readonly dust: LegacyRenderer;
   /**
    * Pack the star uniform buffer and issue the additive star billboard draw.
    * Called against the `mw-aggregate` offscreen, so `args.viewportPx` must be

@@ -6,8 +6,8 @@
  * handle shape.
  */
 
-import type { Renderer } from './Renderer';
+import type { LegacyRenderer } from './LegacyRenderer';
 
-export type Upsample = Renderer & {
+export type Upsample = LegacyRenderer & {
   draw(pass: GPURenderPassEncoder, srcView: GPUTextureView): void;
 };

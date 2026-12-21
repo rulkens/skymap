@@ -17,12 +17,13 @@ export function gateComputeByFade(
   if (address === undefined) return compute;
   return {
     ...compute,
-    encode: (encoder, ctx, s, claimTimestampWrites) =>
+    encode: (encoder, ctx, s, claimTimestampWrites, renderers) =>
       compute.encode(
         encoder,
         ctx,
         s,
         claimTimestampWrites,
+        renderers,
         resolveViewFadeValue(state, ctx, address),
       ),
   };

@@ -24,7 +24,7 @@
  * @module
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { PickSourceDraw } from '../@types/PickSourceDraw';
 import type { GalaxyPickRenderer } from '../@types/GalaxyPickRenderer';
 import { createDummyFadeBindGroup } from '../../../../services/gpu/lib/dummyFade';
@@ -162,6 +162,6 @@ export function createGalaxyPickRenderer(
     pipelineSpecs: [pipelineSpec],
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

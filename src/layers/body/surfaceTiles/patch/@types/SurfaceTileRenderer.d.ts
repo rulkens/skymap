@@ -1,8 +1,8 @@
-import type { Renderer } from '../../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../../@types/rendering/LegacyRenderer';
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { SurfaceTileDrawArgs } from './SurfaceTileDrawArgs';
 
-export type SurfaceTileRenderer = Renderer & {
+export type SurfaceTileRenderer = LegacyRenderer & {
   /**
    * Rebuild the per-frame `PatchInstance` buffer from `args.tiles` and issue
    * one instanced indexed draw. No-op if `tiles` is empty. Fetches its pipelines with `pipeline()`, so the pass must declare `pipelineSpecs`.

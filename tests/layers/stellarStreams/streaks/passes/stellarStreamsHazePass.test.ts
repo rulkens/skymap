@@ -26,7 +26,7 @@ describe('stellarStreamsHazePass', () => {
       renderer: { hasData: () => true, draw },
       meta: () => null,
     } as unknown as StellarStreamsRuntime;
-    stellarStreamsHazePass(runtime).draw({} as GPURenderPassEncoder, VIEW, CTX, STATE, 1);
+    stellarStreamsHazePass(runtime).draw({} as GPURenderPassEncoder, VIEW, CTX, STATE, {}, 1);
     const [, which, , viewportPx, pxPerRad, , , look] = draw.mock.calls[0]!;
     expect(which).toBe('haze');
     expect(viewportPx).toEqual([640, 360]);

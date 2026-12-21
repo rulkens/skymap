@@ -24,7 +24,7 @@ import {
   zoneOfAvoidancePipeline,
 } from './zoneOfAvoidancePipelines';
 import { packPickWord } from '../../../../data/selectionEncoding';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { ZoneOfAvoidanceRenderer } from '../@types/ZoneOfAvoidanceRenderer';
 import type { ZoneOfAvoidanceShell } from '../@types/ZoneOfAvoidanceShell';
 import type { ZoneOfAvoidanceTuning } from '../../@types/ZoneOfAvoidanceTuning';
@@ -200,6 +200,6 @@ export function createZoneOfAvoidanceRenderer(
     pick: rendererFacet('zoneOfAvoidanceRendererPick', [ZONE_OF_AVOIDANCE_PICK_PIPELINE]),
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

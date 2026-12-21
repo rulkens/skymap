@@ -1,5 +1,5 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
 /**
@@ -9,7 +9,7 @@ import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
  * vector is in EYE-RELATIVE body-fixed metres, the frame `vp` already expects
  * (see `devTools/terrainPickMarker/io.wesl`).
  */
-export type TerrainPickMarkerRenderer = Renderer & {
+export type TerrainPickMarkerRenderer = LegacyRenderer & {
   /** What `draw` fetches with `pipeline()`; the pass declares them. */
   readonly pipelineSpecs: readonly RenderPipelineSpec[];
   draw(

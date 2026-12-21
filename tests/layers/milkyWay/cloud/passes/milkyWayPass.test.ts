@@ -155,7 +155,7 @@ describe('milkyWayPass.draw', () => {
       cloud: { buffers: () => MW_CLOUD_BUFFERS },
       cloudRenderer: { drawDust: drawSpy },
     } as unknown as MilkyWayRuntime;
-    milkyWayPass(runtime).draw(passStub, view, ctx, STATE, 1);
+    milkyWayPass(runtime).draw(passStub, view, ctx, STATE, {}, 1);
     expect(drawSpy).toHaveBeenCalledTimes(1);
     // This row draws ONLY the dust pass — the additive star pass lives in
     // milkyWayAggregatePass, which renders it into the reduced-resolution

@@ -33,6 +33,7 @@ function pickedStream(focusPickId: number | null): number | undefined {
     VIEW,
     ctxOf(focusPickId),
     STATE,
+    {},
     1,
   );
   return ribbonPick.draw.mock.calls[0]?.[5];

@@ -11,7 +11,7 @@
  * overload and WebKit rejects the `texture_1d` Chrome accepts.
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { BlackHoleLensingRenderer } from '../@types/BlackHoleLensingRenderer';
 import type { SchwarzschildDeflectionLut } from '../@types/SchwarzschildDeflectionLut';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
@@ -117,6 +117,6 @@ export function createBlackHoleLensingRenderer(
     pipelineSpecs: [pipelineSpec],
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

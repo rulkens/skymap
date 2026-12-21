@@ -7,13 +7,13 @@
 
 import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import type { SceneBodyId } from '../../scene/SceneBodyId';
-import type { Renderer } from '../Renderer';
+import type { LegacyRenderer } from '../LegacyRenderer';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { SampledTrailFrame } from './SampledTrailFrame';
 import type { SampledTrail } from './SampledTrail';
 import type { SampledTrailGeometry } from './SampledTrailGeometry';
 
-export type SampledTrailRenderer = Renderer & {
+export type SampledTrailRenderer = LegacyRenderer & {
   /** The uploaded trails of those `ids` with a loaded track, rebuilt only when `version`
    * differs; `ids` must be the same list on every call. */
   ensureTracks(version: number, ids: readonly SceneBodyId[]): readonly SampledTrail[];

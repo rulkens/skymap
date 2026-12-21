@@ -8,9 +8,9 @@ import type { ViewFrustum } from '../../../../@types/camera/projection/ViewFrust
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { LightTimeLiveness } from './LightTimeLiveness';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 
-export type LightTimeSpheresRenderer = Renderer & {
+export type LightTimeSpheresRenderer = LegacyRenderer & {
   /** What `draw` fetches with `pipeline()`; the pass declares them. */
   readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /** `camPos` is the eye in the same absolute Mpc frame as `liveness.centre`. */

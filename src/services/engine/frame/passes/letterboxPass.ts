@@ -9,7 +9,7 @@ import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 export const letterboxPass: ContentPass = {
   name: 'letterbox',
 
-  drawRenderers: (state) => [state.gpu.letterboxRenderer],
+  drawRenderers: (state) => ({ letterboxRenderer: state.gpu.letterboxRenderer }),
 
   enabled(state) {
     const { enabled, letterbox } = state.settings.film;

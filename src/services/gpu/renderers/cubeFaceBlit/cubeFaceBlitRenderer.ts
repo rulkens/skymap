@@ -7,7 +7,7 @@
 
 import type { CubeFaceBlitRenderer } from '../../../../@types/rendering/CubeFaceBlitRenderer';
 import type { Mat3 } from '../../../../@types/math/Mat3';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { CUBE_FACE_BLIT_LAYOUT, cubeFaceBlitPipeline } from './cubeFaceBlitRendererPipelines';
@@ -70,6 +70,6 @@ export function createCubeFaceBlitRenderer(init: {
     pipelineSpecs: [spec],
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

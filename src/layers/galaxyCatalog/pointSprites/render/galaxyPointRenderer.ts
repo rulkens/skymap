@@ -35,7 +35,7 @@
  */
 
 import type { Mat4 } from 'wgpu-matrix';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { GalaxyPointDrawSettings } from '../@types/GalaxyPointDrawSettings';
 import type { GalaxyPointRenderer } from '../@types/GalaxyPointRenderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
@@ -211,6 +211,6 @@ export function createGalaxyPointRenderer(init: {
     pipelineSpecs: [pipelineSpec],
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

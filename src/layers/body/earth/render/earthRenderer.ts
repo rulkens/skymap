@@ -10,7 +10,7 @@
  * free the other's texture and arrival order is irrelevant. Bitmaps upload with `flipY: true` to match the south-first v.
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { EarthRenderer } from '../@types/EarthRenderer';
 import type { AtlasTileRect } from '../../../../@types/data/AtlasTileRect';
 import type { TextureKind } from '../../../../@types/data/TextureKind';
@@ -308,6 +308,6 @@ export function createEarthRenderer(
     draw,
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

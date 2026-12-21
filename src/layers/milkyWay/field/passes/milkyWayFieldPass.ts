@@ -24,7 +24,10 @@ export function milkyWayFieldPass(
     enabled: (state, ctx, _view, fade) =>
       milkyWayFieldAlpha(runtime, planner, state, ctx, fade) !== null,
     // With the compute's own set, so the composite never adds targets the compute has yet to write.
-    drawRenderers: () => [runtime.additiveUpsample, runtime.fieldHost.host],
+    drawRenderers: () => ({
+      additiveUpsample: runtime.additiveUpsample,
+      host: runtime.fieldHost.host,
+    }),
     draw(pass, _view, ctx) {
       // Non-null: `enabled` declines a null value.
       const { plan } = ctx.snapshot.plans.get(planner, ctx)!;

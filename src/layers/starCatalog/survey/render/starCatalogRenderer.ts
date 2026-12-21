@@ -9,7 +9,7 @@
  */
 
 import { rendererFacet } from '../../../../services/gpu/rendererFacet';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { StarCatalogRenderer } from '../@types/StarCatalogRenderer';
 import type { StarCatalogId } from '../../@types/StarCatalogId';
 import type { OctreeChunk } from '../../../../@types/octree/OctreeChunk';
@@ -300,6 +300,6 @@ export function createStarCatalogRenderer(
     ),
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

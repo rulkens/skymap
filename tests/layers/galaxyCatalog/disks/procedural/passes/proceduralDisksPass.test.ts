@@ -96,7 +96,7 @@ describe('proceduralDisksPass', () => {
     } as never;
     const pass = {} as GPURenderPassEncoder;
     const ctx = makeCtx();
-    proceduralDisksPass(runtime).draw(pass, makeView(ctx), ctx, state);
+    proceduralDisksPass(runtime).draw(pass, makeView(ctx), ctx, state, {});
     expect(proceduralDiskRenderer.draw).toHaveBeenCalledTimes(1);
     const call = (proceduralDiskRenderer.draw as any).mock.calls[0];
     // Args: (pass, vp, viewport, camPos, pxPerRad, focusBindGroup, instances).

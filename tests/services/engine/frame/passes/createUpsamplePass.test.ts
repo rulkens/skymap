@@ -117,7 +117,7 @@ describe('createUpsamplePass', () => {
     };
     const layer = createUpsamplePass(makeRow({ handleOf: () => handle }));
 
-    layer.draw(PASS_STUB, VIEW_STUB, makeCtx(offscreenView), STATE_STUB);
+    layer.draw(PASS_STUB, VIEW_STUB, makeCtx(offscreenView), STATE_STUB, {});
 
     expect(drawSpy).toHaveBeenCalledTimes(1);
     expect((drawSpy as ReturnType<typeof vi.fn>).mock.calls[0]![0]).toBe(PASS_STUB);

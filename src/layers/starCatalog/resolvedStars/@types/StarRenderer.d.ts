@@ -15,11 +15,11 @@
  * plan-03 work.
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
-export type StarRenderer = Renderer & {
+export type StarRenderer = LegacyRenderer & {
   /**
    * Draw the star into the current (depth-tested, OVER-blended) pass. `mvp`
    * is a length-16 Float32Array (column-major mat4x4<f32>) folding the star's

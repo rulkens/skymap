@@ -11,7 +11,7 @@
  */
 
 import { rendererFacet } from '../../rendererFacet';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { MeshBodyRenderer } from '../../../../@types/rendering/MeshBodyRenderer';
 import type { MeshResources } from '../../../../@types/rendering/MeshResources';
 import type { MeshProbe } from '../../../../@types/rendering/MeshProbe';
@@ -590,6 +590,6 @@ export async function createMeshBodyRenderer(init: {
     },
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

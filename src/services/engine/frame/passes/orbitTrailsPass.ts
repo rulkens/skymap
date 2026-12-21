@@ -24,10 +24,12 @@ export const orbitTrailsPass: ContentPass = {
 
   drawRenderers: (state) => {
     const renderer = state.gpu.orbitTrailRenderer;
-    return [
+    return {
       renderer,
-      state.settings.debug.overlays['orbit-trail-impostor'] ? renderer?.impostor : null,
-    ];
+      ...(state.settings.debug.overlays['orbit-trail-impostor']
+        ? { impostor: renderer?.impostor }
+        : {}),
+    };
   },
 
   enabled(state, ctx, _view) {

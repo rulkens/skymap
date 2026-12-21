@@ -8,7 +8,7 @@
  */
 
 import type { LetterboxRenderer } from '../../../../@types/rendering/LetterboxRenderer';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { Size } from '../../../../@types/rendering/Size';
 import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { letterboxPipeline } from './letterboxRendererPipelines';
@@ -48,6 +48,6 @@ export function createLetterboxRenderer(init: {
     pipelineSpecs: [spec],
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

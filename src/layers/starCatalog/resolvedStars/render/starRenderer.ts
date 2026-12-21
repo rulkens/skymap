@@ -33,7 +33,7 @@
  * @module
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { StarRenderer } from '../@types/StarRenderer';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
@@ -132,6 +132,6 @@ export function createStarRenderer(
     pipelineSpecs: [pipelineSpec],
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

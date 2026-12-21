@@ -33,9 +33,9 @@ export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
   return {
     name: 'black-hole-marker',
 
-    drawRenderers: () => [runtime.markerRenderer],
+    drawRenderers: () => ({ markerRenderer: runtime.markerRenderer }),
 
-    pickRenderers: (state) => [state.gpu.bodyPickRenderer],
+    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
 
     enabled(state, ctx, _view) {
       const states = sceneBodyStates(state, ctx);

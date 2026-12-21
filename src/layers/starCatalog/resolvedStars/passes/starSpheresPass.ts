@@ -74,9 +74,9 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
     name: 'star-spheres',
     fade: 'starCatalog',
 
-    drawRenderers: () => [runtime.starRenderer],
+    drawRenderers: () => ({ starRenderer: runtime.starRenderer }),
 
-    pickRenderers: (state) => [state.gpu.bodyPickRenderer],
+    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
 
     enabled(_state, ctx, _view, fade) {
       // Fade first, sort last — see the module header's gate note.
@@ -84,7 +84,7 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
       return sceneBodyPresentation(ctx).resolved.some(({ body }) => SEEDED_STAR_REFS.has(body.id));
     },
 
-    draw(pass, view, ctx, _state, fade) {
+    draw(pass, view, ctx, _state, _renderers, fade) {
       const spheres = positionedSeededStars(sceneBodyPresentation(ctx).resolved);
 
       // Compose each resolved star's MVP from the slab's f64 vp — see the

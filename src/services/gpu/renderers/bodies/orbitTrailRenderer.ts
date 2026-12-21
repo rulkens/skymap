@@ -14,7 +14,7 @@
 
 import { rendererFacet } from '../../rendererFacet';
 import type { OrbitTrailDrawArgs } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrailDrawArgs';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { OrbitTrailRenderer } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrailRenderer';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
@@ -143,6 +143,6 @@ export function createOrbitTrailRenderer(
     impostor: rendererFacet('orbitTrailImpostor', [debugSpec]),
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

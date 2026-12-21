@@ -4,7 +4,7 @@
  * per-frame octree cut is taken on the GPU from the inputs `setFrameCut` holds.
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { StarCatalogId } from '../../@types/StarCatalogId';
 import type { OctreeChunk } from '../../../../@types/octree/OctreeChunk';
 import type { Octree } from '../../../../@types/octree/Octree';
@@ -16,7 +16,7 @@ import type { StarColumns } from './StarColumns';
 import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 import type { PipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/PipelineSpec';
 
-export type StarCatalogRenderer = Renderer & {
+export type StarCatalogRenderer = LegacyRenderer & {
   /**
    * Commit one catalog's index to pool-sized per-source GPU buffers, replacing any earlier
    * upload; `min(slots, octree.chunkCount)` chunk slots follow the index, and that pool
@@ -68,12 +68,12 @@ export type StarCatalogRenderer = Renderer & {
   /** One stream of the cut for one source, drawn from the GPU's lists. */
   drawCut(pass: GPURenderPassEncoder, args: StarCatalogCutDrawArgs): void;
   /** The cut compute row's facet: its pipelines, none until a catalog is committed and a cut is planned. */
-  readonly cut: Renderer;
+  readonly cut: LegacyRenderer;
   /**
    * The leaf row's facet: its pipeline plus the cut's, since a sky capture submits the cut on its
    * first face (a main view's cut is the compute row's).
    */
-  readonly leaf: Renderer;
+  readonly leaf: LegacyRenderer;
   /** The same for the aggregate stream, which draws linear in a main view and knee'd in a capture. */
-  readonly aggregate: Renderer;
+  readonly aggregate: LegacyRenderer;
 };

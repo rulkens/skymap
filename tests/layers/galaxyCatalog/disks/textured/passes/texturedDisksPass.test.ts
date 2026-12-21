@@ -92,7 +92,7 @@ describe('texturedDisksPass', () => {
       focusBindGroup: {} as GPUBindGroup,
     } as never;
     const ctx = { ...makeCtx(), viewSlot: 3 };
-    texturedDisksPass(runtime).draw({} as GPURenderPassEncoder, makeView(ctx), ctx, state);
+    texturedDisksPass(runtime).draw({} as GPURenderPassEncoder, makeView(ctx), ctx, state, {});
     expect(texturedDiskRenderer.draw).toHaveBeenCalledTimes(1);
     const call = texturedDiskRenderer.draw.mock.calls[0]!;
     expect(call[7]).toBe(3);

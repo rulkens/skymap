@@ -13,7 +13,7 @@ import { skyCaptureBandAlpha } from '../skyCaptureBandAlpha';
 export const skyCubemapBlitPass: ContentPass = {
   name: 'sky-cubemap-blit',
 
-  drawRenderers: (state) => [state.gpu.cubeFaceBlitRenderer],
+  drawRenderers: (state) => ({ cubeFaceBlitRenderer: state.gpu.cubeFaceBlitRenderer }),
 
   enabled(state, ctx) {
     if (state.gpu.cubeFaceBlitRenderer === null) return false;

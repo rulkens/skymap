@@ -5,10 +5,10 @@
 
 import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';
 import type { SampledDepthSceneOcclusion } from './SampledDepthSceneOcclusion';
-import type { Renderer } from './Renderer';
+import type { LegacyRenderer } from './LegacyRenderer';
 import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
-export type OcclusionMaskRenderer = Renderer & {
+export type OcclusionMaskRenderer = LegacyRenderer & {
   /** `scene`: the overlay joint this view resolved; `viewportPx`: the mask target's size. */
   draw(
     pass: GPURenderPassEncoder,

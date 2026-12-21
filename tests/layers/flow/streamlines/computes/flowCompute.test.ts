@@ -68,21 +68,28 @@ describe('flowCompute', () => {
   it('integrates while switched off but still fading', () => {
     const renderer = spyRenderer();
     const runtime = makeRuntime({ renderer });
-    flowCompute(runtime).encode(encoder, ctxStub, stateStub({ enabled: false }), () => ({}), 0.4);
+    flowCompute(runtime).encode(
+      encoder,
+      ctxStub,
+      stateStub({ enabled: false }),
+      () => ({}),
+      {},
+      0.4,
+    );
     expect(renderer.encodeCompute).toHaveBeenCalledTimes(1);
   });
 
   it('skips at a handed value of 0, even with the switch on', () => {
     const renderer = spyRenderer();
     const runtime = makeRuntime({ renderer });
-    flowCompute(runtime).encode(encoder, ctxStub, stateStub({ enabled: true }), () => ({}), 0);
+    flowCompute(runtime).encode(encoder, ctxStub, stateStub({ enabled: true }), () => ({}), {}, 0);
     expect(renderer.encodeCompute).not.toHaveBeenCalled();
   });
 
   it('skips when the cube is not loaded', () => {
     const renderer = spyRenderer();
     const runtime = makeRuntime({ renderer, slot: null });
-    flowCompute(runtime).encode(encoder, ctxStub, stateStub(), () => ({}), 1);
+    flowCompute(runtime).encode(encoder, ctxStub, stateStub(), () => ({}), {}, 1);
     expect(renderer.encodeCompute).not.toHaveBeenCalled();
   });
 
@@ -94,7 +101,7 @@ describe('flowCompute', () => {
     // the prelude's dispatch is untimed and its cost drains into whichever
     // render pass opens next, reading there as that pass regressing.
     const claim = () => ({});
-    flowCompute(runtime).encode(encoder, ctxStub, state, claim, 1);
+    flowCompute(runtime).encode(encoder, ctxStub, state, claim, {}, 1);
     expect(renderer.encodeCompute).toHaveBeenCalledTimes(1);
     expect(renderer.encodeCompute).toHaveBeenCalledWith(
       encoder,

@@ -17,7 +17,7 @@ export function atmosphereShellPass(runtime: BodyRuntime): ContentPass {
   return {
     name: 'atmosphere-shell',
 
-    drawRenderers: () => [runtime.atmosphereShellRenderer.facets.shell],
+    drawRenderers: () => ({ shell: runtime.atmosphereShellRenderer.facets.shell }),
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;

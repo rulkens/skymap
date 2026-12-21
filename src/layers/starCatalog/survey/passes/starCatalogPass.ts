@@ -17,9 +17,9 @@ export function starCatalogPass(runtime: StarCatalogRuntime): ContentPass<'starC
     name: 'star-catalog',
     fade: 'starCatalog',
 
-    drawRenderers: () => [runtime.renderer.leaf],
+    drawRenderers: () => ({ leaf: runtime.renderer.leaf }),
 
-    pickRenderers: () => [runtime.pickRenderer],
+    pickRenderers: () => ({ pickRenderer: runtime.pickRenderer }),
 
     enabled: (state, ctx, _view, fade) => starCatalogVisible(runtime, fade, state, ctx),
 

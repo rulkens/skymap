@@ -31,8 +31,8 @@ export function planetsPass(runtime: BodyRuntime): ContentPass {
   return {
     name: 'planets',
 
-    drawRenderers: () => [runtime.planetRenderer],
-    pickRenderers: (state) => [state.gpu.bodyPickRenderer],
+    drawRenderers: () => ({ planetRenderer: runtime.planetRenderer }),
+    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;

@@ -17,7 +17,7 @@ export function createUpsamplePass<K extends ShowKey = ShowKey>(
   return {
     name: erased.name,
     fade: erased.fade,
-    drawRenderers: (state) => [row.handleOf(state)],
+    drawRenderers: (state) => ({ upsample: row.handleOf(state) }),
     enabled: (state, ctx, _view, fade) => erased.enabled(state, ctx, fade),
     draw(pass, _view, ctx, state) {
       const handle = row.handleOf(state);

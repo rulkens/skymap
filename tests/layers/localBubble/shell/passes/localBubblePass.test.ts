@@ -19,7 +19,7 @@ function opacityAt(focusBlend: number): number {
   const draw = vi.fn();
   const runtime = { renderer: { hasMesh: () => true, draw } } as unknown as LocalBubbleRuntime;
   const ctx = { snapshot: { focusBlend, focusPickId: null } } as unknown as FrameView;
-  localBubblePass(runtime).draw({} as GPURenderPassEncoder, VIEW, ctx, STATE, 1);
+  localBubblePass(runtime).draw({} as GPURenderPassEncoder, VIEW, ctx, STATE, {}, 1);
   // Args: (pass, vp, camPos, opacity).
   return draw.mock.calls[0]![3] as number;
 }

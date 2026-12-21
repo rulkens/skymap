@@ -71,7 +71,7 @@
  * @module
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { BodyPickRenderer } from '../../../../@types/rendering/bodyPickRenderer/BodyPickRenderer';
 import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
 import {
@@ -362,6 +362,6 @@ export function createBodyPickRenderer(device: GPUDevice, reversedZ: boolean): B
     pipelineSpecs: [sphereSpec, pointSpec, pointGlintSpec],
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

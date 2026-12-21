@@ -14,7 +14,7 @@ import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 export const labelsWorldPass: ContentPass = {
   name: 'labels-world',
 
-  drawRenderers: (state) => [state.gpu.label3DRenderer],
+  drawRenderers: (state) => ({ label3DRenderer: state.gpu.label3DRenderer }),
 
   enabled(state) {
     const r = state.gpu.label3DRenderer;

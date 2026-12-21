@@ -21,9 +21,9 @@ import { sceneBodyPartition } from '../sceneBodyPartition';
 export const meshShadowsCompute: ContentCompute = {
   name: 'mesh-shadows',
   scope: 'once',
-  encodeRenderers: (state) => [
-    state.settings.debug.meshNoShadows ? null : state.gpu.meshBodyRenderer?.shadow,
-  ],
+  encodeRenderers: (state) => ({
+    shadow: state.settings.debug.meshNoShadows ? null : state.gpu.meshBodyRenderer?.shadow,
+  }),
   encode(encoder, ctx, state, claimTimestampWrites) {
     const renderer = state.gpu.meshBodyRenderer;
     if (renderer === null || state.settings.debug.meshNoShadows) return;

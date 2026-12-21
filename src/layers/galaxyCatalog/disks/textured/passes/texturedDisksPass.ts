@@ -12,7 +12,7 @@ export function texturedDisksPass(runtime: GalaxyCatalogRuntime): ContentPass {
   return {
     name: 'textured-disks',
 
-    drawRenderers: () => [runtime.texturedDiskRenderer],
+    drawRenderers: () => ({ texturedDiskRenderer: runtime.texturedDiskRenderer }),
 
     enabled(state) {
       if (!state.settings.thumbnails.enabled) return false;

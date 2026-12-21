@@ -56,7 +56,7 @@
  * @module
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { StarPointRenderer } from '../@types/StarPointRenderer';
 import type { PositionedStar } from '../@types/PositionedStar';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
@@ -224,6 +224,6 @@ export function createStarPointRenderer(
     pipelineSpecs: [pipelineSpec],
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

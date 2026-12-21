@@ -46,7 +46,7 @@ import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipeli
 import { HORIZON_SHELL_UNIFORMS_LAYOUT, horizonShellPipeline } from './horizonShellPipelines';
 import { HORIZON_RADIUS_GPC } from '../data/horizonRadiusGpc';
 import { SCALE_UNITS } from '../../../../data/scaleUnits';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { HorizonShellRenderer } from '../@types/HorizonShellRenderer';
 import type { OrbitCamera } from '../../../../@types/camera/orbitCamera/OrbitCamera';
 import type { ViewFrustum } from '../../../../@types/camera/projection/ViewFrustum';
@@ -157,6 +157,6 @@ export function createHorizonShellRenderer(init: Init): HorizonShellRenderer {
     pipelineSpecs: [pipelineSpec],
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

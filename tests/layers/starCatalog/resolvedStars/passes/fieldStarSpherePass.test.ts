@@ -235,7 +235,7 @@ describe('fieldStarSpherePass.draw', () => {
 
     // enabled runs first (the executor's contract) → stores the present star.
     expect(pass.enabled(state, makeCtx(cam), makeNear0View(cam), ALL_ON)).toBe(true);
-    pass.draw!(PASS_STUB, makeNear0View(cam), makeCtx(cam), state, ALL_ON);
+    pass.draw!(PASS_STUB, makeNear0View(cam), makeCtx(cam), state, {}, ALL_ON);
     expect(drawSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -248,7 +248,7 @@ describe('fieldStarSpherePass.draw', () => {
     const fade = { ...ALL_ON, gaiaStars: 0.5 };
 
     expect(pass.enabled(state, makeCtx(cam), makeNear0View(cam), fade)).toBe(true);
-    pass.draw!(PASS_STUB, makeNear0View(cam), makeCtx(cam), state, fade);
+    pass.draw!(PASS_STUB, makeNear0View(cam), makeCtx(cam), state, {}, fade);
     expect(drawSpy.mock.calls[0]![3]).toBe(0.5);
   });
 });
@@ -267,7 +267,7 @@ describe('fieldStarSpherePass.drawPick', () => {
     const state = makeState({ bodyPickRenderer: { drawSphere } });
 
     expect(pass.enabled(state, makeCtx(cam), makeNear0View(cam), ALL_ON)).toBe(true);
-    pass.drawPick!(PASS_STUB, makeNear0View(cam), makeCtx(cam), state, ALL_ON);
+    pass.drawPick!(PASS_STUB, makeNear0View(cam), makeCtx(cam), state, {}, ALL_ON);
 
     expect(drawSphere).toHaveBeenCalledTimes(1);
     // The nearest resolvable record is the middle star, index 1.

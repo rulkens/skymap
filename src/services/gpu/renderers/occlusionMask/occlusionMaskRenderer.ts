@@ -7,7 +7,7 @@
  */
 
 import type { OcclusionMaskRenderer } from '../../../../@types/rendering/OcclusionMaskRenderer';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
@@ -61,6 +61,6 @@ export function createOcclusionMaskRenderer(init: {
     pipelineSpecs: [spec],
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

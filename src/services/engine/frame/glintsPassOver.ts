@@ -26,7 +26,7 @@ export function glintsPassOver(
   return {
     name,
 
-    drawRenderers: () => [renderer],
+    drawRenderers: () => ({ renderer: renderer }),
 
     enabled(state, ctx, _view) {
       if (bodyGlintBackdropFade(ctx.drawCamPos, sceneBodyStates(state, ctx)) <= 0) return false;

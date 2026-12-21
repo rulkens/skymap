@@ -14,7 +14,7 @@
  * buffer; a shared one would let a later row's `writeBuffer` clobber an earlier.
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { PlanetRenderer } from '../@types/PlanetRenderer';
 import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
 import {
@@ -87,6 +87,6 @@ export function createPlanetRenderer(
     draw,
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

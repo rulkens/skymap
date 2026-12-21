@@ -22,8 +22,8 @@ export function meshBodiesPassOver(
   return {
     name,
 
-    drawRenderers: (state) => [state.gpu.meshBodyRenderer],
-    pickRenderers: (state) => [state.gpu.bodyPickRenderer],
+    drawRenderers: (state) => ({ meshBodyRenderer: state.gpu.meshBodyRenderer }),
+    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;

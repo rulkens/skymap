@@ -8,9 +8,9 @@
  */
 
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 
-export type RingRenderer = Renderer & {
+export type RingRenderer = LegacyRenderer & {
   /** What `draw` fetches with `pipeline()`; the pass declares them. */
   readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /** Swap in the radial alpha strip (an N×1 `texture_2d`) as the ring surface. */

@@ -66,6 +66,7 @@ describe('filamentsPass draw', () => {
       slabViewOf(ctx, COSMO),
       ctx,
       makeState(),
+      {},
       0.4,
     );
     // Args: (pass, vp, viewport, pxPerRad, halfwidth, intensity, opacity).
@@ -80,6 +81,7 @@ describe('filamentsPass draw', () => {
       slabViewOf(ctx, COSMO),
       ctx,
       makeState(),
+      {},
       1,
     );
     expect(drawSpy.mock.calls[0]![6]).toBeCloseTo(STRONG_RECESSION);
@@ -94,6 +96,7 @@ describe('filamentsPass draw', () => {
       view,
       ctx,
       makeState({ intensity: 0.7 }),
+      {},
       1,
     );
     const args = drawSpy.mock.calls[0]!;

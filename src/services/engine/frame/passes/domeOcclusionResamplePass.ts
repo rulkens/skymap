@@ -11,7 +11,7 @@ import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 export const domeOcclusionResamplePass: ContentPass = {
   name: 'dome-occlusion-resample',
 
-  drawRenderers: (state) => [state.gpu.domeResampleRenderer?.occlusion ?? null],
+  drawRenderers: (state) => ({ occlusion: state.gpu.domeResampleRenderer?.occlusion ?? null }),
 
   enabled(state, ctx) {
     return (

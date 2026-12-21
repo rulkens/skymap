@@ -9,21 +9,21 @@
  */
 
 import type { AtmosphereShellDepth } from './AtmosphereShellDepth';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 
-export type AtmosphereShellRenderer = Renderer & {
+export type AtmosphereShellRenderer = LegacyRenderer & {
   /**
    * What each method fetches, by the row that calls it; that row declares its facet. The two
    * startup LUT bakes are not here: they run at create.
    */
   readonly facets: {
-    readonly skyView: Renderer;
-    readonly shell: Renderer;
-    readonly probeShell: Renderer;
-    readonly aerialBake: Renderer;
-    readonly aerialApply: Renderer;
-    readonly probeSky: Renderer;
+    readonly skyView: LegacyRenderer;
+    readonly shell: LegacyRenderer;
+    readonly probeShell: LegacyRenderer;
+    readonly aerialBake: LegacyRenderer;
+    readonly aerialApply: LegacyRenderer;
+    readonly probeSky: LegacyRenderer;
   };
 
   /**

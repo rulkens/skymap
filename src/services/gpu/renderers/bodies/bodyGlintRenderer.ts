@@ -48,7 +48,7 @@
  * @module
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { BodyGlintRenderer } from '../../../../@types/rendering/BodyGlintRenderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
@@ -164,6 +164,6 @@ export function createBodyGlintRenderer(
     pipelineSpecs: [spec],
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

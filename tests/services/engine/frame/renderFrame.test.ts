@@ -176,6 +176,7 @@ describe('renderFrame', () => {
         settings: { film: { ...INITIAL_SETTINGS.film, ...film } },
       });
       const letterboxRenderer = {
+        drawRenderers: () => ({}),
         draw: vi.fn(),
         pipelineSpecs: [],
         destroy: vi.fn(),
@@ -354,7 +355,12 @@ describe('renderFrame', () => {
   });
 
   it('a perView section with two views submits twice, each expanded from its own view', () => {
-    const stubPass = { name: 'stub-foreground', enabled: () => true, draw: vi.fn() };
+    const stubPass = {
+      name: 'stub-foreground',
+      enabled: () => true,
+      drawRenderers: () => ({}),
+      draw: vi.fn(),
+    };
     (fx.input.state as any).passes = [...(fx.input.state as any).passes, stubPass];
 
     // view1's chain is NEAR0 alone (one foreground step); view2 adds a
@@ -401,10 +407,16 @@ describe('renderFrame', () => {
     // clear-vs-load — stays private: view B's own first touch of `hdr`
     // still CLEARS, even though view A already drew into it moments
     // earlier in the same frame.
-    const stubHdrPass = { name: 'stub-hdr', enabled: () => true, draw: vi.fn() };
+    const stubHdrPass = {
+      name: 'stub-hdr',
+      enabled: () => true,
+      drawRenderers: () => ({}),
+      draw: vi.fn(),
+    };
     const seenContentFact: boolean[] = [];
     const overlayPass = {
       name: 'stub-overlay',
+      drawRenderers: () => ({}),
       enabled: () => true,
       draw: vi.fn((_pass: unknown, _view: unknown, ctx: FrameView) => {
         seenContentFact.push(ctx.snapshot.renderedTargets.has('hdr'));

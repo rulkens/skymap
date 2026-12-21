@@ -263,7 +263,7 @@ describe('starPointsPass.draw', () => {
     const view = makeNear0View(camPos);
     const state = makeState();
 
-    pass.draw!(PASS_STUB, view, makeCtx(camPos), state, ALL_ON);
+    pass.draw!(PASS_STUB, view, makeCtx(camPos), state, {}, ALL_ON);
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
     const [passArg, vpArg, viewportArg] = renderer.draw.mock.calls[0]!;
@@ -284,7 +284,14 @@ describe('starPointsPass.draw', () => {
     const view = makeNear0View(camPos);
     const state = makeState();
 
-    starPointsPass(makeRuntime(renderer)).draw!(PASS_STUB, view, makeCtx(camPos), state, ALL_ON);
+    starPointsPass(makeRuntime(renderer)).draw!(
+      PASS_STUB,
+      view,
+      makeCtx(camPos),
+      state,
+      {},
+      ALL_ON,
+    );
 
     const uploaded = renderer.setStars.mock.calls[0]![0];
     expect(uploaded.map((star) => star.id)).toEqual(
@@ -312,7 +319,14 @@ describe('starPointsPass.draw', () => {
     const view = makeNear0View(camPos);
     const state = makeState();
 
-    starPointsPass(makeRuntime(renderer)).draw!(PASS_STUB, view, makeCtx(camPos), state, ALL_ON);
+    starPointsPass(makeRuntime(renderer)).draw!(
+      PASS_STUB,
+      view,
+      makeCtx(camPos),
+      state,
+      {},
+      ALL_ON,
+    );
 
     expect(renderer.setStars).toHaveBeenCalledTimes(1);
     const uploadedIds = renderer.setStars.mock.calls[0]![0].map((star) => star.id);
@@ -327,13 +341,13 @@ describe('starPointsPass.draw', () => {
     const state = makeState();
 
     const farCam: Vec3 = [0, 0, 5];
-    pass.draw!(PASS_STUB, makeNear0View(farCam), makeCtx(farCam), state, ALL_ON);
-    pass.draw!(PASS_STUB, makeNear0View(farCam), makeCtx(farCam), state, ALL_ON);
+    pass.draw!(PASS_STUB, makeNear0View(farCam), makeCtx(farCam), state, {}, ALL_ON);
+    pass.draw!(PASS_STUB, makeNear0View(farCam), makeCtx(farCam), state, {}, ALL_ON);
     expect(renderer.setStars).toHaveBeenCalledTimes(2);
     expect(renderer.setStars.mock.calls[0]![0].map((star) => star.id)).toContain(SIRIUS.id);
 
     const nearCam = halfAuFrom(SIRIUS.positionMpc);
-    pass.draw!(PASS_STUB, makeNear0View(nearCam), makeCtx(nearCam), state, ALL_ON);
+    pass.draw!(PASS_STUB, makeNear0View(nearCam), makeCtx(nearCam), state, {}, ALL_ON);
     expect(renderer.setStars).toHaveBeenCalledTimes(3);
     const afterClose = renderer.setStars.mock.calls[2]![0].map((star) => star.id);
     expect(afterClose).toEqual(expect.arrayContaining([SUN.id, PROXIMA.id]));
@@ -355,6 +369,7 @@ describe('starPointsPass.draw', () => {
       makeNear0View(camPos),
       makeCtx(camPos, focus),
       makeState(),
+      {},
       ALL_ON,
     );
     const uploaded = renderer.setStars.mock.calls[0]![0];
@@ -372,6 +387,7 @@ describe('starPointsPass.draw', () => {
         makeNear0View(camPos),
         makeCtx(camPos),
         makeState(),
+        {},
         fade,
       );
       return renderer.setStars.mock.calls[0]![0].find((star) => star.id === id)!.color;
@@ -399,6 +415,7 @@ describe('starPointsPass.draw', () => {
       makeNear0View(camPos),
       makeCtx(camPos),
       state,
+      {},
       ALL_ON,
     );
 
@@ -427,6 +444,7 @@ describe('starPointsPass.draw', () => {
       makeNear0View(camPos),
       makeCtx(camPos, ZERO_FOCUS, { sun: true }),
       state,
+      {},
       ALL_ON,
     );
 
@@ -473,7 +491,7 @@ describe('the Galactic Centre footprint exclusion', () => {
   const stampedIds = (catalogs: Catalogs, camPos: Vec3, view = makeNear0View(camPos)): number[] => {
     const state = makeState();
     const pass = starPointsPass(makeRuntime(makeRenderer()));
-    pass.drawPick!(PASS_STUB, view, makeCtx(camPos, ZERO_FOCUS, catalogs), state, ALL_ON);
+    pass.drawPick!(PASS_STUB, view, makeCtx(camPos, ZERO_FOCUS, catalogs), state, {}, ALL_ON);
     const renderer = state.gpu.bodyPickRenderer as unknown as {
       drawPoints: ReturnType<typeof vi.fn>;
     };
@@ -516,6 +534,7 @@ describe('the Galactic Centre footprint exclusion', () => {
       makeNear0View(camPos),
       makeCtx(camPos, focus),
       state,
+      {},
       ALL_ON,
     );
     const renderer = state.gpu.bodyPickRenderer as unknown as {

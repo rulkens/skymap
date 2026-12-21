@@ -5,15 +5,15 @@
  * stop a ray at geometry).
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { AerialBundleResources } from './AerialBundleResources';
 
-export type AerialPerspectiveRenderer = Renderer & {
+export type AerialPerspectiveRenderer = LegacyRenderer & {
   /** What each method fetches, by the row that calls it; that row declares its facet. */
   readonly facets: {
-    readonly bake: Renderer;
-    readonly apply: Renderer;
-    readonly sky: Renderer;
+    readonly bake: LegacyRenderer;
+    readonly apply: LegacyRenderer;
+    readonly sky: LegacyRenderer;
   };
 
   /**

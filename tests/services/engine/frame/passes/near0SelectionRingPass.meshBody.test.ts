@@ -155,8 +155,9 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
     slabViewOf(ctx, hostRow),
     ctx,
     state,
+    {},
   );
-  near0SelectionRingPass.draw({} as never, slabViewOf(ctx, NEAR0), ctx, state);
+  near0SelectionRingPass.draw({} as never, slabViewOf(ctx, NEAR0), ctx, state, {});
 
   const meshCall = meshDraw.mock.calls.find((c) => c[1] === bodyId)!;
   const ringCall = ringDraw.mock.calls[0];

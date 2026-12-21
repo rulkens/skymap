@@ -4,7 +4,7 @@
  * in each view. What only the tool needs comes back beside it as
  * `GalaxyFieldHostDebug`.
  */
-import type { Renderer } from '../../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../../@types/rendering/LegacyRenderer';
 import type { FieldFramePlan } from '../../@types/FieldFramePlan';
 import type { FieldHostTuning } from './FieldHostTuning';
 import type { FieldTargetId } from '../../@types/FieldTargetId';
@@ -12,7 +12,7 @@ import type { FieldView } from '../../@types/FieldView';
 import type { GalaxyFieldRenderTargets } from '../../@types/GalaxyFieldRenderTargets';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 
-export type GalaxyFieldHost = Renderer & {
+export type GalaxyFieldHost = LegacyRenderer & {
   /** Step the ISM chain; a rebuild requests the readback that sets invMeanNorm. Once per frame, never per view. */
   ensureFresh(): void;
   /**

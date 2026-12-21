@@ -11,7 +11,7 @@
  * `renderShadows` fills it, mesh draws and (via `groundCasters`) surface tiles read it.
  */
 
-import type { Renderer } from './Renderer';
+import type { LegacyRenderer } from './LegacyRenderer';
 import type { MeshAsset } from '../data/mesh/MeshAsset';
 import type { MeshProbe } from './MeshProbe';
 import type { MeshShadowCaster } from './MeshShadowCaster';
@@ -21,7 +21,7 @@ import type { ClaimTimestampWrites } from '../gpu/timing/ClaimTimestampWrites';
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
-export type MeshBodyRenderer = Renderer & {
+export type MeshBodyRenderer = LegacyRenderer & {
   /** Albedo is sRGB; the metal-rough and normal maps are LINEAR `rgba8unorm`
    *  — an sRGB decode would corrupt slope and roughness data. */
   setMesh(id: string, asset: MeshAsset): Promise<void>;
@@ -62,7 +62,7 @@ export type MeshBodyRenderer = Renderer & {
    *  view after a resize: a bind group holding it is cached on its identity. */
   readonly shadowMapView: GPUTextureView;
   /** The contact-shadow row's facet: the pipelines `drawContactShadow` fetches. */
-  readonly contact: Renderer;
+  readonly contact: LegacyRenderer;
   /** The `mesh-shadows` compute's facet: the pipelines `renderShadows` fetches. */
-  readonly shadow: Renderer;
+  readonly shadow: LegacyRenderer;
 };

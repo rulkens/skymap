@@ -12,13 +12,13 @@ export function lightTimeSpheresPass(runtime: LightTimeRuntime): ContentPass<'li
     name: 'light-time-spheres',
     fade: 'lightTime',
 
-    drawRenderers: () => [runtime.renderer],
+    drawRenderers: () => ({ renderer: runtime.renderer }),
 
     enabled: (_state, ctx, _view, fade) => deriveLightTimeLiveness(ctx, fade) !== null,
 
     // `ctx.cam`, not `view.vp`: the renderer builds its own view rays from the
     // camera basis and `ctx.frustum` rather than transforming vertices.
-    draw(pass, _view, ctx, _state, fade) {
+    draw(pass, _view, ctx, _state, _renderers, fade) {
       const liveness = deriveLightTimeLiveness(ctx, fade);
       if (liveness === null) return;
       runtime.renderer.draw(pass, ctx.cam, ctx.drawCamPos, ctx.frustum, liveness);

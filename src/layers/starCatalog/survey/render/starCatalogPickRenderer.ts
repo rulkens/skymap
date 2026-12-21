@@ -8,7 +8,7 @@
  * buffer would race at submit. Depth-tested in the NEAR0 slab's convention.
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { StarCatalogPickRenderer } from '../@types/StarCatalogPickRenderer';
 import type { StarCatalogPickResources } from '../@types/StarCatalogPickResources';
 import type { StarCatalogPickDrawArgs } from '../@types/StarCatalogPickDrawArgs';
@@ -85,6 +85,6 @@ export function createStarCatalogPickRenderer(
     pipelineSpecs: [spec],
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

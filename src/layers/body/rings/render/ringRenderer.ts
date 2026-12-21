@@ -9,7 +9,7 @@
  * write; `cullMode: 'none'`.
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { RingRenderer } from '../@types/RingRenderer';
 import { annulusMesh } from '../../../../utils/math/annulusMesh';
 import { bindGroupLayout as bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
@@ -136,6 +136,6 @@ export function createRingRenderer(
     draw,
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

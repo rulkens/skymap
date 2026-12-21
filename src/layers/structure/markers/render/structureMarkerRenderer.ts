@@ -47,7 +47,7 @@
 
 import { rendererFacet } from '../../../../services/gpu/rendererFacet';
 import type { GpuContext } from '../../../../../packages/shared/src/@types/rendering/GpuContext';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { StructureMarkerRenderer } from '../@types/StructureMarkerRenderer';
 import type { StructureMarkerDescriptor } from '../@types/StructureMarkerDescriptor';
 import { STRUCTURE_IDS } from '../../../../data/structure/structureIds';
@@ -456,6 +456,6 @@ export function createStructureMarkerRenderer(
     pickRing,
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

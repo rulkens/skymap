@@ -8,11 +8,11 @@
  * a pixel (the visual pass is depthless and additive).
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { StarCatalogPickDrawArgs } from './StarCatalogPickDrawArgs';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
-export type StarCatalogPickRenderer = Renderer & {
+export type StarCatalogPickRenderer = LegacyRenderer & {
   /**
    * Record one source's leaf list into an already-begun r32uint pick pass. No-op
    * if the source has no committed catalog or the cut has not run for it.

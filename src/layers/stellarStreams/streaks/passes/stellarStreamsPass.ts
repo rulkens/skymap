@@ -19,15 +19,15 @@ export function stellarStreamsPass(runtime: StellarStreamsRuntime): ContentPass<
     name: 'stellar-streams',
     fade: 'stellarStreams',
 
-    drawRenderers: () => [runtime.renderer],
+    drawRenderers: () => ({ renderer: runtime.renderer }),
 
-    pickRenderers: () => [runtime.ribbonPick],
+    pickRenderers: () => ({ ribbonPick: runtime.ribbonPick }),
 
     enabled(state) {
       return stellarStreamsLookLive(runtime, state.settings.stellarStreams.streak);
     },
 
-    draw(pass, view, ctx, state, fade) {
+    draw(pass, view, ctx, state, _renderers, fade) {
       runtime.renderer.draw(
         pass,
         'streak',

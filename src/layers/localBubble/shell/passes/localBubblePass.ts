@@ -18,7 +18,7 @@ export function localBubblePass(runtime: LocalBubbleRuntime): ContentPass<'local
     name: 'local-bubble',
     fade: 'localBubble',
 
-    drawRenderers: () => [runtime.renderer],
+    drawRenderers: () => ({ renderer: runtime.renderer }),
 
     enabled(state) {
       return (
@@ -27,7 +27,7 @@ export function localBubblePass(runtime: LocalBubbleRuntime): ContentPass<'local
       );
     },
 
-    draw(pass, view, ctx, state, fade) {
+    draw(pass, view, ctx, state, _renderers, fade) {
       const opacity =
         fade *
         emphasisOf(entry, ctx.snapshot) *

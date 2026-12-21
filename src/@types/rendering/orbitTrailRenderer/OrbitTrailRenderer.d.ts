@@ -21,9 +21,9 @@
  */
 
 import type { OrbitTrailDrawArgs } from './OrbitTrailDrawArgs';
-import type { Renderer } from '../Renderer';
+import type { LegacyRenderer } from '../LegacyRenderer';
 
-export type OrbitTrailRenderer = Renderer & {
+export type OrbitTrailRenderer = LegacyRenderer & {
   /**
    * Draw `args.count` orbit trails into the caller's additive HDR pass — see
    * `OrbitTrailDrawArgs`'s fields for the per-argument contract. The bind group
@@ -31,5 +31,5 @@ export type OrbitTrailRenderer = Renderer & {
    */
   draw(pass: GPURenderPassEncoder, args: OrbitTrailDrawArgs): void;
   /** The debug-ribbon facet: declared too only while `showImpostor` is on. */
-  readonly impostor: Renderer;
+  readonly impostor: LegacyRenderer;
 };

@@ -58,7 +58,7 @@ import { rendererFacet } from '../../../../../services/gpu/rendererFacet';
 import type { ProceduralDiskInstance } from '../@types/ProceduralDiskInstance';
 import type { GalaxyCatalogId } from '../../../@types/GalaxyCatalogId';
 import type { ProceduralDiskRenderer } from '../@types/ProceduralDiskRenderer';
-import type { Renderer } from '../../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../../@types/rendering/LegacyRenderer';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import {
@@ -302,6 +302,6 @@ export function createProceduralDiskRenderer(init: Init): ProceduralDiskRenderer
   };
   // 'satisfies Renderer' confirms the shared label+destroy contract
   // without widening the static type seen by consumers.
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

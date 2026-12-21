@@ -9,12 +9,12 @@
  */
 
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { AtlasTileRect } from '../../../../@types/data/AtlasTileRect';
 import type { BodyTextureId } from '../../../../@types/data/BodyTextureId';
 import type { TextureKind } from '../../../../@types/data/TextureKind';
 
-export type TexturedBodyRenderer = Renderer & {
+export type TexturedBodyRenderer = LegacyRenderer & {
   /** What `draw` fetches with `pipeline()`; the pass declares them. */
   readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /**

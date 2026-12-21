@@ -44,7 +44,7 @@
  * bindings the upload mutates.
  */
 
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { ConstellationRenderer } from '../@types/ConstellationRenderer';
 import type { ConstellationsArtifact } from '../@types/ConstellationsArtifact';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
@@ -281,6 +281,6 @@ export function createConstellationRenderer(
     pipelineSpecs: [spec],
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

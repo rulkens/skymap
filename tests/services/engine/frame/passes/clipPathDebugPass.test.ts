@@ -132,7 +132,7 @@ describe('clipPathDebugPass.draw', () => {
     const renderer = makeRendererSpy();
     const state = makeState({ renderer, snapshot: SNAPSHOT, scrub01: 0 });
     const ctx = makeCtx();
-    clipPathDebugPass.draw(PASS_STUB, slabViewOf(ctx, NEAR0), ctx, state);
+    clipPathDebugPass.draw(PASS_STUB, slabViewOf(ctx, NEAR0), ctx, state, {});
 
     expect(renderer.setLines).toHaveBeenCalledOnce();
     const lines = renderer.setLines.mock.calls[0]![0]!;
@@ -154,7 +154,7 @@ describe('clipPathDebugPass.draw', () => {
     const renderer = makeRendererSpy();
     const state = makeState({ renderer, snapshot: SNAPSHOT, scrub01: 0 });
     const ctx = makeCtx();
-    clipPathDebugPass.draw(PASS_STUB, slabViewOf(ctx, NEAR0), ctx, state);
+    clipPathDebugPass.draw(PASS_STUB, slabViewOf(ctx, NEAR0), ctx, state, {});
 
     const routeSeg = renderer.setLines.mock.calls[0]![0]![0]!;
     const relA: Vec3 = [EYE_A[0] - CAM_POS[0], EYE_A[1] - CAM_POS[1], EYE_A[2] - CAM_POS[2]];
@@ -172,7 +172,7 @@ describe('clipPathDebugPass.draw', () => {
     const state = makeState({ renderer, snapshot: SNAPSHOT, scrub01: 0 });
     const ctx = makeCtx();
     const view = slabViewOf(ctx, NEAR0);
-    clipPathDebugPass.draw(PASS_STUB, view, ctx, state);
+    clipPathDebugPass.draw(PASS_STUB, view, ctx, state, {});
 
     const usedVp = renderer.draw.mock.calls[0]![1]! as Float32Array;
     expect(Array.from(usedVp)).not.toEqual(Array.from(view.vp));

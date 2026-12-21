@@ -79,6 +79,8 @@ import type { ExecuteFrameArgs } from '../../../@types/engine/frame/ExecuteFrame
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
+import type { ReadyRecord } from '../../../@types/rendering/ReadyRecord';
+import type { RendererRecord } from '../../../@types/rendering/RendererRecord';
 import type { RenderStrategy } from '../../../@types/engine/frame/RenderStrategy';
 import type { SlabView } from '../../../@types/engine/frame/SlabView';
 import type { GpuTimingService } from '../../../@types/gpu/timing/GpuTimingService';
@@ -96,7 +98,7 @@ import { captureTimingSlotName } from './timing/captureTimingSlotName';
 import { captureFaceAttachment } from './captureFaceAttachment';
 import { layerViewFor } from './layerViewFor';
 import { runBloom } from './runBloom';
-import { renderersReady } from '../../gpu/renderersReady';
+import { LOADING, NOT_BUILT, readyRecord } from '../../gpu/readyRecord';
 import { allPipelinesReady } from '../../../../packages/shared/src/services/gpu/pipelines/allPipelinesReady';
 import { pipelineReady } from '../../../../packages/shared/src/services/gpu/pipelines/pipelineReady';
 import { sampledDepthFor } from './sampledDepthFor';
@@ -243,12 +245,14 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
         // this frame, and these rows carry their own gates (an empty atmosphere
         // roster, flow switched off) — claiming up front would leave a row
         // reporting the query set's stale ticks from when it last ran.
-        if (!renderersReady(device, compute.encodeRenderers?.(state))) {
+        const renderers = readyRecord(device, compute.encodeRenderers(state), compute, 'draw');
+        if (renderers === NOT_BUILT) break;
+        if (renderers === LOADING) {
           pipelinesPending = true;
           break;
         }
         const startMs = cpuSpans.on ? performance.now() : 0;
-        compute.encode(encoder, ctx, state, () => timestampSpread(timing, slot));
+        compute.encode(encoder, ctx, state, () => timestampSpread(timing, slot), renderers);
         if (cpuSpans.on) cpuSpans.add(`compute:${step.name}`, startMs);
         break;
       }
@@ -304,12 +308,18 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
               };
         // Declared pipelines are asked only of a row that would draw, so a pipeline compiles on
         // the first frame its row is wanted; a row still compiling is skipped and votes.
-        const group = step.passes.filter((l) => {
-          if (!l.enabled(state, stepCtx, view) || disabledPasses[l.name] === true) return false;
-          if (renderersReady(device, l.drawRenderers?.(state, view))) return true;
-          pipelinesPending = true;
-          return false;
-        });
+        const group: ContentPass[] = [];
+        const groupRenderers: ReadyRecord<RendererRecord>[] = [];
+        for (const l of step.passes) {
+          if (!l.enabled(state, stepCtx, view) || disabledPasses[l.name] === true) continue;
+          const renderers = readyRecord(device, l.drawRenderers(state, view), l, 'draw');
+          if (renderers === NOT_BUILT) continue;
+          if (renderers === LOADING) pipelinesPending = true;
+          else {
+            group.push(l);
+            groupRenderers.push(renderers);
+          }
+        }
         if (group.length === 0) break;
         // The merged pass bills its whole group against this one slot. The key
         // comes from the shared `groupKeyOf` helper (slabs.ts) — the same
@@ -395,6 +405,7 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
           dest: destination.dest,
           depth: destination.depth,
           group,
+          groupRenderers,
           view,
           groupKey,
           captureSlot,
@@ -539,6 +550,8 @@ function renderGroup(
     /** The destination's depth view and its load-op; absent for a depthless destination. */
     depth?: { readonly view: GPUTextureView; readonly loadOp: GPULoadOp };
     group: readonly ContentPass[];
+    /** `group`'s declared renderers, ready, in the same order. */
+    groupRenderers: readonly ReadyRecord<RendererRecord>[];
     view: SlabView;
     groupKey: string;
     /** A capture step's one bake-wide slot; overrides both strategies' own slots. */
@@ -555,6 +568,7 @@ function renderGroup(
     dest,
     depth,
     group,
+    groupRenderers,
     view,
     groupKey,
     captureSlot,
@@ -576,9 +590,10 @@ function renderGroup(
       // so this spreads to nothing in production merged frames.
       ...timestampSpread(timing, captureSlot ?? groupKey),
     });
-    for (const contentPass of group) {
+    for (let i = 0; i < group.length; i++) {
+      const contentPass = group[i]!;
       const startMs = cpuSpans.on ? performance.now() : 0;
-      contentPass.draw(pass, view, ctx, state);
+      contentPass.draw(pass, view, ctx, state, groupRenderers[i]!);
       if (cpuSpans.on) cpuSpans.add(`draw:${contentPass.name}`, startMs);
     }
     pass.end();
@@ -613,7 +628,7 @@ function renderGroup(
       ...timestampSpread(timing, slot),
     });
     const startMs = cpuSpans.on ? performance.now() : 0;
-    contentPass.draw(pass, view, ctx, state);
+    contentPass.draw(pass, view, ctx, state, groupRenderers[i]!);
     if (cpuSpans.on) cpuSpans.add(`draw:${contentPass.name}`, startMs);
     pass.end();
   });

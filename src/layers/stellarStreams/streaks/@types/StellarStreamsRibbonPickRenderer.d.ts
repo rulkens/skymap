@@ -1,9 +1,9 @@
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { StellarStreamMeta } from '../../catalog/@types/StellarStreamMeta';
 
-export type StellarStreamsRibbonPickRenderer = Renderer & {
+export type StellarStreamsRibbonPickRenderer = LegacyRenderer & {
   /** Builds the ribbon segments from the meta's centrelines. */
   upload(meta: readonly StellarStreamMeta[]): void;
   /** Frees the segment buffer; `draw` stamps nothing after. */

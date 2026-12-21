@@ -33,7 +33,7 @@ describe('labelsWorldPass', () => {
     const draw = vi.fn();
     const state = makeState({ glyphCount: () => 3, draw });
     expect(labelsWorldPass.enabled(state, CTX_STUB, VIEW_STUB)).toBe(true);
-    labelsWorldPass.draw(PASS_STUB, VIEW_STUB, CTX_STUB, state);
+    labelsWorldPass.draw(PASS_STUB, VIEW_STUB, CTX_STUB, state, {});
     expect(draw).toHaveBeenCalledWith(PASS_STUB, VIEW_STUB.vp, VIEW_STUB.viewportPx, 42);
   });
 });

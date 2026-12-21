@@ -22,11 +22,11 @@
  * catastrophic cancellation.
  */
 
-import type { Renderer } from './Renderer';
+import type { LegacyRenderer } from './LegacyRenderer';
 import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';
 import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
-export type BodyGlintRenderer = Renderer & {
+export type BodyGlintRenderer = LegacyRenderer & {
   /**
    * Draw `count` glints from the packed `instances` batch as instanced
    * billboards into the current (depthless, additive) pass. Each 7-float record

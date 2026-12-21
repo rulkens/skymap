@@ -1,5 +1,5 @@
 import type { PipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/PipelineSpec';
-import type { Renderer } from '../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../@types/rendering/LegacyRenderer';
 
 /**
  * One row's slice of a renderer that serves several rows: it names the specs that row fetches,
@@ -10,7 +10,7 @@ import type { Renderer } from '../../@types/rendering/Renderer';
 export function rendererFacet(
   label: string,
   specs: readonly PipelineSpec[] | (() => readonly PipelineSpec[]),
-): Renderer {
+): LegacyRenderer {
   return {
     label,
     get pipelineSpecs() {

@@ -6,9 +6,9 @@
  */
 
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 
-export type CloudShellRenderer = Renderer & {
+export type CloudShellRenderer = LegacyRenderer & {
   /** What `draw` fetches with `pipeline()`; the pass declares them. */
   readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /** Swap in the grey cloud map (own copy; `.r` is the coverage). Resolves once the mips are filled and the map is bound. */

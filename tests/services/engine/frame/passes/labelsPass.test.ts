@@ -119,7 +119,7 @@ describe('labelsPass.draw', () => {
     const depthViewOf = vi.fn<(id: string) => GPUTextureView>(() => ({}) as GPUTextureView);
     const ctx = makeCtx(new Set(['foreground:0']), viewOf, depthViewOf);
 
-    labelsCosmoPass.draw(PASS_STUB, VIEW_STUB, ctx, makeState(renderer, 1));
+    labelsCosmoPass.draw(PASS_STUB, VIEW_STUB, ctx, makeState(renderer, 1), {});
 
     expect(viewOf).toHaveBeenCalledWith('foreground:0');
     expect(depthViewOf).not.toHaveBeenCalled();
@@ -137,7 +137,7 @@ describe('labelsPass.draw', () => {
     const viewOf = vi.fn<(id: string) => GPUTextureView>(() => ({}) as GPUTextureView);
     const ctx = makeCtx(new Set<string>(), viewOf, vi.fn());
 
-    labelsCosmoPass.draw(PASS_STUB, VIEW_STUB, ctx, makeState(renderer, 1));
+    labelsCosmoPass.draw(PASS_STUB, VIEW_STUB, ctx, makeState(renderer, 1), {});
 
     expect(viewOf).not.toHaveBeenCalled();
     const drawSpy = renderer.draw as unknown as ReturnType<typeof vi.fn>;

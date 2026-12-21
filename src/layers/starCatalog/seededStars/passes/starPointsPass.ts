@@ -102,9 +102,9 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
     // finite-distance lensing rather than an at-infinity cubemap — see
     // `docs/backlog/2026-09-03-s-star-analytic-lensing.md`.
 
-    drawRenderers: () => [runtime.starPointRenderer],
+    drawRenderers: () => ({ starPointRenderer: runtime.starPointRenderer }),
 
-    pickRenderers: (state) => [state.gpu.bodyPickRenderer],
+    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
 
     // Fade before the sort, so the sort is not run at all when the camera is far.
     enabled(_state, ctx, _view, fade) {
@@ -114,7 +114,7 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
       );
     },
 
-    draw(pass, view, ctx, state, catalogFade) {
+    draw(pass, view, ctx, state, _renderers, catalogFade) {
       const points = positionedSeededStars(sceneBodyPresentation(ctx).unresolved);
 
       // Rebase into the camera-relative frame in f64 so the f32 upload carries no

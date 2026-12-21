@@ -92,7 +92,7 @@ function stampedIds(camPos: Vec3, focus: FocusUniformsValue = ZERO_FOCUS): numbe
   const { state, drawPoints } = makeState();
   const ctx = makeCtx(camPos, focus);
   if (!pass.pickEnabled!(state, ctx, makeView(camPos))) return [];
-  pass.drawPick!(PASS_STUB, makeView(camPos), ctx, state);
+  pass.drawPick!(PASS_STUB, makeView(camPos), ctx, state, {});
   return drawPoints.mock.calls.flatMap(([, args]) =>
     (args as { points: { packedId: number }[] }).points.map((point) => point.packedId),
   );
@@ -102,7 +102,7 @@ describe('blackHoleMarkerPass', () => {
   it('marker brightness is full far out and zero inside the lens band', () => {
     const { state } = makeState();
     const far = makePass();
-    far.pass.draw(PASS_STUB, makeView(FROM_EARTH), makeCtx(FROM_EARTH), state);
+    far.pass.draw(PASS_STUB, makeView(FROM_EARTH), makeCtx(FROM_EARTH), state, {});
     const [, instances, count] = far.markerRenderer.draw.mock.calls[0]!;
     expect(count).toBe(1);
     expect(instances[6]).toBeCloseTo(BLACK_HOLES[0]!.glintBaseIntensity, 6);
@@ -112,7 +112,7 @@ describe('blackHoleMarkerPass', () => {
 
     const near = makePass();
     expect(near.pass.enabled(state, makeCtx(INSIDE_BAND), makeView(INSIDE_BAND))).toBe(false);
-    near.pass.draw(PASS_STUB, makeView(INSIDE_BAND), makeCtx(INSIDE_BAND), state);
+    near.pass.draw(PASS_STUB, makeView(INSIDE_BAND), makeCtx(INSIDE_BAND), state, {});
     expect(near.markerRenderer.draw).not.toHaveBeenCalled();
   });
 
@@ -127,7 +127,7 @@ describe('blackHoleMarkerPass', () => {
   it('a focus sphere that leaves the hole outside dims its marker and takes it out of the pick', () => {
     const { state } = makeState();
     const { pass, markerRenderer } = makePass();
-    pass.draw(PASS_STUB, makeView(FROM_EARTH), makeCtx(FROM_EARTH, RECEDE_ALL), state);
+    pass.draw(PASS_STUB, makeView(FROM_EARTH), makeCtx(FROM_EARTH, RECEDE_ALL), state, {});
     const [, instances] = markerRenderer.draw.mock.calls[0]!;
     expect(instances[6]).toBeCloseTo(BLACK_HOLES[0]!.glintBaseIntensity * FOCUS_DIM_FLOOR, 6);
     expect(stampedIds(FROM_EARTH, RECEDE_ALL)).toEqual([]);

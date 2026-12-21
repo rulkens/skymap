@@ -20,10 +20,10 @@ import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { PickWindow } from '../../../../@types/engine/frame/PickWindow';
 import type { ZoneOfAvoidanceTuning } from '../../@types/ZoneOfAvoidanceTuning';
 import type { ZoneOfAvoidanceShell } from './ZoneOfAvoidanceShell';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
-export type ZoneOfAvoidanceRenderer = Renderer & {
+export type ZoneOfAvoidanceRenderer = LegacyRenderer & {
   /**
    * Issue the fullscreen-quad draw. Encodes the uniform write and a single
    * `draw(6, 1)` call. The rays span `cam`'s basis by `frustum`, the view's.
@@ -61,5 +61,5 @@ export type ZoneOfAvoidanceRenderer = Renderer & {
   /** Every pipeline `draw` fetches. */
   readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /** Every pipeline `drawPick` fetches. */
-  readonly pick: Renderer;
+  readonly pick: LegacyRenderer;
 };

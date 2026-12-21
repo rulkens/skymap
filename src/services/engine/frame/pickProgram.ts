@@ -48,7 +48,7 @@
  * @module
  */
 
-import { renderersReady } from '../../gpu/renderersReady';
+import { LOADING, NOT_BUILT, readyRecord } from '../../gpu/readyRecord';
 import type { PickProgram } from '../../../@types/engine/frame/PickProgram';
 import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
 import type { EngineState } from '../../../@types/engine/state/EngineState';
@@ -275,7 +275,15 @@ export function createPickProgram(deps: {
     });
 
     for (const contentPass of slabPickables) {
-      contentPass.drawPick!(pass, view, ctx, state);
+      // Ready already: `pickGated` admitted only rows whose renderers are, and the record is cached.
+      const renderers = readyRecord(
+        device,
+        contentPass.pickRenderers!(state, view),
+        contentPass,
+        'pick',
+      );
+      if (renderers === NOT_BUILT || renderers === LOADING) continue;
+      contentPass.drawPick!(pass, view, ctx, state, renderers);
     }
 
     pass.end();
@@ -331,11 +339,13 @@ export function createPickProgram(deps: {
     // the caption stamps, the Milky Way's narrower close-range gate), else
     // `enabled` (pick set == draw set, the common case). See
     // `ContentPass.pickEnabled`.
-    // A pass whose `pickRenderers` are still compiling is skipped, so a click on it misses
-    // until they land (asking starts the compile).
-    const pickGated = (pass: ContentPass, view: SlabView): boolean =>
-      (pass.pickEnabled ?? pass.enabled)(state, ctx, view) &&
-      renderersReady(device, pass.pickRenderers?.(state, view));
+    // A pass whose `pickRenderers` are not built, or still compiling, is skipped, so a click on
+    // it misses until they land (asking starts the compile).
+    const pickGated = (pass: ContentPass, view: SlabView): boolean => {
+      if (!(pass.pickEnabled ?? pass.enabled)(state, ctx, view)) return false;
+      const renderers = readyRecord(device, pass.pickRenderers!(state, view), pass, 'pick');
+      return renderers !== NOT_BUILT && renderers !== LOADING;
+    };
     // The overlay group borrows NEAR0's view for its depth clear (the
     // convention its pipelines are built from), never its vp — an overlay
     // stamp is screen-space geometry.

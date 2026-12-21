@@ -35,7 +35,7 @@
  */
 
 import type { GpuContext } from '../../../../../packages/shared/src/@types/rendering/GpuContext';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { SelectionRingRenderer } from '../../../../@types/rendering/SelectionRingRenderer';
@@ -200,6 +200,6 @@ export function createSelectionRingRenderer(
     pipelineSpecs: occludeSpec ? [plainSpec, occludeSpec] : [plainSpec],
     destroy,
   };
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

@@ -120,7 +120,7 @@ describe('starCatalogPass.draw', () => {
     const { runtime, drawCut } = makeRuntime(frame);
     const view = makeNear0View(camPos);
 
-    starCatalogPass(runtime).draw!(PASS_STUB, view, makeCtx(camPos), STATE, ALL_ON);
+    starCatalogPass(runtime).draw!(PASS_STUB, view, makeCtx(camPos), STATE, {}, ALL_ON);
 
     expect(drawCut).toHaveBeenCalledTimes(2);
     const [a, b] = drawCut.mock.calls.map((c) => c[1]);
@@ -142,8 +142,8 @@ describe('starCatalogPass.draw', () => {
     const view = makeNear0View(camPos);
     const pass = starCatalogPass(runtime);
 
-    pass.draw!(PASS_STUB, view, focused, STATE, ALL_ON);
-    pass.drawPick!(PASS_STUB, view, focused, STATE, ALL_ON);
+    pass.draw!(PASS_STUB, view, focused, STATE, {}, ALL_ON);
+    pass.drawPick!(PASS_STUB, view, focused, STATE, {}, ALL_ON);
 
     for (const sphere of [drawCut.mock.calls[0]![1].focus, pickDraw.mock.calls[0]![1].focus]) {
       expect(sphere.centerRelCamMpc).toEqual([3, 4, 5]);
@@ -159,6 +159,7 @@ describe('starCatalogPass.draw', () => {
       makeNear0View(camPos),
       makeCtx(camPos),
       STATE,
+      {},
       ALL_ON,
     );
     expect(drawCut).not.toHaveBeenCalled();

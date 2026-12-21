@@ -95,7 +95,7 @@ describe('createScalarVolumePass', () => {
     const renderer = makeRenderer(drawSpy);
     const pass = createScalarVolumePass(makeRow({ renderer, liveness: () => LIVENESS_STUB }));
 
-    pass.draw(PASS_STUB, VIEW_STUB, makeCtx(), STATE_STUB);
+    pass.draw(PASS_STUB, VIEW_STUB, makeCtx(), STATE_STUB, {});
 
     expect(drawSpy).toHaveBeenCalledTimes(1);
     const call = drawSpy.mock.calls[0]!;
@@ -116,7 +116,7 @@ describe('createScalarVolumePass', () => {
 
     const nullRow = makeRow({ renderer, liveness: () => null });
     const nullPass = createScalarVolumePass(nullRow);
-    nullPass.draw(PASS_STUB, VIEW_STUB, makeCtx(), STATE_STUB);
+    nullPass.draw(PASS_STUB, VIEW_STUB, makeCtx(), STATE_STUB, {});
     expect(drawSpy).not.toHaveBeenCalled();
   });
 });

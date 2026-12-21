@@ -30,9 +30,9 @@
  * resize of that target needs no bookkeeping here.
  */
 
-import type { Renderer } from './Renderer';
+import type { LegacyRenderer } from './LegacyRenderer';
 
-export type AdditiveUpsample = Renderer & {
+export type AdditiveUpsample = LegacyRenderer & {
   /**
    * Encode the fullscreen upsample draw into an already-open render
    * pass against the HDR target.  The caller is responsible for the

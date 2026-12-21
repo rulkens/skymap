@@ -144,7 +144,7 @@ describe('cloudShellPass.draw', () => {
     const ctx = ctxAtAltitude(midAltitudeRadii);
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    pass.draw(PASS_STUB, view, ctx, state);
+    pass.draw(PASS_STUB, view, ctx, state, {});
 
     expect(drawSpy).toHaveBeenCalledTimes(1);
     const [, uniforms] = drawSpy.mock.calls[0]!;
@@ -160,9 +160,9 @@ describe('cloudShellPass.draw', () => {
     const { state, pass } = makeFixture({ draw: drawSpy }, true);
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    pass.draw(PASS_STUB, view, ctxAtAltitude(10), state);
+    pass.draw(PASS_STUB, view, ctxAtAltitude(10), state, {});
     // Below radiusRatio − 1 (0.002) yet above the fade floor (0.0005): deck visible AND camera inside the shell.
-    pass.draw(PASS_STUB, view, ctxAtAltitude(0.001), state);
+    pass.draw(PASS_STUB, view, ctxAtAltitude(0.001), state, {});
 
     expect(drawSpy).toHaveBeenCalledTimes(2);
     expect(drawSpy.mock.calls[0]![2]).toBe(false);
@@ -177,7 +177,7 @@ describe('cloudShellPass.draw', () => {
     const { state, pass } = makeFixture({ draw: drawSpy }, true);
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    pass.draw(PASS_STUB, view, ctxAtAltitude(10), state);
+    pass.draw(PASS_STUB, view, ctxAtAltitude(10), state, {});
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const call = mvpMock.mock.calls[0]!;
@@ -192,7 +192,7 @@ describe('cloudShellPass.draw', () => {
   it('is a no-op for a body-m row that is not Earth’s own', () => {
     const drawSpy = vi.fn();
     const { state, pass } = makeFixture({ draw: drawSpy }, true);
-    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctxAtAltitude(10), state);
+    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctxAtAltitude(10), state, {});
     expect(drawSpy).not.toHaveBeenCalled();
   });
 });

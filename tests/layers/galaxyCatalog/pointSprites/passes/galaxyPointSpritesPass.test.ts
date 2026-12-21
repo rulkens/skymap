@@ -150,7 +150,7 @@ describe('galaxyPointSpritesPass.draw', () => {
         focus: null,
       } as unknown as EngineState['selection'],
     });
-    galaxyPointSpritesPass(runtime).draw(PASS_STUB, view, ctx, state, FULL);
+    galaxyPointSpritesPass(runtime).draw(PASS_STUB, view, ctx, state, {}, FULL);
     expect(drawSpy).toHaveBeenCalledTimes(1);
     // Selection lives on arg[3].selectedPacked (the GalaxyPointDrawSettings
     // record).
@@ -164,7 +164,7 @@ describe('galaxyPointSpritesPass.draw', () => {
     const ctx = makeCtx();
     const view = slabViewOf(ctx, COSMO);
     const { state, runtime, drawSpy } = makeStateWithRenderer();
-    galaxyPointSpritesPass(runtime).draw(PASS_STUB, view, ctx, state, FULL);
+    galaxyPointSpritesPass(runtime).draw(PASS_STUB, view, ctx, state, {}, FULL);
     const drawSettings = drawSpy.mock.calls[0]![3] as Record<string, unknown>;
     expect(drawSettings.selectedPacked).toBe(0xffffffff >>> 0);
   });
@@ -177,6 +177,7 @@ describe('galaxyPointSpritesPass.draw', () => {
       slabViewOf(ctx, COSMO),
       ctx,
       state,
+      {},
       makeGalaxyCatalogFade({ sdss: 0.5, famousGalaxy: 0.25 }),
     );
     const settings = drawSpy.mock.calls[0]![3] as Record<string, unknown>;
@@ -190,7 +191,7 @@ describe('galaxyPointSpritesPass.draw', () => {
     const ctx = makeCtx();
     const view = slabViewOf(ctx, COSMO);
     const { state, runtime, drawSpy } = makeStateWithRenderer();
-    galaxyPointSpritesPass(runtime).draw(PASS_STUB, view, ctx, state, FULL);
+    galaxyPointSpritesPass(runtime).draw(PASS_STUB, view, ctx, state, {}, FULL);
     const call = drawSpy.mock.calls[0]!;
     expect(call[0]).toBe(PASS_STUB);
     expect(call[1]).toBe(view.vp);
@@ -219,6 +220,7 @@ describe('galaxyPointSpritesPass.drawPick', () => {
       view,
       ctx,
       state,
+      {},
       makeGalaxyCatalogFade({ sdss: 0.5, glade: 0 }),
     );
     const passedSources = drawPointsSpy.mock.calls[0]![1] as ReadonlyArray<{ source: number }>;

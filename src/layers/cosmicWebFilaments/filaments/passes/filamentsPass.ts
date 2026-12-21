@@ -23,11 +23,11 @@ export function filamentsPass(
     name: 'cosmic-web-filaments',
     fade: 'cosmicWebFilaments',
 
-    drawRenderers: () => [runtime.renderer],
+    drawRenderers: () => ({ renderer: runtime.renderer }),
 
     enabled: () => true,
 
-    draw(pass, view, ctx, state, fade) {
+    draw(pass, view, ctx, state, _renderers, fade) {
       runtime.renderer.draw(
         pass,
         view.vp,

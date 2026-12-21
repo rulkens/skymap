@@ -31,7 +31,7 @@ describe('occlusionMaskPass', () => {
     const untouched = sampling(null);
     // On, or `executeFrame` opens no pass and the layer keeps last frame's mask.
     expect(occlusionMaskPass.enabled(state, ctx, untouched)).toBe(true);
-    occlusionMaskPass.draw({} as GPURenderPassEncoder, untouched, ctx, state);
+    occlusionMaskPass.draw({} as GPURenderPassEncoder, untouched, ctx, state, {});
     expect(renderer.draw).not.toHaveBeenCalled();
   });
 
@@ -41,7 +41,7 @@ describe('occlusionMaskPass', () => {
     const pass = {} as GPURenderPassEncoder;
     // A world-frame row has no km frame (`sampledDepthKmFrame`), so the joint carries the
     // far placeholder; what matters here is that the draw happens at this view's size.
-    occlusionMaskPass.draw(pass, sampling(makeSlab()), ctx, state);
+    occlusionMaskPass.draw(pass, sampling(makeSlab()), ctx, state, {});
     expect(renderer.draw).toHaveBeenCalledTimes(1);
     expect(renderer.draw.mock.calls[0]![0]).toBe(pass);
     expect(renderer.draw.mock.calls[0]![1].colorView).toBe(COLOR_VIEW);

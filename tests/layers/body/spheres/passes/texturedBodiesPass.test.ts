@@ -162,7 +162,7 @@ describe('texturedBodiesPass.draw', () => {
     const ctx = makeCtx(bodies);
     const view = makeBodyView(asSceneBodyId('mars'));
 
-    textured.draw(PASS_STUB, view, ctx, state);
+    textured.draw(PASS_STUB, view, ctx, state, {});
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const call = mvpMock.mock.calls[0]!;
@@ -186,11 +186,11 @@ describe('texturedBodiesPass.draw', () => {
     const { state, bodies, textured } = makeFixture(renderer, [mars, jupiter]);
     const ctx = makeCtx(bodies);
 
-    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state);
+    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state, {});
     expect(renderer.draw).toHaveBeenCalledTimes(1);
     expect(renderer.draw.mock.calls[0]![1]).toBe('mars');
 
-    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('jupiter')), ctx, state);
+    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('jupiter')), ctx, state, {});
     expect(renderer.draw).toHaveBeenCalledTimes(2);
     expect(renderer.draw.mock.calls[1]![1]).toBe('jupiter');
   });
@@ -203,8 +203,8 @@ describe('texturedBodiesPass.draw', () => {
     const { state, bodies, textured } = makeFixture(renderer, [mars, jupiter]);
     const ctx = makeCtx(bodies);
 
-    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state);
-    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('jupiter')), ctx, state);
+    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state, {});
+    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('jupiter')), ctx, state, {});
 
     const u0 = renderer.draw.mock.calls[0]![2];
     expect(u0).toBeInstanceOf(Float32Array);
@@ -246,9 +246,9 @@ describe('texturedBodiesPass.draw', () => {
       settings: { surfaceTileDebug: { overlays } },
     } as unknown as EngineState;
 
-    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state);
+    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state, {});
     overlays['terrain-no-shadows'] = true;
-    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state);
+    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state, {});
 
     // TexturedBodyUniforms floats 44..47 (bytes 176..191).
     const rectOf = (call: number) =>
@@ -264,8 +264,8 @@ describe('texturedBodiesPass.draw', () => {
     const { state, bodies, textured } = makeFixture(renderer, [saturn, mars]);
     const ctx = makeCtx(bodies);
 
-    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('saturn')), ctx, state);
-    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state);
+    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('saturn')), ctx, state, {});
+    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state, {});
 
     const ring = SCENE_RINGS.find((r) => r.bodyId === 'saturn')!;
     const saturnU = renderer.draw.mock.calls[0]![2];

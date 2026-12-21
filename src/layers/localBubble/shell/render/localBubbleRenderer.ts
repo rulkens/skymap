@@ -26,7 +26,7 @@ import { mat4 } from 'wgpu-matrix';
 
 import type { ShellMesh } from '../../@types/ShellMesh';
 import type { LocalBubbleRenderer } from '../@types/LocalBubbleRenderer';
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
@@ -178,6 +178,6 @@ export function createLocalBubbleRenderer(
   };
   // `satisfies Renderer` confirms the shared label+destroy contract at
   // compile time without widening the static type seen by consumers.
-  renderer satisfies Renderer;
+  renderer satisfies LegacyRenderer;
   return renderer;
 }

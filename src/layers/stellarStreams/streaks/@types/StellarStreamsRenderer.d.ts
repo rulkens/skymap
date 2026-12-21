@@ -1,11 +1,11 @@
-import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { StellarStreamsPayload } from '../../catalog/@types/StellarStreamsPayload';
 import type { StellarStreamsLook } from './StellarStreamsLook';
 import type { StellarStreamsFocus } from './StellarStreamsFocus';
 
-export type StellarStreamsRenderer = Renderer & {
+export type StellarStreamsRenderer = LegacyRenderer & {
   hasData(): boolean;
   upload(payload: StellarStreamsPayload): void;
   /** Frees the instance buffer; `hasData()` is false after. */

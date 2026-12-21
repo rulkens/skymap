@@ -162,6 +162,7 @@ export async function createFlowHarness(
       { snapshot: { nowMs: now } } as unknown as FrameView,
       { settings: { flow: s.flow } } as unknown as PassState,
       () => ({}),
+      {},
       s.flow.enabled ? 1 : 0,
     );
 

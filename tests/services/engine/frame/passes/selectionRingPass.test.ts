@@ -212,7 +212,7 @@ describe('selectionRingPass.draw', () => {
   it('computes ringRadiusPx from the row and forwards to renderer', () => {
     const state = makeStateWithSizePx(galaxyRow(), 4);
     const ctx = makeCtx();
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state);
+    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {});
 
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
@@ -235,7 +235,7 @@ describe('selectionRingPass.draw', () => {
     const state = makeStateWithSizePx(galaxyRow({ z: 10 }), 4);
     const ctx = makeCtx();
 
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state);
+    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {});
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
     >;
@@ -248,7 +248,7 @@ describe('selectionRingPass.draw', () => {
   it('draws the ring at MILKY_WAY_CENTER_WORLD for a milkyWay row', () => {
     const state = makeStateWithSizePx(MILKY_WAY_ROW, 4);
     const ctx = makeCtx();
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state);
+    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {});
 
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
@@ -265,7 +265,7 @@ describe('selectionRingPass.draw', () => {
   it('calls renderer.draw() exactly once with viewProj + viewport', () => {
     const state = makeStateWithSizePx(galaxyRow(), 4);
     const ctx = makeCtx();
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state);
+    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {});
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
     >;
@@ -299,7 +299,7 @@ describe('selectionRingPass.draw', () => {
       },
     };
 
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state);
+    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {});
 
     expect(viewOf).toHaveBeenCalledWith('foreground:0');
     expect(depthViewOf).not.toHaveBeenCalled();

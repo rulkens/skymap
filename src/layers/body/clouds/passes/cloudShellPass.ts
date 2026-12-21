@@ -79,7 +79,7 @@ export function cloudShellPass(runtime: BodyRuntime): ContentPass {
   return {
     name: 'cloud-shell',
 
-    drawRenderers: () => [runtime.cloudShellRenderer],
+    drawRenderers: () => ({ cloudShellRenderer: runtime.cloudShellRenderer }),
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;

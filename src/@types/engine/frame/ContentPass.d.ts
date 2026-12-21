@@ -16,7 +16,8 @@
  * pipeline over the same geometry.
  */
 
-import type { Renderer } from '../../rendering/Renderer';
+import type { ReadyRecord } from '../../rendering/ReadyRecord';
+import type { RendererRecord } from '../../rendering/RendererRecord';
 import type { SlabView } from './SlabView';
 import type { FrameView } from './FrameView';
 import type { PassState } from './PassState';
@@ -40,12 +41,13 @@ export type ContentPass<K extends ShowKey = ShowKey> = {
     ...fade: FadeParam<K, ShowKey>
   ): boolean;
   /**
-   * The renderers `draw` draws through, or their facets: the executor derives the pipelines
-   * from them and skips the row while any is compiling, recording `pipelinesPending`. Asked
-   * only once `enabled` is true, so a pipeline compiles on the first frame its row would draw.
-   * A row with no renderer returns `[]`; a renderer not built yet is `null`.
+   * The renderers `draw` draws through, by the name `draw` reads them under: the executor
+   * compiles their specs and hands `draw` the ready record, skipping the row (and voting
+   * `pipelinesPending`) while any is compiling. Asked only once `enabled` is true, so a
+   * pipeline compiles on the first frame its row would draw. A row with no renderer returns
+   * `{}`; a renderer not built yet is `null` and skips the row silently.
    */
-  drawRenderers(state: PassState, view: SlabView): readonly (Renderer | null | undefined)[];
+  drawRenderers(state: PassState, view: SlabView): RendererRecord;
   /**
    * Issue draw calls into the open render pass for this step. Called only when
    * `enabled` returned `true`. Must not call `pass.end()` — the pass lifetime
@@ -56,6 +58,7 @@ export type ContentPass<K extends ShowKey = ShowKey> = {
     view: SlabView,
     ctx: FrameView,
     state: PassState,
+    renderers: ReadyRecord<RendererRecord>,
     ...fade: FadeParam<K, ShowKey>
   ): void;
   /**
@@ -125,13 +128,14 @@ export type ContentPass<K extends ShowKey = ShowKey> = {
         view: SlabView,
         ctx: FrameView,
         state: PassState,
+        renderers: ReadyRecord<RendererRecord>,
         ...fade: FadeParam<K, ShowKey>
       ): void;
       /**
        * The renderers `drawPick` draws through. Required beside `drawPick` by the type: a pick
        * whose pipelines are not ready skips the pass and so misses.
        */
-      pickRenderers(state: PassState, view: SlabView): readonly (Renderer | null | undefined)[];
+      pickRenderers(state: PassState, view: SlabView): RendererRecord;
     }
 ) &
   ([ShowKey] extends [K]
