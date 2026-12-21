@@ -1,55 +1,76 @@
 # CosmoMap rename
 
 Skymap becomes **CosmoMap**. The website moves to `cosmomap.org`, the app to `cosmomap.org/app`
-and the data to `data.cosmomap.org`. `cosmomap.app` redirects to the app. The old hosts keep
-serving a frozen copy for a while, then redirect.
+and the data to `data.cosmomap.org`. `cosmomap.app` redirects to the app. Until a clean cut,
+`cosmomap.org` runs as a staging site beside the untouched production host.
 
-No separate spec: a rename adds no behaviour. The owner's rulings (2026-12-20) stand in for one:
+No separate spec: a rename adds no behaviour. The owner's rulings (2026-12-20/21) stand in for one:
 
 | Ruling | Value |
 | --- | --- |
 | Display name | `CosmoMap`; identifiers `cosmomap` (kebab, dot keys), `CosmoMap` (PascalCase types), `cosmoMap` (camelCase symbols) |
 | Hosts | site `https://cosmomap.org/`, app `https://cosmomap.org/app/`, data `https://data.cosmomap.org`; `cosmomap.app/*` → 301 → `cosmomap.org/app/*` |
-| Old hosts | `skymap.rulkens.com` and `skymap-data.rulkens.com` serve in parallel for a while, frozen; 301s come later (out of scope) |
-| Depth | every live identifier, in one sweep |
+| Staging | branch `cosmomap-staging` (draft PR #1231) deploys to `cosmomap.org` through the Worker `cosmomap`; `skymap.rulkens.com` keeps deploying `main` unchanged; the owner asks for `main` → staging merges |
+| Staging privacy | public but unlisted: a Cloudflare response-header rule `X-Robots-Tag: noindex` on the `cosmomap.org` zone, deleted at the cut |
+| Staging data | `data.cosmomap.org` is a second custom domain on the existing `skymap-data` bucket; one bucket, no copy, until the cut |
+| Depth | every live identifier, in one sweep, on the staging branch now |
 | Browser storage | keys renamed, no migration (the new origin starts empty anyway) |
 | Desktop | `appId` → `org.cosmomap.app`, `productName` → `CosmoMap`; installed kiosks re-mirror |
 | Docs history | `*/completed/`, `docs/research/`, `docs/grill-sessions/` stay as written |
-| GitHub | `rulkens/skymap` → `rulkens/cosmomap` (stars, issues, forks and redirects carry over) |
-| Landing | PR 1 hosts and infra; PR 2 names in code and docs |
+| GitHub | `rulkens/skymap` → `rulkens/cosmomap` at the cut (stars, issues, forks and redirects carry over) |
+| Wordmark | the ringed o (round 2, variant A); code and shots in `.superpowers/sdd/2026-12-20-cosmomap-rename/wordmark/` |
 
 ## Ground preparation
 
-**One prep: the app moves to `/app`.** The site's live mode was built for this (`packages/website/src/data/site.ts:1-15`,
-`appLink.ts:1-2`). It needs `SITE_MODE=live` to write the site at the root of `dist/`, and the app
-to stop owning `/`. Without the move, the chosen layout cannot exist. It lands as the first commits of PR 1.
+**One prep: the app moves to `/app`.** The site's live mode was built for this (`packages/website/src/data/site.ts`,
+`appLink.ts`). Without the move, the chosen layout cannot exist. It is the first commit on the staging branch.
 
-**Why "frozen parallel" needs no code.** Cloudflare can't rename a Worker or an R2 bucket. A new
-`name` in `wrangler.toml` deploys a new Worker (`cosmomap`), and syncs go to a new bucket
-(`cosmomap-data`). The old Worker `skymap` keeps its last deploy on `skymap.rulkens.com`, reading
-the old bucket on `skymap-data.rulkens.com`. Old deep links like `/#focus=…` at the root keep
-working there because that build predates the move. Nothing branches on host.
+**Why staging needs no host-branching code.** Cloudflare's Git integration builds whichever Worker a
+repo is connected to and ignores `name` in `wrangler.toml` (the first PR preview built into `skymap`).
+So two Workers, each connected to one branch, give two sites from one repo: `skymap` ← `main`,
+`cosmomap` ← `cosmomap-staging`. Nothing in the code branches on host.
 
-## Owner steps (dashboard, before PR 1 merges)
+**Known next: path deep links.** The owner wants `cosmomap.org/app/mars/`-style links in place of
+`#focus=…` hashes (not designed here; backlog item `2026-12-21-path-deep-links`). Two constraints for
+this plan: (1) don't add anything that assumes `/app/` is the only app document (the `404-page`
+setting in `wrangler.toml` and the desktop's `resolveAppPath` will need an `/app/*` → app fallback);
+(2) at the cut, hash links from the old host still arrive, so the app keeps reading the hash form.
 
-These need the owner's accounts. The implementer lists them in the PR body and runs none of them.
+## Owner steps for staging (dashboard)
+
+The implementer lists these in the staging PR body and runs none of them.
 
 1. Register `cosmomap.app`; add `cosmomap.org` and `cosmomap.app` as zones on Cloudflare.
-2. Create the R2 bucket `cosmomap-data`; attach `data.cosmomap.org` as its custom domain.
-3. Copy the old bucket server-side: `rclone copy r2:skymap-data r2:cosmomap-data --checksum`
-   (DEPLOY.md's S3 credentials; R2 to R2, no download). Re-apply both lifecycle rules on the new bucket
-   (`films/` 90 d, `data/live/v1/files/` 30 d; the commands are in DEPLOY.md, with the new bucket name).
-4. New R2 API token, Object Read & Write on `cosmomap-data` only; replace the repo secrets
-   `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` and the matching Keychain items.
-5. Turnstile widget hostnames: add `cosmomap.org`. Contact email: Email Routing on the new
+2. Attach `data.cosmomap.org` as a second custom domain on the existing `skymap-data` bucket.
+3. `npm run r2-cors` from the staging checkout: one rule on `skymap-data` allowing both the old and the new origins.
+4. Create the Worker `cosmomap` connected to this repo with production branch `cosmomap-staging`
+   (Workers → Create → Import a repository); attach `cosmomap.org` to it. Leave `skymap` connected to `main`.
+5. Response-header rule on the `cosmomap.org` zone: `X-Robots-Tag: noindex` on every response.
+6. Turnstile widget hostnames: add `cosmomap.org`. Contact email: Email Routing on the new
    `cosmomap.org` zone is safe (no Proton MX there, unlike `rulkens.com`).
-6. Redirect rule on the `cosmomap.app` zone: `https://cosmomap.app/*` → `https://cosmomap.org/app/${1}`, 301, query kept.
-7. After the first `cosmomap` Worker deploy: attach `cosmomap.org` to it (Workers → cosmomap →
-   Domains & Routes), as done by hand for astroscout.
+7. Redirect rule on the `cosmomap.app` zone: `https://cosmomap.app/*` → `https://cosmomap.org/app/${1}`, 301, query kept.
+
+## The cut (owner, when staging is bug-free)
+
+1. Merge `main` into `cosmomap-staging` one last time; CI green; merge #1231 into `main`.
+2. Workers: disconnect `skymap`'s Git build; point `cosmomap`'s production branch at `main`.
+3. Bucket: create `cosmomap-data`, `rclone copy r2:skymap-data r2:cosmomap-data --checksum`, move the
+   `data.cosmomap.org` domain to it, re-apply both lifecycle rules (`films/` 90 d,
+   `data/live/v1/files/` 30 d; commands in DEPLOY.md), new R2 token on `cosmomap-data` only (repo
+   secrets `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` and Keychain). The code's bucket name flips in
+   the same merge (Task 10).
+4. Redirect rules on `skymap.rulkens.com`, in order: exact path `/` (any query) → `https://cosmomap.org/app/` + query;
+   `/home/*` → `https://cosmomap.org/*`; everything else → `https://cosmomap.org/<same path>` + query.
+   `skymap-data.rulkens.com/*` → `https://data.cosmomap.org/*`. Browsers carry the `#…` across a 301.
+5. Delete the `noindex` header rule.
+6. Rename the GitHub repo to `rulkens/cosmomap`; `git remote set-url` in each checkout.
+7. Cut a release (`/release`) so Zenodo mints a version under the new title; check the GitHub integration triggered.
+8. Desktop: build new installers; kiosks reinstall and re-mirror.
+9. Later: delete the `skymap` Worker and the `skymap-data` bucket.
 
 ---
 
-## PR 1: hosts and infra
+## Staging, part 1: hosts and infra
 
 ### Task 1: app served under `/app`
 
@@ -103,14 +124,14 @@ Steps:
 **Files:** `docs/DEPLOY.md`, `docs/DESKTOP.md` (offline mirror host), `README.md` (live link only)
 
 - [ ] DEPLOY.md: new hosts, bucket and Worker names throughout. Add one short "Old hosts" paragraph: the frozen `skymap` Worker and `skymap-data` bucket, that nothing deploys or syncs to them, and that retiring them is two redirect rules and two deletions.
-- [ ] Commit; open PR 1 with the owner steps (above) as a checklist in the body.
+- [ ] Commit; the staging PR body carries the owner steps (above) as a checklist.
 
 ---
 
-## PR 2: names in code and docs
+## Staging, part 2: names in code and docs
 
-Runs after PR 1 merges, in a fresh worktree from `origin/main`. Everything here is mechanical; the
-risk is a half-rename, so the last task makes a test enforce completion.
+On `cosmomap-staging`, after part 1. Everything here is mechanical; the risk is a half-rename, so
+Task 9 makes a test enforce completion. Each owner-requested `main` merge re-runs that test.
 
 ### Task 4: file and symbol renames
 
@@ -158,7 +179,7 @@ npm run move-files -- \
 - [ ] Tools that read `SKYMAP_HTTPS` from the owner's shell: say the new name in the PR body.
 - [ ] Commit.
 
-### Task 6: new wordmark (design; the owner picks)
+### Task 6: new wordmark (the ringed o)
 
 **Files:** `packages/website/src/components/shared/text/Wordmark/Wordmark.tsx`, `Wordmark.constants.ts`, `Wordmark.module.css`,
 the press kit's logo files (`tools/site/`, `npm run site:press-kit`), the desktop brand page (`packages/desktop/src/brand/`)
@@ -167,10 +188,10 @@ Today's mark is "skymap" with the **y**'s tail running on as a trajectory (`Word
 the set word). "cosmomap" has no y, so the drawing does not carry over. The square icon (the Void mark,
 `cosmoMapIcon.ts` after Task 4) holds no letters and stays.
 
-- [ ] Shoot 3-4 options in the real nav, footer and hero with `npm run mock` (site-restyle's critique rules apply),
-      e.g. the trail leaving the final p, an orbit through the two o's, the trail from the c. Send them as one dash
-      choice with images; the owner picks.
-- [ ] Build the picked one: re-measure `TRAIL` and `VIEW_BOX` off the new word; `aria-label="CosmoMap"`.
+- [ ] Build the owner's pick, the ringed o (variant A): code and shots in
+      `.superpowers/sdd/2026-12-20-cosmomap-rename/wordmark/` (`a-ringed.tsx.txt`, `common.constants.ts`, `pos.mjs`
+      measures the glyphs). Fix its one flaw: the ring's tips touch the neighbouring m stems at hero size.
+      `aria-label="CosmoMap"`.
 - [ ] Regenerate the press kit logos (`npm run site:press-kit`) and the desktop bitmaps (`npm run brand -w packages/desktop`).
 - [ ] Visual check: nav, footer, hero, desktop and mobile; one dash check per section.
 - [ ] Commit.
@@ -198,27 +219,35 @@ the set word). "cosmomap" has no y, so the drawing does not carry over. The squa
 **Files:** `tests/conventions/noSkymapName.test.ts` (new)
 
 - [ ] Test `no live file names skymap`: `git ls-files` minus the history folders above, minus `package-lock.json`, minus DEPLOY.md's "Old hosts" paragraph (allow it by exact line), grep `/skymap/i`; asserts zero hits and prints the offenders. It fails on the bug this effort is most likely to leave: a stray old name.
-- [ ] Commit; open PR 2.
+- [ ] Commit.
 
-### After PR 2 merges (owner)
+### Task 10: staging data wiring
 
-- Rename the GitHub repo to `rulkens/cosmomap`; `git remote set-url origin https://github.com/rulkens/cosmomap.git` in each checkout.
-- Cut a release (`/release`) so Zenodo mints a version under the new title; check that the GitHub integration triggered.
-- Desktop: build new installers; kiosks reinstall and re-mirror.
+**Files:** `tools/deploy/syncR2.ts`, `package.json` (`r2-cors`), `tools/deploy/r2Cors.json`, `docs/DEPLOY.md`
+
+Part 1 renamed the bucket in code to `cosmomap-data`; until the cut there is one bucket, `skymap-data`.
+
+- [ ] `BUCKET` and the `r2-cors` script name `skymap-data` again; `r2Cors.json` allows the old origins
+      (`skymap.rulkens.com`, `skymap.rulkens.workers.dev`, `*-skymap.rulkens.workers.dev`) and the new ones.
+- [ ] DEPLOY.md: replace the "Old hosts" section with a short "Staging until the cut" section (two Workers,
+      one bucket, the noindex rule) that points at this plan's cut checklist. Delete the backlog item
+      `2026-12-21-retire-skymap-hosts` and its index line: the cut checklist above replaces it.
+- [ ] Flip back to `cosmomap-data` is cut step 3; Task 9's guard allows `skymap-data` only in these files until then.
+- [ ] Commit.
 
 ## Definition of Done
 
-- `https://cosmomap.org/` serves the site, indexable, with sitemap and robots.
+- `https://cosmomap.org/` serves the site with sitemap and robots (indexable from the cut on).
 - `https://cosmomap.org/app/#focus=body-earth` opens the app on Earth; `/app` redirects to `/app/`.
 - `https://cosmomap.app/anything?x=1` lands on `https://cosmomap.org/app/anything?x=1`.
 - The app loads every catalog tier from `data.cosmomap.org` with no CORS error.
-- `https://skymap.rulkens.com/#focus=body-earth` still opens the frozen app on Earth.
+- Until the cut, `https://skymap.rulkens.com/#focus=body-earth` serves `main` unchanged; after it, the same link opens `https://cosmomap.org/app/#focus=body-earth`.
+- Until the cut, every `cosmomap.org` response carries `X-Robots-Tag: noindex`.
 - The contact form on `/domes/` sends on `cosmomap.org`.
 - The desktop app installs as CosmoMap and mirrors from `data.cosmomap.org`.
 - The nav, footer, hero and press kit show the picked CosmoMap wordmark.
 - `noSkymapName` passes.
 
-**Out of scope:** retiring the old hosts (301 rules, deleting the `skymap` Worker and `skymap-data`
-bucket: a backlog item filed with PR 1); renaming the local checkout folder, which moves the Claude
+**Out of scope:** path deep links (`/app/mars/`; backlog item `2026-12-21-path-deep-links`); renaming the local checkout folder, which moves the Claude
 memory path; `skymap-private` (its outreach, scout and atlas links to the old host); social handles;
 per-object text pages for search.
