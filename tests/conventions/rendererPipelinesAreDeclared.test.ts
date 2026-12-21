@@ -59,10 +59,6 @@ const ALLOWLIST = new Set([
   'src/services/gpu/renderers/occlusionMask/occlusionMaskRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/selectionRing/selectionRingRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/volumeField/volumeFieldRenderer.ts', // rules 1,2,4
-  'tools/scene-workbench/src/render/lidarPointRenderer.ts', // rules 1,3,4
-  'tools/scene-workbench/src/render/outlineOverlayRenderer.ts', // rules 1,4
-  'tools/scene-workbench/src/render/splatRenderer.ts', // rules 1,4
-  'tools/scene-workbench/src/render/texturedMeshRenderer.ts', // rules 1,4
 ]);
 
 const PIPELINE_CALLS = new Set([
