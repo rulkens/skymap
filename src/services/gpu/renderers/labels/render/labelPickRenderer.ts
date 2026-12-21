@@ -1,9 +1,3 @@
-/**
- * labelPickRenderer: one instanced screen-space rectangle per legible label, stamping the label
- * subject's packed identity so clicking a name selects the thing it names. It records into an
- * already-begun pick pass and owns no pass, texture or readback; one draw per slab per frame.
- */
-
 import type { LabelPickRenderer } from '../@types/LabelPickRenderer';
 import type { LabelPickPipelineOptions } from '../@types/LabelPickPipelineOptions';
 import { LABEL_RECORD_CAPACITY } from '../../../../../data/labels/labelRecordCapacity';
@@ -15,6 +9,11 @@ import { LABEL_PICK_INSTANCE_STRIDE } from '../data/labelPickInstanceStride';
 import { labelPickPipeline } from './pipelines/labelPickPipeline';
 import { LABEL_PICK_UNIFORM_BYTES } from './uniforms/labelPickUniformBytes';
 
+/**
+ * labelPickRenderer: one instanced screen-space rectangle per legible label, stamping the label
+ * subject's packed identity so clicking a name selects the thing it names. It records into an
+ * already-begun pick pass and owns no pass, texture or readback; one draw per slab per frame.
+ */
 export function createLabelPickRenderer(
   device: GPUDevice,
   depthFormat: GPUTextureFormat,

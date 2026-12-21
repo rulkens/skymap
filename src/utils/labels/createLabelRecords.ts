@@ -1,10 +1,9 @@
-/** createLabelRecords — an empty `LabelRecords` with room for `capacity` records and `glyphCapacity` glyphs. */
-
 import type { LabelRecords } from '../../@types/rendering/LabelRecords';
 import type { LoadedFontAtlases } from '../../@types/rendering/LoadedFontAtlases';
 import { LABEL_RECORD_WORDS } from '../../data/labels/labelRecordLayout';
 import { GLYPH_INSTANCE_BYTES } from '../../data/labels/glyphInstanceBytes';
 
+/** createLabelRecords — an empty `LabelRecords` with room for `capacity` records and `glyphCapacity` glyphs. */
 export function createLabelRecords(
   capacity: number,
   glyphCapacity: number,

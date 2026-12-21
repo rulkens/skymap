@@ -24,6 +24,7 @@ export type SurfaceTileDef = RendererDef<
 
     /** Per-tile patch records; `drawSurfaceTiles` rewrites it each draw and `ensureBufferBytes` grows it past the initial capacity. */
     patches: BufferSlotSpec;
+    /** The triangle indices of one tile's grid; every tile reuses them, and positions come from the patch record. */
     indices: MeshBuffersSpec;
     baseSampler: SamplerSpec;
     atlasSampler: SamplerSpec;

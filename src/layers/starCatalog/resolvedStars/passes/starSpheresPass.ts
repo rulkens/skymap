@@ -1,3 +1,19 @@
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { drawStar } from '../render/draw/drawStar';
+import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
+import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
+import { SCALE_UNITS } from '../../../../data/scaleUnits';
+import { composeBodyMvp } from '../../../../utils/camera/bodyCompose/composeBodyMvp';
+import { IDENTITY_MAT3 } from '../../../../utils/math/identityMat3';
+import { narrowMat4 } from '../../../../utils/math/narrowMat4';
+import { sceneBodyPresentation } from '../../../../services/engine/frame/sceneBodyPresentation';
+import { positionedSeededStars } from '../../seededStars/present/positionedSeededStars';
+import { SEEDED_STAR_REFS } from '../../seededStars/present/seededStarRefs';
+import { seededStarsHandedZero } from '../../seededStars/present/seededStarsHandedZero';
+import { drawFlooredSpherePick } from '../render/drawFlooredSpherePick';
+import { packPickWord } from '../../../../data/selectionEncoding';
+
 /**
  * starSpheresPass — the resolved seeded stars as true-scale, flat-emissive
  * spheres in the depth-bearing `foreground:0` target.
@@ -54,23 +70,6 @@
  * through ctx state) — the render origin is fixed at the Sun for the
  * zoom-to-earth fold.
  */
-
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
-import { drawStar } from '../render/draw/drawStar';
-import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
-import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
-import { SCALE_UNITS } from '../../../../data/scaleUnits';
-import { composeBodyMvp } from '../../../../utils/camera/bodyCompose/composeBodyMvp';
-import { IDENTITY_MAT3 } from '../../../../utils/math/identityMat3';
-import { narrowMat4 } from '../../../../utils/math/narrowMat4';
-import { sceneBodyPresentation } from '../../../../services/engine/frame/sceneBodyPresentation';
-import { positionedSeededStars } from '../../seededStars/present/positionedSeededStars';
-import { SEEDED_STAR_REFS } from '../../seededStars/present/seededStarRefs';
-import { seededStarsHandedZero } from '../../seededStars/present/seededStarsHandedZero';
-import { drawFlooredSpherePick } from '../render/drawFlooredSpherePick';
-import { packPickWord } from '../../../../data/selectionEncoding';
-
 export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
   return defineContentPass({
     name: 'star-spheres',

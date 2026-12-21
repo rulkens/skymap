@@ -19,6 +19,7 @@ export type VolumeFieldDef = RendererDef<
     decay: RenderPipelineSpec;
   },
   {
+    /** The unit cube the march is drawn over: 8 corners and the triangle indices. */
     cube: MeshBuffersSpec;
     /** r8unorm, BLUE_NOISE_MASK_SIZE wide, slices stacked vertically; the mask slot fills it. */
     jitterMask: TextureSpec;

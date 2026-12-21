@@ -1,3 +1,14 @@
+import type { Ready } from '../../../../@types/rendering/Ready';
+import type { BodyPickDef } from '../../../../services/gpu/renderers/bodies/@types/BodyPickDef';
+import { drawBodyPickSphere } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickSphere';
+import type { Mat3 } from '../../../../@types/math/Mat3';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
+import { camPosLocal } from '../../../../utils/camera/bodyCompose/camPosLocal';
+import { composeBodyMvp } from '../../../../utils/camera/bodyCompose/composeBodyMvp';
+import { narrowMat4 } from '../../../../utils/math/narrowMat4';
+import { minPickRadiusMpc } from '../../../../services/engine/helpers/minPickRadiusMpc';
+
 /**
  * drawFlooredSpherePick — stamp ONE foreground body sphere into the r32uint pick
  * pass with its pick radius floored to the shared clickable minimum.
@@ -61,18 +72,6 @@
  * use below. Left alone deliberately: nothing dynamic exists yet to reduce
  * against.
  */
-
-import type { Ready } from '../../../../@types/rendering/Ready';
-import type { BodyPickDef } from '../../../../services/gpu/renderers/bodies/@types/BodyPickDef';
-import { drawBodyPickSphere } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickSphere';
-import type { Mat3 } from '../../../../@types/math/Mat3';
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
-import { camPosLocal } from '../../../../utils/camera/bodyCompose/camPosLocal';
-import { composeBodyMvp } from '../../../../utils/camera/bodyCompose/composeBodyMvp';
-import { narrowMat4 } from '../../../../utils/math/narrowMat4';
-import { minPickRadiusMpc } from '../../../../services/engine/helpers/minPickRadiusMpc';
-
 export function drawFlooredSpherePick(
   pickRenderer: Ready<BodyPickDef>,
   pass: GPURenderPassEncoder,

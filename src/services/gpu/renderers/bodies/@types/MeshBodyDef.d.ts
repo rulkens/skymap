@@ -23,10 +23,13 @@ export type MeshBodyDef = RendererDef<
 
     /** 1x1 texture bound off the ground, where every horizon rect is zero and the lookup reads nothing. */
     horizonStandIn: TextureSpec;
+    /** One entry per resident mesh body, made from its `MeshAsset` by `setMesh`: its geometry, textures and uniforms. */
     meshes: KeyedSpec<MeshBodySpecs, MeshAsset>;
+    /** One entry per body with a contact decal, made from the decal's mask image. */
     contacts: KeyedSpec<MeshContactSpecs, ImageBitmap>;
     /** The sun shadow array, one depth layer per slot: 1x1 until `ensureMeshShadowMap` re-makes it at the tuned size. */
     shadowMap: TextureSpec;
+    /** One light-matrix uniform per shadow-map layer, keyed by layer index and made on first use. */
     shadowLayers: KeyedSpec<{ matrix: UniformBufferSpec }>;
   }
 >;

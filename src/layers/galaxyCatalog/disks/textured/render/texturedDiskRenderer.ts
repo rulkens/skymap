@@ -1,12 +1,3 @@
-/**
- * texturedDiskRenderer: oriented 3D galaxy disks, one instanced quad each. The corners are
- * tilted in world space (face-on by default, rotated by the position angle, inclined by
- * cos(i) = axisRatio) and then projected, which a screen-aligned billboard cannot do.
- * Per instance, 4 x vec4 (`quadInstanceLayout`): posSize, uvRect, (axisRatio, PA, fadeAlpha, _),
- * and the hi-res LOD tuple (layer index, crossfade, nucleus offset xy). The atlas and the hi-res
- * array arrive late through `bindTexturedDiskAtlas` / `bindTexturedDiskHiRes`; drawing waits for both.
- */
-
 import type { TexturedDiskRenderer } from '../@types/TexturedDiskRenderer';
 import type { TexturedDiskPipelineOptions } from '../@types/TexturedDiskPipelineOptions';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
@@ -22,6 +13,14 @@ import { TEXTURED_DISK_UNIFORM_LAYOUT } from '../data/texturedDiskUniformLayout'
 import { texturedDiskPipeline } from './pipelines/texturedDiskPipeline';
 import { TEXTURED_DISK_SAMPLER } from './samplers/texturedDiskSampler';
 
+/**
+ * texturedDiskRenderer: oriented 3D galaxy disks, one instanced quad each. The corners are
+ * tilted in world space (face-on by default, rotated by the position angle, inclined by
+ * cos(i) = axisRatio) and then projected, which a screen-aligned billboard cannot do.
+ * Per instance, 4 x vec4 (`quadInstanceLayout`): posSize, uvRect, (axisRatio, PA, fadeAlpha, _),
+ * and the hi-res LOD tuple (layer index, crossfade, nucleus offset xy). The atlas and the hi-res
+ * array arrive late through `bindTexturedDiskAtlas` / `bindTexturedDiskHiRes`; drawing waits for both.
+ */
 export function createTexturedDiskRenderer(
   device: GPUDevice,
   opts: TexturedDiskPipelineOptions,

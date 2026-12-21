@@ -7,7 +7,7 @@ import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer'
 import { CLOUD_SHELL_UNIFORMS } from '../../data/cloudShellUniforms';
 
 /**
- * Draw the shell into the current pass, once per frame. `inside` (camera below the shell
+ * Draw the shell into the current pass. `inside` (camera below the shell
  * radius) selects the front-cull variant: the outside one's back-cull discards every triangle
  * from in there. `mirrored` is `viewFlipsWinding`, which swaps the two.
  */

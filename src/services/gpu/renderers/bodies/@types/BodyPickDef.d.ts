@@ -10,6 +10,7 @@ import type { BodyPickPointCallRecord } from './BodyPickPointCallRecord';
 export type BodyPickDef = RendererDef<
   { sphere: RenderPipelineSpec; points: RenderPipelineSpec; glints: RenderPipelineSpec },
   {
+    /** The unit sphere a picked body is drawn as: positions and triangle indices. */
     sphereMesh: MeshBuffersSpec;
 
     /** One uniform slot per sphere pick draw, keyed by the draw's `callKey`; made by `drawBodyPickSphere`. */

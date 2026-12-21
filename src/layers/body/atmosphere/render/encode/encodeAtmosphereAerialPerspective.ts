@@ -1,12 +1,3 @@
-/**
- * encodeAtmosphereAerialPerspective — the per-frame froxel-volume bake for the
- * one body whose shell encloses the camera: the frame's ONLY write of that body's
- * shell uniform record, from `bodyRowSlabs`' `insideAtmosphere` row, so the same
- * `slab.vp` the apply draw reads. No inside body ⇒ no pass, no timing claim. An
- * open line whose body `drawsAtmosphere` culls bakes nothing too, and a camera
- * high enough that the apply reads the shell alone writes the record but no volume.
- */
-
 import type { PassState } from '../../../../../@types/engine/frame/PassState';
 import type { EncodeFn } from '../../../../../@types/rendering/EncodeFn';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
@@ -21,6 +12,14 @@ import { aerialBakeIsRead } from '../../present/aerialBakeIsRead';
 import { atmosphereShellUniforms } from '../../present/atmosphereShellUniforms';
 import { bodyRowSlabs } from '../../../../../services/engine/frame/bodyRowSlabs';
 
+/**
+ * encodeAtmosphereAerialPerspective — the per-frame froxel-volume bake for the
+ * one body whose shell encloses the camera: the frame's ONLY write of that body's
+ * shell uniform record, from `bodyRowSlabs`' `insideAtmosphere` row, so the same
+ * `slab.vp` the apply draw reads. No inside body ⇒ no pass, no timing claim. An
+ * open line whose body `drawsAtmosphere` culls bakes nothing too, and a camera
+ * high enough that the apply reads the shell alone writes the record but no volume.
+ */
 export const encodeAtmosphereAerialPerspective: EncodeFn<
   AtmosphereDef,
   [ctx: FrameView, state: PassState, claimTimestampWrites?: ClaimTimestampWrites]

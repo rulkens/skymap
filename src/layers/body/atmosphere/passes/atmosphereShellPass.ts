@@ -1,11 +1,3 @@
-/**
- * atmosphereShellPass — the in-scatter atmosphere: a proxy sphere at the atmosphere-TOP
- * radius in the depth-bearing `foreground:0` target, OUTSIDE the shell only. A camera it
- * encloses is `aerial-perspective`'s; exactly one of the two draws per body per frame or the
- * in-scatter doubles. Expanded to one step per body-m row, so `enabled`/`draw` run PER BODY on
- * `view.slab.frame.hostId`. Non-pickable (a translucent halo), so no `drawPick`.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
@@ -15,6 +7,13 @@ import { drawAtmosphereShell } from '../render/draw/drawAtmosphereShell';
 import { atmosphereShellUniforms } from '../present/atmosphereShellUniforms';
 import { sampledDepthBinding } from '../../../../services/engine/frame/sampledDepthBinding';
 
+/**
+ * atmosphereShellPass — the in-scatter atmosphere: a proxy sphere at the atmosphere-TOP
+ * radius in the depth-bearing `foreground:0` target, OUTSIDE the shell only. A camera it
+ * encloses is `aerial-perspective`'s; exactly one of the two draws per body per frame or the
+ * in-scatter doubles. Expanded to one step per body-m row, so `enabled`/`draw` run PER BODY on
+ * `view.slab.frame.hostId`. Non-pickable (a translucent halo), so no `drawPick`.
+ */
 export function atmosphereShellPass(runtime: BodyRuntime): ContentPass {
   return defineContentPass({
     name: 'atmosphere-shell',

@@ -12,6 +12,7 @@ export type FilamentDef = RendererDef<
 
     /** Fade opacity block (`@group(1)`); `drawFilaments` writes it each draw. */
     fade: UniformBufferSpec;
+    /** The unit quad every filament segment stretches into: 4 corners and the triangle indices. */
     quad: MeshBuffersSpec;
 
     /** Ridge segment instances; replaced when a cloud commits, rewritten each draw camera-relative. */

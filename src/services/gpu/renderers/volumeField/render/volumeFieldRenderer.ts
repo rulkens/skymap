@@ -1,11 +1,3 @@
-/**
- * volumeFieldRenderer: multi-field, palette-driven, additive 3D scalar-field raymarch (spec:
- * 'docs/superpowers/specs/2026-05-09-scalar-volume-renderer-design.md'). One shared cube mesh;
- * each field's march uniforms are made the first time it draws; its volume texture is the
- * caller's (`VolumeFieldResident`). The march pipelines are
- * the REGION variants; the LEVELS debug twins are `volumeLevelsRenderer`'s.
- */
-
 import type { VolumeFieldRenderer } from '../@types/VolumeFieldRenderer';
 import type { VolumeFieldRendererOptions } from '../@types/VolumeFieldRendererOptions';
 import { createRenderer } from '../../../createRenderer';
@@ -27,6 +19,13 @@ import { volumeDecayPipeline } from './pipelines/volumeDecayPipeline';
 import { volumePaletteTexture } from './textures/volumePaletteTexture';
 import { volumeMarchPipeline } from './pipelines/volumeMarchPipeline';
 
+/**
+ * volumeFieldRenderer: multi-field, palette-driven, additive 3D scalar-field raymarch (spec:
+ * 'docs/superpowers/specs/2026-05-09-scalar-volume-renderer-design.md'). One shared cube mesh;
+ * each field's march uniforms are made the first time it draws; its volume texture is the
+ * caller's (`VolumeFieldResident`). The march pipelines are
+ * the REGION variants; the LEVELS debug twins are `volumeLevelsRenderer`'s.
+ */
 export function createVolumeFieldRenderer(
   device: GPUDevice,
   { targetFormat }: VolumeFieldRendererOptions,

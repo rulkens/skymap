@@ -1,19 +1,3 @@
-/**
- * flowFieldRenderer — the CF4++ peculiar-velocity flow layer and the engine's one compute-heavy
- * renderer: a shared particle buffer set (`part` / `trail` / `acc`), three compute kernels
- * (`seed` / `advect` / `streamline`) behind one compute layout, and the additive ribbon.
- * The committed cube arrives through `uploadFlowField` into `resources.cubes`; the dispatch and
- * the draw are `encodeFlow` / `drawFlowRibbons`, and what carries between frames is `FlowSim`.
- * Design: `docs/superpowers/specs/2026-06-04-flow-field-integration-design.md` (§1, §3, §5).
- *
- * One buffer set for both modes only works because a mode or count change reseeds before the
- * next integrate, so neither mode reads the other's stale state; it halves the footprint (the
- * trail buffer alone is ~26 MB at the top tier). One compute layout, one bind group for all three
- * kernels (the WESL declares `acc` for each, an unused module-scope binding is legal). A dedicated
- * `seed` pass rather than a mutable seed flag keeps one `integratorUniforms` write serving both
- * passes, which removes the writeBuffer/submit race.
- */
-
 import type { FlowFieldRenderer } from '../@types/FlowFieldRenderer';
 import type { FlowFieldPipelineOptions } from '../@types/FlowFieldPipelineOptions';
 import type { FlowCubeRecord } from '../@types/FlowCubeRecord';
@@ -34,6 +18,21 @@ import { flowRibbonPipeline } from './pipelines/flowRibbonPipeline';
 import { FLOW_SEED_PIPELINE } from './pipelines/flowSeedPipeline';
 import { FLOW_STREAMLINE_PIPELINE } from './pipelines/flowStreamlinePipeline';
 
+/**
+ * flowFieldRenderer — the CF4++ peculiar-velocity flow layer and the engine's one compute-heavy
+ * renderer: a shared particle buffer set (`part` / `trail` / `acc`), three compute kernels
+ * (`seed` / `advect` / `streamline`) behind one compute layout, and the additive ribbon.
+ * The committed cube arrives through `uploadFlowField` into `resources.cubes`; the dispatch and
+ * the draw are `encodeFlow` / `drawFlowRibbons`, and what carries between frames is `FlowSim`.
+ * Design: `docs/superpowers/specs/2026-06-04-flow-field-integration-design.md` (§1, §3, §5).
+ *
+ * One buffer set for both modes only works because a mode or count change reseeds before the
+ * next integrate, so neither mode reads the other's stale state; it halves the footprint (the
+ * trail buffer alone is ~26 MB at the top tier). One compute layout, one bind group for all three
+ * kernels (the WESL declares `acc` for each, an unused module-scope binding is legal). A dedicated
+ * `seed` pass rather than a mutable seed flag keeps one `integratorUniforms` write serving both
+ * passes, which removes the writeBuffer/submit race.
+ */
 export function createFlowFieldRenderer(
   device: GPUDevice,
   opts: FlowFieldPipelineOptions,

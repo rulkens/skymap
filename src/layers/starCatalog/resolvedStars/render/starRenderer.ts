@@ -1,8 +1,7 @@
 /**
  * starRenderer: a resolved (sphere-filling) star, flat emissive in the near-field foreground target.
  * The shared `uvSphereMesh` with positions only (the fragment samples nothing, so no uv stream),
- * and one 80-byte `TintedSphereUniforms` buffer (MVP, tint, opacity) that `drawStar` writes whole:
- * draw at most once per frame, or the writes race the pending submit.
+ * and one 80-byte `TintedSphereUniforms` buffer (MVP, tint, opacity) that `drawStar` writes whole.
  */
 
 import type { StarRenderer } from '../@types/StarRenderer';

@@ -1,9 +1,3 @@
-/**
- * sceneOccluderSpheres — the frame's opaque bodies (`sceneOccluderBodies`)
- * packed eye-relative in km for the orbit-trail conic fragment's segment test.
- * Capacity and the drop order over it are `selectOccluderSpheresKm`'s.
- */
-
 import type { PassState } from '../../../@types/engine/frame/PassState';
 import type { OccluderSpheres } from '../../../@types/rendering/OccluderSpheres';
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
@@ -11,6 +5,11 @@ import { selectOccluderSpheresKm } from '../../../utils/occlusion/selectOccluder
 import { OCCLUDER_SPHERE_BUFFERS } from './occluderSphereBuffers';
 import { sceneOccluderBodies } from './sceneOccluderBodies';
 
+/**
+ * sceneOccluderSpheres — the frame's opaque bodies (`sceneOccluderBodies`)
+ * packed eye-relative in km for the orbit-trail conic fragment's segment test.
+ * Capacity and the drop order over it are `selectOccluderSpheresKm`'s.
+ */
 export function sceneOccluderSpheres(state: PassState, ctx: FrameView): OccluderSpheres {
   return {
     count: selectOccluderSpheresKm(

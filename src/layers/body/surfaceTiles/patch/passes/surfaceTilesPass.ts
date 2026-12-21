@@ -1,14 +1,3 @@
-/**
- * surfaceTilesPass: the resident virtual-texture detail patches over the base globe
- * `earthPass` stamps, into the same `foreground:0` target. Its own row so the patches
- * get a render toggle and GPU timing slot, and "tiles after the globe" is a named
- * line in `FRAME_ORDER`; both rows read the SAME `prepareBodySurfaceFrame` memo. An
- * empty cut or unengaged atlas is the ordinary pre-residency picture: `enabled`
- * returns false and the globe covers the cap. The engaged body's
- * `SURFACE_TILE_REGISTRY` row picks the shading; effect maps come from Earth's map layers, the
- * site bodies' sun shadows from core's mesh body renderer.
- */
-
 import { bodyMapView } from '../../../../../services/gpu/resources/bodyMapView';
 import type { ContentPass } from '../../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../../@types/BodyRuntime';
@@ -34,6 +23,16 @@ import { meshGroundCasters } from '../../../../../services/gpu/renderers/bodies/
 import { drawSurfaceTiles } from '../render/draw/drawSurfaceTiles';
 import { viewFlipsWinding } from '../../../../../utils/camera/viewRig/viewFlipsWinding';
 
+/**
+ * surfaceTilesPass: the resident virtual-texture detail patches over the base globe
+ * `earthPass` stamps, into the same `foreground:0` target. Its own row so the patches
+ * get a render toggle and GPU timing slot, and "tiles after the globe" is a named
+ * line in `FRAME_ORDER`; both rows read the SAME `prepareBodySurfaceFrame` memo. An
+ * empty cut or unengaged atlas is the ordinary pre-residency picture: `enabled`
+ * returns false and the globe covers the cap. The engaged body's
+ * `SURFACE_TILE_REGISTRY` row picks the shading; effect maps come from Earth's map layers, the
+ * site bodies' sun shadows from core's mesh body renderer.
+ */
 export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
   return defineContentPass({
     name: 'surface-tiles',

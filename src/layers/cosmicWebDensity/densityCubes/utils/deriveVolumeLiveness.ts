@@ -1,9 +1,3 @@
-/**
- * deriveVolumeLiveness — the pure core of every scalar-volume liveness wrapper: clamps raw
- * settings at the read edge and asks whether any resident field survives. It reads no state;
- * the caller (a Layer's `present/deriveXLiveness.ts`) folds switches, fade, clip and emphasis in.
- */
-
 import type { VolumeFieldResident } from '../../../../@types/rendering/VolumeFieldResident';
 import type { VolumeFieldLiveness } from '../../../../@types/rendering/VolumeFieldLiveness';
 import type { VolumeFieldSettings } from '../../../../@types/settings/VolumeFieldSettings';
@@ -11,6 +5,11 @@ import type { DetailRegionDraw } from '../../../../@types/rendering/DetailRegion
 import { hasActiveVolumeFields } from '../../../../services/gpu/renderers/volumeField/utils/hasActiveVolumeFields';
 import { clampVolumeFieldSettings } from './clampVolumeFieldSettings';
 
+/**
+ * deriveVolumeLiveness — the pure core of every scalar-volume liveness wrapper: clamps raw
+ * settings at the read edge and asks whether any resident field survives. It reads no state;
+ * the caller (a Layer's `present/deriveXLiveness.ts`) folds switches, fade, clip and emphasis in.
+ */
 export function deriveVolumeLiveness<Id extends string>(
   fields: readonly VolumeFieldResident<Id>[],
   fieldSettingsOf: (id: Id) => VolumeFieldSettings,

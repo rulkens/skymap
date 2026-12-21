@@ -1,12 +1,3 @@
-/**
- * atmosphereRenderer: every atmosphere pipeline as ONE renderer: the three LUT bakes
- * (transmittance 256x64 and multi-scatter 32x32 per body, sky-view 192x108 re-baked when
- * its record moves), the shell's MULTIPLY then ADD draws (`shell/fragment.wesl` says why
- * one alpha cannot do it), the froxel bake and apply for a camera inside the shell, and the
- * probe-face twins. Rows declare it whole. Per-body LUTs, uniform buffers and bind groups
- * live in `resources.bodies`, made when its LUTs first bake (`ensureAtmosphereBaked`).
- */
-
 import type { AtmosphereRenderer } from '../@types/AtmosphereRenderer';
 import type { AtmosphereRendererOptions } from '../@types/AtmosphereRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
@@ -47,6 +38,14 @@ import { FROXEL_VOLUME_TEXTURE } from './textures/froxelVolumeTexture';
 import { lutTexture } from './textures/lutTexture';
 import { RING_PLACEHOLDER_TEXTURE } from './textures/ringPlaceholderTexture';
 
+/**
+ * atmosphereRenderer: every atmosphere pipeline as ONE renderer: the three LUT bakes
+ * (transmittance 256x64 and multi-scatter 32x32 per body, sky-view 192x108 re-baked when
+ * its record moves), the shell's MULTIPLY then ADD draws (`shell/fragment.wesl` says why
+ * one alpha cannot do it), the froxel bake and apply for a camera inside the shell, and the
+ * probe-face twins. Rows declare it whole. Per-body LUTs, uniform buffers and bind groups
+ * live in `resources.bodies`, made when its LUTs first bake (`ensureAtmosphereBaked`).
+ */
 export function createAtmosphereRenderer(
   device: GPUDevice,
   opts: AtmosphereRendererOptions,

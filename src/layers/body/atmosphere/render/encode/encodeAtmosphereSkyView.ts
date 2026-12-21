@@ -1,3 +1,14 @@
+import type { PassState } from '../../../../../@types/engine/frame/PassState';
+import type { EncodeFn } from '../../../../../@types/rendering/EncodeFn';
+import type { AtmosphereDef } from '../../@types/AtmosphereDef';
+import { ensureAtmosphereBaked } from './ensureAtmosphereBaked';
+import { dispatchSkyView } from '../dispatch/dispatchSkyView';
+import type { FrameView } from '../../../../../@types/engine/frame/FrameView';
+import type { ClaimTimestampWrites } from '../../../../../@types/gpu/timing/ClaimTimestampWrites';
+import { atmosphereEntry } from '../../present/atmosphereEntry';
+import { atmosphereRosterPlanner } from '../../present/atmosphereRosterPlanner';
+import { sunZenithCos } from '../../utils/sunZenithCos';
+
 /**
  * encodeAtmosphereSkyView: the sky-view LUT bake, a compute step in the prelude of
  * the frame's single encoder. The shell fragment SAMPLES this LUT; it folds in camera
@@ -11,18 +22,6 @@
  * indices, the last body silently deciding the report. An empty roster opens no pass,
  * so the slot stays unwritten and the panel drops the row.
  */
-
-import type { PassState } from '../../../../../@types/engine/frame/PassState';
-import type { EncodeFn } from '../../../../../@types/rendering/EncodeFn';
-import type { AtmosphereDef } from '../../@types/AtmosphereDef';
-import { ensureAtmosphereBaked } from './ensureAtmosphereBaked';
-import { dispatchSkyView } from '../dispatch/dispatchSkyView';
-import type { FrameView } from '../../../../../@types/engine/frame/FrameView';
-import type { ClaimTimestampWrites } from '../../../../../@types/gpu/timing/ClaimTimestampWrites';
-import { atmosphereEntry } from '../../present/atmosphereEntry';
-import { atmosphereRosterPlanner } from '../../present/atmosphereRosterPlanner';
-import { sunZenithCos } from '../../utils/sunZenithCos';
-
 export const encodeAtmosphereSkyView: EncodeFn<
   AtmosphereDef,
   [ctx: FrameView, state: PassState, claimTimestampWrites?: ClaimTimestampWrites]

@@ -1,13 +1,3 @@
-/**
- * earthPass: Earth's `'body'`-slab content row, the base globe in `foreground:0`;
- * the detail patches over it are `surfaceTilesPass`. Earth's `body-m` row is itself
- * the visibility gate (culled at sub-pixel, absent past the foreground band), so
- * `enabled` checks only the host id. `drawEarth` writes ONE non-dynamic
- * uniform buffer, so draw at most once per frame. The globe is ALWAYS drawn, at the
- * datum's inner bound, so it cannot occlude relief and covers ground no resident
- * patch does yet.
- */
-
 import { isBodyMapResident } from '../../textures/present/isBodyMapResident';
 import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
@@ -32,6 +22,14 @@ import { prepareBodySurfaceFrame } from '../../slabs/present/prepareBodySurfaceF
 import { viewFlipsWinding } from '../../../../utils/camera/viewRig/viewFlipsWinding';
 import { drawBodyPickSphere } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickSphere';
 
+/**
+ * earthPass: Earth's `'body'`-slab content row, the base globe in `foreground:0`;
+ * the detail patches over it are `surfaceTilesPass`. Earth's `body-m` row is itself
+ * the visibility gate (culled at sub-pixel, absent past the foreground band), so
+ * `enabled` checks only the host id. The globe is ALWAYS drawn, at the
+ * datum's inner bound, so it cannot occlude relief and covers ground no resident
+ * patch does yet.
+ */
 export function earthPass(runtime: BodyRuntime): ContentPass {
   return defineContentPass({
     name: 'earth',

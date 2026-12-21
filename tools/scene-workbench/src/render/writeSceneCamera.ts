@@ -1,3 +1,10 @@
+import { mat4 } from 'wgpu-matrix';
+
+import type { CameraProjection } from '../../@types/CameraProjection';
+import type { CameraProjectionRow } from '../../@types/CameraProjectionRow';
+import { CAMERA_PROJECTIONS } from './cameraProjections';
+import type { SceneCameraView } from './sceneCameraView';
+
 /**
  * The per-frame uniform every scene pass reads — 192 bytes, the layout
  * `shaders/lib/sceneCamera.wesl` mirrors field for field (pinned by
@@ -8,13 +15,6 @@
  * of depth — the shader multiplies it by the clip `w`. `view` is the same look-at
  * `viewProj` is built from, handed over unprojected for camera-space covariance.
  */
-import { mat4 } from 'wgpu-matrix';
-
-import type { CameraProjection } from '../../@types/CameraProjection';
-import type { CameraProjectionRow } from '../../@types/CameraProjectionRow';
-import { CAMERA_PROJECTIONS } from './cameraProjections';
-import type { SceneCameraView } from './sceneCameraView';
-
 export const SCENE_CAMERA_BYTES = 192;
 
 /** Fill `out` (>= `SCENE_CAMERA_BYTES / 4` floats) with the `SceneCamera` for `view`. */

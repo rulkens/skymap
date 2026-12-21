@@ -1,11 +1,3 @@
-/**
- * atmosphereProbeShellPass — the outside atmosphere shell in a mesh probe captured from
- * OUTSIDE it (a craft in orbit), so the reflected planet carries its haze and limb glow.
- * The complement of `atmosphere-probe-sky`: both gate on the FACE ctx's eye, so exactly one
- * draws per probe. Drawn after the ground passes, which it attenuates and lights. The
- * sky-view LUT it samples is baked for the main camera's altitude, not the probe's.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
@@ -14,6 +6,13 @@ import { drawsAtmosphere } from '../present/drawsAtmosphere';
 import { drawProbeShell } from '../render/draw/drawProbeShell';
 import { atmosphereShellUniforms } from '../present/atmosphereShellUniforms';
 
+/**
+ * atmosphereProbeShellPass — the outside atmosphere shell in a mesh probe captured from
+ * OUTSIDE it (a craft in orbit), so the reflected planet carries its haze and limb glow.
+ * The complement of `atmosphere-probe-sky`: both gate on the FACE ctx's eye, so exactly one
+ * draws per probe. Drawn after the ground passes, which it attenuates and lights. The
+ * sky-view LUT it samples is baked for the main camera's altitude, not the probe's.
+ */
 export function atmosphereProbeShellPass(runtime: BodyRuntime): ContentPass {
   return defineContentPass({
     name: 'atmosphere-probe-shell',

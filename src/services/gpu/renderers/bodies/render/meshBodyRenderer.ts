@@ -1,12 +1,3 @@
-/**
- * meshBodyRenderer: lit triangle-mesh bodies, the AUTHORED surface in metres: unculled (glTF
- * `doubleSided` sheets), no proxy inflation, no analytic silhouette recovery. One pipeline for
- * every mesh; per-mesh buffers, textures and probe live in `meshes`, made by `setMesh`. An id
- * with no asset draws nothing. It also owns the sun shadow array: one depth layer per slot,
- * re-rendered only when its body's mesh or mesh-frame sun moves (`encodeMeshShadows`), and the
- * contact decal pipeline the missions' contact-shadows pass draws with.
- */
-
 import type { MeshBodyRenderer } from '../@types/MeshBodyRenderer';
 import type { MeshBodyRendererOptions } from '../@types/MeshBodyRendererOptions';
 import { createRenderer } from '../../../createRenderer';
@@ -32,6 +23,14 @@ import { meshMapTextures } from './textures/meshMapTextures';
 import { meshProbeTextures } from './textures/meshProbeTextures';
 import { MESH_SHADOW_MAP_PLACEHOLDER } from './textures/meshShadowMapPlaceholder';
 
+/**
+ * meshBodyRenderer: lit triangle-mesh bodies, the AUTHORED surface in metres: unculled (glTF
+ * `doubleSided` sheets), no proxy inflation, no analytic silhouette recovery. One pipeline for
+ * every mesh; per-mesh buffers, textures and probe live in `meshes`, made by `setMesh`. An id
+ * with no asset draws nothing. It also owns the sun shadow array: one depth layer per slot,
+ * re-rendered only when its body's mesh or mesh-frame sun moves (`encodeMeshShadows`), and the
+ * contact decal pipeline the missions' contact-shadows pass draws with.
+ */
 export function createMeshBodyRenderer(
   device: GPUDevice,
   opts: MeshBodyRendererOptions,

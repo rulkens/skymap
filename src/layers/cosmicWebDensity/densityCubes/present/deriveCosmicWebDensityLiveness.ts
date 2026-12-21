@@ -1,12 +1,3 @@
-/**
- * deriveCosmicWebDensityLiveness — the state reads behind "is there live
- * density work this frame?", shared by the raymarch and its upsample so the
- * producer and consumer of the offscreen cannot disagree. Each field's handed value
- * already folds the section switch, its own switch and clip; its focus emphasis is
- * composed by `densityFadeOpacityOf`, which the region planner reads too. Nothing is
- * live until the jitter mask's slot settles.
- */
-
 import type { PassState } from '../../../../@types/engine/frame/PassState';
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
 import type { CosmicWebDensityFieldId } from '../../@types/CosmicWebDensityFieldId';
@@ -17,6 +8,14 @@ import { cosmicWebDensityRegionPlanner } from '../plan/cosmicWebDensityRegionPla
 import { residentDensityFields } from './residentDensityFields';
 import { densityFadeOpacityOf } from './densityFadeOpacityOf';
 
+/**
+ * deriveCosmicWebDensityLiveness — the state reads behind "is there live
+ * density work this frame?", shared by the raymarch and its upsample so the
+ * producer and consumer of the offscreen cannot disagree. Each field's handed value
+ * already folds the section switch, its own switch and clip; its focus emphasis is
+ * composed by `densityFadeOpacityOf`, which the region planner reads too. Nothing is
+ * live until the jitter mask's slot settles.
+ */
 export function deriveCosmicWebDensityLiveness(
   runtime: CosmicWebDensityRuntime,
   state: PassState,

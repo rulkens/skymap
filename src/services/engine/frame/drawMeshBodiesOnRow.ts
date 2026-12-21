@@ -1,16 +1,3 @@
-/**
- * drawMeshBodiesOnRow — the given bodies as lit triangle meshes in metres, on the row's host.
- * A mesh body with a slab-owning host owns NO row of its own: it rides the host's body-m row
- * the way `ringsPass` rides Saturn's. One that owns a row, or hangs off something rowless,
- * hosts itself; `meshBodySlabHostId` decides. Shared by every mesh pass, whichever Layer's.
- *
- * FRAME CONTRACT (`shaders/bodies/meshBody/io.wesl`): every direction the shader receives is in
- * the HOST's fixed axes, the frame `posM`/`rotM` land in, so `sunDirLocal` is fed the HOST's
- * orientation, not the body's own. A body standing on its row's host also reads the baked
- * terrain horizon at its anchor (`state.terrainHorizonAt`), one sample for the whole body.
- * Its own sun shadow layer, if it holds one (`encodeMeshShadows`), is re-based onto this draw's `rotM`.
- */
-
 import type { Ready } from '../../../@types/rendering/Ready';
 import type { MeshBodyDef } from '../../gpu/renderers/bodies/@types/MeshBodyDef';
 import { NO_MESH_SHADOW_VALUES } from '../../gpu/renderers/bodies/data/noMeshShadowValues';
@@ -40,6 +27,18 @@ import { sunVisibleFraction } from '../../../utils/occlusion/sunVisibleFraction'
 import { sceneBodyStates } from './sceneBodyStates';
 import type { PositionedId } from '../../../@types/scene/PositionedId';
 
+/**
+ * drawMeshBodiesOnRow — the given bodies as lit triangle meshes in metres, on the row's host.
+ * A mesh body with a slab-owning host owns NO row of its own: it rides the host's body-m row
+ * the way `ringsPass` rides Saturn's. One that owns a row, or hangs off something rowless,
+ * hosts itself; `meshBodySlabHostId` decides. Shared by every mesh pass, whichever Layer's.
+ *
+ * FRAME CONTRACT (`shaders/bodies/meshBody/io.wesl`): every direction the shader receives is in
+ * the HOST's fixed axes, the frame `posM`/`rotM` land in, so `sunDirLocal` is fed the HOST's
+ * orientation, not the body's own. A body standing on its row's host also reads the baked
+ * terrain horizon at its anchor (`state.terrainHorizonAt`), one sample for the whole body.
+ * Its own sun shadow layer, if it holds one (`encodeMeshShadows`), is re-based onto this draw's `rotM`.
+ */
 export function drawMeshBodiesOnRow(
   pass: GPURenderPassEncoder,
   meshes: Ready<MeshBodyDef>,

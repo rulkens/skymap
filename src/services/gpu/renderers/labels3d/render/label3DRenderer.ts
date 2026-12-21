@@ -1,9 +1,3 @@
-/**
- * label3DRenderer: world-geometry lettering (the Zone of Avoidance caption), a per-label storage
- * buffer plus per-glyph instances, the same split the 2D label renderer uses. Draws into the
- * HDR target, so there is no swap-format rebuild.
- */
-
 import type { Label3DRenderer } from '../@types/Label3DRenderer';
 import type { LoadedFontAtlases } from '../../../../../@types/rendering/LoadedFontAtlases';
 import { FONT_IDS } from '../../../../../data/fonts';
@@ -24,6 +18,11 @@ import { LABEL3D_MAX_LABELS } from '../data/label3DMaxLabels';
 import VERTEX from '../../../shaders/labels3d/vertex.wesl?static';
 import { label3DPipeline } from './pipelines/label3DPipeline';
 
+/**
+ * label3DRenderer: world-geometry lettering (the Zone of Avoidance caption), a per-label storage
+ * buffer plus per-glyph instances, the same split the 2D label renderer uses. Draws into the
+ * HDR target, so there is no swap-format rebuild.
+ */
 export function createLabel3DRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,

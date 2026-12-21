@@ -10,7 +10,7 @@ import { STAR_LAYOUT } from '../layouts/starLayout';
 /**
  * Draw the star into the current depth-tested, OVER-blended pass. `mvp` is the column-major
  * mat4 folding model scale, translate, view and projection; `color` the spectral tint in linear
- * RGB (the shader applies the HDR multiplier); `opacity` the straight alpha. Once per frame.
+ * RGB (the shader applies the HDR multiplier); `opacity` the straight alpha.
  */
 export const drawStar: DrawFn<StarDef, [mvp: Float32Array, color: Vec3, opacity: number]> = (
   pass,

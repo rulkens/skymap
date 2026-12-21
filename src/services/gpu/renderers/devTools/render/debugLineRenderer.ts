@@ -1,10 +1,3 @@
-/**
- * debugLineRenderer: world segments as screen-aligned quads over the 80-byte CameraUniforms
- * prefix, premultiplied OVER (`shaders/debugLines/`). The clip-path inspector hands over the
- * whole speed-coloured route each frame, so `DebugLine` carries no id or fade and nothing
- * here reconciles.
- */
-
 import type { DebugLineRenderer } from '../@types/DebugLineRenderer';
 import { CAMERA_UNIFORM_BYTES } from '../../../lib/cameraUniforms';
 import { DEBUG_LINE_INSTANCE_LAYOUT } from '../../../lib/debugLineInstanceLayout';
@@ -18,6 +11,12 @@ import { DEBUG_LINE_CHUNK_LINES } from '../data/debugLineChunkLines';
 import { DEBUG_LINE_MAX_LINES } from '../data/debugLineMaxLines';
 import { debugLinePipeline } from './pipelines/debugLinePipeline';
 
+/**
+ * debugLineRenderer: world segments as screen-aligned quads over the 80-byte CameraUniforms
+ * prefix, premultiplied OVER (`shaders/debugLines/`). The clip-path inspector hands over the
+ * whole speed-coloured route each frame, so `DebugLine` carries no id or fade and nothing
+ * here reconciles.
+ */
 export function createDebugLineRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,

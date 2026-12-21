@@ -14,6 +14,7 @@ export type EarthDef = RendererDef<
   },
   {
     uniforms: UniformBufferSpec;
+    /** The globe's sphere: positions, uvs, tangents and triangle indices. */
     mesh: MeshBuffersSpec;
     /** Surface, material, night, normal, cloud and horizon maps; each is swapped in by `setBodyMap` once it loads. */
     maps: MapLayersSpec;

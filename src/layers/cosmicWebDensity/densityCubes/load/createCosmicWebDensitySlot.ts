@@ -1,5 +1,3 @@
-/** createCosmicWebDensitySlot — one density row's asset slot, construction-pure. */
-
 import { createAssetSlot } from '../../../../../packages/shared/src/services/loading/AssetSlot';
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../sources/cosmicWebDensitySourceRows';
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
@@ -7,6 +5,7 @@ import type { GpuVolume } from '../../../../@types/rendering/GpuVolume';
 import type { CosmicWebDensityReq } from '../@types/CosmicWebDensityReq';
 import type { CosmicWebDensitySlotDeps } from '../../@types/CosmicWebDensitySlotDeps';
 
+/** createCosmicWebDensitySlot — one density row's asset slot, construction-pure. */
 export function createCosmicWebDensitySlot(
   entry: (typeof COSMIC_WEB_DENSITY_SOURCE_ROWS)[number],
   { fetch }: CosmicWebDensitySlotDeps,

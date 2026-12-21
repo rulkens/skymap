@@ -1,11 +1,3 @@
-/**
- * structureMarkerRenderer: one slab's halo + ring overlay for its structure categories. Halo,
- * ring and ring-pick share one instance buffer and one explicit pipeline layout, so a single
- * bind group is valid against each (`layout: 'auto'` does not guarantee that). Per-category
- * draws bind that category's SourceUniforms at group 2, whose pick code the ring-pick fragment
- * composes into the packed identity.
- */
-
 import type { StructureMarkerRenderer } from '../@types/StructureMarkerRenderer';
 import type { StructureMarkerRendererOptions } from '../@types/StructureMarkerRendererOptions';
 import { STRUCTURE_IDS } from '../../../../data/structure/structureIds';
@@ -22,6 +14,13 @@ import { structureMarkerRingPickPipeline } from './pipelines/structureMarkerRing
 import { structureMarkerRingPipeline } from './pipelines/structureMarkerRingPipeline';
 import { STRUCTURE_MARKER_SOURCE_SPECS } from './pipelines/structureMarkerSourceSpecs';
 
+/**
+ * structureMarkerRenderer: one slab's halo + ring overlay for its structure categories. Halo,
+ * ring and ring-pick share one instance buffer and one explicit pipeline layout, so a single
+ * bind group is valid against each (`layout: 'auto'` does not guarantee that). Per-category
+ * draws bind that category's SourceUniforms at group 2, whose pick code the ring-pick fragment
+ * composes into the packed identity.
+ */
 export function createStructureMarkerRenderer(
   device: GPUDevice,
   opts: StructureMarkerRendererOptions,

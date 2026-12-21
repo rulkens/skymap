@@ -1,12 +1,3 @@
-/**
- * create — the density family's construction in dependency order: the one
- * renderer holding every cube and the jitter mask texture it binds (filled by
- * the mask's own slot), the LEVELS debug twins, its upsample, one slot per source
- * row committing into the renderer, then the detail regions lending it
- * textures. No fade is driven here: each asset row's `gates` lets core fade a
- * cube in on its slot's commit.
- */
-
 import type { LayerCoreDeps } from '../../@types/engine/layer/LayerCoreDeps';
 import type { CosmicWebDensityFieldId } from './@types/CosmicWebDensityFieldId';
 import type { CosmicWebDensityRuntime } from './@types/CosmicWebDensityRuntime';
@@ -23,6 +14,14 @@ import { createCosmicWebDensityFetcher } from './densityCubes/load/createCosmicW
 import { createJitterMaskSlot } from './densityCubes/load/createJitterMaskSlot';
 import { createDetailRegionHost } from '../../services/loading/volume/detailRegion/load/createDetailRegionHost';
 
+/**
+ * create — the density family's construction in dependency order: the one
+ * renderer holding every cube and the jitter mask texture it binds (filled by
+ * the mask's own slot), the LEVELS debug twins, its upsample, one slot per source
+ * row committing into the renderer, then the detail regions lending it
+ * textures. No fade is driven here: each asset row's `gates` lets core fade a
+ * cube in on its slot's commit.
+ */
 export async function create(deps: LayerCoreDeps): Promise<CosmicWebDensityRuntime> {
   const options = { targetFormat: HDR_TARGET_FORMAT };
   const regionTextures = new Map<CosmicWebDensityFieldId, GPUTexture>();

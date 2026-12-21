@@ -1,10 +1,3 @@
-/**
- * starCatalogRenderer — the survey (Gaia bin) stars as additive point sprites in the depthless
- * HDR accumulation. Records are two u32 each (`packStarGpuRecords`), vertex-pulled and rebuilt
- * against their node's box. Per-catalog GPU state lives in the `sources` registry, filled by
- * `uploadStarCatalog`; the cut's kernels and both draw pipelines are specs.
- */
-
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { registry } from '../../../../services/gpu/resources/registry';
@@ -19,6 +12,12 @@ import type { StarSourceGpu } from '../@types/StarSourceGpu';
 import { STAR_CAMERA_STRIDE_BYTES } from '../data/starCameraStrideBytes';
 import { starCatalogPipeline } from './pipelines/starCatalogPipeline';
 
+/**
+ * starCatalogRenderer — the survey (Gaia bin) stars as additive point sprites in the depthless
+ * HDR accumulation. Records are two u32 each (`packStarGpuRecords`), vertex-pulled and rebuilt
+ * against their node's box. Per-catalog GPU state lives in the `sources` registry, filled by
+ * `uploadStarCatalog`; the cut's kernels and both draw pipelines are specs.
+ */
 export function createStarCatalogRenderer(
   device: GPUDevice,
   { targetFormat }: StarCatalogRendererOptions,
