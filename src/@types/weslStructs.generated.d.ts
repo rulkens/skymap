@@ -13,7 +13,7 @@ declare module '*/asteroids/kepler/compute.wesl?static' {
 
 declare module '*/asteroids/points/vertex.wesl?static' {
   type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
-  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly AsteroidUniforms: { readonly uniform: L<{ readonly cam: { readonly viewProj: readonly number[] | Float32Array; readonly viewportPx: readonly [number, number] | Float32Array; readonly pxPerRad: number }; readonly sunFromCamAu: readonly [number, number, number] | Float32Array; readonly windowFade: number; readonly classColor: readonly (readonly [number, number, number, number] | Float32Array)[]; readonly selectedCamRelAu: readonly [number, number, number] | Float32Array; readonly selectedRow: number; readonly pickBase: number; readonly thinGain: number; readonly sizeFullHCenti: number; readonly sizePx: readonly [number, number, number, number] | Float32Array; readonly dotKnee: readonly [number, number, number, number] | Float32Array; readonly sizeKneeHCenti: readonly [number, number, number, number] | Float32Array; readonly sizeMaxScale: readonly [number, number, number, number] | Float32Array; readonly beltColor: readonly (readonly [number, number, number, number] | Float32Array)[] }> } } };
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly AsteroidUniforms: { readonly uniform: L<{ readonly cam: { readonly viewProj: readonly number[] | Float32Array; readonly viewportPx: readonly [number, number] | Float32Array; readonly pxPerRad: number }; readonly sunFromCamAu: readonly [number, number, number] | Float32Array; readonly windowFade: number; readonly classColor: readonly (readonly [number, number, number, number] | Float32Array)[]; readonly selectedCamRelAu: readonly [number, number, number] | Float32Array; readonly selectedRow: number; readonly pickBase: number; readonly thinGain: number; readonly sizeFullHCenti: number; readonly sizePx: readonly [number, number, number, number] | Float32Array; readonly dotKnee: readonly [number, number, number, number] | Float32Array; readonly sizeKneeHCenti: readonly [number, number, number, number] | Float32Array; readonly sizeMaxScale: readonly [number, number, number, number] | Float32Array; readonly beltColor: readonly (readonly [number, number, number, number] | Float32Array)[] }> }; readonly OcclusionUniforms: { readonly uniform: L<{ readonly count: number; readonly spheres: readonly (readonly [number, number, number, number] | Float32Array)[]; readonly invMvp: readonly number[] | Float32Array; readonly camPosKm: readonly [number, number, number] | Float32Array; readonly viewportPx: readonly [number, number] | Float32Array }> } } };
   export default shader;
 }
 
@@ -179,6 +179,12 @@ declare module '*/bodies/meshShadow/vertex.wesl?static' {
   export default shader;
 }
 
+declare module '*/bodies/orbitTrail/fragment.wesl?static' {
+  type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly OcclusionUniforms: { readonly uniform: L<{ readonly count: number; readonly spheres: readonly (readonly [number, number, number, number] | Float32Array)[]; readonly invMvp: readonly number[] | Float32Array; readonly camPosKm: readonly [number, number, number] | Float32Array; readonly viewportPx: readonly [number, number] | Float32Array }> } } };
+  export default shader;
+}
+
 declare module '*/bodies/ring/fragment.wesl?static' {
   type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
   const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly RingUniforms: { readonly uniform: L<{ readonly mvp: readonly number[] | Float32Array; readonly sunDirLocal: readonly [number, number, number] | Float32Array; readonly planetRadiusRatio: number; readonly camPosLocal: readonly [number, number, number] | Float32Array; readonly innerRatio: number }> } } };
@@ -193,7 +199,7 @@ declare module '*/bodies/ring/vertex.wesl?static' {
 
 declare module '*/bodies/sampledTrail/fragment.wesl?static' {
   type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
-  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly TrailUniforms: { readonly uniform: L<{ readonly cam: { readonly viewProj: readonly number[] | Float32Array; readonly viewportPx: readonly [number, number] | Float32Array; readonly pxPerRad: number }; readonly camHi: readonly [number, number, number] | Float32Array; readonly opacity: number; readonly camLo: readonly [number, number, number] | Float32Array; readonly widthPx: number; readonly color: readonly [number, number, number] | Float32Array; readonly fadeInvKm: number; readonly fadeRelKm: readonly [number, number, number] | Float32Array }> } } };
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly TrailUniforms: { readonly uniform: L<{ readonly cam: { readonly viewProj: readonly number[] | Float32Array; readonly viewportPx: readonly [number, number] | Float32Array; readonly pxPerRad: number }; readonly camHi: readonly [number, number, number] | Float32Array; readonly opacity: number; readonly camLo: readonly [number, number, number] | Float32Array; readonly widthPx: number; readonly color: readonly [number, number, number] | Float32Array; readonly fadeInvKm: number; readonly fadeRelKm: readonly [number, number, number] | Float32Array }> }; readonly OcclusionUniforms: { readonly uniform: L<{ readonly count: number; readonly spheres: readonly (readonly [number, number, number, number] | Float32Array)[]; readonly invMvp: readonly number[] | Float32Array; readonly camPosKm: readonly [number, number, number] | Float32Array; readonly viewportPx: readonly [number, number] | Float32Array }> } } };
   export default shader;
 }
 
@@ -404,6 +410,12 @@ declare module '*/labels3d/vertex.wesl?static' {
 declare module '*/lib/sceneDepth.wesl?static' {
   type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
   const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly SampledDepthFrame: { readonly uniform: L<{ readonly invMvp: readonly number[] | Float32Array; readonly camPosKm: readonly [number, number, number] | Float32Array; readonly viewportPx: readonly [number, number] | Float32Array }> } } };
+  export default shader;
+}
+
+declare module '*/lib/trailOcclusion.wesl?static' {
+  type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly OcclusionUniforms: { readonly uniform: L<{ readonly count: number; readonly spheres: readonly (readonly [number, number, number, number] | Float32Array)[]; readonly invMvp: readonly number[] | Float32Array; readonly camPosKm: readonly [number, number, number] | Float32Array; readonly viewportPx: readonly [number, number] | Float32Array }> } } };
   export default shader;
 }
 
@@ -803,9 +815,15 @@ declare module '*/prefilterCube/prefilterCube.wesl?static' {
   export default shader;
 }
 
+declare module '*/satellites/points/fragment.wesl?static' {
+  type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly OcclusionUniforms: { readonly uniform: L<{ readonly count: number; readonly spheres: readonly (readonly [number, number, number, number] | Float32Array)[]; readonly invMvp: readonly number[] | Float32Array; readonly camPosKm: readonly [number, number, number] | Float32Array; readonly viewportPx: readonly [number, number] | Float32Array }> } } };
+  export default shader;
+}
+
 declare module '*/satellites/points/pick.wesl?static' {
   type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
-  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly SatelliteUniforms: { readonly uniform: L<{ readonly cam: { readonly viewProj: readonly number[] | Float32Array; readonly viewportPx: readonly [number, number] | Float32Array; readonly pxPerRad: number }; readonly earthKm: readonly [number, number, number] | Float32Array; readonly dtSec: number; readonly temeToWorld0: readonly [number, number, number] | Float32Array; readonly opacity: number; readonly temeToWorld1: readonly [number, number, number] | Float32Array; readonly sizePx: number; readonly temeToWorld2: readonly [number, number, number] | Float32Array; readonly sunDir: readonly [number, number, number] | Float32Array; readonly ambient: number; readonly classOpacity: readonly [number, number, number] | Float32Array; readonly pickBase: number }> } } };
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly SatelliteUniforms: { readonly uniform: L<{ readonly cam: { readonly viewProj: readonly number[] | Float32Array; readonly viewportPx: readonly [number, number] | Float32Array; readonly pxPerRad: number }; readonly earthKm: readonly [number, number, number] | Float32Array; readonly dtSec: number; readonly temeToWorld0: readonly [number, number, number] | Float32Array; readonly opacity: number; readonly temeToWorld1: readonly [number, number, number] | Float32Array; readonly sizePx: number; readonly temeToWorld2: readonly [number, number, number] | Float32Array; readonly sunDir: readonly [number, number, number] | Float32Array; readonly ambient: number; readonly classOpacity: readonly [number, number, number] | Float32Array; readonly pickBase: number }> }; readonly OcclusionUniforms: { readonly uniform: L<{ readonly count: number; readonly spheres: readonly (readonly [number, number, number, number] | Float32Array)[]; readonly invMvp: readonly number[] | Float32Array; readonly camPosKm: readonly [number, number, number] | Float32Array; readonly viewportPx: readonly [number, number] | Float32Array }> } } };
   export default shader;
 }
 

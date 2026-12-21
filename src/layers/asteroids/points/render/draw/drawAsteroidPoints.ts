@@ -2,12 +2,9 @@ import type { Ready } from '../../../../../@types/rendering/Ready';
 import type { AsteroidKeplerRows } from '../../../kepler/@types/AsteroidKeplerRows';
 import type { AsteroidPointDef } from '../../@types/AsteroidPointDef';
 import type { AsteroidPointFrame } from '../../@types/AsteroidPointFrame';
-import { createTrailOcclusionUniforms } from '../../../../../services/gpu/renderers/bodies/trailOcclusionUniforms';
+import { uploadTrailOcclusion } from '../../../../../services/gpu/renderers/bodies/uploadTrailOcclusion';
 import { asteroidPointBindGroup } from '../../utils/asteroidPointBindGroup';
 import { writeAsteroidUniforms } from '../../utils/writeAsteroidUniforms';
-
-// Written and uploaded within one call, so a module-wide scratch is never read stale.
-const occlusion = createTrailOcclusionUniforms();
 
 /** The kept dots, one indirect draw over the solver's list; each class at its own `dotRadiusPx`. */
 export function drawAsteroidPoints(
@@ -17,8 +14,13 @@ export function drawAsteroidPoints(
   frame: AsteroidPointFrame,
 ): void {
   const { device, pipelines, resources } = points;
-  occlusion.write(frame.occluders, frame.depth.frame, frame.viewportPx);
-  device.queue.writeBuffer(resources.occluders, 0, occlusion.scratch);
+  uploadTrailOcclusion(
+    device,
+    resources.occluders,
+    frame.occluders,
+    frame.depth.frame,
+    frame.viewportPx,
+  );
   writeAsteroidUniforms(
     device,
     resources.uniforms,

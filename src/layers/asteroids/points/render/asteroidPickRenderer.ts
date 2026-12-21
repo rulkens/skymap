@@ -9,7 +9,7 @@ import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { OCCLUDER_UNIFORM_BYTES } from '../../../../services/gpu/renderers/bodies/trailOcclusionUniforms';
+import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../services/gpu/renderers/bodies/data/trailOcclusionUniforms';
 import { ASTEROID_UNIFORM_LAYOUT } from '../data/asteroidUniformLayout';
 import { ASTEROID_PICK_PIPELINE } from './pipelines/asteroidPickPipeline';
 
@@ -21,7 +21,10 @@ export function createAsteroidPickRenderer(device: GPUDevice): AsteroidPickRende
       specs: { pick: ASTEROID_PICK_PIPELINE },
       resources: {
         uniforms: uniformBuffer('asteroid-points-pick-uniform', ASTEROID_UNIFORM_LAYOUT.size),
-        occluders: uniformBuffer('asteroid-points-pick-occluder-uniform', OCCLUDER_UNIFORM_BYTES),
+        occluders: uniformBuffer(
+          'asteroid-points-pick-occluder-uniform',
+          TRAIL_OCCLUSION_UNIFORMS.size,
+        ),
         scratch: scratch(
           'asteroid-points-pick-scratch',
           () => new Float32Array(ASTEROID_UNIFORM_LAYOUT.size / 4),

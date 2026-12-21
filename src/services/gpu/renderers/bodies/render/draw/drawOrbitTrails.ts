@@ -6,11 +6,8 @@ import { ORBIT_TRAIL_INSTANCE_FLOATS } from '../../data/orbitTrailInstanceFloats
 import { ORBIT_TRAIL_MAX_TRAILS } from '../../data/orbitTrailMaxTrails';
 import { ORBIT_TRAIL_VIEWPORT_FLOAT } from '../../data/orbitTrailViewportFloat';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { createTrailOcclusionUniforms } from '../../trailOcclusionUniforms';
+import { uploadTrailOcclusion } from '../../uploadTrailOcclusion';
 import { ORBIT_TRAIL_LAYOUT } from '../layouts/orbitTrailLayout';
-
-// Written and uploaded within one call, so one scratch serves every instance.
-const OCCLUDER_SCRATCH = createTrailOcclusionUniforms();
 
 // Keyed on the occluder buffer (per renderer), rebuilt when the depth view is reallocated: a bind
 // group holding a destroyed texture is a validation error, on iOS a silently dropped frame.
@@ -40,12 +37,13 @@ export function drawOrbitTrails(
   const { device, pipelines, resources } = trails;
 
   device.queue.writeBuffer(resources.instances, 0, instances, 0, n * ORBIT_TRAIL_INSTANCE_FLOATS);
-  OCCLUDER_SCRATCH.write(
+  uploadTrailOcclusion(
+    device,
+    resources.occluders,
     occluders,
     depth.frame,
     instances.subarray(ORBIT_TRAIL_VIEWPORT_FLOAT, ORBIT_TRAIL_VIEWPORT_FLOAT + 2),
   );
-  device.queue.writeBuffer(resources.occluders, 0, OCCLUDER_SCRATCH.scratch);
 
   let cached = groups.get(resources.occluders);
   if (cached === undefined || cached.view !== depth.view) {

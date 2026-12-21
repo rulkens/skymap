@@ -1,13 +1,10 @@
 import type { Ready } from '../../../../../@types/rendering/Ready';
 import type { SatellitePointDef } from '../../@types/SatellitePointDef';
 import type { SatellitePointFrame } from '../../@types/SatellitePointFrame';
-import { createTrailOcclusionUniforms } from '../../../../../services/gpu/renderers/bodies/trailOcclusionUniforms';
+import { uploadTrailOcclusion } from '../../../../../services/gpu/renderers/bodies/uploadTrailOcclusion';
 import { liveSatelliteCount } from '../../utils/liveSatelliteCount';
 import { satellitePointBindGroup } from '../../utils/satellitePointBindGroup';
 import { writeSatelliteUniforms } from '../../utils/writeSatelliteUniforms';
-
-// Written and uploaded within one call, so a module-wide scratch is never read stale.
-const occlusion = createTrailOcclusionUniforms();
 
 /** One dot per satellite of the uploaded sweep; nothing before an upload. */
 export function drawSatellitePoints(
@@ -19,8 +16,13 @@ export function drawSatellitePoints(
   const instances = resources.instances.get('instances');
   const count = liveSatelliteCount(frame.sweep);
   if (instances === undefined || count === 0) return;
-  occlusion.write(frame.occluders, frame.depth.frame, frame.viewportPx);
-  device.queue.writeBuffer(resources.occluders, 0, occlusion.scratch);
+  uploadTrailOcclusion(
+    device,
+    resources.occluders,
+    frame.occluders,
+    frame.depth.frame,
+    frame.viewportPx,
+  );
   writeSatelliteUniforms(
     device,
     resources.uniforms,

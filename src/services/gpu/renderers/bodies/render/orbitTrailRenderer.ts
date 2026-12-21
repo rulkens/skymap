@@ -13,7 +13,7 @@ import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { ORBIT_TRAIL_INSTANCE_STRIDE } from '../data/orbitTrailInstanceStride';
 import { ORBIT_TRAIL_MAX_TRAILS } from '../data/orbitTrailMaxTrails';
-import { OCCLUDER_UNIFORM_BYTES } from '../trailOcclusionUniforms';
+import { TRAIL_OCCLUSION_UNIFORMS } from '../data/trailOcclusionUniforms';
 import { orbitTrailImpostorPipeline } from './pipelines/orbitTrailImpostorPipeline';
 import { orbitTrailPipeline } from './pipelines/orbitTrailPipeline';
 
@@ -30,7 +30,7 @@ export function createOrbitTrailRenderer(
         impostor: orbitTrailImpostorPipeline({ targetFormat }),
       },
       resources: {
-        occluders: uniformBuffer('orbit-trail-occluder-uniform', OCCLUDER_UNIFORM_BYTES),
+        occluders: uniformBuffer('orbit-trail-occluder-uniform', TRAIL_OCCLUSION_UNIFORMS.size),
         instances: vertexBuffer(
           'orbit-trail-instance-vbo',
           ORBIT_TRAIL_MAX_TRAILS * ORBIT_TRAIL_INSTANCE_STRIDE,

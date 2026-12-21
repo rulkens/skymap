@@ -11,15 +11,13 @@ import { bindGroupLayout } from '../../../../../../../packages/shared/src/servic
 import { SAMPLED_TRAIL_MAX_DRAWS } from '../../data/sampledTrailMaxDraws';
 import { SAMPLED_TRAIL_SLOT_STRIDE } from '../../data/sampledTrailSlotStride';
 import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../../data/sampledTrailVertexStride';
-import { createTrailOcclusionUniforms } from '../../trailOcclusionUniforms';
+import { uploadTrailOcclusion } from '../../uploadTrailOcclusion';
 import { trailGeometryUploads } from '../../utils/trailGeometryUploads';
 import { SAMPLED_TRAIL_LAYOUT } from '../layouts/sampledTrailLayout';
 
 const KM_TO_MPC = SCALE_UNITS.KM_TO_MPC;
 const HEAD_BYTES = 2 * SAMPLED_TRAIL_VERTEX_STRIDE;
 
-// Each is written and uploaded within one call, so one scratch serves every instance.
-const OCCLUDER_SCRATCH = createTrailOcclusionUniforms();
 const UNIFORM_SCRATCH = new Float32Array(VERTEX.structs.TrailUniforms.uniform.size / 4);
 const HEAD_SCRATCH = new Float32Array(HEAD_BYTES / 4);
 const EYE_HI_LO = new Float32Array(6);
@@ -48,8 +46,7 @@ export function drawSampledTrails(
   const { device, pipelines, resources } = trails;
   const { vp, camPosMpc, viewportPx, pxPerRad, occluders, depth } = frame;
 
-  OCCLUDER_SCRATCH.write(occluders, depth.frame, viewportPx);
-  device.queue.writeBuffer(resources.occluders, 0, OCCLUDER_SCRATCH.scratch);
+  uploadTrailOcclusion(device, resources.occluders, occluders, depth.frame, viewportPx);
   let cached = groups.get(resources.occluders);
   if (cached === undefined || cached.view !== depth.view) {
     cached = {

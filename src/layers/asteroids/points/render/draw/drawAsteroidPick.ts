@@ -2,12 +2,10 @@ import type { Ready } from '../../../../../@types/rendering/Ready';
 import type { AsteroidKeplerRows } from '../../../kepler/@types/AsteroidKeplerRows';
 import type { AsteroidPickDef } from '../../@types/AsteroidPickDef';
 import type { AsteroidPointFrame } from '../../@types/AsteroidPointFrame';
-import { createTrailOcclusionUniforms } from '../../../../../services/gpu/renderers/bodies/trailOcclusionUniforms';
+import { uploadTrailOcclusion } from '../../../../../services/gpu/renderers/bodies/uploadTrailOcclusion';
 import { ASTEROID_POINT_STYLE } from '../../data/asteroidPointStyle';
 import { asteroidPointBindGroup } from '../../utils/asteroidPointBindGroup';
 import { writeAsteroidUniforms } from '../../utils/writeAsteroidUniforms';
-
-const occlusion = createTrailOcclusionUniforms();
 
 /**
  * The same dots as pick words, `pickRadiusPx` wide; `pickBase` is the packed pick word of
@@ -21,8 +19,13 @@ export function drawAsteroidPick(
   pickBase: number,
 ): void {
   const { device, pipelines, resources } = pick;
-  occlusion.write(frame.occluders, frame.depth.frame, frame.viewportPx);
-  device.queue.writeBuffer(resources.occluders, 0, occlusion.scratch);
+  uploadTrailOcclusion(
+    device,
+    resources.occluders,
+    frame.occluders,
+    frame.depth.frame,
+    frame.viewportPx,
+  );
   writeAsteroidUniforms(
     device,
     resources.uniforms,
