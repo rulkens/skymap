@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import {
   SATELLITE_INSTANCE_ATTRIBUTES,
   SATELLITE_INSTANCE_STRIDE,
-} from '../../../../src/layers/satellites/points/data/satelliteInstanceLayout';
+} from '../../../../src/layers/satellites/points/data/satelliteInstanceLayout.constants';
 import { SATELLITE_PROFILE_CAPACITY } from '../../../../src/layers/satellites/points/data/satelliteProfileCapacity';
 
 const io = readFileSync(

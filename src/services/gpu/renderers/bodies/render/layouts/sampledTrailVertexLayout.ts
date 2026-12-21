@@ -1,4 +1,4 @@
-import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../../data/sampledTrailVertexStride';
+import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../../data/sampledTrailVertexStride.constants';
 
 /** A segment's `a` end is locations 0-1 and its `b` end 2-3 (`sampledTrail/io.wesl`), both read from one buffer. */
 function endpoint(firstLocation: number): GPUVertexBufferLayout {

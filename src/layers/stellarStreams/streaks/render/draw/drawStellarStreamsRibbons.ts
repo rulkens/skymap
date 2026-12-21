@@ -7,7 +7,7 @@ import type { StellarStreamMeta } from '../../../catalog/@types/StellarStreamMet
 import type { StellarStreamsRibbonPickDef } from '../../@types/StellarStreamsRibbonPickDef';
 import { STELLAR_STREAMS_PICK_MIN_ACROSS_PX } from '../../data/stellarStreamsPickMinAcrossPx.constants';
 import { STELLAR_STREAM_RIBBON_RECORD_LANES } from '../../data/stellarStreamRibbonRecord.constants';
-import { STELLAR_STREAMS_RIBBON_PICK_UNIFORMS } from '../../data/stellarStreamsRibbonPickUniforms';
+import { STELLAR_STREAMS_RIBBON_PICK_UNIFORMS } from '../uniforms/stellarStreamsRibbonPickUniforms';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { stellarStreamRibbons } from '../../utils/stellarStreamRibbons';
 import { STELLAR_STREAMS_RIBBON_PICK_LAYOUT } from '../layouts/stellarStreamsRibbonPickLayout';

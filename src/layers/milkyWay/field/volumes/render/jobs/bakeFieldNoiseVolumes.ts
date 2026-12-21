@@ -4,8 +4,8 @@ import type { FieldVolumesDef } from '../../@types/FieldVolumesDef';
 import { compilePipeline } from '../../../../../../../packages/shared/src/services/gpu/pipelines/compilePipeline';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { resourcesFor } from '../../../../../../services/gpu/resources/resourcesFor';
-import { FIELD_VOLUME_BAKES } from '../../data/fieldVolumeBakes';
-import { FIELD_VOLUME_NAMES } from '../../data/fieldVolumeNames';
+import { FIELD_VOLUME_BAKES } from '../../data/fieldVolumeBakes.constants';
+import { FIELD_VOLUME_NAMES } from '../../data/fieldVolumeNames.constants';
 import { fieldVolumeTexture } from '../../utils/fieldVolumeTexture';
 import { BAKE_VOLUME_LAYOUT } from '../layouts/bakeVolumeLayout';
 

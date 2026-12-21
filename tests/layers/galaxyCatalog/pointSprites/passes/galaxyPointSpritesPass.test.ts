@@ -4,7 +4,7 @@
  * against stub state + ctx with no GPU device.
  */
 
-import { POINT_STRIDE } from '../../../../../src/layers/galaxyCatalog/pointSprites/data/galaxyPointVertexLayout';
+import { POINT_STRIDE } from '../../../../../src/layers/galaxyCatalog/pointSprites/data/galaxyPointVertexLayout.constants';
 import { describe, it, expect, vi } from 'vitest';
 import type { Mat4 } from 'wgpu-matrix';
 

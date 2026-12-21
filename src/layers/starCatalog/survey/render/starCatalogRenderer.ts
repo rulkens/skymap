@@ -2,14 +2,14 @@ import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { registry } from '../../../../services/gpu/resources/registry';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { VIEW_SLOT_COUNT } from '../../../../data/rendering/viewSlotCount';
+import { VIEW_SLOT_COUNT } from '../../../../data/rendering/viewSlotCount.constants';
 import { CUT_STREAM_BYTES } from '../../../../services/gpu/octree/octreeCutLayout';
 import type { StarCatalogId } from '../../@types/StarCatalogId';
 import { starCutPipeline } from '../../octreeCut/render/pipelines/starCutPipeline';
 import type { StarCatalogRenderer } from '../@types/StarCatalogRenderer';
 import type { StarCatalogRendererOptions } from '../@types/StarCatalogRendererOptions';
 import type { StarSourceGpu } from '../@types/StarSourceGpu';
-import { STAR_CAMERA_STRIDE_BYTES } from '../data/starCameraStrideBytes';
+import { STAR_CAMERA_STRIDE_BYTES } from '../data/starCameraStrideBytes.constants';
 import { starCatalogPipeline } from './pipelines/starCatalogPipeline';
 
 /**

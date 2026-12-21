@@ -5,8 +5,8 @@ import type { AsteroidKeplerFrame } from '../../@types/AsteroidKeplerFrame';
 import type { AsteroidKeplerRows } from '../../@types/AsteroidKeplerRows';
 import { ASTEROID_CLASSES } from '../../../../../data/asteroids/asteroidClasses';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { KEPLER_UNIFORM_LAYOUT } from '../../data/keplerUniformLayout';
-import { KEPLER_WORKGROUP_SIZE } from '../../data/keplerWorkgroupSize';
+import { KEPLER_UNIFORM_LAYOUT } from '../uniforms/keplerUniforms';
+import { KEPLER_WORKGROUP_SIZE } from '../../data/keplerWorkgroupSize.constants';
 
 /** Solves and culls every row of `rows` for `frame`. The caller clears `rows.draws`' instance count in the encoder first. */
 export const dispatchAsteroidKepler: DispatchFn<

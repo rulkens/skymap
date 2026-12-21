@@ -9,7 +9,7 @@ import { defineContentCompute } from '../../../../services/engine/frame/defineCo
 import type { AsteroidsRuntime } from '../../@types/AsteroidsRuntime';
 import { SELECTION_NONE_SENTINEL } from '../../../../data/selectionEncoding';
 import { asteroidKeplerRows } from '../utils/asteroidKeplerRows';
-import { ASTEROID_INSTANCE_COUNT_BYTE } from '../data/asteroidDrawArgs';
+import { ASTEROID_INSTANCE_COUNT_BYTE } from '../data/asteroidDrawArgs.constants';
 import { dispatchAsteroidKepler } from '../render/dispatch/dispatchAsteroidKepler';
 import { asteroidsDrawn } from '../utils/asteroidsDrawn';
 import { asteroidSunFromCamAu } from '../utils/asteroidSunFromCamAu';

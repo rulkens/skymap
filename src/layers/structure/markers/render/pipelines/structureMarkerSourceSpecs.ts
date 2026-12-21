@@ -1,7 +1,7 @@
 import { STRUCTURE_IDS } from '../../../../../data/structure/structureIds';
 import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
 import type { StructureMarkerSourceSpecs } from '../../@types/StructureMarkerSourceSpecs';
-import { MARKER_SOURCE_UNIFORMS } from '../../data/structureMarkerSourceUniforms';
+import { MARKER_SOURCE_UNIFORMS } from '../uniforms/structureMarkerSourceUniforms';
 
 /** One `SourceUniforms` block per structure category: the ring-pick fragment reads its pick code at group 2. */
 export const STRUCTURE_MARKER_SOURCE_SPECS = Object.fromEntries(

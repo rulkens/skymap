@@ -11,10 +11,10 @@ import { textureSpec } from '../../../resources/textureSpec';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { uploadFontAtlases } from '../../../resources/uploadFontAtlases';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
-import { LABEL3D_ATLAS_SAMPLER } from '../data/label3DAtlasSampler';
-import { LABEL3D_GLYPH_INSTANCE_BYTES } from '../data/label3DGlyphInstanceBytes';
-import { LABEL3D_MAX_GLYPHS } from '../data/label3DMaxGlyphs';
-import { LABEL3D_MAX_LABELS } from '../data/label3DMaxLabels';
+import { LABEL3D_ATLAS_SAMPLER } from './samplers/label3DAtlasSampler';
+import { LABEL3D_GLYPH_INSTANCE_BYTES } from '../data/label3DGlyphInstanceBytes.constants';
+import { LABEL3D_MAX_GLYPHS } from '../data/label3DMaxGlyphs.constants';
+import { LABEL3D_MAX_LABELS } from '../data/label3DMaxLabels.constants';
 import VERTEX from '../../../shaders/labels3d/vertex.wesl?static';
 import { label3DPipeline } from './pipelines/label3DPipeline';
 

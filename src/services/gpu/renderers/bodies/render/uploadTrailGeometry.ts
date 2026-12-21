@@ -4,7 +4,7 @@ import type { SampledTrailGeometry } from '../../../../../@types/rendering/sampl
 import type { SampledTrailDef } from '../@types/SampledTrailDef';
 import { writeHiLoVertex } from '../../../../../utils/math/writeHiLoVertex';
 import { ensureBufferBytes } from '../../../resources/ensureBufferBytes';
-import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../data/sampledTrailVertexStride';
+import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../data/sampledTrailVertexStride.constants';
 import type { TrailGeometryUpload } from '../@types/TrailGeometryUpload';
 
 /**

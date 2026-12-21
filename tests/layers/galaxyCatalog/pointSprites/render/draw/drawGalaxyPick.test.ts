@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Mat4 } from 'wgpu-matrix';
 import { createGalaxyPickRenderer } from '../../../../../../src/layers/galaxyCatalog/pointSprites/render/galaxyPickRenderer';
 import { drawGalaxyPick } from '../../../../../../src/layers/galaxyCatalog/pointSprites/render/draw/drawGalaxyPick';
-import { GALAXY_POINT_UNIFORM_LAYOUT } from '../../../../../../src/layers/galaxyCatalog/pointSprites/data/galaxyPointUniformLayout';
+import { GALAXY_POINT_UNIFORM_LAYOUT } from '../../../../../../src/layers/galaxyCatalog/pointSprites/render/uniforms/galaxyPointUniforms';
 import { ready } from '../../../../../../src/services/gpu/ready';
 import { compiled } from '../../../../../helpers/gpu/trivialPipelineSpec';
 import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';

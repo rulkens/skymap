@@ -6,8 +6,8 @@ import VERTEX from '../../../../shaders/debugLines/vertex.wesl?static';
 import { DEBUG_LINE_INSTANCE_LAYOUT } from '../../../../lib/debugLineInstanceLayout';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
-import { DEBUG_LINE_CHUNK_LINES } from '../../data/debugLineChunkLines';
-import { DEBUG_LINE_MAX_LINES } from '../../data/debugLineMaxLines';
+import { DEBUG_LINE_CHUNK_LINES } from '../../data/debugLineChunkLines.constants';
+import { DEBUG_LINE_MAX_LINES } from '../../data/debugLineMaxLines.constants';
 import { DEBUG_LINE_LAYOUT } from '../layouts/debugLineLayout';
 
 const INSTANCE_FLOATS = DEBUG_LINE_INSTANCE_LAYOUT.arrayStride / 4;

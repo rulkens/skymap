@@ -2,7 +2,7 @@ import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { AtmosphereDef } from '../@types/AtmosphereDef';
 import type { AtmosphereUniformValues } from '../@types/AtmosphereUniformValues';
 import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
-import { ATMOSPHERE_UNIFORMS_LAYOUT } from '../data/atmosphereStructLayouts';
+import { ATMOSPHERE_UNIFORMS_LAYOUT } from '../data/atmosphereStructLayouts.constants';
 
 /**
  * Writes body `bodyId`'s shell uniforms for the frame's aerial perspective: the froxel bake and

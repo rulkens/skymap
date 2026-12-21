@@ -1,7 +1,7 @@
 import {
   SATELLITE_INSTANCE_ATTRIBUTES,
   SATELLITE_INSTANCE_STRIDE,
-} from '../../data/satelliteInstanceLayout';
+} from '../../data/satelliteInstanceLayout.constants';
 
 /** The per-satellite instance stream both pipelines read. */
 export const SATELLITE_INSTANCE_VERTEX_LAYOUT: GPUVertexBufferLayout = {

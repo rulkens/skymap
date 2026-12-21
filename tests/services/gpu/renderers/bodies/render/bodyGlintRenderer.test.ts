@@ -10,7 +10,7 @@ import { compiled } from '../../../../../helpers/gpu/trivialPipelineSpec';
 import { commandsNamed, fakeRenderPass } from '../../../../../helpers/gpu/fakePass';
 import { createBodyGlintRenderer } from '../../../../../../src/services/gpu/renderers/bodies/render/bodyGlintRenderer';
 import { drawBodyGlints } from '../../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyGlints';
-import { MAX_GLINTS } from '../../../../../../src/services/gpu/renderers/bodies/data/maxGlints';
+import { MAX_GLINTS } from '../../../../../../src/services/gpu/renderers/bodies/data/maxGlints.constants';
 import { ready } from '../../../../../../src/services/gpu/ready';
 import { BODY_GLINT_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../../../../../src/data/rendering/bodyGlintInstanceFloats';
 

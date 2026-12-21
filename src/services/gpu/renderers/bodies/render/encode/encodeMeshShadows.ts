@@ -14,7 +14,7 @@ import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuff
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { resourcesFor } from '../../../../resources/resourcesFor';
 import type { MeshBodyDef } from '../../@types/MeshBodyDef';
-import { MESH_SHADOW_DEPTH_UNIFORMS } from '../../data/meshShadowDepthUniforms';
+import { MESH_SHADOW_DEPTH_UNIFORMS } from '../uniforms/meshShadowDepthUniforms';
 import { ensureMeshShadowMap } from '../../utils/ensureMeshShadowMap';
 import { meshShadowLayerView } from '../../utils/meshShadowLayerView';
 import { MESH_SHADOW_LAYOUT } from '../layouts/meshShadowLayout';

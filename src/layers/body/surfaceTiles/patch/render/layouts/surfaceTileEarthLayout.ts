@@ -1,5 +1,5 @@
 import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { SURFACE_TILE_EARTH_BINDINGS } from '../../data/surfaceTileEarthBindings';
+import { SURFACE_TILE_EARTH_BINDINGS } from '../../data/surfaceTileEarthBindings.constants';
 import { surfaceTileLayoutEntries } from '../../utils/surfaceTileLayoutEntries';
 
 export const SURFACE_TILE_EARTH_LAYOUT = bindGroupLayoutSpec(

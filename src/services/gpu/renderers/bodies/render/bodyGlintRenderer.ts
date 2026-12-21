@@ -12,8 +12,8 @@ import { rendererDef } from '../../../rendererDef';
 import { scratch } from '../../../resources/scratch';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
-import { BODY_GLINT_STRIDE } from '../data/bodyGlintStride';
-import { MAX_GLINTS } from '../data/maxGlints';
+import { BODY_GLINT_STRIDE } from '../data/bodyGlintStride.constants';
+import { MAX_GLINTS } from '../data/maxGlints.constants';
 import { bodyGlintPipeline } from './pipelines/bodyGlintPipeline';
 
 export function createBodyGlintRenderer(

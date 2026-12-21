@@ -2,7 +2,10 @@ import type { StructureMarkerBatch } from '../@types/StructureMarkerBatch';
 import type { StructureMarkerDescriptor } from '../@types/StructureMarkerDescriptor';
 import type { StructureId } from '../../../../@types/data/structure/StructureId';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { MARKER_INSTANCE_FLOATS, MARKER_PICKABLE_FLOAT } from '../data/structureMarkerInstance';
+import {
+  MARKER_INSTANCE_FLOATS,
+  MARKER_PICKABLE_FLOAT,
+} from '../data/structureMarkerInstance.constants';
 
 /**
  * Partition `descriptors` by category into `batch.cpu` (order kept within a category, growing

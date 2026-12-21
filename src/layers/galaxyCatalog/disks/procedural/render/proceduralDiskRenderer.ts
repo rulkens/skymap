@@ -11,15 +11,15 @@
 
 import type { ProceduralDiskRenderer } from '../@types/ProceduralDiskRenderer';
 import type { ProceduralDiskPipelineOptions } from '../@types/ProceduralDiskPipelineOptions';
-import { BYTES_PER_INSTANCE } from '../../quad/data/quadInstanceLayout';
-import { PROCEDURAL_INSTANCE_MIN_CAPACITY } from '../data/proceduralInstanceMinCapacity';
+import { BYTES_PER_INSTANCE } from '../../quad/data/quadInstanceLayout.constants';
+import { PROCEDURAL_INSTANCE_MIN_CAPACITY } from '../data/proceduralInstanceMinCapacity.constants';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
 import { bufferSlot } from '../../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../../services/gpu/resources/scratch';
 import { scratchPool } from '../../../../../services/gpu/resources/scratchPool';
 import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
-import { PROCEDURAL_DISK_UNIFORM_LAYOUT } from '../data/proceduralDiskUniformLayout';
+import { PROCEDURAL_DISK_UNIFORM_LAYOUT } from './uniforms/proceduralDiskUniforms';
 import { proceduralDiskPipeline } from './pipelines/proceduralDiskPipeline';
 
 export function createProceduralDiskRenderer(

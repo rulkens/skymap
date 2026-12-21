@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { writeUniforms } from '../../../../../src/utils/gpu/writeUniforms';
-import { SCATTERING_PARAMS_LAYOUT } from '../../../../../src/layers/body/atmosphere/data/atmosphereStructLayouts';
+import { SCATTERING_PARAMS_LAYOUT } from '../../../../../src/layers/body/atmosphere/data/atmosphereStructLayouts.constants';
 import { ATMOSPHERE_PARAMS } from '../../../../../src/layers/body/atmosphere/data/atmosphereParams';
 import { scatteringParamsValues } from '../../../../../src/layers/body/atmosphere/utils/scatteringParamsValues';
 

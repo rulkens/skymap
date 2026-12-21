@@ -2,8 +2,8 @@ import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { TerrainPickMarkerDef } from '../../@types/TerrainPickMarkerDef';
 import type { TerrainPickMarkerUniformValues } from '../../@types/TerrainPickMarkerUniformValues';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { TERRAIN_PICK_MARKER_UNIFORMS } from '../../data/terrainPickMarkerUniforms';
-import { TERRAIN_PICK_MARKER_QUAD_VERTEX_COUNT } from '../../data/terrainPickMarkerQuadVertexCount';
+import { TERRAIN_PICK_MARKER_UNIFORMS } from '../uniforms/terrainPickMarkerUniforms';
+import { TERRAIN_PICK_MARKER_QUAD_VERTEX_COUNT } from '../../data/terrainPickMarkerQuadVertexCount.constants';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { TERRAIN_PICK_MARKER_LAYOUT } from '../layouts/terrainPickMarkerLayout';
 

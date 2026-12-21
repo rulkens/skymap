@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { encodeFlow } from '../../../../../../src/layers/flow/streamlines/render/encode/encodeFlow';
 import { createFlowSim } from '../../../../../../src/layers/flow/streamlines/utils/createFlowSim';
-import { FLOW_INTEGRATOR_LAYOUT } from '../../../../../../src/layers/flow/streamlines/data/flowUniformLayouts';
+import { FLOW_INTEGRATOR_LAYOUT } from '../../../../../../src/layers/flow/streamlines/render/uniforms/flowUniforms';
 import { INITIAL_SETTINGS } from '../../../../../../src/state/settings/initialSettings';
 
 function makeFlow(withField: boolean) {

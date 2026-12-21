@@ -2,7 +2,7 @@ import type { DispatchFn } from '../../../../../@types/rendering/DispatchFn';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import { FROXEL_DIMS } from '../../data/froxelVolume';
-import { FROXEL_BAKE_WORKGROUP_SIZE } from '../../data/lutSizes';
+import { FROXEL_BAKE_WORKGROUP_SIZE } from '../../data/lutSizes.constants';
 import { AERIAL_BAKE_LAYOUT } from '../layouts/aerialBakeLayout';
 
 /**

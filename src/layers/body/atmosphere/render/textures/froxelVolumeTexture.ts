@@ -1,5 +1,5 @@
 import { FROXEL_DIMS } from '../../data/froxelVolume';
-import { FROXEL_FORMAT } from '../../data/lutFormat';
+import { FROXEL_FORMAT } from '../../data/lutFormat.constants';
 
 /** The camera-aligned in-scatter and transmittance volumes: written through a storage view by the bake, sampled as a 3D texture by the apply. */
 export const FROXEL_VOLUME_TEXTURE: Omit<GPUTextureDescriptor, 'label'> = {

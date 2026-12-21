@@ -10,7 +10,7 @@ import type { VolumeMarchPipelineOptions } from '../../@types/VolumeMarchPipelin
 import VERTEX from '../../../../shaders/scalarVolume/vertex.wesl?static';
 import FRAGMENT from '../../../../shaders/scalarVolume/fragment.wesl?static';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../bindGroupLayouts/fadeUniforms';
-import { WEIGHTED_ADDITIVE_BLEND } from '../../data/weightedAdditiveBlend';
+import { WEIGHTED_ADDITIVE_BLEND } from '../../data/weightedAdditiveBlend.constants';
 import { VOLUME_CORNER_LAYOUT } from '../layouts/volumeCornerLayout';
 import { VOLUME_FIELD_LAYOUT } from '../layouts/volumeFieldLayout';
 import { VOLUME_REGION_LAYOUT } from '../layouts/volumeRegionLayout';

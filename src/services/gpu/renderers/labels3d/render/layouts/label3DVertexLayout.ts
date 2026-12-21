@@ -1,5 +1,5 @@
 import { UNIT_QUAD_VERTEX_LAYOUT } from '../../../../lib/unitQuad';
-import { LABEL3D_GLYPH_INSTANCE_BYTES } from '../../data/label3DGlyphInstanceBytes';
+import { LABEL3D_GLYPH_INSTANCE_BYTES } from '../../data/label3DGlyphInstanceBytes.constants';
 
 export const LABEL3D_VERTEX_LAYOUT: readonly GPUVertexBufferLayout[] = [
   UNIT_QUAD_VERTEX_LAYOUT,

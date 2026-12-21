@@ -3,7 +3,7 @@ import type { FieldRig } from '../@types/FieldRig';
 import type { FieldState } from '../@types/FieldState';
 import type { FieldSyncResult } from '../@types/FieldSyncResult';
 import type { FieldRebuilt } from '../@types/FieldRebuilt';
-import { GALAXY_FIELD_STAGES } from '../../data/galaxyFieldStages';
+import { GALAXY_FIELD_STAGES } from '../../data/galaxyFieldStages.constants';
 import type { FieldHostTuning } from '../../host/@types/FieldHostTuning';
 import { ensureIsmMapResources } from '../../ismMap/resident/utils/ensureIsmMapResources';
 import { ismMapGridRadiusOrDefault } from '../../ismMap/utils/ismMapGridRadiusOrDefault';

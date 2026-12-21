@@ -10,7 +10,7 @@ import type { TargetFormatOptions } from '../../../../../@types/rendering/Target
 import type { UpsampleRenderer } from '../../../../../@types/rendering/UpsampleRenderer';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
-import { UPSAMPLE_SAMPLER } from '../data/upsampleSampler';
+import { UPSAMPLE_SAMPLER } from './samplers/upsampleSampler';
 import { additiveUpsamplePipeline } from './pipelines/additiveUpsamplePipeline';
 
 export function createAdditiveUpsampleRenderer(

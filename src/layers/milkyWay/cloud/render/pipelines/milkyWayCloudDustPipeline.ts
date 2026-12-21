@@ -3,7 +3,7 @@
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { MilkyWayCloudPipelineOptions } from '../../@types/MilkyWayCloudPipelineOptions';
 import DUST from '../../../../../services/gpu/shaders/milkyWay/sprites/dust.wesl?static';
-import { MILKY_WAY_DUST_BLEND } from '../../data/milkyWayDustBlend';
+import { MILKY_WAY_DUST_BLEND } from '../../data/milkyWayDustBlend.constants';
 import { MILKY_WAY_CLOUD_CORNER_LAYOUT } from '../layouts/milkyWayCloudCornerLayout';
 import { MILKY_WAY_CLOUD_DUST_INSTANCE_LAYOUT } from '../layouts/milkyWayCloudDustInstanceLayout';
 import { MILKY_WAY_CLOUD_LAYOUT } from '../layouts/milkyWayCloudLayout';

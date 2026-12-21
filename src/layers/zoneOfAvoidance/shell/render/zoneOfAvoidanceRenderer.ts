@@ -11,7 +11,7 @@ import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { ZONE_OF_AVOIDANCE_UNIFORMS } from '../data/zoneOfAvoidanceUniforms';
+import { ZONE_OF_AVOIDANCE_UNIFORMS } from './uniforms/zoneOfAvoidanceUniforms';
 import { zoneOfAvoidanceBandPipeline } from './pipelines/zoneOfAvoidanceBandPipeline';
 import { zoneOfAvoidancePickPipeline } from './pipelines/zoneOfAvoidancePickPipeline';
 

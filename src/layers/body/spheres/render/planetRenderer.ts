@@ -22,7 +22,7 @@ import {
   BODY_SPHERE_SEGMENTS,
 } from '../../../../data/bodies/sphereTessellation';
 import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
-import { PLANET_INSTANCE_STRIDE } from '../data/planetInstanceStride';
+import { PLANET_INSTANCE_STRIDE } from '../data/planetInstanceStride.constants';
 import { planetPipeline } from './pipelines/planetPipeline';
 
 export function createPlanetRenderer(

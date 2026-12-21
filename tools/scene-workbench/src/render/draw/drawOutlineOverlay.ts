@@ -6,7 +6,7 @@ import {
   FLOATS_PER_POINT,
   HANDLE_CSS_PX,
   VERTICES_PER_HANDLE,
-} from '../data/outlineOverlayLayout';
+} from '../data/outlineOverlayLayout.constants';
 import { ensureBufferBytes } from '../../../../../src/services/gpu/resources/ensureBufferBytes';
 import { scratchFloats } from '../../../../../src/services/gpu/resources/scratchFloats';
 

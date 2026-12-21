@@ -19,9 +19,9 @@ import {
 import { uvSphereMesh } from '../../../../../utils/math/uvSphereMesh';
 import type { BodyPickSphereCallRecord } from '../@types/BodyPickSphereCallRecord';
 import type { BodyPickPointCallRecord } from '../@types/BodyPickPointCallRecord';
-import { BODY_PICK_GLINT_STRIDE } from '../data/bodyPickGlintStride';
-import { BODY_PICK_INITIAL_POINTS } from '../data/bodyPickInitialPoints';
-import { BODY_PICK_SLOT_STRIDE } from '../data/bodyPickSlotStride';
+import { BODY_PICK_GLINT_STRIDE } from '../data/bodyPickGlintStride.constants';
+import { BODY_PICK_INITIAL_POINTS } from '../data/bodyPickInitialPoints.constants';
+import { BODY_PICK_SLOT_STRIDE } from '../data/bodyPickSlotStride.constants';
 import { bodyPickGlintPipeline } from './pipelines/bodyPickGlintPipeline';
 import { bodyPickPointPipeline } from './pipelines/bodyPickPointPipeline';
 import { bodyPickSpherePipeline } from './pipelines/bodyPickSpherePipeline';

@@ -2,7 +2,7 @@ import type { BloomFilmDef } from '../../../../../../@types/rendering/BloomFilmD
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { StreakTaps } from '../../../../../../@types/rendering/StreakTaps';
 import STREAK from '../../../../shaders/bloom/streakFragment.wesl?static';
-import { BLOOM_FILM_SLOTS } from '../../data/bloomFilmUniformSlots';
+import { BLOOM_FILM_SLOTS } from '../uniforms/bloomFilmUniformSlots';
 import { drawBloomBlit } from '../../utils/drawBloomBlit';
 
 /** One anamorphic streak iteration: a horizontal smear, overwriting the target. */

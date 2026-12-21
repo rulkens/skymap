@@ -1,4 +1,7 @@
-import { GALAXY_POINT_VERTEX_ATTRIBUTES, POINT_STRIDE } from '../../data/galaxyPointVertexLayout';
+import {
+  GALAXY_POINT_VERTEX_ATTRIBUTES,
+  POINT_STRIDE,
+} from '../../data/galaxyPointVertexLayout.constants';
 
 /** The per-instance stream both the colour and the pick pipeline declare. */
 export const GALAXY_POINT_VERTEX_LAYOUT: GPUVertexBufferLayout = {

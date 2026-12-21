@@ -1,6 +1,6 @@
 import { textureSpec } from '../../../../../../services/gpu/resources/textureSpec';
 import type { FieldVolumeName } from '../../@types/FieldVolumeName';
-import { FIELD_VOLUME_BAKES } from '../../data/fieldVolumeBakes';
+import { FIELD_VOLUME_BAKES } from '../../data/fieldVolumeBakes.constants';
 
 /** One baked noise volume: a cube of `size` texels, written by its bake kernel as a storage texture and sampled by the field. */
 export function fieldVolumeTextureSpec(name: FieldVolumeName) {

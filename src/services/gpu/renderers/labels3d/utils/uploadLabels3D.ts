@@ -5,9 +5,9 @@ import { FONT_IDS } from '../../../../../data/fonts';
 import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
 import { layoutLabel } from '../../../labelLayout/labelLayout';
 import VERTEX from '../../../shaders/labels3d/vertex.wesl?static';
-import { LABEL3D_GLYPH_INSTANCE_BYTES } from '../data/label3DGlyphInstanceBytes';
-import { LABEL3D_MAX_GLYPHS } from '../data/label3DMaxGlyphs';
-import { LABEL3D_MAX_LABELS } from '../data/label3DMaxLabels';
+import { LABEL3D_GLYPH_INSTANCE_BYTES } from '../data/label3DGlyphInstanceBytes.constants';
+import { LABEL3D_MAX_GLYPHS } from '../data/label3DMaxGlyphs.constants';
+import { LABEL3D_MAX_LABELS } from '../data/label3DMaxLabels.constants';
 import type { Label3DRenderer } from '../@types/Label3DRenderer';
 
 const LABEL_LAYOUT = VERTEX.structs.Label3DData.storage;

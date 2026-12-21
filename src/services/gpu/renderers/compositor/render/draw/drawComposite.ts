@@ -8,7 +8,7 @@ import { clampExposure } from '../../../../../../utils/tonemap/clampExposure';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { bindGroup } from '../../../../resources/bindGroup';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
-import { COMPOSITE_BLENDS } from '../../data/compositeBlends';
+import { COMPOSITE_BLENDS } from '../../data/compositeBlends.constants';
 import { COMPOSITOR_LAYOUT } from '../layouts/compositorLayout';
 
 const NO_TONE = {

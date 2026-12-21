@@ -10,7 +10,7 @@ import {
   MESH_SHADOW_DEPTH_BIAS,
   MESH_SHADOW_DEPTH_BIAS_SLOPE,
 } from '../../../../../../data/mesh/meshShadowMap';
-import { MESH_SHADOW_DEPTH_FORMAT } from '../../data/meshShadowDepthFormat';
+import { MESH_SHADOW_DEPTH_FORMAT } from '../../data/meshShadowDepthFormat.constants';
 import { MESH_SHADOW_LAYOUT } from '../layouts/meshShadowLayout';
 import { MESH_SHADOW_VERTEX_LAYOUT } from '../layouts/meshShadowVertexLayout';
 

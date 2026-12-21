@@ -3,7 +3,7 @@ import {
   MARKER_INSTANCE_BYTES,
   MARKER_PICKABLE_BYTE_OFFSET,
   MARKER_RING_BYTE_OFFSET,
-} from '../../data/structureMarkerInstance';
+} from '../../data/structureMarkerInstance.constants';
 
 export const MARKER_VERTEX_BUFFERS: GPUVertexBufferLayout[] = [
   {

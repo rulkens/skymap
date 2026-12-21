@@ -11,7 +11,7 @@ import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { HORIZON_SHELL_UNIFORMS } from '../data/horizonShellUniforms';
+import { HORIZON_SHELL_UNIFORMS } from './uniforms/horizonShellUniforms';
 import { horizonShellPipeline } from './pipelines/horizonShellPipeline';
 
 export function createHorizonShellRenderer(

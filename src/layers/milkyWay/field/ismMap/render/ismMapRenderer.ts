@@ -17,7 +17,7 @@ import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuff
 import { ISM_MAP_FLUID_MAX_EVENTS } from '../data/ismMapFluidMaxEvents';
 import { ISM_MAP_RINGS } from '../data/ismMapRings';
 import { ISM_MAP_SAMPLER } from './samplers/ismMapSampler';
-import { ISM_STAGING_BYTES } from '../data/ismStagingBytes';
+import { ISM_STAGING_BYTES } from '../data/ismStagingBytes.constants';
 import { ISM_TEXTURES } from './textures/ismTextures';
 import { ISM_MAP_FLUID_CONSTANTS } from './uniforms/ismMapFluidConstants';
 import { ISM_MAP_FLUID_EVENT_STRIDE } from '../utils/packIsmMapFluidEvents';

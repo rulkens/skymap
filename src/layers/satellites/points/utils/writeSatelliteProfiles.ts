@@ -2,7 +2,7 @@ import type { SatelliteColors } from '../../@types/SatelliteColors';
 import type { SatellitePointRenderer } from '../@types/SatellitePointRenderer';
 import { writeInstances } from '../../../../utils/gpu/writeInstances';
 import { SATELLITE_PROFILES } from '../data/satelliteProfiles';
-import { SATELLITE_PROFILE_LAYOUT } from '../data/satelliteProfileLayout';
+import { SATELLITE_PROFILE_LAYOUT } from '../data/satelliteProfileLayout.constants';
 
 /**
  * Replaces the GPU profile table: one row per `SATELLITE_PROFILES` entry at its code, colours

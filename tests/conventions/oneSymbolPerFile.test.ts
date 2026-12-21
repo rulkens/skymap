@@ -56,11 +56,25 @@ describe('src/utils: one exported function per file', () => {
 
 /**
  * Renderer frame/job/spec folders (docs/superpowers/conventions renderer folder shape): a file in
- * `render/draw|dispatch|jobs|pipelines|layouts/` exports exactly one symbol, named for the file.
- * Types go to `@types/`. Empty allow-list: these folders are new, so nothing is grandfathered.
+ * `render/draw|dispatch|jobs|pipelines|layouts|uniforms|samplers|textures/` exports exactly one symbol, named for the file.
+ * Types go to `@types/`. The two allow-listed files are debt that only shrinks.
  */
-const RENDER_SYMBOL_FOLDERS = ['draw', 'dispatch', 'encode', 'jobs', 'pipelines', 'layouts'];
-const RENDER_SYMBOL_ALLOWLIST: ReadonlySet<string> = new Set();
+const RENDER_SYMBOL_FOLDERS = [
+  'draw',
+  'dispatch',
+  'encode',
+  'jobs',
+  'pipelines',
+  'layouts',
+  'uniforms',
+  'samplers',
+  'textures',
+];
+// Two uniform/sampler files that still hold a pair; split each, then drop its row.
+const RENDER_SYMBOL_ALLOWLIST: ReadonlySet<string> = new Set([
+  'src/layers/body/surfaceTiles/patch/render/samplers/surfaceTileSamplers.ts',
+  'src/layers/flow/streamlines/render/uniforms/flowUniforms.ts',
+]);
 
 const renderSymbolFiles = ['src', 'packages/desktop/src']
   .flatMap((root) => dirsNamed(root, 'render'))
@@ -69,7 +83,7 @@ const renderSymbolFiles = ['src', 'packages/desktop/src']
   .flatMap((dir) => walkFiles(dir, ['.ts']))
   .filter((file) => !RENDER_SYMBOL_ALLOWLIST.has(file));
 
-describe('render/draw|dispatch|jobs|pipelines|layouts: one exported symbol per file', () => {
+describe('render/draw|dispatch|jobs|pipelines|layouts|uniforms|samplers|textures: one exported symbol per file', () => {
   it('every file exports exactly one symbol', () => {
     const offenders = renderSymbolFiles.flatMap((file) => {
       const names = [...exportedDeclarations(file).keys()];

@@ -4,10 +4,10 @@ import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
-import { VIEW_SLOT_COUNT } from '../../../../data/rendering/viewSlotCount';
-import { STAR_POINT_CAPACITY } from '../data/starPointCapacity';
-import { STAR_POINT_STRIDE_BYTES } from '../data/starPointStrideBytes';
-import { STAR_POINT_UNIFORM_STRIDE_BYTES } from '../data/starPointUniformStrideBytes';
+import { VIEW_SLOT_COUNT } from '../../../../data/rendering/viewSlotCount.constants';
+import { STAR_POINT_CAPACITY } from '../data/starPointCapacity.constants';
+import { STAR_POINT_STRIDE_BYTES } from '../data/starPointStrideBytes.constants';
+import { STAR_POINT_UNIFORM_STRIDE_BYTES } from '../data/starPointUniformStrideBytes.constants';
 import { starPointPipeline } from './pipelines/starPointPipeline';
 
 /**

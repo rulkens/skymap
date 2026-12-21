@@ -15,8 +15,8 @@ import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { UNIT_QUAD_INDICES, UNIT_QUAD_STRIP_CORNERS } from '../../../../services/gpu/lib/unitQuad';
-import { CONSTELLATION_FADE_UNIFORMS } from '../data/constellationFadeUniforms';
-import { CONSTELLATION_UNIFORMS } from '../data/constellationUniforms';
+import { CONSTELLATION_FADE_UNIFORMS } from './uniforms/constellationFadeUniforms';
+import { CONSTELLATION_UNIFORMS } from './uniforms/constellationUniforms';
 import { constellationPipeline } from './pipelines/constellationPipeline';
 
 export function createConstellationRenderer(

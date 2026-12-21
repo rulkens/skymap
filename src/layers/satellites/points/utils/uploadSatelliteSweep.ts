@@ -1,6 +1,6 @@
 import type { SatellitePointRenderer } from '../@types/SatellitePointRenderer';
 import type { SatelliteSweep } from '../../sweep/@types/SatelliteSweep';
-import { SATELLITE_INSTANCE_STRIDE } from '../data/satelliteInstanceLayout';
+import { SATELLITE_INSTANCE_STRIDE } from '../data/satelliteInstanceLayout.constants';
 import { liveSatelliteCount } from './liveSatelliteCount';
 import { ensureBufferBytes } from '../../../../services/gpu/resources/ensureBufferBytes';
 

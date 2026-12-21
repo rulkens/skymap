@@ -7,7 +7,7 @@
 import type { RenderPipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { BodyPickPipelineOptions } from '../../@types/BodyPickPipelineOptions';
 import { bodyPickPointPipeline } from './bodyPickPointPipeline';
-import { BODY_PICK_GLINT_STRIDE } from '../../data/bodyPickGlintStride';
+import { BODY_PICK_GLINT_STRIDE } from '../../data/bodyPickGlintStride.constants';
 
 export function bodyPickGlintPipeline(opts: BodyPickPipelineOptions): RenderPipelineSpec {
   const points = bodyPickPointPipeline(opts);

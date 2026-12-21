@@ -4,7 +4,7 @@ import type { Renderer } from '../../../../../@types/rendering/Renderer';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { sampler } from '../../../../../services/gpu/resources/sampler';
 import type { GalaxyFieldDef } from '../../@types/GalaxyFieldDef';
-import { HII_TARGET_PIPELINE } from '../../data/hiiTierDraw';
+import { HII_TARGET_PIPELINE } from '../../data/hiiTierDraw.constants';
 import type { IsmMapDef } from '../../ismMap/@types/IsmMapDef';
 import { FIELD_VOLUME_SAMPLER } from '../../volumes/render/samplers/fieldVolumeSampler';
 import type { FieldFrameTextures } from '../@types/FieldFrameTextures';

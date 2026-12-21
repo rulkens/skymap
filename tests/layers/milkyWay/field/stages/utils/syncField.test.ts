@@ -23,7 +23,7 @@ vi.mock('../../../../../../src/layers/milkyWay/field/stages/utils/startFieldVolu
 vi.mock('../../../../../../src/layers/milkyWay/field/stages/utils/fieldMixtureInputOf', () => ({
   fieldMixtureInputOf: () => ({ geometry: null }),
 }));
-vi.mock('../../../../../../src/layers/milkyWay/field/data/galaxyFieldStages', () => ({
+vi.mock('../../../../../../src/layers/milkyWay/field/data/galaxyFieldStages.constants', () => ({
   GALAXY_FIELD_STAGES: [
     { name: 'ismMap', phase: 'sync', after: [], key: () => [1], run: () => void state.runs++ },
   ],

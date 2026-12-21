@@ -11,7 +11,7 @@ import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { scratch } from '../../../../services/gpu/resources/scratch';
-import { LIGHT_TIME_UNIFORMS } from '../data/lightTimeUniforms';
+import { LIGHT_TIME_UNIFORMS } from './uniforms/lightTimeUniforms';
 import { lightTimePipeline } from './pipelines/lightTimePipeline';
 
 export function createLightTimeSpheresRenderer(

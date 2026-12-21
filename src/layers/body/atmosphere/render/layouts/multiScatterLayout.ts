@@ -1,6 +1,6 @@
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import { LUT_FORMAT } from '../../data/lutFormat';
+import { LUT_FORMAT } from '../../data/lutFormat.constants';
 
 // group 0: [0] ScatteringParams, [1] transmittance tex, [2] sampler, [3] storage tex.
 export const MULTI_SCATTER_LAYOUT = bindGroupLayoutSpec('atmosphere-multiscatter-bgl', [

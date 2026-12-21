@@ -5,11 +5,11 @@ import { rendererDef } from '../../../../../services/gpu/rendererDef';
 import { samplerSpec } from '../../../../../services/gpu/resources/samplerSpec';
 import { scratch } from '../../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
-import { VIEW_SLOT_COUNT } from '../../../../../data/rendering/viewSlotCount';
+import { VIEW_SLOT_COUNT } from '../../../../../data/rendering/viewSlotCount.constants';
 import { vertexBuffer } from '../../../../../services/gpu/resources/vertexBuffer';
-import { BYTES_PER_INSTANCE } from '../../quad/data/quadInstanceLayout';
-import { TEXTURED_DISK_MAX_INSTANCES } from '../data/texturedDiskMaxInstances';
-import { TEXTURED_DISK_UNIFORM_LAYOUT } from '../data/texturedDiskUniformLayout';
+import { BYTES_PER_INSTANCE } from '../../quad/data/quadInstanceLayout.constants';
+import { TEXTURED_DISK_MAX_INSTANCES } from '../data/texturedDiskMaxInstances.constants';
+import { TEXTURED_DISK_UNIFORM_LAYOUT } from './uniforms/texturedDiskUniforms';
 import { texturedDiskPipeline } from './pipelines/texturedDiskPipeline';
 import { TEXTURED_DISK_SAMPLER } from './samplers/texturedDiskSampler';
 

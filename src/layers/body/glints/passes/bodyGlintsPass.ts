@@ -38,7 +38,7 @@ import { visibilityEntryOf } from '../../../../utils/visibility/visibilityEntryO
 import { EARTH_ENTRY } from '../../sources/earth';
 import { PLANET_ENTRY } from '../../sources/planet';
 import { GLINT_MIN_BRIGHTNESS } from '../../../../data/rendering/glintMinBrightness';
-import { MAX_GLINTS } from '../../../../services/gpu/renderers/bodies/data/maxGlints';
+import { MAX_GLINTS } from '../../../../services/gpu/renderers/bodies/data/maxGlints.constants';
 import { drawBodyGlints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyGlints';
 import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import { BODY_GLINT_INSTANCE_FLOATS } from '../../../../data/rendering/bodyGlintInstanceFloats';

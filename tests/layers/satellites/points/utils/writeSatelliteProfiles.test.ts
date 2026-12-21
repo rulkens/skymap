@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { writeSatelliteProfiles } from '../../../../../src/layers/satellites/points/utils/writeSatelliteProfiles';
 import { SATELLITE_PROFILES } from '../../../../../src/layers/satellites/points/data/satelliteProfiles';
-import { SATELLITE_PROFILE_LAYOUT } from '../../../../../src/layers/satellites/points/data/satelliteProfileLayout';
+import { SATELLITE_PROFILE_LAYOUT } from '../../../../../src/layers/satellites/points/data/satelliteProfileLayout.constants';
 import type { SatellitePointRenderer } from '../../../../../src/layers/satellites/points/@types/SatellitePointRenderer';
 import type { SatelliteProfileId } from '../../../../../src/layers/satellites/points/@types/SatelliteProfileId';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';

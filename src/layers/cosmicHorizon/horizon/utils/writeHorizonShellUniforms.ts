@@ -9,7 +9,7 @@ import { imagePlaneBasis } from '../../../../utils/camera/orbitPose/imagePlaneBa
 import { orbitForwardOf } from '../../../../utils/camera/orbitPose/orbitForwardOf';
 import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
 import { HORIZON_RADIUS_GPC } from '../data/horizonRadiusGpc';
-import { HORIZON_SHELL_UNIFORMS } from '../data/horizonShellUniforms';
+import { HORIZON_SHELL_UNIFORMS } from '../render/uniforms/horizonShellUniforms';
 
 /**
  * Pack the shell's uniform block (`HORIZON_SHELL_UNIFORMS`) and upload it to `buffer`. The

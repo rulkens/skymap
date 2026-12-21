@@ -25,7 +25,7 @@ import { textureSpec } from '../../../resources/textureSpec';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { OCCLUSION_DEPTH_UNIFORM_BYTES } from '../occlusionCoverageGroup';
-import { LABEL_ATLAS_SAMPLER } from '../data/labelAtlasSampler';
+import { LABEL_ATLAS_SAMPLER } from './samplers/labelAtlasSampler';
 import { uploadFontAtlases } from '../../../resources/uploadFontAtlases';
 import { labelPipeline } from './pipelines/labelPipeline';
 

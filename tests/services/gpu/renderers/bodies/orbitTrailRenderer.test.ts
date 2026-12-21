@@ -16,13 +16,13 @@ import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@typ
 import { describe, it, expect, vi } from 'vitest';
 import { fakeGpuDevice, type FakePass } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createOrbitTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer';
-import { ORBIT_TRAIL_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailInstanceFloats';
-import { ORBIT_TRAIL_INSTANCE_STRIDE as INSTANCE_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailInstanceStride';
-import { ORBIT_TRAIL_INITIAL_TRAILS } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailInitialTrails';
+import { ORBIT_TRAIL_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailInstanceFloats.constants';
+import { ORBIT_TRAIL_INSTANCE_STRIDE as INSTANCE_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailInstanceStride.constants';
+import { ORBIT_TRAIL_INITIAL_TRAILS } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailInitialTrails.constants';
 import { createOrbitTrailImpostorRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/orbitTrailImpostorRenderer';
 import { drawOrbitTrails } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails';
 import { ready } from '../../../../../src/services/gpu/ready';
-import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../../src/services/gpu/renderers/bodies/data/trailOcclusionUniforms';
+import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../../src/services/gpu/renderers/bodies/render/uniforms/trailOcclusionUniforms';
 import {
   MAX_ORBIT_OCCLUDERS,
   RIBBON_SEGMENTS,

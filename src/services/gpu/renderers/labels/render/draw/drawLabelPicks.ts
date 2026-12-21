@@ -6,7 +6,7 @@ import PICK from '../../../../shaders/labels/pick.wesl?static';
 import { LABEL_RECORD_CAPACITY } from '../../../../../../data/labels/labelRecordCapacity';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
-import { LABEL_PICK_INSTANCE_STRIDE } from '../../data/labelPickInstanceStride';
+import { LABEL_PICK_INSTANCE_STRIDE } from '../../data/labelPickInstanceStride.constants';
 import { LABEL_PICK_LAYOUT } from '../layouts/labelPickLayout';
 
 const INSTANCE_WORDS = LABEL_PICK_INSTANCE_STRIDE / 4;

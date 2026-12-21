@@ -2,7 +2,7 @@ import { MESH_SHADOW_SLOTS } from '../../../../../data/mesh/meshShadowMap';
 import { createTextureResource } from '../../../resources/createTextureResource';
 import { textureSpec } from '../../../resources/textureSpec';
 import type { MeshBodyRenderer } from '../@types/MeshBodyRenderer';
-import { MESH_SHADOW_DEPTH_FORMAT } from '../data/meshShadowDepthFormat';
+import { MESH_SHADOW_DEPTH_FORMAT } from '../data/meshShadowDepthFormat.constants';
 
 /**
  * The shadow array at `mapPx` (absent: the size it has), re-made when the size changes. Callers

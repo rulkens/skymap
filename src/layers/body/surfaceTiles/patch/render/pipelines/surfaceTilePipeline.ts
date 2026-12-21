@@ -8,7 +8,7 @@ import type { RenderPipelineSpec } from '../../../../../../../packages/shared/sr
 import type { SurfaceTilePipelineOptions } from '../../@types/SurfaceTilePipelineOptions';
 import { resolveDepthCompare } from '../../../../../../utils/gpu/resolveDepthCompare';
 import VERTEX from '../../../../../../services/gpu/shaders/bodies/surfaceTile/vertex.wesl?static';
-import { SURFACE_TILE_VARIANT_BY_NAME } from '../../data/surfaceTileVariantByName';
+import { SURFACE_TILE_VARIANT_BY_NAME } from '../../data/surfaceTileVariantByName.constants';
 import { SURFACE_TILE_MESH_SHADOW_LAYOUT } from '../layouts/surfaceTileMeshShadowLayout';
 
 export function surfaceTilePipeline(opts: SurfaceTilePipelineOptions): RenderPipelineSpec {

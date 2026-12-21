@@ -5,7 +5,7 @@ import type { ZoneOfAvoidanceTuning } from '../../../@types/ZoneOfAvoidanceTunin
 import type { ZoneOfAvoidanceDef } from '../../@types/ZoneOfAvoidanceDef';
 import type { ZoneOfAvoidanceShell } from '../../@types/ZoneOfAvoidanceShell';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
-import { WHOLE_CANVAS_NDC } from '../../data/zoneOfAvoidanceWholeCanvas';
+import { WHOLE_CANVAS_NDC } from '../../data/zoneOfAvoidanceWholeCanvas.constants';
 import { writeZoneOfAvoidanceUniforms } from '../../utils/writeZoneOfAvoidanceUniforms';
 import { ZONE_OF_AVOIDANCE_LAYOUT } from '../layouts/zoneOfAvoidanceLayout';
 

@@ -4,7 +4,7 @@ import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer'
 import { cachedBindGroup } from '../../../resources/cachedBindGroup';
 import { sizedBufferBinding } from '../../../resources/sizedBufferBinding';
 import { drawFullscreen } from '../../../resources/drawFullscreen';
-import { BLOOM_SLOT_BYTES } from '../data/bloomSlotBytes';
+import { BLOOM_SLOT_BYTES } from '../data/bloomSlotBytes.constants';
 import { BLOOM_LAYOUT } from '../render/layouts/bloomLayout';
 
 /**

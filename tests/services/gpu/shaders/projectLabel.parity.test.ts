@@ -7,7 +7,7 @@ import type { OutputProjection } from '../../../../src/@types/rendering/OutputPr
 import type { ProjectedLabel } from '../../../../src/@types/rendering/ProjectedLabel';
 import { LIFT_ZENITH_MARGIN_RAD } from '../../../../src/data/labels/liftZenithMarginRad';
 import { PARALLEL_TANGENT_EPS } from '../../../../src/data/labels/parallelTangentEps';
-import { OUTPUT_PROJECTION_KIND_CODE } from '../../../../src/services/gpu/renderers/labels/data/outputProjectionKindCode';
+import { OUTPUT_PROJECTION_KIND_CODE } from '../../../../src/services/gpu/renderers/labels/data/outputProjectionKindCode.constants';
 import { parseWgslStructFields } from '../../../../tools/utils/wgsl/parseWgslStructFields';
 import { readShaderSource } from '../../../../tools/utils/wgsl/readShaderSource';
 import { weslF32Constant } from '../../../helpers/wesl/weslF32Constant';

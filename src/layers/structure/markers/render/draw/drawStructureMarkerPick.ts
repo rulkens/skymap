@@ -5,10 +5,10 @@ import type { StructureMarkersDef } from '../../@types/StructureMarkersDef';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { MARKER_CAMERA_UNIFORMS } from '../../data/structureMarkerCameraUniforms';
+import { MARKER_CAMERA_UNIFORMS } from '../uniforms/structureMarkerCameraUniforms';
 import { narrowMat4 } from '../../../../../utils/math/narrowMat4';
 import { rebaseViewProj } from '../../../../../utils/camera/projection/rebaseViewProj';
-import { MARKER_INSTANCE_BYTES } from '../../data/structureMarkerInstance';
+import { MARKER_INSTANCE_BYTES } from '../../data/structureMarkerInstance.constants';
 import { MARKER_CAMERA_LAYOUT } from '../layouts/structureMarkerCameraLayout';
 import { MARKER_SOURCE_LAYOUT } from '../layouts/structureMarkerSourceLayout';
 

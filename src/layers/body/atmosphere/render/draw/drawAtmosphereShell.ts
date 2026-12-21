@@ -3,7 +3,7 @@ import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBin
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import type { AtmosphereUniformValues } from '../../@types/AtmosphereUniformValues';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { ATMOSPHERE_UNIFORMS_LAYOUT } from '../../data/atmosphereStructLayouts';
+import { ATMOSPHERE_UNIFORMS_LAYOUT } from '../../data/atmosphereStructLayouts.constants';
 import type { AtmosphereShellDepth } from '../../@types/AtmosphereShellDepth';
 import { drawShellMesh } from '../../utils/drawShellMesh';
 import { writeShellDepthFrame } from '../../utils/writeShellDepthFrame';

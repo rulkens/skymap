@@ -8,15 +8,16 @@ import { scratch } from '../../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
 import { MESH_SHADOW_CASTERS_BYTES } from '../../../../../data/mesh/meshShadowCastersLayout';
 import { SURFACE_TILE_MESH_RESOLUTION } from '../../format/data/surfaceTileParams';
-import { PATCH_INSTANCE } from '../data/patchInstance';
-import { SURFACE_TILE_MESH_SHADOW_SAMPLER } from '../data/surfaceTileMeshShadowSampler';
-import { SURFACE_TILE_INITIAL_PATCH_CAPACITY } from '../data/surfaceTileInitialPatchCapacity';
-import { SURFACE_TILE_ATLAS_SAMPLER, SURFACE_TILE_BASE_SAMPLER } from '../data/surfaceTileSamplers';
+import { PATCH_INSTANCE } from '../data/patchInstance.constants';
+import { SURFACE_TILE_MESH_SHADOW_SAMPLER } from './samplers/surfaceTileMeshShadowSampler';
+import { SURFACE_TILE_INITIAL_PATCH_CAPACITY } from '../data/surfaceTileInitialPatchCapacity.constants';
 import {
-  SURFACE_TILE_HORIZON_STAND_IN,
-  SURFACE_TILE_MESH_SHADOW_STAND_IN,
-} from '../data/surfaceTileStandIns';
-import { SURFACE_TILE_UNIFORMS } from '../data/surfaceTileUniforms';
+  SURFACE_TILE_ATLAS_SAMPLER,
+  SURFACE_TILE_BASE_SAMPLER,
+} from './samplers/surfaceTileSamplers';
+import { SURFACE_TILE_HORIZON_STAND_IN } from './textures/surfaceTileHorizonStandInTexture';
+import { SURFACE_TILE_MESH_SHADOW_STAND_IN } from './textures/surfaceTileMeshShadowStandInTexture';
+import { SURFACE_TILE_UNIFORMS } from './uniforms/surfaceTileUniforms';
 import { surfacePatchIndices } from '../subsystems/surfacePatchIndices';
 import { surfaceTilePipeline } from './pipelines/surfaceTilePipeline';
 

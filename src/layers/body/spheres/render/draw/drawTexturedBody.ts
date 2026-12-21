@@ -5,7 +5,7 @@ import type { TexturedBodyUniformValues } from '../../@types/TexturedBodyUniform
 import { bodyMapBindGroup } from '../../../../../services/gpu/resources/bodyMapBindGroup';
 import { drawMesh } from '../../../../../services/gpu/resources/drawMesh';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { TEXTURED_BODY_UNIFORMS } from '../../data/texturedBodyUniforms';
+import { TEXTURED_BODY_UNIFORMS } from '../uniforms/texturedBodyUniforms';
 import { texturedBodyResourcesOf } from '../../utils/texturedBodyResourcesOf';
 
 /**

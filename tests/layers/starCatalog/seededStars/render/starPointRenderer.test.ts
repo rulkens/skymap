@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import { createStarPointRenderer } from '../../../../../src/layers/starCatalog/seededStars/render/starPointRenderer';
 import { drawStarPoints } from '../../../../../src/layers/starCatalog/seededStars/render/draw/drawStarPoints';
-import { STAR_POINT_CAPACITY } from '../../../../../src/layers/starCatalog/seededStars/data/starPointCapacity';
+import { STAR_POINT_CAPACITY } from '../../../../../src/layers/starCatalog/seededStars/data/starPointCapacity.constants';
 import type { PositionedStar } from '../../../../../src/layers/starCatalog/seededStars/@types/PositionedStar';
 import type { StarPointDef } from '../../../../../src/layers/starCatalog/seededStars/@types/StarPointDef';
 import type { Ready } from '../../../../../src/@types/rendering/Ready';

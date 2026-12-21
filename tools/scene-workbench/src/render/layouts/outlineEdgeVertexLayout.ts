@@ -1,4 +1,4 @@
-import { FLOATS_PER_POINT } from '../data/outlineOverlayLayout';
+import { FLOATS_PER_POINT } from '../data/outlineOverlayLayout.constants';
 
 export const OUTLINE_EDGE_VERTEX_LAYOUT: GPUVertexBufferLayout = {
   arrayStride: FLOATS_PER_POINT * Float32Array.BYTES_PER_ELEMENT,

@@ -3,7 +3,7 @@ import type { BloomFilmDef } from '../../../../../../@types/rendering/BloomFilmD
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import FOLD from '../../../../shaders/bloom/foldFragment.wesl?static';
 import UPSAMPLE from '../../../../shaders/bloom/upsampleFragment.wesl?static';
-import { BLOOM_FILM_SLOTS } from '../../data/bloomFilmUniformSlots';
+import { BLOOM_FILM_SLOTS } from '../uniforms/bloomFilmUniformSlots';
 import { drawBloomBlit } from '../../utils/drawBloomBlit';
 
 /** Band-pass seed for the streak: the fine level minus the upsampled coarse level. */

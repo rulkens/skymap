@@ -4,7 +4,7 @@ import VERTEX from '../../../../shaders/compositor/vertex.wesl?static';
 import FRAGMENT from '../../../../shaders/compositor/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { CompositorOptions } from '../../../../../../@types/rendering/CompositorOptions';
-import { COMPOSITE_BLENDS } from '../../data/compositeBlends';
+import { COMPOSITE_BLENDS } from '../../data/compositeBlends.constants';
 import { COMPOSITOR_LAYOUT } from '../layouts/compositorLayout';
 
 /** Blend, target format and the FILM override are baked in: one pipeline per variant. */
