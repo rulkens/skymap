@@ -23,6 +23,9 @@ export const PREFILTER_CUBE_LAYOUT = bindGroupLayoutSpec('prefilterCube-bgl', [
   },
 ]);
 
+/** The mesh probe cube's format: the one cube `prefilterCubeGgx` ever filters. */
+export const PROBE_FORMAT: GPUTextureFormat = 'rgba16float';
+
 export function prefilterCubeGgxPipeline(format: GPUTextureFormat): RenderPipelineSpec {
   return {
     label: 'prefilterCube-pipeline',
@@ -32,3 +35,6 @@ export function prefilterCubeGgxPipeline(format: GPUTextureFormat): RenderPipeli
     primitive: { topology: 'triangle-list' },
   };
 }
+
+/** Held once: the capture asks for it every refresh. */
+export const PROBE_PREFILTER_PIPELINE = prefilterCubeGgxPipeline(PROBE_FORMAT);

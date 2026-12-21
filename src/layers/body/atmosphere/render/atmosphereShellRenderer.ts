@@ -10,6 +10,7 @@
  * `shell/fragment.wesl` for why one alpha cannot do it.
  */
 
+import { rendererFacet } from '../../../../services/gpu/rendererFacet';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { AtmosphereShellDepth } from '../@types/AtmosphereShellDepth';
@@ -605,13 +606,14 @@ export async function createAtmosphereShellRenderer(
 
   const renderer: AtmosphereShellRenderer = {
     label: 'atmosphereShellRenderer',
-    pipelineSpecs: {
-      skyView: [SKY_VIEW_PIPELINE],
-      shell: shellSpecs,
-      probeShell: probeShellSpecs,
-      aerialBake: aerial.pipelineSpecs.bake,
-      aerialApply: aerial.pipelineSpecs.apply,
-      probeSky: aerial.pipelineSpecs.sky,
+    pipelineSpecs: [SKY_VIEW_PIPELINE, ...shellSpecs, ...probeShellSpecs, ...aerial.pipelineSpecs],
+    facets: {
+      skyView: rendererFacet('atmosphereSkyView', [SKY_VIEW_PIPELINE]),
+      shell: rendererFacet('atmosphereShell', shellSpecs),
+      probeShell: rendererFacet('atmosphereProbeShell', probeShellSpecs),
+      aerialBake: aerial.facets.bake,
+      aerialApply: aerial.facets.apply,
+      probeSky: aerial.facets.sky,
     },
     dispatchSkyView,
     setRingTexture,

@@ -9,6 +9,7 @@
  * @module
  */
 
+import { rendererFacet } from '../../../../services/gpu/rendererFacet';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { SatellitePointRenderer } from '../@types/SatellitePointRenderer';
 import type { SatelliteSweep } from '../../sweep/@types/SatelliteSweep';
@@ -214,7 +215,7 @@ export function createSatellitePointRenderer({
     draw: (pass, frame) => record(pass, frame, drawBinding, spec),
     drawPick: (pass, frame) => record(pass, frame, pickBinding, SATELLITE_POINT_PICK_PIPELINE),
     pipelineSpecs: [spec],
-    pickPipelineSpecs: [SATELLITE_POINT_PICK_PIPELINE],
+    pick: rendererFacet('satellitePointRendererPick', [SATELLITE_POINT_PICK_PIPELINE]),
     destroy,
   };
   renderer satisfies Renderer;

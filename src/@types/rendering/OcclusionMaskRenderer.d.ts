@@ -16,5 +16,5 @@ export type OcclusionMaskRenderer = Renderer & {
     viewportPx: Readonly<Vec2>,
   ): void;
   /** Every pipeline `draw` fetches; the pass declares them. */
-  pipelineSpecs(): readonly RenderPipelineSpec[];
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
 };

@@ -12,5 +12,5 @@ export type CubeFaceBlitRenderer = Renderer & {
   /** `basis`: world-from-view columns (right, up, back) — the face ctx's `cam.poseBasis`. */
   draw(pass: GPURenderPassEncoder, basis: Readonly<Mat3>, cube: GPUTextureView): void;
   /** Every pipeline `draw` fetches; the pass declares them. */
-  pipelineSpecs(): readonly RenderPipelineSpec[];
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
 };

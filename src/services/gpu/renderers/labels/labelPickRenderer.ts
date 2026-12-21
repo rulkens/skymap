@@ -115,7 +115,7 @@ export function createLabelPickRenderer(
   const renderer: LabelPickRenderer = {
     label: 'labelPickRenderer',
     draw,
-    pipelineSpecs: () => [spec],
+    pipelineSpecs: [spec],
     destroy,
   };
   renderer satisfies Renderer;

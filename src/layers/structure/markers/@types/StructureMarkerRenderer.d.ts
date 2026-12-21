@@ -4,6 +4,7 @@
  * SourceUniforms bind group, so the pick path gets `(sourceCode << 26) | index` free.
  */
 
+import type { Renderer } from '../../../../../@types/rendering/Renderer';
 import type { StructureMarkerDescriptor } from './StructureMarkerDescriptor';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
@@ -41,7 +42,7 @@ export type StructureMarkerRenderer = {
   /** Every pipeline `draw` fetches. */
   readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /** Every pipeline `pickRing` fetches. */
-  readonly pickPipelineSpecs: readonly RenderPipelineSpec[];
+  readonly pick: Renderer;
   /** Release all GPU resources. No-op if constructed with a null device. */
   destroy(): void;
 };

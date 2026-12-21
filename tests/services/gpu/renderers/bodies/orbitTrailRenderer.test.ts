@@ -44,7 +44,7 @@ function noDepthFrame(view: GPUTextureView = mockDepthView()) {
 async function setup() {
   const device = fakeGpuDevice();
   const renderer = createOrbitTrailRenderer(device, 'rgba16float');
-  await compiled(device, ...(renderer.pipelineSpecs(false) as RenderPipelineSpec[]));
+  await compiled(device, ...renderer.pipelineSpecs);
   const newPass = (): { pass: GPURenderPassEncoder; record: FakePass } => {
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
     return { pass, record: device.calls.passes.at(-1)! };
@@ -111,8 +111,8 @@ describe('createOrbitTrailRenderer', () => {
     expect(production!.vertex.entryPoint).toBe('vsRibbon');
     expect(production!.fragment!.entryPoint).toBe('fs');
 
-    expect(renderer.pipelineSpecs(true)).toHaveLength(2);
-    await compiled(device, ...(renderer.pipelineSpecs(true) as RenderPipelineSpec[]));
+    expect(renderer.impostor.pipelineSpecs).toHaveLength(1);
+    await compiled(device, ...renderer.impostor.pipelineSpecs);
     expect(device.calls.createRenderPipelineAsync[1]!.fragment!.entryPoint).toBe(
       'fsImpostorRibbon',
     );
@@ -288,7 +288,7 @@ describe('createOrbitTrailRenderer', () => {
     // vertex count as the production draw — the overlay is a lens over the
     // real geometry, not an independently-derived footprint.
     const { device, renderer, newPass } = await setup();
-    await compiled(device, ...(renderer.pipelineSpecs(true) as RenderPipelineSpec[]));
+    await compiled(device, ...renderer.impostor.pipelineSpecs);
     const instances = new Float32Array(10 * INSTANCE_FLOATS);
     const count = 7;
     const args = { instances, count, occluders: NO_OCCLUDERS, depth: noDepthFrame() };

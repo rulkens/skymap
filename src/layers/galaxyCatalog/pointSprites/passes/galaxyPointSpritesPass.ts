@@ -25,9 +25,9 @@ export function galaxyPointSpritesPass(runtime: GalaxyCatalogRuntime): ContentPa
     name: 'point-sprites',
     fade: 'survey',
 
-    pipelines: () => runtime.pointRenderer.pipelineSpecs,
+    drawRenderers: () => [runtime.pointRenderer],
 
-    pickPipelines: () => runtime.pickRenderer.pipelineSpecs,
+    pickRenderers: () => [runtime.pickRenderer],
 
     // No handle gate: the renderer lives as long as the Layer does.
     enabled: () => true,

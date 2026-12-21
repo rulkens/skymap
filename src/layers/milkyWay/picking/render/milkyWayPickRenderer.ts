@@ -168,7 +168,7 @@ export function createMilkyWayPickRenderer(
 
   const renderer: MilkyWayPickRenderer = {
     label: 'milkyWayPickRenderer',
-    pickSpec,
+    pipelineSpecs: [pickSpec],
     pickMilkyWay,
     destroy,
   };

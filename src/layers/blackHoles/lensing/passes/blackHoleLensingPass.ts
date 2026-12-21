@@ -27,7 +27,7 @@ export function blackHoleLensingPass(runtime: BlackHolesRuntime): ContentPass {
   return {
     name: 'black-hole-lensing',
 
-    pipelines: () => runtime.lensRenderer.pipelineSpecs,
+    drawRenderers: () => [runtime.lensRenderer],
 
     enabled(_state, _ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;

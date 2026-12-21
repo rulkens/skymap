@@ -455,16 +455,15 @@ Owner ruling 2026-12-21: the dev tools convert too, and the lint scope extends t
    ```
    A failed compile logs once, is never retried, and stays not ready.
 3. **Declarations on rows (Layer contract):**
-   - `ContentPass` gains `pipelines(state): readonly PipelineSpec[]`, and `pickPipelines?(state)` when it has `drawPick`.
-   - `ContentCompute` gains `pipelines(state)`.
-   - Both take `state` because of the format-keyed variants (swap format, HDR).
+   - A row names its renderers, never their pipelines: `ContentPass.drawRenderers(state, view)`, `pickRenderers(state, view)` beside `drawPick`, and `ContentCompute.encodeRenderers(state)`. Each returns `readonly (Renderer | null | undefined)[]`.
+   - `Renderer.pipelineSpecs` lists every pipeline a renderer's own draw fetches, built once at create. A renderer that serves several rows hands each row a facet (its own `Renderer`: atmosphere `facets`, meshBody `contact`/`shadow`, starCatalog `leaf`/`aggregate`/`cut`, flow `compute[mode]`, domeResample `occlusion`, and `pick`, `levels`, `impostor`, `occlude`/`mask` for variants).
    - The row factories (`UpsamplePassRow`, `ScalarVolumePassRow`, `LabelsPassRow`) fill in the declaration for their rows.
 4. **The executor gates and votes:**
-   - `executeFrame`, at the `enabled` filter, about line 295, skips a row whose declared pipelines are not all `pipelineReady`, and records a frame vote `pipelinesPending`.
+   - `executeFrame`, at the `enabled` filter, about line 295, skips a row whose declared renderers' pipelines are not all `pipelineReady` (`renderersReady`), and records a frame vote `pipelinesPending`.
    - The same applies to `ContentCompute` steps.
    - The composite and copy steps check the compositor variant for their (blend, tone, dstFormat), and a skipped composite does not present.
    - `bloom` checks its specs.
-   - `pickProgram`, about line 334, does the same with `pickPipelines`. A pick whose pipeline is not ready yet misses.
+   - `pickProgram`, about line 334, does the same with `pickRenderers`. A pick whose pipeline is not ready yet misses.
    - In `runFrame`, `pipelinesPending` holds both awake and loading. It replaces `pipelinesCompiling`, keeping the reason `'pipelines compiling'`.
 5. **Renderers never await or gate:**
    - A draw fetches `pipeline(device, SPEC)` synchronously.
@@ -490,7 +489,7 @@ Renderer tests drop their compile assertions, so a renderer test stays a draw te
 
 - no `await renderPipeline` / `await computePipeline` remains on the path from `createLayers` to `wireSlots`;
 - `lazyCompile` and `compilesInFlight` are gone;
-- `ContentPass.pipelines` is required;
+- `ContentPass.drawRenderers` is required;
 - typecheck, lint and the full test suite pass;
 - the shots at the default pose and at `#focus=body-earth` match;
 - phone, main preview vs branch preview, 3 interleaved cold boots: `ctaReady` is within 0.2 s of main's, and the longest freeze is no worse than 1.36 s.

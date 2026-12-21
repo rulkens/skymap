@@ -12,7 +12,7 @@ export function lightTimeSpheresPass(runtime: LightTimeRuntime): ContentPass<'li
     name: 'light-time-spheres',
     fade: 'lightTime',
 
-    pipelines: () => runtime.renderer.pipelineSpecs,
+    drawRenderers: () => [runtime.renderer],
 
     enabled: (_state, ctx, _view, fade) => deriveLightTimeLiveness(ctx, fade) !== null,
 

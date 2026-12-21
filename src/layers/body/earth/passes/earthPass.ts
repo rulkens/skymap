@@ -33,8 +33,8 @@ export function earthPass(runtime: BodyRuntime): ContentPass {
   return {
     name: 'earth',
 
-    pipelines: () => runtime.earthRenderer.pipelineSpecs,
-    pickPipelines: (state) => state.gpu.bodyPickRenderer?.pipelineSpecs ?? [],
+    drawRenderers: () => [runtime.earthRenderer],
+    pickRenderers: (state) => [state.gpu.bodyPickRenderer],
 
     enabled(_state, _ctx, view) {
       return view.slab.frame.kind === 'body-m' && view.slab.frame.hostId === 'earth';

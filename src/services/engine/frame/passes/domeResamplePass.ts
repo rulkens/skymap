@@ -9,7 +9,7 @@ import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 export const domeResamplePass: ContentPass = {
   name: 'dome-resample',
 
-  pipelines: (state) => state.gpu.domeResampleRenderer?.pipelineSpecs() ?? [],
+  drawRenderers: (state) => [state.gpu.domeResampleRenderer],
 
   enabled(state) {
     return state.gpu.domeResampleRenderer !== null;

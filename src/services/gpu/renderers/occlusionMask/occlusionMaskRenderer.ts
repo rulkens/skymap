@@ -58,7 +58,7 @@ export function createOcclusionMaskRenderer(init: {
   const renderer: OcclusionMaskRenderer = {
     label: 'occlusionMaskRenderer',
     draw,
-    pipelineSpecs: () => [spec],
+    pipelineSpecs: [spec],
     destroy,
   };
   renderer satisfies Renderer;

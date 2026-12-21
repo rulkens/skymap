@@ -25,7 +25,7 @@ import { trailDrawsAt } from '../../../../utils/trails/trailDrawsAt';
 export const sampledTrailsPass: ContentPass = {
   name: 'sampled-trails',
 
-  pipelines: (state) => state.gpu.sampledTrailRenderer?.pipelineSpecs() ?? [],
+  drawRenderers: (state) => [state.gpu.sampledTrailRenderer],
 
   enabled(state, ctx, _view) {
     if (state.gpu.sampledTrailRenderer === null) return false;

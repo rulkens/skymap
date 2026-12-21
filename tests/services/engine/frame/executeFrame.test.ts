@@ -129,7 +129,7 @@ function makeContentPass(init: {
 }): SpyPass {
   return {
     name: init.name,
-    pipelines: () => [],
+    drawRenderers: () => [],
     enabled: vi.fn<ContentPass['enabled']>((_state, _ctx, view) =>
       init.enabledFor ? init.enabledFor(view) : (init.enabled ?? true),
     ),
@@ -387,7 +387,7 @@ describe('executeFrame — declared pipelines', () => {
   const SPEC = trivialPipelineSpec('declared');
   const rowWith = (specs: readonly RenderPipelineSpec[]): SpyPass => ({
     ...makeContentPass({ name: 'row' }),
-    pipelines: () => specs,
+    drawRenderers: () => [{ label: 'row', pipelineSpecs: specs, destroy() {} }],
   });
   const programOf = (row: SpyPass): FrameStep[] => [
     { kind: 'render', target: 'hdr', slab: COSMO, passes: [row] },

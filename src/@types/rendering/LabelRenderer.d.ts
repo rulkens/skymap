@@ -4,14 +4,11 @@
  */
 
 import type { OverlaySceneOcclusion } from './OverlaySceneOcclusion';
-import type { LabelVariant } from './LabelVariant';
-import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
+import type { Renderer } from './Renderer';
 import type { LabelRecords } from './LabelRecords';
 import type { LabelRecordView } from './LabelRecordView';
 
-export type LabelRenderer = {
-  /** `'labelRenderer'` — the shared `Renderer` contract. */
-  readonly label: string;
+export type LabelRenderer = Renderer & {
   /** Upload a director's records: the dirty word range (all of it for records not seen
    *  before), and the glyphs after a re-encode. The caller then clears the dirty range. */
   set(records: LabelRecords): void;
@@ -22,8 +19,9 @@ export type LabelRenderer = {
    * lib/occlusionMask.wesl); without it the draw is plain.
    */
   draw(pass: GPURenderPassEncoder, view: LabelRecordView, scene?: OverlaySceneOcclusion): void;
-  /** The glyph and leader pipelines a draw through `variant` fetches; the pass declares them. */
-  pipelinesFor(variant: LabelVariant): readonly RenderPipelineSpec[];
+  /** The occlusion variants' facets (`pipelineSpecs` is the plain pair): the row declares the one its view draws through. */
+  readonly occlude: Renderer;
+  readonly mask: Renderer;
   /** Release all GPU resources. */
   destroy(): void;
 };

@@ -83,7 +83,7 @@ async function uploadedCameraImage(): Promise<Float32Array> {
     false,
     37,
   );
-  await compiled(device, renderer.pickSpec);
+  await compiled(device, ...renderer.pipelineSpecs);
   uploads.length = 0; // discard the static @group(2) write
 
   const viewProj = new Float32Array(16);

@@ -8,6 +8,7 @@
  * low-res `star-aggregates` offscreen (`fsLinear`); both are rgba16float.
  */
 
+import { rendererFacet } from '../../../../services/gpu/rendererFacet';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { StarCatalogRenderer } from '../@types/StarCatalogRenderer';
 import type { StarCatalogId } from '../../@types/StarCatalogId';
@@ -254,9 +255,12 @@ export function createStarCatalogRenderer(
   }
 
   // The cut computes run only with a committed catalog and a planned cut.
-  function cutPipelineSpecs(): readonly ComputePipelineSpec[] {
-    return frameCut === null || sources.size === 0 ? [] : cut.pipelineSpecs;
-  }
+  const cutActive = () => frameCut !== null && sources.size > 0;
+  const cutSpecs = (): readonly ComputePipelineSpec[] => (cutActive() ? cut.pipelineSpecs : []);
+  const leafDraw = [specs.kneed];
+  const aggregateDraw = [specs.linear, specs.kneed];
+  const leafSpecs = [...leafDraw, ...cut.pipelineSpecs];
+  const aggregateSpecs = [...aggregateDraw, ...cut.pipelineSpecs];
 
   function pickResources(): StarCatalogPickResources {
     return {
@@ -288,9 +292,12 @@ export function createStarCatalogRenderer(
     pickResources,
     setFrameCut,
     getFrameCut,
-    leafPipelineSpecs: () => [specs.kneed, ...cutPipelineSpecs()],
-    aggregatePipelineSpecs: () => [specs.linear, specs.kneed, ...cutPipelineSpecs()],
-    cutPipelineSpecs,
+    pipelineSpecs: aggregateSpecs,
+    cut: rendererFacet('starCatalogCut', cutSpecs),
+    leaf: rendererFacet('starCatalogLeaf', () => (cutActive() ? leafSpecs : leafDraw)),
+    aggregate: rendererFacet('starCatalogAggregate', () =>
+      cutActive() ? aggregateSpecs : aggregateDraw,
+    ),
     destroy,
   };
   renderer satisfies Renderer;

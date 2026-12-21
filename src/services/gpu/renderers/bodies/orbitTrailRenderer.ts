@@ -12,6 +12,7 @@
  * @module
  */
 
+import { rendererFacet } from '../../rendererFacet';
 import type { OrbitTrailDrawArgs } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrailDrawArgs';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { OrbitTrailRenderer } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrailRenderer';
@@ -138,7 +139,8 @@ export function createOrbitTrailRenderer(
   const renderer: OrbitTrailRenderer = {
     label: 'orbitTrailRenderer',
     draw,
-    pipelineSpecs: (showImpostor) => (showImpostor ? [ribbonSpec, debugSpec] : [ribbonSpec]),
+    pipelineSpecs: [ribbonSpec],
+    impostor: rendererFacet('orbitTrailImpostor', [debugSpec]),
     destroy,
   };
   renderer satisfies Renderer;

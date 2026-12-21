@@ -30,9 +30,9 @@
  * resize of that target needs no bookkeeping here.
  */
 
-import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
+import type { Renderer } from './Renderer';
 
-export type AdditiveUpsample = {
+export type AdditiveUpsample = Renderer & {
   /**
    * Encode the fullscreen upsample draw into an already-open render
    * pass against the HDR target.  The caller is responsible for the
@@ -49,8 +49,6 @@ export type AdditiveUpsample = {
    *                      changes on canvas resize.
    */
   draw(pass: GPURenderPassEncoder, halfResView: GPUTextureView): void;
-  /** Every pipeline `draw` fetches; the pass declares them. */
-  pipelineSpecs(): readonly RenderPipelineSpec[];
   /**
    * No-op — sampler, bind-group-layout, and pipeline have no explicit
    * destroy methods (they're GC'd when their last reference drops).

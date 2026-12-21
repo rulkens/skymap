@@ -15,7 +15,7 @@ export function horizonShellPass(runtime: CosmicHorizonRuntime): ContentPass<'co
     name: 'horizon-shell',
     fade: 'cosmicHorizon',
 
-    pipelines: () => runtime.renderer.pipelineSpecs,
+    drawRenderers: () => [runtime.renderer],
 
     enabled: () => true,
 

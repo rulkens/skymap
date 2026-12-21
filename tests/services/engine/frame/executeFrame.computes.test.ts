@@ -26,7 +26,7 @@ function fakeCompute(encodeCompute: () => void, dispatches: boolean): ContentCom
   return {
     name: 'flow',
     scope: 'once',
-    pipelines: () => [],
+    encodeRenderers: () => [],
     encode: (_encoder, _ctx, _state, claimTimestampWrites) => {
       if (!dispatches) return;
       claimTimestampWrites();

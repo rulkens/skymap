@@ -21,6 +21,6 @@ export type LocalBubbleRenderer = {
     opacity: number,
   ): void;
   /** Every pipeline `draw` fetches: the uploaded mesh's, none before an upload. */
-  pipelineSpecs(): readonly RenderPipelineSpec[];
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   destroy(): void;
 };

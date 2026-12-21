@@ -45,6 +45,7 @@
  * against every pipeline (which `layout:'auto'` does NOT guarantee).
  */
 
+import { rendererFacet } from '../../../../services/gpu/rendererFacet';
 import type { GpuContext } from '../../../../../packages/shared/src/@types/rendering/GpuContext';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { StructureMarkerRenderer } from '../@types/StructureMarkerRenderer';
@@ -451,7 +452,7 @@ export function createStructureMarkerRenderer(
     draw,
     markerCount,
     pipelineSpecs: [haloSpec, ringSpec],
-    pickPipelineSpecs: [ringPickSpec],
+    pick: rendererFacet('structureMarkerRendererPick', [ringPickSpec]),
     pickRing,
     destroy,
   };

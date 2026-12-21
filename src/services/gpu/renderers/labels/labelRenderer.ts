@@ -9,6 +9,7 @@
  * per `OverlaySceneOcclusion` kind: group(1) is the sampled-depth joint, or one mask texture.
  */
 
+import { rendererFacet } from '../../rendererFacet';
 import type { GpuContext } from '../../../../../packages/shared/src/@types/rendering/GpuContext';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { LabelRenderer } from '../../../../@types/rendering/LabelRenderer';
@@ -72,16 +73,21 @@ export function createLabelRenderer(
   const maskLayout = bindGroupLayout(device, LABEL_OCCLUSION_MASK_LAYOUT);
   const occlusionDepthFrameBuffer = createOcclusionDepthFrameBuffer(device, 'label-depth-frame');
 
+  const specsOf = (variant: LabelVariant) => ({
+    glyphs: labelPipeline(variant, 'glyphs', targetFormat),
+    leaders: labelPipeline(variant, 'leaders', targetFormat),
+  });
+  const specs = { plain: specsOf('plain'), occlude: specsOf('occlude'), mask: specsOf('mask') };
   const pairSpecs = (variant: LabelVariant): readonly RenderPipelineSpec[] => [
-    labelPipeline(variant, 'glyphs', targetFormat),
-    labelPipeline(variant, 'leaders', targetFormat),
+    specs[variant].glyphs,
+    specs[variant].leaders,
   ];
   // Picked per draw from the occlusion value handed over: a frame in which no foreground
   // body drew has none, and still paints its labels through a valid plain draw rather than
   // an occlusion draw with group(1) unbound. The mask pair serves only the dome.
   const pairOf = (variant: LabelVariant): LabelPipelines => ({
-    glyphs: pipeline(device, labelPipeline(variant, 'glyphs', targetFormat)),
-    leaders: pipeline(device, labelPipeline(variant, 'leaders', targetFormat)),
+    glyphs: pipeline(device, specs[variant].glyphs),
+    leaders: pipeline(device, specs[variant].leaders),
   });
 
   const cornerBuffer = device.createBuffer({
@@ -279,7 +285,9 @@ export function createLabelRenderer(
     label: 'labelRenderer',
     set,
     draw,
-    pipelinesFor: pairSpecs,
+    pipelineSpecs: pairSpecs('plain'),
+    occlude: rendererFacet('labelOcclude', pairSpecs('occlude')),
+    mask: rendererFacet('labelMask', pairSpecs('mask')),
     destroy,
   };
   renderer satisfies Renderer;

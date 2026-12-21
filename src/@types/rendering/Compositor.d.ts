@@ -15,7 +15,7 @@ import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/ren
 import type { ToneMap } from './ToneMap';
 
 export type Compositor = {
-  /** Renderer label (required by the Renderer base contract; identifies this Compositor in debug output). */
+  /** Identifies this Compositor in debug output. Not a `Renderer`: its pipelines are per (blend, format, film) variant, checked by the executor step. */
   readonly label: string;
   /**
    * Composite the source texture onto the target within the given render pass.

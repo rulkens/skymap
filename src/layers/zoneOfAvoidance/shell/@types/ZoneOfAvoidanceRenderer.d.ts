@@ -61,5 +61,5 @@ export type ZoneOfAvoidanceRenderer = Renderer & {
   /** Every pipeline `draw` fetches. */
   readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /** Every pipeline `drawPick` fetches. */
-  readonly pickPipelineSpecs: readonly RenderPipelineSpec[];
+  readonly pick: Renderer;
 };

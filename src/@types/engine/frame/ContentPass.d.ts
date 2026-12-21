@@ -16,7 +16,7 @@
  * pipeline over the same geometry.
  */
 
-import type { PipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/PipelineSpec';
+import type { Renderer } from '../../rendering/Renderer';
 import type { SlabView } from './SlabView';
 import type { FrameView } from './FrameView';
 import type { PassState } from './PassState';
@@ -40,12 +40,12 @@ export type ContentPass<K extends ShowKey = ShowKey> = {
     ...fade: FadeParam<K, ShowKey>
   ): boolean;
   /**
-   * Every pipeline `draw` fetches with `pipeline()` this frame. The executor skips
-   * the row while any is compiling and records `pipelinesPending`; it is asked only
-   * once `enabled` is true, so a pipeline compiles on the first frame its row would
-   * draw. A row that draws a pipeline it did not declare throws.
+   * The renderers `draw` draws through, or their facets: the executor derives the pipelines
+   * from them and skips the row while any is compiling, recording `pipelinesPending`. Asked
+   * only once `enabled` is true, so a pipeline compiles on the first frame its row would draw.
+   * A row with no renderer returns `[]`; a renderer not built yet is `null`.
    */
-  pipelines(state: PassState, view: SlabView): readonly PipelineSpec[];
+  drawRenderers(state: PassState, view: SlabView): readonly (Renderer | null | undefined)[];
   /**
    * Issue draw calls into the open render pass for this step. Called only when
    * `enabled` returned `true`. Must not call `pass.end()` — the pass lifetime
@@ -113,12 +113,12 @@ export type ContentPass<K extends ShowKey = ShowKey> = {
     ...fade: FadeParam<K, ShowKey>
   ): boolean;
 } & (
-  | { readonly drawPick?: undefined; readonly pickPipelines?: undefined }
+  | { readonly drawPick?: undefined; readonly pickRenderers?: undefined }
   | {
       /**
        * Issue pick-ID draw calls for this pass, into the parallel pick
        * program's render pass. A pass that does not participate in picking
-       * omits both this and `pickPipelines`.
+       * omits both this and `pickRenderers`.
        */
       drawPick(
         pass: GPURenderPassEncoder,
@@ -128,10 +128,10 @@ export type ContentPass<K extends ShowKey = ShowKey> = {
         ...fade: FadeParam<K, ShowKey>
       ): void;
       /**
-       * Every pipeline `drawPick` fetches. Required beside `drawPick` by the type: a pick
+       * The renderers `drawPick` draws through. Required beside `drawPick` by the type: a pick
        * whose pipelines are not ready skips the pass and so misses.
        */
-      pickPipelines(state: PassState, view: SlabView): readonly PipelineSpec[];
+      pickRenderers(state: PassState, view: SlabView): readonly (Renderer | null | undefined)[];
     }
 ) &
   ([ShowKey] extends [K]

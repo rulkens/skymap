@@ -17,7 +17,7 @@ import { compiled } from '../../../helpers/gpu/trivialPipelineSpec';
 describe('createAdditiveUpsample', () => {
   it('builds a pipeline with additive blend for color and alpha', async () => {
     const device = fakeGpuDevice();
-    await compiled(device, ...createAdditiveUpsample(device, 'rgba16float').pipelineSpecs());
+    await compiled(device, ...createAdditiveUpsample(device, 'rgba16float').pipelineSpecs);
     const descs = device.calls.createRenderPipelineAsync;
     expect(descs).toHaveLength(1);
     const target = (descs[0]!.fragment as GPUFragmentState).targets![0]!;
@@ -39,7 +39,7 @@ describe('createAdditiveUpsample', () => {
   it('draw() records setPipeline, setBindGroup(0, ...), draw(3, 1, 0, 0) with halfResView bound', async () => {
     const device = fakeGpuDevice();
     const upsample = createAdditiveUpsample(device, 'rgba16float');
-    await compiled(device, ...upsample.pipelineSpecs());
+    await compiled(device, ...upsample.pipelineSpecs);
     const pass = device
       .createCommandEncoder()
       .beginRenderPass({ colorAttachments: [] } as GPURenderPassDescriptor);

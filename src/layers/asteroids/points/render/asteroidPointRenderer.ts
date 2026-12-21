@@ -8,6 +8,7 @@
  * @module
  */
 
+import { rendererFacet } from '../../../../services/gpu/rendererFacet';
 import type { AsteroidPointRenderer } from '../@types/AsteroidPointRenderer';
 import type { AsteroidPointFrame } from '../@types/AsteroidPointFrame';
 import type { AsteroidKeplerSolver } from '../../kepler/@types/AsteroidKeplerSolver';
@@ -181,7 +182,7 @@ export function createAsteroidPointRenderer({
     draw: (pass, frame) => record(pass, frame, drawBinding, spec),
     drawPick: (pass, frame) => record(pass, frame, pickBinding, ASTEROID_POINT_PICK_PIPELINE),
     pipelineSpecs: [spec],
-    pickPipelineSpecs: [ASTEROID_POINT_PICK_PIPELINE],
+    pick: rendererFacet('asteroidPointRendererPick', [ASTEROID_POINT_PICK_PIPELINE]),
     destroy() {
       drawBinding.destroy();
       pickBinding.destroy();

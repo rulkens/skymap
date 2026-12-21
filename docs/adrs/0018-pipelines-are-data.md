@@ -41,6 +41,10 @@ creates a pipeline, shader module or layout.**
   content (`specKey`, so a spec function may build a fresh object per call); shader modules and layouts
   are keyed by their module-level const. A bind group takes its layout from `bindGroupLayout(device, SPEC)`, never from a
   pipeline.
+- **Renderers own their pipelines; rows name renderers.** `Renderer.pipelineSpecs` is built once at
+  create. A pass declares `drawRenderers` (and `pickRenderers`, a compute `encodeRenderers`), and the
+  executor derives readiness from them, so a row never repeats which pipelines its renderer fetches. A
+  renderer serving several rows hands each a facet.
 - **Explicit layouts only.** `'auto'` is not a legal layout.
 - **When pipelines compile.** Boot-time renderers await their pipelines in parallel. A pipeline that is
   used only later is wrapped in `lazyCompile`: it starts compiling on first use, draws nothing while

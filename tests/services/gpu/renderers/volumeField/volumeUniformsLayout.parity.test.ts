@@ -47,7 +47,7 @@ describe('VolumeUniforms layout', () => {
       targetFormat: 'rgba16float',
       jitterMask: { createView: () => ({}) } as unknown as GPUTexture,
     });
-    await compiled(device, ...renderer.pipelineSpecs(true));
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.levels.pipelineSpecs);
     renderer.upload('field', VOLUME, {
       paletteId: 'viridis',
       contrastCenter: 405,
@@ -134,7 +134,7 @@ describe('RegionUniforms layout', () => {
       targetFormat: 'rgba16float',
       jitterMask: { createView: () => ({}) } as unknown as GPUTexture,
     });
-    await compiled(device, ...renderer.pipelineSpecs(true));
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.levels.pipelineSpecs);
     renderer.upload('field', VOLUME, {
       paletteId: 'viridis',
       contrastCenter: 0,

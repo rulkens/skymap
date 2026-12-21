@@ -6,7 +6,7 @@
  * contract, the `setStars` / `draw` method surface, the late-binding
  * behaviour (draw is a no-op until stars land, and again after an empty
  * upload), and the additive-depthless pipeline profile — the load-bearing
- * difference from the sphere-body renderers: additive blend on the caller's
+ * difference from the sphere-body drawRenderers: additive blend on the caller's
  * `targetFormat` and NO `depthStencil` state, because the hdr target has no
  * depth attachment.
  */

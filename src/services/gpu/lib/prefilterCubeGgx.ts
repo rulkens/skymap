@@ -8,13 +8,10 @@
  * same submit hands every pass the last write (`docs/RENDERER.md`).
  */
 
+import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { pipeline } from '../../../../packages/shared/src/services/gpu/pipelines/pipeline';
-import {
-  PREFILTER_CUBE_LAYOUT,
-  PREFILTER_PARAMS_BYTES,
-  prefilterCubeGgxPipeline,
-} from './prefilterCubeGgxPipelines';
+import { PREFILTER_CUBE_LAYOUT, PREFILTER_PARAMS_BYTES } from './prefilterCubeGgxPipelines';
 
 // Hammersley taps per texel. The source is 128 px faces, so the roughness-1
 // mip integrates a hemisphere of ~100k texels into one; fewer taps let a
@@ -25,8 +22,12 @@ const PREFILTER_SAMPLES = 512;
 const PARAMS_STRIDE_BYTES = 256;
 const CUBE_FACES = 6;
 
-/** Throws unless `prefilterCubeGgxPipeline(cube.format)` is ready: the caller checks `pipelineReady` first. */
-export function prefilterCubeGgx(device: GPUDevice, cube: GPUTexture): void {
+/** Throws unless `spec` is ready: the caller checks `pipelineReady` first. */
+export function prefilterCubeGgx(
+  device: GPUDevice,
+  cube: GPUTexture,
+  spec: RenderPipelineSpec,
+): void {
   const levels = cube.mipLevelCount;
 
   // Filtering across the source's texels is what the taps rely on:
@@ -98,7 +99,7 @@ export function prefilterCubeGgx(device: GPUDevice, cube: GPUTexture): void {
           },
         ],
       });
-      pass.setPipeline(pipeline(device, prefilterCubeGgxPipeline(cube.format)));
+      pass.setPipeline(pipeline(device, spec));
       pass.setBindGroup(0, bindGroup, [((mip - 1) * CUBE_FACES + face) * PARAMS_STRIDE_BYTES]);
       pass.draw(3, 1, 0, 0);
       pass.end();

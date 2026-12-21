@@ -22,7 +22,7 @@ async function run(mips: number) {
     usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
   });
   await compiled(device, prefilterCubeGgxPipeline('rgba16float'));
-  prefilterCubeGgx(device, cube);
+  prefilterCubeGgx(device, cube, prefilterCubeGgxPipeline('rgba16float'));
   return device.calls;
 }
 

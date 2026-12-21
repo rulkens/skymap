@@ -36,8 +36,8 @@ describe('createFlowFieldRenderer', () => {
     const renderer = await createFlowFieldRenderer({ device, targetFormat: 'rgba16float' });
     await landSpecs(device, [
       ...renderer.pipelineSpecs,
-      ...renderer.computePipelineSpecs('advect'),
-      ...renderer.computePipelineSpecs('streamline'),
+      ...renderer.compute['advect'].pipelineSpecs,
+      ...renderer.compute['streamline'].pipelineSpecs,
     ]);
     renderer.upload(mockCube());
 
@@ -82,8 +82,8 @@ describe('createFlowFieldRenderer', () => {
     const renderer = await createFlowFieldRenderer({ device, targetFormat: 'rgba16float' });
     await landSpecs(device, [
       ...renderer.pipelineSpecs,
-      ...renderer.computePipelineSpecs('advect'),
-      ...renderer.computePipelineSpecs('streamline'),
+      ...renderer.compute['advect'].pipelineSpecs,
+      ...renderer.compute['streamline'].pipelineSpecs,
     ]);
     renderer.upload(mockCube());
 
@@ -129,8 +129,8 @@ describe('createFlowFieldRenderer', () => {
     const renderer = await createFlowFieldRenderer({ device, targetFormat: 'rgba16float' });
     await landSpecs(device, [
       ...renderer.pipelineSpecs,
-      ...renderer.computePipelineSpecs('advect'),
-      ...renderer.computePipelineSpecs('streamline'),
+      ...renderer.compute['advect'].pipelineSpecs,
+      ...renderer.compute['streamline'].pipelineSpecs,
     ]);
     const textures: GPUTexture[] = [];
     const createTexture = device.createTexture.bind(device);

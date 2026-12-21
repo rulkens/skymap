@@ -25,7 +25,7 @@ describe('gateComputeByFade', () => {
     const compute: ContentCompute<'flow'> = {
       name: 'c',
       scope: 'once',
-      pipelines: () => [],
+      encodeRenderers: () => [],
       fade: 'flow',
       encode,
     };

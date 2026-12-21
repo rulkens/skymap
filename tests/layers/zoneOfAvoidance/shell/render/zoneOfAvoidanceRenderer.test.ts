@@ -14,7 +14,7 @@ describe('createZoneOfAvoidanceRenderer', () => {
     // COSMO pick draws.
     const device = fakeGpuDevice();
     const built = await createZoneOfAvoidanceRenderer(device, 'rgba16float', 37);
-    await compiled(device, ...built.pipelineSpecs, ...built.pickPipelineSpecs);
+    await compiled(device, ...built.pipelineSpecs, ...built.pick.pipelineSpecs);
     const pick = device.calls.createRenderPipelineAsync.find(
       (p) => p.label === 'zoneOfAvoidance-pick-pipeline',
     );
@@ -49,7 +49,7 @@ describe('zoneOfAvoidanceRenderer window rect', () => {
       .createCommandEncoder()
       .beginRenderPass({ colorAttachments: [] } as GPURenderPassDescriptor);
     const renderer = await createZoneOfAvoidanceRenderer(device, 'rgba16float', 37);
-    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pickPipelineSpecs);
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pick.pipelineSpecs);
     const windowRect = () =>
       Array.from(
         new Float32Array(device.calls.writeBuffer.at(-1)!.data as ArrayBuffer).subarray(28, 32),

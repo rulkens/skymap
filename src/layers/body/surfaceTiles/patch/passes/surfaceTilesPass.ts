@@ -32,7 +32,7 @@ export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
   return {
     name: 'surface-tiles',
 
-    pipelines: () => runtime.surfaceTileRenderer.pipelineSpecs,
+    drawRenderers: () => [runtime.surfaceTileRenderer],
 
     enabled(_state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;

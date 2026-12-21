@@ -69,7 +69,7 @@ export function ringsPass(runtime: BodyRuntime): ContentPass {
   return {
     name: 'rings',
 
-    pipelines: () => runtime.ringRenderer.pipelineSpecs,
+    drawRenderers: () => [runtime.ringRenderer],
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;

@@ -18,7 +18,7 @@ export function localBubblePass(runtime: LocalBubbleRuntime): ContentPass<'local
     name: 'local-bubble',
     fade: 'localBubble',
 
-    pipelines: () => runtime.renderer.pipelineSpecs(),
+    drawRenderers: () => [runtime.renderer],
 
     enabled(state) {
       return (

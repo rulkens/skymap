@@ -6,7 +6,7 @@
  * `starPointRenderer.test.ts`). These pin the `Renderer` contract, the `draw`
  * method surface, the batch-in-draw behaviour (count clamped to the cap, a
  * zero-count draw a no-op), the additive-depthless pipeline profile (the
- * load-bearing difference from the sphere-body renderers: additive blend on the
+ * load-bearing difference from the sphere-body drawRenderers: additive blend on the
  * caller's `targetFormat` and NO `depthStencil`, because the hdr target has no
  * depth attachment), and the 7-float / 28-byte instance stride + offsets (the
  * vertex-stride keep-rule — a byte-layout drift here silently reads garbage).

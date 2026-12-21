@@ -50,7 +50,7 @@ export function texturedBodiesPass(runtime: BodyRuntime): ContentPass {
   return {
     name: 'textured-bodies',
 
-    pipelines: () => runtime.texturedBodyRenderer.pipelineSpecs,
+    drawRenderers: () => [runtime.texturedBodyRenderer],
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;

@@ -36,5 +36,5 @@ export type DebugLineRenderer = {
   /** Release all GPU resources. No-op if constructed with a null device. */
   destroy(): void;
   /** Every pipeline `draw` fetches; the pass declares them. */
-  pipelineSpecs(): readonly RenderPipelineSpec[];
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
 };

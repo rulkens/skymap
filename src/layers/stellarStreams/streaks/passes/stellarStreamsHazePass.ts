@@ -20,7 +20,7 @@ export function stellarStreamsHazePass(
     name: 'stellar-streams-haze',
     fade: 'stellarStreams',
 
-    pipelines: () => runtime.renderer.pipelineSpecs,
+    drawRenderers: () => [runtime.renderer],
 
     enabled(state) {
       return stellarStreamsLookLive(runtime, state.settings.stellarStreams.haze);

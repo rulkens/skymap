@@ -273,7 +273,7 @@ export function createLabel3DRenderer(
 
   const renderer: Label3DRenderer = {
     label: 'label3DRenderer',
-    pipelineSpecs: () => [spec],
+    pipelineSpecs: [spec],
     setLabels,
     draw,
     glyphCount,

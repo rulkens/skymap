@@ -140,7 +140,7 @@ describe('StructureMarkerRenderer colour target', () => {
       STRUCTURE_IDS,
       CODE_OF,
     );
-    await compiled(device, ...built.pipelineSpecs, ...built.pickPipelineSpecs);
+    await compiled(device, ...built.pipelineSpecs, ...built.pick.pipelineSpecs);
 
     const formatByLabel = new Map(
       device.calls.createRenderPipelineAsync.map((p) => [
@@ -166,7 +166,7 @@ describe('StructureMarkerRenderer colour target', () => {
       STRUCTURE_IDS,
       CODE_OF,
     );
-    await compiled(device, ...built.pipelineSpecs, ...built.pickPipelineSpecs);
+    await compiled(device, ...built.pipelineSpecs, ...built.pick.pipelineSpecs);
     const pick = device.calls.createRenderPipelineAsync.find(
       (p) => p.label === 'structure-marker-ring-pick-pipeline',
     );
@@ -190,7 +190,7 @@ describe('StructureMarkerRenderer pick camera', () => {
       STRUCTURE_IDS,
       CODE_OF,
     );
-    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pickPipelineSpecs);
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pick.pipelineSpecs);
     renderer.setMarkers([cluster(1)], [0, 0, 0]);
     device.calls.writeBuffer.length = 0;
 
@@ -244,7 +244,7 @@ describe('StructureMarkerRenderer instance eye', () => {
       STRUCTURE_IDS,
       CODE_OF,
     );
-    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pickPipelineSpecs);
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pick.pipelineSpecs);
     renderer.setMarkers([{ ...cluster(1), worldPos: [100, 0, 0] }], [99.5, 0, 0]);
     const packed = lastWrite();
     expect(Array.from(packed.subarray(0, 3))).toEqual([0.5, 0, 0]);
@@ -260,7 +260,7 @@ describe('StructureMarkerRenderer instance eye', () => {
       STRUCTURE_IDS,
       CODE_OF,
     );
-    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pickPipelineSpecs);
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pick.pipelineSpecs);
     renderer.setMarkers([cluster(1), { ...cluster(2), pickable: false }], [0, 0, 0]);
     const packed = lastWrite();
     // Two 13-float instances: the flag is the last lane of each, and the
@@ -280,7 +280,7 @@ describe('StructureMarkerRenderer instance eye', () => {
       STRUCTURE_IDS,
       CODE_OF,
     );
-    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pickPipelineSpecs);
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pick.pipelineSpecs);
     const eyeA: [number, number, number] = [10, 20, 30];
     renderer.setMarkers([cluster(1)], eyeA);
     device.calls.writeBuffer.length = 0;

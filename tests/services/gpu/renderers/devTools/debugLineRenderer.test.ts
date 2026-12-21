@@ -29,7 +29,7 @@ describe('DebugLineRenderer vertex state', () => {
     };
 
     const renderer = createDebugLineRenderer(ctx, ctx.format);
-    await compiled(device, ...renderer.pipelineSpecs());
+    await compiled(device, ...renderer.pipelineSpecs);
 
     const fed = Array.from(device.calls.createRenderPipelineAsync[0]!.vertex.buffers!)
       .flatMap((b) => Array.from(b!.attributes))

@@ -228,3 +228,9 @@ Explore enabled 1.15 · freeze 4.02 s · Earth textures 5.73 · ready 8.02):
 ## Out of scope
 
 Device-loss recovery.
+
+### Rows declare renderers
+
+A pass names its renderers (`drawRenderers`, `pickRenderers`; a compute `encodeRenderers`), never
+pipelines. `Renderer.pipelineSpecs` is built once at create and the executor reads it, so the
+information lives in one place. A renderer serving several rows exposes one facet per row.

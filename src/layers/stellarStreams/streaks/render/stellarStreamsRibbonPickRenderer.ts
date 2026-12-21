@@ -53,6 +53,7 @@ export function createStellarStreamsRibbonPickRenderer(
   let segmentCount = 0;
 
   return {
+    label: 'stellarStreamsRibbonPickRenderer',
     upload(meta) {
       const ribbons = stellarStreamRibbons(meta);
       segments?.destroy();

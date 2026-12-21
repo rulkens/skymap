@@ -9,6 +9,7 @@
  */
 
 import { mat4, type Mat4 } from 'wgpu-matrix';
+import { rendererFacet } from '../../rendererFacet';
 import type { ScalarFieldPaletteId } from '../../../../../packages/shared/src/@types/data/volume/ScalarFieldPaletteId';
 import type { VolumeFieldDefaults } from '../../../../@types/data/volume/VolumeFieldDefaults';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
@@ -414,7 +415,8 @@ export function createVolumeFieldRenderer<Id extends string>({
     attachRegion,
     unload,
     hasActiveFields,
-    pipelineSpecs: (withLevels) => [...marchSpecs, decaySpec, ...(withLevels ? levelSpecs : [])],
+    pipelineSpecs: [...marchSpecs, decaySpec],
+    levels: rendererFacet('volumeFieldLevels', levelSpecs),
     levelsReady: () => allPipelinesReady(device, levelSpecs),
     draw,
     destroy,

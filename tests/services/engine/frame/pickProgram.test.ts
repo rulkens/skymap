@@ -102,17 +102,17 @@ function makeContentPass(opts: {
   slab: number | 'body';
   enabled: boolean;
   pickEnabled?: boolean;
-  pickPipelines?: ContentPass['pickPipelines'];
+  pickRenderers?: ContentPass['pickRenderers'];
   pickTarget?: 'overlay';
   drawPick?: ContentPass['drawPick'];
 }): ContentPass {
   return {
     name: borrowedName(opts.slab),
-    pipelines: () => [],
+    drawRenderers: () => [],
     enabled: () => opts.enabled,
     draw: vi.fn(),
     ...(opts.pickEnabled !== undefined ? { pickEnabled: () => opts.pickEnabled } : {}),
-    ...(opts.pickPipelines ? { pickPipelines: opts.pickPipelines } : {}),
+    ...(opts.pickRenderers ? { pickRenderers: opts.pickRenderers } : {}),
     ...(opts.pickTarget !== undefined ? { pickTarget: opts.pickTarget } : {}),
     ...(opts.drawPick ? { drawPick: opts.drawPick } : {}),
   } as ContentPass;
@@ -195,7 +195,7 @@ function makeDevice(
       };
     }),
     queue: { submit: vi.fn() },
-    // Pipeline creation for `pickPipelines`: stubs, with the compile held until a test lands it.
+    // Pipeline creation for `pickRenderers`: stubs, with the compile held until a test lands it.
     createShaderModule: vi.fn(() => ({ getCompilationInfo: async () => ({ messages: [] }) })),
     createBindGroupLayout: vi.fn(() => ({})),
     createPipelineLayout: vi.fn(() => ({})),
@@ -319,7 +319,12 @@ describe('createPickProgram', () => {
       canvas: CANVAS,
       state: makeState(() => undefined),
       passes: [
-        makeContentPass({ slab: COSMO, enabled: true, drawPick, pickPipelines: () => [spec] }),
+        makeContentPass({
+          slab: COSMO,
+          enabled: true,
+          drawPick,
+          pickRenderers: () => [{ label: 'pick', pipelineSpecs: [spec], destroy() {} }],
+        }),
       ],
     });
 

@@ -93,7 +93,7 @@ describe('milkyWayPickRenderer (stub device)', () => {
     const device = fakeGpuDevice();
     const writeBufferCalls = device.calls.writeBuffer;
     const r = createMilkyWayPickRenderer(ctxOf(device), false, PICK_CODE);
-    await compiled(device, r.pickSpec);
+    await compiled(device, ...r.pipelineSpecs);
 
     writeBufferCalls.length = 0; // discard the construction write
     const pass = device.createCommandEncoder().beginRenderPass({ colorAttachments: [] });

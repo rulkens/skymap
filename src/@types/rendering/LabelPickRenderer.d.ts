@@ -25,5 +25,5 @@ export type LabelPickRenderer = {
   /** Release the uniform + instance buffers. */
   destroy(): void;
   /** Every pipeline `draw` fetches; the pass declares them. */
-  pipelineSpecs(): readonly RenderPipelineSpec[];
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
 };

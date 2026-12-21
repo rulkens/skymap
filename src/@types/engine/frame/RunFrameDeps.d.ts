@@ -1,6 +1,6 @@
 /**
  * RunFrameDeps — the closure captures the per-frame body relies on. It carries no
- * renderers: every `ContentPass` reads its own (core's off `state.gpu`, a Layer's
+ * drawRenderers: every `ContentPass` reads its own (core's off `state.gpu`, a Layer's
  * off its runtime).
  */
 

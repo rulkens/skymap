@@ -215,7 +215,7 @@ export function createSampledTrailRenderer(
 
   const renderer: SampledTrailRenderer = {
     label: 'sampledTrailRenderer',
-    pipelineSpecs: () => [spec],
+    pipelineSpecs: [spec],
     ensureTracks,
     beginFrame,
     drawTrail,

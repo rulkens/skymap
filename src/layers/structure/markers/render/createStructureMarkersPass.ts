@@ -22,9 +22,9 @@ export function createStructureMarkersPass(
     name: spec.name,
     fade: 'structureRing',
 
-    pipelines: () => renderer.pipelineSpecs,
+    drawRenderers: () => [renderer],
 
-    pickPipelines: () => renderer.pickPipelineSpecs,
+    pickRenderers: () => [renderer.pick],
 
     enabled(_state, ctx, _view, fade) {
       // Value before plan: the (hdr, NEAR0) group must empty from the handed value alone,

@@ -1,3 +1,5 @@
+import type { PipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/PipelineSpec';
+
 /**
  * Renderer — the minimum contract every renderer in `services/gpu/renderers/`
  * satisfies.
@@ -29,10 +31,16 @@
  *
  * See `docs/superpowers/audits/2026-05-11-renderer-state-audit.md` for
  * the full per-renderer breakdown that informed this contract.
+ *
+ * `pipelineSpecs` is every pipeline its main draw/encode fetches; a pass declares its renderers and
+ * the executor derives readiness from them. One renderer serving several rows that compile
+ * independently hands each row a facet (its own `Renderer`).
  */
 export type Renderer = {
   /** Human-readable identifier (e.g. `'galaxyPointRenderer'`). */
   readonly label: string;
+  /** Built once at create (a getter when the set follows the renderer's own reconciled state). */
+  readonly pipelineSpecs: readonly PipelineSpec[];
   /** Release every GPU resource this renderer owns. */
   destroy(): void;
 };

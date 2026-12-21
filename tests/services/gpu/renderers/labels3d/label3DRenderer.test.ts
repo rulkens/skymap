@@ -332,7 +332,7 @@ describe('label3DRenderer colour target + blend', () => {
     // ctx.format-style call: pass a DIFFERENT format than the swap chain
     // would use, so a regression to a hard-coded format fails this test.
     const renderer = createLabel3DRenderer(device, 'rgba16float', FIXTURE_ATLASES);
-    await compiled(device, ...renderer.pipelineSpecs());
+    await compiled(device, ...renderer.pipelineSpecs);
     const renderPipelines = device.calls.createRenderPipelineAsync;
     expect(renderPipelines).toHaveLength(1);
     const target = Array.from(renderPipelines[0]!.fragment!.targets!)[0]!;

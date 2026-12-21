@@ -6,6 +6,7 @@
  * twilight knobs and startup LUTs the shell does — one atmosphere, two consumers.
  */
 
+import { rendererFacet } from '../../../../services/gpu/rendererFacet';
 import type { AerialBundleResources } from '../@types/AerialBundleResources';
 import type { AerialPerspectiveRenderer } from '../@types/AerialPerspectiveRenderer';
 import { DUAL_SOURCE_FEATURE } from '../../../../data/rendering/dualSourceBlend';
@@ -225,7 +226,12 @@ export function createAerialPerspectiveRenderer(
 
   return {
     label: 'aerialPerspectiveRenderer',
-    pipelineSpecs: { bake: [BAKE_PIPELINE], apply: applySpecs, sky: skySpecs },
+    pipelineSpecs: [BAKE_PIPELINE, ...applySpecs, ...skySpecs],
+    facets: {
+      bake: rendererFacet('aerialBake', [BAKE_PIPELINE]),
+      apply: rendererFacet('aerialApply', applySpecs),
+      sky: rendererFacet('aerialSky', skySpecs),
+    },
     writeUniforms,
     bake,
     draw,

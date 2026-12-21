@@ -10,6 +10,7 @@
  * slot, re-rendered only when its body's mesh or mesh-frame sun moves (`renderShadows`).
  */
 
+import { rendererFacet } from '../../rendererFacet';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { MeshBodyRenderer } from '../../../../@types/rendering/MeshBodyRenderer';
 import type { MeshResources } from '../../../../@types/rendering/MeshResources';
@@ -41,7 +42,7 @@ import { MESH_VERTEX_SLOTS } from '../../../../data/mesh/meshVertexSlots';
 import { MESH_TEXTURE_SLOTS } from '../../../../data/mesh/meshTextureSlots';
 import { generateMipChain, mipLevelCount } from '../../lib/generateMipChain';
 import { mipChainPipeline } from '../../lib/mipChainPipelines';
-import { prefilterCubeGgxPipeline } from '../../lib/prefilterCubeGgxPipelines';
+import { PROBE_FORMAT, PROBE_PREFILTER_PIPELINE } from '../../lib/prefilterCubeGgxPipelines';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import {
   MESH_BODY_LAYOUT,
@@ -63,8 +64,6 @@ import type { ContactShadowResources } from '../../../../@types/rendering/Contac
 
 // The unit cube as 12 non-indexed triangles, generated in the vertex stage.
 const CUBE_VERTEX_COUNT = 36;
-
-const PROBE_FORMAT: GPUTextureFormat = 'rgba16float';
 
 /**
  * @param init.reversedZ selects this slab's depth convention (single-sourced in
@@ -240,7 +239,7 @@ export async function createMeshBodyRenderer(init: {
       usage: GPUTextureUsage.RENDER_ATTACHMENT,
     });
     // The first capture's prefilter fetches this pipeline, so start it with the mesh.
-    pipelineReady(device, prefilterCubeGgxPipeline(PROBE_FORMAT));
+    pipelineReady(device, PROBE_PREFILTER_PIPELINE);
     return { cube, depth };
   }
 
@@ -584,8 +583,8 @@ export async function createMeshBodyRenderer(init: {
     shadowOf,
     groundCasters,
     pipelineSpecs: [bodySpec],
-    contactPipelineSpecs: [contactSpec],
-    shadowPipelineSpecs: [meshShadowPipeline],
+    contact: rendererFacet('meshBodyContact', [contactSpec]),
+    shadow: rendererFacet('meshBodyShadow', [meshShadowPipeline]),
     get shadowMapView() {
       return shadowMap.view;
     },

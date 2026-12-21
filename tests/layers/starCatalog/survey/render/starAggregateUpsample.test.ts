@@ -18,7 +18,7 @@ describe('createStarAggregateUpsample', () => {
   it('builds a pipeline with additive blend for colour and alpha', async () => {
     const device = fakeGpuDevice();
     const built = await createStarAggregateUpsample(device, 'rgba16float');
-    await compiled(device, ...built.pipelineSpecs());
+    await compiled(device, ...built.pipelineSpecs);
     const descs = device.calls.createRenderPipelineAsync;
     expect(descs).toHaveLength(1);
     const target = (descs[0]!.fragment as GPUFragmentState).targets![0]!;
@@ -31,7 +31,7 @@ describe('createStarAggregateUpsample', () => {
   it('uses a linear sampler for the bilinear upscale', async () => {
     const device = fakeGpuDevice();
     const built = await createStarAggregateUpsample(device, 'rgba16float');
-    await compiled(device, ...built.pipelineSpecs());
+    await compiled(device, ...built.pipelineSpecs);
     const samplers = device.calls.createSampler;
     expect(samplers).toHaveLength(1);
     expect(samplers[0]!.magFilter).toBe('linear');
@@ -41,7 +41,7 @@ describe('createStarAggregateUpsample', () => {
   it('draw() records the fullscreen draw binding the passed half-res view', async () => {
     const device = fakeGpuDevice();
     const upsample = await createStarAggregateUpsample(device, 'rgba16float');
-    await compiled(device, ...upsample.pipelineSpecs());
+    await compiled(device, ...upsample.pipelineSpecs);
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
     const halfResView = { __id: 'star-aggregates' } as unknown as GPUTextureView;
     upsample.draw(pass, halfResView);

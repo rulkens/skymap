@@ -16,7 +16,7 @@ export function atmosphereProbeShellPass(runtime: BodyRuntime): ContentPass {
   return {
     name: 'atmosphere-probe-shell',
 
-    pipelines: () => runtime.atmosphereShellRenderer.pipelineSpecs.probeShell,
+    drawRenderers: () => [runtime.atmosphereShellRenderer.facets.probeShell],
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;

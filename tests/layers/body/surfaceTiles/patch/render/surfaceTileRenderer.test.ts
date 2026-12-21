@@ -5,7 +5,7 @@ import type { SurfaceTileDrawArgs } from '../../../../../../src/layers/body/surf
 import { SURFACE_TILE_PRODUCTS } from '../../../../../../src/layers/body/surfaceTiles/format/data/surfaceTileProducts';
 import { descriptorOf, fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
 import { commandsNamed, fakeRenderPass } from '../../../../../helpers/gpu/fakePass';
-import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { compilePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/compilePipeline';
 
 const RADIUS_M = 6_371_000;
 const view = {} as GPUTextureView;
@@ -67,7 +67,7 @@ async function build() {
   const device = fakeGpuDevice();
   const renderer = createSurfaceTileRenderer(device, 'rgba16float', 'depth32float', true, 8, {});
   // What the executor does once the row's declaration is ready.
-  await Promise.all(renderer.pipelineSpecs.map((spec) => renderPipeline(device, spec)));
+  await Promise.all(renderer.pipelineSpecs.map((spec) => compilePipeline(device, spec).promise));
   return { device, renderer };
 }
 

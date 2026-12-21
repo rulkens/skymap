@@ -30,7 +30,7 @@ function makeRenderer(): LocalBubbleRenderer {
     upload: vi.fn(),
     hasMesh: vi.fn(),
     clearMesh: vi.fn(),
-    pipelineSpecs: () => [],
+    pipelineSpecs: [],
     draw: vi.fn(),
     destroy: vi.fn(),
   };

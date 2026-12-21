@@ -18,7 +18,7 @@ async function newFakeDeviceRenderer(
     hdrCapable: false,
   };
   const renderer = createSelectionRingRenderer(ctx, targetFormat ?? ctx.format, init);
-  await compiled(device, ...renderer.pipelineSpecs());
+  await compiled(device, ...renderer.pipelineSpecs);
   const newPass = () => {
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
     return { pass, record: device.calls.passes.at(-1)! };

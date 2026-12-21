@@ -177,7 +177,7 @@ describe('renderFrame', () => {
       });
       const letterboxRenderer = {
         draw: vi.fn(),
-        pipelineSpecs: () => [],
+        pipelineSpecs: [],
         destroy: vi.fn(),
         label: 'letterboxRenderer',
       };

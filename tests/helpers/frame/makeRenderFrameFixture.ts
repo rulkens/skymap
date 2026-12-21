@@ -133,7 +133,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     farDepthView: () => ({ __id: 'far-depth-view' }) as unknown as GPUTextureView,
   };
 
-  const galaxyPointRenderer = { draw: logged('galaxyPointRenderer.draw') };
+  const galaxyPointRenderer = { draw: logged('galaxyPointRenderer.draw'), pipelineSpecs: [] };
   // Empty planner outputs: both disk passes report `enabled: false`.
   const galaxyRuntime = {
     ...galaxyRowRuntime({ catalogs: new Map() }),
@@ -144,8 +144,13 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
   // No active field: both density passes stay off until a test revives the
   // renderer IN PLACE (the raymarch row captured it at construction).
   const densityRuntime = {
-    renderer: { draw: vi.fn(), hasActiveFields: () => false, pipelineSpecs: () => [] },
-    upsample: { draw: vi.fn(), pipelineSpecs: () => [], destroy: vi.fn() },
+    renderer: {
+      draw: vi.fn(),
+      hasActiveFields: () => false,
+      pipelineSpecs: [],
+      levels: { label: 'levels', pipelineSpecs: [], destroy: vi.fn() },
+    },
+    upsample: { draw: vi.fn(), pipelineSpecs: [], destroy: vi.fn() },
     jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
     slots: {},
   } as unknown as CosmicWebDensityRuntime;
@@ -153,6 +158,9 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
   const milkyWayCloudRenderer = {
     drawStars: logged('milkyWayCloudRenderer.drawStars'),
     drawDust: logged('milkyWayCloudRenderer.drawDust'),
+    pipelineSpecs: [],
+    stars: { label: 'stars', pipelineSpecs: [], destroy: vi.fn() },
+    dust: { label: 'dust', pipelineSpecs: [], destroy: vi.fn() },
   };
   // `additiveUpsample: null`, not absent: the pass guards on `=== null`.
   const milkyWayRuntime = {

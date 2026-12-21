@@ -20,8 +20,8 @@ export function zoneOfAvoidancePass(
   return {
     name: 'zone-of-avoidance',
     fade: 'zoneOfAvoidance',
-    pipelines: () => runtime.renderer.pipelineSpecs,
-    pickPipelines: () => runtime.renderer.pickPipelineSpecs,
+    drawRenderers: () => [runtime.renderer],
+    pickRenderers: () => [runtime.renderer.pick],
     enabled: () => true,
     pickEnabled: (_state, ctx) => ctx.snapshot.focusBlend === 0,
 

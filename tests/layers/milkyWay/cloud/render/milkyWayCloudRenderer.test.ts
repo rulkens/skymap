@@ -35,7 +35,7 @@ function findPipeline(device: { calls: FakeGpuCalls }, label: string): GPURender
 /** The renderer with both its pipelines landed, as the passes' declarations would have them. */
 async function readyRenderer(device: GPUDevice): Promise<MilkyWayCloudRenderer> {
   const renderer = createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
-  await compiled(device, renderer.starSpec, renderer.dustSpec);
+  await compiled(device, ...renderer.pipelineSpecs);
   return renderer;
 }
 

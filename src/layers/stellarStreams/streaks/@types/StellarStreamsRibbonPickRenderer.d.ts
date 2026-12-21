@@ -1,9 +1,9 @@
+import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { StellarStreamMeta } from '../../catalog/@types/StellarStreamMeta';
-import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
-export type StellarStreamsRibbonPickRenderer = {
+export type StellarStreamsRibbonPickRenderer = Renderer & {
   /** Builds the ribbon segments from the meta's centrelines. */
   upload(meta: readonly StellarStreamMeta[]): void;
   /** Frees the segment buffer; `draw` stamps nothing after. */
@@ -17,7 +17,5 @@ export type StellarStreamsRibbonPickRenderer = {
     eye: Readonly<Vec3>,
     focusedStream: number,
   ): void;
-  /** Every pipeline `draw` fetches. */
-  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   destroy(): void;
 };

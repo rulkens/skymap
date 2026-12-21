@@ -15,10 +15,9 @@ export function flowCompute(runtime: FlowRuntime): ContentCompute<'flow'> {
     name: 'flow',
     scope: 'once',
     fade: 'flow',
-    pipelines: (state) =>
-      slotReady(runtime.slot)
-        ? runtime.renderer.computePipelineSpecs(state.settings.flow.mode)
-        : [],
+    encodeRenderers: (state) => [
+      slotReady(runtime.slot) ? runtime.renderer.compute[state.settings.flow.mode] : null,
+    ],
     encode(encoder, ctx, state, claimTimestampWrites, fade) {
       if (fade === 0 || !slotReady(runtime.slot)) return;
       runtime.renderer.encodeCompute(

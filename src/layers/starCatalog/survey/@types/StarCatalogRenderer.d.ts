@@ -67,13 +67,13 @@ export type StarCatalogRenderer = Renderer & {
   encodeCut(encoder: GPUCommandEncoder, claimTimestampWrites: ClaimTimestampWrites): void;
   /** One stream of the cut for one source, drawn from the GPU's lists. */
   drawCut(pass: GPURenderPassEncoder, args: StarCatalogCutDrawArgs): void;
-  /** The cut's compute pipelines: none until a catalog is committed and a cut is planned. */
-  cutPipelineSpecs(): readonly ComputePipelineSpec[];
+  /** The cut compute row's facet: its pipelines, none until a catalog is committed and a cut is planned. */
+  readonly cut: Renderer;
   /**
-   * Every pipeline a leaf `drawCut` fetches, with the cut a sky capture submits on its first
-   * face (a main view's cut is the compute row's).
+   * The leaf row's facet: its pipeline plus the cut's, since a sky capture submits the cut on its
+   * first face (a main view's cut is the compute row's).
    */
-  leafPipelineSpecs(): readonly PipelineSpec[];
+  readonly leaf: Renderer;
   /** The same for the aggregate stream, which draws linear in a main view and knee'd in a capture. */
-  aggregatePipelineSpecs(): readonly PipelineSpec[];
+  readonly aggregate: Renderer;
 };

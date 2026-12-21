@@ -188,8 +188,8 @@ describe('starCatalogRenderer chunk pool', () => {
     const { device, buffers } = recordingDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     await landSpecs(device, [
-      ...renderer.leafPipelineSpecs(),
-      ...renderer.aggregatePipelineSpecs(),
+      ...renderer.leaf.pipelineSpecs,
+      ...renderer.aggregate.pipelineSpecs,
       ...CUT_SPECS,
     ]);
     renderer.upload('gaiaStars', octreeOf(), 2);
@@ -207,8 +207,8 @@ describe('starCatalogRenderer chunk pool', () => {
     const { device } = recordingDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     await landSpecs(device, [
-      ...renderer.leafPipelineSpecs(),
-      ...renderer.aggregatePipelineSpecs(),
+      ...renderer.leaf.pipelineSpecs,
+      ...renderer.aggregate.pipelineSpecs,
       ...CUT_SPECS,
     ]);
     expect(() => renderer.upload('gaiaStars', octreeOf({ chunkCapacity: 2 ** 25 }), 3)).toThrow(
@@ -221,8 +221,8 @@ describe('starCatalogRenderer chunk pool', () => {
     const { device, sizeOf, encoder } = recordingDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     await landSpecs(device, [
-      ...renderer.leafPipelineSpecs(),
-      ...renderer.aggregatePipelineSpecs(),
+      ...renderer.leaf.pipelineSpecs,
+      ...renderer.aggregate.pipelineSpecs,
       ...CUT_SPECS,
     ]);
     renderer.upload('gaiaStars', octreeOf({ chunks: 0 }), 256);
@@ -238,8 +238,8 @@ describe('starCatalogRenderer chunk pool', () => {
     const { device, writes } = recordingDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     await landSpecs(device, [
-      ...renderer.leafPipelineSpecs(),
-      ...renderer.aggregatePipelineSpecs(),
+      ...renderer.leaf.pipelineSpecs,
+      ...renderer.aggregate.pipelineSpecs,
       ...CUT_SPECS,
     ]);
     renderer.upload('gaiaStars', octreeOf(), 2);
@@ -274,8 +274,8 @@ describe('starCatalogRenderer chunk pool', () => {
     const { device, writes } = recordingDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     await landSpecs(device, [
-      ...renderer.leafPipelineSpecs(),
-      ...renderer.aggregatePipelineSpecs(),
+      ...renderer.leaf.pipelineSpecs,
+      ...renderer.aggregate.pipelineSpecs,
       ...CUT_SPECS,
     ]);
     const base = octreeOf({ chunks: 2 });
@@ -341,8 +341,8 @@ describe('starCatalogRenderer chunk pool', () => {
     const { device } = recordingDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     await landSpecs(device, [
-      ...renderer.leafPipelineSpecs(),
-      ...renderer.aggregatePipelineSpecs(),
+      ...renderer.leaf.pipelineSpecs,
+      ...renderer.aggregate.pipelineSpecs,
       ...CUT_SPECS,
     ]);
     renderer.upload('gaiaStars', octreeOf(), 2);
@@ -371,8 +371,8 @@ describe('starCatalogRenderer chunk pool', () => {
     const { device, writes } = recordingDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     await landSpecs(device, [
-      ...renderer.leafPipelineSpecs(),
-      ...renderer.aggregatePipelineSpecs(),
+      ...renderer.leaf.pipelineSpecs,
+      ...renderer.aggregate.pipelineSpecs,
       ...CUT_SPECS,
     ]);
     renderer.upload('gaiaStars', octreeOf(), 2);
@@ -406,8 +406,8 @@ describe('starCatalogRenderer chunk pool', () => {
     const { device, writes } = recordingDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     await landSpecs(device, [
-      ...renderer.leafPipelineSpecs(),
-      ...renderer.aggregatePipelineSpecs(),
+      ...renderer.leaf.pipelineSpecs,
+      ...renderer.aggregate.pipelineSpecs,
       ...CUT_SPECS,
     ]);
     // Index: level-2 row 0 roots chunk 0; the level-3 root. Chunk 0's level-1 row roots chunk 1.

@@ -61,10 +61,8 @@ export type MeshBodyRenderer = Renderer & {
   /** The whole shadow array, `texture_depth_2d_array`, for a pipeline that reads it. A new
    *  view after a resize: a bind group holding it is cached on its identity. */
   readonly shadowMapView: GPUTextureView;
-  /** Every pipeline `draw` fetches; the pass declares them. */
-  readonly pipelineSpecs: readonly RenderPipelineSpec[];
-  /** Every pipeline `drawContactShadow` fetches. */
-  readonly contactPipelineSpecs: readonly RenderPipelineSpec[];
-  /** Every pipeline `renderShadows` fetches; the `mesh-shadows` row declares them. */
-  readonly shadowPipelineSpecs: readonly RenderPipelineSpec[];
+  /** The contact-shadow row's facet: the pipelines `drawContactShadow` fetches. */
+  readonly contact: Renderer;
+  /** The `mesh-shadows` compute's facet: the pipelines `renderShadows` fetches. */
+  readonly shadow: Renderer;
 };

@@ -54,6 +54,7 @@
  * silently change the layout signature across the three sibling renderers.
  */
 
+import { rendererFacet } from '../../../../../services/gpu/rendererFacet';
 import type { ProceduralDiskInstance } from '../@types/ProceduralDiskInstance';
 import type { GalaxyCatalogId } from '../../../@types/GalaxyCatalogId';
 import type { ProceduralDiskRenderer } from '../@types/ProceduralDiskRenderer';
@@ -296,7 +297,7 @@ export function createProceduralDiskRenderer(init: Init): ProceduralDiskRenderer
     draw,
     pickDisks,
     pipelineSpecs: inner.pipelineSpecs,
-    pickPipelineSpecs: [pickSpec],
+    pick: rendererFacet('proceduralDiskRendererPick', [pickSpec]),
     destroy,
   };
   // 'satisfies Renderer' confirms the shared label+destroy contract

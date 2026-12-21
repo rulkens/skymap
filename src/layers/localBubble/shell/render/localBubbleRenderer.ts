@@ -85,6 +85,7 @@ export function createLocalBubbleRenderer(
 
   // The mesh's dtype picks the spec, so it is known only once a mesh is uploaded.
   let spec: RenderPipelineSpec | null = null;
+  let specs: readonly RenderPipelineSpec[] = [];
   let positionBuffer: GPUBuffer | null = null;
   let normalBuffer: GPUBuffer | null = null;
   let indexBuffer: GPUBuffer | null = null;
@@ -99,6 +100,7 @@ export function createLocalBubbleRenderer(
     indexBuffer = null;
     indexCount = 0;
     spec = null;
+    specs = [];
   }
 
   function upload(mesh: ShellMesh): void {
@@ -127,6 +129,7 @@ export function createLocalBubbleRenderer(
     indexCount = mesh.indices.length;
 
     spec = localBubblePipeline(mesh.dtype, targetFormat);
+    specs = [spec];
 
     uniformsScratch.set(buildModelMatrix(mesh), MODEL_F32_INDEX);
     uniformsScratch.set(LOCAL_BUBBLE_TINT, TINT_F32_INDEX);
@@ -168,7 +171,9 @@ export function createLocalBubbleRenderer(
     hasMesh,
     clearMesh: destroyMeshBuffers,
     draw,
-    pipelineSpecs: () => (spec === null ? [] : [spec]),
+    get pipelineSpecs() {
+      return specs;
+    },
     destroy,
   };
   // `satisfies Renderer` confirms the shared label+destroy contract at

@@ -14,7 +14,7 @@ describe('createOcclusionMaskRenderer', () => {
   it('binds the overlay joint at the group the shader declares it in', async () => {
     const device = fakeGpuDevice();
     const renderer = createOcclusionMaskRenderer({ device, targetFormat: 'rg32float' });
-    await compiled(device, ...renderer.pipelineSpecs());
+    await compiled(device, ...renderer.pipelineSpecs);
     const scene = {
       kind: 'sampled-depth',
       colorView: { id: 'color' },

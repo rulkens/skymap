@@ -23,7 +23,7 @@ import { REINHARD_WHITEPOINT, ASINH_SOFTNESS } from '../../../data/toneMapCurve'
 import type { Compositor } from '../../../@types/rendering/Compositor';
 import type { CompositeBlend } from '../../../@types/rendering/CompositeBlend';
 import type { ToneMap } from '../../../@types/rendering/ToneMap';
-import type { Renderer } from '../../../@types/rendering/Renderer';
+import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 // ─── JS-mirror tone-map curves ────────────────────────────────────────────
 //
@@ -135,10 +135,19 @@ export function createCompositor(init: { device: GPUDevice }): Compositor {
     return buffer;
   }
 
+  // Built once per key: the executor asks every frame, and a fresh spec per ask would pay a key walk.
+  const specs = new Map<string, RenderPipelineSpec>();
+  function specOf(blend: CompositeBlend, dstFormat: GPUTextureFormat, film: boolean) {
+    const key = compositorKey(blend, dstFormat, film);
+    let spec = specs.get(key);
+    if (!spec) specs.set(key, (spec = compositorPipeline(blend, dstFormat, film)));
+    return spec;
+  }
+
   const compositor: Compositor = {
     label: 'compositor',
     pipelineSpec: (blend, tone, dstFormat) =>
-      compositorPipeline(blend, dstFormat, (tone?.film ?? null) !== null),
+      specOf(blend, dstFormat, (tone?.film ?? null) !== null),
     draw(
       pass: GPURenderPassEncoder,
       src: GPUTextureView,
@@ -149,7 +158,7 @@ export function createCompositor(init: { device: GPUDevice }): Compositor {
       const film = tone?.film ?? null;
       const key = compositorKey(blend, dstFormat, film !== null);
       const uniformBuffer = uniformBufferFor(key);
-      const compiled = pipeline(device, compositorPipeline(blend, dstFormat, film !== null));
+      const compiled = pipeline(device, specOf(blend, dstFormat, film !== null));
 
       if (tone) {
         // Clamp at point of use: the store holds raw intent, this pass
@@ -220,6 +229,5 @@ export function createCompositor(init: { device: GPUDevice }): Compositor {
     },
   };
 
-  compositor satisfies Renderer;
   return compositor;
 }

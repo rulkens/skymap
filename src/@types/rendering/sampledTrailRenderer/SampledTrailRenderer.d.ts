@@ -34,5 +34,5 @@ export type SampledTrailRenderer = Renderer & {
     fadeRadiusMpc: number,
   ): void;
   /** Every pipeline `drawTrail` fetches; the pass declares them. */
-  pipelineSpecs(): readonly RenderPipelineSpec[];
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
 };

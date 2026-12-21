@@ -1,11 +1,11 @@
+import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { StellarStreamsPayload } from '../../catalog/@types/StellarStreamsPayload';
 import type { StellarStreamsLook } from './StellarStreamsLook';
 import type { StellarStreamsFocus } from './StellarStreamsFocus';
-import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
-export type StellarStreamsRenderer = {
+export type StellarStreamsRenderer = Renderer & {
   hasData(): boolean;
   upload(payload: StellarStreamsPayload): void;
   /** Frees the instance buffer; `hasData()` is false after. */
@@ -24,7 +24,5 @@ export type StellarStreamsRenderer = {
     opacity: number,
     focus: StellarStreamsFocus,
   ): void;
-  /** Every pipeline `draw` fetches. */
-  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   destroy(): void;
 };

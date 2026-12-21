@@ -17,7 +17,7 @@ export const MAX_PROGRAM: readonly FrameStep[] = expandFrameOrder(
   // a stub reaching a real encoder would draw nothing rather than throw.
   FRAME_ORDER_PASS_NAMES.map((name) => ({
     name,
-    pipelines: () => [],
+    drawRenderers: () => [],
     enabled: () => false,
     draw: () => {},
   })),

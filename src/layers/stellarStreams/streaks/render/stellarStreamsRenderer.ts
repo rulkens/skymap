@@ -88,6 +88,7 @@ export function createStellarStreamsRenderer(
   }
 
   return {
+    label: 'stellarStreamsRenderer',
     hasData: () => instances !== null,
     upload({ records, particleCount }) {
       instances?.destroy();

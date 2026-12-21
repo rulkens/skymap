@@ -15,7 +15,7 @@ export function aerialPerspectivePass(runtime: BodyRuntime): ContentPass {
   return {
     name: 'aerial-perspective',
 
-    pipelines: () => runtime.atmosphereShellRenderer.pipelineSpecs.aerialApply,
+    drawRenderers: () => [runtime.atmosphereShellRenderer.facets.aerialApply],
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;

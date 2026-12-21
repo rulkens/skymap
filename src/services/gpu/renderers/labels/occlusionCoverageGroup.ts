@@ -80,7 +80,7 @@ export const OCCLUSION_DEPTH_CAM_POS_OFFSET = 64; // mat4x4<f32>
 export const OCCLUSION_DEPTH_VIEWPORT_OFFSET = 80;
 export const OCCLUSION_DEPTH_UNIFORM_BYTES = 96;
 
-// One scratch for all three overlay renderers: `writeBuffer` copies at call
+// One scratch for all three overlay drawRenderers: `writeBuffer` copies at call
 // time, so nothing outlives the call that filled it.
 const frameScratch = new ArrayBuffer(OCCLUSION_DEPTH_UNIFORM_BYTES);
 const frameInvMvp = new Float32Array(frameScratch, OCCLUSION_DEPTH_INV_MVP_OFFSET, 16);

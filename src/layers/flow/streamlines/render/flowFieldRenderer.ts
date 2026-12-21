@@ -41,6 +41,7 @@
  * resurrect the race.
  */
 
+import { rendererFacet } from '../../../../services/gpu/rendererFacet';
 import { mat4, type Mat4 } from 'wgpu-matrix';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec4 } from '../../../../../packages/shared/src/@types/math/Vec4';
@@ -351,7 +352,10 @@ export function createFlowFieldRenderer(init: {
     },
 
     pipelineSpecs: [ribbonSpec],
-    computePipelineSpecs: (mode) => [FLOW_SEED_PIPELINE, integrateSpecOf(mode)],
+    compute: {
+      streamline: rendererFacet('flowStreamline', [FLOW_SEED_PIPELINE, FLOW_STREAMLINE_PIPELINE]),
+      advect: rendererFacet('flowAdvect', [FLOW_SEED_PIPELINE, FLOW_ADVECT_PIPELINE]),
+    },
 
     destroy(): void {
       part.destroy();

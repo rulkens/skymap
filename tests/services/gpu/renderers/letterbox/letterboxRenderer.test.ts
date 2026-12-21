@@ -23,7 +23,7 @@ describe('createLetterboxRenderer', () => {
   beforeAll(async () => {
     const device = fakeGpuDevice();
     renderer = createLetterboxRenderer({ device, targetFormat: 'bgra8unorm' });
-    await compiled(device, ...renderer.pipelineSpecs());
+    await compiled(device, ...renderer.pipelineSpecs);
   });
 
   it('draws a top and a bottom bar under scissor rects, then resets the scissor', () => {

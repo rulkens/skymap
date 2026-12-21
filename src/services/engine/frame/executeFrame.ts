@@ -96,6 +96,7 @@ import { captureTimingSlotName } from './timing/captureTimingSlotName';
 import { captureFaceAttachment } from './captureFaceAttachment';
 import { layerViewFor } from './layerViewFor';
 import { runBloom } from './runBloom';
+import { renderersReady } from '../../gpu/renderersReady';
 import { allPipelinesReady } from '../../../../packages/shared/src/services/gpu/pipelines/allPipelinesReady';
 import { pipelineReady } from '../../../../packages/shared/src/services/gpu/pipelines/pipelineReady';
 import { sampledDepthFor } from './sampledDepthFor';
@@ -242,7 +243,7 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
         // this frame, and these rows carry their own gates (an empty atmosphere
         // roster, flow switched off) — claiming up front would leave a row
         // reporting the query set's stale ticks from when it last ran.
-        if (!allPipelinesReady(device, compute.pipelines?.(state))) {
+        if (!renderersReady(device, compute.encodeRenderers?.(state))) {
           pipelinesPending = true;
           break;
         }
@@ -305,7 +306,7 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
         // the first frame its row is wanted; a row still compiling is skipped and votes.
         const group = step.passes.filter((l) => {
           if (!l.enabled(state, stepCtx, view) || disabledPasses[l.name] === true) return false;
-          if (allPipelinesReady(device, l.pipelines?.(state, view))) return true;
+          if (renderersReady(device, l.drawRenderers?.(state, view))) return true;
           pipelinesPending = true;
           return false;
         });

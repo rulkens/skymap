@@ -8,6 +8,7 @@
  */
 
 import type { DomeResampleRenderer } from '../../../../@types/rendering/DomeResampleRenderer';
+import { rendererFacet } from '../../rendererFacet';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
@@ -71,8 +72,8 @@ export function createDomeResampleRenderer(init: {
     label: 'domeResampleRenderer',
     draw,
     drawOcclusion,
-    pipelineSpecs: () => [spec],
-    occlusionPipelineSpecs: () => [occlusionSpec],
+    pipelineSpecs: [spec],
+    occlusion: rendererFacet('domeResampleOcclusion', [occlusionSpec]),
     destroy,
   };
   renderer satisfies Renderer;

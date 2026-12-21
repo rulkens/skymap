@@ -51,7 +51,7 @@ function trackedDevice() {
 async function build() {
   const { device, textures, buffers } = trackedDevice();
   const renderer = createVolumeFieldRenderer(deps(device));
-  await compiled(device, ...renderer.pipelineSpecs(false));
+  await compiled(device, ...renderer.pipelineSpecs);
   return { device, renderer, textures, buffers };
 }
 
@@ -455,10 +455,10 @@ describe('createVolumeFieldRenderer detail regions', () => {
     r.attachRegion('mcpm', regionTexture());
     drawWith(device, r, FADING);
     expect(levelsBuilt()).toBe(0);
-    expect(r.pipelineSpecs(false)).toHaveLength(r.pipelineSpecs(true).length - 3);
+    expect(r.levels.pipelineSpecs).toHaveLength(3);
     expect(r.levelsReady()).toBe(false);
     expect(levelsBuilt()).toBe(3);
-    await compiled(device, ...(r.pipelineSpecs(true) as RenderPipelineSpec[]));
+    await compiled(device, ...r.levels.pipelineSpecs);
     expect(r.levelsReady()).toBe(true);
     expect(drawWith(device, r, FADING, true).pipeline).toBe('2-levels');
     expect(drawWith(device, r, STEADY, true).pipeline).toBe('1-levels');

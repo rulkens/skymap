@@ -10,8 +10,6 @@ import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { FrameContentPlanner } from '../../../../@types/engine/frame/FrameContentPlanner';
 import type { MilkyWayRuntime } from '../../@types/MilkyWayRuntime';
 import type { FieldPlannerValue } from '../host/@types/FieldPlannerValue';
-import { HDR_TARGET_FORMAT } from '../../../../data/renderTargetFormats';
-import { additiveUpsamplePipeline } from '../../../../services/gpu/passes/additiveUpsamplePipelines';
 import { encodeFieldComposites } from '../host/render/encodeFieldComposites';
 import { milkyWayFieldAlpha } from '../present/milkyWayFieldAlpha';
 import { fieldRenderTargetsOf } from '../utils/fieldRenderTargetsOf';
@@ -26,10 +24,7 @@ export function milkyWayFieldPass(
     enabled: (state, ctx, _view, fade) =>
       milkyWayFieldAlpha(runtime, planner, state, ctx, fade) !== null,
     // With the compute's own set, so the composite never adds targets the compute has yet to write.
-    pipelines: () => [
-      additiveUpsamplePipeline(HDR_TARGET_FORMAT),
-      ...(runtime.fieldHost.host?.pipelineSpecs ?? []),
-    ],
+    drawRenderers: () => [runtime.additiveUpsample, runtime.fieldHost.host],
     draw(pass, _view, ctx) {
       // Non-null: `enabled` declines a null value.
       const { plan } = ctx.snapshot.plans.get(planner, ctx)!;

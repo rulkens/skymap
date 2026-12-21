@@ -78,7 +78,9 @@ async function build() {
   // What the executor does once the row's declaration is ready.
   await compiled(
     device,
-    ...(['plain', 'occlude', 'mask'] as const).flatMap((v) => renderer.pipelinesFor(v)),
+    ...renderer.pipelineSpecs,
+    ...renderer.occlude.pipelineSpecs,
+    ...renderer.mask.pipelineSpecs,
   );
   const { calls } = device;
   return {

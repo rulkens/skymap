@@ -48,6 +48,7 @@ export function createStarAggregateUpsample(
   const spec = starAggregateUpsamplePipeline(hdrFormat);
 
   return {
+    label: 'starAggregateUpsample',
     draw(pass: GPURenderPassEncoder, lowResView: GPUTextureView): void {
       // Bind group rebuilt per draw because the low-res view is recreated on
       // every renderTargets.reconcile(). One alloc per frame is negligible against
@@ -64,7 +65,7 @@ export function createStarAggregateUpsample(
       pass.setBindGroup(0, bindGroup);
       pass.draw(3, 1, 0, 0);
     },
-    pipelineSpecs: () => [spec],
+    pipelineSpecs: [spec],
     destroy(): void {
       // No GPUTexture / GPUBuffer to release — sampler + pipeline +
       // bind-group-layout are GC'd when their last reference drops. Present for

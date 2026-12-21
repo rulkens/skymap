@@ -56,8 +56,8 @@ export type FlowFieldRenderer = {
   upload(cube: ScalarCube): void;
   /** Every pipeline `draw` fetches. */
   readonly pipelineSpecs: readonly RenderPipelineSpec[];
-  /** Every pipeline `encodeCompute` can fetch for `mode`: the seed pass and that mode's integrator. */
-  computePipelineSpecs(mode: FlowSettings['mode']): readonly ComputePipelineSpec[];
+  /** The compute row's facet per `mode`: the seed pass and that mode's integrator, which `encodeCompute` fetches. */
+  readonly compute: Readonly<Record<FlowSettings['mode'], Renderer>>;
   /** Frees the velocity texture `upload` made; compute and draw are no-ops until the next upload. */
   clear(): void;
   /**

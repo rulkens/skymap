@@ -4,7 +4,8 @@
  */
 
 import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import { renderPipeline } from '../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import type { PipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/PipelineSpec';
+import { compilePipeline } from '../../../packages/shared/src/services/gpu/pipelines/compilePipeline';
 
 export function trivialPipelineSpec(label: string): RenderPipelineSpec {
   return {
@@ -14,6 +15,6 @@ export function trivialPipelineSpec(label: string): RenderPipelineSpec {
   };
 }
 
-export async function compiled(device: GPUDevice, ...specs: RenderPipelineSpec[]): Promise<void> {
-  await Promise.all(specs.map((spec) => renderPipeline(device, spec)));
+export async function compiled(device: GPUDevice, ...specs: PipelineSpec[]): Promise<void> {
+  await Promise.all(specs.map((spec) => compilePipeline(device, spec).promise));
 }

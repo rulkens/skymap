@@ -48,7 +48,7 @@
  * @module
  */
 
-import { allPipelinesReady } from '../../../../packages/shared/src/services/gpu/pipelines/allPipelinesReady';
+import { renderersReady } from '../../gpu/renderersReady';
 import type { PickProgram } from '../../../@types/engine/frame/PickProgram';
 import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
 import type { EngineState } from '../../../@types/engine/state/EngineState';
@@ -331,11 +331,11 @@ export function createPickProgram(deps: {
     // the caption stamps, the Milky Way's narrower close-range gate), else
     // `enabled` (pick set == draw set, the common case). See
     // `ContentPass.pickEnabled`.
-    // A pass whose `pickPipelines` are still compiling is skipped, so a click on it misses
+    // A pass whose `pickRenderers` are still compiling is skipped, so a click on it misses
     // until they land (asking starts the compile).
     const pickGated = (pass: ContentPass, view: SlabView): boolean =>
       (pass.pickEnabled ?? pass.enabled)(state, ctx, view) &&
-      allPipelinesReady(device, pass.pickPipelines?.(state, view));
+      renderersReady(device, pass.pickRenderers?.(state, view));
     // The overlay group borrows NEAR0's view for its depth clear (the
     // convention its pipelines are built from), never its vp — an overlay
     // stamp is screen-space geometry.

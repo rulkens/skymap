@@ -49,6 +49,7 @@ vi.mock('../../../../../src/services/gpu/octree/octreeCutGpu', async () => {
       }),
       submitCapture: vi.fn(),
       encode: vi.fn(),
+      pipelineSpecs: [],
       destroy: vi.fn(),
     }),
   };
@@ -88,8 +89,8 @@ describe('starCatalogRenderer viewSlot isolation', () => {
     const device = fakeGpuDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     await landSpecs(device, [
-      ...renderer.leafPipelineSpecs(),
-      ...renderer.aggregatePipelineSpecs(),
+      ...renderer.leaf.pipelineSpecs,
+      ...renderer.aggregate.pipelineSpecs,
       ...CUT_SPECS,
     ]);
     renderer.upload('gaiaStars', CATALOG, 0);
@@ -109,8 +110,8 @@ describe('starCatalogRenderer viewSlot isolation', () => {
     const device = fakeGpuDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     await landSpecs(device, [
-      ...renderer.leafPipelineSpecs(),
-      ...renderer.aggregatePipelineSpecs(),
+      ...renderer.leaf.pipelineSpecs,
+      ...renderer.aggregate.pipelineSpecs,
       ...CUT_SPECS,
     ]);
     renderer.upload('gaiaStars', CATALOG, 0);
@@ -131,8 +132,8 @@ describe('starCatalogRenderer viewSlot isolation', () => {
     const device = fakeGpuDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
     await landSpecs(device, [
-      ...renderer.leafPipelineSpecs(),
-      ...renderer.aggregatePipelineSpecs(),
+      ...renderer.leaf.pipelineSpecs,
+      ...renderer.aggregate.pipelineSpecs,
       ...CUT_SPECS,
     ]);
     renderer.upload('gaiaStars', CATALOG, 0);

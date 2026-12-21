@@ -28,7 +28,9 @@
  * bookkeeping here.
  */
 
-export type StarAggregateUpsample = {
+import type { Renderer } from '../../../../@types/rendering/Renderer';
+
+export type StarAggregateUpsample = Renderer & {
   /**
    * Encode the fullscreen composite draw into an already-open render pass
    * against the HDR target. The caller owns the pass lifecycle
@@ -42,8 +44,6 @@ export type StarAggregateUpsample = {
    *                      changes on canvas resize.
    */
   draw(pass: GPURenderPassEncoder, lowResView: GPUTextureView): void;
-  /** Every pipeline `draw` fetches; the pass declares them. */
-  pipelineSpecs(): readonly RenderPipelineSpec[];
   /**
    * No-op — sampler, bind-group-layout, and pipeline are GC'd when their last
    * reference drops. Present for lifecycle symmetry so the engine's teardown

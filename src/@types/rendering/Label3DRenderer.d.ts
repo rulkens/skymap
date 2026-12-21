@@ -20,5 +20,5 @@ export type Label3DRenderer = Renderer & {
   glyphCount(): number;
   destroy(): void;
   /** Every pipeline `draw` fetches; the pass declares them. */
-  pipelineSpecs(): readonly RenderPipelineSpec[];
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
 };

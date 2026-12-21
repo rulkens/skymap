@@ -50,8 +50,8 @@ async function makeRenderer(device: GPUDevice) {
   await compiled(
     device,
     ...renderer.pipelineSpecs,
-    ...renderer.contactPipelineSpecs,
-    ...renderer.shadowPipelineSpecs,
+    ...renderer.contact.pipelineSpecs,
+    ...renderer.shadow.pipelineSpecs,
   );
   return renderer;
 }

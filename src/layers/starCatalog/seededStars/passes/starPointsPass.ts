@@ -102,9 +102,9 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
     // finite-distance lensing rather than an at-infinity cubemap — see
     // `docs/backlog/2026-09-03-s-star-analytic-lensing.md`.
 
-    pipelines: () => runtime.starPointRenderer.pipelineSpecs,
+    drawRenderers: () => [runtime.starPointRenderer],
 
-    pickPipelines: (state) => state.gpu.bodyPickRenderer?.pipelineSpecs ?? [],
+    pickRenderers: (state) => [state.gpu.bodyPickRenderer],
 
     // Fade before the sort, so the sort is not run at all when the camera is far.
     enabled(_state, ctx, _view, fade) {

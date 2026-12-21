@@ -197,7 +197,7 @@ export function createSelectionRingRenderer(
   const renderer: SelectionRingRenderer = {
     label: 'selectionRingRenderer',
     draw,
-    pipelineSpecs: () => (occludeSpec ? [plainSpec, occludeSpec] : [plainSpec]),
+    pipelineSpecs: occludeSpec ? [plainSpec, occludeSpec] : [plainSpec],
     destroy,
   };
   renderer satisfies Renderer;

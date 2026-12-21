@@ -69,6 +69,7 @@ export function createAdditiveUpsample(
   const spec = additiveUpsamplePipeline(hdrFormat);
 
   return {
+    label: 'additiveUpsample',
     draw(pass: GPURenderPassEncoder, halfResView: GPUTextureView): void {
       // Bind group rebuilt per draw because the half-res view is
       // recreated on every renderTargets.reconcile().  Caching across a
@@ -86,7 +87,7 @@ export function createAdditiveUpsample(
       pass.setBindGroup(0, bindGroup);
       pass.draw(3, 1, 0, 0);
     },
-    pipelineSpecs: () => [spec],
+    pipelineSpecs: [spec],
     destroy(): void {
       // No GPUTexture / GPUBuffer to release here — sampler + pipeline +
       // bind-group-layout don't have explicit destroy methods (they're

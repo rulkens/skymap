@@ -14,6 +14,7 @@
  * Dust's blend is a pinned per-channel MULTIPLY, in `milkyWayCloudPipelines.ts`.
  */
 
+import { rendererFacet } from '../../../../services/gpu/rendererFacet';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
@@ -155,8 +156,9 @@ export function createMilkyWayCloudRenderer(init: Init): MilkyWayCloudRenderer {
 
   const renderer: MilkyWayCloudRenderer = {
     label: 'milkyWayCloudRenderer',
-    starSpec,
-    dustSpec,
+    pipelineSpecs: [starSpec, dustSpec],
+    stars: rendererFacet('milkyWayCloudStars', [starSpec]),
+    dust: rendererFacet('milkyWayCloudDust', [dustSpec]),
     drawStars,
     drawDust,
     destroy,

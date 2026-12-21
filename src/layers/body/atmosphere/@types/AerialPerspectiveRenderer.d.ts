@@ -5,16 +5,15 @@
  * stop a ray at geometry).
  */
 
-import type { PipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/PipelineSpec';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { AerialBundleResources } from './AerialBundleResources';
 
 export type AerialPerspectiveRenderer = Renderer & {
-  /** What each method fetches with `pipeline()`/`computePipelineOf()`; the row that calls it declares them. */
-  readonly pipelineSpecs: {
-    readonly bake: readonly PipelineSpec[];
-    readonly apply: readonly PipelineSpec[];
-    readonly sky: readonly PipelineSpec[];
+  /** What each method fetches, by the row that calls it; that row declares its facet. */
+  readonly facets: {
+    readonly bake: Renderer;
+    readonly apply: Renderer;
+    readonly sky: Renderer;
   };
 
   /**

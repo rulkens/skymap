@@ -10,7 +10,7 @@ async function build() {
   const device = fakeGpuDevice();
   const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
   const renderer = createLabelPickRenderer(device, 'depth24plus', false);
-  await compiled(device, ...renderer.pipelineSpecs());
+  await compiled(device, ...renderer.pipelineSpecs);
   const lastWrite = (label: string) => {
     const write = device.calls.writeBuffer.filter((w) => w.buffer.label === label).at(-1)!;
     const data = write.data as ArrayBufferView | ArrayBuffer;

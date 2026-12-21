@@ -67,7 +67,7 @@ export function createCubeFaceBlitRenderer(init: {
   const renderer: CubeFaceBlitRenderer = {
     label: 'cubeFaceBlitRenderer',
     draw,
-    pipelineSpecs: () => [spec],
+    pipelineSpecs: [spec],
     destroy,
   };
   renderer satisfies Renderer;

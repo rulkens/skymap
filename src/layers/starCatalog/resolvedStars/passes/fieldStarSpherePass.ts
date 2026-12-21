@@ -99,9 +99,9 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
     name: 'field-star-sphere',
     fade: 'starCatalog',
 
-    pipelines: () => runtime.starRenderer.pipelineSpecs,
+    drawRenderers: () => [runtime.starRenderer],
 
-    pickPipelines: (state) => state.gpu.bodyPickRenderer?.pipelineSpecs ?? [],
+    pickRenderers: (state) => [state.gpu.bodyPickRenderer],
 
     enabled(_state, ctx, _view, fade) {
       // The presence query needs the live catalog; null (no catalog committed

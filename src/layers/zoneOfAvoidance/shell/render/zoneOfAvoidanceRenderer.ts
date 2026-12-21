@@ -9,6 +9,7 @@
  * `shaders/zoneOfAvoidance/io.wesl` is authoritative.
  */
 
+import { rendererFacet } from '../../../../services/gpu/rendererFacet';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { ImagePlaneBasis } from '../../../../@types/camera/pose/ImagePlaneBasis';
 import { imagePlaneBasis } from '../../../../utils/camera/orbitPose/imagePlaneBasis';
@@ -196,7 +197,7 @@ export function createZoneOfAvoidanceRenderer(
     draw,
     drawPick,
     pipelineSpecs: [spec],
-    pickPipelineSpecs: [ZONE_OF_AVOIDANCE_PICK_PIPELINE],
+    pick: rendererFacet('zoneOfAvoidanceRendererPick', [ZONE_OF_AVOIDANCE_PICK_PIPELINE]),
     destroy,
   };
   renderer satisfies Renderer;

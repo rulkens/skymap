@@ -19,7 +19,7 @@ describe('createLocalBubbleRenderer', () => {
     const device = fakeGpuDevice();
     const renderer = await createLocalBubbleRenderer(device, 'rgba16float');
     renderer.upload(meshOf(dtype));
-    await compiled(device, ...renderer.pipelineSpecs());
+    await compiled(device, ...renderer.pipelineSpecs);
     const pass = device
       .createCommandEncoder()
       .beginRenderPass({ colorAttachments: [] } as GPURenderPassDescriptor);

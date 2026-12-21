@@ -45,7 +45,7 @@ export function createLetterboxRenderer(init: {
   const renderer: LetterboxRenderer = {
     label: 'letterboxRenderer',
     draw,
-    pipelineSpecs: () => [spec],
+    pipelineSpecs: [spec],
     destroy,
   };
   renderer satisfies Renderer;

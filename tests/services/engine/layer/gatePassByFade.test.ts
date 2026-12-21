@@ -28,7 +28,7 @@ function makeSurvey(
   const pass: ContentPass<'survey'> = {
     name: 'p',
     fade: 'survey',
-    pipelines: () => [],
+    drawRenderers: () => [],
     enabled,
     pickEnabled,
     draw: () => {},

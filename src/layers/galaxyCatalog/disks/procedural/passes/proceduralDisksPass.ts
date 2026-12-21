@@ -13,9 +13,9 @@ export function proceduralDisksPass(runtime: GalaxyCatalogRuntime): ContentPass 
   return {
     name: 'procedural-disks',
 
-    pipelines: () => runtime.proceduralDiskRenderer.pipelineSpecs,
+    drawRenderers: () => [runtime.proceduralDiskRenderer],
 
-    pickPipelines: () => runtime.proceduralDiskRenderer.pickPipelineSpecs,
+    pickRenderers: () => [runtime.proceduralDiskRenderer.pick],
 
     enabled(state) {
       if (!state.settings.thumbnails.enabled) return false;

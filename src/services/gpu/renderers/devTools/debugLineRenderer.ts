@@ -151,7 +151,7 @@ export function createDebugLineRenderer(
     setLines,
     draw,
     lineCount,
-    pipelineSpecs: () => [spec],
+    pipelineSpecs: [spec],
     destroy,
   };
   renderer satisfies Renderer;
