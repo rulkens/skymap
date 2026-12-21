@@ -56,7 +56,7 @@ a link they make one. Every tab the tool attaches to ignores certificate errors 
 the front: a background tab draws nothing.
 
 Close your tabs when done: `npm run phone -- close`. `boot` closes its own tab when it finishes.
-`close --origin <o>` (repeatable) closes every page tab on that origin and prints what it closed; other
+`close --origin <o>` (repeatable) closes every page tab on that origin, background tabs included, and prints what it closed; other
 origins are never touched.
 
 ## Output
