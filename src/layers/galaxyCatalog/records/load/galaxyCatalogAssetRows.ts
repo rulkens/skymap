@@ -62,7 +62,7 @@ export function galaxyCatalogAssetRows(
       slot: runtime.pgcAlias,
       req: () => undefined,
       demand: 'whenSearching',
-      priority: 90, // last but the sampled tracks (91): nothing renders from it, and it tolerates a wait
+      priority: 90, // last: nothing renders from it, and it tolerates a wait
     },
 
     // `priority: 1`: a synchronous GPU allocation that holds its pipe for microseconds,

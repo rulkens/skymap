@@ -29,8 +29,8 @@ async function fetchTrack(id: string, signal: AbortSignal): Promise<SampledTrack
  * Core's asset row for the sampled bodies' ephemeris tracks and the trails cut from them. Fetch
  * parses every track (a failed one warns and stays absent; the others load) and builds the trails
  * in a worker; commit puts the same track objects in `trajectoryRegistry`, which the per-frame
- * readers consult, and uploads the trails to core's sampled-trail renderer, which the pass draws. Demanded always, ranked behind every
- * other row: the tracks are small, and no first frame waits on them.
+ * readers consult, and uploads the trails to core's sampled-trail renderer, which the pass draws. Demanded always, ranked near the front:
+ * `deriveBodyStates` places every sampled body from the registry this commit fills.
  */
 export function sampledTracksAssetRow(
   gpu: Pick<EngineGpuHandles, 'sampledTrailRenderer'>,
@@ -51,6 +51,8 @@ export function sampledTracksAssetRow(
     }),
     req: () => undefined,
     demand: 'always',
-    priority: 91, // the last rung: nothing draws without it, and it tolerates a wait
+    // Right after the Earth mesh (2): body positions and focus links wait on these tracks, so a late
+    // rung (91 measured +1.6 s on a cold `#focus=body-voyager1`) holds the whole scene back.
+    priority: 3,
   };
 }
