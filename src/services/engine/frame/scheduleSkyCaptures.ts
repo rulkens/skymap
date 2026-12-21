@@ -2,8 +2,8 @@
  * scheduleSkyCaptures — per sky `APP_CUBEMAP_CAPTURE_REGISTRY` row, which faces this frame
  * re-bakes and the synthetic camera each one draws through. All six, or none.
  *
- * Two side effects: it is the SINGLE writer of each sky row's
- * `SkyCaptureRuntime`, and on a band edge it reconciles the render targets
+ * Two side effects: it stamps each sky row's
+ * `SkyCaptureRuntime` (`finishCubemapCapture` forgets a stamp whose faces drew incomplete), and on a band edge it reconciles the render targets
  * — the row's texture must exist on the band-entry frame, the frame that sweeps.
  */
 

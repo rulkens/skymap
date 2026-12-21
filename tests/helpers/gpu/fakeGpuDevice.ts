@@ -6,6 +6,13 @@
  * mismatch at submit, far from the mistake; here it throws at the call, naming
  * both labels. setBindGroup before setPipeline is not checked: WebGPU validates
  * at draw. There is no getBindGroupLayout: layouts are explicit.
+ *
+ * Compiles: `create*PipelineAsync` resolves one microtask later, so a frame test sees
+ * every row ready after one `await`. A real GPU takes frames. `device.compiles.hold()`
+ * keeps every later async compile pending; `release(label?)` lands the held ones (all,
+ * or those with that pipeline label) and `fail(label?)` rejects them. Both resolve once
+ * the compile's own continuation has run, so `pipelineReady` / `rendererFailed` already
+ * read the outcome. Use it for any code that records "the frame drew" while rows load.
  */
 
 export type FakePassCommand = { readonly method: string; readonly args: readonly unknown[] };
@@ -137,7 +144,19 @@ const COPY_METHODS = [
   'clearBuffer', 'resolveQuerySet', 'pushDebugGroup', 'popDebugGroup', 'insertDebugMarker',
 ]; // prettier-ignore
 
-export function fakeGpuDevice(): GPUDevice & { readonly calls: FakeGpuCalls } {
+export type FakeCompiles = {
+  /** From now on async pipeline compiles stay pending until released or failed. */
+  hold(): void;
+  /** Land the held compiles (those labelled `label`, else all); the rest stay held. */
+  release(label?: string): Promise<void>;
+  /** Reject the held compiles (those labelled `label`, else all). */
+  fail(label?: string): Promise<void>;
+};
+
+export function fakeGpuDevice(): GPUDevice & {
+  readonly calls: FakeGpuCalls;
+  readonly compiles: FakeCompiles;
+} {
   const calls: FakeGpuCalls = {
     createBuffer: [], createTexture: [], createSampler: [], createShaderModule: [],
     createBindGroupLayout: [], createPipelineLayout: [], createBindGroup: [],
@@ -145,6 +164,33 @@ export function fakeGpuDevice(): GPUDevice & { readonly calls: FakeGpuCalls } {
     createComputePipeline: [], createComputePipelineAsync: [],
     writeBuffer: [], writeTexture: [], copies: [], passes: [], submits: [],
   }; // prettier-ignore
+
+  let holding = false;
+  const held: { label: string; settle: (fail: boolean) => void; settled: Promise<unknown> }[] = [];
+  /** Resolves at once unless compiles are held; then when the test settles this one. */
+  async function compileGate(label: string | undefined): Promise<void> {
+    if (!holding) return;
+    let settle!: (fail: boolean) => void;
+    const gate = new Promise<void>((resolve, reject) => {
+      settle = (fail) => (fail ? reject(new Error(`fake compile failed: ${label}`)) : resolve());
+    });
+    held.push({ label: label ?? '(unlabelled)', settle, settled: gate.catch(() => undefined) });
+    return gate;
+  }
+  async function settleHeld(label: string | undefined, fail: boolean): Promise<void> {
+    const mine = held.filter((h) => label === undefined || h.label === label);
+    for (const h of mine) held.splice(held.indexOf(h), 1);
+    if (label === undefined) holding = false;
+    for (const h of mine) h.settle(fail);
+    await Promise.all(mine.map((h) => h.settled));
+    await Promise.resolve(); // the compile's own then-handler runs after the gate settles
+    await Promise.resolve();
+  }
+  const compiles: FakeCompiles = {
+    hold: () => void (holding = true),
+    release: (label) => settleHeld(label, false),
+    fail: (label) => settleHeld(label, true),
+  };
 
   const createView = (desc?: GPUTextureViewDescriptor) => made<GPUTextureView>({}, desc ?? {});
 
@@ -186,6 +232,7 @@ export function fakeGpuDevice(): GPUDevice & { readonly calls: FakeGpuCalls } {
 
   const device = {
     calls,
+    compiles,
     queue,
     features: new Set<string>(),
     limits: {
@@ -270,6 +317,7 @@ export function fakeGpuDevice(): GPUDevice & { readonly calls: FakeGpuCalls } {
     },
     async createRenderPipelineAsync(desc: GPURenderPipelineDescriptor) {
       calls.createRenderPipelineAsync.push(desc);
+      await compileGate(desc.label);
       return pipelineOf<GPURenderPipeline>(desc);
     },
     createComputePipeline(desc: GPUComputePipelineDescriptor) {
@@ -278,6 +326,7 @@ export function fakeGpuDevice(): GPUDevice & { readonly calls: FakeGpuCalls } {
     },
     async createComputePipelineAsync(desc: GPUComputePipelineDescriptor) {
       calls.createComputePipelineAsync.push(desc);
+      await compileGate(desc.label);
       return pipelineOf<GPUComputePipeline>(desc);
     },
     createCommandEncoder(desc?: GPUCommandEncoderDescriptor) {
@@ -294,5 +343,8 @@ export function fakeGpuDevice(): GPUDevice & { readonly calls: FakeGpuCalls } {
       return made<GPUCommandEncoder>(encoder, desc ?? {});
     },
   };
-  return device as unknown as GPUDevice & { readonly calls: FakeGpuCalls };
+  return device as unknown as GPUDevice & {
+    readonly calls: FakeGpuCalls;
+    readonly compiles: FakeCompiles;
+  };
 }

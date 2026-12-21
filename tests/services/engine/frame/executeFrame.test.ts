@@ -393,15 +393,11 @@ function attachmentOfDraw(
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 describe('executeFrame — declared pipelines', () => {
-  /** A device whose compiles stay pending until `land()`. */
+  /** A device whose compiles stay pending until released. */
   function slowDevice() {
     const device = fakeGpuDevice();
-    const landers: (() => void)[] = [];
-    device.createRenderPipelineAsync = () =>
-      new Promise<GPURenderPipeline>((resolve) =>
-        landers.push(() => resolve({} as GPURenderPipeline)),
-      );
-    return { device, land: () => landers.splice(0).forEach((l) => l()) };
+    device.compiles.hold();
+    return { device, land: () => device.compiles.release() };
   }
   const SPEC = trivialPipelineSpec('declared');
   const rowWith = (specs: readonly RenderPipelineSpec[]): SpyPass => ({
@@ -426,11 +422,58 @@ describe('executeFrame — declared pipelines', () => {
     const { device, land } = slowDevice();
     const row = rowWith([SPEC]);
     executeFrame(makeArgs({ program: programOf(row), device }).args);
-    land();
-    await renderPipeline(device, SPEC);
+    await land();
 
     expect(executeFrame(makeArgs({ program: programOf(row), device }).args)).toBe(false);
     expect(row.draw).toHaveBeenCalledTimes(1);
+  });
+
+  // The property behind the three bugs where "the frame ran" was read as "the frame drew":
+  // while compiles are held nothing records a row as drawn, and once released the outcome
+  // equals the outcome of a device that compiled instantly.
+  describe('held compiles', () => {
+    const program = (row: SpyPass): FrameStep[] => [
+      { kind: 'render', target: 'hdr', slab: COSMO, passes: [row] },
+      { kind: 'composite', step: { source: 'hdr', dest: 'swap', blend: 'replace', tone: null } },
+    ];
+    const run = (device: GPUDevice, row: SpyPass) => {
+      const { args } = makeArgs({ program: program(row), device });
+      const pending = executeFrame(args);
+      return {
+        pending,
+        rendered: [...args.renderedTargets],
+        written: [...args.writtenInView],
+        composites: vi.mocked(drawComposite).mock.calls.length,
+      };
+    };
+
+    it('records nothing as drawn while held, and the released frame equals the instant one', async () => {
+      const instantDevice = fakeGpuDevice();
+      await compiled(instantDevice, COMPOSITE_SPEC, SPEC);
+      const instant = run(instantDevice, rowWith([SPEC]));
+
+      const { device, land } = slowDevice();
+      const row = rowWith([SPEC]);
+      const held = run(device, row);
+      expect(held).toMatchObject({ pending: true, rendered: [], written: [] });
+      expect(row.draw).not.toHaveBeenCalled();
+
+      await land();
+      run(device, row); // draws the row and starts the composite's compile
+      await compiled(device, COMPOSITE_SPEC);
+      expect(run(device, row)).toEqual(instant);
+    });
+
+    it('a failed compile skips the row for good and stops voting', async () => {
+      const { device } = slowDevice();
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const row = rowWith([SPEC]);
+      expect(run(device, row).pending).toBe(true);
+      await device.compiles.fail();
+      expect(run(device, row)).toMatchObject({ pending: false, rendered: [] });
+      expect(row.draw).not.toHaveBeenCalled();
+      error.mockRestore();
+    });
   });
 
   it('a row with no declaration draws and votes nothing', () => {

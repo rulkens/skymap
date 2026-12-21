@@ -93,8 +93,8 @@ describe('cosmicWebDensityPass', () => {
   });
 });
 
-describe('cosmicWebDensityAccumulationPlanner, LEVELS debug build', () => {
-  const planWith = (pending: boolean, showLevels: boolean) => {
+describe('cosmicWebDensityAccumulationPlanner, compiling pipelines', () => {
+  const planWith = (pending: boolean, showLevels: boolean, fieldPending = false) => {
     const items = Object.fromEntries(
       Object.entries(INITIAL_SETTINGS.cosmicWebDensity.items).map(([id, s]) => [
         id,
@@ -114,11 +114,13 @@ describe('cosmicWebDensityAccumulationPlanner, LEVELS debug build', () => {
         { current: () => (id === 'mcpm' ? LOADED : null), committed: () => null },
       ]),
     );
+    const renderer = { device: {}, resources: {} };
     const levelsReady = vi.mocked(ready);
     levelsReady.mockReset();
-    levelsReady.mockReturnValue(pending ? null : ({} as never));
+    levelsReady.mockImplementation(((_device: unknown, r: unknown) =>
+      (r === renderer ? fieldPending : pending) ? null : {}) as never);
     const runtime = {
-      renderer: { device: {}, resources: {} },
+      renderer,
       levels: {},
       jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
       slots,
@@ -147,6 +149,14 @@ describe('cosmicWebDensityAccumulationPlanner, LEVELS debug build', () => {
 
   it('never starts the build when no field shows levels', () => {
     const off = planWith(true, false);
-    expect(off.levelsReady).not.toHaveBeenCalled();
+    expect(off.levelsReady).not.toHaveBeenCalledWith(expect.anything(), {});
+  });
+
+  it('the landing of the field renderer changes the key', () => {
+    // Marches skipped while the field compiles counted toward the cap and the mean restarted
+    // from nothing: the first drawn frame would blend at weight 1/n over a target nothing wrote.
+    const pending = planWith(false, false, true);
+    const landed = planWith(false, false, false);
+    expect(landed.result.value.inputsKey).not.toBe(pending.result.value.inputsKey);
   });
 });

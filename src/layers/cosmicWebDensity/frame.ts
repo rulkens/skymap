@@ -23,11 +23,14 @@ export function cosmicWebDensityAccumulationPlanner(
     plan: (view, state, prev, fade) => {
       const live = deriveCosmicWebDensityLiveness(runtime, state, view, fade);
       const ids = Object.keys(runtime.slots) as CosmicWebDensityFieldId[];
-      // Asking starts the first-use compile; only a field that draws LEVELS needs it.
+      // A pass skipped while its pipelines compile draws nothing, so the mean restarts when they
+      // land. Asking starts the compile; only a field that draws LEVELS needs the twins.
       const levelsReady =
         live === null ||
         !ids.some((id) => live.settingsOf(id).enabled && live.settingsOf(id).showLevels) ||
         ready(runtime.renderer.device, runtime.levels) !== null;
+      const pipelinesReady =
+        live === null || (ready(runtime.renderer.device, runtime.renderer) !== null && levelsReady);
       const inputsKey =
         live === null
           ? null
@@ -38,7 +41,7 @@ export function cosmicWebDensityAccumulationPlanner(
               (id) => runtime.slots[id].committed()?.loadedAtMs ?? null,
               live.regionOf,
               state.tier,
-              levelsReady,
+              pipelinesReady,
             );
       return planVolumeAccumulation(prev, view, state, inputsKey);
     },
