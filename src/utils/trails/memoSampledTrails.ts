@@ -1,5 +1,6 @@
 import type { SampledTrail } from '../../@types/rendering/sampledTrailRenderer/SampledTrail';
 import type { SceneBodyId } from '../../@types/scene/SceneBodyId';
+import { trajectoryRegistry } from '../../services/bodies/trajectoryRegistry';
 import { buildSampledTrails } from './buildSampledTrails';
 
 let memo: { readonly version: number; readonly trails: readonly SampledTrail[] } | null = null;
@@ -12,6 +13,13 @@ export function memoSampledTrails(
   version: number,
   ids: readonly SceneBodyId[],
 ): readonly SampledTrail[] {
-  if (memo?.version !== version) memo = { version, trails: buildSampledTrails(ids) };
+  if (memo?.version !== version)
+    memo = {
+      version,
+      trails: buildSampledTrails(
+        ids.flatMap((id) => trajectoryRegistry.get(id) ?? []),
+        ids,
+      ),
+    };
   return memo.trails;
 }

@@ -1489,7 +1489,6 @@ export const DOC_ABOVE_DECLARATION_DEBT: ReadonlySet<string> = new Set([
   'src/utils/dome/domeFaceUv.ts',
   'src/utils/dome/fisheyeDirection.ts',
   'src/utils/dome/warpCardToFisheye.ts',
-  'src/utils/exhibits/mission/bodyPositionMpcAt.ts',
   'src/utils/film/filmStreakOn.ts',
   'src/utils/film/filmVeilOn.ts',
   'src/utils/format/deg.ts',
