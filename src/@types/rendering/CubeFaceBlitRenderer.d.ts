@@ -6,8 +6,11 @@
 
 import type { Mat3 } from '../math/Mat3';
 import type { Renderer } from './Renderer';
+import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type CubeFaceBlitRenderer = Renderer & {
   /** `basis`: world-from-view columns (right, up, back) — the face ctx's `cam.poseBasis`. */
   draw(pass: GPURenderPassEncoder, basis: Readonly<Mat3>, cube: GPUTextureView): void;
+  /** Every pipeline `draw` fetches; the pass declares them. */
+  pipelineSpecs(): readonly RenderPipelineSpec[];
 };

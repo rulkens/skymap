@@ -27,7 +27,7 @@ export function meshAssetRow(
       fetch: presentation.buildMesh ?? meshFetcher,
       // `setMesh` copies every bitmap into its own texture; close the decoded copies.
       commit: async (asset) => {
-        meshBodies.setMesh(id, asset);
+        await meshBodies.setMesh(id, asset);
         closeMeshAssetBitmaps(asset);
       },
       dispose: closeMeshAssetBitmaps,

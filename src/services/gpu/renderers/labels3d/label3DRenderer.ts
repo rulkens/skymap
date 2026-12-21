@@ -41,7 +41,7 @@ import type { FontId } from '../../../../@types/data/FontId';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import { layoutLabel } from '../../labelLayout/labelLayout';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { CAMERA_UNIFORM_BYTES, writeCameraPrefix } from '../../lib/cameraUniforms';
 import { UNIT_QUAD_STRIP_CORNERS } from '../../lib/unitQuad';
 import {
@@ -55,13 +55,13 @@ const LABEL3D_DATA_BYTES = 80;
 
 const CORNER_BYTES = UNIT_QUAD_STRIP_CORNERS.byteLength;
 
-export async function createLabel3DRenderer(
+export function createLabel3DRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   atlases: LoadedFontAtlases,
   maxLabels = 64,
   maxGlyphsPerLabel = 64,
-): Promise<Label3DRenderer> {
+): Label3DRenderer {
   const maxGlyphs = maxLabels * maxGlyphsPerLabel;
   const metricsByFont = atlases.metricsByFont;
 
@@ -91,7 +91,7 @@ export async function createLabel3DRenderer(
   let currentGlyphCount = 0;
   let currentLabelCount = 0;
 
-  const pipeline = await renderPipeline(device, label3DPipeline(targetFormat));
+  const spec = label3DPipeline(targetFormat);
 
   const uniformBuffer = device.createBuffer({
     label: 'label3d-uniforms',
@@ -252,7 +252,7 @@ export async function createLabel3DRenderer(
     writeCameraPrefix(uni, viewProj, viewportPx, pxPerRad);
     device.queue.writeBuffer(uniformBuffer, 0, uni);
 
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
     pass.setBindGroup(0, bindGroup);
     pass.setVertexBuffer(0, cornerBuffer);
     pass.setVertexBuffer(1, instanceBuffer);
@@ -273,6 +273,7 @@ export async function createLabel3DRenderer(
 
   const renderer: Label3DRenderer = {
     label: 'label3DRenderer',
+    pipelineSpecs: () => [spec],
     setLabels,
     draw,
     glyphCount,

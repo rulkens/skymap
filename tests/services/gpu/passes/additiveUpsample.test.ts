@@ -12,11 +12,12 @@
 import { describe, it, expect } from 'vitest';
 import { createAdditiveUpsample } from '../../../../src/services/gpu/passes/additiveUpsample';
 import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../helpers/gpu/trivialPipelineSpec';
 
 describe('createAdditiveUpsample', () => {
   it('builds a pipeline with additive blend for color and alpha', async () => {
     const device = fakeGpuDevice();
-    await createAdditiveUpsample(device, 'rgba16float');
+    await compiled(device, ...createAdditiveUpsample(device, 'rgba16float').pipelineSpecs());
     const descs = device.calls.createRenderPipelineAsync;
     expect(descs).toHaveLength(1);
     const target = (descs[0]!.fragment as GPUFragmentState).targets![0]!;
@@ -28,7 +29,7 @@ describe('createAdditiveUpsample', () => {
 
   it('uses a linear sampler so the GPU performs the bilinear filter', async () => {
     const device = fakeGpuDevice();
-    await createAdditiveUpsample(device, 'rgba16float');
+    createAdditiveUpsample(device, 'rgba16float');
     const samplers = device.calls.createSampler;
     expect(samplers).toHaveLength(1);
     expect(samplers[0]!.magFilter).toBe('linear');
@@ -37,7 +38,8 @@ describe('createAdditiveUpsample', () => {
 
   it('draw() records setPipeline, setBindGroup(0, ...), draw(3, 1, 0, 0) with halfResView bound', async () => {
     const device = fakeGpuDevice();
-    const upsample = await createAdditiveUpsample(device, 'rgba16float');
+    const upsample = createAdditiveUpsample(device, 'rgba16float');
+    await compiled(device, ...upsample.pipelineSpecs());
     const pass = device
       .createCommandEncoder()
       .beginRenderPass({ colorAttachments: [] } as GPURenderPassDescriptor);

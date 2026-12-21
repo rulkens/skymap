@@ -6,6 +6,7 @@
 
 import type { LabelPickQuad } from './LabelPickQuad';
 import type { PickWindow } from '../engine/frame/PickWindow';
+import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type LabelPickRenderer = {
   /** Human-readable identifier — part of the shared `Renderer` contract. */
@@ -23,4 +24,6 @@ export type LabelPickRenderer = {
   draw(pass: GPURenderPassEncoder, quads: readonly LabelPickQuad[], window: PickWindow): void;
   /** Release the uniform + instance buffers. */
   destroy(): void;
+  /** Every pipeline `draw` fetches; the pass declares them. */
+  pipelineSpecs(): readonly RenderPipelineSpec[];
 };

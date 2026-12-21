@@ -43,6 +43,8 @@ import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
 export const selectionRingPass: ContentPass = {
   name: 'selection-ring',
 
+  pipelines: (state) => state.gpu.selectionRingRenderer?.pipelineSpecs() ?? [],
+
   enabled(state, _ctx, _view) {
     if (state.gpu.selectionRingRenderer === null) return false;
     const row = state.selectionRows.select;

@@ -11,6 +11,7 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { descriptorOf, fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import { createMeshBodyRenderer } from '../../../../../src/services/gpu/renderers/bodies/meshBodyRenderer';
 import { MESH_TEXTURE_SLOTS } from '../../../../../src/data/mesh/meshTextureSlots';
 import { APP_CUBEMAP_CAPTURE_REGISTRY } from '../../../../../src/compositions/appCubemapCaptures';
@@ -38,13 +39,21 @@ function trackedDevice() {
 }
 
 async function makeRenderer(device: GPUDevice) {
-  return await createMeshBodyRenderer({
+  const renderer = await createMeshBodyRenderer({
     device,
     targetFormat: 'rgba16float',
     depthFormat: 'depth32float',
     reversedZ: false,
     envBrdfLut: stubLut(),
   });
+  // What the executor does once the rows' declarations are ready.
+  await compiled(
+    device,
+    ...renderer.pipelineSpecs,
+    ...renderer.contactPipelineSpecs,
+    ...renderer.shadowPipelineSpecs,
+  );
+  return renderer;
 }
 
 const descOf = (texture: GPUTexture) => descriptorOf<GPUTextureDescriptor>(texture);
@@ -82,8 +91,8 @@ describe('createMeshBodyRenderer', () => {
       'meshBody-body-bgl',
       'meshBody-global-bgl',
       'meshBody-horizon-bgl',
-      'meshBody-contact-bgl',
       'meshBody-shadow-bgl',
+      'meshBody-contact-bgl',
     ]);
     // `lib/meshShadow.wesl` reads a texture_depth_2d_array through a sampler_comparison.
     const [, shadowMap, shadowSampler] = Array.from(bindGroupLayouts[2]!.entries);
@@ -130,7 +139,7 @@ describe('createMeshBodyRenderer', () => {
   it('setMesh mints a 6-layer rgba16float probe cube with a full mip chain and a depth texture, both destroyed by clearMesh', async () => {
     const { device, textures } = trackedDevice();
     const renderer = await makeRenderer(device);
-    renderer.setMesh('a', stubAsset());
+    await renderer.setMesh('a', stubAsset());
 
     const probe = renderer.probeOf('a')!;
     expect(probe).not.toBeNull();
@@ -159,10 +168,10 @@ describe('createMeshBodyRenderer', () => {
     const { device, textures } = trackedDevice();
     const renderer = await makeRenderer(device);
 
-    renderer.setMesh('a', stubAsset());
+    await renderer.setMesh('a', stubAsset());
     expect(textures.some((t) => descOf(t).format === 'r8unorm')).toBe(false);
 
-    renderer.setMesh('b', stubAssetWithContactShadow());
+    await renderer.setMesh('b', stubAssetWithContactShadow());
     const shadow = textures.find((t) => descOf(t).format === 'r8unorm')!;
     expect(descOf(shadow).size).toEqual([4, 4, 1]);
     // copyExternalImageToTexture rejects a destination without RENDER_ATTACHMENT,
@@ -176,8 +185,8 @@ describe('createMeshBodyRenderer', () => {
   it("draw binds the body's own group at 0, the shared group at 1 and the horizon atlas at 2", async () => {
     const device = fakeGpuDevice();
     const renderer = await makeRenderer(device);
-    renderer.setMesh('a', stubAsset());
-    renderer.setMesh('b', stubAsset());
+    await renderer.setMesh('a', stubAsset());
+    await renderer.setMesh('b', stubAsset());
 
     const passesBefore = device.calls.passes.length;
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);

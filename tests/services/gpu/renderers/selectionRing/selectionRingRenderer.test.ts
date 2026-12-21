@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import { createSelectionRingRenderer } from '../../../../../src/services/gpu/renderers/selectionRing/selectionRingRenderer';
 
 // The fake device records writes and pass commands, so the populated `draw` path
@@ -16,7 +17,8 @@ async function newFakeDeviceRenderer(
     canvas: null as unknown as HTMLCanvasElement,
     hdrCapable: false,
   };
-  const renderer = await createSelectionRingRenderer(ctx, targetFormat ?? ctx.format, init);
+  const renderer = createSelectionRingRenderer(ctx, targetFormat ?? ctx.format, init);
+  await compiled(device, ...renderer.pipelineSpecs());
   const newPass = () => {
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
     return { pass, record: device.calls.passes.at(-1)! };

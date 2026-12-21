@@ -10,7 +10,7 @@
 import { describe, it, expect } from 'vitest';
 import { prefilterCubeGgx } from '../../../../src/services/gpu/lib/prefilterCubeGgx';
 import { prefilterCubeGgxPipeline } from '../../../../src/services/gpu/lib/prefilterCubeGgxPipelines';
-import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { compiled } from '../../../helpers/gpu/trivialPipelineSpec';
 import { descriptorOf, fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
 
 async function run(mips: number) {
@@ -21,8 +21,8 @@ async function run(mips: number) {
     mipLevelCount: mips,
     usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
   });
-  const pipeline = await renderPipeline(device, prefilterCubeGgxPipeline('rgba16float'));
-  prefilterCubeGgx(device, cube, pipeline);
+  await compiled(device, prefilterCubeGgxPipeline('rgba16float'));
+  prefilterCubeGgx(device, cube);
   return device.calls;
 }
 

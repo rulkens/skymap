@@ -9,6 +9,8 @@ import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 export const letterboxPass: ContentPass = {
   name: 'letterbox',
 
+  pipelines: (state) => state.gpu.letterboxRenderer?.pipelineSpecs() ?? [],
+
   enabled(state) {
     const { enabled, letterbox } = state.settings.film;
     return state.gpu.letterboxRenderer !== null && enabled && letterbox;

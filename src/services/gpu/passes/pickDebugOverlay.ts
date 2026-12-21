@@ -32,13 +32,14 @@
 
 import type { PickDebugOverlay } from '../../../@types/rendering/PickDebugOverlay';
 import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../packages/shared/src/services/gpu/pipelines/pipeline';
+import { pipelineReady } from '../../../../packages/shared/src/services/gpu/pipelines/pipelineReady';
 import { PICK_DEBUG_OVERLAY_LAYOUT, pickDebugOverlayPipeline } from './pickDebugOverlayPipelines';
 
-export async function createPickDebugOverlay(
+export function createPickDebugOverlay(
   device: GPUDevice,
   swapChainFormat: GPUTextureFormat,
-): Promise<PickDebugOverlay> {
+): PickDebugOverlay {
   const layout = bindGroupLayout(device, PICK_DEBUG_OVERLAY_LAYOUT);
   // One u32, the code `fragment.wesl` dims; 16 B is the smallest uniform block worth allocating.
   const dimCodeBuffer = device.createBuffer({
@@ -47,10 +48,12 @@ export async function createPickDebugOverlay(
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
 
-  const pipeline = await renderPipeline(device, pickDebugOverlayPipeline(swapChainFormat));
+  const spec = pickDebugOverlayPipeline(swapChainFormat);
 
   return {
     draw(pass: GPURenderPassEncoder, pickView: GPUTextureView, dimCode: number): void {
+      // A dev overlay outside the frame rows: no row declares it, so it waits out its own compile.
+      if (!pipelineReady(device, spec)) return;
       device.queue.writeBuffer(dimCodeBuffer, 0, new Uint32Array([dimCode]));
       // Bind group rebuilt per draw — the pick texture view is recreated
       // whenever the canvas resizes (pickRenderer's ensureTextures()
@@ -65,7 +68,7 @@ export async function createPickDebugOverlay(
           { binding: 1, resource: { buffer: dimCodeBuffer } },
         ],
       });
-      pass.setPipeline(pipeline);
+      pass.setPipeline(pipeline(device, spec));
       pass.setBindGroup(0, bindGroup);
       pass.draw(3, 1, 0, 0);
     },

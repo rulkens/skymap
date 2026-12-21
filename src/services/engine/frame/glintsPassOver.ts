@@ -26,6 +26,8 @@ export function glintsPassOver(
   return {
     name,
 
+    pipelines: () => renderer.pipelineSpecs,
+
     enabled(state, ctx, _view) {
       if (bodyGlintBackdropFade(ctx.drawCamPos, sceneBodyStates(state, ctx)) <= 0) return false;
       return sceneBodyPartition(state, ctx, roster, () => false).glints.length > 0;

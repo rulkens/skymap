@@ -1,5 +1,6 @@
 /** starAggregateUpsamplePipelines — the fullscreen additive upsample of the low-res aggregate haze, as data. */
 
+import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import VERTEX from '../../../../services/gpu/shaders/starAggregateUpsample/vertex.wesl?static';
 import FRAGMENT from '../../../../services/gpu/shaders/starAggregateUpsample/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
@@ -11,19 +12,21 @@ export const STAR_AGGREGATE_UPSAMPLE_LAYOUT = bindGroupLayoutSpec('starAggregate
   { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
 ]);
 
-export function starAggregateUpsamplePipeline(hdrFormat: GPUTextureFormat): RenderPipelineSpec {
-  return {
-    label: 'starAggregateUpsample-pipeline',
-    layout: [STAR_AGGREGATE_UPSAMPLE_LAYOUT],
-    vertex: { module: VERTEX, entryPoint: 'vs' },
-    fragment: {
-      module: FRAGMENT,
-      entryPoint: 'fs',
-      // Additive blend for BOTH colour and alpha — matches the aggregate
-      // stream's blend byte-for-byte. Module header explains why it is
-      // load-bearing.
-      targets: [{ format: hdrFormat, blend: ADDITIVE_BLEND }],
-    },
-    primitive: { topology: 'triangle-list' },
-  };
-}
+export const starAggregateUpsamplePipeline = specFamily(
+  (hdrFormat: GPUTextureFormat): RenderPipelineSpec => {
+    return {
+      label: 'starAggregateUpsample-pipeline',
+      layout: [STAR_AGGREGATE_UPSAMPLE_LAYOUT],
+      vertex: { module: VERTEX, entryPoint: 'vs' },
+      fragment: {
+        module: FRAGMENT,
+        entryPoint: 'fs',
+        // Additive blend for BOTH colour and alpha — matches the aggregate
+        // stream's blend byte-for-byte. Module header explains why it is
+        // load-bearing.
+        targets: [{ format: hdrFormat, blend: ADDITIVE_BLEND }],
+      },
+      primitive: { topology: 'triangle-list' },
+    };
+  },
+);

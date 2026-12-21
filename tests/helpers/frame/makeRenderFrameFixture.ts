@@ -145,7 +145,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
   // renderer IN PLACE (the raymarch row captured it at construction).
   const densityRuntime = {
     renderer: { draw: vi.fn(), hasActiveFields: () => false, pipelineSpecs: () => [] },
-    upsample: { draw: vi.fn(), destroy: vi.fn() },
+    upsample: { draw: vi.fn(), pipelineSpecs: () => [], destroy: vi.fn() },
     jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
     slots: {},
   } as unknown as CosmicWebDensityRuntime;

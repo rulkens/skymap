@@ -19,11 +19,12 @@ import type { MeshShadowSlot } from './MeshShadowSlot';
 import type { MeshGroundCaster } from './MeshGroundCaster';
 import type { ClaimTimestampWrites } from '../gpu/timing/ClaimTimestampWrites';
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
+import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type MeshBodyRenderer = Renderer & {
   /** Albedo is sRGB; the metal-rough and normal maps are LINEAR `rgba8unorm`
    *  — an sRGB decode would corrupt slope and roughness data. */
-  setMesh(id: string, asset: MeshAsset): void;
+  setMesh(id: string, asset: MeshAsset): Promise<void>;
   clearMesh(id: string): void;
   hasMesh(id: string): boolean;
   /** The probe minted with `setMesh`; `null` while the id is not resident. */
@@ -60,4 +61,10 @@ export type MeshBodyRenderer = Renderer & {
   /** The whole shadow array, `texture_depth_2d_array`, for a pipeline that reads it. A new
    *  view after a resize: a bind group holding it is cached on its identity. */
   readonly shadowMapView: GPUTextureView;
+  /** Every pipeline `draw` fetches; the pass declares them. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
+  /** Every pipeline `drawContactShadow` fetches. */
+  readonly contactPipelineSpecs: readonly RenderPipelineSpec[];
+  /** Every pipeline `renderShadows` fetches; the `mesh-shadows` row declares them. */
+  readonly shadowPipelineSpecs: readonly RenderPipelineSpec[];
 };

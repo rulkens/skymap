@@ -175,7 +175,12 @@ describe('renderFrame', () => {
       const fx2 = makeRenderFrameFixture({
         settings: { film: { ...INITIAL_SETTINGS.film, ...film } },
       });
-      const letterboxRenderer = { draw: vi.fn(), destroy: vi.fn(), label: 'letterboxRenderer' };
+      const letterboxRenderer = {
+        draw: vi.fn(),
+        pipelineSpecs: () => [],
+        destroy: vi.fn(),
+        label: 'letterboxRenderer',
+      };
       (fx2.input.state.gpu as { letterboxRenderer: unknown }).letterboxRenderer = letterboxRenderer;
       return { fx2, letterboxRenderer };
     }

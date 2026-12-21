@@ -100,7 +100,7 @@ const bodyRows = bodyAssetRows({
   atlasSlot: slot('atlas'),
 } as unknown as BodyRuntime);
 const meshRows = MESH_PRESENTATIONS.map((p) =>
-  meshAssetRow({ setMesh: () => {}, clearMesh: () => {} }, p),
+  meshAssetRow({ setMesh: async () => {}, clearMesh: () => {} }, p),
 );
 // The real selection rows with no catalog loaded: what claims a deep link's id at boot.
 const SELECTION_KIND_ROWS = [

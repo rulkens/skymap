@@ -14,7 +14,7 @@ import type { DebugLine } from '../../../../@types/rendering/DebugLine';
 import type { DebugLineRenderer } from '../../../../@types/rendering/DebugLineRenderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { CAMERA_UNIFORM_BYTES, writeCameraPrefix } from '../../lib/cameraUniforms';
 import { UNIT_QUAD_STRIP_CORNERS } from '../../lib/unitQuad';
 import { DEBUG_LINE_INSTANCE_LAYOUT } from '../../lib/debugLineInstanceLayout';
@@ -40,26 +40,23 @@ const CORNER_BYTES = UNIT_QUAD_STRIP_CORNERS.byteLength;
  * large. `setLines` clamps silently, so this
  * ceiling must stay above 2·(sampleCount−1)+9.
  */
-export async function createDebugLineRenderer(
+export function createDebugLineRenderer(
   ctx: GpuContext,
   targetFormat: GPUTextureFormat,
   maxLines = 1024,
-): Promise<DebugLineRenderer> {
+): DebugLineRenderer {
   const device = ctx.device as GPUDevice | null;
-  const format = targetFormat;
+  const spec = debugLinePipeline(targetFormat);
 
   const instanceBuf = new Float32Array(maxLines * (LINE_INSTANCE_BYTES / 4));
   let currentLineCount = 0;
 
-  let pipeline: GPURenderPipeline | null = null;
   let uniformBuffer: GPUBuffer | null = null;
   let gpuInstanceBuffer: GPUBuffer | null = null;
   let cornerBuffer: GPUBuffer | null = null;
   let bindGroup: GPUBindGroup | null = null;
 
   if (device) {
-    pipeline = await renderPipeline(device, debugLinePipeline(format));
-
     uniformBuffer = device.createBuffer({
       label: 'debug-line-uniforms',
       size: CAMERA_UNIFORM_BYTES,
@@ -123,14 +120,7 @@ export async function createDebugLineRenderer(
     viewportSize: Vec2,
     pxPerRad: number,
   ): void {
-    if (
-      !device ||
-      !pipeline ||
-      !bindGroup ||
-      !uniformBuffer ||
-      !cornerBuffer ||
-      !gpuInstanceBuffer
-    ) {
+    if (!device || !bindGroup || !uniformBuffer || !cornerBuffer || !gpuInstanceBuffer) {
       return;
     }
     if (currentLineCount === 0) return;
@@ -139,7 +129,7 @@ export async function createDebugLineRenderer(
     writeCameraPrefix(uni, viewProj, viewportSize, pxPerRad);
     device.queue.writeBuffer(uniformBuffer, 0, uni);
 
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
     pass.setBindGroup(0, bindGroup);
     pass.setVertexBuffer(0, cornerBuffer);
     pass.setVertexBuffer(1, gpuInstanceBuffer);
@@ -161,6 +151,7 @@ export async function createDebugLineRenderer(
     setLines,
     draw,
     lineCount,
+    pipelineSpecs: () => [spec],
     destroy,
   };
   renderer satisfies Renderer;

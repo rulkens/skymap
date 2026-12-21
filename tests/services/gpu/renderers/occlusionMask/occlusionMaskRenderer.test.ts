@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import type { SampledDepthSceneOcclusion } from '../../../../../src/@types/rendering/SampledDepthSceneOcclusion';
 import { OCCLUSION_COVERAGE_GROUP_INDEX } from '../../../../../src/services/gpu/renderers/labels/occlusionCoverageGroup';
 import { createOcclusionMaskRenderer } from '../../../../../src/services/gpu/renderers/occlusionMask/occlusionMaskRenderer';
@@ -12,7 +13,8 @@ import { createOcclusionMaskRenderer } from '../../../../../src/services/gpu/ren
 describe('createOcclusionMaskRenderer', () => {
   it('binds the overlay joint at the group the shader declares it in', async () => {
     const device = fakeGpuDevice();
-    const renderer = await createOcclusionMaskRenderer({ device, targetFormat: 'rg32float' });
+    const renderer = createOcclusionMaskRenderer({ device, targetFormat: 'rg32float' });
+    await compiled(device, ...renderer.pipelineSpecs());
     const scene = {
       kind: 'sampled-depth',
       colorView: { id: 'color' },

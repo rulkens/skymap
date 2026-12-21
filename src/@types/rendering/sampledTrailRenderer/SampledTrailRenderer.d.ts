@@ -8,6 +8,7 @@
 import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import type { SceneBodyId } from '../../scene/SceneBodyId';
 import type { Renderer } from '../Renderer';
+import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { SampledTrailFrame } from './SampledTrailFrame';
 import type { SampledTrail } from './SampledTrail';
 import type { SampledTrailGeometry } from './SampledTrailGeometry';
@@ -32,4 +33,6 @@ export type SampledTrailRenderer = Renderer & {
     fadeMpc: Readonly<Vec3>,
     fadeRadiusMpc: number,
   ): void;
+  /** Every pipeline `drawTrail` fetches; the pass declares them. */
+  pipelineSpecs(): readonly RenderPipelineSpec[];
 };

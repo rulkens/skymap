@@ -7,13 +7,15 @@
 
 import { describe, it, expect } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import { createCubeFaceBlitRenderer } from '../../../../../src/services/gpu/renderers/cubeFaceBlit/cubeFaceBlitRenderer';
 import type { Mat3 } from '../../../../../src/@types/math/Mat3';
 
 describe('createCubeFaceBlitRenderer', () => {
   it('rebuilds its bind group per draw around the given cube view and writes the basis before the draw', async () => {
     const device = fakeGpuDevice();
-    const renderer = await createCubeFaceBlitRenderer({ device, targetFormat: 'rgba16float' });
+    const renderer = createCubeFaceBlitRenderer({ device, targetFormat: 'rgba16float' });
+    await compiled(device, ...renderer.pipelineSpecs());
     const basis: Mat3 = [1, 2, 3, 4, 5, 6, 7, 8, 9];
     const cubeA = { __view: 'a' } as unknown as GPUTextureView;
     const cubeB = { __view: 'b' } as unknown as GPUTextureView;

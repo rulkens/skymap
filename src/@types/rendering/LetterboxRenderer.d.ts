@@ -5,8 +5,11 @@
 
 import type { Renderer } from './Renderer';
 import type { Size } from './Size';
+import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type LetterboxRenderer = Renderer & {
   /** `target`: the swap target's size in pixels; `aspect`: width over height of the picture left between the bars. */
   draw(pass: GPURenderPassEncoder, target: Size, aspect: number): void;
+  /** Every pipeline `draw` fetches; the pass declares them. */
+  pipelineSpecs(): readonly RenderPipelineSpec[];
 };

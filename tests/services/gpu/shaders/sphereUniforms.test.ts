@@ -10,6 +10,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../helpers/gpu/trivialPipelineSpec';
 import {
   packLitBodyUniforms,
   LIT_BODY_UNIFORM_FLOATS,
@@ -55,7 +56,8 @@ const PACKED_ID = 0xdeadbeef;
 describe('SpherePickUniforms byte offsets', () => {
   it('drawSphere uploads mvp + camPosLocal@64 + packedId@76 as one 80-byte record', async () => {
     const device = fakeGpuDevice();
-    const renderer = await createBodyPickRenderer(device, false);
+    const renderer = createBodyPickRenderer(device, false);
+    await compiled(device, ...renderer.pipelineSpecs);
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
 
     renderer.drawSphere(pass, { mvp: MVP, camPosLocal: CAM_POS_LOCAL, packedId: PACKED_ID });

@@ -10,7 +10,7 @@
 import type { DomeResampleRenderer } from '../../../../@types/rendering/DomeResampleRenderer';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   DOME_RESAMPLE_LAYOUT,
   DOME_RESAMPLE_OCCLUSION_LAYOUT,
@@ -18,11 +18,11 @@ import {
   domeResamplePipeline,
 } from './domeResampleRendererPipelines';
 
-export async function createDomeResampleRenderer(init: {
+export function createDomeResampleRenderer(init: {
   readonly device: GPUDevice;
   readonly targetFormat: GPUTextureFormat;
   readonly occlusionFormat: GPUTextureFormat;
-}): Promise<DomeResampleRenderer> {
+}): DomeResampleRenderer {
   const { device, targetFormat, occlusionFormat } = init;
 
   const sampler = device.createSampler({
@@ -35,13 +35,11 @@ export async function createDomeResampleRenderer(init: {
 
   const resampleLayout = bindGroupLayout(device, DOME_RESAMPLE_LAYOUT);
   const occlusionLayout = bindGroupLayout(device, DOME_RESAMPLE_OCCLUSION_LAYOUT);
-  const [pipeline, occlusionPipeline] = await Promise.all([
-    renderPipeline(device, domeResamplePipeline(targetFormat)),
-    renderPipeline(device, domeResampleOcclusionPipeline(occlusionFormat)),
-  ]);
+  const spec = domeResamplePipeline(targetFormat);
+  const occlusionSpec = domeResampleOcclusionPipeline(occlusionFormat);
 
   function drawOcclusion(pass: GPURenderPassEncoder, faceMasks: GPUTextureView): void {
-    pass.setPipeline(occlusionPipeline);
+    pass.setPipeline(pipeline(device, occlusionSpec));
     pass.setBindGroup(
       0,
       device.createBindGroup({
@@ -62,7 +60,7 @@ export async function createDomeResampleRenderer(init: {
         { binding: 1, resource: sampler },
       ],
     });
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
     pass.setBindGroup(0, bindGroup);
     pass.draw(3);
   }
@@ -73,6 +71,8 @@ export async function createDomeResampleRenderer(init: {
     label: 'domeResampleRenderer',
     draw,
     drawOcclusion,
+    pipelineSpecs: () => [spec],
+    occlusionPipelineSpecs: () => [occlusionSpec],
     destroy,
   };
   renderer satisfies Renderer;

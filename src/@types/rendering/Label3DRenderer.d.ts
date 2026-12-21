@@ -1,6 +1,7 @@
 import type { Renderer } from './Renderer';
 import type { Label3D } from './Label3D';
 import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';
+import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 /**
  * Label3DRenderer — the shared world-geometry text renderer (spec §9.1).
@@ -18,4 +19,6 @@ export type Label3DRenderer = Renderer & {
   ): void;
   glyphCount(): number;
   destroy(): void;
+  /** Every pipeline `draw` fetches; the pass declares them. */
+  pipelineSpecs(): readonly RenderPipelineSpec[];
 };
