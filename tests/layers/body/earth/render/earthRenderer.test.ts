@@ -1,111 +1,69 @@
 /**
- * earthRenderer construction + structural tests. Pins the `Renderer` contract (non-empty `label`,
- * `destroy`), the method surface (`setTexture` / `draw` arity), and that `targetFormat` reaches the
- * pipeline colour target.
+ * Earth as data: what createEarthRenderer materialises, the pipelines it declares, and that
+ * drawEarth records one indexed draw. Map layers have their own suite (bodyMapLayers.test.ts).
  */
 
-import { describe, it, expect, vi } from 'vitest';
-import { withCompiledPipelines } from '../../../../helpers/gpu/withCompiledPipelines';
+import { describe, it, expect } from 'vitest';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { createEarthRenderer } from '../../../../../src/layers/body/earth/render/earthRenderer';
-import { mipLevelCount } from '../../../../../src/services/gpu/lib/generateMipChain';
+import { drawEarth } from '../../../../../src/layers/body/earth/render/draw/drawEarth';
+import { ready } from '../../../../../src/services/gpu/ready';
 
+const OPTS = {
+  targetFormat: 'rgba16float',
+  depthFormat: 'depth32float',
+  reversedZ: false,
+  horizonConstants: {},
+} as const;
 const isEarth = (d: GPURenderPipelineDescriptor) => d.label?.startsWith('earth-pipeline');
 
 describe('createEarthRenderer', () => {
-  it('setMap and draw are callable with the right arity', async () => {
+  it('materialises its uniforms, one cube-sphere mesh and six map layers', () => {
     const device = fakeGpuDevice();
-    const renderer = await withCompiledPipelines(
-      device,
-      createEarthRenderer(device, 'rgba16float', 'depth32float', false, {}),
-    );
-
-    expect(typeof renderer.setMap).toBe('function');
-    expect(renderer.setMap.length).toBe(2);
-    expect(typeof renderer.draw).toBe('function');
-    expect(renderer.draw.length).toBe(3);
-
-    const bitmap = { width: 4, height: 2 } as unknown as ImageBitmap;
-    await expect(renderer.setMap('surface', bitmap)).resolves.toBeUndefined();
-
-    await expect(renderer.setMap('material', bitmap)).resolves.toBeUndefined();
-
-    // draw writes the EarthSurfaceUniforms record and records the indexed draw.
-    const { pass, commands } = fakeRenderPass(device);
-    expect(() => renderer.draw(pass, new Float32Array(28), false)).not.toThrow();
-    expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(1);
+    const { resources } = createEarthRenderer(device, OPTS);
+    expect(resources.uniforms.size).toBe(36 * 4);
+    // positions, uvs, tangents, one index buffer: the slot order earthVertexLayout declares.
+    expect(resources.mesh.vertex).toHaveLength(3);
+    expect(resources.mesh.indexCount).toBe(6 * 48 * 48 * 6);
+    expect([...resources.maps.placeholders.keys()].sort()).toEqual([
+      'clouds',
+      'horizon',
+      'material',
+      'night',
+      'normal',
+      'surface',
+    ]);
   });
 
-  it('bakes the given targetFormat into the pipeline colour target', async () => {
-    const device = fakeGpuDevice();
-    await withCompiledPipelines(
-      device,
-      createEarthRenderer(device, 'rgba16float', 'depth32float', false, {}),
-    );
-    const renderPipelines = device.calls.createRenderPipelineAsync.filter(isEarth);
-    // The pair differs only in cull mode: back, and front for a mirrored capture face.
-    expect(renderPipelines.map((d) => d.primitive!.cullMode)).toEqual(['back', 'front']);
-    const target = Array.from(renderPipelines[0]!.fragment!.targets!)[0]!;
-    expect(target!.format).toBe('rgba16float');
-  });
-
-  // An unpassed override silently gives phones the 16-load horizon lookup.
-  it('passes the horizon constants to both pipelines', async () => {
+  it('bakes targetFormat and the cull pair into its pipelines, constants to both', async () => {
     const device = fakeGpuDevice();
     const constants = { HORIZON_SKY: 0 };
-    await withCompiledPipelines(
-      device,
-      createEarthRenderer(device, 'rgba16float', 'depth32float', false, constants),
-    );
-    const renderPipelines = device.calls.createRenderPipelineAsync.filter(isEarth);
-    expect(renderPipelines.map((d) => d.fragment!.constants)).toEqual([constants, constants]);
+    const earth = createEarthRenderer(device, { ...OPTS, horizonConstants: constants });
+    await compiled(device, ...Object.values(earth.specs));
+    const pipelines = device.calls.createRenderPipelineAsync.filter(isEarth);
+    // The pair differs only in cull mode: back, and front for a mirrored capture face.
+    expect(pipelines.map((d) => d.primitive!.cullMode)).toEqual(['back', 'front']);
+    expect(Array.from(pipelines[0]!.fragment!.targets!)[0]!.format).toBe('rgba16float');
+    // An unpassed override silently gives phones the 16-load horizon lookup.
+    expect(pipelines.map((d) => d.fragment!.constants)).toEqual([constants, constants]);
   });
+});
 
-  it('setMap sizes the Earth texture with a full mip chain and runs the downsample passes', async () => {
-    // The lit Earth consumes a mip chain (mipmapFilter linear) so it stops shimmering toward the
-    // sub-pixel glint handoff: setTexture sizes the texture with mipLevelCount(w,h) levels, keeps
-    // RENDER_ATTACHMENT (generateMipChain's per-level passes), and submits a downsample command buffer.
+describe('drawEarth', () => {
+  it('writes the uniforms and records one indexed draw with the mirrored pipeline when asked', async () => {
     const device = fakeGpuDevice();
-    const renderer = await withCompiledPipelines(
-      device,
-      createEarthRenderer(device, 'rgba16float', 'depth32float', false, {}),
-    );
-    const bitmap = { width: 8, height: 4 } as unknown as ImageBitmap;
-    await renderer.setMap('surface', bitmap);
-    const earthTex = device.calls.createTexture.find(
-      (t) => Array.isArray(t.size) && t.size[0] === 8,
-    );
-    expect(earthTex).toBeDefined();
-    expect(earthTex!.mipLevelCount).toBe(mipLevelCount(8, 4));
-    expect((earthTex!.usage & GPUTextureUsage.RENDER_ATTACHMENT) !== 0).toBe(true);
-    expect(device.calls.submits.length).toBeGreaterThan(0);
-    const earthSampler = device.calls.createSampler.find((d) => d?.mipmapFilter === 'linear');
-    expect(earthSampler).toBeDefined();
-  });
+    const earth = createEarthRenderer(device, OPTS);
+    await compiled(device, ...Object.values(earth.specs));
+    const view = ready(device, earth)!;
+    const { pass, commands } = fakeRenderPass(device);
 
-  // Earth's maps are ~270 MB at medium: release must free them once the camera leaves.
-  it('clearMap destroys the committed map and falls back to the placeholder', async () => {
-    const device = fakeGpuDevice();
-    const createTexture = vi.spyOn(device, 'createTexture');
-    const renderer = await withCompiledPipelines(
-      device,
-      createEarthRenderer(device, 'rgba16float', 'depth32float', false, {}),
-    );
-    await renderer.setMap('surface', { width: 4, height: 2 } as unknown as ImageBitmap);
+    drawEarth(pass, view, new Float32Array(36), true);
 
-    const textureLabelled = (label: string) =>
-      createTexture.mock.results.map((r) => r.value).find((t) => t.label === label)!;
-    const committed = vi.spyOn(textureLabelled('earth-surface'), 'destroy');
-    const placeholder = textureLabelled('earth-placeholder-surface');
-    const placeholderDestroy = vi.spyOn(placeholder, 'destroy');
-    const placeholderView = vi.spyOn(placeholder, 'createView');
-
-    renderer.clearMap('surface');
-
-    expect(committed).toHaveBeenCalledOnce();
-    expect(placeholderDestroy).not.toHaveBeenCalled();
-    renderer.getMapView('surface');
-    expect(placeholderView).toHaveBeenCalled();
+    expect(commandsNamed(commands, 'setPipeline')[0]!.args[0]).toBe(view.pipelines.front);
+    expect(commandsNamed(commands, 'setVertexBuffer')).toHaveLength(3);
+    expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(1);
+    expect(device.calls.writeBuffer.some((w) => w.buffer === earth.resources.uniforms)).toBe(true);
   });
 });

@@ -1,0 +1,16 @@
+import type { StorageBufferSpec } from '../../../@types/rendering/resources/StorageBufferSpec';
+import type { UniformBufferSpec } from '../../../@types/rendering/resources/UniformBufferSpec';
+import type { VertexBufferSpec } from '../../../@types/rendering/resources/VertexBufferSpec';
+
+const USAGE = {
+  uniformBuffer: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  storageBuffer: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+  vertexBuffer: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+};
+
+export function createBufferResource(
+  device: GPUDevice,
+  spec: UniformBufferSpec | StorageBufferSpec | VertexBufferSpec,
+): GPUBuffer {
+  return device.createBuffer({ label: spec.label, size: spec.bytes, usage: USAGE[spec.kind] });
+}

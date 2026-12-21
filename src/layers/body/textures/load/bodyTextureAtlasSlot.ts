@@ -10,6 +10,7 @@ import { createAssetSlot } from '../../../../../packages/shared/src/services/loa
 import { bodyAtlasFetcher } from './bodyAtlasFetcher';
 import { BODY_ATLAS_GRID, BODY_ATLAS_LAYOUT } from '../data/bodyAtlas.generated';
 import { atlasTileRect } from '../../../../utils/gpu/atlasTileRect';
+import { setBodyPlaceholderMap } from '../../../../services/gpu/resources/setBodyPlaceholderMap';
 import { closeBitmap } from '../../../../utils/gpu/closeBitmap';
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { BodyTextureId } from '../../../../@types/data/BodyTextureId';
@@ -33,7 +34,14 @@ export function createBodyTextureAtlasSlot(
         });
         // Both sinks write the PLACEHOLDER layer, so a late tile cannot clobber a hi-res map that landed first.
         if (bodyId === 'earth') {
-          await renderers.earthRenderer.setPlaceholderMap('surface', atlas, rect);
+          const { earthRenderer } = renderers;
+          await setBodyPlaceholderMap(
+            earthRenderer.device,
+            earthRenderer.resources.maps,
+            'surface',
+            atlas,
+            rect,
+          );
         } else {
           await renderers.texturedBodyRenderer.setPlaceholderMap(bodyId, 'surface', atlas, rect);
         }

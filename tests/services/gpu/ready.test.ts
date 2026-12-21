@@ -2,14 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { fakeGpuDevice } from '../../helpers/gpu/fakeGpuDevice';
 import { compiled, trivialPipelineSpec } from '../../helpers/gpu/trivialPipelineSpec';
 import type { LegacyRenderer } from '../../../src/@types/rendering/LegacyRenderer';
-import type { Renderer } from '../../../src/@types/rendering/Renderer';
+import { createRenderer } from '../../../src/services/gpu/createRenderer';
+import { rendererDef } from '../../../src/services/gpu/rendererDef';
+import { uniformBuffer } from '../../../src/services/gpu/resources/uniformBuffer';
 import { ready } from '../../../src/services/gpu/ready';
 import { LOADING, NOT_BUILT, readyRecord } from '../../../src/services/gpu/readyRecord';
 
 const specs = { main: trivialPipelineSpec('ready-main'), alt: trivialPipelineSpec('ready-alt') };
 
-function makeRenderer(device: GPUDevice): Renderer<typeof specs, { n: number }> {
-  return { label: 'test', device, specs, resources: { n: 1 } };
+function makeRenderer(device: GPUDevice) {
+  return createRenderer(
+    device,
+    rendererDef({ label: 'test', specs, resources: { ubo: uniformBuffer('ubo', 16) } }),
+  );
 }
 
 describe('ready', () => {
