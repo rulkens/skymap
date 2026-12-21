@@ -21,7 +21,7 @@ import { MILKY_WAY_CLOUD_TUNING_DEFAULTS } from '../../../../services/engine/gal
 import { formatMilkyWayCloudTuningDefaults } from '../utils/formatMilkyWayCloudTuningDefaults';
 import CopyButton from '../../../../components/common/CopyButton/CopyButton';
 import DebugSection from '../../../../components/DebugPanel/DebugSection';
-import DebugSelectRow from '../../../../components/DebugPanel/DebugSelectRow';
+import DebugSegmentedRow from '../../../../components/DebugPanel/DebugSegmentedRow';
 import DebugTuningSection from '../../../../components/DebugPanel/DebugTuningSection';
 import toggleStyles from '../../../../components/DebugPanel/DebugOverlayToggles.module.css';
 import { milkyWayFieldSliderPatch } from '../utils/milkyWayFieldSliderPatch';
@@ -33,7 +33,10 @@ export type MilkyWayTuningSectionProps = {
   onRendererChange: (renderer: MilkyWayRenderer) => void;
 };
 
-const RENDERERS: readonly MilkyWayRenderer[] = ['v1', 'v2'];
+const RENDERERS = [
+  { value: 'v1', label: 'v1' },
+  { value: 'v2', label: 'v2' },
+] as const satisfies readonly { value: MilkyWayRenderer; label: string }[];
 
 export function MilkyWayTuningSection({
   milkyWay,
@@ -45,11 +48,11 @@ export function MilkyWayTuningSection({
   return (
     <>
       <DebugSection title="Milky Way renderer">
-        <DebugSelectRow
+        <DebugSegmentedRow
           label="renderer"
           value={milkyWay.renderer}
           options={RENDERERS}
-          title="Which Milky Way draws: v1 star sprites or v2 analytic field."
+          info="v1 draws star sprites; v2 draws the analytic field."
           onChange={onRendererChange}
         />
       </DebugSection>
