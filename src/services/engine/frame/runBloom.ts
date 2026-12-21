@@ -9,7 +9,7 @@ import type { GpuTimingService } from '../../../@types/gpu/timing/GpuTimingServi
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
 import type { ReadyBloom } from '../../../@types/rendering/ReadyBloom';
 import type { EngineState } from '../../../@types/engine/state/EngineState';
-import { encodeBloom } from '../../gpu/passes/encodeBloom';
+import { encodeBloom } from '../../gpu/renderers/bloom/render/encode/encodeBloom';
 import { bloomSrcTexelSize } from './passes/bloomSrcTexelSize';
 import { clearValueOf } from '../../../utils/gpu/clearValueOf';
 
@@ -21,8 +21,8 @@ export function runBloom(
   renderers: ReadyBloom,
 ): void {
   const targets = ctx.snapshot.renderTargets;
-  encodeBloom(encoder, {
-    renderers,
+  encodeBloom(encoder, renderers.bloom, {
+    filmPasses: renderers.film,
     viewOf: (id) => targets.viewOf(id),
     clearOf: (id) => clearValueOf(targets.specOf(id), state),
     texelOf: (id) => bloomSrcTexelSize(ctx, id),

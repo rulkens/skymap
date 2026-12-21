@@ -111,6 +111,15 @@ const RAW_BUFFER_USAGE_SELECTOR = {
     "Name the buffer's use with its role kind and flags (storageBuffer/vertexBuffer/uniformBuffer/indexBuffer, { resizable, indirect, vertex, copySource }), not GPUBufferUsage bits.",
 };
 
+// A pass or compute row declares what it draws and computes the values; the GPU calls live in
+// the renderer's draw/, dispatch/ and encode/ functions.
+const ROW_GPU_CALL_SELECTOR = {
+  selector:
+    'CallExpression[callee.property.name=/^(beginComputePass|beginRenderPass|clearBuffer|setPipeline|setBindGroup|dispatchWorkgroups|dispatchWorkgroupsIndirect|draw|drawIndexed|drawIndirect|drawIndexedIndirect|write[A-Z]\\w*|copy[A-Z]\\w*)$/]',
+  message:
+    'A pass or compute row holds no GPU calls: compute the values in present/ and call a draw/, dispatch/ or encode/ function of the renderer.',
+};
+
 const plugins = {
   '@typescript-eslint': tseslint.plugin,
   'react-hooks': reactHooks,
@@ -231,6 +240,21 @@ export default tseslint.config(
         PIPELINE_CALL_SELECTOR,
         INITIAL_CONTENTS_SELECTOR,
         RAW_BUFFER_USAGE_SELECTOR,
+      ],
+    },
+  },
+
+  // Rows hold no GPU calls. `no-restricted-syntax` replaces wholesale, so this repeats the
+  // sets the same files get from the blocks above.
+  {
+    files: ['src/**/passes/**/*.ts', 'src/**/computes/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...PIPELINE_AS_DATA_SELECTORS,
+        ...RESOURCE_SELECTORS,
+        PIPELINE_CALL_SELECTOR,
+        ROW_GPU_CALL_SELECTOR,
       ],
     },
   },
