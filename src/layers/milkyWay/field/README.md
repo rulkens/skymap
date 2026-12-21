@@ -29,7 +29,7 @@ the ridge vocabulary and spur records.
 | `buildGalaxyIsmMapArmForcing` + `sfEventCatalog` / `buildDustBubblePlacements` | ISM-map forcing grid, SF events, bubbles | `ismMapFluidStep.wesl`, `bubblePresent.wesl` |
 
 All three take the same `GalaxyDescription` that `shared/describeGalaxy` produced
-and `v1/packGenerationUniforms` wrote into v1's generation UBO — which is what
+and `v1/generationUniformValues` wrote into v1's generation UBO — which is what
 makes the field and the sprites two renderings of one galaxy rather than two
 galaxies. That description names no star count, no sprite size and no budget:
 those are `v1/`'s, along with the per-population brightness that converts one

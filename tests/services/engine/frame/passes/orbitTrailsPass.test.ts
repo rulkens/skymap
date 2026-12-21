@@ -46,24 +46,33 @@ import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import { findByIdOrThrow } from '../../../../../src/utils/object/findByIdOrThrow';
 import { innerBoundRadiusM } from '../../../../../src/utils/occlusion/innerBoundRadiusM';
 
-// Mock composeOrbitConic to assert which vp it consumed by identity and hand each conic
-// recognisable Float32Arrays (Ginv: 12-float padded mat3; clipBasis: the (Cc, Ac, Bc) triple).
-// Distinct sentinels pin the packing offsets.
-type ConicOut = {
-  ginv: Float32Array;
-  clipBasis: readonly [Float32Array, Float32Array, Float32Array];
-  arc: readonly [number, number];
+// Mock composeOrbitConic to assert which vp it consumed by identity and write each conic's
+// row with recognisable sentinels (Ginv zero; clip basis (Cc, Ac, Bc); arc). Distinct values pin
+// the packing offsets.
+type ComposeWrites = {
+  ginv0: Float32Array;
+  ginv1: Float32Array;
+  ginv2: Float32Array;
+  cc: Float32Array;
+  ac: Float32Array;
+  bc: Float32Array;
+  arc: Float32Array;
 };
+const writeSentinels = vi.hoisted(
+  () =>
+    (arc: readonly [number, number]) =>
+    (...args: unknown[]): void => {
+      const out = args[6] as ComposeWrites;
+      const row = args[7] as number;
+      const at = row * 4;
+      out.cc.set([301, 302, 303, 0], at);
+      out.ac.set([401, 402, 403, 0], at);
+      out.bc.set([501, 502, 503, 0], at);
+      out.arc.set(arc, row * 2);
+    },
+);
 vi.mock('../../../../../src/utils/camera/bodyCompose/composeOrbitConic', () => ({
-  composeOrbitConic: vi.fn<() => ConicOut>(() => ({
-    ginv: new Float32Array(12),
-    clipBasis: [
-      new Float32Array([301, 302, 303, 0]),
-      new Float32Array([401, 402, 403, 0]),
-      new Float32Array([501, 502, 503, 0]),
-    ],
-    arc: [601, 602],
-  })),
+  composeOrbitConic: vi.fn(writeSentinels([601, 602])),
 }));
 import { composeOrbitConic } from '../../../../../src/utils/camera/bodyCompose/composeOrbitConic';
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
@@ -950,12 +959,12 @@ describe('orbitTrailsPass.draw', () => {
 
     const defaultImpl = composeMock.getMockImplementation() as unknown as (
       ...args: unknown[]
-    ) => ConicOut;
+    ) => void;
     let call = 0;
     composeMock.mockImplementation((...args: unknown[]) => {
       call++;
-      const out = defaultImpl(...args);
-      return call === 2 ? { ...out, arc: [0, 0] } : out;
+      if (call === 2) writeSentinels([0, 0])(...args);
+      else defaultImpl(...args);
     });
     renderer.draw.mockClear();
 

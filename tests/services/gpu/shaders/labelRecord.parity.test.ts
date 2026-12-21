@@ -14,19 +14,15 @@ import {
   LABEL_STYLE_GPU_WORDS,
 } from '../../../../src/data/labels/labelStyleGpuLayout';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
-import { layoutWgslStruct } from '../../../../tools/utils/wgsl/layoutWgslStruct';
-import { parseWgslStructFields } from '../../../../tools/utils/wgsl/parseWgslStructFields';
 import { readShaderSource } from '../../../../tools/utils/wgsl/readShaderSource';
-import { wgslPrimitiveLayout } from '../../../../tools/utils/wgsl/wgslPrimitiveLayout';
+import VERTEX from '../../../../src/services/gpu/shaders/labels/vertex.wesl?static';
 import { weslF32Constant } from '../../../helpers/wesl/weslF32Constant';
 
 const IO = 'src/services/gpu/shaders/labels/io.wesl';
 
-function layoutOf(struct: string) {
-  return layoutWgslStruct(
-    parseWgslStructFields(readShaderSource(IO), struct),
-    (type) => wgslPrimitiveLayout(type)!,
-  );
+/** Each field's word offset, from the layout the GPU compiles. */
+function wordsOf(layout: { fields: Readonly<Record<string, { offset: number }>> }) {
+  return Object.fromEntries(Object.entries(layout.fields).map(([n, f]) => [n, f.offset / 4]));
 }
 
 function wgslU32(name: string): number {
@@ -38,22 +34,14 @@ function wgslU32(name: string): number {
 
 describe('labels/io.wesl LabelRecord parity', () => {
   it('record layout matches io.wesl LabelRecord', () => {
-    const { offsets, layout } = layoutWgslStruct(
-      parseWgslStructFields(
-        readShaderSource('src/services/gpu/shaders/labels/io.wesl'),
-        'LabelRecord',
-      ),
-      (type) => wgslPrimitiveLayout(type)!,
-    );
-    const words = Object.fromEntries([...offsets].map(([name, bytes]) => [name, bytes / 4]));
-    expect(words).toEqual(LABEL_RECORD);
+    const layout = VERTEX.structs.LabelRecord.storage;
+    expect(wordsOf(layout)).toEqual(LABEL_RECORD);
     expect(layout.size).toBe(LABEL_RECORD_WORDS * 4);
   });
 
   it('style rows lay out as io.wesl LabelStyle', () => {
-    const { offsets, layout } = layoutOf('LabelStyle');
-    const words = Object.fromEntries([...offsets].map(([name, bytes]) => [name, bytes / 4]));
-    expect(words).toEqual(LABEL_STYLE_GPU);
+    const layout = VERTEX.structs.LabelStyle.storage;
+    expect(wordsOf(layout)).toEqual(LABEL_STYLE_GPU);
     expect(layout.size).toBe(LABEL_STYLE_GPU_WORDS * 4);
   });
 

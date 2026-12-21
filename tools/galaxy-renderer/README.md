@@ -60,7 +60,7 @@ one dispatch of this pair (`createGalaxyModel`'s `setParams`), not a
 per-frame step: the CPU side carves _layouts_ — for every star and dust
 population, a `(start, iterations, stride, populationId)` range — with cheap
 pure arithmetic (`carveStarLayout` / `carveDustLayout`), packs one
-`GENERATION_UBO`-shaped uniform buffer (`packGenerationUniforms`), and
+`GENERATION_UNIFORMS`-shaped uniform buffer (`generationUniformValues`), and
 dispatches `ceil(capacity / 256)` workgroups per pass. Every invocation reads
 its own `(populationId, iteration)` out of the carved ranges and writes
 exactly one star or dust record — no serial hand-off between invocations, no

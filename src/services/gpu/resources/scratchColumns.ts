@@ -6,6 +6,7 @@ import { scratch } from './scratch';
 function scaled(size: ColumnSizes[string], capacity: number): ColumnSizes[string] {
   if ('floats' in size) return { floats: size.floats * capacity };
   if ('u32s' in size) return { u32s: size.u32s * capacity };
+  if ('f64s' in size) return { f64s: size.f64s * capacity };
   return { bytes: size.bytes * capacity };
 }
 

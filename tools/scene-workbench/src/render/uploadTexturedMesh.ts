@@ -3,7 +3,10 @@ import type { TexturedMeshGeometry } from '../../../scene-recon/pack/packMeshGlb
 import { meshEdgeIndices } from './meshEdgeIndices';
 import { packMaskPolygon } from './packMaskPolygon';
 import type { MeshGpuAsset } from './renderResources';
-import { gpuBuffer } from '../../../../src/services/gpu/resources/gpuBuffer';
+import { createResource } from '../../../../src/services/gpu/resources/createResource';
+import { indexBuffer } from '../../../../src/services/gpu/resources/indexBuffer';
+import { storageBuffer } from '../../../../src/services/gpu/resources/storageBuffer';
+import { vertexBuffer } from '../../../../src/services/gpu/resources/vertexBuffer';
 import { textureSpec } from '../../../../src/services/gpu/resources/textureSpec';
 import { createTextureResource } from '../../../../src/services/gpu/resources/createTextureResource';
 
@@ -22,29 +25,37 @@ export function uploadTexturedMesh(
   const { device } = gpu;
   const indexCount = geometry.indices.length;
 
-  const uploadBuffer = (
-    source: Float32Array | Uint32Array,
-    usage: GPUBufferUsageFlags,
-    name: string,
-  ): GPUBuffer => {
-    // A closed mesh has an empty open-edge class, and WebGPU rejects a zero-size buffer; a 4-byte
-    // stub keeps the draw path branch-free (drawIndexed(0) is valid and draws nothing).
-    const buffer = gpuBuffer(
-      device,
-      `scene-workbench-mesh-${name}`,
-      usage | GPUBufferUsage.COPY_DST,
-      Math.max(source.byteLength, 4),
-    );
-    device.queue.writeBuffer(buffer, 0, source);
-    return buffer;
-  };
+  // A closed mesh has an empty open-edge class, and WebGPU rejects a zero-size buffer; a 4-byte
+  // stub keeps the draw path branch-free (drawIndexed(0) is valid and draws nothing).
+  const bytesOf = (source: Float32Array | Uint32Array): number => Math.max(source.byteLength, 4);
+  const label = (name: string): string => `scene-workbench-mesh-${name}`;
 
-  const positions = uploadBuffer(geometry.positions, GPUBufferUsage.VERTEX, 'positions');
-  const uvs = uploadBuffer(geometry.uvs, GPUBufferUsage.VERTEX, 'uvs');
-  const indices = uploadBuffer(geometry.indices, GPUBufferUsage.INDEX, 'indices');
+  const positions = createResource(
+    device,
+    vertexBuffer(bytesOf(geometry.positions), geometry.positions),
+    label('positions'),
+  );
+  const uvs = createResource(
+    device,
+    vertexBuffer(bytesOf(geometry.uvs), geometry.uvs),
+    label('uvs'),
+  );
+  const indices = createResource(
+    device,
+    indexBuffer(bytesOf(geometry.indices), geometry.indices),
+    label('indices'),
+  );
   const edgeIndices = meshEdgeIndices(geometry.indices);
-  const manifoldEdges = uploadBuffer(edgeIndices.manifold, GPUBufferUsage.INDEX, 'manifold-edges');
-  const openEdges = uploadBuffer(edgeIndices.open, GPUBufferUsage.INDEX, 'open-edges');
+  const manifoldEdges = createResource(
+    device,
+    indexBuffer(bytesOf(edgeIndices.manifold), edgeIndices.manifold),
+    label('manifold-edges'),
+  );
+  const openEdges = createResource(
+    device,
+    indexBuffer(bytesOf(edgeIndices.open), edgeIndices.open),
+    label('open-edges'),
+  );
 
   const texture = createTextureResource(
     device,
@@ -66,11 +77,10 @@ export function uploadTexturedMesh(
   ]);
 
   // Sized from `packMaskPolygon`'s own layout; its `count = 0` buffer is this pipeline's unmasked state.
-  const mask = gpuBuffer(
+  const mask = createResource(
     device,
-    'scene-workbench-mesh-mask',
-    GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-    packMaskPolygon(null).byteLength,
+    storageBuffer(packMaskPolygon(null).byteLength),
+    label('mask'),
   ); // zero-filled: count 0, no mask
 
   const asset: MeshGpuAsset = {

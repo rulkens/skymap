@@ -1,6 +1,8 @@
 import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { writeInstances } from '../../../../../../utils/gpu/writeInstances';
+import { armAgeWeight } from '../../../arms/utils/dustLaneFeatures';
 import { ensureBufferBytes } from '../../../../../../services/gpu/resources/ensureBufferBytes';
 import { COMPLEX_SPREAD_RATIO } from '../../../armClouds/data/complexSpreadRatio';
 import { COMPLEX_HEIGHT_RATIO } from '../../../armClouds/data/complexHeightRatio';
@@ -10,7 +12,7 @@ import { DISC_SIGMA_RATIOS, DISC_SURFACE_WEIGHTS } from '../../../mixture/data/d
 import { discLightScaleLength } from '../../../mixture/utils/discLightScaleLength';
 import type { PlaceArmCloudDispatchInput } from '../../@types/PlaceArmCloudDispatchInput';
 import type { PlacementDef } from '../../@types/PlacementDef';
-import { packArmCloudArmRecords } from '../../utils/packArmCloudArmRecords';
+import { ARM_CLOUD_ARM_RECORD } from '../../data/armCloudArmRecord.constants';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { PLACE_ARM_CLOUD_LAYOUT } from '../layouts/placeArmCloudLayout';
 import { PLACE_ARM_CLOUD_UNIFORMS } from '../uniforms/placeArmCloudUniforms';
@@ -28,9 +30,32 @@ export const dispatchPlaceArmCloud: DispatchFn<
   [input: PlaceArmCloudDispatchInput]
 > = (pass, placement, input) => {
   if (input.count <= 0 || input.geometry.arms.length === 0) return;
-  const { buffer: recordsData, weightSum } = packArmCloudArmRecords(input.geometry.arms);
+  const { arms } = input.geometry;
+  // The pick weight is computed here, not in the shader, which only reads the resulting table.
+  const weight = Float32Array.from(arms, armAgeWeight);
+  const weightSum = weight.reduce((s, w) => s + w, 0);
   if (!(weightSum > 0)) return;
   const { device, resources, pipelines } = placement;
+  const recordsData = new Float32Array((arms.length * ARM_CLOUD_ARM_RECORD.size) >> 2);
+  writeInstances(
+    ARM_CLOUD_ARM_RECORD,
+    recordsData,
+    {
+      phase: Float32Array.from(arms, (a) => a.phase),
+      pitch: Float32Array.from(arms, (a) => a.pitch),
+      meanderAmp: Float32Array.from(arms, (a) => a.meanderAmp),
+      meanderFreq: Float32Array.from(arms, (a) => a.meanderFreq),
+      meanderPhase: Float32Array.from(arms, (a) => a.meanderPhase),
+      waveF1: Float32Array.from(arms, (a) => a.waveF1),
+      waveP1: Float32Array.from(arms, (a) => a.waveP1),
+      waveF2: Float32Array.from(arms, (a) => a.waveF2),
+      waveP2: Float32Array.from(arms, (a) => a.waveP2),
+      fadeRadius: Float32Array.from(arms, (a) => a.fadeRadius),
+      spanStartLogR: Float32Array.from(arms, (a) => a.spanStartLogR),
+      weight,
+    },
+    arms.length,
+  );
   const records = ensureBufferBytes(device, resources.armRecords, recordsData.byteLength);
   device.queue.writeBuffer(records, 0, recordsData);
 

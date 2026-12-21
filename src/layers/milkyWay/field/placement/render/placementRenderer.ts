@@ -14,8 +14,8 @@ import { MAX_PARTICLE_COUNT } from '../../dust/utils/dustParticleCloud';
 import { ISM_MAP_CDF_ARM_ENVELOPE_ENTRY } from '../data/ismMapCdfArmEnvelopeEntry.constants';
 import { CDF_MAX_ARM_COUNT } from '../data/cdfMaxArmCount.constants';
 import { PLACEMENT_STAGING_BYTES } from '../data/placementStagingBytes.constants';
-import { ARM_CLOUD_ARM_RECORD_FLOATS } from '../utils/packArmCloudArmRecords';
-import { ARM_SPUR_CLOUD_RECORD_FLOATS } from '../utils/packArmSpurCloudRecords';
+import { ARM_CLOUD_ARM_RECORD } from '../data/armCloudArmRecord.constants';
+import { ARM_SPUR_CLOUD_RECORD } from '../data/armSpurCloudRecord.constants';
 import { ISM_MAP_CDF_UNIFORMS } from './uniforms/ismMapCdfUniforms';
 import { PLACE_DUST_UNIFORMS } from './uniforms/placeDustUniforms';
 import { PLACE_DIG_VEIL_UNIFORMS } from './uniforms/placeDigVeilUniforms';
@@ -58,11 +58,11 @@ export function createPlacementRenderer(device: GPUDevice): PlacementRenderer {
         spurFlux: storageBuffer(SPUR_CLOUD_MAX_COUNT * 4, { copySource: true }),
         armRecords: storageBuffer({
           resizable: true,
-          initialBytes: ARM_CLOUD_ARM_RECORD_FLOATS * 4,
+          initialBytes: ARM_CLOUD_ARM_RECORD.size,
         }),
         spurRecords: storageBuffer({
           resizable: true,
-          initialBytes: ARM_SPUR_CLOUD_RECORD_FLOATS * 4,
+          initialBytes: ARM_SPUR_CLOUD_RECORD.size,
         }),
         scans: keyed((_key: string) => ({
           params: uniformBuffer(ISM_MAP_CDF_UNIFORMS.size),

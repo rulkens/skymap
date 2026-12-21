@@ -14,9 +14,8 @@ const SPUR_COVERAGE_SAMPLES = 12;
  * `deriveArmCloudCount` runs over a whole arm, scoped to one spur's short
  * span. Shared by the count derivation and the build's own per-spur pick
  * weights, so the two can never disagree about which spurs get more
- * sprites. Exported for `packArmSpurCloudRecords.ts` (the GPU dispatch
- * host's CPU-side weight-table packer, per the plan's "port this integral
- * into the packer, not the shader" contract) — same weights, one function.
+ * sprites. Exported for `dispatchPlaceSpurCloud.ts`, which writes the
+ * weights into the GPU table (the shader never derives them).
  */
 export function spurFootprintIntegral(
   spur: GalaxyFieldArmRecord,

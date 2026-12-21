@@ -9,8 +9,10 @@ import { classifyHubbleType } from '../../../../../services/engine/galaxyGenerat
 import { describeGalaxy } from '../../../../../services/engine/galaxyGenerator/shared/describeGalaxy';
 import { encodeGeneration } from '../../../../../services/engine/galaxyGenerator/v1/encodeGeneration';
 import { GEN_RECORD_BYTES } from '../../../../../services/engine/galaxyGenerator/v1/genRecordBytes';
-import { packGenerationUniforms } from '../../../../../services/engine/galaxyGenerator/v1/packGenerationUniforms';
+import { generationUniformValues } from '../../../../../services/engine/galaxyGenerator/v1/generationUniformValues';
+import { GENERATION_UNIFORMS } from '../../../../../services/engine/galaxyGenerator/shared/generationUniformsLayout';
 import { splitStarBudget } from '../../../../../services/engine/galaxyGenerator/v1/splitStarBudget';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { createResource } from '../../../../../services/gpu/resources/createResource';
 import { storageBuffer } from '../../../../../services/gpu/resources/storageBuffer';
 
@@ -58,10 +60,11 @@ export const generateMilkyWayCloud: JobFn<
       : null;
 
   // Local frame: `extra = null`, placement is the draw-side model matrix.
-  device.queue.writeBuffer(
+  writeUniformBuffer(
+    device,
     resources.generationUniforms,
-    0,
-    packGenerationUniforms(describeGalaxy(params), params, budget, null),
+    GENERATION_UNIFORMS,
+    generationUniformValues(describeGalaxy(params), params, budget, null),
   );
   const encoder = device.createCommandEncoder({ label: 'galaxy:mwGenerate' });
   encodeGeneration({

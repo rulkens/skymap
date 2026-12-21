@@ -8,7 +8,6 @@ import type { ProjectedLabel } from '../../../../src/@types/rendering/ProjectedL
 import { LIFT_ZENITH_MARGIN_RAD } from '../../../../src/data/labels/liftZenithMarginRad';
 import { PARALLEL_TANGENT_EPS } from '../../../../src/data/labels/parallelTangentEps';
 import { OUTPUT_PROJECTION_KIND_CODE } from '../../../../src/services/gpu/renderers/labels/data/outputProjectionKindCode.constants';
-import { parseWgslStructFields } from '../../../../tools/utils/wgsl/parseWgslStructFields';
 import { readShaderSource } from '../../../../tools/utils/wgsl/readShaderSource';
 import { weslF32Constant } from '../../../helpers/wesl/weslF32Constant';
 
@@ -55,8 +54,12 @@ describe('lib/projectLabel.wesl parity', () => {
 
   it('projectLabel.wesl names the same fields as projectLabel.ts', () => {
     const names = (struct: string) =>
-      parseWgslStructFields(source, struct)
-        .map((f) => f.name)
+      [
+        ...new RegExp(`struct\\s+${struct}\\s*\\{([^}]*)\\}`)
+          .exec(source)![1]!
+          .matchAll(/(\w+)\s*:/g),
+      ]
+        .map((m) => m[1]!)
         .sort();
     expect(names('OutputProjection')).toEqual(Object.keys(projection).sort());
     expect(names('ProjectedLabel')).toEqual(Object.keys(projected).sort());

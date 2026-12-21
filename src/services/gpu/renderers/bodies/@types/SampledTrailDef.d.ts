@@ -1,7 +1,7 @@
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
 import type { ResizableBufferSpec } from '../../../../../@types/rendering/resources/ResizableBufferSpec';
-import type { ByteScratchSpec } from '../../../../../@types/rendering/resources/ByteScratchSpec';
+import type { DoubleScratchSpec } from '../../../../../@types/rendering/resources/DoubleScratchSpec';
 import type { FloatScratchSpec } from '../../../../../@types/rendering/resources/FloatScratchSpec';
 import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
 import type { VertexBufferSpec } from '../../../../../@types/rendering/resources/VertexBufferSpec';
@@ -31,10 +31,10 @@ export type SampledTrailDef = RendererDef<
     eyeHi: FloatScratchSpec;
     /** The remainder half of the eye. */
     eyeLo: FloatScratchSpec;
-    /** Three f64 (read as a Float64Array): the eye relative to a draw's centre. */
-    eyeRel: ByteScratchSpec;
+    /** Three f64: the eye relative to a draw's centre. */
+    eyeRel: DoubleScratchSpec;
     /** Three f64: the camera in Mpc. */
-    eyeMpc: ByteScratchSpec;
+    eyeMpc: DoubleScratchSpec;
 
     /** The fade centre relative to the eye in km, refilled per draw. */
     fadeRelKm: FloatScratchSpec;
