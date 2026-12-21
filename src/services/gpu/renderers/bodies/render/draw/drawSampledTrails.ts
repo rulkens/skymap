@@ -41,9 +41,7 @@ export const drawSampledTrails: DrawFn<
     uniforms: sizedBufferBinding(resources.slots, VERTEX.structs.TrailUniforms.uniform.size),
   });
   pass.setPipeline(pipelines.trails);
-  const eyeMpc = new Float64Array(resources.eyeMpc);
-  const eyeRel = new Float64Array(resources.eyeRel);
-  const { eyeHi, eyeLo, fadeRelKm, headHi, headLo } = resources;
+  const { eyeHi, eyeLo, eyeMpc, eyeRel, fadeRelKm, headHi, headLo } = resources;
   eyeMpc.set(camPosMpc);
 
   if (draws.length > SAMPLED_TRAIL_MAX_DRAWS) {

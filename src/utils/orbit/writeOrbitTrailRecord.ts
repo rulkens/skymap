@@ -41,19 +41,18 @@ export function writeOrbitTrailRecord(
   if (diameterPx < CULL_PX) return false;
   const alpha = Math.min(1, (diameterPx - CULL_PX) / (FULL_PX - CULL_PX)) * input.fade;
 
-  const { ginv, clipBasis, arc } = composeOrbitConic(
+  composeOrbitConic(
     input.slabVp,
     centerMpc,
     semiMajorMpc,
     semiMinorMpc,
     viewportPx,
     RENDER_ORIGIN_MPC,
+    columns,
+    row,
   );
-  if (arc[1] <= 0) return false;
+  if (columns.arc[row * 2 + 1]! <= 0) return false;
   const v4 = row * 4;
-  columns.ginv0.set(ginv.subarray(0, 4), v4);
-  columns.ginv1.set(ginv.subarray(4, 8), v4);
-  columns.ginv2.set(ginv.subarray(8, 12), v4);
   const { params, phase } = columns;
   params[v4] = input.color[0];
   params[v4 + 1] = input.color[1];
@@ -63,11 +62,6 @@ export function writeOrbitTrailRecord(
   phase[v4 + 1] = alpha;
   phase[v4 + 2] = viewportPx[0]; // ribbon vertex stage's divisor
   phase[v4 + 3] = viewportPx[1];
-  columns.cc.set(clipBasis[0], v4);
-  columns.ac.set(clipBasis[1], v4);
-  columns.bc.set(clipBasis[2], v4);
-  columns.arc[row * 2] = arc[0];
-  columns.arc[row * 2 + 1] = arc[1];
   eyeRelativeOrbitBasisKm({ eyeMpc, centerMpc, semiMajorMpc, semiMinorMpc }, columns, row);
   return true;
 }
