@@ -9,6 +9,8 @@
  * setBindGroup before setPipeline is not checked: WebGPU validates at draw.
  */
 
+import { checkLayoutAgainstWgsl } from './checkLayoutAgainstWgsl';
+
 export type FakePassCommand = { readonly method: string; readonly args: readonly unknown[] };
 export type FakePass = {
   readonly kind: 'render' | 'compute';
@@ -42,6 +44,10 @@ type PipelineInfo = {
   readonly autoLayouts: Map<number, GPUBindGroupLayout>;
 };
 
+function renderModules(desc: GPURenderPipelineDescriptor): GPUShaderModule[] {
+  return [desc.vertex.module, ...(desc.fragment ? [desc.fragment.module] : [])];
+}
+
 const descriptors = new WeakMap<object, unknown>();
 const pipelineInfo = new WeakMap<object, PipelineInfo>();
 const layoutOfBindGroup = new WeakMap<object, GPUBindGroupLayout>();
@@ -72,8 +78,9 @@ function deepEqual(a: unknown, b: unknown): boolean {
   );
 }
 
-function entriesOf(layout: GPUBindGroupLayout): unknown {
-  return (descriptors.get(layout) as GPUBindGroupLayoutDescriptor).entries;
+function entriesOf(layout: GPUBindGroupLayout): readonly GPUBindGroupLayoutEntry[] {
+  return (descriptors.get(layout) as GPUBindGroupLayoutDescriptor)
+    .entries as readonly GPUBindGroupLayoutEntry[];
 }
 
 function checkBindGroup(index: number, bg: GPUBindGroup, current: PipelineInfo | null): void {
@@ -146,10 +153,15 @@ export function fakeGpuDevice(): GPUDevice & { readonly calls: FakeGpuCalls } {
 
   const createView = (desc?: GPUTextureViewDescriptor) => made<GPUTextureView>({}, desc ?? {});
 
-  function pipelineOf<T extends object>(desc: {
-    label?: string;
-    layout: GPUPipelineLayout | 'auto' | GPUAutoLayoutMode;
-  }): T {
+  function pipelineOf<T extends object>(
+    desc: { label?: string; layout: GPUPipelineLayout | 'auto' | GPUAutoLayoutMode },
+    modules: readonly GPUShaderModule[],
+  ): T {
+    if (desc.layout !== 'auto') {
+      const groups = layoutsOfPipelineLayout.get(desc.layout as GPUPipelineLayout)!.map(entriesOf);
+      const codes = modules.map((m) => (descriptors.get(m) as GPUShaderModuleDescriptor).code);
+      checkLayoutAgainstWgsl(desc.label ?? '(unlabelled)', groups, codes);
+    }
     const info: PipelineInfo = {
       label: desc.label ?? '(unlabelled)',
       layout: desc.layout as GPUPipelineLayout | 'auto',
@@ -266,19 +278,19 @@ export function fakeGpuDevice(): GPUDevice & { readonly calls: FakeGpuCalls } {
     },
     createRenderPipeline(desc: GPURenderPipelineDescriptor) {
       calls.createRenderPipeline.push(desc);
-      return pipelineOf<GPURenderPipeline>(desc);
+      return pipelineOf<GPURenderPipeline>(desc, renderModules(desc));
     },
     async createRenderPipelineAsync(desc: GPURenderPipelineDescriptor) {
       calls.createRenderPipelineAsync.push(desc);
-      return pipelineOf<GPURenderPipeline>(desc);
+      return pipelineOf<GPURenderPipeline>(desc, renderModules(desc));
     },
     createComputePipeline(desc: GPUComputePipelineDescriptor) {
       calls.createComputePipeline.push(desc);
-      return pipelineOf<GPUComputePipeline>(desc);
+      return pipelineOf<GPUComputePipeline>(desc, [desc.compute.module]);
     },
     async createComputePipelineAsync(desc: GPUComputePipelineDescriptor) {
       calls.createComputePipelineAsync.push(desc);
-      return pipelineOf<GPUComputePipeline>(desc);
+      return pipelineOf<GPUComputePipeline>(desc, [desc.compute.module]);
     },
     createCommandEncoder(desc?: GPUCommandEncoderDescriptor) {
       const encoder: Record<string, unknown> = {

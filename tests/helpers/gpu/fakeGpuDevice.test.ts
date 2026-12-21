@@ -4,7 +4,10 @@ import { renderPipeline } from '../../../packages/shared/src/services/gpu/pipeli
 import { bindGroupLayout } from '../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { fakeGpuDevice } from './fakeGpuDevice';
 
-const SHADER = { label: 'shader', code: 'fn main() {}' };
+const SHADER = {
+  label: 'shader',
+  code: '@group(0) @binding(0) var<uniform> u: vec4f; fn vs() -> vec4f { return u; }',
+};
 const ENTRIES = [{ binding: 0, visibility: 2, buffer: { type: 'uniform' as const } }];
 const LAYOUT = bindGroupLayoutSpec('layout', ENTRIES);
 
@@ -62,5 +65,32 @@ describe('fakeGpuDevice setBindGroup', () => {
     expect(() =>
       pass(device, pipeline).setBindGroup(0, bindGroupOf(device, own, 'bg')),
     ).not.toThrow();
+  });
+});
+
+describe('fakeGpuDevice layout-vs-WGSL check', () => {
+  const withCode = (code: string, entries = ENTRIES) => ({
+    ...spec([bindGroupLayoutSpec('l', entries)]),
+    vertex: { module: { label: 'm', code }, entryPoint: 'vs' },
+  });
+  const DECLARED = '@group(0) @binding(0) var<uniform> u: vec4f;';
+
+  it('the fake rejects a layout entry whose kind differs from the WGSL declaration', async () => {
+    const code = '@group(0) @binding(0) var<storage, read> u: array<f32>; fn vs() { _ = u; }';
+    await expect(renderPipeline(fakeGpuDevice(), withCode(code))).rejects.toThrow(
+      /'pipe'.*@binding\(0\).*read-only-storage/,
+    );
+  });
+
+  it('the fake rejects a used binding the layout omits', async () => {
+    const code = `${DECLARED} @group(0) @binding(1) var<uniform> v: vec4f; fn vs() { _ = u; _ = v; }`;
+    await expect(renderPipeline(fakeGpuDevice(), withCode(code))).rejects.toThrow(
+      /@binding\(1\).*'v'/,
+    );
+  });
+
+  it('the fake accepts a declared but unreferenced binding the layout omits', async () => {
+    const code = `${DECLARED} @group(0) @binding(1) var<uniform> v: vec4f; fn vs() { _ = u; }`;
+    await expect(renderPipeline(fakeGpuDevice(), withCode(code))).resolves.toBeDefined();
   });
 });
