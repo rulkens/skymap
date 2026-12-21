@@ -4,14 +4,13 @@ import type { DustExtinctionDraw } from '../../@types/DustExtinctionDraw';
 import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { sizedBufferBinding } from '../../../../../services/gpu/resources/sizedBufferBinding';
 import { UNIFORM_SLOT_STRIDE } from '../../../../../services/gpu/resources/uniformSlotStride';
-import { VOLUME_REGION_UNIFORMS } from '../../../../../services/gpu/renderers/volumeField/render/uniforms/volumeRegionUniforms';
+import { volumeRegionVariant } from '../../../../../services/gpu/renderers/volumeField/utils/volumeRegionVariant';
+import { writeVolumeRegionUniforms } from '../../../../../services/gpu/renderers/volumeField/utils/writeVolumeRegionUniforms';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { DUST_EXTINCTION_REGION_LAYOUT } from '../layouts/dustExtinctionRegionLayout';
 import { DUST_EXTINCTION_UNIFORMS_LAYOUT } from '../layouts/dustExtinctionUniformsLayout';
 import { DUST_EXTINCTION_VOLUME_LAYOUT } from '../layouts/dustExtinctionVolumeLayout';
 import { DUST_EXTINCTION_UNIFORMS } from '../uniforms/dustExtinctionUniforms';
-
-const NO_FADE = [0, 0, 0] as const;
 
 /**
  * One view's march: the covering triangle through the REGION variant the frame's region asks for.
@@ -26,20 +25,7 @@ export const drawDustExtinction: DrawFn<
   const offset = viewSlot * UNIFORM_SLOT_STRIDE;
   writeUniformBuffer(device, resources.uniforms, DUST_EXTINCTION_UNIFORMS, uniforms, offset);
   const bound = region !== null && regionTexture !== null;
-  if (bound) {
-    const { fade } = region;
-    writeUniformBuffer(device, resources.regionUniforms, VOLUME_REGION_UNIFORMS, {
-      settledLo: region.settledLo,
-      voxelMpc: region.voxelMpc,
-      settledHi: region.settledHi,
-      fadeW: fade ? fade.w : 0,
-      texScale: region.texScale,
-      intoLo: fade ? fade.intoLo : NO_FADE,
-      intoHi: fade ? fade.intoHi : NO_FADE,
-      outLo: fade ? fade.outLo : NO_FADE,
-      outHi: fade ? fade.outHi : NO_FADE,
-    });
-  }
+  if (bound) writeVolumeRegionUniforms(device, resources.regionUniforms, region);
   pass.setBindGroup(
     0,
     bindGroup(device, DUST_EXTINCTION_UNIFORMS_LAYOUT, {
@@ -62,8 +48,6 @@ export const drawDustExtinction: DrawFn<
       regionSampler: resources.regionSampler,
     }),
   );
-  pass.setPipeline(
-    !bound ? pipelines.region0 : region.fade ? pipelines.region2 : pipelines.region1,
-  );
+  pass.setPipeline(pipelines[`region${volumeRegionVariant(bound ? region : null)}`]);
   pass.draw(3);
 };
