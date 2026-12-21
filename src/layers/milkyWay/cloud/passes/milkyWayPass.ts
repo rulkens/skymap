@@ -22,6 +22,7 @@
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { drawMilkyWayPick } from '../../picking/render/draw/drawMilkyWayPick';
 import { drawMilkyWayCloudDust } from '../render/draw/drawMilkyWayCloudDust';
 import type { MilkyWayRuntime } from '../../@types/MilkyWayRuntime';
 import { deriveMilkyWayCloudAlpha } from '../present/deriveMilkyWayCloudAlpha';
@@ -61,7 +62,7 @@ export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDis
       isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
 
     drawRenderers: () => ({ cloud: runtime.cloudRenderer }),
-    pickRenderers: () => ({ pickRenderer: runtime.pickRenderer }),
+    pickRenderers: () => ({ pick: runtime.pickRenderer }),
 
     // Composed over the alpha, NOT over `enabled`: the impostor picks in every
     // renderer mode, so the disc stays clickable when the dust is off. It is
@@ -99,14 +100,14 @@ export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDis
     // galactic centre; self-binds its @group(0) pick camera like every other
     // pickable row. Visibility isn't re-checked here — `pickEnabled` above
     // already gates the pick program's call into this row.
-    drawPick(pass, view, ctx) {
-      runtime.pickRenderer.pickMilkyWay(
-        pass,
-        view.vp,
-        view.viewportPx,
-        view.camPos,
-        ctx.drawPxPerRad,
-      );
+    drawPick(pass, view, ctx, _state, { pick }) {
+      drawMilkyWayPick(pass, pick, {
+        viewProj: view.vp,
+        viewportPx: view.viewportPx,
+        camPosWorld: view.camPos,
+        pxPerRad: ctx.drawPxPerRad,
+        pickCode: runtime.pickCode,
+      });
     },
   });
 }

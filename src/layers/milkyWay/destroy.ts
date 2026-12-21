@@ -11,5 +11,5 @@ export function destroy(runtime: MilkyWayRuntime): void {
   runtime.additiveUpsample.destroy();
   destroyRenderer(runtime.cloudRenderer);
   runtime.cloud.destroy();
-  runtime.pickRenderer.destroy();
+  destroyRenderer(runtime.pickRenderer);
 }
