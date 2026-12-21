@@ -1,13 +1,3 @@
-/**
- * createRenderGraph — the HDR-accumulate → tonemap stage (same shape as
- * tools/flow-workbench's): it owns the shared `rgba16float` accum texture every
- * MCPM layer draws into and the fullscreen tonemap that resolves it to the
- * swap-chain. No layer clears: `clear()` opens the frame, then the chosen renderer
- * (`drawTrace` / `drawSplat` / `drawVolpath`), `drawGalaxyOverlay` and `drawBoxPreview`
- * (last, so its wireframe sits over the galaxy dots) load and blend one/one onto
- * it, in that order; a pass never registered here is silently never opened.
- * `accumView()` is a method: the texture is rebuilt on resize, so a cached view would dangle.
- */
 import type { AgentBuffers } from '../../@types/sim/AgentBuffers';
 import type { GizmoHandleId } from '../../@types/gizmo/GizmoHandleId';
 import type { GridBox } from '../../@types/grid/GridBox';
@@ -32,6 +22,16 @@ import type { RenderGraph } from '../../@types/render/RenderGraph';
 
 const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
 
+/**
+ * the HDR-accumulate → tonemap stage (same shape as
+ * tools/flow-workbench's): it owns the shared `rgba16float` accum texture every
+ * MCPM layer draws into and the fullscreen tonemap that resolves it to the
+ * swap-chain. No layer clears: `clear()` opens the frame, then the chosen renderer
+ * (`drawTrace` / `drawSplat` / `drawVolpath`), `drawGalaxyOverlay` and `drawBoxPreview`
+ * (last, so its wireframe sits over the galaxy dots) load and blend one/one onto
+ * it, in that order; a pass never registered here is silently never opened.
+ * `accumView()` is a method: the texture is rebuilt on resize, so a cached view would dangle.
+ */
 export async function createRenderGraph(
   device: GPUDevice,
   swapFormat: GPUTextureFormat,

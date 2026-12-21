@@ -1,10 +1,3 @@
-/**
- * Core's gate for a pass that declares `fade`: resolves its handed value, skips the pass
- * while it is 0 (every item 0), and hands the value to all four methods, so draw and pick
- * never disagree (a pure function of the view: each call gets the same value).
- * `state` is the engine's own, bound at wrap time: `PassState` does not carry the entries.
- */
-
 import type { FadeValueOf } from '../../../@types/animation/FadeValueOf';
 import type { ShowKey } from '../../../@types/animation/ShowKey';
 import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
@@ -16,6 +9,12 @@ import type { RendererRecord } from '../../../@types/rendering/RendererRecord';
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 import { resolveViewFadeValue } from '../presentation/resolveViewFadeValue';
 
+/**
+ * Core's gate for a pass that declares `fade`: resolves its handed value, skips the pass
+ * while it is 0 (every item 0), and hands the value to all four methods, so draw and pick
+ * never disagree (a pure function of the view: each call gets the same value).
+ * `state` is the engine's own, bound at wrap time: `PassState` does not carry the entries.
+ */
 export function gatePassByFade(
   pass: ContentPass,
   state: Pick<EngineState, 'subsystems' | 'visibilityEntries'>,

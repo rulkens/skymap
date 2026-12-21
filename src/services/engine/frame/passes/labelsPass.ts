@@ -1,11 +1,3 @@
-/**
- * labelsPass — draws one label director's records (`shownLabelRecords`), which
- * `runLabelDirector` uploads earlier in `runFrame`, so `enabled` reads this frame's demand.
- * A swap-target layer, not an hdr one (`passes/index.ts` says why): the text writes straight
- * into the tone-mapped swap chain, premultiplied OVER, as UI overlay rather than emissive
- * content.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { LabelsPassRow } from '../../../../@types/engine/frame/LabelsPassRow';
 import { drawLabelPicks } from '../../../gpu/renderers/labels/render/draw/drawLabelPicks';
@@ -16,6 +8,13 @@ import { shownLabelRecords } from '../../labels/shownLabelRecords';
 import { recordPickQuads } from '../../../../utils/labels/recordPickQuads';
 import { hasClickableRecord } from '../../../../utils/labels/hasClickableRecord';
 
+/**
+ * draws one label director's records (`shownLabelRecords`), which
+ * `runLabelDirector` uploads earlier in `runFrame`, so `enabled` reads this frame's demand.
+ * A swap-target layer, not an hdr one (`passes/index.ts` says why): the text writes straight
+ * into the tone-mapped swap chain, premultiplied OVER, as UI overlay rather than emissive
+ * content.
+ */
 export function labelsPass(row: LabelsPassRow): ContentPass {
   return passDef({
     name: row.name,

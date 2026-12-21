@@ -1,12 +1,3 @@
-/**
- * The milkyWay Layer's whole runtime: the generated point cloud, its
- * two-pass renderer, the pick impostor, the additive upsample (the aggregate
- * offscreen's and the field targets'), the v2 field's renderers and state and the
- * disk's pick code. Non-null throughout —
- * `create` builds them all before returning, which is what lets the passes
- * read them without a null check; the slot itself holds its host lazily.
- */
-
 import type { MilkyWayCloudGeneration } from '../cloud/@types/MilkyWayCloudGeneration';
 import type { MilkyWayCloudRenderer } from '../cloud/@types/MilkyWayCloudRenderer';
 import type { MilkyWayPickRenderer } from '../picking/@types/MilkyWayPickRenderer';
@@ -15,6 +6,14 @@ import type { FieldRig } from '../field/stages/@types/FieldRig';
 import type { FieldState } from '../field/stages/@types/FieldState';
 import type { FieldHostTuning } from '../field/host/@types/FieldHostTuning';
 
+/**
+ * The milkyWay Layer's whole runtime: the generated point cloud, its
+ * two-pass renderer, the pick impostor, the additive upsample (the aggregate
+ * offscreen's and the field targets'), the v2 field's renderers and state and the
+ * disk's pick code. Non-null throughout —
+ * `create` builds them all before returning, which is what lets the passes
+ * read them without a null check; the slot itself holds its host lazily.
+ */
 export type MilkyWayRuntime = {
   readonly cloud: MilkyWayCloudGeneration;
   readonly cloudRenderer: MilkyWayCloudRenderer;

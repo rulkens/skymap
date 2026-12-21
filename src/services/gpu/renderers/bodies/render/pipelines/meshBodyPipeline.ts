@@ -1,5 +1,3 @@
-/** meshBodyPipeline: the authored mesh, opaque, unculled (both approved sources are glTF `doubleSided`). */
-
 import type { RenderPipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { MeshBodyPipelineOptions } from '../../@types/MeshBodyPipelineOptions';
 import VERTEX from '../../../../shaders/bodies/meshBody/vertex.wesl?static';
@@ -11,6 +9,7 @@ import { MESH_BODY_VERTEX_LAYOUT } from '../layouts/meshBodyVertexLayout';
 import { MESH_GLOBAL_LAYOUT } from '../layouts/meshGlobalLayout';
 import { MESH_HORIZON_LAYOUT } from '../layouts/meshHorizonLayout';
 
+/** the authored mesh, opaque, unculled (both approved sources are glTF `doubleSided`). */
 export function meshBodyPipeline(opts: MeshBodyPipelineOptions): RenderPipelineSpec {
   return {
     label: 'meshBody-pipeline',

@@ -1,11 +1,3 @@
-/**
- * bodyTextureSlots — the body Layer's `(bodyId, kind)` texture slots and their per-key
- * commit/release dispatch. `create` mints them once its renderers exist, so every sink
- * is the runtime's own non-null renderer; the asset rows hand these slots back to the
- * demand loop. Dispatch reads the structured `(entry.bodyId, entry.kind)` pair, never a
- * parse of the composite key.
- */
-
 import { createAssetSlot } from '../../../../../packages/shared/src/services/loading/AssetSlot';
 import { bodyTextureFetcher } from './bodyTextureFetcher';
 import { ALL_BODY_TEXTURE_KEYS } from '../data/bodyTextureKeys';
@@ -88,6 +80,13 @@ function releaseBodyTexture(sinks: BodyTextureSinks, entry: BodyTextureKey): voi
   }
 }
 
+/**
+ * bodyTextureSlots — the body Layer's `(bodyId, kind)` texture slots and their per-key
+ * commit/release dispatch. `create` mints them once its renderers exist, so every sink
+ * is the runtime's own non-null renderer; the asset rows hand these slots back to the
+ * demand loop. Dispatch reads the structured `(entry.bodyId, entry.kind)` pair, never a
+ * parse of the composite key.
+ */
 export function createBodyTextureSlots(
   sinks: BodyTextureSinks,
 ): ReadonlyMap<BodyTextureSlotKey, AssetSlot<ImageBitmap, BodyTextureReq>> {

@@ -1,5 +1,3 @@
-/** asteroidPickPipeline: the same dots, wider, as pick words into the overlay pick target. */
-
 import VERTEX from '../../../../../services/gpu/shaders/asteroids/points/vertex.wesl?static';
 import FRAGMENT from '../../../../../services/gpu/shaders/asteroids/points/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
@@ -8,6 +6,7 @@ import { pickDepthFormat } from '../../../../../services/engine/frame/pickProgra
 import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
 import { ASTEROID_POINTS_LAYOUT } from '../layouts/asteroidPointsLayout';
 
+/** asteroidPickPipeline: the same dots, wider, as pick words into the overlay pick target. */
 export const ASTEROID_PICK_PIPELINE: RenderPipelineSpec = {
   label: 'asteroid-points-pick-pipeline',
   layout: [ASTEROID_POINTS_LAYOUT],

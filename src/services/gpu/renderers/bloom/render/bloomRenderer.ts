@@ -1,10 +1,3 @@
-/**
- * bloomRenderer — the dual-filter bloom pyramid's always-on stages: bright prefilter, Karis
- * downsample, additive tent upsample and the strength-scaled fold. One 256 B-slotted uniform
- * buffer (`BLOOM_SLOTS`) serves every draw. The film look's streak and veil are
- * `bloomFilmRenderer`, so a look without them compiles none of their pipelines.
- */
-
 import type { BloomRenderer } from '../../../../../@types/rendering/BloomRenderer';
 import type { TargetFormatOptions } from '../../../../../@types/rendering/TargetFormatOptions';
 import { createRenderer } from '../../../createRenderer';
@@ -15,6 +8,12 @@ import { BLOOM_SLOT_BYTES } from '../data/bloomSlotBytes.constants';
 import { BLOOM_SLOTS } from './uniforms/bloomUniformSlots';
 import { bloomPipeline } from './pipelines/bloomPipeline';
 
+/**
+ * bloomRenderer — the dual-filter bloom pyramid's always-on stages: bright prefilter, Karis
+ * downsample, additive tent upsample and the strength-scaled fold. One 256 B-slotted uniform
+ * buffer (`BLOOM_SLOTS`) serves every draw. The film look's streak and veil are
+ * `bloomFilmRenderer`, so a look without them compiles none of their pipelines.
+ */
 export function createBloomRenderer(device: GPUDevice, opts: TargetFormatOptions): BloomRenderer {
   return createRenderer(
     device,

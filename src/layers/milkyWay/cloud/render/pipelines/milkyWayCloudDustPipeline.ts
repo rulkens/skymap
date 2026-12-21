@@ -1,5 +1,3 @@
-/** The multiplicative-transmittance dust billboards; no `depthStencil`, like the stars. */
-
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { MilkyWayCloudPipelineOptions } from '../../@types/MilkyWayCloudPipelineOptions';
 import DUST from '../../../../../services/gpu/shaders/milkyWay/sprites/dust.wesl?static';
@@ -8,6 +6,7 @@ import { MILKY_WAY_CLOUD_CORNER_LAYOUT } from '../layouts/milkyWayCloudCornerLay
 import { MILKY_WAY_CLOUD_DUST_INSTANCE_LAYOUT } from '../layouts/milkyWayCloudDustInstanceLayout';
 import { MILKY_WAY_CLOUD_LAYOUT } from '../layouts/milkyWayCloudLayout';
 
+/** The multiplicative-transmittance dust billboards; no `depthStencil`, like the stars. */
 export function milkyWayCloudDustPipeline(opts: MilkyWayCloudPipelineOptions): RenderPipelineSpec {
   return {
     label: 'milkyWayCloud-dust-pipeline',

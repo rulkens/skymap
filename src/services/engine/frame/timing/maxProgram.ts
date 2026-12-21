@@ -1,14 +1,13 @@
-/**
- * MAX_PROGRAM — the maximal `FRAME_ORDER` expansion every timing projection
- * walks. One expansion, so they cannot disagree about which steps exist.
- */
-
 import type { FrameStep } from '../../../../@types/engine/frame/FrameStep';
 import { expandFrameOrder } from '../expandFrameOrder';
 import { FRAME_ORDER } from '../frameOrder';
 import { FRAME_ORDER_PASS_NAMES } from '../frameOrderPassNames';
 import { MAX_FRAME_INPUTS } from './maxFrameInputs';
 
+/**
+ * the maximal `FRAME_ORDER` expansion every timing projection
+ * walks. One expansion, so they cannot disagree about which steps exist.
+ */
 export const MAX_PROGRAM: readonly FrameStep[] = expandFrameOrder(
   FRAME_ORDER,
   // Name-only stubs: every projection downstream reads `contentPass.name` and

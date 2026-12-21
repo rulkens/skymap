@@ -1,19 +1,3 @@
-/**
- * bodyGlintsPass: the `glints` branch of `sceneBodyPartition` (bodies whose apparent
- * diameter is below `BODY_GLINT_MAX_PX`) as additive point sprites in the HDR target.
- * `planetsPass` / `texturedBodiesPass` draw the other branches of the SAME partition,
- * so a body is a glint XOR a mesh. Body roster only: missions, earthScenes and the
- * black holes glint through their own Layers' instances of the pipeline.
- *
- * Brightness is `bodyGlintBrightness` (size x albedo x phase) times two fade bands:
- * `bodyGlint` (apparent px, full at 1 px, gone at 3 px: the popless handoff to the
- * mesh) and `bodyGlintBackdrop` (camera distance from the solar system, so the ~22
- * minimum-size sprites do not collapse into one bright dot on pull-back). A glint
- * rounding to 0 is not packed (opacity 0 means no render). Like `starPointsPass` it
- * projects through NEAR0 and hands the renderer f64 camera-relative anchors with
- * the REBASED vp, so the f32 upload does not cancel.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
@@ -48,6 +32,21 @@ function captionShown(ctx: FrameView, item: string): boolean {
   return bandValueOf(visibilityEntryOf(bodyVisibility, 'label:body'), item, ctx) > 0;
 }
 
+/**
+ * the `glints` branch of `sceneBodyPartition` (bodies whose apparent
+ * diameter is below `BODY_GLINT_MAX_PX`) as additive point sprites in the HDR target.
+ * `planetsPass` / `texturedBodiesPass` draw the other branches of the SAME partition,
+ * so a body is a glint XOR a mesh. Body roster only: missions, earthScenes and the
+ * black holes glint through their own Layers' instances of the pipeline.
+ *
+ * Brightness is `bodyGlintBrightness` (size x albedo x phase) times two fade bands:
+ * `bodyGlint` (apparent px, full at 1 px, gone at 3 px: the popless handoff to the
+ * mesh) and `bodyGlintBackdrop` (camera distance from the solar system, so the ~22
+ * minimum-size sprites do not collapse into one bright dot on pull-back). A glint
+ * rounding to 0 is not packed (opacity 0 means no render). Like `starPointsPass` it
+ * projects through NEAR0 and hands the renderer f64 camera-relative anchors with
+ * the REBASED vp, so the f32 upload does not cancel.
+ */
 export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
   return passDef({
     name: 'body-glints',

@@ -1,3 +1,11 @@
+import { createAssetSlot } from '../../../../../packages/shared/src/services/loading/AssetSlot';
+import { constellationsFetcher } from './constellationsFetcher';
+import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
+import type { ConstellationsArtifact } from '../@types/ConstellationsArtifact';
+import type { ConstellationRenderer } from '../@types/ConstellationRenderer';
+import { clearConstellations } from '../render/jobs/clearConstellations';
+import { uploadConstellations } from '../render/jobs/uploadConstellations';
+
 /**
  * constellationsSlot — factory for the true-3D constellation stick-figure layer.
  *
@@ -11,15 +19,6 @@
  * rest of the app keeps working unchanged. The render wake is
  * `installSlotReadyWake`'s job, not the factory's; this subscriber only warns.
  */
-
-import { createAssetSlot } from '../../../../../packages/shared/src/services/loading/AssetSlot';
-import { constellationsFetcher } from './constellationsFetcher';
-import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
-import type { ConstellationsArtifact } from '../@types/ConstellationsArtifact';
-import type { ConstellationRenderer } from '../@types/ConstellationRenderer';
-import { clearConstellations } from '../render/jobs/clearConstellations';
-import { uploadConstellations } from '../render/jobs/uploadConstellations';
-
 export function createConstellationsSlot(
   renderer: ConstellationRenderer,
 ): AssetSlot<ConstellationsArtifact, void> {

@@ -1,5 +1,3 @@
-/** galaxyPointPipeline: the galaxy point-sprite colour pipeline, additive into the HDR target. */
-
 import VERTEX from '../../../../../services/gpu/shaders/galaxyCatalog/points/vertex.wesl?static';
 import FRAGMENT from '../../../../../services/gpu/shaders/galaxyCatalog/points/colorFragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
@@ -11,6 +9,7 @@ import { FOCUS_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayo
 import { GALAXY_POINT_VERTEX_LAYOUT } from '../layouts/galaxyPointInstanceLayout';
 import { GALAXY_POINT_LAYOUT } from '../layouts/galaxyPointLayout';
 
+/** the galaxy point-sprite colour pipeline, additive into the HDR target. */
 export function galaxyPointPipeline(opts: GalaxyPointPipelineOptions): RenderPipelineSpec {
   return {
     label: 'points-pipeline',

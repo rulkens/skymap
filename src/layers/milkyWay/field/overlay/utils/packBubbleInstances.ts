@@ -1,5 +1,11 @@
+import type { BubbleColumns } from '../@types/BubbleColumns';
+import type { DustBubblePlacement } from '../../dust/@types/DustBubblePlacement';
+
+const RELIC_KIND = 0;
+const CAVITY_KIND = 1;
+
 /**
- * packBubbleInstances — the bubble-view overlay's two independent placement lists (relic bubbles,
+ * the bubble-view overlay's two independent placement lists (relic bubbles,
  * HII cavities — buildDustBubblePlacements.ts) as one column per `bubblePresent/vertex.wesl`
  * attribute: `centerAndRadius` (center.xyz, radius) and `kind`.
  *
@@ -7,12 +13,6 @@
  * on the kind value alone, not row order, but the tool's `createGalaxyModel.ts` sizes the buffer
  * to `relics.length + cavities.length` and expects that contiguous layout.
  */
-import type { BubbleColumns } from '../@types/BubbleColumns';
-import type { DustBubblePlacement } from '../../dust/@types/DustBubblePlacement';
-
-const RELIC_KIND = 0;
-const CAVITY_KIND = 1;
-
 export function packBubbleInstances(
   relics: readonly DustBubblePlacement[],
   cavities: readonly DustBubblePlacement[],

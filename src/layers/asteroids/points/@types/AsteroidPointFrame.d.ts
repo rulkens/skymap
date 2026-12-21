@@ -1,14 +1,14 @@
-/**
- * AsteroidPointFrame — what `asteroidPointRenderer.draw` needs per view. `vp` takes eye-relative Mpc
- * in near-plane clip units (`near0OverlayClipScale`); `sunFromCamAu` and `selectedCamRelAu` are
- * composed in f64 by the pass.
- */
 import type { AsteroidClass } from '../../../../@types/asteroids/AsteroidClass';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { AsteroidClassLook } from '../../@types/AsteroidClassLook';
 import type { SampledDepthBinding } from '../../../../@types/rendering/SampledDepthBinding';
 import type { OccluderSpheres } from '../../../../@types/rendering/OccluderSpheres';
 
+/**
+ * what `asteroidPointRenderer.draw` needs per view. `vp` takes eye-relative Mpc
+ * in near-plane clip units (`near0OverlayClipScale`); `sunFromCamAu` and `selectedCamRelAu` are
+ * composed in f64 by the pass.
+ */
 export type AsteroidPointFrame = {
   readonly vp: Float32Array;
   readonly viewportPx: readonly [number, number];

@@ -1,13 +1,3 @@
-/**
- * starCatalogSelectionRow — one selection kind for all four star catalogs. A
- * seeded pick names its table row (durable id, live position); a survey pick
- * names the catalog record ordinal, stable per bake. The pick draw stamps a
- * pool-absolute index instead, so the renderer maps it both ways and a chunk
- * that is not resident (evicted under a pick, or never loaded) resolves to
- * null. THREE seed tables (famousStar, sun, sStar), never merged — `ref.index`
- * indexes ONE.
- */
-
 import { SOLAR_RADIUS_KM } from '../../../data/bodies/solarRadiusKm';
 import { packPickWord } from '../../../data/selectionEncoding';
 import { SCALE_UNITS } from '../../../data/scaleUnits';
@@ -57,6 +47,15 @@ function catalogOf(runtime: Pick<StarCatalogRuntime, 'surveys'>, source: StarCat
   return null;
 }
 
+/**
+ * one selection kind for all four star catalogs. A
+ * seeded pick names its table row (durable id, live position); a survey pick
+ * names the catalog record ordinal, stable per bake. The pick draw stamps a
+ * pool-absolute index instead, so the renderer maps it both ways and a chunk
+ * that is not resident (evicted under a pick, or never loaded) resolves to
+ * null. THREE seed tables (famousStar, sun, sStar), never merged — `ref.index`
+ * indexes ONE.
+ */
 export function starCatalogSelectionRow(
   runtime: Pick<StarCatalogRuntime, 'surveys' | 'chunkStreams' | 'pickCodes'>,
 ): SelectionKindRow<StarCatalogRef> {

@@ -1,13 +1,3 @@
-/**
- * proceduralDiskRenderer: 3D-oriented procedural galaxy impostors for the apparent-size band
- * 8 px and up (crossfaded against the points across 8..14 px); the shader under
- * `shaders/galaxyCatalog/proceduralDisks/` holds the look; its instance record is
- * `PROCEDURAL_DISK_VERTEX_LAYOUT`. The instance buffer grows on
- * demand instead of preallocating: there is no atlas to cap the count, and a fixed cap would clip
- * impostors mid-flythrough in a dense field. The pick is a sibling renderer, so it needs nothing
- * the visual draw retained.
- */
-
 import { vertexBuffer } from '../../../../../services/gpu/resources/vertexBuffer';
 import type { ProceduralDiskRenderer } from '../@types/ProceduralDiskRenderer';
 import type { ProceduralDiskPipelineOptions } from '../@types/ProceduralDiskPipelineOptions';
@@ -21,6 +11,15 @@ import { PROCEDURAL_DISK_VERTEX_LAYOUT } from './layouts/proceduralDiskVertexLay
 import { PROCEDURAL_DISK_UNIFORM_LAYOUT } from './uniforms/proceduralDiskUniforms';
 import { proceduralDiskPipeline } from './pipelines/proceduralDiskPipeline';
 
+/**
+ * proceduralDiskRenderer: 3D-oriented procedural galaxy impostors for the apparent-size band
+ * 8 px and up (crossfaded against the points across 8..14 px); the shader under
+ * `shaders/galaxyCatalog/proceduralDisks/` holds the look; its instance record is
+ * `PROCEDURAL_DISK_VERTEX_LAYOUT`. The instance buffer grows on
+ * demand instead of preallocating: there is no atlas to cap the count, and a fixed cap would clip
+ * impostors mid-flythrough in a dense field. The pick is a sibling renderer, so it needs nothing
+ * the visual draw retained.
+ */
 export function createProceduralDiskRenderer(
   device: GPUDevice,
   opts: ProceduralDiskPipelineOptions,

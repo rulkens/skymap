@@ -1,12 +1,3 @@
-/**
- * The effect half of the analytic field's dependency graph, as data: table order IS the
- * schedule; `after` proves it and supplies the re-run edge, prepended to each row's own key.
- * `ismMap` leads the two scans, so a new galaxy scans once from the final map instead of once
- * per trigger. `sync` rows run before `step` rows within a planner pass; every row gets an
- * encoder and a submit of its own, in table order, which is what lets `ismMap`'s ring means
- * (written in its submit) be read by the later scan and placement rows.
- */
-
 import type { FieldStage } from '../stages/@types/FieldStage';
 import { ISM_MAP_RINGS } from '../ismMap/data/ismMapRings';
 import { ISM_MAP_AMBIENT_DUST } from '../ismMap/data/ismMapAmbientDust';
@@ -34,6 +25,14 @@ import { dispatchPlaceDigVeil } from '../placement/render/dispatch/dispatchPlace
 import { dispatchPlaceDust } from '../placement/render/dispatch/dispatchPlaceDust';
 import { dispatchPlaceSpurCloud } from '../placement/render/dispatch/dispatchPlaceSpurCloud';
 
+/**
+ * The effect half of the analytic field's dependency graph, as data: table order IS the
+ * schedule; `after` proves it and supplies the re-run edge, prepended to each row's own key.
+ * `ismMap` leads the two scans, so a new galaxy scans once from the final map instead of once
+ * per trigger. `sync` rows run before `step` rows within a planner pass; every row gets an
+ * encoder and a submit of its own, in table order, which is what lets `ismMap`'s ring means
+ * (written in its submit) be read by the later scan and placement rows.
+ */
 export const GALAXY_FIELD_STAGES: readonly FieldStage[] = [
   {
     name: 'ismMap',

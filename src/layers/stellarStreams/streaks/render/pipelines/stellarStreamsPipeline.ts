@@ -1,5 +1,3 @@
-/** stellarStreamsPipeline: additive streak billboards, a triangle strip per particle. */
-
 import VERTEX from '../../../../../services/gpu/shaders/stellarStreams/streaks/vertex.wesl?static';
 import FRAGMENT from '../../../../../services/gpu/shaders/stellarStreams/streaks/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
@@ -8,6 +6,7 @@ import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
 import { STELLAR_STREAMS_LAYOUT } from '../layouts/stellarStreamsLayout';
 import { STELLAR_STREAMS_VERTEX_LAYOUT } from '../layouts/stellarStreamsVertexLayout';
 
+/** additive streak billboards, a triangle strip per particle. */
 export function stellarStreamsPipeline(opts: StellarStreamsRendererOptions): RenderPipelineSpec {
   return {
     label: 'stellar-streams-pipeline',

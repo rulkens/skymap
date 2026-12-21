@@ -1,5 +1,3 @@
-/** stellarStreamsMetaSlot — the meta sidecar's slot: commit builds the pick ribbons, release frees them. */
-
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { StellarStreamMeta } from '../@types/StellarStreamMeta';
 import type { StellarStreamsRibbonPickRenderer } from '../../streaks/@types/StellarStreamsRibbonPickRenderer';
@@ -8,6 +6,7 @@ import { stellarStreamsMetaFetcher } from './stellarStreamsMetaFetcher';
 import { clearStellarStreamRibbons } from '../../streaks/render/jobs/clearStellarStreamRibbons';
 import { uploadStellarStreamRibbons } from '../../streaks/render/jobs/uploadStellarStreamRibbons';
 
+/** stellarStreamsMetaSlot — the meta sidecar's slot: commit builds the pick ribbons, release frees them. */
 export function createStellarStreamsMetaSlot(
   ribbonPick: StellarStreamsRibbonPickRenderer,
   binStreamCount: () => number | null,

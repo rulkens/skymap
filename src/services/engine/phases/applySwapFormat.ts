@@ -1,14 +1,3 @@
-/**
- * applySwapFormat — builds the swap-format renderer set for `desired` while the
- * old set keeps drawing, then in one synchronous step reconfigures the context,
- * repoints the `swap` row and swaps the rows. The store's desired format
- * (`state.desiredSwapFormat`) decides staleness: a build it no longer wants, or
- * one finishing after `destroy()`, is dropped. Builds nothing when `desired` is
- * live, nor before `renderTargets`/`uiCtx`/`fontAtlases` all exist (initGpu
- * builds them at different points). A repeated dispatch of one format during a
- * build starts a second build whose swap replaces the first: redundant, correct.
- */
-
 import { buildSwapRenderers } from './buildSwapRenderers';
 import { disposeHandle } from '../gpuHandles/disposeHandle';
 
@@ -17,6 +6,16 @@ import type { GpuHandleKey } from '../../../@types/engine/handles/GpuHandleKey';
 import type { Disposable } from '../../../@types/engine/handles/Disposable';
 import type { SwapRendererSet } from '../../../@types/engine/handles/SwapRendererSet';
 
+/**
+ * builds the swap-format renderer set for `desired` while the
+ * old set keeps drawing, then in one synchronous step reconfigures the context,
+ * repoints the `swap` row and swaps the rows. The store's desired format
+ * (`state.desiredSwapFormat`) decides staleness: a build it no longer wants, or
+ * one finishing after `destroy()`, is dropped. Builds nothing when `desired` is
+ * live, nor before `renderTargets`/`uiCtx`/`fontAtlases` all exist (initGpu
+ * builds them at different points). A repeated dispatch of one format during a
+ * build starts a second build whose swap replaces the first: redundant, correct.
+ */
 export async function applySwapFormat(
   state: EngineState,
   desired: GPUTextureFormat,

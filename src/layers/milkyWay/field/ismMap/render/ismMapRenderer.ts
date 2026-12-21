@@ -1,8 +1,3 @@
-/**
- * ismMapRenderer: the ISM map chain as a value. Its small fixed buffers exist from the start;
- * the ~130 MB of textures and the readback staging are keyed, so a field that is off holds none
- * (`ensureIsmMapResources` / `releaseIsmMapResources` are the on and off edges).
- */
 import type { IsmMapRenderer } from '../@types/IsmMapRenderer';
 import type { IsmStagingName } from '../@types/IsmStagingName';
 import type { IsmTextureName } from '../@types/IsmTextureName';
@@ -36,6 +31,11 @@ import { tensorBlurAzimuthPipeline } from './pipelines/tensorBlurAzimuthPipeline
 import { tensorBlurRingPipeline } from './pipelines/tensorBlurRingPipeline';
 import { tensorPipeline } from './pipelines/tensorPipeline';
 
+/**
+ * ismMapRenderer: the ISM map chain as a value. Its small fixed buffers exist from the start;
+ * the ~130 MB of textures and the readback staging are keyed, so a field that is off holds none
+ * (`ensureIsmMapResources` / `releaseIsmMapResources` are the on and off edges).
+ */
 export function createIsmMapRenderer(device: GPUDevice): IsmMapRenderer {
   return createRenderer(
     device,

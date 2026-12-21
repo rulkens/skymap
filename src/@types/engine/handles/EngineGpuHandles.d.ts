@@ -1,13 +1,3 @@
-/**
- * EngineGpuHandles: GPU pipelines/targets sub-bag of `EngineState`. Every field is
- * null until `initGpu` resolves and re-nulled by `destroy()`. Assigned once, EXCEPT
- * the `rebuildOnSwapFormat` rows (reassigned on every HDR toggle). Add a field here
- * AND a row to `GPU_HANDLE_ROWS` (`gpuHandles/gpuHandleRegistry.ts`; `tsc` fails
- * until both exist) unless it belongs in `GpuHandleKey`'s Exclude list. Flag
- * `rebuildOnSwapFormat: true` if the row bakes the swap format, or it goes stale
- * on the first HDR toggle.
- */
-
 import type { RenderTargets } from '../../rendering/RenderTargets';
 import type { PickProgram } from '../frame/PickProgram';
 import type { LabelRenderer } from '../../../services/gpu/renderers/labels/@types/LabelRenderer';
@@ -34,6 +24,15 @@ import type { LoadedFontAtlases } from '../../rendering/LoadedFontAtlases';
 import type { GpuContext } from '../../../../packages/shared/src/@types/rendering/GpuContext';
 import type { GpuMemorySnapshot } from '../../gpu/memory/GpuMemorySnapshot';
 
+/**
+ * GPU pipelines/targets sub-bag of `EngineState`. Every field is
+ * null until `initGpu` resolves and re-nulled by `destroy()`. Assigned once, EXCEPT
+ * the `rebuildOnSwapFormat` rows (reassigned on every HDR toggle). Add a field here
+ * AND a row to `GPU_HANDLE_ROWS` (`gpuHandles/gpuHandleRegistry.ts`; `tsc` fails
+ * until both exist) unless it belongs in `GpuHandleKey`'s Exclude list. Flag
+ * `rebuildOnSwapFormat: true` if the row bakes the swap format, or it goes stale
+ * on the first HDR toggle.
+ */
 export type EngineGpuHandles = {
   /**
    * The parallel per-slab pick program over the content-layer registry: re-rasterises

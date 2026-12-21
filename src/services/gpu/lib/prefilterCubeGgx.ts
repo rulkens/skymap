@@ -1,13 +1,3 @@
-/**
- * prefilterCubeGgx — fill a probe cube's mips 1..N-1 from mip 0 with the GGX
- * lobe of roughness mip / (N - 1) (split-sum, Karis 2013): the mesh fragment
- * reads specular by mip and diffuse from the coarsest, so the chain must run
- * to the roughness-1 level. One render pass per (mip, face) in one command
- * buffer. The per-pass parameters sit in ONE dynamic-offset uniform buffer,
- * written once before the submit — a buffer rewritten between passes of the
- * same submit hands every pass the last write (`docs/RENDERER.md`).
- */
-
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { sizedBufferBinding } from '../resources/sizedBufferBinding';
@@ -23,7 +13,17 @@ const PREFILTER_SAMPLES = 512;
 const PARAMS_STRIDE_BYTES = 256;
 const CUBE_FACES = 6;
 
-/** Throws unless `spec` is ready: the caller checks `pipelineReady` first. */
+/**
+ * fill a probe cube's mips 1..N-1 from mip 0 with the GGX
+ * lobe of roughness mip / (N - 1) (split-sum, Karis 2013): the mesh fragment
+ * reads specular by mip and diffuse from the coarsest, so the chain must run
+ * to the roughness-1 level. One render pass per (mip, face) in one command
+ * buffer. The per-pass parameters sit in ONE dynamic-offset uniform buffer,
+ * written once before the submit — a buffer rewritten between passes of the
+ * same submit hands every pass the last write (`docs/RENDERER.md`).
+ *
+ * Throws unless `spec` is ready: the caller checks `pipelineReady` first.
+ */
 export function prefilterCubeGgx(
   device: GPUDevice,
   cube: GPUTexture,

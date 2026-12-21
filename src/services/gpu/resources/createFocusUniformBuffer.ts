@@ -1,5 +1,13 @@
+import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
+import { FOCUS_UNIFORMS_LAYOUT } from '../bindGroupLayouts/focusUniforms';
+import type { FocusUniformsValue } from '../../../@types/rendering/FocusUniformsValue';
+import type { FocusUniformBuffer } from '../../../@types/rendering/FocusUniformBuffer';
+
+/** Byte size of the FocusUniforms block — see the module docblock for the layout. */
+const FOCUS_UNIFORM_BYTES = 32;
+
 /**
- * createFocusUniformBuffer — allocate the single engine-owned focus
+ * allocate the single engine-owned focus
  * uniform (buffer + bind group + scratch packer). One structure is focused at a
  * time, so one instance lives on `state.gpu.focusUniform`; `renderFrame`
  * writes it once per frame and every focus-aware pipeline (points, the
@@ -16,17 +24,9 @@
  * that silently corrupts every field after it. Encoding that subtlety in one
  * factory keeps it from being re-derived per pipeline. See
  * `lib/focusUniforms.wesl`.
+ *
+ * The engine's one focus uniform buffer with its bind group; `write` fills it from a `FocusUniformsValue`.
  */
-
-import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
-import { FOCUS_UNIFORMS_LAYOUT } from '../bindGroupLayouts/focusUniforms';
-import type { FocusUniformsValue } from '../../../@types/rendering/FocusUniformsValue';
-import type { FocusUniformBuffer } from '../../../@types/rendering/FocusUniformBuffer';
-
-/** Byte size of the FocusUniforms block — see the module docblock for the layout. */
-const FOCUS_UNIFORM_BYTES = 32;
-
-/** The engine's one focus uniform buffer with its bind group; `write` fills it from a `FocusUniformsValue`. */
 export function createFocusUniformBuffer(device: GPUDevice, label = 'focus'): FocusUniformBuffer {
   const buffer = device.createBuffer({
     label: `${label}-focus-uniform`,

@@ -1,10 +1,3 @@
-/**
- * bloomFilmRenderer — the film look's anamorphic streak (a band-pass seed, then three smear
- * iterations) and veiling glare (a separable Gaussian). Asked for only while the look turns
- * one of them on. `copy` is the fold pipeline, which seeds the band by adding the fine level
- * onto a cleared target.
- */
-
 import type { BloomFilmRenderer } from '../../../../../@types/rendering/BloomFilmRenderer';
 import type { TargetFormatOptions } from '../../../../../@types/rendering/TargetFormatOptions';
 import { createRenderer } from '../../../createRenderer';
@@ -15,6 +8,12 @@ import { BLOOM_SLOT_BYTES } from '../data/bloomSlotBytes.constants';
 import { BLOOM_FILM_SLOTS } from './uniforms/bloomFilmUniformSlots';
 import { bloomPipeline } from './pipelines/bloomPipeline';
 
+/**
+ * bloomFilmRenderer — the film look's anamorphic streak (a band-pass seed, then three smear
+ * iterations) and veiling glare (a separable Gaussian). Asked for only while the look turns
+ * one of them on. `copy` is the fold pipeline, which seeds the band by adding the fine level
+ * onto a cleared target.
+ */
 export function createBloomFilmRenderer(
   device: GPUDevice,
   opts: TargetFormatOptions,

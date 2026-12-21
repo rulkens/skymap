@@ -1,16 +1,3 @@
-/**
- * texturedBodiesPass: the `textured` branch of the body partition, a resolved
- * resident-texture body drawn as a lit surface-mapped sphere, one `'body'`-slab row
- * per body. Its sibling `planetsPass` takes the `flat` branch, so a body is
- * textured XOR flat and the two opaque layers cannot z-fight; a body whose texture
- * has not landed is `flat`. Ring ratios and Minnaert limb params are DATA on the
- * uniform (`ringOuterRatio == 0` and `strength 0` are the identities). The mvp,
- * `camPosLocal`, altitude term, eye-relative vp and ring ratios all read ONE
- * radius, the body's INNER bound (as `earthPass`), so the globe sits under every
- * terrain tile. No pick aspect: `planetsPass` is the sole pick site for flat and
- * textured. Pose: `ctx.bodyPose`, the closure `deriveSlabs` built the vp from.
- */
-
 import { isBodyMapResident } from '../../textures/present/isBodyMapResident';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
@@ -49,6 +36,18 @@ function limbParams(body: PlanetBody): { strength: number; exponent: number } {
   return LIMB_DARKENING_PARAMS[body.id] ?? { strength: 0, exponent: 1 };
 }
 
+/**
+ * the `textured` branch of the body partition, a resolved
+ * resident-texture body drawn as a lit surface-mapped sphere, one `'body'`-slab row
+ * per body. Its sibling `planetsPass` takes the `flat` branch, so a body is
+ * textured XOR flat and the two opaque layers cannot z-fight; a body whose texture
+ * has not landed is `flat`. Ring ratios and Minnaert limb params are DATA on the
+ * uniform (`ringOuterRatio == 0` and `strength 0` are the identities). The mvp,
+ * `camPosLocal`, altitude term, eye-relative vp and ring ratios all read ONE
+ * radius, the body's INNER bound (as `earthPass`), so the globe sits under every
+ * terrain tile. No pick aspect: `planetsPass` is the sole pick site for flat and
+ * textured. Pose: `ctx.bodyPose`, the closure `deriveSlabs` built the vp from.
+ */
 export function texturedBodiesPass(runtime: BodyRuntime): ContentPass {
   return passDef({
     name: 'textured-bodies',

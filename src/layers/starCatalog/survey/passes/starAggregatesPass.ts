@@ -1,5 +1,11 @@
+import { passDef } from '../../../../services/engine/frame/passDef';
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
+import { starCatalogVisible } from '../../octreeCut/render/starCatalogVisible';
+import { drawStarCut } from '../../octreeCut/render/draw/drawStarCut';
+
 /**
- * starAggregatesPass — the survey star AGGREGATE stream, drawn LINEAR into the
+ * the survey star AGGREGATE stream, drawn LINEAR into the
  * low-res `star-aggregates` offscreen. Interior flux-mip glows fill their box
  * footprint, so at kpc zoom they deposit many screens of additive overdraw; the
  * quarter-res target cuts that sixteenfold. `star-upsample` composites it back with the
@@ -8,13 +14,6 @@
  * cleared on first touch, so a skipped draw beside a running upsample would
  * composite last frame's aggregates.
  */
-
-import { passDef } from '../../../../services/engine/frame/passDef';
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
-import { starCatalogVisible } from '../../octreeCut/render/starCatalogVisible';
-import { drawStarCut } from '../../octreeCut/render/draw/drawStarCut';
-
 export function starAggregatesPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
   return passDef({
     name: 'star-aggregates',

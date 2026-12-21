@@ -1,10 +1,3 @@
-/**
- * blackHoleLensingRenderer — the black-hole lens pass: one fullscreen-triangle draw per view
- * classifying capture/escape/annulus rays against the deflection LUT and the sky cubemap.
- * Boot-eager: the LUT build and its 2 KB texture are a one-off cost, unlike the 50 MB
- * `sky-cubemap` target, which is lazy.
- */
-
 import type { BlackHoleLensingRenderer } from '../@types/BlackHoleLensingRenderer';
 import type { BlackHoleLensingRendererOptions } from '../@types/BlackHoleLensingRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
@@ -18,6 +11,12 @@ import { buildSchwarzschildDeflectionLut } from '../utils/buildSchwarzschildDefl
 import { blackHoleLensingLutTexels } from '../utils/blackHoleLensingLutTexels';
 import { blackHoleLensingPipeline } from './pipelines/blackHoleLensingPipeline';
 
+/**
+ * blackHoleLensingRenderer — the black-hole lens pass: one fullscreen-triangle draw per view
+ * classifying capture/escape/annulus rays against the deflection LUT and the sky cubemap.
+ * Boot-eager: the LUT build and its 2 KB texture are a one-off cost, unlike the 50 MB
+ * `sky-cubemap` target, which is lazy.
+ */
 export function createBlackHoleLensingRenderer(
   device: GPUDevice,
   opts: BlackHoleLensingRendererOptions,

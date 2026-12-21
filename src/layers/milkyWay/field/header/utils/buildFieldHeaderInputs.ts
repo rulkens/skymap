@@ -1,10 +1,3 @@
-/**
- * buildFieldHeaderInputs — the three `FieldHeaderInput` object literals one
- * frame needs (the primary field draw, the `hii:extras` draw, and every HII
- * tier), pure arithmetic so a test can reach it without a device. The three
- * share one `camera` and mostly diverge on which lanes carry REAL values
- * versus the packer's own inert defaults.
- */
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { DustHeaderLanes } from '../../dust/@types/DustHeaderLanes';
 import type { FieldTargetId } from '../../@types/FieldTargetId';
@@ -50,6 +43,13 @@ type FieldHeaderInputs = {
   readonly tiers: Readonly<Record<HiiTier, FieldHeaderInput>>;
 };
 
+/**
+ * the three `FieldHeaderInput` object literals one
+ * frame needs (the primary field draw, the `hii:extras` draw, and every HII
+ * tier), pure arithmetic so a test can reach it without a device. The three
+ * share one `camera` and mostly diverge on which lanes carry REAL values
+ * versus the packer's own inert defaults.
+ */
 export function buildFieldHeaderInputs(deps: FieldHeaderInputsDeps): FieldHeaderInputs {
   const { camera, frame, render, model, targetSizes } = deps;
   const { debugViews, galaxyWeight, ismMapChannels } = render;

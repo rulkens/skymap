@@ -1,12 +1,3 @@
-/**
- * ContentCompute — one compute dispatch and its own gate. WHERE it runs is not
- * here: `FRAME_ORDER` names the row on the `{ kind: 'compute' }` line that
- * states its place in the prelude, so a row and the order cannot disagree.
- *
- * A compute declaring `fade` (required once `K` is narrowed) gets that entry's handed value as
- * `encode`'s last argument and is never skipped by core: what a 0 means is the compute's call.
- */
-
 import type { ReadyRecord } from '../../rendering/ReadyRecord';
 import type { RendererRecord } from '../../rendering/RendererRecord';
 import type { FrameView } from './FrameView';
@@ -16,6 +7,14 @@ import type { ClaimTimestampWrites } from '../../gpu/timing/ClaimTimestampWrites
 import type { FadeParam } from '../../animation/FadeParam';
 import type { ShowKey } from '../../animation/ShowKey';
 
+/**
+ * one compute dispatch and its own gate. WHERE it runs is not
+ * here: `FRAME_ORDER` names the row on the `{ kind: 'compute' }` line that
+ * states its place in the prelude, so a row and the order cannot disagree.
+ *
+ * A compute declaring `fade` (required once `K` is narrowed) gets that entry's handed value as
+ * `encode`'s last argument and is never skipped by core: what a 0 means is the compute's call.
+ */
 export type ContentCompute<K extends ShowKey = ShowKey> = {
   /** What `FRAME_ORDER` names, and `computeTimingSlotName` suffixes. Globally unique. */
   readonly name: string;

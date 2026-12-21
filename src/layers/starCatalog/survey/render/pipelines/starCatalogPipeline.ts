@@ -1,5 +1,3 @@
-/** One survey draw pipeline: additive points, no `depthStencil` (neither the hdr nor the star-aggregates target has depth). */
-
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { StarCatalogPipelineOptions } from '../../@types/StarCatalogPipelineOptions';
 import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
@@ -7,6 +5,7 @@ import VERTEX from '../../../../../services/gpu/shaders/starCatalog/vertex.wesl?
 import FRAGMENT from '../../../../../services/gpu/shaders/starCatalog/fragment.wesl?static';
 import { STAR_CATALOG_PIPELINE_LAYOUT } from '../layouts/starCatalogPipelineLayout';
 
+/** One survey draw pipeline: additive points, no `depthStencil` (neither the hdr nor the star-aggregates target has depth). */
 export function starCatalogPipeline(opts: StarCatalogPipelineOptions): RenderPipelineSpec {
   return {
     label: opts.label,

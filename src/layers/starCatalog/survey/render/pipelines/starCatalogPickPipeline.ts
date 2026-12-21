@@ -1,5 +1,3 @@
-/** The survey's r32uint pick pipeline: the draw's vertex stage, depth-tested so the nearest star wins a pixel. */
-
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { StarCatalogPickPipelineOptions } from '../../@types/StarCatalogPickPipelineOptions';
 import VERTEX from '../../../../../services/gpu/shaders/starCatalog/vertex.wesl?static';
@@ -7,6 +5,7 @@ import PICK_FRAGMENT from '../../../../../services/gpu/shaders/starCatalog/pickF
 import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
 import { STAR_CATALOG_PIPELINE_LAYOUT } from '../layouts/starCatalogPipelineLayout';
 
+/** The survey's r32uint pick pipeline: the draw's vertex stage, depth-tested so the nearest star wins a pixel. */
 export function starCatalogPickPipeline(opts: StarCatalogPickPipelineOptions): RenderPipelineSpec {
   return {
     label: 'star-catalog-pick-pipeline',

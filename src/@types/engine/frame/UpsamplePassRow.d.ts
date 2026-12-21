@@ -1,9 +1,3 @@
-/**
- * UpsamplePassRow — per-subsystem input to `createUpsamplePass`: the fields
- * the upsample `ContentPass`s vary on (name, which offscreen to blit,
- * how to fetch this frame's handle, the shared liveness gate).
- */
-
 import type { UpsampleRenderer } from '../../rendering/UpsampleRenderer';
 import type { FadeParam } from '../../animation/FadeParam';
 import type { ShowKey } from '../../animation/ShowKey';
@@ -11,6 +5,11 @@ import type { PassState } from './PassState';
 import type { FrameView } from './FrameView';
 
 // `K` and `fade` forward to the produced `ContentPass<K>`: `enabled` gets its handed value.
+/**
+ * per-subsystem input to `createUpsamplePass`: the fields
+ * the upsample `ContentPass`s vary on (name, which offscreen to blit,
+ * how to fetch this frame's handle, the shared liveness gate).
+ */
 export type UpsamplePassRow<K extends ShowKey = ShowKey> = {
   /** Stable identifier, forwarded verbatim to the produced `ContentPass.name`. */
   readonly name: string;

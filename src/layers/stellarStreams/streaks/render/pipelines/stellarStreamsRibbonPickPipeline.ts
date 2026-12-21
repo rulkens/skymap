@@ -1,5 +1,3 @@
-/** stellarStreamsRibbonPickPipeline: r32uint (no blend: integer targets cannot), depth-tested in the NEAR0 pick target. */
-
 import VERTEX from '../../../../../services/gpu/shaders/stellarStreams/ribbonPick/vertex.wesl?static';
 import FRAGMENT from '../../../../../services/gpu/shaders/stellarStreams/ribbonPick/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
@@ -9,6 +7,7 @@ import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompar
 import { STELLAR_STREAMS_RIBBON_PICK_LAYOUT } from '../layouts/stellarStreamsRibbonPickLayout';
 import { STELLAR_STREAMS_RIBBON_PICK_VERTEX_LAYOUT } from '../layouts/stellarStreamsRibbonPickVertexLayout';
 
+/** r32uint (no blend: integer targets cannot), depth-tested in the NEAR0 pick target. */
 export function stellarStreamsRibbonPickPipeline(): RenderPipelineSpec {
   return {
     label: 'stellar-streams-ribbon-pick-pipeline',

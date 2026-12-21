@@ -1,5 +1,9 @@
+import type { FieldSliceCounts } from '../../../../src/layers/milkyWay/field/@types/FieldSliceCounts';
+import type { HiiSegment } from '../../../../src/layers/milkyWay/field/starFormation/@types/HiiSegment';
+import type { GalaxyFieldMixtureResult } from '../../../../src/layers/milkyWay/field/mixture/@types/GalaxyFieldMixtureResult';
+
 /**
- * GalaxyProbeApi — every debug/validation entry point `probeGpuErrors.ts`
+ * every debug/validation entry point `probeGpuErrors.ts`
  * reaches; no production caller touches `handle.probe`, so that separation
  * is structural rather than per-method comments. `createFieldProbe` owns
  * `peekRecords`, the four placement readbacks, the ring means and the live
@@ -7,11 +11,6 @@
  * device/texture-bound readbacks (arm-ridge sample, ISM-map dust-CDF-scan
  * sample, the rendered-flux sums) that need the engine's targets.
  */
-
-import type { FieldSliceCounts } from '../../../../src/layers/milkyWay/field/@types/FieldSliceCounts';
-import type { HiiSegment } from '../../../../src/layers/milkyWay/field/starFormation/@types/HiiSegment';
-import type { GalaxyFieldMixtureResult } from '../../../../src/layers/milkyWay/field/mixture/@types/GalaxyFieldMixtureResult';
-
 export type GalaxyProbeApi = {
   // Live production state — NOT copies — that `peekRecords`' caller reads to
   // derive its own (offset, count): `fieldCounts.emission`/`.dust` locate

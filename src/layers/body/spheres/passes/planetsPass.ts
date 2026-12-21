@@ -1,14 +1,3 @@
-/**
- * planetsPass: the `flat` branch of the body partition as a true-scale flat-lit
- * albedo sphere, one `'body'`-slab row per body, gated on `view.slab.frame.hostId`
- * being in `flat` (resolved, texture not resident). A body is `flat` XOR `textured`
- * (`texturedBodiesPass`) XOR `glint` (`bodyGlintsPass`), so the opaque layers cannot
- * z-fight. One draw per row, not a batch: each body-m row has its own `view.slab.vp`,
- * and the renderer keys its instance buffer by `bodyId` because every row lands in
- * ONE submit (see `planetRenderer`). Pose: `ctx.bodyPose`, the closure `deriveSlabs`
- * built the vp from. This pass is also the sole pick site for `flat` and `textured`.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
@@ -26,6 +15,16 @@ import { seedIndexOfBody } from '../../../../utils/picking/seedIndexOfBody';
 import { bodySlabFlooredPick } from '../../../../services/engine/helpers/bodySlabFlooredPick';
 import { drawBodyPickSphere } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickSphere';
 
+/**
+ * the `flat` branch of the body partition as a true-scale flat-lit
+ * albedo sphere, one `'body'`-slab row per body, gated on `view.slab.frame.hostId`
+ * being in `flat` (resolved, texture not resident). A body is `flat` XOR `textured`
+ * (`texturedBodiesPass`) XOR `glint` (`bodyGlintsPass`), so the opaque layers cannot
+ * z-fight. One draw per row, not a batch: each body-m row has its own `view.slab.vp`,
+ * and the renderer keys its instance buffer by `bodyId` because every row lands in
+ * ONE submit (see `planetRenderer`). Pose: `ctx.bodyPose`, the closure `deriveSlabs`
+ * built the vp from. This pass is also the sole pick site for `flat` and `textured`.
+ */
 export function planetsPass(runtime: BodyRuntime): ContentPass {
   return passDef({
     name: 'planets',

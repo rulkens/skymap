@@ -1,14 +1,3 @@
-/**
- * sceneBodyPartition — the roster's bodies out of the frame's one scene-body sort, four
- * ways: `glints` their unresolved; their resolved into `meshes`, `textured` or `flat`.
- * Every consumer reads this one binding, so no body is textured to one pass and flat to
- * another (z-fighting).
- * Residency is asked of the renderers (`isMeshResident`, the caller's `hasSurfaceMap`), never the
- * loading system: a body draws its mesh once resident and its sphere until then; a mission
- * mesh body has no sphere, so a non-resident one is in no bucket at all (invisible, never a
- * wrong shape).
- */
-
 import type { PassState } from '../../../@types/engine/frame/PassState';
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
 import type { SceneBodyPartition } from '../../../@types/engine/frame/SceneBodyPartition';
@@ -21,6 +10,16 @@ import { isMeshBody } from '../../../utils/meshBodies/isMeshBody';
 import { meshPresentationOf } from '../../../utils/meshBodies/meshPresentationOf';
 import { sceneBodyPresentation } from './sceneBodyPresentation';
 
+/**
+ * the roster's bodies out of the frame's one scene-body sort, four
+ * ways: `glints` their unresolved; their resolved into `meshes`, `textured` or `flat`.
+ * Every consumer reads this one binding, so no body is textured to one pass and flat to
+ * another (z-fighting).
+ * Residency is asked of the renderers (`isMeshResident`, the caller's `hasSurfaceMap`), never the
+ * loading system: a body draws its mesh once resident and its sphere until then; a mission
+ * mesh body has no sphere, so a non-resident one is in no bucket at all (invisible, never a
+ * wrong shape).
+ */
 export function sceneBodyPartition(
   state: PassState,
   ctx: FrameView,

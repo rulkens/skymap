@@ -1,11 +1,3 @@
-/**
- * cloudShellRenderer: the body-agnostic translucent cloud shell above a planet's opaque surface.
- * One closed `uvSphereMesh`, an equirectangular grey coverage map (`r8unorm`, sampled raw), the
- * shared sun-relative Lambert term, straight-alpha OVER. It holds no body facts: the caller scales
- * the unit sphere via `composeBodyMvp`. Depth-TESTED against the
- * opaque planet, never written; `drawCloudShell`'s `inside` picks the front-cull variant.
- */
-
 import type { CloudShellRenderer } from '../@types/CloudShellRenderer';
 import type { CloudShellRendererOptions } from '../@types/CloudShellRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
@@ -22,6 +14,13 @@ import { CLOUD_SHELL_UNIFORMS } from './uniforms/cloudShellUniforms';
 import { CLOUD_SHELL_LAYOUT } from './layouts/cloudShellLayout';
 import { cloudShellPipeline } from './pipelines/cloudShellPipeline';
 
+/**
+ * cloudShellRenderer: the body-agnostic translucent cloud shell above a planet's opaque surface.
+ * One closed `uvSphereMesh`, an equirectangular grey coverage map (`r8unorm`, sampled raw), the
+ * shared sun-relative Lambert term, straight-alpha OVER. It holds no body facts: the caller scales
+ * the unit sphere via `composeBodyMvp`. Depth-TESTED against the
+ * opaque planet, never written; `drawCloudShell`'s `inside` picks the front-cull variant.
+ */
 export function createCloudShellRenderer(
   device: GPUDevice,
   opts: CloudShellRendererOptions,

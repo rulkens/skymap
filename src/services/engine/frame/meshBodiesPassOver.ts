@@ -1,10 +1,3 @@
-/**
- * meshBodiesPassOver — the lit-mesh pass over one roster: the bodies of `roster` resident on
- * the current body-m row's host. `pickIdOf` packs the roster owner's OWN table (core's
- * `sceneBodyPickId`, so a moon drawn as a mesh picks as a moon; missions' `craftPickId`).
- * `materialOf` restyles the whole roster each frame; absent, every mesh renders as baked.
- */
-
 import { passDef } from './passDef';
 import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
 import { drawableMeshBodies } from './drawableMeshBodies';
@@ -14,6 +7,12 @@ import type { SceneBodyId } from '../../../@types/scene/SceneBodyId';
 import type { PassState } from '../../../@types/engine/frame/PassState';
 import type { MeshMaterialFactors } from '../../../@types/rendering/MeshMaterialFactors';
 
+/**
+ * the lit-mesh pass over one roster: the bodies of `roster` resident on
+ * the current body-m row's host. `pickIdOf` packs the roster owner's OWN table (core's
+ * `sceneBodyPickId`, so a moon drawn as a mesh picks as a moon; missions' `craftPickId`).
+ * `materialOf` restyles the whole roster each frame; absent, every mesh renders as baked.
+ */
 export function meshBodiesPassOver(
   name: string,
   roster: ReadonlySet<string>,

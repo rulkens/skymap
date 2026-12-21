@@ -1,8 +1,3 @@
-/**
- * The asteroids Layer's runtime: the catalog's slot (names included), the Kepler solver the catalog
- * commits into, the dot renderer that reads the solver's rows, and the orbit-ring renderer (its own
- * instance, not core's).
- */
 import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { OrbitTrailImpostorRenderer } from '../../../services/gpu/renderers/bodies/@types/OrbitTrailImpostorRenderer';
 import type { OrbitTrailRenderer } from '../../../services/gpu/renderers/bodies/@types/OrbitTrailRenderer';
@@ -11,6 +6,11 @@ import type { AsteroidKeplerSolver } from '../kepler/@types/AsteroidKeplerSolver
 import type { AsteroidPickRenderer } from '../points/@types/AsteroidPickRenderer';
 import type { AsteroidPointRenderer } from '../points/@types/AsteroidPointRenderer';
 
+/**
+ * The asteroids Layer's runtime: the catalog's slot (names included), the Kepler solver the catalog
+ * commits into, the dot renderer that reads the solver's rows, and the orbit-ring renderer (its own
+ * instance, not core's).
+ */
 export type AsteroidsRuntime = {
   readonly slot: AssetSlot<LoadedAsteroids, void>;
   readonly solver: AsteroidKeplerSolver;

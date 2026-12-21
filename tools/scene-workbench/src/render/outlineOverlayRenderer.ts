@@ -1,8 +1,3 @@
-/**
- * createOutlineOverlayRenderer — the draw-mode ring over the scene (shaders/outlineOverlay/): a
- * line list of its edges, then one instanced handle per corner. Depth-tested 'always' and never
- * writing depth, so it must draw after every scene pass.
- */
 import { vertexBuffer } from '../../../../src/services/gpu/resources/vertexBuffer';
 import type { OutlineOverlayRenderer } from '../../@types/OutlineOverlayRenderer';
 import type { SceneTargetOptions } from '../../@types/SceneTargetOptions';
@@ -15,6 +10,11 @@ import {
 } from './data/outlineOverlayLayout.constants';
 import { outlineOverlayPipeline } from './pipelines/outlineOverlayPipeline';
 
+/**
+ * the draw-mode ring over the scene (shaders/outlineOverlay/): a
+ * line list of its edges, then one instanced handle per corner. Depth-tested 'always' and never
+ * writing depth, so it must draw after every scene pass.
+ */
 export function createOutlineOverlayRenderer(
   device: GPUDevice,
   opts: SceneTargetOptions,

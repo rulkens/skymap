@@ -1,16 +1,3 @@
-/**
- * milkyWayPlanner — the once-per-frame reconcile: while v1 is the renderer,
- * regenerate the cloud iff the live `starCount` disagrees with the buffers on
- * screen (see `reconcileMilkyWayCloud`), then sync the v2 field (allocate and
- * bake on its on edge, run its stage rows, free on its off edge) and plan its frame. Not gated on `enabled`, and it runs before the passes, so
- * re-enabling or switching v2 to v1 regenerates at the current count before
- * the cloud's first draw; under v2 nothing regenerates. The value carries the one
- * `plan()` of the frame, at the anchor view's eye, so the compute and the
- * composite cannot disagree. The cloud regenerates
- * in a job that awaits its generation pipelines, and the field's ISM landing requests
- * its own frame; the field's compiles and noise bake and the cloud's compiles vote `loading`.
- */
-
 import type { FrameContentPlanner } from '../../@types/engine/frame/FrameContentPlanner';
 import type { MilkyWayRuntime } from './@types/MilkyWayRuntime';
 import type { FieldPlannerValue } from './field/host/@types/FieldPlannerValue';
@@ -22,6 +9,18 @@ import { fieldDrawable } from './field/stages/utils/fieldDrawable';
 import { planField } from './field/utils/planField';
 import { syncField } from './field/stages/utils/syncField';
 
+/**
+ * the once-per-frame reconcile: while v1 is the renderer,
+ * regenerate the cloud iff the live `starCount` disagrees with the buffers on
+ * screen (see `reconcileMilkyWayCloud`), then sync the v2 field (allocate and
+ * bake on its on edge, run its stage rows, free on its off edge) and plan its frame. Not gated on `enabled`, and it runs before the passes, so
+ * re-enabling or switching v2 to v1 regenerates at the current count before
+ * the cloud's first draw; under v2 nothing regenerates. The value carries the one
+ * `plan()` of the frame, at the anchor view's eye, so the compute and the
+ * composite cannot disagree. The cloud regenerates
+ * in a job that awaits its generation pipelines, and the field's ISM landing requests
+ * its own frame; the field's compiles and noise bake and the cloud's compiles vote `loading`.
+ */
 export function milkyWayPlanner(
   runtime: MilkyWayRuntime,
 ): Extract<FrameContentPlanner<FieldPlannerValue>, { scope: 'once' }> {

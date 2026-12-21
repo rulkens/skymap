@@ -1,5 +1,15 @@
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import type { DebugLine } from '../../../gpu/renderers/devTools/@types/DebugLine';
+import { drawDebugLines } from '../../../gpu/renderers/devTools/render/draw/drawDebugLines';
+import { passDef } from '../passDef';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import { buildClipPathLines } from '../../presentation/buildClipPathLines';
+import { frustumFovYRad } from '../../../../utils/camera/frustum/frustumFovYRad';
+import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
+import { narrowMat4 } from '../../../../utils/math/narrowMat4';
+
 /**
- * clipPathDebugPass — draws the clip-path inspector overlay (the precomputed
+ * draws the clip-path inspector overlay (the precomputed
  * speed-coloured eye route + the scrub-instant camera gizmo).
  *
  * A swap-target layer, drawn post-tone-map onto the swap chain via the shared
@@ -46,17 +56,6 @@
  *      clicked "Calculate" and a snapshot is held. "Clear" drops it and this
  *      layer goes quiet.
  */
-
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import type { DebugLine } from '../../../gpu/renderers/devTools/@types/DebugLine';
-import { drawDebugLines } from '../../../gpu/renderers/devTools/render/draw/drawDebugLines';
-import { passDef } from '../passDef';
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { buildClipPathLines } from '../../presentation/buildClipPathLines';
-import { frustumFovYRad } from '../../../../utils/camera/frustum/frustumFovYRad';
-import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
-import { narrowMat4 } from '../../../../utils/math/narrowMat4';
-
 export const clipPathDebugPass: ContentPass = passDef({
   name: 'clip-path-debug',
 

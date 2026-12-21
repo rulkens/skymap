@@ -1,5 +1,32 @@
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
+import { drawStarPoints } from '../render/draw/drawStarPoints';
+import type { BodyRegionId } from '../../../../@types/data/BodyRegionId';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { BodyPointPick } from '../../../../@types/rendering/bodyPickRenderer/BodyPointPick';
+import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
+import { sceneBodyPresentation } from '../../../../services/engine/frame/sceneBodyPresentation';
+import { positionedSeededStars } from '../present/positionedSeededStars';
+import { SEEDED_STAR_REFS } from '../present/seededStarRefs';
+import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
+import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
+import { narrowMat4 } from '../../../../utils/math/narrowMat4';
+import { seededStarsHandedZero } from '../present/seededStarsHandedZero';
+import { starExposureRamp } from '../../photometry/utils/starExposureRamp';
+import { GALACTIC_CENTRE_ANCHOR } from '../../../../data/places/galacticCentre';
+import { packPickWord } from '../../../../data/selectionEncoding';
+import { FAMOUS_STAR_PICK_RADIUS_PX } from '../data/famousStarPickRadiusPx';
+import { regionOfBody } from '../../../../utils/regions/regionOfBody';
+import { projectToScreenPx } from '../../../../utils/camera/projection/projectToScreenPx';
+import { focusAlphaMultiplier } from '../../../../utils/structure/focusAlphaMultiplier';
+import { isPickableUnderFocus } from '../../../../utils/structure/isPickableUnderFocus';
+import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
+
+/** The regime whose satellites the Galactic Centre's click target covers. */
+const GALACTIC_CENTRE_REGION_ID: BodyRegionId = 'galactic-centre';
+
 /**
- * starPointsPass — the unresolved seeded stars (everything not resolved to a
+ * the unresolved seeded stars (everything not resolved to a
  * sphere) as additive point sprites in the depthless HDR accumulation.
  *
  * ### What it draws
@@ -69,34 +96,6 @@
  * `view.camPos` (NEAR0's origin-relative frame); the two coincide because
  * `RENDER_ORIGIN_MPC` is the heliocentric origin [0,0,0].
  */
-
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { passDef } from '../../../../services/engine/frame/passDef';
-import { drawStarPoints } from '../render/draw/drawStarPoints';
-import type { BodyRegionId } from '../../../../@types/data/BodyRegionId';
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import type { BodyPointPick } from '../../../../@types/rendering/bodyPickRenderer/BodyPointPick';
-import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
-import { sceneBodyPresentation } from '../../../../services/engine/frame/sceneBodyPresentation';
-import { positionedSeededStars } from '../present/positionedSeededStars';
-import { SEEDED_STAR_REFS } from '../present/seededStarRefs';
-import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
-import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
-import { narrowMat4 } from '../../../../utils/math/narrowMat4';
-import { seededStarsHandedZero } from '../present/seededStarsHandedZero';
-import { starExposureRamp } from '../../photometry/utils/starExposureRamp';
-import { GALACTIC_CENTRE_ANCHOR } from '../../../../data/places/galacticCentre';
-import { packPickWord } from '../../../../data/selectionEncoding';
-import { FAMOUS_STAR_PICK_RADIUS_PX } from '../data/famousStarPickRadiusPx';
-import { regionOfBody } from '../../../../utils/regions/regionOfBody';
-import { projectToScreenPx } from '../../../../utils/camera/projection/projectToScreenPx';
-import { focusAlphaMultiplier } from '../../../../utils/structure/focusAlphaMultiplier';
-import { isPickableUnderFocus } from '../../../../utils/structure/isPickableUnderFocus';
-import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
-
-/** The regime whose satellites the Galactic Centre's click target covers. */
-const GALACTIC_CENTRE_REGION_ID: BodyRegionId = 'galactic-centre';
-
 export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
   return passDef({
     name: 'star-points',

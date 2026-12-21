@@ -1,5 +1,3 @@
-/** ringPipeline: the ring's one translucent pipeline, two-sided, depth-tested against the planet and never written. */
-
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RingRendererOptions } from '../../@types/RingRendererOptions';
 import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
@@ -8,6 +6,7 @@ import FRAGMENT from '../../../../../services/gpu/shaders/bodies/ring/fragment.w
 import { RING_LAYOUT } from '../layouts/ringLayout';
 import { RING_VERTEX_LAYOUT } from '../layouts/ringVertexLayout';
 
+/** the ring's one translucent pipeline, two-sided, depth-tested against the planet and never written. */
 export function ringPipeline(opts: RingRendererOptions): RenderPipelineSpec {
   return {
     label: 'ring-pipeline',

@@ -1,11 +1,3 @@
-/**
- * create — the store, one marker renderer per slab, then the bulk slot and the
- * projection that fills the store from it. The renderers come first so a
- * throwing constructor leaves nothing published. The anchors land
- * synchronously in the projection, so the selection row resolves a featured
- * structure from boot.
- */
-
 import type { LayerCoreDeps } from '../../@types/engine/layer/LayerCoreDeps';
 import type { StructureFacts } from './@types/StructureFacts';
 import type { StructureRuntime } from './@types/StructureRuntime';
@@ -21,6 +13,13 @@ import { STRUCTURE_IDS } from '../../data/structure/structureIds';
 import { createStructureCatalogSlot } from './catalog/load/structureCatalogSlot';
 import { wireStructureProjection } from './catalog/load/wireStructureProjection';
 
+/**
+ * the store, one marker renderer per slab, then the bulk slot and the
+ * projection that fills the store from it. The renderers come first so a
+ * throwing constructor leaves nothing published. The anchors land
+ * synchronously in the projection, so the selection row resolves a featured
+ * structure from boot.
+ */
 export async function create(deps: LayerCoreDeps<StructureFacts>): Promise<StructureRuntime> {
   const store = createStructureStore();
   const pickCodes = catalogPickCodes(

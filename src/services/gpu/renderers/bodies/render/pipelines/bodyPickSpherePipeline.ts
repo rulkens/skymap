@@ -1,9 +1,3 @@
-/**
- * bodyPickSpherePipeline: the unit-sphere mesh is only PROXY geometry; `spherePick.wesl` inflates
- * it, ray-traces the analytic sphere per fragment and writes that hit's depth, so the clickable disc
- * is the body's exact disc. Depth-tested (NEAR0 profile) so a Moon in front of Earth wins.
- */
-
 import type { RenderPipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { BodyPickPipelineOptions } from '../../@types/BodyPickPipelineOptions';
 import SPHERE_PICK from '../../../../shaders/bodies/spherePick.wesl?static';
@@ -11,6 +5,11 @@ import { resolveDepthCompare } from '../../../../../../utils/gpu/resolveDepthCom
 import { BODY_PICK_SPHERE_VERTEX_LAYOUT } from '../layouts/bodyPickSphereVertexLayout';
 import { BODY_PICK_SPHERE_LAYOUT } from '../layouts/bodyPickSphereLayout';
 
+/**
+ * the unit-sphere mesh is only PROXY geometry; `spherePick.wesl` inflates
+ * it, ray-traces the analytic sphere per fragment and writes that hit's depth, so the clickable disc
+ * is the body's exact disc. Depth-tested (NEAR0 profile) so a Moon in front of Earth wins.
+ */
 export function bodyPickSpherePipeline(opts: BodyPickPipelineOptions): RenderPipelineSpec {
   return {
     label: 'body-pick-sphere-pipeline',

@@ -1,8 +1,3 @@
-/**
- * create — the satellites Layer in dependency order: the renderers, the propagator (no worker yet),
- * then the slot that drives it. A landed sweep wakes the frame loop so it is drawn even with the
- * camera at rest.
- */
 import type { LayerCoreDeps } from '../../@types/engine/layer/LayerCoreDeps';
 import type { SatellitesRuntime } from './@types/SatellitesRuntime';
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
@@ -17,6 +12,11 @@ import { createSatellitesSlot } from './catalog/load/satellitesSlot';
 import { createSimRateTracker } from './sweep/subsystems/createSimRateTracker';
 import SatellitePropagationWorker from './sweep/load/satellitePropagation.worker?worker';
 
+/**
+ * the satellites Layer in dependency order: the renderers, the propagator (no worker yet),
+ * then the slot that drives it. A landed sweep wakes the frame loop so it is drawn even with the
+ * camera at rest.
+ */
 export async function create(deps: LayerCoreDeps): Promise<SatellitesRuntime> {
   const pickCode = deps.pickCode(SATELLITES_ENTRY.id);
   const renderer = createSatellitePointRenderer(deps.ctx.device, {

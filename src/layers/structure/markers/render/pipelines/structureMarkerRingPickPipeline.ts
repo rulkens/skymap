@@ -1,8 +1,3 @@
-/**
- * A second batch inside the galaxy pick pass: the pick depth attachment is shared, so a closer
- * galaxy fragment wins the pixel over an occluded ring. Integer target, hence no blend.
- */
-
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { StructureMarkerRingPickOptions } from '../../@types/StructureMarkerRingPickOptions';
 import RING_PICK_VS from '../../../../../services/gpu/shaders/structureMarker/ring.wesl?static';
@@ -13,6 +8,10 @@ import { pickDepthFormat } from '../../../../../services/engine/frame/pickProgra
 import { MARKER_LAYOUT } from '../layouts/structureMarkerLayout';
 import { MARKER_VERTEX_BUFFERS } from '../layouts/structureMarkerVertexLayout';
 
+/**
+ * A second batch inside the galaxy pick pass: the pick depth attachment is shared, so a closer
+ * galaxy fragment wins the pixel over an occluded ring. Integer target, hence no blend.
+ */
 export function structureMarkerRingPickPipeline(
   opts: StructureMarkerRingPickOptions,
 ): RenderPipelineSpec {

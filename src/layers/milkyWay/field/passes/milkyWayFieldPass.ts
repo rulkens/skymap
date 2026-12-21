@@ -1,11 +1,3 @@
-/**
- * milkyWayFieldPass — the `milky-way-field` composite: the field's reduced-res
- * targets added into HDR. v1 dust never draws with the field, whose own dust
- * is in-shader, so its slot after `milky-way-upsample` is placement only. One
- * hand-written pass rather than an
- * upsample row per target, because the planner's `plan.composites` varies by
- * frame. Shares the compute's gate, toggle included; no pick.
- */
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { FrameContentPlanner } from '../../../../@types/engine/frame/FrameContentPlanner';
 import type { MilkyWayRuntime } from '../../@types/MilkyWayRuntime';
@@ -16,6 +8,14 @@ import { milkyWayFieldAlpha } from '../present/milkyWayFieldAlpha';
 import { fieldRenderTargetsOf } from '../utils/fieldRenderTargetsOf';
 import { fieldRenderersFor } from '../utils/fieldRenderersFor';
 
+/**
+ * the `milky-way-field` composite: the field's reduced-res
+ * targets added into HDR. v1 dust never draws with the field, whose own dust
+ * is in-shader, so its slot after `milky-way-upsample` is placement only. One
+ * hand-written pass rather than an
+ * upsample row per target, because the planner's `plan.composites` varies by
+ * frame. Shares the compute's gate, toggle included; no pick.
+ */
 export function milkyWayFieldPass(
   runtime: MilkyWayRuntime,
   planner: FrameContentPlanner<FieldPlannerValue>,

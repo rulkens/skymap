@@ -1,11 +1,3 @@
-/**
- * renderFrame — the per-frame command-encoder lifecycle: steps accumulate into
- * one pending program per view, flushed (executed, then submitted) only when
- * the next batch's view differs — the only place the `queue.writeBuffer` race
- * (`docs/RENDERER.md`) applies. Mono's one view never differs, so the whole
- * frame lands in a single submit, as today.
- */
-
 import type { FrameStep } from '../../../@types/engine/frame/FrameStep';
 import type { FrameStepSpec } from '../../../@types/engine/frame/FrameStepSpec';
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
@@ -23,7 +15,15 @@ import { runPlanSteps } from './runPlanSteps';
 import { scheduleCubemapCaptures } from './scheduleCubemapCaptures';
 import { VIEW_RIGS } from '../../../data/rendering/viewRigs';
 
-/** Returns whether any step was skipped for a pipeline still compiling: the frame's `pipelinesPending` vote. */
+/**
+ * the per-frame command-encoder lifecycle: steps accumulate into
+ * one pending program per view, flushed (executed, then submitted) only when
+ * the next batch's view differs — the only place the `queue.writeBuffer` race
+ * (`docs/RENDERER.md`) applies. Mono's one view never differs, so the whole
+ * frame lands in a single submit, as today.
+ *
+ * Returns whether any step was skipped for a pipeline still compiling: the frame's `pipelinesPending` vote.
+ */
 export function renderFrame(input: RenderFrameInput): boolean {
   const { canvas, views, state, device, context, timingService, renderedTargets } = input;
   state.frameIndex += 1;

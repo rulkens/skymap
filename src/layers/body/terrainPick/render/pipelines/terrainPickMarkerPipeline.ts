@@ -1,9 +1,3 @@
-/**
- * terrainPickMarkerPipeline: the marker's two draws, which differ only in fragment entry point and
- * depth state. `occluded` is deliberately depth-blind (`'always'`, writes none): it lays the WHOLE
- * silhouette down dim, and `marker` after it covers the visible part, leaving what the terrain buries.
- */
-
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { TerrainPickMarkerPipelineOptions } from '../../@types/TerrainPickMarkerPipelineOptions';
 import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
@@ -11,6 +5,11 @@ import VERTEX from '../../../../../services/gpu/shaders/devTools/terrainPickMark
 import FRAGMENT from '../../../../../services/gpu/shaders/devTools/terrainPickMarker/fragment.wesl?static';
 import { TERRAIN_PICK_MARKER_LAYOUT } from '../layouts/terrainPickMarkerLayout';
 
+/**
+ * the marker's two draws, which differ only in fragment entry point and
+ * depth state. `occluded` is deliberately depth-blind (`'always'`, writes none): it lays the WHOLE
+ * silhouette down dim, and `marker` after it covers the visible part, leaving what the terrain buries.
+ */
 export function terrainPickMarkerPipeline(
   opts: TerrainPickMarkerPipelineOptions,
 ): RenderPipelineSpec {

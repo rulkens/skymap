@@ -1,12 +1,3 @@
-/**
- * sampledTrailRenderer: the trails of bodies on sampled tracks as screen-space quads in the
- * depthless HDR accumulation, under the same occlusion as the orbit trails
- * (lib/trailOcclusion.wesl owns group 0 bindings 0-1; ours is binding 2). One instance is one
- * segment, read as two endpoint records from the SAME vertex buffer bound twice, the second a
- * vertex later. Every piece of every body shares that buffer; each draw takes its own dynamic
- * uniform slot and head record, so two draws in one frame never share a pending write.
- */
-
 import { storageBuffer } from '../../../resources/storageBuffer';
 import type { SampledTrailRenderer } from '../@types/SampledTrailRenderer';
 import { createRenderer } from '../../../createRenderer';
@@ -22,6 +13,14 @@ import { SAMPLED_TRAIL_VERTEX_LAYOUT } from './layouts/sampledTrailVertexLayout'
 import { TRAIL_OCCLUSION_UNIFORMS } from './uniforms/trailOcclusionUniforms';
 import { sampledTrailPipeline } from './pipelines/sampledTrailPipeline';
 
+/**
+ * sampledTrailRenderer: the trails of bodies on sampled tracks as screen-space quads in the
+ * depthless HDR accumulation, under the same occlusion as the orbit trails
+ * (lib/trailOcclusion.wesl owns group 0 bindings 0-1; ours is binding 2). One instance is one
+ * segment, read as two endpoint records from the SAME vertex buffer bound twice, the second a
+ * vertex later. Every piece of every body shares that buffer; each draw takes its own dynamic
+ * uniform slot and head record, so two draws in one frame never share a pending write.
+ */
 export function createSampledTrailRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,

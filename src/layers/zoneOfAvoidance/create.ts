@@ -1,7 +1,3 @@
-/**
- * create — the band renderer and its additive upsample.
- */
-
 import type { LayerCoreDeps } from '../../@types/engine/layer/LayerCoreDeps';
 import type { ZoneOfAvoidanceRuntime } from './@types/ZoneOfAvoidanceRuntime';
 
@@ -10,6 +6,7 @@ import { createZoneOfAvoidanceRenderer } from './shell/render/zoneOfAvoidanceRen
 import { ZONE_OF_AVOIDANCE_ENTRY } from './sources/zone-of-avoidance';
 import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/upsample/render/additiveUpsampleRenderer';
 
+/** the band renderer and its additive upsample. */
 export async function create(deps: LayerCoreDeps): Promise<ZoneOfAvoidanceRuntime> {
   const pickCode = deps.pickCode(ZONE_OF_AVOIDANCE_ENTRY.id);
   const renderer = createZoneOfAvoidanceRenderer(deps.ctx.device, {

@@ -1,10 +1,3 @@
-/**
- * wireImpostorSubsystems — the four galaxy-thumbnail subsystems, with the atlas
- * view bound into the textured-disk renderer, returned for `create` to park on
- * the runtime. Construction order is a dependency order, not a preference: see
- * the comments at each step.
- */
-
 import { createGalaxyAtlasSubsystem } from '../../thumbnailAtlas/subsystems/galaxyAtlasSubsystem';
 import { createProceduralDiskSubsystem } from '../procedural/subsystems/proceduralDiskSubsystem';
 import { createTexturedDiskSubsystem } from '../textured/subsystems/texturedDiskSubsystem';
@@ -18,6 +11,12 @@ import type { ProceduralDiskSubsystem } from '../procedural/@types/ProceduralDis
 import type { TexturedDiskSubsystem } from '../textured/@types/TexturedDiskSubsystem';
 import type { TexturedDiskViews } from '../textured/@types/TexturedDiskViews';
 
+/**
+ * the four galaxy-thumbnail subsystems, with the atlas
+ * view bound into the textured-disk renderer, returned for `create` to park on
+ * the runtime. Construction order is a dependency order, not a preference: see
+ * the comments at each step.
+ */
 export function wireImpostorSubsystems(deps: {
   readonly device: GPUDevice;
   readonly requestRender: () => void;

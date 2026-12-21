@@ -1,10 +1,3 @@
-/**
- * createGalaxyFieldModel — the derived half of the analytic field: one
- * memoized node per value the stage rows, the planner and the probe read. Per
- * INSTANCE, never module-level — every node holds its own last key/value.
- * Each read passes the current mixture input, so no node can key on a stale galaxy.
- */
-
 import type { DustHeaderLanes } from '../dust/@types/DustHeaderLanes';
 import type { ExtraGalaxySpec } from '../../../../@types/galaxy/ExtraGalaxySpec';
 import type { FieldSliceCounts } from '../@types/FieldSliceCounts';
@@ -29,6 +22,12 @@ import type { PlaceDustBudget } from '../placement/@types/PlaceDustBudget';
 import { EMPTY_SHELLS_AND_YOUNG } from '../starFormation/data/emptyShellsAndYoung';
 import { buildHiiRegions } from '../starFormation/utils/buildHiiRegions';
 
+/**
+ * the derived half of the analytic field: one
+ * memoized node per value the stage rows, the planner and the probe read. Per
+ * INSTANCE, never module-level — every node holds its own last key/value.
+ * Each read passes the current mixture input, so no node can key on a stale galaxy.
+ */
 export function createGalaxyFieldModel(): GalaxyFieldModel {
   /** Into world space — extras only; the central galaxy stays in its own frame. */
   function place(

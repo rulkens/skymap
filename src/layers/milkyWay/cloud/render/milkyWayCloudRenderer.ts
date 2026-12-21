@@ -1,11 +1,3 @@
-/**
- * milkyWayCloudRenderer: the generated Milky Way point cloud, two passes. An ADDITIVE star pass
- * (into `mw-aggregate`, rationale in `milkyWayAggregateTarget.ts`) and a MULTIPLICATIVE-transmittance
- * dust pass (full-res HDR), and the compute generation of their instance buffers; both targets are `rgba16float`. Each pass owns its uniform buffer:
- * `queue.writeBuffer` orders against `queue.submit`, not the passes between, so two writes to one
- * buffer in a frame would both land first and the second would win for both.
- */
-
 import type { MilkyWayCloudRenderer } from '../@types/MilkyWayCloudRenderer';
 import type { MilkyWayCloudRendererOptions } from '../@types/MilkyWayCloudRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
@@ -21,6 +13,13 @@ import { MILKY_WAY_GENERATE_DUST_PIPELINE } from './pipelines/milkyWayGenerateDu
 import { MILKY_WAY_GENERATE_STARS_PIPELINE } from './pipelines/milkyWayGenerateStarsPipeline';
 import { milkyWayCloudStarPipeline } from './pipelines/milkyWayCloudStarPipeline';
 
+/**
+ * milkyWayCloudRenderer: the generated Milky Way point cloud, two passes. An ADDITIVE star pass
+ * (into `mw-aggregate`, rationale in `milkyWayAggregateTarget.ts`) and a MULTIPLICATIVE-transmittance
+ * dust pass (full-res HDR), and the compute generation of their instance buffers; both targets are `rgba16float`. Each pass owns its uniform buffer:
+ * `queue.writeBuffer` orders against `queue.submit`, not the passes between, so two writes to one
+ * buffer in a frame would both land first and the second would win for both.
+ */
 export function createMilkyWayCloudRenderer(
   device: GPUDevice,
   opts: MilkyWayCloudRendererOptions,

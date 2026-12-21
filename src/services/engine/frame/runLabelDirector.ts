@@ -1,11 +1,3 @@
-/**
- * runLabelDirector — one frame of the label director for `slab`: encodes its sources (each only
- * when its `changes` value moved), gathers the frame's inputs, runs `LABEL_STAGES` and hands the
- * records to the slab's renderer. Nothing runs before the font atlases load (text is laid out at
- * encode time), and a director whose toggles have all been 0 since its last settled frame skips
- * its stages: its alphas are already 0. Returns true while a fade is mid-ramp.
- */
-
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
 import type { LabelDirectorState } from '../../../@types/rendering/LabelDirectorState';
@@ -29,6 +21,13 @@ import { sceneBodyStates } from './sceneBodyStates';
 import { sceneOccluderBodies } from './sceneOccluderBodies';
 import { COSMO } from './slabs';
 
+/**
+ * one frame of the label director for `slab`: encodes its sources (each only
+ * when its `changes` value moved), gathers the frame's inputs, runs `LABEL_STAGES` and hands the
+ * records to the slab's renderer. Nothing runs before the font atlases load (text is laid out at
+ * encode time), and a director whose toggles have all been 0 since its last settled frame skips
+ * its stages: its alphas are already 0. Returns true while a fade is mid-ramp.
+ */
 export function runLabelDirector(state: EngineState, ctx: FrameView, slab: number): boolean {
   const director: LabelDirectorState = state.subsystems.labelDirectors.find(
     (d) => d.row.slab === slab,

@@ -1,5 +1,9 @@
+import { drawOcclusionMask } from '../../../gpu/renderers/occlusionMask/render/draw/drawOcclusionMask';
+import { passDef } from '../passDef';
+import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
+
 /**
- * occlusionMaskPass — the occlusion mask of one view: what its foreground puts in front
+ * the occlusion mask of one view: what its foreground puts in front
  * of an overlay, per pixel. Its step must declare `depth: { sample: 'foreground:0' }`.
  * Always on, so its step opens and the target's first-touch clear lands: a view that
  * drew no foreground then holds "nothing in front", never last frame's mask. The draw
@@ -7,11 +11,6 @@
  * rig of several views it also says yes to another view's image left in that target.
  * The sampled row is this view's own fact (`sampledDepthFor`).
  */
-
-import { drawOcclusionMask } from '../../../gpu/renderers/occlusionMask/render/draw/drawOcclusionMask';
-import { passDef } from '../passDef';
-import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
-
 export const occlusionMaskPass = passDef({
   name: 'occlusion-mask',
 

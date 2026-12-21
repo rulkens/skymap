@@ -1,5 +1,3 @@
-/** texturedBodyPipeline: the lit textured sphere, one pipeline for every body. */
-
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { TexturedBodyRendererOptions } from '../../@types/TexturedBodyRendererOptions';
 import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
@@ -8,6 +6,7 @@ import FRAGMENT from '../../../../../services/gpu/shaders/bodies/texturedBody/fr
 import { TEXTURED_BODY_LAYOUT } from '../layouts/texturedBodyLayout';
 import { TEXTURED_BODY_VERTEX_LAYOUT } from '../layouts/texturedBodyVertexLayout';
 
+/** the lit textured sphere, one pipeline for every body. */
 export function texturedBodyPipeline(opts: TexturedBodyRendererOptions): RenderPipelineSpec {
   return {
     label: 'texturedBody-pipeline',

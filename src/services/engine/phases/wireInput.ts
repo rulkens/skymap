@@ -1,12 +1,3 @@
-/**
- * wireInput — bootstrap phase that wires the pick renderer, the pick driver,
- * the boot camera pose, and the resize wake. Pointer input reaches the engine
- * only through the `input` slice (the canvas source saga, forked in `useEngine`).
- *
- * Runs without waiting on any galaxy catalog load: the camera framing is pure
- * constants from `cameraFraming.ts`, so the loop can come up immediately.
- */
-
 import { constructGpuHandles } from '../gpuHandles/constructGpuHandles';
 import { GPU_HANDLE_ROWS } from '../gpuHandles/gpuHandleRegistry';
 import { createPickDriver } from '../interaction/createPickDriver';
@@ -25,6 +16,14 @@ import type { BootstrapDeps } from '../../../@types/engine/BootstrapDeps';
 import type { GpuHandleConstructDeps } from '../../../@types/engine/handles/GpuHandleConstructDeps';
 import type { GpuHandleRow } from '../../../@types/engine/handles/GpuHandleRow';
 
+/**
+ * bootstrap phase that wires the pick renderer, the pick driver,
+ * the boot camera pose, and the resize wake. Pointer input reaches the engine
+ * only through the `input` slice (the canvas source saga, forked in `useEngine`).
+ *
+ * Runs without waiting on any galaxy catalog load: the camera framing is pure
+ * constants from `cameraFraming.ts`, so the loop can come up immediately.
+ */
 export async function wireInput(state: EngineState, deps: BootstrapDeps): Promise<void> {
   const { canvas } = deps;
   const home = deps.composition.home;

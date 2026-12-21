@@ -1,11 +1,3 @@
-/**
- * wireGalaxyCatalogSourceSlot — one per-source galaxy-catalog slot, built by
- * `create`. WHEN it loads belongs to the Layer's asset rows, and the arrival
- * fade to core (the row's `gates`), not here. `subscribe` keeps the
- * provenance fact; the catalog-landed pulse rides the Layer's `sourceCounts`
- * feed, which subscribes to this same slot.
- */
-
 import type { GalaxyCatalog } from '../../../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { GalaxyCatalogRegistryEntry } from '../../@types/GalaxyCatalogRegistryEntry';
 import type { GalaxyCatalogId } from '../../@types/GalaxyCatalogId';
@@ -25,6 +17,13 @@ import { totalGalaxyPoints } from '../../pointSprites/utils/totalGalaxyPoints';
 import { galaxyCatalogFetcher } from './galaxyCatalogFetcher';
 import { flatGalaxyRecordSource } from './flatGalaxyRecordSource';
 
+/**
+ * one per-source galaxy-catalog slot, built by
+ * `create`. WHEN it loads belongs to the Layer's asset rows, and the arrival
+ * fade to core (the row's `gates`), not here. `subscribe` keeps the
+ * provenance fact; the catalog-landed pulse rides the Layer's `sourceCounts`
+ * feed, which subscribes to this same slot.
+ */
 export function wireGalaxyCatalogSourceSlot(
   entry: GalaxyCatalogRegistryEntry,
   deps: LayerCoreDeps<GalaxyCatalogFacts>,

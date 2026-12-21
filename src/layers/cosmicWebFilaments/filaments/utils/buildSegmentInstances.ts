@@ -1,5 +1,8 @@
+import type { FilamentCloud } from '../../@types/FilamentCloud';
+import type { FilamentSegmentColumns } from '../@types/FilamentSegmentColumns';
+
 /**
- * buildSegmentInstances — the CPU-side packing step of the filament renderer: a `FilamentCloud`
+ * the CPU-side packing step of the filament renderer: a `FilamentCloud`
  * (strip-of-polyline storage, as decoded from `filaments.bin`) flattened into one column per
  * `FilamentSegment` field (`filaments/io.wesl`), one row per segment the instanced-quad line
  * pipeline draws. Pure arithmetic over typed arrays, so it is tested without a device.
@@ -11,12 +14,9 @@
  * strip: the last vertex of strip `s` must never pair with the first of `s + 1`, which is why
  * the inner loop stops at `hi - 1` rather than walking the array linearly. That also gives the
  * segment count in closed form: summing `(verts - 1)` over strips is `totalVerts - stripCount`.
+ *
+ * One instance per consecutive (v_i, v_{i+1}) pair within each strip.
  */
-
-import type { FilamentCloud } from '../../@types/FilamentCloud';
-import type { FilamentSegmentColumns } from '../@types/FilamentSegmentColumns';
-
-/** One instance per consecutive (v_i, v_{i+1}) pair within each strip. */
 export function buildSegmentInstances(cloud: FilamentCloud): FilamentSegmentColumns {
   // Total segment count = sum over strips of (verts - 1) = totalVerts - stripCount.
   const segmentCount = Math.max(0, cloud.vertexCount - cloud.stripCount);

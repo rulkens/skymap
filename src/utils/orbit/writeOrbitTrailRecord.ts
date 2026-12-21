@@ -1,10 +1,3 @@
-/**
- * writeOrbitTrailRecord — writes one conic as row `row` of the orbit-trail columns (one per
- * `OrbitInstance` field), or writes nothing and returns false when the orbit is deep sub-pixel or
- * wholly behind the camera. Every 3-vector field is padded to four lanes: the fourth is unused.
- * HARD INVARIANT: `slabVp` is `view.slab.vp`, NOT `view.vp` (see `composeOrbitConic`).
- */
-
 import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import type { OrbitTrailColumns } from '../../services/gpu/renderers/bodies/@types/OrbitTrailColumns';
@@ -15,6 +8,12 @@ import { composeOrbitConic } from '../camera/bodyCompose/composeOrbitConic';
 import { apparentSizePx } from '../math/apparentSizePx';
 import { eyeRelativeOrbitBasisKm } from './eyeRelativeOrbitBasisKm';
 
+/**
+ * writes one conic as row `row` of the orbit-trail columns (one per
+ * `OrbitInstance` field), or writes nothing and returns false when the orbit is deep sub-pixel or
+ * wholly behind the camera. Every 3-vector field is padded to four lanes: the fourth is unused.
+ * HARD INVARIANT: `slabVp` is `view.slab.vp`, NOT `view.vp` (see `composeOrbitConic`).
+ */
 export function writeOrbitTrailRecord(
   input: OrbitConic & {
     readonly slabVp: Float64Array;

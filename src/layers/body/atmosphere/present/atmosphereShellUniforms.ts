@@ -1,9 +1,3 @@
-/**
- * atmosphereShellUniforms — the entry→`AtmosphereUniforms` mapping shared by every
- * consumer of that record; a second builder would drift. The MVP pair rides the slab's
- * f64 `vp` and the SAME `ctx.bodyPose` closure `deriveSlabs` built it from.
- */
-
 import type { AtmosphereDrawEntry } from '../@types/AtmosphereDrawEntry';
 import type { PassState } from '../../../../@types/engine/frame/PassState';
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
@@ -18,7 +12,13 @@ import { daylightWeight } from '../utils/daylightWeight';
 import { scatteringColumnAbove } from '../utils/scatteringColumnAbove';
 import { sunZenithCos } from '../utils/sunZenithCos';
 
-/** The `AtmosphereUniforms` values for `entry` on `slab`, for `writeUniformBuffer`. */
+/**
+ * the entry→`AtmosphereUniforms` mapping shared by every
+ * consumer of that record; a second builder would drift. The MVP pair rides the slab's
+ * f64 `vp` and the SAME `ctx.bodyPose` closure `deriveSlabs` built it from.
+ *
+ * The `AtmosphereUniforms` values for `entry` on `slab`, for `writeUniformBuffer`.
+ */
 export function atmosphereShellUniforms(
   entry: AtmosphereDrawEntry,
   slab: Slab,

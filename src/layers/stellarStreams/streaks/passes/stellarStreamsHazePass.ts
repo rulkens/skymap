@@ -1,10 +1,3 @@
-/**
- * stellarStreamsHazePass — the haze look, into the half-res `stellar-streams-haze` target (why in
- * `stellarStreamsHazeTarget.ts`); `stellarStreamsHazeUpsamplePass` composites it into HDR just
- * before the streaks. Viewport and `pxPerRad` are the TARGET's, not the canvas's: the shader
- * sizes and floors each quad in pixels of the target it rasterises. Takes no picks.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawStellarStreams } from '../render/draw/drawStellarStreams';
@@ -15,6 +8,12 @@ import { stellarStreamsClockSec } from '../present/stellarStreamsClockSec';
 import { stellarStreamsLookLive } from '../present/stellarStreamsLookLive';
 import { stellarStreamsFocus } from '../present/stellarStreamsFocus';
 
+/**
+ * the haze look, into the half-res `stellar-streams-haze` target (why in
+ * `stellarStreamsHazeTarget.ts`); `stellarStreamsHazeUpsamplePass` composites it into HDR just
+ * before the streaks. Viewport and `pxPerRad` are the TARGET's, not the canvas's: the shader
+ * sizes and floors each quad in pixels of the target it rasterises. Takes no picks.
+ */
 export function stellarStreamsHazePass(
   runtime: StellarStreamsRuntime,
 ): ContentPass<'stellarStreams'> {

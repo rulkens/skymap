@@ -1,10 +1,3 @@
-/**
- * volumeMarchPipeline: one field's raymarch. Every variant shares one layout (field group 0, the
- * shared fade layout at 1, region at 2), so any field's bind groups fit any variant. `region`
- * is the REGION constant: 0 compiles the region code out (the spike measured an empty region
- * branch at +0.1 ms), 1 the steady march, 2 the fading one.
- */
-
 import type { RenderPipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { VolumeMarchPipelineOptions } from '../../@types/VolumeMarchPipelineOptions';
 import VERTEX from '../../../../shaders/scalarVolume/vertex.wesl?static';
@@ -15,6 +8,12 @@ import { VOLUME_CORNER_LAYOUT } from '../layouts/volumeCornerLayout';
 import { VOLUME_FIELD_LAYOUT } from '../layouts/volumeFieldLayout';
 import { VOLUME_REGION_LAYOUT } from '../layouts/volumeRegionLayout';
 
+/**
+ * one field's raymarch. Every variant shares one layout (field group 0, the
+ * shared fade layout at 1, region at 2), so any field's bind groups fit any variant. `region`
+ * is the REGION constant: 0 compiles the region code out (the spike measured an empty region
+ * branch at +0.1 ms), 1 the steady march, 2 the fading one.
+ */
 export function volumeMarchPipeline(opts: VolumeMarchPipelineOptions): RenderPipelineSpec {
   return {
     label: `scalarVolume-pipeline-region${opts.region}${opts.levels ? '-levels' : ''}`,

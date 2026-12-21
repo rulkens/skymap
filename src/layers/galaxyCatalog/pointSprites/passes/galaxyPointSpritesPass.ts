@@ -1,12 +1,3 @@
-/**
- * galaxyPointSpritesPass — every loaded galaxy from every visible source as an
- * instanced additive billboard in the HDR target; the headline content layer.
- * Core skips the pass when every catalog's handed value is 0; within it, the
- * renderer's own loop skips a source at exactly 0 opacity, which is what keeps
- * a hidden catalog or a completed deep-zoom band from rasterizing millions of
- * alpha-0 instances.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import type { GalaxyCatalogRuntime } from '../../@types/GalaxyCatalogRuntime';
@@ -23,6 +14,14 @@ import {
 import { isKind } from '../../../../utils/selection/isKind';
 import type { GalaxyCatalogRef } from '../../selection/@types/GalaxyCatalogRef';
 
+/**
+ * every loaded galaxy from every visible source as an
+ * instanced additive billboard in the HDR target; the headline content layer.
+ * Core skips the pass when every catalog's handed value is 0; within it, the
+ * renderer's own loop skips a source at exactly 0 opacity, which is what keeps
+ * a hidden catalog or a completed deep-zoom band from rasterizing millions of
+ * alpha-0 instances.
+ */
 export function galaxyPointSpritesPass(runtime: GalaxyCatalogRuntime): ContentPass<'survey'> {
   const row = galaxyCatalogSelectionRow(runtime);
   return passDef({

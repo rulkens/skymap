@@ -1,9 +1,3 @@
-/**
- * starRenderer: a resolved (sphere-filling) star, flat emissive in the near-field foreground target.
- * The shared `uvSphereMesh` with positions only (the fragment samples nothing, so no uv stream),
- * and one 80-byte `TintedSphereUniforms` buffer (MVP, tint, opacity) that `drawStar` writes whole.
- */
-
 import type { StarRenderer } from '../@types/StarRenderer';
 import type { StarRendererOptions } from '../@types/StarRendererOptions';
 import {
@@ -18,6 +12,11 @@ import VERTEX from '../../../../services/gpu/shaders/bodies/star/vertex.wesl?sta
 import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
 import { starPipeline } from './pipelines/starPipeline';
 
+/**
+ * starRenderer: a resolved (sphere-filling) star, flat emissive in the near-field foreground target.
+ * The shared `uvSphereMesh` with positions only (the fragment samples nothing, so no uv stream),
+ * and one 80-byte `TintedSphereUniforms` buffer (MVP, tint, opacity) that `drawStar` writes whole.
+ */
 export function createStarRenderer(device: GPUDevice, opts: StarRendererOptions): StarRenderer {
   const mesh = uvSphereMesh(BODY_SPHERE_SEGMENTS, BODY_SPHERE_RINGS);
   return createRenderer(

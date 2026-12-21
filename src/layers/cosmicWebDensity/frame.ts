@@ -1,10 +1,3 @@
-/**
- * cosmicWebDensityAccumulationPlanner — per view, this frame's step of the density running mean
- * (`planVolumeAccumulation`). It reads the liveness both density passes read, so it cannot
- * disagree with them about which fields are live; its `restart` clears the retained
- * `cosmic-web-density` target through the render line's `restartPlanner`.
- */
-
 import type { FrameContentPlanner } from '../../@types/engine/frame/FrameContentPlanner';
 import type { CosmicWebDensityFieldId } from './@types/CosmicWebDensityFieldId';
 import type { CosmicWebDensityRuntime } from './@types/CosmicWebDensityRuntime';
@@ -14,6 +7,12 @@ import { deriveCosmicWebDensityLiveness } from './densityCubes/present/deriveCos
 import { densityAccumulationKey } from './densityCubes/utils/densityAccumulationKey';
 import { planVolumeAccumulation } from './densityCubes/utils/planVolumeAccumulation';
 
+/**
+ * per view, this frame's step of the density running mean
+ * (`planVolumeAccumulation`). It reads the liveness both density passes read, so it cannot
+ * disagree with them about which fields are live; its `restart` clears the retained
+ * `cosmic-web-density` target through the render line's `restartPlanner`.
+ */
 export function cosmicWebDensityAccumulationPlanner(
   runtime: CosmicWebDensityRuntime,
 ): Extract<FrameContentPlanner<VolumeAccumulationPlan, 'cosmicWebDensity'>, { scope: 'perView' }> {

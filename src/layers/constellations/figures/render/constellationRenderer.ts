@@ -1,11 +1,3 @@
-/**
- * constellationRenderer: the true-3D constellation stick figures, a thin sibling of the
- * filament renderer (instanced quads, additive HDR target, a per-frame fade block) fed by the
- * static `ConstellationsArtifact`. `drawConstellations` re-expresses the cached absolute
- * endpoints camera-relative every frame, the `starPointsPass` precision seam: ~743 segments x
- * 32 B, trivially cheap.
- */
-
 import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
 import type { ConstellationRenderer } from '../@types/ConstellationRenderer';
 import type { ConstellationRendererOptions } from '../@types/ConstellationRendererOptions';
@@ -19,6 +11,13 @@ import { CONSTELLATION_FADE_UNIFORMS } from './uniforms/constellationFadeUniform
 import { CONSTELLATION_UNIFORMS } from './uniforms/constellationUniforms';
 import { constellationPipeline } from './pipelines/constellationPipeline';
 
+/**
+ * constellationRenderer: the true-3D constellation stick figures, a thin sibling of the
+ * filament renderer (instanced quads, additive HDR target, a per-frame fade block) fed by the
+ * static `ConstellationsArtifact`. `drawConstellations` re-expresses the cached absolute
+ * endpoints camera-relative every frame, the `starPointsPass` precision seam: ~743 segments x
+ * 32 B, trivially cheap.
+ */
 export function createConstellationRenderer(
   device: GPUDevice,
   opts: ConstellationRendererOptions,

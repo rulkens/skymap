@@ -1,11 +1,3 @@
-/**
- * contactShadowsPass — each seated craft's baked contact shadow (the rovers), projected
- * as a box decal onto whatever the row's depth holds (the terrain). It reads
- * the depth its step declared (`view.sampledDepth`), and only when its OWN row
- * wrote it — a `{ sample }` step's passes never see a stranger's terrain.
- * Poses as in `drawMeshBodiesOnRow`.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { MESH_ASSETS } from '../../../../data/bodies/meshAssets.generated';
 import { composeContactDecalMatrices } from '../utils/composeContactDecalMatrices';
@@ -17,6 +9,13 @@ import { drawableMeshBodies } from '../../../../services/engine/frame/drawableMe
 import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
 import { MISSION_CRAFT_IDS } from '../../craft/present/missionCraftIds';
 
+/**
+ * each seated craft's baked contact shadow (the rovers), projected
+ * as a box decal onto whatever the row's depth holds (the terrain). It reads
+ * the depth its step declared (`view.sampledDepth`), and only when its OWN row
+ * wrote it — a `{ sample }` step's passes never see a stranger's terrain.
+ * Poses as in `drawMeshBodiesOnRow`.
+ */
 export const contactShadowsPass: ContentPass = passDef({
   name: 'contact-shadows',
   drawRenderers: (state) => ({ meshes: state.gpu.meshBodyRenderer }),

@@ -1,13 +1,3 @@
-/**
- * encodeGeneration — records the compute dispatches for one galaxy's star
- * and dust generation passes onto an existing `GPUCommandEncoder`.
- *
- * Both passes bind the same explicit layout; only the output buffer differs.
- *
- * The dust pass is skipped when `dustLayout.capacity === 0` (an
- * elliptical-gated empty layout, see `carveDustLayout`) — nothing to bind or
- * dispatch.
- */
 import type { GenerationPipelines } from '../../../../@types/galaxy/GenerationPipelines';
 import type { GenerationLayout } from '../../../../@types/galaxy/GenerationLayout';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
@@ -20,6 +10,16 @@ function dispatchCount(capacity: number): number {
   return Math.ceil(capacity / WORKGROUP_SIZE); // shader threads past capacity return immediately
 }
 
+/**
+ * records the compute dispatches for one galaxy's star
+ * and dust generation passes onto an existing `GPUCommandEncoder`.
+ *
+ * Both passes bind the same explicit layout; only the output buffer differs.
+ *
+ * The dust pass is skipped when `dustLayout.capacity === 0` (an
+ * elliptical-gated empty layout, see `carveDustLayout`) — nothing to bind or
+ * dispatch.
+ */
 export function encodeGeneration(args: {
   readonly device: GPUDevice;
   readonly encoder: GPUCommandEncoder;

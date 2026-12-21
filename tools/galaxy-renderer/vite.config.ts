@@ -1,3 +1,12 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { resolve } from 'node:path';
+import { weslStaticPlugin } from '../utils/vite/weslStaticPlugin.ts';
+
+import { DEV_PORTS } from '../utils/io/devPorts.ts';
+import { distDir } from '../utils/io/distDir.ts';
+import { toolPages } from '../utils/io/toolPages.ts';
+
 /**
  * Galaxy Renderer — Vite dev server config. A sibling dev tool (own port,
  * see `../utils/io/devPorts.ts`; own `root` at this directory), not part of
@@ -11,16 +20,6 @@
  * repo root, where the RUNTIME's toml lives — omit the path and it links
  * against the wrong shader set and never finds this tool's `.wesl` files.
  */
-
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-import { resolve } from 'node:path';
-import { weslStaticPlugin } from '../utils/vite/weslStaticPlugin.ts';
-
-import { DEV_PORTS } from '../utils/io/devPorts.ts';
-import { distDir } from '../utils/io/distDir.ts';
-import { toolPages } from '../utils/io/toolPages.ts';
-
 export default defineConfig(({ command }) => ({
   root: resolve(import.meta.dirname),
   // Build = the /galaxy/ subpath deploy (docs/DEPLOY.md). envDir at the repo

@@ -1,8 +1,3 @@
-/**
- * loadScfdVolume — one `.scfd` under the scalar-field prefix into a `GpuVolume`. The decoded cube
- * is garbage once this returns: only the texture and a copied placement, converted to Mpc, leave.
- */
-
 import { cubeModelMatrices } from '../../../utils/math/cubeModelMatrices';
 import type { GpuVolume } from '../../../@types/rendering/GpuVolume';
 import {
@@ -16,7 +11,12 @@ import {
   fetchWithProgress,
 } from '../../../../packages/shared/src/services/loading/fetchWithProgress';
 
-/** `stem` is the file name under the scalar-field prefix, without `.scfd`. */
+/**
+ * one `.scfd` under the scalar-field prefix into a `GpuVolume`. The decoded cube
+ * is garbage once this returns: only the texture and a copied placement, converted to Mpc, leave.
+ *
+ * `stem` is the file name under the scalar-field prefix, without `.scfd`.
+ */
 export async function loadScfdVolume(
   device: GPUDevice,
   stem: string,

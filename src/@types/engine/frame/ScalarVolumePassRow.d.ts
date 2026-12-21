@@ -1,11 +1,3 @@
-/**
- * ScalarVolumePassRow — per-subsystem input to `createScalarVolumePass`: the
- * fields today's scalar-volume raymarch varies on (name, which offscreen it
- * draws into, its renderer instance, the shared liveness gate, its per-view
- * march inputs). Twin of
- * `UpsamplePassRow`, one stage earlier in the producer/consumer pair.
- */
-
 import type { VolumeFieldRenderer } from '../../../services/gpu/renderers/volumeField/@types/VolumeFieldRenderer';
 import type { VolumeLevelsRenderer } from '../../../services/gpu/renderers/volumeField/@types/VolumeLevelsRenderer';
 import type { VolumeFieldLiveness } from '../../rendering/VolumeFieldLiveness';
@@ -16,6 +8,13 @@ import type { PassState } from './PassState';
 import type { FrameView } from './FrameView';
 
 // `K` and `fade` forward to the produced `ContentPass<K>`: `liveness` gets its handed value.
+/**
+ * per-subsystem input to `createScalarVolumePass`: the
+ * fields today's scalar-volume raymarch varies on (name, which offscreen it
+ * draws into, its renderer instance, the shared liveness gate, its per-view
+ * march inputs). Twin of
+ * `UpsamplePassRow`, one stage earlier in the producer/consumer pair.
+ */
 export type ScalarVolumePassRow<Id extends string, K extends ShowKey = ShowKey> = {
   /** Stable identifier, forwarded verbatim to the produced `ContentPass.name`. */
   readonly name: string;

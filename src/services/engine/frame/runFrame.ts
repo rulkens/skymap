@@ -1,13 +1,3 @@
-/**
- * runFrame — the per-frame body of the render loop; `engine.ts` constructs the
- * deps (`RunFrameDeps`), this module consumes them. The clip tick is the FIRST
- * statement by contract. Then: the sim instant and body snapshot →
- * `stepCameraRuntime` (the camera as one pure step over the frame's ONE store
- * snapshot) → THE one `state.cameraRuntime` assignment → the step's actions,
- * in order → the frame context, the planners, the GPU dispatch and the
- * keep-ticking vote. Non-camera store facts go through `FRAME_READOUT_ROWS`.
- */
-
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 import type { RunFrameDeps } from '../../../@types/engine/frame/RunFrameDeps';
 import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
@@ -55,7 +45,17 @@ import { isRecedingFocusRow } from '../../../utils/selection/isRecedingFocusRow'
  */
 const LIVE_IDLE_TICK_MS = 500;
 
-/** `nowMs` is `performance.now()`-shaped, passed in so tests drive the timing. */
+/**
+ * the per-frame body of the render loop; `engine.ts` constructs the
+ * deps (`RunFrameDeps`), this module consumes them. The clip tick is the FIRST
+ * statement by contract. Then: the sim instant and body snapshot →
+ * `stepCameraRuntime` (the camera as one pure step over the frame's ONE store
+ * snapshot) → THE one `state.cameraRuntime` assignment → the step's actions,
+ * in order → the frame context, the planners, the GPU dispatch and the
+ * keep-ticking vote. Non-camera store facts go through `FRAME_READOUT_ROWS`.
+ *
+ * `nowMs` is `performance.now()`-shaped, passed in so tests drive the timing.
+ */
 export function runFrame(state: EngineState, deps: RunFrameDeps, nowMs: number): void {
   // First statement, by contract: cues fired here are in the store before this frame
   // derives demand or the pose, and a cue's frameTween is seen by this frame's basis.

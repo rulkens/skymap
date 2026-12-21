@@ -1,10 +1,3 @@
-/**
- * cubeFaceBlitRenderer — a covering triangle that paints the current colour
- * attachment with a cube sampled through a basis (`shaders/cubeFaceBlit`). One
- * uniform buffer, rewritten per draw: a capture face is its own command buffer
- * (`renderFrame`), so no second write lands before this one's submit.
- */
-
 import type { CubeFaceBlitRenderer } from '../../../../../@types/rendering/CubeFaceBlitRenderer';
 import type { TargetFormatOptions } from '../../../../../@types/rendering/TargetFormatOptions';
 import BLIT from '../../../shaders/cubeFaceBlit/cubeFaceBlit.wesl?static';
@@ -15,6 +8,12 @@ import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { CUBE_FACE_BLIT_SAMPLER } from './samplers/cubeFaceBlitSampler';
 import { cubeFaceBlitPipeline } from './pipelines/cubeFaceBlitPipeline';
 
+/**
+ * cubeFaceBlitRenderer — a covering triangle that paints the current colour
+ * attachment with a cube sampled through a basis (`shaders/cubeFaceBlit`). One
+ * uniform buffer, rewritten per draw: a capture face is its own command buffer
+ * (`renderFrame`), so no second write lands before this one's submit.
+ */
 export function createCubeFaceBlitRenderer(
   device: GPUDevice,
   opts: TargetFormatOptions,

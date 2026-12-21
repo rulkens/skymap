@@ -1,4 +1,3 @@
-/** fieldOverlayRenderer: the tool's diagnostic overlays, kept apart from the field so the app never compiles them. */
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
 import type { FieldOverlayRenderer } from '../@types/FieldOverlayRenderer';
@@ -6,6 +5,7 @@ import { bubblePresentPipeline } from './pipelines/bubblePresentPipeline';
 import { ismMapPresentPipeline } from './pipelines/ismMapPresentPipeline';
 import { orientationPresentPipeline } from './pipelines/orientationPresentPipeline';
 
+/** fieldOverlayRenderer: the tool's diagnostic overlays, kept apart from the field so the app never compiles them. */
 export function createFieldOverlayRenderer(
   device: GPUDevice,
   hdrFormat: GPUTextureFormat,

@@ -1,5 +1,15 @@
+import type { ReadyRecord } from '../../rendering/ReadyRecord';
+import type { RendererRecord } from '../../rendering/RendererRecord';
+import type { SlabView } from './SlabView';
+import type { FrameView } from './FrameView';
+import type { PassState } from './PassState';
+import type { FadeParam } from '../../animation/FadeParam';
+import type { ShowKey } from '../../animation/ShowKey';
+
+// `K` types the handed value: a pass written as `ContentPass<'flow'>` must declare
+// `fade: 'flow'`, gets a `number`, and still sits in a plain `readonly ContentPass[]`.
 /**
- * ContentPass — one renderer call and its enable gate. WHERE it draws is not
+ * one renderer call and its enable gate. WHERE it draws is not
  * here: `FRAME_ORDER` (`frameOrder.ts`) names the pass on the line that states
  * the target, the slab and the draw order, so a row and the order cannot
  * disagree.
@@ -15,17 +25,6 @@
  * is the canonical example, because `r32uint` + `depth24plus` is a second
  * pipeline over the same geometry.
  */
-
-import type { ReadyRecord } from '../../rendering/ReadyRecord';
-import type { RendererRecord } from '../../rendering/RendererRecord';
-import type { SlabView } from './SlabView';
-import type { FrameView } from './FrameView';
-import type { PassState } from './PassState';
-import type { FadeParam } from '../../animation/FadeParam';
-import type { ShowKey } from '../../animation/ShowKey';
-
-// `K` types the handed value: a pass written as `ContentPass<'flow'>` must declare
-// `fade: 'flow'`, gets a `number`, and still sits in a plain `readonly ContentPass[]`.
 export type ContentPass<K extends ShowKey = ShowKey> = {
   /** Stable identifier: what `FRAME_ORDER` names, and the timing-slot list derives. */
   readonly name: string;

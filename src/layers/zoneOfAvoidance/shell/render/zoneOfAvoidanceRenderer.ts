@@ -1,10 +1,3 @@
-/**
- * zoneOfAvoidanceRenderer: the translucent galactic-plane dust band, an analytic ray-marched
- * shell in the horizon shell's family: the fragment stage intersects each view ray with the
- * geometry, so it reads right from any camera position without a proxy mesh. The curved lettering
- * is a `Label3DProducer` drawn by the shared label renderer, not this one.
- */
-
 import type { ZoneOfAvoidanceRenderer } from '../@types/ZoneOfAvoidanceRenderer';
 import type { ZoneOfAvoidanceRendererOptions } from '../@types/ZoneOfAvoidanceRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
@@ -15,6 +8,12 @@ import { ZONE_OF_AVOIDANCE_UNIFORMS } from './uniforms/zoneOfAvoidanceUniforms';
 import { zoneOfAvoidanceBandPipeline } from './pipelines/zoneOfAvoidanceBandPipeline';
 import { zoneOfAvoidancePickPipeline } from './pipelines/zoneOfAvoidancePickPipeline';
 
+/**
+ * zoneOfAvoidanceRenderer: the translucent galactic-plane dust band, an analytic ray-marched
+ * shell in the horizon shell's family: the fragment stage intersects each view ray with the
+ * geometry, so it reads right from any camera position without a proxy mesh. The curved lettering
+ * is a `Label3DProducer` drawn by the shared label renderer, not this one.
+ */
 export function createZoneOfAvoidanceRenderer(
   device: GPUDevice,
   opts: ZoneOfAvoidanceRendererOptions,

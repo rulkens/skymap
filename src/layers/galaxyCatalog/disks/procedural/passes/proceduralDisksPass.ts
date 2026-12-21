@@ -1,11 +1,3 @@
-/**
- * proceduralDisksPass — LOD-1 procedural disk impostors. Reads
- * `settings.thumbnails.enabled` as the master gate, then the instances the
- * shared `diskPlannerWalk` left on the planner earlier this frame (the Layer's
- * `frame` hook runs before any pass opens), and issues one draw call. Planning
- * and drawing stay split so each pass can open its own timed encoder.
- */
-
 import type { ContentPass } from '../../../../../@types/engine/frame/ContentPass';
 import type { FrameView } from '../../../../../@types/engine/frame/FrameView';
 import type { SlabView } from '../../../../../@types/engine/frame/SlabView';
@@ -15,6 +7,13 @@ import type { ProceduralDiskFrame } from '../@types/ProceduralDiskFrame';
 import { drawProceduralDiskPick } from '../render/draw/drawProceduralDiskPick';
 import { drawProceduralDisks } from '../render/draw/drawProceduralDisks';
 
+/**
+ * LOD-1 procedural disk impostors. Reads
+ * `settings.thumbnails.enabled` as the master gate, then the instances the
+ * shared `diskPlannerWalk` left on the planner earlier this frame (the Layer's
+ * `frame` hook runs before any pass opens), and issues one draw call. Planning
+ * and drawing stay split so each pass can open its own timed encoder.
+ */
 export function proceduralDisksPass(runtime: GalaxyCatalogRuntime): ContentPass {
   const frameOf = (view: SlabView, ctx: FrameView): ProceduralDiskFrame => ({
     viewProj: view.vp,

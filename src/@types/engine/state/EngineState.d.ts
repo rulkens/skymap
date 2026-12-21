@@ -1,12 +1,3 @@
-/**
- * EngineState — every mutable runtime value the engine owns, grouped by
- * concern. Shape only, no behaviour: the factory lives in `engine.ts`'s closure
- * (it needs the device / canvas / callbacks), and initial values come from
- * `data/defaults.ts`. Fields are mutated IN PLACE — per-frame writes and the
- * handle setters run inside the rAF loop, where an immutable spread would
- * allocate two objects per slider drag.
- */
-
 import type { Task } from 'redux-saga';
 import type { Tier } from '../../../../packages/shared/src/@types/data/Tier';
 import type { ViewRigKey } from '../frame/ViewRigKey';
@@ -43,6 +34,14 @@ import type { PerViewPlanMemory } from '../frame/PerViewPlanMemory';
 import type { StillAnchor } from '../frame/StillAnchor';
 import type { UiState } from '../../ui/UiState';
 
+/**
+ * every mutable runtime value the engine owns, grouped by
+ * concern. Shape only, no behaviour: the factory lives in `engine.ts`'s closure
+ * (it needs the device / canvas / callbacks), and initial values come from
+ * `data/defaults.ts`. Fields are mutated IN PLACE — per-frame writes and the
+ * handle setters run inside the rAF loop, where an immutable spread would
+ * allocate two objects per slider drag.
+ */
 export type EngineState = {
   settings: EngineSettingsState;
   /** A getter onto `store.getState().tier` — no engine-side mirror to drift. */

@@ -1,10 +1,3 @@
-/**
- * create — the body renderers, then the texture slots whose commits write them, then the
- * surface-tile stream. Every sphere-body renderer draws into the `foreground:0`
- * render-target row, so its pipeline formats share HDR_TARGET_FORMAT/FOREGROUND_DEPTH_FORMAT
- * with that row's format/depth in renderTargets.ts, and the two can't drift apart.
- */
-
 import type { LayerCoreDeps } from '../../@types/engine/layer/LayerCoreDeps';
 import type { BodyRuntime } from './@types/BodyRuntime';
 import type { BodyFacts } from './@types/BodyFacts';
@@ -33,6 +26,12 @@ import { horizonLookupConstants } from '../../utils/gpu/horizonLookupConstants';
 /** The rate every textual DebugPanel readout refreshes at. */
 const READOUT_INTERVAL_MS = 250;
 
+/**
+ * the body renderers, then the texture slots whose commits write them, then the
+ * surface-tile stream. Every sphere-body renderer draws into the `foreground:0`
+ * render-target row, so its pipeline formats share HDR_TARGET_FORMAT/FOREGROUND_DEPTH_FORMAT
+ * with that row's format/depth in renderTargets.ts, and the two can't drift apart.
+ */
 export async function create(deps: LayerCoreDeps<BodyFacts>): Promise<BodyRuntime> {
   const { device } = deps.ctx;
   const reversedZ = SLAB_REVERSED_Z[NEAR0]!;

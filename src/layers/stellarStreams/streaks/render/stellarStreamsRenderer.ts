@@ -1,8 +1,3 @@
-/**
- * stellarStreamsRenderer: the stream particles as instanced streak billboards, drawn once per
- * look per frame, each look through its own uniform block.
- */
-
 import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
 import type { StellarStreamsRenderer } from '../@types/StellarStreamsRenderer';
 import type { StellarStreamsRendererOptions } from '../@types/StellarStreamsRendererOptions';
@@ -13,6 +8,10 @@ import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer'
 import { STELLAR_STREAMS_UNIFORMS } from './uniforms/stellarStreamsUniforms';
 import { stellarStreamsPipeline } from './pipelines/stellarStreamsPipeline';
 
+/**
+ * stellarStreamsRenderer: the stream particles as instanced streak billboards, drawn once per
+ * look per frame, each look through its own uniform block.
+ */
 export function createStellarStreamsRenderer(
   device: GPUDevice,
   opts: StellarStreamsRendererOptions,

@@ -1,25 +1,3 @@
-/**
- * milkyWayPass — the Milky Way cloud's DUST pass, plus its pick aspect, at
- * the galactic centre (`MILKY_WAY_CENTER_WORLD`).
- *
- * Dust stays here, full-res in HDR — its per-channel transmittance has to
- * land on the real cosmological accumulation; the ADDITIVE star pass lives in
- * `milkyWayAggregatePass` (see that layer's header). `enabled` is the
- * `cloud` part over `isMilkyWayCloudLive`, the rule the aggregate
- * producer and its upsample consumer share.
- *
- * Slab is NEAR0, not COSMO: COSMO's near plane (10 kpc) would slice the
- * disc's ~9.5 kpc near edge mid-crossfade with the approach fade. NEAR0's
- * adaptive far plane can pull inside the disc's far edge on a deep descent,
- * so both vertex stages clamp clip-z just inside it (safe — both passes are
- * depthless).
- *
- * Drawn FIRST in the (hdr, NEAR0) group, after the whole (hdr, COSMO) group
- * and after `milkyWayUpsamplePass`: dust must darken the cosmological
- * accumulation and the cloud's own upsampled starlight, but not the
- * near-field starfield between the camera and the dust.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawMilkyWayPick } from '../../picking/render/draw/drawMilkyWayPick';
@@ -52,6 +30,27 @@ import { isMilkyWayCloudLive } from '../present/isMilkyWayCloudLive';
  */
 const MILKY_WAY_PICK_MIN_DISTANCE_MPC = 0.0271;
 
+/**
+ * the Milky Way cloud's DUST pass, plus its pick aspect, at
+ * the galactic centre (`MILKY_WAY_CENTER_WORLD`).
+ *
+ * Dust stays here, full-res in HDR — its per-channel transmittance has to
+ * land on the real cosmological accumulation; the ADDITIVE star pass lives in
+ * `milkyWayAggregatePass` (see that layer's header). `enabled` is the
+ * `cloud` part over `isMilkyWayCloudLive`, the rule the aggregate
+ * producer and its upsample consumer share.
+ *
+ * Slab is NEAR0, not COSMO: COSMO's near plane (10 kpc) would slice the
+ * disc's ~9.5 kpc near edge mid-crossfade with the approach fade. NEAR0's
+ * adaptive far plane can pull inside the disc's far edge on a deep descent,
+ * so both vertex stages clamp clip-z just inside it (safe — both passes are
+ * depthless).
+ *
+ * Drawn FIRST in the (hdr, NEAR0) group, after the whole (hdr, COSMO) group
+ * and after `milkyWayUpsamplePass`: dust must darken the cosmological
+ * accumulation and the cloud's own upsampled starlight, but not the
+ * near-field starfield between the camera and the dust.
+ */
 export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDisk'> {
   return passDef({
     name: 'milky-way',

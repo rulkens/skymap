@@ -1,5 +1,3 @@
-/** Shared by the `place:arm` stage and the debug readback. */
-
 import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { GalaxyDescription } from '../../../../../@types/galaxy/GalaxyDescription';
 import type { GalaxyFieldMixtureResult } from '../../mixture/@types/GalaxyFieldMixtureResult';
@@ -7,6 +5,7 @@ import type { FieldStageContext } from '../../stages/@types/FieldStageContext';
 import { ismTexture } from '../../ismMap/resident/utils/ismTexture';
 import type { PlaceArmCloudDispatchInput } from '../@types/PlaceArmCloudDispatchInput';
 
+/** Shared by the `place:arm` stage and the debug readback. */
 export function buildArmCloudDispatchInput(
   ctx: FieldStageContext,
   geo: GalaxyDescription,

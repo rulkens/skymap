@@ -1,10 +1,3 @@
-/**
- * create — the galaxy family's whole construction, in dependency order:
- * renderers, then subsystems, then slots. Everything is a local here and a field
- * on the returned runtime; nothing lands on `EngineState`, and no consumer
- * re-checks a null handle.
- */
-
 import type { GalaxyCatalog } from '../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { GalaxyCatalogId } from './@types/GalaxyCatalogId';
 import type { GalaxyRecordSource } from './records/@types/GalaxyRecordSource';
@@ -36,6 +29,12 @@ import { galaxySourceCanLoad } from './records/load/galaxySourceCanLoad';
 import { galaxyRecordBridge } from './selection/present/galaxyRecordBridge';
 import { catalogPickCodes } from '../../utils/picking/catalogPickCodes';
 
+/**
+ * the galaxy family's whole construction, in dependency order:
+ * renderers, then subsystems, then slots. Everything is a local here and a field
+ * on the returned runtime; nothing lands on `EngineState`, and no consumer
+ * re-checks a null handle.
+ */
 export async function create(
   deps: LayerCoreDeps<GalaxyCatalogFacts>,
 ): Promise<GalaxyCatalogRuntime> {

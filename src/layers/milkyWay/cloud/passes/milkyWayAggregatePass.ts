@@ -1,15 +1,3 @@
-/**
- * milkyWayAggregatePass — the Milky Way cloud's ADDITIVE star pass, drawn
- * into the reduced-resolution `mw-aggregate` offscreen (full rationale in
- * `milkyWayAggregateTarget.ts`). The DUST pass stays in `milkyWayPass`,
- * full-res in HDR, since its multiplicative transmittance has to land on the
- * real cosmological accumulation.
- *
- * Viewport is the DOWNSCALED size, not the canvas — `stars.wesl` clamps each
- * sprite in pixels OF THE TARGET BEING RENDERED (see `milkyWayAggregateTarget.ts`).
- * Slab is NEAR0, not COSMO — see `milkyWayPass`'s header for the full note.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawMilkyWayCloudStars } from '../render/draw/drawMilkyWayCloudStars';
@@ -19,6 +7,17 @@ import { milkyWayCamPosModel } from '../render/milkyWayCamPosModel';
 import { milkyWayModelCached } from '../render/milkyWayModelCached';
 import { isMilkyWayCloudLive } from '../present/isMilkyWayCloudLive';
 
+/**
+ * the Milky Way cloud's ADDITIVE star pass, drawn
+ * into the reduced-resolution `mw-aggregate` offscreen (full rationale in
+ * `milkyWayAggregateTarget.ts`). The DUST pass stays in `milkyWayPass`,
+ * full-res in HDR, since its multiplicative transmittance has to land on the
+ * real cosmological accumulation.
+ *
+ * Viewport is the DOWNSCALED size, not the canvas — `stars.wesl` clamps each
+ * sprite in pixels OF THE TARGET BEING RENDERED (see `milkyWayAggregateTarget.ts`).
+ * Slab is NEAR0, not COSMO — see `milkyWayPass`'s header for the full note.
+ */
 export function milkyWayAggregatePass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDisk'> {
   return passDef({
     name: 'milky-way-aggregate',

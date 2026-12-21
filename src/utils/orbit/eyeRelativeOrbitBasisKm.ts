@@ -1,5 +1,11 @@
+import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
+import type { OrbitTrailColumns } from '../../services/gpu/renderers/bodies/@types/OrbitTrailColumns';
+import { SCALE_UNITS } from '../../data/scaleUnits';
+
+const MPC_TO_KM = SCALE_UNITS.MPC_TO_M * SCALE_UNITS.M_TO_KM;
+
 /**
- * eyeRelativeOrbitBasisKm — one orbit's 3D ellipse basis as three padded
+ * one orbit's 3D ellipse basis as three padded
  * vec4s, row `row` of the `occCentre`, `occMajor` and `occMinor` columns, for the conic fragment's occlusion test, which
  * rebuilds the orbit point behind a pixel as `centre + s·A + t·B`.
  *
@@ -8,13 +14,6 @@
  * first, then only the remainder is scaled. Kilometres because eye-relative
  * Mpc magnitudes are denormal in f32 and some GPUs flush them to zero.
  */
-
-import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
-import type { OrbitTrailColumns } from '../../services/gpu/renderers/bodies/@types/OrbitTrailColumns';
-import { SCALE_UNITS } from '../../data/scaleUnits';
-
-const MPC_TO_KM = SCALE_UNITS.MPC_TO_M * SCALE_UNITS.M_TO_KM;
-
 export function eyeRelativeOrbitBasisKm(
   input: {
     readonly eyeMpc: Readonly<Vec3>;

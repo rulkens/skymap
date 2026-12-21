@@ -1,5 +1,3 @@
-/** Shared by the `place:dust` stage and the debug readback — one input shape, one place that assembles it. */
-
 import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { GalaxyDescription } from '../../../../../@types/galaxy/GalaxyDescription';
 import type { FieldStageContext } from '../../stages/@types/FieldStageContext';
@@ -10,6 +8,7 @@ import { ismMapGridRadiusOrDefault } from '../../ismMap/utils/ismMapGridRadiusOr
 import { ismTexture } from '../../ismMap/resident/utils/ismTexture';
 import { ISM_MAP_AZ } from '../../ismMap/data/ismMapAz';
 
+/** Shared by the `place:dust` stage and the debug readback — one input shape, one place that assembles it. */
 export function buildDustDispatchInput(
   ctx: FieldStageContext,
   geo: GalaxyDescription,

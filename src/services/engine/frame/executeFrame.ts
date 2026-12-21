@@ -1,80 +1,3 @@
-/**
- * executeFrame — the single imperative site that walks one `FrameStep[]`
- * program into one GPU command encoder. This is the heart of the renderer
- * unification: pre-unification the frame's order lived as an implicit call
- * chain spread across `renderFrame` and a hand-wired HDR-encode + tone-map +
- * UI-overlay sequence. `FRAME_ORDER` holds that order as data; this executor is
- * the one loop that consumes its expansion.
- *
- * ### The step-kind switch is the frame's only switch
- *
- * A render step arrives carrying the passes it draws, so nothing here selects:
- * the executor opens one pass and draws that list, gated only by each pass's own
- * `enabled` and the DebugPanel override. There are no pass-identity branches, no
- * per-pass slab lookups (exactly one `slabViewOf` per render step), and no
- * membership-implies-blend logic. Adding a near-field slab or a new composite is
- * a new *line* in `FRAME_ORDER`, not a new code path here.
- *
- * ### Tile-local mega-pass vs. per-layer timed passes (the strategy fork)
- *
- * On tile-based GPUs (Apple Silicon M1/M2, Adreno, Mali) the render target
- * lives in tile-local memory for the duration of one open render pass — no DRAM
- * round-trip between draws. Premultiplied-OVER layers (labels)
- * read `dst.color` from the same tile their predecessor wrote into, so the OVER
- * blend is computed against fully-coherent state. The `'merged'` strategy keeps
- * a target's whole group in one `beginRenderPass`, preserving that coherency —
- * this is the production path.
- *
- * The `'perLayerTimed'` strategy instead opens one pass per layer so each can
- * carry its own `timestampWrites` (WebGPU attaches timestamps at pass
- * BOUNDARIES, not to individual draws — per-pass timing has no other shape).
- * Every `pass.end` / `beginRenderPass(loadOp: 'load')` boundary stores and
- * reloads the target through DRAM; on M1 the OVER overlays reading `dst.color`
- * between boundaries see stale or partially-coherent data and render at the
- * wrong alpha. Additive layers tolerate this invisibly (their blend factor
- * `srcFactor: 'one', dstFactor: 'one'` doesn't read `dst.color`). That's why
- * `'perLayerTimed'` is the developer-only (`?gpuTimings`) path — the M1
- * coherency cost is paid only to obtain per-pass GPU timing.
- *
- * ### First-touch clear
- *
- * A `touched` set, private to one `executeFrame` call, tracks which render
- * targets have been drawn into by THIS program run. The first pass opened
- * against a target uses `loadOp: 'clear'` with that target's clear value;
- * later passes use `'load'`. A render step with a non-empty group marks its
- * target touched; a composite marks its dest touched. Unlike the old split
- * path's dedicated no-draw clear pass, folding the clear into the first
- * enabled layer's pass is safe here because the group is already filtered to
- * enabled layers — a non-empty group always has a first layer to carry the
- * clear. A `retained` row keeps its contents across frames, so its first touch
- * loads unless the step's `restartPlanner` value says `restart`. A SEPARATE,
- * frame-wide fact — which targets hold this FRAME's content, for the overlay
- * passes that sample `foreground:0` — lives on `ctx.snapshot.renderedTargets`
- * instead; see that field's own doc for why it is not the same set as `touched`.
- *
- * A capture render step (`step.capture !== undefined`) is the one exception: it
- * names a capture ROW, whose six faces are LAYERS of one texture, but `touched`
- * tracks by target id alone — so it can't distinguish "this face's first pass
- * this run" from "a DIFFERENT face already rendered this run". Capture
- * steps therefore take their first-touch fact from a private
- * `<capture key>:<face>`-keyed set instead, rather than growing `touched` to
- * that granularity. That granularity is load-bearing in BOTH directions: the
- * roster spans two slabs, so the capture line expands to TWO steps per face
- * (COSMO then NEAR0) — a blanket always-clear made the NEAR0 step wipe the
- * COSMO step's galaxy points and textured disks off the face it had just
- * drawn them into.
- *
- * The same `touched` fact drives depth: a render step whose target row declares
- * `depth` (only `foreground:0` today) attaches a depth texture whose load-op is
- * `'clear'` (to this slab's far-plane depth via `depthClearValueFor` — `0.0` under
- * the NEAR0 `foreground:0` row's reversed-Z convention) on first touch and `'load'` after — one
- * first-touch fact, two attachments — so a second render step or a
- * `perLayerTimed` pass reloads the depth already written and inter-layer
- * occlusion is preserved. Composite steps never attach depth (their destination
- * rows are depthless); a capture step attaches its ROW's depth only on a
- * body-slab step — the probe's host body — never on its COSMO/NEAR0 pair.
- */
-
 import type { ExecuteFrameArgs } from '../../../@types/engine/frame/ExecuteFrameArgs';
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
 import type { EngineState } from '../../../@types/engine/state/EngineState';
@@ -184,7 +107,84 @@ type Destination = {
   readonly alreadyTouched: boolean;
 };
 
-/** Returns whether any row, composite or bloom step was skipped for a pipeline still compiling: the frame's `pipelinesPending` vote. */
+/**
+ * the single imperative site that walks one `FrameStep[]`
+ * program into one GPU command encoder. This is the heart of the renderer
+ * unification: pre-unification the frame's order lived as an implicit call
+ * chain spread across `renderFrame` and a hand-wired HDR-encode + tone-map +
+ * UI-overlay sequence. `FRAME_ORDER` holds that order as data; this executor is
+ * the one loop that consumes its expansion.
+ *
+ * ### The step-kind switch is the frame's only switch
+ *
+ * A render step arrives carrying the passes it draws, so nothing here selects:
+ * the executor opens one pass and draws that list, gated only by each pass's own
+ * `enabled` and the DebugPanel override. There are no pass-identity branches, no
+ * per-pass slab lookups (exactly one `slabViewOf` per render step), and no
+ * membership-implies-blend logic. Adding a near-field slab or a new composite is
+ * a new *line* in `FRAME_ORDER`, not a new code path here.
+ *
+ * ### Tile-local mega-pass vs. per-layer timed passes (the strategy fork)
+ *
+ * On tile-based GPUs (Apple Silicon M1/M2, Adreno, Mali) the render target
+ * lives in tile-local memory for the duration of one open render pass — no DRAM
+ * round-trip between draws. Premultiplied-OVER layers (labels)
+ * read `dst.color` from the same tile their predecessor wrote into, so the OVER
+ * blend is computed against fully-coherent state. The `'merged'` strategy keeps
+ * a target's whole group in one `beginRenderPass`, preserving that coherency —
+ * this is the production path.
+ *
+ * The `'perLayerTimed'` strategy instead opens one pass per layer so each can
+ * carry its own `timestampWrites` (WebGPU attaches timestamps at pass
+ * BOUNDARIES, not to individual draws — per-pass timing has no other shape).
+ * Every `pass.end` / `beginRenderPass(loadOp: 'load')` boundary stores and
+ * reloads the target through DRAM; on M1 the OVER overlays reading `dst.color`
+ * between boundaries see stale or partially-coherent data and render at the
+ * wrong alpha. Additive layers tolerate this invisibly (their blend factor
+ * `srcFactor: 'one', dstFactor: 'one'` doesn't read `dst.color`). That's why
+ * `'perLayerTimed'` is the developer-only (`?gpuTimings`) path — the M1
+ * coherency cost is paid only to obtain per-pass GPU timing.
+ *
+ * ### First-touch clear
+ *
+ * A `touched` set, private to one `executeFrame` call, tracks which render
+ * targets have been drawn into by THIS program run. The first pass opened
+ * against a target uses `loadOp: 'clear'` with that target's clear value;
+ * later passes use `'load'`. A render step with a non-empty group marks its
+ * target touched; a composite marks its dest touched. Unlike the old split
+ * path's dedicated no-draw clear pass, folding the clear into the first
+ * enabled layer's pass is safe here because the group is already filtered to
+ * enabled layers — a non-empty group always has a first layer to carry the
+ * clear. A `retained` row keeps its contents across frames, so its first touch
+ * loads unless the step's `restartPlanner` value says `restart`. A SEPARATE,
+ * frame-wide fact — which targets hold this FRAME's content, for the overlay
+ * passes that sample `foreground:0` — lives on `ctx.snapshot.renderedTargets`
+ * instead; see that field's own doc for why it is not the same set as `touched`.
+ *
+ * A capture render step (`step.capture !== undefined`) is the one exception: it
+ * names a capture ROW, whose six faces are LAYERS of one texture, but `touched`
+ * tracks by target id alone — so it can't distinguish "this face's first pass
+ * this run" from "a DIFFERENT face already rendered this run". Capture
+ * steps therefore take their first-touch fact from a private
+ * `<capture key>:<face>`-keyed set instead, rather than growing `touched` to
+ * that granularity. That granularity is load-bearing in BOTH directions: the
+ * roster spans two slabs, so the capture line expands to TWO steps per face
+ * (COSMO then NEAR0) — a blanket always-clear made the NEAR0 step wipe the
+ * COSMO step's galaxy points and textured disks off the face it had just
+ * drawn them into.
+ *
+ * The same `touched` fact drives depth: a render step whose target row declares
+ * `depth` (only `foreground:0` today) attaches a depth texture whose load-op is
+ * `'clear'` (to this slab's far-plane depth via `depthClearValueFor` — `0.0` under
+ * the NEAR0 `foreground:0` row's reversed-Z convention) on first touch and `'load'` after — one
+ * first-touch fact, two attachments — so a second render step or a
+ * `perLayerTimed` pass reloads the depth already written and inter-layer
+ * occlusion is preserved. Composite steps never attach depth (their destination
+ * rows are depthless); a capture step attaches its ROW's depth only on a
+ * body-slab step — the probe's host body — never on its COSMO/NEAR0 pair.
+ *
+ * Returns whether any row, composite or bloom step was skipped for a pipeline still compiling: the frame's `pipelinesPending` vote.
+ */
 export function executeFrame(args: ExecuteFrameArgs): boolean {
   const {
     device,

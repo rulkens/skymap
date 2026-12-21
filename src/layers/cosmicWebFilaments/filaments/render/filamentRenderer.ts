@@ -1,9 +1,3 @@
-/**
- * filamentRenderer: the cosmic-web filament skeleton overlay. Each segment is one quad
- * instance the vertex shader expands into a thick screen-aligned ridge (native line topology
- * is 1 px wide), drawn additively into the HDR target with a per-frame fade block.
- */
-
 import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
 import type { FilamentRenderer } from '../@types/FilamentRenderer';
 import type { FilamentRendererOptions } from '../@types/FilamentRendererOptions';
@@ -17,6 +11,11 @@ import { FILAMENT_FADE_UNIFORMS } from './uniforms/filamentFadeUniforms';
 import { FILAMENT_UNIFORMS } from './uniforms/filamentUniforms';
 import { filamentPipeline } from './pipelines/filamentPipeline';
 
+/**
+ * filamentRenderer: the cosmic-web filament skeleton overlay. Each segment is one quad
+ * instance the vertex shader expands into a thick screen-aligned ridge (native line topology
+ * is 1 px wide), drawn additively into the HDR target with a per-frame fade block.
+ */
 export function createFilamentRenderer(
   device: GPUDevice,
   opts: FilamentRendererOptions,

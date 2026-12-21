@@ -1,10 +1,3 @@
-/**
- * create — the five handles, in construction order: the pick impostor, the
- * cloud's generation record, its two-pass renderer, the additive upsample (shared by
- * the aggregate offscreen and the field targets), and the v2 field's renderers and state,
- * which allocate and compile nothing until the field part is on.
- */
-
 import type { LayerCoreDeps } from '../../@types/engine/layer/LayerCoreDeps';
 import type { MilkyWayRuntime } from './@types/MilkyWayRuntime';
 
@@ -19,6 +12,12 @@ import { createFieldState } from './field/stages/utils/createFieldState';
 import { milkyWayFieldHostTuningFor } from './field/host/utils/milkyWayFieldHostTuningFor';
 import { DUST_MAP_FORMAT } from './field/host/data/dustMapFormat';
 
+/**
+ * the five handles, in construction order: the pick impostor, the
+ * cloud's generation record, its two-pass renderer, the additive upsample (shared by
+ * the aggregate offscreen and the field targets), and the v2 field's renderers and state,
+ * which allocate and compile nothing until the field part is on.
+ */
 export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
   const pickCode = deps.pickCode(MILKY_WAY_ENTRY.id);
   const pickRenderer = createMilkyWayPickRenderer(deps.ctx.device, {

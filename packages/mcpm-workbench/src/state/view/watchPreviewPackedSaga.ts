@@ -1,13 +1,3 @@
-/**
- * watchPreviewPackedSaga — packs (readback → widenTrace → previewPackedTrace
- * → attachPreviewTrace) on `setPreviewPacked`'s rising edge via `takeLatest`,
- * disposes on the falling edge; a second watcher disposes on `incrementStep`
- * once `stepCount` passes the packed snapshot. No aborted-flag guard needed:
- * `readbackTrace`'s own try/finally destroys its staging buffer regardless of
- * consumption, and every disposal-needing allocation runs synchronously
- * after that one `yield*` — a cancelled worker never reaches it. An epoch
- * snapshot still guards against a rebuild landing mid-readback (see below).
- */
 import { takeLatest, takeEvery, call, put, select, getContext } from 'typed-redux-saga';
 
 import { previewPackedTrace } from '../../export/previewPackedTrace';
@@ -25,6 +15,16 @@ function disposePreview(resources: RenderResources): void {
   resources.previewBuffer = null;
 }
 
+/**
+ * packs (readback → widenTrace → previewPackedTrace
+ * → attachPreviewTrace) on `setPreviewPacked`'s rising edge via `takeLatest`,
+ * disposes on the falling edge; a second watcher disposes on `incrementStep`
+ * once `stepCount` passes the packed snapshot. No aborted-flag guard needed:
+ * `readbackTrace`'s own try/finally destroys its staging buffer regardless of
+ * consumption, and every disposal-needing allocation runs synchronously
+ * after that one `yield*` — a cancelled worker never reaches it. An epoch
+ * snapshot still guards against a rebuild landing mid-readback (see below).
+ */
 export function* watchPreviewPackedSaga() {
   yield* takeLatest(setPreviewPacked, function* (action) {
     const resources = yield* getContext<WorkbenchSagaContext['resources']>('resources');

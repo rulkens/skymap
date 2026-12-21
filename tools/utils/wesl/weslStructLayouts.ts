@@ -1,9 +1,3 @@
-/**
- * The one implementation of WGSL struct layout (alignment, size, array stride) for both address
- * spaces. `weslStaticPlugin` emits its result per shader; tests and parity checks reuse it through
- * `weslStructLayout`. Anything it cannot lay out (runtime-sized arrays, f16, array counts that are not a literal or a literal `const`) is
- * left out of the result, so a missing struct is a compile error at its use, never a wrong offset.
- */
 import type { FieldLayout } from '../../../packages/shared/src/@types/rendering/pipelines/FieldLayout';
 import type { LaidType } from '../../@types/wesl/LaidType';
 import type { WeslAddressSpace } from '../../@types/wesl/WeslAddressSpace';
@@ -131,7 +125,14 @@ function layoutStruct(
   return { size: roundUp(cursor, align), align, fields };
 }
 
-/** Every struct of `source` that can be laid out, for each address space. */
+/**
+ * The one implementation of WGSL struct layout (alignment, size, array stride) for both address
+ * spaces. `weslStaticPlugin` emits its result per shader; tests and parity checks reuse it through
+ * `weslStructLayout`. Anything it cannot lay out (runtime-sized arrays, f16, array counts that are not a literal or a literal `const`) is
+ * left out of the result, so a missing struct is a compile error at its use, never a wrong offset.
+ *
+ * Every struct of `source` that can be laid out, for each address space.
+ */
 export function weslStructLayouts(
   source: string,
 ): Record<string, Record<WeslAddressSpace, StructLayout>> {

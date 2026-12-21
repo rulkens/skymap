@@ -1,14 +1,3 @@
-/**
- * texturedBodyRenderer: one lit, textured unit sphere shared by every textured body except
- * Earth, whose atmosphere/specular path diverges into its own renderer. The uploaded
- * `uvSphereMesh` is NOT the surface: the vertex stage inflates it into a shell that CIRCUMSCRIBES
- * the body and the fragment recovers the analytic sphere per pixel, so the silhouette is a
- * pixel-exact circle at the radius the atmosphere shell rays against, not a polygon inscribed
- * 0.2-0.4% inside it whose sliver the background shows through (maths in
- * `shaders/lib/analyticSphere.wesl`). Each body owns its own maps and uniform buffer, so no
- * per-frame write can race another body's draw.
- */
-
 import type { TexturedBodyRenderer } from '../@types/TexturedBodyRenderer';
 import type { TexturedBodyRendererOptions } from '../@types/TexturedBodyRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
@@ -22,6 +11,16 @@ import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
 import { texturedBodyResources } from '../utils/texturedBodyResources';
 import { texturedBodyPipeline } from './pipelines/texturedBodyPipeline';
 
+/**
+ * texturedBodyRenderer: one lit, textured unit sphere shared by every textured body except
+ * Earth, whose atmosphere/specular path diverges into its own renderer. The uploaded
+ * `uvSphereMesh` is NOT the surface: the vertex stage inflates it into a shell that CIRCUMSCRIBES
+ * the body and the fragment recovers the analytic sphere per pixel, so the silhouette is a
+ * pixel-exact circle at the radius the atmosphere shell rays against, not a polygon inscribed
+ * 0.2-0.4% inside it whose sliver the background shows through (maths in
+ * `shaders/lib/analyticSphere.wesl`). Each body owns its own maps and uniform buffer, so no
+ * per-frame write can race another body's draw.
+ */
 export function createTexturedBodyRenderer(
   device: GPUDevice,
   opts: TexturedBodyRendererOptions,
