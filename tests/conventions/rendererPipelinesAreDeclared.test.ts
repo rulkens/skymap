@@ -44,8 +44,6 @@ const ALLOWLIST = new Set([
   'src/layers/starCatalog/seededStars/render/starPointRenderer.ts', // rules 1,2,4
   'src/layers/starCatalog/survey/render/starCatalogPickRenderer.ts', // rules 1,2,4
   'src/layers/starCatalog/survey/render/starCatalogRenderer.ts', // rules 1,2,4
-  'src/layers/stellarStreams/streaks/render/stellarStreamsRenderer.ts', // rules 1,2,4
-  'src/layers/stellarStreams/streaks/render/stellarStreamsRibbonPickRenderer.ts', // rules 1,2,4
   'src/layers/structure/markers/render/structureMarkerRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/bodies/bodyGlintRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/bodies/bodyPickRenderer.ts', // rules 1,2,4

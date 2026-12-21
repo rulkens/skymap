@@ -3,8 +3,16 @@ import type { StellarStreamRibbons } from '../@types/StellarStreamRibbons';
 import { SCALE_UNITS } from '../../../../data/scaleUnits';
 import { STELLAR_STREAM_RIBBON_RECORD_LANES as LANES } from '../data/stellarStreamRibbonRecord.constants';
 
-/** One pick-ribbon segment per pair of consecutive centreline points, each naming its stream. */
+const cache = new WeakMap<readonly StellarStreamMeta[], StellarStreamRibbons>();
+
+/**
+ * One pick-ribbon segment per pair of consecutive centreline points, each naming its stream.
+ * Built once per meta (the slot's committed array): a cache derived purely from it, shared by the
+ * upload and the draw's per-stream runs.
+ */
 export function stellarStreamRibbons(meta: readonly StellarStreamMeta[]): StellarStreamRibbons {
+  const cached = cache.get(meta);
+  if (cached) return cached;
   const total = meta.reduce((n, m) => n + Math.max(0, m.centrelineMpc.length - 1), 0);
   const records = new ArrayBuffer(total * LANES * 4);
   const f32 = new Float32Array(records);
@@ -23,5 +31,7 @@ export function stellarStreamRibbons(meta: readonly StellarStreamMeta[]): Stella
     first += count;
     return range;
   });
-  return { records, ranges };
+  const built = { records, ranges };
+  cache.set(meta, built);
+  return built;
 }

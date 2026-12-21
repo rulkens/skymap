@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { drawStellarStreamsRibbons } from '../../../../../src/layers/stellarStreams/streaks/render/draw/drawStellarStreamsRibbons';
+import { uploadStellarStreamRibbons } from '../../../../../src/layers/stellarStreams/streaks/render/jobs/uploadStellarStreamRibbons';
+import { ready } from '../../../../../src/services/gpu/ready';
 import { createStellarStreamsRibbonPickRenderer } from '../../../../../src/layers/stellarStreams/streaks/render/stellarStreamsRibbonPickRenderer';
 import { STELLAR_STREAM_RIBBON_RECORD_LANES as LANES } from '../../../../../src/layers/stellarStreams/streaks/data/stellarStreamRibbonRecord.constants';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
@@ -10,16 +13,29 @@ import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 async function setup() {
   const device = fakeGpuDevice();
-  const renderer = await createStellarStreamsRibbonPickRenderer(device, 7);
-  await compiled(device, ...renderer.pipelineSpecs);
+  const renderer = createStellarStreamsRibbonPickRenderer(device);
+  await compiled(device, ...Object.values(renderer.specs));
+  const ribbons = ready(device, renderer)!;
   // Sagittarius 2 segments, GD-1 1, a one-point stream none, Pal 5 1.
-  renderer.upload([SAGITTARIUS, GD_1, { ...GD_1, centrelineMpc: [GD_1.anchorMpc] }, SHORT]);
-  const records = device.calls.writeBuffer[0]!.data as ArrayBuffer;
+  const meta = [SAGITTARIUS, GD_1, { ...GD_1, centrelineMpc: [GD_1.anchorMpc] }, SHORT];
+  await uploadStellarStreamRibbons(renderer, meta);
+  const data = device.calls.writeBuffer[0]!.data as ArrayBufferView;
+  const records = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
   const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
   const draws = () =>
     device.calls.passes[0]!.commands.filter((c) => c.method === 'draw').map((c) => c.args);
   const draw = (focusedStream: number) =>
-    renderer.draw(pass, new Float32Array(16), [8, 8], 100, [0, 0, 0], focusedStream);
+    drawStellarStreamsRibbons(
+      pass,
+      ribbons,
+      meta,
+      new Float32Array(16),
+      [8, 8],
+      100,
+      [0, 0, 0],
+      focusedStream,
+      7,
+    );
   return { records, draws, draw, writes: device.calls.writeBuffer };
 }
 

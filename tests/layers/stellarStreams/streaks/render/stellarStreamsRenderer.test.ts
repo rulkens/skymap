@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { drawStellarStreams } from '../../../../../src/layers/stellarStreams/streaks/render/draw/drawStellarStreams';
+import { uploadStellarStreams } from '../../../../../src/layers/stellarStreams/streaks/render/jobs/uploadStellarStreams';
+import { ready } from '../../../../../src/services/gpu/ready';
 import { createStellarStreamsRenderer } from '../../../../../src/layers/stellarStreams/streaks/render/stellarStreamsRenderer';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { CAMERA_UNIFORM_BYTES } from '../../../../../src/services/gpu/lib/cameraUniforms';
@@ -14,9 +17,10 @@ const INTENSITY = CAMERA_UNIFORM_BYTES / 4 + 3;
 
 async function setup() {
   const device = fakeGpuDevice();
-  const renderer = await createStellarStreamsRenderer(device, 'rgba16float');
-  await compiled(device, ...renderer.pipelineSpecs);
-  renderer.upload({
+  const renderer = createStellarStreamsRenderer(device, { targetFormat: 'rgba16float' });
+  await compiled(device, ...Object.values(renderer.specs));
+  const streams = ready(device, renderer)!;
+  await uploadStellarStreams(renderer, {
     records: new Float32Array(10),
     particleCount: 1,
   } as unknown as StellarStreamsPayload);
@@ -29,8 +33,9 @@ async function setup() {
     opacity: number,
     focus: StellarStreamsFocus = { recede: 1, focusedStream: -1, focusBoost: 1 },
   ) =>
-    renderer.draw(
+    drawStellarStreams(
       pass,
+      streams,
       which,
       new Float32Array(16),
       [8, 8],
