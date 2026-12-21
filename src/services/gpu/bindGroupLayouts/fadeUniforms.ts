@@ -10,7 +10,8 @@
  */
 
 import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bufferEntry } from '../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 export const FADE_UNIFORMS_LAYOUT = bindGroupLayoutSpec('fadeUniforms-bgl', [
-  { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.FRAGMENT, 'uniform'),
 ]);

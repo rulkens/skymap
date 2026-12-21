@@ -11,15 +11,12 @@ import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import type { ShellMeshDtype } from '../../@types/ShellMeshDtype';
 import { BYTES_PER_COMPONENT, COMPONENTS_PER_VERTEX } from '../data/shellMeshFormat';
 import { SHELL_VERTEX_FORMAT } from '../data/shellVertexFormats';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const SHELL: ShaderSource = { label: 'local-bubble.shell', code: shellCode };
 
 export const LOCAL_BUBBLE_UNIFORMS_LAYOUT = bindGroupLayoutSpec('local-bubble-bgl-uniforms', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
 export function localBubblePipeline(

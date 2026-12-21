@@ -10,6 +10,7 @@ import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { NEAR0, SLAB_REVERSED_Z } from '../../../../services/engine/frame/slabs';
 import { pickDepthFormat } from '../../../../services/engine/frame/pickProgram';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'satellitePoints.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'satellitePoints.fragment', code: fsCode };
@@ -26,10 +27,10 @@ export const SATELLITE_INSTANCE_ATTRIBUTES: readonly GPUVertexAttribute[] = [
 ];
 
 export const SATELLITE_POINTS_LAYOUT = bindGroupLayoutSpec('satellite-points-bgl', [
-  { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.FRAGMENT, 'uniform'),
   { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
-  { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-  { binding: 3, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
+  bufferEntry(2, GPUShaderStage.VERTEX, 'uniform'),
+  bufferEntry(3, GPUShaderStage.VERTEX, 'uniform'),
 ]);
 
 const INSTANCES: GPUVertexBufferLayout = {

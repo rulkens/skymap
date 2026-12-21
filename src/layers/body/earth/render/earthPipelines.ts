@@ -7,6 +7,7 @@ import type { TextureKind } from '../../../../@types/data/TextureKind';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import vsCode from '../../../../services/gpu/shaders/bodies/earth/vertex.wesl?static';
 import fsCode from '../../../../services/gpu/shaders/bodies/earth/fragment.wesl?static';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'earth.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'earth.fragment', code: fsCode };
@@ -36,11 +37,7 @@ export const KIND_CFG = {
 export const MAP_KINDS = Object.keys(KIND_CFG) as TextureKind[];
 
 export const EARTH_LAYOUT = bindGroupLayoutSpec('earth-bgl', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
   {
     binding: 1,
     visibility: GPUShaderStage.FRAGMENT,

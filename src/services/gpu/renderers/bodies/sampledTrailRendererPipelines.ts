@@ -4,6 +4,7 @@ import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@typ
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../lib/blendStates';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 /** One vertex record: posHi (3 floats) then posLo (3 floats). */
 export const TRAIL_VERTEX_STRIDE = 24;
@@ -24,7 +25,7 @@ const VERTEX: ShaderSource = { label: 'sampledTrail.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'sampledTrail.fragment', code: fsCode };
 
 export const SAMPLED_TRAIL_LAYOUT = bindGroupLayoutSpec('sampled-trail-bgl', [
-  { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.FRAGMENT, 'uniform'),
   { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
   {
     binding: 2,

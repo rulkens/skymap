@@ -14,6 +14,7 @@ import veilFragmentCode from '../shaders/bloom/veilFragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { ShaderSource } from '../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bufferEntry } from '../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'bloom.vertex', code: vertexCode };
 export const BRIGHT_FRAGMENT: ShaderSource = {
@@ -38,7 +39,7 @@ export const VEIL_FRAGMENT: ShaderSource = { label: 'bloom.veilFragment', code: 
 export const BLOOM_LAYOUT = bindGroupLayoutSpec('bloomPyramid-bgl', [
   { binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
   { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-  { binding: 2, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+  bufferEntry(2, GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
 // dst − src: band's coarse draw takes the blurred level off the fine one. One

@@ -9,7 +9,8 @@
  */
 
 import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bufferEntry } from '../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 export const SOURCE_UNIFORMS_LAYOUT = bindGroupLayoutSpec('sourceUniforms-bgl', [
-  { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
 ]);

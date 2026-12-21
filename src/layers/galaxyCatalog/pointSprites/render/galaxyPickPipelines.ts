@@ -10,17 +10,14 @@ import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/
 import { SOURCE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/sourceUniforms';
 import { FOCUS_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/focusUniforms';
 import { POINT_STRIDE, GALAXY_POINT_VERTEX_ATTRIBUTES } from './galaxyPointVertexLayout';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'pick.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'pick.pickFragment', code: pickFsCode };
 
 /** `@group(0)`: the pick frame's own uniforms. */
 export const GALAXY_PICK_LAYOUT = bindGroupLayoutSpec('pick-bgl-group0', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
 /**

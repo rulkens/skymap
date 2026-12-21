@@ -10,17 +10,14 @@ import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/
 import { SOURCE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/sourceUniforms';
 import { FOCUS_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/focusUniforms';
 import { POINT_STRIDE, GALAXY_POINT_VERTEX_ATTRIBUTES } from './galaxyPointVertexLayout';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'points.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'points.colorFragment', code: colorFsCode };
 
 /** `@group(0)`: the per-frame uniforms, specific to this pipeline. */
 export const GALAXY_POINT_LAYOUT = bindGroupLayoutSpec('points-bgl-group0', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
 export function galaxyPointPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {

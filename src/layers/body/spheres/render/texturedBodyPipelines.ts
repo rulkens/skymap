@@ -7,6 +7,7 @@ import type { TextureKind } from '../../../../@types/data/TextureKind';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import vsCode from '../../../../services/gpu/shaders/bodies/texturedBody/vertex.wesl?static';
 import fsCode from '../../../../services/gpu/shaders/bodies/texturedBody/fragment.wesl?static';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'texturedBody.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'texturedBody.fragment', code: fsCode };
@@ -36,11 +37,7 @@ export const KIND_CFG = {
 export const SPHERE_MAP_KINDS = Object.keys(KIND_CFG) as (keyof typeof KIND_CFG)[];
 
 export const TEXTURED_BODY_LAYOUT = bindGroupLayoutSpec('texturedBody-bgl', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
   { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
   ...SPHERE_MAP_KINDS.map((kind) => ({
     binding: KIND_CFG[kind].binding,

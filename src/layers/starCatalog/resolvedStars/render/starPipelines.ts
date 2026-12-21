@@ -6,17 +6,14 @@ import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@typ
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'star.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'star.fragment', code: fsCode };
 
 /** Binding 0 is visible to both stages: the vertex stage reads `mvp`, the fragment `tint` and `opacity`. */
 export const STAR_LAYOUT = bindGroupLayoutSpec('star-bgl', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
 export function starPipeline(

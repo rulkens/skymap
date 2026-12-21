@@ -6,6 +6,7 @@ import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@typ
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'starPoints.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'starPoints.fragment', code: fsCode };
@@ -18,11 +19,7 @@ export const FLOATS_PER_STAR = 7;
 export const STAR_STRIDE = FLOATS_PER_STAR * 4;
 
 export const STAR_POINTS_LAYOUT = bindGroupLayoutSpec('star-points-bgl', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
 ]);
 
 export function starPointPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {

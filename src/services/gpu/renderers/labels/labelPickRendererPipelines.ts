@@ -3,6 +3,7 @@ import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@typ
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 /** Per-instance stride: rectPx (float32x4, 16) + packedId (u32, 4). */
 export const LABEL_PICK_INSTANCE_STRIDE = 20;
@@ -10,7 +11,7 @@ export const LABEL_PICK_INSTANCE_STRIDE = 20;
 const PICK: ShaderSource = { label: 'labelPick.pick', code: pickCode };
 
 export const LABEL_PICK_LAYOUT = bindGroupLayoutSpec('label-pick-bgl', [
-  { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
 ]);
 
 export function labelPickPipeline(

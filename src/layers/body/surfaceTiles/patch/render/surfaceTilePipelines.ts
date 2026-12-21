@@ -17,6 +17,7 @@ import vsCode from '../../../../../services/gpu/shaders/bodies/surfaceTile/verte
 import fragmentBare from '../../../../../services/gpu/shaders/bodies/surfaceTile/fragmentBare.wesl?static';
 import fragmentEarth from '../../../../../services/gpu/shaders/bodies/surfaceTile/fragmentEarth.wesl?static';
 import { PATCH_INSTANCE_BYTES } from './surfaceTileLayout';
+import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'surfaceTile.vertex', code: vsCode };
 
@@ -37,11 +38,7 @@ export const MESH_SHADOW_LAYOUT = bindGroupLayoutSpec('surface-tile-mesh-shadow-
 
 /** Bindings 0/1/2/4: the vertex stage's, present in every variant. */
 export const SHARED_LAYOUT_ENTRIES: readonly GPUBindGroupLayoutEntry[] = [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
   {
     binding: 1,
     visibility: GPUShaderStage.VERTEX,

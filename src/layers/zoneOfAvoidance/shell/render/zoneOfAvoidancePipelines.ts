@@ -11,6 +11,7 @@ import fsCode from '../../../../services/gpu/shaders/zoneOfAvoidance/fragment.we
 import fsPickCode from '../../../../services/gpu/shaders/zoneOfAvoidance/fragmentPick.wesl?static';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'zoneOfAvoidance.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'zoneOfAvoidance.fragment', code: fsCode };
@@ -18,13 +19,7 @@ const FRAGMENT_PICK: ShaderSource = { label: 'zoneOfAvoidance.fragmentPick', cod
 
 export const ZONE_OF_AVOIDANCE_UNIFORMS_LAYOUT = bindGroupLayoutSpec(
   'zoneOfAvoidance-bgl-uniforms',
-  [
-    {
-      binding: 0,
-      visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-      buffer: { type: 'uniform' },
-    },
-  ],
+  [bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform')],
 );
 
 export function zoneOfAvoidancePipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {

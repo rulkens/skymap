@@ -4,6 +4,7 @@ import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@typ
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 /**
  * `SpherePickUniforms` byte size (spherePick.wesl): mat4x4<f32> (64) +
@@ -43,7 +44,7 @@ export const BODY_PICK_SPHERE_LAYOUT = bindGroupLayoutSpec('body-pick-sphere-bgl
 ]);
 
 export const BODY_PICK_POINT_LAYOUT = bindGroupLayoutSpec('body-pick-point-bgl', [
-  { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
 ]);
 
 export function bodyPickSpherePipeline(reversedZ: boolean): RenderPipelineSpec {

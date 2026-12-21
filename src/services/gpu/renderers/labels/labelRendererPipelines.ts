@@ -11,24 +11,21 @@ import { GLYPH_INSTANCE_BYTES } from '../../../../data/labels/glyphInstanceBytes
 import { PREMULTIPLIED_OVER_BLEND } from '../../lib/blendStates';
 import { UNIT_QUAD_VERTEX_LAYOUT } from '../../lib/unitQuad';
 import { OCCLUSION_COVERAGE_LAYOUT } from './occlusionCoverageGroup';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 // Group 0: uniforms and records for the vertex stage, the atlas (2, 3, read by
 // lib/msdf.wesl), and the style table at 4. The mask fragment reads the uniforms too:
 // the output size maps its px onto a mask of another size.
 export const LABEL_LAYOUT = bindGroupLayoutSpec('label-bgl', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
-  { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
+  bufferEntry(1, GPUShaderStage.VERTEX, 'read-only-storage'),
   {
     binding: 2,
     visibility: GPUShaderStage.FRAGMENT,
     texture: { sampleType: 'float', viewDimension: '2d-array' },
   },
   { binding: 3, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-  { binding: 4, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
+  bufferEntry(4, GPUShaderStage.VERTEX, 'read-only-storage'),
 ]);
 
 // The mask variant's whole group(1) (`lib/occlusionMask.wesl`) is one 32-bit float texture read by

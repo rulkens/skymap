@@ -6,12 +6,13 @@ import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services
 import { PREMULTIPLIED_OVER_BLEND } from '../../lib/blendStates';
 import { DEBUG_LINE_INSTANCE_LAYOUT } from '../../lib/debugLineInstanceLayout';
 import { UNIT_QUAD_VERTEX_LAYOUT } from '../../lib/unitQuad';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'debugLines.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'debugLines.fragment', code: fsCode };
 
 export const DEBUG_LINE_LAYOUT = bindGroupLayoutSpec('debug-line-bgl', [
-  { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
 ]);
 
 export function debugLinePipeline(format: GPUTextureFormat): RenderPipelineSpec {

@@ -4,6 +4,7 @@ import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@typ
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../lib/blendStates';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 /**
  * Float32 slots per per-instance record: three `Ginv` columns (12) + colour
@@ -53,7 +54,7 @@ const FRAGMENT: ShaderSource = { label: 'orbitTrail.fragment', code: fsCode };
 // The frame's occluder spheres: the ONE uniform, per frame not per orbit,
 // read by the fragment stage only. Explicit layout, never 'auto'.
 export const ORBIT_TRAIL_LAYOUT = bindGroupLayoutSpec('orbit-trail-bgl', [
-  { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.FRAGMENT, 'uniform'),
   { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
 ]);
 

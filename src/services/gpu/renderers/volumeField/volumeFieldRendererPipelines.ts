@@ -6,6 +6,7 @@ import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@typ
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { FADE_UNIFORMS_LAYOUT } from '../../bindGroupLayouts/fadeUniforms';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'scalarVolume.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'scalarVolume.fragment', code: fsCode };
@@ -15,11 +16,7 @@ const DECAY_FRAGMENT: ShaderSource = { label: 'scalarVolume.decayFragment', code
 // Group 0 holds the uniforms, the volume and its sampler, the palette LUT (2D, see
 // createPaletteTexture) and its sampler, and the jitter mask.
 export const VOLUME_FIELD_LAYOUT = bindGroupLayoutSpec('scalarVolume-bgl-group0', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
   {
     binding: 1,
     visibility: GPUShaderStage.FRAGMENT,
@@ -40,7 +37,7 @@ export const VOLUME_FIELD_LAYOUT = bindGroupLayoutSpec('scalarVolume-bgl-group0'
 ]);
 
 export const VOLUME_REGION_LAYOUT = bindGroupLayoutSpec('scalarVolume-bgl-region', [
-  { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.FRAGMENT, 'uniform'),
   {
     binding: 1,
     visibility: GPUShaderStage.FRAGMENT,

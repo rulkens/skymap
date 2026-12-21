@@ -19,6 +19,7 @@ import { ADDITIVE_BLEND, PREMULTIPLIED_OVER_BLEND } from '../../../../services/g
 import { COSMO, NEAR0, SLAB_REVERSED_Z } from '../../../../services/engine/frame/slabs';
 import { pickDepthFormat } from '../../../../services/engine/frame/pickProgram';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const HALO_VS: ShaderSource = { label: 'structureMarker.halo.vs', code: haloVsCode };
 const HALO_FS: ShaderSource = { label: 'structureMarker.halo.fs', code: haloFsCode };
@@ -28,19 +29,11 @@ const RING_PICK_VS: ShaderSource = { label: 'structureMarker.pick.vs', code: rin
 const RING_PICK_FS: ShaderSource = { label: 'structureMarker.pick.fs', code: ringPickFsCode };
 
 export const MARKER_CAMERA_LAYOUT = bindGroupLayoutSpec('structure-marker-camera-bgl', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
 export const MARKER_SOURCE_LAYOUT = bindGroupLayoutSpec('structure-marker-source-bgl', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
 /**
