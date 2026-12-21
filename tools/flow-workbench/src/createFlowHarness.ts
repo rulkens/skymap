@@ -56,7 +56,6 @@ import {
 } from '../../../packages/shared/src/data/volume/scalarFieldFormat';
 import { loadDataManifest } from '../../../packages/shared/src/services/loading/dataManifest';
 import { dataUrl } from '../../../packages/shared/src/services/loading/fetchWithProgress';
-import { makeShaderFactory } from './engine/gpu/makeShaderFactory';
 import { createRenderGraph } from './engine/RenderGraph';
 import { setCameraViewProj } from './state/slices/cameraSlice';
 
@@ -85,7 +84,7 @@ export async function createFlowHarness(
   store: Store<AppState>,
 ): Promise<FlowHarness> {
   const { device, context, format } = await initGpu(canvas);
-  const renderGraph = createRenderGraph(device, format, makeShaderFactory(device));
+  const renderGraph = await createRenderGraph(device, format);
   const renderer = await createFlowFieldRenderer({ device, targetFormat: renderGraph.hdrFormat });
 
   // Fetch → decode → hand the cube to the renderer (which uploads it to a 3D
