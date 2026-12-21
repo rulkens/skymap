@@ -79,6 +79,12 @@ export type EngineGpuHandles = {
    */
   envBrdfLut: GPUTexture | null;
   /**
+   * The blue-noise jitter mask (`public/lut/blueNoise.bin`), uploaded once at boot. Read at
+   * draw time through `PassState.gpu` by every raymarch that offsets its ray starts (the
+   * density march today). No row, for `envBrdfLut`'s reason; `destroy()` releases it.
+   */
+  jitterMask: GPUTexture | null;
+  /**
    * Live GPU-memory ledger snapshot fn (`trackGpuMemory.ts`), installed by `initGpu`
    * before any renderer allocates. `debug.gpuMemory` falls back to an empty snapshot
    * before boot.

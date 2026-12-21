@@ -26,7 +26,6 @@ const LOADED = { texture: {}, gain: 1, nativeBox: { offset: [0, 0, 0], scale: [1
 const RUNTIME = {
   renderer: { resources: {} },
   levels: {},
-  jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
   slots: {
     mcpm: { current: () => LOADED, committed: () => ({ loadedAtMs: 0 }) },
     'mcpm-2mrs': { current: () => null, committed: () => null },
@@ -59,7 +58,12 @@ const ctxPlanning = (planned: Pick<VolumeAccumulationPlan, 'draw'>) =>
     drawCamPos: [0, 0, 1],
   }) as unknown as FrameView;
 
-const STATE = { settings: INITIAL_SETTINGS, frameIndex: 0, tier: 'medium' } as unknown as PassState;
+const STATE = {
+  settings: INITIAL_SETTINGS,
+  frameIndex: 0,
+  tier: 'medium',
+  gpu: { jitterMask: {} },
+} as unknown as PassState;
 const FADE = { mcpm: 1, 'mcpm-2mrs': 0, 'mcpm-workbench': 0 };
 const VIEW = { vp: new Float32Array(16), camPos: [0, 0, 0] } as unknown as SlabView;
 
@@ -122,7 +126,6 @@ describe('cosmicWebDensityAccumulationPlanner, compiling pipelines', () => {
     const runtime = {
       renderer,
       levels: {},
-      jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
       slots,
       regionTextures: new Map(),
     } as unknown as CosmicWebDensityRuntime;

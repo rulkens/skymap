@@ -164,6 +164,7 @@ export function createEngine(
       compositorOver: null,
       compositorCopy: null,
       envBrdfLut: null,
+      jitterMask: null,
       memory: null,
       // Read by buildSwapRenderers to rebuild the swap-format renderers on a later
       // format change without re-threading bootstrap deps.
@@ -405,9 +406,11 @@ export function createEngine(
     destroyGpuHandles(GPU_HANDLE_ROWS, state);
     state.gpu.fontAtlases = null;
     state.gpu.uiCtx = null;
-    // The LUT does own one, and it is no row, so nothing else releases it.
+    // The LUT and the mask do own one, and neither is a row, so nothing else releases them.
     state.gpu.envBrdfLut?.destroy();
     state.gpu.envBrdfLut = null;
+    state.gpu.jitterMask?.destroy();
+    state.gpu.jitterMask = null;
     state.gpu.memory = null;
     state.gpu.timingService.destroy();
     state.gpu.timingService = createDisabledGpuTimingService();

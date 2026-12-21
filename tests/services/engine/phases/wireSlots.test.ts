@@ -171,7 +171,6 @@ function makeState(
   const densityRenderer = { resources: {} } as never;
   const densityRuntime = {
     renderer: densityRenderer,
-    jitterMaskSlot: makeFakeSlot('jitter-mask'),
     slots: Object.fromEntries(
       COSMIC_WEB_DENSITY_SOURCE_ROWS.map((entry) => [
         entry.id,

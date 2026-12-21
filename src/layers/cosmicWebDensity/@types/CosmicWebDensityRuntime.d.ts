@@ -8,8 +8,8 @@ import type { CosmicWebDensityReq } from '../densityCubes/@types/CosmicWebDensit
 import type { DetailRegionHost } from '../../../@types/loading/volume/detailRegion/DetailRegionHost';
 
 /**
- * The density family's whole runtime: one renderer holding every cube and the jitter mask it binds,
- * its additive upsample, the mask's slot, one slot per source row, and the pyramid fields' detail regions.
+ * The density family's whole runtime: one renderer holding every cube,
+ * its additive upsample, one slot per source row, and the pyramid fields' detail regions.
  * Non-null throughout: `create` builds all of it before returning.
  */
 export type CosmicWebDensityRuntime = {
@@ -17,7 +17,6 @@ export type CosmicWebDensityRuntime = {
   /** The LEVELS debug twins: compiled only once a pass declares them. */
   readonly levels: VolumeLevelsRenderer;
   readonly upsample: UpsampleRenderer;
-  readonly jitterMaskSlot: AssetSlot<ArrayBuffer, void>;
   readonly slots: Readonly<
     Record<CosmicWebDensityFieldId, AssetSlot<GpuVolume, CosmicWebDensityReq>>
   >;
