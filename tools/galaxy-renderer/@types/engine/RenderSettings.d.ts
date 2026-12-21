@@ -64,7 +64,7 @@ export type RenderSettings = {
   /**
    * Multiplier on the baked star-grain point's fixed sigma
    * (`hiiSplat/starGrain.wesl`'s `STAR_GRAIN_POINT_SIGMA_FRAC`) that sets
-   * `starGrainTerm`'s band-limit feature size. The NEAR end of a pair,
+   * the grain point's visible extent, against which `starGrainTerm` picks each octave's mip level. The NEAR end of a pair,
    * calibrated at close approach: `deriveFieldFrameLanes` blends Near/Far by
    * log camera distance (in disc radii) into the one scalar the header carries.
    */

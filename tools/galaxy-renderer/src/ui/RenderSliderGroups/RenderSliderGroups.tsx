@@ -28,11 +28,8 @@ function RenderSliderGroups({ groups }: RenderSliderGroupsProps): ReactNode {
           step={spec.step}
           format={spec.format}
           onChange={(v) => {
-            const next = spec.round ? Math.round(v) : v;
             dispatch(
-              spec.bag === 'lod'
-                ? lodPatched({ [spec.key]: next })
-                : renderPatched({ [spec.key]: next }),
+              spec.bag === 'lod' ? lodPatched({ [spec.key]: v }) : renderPatched({ [spec.key]: v }),
             );
           }}
           path={`${spec.bag}.${spec.key}`}

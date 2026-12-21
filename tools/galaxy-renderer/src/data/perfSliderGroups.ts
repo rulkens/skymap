@@ -29,7 +29,6 @@ export const PERF_SLIDER_GROUPS: readonly RenderSliderGroup[] = [
         max: 6,
         step: 1,
         format: roundedCount,
-        round: true,
         info: 'Stars render into an offscreen at 1/N the canvas and are bilinearly added back into HDR, so their fragment cost — the actual wall — falls as N². 1 is full resolution, the reference the reconstruction has to be judged against. Moving it reallocates that target and rescales the two px knobs above, which clamp in its pixels.',
       },
     ],
@@ -45,7 +44,6 @@ export const PERF_SLIDER_GROUPS: readonly RenderSliderGroup[] = [
         max: 8,
         step: 1,
         format: roundedCount,
-        round: true,
         info: 'The same trade for the ANALYTIC field, on its own target. It goes coarser than the sprites can: the field is a sum of wide Gaussians with no point-like detail to lose, and it is fill-bound, so cost falls as N². The ceiling is bloom fireflies zoomed out, not blur — the ray integral is a POINT sample with no pixel-footprint filtering, so a core narrower than a texel aliases into a value that crosses the bloom threshold.',
       },
       {
@@ -71,7 +69,6 @@ export const PERF_SLIDER_GROUPS: readonly RenderSliderGroup[] = [
         max: 8,
         step: 1,
         format: roundedCount,
-        round: true,
         info: "Its own divisor, separate from the field's: the dust splat is much higher-frequency than the smooth emission field, so it needs a finer target to avoid decimating thin lanes into beads.",
       },
     ],
@@ -87,7 +84,6 @@ export const PERF_SLIDER_GROUPS: readonly RenderSliderGroup[] = [
         max: 8,
         step: 1,
         format: roundedCount,
-        round: true,
         info: "hiiTex's own divisor — now home to background extras' whole HII contribution alone. An embedded shell is still small and bright by construction, so sharing a coarser target collapses it under a texel and bloom turns the spike into a firefly. 1 (full canvas) is the default for exactly that reason.",
       },
       {
@@ -98,7 +94,6 @@ export const PERF_SLIDER_GROUPS: readonly RenderSliderGroup[] = [
         max: 8,
         step: 1,
         format: roundedCount,
-        round: true,
         info: "The central galaxy's HII shells, split onto their own target/divisor — same firefly reasoning as HII target divisor above, now isolated so shells can be tuned without moving DIG or young stars.",
       },
       {
@@ -109,7 +104,6 @@ export const PERF_SLIDER_GROUPS: readonly RenderSliderGroup[] = [
         max: 8,
         step: 1,
         format: roundedCount,
-        round: true,
         info: "The diffuse ionized gas veil's own divisor, split off the HII tier's target: DIG is the biggest, softest quads in the tier and the worst overdraw contributor at close zoom, but it is also low-frequency, so it tolerates a much coarser target than shells/young stars do — the opposite trade from Shells/Young divisor.",
       },
       {
@@ -120,7 +114,6 @@ export const PERF_SLIDER_GROUPS: readonly RenderSliderGroup[] = [
         max: 8,
         step: 1,
         format: roundedCount,
-        round: true,
         info: "The central galaxy's young-stars chain, split onto its own target/divisor — same firefly reasoning as Shells divisor above: a young-stars association is small and bright, not a candidate for a coarser shared target.",
       },
       {

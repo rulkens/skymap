@@ -2,7 +2,7 @@ import type { FieldRebuilt } from './FieldRebuilt';
 import type { FieldStageContext } from './FieldStageContext';
 import type { GalaxyFieldStageName } from './GalaxyFieldStageName';
 
-/** One row of the field's effect table. The runner owns the encoder and the submit; a row only records into it. */
+/** One row of the field's effect table. The runner owns the encoder and the submit; a row only records into it. Exception: `bake:starGrain` submits its own encoder, because its scratch is destroyed right after that submit. */
 export type FieldStage = {
   readonly name: GalaxyFieldStageName;
   readonly phase: 'sync' | 'step';

@@ -29,14 +29,17 @@ On the parked branch the arm speckle became smooth wisps and the tier read 11–
 ## File structure
 
 - Modified: `src/services/gpu/shaders/milkyWay/field/hiiSplat/{starGrain,youngFragment,extrasFragment}.wesl`,
-  `src/services/gpu/shaders/milkyWay/field/{starGrainBake,io}.wesl`,
-  `src/layers/milkyWay/field/render/{bakeVolumeTexture,createGalaxyFieldRenderer}.ts`,
-  `src/layers/milkyWay/field/data/{fieldCalibration,galaxyFieldStages}.ts` and the stage types,
-  `src/layers/milkyWay/field/header/@types/FieldHeaderInput.d.ts`,
-  `tools/galaxy-renderer/perf/fieldPerfKnockouts.ts`, `tools/galaxy-renderer/README.md`
-- Created: `src/services/gpu/shaders/milkyWay/field/starGrainMips.wesl` (+ the workbench's
-  shader link), `src/layers/milkyWay/field/starFormation/render/createStarGrainVolume.ts`,
-  `src/layers/milkyWay/field/starFormation/@types/StarGrainVolume.d.ts`
+  `src/services/gpu/shaders/milkyWay/field/io.wesl`, `field/render/draw/drawHiiSplat.ts`,
+  `field/data/{fieldCalibration,galaxyFieldStages.constants}.ts`, the stage types and
+  `stages/utils/{syncField,fieldStageContext}.ts`, `field/utils/fieldFrameTextures.ts`,
+  `field/header/@types/FieldHeaderInput.d.ts`, `fieldPerfKnockouts.ts`, `tools/galaxy-renderer/README.md`
+- Created, under `src/layers/milkyWay/field/volumes/`: `data/starGrainVolume.constants.ts`,
+  `render/{encode/encodeStarGrainBake,dispatch/dispatchStarGrain*,layouts,pipelines,textures}`,
+  `utils/{bakeStarGrain,starGrainTexture,starGrainScratch,starGrainGroups,starGrainLevelView}.ts`;
+  shaders `starGrainBake.wesl`, `starGrainMips.wesl`
+- Owner-requested workbench refactor: `tools/galaxy-renderer/src/ui/RenderSliderGroups`, the
+  `RenderSlider{Spec,Group,Key}` types, `data/{perfSliderGroups,debugViewSliderGroups}.ts`; `PerfSection`
+  and `DebugViewsSection` now render from those tables
 
 ## Tasks
 
@@ -45,9 +48,9 @@ On the parked branch the arm speckle became smooth wisps and the tier read 11–
 Contract, as `ea45d5d27` built it:
 
 ```ts
-// createStarGrainVolume.ts — one r16float 3D texture, full mip chain, every level mean 1.
-// Re-baked when the contrast knob moves; a tap in starGrain.wesl is one fetch.
-type StarGrainVolume = { texture: GPUTexture; rebake(contrast: number): void; destroy(): void };
+// bakeStarGrain.ts — one r16float 3D texture, full mip chain, every level mean 1.
+// The `bake:starGrain` stage row re-bakes it when the contrast knob moves; a tap in starGrain.wesl is one fetch.
+function bakeStarGrain(volumes: Ready<FieldVolumesDef>, contrast: number): void;
 ```
 
 ```wgsl

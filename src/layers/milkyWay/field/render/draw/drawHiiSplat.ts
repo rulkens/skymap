@@ -8,7 +8,6 @@ import type { GalaxyFieldDef } from '../../@types/GalaxyFieldDef';
 import { HII_TARGET_PIPELINE } from '../../data/hiiTierDraw.constants';
 import type { IsmMapDef } from '../../ismMap/@types/IsmMapDef';
 import { FIELD_VOLUME_SAMPLER } from '../../volumes/render/samplers/fieldVolumeSampler';
-import { STAR_GRAIN_SAMPLER } from '../../volumes/render/samplers/starGrainSampler';
 import type { FieldFrameTextures } from '../@types/FieldFrameTextures';
 import type { HiiSplatDraw } from '../@types/HiiSplatDraw';
 import { HII_EROSION_LAYOUT } from '../layouts/hiiErosionLayout';
@@ -26,7 +25,6 @@ export const drawHiiSplat: DrawFn<
 > = (pass, field, ism, textures, { id, first, count }) => {
   const { device, resources } = field;
   const volumeSampler = sampler(device, FIELD_VOLUME_SAMPLER);
-  const starGrainSampler = sampler(device, STAR_GRAIN_SAMPLER);
   const { mapGrid } = ism.resources;
   const { dustMapSampler } = resources;
   const hii = ensureBufferBytes(device, resources.hiiComps, 0);
@@ -45,7 +43,7 @@ export const drawHiiSplat: DrawFn<
         dustTransmitSmp: dustMapSampler,
         dustTransmitTex: textures.dustTransmit,
         starGrainTex: textures.starGrain,
-        starGrainSmp: starGrainSampler,
+        starGrainSmp: volumeSampler,
         warpNoiseTex: textures.warpNoise,
         warpNoiseSmp: volumeSampler,
       }),
@@ -62,7 +60,7 @@ export const drawHiiSplat: DrawFn<
         dustTransmitSmp: dustMapSampler,
         dustTransmitTex: textures.dustTransmit,
         starGrainTex: textures.starGrain,
-        starGrainSmp: starGrainSampler,
+        starGrainSmp: volumeSampler,
         warpNoiseTex: textures.warpNoise,
         warpNoiseSmp: volumeSampler,
       }),

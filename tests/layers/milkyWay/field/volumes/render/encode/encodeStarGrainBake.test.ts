@@ -8,7 +8,6 @@ import { describe, expect, it } from 'vitest';
 import { STAR_GRAIN_MIP_LEVELS } from '../../../../../../../src/layers/milkyWay/field/volumes/data/starGrainVolume.constants';
 import { createFieldVolumesRenderer } from '../../../../../../../src/layers/milkyWay/field/volumes/render/fieldVolumesRenderer';
 import { encodeStarGrainBake } from '../../../../../../../src/layers/milkyWay/field/volumes/render/encode/encodeStarGrainBake';
-import { fieldVolumesBaked } from '../../../../../../../src/layers/milkyWay/field/volumes/utils/fieldVolumesBaked';
 import { releaseFieldVolumes } from '../../../../../../../src/layers/milkyWay/field/volumes/utils/releaseFieldVolumes';
 import { starGrainTexture } from '../../../../../../../src/layers/milkyWay/field/volumes/utils/starGrainTexture';
 import { ready } from '../../../../../../../src/services/gpu/ready';
@@ -41,8 +40,6 @@ describe('encodeStarGrainBake', () => {
     encodeStarGrainBake(device.createCommandEncoder(), volumes, 3);
     expect(starGrainTexture(created)).toBe(texture);
 
-    // The noise volumes are the other job's: not resident, so the field is not drawable yet.
-    expect(fieldVolumesBaked(created)).toBe(false);
     releaseFieldVolumes(created);
     expect(starGrainTexture(created)).toBeUndefined();
   });

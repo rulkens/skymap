@@ -10,6 +10,4 @@ export type RenderSliderSpec = (
   | (SliderField<RenderSliderKey> & { readonly bag: 'render' })
 ) & {
   readonly info: string;
-  /** Integer-stepped knobs (the divisors) snap on write; the rest read fractionally. */
-  readonly round?: boolean;
 };

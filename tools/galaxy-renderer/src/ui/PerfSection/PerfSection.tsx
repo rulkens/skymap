@@ -22,7 +22,7 @@ function PerfSection(): ReactNode {
       title="PERFORMANCE (LOD)"
       open={open}
       onToggle={() => dispatch(sectionToggled('perf'))}
-      copyPayload={perfCopyPayload(PERF_SLIDER_GROUPS, lod, render)}
+      copyPayload={perfCopyPayload(lod, render)}
     >
       <RenderSliderGroups groups={PERF_SLIDER_GROUPS} />
     </CollapsibleSection>
