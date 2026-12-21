@@ -1,216 +1,42 @@
 /**
- * GalaxyPointRenderer — GPU pipeline owner for instanced billboard point sprites.
- *
- * Each catalog point renders as a single 3-vertex triangle that
- * circumscribes the unit UV circle, via WebGPU's instanced draw
- * (`draw(3, N)`).  The vertex stage reads `@builtin(vertex_index)`
- * (0..2, the corner) and per-instance attributes (position, magnitude,
- * colour index, axis ratio, baked PA cos/sin, padded radius, angular
- * weight, baked absMag, sbAmp — see `GALAXY_POINT_VERTEX_ATTRIBUTES`).  A triangle
- * rather than the usual 6-vertex quad because this pass is vertex/
- * primitive-bound at ~2.5M instances: `draw(3, N)` halves the
- * vertex-shader invocations and the primitive setup, while the fragment
- * shader's r² > 1 discard keeps visible coverage identical (only the
- * discarded margin grows — see `triCorner` in `lib/billboard.wesl`).
- *
- * This module owns only what exists once per pipeline: the shader
- * modules, the pipeline layout + pipeline, the per-frame `@group(0)`
- * uniform buffer, and the per-frame writes (fade opacity, visibility
- * mask).  The per-catalog GPU resources — one vertex buffer, fade and
- * source uniforms, and their bind groups per loaded catalog — live in
- * `catalogStore`, which the factory composes.  The renderer's public
- * surface still exposes the store's methods (the engine and picker talk
- * to the renderer), but they are delegations, not implementations.
- *
- * An engine-supplied bitmask decides which catalogs draw each frame.
- * Each catalog's `@group(2)` SourceUniforms carries a 6-bit `sourceCode`
- * that the vertex stage composes with `@builtin(instance_index)` into the
- * fragment's packed identity for `fsPick` to write into the r32uint pick
- * texture.
- *
- *   GalaxyCatalog → upload(id, …) → catalogStore → GPU vertex buffer per catalog
- *   OrbitCamera   → computeViewProj() → draw() → uniform buffer (per frame)
- *
- * @module
+ * galaxyPointRenderer: the catalog's galaxies as instanced billboard point sprites. Each point is
+ * one 3-vertex triangle circumscribing the unit UV circle (`draw(3, N)`), which halves the vertex
+ * and primitive work of a quad at ~2.5M instances; the fragment's r² > 1 discard keeps coverage
+ * identical. The vertex stage reads `@builtin(vertex_index)` for the corner and the per-instance
+ * record of `GALAXY_POINT_VERTEX_ATTRIBUTES` (`SLOTS_PER_GALAXY_POINT` floats, which the bake
+ * writes). Catalogs arrive through `uploadGalaxyCatalog` into `resources.catalogs`, one entry per
+ * source; each carries its own fade and SourceUniforms, whose `sourceCode` the shader composes with
+ * `instance_index` into the packed identity `fsPick` writes.
  */
 
-import type { Mat4 } from 'wgpu-matrix';
-import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
-import type { GalaxyPointDrawSettings } from '../@types/GalaxyPointDrawSettings';
 import type { GalaxyPointRenderer } from '../@types/GalaxyPointRenderer';
-import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
+import type { GalaxyPointPipelineOptions } from '../@types/GalaxyPointPipelineOptions';
+import type { GalaxyCatalogGpu } from '../@types/GalaxyCatalogGpu';
+import { createRenderer } from '../../../../services/gpu/createRenderer';
+import { rendererDef } from '../../../../services/gpu/rendererDef';
+import { registry } from '../../../../services/gpu/resources/registry';
+import { scratch } from '../../../../services/gpu/resources/scratch';
+import { uniformRing } from '../../../../services/gpu/resources/uniformRing';
+import { GALAXY_POINT_UNIFORM_LAYOUT } from '../data/galaxyPointUniformLayout';
+import { galaxyPointPipeline } from './pipelines/galaxyPointPipeline';
 
-import { packGalaxyPointUniforms } from './packGalaxyPointUniforms';
-import { createViewSlotUniformRing } from '../../../../utils/gpu/createViewSlotUniformRing';
-import { UNIFORM_BYTES } from './galaxyPointVertexLayout';
-import { createCatalogStore } from './catalogStore';
-import type { BuildRunner } from '../@types/BuildRunner';
-import type { GalaxyCatalogId } from '../../@types/GalaxyCatalogId';
-import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
-import { GALAXY_POINT_LAYOUT, galaxyPointPipeline } from './galaxyPointPipelines';
-
-/**
- * Build the render pipeline, allocate the uniform buffer, create the
- * bind group, and open a `catalogStore` for the per-catalog resources.
- * Pipeline state lives in closure scope and never changes; everything
- * mutable is the store's.
- *
- * A named bag rather than a positional list: the five construction
- * dependencies are all opaque handles (three of them structurally
- * indistinguishable bind-group layouts), so a mis-ordered call would
- * typecheck and fail at pipeline-creation time instead of at the call
- * site.
- *
- * @param init.device        The WebGPU logical device. Owned by the caller.
- * @param init.targetFormat  The colour-target format the pipeline writes into —
- *                           the HDR offscreen (`'rgba16float'`), NOT the swap
- *                           chain.  Handed over explicitly because a render-pass
- *                           encoder cannot be queried for its own
- *                           colour-attachment format.
- * @param init.buildRunner   The vertex-buffer bake runner handed to the store,
- *                           defaulting to its worker-spawning runner.  Injected
- *                           per renderer rather than swapped through a
- *                           module-global setter: a module-global is shared by
- *                           every renderer instance in the process and leaks
- *                           between tests, so an override installed for one
- *                           case silently governs the next.
- */
-export function createGalaxyPointRenderer(init: {
-  device: GPUDevice;
-  targetFormat: GPUTextureFormat;
-  pickCodeOf: (source: GalaxyCatalogId) => number;
-  buildRunner?: BuildRunner;
-}): GalaxyPointRenderer {
-  const { device, targetFormat } = init;
-
-  const pipelineSpec = galaxyPointPipeline(targetFormat);
-
-  // One physical buffer + bind group per view slot (Task 13b): a sky-cubemap
-  // capture sweep calls `draw()` several times — different camera, same
-  // submit — before this frame's `submit()`, so a single shared buffer would
-  // keep only the last call's viewProj/viewport (see the ring's own doc).
-  const uniformRing = createViewSlotUniformRing({
+export function createGalaxyPointRenderer(
+  device: GPUDevice,
+  opts: GalaxyPointPipelineOptions,
+): GalaxyPointRenderer {
+  const bytes = GALAXY_POINT_UNIFORM_LAYOUT.size;
+  return createRenderer(
     device,
-    label: 'points-uniform',
-    byteSize: UNIFORM_BYTES,
-    layout: bindGroupLayout(device, GALAXY_POINT_LAYOUT),
-  });
-
-  // 16 bytes (opacity + pad) of scratch reused per-source-per-frame
-  // for the fade `writeBuffer` call.  Pad slots stay zero.  Per-frame,
-  // so it stays here rather than in the store: the store owns the fade
-  // *buffer*, this owns the bytes written into it each frame.
-  const fadeScratchBuffer = new ArrayBuffer(16);
-  const fadeScratchF32 = new Float32Array(fadeScratchBuffer);
-
-  // The per-catalog GPU resources.  The store shares this renderer's
-  // device + canonical fade/source layouts, so the bind groups it mints
-  // are the ones this pipeline binds.
-  const store = createCatalogStore({
-    device,
-    pickCodeOf: init.pickCodeOf,
-    buildRunner: init.buildRunner,
-  });
-
-  // ─── Draw ────────────────────────────────────────────────────────────────────
-
-  /**
-   * Pack and upload the per-frame uniform buffer, then issue one
-   * instanced draw per visible source.  Per-source fade opacity rides
-   * on each source's own 16-byte fade buffer, so writes for one
-   * source don't race against draws against another.
-   *
-   * No-op when there are no catalogs to draw. The pick pass rebuilds its
-   * own uniform bytes from plain values at pick time (see
-   * `pickUniformBytesOf`), so this draw owns no cross-pass snapshot.
-   */
-  function draw(
-    pass: GPURenderPassEncoder,
-    viewProj: Mat4,
-    viewportPx: Vec2,
-    settings: GalaxyPointDrawSettings,
-  ): void {
-    const { focusBindGroup, viewSlot } = settings;
-
-    // Materialised because the "nothing loaded, skip the uniform write
-    // entirely" early-out needs to know emptiness before the loop.  At
-    // most five catalogs exist, so the array is noise next to the ~2.5M
-    // instances the loop below dispatches.
-    const catalogs = Array.from(store.entries());
-    if (catalogs.length === 0) return;
-
-    // Pack UNIFORM_BYTES — see `UNIFORM_BYTES` for the layout, and
-    // `points/io.wesl::Uniforms` for the WGSL-side struct.  `pickPass`
-    // defaults to 0 (visual pass); the pick path packs its own image via
-    // `pickUniformBytesOf`, never this buffer. Written into THIS call's own
-    // `viewSlot` buffer (Task 13b) — a sky-cubemap capture sweep calls
-    // `draw()` several times per frame with different cameras, all before
-    // one `submit()`, so a shared buffer would keep only the last call's
-    // bytes (see `createViewSlotUniformRing`'s doc).
-    const buf = packGalaxyPointUniforms(viewProj, viewportPx, settings);
-    uniformRing.writeSlot(viewSlot, buf);
-
-    pass.setPipeline(pipeline(device, pipelineSpec));
-    pass.setBindGroup(0, uniformRing.bindGroupOf(viewSlot));
-    // @group(3) focus is the engine's shared focus bind group (one POI
-    // focused at a time, written once per frame in renderFrame). Bind once
-    // before the per-source loop, not per source like fade/source.
-    pass.setBindGroup(3, focusBindGroup);
-
-    for (const catalog of catalogs) {
-      const source = catalog.source;
-      // Fully faded (exactly 0) → skip the source outright: every instance
-      // would rasterize at alpha 0 into an additive target — pure GPU cost
-      // for zero contribution. No pop is possible: a fade reaches 0
-      // continuously before this skip engages, so the last drawn frame was
-      // already invisible.
-      const fadeOpacity = settings.fadeOpacityOf(source);
-      if (fadeOpacity === 0) continue;
-
-      // One 16-byte fade writeBuffer per visible galaxy catalog per frame,
-      // into this call's own `viewSlot` slot of the catalog's fade ring —
-      // same writeBuffer/submit reasoning as the uniform above.
-      fadeScratchF32[0] = fadeOpacity;
-      catalog.fade.writeSlot(viewSlot, fadeScratchBuffer);
-
-      pass.setBindGroup(1, catalog.fade.bindGroupOf(viewSlot));
-      pass.setBindGroup(2, catalog.sourceBindGroup);
-      pass.setVertexBuffer(0, catalog.vertexBuffer);
-      pass.draw(3, catalog.count);
-    }
-  }
-
-  /**
-   * Release every GPU resource this renderer owns: the store's
-   * per-catalog buffers plus this pipeline's own uniform buffer.  Only
-   * `GPUBuffer` and `GPUTexture` need explicit `destroy()` — they own
-   * VRAM that JS GC alone won't release.  Pipelines / bind groups /
-   * shader modules are JS-side handles and clean up via GC.
-   *
-   * Important in dev: Vite HMR + React StrictMode each tear down and
-   * reconstruct the engine, leaking ~14 MB per SDSS deck plus per-
-   * source buffers without this method.  After ten HMR saves the
-   * browser GPU process can be wedged on a constrained laptop.
-   *
-   * Idempotent: `GPUBuffer.destroy()` is a no-op the second time, so
-   * overlapping teardowns (HMR mid-StrictMode remount) are safe.
-   */
-  function destroy(): void {
-    store.destroy();
-    uniformRing.destroy();
-  }
-
-  const renderer: GalaxyPointRenderer = {
-    label: 'galaxyPointRenderer',
-    upload: store.upload,
-    unload: store.unload,
-    totalCount: store.totalCount,
-    loadedSources: store.loadedSources,
-    draw,
-    pipelineSpecs: [pipelineSpec],
-    destroy,
-  };
-  renderer satisfies LegacyRenderer;
-  return renderer;
+    rendererDef({
+      label: 'galaxy-points',
+      specs: { points: galaxyPointPipeline(opts) },
+      resources: {
+        // One buffer per view slot: a sky-cubemap capture sweep draws several times (different
+        // camera, one submit) and a recorded draw reads its buffer only at submit.
+        uniforms: uniformRing('points-uniform', bytes),
+        scratch: scratch('points-uniform-scratch', bytes),
+        catalogs: registry<GalaxyCatalogGpu>('points-catalogs'),
+      },
+    }),
+  );
 }

@@ -48,11 +48,7 @@ export async function create(
   let catalogsVersion = 0;
   const pickCodes = catalogPickCodes(GALAXY_CATALOG_SOURCE_ROWS, deps.pickCode);
 
-  const pointRenderer = createGalaxyPointRenderer({
-    device,
-    pickCodeOf: pickCodes.pickCodeOf,
-    targetFormat: HDR_TARGET_FORMAT,
-  });
+  const pointRenderer = createGalaxyPointRenderer(device, { targetFormat: HDR_TARGET_FORMAT });
   const texturedDiskRenderer = createTexturedDiskRenderer({
     device,
     context: deps.ctx.context,
@@ -67,13 +63,7 @@ export async function create(
     reversedZ: SLAB_REVERSED_Z[COSMO]!,
     pickCodeOf: pickCodes.pickCodeOf,
   });
-  // Captures `focusUniform.bindGroup` at construction, which is why core
-  // destroys the focus uniform after every Layer (D8).
-  const pickRenderer = createGalaxyPickRenderer(
-    device,
-    deps.focusUniform.bindGroup,
-    SLAB_REVERSED_Z[COSMO]!,
-  );
+  const pickRenderer = createGalaxyPickRenderer(device, { reversedZ: SLAB_REVERSED_Z[COSMO]! });
 
   const { galaxyAtlas, texturedDisks, proceduralDisks, diskPlannerWalk } = wireImpostorSubsystems({
     device,
@@ -86,6 +76,7 @@ export async function create(
       id,
       wireGalaxyCatalogSourceSlot(GALAXY_CATALOG_SOURCE_RECORD[id], deps, {
         pointRenderer,
+        pickCodeOf: pickCodes.pickCodeOf,
         catalogs,
         records,
         bumpCatalogsVersion: () => {
