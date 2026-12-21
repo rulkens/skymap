@@ -35,39 +35,29 @@
 
 import type { SampledDepthSceneOcclusion } from '../../../../@types/rendering/SampledDepthSceneOcclusion';
 import type { SampledDepthKmFrame } from '../../../../@types/rendering/SampledDepthKmFrame';
-import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX_OCCLUDE from '../../shaders/labels/vertexOcclude.wesl?static';
+import FRAGMENT_OCCLUDE from '../../shaders/labels/fragmentOcclude.wesl?static';
+import RING_OCCLUDE from '../../shaders/selectionRing/fragmentOcclude.wesl?static';
+import MASK_VERTEX from '../../shaders/occlusionMask/vertex.wesl?static';
+import MASK_FRAGMENT from '../../shaders/occlusionMask/fragment.wesl?static';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
-import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import { cachedBindGroup } from '../../resources/cachedBindGroup';
+import { bindGroup } from '../../resources/bindGroup';
 import { gpuBuffer } from '../../resources/gpuBuffer';
 
-// The group index the overlay pipelines bind this joint at. Named once here
-// so the TS `setBindGroup(OCCLUSION_COVERAGE_GROUP_INDEX, ...)` and the WESL
-// `@group(1)` in sceneDepth.wesl reference a single source of truth.
+// The group index the overlay pipelines bind this joint at, named once so `setBindGroup` and the
+// `@group(1)` in sceneDepth.wesl share one source of truth.
 export const OCCLUSION_COVERAGE_GROUP_INDEX = 1;
 
-// The bind-group-layout spec for the occlusion joint. Binding 0 matches
-// the WESL `texture_2d<f32>` read via `textureLoad` — `unfilterable-float` is
-// the narrowest sampleType a `rgba16float` target needs for an unfiltered load.
-// Bindings 1 and 2 add VERTEX visibility: the overlays' `vsOcclude` entries
-// (labels) call `sceneDepthOccludes` once at the SUBJECT's own
-// anchor, in the vertex stage, so they statically read the depth texture and
-// the km frame there too. Binding 0 (`sceneColorTex`) stays FRAGMENT-only —
-// `sceneTransmittance` is a fragment-only per-pixel read, never called from a
-// vertex stage.
-export const OCCLUSION_COVERAGE_LAYOUT = bindGroupLayoutSpec('occlusion-coverage-bgl', [
+// Read via `textureLoad` at both stages (the labels' `vsOcclude` samples the depth at the subject's anchor).
+export const OCCLUSION_COVERAGE_LAYOUT = bindGroupLayoutOf(
+  [VERTEX_OCCLUDE, FRAGMENT_OCCLUDE, RING_OCCLUDE, MASK_VERTEX, MASK_FRAGMENT],
+  1,
   {
-    binding: 0,
-    visibility: GPUShaderStage.FRAGMENT,
-    texture: { sampleType: 'unfilterable-float' },
+    // The scene colour is rgba16float, which is not filterable: textureLoad only.
+    sceneColorTex: { sampleType: 'unfilterable-float' },
   },
-  {
-    binding: 1,
-    visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX,
-    texture: { sampleType: 'depth' },
-  },
-  bufferEntry(2, GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX, 'uniform'),
-]);
+);
 
 /**
  * Byte offsets of the binding-2 uniform, mirroring `SampledDepthFrame` in
@@ -109,13 +99,11 @@ export function createOcclusionCoverageBindGroup(
   scene: SampledDepthSceneOcclusion,
   frameBuffer: GPUBuffer,
 ): GPUBindGroup {
-  return cachedBindGroup(
-    device,
-    OCCLUSION_COVERAGE_LAYOUT,
-    scene.colorView,
-    scene.depthView,
-    frameBuffer,
-  );
+  return bindGroup(device, OCCLUSION_COVERAGE_LAYOUT, {
+    sceneColorTex: scene.colorView,
+    sceneDepthTex: scene.depthView,
+    depthFrame: frameBuffer,
+  });
 }
 
 /** The binding-2 buffer an occluding renderer owns, one per instance. */

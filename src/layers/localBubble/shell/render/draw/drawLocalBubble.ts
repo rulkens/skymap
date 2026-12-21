@@ -3,7 +3,7 @@ import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import type { ShellMesh } from '../../../@types/ShellMesh';
 import type { LocalBubbleDef } from '../../@types/LocalBubbleDef';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { LOCAL_BUBBLE_TINT } from '../../data/localBubbleTint';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { LOCAL_BUBBLE_UNIFORMS } from '../uniforms/localBubbleUniforms';
@@ -34,7 +34,7 @@ export const drawLocalBubble: DrawFn<
   });
 
   pass.setPipeline(pipelines[mesh.dtype]);
-  pass.setBindGroup(0, cachedBindGroup(device, LOCAL_BUBBLE_LAYOUT, uniforms));
+  pass.setBindGroup(0, bindGroup(device, LOCAL_BUBBLE_LAYOUT, { uniforms }));
   pass.setVertexBuffer(0, positions.current);
   pass.setVertexBuffer(1, normals.current);
   pass.setIndexBuffer(indices.current, 'uint32');

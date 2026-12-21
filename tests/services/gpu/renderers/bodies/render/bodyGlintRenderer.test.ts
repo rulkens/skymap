@@ -12,7 +12,6 @@ import { createBodyGlintRenderer } from '../../../../../../src/services/gpu/rend
 import { drawBodyGlints } from '../../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyGlints';
 import { MAX_GLINTS } from '../../../../../../src/services/gpu/renderers/bodies/data/maxGlints.constants';
 import { ready } from '../../../../../../src/services/gpu/ready';
-import { BODY_GLINT_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../../../../../src/data/rendering/bodyGlintInstanceFloats';
 
 async function readyGlints() {
   const device = fakeGpuDevice();
@@ -37,7 +36,7 @@ describe('createBodyGlintRenderer', () => {
   it('keeps the instance layout byte-exact with bodyGlint/vertex.wesl: stride 28, offsets 0/12/24', async () => {
     const { device } = await readyGlints();
     const layout = Array.from(device.calls.createRenderPipelineAsync[0]!.vertex.buffers!)[0]!;
-    expect(layout!.arrayStride).toBe(INSTANCE_FLOATS * 4);
+    expect(layout!.arrayStride).toBe(28);
     expect(layout!.stepMode).toBe('instance');
     expect(Array.from(layout!.attributes)).toEqual([
       { shaderLocation: 0, offset: 0, format: 'float32x3' },
@@ -55,8 +54,11 @@ describe('drawBodyGlints', () => {
       drawBodyGlints(
         pass,
         view,
-        new Float32Array((count + 1) * INSTANCE_FLOATS),
-        count,
+        Array.from({ length: count }, () => ({
+          position: [0, 0, 0],
+          color: [1, 1, 1],
+          brightness: 1,
+        })),
         new Float32Array(16),
         [1920, 1080],
         1000,

@@ -43,7 +43,7 @@
  * @module
  */
 
-import { cachedBindGroup } from '../resources/cachedBindGroup';
+import { bindGroup } from '../resources/bindGroup';
 import { FADE_UNIFORMS_LAYOUT } from '../bindGroupLayouts/fadeUniforms';
 
 /**
@@ -62,6 +62,6 @@ export function createDummyFadeBindGroup(
     size: 16,
     usage: GPUBufferUsage.UNIFORM,
   });
-  const bindGroup = cachedBindGroup(device, FADE_UNIFORMS_LAYOUT, buffer);
-  return { buffer, bindGroup };
+  const group = bindGroup(device, FADE_UNIFORMS_LAYOUT, { fade: buffer });
+  return { buffer, bindGroup: group };
 }

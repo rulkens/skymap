@@ -1,4 +1,4 @@
-import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
 import type { JobFn } from '../../../../../../@types/rendering/JobFn';
 import type { FieldVolumesDef } from '../../@types/FieldVolumesDef';
 import { compilePipeline } from '../../../../../../../packages/shared/src/services/gpu/pipelines/compilePipeline';
@@ -31,7 +31,7 @@ export const bakeFieldNoiseVolumes: JobFn<FieldVolumesDef, [signal?: AbortSignal
     const { size, workgroupSize } = FIELD_VOLUME_BAKES[name];
     const pass = encoder.beginComputePass({ label: `galaxy:${name}BakePass` });
     pass.setPipeline(compiled[i] as GPUComputePipeline);
-    pass.setBindGroup(0, cachedBindGroup(device, BAKE_VOLUME_LAYOUT, texture));
+    pass.setBindGroup(0, bindGroup(device, BAKE_VOLUME_LAYOUT, { dst: texture }));
     const groups = size / workgroupSize;
     pass.dispatchWorkgroups(groups, groups, groups);
     pass.end();

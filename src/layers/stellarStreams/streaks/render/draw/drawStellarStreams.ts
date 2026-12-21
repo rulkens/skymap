@@ -4,7 +4,7 @@ import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { StellarStreamsDef } from '../../@types/StellarStreamsDef';
 import type { StellarStreamsFocus } from '../../@types/StellarStreamsFocus';
 import type { StellarStreamsLook } from '../../@types/StellarStreamsLook';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { STELLAR_STREAMS_RECORD_F32 } from '../../../catalog/data/stellarStreamsFormat.constants';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { STELLAR_STREAMS_UNIFORMS } from '../uniforms/stellarStreamsUniforms';
@@ -50,6 +50,6 @@ export const drawStellarStreams: DrawFn<
 
   pass.setPipeline(pipelines.streaks);
   pass.setVertexBuffer(0, particles.current);
-  pass.setBindGroup(0, cachedBindGroup(device, STELLAR_STREAMS_LAYOUT, uniforms));
+  pass.setBindGroup(0, bindGroup(device, STELLAR_STREAMS_LAYOUT, { uniforms }));
   pass.draw(4, particles.current.size / (STELLAR_STREAMS_RECORD_F32 * 4));
 };

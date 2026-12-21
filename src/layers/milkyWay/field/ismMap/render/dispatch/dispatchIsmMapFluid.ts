@@ -1,4 +1,4 @@
-import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
 import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { ensureBufferBytes } from '../../../../../../services/gpu/resources/ensureBufferBytes';
@@ -79,33 +79,29 @@ export const dispatchIsmMapFluid: DispatchFn<IsmMapDef, [input: IsmMapFluidDispa
       pass.setPipeline(pipelines.fluidVelocity);
       pass.setBindGroup(
         0,
-        cachedBindGroup(
-          device,
-          FLUID_VELOCITY_LAYOUT,
-          resources.fluidConstants,
-          prev,
-          stepEntry,
-          { buffer: resources.fluidEvents, size: Math.max(packedEvents.byteLength, 4) },
-          ismTexture(ism, 'armForcing'),
-          velocity,
-          starsVelocity,
-        ),
+        bindGroup(device, FLUID_VELOCITY_LAYOUT, {
+          fluidConstants: resources.fluidConstants,
+          prevTex: prev,
+          stepIdx: stepEntry,
+          events: { buffer: resources.fluidEvents, size: Math.max(packedEvents.byteLength, 4) },
+          armForcingTex: ismTexture(ism, 'armForcing'),
+          velocityTex: velocity,
+          starsVelocityTex: starsVelocity,
+        }),
       );
       pass.dispatchWorkgroups(GROUPS_X, GROUPS_Y);
     }
     pass.setPipeline(pipelines.fluidStep);
     pass.setBindGroup(
       0,
-      cachedBindGroup(
-        device,
-        FLUID_STEP_LAYOUT,
-        resources.fluidConstants,
-        prev,
-        next,
-        stepEntry,
-        velocity,
-        starsVelocity,
-      ),
+      bindGroup(device, FLUID_STEP_LAYOUT, {
+        fluidConstants: resources.fluidConstants,
+        prevTex: prev,
+        nextTex: next,
+        stepIdx: stepEntry,
+        velocityTex: velocity,
+        starsVelocityTex: starsVelocity,
+      }),
     );
     pass.dispatchWorkgroups(GROUPS_X, GROUPS_Y);
   }
@@ -115,7 +111,7 @@ export const dispatchIsmMapFluid: DispatchFn<IsmMapDef, [input: IsmMapFluidDispa
   pass.setPipeline(pipelines.fluidPack);
   pass.setBindGroup(
     0,
-    cachedBindGroup(device, FLUID_PACK_LAYOUT, finalState, ismTexture(ism, 'map')),
+    bindGroup(device, FLUID_PACK_LAYOUT, { srcTex: finalState, dst: ismTexture(ism, 'map') }),
   );
   pass.dispatchWorkgroups(GROUPS_X, GROUPS_Y);
 };

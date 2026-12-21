@@ -3,13 +3,13 @@ import type { BodyPointPickArgs } from '../../../../../../@types/rendering/bodyP
 import type { BodyPickDef } from '../../@types/BodyPickDef';
 import STAR_POINT_PICK from '../../../../shaders/bodies/starPointPick.wesl?static';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { sizedBufferBinding } from '../../../../resources/sizedBufferBinding';
-import { BODY_PICK_GLINT_STRIDE } from '../../data/bodyPickGlintStride.constants';
-import { BODY_PICK_POINT_STRIDE } from '../../data/bodyPickPointStride.constants';
 import { bodyPickPointCall } from '../../utils/bodyPickPointCall';
-import { scratchFloats } from '../../../../resources/scratchFloats';
+import { writeVertices } from '../../../../../../utils/gpu/writeVertices';
 import { ensureBufferBytes } from '../../../../resources/ensureBufferBytes';
+import { BODY_PICK_GLINT_VERTEX_LAYOUT } from '../layouts/bodyPickGlintVertexLayout';
+import { BODY_PICK_POINT_VERTEX_LAYOUT } from '../layouts/bodyPickPointVertexLayout';
 import { BODY_PICK_POINT_LAYOUT } from '../layouts/bodyPickPointLayout';
 
 const CAMERA = STAR_POINT_PICK.structs.CameraUniforms.uniform;
@@ -31,31 +31,39 @@ export const drawBodyPickPoints: DrawFn<BodyPickDef, [args: BodyPointPickArgs]> 
   if (n === 0) return;
   const { device, pipelines, resources } = pick;
 
+  const posRelCamMpc = points.flatMap((p) => p.posRelCamMpc);
+  const packedId = points.map((p) => p.packedId >>> 0);
   const glintPoints = args.variant === 'glint' ? args.points : null;
-  const stride = glintPoints !== null ? BODY_PICK_GLINT_STRIDE : BODY_PICK_POINT_STRIDE;
-  const words = stride / 4;
-  const f32 = scratchFloats(device, resources.staging, n * words);
-  const u32 = new Uint32Array(f32.buffer);
-  for (let i = 0; i < n; i++) {
-    const p = points[i]!;
-    const base = i * words;
-    f32[base] = p.posRelCamMpc[0];
-    f32[base + 1] = p.posRelCamMpc[1];
-    f32[base + 2] = p.posRelCamMpc[2];
-    u32[base + 3] = p.packedId >>> 0;
-    if (glintPoints !== null) u32[base + 4] = glintPoints[i]!.bandClass >>> 0;
-  }
-
+  const layout =
+    glintPoints !== null ? BODY_PICK_GLINT_VERTEX_LAYOUT[0] : BODY_PICK_POINT_VERTEX_LAYOUT[0];
   const call = bodyPickPointCall(pick, args.callKey);
   writeUniformBuffer(device, call.uniforms, CAMERA, { viewProj: vp, viewportPx, pxPerRad });
-  const instances = ensureBufferBytes(device, call.instances, n * stride);
-  device.queue.writeBuffer(instances, 0, f32.buffer, 0, n * stride);
+  const instances = ensureBufferBytes(device, call.instances, n * layout.arrayStride);
+  if (glintPoints !== null) {
+    const bandClass = glintPoints.map((p) => p.bandClass >>> 0);
+    writeVertices(
+      device,
+      instances,
+      BODY_PICK_GLINT_VERTEX_LAYOUT[0],
+      { posRelCamMpc, packedId, bandClass },
+      n,
+    );
+  } else {
+    writeVertices(
+      device,
+      instances,
+      BODY_PICK_POINT_VERTEX_LAYOUT[0],
+      { posRelCamMpc, packedId },
+      n,
+    );
+  }
 
   pass.setPipeline(glintPoints !== null ? pipelines.glints : pipelines.points);
   pass.setBindGroup(
     0,
-    cachedBindGroup(device, BODY_PICK_POINT_LAYOUT, sizedBufferBinding(call.uniforms, CAMERA.size)),
-    [0],
+    bindGroup(device, BODY_PICK_POINT_LAYOUT, {
+      camera: sizedBufferBinding(call.uniforms, CAMERA.size),
+    }),
   );
   pass.setVertexBuffer(0, instances);
   // Six vertices per instanced billboard quad (lib/billboard's quadCorner).

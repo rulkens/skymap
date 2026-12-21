@@ -1,6 +1,5 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../../../../shaders/debugLines/vertex.wesl?static';
+import FRAGMENT from '../../../../shaders/debugLines/fragment.wesl?static';
 
-export const DEBUG_LINE_LAYOUT = bindGroupLayoutSpec('debug-line-bgl', [
-  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
-]);
+export const DEBUG_LINE_LAYOUT = bindGroupLayoutOf([VERTEX, FRAGMENT], 0);

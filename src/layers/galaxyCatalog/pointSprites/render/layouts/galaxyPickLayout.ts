@@ -1,7 +1,5 @@
-import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../../../../../services/gpu/shaders/galaxyCatalog/points/vertex.wesl?static';
+import FRAGMENT from '../../../../../services/gpu/shaders/galaxyCatalog/points/pickFragment.wesl?static';
 
-/** `@group(0)` of the pick pipeline: the pick frame's own uniforms. */
-export const GALAXY_PICK_LAYOUT = bindGroupLayoutSpec('pick-bgl-group0', [
-  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
-]);
+export const GALAXY_PICK_LAYOUT = bindGroupLayoutOf([VERTEX, FRAGMENT], 0);

@@ -1,5 +1,5 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { drawFullscreen } from '../../../../../services/gpu/resources/drawFullscreen';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import { AERIAL_APPLY_LAYOUT } from '../layouts/aerialApplyLayout';
@@ -16,21 +16,19 @@ export const drawAerialPerspective: DrawFn<
   const { device, pipelines, resources } = atmosphere;
   const body = resources.bodies.cache.get(bodyId);
   if (body === undefined) return;
-  const group = cachedBindGroup(
-    device,
-    AERIAL_APPLY_LAYOUT,
-    body.shell,
-    resources.sampler,
-    body.skyViewLut,
-    body.transmittanceLut,
+  const group = bindGroup(device, AERIAL_APPLY_LAYOUT, {
+    uniforms: body.shell,
+    lutSamp: resources.sampler,
+    skyViewLut: body.skyViewLut,
+    transmittanceLut: body.transmittanceLut,
     // ALWAYS the placeholder strip, never the body's ring: inside the shell `tNear` is 0, short of
     // any ring's `tRing`, so the shader's ring-in-front branch is unreachable.
-    resources.placeholderRing,
-    body.scattering,
-    resources.froxelInScatter,
-    resources.froxelTransmittance,
-    depthView,
-  );
+    ringTexture: resources.placeholderRing,
+    params: body.scattering,
+    froxelInScatter: resources.froxelInScatter,
+    froxelTransmittance: resources.froxelTransmittance,
+    sceneDepth: depthView,
+  });
   drawFullscreen(pass, pipelines.aerialApply, group);
   if (pipelines.aerialApplyAdd) drawFullscreen(pass, pipelines.aerialApplyAdd, group);
 };

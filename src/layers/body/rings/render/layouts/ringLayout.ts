@@ -1,9 +1,5 @@
-import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../../../../../services/gpu/shaders/bodies/ring/vertex.wesl?static';
+import FRAGMENT from '../../../../../services/gpu/shaders/bodies/ring/fragment.wesl?static';
 
-/** Binding 0 uniforms, 1 sampler, 2 the ring strip: the `mapLayers` contract. */
-export const RING_LAYOUT = bindGroupLayoutSpec('ring-bgl', [
-  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
-  { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-  { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-]);
+export const RING_LAYOUT = bindGroupLayoutOf([VERTEX, FRAGMENT], 0);

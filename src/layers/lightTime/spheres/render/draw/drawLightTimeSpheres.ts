@@ -6,7 +6,7 @@ import type { ImagePlaneBasis } from '../../../../../@types/camera/pose/ImagePla
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { LightTimeLiveness } from '../../@types/LightTimeLiveness';
 import type { LightTimeSpheresDef } from '../../@types/LightTimeSpheresDef';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { imagePlaneBasis } from '../../../../../utils/camera/orbitPose/imagePlaneBasis';
 import { frameUp } from '../../../../../utils/camera/orbitPose/frameUp';
 import { orbitForwardOf } from '../../../../../utils/camera/orbitPose/orbitForwardOf';
@@ -96,8 +96,8 @@ export const drawLightTimeSpheres: DrawFn<
     rect: [minX, minY, maxX, maxY],
     spheres: padded,
   });
-  const bindGroup = cachedBindGroup(device, LIGHT_TIME_UNIFORMS_LAYOUT, resources.uniforms);
+  const group = bindGroup(device, LIGHT_TIME_UNIFORMS_LAYOUT, { uniforms: resources.uniforms });
   pass.setPipeline(pipelines.spheres);
-  pass.setBindGroup(0, bindGroup);
+  pass.setBindGroup(0, group);
   pass.draw(6, 1);
 };

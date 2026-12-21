@@ -1,6 +1,4 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../../../../shaders/bodies/meshShadow/vertex.wesl?static';
 
-export const MESH_SHADOW_LAYOUT = bindGroupLayoutSpec('meshBody-shadow-bgl', [
-  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
-]);
+export const MESH_SHADOW_LAYOUT = bindGroupLayoutOf(VERTEX, 0);

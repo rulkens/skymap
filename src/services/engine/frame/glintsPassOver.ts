@@ -7,13 +7,12 @@
 
 import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
 import type { BodyGlintRenderer } from '../../gpu/renderers/bodies/@types/BodyGlintRenderer';
-import { BODY_GLINT_INSTANCE_FLOATS } from '../../../data/rendering/bodyGlintInstanceFloats';
 import { drawBodyGlints } from '../../gpu/renderers/bodies/render/draw/drawBodyGlints';
 import { passDef } from './passDef';
 import { sceneBodyPartition } from './sceneBodyPartition';
 import { sceneBodyStates } from './sceneBodyStates';
 import { bodyGlintBackdropFade } from '../../../utils/scene/bodyGlintBackdropFade';
-import { packBodyGlints } from '../../../utils/scene/packBodyGlints';
+import { bodyGlintsOf } from '../../../utils/scene/bodyGlintsOf';
 import { rebaseViewProj } from '../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../utils/math/narrowMat4';
 
@@ -22,9 +21,6 @@ export function glintsPassOver(
   roster: ReadonlySet<string>,
   renderer: BodyGlintRenderer,
 ): ContentPass {
-  // Reused across frames: the hot path allocates nothing. One record per body at most.
-  const staging = new Float32Array(roster.size * BODY_GLINT_INSTANCE_FLOATS);
-
   return passDef({
     name,
 
@@ -39,15 +35,15 @@ export function glintsPassOver(
       const { glints } = sceneBodyPartition(state, ctx, roster, () => false);
       const states = sceneBodyStates(state, ctx);
       const camPos = view.camPos;
-      const count = packBodyGlints(staging, glints, {
+      const instances = bodyGlintsOf(glints, {
         states,
         camPosMpc: camPos,
         pxPerRad: ctx.drawPxPerRad,
         backdropFade: bodyGlintBackdropFade(camPos, states),
       });
-      if (count === 0) return;
+      if (instances.length === 0) return;
       const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
-      drawBodyGlints(pass, renderer, staging, count, rebasedVp, view.viewportPx, ctx.drawPxPerRad);
+      drawBodyGlints(pass, renderer, instances, rebasedVp, view.viewportPx, ctx.drawPxPerRad);
     },
   });
 }

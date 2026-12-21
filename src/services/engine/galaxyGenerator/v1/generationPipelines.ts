@@ -6,14 +6,10 @@
 
 import GENERATE_STARS from '../../../gpu/shaders/milkyWay/sprites/generateStars.wesl?static';
 import GENERATE_DUST from '../../../gpu/shaders/milkyWay/sprites/generateDust.wesl?static';
-import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
 import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 
-export const GENERATION_LAYOUT = bindGroupLayoutSpec('galaxy:genBGL', [
-  bufferEntry(0, GPUShaderStage.COMPUTE, 'uniform'),
-  bufferEntry(1, GPUShaderStage.COMPUTE, 'storage'),
-]);
+export const GENERATION_LAYOUT = bindGroupLayoutOf([GENERATE_STARS, GENERATE_DUST], 0);
 
 export const GENERATE_STARS_PIPELINE: ComputePipelineSpec = {
   label: 'galaxy:genStarsPipe',

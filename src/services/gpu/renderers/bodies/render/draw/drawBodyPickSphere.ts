@@ -4,7 +4,7 @@ import type { BodyPickDef } from '../../@types/BodyPickDef';
 import SPHERE_PICK from '../../../../shaders/bodies/spherePick.wesl?static';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { drawMesh } from '../../../../resources/drawMesh';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { sizedBufferBinding } from '../../../../resources/sizedBufferBinding';
 import { resourcesFor } from '../../../../resources/resourcesFor';
 import { BODY_PICK_SPHERE_LAYOUT } from '../layouts/bodyPickSphereLayout';
@@ -31,8 +31,9 @@ export const drawBodyPickSphere: DrawFn<BodyPickDef, [args: BodySpherePickArgs]>
   pass.setPipeline(pipelines.sphere);
   pass.setBindGroup(
     0,
-    cachedBindGroup(device, BODY_PICK_SPHERE_LAYOUT, sizedBufferBinding(uniforms, LAYOUT.size)),
-    [0],
+    bindGroup(device, BODY_PICK_SPHERE_LAYOUT, {
+      uniforms: sizedBufferBinding(uniforms, LAYOUT.size),
+    }),
   );
   drawMesh(pass, resources.sphereMesh);
 };

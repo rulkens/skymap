@@ -1,9 +1,5 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../../../../shaders/bodies/contactShadow/vertex.wesl?static';
+import FRAGMENT from '../../../../shaders/bodies/contactShadow/fragment.wesl?static';
 
-export const MESH_CONTACT_LAYOUT = bindGroupLayoutSpec('meshBody-contact-bgl', [
-  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
-  { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-  { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-  { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
-]);
+export const MESH_CONTACT_LAYOUT = bindGroupLayoutOf([VERTEX, FRAGMENT], 0);

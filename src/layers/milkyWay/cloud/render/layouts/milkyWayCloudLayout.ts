@@ -1,7 +1,5 @@
-import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import DUST from '../../../../../services/gpu/shaders/milkyWay/sprites/dust.wesl?static';
+import STARS from '../../../../../services/gpu/shaders/milkyWay/sprites/stars.wesl?static';
 
-/** Both modules' io.wesl `Uniforms`, read by vertex and fragment; each pass binds its own buffer. */
-export const MILKY_WAY_CLOUD_LAYOUT = bindGroupLayoutSpec('milkyWayCloud-bgl', [
-  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
-]);
+export const MILKY_WAY_CLOUD_LAYOUT = bindGroupLayoutOf([DUST, STARS], 0);

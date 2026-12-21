@@ -1,4 +1,4 @@
-import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
 import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import type { PlaceDustDispatchInput } from '../../@types/PlaceDustDispatchInput';
@@ -48,17 +48,15 @@ export const dispatchPlaceDust: DispatchFn<PlacementDef, [input: PlaceDustDispat
   pass.setPipeline(pipelines.placeDust);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      PLACE_DUST_LAYOUT,
-      resources.dustParams,
-      { buffer: placementScan(placement, 'dust').prefix },
-      input.ringMeansBuffer,
-      input.ismMapTexture,
-      input.orientationTexture,
-      input.fieldCompsBuffer,
-      resources.dustMass,
-    ),
+    bindGroup(device, PLACE_DUST_LAYOUT, {
+      params: resources.dustParams,
+      prefixBuf: { buffer: placementScan(placement, 'dust').prefix },
+      ringMeansBuf: input.ringMeansBuffer,
+      ismMapTex: input.ismMapTexture,
+      orientationTex: input.orientationTexture,
+      comps: input.fieldCompsBuffer,
+      massOut: resources.dustMass,
+    }),
   );
   pass.dispatchWorkgroups(Math.ceil(budget.count / WORKGROUP_SIZE));
 };

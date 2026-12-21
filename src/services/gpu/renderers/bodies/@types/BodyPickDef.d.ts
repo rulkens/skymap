@@ -1,6 +1,5 @@
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
-import type { FloatScratchRecord } from '../../../../../@types/rendering/resources/FloatScratchRecord';
 import type { KeyedSpec } from '../../../../../@types/rendering/resources/KeyedSpec';
 import type { MeshBuffersSpec } from '../../../../../@types/rendering/resources/MeshBuffersSpec';
 import type { BodyPickSphereCallRecord } from './BodyPickSphereCallRecord';
@@ -17,7 +16,5 @@ export type BodyPickDef = RendererDef<
     sphereCalls: KeyedSpec<BodyPickSphereCallRecord>;
     /** One record per point-pick draw, keyed by the draw's `callKey`; made by `bodyPickPointCall`. */
     pointCalls: KeyedSpec<BodyPickPointCallRecord>;
-    /** The point records are packed here before upload; see `scratchPool`. */
-    staging: KeyedSpec<FloatScratchRecord, number>;
   }
 >;

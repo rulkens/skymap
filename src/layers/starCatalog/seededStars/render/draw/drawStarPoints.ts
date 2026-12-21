@@ -2,7 +2,7 @@ import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { PositionedStar } from '../../@types/PositionedStar';
 import type { StarPointDef } from '../../@types/StarPointDef';
 import type { StarPointFrame } from '../../@types/StarPointFrame';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { sizedBufferBinding } from '../../../../../services/gpu/resources/sizedBufferBinding';
 import VERTEX from '../../../../../services/gpu/shaders/bodies/starPoints/vertex.wesl?static';
 import { VIEW_SLOT_COUNT } from '../../../../../data/rendering/viewSlotCount.constants';
@@ -56,15 +56,13 @@ export const drawStarPoints: DrawFn<
   pass.setPipeline(pipelines.points);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      STAR_POINTS_LAYOUT,
-      sizedBufferBinding(
+    bindGroup(device, STAR_POINTS_LAYOUT, {
+      uniforms: sizedBufferBinding(
         resources.uniforms,
         VERTEX.structs.StarPointUniforms.uniform.size,
         uniformOffset,
       ),
-    ),
+    }),
   );
   pass.setVertexBuffer(0, resources.instances, instanceOffset);
   pass.draw(6, stars.length);

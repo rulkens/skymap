@@ -22,7 +22,7 @@ import {
   BODY_SPHERE_SEGMENTS,
 } from '../../../../data/bodies/sphereTessellation';
 import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
-import { PLANET_INSTANCE_STRIDE } from '../data/planetInstanceStride.constants';
+import { PLANET_VERTEX_LAYOUT } from './layouts/planetVertexLayout';
 import { planetPipeline } from './pipelines/planetPipeline';
 
 export function createPlanetRenderer(
@@ -38,7 +38,7 @@ export function createPlanetRenderer(
       pipelines: { planet: planetPipeline(opts) },
       resources: {
         mesh: meshBuffers({ positions: mesh.positions, indices: mesh.indices }),
-        instances: vertexBuffer(SCENE_PLANETS.length * PLANET_INSTANCE_STRIDE),
+        instances: vertexBuffer(SCENE_PLANETS.length * PLANET_VERTEX_LAYOUT[1].arrayStride),
       },
     }),
   );

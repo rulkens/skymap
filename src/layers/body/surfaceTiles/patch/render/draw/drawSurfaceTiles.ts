@@ -3,7 +3,7 @@ import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { SurfaceTileDef } from '../../@types/SurfaceTileDef';
 import type { SurfaceTileDrawArgs } from '../../@types/SurfaceTileDrawArgs';
 import type { BindableResource } from '../../../../../../@types/rendering/resources/BindableResource';
-import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
 import { ensureBufferBytes } from '../../../../../../services/gpu/resources/ensureBufferBytes';
 import { IDENTITY_MAT3 } from '../../../../../../utils/math/identityMat3';
 import { packMeshShadowCasters } from '../../../../../../utils/gpu/packMeshShadowCasters';
@@ -14,14 +14,11 @@ import { SURFACE_TILE_PRODUCTS } from '../../../format/data/surfaceTileProducts'
 import { surfaceEffectsKey } from '../../../plan/subsystems/surfaceEffectsKey';
 import { SURFACE_TILE_LANE_SPECS } from '../../../stream/data/surfaceTileLaneSpecs';
 import { PATCH_INSTANCE } from '../../data/patchInstance.constants';
-import { SURFACE_TILE_SHARED_LAYOUT_ENTRIES } from '../../data/surfaceTileSharedLayoutEntries.constants';
 import { SURFACE_TILE_UNIFORMS } from '../uniforms/surfaceTileUniforms';
 import { SURFACE_TILE_VARIANTS } from '../../data/surfaceTileVariants.constants';
 import { fillPatchInstanceColumns } from '../../utils/fillPatchInstanceColumns';
 import { patchInstanceScratch } from '../../utils/patchInstanceScratch';
 import { surfaceTileMeshShadowBindGroup } from '../../utils/surfaceTileMeshShadowBindGroup';
-
-const SHARED_BINDINGS = SURFACE_TILE_SHARED_LAYOUT_ENTRIES.map((entry) => entry.binding);
 
 /**
  * Rebuild the per-frame `PatchInstance` records from `args.tiles` and issue one instanced indexed
@@ -104,9 +101,8 @@ export const drawSurfaceTiles: DrawFn<SurfaceTileDef, [args: SurfaceTileDrawArgs
       : packMeshShadowCasters(meshShadows.casters, meshShadows.tuning),
   );
 
-  // Positional, so binding i is entry i; a binding the variant lacks stays null (an extra
-  // entry is a WebGPU validation error).
-  const bound: (BindableResource | null)[] = Array.from({ length: 10 }, () => null);
+  // By binding number; the variant's layout names which of them its shader declares.
+  const bound: (BindableResource | null)[] = [];
   bound[0] = resources.uniforms;
   bound[1] = patches;
   bound[3] = resources.baseSampler;
@@ -117,19 +113,21 @@ export const drawSurfaceTiles: DrawFn<SurfaceTileDef, [args: SurfaceTileDrawArgs
   for (const product of SURFACE_TILE_PRODUCTS) {
     bound[SURFACE_TILE_LANE_SPECS[product].binding] = atlasViews[product];
   }
-  const bindGroup = cachedBindGroup(
+  const { order, vars } = variant.layout;
+  const group = bindGroup(
     device,
     variant.layout,
-    // Only the variant's own bindings, in binding order; a missing one throws on the count check.
-    ...bound.filter(
-      (resource, binding): resource is BindableResource =>
-        resource !== null &&
-        (SHARED_BINDINGS.includes(binding) || variant.bindings.includes(binding)),
+    Object.fromEntries(
+      order.map((name) => {
+        const resource = bound[vars[name]!.binding];
+        if (!resource) throw new Error(`drawSurfaceTiles: no resource for '${name}'`);
+        return [name, resource];
+      }),
     ),
   );
 
   pass.setPipeline(pipelines[`${variant.name}${args.mirrored ? 'Front' : 'Back'}`]);
-  pass.setBindGroup(0, bindGroup);
+  pass.setBindGroup(0, group);
   pass.setBindGroup(1, surfaceTileMeshShadowBindGroup(surface, meshShadows?.view ?? null));
   pass.setIndexBuffer(resources.indices.index, resources.indices.indexFormat);
   pass.drawIndexed(resources.indices.indexCount, tileCount);

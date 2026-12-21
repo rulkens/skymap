@@ -25,7 +25,7 @@
  *
  * Four components for both dtypes — WebGPU has no `float16x3`, and one
  * layout for both dtypes keeps "which GPUVertexFormat" a table lookup
- * (`SHELL_VERTEX_FORMAT`) rather than a branch. `32 + vertexCount·4·s` is a
+ * (`LOCAL_BUBBLE_VERTEX_LAYOUTS`) rather than a branch. `32 + vertexCount·4·s` is a
  * multiple of 4 for both `s` (2 for f16, 4 for f32), so every block below the
  * header is a plain typed-array view with no padding to reason about.
  */
@@ -41,12 +41,12 @@ import {
 const MAGIC = 0x4c454853; // "SHEL" little-endian
 const VERSION = 1;
 const HEADER_BYTES = 32;
-export const COMPONENTS_PER_VERTEX = 4;
+const COMPONENTS_PER_VERTEX = 4;
 const REGENERATE_HINT = 'regenerate via "npm run build-local-bubble"';
 
 const DTYPE_TO_ID: Record<ShellMeshDtype, number> = { f16: 0, f32: 1 };
 const ID_TO_DTYPE: ReadonlyArray<ShellMeshDtype> = ['f16', 'f32'];
-export const BYTES_PER_COMPONENT: Record<ShellMeshDtype, number> = { f16: 2, f32: 4 };
+const BYTES_PER_COMPONENT: Record<ShellMeshDtype, number> = { f16: 2, f32: 4 };
 
 /**
  * Encode a `ShellMesh` to an ArrayBuffer. Pure — no I/O.

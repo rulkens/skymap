@@ -1,7 +1,7 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { MilkyWayCloudDef } from '../../@types/MilkyWayCloudDef';
 import type { MilkyWayCloudDrawArgs } from '../../@types/MilkyWayCloudDrawArgs';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import DUST from '../../../../../services/gpu/shaders/milkyWay/sprites/dust.wesl?static';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { cloudUniformValues } from '../../utils/cloudUniformValues';
@@ -27,6 +27,9 @@ export const drawMilkyWayCloudDust: DrawFn<MilkyWayCloudDef, [args: MilkyWayClou
     cloudUniformValues(args),
   );
   pass.setPipeline(pipelines.dust);
-  pass.setBindGroup(0, cachedBindGroup(device, MILKY_WAY_CLOUD_LAYOUT, resources.dustUniforms));
+  pass.setBindGroup(
+    0,
+    bindGroup(device, MILKY_WAY_CLOUD_LAYOUT, { uniforms: resources.dustUniforms }),
+  );
   drawCloudBillboards(pass, resources.corner, dustBuf, dustCount);
 };

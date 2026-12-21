@@ -20,15 +20,11 @@ import { sunDirLocal } from '../../../../utils/camera/bodyCompose/sunDirLocal';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { bodySceneBodyPartition } from '../../slabs/present/bodySceneBodyPartition';
 import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
-import { PLANET_INSTANCE_FLOATS } from '../data/planetInstanceFloats.constants';
 import { drawPlanet } from '../render/draw/drawPlanet';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import { seedIndexOfBody } from '../../../../utils/picking/seedIndexOfBody';
 import { bodySlabFlooredPick } from '../../../../services/engine/helpers/bodySlabFlooredPick';
 import { drawBodyPickSphere } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickSphere';
-
-// A `'body'` row draws at most one planet, so one record is reused.
-const staging = new Float32Array(PLANET_INSTANCE_FLOATS);
 
 export function planetsPass(runtime: BodyRuntime): ContentPass {
   return passDef({
@@ -70,20 +66,12 @@ export function planetsPass(runtime: BodyRuntime): ContentPass {
       const cam = bodySlabCamLocal(pose.eyeRelBodyM, planet.surface.datumRadiusM);
 
       // composeBodySlabMvp returns f64; narrow at the write.
-      staging.set(narrowMat4(mvp), 0);
-      staging[16] = planet.albedo[0];
-      staging[17] = planet.albedo[1];
-      staging[18] = planet.albedo[2];
-      staging[19] = 0; // pad
-      staging[20] = sun[0];
-      staging[21] = sun[1];
-      staging[22] = sun[2];
-      staging[23] = 0; // pad
-      staging[24] = cam[0];
-      staging[25] = cam[1];
-      staging[26] = cam[2];
-      staging[27] = 0; // pad
-      drawPlanet(pass, planetRenderer, planetIndex, staging);
+      drawPlanet(pass, planetRenderer, planetIndex, {
+        mvp: narrowMat4(mvp),
+        albedo: planet.albedo,
+        sunDir: sun,
+        camPos: cam,
+      });
     },
 
     // The packed id carries the STABLE `SCENE_PLANETS` index, not a slot in any

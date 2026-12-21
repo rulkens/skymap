@@ -1,5 +1,5 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import type { AtmosphereUniformValues } from '../../@types/AtmosphereUniformValues';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
@@ -27,17 +27,15 @@ export const drawAtmosphereShell: DrawFn<
   drawShellMesh(
     pass,
     resources.mesh,
-    cachedBindGroup(
-      device,
-      SHELL_LAYOUT,
-      body.shell,
-      resources.sampler,
-      body.skyViewLut,
-      body.transmittanceLut,
-      resources.rings.cache.get(bodyId)?.strip ?? resources.placeholderRing,
-      depth.view,
-      body.shellDepthFrame,
-    ),
+    bindGroup(device, SHELL_LAYOUT, {
+      uniforms: body.shell,
+      lutSamp: resources.sampler,
+      skyViewLut: body.skyViewLut,
+      transmittanceLut: body.transmittanceLut,
+      ringTexture: resources.rings.cache.get(bodyId)?.strip ?? resources.placeholderRing,
+      sceneDepth: depth.view,
+      depthFrame: body.shellDepthFrame,
+    }),
     [pipelines.shell, pipelines.shellAdd],
   );
 };

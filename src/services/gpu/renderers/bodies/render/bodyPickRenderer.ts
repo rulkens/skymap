@@ -11,7 +11,6 @@ import { rendererDef } from '../../../rendererDef';
 import { meshBuffers } from '../../../resources/meshBuffers';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { keyed } from '../../../resources/keyed';
-import { scratchPool } from '../../../resources/scratchPool';
 import {
   BODY_SPHERE_RINGS,
   BODY_SPHERE_SEGMENTS,
@@ -19,9 +18,9 @@ import {
 import { uvSphereMesh } from '../../../../../utils/math/uvSphereMesh';
 import type { BodyPickSphereCallRecord } from '../@types/BodyPickSphereCallRecord';
 import type { BodyPickPointCallRecord } from '../@types/BodyPickPointCallRecord';
-import { BODY_PICK_GLINT_STRIDE } from '../data/bodyPickGlintStride.constants';
 import { BODY_PICK_INITIAL_POINTS } from '../data/bodyPickInitialPoints.constants';
 import { BODY_PICK_SLOT_STRIDE } from '../data/bodyPickSlotStride.constants';
+import { BODY_PICK_GLINT_VERTEX_LAYOUT } from './layouts/bodyPickGlintVertexLayout';
 import { bodyPickGlintPipeline } from './pipelines/bodyPickGlintPipeline';
 import { bodyPickPointPipeline } from './pipelines/bodyPickPointPipeline';
 import { bodyPickSpherePipeline } from './pipelines/bodyPickSpherePipeline';
@@ -50,11 +49,10 @@ export function createBodyPickRenderer(device: GPUDevice, reversedZ: boolean): B
             uniforms: uniformBuffer(BODY_PICK_SLOT_STRIDE),
             instances: vertexBuffer({
               resizable: true,
-              initialBytes: BODY_PICK_INITIAL_POINTS * BODY_PICK_GLINT_STRIDE,
+              initialBytes: BODY_PICK_INITIAL_POINTS * BODY_PICK_GLINT_VERTEX_LAYOUT[0].arrayStride,
             }),
           }),
         ),
-        staging: scratchPool(),
       },
     }),
   );

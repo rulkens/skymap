@@ -1,6 +1,6 @@
 import type { DebugLineRenderer } from '../@types/DebugLineRenderer';
 import { CAMERA_UNIFORM_BYTES } from '../../../lib/cameraUniforms';
-import { DEBUG_LINE_INSTANCE_LAYOUT } from '../../../lib/debugLineInstanceLayout';
+import { DEBUG_LINE_VERTEX_LAYOUT } from '../../../lib/debugLineVertexLayout';
 import { UNIT_QUAD_STRIP_CORNERS } from '../../../lib/unitQuad';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
@@ -29,10 +29,10 @@ export function createDebugLineRenderer(
       resources: {
         uniforms: uniformBuffer(CAMERA_UNIFORM_BYTES),
         corners: vertexBuffer(UNIT_QUAD_STRIP_CORNERS.byteLength, UNIT_QUAD_STRIP_CORNERS),
-        chunk: scratch({
-          floats: DEBUG_LINE_CHUNK_LINES * (DEBUG_LINE_INSTANCE_LAYOUT.arrayStride / 4),
-        }),
-        instances: vertexBuffer(DEBUG_LINE_MAX_LINES * DEBUG_LINE_INSTANCE_LAYOUT.arrayStride),
+        fromAndWidth: scratch({ floats: DEBUG_LINE_CHUNK_LINES * 4 }),
+        to: scratch({ floats: DEBUG_LINE_CHUNK_LINES * 3 }),
+        color: scratch({ floats: DEBUG_LINE_CHUNK_LINES * 4 }),
+        instances: vertexBuffer(DEBUG_LINE_MAX_LINES * DEBUG_LINE_VERTEX_LAYOUT[1].arrayStride),
       },
     }),
   );

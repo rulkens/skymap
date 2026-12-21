@@ -44,12 +44,12 @@
 import package::lib::fullscreenTri::FullscreenOut;
 import package::lib::starKnee::starKnee;
 
-@group(0) @binding(0) var aggregateTex: texture_2d<f32>;
-@group(0) @binding(1) var aggregateSampler: sampler;
+@group(0) @binding(0) var offscreenTex: texture_2d<f32>;
+@group(0) @binding(1) var offscreenSampler: sampler;
 
 @fragment
 fn fs(in: FullscreenOut) -> @location(0) vec4<f32> {
-  let aggregateTexel = textureSample(aggregateTex, aggregateSampler, in.uv);
+  let aggregateTexel = textureSample(offscreenTex, offscreenSampler, in.uv);
   let scalar = aggregateTexel.a; // summed RAW pre-knee scalar (offscreen alpha)
   // Knee the summed scalar, then rescale the summed tinted rgb onto it, hue
   // preserved. select() guards the scalar == 0 no-coverage texel from a 0/0.

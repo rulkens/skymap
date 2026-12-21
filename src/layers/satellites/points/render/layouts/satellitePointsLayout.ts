@@ -1,10 +1,6 @@
-import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import PICK from '../../../../../services/gpu/shaders/satellites/points/pick.wesl?static';
+import VERTEX from '../../../../../services/gpu/shaders/satellites/points/vertex.wesl?static';
+import FRAGMENT from '../../../../../services/gpu/shaders/satellites/points/fragment.wesl?static';
 
-/** Group 0 of the dot and pick pipelines: occluders and depth (lib/trailOcclusion), uniforms, the profile table. */
-export const SATELLITE_POINTS_LAYOUT = bindGroupLayoutSpec('satellite-points-bgl', [
-  bufferEntry(0, GPUShaderStage.FRAGMENT, 'uniform'),
-  { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
-  bufferEntry(2, GPUShaderStage.VERTEX, 'uniform'),
-  bufferEntry(3, GPUShaderStage.VERTEX, 'uniform'),
-]);
+export const SATELLITE_POINTS_LAYOUT = bindGroupLayoutOf([PICK, VERTEX, FRAGMENT], 0);

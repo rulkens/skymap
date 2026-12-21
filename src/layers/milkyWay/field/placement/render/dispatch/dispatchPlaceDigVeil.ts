@@ -1,4 +1,4 @@
-import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
 import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import type { PlaceDigVeilDispatchInput } from '../../@types/PlaceDigVeilDispatchInput';
@@ -49,13 +49,11 @@ export const dispatchPlaceDigVeil: DispatchFn<PlacementDef, [input: PlaceDigVeil
   pass.setPipeline(pipelines.placeDigVeil);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      PLACE_DIG_VEIL_LAYOUT,
-      resources.digParams,
-      { buffer: placementScan(placement, 'dig').prefix },
-      input.hiiCompsBuffer,
-    ),
+    bindGroup(device, PLACE_DIG_VEIL_LAYOUT, {
+      params: resources.digParams,
+      prefixBuf: { buffer: placementScan(placement, 'dig').prefix },
+      comps: input.hiiCompsBuffer,
+    }),
   );
   pass.dispatchWorkgroups(Math.ceil(budget.count / WORKGROUP_SIZE));
 };

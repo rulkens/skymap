@@ -1,7 +1,7 @@
 import type { DomeResampleDef } from '../../../../../../@types/rendering/DomeResampleDef';
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { DOME_RESAMPLE_LAYOUT } from '../layouts/domeResampleLayout';
 
 /**
@@ -17,6 +17,6 @@ export const drawDomeResample: DrawFn<DomeResampleDef, [faces: GPUTextureView]> 
   drawFullscreen(
     pass,
     pipelines.colour,
-    cachedBindGroup(device, DOME_RESAMPLE_LAYOUT, faces, resources.sampler),
+    bindGroup(device, DOME_RESAMPLE_LAYOUT, { faces, faceSampler: resources.sampler }),
   );
 };

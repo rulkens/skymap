@@ -1,6 +1,6 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../../../../shaders/additiveUpsample/vertex.wesl?static';
+import FRAGMENT from '../../../../shaders/additiveUpsample/fragment.wesl?static';
 
-export const UPSAMPLE_LAYOUT = bindGroupLayoutSpec('upsample-bgl', [
-  { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-  { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-]);
+/** The star-aggregate upsample fragment declares the same two variables, so one bind group serves both pipelines. */
+export const UPSAMPLE_LAYOUT = bindGroupLayoutOf([VERTEX, FRAGMENT], 0);

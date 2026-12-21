@@ -2,13 +2,13 @@ import { drawBodyGlints } from '../../../../services/gpu/renderers/bodies/render
 import { passDef } from '../../../../services/engine/frame/passDef';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyPointPick } from '../../../../@types/rendering/bodyPickRenderer/BodyPointPick';
+import type { BodyGlint } from '../../../../@types/rendering/BodyGlint';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { BlackHolesRuntime } from '../../@types/BlackHolesRuntime';
 import { BLACK_HOLES } from '../data/blackHoles';
 import { packPickWord } from '../../../../data/selectionEncoding';
 import { GLINT_MIN_BRIGHTNESS } from '../../../../data/rendering/glintMinBrightness';
 import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
-import { BODY_GLINT_INSTANCE_FLOATS } from '../../../../data/rendering/bodyGlintInstanceFloats';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { blackHoleAnchorId } from '../present/blackHoleAnchorId';
@@ -29,9 +29,6 @@ import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/re
  * Outside a focus sphere the marker dims and leaves the pick, like the stars.
  */
 export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
-  // Reused across frames: the hot path allocates nothing.
-  const staging = new Float32Array(BLACK_HOLES.length * BODY_GLINT_INSTANCE_FLOATS);
-
   return passDef({
     name: 'black-hole-marker',
 
@@ -54,32 +51,24 @@ export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
     draw(pass, view, ctx, state, { markerRenderer }) {
       const states = sceneBodyStates(state, ctx);
       const camPos = view.camPos;
-      let count = 0;
+      const instances: BodyGlint[] = [];
       for (const row of BLACK_HOLES) {
         const brightness = blackHoleMarkerBrightness(row, camPos, states);
         if (brightness <= GLINT_MIN_BRIGHTNESS) continue;
         const positionMpc = states.get(blackHoleAnchorId(row))!.positionMpc;
-        const base = count * BODY_GLINT_INSTANCE_FLOATS;
-        staging[base + 0] = positionMpc[0] - camPos[0];
-        staging[base + 1] = positionMpc[1] - camPos[1];
-        staging[base + 2] = positionMpc[2] - camPos[2];
-        staging[base + 3] = row.glintTint[0];
-        staging[base + 4] = row.glintTint[1];
-        staging[base + 5] = row.glintTint[2];
-        staging[base + 6] = brightness * focusAlphaMultiplier(positionMpc, ctx.snapshot.focus);
-        count++;
+        instances.push({
+          position: [
+            positionMpc[0] - camPos[0],
+            positionMpc[1] - camPos[1],
+            positionMpc[2] - camPos[2],
+          ],
+          color: row.glintTint,
+          brightness: brightness * focusAlphaMultiplier(positionMpc, ctx.snapshot.focus),
+        });
       }
-      if (count === 0) return;
+      if (instances.length === 0) return;
       const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
-      drawBodyGlints(
-        pass,
-        markerRenderer,
-        staging,
-        count,
-        rebasedVp,
-        view.viewportPx,
-        ctx.drawPxPerRad,
-      );
+      drawBodyGlints(pass, markerRenderer, instances, rebasedVp, view.viewportPx, ctx.drawPxPerRad);
     },
 
     drawPick(pass, view, ctx, state, { picks: pickRenderer }) {

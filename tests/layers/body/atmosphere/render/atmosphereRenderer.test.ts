@@ -214,7 +214,7 @@ describe('createAtmosphereRenderer — the MULTIPLY/ADD pair', () => {
 
     const resized = { label: 'foreground-depth-resized' } as unknown as GPUTextureView;
     drawAtmosphereShell(shellRenderPass(), renderer, 'earth', uniforms, shellDepth(resized));
-    expect(bindGroupLabels().slice(afterFirst)).toEqual(['atmosphere-shell-bgl']);
+    expect(bindGroupLabels().slice(afterFirst)).toEqual(['atmosphere/shell/vertex.wesl@group0']);
   });
 });
 
@@ -251,8 +251,8 @@ describe('reconcile — tier-switchable sky-view LUT size', () => {
     drawAtmosphereShell(shellRenderPass(), renderer, 'earth', UNIFORMS, shellDepth());
     drawAerialPerspective(aerialRenderPass(), renderer, 'earth', depthView);
     expect(bindGroupLabels().slice(bindGroupsBefore)).toEqual([
-      'atmosphere-shell-bgl',
-      'atmosphere-aerial-bgl',
+      'atmosphere/shell/vertex.wesl@group0',
+      'atmosphere/aerialPerspective/fragment.wesl@group0',
     ]);
   });
 });

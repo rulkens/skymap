@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bindGroupLayoutOf } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
 import { bindGroup } from '../../../../src/services/gpu/resources/bindGroup';
+import CONSTELLATION_FRAGMENT from '../../../../src/services/gpu/shaders/constellations/fragment.wesl?static';
 import CUBE_BLIT from '../../../../src/services/gpu/shaders/cubeFaceBlit/cubeFaceBlit.wesl?static';
 
 const LAYOUT = bindGroupLayoutOf(CUBE_BLIT, 0);
@@ -69,5 +70,21 @@ describe('bindGroup', () => {
       () => bindGroupLayoutOf(CUBE_BLIT, 3),
     ];
     expect(calls).toHaveLength(6);
+  });
+
+  it('types each group of a multi-group shader by its own variables', () => {
+    const { device } = fakeDevice();
+    const { buffer } = resources();
+    const camera = bindGroupLayoutOf(CONSTELLATION_FRAGMENT, 0);
+    const fade = bindGroupLayoutOf(CONSTELLATION_FRAGMENT, 1);
+    const calls = [
+      () => bindGroup(device, camera, { uniforms: buffer }),
+      () => bindGroup(device, fade, { fade: buffer }),
+      // @ts-expect-error `fade` belongs to group 1, not group 0
+      () => bindGroup(device, camera, { uniforms: buffer, fade: buffer }),
+      // @ts-expect-error `uniforms` belongs to group 0, not group 1
+      () => bindGroup(device, fade, { fade: buffer, uniforms: buffer }),
+    ];
+    expect(calls).toHaveLength(4);
   });
 });

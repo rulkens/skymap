@@ -4,7 +4,7 @@ import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { ConstellationDef } from '../../@types/ConstellationDef';
 import type { ConstellationsArtifact } from '../../@types/ConstellationsArtifact';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { CONSTELLATION_FADE_UNIFORMS } from '../uniforms/constellationFadeUniforms';
 import { CONSTELLATION_UNIFORMS } from '../uniforms/constellationUniforms';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
@@ -60,8 +60,8 @@ export const drawConstellations: DrawFn<
   writeUniformBuffer(device, fade, CONSTELLATION_FADE_UNIFORMS, { opacity: fadeOpacity });
 
   pass.setPipeline(pipelines.lines);
-  pass.setBindGroup(0, cachedBindGroup(device, CONSTELLATION_LAYOUT, uniforms));
-  pass.setBindGroup(1, cachedBindGroup(device, FADE_UNIFORMS_LAYOUT, fade));
+  pass.setBindGroup(0, bindGroup(device, CONSTELLATION_LAYOUT, { uniforms }));
+  pass.setBindGroup(1, bindGroup(device, FADE_UNIFORMS_LAYOUT, { fade }));
   pass.setIndexBuffer(quad.index, quad.indexFormat);
   pass.setVertexBuffer(0, quad.positions);
   pass.setVertexBuffer(1, instances.current);

@@ -1,15 +1,7 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import SHADER from '../../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapOrientationTensor.wesl?static';
 
-const CS = GPUShaderStage.COMPUTE;
-
-/** The tensor kernel (grid uniform) and both tensor blurs (sigma uniform) bind the same shape. */
-export const TENSOR_LAYOUT = bindGroupLayoutSpec('ism-map-orientation-tensor-bgl', [
-  { binding: 0, visibility: CS, texture: { sampleType: 'unfilterable-float' } },
-  {
-    binding: 1,
-    visibility: CS,
-    storageTexture: { access: 'write-only', format: 'rgba16float', viewDimension: '2d' },
-  },
-  bufferEntry(2, CS, 'uniform'),
-]);
+export const TENSOR_LAYOUT = bindGroupLayoutOf(SHADER, 0, {
+  // 32-bit float: not filterable, read by textureLoad only.
+  srcTex: { sampleType: 'unfilterable-float' },
+});

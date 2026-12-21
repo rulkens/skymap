@@ -1,6 +1,6 @@
 import type { AsteroidKeplerRows } from '../@types/AsteroidKeplerRows';
 import type { AsteroidsRuntime } from '../../@types/AsteroidsRuntime';
-import { cachedBindGroup } from '../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../services/gpu/resources/bindGroup';
 import { ASTEROID_KEPLER_LAYOUT } from '../render/layouts/asteroidKeplerLayout';
 
 /** The uploaded catalog's rows, or null before an upload and after `clearAsteroidRows`. */
@@ -28,16 +28,14 @@ export function asteroidKeplerRows(runtime: AsteroidsRuntime): AsteroidKeplerRow
     visible: visible.current,
     visibleTags: visibleTags.current,
     draws: draws.current,
-    computeGroup: cachedBindGroup(
-      device,
-      ASTEROID_KEPLER_LAYOUT,
-      resources.uniforms,
-      elementsA.current,
-      elementsB.current,
-      extra.current,
-      visible.current,
-      visibleTags.current,
-      draws.current,
-    ),
+    computeGroup: bindGroup(device, ASTEROID_KEPLER_LAYOUT, {
+      kepler: resources.uniforms,
+      elementsA: elementsA.current,
+      elementsB: elementsB.current,
+      extra: extra.current,
+      visible: visible.current,
+      visibleTags: visibleTags.current,
+      draws: draws.current,
+    }),
   };
 }

@@ -1,5 +1,5 @@
 import type { Ready } from '../../../../../@types/rendering/Ready';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { textureView } from '../../../../../services/gpu/resources/textureView';
 import type { SurfaceTileDef } from '../@types/SurfaceTileDef';
 import { SURFACE_TILE_MESH_SHADOW_LAYOUT } from '../render/layouts/surfaceTileMeshShadowLayout';
@@ -13,11 +13,9 @@ export function surfaceTileMeshShadowBindGroup(
   view: GPUTextureView | null,
 ): GPUBindGroup {
   const { device, resources } = tiles;
-  return cachedBindGroup(
-    device,
-    SURFACE_TILE_MESH_SHADOW_LAYOUT,
-    resources.meshShadowCasters,
-    view ?? textureView(resources.meshShadowStandIn, { dimension: '2d-array' }),
-    resources.meshShadowSampler,
-  );
+  return bindGroup(device, SURFACE_TILE_MESH_SHADOW_LAYOUT, {
+    meshCasters: resources.meshShadowCasters,
+    meshShadowMap: view ?? textureView(resources.meshShadowStandIn, { dimension: '2d-array' }),
+    meshShadowSampler: resources.meshShadowSampler,
+  });
 }

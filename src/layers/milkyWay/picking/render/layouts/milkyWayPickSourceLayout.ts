@@ -1,7 +1,5 @@
-import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import PICK_VS from '../../../../../services/gpu/shaders/milkyWay/pick/vertex.wesl?static';
+import PICK_FS from '../../../../../services/gpu/shaders/milkyWay/pick/pick.wesl?static';
 
-/** @group(2) MilkyWayPickUniforms, read by the vertex stage. */
-export const MILKY_WAY_PICK_SOURCE_LAYOUT = bindGroupLayoutSpec('milky-way-pick-source-bgl', [
-  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
-]);
+export const MILKY_WAY_PICK_SOURCE_LAYOUT = bindGroupLayoutOf([PICK_VS, PICK_FS], 2);

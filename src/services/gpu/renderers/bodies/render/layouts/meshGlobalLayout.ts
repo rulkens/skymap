@@ -1,8 +1,5 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../../../../shaders/bodies/meshBody/vertex.wesl?static';
+import FRAGMENT from '../../../../shaders/bodies/meshBody/fragment.wesl?static';
 
-/** Group 1: the material sampler, the env-BRDF LUT and the LUT's clamp sampler. */
-export const MESH_GLOBAL_LAYOUT = bindGroupLayoutSpec('meshBody-global-bgl', [
-  { binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-  { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-  { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-]);
+export const MESH_GLOBAL_LAYOUT = bindGroupLayoutOf([VERTEX, FRAGMENT], 1);

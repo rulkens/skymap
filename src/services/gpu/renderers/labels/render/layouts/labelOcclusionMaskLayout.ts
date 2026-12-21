@@ -1,11 +1,8 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../../../../shaders/labels/vertexOccludeMask.wesl?static';
+import FRAGMENT from '../../../../shaders/labels/fragmentOccludeMask.wesl?static';
 
-// The mask variant's whole group(1) (`lib/occlusionMask.wesl`) is one 32-bit float texture read
-// by `textureLoad`, in the vertex stage for the verdict and the fragment for coverage.
-export const LABEL_OCCLUSION_MASK_LAYOUT = bindGroupLayoutSpec('label-occlusion-mask-bgl', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX,
-    texture: { sampleType: 'unfilterable-float' },
-  },
-]);
+export const LABEL_OCCLUSION_MASK_LAYOUT = bindGroupLayoutOf([VERTEX, FRAGMENT], 1, {
+  // 32-bit float: not filterable, read by textureLoad only.
+  occlusionMaskTex: { sampleType: 'unfilterable-float' },
+});

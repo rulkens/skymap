@@ -1,13 +1,5 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../../../../shaders/bodies/meshBody/vertex.wesl?static';
+import FRAGMENT from '../../../../shaders/bodies/meshBody/fragment.wesl?static';
 
-// Group 2: the host's horizon atlas, read with `textureLoad` (`lib/horizonLookup.wesl`), and the
-// shadow array with its comparison sampler (`lib/meshShadow.wesl`).
-export const MESH_HORIZON_LAYOUT = bindGroupLayoutSpec('meshBody-horizon-bgl', [
-  { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-  {
-    binding: 1,
-    visibility: GPUShaderStage.FRAGMENT,
-    texture: { sampleType: 'depth', viewDimension: '2d-array' },
-  },
-  { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'comparison' } },
-]);
+export const MESH_HORIZON_LAYOUT = bindGroupLayoutOf([VERTEX, FRAGMENT], 2);

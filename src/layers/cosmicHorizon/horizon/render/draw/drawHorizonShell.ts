@@ -2,7 +2,7 @@ import type { OrbitCamera } from '../../../../../@types/camera/orbitCamera/Orbit
 import type { ViewFrustum } from '../../../../../@types/camera/projection/ViewFrustum';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { HorizonShellDef } from '../../@types/HorizonShellDef';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { writeHorizonShellUniforms } from '../../utils/writeHorizonShellUniforms';
 import { HORIZON_SHELL_LAYOUT } from '../layouts/horizonShellLayout';
 
@@ -18,6 +18,6 @@ export const drawHorizonShell: DrawFn<
   const { device, pipelines, resources } = shell;
   writeHorizonShellUniforms(device, resources.uniforms, cam, frustum, fadeAlpha);
   pass.setPipeline(pipelines.shell);
-  pass.setBindGroup(0, cachedBindGroup(device, HORIZON_SHELL_LAYOUT, resources.uniforms));
+  pass.setBindGroup(0, bindGroup(device, HORIZON_SHELL_LAYOUT, { uniforms: resources.uniforms }));
   pass.draw(6, 1);
 };

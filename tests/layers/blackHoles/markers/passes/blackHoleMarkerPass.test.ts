@@ -119,12 +119,10 @@ describe('blackHoleMarkerPass', () => {
     far.pass.draw(PASS_STUB, makeView(FROM_EARTH), makeCtx(FROM_EARTH), state, {
       markerRenderer: far.markerRenderer,
     } as never);
-    const [, instances, count] = far.markerRenderer.draw.mock.calls[0]!;
-    expect(count).toBe(1);
-    expect(instances[6]).toBeCloseTo(BLACK_HOLES[0]!.glintBaseIntensity, 6);
-    expect(Array.from(instances.slice(3, 6))).toEqual(
-      BLACK_HOLES[0]!.glintTint.map((c) => Math.fround(c)),
-    );
+    const [, instances] = far.markerRenderer.draw.mock.calls[0]!;
+    expect(instances).toHaveLength(1);
+    expect(instances[0].brightness).toBeCloseTo(BLACK_HOLES[0]!.glintBaseIntensity, 6);
+    expect(Array.from(instances[0].color)).toEqual(BLACK_HOLES[0]!.glintTint);
 
     const near = makePass();
     expect(near.pass.enabled(state, makeCtx(INSIDE_BAND), makeView(INSIDE_BAND))).toBe(false);
@@ -147,7 +145,10 @@ describe('blackHoleMarkerPass', () => {
       markerRenderer,
     } as never);
     const [, instances] = markerRenderer.draw.mock.calls[0]!;
-    expect(instances[6]).toBeCloseTo(BLACK_HOLES[0]!.glintBaseIntensity * FOCUS_DIM_FLOOR, 6);
+    expect(instances[0].brightness).toBeCloseTo(
+      BLACK_HOLES[0]!.glintBaseIntensity * FOCUS_DIM_FLOOR,
+      6,
+    );
     expect(stampedIds(FROM_EARTH, RECEDE_ALL)).toEqual([]);
   });
 });

@@ -2,7 +2,7 @@ import type { Resourced } from '../../../../../@types/rendering/Resourced';
 import type { TexturedDiskDef } from '../@types/TexturedDiskDef';
 import type { TexturedDiskViews } from '../@types/TexturedDiskViews';
 import type { TexturedDiskRenderer } from '../@types/TexturedDiskRenderer';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { sizedBufferBinding } from '../../../../../services/gpu/resources/sizedBufferBinding';
 import { UNIFORM_SLOT_STRIDE } from '../../../../../services/gpu/resources/uniformSlotStride';
 import { TEXTURED_DISK_UNIFORM_LAYOUT } from '../render/uniforms/texturedDiskUniforms';
@@ -17,17 +17,15 @@ export function texturedDiskBindGroup(
   const { device, resources } = disks;
   const { atlas, hiRes } = views;
   if (atlas === null || hiRes === null) return null;
-  return cachedBindGroup(
-    device,
-    TEXTURED_DISK_LAYOUT,
-    sizedBufferBinding(
+  return bindGroup(device, TEXTURED_DISK_LAYOUT, {
+    uniforms: sizedBufferBinding(
       resources.uniforms,
       TEXTURED_DISK_UNIFORM_LAYOUT.size,
       viewSlot * UNIFORM_SLOT_STRIDE,
     ),
-    atlas,
-    resources.atlasSampler,
-    hiRes,
-    resources.hiResSampler,
-  );
+    atlasTex: atlas,
+    atlasSmp: resources.atlasSampler,
+    hiResTex: hiRes,
+    hiResSmp: resources.hiResSampler,
+  });
 }

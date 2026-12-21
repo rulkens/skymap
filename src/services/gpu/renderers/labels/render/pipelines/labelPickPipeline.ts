@@ -4,7 +4,7 @@ import type { RenderPipelineSpec } from '../../../../../../../packages/shared/sr
 import type { LabelPickPipelineOptions } from '../../@types/LabelPickPipelineOptions';
 import PICK from '../../../../shaders/labels/pick.wesl?static';
 import { resolveDepthCompare } from '../../../../../../utils/gpu/resolveDepthCompare';
-import { LABEL_PICK_INSTANCE_STRIDE } from '../../data/labelPickInstanceStride.constants';
+import { LABEL_PICK_VERTEX_LAYOUT } from '../layouts/labelPickVertexLayout';
 import { LABEL_PICK_LAYOUT } from '../layouts/labelPickLayout';
 
 export function labelPickPipeline(opts: LabelPickPipelineOptions): RenderPipelineSpec {
@@ -14,16 +14,7 @@ export function labelPickPipeline(opts: LabelPickPipelineOptions): RenderPipelin
     vertex: {
       module: PICK,
       entryPoint: opts.reversedZ ? 'vsReversed' : 'vs',
-      buffers: [
-        {
-          arrayStride: LABEL_PICK_INSTANCE_STRIDE,
-          stepMode: 'instance',
-          attributes: [
-            { shaderLocation: 0, offset: 0, format: 'float32x4' }, // rectPx
-            { shaderLocation: 1, offset: 16, format: 'uint32' }, // packedId
-          ],
-        },
-      ],
+      buffers: LABEL_PICK_VERTEX_LAYOUT,
     },
     fragment: { module: PICK, entryPoint: 'fsPick', targets: [{ format: 'r32uint' }] },
     primitive: { topology: 'triangle-list' },

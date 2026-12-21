@@ -15,24 +15,16 @@ describe('SURFACE_TILE_VARIANTS', () => {
     }
   });
 
-  // The renderer's layout is these shared entries plus each variant's list; a
-  // shader declaring another binding (or the layout one it lacks) fails only on a
-  // real GPU otherwise.
-  const SHARED_BINDINGS = [0, 1, 2, 4];
+  // The layout is generated from the shaders, so only the lane atlases' fixed binding numbers can drift.
   const declaredBindings = (wgsl: string) =>
     [...wgsl.matchAll(/@group\(0\)\s*@binding\((\d+)\)/g)].map((m) => Number(m[1]));
 
-  it("each variant's WGSL bindings are the shared layout plus its own list, atlases included", () => {
+  it("each variant's WGSL declares the atlas bindings the lane specs name", () => {
     for (const [key, variant] of Object.entries(SURFACE_TILE_VARIANTS)) {
       const declared = new Set([
         ...declaredBindings(vertex.code),
         ...declaredBindings(variant.fragment.code),
       ]);
-      const layout = new Set([...SHARED_BINDINGS, ...variant.bindings]);
-      expect(
-        [...declared].sort((a, b) => a - b),
-        `'${key}'`,
-      ).toEqual([...layout].sort((a, b) => a - b));
       for (const [product, row] of Object.entries(SURFACE_TILE_LANE_SPECS)) {
         // Night's atlas is bound only where the variant shades night.
         if (product === 'night' && !declared.has(row.binding)) continue;

@@ -1,7 +1,5 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import BUBBLE_PRESENT_VS from '../../../../../../services/gpu/shaders/milkyWay/field/bubblePresent/vertex.wesl?static';
+import BUBBLE_PRESENT_FS from '../../../../../../services/gpu/shaders/milkyWay/field/bubblePresent/fragment.wesl?static';
 
-/** Just io.wesl's camera uniform: the quads are placed from the instance buffer alone. */
-export const BUBBLE_PRESENT_LAYOUT = bindGroupLayoutSpec('galaxy-bubble-present-bgl', [
-  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
-]);
+export const BUBBLE_PRESENT_LAYOUT = bindGroupLayoutOf([BUBBLE_PRESENT_VS, BUBBLE_PRESENT_FS], 0);

@@ -2,7 +2,7 @@ import type { Resourced } from '../../../../../@types/rendering/Resourced';
 import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import type { GalaxyFieldDef } from '../../@types/GalaxyFieldDef';
 import type { IsmMapDef } from '../../ismMap/@types/IsmMapDef';
 import type { FieldFrameTextures } from '../@types/FieldFrameTextures';
@@ -17,18 +17,16 @@ export const drawFieldSplat: DrawFn<
   pass.setPipeline(field.pipelines.fieldSplat);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      FIELD_SPLAT_LAYOUT,
-      resources.fieldUniforms,
-      ensureBufferBytes(device, resources.fieldComps, 0),
+    bindGroup(device, FIELD_SPLAT_LAYOUT, {
+      uniforms: resources.fieldUniforms,
+      comps: ensureBufferBytes(device, resources.fieldComps, 0),
       // A filtered sample: the transmit target has the dust map's size, not this pass's.
-      resources.dustMapSampler,
-      textures.dustTransmit,
+      dustTransmitSmp: resources.dustMapSampler,
+      dustTransmitTex: textures.dustTransmit,
       // Only fieldSplat's two stages import renorm.wesl.
-      ism.resources.armCloudRenorm,
-      ism.resources.spurCloudRenorm,
-    ),
+      armCloudRenorm: ism.resources.armCloudRenorm,
+      spurCloudRenorm: ism.resources.spurCloudRenorm,
+    }),
   );
   pass.draw(6, count, 0, first);
 };

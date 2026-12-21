@@ -1,5 +1,5 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { drawFullscreen } from '../../../../../services/gpu/resources/drawFullscreen';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import type { AtmosphereUniformValues } from '../../@types/AtmosphereUniformValues';
@@ -20,19 +20,17 @@ export const drawProbeSky: DrawFn<
   const body = resources.bodies.cache.get(bodyId);
   if (body === undefined) return;
   writeUniformBuffer(device, body.probeSky, ATMOSPHERE_UNIFORMS_LAYOUT, uniforms);
-  const group = cachedBindGroup(
-    device,
-    AERIAL_APPLY_LAYOUT,
-    body.probeSky,
-    resources.sampler,
-    body.skyViewLut,
-    body.transmittanceLut,
-    resources.placeholderRing,
-    body.scattering,
-    resources.froxelInScatter,
-    resources.froxelTransmittance,
-    farDepthView,
-  );
+  const group = bindGroup(device, AERIAL_APPLY_LAYOUT, {
+    uniforms: body.probeSky,
+    lutSamp: resources.sampler,
+    skyViewLut: body.skyViewLut,
+    transmittanceLut: body.transmittanceLut,
+    ringTexture: resources.placeholderRing,
+    params: body.scattering,
+    froxelInScatter: resources.froxelInScatter,
+    froxelTransmittance: resources.froxelTransmittance,
+    sceneDepth: farDepthView,
+  });
   drawFullscreen(pass, pipelines.probeSkyMultiply, group);
   drawFullscreen(pass, pipelines.probeSkyAdd, group);
 };

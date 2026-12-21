@@ -1,6 +1,6 @@
 import type { DispatchFn } from '../../../../../@types/rendering/DispatchFn';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import type { SkyViewParamValues } from '../../@types/SkyViewParamValues';
 import { SKY_VIEW_PARAMS_LAYOUT } from '../../data/atmosphereStructLayouts.constants';
@@ -42,16 +42,14 @@ export const dispatchSkyView: DispatchFn<
   pass.setPipeline(pipelines.skyView);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      SKY_VIEW_LAYOUT,
-      body.scattering,
-      body.skyViewParams,
-      body.transmittanceLut,
-      body.multiScatterLut,
-      resources.sampler,
-      body.skyViewLut,
-    ),
+    bindGroup(device, SKY_VIEW_LAYOUT, {
+      params: body.scattering,
+      view: body.skyViewParams,
+      transmittanceLut: body.transmittanceLut,
+      multiScatterLut: body.multiScatterLut,
+      lutSamp: resources.sampler,
+      outTex: body.skyViewLut,
+    }),
   );
   pass.dispatchWorkgroups(
     Math.ceil(body.skyViewLut.width / LUT_WORKGROUP_SIZE),

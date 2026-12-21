@@ -1,9 +1,10 @@
-import { MESH_VERTEX_SLOTS } from '../../../../../../data/mesh/meshVertexSlots';
+import { vertexLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/vertexLayoutOf';
+import VERTEX from '../../../../shaders/bodies/meshBody/vertex.wesl?static';
 
-/** One buffer per attribute array, in `@location` order: the upload and the pipeline share `MESH_VERTEX_SLOTS`. */
-export const MESH_BODY_VERTEX_LAYOUT: GPUVertexBufferLayout[] = MESH_VERTEX_SLOTS.map(
-  (slot, location) => ({
-    arrayStride: slot.bytes,
-    attributes: [{ shaderLocation: location, offset: 0, format: slot.format }],
-  }),
-);
+/** One buffer per attribute array, in `@location` order. */
+export const MESH_BODY_VERTEX_LAYOUT = [
+  vertexLayoutOf(VERTEX, 'vs', { stepMode: 'vertex', fields: ['position'] }),
+  vertexLayoutOf(VERTEX, 'vs', { stepMode: 'vertex', fields: ['normal'] }),
+  vertexLayoutOf(VERTEX, 'vs', { stepMode: 'vertex', fields: ['tangent'] }),
+  vertexLayoutOf(VERTEX, 'vs', { stepMode: 'vertex', fields: ['uv'] }),
+] as const;

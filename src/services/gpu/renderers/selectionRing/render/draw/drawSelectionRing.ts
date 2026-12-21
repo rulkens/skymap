@@ -5,7 +5,7 @@ import type { SelectionRingDef } from '../../@types/SelectionRingDef';
 import type { SelectionRingHalo } from '../../@types/SelectionRingHalo';
 import VERTEX from '../../../../shaders/selectionRing/vertex.wesl?static';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import {
   OCCLUSION_COVERAGE_GROUP_INDEX,
   createOcclusionCoverageBindGroup,
@@ -40,7 +40,7 @@ export const drawSelectionRing: DrawFn<
   pass.setPipeline(scene ? pipelines.occlude : pipelines.plain);
   pass.setBindGroup(
     0,
-    cachedBindGroup(device, SELECTION_RING_LAYOUT, resources.camera, resources.selection),
+    bindGroup(device, SELECTION_RING_LAYOUT, { cam: resources.camera, sel: resources.selection }),
   );
   if (scene) {
     pass.setBindGroup(

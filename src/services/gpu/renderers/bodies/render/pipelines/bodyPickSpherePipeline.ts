@@ -8,6 +8,7 @@ import type { RenderPipelineSpec } from '../../../../../../../packages/shared/sr
 import type { BodyPickPipelineOptions } from '../../@types/BodyPickPipelineOptions';
 import SPHERE_PICK from '../../../../shaders/bodies/spherePick.wesl?static';
 import { resolveDepthCompare } from '../../../../../../utils/gpu/resolveDepthCompare';
+import { BODY_PICK_SPHERE_VERTEX_LAYOUT } from '../layouts/bodyPickSphereVertexLayout';
 import { BODY_PICK_SPHERE_LAYOUT } from '../layouts/bodyPickSphereLayout';
 
 export function bodyPickSpherePipeline(opts: BodyPickPipelineOptions): RenderPipelineSpec {
@@ -17,12 +18,7 @@ export function bodyPickSpherePipeline(opts: BodyPickPipelineOptions): RenderPip
     vertex: {
       module: SPHERE_PICK,
       entryPoint: 'vs',
-      buffers: [
-        {
-          arrayStride: 12, // 3 x f32 position (per-vertex)
-          attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }],
-        },
-      ],
+      buffers: BODY_PICK_SPHERE_VERTEX_LAYOUT,
     },
     // r32uint cannot blend; depth resolves overlapping spheres instead.
     fragment: { module: SPHERE_PICK, entryPoint: 'fsPick', targets: [{ format: 'r32uint' }] },

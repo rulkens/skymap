@@ -1,4 +1,4 @@
-import { cachedBindGroup } from '../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../services/gpu/resources/bindGroup';
 import { SATELLITE_POINTS_LAYOUT } from '../render/layouts/satellitePointsLayout';
 
 /** The group over a renderer's own uniform and occluder buffers, `depthView` and the dots' profile table. */
@@ -9,5 +9,10 @@ export function satellitePointBindGroup(
   profiles: GPUBuffer,
   depthView: GPUTextureView,
 ): GPUBindGroup {
-  return cachedBindGroup(device, SATELLITE_POINTS_LAYOUT, occluders, depthView, uniforms, profiles);
+  return bindGroup(device, SATELLITE_POINTS_LAYOUT, {
+    occ: occluders,
+    sceneDepth: depthView,
+    uniforms,
+    profiles,
+  });
 }

@@ -1,7 +1,5 @@
-import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../../../../../services/gpu/shaders/bodies/star/vertex.wesl?static';
+import FRAGMENT from '../../../../../services/gpu/shaders/bodies/star/fragment.wesl?static';
 
-/** Binding 0 is visible to both stages: the vertex stage reads `mvp`, the fragment `tint` and `opacity`. */
-export const STAR_LAYOUT = bindGroupLayoutSpec('star-bgl', [
-  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
-]);
+export const STAR_LAYOUT = bindGroupLayoutOf([VERTEX, FRAGMENT], 0);

@@ -9,7 +9,7 @@ import FRAGMENT_OCCLUDE from '../../../../shaders/labels/fragmentOcclude.wesl?st
 import VERTEX_OCCLUDE_MASK from '../../../../shaders/labels/vertexOccludeMask.wesl?static';
 import FRAGMENT_OCCLUDE_MASK from '../../../../shaders/labels/fragmentOccludeMask.wesl?static';
 import { PREMULTIPLIED_OVER_BLEND } from '../../../../lib/blendStates';
-import { UNIT_QUAD_VERTEX_LAYOUT } from '../../../../lib/unitQuad';
+import { LABEL_LEADER_VERTEX_LAYOUT } from '../layouts/labelLeaderVertexLayout';
 import { OCCLUSION_COVERAGE_LAYOUT } from '../../occlusionCoverageGroup';
 import { LABEL_GLYPH_VERTEX_LAYOUT } from '../layouts/labelGlyphVertexLayout';
 import { LABEL_LAYOUT } from '../layouts/labelLayout';
@@ -48,7 +48,7 @@ export function labelPipeline(opts: LabelPipelineOptions): RenderPipelineSpec {
     vertex: {
       module: v.vertex.module,
       entryPoint: v.vertex[opts.entry],
-      buffers: opts.entry === 'glyphs' ? LABEL_GLYPH_VERTEX_LAYOUT : [UNIT_QUAD_VERTEX_LAYOUT],
+      buffers: opts.entry === 'glyphs' ? LABEL_GLYPH_VERTEX_LAYOUT : LABEL_LEADER_VERTEX_LAYOUT,
     },
     fragment: {
       module: v.fragment.module,

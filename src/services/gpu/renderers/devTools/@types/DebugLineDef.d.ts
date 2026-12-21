@@ -11,7 +11,11 @@ export type DebugLineDef = RendererDef<
     uniforms: UniformBufferSpec;
     corners: VertexBufferSpec;
     instances: VertexBufferSpec;
-    /** Lines are packed here, `DEBUG_LINE_CHUNK_LINES` at a time, before each upload. */
-    chunk: FloatScratchSpec;
+    /** Instance column: each line's `from` xyz and pixel width. */
+    fromAndWidth: FloatScratchSpec;
+    /** Instance column: each line's `to` xyz. */
+    to: FloatScratchSpec;
+    /** Instance column: each line's premultiplied rgba. */
+    color: FloatScratchSpec;
   }
 >;

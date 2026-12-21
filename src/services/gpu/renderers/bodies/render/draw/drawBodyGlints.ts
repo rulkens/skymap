@@ -1,29 +1,24 @@
 import type { Vec2 } from '../../../../../../../packages/shared/src/@types/math/Vec2';
+import type { BodyGlint } from '../../../../../../@types/rendering/BodyGlint';
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { BodyGlintDef } from '../../@types/BodyGlintDef';
 import VERTEX from '../../../../shaders/bodies/bodyGlint/vertex.wesl?static';
-import { BODY_GLINT_INSTANCE_FLOATS } from '../../../../../../data/rendering/bodyGlintInstanceFloats';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { writeVertices } from '../../../../../../utils/gpu/writeVertices';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { MAX_GLINTS } from '../../data/maxGlints.constants';
+import { BODY_GLINT_VERTEX_LAYOUT } from '../layouts/bodyGlintVertexLayout';
 import { BODY_GLINT_LAYOUT } from '../layouts/bodyGlintLayout';
 
 /**
- * Draw the first `count` records of `instances` (position f32x3 camera-relative, colour f32x3,
- * brightness f32) as billboards; `viewProj` is rebased into the same camera-relative frame.
- * `count` is clamped to the buffer; zero draws nothing.
+ * Draw `instances` as billboards, clamped to the buffer; `viewProj` is rebased into the same
+ * camera-relative frame as their positions. An empty batch draws nothing.
  */
 export const drawBodyGlints: DrawFn<
   BodyGlintDef,
-  [
-    instances: Float32Array,
-    count: number,
-    viewProj: Float32Array,
-    viewportPx: Vec2,
-    pxPerRad: number,
-  ]
-> = (pass, glints, instances, count, viewProj, viewportPx, pxPerRad) => {
-  const n = Math.min(Math.max(count, 0), MAX_GLINTS);
+  [instances: readonly BodyGlint[], viewProj: Float32Array, viewportPx: Vec2, pxPerRad: number]
+> = (pass, glints, instances, viewProj, viewportPx, pxPerRad) => {
+  const n = Math.min(instances.length, MAX_GLINTS);
   if (n === 0) return;
   const { device, pipelines, resources } = glints;
 
@@ -32,10 +27,23 @@ export const drawBodyGlints: DrawFn<
     viewportPx,
     pxPerRad,
   });
-  device.queue.writeBuffer(resources.instances, 0, instances, 0, n * BODY_GLINT_INSTANCE_FLOATS);
+  const { position, color, brightness } = resources;
+  for (let i = 0; i < n; i++) {
+    const glint = instances[i]!;
+    position.set(glint.position, i * 3);
+    color.set(glint.color, i * 3);
+    brightness[i] = glint.brightness;
+  }
+  writeVertices(
+    device,
+    resources.instances,
+    BODY_GLINT_VERTEX_LAYOUT[0],
+    { position, color, brightness },
+    n,
+  );
 
   pass.setPipeline(pipelines.glints);
-  pass.setBindGroup(0, cachedBindGroup(device, BODY_GLINT_LAYOUT, resources.uniforms));
+  pass.setBindGroup(0, bindGroup(device, BODY_GLINT_LAYOUT, { camera: resources.uniforms }));
   pass.setVertexBuffer(0, resources.instances);
   pass.draw(6, n);
 };

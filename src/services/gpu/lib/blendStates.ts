@@ -48,7 +48,7 @@
  * (This file exports two consts — the one-symbol-per-file rule is a `utils/`
  * and `@types/` rule; the gpu-wide shared-primitives `lib/` (a sibling to
  * `renderers/` and `passes/`) groups one domain's constants, like
- * `lib/unitQuad.ts` groups the corner data with its layout.)
+ * `lib/unitQuad.ts` groups the corner data with its indices.)
  *
  * @module
  */

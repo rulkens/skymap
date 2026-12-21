@@ -29,7 +29,7 @@ import { bodyApparentDiameterPx } from '../../../../utils/scene/bodyApparentDiam
 import { bodyFootprintRadiusM } from '../../../../utils/scene/bodyFootprintRadiusM';
 import { bodyGlintBrightnessOf } from '../../../../utils/scene/bodyGlintBrightnessOf';
 import { bodyGlintBackdropFade } from '../../../../utils/scene/bodyGlintBackdropFade';
-import { packBodyGlints } from '../../../../utils/scene/packBodyGlints';
+import { bodyGlintsOf } from '../../../../utils/scene/bodyGlintsOf';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { bandValueOf } from '../../../../services/engine/presentation/bandValueOf';
@@ -38,15 +38,10 @@ import { visibilityEntryOf } from '../../../../utils/visibility/visibilityEntryO
 import { EARTH_ENTRY } from '../../sources/earth';
 import { PLANET_ENTRY } from '../../sources/planet';
 import { GLINT_MIN_BRIGHTNESS } from '../../../../data/rendering/glintMinBrightness';
-import { MAX_GLINTS } from '../../../../services/gpu/renderers/bodies/data/maxGlints.constants';
 import { drawBodyGlints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyGlints';
 import { passDef } from '../../../../services/engine/frame/passDef';
-import { BODY_GLINT_INSTANCE_FLOATS } from '../../../../data/rendering/bodyGlintInstanceFloats';
 import { SCENE_EARTH } from '../../../../data/bodies/sceneEarth';
 import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
-
-// Reused every frame: the hot path allocates nothing.
-const staging = new Float32Array(MAX_GLINTS * BODY_GLINT_INSTANCE_FLOATS);
 
 /** Picks follow the captions, so `pickEnabled` and `drawPick` read the caption's own band. */
 function captionShown(ctx: FrameView, item: string): boolean {
@@ -84,21 +79,20 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
 
       const camPos = view.camPos;
 
-      const count = packBodyGlints(staging, glints, {
+      const instances = bodyGlintsOf(glints, {
         states,
         camPosMpc: camPos,
         pxPerRad: ctx.drawPxPerRad,
         backdropFade: bodyGlintBackdropFade(camPos, states),
       });
-      if (count === 0) return;
+      if (instances.length === 0) return;
 
       // The slab's f64 `vp`, not the f32 `view.vp`; narrowed here at the upload boundary.
       const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
       drawBodyGlints(
         pass,
         bodyGlintRenderer,
-        staging,
-        count,
+        instances,
         rebasedVp,
         view.viewportPx,
         ctx.drawPxPerRad,

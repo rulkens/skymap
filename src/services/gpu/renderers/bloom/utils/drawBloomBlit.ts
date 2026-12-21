@@ -1,7 +1,7 @@
 import type { StructLayout } from '../../../../../../packages/shared/src/@types/rendering/pipelines/StructLayout';
 import type { BloomBlitTarget } from '../../../../../@types/rendering/BloomBlitTarget';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { cachedBindGroup } from '../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../resources/bindGroup';
 import { sizedBufferBinding } from '../../../resources/sizedBufferBinding';
 import { drawFullscreen } from '../../../resources/drawFullscreen';
 import { BLOOM_SLOT_BYTES } from '../data/bloomSlotBytes.constants';
@@ -23,12 +23,10 @@ export function drawBloomBlit<V>(
   const { device, resources } = bloom;
   const offset = slot * BLOOM_SLOT_BYTES;
   writeUniformBuffer(device, resources.uniforms, layout, values, offset);
-  const bindGroup = cachedBindGroup(
-    device,
-    BLOOM_LAYOUT,
-    resources.sampler,
-    srcView,
-    sizedBufferBinding(resources.uniforms, BLOOM_SLOT_BYTES, offset),
-  );
-  drawFullscreen(pass, pipeline, bindGroup);
+  const group = bindGroup(device, BLOOM_LAYOUT, {
+    srcSamp: resources.sampler,
+    srcTex: srcView,
+    uniforms: sizedBufferBinding(resources.uniforms, BLOOM_SLOT_BYTES, offset),
+  });
+  drawFullscreen(pass, pipeline, group);
 }

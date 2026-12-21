@@ -1,18 +1,11 @@
-import { UNIT_QUAD_VERTEX_LAYOUT } from '../../../../lib/unitQuad';
-import { LABEL3D_GLYPH_INSTANCE_BYTES } from '../../data/label3DGlyphInstanceBytes.constants';
+import { vertexLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/vertexLayoutOf';
+import VERTEX from '../../../../shaders/labels3d/vertex.wesl?static';
 
-export const LABEL3D_VERTEX_LAYOUT: readonly GPUVertexBufferLayout[] = [
-  UNIT_QUAD_VERTEX_LAYOUT,
-  {
-    arrayStride: LABEL3D_GLYPH_INSTANCE_BYTES,
+/** Slot 0 the shared unit-quad corners; slot 1 one glyph. */
+export const LABEL3D_VERTEX_LAYOUT = [
+  vertexLayoutOf(VERTEX, 'vs', { stepMode: 'vertex', fields: ['corner'] }),
+  vertexLayoutOf(VERTEX, 'vs', {
     stepMode: 'instance',
-    attributes: [
-      { shaderLocation: 1, offset: 0, format: 'float32x2' }, // localOffset
-      { shaderLocation: 2, offset: 8, format: 'float32x2' }, // localSize
-      { shaderLocation: 3, offset: 16, format: 'float32x4' }, // uvRect
-      { shaderLocation: 4, offset: 32, format: 'uint32' }, // labelIndex
-      { shaderLocation: 5, offset: 36, format: 'uint32' }, // repeatIndex
-      { shaderLocation: 6, offset: 40, format: 'uint32' }, // fontIndex
-    ],
-  },
-];
+    fields: ['localOffset', 'localSize', 'uvRect', 'labelIndex', 'repeatIndex', 'fontIndex'],
+  }),
+] as const;

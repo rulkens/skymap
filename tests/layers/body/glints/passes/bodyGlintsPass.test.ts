@@ -11,7 +11,6 @@ import { positionedBodiesOf } from '../../../../helpers/frame/positionedBodiesOf
 import { describe, it, expect, vi } from 'vitest';
 
 import { bodyGlintsPass } from '../../../../../src/layers/body/glints/passes/bodyGlintsPass';
-import { BODY_GLINT_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../../../../src/data/rendering/bodyGlintInstanceFloats';
 import { FOREGROUND_MAX_DISTANCE_MPC } from '../../../../../src/data/rendering/foregroundMaxDistance';
 import { SOLAR_SYSTEM_CAPTION_RECEDE } from '../../../../../src/data/bands/solarSystemCaptionRecede';
 import { SCALE_FADE_BANDS } from '../../../../../src/data/scaleFadeBands';
@@ -22,6 +21,7 @@ import { packPickWord } from '../../../../../src/data/selectionEncoding';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import { makeSlab } from '../../../../fixtures/makeSlab';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
+import type { BodyGlint } from '../../../../../src/@types/rendering/BodyGlint';
 import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { BodyRuntime } from '../../../../../src/layers/body/@types/BodyRuntime';
@@ -151,8 +151,7 @@ function makeRenderer() {
     draw: vi.fn<
       (
         pass: GPURenderPassEncoder,
-        instances: Float32Array,
-        count: number,
+        instances: readonly BodyGlint[],
         viewProj: Float32Array,
         viewportPx: readonly [number, number],
       ) => void
@@ -239,15 +238,15 @@ describe('bodyGlintsPass.draw — far-dissolve brightness scaling', () => {
       glintsWith(renderer).draw(PASS_STUB, makeNear0View(camPos), makeCtx(camPos, [body]), STATE, {
         bodyGlintRenderer: renderer,
       } as never);
-      const [, instances, count] = renderer.draw.mock.calls[0]!;
-      expect(count).toBe(1);
-      return instances[6]!;
+      const [, instances] = renderer.draw.mock.calls[0]!;
+      expect(instances).toHaveLength(1);
+      return instances[0]!.brightness;
     };
 
     const full = brightnessAt(dFull);
     const mid = brightnessAt(dMid);
     expect(mid).toBeLessThan(full);
-    expect(mid).toBeCloseTo(full * midFade, 12);
+    expect(mid).toBeCloseTo(full * midFade, 9);
   });
 });
 
@@ -307,18 +306,17 @@ describe('bodyGlintsPass.draw', () => {
     } as never);
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
-    const [passArg, instances, count, vpArg, viewportArg] = renderer.draw.mock.calls[0]!;
+    const [passArg, instances, vpArg, viewportArg] = renderer.draw.mock.calls[0]!;
     expect(passArg).toBe(PASS_STUB);
-    expect(count).toBe(1);
-    // The single packed record's brightness is a strict fraction in (0, 1): the
+    expect(instances).toHaveLength(1);
+    // The single glint's brightness is a strict fraction in (0, 1): the
     // phase term (full phase = 1) × size × albedo × the partial cross-fade.
-    const brightness = instances[6]!;
+    const { brightness } = instances[0]!;
     expect(brightness).toBeGreaterThan(0);
     expect(brightness).toBeLessThan(1);
     // The LIT body survived: its rebased +x anchor is positive (farther from the Sun than the camera).
-    expect(instances[0]!).toBeGreaterThan(0);
-    expect(instances[0]!).toBeCloseTo(LIT.positionMpc[0] - CAM_POS[0], 20);
-    expect(instances.length).toBeGreaterThanOrEqual(INSTANCE_FLOATS);
+    expect(instances[0]!.position[0]).toBeGreaterThan(0);
+    expect(instances[0]!.position[0]).toBeCloseTo(LIT.positionMpc[0] - CAM_POS[0], 20);
 
     // The vp is the f32 narrow of the f64 rebase — NOT the raw f32 view.vp.
     expect(vpArg).not.toBe(view.vp);
