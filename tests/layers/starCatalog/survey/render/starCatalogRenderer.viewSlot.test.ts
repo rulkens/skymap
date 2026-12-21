@@ -22,14 +22,14 @@ import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@
 vi.mock('../../../../../src/services/gpu/octree/octreeCutGpu', async () => {
   const { bindGroupLayout } =
     await import('../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout');
-  const { STAR_CUT_DRAW_LAYOUT } =
-    await import('../../../../../src/layers/starCatalog/survey/render/starCatalogPipelines');
+  const { OCTREE_CUT_DRAW_LAYOUT } =
+    await import('../../../../../src/services/gpu/octree/octreeCutGpuPipelines');
   return {
     createOctreeCutGpu: (device: GPUDevice) => ({
       upload: vi.fn(),
       drawOf: () => ({
         bindGroup: device.createBindGroup({
-          layout: bindGroupLayout(device, STAR_CUT_DRAW_LAYOUT),
+          layout: bindGroupLayout(device, OCTREE_CUT_DRAW_LAYOUT),
           entries: [],
         }),
         indirect: device.createBuffer({ size: 16, usage: GPUBufferUsage.INDIRECT }),

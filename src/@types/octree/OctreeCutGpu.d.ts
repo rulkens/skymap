@@ -13,8 +13,6 @@ import type { OctreeCutInputs } from './OctreeCutInputs';
 import type { OctreeCutDraw } from './OctreeCutDraw';
 
 export type OctreeCutGpu = {
-  /** `@group(1)` of `vertex.wesl`'s pipelines. */
-  readonly drawBgl: GPUBindGroupLayout;
   /**
    * Build a source's pool-sized buffers (index rows, then `slots` chunk slots);
    * an empty octree releases them. Throws, creating nothing, past a pool cap.

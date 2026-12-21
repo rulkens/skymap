@@ -1,9 +1,10 @@
 /**
- * `createOctreeCutGpu` on a mock device: the fade step each encode writes, the
+ * `createOctreeCutGpu` on the fake device: the fade step each encode writes, the
  * once-per-frame capture cut, and the lifecycle of a source's state.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
+import { descriptorOf, fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
 import { createOctreeCutGpu } from '../../../../src/services/gpu/octree/octreeCutGpu';
 import { FADE_STEP_FLOAT_INDEX } from '../../../../src/services/gpu/octree/octreeCutLayout';
 import { NODE_FADE_MAX_DT_MS, NODE_FADE_MS } from '../../../../src/data/octree/octreeNodeFade';
@@ -47,48 +48,31 @@ function frame(nowMs: number): StarCutInputs {
   };
 }
 
-function setup() {
+async function setup() {
+  const device = fakeGpuDevice();
   // The uniform scratch is reused, so the fade step is read at write time.
   const fadeSteps: number[] = [];
-  const device = {
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createComputePipeline: vi.fn(() => ({})),
-    createBindGroup: vi.fn(() => ({})),
-    createBuffer: vi.fn((d: GPUBufferDescriptor) => ({ label: d.label, destroy: vi.fn() })),
-    createCommandEncoder: vi.fn(() => ({
-      beginComputePass: () => pass,
-      finish: () => ({}),
-    })),
-    queue: {
-      submit: vi.fn(),
-      writeBuffer: vi.fn((buf: { label?: string }, _offset: number, data: unknown) => {
-        if (buf.label?.startsWith('star-cut-uniforms-')) {
-          fadeSteps.push(new Float32Array(data as ArrayBuffer)[FADE_STEP_FLOAT_INDEX]!);
-        }
-      }),
-    },
+  const writeBuffer = device.queue.writeBuffer.bind(device.queue);
+  device.queue.writeBuffer = (buf, offset, data, ...rest) => {
+    if (descriptorOf<GPUBufferDescriptor>(buf).label?.startsWith('star-cut-uniforms-')) {
+      fadeSteps.push(new Float32Array(data as ArrayBuffer)[FADE_STEP_FLOAT_INDEX]!);
+    }
+    writeBuffer(buf, offset, data, ...rest);
   };
-  const pass = {
-    setBindGroup: vi.fn(),
-    setPipeline: vi.fn(),
-    dispatchWorkgroups: vi.fn(),
-    end: vi.fn(),
-  };
-  const encoder = { beginComputePass: vi.fn(() => pass) } as unknown as GPUCommandEncoder;
-  const gpu = createOctreeCutGpu(device as unknown as GPUDevice);
+  const encoder = device.createCommandEncoder();
+  const gpu = await createOctreeCutGpu(device);
   gpu.upload('gaiaStars', CATALOG, 0);
   const encode = (nowMs: number, recut = true) =>
     gpu.encode(encoder, frame(nowMs), recut, () => ({}));
-  return { gpu, device, encoder, pass, encode, fadeSteps };
+  const dispatches = () =>
+    device.calls.passes.flatMap((p) => p.commands).filter((c) => c.method === 'dispatchWorkgroups')
+      .length;
+  return { gpu, device, encode, dispatches, fadeSteps };
 }
 
 describe('octreeCutGpu fade step', () => {
-  it('snaps on the first encode, then steps by dt, clamped across an idle gap', () => {
-    const { encode, fadeSteps } = setup();
+  it('snaps on the first encode, then steps by dt, clamped across an idle gap', async () => {
+    const { encode, fadeSteps } = await setup();
     encode(1000);
     encode(1020);
     encode(1020 + 60_000);
@@ -101,14 +85,14 @@ describe('octreeCutGpu fade step', () => {
 });
 
 describe('octreeCutGpu skipped re-cut', () => {
-  it('writes the eye with no dispatch, and the next cut steps its fades by the whole gap', () => {
-    const { encode, pass, fadeSteps } = setup();
+  it('writes the eye with no dispatch, and the next cut steps its fades by the whole gap', async () => {
+    const { encode, dispatches, fadeSteps } = await setup();
     encode(1000);
-    const perCut = pass.dispatchWorkgroups.mock.calls.length;
+    const perCut = dispatches();
     encode(1030, false);
-    expect(pass.dispatchWorkgroups.mock.calls.length).toBe(perCut);
+    expect(dispatches()).toBe(perCut);
     encode(1060);
-    expect(pass.dispatchWorkgroups.mock.calls.length).toBe(2 * perCut);
+    expect(dispatches()).toBe(2 * perCut);
     // Uniforms go out every frame. 60 ms is past one frame's NODE_FADE_MAX_DT_MS but is two frames.
     expect(fadeSteps).toHaveLength(3);
     expect(fadeSteps[2]).toBeCloseTo(60 / NODE_FADE_MS, 6);
@@ -116,29 +100,29 @@ describe('octreeCutGpu skipped re-cut', () => {
 });
 
 describe('octreeCutGpu capture cut', () => {
-  it('is submitted once per frame however many faces ask, with no fade', () => {
-    const { gpu, device, fadeSteps } = setup();
+  it('is submitted once per frame however many faces ask, with no fade', async () => {
+    const { gpu, device, fadeSteps } = await setup();
     const inputs = frame(0);
     for (let face = 0; face < 6; face++) gpu.submitCapture(inputs);
-    expect(device.queue.submit).toHaveBeenCalledTimes(1);
+    expect(device.calls.submits).toHaveLength(1);
     expect(fadeSteps).toEqual([1]);
 
     gpu.submitCapture(frame(16));
-    expect(device.queue.submit).toHaveBeenCalledTimes(2);
+    expect(device.calls.submits).toHaveLength(2);
   });
 });
 
 describe('octreeCutGpu lifecycle', () => {
-  it('has no draw before the first encode, and an empty catalog releases the state', () => {
-    const { gpu, encode, encoder } = setup();
+  it('has no draw before the first encode, and an empty catalog releases the state', async () => {
+    const { gpu, encode, device } = await setup();
     expect(gpu.drawOf('gaiaStars', 'leaf', false)).toBeNull();
     encode(0);
     expect(gpu.drawOf('gaiaStars', 'leaf', false)).not.toBeNull();
 
     gpu.upload('gaiaStars', EMPTY, 0);
     expect(gpu.drawOf('gaiaStars', 'leaf', false)).toBeNull();
-    const passesBefore = vi.mocked(encoder.beginComputePass).mock.calls.length;
+    const passesBefore = device.calls.passes.length;
     encode(16);
-    expect(vi.mocked(encoder.beginComputePass).mock.calls.length).toBe(passesBefore);
+    expect(device.calls.passes).toHaveLength(passesBefore);
   });
 });

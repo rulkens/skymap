@@ -48,19 +48,15 @@
  * reduced-res texture at full-res UVs upscales with no in-shader lerp.
  */
 
-import vsCode from '../shaders/additiveUpsample/vertex.wesl?static';
-import fsCode from '../shaders/additiveUpsample/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { ADDITIVE_BLEND } from '../lib/blendStates';
 import type { AdditiveUpsample } from '../../../@types/rendering/AdditiveUpsample';
+import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { ADDITIVE_UPSAMPLE_LAYOUT, additiveUpsamplePipeline } from './additiveUpsamplePipelines';
 
-export function createAdditiveUpsample(
+export async function createAdditiveUpsample(
   device: GPUDevice,
   hdrFormat: GPUTextureFormat,
-): AdditiveUpsample {
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'additiveUpsample.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'additiveUpsample.fragment');
-
+): Promise<AdditiveUpsample> {
   // Linear sampler — see module header for why the filtering is free and
   // why it widens each of the fragment stage's four taps.
   const sampler = device.createSampler({
@@ -69,37 +65,8 @@ export function createAdditiveUpsample(
     minFilter: 'linear',
   });
 
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'additiveUpsample-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-    ],
-  });
-
-  const pipeline = device.createRenderPipeline({
-    label: 'additiveUpsample-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'additiveUpsample-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: { module: vsModule, entryPoint: 'vs' },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [
-        {
-          format: hdrFormat,
-          // Additive blend for BOTH color and alpha — matches, byte for
-          // byte, the blend state every caller's producing pipeline used
-          // to fill the offscreen.  Module header explains why this is
-          // load-bearing.
-          blend: ADDITIVE_BLEND,
-        },
-      ],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
+  const layout = bindGroupLayout(device, ADDITIVE_UPSAMPLE_LAYOUT);
+  const pipeline = await renderPipeline(device, additiveUpsamplePipeline(hdrFormat));
 
   return {
     draw(pass: GPURenderPassEncoder, halfResView: GPUTextureView): void {
@@ -109,7 +76,7 @@ export function createAdditiveUpsample(
       // negligible compared to the fullscreen blit it carries.
       const bindGroup = device.createBindGroup({
         label: 'additiveUpsample-bg',
-        layout: bindGroupLayout,
+        layout,
         entries: [
           { binding: 0, resource: halfResView },
           { binding: 1, resource: sampler },

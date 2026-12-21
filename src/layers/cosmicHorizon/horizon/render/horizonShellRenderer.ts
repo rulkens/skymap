@@ -41,10 +41,9 @@ import { imagePlaneBasis } from '../../../../utils/camera/orbitPose/imagePlaneBa
 import { frameUp } from '../../../../utils/camera/orbitPose/frameUp';
 import { orbitForwardOf } from '../../../../utils/camera/orbitPose/orbitForwardOf';
 import { frustumRayAxis } from '../../../../utils/camera/frustum/frustumRayAxis';
-import vsCode from '../../../../services/gpu/shaders/horizonShell/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/horizonShell/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { HORIZON_SHELL_UNIFORMS_LAYOUT, horizonShellPipeline } from './horizonShellPipelines';
 import { HORIZON_RADIUS_GPC } from '../data/horizonRadiusGpc';
 import { SCALE_UNITS } from '../../../../data/scaleUnits';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
@@ -65,11 +64,8 @@ type Init = {
 /** On-the-wire uniform-buffer size; must match the WESL `Uniforms` struct. */
 const HORIZON_SHELL_UNIFORM_BUFFER_SIZE = 64;
 
-export function createHorizonShellRenderer(init: Init): HorizonShellRenderer {
+export async function createHorizonShellRenderer(init: Init): Promise<HorizonShellRenderer> {
   const { device, targetFormat } = init;
-
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'horizonShell.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'horizonShell.fragment');
 
   const uniformBuffer = device.createBuffer({
     label: 'horizonShell-uniform-buffer',
@@ -77,44 +73,15 @@ export function createHorizonShellRenderer(init: Init): HorizonShellRenderer {
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
 
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'horizonShell-bgl-uniforms',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-    ],
-  });
+  const uniformsLayout = bindGroupLayout(device, HORIZON_SHELL_UNIFORMS_LAYOUT);
 
   const bindGroup = device.createBindGroup({
     label: 'horizonShell-bg-uniforms',
-    layout: bindGroupLayout,
+    layout: uniformsLayout,
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
 
-  const pipeline = device.createRenderPipeline({
-    label: 'horizonShell-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'horizonShell-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: { module: vsModule, entryPoint: 'vs' },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [
-        {
-          format: targetFormat,
-          // Pure additive — the shell is emissive, contributing light
-          // where the Fresnel rim is bright and nothing where it isn't.
-          blend: ADDITIVE_BLEND,
-        },
-      ],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
+  const pipeline = await renderPipeline(device, horizonShellPipeline(targetFormat));
 
   // Per-frame scratch, allocated once to avoid GC churn.
   const uniforms = new ArrayBuffer(HORIZON_SHELL_UNIFORM_BUFFER_SIZE);

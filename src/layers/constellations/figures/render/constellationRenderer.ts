@@ -44,21 +44,16 @@
  * bindings the upload mutates.
  */
 
-import vsCode from '../../../../services/gpu/shaders/constellations/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/constellations/fragment.wesl?static';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { ConstellationRenderer } from '../@types/ConstellationRenderer';
 import type { ConstellationsArtifact } from '../@types/ConstellationsArtifact';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { writeCameraPrefix } from '../../../../services/gpu/lib/cameraUniforms';
-import {
-  UNIT_QUAD_STRIP_CORNERS,
-  UNIT_QUAD_VERTEX_LAYOUT,
-} from '../../../../services/gpu/lib/unitQuad';
-import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
+import { UNIT_QUAD_STRIP_CORNERS } from '../../../../services/gpu/lib/unitQuad';
 import { buildConstellationInstances, FLOATS_PER_SEGMENT } from './buildConstellationInstances';
+import { CONSTELLATION_UNIFORMS_LAYOUT, constellationPipeline } from './constellationPipelines';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 
@@ -85,7 +80,7 @@ export const CONSTELLATION_INTENSITY_F32 = 21;
 /** f32-index of `lineColor`'s first lane in the packed uniform (byte 96 / 4). */
 export const CONSTELLATION_COLOR_F32 = 24;
 
-export function createConstellationRenderer(
+export async function createConstellationRenderer(
   device: GPUDevice,
   /**
    * The colour-attachment format the pipeline writes into — the HDR offscreen
@@ -94,10 +89,7 @@ export function createConstellationRenderer(
    * Passed explicitly (never read off a swap-chain `format`).
    */
   targetFormat: GPUTextureFormat,
-): ConstellationRenderer {
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'constellations.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'constellations.fragment');
-
+): Promise<ConstellationRenderer> {
   const uniformBuffer = device.createBuffer({
     label: 'constellations-uniform-buffer',
     size: CONSTELLATION_UNIFORM_BYTES,
@@ -121,16 +113,7 @@ export function createConstellationRenderer(
   });
   device.queue.writeBuffer(quadVertexBuffer, 0, UNIT_QUAD_STRIP_CORNERS);
 
-  const uniformsLayout = device.createBindGroupLayout({
-    label: 'constellations-bgl-uniforms',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-    ],
-  });
+  const uniformsLayout = bindGroupLayout(device, CONSTELLATION_UNIFORMS_LAYOUT);
 
   const bindGroup = device.createBindGroup({
     label: 'constellations-bg-uniforms',
@@ -138,42 +121,7 @@ export function createConstellationRenderer(
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
 
-  const pipeline = device.createRenderPipeline({
-    label: 'constellations-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'constellations-pipeline-layout',
-      bindGroupLayouts: [uniformsLayout, bindGroupLayout(device, FADE_UNIFORMS_LAYOUT)],
-    }),
-    vertex: {
-      module: vsModule,
-      entryPoint: 'vs',
-      buffers: [
-        // Per-quad-vertex: the shared unit-quad UV at location 0.
-        UNIT_QUAD_VERTEX_LAYOUT,
-        // Per-instance: aWorld + aAppMag + bWorld + bAppMag (32-byte stride).
-        {
-          arrayStride: FLOATS_PER_SEGMENT * 4,
-          stepMode: 'instance',
-          attributes: [
-            { shaderLocation: 1, offset: 0, format: 'float32x3' }, // aWorld
-            { shaderLocation: 2, offset: 12, format: 'float32' }, // aAppMag
-            { shaderLocation: 3, offset: 16, format: 'float32x3' }, // bWorld
-            { shaderLocation: 4, offset: 28, format: 'float32' }, // bAppMag
-          ],
-        },
-      ],
-    },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      // Additive blending — the figure lines glow over the starfield without
-      // occluding it, and overlapping segments sum rather than clip.
-      targets: [{ format: targetFormat, blend: ADDITIVE_BLEND }],
-    },
-    primitive: { topology: 'triangle-list' },
-    // No depth attachment — the HDR pass is depthless additive, same as
-    // filaments / star points.
-  });
+  const pipeline = await renderPipeline(device, constellationPipeline(targetFormat));
 
   // ── Stateful per-artifact bookkeeping ─────────────────────────────
   //

@@ -10,6 +10,7 @@ import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@typ
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
+import { OCTREE_CUT_DRAW_LAYOUT } from '../../../../services/gpu/octree/octreeCutGpuPipelines';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 
 const VERTEX: ShaderSource = { label: 'starCatalog.vertex', code: vsCode };
@@ -26,20 +27,12 @@ export const STAR_CAMERA_LAYOUT = bindGroupLayoutSpec('star-catalog-camera-bgl',
   },
 ]);
 
-/** Entries equal `octreeCutGpu`'s `drawBgl`, whose bind groups fill `@group(1)`. */
-export const STAR_CUT_DRAW_LAYOUT = bindGroupLayoutSpec('star-cut-draw-bgl', [
-  { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-  { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-  { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-  { binding: 3, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-  { binding: 4, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-]);
-
 export const STAR_RECORDS_LAYOUT = bindGroupLayoutSpec('star-catalog-records-bgl', [
   { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
 ]);
 
-const STAR_LAYOUTS = [STAR_CAMERA_LAYOUT, STAR_CUT_DRAW_LAYOUT, STAR_RECORDS_LAYOUT] as const;
+// @group(1) is the octree cut's draw bind group.
+const STAR_LAYOUTS = [STAR_CAMERA_LAYOUT, OCTREE_CUT_DRAW_LAYOUT, STAR_RECORDS_LAYOUT] as const;
 
 export function starCatalogPipeline(
   label: string,

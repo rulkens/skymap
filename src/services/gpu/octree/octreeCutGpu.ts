@@ -20,8 +20,15 @@ import type { OctreeCutDraw } from '../../../@types/octree/OctreeCutDraw';
 import type { OctreeDrawStream } from '../../../@types/octree/OctreeDrawStream';
 import type { OctreeChunkHost } from '../../../@types/octree/OctreeChunkHost';
 import type { ClaimTimestampWrites } from '../../../@types/gpu/timing/ClaimTimestampWrites';
-import cutCode from '../shaders/octree/cut.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { computePipeline } from '../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import {
+  STAR_CUT_COMPUTE_LAYOUT,
+  OCTREE_CUT_DRAW_LAYOUT,
+  STAR_CUT_EMIT_PIPELINE,
+  STAR_CUT_HISTOGRAM_PIPELINE,
+  STAR_CUT_PICK_THRESHOLD_PIPELINE,
+} from './octreeCutGpuPipelines';
 import { NODE_FADE_MAX_DT_MS, NODE_FADE_MS } from '../../../data/octree/octreeNodeFade';
 import {
   AGG_DRAW_BYTE_OFFSET,
@@ -54,56 +61,16 @@ function poolRows(octree: Octree<{ readonly count: number }>, slots: number): nu
   return octree.nodes.count + slots * octree.chunkNodeCap;
 }
 
-export function createOctreeCutGpu(device: GPUDevice): OctreeCutGpu {
+export async function createOctreeCutGpu(device: GPUDevice): Promise<OctreeCutGpu> {
   const STORAGE = GPUBufferUsage.STORAGE;
 
-  const module = createShaderModuleWithDevLog(device, cutCode, 'octree.cut');
-
-  const bufferEntry = (
-    binding: number,
-    visibility: GPUShaderStageFlags,
-    type: GPUBufferBindingType,
-  ): GPUBindGroupLayoutEntry => ({ binding, visibility, buffer: { type } });
-  const computeEntry = (binding: number, type: GPUBufferBindingType) =>
-    bufferEntry(binding, GPUShaderStage.COMPUTE, type);
-  const drawEntry = (binding: number, type: GPUBufferBindingType) =>
-    bufferEntry(binding, GPUShaderStage.VERTEX, type);
-  const computeBgl = device.createBindGroupLayout({
-    label: 'star-cut-compute-bgl',
-    entries: [
-      computeEntry(0, 'uniform'),
-      computeEntry(1, 'read-only-storage'),
-      computeEntry(2, 'storage'),
-      computeEntry(3, 'storage'),
-      computeEntry(4, 'storage'),
-      computeEntry(5, 'storage'),
-      computeEntry(6, 'storage'),
-      computeEntry(7, 'read-only-storage'),
-    ],
-  });
-  const drawBgl = device.createBindGroupLayout({
-    label: 'star-cut-draw-bgl',
-    entries: [
-      drawEntry(0, 'uniform'),
-      drawEntry(1, 'read-only-storage'),
-      drawEntry(2, 'read-only-storage'),
-      drawEntry(3, 'read-only-storage'),
-      drawEntry(4, 'uniform'),
-    ],
-  });
-  const layout = device.createPipelineLayout({
-    label: 'star-cut-pipeline-layout',
-    bindGroupLayouts: [computeBgl],
-  });
-  const pipeline = (entryPoint: string): GPUComputePipeline =>
-    device.createComputePipeline({
-      label: `star-cut-${entryPoint}`,
-      layout,
-      compute: { module, entryPoint },
-    });
-  const histogram = pipeline('histogram');
-  const pickThreshold = pipeline('pickThreshold');
-  const emit = pipeline('emit');
+  const computeBgl = bindGroupLayout(device, STAR_CUT_COMPUTE_LAYOUT);
+  const drawBgl = bindGroupLayout(device, OCTREE_CUT_DRAW_LAYOUT);
+  const [histogram, pickThreshold, emit] = await Promise.all([
+    computePipeline(device, STAR_CUT_HISTOGRAM_PIPELINE),
+    computePipeline(device, STAR_CUT_PICK_THRESHOLD_PIPELINE),
+    computePipeline(device, STAR_CUT_EMIT_PIPELINE),
+  ]);
 
   // One per stream, shared by every source: the list's instances-per-entry and
   // whether it draws blobs.
@@ -443,7 +410,6 @@ export function createOctreeCutGpu(device: GPUDevice): OctreeCutGpu {
   }
 
   const cutGpu: OctreeCutGpu = {
-    drawBgl,
     upload,
     release,
     uploadChunk,

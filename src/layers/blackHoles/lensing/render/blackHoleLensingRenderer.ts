@@ -14,10 +14,9 @@
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { BlackHoleLensingRenderer } from '../@types/BlackHoleLensingRenderer';
 import type { SchwarzschildDeflectionLut } from '../@types/SchwarzschildDeflectionLut';
-import vsCode from '../../../../services/gpu/shaders/bodies/blackHoleLensing/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/bodies/blackHoleLensing/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { PREMULTIPLIED_OVER_BLEND } from '../../../../services/gpu/lib/blendStates';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { BLACK_HOLE_LENSING_LAYOUT, blackHoleLensingPipeline } from './blackHoleLensingPipelines';
 import { buildSchwarzschildDeflectionLut } from '../utils/buildSchwarzschildDeflectionLut';
 import { BLACK_HOLE_LENSING_UNIFORM_FLOATS } from './packBlackHoleLensingUniforms';
 
@@ -54,10 +53,10 @@ function createLutTexture(device: GPUDevice, lut: SchwarzschildDeflectionLut): G
   return texture;
 }
 
-export function createBlackHoleLensingRenderer(
+export async function createBlackHoleLensingRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): BlackHoleLensingRenderer {
+): Promise<BlackHoleLensingRenderer> {
   const lut = buildSchwarzschildDeflectionLut(LUT_SAMPLE_COUNT);
   const lutTexture = createLutTexture(device, lut);
   const lutView = lutTexture.createView({ label: 'black-hole-lensing-lut-view' });
@@ -76,49 +75,8 @@ export function createBlackHoleLensingRenderer(
     minFilter: 'linear',
   });
 
-  // ── Bind group layout (explicit, not 'auto') ──────────────────────────────
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'black-hole-lensing-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-      {
-        // r32float is not sampler-filterable by default — 'unfilterable-float'
-        // matches the fragment's textureLoad-only access (see the module header).
-        binding: 1,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'unfilterable-float' },
-      },
-      {
-        binding: 2,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'float', viewDimension: 'cube' },
-      },
-      { binding: 3, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-    ],
-  });
-
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'blackHoleLensing.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'blackHoleLensing.fragment');
-
-  const pipeline = device.createRenderPipeline({
-    label: 'black-hole-lensing-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'black-hole-lensing-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: { module: vsModule, entryPoint: 'vs' },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [{ format: targetFormat, blend: PREMULTIPLIED_OVER_BLEND }],
-    },
-    primitive: { topology: 'triangle-list' },
-    // NO depthStencil: the hdr target has no depth attachment.
-  });
+  const layout = bindGroupLayout(device, BLACK_HOLE_LENSING_LAYOUT);
+  const pipeline = await renderPipeline(device, blackHoleLensingPipeline(targetFormat));
 
   function draw(
     pass: GPURenderPassEncoder,
@@ -131,7 +89,7 @@ export function createBlackHoleLensingRenderer(
     // rebuilding the whole group here keeps this one call site simple.
     const bindGroup = device.createBindGroup({
       label: 'black-hole-lensing-bg',
-      layout: bindGroupLayout,
+      layout,
       entries: [
         { binding: 0, resource: { buffer: uniformBuffer } },
         { binding: 1, resource: lutView },

@@ -1,10 +1,11 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
 import { createLightTimeSpheresRenderer } from '../../../../../src/layers/lightTime/spheres/render/lightTimeSpheresRenderer';
 import { LIGHT_TIME_SPHERES } from '../../../../../src/layers/lightTime/spheres/data/lightTimeSpheres';
 import type { OrbitCamera } from '../../../../../src/@types/camera/orbitCamera/OrbitCamera';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { ViewFrustum } from '../../../../../src/@types/camera/projection/ViewFrustum';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { symmetricFrustum } from '../../../../../src/utils/camera/frustum/symmetricFrustum';
 
 // Float indices of the uniform block — `src/services/gpu/shaders/lightTime/io.wesl`, restated so a silent
@@ -19,46 +20,37 @@ const CENTRE: Vec3 = [5e-6, -2e-6, 1e-6];
 const CAM = { yaw: 0, pitch: 0, fovYRad: Math.PI / 3, aspect: 1 } as OrbitCamera;
 
 /** Draws once and returns the uniform floats the renderer uploaded. */
-function drawUniforms(
+async function drawUniforms(
   camPos: Vec3,
   opacities: readonly number[],
   frustum: ViewFrustum = symmetricFrustum(CAM.fovYRad, 1),
-): Float32Array {
-  const writeBuffer = vi.fn();
-  const device = {
-    createShaderModule: () => ({ getCompilationInfo: () => Promise.resolve({ messages: [] }) }),
-    createBuffer: () => ({ destroy: vi.fn() }),
-    createBindGroupLayout: () => ({}),
-    createBindGroup: () => ({}),
-    createPipelineLayout: () => ({}),
-    createRenderPipeline: () => ({}),
-    queue: { writeBuffer },
-  } as unknown as GPUDevice;
-  const pass = {
-    setPipeline: vi.fn(),
-    setBindGroup: vi.fn(),
-    draw: vi.fn(),
-  } as unknown as GPURenderPassEncoder;
-  createLightTimeSpheresRenderer(device, 'rgba16float').draw(pass, CAM, camPos, frustum, {
-    centre: CENTRE,
-    opacities,
-  });
-  return writeBuffer.mock.calls[0]![2] as Float32Array;
+): Promise<Float32Array> {
+  const device = fakeGpuDevice();
+  const pass = device
+    .createCommandEncoder()
+    .beginRenderPass({ colorAttachments: [] } as GPURenderPassDescriptor);
+  const renderer = await createLightTimeSpheresRenderer(device, 'rgba16float');
+  renderer.draw(pass, CAM, camPos, frustum, { centre: CENTRE, opacities });
+  return device.calls.writeBuffer[0]!.data as Float32Array;
 }
 
 const opacitiesWith = (entries: Record<number, number>) =>
   LIGHT_TIME_SPHERES.map((_, i) => entries[i] ?? 0);
 
 describe('createLightTimeSpheresRenderer', () => {
-  it('packs an off-axis frustum: ray axis tilted to the window centre, x and y half-extents apart', () => {
+  it('packs an off-axis frustum: ray axis tilted to the window centre, x and y half-extents apart', async () => {
     const hour = LIGHT_TIME_SPHERES[2]!.radiusMpc;
     // Window centre at tangent (0.5, −0.2); the sphere sits on the view axis (tangent 0, 0).
-    const u = drawUniforms([CENTRE[0], CENTRE[1], CENTRE[2] + 5 * hour], opacitiesWith({ 2: 1 }), {
-      tanLeft: -0.5,
-      tanRight: 1.5,
-      tanDown: -1,
-      tanUp: 0.6,
-    });
+    const u = await drawUniforms(
+      [CENTRE[0], CENTRE[1], CENTRE[2] + 5 * hour],
+      opacitiesWith({ 2: 1 }),
+      {
+        tanLeft: -0.5,
+        tanRight: 1.5,
+        tanDown: -1,
+        tanUp: 0.6,
+      },
+    );
 
     expect([u[0], u[1], u[2]].map((v) => v!.toFixed(6))).toEqual([
       '0.500000',
@@ -72,11 +64,11 @@ describe('createLightTimeSpheresRenderer', () => {
     expect((u[RECT + 1]! + u[RECT + 3]!) / 2).toBeCloseTo(0.25, 3);
   });
 
-  it('packs only visible spheres, in table order, with c = |ro|² − 1 and the count', () => {
+  it('packs only visible spheres, in table order, with c = |ro|² − 1 and the count', async () => {
     const second = LIGHT_TIME_SPHERES[0]!.radiusMpc;
     const hour = LIGHT_TIME_SPHERES[2]!.radiusMpc;
     const eyeDist = 5 * hour;
-    const u = drawUniforms(
+    const u = await drawUniforms(
       [CENTRE[0], CENTRE[1], CENTRE[2] + eyeDist],
       opacitiesWith({ 0: 0.25, 2: 0.5 }),
     );
@@ -92,9 +84,9 @@ describe('createLightTimeSpheresRenderer', () => {
     expect(u[SLOT_0 + SLOT_FLOATS + 4]).toBeCloseTo(24, 3);
   });
 
-  it('bounds the rect below full screen when the camera is outside the largest visible sphere', () => {
+  it('bounds the rect below full screen when the camera is outside the largest visible sphere', async () => {
     const hour = LIGHT_TIME_SPHERES[2]!.radiusMpc;
-    const outside = drawUniforms(
+    const outside = await drawUniforms(
       [CENTRE[0], CENTRE[1], CENTRE[2] + 5 * hour],
       opacitiesWith({ 2: 1 }),
     );

@@ -41,12 +41,12 @@ import {
 const MAGIC = 0x4c454853; // "SHEL" little-endian
 const VERSION = 1;
 const HEADER_BYTES = 32;
-const COMPONENTS_PER_VERTEX = 4;
+export const COMPONENTS_PER_VERTEX = 4;
 const REGENERATE_HINT = 'regenerate via "npm run build-local-bubble"';
 
 const DTYPE_TO_ID: Record<ShellMeshDtype, number> = { f16: 0, f32: 1 };
 const ID_TO_DTYPE: ReadonlyArray<ShellMeshDtype> = ['f16', 'f32'];
-const BYTES_PER_COMPONENT: Record<ShellMeshDtype, number> = { f16: 2, f32: 4 };
+export const BYTES_PER_COMPONENT: Record<ShellMeshDtype, number> = { f16: 2, f32: 4 };
 
 /**
  * Encode a `ShellMesh` to an ArrayBuffer. Pure — no I/O.

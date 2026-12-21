@@ -7,9 +7,8 @@
  * pixels the compute passes produce (that needs a real WebGPU device and lives
  * in the visual gate).
  *
- * Mock pattern follows the renderer factory tests (instancedQuadRenderer,
- * galaxyPickRenderer): a stub `GPUDevice` whose methods are `vi.fn()` spies, so we
- * can introspect the descriptors and calls the factory made. WebGPU usage-flag
+ * Runs on the shared fake `GPUDevice`, wrapped so each buffer's `destroy` is a spy
+ * and `queue.submit` is countable. WebGPU usage-flag
  * globals (`GPUBufferUsage`) come from `tests/setup/webgpuGlobals.ts`.
  *
  * Expected capacities are DERIVED from `carveStarLayout`/`carveDustLayout`
@@ -20,6 +19,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createMilkyWayCloud } from '../../../../../src/layers/milkyWay/cloud/render/milkyWayCloud';
 import { MILKY_WAY_GALAXY_PARAMS } from '../../../../../src/data/milkyWay/milkyWayGalaxyParams';
 import { MILKY_WAY_STARS_PER_TIER } from '../../../../../src/services/engine/galaxyGenerator/v1/milkyWayCalibration';
@@ -36,52 +36,21 @@ type StubBuffer = GPUBuffer & {
   readonly destroy: ReturnType<typeof vi.fn<() => void>>;
 };
 
-/**
- * Stub `GPUDevice` builder. Every factory-visible method is a spy; buffers,
- * UBO writes, and queue submits are captured so tests can introspect them.
- * The compute-pass encoder is stubbed just enough for `encodeGeneration` to
- * record its dispatches without a real device.
- */
+/** The fake device with spied buffer `destroy`s and queue `submit`. */
 function makeStubDevice() {
+  const device = fakeGpuDevice();
   const buffers: StubBuffer[] = [];
-  const writes: Array<{ readonly buffer: unknown; readonly data: ArrayBuffer }> = [];
+  const createBuffer = device.createBuffer.bind(device);
+  device.createBuffer = (desc) => {
+    const buf = createBuffer(desc) as unknown as { __desc: GPUBufferDescriptor; destroy: unknown };
+    buf.__desc = desc;
+    buf.destroy = vi.fn<() => void>();
+    buffers.push(buf as unknown as StubBuffer);
+    return buf as unknown as GPUBuffer;
+  };
   const submit = vi.fn<() => void>();
-
-  const device = {
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createComputePipeline: vi.fn(() => ({
-      getBindGroupLayout: () => ({}),
-    })),
-    createBindGroup: vi.fn(() => ({})),
-    createBuffer: vi.fn((desc: GPUBufferDescriptor) => {
-      const buf = {
-        __desc: desc,
-        label: desc.label,
-        destroy: vi.fn<() => void>(),
-      } as unknown as StubBuffer;
-      buffers.push(buf);
-      return buf;
-    }),
-    createCommandEncoder: vi.fn(() => ({
-      beginComputePass: () => ({
-        setPipeline: vi.fn<() => void>(),
-        setBindGroup: vi.fn<() => void>(),
-        dispatchWorkgroups: vi.fn<() => void>(),
-        end: vi.fn<() => void>(),
-      }),
-      finish: () => ({}),
-    })),
-    queue: {
-      writeBuffer: vi.fn((buffer: unknown, _offset: number, data: ArrayBuffer) => {
-        writes.push({ buffer, data });
-      }),
-      submit,
-    },
-  } as unknown as GPUDevice;
-
-  return { device, buffers, writes, submit };
+  device.queue.submit = submit as unknown as GPUQueue['submit'];
+  return { device, buffers, writes: device.calls.writeBuffer, submit };
 }
 
 /** Re-derive the carved star/dust capacities for an absolute star count, from the same fold the factory uses. */
@@ -103,9 +72,9 @@ function findByLabel(buffers: readonly StubBuffer[], label: string): StubBuffer[
 }
 
 describe('createMilkyWayCloud', () => {
-  it('creates star and dust VBs with the pinned labels, VERTEX|STORAGE usage, and capacity x GEN_RECORD_BYTES sizes', () => {
+  it('creates star and dust VBs with the pinned labels, VERTEX|STORAGE usage, and capacity x GEN_RECORD_BYTES sizes', async () => {
     const { device, buffers } = makeStubDevice();
-    createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
+    await createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
 
     const expected = expectedCapacities(MILKY_WAY_STARS_PER_TIER.medium);
     // The preset is barred (SBb) with dust > 0, so both layouts carve capacity.
@@ -131,21 +100,21 @@ describe('createMilkyWayCloud', () => {
     expect(ubos[0]!.__desc.usage).toBe(GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
   });
 
-  it('a larger starCount packs a larger carved star capacity into the UBO', () => {
+  it('a larger starCount packs a larger carved star capacity into the UBO', async () => {
     // starCount is now a direct pass-through into `GalaxyParams.starCount` —
     // no tier lookup in between — so reading the packed UBO's starCapacity
     // lane back confirms the requested count itself reached generation.
-    const readPackedStarCapacity = (starCount: number): number => {
+    const readPackedStarCapacity = async (starCount: number): Promise<number> => {
       const { device, writes } = makeStubDevice();
-      createMilkyWayCloud(device, starCount);
+      await createMilkyWayCloud(device, starCount);
       // One generation => one UBO write.
       expect(writes).toHaveLength(1);
-      const u32 = new Uint32Array(writes[0]!.data);
+      const u32 = new Uint32Array(writes[0]!.data as ArrayBuffer);
       return u32[GENERATION_UBO.u32.starCapacity]!;
     };
 
-    const smallCap = readPackedStarCapacity(MILKY_WAY_STARS_PER_TIER.medium);
-    const largeCap = readPackedStarCapacity(MILKY_WAY_STARS_PER_TIER.large);
+    const smallCap = await readPackedStarCapacity(MILKY_WAY_STARS_PER_TIER.medium);
+    const largeCap = await readPackedStarCapacity(MILKY_WAY_STARS_PER_TIER.large);
 
     expect(smallCap).toBe(expectedCapacities(MILKY_WAY_STARS_PER_TIER.medium).star);
     expect(largeCap).toBe(expectedCapacities(MILKY_WAY_STARS_PER_TIER.large).star);
@@ -153,9 +122,9 @@ describe('createMilkyWayCloud', () => {
     expect(largeCap).toBeGreaterThan(smallCap);
   });
 
-  it('regenerate destroys the old buffers and submits a new generation', () => {
+  it('regenerate destroys the old buffers and submits a new generation', async () => {
     const { device, submit } = makeStubDevice();
-    const cloud = createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
+    const cloud = await createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
 
     // Grab the initial generation's buffers before they're replaced.
     const before = cloud.buffers();
@@ -176,22 +145,22 @@ describe('createMilkyWayCloud', () => {
     expect((after.starBuf as StubBuffer).destroy).not.toHaveBeenCalled();
   });
 
-  it('starCount() reports the count the CURRENT buffers were generated with', () => {
+  it('starCount() reports the count the CURRENT buffers were generated with', async () => {
     // runFrame compares this against the live setting to decide whether to
     // regenerate; if it reported the constructor arg forever (never updating
     // on regenerate), that comparison would regenerate every single frame
     // once the two disagreed even once. Pin that it tracks the latest call.
     const { device } = makeStubDevice();
-    const cloud = createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
+    const cloud = await createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
     expect(cloud.starCount()).toBe(MILKY_WAY_STARS_PER_TIER.medium);
 
     cloud.regenerate(MILKY_WAY_STARS_PER_TIER.small);
     expect(cloud.starCount()).toBe(MILKY_WAY_STARS_PER_TIER.small);
   });
 
-  it('reconcile regenerates at the wanted count when it differs from the resident one', () => {
+  it('reconcile regenerates at the wanted count when it differs from the resident one', async () => {
     const { device, submit } = makeStubDevice();
-    const cloud = createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
+    const cloud = await createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
 
     const before = cloud.buffers();
     const oldStar = before.starBuf as StubBuffer;
@@ -206,9 +175,9 @@ describe('createMilkyWayCloud', () => {
     expect(cloud.starCount()).toBe(MILKY_WAY_STARS_PER_TIER.large);
   });
 
-  it('reconcile does nothing when the resident count already matches', () => {
+  it('reconcile does nothing when the resident count already matches', async () => {
     const { device, submit } = makeStubDevice();
-    const cloud = createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
+    const cloud = await createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
     const before = cloud.buffers();
     const star = before.starBuf as StubBuffer;
     const dust = before.dustBuf as StubBuffer;
@@ -221,9 +190,9 @@ describe('createMilkyWayCloud', () => {
     expect(submit).toHaveBeenCalledTimes(1);
   });
 
-  it("reconcile regenerates again when the resident count is reset behind the caller's back", () => {
+  it("reconcile regenerates again when the resident count is reset behind the caller's back", async () => {
     const { device, submit } = makeStubDevice();
-    const cloud = createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
+    const cloud = await createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
 
     cloud.reconcile(MILKY_WAY_STARS_PER_TIER.large);
     expect(submit).toHaveBeenCalledTimes(2);
@@ -238,9 +207,9 @@ describe('createMilkyWayCloud', () => {
     expect(cloud.starCount()).toBe(MILKY_WAY_STARS_PER_TIER.large);
   });
 
-  it('destroy releases buffers and UBO', () => {
+  it('destroy releases buffers and UBO', async () => {
     const { device, buffers } = makeStubDevice();
-    const cloud = createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
+    const cloud = await createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
 
     const snapshot = cloud.buffers();
     const star = snapshot.starBuf as StubBuffer;

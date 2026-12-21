@@ -10,25 +10,14 @@
  * declare identical `@group(0)` bindings; `encodeGeneration.ts` builds a
  * separate bind group per pipeline for that reason.
  */
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import generateStarsWgsl from '../../../gpu/shaders/milkyWay/sprites/generateStars.wesl?static';
-import generateDustWgsl from '../../../gpu/shaders/milkyWay/sprites/generateDust.wesl?static';
 import type { GenerationPipelines } from '../../../../@types/galaxy/GenerationPipelines';
+import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { GENERATE_DUST_PIPELINE, GENERATE_STARS_PIPELINE } from './generationPipelines';
 
-export function createGenerationPipelines(device: GPUDevice): GenerationPipelines {
-  const starsModule = createShaderModuleWithDevLog(device, generateStarsWgsl, 'galaxy:genStars');
-  const stars = device.createComputePipeline({
-    label: 'galaxy:genStarsPipe',
-    layout: 'auto',
-    compute: { module: starsModule, entryPoint: 'cs' },
-  });
-
-  const dustModule = createShaderModuleWithDevLog(device, generateDustWgsl, 'galaxy:genDust');
-  const dust = device.createComputePipeline({
-    label: 'galaxy:genDustPipe',
-    layout: 'auto',
-    compute: { module: dustModule, entryPoint: 'cs' },
-  });
-
+export async function createGenerationPipelines(device: GPUDevice): Promise<GenerationPipelines> {
+  const [stars, dust] = await Promise.all([
+    computePipeline(device, GENERATE_STARS_PIPELINE),
+    computePipeline(device, GENERATE_DUST_PIPELINE),
+  ]);
   return { stars, dust };
 }

@@ -15,12 +15,13 @@ import { imagePlaneBasis } from '../../../../utils/camera/orbitPose/imagePlaneBa
 import { frameUp } from '../../../../utils/camera/orbitPose/frameUp';
 import { orbitForwardOf } from '../../../../utils/camera/orbitPose/orbitForwardOf';
 import { frustumRayAxis } from '../../../../utils/camera/frustum/frustumRayAxis';
-import vsCode from '../../../../services/gpu/shaders/zoneOfAvoidance/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/zoneOfAvoidance/fragment.wesl?static';
-import fsPickCode from '../../../../services/gpu/shaders/zoneOfAvoidance/fragmentPick.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
-import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  ZONE_OF_AVOIDANCE_PICK_PIPELINE,
+  ZONE_OF_AVOIDANCE_UNIFORMS_LAYOUT,
+  zoneOfAvoidancePipeline,
+} from './zoneOfAvoidancePipelines';
 import { packPickWord } from '../../../../data/selectionEncoding';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { ZoneOfAvoidanceRenderer } from '../@types/ZoneOfAvoidanceRenderer';
@@ -39,88 +40,29 @@ const ZONE_OF_AVOIDANCE_UNIFORM_BUFFER_SIZE = 128;
 /** The visual band always covers the whole canvas. */
 const WHOLE_CANVAS_NDC: PickWindowNdc = { centre: [0, 0], halfExtent: [1, 1] };
 
-export function createZoneOfAvoidanceRenderer(
+export async function createZoneOfAvoidanceRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   pickCode: number,
-): ZoneOfAvoidanceRenderer {
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'zoneOfAvoidance.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'zoneOfAvoidance.fragment');
-
+): Promise<ZoneOfAvoidanceRenderer> {
   const uniformBuffer = device.createBuffer({
     label: 'zoneOfAvoidance-uniform-buffer',
     size: ZONE_OF_AVOIDANCE_UNIFORM_BUFFER_SIZE,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
 
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'zoneOfAvoidance-bgl-uniforms',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-    ],
-  });
+  const uniformsLayout = bindGroupLayout(device, ZONE_OF_AVOIDANCE_UNIFORMS_LAYOUT);
 
   const bindGroup = device.createBindGroup({
     label: 'zoneOfAvoidance-bg-uniforms',
-    layout: bindGroupLayout,
+    layout: uniformsLayout,
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
 
-  const pipeline = device.createRenderPipeline({
-    label: 'zoneOfAvoidance-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'zoneOfAvoidance-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: { module: vsModule, entryPoint: 'vs' },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [
-        {
-          format: targetFormat,
-          // Pure additive — the band is emissive dust glow, contributing
-          // light only where the latitude/radial masks are non-zero.
-          blend: ADDITIVE_BLEND,
-        },
-      ],
-    },
-    primitive: { topology: 'triangle-list' },
-    // No depth test: the band draws into the depthless HDR target, same
-    // profile as horizonShell / filaments / every other additive overlay.
-  });
-
-  // ── Pick pipeline ───────────────────────────────────────────────────
-  const pickFsModule = createShaderModuleWithDevLog(
-    device,
-    fsPickCode,
-    'zoneOfAvoidance.fragmentPick',
-  );
-  const pickPipeline = device.createRenderPipeline({
-    label: 'zoneOfAvoidance-pick-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'zoneOfAvoidance-pick-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: { module: vsModule, entryPoint: 'vs' },
-    fragment: {
-      module: pickFsModule,
-      entryPoint: 'fsPick',
-      // Integer target: no blend key (r32uint doesn't support blending).
-      targets: [{ format: 'r32uint' }],
-    },
-    primitive: { topology: 'triangle-list' },
-    depthStencil: {
-      format: 'depth24plus',
-      depthWriteEnabled: true,
-      // COSMO's convention (slabs.ts) is non-reversed depth.
-      depthCompare: resolveDepthCompare('nearer', false),
-    },
-  });
+  const [pipeline, pickPipeline] = await Promise.all([
+    renderPipeline(device, zoneOfAvoidancePipeline(targetFormat)),
+    renderPipeline(device, ZONE_OF_AVOIDANCE_PICK_PIPELINE),
+  ]);
 
   // The band's pick identity never changes across its lifetime — write it
   // once directly into the shared uniform scratch below (see `packedId`'s
