@@ -7,12 +7,5 @@ import type { EngineGpuHandles } from './EngineGpuHandles';
 // not initGpu.ts — see the "in scope, later phase" note).
 export type GpuHandleKey = Exclude<
   keyof EngineGpuHandles,
-  | 'fadeBgl'
-  | 'sourceBgl'
-  | 'focusBgl'
-  | 'fontAtlases'
-  | 'envBrdfLut'
-  | 'uiCtx'
-  | 'timingService'
-  | 'memory'
+  'fontAtlases' | 'envBrdfLut' | 'uiCtx' | 'timingService' | 'memory'
 >;

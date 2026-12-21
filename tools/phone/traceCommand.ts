@@ -1,20 +1,19 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { delay } from '../utils/async/delay';
 import type { PhoneArgs } from './@types/PhoneArgs';
-import type { TraceEvent } from './@types/TraceEvent';
 import { attachPhoneTab } from './attachPhoneTab';
 import { linkUrl } from './linkUrl';
 import { loadUrl } from './loadUrl';
 import { PHONE_PATHS } from './PHONE_PATHS';
 import { readLastTarget } from './readLastTarget';
 import { serverOrigin } from './serverOrigin';
+import { startTrace } from './startTrace';
 import { summarizeFrames } from './summarizeFrames';
+import { writeTrace } from './writeTrace';
 import { withPhone } from './withPhone';
 
 const SETTLE_AFTER_LOAD_MS = 10_000;
 const DEFAULT_FOR_MS = 5000;
-const COMPLETE_TIMEOUT_MS = 60_000;
 const CATEGORIES = [
   'devtools.timeline',
   'disabled-by-default-devtools.timeline',
@@ -37,35 +36,12 @@ export async function traceCommand(args: PhoneArgs): Promise<void> {
       await loadUrl(client, tab.sessionId, linkUrl(serverOrigin(args), args.link));
       await delay(args.waitMs ?? SETTLE_AFTER_LOAD_MS);
     }
-    const events: TraceEvent[] = [];
-    let complete = (): void => {};
-    const completed = new Promise<void>((done) => (complete = done));
-    client.onEvent(({ method, params, sessionId }) => {
-      if (sessionId !== tab.sessionId) return;
-      if (method === 'Tracing.dataCollected') events.push(...(params.value as TraceEvent[]));
-      if (method === 'Tracing.tracingComplete') complete();
-    });
-    await client.call(
-      'Tracing.start',
-      {
-        transferMode: 'ReportEvents',
-        traceConfig: { recordMode: 'recordContinuously', includedCategories: CATEGORIES },
-      },
-      tab.sessionId,
-    );
+    const stop = await startTrace(client, tab.sessionId, CATEGORIES);
     await delay(args.forMs ?? DEFAULT_FOR_MS);
-    await client.call('Tracing.end', {}, tab.sessionId);
-    await Promise.race([
-      completed,
-      delay(COMPLETE_TIMEOUT_MS).then(() => {
-        throw new Error(`trace data still streaming after ${COMPLETE_TIMEOUT_MS} ms`);
-      }),
-    ]);
+    const events = await stop();
 
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const out = resolve(join(PHONE_PATHS.traces, `trace-${stamp}.json`));
-    mkdirSync(resolve(PHONE_PATHS.traces), { recursive: true });
-    writeFileSync(out, JSON.stringify({ traceEvents: events }));
+    const out = writeTrace(join(PHONE_PATHS.traces, `trace-${stamp}.json`), events);
     console.log(`raw trace (${events.length} events): ${out}`);
     const s = summarizeFrames(events);
     if (s === undefined) {

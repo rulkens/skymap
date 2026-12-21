@@ -88,15 +88,34 @@ State lives in an RTK store (`src/store/`) mirroring skymap's own `src/store/`
 scaffold: five slices (`catalog`, `grid`, `sim`, `view`, `histogram`, each in
 `src/state/<slice>/`) plus `src/state/commands.ts` for one-shot
 actions (reset, clear-trace, export). Redux-saga
-owns every side effect — seven watch-sagas (catalog load, scene
-build/rebuild/device-loss, sim commands, npy/scfd export, previewPacked
-pack/dispose, histogram readback, palette re-attach) — each mediating one
+owns every side effect — eight watch-sagas (catalog load, scene
+build/rebuild/device-loss, sim commands, frozen-deposit warm-up
+(`watchDepositWarmupSaga`), npy/scfd export, previewPacked pack/dispose,
+histogram readback, palette re-attach) — each mediating one
 concern against the WebGPU objects held in `RenderResources`
 (`src/render/renderResources.ts`), handed to the saga layer once via
 `registerSagaContext`. `src/ui/Viewport/Viewport.tsx` stays a dumb frame driver: it owns the
 canvas and the rAF loop's dirty/FPS/interaction-boost bookkeeping and draws
-the per-frame layers off `resources`; it dispatches only `setFps` and the
-sim-step counter, everything else is a saga's job.
+the per-frame layers off `resources`; it dispatches only `setFps`,
+`setStepsPerSecond` and the sim-step counter, everything else is a saga's job.
+
+### Sim speed
+
+The frame loop keeps a few steps in flight on the GPU rather than one per frame.
+At deposit value 0, "freeze deposit" holds the deposit field still: a warm-up of
+deposit-only iterations (`warmupStepCount`: enough that persistence^n falls under the f16 half-ULP, 35 at the default) converges it once (the sim stands still meanwhile, with a
+progress bar under the toggle), then each step skips the deposit blur. In both modes
+the trace's flat 0.99 decay is lazy: agents scale their trace adds by one global
+`traceScale`, and a flush (`traceFlush.wesl`) applies the owed decay before every trace
+read and at the latest every `MAX_OWED_TRACE_DECAYS` steps, so a step never rewrites the
+whole trace. Every 16th
+step (`AGENT_SORT_INTERVAL`) first re-sorts the running agents into grid-brick
+order (`src/sim/sort/`), so propagate's grid reads and adds stay local. A redraw
+costs about as much as a step, so the draws/sec slider caps the redraws finished
+steps trigger. The Stats panel's "sim speed" shows the steps finished in the
+last `STEP_RATE_WINDOW_MS` (2 s), per second: a fixed time rather than a fixed
+step count, so the redraws and trace flushes between bursts of steps always
+count toward it.
 
 ## Shaders
 
@@ -363,7 +382,13 @@ statistic = **KEEP**, annotated with the delta in `constants.wesl`.
 | `QUIRK_INT3_TRUNCATED_SENSING`    | 18.3×               | 1.3×                  | −2.157% (399.5×)               | not computed (see below)    | KEEP    |
 | `QUIRK_DEAD_CURRENT_DEPOSIT_READ` | 0.0×                | 0.0×                  | −0.011% (2.1×)                 | not computed (see below)    | DELETE  |
 | `QUIRK_DECAY_WEIGHT_ALL_INT3`     | 0.1×                | 0.1×                  | +0.148% (27.4×)                | not computed (see below)    | KEEP    |
-| `QUIRK_DITHERED_TRACE_DECAY`      | 5.3×                | 1.7×                  | −0.838% (155.2×)               | **9.28× → 10.11×**          | KEEP    |
+| `QUIRK_DITHERED_TRACE_DECAY`      | 5.3×                | 1.7×                  | −0.838% (155.2×)               | **9.28× → 10.11×**          | REMOVED |
+
+**`QUIRK_DITHERED_TRACE_DECAY` removed by user ruling, 2026-12-10.** Its seed
+has no step index, so each voxel kept a near-fixed factor in [0.985, 0.995]: a
+frozen 3× pattern in the trace and about +10% mass (Jensen), not the per-step
+dither its comment claimed, and no MCPM paper describes any dither. The trace now
+decays by a flat 0.99 (`traceDecay.constant.ts`), the new reference.
 
 **Mass ratio — measured for 2 of 6 configurations, not 6.** Both prior T24
 legs computed each flag's total-trace-mass ratio with `computeTraceMass.ts`
@@ -395,7 +420,7 @@ on every sensing draw for every agent, every step), `QUIRK_DECAY_WEIGHT_ALL_INT3
 point-sampled `meanLogTraceAtPoints`, not the global histogram/marginals),
 and `QUIRK_DITHERED_TRACE_DECAY` (the largest effect overall, and the only
 one of the six with a measured mass number — turning it off makes the
-9.28× gap **worse**, not better).
+9.28× gap **worse**, not better; kept by the sweep, removed later by ruling, above).
 
 **Mass-ratio conclusion: NOT explained by any single quirk flag.** The one
 flag with a measured mass ratio (`ditheredDecayOff`, 10.11×) moved the
@@ -425,7 +450,7 @@ an f32 A/B once budget allows it); the unresolved step-count mismatch
 divergence — this port ran to visual/numeric convergence at 800, the fork
 ran to whatever its own author chose — could account for a mass gap that a
 converged per-step statistic like `meanLogTraceAtPoints` wouldn't show);
-deposit scaling (`addDeposit(..., 10.0 * weight)` in `propagate.wesl` —
+deposit scaling (`addDepositWord(..., 10.0 * weight)` in `propagate.wesl` —
 unverified against the fork's own deposit constant); data-point weight
 normalization (the 52-point count mismatch between `export_metadata.txt`
 and the packed catalog, § above, plus whether `declaredMeanWeight`
@@ -440,25 +465,22 @@ a reason to restore the flag.
 
 ### Phase 4 — energy smoke test in the probe (T25)
 
-2026-08-20, HEAD `d23ad70dd` (post-T24 strip). `npm run mcpm-workbench:probe`
-grew a `sim:energy-smoke` step: right after `command:reset` (fresh agents,
-fresh trace, `stepCount` 0, still the `?probe` boot box/catalog — nothing
-earlier in the queue has touched the grid box yet), it settles 100 sim steps
-(5× `HISTOGRAM_INTERVAL_STEPS`) plus the usual readback margin, then asserts
-`meanLogTraceAtPoints` — read via a probe-only getter Viewport installs on
-`window`, not read off the page — lands in a band.
+`npm run mcpm-workbench:probe` has a `sim:energy-smoke` step (added 2026-08-20,
+recalibrated 2026-12-10). It resets the sim on the `?probe` boot box and catalog,
+holds it at exactly 100 steps through a `?probe`-only step budget in Viewport, and
+asserts that `meanLogTraceAtPoints` from the histogram readback of step 100 —
+read via a probe-only getter Viewport installs on `window`, not read off the page
+— lands in a band. Sampling a fixed step count means sim speed does not move it.
 
 This step's catalog has no fork export to compare against (T12's tiny
 synthetic clusters, not the VAC anchor), so — unlike § Floor's fork-vs-
-workbench band above — the center and spread here come from 5 repeated
-measurements of THIS step at THIS HEAD, not from a two-sided comparison:
-4.969708, 4.986995, 4.956796, 4.991052, 4.985401 (mean 4.977991, max abs
-deviation from the mean 0.021194, on run 3). Band = mean ± 6× that spread,
-rounded up: **4.97799 ± 0.13**. The racy float `addDeposit`/`addTrace`
-accumulation (grid.wesl — non-atomic on both D3D11 and WebGPU, called out
-in its own doc comment as permanently racy, not a quirk) is the noise
-source the spread absorbs; `npm run mcpm-workbench:probe` passed 3
-consecutive times at this band, and doubling `addTrace`'s deposit locally
-(reverted before commit) moved the mean to 5.6705 — 5.3× the half-width
-outside the band, confirming the step actually catches an energy-scale
-regression rather than passing unconditionally.
+workbench band above — the center and spread come from measurement. The grid
+adds are exact (`gridWords.wesl`); the noise left is the GPU's order of those
+f16-rounded adds. The band's width comes from the spread across seeds, not
+reruns of one seed, because any change that reorders agents (the agent sort)
+gives each agent a different RNG stream: a new realization with the same
+statistics. Seeds 1–5: 6.162819, 6.160617, 6.162153, 6.159116, 6.159604.
+Center = the seed-1 value (the probe runs seed 1), half-width = 6× the max
+deviation from it (0.003703, seed 4), rounded up: **6.16282 ± 0.023**. The center
+moved from 6.17595 by user ruling on 2026-12-10, when the trace's dithered decay
+gave way to a flat 0.99.

@@ -16,9 +16,6 @@ import type { PassState } from '../../../../src/@types/engine/frame/PassState';
 function makeState(): EngineState {
   return {
     gpu: {
-      fadeBgl: {},
-      sourceBgl: {},
-      focusBgl: {},
       focusUniform: {},
       uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
     },

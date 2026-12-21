@@ -52,7 +52,15 @@ const plugins = {
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'coverage', 'public', 'node_modules', 'tools/stars-rs/target', '**/*.wesl'],
+    ignores: [
+      'dist',
+      'coverage',
+      'public',
+      'node_modules',
+      '.vitest-cache',
+      'tools/stars-rs/target',
+      '**/*.wesl',
+    ],
   },
 
   // Product code and the shared package → root tsconfig.json (discovered via projectService).
@@ -64,6 +72,20 @@ export default tseslint.config(
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
     rules: { ...CORRECTNESS_RULES, ...CONVENTION_RULES, ...COMMENT_RULES },
+  },
+
+  // Layout caches key on the spec object, so a spec built per call defeats them.
+  {
+    files: ['src/**/*.{ts,tsx}', 'packages/shared/src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: ":function CallExpression[callee.name='bindGroupLayoutSpec']",
+          message: 'Layout specs are module-level consts (one source of entries per layout).',
+        },
+      ],
+    },
   },
 
   // Build pipeline + dev sub-apps → tsconfig.tools.json (not auto-discovered,

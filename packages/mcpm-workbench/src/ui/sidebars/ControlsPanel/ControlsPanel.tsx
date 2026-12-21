@@ -12,10 +12,12 @@ import Button from '../../../../../shared/src/components/common/Button/Button';
 import EyeIcon from '../../../../../shared/src/components/icons/EyeIcon/EyeIcon';
 import type { CatalogSlice } from '../../../../@types/catalog/CatalogSlice';
 import type { AgentInitMode } from '../../../../@types/sim/AgentInitMode';
+import type { DepositWarmup } from '../../../../@types/sim/DepositWarmup';
 import type { McpmParams } from '../../../../@types/sim/McpmParams';
 import type { RendererId } from '../../../../@types/view/RendererId';
 import type { ViewSlice } from '../../../../@types/view/ViewSlice';
 import { MCPM_PARAM_KEYS } from '../../../params/mcpmParamKeys.constant';
+import FrozenDepositStatusIconContainer from '../../containers/sim/FrozenDepositStatusIconContainer';
 import SimulationStatusIconContainer from '../../containers/sim/SimulationStatusIconContainer';
 import SimulationTipContainer from '../../containers/sim/SimulationTipContainer';
 import SpiralIcon from '../../../../../../src/components/icons/SpiralIcon/SpiralIcon';
@@ -26,7 +28,9 @@ import Select from '../../../../../../src/components/common/Select/Select';
 import SliderRows from '../../panel/SliderRows/SliderRows';
 import SubsectionGroup from '../../panel/SubsectionGroup/SubsectionGroup';
 import ToggleRow from '../../panel/ToggleRow/ToggleRow';
+import WarmupProgress from '../../sim/WarmupProgress/WarmupProgress';
 import { AGENT_COUNT_SLIDER_FIELDS } from './data/agentCountSliderFields.constant';
+import { DRAW_RATE_SLIDER_FIELDS } from './data/drawRateSliderFields.constant';
 import { GALAXIES_SLIDER_FIELDS } from './data/galaxiesSliderFields.constant';
 import { PARAM_SLIDER_FIELDS } from './data/paramSliderFields.constant';
 import { RENDERER_ICONS } from './data/rendererIcons.constant';
@@ -45,8 +49,12 @@ export type ControlsPanelProps = {
   readonly params: McpmParams;
   readonly agentCount: number;
   readonly renderer: RendererId;
+  readonly drawsPerSecond: number;
   readonly showGalaxies: boolean;
   readonly galaxies: ViewSlice['galaxies'];
+  /** selectDepositFreeze: the toggle is on and deposit value is 0. */
+  readonly freezeActive: boolean;
+  readonly warmup: DepositWarmup | null;
   readonly onRunningChange: (on: boolean) => void;
   readonly onInitModeChange: (mode: AgentInitMode) => void;
   readonly onWeightModeChange: (mode: CatalogSlice['weightMode']) => void;
@@ -55,8 +63,10 @@ export type ControlsPanelProps = {
   readonly onParamChange: (key: keyof McpmParams, value: number) => void;
   readonly onAgentCountChange: (agentCount: number) => void;
   readonly onRendererChange: (renderer: RendererId) => void;
+  readonly onDrawsPerSecondChange: (drawsPerSecond: number) => void;
   readonly onShowGalaxiesChange: (on: boolean) => void;
   readonly onGalaxiesChange: (key: keyof ViewSlice['galaxies'], value: number) => void;
+  readonly onFreezeDepositChange: (on: boolean) => void;
 };
 
 function ControlsPanel({
@@ -69,8 +79,11 @@ function ControlsPanel({
   params,
   agentCount,
   renderer,
+  drawsPerSecond,
   showGalaxies,
   galaxies,
+  freezeActive,
+  warmup,
   onRunningChange,
   onInitModeChange,
   onWeightModeChange,
@@ -79,9 +92,12 @@ function ControlsPanel({
   onParamChange,
   onAgentCountChange,
   onRendererChange,
+  onDrawsPerSecondChange,
   onShowGalaxiesChange,
   onGalaxiesChange,
+  onFreezeDepositChange,
 }: ControlsPanelProps): ReactNode {
+  const freezeAvailable = params.depositValue === 0;
   // No open/close slice for the workbench's panel sections yet — PanelSection
   // is controlled, so local flags are enough until a section's state must persist.
   const [simOpen, setSimOpen] = useState(true);
@@ -160,6 +176,21 @@ function ControlsPanel({
               onChange={(_, value) => onAgentCountChange(value)}
             />
           </SubsectionGroup>
+          {/* Frozen deposit: a faster step at deposit value 0, on its warmed-up field. */}
+          <SubsectionGroup
+            title="Frozen deposit"
+            icon={<FrozenDepositStatusIconContainer size={12} />}
+          >
+            <ToggleRow
+              label="freeze deposit"
+              on={freezeActive}
+              disabled={!freezeAvailable}
+              hint={freezeAvailable ? undefined : 'needs deposit value 0'}
+              info="At deposit value 0 only the galaxies feed the deposit field, so it settles to a fixed field. On, that field is computed once in a warm-up, and each step skips the blur over the grid."
+              onChange={onFreezeDepositChange}
+            />
+            {warmup !== null && warmup.done < warmup.total && <WarmupProgress warmup={warmup} />}
+          </SubsectionGroup>
         </PanelSection>
 
         <PanelSection
@@ -179,6 +210,14 @@ function ControlsPanel({
             />
           }
         >
+          {/* Caps the redraws a finished step triggers, for every renderer, so it sits above
+              the chosen renderer's own rows. */}
+          <SliderRows
+            fields={DRAW_RATE_SLIDER_FIELDS}
+            values={{ drawsPerSecond }}
+            path="view"
+            onChange={(_, value) => onDrawsPerSecondChange(value)}
+          />
           <RendererRows />
         </PanelSection>
 

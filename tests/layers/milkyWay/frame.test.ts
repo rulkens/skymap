@@ -1,7 +1,8 @@
 /**
  * milkyWayPlanner — reconciles the cloud against the live `starCount` every
- * plan, not gated on `settings.milkyWay.enabled`, so re-enabling after a
- * tier change never draws a stale cloud; and carries the field's one plan.
+ * plan while v1 is the renderer, not gated on `settings.milkyWay.enabled`, so
+ * re-enabling or switching to v1 never draws a stale cloud; carries the
+ * field's one plan.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { milkyWayPlanner } from '../../../src/layers/milkyWay/frame';
@@ -46,6 +47,16 @@ const snapshotStub = {} as ReadyFrameContext;
 const viewsStub = [{ drawCamPos: [0, 0, 0] } as unknown as FrameView];
 
 describe('milkyWay frame planner', () => {
+  it('generates the v1 cloud only while v1 is the renderer', () => {
+    const reconcile = vi.fn();
+    const { runtime } = makeRuntime(reconcile);
+    const planner = milkyWayPlanner(runtime);
+    planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2'));
+    expect(reconcile).not.toHaveBeenCalled();
+    planner.plan(snapshotStub, viewsStub, stateStub(true, 7, 'v1'));
+    expect(reconcile).toHaveBeenCalledWith(7);
+  });
+
   it('reconciles even while the Milky Way is disabled', () => {
     const reconcile = vi.fn();
     const { runtime } = makeRuntime(reconcile);
@@ -63,9 +74,6 @@ describe('milkyWay frame planner', () => {
       host,
       plan: PLAN,
     });
-    expect(planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'both')).value?.host).toBe(
-      host,
-    );
     expect(planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v1')).value).toBeNull();
     expect(host.destroy).toHaveBeenCalledTimes(1);
   });

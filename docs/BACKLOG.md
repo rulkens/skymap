@@ -266,7 +266,6 @@ Items with a **→ details** link have a full write-up in [`backlog/`](backlog/)
 - [ ] **Consolidate the renderer hygiene-basket duplications** `ready` — grow-on-demand instance buffer (×7+), 16-byte fade-scratch (×4), fullscreen-triangle (×5 + a second `.wesl` copy), sub-pixel cull (×3). → [details](backlog/2026-08-20-renderer-hygiene-basket.md)
 - [ ] **Disabling a producer layer in the DebugPanel freezes its overlay** `ready` — the shared `createUpsamplePass` composites its source target even when the producer didn't run; one `renderedTargets` guard fixes all four. → [details](backlog/2026-08-17-debugpanel-producer-toggle-freezes-overlay.md)
 - [ ] **mcpm-workbench: `RenderGraph`'s blit pipeline still uses `layout: 'auto'`** `ready` — the tool's one banned-pattern site.
-- [ ] **mcpm-workbench: `densities` allocated as a full agent lane** `ready` — only `nDataPoints` entries are ever used (~41 MB dead VRAM at 10M agents).
 - [ ] **mcpm-workbench: unit-test `recordHistogramSample`** `ready` — against the CLI's `dataPointHistogram` on a shared fixture; the statistic Phase 3 rests on has no test.
 - [ ] **mcpm-workbench: share its toggle row with the galaxy tool** `needs-design` — the galaxy tool hand-rolls it in four files; the workbench's `ToggleRow` now sits on its own `PanelRow` grid, so the row chrome would move with it.
 - [ ] **mcpm-workbench: `boxLines.wesl` pushes a line endpoint to `z = 2.0`** `ready` — a line-list clips rather than discards, so a half-length line draws when a box corner is behind the eye plane.

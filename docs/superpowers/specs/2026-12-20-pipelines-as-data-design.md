@@ -1,0 +1,229 @@
+# Pipelines as data
+
+Successor to [async pipelines](completed/2026-12-20-async-pipelines-design.md), whose prep (async seams, #1228) has
+landed. That spec's factory step ("`await Promise.all(create*PipelineAsync)` in ~90 factories") is
+replaced by this one: each pipeline site converts once, from inline device calls to a spec, and the
+async compile comes with it.
+
+## Problem
+
+1. **The splash freezes** for about 4 s on a mid-range phone. Every pipeline compiles synchronously on
+   the GPU process's main thread. Evidence and baseline: the async-pipelines spec, "Problem" and
+   "Evidence for the fix".
+2. **Descriptors are code, not data.** Each of ~73 files interleaves descriptor fields with device calls:
+
+   ```ts
+   const pipeline = device.createRenderPipeline({
+     layout: device.createPipelineLayout({ bindGroupLayouts: [device.createBindGroupLayout({…})] }),
+     vertex: { module: createShaderModuleWithDevLog(device, code, 'letterbox'), entryPoint: 'vs' },
+     …
+   });
+   ```
+
+   Nothing can be read, compared or tested without a device, and turning these calls async site by site
+   would touch every file twice.
+
+## Design
+
+A pipeline is a plain value (a spec). One module turns specs into device objects. Every factory awaits it.
+
+### Spec types (`packages/shared/src/@types/rendering/pipelines/`, one type per file)
+
+```ts
+type ShaderSource = { readonly label: string; readonly code: string };
+type StageSpec = {
+  readonly module: ShaderSource;
+  readonly entryPoint: string;
+  readonly constants?: Readonly<Record<string, number>>;
+};
+type BindGroupLayoutSpec = {
+  readonly label: string;
+  readonly entries: readonly GPUBindGroupLayoutEntry[];
+  readonly __brand: 'BindGroupLayoutSpec'; // only bindGroupLayoutSpec() makes one, see the guard below
+};
+type PipelineLayoutSpec = 'auto' | readonly BindGroupLayoutSpec[];
+type RenderPipelineSpec = Omit<GPURenderPipelineDescriptor, 'layout' | 'vertex' | 'fragment'> & {
+  readonly label: string;
+  readonly layout: PipelineLayoutSpec;
+  readonly vertex: StageSpec & { readonly buffers?: readonly GPUVertexBufferLayout[] };
+  readonly fragment?: StageSpec & { readonly targets: readonly (GPUColorTargetState | null)[] };
+};
+type ComputePipelineSpec = { readonly label: string; readonly layout: PipelineLayoutSpec; readonly compute: StageSpec };
+```
+
+Leaf WebGPU types (blend, depth-stencil, primitive, vertex layouts, layout entries) are used as they are.
+
+### Materialiser (`packages/shared/src/services/gpu/pipelines/`, one function per file)
+
+```ts
+function renderPipeline(device: GPUDevice, spec: RenderPipelineSpec): Promise<GPURenderPipeline>;
+function computePipeline(device: GPUDevice, spec: ComputePipelineSpec): Promise<GPUComputePipeline>;
+function bindGroupLayout(device: GPUDevice, spec: BindGroupLayoutSpec): GPUBindGroupLayout;
+function bindGroupLayoutSpec(label: string, entries: readonly GPUBindGroupLayoutEntry[]): BindGroupLayoutSpec; // module level only
+```
+
+- `renderPipeline` and `computePipeline` call `create*PipelineAsync`. They are the only callers of it.
+- `bindGroupLayout` is synchronous and cached in a `WeakMap<GPUDevice, WeakMap<BindGroupLayoutSpec,
+  GPUBindGroupLayout>>`. The cache avoids duplicate objects. Correctness does not depend on it: WebGPU
+  accepts any explicit layout with equal entries (probed 2026-12-20, Chromium). What correctness does
+  depend on is one source of entries per layout, guarded below.
+- Shader modules are cached the same way, keyed by the `ShaderSource` object, and are created through
+  `createShaderModuleWithDevLog` (`shaderCompileLogger.ts:25`), so the dev compile log keeps working.
+- Pipelines are not cached: Dawn already reuses identical descriptors (measured: neutral).
+- A pipeline layout is built from the `BindGroupLayoutSpec[]` through `bindGroupLayout`. `'auto'` passes
+  through unchanged.
+
+### Spec files
+
+- Each renderer or pass gets a sibling `<renderer>Pipelines.ts`. It holds its `ShaderSource` consts and
+  its spec consts, or spec functions where a value differs per instance (target format, constants,
+  variant).
+- A spec function returns a fresh object. `ShaderSource` and `BindGroupLayoutSpec` are module-level
+  consts (the caches key on them, and one const is one source of entries).
+- The factory imports the spec, awaits `renderPipeline(device, spec)`, and builds its bind groups
+  against `bindGroupLayout(device, SOME_LAYOUT)` (explicit layouts) or `pipeline.getBindGroupLayout(i)`
+  (`'auto'`).
+- The 9 variant helpers (for example `starCatalogRenderer.ts:110 makePipeline` and the 7 in
+  `createFieldPipelines.ts:78`) become spec functions.
+
+### Shared layouts
+
+`createFadeUniformsBgl`, `createSourceUniformsBgl` and `createFocusUniformsBgl`
+(`src/services/gpu/bindGroupLayouts/`) become `FADE_UNIFORMS_LAYOUT`, `SOURCE_UNIFORMS_LAYOUT` and
+`FOCUS_UNIFORMS_LAYOUT` consts, each built with `bindGroupLayoutSpec(…)`.
+
+- `fadeBgl`, `sourceBgl` and `focusBgl` leave `EngineGpuHandles`, `LayerCoreDeps`,
+  `GpuHandleConstructDeps` and `initGpu.ts:67-69`.
+- Their 33 readers name the spec: in a pipeline's layout, or `bindGroupLayout(device, FOCUS_UNIFORMS_LAYOUT)`
+  when building a bind group.
+- The branded `FadeUniformsBgl` / `SourceUniformsBgl` / `FocusUniformsBgl` types go. The spec const is the
+  brand.
+
+### Runtime helpers
+
+`generateMipChain` (5 callers, on texture arrival) and `prefilterCubeGgx` (cubemap capture) build a
+pipeline at call time today. Each takes its compiled pipeline as an argument instead. The owner awaits
+it at construction:
+
+- the body renderers compile `mipBlitPipeline(format)`;
+- the cubemap capture's owner compiles the prefilter pipeline.
+
+Call sites stay synchronous.
+
+### Compositor
+
+`compositor.ts:190-205` compiles on a cache miss inside `draw`. Instead, `createCompositor` becomes
+async. It compiles the whole key set up front: every `CompositeBlend` × {film, plain} × the destination
+formats the frame program composites into (the render-target formats plus the swap format).
+
+- On a swap-format change it becomes one of the `rebuildOnSwapFormat` rows.
+- `draw` only looks keys up.
+- A test asserts that every composite step of the default frame program finds its key.
+
+### Layout-compatibility guard
+
+`setBindGroup` fails WebGPU validation in two cases (probed 2026-12-20, Chromium):
+
+- the bind group's layout and the pipeline's layout at that index have different entries, for example a
+  hand copy of `FOCUS_UNIFORMS_LAYOUT` that drifted;
+- the pipeline uses `layout: 'auto'` and the bind group was built from any layout other than that
+  pipeline's own `getBindGroupLayout(i)`.
+
+Today either one is a console warning on the first frame that nothing fails on. Three guards:
+
+1. **Layout specs are consts at module level.** An ESLint `no-restricted-syntax` rule bans the
+   `bindGroupLayoutSpec(…)` constructor inside any function (`:function CallExpression[callee.name=
+   'bindGroupLayoutSpec']`). The constructor is the only way to get the branded `BindGroupLayoutSpec`
+   type, so an inline object literal is a type error. A spec function names a layout and never builds
+   one.
+2. **The shared test device checks compatibility.** `tests/helpers/gpu/fakeGpuDevice.ts` (which replaces
+   the 53 hand-written mocks) records each pipeline's layout and each bind group's layout. Its pass
+   encoder's `setBindGroup` throws on either failure above, using WebGPU's rule: entries equal for
+   explicit layouts, and the pipeline's own layout object for `'auto'`. Every renderer test that draws
+   then enforces this in CI.
+3. **Validation errors are loud in dev.** `initGpu` adds a `device` `uncapturederror` listener. It logs
+   `console.error` with the error message, which names the labelled pipeline and layout. Every spec
+   carries a required `label`.
+
+### Ratchet
+
+An ESLint `no-restricted-syntax` rule in `eslint.config.js` bans these member calls outside
+`packages/shared/src/services/gpu/pipelines/` and `shaderCompileLogger.ts`:
+
+- `createRenderPipeline`, `createRenderPipelineAsync`
+- `createComputePipeline`, `createComputePipelineAsync`
+- `createShaderModule`, `createBindGroupLayout`, `createPipelineLayout`
+
+`packages/mcpm-workbench` is exempt by path (a dev tool, never on the boot path).
+
+### Unchanged from the async-pipelines design
+
+Async `GpuHandleRow.construct` and `Layer.create`, `Promise.all` over rows and layers, and
+`applySwapFormat` building first and then swapping, with the stale-format check. Readiness needs no new
+concept.
+
+## Ground preparation
+
+Produced by `refactor-ground`; checkpoint shown and signed off 2026-12-20 (page:
+`.superpowers/sdd/pipelines-as-data/ground-check.html`). A from-scratch design agreed with the sketch.
+
+Owner rulings:
+
+- the materialiser takes `device`, with caches per device;
+- bind groups use `bindGroupLayout` identity;
+- spec files are siblings;
+- packaging: a prep PR, then one migration PR.
+
+Counts come from `rg` over `src` and `packages/shared/src`, tests excluded:
+
+- `createRenderPipeline(`: 75 lines in 58 files
+- `createComputePipeline(`: 29 lines in 16 files
+- `createBindGroupLayout(`: 75 lines
+- `createPipelineLayout(`: 69 lines
+- module creation: 131 lines
+- `layout: 'auto'`: 41 lines in 22 files
+- union of all of the above: 73 files
+
+| touchpoint | verdict | joint |
+| --- | --- | --- |
+| spec types + materialiser | contract (new) | prep 1 |
+| fade / focus / source layouts threaded through deps | bolt-on: one object passed through 3 dep types | prep 2: layout spec consts, deps fields removed |
+| 73 pipeline files | growth | a `<renderer>Pipelines.ts` sibling; factory awaits |
+| compositor draw-time cache | bolt-on: a sync create inside `draw` | migration: async prewarm, swap-format row |
+| `generateMipChain`, `prefilterCubeGgx` | bolt-on: a sync create at call time | migration: pipeline passed in |
+| 53 test files hand-mocking `createRenderPipeline` | growth | one shared fake device in `tests/helpers/gpu/`, which checks layout compatibility |
+| layout compatibility (drifted copies, `'auto'` mixed with an explicit layout) | unguarded today: a console warning only | prep 1: branded constructor + lint; migration: fake device check, `uncapturederror` listener |
+
+**Prep PR**, with no behaviour change:
+
+1. The materialiser and spec types, with no callers yet, plus `bindGroupLayoutSpec` and its
+   module-level ESLint rule.
+2. The shared layouts become specs and leave the deps. The materialiser's `bindGroupLayout` supplies
+   identity. Their pipelines may still create synchronously.
+
+**Left alone:**
+
+- `layout: 'auto'` stays legal data. Converting 41 sites to explicit entry lists buys nothing at
+  runtime.
+- No registry of all specs, no builder DSL, no hash dedupe.
+- `mcpm-workbench`'s 7 compute sites.
+
+## Success criteria
+
+Measured with `npm run phone -- boot --url <preview>`, cold, same phone, against the baseline (fcp 0.52 ·
+Explore enabled 1.15 · freeze 4.02 s · Earth textures 5.73 · ready 8.02):
+
+- the longest gap between frames during boot is under 500 ms;
+- Earth textures are requested before 2.5 s;
+- `__skymap.ready` is no later than the baseline;
+- on desktop, an HDR on/off/rapid toggle switches format with no validation errors, and the frame looks
+  unchanged (`npm run shot` at a default pose, before and after);
+- the ESLint rules pass: no device create call remains outside the materialiser, and no layout spec is
+  built inside a function;
+- a renderer test that binds a drifted layout copy, or binds an explicit layout to an `'auto'` pipeline,
+  fails against the fake device.
+
+## Out of scope
+
+Lazy or per-pass compilation, device-loss recovery, explicit layouts in place of `'auto'`, and
+`mcpm-workbench`.

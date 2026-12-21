@@ -63,18 +63,6 @@ vi.mock('../../../../packages/shared/src/services/gpu/device', () => ({
   watchHdrCapability: vi.fn(() => () => {}),
 }));
 
-// initGpu builds the canonical BGLs via device.createBindGroupLayout, which the plain-object mock
-// device lacks, so the BGL factories are mocked directly.
-vi.mock('../../../../src/services/gpu/bindGroupLayouts/fadeUniforms', () => ({
-  createFadeUniformsBgl: vi.fn(() => ({ __mockFadeBgl: true })),
-}));
-vi.mock('../../../../src/services/gpu/bindGroupLayouts/sourceUniforms', () => ({
-  createSourceUniformsBgl: vi.fn(() => ({ __mockSourceBgl: true })),
-}));
-vi.mock('../../../../src/services/gpu/bindGroupLayouts/focusUniforms', () => ({
-  createFocusUniformsBgl: vi.fn(() => ({ __mockFocusBgl: true })),
-}));
-
 // The shared focus uniform allocates a real GPU buffer; the minimal device
 // stub here has no createBuffer, so mock the factory to a no-op handle.
 vi.mock('../../../../src/services/gpu/resources/createFocusUniformBuffer', () => ({

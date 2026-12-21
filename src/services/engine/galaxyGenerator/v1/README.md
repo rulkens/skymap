@@ -20,7 +20,7 @@ particles.
 ## Flow (app side)
 
 ```
-createMilkyWayCloud(device, starCount)          ← src/layers/milkyWay/create.ts
+createMilkyWayCloud(device)        ← src/layers/milkyWay/create.ts
   createGenerationPipelines(device)             once: two compute pipelines
   regenerate(count):
     galaxyPopulationCountShares, splitStarBudget,

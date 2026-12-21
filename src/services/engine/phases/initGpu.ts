@@ -25,9 +25,6 @@ import { loadDataManifest } from '../../../../packages/shared/src/services/loadi
 import { engineHdrCapabilityChanged } from '../../../state/engine/engineSlice';
 import { hasUrlGate } from '../../../../packages/shared/src/utils/url/hasUrlGate';
 import { isPerfMode } from '../../../utils/url/isPerfMode';
-import { createFadeUniformsBgl } from '../../gpu/bindGroupLayouts/fadeUniforms';
-import { createSourceUniformsBgl } from '../../gpu/bindGroupLayouts/sourceUniforms';
-import { createFocusUniformsBgl } from '../../gpu/bindGroupLayouts/focusUniforms';
 import { constructGpuHandles } from '../gpuHandles/constructGpuHandles';
 import { GPU_HANDLE_ROWS } from '../gpuHandles/gpuHandleRegistry';
 
@@ -61,13 +58,8 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
   );
   deps.phaseLocals = { device, context, format, unwatchHdrCapability };
 
-  // fadeBgl/sourceBgl/focusBgl/timingService/uiCtx/fontAtlases/envBrdfLut: the
-  // 7 `GpuHandleKey`-excluded state.gpu fields (see GpuHandleKey.d.ts) — built
-  // here, not as rows. All but uiCtx/timingService also feed `handleDeps` below.
-  state.gpu.fadeBgl = createFadeUniformsBgl(device);
-  state.gpu.sourceBgl = createSourceUniformsBgl(device);
-  state.gpu.focusBgl = createFocusUniformsBgl(device);
-
+  // timingService/uiCtx/fontAtlases/envBrdfLut: the `GpuHandleKey`-excluded
+  // state.gpu fields (see GpuHandleKey.d.ts) — built here, not as rows.
   // No-ops unless `?gpuTimings`/`?perf` AND `timestamp-query` support.
   state.gpu.timingService = createGpuTimingService(
     device,
@@ -86,13 +78,10 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
 
   const handleDeps: GpuHandleConstructDeps = {
     ctx: { device, context, canvas, format, hdrCapable },
-    fadeBgl: state.gpu.fadeBgl!,
-    sourceBgl: state.gpu.sourceBgl!,
-    focusBgl: state.gpu.focusBgl!,
     fontAtlases: state.gpu.fontAtlases!,
     envBrdfLut: state.gpu.envBrdfLut!,
   };
-  constructGpuHandles(
+  await constructGpuHandles(
     GPU_HANDLE_ROWS.filter((row: GpuHandleRow) => row.constructPhase !== 'wireInput'),
     state,
     handleDeps,

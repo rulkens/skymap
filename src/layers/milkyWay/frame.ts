@@ -1,9 +1,10 @@
 /**
- * milkyWayPlanner — the once-per-frame reconcile: regenerate the cloud iff
- * the live `starCount` setting disagrees with the buffers on screen (see
- * `MilkyWayCloud.reconcile`), then sync the v2 field's host and plan its
- * frame. UNCONDITIONAL — not gated on `enabled` — so re-enabling after a tier
- * change never draws a stale cloud for one frame. The value carries the one
+ * milkyWayPlanner — the once-per-frame reconcile: while v1 is the renderer,
+ * regenerate the cloud iff the live `starCount` disagrees with the buffers on
+ * screen (see `MilkyWayCloud.reconcile`), then sync the v2 field's host and
+ * plan its frame. Not gated on `enabled`, and it runs before the passes, so
+ * re-enabling or switching v2 to v1 regenerates at the current count before
+ * the cloud's first draw; under v2 nothing regenerates. The value carries the one
  * `plan()` of the frame, at the anchor view's eye, so the compute and the
  * composite cannot disagree. No wake vote: the cloud regenerates
  * synchronously, and the field's ISM landing requests its own frame.
@@ -23,8 +24,9 @@ export function milkyWayPlanner(
     scope: 'once',
     plan: (_snapshot, views, state) => {
       const settings = state.settings.milkyWay;
-      runtime.cloud.reconcile(settings.cloud.starCount);
-      const host = runtime.fieldHost.sync(selectMilkyWayParts(settings).field, settings.field.dust);
+      const parts = selectMilkyWayParts(settings);
+      if (parts.cloud) runtime.cloud.reconcile(settings.cloud.starCount);
+      const host = runtime.fieldHost.sync(parts.field, settings.field.dust);
       return {
         value:
           host === null

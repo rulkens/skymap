@@ -38,4 +38,25 @@ describe('tabulateDataRequests', () => {
     ]);
     expect(rows).toEqual([]);
   });
+
+  it("with scope 'all' keeps every request and spans each row's first start to last end", () => {
+    const rows = tabulateDataRequests(
+      [
+        { url: 'https://h/assets/a.js', status: 200, bytes: 4, startMs: 300, endMs: 400 },
+        { url: 'https://h/assets/b.js', status: 200, bytes: 6, startMs: 100, endMs: 900 },
+        { url: 'https://h/assets/c.js', status: 200, bytes: 1 },
+      ],
+      'all',
+    );
+    expect(rows).toEqual([
+      {
+        dir: 'https://h/assets/',
+        outcome: '200',
+        count: 3,
+        bytes: 11,
+        firstStartMs: 100,
+        lastEndMs: 900,
+      },
+    ]);
+  });
 });

@@ -3,6 +3,7 @@ export type PhoneCommand =
   | 'open'
   | 'shot'
   | 'net'
+  | 'boot'
   | 'trace'
   | 'devices'
   | 'tap'

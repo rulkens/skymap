@@ -52,7 +52,6 @@ import type { GpuContext } from '../../../../../packages/shared/src/@types/rende
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { StructureMarkerRenderer } from '../@types/StructureMarkerRenderer';
 import type { StructureMarkerDescriptor } from '../@types/StructureMarkerDescriptor';
-import type { FadeUniformsBgl } from '../../../../@types/rendering/FadeUniformsBgl';
 import { STRUCTURE_IDS } from '../../../../data/structure/structureIds';
 import type { StructureId } from '../../../../@types/data/structure/StructureId';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
@@ -75,6 +74,8 @@ import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { COSMO, NEAR0, SLAB_REVERSED_Z } from '../../../../services/engine/frame/slabs';
 import { pickDepthFormat } from '../../../../services/engine/frame/pickProgram';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 
 /**
  * 13 floats per instance × 4 bytes = 52 bytes/instance.
@@ -121,18 +122,6 @@ export function createStructureMarkerRenderer(
    * Mirrors the `targetFormat` parameter on `createFilamentRenderer`.
    */
   targetFormat: GPUTextureFormat,
-  /**
-   * The shared `FadeUniformsBgl` other HDR renderers (filaments, etc.)
-   * use at `@group(1)`.  This renderer's shaders DO NOT reference
-   * `@group(1)`, but the slot must still appear in the pipeline layout
-   * AND match the BindGroupLayout of any BindGroup other passes have
-   * already bound at slot 1 in the same `RenderPassEncoder`.  Without
-   * passing the canonical fadeBgl here, the previous pass's bound
-   * `filaments-fade-bg` would mismatch our placeholder layout and the
-   * validator would reject our SetPipeline.  Mirrors the fadeBgl arg
-   * on `createFilamentRenderer`.
-   */
-  fadeBgl: FadeUniformsBgl,
   /**
    * The slab this instance draws and picks in. It fixes the ring-pick depth
    * convention and format (a format mismatch invalidates the whole pick encoder),
@@ -190,7 +179,7 @@ export function createStructureMarkerRenderer(
   let uniformBuffer: GPUBuffer | null = null;
   let instanceBuffer: GPUBuffer | null = null;
   // Inert FadeUniforms bound at @group(1) by the draw and the pick alike: no shader
-  // here reads it, but the layout lists the canonical fadeBgl at that slot so other
+  // here reads it, but the layout lists the fade layout at that slot so other
   // passes' bound fade groups stay layout-compatible across the encoder boundary.
   let dummyFadeBuffer: GPUBuffer | null = null;
   let dummyFadeBindGroup: GPUBindGroup | null = null;
@@ -214,7 +203,7 @@ export function createStructureMarkerRenderer(
         },
       ],
     });
-    const sourceBgl = device.createBindGroupLayout({
+    const markerSourceBgl = device.createBindGroupLayout({
       label: 'structure-marker-source-bgl',
       entries: [
         {
@@ -227,7 +216,7 @@ export function createStructureMarkerRenderer(
     // @group(1) FadeUniforms slot — the structure-marker shaders do not
     // reference it (alpha rides on the per-descriptor fields the
     // CPU bakes in produceMarkers), but we MUST list the canonical
-    // shared fadeBgl in the layout at slot 1.
+    // shared FADE_UNIFORMS_LAYOUT in the layout at slot 1.
     //
     // Why: WebGPU's draw-time validator compares the pipeline layout's
     // BGL at each slot against the BindGroupLayout of whatever
@@ -235,13 +224,13 @@ export function createStructureMarkerRenderer(
     // hdr-target layers (filaments, etc.) bind their filaments-fade-bg at
     // @group(1) before our pass runs; the encoder still has that bind
     // group set when our SetPipeline fires.  A placeholder BGL that
-    // didn't match the fadeBgl would trip "BindGroupLayout … does not
-    // match layout … set at group index 1".  Listing fadeBgl here keeps
+    // didn't match the fade layout would trip "BindGroupLayout … does not
+    // match layout … set at group index 1".  Listing it here keeps
     // the pipeline layout-compatible with whatever the prior pass
     // bound; the draw and the pick bind an inert group against it.
     const pipelineLayout = device.createPipelineLayout({
       label: 'structure-marker-pipeline-layout',
-      bindGroupLayouts: [cameraBgl, fadeBgl, sourceBgl],
+      bindGroupLayouts: [cameraBgl, bindGroupLayout(device, FADE_UNIFORMS_LAYOUT), markerSourceBgl],
     });
 
     const haloVs = createShaderModuleWithDevLog(device, haloVsCode, 'structureMarker.halo.vs');
@@ -312,7 +301,7 @@ export function createStructureMarkerRenderer(
     // `auto` pipeline doesn't accidentally inherit a poisoned module.
     //
     // The pipeline layout is the same shared `pipelineLayout` the
-    // visible pipelines use ([cameraBgl, fadeBgl, sourceBgl]) — our own
+    // visible pipelines use ([cameraBgl, fade layout, markerSourceBgl]) — our own
     // pick camera lands at @group(0), our dummy fade group at @group(1),
     // per-category SourceUniforms at @group(2).
     //
@@ -352,7 +341,7 @@ export function createStructureMarkerRenderer(
       },
     });
 
-    const dummyFade = createDummyFadeBindGroup(device, fadeBgl, 'structure-marker');
+    const dummyFade = createDummyFadeBindGroup(device, 'structure-marker');
     dummyFadeBuffer = dummyFade.buffer;
     dummyFadeBindGroup = dummyFade.bindGroup;
 
@@ -399,7 +388,7 @@ export function createStructureMarkerRenderer(
       sourceBuffers[cat] = buf;
       sourceBindGroups[cat] = device.createBindGroup({
         label: `structure-marker-source-bg-${cat}`,
-        layout: sourceBgl,
+        layout: markerSourceBgl,
         entries: [{ binding: 0, resource: { buffer: buf } }],
       });
     }

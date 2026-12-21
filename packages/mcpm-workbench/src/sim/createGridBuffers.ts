@@ -1,9 +1,11 @@
 import type { GridBox } from '../../@types/grid/GridBox';
 import type { GridElement } from '../../@types/grid/GridElement';
-import { BYTES_PER_ELEMENT } from './bytesPerElement.constant';
+import type { SimBufferKey } from '../../@types/sim/memory/SimBufferKey';
+import type { SimLaneCounts } from '../../@types/sim/SimLaneCounts';
 import { UNIFORM_BYTES } from './uniformBytes.constant';
 import { HISTOGRAM_FLAGS_BYTES } from './histogramFlagsBytes.constant';
 import { HISTOGRAM_BINS } from './histogramBins.constant';
+import { simBufferBytes } from './memory/simBufferBytes';
 import type { GridBuffers } from '../../@types/sim/GridBuffers';
 
 /**
@@ -14,34 +16,36 @@ import type { GridBuffers } from '../../@types/sim/GridBuffers';
 export function createGridBuffers(
   device: GPUDevice,
   box: GridBox,
-  agentBufferLength: number,
+  lanes: SimLaneCounts,
   element: GridElement,
 ): GridBuffers {
-  const gridBytes = box.dims[0] * box.dims[1] * box.dims[2] * BYTES_PER_ELEMENT[element];
+  const bytes = simBufferBytes(box.dims, lanes, element);
   // COPY_DST for clearBuffer (reset/clearTrace), COPY_SRC for readback + export.
   const storageUsage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
 
-  const grid = (label: string): GPUBuffer =>
-    device.createBuffer({ label, size: gridBytes, usage: storageUsage });
-  const lane = (label: string): GPUBuffer =>
-    device.createBuffer({ label, size: agentBufferLength * 4, usage: storageUsage });
+  // Sized by the table planGridBudget and the memory readout read, labelled by its key.
+  const sized = (key: SimBufferKey): GPUBuffer =>
+    device.createBuffer({ label: `mcpm-${key}`, size: bytes[key], usage: storageUsage });
 
   const buffers = {
-    depositA: grid('mcpm-deposit-a'),
-    depositB: grid('mcpm-deposit-b'),
-    trace: grid('mcpm-trace'),
-    agentX: lane('mcpm-agent-x'),
-    agentY: lane('mcpm-agent-y'),
-    agentZ: lane('mcpm-agent-z'),
-    agentPhi: lane('mcpm-agent-phi'),
-    agentTheta: lane('mcpm-agent-theta'),
-    agentWeight: lane('mcpm-agent-weight'),
+    depositA: sized('depositA'),
+    depositB: sized('depositB'),
+    trace: sized('trace'),
+    agentX: sized('agentX'),
+    agentY: sized('agentY'),
+    agentZ: sized('agentZ'),
+    agentPhi: sized('agentPhi'),
+    agentTheta: sized('agentTheta'),
+    agentWeight: sized('agentWeight'),
     histogram: device.createBuffer({
       label: 'mcpm-histogram',
       size: (HISTOGRAM_BINS + 1) * 4,
       usage: storageUsage,
     }),
-    densities: lane('mcpm-densities'),
+    densities: sized('densities'),
+    sortDest: sized('sortDest'),
+    laneScratch: sized('laneScratch'),
+    bucketCounts: sized('bucketCounts'),
     histogramFlags: device.createBuffer({
       label: 'mcpm-histogram-flags',
       size: HISTOGRAM_FLAGS_BYTES,

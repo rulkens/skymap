@@ -11,7 +11,7 @@ import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { createConstellationRenderer } from './figures/render/constellationRenderer';
 import { createConstellationsSlot } from './figures/load/constellationsSlot';
 
-export function create(deps: LayerCoreDeps): ConstellationsRuntime {
-  const renderer = createConstellationRenderer(deps.ctx.device, HDR_TARGET_FORMAT, deps.fadeBgl);
+export async function create(deps: LayerCoreDeps): Promise<ConstellationsRuntime> {
+  const renderer = createConstellationRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
   return { renderer, slot: createConstellationsSlot(renderer) };
 }

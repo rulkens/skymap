@@ -10,7 +10,7 @@ import { createZoneOfAvoidanceRenderer } from './shell/render/zoneOfAvoidanceRen
 import { ZONE_OF_AVOIDANCE_ENTRY } from './sources/zone-of-avoidance';
 import { createAdditiveUpsample } from '../../services/gpu/passes/additiveUpsample';
 
-export function create(deps: LayerCoreDeps): ZoneOfAvoidanceRuntime {
+export async function create(deps: LayerCoreDeps): Promise<ZoneOfAvoidanceRuntime> {
   const pickCode = deps.pickCode(ZONE_OF_AVOIDANCE_ENTRY.id);
   return {
     renderer: createZoneOfAvoidanceRenderer(deps.ctx.device, HDR_TARGET_FORMAT, pickCode),

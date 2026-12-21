@@ -5,7 +5,7 @@ import type { EarthScenesRuntime } from './@types/EarthScenesRuntime';
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { createBodyGlintRenderer } from '../../services/gpu/renderers/bodies/bodyGlintRenderer';
 
-export function create(deps: LayerCoreDeps): EarthScenesRuntime {
+export async function create(deps: LayerCoreDeps): Promise<EarthScenesRuntime> {
   return {
     glintRenderer: createBodyGlintRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
     meshBodies: deps.meshBodies,

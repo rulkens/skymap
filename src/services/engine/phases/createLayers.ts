@@ -55,12 +55,6 @@ export async function createLayers(state: EngineState, deps: BootstrapDeps): Pro
   // Narrowed to `const` locals, not read back off `state.gpu.*` inside the `.map`
   // below: a property narrow does not survive a closure boundary, but a `const`
   // binding's does. The contract is "throw naming the missing field", never `!`.
-  const fadeBgl = state.gpu.fadeBgl;
-  if (fadeBgl === null) throw new Error('createLayers: state.gpu.fadeBgl is null');
-  const sourceBgl = state.gpu.sourceBgl;
-  if (sourceBgl === null) throw new Error('createLayers: state.gpu.sourceBgl is null');
-  const focusBgl = state.gpu.focusBgl;
-  if (focusBgl === null) throw new Error('createLayers: state.gpu.focusBgl is null');
   const focusUniform = state.gpu.focusUniform;
   if (focusUniform === null) throw new Error('createLayers: state.gpu.focusUniform is null');
   const uiCtx = state.gpu.uiCtx;
@@ -93,59 +87,58 @@ export async function createLayers(state: EngineState, deps: BootstrapDeps): Pro
   // Collected so `state.layers` and `state.layerSagaTasks` assign together below
   // (`RunSaga`'s doc says why `destroy()` needs them).
   const layerSagaTasks: Task[] = [];
-  const instances = deps.composition.layers.map((layer) => {
-    const common = {
-      ctx: {
-        device: phaseLocals.device,
-        context: phaseLocals.context,
-        format: phaseLocals.format,
-        canvas: deps.canvas,
-        hdrCapable: uiCtx.hdrCapable,
-      },
-      fadeBgl,
-      sourceBgl,
-      focusBgl,
-      focusUniform,
-      settings: () => deps.readRoot().settings,
-      debugPanelOpen: () => deps.readRoot().ui.debugPanelOpen,
-      tier: () => deps.readRoot().tier,
-      requestRender,
-      pickCode: (pickSourceId: string) => pickCodes.codeOf(layer.name, pickSourceId),
-      meshBodies,
-    };
-    // Facts is erased to `undefined` at this boundary (`Layer<string, unknown>`), so
-    // `publish` cannot appear in `LayerCoreDeps<undefined>`; the cast below bridges it.
-    // Built into the literal because `publish` is `readonly`.
-    const declaresFacts = layer.facts !== undefined;
-    if (declaresFacts) {
-      deps.cb.store.dispatch(
-        layerFactsSeeded({ layer: layer.name, facts: layer.facts as Record<string, unknown> }),
-      );
-    }
-    // The only place a Layer's `sagas` ever run — see `RunSaga`'s doc comment.
-    for (const sagaFactory of layer.sagas ?? []) {
-      layerSagaTasks.push(deps.cb.runSaga(sagaFactory));
-    }
-    const coreDeps = declaresFacts
-      ? {
-          ...common,
-          publish: (patch: Record<string, unknown>) =>
-            deps.cb.store.dispatch(factsReported({ layer: layer.name, patch })),
-        }
-      : common;
-    const instance = instantiateLayer(layer, coreDeps as LayerCoreDeps<unknown>);
-    // Feeds are tasks on the same array as `sagas`, so teardown cancels (and closes) them alike.
-    const { search, sourceCounts } = instance;
-    if (search) {
-      layerSagaTasks.push(deps.cb.runSaga(() => runLayerSearchSaga(layer.name, search)));
-    }
-    if (sourceCounts) {
-      layerSagaTasks.push(
-        deps.cb.runSaga(() => runLayerFeedSaga(sourceCounts, consumeSourceCountSaga)),
-      );
-    }
-    return instance;
-  });
+  const instances = await Promise.all(
+    deps.composition.layers.map(async (layer) => {
+      const common = {
+        ctx: {
+          device: phaseLocals.device,
+          context: phaseLocals.context,
+          format: phaseLocals.format,
+          canvas: deps.canvas,
+          hdrCapable: uiCtx.hdrCapable,
+        },
+        focusUniform,
+        settings: () => deps.readRoot().settings,
+        debugPanelOpen: () => deps.readRoot().ui.debugPanelOpen,
+        tier: () => deps.readRoot().tier,
+        requestRender,
+        pickCode: (pickSourceId: string) => pickCodes.codeOf(layer.name, pickSourceId),
+        meshBodies,
+      };
+      // Facts is erased to `undefined` at this boundary (`Layer<string, unknown>`), so
+      // `publish` cannot appear in `LayerCoreDeps<undefined>`; the cast below bridges it.
+      // Built into the literal because `publish` is `readonly`.
+      const declaresFacts = layer.facts !== undefined;
+      if (declaresFacts) {
+        deps.cb.store.dispatch(
+          layerFactsSeeded({ layer: layer.name, facts: layer.facts as Record<string, unknown> }),
+        );
+      }
+      // The only place a Layer's `sagas` ever run — see `RunSaga`'s doc comment.
+      for (const sagaFactory of layer.sagas ?? []) {
+        layerSagaTasks.push(deps.cb.runSaga(sagaFactory));
+      }
+      const coreDeps = declaresFacts
+        ? {
+            ...common,
+            publish: (patch: Record<string, unknown>) =>
+              deps.cb.store.dispatch(factsReported({ layer: layer.name, patch })),
+          }
+        : common;
+      const instance = await instantiateLayer(layer, coreDeps as LayerCoreDeps<unknown>);
+      // Feeds are tasks on the same array as `sagas`, so teardown cancels (and closes) them alike.
+      const { search, sourceCounts } = instance;
+      if (search) {
+        layerSagaTasks.push(deps.cb.runSaga(() => runLayerSearchSaga(layer.name, search)));
+      }
+      if (sourceCounts) {
+        layerSagaTasks.push(
+          deps.cb.runSaga(() => runLayerFeedSaga(sourceCounts, consumeSourceCountSaga)),
+        );
+      }
+      return instance;
+    }),
+  );
 
   state.layers = instances;
   state.layerSagaTasks = layerSagaTasks;
