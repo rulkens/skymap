@@ -34,7 +34,6 @@ import { sceneBodyStates } from '../../../../../src/services/engine/frame/sceneB
 import type { PlanetBody } from '../../../../../src/@types/scene/PlanetBody';
 import type { BodyState } from '../../../../../src/@types/scene/BodyState';
 import type { BodyRelativePose } from '../../../../../src/@types/engine/camera/BodyRelativePose';
-import type { TextureKind } from '../../../../../src/@types/data/TextureKind';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
 const MOCK_MVP = new Float64Array(16);
