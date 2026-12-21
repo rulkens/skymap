@@ -9,6 +9,7 @@ const USAGE = {
   vertexBuffer: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
 };
 
+/** The GPU buffer a uniform, storage or vertex buffer spec describes; a slotted uniform's slot may not exceed the slot stride. */
 export function createBufferResource(
   device: GPUDevice,
   spec: UniformBufferSpec | StorageBufferSpec | VertexBufferSpec,

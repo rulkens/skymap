@@ -26,6 +26,7 @@ import type { FocusUniformBuffer } from '../../../@types/rendering/FocusUniformB
 /** Byte size of the FocusUniforms block — see the module docblock for the layout. */
 const FOCUS_UNIFORM_BYTES = 32;
 
+/** The engine's one focus uniform buffer with its bind group; `write` fills it from a `FocusUniformsValue`. */
 export function createFocusUniformBuffer(device: GPUDevice, label = 'focus'): FocusUniformBuffer {
   const buffer = device.createBuffer({
     label: `${label}-focus-uniform`,

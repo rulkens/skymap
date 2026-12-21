@@ -9,7 +9,10 @@ export type RendererDef<
   S extends SpecRecord = SpecRecord,
   R extends ResourceSpecRecord = ResourceSpecRecord,
 > = {
+  /** Names the renderer in GPU debug labels and error messages. */
   readonly label: string;
+  /** Every pipeline the renderer draws or dispatches with, by name. Compiled by `ready()`, not at creation. */
   readonly specs: S;
+  /** Every GPU buffer, texture, sampler and CPU scratch the renderer owns, by name; `createRenderer` makes them all. */
   readonly resources: R;
 };

@@ -1,6 +1,7 @@
 import type { MeshBuffers } from '../../../@types/rendering/resources/MeshBuffers';
 import type { MeshBuffersSpec } from '../../../@types/rendering/resources/MeshBuffersSpec';
 
+/** Uploads a mesh's vertex streams and indices; 32-bit indices stay 32-bit, any other array is 16-bit. */
 export function createMeshBuffers(device: GPUDevice, spec: MeshBuffersSpec): MeshBuffers {
   const upload = (data: ArrayBufferView, usage: GPUBufferUsageFlags, suffix: string) => {
     const buffer = device.createBuffer({
