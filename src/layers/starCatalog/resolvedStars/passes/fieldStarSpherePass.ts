@@ -99,6 +99,10 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
     name: 'field-star-sphere',
     fade: 'starCatalog',
 
+    pipelines: () => runtime.starRenderer.pipelineSpecs,
+
+    pickPipelines: (state) => state.gpu.bodyPickRenderer?.pipelineSpecs() ?? [],
+
     enabled(_state, ctx, _view, fade) {
       // The presence query needs the live catalog; null (no catalog committed
       // yet), or one handed 0, disables before any distance math.

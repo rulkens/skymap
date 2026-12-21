@@ -1,6 +1,6 @@
 /**
  * localBubblePipelines — the shell pipeline as data, one per mesh dtype: the
- * vertex format is the dtype's own, so the factory compiles every variant up front.
+ * vertex format is the dtype's own, so the renderer picks the spec when a mesh uploads.
  */
 
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
@@ -11,12 +11,13 @@ import type { ShellMeshDtype } from '../../@types/ShellMeshDtype';
 import { BYTES_PER_COMPONENT, COMPONENTS_PER_VERTEX } from '../data/shellMeshFormat';
 import { SHELL_VERTEX_FORMAT } from '../data/shellVertexFormats';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 export const LOCAL_BUBBLE_UNIFORMS_LAYOUT = bindGroupLayoutSpec('local-bubble-bgl-uniforms', [
   bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
-export function localBubblePipeline(
+export const localBubblePipeline = specFamily(function localBubblePipeline(
   dtype: ShellMeshDtype,
   targetFormat: GPUTextureFormat,
 ): RenderPipelineSpec {
@@ -45,4 +46,4 @@ export function localBubblePipeline(
     },
     primitive: { topology: 'triangle-list', cullMode: 'none' },
   };
-}
+});

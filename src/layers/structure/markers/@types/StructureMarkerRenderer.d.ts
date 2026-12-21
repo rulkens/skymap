@@ -7,6 +7,7 @@
 import type { StructureMarkerDescriptor } from './StructureMarkerDescriptor';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type StructureMarkerRenderer = {
   readonly label: string;
@@ -37,6 +38,10 @@ export type StructureMarkerRenderer = {
     viewportPx: Vec2,
     pxPerRad: number,
   ): void;
+  /** Every pipeline `draw` fetches. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
+  /** Every pipeline `pickRing` fetches. */
+  readonly pickPipelineSpecs: readonly RenderPipelineSpec[];
   /** Release all GPU resources. No-op if constructed with a null device. */
   destroy(): void;
 };

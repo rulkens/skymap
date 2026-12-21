@@ -13,6 +13,8 @@ import type { StarCutInputs } from '../../octreeCut/@types/StarCutInputs';
 import type { StarCatalogCutDrawArgs } from '../../octreeCut/@types/StarCatalogCutDrawArgs';
 import type { ClaimTimestampWrites } from '../../../../@types/gpu/timing/ClaimTimestampWrites';
 import type { StarColumns } from './StarColumns';
+import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
+import type { PipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/PipelineSpec';
 
 export type StarCatalogRenderer = Renderer & {
   /**
@@ -65,4 +67,13 @@ export type StarCatalogRenderer = Renderer & {
   encodeCut(encoder: GPUCommandEncoder, claimTimestampWrites: ClaimTimestampWrites): void;
   /** One stream of the cut for one source, drawn from the GPU's lists. */
   drawCut(pass: GPURenderPassEncoder, args: StarCatalogCutDrawArgs): void;
+  /** The cut's compute pipelines: none until a catalog is committed and a cut is planned. */
+  cutPipelineSpecs(): readonly ComputePipelineSpec[];
+  /**
+   * Every pipeline a leaf `drawCut` fetches, with the cut a sky capture submits on its first
+   * face (a main view's cut is the compute row's).
+   */
+  leafPipelineSpecs(): readonly PipelineSpec[];
+  /** The same for the aggregate stream, which draws linear in a main view and knee'd in a capture. */
+  aggregatePipelineSpecs(): readonly PipelineSpec[];
 };

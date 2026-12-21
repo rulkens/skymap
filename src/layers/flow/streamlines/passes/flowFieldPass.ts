@@ -13,6 +13,8 @@ export function flowFieldPass(runtime: FlowRuntime): ContentPass<'flow'> {
     name: 'flow',
     fade: 'flow',
 
+    pipelines: () => runtime.renderer.pipelineSpecs,
+
     // No cube committed → nothing to draw, even mid-fade.
     enabled: () => slotReady(runtime.slot),
 

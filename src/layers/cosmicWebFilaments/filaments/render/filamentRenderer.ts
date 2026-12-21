@@ -38,7 +38,7 @@ import type { FilamentRenderer } from '../@types/FilamentRenderer';
 import type { Mat4 } from 'wgpu-matrix';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { clampFilamentIntensity } from '../utils/clampFilamentIntensity';
 import { writeCameraPrefix } from '../../../../services/gpu/lib/cameraUniforms';
 import { UNIT_QUAD_STRIP_CORNERS } from '../../../../services/gpu/lib/unitQuad';
@@ -72,7 +72,7 @@ const UNIFORM_BYTES = 128;
 const BASE_TINT_F32 = 24; // byte 96
 const HOT_TINT_F32 = 28; // byte 112
 
-export async function createFilamentRenderer(
+export function createFilamentRenderer(
   device: GPUDevice,
   /**
    * The colour-attachment format the pipeline writes into.  In skymap
@@ -84,7 +84,7 @@ export async function createFilamentRenderer(
    * off a `GpuContext.format`, which is always the swap-chain format).
    */
   targetFormat: GPUTextureFormat,
-): Promise<FilamentRenderer> {
+): FilamentRenderer {
   const uniformBuffer = device.createBuffer({
     label: 'filaments-uniform-buffer',
     size: UNIFORM_BYTES,
@@ -116,7 +116,7 @@ export async function createFilamentRenderer(
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
 
-  const pipeline = await renderPipeline(device, filamentPipeline(targetFormat));
+  const pipelineSpec = filamentPipeline(targetFormat);
 
   // ── Stateful per-cloud bookkeeping ────────────────────────────────
   //
@@ -222,7 +222,7 @@ export async function createFilamentRenderer(
     fadeScratchF32[0] = fadeOpacity;
     device.queue.writeBuffer(fadeBuffer, 0, fadeScratchBuffer);
 
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, pipelineSpec));
     pass.setBindGroup(0, bindGroup);
     pass.setBindGroup(1, fadeBindGroup);
     pass.setIndexBuffer(indexBuffer, 'uint16');
@@ -244,6 +244,7 @@ export async function createFilamentRenderer(
     upload,
     clear,
     draw,
+    pipelineSpecs: [pipelineSpec],
     destroy,
   };
   // `satisfies Renderer` confirms the shared label+destroy contract at

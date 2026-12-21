@@ -10,6 +10,7 @@
 
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { StarCatalogPickDrawArgs } from './StarCatalogPickDrawArgs';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type StarCatalogPickRenderer = Renderer & {
   /**
@@ -17,4 +18,6 @@ export type StarCatalogPickRenderer = Renderer & {
    * if the source has no committed catalog or the cut has not run for it.
    */
   draw(pass: GPURenderPassEncoder, args: StarCatalogPickDrawArgs): void;
+  /** Every pipeline `draw` fetches. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
 };

@@ -6,10 +6,12 @@ import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { GD_1, SAGITTARIUS, SHORT } from '../../fixtures/streamMeta';
 import { CAMERA_UNIFORM_BYTES } from '../../../../../src/services/gpu/lib/cameraUniforms';
 import { packPickWord } from '../../../../../src/data/selectionEncoding';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 async function setup() {
   const device = fakeGpuDevice();
   const renderer = await createStellarStreamsRibbonPickRenderer(device, 7);
+  await compiled(device, ...renderer.pipelineSpecs);
   // Sagittarius 2 segments, GD-1 1, a one-point stream none, Pal 5 1.
   renderer.upload([SAGITTARIUS, GD_1, { ...GD_1, centrelineMpc: [GD_1.anchorMpc] }, SHORT]);
   const records = device.calls.writeBuffer[0]!.data as ArrayBuffer;

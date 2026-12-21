@@ -36,6 +36,8 @@ import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { ScalarCube } from '../../../../../packages/shared/src/@types/data/volume/ScalarCube';
 import type { FlowSettings } from '../../@types/FlowSettings';
 import type { ClaimTimestampWrites } from '../../../../@types/gpu/timing/ClaimTimestampWrites';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
+import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 
 export type FlowFieldRenderer = {
   /**
@@ -52,6 +54,10 @@ export type FlowFieldRenderer = {
    * field's texture if re-set.
    */
   upload(cube: ScalarCube): void;
+  /** Every pipeline `draw` fetches. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
+  /** Every pipeline `encodeCompute` can fetch for `mode`: the seed pass and that mode's integrator. */
+  computePipelineSpecs(mode: FlowSettings['mode']): readonly ComputePipelineSpec[];
   /** Frees the velocity texture `upload` made; compute and draw are no-ops until the next upload. */
   clear(): void;
   /**

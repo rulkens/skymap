@@ -16,6 +16,7 @@ import { createStarPointRenderer } from '../../../../../src/layers/starCatalog/s
 import type { PositionedStar } from '../../../../../src/layers/starCatalog/seededStars/@types/PositionedStar';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 /** A fresh pass plus the commands recorded on it. */
 function newPass(device: ReturnType<typeof fakeGpuDevice>) {
@@ -54,6 +55,7 @@ describe('createStarPointRenderer', () => {
   it('draw is a no-op before setStars, draws 6×N after, and clears on empty upload', async () => {
     const device = fakeGpuDevice();
     const renderer = await createStarPointRenderer(device, 'rgba16float');
+    await compiled(device, ...renderer.pipelineSpecs);
 
     // Late binding: nothing uploaded yet — no draw call recorded.
     const before = newPass(device);
@@ -78,6 +80,7 @@ describe('createStarPointRenderer', () => {
   it('writes sizePx / brightness / pxPerRad into the uniform tail at floats 20..22, buffer sized 96', async () => {
     const device = fakeGpuDevice();
     const renderer = await createStarPointRenderer(device, 'rgba16float');
+    await compiled(device, ...renderer.pipelineSpecs);
 
     // The StarPointUniforms buffer is the CameraUniforms prefix (80 B) plus the
     // sizePx / brightness tail rounded to 96 B — must match starPoints/io.wesl.
@@ -110,6 +113,7 @@ describe('createStarPointRenderer', () => {
   it('reuses the instance buffer across same-length setStars — one createBuffer, one writeBuffer per upload', async () => {
     const device = fakeGpuDevice();
     const renderer = await createStarPointRenderer(device, 'rgba16float');
+    await compiled(device, ...renderer.pipelineSpecs);
 
     const instanceCreates = () =>
       device.calls.createBuffer.filter((d) => d.label === 'star-points-instance-buffer-slot0')
@@ -132,6 +136,7 @@ describe('createStarPointRenderer', () => {
   it('viewSlot — two draw() calls with different viewSlot land their camera uniform in different buffers', async () => {
     const device = fakeGpuDevice();
     const renderer = await createStarPointRenderer(device, 'rgba16float');
+    await compiled(device, ...renderer.pipelineSpecs);
 
     // Two "faces" of a capture sweep, each with its own star set and camera,
     // both drawn before the frame's single submit — the writeBuffer/submit
@@ -165,7 +170,8 @@ describe('createStarPointRenderer', () => {
 
   it('bakes the additive depthless profile — targetFormat + one/one blend, no depthStencil', async () => {
     const device = fakeGpuDevice();
-    await createStarPointRenderer(device, 'rgba16float');
+    const built = await createStarPointRenderer(device, 'rgba16float');
+    await compiled(device, ...built.pipelineSpecs);
     const renderPipelines = device.calls.createRenderPipelineAsync;
     expect(renderPipelines).toHaveLength(1);
     const desc = renderPipelines[0]!;
@@ -182,7 +188,8 @@ describe('createStarPointRenderer', () => {
 
   it('instance layout stays byte-exact with starPoints/vertex.wesl — stride 28, offsets 0/12/24', async () => {
     const device = fakeGpuDevice();
-    await createStarPointRenderer(device, 'rgba16float');
+    const built = await createStarPointRenderer(device, 'rgba16float');
+    await compiled(device, ...built.pipelineSpecs);
     const buffers = Array.from(device.calls.createRenderPipelineAsync[0]!.vertex.buffers!);
     expect(buffers).toHaveLength(1);
     const layout = buffers[0]!;

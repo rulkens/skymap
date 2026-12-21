@@ -14,7 +14,7 @@ import type { AsteroidKeplerSolver } from '../../kepler/@types/AsteroidKeplerSol
 import type { AsteroidKeplerRows } from '../../kepler/@types/AsteroidKeplerRows';
 import type { AsteroidClass } from '../../../../@types/asteroids/AsteroidClass';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   ASTEROID_POINTS_LAYOUT,
   ASTEROID_POINT_PICK_PIPELINE,
@@ -28,6 +28,7 @@ import {
 import { ASTEROID_CLASSES } from '../../../../data/asteroids/asteroidClasses';
 import { ASTEROID_POINT_STYLE } from '../data/asteroidPointStyle';
 import { asteroidHCenti } from '../../catalog/utils/asteroidHCenti';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 /** Byte offsets inside `AsteroidUniforms` (`asteroids/points/io.wesl`). */
 export const ASTEROID_UNIFORM_OFFSETS = {
@@ -50,7 +51,7 @@ export const ASTEROID_UNIFORM_OFFSETS = {
 } as const;
 export const ASTEROID_UNIFORM_BYTES = 304;
 
-export async function createAsteroidPointRenderer({
+export function createAsteroidPointRenderer({
   device,
   targetFormat,
   pickCode,
@@ -60,11 +61,8 @@ export async function createAsteroidPointRenderer({
   targetFormat: GPUTextureFormat;
   pickCode: number;
   solver: AsteroidKeplerSolver;
-}): Promise<AsteroidPointRenderer> {
-  const [pipeline, pickPipeline] = await Promise.all([
-    renderPipeline(device, asteroidPointPipeline(targetFormat)),
-    renderPipeline(device, ASTEROID_POINT_PICK_PIPELINE),
-  ]);
+}): AsteroidPointRenderer {
+  const spec = asteroidPointPipeline(targetFormat);
 
   const drawBinding = createBinding(
     'asteroid-points',
@@ -169,19 +167,21 @@ export async function createAsteroidPointRenderer({
     pass: GPURenderPassEncoder,
     frame: AsteroidPointFrame,
     binding: ReturnType<typeof createBinding>,
-    target: GPURenderPipeline,
+    target: RenderPipelineSpec,
   ): void {
     const rows = solver.rows();
     if (rows === null) return;
-    pass.setPipeline(target);
+    pass.setPipeline(pipeline(device, target));
     pass.setBindGroup(0, binding.bind(frame, rows));
     pass.drawIndirect(rows.draws, 0);
   }
 
   return {
     label: 'asteroidPointRenderer',
-    draw: (pass, frame) => record(pass, frame, drawBinding, pipeline),
-    drawPick: (pass, frame) => record(pass, frame, pickBinding, pickPipeline),
+    draw: (pass, frame) => record(pass, frame, drawBinding, spec),
+    drawPick: (pass, frame) => record(pass, frame, pickBinding, ASTEROID_POINT_PICK_PIPELINE),
+    pipelineSpecs: [spec],
+    pickPipelineSpecs: [ASTEROID_POINT_PICK_PIPELINE],
     destroy() {
       drawBinding.destroy();
       pickBinding.destroy();

@@ -13,6 +13,7 @@
 
 import type { OrbitCamera } from '../../../../@types/camera/orbitCamera/OrbitCamera';
 import type { ViewFrustum } from '../../../../@types/camera/projection/ViewFrustum';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type HorizonShellRenderer = {
   /** Human-readable identifier (`'horizonShellRenderer'`). */
@@ -29,6 +30,8 @@ export type HorizonShellRenderer = {
    * the additive contribution so the shell ramps in with pull-back.
    */
   draw(pass: GPURenderPassEncoder, cam: OrbitCamera, frustum: ViewFrustum, fadeAlpha: number): void;
+  /** Every pipeline `draw` fetches. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /** Release the GPU buffers backing the uniform block. */
   destroy(): void;
 };

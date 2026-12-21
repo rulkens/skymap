@@ -20,6 +20,7 @@ export function constellationsPass(runtime: ConstellationsRuntime): ContentPass<
   return {
     name: 'constellations',
     fade: 'constellations',
+    pipelines: () => runtime.renderer.pipelineSpecs,
     enabled: () => true,
 
     draw(pass, view, ctx, state, fade) {

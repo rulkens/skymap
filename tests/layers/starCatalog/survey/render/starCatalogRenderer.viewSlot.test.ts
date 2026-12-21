@@ -16,6 +16,18 @@ import { STAR_FOCUS_AT_REST } from '../../../../fixtures/starFocusAtRest';
 import type { Octree } from '../../../../../src/@types/octree/Octree';
 import type { StarCatalogCutDrawArgs } from '../../../../../src/layers/starCatalog/octreeCut/@types/StarCatalogCutDrawArgs';
 import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@types/StarColumns';
+import { landSpecs } from '../../../../helpers/gpu/landSpecs';
+import {
+  STAR_CUT_EMIT_PIPELINE,
+  STAR_CUT_HISTOGRAM_PIPELINE,
+  STAR_CUT_PICK_THRESHOLD_PIPELINE,
+} from '../../../../../src/services/gpu/octree/octreeCutGpuPipelines';
+
+const CUT_SPECS = [
+  STAR_CUT_HISTOGRAM_PIPELINE,
+  STAR_CUT_PICK_THRESHOLD_PIPELINE,
+  STAR_CUT_EMIT_PIPELINE,
+];
 
 // The cut's own GPU resources are not under test; stub it to always have a list.
 // Its draw list carries a real bind group, so the fake pass checks it against the pipeline layout.
@@ -75,6 +87,11 @@ describe('starCatalogRenderer viewSlot isolation', () => {
   it('writes each slot camera uniform into a different physical buffer', async () => {
     const device = fakeGpuDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
+    await landSpecs(device, [
+      ...renderer.leafPipelineSpecs(),
+      ...renderer.aggregatePipelineSpecs(),
+      ...CUT_SPECS,
+    ]);
     renderer.upload('gaiaStars', CATALOG, 0);
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
 
@@ -91,6 +108,11 @@ describe('starCatalogRenderer viewSlot isolation', () => {
   it('the leaf and aggregate streams of one view slot write different camera buffers', async () => {
     const device = fakeGpuDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
+    await landSpecs(device, [
+      ...renderer.leafPipelineSpecs(),
+      ...renderer.aggregatePipelineSpecs(),
+      ...CUT_SPECS,
+    ]);
     renderer.upload('gaiaStars', CATALOG, 0);
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
 
@@ -108,6 +130,11 @@ describe('starCatalogRenderer viewSlot isolation', () => {
   it('picks the kneed pipeline for leaves and capture aggregates, linear for real-view aggregates', async () => {
     const device = fakeGpuDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
+    await landSpecs(device, [
+      ...renderer.leafPipelineSpecs(),
+      ...renderer.aggregatePipelineSpecs(),
+      ...CUT_SPECS,
+    ]);
     renderer.upload('gaiaStars', CATALOG, 0);
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
 

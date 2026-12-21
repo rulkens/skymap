@@ -5,6 +5,7 @@
 
 import type { ShellMesh } from '../../@types/ShellMesh';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type LocalBubbleRenderer = {
   readonly label: string;
@@ -19,5 +20,7 @@ export type LocalBubbleRenderer = {
     eyeMpc: Readonly<Vec3>,
     opacity: number,
   ): void;
+  /** Every pipeline `draw` fetches: the uploaded mesh's, none before an upload. */
+  pipelineSpecs(): readonly RenderPipelineSpec[];
   destroy(): void;
 };

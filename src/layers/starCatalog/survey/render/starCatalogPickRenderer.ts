@@ -13,7 +13,7 @@ import type { StarCatalogPickRenderer } from '../@types/StarCatalogPickRenderer'
 import type { StarCatalogPickResources } from '../@types/StarCatalogPickResources';
 import type { StarCatalogPickDrawArgs } from '../@types/StarCatalogPickDrawArgs';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { STAR_CAMERA_LAYOUT, starCatalogPickPipeline } from './starCatalogPipelines';
 import { writeCameraPrefix } from '../../../../services/gpu/lib/cameraUniforms';
 import {
@@ -26,15 +26,15 @@ import {
   writeStarFocus,
 } from './starCatalogLayout';
 
-export async function createStarCatalogPickRenderer(
+export function createStarCatalogPickRenderer(
   device: GPUDevice,
   resources: StarCatalogPickResources,
   /** The NEAR0 slab's depth convention (`SLAB_REVERSED_Z`). */
   reversedZ: boolean,
   /** The survey's pick code; one survey source, so it is written once here. */
   pickCode: number,
-): Promise<StarCatalogPickRenderer> {
-  const pipeline = await renderPipeline(device, starCatalogPickPipeline(reversedZ));
+): StarCatalogPickRenderer {
+  const spec = starCatalogPickPipeline(reversedZ);
 
   const uniformBuffer = device.createBuffer({
     label: 'star-catalog-pick-uniform',
@@ -68,7 +68,7 @@ export async function createStarCatalogPickRenderer(
     writeStarFocus(uniformF32, args.focus);
     device.queue.writeBuffer(uniformBuffer, 0, uniformScratch);
 
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
     pass.setBindGroup(0, uniformBindGroup);
     pass.setBindGroup(1, leaves.bindGroup);
     pass.setBindGroup(2, recordsBindGroup);
@@ -79,7 +79,12 @@ export async function createStarCatalogPickRenderer(
     uniformBuffer.destroy();
   }
 
-  const renderer: StarCatalogPickRenderer = { label: 'starCatalogPickRenderer', draw, destroy };
+  const renderer: StarCatalogPickRenderer = {
+    label: 'starCatalogPickRenderer',
+    draw,
+    pipelineSpecs: [spec],
+    destroy,
+  };
   renderer satisfies Renderer;
   return renderer;
 }

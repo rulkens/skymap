@@ -17,6 +17,7 @@
 
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type StarRenderer = Renderer & {
   /**
@@ -29,4 +30,6 @@ export type StarRenderer = Renderer & {
    * at most one star draw per frame.
    */
   draw(pass: GPURenderPassEncoder, mvp: Float32Array, color: Vec3, opacity: number): void;
+  /** Every pipeline `draw` fetches. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
 };

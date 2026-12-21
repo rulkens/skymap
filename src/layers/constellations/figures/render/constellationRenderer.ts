@@ -49,7 +49,7 @@ import type { ConstellationRenderer } from '../@types/ConstellationRenderer';
 import type { ConstellationsArtifact } from '../@types/ConstellationsArtifact';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { writeCameraPrefix } from '../../../../services/gpu/lib/cameraUniforms';
 import { UNIT_QUAD_STRIP_CORNERS } from '../../../../services/gpu/lib/unitQuad';
 import { buildConstellationInstances, FLOATS_PER_SEGMENT } from './buildConstellationInstances';
@@ -80,7 +80,7 @@ export const CONSTELLATION_INTENSITY_F32 = 21;
 /** f32-index of `lineColor`'s first lane in the packed uniform (byte 96 / 4). */
 export const CONSTELLATION_COLOR_F32 = 24;
 
-export async function createConstellationRenderer(
+export function createConstellationRenderer(
   device: GPUDevice,
   /**
    * The colour-attachment format the pipeline writes into — the HDR offscreen
@@ -89,7 +89,7 @@ export async function createConstellationRenderer(
    * Passed explicitly (never read off a swap-chain `format`).
    */
   targetFormat: GPUTextureFormat,
-): Promise<ConstellationRenderer> {
+): ConstellationRenderer {
   const uniformBuffer = device.createBuffer({
     label: 'constellations-uniform-buffer',
     size: CONSTELLATION_UNIFORM_BYTES,
@@ -121,7 +121,7 @@ export async function createConstellationRenderer(
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
 
-  const pipeline = await renderPipeline(device, constellationPipeline(targetFormat));
+  const spec = constellationPipeline(targetFormat);
 
   // ── Stateful per-artifact bookkeeping ─────────────────────────────
   //
@@ -255,7 +255,7 @@ export async function createConstellationRenderer(
     fadeScratchF32[0] = fadeOpacity;
     device.queue.writeBuffer(fadeBuffer, 0, fadeScratchBuffer);
 
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
     pass.setBindGroup(0, bindGroup);
     pass.setBindGroup(1, fadeBindGroup);
     pass.setIndexBuffer(indexBuffer, 'uint16');
@@ -278,6 +278,7 @@ export async function createConstellationRenderer(
     hasData,
     clear,
     draw,
+    pipelineSpecs: [spec],
     destroy,
   };
   renderer satisfies Renderer;

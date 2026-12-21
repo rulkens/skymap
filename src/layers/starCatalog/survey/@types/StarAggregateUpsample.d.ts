@@ -28,6 +28,8 @@
  * bookkeeping here.
  */
 
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
+
 export type StarAggregateUpsample = {
   /**
    * Encode the fullscreen composite draw into an already-open render pass
@@ -42,6 +44,8 @@ export type StarAggregateUpsample = {
    *                      changes on canvas resize.
    */
   draw(pass: GPURenderPassEncoder, lowResView: GPUTextureView): void;
+  /** Every pipeline `draw` fetches. */
+  pipelineSpecs(): readonly RenderPipelineSpec[];
   /**
    * No-op — sampler, bind-group-layout, and pipeline are GC'd when their last
    * reference drops. Present for lifecycle symmetry so the engine's teardown

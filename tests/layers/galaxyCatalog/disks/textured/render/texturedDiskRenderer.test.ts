@@ -15,6 +15,7 @@ import { FLOATS_PER_INSTANCE } from '../../../../../../src/layers/galaxyCatalog/
 import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
 import { focusBindGroupOf } from '../../../../../helpers/gpu/focusBindGroupOf';
 import type { DiskInstance } from '../../../../../../src/layers/galaxyCatalog/disks/textured/@types/DiskInstance';
+import { compiled } from '../../../../../helpers/gpu/trivialPipelineSpec';
 
 /** A fake device whose `writeBuffer` also keeps a copy of exactly the bytes it was told to write. */
 function makeStubCtx() {
@@ -70,6 +71,7 @@ describe('texturedDiskRenderer pack loop (Task R1)', () => {
   it('pack writes hiResLayerIdx + hiResCrossfadeAlpha into slots 12, 13 and nucleusOffset into slots 14, 15', async () => {
     const { ctx, device, writeBufferCalls } = makeStubCtx();
     const renderer = await createTexturedDiskRenderer(ctx);
+    await compiled(device, ...renderer.pipelineSpecs);
 
     // The textured disk renderer is atlas-capable AND hi-res-array-
     // capable (Task R3 flipped 'atlas.hiResArray: true' on the inner
@@ -129,7 +131,8 @@ describe('texturedDiskRenderer pack loop (Task R1)', () => {
 
   it('forwards init.targetFormat to the inner pipeline colour target', async () => {
     const { ctx, device } = makeStubCtx();
-    await createTexturedDiskRenderer(ctx);
+    const built = await createTexturedDiskRenderer(ctx);
+    await compiled(device, ...built.pipelineSpecs);
     const pipelines = device.calls.createRenderPipelineAsync;
     expect(pipelines).toHaveLength(1);
     const target = Array.from(pipelines[0]!.fragment!.targets!)[0]!;
@@ -141,6 +144,7 @@ describe('texturedDiskRenderer.draw — viewSlot (Task 13b)', () => {
   it('two draw() calls with different viewSlot land their @group(0) uniform write in different buffers', async () => {
     const { ctx, device, writeBufferCalls } = makeStubCtx();
     const renderer = await createTexturedDiskRenderer(ctx);
+    await compiled(device, ...renderer.pipelineSpecs);
     renderer.bindAtlas({} as GPUTextureView);
     renderer.bindHiResArray({} as GPUTextureView);
 
@@ -197,6 +201,7 @@ describe('texturedDiskRenderer.draw — viewSlot (Task 13b)', () => {
   it('packs identical instance bytes for different view slots and cameras', async () => {
     const { ctx, device, writeBufferCalls } = makeStubCtx();
     const renderer = await createTexturedDiskRenderer(ctx);
+    await compiled(device, ...renderer.pipelineSpecs);
     renderer.bindAtlas({} as GPUTextureView);
     renderer.bindHiResArray({} as GPUTextureView);
 

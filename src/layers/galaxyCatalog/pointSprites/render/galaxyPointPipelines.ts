@@ -10,13 +10,16 @@ import { SOURCE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayout
 import { FOCUS_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/focusUniforms';
 import { POINT_STRIDE, GALAXY_POINT_VERTEX_ATTRIBUTES } from './galaxyPointVertexLayout';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 /** `@group(0)`: the per-frame uniforms, specific to this pipeline. */
 export const GALAXY_POINT_LAYOUT = bindGroupLayoutSpec('points-bgl-group0', [
   bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
-export function galaxyPointPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+export const galaxyPointPipeline = specFamily(function galaxyPointPipeline(
+  targetFormat: GPUTextureFormat,
+): RenderPipelineSpec {
   return {
     label: 'points-pipeline',
     layout: [
@@ -52,4 +55,4 @@ export function galaxyPointPipeline(targetFormat: GPUTextureFormat): RenderPipel
     },
     primitive: { topology: 'triangle-list' },
   };
-}
+});

@@ -5,10 +5,12 @@ import { SOURCE_UNIFORMS_LAYOUT } from '../../../../../src/services/gpu/bindGrou
 import { UNIFORM_BYTES } from '../../../../../src/layers/galaxyCatalog/pointSprites/render/galaxyPointVertexLayout';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { focusBindGroupOf } from '../../../../helpers/gpu/focusBindGroupOf';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 async function setup() {
   const device = fakeGpuDevice();
   const renderer = await createGalaxyPickRenderer(device, focusBindGroupOf(device), false);
+  await compiled(device, ...renderer.pipelineSpecs);
   const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
   const buffer = (label: string) =>
     device.createBuffer({ label, size: 64, usage: GPUBufferUsage.VERTEX });

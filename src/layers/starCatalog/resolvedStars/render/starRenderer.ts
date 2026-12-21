@@ -42,7 +42,7 @@ import {
   BODY_SPHERE_SEGMENTS,
 } from '../../../../data/bodies/sphereTessellation';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { STAR_LAYOUT, starPipeline } from './starPipelines';
 
 /**
@@ -59,12 +59,12 @@ const OPACITY_FLOAT = 19;
  *   `SLAB_REVERSED_Z`): `false` ⇒ smaller-z-wins (`depthCompare: 'less'`),
  *   `true` ⇒ reversed-Z greater-wins. Resolved through `resolveDepthCompare`.
  */
-export async function createStarRenderer(
+export function createStarRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
-): Promise<StarRenderer> {
+): StarRenderer {
   // ── Geometry upload (positions + indices; no uvs — see module header) ────
   const mesh = uvSphereMesh(BODY_SPHERE_SEGMENTS, BODY_SPHERE_RINGS);
   const indexCount = mesh.indices.length;
@@ -100,7 +100,7 @@ export async function createStarRenderer(
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
 
-  const pipeline = await renderPipeline(device, starPipeline(targetFormat, depthFormat, reversedZ));
+  const pipelineSpec = starPipeline(targetFormat, depthFormat, reversedZ);
 
   // ── draw ──────────────────────────────────────────────────────────────────
 
@@ -111,7 +111,7 @@ export async function createStarRenderer(
     uniformScratch[18] = color[2];
     uniformScratch[OPACITY_FLOAT] = opacity;
     device.queue.writeBuffer(uniformBuffer, 0, uniformScratch);
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, pipelineSpec));
     pass.setBindGroup(0, bindGroup);
     pass.setVertexBuffer(0, positionBuffer);
     pass.setIndexBuffer(indexBuffer, 'uint16');
@@ -129,6 +129,7 @@ export async function createStarRenderer(
   const renderer: StarRenderer = {
     label: 'starRenderer',
     draw,
+    pipelineSpecs: [pipelineSpec],
     destroy,
   };
   renderer satisfies Renderer;

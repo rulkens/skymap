@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createLocalBubbleRenderer } from '../../../../../src/layers/localBubble/shell/render/localBubbleRenderer';
 import type { ShellMesh } from '../../../../../src/layers/localBubble/@types/ShellMesh';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 const meshOf = (dtype: 'f16' | 'f32'): ShellMesh =>
   ({
@@ -18,6 +19,7 @@ describe('createLocalBubbleRenderer', () => {
     const device = fakeGpuDevice();
     const renderer = await createLocalBubbleRenderer(device, 'rgba16float');
     renderer.upload(meshOf(dtype));
+    await compiled(device, ...renderer.pipelineSpecs());
     const pass = device
       .createCommandEncoder()
       .beginRenderPass({ colorAttachments: [] } as GPURenderPassDescriptor);

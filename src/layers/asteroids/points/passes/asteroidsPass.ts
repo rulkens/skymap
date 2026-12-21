@@ -87,6 +87,10 @@ export function asteroidsPass(runtime: AsteroidsRuntime): ContentPass<'asteroids
     name: 'asteroids',
     fade: 'asteroids',
 
+    pipelines: () => runtime.renderer.pipelineSpecs,
+
+    pickPipelines: () => runtime.renderer.pickPipelineSpecs,
+
     enabled(_state, ctx, _view, fade) {
       return runtime.solver.rows() !== null && asteroidsDrawn(fade, ctx.snapshot.simDays);
     },

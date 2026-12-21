@@ -62,7 +62,7 @@ import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import { writeCameraPrefix } from '../../../../../services/gpu/lib/cameraUniforms';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { BYTES_PER_INSTANCE, instancedQuadPipeline } from './instancedQuadPipelines';
 
 /**
@@ -83,17 +83,17 @@ import { BYTES_PER_INSTANCE, instancedQuadPipeline } from './instancedQuadPipeli
  */
 export const UNIFORM_BYTES = 96;
 
-export async function createInstancedQuadRenderer(
+export function createInstancedQuadRenderer(
   // Only the device is needed from the GPU context — the colour-target format
   // arrives through `config.targetFormat`, never off a `GpuContext.format`
   // (which is always the swap-chain format). Taking a bare device keeps that
   // separation legible and lets the disk wrappers forward their own target.
   device: GPUDevice,
   config: InstancedQuadConfig,
-): Promise<InstancedQuadRenderer> {
+): InstancedQuadRenderer {
   const { label, atlas, capacity, uniformsLayout: uniformsLayoutSpec, viewSlotCount = 1 } = config;
 
-  const pipeline = await renderPipeline(device, instancedQuadPipeline(config));
+  const spec = instancedQuadPipeline(config);
   const uniformsLayout = bindGroupLayout(device, uniformsLayoutSpec);
 
   // One `@group(0)` buffer per view slot (default 1 — see `viewSlotCount`'s
@@ -289,7 +289,7 @@ export async function createInstancedQuadRenderer(
       args.instanceCount * BYTES_PER_INSTANCE,
     );
 
-    args.pass.setPipeline(pipeline);
+    args.pass.setPipeline(pipeline(device, spec));
     args.pass.setBindGroup(0, bindGroup);
     args.pass.setBindGroup(1, args.focusBindGroup);
     args.pass.setVertexBuffer(0, instanceBuffer!);
@@ -306,11 +306,12 @@ export async function createInstancedQuadRenderer(
   // 'bindHiResArray' when the hi-res-array opt-in is set. Consumers that
   // don't need a method never see it, preventing accidental late-binding
   // of a binding the BGL doesn't declare.
+  const base = { label: 'instancedQuadRenderer', draw, pipelineSpecs: [spec], destroy };
   const renderer: InstancedQuadRenderer = atlas
     ? atlas.hiResArray
-      ? { label: 'instancedQuadRenderer', bindAtlas, bindHiResArray, draw, destroy }
-      : { label: 'instancedQuadRenderer', bindAtlas, draw, destroy }
-    : { label: 'instancedQuadRenderer', draw, destroy };
+      ? { ...base, bindAtlas, bindHiResArray }
+      : { ...base, bindAtlas }
+    : base;
   // 'satisfies Renderer' confirms the shared label+destroy contract
   // without widening the static type seen by consumers.
   renderer satisfies Renderer;

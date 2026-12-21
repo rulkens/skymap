@@ -9,6 +9,7 @@ import { STRUCTURE_IDS } from '../../../../../src/data/structure/structureIds';
 import { rebaseViewProj } from '../../../../../src/utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../../src/utils/math/narrowMat4';
 import { structurePickCodes } from '../../../../support/layerPickCodes';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 const CODE_OF = structurePickCodes().pickCodeOf;
 
@@ -132,13 +133,14 @@ describe('StructureMarkerRenderer categories', () => {
 describe('StructureMarkerRenderer colour target', () => {
   it('bakes the given targetFormat into the halo + ring pipelines (pick stays r32uint)', async () => {
     const device = fakeGpuDevice();
-    await createStructureMarkerRenderer(
+    const built = await createStructureMarkerRenderer(
       ctxOf(device),
       'rgba16float',
       COSMO,
       STRUCTURE_IDS,
       CODE_OF,
     );
+    await compiled(device, ...built.pipelineSpecs, ...built.pickPipelineSpecs);
 
     const formatByLabel = new Map(
       device.calls.createRenderPipelineAsync.map((p) => [
@@ -157,13 +159,14 @@ describe('StructureMarkerRenderer colour target', () => {
     // The NEAR0 pick pass carries depth32float; a pipeline built with the
     // COSMO format invalidates the whole pick encoder on the first pick.
     const device = fakeGpuDevice();
-    await createStructureMarkerRenderer(
+    const built = await createStructureMarkerRenderer(
       ctxOf(device),
       'rgba16float',
       NEAR0,
       STRUCTURE_IDS,
       CODE_OF,
     );
+    await compiled(device, ...built.pipelineSpecs, ...built.pickPipelineSpecs);
     const pick = device.calls.createRenderPipelineAsync.find(
       (p) => p.label === 'structure-marker-ring-pick-pipeline',
     );
@@ -187,6 +190,7 @@ describe('StructureMarkerRenderer pick camera', () => {
       STRUCTURE_IDS,
       CODE_OF,
     );
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pickPipelineSpecs);
     renderer.setMarkers([cluster(1)], [0, 0, 0]);
     device.calls.writeBuffer.length = 0;
 
@@ -240,6 +244,7 @@ describe('StructureMarkerRenderer instance eye', () => {
       STRUCTURE_IDS,
       CODE_OF,
     );
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pickPipelineSpecs);
     renderer.setMarkers([{ ...cluster(1), worldPos: [100, 0, 0] }], [99.5, 0, 0]);
     const packed = lastWrite();
     expect(Array.from(packed.subarray(0, 3))).toEqual([0.5, 0, 0]);
@@ -255,6 +260,7 @@ describe('StructureMarkerRenderer instance eye', () => {
       STRUCTURE_IDS,
       CODE_OF,
     );
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pickPipelineSpecs);
     renderer.setMarkers([cluster(1), { ...cluster(2), pickable: false }], [0, 0, 0]);
     const packed = lastWrite();
     // Two 13-float instances: the flag is the last lane of each, and the
@@ -274,6 +280,7 @@ describe('StructureMarkerRenderer instance eye', () => {
       STRUCTURE_IDS,
       CODE_OF,
     );
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pickPipelineSpecs);
     const eyeA: [number, number, number] = [10, 20, 30];
     renderer.setMarkers([cluster(1)], eyeA);
     device.calls.writeBuffer.length = 0;

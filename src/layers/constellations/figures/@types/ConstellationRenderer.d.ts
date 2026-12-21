@@ -15,6 +15,7 @@
 
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { ConstellationsArtifact } from './ConstellationsArtifact';
 
 export type ConstellationRenderer = {
@@ -36,5 +37,7 @@ export type ConstellationRenderer = {
     camPos: Vec3,
     lineColor: Vec3,
   ): void;
+  /** Every pipeline `draw` fetches. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   destroy(): void;
 };

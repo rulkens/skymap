@@ -22,6 +22,7 @@
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { PositionedStar } from './PositionedStar';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type StarPointRenderer = Renderer & {
   /**
@@ -58,4 +59,6 @@ export type StarPointRenderer = Renderer & {
     viewportPx: Vec2,
     opts: { sizePx: number; brightness: number; pxPerRad: number; viewSlot: number },
   ): void;
+  /** Every pipeline `draw` fetches. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
 };

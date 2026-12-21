@@ -12,6 +12,6 @@ import { createFilamentRenderer } from './filaments/render/filamentRenderer';
 import { createFilamentSlot } from './filaments/load/filamentSlot';
 
 export async function create(deps: LayerCoreDeps): Promise<CosmicWebFilamentsRuntime> {
-  const renderer = await createFilamentRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
+  const renderer = createFilamentRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
   return { renderer, slot: createFilamentSlot(renderer) };
 }

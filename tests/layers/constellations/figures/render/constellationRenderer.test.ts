@@ -13,6 +13,7 @@ import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import type { ConstellationsArtifact } from '../../../../../src/layers/constellations/figures/@types/ConstellationsArtifact';
 import type { ConstellationRenderer } from '../../../../../src/layers/constellations/figures/@types/ConstellationRenderer';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 function renderPass(device: GPUDevice): GPURenderPassEncoder {
   return device
@@ -50,14 +51,18 @@ function oneSegmentArtifact(): ConstellationsArtifact {
 
 describe('createConstellationRenderer.hasData', () => {
   it('is false before upload, true after a non-empty artifact', async () => {
-    const renderer = await createConstellationRenderer(fakeGpuDevice(), 'rgba16float');
+    const device = fakeGpuDevice();
+    const renderer = await createConstellationRenderer(device, 'rgba16float');
+    await compiled(device, ...renderer.pipelineSpecs);
     expect(renderer.hasData()).toBe(false);
     renderer.upload(oneSegmentArtifact());
     expect(renderer.hasData()).toBe(true);
   });
 
   it('stays false when the uploaded artifact has zero segments', async () => {
-    const renderer = await createConstellationRenderer(fakeGpuDevice(), 'rgba16float');
+    const device = fakeGpuDevice();
+    const renderer = await createConstellationRenderer(device, 'rgba16float');
+    await compiled(device, ...renderer.pipelineSpecs);
     renderer.upload({ version: 1, constellations: [] });
     expect(renderer.hasData()).toBe(false);
   });
@@ -75,6 +80,7 @@ describe('createConstellationRenderer.clear', () => {
       return buffer;
     };
     const renderer = await createConstellationRenderer(device, 'rgba16float');
+    await compiled(device, ...renderer.pipelineSpecs);
     const instanceBuffers = () =>
       created.filter((b) => b.label === 'constellations-instance-buffer');
     const pass = renderPass(device);
@@ -113,6 +119,7 @@ describe('createConstellationRenderer.draw camera-relative write', () => {
   it('uploads endpoints as (absolute − camPos) with magnitudes untouched', async () => {
     const device = fakeGpuDevice();
     const renderer = await createConstellationRenderer(device, 'rgba16float');
+    await compiled(device, ...renderer.pipelineSpecs);
     renderer.upload(oneSegmentArtifact()); // aPc [1,2,3] mag 0.5, bPc [4,5,6] mag 1.5
 
     const PC = SCALE_UNITS.PC_TO_MPC;

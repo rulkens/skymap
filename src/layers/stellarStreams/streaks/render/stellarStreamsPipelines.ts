@@ -7,12 +7,15 @@ import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { STELLAR_STREAMS_RECORD_F32 } from '../../catalog/data/stellarStreamsFormat.constants';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 export const STELLAR_STREAMS_LAYOUT = bindGroupLayoutSpec('stellar-streams-bgl', [
   bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
-export function stellarStreamsPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+export const stellarStreamsPipeline = specFamily(function stellarStreamsPipeline(
+  targetFormat: GPUTextureFormat,
+): RenderPipelineSpec {
   return {
     label: 'stellar-streams-pipeline',
     layout: [STELLAR_STREAMS_LAYOUT],
@@ -38,4 +41,4 @@ export function stellarStreamsPipeline(targetFormat: GPUTextureFormat): RenderPi
     },
     primitive: { topology: 'triangle-strip' },
   };
-}
+});

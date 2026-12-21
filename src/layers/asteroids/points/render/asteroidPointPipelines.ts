@@ -9,6 +9,7 @@ import { NEAR0, SLAB_REVERSED_Z } from '../../../../services/engine/frame/slabs'
 import { pickDepthFormat } from '../../../../services/engine/frame/pickProgram';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 export const ASTEROID_POINTS_LAYOUT = bindGroupLayoutSpec('asteroid-points-bgl', [
   bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
@@ -20,7 +21,9 @@ export const ASTEROID_POINTS_LAYOUT = bindGroupLayoutSpec('asteroid-points-bgl',
   bufferEntry(6, GPUShaderStage.VERTEX, 'read-only-storage'),
 ]);
 
-export function asteroidPointPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+export const asteroidPointPipeline = specFamily(function asteroidPointPipeline(
+  targetFormat: GPUTextureFormat,
+): RenderPipelineSpec {
   return {
     label: 'asteroid-points-pipeline',
     layout: [ASTEROID_POINTS_LAYOUT],
@@ -33,7 +36,7 @@ export function asteroidPointPipeline(targetFormat: GPUTextureFormat): RenderPip
     },
     primitive: { topology: 'triangle-list', cullMode: 'none' },
   };
-}
+});
 
 export const ASTEROID_POINT_PICK_PIPELINE: RenderPipelineSpec = {
   label: 'asteroid-points-pick-pipeline',

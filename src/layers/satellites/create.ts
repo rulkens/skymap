@@ -17,14 +17,12 @@ import SatellitePropagationWorker from './sweep/load/satellitePropagation.worker
 
 export async function create(deps: LayerCoreDeps): Promise<SatellitesRuntime> {
   const pickCode = deps.pickCode(SATELLITES_ENTRY.id);
-  const [renderer, orbitRenderer] = await Promise.all([
-    createSatellitePointRenderer({
-      device: deps.ctx.device,
-      targetFormat: HDR_TARGET_FORMAT,
-      pickCode,
-    }),
-    createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
-  ]);
+  const renderer = createSatellitePointRenderer({
+    device: deps.ctx.device,
+    targetFormat: HDR_TARGET_FORMAT,
+    pickCode,
+  });
+  const orbitRenderer = createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
   const propagator = createSatellitePropagator(SatellitePropagationWorker, deps.requestRender);
   let wake: ReturnType<typeof setTimeout> | null = null;
   const cancelWake = (): void => {

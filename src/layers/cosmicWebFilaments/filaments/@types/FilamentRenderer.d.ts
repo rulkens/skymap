@@ -11,6 +11,7 @@ import type { Mat4 } from 'wgpu-matrix';
 import type { FilamentCloud } from '../../@types/FilamentCloud';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type FilamentRenderer = {
   readonly label: string;
@@ -27,5 +28,7 @@ export type FilamentRenderer = {
     baseTint: Vec3,
     hotTint: Vec3,
   ): void;
+  /** Every pipeline `draw` fetches. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   destroy(): void;
 };

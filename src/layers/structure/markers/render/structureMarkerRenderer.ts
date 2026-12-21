@@ -53,7 +53,7 @@ import { STRUCTURE_IDS } from '../../../../data/structure/structureIds';
 import type { StructureId } from '../../../../@types/data/structure/StructureId';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   CAMERA_UNIFORM_BYTES,
   writeCameraPrefix,
@@ -99,7 +99,7 @@ function byCategory<T>(init: T): Record<StructureId, T> {
   return Object.fromEntries(STRUCTURE_IDS.map((c) => [c, init])) as Record<StructureId, T>;
 }
 
-export async function createStructureMarkerRenderer(
+export function createStructureMarkerRenderer(
   ctx: GpuContext,
   /**
    * The colour-attachment format the halo + ring pipelines write into.
@@ -125,7 +125,7 @@ export async function createStructureMarkerRenderer(
   /** Each category's pick code, written into its SourceUniforms for `ringPick.wesl`. */
   codeOf: (category: StructureId) => number,
   initialCapacity = 64,
-): Promise<StructureMarkerRenderer> {
+): StructureMarkerRenderer {
   const device = ctx.device as GPUDevice | null;
   const format = targetFormat;
 
@@ -159,14 +159,11 @@ export async function createStructureMarkerRenderer(
   const owned: ReadonlySet<StructureId> = new Set(categories);
 
   // GPU resources — null when device is null.
-  let haloPipeline: GPURenderPipeline | null = null;
-  let ringPipeline: GPURenderPipeline | null = null;
-  // Ring-pick pipeline — same vertex source as ringPipeline, fragment
-  // swapped to ringPick.wesl's fsRingPick + colour target swapped to
-  // r32uint + a depth attachment added.  See the pick pipeline build below for
-  // the full rationale; in short, this is the structure-marker sibling of the
-  // galaxy pick path in galaxyPickRenderer.ts.
-  let ringPickPipeline: GPURenderPipeline | null = null;
+  const haloSpec = markerHaloPipeline(format);
+  const ringSpec = markerRingPipeline(format);
+  // Same vertex source as the ring, fragment swapped to ringPick.wesl's fsRingPick, colour
+  // target r32uint plus a depth attachment: the structure-marker sibling of galaxyPickRenderer.
+  const ringPickSpec = markerRingPickPipeline(slab);
   let uniformBuffer: GPUBuffer | null = null;
   let instanceBuffer: GPUBuffer | null = null;
   // Inert FadeUniforms bound at @group(1) by the draw and the pick alike: no shader
@@ -186,12 +183,6 @@ export async function createStructureMarkerRenderer(
   if (device) {
     const cameraBgl = bindGroupLayout(device, MARKER_CAMERA_LAYOUT);
     const markerSourceBgl = bindGroupLayout(device, MARKER_SOURCE_LAYOUT);
-    [haloPipeline, ringPipeline, ringPickPipeline] = await Promise.all([
-      renderPipeline(device, markerHaloPipeline(format)),
-      renderPipeline(device, markerRingPipeline(format)),
-      renderPipeline(device, markerRingPickPipeline(slab)),
-    ]);
-
     const dummyFade = createDummyFadeBindGroup(device, 'structure-marker');
     dummyFadeBuffer = dummyFade.buffer;
     dummyFadeBindGroup = dummyFade.bindGroup;
@@ -339,15 +330,7 @@ export async function createStructureMarkerRenderer(
     viewportSize: Vec2,
     pxPerRad: number,
   ): void {
-    if (
-      !device ||
-      !haloPipeline ||
-      !ringPipeline ||
-      !uniformBuffer ||
-      !instanceBuffer ||
-      !cameraBindGroup ||
-      !dummyFadeBindGroup
-    )
+    if (!device || !uniformBuffer || !instanceBuffer || !cameraBindGroup || !dummyFadeBindGroup)
       return;
     if (currentMarkerCount === 0) return;
 
@@ -378,7 +361,7 @@ export async function createStructureMarkerRenderer(
     // it does `categoryStructures[structureIndex]`.  Functionally identical for
     // the visible draws (their shaders don't read instance_index for
     // visual output); load-bearing for the pick path.
-    pass.setPipeline(haloPipeline);
+    pass.setPipeline(pipeline(device, haloSpec));
     for (const cat of categories) {
       if (cat === 'void') continue; // explicit skip per spec
       if (bucketCounts[cat] === 0) continue;
@@ -390,7 +373,7 @@ export async function createStructureMarkerRenderer(
     }
 
     // Ring passes second (premultiplied OVER — composites over halo).
-    pass.setPipeline(ringPipeline);
+    pass.setPipeline(pipeline(device, ringSpec));
     for (const cat of categories) {
       if (bucketCounts[cat] === 0) continue;
       const bg = sourceBindGroups[cat];
@@ -428,14 +411,14 @@ export async function createStructureMarkerRenderer(
     viewportPx: Vec2,
     pxPerRad: number,
   ): void {
-    if (!device || !ringPickPipeline || !instanceBuffer || !dummyFadeBindGroup) return;
+    if (!device || !instanceBuffer || !dummyFadeBindGroup) return;
     if (!pickCameraBuffer || !pickCameraBindGroup) return;
     if (currentMarkerCount === 0) return;
     // Same prefix write as `draw`, into the pick buffer.
     const uni = new Float32Array(CAMERA_UNIFORM_BYTES / 4);
     writeCameraPrefix(uni, narrowMat4(rebaseViewProj(viewProj, packedEye)), viewportPx, pxPerRad);
     device.queue.writeBuffer(pickCameraBuffer, 0, uni);
-    passEncoder.setPipeline(ringPickPipeline);
+    passEncoder.setPipeline(pipeline(device, ringPickSpec));
     passEncoder.setBindGroup(0, pickCameraBindGroup);
     passEncoder.setBindGroup(1, dummyFadeBindGroup);
     for (const cat of categories) {
@@ -467,6 +450,8 @@ export async function createStructureMarkerRenderer(
     setMarkers,
     draw,
     markerCount,
+    pipelineSpecs: [haloSpec, ringSpec],
+    pickPipelineSpecs: [ringPickSpec],
     pickRing,
     destroy,
   };

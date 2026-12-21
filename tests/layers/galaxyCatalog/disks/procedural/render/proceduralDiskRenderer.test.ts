@@ -24,6 +24,7 @@ import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
 import { focusBindGroupOf } from '../../../../../helpers/gpu/focusBindGroupOf';
 import { packSelection } from '../../../../../../src/data/selectionEncoding';
 import type { ProceduralDiskInstance } from '../../../../../../src/layers/galaxyCatalog/disks/procedural/@types/ProceduralDiskInstance';
+import { compiled } from '../../../../../helpers/gpu/trivialPipelineSpec';
 
 /** A fake device whose `writeBuffer` also keeps a copy of exactly the bytes it was told to write. */
 function makeStubInit() {
@@ -98,7 +99,8 @@ function fakeProceduralInstance(
 describe('proceduralDiskRenderer colour target', () => {
   it('forwards init.targetFormat to the inner (visual) pipeline colour target', async () => {
     const { init, device } = makeStubInit();
-    await createProceduralDiskRenderer(init);
+    const built = await createProceduralDiskRenderer(init);
+    await compiled(device, ...built.pipelineSpecs, ...built.pickPipelineSpecs);
     // Two pipelines build: the additive visual pipeline (targetFormat) and the
     // r32uint pick pipeline. The visual one must carry the forwarded format.
     const formats = device.calls.createRenderPipelineAsync.map(
@@ -115,6 +117,7 @@ describe('proceduralDiskRenderer pack loop (Task R2)', () => {
     // as f32 and would corrupt the id if written via packed[o+6] = value.
     const { init, device, writeBufferCalls } = makeStubInit();
     const renderer = await createProceduralDiskRenderer(init);
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pickPipelineSpecs);
 
     const { pass } = newPass(device);
 
@@ -153,6 +156,7 @@ describe('proceduralDiskRenderer.pickDisks camera', () => {
     // with a DIFFERENT camera B — the pick uniform payload must carry B.
     const { init, device, writeBufferCalls } = makeStubInit();
     const renderer = await createProceduralDiskRenderer(init);
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pickPipelineSpecs);
 
     const { pass: drawPass } = newPass(device);
 
@@ -195,6 +199,7 @@ describe('proceduralDiskRenderer pack loop (Task R1)', () => {
   it('pack writes 16 floats per instance — last 4 are zero (procedural shader does not read them)', async () => {
     const { init, device, writeBufferCalls } = makeStubInit();
     const renderer = await createProceduralDiskRenderer(init);
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pickPipelineSpecs);
 
     const { pass } = newPass(device);
 
@@ -269,6 +274,7 @@ describe('proceduralDiskRenderer.pickDisks draw count', () => {
   it('issues draw(6, N) after draw() with N instances', async () => {
     const { init, device } = makeStubInit();
     const renderer = await createProceduralDiskRenderer(init);
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pickPipelineSpecs);
 
     renderer.draw(
       newPass(device).pass,
@@ -294,6 +300,7 @@ describe('proceduralDiskRenderer.pickDisks draw count', () => {
   it('is a no-op on a fresh renderer with no prior draw', async () => {
     const { init, device } = makeStubInit();
     const renderer = await createProceduralDiskRenderer(init);
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pickPipelineSpecs);
 
     const pickPass = newPass(device);
     pick(device, renderer, pickPass.pass);
@@ -309,6 +316,7 @@ describe('proceduralDiskRenderer.pickDisks draw count', () => {
     // previous frame's disks into the pick texture).
     const { init, device } = makeStubInit();
     const renderer = await createProceduralDiskRenderer(init);
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pickPipelineSpecs);
 
     // First draw: 3 instances. pickDisks confirms something was drawn.
     renderer.draw(

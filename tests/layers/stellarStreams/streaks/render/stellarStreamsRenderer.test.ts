@@ -7,6 +7,7 @@ import { STELLAR_STREAMS_LOOKS } from '../../../../../src/layers/stellarStreams/
 import type { StellarStreamsLook } from '../../../../../src/layers/stellarStreams/streaks/@types/StellarStreamsLook';
 import type { StellarStreamsFocus } from '../../../../../src/layers/stellarStreams/streaks/@types/StellarStreamsFocus';
 import type { StellarStreamsPayload } from '../../../../../src/layers/stellarStreams/catalog/@types/StellarStreamsPayload';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 // `Uniforms` in streaks/io.wesl: eye xyz after the camera prefix, then the look lanes.
 const INTENSITY = CAMERA_UNIFORM_BYTES / 4 + 3;
@@ -14,6 +15,7 @@ const INTENSITY = CAMERA_UNIFORM_BYTES / 4 + 3;
 async function setup() {
   const device = fakeGpuDevice();
   const renderer = await createStellarStreamsRenderer(device, 'rgba16float');
+  await compiled(device, ...renderer.pipelineSpecs);
   renderer.upload({
     records: new Float32Array(10),
     particleCount: 1,

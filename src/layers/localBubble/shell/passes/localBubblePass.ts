@@ -18,6 +18,8 @@ export function localBubblePass(runtime: LocalBubbleRuntime): ContentPass<'local
     name: 'local-bubble',
     fade: 'localBubble',
 
+    pipelines: () => runtime.renderer.pipelineSpecs(),
+
     enabled(state) {
       return (
         runtime.renderer.hasMesh() &&

@@ -29,6 +29,7 @@ import type { Mat4 } from 'wgpu-matrix';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { focusBindGroupOf } from '../../../../helpers/gpu/focusBindGroupOf';
 import { makeGalaxyCatalog } from '../../../../fixtures/makeGalaxyCatalog';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 /** Stats are the record source's to compute; these suites only exercise buffers. */
 const STATS = { magOffset: 0, medianAbsMag: -20.5 };
@@ -111,6 +112,7 @@ describe('GalaxyPointRenderer.destroy', () => {
       pickCodeOf: PICK_CODE_OF,
       buildRunner: testRunner,
     });
+    await compiled(device, ...renderer.pipelineSpecs);
     // Constructor allocates the renderer's own per-view-slot uniform ring
     // (the cluster-focus uniform is shared/engine-owned, not per renderer).
     expect(buffers).toHaveLength(VIEW_SLOT_COUNT);
@@ -136,12 +138,14 @@ describe('GalaxyPointRenderer.destroy', () => {
   });
 
   it('clears the galaxyCatalogs map', async () => {
+    const device = fakeGpuDevice();
     const renderer = await createGalaxyPointRenderer({
-      device: fakeGpuDevice(),
+      device,
       targetFormat: 'rgba16float',
       pickCodeOf: PICK_CODE_OF,
       buildRunner: testRunner,
     });
+    await compiled(device, ...renderer.pipelineSpecs);
     await renderer.upload('sdss', makeCloud(2), STATS);
     await renderer.upload('2mrs', makeCloud(3), STATS);
     expect(Array.from(renderer.loadedSources())).toHaveLength(2);
@@ -165,6 +169,7 @@ describe('GalaxyPointRenderer.draw — GalaxyPointDrawSettings shape', () => {
       pickCodeOf: PICK_CODE_OF,
       buildRunner: testRunner,
     });
+    await compiled(device, ...renderer.pipelineSpecs);
     await renderer.upload('sdss', makeCloud(10), STATS);
     await renderer.upload('glade', makeCloud(10), STATS);
 
@@ -211,6 +216,7 @@ describe('GalaxyPointRenderer.draw — viewSlot (Task 13b)', () => {
       pickCodeOf: PICK_CODE_OF,
       buildRunner: testRunner,
     });
+    await compiled(device, ...renderer.pipelineSpecs);
     await renderer.upload('sdss', makeCloud(2), STATS);
 
     const pass = renderPass(device);

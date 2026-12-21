@@ -14,7 +14,7 @@ import type { SatellitePointRenderer } from '../@types/SatellitePointRenderer';
 import type { SatelliteSweep } from '../../sweep/@types/SatelliteSweep';
 import type { SatellitePointFrame } from '../@types/SatellitePointFrame';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   SATELLITE_INSTANCE_STRIDE,
   SATELLITE_POINTS_LAYOUT,
@@ -29,6 +29,7 @@ import {
   OCCLUDER_UNIFORM_BYTES,
   createTrailOcclusionUniforms,
 } from '../../../../services/gpu/renderers/bodies/trailOcclusionUniforms';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 /** Byte offsets inside `SatelliteUniforms` (`satellites/points/io.wesl`). */
 export const SATELLITE_UNIFORM_OFFSETS = {
@@ -49,7 +50,7 @@ export const SATELLITE_UNIFORM_OFFSETS = {
 } as const;
 export const SATELLITE_UNIFORM_BYTES = 176;
 
-export async function createSatellitePointRenderer({
+export function createSatellitePointRenderer({
   device,
   targetFormat,
   pickCode: dotPickCode,
@@ -57,11 +58,8 @@ export async function createSatellitePointRenderer({
   device: GPUDevice;
   targetFormat: GPUTextureFormat;
   pickCode: number;
-}): Promise<SatellitePointRenderer> {
-  const [pipeline, pickPipeline] = await Promise.all([
-    renderPipeline(device, satellitePointPipeline(targetFormat)),
-    renderPipeline(device, SATELLITE_POINT_PICK_PIPELINE),
-  ]);
+}): SatellitePointRenderer {
+  const spec = satellitePointPipeline(targetFormat);
 
   const profileBuffer = device.createBuffer({
     label: 'satellite-points-profiles',
@@ -191,10 +189,10 @@ export async function createSatellitePointRenderer({
     pass: GPURenderPassEncoder,
     frame: SatellitePointFrame,
     binding: ReturnType<typeof createBinding>,
-    target: GPURenderPipeline,
+    target: RenderPipelineSpec,
   ): void {
     if (instanceBuffer === null || sweep === null || instanceCount === 0) return;
-    pass.setPipeline(target);
+    pass.setPipeline(pipeline(device, target));
     pass.setBindGroup(0, binding.bind(frame));
     pass.setVertexBuffer(0, instanceBuffer);
     pass.draw(6, instanceCount);
@@ -213,8 +211,10 @@ export async function createSatellitePointRenderer({
     writeProfiles,
     uploaded: () => sweep,
     clear,
-    draw: (pass, frame) => record(pass, frame, drawBinding, pipeline),
-    drawPick: (pass, frame) => record(pass, frame, pickBinding, pickPipeline),
+    draw: (pass, frame) => record(pass, frame, drawBinding, spec),
+    drawPick: (pass, frame) => record(pass, frame, pickBinding, SATELLITE_POINT_PICK_PIPELINE),
+    pipelineSpecs: [spec],
+    pickPipelineSpecs: [SATELLITE_POINT_PICK_PIPELINE],
     destroy,
   };
   renderer satisfies Renderer;

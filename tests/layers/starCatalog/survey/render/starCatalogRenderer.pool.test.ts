@@ -24,6 +24,18 @@ import type { OctreeChunk } from '../../../../../src/@types/octree/OctreeChunk';
 import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@types/StarColumns';
 import type { StarCutInputs } from '../../../../../src/layers/starCatalog/octreeCut/@types/StarCutInputs';
 import { STAR_COLUMN_SCHEMA } from '../../../../../src/data/octree/starOctreeFamily';
+import { landSpecs } from '../../../../helpers/gpu/landSpecs';
+import {
+  STAR_CUT_EMIT_PIPELINE,
+  STAR_CUT_HISTOGRAM_PIPELINE,
+  STAR_CUT_PICK_THRESHOLD_PIPELINE,
+} from '../../../../../src/services/gpu/octree/octreeCutGpuPipelines';
+
+const CUT_SPECS = [
+  STAR_CUT_HISTOGRAM_PIPELINE,
+  STAR_CUT_PICK_THRESHOLD_PIPELINE,
+  STAR_CUT_EMIT_PIPELINE,
+];
 
 type Write = { label: string; offset: number; bytes: number; data: ArrayBufferView | ArrayBuffer };
 
@@ -175,6 +187,11 @@ describe('starCatalogRenderer chunk pool', () => {
   it("release frees the catalog's records and cut buffers; a reload uploads afresh", async () => {
     const { device, buffers } = recordingDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
+    await landSpecs(device, [
+      ...renderer.leafPipelineSpecs(),
+      ...renderer.aggregatePipelineSpecs(),
+      ...CUT_SPECS,
+    ]);
     renderer.upload('gaiaStars', octreeOf(), 2);
     const first = buffers.filter((b) => b.label.endsWith(`-${'gaiaStars'}`));
     expect(first.map((b) => b.label)).toEqual(expect.arrayContaining([NODES, RECORDS, OPACITY]));
@@ -189,6 +206,11 @@ describe('starCatalogRenderer chunk pool', () => {
   it('upload throws naming the slot count that fits when the record cap is exceeded', async () => {
     const { device } = recordingDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
+    await landSpecs(device, [
+      ...renderer.leafPipelineSpecs(),
+      ...renderer.aggregatePipelineSpecs(),
+      ...CUT_SPECS,
+    ]);
     expect(() => renderer.upload('gaiaStars', octreeOf({ chunkCapacity: 2 ** 25 }), 3)).toThrow(
       /1 slot/,
     );
@@ -198,6 +220,11 @@ describe('starCatalogRenderer chunk pool', () => {
   it('an index with no chunks gets no pool rows and still draws', async () => {
     const { device, sizeOf, encoder } = recordingDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
+    await landSpecs(device, [
+      ...renderer.leafPipelineSpecs(),
+      ...renderer.aggregatePipelineSpecs(),
+      ...CUT_SPECS,
+    ]);
     renderer.upload('gaiaStars', octreeOf({ chunks: 0 }), 256);
     expect(sizeOf(NODES)).toBe(10 * 24);
     expect(sizeOf(RECORDS)).toBe(100 * 8);
@@ -210,6 +237,11 @@ describe('starCatalogRenderer chunk pool', () => {
   it("uploadChunk writes the rows and records before the root's resident bit; evictChunk clears the bit first", async () => {
     const { device, writes } = recordingDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
+    await landSpecs(device, [
+      ...renderer.leafPipelineSpecs(),
+      ...renderer.aggregatePipelineSpecs(),
+      ...CUT_SPECS,
+    ]);
     renderer.upload('gaiaStars', octreeOf(), 2);
     const nodeBase = 10 + 1 * 7;
     const recordBase = 100 + 1 * 50;
@@ -241,6 +273,11 @@ describe('starCatalogRenderer chunk pool', () => {
   it('a chunk with several roots marks every root resident last and clears every root first', async () => {
     const { device, writes } = recordingDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
+    await landSpecs(device, [
+      ...renderer.leafPipelineSpecs(),
+      ...renderer.aggregatePipelineSpecs(),
+      ...CUT_SPECS,
+    ]);
     const base = octreeOf({ chunks: 2 });
     // Chunk 1 holds the roots at index rows 1 and 2 (level 1, Morton 1 and 2).
     const octree: Octree<StarColumns> = {
@@ -303,6 +340,11 @@ describe('starCatalogRenderer chunk pool', () => {
   it('a slot evicted and refilled between the pick draw and its readback resolves to the star that was drawn', async () => {
     const { device } = recordingDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
+    await landSpecs(device, [
+      ...renderer.leafPipelineSpecs(),
+      ...renderer.aggregatePipelineSpecs(),
+      ...CUT_SPECS,
+    ]);
     renderer.upload('gaiaStars', octreeOf(), 2);
     renderer.uploadChunk('gaiaStars', 1, CHUNK, null);
     renderer.snapshotPickSlots();
@@ -328,6 +370,11 @@ describe('starCatalogRenderer chunk pool', () => {
   it("a landed chunk's opacity rows are zeroed in both the live and the capture state", async () => {
     const { device, writes } = recordingDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
+    await landSpecs(device, [
+      ...renderer.leafPipelineSpecs(),
+      ...renderer.aggregatePipelineSpecs(),
+      ...CUT_SPECS,
+    ]);
     renderer.upload('gaiaStars', octreeOf(), 2);
     renderer.setFrameCut(frame(0), true);
     renderer.drawCut(device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor), {
@@ -358,6 +405,11 @@ describe('starCatalogRenderer chunk pool', () => {
   it("a nested chunk's roots are written in its parent's slot rows", async () => {
     const { device, writes } = recordingDevice();
     const renderer = await createStarCatalogRenderer(device, 'rgba16float');
+    await landSpecs(device, [
+      ...renderer.leafPipelineSpecs(),
+      ...renderer.aggregatePipelineSpecs(),
+      ...CUT_SPECS,
+    ]);
     // Index: level-2 row 0 roots chunk 0; the level-3 root. Chunk 0's level-1 row roots chunk 1.
     const row = (level: number, childMask: number, ownCount: number, chunkRef: number) => ({
       count: 1,

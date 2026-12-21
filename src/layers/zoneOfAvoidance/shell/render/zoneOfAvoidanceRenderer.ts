@@ -16,7 +16,7 @@ import { frameUp } from '../../../../utils/camera/orbitPose/frameUp';
 import { orbitForwardOf } from '../../../../utils/camera/orbitPose/orbitForwardOf';
 import { frustumRayAxis } from '../../../../utils/camera/frustum/frustumRayAxis';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   ZONE_OF_AVOIDANCE_PICK_PIPELINE,
   ZONE_OF_AVOIDANCE_UNIFORMS_LAYOUT,
@@ -40,11 +40,11 @@ const ZONE_OF_AVOIDANCE_UNIFORM_BUFFER_SIZE = 128;
 /** The visual band always covers the whole canvas. */
 const WHOLE_CANVAS_NDC: PickWindowNdc = { centre: [0, 0], halfExtent: [1, 1] };
 
-export async function createZoneOfAvoidanceRenderer(
+export function createZoneOfAvoidanceRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   pickCode: number,
-): Promise<ZoneOfAvoidanceRenderer> {
+): ZoneOfAvoidanceRenderer {
   const uniformBuffer = device.createBuffer({
     label: 'zoneOfAvoidance-uniform-buffer',
     size: ZONE_OF_AVOIDANCE_UNIFORM_BUFFER_SIZE,
@@ -59,10 +59,7 @@ export async function createZoneOfAvoidanceRenderer(
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
 
-  const [pipeline, pickPipeline] = await Promise.all([
-    renderPipeline(device, zoneOfAvoidancePipeline(targetFormat)),
-    renderPipeline(device, ZONE_OF_AVOIDANCE_PICK_PIPELINE),
-  ]);
+  const spec = zoneOfAvoidancePipeline(targetFormat);
 
   // The band's pick identity never changes across its lifetime — write it
   // once directly into the shared uniform scratch below (see `packedId`'s
@@ -166,7 +163,7 @@ export async function createZoneOfAvoidanceRenderer(
   ): void {
     // Every call, since drawPick shares this buffer and leaves its own rect.
     writeUniforms(cam, frustum, tuning, shell, fadeAlpha, WHOLE_CANVAS_NDC);
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
     pass.setBindGroup(0, bindGroup);
     pass.draw(6, 1);
   }
@@ -185,7 +182,7 @@ export async function createZoneOfAvoidanceRenderer(
     fadeAlpha: number,
   ): void {
     writeUniforms(cam, frustum, tuning, shell, fadeAlpha, pickWindowNdc(window, canvasPx));
-    pass.setPipeline(pickPipeline);
+    pass.setPipeline(pipeline(device, ZONE_OF_AVOIDANCE_PICK_PIPELINE));
     pass.setBindGroup(0, bindGroup);
     pass.draw(6, 1);
   }
@@ -198,6 +195,8 @@ export async function createZoneOfAvoidanceRenderer(
     label: 'zoneOfAvoidanceRenderer',
     draw,
     drawPick,
+    pipelineSpecs: [spec],
+    pickPipelineSpecs: [ZONE_OF_AVOIDANCE_PICK_PIPELINE],
     destroy,
   };
   renderer satisfies Renderer;

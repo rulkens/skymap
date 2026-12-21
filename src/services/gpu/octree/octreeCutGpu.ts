@@ -21,7 +21,7 @@ import type { OctreeDrawStream } from '../../../@types/octree/OctreeDrawStream';
 import type { OctreeChunkHost } from '../../../@types/octree/OctreeChunkHost';
 import type { ClaimTimestampWrites } from '../../../@types/gpu/timing/ClaimTimestampWrites';
 import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { computePipeline } from '../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { computePipelineOf } from '../../../../packages/shared/src/services/gpu/pipelines/computePipelineOf';
 import {
   STAR_CUT_COMPUTE_LAYOUT,
   OCTREE_CUT_DRAW_LAYOUT,
@@ -61,16 +61,11 @@ function poolRows(octree: Octree<{ readonly count: number }>, slots: number): nu
   return octree.nodes.count + slots * octree.chunkNodeCap;
 }
 
-export async function createOctreeCutGpu(device: GPUDevice): Promise<OctreeCutGpu> {
+export function createOctreeCutGpu(device: GPUDevice): OctreeCutGpu {
   const STORAGE = GPUBufferUsage.STORAGE;
 
   const computeBgl = bindGroupLayout(device, STAR_CUT_COMPUTE_LAYOUT);
   const drawBgl = bindGroupLayout(device, OCTREE_CUT_DRAW_LAYOUT);
-  const [histogram, pickThreshold, emit] = await Promise.all([
-    computePipeline(device, STAR_CUT_HISTOGRAM_PIPELINE),
-    computePipeline(device, STAR_CUT_PICK_THRESHOLD_PIPELINE),
-    computePipeline(device, STAR_CUT_EMIT_PIPELINE),
-  ]);
 
   // One per stream, shared by every source: the list's instances-per-entry and
   // whether it draws blobs.
@@ -321,11 +316,11 @@ export async function createOctreeCutGpu(device: GPUDevice): Promise<OctreeCutGp
 
     const groups = Math.ceil(poolRows(octree, slots) / CUT_WORKGROUP);
     pass.setBindGroup(0, state.computeBindGroup);
-    pass.setPipeline(histogram);
+    pass.setPipeline(computePipelineOf(device, STAR_CUT_HISTOGRAM_PIPELINE));
     pass.dispatchWorkgroups(groups);
-    pass.setPipeline(pickThreshold);
+    pass.setPipeline(computePipelineOf(device, STAR_CUT_PICK_THRESHOLD_PIPELINE));
     pass.dispatchWorkgroups(1);
-    pass.setPipeline(emit);
+    pass.setPipeline(computePipelineOf(device, STAR_CUT_EMIT_PIPELINE));
     pass.dispatchWorkgroups(groups);
   }
 
@@ -417,6 +412,11 @@ export async function createOctreeCutGpu(device: GPUDevice): Promise<OctreeCutGp
     encode,
     submitCapture,
     drawOf,
+    pipelineSpecs: [
+      STAR_CUT_HISTOGRAM_PIPELINE,
+      STAR_CUT_PICK_THRESHOLD_PIPELINE,
+      STAR_CUT_EMIT_PIPELINE,
+    ],
     destroy,
   };
   return cutGpu;
