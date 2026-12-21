@@ -11,6 +11,7 @@ import { bodyAtlasFetcher } from './bodyAtlasFetcher';
 import { BODY_ATLAS_GRID, BODY_ATLAS_LAYOUT } from '../data/bodyAtlas.generated';
 import { atlasTileRect } from '../../../../utils/gpu/atlasTileRect';
 import { setBodyPlaceholderMap } from '../../../../services/gpu/resources/setBodyPlaceholderMap';
+import { texturedBodyResourcesOf } from '../../spheres/utils/texturedBodyResourcesOf';
 import { closeBitmap } from '../../../../utils/gpu/closeBitmap';
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { BodyTextureId } from '../../../../@types/data/BodyTextureId';
@@ -43,7 +44,14 @@ export function createBodyTextureAtlasSlot(
             rect,
           );
         } else {
-          await renderers.texturedBodyRenderer.setPlaceholderMap(bodyId, 'surface', atlas, rect);
+          const { texturedBodyRenderer } = renderers;
+          await setBodyPlaceholderMap(
+            texturedBodyRenderer.device,
+            texturedBodyResourcesOf(texturedBodyRenderer, bodyId).maps,
+            'surface',
+            atlas,
+            rect,
+          );
         }
       }
       atlas.close();

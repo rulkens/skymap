@@ -10,13 +10,15 @@ import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { isSurfaceTileBodyId } from '../../surfaceTiles/format/utils/isSurfaceTileBodyId';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { drawTerrainPickMarker } from '../render/draw/drawTerrainPickMarker';
 import { terrainPickUnderCursor } from '../present/terrainPickUnderCursor';
 
 export function terrainPickMarkerPass(runtime: BodyRuntime): ContentPass {
-  return {
+  return defineContentPass({
     name: 'terrain-pick-marker',
 
-    drawRenderers: () => ({ terrainPickMarkerRenderer: runtime.terrainPickMarkerRenderer }),
+    drawRenderers: () => ({ marker: runtime.terrainPickMarkerRenderer }),
 
     enabled(state, _ctx, view) {
       if (!state.settings.terrainPickMarker.enabled) return false;
@@ -27,7 +29,7 @@ export function terrainPickMarkerPass(runtime: BodyRuntime): ContentPass {
       return runtime.surfaceTiles.plan.cut.length > 0;
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { marker }) {
       const cursorTexPx = runtime.terrainPickCursor.texPx;
       if (cursorTexPx === null || view.slab.frame.kind !== 'body-m') return;
       const bodyId = view.slab.frame.hostId;
@@ -58,7 +60,7 @@ export function terrainPickMarkerPass(runtime: BodyRuntime): ContentPass {
       if (!(radiusM > 0) || radiusM >= Math.hypot(...centreRelEyeM)) return;
 
       const basis = pose.basisM;
-      runtime.terrainPickMarkerRenderer.draw(pass, {
+      drawTerrainPickMarker(pass, marker, {
         // Eye-relative like `surfaceTile/vertex.wesl`'s projection, so analytic and rasterised depth agree.
         vp: view.vp,
         centreRelEyeM,
@@ -67,5 +69,5 @@ export function terrainPickMarkerPass(runtime: BodyRuntime): ContentPass {
         camUp: [basis[3], basis[4], basis[5]],
       });
     },
-  };
+  });
 }

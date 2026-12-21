@@ -5,7 +5,9 @@ import type { SurfaceTileDrawArgs } from '../../../../../../src/layers/body/surf
 import { SURFACE_TILE_PRODUCTS } from '../../../../../../src/layers/body/surfaceTiles/format/data/surfaceTileProducts';
 import { descriptorOf, fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
 import { commandsNamed, fakeRenderPass } from '../../../../../helpers/gpu/fakePass';
-import { compilePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/compilePipeline';
+import { compiled } from '../../../../../helpers/gpu/trivialPipelineSpec';
+import { drawSurfaceTiles } from '../../../../../../src/layers/body/surfaceTiles/patch/render/draw/drawSurfaceTiles';
+import { ready } from '../../../../../../src/services/gpu/ready';
 
 const RADIUS_M = 6_371_000;
 const view = {} as GPUTextureView;
@@ -63,41 +65,49 @@ function drawArgs(
   };
 }
 
+const OPTS = {
+  targetFormat: 'rgba16float',
+  depthFormat: 'depth32float',
+  reversedZ: true,
+  horizonConstants: {},
+} as const;
+
 async function build() {
   const device = fakeGpuDevice();
-  const renderer = createSurfaceTileRenderer(device, 'rgba16float', 'depth32float', true, 8, {});
-  // What the executor does once the row's declaration is ready.
-  await Promise.all(renderer.pipelineSpecs.map((spec) => compilePipeline(device, spec).promise));
-  return { device, renderer };
+  const renderer = createSurfaceTileRenderer(device, OPTS);
+  await compiled(device, ...Object.values(renderer.specs));
+  return { device, renderer, view: ready(device, renderer)! };
 }
 
 afterEach(() => vi.restoreAllMocks());
 
 describe('createSurfaceTileRenderer', () => {
   it('declares both culls of both shader variants', async () => {
-    const { renderer } = await build();
-    expect(renderer.pipelineSpecs.map((s) => s.label)).toEqual([
-      'surface-tile-pipeline[]-cull-back',
-      'surface-tile-pipeline[]-cull-front',
-      'surface-tile-pipeline[cloudShadows+materialMap+nightLights]-cull-back',
-      'surface-tile-pipeline[cloudShadows+materialMap+nightLights]-cull-front',
+    const { device } = await build();
+    expect(device.calls.createRenderPipelineAsync.map((d) => d.label).sort()).toEqual([
+      'surface-tile-pipeline[bare]-cull-back',
+      'surface-tile-pipeline[bare]-cull-front',
+      'surface-tile-pipeline[earth]-cull-back',
+      'surface-tile-pipeline[earth]-cull-front',
     ]);
   });
+});
 
+describe('drawSurfaceTiles', () => {
   it('draws nothing for an empty cut', async () => {
-    const { device, renderer } = await build();
+    const { device, view } = await build();
     const { pass, commands } = fakeRenderPass(device);
-    renderer.draw(pass, drawArgs(BARE, false, []));
+    drawSurfaceTiles(pass, view, drawArgs(BARE, false, []));
     expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(0);
   });
 
   it('both variants draw in both cull modes through the fake pass', async () => {
-    const { device, renderer } = await build();
+    const { device, view } = await build();
     const { pass, commands } = fakeRenderPass(device);
 
     for (const variant of [BARE, EARTH]) {
-      renderer.draw(pass, drawArgs(variant, false));
-      renderer.draw(pass, drawArgs(variant, true));
+      drawSurfaceTiles(pass, view, drawArgs(variant, false));
+      drawSurfaceTiles(pass, view, drawArgs(variant, true));
     }
 
     expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(4);
@@ -105,15 +115,7 @@ describe('createSurfaceTileRenderer', () => {
       descriptorOf<GPURenderPipelineDescriptor>(c.args[0] as object),
     );
     expect(pipelines.map((d) => d.primitive!.cullMode)).toEqual(['back', 'front', 'back', 'front']);
-    expect(pipelines[0]!.label).toBe('surface-tile-pipeline[]-cull-back');
-    expect(pipelines[2]!.label).toContain('cloudShadows+materialMap+nightLights');
-  });
-
-  it('throws when drawn before its pipelines are ready', () => {
-    const device = fakeGpuDevice();
-    const renderer = createSurfaceTileRenderer(device, 'rgba16float', 'depth32float', true, 8, {});
-    expect(() => renderer.draw(fakeRenderPass(device).pass, drawArgs(BARE, false))).toThrow(
-      /before ready/,
-    );
+    expect(pipelines[0]!.label).toBe('surface-tile-pipeline[bare]-cull-back');
+    expect(pipelines[2]!.label).toContain('[earth]');
   });
 });

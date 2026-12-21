@@ -1,4 +1,4 @@
-import type { TextureKind } from '../../data/TextureKind';
+import type { MapLayerKind } from './MapLayerKind';
 import type { BodyMapBindGroupCache } from './BodyMapBindGroupCache';
 import type { MapLayersSpec } from './MapLayersSpec';
 
@@ -11,7 +11,7 @@ export type BodyMapLayers = {
   readonly spec: MapLayersSpec;
   readonly layout: GPUBindGroupLayout;
   readonly sampler: GPUSampler;
-  readonly placeholders: Map<TextureKind, GPUTexture>;
-  readonly committed: Map<TextureKind, GPUTexture>;
+  readonly placeholders: Map<MapLayerKind, GPUTexture>;
+  readonly committed: Map<MapLayerKind, GPUTexture>;
   bindGroup: BodyMapBindGroupCache | null;
 };

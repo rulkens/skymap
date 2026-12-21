@@ -14,12 +14,15 @@ import { bodyTextureSlotKey } from './bodyTextureSlotKey';
 import { isTexturedBodyKey } from '../present/isTexturedBodyKey';
 import { clearBodyMap } from '../../../../services/gpu/resources/clearBodyMap';
 import { setBodyMap } from '../../../../services/gpu/resources/setBodyMap';
+import { setBodyRingMap } from '../../../../services/gpu/resources/setBodyRingMap';
+import { texturedBodyResourcesOf } from '../../spheres/utils/texturedBodyResourcesOf';
 import { closeBitmap } from '../../../../utils/gpu/closeBitmap';
 
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { BodyTextureReq } from '../@types/BodyTextureReq';
 import type { BodyTextureKey } from '../@types/BodyTextureKey';
 import type { BodyTextureSlotKey } from '../../@types/BodyTextureSlotKey';
+import type { TexturedBodyId } from '../../spheres/@types/TexturedBodyId';
 import type { BodyTextureSinks } from '../@types/BodyTextureSinks';
 
 /** Route a committed bitmap to every renderer that consumes `entry`. */
@@ -37,15 +40,32 @@ async function commitBodyTexture(
     );
     // One cloud bitmap, two consumers: the surface pipeline (ring shadow + night
     // occlusion) and the translucent shell.
-    if (entry.kind === 'clouds') await sinks.cloudShellRenderer.setTexture(bitmap);
+    if (entry.kind === 'clouds') {
+      await setBodyMap(
+        sinks.cloudShellRenderer.device,
+        sinks.cloudShellRenderer.resources.maps,
+        'clouds',
+        bitmap,
+      );
+    }
   } else if (isTexturedBodyKey(entry.bodyId)) {
-    await sinks.texturedBodyRenderer.setMap(entry.bodyId, entry.kind, bitmap);
+    await setBodyMap(
+      sinks.texturedBodyRenderer.device,
+      texturedBodyResourcesOf(sinks.texturedBodyRenderer, entry.bodyId).maps,
+      entry.kind,
+      bitmap,
+    );
   } else {
     // One ring strip, three consumers: the ring-on-planet SHADOW (binding 3 of the host
     // sphere), the translucent OVERLAY, and the atmosphere shell's ring-in-front
     // occlusion (binding 4, so its over-blend can't darken a ring in front of it).
-    sinks.texturedBodyRenderer.setRingTexture(hostBodyId(entry.bodyId), bitmap);
-    sinks.ringRenderer.setTexture(bitmap);
+    const host = hostBodyId(entry.bodyId) as TexturedBodyId;
+    setBodyRingMap(
+      sinks.texturedBodyRenderer.device,
+      texturedBodyResourcesOf(sinks.texturedBodyRenderer, host).maps,
+      bitmap,
+    );
+    setBodyRingMap(sinks.ringRenderer.device, sinks.ringRenderer.resources.maps, bitmap);
     sinks.atmosphereShellRenderer.setRingTexture(hostBodyId(entry.bodyId), bitmap);
   }
 }
@@ -58,9 +78,12 @@ async function commitBodyTexture(
 function releaseBodyTexture(sinks: BodyTextureSinks, entry: BodyTextureKey): void {
   if (entry.bodyId === 'earth') {
     clearBodyMap(sinks.earthRenderer.resources.maps, entry.kind);
-    if (entry.kind === 'clouds') sinks.cloudShellRenderer.clearTexture();
+    if (entry.kind === 'clouds') clearBodyMap(sinks.cloudShellRenderer.resources.maps, 'clouds');
   } else if (isTexturedBodyKey(entry.bodyId)) {
-    sinks.texturedBodyRenderer.clearMap(entry.bodyId, entry.kind);
+    clearBodyMap(
+      texturedBodyResourcesOf(sinks.texturedBodyRenderer, entry.bodyId).maps,
+      entry.kind,
+    );
   }
 }
 

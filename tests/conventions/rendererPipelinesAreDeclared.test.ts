@@ -23,12 +23,6 @@ const ALLOWLIST = new Set([
   'src/layers/blackHoles/lensing/render/blackHoleLensingRenderer.ts', // rules 1,2,4
   'src/layers/body/atmosphere/render/aerialPerspectiveRenderer.ts', // rules 1,2,4
   'src/layers/body/atmosphere/render/atmosphereShellRenderer.ts', // rules 1,2,4
-  'src/layers/body/clouds/render/cloudShellRenderer.ts', // rules 1,2,4
-  'src/layers/body/rings/render/ringRenderer.ts', // rules 1,2,4
-  'src/layers/body/spheres/render/planetRenderer.ts', // rules 1,2,4
-  'src/layers/body/spheres/render/texturedBodyRenderer.ts', // rules 1,2,4
-  'src/layers/body/surfaceTiles/patch/render/surfaceTileRenderer.ts', // rules 1,2,4
-  'src/layers/body/terrainPick/render/terrainPickMarkerRenderer.ts', // rules 1,2,4
   'src/layers/constellations/figures/render/constellationRenderer.ts', // rules 1,2,4
   'src/layers/cosmicHorizon/horizon/render/horizonShellRenderer.ts', // rules 1,2,4
   'src/layers/cosmicWebFilaments/filaments/render/filamentRenderer.ts', // rules 1,2,4
@@ -38,7 +32,6 @@ const ALLOWLIST = new Set([
   'src/layers/galaxyCatalog/disks/textured/render/texturedDiskRenderer.ts', // rules 2,4
   'src/layers/galaxyCatalog/pointSprites/render/galaxyPickRenderer.ts', // rules 1,2,4
   'src/layers/galaxyCatalog/pointSprites/render/galaxyPointRenderer.ts', // rules 1,2,4
-  'src/layers/lightTime/spheres/render/lightTimeSpheresRenderer.ts', // rules 1,2,4
   'src/layers/localBubble/shell/render/localBubbleRenderer.ts', // rules 1,4
   'src/layers/milkyWay/cloud/render/milkyWayCloudRenderer.ts', // rules 1,2,4
   'src/layers/milkyWay/field/render/createGalaxyFieldRenderer.ts', // rules 1,2,4

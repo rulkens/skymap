@@ -26,6 +26,7 @@ import { sceneBodyStates } from '../../../../../src/services/engine/frame/sceneB
 import type { PlanetBody } from '../../../../../src/@types/scene/PlanetBody';
 import type { BodyState } from '../../../../../src/@types/scene/BodyState';
 import type { BodyRelativePose } from '../../../../../src/@types/engine/camera/BodyRelativePose';
+import type { RingUniformValues } from '../../../../../src/layers/body/rings/@types/RingUniformValues';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
 const MOCK_MVP = new Float64Array(16);
@@ -44,6 +45,12 @@ type SeededPlanet = PlanetBody & Pick<BodyState, 'positionMpc' | 'orientation'>;
 // Production reads the static scene tables, so `makeFixture` pins the snapshot to its bodies.
 vi.mock('../../../../../src/services/engine/frame/sceneBodyStates', () => ({
   sceneBodyStates: vi.fn(),
+}));
+
+// drawRing is its own function (tested with the renderer); here the stub's `draw` spy stands in for it.
+vi.mock('../../../../../src/layers/body/rings/render/draw/drawRing', () => ({
+  drawRing: (pass: unknown, ring: { draw: (...a: unknown[]) => void }, ...rest: unknown[]) =>
+    ring.draw(pass, ...rest),
 }));
 
 const mvpMock = composeBodySlabMvp as unknown as ReturnType<typeof vi.fn>;
@@ -133,7 +140,7 @@ function makeFixture(
 }
 
 function makeRendererSpy() {
-  return { draw: vi.fn<(pass: GPURenderPassEncoder, uniforms: Float32Array) => void>() };
+  return { draw: vi.fn<(pass: GPURenderPassEncoder, uniforms: RingUniformValues) => void>() };
 }
 
 describe('ringsPass.enabled', () => {
@@ -160,8 +167,12 @@ describe('ringsPass.draw', () => {
     const { state, rings } = makeFixture(renderer, [earthBody(), saturnBody()], ['saturn-ring']);
     const ctx = makeCtx();
 
-    rings.draw(PASS_STUB, makeBodyView(asSceneBodyId('earth')), ctx, state, {});
-    rings.draw(PASS_STUB, makeBodyView(asSceneBodyId('saturn')), ctx, state, {});
+    rings.draw(PASS_STUB, makeBodyView(asSceneBodyId('earth')), ctx, state, {
+      ring: renderer,
+    } as never);
+    rings.draw(PASS_STUB, makeBodyView(asSceneBodyId('saturn')), ctx, state, {
+      ring: renderer,
+    } as never);
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
   });
@@ -174,7 +185,7 @@ describe('ringsPass.draw', () => {
     const saturn = saturnBody();
     const { state, rings } = makeFixture(renderer, [saturn], ['saturn-ring']);
 
-    rings.draw(PASS_STUB, view, makeCtx(), state, {});
+    rings.draw(PASS_STUB, view, makeCtx(), state, { ring: renderer } as never);
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const call = mvpMock.mock.calls[0]!;
@@ -190,7 +201,9 @@ describe('ringsPass.draw', () => {
     const saturn = saturnBody();
     const { state, rings } = makeFixture(renderer, [saturn], ['saturn-ring']);
 
-    rings.draw(PASS_STUB, makeBodyView(asSceneBodyId('saturn')), makeCtx(), state, {});
+    rings.draw(PASS_STUB, makeBodyView(asSceneBodyId('saturn')), makeCtx(), state, {
+      ring: renderer,
+    } as never);
 
     expect(camLocalMock).toHaveBeenCalledTimes(1);
     expect(camLocalMock.mock.calls[0]![0]).toBe(STUB_POSE.eyeRelBodyM);
@@ -203,30 +216,28 @@ describe('ringsPass.draw', () => {
     );
   });
 
-  it('packs the host sun@16..18, planetRadiusRatio@19, camPosLocal@20..22 and innerRatio@23', () => {
+  it('hands drawRing the host sun, planetRadiusRatio, camPosLocal and innerRatio', () => {
     const renderer = makeRendererSpy();
     const saturn = saturnBody();
     const { state, rings } = makeFixture(renderer, [saturn], ['saturn-ring']);
 
-    rings.draw(PASS_STUB, makeBodyView(asSceneBodyId('saturn')), makeCtx(), state, {});
+    rings.draw(PASS_STUB, makeBodyView(asSceneBodyId('saturn')), makeCtx(), state, {
+      ring: renderer,
+    } as never);
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
     const [pass, u] = renderer.draw.mock.calls[0]!;
     expect(pass).toBe(PASS_STUB);
-    expect(u).toBeInstanceOf(Float32Array);
-    expect(u).toHaveLength(24);
 
     const expectedSun = sunDirLocal(saturn.positionMpc, RENDER_ORIGIN_MPC, saturn.orientation);
-    expect(u[16]).toBeCloseTo(expectedSun[0]);
-    expect(u[17]).toBeCloseTo(expectedSun[1]);
-    expect(u[18]).toBeCloseTo(expectedSun[2]);
-    expect(u[19]).toBeCloseTo(
+    expect(u.sunDirLocal[0]).toBeCloseTo(expectedSun[0]);
+    expect(u.sunDirLocal[1]).toBeCloseTo(expectedSun[1]);
+    expect(u.sunDirLocal[2]).toBeCloseTo(expectedSun[2]);
+    expect(u.planetRadiusRatio).toBeCloseTo(
       (saturn.surface.datumRadiusM * SCALE_UNITS.M_TO_KM) / SATURN_RING.outerRadiusKm,
     );
-    // camPosLocal is mocked: pin the PACKED value to the mock's return.
-    expect(u[20]).toBe(Math.fround(MOCK_CAM_LOCAL[0]));
-    expect(u[21]).toBe(Math.fround(MOCK_CAM_LOCAL[1]));
-    expect(u[22]).toBe(Math.fround(MOCK_CAM_LOCAL[2]));
-    expect(u[23]).toBeCloseTo(SATURN_RING.innerRadiusKm / SATURN_RING.outerRadiusKm);
+    // camPosLocal is mocked: pin the value to the mock's return.
+    expect(Array.from(u.camPosLocal)).toEqual(MOCK_CAM_LOCAL);
+    expect(u.innerRatio).toBeCloseTo(SATURN_RING.innerRadiusKm / SATURN_RING.outerRadiusKm);
   });
 });

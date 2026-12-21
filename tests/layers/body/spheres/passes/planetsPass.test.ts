@@ -13,7 +13,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { planetsPass } from '../../../../../src/layers/body/spheres/passes/planetsPass';
 import { texturedBodiesPass } from '../../../../../src/layers/body/spheres/passes/texturedBodiesPass';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
-import { INSTANCE_FLOATS } from '../../../../../src/layers/body/spheres/render/planetPipelines';
+import { PLANET_INSTANCE_FLOATS } from '../../../../../src/layers/body/spheres/data/planetInstanceFloats';
+import { SCENE_PLANETS } from '../../../../../src/data/bodies/scenePlanets';
 import { BODY_PICK_MIN_RADIUS_PX } from '../../../../../src/services/engine/helpers/minPickRadiusMpc';
 import { RENDER_ORIGIN_MPC } from '../../../../../src/data/renderOrigin';
 import { sunDirLocal } from '../../../../../src/utils/camera/bodyCompose/sunDirLocal';
@@ -50,6 +51,23 @@ type SeededPlanet = PlanetBody & Pick<BodyState, 'positionMpc' | 'orientation'>;
 // Production reads the static scene tables, so `makeCtx` pins the snapshot to the fixture bodies.
 vi.mock('../../../../../src/services/engine/frame/sceneBodyStates', () => ({
   sceneBodyStates: vi.fn(),
+}));
+
+// The draw functions are their own files (tested with the renderers); here the stubs' `draw` spies stand in.
+vi.mock('../../../../../src/layers/body/spheres/render/draw/drawPlanet', () => ({
+  drawPlanet: (
+    pass: unknown,
+    planet: { draw: (...a: unknown[]) => void },
+    index: number,
+    instance: unknown,
+  ) => planet.draw(pass, SCENE_PLANETS[index]!.id, instance),
+}));
+vi.mock('../../../../../src/layers/body/spheres/render/draw/drawTexturedBody', () => ({
+  drawTexturedBody: (
+    pass: unknown,
+    body: { draw: (...a: unknown[]) => void },
+    ...rest: unknown[]
+  ) => body.draw(pass, ...rest),
 }));
 
 const mvpMock = composeBodySlabMvp as unknown as ReturnType<typeof vi.fn>;
@@ -160,11 +178,17 @@ describe('planetsPass.draw — one body per row (partition boundary)', () => {
     const renderer = runtime.planetRenderer;
     const ctx = makeCtx(bodies);
 
-    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state, {}); // textured row
-    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('moon')), ctx, state, {}); // glint row
+    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state, {
+      planetRenderer: renderer,
+    } as never); // textured row
+    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('moon')), ctx, state, {
+      planetRenderer: renderer,
+    } as never); // glint row
     expect(renderer.draw).not.toHaveBeenCalled();
 
-    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state, {}); // flat row
+    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state, {
+      planetRenderer: renderer,
+    } as never); // flat row
     expect(renderer.draw).toHaveBeenCalledTimes(1);
     expect(renderer.draw.mock.calls[0]![1]).toBe('mercury'); // this row's bodyId
   });
@@ -182,11 +206,13 @@ describe('planetsPass.draw — one body per row (partition boundary)', () => {
       const view = makeBodyView(asSceneBodyId(id));
 
       const beforeP = planetsRenderer.draw.mock.calls.length;
-      planets.draw(PASS_STUB, view, ctx, state, {});
+      planets.draw(PASS_STUB, view, ctx, state, {
+        planetRenderer: planetsRenderer,
+      } as never);
       if (planetsRenderer.draw.mock.calls.length > beforeP) drawnByPlanets.add(id);
 
       const beforeT = texturedRenderer.draw.mock.calls.length;
-      textured.draw(PASS_STUB, view, ctx, state, {});
+      textured.draw(PASS_STUB, view, ctx, state, { texturedBody: texturedRenderer } as never);
       if (texturedRenderer.draw.mock.calls.length > beforeT) drawnByTextured.add(id);
     }
 
@@ -206,7 +232,9 @@ describe('planetsPass.draw — the f64 seam and packed record layout', () => {
     const view = makeBodyView(asSceneBodyId('mercury'));
     const mercury = bodies[0]!;
 
-    planets.draw(PASS_STUB, view, ctx, state, {});
+    planets.draw(PASS_STUB, view, ctx, state, {
+      planetRenderer: renderer,
+    } as never);
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const call = mvpMock.mock.calls[0]!;
@@ -229,11 +257,13 @@ describe('planetsPass.draw — the f64 seam and packed record layout', () => {
     const ctx = makeCtx(bodies);
     const mercury = bodies[0]!;
 
-    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state, {});
+    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state, {
+      planetRenderer: renderer,
+    } as never);
 
     const [, bodyId, staging] = renderer.draw.mock.calls[0]!;
     expect(bodyId).toBe('mercury');
-    expect(staging).toHaveLength(INSTANCE_FLOATS);
+    expect(staging).toHaveLength(PLANET_INSTANCE_FLOATS);
     expect(staging[16]).toBeCloseTo(mercury.albedo[0]);
     expect(staging[17]).toBeCloseTo(mercury.albedo[1]);
     expect(staging[18]).toBeCloseTo(mercury.albedo[2]);

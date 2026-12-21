@@ -1,92 +1,45 @@
 /**
- * planetRenderer: flat-lit albedo planets in the opaque near-field foreground
- * target. The uploaded `uvSphereMesh` is NOT the surface: the vertex stage inflates
- * it into a shell circumscribing the body and the fragment recovers the analytic
- * sphere per pixel (`shaders/lib/analyticSphere.wesl`), as `texturedBodyRenderer`
- * and `bodyPickRenderer` do. The atmosphere shell rays against a perfectly round
- * ground radius, so a polygon inscribed 0.2-0.4% inside it leaves a limb sliver
- * neither rasterises; every body gets the ray test, textured or not.
- *
- * Shading: one lambert dot against the per-instance body-local sun direction plus
- * an ambient floor (`planet/fragment.wesl`, `lib/bodyLighting.wesl`). MVP, albedo,
- * sun and camera ride a per-instance vertex record. `planetsPass` calls `draw` once
- * per body-m slab row inside ONE submit, so each `hostId` gets its OWN instance
- * buffer; a shared one would let a later row's `writeBuffer` clobber an earlier.
+ * planetRenderer: flat-lit albedo planets in the opaque near-field foreground target. The
+ * uploaded `uvSphereMesh` is NOT the surface: the vertex stage inflates it into a shell
+ * circumscribing the body and the fragment recovers the analytic sphere per pixel
+ * (`shaders/lib/analyticSphere.wesl`), as the textured sphere and `bodyPickRenderer` do, so a
+ * polygon inscribed 0.2-0.4% inside the atmosphere's ground radius cannot leave a limb sliver.
+ * Shading: one lambert dot against the per-instance body-local sun direction plus an ambient
+ * floor. `planetsPass` draws once per body-m slab row inside ONE submit, so each planet gets its
+ * OWN slice of `instances` (by its `SCENE_PLANETS` index); a shared slot would let a later row's
+ * `writeBuffer` clobber an earlier.
  */
 
-import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
 import type { PlanetRenderer } from '../@types/PlanetRenderer';
-import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
+import type { PlanetRendererOptions } from '../@types/PlanetRendererOptions';
+import { createRenderer } from '../../../../services/gpu/createRenderer';
+import { rendererDef } from '../../../../services/gpu/rendererDef';
+import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
+import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
+import { SCENE_PLANETS } from '../../../../data/bodies/scenePlanets';
 import {
   BODY_SPHERE_RINGS,
   BODY_SPHERE_SEGMENTS,
 } from '../../../../data/bodies/sphereTessellation';
-import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
-import { INSTANCE_FLOATS, INSTANCE_STRIDE, planetPipelineSpec } from './planetPipelines';
-import type { PositionedId } from '../../../../@types/scene/PositionedId';
+import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
+import { PLANET_INSTANCE_STRIDE } from '../data/planetInstanceStride';
+import { planetPipeline } from './pipelines/planetPipeline';
 
-/** @param reversedZ this slab's depth convention (`SLAB_REVERSED_Z`), resolved by `resolveDepthCompare`. */
 export function createPlanetRenderer(
   device: GPUDevice,
-  targetFormat: GPUTextureFormat,
-  depthFormat: GPUTextureFormat,
-  reversedZ: boolean,
+  opts: PlanetRendererOptions,
 ): PlanetRenderer {
+  // Positions only: the instance record carries everything else.
   const mesh = uvSphereMesh(BODY_SPHERE_SEGMENTS, BODY_SPHERE_RINGS);
-  const indexCount = mesh.indices.length;
-
-  const positionBuffer = device.createBuffer({
-    label: 'planet-position-vbo',
-    size: mesh.positions.byteLength,
-    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
-  });
-  device.queue.writeBuffer(positionBuffer, 0, mesh.positions);
-
-  const indexBuffer = device.createBuffer({
-    label: 'planet-index-ibo',
-    size: mesh.indices.byteLength,
-    usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
-  });
-  device.queue.writeBuffer(indexBuffer, 0, mesh.indices);
-
-  const spec = planetPipelineSpec(targetFormat, depthFormat, reversedZ);
-
-  // One fixed one-instance buffer per `hostId` (see the module header).
-  const bodies = new Map<PositionedId, GPUBuffer>();
-
-  function draw(pass: GPURenderPassEncoder, hostId: PositionedId, instance: Float32Array): void {
-    let buffer = bodies.get(hostId);
-    if (buffer === undefined) {
-      buffer = device.createBuffer({
-        label: `planet-instance-vbo-${hostId}`,
-        size: INSTANCE_STRIDE,
-        usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
-      });
-      bodies.set(hostId, buffer);
-    }
-
-    device.queue.writeBuffer(buffer, 0, instance, 0, INSTANCE_FLOATS);
-
-    pass.setPipeline(pipeline(device, spec));
-    pass.setVertexBuffer(0, positionBuffer);
-    pass.setVertexBuffer(1, buffer);
-    pass.setIndexBuffer(indexBuffer, 'uint16');
-    pass.drawIndexed(indexCount, 1);
-  }
-
-  function destroy(): void {
-    positionBuffer.destroy();
-    indexBuffer.destroy();
-    for (const buffer of bodies.values()) buffer.destroy();
-    bodies.clear();
-  }
-
-  const renderer: PlanetRenderer = {
-    label: 'planetRenderer',
-    pipelineSpecs: [spec],
-    draw,
-    destroy,
-  };
-  renderer satisfies LegacyRenderer;
-  return renderer;
+  return createRenderer(
+    device,
+    rendererDef({
+      label: 'planet',
+      specs: { planet: planetPipeline(opts) },
+      resources: {
+        mesh: meshBuffers('planet', [mesh.positions], mesh.indices),
+        instances: vertexBuffer('planet-instances', SCENE_PLANETS.length * PLANET_INSTANCE_STRIDE),
+      },
+    }),
+  );
 }

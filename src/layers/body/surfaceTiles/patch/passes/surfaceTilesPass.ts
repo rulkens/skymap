@@ -27,13 +27,15 @@ import { sunAngularRadiusRad } from '../../../../../utils/camera/bodyCompose/sun
 import { isTexturedBodyKey } from '../../../textures/present/isTexturedBodyKey';
 import { prepareBodySurfaceFrame } from '../../../slabs/present/prepareBodySurfaceFrame';
 import { surfaceTileSpecOf } from '../../format/utils/surfaceTileSpecOf';
+import { defineContentPass } from '../../../../../services/engine/frame/defineContentPass';
+import { drawSurfaceTiles } from '../render/draw/drawSurfaceTiles';
 import { viewFlipsWinding } from '../../../../../utils/camera/viewRig/viewFlipsWinding';
 
 export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
-  return {
+  return defineContentPass({
     name: 'surface-tiles',
 
-    drawRenderers: () => ({ surfaceTileRenderer: runtime.surfaceTileRenderer }),
+    drawRenderers: () => ({ surfaceTiles: runtime.surfaceTileRenderer }),
 
     enabled(_state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;
@@ -49,7 +51,7 @@ export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
       );
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { surfaceTiles: surfaceTileRenderer }) {
       const surfaceTiles = runtime.surfaceTiles;
       if (view.slab.frame.kind !== 'body-m') return;
       const hostId = view.slab.frame.hostId;
@@ -101,11 +103,11 @@ export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
           surfaceTiles.stream.getAtlasView('night') ?? effectInputs.nightLights?.view ?? albedoView,
         horizon:
           surfaceTiles.stream.getAtlasView('horizon') ??
-          runtime.surfaceTileRenderer.horizonStandInView,
+          surfaceTileRenderer.resources.horizonStandIn.createView(),
       };
       const noShadows = state.settings.surfaceTileDebug.overlays['terrain-no-shadows'];
       const meshBodies = state.gpu.meshBodyRenderer;
-      runtime.surfaceTileRenderer.draw(pass, {
+      drawSurfaceTiles(pass, surfaceTileRenderer, {
         tiles: surfaceTiles.plan.cut,
         // Already eye-relative (body-m rows build vp about the eye): no rebase.
         vp: view.vp,
@@ -137,5 +139,5 @@ export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
         atlasViews,
       });
     },
-  };
+  });
 }
