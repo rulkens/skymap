@@ -52,6 +52,7 @@
 import type { Renderer } from '../Renderer';
 import type { BodySpherePickArgs } from './BodySpherePickArgs';
 import type { BodyPointPickArgs } from './BodyPointPickArgs';
+import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type BodyPickRenderer = Renderer & {
   /**
@@ -73,4 +74,6 @@ export type BodyPickRenderer = Renderer & {
    * stars + the body glints). No-op on an empty batch (costs no slot).
    */
   drawPoints(pass: GPURenderPassEncoder, args: BodyPointPickArgs): void;
+  /** Every pipeline `drawSphere` and `drawPoints` fetch; the pass declares them. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
 };

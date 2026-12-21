@@ -9,6 +9,7 @@
 
 import type { DebugLine } from './DebugLine';
 import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';
+import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type DebugLineRenderer = {
   /** Human-readable identifier (`'debugLineRenderer'`). Part of `Renderer`. */
@@ -34,4 +35,6 @@ export type DebugLineRenderer = {
   lineCount(): number;
   /** Release all GPU resources. No-op if constructed with a null device. */
   destroy(): void;
+  /** Every pipeline `draw` fetches; the pass declares them. */
+  pipelineSpecs(): readonly RenderPipelineSpec[];
 };

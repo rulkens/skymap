@@ -9,7 +9,7 @@
 import type { OcclusionMaskRenderer } from '../../../../@types/rendering/OcclusionMaskRenderer';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   OCCLUSION_COVERAGE_GROUP_INDEX,
   OCCLUSION_COVERAGE_LAYOUT,
@@ -22,10 +22,10 @@ import {
   occlusionMaskPipeline,
 } from './occlusionMaskRendererPipelines';
 
-export async function createOcclusionMaskRenderer(init: {
+export function createOcclusionMaskRenderer(init: {
   readonly device: GPUDevice;
   readonly targetFormat: GPUTextureFormat;
-}): Promise<OcclusionMaskRenderer> {
+}): OcclusionMaskRenderer {
   const { device, targetFormat } = init;
 
   // A pipeline layout's every group must be bound, the empty one included.
@@ -37,11 +37,11 @@ export async function createOcclusionMaskRenderer(init: {
   const coverageLayout = bindGroupLayout(device, OCCLUSION_COVERAGE_LAYOUT);
   const depthFrameBuffer = createOcclusionDepthFrameBuffer(device, 'occlusionMask-depth-frame');
 
-  const pipeline = await renderPipeline(device, occlusionMaskPipeline(targetFormat));
+  const spec = occlusionMaskPipeline(targetFormat);
 
   const draw: OcclusionMaskRenderer['draw'] = (pass, scene, viewportPx) => {
     writeOcclusionDepthFrame(device, depthFrameBuffer, scene.frame, viewportPx);
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
     pass.setBindGroup(0, emptyGroup);
     // Rebuilt per draw: `reconcile()` replaces the views it wraps.
     pass.setBindGroup(
@@ -55,7 +55,12 @@ export async function createOcclusionMaskRenderer(init: {
     depthFrameBuffer.destroy();
   }
 
-  const renderer: OcclusionMaskRenderer = { label: 'occlusionMaskRenderer', draw, destroy };
+  const renderer: OcclusionMaskRenderer = {
+    label: 'occlusionMaskRenderer',
+    draw,
+    pipelineSpecs: () => [spec],
+    destroy,
+  };
   renderer satisfies Renderer;
   return renderer;
 }

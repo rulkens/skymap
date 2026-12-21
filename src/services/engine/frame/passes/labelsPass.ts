@@ -29,6 +29,8 @@ export function labelsPass(row: LabelsPassRow): ContentPass {
       ];
     },
 
+    pickPipelines: (state) => state.gpu[row.pickRenderer]?.pipelineSpecs() ?? [],
+
     enabled(state, _ctx, _view) {
       return state.gpu[row.renderer] !== null && shownLabelRecords(state, row.slab) !== null;
     },

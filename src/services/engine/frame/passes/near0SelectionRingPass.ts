@@ -88,6 +88,8 @@ import { pinInsideNearPlane } from '../../../../utils/camera/projection/pinInsid
 export const near0SelectionRingPass: ContentPass = {
   name: 'near0-selection-ring',
 
+  pipelines: (state) => state.gpu.selectionRingRenderer?.pipelineSpecs() ?? [],
+
   enabled(state, _ctx, _view) {
     if (state.gpu.selectionRingRenderer === null) return false;
     const row = state.selectionRows.select;

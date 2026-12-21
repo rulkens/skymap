@@ -14,6 +14,8 @@ import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 export const labelsWorldPass: ContentPass = {
   name: 'labels-world',
 
+  pipelines: (state) => state.gpu.label3DRenderer?.pipelineSpecs() ?? [],
+
   enabled(state) {
     const r = state.gpu.label3DRenderer;
     return r !== null && r.glyphCount() > 0;

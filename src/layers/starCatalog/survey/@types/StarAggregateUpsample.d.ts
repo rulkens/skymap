@@ -42,6 +42,8 @@ export type StarAggregateUpsample = {
    *                      changes on canvas resize.
    */
   draw(pass: GPURenderPassEncoder, lowResView: GPUTextureView): void;
+  /** Every pipeline `draw` fetches; the pass declares them. */
+  pipelineSpecs(): readonly RenderPipelineSpec[];
   /**
    * No-op — sampler, bind-group-layout, and pipeline are GC'd when their last
    * reference drops. Present for lifecycle symmetry so the engine's teardown

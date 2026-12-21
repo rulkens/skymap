@@ -14,6 +14,7 @@
 import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import type { SampledDepthSceneOcclusion } from './SampledDepthSceneOcclusion';
+import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type SelectionRingRenderer = {
   /** Human-readable identifier (`'selectionRingRenderer'`). */
@@ -45,4 +46,6 @@ export type SelectionRingRenderer = {
   ): void;
   /** Release all GPU resources. No-op if constructed with a null device. */
   destroy(): void;
+  /** Every pipeline `draw` fetches; the pass declares them. */
+  pipelineSpecs(): readonly RenderPipelineSpec[];
 };

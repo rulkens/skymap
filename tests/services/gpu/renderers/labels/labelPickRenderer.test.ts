@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import type { PickWindow } from '../../../../../src/@types/engine/frame/PickWindow';
 import { createLabelPickRenderer } from '../../../../../src/services/gpu/renderers/labels/labelPickRenderer';
 
@@ -8,7 +9,8 @@ import { createLabelPickRenderer } from '../../../../../src/services/gpu/rendere
 async function build() {
   const device = fakeGpuDevice();
   const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
-  const renderer = await createLabelPickRenderer(device, 'depth24plus', false);
+  const renderer = createLabelPickRenderer(device, 'depth24plus', false);
+  await compiled(device, ...renderer.pipelineSpecs());
   const lastWrite = (label: string) => {
     const write = device.calls.writeBuffer.filter((w) => w.buffer.label === label).at(-1)!;
     const data = write.data as ArrayBufferView | ArrayBuffer;

@@ -40,7 +40,7 @@ import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { SelectionRingRenderer } from '../../../../@types/rendering/SelectionRingRenderer';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import type { SampledDepthSceneOcclusion } from '../../../../@types/rendering/SampledDepthSceneOcclusion';
 import {
   OCCLUSION_COVERAGE_GROUP_INDEX,
@@ -76,23 +76,20 @@ const SELECTION_UNIFORM_BYTES = 32;
  * (init omitted) keeps the plain single-BGL pipeline the NEAR0 selection ring
  * relies on — byte-for-byte unchanged, since that sibling passes nothing.
  */
-export async function createSelectionRingRenderer(
+export function createSelectionRingRenderer(
   ctx: GpuContext,
   targetFormat: GPUTextureFormat,
   init?: { occludeAgainstScene?: boolean },
-): Promise<SelectionRingRenderer> {
+): SelectionRingRenderer {
   // The cast lets a test pass `device: null as unknown as GPUDevice`
   // through. Runtime null-checks below gate every GPU call.
   const device = ctx.device as GPUDevice | null;
-  const format = targetFormat;
 
-  // The occlusion instance builds BOTH pipelines and picks per-draw:
-  // `plainPipeline` (single BGL) whenever no scene colour is supplied this
-  // frame, `occludePipeline` (two BGLs, scene-attenuated fragment) when it is. A
-  // non-occlusion instance builds only `plainPipeline` and leaves the other
-  // null — which is what keeps the NEAR0 sibling's draws byte-identical.
-  let plainPipeline: GPURenderPipeline | null = null;
-  let occludePipeline: GPURenderPipeline | null = null;
+  // The occlusion instance owns BOTH specs and picks per-draw: `plainSpec` (single BGL)
+  // whenever no scene colour is supplied this frame, `occludeSpec` (two BGLs,
+  // scene-attenuated fragment) when it is. A non-occlusion instance has no
+  // `occludeSpec` — which is what keeps the NEAR0 sibling's draws byte-identical.
+  const plainSpec = selectionRingPipeline(targetFormat);
   let cameraBuffer: GPUBuffer | null = null;
   let selectionBuffer: GPUBuffer | null = null;
   let bindGroup: GPUBindGroup | null = null;
@@ -107,6 +104,7 @@ export async function createSelectionRingRenderer(
   let occlusionDepthFrameBuffer: GPUBuffer | null = null;
 
   const occludesScene = init?.occludeAgainstScene === true;
+  const occludeSpec = occludesScene ? selectionRingOcclusionPipeline(targetFormat) : null;
 
   if (device) {
     // Occlusion joint (opt-in): the shared coverage layout at group 1, retained so
@@ -118,11 +116,6 @@ export async function createSelectionRingRenderer(
         'selection-ring-depth-frame',
       );
     }
-
-    [plainPipeline, occludePipeline] = await Promise.all([
-      renderPipeline(device, selectionRingPipeline(format)),
-      occludesScene ? renderPipeline(device, selectionRingOcclusionPipeline(format)) : null,
-    ]);
 
     cameraBuffer = device.createBuffer({
       label: 'selection-ring-camera',
@@ -154,7 +147,7 @@ export async function createSelectionRingRenderer(
     selection: { worldPos: Readonly<Vec3>; ringRadiusPx: number; alpha: number } | null,
     scene?: SampledDepthSceneOcclusion,
   ): void {
-    if (!device || !plainPipeline || !bindGroup || !cameraBuffer || !selectionBuffer) return;
+    if (!device || !bindGroup || !cameraBuffer || !selectionBuffer) return;
     if (selection === null) return;
 
     // Camera UBO: viewProj at [0..15], viewportPx at [16..17], pxPerRad at
@@ -178,8 +171,8 @@ export async function createSelectionRingRenderer(
     // back to the plain pipeline and draws the ring un-occluded — a valid draw,
     // NOT an occlusion draw with group(1) left unbound. A non-occlusion
     // instance (occludePipeline null) always takes the plain path.
-    if (occlusionCoverageBGL && occludePipeline && occlusionDepthFrameBuffer && scene) {
-      pass.setPipeline(occludePipeline);
+    if (occlusionCoverageBGL && occludeSpec && occlusionDepthFrameBuffer && scene) {
+      pass.setPipeline(pipeline(device, occludeSpec));
       pass.setBindGroup(0, bindGroup);
       const coverageBindGroup = createOcclusionCoverageBindGroup(
         device,
@@ -189,7 +182,7 @@ export async function createSelectionRingRenderer(
       );
       pass.setBindGroup(OCCLUSION_COVERAGE_GROUP_INDEX, coverageBindGroup);
     } else {
-      pass.setPipeline(plainPipeline);
+      pass.setPipeline(pipeline(device, plainSpec));
       pass.setBindGroup(0, bindGroup);
     }
     pass.draw(6, 1, 0, 0);
@@ -204,6 +197,7 @@ export async function createSelectionRingRenderer(
   const renderer: SelectionRingRenderer = {
     label: 'selectionRingRenderer',
     draw,
+    pipelineSpecs: () => (occludeSpec ? [plainSpec, occludeSpec] : [plainSpec]),
     destroy,
   };
   renderer satisfies Renderer;

@@ -50,13 +50,13 @@
 
 import type { AdditiveUpsample } from '../../../@types/rendering/AdditiveUpsample';
 import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { ADDITIVE_UPSAMPLE_LAYOUT, additiveUpsamplePipeline } from './additiveUpsamplePipelines';
 
-export async function createAdditiveUpsample(
+export function createAdditiveUpsample(
   device: GPUDevice,
   hdrFormat: GPUTextureFormat,
-): Promise<AdditiveUpsample> {
+): AdditiveUpsample {
   // Linear sampler — see module header for why the filtering is free and
   // why it widens each of the fragment stage's four taps.
   const sampler = device.createSampler({
@@ -66,7 +66,7 @@ export async function createAdditiveUpsample(
   });
 
   const layout = bindGroupLayout(device, ADDITIVE_UPSAMPLE_LAYOUT);
-  const pipeline = await renderPipeline(device, additiveUpsamplePipeline(hdrFormat));
+  const spec = additiveUpsamplePipeline(hdrFormat);
 
   return {
     draw(pass: GPURenderPassEncoder, halfResView: GPUTextureView): void {
@@ -82,10 +82,11 @@ export async function createAdditiveUpsample(
           { binding: 1, resource: sampler },
         ],
       });
-      pass.setPipeline(pipeline);
+      pass.setPipeline(pipeline(device, spec));
       pass.setBindGroup(0, bindGroup);
       pass.draw(3, 1, 0, 0);
     },
+    pipelineSpecs: () => [spec],
     destroy(): void {
       // No GPUTexture / GPUBuffer to release here — sampler + pipeline +
       // bind-group-layout don't have explicit destroy methods (they're

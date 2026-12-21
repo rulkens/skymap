@@ -65,7 +65,9 @@ export async function createLayers(state: EngineState, deps: BootstrapDeps): Pro
   const requestRender = (): void => state.subsystems.scheduler.requestRender();
   // Re-read at call time, so a Layer's mesh slots can be minted before that renderer exists.
   const meshBodies: MeshBodiesSink = {
-    setMesh: (id, asset) => state.gpu.meshBodyRenderer?.setMesh(id, asset),
+    setMesh: async (id, asset) => {
+      await state.gpu.meshBodyRenderer?.setMesh(id, asset);
+    },
     clearMesh: (id) => state.gpu.meshBodyRenderer?.clearMesh(id),
   };
   // Core's "a source's catalog landed" pulse. The running total equals

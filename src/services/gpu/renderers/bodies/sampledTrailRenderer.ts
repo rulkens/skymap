@@ -18,7 +18,7 @@ import type { SceneBodyId } from '../../../../@types/scene/SceneBodyId';
 import type { SampledTrail } from '../../../../@types/rendering/sampledTrailRenderer/SampledTrail';
 import type { SampledTrailGeometry } from '../../../../@types/rendering/sampledTrailRenderer/SampledTrailGeometry';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { buildSampledTrails } from '../../../../utils/trails/buildSampledTrails';
 import { SAMPLED_TRAIL_WIDTH_PX } from '../../../../data/bodies/sampledTrailStyle';
 import { SCALE_UNITS } from '../../../../data/scaleUnits';
@@ -51,10 +51,10 @@ const MAX_TRAILS = 8;
 const HEAD_BYTES = 2 * TRAIL_VERTEX_STRIDE;
 const KM_TO_MPC = SCALE_UNITS.KM_TO_MPC;
 
-export async function createSampledTrailRenderer(
+export function createSampledTrailRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): Promise<SampledTrailRenderer> {
+): SampledTrailRenderer {
   const occluderBuffer = device.createBuffer({
     label: 'sampled-trail-occluder-uniform',
     size: OCCLUDER_UNIFORM_BYTES,
@@ -72,7 +72,7 @@ export async function createSampledTrailRenderer(
     usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
   });
 
-  const pipeline = await renderPipeline(device, sampledTrailPipeline(targetFormat));
+  const spec = sampledTrailPipeline(targetFormat);
 
   let vertexBuffer: GPUBuffer | null = null;
   let uploadedVersion = -1;
@@ -143,7 +143,7 @@ export async function createSampledTrailRenderer(
     uniformScratch[o.viewportPx / 4 + 1] = viewportPx[1];
     uniformScratch[o.pxPerRad / 4] = pxPerRad;
     uniformScratch[o.widthPx / 4] = SAMPLED_TRAIL_WIDTH_PX;
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
   }
 
   function drawTrail(
@@ -215,6 +215,7 @@ export async function createSampledTrailRenderer(
 
   const renderer: SampledTrailRenderer = {
     label: 'sampledTrailRenderer',
+    pipelineSpecs: () => [spec],
     ensureTracks,
     beginFrame,
     drawTrail,

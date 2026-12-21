@@ -79,7 +79,7 @@ import {
   BODY_SPHERE_SEGMENTS,
 } from '../../../../data/bodies/sphereTessellation';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { writeCameraPrefix } from '../../lib/cameraUniforms';
 import type { BodySpherePickArgs } from '../../../../@types/rendering/bodyPickRenderer/BodySpherePickArgs';
 import type { BodyPointPickArgs } from '../../../../@types/rendering/bodyPickRenderer/BodyPointPickArgs';
@@ -127,10 +127,7 @@ const GLINT_BAND_CLASS_WORD = 4;
  *   `true` ⇒ reversed-Z greater-wins. The one flag covers BOTH pick pipelines
  *   (sphere + points), resolved through `resolveDepthCompare`.
  */
-export async function createBodyPickRenderer(
-  device: GPUDevice,
-  reversedZ: boolean,
-): Promise<BodyPickRenderer> {
+export function createBodyPickRenderer(device: GPUDevice, reversedZ: boolean): BodyPickRenderer {
   // ── Shared sphere geometry (positions + indices; no uvs — the pick fragment
   //    samples nothing) ────────────────────────────────────────────────────
   const mesh = uvSphereMesh(BODY_SPHERE_SEGMENTS, BODY_SPHERE_RINGS);
@@ -188,11 +185,9 @@ export async function createBodyPickRenderer(
   // reusing the CPU scratch between slot uploads is safe.
   const pointUniformScratch = new Float32Array(POINT_UNIFORM_BYTES / 4);
 
-  const [spherePipeline, pointPipeline, pointGlintPipeline] = await Promise.all([
-    renderPipeline(device, bodyPickSpherePipeline(reversedZ)),
-    renderPipeline(device, bodyPickPointPipeline('vs', reversedZ)),
-    renderPipeline(device, bodyPickPointPipeline('vsGlint', reversedZ)),
-  ]);
+  const sphereSpec = bodyPickSpherePipeline(reversedZ);
+  const pointSpec = bodyPickPointPipeline('vs', reversedZ);
+  const pointGlintSpec = bodyPickPointPipeline('vsGlint', reversedZ);
 
   // ── Per-submit point-pick slots (own buffers per caller — module header) ──
   //
@@ -257,7 +252,7 @@ export async function createBodyPickRenderer(
     const dynamicOffset = sphereCursor * slotStride;
     device.queue.writeBuffer(sphereUniformBuffer, dynamicOffset, sphereScratch);
 
-    pass.setPipeline(spherePipeline);
+    pass.setPipeline(pipeline(device, sphereSpec));
     pass.setBindGroup(0, sphereBindGroup, [dynamicOffset]);
     pass.setVertexBuffer(0, positionBuffer);
     pass.setIndexBuffer(indexBuffer, 'uint16');
@@ -341,7 +336,7 @@ export async function createBodyPickRenderer(
 
     // Pick the depth-semantics variant. The bind group is layout-shared, so it
     // binds to either pipeline unchanged (see the pipeline-layout note above).
-    pass.setPipeline(isGlint ? pointGlintPipeline : pointPipeline);
+    pass.setPipeline(pipeline(device, isGlint ? pointGlintSpec : pointSpec));
     pass.setBindGroup(0, slot.bindGroup);
     pass.setVertexBuffer(0, slot.instanceBuffer);
     // Six vertices per instanced billboard quad (lib/billboard's quadCorner).
@@ -364,6 +359,7 @@ export async function createBodyPickRenderer(
     beginSubmit,
     drawSphere,
     drawPoints,
+    pipelineSpecs: [sphereSpec, pointSpec, pointGlintSpec],
     destroy,
   };
   renderer satisfies Renderer;

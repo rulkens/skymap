@@ -6,6 +6,7 @@
 import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';
 import type { SampledDepthSceneOcclusion } from './SampledDepthSceneOcclusion';
 import type { Renderer } from './Renderer';
+import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type OcclusionMaskRenderer = Renderer & {
   /** `scene`: the overlay joint this view resolved; `viewportPx`: the mask target's size. */
@@ -14,4 +15,6 @@ export type OcclusionMaskRenderer = Renderer & {
     scene: SampledDepthSceneOcclusion,
     viewportPx: Readonly<Vec2>,
   ): void;
+  /** Every pipeline `draw` fetches; the pass declares them. */
+  pipelineSpecs(): readonly RenderPipelineSpec[];
 };

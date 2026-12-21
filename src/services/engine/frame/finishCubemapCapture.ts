@@ -8,7 +8,9 @@
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 import type { CubemapCaptureKey } from '../../../@types/rendering/CubemapCaptureKey';
 import { APP_CUBEMAP_CAPTURE_REGISTRY } from '../../../compositions/appCubemapCaptures';
+import { pipelineReady } from '../../../../packages/shared/src/services/gpu/pipelines/pipelineReady';
 import { prefilterCubeGgx } from '../../gpu/lib/prefilterCubeGgx';
+import { prefilterCubeGgxPipeline } from '../../gpu/lib/prefilterCubeGgxPipelines';
 import { subjectProbe } from './subjectProbe';
 
 export function finishCubemapCapture(
@@ -17,6 +19,9 @@ export function finishCubemapCapture(
   device: GPUDevice,
 ): void {
   if (APP_CUBEMAP_CAPTURE_REGISTRY[key].kind !== 'probe') return;
-  const { cube, prefilter } = subjectProbe(state);
-  prefilterCubeGgx(device, cube, prefilter);
+  const { cube } = subjectProbe(state);
+  // The mesh upload started this compile; a capture that beats it keeps its unfiltered mips
+  // until the next refresh, which only a probe's first frames can hit.
+  if (!pipelineReady(device, prefilterCubeGgxPipeline(cube.format))) return;
+  prefilterCubeGgx(device, cube);
 }

@@ -9,16 +9,16 @@ import type { CubeFaceBlitRenderer } from '../../../../@types/rendering/CubeFace
 import type { Mat3 } from '../../../../@types/math/Mat3';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { CUBE_FACE_BLIT_LAYOUT, cubeFaceBlitPipeline } from './cubeFaceBlitRendererPipelines';
 
 // A WGSL `mat3x3<f32>` is three 16-byte columns: 12 floats, not 9.
 const BASIS_UNIFORM_FLOATS = 12;
 
-export async function createCubeFaceBlitRenderer(init: {
+export function createCubeFaceBlitRenderer(init: {
   readonly device: GPUDevice;
   readonly targetFormat: GPUTextureFormat;
-}): Promise<CubeFaceBlitRenderer> {
+}): CubeFaceBlitRenderer {
   const { device, targetFormat } = init;
 
   const uniformBuffer = device.createBuffer({
@@ -35,7 +35,7 @@ export async function createCubeFaceBlitRenderer(init: {
   });
 
   const blitLayout = bindGroupLayout(device, CUBE_FACE_BLIT_LAYOUT);
-  const pipeline = await renderPipeline(device, cubeFaceBlitPipeline(targetFormat));
+  const spec = cubeFaceBlitPipeline(targetFormat);
 
   function draw(pass: GPURenderPassEncoder, basis: Readonly<Mat3>, cube: GPUTextureView): void {
     for (let column = 0; column < 3; column++) {
@@ -55,7 +55,7 @@ export async function createCubeFaceBlitRenderer(init: {
         { binding: 2, resource: sampler },
       ],
     });
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
     pass.setBindGroup(0, bindGroup);
     pass.draw(3);
   }
@@ -64,7 +64,12 @@ export async function createCubeFaceBlitRenderer(init: {
     uniformBuffer.destroy();
   }
 
-  const renderer: CubeFaceBlitRenderer = { label: 'cubeFaceBlitRenderer', draw, destroy };
+  const renderer: CubeFaceBlitRenderer = {
+    label: 'cubeFaceBlitRenderer',
+    draw,
+    pipelineSpecs: () => [spec],
+    destroy,
+  };
   renderer satisfies Renderer;
   return renderer;
 }

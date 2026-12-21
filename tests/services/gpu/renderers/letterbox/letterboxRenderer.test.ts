@@ -5,6 +5,7 @@
 
 import { beforeAll, describe, it, expect, vi } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import { createLetterboxRenderer } from '../../../../../src/services/gpu/renderers/letterbox/letterboxRenderer';
 
 function recordingPass() {
@@ -20,10 +21,9 @@ function recordingPass() {
 describe('createLetterboxRenderer', () => {
   let renderer: Awaited<ReturnType<typeof createLetterboxRenderer>>;
   beforeAll(async () => {
-    renderer = await createLetterboxRenderer({
-      device: fakeGpuDevice(),
-      targetFormat: 'bgra8unorm',
-    });
+    const device = fakeGpuDevice();
+    renderer = createLetterboxRenderer({ device, targetFormat: 'bgra8unorm' });
+    await compiled(device, ...renderer.pipelineSpecs());
   });
 
   it('draws a top and a bottom bar under scissor rects, then resets the scissor', () => {

@@ -14,7 +14,7 @@ import type { LabelPickRenderer } from '../../../../@types/rendering/LabelPickRe
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { PickWindow } from '../../../../@types/engine/frame/PickWindow';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   LABEL_PICK_INSTANCE_STRIDE,
   LABEL_PICK_LAYOUT,
@@ -35,11 +35,11 @@ const INSTANCE_WORDS = LABEL_PICK_INSTANCE_STRIDE / 4;
  *   BOTH the compare direction and the shader's forced-depth entry point, so
  *   the band and the test can never end up pointing at opposite ends.
  */
-export async function createLabelPickRenderer(
+export function createLabelPickRenderer(
   device: GPUDevice,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
-): Promise<LabelPickRenderer> {
+): LabelPickRenderer {
   const uniformBuffer = device.createBuffer({
     label: 'label-pick-uniform',
     size: UNIFORM_BYTES,
@@ -53,7 +53,7 @@ export async function createLabelPickRenderer(
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
 
-  const pipeline = await renderPipeline(device, labelPickPipeline(depthFormat, reversedZ));
+  const spec = labelPickPipeline(depthFormat, reversedZ);
 
   let instanceBuffer: GPUBuffer | null = null;
   let byteCapacity = 0;
@@ -98,7 +98,7 @@ export async function createLabelPickRenderer(
     }
     device.queue.writeBuffer(instanceBuffer, 0, interleaved);
 
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
     pass.setBindGroup(0, bindGroup);
     pass.setVertexBuffer(0, instanceBuffer);
     // Six vertices per quad (lib/billboard's quadCorner triangle list).
@@ -112,7 +112,12 @@ export async function createLabelPickRenderer(
     byteCapacity = 0;
   }
 
-  const renderer: LabelPickRenderer = { label: 'labelPickRenderer', draw, destroy };
+  const renderer: LabelPickRenderer = {
+    label: 'labelPickRenderer',
+    draw,
+    pipelineSpecs: () => [spec],
+    destroy,
+  };
   renderer satisfies Renderer;
   return renderer;
 }

@@ -40,7 +40,7 @@ import { CONTACT_SHADOW_UNIFORM_BYTES } from '../../../../data/mesh/contactShado
 import { MESH_VERTEX_SLOTS } from '../../../../data/mesh/meshVertexSlots';
 import { MESH_TEXTURE_SLOTS } from '../../../../data/mesh/meshTextureSlots';
 import { generateMipChain, mipLevelCount } from '../../lib/generateMipChain';
-import { compileMipChainPipelines } from '../../lib/mipChainPipelines';
+import { mipChainPipeline } from '../../lib/mipChainPipelines';
 import { prefilterCubeGgxPipeline } from '../../lib/prefilterCubeGgxPipelines';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import {
@@ -55,7 +55,10 @@ import {
   meshContactPipeline,
   meshShadowPipeline,
 } from './meshBodyRendererPipelines';
+import { pipelineReady } from '../../../../../packages/shared/src/services/gpu/pipelines/pipelineReady';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import type { ContactShadowResources } from '../../../../@types/rendering/ContactShadowResources';
 
 // The unit cube as 12 non-indexed triangles, generated in the vertex stage.
@@ -79,13 +82,13 @@ export async function createMeshBodyRenderer(init: {
 }): Promise<MeshBodyRenderer> {
   const { device, targetFormat, depthFormat, reversedZ, envBrdfLut } = init;
 
-  const [mipPipelineFor, probePrefilter] = await Promise.all([
-    compileMipChainPipelines(
-      device,
-      MESH_TEXTURE_SLOTS.map((slot) => slot.format),
-    ),
-    renderPipeline(device, prefilterCubeGgxPipeline(PROBE_FORMAT)),
-  ]);
+  // One spec per texture format, held so `setMesh` and the upload fetch the same object.
+  const mipSpecs = new Map(
+    MESH_TEXTURE_SLOTS.map((slot): [GPUTextureFormat, RenderPipelineSpec] => [
+      slot.format,
+      mipChainPipeline(slot.format),
+    ]),
+  );
 
   const sampler = device.createSampler({
     label: 'meshBody-sampler',
@@ -168,11 +171,8 @@ export async function createMeshBodyRenderer(init: {
   // the shadow array it also binds.
   let horizonAtlasBinding: { view: GPUTextureView; bindGroup: GPUBindGroup } | null = null;
 
-  const [pipeline, contactPipeline, shadowPipeline] = await Promise.all([
-    renderPipeline(device, meshBodyPipeline(targetFormat, depthFormat, reversedZ)),
-    renderPipeline(device, meshContactPipeline(targetFormat)),
-    renderPipeline(device, meshShadowPipeline),
-  ]);
+  const bodySpec = meshBodyPipeline(targetFormat, depthFormat, reversedZ);
+  const contactSpec = meshContactPipeline(targetFormat);
   const shadowBindGroupLayout = bindGroupLayout(device, MESH_SHADOW_LAYOUT);
   const contactBindGroupLayout = bindGroupLayout(device, MESH_CONTACT_LAYOUT);
 
@@ -239,7 +239,9 @@ export async function createMeshBodyRenderer(init: {
       format: 'depth32float',
       usage: GPUTextureUsage.RENDER_ATTACHMENT,
     });
-    return { cube, depth, prefilter: probePrefilter };
+    // The first capture's prefilter fetches this pipeline, so start it with the mesh.
+    pipelineReady(device, prefilterCubeGgxPipeline(PROBE_FORMAT));
+    return { cube, depth };
   }
 
   function uploadTexture(id: string, field: string, format: GPUTextureFormat, src: ImageBitmap) {
@@ -264,7 +266,7 @@ export async function createMeshBodyRenderer(init: {
       src.height,
       1,
     ]);
-    generateMipChain(device, texture, mipPipelineFor(format));
+    generateMipChain(device, texture, pipeline(device, mipSpecs.get(format)!));
     return texture;
   }
 
@@ -294,7 +296,9 @@ export async function createMeshBodyRenderer(init: {
     return { texture, uniformBuffer, bindGroup: null, depthView: null };
   }
 
-  function setMesh(id: string, asset: MeshAsset): void {
+  // Resolves once the mip blits are compiled and the textures filled: a slot is resident only then.
+  async function setMesh(id: string, asset: MeshAsset): Promise<void> {
+    await Promise.all([...mipSpecs.values()].map((spec) => renderPipeline(device, spec)));
     const existing = meshes.get(id);
     if (existing !== undefined) {
       releaseResources(existing);
@@ -401,7 +405,7 @@ export async function createMeshBodyRenderer(init: {
     // interleaving `writeBuffer` with `submit` does not preserve order, so a
     // shared buffer would let a later body's write decide this body's matrix.
     device.queue.writeBuffer(res.uniformBuffer, 0, uniforms);
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, bodySpec));
     pass.setBindGroup(0, res.bindGroup);
     pass.setBindGroup(1, globalBindGroup);
     pass.setBindGroup(2, horizonBindGroup(horizonAtlas));
@@ -436,7 +440,7 @@ export async function createMeshBodyRenderer(init: {
     }
     // Own buffer per body, written right before its draw — the `draw` rule above.
     device.queue.writeBuffer(contact.uniformBuffer, 0, uniforms);
-    pass.setPipeline(contactPipeline);
+    pass.setPipeline(pipeline(device, contactSpec));
     pass.setBindGroup(0, contact.bindGroup);
     pass.draw(CUBE_VERTEX_COUNT);
   }
@@ -528,7 +532,7 @@ export async function createMeshBodyRenderer(init: {
             },
           }),
       });
-      pass.setPipeline(shadowPipeline);
+      pass.setPipeline(pipeline(device, meshShadowPipeline));
       pass.setBindGroup(0, uniform.bindGroup);
       pass.setVertexBuffer(0, res.vertexBuffers[0]!);
       pass.setIndexBuffer(res.indexBuffer, 'uint32');
@@ -579,6 +583,9 @@ export async function createMeshBodyRenderer(init: {
     renderShadows,
     shadowOf,
     groundCasters,
+    pipelineSpecs: [bodySpec],
+    contactPipelineSpecs: [contactSpec],
+    shadowPipelineSpecs: [meshShadowPipeline],
     get shadowMapView() {
       return shadowMap.view;
     },

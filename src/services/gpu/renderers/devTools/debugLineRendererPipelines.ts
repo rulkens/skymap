@@ -1,3 +1,4 @@
+import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import VERTEX from '../../shaders/debugLines/vertex.wesl?static';
 import FRAGMENT from '../../shaders/debugLines/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
@@ -11,7 +12,7 @@ export const DEBUG_LINE_LAYOUT = bindGroupLayoutSpec('debug-line-bgl', [
   bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
 ]);
 
-export function debugLinePipeline(format: GPUTextureFormat): RenderPipelineSpec {
+export const debugLinePipeline = specFamily((format: GPUTextureFormat): RenderPipelineSpec => {
   return {
     label: 'debug-line-pipeline',
     layout: [DEBUG_LINE_LAYOUT],
@@ -35,4 +36,4 @@ export function debugLinePipeline(format: GPUTextureFormat): RenderPipelineSpec 
     // No depthStencil — always-visible overlay (the approved design: the
     // route + gizmo must read even when occluded by sky content).
   };
-}
+});

@@ -64,6 +64,7 @@ export async function createStarAggregateUpsample(
       pass.setBindGroup(0, bindGroup);
       pass.draw(3, 1, 0, 0);
     },
+    pipelineSpecs: () => [starAggregateUpsamplePipeline(hdrFormat)],
     destroy(): void {
       // No GPUTexture / GPUBuffer to release — sampler + pipeline +
       // bind-group-layout are GC'd when their last reference drops. Present for

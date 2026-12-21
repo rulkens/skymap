@@ -14,6 +14,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { fakeGpuDevice, type FakePass } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import {
   createBodyGlintRenderer,
   MAX_GLINTS,
@@ -36,7 +37,8 @@ function batch(count: number): Float32Array {
 describe('createBodyGlintRenderer', () => {
   it('draws 6×count, clamps count to the cap, and no-ops a zero-count batch', async () => {
     const device = fakeGpuDevice();
-    const renderer = await createBodyGlintRenderer(device, 'rgba16float');
+    const renderer = createBodyGlintRenderer(device, 'rgba16float');
+    await compiled(device, ...renderer.pipelineSpecs);
 
     // Zero count — nothing packed, nothing drawn.
     const empty = newPass(device);
@@ -63,7 +65,7 @@ describe('createBodyGlintRenderer', () => {
 
   it('bakes the additive depthless profile — targetFormat + one/one blend, no depthStencil', async () => {
     const device = fakeGpuDevice();
-    await createBodyGlintRenderer(device, 'rgba16float');
+    await compiled(device, ...createBodyGlintRenderer(device, 'rgba16float').pipelineSpecs);
     expect(device.calls.createRenderPipelineAsync).toHaveLength(1);
     const desc = device.calls.createRenderPipelineAsync[0]!;
     const target = Array.from(desc.fragment!.targets!)[0]!;
@@ -79,7 +81,7 @@ describe('createBodyGlintRenderer', () => {
 
   it('instance layout stays byte-exact with bodyGlint/vertex.wesl — stride 28, offsets 0/12/24', async () => {
     const device = fakeGpuDevice();
-    await createBodyGlintRenderer(device, 'rgba16float');
+    await compiled(device, ...createBodyGlintRenderer(device, 'rgba16float').pipelineSpecs);
     const buffers = Array.from(device.calls.createRenderPipelineAsync[0]!.vertex.buffers!);
     expect(buffers).toHaveLength(1);
     const layout = buffers[0]!;

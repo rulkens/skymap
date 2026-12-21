@@ -52,7 +52,7 @@ import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { BodyGlintRenderer } from '../../../../@types/rendering/BodyGlintRenderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { CAMERA_UNIFORM_BYTES, writeCameraPrefix } from '../../lib/cameraUniforms';
 import { BODY_GLINT_INSTANCE_FLOATS } from '../../../../data/rendering/bodyGlintInstanceFloats';
 import { SCENE_PLANETS } from '../../../../data/bodies/scenePlanets';
@@ -82,10 +82,10 @@ const GLINT_CAPACITY_MARGIN = 4;
  */
 export const MAX_GLINTS = SCENE_PLANETS.length + GLINT_CAPACITY_MARGIN;
 
-export async function createBodyGlintRenderer(
+export function createBodyGlintRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): Promise<BodyGlintRenderer> {
+): BodyGlintRenderer {
   // ── Uniform buffer + CPU scratch ──────────────────────────────────────────
   //
   // The bare 80-byte CameraUniforms prefix: floats 0..15 = viewProj,
@@ -105,7 +105,7 @@ export async function createBodyGlintRenderer(
   });
 
   // ── Render pipeline (additive, depthless — see module header) ─────────────
-  const pipeline = await renderPipeline(device, bodyGlintPipeline(targetFormat));
+  const spec = bodyGlintPipeline(targetFormat);
 
   // ── Glint instance buffer (fixed capacity) ────────────────────────────────
   //
@@ -143,7 +143,7 @@ export async function createBodyGlintRenderer(
     // the data offset + size in ELEMENTS, not bytes).
     device.queue.writeBuffer(instanceBuffer, 0, instances, 0, n * BODY_GLINT_INSTANCE_FLOATS);
 
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
     pass.setBindGroup(0, bindGroup);
     pass.setVertexBuffer(0, instanceBuffer);
     // Six vertices per instanced billboard quad — the vertex stage maps
@@ -161,6 +161,7 @@ export async function createBodyGlintRenderer(
   const renderer: BodyGlintRenderer = {
     label: 'bodyGlintRenderer',
     draw,
+    pipelineSpecs: [spec],
     destroy,
   };
   renderer satisfies Renderer;

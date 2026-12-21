@@ -24,6 +24,7 @@
 
 import type { Renderer } from './Renderer';
 import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';
+import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type BodyGlintRenderer = Renderer & {
   /**
@@ -43,4 +44,6 @@ export type BodyGlintRenderer = Renderer & {
     viewportPx: Vec2,
     pxPerRad: number,
   ): void;
+  /** Every pipeline `draw` fetches; the pass declares them. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
 };

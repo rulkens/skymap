@@ -14,6 +14,8 @@ import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
 export const occlusionMaskPass: ContentPass = {
   name: 'occlusion-mask',
 
+  pipelines: (state) => state.gpu.occlusionMaskRenderer?.pipelineSpecs() ?? [],
+
   enabled(state) {
     return state.gpu.occlusionMaskRenderer !== null;
   },

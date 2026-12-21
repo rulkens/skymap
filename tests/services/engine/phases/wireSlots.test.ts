@@ -248,7 +248,9 @@ function makeState(
     selection: { hover: null, select: null, focus: null, pending: { select: null, focus: null } },
   } as unknown as EngineState;
   state.assetRows = expandCompanionRows([
-    ...MESH_PRESENTATIONS.map((p) => meshAssetRow({ setMesh: () => {}, clearMesh: () => {} }, p)),
+    ...MESH_PRESENTATIONS.map((p) =>
+      meshAssetRow({ setMesh: async () => {}, clearMesh: () => {} }, p),
+    ),
     ...galaxyCatalogAssetRows(galaxyRuntime),
     ...cosmicWebDensityAssetRows(densityRuntime),
     ...structureAssetRows(structureRuntime),

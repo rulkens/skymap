@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import { createLabel3DRenderer } from '../../../../../src/services/gpu/renderers/labels3d/label3DRenderer';
 import { parseFontMetrics } from '../../../../../src/services/gpu/labelLayout/fontMetrics';
 import type { LoadedFontAtlases } from '../../../../../src/@types/rendering/LoadedFontAtlases';
@@ -330,7 +331,8 @@ describe('label3DRenderer colour target + blend', () => {
 
     // ctx.format-style call: pass a DIFFERENT format than the swap chain
     // would use, so a regression to a hard-coded format fails this test.
-    await createLabel3DRenderer(device, 'rgba16float', FIXTURE_ATLASES);
+    const renderer = createLabel3DRenderer(device, 'rgba16float', FIXTURE_ATLASES);
+    await compiled(device, ...renderer.pipelineSpecs());
     const renderPipelines = device.calls.createRenderPipelineAsync;
     expect(renderPipelines).toHaveLength(1);
     const target = Array.from(renderPipelines[0]!.fragment!.targets!)[0]!;

@@ -10,22 +10,22 @@
 import type { LetterboxRenderer } from '../../../../@types/rendering/LetterboxRenderer';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { Size } from '../../../../@types/rendering/Size';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { letterboxPipeline } from './letterboxRendererPipelines';
 
-export async function createLetterboxRenderer(init: {
+export function createLetterboxRenderer(init: {
   readonly device: GPUDevice;
   readonly targetFormat: GPUTextureFormat;
-}): Promise<LetterboxRenderer> {
+}): LetterboxRenderer {
   const { device, targetFormat } = init;
 
-  const pipeline = await renderPipeline(device, letterboxPipeline(targetFormat));
+  const spec = letterboxPipeline(targetFormat);
 
   function draw(pass: GPURenderPassEncoder, { width, height }: Size, aspect: number): void {
     const rowPx = Math.floor((height - width / aspect) / 2);
     const columnPx = Math.floor((width - height * aspect) / 2);
     if (rowPx <= 0 && columnPx <= 0) return;
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
     if (rowPx > 0) {
       pass.setScissorRect(0, 0, width, rowPx);
       pass.draw(3);
@@ -42,7 +42,12 @@ export async function createLetterboxRenderer(init: {
 
   function destroy(): void {}
 
-  const renderer: LetterboxRenderer = { label: 'letterboxRenderer', draw, destroy };
+  const renderer: LetterboxRenderer = {
+    label: 'letterboxRenderer',
+    draw,
+    pipelineSpecs: () => [spec],
+    destroy,
+  };
   renderer satisfies Renderer;
   return renderer;
 }

@@ -109,7 +109,7 @@ describe('createUpsamplePass', () => {
   it("blits the source target's view through the row's handle", () => {
     const offscreenView = {} as GPUTextureView;
     const drawSpy = vi.fn();
-    const handle: Upsample = { draw: drawSpy };
+    const handle: Upsample = { draw: drawSpy, pipelineSpecs: () => [] };
     const layer = createUpsamplePass(makeRow({ handleOf: () => handle }));
 
     layer.draw(PASS_STUB, VIEW_STUB, makeCtx(offscreenView), STATE_STUB);

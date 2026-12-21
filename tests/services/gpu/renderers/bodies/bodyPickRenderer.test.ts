@@ -17,6 +17,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import { createBodyPickRenderer } from '../../../../../src/services/gpu/renderers/bodies/bodyPickRenderer';
 import type { BodyGlintPick } from '../../../../../src/@types/rendering/bodyPickRenderer/BodyGlintPick';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
@@ -25,7 +26,8 @@ import type { BodyPointPick } from '../../../../../src/@types/rendering/bodyPick
 
 async function build() {
   const device = fakeGpuDevice();
-  const renderer = await createBodyPickRenderer(device, false);
+  const renderer = createBodyPickRenderer(device, false);
+  await compiled(device, ...renderer.pipelineSpecs);
   return { device, renderer };
 }
 

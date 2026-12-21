@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createDebugLineRenderer } from '../../../../../src/services/gpu/renderers/devTools/debugLineRenderer';
@@ -27,7 +28,8 @@ describe('DebugLineRenderer vertex state', () => {
       hdrCapable: false,
     };
 
-    await createDebugLineRenderer(ctx, ctx.format);
+    const renderer = createDebugLineRenderer(ctx, ctx.format);
+    await compiled(device, ...renderer.pipelineSpecs());
 
     const fed = Array.from(device.calls.createRenderPipelineAsync[0]!.vertex.buffers!)
       .flatMap((b) => Array.from(b!.attributes))

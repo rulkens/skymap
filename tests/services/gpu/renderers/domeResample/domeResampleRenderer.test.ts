@@ -6,16 +6,18 @@
 
 import { describe, it, expect } from 'vitest';
 import { descriptorOf, fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import { createDomeResampleRenderer } from '../../../../../src/services/gpu/renderers/domeResample/domeResampleRenderer';
 import fsOcclusionCode from '../../../../../src/services/gpu/shaders/domeResample/fragmentOcclusion.wesl?static';
 
 async function setup() {
   const device = fakeGpuDevice();
-  const renderer = await createDomeResampleRenderer({
+  const renderer = createDomeResampleRenderer({
     device,
     targetFormat: 'rgba16float',
     occlusionFormat: 'rg32float',
   });
+  await compiled(device, ...renderer.pipelineSpecs(), ...renderer.occlusionPipelineSpecs());
   const pass = () => device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
   return { device, renderer, pass };
 }
