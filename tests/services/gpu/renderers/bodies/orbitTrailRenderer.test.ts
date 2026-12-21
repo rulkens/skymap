@@ -59,8 +59,14 @@ const argsOf = (record: FakePass, method: string) =>
   record.commands.filter((c) => c.method === method).map((c) => c.args);
 
 describe('createOrbitTrailRenderer', () => {
-  it('allocates one instance buffer at construction, sized for the initial trails', async () => {
-    const { device } = await setup();
+  it('allocates one instance buffer on first draw, sized for the initial trails', async () => {
+    const { device, trails, newPass } = await setup();
+    drawOrbitTrails(newPass().pass, trails, {
+      instances: new Float32Array(INSTANCE_FLOATS),
+      count: 1,
+      occluders: NO_OCCLUDERS,
+      depth: noDepthFrame(),
+    });
     const buffers = device.calls.createBuffer.filter((b) => b.label === 'orbit-trail-instance-vbo');
     expect(buffers).toHaveLength(1);
     expect(buffers[0]!.size).toBe(ORBIT_TRAIL_INITIAL_TRAILS * INSTANCE_STRIDE);
@@ -281,7 +287,9 @@ describe('createOrbitTrailRenderer', () => {
     // Every record is written, none truncated, into a buffer that holds them.
     const write = device.calls.writeBuffer.filter((w) => w.data === instances).at(-1)!;
     expect(write.size).toBe(slots * INSTANCE_FLOATS);
-    expect(trails.resources.instances.buffer.size).toBeGreaterThanOrEqual(slots * INSTANCE_STRIDE);
+    expect(trails.resources.instances.current!.size).toBeGreaterThanOrEqual(
+      slots * INSTANCE_STRIDE,
+    );
   });
 
   it('the impostor overlay draws the ribbon hull only when enabled', async () => {

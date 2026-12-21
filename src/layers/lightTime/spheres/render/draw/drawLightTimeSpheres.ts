@@ -32,7 +32,6 @@ const values = {
     c: new Float32Array(4),
   })),
 };
-const scratch = new Float32Array(LIGHT_TIME_UNIFORMS.size / 4);
 const fwd: Vec3 = [0, 0, 0];
 const rayAxis: Vec3 = [0, 0, 0];
 const upRef: Vec3 = [0, 0, 0];
@@ -102,8 +101,8 @@ export const drawLightTimeSpheres: DrawFn<
   values.camUp.set(up);
   values.count = count;
   values.rect.set([minX, minY, maxX, maxY]);
-  writeUniforms(LIGHT_TIME_UNIFORMS, scratch, values);
-  device.queue.writeBuffer(resources.uniforms, 0, scratch);
+  writeUniforms(LIGHT_TIME_UNIFORMS, resources.scratch, values);
+  device.queue.writeBuffer(resources.uniforms, 0, resources.scratch);
 
   let bindGroup = bindGroups.get(resources.uniforms);
   if (bindGroup === undefined) {

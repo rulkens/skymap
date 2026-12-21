@@ -7,12 +7,13 @@ import { GALAXY_POINT_UNIFORM_LAYOUT } from '../data/galaxyPointUniformLayout';
 /**
  * Fills `scratch` with a `Uniforms` image for the visual pass (`pickPass` 0) or the pick pass
  * (1, which makes the shared vertex shader skip the visual-only culls that would make
- * disk-sized galaxies unpickable) and uploads it to `buffer`. The Malmquist `apparentMagLimit`
+ * disk-sized galaxies unpickable) and uploads it to `buffer` at `offset`. The Malmquist `apparentMagLimit`
  * and `schechter*` words are unused by the shader and stay zero.
  */
 export function writeGalaxyPointUniforms(
   device: GPUDevice,
   buffer: GPUBuffer,
+  offset: number,
   scratch: Float32Array,
   viewProj: Mat4,
   viewportPx: readonly [number, number],
@@ -47,5 +48,5 @@ export function writeGalaxyPointUniforms(
     galaxySbMax: settings.sbMax,
     galaxyFalloffStrength: settings.falloffStrength,
   });
-  device.queue.writeBuffer(buffer, 0, scratch as GPUAllowSharedBufferSource);
+  device.queue.writeBuffer(buffer, offset, scratch as GPUAllowSharedBufferSource);
 }

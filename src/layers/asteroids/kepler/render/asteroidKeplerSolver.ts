@@ -7,10 +7,9 @@
  */
 
 import type { AsteroidKeplerSolver } from '../@types/AsteroidKeplerSolver';
-import type { AsteroidKeplerRows } from '../@types/AsteroidKeplerRows';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { registry } from '../../../../services/gpu/resources/registry';
+import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { KEPLER_UNIFORM_LAYOUT } from '../data/keplerUniformLayout';
@@ -24,11 +23,13 @@ export function createAsteroidKeplerSolver(device: GPUDevice): AsteroidKeplerSol
       specs: { solve: ASTEROID_KEPLER_PIPELINE },
       resources: {
         uniforms: uniformBuffer('asteroid-kepler-uniform', KEPLER_UNIFORM_LAYOUT.size),
-        scratch: scratch(
-          'asteroid-kepler-scratch',
-          () => new Float32Array(KEPLER_UNIFORM_LAYOUT.size / 4),
-        ),
-        rows: registry<string, AsteroidKeplerRows>('asteroid-kepler-rows'),
+        scratch: scratch('asteroid-kepler-scratch', { floats: KEPLER_UNIFORM_LAYOUT.size / 4 }),
+        elementsA: bufferSlot('asteroid-elements-a', GPUBufferUsage.STORAGE),
+        elementsB: bufferSlot('asteroid-elements-b', GPUBufferUsage.STORAGE),
+        extra: bufferSlot('asteroid-extra', GPUBufferUsage.STORAGE),
+        visible: bufferSlot('asteroid-visible', GPUBufferUsage.STORAGE),
+        visibleTags: bufferSlot('asteroid-visible-tags', GPUBufferUsage.STORAGE),
+        draws: bufferSlot('asteroid-draws', GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT),
       },
     }),
   );

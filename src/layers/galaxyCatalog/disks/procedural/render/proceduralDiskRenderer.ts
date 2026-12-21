@@ -11,11 +11,13 @@
 
 import type { ProceduralDiskRenderer } from '../@types/ProceduralDiskRenderer';
 import type { ProceduralDiskPipelineOptions } from '../@types/ProceduralDiskPipelineOptions';
-import type { ProceduralInstancesGpu } from '../@types/ProceduralInstancesGpu';
+import { BYTES_PER_INSTANCE } from '../../quad/data/quadInstanceLayout';
+import { PROCEDURAL_INSTANCE_MIN_CAPACITY } from '../data/proceduralInstanceMinCapacity';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
-import { registry } from '../../../../../services/gpu/resources/registry';
+import { bufferSlot } from '../../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../../services/gpu/resources/scratch';
+import { scratchPool } from '../../../../../services/gpu/resources/scratchPool';
 import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
 import { PROCEDURAL_DISK_UNIFORM_LAYOUT } from '../data/proceduralDiskUniformLayout';
 import { proceduralDiskPipeline } from './pipelines/proceduralDiskPipeline';
@@ -32,8 +34,13 @@ export function createProceduralDiskRenderer(
       specs: { disk: proceduralDiskPipeline(opts) },
       resources: {
         uniforms: uniformBuffer('proceduralDisks-uniforms', bytes),
-        scratch: scratch('proceduralDisks-uniform-scratch', () => new Float32Array(bytes / 4)),
-        instances: registry<string, ProceduralInstancesGpu>('proceduralDisks-instances'),
+        scratch: scratch('proceduralDisks-uniform-scratch', { floats: bytes / 4 }),
+        instances: bufferSlot(
+          'proceduralDisks-instances',
+          GPUBufferUsage.VERTEX,
+          PROCEDURAL_INSTANCE_MIN_CAPACITY * BYTES_PER_INSTANCE,
+        ),
+        packed: scratchPool('proceduralDisks-instances-packed'),
       },
     }),
   );

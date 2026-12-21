@@ -1,7 +1,43 @@
 import type { AsteroidKeplerRows } from '../@types/AsteroidKeplerRows';
-import type { AsteroidKeplerSolver } from '../@types/AsteroidKeplerSolver';
+import type { AsteroidsRuntime } from '../../@types/AsteroidsRuntime';
+import { cachedBindGroup } from '../../../../services/gpu/resources/cachedBindGroup';
+import { ASTEROID_KEPLER_LAYOUT } from '../render/layouts/asteroidKeplerLayout';
 
 /** The uploaded catalog's rows, or null before an upload and after `clearAsteroidRows`. */
-export function asteroidKeplerRows(solver: AsteroidKeplerSolver): AsteroidKeplerRows | null {
-  return solver.resources.rows.get('rows') ?? null;
+export function asteroidKeplerRows(runtime: AsteroidsRuntime): AsteroidKeplerRows | null {
+  const { device, resources } = runtime.solver;
+  const { elementsA, elementsB, extra, visible, visibleTags, draws } = resources;
+  const catalog = runtime.slot.current()?.catalog;
+  if (
+    catalog === undefined ||
+    elementsA.current === null ||
+    elementsB.current === null ||
+    extra.current === null ||
+    visible.current === null ||
+    visibleTags.current === null ||
+    draws.current === null
+  ) {
+    return null;
+  }
+  return {
+    count: catalog.count,
+    epochJd: catalog.epochJd,
+    elementsA: elementsA.current,
+    elementsB: elementsB.current,
+    extra: extra.current,
+    visible: visible.current,
+    visibleTags: visibleTags.current,
+    draws: draws.current,
+    computeGroup: cachedBindGroup(
+      device,
+      ASTEROID_KEPLER_LAYOUT,
+      resources.uniforms,
+      elementsA.current,
+      elementsB.current,
+      extra.current,
+      visible.current,
+      visibleTags.current,
+      draws.current,
+    ),
+  };
 }

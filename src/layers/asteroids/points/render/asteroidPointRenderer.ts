@@ -27,10 +27,7 @@ export function createAsteroidPointRenderer(
       resources: {
         uniforms: uniformBuffer('asteroid-points-uniform', ASTEROID_UNIFORM_LAYOUT.size),
         occluders: uniformBuffer('asteroid-points-occluder-uniform', TRAIL_OCCLUSION_UNIFORMS.size),
-        scratch: scratch(
-          'asteroid-points-scratch',
-          () => new Float32Array(ASTEROID_UNIFORM_LAYOUT.size / 4),
-        ),
+        scratch: scratch('asteroid-points-scratch', { floats: ASTEROID_UNIFORM_LAYOUT.size / 4 }),
       },
     }),
   );

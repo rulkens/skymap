@@ -17,7 +17,7 @@ export const drawHorizonShell: DrawFn<
 > = (pass, shell, cam, frustum, fadeAlpha) => {
   const { device, pipelines, resources } = shell;
   writeHorizonShellUniforms(resources.scratch, cam, frustum, fadeAlpha);
-  device.queue.writeBuffer(resources.uniforms, 0, resources.scratch.f32);
+  device.queue.writeBuffer(resources.uniforms, 0, resources.scratch);
   pass.setPipeline(pipelines.shell);
   pass.setBindGroup(0, cachedBindGroup(device, HORIZON_SHELL_LAYOUT, resources.uniforms));
   pass.draw(6, 1);

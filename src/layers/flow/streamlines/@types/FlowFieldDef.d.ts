@@ -1,11 +1,12 @@
 import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
-import type { RegistrySpec } from '../../../../@types/rendering/resources/RegistrySpec';
-import type { ScratchSpec } from '../../../../@types/rendering/resources/ScratchSpec';
+import type { KeyedSpec } from '../../../../@types/rendering/resources/KeyedSpec';
+import type { SamplerSpec } from '../../../../@types/rendering/resources/SamplerSpec';
+import type { FloatScratchSpec } from '../../../../@types/rendering/resources/FloatScratchSpec';
 import type { StorageBufferSpec } from '../../../../@types/rendering/resources/StorageBufferSpec';
 import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
-import type { FlowFieldGpu } from './FlowFieldGpu';
+import type { FlowCubeRecord } from './FlowCubeRecord';
 
 /**
  * The CF4++ flow layer: one shared particle buffer set (`part` / `trail` / `acc`) for both modes,
@@ -24,9 +25,13 @@ export type FlowFieldDef = RendererDef<
     trail: StorageBufferSpec;
     acc: StorageBufferSpec;
     integratorUniforms: UniformBufferSpec;
-    integratorScratch: ScratchSpec<Float32Array>;
+    integratorScratch: FloatScratchSpec;
     camUniforms: UniformBufferSpec;
-    camScratch: ScratchSpec<Float32Array>;
-    field: RegistrySpec<string, FlowFieldGpu>;
+    camScratch: FloatScratchSpec;
+    /** The committed cube's texture, keyed by its shape (`flowCubeKey`); empty until `uploadFlowField`. */
+    cubes: KeyedSpec<FlowCubeRecord>;
+    cubeSampler: SamplerSpec;
+    /** The cube's model matrix, built once per upload and read every draw. */
+    cubeModel: FloatScratchSpec;
   }
 >;

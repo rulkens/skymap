@@ -1,9 +1,7 @@
 import type { Mat4 } from 'wgpu-matrix';
-import type { FlowField } from './FlowField';
 
-/** A committed velocity cube: its texture, the cube's model matrix (built once, read every draw), and the compute bind group over the shared buffers and its view. */
+/** The committed velocity cube as a frame reads it, assembled by `flowFieldGpu`: the cube's model matrix and the compute bind group over the shared buffers and its texture. */
 export type FlowFieldGpu = {
-  field: FlowField;
-  modelMatrix: Mat4;
-  computeGroup: GPUBindGroup;
+  readonly modelMatrix: Mat4;
+  readonly computeGroup: GPUBindGroup;
 };

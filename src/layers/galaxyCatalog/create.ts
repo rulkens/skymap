@@ -23,6 +23,7 @@ import { SLAB_REVERSED_Z, COSMO } from '../../services/engine/frame/slabs';
 
 import { createGalaxyPointRenderer } from './pointSprites/render/galaxyPointRenderer';
 import { createGalaxyPickRenderer } from './pointSprites/render/galaxyPickRenderer';
+import type { TexturedDiskViews } from './disks/textured/@types/TexturedDiskViews';
 import { createTexturedDiskRenderer } from './disks/textured/render/texturedDiskRenderer';
 import { createProceduralDiskRenderer } from './disks/procedural/render/proceduralDiskRenderer';
 import { createProceduralDiskPickRenderer } from './disks/procedural/render/proceduralDiskPickRenderer';
@@ -53,6 +54,7 @@ export async function create(
   const texturedDiskRenderer = createTexturedDiskRenderer(device, {
     targetFormat: HDR_TARGET_FORMAT,
   });
+  const texturedDiskViews: TexturedDiskViews = { atlas: null, hiRes: null };
   const proceduralDiskRenderer = createProceduralDiskRenderer(device, {
     targetFormat: HDR_TARGET_FORMAT,
   });
@@ -64,7 +66,7 @@ export async function create(
   const { galaxyAtlas, texturedDisks, proceduralDisks, diskPlannerWalk } = wireImpostorSubsystems({
     device,
     requestRender: deps.requestRender,
-    texturedDiskRenderer,
+    texturedDiskViews,
   });
 
   const points = new Map<GalaxyCatalogId, AssetSlot<GalaxyCatalog, GalaxyCatalogReq>>(
@@ -89,7 +91,7 @@ export async function create(
   const hiResFamous = wireHiResFamousSlot({
     device,
     requestRender: deps.requestRender,
-    texturedDiskRenderer,
+    texturedDiskViews,
     texturedDisks,
   });
 
@@ -115,6 +117,7 @@ export async function create(
     pointRenderer,
     pickRenderer,
     texturedDiskRenderer,
+    texturedDiskViews,
     proceduralDiskRenderer,
     proceduralDiskPickRenderer,
     galaxyAtlas,

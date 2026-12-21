@@ -11,8 +11,9 @@ import type { SurfaceTileRenderer } from '../@types/SurfaceTileRenderer';
 import type { SurfaceTileRendererOptions } from '../@types/SurfaceTileRendererOptions';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
-import { growableBuffer } from '../../../../../services/gpu/resources/growableBuffer';
+import { bufferSlot } from '../../../../../services/gpu/resources/bufferSlot';
 import { meshBuffers } from '../../../../../services/gpu/resources/meshBuffers';
+import { scratch } from '../../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
 import { MESH_SHADOW_CASTERS_BYTES } from '../../../../../data/mesh/meshShadowCastersLayout';
 import { SURFACE_TILE_MESH_RESOLUTION } from '../../format/data/surfaceTileParams';
@@ -44,8 +45,12 @@ export function createSurfaceTileRenderer(
       },
       resources: {
         uniforms: uniformBuffer('surface-tile-uniform-buffer', SURFACE_TILE_UNIFORMS.size),
-        patches: growableBuffer(
+        uniformScratch: scratch('surface-tile-uniform-scratch', {
+          floats: SURFACE_TILE_UNIFORMS.size / 4,
+        }),
+        patches: bufferSlot(
           'surface-tile-patch-instances',
+          GPUBufferUsage.STORAGE,
           SURFACE_TILE_INITIAL_PATCH_CAPACITY * PATCH_INSTANCE.size,
         ),
         // Indices only: every vertex is derived from `vertex_index` and the patch record.

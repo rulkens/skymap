@@ -13,6 +13,7 @@ import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { mapLayers } from '../../../../services/gpu/resources/mapLayers';
 import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
+import { scratch } from '../../../../services/gpu/resources/scratch';
 import { EARTH_CUBESPHERE_FACE_RESOLUTION } from '../data/earthCubesphereFaceResolution';
 import { EARTH_MAP_KINDS } from '../data/earthMapKinds';
 import { EARTH_MAP_SAMPLER } from '../data/earthMapSampler';
@@ -34,6 +35,7 @@ export function createEarthRenderer(device: GPUDevice, opts: EarthRendererOption
       },
       resources: {
         uniforms: uniformBuffer('earth-uniform-buffer', EARTH_SURFACE_UNIFORMS.size),
+        scratch: scratch('earth-scratch', { floats: EARTH_SURFACE_UNIFORMS.size / 4 }),
         // Tangents (unit +u=east) feed the fragment's tangent-space normal mapping.
         mesh: meshBuffers('earth', [mesh.positions, mesh.uvs, mesh.tangents], mesh.indices),
         maps: mapLayers('earth', {

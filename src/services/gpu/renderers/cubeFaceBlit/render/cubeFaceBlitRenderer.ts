@@ -10,6 +10,7 @@ import type { TargetFormatOptions } from '../../../../../@types/rendering/Target
 import BLIT from '../../../shaders/cubeFaceBlit/cubeFaceBlit.wesl?static';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
+import { scratch } from '../../../resources/scratch';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { CUBE_FACE_BLIT_SAMPLER } from '../data/cubeFaceBlitSampler';
 import { cubeFaceBlitPipeline } from './pipelines/cubeFaceBlitPipeline';
@@ -25,6 +26,9 @@ export function createCubeFaceBlitRenderer(
       specs: { blit: cubeFaceBlitPipeline(opts) },
       resources: {
         uniforms: uniformBuffer('cubeFaceBlit-uniform', BLIT.structs.BlitUniforms.uniform.size),
+        scratch: scratch('cubeFaceBlit-scratch', {
+          floats: BLIT.structs.BlitUniforms.uniform.size / 4,
+        }),
         sampler: CUBE_FACE_BLIT_SAMPLER,
       },
     }),

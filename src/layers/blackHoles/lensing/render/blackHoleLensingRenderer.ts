@@ -33,23 +33,23 @@ export function createBlackHoleLensingRenderer(
           'black-hole-lensing-uniform-buffer',
           BLACK_HOLE_LENSING_UNIFORMS.size,
         ),
-        uniformWords: scratch(
-          'black-hole-lensing-uniform-words',
-          () => new Float32Array(BLACK_HOLE_LENSING_UNIFORMS.size / 4),
-        ),
+        uniformWords: scratch('black-hole-lensing-uniform-words', {
+          floats: BLACK_HOLE_LENSING_UNIFORMS.size / 4,
+        }),
         lutTexture: textureSpec('black-hole-lensing-lut-texture', {
           format: 'r32float',
           dimension: '2d',
           size: { width: LUT_SAMPLE_COUNT, height: 1 },
           usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
         }),
-        lut: scratch('black-hole-lensing-lut', () =>
-          buildSchwarzschildDeflectionLut(LUT_SAMPLE_COUNT),
-        ),
         sampler: BLACK_HOLE_LENSING_SAMPLER,
       },
     }),
   );
-  writeBlackHoleLensingLut(device, renderer.resources.lutTexture, renderer.resources.lut);
+  writeBlackHoleLensingLut(
+    device,
+    renderer.resources.lutTexture,
+    buildSchwarzschildDeflectionLut(LUT_SAMPLE_COUNT),
+  );
   return renderer;
 }

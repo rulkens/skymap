@@ -5,7 +5,6 @@ import BLIT from '../../../../shaders/cubeFaceBlit/cubeFaceBlit.wesl?static';
 import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { CUBE_FACE_BLIT_UNIFORM_SCRATCH } from '../../data/cubeFaceBlitUniformScratch';
 import { CUBE_FACE_BLIT_LAYOUT } from '../layouts/cubeFaceBlitLayout';
 
 /**
@@ -18,8 +17,8 @@ export const drawCubeFaceBlit: DrawFn<
   [basis: Readonly<Mat3>, cube: GPUTextureView]
 > = (pass, blit, basis, cube) => {
   const { device, pipelines, resources } = blit;
-  writeUniforms(BLIT.structs.BlitUniforms.uniform, CUBE_FACE_BLIT_UNIFORM_SCRATCH, { basis });
-  device.queue.writeBuffer(resources.uniforms, 0, CUBE_FACE_BLIT_UNIFORM_SCRATCH);
+  writeUniforms(BLIT.structs.BlitUniforms.uniform, resources.scratch, { basis });
+  device.queue.writeBuffer(resources.uniforms, 0, resources.scratch);
   const bindGroup = device.createBindGroup({
     label: 'cubeFaceBlit-bg',
     layout: bindGroupLayout(device, CUBE_FACE_BLIT_LAYOUT),

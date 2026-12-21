@@ -2,8 +2,9 @@ import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
 import type { MeshBuffersSpec } from '../../../../../@types/rendering/resources/MeshBuffersSpec';
 import type { SamplerSpec } from '../../../../../@types/rendering/resources/SamplerSpec';
-import type { GrowableBufferSpec } from '../../../../../@types/rendering/resources/GrowableBufferSpec';
+import type { BufferSlotSpec } from '../../../../../@types/rendering/resources/BufferSlotSpec';
 import type { TextureSpec } from '../../../../../@types/rendering/resources/TextureSpec';
+import type { FloatScratchSpec } from '../../../../../@types/rendering/resources/FloatScratchSpec';
 import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
 
 /**
@@ -20,7 +21,8 @@ export type SurfaceTileDef = RendererDef<
   },
   {
     uniforms: UniformBufferSpec;
-    patches: GrowableBufferSpec;
+    uniformScratch: FloatScratchSpec;
+    patches: BufferSlotSpec;
     indices: MeshBuffersSpec;
     baseSampler: SamplerSpec;
     atlasSampler: SamplerSpec;

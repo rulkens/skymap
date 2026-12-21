@@ -6,8 +6,6 @@ import { drawMesh } from '../../../../../services/gpu/resources/drawMesh';
 import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
 import { CLOUD_SHELL_UNIFORMS } from '../../data/cloudShellUniforms';
 
-const scratch = new Float32Array(CLOUD_SHELL_UNIFORMS.size / 4);
-
 /**
  * Draw the shell into the current pass, once per frame. `inside` (camera below the shell
  * radius) selects the front-cull variant: the outside one's back-cull discards every triangle
@@ -18,8 +16,8 @@ export const drawCloudShell: DrawFn<
   [uniforms: CloudShellUniformValues, inside: boolean, mirrored: boolean]
 > = (pass, shell, uniforms, inside, mirrored) => {
   const { device, pipelines, resources } = shell;
-  writeUniforms(CLOUD_SHELL_UNIFORMS, scratch, uniforms);
-  device.queue.writeBuffer(resources.uniforms, 0, scratch);
+  writeUniforms(CLOUD_SHELL_UNIFORMS, resources.scratch, uniforms);
+  device.queue.writeBuffer(resources.uniforms, 0, resources.scratch);
   pass.setPipeline(inside !== mirrored ? pipelines.inside : pipelines.outside);
   pass.setBindGroup(0, bodyMapBindGroup(device, resources.maps, resources.uniforms));
   drawMesh(pass, resources.mesh);

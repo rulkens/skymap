@@ -1,5 +1,6 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
+import type { StructureMarkerBatch } from '../../@types/StructureMarkerBatch';
 import type { StructureMarkersDef } from '../../@types/StructureMarkersDef';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
@@ -20,10 +21,10 @@ import { MARKER_SOURCE_LAYOUT } from '../layouts/structureMarkerSourceLayout';
  */
 export const drawStructureMarkerPick: DrawFn<
   StructureMarkersDef,
-  [viewProj: Float64Array, viewportPx: Vec2, pxPerRad: number]
-> = (pass, markers, viewProj, viewportPx, pxPerRad) => {
+  [batch: StructureMarkerBatch, viewProj: Float64Array, viewportPx: Vec2, pxPerRad: number]
+> = (pass, markers, batch, viewProj, viewportPx, pxPerRad) => {
   const { device, pipelines, resources } = markers;
-  const { batch, instances, pickCamera, fade } = resources;
+  const { instances, pickCamera, fade } = resources;
   if (batch.total === 0 || instances.current === null) return;
 
   writeUniforms(MARKER_CAMERA_UNIFORMS, batch.camera, {

@@ -12,7 +12,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { HI_RES_LAYER_COUNT } from '../../../../../src/layers/galaxyCatalog/hiResFamous/data/hiResLayerCount';
 import { HI_RES_LAYER_SIDE_BY_TIER } from '../../../../../src/layers/galaxyCatalog/hiResFamous/data/hiResLayerSideByTier';
 import type { Tier } from '../../../../../packages/shared/src/@types/data/Tier';
-import type { TexturedDiskRenderer } from '../../../../../src/layers/galaxyCatalog/disks/textured/@types/TexturedDiskRenderer';
+import type { TexturedDiskViews } from '../../../../../src/layers/galaxyCatalog/disks/textured/@types/TexturedDiskViews';
 
 const reqFor = (tier: Tier) => ({ layerSide: HI_RES_LAYER_SIDE_BY_TIER[tier] });
 
@@ -60,11 +60,11 @@ import { wireHiResFamousSlot } from '../../../../../src/layers/galaxyCatalog/dis
 import { createHiResFamousTexture } from '../../../../../src/layers/galaxyCatalog/hiResFamous/load/hiResFamousTexture';
 
 function makeSlot() {
-  const texturedDiskRenderer = {} as TexturedDiskRenderer;
+  const texturedDiskViews = { atlas: null, hiRes: null } as TexturedDiskViews;
   return wireHiResFamousSlot({
     device: {} as GPUDevice,
     requestRender: vi.fn(),
-    texturedDiskRenderer,
+    texturedDiskViews,
     texturedDisks: {
       setHiResFamous: vi.fn((s: { __id?: string } | undefined) =>
         shared.calls.push(`setHiResFamous ${s?.__id}`),

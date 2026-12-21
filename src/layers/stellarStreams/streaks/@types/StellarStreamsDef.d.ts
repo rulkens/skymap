@@ -1,7 +1,7 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
-import type { DynamicBufferSpec } from '../../../../@types/rendering/resources/DynamicBufferSpec';
-import type { ScratchSpec } from '../../../../@types/rendering/resources/ScratchSpec';
+import type { BufferSlotSpec } from '../../../../@types/rendering/resources/BufferSlotSpec';
+import type { FloatScratchSpec } from '../../../../@types/rendering/resources/FloatScratchSpec';
 import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
 
 /**
@@ -14,7 +14,7 @@ export type StellarStreamsDef = RendererDef<
   {
     streakUniforms: UniformBufferSpec;
     hazeUniforms: UniformBufferSpec;
-    scratch: ScratchSpec<Float32Array>;
-    particles: DynamicBufferSpec;
+    scratch: FloatScratchSpec;
+    particles: BufferSlotSpec;
   }
 >;

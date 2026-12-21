@@ -8,12 +8,9 @@ import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { sizedBufferBinding } from '../../../../resources/sizedBufferBinding';
 import { BODY_PICK_MAX_SPHERE_DRAWS } from '../../data/bodyPickMaxSphereDraws';
 import { BODY_PICK_SLOT_STRIDE } from '../../data/bodyPickSlotStride';
-import { bodyPickCursors } from '../../utils/bodyPickCursors';
 import { BODY_PICK_SPHERE_LAYOUT } from '../layouts/bodyPickSphereLayout';
 
 const LAYOUT = SPHERE_PICK.structs.SpherePickUniforms.uniform;
-// Written and uploaded within one call, so one scratch serves every instance.
-const SCRATCH = new Float32Array(LAYOUT.size / 4);
 
 /**
  * Record ONE body sphere into an already-begun pick pass. Each call takes the next uniform slot of
@@ -25,17 +22,16 @@ export const drawBodyPickSphere: DrawFn<BodyPickDef, [args: BodySpherePickArgs]>
   args,
 ) => {
   const { device, pipelines, resources } = pick;
-  const cursors = bodyPickCursors.get(resources.sphereUniforms) ?? { sphere: 0, point: 0 };
-  bodyPickCursors.set(resources.sphereUniforms, cursors);
-  if (cursors.sphere >= BODY_PICK_MAX_SPHERE_DRAWS) return;
+  const slot = resources.sphereCursor[0]!;
+  if (slot >= BODY_PICK_MAX_SPHERE_DRAWS) return;
 
-  writeUniforms(LAYOUT, SCRATCH, {
+  writeUniforms(LAYOUT, resources.sphereScratch, {
     mvp: args.mvp,
     camPosLocal: args.camPosLocal,
     packedId: args.packedId >>> 0,
   });
-  const offset = cursors.sphere * BODY_PICK_SLOT_STRIDE;
-  device.queue.writeBuffer(resources.sphereUniforms, offset, SCRATCH);
+  const offset = slot * BODY_PICK_SLOT_STRIDE;
+  device.queue.writeBuffer(resources.sphereUniforms, offset, resources.sphereScratch);
 
   pass.setPipeline(pipelines.sphere);
   pass.setBindGroup(
@@ -48,5 +44,5 @@ export const drawBodyPickSphere: DrawFn<BodyPickDef, [args: BodySpherePickArgs]>
     [offset],
   );
   drawMesh(pass, resources.sphereMesh);
-  cursors.sphere += 1;
+  resources.sphereCursor[0] = slot + 1;
 };

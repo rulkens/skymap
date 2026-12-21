@@ -6,12 +6,14 @@ import type { GalaxyPointDrawSettings } from '../../@types/GalaxyPointDrawSettin
 import { SOURCE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/sourceUniforms';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 import { GALAXY_CATALOG_SOURCES } from '../../../sources/galaxyCatalogSources';
+import { bufferBindGroup } from '../../../../../services/gpu/resources/bufferBindGroup';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { UNIFORM_SLOT_STRIDE } from '../../../../../services/gpu/resources/uniformSlotStride';
+import { GALAXY_POINT_UNIFORM_LAYOUT } from '../../data/galaxyPointUniformLayout';
+import { GALAXY_FADE_BYTES } from '../../data/galaxyFadeBytes';
+import { galaxyCatalogCount } from '../../utils/galaxyCatalogCount';
 import { writeGalaxyPointUniforms } from '../../utils/writeGalaxyPointUniforms';
 import { GALAXY_POINT_LAYOUT } from '../layouts/galaxyPointLayout';
-
-// 16 bytes (opacity + pad) per fade write; the pad stays zero. Written and uploaded inside one call.
-const FADE_SCRATCH = new Float32Array(4);
 
 /**
  * The per-frame uniforms into this call's own view slot, then one instanced draw per visible
@@ -24,27 +26,40 @@ export const drawGalaxyPoints: DrawFn<
   [viewProj: Mat4, viewportPx: Vec2, settings: GalaxyPointDrawSettings]
 > = (pass, points, viewProj, viewportPx, settings) => {
   const { device, pipelines, resources } = points;
-  if (resources.uploaded.size === 0) return;
+  if (resources.uploaded.cache.size === 0) return;
   const { viewSlot } = settings;
-  const uniforms = resources.uniforms[viewSlot]!;
-  writeGalaxyPointUniforms(device, uniforms, resources.scratch, viewProj, viewportPx, settings, 0);
+  const { uniforms } = resources;
+  const offset = viewSlot * UNIFORM_SLOT_STRIDE;
+  writeGalaxyPointUniforms(device, uniforms, offset, resources.scratch, viewProj, viewportPx, settings, 0);
 
   pass.setPipeline(pipelines.points);
-  pass.setBindGroup(0, cachedBindGroup(device, GALAXY_POINT_LAYOUT, uniforms));
+  pass.setBindGroup(
+    0,
+    bufferBindGroup(
+      device,
+      GALAXY_POINT_LAYOUT,
+      uniforms,
+      offset,
+      GALAXY_POINT_UNIFORM_LAYOUT.size,
+    ),
+  );
   // @group(3): the engine's shared focus group, written once per frame; bound once, not per source.
   pass.setBindGroup(3, settings.focusBindGroup);
 
   for (const source of GALAXY_CATALOG_SOURCES) {
-    const catalog = resources.uploaded.get(source);
-    if (catalog === undefined) continue;
+    const catalog = resources.uploaded.cache.get(source);
+    const vertexBuffer = catalog?.vertex.current;
+    if (catalog === undefined || !vertexBuffer) continue;
     const fadeOpacity = settings.fadeOpacityOf(source);
     if (fadeOpacity === 0) continue;
-    FADE_SCRATCH[0] = fadeOpacity;
-    const fade = catalog.fade[viewSlot]!;
-    device.queue.writeBuffer(fade, 0, FADE_SCRATCH);
-    pass.setBindGroup(1, cachedBindGroup(device, FADE_UNIFORMS_LAYOUT, fade));
-    pass.setBindGroup(2, cachedBindGroup(device, SOURCE_UNIFORMS_LAYOUT, catalog.sourceBuffer));
-    pass.setVertexBuffer(0, catalog.vertexBuffer);
-    pass.draw(3, catalog.count);
+    resources.fadeScratch[0] = fadeOpacity;
+    device.queue.writeBuffer(catalog.fade, offset, resources.fadeScratch);
+    pass.setBindGroup(
+      1,
+      bufferBindGroup(device, FADE_UNIFORMS_LAYOUT, catalog.fade, offset, GALAXY_FADE_BYTES),
+    );
+    pass.setBindGroup(2, cachedBindGroup(device, SOURCE_UNIFORMS_LAYOUT, catalog.source));
+    pass.setVertexBuffer(0, vertexBuffer);
+    pass.draw(3, galaxyCatalogCount(vertexBuffer));
   }
 };

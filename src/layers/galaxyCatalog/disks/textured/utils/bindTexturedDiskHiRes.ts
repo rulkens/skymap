@@ -1,6 +1,6 @@
-import type { TexturedDiskRenderer } from '../@types/TexturedDiskRenderer';
+import type { TexturedDiskViews } from '../@types/TexturedDiskViews';
 
 /** The hi-res array's view; until this and the atlas are both bound, `drawTexturedDisks` draws nothing. */
-export function bindTexturedDiskHiRes(disks: TexturedDiskRenderer, view: GPUTextureView): void {
-  disks.resources.views.set('hiRes', view);
+export function bindTexturedDiskHiRes(views: TexturedDiskViews, view: GPUTextureView): void {
+  views.hiRes = view;
 }

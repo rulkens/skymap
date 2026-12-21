@@ -2,7 +2,7 @@
  * flowFieldRenderer — the CF4++ peculiar-velocity flow layer and the engine's one compute-heavy
  * renderer: a shared particle buffer set (`part` / `trail` / `acc`), three compute kernels
  * (`seed` / `advect` / `streamline`) behind one compute layout, and the additive ribbon.
- * The committed cube arrives through `uploadFlowField` into `resources.field`; the dispatch and
+ * The committed cube arrives through `uploadFlowField` into `resources.cubes`; the dispatch and
  * the draw are `encodeFlow` / `drawFlowRibbons`, and what carries between frames is `FlowSim`.
  * Design: `docs/superpowers/specs/2026-06-04-flow-field-integration-design.md` (§1, §3, §5).
  *
@@ -16,10 +16,14 @@
 
 import type { FlowFieldRenderer } from '../@types/FlowFieldRenderer';
 import type { FlowFieldPipelineOptions } from '../@types/FlowFieldPipelineOptions';
-import type { FlowFieldGpu } from '../@types/FlowFieldGpu';
+import type { FlowCubeRecord } from '../@types/FlowCubeRecord';
+import { gpuTextureFormatForChannels } from '../../../../utils/gpu/gpuTextureFormatForChannels';
+import { parseFlowCubeKey } from '../utils/parseFlowCubeKey';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { registry } from '../../../../services/gpu/resources/registry';
+import { keyed } from '../../../../services/gpu/resources/keyed';
+import { samplerSpec } from '../../../../services/gpu/resources/samplerSpec';
+import { textureSpec } from '../../../../services/gpu/resources/textureSpec';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { storageBuffer } from '../../../../services/gpu/resources/storageBuffer';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
@@ -52,16 +56,24 @@ export function createFlowFieldRenderer(
         // Advect's carried distance, one f32 per particle (streamline ignores it).
         acc: storageBuffer('flow-acc', MAX_PARTICLES * 4),
         integratorUniforms: uniformBuffer('flow-compPrm', FLOW_INTEGRATOR_LAYOUT.size),
-        integratorScratch: scratch(
-          'flow-compPrm-scratch',
-          () => new Float32Array(FLOW_INTEGRATOR_LAYOUT.size / 4),
-        ),
+        integratorScratch: scratch('flow-compPrm-scratch', {
+          floats: FLOW_INTEGRATOR_LAYOUT.size / 4,
+        }),
         camUniforms: uniformBuffer('flow-camBuf', FLOW_CAM_LAYOUT.size),
-        camScratch: scratch(
-          'flow-camBuf-scratch',
-          () => new Float32Array(FLOW_CAM_LAYOUT.size / 4),
-        ),
-        field: registry<string, FlowFieldGpu>('flow-field'),
+        camScratch: scratch('flow-camBuf-scratch', { floats: FLOW_CAM_LAYOUT.size / 4 }),
+        cubes: keyed('flow-field-cube', (key): FlowCubeRecord => {
+          const { n, channels } = parseFlowCubeKey(key);
+          return {
+            cube: textureSpec('flow-field-cube', {
+              size: [n, n, n],
+              dimension: '3d',
+              format: gpuTextureFormatForChannels(channels),
+              usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+            }),
+          };
+        }),
+        cubeSampler: samplerSpec('flow-field-cube', { magFilter: 'linear', minFilter: 'linear' }),
+        cubeModel: scratch('flow-field-cube-model', { floats: 16 }),
       },
     }),
   );

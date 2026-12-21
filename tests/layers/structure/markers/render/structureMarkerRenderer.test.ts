@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { descriptorOf, fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { COSMO, NEAR0 } from '../../../../../src/services/engine/frame/slabs';
+import { createStructureMarkerBatch } from '../../../../../src/layers/structure/markers/utils/createStructureMarkerBatch';
 import { createStructureMarkerRenderer } from '../../../../../src/layers/structure/markers/render/structureMarkerRenderer';
 import { drawStructureMarkers } from '../../../../../src/layers/structure/markers/render/draw/drawStructureMarkers';
 import { drawStructureMarkerPick } from '../../../../../src/layers/structure/markers/render/draw/drawStructureMarkerPick';
@@ -26,20 +27,20 @@ async function build(
   categories: readonly StructureId[] = STRUCTURE_IDS,
 ) {
   const device = fakeGpuDevice();
+  const batch = createStructureMarkerBatch(categories);
   const renderer = createStructureMarkerRenderer(device, {
     targetFormat: 'rgba16float',
     slab,
-    categories,
     codeOf: CODE_OF,
   });
   await compiled(device, ...Object.values(renderer.specs));
   const markers = ready(device, renderer)!;
   const { pass, commands } = fakeRenderPass(device);
   const draw = (descriptors: readonly StructureMarkerDescriptor[], eye: Vec3 = [0, 0, 0]) =>
-    drawStructureMarkers(pass, markers, descriptors, eye, IDENTITY, [8, 8], 1000);
+    drawStructureMarkers(pass, markers, batch, descriptors, eye, IDENTITY, [8, 8], 1000);
   const pick = (vp = IDENTITY, viewportPx: Vec2 = [8, 8]) =>
-    drawStructureMarkerPick(pass, markers, vp, viewportPx, 1000);
-  const total = () => renderer.resources.batch.total;
+    drawStructureMarkerPick(pass, markers, batch, vp, viewportPx, 1000);
+  const total = () => batch.total;
   return { device, renderer, draw, pick, total, commands };
 }
 

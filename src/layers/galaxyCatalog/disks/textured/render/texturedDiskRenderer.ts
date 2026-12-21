@@ -11,10 +11,10 @@ import type { TexturedDiskRenderer } from '../@types/TexturedDiskRenderer';
 import type { TexturedDiskPipelineOptions } from '../@types/TexturedDiskPipelineOptions';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
-import { registry } from '../../../../../services/gpu/resources/registry';
 import { samplerSpec } from '../../../../../services/gpu/resources/samplerSpec';
 import { scratch } from '../../../../../services/gpu/resources/scratch';
-import { uniformRing } from '../../../../../services/gpu/resources/uniformRing';
+import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
+import { VIEW_SLOT_COUNT } from '../../../../../utils/gpu/createViewSlotUniformRing';
 import { vertexBuffer } from '../../../../../services/gpu/resources/vertexBuffer';
 import { BYTES_PER_INSTANCE } from '../../quad/data/quadInstanceLayout';
 import { TEXTURED_DISK_MAX_INSTANCES } from '../data/texturedDiskMaxInstances';
@@ -45,14 +45,12 @@ export function createTexturedDiskRenderer(
         // One buffer per view slot: the sky-capture sweep's draws (one per face, one submit) each
         // carry their own camera. The instance buffer needs no ring, every draw re-uploads the
         // same disks (computed once per frame, upstream of the sweep).
-        uniforms: uniformRing('disk-uniforms', bytes),
-        uniformScratch: scratch('disk-uniform-scratch', () => new Float32Array(bytes / 4)),
+        uniforms: uniformBuffer('disk-uniforms', bytes, VIEW_SLOT_COUNT),
+        uniformScratch: scratch('disk-uniform-scratch', { floats: bytes / 4 }),
         instances: vertexBuffer('disk-instances', TEXTURED_DISK_MAX_INSTANCES * BYTES_PER_INSTANCE),
-        instanceScratch: scratch(
-          'disk-instance-scratch',
-          () => new Float32Array((TEXTURED_DISK_MAX_INSTANCES * BYTES_PER_INSTANCE) / 4),
-        ),
-        views: registry<string, GPUTextureView>('disk-views'),
+        instanceScratch: scratch('disk-instance-scratch', {
+          floats: (TEXTURED_DISK_MAX_INSTANCES * BYTES_PER_INSTANCE) / 4,
+        }),
         atlasSampler: samplerSpec('disk-sampler', LINEAR_CLAMP),
         hiResSampler: samplerSpec('disk-hires-sampler', LINEAR_CLAMP),
       },

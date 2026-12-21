@@ -117,7 +117,7 @@ describe('drawSurfaceTiles', () => {
       ),
     );
     expect(commandsNamed(commands, 'drawIndexed')[0]!.args[1]).toBe(count);
-    const patches = view.resources.patches.buffer;
+    const patches = view.resources.patches.current!;
     expect(patches.size).toBeGreaterThanOrEqual(count * PATCH_INSTANCE.size);
     const written = device.calls.writeBuffer.find((w) => w.buffer === patches)!;
     expect(written.size).toBe((count * PATCH_INSTANCE.size) / 4);

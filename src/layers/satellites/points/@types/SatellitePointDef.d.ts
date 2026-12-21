@@ -1,7 +1,7 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
-import type { RegistrySpec } from '../../../../@types/rendering/resources/RegistrySpec';
-import type { ScratchSpec } from '../../../../@types/rendering/resources/ScratchSpec';
+import type { BufferSlotSpec } from '../../../../@types/rendering/resources/BufferSlotSpec';
+import type { FloatScratchSpec } from '../../../../@types/rendering/resources/FloatScratchSpec';
 import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
 
 /**
@@ -15,8 +15,8 @@ export type SatellitePointDef = RendererDef<
     uniforms: UniformBufferSpec;
     occluders: UniformBufferSpec;
     profiles: UniformBufferSpec;
-    scratch: ScratchSpec<Float32Array>;
-    profileScratch: ScratchSpec<Float32Array>;
-    instances: RegistrySpec<string, GPUBuffer>;
+    scratch: FloatScratchSpec;
+    profileScratch: FloatScratchSpec;
+    instances: BufferSlotSpec;
   }
 >;

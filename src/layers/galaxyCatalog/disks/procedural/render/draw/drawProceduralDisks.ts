@@ -18,6 +18,7 @@ export const drawProceduralDisks: DrawFn<
   const buffer = uploadProceduralInstances(
     device,
     resources.instances,
+    resources.packed,
     instances,
     frame.pickCodeOf,
   );

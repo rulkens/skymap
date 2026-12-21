@@ -2,7 +2,7 @@ import type { SatellitePointRenderer } from '../@types/SatellitePointRenderer';
 import type { SatelliteSweep } from '../../sweep/@types/SatelliteSweep';
 import { SATELLITE_INSTANCE_STRIDE } from '../data/satelliteInstanceLayout';
 import { liveSatelliteCount } from './liveSatelliteCount';
-import { gpuBuffer } from '../../../../services/gpu/resources/gpuBuffer';
+import { ensureBufferBytes } from '../../../../services/gpu/resources/ensureBufferBytes';
 
 /**
  * Packs the valid satellites of `sweep` densely into the renderer's instance buffer (grown
@@ -29,16 +29,5 @@ export function uploadSatelliteSweep(
     words[at + 8] = profileCode[k]!;
     at += SATELLITE_INSTANCE_STRIDE / 4;
   }
-  let buffer = resources.instances.get('instances');
-  if (buffer === undefined || buffer.size < floats.byteLength) {
-    buffer?.destroy();
-    buffer = gpuBuffer(
-      device,
-      'satellite-points-instances',
-      GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
-      floats.byteLength,
-    );
-    resources.instances.set('instances', buffer);
-  }
-  device.queue.writeBuffer(buffer, 0, floats);
+  device.queue.writeBuffer(ensureBufferBytes(device, resources.instances, floats.byteLength), 0, floats);
 }

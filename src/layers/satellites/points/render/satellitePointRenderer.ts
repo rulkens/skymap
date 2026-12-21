@@ -10,7 +10,7 @@ import type { SatellitePointRenderer } from '../@types/SatellitePointRenderer';
 import type { SatellitePointPipelineOptions } from '../@types/SatellitePointPipelineOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { registry } from '../../../../services/gpu/resources/registry';
+import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../services/gpu/renderers/bodies/data/trailOcclusionUniforms';
@@ -36,15 +36,9 @@ export function createSatellitePointRenderer(
           TRAIL_OCCLUSION_UNIFORMS.size,
         ),
         profiles: uniformBuffer('satellite-points-profiles', profileBytes),
-        scratch: scratch(
-          'satellite-points-scratch',
-          () => new Float32Array(SATELLITE_UNIFORM_LAYOUT.size / 4),
-        ),
-        profileScratch: scratch(
-          'satellite-points-profile-scratch',
-          () => new Float32Array(profileBytes / 4),
-        ),
-        instances: registry<string, GPUBuffer>('satellite-points-instances'),
+        scratch: scratch('satellite-points-scratch', { floats: SATELLITE_UNIFORM_LAYOUT.size / 4 }),
+        profileScratch: scratch('satellite-points-profile-scratch', { floats: profileBytes / 4 }),
+        instances: bufferSlot('satellite-points-instances', GPUBufferUsage.VERTEX),
       },
     }),
   );

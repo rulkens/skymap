@@ -13,9 +13,9 @@ export const drawSatellitePoints: DrawFn<SatellitePointDef, [frame: SatellitePoi
   frame,
 ) => {
   const { device, pipelines, resources } = points;
-  const instances = resources.instances.get('instances');
+  const instances = resources.instances.current;
   const count = liveSatelliteCount(frame.sweep);
-  if (instances === undefined || count === 0) return;
+  if (instances === null || count === 0) return;
   uploadTrailOcclusion(
     device,
     resources.occluders,

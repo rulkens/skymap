@@ -1,10 +1,10 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
-import type { ScratchSpec } from '../../../../@types/rendering/resources/ScratchSpec';
+import type { FloatScratchSpec } from '../../../../@types/rendering/resources/FloatScratchSpec';
 import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
 
 /** The asteroid pick stamp: its own uniform and occluder buffers, so a pick never rewrites the frame's. */
 export type AsteroidPickDef = RendererDef<
   { pick: RenderPipelineSpec },
-  { uniforms: UniformBufferSpec; occluders: UniformBufferSpec; scratch: ScratchSpec<Float32Array> }
+  { uniforms: UniformBufferSpec; occluders: UniformBufferSpec; scratch: FloatScratchSpec }
 >;

@@ -14,6 +14,7 @@ import { COSMO, NEAR0 } from '../../services/engine/frame/slabs';
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { STRUCTURE_IDS_BY_SCALE } from '../../data/structure/structureIdsByScale';
 import { createStructureStore } from './catalog/load/createStructureStore';
+import { createStructureMarkerBatch } from './markers/utils/createStructureMarkerBatch';
 import { createStructureMarkerRenderer } from './markers/render/structureMarkerRenderer';
 import { catalogPickCodes } from '../../utils/picking/catalogPickCodes';
 import { STRUCTURE_IDS } from '../../data/structure/structureIds';
@@ -31,16 +32,22 @@ export async function create(deps: LayerCoreDeps<StructureFacts>): Promise<Struc
   const cosmoRenderer = createStructureMarkerRenderer(deps.ctx.device, {
     targetFormat: HDR_TARGET_FORMAT,
     slab: COSMO,
-    categories: STRUCTURE_IDS_BY_SCALE.cosmic,
     codeOf: pickCodes.pickCodeOf,
   });
   const nearRenderer = createStructureMarkerRenderer(deps.ctx.device, {
     targetFormat: HDR_TARGET_FORMAT,
     slab: NEAR0,
-    categories: STRUCTURE_IDS_BY_SCALE.milkyWay,
     codeOf: pickCodes.pickCodeOf,
   });
   const slot = createStructureCatalogSlot();
   wireStructureProjection({ store, slot }, deps.publish);
-  return { store, cosmoRenderer, nearRenderer, pickCodes, slot };
+  return {
+    store,
+    cosmoRenderer,
+    nearRenderer,
+    cosmoBatch: createStructureMarkerBatch(STRUCTURE_IDS_BY_SCALE.cosmic),
+    nearBatch: createStructureMarkerBatch(STRUCTURE_IDS_BY_SCALE.milkyWay),
+    pickCodes,
+    slot,
+  };
 }

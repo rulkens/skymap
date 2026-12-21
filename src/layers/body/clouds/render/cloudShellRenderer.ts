@@ -14,6 +14,7 @@ import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { mapLayers } from '../../../../services/gpu/resources/mapLayers';
 import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
+import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
 import { CLOUD_SHELL_MAP_KINDS } from '../data/cloudShellMapKinds';
 import { CLOUD_SHELL_MAP_SAMPLER } from '../data/cloudShellMapSampler';
@@ -37,6 +38,7 @@ export function createCloudShellRenderer(
       },
       resources: {
         uniforms: uniformBuffer('cloudShell-uniform-buffer', CLOUD_SHELL_UNIFORMS.size),
+        scratch: scratch('cloudShell-scratch', { floats: CLOUD_SHELL_UNIFORMS.size / 4 }),
         mesh: meshBuffers('cloudShell', [mesh.positions, mesh.uvs], mesh.indices),
         maps: mapLayers('cloudShell', {
           maps: CLOUD_SHELL_MAP_KINDS,

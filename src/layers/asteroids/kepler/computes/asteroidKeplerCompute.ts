@@ -26,7 +26,7 @@ export function asteroidKeplerCompute(runtime: AsteroidsRuntime): ContentCompute
     scope: 'once',
     fade: 'asteroids',
     encodeRenderers: () => ({
-      solver: asteroidKeplerRows(runtime.solver) === null ? null : runtime.solver,
+      solver: asteroidKeplerRows(runtime) === null ? null : runtime.solver,
     }),
     encode(encoder, ctx, state, claimTimestampWrites, { solver }, fade) {
       const { simDays } = ctx.snapshot;
@@ -39,7 +39,7 @@ export function asteroidKeplerCompute(runtime: AsteroidsRuntime): ContentCompute
       const byClass = catalog?.hCentiByClass;
       const kept = byClass ? asteroidKeptFraction(byClass, fade, zoomAu, tuning) : 1;
       const lift = tuning.lift * state.settings.asteroids.brightness;
-      const rows = asteroidKeplerRows(solver)!;
+      const rows = asteroidKeplerRows(runtime)!;
       // In the encoder, ordered with the passes: a queue write would land before the whole submit.
       encoder.clearBuffer(rows.draws, ASTEROID_INSTANCE_COUNT_BYTE, 4);
       const pass = encoder.beginComputePass({

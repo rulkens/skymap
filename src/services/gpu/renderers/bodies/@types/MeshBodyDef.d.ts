@@ -4,7 +4,7 @@ import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
 import type { KeyedSpec } from '../../../../../@types/rendering/resources/KeyedSpec';
 import type { RegistrySpec } from '../../../../../@types/rendering/resources/RegistrySpec';
 import type { SamplerSpec } from '../../../../../@types/rendering/resources/SamplerSpec';
-import type { ScratchSpec } from '../../../../../@types/rendering/resources/ScratchSpec';
+import type { FloatScratchSpec } from '../../../../../@types/rendering/resources/FloatScratchSpec';
 import type { StateSpec } from '../../../../../@types/rendering/resources/StateSpec';
 import type { TextureSpec } from '../../../../../@types/rendering/resources/TextureSpec';
 import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
@@ -26,8 +26,8 @@ export type MeshBodyDef = RendererDef<
     meshes: RegistrySpec<string, MeshResources>;
     shadow: StateSpec<MeshShadowState>;
     shadowLayers: KeyedSpec<{ matrix: UniformBufferSpec }>;
-    bodyScratch: ScratchSpec<Float32Array>;
-    contactScratch: ScratchSpec<Float32Array>;
-    shadowScratch: ScratchSpec<Float32Array>;
+    bodyScratch: FloatScratchSpec;
+    contactScratch: FloatScratchSpec;
+    shadowScratch: FloatScratchSpec;
   }
 >;

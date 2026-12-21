@@ -9,7 +9,7 @@ import type { LocalBubbleRenderer } from '../@types/LocalBubbleRenderer';
 import type { LocalBubbleRendererOptions } from '../@types/LocalBubbleRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { dynamicBuffer } from '../../../../services/gpu/resources/dynamicBuffer';
+import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { LOCAL_BUBBLE_UNIFORMS } from '../data/localBubbleUniforms';
@@ -29,13 +29,10 @@ export function createLocalBubbleRenderer(
       },
       resources: {
         uniforms: uniformBuffer('local-bubble-uniforms-buffer', LOCAL_BUBBLE_UNIFORMS.size),
-        scratch: scratch(
-          'local-bubble-scratch',
-          () => new Float32Array(LOCAL_BUBBLE_UNIFORMS.size / 4),
-        ),
-        positions: dynamicBuffer('local-bubble-position-buffer', GPUBufferUsage.VERTEX),
-        normals: dynamicBuffer('local-bubble-normal-buffer', GPUBufferUsage.VERTEX),
-        indices: dynamicBuffer('local-bubble-index-buffer', GPUBufferUsage.INDEX),
+        scratch: scratch('local-bubble-scratch', { floats: LOCAL_BUBBLE_UNIFORMS.size / 4 }),
+        positions: bufferSlot('local-bubble-position-buffer', GPUBufferUsage.VERTEX),
+        normals: bufferSlot('local-bubble-normal-buffer', GPUBufferUsage.VERTEX),
+        indices: bufferSlot('local-bubble-index-buffer', GPUBufferUsage.INDEX),
       },
     }),
   );

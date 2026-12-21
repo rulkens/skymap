@@ -30,8 +30,6 @@ import { meshBodyPipeline } from './pipelines/meshBodyPipeline';
 import { meshContactPipeline } from './pipelines/meshContactPipeline';
 import { meshShadowPipeline } from './pipelines/meshShadowPipeline';
 
-const floatsOf = (bytes: number) => () => new Float32Array(bytes / 4);
-
 export function createMeshBodyRenderer(
   device: GPUDevice,
   opts: MeshBodyRendererOptions,
@@ -70,12 +68,13 @@ export function createMeshBodyRenderer(
             MESH_SHADOW_DEPTH_UNIFORMS.size,
           ),
         })),
-        bodyScratch: scratch('meshBody-uniform-scratch', floatsOf(MESH_BODY_UNIFORMS.size)),
-        contactScratch: scratch('meshBody-contact-scratch', floatsOf(CONTACT_SHADOW_UNIFORMS.size)),
-        shadowScratch: scratch(
-          'meshBody-shadow-scratch',
-          floatsOf(MESH_SHADOW_DEPTH_UNIFORMS.size),
-        ),
+        bodyScratch: scratch('meshBody-uniform-scratch', { floats: MESH_BODY_UNIFORMS.size / 4 }),
+        contactScratch: scratch('meshBody-contact-scratch', {
+          floats: CONTACT_SHADOW_UNIFORMS.size / 4,
+        }),
+        shadowScratch: scratch('meshBody-shadow-scratch', {
+          floats: MESH_SHADOW_DEPTH_UNIFORMS.size / 4,
+        }),
       },
     }),
   );

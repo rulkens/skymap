@@ -6,13 +6,11 @@ import { drawMesh } from '../../../../../services/gpu/resources/drawMesh';
 import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
 import { RING_UNIFORMS } from '../../data/ringUniforms';
 
-const scratch = new Float32Array(RING_UNIFORMS.size / 4);
-
 /** Draw the ring into the open pass, once per frame (one non-dynamic uniform buffer). */
 export const drawRing: DrawFn<RingDef, [uniforms: RingUniformValues]> = (pass, ring, uniforms) => {
   const { device, pipelines, resources } = ring;
-  writeUniforms(RING_UNIFORMS, scratch, uniforms);
-  device.queue.writeBuffer(resources.uniforms, 0, scratch);
+  writeUniforms(RING_UNIFORMS, resources.scratch, uniforms);
+  device.queue.writeBuffer(resources.uniforms, 0, resources.scratch);
   pass.setPipeline(pipelines.ring);
   pass.setBindGroup(0, bodyMapBindGroup(device, resources.maps, resources.uniforms));
   drawMesh(pass, resources.mesh);

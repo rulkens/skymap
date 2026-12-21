@@ -4,7 +4,7 @@ import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { FlowSettings } from '../../../@types/FlowSettings';
 import type { FlowFieldDef } from '../../@types/FlowFieldDef';
 import type { FlowSim } from '../../@types/FlowSim';
-import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
 import { TRAIL, RIBBON_WIDTH } from '../../data/flowFieldConstants';
 import { FLOW_CAM_LAYOUT } from '../../data/flowUniformLayouts';
@@ -12,9 +12,6 @@ import { FLOW_MODE_CODE } from '../../data/flowModeCode';
 import { clampFlowParams } from '../../utils/clampFlowParams';
 import { flowFieldGpu } from '../../utils/flowFieldGpu';
 import { FLOW_RENDER_LAYOUT } from '../layouts/flowRenderLayout';
-
-// One bind group over the shared buffers, which live as long as the renderer.
-const groups = new WeakMap<GPUBuffer, GPUBindGroup>();
 
 /**
  * The ribbons, additively, into the open HDR pass: `2 * TRAIL` vertices per particle, `count`
@@ -46,20 +43,10 @@ export const drawFlowRibbons: DrawFn<
     resources.camScratch as GPUAllowSharedBufferSource,
   );
 
-  let group = groups.get(resources.camUniforms);
-  if (group === undefined) {
-    group = device.createBindGroup({
-      label: 'flow-render-bg',
-      layout: bindGroupLayout(device, FLOW_RENDER_LAYOUT),
-      entries: [
-        { binding: 0, resource: { buffer: resources.camUniforms } },
-        { binding: 1, resource: { buffer: resources.trail } },
-        { binding: 2, resource: { buffer: resources.part } },
-      ],
-    });
-    groups.set(resources.camUniforms, group);
-  }
   pass.setPipeline(pipelines.ribbon);
-  pass.setBindGroup(0, group);
+  pass.setBindGroup(
+    0,
+    cachedBindGroup(device, FLOW_RENDER_LAYOUT, resources.camUniforms, resources.trail, resources.part),
+  );
   pass.draw(2 * TRAIL, f.count);
 };

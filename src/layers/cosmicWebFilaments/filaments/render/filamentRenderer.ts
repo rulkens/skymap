@@ -8,7 +8,7 @@ import type { FilamentRenderer } from '../@types/FilamentRenderer';
 import type { FilamentRendererOptions } from '../@types/FilamentRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { dynamicBuffer } from '../../../../services/gpu/resources/dynamicBuffer';
+import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
@@ -29,16 +29,12 @@ export function createFilamentRenderer(
       resources: {
         uniforms: uniformBuffer('filaments-uniform-buffer', FILAMENT_UNIFORMS.size),
         fade: uniformBuffer('filaments-fade-uniform', FILAMENT_FADE_UNIFORMS.size),
-        uniformScratch: scratch(
-          'filaments-uniform-scratch',
-          () => new Float32Array(FILAMENT_UNIFORMS.size / 4),
-        ),
-        fadeScratch: scratch(
-          'filaments-fade-scratch',
-          () => new Float32Array(FILAMENT_FADE_UNIFORMS.size / 4),
-        ),
+        uniformScratch: scratch('filaments-uniform-scratch', {
+          floats: FILAMENT_UNIFORMS.size / 4,
+        }),
+        fadeScratch: scratch('filaments-fade-scratch', { floats: FILAMENT_FADE_UNIFORMS.size / 4 }),
         quad: meshBuffers('filaments-quad', [UNIT_QUAD_STRIP_CORNERS], UNIT_QUAD_INDICES),
-        segments: dynamicBuffer('filaments-instance-buffer', GPUBufferUsage.VERTEX),
+        segments: bufferSlot('filaments-instance-buffer', GPUBufferUsage.VERTEX),
       },
     }),
   );

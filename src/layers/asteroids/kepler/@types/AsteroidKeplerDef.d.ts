@@ -1,16 +1,20 @@
 import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
-import type { RegistrySpec } from '../../../../@types/rendering/resources/RegistrySpec';
-import type { ScratchSpec } from '../../../../@types/rendering/resources/ScratchSpec';
+import type { BufferSlotSpec } from '../../../../@types/rendering/resources/BufferSlotSpec';
+import type { FloatScratchSpec } from '../../../../@types/rendering/resources/FloatScratchSpec';
 import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
-import type { AsteroidKeplerRows } from './AsteroidKeplerRows';
 
-/** The Kepler solver: one compute pipeline, its uniforms, and the catalog's GPU rows under key `rows` once uploaded. */
+/** The Kepler solver: one compute pipeline, its uniforms, and the uploaded catalog's buffers (slots, empty until `uploadAsteroidRows`). */
 export type AsteroidKeplerDef = RendererDef<
   { solve: ComputePipelineSpec },
   {
     uniforms: UniformBufferSpec;
-    scratch: ScratchSpec<Float32Array>;
-    rows: RegistrySpec<string, AsteroidKeplerRows>;
+    scratch: FloatScratchSpec;
+    elementsA: BufferSlotSpec;
+    elementsB: BufferSlotSpec;
+    extra: BufferSlotSpec;
+    visible: BufferSlotSpec;
+    visibleTags: BufferSlotSpec;
+    draws: BufferSlotSpec;
   }
 >;

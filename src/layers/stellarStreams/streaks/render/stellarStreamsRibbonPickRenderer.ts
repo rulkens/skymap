@@ -7,7 +7,7 @@
 import type { StellarStreamsRibbonPickRenderer } from '../@types/StellarStreamsRibbonPickRenderer';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { dynamicBuffer } from '../../../../services/gpu/resources/dynamicBuffer';
+import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { STELLAR_STREAMS_RIBBON_PICK_UNIFORMS } from '../data/stellarStreamsRibbonPickUniforms';
@@ -26,11 +26,10 @@ export function createStellarStreamsRibbonPickRenderer(
           'stellar-streams-ribbon-pick-uniforms',
           STELLAR_STREAMS_RIBBON_PICK_UNIFORMS.size,
         ),
-        scratch: scratch(
-          'stellar-streams-ribbon-pick-scratch',
-          () => new Float32Array(STELLAR_STREAMS_RIBBON_PICK_UNIFORMS.size / 4),
-        ),
-        segments: dynamicBuffer('stellar-streams-ribbon-segments', GPUBufferUsage.VERTEX),
+        scratch: scratch('stellar-streams-ribbon-pick-scratch', {
+          floats: STELLAR_STREAMS_RIBBON_PICK_UNIFORMS.size / 4,
+        }),
+        segments: bufferSlot('stellar-streams-ribbon-segments', GPUBufferUsage.VERTEX),
       },
     }),
   );

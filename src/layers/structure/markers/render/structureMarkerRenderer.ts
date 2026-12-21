@@ -12,14 +12,12 @@ import type { StructureMarkerSourceSpecs } from '../@types/StructureMarkerSource
 import { STRUCTURE_IDS } from '../../../../data/structure/structureIds';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { dynamicBuffer } from '../../../../services/gpu/resources/dynamicBuffer';
-import { scratch } from '../../../../services/gpu/resources/scratch';
+import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { MARKER_FADE_DUMMY_BYTES } from '../data/structureMarkerInstance';
 import { MARKER_CAMERA_UNIFORMS } from '../data/structureMarkerCameraUniforms';
 import { MARKER_SOURCE_UNIFORMS } from '../data/structureMarkerSourceUniforms';
 import { writeUniforms } from '../../../../utils/gpu/writeUniforms';
-import { createStructureMarkerBatch } from '../utils/createStructureMarkerBatch';
 import { structureMarkerHaloPipeline } from './pipelines/structureMarkerHaloPipeline';
 import { structureMarkerRingPickPipeline } from './pipelines/structureMarkerRingPickPipeline';
 import { structureMarkerRingPipeline } from './pipelines/structureMarkerRingPipeline';
@@ -48,8 +46,7 @@ export function createStructureMarkerRenderer(
         camera: uniformBuffer('structure-marker-uniforms', MARKER_CAMERA_UNIFORMS.size),
         pickCamera: uniformBuffer('structure-marker-pick-camera', MARKER_CAMERA_UNIFORMS.size),
         fade: uniformBuffer('structure-marker-fade-dummy', MARKER_FADE_DUMMY_BYTES),
-        instances: dynamicBuffer('structure-marker-instances', GPUBufferUsage.VERTEX),
-        batch: scratch('structure-marker-batch', () => createStructureMarkerBatch(opts.categories)),
+        instances: bufferSlot('structure-marker-instances', GPUBufferUsage.VERTEX),
         ...sourceSpecs,
       },
     }),

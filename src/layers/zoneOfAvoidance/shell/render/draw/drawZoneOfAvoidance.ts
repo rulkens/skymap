@@ -36,7 +36,7 @@ export const drawZoneOfAvoidance: DrawFn<
     WHOLE_CANVAS_NDC,
     0,
   );
-  device.queue.writeBuffer(resources.uniforms, 0, resources.scratch.f32);
+  device.queue.writeBuffer(resources.uniforms, 0, resources.scratch);
   pass.setPipeline(pipelines.band);
   pass.setBindGroup(0, cachedBindGroup(device, ZONE_OF_AVOIDANCE_LAYOUT, resources.uniforms));
   pass.draw(6, 1);

@@ -31,6 +31,7 @@ export const drawGalaxyPick: DrawFn<
   writeGalaxyPointUniforms(
     device,
     resources.uniforms,
+    0,
     resources.scratch,
     viewProj,
     viewportPx,
