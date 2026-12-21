@@ -8,21 +8,19 @@
  * every `encode`).
  */
 
-import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { BUBBLE_PRESENT_LAYOUT, bubblePresentPipeline } from './bubblePresentPipelines';
 
-export async function createBubblePresentPipeline(deps: {
+export function createBubblePresentPipeline(deps: {
   readonly device: GPUDevice;
   readonly hdrFormat: GPUTextureFormat;
   readonly fieldUbo: GPUBuffer;
-}): Promise<{ readonly pipeline: GPURenderPipeline; readonly bindGroup: GPUBindGroup }> {
+}): { readonly spec: RenderPipelineSpec; readonly bindGroup: GPUBindGroup } {
   const { device, hdrFormat, fieldUbo } = deps;
 
-  const pipeline = await renderPipeline(device, bubblePresentPipeline(hdrFormat));
-
   return {
-    pipeline,
+    spec: bubblePresentPipeline(hdrFormat),
     bindGroup: device.createBindGroup({
       label: 'galaxy:bubblePresentBG',
       layout: bindGroupLayout(device, BUBBLE_PRESENT_LAYOUT),

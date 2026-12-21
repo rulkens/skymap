@@ -15,7 +15,7 @@
  */
 
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   MILKY_WAY_CLOUD_LAYOUT,
   milkyWayCloudDustPipeline,
@@ -42,13 +42,10 @@ type Init = {
 // into a camera-facing billboard by pushing these corners along camRight/camUp.
 const CORNER_QUAD = new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]);
 
-export async function createMilkyWayCloudRenderer(init: Init): Promise<MilkyWayCloudRenderer> {
+export function createMilkyWayCloudRenderer(init: Init): MilkyWayCloudRenderer {
   const { device, targetFormat } = init;
-
-  const [starPipeline, dustPipeline] = await Promise.all([
-    renderPipeline(device, milkyWayCloudStarPipeline(targetFormat)),
-    renderPipeline(device, milkyWayCloudDustPipeline(targetFormat)),
-  ]);
+  const starSpec = milkyWayCloudStarPipeline(targetFormat);
+  const dustSpec = milkyWayCloudDustPipeline(targetFormat);
 
   const cornerBuffer = device.createBuffer({
     label: 'milkyWayCloud-corner-quad',
@@ -130,7 +127,7 @@ export async function createMilkyWayCloudRenderer(init: Init): Promise<MilkyWayC
   // Additive star billboards into the reduced-resolution `mw-aggregate` target.
   function drawStars(pass: GPURenderPassEncoder, args: MilkyWayCloudDrawArgs): void {
     writeUniforms(starUniformBuffer, args);
-    pass.setPipeline(starPipeline);
+    pass.setPipeline(pipeline(device, starSpec));
     pass.setBindGroup(0, starBindGroup);
     pass.setVertexBuffer(0, cornerBuffer);
     pass.setVertexBuffer(1, args.buffers.starBuf);
@@ -143,7 +140,7 @@ export async function createMilkyWayCloudRenderer(init: Init): Promise<MilkyWayC
     // Skipped when the generation carved no dust layout (dustBuf null).
     if (args.buffers.dustBuf === null) return;
     writeUniforms(dustUniformBuffer, args);
-    pass.setPipeline(dustPipeline);
+    pass.setPipeline(pipeline(device, dustSpec));
     pass.setBindGroup(0, dustBindGroup);
     pass.setVertexBuffer(0, cornerBuffer);
     pass.setVertexBuffer(1, args.buffers.dustBuf);
@@ -158,6 +155,8 @@ export async function createMilkyWayCloudRenderer(init: Init): Promise<MilkyWayC
 
   const renderer: MilkyWayCloudRenderer = {
     label: 'milkyWayCloudRenderer',
+    starSpec,
+    dustSpec,
     drawStars,
     drawDust,
     destroy,

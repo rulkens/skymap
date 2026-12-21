@@ -161,6 +161,12 @@ export async function createGalaxyEngine(
     onIsmMapLanded: () => model.noteIsmMapLanded(),
     onOrientationRebuilt: (grid) => model.noteOrientationRebuilt(grid),
   });
+  // The tool has no frame executor to gate on declarations: land every field pipeline at setup.
+  await Promise.all(
+    [...debug.renderer.pipelineSpecs, ...debug.renderer.overlayPipelineSpecs].map((spec) =>
+      renderPipeline(device, spec),
+    ),
+  );
 
   // Tool-only grade trailer — see `packGradeUniforms` for the lanes. The bloom
   // and compositor uniforms are owned by their shared factories below.

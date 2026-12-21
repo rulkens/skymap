@@ -22,7 +22,7 @@ import {
   writeCameraPrefix,
 } from '../../../../services/gpu/lib/cameraUniforms';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   MILKY_WAY_PICK_CAMERA_LAYOUT,
   MILKY_WAY_PICK_SOURCE_LAYOUT,
@@ -50,7 +50,7 @@ const MW_RADIUS_MPC_BYTE_OFFSET = 16;
 /** Byte offset of the apparent-size floor f32 in the @group(2) uniform. */
 const MW_MIN_SIZE_PX_BYTE_OFFSET = 20;
 
-export async function createMilkyWayPickRenderer(
+export function createMilkyWayPickRenderer(
   ctx: GpuContext,
   /**
    * Selects the NEAR0 slab's depth convention (single-sourced in
@@ -60,11 +60,11 @@ export async function createMilkyWayPickRenderer(
   reversedZ: boolean,
   /** The disk's pick code, written once into the SourceUniforms the pick fragment stamps. */
   pickCode: number,
-): Promise<MilkyWayPickRenderer> {
+): MilkyWayPickRenderer {
   const device = ctx.device as GPUDevice | null;
+  const pickSpec = milkyWayPickPipeline(reversedZ);
 
   // GPU resources — null when device is null.
-  let pickPipeline: GPURenderPipeline | null = null;
   let cameraUniformBuffer: GPUBuffer | null = null;
   let cameraBindGroup: GPUBindGroup | null = null;
   let mwUniformBuffer: GPUBuffer | null = null;
@@ -75,7 +75,6 @@ export async function createMilkyWayPickRenderer(
   if (device) {
     const cameraBgl = bindGroupLayout(device, MILKY_WAY_PICK_CAMERA_LAYOUT);
     const mwBgl = bindGroupLayout(device, MILKY_WAY_PICK_SOURCE_LAYOUT);
-    pickPipeline = await renderPipeline(device, milkyWayPickPipeline(reversedZ));
 
     // The renderer's OWN @group(0) pick-camera buffer + bind group — the
     // self-bind seam (module header). Built once; `pickMilkyWay` repacks and
@@ -135,7 +134,6 @@ export async function createMilkyWayPickRenderer(
   ): void {
     if (
       !device ||
-      !pickPipeline ||
       !cameraUniformBuffer ||
       !cameraBindGroup ||
       !mwBindGroup ||
@@ -155,7 +153,7 @@ export async function createMilkyWayPickRenderer(
     uni[CAMERA_UNIFORM_BYTES / 4 + 2] = camPosWorld[2];
     uni[CAMERA_UNIFORM_BYTES / 4 + 3] = pxPerRad;
     device.queue.writeBuffer(cameraUniformBuffer, 0, uni);
-    pass.setPipeline(pickPipeline);
+    pass.setPipeline(pipeline(device, pickSpec));
     pass.setBindGroup(0, cameraBindGroup);
     pass.setBindGroup(1, dummyFadeBindGroup);
     pass.setBindGroup(2, mwBindGroup);
@@ -170,6 +168,7 @@ export async function createMilkyWayPickRenderer(
 
   const renderer: MilkyWayPickRenderer = {
     label: 'milkyWayPickRenderer',
+    pickSpec,
     pickMilkyWay,
     destroy,
   };

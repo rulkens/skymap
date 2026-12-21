@@ -1,3 +1,4 @@
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { DustHeaderLanes } from '../dust/@types/DustHeaderLanes';
 import type { FieldFramePlan } from './FieldFramePlan';
 import type { FieldSliceCounts } from './FieldSliceCounts';
@@ -54,5 +55,9 @@ export type GalaxyFieldRenderer = {
   readonly ismMapGenerator: IsmMapGenerator;
   readonly ismMapOrientation: IsmMapOrientation;
   readonly probe: GalaxyFieldProbe;
+  /** Every pipeline `encode` fetches: the frame row declares them, a tool awaits them at setup. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
+  /** The same for `encodeOverlays`, which only the tool draws. */
+  readonly overlayPipelineSpecs: readonly RenderPipelineSpec[];
   dispose(): void;
 };

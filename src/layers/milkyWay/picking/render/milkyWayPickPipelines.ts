@@ -1,6 +1,7 @@
 /** The pick billboard's layouts and pipeline as data; the depth convention varies with the slab. */
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
@@ -22,7 +23,7 @@ export const MILKY_WAY_PICK_SOURCE_LAYOUT = bindGroupLayoutSpec('milky-way-pick-
  * @group(1) lists the shared `FADE_UNIFORMS_LAYOUT` so whatever fade group a
  * prior pass left bound at slot 1 stays layout-compatible through our `setPipeline`.
  */
-export function milkyWayPickPipeline(reversedZ: boolean): RenderPipelineSpec {
+export const milkyWayPickPipeline = specFamily((reversedZ: boolean): RenderPipelineSpec => {
   return {
     label: 'milky-way-pick-pipeline',
     layout: [MILKY_WAY_PICK_CAMERA_LAYOUT, FADE_UNIFORMS_LAYOUT, MILKY_WAY_PICK_SOURCE_LAYOUT],
@@ -46,4 +47,4 @@ export function milkyWayPickPipeline(reversedZ: boolean): RenderPipelineSpec {
       depthCompare: resolveDepthCompare('nearer', reversedZ),
     },
   };
-}
+});
