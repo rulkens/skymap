@@ -24,5 +24,16 @@ export function createResource(device: GPUDevice, spec: ResourceSpec): unknown {
       return createTextureResource(device, spec);
     case 'state':
       return spec.init();
+    case 'growableBuffer':
+      return {
+        spec,
+        buffer: createBufferResource(device, {
+          kind: 'storageBuffer',
+          label: spec.label,
+          bytes: spec.bytes,
+        }),
+      };
+    case 'keyed':
+      return { spec, cache: new Map() };
   }
 }

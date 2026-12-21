@@ -33,8 +33,14 @@ const CLOUD_SHELL = { device: {}, resources: { maps: {} } };
 const RING = { device: {}, resources: { maps: {} } };
 const TEXTURED = {
   device: {},
-  resources: { moonMaps: {}, marsMaps: {}, saturnMaps: {} },
+  // Pre-filled, so `resourcesFor` returns these instead of creating GPU objects.
+  resources: {
+    bodies: {
+      cache: new Map(['moon', 'mars', 'saturn'].map((id) => [id, { maps: {}, uniforms: {} }])),
+    },
+  },
 };
+const mapsOf = (id: string) => TEXTURED.resources.bodies.cache.get(id)!.maps;
 
 function makeSinks() {
   return {
@@ -96,12 +102,7 @@ describe('createBodyTextureSlots', () => {
 
     // Fails if the commit collapses `kind` back to `'surface'`.
     expect(setBodyMap).toHaveBeenCalledTimes(1);
-    expect(setBodyMap).toHaveBeenCalledWith(
-      TEXTURED.device,
-      TEXTURED.resources.moonMaps,
-      'normal',
-      bitmap,
-    );
+    expect(setBodyMap).toHaveBeenCalledWith(TEXTURED.device, mapsOf('moon'), 'normal', bitmap);
   });
 
   it("a non-'earth' body slot's onRelease frees its texture via clearBodyMap(its layers, kind)", async () => {
@@ -112,7 +113,7 @@ describe('createBodyTextureSlots', () => {
     // Per-KIND release: a per-body clear would destroy a sibling kind.
     slot.release();
     expect(clearBodyMap).toHaveBeenCalledTimes(1);
-    expect(clearBodyMap).toHaveBeenCalledWith(TEXTURED.resources.marsMaps, 'surface');
+    expect(clearBodyMap).toHaveBeenCalledWith(mapsOf('mars'), 'surface');
   });
 
   it("releasing 'earth:clouds' frees both copies: Earth's map and the cloud shell's", async () => {
@@ -158,12 +159,7 @@ describe('createBodyTextureSlots', () => {
     await slot.load({ bodyId: 'mars', kind: 'surface', tier: 'medium' });
 
     expect(stale.close).toHaveBeenCalledOnce();
-    expect(setBodyMap).not.toHaveBeenCalledWith(
-      TEXTURED.device,
-      TEXTURED.resources.marsMaps,
-      'surface',
-      stale,
-    );
+    expect(setBodyMap).not.toHaveBeenCalledWith(TEXTURED.device, mapsOf('mars'), 'surface', stale);
   });
 
   it('the ring strip lands in the ring, textured-body and atmosphere renderers', async () => {
@@ -175,11 +171,7 @@ describe('createBodyTextureSlots', () => {
     await vi.waitFor(() => expect(slot.state().kind).toBe('ready'));
 
     expect(setBodyRingMap).toHaveBeenCalledTimes(2);
-    expect(setBodyRingMap).toHaveBeenCalledWith(
-      TEXTURED.device,
-      TEXTURED.resources.saturnMaps,
-      bitmap,
-    );
+    expect(setBodyRingMap).toHaveBeenCalledWith(TEXTURED.device, mapsOf('saturn'), bitmap);
     expect(setBodyRingMap).toHaveBeenCalledWith(RING.device, RING.resources.maps, bitmap);
     expect(setAtmosphereRingTexture).toHaveBeenCalledTimes(1);
     expect(setAtmosphereRingTexture).toHaveBeenCalledWith(
