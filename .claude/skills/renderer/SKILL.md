@@ -16,6 +16,8 @@ drawing is free functions, a row (`passDef`/`computeDef`) names the renderers it
 - Names are global and nothing but a boot throw guards them: `grep -rn "'<pass-name>'" src/data/rendering/frameSections.ts src/layers`
   and `grep -rln "create<X>Renderer\|draw<X>\b" src`. Two rows with one name throw in `createLayers`; a symbol clash passes every gate.
 - Which Layer owns the fact you draw? State is `state.<slice>` read through `PassState` in a row; grep the slice, not a guessed name.
+- The selected thing is `state.selection.select` (also `.hover`, `.focus`): a `SelectionRefBase | null`. Narrow it with
+  `isKind<BodyRef>(ref, 'body')` (`src/utils/selection/isKind.ts`; unwrap example `src/layers/structure/markers/present/structureIdOf.ts`).
 
 ## 2. Smallest worked example per case (copy the folder shape, not the domain)
 
@@ -25,6 +27,7 @@ drawing is free functions, a row (`passDef`/`computeDef`) names the renderers it
 | Draw + pick twin (overlay pick) | `src/layers/satellites/points/render/` (`satellitePointRenderer`, `satellitePickRenderer`, `draw/`) | `passes/satellitesPass.ts` |
 | Uniform values from per-frame state | `src/layers/body/earth/` (`render/uniforms/earthSurfaceUniforms.ts`, `draw/drawEarth.ts`; the values are built in `passes/earthPass.ts`) | `passes/earthPass.ts` |
 | Instance attributes, per-field columns | `src/services/gpu/renderers/bodies/render/bodyGlintRenderer.ts` + `draw/drawBodyGlints.ts` | `layers/body/glints/passes/bodyGlintsPass.ts` |
+| Screen-space billboard/ring + pick twin | ring: `src/services/gpu/renderers/selectionRing/` + shaders `src/services/gpu/shaders/selectionRing/{io,vertex,fragment,fragmentOcclude}.wesl`; pick shader `src/services/gpu/shaders/satellites/points/pick.wesl` via `satellitePickPipeline.ts` | `services/engine/frame/passes/selectionRingPass.ts`, `passes/satellitesPass.ts` |
 | Data-driven count (columns that grow) | `src/layers/satellites/points/utils/uploadSatelliteSweep.ts` (`columnsFor`) | |
 | Growable GPU buffer (upload job) | `src/layers/asteroids/kepler/render/jobs/uploadAsteroidRows.ts` | |
 | Growable buffer a dispatch regrows | `src/layers/milkyWay/field/ismMap/render/dispatch/dispatchIsmMapFluid.ts` | |
@@ -38,10 +41,13 @@ Before you add a layout/pipeline/uniform file, read the neighbour in the same `r
 
 Shaders: `src/services/gpu/shaders/<x>/{io,vertex,fragment}.wesl`, imported as `...wesl?static`. Read the `wesl-shaders` skill
 before editing one. After ANY bound-struct or vertex-input change: `npm run wesl-types` (about 1 s; regenerates
-`src/@types/weslStructs.generated.d.ts`, and `tsc` is red until you do).
+`src/@types/weslStructs.generated.d.ts`, and `tsc` is red until you do). Never grep that file (huge one-line declarations):
+read the struct in the `.wesl` instead.
 
 ### New renderer in a Layer
 1. Folder `src/layers/<layer>/<concern>/` with `render/ passes/ @types/` (+ `present/ utils/ data/` as needed).
+   A `data/` constants file is always `<thing>.constants.ts`; neighbours without the suffix are grandfathered
+   (`ALLOWED` in `tests/conventions/constantsFileSuffix.test.ts`), not templates.
 2. `@types/<X>Def.d.ts` (`RendererDef<{pipelines}, {resources}>`), `<X>Renderer.d.ts` (`Renderer<XDef>`), options types.
 3. Shader files; `npm run wesl-types`.
 4. `render/layouts/<x>Layout.ts` (`bindGroupLayoutOf`), `<x>VertexLayout.ts` if it has vertex input, `render/uniforms/<x>Uniforms.ts` (`FRAGMENT.structs.X.uniform`).
@@ -65,6 +71,7 @@ and its row is registered in `src/services/engine/frame/passes/index.ts`.
 3. The values type the draw takes (`@types/<X>UniformValues.d.ts`, or the generated type is enough) and the code that fills it
    (`present/` or the row); tsc lists every writer.
 4. Test fixtures of the values object (tsc finds them, e.g. `EARTH_VALUES` in `tests/layers/body/earth/render/earthRenderer.test.ts`).
+   Generally: `grep -rn "<TypeOrFactory>" tests/` for every record type or renderer factory you changed.
 
 ### Add a vertex or instance attribute (9 files for one f32 on the glints)
 1. `io.wesl` (`VSOut`), `vertex.wesl` (`@location(n)` input), `fragment.wesl` if it reads it; `npm run wesl-types`.
@@ -74,11 +81,13 @@ and its row is registered in `src/services/engine/frame/passes/index.ts`.
 5. `draw/draw<X>.ts`: fill the column, pass it in the `writeVertices(..., { field: column }, n)` record.
 6. The record type (`@types/rendering/BodyGlint.d.ts`) and EVERY producer of that record: grep the type name
    (glints: `utils/scene/bodyGlintsOf.ts` and `layers/blackHoles/markers/passes/blackHoleMarkerPass.ts`).
-7. A pick twin sharing the vertex input (`bodyPickGlintVertexLayout.ts`) reads the same shader; check it still compiles.
+7. Fixtures that build the record (`tests/services/gpu/renderers/bodies/render/bodyGlintRenderer.test.ts`): grep `tests/` for the record type.
+8. A pick twin sharing the vertex input (`bodyPickGlintVertexLayout.ts`) reads the same shader; check it still compiles.
 
 ### Add a binding
 1. Declare the `@group/@binding var` in the WESL module that uses it (name it for the resource).
-2. `npm run wesl-types`; the layout (`bindGroupLayoutOf`) follows; tsc then fails at every `bindGroup(...)` for that layout: add `name: resource`.
+2. `npm run wesl-types`; the layout (`bindGroupLayoutOf`) follows; tsc then fails at every `bindGroup(...)` for that layout: add `name: resource`
+   (tests that call `bindGroup` or hand-build the renderer's resources too: grep `tests/` for the factory).
 3. A binding WGSL cannot type (`r32float`, non-filtering sampler, dynamic offset) takes an `overrides` entry with a `//` reason.
 4. The resource: add a spec to the Def type and to `resources:` in the renderer.
 
@@ -87,7 +96,11 @@ and its row is registered in `src/services/engine/frame/passes/index.ts`.
 2. The writer is a `jobs/` function (`setBufferData`) or a dispatch (`ensureBufferBytes`); it reads `slot.current` at use, never keeps it.
 3. Bind the buffer `ensureBufferBytes` RETURNS, not `resources.x`; `bindGroup` keys on buffer identity, so a regrown buffer gets a fresh group by itself.
 4. A fact about what you last uploaded goes on `slot.uploaded`, never in a module `Map` or the Layer runtime.
-5. Per-item CPU columns grow through `scratchColumns` + `columnsFor`, never a fixed `scratch` (a 512 trail cap slipped in that way).
+5. Contents are dropped on regrow (`ensureBufferBytes` destroys the old buffer, no copy): rewrite the whole buffer every use.
+6. A helper that builds bind groups for both a compute and a draw (`src/layers/flow/streamlines/utils/flowFieldGpu.ts`) takes the count,
+   calls `ensureBufferBytes` once and uses its return value for both groups, so the two never bind different generations.
+7. Tests that hand-build a renderer with fixed buffers (`tests/layers/flow/streamlines/render/encode/encodeFlow.test.ts`) break: grep `tests/` for the factory.
+8. Per-item CPU columns grow through `scratchColumns` + `columnsFor`, never a fixed `scratch` (a 512 trail cap slipped in that way).
 
 ### Add a pick twin
 1. `render/<x>PickRenderer.ts` beside the draw renderer: its own `createRenderer`, its own uniform buffers (a pick must not rewrite what the frame drew with), a pipeline into `r32uint`.
