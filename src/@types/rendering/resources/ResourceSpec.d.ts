@@ -1,3 +1,4 @@
+import type { KeyedSpec } from './KeyedSpec';
 import type { MapLayersSpec } from './MapLayersSpec';
 import type { MeshBuffersSpec } from './MeshBuffersSpec';
 import type { SamplerSpec } from './SamplerSpec';
@@ -14,4 +15,5 @@ export type ResourceSpec =
   | MeshBuffersSpec
   | SamplerSpec
   | MapLayersSpec
-  | TextureSpec;
+  | TextureSpec
+  | KeyedSpec;

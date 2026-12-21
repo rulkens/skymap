@@ -50,6 +50,19 @@ describe('createTexturedBodyRenderer', () => {
     expect(mars.maps).not.toBe(jupiter.maps);
   });
 
+  it('makes a body`s buffer and textures on its first touch, once', () => {
+    const device = fakeGpuDevice();
+    const renderer = createTexturedBodyRenderer(device, OPTS);
+    const bodyBuffers = () =>
+      device.calls.createBuffer.filter((d) => /uniform-/.test(d.label ?? ''));
+    expect(bodyBuffers()).toHaveLength(0);
+    expect(device.calls.createTexture).toHaveLength(0);
+    texturedBodyResourcesOf(renderer, 'mars');
+    texturedBodyResourcesOf(renderer, 'mars');
+    expect(bodyBuffers()).toHaveLength(1);
+    expect(device.calls.createTexture).toHaveLength(4);
+  });
+
   it('declares surface, ring, normal and horizon layers, the normal one linear and flat', () => {
     const renderer = createTexturedBodyRenderer(fakeGpuDevice(), OPTS);
     const { maps } = texturedBodyResourcesOf(renderer, 'moon');
