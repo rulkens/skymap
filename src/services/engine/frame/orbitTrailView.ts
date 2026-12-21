@@ -22,6 +22,5 @@ export function orbitTrailView(view: SlabView, ctx: FrameView, state: PassState)
     occluders: sceneOccluderSpheres(state, ctx),
     // The second occluder channel (terrain and meshes), in km like the eye-relative orbit points.
     depth: sampledDepthBinding(view.sampledDepth, ctx.bodyPose, ctx.snapshot.renderTargets),
-    showImpostor: state.settings.debug.overlays['orbit-trail-impostor'],
   };
 }

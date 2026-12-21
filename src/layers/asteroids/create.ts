@@ -11,6 +11,7 @@ import { createAsteroidsSlot } from './catalog/load/asteroidsSlot';
 import { createAsteroidKeplerSolver } from './kepler/render/asteroidKeplerSolver';
 import { createAsteroidPickRenderer } from './points/render/asteroidPickRenderer';
 import { createAsteroidPointRenderer } from './points/render/asteroidPointRenderer';
+import { createOrbitTrailImpostorRenderer } from '../../services/gpu/renderers/bodies/render/orbitTrailImpostorRenderer';
 import { createOrbitTrailRenderer } from '../../services/gpu/renderers/bodies/render/orbitTrailRenderer';
 import AsteroidCatalogWorker from './catalog/load/parseAsteroidCatalog.worker?worker';
 
@@ -22,6 +23,7 @@ export async function create(deps: LayerCoreDeps<AsteroidsFacts>): Promise<Aster
   });
   const pickRenderer = createAsteroidPickRenderer(deps.ctx.device);
   const orbitRenderer = createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
+  const orbitImpostor = createOrbitTrailImpostorRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
   const slot = createAsteroidsSlot(AsteroidCatalogWorker, solver);
   slot.subscribe((state) => {
     if (state.kind === 'ready') deps.publish({ catalogReady: true });
@@ -33,6 +35,7 @@ export async function create(deps: LayerCoreDeps<AsteroidsFacts>): Promise<Aster
     renderer,
     pickRenderer,
     orbitRenderer,
+    orbitImpostor,
     pickCode,
   };
 }

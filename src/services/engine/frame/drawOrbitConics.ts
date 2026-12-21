@@ -7,6 +7,7 @@
 import type { OrbitTrail } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrail';
 import type { Ready } from '../../../@types/rendering/Ready';
 import type { OrbitTrailDef } from '../../gpu/renderers/bodies/@types/OrbitTrailDef';
+import type { OrbitTrailImpostorDef } from '../../gpu/renderers/bodies/@types/OrbitTrailImpostorDef';
 import type { OrbitTrailView } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrailView';
 import { writeOrbitTrailRecord } from '../../../utils/orbit/writeOrbitTrailRecord';
 import { ORBIT_TRAIL_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../gpu/renderers/bodies/data/orbitTrailInstanceFloats';
@@ -19,6 +20,7 @@ export function drawOrbitConics(
   renderer: Ready<OrbitTrailDef>,
   trails: readonly OrbitTrail[],
   at: OrbitTrailView,
+  impostor?: Ready<OrbitTrailImpostorDef>,
 ): void {
   if (staging.length < trails.length * INSTANCE_FLOATS) {
     staging = new Float32Array(trails.length * INSTANCE_FLOATS);
@@ -44,6 +46,6 @@ export function drawOrbitConics(
     count,
     occluders: at.occluders,
     depth: at.depth,
-    showImpostor: at.showImpostor,
+    impostor,
   });
 }

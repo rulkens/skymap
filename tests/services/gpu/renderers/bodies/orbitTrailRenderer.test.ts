@@ -18,7 +18,8 @@ import { fakeGpuDevice, type FakePass } from '../../../../helpers/gpu/fakeGpuDev
 import { createOrbitTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer';
 import { ORBIT_TRAIL_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailInstanceFloats';
 import { ORBIT_TRAIL_INSTANCE_STRIDE as INSTANCE_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailInstanceStride';
-import { ORBIT_TRAIL_MAX_TRAILS } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailMaxTrails';
+import { ORBIT_TRAIL_INITIAL_TRAILS } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailInitialTrails';
+import { createOrbitTrailImpostorRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/orbitTrailImpostorRenderer';
 import { drawOrbitTrails } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails';
 import { ready } from '../../../../../src/services/gpu/ready';
 import { OCCLUDER_VIEWPORT_OFFSET } from '../../../../../src/services/gpu/renderers/bodies/trailOcclusionUniforms';
@@ -58,11 +59,11 @@ const argsOf = (record: FakePass, method: string) =>
   record.commands.filter((c) => c.method === method).map((c) => c.args);
 
 describe('createOrbitTrailRenderer', () => {
-  it('allocates one fixed-capacity instance buffer at construction', async () => {
+  it('allocates one instance buffer at construction, sized for the initial trails', async () => {
     const { device } = await setup();
     const buffers = device.calls.createBuffer.filter((b) => b.label === 'orbit-trail-instance-vbo');
     expect(buffers).toHaveLength(1);
-    expect(buffers[0]!.size).toBe(ORBIT_TRAIL_MAX_TRAILS * INSTANCE_STRIDE);
+    expect(buffers[0]!.size).toBe(ORBIT_TRAIL_INITIAL_TRAILS * INSTANCE_STRIDE);
     expect(INSTANCE_STRIDE).toBe(184);
     expect(INSTANCE_FLOATS).toBe(46);
   });
@@ -103,13 +104,18 @@ describe('createOrbitTrailRenderer', () => {
     expect(Array.from(vbs[0]!.attributes)).toEqual(expectedAttributes);
   });
 
-  it('declares the production ribbon pipeline (vsRibbon + fs) and the debug overlay (fsImpostorRibbon)', async () => {
-    const { device } = await setup();
-    const [production, debug] = device.calls.createRenderPipelineAsync;
-    expect(device.calls.createRenderPipelineAsync).toHaveLength(2);
+  it('declares only the production ribbon; the overlay is its own renderer', async () => {
+    const { device, renderer } = await setup();
+    expect(Object.keys(renderer.specs)).toEqual(['ribbon']);
+    const [production] = device.calls.createRenderPipelineAsync;
+    expect(device.calls.createRenderPipelineAsync).toHaveLength(1);
     expect(production!.vertex.entryPoint).toBe('vsRibbon');
     expect(production!.fragment!.entryPoint).toBe('fs');
-    expect(debug!.fragment!.entryPoint).toBe('fsImpostorRibbon');
+    const impostor = createOrbitTrailImpostorRenderer(device, 'rgba16float');
+    await compiled(device, ...Object.values(impostor.specs));
+    expect(device.calls.createRenderPipelineAsync.at(-1)!.fragment!.entryPoint).toBe(
+      'fsImpostorRibbon',
+    );
   });
 
   it('bakes the additive depthless hdr profile — one/one blend, no depthStencil, cull none', async () => {
@@ -257,24 +263,32 @@ describe('createOrbitTrailRenderer', () => {
     expect(Array.from(bindGroups[1]!.entries)[1]!.resource).toBe(second);
   });
 
-  it('draws at most the buffer capacity', async () => {
-    const { trails, newPass } = await setup();
+  it('grows the instance buffer to a batch past the initial capacity and draws all of it', async () => {
+    const { trails, device, newPass } = await setup();
     const { pass, record } = newPass();
-    const slots = ORBIT_TRAIL_MAX_TRAILS + 5;
+    const slots = ORBIT_TRAIL_INITIAL_TRAILS + 5;
+    const instances = new Float32Array(slots * INSTANCE_FLOATS);
     drawOrbitTrails(pass, trails, {
-      instances: new Float32Array(slots * INSTANCE_FLOATS),
+      instances,
       count: slots,
       occluders: NO_OCCLUDERS,
       depth: noDepthFrame(),
     });
-    expect(argsOf(record, 'draw').at(-1)![1]).toBe(ORBIT_TRAIL_MAX_TRAILS);
+    expect(argsOf(record, 'draw').at(-1)![1]).toBe(slots);
+    // Every record is written, none truncated, into a buffer that holds them.
+    const write = device.calls.writeBuffer.filter((w) => w.data === instances).at(-1)!;
+    expect(write.size).toBe(slots * INSTANCE_FLOATS);
+    expect(trails.resources.instances.buffer.size).toBeGreaterThanOrEqual(slots * INSTANCE_STRIDE);
   });
 
   it('the impostor overlay draws the ribbon hull only when enabled', async () => {
     // debug.overlays['orbit-trail-impostor']: the extra draw reuses the SAME
     // vertex count as the production draw — the overlay is a lens over the
     // real geometry, not an independently-derived footprint.
-    const { trails: renderer, newPass } = await setup();
+    const { device, trails: renderer, newPass } = await setup();
+    const impostor = createOrbitTrailImpostorRenderer(device, 'rgba16float');
+    await compiled(device, ...Object.values(impostor.specs));
+    const overlay = ready(device, impostor)!;
     const instances = new Float32Array(10 * INSTANCE_FLOATS);
     const count = 7;
     const args = { instances, count, occluders: NO_OCCLUDERS, depth: noDepthFrame() };
@@ -284,7 +298,7 @@ describe('createOrbitTrailRenderer', () => {
     expect(argsOf(off.record, 'draw')).toHaveLength(1);
 
     const on = newPass();
-    drawOrbitTrails(on.pass, renderer, { ...args, showImpostor: true });
+    drawOrbitTrails(on.pass, renderer, { ...args, impostor: overlay });
     expect(argsOf(on.record, 'draw')).toEqual([
       [RIBBON_SEGMENTS * 6, count, 0, 0],
       [RIBBON_SEGMENTS * 6, count, 0, 0],

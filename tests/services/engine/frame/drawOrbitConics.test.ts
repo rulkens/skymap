@@ -19,7 +19,6 @@ const at: OrbitTrailView = {
   pxPerRad: 1000,
   occluders: { count: 0, spheresKm: new Float32Array(4) },
   depth: { frame: null, view: {} as GPUTextureView },
-  showImpostor: false,
 };
 const trail = (radiusMpc: number): OrbitTrail => ({
   centerMpc: [0, 0, -1],

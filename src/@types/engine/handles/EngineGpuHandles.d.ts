@@ -25,6 +25,7 @@ import type { DomeResampleRenderer } from '../../rendering/DomeResampleRenderer'
 import type { OcclusionMaskRenderer } from '../../rendering/OcclusionMaskRenderer';
 import type { LetterboxRenderer } from '../../rendering/LetterboxRenderer';
 import type { BodyPickRenderer } from '../../../services/gpu/renderers/bodies/@types/BodyPickRenderer';
+import type { OrbitTrailImpostorRenderer } from '../../../services/gpu/renderers/bodies/@types/OrbitTrailImpostorRenderer';
 import type { OrbitTrailRenderer } from '../../../services/gpu/renderers/bodies/@types/OrbitTrailRenderer';
 import type { SampledTrailRenderer } from '../../../services/gpu/renderers/bodies/@types/SampledTrailRenderer';
 import type { FocusUniformBuffer } from '../../rendering/FocusUniformBuffer';
@@ -185,6 +186,8 @@ export type EngineGpuHandles = {
    * writeBuffer-vs-submit race to clobber.
    */
   orbitTrailRenderer: OrbitTrailRenderer | null;
+  /** The impostor debug overlay over those trails: declared by `orbitTrailsPass` only while it is on. */
+  orbitTrailImpostorRenderer: OrbitTrailImpostorRenderer | null;
   /**
    * The trails of bodies on sampled tracks (`state.sampledTrailGroups`), into the same depthless
    * HDR target as the orbit trails. One uniform slot per draw, at most `MAX_TRAILS` per pass draw

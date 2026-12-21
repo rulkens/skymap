@@ -16,5 +16,4 @@ export type OrbitTrailView = {
   readonly pxPerRad: number;
   readonly occluders: OrbitTrailDrawArgs['occluders'];
   readonly depth: OrbitTrailDrawArgs['depth'];
-  readonly showImpostor: boolean;
 };
