@@ -13,7 +13,7 @@ function entryOf(resource: BindableResource, binding: number): GPUBindGroupEntry
 }
 
 /**
- * The bind group for `layout` over `resources` (binding i = resources[i]), made on the first
+ * The bind group for `layout` over `resources` (resource i feeds `layout.entries[i]`), made on the first
  * call for that exact set and reused after, so a draw allocates no group per frame. A texture
  * binds its default view. A resource that is replaced (a resized target, a regrown buffer)
  * is a new key, so the stale group is never returned.
@@ -33,7 +33,8 @@ export function cachedBindGroup(
   at.group ??= device.createBindGroup({
     label: layout.label,
     layout: bindGroupLayout(device, layout),
-    entries: resources.map(entryOf),
+    // The layout's own binding numbers, so a shader-generated layout may skip numbers.
+    entries: resources.map((resource, i) => entryOf(resource, layout.entries[i]?.binding ?? i)),
   });
   return at.group;
 }

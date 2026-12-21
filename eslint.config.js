@@ -66,7 +66,7 @@ const PIPELINE_AS_DATA_SELECTORS = [
     message: 'Shader modules come from services/gpu/pipelines (shaderModule).',
   },
   {
-    selector: ":function CallExpression[callee.name='bindGroupLayoutSpec']",
+    selector: ":function CallExpression[callee.name=/^bindGroupLayout(Spec|Of)$/]",
     message: 'Layout specs are module-level consts (one source of entries per layout).',
   },
 ];
@@ -128,7 +128,7 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         {
-          selector: ":function CallExpression[callee.name='bindGroupLayoutSpec']",
+          selector: ":function CallExpression[callee.name=/^bindGroupLayout(Spec|Of)$/]",
           message: 'Layout specs are module-level consts (one source of entries per layout).',
         },
       ],
