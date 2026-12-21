@@ -4,7 +4,7 @@ import type { MilkyWayPickFrame } from '../../@types/MilkyWayPickFrame';
 import { MILKY_WAY_CENTER_WORLD } from '../../../../../data/milkyWay/galacticCenter';
 import { MILKY_WAY_RADIUS_MPC } from '../../../../../data/milkyWay/milkyWayRadiusMpc';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
-import { bufferBindGroup } from '../../../../../services/gpu/resources/bufferBindGroup';
+import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import PICK_VS from '../../../../../services/gpu/shaders/milkyWay/pick/vertex.wesl?static';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { MILKY_WAY_PICK_MIN_SIZE_PX } from '../../data/milkyWayPickMinSizePx';
@@ -35,8 +35,8 @@ export const drawMilkyWayPick: DrawFn<MilkyWayPickDef, [frame: MilkyWayPickFrame
     minSizePx: MILKY_WAY_PICK_MIN_SIZE_PX,
   });
   pass.setPipeline(pipelines.pick);
-  pass.setBindGroup(0, bufferBindGroup(device, MILKY_WAY_PICK_CAMERA_LAYOUT, resources.camera));
-  pass.setBindGroup(1, bufferBindGroup(device, FADE_UNIFORMS_LAYOUT, resources.fade));
-  pass.setBindGroup(2, bufferBindGroup(device, MILKY_WAY_PICK_SOURCE_LAYOUT, resources.source));
+  pass.setBindGroup(0, cachedBindGroup(device, MILKY_WAY_PICK_CAMERA_LAYOUT, resources.camera));
+  pass.setBindGroup(1, cachedBindGroup(device, FADE_UNIFORMS_LAYOUT, resources.fade));
+  pass.setBindGroup(2, cachedBindGroup(device, MILKY_WAY_PICK_SOURCE_LAYOUT, resources.source));
   pass.draw(6, 1);
 };

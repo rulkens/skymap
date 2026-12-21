@@ -1,10 +1,3 @@
-/**
- * createStructureMarkersPass — shared factory behind the cosmic and Milky Way
- * marker passes: halo + ring draws into the hdr layer for one scale's structure
- * categories, plus their ring pick. The slabs differ only in which categories (scale)
- * gate the pass and which renderer handle it drives.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import { drawStructureMarkerPick } from './draw/drawStructureMarkerPick';
@@ -12,6 +5,12 @@ import { drawStructureMarkers } from './draw/drawStructureMarkers';
 import type { StructureMarkersPassSpec } from '../@types/StructureMarkersPassSpec';
 import { STRUCTURE_IDS_BY_SCALE } from '../../../../data/structure/structureIdsByScale';
 
+/**
+ * createStructureMarkersPass — shared factory behind the cosmic and Milky Way
+ * marker passes: halo + ring draws into the hdr layer for one scale's structure
+ * categories, plus their ring pick. The slabs differ only in which categories (scale)
+ * gate the pass and which renderer handle it drives.
+ */
 export function createStructureMarkersPass(
   spec: StructureMarkersPassSpec,
 ): ContentPass<'structureRing'> {
@@ -64,7 +63,14 @@ export function createStructureMarkersPass(
     // One ring-pick draw per category; the renderer ORs each category's `sourceCode` into
     // the packed identity via its own @group(2).
     drawPick(pass, view, ctx, _state, { markers }) {
-      drawStructureMarkerPick(pass, markers, batch, view.slab.vp, view.viewportPx, ctx.drawPxPerRad);
+      drawStructureMarkerPick(
+        pass,
+        markers,
+        batch,
+        view.slab.vp,
+        view.viewportPx,
+        ctx.drawPxPerRad,
+      );
     },
   });
 }

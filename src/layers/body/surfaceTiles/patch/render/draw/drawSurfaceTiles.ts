@@ -2,13 +2,13 @@ import type { SurfaceEffect } from '../../../format/@types/SurfaceEffect';
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { SurfaceTileDef } from '../../@types/SurfaceTileDef';
 import type { SurfaceTileDrawArgs } from '../../@types/SurfaceTileDrawArgs';
+import type { BindableResource } from '../../../../../../@types/rendering/resources/BindableResource';
+import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
 import { ensureBufferBytes } from '../../../../../../services/gpu/resources/ensureBufferBytes';
-import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { IDENTITY_MAT3 } from '../../../../../../utils/math/identityMat3';
 import { packMeshShadowCasters } from '../../../../../../utils/gpu/packMeshShadowCasters';
 import { writeInstances } from '../../../../../../utils/gpu/writeInstances';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { MESH_SHADOW_CASTERS_BYTES } from '../../../../../../data/mesh/meshShadowCastersLayout';
 import { SURFACE_TILE_MESH_RESOLUTION } from '../../../format/data/surfaceTileParams';
 import { SURFACE_TILE_PRODUCTS } from '../../../format/data/surfaceTileProducts';
 import { surfaceEffectsKey } from '../../../plan/subsystems/surfaceEffectsKey';
@@ -21,9 +21,7 @@ import { fillPatchInstanceColumns } from '../../utils/fillPatchInstanceColumns';
 import { patchInstanceScratch } from '../../utils/patchInstanceScratch';
 import { surfaceTileMeshShadowBindGroup } from '../../utils/surfaceTileMeshShadowBindGroup';
 
-const noMeshCasters = new ArrayBuffer(MESH_SHADOW_CASTERS_BYTES);
-const atlasBindings = new Set(SURFACE_TILE_PRODUCTS.map((p) => SURFACE_TILE_LANE_SPECS[p].binding));
-const sharedBindings = new Set(SURFACE_TILE_SHARED_LAYOUT_ENTRIES.map((entry) => entry.binding));
+const SHARED_BINDINGS = SURFACE_TILE_SHARED_LAYOUT_ENTRIES.map((entry) => entry.binding);
 
 /**
  * Rebuild the per-frame `PatchInstance` records from `args.tiles` and issue one instanced indexed
@@ -102,39 +100,33 @@ export const drawSurfaceTiles: DrawFn<SurfaceTileDef, [args: SurfaceTileDrawArgs
     resources.meshShadowCasters,
     0,
     meshShadows === null
-      ? noMeshCasters
+      ? resources.noMeshCasters
       : packMeshShadowCasters(meshShadows.casters, meshShadows.tuning),
   );
 
-  // Rebuilt every draw: the views arrive per call.
-  const fragmentResources: Readonly<Record<number, GPUBindingResource | undefined>> = {
-    3: resources.baseSampler,
-    6: materialMap?.view,
-    7: nightLights?.view,
-    9: cloudShadows?.view,
-  };
-  // Each product's atlas goes to its lane row's binding, where the pipeline declares one (an
-  // extra entry is a WebGPU validation error).
-  const atlasEntries = SURFACE_TILE_PRODUCTS.map((product) => ({
-    binding: SURFACE_TILE_LANE_SPECS[product].binding,
-    resource: atlasViews[product],
-  })).filter(({ binding }) => sharedBindings.has(binding) || variant.bindings.includes(binding));
-  const bindGroup = device.createBindGroup({
-    label: `surface-tile-bg[${key}]`,
-    layout: bindGroupLayout(device, variant.layout),
-    entries: [
-      { binding: 0, resource: { buffer: resources.uniforms } },
-      {
-        binding: 1,
-        resource: { buffer: patches, size: tileCount * PATCH_INSTANCE.size },
-      },
-      { binding: 4, resource: resources.atlasSampler },
-      ...atlasEntries,
-      ...variant.bindings
-        .filter((binding) => !atlasBindings.has(binding))
-        .map((binding) => ({ binding, resource: fragmentResources[binding]! })),
-    ],
-  });
+  // Positional, so binding i is entry i; a binding the variant lacks stays null (an extra
+  // entry is a WebGPU validation error).
+  const bound: (BindableResource | null)[] = Array.from({ length: 10 }, () => null);
+  bound[0] = resources.uniforms;
+  bound[1] = patches;
+  bound[3] = resources.baseSampler;
+  bound[4] = resources.atlasSampler;
+  bound[6] = materialMap?.view ?? null;
+  bound[7] = nightLights?.view ?? null;
+  bound[9] = cloudShadows?.view ?? null;
+  for (const product of SURFACE_TILE_PRODUCTS) {
+    bound[SURFACE_TILE_LANE_SPECS[product].binding] = atlasViews[product];
+  }
+  const bindGroup = cachedBindGroup(
+    device,
+    variant.layout,
+    // Only the variant's own bindings, in binding order; a missing one throws on the count check.
+    ...bound.filter(
+      (resource, binding): resource is BindableResource =>
+        resource !== null &&
+        (SHARED_BINDINGS.includes(binding) || variant.bindings.includes(binding)),
+    ),
+  );
 
   pass.setPipeline(pipelines[`${variant.name}${args.mirrored ? 'Front' : 'Back'}`]);
   pass.setBindGroup(0, bindGroup);

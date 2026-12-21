@@ -1,12 +1,11 @@
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { UpsampleDef } from '../../../../../../@types/rendering/UpsampleDef';
-import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
 import { UPSAMPLE_LAYOUT } from '../layouts/upsampleLayout';
 
 /**
- * Blit `srcView` into the open HDR pass. The bind group is rebuilt per draw: the view is
- * recreated on every `renderTargets.reconcile()`, and a cached group would bind a destroyed one.
+ * Blit `srcView` into the open HDR pass.
  */
 export const drawUpsample: DrawFn<UpsampleDef, [srcView: GPUTextureView]> = (
   pass,
@@ -14,13 +13,9 @@ export const drawUpsample: DrawFn<UpsampleDef, [srcView: GPUTextureView]> = (
   srcView,
 ) => {
   const { device, pipelines, resources } = upsample;
-  const bindGroup = device.createBindGroup({
-    label: 'upsample-bg',
-    layout: bindGroupLayout(device, UPSAMPLE_LAYOUT),
-    entries: [
-      { binding: 0, resource: srcView },
-      { binding: 1, resource: resources.sampler },
-    ],
-  });
-  drawFullscreen(pass, pipelines.upsample, bindGroup);
+  drawFullscreen(
+    pass,
+    pipelines.upsample,
+    cachedBindGroup(device, UPSAMPLE_LAYOUT, srcView, resources.sampler),
+  );
 };

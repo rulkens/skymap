@@ -1,30 +1,23 @@
 import type { PickDebugOverlayDef } from '../../../../../../@types/rendering/PickDebugOverlayDef';
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
-import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
-import { PICK_DEBUG_OVERLAY_DIM_CODE_SCRATCH } from '../../data/pickDebugOverlayDimCodeScratch';
 import { PICK_DEBUG_OVERLAY_LAYOUT } from '../layouts/pickDebugOverlayLayout';
 
 /**
  * Overlay the pick texture on the open swap-chain pass (loadOp 'load': the tone-mapped frame
  * shows through). `dimCode` is the pick code drawn dimmed, the Gaia survey's: a dense cloud
- * that would drown the sparse sources. The bind group is rebuilt per draw because the pick
- * texture is recreated on canvas resize.
+ * that would drown the sparse sources.
  */
 export const drawPickBufferOverlay: DrawFn<
   PickDebugOverlayDef,
   [pickView: GPUTextureView, dimCode: number]
 > = (pass, overlay, pickView, dimCode) => {
   const { device, pipelines, resources } = overlay;
-  PICK_DEBUG_OVERLAY_DIM_CODE_SCRATCH[0] = dimCode;
-  device.queue.writeBuffer(resources.dimCode, 0, PICK_DEBUG_OVERLAY_DIM_CODE_SCRATCH);
-  const bindGroup = device.createBindGroup({
-    label: 'pickDebugOverlay-bg',
-    layout: bindGroupLayout(device, PICK_DEBUG_OVERLAY_LAYOUT),
-    entries: [
-      { binding: 0, resource: pickView },
-      { binding: 1, resource: { buffer: resources.dimCode } },
-    ],
-  });
-  drawFullscreen(pass, pipelines.overlay, bindGroup);
+  device.queue.writeBuffer(resources.dimCode, 0, new Uint32Array([dimCode]));
+  drawFullscreen(
+    pass,
+    pipelines.overlay,
+    cachedBindGroup(device, PICK_DEBUG_OVERLAY_LAYOUT, pickView, resources.dimCode),
+  );
 };

@@ -1,35 +1,43 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
+import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
+import type { AtmosphereUniformValues } from '../../@types/AtmosphereUniformValues';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
+import { ATMOSPHERE_UNIFORMS_LAYOUT } from '../../data/atmosphereStructLayouts';
 import type { AtmosphereShellDepth } from '../../@types/AtmosphereShellDepth';
 import { drawShellMesh } from '../../utils/drawShellMesh';
-import { ensureAtmosphereBundle } from '../../utils/bundle/ensureAtmosphereBundle';
-import { shellBindGroup } from '../../utils/bundle/shellBindGroup';
 import { writeShellDepthFrame } from '../../utils/writeShellDepthFrame';
+import { SHELL_LAYOUT } from '../layouts/shellLayout';
 
 /**
- * Body `bodyId`'s shell into the open foreground pass: MULTIPLY (extinction of the
- * destination) then ADD (in-scatter), or one dual-source draw. OUTSIDE the atmosphere top
- * only; inside it, `drawAerialPerspective`. `depth.view` keys the bind group, so a new view
- * (after a `renderTargets` reallocation) rebuilds it rather than pointing at a destroyed texture.
+ * Draws body `bodyId`'s atmosphere as a haze shell around it, seen from outside: it dims what is
+ * behind it by the air's extinction, then adds the sunlit scatter (one draw where the device can
+ * blend two sources). From inside the atmosphere `drawAerialPerspective` draws instead. `depth`
+ * gives each pixel's scene distance, so geometry in front of the shell is not hazed.
  */
 export const drawAtmosphereShell: DrawFn<
   AtmosphereDef,
-  [bodyId: string, uniforms: Float32Array, depth: AtmosphereShellDepth]
+  [bodyId: string, uniforms: AtmosphereUniformValues, depth: AtmosphereShellDepth]
 > = (pass, atmosphere, bodyId, uniforms, depth) => {
   const { device, pipelines, resources } = atmosphere;
-  const bundle = ensureAtmosphereBundle(atmosphere, bodyId);
-  device.queue.writeBuffer(bundle.shellUniformBuffer, 0, uniforms);
-  writeShellDepthFrame(atmosphere, bundle.depthFrameBuffer, depth);
-  if (bundle.shellBindGroup === null || bundle.shellDepthView !== depth.view) {
-    bundle.shellDepthView = depth.view;
-    bundle.shellBindGroup = shellBindGroup(
-      atmosphere,
-      `atmosphere-shell-bg-${bodyId}`,
-      bundle,
-      bundle.shellUniformBuffer,
-      bundle.depthFrameBuffer,
+  const body = resources.bodies.cache.get(bodyId);
+  if (body === undefined) return;
+  writeUniformBuffer(device, body.shell, ATMOSPHERE_UNIFORMS_LAYOUT, uniforms);
+  writeShellDepthFrame(atmosphere, body.shellDepthFrame, depth);
+  drawShellMesh(
+    pass,
+    resources.mesh,
+    cachedBindGroup(
+      device,
+      SHELL_LAYOUT,
+      body.shell,
+      resources.sampler,
+      body.skyViewLut,
+      body.transmittanceLut,
+      resources.rings.cache.get(bodyId)?.strip ?? resources.placeholderRing,
       depth.view,
-    );
-  }
-  drawShellMesh(pass, resources.mesh, bundle.shellBindGroup, [pipelines.shell, pipelines.shellAdd]);
+      body.shellDepthFrame,
+    ),
+    [pipelines.shell, pipelines.shellAdd],
+  );
 };

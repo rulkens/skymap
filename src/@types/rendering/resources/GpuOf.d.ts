@@ -7,10 +7,9 @@ import type { RegistrySpec } from './RegistrySpec';
 import type { ResourceSpec } from './ResourceSpec';
 import type { ScratchSpec } from './ScratchSpec';
 
-/** What a `ResourceSpec` becomes on the GPU, by its `kind`. `state` and `registry` are being retired: see the open users in the wave-3c report. */
-export type GpuOf<S extends ResourceSpec> = S extends { kind: 'state'; init: () => infer T }
-  ? T
-  : S extends RegistrySpec<infer K, infer V>
+/** What a `ResourceSpec` becomes on the GPU, by its `kind`. */
+export type GpuOf<S extends ResourceSpec> =
+  S extends RegistrySpec<infer K, infer V>
     ? Map<K, V>
     : S extends ScratchSpec<{ readonly floats: number }>
       ? Float32Array
@@ -20,8 +19,8 @@ export type GpuOf<S extends ResourceSpec> = S extends { kind: 'state'; init: () 
           ? MeshBuffers
           : S extends { kind: 'bufferSlot' }
             ? BufferSlot
-            : S extends KeyedSpec<infer R>
-              ? Keyed<R>
+            : S extends KeyedSpec<infer R, infer A>
+              ? Keyed<R, A>
               : S extends { kind: 'sampler' }
                 ? GPUSampler
                 : S extends { kind: 'mapLayers' }

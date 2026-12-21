@@ -44,6 +44,8 @@ export type LabelRecords = {
   >;
   /** Bumped by every encode that writes; stages holding per-record state re-key on a change. */
   generation: number;
+  /** The `generation` each GPU records buffer last took; a buffer absent here has taken none, so its first upload is whole. */
+  readonly uploadedGeneration: WeakMap<GPUBuffer, number>;
   /** Records [dirtyFrom, dirtyTo) changed since the last upload; from ≥ to when clean. */
   dirtyFrom: number;
   dirtyTo: number;

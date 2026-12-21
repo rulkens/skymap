@@ -1,14 +1,3 @@
-/**
- * createLayers — bootstrap phase, between `initGpu` and `wireSlots` (D8).
- * `create`s every composed Layer, seeding its facts key first (D6, Ruling 6),
- * then composes each instance's contributions onto core's `state.passes` /
- * `.computes` / `.assetRows` / `.slotsByKey` / `.visibilityEntries` / `.selectionKindRows`,
- * asserting the keyed sets stay disjoint (D5) — a bad composition throws at boot.
- * `.label3DProducers`, `.orbitTrailGroups` and `.sampledTrailGroups` are unkeyed
- * concatenations instead.
- * Last, it installs the composition's selection kinds for `selectionKindOf`.
- */
-
 import { put } from 'typed-redux-saga';
 import type { SagaIterator, Task } from 'redux-saga';
 import type { EngineState } from '../../../@types/engine/state/EngineState';
@@ -49,6 +38,16 @@ import { setMesh } from '../../gpu/renderers/bodies/render/jobs/setMesh';
 import { clearMesh } from '../../gpu/renderers/bodies/utils/clearMesh';
 import { CORE_COMPUTES } from '../frame/computes/coreComputes';
 
+/**
+ * createLayers — bootstrap phase, between `initGpu` and `wireSlots` (D8).
+ * `create`s every composed Layer, seeding its facts key first (D6, Ruling 6),
+ * then composes each instance's contributions onto core's `state.passes` /
+ * `.computes` / `.assetRows` / `.slotsByKey` / `.visibilityEntries` / `.selectionKindRows`,
+ * asserting the keyed sets stay disjoint (D5) — a bad composition throws at boot.
+ * `.label3DProducers`, `.orbitTrailGroups` and `.sampledTrailGroups` are unkeyed
+ * concatenations instead.
+ * Last, it installs the composition's selection kinds for `selectionKindOf`.
+ */
 export async function createLayers(state: EngineState, deps: BootstrapDeps): Promise<void> {
   const phaseLocals = deps.phaseLocals;
   if (!phaseLocals) {
@@ -69,11 +68,11 @@ export async function createLayers(state: EngineState, deps: BootstrapDeps): Pro
   const meshBodies: MeshBodiesSink = {
     setMesh: async (id, asset) => {
       const renderer = state.gpu.meshBodyRenderer;
-      if (renderer) await setMesh(renderer, id, asset);
+      if (renderer) await setMesh(renderer, id, asset, state.meshShadows);
     },
     clearMesh: (id) => {
       const renderer = state.gpu.meshBodyRenderer;
-      if (renderer) clearMesh(renderer, id);
+      if (renderer) clearMesh(renderer, id, state.meshShadows);
     },
   };
   // Core's "a source's catalog landed" pulse. The running total equals

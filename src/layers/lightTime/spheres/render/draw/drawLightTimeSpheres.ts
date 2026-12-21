@@ -1,3 +1,4 @@
+import type { Vec4 } from '../../../../../../packages/shared/src/@types/math/Vec4';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import type { OrbitCamera } from '../../../../../@types/camera/orbitCamera/OrbitCamera';
 import type { ViewFrustum } from '../../../../../@types/camera/projection/ViewFrustum';
@@ -5,7 +6,7 @@ import type { ImagePlaneBasis } from '../../../../../@types/camera/pose/ImagePla
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { LightTimeLiveness } from '../../@types/LightTimeLiveness';
 import type { LightTimeSpheresDef } from '../../@types/LightTimeSpheresDef';
-import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { imagePlaneBasis } from '../../../../../utils/camera/orbitPose/imagePlaneBasis';
 import { frameUp } from '../../../../../utils/camera/orbitPose/frameUp';
 import { orbitForwardOf } from '../../../../../utils/camera/orbitPose/orbitForwardOf';
@@ -18,32 +19,16 @@ import { LIGHT_TIME_SPHERES } from '../../data/lightTimeSpheres';
 import { LIGHT_TIME_UNIFORMS } from '../../data/lightTimeUniforms';
 import { LIGHT_TIME_UNIFORMS_LAYOUT } from '../layouts/lightTimeUniformsLayout';
 
-// Per-frame scratch, allocated once: the values `writeUniforms` reads, rewritten in place.
-const values = {
-  rayAxis: new Float32Array(3),
-  tanHalfY: 0,
-  camRight: new Float32Array(3),
-  tanHalfX: 0,
-  camUp: new Float32Array(3),
-  count: 0,
-  rect: new Float32Array(4),
-  spheres: Array.from({ length: LIGHT_TIME_MAX_VISIBLE_SPHERES }, () => ({
-    roOpacity: new Float32Array(4),
-    c: new Float32Array(4),
-  })),
-};
-const fwd: Vec3 = [0, 0, 0];
-const rayAxis: Vec3 = [0, 0, 0];
-const upRef: Vec3 = [0, 0, 0];
-const basis: ImagePlaneBasis = { rolledUp: [0, 0, 0], right: [0, 0, 0], up: [0, 0, 0] };
-const bindGroups = new WeakMap<GPUBuffer, GPUBindGroup>();
-
 /** `camPos` is the eye in the same absolute Mpc frame as `liveness.centre`. */
 export const drawLightTimeSpheres: DrawFn<
   LightTimeSpheresDef,
   [cam: OrbitCamera, camPos: Readonly<Vec3>, frustum: ViewFrustum, liveness: LightTimeLiveness]
 > = (pass, spheres, cam, camPos, frustum, liveness) => {
   const { device, pipelines, resources } = spheres;
+  const fwd: Vec3 = [0, 0, 0];
+  const rayAxis: Vec3 = [0, 0, 0];
+  const upRef: Vec3 = [0, 0, 0];
+  const basis: ImagePlaneBasis = { rolledUp: [0, 0, 0], right: [0, 0, 0], up: [0, 0, 0] };
   // Same basis `computeViewProj`'s lookAt derives, so the rays match the scene.
   orbitForwardOf(cam, fwd);
   imagePlaneBasis(fwd, cam.roll ?? 0, frameUp(cam.upBasis, upRef), basis);
@@ -54,6 +39,7 @@ export const drawLightTimeSpheres: DrawFn<
   const eyeY = camPos[1] - centre[1];
   const eyeZ = camPos[2] - centre[2];
 
+  const packed: { roOpacity: Vec4; c: Vec4 }[] = [];
   let count = 0;
   let largestRadius = 0;
   for (let i = 0; i < LIGHT_TIME_SPHERES.length && count < LIGHT_TIME_MAX_VISIBLE_SPHERES; i++) {
@@ -64,9 +50,10 @@ export const drawLightTimeSpheres: DrawFn<
     const roX = eyeX / largestRadius;
     const roY = eyeY / largestRadius;
     const roZ = eyeZ / largestRadius;
-    const slot = values.spheres[count]!;
-    slot.roOpacity.set([roX, roY, roZ, opacity]);
-    slot.c[0] = roX * roX + roY * roY + roZ * roZ - 1;
+    packed.push({
+      roOpacity: [roX, roY, roZ, opacity],
+      c: [roX * roX + roY * roY + roZ * roZ - 1, 0, 0, 0],
+    });
     count++;
   }
 
@@ -94,24 +81,22 @@ export const drawLightTimeSpheres: DrawFn<
     LIGHT_TIME_RECT_PAD,
   );
 
-  values.rayAxis.set(frustumRayAxis(fwd, right, up, frustum, rayAxis));
-  values.tanHalfY = (tanUp - tanDown) / 2;
-  values.camRight.set(right);
-  values.tanHalfX = (tanRight - tanLeft) / 2;
-  values.camUp.set(up);
-  values.count = count;
-  values.rect.set([minX, minY, maxX, maxY]);
-  writeUniformBuffer(device, resources.uniforms, LIGHT_TIME_UNIFORMS, values);
-
-  let bindGroup = bindGroups.get(resources.uniforms);
-  if (bindGroup === undefined) {
-    bindGroup = device.createBindGroup({
-      label: 'lightTime-bg-uniforms',
-      layout: bindGroupLayout(device, LIGHT_TIME_UNIFORMS_LAYOUT),
-      entries: [{ binding: 0, resource: { buffer: resources.uniforms } }],
-    });
-    bindGroups.set(resources.uniforms, bindGroup);
-  }
+  // Padded to the shader's fixed array: the slots past `count` are never read.
+  const padded = Array.from(
+    { length: LIGHT_TIME_MAX_VISIBLE_SPHERES },
+    (_, i) => packed[i] ?? { roOpacity: [0, 0, 0, 0] as Vec4, c: [0, 0, 0, 0] as Vec4 },
+  );
+  writeUniformBuffer(device, resources.uniforms, LIGHT_TIME_UNIFORMS, {
+    rayAxis: frustumRayAxis(fwd, right, up, frustum, rayAxis),
+    tanHalfY: (tanUp - tanDown) / 2,
+    camRight: right,
+    tanHalfX: (tanRight - tanLeft) / 2,
+    camUp: up,
+    count,
+    rect: [minX, minY, maxX, maxY],
+    spheres: padded,
+  });
+  const bindGroup = cachedBindGroup(device, LIGHT_TIME_UNIFORMS_LAYOUT, resources.uniforms);
   pass.setPipeline(pipelines.spheres);
   pass.setBindGroup(0, bindGroup);
   pass.draw(6, 1);

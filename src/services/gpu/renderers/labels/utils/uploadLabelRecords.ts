@@ -4,19 +4,16 @@ import { LABEL_RECORD_WORDS } from '../../../../../data/labels/labelRecordLayout
 import type { LabelRenderer } from '../@types/LabelRenderer';
 import { labelGlyphCountOf } from './labelGlyphCountOf';
 
-// What each renderer's buffers last took, keyed on the buffer it fills.
-const uploaded = new WeakMap<GPUBuffer, { records: LabelRecords; generation: number }>();
-
 /**
  * Upload the records' dirty word range (all of it for records this renderer has not seen), and
  * every glyph after a re-encode. The caller clears the dirty range.
  */
 export function uploadLabelRecords(labels: LabelRenderer, records: LabelRecords): void {
   const { device, resources } = labels;
-  const last = uploaded.get(resources.records);
-  const fresh = last === undefined || last.records !== records;
+  const last = records.uploadedGeneration.get(resources.records);
+  const fresh = last === undefined;
   const glyphCount = labelGlyphCountOf(records);
-  if ((fresh || records.generation !== last!.generation) && glyphCount > 0) {
+  if ((fresh || records.generation !== last) && glyphCount > 0) {
     device.queue.writeBuffer(
       resources.glyphs,
       0,
@@ -25,7 +22,7 @@ export function uploadLabelRecords(labels: LabelRenderer, records: LabelRecords)
       (glyphCount * GLYPH_INSTANCE_BYTES) / 4,
     );
   }
-  uploaded.set(resources.records, { records, generation: records.generation });
+  records.uploadedGeneration.set(resources.records, records.generation);
   const from = fresh ? 0 : records.dirtyFrom;
   const to = fresh ? records.count : Math.min(records.dirtyTo, records.count);
   if (to > from) {

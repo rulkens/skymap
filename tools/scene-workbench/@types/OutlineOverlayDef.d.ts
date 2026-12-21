@@ -12,12 +12,12 @@ export type OutlineOverlayDef = RendererDef<
     edges: BufferSlotSpec;
 
     /** Packing pool for `edges`, by capacity. */
-    edgeFloats: KeyedSpec<FloatScratchRecord>;
+    edgeFloats: KeyedSpec<FloatScratchRecord, number>;
 
     /** One instance per outline corner; replaced as the outline changes. */
     corners: BufferSlotSpec;
 
     /** Packing pool for `corners`, by capacity. */
-    cornerFloats: KeyedSpec<FloatScratchRecord>;
+    cornerFloats: KeyedSpec<FloatScratchRecord, number>;
   }
 >;

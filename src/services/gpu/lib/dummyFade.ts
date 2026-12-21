@@ -43,7 +43,7 @@
  * @module
  */
 
-import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { cachedBindGroup } from '../resources/cachedBindGroup';
 import { FADE_UNIFORMS_LAYOUT } from '../bindGroupLayouts/fadeUniforms';
 
 /**
@@ -62,10 +62,6 @@ export function createDummyFadeBindGroup(
     size: 16,
     usage: GPUBufferUsage.UNIFORM,
   });
-  const bindGroup = device.createBindGroup({
-    label: `${label}-fade-bg-dummy`,
-    layout: bindGroupLayout(device, FADE_UNIFORMS_LAYOUT),
-    entries: [{ binding: 0, resource: { buffer } }],
-  });
+  const bindGroup = cachedBindGroup(device, FADE_UNIFORMS_LAYOUT, buffer);
   return { buffer, bindGroup };
 }

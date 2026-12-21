@@ -12,6 +12,7 @@ import { setMesh } from '../../../../../../src/services/gpu/renderers/bodies/ren
 import { clearMesh } from '../../../../../../src/services/gpu/renderers/bodies/utils/clearMesh';
 import { isMeshResident } from '../../../../../../src/services/gpu/renderers/bodies/utils/isMeshResident';
 import { meshProbeOf } from '../../../../../../src/services/gpu/renderers/bodies/utils/meshProbeOf';
+import { createMeshShadowLedger } from '../../../../../../src/utils/meshBodies/createMeshShadowLedger';
 import { APP_CUBEMAP_CAPTURE_REGISTRY } from '../../../../../../src/compositions/appCubemapCaptures';
 import { mipLevelCount } from '../../../../../../src/services/gpu/lib/generateMipChain';
 import type { MeshAsset } from '../../../../../../src/@types/data/mesh/MeshAsset';
@@ -68,7 +69,7 @@ describe('createMeshBodyRenderer', () => {
   it('setMesh mints a 6-layer rgba16float probe cube with a full mip chain and a depth texture, both destroyed by clearMesh', async () => {
     const { device, textures } = trackedDevice();
     const renderer = await makeRenderer(device);
-    await setMesh(renderer, 'a', stubAsset());
+    await setMesh(renderer, 'a', stubAsset(), createMeshShadowLedger());
 
     expect(isMeshResident(renderer, 'a')).toBe(true);
     expect(meshProbeOf(renderer, 'a')).not.toBeNull();
@@ -84,7 +85,7 @@ describe('createMeshBodyRenderer', () => {
     const depth = textures.find((t) => descOf(t).format === 'depth32float')!;
     expect(descOf(depth).size).toEqual([faceSizePx, faceSizePx, 1]);
 
-    clearMesh(renderer, 'a');
+    clearMesh(renderer, 'a', createMeshShadowLedger());
     expect(cube.destroy).toHaveBeenCalledTimes(1);
     expect(depth.destroy).toHaveBeenCalledTimes(1);
     expect(isMeshResident(renderer, 'a')).toBe(false);
@@ -95,18 +96,18 @@ describe('createMeshBodyRenderer', () => {
     const { device, textures } = trackedDevice();
     const renderer = await makeRenderer(device);
 
-    await setMesh(renderer, 'a', stubAsset());
+    await setMesh(renderer, 'a', stubAsset(), createMeshShadowLedger());
     expect(textures.some((t) => descOf(t).format === 'r8unorm')).toBe(false);
 
     const contactShadow = { width: 4, height: 4 } as unknown as ImageBitmap;
-    await setMesh(renderer, 'b', { ...stubAsset(), contactShadow });
+    await setMesh(renderer, 'b', { ...stubAsset(), contactShadow }, createMeshShadowLedger());
     const shadow = textures.find((t) => descOf(t).format === 'r8unorm')!;
     expect(descOf(shadow).size).toEqual([4, 4, 1]);
     // copyExternalImageToTexture rejects a destination without RENDER_ATTACHMENT,
     // leaving the mask all zeros — a black patch under the rover.
     expect(descOf(shadow).usage & GPUTextureUsage.RENDER_ATTACHMENT).not.toBe(0);
 
-    clearMesh(renderer, 'b');
+    clearMesh(renderer, 'b', createMeshShadowLedger());
     expect(shadow.destroy).toHaveBeenCalledTimes(1);
   });
 });

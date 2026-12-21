@@ -1,12 +1,3 @@
-/**
- * surfaceTileRenderer: one instanced indexed draw of the resident virtual-texture surface patches
- * (`cutSurfaceTiles`'s cut) over the base globe: one shared template index buffer, one
- * 112-byte `PatchInstance` per patch, all geometry derived in `vertex.wesl`. It owns neither the
- * tile atlas nor any effect map: both arrive on every draw. One pipeline per effects variant and
- * cull, all compiled on the first frame the row is enabled, none drawing while they compile (the
- * globe beneath covers the gap, so an Earth-fragment compile never sits on a cold start).
- */
-
 import type { SurfaceTileRenderer } from '../@types/SurfaceTileRenderer';
 import type { SurfaceTileRendererOptions } from '../@types/SurfaceTileRendererOptions';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
@@ -29,6 +20,14 @@ import { SURFACE_TILE_UNIFORMS } from '../data/surfaceTileUniforms';
 import { surfacePatchIndices } from '../subsystems/surfacePatchIndices';
 import { surfaceTilePipeline } from './pipelines/surfaceTilePipeline';
 
+/**
+ * surfaceTileRenderer: one instanced indexed draw of the resident virtual-texture surface patches
+ * (`cutSurfaceTiles`'s cut) over the base globe: one shared template index buffer, one
+ * 112-byte `PatchInstance` per patch, all geometry derived in `vertex.wesl`. It owns neither the
+ * tile atlas nor any effect map: both arrive on every draw. One pipeline per effects variant and
+ * cull, all compiled on the first frame the row is enabled, none drawing while they compile (the
+ * globe beneath covers the gap, so an Earth-fragment compile never sits on a cold start).
+ */
 export function createSurfaceTileRenderer(
   device: GPUDevice,
   opts: SurfaceTileRendererOptions,
@@ -60,6 +59,9 @@ export function createSurfaceTileRenderer(
           MESH_SHADOW_CASTERS_BYTES,
         ),
         meshShadowSampler: SURFACE_TILE_MESH_SHADOW_SAMPLER,
+        noMeshCasters: scratch('surface-tile-no-mesh-casters', {
+          bytes: MESH_SHADOW_CASTERS_BYTES,
+        }),
         meshShadowStandIn: SURFACE_TILE_MESH_SHADOW_STAND_IN,
       },
     }),

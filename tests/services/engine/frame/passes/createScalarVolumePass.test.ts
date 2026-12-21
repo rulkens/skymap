@@ -82,6 +82,7 @@ const SETTINGS_STUB: VolumeFieldSettings = {
 };
 
 const LIVENESS_STUB: VolumeFieldLiveness<FieldId> = {
+  fields: [],
   settingsOf: () => SETTINGS_STUB,
   fadeOpacityOf: () => 1,
   regionOf: () => null,

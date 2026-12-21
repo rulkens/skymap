@@ -9,7 +9,7 @@ import { describe, it, expect } from 'vitest';
 
 import { deriveVolumeLiveness } from '../../../../../src/layers/cosmicWebDensity/densityCubes/utils/deriveVolumeLiveness';
 import { clampVolumeIntensity } from '../../../../../src/layers/cosmicWebDensity/densityCubes/utils/clampVolumeIntensity';
-import type { VolumeFieldRenderer } from '../../../../../src/services/gpu/renderers/volumeField/@types/VolumeFieldRenderer';
+import type { VolumeFieldResident } from '../../../../../src/@types/rendering/VolumeFieldResident';
 import type { VolumeFieldSettings } from '../../../../../src/@types/settings/VolumeFieldSettings';
 
 type FieldId = 'mcpm';
@@ -30,18 +30,27 @@ function rawSettings(over: Partial<VolumeFieldSettings> = {}): VolumeFieldSettin
   };
 }
 
-/** Only the registry the gate reads: one uploaded field, or none. */
-function stubRenderer(hasField = true): VolumeFieldRenderer {
-  const fields = new Map(hasField ? [[FIELD_ID, {}]] : []);
-  return { resources: { fields } } as unknown as VolumeFieldRenderer;
+/** One resident field, or none. */
+function stubFields(hasField = true): VolumeFieldResident<FieldId>[] {
+  return hasField
+    ? [
+        {
+          id: FIELD_ID,
+          volume: {} as never,
+          contrastCenter: 0,
+          envelope: { inner: 2, outer: 2 },
+          region: null,
+        },
+      ]
+    : [];
 }
 
 describe('deriveVolumeLiveness (pure core)', () => {
-  it('returns null when no field is active (no uploaded field)', () => {
-    const renderer = stubRenderer(false);
+  it('returns null when no field is active (no loaded field)', () => {
+    const fields = stubFields(false);
     expect(
       deriveVolumeLiveness(
-        renderer,
+        fields,
         () => rawSettings(),
         () => 1,
         () => null,
@@ -50,9 +59,9 @@ describe('deriveVolumeLiveness (pure core)', () => {
   });
 
   it('settingsOf clamps the raw row at the read edge', () => {
-    const renderer = stubRenderer();
+    const fields = stubFields();
     const liveness = deriveVolumeLiveness(
-      renderer,
+      fields,
       () => rawSettings({ intensity: 5 }),
       () => 1,
       () => null,

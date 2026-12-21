@@ -107,6 +107,7 @@ export function planetsPass(runtime: BodyRuntime): ContentPass {
       );
 
       drawBodyPickSphere(pass, pickRenderer, {
+        callKey: `${view.slab.index}-${bodyId}`,
         mvp,
         camPosLocal,
         packedId: packPickWord(runtime.pickCodes.pickCodeOf('planet'), seedIndex),

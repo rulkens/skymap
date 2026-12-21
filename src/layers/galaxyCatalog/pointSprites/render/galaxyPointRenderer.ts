@@ -1,3 +1,18 @@
+import type { GalaxyCatalogRecord } from '../@types/GalaxyCatalogRecord';
+import type { GalaxyPointRenderer } from '../@types/GalaxyPointRenderer';
+import type { GalaxyPointPipelineOptions } from '../@types/GalaxyPointPipelineOptions';
+import { createRenderer } from '../../../../services/gpu/createRenderer';
+import { rendererDef } from '../../../../services/gpu/rendererDef';
+import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
+import { keyed } from '../../../../services/gpu/resources/keyed';
+import { scratch } from '../../../../services/gpu/resources/scratch';
+import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
+import { VIEW_SLOT_COUNT } from '../../../../data/rendering/viewSlotCount';
+import { GALAXY_FADE_UNIFORMS } from '../data/galaxyFadeUniforms';
+import { GALAXY_SOURCE_LAYOUT } from '../data/galaxySourceLayout';
+import { GALAXY_POINT_UNIFORM_LAYOUT } from '../data/galaxyPointUniformLayout';
+import { galaxyPointPipeline } from './pipelines/galaxyPointPipeline';
+
 /**
  * galaxyPointRenderer: the catalog's galaxies as instanced billboard point sprites. Each point is
  * one 3-vertex triangle circumscribing the unit UV circle (`draw(3, N)`), which halves the vertex
@@ -8,22 +23,6 @@
  * source; each carries its own fade and SourceUniforms, whose `sourceCode` the shader composes with
  * `instance_index` into the packed identity `fsPick` writes.
  */
-
-import type { GalaxyCatalogRecord } from '../@types/GalaxyCatalogRecord';
-import type { GalaxyPointRenderer } from '../@types/GalaxyPointRenderer';
-import type { GalaxyPointPipelineOptions } from '../@types/GalaxyPointPipelineOptions';
-import { createRenderer } from '../../../../services/gpu/createRenderer';
-import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
-import { keyed } from '../../../../services/gpu/resources/keyed';
-import { scratch } from '../../../../services/gpu/resources/scratch';
-import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { VIEW_SLOT_COUNT } from '../../../../utils/gpu/createViewSlotUniformRing';
-import { GALAXY_FADE_UNIFORMS } from '../data/galaxyFadeUniforms';
-import { GALAXY_SOURCE_LAYOUT } from '../data/galaxySourceLayout';
-import { GALAXY_POINT_UNIFORM_LAYOUT } from '../data/galaxyPointUniformLayout';
-import { galaxyPointPipeline } from './pipelines/galaxyPointPipeline';
-
 export function createGalaxyPointRenderer(
   device: GPUDevice,
   opts: GalaxyPointPipelineOptions,

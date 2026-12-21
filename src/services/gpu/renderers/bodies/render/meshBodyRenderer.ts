@@ -1,25 +1,14 @@
-/**
- * meshBodyRenderer: lit triangle-mesh bodies, the AUTHORED surface in metres: unculled (glTF
- * `doubleSided` sheets), no proxy inflation, no analytic silhouette recovery. One pipeline for
- * every mesh; per-mesh buffers, textures and probe live in `meshes`, filled by `setMesh`. An id
- * with no asset draws nothing. It also owns the sun shadow array: one depth layer per slot,
- * re-rendered only when its body's mesh or mesh-frame sun moves (`encodeMeshShadows`), and the
- * contact decal pipeline the missions' contact-shadows pass draws with.
- */
-
 import type { MeshBodyRenderer } from '../@types/MeshBodyRenderer';
 import type { MeshBodyRendererOptions } from '../@types/MeshBodyRendererOptions';
-import type { MeshShadowState } from '../@types/MeshShadowState';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { keyed } from '../../../resources/keyed';
-import { registry } from '../../../resources/registry';
+import { meshBuffers } from '../../../resources/meshBuffers';
 import { scratch } from '../../../resources/scratch';
-import { stateSpec } from '../../../resources/stateSpec';
 import { textureSpec } from '../../../resources/textureSpec';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
-import { MESH_SHADOW_SLOTS } from '../../../../../data/mesh/meshShadowMap';
-import type { MeshResources } from '../../../../../@types/rendering/MeshResources';
+import type { MeshAsset } from '../../../../../@types/data/mesh/MeshAsset';
+import { MESH_VERTEX_SLOTS } from '../../../../../data/mesh/meshVertexSlots';
 import { CONTACT_SHADOW_UNIFORMS } from '../data/contactShadowUniforms';
 import { MESH_BODY_SAMPLER } from '../data/meshBodySampler';
 import { MESH_BODY_UNIFORMS } from '../data/meshBodyUniforms';
@@ -29,7 +18,19 @@ import { MESH_SHADOW_DEPTH_UNIFORMS } from '../data/meshShadowDepthUniforms';
 import { meshBodyPipeline } from './pipelines/meshBodyPipeline';
 import { meshContactPipeline } from './pipelines/meshContactPipeline';
 import { meshShadowPipeline } from './pipelines/meshShadowPipeline';
+import { meshContactMaskTexture } from './textures/meshContactMaskTexture';
+import { meshMapTextures } from './textures/meshMapTextures';
+import { meshProbeTextures } from './textures/meshProbeTextures';
+import { MESH_SHADOW_MAP_PLACEHOLDER } from './textures/meshShadowMapPlaceholder';
 
+/**
+ * meshBodyRenderer: lit triangle-mesh bodies, the AUTHORED surface in metres: unculled (glTF
+ * `doubleSided` sheets), no proxy inflation, no analytic silhouette recovery. One pipeline for
+ * every mesh; per-mesh buffers, textures and probe live in `meshes`, made by `setMesh`. An id
+ * with no asset draws nothing. It also owns the sun shadow array: one depth layer per slot,
+ * re-rendered only when its body's mesh or mesh-frame sun moves (`encodeMeshShadows`), and the
+ * contact decal pipeline the missions' contact-shadows pass draws with.
+ */
 export function createMeshBodyRenderer(
   device: GPUDevice,
   opts: MeshBodyRendererOptions,
@@ -53,15 +54,22 @@ export function createMeshBodyRenderer(
           format: 'rgba8unorm',
           usage: GPUTextureUsage.TEXTURE_BINDING,
         }),
-        meshes: registry<string, MeshResources>('meshBody-meshes'),
-        shadow: stateSpec(
-          'meshBody-shadow',
-          (): MeshShadowState => ({
-            map: null,
-            layers: new Array<null>(MESH_SHADOW_SLOTS).fill(null),
-            ranked: [],
-          }),
-        ),
+        meshes: keyed('meshBody-mesh', (id, asset: MeshAsset) => ({
+          geometry: meshBuffers(
+            `meshBody-${id}`,
+            MESH_VERTEX_SLOTS.map((slot) => asset[slot.field]),
+            asset.indices,
+          ),
+          ...meshMapTextures(id, asset),
+          ...meshProbeTextures(id),
+          uniforms: uniformBuffer(`meshBody-uniform-${id}`, MESH_BODY_UNIFORMS.size),
+          boundingRadiusM: scratch(`meshBody-bounds-${id}`, { floats: 1 }),
+        })),
+        contacts: keyed('meshBody-contact', (id, mask: ImageBitmap) => ({
+          mask: meshContactMaskTexture(id, mask),
+          uniforms: uniformBuffer(`meshBody-contact-uniform-${id}`, CONTACT_SHADOW_UNIFORMS.size),
+        })),
+        shadowMap: textureSpec('meshBody-shadow-map', MESH_SHADOW_MAP_PLACEHOLDER),
         shadowLayers: keyed('meshBody-shadow-layer', (layer) => ({
           matrix: uniformBuffer(
             `meshBody-shadow-uniform-${layer}`,

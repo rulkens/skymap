@@ -4,19 +4,19 @@ import type { ResourceSpecRecord } from '../../../@types/rendering/resources/Res
 import { createResource } from './createResource';
 
 /**
- * The key's resources: materialised on the first call, the same object after. `destroyRenderer`
- * frees every key; `releaseResources` frees one.
+ * The key's resources: materialised on the first call (from `args`, when the spec takes any), the
+ * same object after. `destroyRenderer` frees every key; `releaseResources` frees one.
  */
-
-export function resourcesFor<R extends ResourceSpecRecord>(
+export function resourcesFor<R extends ResourceSpecRecord, A>(
   device: GPUDevice,
-  keyedResources: Keyed<R>,
+  keyedResources: Keyed<R, A>,
   key: string,
+  ...args: [A] extends [void] ? [] : [args: A]
 ): Materialized<R> {
   const cached = keyedResources.cache.get(key);
   if (cached !== undefined) return cached;
   const made: Record<string, unknown> = {};
-  for (const [name, spec] of Object.entries(keyedResources.spec.make(key))) {
+  for (const [name, spec] of Object.entries(keyedResources.spec.make(key, args[0] as A))) {
     made[name] = createResource(device, spec);
   }
   keyedResources.cache.set(key, made as Materialized<R>);

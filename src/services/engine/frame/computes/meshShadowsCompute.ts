@@ -1,11 +1,3 @@
-/**
- * meshShadowsCompute — core's `mesh-shadows` row: every mesh body DRAWN this frame (the mesh
- * passes' own `sceneBodyPartition` bucket; a glint takes no layer) posed on its slab host and
- * handed to `encodeMeshShadows`, which redraws only the stale layers. Poses come
- * from the helpers `drawMeshBodiesOnRow` uses, so a layer and the draw that reads it agree.
- * Once per frame, ahead of SCENE: a shadow depends on the sun, never on the view.
- */
-
 import type { ContentCompute } from '../../../../@types/engine/frame/ContentCompute';
 import type { MeshShadowCaster } from '../../../../@types/rendering/MeshShadowCaster';
 import { MESH_PRESENTATION_IDS } from '../../../../data/bodies/meshPresentationIds';
@@ -20,6 +12,13 @@ import { encodeMeshShadows } from '../../../gpu/renderers/bodies/render/encode/e
 import { sceneBodyStates } from '../sceneBodyStates';
 import { sceneBodyPartition } from '../sceneBodyPartition';
 
+/**
+ * meshShadowsCompute — core's `mesh-shadows` row: every mesh body DRAWN this frame (the mesh
+ * passes' own `sceneBodyPartition` bucket; a glint takes no layer) posed on its slab host and
+ * handed to `encodeMeshShadows`, which redraws only the stale layers. Poses come
+ * from the helpers `drawMeshBodiesOnRow` uses, so a layer and the draw that reads it agree.
+ * Once per frame, ahead of SCENE: a shadow depends on the sun, never on the view.
+ */
 export const meshShadowsCompute: ContentCompute = defineContentCompute({
   name: 'mesh-shadows',
   scope: 'once',
@@ -55,6 +54,7 @@ export const meshShadowsCompute: ContentCompute = defineContentCompute({
     encodeMeshShadows(
       encoder,
       meshes,
+      state.meshShadows,
       casters,
       state.settings.debug.meshShadowTuning.mapPx,
       claimTimestampWrites,

@@ -12,6 +12,7 @@ export type ConstellationDef = RendererDef<
 
     /** Fade opacity block (`@group(1)`); `drawConstellations` writes it each draw. */
     fade: UniformBufferSpec;
+    /** The unit quad every line segment stretches into: 4 corners and the triangle indices. */
     quad: MeshBuffersSpec;
 
     /** Line-segment instances; replaced when a constellation artifact commits, rewritten each draw with camera-relative positions. */

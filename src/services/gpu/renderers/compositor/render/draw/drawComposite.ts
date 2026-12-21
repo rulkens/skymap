@@ -5,11 +5,10 @@ import type { ToneMap } from '../../../../../../@types/rendering/ToneMap';
 import COMPOSITOR from '../../../../shaders/compositor/fragment.wesl?static';
 import { ASINH_SOFTNESS, REINHARD_WHITEPOINT } from '../../../../../../data/toneMapCurve';
 import { clampExposure } from '../../../../../../utils/tonemap/clampExposure';
-import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { bindGroup } from '../../../../resources/bindGroup';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
 import { COMPOSITE_BLENDS } from '../../data/compositeBlends';
-import { COMPOSITOR_UNIFORM_SCRATCH } from '../../data/compositorUniformScratch';
 import { COMPOSITOR_LAYOUT } from '../layouts/compositorLayout';
 
 const NO_TONE = {
@@ -49,7 +48,7 @@ export const drawComposite: DrawFn<
 > = (pass, compositor, src, blend, tone) => {
   const { device, pipelines, resources } = compositor;
   const film = tone?.film ?? null;
-  writeUniforms(COMPOSITOR.structs.CompositorUniforms.uniform, COMPOSITOR_UNIFORM_SCRATCH, {
+  writeUniformBuffer(device, resources.uniforms, COMPOSITOR.structs.CompositorUniforms.uniform, {
     ...(tone === null
       ? NO_TONE
       : {
@@ -68,7 +67,6 @@ export const drawComposite: DrawFn<
     // From the blend table, NOT the caller: alpha handling is a property of the blend mode.
     preserveAlpha: COMPOSITE_BLENDS[blend].preserveAlpha,
   });
-  device.queue.writeBuffer(resources.uniforms, 0, COMPOSITOR_UNIFORM_SCRATCH);
   const group = bindGroup(device, COMPOSITOR_LAYOUT, {
     srcTex: src,
     srcSamp: resources.nearest,

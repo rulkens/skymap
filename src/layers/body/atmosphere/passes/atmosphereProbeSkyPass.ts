@@ -1,3 +1,11 @@
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import type { BodyRuntime } from '../../@types/BodyRuntime';
+import { atmosphereEntry } from '../present/atmosphereEntry';
+import { drawsAtmosphere } from '../present/drawsAtmosphere';
+import { drawProbeSky } from '../render/draw/drawProbeSky';
+import { atmosphereShellUniforms } from '../present/atmosphereShellUniforms';
+
 /**
  * atmosphereProbeSkyPass — the sky a mesh probe is captured under, so a mesh standing in
  * an atmosphere (the Søndermarken scan) is lit by the sky's colour on its shaded side.
@@ -7,15 +15,6 @@
  * altitude reads a sky baked for another height. Probe faces are not rig views, so a host
  * no rig view draws (`atmosphereRosterPlanner`) is not re-baked: its probe reads the last bake.
  */
-
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
-import type { BodyRuntime } from '../../@types/BodyRuntime';
-import { atmosphereEntry } from '../present/atmosphereEntry';
-import { drawsAtmosphere } from '../present/drawsAtmosphere';
-import { drawProbeSky } from '../render/draw/drawProbeSky';
-import { atmosphereShellUniforms } from '../present/atmosphereShellUniforms';
-
 export function atmosphereProbeSkyPass(runtime: BodyRuntime): ContentPass {
   return defineContentPass({
     name: 'atmosphere-probe-sky',
@@ -39,7 +38,7 @@ export function atmosphereProbeSkyPass(runtime: BodyRuntime): ContentPass {
         pass,
         atmosphere,
         entry.body.id,
-        atmosphereShellUniforms(atmosphere, entry, view.slab, ctx, state),
+        atmosphereShellUniforms(entry, view.slab, ctx, state),
         ctx.snapshot.renderTargets.farDepthView(),
       );
     },

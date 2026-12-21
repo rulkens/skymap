@@ -1,14 +1,5 @@
-/**
- * structureMarkerRenderer: one slab's halo + ring overlay for its structure categories. Halo,
- * ring and ring-pick share one instance buffer and one explicit pipeline layout, so a single
- * bind group is valid against each (`layout: 'auto'` does not guarantee that). Per-category
- * draws bind that category's SourceUniforms at group 2, whose pick code the ring-pick fragment
- * composes into the packed identity.
- */
-
 import type { StructureMarkerRenderer } from '../@types/StructureMarkerRenderer';
 import type { StructureMarkerRendererOptions } from '../@types/StructureMarkerRendererOptions';
-import type { StructureMarkerSourceSpecs } from '../@types/StructureMarkerSourceSpecs';
 import { STRUCTURE_IDS } from '../../../../data/structure/structureIds';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
@@ -21,14 +12,15 @@ import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
 import { structureMarkerHaloPipeline } from './pipelines/structureMarkerHaloPipeline';
 import { structureMarkerRingPickPipeline } from './pipelines/structureMarkerRingPickPipeline';
 import { structureMarkerRingPipeline } from './pipelines/structureMarkerRingPipeline';
+import { STRUCTURE_MARKER_SOURCE_SPECS } from './pipelines/structureMarkerSourceSpecs';
 
-const sourceSpecs = Object.fromEntries(
-  STRUCTURE_IDS.map((id) => [
-    `source-${id}`,
-    uniformBuffer(`structure-marker-source-${id}`, MARKER_SOURCE_UNIFORMS.size),
-  ]),
-) as StructureMarkerSourceSpecs;
-
+/**
+ * structureMarkerRenderer: one slab's halo + ring overlay for its structure categories. Halo,
+ * ring and ring-pick share one instance buffer and one explicit pipeline layout, so a single
+ * bind group is valid against each (`layout: 'auto'` does not guarantee that). Per-category
+ * draws bind that category's SourceUniforms at group 2, whose pick code the ring-pick fragment
+ * composes into the packed identity.
+ */
 export function createStructureMarkerRenderer(
   device: GPUDevice,
   opts: StructureMarkerRendererOptions,
@@ -47,7 +39,7 @@ export function createStructureMarkerRenderer(
         pickCamera: uniformBuffer('structure-marker-pick-camera', MARKER_CAMERA_UNIFORMS.size),
         fade: uniformBuffer('structure-marker-fade-dummy', MARKER_FADE_DUMMY_BYTES),
         instances: bufferSlot('structure-marker-instances', GPUBufferUsage.VERTEX),
-        ...sourceSpecs,
+        ...STRUCTURE_MARKER_SOURCE_SPECS,
       },
     }),
   );

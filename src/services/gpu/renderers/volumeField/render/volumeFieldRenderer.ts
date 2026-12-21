@@ -1,17 +1,9 @@
-/**
- * volumeFieldRenderer: multi-field, palette-driven, additive 3D scalar-field raymarch (spec:
- * 'docs/superpowers/specs/2026-05-09-scalar-volume-renderer-design.md'). One shared cube mesh;
- * each uploaded field's GPU state lives in the `fields` registry, filled by `uploadVolumeField`
- * (which takes ownership of the finished `GpuVolume`, AssetSlot's rule). The march pipelines are
- * the REGION variants; the LEVELS debug twins are `volumeLevelsRenderer`'s.
- */
-
 import type { VolumeFieldRenderer } from '../@types/VolumeFieldRenderer';
 import type { VolumeFieldRendererOptions } from '../@types/VolumeFieldRendererOptions';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { meshBuffers } from '../../../resources/meshBuffers';
-import { registry } from '../../../resources/registry';
+import { keyed } from '../../../resources/keyed';
 import { textureSpec } from '../../../resources/textureSpec';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import {
@@ -20,10 +12,20 @@ import {
 } from '../../../../../data/volume/blueNoiseMask';
 import { VOLUME_CUBE_CORNERS } from '../data/volumeCubeCorners';
 import { VOLUME_CUBE_INDICES } from '../data/volumeCubeIndices';
+import { VOLUME_FADE_UNIFORMS } from '../data/volumeFadeUniforms';
+import { VOLUME_UNIFORMS } from '../data/volumeUniforms';
 import { VOLUME_REGION_UNIFORMS } from '../data/volumeRegionUniforms';
 import { volumeDecayPipeline } from './pipelines/volumeDecayPipeline';
+import { volumePaletteTexture } from './textures/volumePaletteTexture';
 import { volumeMarchPipeline } from './pipelines/volumeMarchPipeline';
 
+/**
+ * volumeFieldRenderer: multi-field, palette-driven, additive 3D scalar-field raymarch (spec:
+ * 'docs/superpowers/specs/2026-05-09-scalar-volume-renderer-design.md'). One shared cube mesh;
+ * each field's march uniforms are made the first time it draws; its volume texture is the
+ * caller's (`VolumeFieldResident`). The march pipelines are
+ * the REGION variants; the LEVELS debug twins are `volumeLevelsRenderer`'s.
+ */
 export function createVolumeFieldRenderer(
   device: GPUDevice,
   { targetFormat }: VolumeFieldRendererOptions,
@@ -55,8 +57,14 @@ export function createVolumeFieldRenderer(
           'density-region-placeholder',
           VOLUME_REGION_UNIFORMS.size,
         ),
-        fields: registry('scalarVolume-fields'),
-        regions: registry('scalarVolume-regions'),
+        fields: keyed('scalarVolume-field', (id) => ({
+          uniforms: uniformBuffer(`scalarVolume-uniform-${id}`, VOLUME_UNIFORMS.size),
+          fade: uniformBuffer(`scalarVolume-fade-uniform-${id}`, VOLUME_FADE_UNIFORMS.size),
+        })),
+        palettes: keyed('scalarVolume-palette', (id) => ({ lut: volumePaletteTexture(id) })),
+        regions: keyed('density-region', (id) => ({
+          uniforms: uniformBuffer(`density-region-uniform-${id}`, VOLUME_REGION_UNIFORMS.size),
+        })),
       },
     }),
   );

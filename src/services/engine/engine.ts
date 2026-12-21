@@ -32,6 +32,7 @@ import { createRecedingFocusSubsystem } from './subsystems/recedingFocusSubsyste
 import { createClipPlayer } from './subsystems/clipPlayer';
 import { createClipPathInspector } from './subsystems/clipPathInspector';
 import { datumOnlyTerrainHeight } from '../../utils/camera/terrain/datumOnlyTerrainHeight';
+import { createMeshShadowLedger } from '../../utils/meshBodies/createMeshShadowLedger';
 import { noTerrainHorizon } from '../../utils/camera/terrain/noTerrainHorizon';
 import { FRAME_ORDER } from './frame/frameOrder';
 import { FRAME_ORDER_PASS_NAMES } from './frame/frameOrderPassNames';
@@ -281,6 +282,8 @@ export function createEngine(
     sampledTrailGroups: [],
     terrainHeightAt: datumOnlyTerrainHeight,
     terrainHorizonAt: noTerrainHorizon,
+    meshShadows: createMeshShadowLedger(),
+    sampledTrailUpload: { last: null },
   };
 
   // React doesn't own this attribute, so it survives re-renders; `global.css`'s

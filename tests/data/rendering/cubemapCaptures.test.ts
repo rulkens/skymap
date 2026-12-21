@@ -11,7 +11,7 @@ import { DOME_FACE_COUNT } from '../../../src/data/rendering/domeFaces';
 import { DOME_PARAMS } from '../../../src/data/rendering/domeParams';
 import { composeRenderTargetRows } from '../../../src/services/engine/layer/composeRenderTargetRows';
 import { APP_COMPOSITION } from '../../../src/compositions/app';
-import { VIEW_SLOT_COUNT } from '../../../src/utils/gpu/createViewSlotUniformRing';
+import { VIEW_SLOT_COUNT } from '../../../src/data/rendering/viewSlotCount';
 import { ALL_CUBE_FACES } from '../../../src/data/rendering/cubemapCaptures';
 
 const ROWS = Object.values(APP_CUBEMAP_CAPTURE_REGISTRY);

@@ -1,15 +1,3 @@
-/**
- * sampledTrailsPass — the trails of bodies on sampled tracks, additive into HDR beside
- * `orbitTrailsPass` (same NEAR0 step). No pass-level `fade`: each group carries its own show key.
- * The trails are built and uploaded once per `trajectoryRegistry.version()`;
- * per frame `trailDrawsAt` picks each body's one trail (the Sun trail, or a planet
- * stay where the group's `nearPlanets` asks) and the head ends on the snapshot position.
- * The vp is rebased about the eye in f64 (as `near0SelectionRingPass` does) and the
- * shader subtracts the eye's hi/lo pair from each hi/lo vertex, keeping 160 AU in
- * 1 km. Vertices and eye are both relative to the piece's centre body, so it rides
- * that body: a stay curves around its planet while the planet moves.
- */
-
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { SampledTrailDraw } from '../../../gpu/renderers/bodies/@types/SampledTrailDraw';
 import { defineContentPass } from '../defineContentPass';
@@ -26,6 +14,17 @@ import { near0OverlayClipScale } from '../near0OverlayClipScale';
 import { near0OverlayVpF32 } from '../near0OverlayVpF32';
 import { trailDrawsAt } from '../../../../utils/trails/trailDrawsAt';
 
+/**
+ * sampledTrailsPass — the trails of bodies on sampled tracks, additive into HDR beside
+ * `orbitTrailsPass` (same NEAR0 step). No pass-level `fade`: each group carries its own show key.
+ * The trails are built and uploaded once per `trajectoryRegistry.version()`;
+ * per frame `trailDrawsAt` picks each body's one trail (the Sun trail, or a planet
+ * stay where the group's `nearPlanets` asks) and the head ends on the snapshot position.
+ * The vp is rebased about the eye in f64 (as `near0SelectionRingPass` does) and the
+ * shader subtracts the eye's hi/lo pair from each hi/lo vertex, keeping 160 AU in
+ * 1 km. Vertices and eye are both relative to the piece's centre body, so it rides
+ * that body: a stay curves around its planet while the planet moves.
+ */
 export const sampledTrailsPass = defineContentPass({
   name: 'sampled-trails',
 
@@ -44,7 +43,8 @@ export const sampledTrailsPass = defineContentPass({
     const states = sceneBodyStates(state, ctx);
     const ids = groups.flatMap((group) => group.rows.map((row) => row.id));
     const trails = memoSampledTrails(trajectoryRegistry.version(), ids);
-    uploadTrailGeometry(renderer, trails);
+    const upload = uploadTrailGeometry(renderer, trails, state.sampledTrailUpload.last);
+    state.sampledTrailUpload.last = upload;
     const draws: SampledTrailDraw[] = [];
 
     for (const group of groups) {
@@ -89,6 +89,7 @@ export const sampledTrailsPass = defineContentPass({
     drawSampledTrails(
       pass,
       renderer,
+      upload,
       {
         vp: near0OverlayVpF32(
           rebaseViewProj(view.slab.vp, view.camPos),

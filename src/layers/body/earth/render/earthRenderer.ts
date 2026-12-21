@@ -1,11 +1,3 @@
-/**
- * earthRenderer: the true-scale textured Earth in the opaque near-field foreground target.
- * A cube-sphere (six level-0 `cubeSphereMesh` faces, one indexed mesh), not `uvSphereMesh`,
- * whose pole caps degenerate and pucker the equirectangular map. Its one uniform slot is
- * not dynamic: draw at most once per frame, or `queue.writeBuffer` races the pending submit.
- * The uniform layout is `lib/sphere.wesl`'s `EarthSurfaceUniforms` (`EARTH_SURFACE_UNIFORMS`).
- */
-
 import type { EarthRenderer } from '../@types/EarthRenderer';
 import type { EarthRendererOptions } from '../@types/EarthRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
@@ -22,6 +14,10 @@ import { concatCubeSphereFaces } from '../utils/concatCubeSphereFaces';
 import { EARTH_LAYOUT } from './layouts/earthLayout';
 import { earthPipeline } from './pipelines/earthPipeline';
 
+/**
+ * The textured Earth at true scale, drawn into the near-field foreground target.
+ * @note A cube-sphere, not `uvSphereMesh`: a UV sphere's pole caps degenerate and pucker the map.
+ */
 export function createEarthRenderer(device: GPUDevice, opts: EarthRendererOptions): EarthRenderer {
   const mesh = concatCubeSphereFaces(EARTH_CUBESPHERE_FACE_RESOLUTION);
   return createRenderer(

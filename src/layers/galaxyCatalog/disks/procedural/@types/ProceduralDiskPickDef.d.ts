@@ -14,6 +14,6 @@ export type ProceduralDiskPickDef = RendererDef<
     /** The pick's own copy of the disk records; `uploadProceduralInstances` rewrites it each pick. */
     instances: BufferSlotSpec;
     /** The instance records are packed here before upload; see `scratchPool`. */
-    packed: KeyedSpec<FloatScratchRecord>;
+    packed: KeyedSpec<FloatScratchRecord, number>;
   }
 >;

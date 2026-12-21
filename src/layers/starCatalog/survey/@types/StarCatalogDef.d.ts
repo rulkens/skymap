@@ -27,6 +27,7 @@ export type StarCatalogDef = RendererDef<
     aggregateCamera: UniformBufferSpec;
     leafStream: UniformBufferSpec;
     aggregateStream: UniformBufferSpec;
+    /** Each loaded catalog's GPU cut and records, by catalog id: set by `uploadStarCatalog`, freed by `releaseStarCatalog`. */
     sources: RegistrySpec<StarCatalogId, StarSourceGpu>;
   }
 >;

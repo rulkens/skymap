@@ -5,6 +5,8 @@ import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pi
 
 const roots = new WeakMap<BindGroupLayoutSpec, BindGroupCacheNode>();
 const node = (): BindGroupCacheNode => ({ next: new WeakMap() });
+// The trie key for a vacant binding (`null`), which is no object of its own.
+const VACANT = {};
 
 function entryOf(resource: BindableResource, binding: number): GPUBindGroupEntry {
   if ('createView' in resource) return { binding, resource: resource.createView() };
@@ -16,8 +18,8 @@ function entryOf(resource: BindableResource, binding: number): GPUBindGroupEntry
  * The bind group for `layout` over `resources` (resource i fills the layout's i-th entry, so a
  * layout with gaps in its binding numbers is fine), made on the first
  * call for that exact set and reused after, so a draw allocates no group per frame. A texture
- * binds its default view. A resource that is replaced (a resized target, a regrown buffer)
- * is a new key, so the stale group is never returned.
+ * binds its default view. A resource that is replaced (a resized target, a regrown buffer) is a new key, so the stale group
+ * is never returned. Pass a stable view (`texture2dArrayView`, `textureView`), never one made per call.
  */
 export function cachedBindGroup(
   device: GPUDevice,
@@ -32,8 +34,9 @@ export function cachedBindGroup(
   let at: BindGroupCacheNode = roots.get(layout) ?? node();
   roots.set(layout, at);
   for (const resource of resources) {
-    const child: BindGroupCacheNode = at.next.get(resource) ?? node();
-    at.next.set(resource, child);
+    const key = resource ?? VACANT;
+    const child: BindGroupCacheNode = at.next.get(key) ?? node();
+    at.next.set(key, child);
     at = child;
   }
   at.group ??= device.createBindGroup({

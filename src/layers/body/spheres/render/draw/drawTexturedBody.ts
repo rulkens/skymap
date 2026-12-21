@@ -9,7 +9,7 @@ import { TEXTURED_BODY_UNIFORMS } from '../../data/texturedBodyUniforms';
 import { texturedBodyResourcesOf } from '../../utils/texturedBodyResourcesOf';
 
 /**
- * Draw one body into the current pass, at most once per frame. Per-body buffer: `writeBuffer`
+ * Draw one body into the current pass. Per-body buffer: `writeBuffer`
  * interleaved with `submit` does not preserve order, so a shared one would let a later body's
  * write decide this matrix.
  */

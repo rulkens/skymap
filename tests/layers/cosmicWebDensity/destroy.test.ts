@@ -36,14 +36,12 @@ describe('cosmicWebDensity destroy', () => {
     expect(writeTexture).not.toHaveBeenCalled();
   });
 
-  it('a Layer torn down while a cube is in flight uploads nothing and destroys the late volume', async () => {
+  it('a Layer torn down while a cube is in flight destroys the late volume', async () => {
     const entry = COSMIC_WEB_DENSITY_SOURCE_ROWS[0];
-    const fields = new Map();
-    const renderer = { resources: { fields } } as unknown as VolumeFieldRenderer;
+    const renderer = { resources: {} } as unknown as VolumeFieldRenderer;
     const volume = { texture: { destroy: vi.fn() } } as unknown as GpuVolume;
     let arrive!: (v: GpuVolume) => void;
     const slot = createCosmicWebDensitySlot(entry, {
-      renderer,
       fetch: () => new Promise<GpuVolume>((resolve) => (arrive = resolve)),
     });
     const loaded = slot.load({ storage: 'scfd', binBaseName: entry.binBaseName });
@@ -60,7 +58,6 @@ describe('cosmicWebDensity destroy', () => {
     arrive(volume);
     await loaded;
 
-    expect(fields.size).toBe(0);
     expect(volume.texture.destroy).toHaveBeenCalledOnce();
   });
 });

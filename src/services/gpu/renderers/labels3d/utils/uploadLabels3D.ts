@@ -11,12 +11,7 @@ import { LABEL3D_MAX_LABELS } from '../data/label3DMaxLabels';
 import type { Label3DRenderer } from '../@types/Label3DRenderer';
 
 const LABEL_LAYOUT = VERTEX.structs.Label3DData.storage;
-const LABEL_SCRATCH = new Float32Array((LABEL3D_MAX_LABELS * LABEL_LAYOUT.size) / 4);
 const GLYPH_WORDS = LABEL3D_GLYPH_INSTANCE_BYTES / 4;
-// f32 and u32 views of one buffer: the glyph's index fields are u32 beside its f32 rect.
-const GLYPH_BYTES = new ArrayBuffer(LABEL3D_MAX_GLYPHS * LABEL3D_GLYPH_INSTANCE_BYTES);
-const GLYPH_F32 = new Float32Array(GLYPH_BYTES);
-const GLYPH_U32 = new Uint32Array(GLYPH_BYTES);
 // FontId -> texture_2d_array layer, so a glyph costs a lookup and not a FONT_IDS.indexOf.
 const LAYER_OF: Readonly<Record<string, number>> = Object.fromEntries(
   FONT_IDS.map((id, layer) => [id, layer]),
@@ -32,6 +27,10 @@ export function uploadLabels3D(
   labels: readonly Label3D[],
 ): number {
   const { device, resources } = renderer;
+  const { labelStaging } = resources;
+  // f32 and u32 views of one buffer: the glyph's index fields are u32 beside its f32 rect.
+  const glyphF32 = new Float32Array(resources.glyphStaging);
+  const glyphU32 = new Uint32Array(resources.glyphStaging);
   const labelCount = Math.min(labels.length, LABEL3D_MAX_LABELS);
   let glyphCount = 0;
   for (let li = 0; li < labelCount; li++) {
@@ -40,7 +39,7 @@ export function uploadLabels3D(
     const alpha = label.color[3];
     writeUniforms(
       LABEL_LAYOUT,
-      LABEL_SCRATCH,
+      labelStaging,
       {
         center: p.center,
         radiusMpc: p.radiusMpc,
@@ -62,17 +61,17 @@ export function uploadLabels3D(
       for (const q of quads) {
         if (glyphCount >= LABEL3D_MAX_GLYPHS) break;
         const at = glyphCount * GLYPH_WORDS;
-        GLYPH_F32[at + 0] = q.localOffsetX;
-        GLYPH_F32[at + 1] = q.localOffsetY;
-        GLYPH_F32[at + 2] = q.localSizeW;
-        GLYPH_F32[at + 3] = q.localSizeH;
-        GLYPH_F32[at + 4] = q.uvU0;
-        GLYPH_F32[at + 5] = q.uvV0;
-        GLYPH_F32[at + 6] = q.uvU1;
-        GLYPH_F32[at + 7] = q.uvV1;
-        GLYPH_U32[at + 8] = li;
-        GLYPH_U32[at + 9] = rep;
-        GLYPH_U32[at + 10] = fontIndex;
+        glyphF32[at + 0] = q.localOffsetX;
+        glyphF32[at + 1] = q.localOffsetY;
+        glyphF32[at + 2] = q.localSizeW;
+        glyphF32[at + 3] = q.localSizeH;
+        glyphF32[at + 4] = q.uvU0;
+        glyphF32[at + 5] = q.uvV0;
+        glyphF32[at + 6] = q.uvU1;
+        glyphF32[at + 7] = q.uvV1;
+        glyphU32[at + 8] = li;
+        glyphU32[at + 9] = rep;
+        glyphU32[at + 10] = fontIndex;
         glyphCount++;
       }
     }
@@ -82,13 +81,13 @@ export function uploadLabels3D(
     device.queue.writeBuffer(
       resources.labels,
       0,
-      LABEL_SCRATCH,
+      labelStaging,
       0,
       (labelCount * LABEL_LAYOUT.size) / 4,
     );
   }
   if (glyphCount > 0) {
-    device.queue.writeBuffer(resources.instances, 0, GLYPH_F32, 0, glyphCount * GLYPH_WORDS);
+    device.queue.writeBuffer(resources.instances, 0, glyphF32, 0, glyphCount * GLYPH_WORDS);
   }
   return glyphCount;
 }

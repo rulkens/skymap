@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
+import type { AtmosphereUniformValues } from '../../../../../src/layers/body/atmosphere/@types/AtmosphereUniformValues';
+import type { SkyViewParamValues } from '../../../../../src/layers/body/atmosphere/@types/SkyViewParamValues';
 import {
   descriptorOf,
   fakeGpuDevice,
@@ -13,8 +15,8 @@ import { drawAtmosphereShell } from '../../../../../src/layers/body/atmosphere/r
 import { drawAerialPerspective } from '../../../../../src/layers/body/atmosphere/render/draw/drawAerialPerspective';
 import { dispatchSkyView } from '../../../../../src/layers/body/atmosphere/render/dispatch/dispatchSkyView';
 import { dispatchAerialBake } from '../../../../../src/layers/body/atmosphere/render/dispatch/dispatchAerialBake';
-import { ensureAtmosphereBundle } from '../../../../../src/layers/body/atmosphere/utils/bundle/ensureAtmosphereBundle';
-import { resizeSkyViewLuts } from '../../../../../src/layers/body/atmosphere/utils/bundle/resizeSkyViewLuts';
+import { ensureAtmosphereBaked } from '../../../../../src/layers/body/atmosphere/render/encode/ensureAtmosphereBaked';
+import { resizeSkyViewLuts } from '../../../../../src/layers/body/atmosphere/utils/resizeSkyViewLuts';
 import { writeAerialPerspectiveUniforms } from '../../../../../src/layers/body/atmosphere/utils/writeAerialPerspectiveUniforms';
 import { FROXEL_DIMS } from '../../../../../src/layers/body/atmosphere/data/froxelVolume';
 import type { AtmosphereShellDepth } from '../../../../../src/layers/body/atmosphere/@types/AtmosphereShellDepth';
@@ -32,7 +34,18 @@ import type { AtmosphereShellDepth } from '../../../../../src/layers/body/atmosp
  */
 
 const DUAL_SOURCE = ['dual-source-blending'];
-const UNIFORMS = new Float32Array(44);
+const UNIFORMS: AtmosphereUniformValues = {
+  mvp: new Float32Array(16),
+  sunDirLocal: [0, 0, 1],
+  bottomRadius: 0.5,
+  camPosLocal: [0, 0, 2],
+  daylight: 1,
+  exposure: 1,
+  ringInnerRatio: 0,
+  ringOuterRatio: 0,
+  froxelSliceKm: 1,
+  invMvp: new Float32Array(16),
+};
 /** `bake.wesl`'s `@workgroup_size(8, 8, 1)`, restated as the test's own truth. */
 const BAKE_WORKGROUP_SIZE = 8;
 
@@ -44,7 +57,7 @@ async function build(features: readonly string[] = []) {
   const created = createAtmosphereRenderer(device, { targetFormat: 'rgba16float' });
   await compiled(device, ...Object.values(created.specs).filter((spec) => spec !== undefined));
   const renderer = ready(device, created)!;
-  ensureAtmosphereBundle(renderer, 'earth');
+  ensureAtmosphereBaked(device.createCommandEncoder(), renderer, 'earth');
   const renderPipelines = device.calls.createRenderPipelineAsync;
   const shaderCode = device.calls.createShaderModule.map((m) => m.code);
   const bindGroupLabels = () => device.calls.createBindGroup.map((d) => d.label ?? '');
@@ -201,7 +214,7 @@ describe('createAtmosphereRenderer — the MULTIPLY/ADD pair', () => {
 
     const resized = { label: 'foreground-depth-resized' } as unknown as GPUTextureView;
     drawAtmosphereShell(shellRenderPass(), renderer, 'earth', uniforms, shellDepth(resized));
-    expect(bindGroupLabels().slice(afterFirst)).toEqual(['atmosphere-shell-bg-earth']);
+    expect(bindGroupLabels().slice(afterFirst)).toEqual(['atmosphere-shell-bgl']);
   });
 });
 
@@ -217,15 +230,13 @@ describe('reconcile — tier-switchable sky-view LUT size', () => {
     expect(bindGroupLabels().length).toBe(bindGroupsBefore);
   });
 
-  it('recreates skyViewTex and rebuilds every bind group that references it, the aerial renderer included', async () => {
+  it('recreates the sky-view LUT, and the next draws bind groups over the new one, the aerial apply included', async () => {
     const { device, renderer, textureLabelled, bindGroupLabels } = await build();
     const shellRenderPass = () => fakeRenderPass(device).pass;
     const aerialRenderPass = shellRenderPass;
     const before = textureLabelled('atmosphere-skyview-lut-earth');
     const beforeDestroy = vi.spyOn(before, 'destroy');
     const depthView = { label: 'depth' } as unknown as GPUTextureView;
-    // Both the aerial apply and the shell cache their group over a depth view,
-    // so each rebuilds after `reconcile` only if it was invalidated there.
     drawAerialPerspective(aerialRenderPass(), renderer, 'earth', depthView);
     drawAtmosphereShell(shellRenderPass(), renderer, 'earth', UNIFORMS, shellDepth());
     const bindGroupsBefore = bindGroupLabels().length;
@@ -235,15 +246,13 @@ describe('reconcile — tier-switchable sky-view LUT size', () => {
     expect(beforeDestroy).toHaveBeenCalledTimes(1);
     const after = textureLabelled('atmosphere-skyview-lut-earth');
     expect(after).not.toBe(before);
-    // skyViewBindGroup (binding 5, storage) and shellBindGroup (binding 2, sampled) reference the
-    // resized texture, as does the aerial apply; the two cached groups rebuild lazily at the next draw
-    // with the SAME depth view, so the rebuild can only be reconcile's.
+    // The shell and the aerial apply sample the resized texture; their groups are keyed on it, so
+    // the next draw with the SAME depth view rebuilds them and only the resize can be why.
     drawAtmosphereShell(shellRenderPass(), renderer, 'earth', UNIFORMS, shellDepth());
     drawAerialPerspective(aerialRenderPass(), renderer, 'earth', depthView);
     expect(bindGroupLabels().slice(bindGroupsBefore)).toEqual([
-      'atmosphere-skyview-bg-earth',
-      'atmosphere-shell-bg-earth',
-      'atmosphere-aerial-bg-earth',
+      'atmosphere-shell-bgl',
+      'atmosphere-aerial-bgl',
     ]);
   });
 });
@@ -252,21 +261,24 @@ describe('reconcile — tier-switchable sky-view LUT size', () => {
  *  params and the two startup LUTs never change), so a matching record re-bakes the
  *  table the texture already holds. */
 describe('dispatchSkyView — re-bake only a stale LUT', () => {
-  const STILL = new Float32Array([6400, 0.25, 0.1, 1]);
-  const withSunZenith = (cos: number) => new Float32Array([STILL[0]!, cos, STILL[2]!, STILL[3]!]);
+  const STILL: SkyViewParamValues = {
+    viewHeightKm: 6400,
+    sunZenithCos: 0.25,
+    twilightSoftness: 0.1,
+    twilightIntensity: 1,
+  };
+  const withSunZenith = (cos: number): SkyViewParamValues => ({ ...STILL, sunZenithCos: cos });
 
-  it('skips while the record is identical, and re-bakes once view height moves by one ulp', async () => {
+  it('skips while the params are identical, and re-bakes once view height moves', async () => {
     const { device, renderer } = await build();
     const { pass: gpuPass, commands } = fakeComputePass(device);
     const dispatches = () => commandsNamed(commands, 'dispatchWorkgroups').length;
 
     dispatchSkyView(gpuPass, renderer, 'earth', STILL);
-    dispatchSkyView(gpuPass, renderer, 'earth', new Float32Array(STILL));
+    dispatchSkyView(gpuPass, renderer, 'earth', { ...STILL });
     expect(dispatches()).toBe(1);
 
-    const moved = new Float32Array(STILL);
-    new Uint32Array(moved.buffer)[0]! += 1;
-    dispatchSkyView(gpuPass, renderer, 'earth', moved);
+    dispatchSkyView(gpuPass, renderer, 'earth', { ...STILL, viewHeightKm: 6400.001 });
     expect(dispatches()).toBe(2);
   });
 
@@ -299,6 +311,7 @@ describe('dispatchSkyView — re-bake only a stale LUT', () => {
     const { pass: gpuPass, commands } = fakeComputePass(device);
     const dispatches = () => commandsNamed(commands, 'dispatchWorkgroups').length;
     dispatchSkyView(gpuPass, renderer, 'earth', STILL);
+    ensureAtmosphereBaked(device.createCommandEncoder(), renderer, 'mars');
     dispatchSkyView(gpuPass, renderer, 'mars', STILL);
     dispatchSkyView(gpuPass, renderer, 'earth', STILL);
     expect(dispatches()).toBe(2);
@@ -325,7 +338,7 @@ const orderOf = (commands: readonly FakePassCommand[]): string[] =>
 describe('aerial perspective — bake and apply share one uniform write', () => {
   it('allocates one 3D volume pair at FROXEL_DIMS, never one per body', async () => {
     const { device, renderer } = await build();
-    ensureAtmosphereBundle(renderer, 'mars');
+    ensureAtmosphereBaked(device.createCommandEncoder(), renderer, 'mars');
     const volumes = device.calls.createTexture.filter((desc) => desc.dimension === '3d');
     expect(volumes).toHaveLength(2);
     expect(Array.from(volumes[0]!.size as number[])).toEqual([
@@ -346,7 +359,7 @@ describe('aerial perspective — bake and apply share one uniform write', () => 
 
     const writes = device.calls.writeBuffer.slice(before);
     expect(writes).toHaveLength(1);
-    expect(writes[0]!.buffer).toBe(renderer.resources.bundles.get('earth')!.shellUniformBuffer);
+    expect(writes[0]!.buffer).toBe(renderer.resources.bodies.cache.get('earth')!.shell);
     expect(commandsNamed(commands, 'dispatchWorkgroups').map((c) => c.args)).toEqual([
       [FROXEL_DIMS.x / BAKE_WORKGROUP_SIZE, FROXEL_DIMS.y / BAKE_WORKGROUP_SIZE, 1],
     ]);

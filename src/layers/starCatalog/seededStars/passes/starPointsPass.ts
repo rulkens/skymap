@@ -269,6 +269,7 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
       }
 
       drawBodyPickPoints(pass, pickRenderer, {
+        callKey: `seeded-stars-${view.slab.index}`,
         vp: rebasedVp,
         viewportPx: view.viewportPx,
         pxPerRad: ctx.drawPxPerRad,

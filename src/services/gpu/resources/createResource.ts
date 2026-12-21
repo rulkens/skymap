@@ -33,7 +33,5 @@ export function createResource(device: GPUDevice, spec: ResourceSpec): unknown {
       return createScratch(spec);
     case 'registry':
       return new Map();
-    case 'state':
-      return spec.init();
   }
 }

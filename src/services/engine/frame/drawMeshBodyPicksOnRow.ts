@@ -1,11 +1,3 @@
-/**
- * drawMeshBodyPicksOnRow — the given bodies' pick proxy spheres on the row's host. Pick set =
- * draw set minus `anchored` sites: an anchored mesh is ground (a park scan), and its ~160 m
- * proxy sphere would swallow every click on the terrain around it. The proxy sits at the mesh
- * body's own centre while riding the host's row, which the `eyeRelBodyM − posM` argument
- * encodes. `pickIdOf` returns null for a body that must not pick.
- */
-
 import type { PassState } from '../../../@types/engine/frame/PassState';
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
 import type { SlabView } from '../../../@types/engine/frame/SlabView';
@@ -19,6 +11,13 @@ import { bodySlabFlooredPick } from '../helpers/bodySlabFlooredPick';
 import { sceneBodyStates } from './sceneBodyStates';
 import type { SceneBodyId } from '../../../@types/scene/SceneBodyId';
 
+/**
+ * drawMeshBodyPicksOnRow — the given bodies' pick proxy spheres on the row's host. Pick set =
+ * draw set minus `anchored` sites: an anchored mesh is ground (a park scan), and its ~160 m
+ * proxy sphere would swallow every click on the terrain around it. The proxy sits at the mesh
+ * body's own centre while riding the host's row, which the `eyeRelBodyM − posM` argument
+ * encodes. `pickIdOf` returns null for a body that must not pick.
+ */
 export function drawMeshBodyPicksOnRow(
   pass: GPURenderPassEncoder,
   pickRenderer: Ready<BodyPickDef>,
@@ -50,6 +49,11 @@ export function drawMeshBodyPicksOnRow(
       body.boundingRadiusM,
       ctx.drawPxPerRad,
     );
-    drawBodyPickSphere(pass, pickRenderer, { mvp, camPosLocal, packedId });
+    drawBodyPickSphere(pass, pickRenderer, {
+      mvp,
+      camPosLocal,
+      packedId,
+      callKey: `mesh-${view.slab.index}-${body.id}`,
+    });
   }
 }

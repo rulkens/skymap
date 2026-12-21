@@ -10,7 +10,7 @@
  * @module
  */
 
-import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { cachedBindGroup } from '../resources/cachedBindGroup';
 import { MIP_BLIT_LAYOUT } from './mipChainPipelines';
 
 /**
@@ -51,8 +51,6 @@ export function generateMipChain(
     addressModeV: 'clamp-to-edge',
   });
 
-  const layout = bindGroupLayout(device, MIP_BLIT_LAYOUT);
-
   // One encoder for the whole chain: passes run in submission order within a
   // command buffer, so level i is fully written before pass i+1 samples it.
   const encoder = device.createCommandEncoder({ label: 'generateMipChain-encoder' });
@@ -69,14 +67,7 @@ export function generateMipChain(
       mipLevelCount: 1,
     });
 
-    const bindGroup = device.createBindGroup({
-      label: `mipBlit-bg-${level}`,
-      layout,
-      entries: [
-        { binding: 0, resource: srcView },
-        { binding: 1, resource: sampler },
-      ],
-    });
+    const bindGroup = cachedBindGroup(device, MIP_BLIT_LAYOUT, srcView, sampler);
 
     const pass = encoder.beginRenderPass({
       label: `mipBlit-pass-${level}`,

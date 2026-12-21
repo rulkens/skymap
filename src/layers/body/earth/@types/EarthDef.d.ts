@@ -4,8 +4,19 @@ import type { MapLayersSpec } from '../../../../@types/rendering/resources/MapLa
 import type { MeshBuffersSpec } from '../../../../@types/rendering/resources/MeshBuffersSpec';
 import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
 
-/** Earth's definition: a pipeline per cull variant, one uniform buffer, the cube-sphere, the map layers. */
+/** The Earth renderer's pipelines and GPU resources, by name; `createEarthRenderer` builds it. */
 export type EarthDef = RendererDef<
-  { back: RenderPipelineSpec; front: RenderPipelineSpec },
-  { uniforms: UniformBufferSpec; mesh: MeshBuffersSpec; maps: MapLayersSpec }
+  {
+    /** For a normal view. */
+    back: RenderPipelineSpec;
+    /** For a mirrored view (a capture face), whose winding is flipped. */
+    front: RenderPipelineSpec;
+  },
+  {
+    uniforms: UniformBufferSpec;
+    /** The globe's sphere: positions, uvs, tangents and triangle indices. */
+    mesh: MeshBuffersSpec;
+    /** Surface, material, night, normal, cloud and horizon maps; each is swapped in by `setBodyMap` once it loads. */
+    maps: MapLayersSpec;
+  }
 >;

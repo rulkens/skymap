@@ -11,7 +11,10 @@ import { writeStarCutUniforms } from '../../utils/writeStarCutUniforms';
  * One compute pass: every source in `inputs` gets this frame's cut, or with `recut` false only
  * its uniforms, so the last cut's lists draw about this frame's eye.
  */
-export const encodeStarCut: EncodeFn<StarCatalogDef, [inputs: StarCutInputs, recut: boolean, claimTimestampWrites: ClaimTimestampWrites]> = (encoder, star, inputs, recut, claimTimestampWrites) => {
+export const encodeStarCut: EncodeFn<
+  StarCatalogDef,
+  [inputs: StarCutInputs, recut: boolean, claimTimestampWrites: ClaimTimestampWrites]
+> = (encoder, star, inputs, recut, claimTimestampWrites) => {
   const present = starCutSources(star, inputs);
   if (present.length === 0) return;
   const pass = encoder.beginComputePass({ label: 'star-cut', ...claimTimestampWrites() });

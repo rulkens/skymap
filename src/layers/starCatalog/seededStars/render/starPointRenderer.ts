@@ -1,3 +1,15 @@
+import type { StarPointRenderer } from '../@types/StarPointRenderer';
+import type { StarPointRendererOptions } from '../@types/StarPointRendererOptions';
+import { createRenderer } from '../../../../services/gpu/createRenderer';
+import { rendererDef } from '../../../../services/gpu/rendererDef';
+import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
+import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
+import { VIEW_SLOT_COUNT } from '../../../../data/rendering/viewSlotCount';
+import { STAR_POINT_CAPACITY } from '../data/starPointCapacity';
+import { STAR_POINT_STRIDE_BYTES } from '../data/starPointStrideBytes';
+import { STAR_POINT_UNIFORM_STRIDE_BYTES } from '../data/starPointUniformStrideBytes';
+import { starPointPipeline } from './pipelines/starPointPipeline';
+
 /**
  * starPointRenderer: the neighbourhood's distant stars as additive point sprites in the depthless
  * HDR accumulation. A thin dedicated pipeline, not a wrap of the survey point renderer: a handful
@@ -6,19 +18,6 @@
  * Positions arrive camera-relative with a rebased view-projection (the caller does both in f64),
  * so narrowing to f32 loses nothing. The instance and uniform buffers hold one block per view slot.
  */
-
-import type { StarPointRenderer } from '../@types/StarPointRenderer';
-import type { StarPointRendererOptions } from '../@types/StarPointRendererOptions';
-import { createRenderer } from '../../../../services/gpu/createRenderer';
-import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
-import { VIEW_SLOT_COUNT } from '../../../../utils/gpu/createViewSlotUniformRing';
-import { STAR_POINT_CAPACITY } from '../data/starPointCapacity';
-import { STAR_POINT_STRIDE_BYTES } from '../data/starPointStrideBytes';
-import { STAR_POINT_UNIFORM_STRIDE_BYTES } from '../data/starPointUniformStrideBytes';
-import { starPointPipeline } from './pipelines/starPointPipeline';
-
 export function createStarPointRenderer(
   device: GPUDevice,
   opts: StarPointRendererOptions,

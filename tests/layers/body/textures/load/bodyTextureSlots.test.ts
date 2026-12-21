@@ -12,7 +12,7 @@ import { useFetchMock } from '../../../../setup/fetchMock';
 import { setBodyMap } from '../../../../../src/services/gpu/resources/setBodyMap';
 import { clearBodyMap } from '../../../../../src/services/gpu/resources/clearBodyMap';
 import { setBodyRingMap } from '../../../../../src/services/gpu/resources/setBodyRingMap';
-import { setAtmosphereRingTexture } from '../../../../../src/layers/body/atmosphere/utils/bundle/setAtmosphereRingTexture';
+import { setAtmosphereRingTexture } from '../../../../../src/layers/body/atmosphere/utils/setAtmosphereRingTexture';
 import type { BodyTextureSinks } from '../../../../../src/layers/body/textures/@types/BodyTextureSinks';
 
 const fetch = useFetchMock();
@@ -25,7 +25,7 @@ vi.mock('../../../../../src/services/gpu/resources/clearBodyMap', () => ({
 vi.mock('../../../../../src/services/gpu/resources/setBodyRingMap', () => ({
   setBodyRingMap: vi.fn(),
 }));
-vi.mock('../../../../../src/layers/body/atmosphere/utils/bundle/setAtmosphereRingTexture', () => ({
+vi.mock('../../../../../src/layers/body/atmosphere/utils/setAtmosphereRingTexture', () => ({
   setAtmosphereRingTexture: vi.fn(),
 }));
 const EARTH = { device: {}, resources: { maps: {} } };

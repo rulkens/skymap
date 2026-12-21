@@ -29,5 +29,9 @@ export function uploadSatelliteSweep(
     words[at + 8] = profileCode[k]!;
     at += SATELLITE_INSTANCE_STRIDE / 4;
   }
-  device.queue.writeBuffer(ensureBufferBytes(device, resources.instances, floats.byteLength), 0, floats);
+  device.queue.writeBuffer(
+    ensureBufferBytes(device, resources.instances, floats.byteLength),
+    0,
+    floats,
+  );
 }

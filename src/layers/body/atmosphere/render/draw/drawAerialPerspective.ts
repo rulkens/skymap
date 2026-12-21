@@ -1,35 +1,36 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
+import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { drawFullscreen } from '../../../../../services/gpu/resources/drawFullscreen';
-import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
-import { ensureAtmosphereBundle } from '../../utils/bundle/ensureAtmosphereBundle';
 import { AERIAL_APPLY_LAYOUT } from '../layouts/aerialApplyLayout';
 
 /**
- * Fog the open pass from inside body `bodyId`'s shell: a full-screen MULTIPLY + ADD pair (or
- * one dual-source draw) branching on `depthView`, `foreground:0`'s depth as a sampled texture
- * (geometry rays read the volume at their distance, sky rays the sky-view LUT). Reads the
- * record `writeAerialPerspectiveUniforms` wrote this frame; writes no buffer.
+ * Hazes everything already drawn by the air between it and the camera, for a camera inside body
+ * `bodyId`'s atmosphere: the farther a pixel, the more it fades toward the sky colour.
+ * `depthView` gives each pixel's distance; empty sky takes the sky's own colour instead.
  */
 export const drawAerialPerspective: DrawFn<
   AtmosphereDef,
   [bodyId: string, depthView: GPUTextureView]
 > = (pass, atmosphere, bodyId, depthView) => {
-  const { device, pipelines } = atmosphere;
-  const { aerial } = ensureAtmosphereBundle(atmosphere, bodyId);
-  if (aerial.applyGroup === null || aerial.applyGroup.depthView !== depthView) {
-    aerial.applyGroup = {
-      depthView,
-      group: device.createBindGroup({
-        label: `atmosphere-aerial-bg-${bodyId}`,
-        layout: bindGroupLayout(device, AERIAL_APPLY_LAYOUT),
-        entries: [...aerial.applyEntries, { binding: 8, resource: depthView }],
-      }),
-    };
-  }
-  // MULTIPLY strictly before ADD: the multiply draw scales whatever is already in the
-  // target, so running it second would attenuate this pass's own in-scatter by its own transmittance.
-  drawFullscreen(pass, pipelines.aerialApply, aerial.applyGroup.group);
-  if (pipelines.aerialApplyAdd)
-    drawFullscreen(pass, pipelines.aerialApplyAdd, aerial.applyGroup.group);
+  const { device, pipelines, resources } = atmosphere;
+  const body = resources.bodies.cache.get(bodyId);
+  if (body === undefined) return;
+  const group = cachedBindGroup(
+    device,
+    AERIAL_APPLY_LAYOUT,
+    body.shell,
+    resources.sampler,
+    body.skyViewLut,
+    body.transmittanceLut,
+    // ALWAYS the placeholder strip, never the body's ring: inside the shell `tNear` is 0, short of
+    // any ring's `tRing`, so the shader's ring-in-front branch is unreachable.
+    resources.placeholderRing,
+    body.scattering,
+    resources.froxelInScatter,
+    resources.froxelTransmittance,
+    depthView,
+  );
+  drawFullscreen(pass, pipelines.aerialApply, group);
+  if (pipelines.aerialApplyAdd) drawFullscreen(pass, pipelines.aerialApplyAdd, group);
 };

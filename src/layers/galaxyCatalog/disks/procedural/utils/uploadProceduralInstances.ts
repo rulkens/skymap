@@ -16,7 +16,7 @@ import { scratchFloats } from '../../../../../services/gpu/resources/scratchFloa
 export function uploadProceduralInstances(
   device: GPUDevice,
   slot: BufferSlot,
-  pool: Keyed<FloatScratchRecord>,
+  pool: Keyed<FloatScratchRecord, number>,
   instances: ReadonlyArray<ProceduralDiskInstance>,
   pickCodeOf: (source: GalaxyCatalogId) => number,
 ): GPUBuffer {

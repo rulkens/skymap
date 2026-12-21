@@ -2,8 +2,7 @@
  * cloudShellRenderer: the body-agnostic translucent cloud shell above a planet's opaque surface.
  * One closed `uvSphereMesh`, an equirectangular grey coverage map (`r8unorm`, sampled raw), the
  * shared sun-relative Lambert term, straight-alpha OVER. It holds no body facts: the caller scales
- * the unit sphere via `composeBodyMvp`. One non-dynamic uniform buffer, so at most one draw per
- * frame (else `queue.writeBuffer` races the pending `queue.submit`). Depth-TESTED against the
+ * the unit sphere via `composeBodyMvp`. Depth-TESTED against the
  * opaque planet, never written; `drawCloudShell`'s `inside` picks the front-cull variant.
  */
 

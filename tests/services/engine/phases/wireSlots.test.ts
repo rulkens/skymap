@@ -168,7 +168,7 @@ function makeState(
     pgcAlias: makeFakeSlot('pgc-aliases'),
     hiResFamous: makeFakeSlot('hi-res-famous'),
   } as unknown as GalaxyCatalogRuntime;
-  const densityRenderer = { upload: vi.fn() } as never;
+  const densityRenderer = { resources: {} } as never;
   const densityRuntime = {
     renderer: densityRenderer,
     jitterMaskSlot: makeFakeSlot('jitter-mask'),
@@ -177,7 +177,6 @@ function makeState(
         entry.id,
         // MCPM is default-on, so the demand loop fires its load at boot; no networking.
         createCosmicWebDensitySlot(entry, {
-          renderer: densityRenderer,
           fetch: async () =>
             ({
               texture: { destroy: vi.fn() },

@@ -4,7 +4,7 @@ import { destroyReachable } from '../destroyReachable';
 
 /** Destroys the key's resources and forgets them, so the next `resourcesFor` makes them anew. A key never made is a no-op. */
 export function releaseResources<R extends ResourceSpecRecord>(
-  keyedResources: Keyed<R>,
+  keyedResources: Keyed<R, never>,
   key: string,
 ): void {
   destroyReachable(keyedResources.cache.get(key));

@@ -1,12 +1,12 @@
+import type { StructLayout } from '../../../packages/shared/src/@types/rendering/pipelines/StructLayout';
+import { compileStructWriter } from './compileStructWriter';
+import { typedWordViews } from './typedWordViews';
+
 /**
  * Writes `values` into `target` at the offsets `layout` (a shader's `structs.X.uniform`, computed
  * from the WGSL itself) gives each field. Every non-padding field is required by the value type;
  * padding is never written. `byteOffset` places the struct inside a larger buffer (a ring slot).
  */
-import type { StructLayout } from '../../../packages/shared/src/@types/rendering/pipelines/StructLayout';
-import { compileStructWriter } from './compileStructWriter';
-import { typedWordViews } from './typedWordViews';
-
 export function writeUniforms<V>(
   layout: StructLayout<V>,
   target: ArrayBufferView,

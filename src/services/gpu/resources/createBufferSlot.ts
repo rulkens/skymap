@@ -1,6 +1,7 @@
 import type { BufferSlot } from '../../../@types/rendering/resources/BufferSlot';
 import type { BufferSlotSpec } from '../../../@types/rendering/resources/BufferSlotSpec';
 
+/** A buffer slot, empty: it holds no GPU buffer until the first `ensureBufferBytes` makes one. */
 export function createBufferSlot(spec: BufferSlotSpec): BufferSlot {
   return {
     label: spec.label,

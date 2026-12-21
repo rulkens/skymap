@@ -1,15 +1,3 @@
-/**
- * blackHoleMarkerPass — one additive glint per `BLACK_HOLES` row at its anchor,
- * the hole's far-field presence until its lens engages, drawn through the
- * Layer's own `bodyGlintRenderer` instance. It carries none of the seeded
- * glints' apparent-size or solar-system backdrop fades: a hole is meant to read
- * from anywhere in its own foreground band. NEAR0 + camera-relative anchors paired
- * with a rebased vp, the same f64 seam as `bodyGlintsPass`.
- * `drawPick` stamps each hole while its marker shows (`blackHolePickable`);
- * inside the band, where only the caption shows, the caption takes the click.
- * Outside a focus sphere the marker dims and leaves the pick, like the stars.
- */
-
 import { drawBodyGlints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyGlints';
 import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
@@ -29,6 +17,17 @@ import { blackHolePickable } from '../present/blackHolePickable';
 import { focusAlphaMultiplier } from '../../../../utils/structure/focusAlphaMultiplier';
 import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
 
+/**
+ * blackHoleMarkerPass — one additive glint per `BLACK_HOLES` row at its anchor,
+ * the hole's far-field presence until its lens engages, drawn through the
+ * Layer's own `bodyGlintRenderer` instance. It carries none of the seeded
+ * glints' apparent-size or solar-system backdrop fades: a hole is meant to read
+ * from anywhere in its own foreground band. NEAR0 + camera-relative anchors paired
+ * with a rebased vp, the same f64 seam as `bodyGlintsPass`.
+ * `drawPick` stamps each hole while its marker shows (`blackHolePickable`);
+ * inside the band, where only the caption shows, the caption takes the click.
+ * Outside a focus sphere the marker dims and leaves the pick, like the stars.
+ */
 export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
   // Reused across frames: the hot path allocates nothing.
   const staging = new Float32Array(BLACK_HOLES.length * BODY_GLINT_INSTANCE_FLOATS);
@@ -102,6 +101,7 @@ export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
       });
       if (points.length === 0) return;
       drawBodyPickPoints(pass, pickRenderer, {
+        callKey: `black-holes-${view.slab.index}`,
         vp: narrowMat4(rebaseViewProj(view.slab.vp, camPos)),
         viewportPx: view.viewportPx,
         pxPerRad: ctx.drawPxPerRad,

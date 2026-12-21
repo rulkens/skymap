@@ -6,12 +6,13 @@
 
 import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import type { SampledDepthBinding } from '../SampledDepthBinding';
+import type { OccluderSpheres } from '../OccluderSpheres';
 
 export type SampledTrailFrame = {
   readonly vp: Float32Array;
   readonly camPosMpc: Readonly<Vec3>;
   readonly viewportPx: readonly [number, number];
   readonly pxPerRad: number;
-  readonly occluders: { readonly count: number; readonly spheresKm: Float32Array };
+  readonly occluders: OccluderSpheres;
   readonly depth: SampledDepthBinding;
 };

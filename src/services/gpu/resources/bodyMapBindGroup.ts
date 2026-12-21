@@ -1,37 +1,29 @@
 import type { MapLayerKind } from '../../../@types/rendering/resources/MapLayerKind';
 import type { BodyMapLayers } from '../../../@types/rendering/resources/BodyMapLayers';
+import { cachedBindGroup } from './cachedBindGroup';
 
 /**
- * The bind group over `layers`' current textures. Rebuilt only when a setter swapped a
- * texture (or `uniforms` changed), so a steady frame allocates nothing and a swap can never
- * leave a group holding a destroyed texture.
+ * The bind group over `layers`' current textures: a steady frame allocates nothing, and a setter
+ * that swaps a texture makes a new group, so none ever holds a destroyed texture.
  */
 export function bodyMapBindGroup(
   device: GPUDevice,
   layers: BodyMapLayers,
   uniforms: GPUBuffer,
 ): GPUBindGroup {
-  const rows = Object.entries(layers.spec.maps) as [MapLayerKind, { binding: number }][];
-  const textures = rows.map(
-    ([kind]) => layers.committed.get(kind) ?? layers.placeholders.get(kind)!,
-  );
-  const cached = layers.bindGroup;
-  if (
-    cached !== null &&
-    cached.uniforms === uniforms &&
-    cached.textures.every((texture, i) => texture === textures[i])
-  ) {
-    return cached.group;
+  const byBinding = new Map<number, GPUBuffer | GPUSampler | GPUTexture>([
+    [0, uniforms],
+    [1, layers.sampler],
+  ]);
+  for (const [kind, row] of Object.entries(layers.spec.maps) as [
+    MapLayerKind,
+    { binding: number },
+  ][]) {
+    byBinding.set(row.binding, layers.committed.get(kind) ?? layers.placeholders.get(kind)!);
   }
-  const group = device.createBindGroup({
-    label: `${layers.spec.label}-bg`,
-    layout: layers.layout,
-    entries: [
-      { binding: 0, resource: { buffer: uniforms } },
-      { binding: 1, resource: layers.sampler },
-      ...rows.map(([, row], i) => ({ binding: row.binding, resource: textures[i]!.createView() })),
-    ],
-  });
-  layers.bindGroup = { uniforms, textures, group };
-  return group;
+  return cachedBindGroup(
+    device,
+    layers.spec.layout,
+    ...layers.spec.layout.entries.map((entry) => byBinding.get(entry.binding)!),
+  );
 }

@@ -20,7 +20,6 @@ describe('writeSatelliteProfiles', () => {
 
     writeSatelliteProfiles(points, colors);
     const profileScratch = writeBuffer.mock.calls[0]![2] as Float32Array;
-
     const row = SATELLITE_PROFILE_LAYOUT.size / 4;
     expect([...profileScratch.subarray(row, row + 3)]).toEqual([0.25, 0.5, 0.75]);
     expect(profileScratch[row + 3]).toBeCloseTo(SATELLITE_PROFILES[1]!.areaM2, 3);

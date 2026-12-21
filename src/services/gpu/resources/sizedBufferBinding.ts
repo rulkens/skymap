@@ -1,14 +1,20 @@
-const bindings = new WeakMap<GPUBuffer, GPUBufferBinding>();
+const bindings = new WeakMap<GPUBuffer, Map<string, GPUBufferBinding>>();
 
 /**
- * `buffer` bound at `size` bytes, made once. A dynamic-offset slot binds one slot's bytes, not the
- * whole buffer, and the object is a stable `cachedBindGroup` key (one size per buffer).
+ * `buffer` bound at `size` bytes from `offset`, made once per (offset, size). A slot of a
+ * larger buffer binds just that slot's bytes, and the object is a stable `cachedBindGroup` key.
  */
-export function sizedBufferBinding(buffer: GPUBuffer, size: number): GPUBufferBinding {
-  let binding = bindings.get(buffer);
+export function sizedBufferBinding(buffer: GPUBuffer, size: number, offset = 0): GPUBufferBinding {
+  let byRange = bindings.get(buffer);
+  if (byRange === undefined) {
+    byRange = new Map();
+    bindings.set(buffer, byRange);
+  }
+  const key = `${offset}:${size}`;
+  let binding = byRange.get(key);
   if (binding === undefined) {
-    binding = { buffer, size };
-    bindings.set(buffer, binding);
+    binding = { buffer, offset, size };
+    byRange.set(key, binding);
   }
   return binding;
 }

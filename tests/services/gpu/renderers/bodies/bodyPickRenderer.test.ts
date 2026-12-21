@@ -1,7 +1,7 @@
 /**
- * bodyPickRenderer: every sphere and point call of one submit takes its own slot of bytes (a shared
- * one would have every recorded draw read the LAST call's bytes, the "planets have no picking" bug),
- * and only `beginBodyPickSubmit` resets the slots, never a new pass.
+ * bodyPickRenderer: every sphere and point draw is named by its `callKey` and takes its own bytes (a
+ * shared block would have every recorded draw read the LAST call's bytes, the "planets have no
+ * picking" bug); the same key reuses its bytes.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -10,13 +10,11 @@ import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { BodyGlintPick } from '../../../../../src/@types/rendering/bodyPickRenderer/BodyGlintPick';
 import type { BodyPointPick } from '../../../../../src/@types/rendering/bodyPickRenderer/BodyPointPick';
 import { ready } from '../../../../../src/services/gpu/ready';
-import { BODY_PICK_MAX_SPHERE_DRAWS } from '../../../../../src/services/gpu/renderers/bodies/data/bodyPickMaxSphereDraws';
 import { BODY_PICK_INITIAL_POINTS } from '../../../../../src/services/gpu/renderers/bodies/data/bodyPickInitialPoints';
 import { BODY_PICK_POINT_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/bodyPickPointStride';
 import { BODY_PICK_SLOT_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/bodyPickSlotStride';
 import { drawBodyPickPoints } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
 import { drawBodyPickSphere } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickSphere';
-import { beginBodyPickSubmit } from '../../../../../src/services/gpu/renderers/bodies/render/beginBodyPickSubmit';
 import { createBodyPickRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/bodyPickRenderer';
 import { commandsNamed } from '../../../../helpers/gpu/fakePass';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
@@ -45,13 +43,15 @@ const gpt = (packedId: number, bandClass: number): BodyGlintPick => ({
   bandClass,
 });
 const VIEWPORT: Vec2 = [1920, 1080];
-const points = (list: BodyPointPick[]) => ({
+const points = (list: BodyPointPick[], callKey = 'a') => ({
+  callKey,
   vp: new Float32Array(16),
   viewportPx: VIEWPORT,
   pxPerRad: 1000,
   points: list,
 });
-const sphere = (packedId: number) => ({
+const sphere = (packedId: number, callKey = `s${packedId}`) => ({
+  callKey,
   mvp: new Float32Array(16),
   camPosLocal: [0, 0, 0] as Vec3,
   packedId,
@@ -61,8 +61,8 @@ describe('drawBodyPickPoints', () => {
   it('gives two same-submit callers their own instance buffer and bind group', async () => {
     const { pick, newPass } = await build();
     const { pass, argsOf } = newPass();
-    drawBodyPickPoints(pass, pick, points([pt(1, 0)]));
-    drawBodyPickPoints(pass, pick, points([pt(2, 0)]));
+    drawBodyPickPoints(pass, pick, points([pt(1, 0)], 'a'));
+    drawBodyPickPoints(pass, pick, points([pt(2, 0)], 'b'));
     const [a, b] = argsOf('setVertexBuffer');
     expect(a![1]).not.toBe(b![1]);
     const [ga, gb] = argsOf('setBindGroup');
@@ -74,8 +74,16 @@ describe('drawBodyPickPoints', () => {
     const { device } = pick;
     const { pass, argsOf } = newPass();
     const big = BODY_PICK_INITIAL_POINTS + 476;
-    drawBodyPickPoints(pass, pick, points(Array.from({ length: big }, (_, i) => pt(i + 1, i))));
-    for (let call = 0; call < 5; call++) drawBodyPickPoints(pass, pick, points([pt(9, call)]));
+    drawBodyPickPoints(
+      pass,
+      pick,
+      points(
+        Array.from({ length: big }, (_, i) => pt(i + 1, i)),
+        'big',
+      ),
+    );
+    for (let call = 0; call < 5; call++)
+      drawBodyPickPoints(pass, pick, points([pt(9, call)], `call${call}`));
     expect(argsOf('draw').map((a) => a[1])).toEqual([big, 1, 1, 1, 1, 1]);
     const writes = (device as unknown as ReturnType<typeof fakeGpuDevice>).calls.writeBuffer;
     const instanceWrites = writes.filter((w) => w.data instanceof ArrayBuffer);
@@ -86,11 +94,10 @@ describe('drawBodyPickPoints', () => {
     expect(argsOf('setVertexBuffer')).toHaveLength(6);
   });
 
-  it('beginBodyPickSubmit hands slot 0 out again', async () => {
-    const { renderer, pick, newPass } = await build();
+  it('the same callKey reuses its buffers', async () => {
+    const { pick, newPass } = await build();
     const { pass, argsOf } = newPass();
     drawBodyPickPoints(pass, pick, points([pt(1, 0)]));
-    beginBodyPickSubmit(renderer);
     drawBodyPickPoints(pass, pick, points([pt(2, 0)]));
     const [a, b] = argsOf('setVertexBuffer');
     expect(b![1]).toBe(a![1]);
@@ -109,33 +116,27 @@ describe('drawBodyPickPoints', () => {
     const { pick, newPass } = await build();
     const { pass, argsOf } = newPass();
     drawBodyPickPoints(pass, pick, points([pt(1, 0)]));
-    drawBodyPickPoints(pass, pick, { ...points([]), points: [gpt(2, 1)], variant: 'glint' });
+    drawBodyPickPoints(pass, pick, {
+      ...points([], 'g'),
+      points: [gpt(2, 1)],
+      variant: 'glint',
+    });
     const [scene, glint] = argsOf('setPipeline');
     expect(glint![0]).not.toBe(scene![0]);
   });
 });
 
 describe('drawBodyPickSphere', () => {
-  it('walks the dynamic offset one slot per call, across passes, until reset', async () => {
-    const { renderer, pick, newPass } = await build();
+  it('gives each callKey its own uniform block, across passes, and reuses a key its own', async () => {
+    const { pick, newPass } = await build();
     const first = newPass();
     drawBodyPickSphere(first.pass, pick, sphere(1));
     drawBodyPickSphere(first.pass, pick, sphere(2));
     const second = newPass();
-    drawBodyPickSphere(second.pass, pick, sphere(3));
-    expect(first.argsOf('setBindGroup').map((a) => a[2])).toEqual([[0], [BODY_PICK_SLOT_STRIDE]]);
-    expect(second.argsOf('setBindGroup').map((a) => a[2])).toEqual([[2 * BODY_PICK_SLOT_STRIDE]]);
-    beginBodyPickSubmit(renderer);
-    const third = newPass();
-    drawBodyPickSphere(third.pass, pick, sphere(4));
-    expect(third.argsOf('setBindGroup')[0]![2]).toEqual([0]);
-  });
-
-  it('drops draws past the slot count rather than overrun the buffer', async () => {
-    const { pick, newPass } = await build();
-    const { pass, argsOf } = newPass();
-    for (let i = 0; i < BODY_PICK_MAX_SPHERE_DRAWS + 3; i++)
-      drawBodyPickSphere(pass, pick, sphere(i));
-    expect(argsOf('drawIndexed')).toHaveLength(BODY_PICK_MAX_SPHERE_DRAWS);
+    drawBodyPickSphere(second.pass, pick, sphere(1));
+    const [a, b] = first.argsOf('setBindGroup');
+    expect(a![1]).not.toBe(b![1]);
+    expect(second.argsOf('setBindGroup')[0]![1]).toBe(a![1]);
+    expect(first.argsOf('setBindGroup').map((x) => x[2])).toEqual([[0], [0]]);
   });
 });

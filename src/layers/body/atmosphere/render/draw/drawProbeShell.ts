@@ -1,44 +1,53 @@
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
+import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
+import type { AtmosphereUniformValues } from '../../@types/AtmosphereUniformValues';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
+import { ATMOSPHERE_UNIFORMS_LAYOUT } from '../../data/atmosphereStructLayouts';
 import { drawShellMesh } from '../../utils/drawShellMesh';
-import { ensureAtmosphereBundle } from '../../utils/bundle/ensureAtmosphereBundle';
-import { shellBindGroup } from '../../utils/bundle/shellBindGroup';
 import { writeShellDepthFrame } from '../../utils/writeShellDepthFrame';
+import { SHELL_LAYOUT } from '../layouts/shellLayout';
 
 /**
- * The shell into a mesh probe's capture face, for a probe eye OUTSIDE the atmosphere: no scene
- * depth (with FAR depth every pixel takes the far wall and the analytic ground sphere ends the
- * rays that hit the planet), pipelines that carry the face's depth format, and its own uniform
- * buffers and bind group. Each capture face is its own submit, so one buffer serves six.
+ * Draws body `bodyId`'s atmosphere shell into a reflection-probe face, for a probe eye outside
+ * it. The face has no scene depth (`farDepthView` is the far placeholder), so every ray runs to
+ * the far wall or the planet. Each face is its own submit, so one buffer set serves all six.
  */
 export const drawProbeShell: DrawFn<
   AtmosphereDef,
-  [bodyId: string, uniforms: Float32Array, farDepthView: GPUTextureView, viewportPx: Vec2]
+  [
+    bodyId: string,
+    uniforms: AtmosphereUniformValues,
+    farDepthView: GPUTextureView,
+    viewportPx: Vec2,
+  ]
 > = (pass, atmosphere, bodyId, uniforms, farDepthView, viewportPx) => {
   const { device, pipelines, resources } = atmosphere;
-  const bundle = ensureAtmosphereBundle(atmosphere, bodyId);
-  device.queue.writeBuffer(bundle.probeUniformBuffer, 0, uniforms);
-  // kmToLocal scales a sampled depth, and FAR_DEPTH samples none.
-  writeShellDepthFrame(atmosphere, bundle.probeDepthFrameBuffer, {
+  const body = resources.bodies.cache.get(bodyId);
+  if (body === undefined) return;
+  writeUniformBuffer(device, body.probeShell, ATMOSPHERE_UNIFORMS_LAYOUT, uniforms);
+  // kmToLocal scales a sampled depth, and the far placeholder samples none.
+  writeShellDepthFrame(atmosphere, body.probeDepthFrame, {
     frame: null,
     view: farDepthView,
     viewportPx,
     kmToLocal: 0,
   });
-  if (bundle.probeBindGroup === null || bundle.probeDepthView !== farDepthView) {
-    bundle.probeDepthView = farDepthView;
-    bundle.probeBindGroup = shellBindGroup(
-      atmosphere,
-      `atmosphere-probe-shell-bg-${bodyId}`,
-      bundle,
-      bundle.probeUniformBuffer,
-      bundle.probeDepthFrameBuffer,
+  drawShellMesh(
+    pass,
+    resources.mesh,
+    cachedBindGroup(
+      device,
+      SHELL_LAYOUT,
+      body.probeShell,
+      resources.sampler,
+      body.skyViewLut,
+      body.transmittanceLut,
+      resources.rings.cache.get(bodyId)?.strip ?? resources.placeholderRing,
       farDepthView,
-    );
-  }
-  drawShellMesh(pass, resources.mesh, bundle.probeBindGroup, [
-    pipelines.probeShellMultiply,
-    pipelines.probeShellAdd,
-  ]);
+      body.probeDepthFrame,
+    ),
+    [pipelines.probeShellMultiply, pipelines.probeShellAdd],
+  );
 };

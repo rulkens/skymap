@@ -6,15 +6,14 @@ import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuff
 import { drawMesh } from '../../../../resources/drawMesh';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { sizedBufferBinding } from '../../../../resources/sizedBufferBinding';
-import { BODY_PICK_MAX_SPHERE_DRAWS } from '../../data/bodyPickMaxSphereDraws';
-import { BODY_PICK_SLOT_STRIDE } from '../../data/bodyPickSlotStride';
+import { resourcesFor } from '../../../../resources/resourcesFor';
 import { BODY_PICK_SPHERE_LAYOUT } from '../layouts/bodyPickSphereLayout';
 
 const LAYOUT = SPHERE_PICK.structs.SpherePickUniforms.uniform;
 
 /**
- * Record ONE body sphere into an already-begun pick pass. Each call takes the next uniform slot of
- * the submit (`beginBodyPickSubmit` resets them); a call past the slot count is dropped.
+ * Records one body sphere into an already-begun pick pass. `args.callKey` names this draw within
+ * its submit: draws sharing a key would share a uniform block and all see the last write.
  */
 export const drawBodyPickSphere: DrawFn<BodyPickDef, [args: BodySpherePickArgs]> = (
   pass,
@@ -22,32 +21,18 @@ export const drawBodyPickSphere: DrawFn<BodyPickDef, [args: BodySpherePickArgs]>
   args,
 ) => {
   const { device, pipelines, resources } = pick;
-  const slot = resources.sphereCursor[0]!;
-  if (slot >= BODY_PICK_MAX_SPHERE_DRAWS) return;
-
-  const offset = slot * BODY_PICK_SLOT_STRIDE;
-  writeUniformBuffer(
-    device,
-    resources.sphereUniforms,
-    LAYOUT,
-    {
-      mvp: args.mvp,
-      camPosLocal: args.camPosLocal,
-      packedId: args.packedId >>> 0,
-    },
-    offset,
-  );
+  const { uniforms } = resourcesFor(device, resources.sphereCalls, args.callKey);
+  writeUniformBuffer(device, uniforms, LAYOUT, {
+    mvp: args.mvp,
+    camPosLocal: args.camPosLocal,
+    packedId: args.packedId >>> 0,
+  });
 
   pass.setPipeline(pipelines.sphere);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      BODY_PICK_SPHERE_LAYOUT,
-      sizedBufferBinding(resources.sphereUniforms, LAYOUT.size),
-    ),
-    [offset],
+    cachedBindGroup(device, BODY_PICK_SPHERE_LAYOUT, sizedBufferBinding(uniforms, LAYOUT.size)),
+    [0],
   );
   drawMesh(pass, resources.sphereMesh);
-  resources.sphereCursor[0] = slot + 1;
 };

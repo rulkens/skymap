@@ -73,6 +73,7 @@ Read this before touching `src/services/gpu/`, `engine`, shaders, or debugging a
 
 - **Pipelines are cached by spec content, not identity** (`pipelines/specKey.ts`): a spec function may return a fresh object per call and still compile once. Two things stay identity-keyed, so keep them module consts: `ShaderSource` and `bindGroupLayoutSpec` (a spec built in a function would make a new layout and module per call).
 
+- **A uniform buffer without `slots` is written at most once per submit**: the engine submits once per view, so a row that draws once per view is safe, and a row drawing twice in one view needs `slots`. Otherwise both draws read the last write.
 - **WebGPU `queue.writeBuffer` race**: interleaving `writeBuffer` with `submit` in the same frame doesn't preserve order — bake per-instance data into the vertex buffer instead of a uniform you mutate per draw.
 - **Selection halo on wrong galaxy**: same root cause — selection index must come from a per-vertex attribute, not a uniform updated mid-frame.
 - **CORS on DSS thumbnails**: ESO's DSS endpoint blocks browsers. Use CDS hips2fits (`https://alasky.cds.unistra.fr/hips-image-services/hips2fits`).

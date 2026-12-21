@@ -20,7 +20,10 @@ export function uploadFlowField(flow: FlowFieldRenderer, sim: FlowSim, cube: Sca
   clearFlowField(flow);
   const meta = flowFieldMetaFromCube(cube);
   const { n } = meta;
-  const { cube: texture } = resourcesFor(device, resources.cubes, flowCubeKey(cube, n));
+  const { cube: texture } = resourcesFor(device, resources.cubes, flowCubeKey(cube, n), {
+    n,
+    channels: cube.channels,
+  });
   // bytesPerRow = n voxels * 4 channels * 2 bytes (f16); rowsPerImage = n.
   device.queue.writeTexture({ texture }, cube.voxels, { bytesPerRow: n * 4 * 2, rowsPerImage: n }, [
     n,

@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { StarDef } from '../../@types/StarDef';
-import { bufferBindGroup } from '../../../../../services/gpu/resources/bufferBindGroup';
+import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { drawMesh } from '../../../../../services/gpu/resources/drawMesh';
 import VERTEX from '../../../../../services/gpu/shaders/bodies/star/vertex.wesl?static';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
@@ -10,7 +10,7 @@ import { STAR_LAYOUT } from '../layouts/starLayout';
 /**
  * Draw the star into the current depth-tested, OVER-blended pass. `mvp` is the column-major
  * mat4 folding model scale, translate, view and projection; `color` the spectral tint in linear
- * RGB (the shader applies the HDR multiplier); `opacity` the straight alpha. Once per frame.
+ * RGB (the shader applies the HDR multiplier); `opacity` the straight alpha.
  */
 export const drawStar: DrawFn<StarDef, [mvp: Float32Array, color: Vec3, opacity: number]> = (
   pass,
@@ -26,6 +26,6 @@ export const drawStar: DrawFn<StarDef, [mvp: Float32Array, color: Vec3, opacity:
     opacity,
   });
   pass.setPipeline(pipelines.sphere);
-  pass.setBindGroup(0, bufferBindGroup(device, STAR_LAYOUT, resources.uniforms));
+  pass.setBindGroup(0, cachedBindGroup(device, STAR_LAYOUT, resources.uniforms));
   drawMesh(pass, resources.mesh);
 };

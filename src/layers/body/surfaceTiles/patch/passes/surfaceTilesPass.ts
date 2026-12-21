@@ -1,14 +1,3 @@
-/**
- * surfaceTilesPass: the resident virtual-texture detail patches over the base globe
- * `earthPass` stamps, into the same `foreground:0` target. Its own row so the patches
- * get a render toggle and GPU timing slot, and "tiles after the globe" is a named
- * line in `FRAME_ORDER`; both rows read the SAME `prepareBodySurfaceFrame` memo. An
- * empty cut or unengaged atlas is the ordinary pre-residency picture: `enabled`
- * returns false and the globe covers the cap. The engaged body's
- * `SURFACE_TILE_REGISTRY` row picks the shading; effect maps come from Earth's map layers, the
- * site bodies' sun shadows from core's mesh body renderer.
- */
-
 import { bodyMapView } from '../../../../../services/gpu/resources/bodyMapView';
 import type { ContentPass } from '../../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../../@types/BodyRuntime';
@@ -28,11 +17,22 @@ import { isTexturedBodyKey } from '../../../textures/present/isTexturedBodyKey';
 import { prepareBodySurfaceFrame } from '../../../slabs/present/prepareBodySurfaceFrame';
 import { surfaceTileSpecOf } from '../../format/utils/surfaceTileSpecOf';
 import { defineContentPass } from '../../../../../services/engine/frame/defineContentPass';
+import { meshShadowMapView } from '../../../../../services/gpu/renderers/bodies/utils/meshShadowMapView';
 import { ensureMeshShadowMap } from '../../../../../services/gpu/renderers/bodies/utils/ensureMeshShadowMap';
 import { meshGroundCasters } from '../../../../../services/gpu/renderers/bodies/utils/meshGroundCasters';
 import { drawSurfaceTiles } from '../render/draw/drawSurfaceTiles';
 import { viewFlipsWinding } from '../../../../../utils/camera/viewRig/viewFlipsWinding';
 
+/**
+ * surfaceTilesPass: the resident virtual-texture detail patches over the base globe
+ * `earthPass` stamps, into the same `foreground:0` target. Its own row so the patches
+ * get a render toggle and GPU timing slot, and "tiles after the globe" is a named
+ * line in `FRAME_ORDER`; both rows read the SAME `prepareBodySurfaceFrame` memo. An
+ * empty cut or unengaged atlas is the ordinary pre-residency picture: `enabled`
+ * returns false and the globe covers the cap. The engaged body's
+ * `SURFACE_TILE_REGISTRY` row picks the shading; effect maps come from Earth's map layers, the
+ * site bodies' sun shadows from core's mesh body renderer.
+ */
 export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
   return defineContentPass({
     name: 'surface-tiles',
@@ -134,8 +134,8 @@ export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
           meshBodies === null || noShadows || state.settings.debug.meshNoShadows
             ? null
             : {
-                view: ensureMeshShadowMap(meshBodies).view,
-                casters: meshGroundCasters(meshBodies, hostId, pose.eyeRelBodyM),
+                view: meshShadowMapView(ensureMeshShadowMap(meshBodies)),
+                casters: meshGroundCasters(state.meshShadows, hostId, pose.eyeRelBodyM),
                 tuning: state.settings.debug.meshShadowTuning,
               },
         atlasViews,

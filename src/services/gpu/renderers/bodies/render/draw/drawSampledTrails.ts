@@ -13,22 +13,21 @@ import { SAMPLED_TRAIL_MAX_DRAWS } from '../../data/sampledTrailMaxDraws';
 import { SAMPLED_TRAIL_SLOT_STRIDE } from '../../data/sampledTrailSlotStride';
 import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../../data/sampledTrailVertexStride';
 import { uploadTrailOcclusion } from '../../uploadTrailOcclusion';
-import { trailGeometryUploads } from '../../utils/trailGeometryUploads';
+import type { TrailGeometryUpload } from '../../@types/TrailGeometryUpload';
 import { SAMPLED_TRAIL_LAYOUT } from '../layouts/sampledTrailLayout';
 
 const KM_TO_MPC = SCALE_UNITS.KM_TO_MPC;
 const HEAD_BYTES = 2 * SAMPLED_TRAIL_VERTEX_STRIDE;
 
 /**
- * Draw `draws` in order, draw `i` taking uniform slot `i`; the pieces must be in the last
- * `uploadTrailGeometry`. Draws past the slot count are skipped with one warning per call.
+ * Draw `draws` in order, draw `i` taking uniform slot `i`; the pieces must be in `upload`, the
+ * result of `uploadTrailGeometry`. Draws past the slot count are skipped with one warning per call.
  */
 export const drawSampledTrails: DrawFn<
   SampledTrailDef,
-  [frame: SampledTrailFrame, draws: readonly SampledTrailDraw[]]
-> = (pass, trails, frame, draws) => {
-  const upload = trailGeometryUploads.get(trails.resources.geometry);
-  if (upload === undefined || draws.length === 0) return;
+  [upload: TrailGeometryUpload, frame: SampledTrailFrame, draws: readonly SampledTrailDraw[]]
+> = (pass, trails, upload, frame, draws) => {
+  if (draws.length === 0) return;
   const { device, pipelines, resources } = trails;
   const { vp, camPosMpc, viewportPx, pxPerRad, occluders, depth } = frame;
 

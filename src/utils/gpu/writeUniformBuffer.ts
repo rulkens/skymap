@@ -4,12 +4,7 @@ import { writeUniforms } from './writeUniforms';
 // One scratch per layout object: `queue.writeBuffer` copies at the call, so callers share it safely.
 const scratchByLayout = new WeakMap<object, Float32Array>();
 
-/**
- * The one way to fill a `uniformBuffer` resource: `writeUniforms` into a staging array this helper
- * owns (one per `layout`, so a Def declares no scratch for it), then `queue.writeBuffer` to `buffer`
- * at `bufferOffset` (`slot * UNIFORM_SLOT_STRIDE` for a slotted buffer). No per-call allocation;
- * padding stays zero because it is never written.
- */
+/** Writes `values` into a uniform buffer; for a slotted buffer, `bufferOffset` is `slot * UNIFORM_SLOT_STRIDE`. */
 export function writeUniformBuffer<V>(
   device: GPUDevice,
   buffer: GPUBuffer,
@@ -19,6 +14,7 @@ export function writeUniformBuffer<V>(
 ): void {
   let scratch = scratchByLayout.get(layout);
   if (scratch === undefined) {
+    // Zeroed once and padding is never written, so padding stays zero.
     scratch = new Float32Array(layout.size >> 2);
     scratchByLayout.set(layout, scratch);
   }

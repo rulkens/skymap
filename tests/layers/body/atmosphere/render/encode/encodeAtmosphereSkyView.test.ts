@@ -1,13 +1,12 @@
 /**
  * encodeAtmosphereSkyView — the per-frame sky-view LUT bake. Pinned: (1) the `SkyViewParams` packing
- * contract (dispatchSkyView.ts): the renderer writes the 16-byte record VERBATIM, so a
- * mis-pack silently mis-indexes the LUT (no GPU error; on iOS a dropped frame), and slots 0-3 are
- * recomputed from the contract's formulae; (2) the SOURCE of the camera altitude: the entry's
+ * contract: the values handed to `dispatchSkyView` are recomputed from the contract's formulae; (2) the SOURCE of the camera altitude: the entry's
  * `camLocal`/`sunLocal` off the body-slab pose seam, NOT a Mpc-side re-derivation from
  * `ctx.drawCamPos`/`state.cam.position`. The roster is handed in: which bodies some view
  * draws is `atmosphereRosterPlanner`'s call, not this encode's.
  */
 
+import type { SkyViewParamValues } from '../../../../../../src/layers/body/atmosphere/@types/SkyViewParamValues';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { encodeAtmosphereSkyView } from '../../../../../../src/layers/body/atmosphere/render/encode/encodeAtmosphereSkyView';
@@ -67,7 +66,7 @@ function spyRenderer(): Ready<AtmosphereDef> {
   dispatchSpy.mockClear();
   bakedSpy.mockClear();
   return {
-    resources: { skyViewScratch: new Float32Array(4) },
+    resources: {},
   } as unknown as Ready<AtmosphereDef>;
 }
 
@@ -186,12 +185,10 @@ describe('encodeAtmosphereSkyView', () => {
       GPUComputePassEncoder,
       unknown,
       string,
-      Float32Array,
+      SkyViewParamValues,
     ];
     expect(passArg).toBe(computePass);
     expect(bodyIdArg).toBe(SEEDED_EARTH.id);
-    expect(uniforms).toBeInstanceOf(Float32Array);
-    expect(uniforms).toHaveLength(4);
 
     // Independent recompute from the contract's formula with the SAME `bodySlabCamLocal` util: the
     // camera is in ATMOSPHERE-TOP-radius units (NOT surface radius); its length × atmosphere-top km
@@ -205,10 +202,8 @@ describe('encodeAtmosphereSkyView', () => {
     const expectedSunZenithCos =
       (camLocal[0] * sun[0] + camLocal[1] * sun[1] + camLocal[2] * sun[2]) / radius;
 
-    // The encode narrows this f64 expression once at the Float32Array write, so the slot equals
-    // Math.fround bit-for-bit (values ~3e4 km, where toBeCloseTo's absolute tolerance is meaningless).
-    expect(uniforms[0]).toBe(Math.fround(expectedViewHeightKm));
-    expect(uniforms[1]).toBe(Math.fround(expectedSunZenithCos));
+    expect(uniforms.viewHeightKm).toBe(expectedViewHeightKm);
+    expect(uniforms.sunZenithCos).toBe(expectedSunZenithCos);
 
     const fartherPose: Vec3 = [0, 0, 20 * SEEDED_EARTH.surface.datumRadiusM];
     const fartherRenderer = spyRenderer();
@@ -218,12 +213,12 @@ describe('encodeAtmosphereSkyView', () => {
       makeCtx({ bodyPose: makeBodyPose(fartherPose) }),
       makeState(),
     );
-    const fartherUniforms = dispatchSpy.mock.calls[0]![3] as Float32Array;
-    expect(fartherUniforms[0]).toBeGreaterThan(uniforms[0]!);
+    const fartherUniforms = dispatchSpy.mock.calls[0]![3] as SkyViewParamValues;
+    expect(fartherUniforms.viewHeightKm).toBeGreaterThan(uniforms.viewHeightKm);
 
     // Five radii out is well above the surface: a surface-radius mis-scale would collapse the altitude.
-    expect(uniforms[0]!).toBeGreaterThan(params.planetRadiusKm);
-    expect(uniforms[2]).toBe(Math.fround(params.twilightSoftness));
-    expect(uniforms[3]).toBe(Math.fround(params.twilightIntensity));
+    expect(uniforms.viewHeightKm).toBeGreaterThan(params.planetRadiusKm);
+    expect(uniforms.twilightSoftness).toBe(params.twilightSoftness);
+    expect(uniforms.twilightIntensity).toBe(params.twilightIntensity);
   });
 });

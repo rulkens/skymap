@@ -5,6 +5,7 @@
  * trace covers only point-sprites and the Milky-Way cloud's three rows.
  */
 
+import { loadDensityVolume } from '../../../helpers/frame/loadDensityVolume';
 import { describe, it, expect, vi } from 'vitest';
 
 // The fixture's gpu handles are stubs with no device to compile on: every pipeline reads ready.
@@ -139,7 +140,7 @@ describe('renderFrame — timing service hookup', () => {
       timingService: svc,
     });
 
-    densityRuntime.renderer.resources.fields.set('mcpm', {} as never);
+    loadDensityVolume(densityRuntime, 'mcpm');
     const reducedView = { __id: 'reduced' } as unknown as GPUTextureView;
     renderTargetViews['cosmic-web-density'] = reducedView;
 

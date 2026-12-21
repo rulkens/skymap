@@ -182,6 +182,7 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
         drawPxPerRad: ctx.drawPxPerRad,
         orientation: IDENTITY_MAT3,
         packedId: packPickWord(runtime.pickCodes.pickCodeOf(loaded.source), poolIndex),
+        callKey: `field-star-${view.slab.index}`,
       });
     },
   });

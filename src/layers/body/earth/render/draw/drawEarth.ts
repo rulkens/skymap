@@ -6,10 +6,7 @@ import { drawMesh } from '../../../../../services/gpu/resources/drawMesh';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { EARTH_SURFACE_UNIFORMS } from '../../data/earthSurfaceUniforms';
 
-/**
- * Draw the Earth into the current pass, once per frame (one non-dynamic uniform buffer).
- * `mirrored` is `viewFlipsWinding`.
- */
+/** Draws the Earth with this frame's `uniforms`; `mirrored` when the view flips winding. */
 export const drawEarth: DrawFn<
   EarthDef,
   [uniforms: EarthSurfaceUniformValues, mirrored: boolean]

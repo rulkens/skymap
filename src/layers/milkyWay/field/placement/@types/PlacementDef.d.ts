@@ -1,10 +1,10 @@
-import type { ComputePipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
-import type { RendererDef } from '../../../../../../@types/rendering/RendererDef';
-import type { BufferSlotSpec } from '../../../../../../@types/rendering/resources/BufferSlotSpec';
-import type { KeyedSpec } from '../../../../../../@types/rendering/resources/KeyedSpec';
-import type { ReadbackBufferSpec } from '../../../../../../@types/rendering/resources/ReadbackBufferSpec';
-import type { StorageBufferSpec } from '../../../../../../@types/rendering/resources/StorageBufferSpec';
-import type { UniformBufferSpec } from '../../../../../../@types/rendering/resources/UniformBufferSpec';
+import type { ComputePipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
+import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
+import type { BufferSlotSpec } from '../../../../../@types/rendering/resources/BufferSlotSpec';
+import type { KeyedSpec } from '../../../../../@types/rendering/resources/KeyedSpec';
+import type { ReadbackBufferSpec } from '../../../../../@types/rendering/resources/ReadbackBufferSpec';
+import type { StorageBufferSpec } from '../../../../../@types/rendering/resources/StorageBufferSpec';
+import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
 
 /**
  * The GPU placement of the field's dust, arm-cloud, spur-cloud and DIG tiers, and the CDF scans
