@@ -31,7 +31,6 @@ const ROOT_ALLOWLIST: ReadonlySet<string> = new Set([
   'src/layers/asteroids/kepler/render/asteroidKeplerSolver.ts',
   'src/layers/blackHoles/lensing/render/skyCubemapTarget.ts',
   'src/layers/galaxyCatalog/pointSprites/render/buildPointInterleavedBuffer.ts',
-  'src/layers/galaxyCatalog/pointSprites/render/buildPointInterleavedBuffer.task.ts',
   'src/layers/milkyWay/cloud/render/milkyWayAggregateTarget.ts',
   'src/layers/milkyWay/cloud/render/milkyWayCamPosModel.ts',
   'src/layers/milkyWay/cloud/render/milkyWayInverseModelCached.ts',

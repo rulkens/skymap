@@ -9,7 +9,7 @@ export const TASKS = {
   ping: { load: () => import('./pingTask.task') },
   pointBuffer: {
     load: () =>
-      import('../../layers/galaxyCatalog/pointSprites/render/buildPointInterleavedBuffer.task'),
+      import('../../layers/galaxyCatalog/pointSprites/utils/buildPointInterleavedBuffer.task'),
   },
   asteroidCatalog: {
     load: () => import('../../layers/asteroids/catalog/load/parseAsteroidCatalog.task'),
