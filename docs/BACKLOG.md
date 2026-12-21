@@ -290,6 +290,8 @@ Items with a **→ details** link have a full write-up in [`backlog/`](backlog/)
 - [ ] **Capability-selected pipeline specs** `ready` — atmosphere shell + aerial perspective compile a multiply/add pair and a dual-source variant; dual-source desktops never draw 4 of them. → [details](backlog/2026-12-21-capability-selected-pipeline-specs.md)
 - [ ] **Samplers as spec consts** `deferred` — ~25 inline `createSampler` calls are the last device objects outside the materialiser; low value. → [details](backlog/2026-12-21-samplers-as-spec-consts.md)
 - [ ] **WESL types from a TS 7.1 content mapper** `ready` — owner-ruled: its own PR after #1232; the gate moves to tsc 7.1 + `--runExternalCode`, `?static` imports go, the generated `.d.ts` goes. → [details](backlog/2026-12-21-wesl-content-mapper.md)
+- [ ] **`@skymap/shared` import alias** `ready` — owner-ruled: its own PR after #1232; 1535 files deep-relative-import `packages/shared`; needs tsconfig paths, vite alias, `move-files` support, the convention updated, then a codemod. → [details](backlog/2026-12-21-shared-import-alias.md)
+- [ ] **Unused imports and locals are not flagged** `ready` — owner-ruled: its own PR after #1232; `tsc --noUnusedLocals` finds 172 (many leftover `scratch` imports); enable a check, fix, keep the gate fast. → [details](backlog/2026-12-21-no-unused-locals.md)
 
 ## UI & UX
 
