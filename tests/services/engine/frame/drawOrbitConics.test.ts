@@ -4,7 +4,9 @@ import type { OrbitTrail } from '../../../../src/@types/rendering/orbitTrailRend
 import type { OrbitTrailView } from '../../../../src/@types/rendering/orbitTrailRenderer/OrbitTrailView';
 import type { Ready } from '../../../../src/@types/rendering/Ready';
 import type { OrbitTrailDef } from '../../../../src/services/gpu/renderers/bodies/@types/OrbitTrailDef';
-import { MAX_ORBIT_TRAILS } from '../../../../src/services/gpu/renderers/bodies/data/maxOrbitTrails.constants';
+import { ORBIT_TRAIL_INITIAL_TRAILS } from '../../../../src/services/gpu/renderers/bodies/data/orbitTrailInitialTrails.constants';
+import { createOrbitTrailRenderer } from '../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer';
+import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
 import { drawOrbitTrails } from '../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails';
 
 vi.mock('../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails', () => ({
@@ -35,22 +37,10 @@ const trail = (radiusMpc: number): OrbitTrail => ({
   fade: 1,
 });
 
-const column = (lanes: number) => new Float32Array(MAX_ORBIT_TRAILS * lanes);
+const device = fakeGpuDevice();
 const renderer = {
-  resources: {
-    ginv0: column(4),
-    ginv1: column(4),
-    ginv2: column(4),
-    params: column(4),
-    phase: column(4),
-    cc: column(4),
-    ac: column(4),
-    bc: column(4),
-    arc: column(2),
-    occCentre: column(4),
-    occMajor: column(4),
-    occMinor: column(4),
-  },
+  device,
+  resources: createOrbitTrailRenderer(device, 'rgba16float').resources,
 } as unknown as Ready<OrbitTrailDef>;
 const draw = vi.mocked(drawOrbitTrails);
 
@@ -66,5 +56,19 @@ describe('drawOrbitConics', () => {
     draw.mockClear();
     drawOrbitConics({} as GPURenderPassEncoder, renderer, [trail(1e-12)], at);
     expect(draw).not.toHaveBeenCalled();
+  });
+
+  it('hands every trail to the draw past the initial capacity, with columns that back them', () => {
+    draw.mockClear();
+    const n = ORBIT_TRAIL_INITIAL_TRAILS + 5;
+    drawOrbitConics(
+      {} as GPURenderPassEncoder,
+      renderer,
+      Array.from({ length: n }, () => trail(0.3)),
+      at,
+    );
+    const args = draw.mock.calls[0]![2];
+    expect(args.count).toBe(n);
+    expect(args.columns.arc.length / 2).toBeGreaterThanOrEqual(n);
   });
 });

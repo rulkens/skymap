@@ -8,17 +8,20 @@
  * 6/7/8 and the visible-arc interval at 9), the one-pipeline-one-module-
  * one-VBO construction (every orbit is CPU-clipped to its in-front-of-
  * camera arc, so there is no fallback pipeline), the single-count `draw`
- * call, the count guard, the fixed-capacity instance buffer, and the additive depthless hdr pipeline profile.
+ * call, the count guard, the growing instance buffer, and the additive depthless hdr pipeline profile.
  */
 
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { describe, it, expect, vi } from 'vitest';
 import { fakeGpuDevice, type FakePass } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createOrbitTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer';
-import { MAX_ORBIT_TRAILS } from '../../../../../src/services/gpu/renderers/bodies/data/maxOrbitTrails.constants';
+import { ORBIT_TRAIL_INITIAL_TRAILS } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailInitialTrails.constants';
+import { orbitTrailColumnsOf } from '../../../../../src/services/gpu/renderers/bodies/utils/orbitTrailColumnsOf';
 import { ORBIT_TRAIL_VERTEX_LAYOUT } from '../../../../../src/services/gpu/renderers/bodies/render/layouts/orbitTrailVertexLayout';
 import { createOrbitTrailImpostorRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/orbitTrailImpostorRenderer';
 import { drawOrbitTrails } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails';
+import type { Ready } from '../../../../../src/@types/rendering/Ready';
+import type { OrbitTrailDef } from '../../../../../src/services/gpu/renderers/bodies/@types/OrbitTrailDef';
 import { ready } from '../../../../../src/services/gpu/ready';
 import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../../src/services/gpu/renderers/bodies/render/uniforms/trailOcclusionUniforms';
 import {
@@ -57,6 +60,8 @@ async function setup() {
   return { device, renderer, trails, newPass };
 }
 
+const columnsOf = (r: Ready<OrbitTrailDef>, rows = 1) =>
+  orbitTrailColumnsOf(r.device, r.resources.columns, rows);
 const INSTANCE_STRIDE = ORBIT_TRAIL_VERTEX_LAYOUT[0].arrayStride;
 const VIEWPORT = [1920, 1080] as const;
 
@@ -64,10 +69,10 @@ const argsOf = (record: FakePass, method: string) =>
   record.commands.filter((c) => c.method === method).map((c) => c.args);
 
 describe('createOrbitTrailRenderer', () => {
-  it('allocates one instance buffer at creation, sized for the capacity', async () => {
+  it('allocates one instance buffer on first draw, sized for the initial trails', async () => {
     const { device, trails, newPass } = await setup();
     drawOrbitTrails(newPass().pass, trails, {
-      columns: trails.resources,
+      columns: columnsOf(trails),
       viewportPx: VIEWPORT,
       count: 1,
       occluders: NO_OCCLUDERS,
@@ -75,7 +80,7 @@ describe('createOrbitTrailRenderer', () => {
     });
     const buffers = device.calls.createBuffer.filter((b) => b.label === 'orbitTrails.instances');
     expect(buffers).toHaveLength(1);
-    expect(buffers[0]!.size).toBe(MAX_ORBIT_TRAILS * INSTANCE_STRIDE);
+    expect(buffers[0]!.size).toBe(ORBIT_TRAIL_INITIAL_TRAILS * INSTANCE_STRIDE);
     expect(INSTANCE_STRIDE).toBe(184);
   });
 
@@ -151,7 +156,7 @@ describe('createOrbitTrailRenderer', () => {
     const count = 7;
 
     drawOrbitTrails(pass, renderer, {
-      columns: renderer.resources,
+      columns: columnsOf(renderer),
       viewportPx: VIEWPORT,
       count,
       occluders: NO_OCCLUDERS,
@@ -170,7 +175,7 @@ describe('createOrbitTrailRenderer', () => {
     const writesBefore = device.calls.writeBuffer.length;
 
     drawOrbitTrails(pass, renderer, {
-      columns: renderer.resources,
+      columns: columnsOf(renderer),
       viewportPx: VIEWPORT,
       count: 0,
       occluders: NO_OCCLUDERS,
@@ -186,7 +191,7 @@ describe('createOrbitTrailRenderer', () => {
     const { pass, record } = newPass();
 
     drawOrbitTrails(pass, renderer, {
-      columns: renderer.resources,
+      columns: columnsOf(renderer),
       viewportPx: VIEWPORT,
       count: 4,
       occluders: NO_OCCLUDERS,
@@ -210,7 +215,7 @@ describe('createOrbitTrailRenderer', () => {
     const { pass } = newPass();
 
     drawOrbitTrails(pass, renderer, {
-      columns: renderer.resources,
+      columns: columnsOf(renderer),
       viewportPx: VIEWPORT,
       count: 1,
       occluders: NO_OCCLUDERS,
@@ -239,7 +244,7 @@ describe('createOrbitTrailRenderer', () => {
     expect(bindGroups).toHaveLength(0);
 
     drawOrbitTrails(pass, renderer, {
-      columns: renderer.resources,
+      columns: columnsOf(renderer),
       viewportPx: VIEWPORT,
       count: 2,
       occluders: NO_OCCLUDERS,
@@ -251,7 +256,7 @@ describe('createOrbitTrailRenderer', () => {
 
     // Same view again — reuse.
     drawOrbitTrails(pass, renderer, {
-      columns: renderer.resources,
+      columns: columnsOf(renderer),
       viewportPx: VIEWPORT,
       count: 2,
       occluders: NO_OCCLUDERS,
@@ -261,7 +266,7 @@ describe('createOrbitTrailRenderer', () => {
 
     // A new view — one rebuild, over that view.
     drawOrbitTrails(pass, renderer, {
-      columns: renderer.resources,
+      columns: columnsOf(renderer),
       viewportPx: VIEWPORT,
       count: 2,
       occluders: NO_OCCLUDERS,
@@ -281,7 +286,7 @@ describe('createOrbitTrailRenderer', () => {
     const overlay = ready(device, impostor)!;
     const count = 7;
     const args = {
-      columns: renderer.resources,
+      columns: columnsOf(renderer),
       viewportPx: VIEWPORT,
       count,
       occluders: NO_OCCLUDERS,
@@ -300,17 +305,34 @@ describe('createOrbitTrailRenderer', () => {
     ]);
   });
 
-  it('a count outside the capacity throws', async () => {
+  it('grows the instance buffer and the columns for a batch past the initial capacity and writes every trail', async () => {
+    const { device, trails, newPass } = await setup();
+    const { pass, record } = newPass();
+    const n = ORBIT_TRAIL_INITIAL_TRAILS + 5;
+    drawOrbitTrails(pass, trails, {
+      columns: columnsOf(trails, n),
+      viewportPx: VIEWPORT,
+      count: n,
+      occluders: NO_OCCLUDERS,
+      depth: noDepthFrame(),
+    });
+    expect(argsOf(record, 'draw').at(-1)![1]).toBe(n);
+    const write = device.calls.writeBuffer.find((w) => w.size === (n * INSTANCE_STRIDE) / 4)!;
+    expect(write).toBeDefined();
+    expect(trails.resources.instances.current!.size).toBeGreaterThanOrEqual(n * INSTANCE_STRIDE);
+  });
+
+  it('a count the columns cannot back throws', async () => {
     const { trails: renderer, newPass } = await setup();
     const { pass } = newPass();
     const args = {
-      columns: renderer.resources,
+      columns: columnsOf(renderer),
       viewportPx: VIEWPORT,
       occluders: NO_OCCLUDERS,
       depth: noDepthFrame(),
     };
     expect(() =>
-      drawOrbitTrails(pass, renderer, { ...args, count: MAX_ORBIT_TRAILS + 1 }),
+      drawOrbitTrails(pass, renderer, { ...args, count: ORBIT_TRAIL_INITIAL_TRAILS + 1 }),
     ).toThrow();
     expect(() => drawOrbitTrails(pass, renderer, { ...args, count: -1 })).toThrow();
   });

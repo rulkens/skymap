@@ -1,6 +1,6 @@
 /**
  * drawOrbitConics — writes the trails that survive culling into the renderer's columns and issues
- * its one draw. Trails past `MAX_ORBIT_TRAILS` are dropped.
+ * its one draw.
  */
 
 import type { OrbitTrail } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrail';
@@ -9,7 +9,7 @@ import type { OrbitTrailDef } from '../../gpu/renderers/bodies/@types/OrbitTrail
 import type { OrbitTrailImpostorDef } from '../../gpu/renderers/bodies/@types/OrbitTrailImpostorDef';
 import type { OrbitTrailView } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrailView';
 import { writeOrbitTrailRecord } from '../../../utils/orbit/writeOrbitTrailRecord';
-import { MAX_ORBIT_TRAILS } from '../../gpu/renderers/bodies/data/maxOrbitTrails.constants';
+import { orbitTrailColumnsOf } from '../../gpu/renderers/bodies/utils/orbitTrailColumnsOf';
 import { drawOrbitTrails } from '../../gpu/renderers/bodies/render/draw/drawOrbitTrails';
 
 export function drawOrbitConics(
@@ -19,10 +19,10 @@ export function drawOrbitConics(
   at: OrbitTrailView,
   impostor?: Ready<OrbitTrailImpostorDef>,
 ): void {
-  const { resources } = renderer;
+  const { device, resources } = renderer;
+  const columns = orbitTrailColumnsOf(device, resources.columns, trails.length);
   let count = 0;
   for (const trail of trails) {
-    if (count === MAX_ORBIT_TRAILS) break;
     const wrote = writeOrbitTrailRecord(
       {
         slabVp: at.slabVp,
@@ -31,14 +31,14 @@ export function drawOrbitConics(
         pxPerRad: at.pxPerRad,
         ...trail,
       },
-      resources,
+      columns,
       count,
     );
     if (wrote) count++;
   }
   if (count === 0) return;
   drawOrbitTrails(pass, renderer, {
-    columns: resources,
+    columns,
     count,
     viewportPx: at.viewportPx,
     occluders: at.occluders,

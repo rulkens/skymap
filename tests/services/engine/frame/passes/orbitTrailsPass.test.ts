@@ -15,7 +15,8 @@ import { positionedBodiesOf } from '../../../../helpers/frame/positionedBodiesOf
 import { describe, it, expect, vi } from 'vitest';
 import { mat4d } from 'wgpu-matrix';
 
-import { MAX_ORBIT_TRAILS } from '../../../../../src/services/gpu/renderers/bodies/data/maxOrbitTrails.constants';
+import { createOrbitTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { orbitTrailsPass } from '../../../../../src/services/engine/frame/passes/orbitTrailsPass';
 import { gateTrailGroup } from '../../../../../src/services/engine/layer/gateTrailGroup';
 import { APP_VISIBILITY_REGISTRY } from '../../../../../src/compositions/appVisibility';
@@ -241,23 +242,11 @@ function makeEyeCtx(simDays: number, eye: Vec3): FrameView {
 }
 
 function makeRendererSpy() {
-  const column = (lanes: number) => new Float32Array(MAX_ORBIT_TRAILS * lanes);
+  const device = fakeGpuDevice();
   return {
     draw: vi.fn<(pass: GPURenderPassEncoder, args: OrbitTrailDrawArgs) => void>(),
-    resources: {
-      ginv0: column(4),
-      ginv1: column(4),
-      ginv2: column(4),
-      params: column(4),
-      phase: column(4),
-      cc: column(4),
-      ac: column(4),
-      bc: column(4),
-      arc: column(2),
-      occCentre: column(4),
-      occMajor: column(4),
-      occMinor: column(4),
-    },
+    device,
+    resources: createOrbitTrailRenderer(device, 'rgba16float').resources,
   };
 }
 
