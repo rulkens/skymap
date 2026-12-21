@@ -20,8 +20,6 @@ export type LabelRenderer = {
    * lib/occlusionMask.wesl); without it the draw is plain.
    */
   draw(pass: GPURenderPassEncoder, view: LabelRecordView, scene?: OverlaySceneOcclusion): void;
-  /** True while the dome-mask pipelines compile; those frames skip labels, so the settle gate waits. */
-  readonly pending: boolean;
   /** Release all GPU resources. */
   destroy(): void;
 };

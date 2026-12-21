@@ -65,7 +65,6 @@ export async function create(deps: LayerCoreDeps<BodyFacts>): Promise<BodyRuntim
       reversedZ,
       SURFACE_TILE_MESH_RESOLUTION,
       horizonConstants,
-      deps.requestRender,
     ),
     createTerrainPickMarkerRenderer(device, HDR_TARGET_FORMAT, FOREGROUND_DEPTH_FORMAT, reversedZ),
     createTexturedBodyRenderer(

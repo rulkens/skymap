@@ -11,6 +11,7 @@ import { STAGE_CAMERA, stageRecords } from '../../../../helpers/labels/labelStag
 import type { OverlaySceneOcclusion } from '../../../../../src/@types/rendering/OverlaySceneOcclusion';
 import vsOccludeMaskCode from '../../../../../src/services/gpu/shaders/labels/vertexOccludeMask.wesl?static';
 import fsOccludeMaskCode from '../../../../../src/services/gpu/shaders/labels/fragmentOccludeMask.wesl?static';
+import { compilesInFlight } from '../../../../../packages/shared/src/services/gpu/pipelines/compilesInFlight';
 
 // Minimal BMFont fixture: just the uppercase A (codepoint 65), enough for the
 // factory to size its atlas.
@@ -63,7 +64,6 @@ async function build() {
     },
   );
 
-  const requestRender = vi.fn();
   const ctx = {
     device,
     context: null as unknown as GPUCanvasContext,
@@ -74,11 +74,9 @@ async function build() {
   const renderer = await createLabelRenderer(ctx, {
     targetFormat: ctx.format,
     atlases: FIXTURE_ATLASES,
-    requestRender,
   });
   const { calls } = device;
   return {
-    requestRender,
     renderer,
     device,
     writes,
@@ -130,7 +128,7 @@ describe('LabelRenderer occlusion variant', () => {
   it('builds the plain and sampled-depth pairs up front, the mask pair on its first draw', async () => {
     // A device-only pipeline-validation error (wrong group count) never surfaces in a
     // headless suite, so the layout shape is pinned here.
-    const { calls, renderPipelines, renderer, device, requestRender } = await build();
+    const { calls, renderPipelines, renderer, device } = await build();
     const groupCounts = () =>
       calls.createPipelineLayout.map((layout) => Array.from(layout.bindGroupLayouts).length);
     expect(groupCounts()).toEqual([1, 1, 2, 2]);
@@ -140,9 +138,8 @@ describe('LabelRenderer occlusion variant', () => {
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
     const view = { projection: STAGE_CAMERA.output, hoveredPick: null, selectedPick: null };
     renderer.draw(pass, view, { kind: 'mask', maskView: {} as GPUTextureView });
-    expect(requestRender).not.toHaveBeenCalled();
-    await new Promise((resolve) => setTimeout(resolve));
-    expect(requestRender).toHaveBeenCalledTimes(1);
+    expect(compilesInFlight(device)).toBeGreaterThan(0);
+    await vi.waitFor(() => expect(compilesInFlight(device)).toBe(0));
     expect(groupCounts()).toEqual([1, 1, 2, 2, 2, 2]);
     expect(renderPipelines).toHaveLength(6);
   });

@@ -20,6 +20,7 @@ import { mainViewSpec } from '../../../utils/camera/viewRig/mainViewSpec';
 import { ORIENTATION_FRAMES } from '../../../data/orientation/orientationFrames';
 import { resizeCanvasToDisplay } from '../../../../packages/shared/src/services/gpu/device';
 import { canvasDpr } from '../../../utils/browser/canvasDpr';
+import { compilesInFlight } from '../../../../packages/shared/src/services/gpu/pipelines/compilesInFlight';
 import { shouldKeepTicking } from '../helpers/shouldKeepTicking';
 import { runLabel3DProducers } from './runLabel3DProducers';
 import { runLabelDirector } from './runLabelDirector';
@@ -255,10 +256,8 @@ export function runFrame(state: EngineState, deps: RunFrameDeps, nowMs: number):
   // without it awaited fade-outs (catalog visibility, tier swaps) hang forever.
   state.subsystems.fades.tick(nowMs);
   state.fadesAnimating = state.subsystems.fades.isAnyAnimating(nowMs) || labelsAnimating;
-  state.layersLoading =
-    snapshot.plans.loading ||
-    !!state.gpu.labelRendererCosmo?.pending ||
-    !!state.gpu.labelRendererNear?.pending;
+  state.layersLoading = snapshot.plans.loading;
+  state.pipelinesCompiling = compilesInFlight(deps.device) > 0;
   const keepTicking = shouldKeepTicking(
     state,
     rootState,
@@ -267,7 +266,7 @@ export function runFrame(state: EngineState, deps: RunFrameDeps, nowMs: number):
       labelsAnimating,
       probeDue: state.cubemapCaptures.probe.due,
       // Read AFTER `renderFrame`: every planner row ran inside it.
-      layersAwake: snapshot.plans.awake,
+      layersAwake: snapshot.plans.awake || state.pipelinesCompiling,
     },
     deps.controlSchemes[next.scheme].drivers,
   );

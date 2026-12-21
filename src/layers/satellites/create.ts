@@ -23,7 +23,7 @@ export async function create(deps: LayerCoreDeps): Promise<SatellitesRuntime> {
       targetFormat: HDR_TARGET_FORMAT,
       pickCode,
     }),
-    createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT, deps.requestRender),
+    createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
   ]);
   const propagator = createSatellitePropagator(SatellitePropagationWorker, deps.requestRender);
   let wake: ReturnType<typeof setTimeout> | null = null;

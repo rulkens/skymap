@@ -86,9 +86,9 @@ describe('cosmicWebDensityAccumulationPlanner, LEVELS debug build', () => {
     const slots = Object.fromEntries(
       Object.keys(items).map((id) => [id, { committed: () => null }]),
     );
-    const levelsPending = vi.fn(() => pending);
+    const levelsReady = vi.fn(() => !pending);
     const runtime = {
-      renderer: { hasActiveFields: () => true, draw, levelsPending },
+      renderer: { hasActiveFields: () => true, draw, levelsReady },
       jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
       slots,
     } as unknown as CosmicWebDensityRuntime;
@@ -103,20 +103,18 @@ describe('cosmicWebDensityAccumulationPlanner, LEVELS debug build', () => {
       },
     } as unknown as FrameView;
     const result = planner.plan(ctx, state, undefined, FADE);
-    return { result, levelsPending };
+    return { result, levelsReady };
   };
 
-  it('votes loading while the twins compile, and the landing changes the key', () => {
+  it('the landing of the twins changes the key', () => {
     // Skipped marches counted toward the sample cap, so a build landing after it drew nothing.
     const pending = planWith(true, true);
     const landed = planWith(false, true);
-    expect(pending.result.loading).toBe(true);
     expect(landed.result.value.inputsKey).not.toBe(pending.result.value.inputsKey);
   });
 
   it('never starts the build when no field shows levels', () => {
     const off = planWith(true, false);
-    expect(off.levelsPending).not.toHaveBeenCalled();
-    expect(off.result.loading).toBe(false);
+    expect(off.levelsReady).not.toHaveBeenCalled();
   });
 });

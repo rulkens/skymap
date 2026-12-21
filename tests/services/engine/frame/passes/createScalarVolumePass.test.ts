@@ -49,9 +49,9 @@ function makeRenderer(
     upload: () => {},
     unload: () => {},
     attachRegion: () => {},
+    levelsReady: () => true,
     hasActiveFields: () => true,
     draw: drawSpy,
-    levelsPending: () => false,
     destroy: () => {},
   };
 }

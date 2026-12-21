@@ -67,7 +67,6 @@ export async function createSurfaceTileRenderer(
   reversedZ: boolean,
   resolution: number,
   horizonConstants: Record<string, GPUPipelineConstantValue>,
-  requestRender: () => void,
 ): Promise<SurfaceTileRenderer> {
   // Mirrors earthRenderer's whole-globe sampler: these views carry the base globe's mip chain.
   const baseSampler = device.createSampler({
@@ -154,29 +153,25 @@ export async function createSurfaceTileRenderer(
   const entries = Object.entries(SURFACE_TILE_SHADER_VARIANTS);
   const specFor = (key: string, cullMode: GPUCullMode) =>
     surfaceTilePipelineSpec(key, cullMode, targetFormat, depthFormat, reversedZ, horizonConstants);
-  const variants = lazyCompile(
-    'surfaceTile',
-    async () => {
-      const pipelines = await Promise.all(
-        entries.flatMap(([key]) => [
-          renderPipeline(device, specFor(key, 'back')),
-          renderPipeline(device, specFor(key, 'front')),
-        ]),
-      );
-      return new Map<string, SurfaceTileVariantPipelines>(
-        entries.map(([key, variant], i) => [
-          key,
-          {
-            bindGroupLayout: bindGroupLayout(device, variant.layout),
-            pipeline: pipelines[2 * i]!,
-            mirroredPipeline: pipelines[2 * i + 1]!,
-            bindings: variant.bindings,
-          },
-        ]),
-      );
-    },
-    requestRender,
-  );
+  const variants = lazyCompile('surfaceTile', async () => {
+    const pipelines = await Promise.all(
+      entries.flatMap(([key]) => [
+        renderPipeline(device, specFor(key, 'back')),
+        renderPipeline(device, specFor(key, 'front')),
+      ]),
+    );
+    return new Map<string, SurfaceTileVariantPipelines>(
+      entries.map(([key, variant], i) => [
+        key,
+        {
+          bindGroupLayout: bindGroupLayout(device, variant.layout),
+          pipeline: pipelines[2 * i]!,
+          mirroredPipeline: pipelines[2 * i + 1]!,
+          bindings: variant.bindings,
+        },
+      ]),
+    );
+  });
 
   const uniformBuffer = device.createBuffer({
     label: 'surface-tile-uniform-buffer',
@@ -391,12 +386,6 @@ export async function createSurfaceTileRenderer(
   const renderer: SurfaceTileRenderer = {
     label: 'surfaceTileRenderer',
     draw,
-    ensureCompiling() {
-      variants.get();
-    },
-    get pending() {
-      return variants.pending;
-    },
     horizonStandInView,
     destroy,
   };

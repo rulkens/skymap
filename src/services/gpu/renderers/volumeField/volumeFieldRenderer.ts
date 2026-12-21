@@ -74,7 +74,6 @@ export async function createVolumeFieldRenderer<Id extends string>({
   device,
   targetFormat,
   jitterMask,
-  requestRender,
 }: VolumeFieldRendererDeps): Promise<VolumeFieldRenderer<Id>> {
   const jitterMaskView = jitterMask.createView();
   const cornerBuffer = device.createBuffer({
@@ -118,13 +117,10 @@ export async function createVolumeFieldRenderer<Id extends string>({
     ),
     renderPipeline(device, volumeDecayPipeline(targetFormat)),
   ]);
-  const levelPipelines = lazyCompile(
-    'scalarVolume-levels',
-    () =>
-      Promise.all(
-        [0, 1, 2].map((v) => renderPipeline(device, volumeMarchPipeline(targetFormat, v, true))),
-      ),
-    requestRender,
+  const levelPipelines = lazyCompile('scalarVolume-levels', () =>
+    Promise.all(
+      [0, 1, 2].map((v) => renderPipeline(device, volumeMarchPipeline(targetFormat, v, true))),
+    ),
   );
 
   // Shared by every field: `writeBuffer` copies it at call time.
@@ -427,10 +423,7 @@ export async function createVolumeFieldRenderer<Id extends string>({
     attachRegion,
     unload,
     hasActiveFields,
-    levelsPending: () => {
-      levelPipelines.get();
-      return levelPipelines.pending;
-    },
+    levelsReady: () => levelPipelines.get() !== null,
     draw,
     destroy,
   };

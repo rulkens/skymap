@@ -74,6 +74,8 @@ export type EngineState = {
   fadesAnimating: boolean;
   /** Whether a Layer planner voted `loading` last frame; `isSceneSettled` reads it. */
   layersLoading: boolean;
+  /** Whether a pipeline compile was in flight last frame; `isSceneSettled` reads it. */
+  pipelinesCompiling: boolean;
   /** The largest `drawPxPerRad` over last frame's views; size-gated demand reads it. 0 before the first view. */
   drawPxPerRad: number;
   /** Seeded with placeholders in `engine.ts`, filled by `wireInput`'s bootstrap seed. */

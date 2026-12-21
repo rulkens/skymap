@@ -8,6 +8,7 @@ import type { VolumeFieldSettings } from '../../../../../src/@types/settings/Vol
 import type { VolumeFieldDrawInputs } from '../../../../../src/@types/rendering/VolumeFieldDrawInputs';
 import type { VolumeFieldRendererDeps } from '../../../../../src/@types/rendering/VolumeFieldRendererDeps';
 import type { DetailRegionDraw } from '../../../../../src/@types/rendering/DetailRegionDraw';
+import { compilesInFlight } from '../../../../../packages/shared/src/services/gpu/pipelines/compilesInFlight';
 
 function fixture(): GpuVolume {
   return {
@@ -52,14 +53,11 @@ async function build() {
   return { device, renderer, textures, buffers };
 }
 
-const requestRender = vi.fn();
-
 function deps(device: GPUDevice): VolumeFieldRendererDeps {
   return {
     device,
     targetFormat: 'bgra8unorm',
     jitterMask: { createView: () => ({}) } as unknown as GPUTexture,
-    requestRender,
   };
 }
 
@@ -445,7 +443,6 @@ describe('createVolumeFieldRenderer detail regions', () => {
   // The debug view must cost nothing until it is turned on: its pipelines start building on
   // the first debug draw, which draws nothing, and the next draw goes through them.
   it('showLevels draws the LEVELS twin of the chosen variant, built on first use only', async () => {
-    requestRender.mockClear();
     const { device, renderer: r } = await build();
     const levelsBuilt = () =>
       device.calls.createRenderPipelineAsync.filter(
@@ -458,9 +455,8 @@ describe('createVolumeFieldRenderer detail regions', () => {
     expect(levelsBuilt()).toBe(0);
     expect(drawWith(device, r, FADING, true).pipeline).toBe('none');
     expect(levelsBuilt()).toBe(3);
-    expect(requestRender).not.toHaveBeenCalled();
-    await new Promise((resolve) => setTimeout(resolve));
-    expect(requestRender).toHaveBeenCalledTimes(1);
+    expect(compilesInFlight(device)).toBeGreaterThan(0);
+    await vi.waitFor(() => expect(compilesInFlight(device)).toBe(0));
     expect(drawWith(device, r, FADING, true).pipeline).toBe('2-levels');
     expect(drawWith(device, r, STEADY, true).pipeline).toBe('1-levels');
     expect(drawWith(device, r, STEADY).pipeline).toBe('1');

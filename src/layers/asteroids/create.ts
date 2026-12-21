@@ -15,11 +15,7 @@ import AsteroidCatalogWorker from './catalog/load/parseAsteroidCatalog.worker?wo
 
 export async function create(deps: LayerCoreDeps<AsteroidsFacts>): Promise<AsteroidsRuntime> {
   const pickCode = deps.pickCode('asteroid');
-  const orbitRendererPending = createOrbitTrailRenderer(
-    deps.ctx.device,
-    HDR_TARGET_FORMAT,
-    deps.requestRender,
-  );
+  const orbitRendererPending = createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
   const solver = await createAsteroidKeplerSolver(deps.ctx.device);
   // The point renderer reads the solver's rows; the orbit renderer is independent, so it compiles beside it.
   const [renderer, orbitRenderer] = await Promise.all([

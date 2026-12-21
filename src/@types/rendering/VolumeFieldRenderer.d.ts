@@ -40,8 +40,8 @@ export type VolumeFieldRenderer<Id extends string = string> = {
     regionOf: (id: Id) => DetailRegionDraw | null,
     inputs: VolumeFieldDrawInputs,
   ): void;
-  /** Starts the LEVELS debug twins' first-use compile if idle; true while it is in flight. Until it
-   *  lands a `showLevels` field draws nothing, so the planner holds the frame as `loading`. */
-  levelsPending(): boolean;
+  /** Starts the LEVELS debug twins' first-use compile if idle; true once they are built. Until
+   *  then a `showLevels` field draws nothing, so the accumulation key must change on landing. */
+  levelsReady(): boolean;
   destroy(): void;
 };

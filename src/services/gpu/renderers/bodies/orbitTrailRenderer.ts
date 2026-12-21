@@ -36,7 +36,6 @@ const INSTANCE_VIEWPORT_FLOAT = 18;
 export async function createOrbitTrailRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-  requestRender: () => void,
 ): Promise<OrbitTrailRenderer> {
   // The frame's occluder spheres: the ONE uniform, per frame not per orbit,
   // read by the fragment stage only.
@@ -47,10 +46,8 @@ export async function createOrbitTrailRenderer(
   });
   const occluderUniforms = createTrailOcclusionUniforms();
   const ribbonPipeline = await renderPipeline(device, orbitTrailPipeline(targetFormat));
-  const debugRibbonPipeline = lazyCompile(
-    'orbit-trail-debug',
-    () => renderPipeline(device, orbitTrailDebugPipeline(targetFormat)),
-    requestRender,
+  const debugRibbonPipeline = lazyCompile('orbit-trail-debug', () =>
+    renderPipeline(device, orbitTrailDebugPipeline(targetFormat)),
   );
 
   // Grown on demand, sized by SLOTS (`instances.length / INSTANCE_FLOATS`),

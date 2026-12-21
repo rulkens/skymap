@@ -45,7 +45,6 @@ describe('VolumeUniforms layout', () => {
       device,
       targetFormat: 'rgba16float',
       jitterMask: { createView: () => ({}) } as unknown as GPUTexture,
-      requestRender: () => undefined,
     });
     renderer.upload('field', VOLUME, {
       paletteId: 'viridis',
@@ -132,7 +131,6 @@ describe('RegionUniforms layout', () => {
       device,
       targetFormat: 'rgba16float',
       jitterMask: { createView: () => ({}) } as unknown as GPUTexture,
-      requestRender: () => undefined,
     });
     renderer.upload('field', VOLUME, {
       paletteId: 'viridis',

@@ -49,14 +49,11 @@ export function surfaceTilePlanner(
       const fading = tiles.plan.cut.some(
         (t) => surfaceTileFadeWeight(t.albedo, snapshot.nowMs) < 1,
       );
-      // The renderer draws no tiles while it compiles; hold the loop and the settle gate for it.
-      if (tiles.plan.cut.length > 0) runtime.surfaceTileRenderer.ensureCompiling();
-      const compiling = runtime.surfaceTileRenderer.pending;
       return {
         value: undefined,
-        awake: tiles.plan.awake || fading || compiling,
+        awake: tiles.plan.awake || fading,
         settling: false,
-        loading: tiles.plan.awake || fading || compiling,
+        loading: tiles.plan.awake || fading,
       };
     },
   };

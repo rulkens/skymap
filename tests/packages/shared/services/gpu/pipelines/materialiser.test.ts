@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { compilesInFlight } from '../../../../../../packages/shared/src/services/gpu/pipelines/compilesInFlight';
+import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
 import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 
 const LAYOUT = bindGroupLayoutSpec('test-bgl', [
@@ -63,5 +65,32 @@ describe('materialiser', () => {
     await renderPipeline(f.device, specWith([LAYOUT]));
     await renderPipeline(f.device, { ...specWith([LAYOUT]), label: 'q' });
     expect(f.createShaderModule).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('compilesInFlight', () => {
+  it('counts a compile until it settles, including a failure', async () => {
+    const device = fakeGpuDevice();
+    const gates: { ok: () => void; fail: () => void }[] = [];
+    device.createRenderPipelineAsync = () =>
+      new Promise<GPURenderPipeline>((resolve, reject) =>
+        gates.push({
+          ok: () => resolve({} as GPURenderPipeline),
+          fail: () => reject(new Error('x')),
+        }),
+      );
+    expect(compilesInFlight(device)).toBe(0);
+
+    const first = renderPipeline(device, specWith([LAYOUT]));
+    const second = renderPipeline(device, specWith([LAYOUT]));
+    expect(compilesInFlight(device)).toBe(2);
+
+    gates[0]!.ok();
+    await first;
+    expect(compilesInFlight(device)).toBe(1);
+
+    gates[1]!.fail();
+    await expect(second).rejects.toThrow('x');
+    expect(compilesInFlight(device)).toBe(0);
   });
 });

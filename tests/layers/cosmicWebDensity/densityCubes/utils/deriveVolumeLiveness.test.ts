@@ -38,9 +38,9 @@ function stubRenderer(
     upload: () => {},
     unload: () => {},
     attachRegion: () => {},
+    levelsReady: () => true,
     hasActiveFields,
     draw: () => {},
-    levelsPending: () => false,
     destroy: () => {},
   };
 }

@@ -55,11 +55,9 @@ export async function createLabelRenderer(
   init: {
     targetFormat: GPUTextureFormat;
     atlases: LoadedFontAtlases;
-    /** Core's render-wake: runs when the lazily compiled mask pair lands. */
-    requestRender: () => void;
   },
 ): Promise<LabelRenderer> {
-  const { targetFormat, atlases, requestRender } = init;
+  const { targetFormat, atlases } = init;
   const device = ctx.device;
 
   // Every atlas layer has the same size (buildFontAtlas asserts it), so the first font's
@@ -85,7 +83,7 @@ export async function createLabelRenderer(
   // an occlusion draw with group(1) unbound. The mask pair serves only the dome, so it
   // compiles on first use.
   const [plainPipelines, occludePipelines] = await Promise.all([pair('plain'), pair('occlude')]);
-  const maskPipelines = lazyCompile('label-mask', () => pair('mask'), requestRender);
+  const maskPipelines = lazyCompile('label-mask', () => pair('mask'));
 
   const cornerBuffer = device.createBuffer({
     label: 'label-corners',
@@ -285,9 +283,6 @@ export async function createLabelRenderer(
     label: 'labelRenderer',
     set,
     draw,
-    get pending() {
-      return maskPipelines.pending;
-    },
     destroy,
   };
   renderer satisfies Renderer;

@@ -78,7 +78,6 @@ export const GPU_HANDLE_ROWS = [
       createLabelRenderer(deps.ctx, {
         targetFormat: deps.ctx.format,
         atlases: deps.fontAtlases,
-        requestRender: () => state.subsystems.scheduler.requestRender(),
       }),
   },
   {
@@ -114,7 +113,6 @@ export const GPU_HANDLE_ROWS = [
       createLabelRenderer(deps.ctx, {
         targetFormat: deps.ctx.format,
         atlases: deps.fontAtlases,
-        requestRender: () => state.subsystems.scheduler.requestRender(),
       }),
   },
 
@@ -170,9 +168,7 @@ export const GPU_HANDLE_ROWS = [
   {
     key: 'orbitTrailRenderer',
     construct: async (state: EngineState, deps: GpuHandleConstructDeps) =>
-      createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT, () =>
-        state.subsystems.scheduler.requestRender(),
-      ),
+      createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
   },
   {
     key: 'sampledTrailRenderer',
