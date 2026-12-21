@@ -69,12 +69,12 @@ function newCapturingDevice(writes: Map<string, Float32Array>) {
 // What the engine does each frame: upload, then keep the glyph count it returns.
 const counts = new WeakMap<object, number>();
 function setLabels(r: ReturnType<typeof createLabel3DRenderer>, labels: readonly Label3D[]) {
-  counts.set(r, uploadLabels3D(r, FIXTURE_ATLASES.metricsByFont, labels));
+  counts.set(r, uploadLabels3D(r, FIXTURE_ATLASES, labels));
 }
 const glyphCount = (r: ReturnType<typeof createLabel3DRenderer>) => counts.get(r);
 
 const newRenderer = (writes: Map<string, Float32Array>) =>
-  createLabel3DRenderer(newCapturingDevice(writes), 'rgba16float', FIXTURE_ATLASES);
+  createLabel3DRenderer(newCapturingDevice(writes), 'rgba16float');
 
 // ── TS/WGSL parity twin ─────────────────────────────────────────────────
 //
@@ -339,7 +339,7 @@ describe('label3DRenderer colour target + blend', () => {
 
     // ctx.format-style call: pass a DIFFERENT format than the swap chain
     // would use, so a regression to a hard-coded format fails this test.
-    const renderer = createLabel3DRenderer(device, 'rgba16float', FIXTURE_ATLASES);
+    const renderer = createLabel3DRenderer(device, 'rgba16float');
     await compiled(device, ...Object.values(renderer.pipelines));
     const renderPipelines = device.calls.createRenderPipelineAsync;
     expect(renderPipelines).toHaveLength(1);

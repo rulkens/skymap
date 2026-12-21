@@ -173,7 +173,7 @@ export async function createLayers(state: EngineState, deps: BootstrapDeps): Pro
   // only correct over a list holding both.
   state.assetRows = expandCompanionRows(
     concatUniqueRows('createLayers: asset keys', (row) => row.key, [
-      coreAssetRows(state.gpu),
+      coreAssetRows(state),
       ...instances.map((instance) => instance.assets),
     ]),
   );

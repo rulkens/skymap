@@ -131,22 +131,15 @@ vi.mock(
   }),
 );
 
-vi.mock('../../../../src/services/gpu/labelLayout/loadFontAtlases', () => ({
-  loadFontAtlases: vi.fn(async () => ({
-    metricsByFont: { cormorant: { __mockMetrics: true } },
-    bitmaps: [{ __mockBitmap: true } as unknown as ImageBitmap],
-  })),
-}));
-
 import { initGpu } from '../../../../src/services/engine/phases/initGpu';
 // The mocked `watchHdrCapability`: tests read `.mock.calls` to recover the callback `initGpu`
 // actually registered and invoke it directly.
 import { watchHdrCapability } from '../../../../packages/shared/src/services/gpu/device';
 import { engineHdrCapabilityChanged } from '../../../../src/state/engine/engineSlice';
-// The mocked `loadFontAtlases` itself: overridden to reject in one test below
-// to prove `deps.phaseLocals.unwatchHdrCapability` survives a throw that
-// happens AFTER the listener is registered but before `initGpu` returns.
-import { loadFontAtlases } from '../../../../src/services/gpu/labelLayout/loadFontAtlases';
+// A mocked factory, overridden to throw in one test below to prove
+// `deps.phaseLocals.unwatchHdrCapability` survives a throw that happens AFTER
+// the listener is registered but before `initGpu` returns.
+import { createLabel3DRenderer } from '../../../../src/services/gpu/renderers/labels3d/render/label3DRenderer';
 // The registry itself: derives the expected non-null / null key sets for the
 // phase-split assertion below, rather than a hand-written key list that
 // could drift from GPU_HANDLE_ROWS.
@@ -233,14 +226,16 @@ describe('initGpu — HDR capability dispatch wiring', () => {
   it('publishes phaseLocals.unwatchHdrCapability even when a later step throws', async () => {
     // Guards against phaseLocals being assigned only at the very end of
     // initGpu: a throw between the listener registration and any later step
-    // (here, the font-atlas fetch) would then leave `bootstrapDeps.phaseLocals`
+    // (here, a renderer factory) would then leave `bootstrapDeps.phaseLocals`
     // undefined and `engine.ts`'s destroy() a no-op — the matchMedia listener
     // (and its closure over the store) leaks for the page's lifetime.
-    vi.mocked(loadFontAtlases).mockRejectedValueOnce(new Error('font atlas fetch failed'));
+    vi.mocked(createLabel3DRenderer).mockImplementationOnce(() => {
+      throw new Error('renderer build failed');
+    });
     const state = makeState();
     const deps = makeDeps();
 
-    await expect(initGpu(state, deps)).rejects.toThrow('font atlas fetch failed');
+    await expect(initGpu(state, deps)).rejects.toThrow('renderer build failed');
 
     expect(deps.phaseLocals?.unwatchHdrCapability).toBeTypeOf('function');
   });

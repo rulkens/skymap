@@ -1,5 +1,7 @@
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
+import type { LoadedFontAtlases } from '../../../../../@types/rendering/LoadedFontAtlases';
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
+import type { KeyedSpec } from '../../../../../@types/rendering/resources/KeyedSpec';
 import type { SamplerSpec } from '../../../../../@types/rendering/resources/SamplerSpec';
 import type { StorageBufferSpec } from '../../../../../@types/rendering/resources/StorageBufferSpec';
 import type { TextureSpec } from '../../../../../@types/rendering/resources/TextureSpec';
@@ -26,7 +28,8 @@ export type LabelDef = RendererDef<
     glyphs: VertexBufferSpec;
     corners: VertexBufferSpec;
     depthFrame: UniformBufferSpec;
-    atlas: TextureSpec;
+    /** The font atlas under its one key, made by the first `uploadLabelRecords`; empty until the fonts land. */
+    atlas: KeyedSpec<{ texture: TextureSpec }, LoadedFontAtlases>;
     sampler: SamplerSpec;
   }
 >;

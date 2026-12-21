@@ -32,7 +32,7 @@ export function runLabelDirector(state: EngineState, ctx: FrameView, slab: numbe
   const director: LabelDirectorState = state.subsystems.labelDirectors.find(
     (d) => d.row.slab === slab,
   )!;
-  const fontAtlases = state.gpu.fontAtlases;
+  const fontAtlases = state.subsystems.fontAtlases.current();
   if (director.sources.length === 0 || fontAtlases === null) return false;
   if (director.records === null) {
     director.records = createLabelRecords(
@@ -86,7 +86,7 @@ export function runLabelDirector(state: EngineState, ctx: FrameView, slab: numbe
   for (const stage of LABEL_STAGES) stage(records, frame, inputs);
 
   const renderer = slab === COSMO ? state.gpu.labelRendererCosmo : state.gpu.labelRendererNear;
-  if (renderer) uploadLabelRecords(renderer, records);
+  if (renderer) uploadLabelRecords(renderer, records, fontAtlases);
   // A renderer built later uploads everything, so the range is spent either way.
   records.dirtyFrom = records.dirtyTo;
   director.view = { projection, hoveredPick, selectedPick };

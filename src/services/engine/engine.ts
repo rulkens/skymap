@@ -39,6 +39,9 @@ import { selectTimeState } from '../../state/time/selectors';
 import { selectDesiredSwapFormat } from '../../state/engine/selectors';
 import { engineStatusChanged } from '../../state/engine/engineSlice';
 import type { AssetSlot } from '../../../packages/shared/src/@types/loading/AssetSlot';
+import { createAssetSlot } from '../../../packages/shared/src/services/loading/AssetSlot';
+import type { LoadedFontAtlases } from '../../@types/rendering/LoadedFontAtlases';
+import { fontAtlasesFetcher } from '../loading/fetchers/fontAtlasesFetcher';
 
 import { runBootstrapPhases } from './phases/bootstrap';
 import type { BootstrapDeps } from '../../@types/engine/BootstrapDeps';
@@ -166,7 +169,6 @@ export function createEngine(
       memory: null,
       // Read by buildSwapRenderers to rebuild the swap-format renderers on a later
       // format change without re-threading bootstrap deps.
-      fontAtlases: null,
       uiCtx: null,
       labelRendererCosmo: null,
       labelRendererNear: null,
@@ -196,6 +198,10 @@ export function createEngine(
       timingService: createDisabledGpuTimingService(),
     },
     subsystems: {
+      fontAtlases: createAssetSlot<LoadedFontAtlases, void>({
+        name: 'font-atlases',
+        fetch: fontAtlasesFetcher,
+      }),
       labelDirectors: LABEL_DIRECTORS.map(createLabelDirectorState),
       label3DGlyphs: { count: 0 },
 
@@ -402,7 +408,6 @@ export function createEngine(
     // — so `focusUniform` is destroyed last, after the pick renderer that captured
     // its bind group at construction.
     destroyGpuHandles(GPU_HANDLE_ROWS, state);
-    state.gpu.fontAtlases = null;
     state.gpu.uiCtx = null;
     state.gpu.memory = null;
     state.gpu.timingService.destroy();

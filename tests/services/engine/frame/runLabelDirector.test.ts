@@ -50,8 +50,11 @@ function harness(descriptions: readonly LabelDescription[]) {
     }) as never,
   );
   const state = {
-    subsystems: { labelDirectors: [director] },
-    gpu: { fontAtlases: { metricsByFont: LETTER_A_METRICS }, labelRendererNear: null },
+    subsystems: {
+      labelDirectors: [director],
+      fontAtlases: { current: () => ({ metricsByFont: LETTER_A_METRICS }) },
+    },
+    gpu: { labelRendererNear: null },
     viewRig: 'mono',
     selectionKindRows: [{ type: 'body', encodePick: () => JUPITER_PICK }],
     selection: { focus: null, hover: null, select: null },

@@ -1,4 +1,6 @@
+import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { LabelDirectorState } from '../../rendering/LabelDirectorState';
+import type { LoadedFontAtlases } from '../../rendering/LoadedFontAtlases';
 import type { RecedingFocusSubsystem } from '../subsystems/RecedingFocusSubsystem';
 import type { ClipPlayer } from '../subsystems/ClipPlayer';
 import type { ClipPathInspector } from '../subsystems/ClipPathInspector';
@@ -54,6 +56,11 @@ export type EngineSubsystemHandles = {
    * IIFE finishes.
    */
   assetQueue: PriorityQueue<void>;
+  /**
+   * The MSDF font atlases, loaded through core's asset row (`fontAtlasesAssetRow`). Boot does
+   * not wait for it: the label paths read `current()` and lay out nothing while it is null.
+   */
+  fontAtlases: AssetSlot<LoadedFontAtlases, void>;
   /** One per `LABEL_DIRECTORS` row: the slab's label sources and their records, run by
    *  `runLabelDirector` each frame. */
   labelDirectors: readonly LabelDirectorState[];
