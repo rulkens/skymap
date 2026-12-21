@@ -1,3 +1,4 @@
+import type { Renderer } from '../../../../src/@types/rendering/Renderer';
 /**
  * executeFrame — unit tests for the strategy-parameterized frame executor.
  *
@@ -405,7 +406,9 @@ describe('executeFrame — declared pipelines', () => {
   const SPEC = trivialPipelineSpec('declared');
   const rowWith = (specs: readonly RenderPipelineSpec[]): SpyPass => ({
     ...makeContentPass({ name: 'row' }),
-    drawRenderers: () => ({ row: { label: 'row', pipelineSpecs: specs, destroy() {} } }),
+    drawRenderers: () => ({
+      row: { label: 'row', specs: { ...specs } } as unknown as Renderer,
+    }),
   });
   const programOf = (row: SpyPass): FrameStep[] => [
     { kind: 'render', target: 'hdr', slab: COSMO, passes: [row] },
