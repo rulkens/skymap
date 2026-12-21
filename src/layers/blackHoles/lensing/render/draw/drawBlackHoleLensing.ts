@@ -1,7 +1,7 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { BlackHoleLensingUniformValues } from '../../@types/BlackHoleLensingUniformValues';
 import type { BlackHoleLensingDef } from '../../@types/BlackHoleLensingDef';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { BLACK_HOLE_LENSING_UNIFORMS } from '../../data/blackHoleLensingUniforms';
 import { BLACK_HOLE_LENSING_LAYOUT } from '../layouts/blackHoleLensingLayout';
@@ -21,14 +21,12 @@ export const drawBlackHoleLensing: DrawFn<
   pass.setPipeline(pipelines.lens);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      BLACK_HOLE_LENSING_LAYOUT,
-      resources.uniforms,
-      resources.lutTexture,
-      skyCubemapView,
-      resources.sampler,
-    ),
+    bindGroup(device, BLACK_HOLE_LENSING_LAYOUT, {
+      uniforms: resources.uniforms,
+      lutTex: resources.lutTexture,
+      skyTex: skyCubemapView,
+      skySampler: resources.sampler,
+    }),
   );
   // Three vertices, one fullscreen triangle: the vertex stage derives each corner's ray from
   // this view's own frustum tangents.
