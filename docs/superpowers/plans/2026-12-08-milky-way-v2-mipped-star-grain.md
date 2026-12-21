@@ -76,10 +76,10 @@ The tuning sliders (lod bias, footprint aniso, mean) are gone; the owner's value
 ### Task 3: freeze, measure, prove no repeat — `review: yes`
 
 - [x] The owner's values become constants (or the knob is deleted at its default); sliders gone.
-- [ ] A/B against main at the seven poses; the plan records the numbers.
-- [ ] A long young-star chain seen close, next to the same view at warp amplitude 0 (proof the
+- [x] A/B against main at the seven poses; the plan records the numbers.
+- [x] A long young-star chain seen close, next to the same view at warp amplitude 0 (proof the
       view would show a repeat); the owner signs off each pose.
-- [ ] Backlog: the "Mipped star grain" row leaves the last-millisecond detail, and its index line
+- [x] Backlog: the "Mipped star grain" row leaves the last-millisecond detail, and its index line
       stops naming it.
 
 ## Out of scope
@@ -102,3 +102,11 @@ unchanged (the young tier is faded there). The grain knock-out falls from 0.49 /
 0.10 / 0.02 / 0.04 ms. Picture against main with the ISM map made identical (race patch applied
 locally): mean change 0.27 / 0.05 / 1.8 of 255, frame 1–2% brighter; mid-distance arm speckle becomes
 smooth wisps.
+
+**Task 3 (2026-12-21), `9aed54387`, `7c81af132`.** Frozen values against main `65dfb2d06`, each
+server on its own defaults, three interleaved rounds, ms per frame: overview 2.21 → 1.72, edge-on
+2.23 → 2.05, close 2.73 → 2.42; in-disc, core and the Sun poses within ±0.09. Aniso costs little
+up to 0.8 (+0.1 ms close over 0.65) and 0.4 more at 1.0; near 6 / far 24 / aniso 0.4 measured level
+with near 5 / far 18 / aniso 0.65. The owner signed off close, closer-tilted and grazing views
+against warp amplitude 0: no repeat. The bake's ~15 MB scratch (r32 levels + pack staging) is freed
+after each bake; HII texture contrast stays tunable and re-makes it on a rebake.
