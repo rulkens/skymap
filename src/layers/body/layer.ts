@@ -32,6 +32,7 @@ import { bodyMeshesPass } from './meshes/passes/bodyMeshesPass';
 import { skyViewCompute } from './atmosphere/computes/skyViewCompute';
 import { atmosphereRosterPlanner } from './atmosphere/present/atmosphereRosterPlanner';
 import { aerialPerspectiveCompute } from './atmosphere/computes/aerialPerspectiveCompute';
+import { holdUntilEarthMesh } from './earth/passes/holdUntilEarthMesh';
 import { bodyAssetRows } from './textures/load/bodyAssetRows';
 import { BODY_BODY_ROWS } from './bodies/bodyBodyRows';
 import { meshPresentationsOf } from '../../utils/meshBodies/meshPresentationsOf';
@@ -74,18 +75,20 @@ export const bodyLayer = defineLayer({
   create,
   destroy,
   passes: (runtime) => [
-    earthPass(runtime),
-    surfaceTilesPass(runtime),
+    ...[
+      earthPass(runtime),
+      surfaceTilesPass(runtime),
+      cloudShellPass(runtime),
+      atmosphereShellPass(runtime),
+      aerialPerspectivePass(runtime),
+      atmosphereProbeSkyPass(runtime),
+      atmosphereProbeShellPass(runtime),
+    ].map((pass) => holdUntilEarthMesh(runtime, pass)),
     terrainPickMarkerPass(runtime),
-    cloudShellPass(runtime),
     planetsPass(runtime),
     texturedBodiesPass(runtime),
     ringsPass(runtime),
     bodyGlintsPass(runtime),
-    atmosphereShellPass(runtime),
-    aerialPerspectivePass(runtime),
-    atmosphereProbeSkyPass(runtime),
-    atmosphereProbeShellPass(runtime),
     bodyMeshesPass(runtime),
   ],
   computes: (runtime) => [skyViewCompute(runtime), aerialPerspectiveCompute(runtime)],

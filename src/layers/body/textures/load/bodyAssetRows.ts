@@ -62,7 +62,7 @@ export function bodyAssetRows(
       req: () => undefined,
       demand: 'always',
       priority: 2, // behind the atlas (0) and the hi-res famous layers (1); ahead of body textures (10)
-      // No `gates`: the mesh is shared geometry, not one item's drawn data; the Earth frame row already culls.
+      // No `gates`: the mesh is not one item's drawn data. `holdUntilEarthMesh` keeps Earth's passes off until it commits.
     },
     ...ALL_BODY_TEXTURE_KEYS.map((entry) => bodyTextureRow(runtime, entry)),
   ];

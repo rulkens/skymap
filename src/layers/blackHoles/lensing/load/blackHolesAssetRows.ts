@@ -15,7 +15,7 @@ export function blackHolesAssetRows(
       slot: runtime.lutSlot,
       req: () => undefined,
       demand: 'always', // the Layer has no show switch (only a label entry), so nothing narrower to follow
-      priority: 3, // next free rung after the Earth mesh (2); 2 KB, so it never delays a catalog
+      priority: 87, // next free rung after asteroids (86): the lens never shows at boot, and each worker cold start holds a queue slot
       // No `gates`: the LUT is shared by every hole, not one item's whole drawn data.
     },
   ];
