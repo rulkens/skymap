@@ -11,5 +11,5 @@ export function stellarStreamsLookLive(
   runtime: StellarStreamsRuntime,
   look: StellarStreamsLook,
 ): boolean {
-  return runtime.renderer.hasData() && look.intensity > 0;
+  return runtime.slot.current() !== null && look.intensity > 0;
 }

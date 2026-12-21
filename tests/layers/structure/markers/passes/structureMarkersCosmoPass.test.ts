@@ -37,7 +37,7 @@ function makeCtx(): FrameView {
 }
 
 function passOver(markerCount: number) {
-  const runtime = { cosmoRenderer: { markerCount: () => markerCount } };
+  const runtime = { cosmoRenderer: { resources: { batch: { total: markerCount } } } };
   return structureMarkersCosmoPass(runtime as unknown as StructureRuntime);
 }
 

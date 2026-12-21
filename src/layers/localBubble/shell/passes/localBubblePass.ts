@@ -6,6 +6,8 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { drawLocalBubble } from '../render/draw/drawLocalBubble';
 import type { LocalBubbleRuntime } from '../../@types/LocalBubbleRuntime';
 import { clampLocalBubbleIntensity } from '../utils/clampLocalBubbleIntensity';
 import { visibilityEntryOf } from '../../../../utils/visibility/visibilityEntryOf';
@@ -14,25 +16,27 @@ import { localBubbleVisibility } from '../../visibility';
 
 export function localBubblePass(runtime: LocalBubbleRuntime): ContentPass<'localBubble'> {
   const entry = visibilityEntryOf(localBubbleVisibility, 'localBubble');
-  return {
+  return defineContentPass({
     name: 'local-bubble',
     fade: 'localBubble',
 
-    drawRenderers: () => ({ renderer: runtime.renderer }),
+    drawRenderers: () => ({ bubble: runtime.renderer }),
 
     enabled(state) {
       return (
-        runtime.renderer.hasMesh() &&
+        runtime.slot.current() !== null &&
         clampLocalBubbleIntensity(state.settings.localBubble.intensity) > 0
       );
     },
 
-    draw(pass, view, ctx, state, _renderers, fade) {
+    draw(pass, view, ctx, state, { bubble }, fade) {
+      const mesh = runtime.slot.current();
+      if (mesh === null) return;
       const opacity =
         fade *
         emphasisOf(entry, ctx.snapshot) *
         clampLocalBubbleIntensity(state.settings.localBubble.intensity);
-      runtime.renderer.draw(pass, view.vp, view.camPos, opacity);
+      drawLocalBubble(pass, bubble, mesh, view.vp, view.camPos, opacity);
     },
-  };
+  });
 }

@@ -4,6 +4,6 @@ import type { ZoneOfAvoidanceRuntime } from './@types/ZoneOfAvoidanceRuntime';
 import { destroyRenderer } from '../../services/gpu/destroyRenderer';
 
 export function destroy(runtime: ZoneOfAvoidanceRuntime): void {
-  runtime.renderer.destroy();
+  destroyRenderer(runtime.renderer);
   destroyRenderer(runtime.upsample);
 }

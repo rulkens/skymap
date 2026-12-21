@@ -5,6 +5,8 @@ import type { StellarStreamMeta } from '../@types/StellarStreamMeta';
 import type { StellarStreamsRibbonPickRenderer } from '../../streaks/@types/StellarStreamsRibbonPickRenderer';
 import { createAssetSlot } from '../../../../../packages/shared/src/services/loading/AssetSlot';
 import { stellarStreamsMetaFetcher } from './stellarStreamsMetaFetcher';
+import { clearStellarStreamRibbons } from '../../streaks/render/jobs/clearStellarStreamRibbons';
+import { uploadStellarStreamRibbons } from '../../streaks/render/jobs/uploadStellarStreamRibbons';
 
 export function createStellarStreamsMetaSlot(
   ribbonPick: StellarStreamsRibbonPickRenderer,
@@ -13,9 +15,7 @@ export function createStellarStreamsMetaSlot(
   return createAssetSlot({
     name: 'stellarStreamsMeta',
     fetch: stellarStreamsMetaFetcher(binStreamCount),
-    commit: async (meta) => {
-      ribbonPick.upload(meta);
-    },
-    onRelease: () => ribbonPick.clear(),
+    commit: (meta) => uploadStellarStreamRibbons(ribbonPick, meta),
+    onRelease: () => void clearStellarStreamRibbons(ribbonPick),
   });
 }

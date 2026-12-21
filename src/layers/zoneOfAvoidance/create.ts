@@ -12,7 +12,9 @@ import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/ups
 
 export async function create(deps: LayerCoreDeps): Promise<ZoneOfAvoidanceRuntime> {
   const pickCode = deps.pickCode(ZONE_OF_AVOIDANCE_ENTRY.id);
-  const renderer = createZoneOfAvoidanceRenderer(deps.ctx.device, HDR_TARGET_FORMAT, pickCode);
+  const renderer = createZoneOfAvoidanceRenderer(deps.ctx.device, {
+    targetFormat: HDR_TARGET_FORMAT,
+  });
   const upsample = createAdditiveUpsampleRenderer(deps.ctx.device, {
     targetFormat: HDR_TARGET_FORMAT,
   });

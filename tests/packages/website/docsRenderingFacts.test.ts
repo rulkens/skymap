@@ -109,7 +109,7 @@ describe('rendering rows and the constants behind them', () => {
     expect(text('render-density-march')).toContain(`up to ${Math.max(...densitySteps)} steps`);
     const lens = text('render-lens');
     expect(lens).toContain(
-      `For ${one('src/layers/blackHoles/lensing/render/blackHoleLensingRenderer.ts', 'LUT_SAMPLE_COUNT')} rays`,
+      `For ${one('src/layers/blackHoles/lensing/data/blackHoleLensingLut.ts', 'LUT_SAMPLE_COUNT')} rays`,
     );
     expect(lens).toContain(
       `in ${one('src/services/gpu/shaders/bodies/blackHoleLensing/fragment.wesl', 'MARCH_STEPS')} steps`,

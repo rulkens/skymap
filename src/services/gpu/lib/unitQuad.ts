@@ -71,3 +71,6 @@ export const UNIT_QUAD_VERTEX_LAYOUT: GPUVertexBufferLayout = {
   stepMode: 'vertex',
   attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x2' }],
 };
+
+/** The two triangles that walk `UNIT_QUAD_STRIP_CORNERS` as an indexed quad (filaments, constellations). */
+export const UNIT_QUAD_INDICES = new Uint16Array([0, 1, 2, 1, 3, 2]);

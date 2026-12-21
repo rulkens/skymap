@@ -1,8 +1,15 @@
 /**
- * filamentsPass — the handed value reaches `filamentRenderer.draw` as its opacity, and
- * the SlabView (not ctx.vp/ctx.canvasSize) is what the draw is threaded with.
+ * filamentsPass — the handed value reaches the fade block as its opacity, and the SlabView
+ * (not ctx.vp/ctx.canvasSize) is what the draw is threaded with.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { fakeRenderPass } from '../../../../helpers/gpu/fakePass';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
+import { createFilamentRenderer } from '../../../../../src/layers/cosmicWebFilaments/filaments/render/filamentRenderer';
+import { uploadFilaments } from '../../../../../src/layers/cosmicWebFilaments/filaments/render/jobs/uploadFilaments';
+import { ready } from '../../../../../src/services/gpu/ready';
+import type { FilamentCloud } from '../../../../../src/layers/cosmicWebFilaments/@types/FilamentCloud';
 import type { Mat4 } from 'wgpu-matrix';
 import { filamentsPass } from '../../../../../src/layers/cosmicWebFilaments/filaments/passes/filamentsPass';
 import { COSMO, slabViewOf } from '../../../../../src/services/engine/frame/slabs';
@@ -51,61 +58,54 @@ function makeState(filamentsOverrides: Partial<{ intensity: number }> = {}): Eng
   } as unknown as EngineState;
 }
 
-function makeRuntime(draw: (...args: unknown[]) => void): CosmicWebFilamentsRuntime {
-  return { renderer: { draw }, slot: {} } as unknown as CosmicWebFilamentsRuntime;
+const CLOUD = {
+  vertexCount: 2,
+  stripCount: 1,
+  vertices: new Float32Array([0, 0, 0, 0, 1, 1, 1, 1]),
+  stripOffsets: new Uint32Array([0, 2]),
+} as unknown as FilamentCloud;
+
+/** The pass over a real renderer on the fake device: `drawn` is the uniform and fade words it wrote. */
+async function draw(ctx: FrameView, state: EngineState, handed: number) {
+  const device = fakeGpuDevice();
+  const renderer = createFilamentRenderer(device, { targetFormat: 'rgba16float' });
+  await compiled(device, ...Object.values(renderer.specs));
+  await uploadFilaments(renderer, CLOUD);
+  const view = slabViewOf(ctx, COSMO);
+  const { pass } = fakeRenderPass(device);
+  filamentsPass({ renderer, slot: {} } as unknown as CosmicWebFilamentsRuntime).draw(
+    pass,
+    view,
+    ctx,
+    state,
+    { skeleton: ready(device, renderer)! },
+    handed,
+  );
+  const written = (buffer: GPUBuffer) =>
+    device.calls.writeBuffer.find((w) => w.buffer === buffer)!.data as Float32Array;
+  return {
+    uniforms: written(renderer.resources.uniforms),
+    opacity: written(renderer.resources.fade)[0]!,
+    view,
+  };
 }
 
-const PASS_STUB = {} as GPURenderPassEncoder;
-
 describe('filamentsPass draw', () => {
-  it('draws at the handed value', () => {
-    const drawSpy = vi.fn();
-    const ctx = makeCtx(0);
-    filamentsPass(makeRuntime(drawSpy)).draw(
-      PASS_STUB,
-      slabViewOf(ctx, COSMO),
-      ctx,
-      makeState(),
-      {},
-      0.4,
-    );
-    // Args: (pass, vp, viewport, pxPerRad, halfwidth, intensity, opacity).
-    expect(drawSpy.mock.calls[0]![6]).toBe(0.4);
+  it('draws at the handed value', async () => {
+    expect((await draw(makeCtx(0), makeState(), 0.4)).opacity).toBeCloseTo(0.4);
   });
 
-  it('draws at the handed value times its recession', () => {
-    const drawSpy = vi.fn();
-    const ctx = makeCtx(1);
-    filamentsPass(makeRuntime(drawSpy)).draw(
-      PASS_STUB,
-      slabViewOf(ctx, COSMO),
-      ctx,
-      makeState(),
-      {},
-      1,
-    );
-    expect(drawSpy.mock.calls[0]![6]).toBeCloseTo(STRONG_RECESSION);
+  it('draws at the handed value times its recession', async () => {
+    expect((await draw(makeCtx(1), makeState(), 1)).opacity).toBeCloseTo(STRONG_RECESSION);
   });
 
-  it('threads the SlabView vp/viewport rather than ctx.vp/ctx.canvasSize', () => {
-    const drawSpy = vi.fn();
+  it('threads the SlabView viewport and the intensity setting rather than ctx.canvasSize', async () => {
     const ctx = makeCtx(0);
-    const view = slabViewOf(ctx, COSMO);
-    filamentsPass(makeRuntime(drawSpy)).draw(
-      PASS_STUB,
-      view,
-      ctx,
-      makeState({ intensity: 0.7 }),
-      {},
-      1,
-    );
-    const args = drawSpy.mock.calls[0]!;
-    expect(args[0]).toBe(PASS_STUB);
-    expect(args[1]).toBe(view.vp);
-    expect(args[2]).toEqual(view.viewportPx);
-    expect(args[3]).toBe(ctx.drawPxPerRad);
-    expect(args[4]).toBe(1.5); // line halfwidth (FILAMENT_LINE_HALFWIDTH_PX)
-    expect(args[5]).toBe(0.7);
+    const { uniforms, view } = await draw(ctx, makeState({ intensity: 0.7 }), 1);
+    expect([...uniforms.subarray(16, 18)]).toEqual([...view.viewportPx]);
+    expect(uniforms[18]).toBe(ctx.drawPxPerRad);
+    expect(uniforms[20]).toBe(1.5); // line halfwidth (FILAMENT_LINE_HALFWIDTH_PX)
+    expect(uniforms[21]).toBeCloseTo(0.7);
   });
 
   it('stays enabled whatever its switch says: the fade gate alone decides', () => {
@@ -115,7 +115,7 @@ describe('filamentsPass draw', () => {
       settings: { cosmicWebFilaments: { enabled: false, intensity: 1 } },
     } as unknown as EngineState;
     const ctx = makeCtx(0);
-    const pass = filamentsPass(makeRuntime(vi.fn()));
+    const pass = filamentsPass({ renderer: {}, slot: {} } as unknown as CosmicWebFilamentsRuntime);
     expect(pass.enabled(state, ctx, slabViewOf(ctx, COSMO), 0.4)).toBe(true);
   });
 });

@@ -2,6 +2,7 @@ import type { GpuOf } from '../../../@types/rendering/resources/GpuOf';
 import type { ResourceSpec } from '../../../@types/rendering/resources/ResourceSpec';
 import { createBodyMapLayers } from './createBodyMapLayers';
 import { createBufferResource } from './createBufferResource';
+import { createDynamicBuffer } from './createDynamicBuffer';
 import { createMeshBuffers } from './createMeshBuffers';
 import { createTextureResource } from './createTextureResource';
 import { sampler } from './sampler';
@@ -37,5 +38,9 @@ export function createResource(device: GPUDevice, spec: ResourceSpec): unknown {
       };
     case 'keyed':
       return { spec, cache: new Map() };
+    case 'dynamicBuffer':
+      return createDynamicBuffer(spec);
+    case 'scratch':
+      return spec.make();
   }
 }

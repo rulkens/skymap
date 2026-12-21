@@ -4,8 +4,9 @@
  */
 
 import type { StructureRuntime } from './@types/StructureRuntime';
+import { destroyRenderer } from '../../services/gpu/destroyRenderer';
 
 export function destroy(runtime: StructureRuntime): void {
-  runtime.nearRenderer.destroy();
-  runtime.cosmoRenderer.destroy();
+  destroyRenderer(runtime.nearRenderer);
+  destroyRenderer(runtime.cosmoRenderer);
 }

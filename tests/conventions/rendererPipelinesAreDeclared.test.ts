@@ -20,23 +20,14 @@ import { parseOnlyProject } from '../helpers/conventions/parseOnlyProject';
 // Wave 2 of plan Task 21 empties this list; wave 3 deletes it.
 const ALLOWLIST = new Set([
   'src/layers/asteroids/points/render/asteroidPointRenderer.ts', // rules 1,2,4
-  'src/layers/blackHoles/lensing/render/blackHoleLensingRenderer.ts', // rules 1,2,4
-  'src/layers/constellations/figures/render/constellationRenderer.ts', // rules 1,2,4
-  'src/layers/cosmicHorizon/horizon/render/horizonShellRenderer.ts', // rules 1,2,4
-  'src/layers/cosmicWebFilaments/filaments/render/filamentRenderer.ts', // rules 1,2,4
   'src/layers/flow/streamlines/render/flowFieldRenderer.ts', // rules 1,2,3,4
   'src/layers/galaxyCatalog/disks/procedural/render/proceduralDiskRenderer.ts', // rules 1,2,4
   'src/layers/galaxyCatalog/disks/quad/render/instancedQuadRenderer.ts', // rules 1,2,4
   'src/layers/galaxyCatalog/disks/textured/render/texturedDiskRenderer.ts', // rules 2,4
   'src/layers/galaxyCatalog/pointSprites/render/galaxyPickRenderer.ts', // rules 1,2,4
   'src/layers/galaxyCatalog/pointSprites/render/galaxyPointRenderer.ts', // rules 1,2,4
-  'src/layers/localBubble/shell/render/localBubbleRenderer.ts', // rules 1,4
   'src/layers/milkyWay/field/render/createGalaxyFieldRenderer.ts', // rules 1,2,4
   'src/layers/satellites/points/render/satellitePointRenderer.ts', // rules 1,2,4
-  'src/layers/stellarStreams/streaks/render/stellarStreamsRenderer.ts', // rules 1,2,4
-  'src/layers/stellarStreams/streaks/render/stellarStreamsRibbonPickRenderer.ts', // rules 1,2,4
-  'src/layers/structure/markers/render/structureMarkerRenderer.ts', // rules 1,2,4
-  'src/layers/zoneOfAvoidance/shell/render/zoneOfAvoidanceRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/bodies/bodyGlintRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/bodies/bodyPickRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/bodies/meshBodyRenderer.ts', // rules 1,2,4

@@ -1,20 +1,29 @@
 import { describe, it, expect } from 'vitest';
 import { createZoneOfAvoidanceRenderer } from '../../../../../src/layers/zoneOfAvoidance/shell/render/zoneOfAvoidanceRenderer';
+import { drawZoneOfAvoidance } from '../../../../../src/layers/zoneOfAvoidance/shell/render/draw/drawZoneOfAvoidance';
+import { drawZoneOfAvoidancePick } from '../../../../../src/layers/zoneOfAvoidance/shell/render/draw/drawZoneOfAvoidancePick';
 import { ZONE_OF_AVOIDANCE_SHELL } from '../../../../../src/layers/zoneOfAvoidance/shell/data/zoneOfAvoidanceShell';
 import type { OrbitCamera } from '../../../../../src/@types/camera/orbitCamera/OrbitCamera';
 import type { ZoneOfAvoidanceTuning } from '../../../../../src/layers/zoneOfAvoidance/@types/ZoneOfAvoidanceTuning';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { symmetricFrustum } from '../../../../../src/utils/camera/frustum/symmetricFrustum';
 import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
+import { ready } from '../../../../../src/services/gpu/ready';
+
+async function build() {
+  const device = fakeGpuDevice();
+  const renderer = createZoneOfAvoidanceRenderer(device, { targetFormat: 'rgba16float' });
+  await compiled(device, ...Object.values(renderer.specs));
+  return { device, renderer, band: ready(device, renderer)! };
+}
 
 describe('createZoneOfAvoidanceRenderer', () => {
   it('builds a pick pipeline targeting r32uint with no blend and a depth test', async () => {
     // Regression guard: a blend key on an integer target is a validation
     // error, and a missing depthStencil breaks occlusion against other
     // COSMO pick draws.
-    const device = fakeGpuDevice();
-    const built = await createZoneOfAvoidanceRenderer(device, 'rgba16float', 37);
-    await compiled(device, ...built.pipelineSpecs, ...built.pick.pipelineSpecs);
+    const { device } = await build();
     const pick = device.calls.createRenderPipelineAsync.find(
       (p) => p.label === 'zoneOfAvoidance-pick-pipeline',
     );
@@ -26,7 +35,7 @@ describe('createZoneOfAvoidanceRenderer', () => {
   });
 });
 
-describe('zoneOfAvoidanceRenderer window rect', () => {
+describe('zoneOfAvoidance draws', () => {
   const CAM = {
     yaw: 0,
     pitch: 0,
@@ -42,40 +51,53 @@ describe('zoneOfAvoidanceRenderer window rect', () => {
     color: [1, 1, 1],
     labelColor: [1, 1, 1],
   } as ZoneOfAvoidanceTuning;
-  // The uniform scratch is reused across calls, so each write is copied.
-  async function build() {
-    const device = fakeGpuDevice();
-    const pass = device
-      .createCommandEncoder()
-      .beginRenderPass({ colorAttachments: [] } as GPURenderPassDescriptor);
-    const renderer = await createZoneOfAvoidanceRenderer(device, 'rgba16float', 37);
-    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pick.pipelineSpecs);
-    const windowRect = () =>
-      Array.from(
-        new Float32Array(device.calls.writeBuffer.at(-1)!.data as ArrayBuffer).subarray(28, 32),
-      );
-    return { renderer, pass, windowRect };
-  }
+  const WINDOW = { originPx: [0, 0], sizePx: [1, 1] } as const;
+  // The uniform scratch is reused across calls, so read each write at once.
+  const lastWords = (device: ReturnType<typeof fakeGpuDevice>) =>
+    new Float32Array((device.calls.writeBuffer.at(-1)!.data as Float32Array).slice());
 
-  it("drawPick writes the window's canvas-NDC rect at bytes 112–127", async () => {
-    const { renderer, pass, windowRect } = await build();
-    const window = { originPx: [0, 0], sizePx: [1, 1] } as const;
-    renderer.drawPick(pass, CAM, FRUSTUM, [100, 50], window, TUNING, ZONE_OF_AVOIDANCE_SHELL, 1);
-    const [cx, cy, hx, hy] = windowRect();
+  it("drawPick writes the window's canvas-NDC rect at bytes 112-127 and the pick word", async () => {
+    const { device, band } = await build();
+    const { pass } = fakeRenderPass(device);
+    drawZoneOfAvoidancePick(
+      pass,
+      band,
+      CAM,
+      FRUSTUM,
+      [100, 50],
+      WINDOW,
+      TUNING,
+      ZONE_OF_AVOIDANCE_SHELL,
+      1,
+      37,
+    );
+    const words = lastWords(device);
+    const [cx, cy, hx, hy] = words.subarray(28, 32);
     expect(cx).toBeCloseTo(-0.99, 6);
     expect(cy).toBeCloseTo(0.98, 6);
     expect(hx).toBeCloseTo(0.01, 6);
     expect(hy).toBeCloseTo(0.02, 6);
+    expect(new Uint32Array(words.buffer)[25]).not.toBe(0);
   });
 
-  it('draw writes the whole-canvas NDC rect', async () => {
-    const { renderer, pass, windowRect } = await build();
-    const window = { originPx: [0, 0], sizePx: [1, 1] } as const;
-    renderer.draw(pass, CAM, FRUSTUM, TUNING, ZONE_OF_AVOIDANCE_SHELL, 1);
-    expect(windowRect()).toEqual([0, 0, 1, 1]);
-    // The buffer is shared, so a pick's rect must not leak.
-    renderer.drawPick(pass, CAM, FRUSTUM, [100, 50], window, TUNING, ZONE_OF_AVOIDANCE_SHELL, 1);
-    renderer.draw(pass, CAM, FRUSTUM, TUNING, ZONE_OF_AVOIDANCE_SHELL, 1);
-    expect(windowRect()).toEqual([0, 0, 1, 1]);
+  it('draw writes the whole-canvas NDC rect, even after a pick', async () => {
+    const { device, band } = await build();
+    const { pass } = fakeRenderPass(device);
+    drawZoneOfAvoidance(pass, band, CAM, FRUSTUM, TUNING, ZONE_OF_AVOIDANCE_SHELL, 1);
+    expect([...lastWords(device).subarray(28, 32)]).toEqual([0, 0, 1, 1]);
+    drawZoneOfAvoidancePick(
+      pass,
+      band,
+      CAM,
+      FRUSTUM,
+      [100, 50],
+      WINDOW,
+      TUNING,
+      ZONE_OF_AVOIDANCE_SHELL,
+      1,
+      37,
+    );
+    drawZoneOfAvoidance(pass, band, CAM, FRUSTUM, TUNING, ZONE_OF_AVOIDANCE_SHELL, 1);
+    expect([...lastWords(device).subarray(28, 32)]).toEqual([0, 0, 1, 1]);
   });
 });

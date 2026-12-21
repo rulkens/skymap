@@ -17,6 +17,8 @@ import { constellationsFetcher } from './constellationsFetcher';
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { ConstellationsArtifact } from '../@types/ConstellationsArtifact';
 import type { ConstellationRenderer } from '../@types/ConstellationRenderer';
+import { clearConstellations } from '../render/jobs/clearConstellations';
+import { uploadConstellations } from '../render/jobs/uploadConstellations';
 
 export function createConstellationsSlot(
   renderer: ConstellationRenderer,
@@ -24,12 +26,10 @@ export function createConstellationsSlot(
   const slot = createAssetSlot({
     name: 'constellations',
     fetch: constellationsFetcher,
-    commit: async (artifact) => {
-      // Build the per-instance buffer on the GPU. This flips the fade guard's
-      // `hasData()` true, which is the arrival edge core fades on.
-      renderer.upload(artifact);
-    },
-    onRelease: () => renderer.clear(),
+    // The slot's committed value is what the pass reads to draw, and its arrival is the edge
+    // core fades on.
+    commit: (artifact) => uploadConstellations(renderer, artifact),
+    onRelease: () => void clearConstellations(renderer),
   });
   slot.subscribe((s) => {
     if (s.kind === 'error') {

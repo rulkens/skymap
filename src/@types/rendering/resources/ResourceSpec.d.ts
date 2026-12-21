@@ -1,10 +1,12 @@
 import type { GrowableBufferSpec } from './GrowableBufferSpec';
 import type { KeyedSpec } from './KeyedSpec';
+import type { DynamicBufferSpec } from './DynamicBufferSpec';
 import type { MapLayersSpec } from './MapLayersSpec';
 import type { MeshBuffersSpec } from './MeshBuffersSpec';
 import type { RegistrySpec } from './RegistrySpec';
 import type { SamplerSpec } from './SamplerSpec';
 import type { StateSpec } from './StateSpec';
+import type { ScratchSpec } from './ScratchSpec';
 import type { StorageBufferSpec } from './StorageBufferSpec';
 import type { TextureSpec } from './TextureSpec';
 import type { UniformBufferSpec } from './UniformBufferSpec';
@@ -22,4 +24,6 @@ export type ResourceSpec =
   | StateSpec
   | KeyedSpec
   | GrowableBufferSpec
-  | RegistrySpec;
+  | RegistrySpec
+  | DynamicBufferSpec
+  | ScratchSpec;

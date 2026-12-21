@@ -6,7 +6,7 @@ import { destroyRenderer } from '../../services/gpu/destroyRenderer';
 export function destroy(runtime: StellarStreamsRuntime): void {
   runtime.slot.cancel();
   runtime.metaSlot.cancel();
-  runtime.renderer.destroy();
-  runtime.ribbonPick.destroy();
+  destroyRenderer(runtime.renderer);
+  destroyRenderer(runtime.ribbonPick);
   destroyRenderer(runtime.hazeUpsample);
 }

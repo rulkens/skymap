@@ -18,7 +18,6 @@ export const INLINE_TYPE_FILES: ReadonlySet<string> = new Set([
   'packages/shared/src/data/volume/scalarFieldPalettes.ts',
   'src/hooks/useDismissablePopover.ts',
   'src/layers/body/clouds/passes/cloudShellPass.ts',
-  'src/layers/cosmicHorizon/horizon/render/horizonShellRenderer.ts',
   'src/layers/galaxyCatalog/disks/procedural/render/proceduralDiskRenderer.ts',
   'src/layers/galaxyCatalog/disks/textured/render/texturedDiskRenderer.ts',
   'src/layers/galaxyCatalog/disks/procedural/subsystems/proceduralDiskSubsystem.ts',

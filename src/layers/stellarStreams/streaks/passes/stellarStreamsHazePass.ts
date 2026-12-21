@@ -6,6 +6,8 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { drawStellarStreams } from '../render/draw/drawStellarStreams';
 import type { StellarStreamsRuntime } from '../../@types/StellarStreamsRuntime';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
@@ -16,20 +18,21 @@ import { stellarStreamsFocus } from '../present/stellarStreamsFocus';
 export function stellarStreamsHazePass(
   runtime: StellarStreamsRuntime,
 ): ContentPass<'stellarStreams'> {
-  return {
+  return defineContentPass({
     name: 'stellar-streams-haze',
     fade: 'stellarStreams',
 
-    drawRenderers: () => ({ renderer: runtime.renderer }),
+    drawRenderers: () => ({ streams: runtime.renderer }),
 
     enabled(state) {
       return stellarStreamsLookLive(runtime, state.settings.stellarStreams.haze);
     },
 
-    draw(pass, view, ctx, state, _renderers, fade) {
+    draw(pass, view, ctx, state, { streams }, fade) {
       const { width: vw, height: vh } = ctx.snapshot.renderTargets.sizeOf('stellar-streams-haze');
-      runtime.renderer.draw(
+      drawStellarStreams(
         pass,
+        streams,
         'haze',
         narrowMat4(rebaseViewProj(view.slab.vp, view.camPos)),
         [vw, vh],
@@ -42,5 +45,5 @@ export function stellarStreamsHazePass(
         stellarStreamsFocus(ctx, runtime.pickCode, runtime.meta()),
       );
     },
-  };
+  });
 }
