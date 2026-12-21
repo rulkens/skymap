@@ -1,5 +1,5 @@
 import type { DebugLineRenderer } from '../@types/DebugLineRenderer';
-import { CAMERA_UNIFORM_BYTES } from '../../../lib/cameraUniforms';
+import VERTEX from '../../../shaders/debugLines/vertex.wesl?static';
 import { DEBUG_LINE_VERTEX_LAYOUT } from '../../../lib/debugLineVertexLayout';
 import { UNIT_QUAD_STRIP_CORNERS } from '../../../lib/unitQuad';
 import { createRenderer } from '../../../createRenderer';
@@ -27,7 +27,7 @@ export function createDebugLineRenderer(
       label: 'debugLines',
       pipelines: { lines: debugLinePipeline({ targetFormat }) },
       resources: {
-        uniforms: uniformBuffer(CAMERA_UNIFORM_BYTES),
+        uniforms: uniformBuffer(VERTEX.structs.CameraOnlyUniforms.uniform.size),
         corners: vertexBuffer(UNIT_QUAD_STRIP_CORNERS.byteLength, UNIT_QUAD_STRIP_CORNERS),
         fromAndWidth: scratch({ floats: DEBUG_LINE_CHUNK_LINES * 4 }),
         to: scratch({ floats: DEBUG_LINE_CHUNK_LINES * 3 }),

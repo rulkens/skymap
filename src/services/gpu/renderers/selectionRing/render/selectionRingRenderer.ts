@@ -1,10 +1,9 @@
 import type { SelectionRingRenderer } from '../@types/SelectionRingRenderer';
-import { CAMERA_UNIFORM_BYTES } from '../../../lib/cameraUniforms';
+import VERTEX from '../../../shaders/selectionRing/vertex.wesl?static';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { OCCLUSION_DEPTH_UNIFORM_BYTES } from '../../labels/occlusionCoverageGroup';
-import { SELECTION_UNIFORM_BYTES } from '../data/selectionUniformBytes.constants';
 import { selectionRingOcclusionPipeline } from './pipelines/selectionRingOcclusionPipeline';
 import { selectionRingPipeline } from './pipelines/selectionRingPipeline';
 
@@ -29,8 +28,8 @@ export function createSelectionRingRenderer(
         occlude: selectionRingOcclusionPipeline({ targetFormat }),
       },
       resources: {
-        camera: uniformBuffer(CAMERA_UNIFORM_BYTES),
-        selection: uniformBuffer(SELECTION_UNIFORM_BYTES),
+        camera: uniformBuffer(VERTEX.structs.CameraUniforms.uniform.size),
+        selection: uniformBuffer(VERTEX.structs.SelectionRingUniforms.uniform.size),
         depthFrame: uniformBuffer(OCCLUSION_DEPTH_UNIFORM_BYTES),
       },
     }),

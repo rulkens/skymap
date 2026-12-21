@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { compilePipeline } from '../../../packages/shared/src/services/gpu/pipelines/compilePipeline';
 import { fakeGpuDevice } from '../../helpers/gpu/fakeGpuDevice';
 import { compiled, trivialPipelineSpec } from '../../helpers/gpu/trivialPipelineSpec';
 import { createRenderer } from '../../../src/services/gpu/createRenderer';
@@ -47,5 +48,20 @@ describe('readyRecord', () => {
     expect(first).toEqual({ a: ready(device, renderer) });
     expect(readyRecord(device, { a: renderer }, owner, 'draw')).toBe(first);
     expect(readyRecord(device, { a: makeRenderer(device) }, owner, 'draw')).not.toBe(first);
+  });
+});
+
+describe('a spec whose compile rejects', () => {
+  it('skips the row (NOT_BUILT) instead of voting LOADING forever', async () => {
+    const device = fakeGpuDevice();
+    device.createRenderPipelineAsync = () => Promise.reject(new Error('bad wgsl'));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const renderer = makeRenderer(device);
+    expect(readyRecord(device, { a: renderer }, {}, 'draw')).toBe(LOADING);
+    await Promise.allSettled([compilePipeline(device, specs.main).promise]);
+    await Promise.allSettled([compilePipeline(device, specs.alt).promise]);
+    expect(readyRecord(device, { a: renderer }, {}, 'draw')).toBe(NOT_BUILT);
+    expect(error).toHaveBeenCalledTimes(2);
+    error.mockRestore();
   });
 });

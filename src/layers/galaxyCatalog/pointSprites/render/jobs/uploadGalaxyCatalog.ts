@@ -39,7 +39,6 @@ export const uploadGalaxyCatalog: JobFn<
 
   // Constant per source, so written once.
   const entry = GALAXY_CATALOG_SOURCE_RECORD[id];
-  const source = new Float32Array(GALAXY_SOURCE_LAYOUT.size / 4);
   writeUniformBuffer(device, gpu.source, GALAXY_SOURCE_LAYOUT, {
     sourceCode: pickCode >>> 0,
     sbBoost: entry.sbBoost,

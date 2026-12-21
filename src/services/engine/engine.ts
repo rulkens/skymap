@@ -281,7 +281,6 @@ export function createEngine(
     terrainHeightAt: datumOnlyTerrainHeight,
     terrainHorizonAt: noTerrainHorizon,
     meshShadows: createMeshShadowLedger(),
-    sampledTrailUpload: { last: null },
   };
 
   // React doesn't own this attribute, so it survives re-renders; `global.css`'s

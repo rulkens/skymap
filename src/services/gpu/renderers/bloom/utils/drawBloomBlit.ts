@@ -4,7 +4,7 @@ import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer'
 import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { sizedBufferBinding } from '../../../resources/sizedBufferBinding';
 import { drawFullscreen } from '../../../resources/drawFullscreen';
-import { BLOOM_SLOT_BYTES } from '../data/bloomSlotBytes.constants';
+import { UNIFORM_SLOT_STRIDE } from '../../../resources/uniformSlotStride';
 import { BLOOM_LAYOUT } from '../render/layouts/bloomLayout';
 
 /**
@@ -21,12 +21,12 @@ export function drawBloomBlit<V>(
   values: V,
 ): void {
   const { device, resources } = bloom;
-  const offset = slot * BLOOM_SLOT_BYTES;
+  const offset = slot * UNIFORM_SLOT_STRIDE;
   writeUniformBuffer(device, resources.uniforms, layout, values, offset);
   const group = bindGroup(device, BLOOM_LAYOUT, {
     srcSamp: resources.sampler,
     srcTex: srcView,
-    uniforms: sizedBufferBinding(resources.uniforms, BLOOM_SLOT_BYTES, offset),
+    uniforms: sizedBufferBinding(resources.uniforms, UNIFORM_SLOT_STRIDE, offset),
   });
   drawFullscreen(pass, pipeline, group);
 }

@@ -7,7 +7,7 @@ import type { SceneBodyId } from '../../../../../src/@types/scene/SceneBodyId';
 import { ready } from '../../../../../src/services/gpu/ready';
 import { SAMPLED_TRAIL_INITIAL_VERTICES } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailInitialVertices.constants';
 import { SAMPLED_TRAIL_VERTEX_LAYOUT } from '../../../../../src/services/gpu/renderers/bodies/render/layouts/sampledTrailVertexLayout';
-import { SAMPLED_TRAIL_SLOT_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailSlotStride.constants';
+import { UNIFORM_SLOT_STRIDE } from '../../../../../src/services/gpu/resources/uniformSlotStride';
 import { drawSampledTrails } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawSampledTrails';
 import { createSampledTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/sampledTrailRenderer';
 import { uploadTrailGeometry } from '../../../../../src/services/gpu/renderers/bodies/render/uploadTrailGeometry';
@@ -46,11 +46,20 @@ describe('sampledTrailRenderer', () => {
   it('uploads the track buffer once per tracks array', async () => {
     const { device, trails } = await setup();
     const tracks = [track()];
-    const first = uploadTrailGeometry(trails, tracks, null);
-    expect(uploadTrailGeometry(trails, tracks, first)).toBe(first);
+    const first = uploadTrailGeometry(trails, tracks);
+    expect(uploadTrailGeometry(trails, tracks)).toBe(first);
     expect(device.calls.writeBuffer).toHaveLength(1);
-    uploadTrailGeometry(trails, [track()], first);
+    uploadTrailGeometry(trails, [track()]);
     expect(device.calls.writeBuffer).toHaveLength(2);
+  });
+
+  it('a fresh renderer uploads tracks another renderer already uploaded', async () => {
+    const a = await setup();
+    const b = await setup();
+    const tracks = [track()];
+    uploadTrailGeometry(a.trails, tracks);
+    uploadTrailGeometry(b.trails, tracks);
+    expect(b.device.calls.writeBuffer).toHaveLength(1);
   });
 
   it('grows the track buffer for tracks past the initial capacity and writes every vertex', async () => {
@@ -62,7 +71,7 @@ describe('sampledTrailRenderer', () => {
       near: [],
     };
     const tracks = [long];
-    const upload = uploadTrailGeometry(trails, tracks, null);
+    const upload = uploadTrailGeometry(trails, tracks);
     const buffer = trails.resources.geometry.current!;
     expect(buffer.size).toBeGreaterThanOrEqual(
       vertices * SAMPLED_TRAIL_VERTEX_LAYOUT[0].arrayStride,
@@ -71,14 +80,14 @@ describe('sampledTrailRenderer', () => {
     expect(write.buffer).toBe(buffer);
     expect((write.data as Float32Array).length).toBe(vertices * 6);
     // The key survives the regrow, so the same tracks array is not uploaded twice.
-    uploadTrailGeometry(trails, tracks, upload);
+    uploadTrailGeometry(trails, tracks);
     expect(device.calls.writeBuffer.at(-1)).toBe(write);
   });
 
   it('gives draw i uniform slot i', async () => {
     const { device, trails } = await setup();
     const tracks = [track()];
-    const upload = uploadTrailGeometry(trails, tracks, null);
+    const upload = uploadTrailGeometry(trails, tracks);
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
     const one = {
       piece: tracks[0]!.whole,
@@ -92,6 +101,6 @@ describe('sampledTrailRenderer', () => {
     };
     drawSampledTrails(pass, trails, upload, frame, [one, one]);
     const groups = commandsNamed(device.calls.passes.at(-1)!.commands, 'setBindGroup');
-    expect(groups.map((c) => c.args[2])).toEqual([[0], [SAMPLED_TRAIL_SLOT_STRIDE]]);
+    expect(groups.map((c) => c.args[2])).toEqual([[0], [UNIFORM_SLOT_STRIDE]]);
   });
 });

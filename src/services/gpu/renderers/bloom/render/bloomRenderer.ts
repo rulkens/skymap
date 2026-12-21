@@ -4,7 +4,7 @@ import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { BLOOM_SAMPLER } from './samplers/bloomSampler';
-import { BLOOM_SLOT_BYTES } from '../data/bloomSlotBytes.constants';
+import { UNIFORM_SLOT_STRIDE } from '../../../resources/uniformSlotStride';
 import { BLOOM_SLOTS } from './uniforms/bloomUniformSlots';
 import { bloomPipeline } from './pipelines/bloomPipeline';
 
@@ -26,7 +26,7 @@ export function createBloomRenderer(device: GPUDevice, opts: TargetFormatOptions
         fold: bloomPipeline({ ...opts, stage: 'fold' }),
       },
       resources: {
-        uniforms: uniformBuffer(BLOOM_SLOTS.count * BLOOM_SLOT_BYTES),
+        uniforms: uniformBuffer(BLOOM_SLOTS.count * UNIFORM_SLOT_STRIDE),
         sampler: BLOOM_SAMPLER,
       },
     }),

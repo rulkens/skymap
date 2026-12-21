@@ -2,6 +2,7 @@ import type { ReadyRecord } from '../../@types/rendering/ReadyRecord';
 import type { RendererRecord } from '../../@types/rendering/RendererRecord';
 import type { ReadyRecordEntry } from '../../@types/rendering/ReadyRecordEntry';
 import { ready } from './ready';
+import { rendererFailed } from './rendererFailed';
 
 /** A declared renderer is not built yet: the row is skipped, silently. */
 export const NOT_BUILT = Symbol('notBuilt');
@@ -16,7 +17,7 @@ const entries = {
 };
 
 /**
- * The declared record as ready views, `NOT_BUILT` if any value is null, `LOADING` if any is
+ * The declared record as ready views, `NOT_BUILT` if any value is null or failed to compile, `LOADING` if any is
  * still compiling. Asks every renderer, so each starts compiling at once. Allocates only
  * when the declared renderers change.
  */
@@ -35,8 +36,10 @@ export function readyRecord(
     const renderer = declared[key];
     if (renderer === null || renderer === undefined) return NOT_BUILT;
     const view = ready(device, renderer);
-    if (view === null) loading = true;
-    else if (same && (entry!.keys[count] !== key || entry!.views[count] !== view)) same = false;
+    if (view === null) {
+      if (rendererFailed(device, renderer)) return NOT_BUILT;
+      loading = true;
+    } else if (same && (entry!.keys[count] !== key || entry!.views[count] !== view)) same = false;
     count++;
   }
   if (loading) return LOADING;

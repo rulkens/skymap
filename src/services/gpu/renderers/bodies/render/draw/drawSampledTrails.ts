@@ -11,7 +11,7 @@ import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuff
 import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { sizedBufferBinding } from '../../../../resources/sizedBufferBinding';
 import { SAMPLED_TRAIL_MAX_DRAWS } from '../../data/sampledTrailMaxDraws.constants';
-import { SAMPLED_TRAIL_SLOT_STRIDE } from '../../data/sampledTrailSlotStride.constants';
+import { UNIFORM_SLOT_STRIDE } from '../../../../resources/uniformSlotStride';
 import { uploadTrailOcclusion } from '../../uploadTrailOcclusion';
 import type { TrailGeometryUpload } from '../../@types/TrailGeometryUpload';
 import { SAMPLED_TRAIL_LAYOUT } from '../layouts/sampledTrailLayout';
@@ -62,7 +62,7 @@ export const drawSampledTrails: DrawFn<
     writeHiLoColumns(eyeRel, 0, eyeHi, eyeLo, 0);
     // Eye-relative km in plain f32: a fade tens of millions of km wide needs no hi/lo pair.
     for (let k = 0; k < 3; k++) fadeRelKm[k] = (d.fadeMpc[k]! - eyeMpc[k]!) / KM_TO_MPC;
-    const slotOffset = slot * SAMPLED_TRAIL_SLOT_STRIDE;
+    const slotOffset = slot * UNIFORM_SLOT_STRIDE;
     writeUniformBuffer(
       device,
       resources.slots,

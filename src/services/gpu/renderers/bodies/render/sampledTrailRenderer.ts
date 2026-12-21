@@ -8,7 +8,7 @@ import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { SAMPLED_TRAIL_MAX_DRAWS } from '../data/sampledTrailMaxDraws.constants';
 import { SAMPLED_TRAIL_INITIAL_VERTICES } from '../data/sampledTrailInitialVertices.constants';
-import { SAMPLED_TRAIL_SLOT_STRIDE } from '../data/sampledTrailSlotStride.constants';
+import { UNIFORM_SLOT_STRIDE } from '../../../resources/uniformSlotStride';
 import { SAMPLED_TRAIL_VERTEX_LAYOUT } from './layouts/sampledTrailVertexLayout';
 import { TRAIL_OCCLUSION_UNIFORMS } from './uniforms/trailOcclusionUniforms';
 import { sampledTrailPipeline } from './pipelines/sampledTrailPipeline';
@@ -32,7 +32,7 @@ export function createSampledTrailRenderer(
       pipelines: { trails: sampledTrailPipeline({ targetFormat }) },
       resources: {
         occluders: uniformBuffer(TRAIL_OCCLUSION_UNIFORMS.size),
-        slots: uniformBuffer(SAMPLED_TRAIL_SLOT_STRIDE * SAMPLED_TRAIL_MAX_DRAWS),
+        slots: uniformBuffer(UNIFORM_SLOT_STRIDE * SAMPLED_TRAIL_MAX_DRAWS),
         geometry: storageBuffer({
           resizable: true,
           initialBytes: SAMPLED_TRAIL_INITIAL_VERTICES * SAMPLED_TRAIL_VERTEX_LAYOUT[0].arrayStride,

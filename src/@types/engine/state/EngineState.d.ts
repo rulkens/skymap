@@ -20,7 +20,6 @@ import type { SlabRow } from '../frame/SlabRow';
 import type { VisibilityEntry } from '../layer/VisibilityEntry';
 import type { VisibilityGates } from './VisibilityGates';
 import type { SelectionKindRow } from '../layer/SelectionKindRow';
-import type { TrailGeometryUpload } from '../../../services/gpu/renderers/bodies/@types/TrailGeometryUpload';
 import type { MeshShadowLedger } from '../../rendering/MeshShadowLedger';
 import type { PickCodeAllocator } from '../selection/PickCodeAllocator';
 import type { Label3DProducer } from '../subsystems/Label3DProducer';
@@ -119,8 +118,6 @@ export type EngineState = {
   terrainHorizonAt: TerrainHorizonLookup;
   /** Which mesh bodies hold a layer of the sun-shadow array, and which are drawn this frame; `encodeMeshShadows` writes it, the draws read it. */
   meshShadows: MeshShadowLedger;
-  /** What `uploadTrailGeometry` last put in the sampled-trail buffer, so an unchanged track set is not uploaded again. */
-  sampledTrailUpload: { last: TrailGeometryUpload | null };
   /** The composed resolver's dispatch table; NOT the saga display cache `selectionRows` above. */
   selectionKindRows: readonly SelectionKindRow[];
   /** The engine's pick-code allocator; `createLayers` builds it, the debug overlay reads `codeIfAsked`. */

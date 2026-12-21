@@ -4,7 +4,7 @@ import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { BLOOM_SAMPLER } from './samplers/bloomSampler';
-import { BLOOM_SLOT_BYTES } from '../data/bloomSlotBytes.constants';
+import { UNIFORM_SLOT_STRIDE } from '../../../resources/uniformSlotStride';
 import { BLOOM_FILM_SLOTS } from './uniforms/bloomFilmUniformSlots';
 import { bloomPipeline } from './pipelines/bloomPipeline';
 
@@ -29,7 +29,7 @@ export function createBloomFilmRenderer(
         veil: bloomPipeline({ ...opts, stage: 'veil' }),
       },
       resources: {
-        uniforms: uniformBuffer(BLOOM_FILM_SLOTS.count * BLOOM_SLOT_BYTES),
+        uniforms: uniformBuffer(BLOOM_FILM_SLOTS.count * UNIFORM_SLOT_STRIDE),
         sampler: BLOOM_SAMPLER,
       },
     }),

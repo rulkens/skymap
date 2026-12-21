@@ -1,7 +1,6 @@
 import type { Label3DRenderer } from '../@types/Label3DRenderer';
 import type { LoadedFontAtlases } from '../../../../../@types/rendering/LoadedFontAtlases';
 import { FONT_IDS } from '../../../../../data/fonts';
-import { CAMERA_UNIFORM_BYTES } from '../../../lib/cameraUniforms';
 import { UNIT_QUAD_STRIP_CORNERS } from '../../../lib/unitQuad';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
@@ -34,7 +33,7 @@ export function createLabel3DRenderer(
       label: 'label3D',
       pipelines: { glyphs: label3DPipeline({ targetFormat }) },
       resources: {
-        uniforms: uniformBuffer(CAMERA_UNIFORM_BYTES),
+        uniforms: uniformBuffer(VERTEX.structs.CameraOnlyUniforms.uniform.size),
         labels: storageBuffer(LABEL3D_MAX_LABELS * VERTEX.structs.Label3DData.storage.size),
         instances: vertexBuffer(LABEL3D_MAX_GLYPHS * LABEL3D_VERTEX_LAYOUT[1].arrayStride),
         corners: vertexBuffer(UNIT_QUAD_STRIP_CORNERS.byteLength, UNIT_QUAD_STRIP_CORNERS),
