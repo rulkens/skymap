@@ -1,58 +1,27 @@
 /**
- * asteroids/{points,kepler}/*.wesl vs the TS side: `AsteroidUniforms` and `KeplerUniforms` against the
- * byte offsets their renderers write, the hand-mirrored format constants against their TS tables, and the one
+ * asteroids/{points,kepler}/*.wesl vs the TS side: the hand-mirrored format constants against their TS tables, and the one
  * cull: the compute keeps the list, both vertex entry points read only it (a pick stamp that culled
  * differently would let an invisible dot take a click).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import vertexLinked from '../../../../src/services/gpu/shaders/asteroids/points/vertex.wesl?static';
-import {
-  ASTEROID_UNIFORM_BYTES,
-  ASTEROID_UNIFORM_OFFSETS,
-} from '../../../../src/layers/asteroids/points/render/asteroidPointRenderer';
-import {
-  KEPLER_UNIFORM_BYTES,
-  KEPLER_UNIFORM_OFFSETS,
-  KEPLER_WORKGROUP_SIZE,
-} from '../../../../src/layers/asteroids/kepler/render/asteroidKeplerSolver';
+import { KEPLER_WORKGROUP_SIZE } from '../../../../src/layers/asteroids/kepler/data/keplerWorkgroupSize';
 import { ASTEROID_PHOTOMETRY } from '../../../../src/layers/asteroids/points/data/asteroidPhotometry';
 import { ASTEROID_FORMAT } from '../../../../src/data/asteroids/asteroidFormat';
 import { ASTEROID_HIDDEN_FLAG } from '../../../../src/layers/asteroids/catalog/data/asteroidHiddenFlag';
 import { ASTEROID_CLASSES } from '../../../../src/data/asteroids/asteroidClasses';
 import { KEPLER_FIXED } from '../../../../src/data/orbit/keplerFixed';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
-import { weslStructLayout } from '../../../../tools/utils/wesl/weslStructLayout';
 
 const SHADERS = join(process.cwd(), 'src/services/gpu/shaders/asteroids');
-const io = readFileSync(join(SHADERS, 'points/io.wesl'), 'utf-8');
 const vertex = readFileSync(join(SHADERS, 'points/vertex.wesl'), 'utf-8');
 const compute = readFileSync(join(SHADERS, 'kepler/compute.wesl'), 'utf-8');
 
 const constOf = (src: string, name: string): number =>
   Number(src.match(new RegExp(`const ${name}: (?:f32|u32) = ([-0-9.e]+)u?;`))![1]);
 
-/** WGSL offsets of a uniform `struct name`'s members, and its size. */
-function uniformOffsets(src: string, name: string): [Record<string, number>, number] {
-  const { fields, size } = weslStructLayout(src, name, 'uniform');
-  return [Object.fromEntries(fields.map((field) => [field.name, field.offset])), size];
-}
-
 describe('asteroids shader parity', () => {
-  it('AsteroidUniforms offsets match the WGSL struct', () => {
-    const [offsets, bytes] = uniformOffsets(io, 'AsteroidUniforms');
-    const { viewProj, viewportPx, pxPerRad, ...rest } = ASTEROID_UNIFORM_OFFSETS;
-    expect(offsets).toEqual({ cam: viewProj, ...rest });
-    expect(bytes).toBe(ASTEROID_UNIFORM_BYTES);
-  });
-
-  it('KeplerUniforms offsets match the WGSL struct', () => {
-    const [offsets, bytes] = uniformOffsets(compute, 'KeplerUniforms');
-    expect(offsets).toEqual(KEPLER_UNIFORM_OFFSETS);
-    expect(bytes).toBe(KEPLER_UNIFORM_BYTES);
-  });
-
   it('mirrors the photometry, format and unit constants', () => {
     expect(ASTEROID_CLASSES).toHaveLength(4);
     expect(constOf(compute, 'MIN_DELTA_AU')).toBe(ASTEROID_PHOTOMETRY.minDeltaAu);

@@ -5,6 +5,7 @@ import { createBufferResource } from './createBufferResource';
 import { createDynamicBuffer } from './createDynamicBuffer';
 import { createMeshBuffers } from './createMeshBuffers';
 import { createTextureResource } from './createTextureResource';
+import { createUniformRing } from './createUniformRing';
 import { sampler } from './sampler';
 
 /** The one place a `ResourceSpec` becomes a GPU object; a new kind is a compile error here. */
@@ -42,5 +43,7 @@ export function createResource(device: GPUDevice, spec: ResourceSpec): unknown {
       return createDynamicBuffer(spec);
     case 'scratch':
       return spec.make();
+    case 'uniformRing':
+      return createUniformRing(device, spec);
   }
 }

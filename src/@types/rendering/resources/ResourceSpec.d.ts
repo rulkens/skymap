@@ -10,6 +10,7 @@ import type { ScratchSpec } from './ScratchSpec';
 import type { StorageBufferSpec } from './StorageBufferSpec';
 import type { TextureSpec } from './TextureSpec';
 import type { UniformBufferSpec } from './UniformBufferSpec';
+import type { UniformRingSpec } from './UniformRingSpec';
 import type { VertexBufferSpec } from './VertexBufferSpec';
 
 /** Every GPU resource a renderer can declare. Closed: a new kind needs a materialiser and a `GpuOf` row. */
@@ -26,4 +27,5 @@ export type ResourceSpec =
   | GrowableBufferSpec
   | RegistrySpec
   | DynamicBufferSpec
+  | UniformRingSpec
   | ScratchSpec;

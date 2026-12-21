@@ -4,12 +4,14 @@
  */
 import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { OrbitTrailRenderer } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrailRenderer';
+import type { SatellitePickRenderer } from '../points/@types/SatellitePickRenderer';
 import type { SatellitePointRenderer } from '../points/@types/SatellitePointRenderer';
 import type { SatellitePropagator } from '../sweep/@types/SatellitePropagator';
 import type { SimRateTracker } from '../sweep/@types/SimRateTracker';
 
 export type SatellitesRuntime = {
   readonly renderer: SatellitePointRenderer;
+  readonly pickRenderer: SatellitePickRenderer;
   readonly orbitRenderer: OrbitTrailRenderer;
   readonly propagator: SatellitePropagator;
   readonly slot: AssetSlot<ArrayBuffer, void>;

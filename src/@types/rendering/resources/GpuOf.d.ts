@@ -15,18 +15,20 @@ export type GpuOf<S extends ResourceSpec> = S extends { kind: 'state'; init: () 
     ? T
     : S extends RegistrySpec<infer K, infer V>
       ? Map<K, V>
-      : S extends { kind: 'meshBuffers' }
-        ? MeshBuffers
-        : S extends { kind: 'growableBuffer' }
-          ? GrowableBuffer
-          : S extends { kind: 'dynamicBuffer' }
-            ? DynamicBuffer
-            : S extends KeyedSpec<infer R>
-              ? Keyed<R>
-              : S extends { kind: 'sampler' }
-                ? GPUSampler
-                : S extends { kind: 'mapLayers' }
-                  ? BodyMapLayers
-                  : S extends { kind: 'texture' }
-                    ? GPUTexture
-                    : GPUBuffer;
+      : S extends { kind: 'uniformRing' }
+        ? GPUBuffer[]
+        : S extends { kind: 'meshBuffers' }
+          ? MeshBuffers
+          : S extends { kind: 'growableBuffer' }
+            ? GrowableBuffer
+            : S extends { kind: 'dynamicBuffer' }
+              ? DynamicBuffer
+              : S extends KeyedSpec<infer R>
+                ? Keyed<R>
+                : S extends { kind: 'sampler' }
+                  ? GPUSampler
+                  : S extends { kind: 'mapLayers' }
+                    ? BodyMapLayers
+                    : S extends { kind: 'texture' }
+                      ? GPUTexture
+                      : GPUBuffer;

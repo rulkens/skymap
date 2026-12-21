@@ -19,15 +19,7 @@ import { parseOnlyProject } from '../helpers/conventions/parseOnlyProject';
 
 // Wave 2 of plan Task 21 empties this list; wave 3 deletes it.
 const ALLOWLIST = new Set([
-  'src/layers/asteroids/points/render/asteroidPointRenderer.ts', // rules 1,2,4
-  'src/layers/flow/streamlines/render/flowFieldRenderer.ts', // rules 1,2,3,4
-  'src/layers/galaxyCatalog/disks/procedural/render/proceduralDiskRenderer.ts', // rules 1,2,4
-  'src/layers/galaxyCatalog/disks/quad/render/instancedQuadRenderer.ts', // rules 1,2,4
-  'src/layers/galaxyCatalog/disks/textured/render/texturedDiskRenderer.ts', // rules 2,4
-  'src/layers/galaxyCatalog/pointSprites/render/galaxyPickRenderer.ts', // rules 1,2,4
-  'src/layers/galaxyCatalog/pointSprites/render/galaxyPointRenderer.ts', // rules 1,2,4
   'src/layers/milkyWay/field/render/createGalaxyFieldRenderer.ts', // rules 1,2,4
-  'src/layers/satellites/points/render/satellitePointRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/bodies/bodyGlintRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/bodies/bodyPickRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/bodies/meshBodyRenderer.ts', // rules 1,2,4
@@ -39,10 +31,6 @@ const ALLOWLIST = new Set([
   'src/services/gpu/renderers/labels3d/label3DRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/selectionRing/selectionRingRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/volumeField/volumeFieldRenderer.ts', // rules 1,2,4
-  'tools/scene-workbench/src/render/lidarPointRenderer.ts', // rules 1,3,4
-  'tools/scene-workbench/src/render/outlineOverlayRenderer.ts', // rules 1,4
-  'tools/scene-workbench/src/render/splatRenderer.ts', // rules 1,4
-  'tools/scene-workbench/src/render/texturedMeshRenderer.ts', // rules 1,4
 ]);
 
 const PIPELINE_CALLS = new Set([

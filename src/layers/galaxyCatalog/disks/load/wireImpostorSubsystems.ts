@@ -8,6 +8,7 @@
 import { createGalaxyAtlasSubsystem } from '../../thumbnailAtlas/subsystems/galaxyAtlasSubsystem';
 import { createProceduralDiskSubsystem } from '../procedural/subsystems/proceduralDiskSubsystem';
 import { createTexturedDiskSubsystem } from '../textured/subsystems/texturedDiskSubsystem';
+import { bindTexturedDiskAtlas } from '../textured/utils/bindTexturedDiskAtlas';
 import { createDiskPlannerWalk } from '../../lod/subsystems/diskPlannerWalk';
 
 import type { TileStreamSubsystem } from '../../../../@types/engine/subsystems/tileStreamSubsystem/TileStreamSubsystem';
@@ -48,10 +49,10 @@ export function wireImpostorSubsystems(deps: {
   // planners' sticky maps carry the rest.
   const diskPlannerWalk = createDiskPlannerWalk({});
 
-  // Half of the renderer's `composeAtlasBindGroup()` gate — the `hiResFamous`
+  // Half of the renderer's `texturedDiskBindGroup` gate — the `hiResFamous`
   // slot's commit fires the other half, and until both land the textured-disk
   // pipeline has no bind group and skips every draw call.
-  deps.texturedDiskRenderer.bindAtlas(galaxyAtlas.slots.getTextureView());
+  bindTexturedDiskAtlas(deps.texturedDiskRenderer, galaxyAtlas.slots.getTextureView());
 
   return { galaxyAtlas, texturedDisks, proceduralDisks, diskPlannerWalk };
 }

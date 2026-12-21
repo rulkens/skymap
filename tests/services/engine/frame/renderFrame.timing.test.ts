@@ -24,6 +24,15 @@ vi.mock('../../../../src/layers/milkyWay/cloud/render/draw/drawMilkyWayCloudStar
 vi.mock('../../../../src/layers/milkyWay/cloud/render/draw/drawMilkyWayCloudDust', () => ({
   drawMilkyWayCloudDust: (_pass: unknown, cloud: { drawDust(): void }) => cloud.drawDust(),
 }));
+// The fixture's point renderer is a stub with a logged `draw`; the pass's draw function is a free
+// function now, so route it to that stub.
+vi.mock('../../../../src/layers/galaxyCatalog/pointSprites/render/draw/drawGalaxyPoints', () => ({
+  drawGalaxyPoints: (
+    pass: unknown,
+    renderer: { draw: (...a: unknown[]) => void },
+    ...rest: unknown[]
+  ) => renderer.draw(pass, ...rest),
+}));
 import { createDisabledGpuTimingService } from '../../../../src/services/gpu/timing/gpuTimingService';
 import { renderFrame } from '../../../../src/services/engine/frame/renderFrame';
 import { makeRenderFrameFixture } from '../../../helpers/frame/makeRenderFrameFixture';

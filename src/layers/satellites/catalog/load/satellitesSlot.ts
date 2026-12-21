@@ -7,6 +7,7 @@
 import { createAssetSlot } from '../../../../../packages/shared/src/services/loading/AssetSlot';
 import { fetchLiveFile } from '../../../../services/loading/fetchLiveFile';
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
+import { clearSatelliteSweep } from '../../points/utils/clearSatelliteSweep';
 import type { SatellitePointRenderer } from '../../points/@types/SatellitePointRenderer';
 import type { SatellitePropagator } from '../../sweep/@types/SatellitePropagator';
 
@@ -21,7 +22,7 @@ export function createSatellitesSlot(
     commit: (file) => propagator.start(file),
     onRelease: () => {
       propagator.stop();
-      renderer.clear();
+      clearSatelliteSweep(renderer);
     },
   });
 }

@@ -9,6 +9,7 @@
 
 import type { FrameContentPlanner } from '../../@types/engine/frame/FrameContentPlanner';
 import type { FlowRuntime } from './@types/FlowRuntime';
+import { reconcileFlowSim } from './streamlines/utils/reconcileFlowSim';
 import { slotReady } from '../../services/loading/slotReady';
 
 export function flowPlanner(
@@ -19,7 +20,7 @@ export function flowPlanner(
     scope: 'once',
     fade: 'flow',
     plan: (_snapshot, _views, state, fade) => {
-      runtime.renderer.reconcile(state.settings.flow);
+      reconcileFlowSim(runtime.sim, state.settings.flow);
       return {
         value: undefined,
         awake: fade > 0 && slotReady(runtime.slot),

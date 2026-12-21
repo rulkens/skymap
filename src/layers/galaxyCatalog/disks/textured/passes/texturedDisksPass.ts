@@ -6,38 +6,40 @@
  */
 
 import type { ContentPass } from '../../../../../@types/engine/frame/ContentPass';
+import { defineContentPass } from '../../../../../services/engine/frame/defineContentPass';
+import { drawTexturedDisks } from '../render/draw/drawTexturedDisks';
 import type { GalaxyCatalogRuntime } from '../../../@types/GalaxyCatalogRuntime';
 
 export function texturedDisksPass(runtime: GalaxyCatalogRuntime): ContentPass {
-  return {
+  return defineContentPass({
     name: 'textured-disks',
 
-    drawRenderers: () => ({ texturedDiskRenderer: runtime.texturedDiskRenderer }),
+    drawRenderers: () => ({ renderer: runtime.texturedDiskRenderer }),
 
     enabled(state) {
       if (!state.settings.thumbnails.enabled) return false;
       return runtime.texturedDisks.lastOutput.disks.length > 0;
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, _state, { renderer }) {
       // Capture-safe: `disks` was computed ONCE this frame from the REAL
       // camera, upstream of the capture sweep, so a capture face's per-face ctx
       // can never cull a galaxy the real observer's gates already admitted.
       const { disks } = runtime.texturedDisks.lastOutput;
       if (disks.length === 0) return;
-      runtime.texturedDiskRenderer.draw(
+      drawTexturedDisks(
         pass,
+        renderer,
         view.vp,
         view.viewportPx,
         ctx.drawPxPerRad,
         view.camPos,
         runtime.focusBindGroup,
         disks,
-        // Each call's `@group(0)` camera uniform needs its own physical buffer
-        // (`instancedQuadRenderer`'s ring) — the instance buffer needs no ring,
-        // every call this frame re-uploads the same byte-identical `disks`.
+        // Each call's `@group(0)` camera uniform needs its own physical buffer (the
+        // renderer's ring); the instance buffer needs none, every call re-uploads the same `disks`.
         ctx.viewSlot,
       );
     },
-  };
+  });
 }

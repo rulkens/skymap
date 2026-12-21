@@ -8,10 +8,14 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import type { GalaxyCatalogRuntime } from '../../@types/GalaxyCatalogRuntime';
 import { PICK_SENTINEL_OFFSET, SELECTION_NONE_SENTINEL } from '../../../../data/selectionEncoding';
 import { galaxyCatalogSelectionRow } from '../../selection/galaxyCatalogSelectionRow';
-import { pickUniformBytesOf } from '../render/pickUniformBytesOf';
+import { drawGalaxyPick } from '../render/draw/drawGalaxyPick';
+import { drawGalaxyPoints } from '../render/draw/drawGalaxyPoints';
+import { loadedGalaxySources } from '../utils/loadedGalaxySources';
+import { pickPointUniformValues } from '../utils/pickPointUniformValues';
 import {
   PROCEDURAL_DISK_FADE_START_PX,
   PROCEDURAL_DISK_FADE_END_PX,
@@ -21,7 +25,7 @@ import type { GalaxyCatalogRef } from '../../selection/@types/GalaxyCatalogRef';
 
 export function galaxyPointSpritesPass(runtime: GalaxyCatalogRuntime): ContentPass<'survey'> {
   const row = galaxyCatalogSelectionRow(runtime);
-  return {
+  return defineContentPass({
     name: 'point-sprites',
     fade: 'survey',
 
@@ -32,7 +36,7 @@ export function galaxyPointSpritesPass(runtime: GalaxyCatalogRuntime): ContentPa
     // No handle gate: the renderer lives as long as the Layer does.
     enabled: () => true,
 
-    draw(pass, view, ctx, state, _renderers, fade) {
+    draw(pass, view, ctx, state, { pointRenderer }, fade) {
       const { drawPxPerRad } = ctx;
 
       // The shader compares the pick word without its `+ PICK_SENTINEL_OFFSET`;
@@ -44,7 +48,7 @@ export function galaxyPointSpritesPass(runtime: GalaxyCatalogRuntime): ContentPa
       const selectedPacked =
         encoded === null ? SELECTION_NONE_SENTINEL : encoded - PICK_SENTINEL_OFFSET;
 
-      runtime.pointRenderer.draw(pass, view.vp, view.viewportPx, {
+      drawGalaxyPoints(pass, pointRenderer, view.vp, view.viewportPx, {
         viewSlot: ctx.viewSlot,
         pointSizePx: state.settings.galaxyCatalogs.sizePx,
         brightness: state.settings.galaxyCatalogs.brightness,
@@ -71,11 +75,19 @@ export function galaxyPointSpritesPass(runtime: GalaxyCatalogRuntime): ContentPa
 
     // Pick takes exactly the sources the draw takes: the same handed value, so a
     // catalog that is invisible, faded or clipped to 0 is not clickable either.
-    drawPick(pass, view, ctx, state, _renderers, fade) {
-      const sources = Array.from(runtime.pointRenderer.loadedSources()).filter(
+    drawPick(pass, view, ctx, state, { pickRenderer }, fade) {
+      const sources = loadedGalaxySources(runtime.pointRenderer).filter(
         (s) => fade[s.source] !== 0,
       );
-      runtime.pickRenderer.drawPoints(pass, sources, pickUniformBytesOf(view, ctx, state));
+      drawGalaxyPick(
+        pass,
+        pickRenderer,
+        sources,
+        view.vp,
+        view.viewportPx,
+        pickPointUniformValues(view, ctx, state),
+        runtime.focusBindGroup,
+      );
     },
-  };
+  });
 }

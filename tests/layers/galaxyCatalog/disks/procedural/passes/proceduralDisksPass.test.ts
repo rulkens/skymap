@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { drawProceduralDisks } from '../../../../../../src/layers/galaxyCatalog/disks/procedural/render/draw/drawProceduralDisks';
 import type { Mat4 } from 'wgpu-matrix';
 import { proceduralDisksPass } from '../../../../../../src/layers/galaxyCatalog/disks/procedural/passes/proceduralDisksPass';
 import { makeCosmoSlab } from '../../../../../fixtures/makeCosmoSlab';
@@ -65,9 +66,10 @@ function makeView(ctx: FrameView): SlabView {
   };
 }
 
-function makeProceduralDiskRenderer() {
-  return { draw: vi.fn() } as any;
-}
+vi.mock(
+  '../../../../../../src/layers/galaxyCatalog/disks/procedural/render/draw/drawProceduralDisks',
+  () => ({ drawProceduralDisks: vi.fn() }),
+);
 
 describe('proceduralDisksPass', () => {
   it('enabled() returns false when state.settings.thumbnails.enabled is false', () => {
@@ -84,23 +86,25 @@ describe('proceduralDisksPass', () => {
     expect(proceduralDisksPass(runtime).enabled(state, ctx, makeView(ctx))).toBe(true);
   });
 
-  it('draw() forwards the planner instances to the runtime renderer', () => {
+  it('draw() forwards the planner instances and the focus group to the draw', () => {
     const instances = [{ x: 1 }, { x: 2 }];
     const focusBindGroup = {} as GPUBindGroup;
-    const proceduralDiskRenderer = makeProceduralDiskRenderer();
+    const renderer = {};
     const state = {} as unknown as EngineState;
     const runtime = {
       focusBindGroup,
+      pickCodes: { pickCodeOf: vi.fn() },
       proceduralDisks: { lastOutput: { instances } },
-      proceduralDiskRenderer,
     } as never;
     const pass = {} as GPURenderPassEncoder;
     const ctx = makeCtx();
-    proceduralDisksPass(runtime).draw(pass, makeView(ctx), ctx, state, {});
-    expect(proceduralDiskRenderer.draw).toHaveBeenCalledTimes(1);
-    const call = (proceduralDiskRenderer.draw as any).mock.calls[0];
-    // Args: (pass, vp, viewport, camPos, pxPerRad, focusBindGroup, instances).
-    expect(call[5]).toBe(focusBindGroup);
-    expect(call[6]).toBe(instances);
+    proceduralDisksPass(runtime).draw(pass, makeView(ctx), ctx, state, {
+      disks: renderer,
+    } as never);
+    expect(drawProceduralDisks).toHaveBeenCalledTimes(1);
+    const [, drawn, frame, passed] = vi.mocked(drawProceduralDisks).mock.calls[0]!;
+    expect(drawn).toBe(renderer);
+    expect(frame.focusBindGroup).toBe(focusBindGroup);
+    expect(passed).toBe(instances);
   });
 });

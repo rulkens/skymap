@@ -46,16 +46,21 @@ vi.mock(
   }),
 );
 
+vi.mock(
+  '../../../../../src/layers/galaxyCatalog/disks/textured/utils/bindTexturedDiskHiRes',
+  () => ({
+    bindTexturedDiskHiRes: vi.fn((_r: unknown, v: GPUTextureView) =>
+      shared.calls.push(`bind ${(v as unknown as { __view: string }).__view}`),
+    ),
+  }),
+);
+
 // Imported AFTER the mocks so the module under test resolves the stubs.
 import { wireHiResFamousSlot } from '../../../../../src/layers/galaxyCatalog/disks/load/wireHiResFamousSlot';
 import { createHiResFamousTexture } from '../../../../../src/layers/galaxyCatalog/hiResFamous/load/hiResFamousTexture';
 
 function makeSlot() {
-  const texturedDiskRenderer: Pick<TexturedDiskRenderer, 'bindHiResArray'> = {
-    bindHiResArray: vi.fn((v: GPUTextureView) =>
-      shared.calls.push(`bind ${(v as unknown as { __view: string }).__view}`),
-    ),
-  };
+  const texturedDiskRenderer = {} as TexturedDiskRenderer;
   return wireHiResFamousSlot({
     device: {} as GPUDevice,
     requestRender: vi.fn(),

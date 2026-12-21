@@ -4,6 +4,7 @@
  * GPUDevice — every GPU-typed value is a cast stub.
  */
 import { describe, it, expect, vi } from 'vitest';
+import { drawFlowRibbons } from '../../../../../src/layers/flow/streamlines/render/draw/drawFlowRibbons';
 import { flowFieldPass } from '../../../../../src/layers/flow/streamlines/passes/flowFieldPass';
 import { makeCosmoSlab } from '../../../../fixtures/makeCosmoSlab';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
@@ -54,16 +55,19 @@ function makeState(): EngineState {
   return { settings: { flow: { enabled: true } } } as unknown as EngineState;
 }
 
-function makeRuntime(
-  over: { loaded?: boolean; draw?: (...args: unknown[]) => void } = {},
-): FlowRuntime {
+vi.mock('../../../../../src/layers/flow/streamlines/render/draw/drawFlowRibbons', () => ({
+  drawFlowRibbons: vi.fn(),
+}));
+
+function makeRuntime(over: { loaded?: boolean } = {}): FlowRuntime {
   const ready = over.loaded ?? true;
   return {
     slot: {
       committed: () =>
         ready ? { kind: 'ready', req: undefined, value: undefined, loadedAtMs: 0 } : null,
     },
-    renderer: { draw: over.draw ?? vi.fn() },
+    renderer: {},
+    sim: {},
   } as unknown as FlowRuntime;
 }
 
@@ -86,18 +90,21 @@ describe('flowFieldPass.enabled', () => {
 });
 
 describe('flowFieldPass.draw', () => {
-  it('delegates to the runtime renderer.draw with the pass, vp, viewport, settings.flow, and handed value', () => {
-    const drawSpy = vi.fn();
-    const pass = flowFieldPass(makeRuntime({ draw: drawSpy }));
+  it('draws the ribbons with the runtime renderer and sim, vp, viewport, settings.flow, and handed value', () => {
+    const runtime = makeRuntime();
+    const pass = flowFieldPass(runtime);
     const state = makeState();
     const view = makeView();
-    pass.draw(PASS_STUB, view, makeCtx(), state, {}, 0.42);
-    expect(drawSpy).toHaveBeenCalledTimes(1);
-    const call = drawSpy.mock.calls[0]!;
-    expect(call[0]).toBe(PASS_STUB);
-    expect(call[1]).toBe(view.vp);
-    expect(call[2]).toEqual(view.viewportPx);
-    expect(call[3]).toBe(state.settings.flow);
-    expect(call[4]).toBe(0.42);
+    const renderer = {};
+    pass.draw(PASS_STUB, view, makeCtx(), state, { flow: renderer } as never, 0.42);
+    expect(drawFlowRibbons).toHaveBeenCalledWith(
+      PASS_STUB,
+      renderer,
+      runtime.sim,
+      view.vp,
+      view.viewportPx,
+      state.settings.flow,
+      0.42,
+    );
   });
 });

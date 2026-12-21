@@ -25,6 +25,7 @@ import { createGalaxyPointRenderer } from './pointSprites/render/galaxyPointRend
 import { createGalaxyPickRenderer } from './pointSprites/render/galaxyPickRenderer';
 import { createTexturedDiskRenderer } from './disks/textured/render/texturedDiskRenderer';
 import { createProceduralDiskRenderer } from './disks/procedural/render/proceduralDiskRenderer';
+import { createProceduralDiskPickRenderer } from './disks/procedural/render/proceduralDiskPickRenderer';
 import { wireImpostorSubsystems } from './disks/load/wireImpostorSubsystems';
 import { wireGalaxyCatalogSourceSlot } from './records/load/wireGalaxyCatalogSourceSlot';
 import { createFamousGalaxiesMetaSlot } from './famousGalaxies/load/famousGalaxiesMetaSlot';
@@ -48,32 +49,17 @@ export async function create(
   let catalogsVersion = 0;
   const pickCodes = catalogPickCodes(GALAXY_CATALOG_SOURCE_ROWS, deps.pickCode);
 
-  const pointRenderer = createGalaxyPointRenderer({
-    device,
-    pickCodeOf: pickCodes.pickCodeOf,
+  const pointRenderer = createGalaxyPointRenderer(device, { targetFormat: HDR_TARGET_FORMAT });
+  const texturedDiskRenderer = createTexturedDiskRenderer(device, {
     targetFormat: HDR_TARGET_FORMAT,
   });
-  const texturedDiskRenderer = createTexturedDiskRenderer({
-    device,
-    context: deps.ctx.context,
+  const proceduralDiskRenderer = createProceduralDiskRenderer(device, {
     targetFormat: HDR_TARGET_FORMAT,
-    canvas: deps.ctx.canvas,
   });
-  const proceduralDiskRenderer = createProceduralDiskRenderer({
-    device,
-    context: deps.ctx.context,
-    targetFormat: HDR_TARGET_FORMAT,
-    canvas: deps.ctx.canvas,
+  const proceduralDiskPickRenderer = createProceduralDiskPickRenderer(device, {
     reversedZ: SLAB_REVERSED_Z[COSMO]!,
-    pickCodeOf: pickCodes.pickCodeOf,
   });
-  // Captures `focusUniform.bindGroup` at construction, which is why core
-  // destroys the focus uniform after every Layer (D8).
-  const pickRenderer = createGalaxyPickRenderer(
-    device,
-    deps.focusUniform.bindGroup,
-    SLAB_REVERSED_Z[COSMO]!,
-  );
+  const pickRenderer = createGalaxyPickRenderer(device, { reversedZ: SLAB_REVERSED_Z[COSMO]! });
 
   const { galaxyAtlas, texturedDisks, proceduralDisks, diskPlannerWalk } = wireImpostorSubsystems({
     device,
@@ -86,6 +72,7 @@ export async function create(
       id,
       wireGalaxyCatalogSourceSlot(GALAXY_CATALOG_SOURCE_RECORD[id], deps, {
         pointRenderer,
+        pickCodeOf: pickCodes.pickCodeOf,
         catalogs,
         records,
         bumpCatalogsVersion: () => {
@@ -129,6 +116,7 @@ export async function create(
     pickRenderer,
     texturedDiskRenderer,
     proceduralDiskRenderer,
+    proceduralDiskPickRenderer,
     galaxyAtlas,
     texturedDisks,
     proceduralDisks,

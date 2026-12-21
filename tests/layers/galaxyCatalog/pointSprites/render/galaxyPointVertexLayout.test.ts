@@ -12,7 +12,7 @@ import { describe, it, expect } from 'vitest';
 describe('GALAXY_POINT_VERTEX_ATTRIBUTES — shared layout export', () => {
   it('has 9 attributes over a 12-slot, 48-byte record', async () => {
     const { GALAXY_POINT_VERTEX_ATTRIBUTES, POINT_STRIDE } =
-      await import('../../../../../src/layers/galaxyCatalog/pointSprites/render/galaxyPointVertexLayout');
+      await import('../../../../../src/layers/galaxyCatalog/pointSprites/data/galaxyPointVertexLayout');
 
     expect(POINT_STRIDE).toBe(48);
     expect(GALAXY_POINT_VERTEX_ATTRIBUTES).toHaveLength(9);

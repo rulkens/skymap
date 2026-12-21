@@ -26,6 +26,7 @@ import type { GalaxyPointRenderer } from '../pointSprites/@types/GalaxyPointRend
 import type { GalaxyPickRenderer } from '../pointSprites/@types/GalaxyPickRenderer';
 import type { TexturedDiskRenderer } from '../disks/textured/@types/TexturedDiskRenderer';
 import type { ProceduralDiskRenderer } from '../disks/procedural/@types/ProceduralDiskRenderer';
+import type { ProceduralDiskPickRenderer } from '../disks/procedural/@types/ProceduralDiskPickRenderer';
 
 export type GalaxyCatalogRuntime = {
   /** The CPU-side catalog mirror, kept for the flat-only readers (hi-res famous, famous labels). */
@@ -55,6 +56,7 @@ export type GalaxyCatalogRuntime = {
   readonly pickRenderer: GalaxyPickRenderer;
   readonly texturedDiskRenderer: TexturedDiskRenderer;
   readonly proceduralDiskRenderer: ProceduralDiskRenderer;
+  readonly proceduralDiskPickRenderer: ProceduralDiskPickRenderer;
 
   readonly galaxyAtlas: TileStreamSubsystem<ImageBitmap, TextureAtlas>;
   readonly texturedDisks: TexturedDiskSubsystem;

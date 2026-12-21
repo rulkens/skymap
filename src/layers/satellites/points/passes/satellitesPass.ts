@@ -9,6 +9,7 @@
  * no scene depth of its own; the occluder spheres still drop dots behind Earth.
  */
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import type { SatellitesRuntime } from '../../@types/SatellitesRuntime';
 import type { SlabView } from '../../../../@types/engine/frame/SlabView';
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
@@ -27,6 +28,10 @@ import { near0OverlayVpF32 } from '../../../../services/engine/frame/near0Overla
 import { SCALE_UNITS } from '../../../../data/scaleUnits';
 import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
 import { normalize3 } from '../../../../../packages/shared/src/utils/math/normalize3';
+import type { SatelliteSweep } from '../../sweep/@types/SatelliteSweep';
+import { packPickWord } from '../../../../data/selectionEncoding';
+import { drawSatellitePick } from '../render/draw/drawSatellitePick';
+import { drawSatellitePoints } from '../render/draw/drawSatellitePoints';
 import { sweepAgeOpacity } from '../subsystems/sweepAgeOpacity';
 import { satelliteLayerOpacity } from '../subsystems/satelliteLayerOpacity';
 import { composeTemeToWorld } from '../../sweep/subsystems/composeTemeToWorld';
@@ -34,7 +39,7 @@ import { SATELLITE_SWEEP_TIMING } from '../../sweep/data/satelliteSweepTiming';
 
 export function satellitesPass(runtime: SatellitesRuntime): ContentPass<'satellites'> {
   const opacityOf = (simDays: number): number => {
-    const sweep = runtime.renderer.uploaded();
+    const sweep = runtime.propagator.latest();
     const age = sweep === null ? Infinity : Math.abs(julianDaysToUnixMs(simDays) - sweep.simMs);
     return (
       sweepAgeOpacity(
@@ -49,6 +54,7 @@ export function satellitesPass(runtime: SatellitesRuntime): ContentPass<'satelli
     state: PassState,
     fade: Readonly<Record<SatelliteClass, number>>,
     depth: SampledDepthBinding,
+    sweep: SatelliteSweep,
   ): SatellitePointFrame => {
     const earth = sceneBodyStates(state, ctx).get(SCENE_EARTH.id)!;
     const { simDays } = ctx.snapshot;
@@ -61,6 +67,7 @@ export function satellitesPass(runtime: SatellitesRuntime): ContentPass<'satelli
       viewportPx: view.viewportPx,
       pxPerRad: ctx.drawPxPerRad,
       simMs: julianDaysToUnixMs(simDays),
+      sweep,
       earthKm: [
         (earth.positionMpc[0] - eye[0]) / SCALE_UNITS.KM_TO_MPC,
         (earth.positionMpc[1] - eye[1]) / SCALE_UNITS.KM_TO_MPC,
@@ -81,32 +88,42 @@ export function satellitesPass(runtime: SatellitesRuntime): ContentPass<'satelli
     };
   };
 
-  return {
+  return defineContentPass({
     name: 'satellites',
     fade: 'satellites',
 
-    drawRenderers: () => ({ renderer: runtime.renderer }),
+    drawRenderers: () => ({ points: runtime.renderer }),
 
-    pickRenderers: () => ({ pick: runtime.renderer.pick }),
+    pickRenderers: () => ({ pick: runtime.pickRenderer }),
 
     enabled(_state, ctx) {
       return opacityOf(ctx.snapshot.simDays) > 0;
     },
 
-    draw(pass, view, ctx, state, _renderers, fade) {
+    draw(pass, view, ctx, state, { points }, fade) {
+      const sweep = runtime.propagator.latest();
+      if (sweep === null) return;
       const depth = sampledDepthBinding(
         view.sampledDepth,
         ctx.bodyPose,
         ctx.snapshot.renderTargets,
       );
-      runtime.renderer.draw(pass, frameOf(view, ctx, state, fade, depth));
+      drawSatellitePoints(pass, points, frameOf(view, ctx, state, fade, depth, sweep));
     },
 
     pickTarget: 'overlay',
 
-    drawPick(pass, view, ctx, state, _renderers, fade) {
+    drawPick(pass, view, ctx, state, { pick }, fade) {
+      const sweep = runtime.propagator.latest();
+      if (sweep === null) return;
       const depth = { frame: null, view: ctx.snapshot.renderTargets.farDepthView() };
-      runtime.renderer.drawPick(pass, frameOf(view, ctx, state, fade, depth));
+      drawSatellitePick(
+        pass,
+        pick,
+        runtime.renderer,
+        frameOf(view, ctx, state, fade, depth, sweep),
+        packPickWord(runtime.pickCode, 0),
+      );
     },
-  };
+  });
 }

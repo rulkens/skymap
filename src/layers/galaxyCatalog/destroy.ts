@@ -3,6 +3,7 @@
  * hi-res pair are destroyed by hand, subsystems before the renderers they hold.
  */
 
+import { destroyRenderer } from '../../services/gpu/destroyRenderer';
 import type { GalaxyCatalogRuntime } from './@types/GalaxyCatalogRuntime';
 
 export function destroy(runtime: GalaxyCatalogRuntime): void {
@@ -18,10 +19,11 @@ export function destroy(runtime: GalaxyCatalogRuntime): void {
   runtime.diskPlannerWalk.destroy();
   runtime.galaxyAtlas.destroy();
 
-  runtime.pickRenderer.destroy();
-  runtime.proceduralDiskRenderer.destroy();
-  runtime.texturedDiskRenderer.destroy();
-  runtime.pointRenderer.destroy();
+  destroyRenderer(runtime.pickRenderer);
+  destroyRenderer(runtime.proceduralDiskRenderer);
+  destroyRenderer(runtime.proceduralDiskPickRenderer);
+  destroyRenderer(runtime.texturedDiskRenderer);
+  destroyRenderer(runtime.pointRenderer);
 
   runtime.catalogs.clear();
 }

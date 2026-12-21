@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { drawTexturedDisks } from '../../../../../../src/layers/galaxyCatalog/disks/textured/render/draw/drawTexturedDisks';
 import type { Mat4 } from 'wgpu-matrix';
 import { texturedDisksPass } from '../../../../../../src/layers/galaxyCatalog/disks/textured/passes/texturedDisksPass';
 import { makeCosmoSlab } from '../../../../../fixtures/makeCosmoSlab';
@@ -63,9 +64,10 @@ function makeView(ctx: FrameView): SlabView {
   };
 }
 
-function makeTexturedDiskRenderer() {
-  return { draw: vi.fn(), bindAtlas: vi.fn() } as any;
-}
+vi.mock(
+  '../../../../../../src/layers/galaxyCatalog/disks/textured/render/draw/drawTexturedDisks',
+  () => ({ drawTexturedDisks: vi.fn() }),
+);
 
 describe('texturedDisksPass', () => {
   it('enabled() returns false when state.settings.thumbnails.enabled is false', () => {
@@ -82,19 +84,18 @@ describe('texturedDisksPass', () => {
     expect(texturedDisksPass(runtime).enabled(state, ctx, makeView(ctx))).toBe(true);
   });
 
-  it('draw() forwards ctx.viewSlot to texturedDiskRenderer.draw as the 8th arg', () => {
+  it('draw() forwards ctx.viewSlot to drawTexturedDisks as the last arg', () => {
     const disks = [{ x: 1 }];
-    const texturedDiskRenderer = makeTexturedDiskRenderer();
     const state = {} as unknown as EngineState;
     const runtime = {
       texturedDisks: { lastOutput: { disks } },
-      texturedDiskRenderer,
       focusBindGroup: {} as GPUBindGroup,
     } as never;
     const ctx = { ...makeCtx(), viewSlot: 3 };
-    texturedDisksPass(runtime).draw({} as GPURenderPassEncoder, makeView(ctx), ctx, state, {});
-    expect(texturedDiskRenderer.draw).toHaveBeenCalledTimes(1);
-    const call = texturedDiskRenderer.draw.mock.calls[0]!;
-    expect(call[7]).toBe(3);
+    texturedDisksPass(runtime).draw({} as GPURenderPassEncoder, makeView(ctx), ctx, state, {
+      renderer: {},
+    } as never);
+    expect(drawTexturedDisks).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(drawTexturedDisks).mock.calls[0]![8]).toBe(3);
   });
 });
