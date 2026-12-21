@@ -119,7 +119,8 @@ setMesh(mesh: EarthMesh): void;   // uploads into meshBuffers; draws nothing unt
 - Same shape as Task 6: `fetch: () => runTask('deflectionLut', 512)`, `commit` uploads the LUT texture/buffer; the renderer draws no lensing until committed.
 - Demand follows the lensing layer's shown key; `gates` if the thing is one item's whole data, else none (say which in the row comment).
 - **No new test** beyond Task 6's pattern (constant plumbing).
-- PR 2 gate: phone A-B per spec Measurement; deep links `#focus=body-earth` and a black-hole link.
+- Backlog: remove the `docs/BACKLOG.md` index lines "Black-hole deflection LUT is built at boot" and "Earth cube-sphere mesh costs 6–25 ms at boot" (index lines only, no detail files).
+- PR 2 gate: phone A-B per spec Measurement; deep links `#focus=body-earth` and a black-hole link. Also time-to-Earth at boot (first Earth frame, main vs branch, 3 runs): Earth draws at boot and now waits on a worker round trip, so a clear regression halts the PR and is a finding.
 
 ## PR 3: sampled trails as an asset row
 
@@ -148,14 +149,17 @@ export function bodyPositionMpcAtFrom(lookup: (id: string) => SampledTrack | und
 **Contract:**
 
 ```ts
-// value of the slot
-type SampledTracksAsset = { tracks: readonly SampledTrack[]; trails: readonly SampledTrail[] };
+// slot value: trails only; the tracks' one home is trajectoryRegistry
+let incoming: readonly SampledTrack[] = [];   // handoff local to the row's factory
 fetch: async (_req, signal) => {
-  const tracks = await fetchAndParseAll(ids, signal);   // the saga's fetchTracks, warn-and-skip per id
-  return { tracks, trails: await runTask('sampledTrails', tracks, ids) };
+  incoming = await fetchAndParseAll(ids, signal);   // the saga's fetchTracks, warn-and-skip per id
+  return runTask('sampledTrails', incoming, ids);   // SampledTrail[]
 }
-commit: ({ tracks, trails }) => { tracks.forEach(trajectoryRegistry.set); renderer.setTrails(trails); requestRender(); }
+commit: (trails) => { incoming.forEach(trajectoryRegistry.set); incoming = []; renderer.setTrails(trails); requestRender(); }
 ```
+
+- Why a handoff: `createAssetSlot` keeps the committed value (`AssetSlot.ts` `lastReady`) and passes the same value to `commit`, so a value holding the tracks would keep them beside the registry. The local carries them fetch to commit and is cleared there.
+- Safe because the request is constant (`req: () => undefined`): one load in flight, and a retry re-runs `fetch` before any commit.
 
 - Demand: engine ready (the saga's `take(isEngineReady)`); no release. Check `AssetDemand.d.ts` for the always-on form and use it.
 - A failed track still warns and stays absent; the others load.
@@ -199,51 +203,52 @@ export function computeGalaxyFieldModel(input: GalaxyFieldMixtureInput): GalaxyF
 - `planField` keeps throwing on a null input; callers hold the model from `FieldState.model`.
 - Existing five tests stay green with no new test. Own commit, first of the PR.
 
-### Task 12: The `fieldModel` task, token protocol, merge
+### Task 12: The `fieldModel` task, input protocol, merge
 
 `review: yes`: stateful worker, identity logic.
 
-**Files:** `src/layers/milkyWay/field/tasks/fieldModel.task.ts`, `src/layers/milkyWay/field/utils/tokenise.ts`, `src/layers/milkyWay/field/utils/mergeFieldModelDelta.ts` (create), `src/layers/milkyWay/field/subsystems/createGalaxyFieldModel.ts` (the node graph the task holds), `taskRegistry.ts` (row pinned to worker 0), tests.
+**Files:** `src/layers/milkyWay/field/tasks/fieldModel.task.ts`, `src/layers/milkyWay/field/utils/reuseEqualInput.ts`, `src/layers/milkyWay/field/utils/mergeFieldModelReply.ts` (create), `src/layers/milkyWay/field/subsystems/createGalaxyFieldModel.ts` (the node graph the task holds), `taskRegistry.ts` (row pinned to worker 0), tests.
 
 **Contract:**
 
 ```ts
-export type Tokened<T> = { readonly token: number; readonly value: T | null };
-export function fieldModel(input: FieldModelInput): FieldModelDelta; // the worker holds the 9 nodes + token cache
-export function mergeFieldModelDelta(prev: GalaxyFieldModel | null, delta: FieldModelDelta): GalaxyFieldModel;
+export type FieldModelReply = { readonly seq: number; readonly changed: Partial<FieldModelOutputs> };
+export function fieldModel(input: GalaxyFieldMixtureInput, base: number): FieldModelReply; // the worker holds the 9 nodes + previous input
+export function mergeFieldModelReply(prev: GalaxyFieldModel | null, reply: FieldModelReply): GalaxyFieldModel;
+export function reuseEqualInput(prev: GalaxyFieldMixtureInput | null, next: GalaxyFieldMixtureInput): GalaxyFieldMixtureInput;
 ```
 
-- Main: a `WeakMap<object, number>` per sub-object identity; a sent-token set; `value: null` for tokens the worker has.
-- Worker: token -> value cache; node keys are token integers; evicts tokens absent from the latest input.
-- A dropped (superseded) result resets the main side's sent-token set and last outputs, so the next call resends in full.
+- Main sends the full input every call, with `base` = the seq of the model it holds, or -1.
+- `reuseEqualInput` (worker side) returns, per sub-object, the previous object when deep-equal, so `createDerived`'s `Object.is` keys work unchanged.
+- The worker returns only nodes changed since its last reply when `base` equals its last reply's `seq`, else every output. A dropped result needs no reset: the next `base` mismatches.
 - Failing tests first:
-  - `an unchanged tuning sends no values and returns an empty delta`.
-  - `moving only fieldTuning.arms recomputes the nodes keyed on arms and no others` (counter in a stub graph).
-  - `mergeFieldModelDelta keeps the identity of unchanged outputs`.
-  - `a dropped result makes the next call resend every token`.
+  - `an unchanged tuning returns an empty delta`.
+  - `moving only fieldTuning.arms recomputes the arms-keyed nodes and no others` (counter in a stub graph).
+  - `mergeFieldModelReply keeps the identity of unchanged outputs`.
+  - `a base mismatch returns every output`.
 
 ### Task 13: The `fieldModel` asset row; remove #1237's planner gate
 
 `review: yes`: planner and Layer wiring.
 
-**Files:** `src/layers/milkyWay/field/fieldModelAssetRows.ts` (create), `src/layers/milkyWay/create.ts`, `src/layers/milkyWay/@types/MilkyWayRuntime.d.ts`, `src/layers/milkyWay/field/host/utils/milkyWayFieldHostTuningFor.ts` (stable identity doc), `syncField.ts`, the planner (remove #1237's visibility gate), `tools/galaxy-renderer/src/engine/createGalaxyEngine.ts`.
+**Files:** `src/layers/milkyWay/field/fieldModelAssetRows.ts` (create), `src/layers/milkyWay/create.ts`, `src/layers/milkyWay/@types/MilkyWayRuntime.d.ts`, `src/layers/milkyWay/field/host/utils/milkyWayFieldHostTuningFor.ts` (stable identity doc), `src/layers/milkyWay/field/stages/utils/syncField.ts`, `src/layers/milkyWay/frame.ts` (the planner gate), `tools/galaxy-renderer/src/engine/createGalaxyEngine.ts`.
 
 **Contract:**
 
 ```ts
-{ key: 'milkyWayFieldModel', slot, req: ({ settings }) => ({ tuning: tuningFor(settings.dust) }),
+{ key: 'milkyWayFieldModel', slot, req: ({ settings }) => ({ tuning: fieldTuningFor(settings.milkyWay.field.dust) }),   // no tier: the ISM grid and fluid depend on the tuning only
   demand: /* milkyWayDisk visible */, priority: /* free rung */, gates: /* milkyWayDisk */ }
 ```
 
 - `syncField` reads the committed model; before commit the stages do not run and the disk fade stays 0.
-- Tool app: awaits the inline `runTask('fieldModel', ...)`, then feeds `FieldState.model`; its knob changes flow through the same tokens.
-- Remove the planner gate #1237 added (its visibility check), since asset demand subsumes it; its test goes if it only tested that gate.
+- Tool app: awaits `runTask('fieldModel', ...)` (through the worker pool in a browser; inline only under Node), then feeds `FieldState.model`; its knob changes go through the same deep-equal reuse.
+- Remove #1237's planner gate in `src/layers/milkyWay/frame.ts` (`milkyWayPlanner`, `fade: 'milkyWayDisk'`): the line `const wanted = parts.field && (runtime.fieldState.active || fade > 0);` goes. The planner instead passes the committed model (null before commit) to `syncField`, and `tuning` is `parts.field ? runtime.fieldTuningFor(settings.field.dust) : null`. The `fade: 'milkyWayDisk'` on the planner stays (it drives the disk fade). Its test goes if it only tested that gate.
 - Failing test first: `the field model slot loads when milkyWayDisk becomes visible and not before`, and `a dust toggle reloads in place and keeps the old model drawing until the new one commits`.
 
 ### Task 14: Phone A-B and closing
 
 - Measure per spec Measurement; record numbers in the PR.
-- Backlog: `docs/backlog/2026-12-21-milky-way-field-host-first-draw.md` and its `docs/BACKLOG.md` line (215) are covered by the asset demand gate if #1237 has not already removed them; check and remove only if fully covered.
+- Backlog: remove the "Build the Milky Way field host on first draw" line from `docs/BACKLOG.md` and its detail file `docs/backlog/2026-12-21-milky-way-field-host-first-draw.md` (both still present; asset demand covers them).
 - `2026-12-21-phone-boot-freeze.md` stays (GPU fluid cost and pipeline compiles remain).
 - `/feature-done`: move this plan and spec to `completed/`.
 
@@ -256,5 +261,5 @@ export function mergeFieldModelDelta(prev: GalaxyFieldModel | null, delta: Field
 - [ ] **Smoke:** `#focus=body-earth` shows Earth after the mesh commit with no flash; a black-hole link shows lensing after the LUT commits; a Voyager trail draws after the tracks commit and the first frame has no ~50 ms build.
 - [ ] **Smoke:** point-catalog and asteroid loads still complete through the pool; HDR, tier swap and retry unchanged.
 - [ ] **Tool app:** `tools/galaxy-renderer` field, ISM view and knobs still work.
-- [ ] **Backlog:** sampled-trails item and detail file removed (PR 3); the field-host-first-draw item removed if fully covered (PR 4); `phone-boot-freeze` stays.
+- [ ] **Backlog:** sampled-trails item and detail file removed (PR 3); the field-host-first-draw item and detail file removed (PR 4); the deflection-LUT and Earth-mesh index lines removed (PR 2); `phone-boot-freeze` stays.
 - [ ] **Deferred (out of scope):** label director, ISM fluid GPU cost, SGP4 worker, mcpm-workbench transport, replacing the registry's module state, task cancellation.

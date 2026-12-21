@@ -1,5 +1,7 @@
 # Worker task pool
 
+**Status:** approved by the owner, 2026-12-21.
+
 ## Problem
 
 Slow pure CPU runs on the main thread, inside one frame. Measured 2026-12-21, OnePlus 7T, Brave, production build:
@@ -36,7 +38,7 @@ Slow pure CPU runs on the main thread, inside one frame. Measured 2026-12-21, On
 1. **A generic pool.** ONE module worker `new Worker(new URL('./taskWorker.ts', import.meta.url), { type: 'module' })`. Registry `TASKS` of lazy `() => import('.../x.task')` rows. Each task is a pure function on structured-cloneable data. `runTask(name, ...args): Promise<Result>` is typed from the module. Typed arrays in results are transferred automatically. Small persistent pool, `min(2, hardwareConcurrency - 1)`, FIFO queue. Under Node (vitest) `runTask` runs the function inline; no test hooks. A convention test keeps `*.task.ts` pure (no DOM/GPU imports; Plain in/out types).
 2. **Constant data are asset rows.** Earth cube-sphere mesh and Schwarzschild LUT: slot `fetch` is `runTask(...)`, like the asteroid catalog (`asteroidsSlot.ts:37`). Renderers take their mesh/LUT on commit (like textures), not at creation.
 3. **The Milky Way field model is an asset row, and the Layer asset contract grows.** `req` can read settings (see Design). Demand = `milkyWayDisk` visibility; this subsumes #1237's planner gate, which is then removed. `gates` keeps the disk at fade 0 until the model commits.
-4. **Field model: ONE task, the worker keeps the node graph.** A tuning change recomputes only nodes whose inputs moved. Inputs arrive as clones, so node keys use identity tokens (see Design). Only changed node outputs return. The output joins arm forcing + fluid events, so `dispatchIsmMapFluid` stops building CPU data.
+4. **Field model: ONE task, the worker keeps the node graph.** A tuning change recomputes only nodes whose inputs moved. Inputs arrive as clones, so the worker reuses its previous sub-object when the new one is deep-equal (see Design). Only changed node outputs return, against a base sequence number. The output joins arm forcing + fluid events, so `dispatchIsmMapFluid` stops building CPU data.
 5. **Sampled trails are an asset row too (decided).** `createAsyncDerived` is dropped: assets are the one async seam. Tracks load as asset data; the trails are built by a task from the tracks. `memoSampledTrails`'s module memo is deleted.
 6. **Packaging.**
    - PR 1: the pool, the registry, the convention test, the two one-shot worker bakes migrated, `runDisposableWorker` deleted, and the grown `req`.
@@ -131,8 +133,8 @@ commit: (mesh) => earthRenderer.setMesh(mesh)
 
 - Today: `loadSampledTracksSaga` fetches `sampledTrack.<id>.bin`, parses, writes the module `trajectoryRegistry` (`set` bumps `version`). `sampledTrailsPass.draw` runs `memoSampledTrails(version, ids)` -> `buildSampledTrails`, which reads the registry and `bodyPositionMpcAt` (also registry-backed).
 - After: one asset row `sampledTracks`.
-  - `fetch`: fetch + parse every track (as the saga does), then `runTask('sampledTrails', tracks, ids)`. Value = `{ tracks, trails }`.
-  - `commit`: writes each track into the registry, hands `trails` to the renderer for upload, requests a render (the saga's `requestRender`).
+  - `fetch`: fetch + parse every track (as the saga does), then `runTask('sampledTrails', tracks, ids)`. Slot value = `trails` only.
+  - The tracks reach `commit` through a handoff local to the row's factory (`let incoming`): `fetch` sets it, `commit` writes each track into the registry, clears it, hands `trails` to the renderer, requests a render (the saga's `requestRender`). The slot keeps its committed value (`AssetSlot.ts` `lastReady`), so the tracks must not be part of it: the registry is their one home. Safe because the request is constant, so only one load is ever in flight (a retry re-runs `fetch` before any commit).
   - Demand: the saga's trigger, engine ready; no release.
 - `buildSampledTrails` takes tracks as data: `buildSampledTrails(tracks: readonly SampledTrack[], ids)`. `SampledTrack = { id, tDays: Float64Array, posKm: Float64Array, velKmS: Float32Array }`; `SampledTrail` is plain typed arrays.
 - `bodyPositionMpcAt` gets a variant taking a track lookup (`(id) => SampledTrack | undefined`); the task builds a local lookup from `tracks`. Planet ephemerides are pure.
@@ -144,52 +146,46 @@ commit: (mesh) => earthRenderer.setMesh(mesh)
   - Debt: the registry is still module state. Replacing it with state threaded to those readers is a separate refactor; offer it, do not fold it in.
 - `version()` keeps its job: the body-snapshot memo keys on it.
 
-### The field model data and the token protocol
+### The field model data and the input protocol
 
-Task: `fieldModel(input: FieldModelInput): FieldModelDelta` on one pinned worker. The worker owns the 9 `createDerived` nodes of `createGalaxyFieldModel`:
+Task: `fieldModel(input: FieldModelInput, base: number): FieldModelReply` on one pinned worker. The worker owns the 9 `createDerived` nodes of `createGalaxyFieldModel`:
 
 - centralField, centralHii, extraFieldMixtures, extraHiiMixtures, dustHeaderLanes, dustBudget, digBudget (reads centralHii), fieldPack (reads centralField, extraFieldMixtures, dustBudget), hiiPack (reads centralHii, extraHiiMixtures, digBudget).
 - Exposed (returned): centralField, dustHeaderLanes, dustBudget, digBudget, fieldPack, hiiPack. The rest are worker-private.
 
 ```ts
-// main thread -> worker. Sub-objects of the tuning are sent WITH a token each.
-export type FieldModelInput = {
-  readonly geometry: Tokened<GalaxyDescription>;
-  readonly disc: Tokened<DiscTuning>;      // fieldTuning.disc
-  readonly arms: Tokened<ArmsTuning>;      // fieldTuning.arms
-  /* ...one Tokened per sub-object any node keys on */
-  readonly extras: Tokened<readonly GalaxyFieldExtra[]>;
-  readonly scalars: { seed: number; sigmaDerivTexels: number; sigmaIntegTexels: number; orientationViewWanted: boolean };
-};
-export type Tokened<T> = { readonly token: number; readonly value: T | null }; // null = "worker already has this token"
+// main -> worker: the FULL tuning-derived input, cloned every call. No tokens.
+export type FieldModelInput = GalaxyFieldMixtureInput;
 
 // worker -> main
-export type FieldModelDelta = {
-  readonly changed: Partial<FieldModelOutputs>;   // only nodes that recomputed
+export type FieldModelReply = {
+  readonly seq: number;                         // this reply's number, monotonic per worker
+  readonly changed: Partial<FieldModelOutputs>; // delta, or every output on a base mismatch
 };
+// main passes `base`: the seq of the model it currently holds, or -1 for none.
 ```
 
-- Main thread: a `WeakMap<object, number>` mints a stable integer per tuning sub-object identity. A new identity gets the next integer.
-- Send `value` only when the token is new to the worker (tracked in a `Set` of sent tokens); otherwise `value: null`. An unchanged tuning clones nothing.
-- Worker: caches `token -> value`; node keys are the token integers, so `createDerived`'s `Object.is` key compare works unchanged on integers. Nodes recompute only when a token in their key moved.
-- Merge on main: `model = { ...prev, ...delta.changed }`. Unchanged outputs keep the previous object, so `runFieldStages` keys (`Object.is` over node outputs) stay quiet.
-- Worker cache eviction: tokens not seen in the latest input are dropped after the call (the input names every live token).
-- Stale results: each call carries a monotonic `seq`; the slot's generation counter already drops a superseded load. The worker must not apply a delta from a dropped call to its own cache in a way that desyncs: the worker's cache is updated on receipt, the main thread's merge is what is dropped. After a dropped merge the next call sends a full `changed` set (main resets its "sent tokens" and "last outputs" to empty when a result is dropped).
+- Input: main sends the whole input each call. A hot tuning is small; the cost is one structured clone.
+- Worker keeps its previous input per sub-object (geometry, disc, arms, extras, ...). A new sub-object deep-equal to the previous one is replaced by the previous object, so the nodes' `createDerived` `Object.is` keys work unchanged. A moved sub-object invalidates only the nodes keyed on it.
+- Output delta: the worker returns only nodes recomputed since its last reply when `base` equals its last reply's `seq`; otherwise every output.
+- Merge on main: `model = { ...prev, ...reply.changed }`; keep `reply.seq` as the next call's `base`. Unchanged outputs keep identity, so `runFieldStages` keys (`Object.is` over node outputs) stay quiet.
+- Stale results: the slot's generation counter drops a superseded result before commit. Main then does not hold that reply's `seq`, so its next `base` is the older seq, which mismatches the worker's last reply, and the worker returns everything. No reset logic.
 - Arm forcing and fluid events are folded in as two more nodes keyed on the model + the ismMap grid. Their output replaces the CPU build inside `dispatchIsmMapFluid` (`:50,54`), which reads them from the model value.
 - Slot value: `GalaxyFieldModel` as plain data (`{ centralField, dustHeaderLanes, dustBudget, digBudget, fieldPack, hiiPack, armForcing, fluidEvents }`), not `Derived` handles.
 - `FieldState.model` (`FieldState.d.ts:15`) becomes the committed plain value. The 33 readers (`model.<node>.get(input)`, 6 files: `galaxyFieldStages.constants.ts`, `buildDigDispatchInput.ts`, `buildDustDispatchInput.ts`, `createFieldProbe.ts`, `encodeField.ts`, `planField.ts`) become property reads. `planField` throws on null input today (line 16); with the model absent the field draws nothing (disk gated at fade 0).
-- The tool app (`tools/galaxy-renderer/src/engine/createGalaxyEngine.ts`) uses `syncField` / `planField` / `encodeField` / `ismCopy`. Decision: it awaits `runTask('fieldModel', ...)` on the inline path (Node and browser tool both fine: the tool is not boot-bound) and feeds `FieldState.model`. It keeps working; its tuning knobs recompute through the same token protocol.
+- The tool app (`tools/galaxy-renderer/src/engine/createGalaxyEngine.ts`) uses `syncField` / `planField` / `encodeField` / `ismCopy`. Decision: it awaits `runTask('fieldModel', ...)` and feeds `FieldState.model`. In a browser that goes through the worker pool (only Node runs inline). It keeps working; its knob changes recompute through the same deep-equal reuse.
 
 ### The asset row for the field model
 
 ```ts
 // req reads the store-owned tuning; flat
-req: ({ settings }) => ({ tuning: fieldHostTuningFor(settings.milkyWay.dust) })
+req: ({ settings }) => ({ tuning: fieldTuningFor(settings.milkyWay.field.dust) })
 demand: { shown: 'milkyWayDisk' /* visibility address, no band */ }
 gates: 'milkyWayDisk'   // fade 0 until the model commits
-fetch: (req) => runModelTask(req.tuning)   // wraps tokenising + merge
+fetch: (req) => runModelTask(req.tuning)   // sends the input with `base`, merges the reply
 ```
 
+- The request carries no tier: checked, `buildGalaxyIsmMapArmForcing` and `buildGalaxyIsmMapFluidEvents` take `(geometry, tuning[, seed])`, the fluid knobs live in `tuning.ismMapFluid`, and the grid comes from the geometry (`ismMapGridRadiusOrDefault`). Nothing in `src/layers/milkyWay/field` reads a quality tier. If a later change adds one, the request becomes `{ tuning, tier }`.
 - The exact `AssetDemand` and `gates` shapes are checked against `AssetDemand.d.ts` and `VisibilityAddress` in the plan.
 - A dust toggle changes `req.tuning` identity -> drift edge -> reload in place; the old model keeps drawing until the new one commits.
 
@@ -216,7 +212,7 @@ Per `docs/superpowers/conventions/testing.md`: only what can fail on a real bug 
 - **Stale results dropped.** A `req` change mid-flight: the first task's result never commits (slot generation). Covered at the slot with a stub `runTask`.
 - **Inline-vs-worker parity** for ONE task (`earthMesh`): the Node inline path and the real worker give identical bytes. A browser-run or Playwright check, because vitest cannot spawn the module worker. If that is too heavy, the production-build proof in plan Task 1 is the parity evidence.
 - **Convention test:** every `*.task.ts` imports nothing from DOM/GPU/React/store modules, and its exports use `Plain`-assignable types. Fails on a real violation (a task importing `document`).
-- **Token protocol:** an unchanged tuning sends no values; one moved sub-object recomputes only its dependents (assert via a counter in a stub node graph); merged output keeps identity for unchanged nodes.
+- **Input protocol:** an unchanged tuning returns an empty delta; moving only `arms` recomputes the arms-keyed nodes and no others (counter in a stub graph); the merge keeps identity for unchanged outputs; a `base` mismatch returns every output.
 - **Field parity:** the existing model tests (`galaxyFieldStages.constants.test.ts`, `galaxyFieldTierInvariance.test.ts`, `galaxyFieldFluxLedger.test.ts`, `syncField.test.ts`, `frame.test.ts`) keep passing through the inline path.
 - No new test for: the `req` signature sweep, `TASKS` rows, deleting `runDisposableWorker` (its test goes with it).
 
@@ -228,14 +224,15 @@ Phone A-B per feature PR, like for like against a main build, never prod:
 - `npm run phone -- boot` on each; compare longest frame gap and `__skymap.ready`, 3 runs each, ms + fps.
 - Deep links: `#focus=milkyWay` (field), `#focus=body-earth` (Earth), a black-hole link for the LUT, a sampled-trail group (Voyager) for trails.
 - Close phone tabs after each run (`phone -- close`).
+- PR 2 (Earth) also measures time-to-Earth at boot: first Earth frame, main vs branch, 3 runs. Earth draws at boot and now waits on a worker round trip, so a clear regression is a finding that halts the PR.
 - Expected: the ~140 ms frame disappears from the main thread; the worker adds latency before first draw (the fade-in waits on commit). If a worker round trip delays a visible thing more than the freeze cost, that is a finding.
 
 ## Risks
 
 - **Module worker + dynamic `import()` is unproven here.** No module worker uses lazy imports yet; Vite has no `worker:` option. Plan Task 1 proves it builds and runs in the production build (`worker.format: 'es'`) before anything migrates.
-- **Structured clone cost.** Tuning inputs and the field outputs are cloned. Tokens avoid resending inputs; outputs send only changed nodes. If the clone cost shows in the A-B, move `fieldPack.packed` to transfer (already automatic for typed arrays).
+- **Structured clone cost.** Tuning inputs and the field outputs are cloned. Outputs send only changed nodes; the input is resent whole. If the clone cost shows in the A-B, move `fieldPack.packed` to transfer (already automatic for typed arrays).
 - **Pinned worker and FIFO.** A long field-model task blocks small tasks queued behind it on worker 0. Pool of 2 mitigates (unpinned tasks use worker 1 first); with 1 core everything serialises.
 - **Late first draw.** Earth/LUT/disk appear after the worker commits, not at creation. The gate fades them in; a deep link straight to Earth waits one task (~ms).
-- **Token cache desync** after a dropped result: handled by resetting sent tokens on a drop; the token test covers it.
+- **Dropped result:** the next call's `base` mismatches and the worker replies in full; the base-mismatch test covers it.
 - **Registry stays module state** (sampled trails): named debt, not worsened.
 - **Contract growth** (`req` signature) was consented by the owner for this feature only.
