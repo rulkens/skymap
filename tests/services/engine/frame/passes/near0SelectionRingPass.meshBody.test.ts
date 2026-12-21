@@ -170,7 +170,7 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
     {},
   );
   near0SelectionRingPass.draw({} as never, slabViewOf(ctx, NEAR0), ctx, state, {
-    selectionRingRenderer: state.gpu.selectionRingRenderer!,
+    selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
   });
 
   const meshCall = meshDraw.mock.calls.find((c) => c[1] === bodyId)!;
