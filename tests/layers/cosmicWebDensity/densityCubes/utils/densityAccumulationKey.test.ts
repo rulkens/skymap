@@ -39,6 +39,7 @@ const keyOf = (
     stamp?: number | null;
     region?: DetailRegionDraw | null;
     tier?: Tier;
+    levelsPending?: boolean;
   } = {},
 ): string => {
   const a = over.a ?? settings();
@@ -50,6 +51,7 @@ const keyOf = (
     (id) => (id === 'a' ? (over.stamp === undefined ? 1000 : over.stamp) : 2000),
     (id) => (id === 'a' ? (over.region ?? null) : null),
     over.tier ?? 'medium',
+    over.levelsPending ?? false,
   );
 };
 
@@ -79,6 +81,8 @@ describe('densityAccumulationKey', () => {
     expect(keyOf({ stamp: 1001 })).not.toBe(base);
     expect(keyOf({ stamp: null })).not.toBe(base);
     expect(keyOf({ tier: 'large' })).not.toBe(base);
+    // The LEVELS twins landing restarts the mean: frames while they compiled drew nothing.
+    expect(keyOf({ levelsPending: true })).not.toBe(base);
   });
 
   it('structurally equal region values give the same key', () => {

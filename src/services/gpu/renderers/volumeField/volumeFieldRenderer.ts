@@ -427,6 +427,10 @@ export async function createVolumeFieldRenderer<Id extends string>({
     attachRegion,
     unload,
     hasActiveFields,
+    levelsPending: () => {
+      levelPipelines.get();
+      return levelPipelines.pending;
+    },
     draw,
     destroy,
   };

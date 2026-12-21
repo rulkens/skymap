@@ -3,6 +3,7 @@
  * as one exact string: a change restarts the mean. Numbers are never rounded, so a fade in flight
  * restarts every frame. A `VolumeFieldSettings` member left out here would freeze the converged
  * image on that slider at rest (its test moves each key of a settings literal TS forces complete).
+ * `levelsPending` restarts the mean when the LEVELS twins land: frames before drew nothing.
  */
 
 import type { Tier } from '../../../../../packages/shared/src/@types/data/Tier';
@@ -16,6 +17,7 @@ export function densityAccumulationKey<Id extends string>(
   cubeStampOf: (id: Id) => number | null,
   regionOf: (id: Id) => DetailRegionDraw | null,
   tier: Tier,
+  levelsPending: boolean,
 ): string {
   const fields = ids.map((id) => {
     const s = settingsOf(id);
@@ -35,5 +37,5 @@ export function densityAccumulationKey<Id extends string>(
     ];
   });
   // JSON prints each number in its shortest round-trip form: exact, like `String(n)`.
-  return JSON.stringify([tier, fields]);
+  return JSON.stringify([tier, levelsPending, fields]);
 }

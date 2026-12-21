@@ -67,3 +67,56 @@ describe('cosmicWebDensityPass', () => {
     expect(draw.mock.calls[0]!.at(-1)).toEqual(INPUTS);
   });
 });
+
+describe('cosmicWebDensityAccumulationPlanner, LEVELS debug build', () => {
+  const planWith = (pending: boolean, showLevels: boolean) => {
+    const items = Object.fromEntries(
+      Object.entries(INITIAL_SETTINGS.cosmicWebDensity.items).map(([id, s]) => [
+        id,
+        { ...s, enabled: true, intensity: 1, showLevels },
+      ]),
+    );
+    const state = {
+      ...STATE,
+      settings: {
+        ...INITIAL_SETTINGS,
+        cosmicWebDensity: { ...INITIAL_SETTINGS.cosmicWebDensity, items },
+      },
+    } as unknown as PassState;
+    const slots = Object.fromEntries(
+      Object.keys(items).map((id) => [id, { committed: () => null }]),
+    );
+    const levelsPending = vi.fn(() => pending);
+    const runtime = {
+      renderer: { hasActiveFields: () => true, draw, levelsPending },
+      jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
+      slots,
+    } as unknown as CosmicWebDensityRuntime;
+    const planner = cosmicWebDensityAccumulationPlanner(runtime);
+    const ctx = {
+      stillFrames: 0,
+      snapshot: {
+        nowMs: 0,
+        focusBlend: 0,
+        focusPickId: null,
+        plans: { get: () => ({ draws: {} }) },
+      },
+    } as unknown as FrameView;
+    const result = planner.plan(ctx, state, undefined, FADE);
+    return { result, levelsPending };
+  };
+
+  it('votes loading while the twins compile, and the landing changes the key', () => {
+    // Skipped marches counted toward the sample cap, so a build landing after it drew nothing.
+    const pending = planWith(true, true);
+    const landed = planWith(false, true);
+    expect(pending.result.loading).toBe(true);
+    expect(landed.result.value.inputsKey).not.toBe(pending.result.value.inputsKey);
+  });
+
+  it('never starts the build when no field shows levels', () => {
+    const off = planWith(true, false);
+    expect(off.levelsPending).not.toHaveBeenCalled();
+    expect(off.result.loading).toBe(false);
+  });
+});

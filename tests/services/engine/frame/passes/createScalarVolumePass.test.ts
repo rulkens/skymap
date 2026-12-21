@@ -51,6 +51,7 @@ function makeRenderer(
     attachRegion: () => {},
     hasActiveFields: () => true,
     draw: drawSpy,
+    levelsPending: () => false,
     destroy: () => {},
   };
 }

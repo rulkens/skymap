@@ -40,6 +40,7 @@ function stubRenderer(
     attachRegion: () => {},
     hasActiveFields,
     draw: () => {},
+    levelsPending: () => false,
     destroy: () => {},
   };
 }

@@ -13,11 +13,6 @@ export const LABEL_PICK_LAYOUT = bindGroupLayoutSpec('label-pick-bgl', [
   { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
 ]);
 
-/**
- * `depthFormat` is the pick target's depth attachment format for the slab; `reversedZ` selects
- * BOTH the compare direction and the shader's forced-depth entry point, so the band and the
- * test can never end up pointing at opposite ends.
- */
 export function labelPickPipeline(
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
