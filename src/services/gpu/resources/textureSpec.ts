@@ -1,3 +1,4 @@
+import type { TextureContents } from '../../../@types/rendering/resources/TextureContents';
 import type { TextureSpec } from '../../../@types/rendering/resources/TextureSpec';
 
 /**
@@ -5,6 +6,12 @@ import type { TextureSpec } from '../../../@types/rendering/resources/TextureSpe
  * it over `keyed` when there is one shape, and over `mapLayers` when it is not a body's map set.
  * Only a named setter that owns its texture may replace it.
  */
-export function textureSpec(label: string, descriptor: TextureSpec['descriptor']): TextureSpec {
-  return { kind: 'texture', label, descriptor };
+export function textureSpec(
+  label: string,
+  descriptor: TextureSpec['descriptor'],
+  initial?: TextureContents,
+): TextureSpec {
+  return initial === undefined
+    ? { kind: 'texture', label, descriptor }
+    : { kind: 'texture', label, descriptor, initial };
 }

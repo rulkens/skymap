@@ -26,7 +26,6 @@ import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { OCCLUSION_DEPTH_UNIFORM_BYTES } from '../occlusionCoverageGroup';
 import { LABEL_ATLAS_SAMPLER } from './samplers/labelAtlasSampler';
-import { uploadFontAtlases } from '../../../resources/uploadFontAtlases';
 import { labelPipeline } from './pipelines/labelPipeline';
 
 export function createLabelRenderer(
@@ -36,7 +35,7 @@ export function createLabelRenderer(
   // Every atlas layer has the same size (buildFontAtlas asserts it), so the first font sizes the texture.
   const { atlas } = atlases.metricsByFont[FONT_IDS[0]!];
   const styleTable = packLabelStyleTable();
-  const labels = createRenderer(
+  return createRenderer(
     device,
     rendererDef({
       label: 'label',
@@ -64,18 +63,20 @@ export function createLabelRenderer(
         depthFrame: uniformBuffer('label-depth-frame', OCCLUSION_DEPTH_UNIFORM_BYTES),
         // One 2D-array texture, a layer per font. RENDER_ATTACHMENT is required by
         // `copyExternalImageToTexture` on some platforms.
-        atlas: textureSpec('label-atlas', {
-          size: [atlas.width, atlas.height, FONT_IDS.length],
-          format: 'rgba8unorm',
-          usage:
-            GPUTextureUsage.TEXTURE_BINDING |
-            GPUTextureUsage.COPY_DST |
-            GPUTextureUsage.RENDER_ATTACHMENT,
-        }),
+        atlas: textureSpec(
+          'label-atlas',
+          {
+            size: [atlas.width, atlas.height, FONT_IDS.length],
+            format: 'rgba8unorm',
+            usage:
+              GPUTextureUsage.TEXTURE_BINDING |
+              GPUTextureUsage.COPY_DST |
+              GPUTextureUsage.RENDER_ATTACHMENT,
+          },
+          { layers: atlases.bitmaps },
+        ),
         sampler: LABEL_ATLAS_SAMPLER,
       },
     }),
   );
-  uploadFontAtlases(device, labels.resources.atlas, atlases);
-  return labels;
 }

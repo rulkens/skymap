@@ -33,7 +33,7 @@ export function createBufferResource(
         : spec.bytes,
     usage: USAGE[spec.kind] | (spec.kind === 'storageBuffer' ? (spec.extraUsage ?? 0) : 0),
   });
-  if ((spec.kind === 'storageBuffer' || spec.kind === 'vertexBuffer') && spec.initial) {
+  if (spec.kind !== 'readbackBuffer' && spec.initial) {
     device.queue.writeBuffer(buffer, 0, spec.initial as GPUAllowSharedBufferSource);
   }
   return buffer;

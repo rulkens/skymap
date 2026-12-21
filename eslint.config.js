@@ -66,7 +66,7 @@ const PIPELINE_AS_DATA_SELECTORS = [
     message: 'Shader modules come from services/gpu/pipelines (shaderModule).',
   },
   {
-    selector: ":function CallExpression[callee.name=/^bindGroupLayout(Spec|Of)$/]",
+    selector: ':function CallExpression[callee.name=/^bindGroupLayout(Spec|Of)$/]',
     message: 'Layout specs are module-level consts (one source of entries per layout).',
   },
 ];
@@ -94,6 +94,14 @@ const PIPELINE_CALL_SELECTOR = {
     'CallExpression[callee.name=/^(pipeline|renderPipeline|computePipeline|computePipelineOf)$/]',
   message:
     'Declare the pipeline as a spec in render/pipelines/ and list it in the renderer def; a draw reads ready.pipelines. Only a render/jobs/ function may await a compile.',
+};
+
+// A renderer starts with its declared contents (`initial` on a resource); nothing writes after create.
+const INITIAL_CONTENTS_SELECTOR = {
+  selector:
+    'CallExpression[callee.property.name=/^(writeBuffer|writeTexture|copyExternalImageToTexture)$/]',
+  message:
+    'A renderer factory and a Layer create.ts write nothing: give the resource its contents (uniformBuffer/textureSpec `initial`, storageBuffer/vertexBuffer `initial`).',
 };
 
 const plugins = {
@@ -136,7 +144,7 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         {
-          selector: ":function CallExpression[callee.name=/^bindGroupLayout(Spec|Of)$/]",
+          selector: ':function CallExpression[callee.name=/^bindGroupLayout(Spec|Of)$/]',
           message: 'Layout specs are module-level consts (one source of entries per layout).',
         },
       ],
@@ -198,6 +206,24 @@ export default tseslint.config(
     files: ['src/**/render/jobs/**/*.ts', 'tools/scene-workbench/src/render/jobs/**/*.ts'],
     rules: {
       'no-restricted-syntax': ['error', ...PIPELINE_AS_DATA_SELECTORS, ...RESOURCE_SELECTORS],
+    },
+  },
+
+  // The factory file and the Layer's create.ts hold declarations only: no queue writes.
+  {
+    files: [
+      'src/**/*Renderer.ts',
+      'tools/scene-workbench/src/**/*Renderer.ts',
+      'src/layers/**/create.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...PIPELINE_AS_DATA_SELECTORS,
+        ...RESOURCE_SELECTORS,
+        PIPELINE_CALL_SELECTOR,
+        INITIAL_CONTENTS_SELECTOR,
+      ],
     },
   },
 

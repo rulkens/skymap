@@ -36,12 +36,14 @@ export function createGalaxyPointRenderer(
       resources: {
         // One buffer per view slot: a sky-cubemap capture sweep draws several times (different
         // camera, one submit) and a recorded draw reads its buffer only at submit.
-        uniforms: uniformBuffer('points-uniform', bytes, VIEW_SLOT_COUNT),
+        uniforms: uniformBuffer('points-uniform', bytes, { slots: VIEW_SLOT_COUNT }),
         uploaded: keyed(
           'points-catalogs',
           (id): GalaxyCatalogRecord => ({
             vertex: bufferSlot(`points-vertex-buffer-${id}`, GPUBufferUsage.VERTEX),
-            fade: uniformBuffer(`points-fade-${id}`, GALAXY_FADE_UNIFORMS.size, VIEW_SLOT_COUNT),
+            fade: uniformBuffer(`points-fade-${id}`, GALAXY_FADE_UNIFORMS.size, {
+              slots: VIEW_SLOT_COUNT,
+            }),
             source: uniformBuffer(`points-source-uniform-${id}`, GALAXY_SOURCE_LAYOUT.size),
           }),
         ),

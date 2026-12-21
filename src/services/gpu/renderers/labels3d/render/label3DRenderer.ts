@@ -9,7 +9,6 @@ import { scratch } from '../../../resources/scratch';
 import { storageBuffer } from '../../../resources/storageBuffer';
 import { textureSpec } from '../../../resources/textureSpec';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
-import { uploadFontAtlases } from '../../../resources/uploadFontAtlases';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { LABEL3D_ATLAS_SAMPLER } from './samplers/label3DAtlasSampler';
 import { LABEL3D_GLYPH_INSTANCE_BYTES } from '../data/label3DGlyphInstanceBytes.constants';
@@ -29,7 +28,7 @@ export function createLabel3DRenderer(
   atlases: LoadedFontAtlases,
 ): Label3DRenderer {
   const { atlas } = atlases.metricsByFont[FONT_IDS[0]!];
-  const labels = createRenderer(
+  return createRenderer(
     device,
     rendererDef({
       label: 'label3D',
@@ -56,18 +55,20 @@ export function createLabel3DRenderer(
           bytes: LABEL3D_MAX_GLYPHS * LABEL3D_GLYPH_INSTANCE_BYTES,
         }),
         // One texture_2d_array layer per registered font; a glyph's fontIndex picks the layer.
-        atlas: textureSpec('label3d-atlas', {
-          size: [atlas.width, atlas.height, FONT_IDS.length],
-          format: 'rgba8unorm',
-          usage:
-            GPUTextureUsage.TEXTURE_BINDING |
-            GPUTextureUsage.COPY_DST |
-            GPUTextureUsage.RENDER_ATTACHMENT,
-        }),
+        atlas: textureSpec(
+          'label3d-atlas',
+          {
+            size: [atlas.width, atlas.height, FONT_IDS.length],
+            format: 'rgba8unorm',
+            usage:
+              GPUTextureUsage.TEXTURE_BINDING |
+              GPUTextureUsage.COPY_DST |
+              GPUTextureUsage.RENDER_ATTACHMENT,
+          },
+          { layers: atlases.bitmaps },
+        ),
         sampler: LABEL3D_ATLAS_SAMPLER,
       },
     }),
   );
-  uploadFontAtlases(device, labels.resources.atlas, atlases);
-  return labels;
 }

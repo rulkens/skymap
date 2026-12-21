@@ -1,18 +1,15 @@
 import type { StructureMarkerRenderer } from '../@types/StructureMarkerRenderer';
 import type { StructureMarkerRendererOptions } from '../@types/StructureMarkerRendererOptions';
-import { STRUCTURE_IDS } from '../../../../data/structure/structureIds';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { MARKER_FADE_DUMMY_BYTES } from '../data/structureMarkerInstance.constants';
 import { MARKER_CAMERA_UNIFORMS } from './uniforms/structureMarkerCameraUniforms';
-import { MARKER_SOURCE_UNIFORMS } from './uniforms/structureMarkerSourceUniforms';
-import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
 import { structureMarkerHaloPipeline } from './pipelines/structureMarkerHaloPipeline';
 import { structureMarkerRingPickPipeline } from './pipelines/structureMarkerRingPickPipeline';
 import { structureMarkerRingPipeline } from './pipelines/structureMarkerRingPipeline';
-import { STRUCTURE_MARKER_SOURCE_SPECS } from './pipelines/structureMarkerSourceSpecs';
+import { structureMarkerSourceSpecs } from './pipelines/structureMarkerSourceSpecs';
 
 /**
  * structureMarkerRenderer: one slab's halo + ring overlay for its structure categories. Halo,
@@ -25,7 +22,7 @@ export function createStructureMarkerRenderer(
   device: GPUDevice,
   opts: StructureMarkerRendererOptions,
 ): StructureMarkerRenderer {
-  const renderer = createRenderer(
+  return createRenderer(
     device,
     rendererDef({
       label: 'structureMarkers',
@@ -39,18 +36,8 @@ export function createStructureMarkerRenderer(
         pickCamera: uniformBuffer('structure-marker-pick-camera', MARKER_CAMERA_UNIFORMS.size),
         fade: uniformBuffer('structure-marker-fade-dummy', MARKER_FADE_DUMMY_BYTES),
         instances: bufferSlot('structure-marker-instances', GPUBufferUsage.VERTEX),
-        ...STRUCTURE_MARKER_SOURCE_SPECS,
+        ...structureMarkerSourceSpecs(opts.codeOf),
       },
     }),
   );
-  // A pick code is fixed for the renderer's life, so it is written once.
-  for (const id of STRUCTURE_IDS) {
-    // Only the ring-pick fragment reads the block, and only the code.
-    writeUniformBuffer(device, renderer.resources[`source-${id}`], MARKER_SOURCE_UNIFORMS, {
-      sourceCode: opts.codeOf(id),
-      sbBoost: 0,
-      falloffHalfMpc: 0,
-    });
-  }
-  return renderer;
 }
