@@ -3,14 +3,13 @@ import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { DebugLine } from '../../@types/DebugLine';
 import type { DebugLineDef } from '../../@types/DebugLineDef';
 import VERTEX from '../../../../shaders/debugLines/vertex.wesl?static';
-import { DEBUG_LINE_INSTANCE_LAYOUT } from '../../../../lib/debugLineInstanceLayout';
+import { DEBUG_LINE_VERTEX_LAYOUT } from '../../../../lib/debugLineVertexLayout';
+import { writeVertices } from '../../../../../../utils/gpu/writeVertices';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { bindGroup } from '../../../../resources/bindGroup';
 import { DEBUG_LINE_CHUNK_LINES } from '../../data/debugLineChunkLines.constants';
 import { DEBUG_LINE_MAX_LINES } from '../../data/debugLineMaxLines.constants';
 import { DEBUG_LINE_LAYOUT } from '../layouts/debugLineLayout';
-
-const INSTANCE_FLOATS = DEBUG_LINE_INSTANCE_LAYOUT.arrayStride / 4;
 
 /**
  * Upload `lines` (clamped to the buffer's capacity) and draw them as thick screen-aligned quads;
@@ -23,24 +22,24 @@ export const drawDebugLines: DrawFn<
   const count = Math.min(lines.length, DEBUG_LINE_MAX_LINES);
   if (count === 0) return;
   const { device, pipelines, resources } = debugLines;
-  const { chunk } = resources;
+  const { fromAndWidth, to, color } = resources;
 
   for (let first = 0; first < count; first += DEBUG_LINE_CHUNK_LINES) {
     const n = Math.min(DEBUG_LINE_CHUNK_LINES, count - first);
     for (let i = 0; i < n; i++) {
       const line = lines[first + i]!;
-      const base = i * INSTANCE_FLOATS;
-      chunk.set(line.from, base);
-      chunk[base + 3] = line.width;
-      chunk.set(line.to, base + 4);
-      chunk.set(line.color, base + 8);
+      fromAndWidth.set(line.from, i * 4);
+      fromAndWidth[i * 4 + 3] = line.width;
+      to.set(line.to, i * 3);
+      color.set(line.color, i * 4);
     }
-    device.queue.writeBuffer(
+    writeVertices(
+      device,
       resources.instances,
-      first * DEBUG_LINE_INSTANCE_LAYOUT.arrayStride,
-      chunk,
-      0,
-      n * INSTANCE_FLOATS,
+      DEBUG_LINE_VERTEX_LAYOUT[1],
+      { fromAndWidth, to, color },
+      n,
+      first,
     );
   }
 

@@ -6,5 +6,5 @@
 export type VertexLayoutOptions<Fields extends string> = {
   readonly stepMode: GPUVertexStepMode;
   readonly fields?: readonly Fields[];
-  readonly overrides?: { readonly [K in Fields]?: GPUVertexFormat };
+  readonly overrides?: { readonly [K in NoInfer<Fields>]?: GPUVertexFormat };
 };

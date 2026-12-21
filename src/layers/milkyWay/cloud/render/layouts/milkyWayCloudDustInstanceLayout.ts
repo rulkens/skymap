@@ -1,13 +1,8 @@
-import { GEN_RECORD_BYTES } from '../../../../../services/engine/galaxyGenerator/v1/genRecordBytes';
+import { vertexLayoutOf } from '../../../../../../packages/shared/src/services/gpu/pipelines/vertexLayoutOf';
+import VERTEX from '../../../../../services/gpu/shaders/milkyWay/sprites/dust.wesl?static';
 
-/** Slot-1 dust record, mirroring generate.wesl's writer: pos@0, size@12, color@16, opacity@28. */
-export const MILKY_WAY_CLOUD_DUST_INSTANCE_LAYOUT: GPUVertexBufferLayout = {
-  arrayStride: GEN_RECORD_BYTES,
+/** Slot-1 dust record, mirroring generate.wesl's writer. */
+export const MILKY_WAY_CLOUD_DUST_INSTANCE_LAYOUT = vertexLayoutOf(VERTEX, 'vs', {
   stepMode: 'instance',
-  attributes: [
-    { shaderLocation: 1, offset: 0, format: 'float32x3' },
-    { shaderLocation: 2, offset: 12, format: 'float32' },
-    { shaderLocation: 3, offset: 16, format: 'float32x3' },
-    { shaderLocation: 4, offset: 28, format: 'float32' },
-  ],
-};
+  fields: ['inPos', 'inSize', 'inColor', 'inOp'],
+});

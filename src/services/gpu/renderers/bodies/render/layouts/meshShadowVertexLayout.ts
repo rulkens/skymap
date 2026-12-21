@@ -1,9 +1,7 @@
-import { MESH_VERTEX_SLOTS } from '../../../../../../data/mesh/meshVertexSlots';
+import { vertexLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/vertexLayoutOf';
+import VERTEX from '../../../../shaders/bodies/meshShadow/vertex.wesl?static';
 
 /** The position stream alone: the depth pass reads nothing else. */
-export const MESH_SHADOW_VERTEX_LAYOUT: GPUVertexBufferLayout[] = [
-  {
-    arrayStride: MESH_VERTEX_SLOTS[0].bytes,
-    attributes: [{ shaderLocation: 0, offset: 0, format: MESH_VERTEX_SLOTS[0].format }],
-  },
-];
+export const MESH_SHADOW_VERTEX_LAYOUT = [
+  vertexLayoutOf(VERTEX, 'vs', { stepMode: 'vertex', fields: ['position'] }),
+] as const;

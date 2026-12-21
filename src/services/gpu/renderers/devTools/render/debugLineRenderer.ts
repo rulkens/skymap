@@ -1,6 +1,6 @@
 import type { DebugLineRenderer } from '../@types/DebugLineRenderer';
 import { CAMERA_UNIFORM_BYTES } from '../../../lib/cameraUniforms';
-import { DEBUG_LINE_INSTANCE_LAYOUT } from '../../../lib/debugLineInstanceLayout';
+import { DEBUG_LINE_VERTEX_LAYOUT } from '../../../lib/debugLineVertexLayout';
 import { UNIT_QUAD_STRIP_CORNERS } from '../../../lib/unitQuad';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
@@ -33,12 +33,12 @@ export function createDebugLineRenderer(
           UNIT_QUAD_STRIP_CORNERS.byteLength,
           UNIT_QUAD_STRIP_CORNERS,
         ),
-        chunk: scratch('debug-line-chunk', {
-          floats: DEBUG_LINE_CHUNK_LINES * (DEBUG_LINE_INSTANCE_LAYOUT.arrayStride / 4),
-        }),
+        fromAndWidth: scratch('debug-line-from-width', { floats: DEBUG_LINE_CHUNK_LINES * 4 }),
+        to: scratch('debug-line-to', { floats: DEBUG_LINE_CHUNK_LINES * 3 }),
+        color: scratch('debug-line-color', { floats: DEBUG_LINE_CHUNK_LINES * 4 }),
         instances: vertexBuffer(
           'debug-line-instances',
-          DEBUG_LINE_MAX_LINES * DEBUG_LINE_INSTANCE_LAYOUT.arrayStride,
+          DEBUG_LINE_MAX_LINES * DEBUG_LINE_VERTEX_LAYOUT[1].arrayStride,
         ),
       },
     }),

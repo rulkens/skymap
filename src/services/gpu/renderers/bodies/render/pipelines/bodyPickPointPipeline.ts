@@ -7,7 +7,7 @@ import type { RenderPipelineSpec } from '../../../../../../../packages/shared/sr
 import type { BodyPickPipelineOptions } from '../../@types/BodyPickPipelineOptions';
 import STAR_POINT_PICK from '../../../../shaders/bodies/starPointPick.wesl?static';
 import { resolveDepthCompare } from '../../../../../../utils/gpu/resolveDepthCompare';
-import { BODY_PICK_POINT_STRIDE } from '../../data/bodyPickPointStride.constants';
+import { BODY_PICK_POINT_VERTEX_LAYOUT } from '../layouts/bodyPickPointVertexLayout';
 import { BODY_PICK_POINT_LAYOUT } from '../layouts/bodyPickPointLayout';
 
 export function bodyPickPointPipeline(opts: BodyPickPipelineOptions): RenderPipelineSpec {
@@ -17,16 +17,7 @@ export function bodyPickPointPipeline(opts: BodyPickPipelineOptions): RenderPipe
     vertex: {
       module: STAR_POINT_PICK,
       entryPoint: 'vs',
-      buffers: [
-        {
-          arrayStride: BODY_PICK_POINT_STRIDE,
-          stepMode: 'instance',
-          attributes: [
-            { shaderLocation: 0, offset: 0, format: 'float32x3' }, // posRelCamMpc
-            { shaderLocation: 1, offset: 12, format: 'uint32' }, // packedId
-          ],
-        },
-      ],
+      buffers: BODY_PICK_POINT_VERTEX_LAYOUT,
     },
     fragment: { module: STAR_POINT_PICK, entryPoint: 'fsPick', targets: [{ format: 'r32uint' }] },
     primitive: { topology: 'triangle-list' },

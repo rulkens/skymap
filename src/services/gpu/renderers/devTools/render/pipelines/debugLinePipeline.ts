@@ -5,8 +5,7 @@ import type { DebugLinePipelineOptions } from '../../@types/DebugLinePipelineOpt
 import VERTEX from '../../../../shaders/debugLines/vertex.wesl?static';
 import FRAGMENT from '../../../../shaders/debugLines/fragment.wesl?static';
 import { PREMULTIPLIED_OVER_BLEND } from '../../../../lib/blendStates';
-import { DEBUG_LINE_INSTANCE_LAYOUT } from '../../../../lib/debugLineInstanceLayout';
-import { UNIT_QUAD_VERTEX_LAYOUT } from '../../../../lib/unitQuad';
+import { DEBUG_LINE_VERTEX_LAYOUT } from '../../../../lib/debugLineVertexLayout';
 import { DEBUG_LINE_LAYOUT } from '../layouts/debugLineLayout';
 
 export function debugLinePipeline(opts: DebugLinePipelineOptions): RenderPipelineSpec {
@@ -16,7 +15,7 @@ export function debugLinePipeline(opts: DebugLinePipelineOptions): RenderPipelin
     vertex: {
       module: VERTEX,
       entryPoint: 'vs',
-      buffers: [UNIT_QUAD_VERTEX_LAYOUT, DEBUG_LINE_INSTANCE_LAYOUT],
+      buffers: DEBUG_LINE_VERTEX_LAYOUT,
     },
     fragment: {
       module: FRAGMENT,

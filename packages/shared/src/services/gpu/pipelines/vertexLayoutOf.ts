@@ -33,7 +33,7 @@ export function vertexLayoutOf<
   const S extends VertexShader,
   const E extends keyof S['vertexInputs'] & string,
   const F extends keyof S['vertexInputs'][E] & string = keyof S['vertexInputs'][E] & string,
->(shader: S, entry: E, options: VertexLayoutOptions<NoInfer<F>>): VertexLayout<F> {
+>(shader: S, entry: E, options: VertexLayoutOptions<F>): VertexLayout<F> {
   const inputs = shader.vertexInputs[entry];
   if (inputs === undefined) throw new Error(`${shader.label}: no vertex entry point '${entry}'`);
   const names = (options.fields ?? Object.keys(inputs)) as readonly F[];

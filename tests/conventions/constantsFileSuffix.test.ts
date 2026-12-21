@@ -337,7 +337,6 @@ const ALLOWED: readonly string[] = [
   'src/layers/lightTime/spheres/data/lightTimeSpheres.ts',
   'src/layers/localBubble/shell/data/localBubbleSliderFields.ts',
   'src/layers/localBubble/shell/data/localBubbleTint.ts',
-  'src/layers/localBubble/shell/data/shellVertexFormats.ts',
   'src/layers/milkyWay/card/data/milkyWayFacts.ts',
   'src/layers/milkyWay/card/data/milkyWayNames.ts',
   'src/layers/milkyWay/field/armClouds/data/armCloudMaxCount.ts',
