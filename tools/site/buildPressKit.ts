@@ -69,16 +69,16 @@ try {
     (typeof PRESS_KIT.inks)['light'],
   ][]) {
     const svg = wordmarkSvg(font, ink);
-    put(`logo/skymap-wordmark-${name}.svg`, svg);
+    put(`logo/cosmomap-wordmark-${name}.svg`, svg);
     // Rasterised well above the target width, then brought down, so the trail's thin stroke stays smooth.
     const png = await sharp(Buffer.from(svg), { density: 600 })
       .resize({ width: PRESS_KIT.logoWidth })
       .png()
       .toBuffer();
-    put(`logo/skymap-wordmark-${name}.png`, png);
+    put(`logo/cosmomap-wordmark-${name}.png`, png);
     const margin = Math.round(PRESS_KIT.logoWidth * 0.15);
     put(
-      `logo/skymap-wordmark-${name}-on-${name === 'light' ? 'black' : 'white'}.png`,
+      `logo/cosmomap-wordmark-${name}-on-${name === 'light' ? 'black' : 'white'}.png`,
       await sharp(png)
         .extend({
           top: margin,
@@ -95,10 +95,10 @@ try {
 
   // The app icon as macOS draws it, on Apple's 1024 grid with its shadow.
   const icon = Buffer.from(cosmoMapIcon('mac', 'large'));
-  put('icon/skymap-icon.svg', icon);
+  put('icon/cosmomap-icon.svg', icon);
   for (const size of PRESS_KIT.iconSizes) {
     put(
-      `icon/skymap-icon-${size}.png`,
+      `icon/cosmomap-icon-${size}.png`,
       await sharp(icon, { density: (72 * size) / 1024 })
         .resize(size, size)
         .png()

@@ -1,5 +1,5 @@
 /**
- * SettingsPanelPreview — the store-free composite of skymap's real SettingsPanel,
+ * SettingsPanelPreview — the store-free composite of cosmomap's real SettingsPanel,
  * for the design-sync bundle.
  *
  * This is scratch tooling, NOT repo src: the one-component-per-file /

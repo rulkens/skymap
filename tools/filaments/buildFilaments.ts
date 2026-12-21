@@ -508,7 +508,7 @@ const ALL_SOURCE_FILES = [
  * filament-generation pipeline.
  *
  * Distance gating is *euclidean* against the world origin (Earth/Sun
- * position in skymap world coords).  Galaxies are stored in cz/H0
+ * position in cosmomap world coords).  Galaxies are stored in cz/H0
  * comoving Mpc which is a fine approximation to true distance at
  * redshifts ≪ 1; refining to a luminosity / angular-diameter
  * distance is unnecessary at this scale (cz < 14000 km/s for the

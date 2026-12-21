@@ -1,5 +1,5 @@
 /**
- * Write the web app's and the site's icons from the Skymap mark (packages/website utils/cosmoMapIcon):
+ * Write the web app's and the site's icons from the CosmoMap mark (packages/website utils/cosmoMapIcon):
  * `public/favicon.svg`, the small drawing on a rounded tile, which must read at 16 px in a light or a
  * dark tab, and the PNGs, the large drawing on a square tile: 180 px for iOS home-screen shortcuts
  * (iOS renders no SVG icon and rounds the corners itself), 192 and 512 px for the remote's web app

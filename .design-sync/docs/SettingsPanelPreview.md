@@ -4,7 +4,7 @@ category: HUD
 
 # SettingsPanelPreview
 
-The renderer settings panel — skymap's main HUD control surface, a collapsible
+The renderer settings panel — CosmoMap's main HUD control surface, a collapsible
 translucent glass panel of foldable sections that toggle catalog layers and tune
 the look of the scene. This is a self-contained, interactive preview of the real
 `SettingsPanel`: every toggle, slider, dropdown, and tier chip is wired to local

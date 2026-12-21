@@ -244,7 +244,7 @@ export function apiPlugin(): Plugin {
                     const r = await fetch(url, {
                       headers: {
                         'User-Agent':
-                          'skymap-curator/0.3 (https://github.com/rulkens/skymap; rulkens@gmail.com)',
+                          'cosmomap-curator/0.3 (https://github.com/rulkens/skymap; rulkens@gmail.com)',
                       },
                     });
                     if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
@@ -282,7 +282,7 @@ export function apiPlugin(): Plugin {
                 const r = await fetch(u, {
                   headers: {
                     'User-Agent':
-                      'skymap-curator/0.3 (https://github.com/rulkens/skymap; rulkens@gmail.com)',
+                      'cosmomap-curator/0.3 (https://github.com/rulkens/skymap; rulkens@gmail.com)',
                   },
                 });
                 if (!r.ok) throw new Error(`HTTP ${r.status} for ${u}`);

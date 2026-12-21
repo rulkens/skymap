@@ -2,7 +2,7 @@
 /**
  * buildLocalBubbleShell — bakes O'Neill+2024's Local Bubble shell table into
  * the runtime `.shell` mesh. Source table is STAR-SHAPED in its own GALACTIC
- * frame; rotating to skymap's draw frame is the renderer's job, so a frame
+ * frame; rotating to cosmomap's draw frame is the renderer's job, so a frame
  * bug shows as rotation, not bytes.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';

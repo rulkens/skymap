@@ -4,7 +4,7 @@
 # it is pure waste — for the crawler (binary garbage), for the bucket
 # (request volume), and for any LLM that ingests it (zero usable text).
 #
-# Indexable content for skymap lives on the main domain; see
+# Indexable content for cosmomap lives on the main domain; see
 # https://cosmomap.org/robots.txt and /sitemap.xml.
 
 User-agent: *

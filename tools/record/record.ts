@@ -1,5 +1,5 @@
 /**
- * record — the offline take recorder: play one skymap take (a tour, optionally
+ * record — the offline take recorder: play one cosmomap take (a tour, optionally
  * windowed to beats, or a standalone clip) under CDP virtual time in headless
  * Chromium and encode the captured frames straight to an mp4.
  *

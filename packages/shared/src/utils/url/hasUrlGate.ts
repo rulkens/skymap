@@ -1,7 +1,7 @@
 /**
  * hasUrlGate — unified read of a boolean URL query-string flag.
  *
- * The skymap project uses URL-gated dev features (e.g. `?debug`,
+ * The cosmomap project uses URL-gated dev features (e.g. `?debug`,
  * `?gpuTimings`).  Before this helper landed, each call site spelled
  * the window read + parse boilerplate out; four copies of that was
  * one too many.  This helper collapses it to `hasUrlGate('foo')`.

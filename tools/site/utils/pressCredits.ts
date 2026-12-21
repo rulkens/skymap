@@ -33,21 +33,21 @@ export function pressCredits(
     ].join('\n');
   });
   return [
-    'Skymap press kit: credits and terms',
+    'CosmoMap press kit: credits and terms',
     '',
     terms.join(' '),
     `Write to ${CONTACT_EMAIL} before you reuse a picture or the film.`,
     '',
     ...blocks.flatMap((block) => [block, '']),
     plan.filmFile,
-    '  A cut of the flight on the Skymap website, recorded from the app.',
+    '  A cut of the flight on the CosmoMap website, recorded from the app.',
     `  Credit to print: ${plan.filmCredit}.`,
     '',
     plan.portraitFile,
     `  Credit to print: ${plan.portraitCredit}.`,
     '',
     'logo/ and icon/',
-    '  The Skymap wordmark and app icon. The word is set in Cormorant Garamond by Christian Thalmann of Catharsis Fonts (SIL Open Font Licence 1.1).',
+    '  The CosmoMap wordmark and app icon. The word is set in Cormorant Garamond by Christian Thalmann of Catharsis Fonts (SIL Open Font Licence 1.1).',
     '',
   ].join('\n');
 }

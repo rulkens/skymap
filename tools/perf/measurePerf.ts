@@ -1,5 +1,5 @@
 /**
- * measurePerf — the headless GPU-timing harness: drive skymap to a fixed camera
+ * measurePerf — the headless GPU-timing harness: drive cosmomap to a fixed camera
  * pose in real Chromium, sample per-pass GPU timings for both encode
  * strategies, and print a per-scenario table with a per-pass floor estimate.
  *

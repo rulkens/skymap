@@ -2,7 +2,7 @@
  * Flow Workbench — Vite dev server config.
  *
  * The Flow Workbench is a CF4++ peculiar-velocity flow visualiser. Like the
- * famous-curator, it is a sibling dev tool rather than part of the skymap
+ * famous-curator, it is a sibling dev tool rather than part of the cosmomap
  * runtime bundle, so it gets its own self-contained Vite app:
  *
  *  - Its own port (`../utils/io/devPorts.ts`), clear of the other tools' so

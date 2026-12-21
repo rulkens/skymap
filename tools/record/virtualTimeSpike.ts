@@ -9,7 +9,7 @@
  * halves are individually proven — headless WebGPU + screenshots works (see
  * playwright.config.ts's launch notes), and virtual time + canvas
  * stepping is the mechanism behind timecut-class capture tools — but nobody
- * has shown that on skymap each budget grant reliably fires rAF → the render
+ * has shown that on cosmomap each budget grant reliably fires rAF → the render
  * scheduler → runFrame → submit → *present* before the per-frame screenshot
  * composites. If presentation lags a grant, every captured frame shows the
  * previous frame's pixels (or a frozen canvas), and the whole recorder
@@ -157,7 +157,7 @@ function parseArgs(argv: readonly string[]): SpikeOptions {
     }
   }
   if (options.out === '') {
-    options.out = mkdtempSync(join(tmpdir(), 'skymap-virtual-time-spike-'));
+    options.out = mkdtempSync(join(tmpdir(), 'cosmomap-virtual-time-spike-'));
   }
   return options;
 }

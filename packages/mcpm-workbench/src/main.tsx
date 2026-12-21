@@ -1,5 +1,5 @@
 /**
- * MCPM Workbench — entry point. Imports the shared skymap design tokens
+ * MCPM Workbench — entry point. Imports the shared cosmomap design tokens
  * (`packages/shared/src/styles/global.css`) so the tool inherits the main app's
  * palette/typography, then mounts the React <App> shell. `?probe`
  * (probeGpuErrors.ts, the headless GPU-error gate) needs no wiring here: it

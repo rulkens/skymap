@@ -1,7 +1,7 @@
 /**
  * Slider — a value slider that folds the label and the value into one pill (label
  * left, value right, the fill bar behind both), so a stack reads as a dense dial
- * board; dialkit's Slider in skymap's tokens. No native range input: `role="slider"`
+ * board; dialkit's Slider in cosmomap's tokens. No native range input: `role="slider"`
  * and the keys are ours, and the fill's CSS transition makes a key nudge glide
  * (`.dragging` drops it so a drag tracks the pointer). A drag maps clientX across
  * the full padded width to [min, max], snapped to `step`. Right-click or Enter

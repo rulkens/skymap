@@ -1,4 +1,4 @@
-# Cloudflare Workers deploy config for Skymap.
+# Cloudflare Workers deploy config for CosmoMap.
 #
 # The Worker (src/worker.ts) is a thin pass-through to the static assets
 # in `dist/`, plus the website's contact endpoint (closed until configured).

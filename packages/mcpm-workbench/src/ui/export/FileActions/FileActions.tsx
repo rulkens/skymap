@@ -84,7 +84,7 @@ function FileActions({
             )}
           </ButtonTip>
           <ButtonTip
-            tip="Downloads the trace packed as a .scfd scalar field, the volume format Skymap draws."
+            tip="Downloads the trace packed as a .scfd scalar field, the volume format CosmoMap draws."
             align="end"
           >
             {(describedBy) => (

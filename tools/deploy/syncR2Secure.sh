@@ -27,8 +27,8 @@
 #   security add-generic-password -a "$USER" -s cosmomap-cloudflare-zone-id  -w 'ZONE_ID'
 #
 #   # Linux (libsecret-tools)
-#   echo -n 'TOKEN'   | secret-tool store --label='Skymap CF API token' service skymap account cloudflare-api-token
-#   echo -n 'ZONE_ID' | secret-tool store --label='Skymap CF zone id'   service skymap account cloudflare-zone-id
+#   echo -n 'TOKEN'   | secret-tool store --label='CosmoMap CF API token' service cosmomap account cloudflare-api-token
+#   echo -n 'ZONE_ID' | secret-tool store --label='CosmoMap CF zone id'   service cosmomap account cloudflare-zone-id
 #
 # Bulk groups (the Earth tiles) additionally need R2's *S3 API* credentials,
 # which are a different thing from the Cloudflare API token above — create
@@ -43,7 +43,7 @@ set -euo pipefail
 
 KEYCHAIN_TOKEN_NAME="cosmomap-cloudflare-api-token"
 KEYCHAIN_ZONE_NAME="cosmomap-cloudflare-zone-id"
-SECRET_TOOL_SERVICE="skymap"
+SECRET_TOOL_SERVICE="cosmomap"
 SECRET_TOOL_TOKEN_ACCOUNT="cloudflare-api-token"
 SECRET_TOOL_ZONE_ACCOUNT="cloudflare-zone-id"
 

@@ -6,7 +6,7 @@
 //!
 //! d3-celestial's `constellations.lines.json` is a flat sky map: each figure is
 //! a `MultiLineString` of `[ra, dec]` vertices, drawn on the celestial sphere at
-//! a nominal radius. skymap is a real 3D volume, so a flat overlay would float
+//! a nominal radius. cosmomap is a real 3D volume, so a flat overlay would float
 //! at a wrong depth and shear as the camera leaves Earth. Instead every polyline
 //! vertex is resolved to the actual heliocentric position of the star it traces,
 //! so the figure sits on its real stars and only reads as "the constellation"

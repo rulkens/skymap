@@ -1,5 +1,5 @@
 /**
- * WGSL size/alignment for the primitive types skymap's uniform structs use.
+ * WGSL size/alignment for the primitive types cosmomap's uniform structs use.
  * `vec3<f32>` is the trap: 12 bytes of data on a 16-byte alignment, so a
  * following member does NOT start at +12. Undefined for anything else —
  * callers resolve their own named struct types before falling through here.
