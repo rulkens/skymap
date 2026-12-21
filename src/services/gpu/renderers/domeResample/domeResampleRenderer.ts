@@ -9,16 +9,20 @@
 
 import type { DomeResampleRenderer } from '../../../../@types/rendering/DomeResampleRenderer';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
-import vsCode from '../../shaders/domeResample/vertex.wesl?static';
-import fsCode from '../../shaders/domeResample/fragment.wesl?static';
-import fsOcclusionCode from '../../shaders/domeResample/fragmentOcclusion.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  DOME_RESAMPLE_LAYOUT,
+  DOME_RESAMPLE_OCCLUSION_LAYOUT,
+  domeResampleOcclusionPipeline,
+  domeResamplePipeline,
+} from './domeResampleRendererPipelines';
 
-export function createDomeResampleRenderer(init: {
+export async function createDomeResampleRenderer(init: {
   readonly device: GPUDevice;
   readonly targetFormat: GPUTextureFormat;
   readonly occlusionFormat: GPUTextureFormat;
-}): DomeResampleRenderer {
+}): Promise<DomeResampleRenderer> {
   const { device, targetFormat, occlusionFormat } = init;
 
   const sampler = device.createSampler({
@@ -29,61 +33,12 @@ export function createDomeResampleRenderer(init: {
     addressModeV: 'clamp-to-edge',
   });
 
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'domeResample-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'float', viewDimension: '2d-array' },
-      },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-    ],
-  });
-
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'domeResample.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'domeResample.fragment');
-  const pipeline = device.createRenderPipeline({
-    label: 'domeResample-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'domeResample-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: { module: vsModule, entryPoint: 'vs' },
-    // No blend and no depth: the resample replaces every hdr pixel outright.
-    fragment: { module: fsModule, entryPoint: 'fs', targets: [{ format: targetFormat }] },
-    primitive: { topology: 'triangle-list' },
-  });
-
-  // The masks are a 32-bit float texture: unfilterable, read by `textureLoad` alone.
-  const occlusionLayout = device.createBindGroupLayout({
-    label: 'domeResample-occlusion-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'unfilterable-float', viewDimension: '2d-array' },
-      },
-    ],
-  });
-  const occlusionPipeline = device.createRenderPipeline({
-    label: 'domeResample-occlusion-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'domeResample-occlusion-pipeline-layout',
-      bindGroupLayouts: [occlusionLayout],
-    }),
-    vertex: { module: vsModule, entryPoint: 'vs' },
-    fragment: {
-      module: createShaderModuleWithDevLog(
-        device,
-        fsOcclusionCode,
-        'domeResample.fragmentOcclusion',
-      ),
-      entryPoint: 'fs',
-      targets: [{ format: occlusionFormat }],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
+  const resampleLayout = bindGroupLayout(device, DOME_RESAMPLE_LAYOUT);
+  const occlusionLayout = bindGroupLayout(device, DOME_RESAMPLE_OCCLUSION_LAYOUT);
+  const [pipeline, occlusionPipeline] = await Promise.all([
+    renderPipeline(device, domeResamplePipeline(targetFormat)),
+    renderPipeline(device, domeResampleOcclusionPipeline(occlusionFormat)),
+  ]);
 
   function drawOcclusion(pass: GPURenderPassEncoder, faceMasks: GPUTextureView): void {
     pass.setPipeline(occlusionPipeline);
@@ -101,7 +56,7 @@ export function createDomeResampleRenderer(init: {
   function draw(pass: GPURenderPassEncoder, faces: GPUTextureView): void {
     const bindGroup = device.createBindGroup({
       label: 'domeResample-bg',
-      layout: bindGroupLayout,
+      layout: resampleLayout,
       entries: [
         { binding: 0, resource: faces },
         { binding: 1, resource: sampler },

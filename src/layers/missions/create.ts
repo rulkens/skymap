@@ -8,7 +8,7 @@ import { CRAFT_ENTRY } from './sources/craft';
 
 export async function create(deps: LayerCoreDeps): Promise<MissionsRuntime> {
   return {
-    glintRenderer: createBodyGlintRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
+    glintRenderer: await createBodyGlintRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
     pickCode: deps.pickCode(CRAFT_ENTRY.id),
     meshBodies: deps.meshBodies,
   };

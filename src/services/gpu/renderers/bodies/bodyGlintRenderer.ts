@@ -51,13 +51,16 @@
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { BodyGlintRenderer } from '../../../../@types/rendering/BodyGlintRenderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
-import vsCode from '../../shaders/bodies/bodyGlint/vertex.wesl?static';
-import fsCode from '../../shaders/bodies/bodyGlint/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { CAMERA_UNIFORM_BYTES, writeCameraPrefix } from '../../lib/cameraUniforms';
-import { ADDITIVE_BLEND } from '../../lib/blendStates';
-import { SCENE_PLANETS } from '../../../../data/bodies/scenePlanets';
 import { BODY_GLINT_INSTANCE_FLOATS } from '../../../../data/rendering/bodyGlintInstanceFloats';
+import { SCENE_PLANETS } from '../../../../data/bodies/scenePlanets';
+import {
+  BODY_GLINT_LAYOUT,
+  BODY_GLINT_STRIDE,
+  bodyGlintPipeline,
+} from './bodyGlintRendererPipelines';
 
 // Headroom past today's exact seed count, so a new SCENE_PLANETS entry can
 // still land without touching this file.
@@ -79,12 +82,10 @@ const GLINT_CAPACITY_MARGIN = 4;
  */
 export const MAX_GLINTS = SCENE_PLANETS.length + GLINT_CAPACITY_MARGIN;
 
-const STRIDE = BODY_GLINT_INSTANCE_FLOATS * 4; // 28 bytes
-
-export function createBodyGlintRenderer(
+export async function createBodyGlintRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): BodyGlintRenderer {
+): Promise<BodyGlintRenderer> {
   // ── Uniform buffer + CPU scratch ──────────────────────────────────────────
   //
   // The bare 80-byte CameraUniforms prefix: floats 0..15 = viewProj,
@@ -97,63 +98,14 @@ export function createBodyGlintRenderer(
   const uniformScratch = new Float32Array(CAMERA_UNIFORM_BYTES / 4);
 
   // ── Bind group (explicit layout, not 'auto') ──────────────────────────────
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'body-glints-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX,
-        buffer: { type: 'uniform' },
-      },
-    ],
-  });
   const bindGroup = device.createBindGroup({
     label: 'body-glints-bg',
-    layout: bindGroupLayout,
+    layout: bindGroupLayout(device, BODY_GLINT_LAYOUT),
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
 
-  // ── Shader modules ────────────────────────────────────────────────────────
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'bodyGlint.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'bodyGlint.fragment');
-
   // ── Render pipeline (additive, depthless — see module header) ─────────────
-  const pipeline = device.createRenderPipeline({
-    label: 'body-glints-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'body-glints-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: {
-      module: vsModule,
-      entryPoint: 'vs',
-      buffers: [
-        {
-          arrayStride: STRIDE,
-          stepMode: 'instance',
-          attributes: [
-            { shaderLocation: 0, offset: 0, format: 'float32x3' }, // position
-            { shaderLocation: 1, offset: 12, format: 'float32x3' }, // color
-            { shaderLocation: 2, offset: 24, format: 'float32' }, // brightness
-          ],
-        },
-      ],
-    },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [
-        {
-          format: targetFormat,
-          // One/one additive blend on premultiplied output — overlapping glints
-          // brighten, matching the star points' HDR convention.
-          blend: ADDITIVE_BLEND,
-        },
-      ],
-    },
-    primitive: { topology: 'triangle-list' },
-    // NO depthStencil: the hdr target has no depth attachment.
-  });
+  const pipeline = await renderPipeline(device, bodyGlintPipeline(targetFormat));
 
   // ── Glint instance buffer (fixed capacity) ────────────────────────────────
   //
@@ -163,7 +115,7 @@ export function createBodyGlintRenderer(
   // MAX_GLINTS seeded bodies, so no grow logic is needed.
   const instanceBuffer = device.createBuffer({
     label: 'body-glints-instance-buffer',
-    size: MAX_GLINTS * STRIDE,
+    size: MAX_GLINTS * BODY_GLINT_STRIDE,
     usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
   });
 

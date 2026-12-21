@@ -12,38 +12,21 @@
  * vertex-stride keep-rule — a byte-layout drift here silently reads garbage).
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
+import { fakeGpuDevice, type FakePass } from '../../../../helpers/gpu/fakeGpuDevice';
 import {
   createBodyGlintRenderer,
   MAX_GLINTS,
 } from '../../../../../src/services/gpu/renderers/bodies/bodyGlintRenderer';
 import { BODY_GLINT_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../../../../src/data/rendering/bodyGlintInstanceFloats';
 
-function mockDevice(renderPipelines?: GPURenderPipelineDescriptor[]): GPUDevice {
-  return {
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBuffer: vi.fn((desc: GPUBufferDescriptor) => ({ label: desc.label, destroy: vi.fn() })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createBindGroup: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-      renderPipelines?.push(desc);
-      return {};
-    }),
-    queue: { writeBuffer: vi.fn() },
-  } as unknown as GPUDevice;
+function newPass(device: ReturnType<typeof fakeGpuDevice>) {
+  const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
+  return { pass, record: device.calls.passes.at(-1)! };
 }
 
-function mockPass(): GPURenderPassEncoder {
-  return {
-    setPipeline: vi.fn(),
-    setBindGroup: vi.fn(),
-    setVertexBuffer: vi.fn(),
-    draw: vi.fn(),
-  } as unknown as GPURenderPassEncoder;
-}
+const drawArgs = (record: FakePass) =>
+  record.commands.filter((c) => c.method === 'draw').map((c) => c.args);
 
 // One packed instance record (position + color + brightness) per glint.
 function batch(count: number): Float32Array {
@@ -51,38 +34,38 @@ function batch(count: number): Float32Array {
 }
 
 describe('createBodyGlintRenderer', () => {
-  it('draws 6×count, clamps count to the cap, and no-ops a zero-count batch', () => {
-    const renderer = createBodyGlintRenderer(mockDevice(), 'rgba16float');
+  it('draws 6×count, clamps count to the cap, and no-ops a zero-count batch', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createBodyGlintRenderer(device, 'rgba16float');
 
     // Zero count — nothing packed, nothing drawn.
-    const empty = mockPass();
-    renderer.draw(empty, batch(0), 0, new Float32Array(16), [1920, 1080], 1000);
-    expect(empty.draw).not.toHaveBeenCalled();
+    const empty = newPass(device);
+    renderer.draw(empty.pass, batch(0), 0, new Float32Array(16), [1920, 1080], 1000);
+    expect(drawArgs(empty.record)).toEqual([]);
 
     // Two glints — one instanced draw of 6 vertices × 2 instances.
-    const two = mockPass();
-    renderer.draw(two, batch(2), 2, new Float32Array(16), [1920, 1080], 1000);
-    expect(two.draw).toHaveBeenCalledTimes(1);
-    expect(two.draw).toHaveBeenCalledWith(6, 2);
+    const two = newPass(device);
+    renderer.draw(two.pass, batch(2), 2, new Float32Array(16), [1920, 1080], 1000);
+    expect(drawArgs(two.record)).toEqual([[6, 2]]);
 
     // Over-count — clamped to MAX_GLINTS rather than running off the buffer.
-    const over = mockPass();
+    const over = newPass(device);
     renderer.draw(
-      over,
+      over.pass,
       batch(MAX_GLINTS + 10),
       MAX_GLINTS + 10,
       new Float32Array(16),
       [1920, 1080],
       1000,
     );
-    expect(over.draw).toHaveBeenCalledWith(6, MAX_GLINTS);
+    expect(drawArgs(over.record)).toEqual([[6, MAX_GLINTS]]);
   });
 
-  it('bakes the additive depthless profile — targetFormat + one/one blend, no depthStencil', () => {
-    const renderPipelines: GPURenderPipelineDescriptor[] = [];
-    createBodyGlintRenderer(mockDevice(renderPipelines), 'rgba16float');
-    expect(renderPipelines).toHaveLength(1);
-    const desc = renderPipelines[0]!;
+  it('bakes the additive depthless profile — targetFormat + one/one blend, no depthStencil', async () => {
+    const device = fakeGpuDevice();
+    await createBodyGlintRenderer(device, 'rgba16float');
+    expect(device.calls.createRenderPipelineAsync).toHaveLength(1);
+    const desc = device.calls.createRenderPipelineAsync[0]!;
     const target = Array.from(desc.fragment!.targets!)[0]!;
     expect(target!.format).toBe('rgba16float');
     expect(target!.blend).toMatchObject({
@@ -94,10 +77,10 @@ describe('createBodyGlintRenderer', () => {
     expect(desc.depthStencil).toBeUndefined();
   });
 
-  it('instance layout stays byte-exact with bodyGlint/vertex.wesl — stride 28, offsets 0/12/24', () => {
-    const renderPipelines: GPURenderPipelineDescriptor[] = [];
-    createBodyGlintRenderer(mockDevice(renderPipelines), 'rgba16float');
-    const buffers = Array.from(renderPipelines[0]!.vertex.buffers!);
+  it('instance layout stays byte-exact with bodyGlint/vertex.wesl — stride 28, offsets 0/12/24', async () => {
+    const device = fakeGpuDevice();
+    await createBodyGlintRenderer(device, 'rgba16float');
+    const buffers = Array.from(device.calls.createRenderPipelineAsync[0]!.vertex.buffers!);
     expect(buffers).toHaveLength(1);
     const layout = buffers[0]!;
     expect(layout!.arrayStride).toBe(INSTANCE_FLOATS * 4);

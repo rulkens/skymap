@@ -15,67 +15,29 @@
 import type { OrbitTrailDrawArgs } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrailDrawArgs';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { OrbitTrailRenderer } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrailRenderer';
-import vsCode from '../../shaders/bodies/orbitTrail/vertex.wesl?static';
-import fsCode from '../../shaders/bodies/orbitTrail/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { ADDITIVE_BLEND } from '../../lib/blendStates';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { lazyCompile } from '../../../../../packages/shared/src/services/gpu/pipelines/lazyCompile';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { RIBBON_SEGMENTS } from '../../../../data/bodies/orbitTrailConstants';
 import { OCCLUDER_UNIFORM_BYTES, createTrailOcclusionUniforms } from './trailOcclusionUniforms';
-
-/**
- * Float32 slots per per-instance record: three `Ginv` columns (12) + colour
- * + eccentricity (4) + mean anomaly + fade + viewport (4) + three clip-basis
- * vec4s `Cc`/`Ac`/`Bc` (12, the ribbon impostor's addition —
- * centre/semi-major/semi-minor of the world ellipse, projected), the
- * CPU-clipped visible arc `eStart`/`eSpan` (2), then the eye-relative 3D
- * basis the occlusion test rebuilds orbit points from (12, see
- * `eyeRelativeOrbitBasisKm`) = 46. The caller writes each orbit's record at
- * `i * INSTANCE_FLOATS`.
- */
-export const INSTANCE_FLOATS = 46;
-
-/** Per-instance byte stride: 46 × 4 = 184. Must match the pipeline's
- * instance-buffer descriptor AND `orbitTrail/io.wesl`'s `OrbitInstance`. */
-export const INSTANCE_STRIDE = INSTANCE_FLOATS * 4; // 184 bytes
-
-/**
- * Per-instance vertex attributes at `@location`s 1..12 — the three `Ginv`
- * columns, colour+eccentricity, mean anomaly+fade, the three clip-basis
- * vec4s, the visible-arc interval, then the three eye-relative basis vec4s.
- * There is no `@location(0)`: `vsRibbon` generates its own geometry from
- * `@builtin(vertex_index)`, so this instance buffer is the pipeline's ONLY
- * vertex buffer. Byte offsets must match `orbitTrail/io.wesl`'s
- * `OrbitInstance` exactly — pinned against that struct by
- * orbitTrailConstants.parity.test.ts.
- */
-export const INSTANCE_ATTRIBUTES: readonly GPUVertexAttribute[] = [
-  { shaderLocation: 1, offset: 0, format: 'float32x4' }, // Ginv column 0 (.xyz + pad)
-  { shaderLocation: 2, offset: 16, format: 'float32x4' }, // Ginv column 1
-  { shaderLocation: 3, offset: 32, format: 'float32x4' }, // Ginv column 2
-  { shaderLocation: 4, offset: 48, format: 'float32x4' }, // color.rgb + eccentricity
-  { shaderLocation: 5, offset: 64, format: 'float32x4' }, // meanAnomalyRad + fadeAlpha + viewportPx
-  { shaderLocation: 6, offset: 80, format: 'float32x4' }, // clip basis centre Cc
-  { shaderLocation: 7, offset: 96, format: 'float32x4' }, // clip basis semi-major Ac
-  { shaderLocation: 8, offset: 112, format: 'float32x4' }, // clip basis semi-minor Bc
-  { shaderLocation: 9, offset: 128, format: 'float32x2' }, // visible arc eStart, eSpan
-  { shaderLocation: 10, offset: 136, format: 'float32x4' }, // eye-relative ellipse centre (km)
-  { shaderLocation: 11, offset: 152, format: 'float32x4' }, // eye-relative semi-major A (km)
-  { shaderLocation: 12, offset: 168, format: 'float32x4' }, // eye-relative semi-minor B (km)
-];
+import {
+  INSTANCE_FLOATS,
+  INSTANCE_STRIDE,
+  ORBIT_TRAIL_LAYOUT,
+  orbitTrailDebugPipeline,
+  orbitTrailPipeline,
+} from './orbitTrailRendererPipelines';
 
 /** Float slot of `viewportPx.x` in an instance record (location 5's `.zw`).
  *  Taking the viewport from the record the vertex stage divides by is what
  *  keeps the two stages' idea of the viewport from ever diverging. */
 const INSTANCE_VIEWPORT_FLOAT = 18;
 
-export function createOrbitTrailRenderer(
+export async function createOrbitTrailRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): OrbitTrailRenderer {
-  // ONE vertex module, ONE fragment module — both shared with the debug pair.
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'orbitTrail.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'orbitTrail.fragment');
-
+  requestRender: () => void,
+): Promise<OrbitTrailRenderer> {
   // The frame's occluder spheres: the ONE uniform, per frame not per orbit,
   // read by the fragment stage only. Explicit layout, never 'auto'.
   const occluderBuffer = device.createBuffer({
@@ -84,59 +46,12 @@ export function createOrbitTrailRenderer(
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
   const occluderUniforms = createTrailOcclusionUniforms();
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'orbit-trail-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
-    ],
-  });
-  const pipelineLayout = device.createPipelineLayout({
-    label: 'orbit-trail-pipeline-layout',
-    bindGroupLayouts: [bindGroupLayout],
-  });
-
-  // Shared with the debug pipeline below — same instance record, same
-  // profile. Spread because `@webgpu/types` declares `attributes` mutable
-  // while the module-level export is readonly.
-  const vertexBuffers: GPUVertexBufferLayout[] = [
-    {
-      arrayStride: INSTANCE_STRIDE,
-      stepMode: 'instance',
-      attributes: [...INSTANCE_ATTRIBUTES],
-    },
-  ];
-  const fragmentTargets: GPUColorTargetState[] = [{ format: targetFormat, blend: ADDITIVE_BLEND }];
-  const primitive: GPUPrimitiveState = { topology: 'triangle-list', cullMode: 'none' };
-
-  // NO depthStencil: the hdr target has no depth attachment, and declaring a
-  // depth format for a depthless pass errors. Production and debug share
-  // every field but label and fragment entry point — one factory for both.
-  function makeRibbonPipeline(label: string, fsEntryPoint: string): GPURenderPipeline {
-    return device.createRenderPipeline({
-      label,
-      layout: pipelineLayout,
-      vertex: { module: vsModule, entryPoint: 'vsRibbon', buffers: vertexBuffers },
-      fragment: { module: fsModule, entryPoint: fsEntryPoint, targets: fragmentTargets },
-      primitive,
-    });
-  }
-
-  const ribbonPipeline = makeRibbonPipeline('orbit-trail-ribbon-pipeline', 'fs');
-
-  // The `debug.overlays['orbit-trail-impostor']` overlay, over the SAME vertex stage/
-  // buffers/profile as the production pipeline but the constant-colour
-  // `fsImpostorRibbon` entry point. Built LAZILY on first enable — the
-  // overlay is off in production, so an unused pipeline is pure init cost
-  // nobody pays for.
-  let debugRibbonPipeline: GPURenderPipeline | null = null;
-  function ensureDebugPipelines(): void {
-    if (debugRibbonPipeline !== null) return;
-    debugRibbonPipeline = makeRibbonPipeline(
-      'orbit-trail-debug-ribbon-pipeline',
-      'fsImpostorRibbon',
-    );
-  }
+  const ribbonPipeline = await renderPipeline(device, orbitTrailPipeline(targetFormat));
+  const debugRibbonPipeline = lazyCompile(
+    'orbit-trail-debug',
+    () => renderPipeline(device, orbitTrailDebugPipeline(targetFormat)),
+    requestRender,
+  );
 
   // Grown on demand, sized by SLOTS (`instances.length / INSTANCE_FLOATS`),
   // not by `count` — mirrors starPointRenderer's instance buffer. No fixed
@@ -194,7 +109,7 @@ export function createOrbitTrailRenderer(
         depthView: depth.view,
         group: device.createBindGroup({
           label: 'orbit-trail-bg',
-          layout: bindGroupLayout,
+          layout: bindGroupLayout(device, ORBIT_TRAIL_LAYOUT),
           entries: [
             { binding: 0, resource: { buffer: occluderBuffer } },
             { binding: 1, resource: depth.view },
@@ -211,9 +126,9 @@ export function createOrbitTrailRenderer(
     // this draw is IN ADDITION to the production one above, reusing the
     // exact same vertex count so the overlay lands on the real geometry
     // rather than some independently-derived footprint.
-    if (showImpostor) {
-      ensureDebugPipelines();
-      pass.setPipeline(debugRibbonPipeline!);
+    const debug = showImpostor ? debugRibbonPipeline.get() : null;
+    if (debug) {
+      pass.setPipeline(debug);
       pass.draw(RIBBON_SEGMENTS * 6, count, 0, 0);
     }
   }

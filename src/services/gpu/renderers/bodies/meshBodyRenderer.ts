@@ -22,8 +22,6 @@ import type { MeshShadowLayer } from '../../../../@types/rendering/MeshShadowLay
 import type { ClaimTimestampWrites } from '../../../../@types/gpu/timing/ClaimTimestampWrites';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import {
-  MESH_SHADOW_DEPTH_BIAS,
-  MESH_SHADOW_DEPTH_BIAS_SLOPE,
   MESH_SHADOW_GROUND_CASTERS,
   MESH_SHADOW_MAP_PX,
   MESH_SHADOW_SAMPLER,
@@ -36,36 +34,34 @@ import { meshShadowLightFromLocal } from '../../../../utils/meshBodies/meshShado
 import { meshShadowLightFromEye } from '../../../../utils/meshBodies/meshShadowLightFromEye';
 import { meshShadowNeedsRender } from '../../../../utils/meshBodies/meshShadowNeedsRender';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
-import { MESH_BODY_UNIFORM_BYTES } from '../../../../data/mesh/meshBodyUniformLayout';
 import { APP_CUBEMAP_CAPTURE_REGISTRY } from '../../../../compositions/appCubemapCaptures';
-import { MESH_TEXTURE_SLOTS } from '../../../../data/mesh/meshTextureSlots';
+import { MESH_BODY_UNIFORM_BYTES } from '../../../../data/mesh/meshBodyUniformLayout';
+import { CONTACT_SHADOW_UNIFORM_BYTES } from '../../../../data/mesh/contactShadowUniformLayout';
 import { MESH_VERTEX_SLOTS } from '../../../../data/mesh/meshVertexSlots';
-import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
-import { horizonLookupConstants } from '../../../../utils/gpu/horizonLookupConstants';
+import { MESH_TEXTURE_SLOTS } from '../../../../data/mesh/meshTextureSlots';
 import { generateMipChain, mipLevelCount } from '../../lib/generateMipChain';
 import { compileMipChainPipelines } from '../../lib/mipChainPipelines';
 import { prefilterCubeGgxPipeline } from '../../lib/prefilterCubeGgxPipelines';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import {
+  MESH_BODY_LAYOUT,
+  MESH_CONTACT_LAYOUT,
+  MESH_GLOBAL_LAYOUT,
+  MESH_HORIZON_LAYOUT,
+  SHADOW_DEPTH_UNIFORM_BYTES,
+  MESH_SHADOW_LAYOUT,
+  PROBE_BINDING,
+  meshBodyPipeline,
+  meshContactPipeline,
+  meshShadowPipeline,
+} from './meshBodyRendererPipelines';
 import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import type { ContactShadowResources } from '../../../../@types/rendering/ContactShadowResources';
-import { CONTACT_SHADOW_UNIFORM_BYTES } from '../../../../data/mesh/contactShadowUniformLayout';
-import vsCode from '../../shaders/bodies/meshBody/vertex.wesl?static';
-import fsCode from '../../shaders/bodies/meshBody/fragment.wesl?static';
-import contactVsCode from '../../shaders/bodies/contactShadow/vertex.wesl?static';
-import contactFsCode from '../../shaders/bodies/contactShadow/fragment.wesl?static';
-import shadowVsCode from '../../shaders/bodies/meshShadow/vertex.wesl?static';
 
 // The unit cube as 12 non-indexed triangles, generated in the vertex stage.
 const CUBE_VERTEX_COUNT = 36;
 
-// The body's reflection probe, after the material maps; the fragment's
-// `@group(0) @binding(5)` decoration mirrors this by hand.
-const PROBE_BINDING = 5;
-
 const PROBE_FORMAT: GPUTextureFormat = 'rgba16float';
-
-// `MeshShadowDepthUniforms` (shaders/bodies/meshShadow/io.wesl): one mat4.
-const SHADOW_DEPTH_UNIFORM_BYTES = 64;
 
 /**
  * @param init.reversedZ selects this slab's depth convention (single-sourced in
@@ -111,44 +107,10 @@ export async function createMeshBodyRenderer(init: {
     addressModeV: 'clamp-to-edge',
   });
 
-  // Group 0 holds what a body owns, group 1 what the renderer owns. Binding 1
-  // of group 0 is vacant: the sampler lives in group 1, and renumbering the
-  // texture bindings would desync this layout from `MESH_TEXTURE_SLOTS`, which
-  // the shader's decorations mirror by hand.
-  const bodyBindGroupLayout = device.createBindGroupLayout({
-    label: 'meshBody-body-bgl',
-    entries: [
-      {
-        binding: 0,
-        // The vertex stage reads mvp + model; the fragment reads the rest.
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform', minBindingSize: MESH_BODY_UNIFORM_BYTES },
-      },
-      ...MESH_TEXTURE_SLOTS.map((slot) => ({
-        binding: slot.binding,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'float' as const },
-      })),
-      {
-        binding: PROBE_BINDING,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'float', viewDimension: 'cube' },
-      },
-    ],
-  });
-
-  const globalBindGroupLayout = device.createBindGroupLayout({
-    label: 'meshBody-global-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-    ],
-  });
-
+  const bodyBindGroupLayout = bindGroupLayout(device, MESH_BODY_LAYOUT);
   const globalBindGroup = device.createBindGroup({
     label: 'meshBody-global-bg',
-    layout: globalBindGroupLayout,
+    layout: bindGroupLayout(device, MESH_GLOBAL_LAYOUT),
     entries: [
       { binding: 0, resource: sampler },
       { binding: 1, resource: envBrdfLut.createView({ label: 'meshBody-envBrdf-view' }) },
@@ -179,20 +141,7 @@ export async function createMeshBodyRenderer(init: {
   let shadowMap = createShadowMap(MESH_SHADOW_MAP_PX);
   const shadowSampler = device.createSampler(MESH_SHADOW_SAMPLER);
 
-  // Group 2: the host's horizon atlas, read with `textureLoad` (`lib/horizonLookup.wesl`),
-  // and the shadow array with its comparison sampler (`lib/meshShadow.wesl`).
-  const horizonBindGroupLayout = device.createBindGroupLayout({
-    label: 'meshBody-horizon-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      {
-        binding: 1,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'depth', viewDimension: '2d-array' },
-      },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'comparison' } },
-    ],
-  });
+  const horizonBindGroupLayout = bindGroupLayout(device, MESH_HORIZON_LAYOUT);
   const horizonBindGroupOf = (view: GPUTextureView, label: string) =>
     device.createBindGroup({
       label,
@@ -219,129 +168,14 @@ export async function createMeshBodyRenderer(init: {
   // the shadow array it also binds.
   let horizonAtlasBinding: { view: GPUTextureView; bindGroup: GPUBindGroup } | null = null;
 
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'meshBody.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'meshBody.fragment');
+  const [pipeline, contactPipeline, shadowPipeline] = await Promise.all([
+    renderPipeline(device, meshBodyPipeline(targetFormat, depthFormat, reversedZ)),
+    renderPipeline(device, meshContactPipeline(targetFormat)),
+    renderPipeline(device, meshShadowPipeline),
+  ]);
+  const shadowBindGroupLayout = bindGroupLayout(device, MESH_SHADOW_LAYOUT);
+  const contactBindGroupLayout = bindGroupLayout(device, MESH_CONTACT_LAYOUT);
 
-  const pipeline = device.createRenderPipeline({
-    label: 'meshBody-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'meshBody-pipeline-layout',
-      bindGroupLayouts: [bodyBindGroupLayout, globalBindGroupLayout, horizonBindGroupLayout],
-    }),
-    vertex: {
-      module: vsModule,
-      entryPoint: 'vs',
-      buffers: MESH_VERTEX_SLOTS.map((slot, location) => ({
-        arrayStride: slot.bytes,
-        attributes: [{ shaderLocation: location, offset: 0, format: slot.format }],
-      })),
-    },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      // The sun alone: a mesh body has no sky term to dim.
-      constants: horizonLookupConstants(false),
-      // No blend descriptor = opaque replace; the foreground composite blends
-      // the whole layer.
-      targets: [{ format: targetFormat }],
-    },
-    primitive: {
-      topology: 'triangle-list',
-      frontFace: 'ccw',
-      // Both approved sources declare glTF `doubleSided`: a petal or leaf is a
-      // single sheet with no interior, so culling its far side deletes half the
-      // plant. A closed mesh loses only the cull. `frontFace` still earns its
-      // keep — the fragment stage reads `front_facing` to flip the normal.
-      cullMode: 'none',
-    },
-    depthStencil: {
-      format: depthFormat,
-      depthWriteEnabled: true,
-      depthCompare: resolveDepthCompare('nearer', reversedZ),
-    },
-  });
-
-  const contactBindGroupLayout = device.createBindGroupLayout({
-    label: 'meshBody-contact-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform', minBindingSize: CONTACT_SHADOW_UNIFORM_BYTES },
-      },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-      { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
-    ],
-  });
-
-  const contactPipeline = device.createRenderPipeline({
-    label: 'meshBody-contact-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'meshBody-contact-pipeline-layout',
-      bindGroupLayouts: [contactBindGroupLayout],
-    }),
-    vertex: {
-      module: createShaderModuleWithDevLog(device, contactVsCode, 'contactShadow.vertex'),
-      entryPoint: 'vs',
-    },
-    fragment: {
-      module: createShaderModuleWithDevLog(device, contactFsCode, 'contactShadow.fragment'),
-      entryPoint: 'fs',
-      targets: [
-        {
-          format: targetFormat,
-          // colour × shade. Alpha is the overlays' transmittance and stays put.
-          blend: {
-            color: { srcFactor: 'dst', dstFactor: 'zero' },
-            alpha: { srcFactor: 'zero', dstFactor: 'one' },
-          },
-        },
-      ],
-    },
-    // Back faces only, so the box still rasterises with the eye inside it. No
-    // depthStencil: this draws in a 'sample' step, which attaches no depth.
-    primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode: 'front' },
-  });
-
-  // Depth only, from the position stream alone. Unculled for the main pipeline's reason
-  // (single sheets); the bias is the caster's half of the acne guard, the fragment's normal
-  // offset the receiver's.
-  const shadowBindGroupLayout = device.createBindGroupLayout({
-    label: 'meshBody-shadow-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX,
-        buffer: { type: 'uniform', minBindingSize: SHADOW_DEPTH_UNIFORM_BYTES },
-      },
-    ],
-  });
-  const shadowPipeline = device.createRenderPipeline({
-    label: 'meshBody-shadow-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'meshBody-shadow-pipeline-layout',
-      bindGroupLayouts: [shadowBindGroupLayout],
-    }),
-    vertex: {
-      module: createShaderModuleWithDevLog(device, shadowVsCode, 'meshShadow.vertex'),
-      entryPoint: 'vs',
-      buffers: [
-        {
-          arrayStride: MESH_VERTEX_SLOTS[0].bytes,
-          attributes: [{ shaderLocation: 0, offset: 0, format: MESH_VERTEX_SLOTS[0].format }],
-        },
-      ],
-    },
-    primitive: { topology: 'triangle-list', cullMode: 'none' },
-    depthStencil: {
-      format: 'depth16unorm',
-      depthWriteEnabled: true,
-      depthCompare: 'less',
-      depthBias: MESH_SHADOW_DEPTH_BIAS,
-      depthBiasSlopeScale: MESH_SHADOW_DEPTH_BIAS_SLOPE,
-    },
-  });
   // One uniform buffer per layer: every dirty layer is encoded into the same submit, so a
   // shared buffer would hand all of them the last layer's matrix.
   const shadowUniforms = Array.from({ length: MESH_SHADOW_SLOTS }, (_, layer) => {

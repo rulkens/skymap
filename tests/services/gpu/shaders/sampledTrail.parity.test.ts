@@ -6,12 +6,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { TRAIL_UNIFORM_OFFSETS } from '../../../../src/services/gpu/renderers/bodies/sampledTrailRenderer';
 import {
   TRAIL_UNIFORM_BYTES,
-  TRAIL_UNIFORM_OFFSETS,
   TRAIL_VERTEX_STRIDE,
   endpointAttributes,
-} from '../../../../src/services/gpu/renderers/bodies/sampledTrailRenderer';
+} from '../../../../src/services/gpu/renderers/bodies/sampledTrailRendererPipelines';
 
 const io = readFileSync(
   join(process.cwd(), 'src/services/gpu/shaders/bodies/sampledTrail/io.wesl'),

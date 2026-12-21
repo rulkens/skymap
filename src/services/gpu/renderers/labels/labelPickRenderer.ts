@@ -13,17 +13,19 @@ import type { LabelPickQuad } from '../../../../@types/rendering/LabelPickQuad';
 import type { LabelPickRenderer } from '../../../../@types/rendering/LabelPickRenderer';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { PickWindow } from '../../../../@types/engine/frame/PickWindow';
-import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
-import pickCode from '../../shaders/labels/pick.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  LABEL_PICK_INSTANCE_STRIDE,
+  LABEL_PICK_LAYOUT,
+  labelPickPipeline,
+} from './labelPickRendererPipelines';
 
 /** `LabelPickUniforms` (pick.wesl): vec2<f32> viewportPx + 2 pad f32. */
 const UNIFORM_BYTES = 16;
 
-/** Per-instance stride: rectPx (float32x4, 16) + packedId (u32, 4). */
-const INSTANCE_STRIDE = 20;
 /** Word count per instance (4 f32 + 1 u32) — derived so it can't drift from the stride. */
-const INSTANCE_WORDS = INSTANCE_STRIDE / 4;
+const INSTANCE_WORDS = LABEL_PICK_INSTANCE_STRIDE / 4;
 
 /**
  * @param depthFormat the pick target's depth attachment format for this slab
@@ -33,11 +35,11 @@ const INSTANCE_WORDS = INSTANCE_STRIDE / 4;
  *   BOTH the compare direction and the shader's forced-depth entry point, so
  *   the band and the test can never end up pointing at opposite ends.
  */
-export function createLabelPickRenderer(
+export async function createLabelPickRenderer(
   device: GPUDevice,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
-): LabelPickRenderer {
+): Promise<LabelPickRenderer> {
   const uniformBuffer = device.createBuffer({
     label: 'label-pick-uniform',
     size: UNIFORM_BYTES,
@@ -45,49 +47,13 @@ export function createLabelPickRenderer(
   });
   const uniformScratch = new Float32Array(UNIFORM_BYTES / 4);
 
-  const bgl = device.createBindGroupLayout({
-    label: 'label-pick-bgl',
-    entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } }],
-  });
   const bindGroup = device.createBindGroup({
     label: 'label-pick-bg',
-    layout: bgl,
+    layout: bindGroupLayout(device, LABEL_PICK_LAYOUT),
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
 
-  const module = createShaderModuleWithDevLog(device, pickCode, 'labelPick.pick');
-  const pipeline = device.createRenderPipeline({
-    label: 'label-pick-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'label-pick-pipeline-layout',
-      bindGroupLayouts: [bgl],
-    }),
-    vertex: {
-      module,
-      entryPoint: reversedZ ? 'vsReversed' : 'vs',
-      buffers: [
-        {
-          arrayStride: INSTANCE_STRIDE,
-          stepMode: 'instance',
-          attributes: [
-            { shaderLocation: 0, offset: 0, format: 'float32x4' }, // rectPx
-            { shaderLocation: 1, offset: 16, format: 'uint32' }, // packedId
-          ],
-        },
-      ],
-    },
-    // r32uint: integer formats cannot blend; the depth band resolves overlaps.
-    fragment: { module, entryPoint: 'fsPick', targets: [{ format: 'r32uint' }] },
-    primitive: { topology: 'triangle-list' },
-    depthStencil: {
-      format: depthFormat,
-      // Writing depth is what makes the label's priority independent of where
-      // its layer sits in the registry: a geometry row recorded AFTER this one
-      // still loses the pixel to the band already stamped there.
-      depthWriteEnabled: true,
-      depthCompare: resolveDepthCompare('nearer', reversedZ),
-    },
-  });
+  const pipeline = await renderPipeline(device, labelPickPipeline(depthFormat, reversedZ));
 
   let instanceBuffer: GPUBuffer | null = null;
   let byteCapacity = 0;
@@ -107,7 +73,7 @@ export function createLabelPickRenderer(
     uniformScratch[1] = window.sizePx[1];
     device.queue.writeBuffer(uniformBuffer, 0, uniformScratch);
 
-    const interleaved = new ArrayBuffer(n * INSTANCE_STRIDE);
+    const interleaved = new ArrayBuffer(n * LABEL_PICK_INSTANCE_STRIDE);
     const f32 = new Float32Array(interleaved);
     const u32 = new Uint32Array(interleaved);
     for (let i = 0; i < n; i++) {
@@ -120,7 +86,7 @@ export function createLabelPickRenderer(
       u32[base + 4] = q.packedId >>> 0;
     }
 
-    const requiredBytes = n * INSTANCE_STRIDE;
+    const requiredBytes = n * LABEL_PICK_INSTANCE_STRIDE;
     if (instanceBuffer === null || requiredBytes > byteCapacity) {
       instanceBuffer?.destroy();
       byteCapacity = requiredBytes;

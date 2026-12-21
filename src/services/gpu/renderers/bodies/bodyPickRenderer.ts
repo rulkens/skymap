@@ -29,7 +29,7 @@
  * The sphere and points paths each compile their OWN `GPUShaderModule` (never a
  * shared module across the sphere/points pipelines — the WebGPU 'auto'-layout
  * trap). WITHIN the points path the two variant pipelines (`vs`/`vsGlint`) share
- * ONE `GPUShaderModule` AND one EXPLICIT pipeline layout, so a per-submit slot's
+ * ONE `GPUShaderModule` AND one EXPLICIT bind-group layout, so a per-submit slot's
  * bind group binds to either.
  *
  * ### The writeBuffer-vs-submit trap — the one race this file guards, twice
@@ -81,26 +81,21 @@ import {
   BODY_SPHERE_RINGS,
   BODY_SPHERE_SEGMENTS,
 } from '../../../../data/bodies/sphereTessellation';
-import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
-import spherePickCode from '../../shaders/bodies/spherePick.wesl?static';
-import starPointPickCode from '../../shaders/bodies/starPointPick.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { writeCameraPrefix } from '../../lib/cameraUniforms';
 import type { BodySpherePickArgs } from '../../../../@types/rendering/bodyPickRenderer/BodySpherePickArgs';
 import type { BodyPointPickArgs } from '../../../../@types/rendering/bodyPickRenderer/BodyPointPickArgs';
+import {
+  BODY_PICK_POINT_LAYOUT,
+  BODY_PICK_SPHERE_LAYOUT,
+  POINT_INSTANCE_STRIDE,
+  POINT_INSTANCE_STRIDE_GLINT,
+  SPHERE_UNIFORM_BYTES,
+  bodyPickPointPipeline,
+  bodyPickSpherePipeline,
+} from './bodyPickRendererPipelines';
 
-/**
- * `SpherePickUniforms` byte size (spherePick.wesl): mat4x4<f32> (64) +
- * vec3<f32> (12) + u32 (4) = 80. The CPU scratch mirrors it:
- * f32[0..15] = mvp, f32[16..18] = camPosLocal, u32[19] = packedId.
- *
- * `packedId` occupies the 4 bytes a `vec3<f32>` leaves behind (12 bytes of data,
- * 16 bytes of alignment), so the struct carries the camera position for free —
- * the `RingUniforms.planetRadiusRatio` pad-slot trick. Declaring `camPosLocal`
- * after `packedId` instead would have opened a fresh 16-byte row and grown the
- * struct to 96, changing `minBindingSize` and the slot budget below with it.
- */
-const SPHERE_UNIFORM_BYTES = 80;
 /** f32 index of `camPosLocal`'s first component in the sphere scratch (byte 64 / 4). */
 const SPHERE_CAM_POS_LOCAL_F32_INDEX = 16;
 /** u32 index of `packedId` in the 80-byte sphere scratch (byte 76 / 4). */
@@ -121,22 +116,9 @@ const MAX_SPHERE_DRAWS = 64;
  *  + 2 pad floats (8) = 80. The scene-star point pick binds this per frame. */
 const POINT_UNIFORM_BYTES = 80;
 
-/**
- * Per-instance byte stride for the SCENE-STAR point pick (`vs`): posRelCamMpc
- * (float32x3, 12) + packedId (u32, 4) = 16. Byte-exact with the `@location`
- * offsets in starPointPick.wesl.
- */
-const POINT_INSTANCE_STRIDE = 16;
 /** Word count per scene-star instance (3 f32 + 1 u32). */
 const POINT_INSTANCE_WORDS = 4;
 
-/**
- * Per-instance byte stride for the GLINT point pick (`vsGlint`): the scene-star
- * 16 plus a `bandClass` u32 (offset 16) = 20. The glint pipeline supplies this
- * wider vertex layout; the two pipelines share only the BIND-GROUP layout, so
- * their instance strides may differ. Byte-exact with `vsGlint`'s `@location(2)`.
- */
-const POINT_INSTANCE_STRIDE_GLINT = 20;
 /** Word count per glint instance (3 f32 + 2 u32). */
 const POINT_INSTANCE_WORDS_GLINT = 5;
 /** u32 word index of `bandClass` in a glint instance (byte 16 / 4). */
@@ -148,7 +130,10 @@ const GLINT_BAND_CLASS_WORD = 4;
  *   `true` ⇒ reversed-Z greater-wins. The one flag covers BOTH pick pipelines
  *   (sphere + points), resolved through `resolveDepthCompare`.
  */
-export function createBodyPickRenderer(device: GPUDevice, reversedZ: boolean): BodyPickRenderer {
+export async function createBodyPickRenderer(
+  device: GPUDevice,
+  reversedZ: boolean,
+): Promise<BodyPickRenderer> {
   // ── Shared sphere geometry (positions + indices; no uvs — the pick fragment
   //    samples nothing) ────────────────────────────────────────────────────
   const mesh = uvSphereMesh(BODY_SPHERE_SEGMENTS, BODY_SPHERE_RINGS);
@@ -187,21 +172,11 @@ export function createBodyPickRenderer(device: GPUDevice, reversedZ: boolean): B
   const sphereScratchF32 = new Float32Array(sphereScratch);
   const sphereScratchU32 = new Uint32Array(sphereScratch);
 
-  const sphereBgl = device.createBindGroupLayout({
-    label: 'body-pick-sphere-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: SPHERE_UNIFORM_BYTES },
-      },
-    ],
-  });
   // Bound to the FIRST slot's worth of bytes; the dynamic offset shifts the
   // window to the active slot per draw.
   const sphereBindGroup = device.createBindGroup({
     label: 'body-pick-sphere-bg',
-    layout: sphereBgl,
+    layout: bindGroupLayout(device, BODY_PICK_SPHERE_LAYOUT),
     entries: [
       {
         binding: 0,
@@ -210,124 +185,16 @@ export function createBodyPickRenderer(device: GPUDevice, reversedZ: boolean): B
     ],
   });
 
-  const sphereModule = createShaderModuleWithDevLog(device, spherePickCode, 'bodyPick.spherePick');
-  const spherePipeline = device.createRenderPipeline({
-    label: 'body-pick-sphere-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'body-pick-sphere-pipeline-layout',
-      bindGroupLayouts: [sphereBgl],
-    }),
-    vertex: {
-      module: sphereModule,
-      entryPoint: 'vs',
-      buffers: [
-        {
-          arrayStride: 12, // 3 × f32 position (per-vertex)
-          attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }],
-        },
-      ],
-    },
-    fragment: {
-      module: sphereModule,
-      entryPoint: 'fsPick',
-      // r32uint: no blend (integer formats can't be blended). Depth resolves
-      // overlapping spheres instead.
-      targets: [{ format: 'r32uint' }],
-    },
-    primitive: {
-      topology: 'triangle-list',
-      frontFace: 'ccw', // matches uvSphereMesh winding + the visual sphere bodies
-      // `front`, not `back`: the mesh is a 5%-inflated PROXY the shader ray-traces
-      // through, so the FAR hemisphere is the one that must rasterise. Culling
-      // back faces instead would drop the body's pick entirely the moment the
-      // camera crossed inside the proxy shell — a legal close approach, 5% of a
-      // body radius above the surface. See `spherePick.wesl`.
-      cullMode: 'front',
-    },
-    // NEAR0 depth profile — see module header (Moon-in-front-of-Earth resolves).
-    depthStencil: {
-      format: 'depth32float',
-      depthWriteEnabled: true,
-      depthCompare: resolveDepthCompare('nearer', reversedZ),
-    },
-  });
-
   // ── Scene-star / body-glint point pick pipeline (instanced billboards) ─────
   // 20-float scratch: writeCameraPrefix fills [0..18]; [19] stays a 0 pad.
   // Shared across per-submit slots — writeBuffer copies it immediately, so
   // reusing the CPU scratch between slot uploads is safe.
   const pointUniformScratch = new Float32Array(POINT_UNIFORM_BYTES / 4);
 
-  const pointBgl = device.createBindGroupLayout({
-    label: 'body-pick-point-bgl',
-    entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } }],
-  });
-
-  const pointModule = createShaderModuleWithDevLog(
-    device,
-    starPointPickCode,
-    'bodyPick.starPointPick',
-  );
-
-  // Both point pipelines share ONE explicit layout, so their bind groups are
-  // interchangeable — the per-submit slot's bind group binds correctly to either.
-  // (The 'auto'-layout trap does NOT arise here: it only bites pipelines whose
-  // layout was inferred; an EXPLICIT shared layout is exactly the fix for it.)
-  const pointPipelineLayout = device.createPipelineLayout({
-    label: 'body-pick-point-pipeline-layout',
-    bindGroupLayouts: [pointBgl],
-  });
-
-  // One pipeline per vertex entry of starPointPick.wesl: 'vs' clamps true depth
-  // onto the scene-star band (the famous stars, whose within-far members sort
-  // physically); 'vsGlint' FORCES a per-instance CLASS band so sub-pixel planets/
-  // moons rank by importance (earth > planet > moon, unconditional — see the
-  // shader header). The two differ in the vertex entry AND the instance layout —
-  // 'vsGlint' reads a third `bandClass` attribute, widening the stride 16 → 20 —
-  // so the buffer layout is a parameter; the fragment, r32uint target, and NEAR0
-  // depth profile are identical.
-  function makePointPipeline(
-    entryPoint: 'vs' | 'vsGlint',
-    label: string,
-    buffers: GPUVertexBufferLayout[],
-  ): GPURenderPipeline {
-    return device.createRenderPipeline({
-      label,
-      layout: pointPipelineLayout,
-      vertex: { module: pointModule, entryPoint, buffers },
-      fragment: {
-        module: pointModule,
-        entryPoint: 'fsPick',
-        targets: [{ format: 'r32uint' }],
-      },
-      primitive: { topology: 'triangle-list' },
-      depthStencil: {
-        format: 'depth32float',
-        depthWriteEnabled: true,
-        depthCompare: resolveDepthCompare('nearer', reversedZ),
-      },
-    });
-  }
-  const pointPipeline = makePointPipeline('vs', 'body-pick-point-pipeline', [
-    {
-      arrayStride: POINT_INSTANCE_STRIDE,
-      stepMode: 'instance',
-      attributes: [
-        { shaderLocation: 0, offset: 0, format: 'float32x3' }, // posRelCamMpc
-        { shaderLocation: 1, offset: 12, format: 'uint32' }, // packedId
-      ],
-    },
-  ]);
-  const pointGlintPipeline = makePointPipeline('vsGlint', 'body-pick-point-glint-pipeline', [
-    {
-      arrayStride: POINT_INSTANCE_STRIDE_GLINT,
-      stepMode: 'instance',
-      attributes: [
-        { shaderLocation: 0, offset: 0, format: 'float32x3' }, // posRelCamMpc
-        { shaderLocation: 1, offset: 12, format: 'uint32' }, // packedId
-        { shaderLocation: 2, offset: 16, format: 'uint32' }, // bandClass (glint only)
-      ],
-    },
+  const [spherePipeline, pointPipeline, pointGlintPipeline] = await Promise.all([
+    renderPipeline(device, bodyPickSpherePipeline(reversedZ)),
+    renderPipeline(device, bodyPickPointPipeline('vs', reversedZ)),
+    renderPipeline(device, bodyPickPointPipeline('vsGlint', reversedZ)),
   ]);
 
   // ── Per-submit point-pick slots (own buffers per caller — module header) ──
@@ -360,7 +227,7 @@ export function createBodyPickRenderer(device: GPUDevice, reversedZ: boolean): B
       uniformBuffer,
       bindGroup: device.createBindGroup({
         label: `body-pick-point-bg-${index}`,
-        layout: pointBgl,
+        layout: bindGroupLayout(device, BODY_PICK_POINT_LAYOUT),
         entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
       }),
       instanceBuffer: null,

@@ -87,7 +87,7 @@ export async function create(deps: LayerCoreDeps<BodyFacts>): Promise<BodyRuntim
       HDR_TARGET_FORMAT,
       ATMOSPHERE_PARAMS,
     ),
-    bodyGlintRenderer: createBodyGlintRenderer(device, HDR_TARGET_FORMAT),
+    bodyGlintRenderer: await createBodyGlintRenderer(device, HDR_TARGET_FORMAT),
   };
   return {
     ...renderers,

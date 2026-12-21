@@ -8,46 +8,36 @@
 
 import type { OcclusionMaskRenderer } from '../../../../@types/rendering/OcclusionMaskRenderer';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
-import vsCode from '../../shaders/occlusionMask/vertex.wesl?static';
-import fsCode from '../../shaders/occlusionMask/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import {
   OCCLUSION_COVERAGE_GROUP_INDEX,
-  OCCLUSION_COVERAGE_LAYOUT_DESC,
+  OCCLUSION_COVERAGE_LAYOUT,
   createOcclusionCoverageBindGroup,
   createOcclusionDepthFrameBuffer,
   writeOcclusionDepthFrame,
 } from '../labels/occlusionCoverageGroup';
+import {
+  OCCLUSION_MASK_EMPTY_LAYOUT,
+  occlusionMaskPipeline,
+} from './occlusionMaskRendererPipelines';
 
-export function createOcclusionMaskRenderer(init: {
+export async function createOcclusionMaskRenderer(init: {
   readonly device: GPUDevice;
   readonly targetFormat: GPUTextureFormat;
-}): OcclusionMaskRenderer {
+}): Promise<OcclusionMaskRenderer> {
   const { device, targetFormat } = init;
 
-  const emptyLayout = device.createBindGroupLayout({ label: 'occlusionMask-bgl', entries: [] });
   // A pipeline layout's every group must be bound, the empty one included.
   const emptyGroup = device.createBindGroup({
     label: 'occlusionMask-bg',
-    layout: emptyLayout,
+    layout: bindGroupLayout(device, OCCLUSION_MASK_EMPTY_LAYOUT),
     entries: [],
   });
-  const coverageLayout = device.createBindGroupLayout(OCCLUSION_COVERAGE_LAYOUT_DESC);
+  const coverageLayout = bindGroupLayout(device, OCCLUSION_COVERAGE_LAYOUT);
   const depthFrameBuffer = createOcclusionDepthFrameBuffer(device, 'occlusionMask-depth-frame');
 
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'occlusionMask.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'occlusionMask.fragment');
-  const pipeline = device.createRenderPipeline({
-    label: 'occlusionMask-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'occlusionMask-pipeline-layout',
-      bindGroupLayouts: [emptyLayout, coverageLayout],
-    }),
-    vertex: { module: vsModule, entryPoint: 'vs' },
-    // No blend (a 32-bit float target has none) and no depth: every texel is replaced.
-    fragment: { module: fsModule, entryPoint: 'fs', targets: [{ format: targetFormat }] },
-    primitive: { topology: 'triangle-list' },
-  });
+  const pipeline = await renderPipeline(device, occlusionMaskPipeline(targetFormat));
 
   const draw: OcclusionMaskRenderer['draw'] = (pass, scene, viewportPx) => {
     writeOcclusionDepthFrame(device, depthFrameBuffer, scene.frame, viewportPx);

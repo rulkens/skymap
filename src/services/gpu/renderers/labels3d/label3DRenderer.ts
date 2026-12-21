@@ -40,28 +40,28 @@ import { FONT_IDS } from '../../../../data/fonts';
 import type { FontId } from '../../../../@types/data/FontId';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import { layoutLabel } from '../../labelLayout/labelLayout';
-import vsCode from '../../shaders/labels3d/vertex.wesl?static';
-import fsCode from '../../shaders/labels3d/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { CAMERA_UNIFORM_BYTES, writeCameraPrefix } from '../../lib/cameraUniforms';
-import { UNIT_QUAD_STRIP_CORNERS, UNIT_QUAD_VERTEX_LAYOUT } from '../../lib/unitQuad';
-import { ADDITIVE_BLEND } from '../../lib/blendStates';
+import { UNIT_QUAD_STRIP_CORNERS } from '../../lib/unitQuad';
+import {
+  LABEL3D_GLYPH_INSTANCE_BYTES,
+  LABEL3D_LAYOUT,
+  label3DPipeline,
+} from './label3DRendererPipelines';
 
 /** Per-label storage-buffer stride — see the module header's byte table. */
 const LABEL3D_DATA_BYTES = 80;
 
-/** Per-glyph instance-buffer stride — see the module header's byte table. */
-const LABEL3D_GLYPH_INSTANCE_BYTES = 44;
-
 const CORNER_BYTES = UNIT_QUAD_STRIP_CORNERS.byteLength;
 
-export function createLabel3DRenderer(
+export async function createLabel3DRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   atlases: LoadedFontAtlases,
   maxLabels = 64,
   maxGlyphsPerLabel = 64,
-): Label3DRenderer {
+): Promise<Label3DRenderer> {
   const maxGlyphs = maxLabels * maxGlyphsPerLabel;
   const metricsByFont = atlases.metricsByFont;
 
@@ -91,68 +91,7 @@ export function createLabel3DRenderer(
   let currentGlyphCount = 0;
   let currentLabelCount = 0;
 
-  // ── Bind group layout ──────────────────────────────────────────────────
-  // 0: uniform (CameraUniforms, vertex); 1: read-only storage (Label3DData[],
-  // vertex); 2/3: atlas texture_2d_array + sampler (fragment) — same
-  // bindings labelRenderer's BGL uses, which is what lets fragment.wesl
-  // `import package::lib::msdf::shadeMsdf` instead of copying median3.
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'label3d-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-      {
-        binding: 1,
-        visibility: GPUShaderStage.VERTEX,
-        buffer: { type: 'read-only-storage' },
-      },
-      {
-        binding: 2,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'float', viewDimension: '2d-array' },
-      },
-      { binding: 3, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-    ],
-  });
-
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'labels3d.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'labels3d.fragment');
-
-  const pipeline = device.createRenderPipeline({
-    label: 'label3d-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'label3d-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: {
-      module: vsModule,
-      entryPoint: 'vs',
-      buffers: [
-        UNIT_QUAD_VERTEX_LAYOUT,
-        {
-          arrayStride: LABEL3D_GLYPH_INSTANCE_BYTES,
-          stepMode: 'instance',
-          attributes: [
-            { shaderLocation: 1, offset: 0, format: 'float32x2' }, // localOffset
-            { shaderLocation: 2, offset: 8, format: 'float32x2' }, // localSize
-            { shaderLocation: 3, offset: 16, format: 'float32x4' }, // uvRect
-            { shaderLocation: 4, offset: 32, format: 'uint32' }, // labelIndex
-            { shaderLocation: 5, offset: 36, format: 'uint32' }, // repeatIndex
-            { shaderLocation: 6, offset: 40, format: 'uint32' }, // fontIndex
-          ],
-        },
-      ],
-    },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      // Additive, not premultiplied OVER — see fragment.wesl's header for
-      // the Apple-Silicon HDR-target coherency landmine this avoids.
-      targets: [{ format: targetFormat, blend: ADDITIVE_BLEND }],
-    },
-    primitive: { topology: 'triangle-strip' },
-    // No depthStencil — world-geometry text, drawn depthless like the ZoA
-    // band it generalizes.
-  });
+  const pipeline = await renderPipeline(device, label3DPipeline(targetFormat));
 
   const uniformBuffer = device.createBuffer({
     label: 'label3d-uniforms',
@@ -209,7 +148,7 @@ export function createLabel3DRenderer(
 
   const bindGroup = device.createBindGroup({
     label: 'label3d-bg',
-    layout: bindGroupLayout,
+    layout: bindGroupLayout(device, LABEL3D_LAYOUT),
     entries: [
       { binding: 0, resource: { buffer: uniformBuffer } },
       { binding: 1, resource: { buffer: storageBuffer } },
