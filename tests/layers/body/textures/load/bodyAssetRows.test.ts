@@ -9,6 +9,7 @@ import { ALL_BODY_TEXTURE_KEYS } from '../../../../../src/layers/body/textures/d
 import { bodyTextureSlotKey } from '../../../../../src/layers/body/textures/load/bodyTextureSlotKey';
 import type { AssetKey } from '../../../../../src/@types/loading/AssetKey';
 import type { BodyRuntime } from '../../../../../src/layers/body/@types/BodyRuntime';
+import { reqCtxAt } from '../../../../helpers/loading/reqCtxAt';
 
 const SLOTS = new Map(
   ALL_BODY_TEXTURE_KEYS.map((e) => {
@@ -30,7 +31,7 @@ describe('bodyAssetRows membership', () => {
       const key = bodyTextureSlotKey(entry.bodyId, entry.kind);
       const row = rowFor(key);
       expect(row.slot).toBe(SLOTS.get(key));
-      expect(row.req('large')).toMatchObject({ bodyId: entry.bodyId, kind: entry.kind });
+      expect(row.req(reqCtxAt('large'))).toMatchObject({ bodyId: entry.bodyId, kind: entry.kind });
     }
   });
 });

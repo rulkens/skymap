@@ -80,6 +80,9 @@ export default defineConfig(({ command }) => ({
     __SKYMAP_PROJECT_ROOT__: JSON.stringify(command === 'serve' ? import.meta.dirname : ''),
   },
   assetsInclude: ['**/*.wgsl'],
+  // The default 'iife' worker bundle inlines every dynamic import(); the task pool's workers
+  // lazy-load each task module, which needs code-splitting.
+  worker: { format: 'es' },
   build: {
     outDir: distDir,
     license: { fileName: 'third-party-licenses.md' },

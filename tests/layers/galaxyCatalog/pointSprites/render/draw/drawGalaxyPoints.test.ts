@@ -5,7 +5,6 @@ import type { Mat4 } from 'wgpu-matrix';
 import { createGalaxyPointRenderer } from '../../../../../../src/layers/galaxyCatalog/pointSprites/render/galaxyPointRenderer';
 import { drawGalaxyPoints } from '../../../../../../src/layers/galaxyCatalog/pointSprites/render/draw/drawGalaxyPoints';
 import { uploadGalaxyCatalog } from '../../../../../../src/layers/galaxyCatalog/pointSprites/render/jobs/uploadGalaxyCatalog';
-import { buildPointInterleavedBuffer } from '../../../../../../src/layers/galaxyCatalog/pointSprites/render/buildPointInterleavedBuffer';
 import type { GalaxyPointDrawSettings } from '../../../../../../src/layers/galaxyCatalog/pointSprites/@types/GalaxyPointDrawSettings';
 import type { GalaxyCatalogId } from '../../../../../../src/layers/galaxyCatalog/@types/GalaxyCatalogId';
 import { ready } from '../../../../../../src/services/gpu/ready';
@@ -30,7 +29,6 @@ async function setup(sources: GalaxyCatalogId[]) {
       }),
       STATS,
       1,
-      async (input) => buildPointInterleavedBuffer(input),
     );
   }
   await compiled(device, ...Object.values(points.pipelines));

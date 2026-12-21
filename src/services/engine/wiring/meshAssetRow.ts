@@ -34,7 +34,7 @@ export function meshAssetRow(
       onRelease: () => meshBodies.clearMesh(id),
     }),
     // A generated mesh has no baked tiers to clamp to.
-    req: (tier) => ({
+    req: ({ tier }) => ({
       meshKey,
       tier: tierCeiling === undefined ? tier : clampTier(tier, tierCeiling),
     }),
