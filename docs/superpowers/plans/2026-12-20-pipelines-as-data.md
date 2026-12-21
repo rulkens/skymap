@@ -426,42 +426,79 @@ Owner ruling 2026-12-21: the dev tools convert too, and the lint scope extends t
 - the tool tests pass;
 - each tool loads in a real browser without WebGPU errors (`galaxy-renderer:probe`, plus a page load of mcpm, flow and scene workbench).
 
-### Task 19: Every pipeline compiles on first use
+### Task 19: Every pipeline compiles on first use, gated by the frame executor
 
-Owner ruling 2026-12-21, ask GwEJ. Phone evidence, main preview vs branch preview, 3 interleaved cold boots: the splash buttons appeared at 4.2–4.5 s against main's 1.3–1.5 s. The cause is that `wireSlots` (bootstrap phase 3) dispatches `loading` only after `createLayers`, which awaits every layer's compiles: 116 Dawn worker tasks, 16.8 s of CPU across 7 threads. Removing the serial awaits would still leave the buttons at about 3.7 s. This supersedes the spec's and ADR 0018's "await at boot".
+**Rulings:**
+
+- **GwEJ:** every pipeline compiles on first use.
+- **cDHX:** passes declare their pipelines, and the executor gates and votes. This is the owner's own proposal, and with it the owner consents to `ContentPass` and `ContentCompute` gaining a declaration.
+- **Idle prewarm is left open:** the owner will test how first use feels. Do not add a prewarm.
+
+**Why:**
+
+- **Phone, main preview vs branch:** the splash buttons enable at 3.7–4.0 s on the branch, against 1.2–1.5 s on main. The cause is that boot awaits every layer's compiles before `wireSlots` dispatches `loading`.
+- **Desktop measurement:** 130 compiles (106 labels) run before the buttons enable, but the boot view draws only about 36 labels. The 70 labels never drawn are 58% of the summed compile time.
+- **Duplicates:** 24 of the 130 compiles are duplicates, because spec functions return a fresh object per call (`mipBlit` 8 times, `body-glints` 5 times, `additiveUpsample` 4 times, `orbit-trail-ribbon` 3 times, labels and structure markers twice each).
 
 **Contract:**
 
-1. **The materialiser counts compiles in flight.** `renderPipeline` and `computePipeline` increment a per-device count and decrement it when the compile settles, whether it succeeds or fails.
+1. **Stable spec identity.** Every spec function that takes arguments (a format, depth, `reversedZ`, slab and so on) is memoised, so equal arguments give the same frozen object. A `specFamily` helper in `packages/shared/src/services/gpu/pipelines/` memoises by argument tuple.
    ```ts
-   export function compilesInFlight(device: GPUDevice): number; // packages/shared/src/services/gpu/pipelines/compilesInFlight.ts
+   export function specFamily<A extends readonly unknown[], S>(build: (...args: A) => S): (...args: A) => S;
    ```
-2. **The engine holds settle and awake from one place.** `runFrame` (`state.layersLoading` and `layersAwake`, about line 258) reads `compilesInFlight(device) > 0` and stores it in a new `EngineState.pipelinesCompiling`. It keeps the loop ticking. `sceneUnsettledReasons` adds the reason `'pipelines compiling'`. No renderer votes for its own compile.
-3. **`lazyCompile(label, build)` loses `wake` and `pending`.** The loop stays awake while anything compiles, so a `get()` that starts a build mid-frame is picked up on a later frame. The "call `get()` in the planner" rule is retired: renderers call `get()` where they draw. The planner votes that existed only for a compile are deleted: surface tiles `pending`/`ensureCompiling`, `levelsPending`, and the label dome-mask vote if it was added. Votes that cover data loads stay.
-4. **Renderers hold `lazyCompile` handles and never await a compile.**
-   - A draw whose pipeline is not ready yet skips: `const p = h.get(); if (!p) return;`. A draw that needs several pipelines skips unless all are ready.
-   - A factory with nothing left to await becomes sync, and its callers drop the `await`.
-   - `Layer.create` keeps its async signature, because that is the Layer contract.
-   - Compute jobs that run on an event (generation, the Kepler solver, mip chains, prefilter) either hold a handle and skip until it is ready, or `await` the materialiser at job time when the job itself is already async. Either way the compile counts as in flight.
-5. **The compositor compiles each variant key on first use.** If it no longer needs `compositorVariants.ts` and its precompile, delete both, along with `rebuildOnSwapFormat` for the compositor row if that existed only to precompile.
-6. **Tools keep awaiting at setup.** They have no settle gate and are not on the phone's boot path.
+2. **A per-device pipeline cache keyed by spec object.** It replaces `compilesInFlight` and `lazyCompile`, which are deleted. `renderPipeline` and `computePipeline` stay as the async door for jobs and tools, and they return the cached promise, so a job and a row share one compile.
+   ```ts
+   export type PipelineSpec = RenderPipelineSpec | ComputePipelineSpec;
+   export function pipelineReady(device: GPUDevice, spec: PipelineSpec): boolean; // starts the compile on the first call
+   export function pipeline(device: GPUDevice, spec: RenderPipelineSpec): GPURenderPipeline; // throws if not ready: a missing declaration
+   export function computePipelineOf(device: GPUDevice, spec: ComputePipelineSpec): GPUComputePipeline; // the same, for compute
+   ```
+   A failed compile logs once, is never retried, and stays not ready.
+3. **Declarations on rows (Layer contract):**
+   - `ContentPass` gains `pipelines(state): readonly PipelineSpec[]`, and `pickPipelines?(state)` when it has `drawPick`.
+   - `ContentCompute` gains `pipelines(state)`.
+   - Both take `state` because of the format-keyed variants (swap format, HDR).
+   - The row factories (`UpsamplePassRow`, `ScalarVolumePassRow`, `LabelsPassRow`) fill in the declaration for their rows.
+4. **The executor gates and votes:**
+   - `executeFrame`, at the `enabled` filter, about line 295, skips a row whose declared pipelines are not all `pipelineReady`, and records a frame vote `pipelinesPending`.
+   - The same applies to `ContentCompute` steps.
+   - The composite and copy steps check the compositor variant for their (blend, tone, dstFormat), and a skipped composite does not present.
+   - `bloom` checks its specs.
+   - `pickProgram`, about line 334, does the same with `pickPipelines`. A pick whose pipeline is not ready yet misses.
+   - In `runFrame`, `pipelinesPending` holds both awake and loading. It replaces `pipelinesCompiling`, keeping the reason `'pipelines compiling'`.
+5. **Renderers never await or gate:**
+   - A draw fetches `pipeline(device, SPEC)` synchronously.
+   - Factories that await only compiles become sync, and their callers drop the `await`.
+   - `Layer.create` stays async.
+   - Event-driven jobs (mip chains, galaxy generation, ISM bakes, prefilter, the capture star-cut) `await renderPipeline(...)` / `computePipeline(...)` at job time.
+   - A path outside the executor that draws per frame (`drawPickDebugOverlay`) checks `pipelineReady` itself.
+6. **The compositor and bloom compile on first use.** Delete `compositorVariants.ts` and the compositor's precompile, along with `rebuildOnSwapFormat` for a row whose only job was to precompile.
+7. **Tools** keep `await renderPipeline(...)` at setup, now through the cache.
 
 **Tests:**
 
-- `compilesInFlight counts a compile until it settles, including a failure`;
-- `the scene is unsettled while a pipeline compiles` (`sceneUnsettledReasons`, or a `runFrame` test on the fake device with a deferred compile);
-- update the existing `lazyCompile` tests to the new signature.
+- `specFamily returns the same object for equal arguments`;
+- `pipelineReady starts one compile, is false until it lands, then true`;
+- `a failed compile is never retried and stays not ready`;
+- `the executor skips a row whose pipeline is compiling and votes pipelinesPending`;
+- `the executor draws the row once its pipeline lands`;
+- `pick skips a pass whose pick pipeline is compiling`.
 
-Renderer tests assert that a draw is skipped before the compile lands and happens after it, where such a test exists today.
+Renderer tests drop their compile assertions, so a renderer test stays a draw test.
 
 **Done when:**
 
-- no `await renderPipeline` / `await computePipeline` remains on the path from `createLayers` to `wireSlots` (an `rg` over `src/layers/*/create.ts` and the factories they call);
+- no `await renderPipeline` / `await computePipeline` remains on the path from `createLayers` to `wireSlots`;
+- `lazyCompile` and `compilesInFlight` are gone;
+- `ContentPass.pipelines` is required;
 - typecheck, lint and the full test suite pass;
 - the shots at the default pose and at `#focus=body-earth` match;
-- phone, main preview vs branch preview, 3 interleaved cold boots: `ctaReady` is within 0.2 s of main's, and the longest freeze is under main's.
+- phone, main preview vs branch preview, 3 interleaved cold boots: `ctaReady` is within 0.2 s of main's, and the longest freeze is no worse than 1.36 s.
 
-**Docs:** in the spec, Decision and Materialiser say "first use", and the spec's "Rejected" list carries "await at boot" with the phone numbers above. ADR 0018 is edited in place (unmerged) in the same way.
+**Docs:**
+
+- spec and ADR 0018, edited in place: the Decision says "first use, gated by the executor"; the Rejected list gains "await at boot", with the numbers above;
+- `docs/RENDERER.md`: a landmine entry saying that a row must declare every pipeline it draws, or `pipeline()` throws.
 
 ## Definition of Done
 
