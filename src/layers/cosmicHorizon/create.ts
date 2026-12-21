@@ -8,9 +8,6 @@ import { createHorizonShellRenderer } from './horizon/render/horizonShellRendere
 
 export async function create(deps: LayerCoreDeps): Promise<CosmicHorizonRuntime> {
   return {
-    renderer: createHorizonShellRenderer({
-      device: deps.ctx.device,
-      targetFormat: HDR_TARGET_FORMAT,
-    }),
+    renderer: createHorizonShellRenderer(deps.ctx.device, { targetFormat: HDR_TARGET_FORMAT }),
   };
 }

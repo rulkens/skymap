@@ -7,20 +7,22 @@
  * builds per-pixel view rays from the camera basis and `ctx.frustum`, transforming no vertices.
  */
 
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { CosmicHorizonRuntime } from '../../@types/CosmicHorizonRuntime';
+import { drawHorizonShell } from '../render/draw/drawHorizonShell';
 
 export function horizonShellPass(runtime: CosmicHorizonRuntime): ContentPass<'cosmicHorizon'> {
-  return {
+  return defineContentPass({
     name: 'horizon-shell',
     fade: 'cosmicHorizon',
 
-    drawRenderers: () => ({ renderer: runtime.renderer }),
+    drawRenderers: () => ({ shell: runtime.renderer }),
 
     enabled: () => true,
 
-    draw(pass, _view, ctx, _state, _renderers, fade) {
-      runtime.renderer.draw(pass, ctx.cam, ctx.frustum, fade);
+    draw(pass, _view, ctx, _state, { shell }, fade) {
+      drawHorizonShell(pass, shell, ctx.cam, ctx.frustum, fade);
     },
-  };
+  });
 }

@@ -6,8 +6,11 @@
  * and takes no pick: a sky band has no position for the focus sphere to test.
  */
 
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { ZoneOfAvoidanceRuntime } from '../../@types/ZoneOfAvoidanceRuntime';
+import { drawZoneOfAvoidance } from '../render/draw/drawZoneOfAvoidance';
+import { drawZoneOfAvoidancePick } from '../render/draw/drawZoneOfAvoidancePick';
 import { ZONE_OF_AVOIDANCE_SHELL } from '../data/zoneOfAvoidanceShell';
 import { visibilityEntryOf } from '../../../../utils/visibility/visibilityEntryOf';
 import { emphasisOf } from '../../../../services/engine/presentation/emphasisOf';
@@ -17,19 +20,20 @@ export function zoneOfAvoidancePass(
   runtime: ZoneOfAvoidanceRuntime,
 ): ContentPass<'zoneOfAvoidance'> {
   const entry = visibilityEntryOf(zoneOfAvoidanceVisibility, 'zoneOfAvoidance');
-  return {
+  return defineContentPass({
     name: 'zone-of-avoidance',
     fade: 'zoneOfAvoidance',
-    drawRenderers: () => ({ renderer: runtime.renderer }),
-    pickRenderers: () => ({ pick: runtime.renderer.pick }),
+    drawRenderers: () => ({ band: runtime.renderer }),
+    pickRenderers: () => ({ band: runtime.renderer }),
     enabled: () => true,
     pickEnabled: (_state, ctx) => ctx.snapshot.focusBlend === 0,
 
     // `view` unused: the 'zoa' target is a downsample of the canvas, so its
     // rays are the canvas frustum's (`ctx.frustum`), not the SlabView's vp.
-    draw(pass, _view, ctx, state, _renderers, fade) {
-      runtime.renderer.draw(
+    draw(pass, _view, ctx, state, { band }, fade) {
+      drawZoneOfAvoidance(
         pass,
+        band,
         ctx.cam,
         ctx.frustum,
         state.settings.zoneOfAvoidance,
@@ -40,9 +44,10 @@ export function zoneOfAvoidancePass(
 
     // The pick rays are the canvas frustum's too, and the pick target covers
     // `view.window` of that canvas.
-    drawPick(pass, view, ctx, state, _renderers, fade) {
-      runtime.renderer.drawPick(
+    drawPick(pass, view, ctx, state, { band }, fade) {
+      drawZoneOfAvoidancePick(
         pass,
+        band,
         ctx.cam,
         ctx.frustum,
         [ctx.canvasSize.width, ctx.canvasSize.height],
@@ -50,7 +55,8 @@ export function zoneOfAvoidancePass(
         state.settings.zoneOfAvoidance,
         ZONE_OF_AVOIDANCE_SHELL,
         fade,
+        runtime.pickCode,
       );
     },
-  };
+  });
 }
