@@ -133,8 +133,8 @@ commit: (mesh) => earthRenderer.setMesh(mesh)
 
 - Today: `loadSampledTracksSaga` fetches `sampledTrack.<id>.bin`, parses, writes the module `trajectoryRegistry` (`set` bumps `version`). `sampledTrailsPass.draw` runs `memoSampledTrails(version, ids)` -> `buildSampledTrails`, which reads the registry and `bodyPositionMpcAt` (also registry-backed).
 - After: one asset row `sampledTracks`.
-  - `fetch`: fetch + parse every track (as the saga does), then `runTask('sampledTrails', tracks, ids)`. Slot value = `trails` only.
-  - The tracks reach `commit` through a handoff local to the row's factory (`let incoming`): `fetch` sets it, `commit` writes each track into the registry, clears it, hands `trails` to the renderer, requests a render (the saga's `requestRender`). The slot keeps its committed value (`AssetSlot.ts` `lastReady`), so the tracks must not be part of it: the registry is their one home. Safe because the request is constant, so only one load is ever in flight (a retry re-runs `fetch` before any commit).
+  - `fetch`: fetch + parse every track (as the saga does), then `runTask('sampledTrails', tracks, ids)`. Slot value = `{ tracks, trails }`, immutable; the registry holds the same track objects (shared references, owner ruling 2026-12-21).
+  - `commit` writes each track into the registry (the same objects, no copy), hands `trails` to the renderer, requests a render (the saga's `requestRender`). Tracks and trails are immutable after parse/build, so the slot's `lastReady` and the registry sharing them is safe.
   - Demand: the saga's trigger, engine ready; no release.
 - `buildSampledTrails` takes tracks as data: `buildSampledTrails(tracks: readonly SampledTrack[], ids)`. `SampledTrack = { id, tDays: Float64Array, posKm: Float64Array, velKmS: Float32Array }`; `SampledTrail` is plain typed arrays.
 - `bodyPositionMpcAt` gets a variant taking a track lookup (`(id) => SampledTrack | undefined`); the task builds a local lookup from `tracks`. Planet ephemerides are pure.

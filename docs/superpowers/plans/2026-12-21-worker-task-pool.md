@@ -149,17 +149,17 @@ export function bodyPositionMpcAtFrom(lookup: (id: string) => SampledTrack | und
 **Contract:**
 
 ```ts
-// slot value: trails only; the tracks' one home is trajectoryRegistry
-let incoming: readonly SampledTrack[] = [];   // handoff local to the row's factory
+// slot value: { tracks, trails }, deeply readonly. The registry holds the same track objects
+// (shared references, no copy); nothing mutates a track after parse.
+type SampledTracksAsset = { readonly tracks: readonly SampledTrack[]; readonly trails: readonly SampledTrail[] };
 fetch: async (_req, signal) => {
-  incoming = await fetchAndParseAll(ids, signal);   // the saga's fetchTracks, warn-and-skip per id
-  return runTask('sampledTrails', incoming, ids);   // SampledTrail[]
+  const tracks = await fetchAndParseAll(ids, signal);   // the saga's fetchTracks, warn-and-skip per id
+  return { tracks, trails: await runTask('sampledTrails', tracks, ids) };
 }
-commit: (trails) => { incoming.forEach(trajectoryRegistry.set); incoming = []; renderer.setTrails(trails); requestRender(); }
+commit: ({ tracks, trails }) => { tracks.forEach(trajectoryRegistry.set); renderer.setTrails(trails); requestRender(); }
 ```
 
-- Why a handoff: `createAssetSlot` keeps the committed value (`AssetSlot.ts` `lastReady`) and passes the same value to `commit`, so a value holding the tracks would keep them beside the registry. The local carries them fetch to commit and is cleared there.
-- Safe because the request is constant (`req: () => undefined`): one load in flight, and a retry re-runs `fetch` before any commit.
+- Owner ruling (2026-12-21): the slot value keeps `{ tracks, trails }` as shared, immutable references; no handoff variable. `SampledTrack` and `SampledTrail` fields are `readonly`; their typed arrays are never written after parse or build.
 
 - Demand: engine ready (the saga's `take(isEngineReady)`); no release. Check `AssetDemand.d.ts` for the always-on form and use it.
 - A failed track still warns and stays absent; the others load.
