@@ -41,7 +41,7 @@ function makeRuntime(cloudPending = false) {
   return {
     cloud: { inFlight: cloudPending },
     field: {},
-    fieldState: { input: { tuning: TUNING, value: INPUT } },
+    fieldState: { active: false, input: { tuning: TUNING, value: INPUT } },
     fieldTuningFor: () => TUNING,
     requestRender: () => {},
   } as unknown as MilkyWayRuntime;
@@ -69,15 +69,20 @@ describe('milkyWay frame planner', () => {
     reconcile.mockClear();
     const runtime = makeRuntime();
     const planner = milkyWayPlanner(runtime);
-    planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2'));
+    planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2'), 1);
     expect(reconcile).not.toHaveBeenCalled();
-    planner.plan(snapshotStub, viewsStub, stateStub(true, 7, 'v1'));
+    planner.plan(snapshotStub, viewsStub, stateStub(true, 7, 'v1'), 1);
     expect(countsAsked()).toEqual([7]);
   });
 
   it('votes loading while the cloud waits on its generation pipelines', () => {
     const runtime = makeRuntime(true);
-    const result = milkyWayPlanner(runtime).plan(snapshotStub, viewsStub, stateStub(true, 1, 'v1'));
+    const result = milkyWayPlanner(runtime).plan(
+      snapshotStub,
+      viewsStub,
+      stateStub(true, 1, 'v1'),
+      1,
+    );
     expect(result.loading).toBe(true);
   });
 
@@ -85,22 +90,22 @@ describe('milkyWay frame planner', () => {
     reconcile.mockClear();
     const runtime = makeRuntime();
     const state = stateStub(false, 100000);
-    milkyWayPlanner(runtime).plan(snapshotStub, viewsStub, state);
+    milkyWayPlanner(runtime).plan(snapshotStub, viewsStub, state, 1);
     expect(countsAsked()).toEqual([100000]);
   });
 
   it('the planner value carries the tuning, input and plan only while the field part is on and drawable', () => {
     const planner = milkyWayPlanner(makeRuntime());
     vi.mocked(syncField).mockClear();
-    expect(planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v1')).value).toBeNull();
+    expect(planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v1'), 1).value).toBeNull();
     expect(vi.mocked(syncField).mock.calls[0]![2]).toBeNull();
-    expect(planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2')).value).toEqual({
+    expect(planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2'), 1).value).toEqual({
       tuning: TUNING,
       input: INPUT,
       plan: PLAN,
     });
     vi.mocked(fieldDrawable).mockReturnValueOnce(false);
-    expect(planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2')).value).toBeNull();
+    expect(planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2'), 1).value).toBeNull();
   });
 
   it('votes loading while the field compiles or bakes', () => {
@@ -109,13 +114,31 @@ describe('milkyWay frame planner', () => {
       snapshotStub,
       viewsStub,
       stateStub(true, 1, 'v2'),
+      1,
     );
     expect(result.loading).toBe(true);
   });
 
+  it('builds the field only once the disk is visible, and keeps it after it fades out', () => {
+    const runtime = makeRuntime();
+    const planner = milkyWayPlanner(runtime);
+    const state = stateStub(true, 1, 'v2');
+    vi.mocked(syncField).mockClear();
+    const hidden = planner.plan(snapshotStub, viewsStub, state, 0);
+    expect(vi.mocked(syncField).mock.calls[0]![2]).toBeNull();
+    expect(hidden.value).toBeNull();
+    expect(hidden.loading).toBe(false);
+    planner.plan(snapshotStub, viewsStub, state, 0.4);
+    expect(vi.mocked(syncField).mock.calls[1]![2]).toBe(TUNING);
+    // The sync's on edge marks it built; a fade back to 0 must not release it.
+    runtime.fieldState.active = true;
+    expect(planner.plan(snapshotStub, viewsStub, state, 0).value).not.toBeNull();
+    expect(vi.mocked(syncField).mock.calls[2]![2]).toBe(TUNING);
+  });
+
   it('plans with the eye in the galaxy frame: the Sun sits in the disc plane', () => {
     vi.mocked(planField).mockClear();
-    milkyWayPlanner(makeRuntime()).plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2'));
+    milkyWayPlanner(makeRuntime()).plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2'), 1);
     const eye = vi.mocked(planField).mock.calls[0]![3];
     // 8.178 kpc of the disc's 17.5, in model units of a 10.5 outer radius.
     expect(Math.hypot(eye[0], eye[2])).toBeCloseTo(4.907, 2);
