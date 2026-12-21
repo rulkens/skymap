@@ -41,10 +41,9 @@ import { rendererDef } from '../../../../../src/services/gpu/rendererDef';
 import { ensureBufferBytes } from '../../../../../src/services/gpu/resources/ensureBufferBytes';
 import { generateGalaxy } from '../sprites/generateGalaxy';
 import { orientationCoherenceStats } from '../ismMap/orientationCoherenceStats';
-import {
-  BUBBLE_RECORD_FLOATS,
-  packBubbleInstances,
-} from '../../../../../src/layers/milkyWay/field/overlay/utils/packBubbleInstances';
+import { BUBBLE_PRESENT_VERTEX_LAYOUT } from '../../../../../src/layers/milkyWay/field/overlay/render/layouts/bubblePresentVertexLayout';
+import { packBubbleInstances } from '../../../../../src/layers/milkyWay/field/overlay/utils/packBubbleInstances';
+import { writeVertices } from '../../../../../src/utils/gpu/writeVertices';
 import type { GalaxyFieldExtra } from '../../../../../src/layers/milkyWay/field/mixture/@types/GalaxyFieldExtra';
 import { BUBBLE_BUDGET } from '../../../../../src/layers/milkyWay/field/dust/data/bubbleBudget';
 import { HII_CAVITY_BUDGET } from '../../../../../src/layers/milkyWay/field/dust/data/hiiCavityBudget';
@@ -156,7 +155,8 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
       resources: {
         buffer: vertexBuffer({
           resizable: true,
-          initialBytes: (BUBBLE_BUDGET + HII_CAVITY_BUDGET) * BUBBLE_RECORD_FLOATS * 4,
+          initialBytes:
+            (BUBBLE_BUDGET + HII_CAVITY_BUDGET) * BUBBLE_PRESENT_VERTEX_LAYOUT[0].arrayStride,
         }),
       },
     }),
@@ -241,10 +241,15 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
           currentSeed(),
         )
       : [];
-    const packed = packBubbleInstances(relics, cavities);
-    bubbleCount = packed.length / BUBBLE_RECORD_FLOATS;
-    const bubbleBuffer = ensureBufferBytes(device, bubbleStore.resources.buffer, packed.byteLength);
-    if (packed.length > 0) device.queue.writeBuffer(bubbleBuffer, 0, packed);
+    const { count, ...columns } = packBubbleInstances(relics, cavities);
+    bubbleCount = count;
+    const layout = BUBBLE_PRESENT_VERTEX_LAYOUT[0];
+    const bubbleBuffer = ensureBufferBytes(
+      device,
+      bubbleStore.resources.buffer,
+      count * layout.arrayStride,
+    );
+    if (count > 0) writeVertices(device, bubbleBuffer, layout, columns, count);
   }
 
   /** Nothing here is worth building while the overlay nobody is looking at is off. */
