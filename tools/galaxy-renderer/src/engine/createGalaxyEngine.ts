@@ -212,7 +212,7 @@ export async function createGalaxyEngine(
 
   // ---- post chain: the RUNTIME's bloom pyramid + compositor ----
   // Both factories own their pipelines, samplers, and uniform buffers, and
-  // both link the runtime's shaders (symlinked into this tool's WESL root).
+  // both link the runtime's shaders (this tool's `wesl.toml` root is the runtime's).
   // Nothing about the glow or the tone curve is re-implemented here.
   const bloomRenderer = createBloomRenderer(device, { targetFormat: HDR });
   const compositorRenderer = createCompositorRenderer(device, {

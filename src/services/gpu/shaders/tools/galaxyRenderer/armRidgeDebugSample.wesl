@@ -1,4 +1,4 @@
-// milkyWay/field/armRidgeDebugSample.wesl — debug-only compute kernel,
+// tools/galaxyRenderer/armRidgeDebugSample.wesl — debug-only compute kernel,
 // armRidge.wesl's own numeric-validation exception (it has no non-GPU path
 // to check its output against — same shape as ringReduce.wesl's ringMeans
 // check). One invocation per fixed (arm, logR) sample, each writing
@@ -63,21 +63,21 @@ fn fixtureArmB() -> ArmRec {
 
 @compute @workgroup_size(1)
 fn csSample(@builtin(global_invocation_id) gid: vec3<u32>) {
-  let i = gid.x;
-  if (i >= SAMPLE_COUNT) {
+  let sampleIdx = gid.x;
+  if (sampleIdx >= SAMPLE_COUNT) {
     return;
   }
   var arm: ArmRec;
-  if (i % 2u == 0u) {
+  if (sampleIdx % 2u == 0u) {
     arm = fixtureArmA();
   } else {
     arm = fixtureArmB();
   }
   let geom = fixtureGeom();
-  let logR = LOG_R[i];
+  let logR = LOG_R[sampleIdx];
   let radius = geom.armStartRadius * exp(logR);
 
-  let base = i * FLOATS_PER_SAMPLE;
+  let base = sampleIdx * FLOATS_PER_SAMPLE;
   outBuf[base] = armRidgeAngle(logR, arm, geom);
   outBuf[base + 1u] = armFadeEnvelope(radius, arm, geom);
   outBuf[base + 2u] = armCrossSigma(radius, WIDTH_SCALE, geom);
@@ -98,7 +98,7 @@ fn csSample(@builtin(global_invocation_id) gid: vec3<u32>) {
 
   outBuf[base + 15u] = armExcessSurfaceShape(radius, H_LIGHT, EXCESS_SCALE_RATIO, geom);
 
-  let color = armColor(YOUNG_FRACTION[i], RADIAL_T[i]);
+  let color = armColor(YOUNG_FRACTION[sampleIdx], RADIAL_T[sampleIdx]);
   outBuf[base + 16u] = color.x;
   outBuf[base + 17u] = color.y;
   outBuf[base + 18u] = color.z;

@@ -37,9 +37,6 @@ gpu/       createGalaxyRenderTargets, readTextureChannelSum — the field/ISM
 camera/    orbit input
 timing/    the frame median + the per-pass GPU spans (`timingSlots.ts`)
 probe/     the headless readback paths the matcher drives
-shaders/   WESL — mostly symlinks into the runtime's trees (`wesl.toml`).
-           `milkyWay/{sprites,field,ismMap}/` there mirrors the three tier
-           folders above, so a folder means the same thing on both sides.
 ```
 
 The v2 field/ISM orchestration — the field host the app shares

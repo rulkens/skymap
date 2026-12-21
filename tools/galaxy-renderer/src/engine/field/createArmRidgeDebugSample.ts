@@ -13,7 +13,7 @@ import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
-import armRidgeDebugSampleWgsl from '../shaders/milkyWay/field/armRidgeDebugSample.wesl?static';
+import armRidgeDebugSampleWgsl from '../../../../../src/services/gpu/shaders/tools/galaxyRenderer/armRidgeDebugSample.wesl?static';
 
 const DEBUG_SAMPLE_LAYOUT = bindGroupLayoutSpec('galaxy:armRidgeDebugSample-bgl', [
   bufferEntry(0, GPUShaderStage.COMPUTE, 'storage'),

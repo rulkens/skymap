@@ -37,8 +37,8 @@ import { createKeyedRebuild } from '../../../../../src/services/gpu/lib/createKe
 import { createRenderer } from '../../../../../src/services/gpu/createRenderer';
 import { destroyRenderer } from '../../../../../src/services/gpu/destroyRenderer';
 import { rendererDef } from '../../../../../src/services/gpu/rendererDef';
-import { growableBuffer } from '../../../../../src/services/gpu/resources/growableBuffer';
-import { writeGrowable } from '../../../../../src/services/gpu/resources/writeGrowable';
+import { bufferSlot } from '../../../../../src/services/gpu/resources/bufferSlot';
+import { ensureBufferBytes } from '../../../../../src/services/gpu/resources/ensureBufferBytes';
 import { generateGalaxy } from '../sprites/generateGalaxy';
 import { orientationCoherenceStats } from '../ismMap/orientationCoherenceStats';
 import {
@@ -154,17 +154,17 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
       label: 'galaxy:bubbleComps',
       specs: {},
       resources: {
-        buffer: growableBuffer(
+        buffer: bufferSlot(
           'galaxy:bubbleComps',
-          (BUBBLE_BUDGET + HII_CAVITY_BUDGET) * BUBBLE_RECORD_FLOATS * 4,
           GPUBufferUsage.VERTEX,
+          (BUBBLE_BUDGET + HII_CAVITY_BUDGET) * BUBBLE_RECORD_FLOATS * 4,
         ),
       },
     }),
   );
   let bubbleCount = 0;
   const bubbleComps = {
-    getBuffer: (): GPUBuffer => bubbleStore.resources.buffer.buffer,
+    getBuffer: (): GPUBuffer => ensureBufferBytes(device, bubbleStore.resources.buffer, 0),
     get count(): number {
       return bubbleCount;
     },
@@ -244,7 +244,8 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
       : [];
     const packed = packBubbleInstances(relics, cavities);
     bubbleCount = packed.length / BUBBLE_RECORD_FLOATS;
-    writeGrowable(device, bubbleStore.resources.buffer, packed);
+    const bubbleBuffer = ensureBufferBytes(device, bubbleStore.resources.buffer, packed.byteLength);
+    if (packed.length > 0) device.queue.writeBuffer(bubbleBuffer, 0, packed);
   }
 
   /** Nothing here is worth building while the overlay nobody is looking at is off. */
