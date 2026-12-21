@@ -18,10 +18,17 @@ import package::lib::math::TAU;
 import package::lib::math::saturate;
 
 @group(0) @binding(0) var dst: texture_storage_3d<r32float, write>;
-// .x: the grain contrast exponent (GalaxyHiiShellsTuning.textureContrast). Applied
-// before the mips, so every level is the mean of the SHAPED field; pow of an
-// averaged level would not be.
-@group(0) @binding(1) var<uniform> bakeParams: vec4<f32>;
+struct StarGrainBakeParams {
+  // The grain contrast exponent (GalaxyHiiShellsTuning.textureContrast). Applied
+  // before the mips, so every level is the mean of the SHAPED field; pow of an
+  // averaged level would not be.
+  contrast: f32,
+  _pad0: f32,
+  _pad1: f32,
+  _pad2: f32,
+}
+
+@group(0) @binding(1) var<uniform> bakeParams: StarGrainBakeParams;
 
 /** Lattice cells per axis, one point per cell. */
 const CELLS: u32 = 32u;
@@ -69,5 +76,5 @@ fn cs(@builtin(global_invocation_id) gid: vec3<u32>) {
       }
     }
   }
-  textureStore(dst, vec3<i32>(gid), vec4<f32>(pow(saturate(value), max(bakeParams.x, 1e-4))));
+  textureStore(dst, vec3<i32>(gid), vec4<f32>(pow(saturate(value), max(bakeParams.contrast, 1e-4))));
 }

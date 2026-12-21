@@ -1,7 +1,7 @@
 // milkyWay/field/starGrainMips.wesl — turns starGrainBake.wesl's point field into
 // the mean-1 mip chain. 'downsample' box-filters one level into the next, down to
 // the one-texel mean; 'pack' divides a level by that mean and writes half floats
-// for bakeStarGrain.ts to copy into the sampled volume. Every level is
+// for render/jobs/bakeStarGrain.ts to copy into the sampled volume. Every level is
 // divided, not re-filtered from level 0, so each one's mean is 1 to f16
 // rounding: an octave resolved to the top level reads the 1 a skipped fetch
 // stands for.

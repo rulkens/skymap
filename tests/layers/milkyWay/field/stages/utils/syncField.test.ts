@@ -20,8 +20,11 @@ vi.mock(
 vi.mock('../../../../../../src/layers/milkyWay/field/stages/utils/startFieldVolumeBake', () => ({
   startFieldVolumeBake: () => {},
 }));
+vi.mock('../../../../../../src/layers/milkyWay/field/stages/utils/startStarGrainBake', () => ({
+  startStarGrainBake: () => {},
+}));
 vi.mock('../../../../../../src/layers/milkyWay/field/stages/utils/fieldMixtureInputOf', () => ({
-  fieldMixtureInputOf: () => ({ geometry: null }),
+  fieldMixtureInputOf: () => ({ geometry: null, fieldTuning: { hii: { shells: {} } } }),
 }));
 vi.mock('../../../../../../src/layers/milkyWay/field/data/galaxyFieldStages.constants', () => ({
   GALAXY_FIELD_STAGES: [
@@ -50,6 +53,7 @@ const fieldState = (): FieldState =>
     ledger: { keys: new Map(), tokens: new Map() },
     active: false,
     bake: { running: false, failed: false, abort: null },
+    grain: { contrast: null, running: false, abort: null },
     ismCopy: { current: () => null, release: () => {}, load: () => Promise.resolve() },
     input: null,
     youngMean: null,

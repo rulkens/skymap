@@ -17,6 +17,7 @@ export function createFieldState(ism: IsmMapRenderer, requestRender: () => void)
     ledger: { keys: new Map(), tokens: new Map() },
     active: false,
     bake: { running: false, failed: false, abort: null },
+    grain: { contrast: null, running: false, abort: null },
     ismCopy: createAssetSlot<GalaxyIsmMap, GalaxyIsmMapGridRadius>({
       name: 'galaxy:ismMapCopy',
       fetch: async (grid, signal) => {

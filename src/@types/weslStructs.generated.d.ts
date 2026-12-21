@@ -811,7 +811,7 @@ declare module '*/milkyWay/field/io.wesl?static' {
 
 declare module '*/milkyWay/field/starGrainBake.wesl?static' {
   type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
-  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: {  }; readonly bindings: { readonly 0: { readonly dst: { readonly binding: 0; readonly entries: "cs"; readonly kind: "storageTexture"; readonly viewDimension: "3d"; readonly format: "r32float"; readonly access: "write-only" }; readonly bakeParams: { readonly binding: 1; readonly entries: "cs"; readonly kind: "uniform"; readonly type: "vec4<f32>" } } }; readonly vertexInputs: {  } };
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly StarGrainBakeParams: { readonly uniform: L<{ readonly contrast: number }> } }; readonly bindings: { readonly 0: { readonly dst: { readonly binding: 0; readonly entries: "cs"; readonly kind: "storageTexture"; readonly viewDimension: "3d"; readonly format: "r32float"; readonly access: "write-only" }; readonly bakeParams: { readonly binding: 1; readonly entries: "cs"; readonly kind: "uniform"; readonly type: "StarGrainBakeParams" } } }; readonly vertexInputs: {  } };
   export default shader;
 }
 

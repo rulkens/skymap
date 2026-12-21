@@ -18,7 +18,7 @@ export type FieldVolumesDef = RendererDef<
   {
     /** The two noise bakes: written once by `bakeFieldNoiseVolumes` on the field's first show, freed on field-off. */
     volumes: KeyedSpec<{ texture: TextureSpec }>;
-    /** The star grain's mipped texture: refilled by `bakeStarGrain` whenever the contrast moves, freed on field-off. */
+    /** The star grain's mipped texture: refilled by the `bakeStarGrain` job whenever the contrast moves, freed on field-off. */
     starGrain: KeyedSpec<{ texture: TextureSpec }>;
     /**
      * The bake chain's scratch: about 9.6 MB of r32float levels plus 5.6 MB of pack staging (r16float

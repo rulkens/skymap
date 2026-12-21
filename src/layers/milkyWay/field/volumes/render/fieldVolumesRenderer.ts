@@ -10,13 +10,14 @@ import { starGrainPackPipeline } from './pipelines/starGrainPackPipeline';
 import { starGrainPointsPipeline } from './pipelines/starGrainPointsPipeline';
 import { STAR_GRAIN_LEVELS_TEXTURE } from './textures/starGrainLevelsTexture';
 import { STAR_GRAIN_TEXTURE } from './textures/starGrainTexture';
+import { STAR_GRAIN_BAKE_UNIFORMS } from './uniforms/starGrainBakeUniforms';
 import { storageBuffer } from '../../../../../services/gpu/resources/storageBuffer';
 import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
 import { STAR_GRAIN_LEVEL_OFFSETS, STAR_GRAIN_MIP_LEVELS } from '../data/starGrainVolume.constants';
 
 /**
  * fieldVolumesRenderer: the volumes the field samples (dust ridges, domain warp, star grain), 3D
- * textures that are keyed so boot allocates none: the noise bake job and the star-grain bake row
+ * textures that are keyed so boot allocates none: the noise and star-grain bake jobs
  * materialise them on the field's first show, and the bake pipelines sit in their own renderer so
  * they never gate the splat draws.
  */
@@ -42,7 +43,7 @@ export function createFieldVolumesRenderer(device: GPUDevice): FieldVolumesRende
           packed: storageBuffer(STAR_GRAIN_LEVEL_OFFSETS[STAR_GRAIN_MIP_LEVELS]!, {
             copySource: true,
           }),
-          params: uniformBuffer(16),
+          params: uniformBuffer(STAR_GRAIN_BAKE_UNIFORMS.size),
         })),
       },
     }),

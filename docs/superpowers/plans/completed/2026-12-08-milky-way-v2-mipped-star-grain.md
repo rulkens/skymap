@@ -35,7 +35,8 @@ On the parked branch the arm speckle became smooth wisps and the tier read 11–
   `field/header/@types/FieldHeaderInput.d.ts`, `fieldPerfKnockouts.ts`, `tools/galaxy-renderer/README.md`
 - Created, under `src/layers/milkyWay/field/volumes/`: `data/starGrainVolume.constants.ts`,
   `render/{dispatch/dispatchStarGrain*,layouts,pipelines,textures}`,
-  `utils/{bakeStarGrain,starGrainTexture,starGrainScratch,starGrainGroups,starGrainLevelView}.ts`;
+  `render/jobs/bakeStarGrain.ts`, `utils/{starGrainTexture,starGrainGroups,starGrainLevelView}.ts`
+  (the job and `render/uniforms/starGrainBakeUniforms.ts` moved there after the plan landed);
   shaders `starGrainBake.wesl`, `starGrainMips.wesl`
 - Owner-requested workbench refactor: `tools/galaxy-renderer/src/ui/RenderSliderGroups`, the
   `RenderSlider{Spec,Group,Key}` types, `data/{perfSliderGroups,debugViewSliderGroups}.ts`; `PerfSection`
@@ -48,9 +49,9 @@ On the parked branch the arm speckle became smooth wisps and the tier read 11–
 Contract, as `ea45d5d27` built it:
 
 ```ts
-// bakeStarGrain.ts — one r16float 3D texture, full mip chain, every level mean 1.
-// The `bake:starGrain` stage row re-bakes it when the contrast knob moves; a tap in starGrain.wesl is one fetch.
-function bakeStarGrain(volumes: Ready<FieldVolumesDef>, contrast: number): void;
+// render/jobs/bakeStarGrain.ts — one r16float 3D texture, full mip chain, every level mean 1.
+// `stages/utils/startStarGrainBake.ts` re-bakes it when the contrast knob moves; a tap in starGrain.wesl is one fetch.
+const bakeStarGrain: JobFn<FieldVolumesDef, [contrast: number, signal?: AbortSignal], void>;
 ```
 
 ```wgsl
