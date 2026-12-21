@@ -1,15 +1,15 @@
 /**
- * ADR 0018: a renderer declares its pipelines as data (`specs`, one spec per file in
+ * ADR 0018: a renderer declares its pipelines as data (`pipelines`, one spec per file in
  * `render/pipelines/`) and a draw receives them as `ready.pipelines.<key>`; nothing compiles or
  * fetches a pipeline inline. Rules, per file:
  *  1. no `pipeline(` / `renderPipeline(` / `computePipeline(` / `computePipelineOf(` /
- *     `device.createRenderPipeline*` / `createComputePipeline*` call (`render/jobs/` exempt: a job may await `r.specs.*`);
+ *     `device.createRenderPipeline*` / `createComputePipeline*` call (`render/jobs/` exempt: a job may await `r.pipelines.*`);
  *  2. no `pipelineSpecs` property;
  *  3. no pipeline-spec object literal (`vertex` / `fragment` / `compute` holding an object literal);
  *  4. (every file that calls `createRenderer(` or is named `*Renderer.ts`) built as
- *     `createRenderer(device, rendererDef({...}))`, `specs:` an object literal whose every entry
+ *     `createRenderer(device, rendererDef({...}))`, `pipelines:` an object literal whose every entry
  *     is an identifier or call rooted in an import from a `/pipelines/` module (a call or
- *     identifier as the whole `specs` value is a violation; `cond ? spec() : undefined` is a
+ *     identifier as the whole `pipelines` value is a violation; `cond ? spec() : undefined` is a
  *     capability half and passes when its other branch does).
  * Scope: every file calling `createRenderer(`, every `*Renderer.ts`, and every file under any
  * `render/draw|dispatch|jobs|encode/` folder.
@@ -119,7 +119,7 @@ function rendererBreaksRule4(sf: SourceFile): boolean {
     return root !== undefined && pipelineImports.has(root);
   };
   return sf.getDescendants().some((n) => {
-    if (!Node.isPropertyAssignment(n) || n.getName() !== 'specs') return false;
+    if (!Node.isPropertyAssignment(n) || n.getName() !== 'pipelines') return false;
     const value = n.getInitializer();
     if (!value || !Node.isObjectLiteralExpression(value)) return true; // a call or identifier hides the entries
     return value.getProperties().some((p) => {
