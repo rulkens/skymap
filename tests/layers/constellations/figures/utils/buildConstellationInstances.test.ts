@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import {
-  buildConstellationInstances,
-  FLOATS_PER_SEGMENT,
-} from '../../../../../src/layers/constellations/figures/render/buildConstellationInstances';
+import { buildConstellationInstances } from '../../../../../src/layers/constellations/figures/utils/buildConstellationInstances';
+import { FLOATS_PER_SEGMENT } from '../../../../../src/layers/constellations/figures/data/constellationSegmentFloats';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import type { ConstellationsArtifact } from '../../../../../src/layers/constellations/figures/@types/ConstellationsArtifact';
 

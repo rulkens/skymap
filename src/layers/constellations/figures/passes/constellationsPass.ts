@@ -6,6 +6,8 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { drawConstellations } from '../render/draw/drawConstellations';
 import type { ConstellationsRuntime } from '../../@types/ConstellationsRuntime';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
@@ -17,15 +19,16 @@ import { constellationsVisibility } from '../../visibility';
 
 export function constellationsPass(runtime: ConstellationsRuntime): ContentPass<'constellations'> {
   const entry = visibilityEntryOf(constellationsVisibility, 'constellations');
-  return {
+  return defineContentPass({
     name: 'constellations',
     fade: 'constellations',
-    drawRenderers: () => ({ renderer: runtime.renderer }),
+    drawRenderers: () => ({ figures: runtime.renderer }),
     enabled: () => true,
 
-    draw(pass, view, ctx, state, _renderers, fade) {
+    draw(pass, view, ctx, state, { figures }, fade) {
       // `constellationsSlot`'s commit owns the upload; this pass never uploads.
-      if (!runtime.renderer.hasData()) return;
+      const artifact = runtime.slot.current();
+      if (artifact === null) return;
 
       // view.camPos, NOT ctx.drawCamPos, for the f64 rebase below — the
       // renderer writes endpoints camera-relative to THIS pose (the
@@ -39,8 +42,10 @@ export function constellationsPass(runtime: ConstellationsRuntime): ContentPass<
       // camera-relative endpoints the renderer writes per frame (the starPointsPass seam).
       const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
 
-      runtime.renderer.draw(
+      drawConstellations(
         pass,
+        figures,
+        artifact,
         rebasedVp,
         view.viewportPx,
         ctx.drawPxPerRad,
@@ -51,5 +56,5 @@ export function constellationsPass(runtime: ConstellationsRuntime): ContentPass<
         CONSTELLATION_LINE_COLOR,
       );
     },
-  };
+  });
 }
