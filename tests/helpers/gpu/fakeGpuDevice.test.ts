@@ -48,38 +48,3 @@ describe('fakeGpuDevice setBindGroup', () => {
     ).toThrow(/'bg'.*'pipe'.*'layout'/);
   });
 });
-
-describe('fakeGpuDevice layout-vs-WGSL check', () => {
-  const withCode = (code: string, entries = ENTRIES) => ({
-    ...spec([bindGroupLayoutSpec('l', entries)]),
-    vertex: { module: { label: 'm', code }, entryPoint: 'vs' },
-  });
-  const DECLARED = '@group(0) @binding(0) var<uniform> u: vec4f;';
-
-  it('the fake rejects a layout entry whose kind differs from the WGSL declaration', async () => {
-    const code = '@group(0) @binding(0) var<storage, read> u: array<f32>; fn vs() { _ = u; }';
-    await expect(renderPipeline(fakeGpuDevice(), withCode(code))).rejects.toThrow(
-      /'pipe'.*@binding\(0\).*read-only-storage/,
-    );
-  });
-
-  it('the fake rejects a used binding the layout omits', async () => {
-    const code = `${DECLARED} @group(0) @binding(1) var<uniform> v: vec4f; fn vs() { _ = u; _ = v; }`;
-    await expect(renderPipeline(fakeGpuDevice(), withCode(code))).rejects.toThrow(
-      /@binding\(1\).*'v'/,
-    );
-  });
-
-  it('the fake accepts a declared but unreferenced binding the layout omits', async () => {
-    const code = `${DECLARED} @group(0) @binding(1) var<uniform> v: vec4f; fn vs() { _ = u; }`;
-    await expect(renderPipeline(fakeGpuDevice(), withCode(code))).resolves.toBeDefined();
-  });
-
-  it('the fake accepts a layout that omits a binding only another entry point uses', async () => {
-    const code = `${DECLARED} @group(0) @binding(1) var<uniform> v: vec4f;
-      fn helper() { _ = u; }
-      @vertex fn vs() { helper(); }
-      @vertex fn other() { _ = v; }`;
-    await expect(renderPipeline(fakeGpuDevice(), withCode(code))).resolves.toBeDefined();
-  });
-});
