@@ -8,8 +8,7 @@ import type { ResourceSpecRecord } from '../../../@types/rendering/resources/Res
  * needs more than the key (a size, an asset), `make` takes it as `args`, given to `resourcesFor`.
  */
 export function keyed<R extends ResourceSpecRecord, A = void>(
-  label: string,
   make: (key: string, args: A) => R,
 ): KeyedSpec<R, A> {
-  return { kind: 'keyed', label, make };
+  return { kind: 'keyed', make };
 }

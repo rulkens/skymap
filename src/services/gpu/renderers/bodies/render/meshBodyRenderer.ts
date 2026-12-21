@@ -8,7 +8,6 @@ import { scratch } from '../../../resources/scratch';
 import { textureSpec } from '../../../resources/textureSpec';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import type { MeshAsset } from '../../../../../@types/data/mesh/MeshAsset';
-import { MESH_VERTEX_SLOTS } from '../../../../../data/mesh/meshVertexSlots';
 import { CONTACT_SHADOW_UNIFORMS } from './uniforms/contactShadowUniforms';
 import { MESH_BODY_SAMPLER } from './samplers/meshBodySampler';
 import { MESH_BODY_UNIFORMS } from './uniforms/meshBodyUniforms';
@@ -49,32 +48,32 @@ export function createMeshBodyRenderer(
         lutSampler: MESH_LUT_SAMPLER,
         shadowSampler: MESH_SHADOW_COMPARE_SAMPLER,
         // Bound off the ground, where every horizon rect is zero and the lookup reads nothing.
-        horizonStandIn: textureSpec('meshBody-horizon-stand-in', {
+        horizonStandIn: textureSpec({
           size: [1, 1, 1],
           format: 'rgba8unorm',
           usage: GPUTextureUsage.TEXTURE_BINDING,
         }),
-        meshes: keyed('meshBody-mesh', (id, asset: MeshAsset) => ({
-          geometry: meshBuffers(
-            `meshBody-${id}`,
-            MESH_VERTEX_SLOTS.map((slot) => asset[slot.field]),
-            asset.indices,
-          ),
+        meshes: keyed((id, asset: MeshAsset) => ({
+          geometry: meshBuffers({
+            // Key order is the slot order of `MESH_VERTEX_SLOTS`.
+            positions: asset.positions,
+            normals: asset.normals,
+            tangents: asset.tangents,
+            uvs: asset.uvs,
+            indices: asset.indices,
+          }),
           ...meshMapTextures(id, asset),
           ...meshProbeTextures(id),
-          uniforms: uniformBuffer(`meshBody-uniform-${id}`, MESH_BODY_UNIFORMS.size),
-          boundingRadiusM: scratch(`meshBody-bounds-${id}`, { floats: 1 }),
+          uniforms: uniformBuffer(MESH_BODY_UNIFORMS.size),
+          boundingRadiusM: scratch({ floats: 1 }),
         })),
-        contacts: keyed('meshBody-contact', (id, mask: ImageBitmap) => ({
+        contacts: keyed((id, mask: ImageBitmap) => ({
           mask: meshContactMaskTexture(id, mask),
-          uniforms: uniformBuffer(`meshBody-contact-uniform-${id}`, CONTACT_SHADOW_UNIFORMS.size),
+          uniforms: uniformBuffer(CONTACT_SHADOW_UNIFORMS.size),
         })),
-        shadowMap: textureSpec('meshBody-shadow-map', MESH_SHADOW_MAP_PLACEHOLDER),
-        shadowLayers: keyed('meshBody-shadow-layer', (layer) => ({
-          matrix: uniformBuffer(
-            `meshBody-shadow-uniform-${layer}`,
-            MESH_SHADOW_DEPTH_UNIFORMS.size,
-          ),
+        shadowMap: textureSpec(MESH_SHADOW_MAP_PLACEHOLDER),
+        shadowLayers: keyed((layer) => ({
+          matrix: uniformBuffer(MESH_SHADOW_DEPTH_UNIFORMS.size),
         })),
       },
     }),

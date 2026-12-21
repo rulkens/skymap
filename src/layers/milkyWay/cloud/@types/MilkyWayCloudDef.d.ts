@@ -20,7 +20,7 @@ export type MilkyWayCloudDef = RendererDef<
     starUniforms: UniformBufferSpec;
     dustUniforms: UniformBufferSpec;
     /** The billboard quad each star or dust particle is drawn as: 4 corners and the triangle indices. */
-    corner: MeshBuffersSpec;
+    corner: MeshBuffersSpec<'positions'>;
     generationUniforms: UniformBufferSpec;
   }
 >;

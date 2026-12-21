@@ -28,12 +28,8 @@ export function createBlackHoleLensingRenderer(
       label: 'blackHoleLensing',
       pipelines: { lens: blackHoleLensingPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer(
-          'black-hole-lensing-uniform-buffer',
-          BLACK_HOLE_LENSING_UNIFORMS.size,
-        ),
+        uniforms: uniformBuffer(BLACK_HOLE_LENSING_UNIFORMS.size),
         lutTexture: textureSpec(
-          'black-hole-lensing-lut-texture',
           {
             format: 'r32float',
             dimension: '2d',

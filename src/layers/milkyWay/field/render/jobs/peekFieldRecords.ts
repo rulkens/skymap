@@ -19,7 +19,7 @@ export const peekFieldRecords: JobFn<
     0,
   );
   const byteSize = count * FIELD_COMPONENT_FLOATS * 4;
-  const staging = createBufferResource(device, readbackBuffer('galaxy:peekRecords', byteSize));
+  const staging = createBufferResource(device, readbackBuffer(byteSize), 'galaxyField.peekRecords');
   try {
     const encoder = device.createCommandEncoder({ label: 'galaxy:peekRecords' });
     encoder.copyBufferToBuffer(source, offset * FIELD_COMPONENT_FLOATS * 4, staging, 0, byteSize);

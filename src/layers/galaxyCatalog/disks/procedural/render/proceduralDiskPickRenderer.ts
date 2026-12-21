@@ -25,16 +25,15 @@ export function createProceduralDiskPickRenderer(
   return createRenderer(
     device,
     rendererDef({
-      label: 'procedural-disks-pick',
+      label: 'proceduralDisksPick',
       pipelines: { pick: proceduralDiskPickPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer('proceduralDisks-pick-uniforms', bytes),
+        uniforms: uniformBuffer(bytes),
         instances: bufferSlot(
-          'proceduralDisks-pick-instances',
           GPUBufferUsage.VERTEX,
           PROCEDURAL_INSTANCE_MIN_CAPACITY * BYTES_PER_INSTANCE,
         ),
-        packed: scratchPool('proceduralDisks-pick-instances-packed'),
+        packed: scratchPool(),
       },
     }),
   );

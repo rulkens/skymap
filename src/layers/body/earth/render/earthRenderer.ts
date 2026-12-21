@@ -30,10 +30,15 @@ export function createEarthRenderer(device: GPUDevice, opts: EarthRendererOption
         front: earthPipeline({ ...opts, cullMode: 'front' }),
       },
       resources: {
-        uniforms: uniformBuffer('earth-uniform-buffer', EARTH_SURFACE_UNIFORMS.size),
+        uniforms: uniformBuffer(EARTH_SURFACE_UNIFORMS.size),
         // Tangents (unit +u=east) feed the fragment's tangent-space normal mapping.
-        mesh: meshBuffers('earth', [mesh.positions, mesh.uvs, mesh.tangents], mesh.indices),
-        maps: mapLayers('earth', {
+        mesh: meshBuffers({
+          positions: mesh.positions,
+          uvs: mesh.uvs,
+          tangents: mesh.tangents,
+          indices: mesh.indices,
+        }),
+        maps: mapLayers({
           maps: EARTH_MAP_KINDS,
           layout: EARTH_LAYOUT,
           sampler: EARTH_MAP_SAMPLER,

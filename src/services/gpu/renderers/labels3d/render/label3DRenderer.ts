@@ -34,29 +34,18 @@ export function createLabel3DRenderer(
       label: 'label3D',
       pipelines: { glyphs: label3DPipeline({ targetFormat }) },
       resources: {
-        uniforms: uniformBuffer('label3d-uniforms', CAMERA_UNIFORM_BYTES),
-        labels: storageBuffer(
-          'label3d-storage',
-          LABEL3D_MAX_LABELS * VERTEX.structs.Label3DData.storage.size,
-        ),
-        instances: vertexBuffer(
-          'label3d-instances',
-          LABEL3D_MAX_GLYPHS * LABEL3D_GLYPH_INSTANCE_BYTES,
-        ),
-        corners: vertexBuffer(
-          'label3d-corners',
-          UNIT_QUAD_STRIP_CORNERS.byteLength,
-          UNIT_QUAD_STRIP_CORNERS,
-        ),
-        labelStaging: scratch('label3d-label-staging', {
+        uniforms: uniformBuffer(CAMERA_UNIFORM_BYTES),
+        labels: storageBuffer(LABEL3D_MAX_LABELS * VERTEX.structs.Label3DData.storage.size),
+        instances: vertexBuffer(LABEL3D_MAX_GLYPHS * LABEL3D_GLYPH_INSTANCE_BYTES),
+        corners: vertexBuffer(UNIT_QUAD_STRIP_CORNERS.byteLength, UNIT_QUAD_STRIP_CORNERS),
+        labelStaging: scratch({
           floats: (LABEL3D_MAX_LABELS * VERTEX.structs.Label3DData.storage.size) / 4,
         }),
-        glyphStaging: scratch('label3d-glyph-staging', {
+        glyphStaging: scratch({
           bytes: LABEL3D_MAX_GLYPHS * LABEL3D_GLYPH_INSTANCE_BYTES,
         }),
         // One texture_2d_array layer per registered font; a glyph's fontIndex picks the layer.
         atlas: textureSpec(
-          'label3d-atlas',
           {
             size: [atlas.width, atlas.height, FONT_IDS.length],
             format: 'rgba8unorm',

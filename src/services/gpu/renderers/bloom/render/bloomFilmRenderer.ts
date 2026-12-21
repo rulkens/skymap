@@ -30,7 +30,7 @@ export function createBloomFilmRenderer(
         veil: bloomPipeline({ ...opts, stage: 'veil' }),
       },
       resources: {
-        uniforms: uniformBuffer('bloomFilm-uniform', BLOOM_FILM_SLOTS.count * BLOOM_SLOT_BYTES),
+        uniforms: uniformBuffer(BLOOM_FILM_SLOTS.count * BLOOM_SLOT_BYTES),
         sampler: BLOOM_SAMPLER,
       },
     }),

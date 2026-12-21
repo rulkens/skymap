@@ -44,23 +44,19 @@ export function createSurfaceTileRenderer(
         earthFront: surfaceTilePipeline({ ...opts, variant: 'earth', cullMode: 'front' }),
       },
       resources: {
-        uniforms: uniformBuffer('surface-tile-uniform-buffer', SURFACE_TILE_UNIFORMS.size),
+        uniforms: uniformBuffer(SURFACE_TILE_UNIFORMS.size),
         patches: bufferSlot(
-          'surface-tile-patch-instances',
           GPUBufferUsage.STORAGE,
           SURFACE_TILE_INITIAL_PATCH_CAPACITY * PATCH_INSTANCE.size,
         ),
         // Indices only: every vertex is derived from `vertex_index` and the patch record.
-        indices: meshBuffers('surface-tile', [], surfacePatchIndices(SURFACE_TILE_MESH_RESOLUTION)),
+        indices: meshBuffers({ indices: surfacePatchIndices(SURFACE_TILE_MESH_RESOLUTION) }),
         baseSampler: SURFACE_TILE_BASE_SAMPLER,
         atlasSampler: SURFACE_TILE_ATLAS_SAMPLER,
         horizonStandIn: SURFACE_TILE_HORIZON_STAND_IN,
-        meshShadowCasters: uniformBuffer(
-          'surface-tile-mesh-shadow-casters',
-          MESH_SHADOW_CASTERS_BYTES,
-        ),
+        meshShadowCasters: uniformBuffer(MESH_SHADOW_CASTERS_BYTES),
         meshShadowSampler: SURFACE_TILE_MESH_SHADOW_SAMPLER,
-        noMeshCasters: scratch('surface-tile-no-mesh-casters', {
+        noMeshCasters: scratch({
           bytes: MESH_SHADOW_CASTERS_BYTES,
         }),
         meshShadowStandIn: SURFACE_TILE_MESH_SHADOW_STAND_IN,

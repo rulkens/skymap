@@ -23,12 +23,9 @@ export function createStellarStreamsRenderer(
       label: 'stellarStreams',
       pipelines: { streaks: stellarStreamsPipeline(opts) },
       resources: {
-        streakUniforms: uniformBuffer(
-          'stellar-streams-uniforms-streak',
-          STELLAR_STREAMS_UNIFORMS.size,
-        ),
-        hazeUniforms: uniformBuffer('stellar-streams-uniforms-haze', STELLAR_STREAMS_UNIFORMS.size),
-        particles: bufferSlot('stellar-streams-instances', GPUBufferUsage.VERTEX),
+        streakUniforms: uniformBuffer(STELLAR_STREAMS_UNIFORMS.size),
+        hazeUniforms: uniformBuffer(STELLAR_STREAMS_UNIFORMS.size),
+        particles: bufferSlot(GPUBufferUsage.VERTEX),
       },
     }),
   );

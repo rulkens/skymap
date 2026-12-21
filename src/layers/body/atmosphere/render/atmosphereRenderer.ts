@@ -79,49 +79,25 @@ export function createAtmosphereRenderer(
       },
       resources: {
         sampler: ATMOSPHERE_LUT_SAMPLER,
-        mesh: meshBuffers('atmosphere', [mesh.positions], mesh.indices),
-        placeholderRing: textureSpec('atmosphere-placeholder-ring', RING_PLACEHOLDER_TEXTURE),
-        froxelInScatter: textureSpec('atmosphere-froxel-inscatter', FROXEL_VOLUME_TEXTURE),
-        froxelTransmittance: textureSpec('atmosphere-froxel-transmittance', FROXEL_VOLUME_TEXTURE),
-        bodies: keyed('atmosphere-body', (bodyId) => ({
-          scattering: uniformBuffer(
-            `atmosphere-scattering-${bodyId}`,
-            SCATTERING_PARAMS_LAYOUT.size,
-          ),
-          skyViewParams: uniformBuffer(
-            `atmosphere-skyview-params-${bodyId}`,
-            SKY_VIEW_PARAMS_LAYOUT.size,
-          ),
-          shell: uniformBuffer(`atmosphere-shell-${bodyId}`, ATMOSPHERE_UNIFORMS_LAYOUT.size),
-          shellDepthFrame: uniformBuffer(
-            `atmosphere-shell-depth-frame-${bodyId}`,
-            SHELL_DEPTH_FRAME_LAYOUT.size,
-          ),
-          probeShell: uniformBuffer(
-            `atmosphere-probe-shell-${bodyId}`,
-            ATMOSPHERE_UNIFORMS_LAYOUT.size,
-          ),
-          probeDepthFrame: uniformBuffer(
-            `atmosphere-probe-depth-frame-${bodyId}`,
-            SHELL_DEPTH_FRAME_LAYOUT.size,
-          ),
-          probeSky: uniformBuffer(
-            `atmosphere-probe-sky-${bodyId}`,
-            ATMOSPHERE_UNIFORMS_LAYOUT.size,
-          ),
-          transmittanceLut: lutTexture(
-            `atmosphere-transmittance-lut-${bodyId}`,
-            TRANSMITTANCE_LUT_SIZE,
-          ),
-          multiScatterLut: lutTexture(
-            `atmosphere-multiscatter-lut-${bodyId}`,
-            MULTI_SCATTER_LUT_SIZE,
-          ),
-          skyViewLut: lutTexture(`atmosphere-skyview-lut-${bodyId}`, SKY_VIEW_LUT_SIZE),
-          skyViewRecord: scratch(`atmosphere-skyview-record-${bodyId}`, { floats: 4 }),
+        mesh: meshBuffers({ positions: mesh.positions, indices: mesh.indices }),
+        placeholderRing: textureSpec(RING_PLACEHOLDER_TEXTURE),
+        froxelInScatter: textureSpec(FROXEL_VOLUME_TEXTURE),
+        froxelTransmittance: textureSpec(FROXEL_VOLUME_TEXTURE),
+        bodies: keyed((bodyId) => ({
+          scattering: uniformBuffer(SCATTERING_PARAMS_LAYOUT.size),
+          skyViewParams: uniformBuffer(SKY_VIEW_PARAMS_LAYOUT.size),
+          shell: uniformBuffer(ATMOSPHERE_UNIFORMS_LAYOUT.size),
+          shellDepthFrame: uniformBuffer(SHELL_DEPTH_FRAME_LAYOUT.size),
+          probeShell: uniformBuffer(ATMOSPHERE_UNIFORMS_LAYOUT.size),
+          probeDepthFrame: uniformBuffer(SHELL_DEPTH_FRAME_LAYOUT.size),
+          probeSky: uniformBuffer(ATMOSPHERE_UNIFORMS_LAYOUT.size),
+          transmittanceLut: lutTexture(TRANSMITTANCE_LUT_SIZE),
+          multiScatterLut: lutTexture(MULTI_SCATTER_LUT_SIZE),
+          skyViewLut: lutTexture(SKY_VIEW_LUT_SIZE),
+          skyViewRecord: scratch({ floats: 4 }),
         })),
-        rings: keyed('atmosphere-ring', (bodyId) => ({
-          strip: textureSpec(`atmosphere-ring-${bodyId}`, RING_PLACEHOLDER_TEXTURE),
+        rings: keyed((bodyId) => ({
+          strip: textureSpec(RING_PLACEHOLDER_TEXTURE),
         })),
       },
     }),

@@ -18,16 +18,16 @@ export function createOutlineOverlayRenderer(
   return createRenderer(
     device,
     rendererDef({
-      label: 'scene-outline-overlay',
+      label: 'sceneOutlineOverlay',
       pipelines: {
         edge: outlineOverlayPipeline('edge', opts),
         handle: outlineOverlayPipeline('handle', opts),
       },
       resources: {
-        edges: bufferSlot('scene-outline-overlay-edges', GPUBufferUsage.VERTEX),
-        edgeFloats: scratchPool('scene-outline-overlay-edge-floats'),
-        corners: bufferSlot('scene-outline-overlay-corners', GPUBufferUsage.VERTEX),
-        cornerFloats: scratchPool('scene-outline-overlay-corner-floats'),
+        edges: bufferSlot(GPUBufferUsage.VERTEX),
+        edgeFloats: scratchPool(),
+        corners: bufferSlot(GPUBufferUsage.VERTEX),
+        cornerFloats: scratchPool(),
       },
     }),
   );

@@ -15,7 +15,7 @@ import { trivialPipelineSpec } from '../../helpers/gpu/trivialPipelineSpec';
 const def = rendererDef({
   label: 'guard',
   pipelines: { main: trivialPipelineSpec('guard') },
-  resources: { ubo: uniformBuffer('ubo', 16) },
+  resources: { ubo: uniformBuffer(16) },
 });
 type Def = typeof def;
 
@@ -36,7 +36,7 @@ function typeChecks() {
       // @ts-expect-error an extra key
       state: { n: 1 },
     });
-    const extra = { label: 'x', specs: {}, resources: {}, methods: {} };
+    const extra = { label: 'x', pipelines: {}, resources: {}, methods: {} };
     // @ts-expect-error an extra key, even on a variable
     rendererDef(extra);
 

@@ -7,11 +7,10 @@ import type { TextureSpec } from '../../../@types/rendering/resources/TextureSpe
  * Only a named setter that owns its texture may replace it.
  */
 export function textureSpec(
-  label: string,
   descriptor: TextureSpec['descriptor'],
   initial?: TextureContents,
 ): TextureSpec {
   return initial === undefined
-    ? { kind: 'texture', label, descriptor }
-    : { kind: 'texture', label, descriptor, initial };
+    ? { kind: 'texture', descriptor }
+    : { kind: 'texture', descriptor, initial };
 }

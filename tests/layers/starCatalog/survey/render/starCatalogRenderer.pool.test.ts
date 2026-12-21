@@ -161,10 +161,10 @@ function frame(nowMs: number): StarCutInputs {
   };
 }
 
-const NODES = `star-cut-nodes-${'gaiaStars'}`;
-const RECORDS = `star-catalog-records-${'gaiaStars'}`;
-const OPACITY = `star-cut-opacity-${'gaiaStars'}`;
-const SLOT_ROWS = `star-cut-slot-rows-${'gaiaStars'}`;
+const NODES = 'starCut.nodes[gaiaStars]';
+const RECORDS = 'starCatalog.records[gaiaStars]';
+const OPACITY = 'starCut.opacity[gaiaStars]';
+const SLOT_ROWS = 'starCut.slotRows[gaiaStars]';
 const ROW_BYTES = CUT_NODE_WORDS * WORD_BYTES;
 /** A root's residency writes: its `bits` word, then its `refineDelta` word. */
 const rootWords = (row: number) => [
@@ -191,7 +191,7 @@ describe('starCatalogRenderer chunk pool', () => {
     const { device, buffers } = recordingDevice();
     const renderer = createStarCatalogRenderer(device, { targetFormat: 'rgba16float' });
     uploadStarCatalog(renderer, 'gaiaStars', octreeOf(), 2);
-    const first = buffers.filter((b) => b.label.endsWith(`-${'gaiaStars'}`));
+    const first = buffers.filter((b) => b.label.includes('[gaiaStars]'));
     expect(first.map((b) => b.label)).toEqual(expect.arrayContaining([NODES, RECORDS, OPACITY]));
     releaseStarCatalog(renderer, 'gaiaStars');
     for (const b of first) expect(b.destroy, b.label).toHaveBeenCalledOnce();
@@ -352,10 +352,10 @@ describe('starCatalogRenderer chunk pool', () => {
     writes.length = 0;
     uploadStarChunk(renderer, 'gaiaStars', 1, CHUNK, null);
     const at = (10 + 7) * OPACITY_CHANNELS * 4;
-    const zeroed = writes.filter((w) => w.label.startsWith('star-cut-opacity-'));
+    const zeroed = writes.filter((w) => w.label.startsWith('starCut.opacity['));
     expect(zeroed.map((w) => [w.label, w.offset])).toEqual([
       [OPACITY, at],
-      [`${OPACITY}-capture`, at],
+      ['starCut.opacity[gaiaStars-capture]', at],
     ]);
     for (const w of zeroed) expect([...(w.data as Float32Array)].every((v) => v === 0)).toBe(true);
   });

@@ -61,7 +61,7 @@ async function build() {
       from?: number,
       words?: number,
     ) => {
-      if (buffer.label === 'label-uniforms') uniforms.push(new Float32Array(data as Float32Array));
+      if (buffer.label === 'label.uniforms') uniforms.push(new Float32Array(data as Float32Array));
       writes.push({ label: buffer.label, words: words ?? -1 });
       write(buffer, at, data, from, words);
     },
@@ -97,18 +97,18 @@ describe('LabelRenderer set', () => {
     // The director spent the range on the renderer this one replaces.
     records.dirtyFrom = records.dirtyTo;
     const { renderer, writes } = await build();
-    const uploads = () => writes.splice(0).filter((w) => w.label !== 'label-uniforms');
+    const uploads = () => writes.splice(0).filter((w) => w.label !== 'label.uniforms');
     uploads();
     uploadLabelRecords(renderer, records);
     expect(uploads()).toEqual([
-      { label: 'label-glyphs', words: (3 * GLYPH_INSTANCE_BYTES) / 4 },
-      { label: 'label-records', words: 2 * LABEL_RECORD_WORDS },
+      { label: 'label.glyphs', words: (3 * GLYPH_INSTANCE_BYTES) / 4 },
+      { label: 'label.records', words: 2 * LABEL_RECORD_WORDS },
     ]);
     uploadLabelRecords(renderer, records);
     expect(uploads()).toEqual([]);
     records.generation++;
     uploadLabelRecords(renderer, records);
-    expect(uploads()).toEqual([{ label: 'label-glyphs', words: (3 * GLYPH_INSTANCE_BYTES) / 4 }]);
+    expect(uploads()).toEqual([{ label: 'label.glyphs', words: (3 * GLYPH_INSTANCE_BYTES) / 4 }]);
   });
 });
 

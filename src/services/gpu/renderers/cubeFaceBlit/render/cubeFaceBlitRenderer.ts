@@ -25,7 +25,7 @@ export function createCubeFaceBlitRenderer(
       label: 'cubeFaceBlit',
       pipelines: { blit: cubeFaceBlitPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer('cubeFaceBlit-uniform', BLIT.structs.BlitUniforms.uniform.size),
+        uniforms: uniformBuffer(BLIT.structs.BlitUniforms.uniform.size),
         sampler: CUBE_FACE_BLIT_SAMPLER,
       },
     }),

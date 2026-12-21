@@ -127,7 +127,7 @@ describe('drawStructureMarkers batching', () => {
       [99.5, 0, 0],
     );
     const upload = device.calls.writeBuffer.find(
-      (w) => labelOf(w.buffer) === 'structure-marker-instances',
+      (w) => labelOf(w.buffer) === 'structureMarkers.instances',
     )!;
     const packed = new Float32Array(
       (upload.data as Float32Array).buffer,
@@ -168,7 +168,7 @@ describe('structure marker pipelines', () => {
     const { device } = await build();
     const code = (id: string) => {
       const w = device.calls.writeBuffer.find(
-        (x) => labelOf(x.buffer) === `structure-marker-source-${id}`,
+        (x) => labelOf(x.buffer) === `structureMarkers.source-${id}`,
       )!;
       return new Uint32Array(w.bytes!.buffer, 0, 1)[0];
     };
@@ -186,7 +186,7 @@ describe('drawStructureMarkerPick', () => {
     pick(viewProj, [1920, 1080]);
 
     const pickCameraDesc = device.calls.createBuffer.find(
-      (d) => d.label === 'structure-marker-pick-camera',
+      (d) => d.label === 'structureMarkers.pickCamera',
     );
     expect(pickCameraDesc?.size).toBe(CAMERA_UNIFORM_BYTES);
 
@@ -194,13 +194,13 @@ describe('drawStructureMarkerPick', () => {
     const writes = device.calls.writeBuffer;
     const { buffer, data } = writes.at(-1)!;
     const payload = data as Float32Array;
-    expect(labelOf(buffer)).toBe('structure-marker-pick-camera');
+    expect(labelOf(buffer)).toBe('structureMarkers.pickCamera');
     expect(payload.byteLength).toBe(CAMERA_UNIFORM_BYTES);
     expect(Array.from(payload.subarray(0, 16))).toEqual(
       Array.from(narrowMat4(rebaseViewProj(viewProj, [0, 0, 0]))),
     );
     expect(Array.from(payload.subarray(16, 18))).toEqual([1920, 1080]);
-    expect(writes.some((w) => labelOf(w.buffer) === 'structure-marker-uniforms')).toBe(false);
+    expect(writes.some((w) => labelOf(w.buffer) === 'structureMarkers.camera')).toBe(false);
     expect(commandsNamed(commands, 'draw').length).toBeGreaterThan(0);
   });
 

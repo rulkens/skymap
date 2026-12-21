@@ -7,7 +7,7 @@ import { bufferSlot } from '../../../../src/services/gpu/resources/bufferSlot';
 describe('ensureBufferBytes', () => {
   it('keeps the buffer while it fits, else doubles it and frees the old one', () => {
     const device = fakeGpuDevice();
-    const slot = createResource(device, bufferSlot('g', GPUBufferUsage.STORAGE, 100));
+    const slot = createResource(device, bufferSlot(GPUBufferUsage.STORAGE, 100), 'test.slot');
     const first = ensureBufferBytes(device, slot, 100);
     expect(ensureBufferBytes(device, slot, 100)).toBe(first);
     const destroy = vi.spyOn(first, 'destroy');

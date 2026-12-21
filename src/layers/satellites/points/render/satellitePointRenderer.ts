@@ -27,16 +27,13 @@ export function createSatellitePointRenderer(
   return createRenderer(
     device,
     rendererDef({
-      label: 'satellite-points',
+      label: 'satellitePoints',
       pipelines: { dots: satellitePointPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer('satellite-points-uniform', SATELLITE_UNIFORM_LAYOUT.size),
-        occluders: uniformBuffer(
-          'satellite-points-occluder-uniform',
-          TRAIL_OCCLUSION_UNIFORMS.size,
-        ),
-        profiles: uniformBuffer('satellite-points-profiles', profileBytes),
-        instances: bufferSlot('satellite-points-instances', GPUBufferUsage.VERTEX),
+        uniforms: uniformBuffer(SATELLITE_UNIFORM_LAYOUT.size),
+        occluders: uniformBuffer(TRAIL_OCCLUSION_UNIFORMS.size),
+        profiles: uniformBuffer(profileBytes),
+        instances: bufferSlot(GPUBufferUsage.VERTEX),
       },
     }),
   );

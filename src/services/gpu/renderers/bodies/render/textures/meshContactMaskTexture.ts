@@ -7,7 +7,7 @@ import { textureSpec } from '../../../../resources/textureSpec';
  * without it, which silently leaves the mask all zeros.
  */
 export function meshContactMaskTexture(id: string, src: ImageBitmap): TextureSpec {
-  return textureSpec(`meshBody-contact-${id}`, {
+  return textureSpec({
     size: [src.width, src.height, 1],
     format: 'r8unorm',
     usage:

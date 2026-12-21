@@ -11,10 +11,11 @@ const USAGE = {
   readbackBuffer: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
 };
 
-/** The GPU buffer a uniform, storage or vertex buffer spec describes; a slotted uniform's slot may not exceed the slot stride. */
+/** The GPU buffer a uniform, storage or vertex buffer spec describes, named `label`; a slotted uniform's slot may not exceed the slot stride. */
 export function createBufferResource(
   device: GPUDevice,
   spec: UniformBufferSpec | StorageBufferSpec | VertexBufferSpec | ReadbackBufferSpec,
+  label: string,
 ): GPUBuffer {
   if (
     spec.kind === 'uniformBuffer' &&
@@ -22,11 +23,11 @@ export function createBufferResource(
     spec.bytes > UNIFORM_SLOT_STRIDE
   ) {
     throw new Error(
-      `${spec.label}: a slot of ${spec.bytes} bytes exceeds the ${UNIFORM_SLOT_STRIDE}-byte stride`,
+      `${label}: a slot of ${spec.bytes} bytes exceeds the ${UNIFORM_SLOT_STRIDE}-byte stride`,
     );
   }
   const buffer = device.createBuffer({
-    label: spec.label,
+    label,
     size:
       spec.kind === 'uniformBuffer' && spec.slots !== undefined
         ? spec.slots * UNIFORM_SLOT_STRIDE

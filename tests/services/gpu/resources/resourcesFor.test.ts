@@ -14,7 +14,7 @@ function build() {
     rendererDef({
       label: 'k',
       pipelines: {},
-      resources: { bodies: keyed('k', (id) => ({ ubo: uniformBuffer(`ubo-${id}`, 16) })) },
+      resources: { bodies: keyed((id) => ({ ubo: uniformBuffer(16) })) },
     }),
   );
   return { device, renderer };
@@ -27,7 +27,10 @@ describe('keyed resources', () => {
     const mars = resourcesFor(device, renderer.resources.bodies, 'mars');
     expect(resourcesFor(device, renderer.resources.bodies, 'mars')).toBe(mars);
     expect(resourcesFor(device, renderer.resources.bodies, 'moon')).not.toBe(mars);
-    expect(device.calls.createBuffer.map((d) => d.label)).toEqual(['ubo-mars', 'ubo-moon']);
+    expect(device.calls.createBuffer.map((d) => d.label)).toEqual([
+      'k.bodies[mars].ubo',
+      'k.bodies[moon].ubo',
+    ]);
   });
 
   it('destroyRenderer frees every materialised key', () => {

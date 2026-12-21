@@ -48,23 +48,17 @@ export function createLabelRenderer(
         maskLeaders: labelPipeline({ variant: 'mask', entry: 'leaders', targetFormat }),
       },
       resources: {
-        uniforms: uniformBuffer('label-uniforms', VERTEX.structs.RecordUniforms.uniform.size),
+        uniforms: uniformBuffer(VERTEX.structs.RecordUniforms.uniform.size),
         records: storageBuffer(
-          'label-records',
           LABEL_RECORD_CAPACITY * LABEL_RECORD_WORDS * Float32Array.BYTES_PER_ELEMENT,
         ),
-        styles: storageBuffer('label-styles', styleTable.byteLength, styleTable),
-        glyphs: vertexBuffer('label-glyphs', LABEL_GLYPH_CAPACITY * GLYPH_INSTANCE_BYTES),
-        corners: vertexBuffer(
-          'label-corners',
-          UNIT_QUAD_STRIP_CORNERS.byteLength,
-          UNIT_QUAD_STRIP_CORNERS,
-        ),
-        depthFrame: uniformBuffer('label-depth-frame', OCCLUSION_DEPTH_UNIFORM_BYTES),
+        styles: storageBuffer(styleTable.byteLength, styleTable),
+        glyphs: vertexBuffer(LABEL_GLYPH_CAPACITY * GLYPH_INSTANCE_BYTES),
+        corners: vertexBuffer(UNIT_QUAD_STRIP_CORNERS.byteLength, UNIT_QUAD_STRIP_CORNERS),
+        depthFrame: uniformBuffer(OCCLUSION_DEPTH_UNIFORM_BYTES),
         // One 2D-array texture, a layer per font. RENDER_ATTACHMENT is required by
         // `copyExternalImageToTexture` on some platforms.
         atlas: textureSpec(
-          'label-atlas',
           {
             size: [atlas.width, atlas.height, FONT_IDS.length],
             format: 'rgba8unorm',

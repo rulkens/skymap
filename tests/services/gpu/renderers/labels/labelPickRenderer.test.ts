@@ -29,7 +29,7 @@ describe('labelPickRenderer', () => {
     const { view, pass, lastWrite } = await build();
     const window: PickWindow = { originPx: [10, 20], sizePx: [1, 1] };
     drawLabelPicks(pass, view, [QUAD], window);
-    const f32 = lastWrite('label-pick-instance-vbo');
+    const f32 = lastWrite('labelPick.instances');
     expect(Array.from(f32.subarray(0, 4))).toEqual([-5, -5, 5, 5]);
   });
 
@@ -37,7 +37,7 @@ describe('labelPickRenderer', () => {
     const { view, pass, lastWrite } = await build();
     const window: PickWindow = { originPx: [10, 20], sizePx: [1, 1] };
     drawLabelPicks(pass, view, [QUAD], window);
-    const f32 = lastWrite('label-pick-uniform');
+    const f32 = lastWrite('labelPick.uniforms');
     expect(Array.from(f32.subarray(0, 2))).toEqual([1, 1]);
   });
 });

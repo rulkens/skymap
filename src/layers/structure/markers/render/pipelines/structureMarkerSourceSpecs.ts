@@ -15,7 +15,7 @@ export function structureMarkerSourceSpecs(
   return Object.fromEntries(
     STRUCTURE_IDS.map((id) => [
       `source-${id}`,
-      uniformBuffer(`structure-marker-source-${id}`, MARKER_SOURCE_UNIFORMS.size, {
+      uniformBuffer(MARKER_SOURCE_UNIFORMS.size, {
         initial: uniformBytes(MARKER_SOURCE_UNIFORMS, {
           sourceCode: codeOf(id),
           sbBoost: 0,

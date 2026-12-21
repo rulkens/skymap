@@ -19,11 +19,12 @@ export function ensureMeshShadowMap(renderer: Resourced<MeshBodyDef>, mapPx?: nu
   current.destroy();
   const fresh = createTextureResource(
     renderer.device,
-    textureSpec('meshBody-shadow-map', {
+    textureSpec({
       size: [px, px, MESH_SHADOW_SLOTS],
       format: MESH_SHADOW_DEPTH_FORMAT,
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
     }),
+    `${renderer.label}.shadowMap`,
   );
   Object.assign(resources, { shadowMap: fresh });
   return fresh;

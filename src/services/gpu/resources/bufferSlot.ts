@@ -6,12 +6,8 @@ import type { BufferSlotSpec } from '../../../@types/rendering/resources/BufferS
  * at creation. Only `ensureBufferBytes` (grow), `setBufferData` (replace) and `clearBuffer` change
  * `current`; `usage` omits COPY_DST, which they add.
  */
-export function bufferSlot(
-  label: string,
-  usage: GPUBufferUsageFlags,
-  initialBytes?: number,
-): BufferSlotSpec {
+export function bufferSlot(usage: GPUBufferUsageFlags, initialBytes?: number): BufferSlotSpec {
   return initialBytes === undefined
-    ? { kind: 'bufferSlot', label, usage }
-    : { kind: 'bufferSlot', label, usage, initialBytes };
+    ? { kind: 'bufferSlot', usage }
+    : { kind: 'bufferSlot', usage, initialBytes };
 }

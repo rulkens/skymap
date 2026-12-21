@@ -20,13 +20,10 @@ export function createStarCatalogPickRenderer(
   return createRenderer(
     device,
     rendererDef({
-      label: 'starCatalogPickRenderer',
+      label: 'starCatalogPick',
       pipelines: { pick: starCatalogPickPipeline(options) },
       resources: {
-        uniforms: uniformBuffer(
-          'star-catalog-pick-uniform',
-          STAR_VERTEX.structs.StarUniforms.uniform.size,
-        ),
+        uniforms: uniformBuffer(STAR_VERTEX.structs.StarUniforms.uniform.size),
       },
     }),
   );

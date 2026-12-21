@@ -111,7 +111,7 @@ export const encodeMeshShadows: EncodeFn<
     });
     pass.setPipeline(pipelines.shadow);
     pass.setBindGroup(0, cachedBindGroup(device, MESH_SHADOW_LAYOUT, matrix));
-    pass.setVertexBuffer(0, res.geometry.vertex[0]!);
+    pass.setVertexBuffer(0, res.geometry.positions);
     pass.setIndexBuffer(res.geometry.index, res.geometry.indexFormat);
     pass.drawIndexed(res.geometry.indexCount);
     pass.end();

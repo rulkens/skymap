@@ -30,9 +30,9 @@ export function createSelectionRingRenderer(
         occlude: selectionRingOcclusionPipeline({ targetFormat }),
       },
       resources: {
-        camera: uniformBuffer('selection-ring-camera', CAMERA_UNIFORM_BYTES),
-        selection: uniformBuffer('selection-ring-selection', SELECTION_UNIFORM_BYTES),
-        depthFrame: uniformBuffer('selection-ring-depth-frame', OCCLUSION_DEPTH_UNIFORM_BYTES),
+        camera: uniformBuffer(CAMERA_UNIFORM_BYTES),
+        selection: uniformBuffer(SELECTION_UNIFORM_BYTES),
+        depthFrame: uniformBuffer(OCCLUSION_DEPTH_UNIFORM_BYTES),
       },
     }),
   );

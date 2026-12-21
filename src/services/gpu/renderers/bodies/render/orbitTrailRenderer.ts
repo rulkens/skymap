@@ -26,9 +26,8 @@ export function createOrbitTrailRenderer(
       label: 'orbitTrails',
       pipelines: { ribbon: orbitTrailPipeline({ targetFormat }) },
       resources: {
-        occluders: uniformBuffer('orbit-trail-occluder-uniform', TRAIL_OCCLUSION_UNIFORMS.size),
+        occluders: uniformBuffer(TRAIL_OCCLUSION_UNIFORMS.size),
         instances: bufferSlot(
-          'orbit-trail-instance-vbo',
           GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX,
           ORBIT_TRAIL_INITIAL_TRAILS * ORBIT_TRAIL_INSTANCE_STRIDE,
         ),

@@ -5,6 +5,5 @@
  */
 export type RegistrySpec<K = unknown, V = unknown> = {
   readonly kind: 'registry';
-  readonly label: string;
   readonly _types?: readonly [K, V];
 };

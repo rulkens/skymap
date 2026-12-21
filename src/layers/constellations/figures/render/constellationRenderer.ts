@@ -29,10 +29,10 @@ export function createConstellationRenderer(
       label: 'constellations',
       pipelines: { lines: constellationPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer('constellations-uniform-buffer', CONSTELLATION_UNIFORMS.size),
-        fade: uniformBuffer('constellations-fade-uniform', CONSTELLATION_FADE_UNIFORMS.size),
-        quad: meshBuffers('constellations-quad', [UNIT_QUAD_STRIP_CORNERS], UNIT_QUAD_INDICES),
-        instances: bufferSlot('constellations-instance-buffer', GPUBufferUsage.VERTEX),
+        uniforms: uniformBuffer(CONSTELLATION_UNIFORMS.size),
+        fade: uniformBuffer(CONSTELLATION_FADE_UNIFORMS.size),
+        quad: meshBuffers({ positions: UNIT_QUAD_STRIP_CORNERS, indices: UNIT_QUAD_INDICES }),
+        instances: bufferSlot(GPUBufferUsage.VERTEX),
       },
     }),
   );

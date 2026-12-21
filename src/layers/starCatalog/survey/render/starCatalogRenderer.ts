@@ -22,15 +22,10 @@ export function createStarCatalogRenderer(
   device: GPUDevice,
   { targetFormat }: StarCatalogRendererOptions,
 ): StarCatalogRenderer {
-  const ring = (stream: string) =>
-    uniformBuffer(
-      `star-catalog-camera-uniform-${stream}`,
-      VIEW_SLOT_COUNT * STAR_CAMERA_STRIDE_BYTES,
-    );
   return createRenderer(
     device,
     rendererDef({
-      label: 'starCatalogRenderer',
+      label: 'starCatalog',
       pipelines: {
         kneed: starCatalogPipeline({
           label: 'star-catalog-kneed-pipeline',
@@ -47,11 +42,11 @@ export function createStarCatalogRenderer(
         emit: starCutPipeline({ entryPoint: 'emit' }),
       },
       resources: {
-        leafCamera: ring('leaf'),
-        aggregateCamera: ring('aggregate'),
-        leafStream: uniformBuffer('star-cut-stream-leaf', CUT_STREAM_BYTES),
-        aggregateStream: uniformBuffer('star-cut-stream-aggregate', CUT_STREAM_BYTES),
-        sources: registry<StarCatalogId, StarSourceGpu>('star-catalog-sources'),
+        leafCamera: uniformBuffer(VIEW_SLOT_COUNT * STAR_CAMERA_STRIDE_BYTES),
+        aggregateCamera: uniformBuffer(VIEW_SLOT_COUNT * STAR_CAMERA_STRIDE_BYTES),
+        leafStream: uniformBuffer(CUT_STREAM_BYTES),
+        aggregateStream: uniformBuffer(CUT_STREAM_BYTES),
+        sources: registry<StarCatalogId, StarSourceGpu>(),
       },
     }),
   );

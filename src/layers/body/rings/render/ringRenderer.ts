@@ -31,9 +31,9 @@ export function createRingRenderer(device: GPUDevice, opts: RingRendererOptions)
       label: 'ring',
       pipelines: { ring: ringPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer('ring-uniform-buffer', RING_UNIFORMS.size),
-        mesh: meshBuffers('ring', [mesh.positions], mesh.indices),
-        maps: mapLayers('ring', {
+        uniforms: uniformBuffer(RING_UNIFORMS.size),
+        mesh: meshBuffers({ positions: mesh.positions, indices: mesh.indices }),
+        maps: mapLayers({
           maps: RING_MAP_KINDS,
           layout: RING_LAYOUT,
           sampler: RING_MAP_SAMPLER,

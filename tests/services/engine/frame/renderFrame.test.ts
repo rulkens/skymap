@@ -210,7 +210,7 @@ describe('renderFrame', () => {
       });
       vi.mocked(drawLetterbox).mockClear();
       // No specs to compile, so it reads ready at once; `drawLetterbox` is the spy.
-      const letterboxRenderer = { label: 'letterbox', specs: {}, resources: {} };
+      const letterboxRenderer = { label: 'letterbox', pipelines: {}, resources: {} };
       (fx2.input.state.gpu as { letterboxRenderer: unknown }).letterboxRenderer = letterboxRenderer;
       return { fx2, letterboxRenderer };
     }

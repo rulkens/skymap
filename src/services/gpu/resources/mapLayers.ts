@@ -5,9 +5,6 @@ import type { MapLayersSpec } from '../../../@types/rendering/resources/MapLayer
  * layout and sampler they bind through. Pick it over several `textureSpec`s when maps arrive one at
  * a time over the network. Only `setBodyMap`, `setBodyPlaceholderMap` and `clearBodyMap` change it.
  */
-export function mapLayers(
-  label: string,
-  rest: Omit<MapLayersSpec, 'kind' | 'label'>,
-): MapLayersSpec {
-  return { kind: 'mapLayers', label, ...rest };
+export function mapLayers(rest: Omit<MapLayersSpec, 'kind'>): MapLayersSpec {
+  return { kind: 'mapLayers', ...rest };
 }

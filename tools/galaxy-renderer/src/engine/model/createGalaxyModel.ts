@@ -155,7 +155,6 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
       pipelines: {},
       resources: {
         buffer: bufferSlot(
-          'galaxy:bubbleComps',
           GPUBufferUsage.VERTEX,
           (BUBBLE_BUDGET + HII_CAVITY_BUDGET) * BUBBLE_RECORD_FLOATS * 4,
         ),

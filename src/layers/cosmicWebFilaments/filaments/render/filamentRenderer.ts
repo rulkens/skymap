@@ -27,10 +27,10 @@ export function createFilamentRenderer(
       label: 'filaments',
       pipelines: { ridges: filamentPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer('filaments-uniform-buffer', FILAMENT_UNIFORMS.size),
-        fade: uniformBuffer('filaments-fade-uniform', FILAMENT_FADE_UNIFORMS.size),
-        quad: meshBuffers('filaments-quad', [UNIT_QUAD_STRIP_CORNERS], UNIT_QUAD_INDICES),
-        segments: bufferSlot('filaments-instance-buffer', GPUBufferUsage.VERTEX),
+        uniforms: uniformBuffer(FILAMENT_UNIFORMS.size),
+        fade: uniformBuffer(FILAMENT_FADE_UNIFORMS.size),
+        quad: meshBuffers({ positions: UNIT_QUAD_STRIP_CORNERS, indices: UNIT_QUAD_INDICES }),
+        segments: bufferSlot(GPUBufferUsage.VERTEX),
       },
     }),
   );

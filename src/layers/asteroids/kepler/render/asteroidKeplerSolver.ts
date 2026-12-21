@@ -19,16 +19,16 @@ export function createAsteroidKeplerSolver(device: GPUDevice): AsteroidKeplerSol
   return createRenderer(
     device,
     rendererDef({
-      label: 'asteroid-kepler',
+      label: 'asteroidKepler',
       pipelines: { solve: ASTEROID_KEPLER_PIPELINE },
       resources: {
-        uniforms: uniformBuffer('asteroid-kepler-uniform', KEPLER_UNIFORM_LAYOUT.size),
-        elementsA: bufferSlot('asteroid-elements-a', GPUBufferUsage.STORAGE),
-        elementsB: bufferSlot('asteroid-elements-b', GPUBufferUsage.STORAGE),
-        extra: bufferSlot('asteroid-extra', GPUBufferUsage.STORAGE),
-        visible: bufferSlot('asteroid-visible', GPUBufferUsage.STORAGE),
-        visibleTags: bufferSlot('asteroid-visible-tags', GPUBufferUsage.STORAGE),
-        draws: bufferSlot('asteroid-draws', GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT),
+        uniforms: uniformBuffer(KEPLER_UNIFORM_LAYOUT.size),
+        elementsA: bufferSlot(GPUBufferUsage.STORAGE),
+        elementsB: bufferSlot(GPUBufferUsage.STORAGE),
+        extra: bufferSlot(GPUBufferUsage.STORAGE),
+        visible: bufferSlot(GPUBufferUsage.STORAGE),
+        visibleTags: bufferSlot(GPUBufferUsage.STORAGE),
+        draws: bufferSlot(GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT),
       },
     }),
   );

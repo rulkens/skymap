@@ -6,7 +6,6 @@
  */
 export type BufferSlotSpec = {
   readonly kind: 'bufferSlot';
-  readonly label: string;
   readonly usage: GPUBufferUsageFlags;
   readonly initialBytes?: number;
 };

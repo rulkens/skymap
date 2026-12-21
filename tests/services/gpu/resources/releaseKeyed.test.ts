@@ -15,7 +15,7 @@ describe('releaseKeyed', () => {
       rendererDef({
         label: 'k',
         pipelines: {},
-        resources: { staging: keyed('k', (id) => ({ buffer: readbackBuffer(`rb-${id}`, 64) })) },
+        resources: { staging: keyed((id) => ({ buffer: readbackBuffer(64) })) },
       }),
     );
     const first = resourcesFor(device, renderer.resources.staging, 'a').buffer;

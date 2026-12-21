@@ -9,6 +9,5 @@ import type { ResourceSpecRecord } from './ResourceSpecRecord';
  */
 export type KeyedSpec<R extends ResourceSpecRecord = ResourceSpecRecord, A = void> = {
   readonly kind: 'keyed';
-  readonly label: string;
   readonly make: (key: string, args: A) => R;
 };

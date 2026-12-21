@@ -71,7 +71,7 @@ describe('createOrbitTrailRenderer', () => {
       occluders: NO_OCCLUDERS,
       depth: noDepthFrame(),
     });
-    const buffers = device.calls.createBuffer.filter((b) => b.label === 'orbit-trail-instance-vbo');
+    const buffers = device.calls.createBuffer.filter((b) => b.label === 'orbitTrails.instances');
     expect(buffers).toHaveLength(1);
     expect(buffers[0]!.size).toBe(ORBIT_TRAIL_INITIAL_TRAILS * INSTANCE_STRIDE);
     expect(INSTANCE_STRIDE).toBe(184);

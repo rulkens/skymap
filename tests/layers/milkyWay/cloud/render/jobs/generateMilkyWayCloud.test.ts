@@ -114,7 +114,7 @@ describe('generateMilkyWayCloud', () => {
     expect(dustVBs[0]!.__desc.usage).toBe(GPUBufferUsage.VERTEX | GPUBufferUsage.STORAGE);
 
     // The UBO is the fixed generation-uniform size, UNIFORM | COPY_DST.
-    const ubos = findByLabel(buffers, 'galaxy:mwGenUbo');
+    const ubos = findByLabel(buffers, 'milkyWayCloud.generationUniforms');
     expect(ubos).toHaveLength(1);
     expect(ubos[0]!.__desc.size).toBe(GENERATION_UBO.byteLength);
     expect(ubos[0]!.__desc.usage).toBe(GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
@@ -126,7 +126,9 @@ describe('generateMilkyWayCloud', () => {
     const readPackedStarCapacity = async (starCount: number): Promise<number> => {
       const { writes, cloud } = makeCloud();
       await generateMilkyWayCloud(cloud, starCount);
-      const uboWrites = writes.filter((w) => (w.buffer as GPUBuffer).label === 'galaxy:mwGenUbo');
+      const uboWrites = writes.filter(
+        (w) => (w.buffer as GPUBuffer).label === 'milkyWayCloud.generationUniforms',
+      );
       expect(uboWrites).toHaveLength(1);
       const u32 = new Uint32Array(uboWrites[0]!.data as ArrayBuffer);
       return u32[GENERATION_UBO.u32.starCapacity]!;

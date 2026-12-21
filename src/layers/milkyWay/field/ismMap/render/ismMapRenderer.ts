@@ -61,48 +61,27 @@ export function createIsmMapRenderer(device: GPUDevice): IsmMapRenderer {
       },
       resources: {
         // rMin/rMax: the present, the cartesian bake and the orientation tensor all read it.
-        mapGrid: uniformBuffer('galaxy:ismMapGridUbo', 16),
-        ringMeans: storageBuffer(
-          'galaxy:ismMapRingMeansBuf',
-          ISM_MAP_RINGS * 4,
-          undefined,
-          GPUBufferUsage.COPY_SRC,
-        ),
-        fluidConstants: uniformBuffer('galaxy:ismMapFluidConstUbo', ISM_MAP_FLUID_CONSTANTS.size),
-        fluidEvents: storageBuffer(
-          'galaxy:ismMapFluidEventsBuf',
-          ISM_MAP_FLUID_MAX_EVENTS * ISM_MAP_FLUID_EVENT_STRIDE * 4,
-        ),
-        fluidStepIndex: bufferSlot('galaxy:ismMapFluidStepIndexBuf', GPUBufferUsage.UNIFORM, 256),
-        orientationSigma: uniformBuffer('galaxy:ismMapOrientationSigmaUbo', 16),
-        orientationPedestal: uniformBuffer('galaxy:ismMapOrientationPedestalUbo', 32),
-        survivorParams: uniformBuffer('galaxy:ismMapRingReduceSurvivorParams', 16),
-        armCloudFluxParams: uniformBuffer('galaxy:ismMapRingReduceArmCloudFluxWeightSumParams', 16),
-        armSpurFluxParams: uniformBuffer('galaxy:ismMapRingReduceArmSpurFluxWeightSumParams', 16),
-        dustRenorm: storageBuffer('galaxy:ismMapDustRenorm', 4, undefined, GPUBufferUsage.COPY_SRC),
-        armCloudRenorm: storageBuffer(
-          'galaxy:ismMapArmCloudRenorm',
-          4,
-          undefined,
-          GPUBufferUsage.COPY_SRC,
-        ),
-        spurCloudRenorm: storageBuffer(
-          'galaxy:ismMapSpurCloudRenorm',
-          4,
-          undefined,
-          GPUBufferUsage.COPY_SRC,
-        ),
+        mapGrid: uniformBuffer(16),
+        ringMeans: storageBuffer(ISM_MAP_RINGS * 4, undefined, GPUBufferUsage.COPY_SRC),
+        fluidConstants: uniformBuffer(ISM_MAP_FLUID_CONSTANTS.size),
+        fluidEvents: storageBuffer(ISM_MAP_FLUID_MAX_EVENTS * ISM_MAP_FLUID_EVENT_STRIDE * 4),
+        fluidStepIndex: bufferSlot(GPUBufferUsage.UNIFORM, 256),
+        orientationSigma: uniformBuffer(16),
+        orientationPedestal: uniformBuffer(32),
+        survivorParams: uniformBuffer(16),
+        armCloudFluxParams: uniformBuffer(16),
+        armSpurFluxParams: uniformBuffer(16),
+        dustRenorm: storageBuffer(4, undefined, GPUBufferUsage.COPY_SRC),
+        armCloudRenorm: storageBuffer(4, undefined, GPUBufferUsage.COPY_SRC),
+        spurCloudRenorm: storageBuffer(4, undefined, GPUBufferUsage.COPY_SRC),
         mapSampler: ISM_MAP_SAMPLER,
-        textures: keyed('galaxy:ismMapTextures', (name) => ({
-          texture: textureSpec(`galaxy:ismTex:${name}`, {
+        textures: keyed((name) => ({
+          texture: textureSpec({
             ...ISM_TEXTURES[name as IsmTextureName],
           }),
         })),
-        staging: keyed('galaxy:ismMapStaging', (name) => ({
-          buffer: readbackBuffer(
-            `galaxy:ismStaging:${name}`,
-            ISM_STAGING_BYTES[name as IsmStagingName],
-          ),
+        staging: keyed((name) => ({
+          buffer: readbackBuffer(ISM_STAGING_BYTES[name as IsmStagingName]),
         })),
       },
     }),

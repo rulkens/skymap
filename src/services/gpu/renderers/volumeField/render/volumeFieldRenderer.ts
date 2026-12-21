@@ -41,29 +41,26 @@ export function createVolumeFieldRenderer(
         decay: volumeDecayPipeline({ targetFormat }),
       },
       resources: {
-        cube: meshBuffers('scalarVolume-cube', [VOLUME_CUBE_CORNERS], VOLUME_CUBE_INDICES),
-        jitterMask: textureSpec('scalarVolume-jitter-mask', {
+        cube: meshBuffers({ positions: VOLUME_CUBE_CORNERS, indices: VOLUME_CUBE_INDICES }),
+        jitterMask: textureSpec({
           size: [BLUE_NOISE_MASK_SIZE, BLUE_NOISE_MASK_SIZE * BLUE_NOISE_MASK_SLICES],
           format: 'r8unorm',
           usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
         }),
-        placeholderTexture: textureSpec('density-region-placeholder', {
+        placeholderTexture: textureSpec({
           size: { width: 1, height: 1, depthOrArrayLayers: 1 },
           format: 'r8unorm',
           dimension: '3d',
           usage: GPUTextureUsage.TEXTURE_BINDING,
         }),
-        placeholderUniforms: uniformBuffer(
-          'density-region-placeholder',
-          VOLUME_REGION_UNIFORMS.size,
-        ),
-        fields: keyed('scalarVolume-field', (id) => ({
-          uniforms: uniformBuffer(`scalarVolume-uniform-${id}`, VOLUME_UNIFORMS.size),
-          fade: uniformBuffer(`scalarVolume-fade-uniform-${id}`, VOLUME_FADE_UNIFORMS.size),
+        placeholderUniforms: uniformBuffer(VOLUME_REGION_UNIFORMS.size),
+        fields: keyed((id) => ({
+          uniforms: uniformBuffer(VOLUME_UNIFORMS.size),
+          fade: uniformBuffer(VOLUME_FADE_UNIFORMS.size),
         })),
-        palettes: keyed('scalarVolume-palette', (id) => ({ lut: volumePaletteTexture(id) })),
-        regions: keyed('density-region', (id) => ({
-          uniforms: uniformBuffer(`density-region-uniform-${id}`, VOLUME_REGION_UNIFORMS.size),
+        palettes: keyed((id) => ({ lut: volumePaletteTexture(id) })),
+        regions: keyed((id) => ({
+          uniforms: uniformBuffer(VOLUME_REGION_UNIFORMS.size),
         })),
       },
     }),

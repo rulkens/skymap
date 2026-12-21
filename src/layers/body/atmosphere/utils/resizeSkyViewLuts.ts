@@ -19,7 +19,8 @@ export function resizeSkyViewLuts(
     Object.assign(body, {
       skyViewLut: createTextureResource(
         atmosphere.device,
-        lutTexture(`atmosphere-skyview-lut-${bodyId}`, size),
+        lutTexture(size),
+        `${atmosphere.label}.bodies[${bodyId}].skyViewLut`,
       ),
     });
     body.skyViewRecord.fill(NaN);

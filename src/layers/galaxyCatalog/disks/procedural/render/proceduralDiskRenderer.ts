@@ -30,16 +30,15 @@ export function createProceduralDiskRenderer(
   return createRenderer(
     device,
     rendererDef({
-      label: 'procedural-disks',
+      label: 'proceduralDisks',
       pipelines: { disk: proceduralDiskPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer('proceduralDisks-uniforms', bytes),
+        uniforms: uniformBuffer(bytes),
         instances: bufferSlot(
-          'proceduralDisks-instances',
           GPUBufferUsage.VERTEX,
           PROCEDURAL_INSTANCE_MIN_CAPACITY * BYTES_PER_INSTANCE,
         ),
-        packed: scratchPool('proceduralDisks-instances-packed'),
+        packed: scratchPool(),
       },
     }),
   );

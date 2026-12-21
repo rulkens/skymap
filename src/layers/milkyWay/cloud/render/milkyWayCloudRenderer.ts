@@ -39,14 +39,13 @@ export function createMilkyWayCloudRenderer(
         generateDust: MILKY_WAY_GENERATE_DUST_PIPELINE,
       },
       resources: {
-        starUniforms: uniformBuffer('milkyWayCloud-star-uniforms', uniformBytes),
-        dustUniforms: uniformBuffer('milkyWayCloud-dust-uniforms', uniformBytes),
-        generationUniforms: uniformBuffer('galaxy:mwGenUbo', GENERATION_UBO.byteLength),
-        corner: meshBuffers(
-          'milkyWayCloud-corner-quad',
-          [MILKY_WAY_CLOUD_CORNER_POSITIONS],
-          MILKY_WAY_CLOUD_CORNER_INDICES,
-        ),
+        starUniforms: uniformBuffer(uniformBytes),
+        dustUniforms: uniformBuffer(uniformBytes),
+        generationUniforms: uniformBuffer(GENERATION_UBO.byteLength),
+        corner: meshBuffers({
+          positions: MILKY_WAY_CLOUD_CORNER_POSITIONS,
+          indices: MILKY_WAY_CLOUD_CORNER_INDICES,
+        }),
       },
     }),
   );

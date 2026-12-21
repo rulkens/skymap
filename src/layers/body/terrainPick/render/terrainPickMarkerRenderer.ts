@@ -29,7 +29,7 @@ export function createTerrainPickMarkerRenderer(
         marker: terrainPickMarkerPipeline({ ...opts, variant: 'marker' }),
       },
       resources: {
-        uniforms: uniformBuffer('terrain-pick-marker-uniforms', TERRAIN_PICK_MARKER_UNIFORMS.size),
+        uniforms: uniformBuffer(TERRAIN_PICK_MARKER_UNIFORMS.size),
       },
     }),
   );

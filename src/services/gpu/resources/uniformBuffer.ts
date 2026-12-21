@@ -8,9 +8,8 @@ import type { UniformBufferSpec } from '../../../@types/rendering/resources/Unif
 slot * UNIFORM_SLOT_STRIDE)`, which packs through a staging array it owns: no `scratch` in the Def.
  */
 export function uniformBuffer(
-  label: string,
   bytes: number,
   options: { readonly slots?: number; readonly initial?: ArrayBufferView } = {},
 ): UniformBufferSpec {
-  return { kind: 'uniformBuffer', label, bytes, ...options };
+  return { kind: 'uniformBuffer', bytes, ...options };
 }

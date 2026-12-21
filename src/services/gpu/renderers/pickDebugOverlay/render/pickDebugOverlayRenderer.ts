@@ -22,7 +22,7 @@ export function createPickDebugOverlayRenderer(
       label: 'pickDebugOverlay',
       pipelines: { overlay: pickDebugOverlayPipeline(opts) },
       // 16 B is the smallest uniform block worth allocating.
-      resources: { dimCode: uniformBuffer('pickDebugOverlay-dimCode', 16) },
+      resources: { dimCode: uniformBuffer(16) },
     }),
   );
 }

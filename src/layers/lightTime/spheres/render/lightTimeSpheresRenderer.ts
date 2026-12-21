@@ -24,7 +24,7 @@ export function createLightTimeSpheresRenderer(
       label: 'lightTimeSpheres',
       pipelines: { spheres: lightTimePipeline(opts) },
       resources: {
-        uniforms: uniformBuffer('lightTime-uniform-buffer', LIGHT_TIME_UNIFORMS.size),
+        uniforms: uniformBuffer(LIGHT_TIME_UNIFORMS.size),
       },
     }),
   );

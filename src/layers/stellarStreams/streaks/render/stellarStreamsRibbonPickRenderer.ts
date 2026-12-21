@@ -22,11 +22,8 @@ export function createStellarStreamsRibbonPickRenderer(
       label: 'stellarStreamsRibbonPick',
       pipelines: { ribbons: stellarStreamsRibbonPickPipeline() },
       resources: {
-        uniforms: uniformBuffer(
-          'stellar-streams-ribbon-pick-uniforms',
-          STELLAR_STREAMS_RIBBON_PICK_UNIFORMS.size,
-        ),
-        segments: bufferSlot('stellar-streams-ribbon-segments', GPUBufferUsage.VERTEX),
+        uniforms: uniformBuffer(STELLAR_STREAMS_RIBBON_PICK_UNIFORMS.size),
+        segments: bufferSlot(GPUBufferUsage.VERTEX),
       },
     }),
   );

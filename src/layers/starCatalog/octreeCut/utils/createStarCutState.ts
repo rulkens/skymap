@@ -35,12 +35,8 @@ export function createStarCutState(
   const make = (name: string, words: number, extraUsage?: GPUBufferUsageFlags): GPUBuffer =>
     createResource(
       device,
-      storageBuffer(
-        `star-cut-${name}-${label}`,
-        Math.max(1, words) * WORD_BYTES,
-        undefined,
-        extraUsage,
-      ),
+      storageBuffer(Math.max(1, words) * WORD_BYTES, undefined, extraUsage),
+      `starCut.${name}[${label}]`,
     );
   const rows = starCutPoolRows(octree, slots);
   const opacity = make('opacity', rows * OPACITY_CHANNELS);
@@ -51,7 +47,8 @@ export function createStarCutState(
   const hist = make('hist', CUT_HIST_WORDS);
   const uniforms = createResource(
     device,
-    uniformBuffer(`star-cut-uniforms-${label}`, CUT_UNIFORM_BYTES),
+    uniformBuffer(CUT_UNIFORM_BYTES),
+    `starCut.uniforms[${label}]`,
   );
 
   const drawBindGroup = (stream: OctreeDrawStream, list: GPUBuffer): GPUBindGroup =>

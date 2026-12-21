@@ -27,7 +27,7 @@ export function createBloomRenderer(device: GPUDevice, opts: TargetFormatOptions
         fold: bloomPipeline({ ...opts, stage: 'fold' }),
       },
       resources: {
-        uniforms: uniformBuffer('bloom-uniform', BLOOM_SLOTS.count * BLOOM_SLOT_BYTES),
+        uniforms: uniformBuffer(BLOOM_SLOTS.count * BLOOM_SLOT_BYTES),
         sampler: BLOOM_SAMPLER,
       },
     }),

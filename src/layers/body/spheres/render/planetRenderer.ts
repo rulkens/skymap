@@ -37,8 +37,8 @@ export function createPlanetRenderer(
       label: 'planet',
       pipelines: { planet: planetPipeline(opts) },
       resources: {
-        mesh: meshBuffers('planet', [mesh.positions], mesh.indices),
-        instances: vertexBuffer('planet-instances', SCENE_PLANETS.length * PLANET_INSTANCE_STRIDE),
+        mesh: meshBuffers({ positions: mesh.positions, indices: mesh.indices }),
+        instances: vertexBuffer(SCENE_PLANETS.length * PLANET_INSTANCE_STRIDE),
       },
     }),
   );

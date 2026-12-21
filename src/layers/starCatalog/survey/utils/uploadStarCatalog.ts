@@ -37,10 +37,8 @@ export function uploadStarCatalog(
 
   const recordsBuffer = createResource(
     device,
-    storageBuffer(
-      `star-catalog-records-${source}`,
-      (octree.records.count + poolSlots * octree.chunkCapacity) * GPU_RECORD_BYTES,
-    ),
+    storageBuffer((octree.records.count + poolSlots * octree.chunkCapacity) * GPU_RECORD_BYTES),
+    `starCatalog.records[${source}]`,
   );
   device.queue.writeBuffer(recordsBuffer, 0, packStarGpuRecords(octree.records));
   resources.sources.set(source, {

@@ -38,18 +38,16 @@ export function createGalaxyFieldRenderer(
         dustPresent: dustPresentPipeline(hdrFormat),
       },
       resources: {
-        fieldUniforms: uniformBuffer('galaxy:fieldUniforms', FIELD_UNIFORMS.size),
-        hiiUniforms: uniformBuffer('galaxy:hiiUniforms', FIELD_UNIFORMS.size),
-        shellsUniforms: uniformBuffer('galaxy:hiiTierUniforms:shells', FIELD_UNIFORMS.size),
-        youngUniforms: uniformBuffer('galaxy:hiiTierUniforms:young', FIELD_UNIFORMS.size),
-        digUniforms: uniformBuffer('galaxy:hiiTierUniforms:dig', FIELD_UNIFORMS.size),
+        fieldUniforms: uniformBuffer(FIELD_UNIFORMS.size),
+        hiiUniforms: uniformBuffer(FIELD_UNIFORMS.size),
+        shellsUniforms: uniformBuffer(FIELD_UNIFORMS.size),
+        youngUniforms: uniformBuffer(FIELD_UNIFORMS.size),
+        digUniforms: uniformBuffer(FIELD_UNIFORMS.size),
         fieldComps: bufferSlot(
-          'galaxy:fieldComps',
           GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
           FIELD_COMPONENT_FLOATS * 4,
         ),
         hiiComps: bufferSlot(
-          'galaxy:hiiComps',
           GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
           FIELD_COMPONENT_FLOATS * 4,
         ),

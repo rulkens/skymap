@@ -31,8 +31,8 @@ function makeDevice() {
     }),
     queue: { writeBuffer: vi.fn() },
   } as unknown as GPUDevice;
-  const slot = createResource(device, bufferSlot('test-instances', 0x20, 1024));
-  const pool = createResource(device, scratchPool('test-packed'));
+  const slot = createResource(device, bufferSlot(0x20, 1024), 'test.instances');
+  const pool = createResource(device, scratchPool(), 'test.packed');
   return { device, created, slot, pool };
 }
 

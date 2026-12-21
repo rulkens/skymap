@@ -6,10 +6,9 @@ import type { StorageBufferSpec } from '../../../@types/rendering/resources/Stor
  * the size is not known until the data arrives. Materialises to a `GPUBuffer` that never changes.
  */
 export function storageBuffer(
-  label: string,
   bytes: number,
   initial?: ArrayBufferView,
   extraUsage?: GPUBufferUsageFlags,
 ): StorageBufferSpec {
-  return { kind: 'storageBuffer', label, bytes, initial, extraUsage };
+  return { kind: 'storageBuffer', bytes, initial, extraUsage };
 }

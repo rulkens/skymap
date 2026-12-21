@@ -36,9 +36,9 @@ export function createCloudShellRenderer(
         inside: cloudShellPipeline({ ...opts, cullMode: 'front' }),
       },
       resources: {
-        uniforms: uniformBuffer('cloudShell-uniform-buffer', CLOUD_SHELL_UNIFORMS.size),
-        mesh: meshBuffers('cloudShell', [mesh.positions, mesh.uvs], mesh.indices),
-        maps: mapLayers('cloudShell', {
+        uniforms: uniformBuffer(CLOUD_SHELL_UNIFORMS.size),
+        mesh: meshBuffers({ positions: mesh.positions, uvs: mesh.uvs, indices: mesh.indices }),
+        maps: mapLayers({
           maps: CLOUD_SHELL_MAP_KINDS,
           layout: CLOUD_SHELL_LAYOUT,
           sampler: CLOUD_SHELL_MAP_SAMPLER,

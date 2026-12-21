@@ -5,7 +5,7 @@ import { FIELD_VOLUME_BAKES } from '../../data/fieldVolumeBakes.constants';
 /** One baked noise volume: a cube of `size` texels, written by its bake kernel as a storage texture and sampled by the field. */
 export function fieldVolumeTextureSpec(name: FieldVolumeName) {
   const { size } = FIELD_VOLUME_BAKES[name];
-  return textureSpec(`galaxy:${name}Tex`, {
+  return textureSpec({
     size: [size, size, size],
     dimension: '3d',
     format: 'rgba8unorm',

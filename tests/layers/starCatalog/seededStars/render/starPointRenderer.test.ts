@@ -78,7 +78,7 @@ describe('drawStarPoints', () => {
     drawStarPoints(newPass(device).pass, points, [SUN], frame(3));
 
     const instanceWrites = device.calls.writeBuffer.filter(
-      (w) => (w.buffer as { label?: string }).label === 'star-points-instances',
+      (w) => (w.buffer as { label?: string }).label === 'starPoints.instances',
     );
     expect(instanceWrites.map((w) => w.offset)).toEqual([0, 3 * STAR_POINT_CAPACITY * 28]);
   });

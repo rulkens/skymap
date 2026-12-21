@@ -7,7 +7,6 @@ import type { TextureContents } from './TextureContents';
  */
 export type TextureSpec = {
   readonly kind: 'texture';
-  readonly label: string;
   readonly descriptor: Omit<GPUTextureDescriptor, 'label'>;
   /** Written once at creation (a LUT, a font atlas); absent for a texture a function fills. */
   readonly initial?: TextureContents;

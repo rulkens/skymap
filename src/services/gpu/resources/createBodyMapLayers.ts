@@ -6,14 +6,18 @@ import { mapLayerFormat } from '../../../utils/bodyTextures/mapLayerFormat';
 import { sampler } from './sampler';
 
 /** Every kind starts as its 1x1 placeholder, so a bind group is always buildable and the fragment stays branch-free. */
-export function createBodyMapLayers(device: GPUDevice, spec: MapLayersSpec): BodyMapLayers {
+export function createBodyMapLayers(
+  device: GPUDevice,
+  spec: MapLayersSpec,
+  label: string,
+): BodyMapLayers {
   const placeholders = new Map<MapLayerKind, GPUTexture>();
   for (const [kind, row] of Object.entries(spec.maps) as [
     MapLayerKind,
     { placeholder: readonly number[] },
   ][]) {
     const texture = device.createTexture({
-      label: `${spec.label}-placeholder-${kind}`,
+      label: `${label}.placeholder.${kind}`,
       size: [1, 1, 1],
       format: mapLayerFormat(kind),
       usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
@@ -28,6 +32,7 @@ export function createBodyMapLayers(device: GPUDevice, spec: MapLayersSpec): Bod
   }
   return {
     spec,
+    label,
     sampler: sampler(device, spec.sampler),
     placeholders,
     committed: new Map(),
