@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { transferablesOf } from '../../../src/services/worker/transferablesOf';
+import { transferablesOf } from '../../../src/services/taskPool/transferablesOf';
 
 it('transferablesOf lists each typed-array buffer once, including shared views of one buffer', () => {
   const shared = new ArrayBuffer(16);

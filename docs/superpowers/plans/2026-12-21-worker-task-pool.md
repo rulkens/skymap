@@ -10,7 +10,7 @@ Four PRs, each from the one before's merge: **PR 1** pool + grown `req` (Tasks 1
 
 `review: yes`: build and runtime tooling.
 
-**Files:** `src/services/worker/taskWorker.ts` (create), `src/services/worker/taskRegistry.ts` (create, one throwaway-free row `ping`), `src/services/worker/pingTask.task.ts` (create), `vite.config.ts` (modify if needed).
+**Files:** `src/services/taskPool/taskWorker.ts` (create), `src/services/taskPool/taskRegistry.ts` (create, one throwaway-free row `ping`), `src/services/taskPool/pingTask.task.ts` (create), `vite.config.ts` (modify if needed).
 
 - Set `worker.format: 'es'` if the build refuses the module worker or code-splitting.
 - Spawn `new Worker(new URL('./taskWorker.ts', import.meta.url), { type: 'module' })` from a temporary dev hook; call `ping` through a lazy `() => import('./pingTask.task')`.
@@ -20,7 +20,7 @@ Four PRs, each from the one before's merge: **PR 1** pool + grown `req` (Tasks 1
 
 ### Task 2: `runTask`, the pool, `Plain`
 
-**Files:** `src/services/worker/runTask.ts`, `src/services/worker/taskPool.ts`, `src/services/worker/taskWorker.ts`, `src/services/worker/taskRegistry.ts`, `src/services/worker/@types/Plain.d.ts`, `src/services/worker/@types/TaskFn.d.ts`, `src/services/worker/transferablesOf.ts` (all create), `tests/services/worker/` (create).
+**Files:** `src/services/taskPool/runTask.ts`, `src/services/taskPool/taskPool.ts`, `src/services/taskPool/taskWorker.ts`, `src/services/taskPool/taskRegistry.ts`, `src/services/taskPool/@types/Plain.d.ts`, `src/services/taskPool/@types/TaskFn.d.ts`, `src/services/taskPool/transferablesOf.ts` (all create), `tests/services/taskPool/` (create).
 
 **Contract:**
 
@@ -91,7 +91,7 @@ req: (ctx: AssetReqCtx) => R;
 
 `review: yes`: renderer resource contract.
 
-**Files:** `src/layers/body/earth/tasks/earthMesh.task.ts` (create from `concatCubeSphereFaces`), `src/layers/body/earth/utils/concatCubeSphereFaces.ts` (stays the pure function the task wraps, or is inlined; keep one symbol per file), `src/layers/body/earth/render/earthRenderer.ts`, `src/layers/body/earth/@types/EarthRenderer.d.ts`, the Layer's `create.ts` and its asset rows file (create `earthAssetRows.ts`), `src/services/worker/taskRegistry.ts`.
+**Files:** `src/layers/body/earth/tasks/earthMesh.task.ts` (create from `concatCubeSphereFaces`), `src/layers/body/earth/utils/concatCubeSphereFaces.ts` (stays the pure function the task wraps, or is inlined; keep one symbol per file), `src/layers/body/earth/render/earthRenderer.ts`, `src/layers/body/earth/@types/EarthRenderer.d.ts`, the Layer's `create.ts` and its asset rows file (create `earthAssetRows.ts`), `src/services/taskPool/taskRegistry.ts`.
 
 **Contract:**
 

@@ -49,7 +49,7 @@ Slow pure CPU runs on the main thread, inside one frame. Measured 2026-12-21, On
 ### The task module
 
 ```ts
-// src/services/worker/@types/Plain.d.ts
+// src/services/taskPool/@types/Plain.d.ts
 export type Plain =
   | string | number | boolean | null | undefined | bigint
   | ArrayBufferView | ArrayBuffer
@@ -61,7 +61,7 @@ export function earthMesh(resolution: number): EarthMesh;  // typed arrays in th
 ```
 
 ```ts
-// src/services/worker/taskRegistry.ts
+// src/services/taskPool/taskRegistry.ts
 export const TASKS = {
   earthMesh: () => import('../../layers/body/earth/tasks/earthMesh.task'),
   deflectionLut: () => import('.../deflectionLut.task'),
@@ -70,7 +70,7 @@ export const TASKS = {
 } as const satisfies Record<string, () => Promise<Record<string, TaskFn>>>;
 // Each module's single export is the task function (key === export name).
 
-// src/services/worker/runTask.ts
+// src/services/taskPool/runTask.ts
 export type TaskName = keyof typeof TASKS;
 export function runTask<N extends TaskName>(
   name: N,

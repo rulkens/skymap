@@ -6,7 +6,7 @@ import type { GalaxyPointStats } from '../../@types/GalaxyPointStats';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { GALAXY_CATALOG_SOURCE_RECORD } from '../../../sources/galaxyCatalogSourceRecord';
 import { GALAXY_SOURCE_LAYOUT } from '../../data/galaxySourceLayout.constants';
-import { runTask } from '../../../../../services/worker/runTask';
+import { runTask } from '../../../../../services/taskPool/runTask';
 import { unloadGalaxyCatalog } from './unloadGalaxyCatalog';
 import { resourcesFor } from '../../../../../services/gpu/resources/resourcesFor';
 import { setBufferData } from '../../../../../services/gpu/resources/setBufferData';

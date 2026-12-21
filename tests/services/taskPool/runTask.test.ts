@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { TaskReply } from '../../../src/services/worker/@types/TaskReply';
-import type { TaskRequest } from '../../../src/services/worker/@types/TaskRequest';
+import type { TaskReply } from '../../../src/services/taskPool/@types/TaskReply';
+import type { TaskRequest } from '../../../src/services/taskPool/@types/TaskRequest';
 
 // A stub `Worker` that never answers by itself: the test replies, so it can see what the pool
 // has sent so far.
@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const loadRunTask = async () => (await import('../../../src/services/worker/runTask')).runTask;
+const loadRunTask = async () => (await import('../../../src/services/taskPool/runTask')).runTask;
 
 it('runTask resolves in call order through a one-worker FIFO', async () => {
   const runTask = await loadRunTask();
