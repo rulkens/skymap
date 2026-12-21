@@ -33,7 +33,7 @@ export async function shootMatte(
   let size = { width: 0, height: 0 };
   const frame = async (actions: UnknownAction[]): Promise<Uint8Array> => {
     await dispatchActions(page, actions);
-    await page.evaluate(() => (window as unknown as CosmoMapWindow).__skymap!.settled());
+    await page.evaluate(() => (window as unknown as CosmoMapWindow).__cosmomap!.settled());
     const { data, info } = await sharp(await readCanvas(page, 'png'))
       .ensureAlpha()
       .raw()

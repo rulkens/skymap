@@ -5,7 +5,7 @@ import type { CosmoMapWindow } from '../../../src/@types/automation/CosmoMapWind
 /** Dispatches actions into the running app's store, in order, through the base hook. */
 export async function dispatchActions(page: Page, actions: UnknownAction[]): Promise<void> {
   await page.evaluate((queued) => {
-    const h = (window as unknown as CosmoMapWindow).__skymap!;
+    const h = (window as unknown as CosmoMapWindow).__cosmomap!;
     for (const action of queued) h.dispatch(action);
   }, actions);
 }

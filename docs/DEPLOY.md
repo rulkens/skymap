@@ -73,9 +73,9 @@ A new EOX region adds tiles to a few levels, and a level's archive changes as a 
 The `bulk` transport needs R2's **S3 API** credentials (`tools/deploy/r2/rcloneEnv.ts`), which are a different thing from the Cloudflare API token wrangler uses. Create them in the Cloudflare dashboard under R2 → Manage API tokens → Create token → Object Read & Write; you get an account id, an access key id, and a secret access key. `syncR2Secure.sh` loads all three from the OS keychain:
 
 ```
-security add-generic-password -a "$USER" -s skymap-r2-account-id        -w 'ACCOUNT_ID'
-security add-generic-password -a "$USER" -s skymap-r2-access-key-id     -w 'KEY_ID'
-security add-generic-password -a "$USER" -s skymap-r2-secret-access-key -w 'SECRET'
+security add-generic-password -a "$USER" -s cosmomap-r2-account-id        -w 'ACCOUNT_ID'
+security add-generic-password -a "$USER" -s cosmomap-r2-access-key-id     -w 'KEY_ID'
+security add-generic-password -a "$USER" -s cosmomap-r2-secret-access-key -w 'SECRET'
 ```
 
 rclone is configured entirely through `RCLONE_CONFIG_R2_*` environment variables, so no secret is ever written to a config file on disk. That means a bare `rclone … r2:…` fails with `didn't find section in config file ("r2")`: every hand-run command in this file, such as the server-side copies above, needs those variables set first. The subshell keeps the secrets out of your shell afterwards:
@@ -85,9 +85,9 @@ rclone is configured entirely through `RCLONE_CONFIG_R2_*` environment variables
   key() { security find-generic-password -a "$USER" -s "$1" -w; }
   export RCLONE_CONFIG_R2_TYPE=s3
   export RCLONE_CONFIG_R2_PROVIDER=Cloudflare
-  export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$(key skymap-r2-access-key-id)"
-  export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$(key skymap-r2-secret-access-key)"
-  export RCLONE_CONFIG_R2_ENDPOINT="https://$(key skymap-r2-account-id).r2.cloudflarestorage.com"
+  export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$(key cosmomap-r2-access-key-id)"
+  export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$(key cosmomap-r2-secret-access-key)"
+  export RCLONE_CONFIG_R2_ENDPOINT="https://$(key cosmomap-r2-account-id).r2.cloudflarestorage.com"
   export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
   rclone copy r2:skymap-data/<from> r2:skymap-data/<to> --checksum --transfers 32 --checkers 32 --progress
 )
@@ -127,7 +127,7 @@ rclone copyto public/data/site/earth-to-universe-v1.mp4 r2:skymap-data/data/site
 
 The name carries a version because the object is `immutable` and never purged: new bytes mean a new name, never an overwrite. Until the file is uploaded the page falls back to its poster. The data manifest's drift guard ignores `public/data/site/` (`allowDataFile` is an allow-list and names nothing there), so neither `build-data-manifest` nor `sync-r2` sees it.
 
-The press kit (`npm run site:press-kit`, see `tools/site/README.md`) goes up the same way, `bash tools/deploy/uploadSiteMedia.sh public/data/site/skymap-press-kit.zip`, to `data/site/skymap-press-kit.zip`. Its name is fixed, because the About page and anyone who copied the link point at it, so it is not `immutable`: the script gives a `.zip` `Cache-Control: public, max-age=3600` and `Content-Type: application/zip`, and a new kit reaches visitors within the hour with no purge. Upload it after each run, in the same change that commits the run's `packages/website/src/data/pressKit.json`, the size the page prints.
+The press kit (`npm run site:press-kit`, see `tools/site/README.md`) goes up the same way, `bash tools/deploy/uploadSiteMedia.sh public/data/site/cosmomap-press-kit.zip`, to `data/site/cosmomap-press-kit.zip`. Its name is fixed, because the About page and anyone who copied the link point at it, so it is not `immutable`: the script gives a `.zip` `Cache-Control: public, max-age=3600` and `Content-Type: application/zip`, and a new kit reaches visitors within the hour with no purge. Upload it after each run, in the same change that commits the run's `packages/website/src/data/pressKit.json`, the size the page prints.
 
 ### Opening the contact form
 
@@ -148,7 +148,7 @@ Steps, in order (each is yours; nothing here has been done):
    ```
 
 5. **Three secrets** (never `[vars]`, never the repo): `npx wrangler secret put CONTACT_TO` (your inbox, the verified destination), `npx wrangler secret put CONTACT_FROM` (the sender address on the onboarded domain), `npx wrangler secret put TURNSTILE_SECRET_KEY`. Secrets survive deploys.
-6. **The two site values**, as build variables of the Cloudflare project: `SKYMAP_CONTACT_ENDPOINT=/api/contact` and `SKYMAP_TURNSTILE_SITE_KEY=<the site key>`. Both are public, and the form is rendered only when both are set. They are read at build time, so push (or retrigger a build) after setting them. If the domes page still says "Contact opens soon" after that build, the values did not reach `process.env` of the build; `.gitignore` records a case where dashboard variables did not.
+6. **The two site values**, as build variables of the Cloudflare project: `COSMOMAP_CONTACT_ENDPOINT=/api/contact` and `COSMOMAP_TURNSTILE_SITE_KEY=<the site key>`. Both are public, and the form is rendered only when both are set. They are read at build time, so push (or retrigger a build) after setting them. If the domes page still says "Contact opens soon" after that build, the values did not reach `process.env` of the build; `.gitignore` records a case where dashboard variables did not.
 7. **Check `/privacy/` after that build.** The same `CONTACT_ENDPOINT` adds the "Contact form" row (fact `privacy-contact-form` in `packages/website/src/data/privacyFacts.ts`: the Turnstile request to `challenges.cloudflare.com` and what the email carries). Read it against what the form now does, and add how long the emails are kept in your inbox, which the form's own note promises the page says.
 
 Test before step 6 with `npx wrangler dev` (default port 8787) and a git-ignored `.dev.vars` file holding `CONTACT_TO`, `CONTACT_FROM` and `TURNSTILE_SECRET_KEY`. `wrangler dev` simulates `send_email`: it prints the message and writes its text under `.wrangler/` instead of sending (add `remote = true` to the binding to send for real). Turnstile's documented test secrets work with any token: `1x0000000000000000000000000000000AA` always passes, `2x0000000000000000000000000000000AA` always fails (site key for the widget: `1x00000000000000000000AA`).

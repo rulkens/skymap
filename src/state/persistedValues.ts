@@ -9,7 +9,7 @@ import { selectCameraControls } from './settings/selectors';
 import { parseCameraControls } from '../utils/storage/parseCameraControls';
 
 export const SPLASH_SEEN_VERSION: PersistedValue<number | null> = {
-  key: 'skymap.splash.seenVersion',
+  key: 'cosmomap.splash.seenVersion',
   select: selectSplashDismissedVersion,
   parse: (raw) => {
     const parsed = Number.parseInt(raw, 10);
@@ -21,7 +21,7 @@ export const SPLASH_SEEN_VERSION: PersistedValue<number | null> = {
 // The whole cluster under one key: the slice replaces it by reference on any
 // change, which is the identity `persistValues` compares.
 export const CAMERA_CONTROLS: PersistedValue<CameraControlsSettings> = {
-  key: 'skymap.cameraControls.v1',
+  key: 'cosmomap.cameraControls.v1',
   select: selectCameraControls,
   parse: parseCameraControls,
   serialize: (v) => JSON.stringify(v),

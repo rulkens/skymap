@@ -1,5 +1,5 @@
 /**
- * Build the press kit the About page offers: `public/data/site/skymap-press-kit.zip` (gitignored; it ships to
+ * Build the press kit the About page offers: `public/data/site/cosmomap-press-kit.zip` (gitignored; it ships to
  * R2, see docs/DEPLOY.md "Site media") and `packages/website/src/data/pressKit.json`, its name and size for the
  * page (committed). The pictures come from the shot masters (`data/shots/site/`), the film from the owner's
  * hero recording, which lives only in the main checkout: a worktree run passes its absolute path.
@@ -55,7 +55,7 @@ if (!existsSync(values.recording)) {
   process.exit(1);
 }
 
-const kit = mkdtempSync(join(tmpdir(), 'skymap-press-kit-'));
+const kit = mkdtempSync(join(tmpdir(), 'cosmomap-press-kit-'));
 const put = (path: string, data: string | Buffer) => {
   mkdirSync(dirname(join(kit, path)), { recursive: true });
   writeFileSync(join(kit, path), data);

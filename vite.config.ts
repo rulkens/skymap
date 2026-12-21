@@ -22,25 +22,25 @@ import { minifyStaticWgslPlugin } from './tools/utils/wgsl/minifyStaticWgslPlugi
 // the real renderer on a real iOS device we must serve the dev origin over
 // HTTPS with a host binding.
 //
-// This is gated behind `SKYMAP_HTTPS=1` rather than always-on so it stays
+// This is gated behind `COSMOMAP_HTTPS=1` rather than always-on so it stays
 // zero-cost for the common localhost loop and adds no requirement that the
 // (gitignored) `.certs/` files exist. Generate them once with the
 // already-present mkcert:
 //
 //   mkdir -p .certs && cd .certs && mkcert <your-lan-ip> localhost
 //
-// then run:  SKYMAP_HTTPS=1 npm run dev
+// then run:  COSMOMAP_HTTPS=1 npm run dev
 //
 // On the device, tap through Safari's untrusted-cert warning (the mkcert CA
 // isn't trusted there). If WebGPU still reports unavailable, install the
 // mkcert root CA on the device for a fully-trusted secure context.
 function lanHttpsServer(): { host: boolean; https: { cert: Buffer; key: Buffer } } | undefined {
-  if (process.env.SKYMAP_HTTPS !== '1') return undefined;
+  if (process.env.COSMOMAP_HTTPS !== '1') return undefined;
 
   const certs = readCertPair(join(import.meta.dirname, '.certs'));
   if (certs === undefined) {
     throw new Error(
-      'SKYMAP_HTTPS=1 but no cert pair found in .certs/. Run: ' +
+      'COSMOMAP_HTTPS=1 but no cert pair found in .certs/. Run: ' +
         'mkdir -p .certs && cd .certs && mkcert <lan-ip> localhost',
     );
   }
@@ -55,7 +55,7 @@ function lanHttpsServer(): { host: boolean; https: { cert: Buffer; key: Buffer }
 // does `/app`, which the Worker redirects in production. The browser keeps the hash across it.
 function devRootToAppPlugin(): Plugin {
   return {
-    name: 'skymap:dev-root-to-app',
+    name: 'cosmomap:dev-root-to-app',
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
@@ -90,7 +90,7 @@ export default defineConfig(({ command }) => ({
   server: { port: DEV_PORTS.main, ...lanHttpsServer() },
   // Dev only: a built bundle must not carry this machine's absolute path.
   define: {
-    __SKYMAP_PROJECT_ROOT__: JSON.stringify(command === 'serve' ? import.meta.dirname : ''),
+    __COSMOMAP_PROJECT_ROOT__: JSON.stringify(command === 'serve' ? import.meta.dirname : ''),
   },
   assetsInclude: ['**/*.wgsl'],
   build: {

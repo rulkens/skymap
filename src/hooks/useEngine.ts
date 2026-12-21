@@ -98,7 +98,7 @@ export function useEngine(): UseEngineReturn {
         // here (not main.tsx) because it needs the live engine handle to reach the
         // GPU timing service via `engine.debug.timingService`.
         installPerfHook(store, handle);
-        // After the mode-gated hooks: tools wait on `__skymap`, then read theirs at once.
+        // After the mode-gated hooks: tools wait on `__cosmomap`, then read theirs at once.
         installCosmoMapHook(store, handle);
       },
     );

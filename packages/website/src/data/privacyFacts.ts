@@ -50,7 +50,7 @@ export const PRIVACY_FACTS: readonly Fact[] = [
   {
     id: 'privacy-app-storage',
     about: 'app',
-    text: 'Two items in local storage, and no cookies. skymap.splash.seenVersion is written when you close the welcome screen, so it stays closed. skymap.cameraControls.v1 is written when you change the camera controls, so they stay as you set them.',
+    text: 'Two items in local storage, and no cookies. cosmomap.splash.seenVersion is written when you close the welcome screen, so it stays closed. cosmomap.cameraControls.v1 is written when you change the camera controls, so they stay as you set them.',
     source: `${REPO_BLOB}/src/state/persistedValues.ts`,
     sourceLabel: `what the app stores in the browser, ${IN_REPO}`,
     checked: CHECKED,

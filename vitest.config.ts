@@ -24,7 +24,7 @@ function nearestTsconfigHash(dir: string): string {
   return hash;
 }
 const tsconfigCacheKey: Plugin = {
-  name: 'skymap:tsconfig-cache-key',
+  name: 'cosmomap:tsconfig-cache-key',
   configureVitest: ({ experimental_defineCacheKeyGenerator }) =>
     experimental_defineCacheKeyGenerator(({ id }) =>
       nearestTsconfigHash(path.dirname(id.split('?')[0]!)),

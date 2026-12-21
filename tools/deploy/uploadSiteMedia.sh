@@ -16,9 +16,9 @@ case "$NAME" in
 esac
 
 key() { security find-generic-password -a "$USER" -s "$1" -w 2>/dev/null; }
-ACCOUNT_ID="$(key skymap-r2-account-id)" || { echo "keychain: skymap-r2-account-id missing" >&2; exit 1; }
-ACCESS_KEY_ID="$(key skymap-r2-access-key-id)" || { echo "keychain: skymap-r2-access-key-id missing" >&2; exit 1; }
-SECRET="$(key skymap-r2-secret-access-key)" || { echo "keychain: skymap-r2-secret-access-key missing" >&2; exit 1; }
+ACCOUNT_ID="$(key cosmomap-r2-account-id)" || { echo "keychain: cosmomap-r2-account-id missing" >&2; exit 1; }
+ACCESS_KEY_ID="$(key cosmomap-r2-access-key-id)" || { echo "keychain: cosmomap-r2-access-key-id missing" >&2; exit 1; }
+SECRET="$(key cosmomap-r2-secret-access-key)" || { echo "keychain: cosmomap-r2-secret-access-key missing" >&2; exit 1; }
 
 RCLONE_CONFIG_R2_TYPE=s3 \
 RCLONE_CONFIG_R2_PROVIDER=Cloudflare \

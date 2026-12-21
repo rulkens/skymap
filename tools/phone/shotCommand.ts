@@ -17,7 +17,7 @@ const JPEG_QUALITY = 80;
 /**
  * Screenshot the last tab, or a new tab at the link after `--wait` (default
  * 10 s, a phone's boot). The image is the compositor's, read without
- * `Runtime.evaluate`, which has hung on the phone; `__skymap.settled()` is
+ * `Runtime.evaluate`, which has hung on the phone; `__cosmomap.settled()` is
  * out of reach, so the wait is a plain timer.
  */
 export async function shotCommand(args: PhoneArgs): Promise<void> {

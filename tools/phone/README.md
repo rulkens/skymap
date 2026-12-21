@@ -12,7 +12,7 @@ Mac's LAN address.
 2. A server the phone can reach:
    - **Production build:** `npm run phone -- serve --build` (leave it running; Ctrl-C stops it).
      Builds into `.phone/dist`, serves `https://<lan-ip>:4443`.
-   - **Dev server:** `SKYMAP_HTTPS=1 npm run dev`, then pass its `Network:` URL as `--url` to every
+   - **Dev server:** `COSMOMAP_HTTPS=1 npm run dev`, then pass its `Network:` URL as `--url` to every
      command. `npm run phone -- serve` (no `--build`) mints the cert and prints these lines.
 
 ## Commands
@@ -63,7 +63,7 @@ the front: a background tab draws nothing.
   means a missing file: Vite answers it with `index.html`. Then the first 20
   console errors, warnings and uncaught exceptions. The cache is disabled for the load.
 - `boot`: opens a fresh tab, clears the origin's storage and the cache, and loads cold. Prints, in
-  seconds since the document request: `fcp`, `mounted`, `ctaReady`, `loaded` (`window.__skymap.ready`),
+  seconds since the document request: `fcp`, `mounted`, `ctaReady`, `loaded` (`window.__cosmomap.ready`),
   the longest gap between screencast frames (the splash freeze; a still page emits no frames, so the
   tail after the last frame is not counted), and the requests by directory (count, MB, first start,
   last end). `.phone/boot/<stamp>/` holds the filmstrip (`03.42s.jpg`), `requests.txt` (full

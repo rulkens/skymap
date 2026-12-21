@@ -25,7 +25,7 @@ One-shot generators for the website's committed assets and its hero media. Each 
 
 ## Press kit
 
-`npm run site:press-kit` writes `public/data/site/skymap-press-kit.zip` (gitignored; upload it with `tools/deploy/uploadSiteMedia.sh`, see "Site media" in `docs/DEPLOY.md`) and `packages/website/src/data/pressKit.json`, the zip's name and size the About page prints, which is committed. What goes in is in `pressKitPlan.ts`:
+`npm run site:press-kit` writes `public/data/site/cosmomap-press-kit.zip` (gitignored; upload it with `tools/deploy/uploadSiteMedia.sh`, see "Site media" in `docs/DEPLOY.md`) and `packages/website/src/data/pressKit.json`, the zip's name and size the About page prints, which is committed. What goes in is in `pressKitPlan.ts`:
 
 - `logo/`: the site's Wordmark as SVG, with the word turned to outlines (opentype.js, from `fonts/CormorantGaramond-SemiBold.ttf`) so it draws with no font installed, and as 2000 px PNGs, transparent and on a ground, in light ink for dark grounds and dark ink for light ones. `icon/`: the app icon as macOS draws it (`packages/website/src/utils/cosmoMapIcon.ts`), as SVG and as PNGs at 512 and 1024.
 - `pictures/`: the rows of `packages/website/src/data/pressPictures.ts`, each from its shot master in `data/shots/site/` (the widest committed file if the master is missing), as JPEG on black. `credits.txt` gives each one's words from the shot manifest, the credit to print and its sources' terms from that file. A new picture is a row there.
@@ -124,7 +124,7 @@ A link and settings tried with `site:shots --try` go in the request. A done requ
 
 ## First-screen check
 
-`npm run site:fold -- --url http://localhost:<port>/` opens every page of a running website (`npm run dev --workspace @skymap/website`) in the windows of `foldSizes.ts` and fails when a page's opening section does not fit the first screen. A served build works as well, and is steadier than a dev server that reloads under the run; its server must answer an unknown address with the build's `404.html`, as a host does, or the 404 page is reported as having no opening. Run it after changing a header, its copy or its picture; it needs a browser and a server, so CI does not run it.
+`npm run site:fold -- --url http://localhost:<port>/` opens every page of a running website (`npm run dev --workspace @cosmomap/website`) in the windows of `foldSizes.ts` and fails when a page's opening section does not fit the first screen. A served build works as well, and is steadier than a dev server that reloads under the run; its server must answer an unknown address with the build's `404.html`, as a host does, or the 404 page is reported as having no opening. Run it after changing a header, its copy or its picture; it needs a browser and a server, so CI does not run it.
 
 - The opening section is the one element marked `data-opening`. `PictureBand` (with `gap="none"`), `DiscBand` and the Home flight set it; a docs page has no picture, and its title block is its opening section (the Docs layout and `DocsMap` set it). A page without one fails.
 - Docs pages are made by one pattern file, so the check takes them from the docs tree's `live` rows.

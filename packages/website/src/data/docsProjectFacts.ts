@@ -137,7 +137,7 @@ export const DOCS_PROJECT_FACTS: readonly Fact[] = [
   {
     id: 'debug-hook',
     about: 'app',
-    text: 'On every page load the app sets window.__skymap, an object our own tools drive it through: the store’s dispatch and getState, and three promises, for the app being ready, for the next frame, and for a frame with nothing still fading in.',
+    text: 'On every page load the app sets window.__cosmomap, an object our own tools drive it through: the store’s dispatch and getState, and three promises, for the app being ready, for the next frame, and for a frame with nothing still fading in.',
     source: `${REPO_BLOB}/src/state/automation/installCosmoMapHook.ts`,
     sourceLabel: `the hook for tools, ${IN_REPO}`,
     checked: CHECKED,
@@ -145,7 +145,7 @@ export const DOCS_PROJECT_FACTS: readonly Fact[] = [
   {
     id: 'debug-hook-modes',
     about: 'app',
-    text: 'With perf in the address the app also sets window.__skymapPerf, for the perf tool, and with cinema window.__skymapRecorder, for the film recorder.',
+    text: 'With perf in the address the app also sets window.__cosmomapPerf, for the perf tool, and with cinema window.__cosmomapRecorder, for the film recorder.',
     source: `${REPO_BLOB}/src/state/perf/installPerfHook.ts`,
     sourceLabel: `the hook of the perf tool, ${IN_REPO}`,
     checked: CHECKED,

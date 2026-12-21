@@ -1,5 +1,5 @@
-appId: com.rulkens.skymap
-productName: Skymap
+appId: org.cosmomap.app
+productName: CosmoMap
 directories:
   output: release
   # icon.icns, icon.ico, volume.icns, the dmg background and the installer bitmaps, from `npm run brand`.

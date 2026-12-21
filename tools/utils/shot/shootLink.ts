@@ -70,7 +70,7 @@ export async function shootLink(
           await dispatchActions(page, labelDeclutterActions());
         }
         // Waits out label fades too, which a single frame after the dispatch would still show.
-        await page.evaluate(() => (window as unknown as CosmoMapWindow).__skymap!.settled());
+        await page.evaluate(() => (window as unknown as CosmoMapWindow).__cosmomap!.settled());
         // A reload boots from the rewritten hash, so it would be another view.
         if (await wasReloaded(page)) throw new Error('the page reloaded after it booted');
         return null;
@@ -89,7 +89,7 @@ export async function shootLink(
     const unsettled = !timedOut
       ? []
       : await withTimeout(
-          page.evaluate(() => (window as unknown as CosmoMapWindow).__skymap?.unsettled() ?? []),
+          page.evaluate(() => (window as unknown as CosmoMapWindow).__cosmomap?.unsettled() ?? []),
           BROWSER_CALL_TIMEOUT_MS,
           'asking what is unsettled',
         ).catch(() => []);

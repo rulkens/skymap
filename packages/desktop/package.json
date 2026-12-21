@@ -1,6 +1,6 @@
 {
-  "name": "@skymap/desktop",
-  "productName": "Skymap",
+  "name": "@cosmomap/desktop",
+  "productName": "CosmoMap",
   "version": "0.6.0",
   "private": true,
   "type": "module",

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * installPerfHook — the `window.__skymapPerf` seam the Playwright perf harness
+ * installPerfHook — the `window.__cosmomapPerf` seam the Playwright perf harness
  * drives through.
  *
  * These are gate tests only: the `?perf` no-op branch and the installed-shape
@@ -35,7 +35,7 @@ vi.mock('../../../src/utils/url/isPerfMode', () => ({
   isPerfMode: vi.fn<() => boolean>(() => false),
 }));
 
-const getHook = (): CosmoMapPerfHook | undefined => (window as PerfWindow).__skymapPerf;
+const getHook = (): CosmoMapPerfHook | undefined => (window as PerfWindow).__cosmomapPerf;
 
 function buildStore() {
   return configureStore({ reducer: rootReducer });
@@ -58,7 +58,7 @@ function fakeEngine(): EngineHandle {
 
 describe('installPerfHook', () => {
   beforeEach(() => {
-    delete (window as PerfWindow).__skymapPerf;
+    delete (window as PerfWindow).__cosmomapPerf;
   });
 
   afterEach(() => {

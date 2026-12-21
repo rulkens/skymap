@@ -15,9 +15,9 @@ if (rootEl) {
     <>
       <ControlSky />
       {aboutOnly ? (
-        <AboutWindow bridge={window.skymapControl} />
+        <AboutWindow bridge={window.cosmomapControl} />
       ) : (
-        <ControlPage bridge={window.skymapControl} />
+        <ControlPage bridge={window.cosmomapControl} />
       )}
     </>,
   );

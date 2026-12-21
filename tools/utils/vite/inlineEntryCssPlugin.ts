@@ -12,7 +12,7 @@ const STYLESHEET_LINK = /<link rel="stylesheet"[^>]*href="\/([^"]+\.css)"[^>]*>/
 
 export function inlineEntryCssPlugin(): Plugin {
   return {
-    name: 'skymap:inline-entry-css',
+    name: 'cosmomap:inline-entry-css',
     apply: 'build',
     enforce: 'post',
     generateBundle(_, bundle) {

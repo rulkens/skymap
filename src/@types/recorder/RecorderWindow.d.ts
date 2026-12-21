@@ -1,5 +1,5 @@
 /**
- * RecorderWindow — `Window` widened with the optional `__skymapRecorder`
+ * RecorderWindow — `Window` widened with the optional `__cosmomapRecorder`
  * slot the cinema-mode installer writes.
  *
  * A named intersection instead of a `declare global { interface Window }`
@@ -13,4 +13,4 @@
 
 import type { CosmoMapRecorderHook } from './CosmoMapRecorderHook';
 
-export type RecorderWindow = Window & { __skymapRecorder?: CosmoMapRecorderHook };
+export type RecorderWindow = Window & { __cosmomapRecorder?: CosmoMapRecorderHook };

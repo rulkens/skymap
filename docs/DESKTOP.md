@@ -49,7 +49,7 @@ table; it never rejects and always ends the syncing status), `createDailySchedul
 | Control           | `main/windows/openControlWindow.ts`, `src/control/` | 960 x 760 React page from `file://`, sandboxed, talks to main only through the preload bridge. Close hides it.                                                                                   |
 | Test grid         | `main/sky/showTestGrid.ts`, `assets/test-grid.html` | Not a window: a child view laid over the sky window (dome grid with FRONT at the bottom; on a kiosk a frame, 10% grid, circle and centre cross with the display number and pixel size). `createSkyWindows` holds it; its on/off state is in `ControlState`, so the menu tick and the page agree, and a mode change drops it in main. |
 | About             | `main/windows/openAboutWindow.ts`           | 600 x 660 child of the control window, loading `?view=about` from the same page and preload. One branded window on both platforms.                                                               |
-| Sky curtain       | `main/sky/addOverlay.ts`, `assets/sky-curtain.html` | A black child view (after 0.6 s a slowly turning starfield, "Loading the universe" in the Splash's type and a rotating joke line) that fades in over every sky load and out once `window.__skymap.ready` resolves, or after 10 s.                                                                           |
+| Sky curtain       | `main/sky/addOverlay.ts`, `assets/sky-curtain.html` | A black child view (after 0.6 s a slowly turning starfield, "Loading the universe" in the Splash's type and a rotating joke line) that fades in over every sky load and out once `window.__cosmomap.ready` resolves, or after 10 s.                                                                           |
 
 - The control page is shown only when a person is needed: first run, no complete data, a stored
   display that is missing, or the shortcut. It is never shown before its first paint.
@@ -155,7 +155,7 @@ Code: `src/main/sync/`, with `tools/deploy/r2/buildOfflineInventory.ts` on the p
   after every run, a failed one too. A complete set with a policy other than `atLaunch` loads the
   sky without syncing first (`bootPlan`).
 - **Dev.** `resolveDataRoot` returns the repo's `public/data` for an unpackaged run, or
-  `SKYMAP_DATA_DIR` if set. Both are `dev`: no sync, no prune, no daily timer, Update now ignored.
+  `COSMOMAP_DATA_DIR` if set. Both are `dev`: no sync, no prune, no daily timer, Update now ignored.
 - **Pointer-last.** The mirror is only safe because R2 uploads a pointer after every file it names
   and never changes what a pointer names. An asset family that breaks that breaks the kiosk.
 
@@ -289,10 +289,10 @@ Code: `src/main/sync/`, with `tools/deploy/r2/buildOfflineInventory.ts` on the p
 - `npm run desktop` builds the main process and control page, then runs `scripts/runDev.ts`, which opens
   the app `--windowed`. On macOS it runs a copy of Electron.app renamed Skymap (cached in
   `node_modules/.cache/skymap-desktop-dev/`), because the menu bar, Dock and firewall prompt take the bundle's name.
-  It reads `public/data` (or `SKYMAP_DATA_DIR`) and serves the repo's root `dist/`, so run
+  It reads `public/data` (or `COSMOMAP_DATA_DIR`) and serves the repo's root `dist/`, so run
   `vite build --mode desktop` at the root first.
 - `--windowed` gives the sky a normal 1280 x 720 window with DevTools and the full menu.
-- In a worktree without `public/data`, point `SKYMAP_DATA_DIR` at a checkout that has it.
+- In a worktree without `public/data`, point `COSMOMAP_DATA_DIR` at a checkout that has it.
 - A dev run uses the installed app's `userData` (`Skymap`): on a machine with both, they share
   the settings, the CA and the room code, though a dev run never touches the mirror. For a clean
   slate, pass `--user-data-dir=<scratch dir>` after `electron .`.

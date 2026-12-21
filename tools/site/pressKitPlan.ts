@@ -11,7 +11,7 @@ import { PRESS_CREDIT } from '../../packages/website/src/data/pressPictures';
  * data/seeds/structure_anchors.seed.json, whose Milky Way rows (star clusters, nebulae) are off screen in this cut.
  */
 export const PRESS_KIT: PressKitPlan = {
-  file: 'skymap-press-kit.zip',
+  file: 'cosmomap-press-kit.zip',
   logoWidth: 2000,
   iconSizes: [512, 1024],
   jpegQuality: 92,

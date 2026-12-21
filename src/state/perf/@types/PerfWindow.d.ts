@@ -1,5 +1,5 @@
 /**
- * PerfWindow — `Window` widened with the optional `__skymapPerf` slot the perf
+ * PerfWindow — `Window` widened with the optional `__cosmomapPerf` slot the perf
  * harness installer writes.
  *
  * A named intersection instead of a `declare global { interface Window }`
@@ -12,4 +12,4 @@
 
 import type { CosmoMapPerfHook } from './CosmoMapPerfHook';
 
-export type PerfWindow = Window & { __skymapPerf?: CosmoMapPerfHook };
+export type PerfWindow = Window & { __cosmomapPerf?: CosmoMapPerfHook };

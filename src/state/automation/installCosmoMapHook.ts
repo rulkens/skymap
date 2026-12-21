@@ -1,5 +1,5 @@
 /**
- * installSkymapHook — publishes `window.__skymap`, the hook every Playwright
+ * installSkymapHook — publishes `window.__cosmomap`, the hook every Playwright
  * tool waits on. Always installed (no URL gate); `ready` is lazy so a normal
  * visit never subscribes to the store for it.
  */
@@ -20,7 +20,7 @@ export function installCosmoMapHook(store: AppStore, engine: EngineHandle): void
     nextFrame: () => engine.nextFrame(),
     settled: () => engine.settled(),
     unsettled: () => engine.debug.unsettled(),
-    projectRoot: __SKYMAP_PROJECT_ROOT__,
+    projectRoot: __COSMOMAP_PROJECT_ROOT__,
   };
-  (window as CosmoMapWindow).__skymap = hook;
+  (window as CosmoMapWindow).__cosmomap = hook;
 }

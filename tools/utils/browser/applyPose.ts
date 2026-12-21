@@ -23,5 +23,5 @@ export async function applyPose(page: Page, pose: CameraPose): Promise<void> {
     commitCameraPose(arm),
     setAutoRotate({ active: false, rate: 0 }),
   ]);
-  await page.evaluate(() => (window as unknown as CosmoMapWindow).__skymap!.nextFrame());
+  await page.evaluate(() => (window as unknown as CosmoMapWindow).__cosmomap!.nextFrame());
 }

@@ -1,5 +1,5 @@
 /**
- * installPerfHook — expose `window.__skymapPerf` (the perf harness's single
+ * installPerfHook — expose `window.__cosmomapPerf` (the perf harness's single
  * seam) when the page runs in perf mode.
  *
  * Takes the engine HANDLE, never a copied reference: `engine.debug.timingService`
@@ -39,7 +39,7 @@ const PERF_AUTO_ROTATE_RATE = 0.000873;
 // a stale group-key slot leaking into per-layer samples corrupts the floor estimate.
 export const PERF_WARMUP_FRAMES = 3;
 
-// Slot/layer name → render-step groupKey, handed across the `window.__skymapPerf`
+// Slot/layer name → render-step groupKey, handed across the `window.__cosmomapPerf`
 // seam so the Node harness can bucket per-layer timings WITHOUT importing
 // `timedSlots` — its transitive `.wesl?static` imports only resolve under Vite,
 // so a `tsx` process would throw. Group-key rows map to themselves, so a merged-run
@@ -135,5 +135,5 @@ export function installPerfHook(store: AppStore, engine: EngineHandle): void {
     memory: (): MemorySnapshot => ({ gpu: engine.debug.gpuMemory(), jsHeapBytes: jsHeapBytes() }),
     slotGroups: SLOT_GROUPS,
   };
-  (window as PerfWindow).__skymapPerf = hook;
+  (window as PerfWindow).__cosmomapPerf = hook;
 }

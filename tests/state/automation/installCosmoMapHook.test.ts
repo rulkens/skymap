@@ -16,18 +16,18 @@ import { rootReducer } from '../../../src/store/rootReducer';
 import type { CosmoMapWindow } from '../../../src/@types/automation/CosmoMapWindow';
 import type { EngineHandle } from '../../../src/@types/engine/EngineHandle';
 
-const getHook = () => (window as CosmoMapWindow).__skymap;
+const getHook = () => (window as CosmoMapWindow).__cosmomap;
 const fakeEngine = () =>
   ({ nextFrame: () => Promise.resolve(), settled: () => Promise.resolve() }) as EngineHandle;
 
 describe('installSkymapHook', () => {
   beforeEach(() => {
-    delete (window as CosmoMapWindow).__skymap;
+    delete (window as CosmoMapWindow).__cosmomap;
     vi.mocked(whenStablyReady).mockClear();
   });
 
   it('installs without any URL flag', () => {
-    vi.stubGlobal('__SKYMAP_PROJECT_ROOT__', '/checkout');
+    vi.stubGlobal('__COSMOMAP_PROJECT_ROOT__', '/checkout');
     window.history.replaceState(null, '', '/');
     installCosmoMapHook(configureStore({ reducer: rootReducer }), fakeEngine());
 

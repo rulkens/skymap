@@ -1,6 +1,6 @@
 import type { AppDispatch, RootState } from '../../store/types';
 
-/** What every Playwright tool shares, installed on every page load as `window.__skymap`. */
+/** What every Playwright tool shares, installed on every page load as `window.__cosmomap`. */
 export type CosmoMapHook = {
   /** Resolves once the app is stably ready; created on first read. */
   readonly ready: Promise<void>;

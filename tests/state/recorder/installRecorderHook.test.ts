@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * installRecorderHook — the `window.__skymapRecorder` seam the recorder
+ * installRecorderHook — the `window.__cosmomapRecorder` seam the recorder
  * harness drives through.
  *
  * The store is the REAL `rootReducer` behind a plain `configureStore` (the
@@ -37,7 +37,8 @@ vi.mock('../../../src/utils/url/isCinemaMode', () => ({
   isCinemaMode: vi.fn<() => boolean>(() => false),
 }));
 
-const getHook = (): CosmoMapRecorderHook | undefined => (window as RecorderWindow).__skymapRecorder;
+const getHook = (): CosmoMapRecorderHook | undefined =>
+  (window as RecorderWindow).__cosmomapRecorder;
 
 // Real reducer + a recording middleware, so tests can assert on the exact
 // actions the hook dispatches while state transitions stay authentic.
@@ -56,7 +57,7 @@ function buildStore() {
 
 describe('installRecorderHook', () => {
   beforeEach(() => {
-    delete (window as RecorderWindow).__skymapRecorder;
+    delete (window as RecorderWindow).__cosmomapRecorder;
   });
 
   afterEach(() => {

@@ -8,7 +8,7 @@ export type LoadMilestones = {
   firstFrame?: number;
   /** The splash's primary CTA is enabled. */
   ctaReady?: number;
-  /** `window.__skymap.ready` resolved: every boot download has settled. */
+  /** `window.__cosmomap.ready` resolved: every boot download has settled. */
   loaded?: number;
   /** First 206 albedo `.pack` Range response (a 200 means Range was ignored), ms since the run's start, taken just before `goto`. */
   firstSurfaceTile?: number;

@@ -37,7 +37,7 @@ Playback half exists; reliability and offline halves do not.
 - **Unattended playback** — the recorder harness already runs the grand tour
   headlessly to completion: `whenStablyReady(store)`
   (`src/state/lifecycle/whenStablyReady.ts`) is the boot-readiness predicate,
-  and `window.__skymapRecorder.startTour()`
+  and `window.__cosmomapRecorder.startTour()`
   (`src/state/recorder/installRecorderHook.ts:96`) resolves on tour end —
   the restart hook an attract loop needs. Tour sagas are single-flight
   (`takeLatest`) and restore scene state in a `finally`

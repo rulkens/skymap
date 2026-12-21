@@ -63,7 +63,7 @@ const imageUrl = new URL(card.src, Astro.site).href;
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={imageUrl} />
     <meta name="twitter:image:alt" content={card.alt} />
-    {import.meta.env.DEV && job !== undefined && <meta name="skymap:job" content={job} data-set-in={jobSetIn} />}
+    {import.meta.env.DEV && job !== undefined && <meta name="cosmomap:job" content={job} data-set-in={jobSetIn} />}
     {import.meta.env.DEV && sections !== undefined && <script type="application/json" id="skymap-structure" set:html={JSON.stringify(sections).replace(/</g, '\\u003c')} />}
     <!-- `<` is escaped so a string containing `</script>` cannot close the block. -->
     {jsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />)}

@@ -30,7 +30,7 @@ is a leaf: it imports only itself and npm packages. Consumers import it by relat
   Its tests mirror it under `packages/shared/tests/` and run in the root suite.
 - `sharedPackageBoundary.test.ts` fails on any relative import, `composes` or `@import` in
   `packages/shared/src/` that resolves outside it. Its allowlist is empty.
-- Nobody imports `@skymap/shared` by name. The `package.json` exists so npm knows the workspace and
+- Nobody imports `@cosmomap/shared` by name. The `package.json` exists so npm knows the workspace and
   its peer dependencies (`react`, `classnames`).
 
 Not decided here: moving the workbench itself, and where code only one tool app uses should live.

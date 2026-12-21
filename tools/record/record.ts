@@ -23,8 +23,8 @@
  * it, and only then captures, so the take plays frame-perfect no matter how
  * long each frame takes to render or encode. That loop needs a CDP session,
  * a spawned ffmpeg, and the host filesystem, none of which can live in the
- * app; the app's entire contribution is the `window.__skymapRecorder` seam
- * (installed only under `?cinema`; boot and `ready` go through `window.__skymap`)
+ * app; the app's entire contribution is the `window.__cosmomapRecorder` seam
+ * (installed only under `?cinema`; boot and `ready` go through `window.__cosmomap`)
  * that this harness drives through
  * `page.evaluate`.
  *
@@ -69,7 +69,7 @@
  *
  * ### Startup choreography (order matters)
  *
- * Boot runs in REAL time: `?cinema` skips the splash, and `window.__skymap.ready`
+ * Boot runs in REAL time: `?cinema` skips the splash, and `window.__cosmomap.ready`
  * already debounces "engine ready + loads settled" over a ~1 s
  * stability window, so the harness just awaits it. Virtual time is paused
  * BEFORE the take is kicked, so its very first frame runs under the virtual
@@ -638,8 +638,8 @@ async function captureTake(
   await page.evaluate(
     ({ take: subject }) => {
       const w = window as unknown as RecorderPageWindow;
-      const hook = w.__skymapRecorder;
-      if (hook === undefined) throw new Error('__skymapRecorder missing');
+      const hook = w.__cosmomapRecorder;
+      if (hook === undefined) throw new Error('__cosmomapRecorder missing');
       const status: TakeStatus = { done: false, error: null };
       w.__recorderTakeStatus = status;
       const started =

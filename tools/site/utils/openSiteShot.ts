@@ -16,7 +16,7 @@ export async function openSiteShot(
   await bootHookedPage(page, siteShotUrl(base, shot));
   await dispatchActions(page, siteShotActions(shot));
   const settled = () =>
-    page.evaluate(() => (window as unknown as CosmoMapWindow).__skymap!.settled());
+    page.evaluate(() => (window as unknown as CosmoMapWindow).__cosmomap!.settled());
   await settled();
   if (shot.settings?.settleMs) {
     await page.waitForTimeout(shot.settings.settleMs);

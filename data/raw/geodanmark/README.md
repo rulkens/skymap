@@ -63,7 +63,7 @@ even with a valid key. The `orto_foraar_wmts` path documented in earlier spikes
 for the WMS `GetMap` endpoint above.
 
 Auth is an `apikey=<key>` query parameter. The key lives in the login keychain
-as `skymap-datafordeler-apikey` and is read in-process (`security
+as `cosmomap-datafordeler-apikey` and is read in-process (`security
 find-generic-password -w`). It must never be printed, logged, or written into
 a URL that gets logged — redact it from error output.
 

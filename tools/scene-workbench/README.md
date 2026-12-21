@@ -12,9 +12,9 @@ script or `/scene-workbench/` subpath.
 ## Prerequisites
 
 1. Two keychain credentials, not interchangeable:
-   `skymap-datafordeler-apikey` (DHM/Punktsky Fildownload — the same key the
+   `cosmomap-datafordeler-apikey` (DHM/Punktsky Fildownload — the same key the
    GeoDanmark ortho harvest uses, see `data/raw/geodanmark/README.md`) and
-   `skymap-dataforsyningen-apikey` (skråfoto STAC search + JPEG COGs —
+   `cosmomap-dataforsyningen-apikey` (skråfoto STAC search + JPEG COGs —
    Dataforsyningen's own self-service token, see
    `data/raw/skraafoto/README.md`). The skråfoto token travels only as a
    `token:` request header or `GDAL_HTTP_HEADERS` — never in a URL.

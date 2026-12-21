@@ -16,7 +16,7 @@ export async function shootPairedRemote(
   shot: Pick<SiteShot, 'size'>,
 ): Promise<Buffer> {
   const code = await dome.evaluate(
-    () => (window as unknown as CosmoMapWindow).__skymap!.getState().remote.code,
+    () => (window as unknown as CosmoMapWindow).__cosmomap!.getState().remote.code,
   );
   if (!code) throw new Error('the dome has no room code; is it open with ?remote?');
   const phone = await dome.context().newPage();
