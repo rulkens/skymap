@@ -41,10 +41,9 @@ import {
   BODY_SPHERE_RINGS,
   BODY_SPHERE_SEGMENTS,
 } from '../../../../data/bodies/sphereTessellation';
-import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
-import vsCode from '../../../../services/gpu/shaders/bodies/star/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/bodies/star/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { STAR_LAYOUT, starPipeline } from './starPipelines';
 
 /**
  * `TintedSphereUniforms` byte size: mat4x4<f32> (64) + vec3<f32> (12) +
@@ -60,12 +59,12 @@ const OPACITY_FLOAT = 19;
  *   `SLAB_REVERSED_Z`): `false` ⇒ smaller-z-wins (`depthCompare: 'less'`),
  *   `true` ⇒ reversed-Z greater-wins. Resolved through `resolveDepthCompare`.
  */
-export function createStarRenderer(
+export async function createStarRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
-): StarRenderer {
+): Promise<StarRenderer> {
   // ── Geometry upload (positions + indices; no uvs — see module header) ────
   const mesh = uvSphereMesh(BODY_SPHERE_SEGMENTS, BODY_SPHERE_RINGS);
   const indexCount = mesh.indices.length;
@@ -95,80 +94,13 @@ export function createStarRenderer(
   });
   const uniformScratch = new Float32Array(UNIFORM_BUFFER_SIZE / 4);
 
-  // ── Bind group (explicit layout, not 'auto') ──────────────────────────────
-  //
-  // Binding 0 is visible to BOTH stages: the vertex stage reads `mvp`, the
-  // fragment stage reads `tint` and `opacity` from the same block.
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'star-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-    ],
-  });
   const bindGroup = device.createBindGroup({
     label: 'star-bg',
-    layout: bindGroupLayout,
+    layout: bindGroupLayout(device, STAR_LAYOUT),
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
 
-  // ── Shader modules ────────────────────────────────────────────────────────
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'star.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'star.fragment');
-
-  // ── Render pipeline (earthRenderer's depth profile, OVER-blended) ─────────
-  const pipeline = device.createRenderPipeline({
-    label: 'star-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'star-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: {
-      module: vsModule,
-      entryPoint: 'vs',
-      buffers: [
-        {
-          arrayStride: 12, // 3 × f32 position
-          attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }],
-        },
-      ],
-    },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [
-        {
-          format: targetFormat,
-          // Straight-alpha OVER, the factors `cloudShellRenderer` uses.
-          blend: {
-            color: {
-              srcFactor: 'src-alpha',
-              dstFactor: 'one-minus-src-alpha',
-              operation: 'add',
-            },
-            alpha: {
-              srcFactor: 'one',
-              dstFactor: 'one-minus-src-alpha',
-              operation: 'add',
-            },
-          },
-        },
-      ],
-    },
-    primitive: {
-      topology: 'triangle-list',
-      frontFace: 'ccw', // CCW = outward-facing (matches uvSphereMesh winding)
-      cullMode: 'back', // discard inward-facing (inner-surface) triangles
-    },
-    depthStencil: {
-      format: depthFormat,
-      depthWriteEnabled: true,
-      depthCompare: resolveDepthCompare('nearer', reversedZ),
-    },
-  });
+  const pipeline = await renderPipeline(device, starPipeline(targetFormat, depthFormat, reversedZ));
 
   // ── draw ──────────────────────────────────────────────────────────────────
 

@@ -54,9 +54,6 @@
  * silently change the layout signature across the three sibling renderers.
  */
 
-import vsCode from '../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/vertex.wesl?static';
-import fsCode from '../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/fragment.wesl?static';
-import pickFsCode from '../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/pickFragment.wesl?static';
 import type { ProceduralDiskInstance } from '../@types/ProceduralDiskInstance';
 import type { GalaxyCatalogId } from '../../../@types/GalaxyCatalogId';
 import type { ProceduralDiskRenderer } from '../@types/ProceduralDiskRenderer';
@@ -64,17 +61,21 @@ import type { Renderer } from '../../../../../@types/rendering/Renderer';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import {
-  FLOATS_PER_INSTANCE,
-  BYTES_PER_INSTANCE,
   UNIFORM_BYTES,
   createInstancedQuadRenderer,
 } from '../../quad/render/instancedQuadRenderer';
+import { FLOATS_PER_INSTANCE, BYTES_PER_INSTANCE } from '../../quad/render/instancedQuadPipelines';
+import {
+  PROCEDURAL_DISK_FRAGMENT,
+  PROCEDURAL_DISK_LAYOUT,
+  PROCEDURAL_DISK_VERTEX,
+  PROCEDURAL_PICK_CAMERA_LAYOUT,
+  proceduralPickPipeline,
+} from './proceduralDiskPipelines';
+import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { packSelection } from '../../../../../data/selectionEncoding';
-import { createShaderModuleWithDevLog } from '../../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { writeCameraPrefix } from '../../../../../services/gpu/lib/cameraUniforms';
-import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { FOCUS_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/focusUniforms';
 
 type Init = {
   device: GPUDevice;
@@ -97,57 +98,24 @@ type Init = {
   pickCodeOf: (source: GalaxyCatalogId) => number;
 };
 
-export function createProceduralDiskRenderer(init: Init): ProceduralDiskRenderer {
-  const inner = createInstancedQuadRenderer(init.device, {
-    label: 'proceduralDisks',
-    vertexSource: vsCode,
-    fragmentSource: fsCode,
-    // No atlas — the procedural fragment shader generates the
-    // brightness profile from scratch.
-    capacity: { kind: 'grow' },
-    // Procedural disks are EMISSIVE; same rationale as quad/disk.
-    blend: 'additive',
-    targetFormat: init.targetFormat,
-    // Tagged VERTEX | FRAGMENT even though the fragment doesn't read
-    // 'u' — keeps the pipeline-layout introspection signature stable
-    // across the sibling renderers. See module header.
-    uniformVisibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-  });
-
-  // ── Pick pipeline ────────────────────────────────────────────────────
-  //
-  // The visual pipeline is owned by the instancedQuadRenderer factory and
-  // its BGL is NOT exposed. We own a SECOND pipeline (and its own camera
-  // BGL + uniform buffer) for the pick pass — same "own-everything"
-  // pattern as structureMarkerRenderer.
-  //
-  // Pipeline layout:
-  //   @group(0) — own camera uniform (viewProj + viewport + camPos +
-  //               pxPerRad), same 96-byte shape as the visual pipeline's
-  //               @group(0). Visibility VERTEX | FRAGMENT matches the
-  //               `uniformVisibility` flag passed to the visual pipeline
-  //               above (see the module-header rationale for widening to
-  //               FRAGMENT even though the vertex stage is the only reader).
-  //   @group(1) — FOCUS_UNIFORMS_LAYOUT (shared with the visual pipeline).
-  //
-  // The vertex source is the SAME 'vertex.wesl' the visual pipeline uses
-  // (same @group declarations), but compiled into a SEPARATE
-  // GPUShaderModule so `layout:'auto'` isolation is never an issue. The
-  // fragment source is the new 'pickFragment.wesl' (entry 'fsPick').
-  const pickCameraBgl = init.device.createBindGroupLayout({
-    label: 'proceduralDisks-pick-camera-bgl',
-    entries: [
-      {
-        binding: 0,
-        // VERTEX | FRAGMENT mirrors the visual pipeline's uniformVisibility
-        // setting — keeps BGL identity stable if anyone ever compares the
-        // two for compatibility. The pick fragment doesn't read 'u', but
-        // the declaration must match what the vertex module declares.
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-    ],
-  });
+export async function createProceduralDiskRenderer(init: Init): Promise<ProceduralDiskRenderer> {
+  const [inner, pickPipeline] = await Promise.all([
+    createInstancedQuadRenderer(init.device, {
+      label: 'proceduralDisks',
+      vertexSource: PROCEDURAL_DISK_VERTEX,
+      fragmentSource: PROCEDURAL_DISK_FRAGMENT,
+      uniformsLayout: PROCEDURAL_DISK_LAYOUT,
+      // No atlas — the procedural fragment shader generates the
+      // brightness profile from scratch.
+      capacity: { kind: 'grow' },
+      // Procedural disks are EMISSIVE; same rationale as quad/disk.
+      blend: 'additive',
+      targetFormat: init.targetFormat,
+    }),
+    // The visual pipeline belongs to the quad factory; this renderer owns a
+    // second one, with its own camera uniform, for the pick pass.
+    renderPipeline(init.device, proceduralPickPipeline(init.reversedZ)),
+  ]);
 
   const pickUniformBuffer = init.device.createBuffer({
     label: 'proceduralDisks-pick-uniforms',
@@ -157,57 +125,8 @@ export function createProceduralDiskRenderer(init: Init): ProceduralDiskRenderer
 
   const pickUniformBindGroup = init.device.createBindGroup({
     label: 'proceduralDisks-pick-camera-bg',
-    layout: pickCameraBgl,
+    layout: bindGroupLayout(init.device, PROCEDURAL_PICK_CAMERA_LAYOUT),
     entries: [{ binding: 0, resource: { buffer: pickUniformBuffer } }],
-  });
-
-  const pickVsModule = createShaderModuleWithDevLog(init.device, vsCode, 'proceduralDisks.pick.vs');
-  const pickFsModule = createShaderModuleWithDevLog(
-    init.device,
-    pickFsCode,
-    'proceduralDisks.pick.fs',
-  );
-
-  const pickPipeline = init.device.createRenderPipeline({
-    label: 'proceduralDisks-pick-pipeline',
-    layout: init.device.createPipelineLayout({
-      label: 'proceduralDisks-pick-pipeline-layout',
-      bindGroupLayouts: [pickCameraBgl, bindGroupLayout(init.device, FOCUS_UNIFORMS_LAYOUT)],
-    }),
-    vertex: {
-      module: pickVsModule,
-      entryPoint: 'vs',
-      // Exact same 64-byte / 16-float instance layout the visual pipeline
-      // uses. The pick pipeline reads the same per-instance data from the
-      // owned pick instance buffer.
-      buffers: [
-        {
-          arrayStride: BYTES_PER_INSTANCE,
-          stepMode: 'instance',
-          attributes: [
-            { shaderLocation: 0, offset: 0, format: 'float32x4' },
-            { shaderLocation: 1, offset: 16, format: 'float32x4' },
-            { shaderLocation: 2, offset: 32, format: 'float32x4' },
-            { shaderLocation: 3, offset: 48, format: 'float32x4' },
-          ],
-        },
-      ],
-    },
-    fragment: {
-      module: pickFsModule,
-      entryPoint: 'fsPick',
-      // r32uint: no blend — integer formats don't support blending.
-      targets: [{ format: 'r32uint' }],
-    },
-    primitive: { topology: 'triangle-list' },
-    // Depth test matches the galaxy and ring pick pipelines: front-most
-    // wins, depth write enabled. The depth attachment is shared across
-    // all pick draws in the same pass encoder.
-    depthStencil: {
-      format: 'depth24plus',
-      depthWriteEnabled: true,
-      depthCompare: resolveDepthCompare('nearer', init.reversedZ),
-    },
   });
 
   // Reusable pick uniform scratch — same shape as the visual pipeline's

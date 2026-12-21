@@ -13,32 +13,22 @@ import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { SatellitePointRenderer } from '../@types/SatellitePointRenderer';
 import type { SatelliteSweep } from '../../sweep/@types/SatelliteSweep';
 import type { SatellitePointFrame } from '../@types/SatellitePointFrame';
-import vsCode from '../../../../services/gpu/shaders/satellites/points/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/satellites/points/fragment.wesl?static';
-import pickCode from '../../../../services/gpu/shaders/satellites/points/pick.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  SATELLITE_INSTANCE_STRIDE,
+  SATELLITE_POINTS_LAYOUT,
+  SATELLITE_POINT_PICK_PIPELINE,
+  satellitePointPipeline,
+} from './satellitePointPipelines';
 import { SATELLITE_PICK_RADIUS_PX } from '../data/satellitePickRadiusPx';
 import { SATELLITE_PROFILE_BYTES } from './packSatelliteProfiles';
 import { SATELLITE_PROFILE_CAPACITY } from '../data/satelliteProfileCapacity';
-import { NEAR0, SLAB_REVERSED_Z } from '../../../../services/engine/frame/slabs';
-import { pickDepthFormat } from '../../../../services/engine/frame/pickProgram';
-import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { packPickWord } from '../../../../data/selectionEncoding';
 import {
   OCCLUDER_UNIFORM_BYTES,
   createTrailOcclusionUniforms,
 } from '../../../../services/gpu/renderers/bodies/trailOcclusionUniforms';
-
-/** One instance record: posKm and velKmS (3 floats each), then catalog index, class, profile (u32). */
-export const SATELLITE_INSTANCE_STRIDE = 36;
-export const SATELLITE_INSTANCE_ATTRIBUTES: readonly GPUVertexAttribute[] = [
-  { shaderLocation: 0, offset: 0, format: 'float32x3' },
-  { shaderLocation: 1, offset: 12, format: 'float32x3' },
-  { shaderLocation: 2, offset: 24, format: 'uint32' },
-  { shaderLocation: 3, offset: 28, format: 'uint32' },
-  { shaderLocation: 4, offset: 32, format: 'uint32' },
-];
 
 /** Byte offsets inside `SatelliteUniforms` (`satellites/points/io.wesl`). */
 export const SATELLITE_UNIFORM_OFFSETS = {
@@ -59,7 +49,7 @@ export const SATELLITE_UNIFORM_OFFSETS = {
 } as const;
 export const SATELLITE_UNIFORM_BYTES = 176;
 
-export function createSatellitePointRenderer({
+export async function createSatellitePointRenderer({
   device,
   targetFormat,
   pickCode: dotPickCode,
@@ -67,53 +57,11 @@ export function createSatellitePointRenderer({
   device: GPUDevice;
   targetFormat: GPUTextureFormat;
   pickCode: number;
-}): SatellitePointRenderer {
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'satellitePoints.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'satellitePoints.fragment');
-  const pickModule = createShaderModuleWithDevLog(device, pickCode, 'satellitePoints.pick');
-
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'satellite-points-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
-      { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-      { binding: 3, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-    ],
-  });
-  const layout = device.createPipelineLayout({
-    label: 'satellite-points-pipeline-layout',
-    bindGroupLayouts: [bindGroupLayout],
-  });
-  const instances: GPUVertexBufferLayout = {
-    arrayStride: SATELLITE_INSTANCE_STRIDE,
-    stepMode: 'instance',
-    attributes: [...SATELLITE_INSTANCE_ATTRIBUTES],
-  };
-  const pipeline = device.createRenderPipeline({
-    label: 'satellite-points-pipeline',
-    layout,
-    vertex: { module: vsModule, entryPoint: 'vs', buffers: [instances] },
-    // No depthStencil: the hdr target has no depth attachment.
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [{ format: targetFormat, blend: ADDITIVE_BLEND }],
-    },
-    primitive: { topology: 'triangle-list', cullMode: 'none' },
-  });
-  const pickPipeline = device.createRenderPipeline({
-    label: 'satellite-points-pick-pipeline',
-    layout,
-    vertex: { module: pickModule, entryPoint: 'vsPick', buffers: [instances] },
-    fragment: { module: pickModule, entryPoint: 'fsPick', targets: [{ format: 'r32uint' }] },
-    primitive: { topology: 'triangle-list', cullMode: 'none' },
-    depthStencil: {
-      format: pickDepthFormat(NEAR0),
-      depthWriteEnabled: true,
-      depthCompare: resolveDepthCompare('nearer', SLAB_REVERSED_Z[NEAR0]!),
-    },
-  });
+}): Promise<SatellitePointRenderer> {
+  const [pipeline, pickPipeline] = await Promise.all([
+    renderPipeline(device, satellitePointPipeline(targetFormat)),
+    renderPipeline(device, SATELLITE_POINT_PICK_PIPELINE),
+  ]);
 
   const profileBuffer = device.createBuffer({
     label: 'satellite-points-profiles',
@@ -160,7 +108,7 @@ export function createSatellitePointRenderer({
             depthView: frame.depth.view,
             group: device.createBindGroup({
               label: `${label}-bg`,
-              layout: bindGroupLayout,
+              layout: bindGroupLayout(device, SATELLITE_POINTS_LAYOUT),
               entries: [
                 { binding: 0, resource: { buffer: occluderBuffer } },
                 { binding: 1, resource: frame.depth.view },

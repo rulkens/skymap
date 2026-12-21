@@ -1,77 +1,22 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createGalaxyPickRenderer } from '../../../../../src/layers/galaxyCatalog/pointSprites/render/galaxyPickRenderer';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { SOURCE_UNIFORMS_LAYOUT } from '../../../../../src/services/gpu/bindGroupLayouts/sourceUniforms';
 import { UNIFORM_BYTES } from '../../../../../src/layers/galaxyCatalog/pointSprites/render/galaxyPointVertexLayout';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { focusBindGroupOf } from '../../../../helpers/gpu/focusBindGroupOf';
 
-// A minimal stub device with a tracked writeBuffer — allows assertions
-// about which buffer was targeted and at which byte offset.  `createBuffer`
-// captures the pick uniform buffer by label so the OWN-buffer assertions are
-// resilient to reordering of factory allocations.
-function makeStubDevice() {
-  let ownPickBuffer: unknown = null;
-
-  const writeBufferCalls: Array<{
-    buffer: unknown;
-    offset: number;
-    data: ArrayBuffer | ArrayBufferView;
-  }> = [];
-
-  const device = {
-    // GalaxyPickRenderer routes shader-module creation through
-    // `createShaderModuleWithDevLog`, which calls `getCompilationInfo()`
-    // under `import.meta.env.DEV` (true in Vitest).  Stub it out with a
-    // Promise-returning empty-messages response.
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createPipelineLayout: vi.fn(() => ({})),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn(() => ({
-      getBindGroupLayout: () => ({}),
-    })),
-    createBuffer: vi.fn((desc?: { label?: string }) => {
-      const buf = { destroy: vi.fn(), __label: desc?.label ?? '' };
-      if (desc?.label === 'pick-uniform-buffer') ownPickBuffer = buf;
-      return buf;
-    }),
-    createTexture: vi.fn(() => ({
-      createView: () => ({}),
-      destroy: vi.fn(),
-    })),
-    queue: {
-      writeBuffer: vi.fn((buffer: unknown, offset: number, data: ArrayBuffer | ArrayBufferView) => {
-        writeBufferCalls.push({ buffer, offset, data });
-      }),
-      submit: vi.fn(),
-    },
-    createBindGroup: vi.fn(),
-  };
-
-  return {
-    device: device as unknown as GPUDevice,
-    writeBufferCalls,
-    getOwnPickBuffer: () => ownPickBuffer,
-  };
-}
-
-// A minimal dummy uniform bytes buffer for drawPoints calls.
-function makeUniformBytes(): ArrayBuffer {
-  return new ArrayBuffer(UNIFORM_BYTES);
-}
-
-// A stub render pass encoder that records setBindGroup / draw calls.
-function makeStubPass() {
-  return {
-    setPipeline: vi.fn(),
-    setBindGroup: vi.fn(),
-    setVertexBuffer: vi.fn(),
-    draw: vi.fn(),
-  } as unknown as GPURenderPassEncoder;
+async function setup() {
+  const device = fakeGpuDevice();
+  const renderer = await createGalaxyPickRenderer(device, focusBindGroupOf(device), false);
+  const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
+  const buffer = (label: string) =>
+    device.createBuffer({ label, size: 64, usage: GPUBufferUsage.VERTEX });
+  return { device, renderer, pass, buffer };
 }
 
 describe('createGalaxyPickRenderer', () => {
-  it('drawPoints uploads the caller bytes VERBATIM to its OWN buffer — no post-upload patching', () => {
+  it('drawPoints uploads the caller bytes VERBATIM to its OWN buffer — no post-upload patching', async () => {
     // drawPoints is the point-pick draw surface: it uploads the caller's
     // already-pick-shaped uniform bytes to the renderer's OWN pickUniformBuffer
     // and does nothing else to it. The pick byte-shaping (sentinel, padded
@@ -79,112 +24,48 @@ describe('createGalaxyPickRenderer', () => {
     // post-upload overrides here. Two decoupling invariants asserted together:
     //   1. a single writeBuffer at offset 0 (verbatim upload, no patch writes);
     //   2. it targets the OWN buffer — the visual pass's buffer is never touched.
-    const { device, writeBufferCalls, getOwnPickBuffer } = makeStubDevice();
-    const galaxyPickRenderer = createGalaxyPickRenderer(
-      device,
-      {} as unknown as GPUBindGroup,
-      false,
-    );
-
-    const ownPickBuffer = getOwnPickBuffer();
-    expect(ownPickBuffer).not.toBeNull();
-
-    writeBufferCalls.length = 0; // clear construction calls
-
-    const uniformBytes = makeUniformBytes();
-    galaxyPickRenderer.drawPoints(
-      makeStubPass(),
-      [
-        {
-          source: 'sdss',
-          vertexBuffer: {} as GPUBuffer,
-          count: 10,
-          sourceBuffer: {} as GPUBuffer,
-        },
-      ],
+    const { device, renderer, pass, buffer } = await setup();
+    device.calls.writeBuffer.length = 0; // clear construction calls
+    const uniformBytes = new ArrayBuffer(UNIFORM_BYTES);
+    renderer.drawPoints(
+      pass,
+      [{ source: 'sdss', vertexBuffer: buffer('vb'), count: 10, sourceBuffer: buffer('src') }],
       uniformBytes,
     );
 
     // Exactly one writeBuffer: the verbatim upload at offset 0 to the OWN
     // buffer, carrying the caller's bytes unchanged.
-    expect(writeBufferCalls).toHaveLength(1);
-    expect(writeBufferCalls[0]!.offset).toBe(0);
-    expect(writeBufferCalls[0]!.buffer).toBe(ownPickBuffer);
-    expect(writeBufferCalls[0]!.data).toBe(uniformBytes);
+    expect(device.calls.writeBuffer).toHaveLength(1);
+    expect(device.calls.writeBuffer[0]!.offset).toBe(0);
+    expect(device.calls.writeBuffer[0]!.buffer.label).toBe('pick-uniform-buffer');
+    expect(device.calls.writeBuffer[0]!.data).toBe(uniformBytes);
   });
 
-  it('builds @group(2) source bind groups against the SOURCE_UNIFORMS_LAYOUT layout (regression: cross-pipeline auto-layout incompatibility)', () => {
-    // ── Why this test exists ──────────────────────────────────────────
-    //
-    // GalaxyPointRenderer and GalaxyPickRenderer use an explicit pipelineLayout with
-    // shared canonical BGLs for @group(1) (FadeUniforms) and @group(2)
-    // (SourceUniforms). Both declare the SAME canonical layout, so bind
-    // groups built against it are valid for either pipeline — WebGPU's
-    // auto-derived layouts are pipeline-specific and would not be.
-    //
-    // The contract, asserted below:
-    //   1. The renderer takes the SOURCE_UNIFORMS_LAYOUT layout from the shared cache.
-    //   2. Call `drawPoints` with two distinct sourceBuffers.
-    //   3. Every @group(2) `createBindGroup` call uses that the
-    //      SOURCE_UNIFORMS_LAYOUT layout — never a per-pipeline auto-derived layout.
+  it('builds @group(2) source bind groups against the SOURCE_UNIFORMS_LAYOUT layout (regression: cross-pipeline auto-layout incompatibility)', async () => {
+    // GalaxyPointRenderer and GalaxyPickRenderer use an explicit pipeline layout with
+    // shared canonical layouts for @group(1) (FadeUniforms) and @group(2)
+    // (SourceUniforms), so bind groups built against them are valid for either
+    // pipeline. The fake's `setBindGroup` throws on an incompatible layout.
+    const { device, renderer, pass, buffer } = await setup();
+    const sources = [buffer('A'), buffer('B')];
+    device.calls.createBindGroup.length = 0;
 
-    const createBindGroupCalls: Array<{ layout: unknown; buffer: unknown }> = [];
-
-    const device = {
-      createShaderModule: vi.fn(() => ({
-        getCompilationInfo: () => Promise.resolve({ messages: [] }),
-      })),
-      createPipelineLayout: vi.fn(() => ({})),
-      createBindGroupLayout: vi.fn(() => ({})),
-      createRenderPipeline: vi.fn(() => ({
-        getBindGroupLayout: (_i: number) => ({}),
-      })),
-      createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-      createTexture: vi.fn(() => ({ createView: () => ({}), destroy: vi.fn() })),
-      queue: { writeBuffer: vi.fn(), submit: vi.fn() },
-      createBindGroup: vi.fn(
-        (desc: { layout: unknown; entries: Array<{ resource: { buffer: unknown } }> }) => {
-          createBindGroupCalls.push({
-            layout: desc.layout,
-            buffer: desc.entries[0]!.resource.buffer,
-          });
-          return {};
-        },
-      ),
-    } as unknown as GPUDevice;
-
-    const galaxyPickRenderer = createGalaxyPickRenderer(
-      device,
-      {} as unknown as GPUBindGroup,
-      false,
+    renderer.drawPoints(
+      pass,
+      [
+        { source: 'sdss', vertexBuffer: buffer('vbA'), count: 10, sourceBuffer: sources[0]! },
+        { source: '2mrs', vertexBuffer: buffer('vbB'), count: 20, sourceBuffer: sources[1]! },
+      ],
+      new ArrayBuffer(UNIFORM_BYTES),
     );
 
     const canonicalSourceLayout = bindGroupLayout(device, SOURCE_UNIFORMS_LAYOUT);
-    const sourceBufA = { __source: 'A' } as unknown as GPUBuffer;
-    const sourceBufB = { __source: 'B' } as unknown as GPUBuffer;
-    const vbA = { __vb: 'A' } as unknown as GPUBuffer;
-    const vbB = { __vb: 'B' } as unknown as GPUBuffer;
-
-    // Reset call capture after construction (constructors build their own bind groups).
-    createBindGroupCalls.length = 0;
-
-    galaxyPickRenderer.drawPoints(
-      makeStubPass(),
-      [
-        { source: 'sdss', vertexBuffer: vbA, count: 10, sourceBuffer: sourceBufA },
-        { source: '2mrs', vertexBuffer: vbB, count: 20, sourceBuffer: sourceBufB },
-      ],
-      makeUniformBytes(),
-    );
-
-    // Every @group(2) `createBindGroup` call against SOURCE_UNIFORMS_LAYOUT
-    // must use the two sourceBuffers.  The layout identity is the same
-    // cached layout object — not an auto-derived
-    // per-pipeline layout.
-    const sourceGroup2Calls = createBindGroupCalls.filter(
+    const sourceGroupCalls = device.calls.createBindGroup.filter(
       (c) => c.layout === canonicalSourceLayout,
     );
-    expect(sourceGroup2Calls).toHaveLength(2);
-    expect(sourceGroup2Calls.map((c) => c.buffer)).toEqual([sourceBufA, sourceBufB]);
+    expect(sourceGroupCalls).toHaveLength(2);
+    expect(sourceGroupCalls.map((c) => (c.entries as GPUBindGroupEntry[])[0]!.resource)).toEqual(
+      sources.map((b) => ({ buffer: b })),
+    );
   });
 });

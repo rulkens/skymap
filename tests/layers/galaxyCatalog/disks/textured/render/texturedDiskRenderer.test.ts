@@ -9,59 +9,28 @@
  * vertex shader's `instance.hiRes` reads.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { createTexturedDiskRenderer } from '../../../../../../src/layers/galaxyCatalog/disks/textured/render/texturedDiskRenderer';
-import { FLOATS_PER_INSTANCE } from '../../../../../../src/layers/galaxyCatalog/disks/quad/render/instancedQuadRenderer';
+import { FLOATS_PER_INSTANCE } from '../../../../../../src/layers/galaxyCatalog/disks/quad/render/instancedQuadPipelines';
+import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
+import { focusBindGroupOf } from '../../../../../helpers/gpu/focusBindGroupOf';
 import type { DiskInstance } from '../../../../../../src/layers/galaxyCatalog/disks/textured/@types/DiskInstance';
 
-// Stub focus BGL (forwarded into the pipeline layout) + shared focus bind
-// group (passed into draw, only bound). Both are opaque to the mock device.
-const FOCUS_BIND_GROUP = {} as unknown as GPUBindGroup;
-
+/** A fake device whose `writeBuffer` also keeps a copy of exactly the bytes it was told to write. */
 function makeStubCtx() {
   const writeBufferCalls: Array<{ data: Float32Array; offset: number }> = [];
-  const renderPipelines: GPURenderPipelineDescriptor[] = [];
-  const device = {
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-      renderPipelines.push(desc);
-      return { getBindGroupLayout: () => ({}) };
-    }),
-    createPipelineLayout: vi.fn(() => ({})),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-    createBindGroup: vi.fn(() => ({})),
-    createSampler: vi.fn(() => ({})),
-    createTexture: vi.fn(() => ({
-      createView: () => ({}),
-      destroy: vi.fn(),
-    })),
-    queue: {
-      writeBuffer: vi.fn(
-        (
-          _buf: GPUBuffer,
-          _bufOff: number,
-          data: ArrayBufferView | ArrayBuffer,
-          dataOff?: number,
-          size?: number,
-        ) => {
-          const ab = (data as ArrayBufferView).buffer ?? (data as ArrayBuffer);
-          const offset = dataOff ?? (data as ArrayBufferView).byteOffset ?? 0;
-          const len =
-            size ?? (data as ArrayBufferView).byteLength ?? (ab as ArrayBuffer).byteLength;
-          const copy = new Uint8Array(len);
-          copy.set(new Uint8Array(ab as ArrayBuffer, offset, len));
-          writeBufferCalls.push({
-            data: new Float32Array(copy.buffer),
-            offset: _bufOff,
-          });
-        },
-      ),
-      submit: vi.fn(),
-    },
-  } as unknown as GPUDevice;
+  const device = fakeGpuDevice();
+  const record = device.queue.writeBuffer.bind(device.queue);
+  device.queue.writeBuffer = (buf, bufOff, data, dataOff, size) => {
+    record(buf, bufOff, data);
+    const view = data as ArrayBufferView;
+    const ab = (view.buffer ?? data) as ArrayBuffer;
+    const offset = dataOff ?? view.byteOffset ?? 0;
+    const len = size ?? view.byteLength ?? ab.byteLength;
+    const copy = new Uint8Array(len);
+    copy.set(new Uint8Array(ab, offset, len));
+    writeBufferCalls.push({ data: new Float32Array(copy.buffer), offset: bufOff });
+  };
 
   const ctx = {
     device,
@@ -70,7 +39,11 @@ function makeStubCtx() {
     canvas: null as unknown as HTMLCanvasElement,
   };
 
-  return { ctx, writeBufferCalls, renderPipelines };
+  return { ctx, device, writeBufferCalls };
+}
+
+function renderPass(device: GPUDevice): GPURenderPassEncoder {
+  return device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
 }
 
 function fakeDiskInstance(overrides: Partial<DiskInstance> = {}): DiskInstance {
@@ -94,9 +67,9 @@ function fakeDiskInstance(overrides: Partial<DiskInstance> = {}): DiskInstance {
 }
 
 describe('texturedDiskRenderer pack loop (Task R1)', () => {
-  it('pack writes hiResLayerIdx + hiResCrossfadeAlpha into slots 12, 13 and nucleusOffset into slots 14, 15', () => {
-    const { ctx, writeBufferCalls } = makeStubCtx();
-    const renderer = createTexturedDiskRenderer(ctx);
+  it('pack writes hiResLayerIdx + hiResCrossfadeAlpha into slots 12, 13 and nucleusOffset into slots 14, 15', async () => {
+    const { ctx, device, writeBufferCalls } = makeStubCtx();
+    const renderer = await createTexturedDiskRenderer(ctx);
 
     // The textured disk renderer is atlas-capable AND hi-res-array-
     // capable (Task R3 flipped 'atlas.hiResArray: true' on the inner
@@ -107,12 +80,7 @@ describe('texturedDiskRenderer pack loop (Task R1)', () => {
     renderer.bindAtlas({} as GPUTextureView);
     renderer.bindHiResArray({} as GPUTextureView);
 
-    const pass = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      draw: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+    const pass = renderPass(device);
 
     const instances: DiskInstance[] = [
       fakeDiskInstance({
@@ -129,7 +97,7 @@ describe('texturedDiskRenderer pack loop (Task R1)', () => {
       [800, 600],
       1000,
       [0, 0, 0],
-      FOCUS_BIND_GROUP,
+      focusBindGroupOf(device),
       instances,
     );
 
@@ -159,31 +127,24 @@ describe('texturedDiskRenderer pack loop (Task R1)', () => {
     expect(instancePayload[i1 + 15]).toBe(0);
   });
 
-  it('forwards init.targetFormat to the inner pipeline colour target', () => {
-    const { ctx, renderPipelines } = makeStubCtx();
-    createTexturedDiskRenderer(ctx);
-    expect(renderPipelines).toHaveLength(1);
-    const target = Array.from(renderPipelines[0]!.fragment!.targets!)[0]!;
+  it('forwards init.targetFormat to the inner pipeline colour target', async () => {
+    const { ctx, device } = makeStubCtx();
+    await createTexturedDiskRenderer(ctx);
+    const pipelines = device.calls.createRenderPipelineAsync;
+    expect(pipelines).toHaveLength(1);
+    const target = Array.from(pipelines[0]!.fragment!.targets!)[0]!;
     expect(target!.format).toBe('rgba16float');
   });
 });
 
 describe('texturedDiskRenderer.draw — viewSlot (Task 13b)', () => {
-  it('two draw() calls with different viewSlot land their @group(0) uniform write in different buffers', () => {
-    const { ctx, writeBufferCalls } = makeStubCtx();
-    const renderer = createTexturedDiskRenderer(ctx);
+  it('two draw() calls with different viewSlot land their @group(0) uniform write in different buffers', async () => {
+    const { ctx, device, writeBufferCalls } = makeStubCtx();
+    const renderer = await createTexturedDiskRenderer(ctx);
     renderer.bindAtlas({} as GPUTextureView);
     renderer.bindHiResArray({} as GPUTextureView);
 
-    const bindGroupsAt0: unknown[] = [];
-    const pass = {
-      setPipeline: vi.fn(),
-      setBindGroup: (slot: number, bg: unknown) => {
-        if (slot === 0) bindGroupsAt0.push(bg);
-      },
-      setVertexBuffer: vi.fn(),
-      draw: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+    const pass = renderPass(device);
 
     const instances: DiskInstance[] = [fakeDiskInstance()];
 
@@ -197,7 +158,7 @@ describe('texturedDiskRenderer.draw — viewSlot (Task 13b)', () => {
       [512, 512],
       1000,
       [0, 0, 0],
-      FOCUS_BIND_GROUP,
+      focusBindGroupOf(device),
       instances,
       1,
     );
@@ -207,7 +168,7 @@ describe('texturedDiskRenderer.draw — viewSlot (Task 13b)', () => {
       [512, 512],
       1000,
       [0, 0, 0],
-      FOCUS_BIND_GROUP,
+      focusBindGroupOf(device),
       instances,
       2,
     );
@@ -216,7 +177,10 @@ describe('texturedDiskRenderer.draw — viewSlot (Task 13b)', () => {
     // (over a different uniform buffer) per view slot — slot 2's write can
     // never land in slot 1's buffer (the writeBuffer/submit race this
     // closes; docs/RENDERER.md landmine #1).
-    expect(bindGroupsAt0[0]).not.toBe(bindGroupsAt0[1]);
+    const bindGroupsAt0 = device.calls.passes[0]!.commands.filter(
+      (c) => c.method === 'setBindGroup' && c.args[0] === 0,
+    );
+    expect(bindGroupsAt0[0]!.args[1]).not.toBe(bindGroupsAt0[1]!.args[1]);
 
     // Two uniform writeBuffer calls (96 bytes / 24 floats each — the
     // instance-bytes writes are a separate, larger payload), one per slot.
@@ -230,31 +194,35 @@ describe('texturedDiskRenderer.draw — viewSlot (Task 13b)', () => {
   // of them. That is a live invariant — the day a `DiskInstance` field becomes
   // camera-dependent, only the last captured face would render correctly and
   // nothing else would notice.
-  it('packs identical instance bytes for different view slots and cameras', () => {
-    const { ctx, writeBufferCalls } = makeStubCtx();
-    const renderer = createTexturedDiskRenderer(ctx);
+  it('packs identical instance bytes for different view slots and cameras', async () => {
+    const { ctx, device, writeBufferCalls } = makeStubCtx();
+    const renderer = await createTexturedDiskRenderer(ctx);
     renderer.bindAtlas({} as GPUTextureView);
     renderer.bindHiResArray({} as GPUTextureView);
 
-    const pass = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      draw: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+    const pass = renderPass(device);
 
     const instances: DiskInstance[] = [fakeDiskInstance({ hiResLayerIdx: 2 })];
     const vpA = Float32Array.from({ length: 16 }, (_unused, i) => i);
     const vpB = Float32Array.from({ length: 16 }, (_unused, i) => 100 - i);
 
-    renderer.draw(pass, vpA as never, [512, 512], 1000, [0, 0, 0], FOCUS_BIND_GROUP, instances, 1);
+    renderer.draw(
+      pass,
+      vpA as never,
+      [512, 512],
+      1000,
+      [0, 0, 0],
+      focusBindGroupOf(device),
+      instances,
+      1,
+    );
     renderer.draw(
       pass,
       vpB as never,
       [800, 600],
       1000,
       [7, -3, 11],
-      FOCUS_BIND_GROUP,
+      focusBindGroupOf(device),
       instances,
       2,
     );

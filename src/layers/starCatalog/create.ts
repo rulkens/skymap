@@ -48,25 +48,23 @@ export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<Sta
   const device = deps.ctx.device;
   const pickCodes = catalogPickCodes(STAR_CATALOG_SOURCE_ROWS, deps.pickCode);
 
-  const renderer = createStarCatalogRenderer(device, HDR_TARGET_FORMAT);
-  // Cross-handle read: borrows the visual renderer's exposed BGLs + records
-  // bind group, so `renderer` must construct first.
-  const pickRenderer = createStarCatalogPickRenderer(
+  const [renderer, starRenderer, starPointRenderer, aggregateUpsample] = await Promise.all([
+    createStarCatalogRenderer(device, HDR_TARGET_FORMAT),
+    createStarRenderer(device, HDR_TARGET_FORMAT, FOREGROUND_DEPTH_FORMAT, SLAB_REVERSED_Z[NEAR0]!),
+    createStarPointRenderer(device, HDR_TARGET_FORMAT),
+    createStarAggregateUpsample(device, HDR_TARGET_FORMAT),
+  ]);
+  // Cross-handle read: borrows the visual renderer's records bind group and
+  // leaf list, so `renderer` must construct first.
+  const pickRenderer = await createStarCatalogPickRenderer(
     device,
     renderer.pickResources(),
     SLAB_REVERSED_Z[NEAR0]!,
     pickCodes.pickCodeOf('gaiaStars'),
   );
-  const starRenderer = createStarRenderer(
-    device,
-    HDR_TARGET_FORMAT,
-    FOREGROUND_DEPTH_FORMAT,
-    SLAB_REVERSED_Z[NEAR0]!,
-  );
 
   // The camera-free boot seed: the whole star list, positioned at the fixed
   // J2000 epoch (a star is a static anchor, so the epoch cannot move it).
-  const starPointRenderer = createStarPointRenderer(device, HDR_TARGET_FORMAT);
   const bootBodyStates = deriveBodyStates(CONST_J2000);
   starPointRenderer.setStars(
     positionedSeededStars(
@@ -78,8 +76,6 @@ export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<Sta
     // re-uploads every real frame, so this is overwritten before the first draw.
     0,
   );
-
-  const aggregateUpsample = createStarAggregateUpsample(device, HDR_TARGET_FORMAT);
 
   const chunkStreams = new Map<StarCatalogId, OctreeChunkStream<StarColumns>>();
   const poolHost: OctreePoolHost<StarColumns> = {

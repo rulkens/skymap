@@ -13,13 +13,13 @@ import type { AsteroidPointFrame } from '../@types/AsteroidPointFrame';
 import type { AsteroidKeplerSolver } from '../../kepler/@types/AsteroidKeplerSolver';
 import type { AsteroidKeplerRows } from '../../kepler/@types/AsteroidKeplerRows';
 import type { AsteroidClass } from '../../../../@types/asteroids/AsteroidClass';
-import vsCode from '../../../../services/gpu/shaders/asteroids/points/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/asteroids/points/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
-import { NEAR0, SLAB_REVERSED_Z } from '../../../../services/engine/frame/slabs';
-import { pickDepthFormat } from '../../../../services/engine/frame/pickProgram';
-import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  ASTEROID_POINTS_LAYOUT,
+  ASTEROID_POINT_PICK_PIPELINE,
+  asteroidPointPipeline,
+} from './asteroidPointPipelines';
 import { packSelection, PICK_SENTINEL_OFFSET } from '../../../../data/selectionEncoding';
 import {
   OCCLUDER_UNIFORM_BYTES,
@@ -50,7 +50,7 @@ export const ASTEROID_UNIFORM_OFFSETS = {
 } as const;
 export const ASTEROID_UNIFORM_BYTES = 304;
 
-export function createAsteroidPointRenderer({
+export async function createAsteroidPointRenderer({
   device,
   targetFormat,
   pickCode,
@@ -60,50 +60,11 @@ export function createAsteroidPointRenderer({
   targetFormat: GPUTextureFormat;
   pickCode: number;
   solver: AsteroidKeplerSolver;
-}): AsteroidPointRenderer {
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'asteroidPoints.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'asteroidPoints.fragment');
-
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'asteroid-points-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.VERTEX, texture: { sampleType: 'depth' } },
-      { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-      { binding: 3, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-      { binding: 4, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-      { binding: 5, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-      { binding: 6, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-    ],
-  });
-  const layout = device.createPipelineLayout({
-    label: 'asteroid-points-pipeline-layout',
-    bindGroupLayouts: [bindGroupLayout],
-  });
-  const pipeline = device.createRenderPipeline({
-    label: 'asteroid-points-pipeline',
-    layout,
-    vertex: { module: vsModule, entryPoint: 'vs' },
-    // No depthStencil: the hdr target has no depth attachment.
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [{ format: targetFormat, blend: ADDITIVE_BLEND }],
-    },
-    primitive: { topology: 'triangle-list', cullMode: 'none' },
-  });
-  const pickPipeline = device.createRenderPipeline({
-    label: 'asteroid-points-pick-pipeline',
-    layout,
-    vertex: { module: vsModule, entryPoint: 'vsPick' },
-    fragment: { module: fsModule, entryPoint: 'fsPick', targets: [{ format: 'r32uint' }] },
-    primitive: { topology: 'triangle-list', cullMode: 'none' },
-    depthStencil: {
-      format: pickDepthFormat(NEAR0),
-      depthWriteEnabled: true,
-      depthCompare: resolveDepthCompare('nearer', SLAB_REVERSED_Z[NEAR0]!),
-    },
-  });
+}): Promise<AsteroidPointRenderer> {
+  const [pipeline, pickPipeline] = await Promise.all([
+    renderPipeline(device, asteroidPointPipeline(targetFormat)),
+    renderPipeline(device, ASTEROID_POINT_PICK_PIPELINE),
+  ]);
 
   const drawBinding = createBinding(
     'asteroid-points',
@@ -153,7 +114,7 @@ export function createAsteroidPointRenderer({
             rows,
             group: device.createBindGroup({
               label: `${label}-bg`,
-              layout: bindGroupLayout,
+              layout: bindGroupLayout(device, ASTEROID_POINTS_LAYOUT),
               entries: [
                 { binding: 0, resource: { buffer: occluderBuffer } },
                 { binding: 1, resource: frame.depth.view },

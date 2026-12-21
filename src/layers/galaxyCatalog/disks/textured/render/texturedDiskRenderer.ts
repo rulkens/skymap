@@ -41,12 +41,13 @@ import type { DiskInstance } from '../@types/DiskInstance';
 import type { TexturedDiskRenderer } from '../@types/TexturedDiskRenderer';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
-import vsCode from '../../../../../services/gpu/shaders/galaxyCatalog/texturedDisks/vertex.wesl?static';
-import fsCode from '../../../../../services/gpu/shaders/galaxyCatalog/texturedDisks/fragment.wesl?static';
 import {
-  FLOATS_PER_INSTANCE,
-  createInstancedQuadRenderer,
-} from '../../quad/render/instancedQuadRenderer';
+  TEXTURED_DISK_FRAGMENT,
+  TEXTURED_DISK_LAYOUT,
+  TEXTURED_DISK_VERTEX,
+} from './texturedDiskPipelines';
+import { createInstancedQuadRenderer } from '../../quad/render/instancedQuadRenderer';
+import { FLOATS_PER_INSTANCE } from '../../quad/render/instancedQuadPipelines';
 import { VIEW_SLOT_COUNT } from '../../../../../utils/gpu/createViewSlotUniformRing';
 
 type Init = {
@@ -61,11 +62,15 @@ type Init = {
   canvas: HTMLCanvasElement;
 };
 
-export function createTexturedDiskRenderer(init: Init, maxInstances = 256): TexturedDiskRenderer {
-  const inner = createInstancedQuadRenderer(init.device, {
+export async function createTexturedDiskRenderer(
+  init: Init,
+  maxInstances = 256,
+): Promise<TexturedDiskRenderer> {
+  const inner = await createInstancedQuadRenderer(init.device, {
     label: 'disk',
-    vertexSource: vsCode,
-    fragmentSource: fsCode,
+    vertexSource: TEXTURED_DISK_VERTEX,
+    fragmentSource: TEXTURED_DISK_FRAGMENT,
+    uniformsLayout: TEXTURED_DISK_LAYOUT,
     // 'hiResArray: true' makes the shared factory append @binding(3,4)
     // (texture_2d_array + sampler) to the BGL so the fragment shader's
     // hi-res sample matches the pipeline layout. The bind group only

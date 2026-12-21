@@ -13,15 +13,13 @@ import type { StellarStreamsFocus } from '../@types/StellarStreamsFocus';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
-import vsCode from '../../../../services/gpu/shaders/stellarStreams/streaks/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/stellarStreams/streaks/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { STELLAR_STREAMS_LAYOUT, stellarStreamsPipeline } from './stellarStreamsPipelines';
 import {
   CAMERA_UNIFORM_BYTES,
   writeCameraPrefix,
 } from '../../../../services/gpu/lib/cameraUniforms';
-import { STELLAR_STREAMS_RECORD_F32 } from '../../catalog/data/stellarStreamsFormat.constants';
 
 // The WGSL struct's size, already a multiple of its 16-byte alignment.
 const UNIFORMS_BYTES = 128;
@@ -38,22 +36,11 @@ const RECEDE = INTENSITY + 7;
 const FOCUS_BOOST = INTENSITY + 8;
 const SLOT_OF = { streak: 0, haze: 1 } as const;
 
-export function createStellarStreamsRenderer(
+export async function createStellarStreamsRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): StellarStreamsRenderer {
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'stellar-streams-vs');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'stellar-streams-fs');
-  const bgl = device.createBindGroupLayout({
-    label: 'stellar-streams-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-    ],
-  });
+): Promise<StellarStreamsRenderer> {
+  const pipeline = await renderPipeline(device, stellarStreamsPipeline(targetFormat));
   const slots = [0, 1].map((i) => {
     const buffer = device.createBuffer({
       label: `stellar-streams-uniforms-${i}`,
@@ -62,38 +49,12 @@ export function createStellarStreamsRenderer(
     });
     const bindGroup = device.createBindGroup({
       label: `stellar-streams-bg-${i}`,
-      layout: bgl,
+      layout: bindGroupLayout(device, STELLAR_STREAMS_LAYOUT),
       entries: [{ binding: 0, resource: { buffer } }],
     });
     return { buffer, bindGroup };
   });
   const scratch = new Float32Array(UNIFORMS_BYTES / 4);
-
-  const pipeline = device.createRenderPipeline({
-    label: 'stellar-streams-pipeline',
-    layout: device.createPipelineLayout({ bindGroupLayouts: [bgl] }),
-    vertex: {
-      module: vsModule,
-      entryPoint: 'vs',
-      buffers: [
-        {
-          arrayStride: STELLAR_STREAMS_RECORD_F32 * 4,
-          stepMode: 'instance',
-          attributes: [
-            { shaderLocation: 0, offset: 0, format: 'float32x3' },
-            { shaderLocation: 1, offset: 12, format: 'float32x3' },
-            { shaderLocation: 2, offset: 24, format: 'float32x4' },
-          ],
-        },
-      ],
-    },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [{ format: targetFormat, blend: ADDITIVE_BLEND }],
-    },
-    primitive: { topology: 'triangle-strip' },
-  });
 
   let instances: GPUBuffer | null = null;
   let count = 0;

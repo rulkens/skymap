@@ -1,77 +1,56 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { createStellarStreamsRibbonPickRenderer } from '../../../../../src/layers/stellarStreams/streaks/render/stellarStreamsRibbonPickRenderer';
 import { STELLAR_STREAM_RIBBON_RECORD_LANES as LANES } from '../../../../../src/layers/stellarStreams/streaks/data/stellarStreamRibbonRecord.constants';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { GD_1, SAGITTARIUS, SHORT } from '../../fixtures/streamMeta';
 import { CAMERA_UNIFORM_BYTES } from '../../../../../src/services/gpu/lib/cameraUniforms';
 import { packPickWord } from '../../../../../src/data/selectionEncoding';
 
-function setup() {
-  const writeBuffer =
-    vi.fn<(buffer: unknown, offset: number, data: ArrayBufferLike | Float32Array) => void>();
-  const device = {
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn(() => ({})),
-    createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-    createBindGroup: vi.fn(() => ({})),
-    queue: { writeBuffer },
-  } as unknown as GPUDevice;
-  const renderer = createStellarStreamsRibbonPickRenderer(device, 7);
+async function setup() {
+  const device = fakeGpuDevice();
+  const renderer = await createStellarStreamsRibbonPickRenderer(device, 7);
   // Sagittarius 2 segments, GD-1 1, a one-point stream none, Pal 5 1.
   renderer.upload([SAGITTARIUS, GD_1, { ...GD_1, centrelineMpc: [GD_1.anchorMpc] }, SHORT]);
-  const records = writeBuffer.mock.calls[0]![2] as ArrayBuffer;
-  const pass = {
-    setPipeline: vi.fn(),
-    setVertexBuffer: vi.fn(),
-    setBindGroup: vi.fn(),
-    draw: vi.fn(),
-  };
+  const records = device.calls.writeBuffer[0]!.data as ArrayBuffer;
+  const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
+  const draws = () =>
+    device.calls.passes[0]!.commands.filter((c) => c.method === 'draw').map((c) => c.args);
   const draw = (focusedStream: number) =>
-    renderer.draw(
-      pass as unknown as GPURenderPassEncoder,
-      new Float32Array(16),
-      [8, 8],
-      100,
-      [0, 0, 0],
-      focusedStream,
-    );
-  return { records, pass, draw, writeBuffer };
+    renderer.draw(pass, new Float32Array(16), [8, 8], 100, [0, 0, 0], focusedStream);
+  return { records, draws, draw, writes: device.calls.writeBuffer };
 }
 
 describe('createStellarStreamsRibbonPickRenderer', () => {
-  it('each segment names its own stream, in meta order', () => {
-    const { records } = setup();
+  it('each segment names its own stream, in meta order', async () => {
+    const { records } = await setup();
     const u32 = new Uint32Array(records);
     const streams = Array.from({ length: u32.length / LANES }, (_, i) => u32[i * LANES + 7]);
     expect(streams).toEqual([0, 0, 1, 3]);
   });
 
-  it('draws every segment at rest, and the focused stream’s run alone under its focus', () => {
-    const { pass, draw } = setup();
+  it('draws every segment at rest, and the focused stream’s run alone under its focus', async () => {
+    const { draws, draw } = await setup();
     draw(-1);
     draw(1);
     draw(3);
-    expect(pass.draw.mock.calls).toEqual([
+    expect(draws()).toEqual([
       [4, 4, 0, 0],
       [4, 1, 0, 2],
       [4, 1, 0, 3],
     ]);
   });
 
-  it('a focused stream with no segments stamps nothing', () => {
-    const { pass, draw } = setup();
+  it('a focused stream with no segments stamps nothing', async () => {
+    const { draws, draw } = await setup();
     draw(2);
-    expect(pass.draw).not.toHaveBeenCalled();
+    expect(draws()).toHaveLength(0);
   });
 
-  it('writes the pick base and the width floor where ribbonPick/vertex.wesl reads them', () => {
-    const { draw, writeBuffer } = setup();
+  it('writes the pick base and the width floor where ribbonPick/vertex.wesl reads them', async () => {
+    const { draw, writes } = await setup();
     draw(-1);
-    const block = writeBuffer.mock.calls.at(-1)![2] as Float32Array;
+    const block = writes.at(-1)!.data as Float32Array;
     // `Uniforms`: eye xyz at byte 80, minHalfWidthPx at 92, pickBase (u32) at 96; 112 bytes.
     const eye = CAMERA_UNIFORM_BYTES / 4;
     expect(block.byteLength).toBe(112);

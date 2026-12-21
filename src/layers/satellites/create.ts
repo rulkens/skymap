@@ -17,7 +17,7 @@ import SatellitePropagationWorker from './sweep/load/satellitePropagation.worker
 
 export async function create(deps: LayerCoreDeps): Promise<SatellitesRuntime> {
   const pickCode = deps.pickCode(SATELLITES_ENTRY.id);
-  const renderer = createSatellitePointRenderer({
+  const renderer = await createSatellitePointRenderer({
     device: deps.ctx.device,
     targetFormat: HDR_TARGET_FORMAT,
     pickCode,

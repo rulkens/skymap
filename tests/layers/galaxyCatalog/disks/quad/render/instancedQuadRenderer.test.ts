@@ -7,71 +7,50 @@
  * requires a real WebGPU device and lives in the manual visual
  * smoke-test pass at PR review time.
  *
- * Mock pattern follows galaxyPickRenderer.test.ts: a stub `GPUDevice` whose
- * methods are `vi.fn()` spies, intercepted at construction time so we
- * can assert on the descriptors the factory passed in.
+ * Runs on `fakeGpuDevice()`, whose `calls` record the descriptors the factory
+ * passed in.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   createInstancedQuadRenderer,
-  BYTES_PER_INSTANCE,
-  FLOATS_PER_INSTANCE,
   UNIFORM_BYTES,
 } from '../../../../../../src/layers/galaxyCatalog/disks/quad/render/instancedQuadRenderer';
+import {
+  BYTES_PER_INSTANCE,
+  FLOATS_PER_INSTANCE,
+} from '../../../../../../src/layers/galaxyCatalog/disks/quad/render/instancedQuadPipelines';
+import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
+import { focusBindGroupOf } from '../../../../../helpers/gpu/focusBindGroupOf';
+import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
+import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import type { GpuContext } from '../../../../../../packages/shared/src/@types/rendering/GpuContext';
 
-// Stub focus BGL — the factory only forwards it into the pipeline layout;
-// the mock device returns {} for it, so a branded empty object suffices.
-// Stub shared focus bind group passed into draw(). The factory only binds
-// it (setBindGroup) — never introspected — so {} is enough.
-const FOCUS_BIND_GROUP = {} as unknown as GPUBindGroup;
+function renderPass(device: GPUDevice): GPURenderPassEncoder {
+  return device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
+}
 
-/**
- * Fluent stub-device builder. Each method captures its calls into
- * the returned `calls` record so individual tests can introspect
- * what the factory asked the device to do.
- */
+/** Every command recorded on the one pass a test opens. */
+function commandsOf(calls: ReturnType<typeof fakeGpuDevice>['calls']) {
+  return calls.passes[0]!.commands;
+}
+
+/** A fake device whose buffers record their `destroy()` by creation index. */
 function makeStubContext() {
-  const calls = {
-    createBindGroupLayout: [] as GPUBindGroupLayoutDescriptor[],
-    createBuffer: [] as GPUBufferDescriptor[],
-    createBindGroup: [] as GPUBindGroupDescriptor[],
-    createRenderPipeline: [] as GPURenderPipelineDescriptor[],
-    bufferDestroyed: [] as number[], // indexes into calls.createBuffer
+  const device = fakeGpuDevice();
+  const bufferDestroyed: number[] = []; // indexes into calls.createBuffer
+  const create = device.createBuffer.bind(device);
+  device.createBuffer = (desc) => {
+    const buffer = create(desc);
+    const idx = device.calls.createBuffer.length - 1;
+    buffer.destroy = () => void bufferDestroyed.push(idx);
+    return buffer;
   };
-
-  let bufferIndex = 0;
-  const device = {
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-      calls.createRenderPipeline.push(desc);
-      return { getBindGroupLayout: () => ({}) };
-    }),
-    createPipelineLayout: vi.fn(() => ({})),
-    createBindGroupLayout: vi.fn((desc: GPUBindGroupLayoutDescriptor) => {
-      calls.createBindGroupLayout.push(desc);
-      return {};
-    }),
-    createBuffer: vi.fn((desc: GPUBufferDescriptor) => {
-      const idx = bufferIndex++;
-      calls.createBuffer.push(desc);
-      return {
-        __index: idx,
-        destroy: vi.fn(() => {
-          calls.bufferDestroyed.push(idx);
-        }),
-      };
-    }),
-    createBindGroup: vi.fn((desc: GPUBindGroupDescriptor) => {
-      calls.createBindGroup.push(desc);
-      return {};
-    }),
-    createSampler: vi.fn(() => ({})),
-    queue: { writeBuffer: vi.fn(), submit: vi.fn() },
-  } as unknown as GPUDevice;
+  // Built before the counters below start, so it never shows up in a creation count.
+  const focusBindGroup = focusBindGroupOf(device);
+  device.calls.createBuffer.length = 0;
+  device.calls.createBindGroup.length = 0;
+  const calls = Object.assign(device.calls, { bufferDestroyed, focusBindGroup });
 
   const ctx: GpuContext = {
     device,
@@ -84,87 +63,39 @@ function makeStubContext() {
   return { ctx, calls };
 }
 
+const TEST_VERTEX: ShaderSource = { label: 'test.vertex', code: '@vertex fn vs() {}' };
+const TEST_FRAGMENT: ShaderSource = { label: 'test.fragment', code: '@fragment fn fs() {}' };
+const UNIFORM_ENTRY: GPUBindGroupLayoutEntry = {
+  binding: 0,
+  visibility: GPUShaderStage.VERTEX,
+  buffer: { type: 'uniform' },
+};
+const ATLAS_ENTRIES: GPUBindGroupLayoutEntry[] = [
+  { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
+  { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
+];
+const PLAIN_LAYOUT = bindGroupLayoutSpec('test-plain-bgl', [UNIFORM_ENTRY]);
+const ATLAS_LAYOUT = bindGroupLayoutSpec('test-atlas-bgl', [UNIFORM_ENTRY, ...ATLAS_ENTRIES]);
+const HI_RES_LAYOUT = bindGroupLayoutSpec('test-hires-bgl', [
+  UNIFORM_ENTRY,
+  ...ATLAS_ENTRIES,
+  {
+    binding: 3,
+    visibility: GPUShaderStage.FRAGMENT,
+    texture: { sampleType: 'float', viewDimension: '2d-array' },
+  },
+  { binding: 4, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
+]);
+
 describe('createInstancedQuadRenderer', () => {
-  describe('bind-group layout shape', () => {
-    it('builds a 3-binding BGL when atlas is configured', () => {
-      const { ctx, calls } = makeStubContext();
-      createInstancedQuadRenderer(ctx.device, {
-        label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
-        atlas: {},
-        capacity: { kind: 'fixed', max: 256 },
-        blend: 'additive',
-        targetFormat: 'rgba16float',
-      });
-
-      // Exactly one BGL created — the factory builds it explicitly
-      // (NOT via `layout: 'auto'`, per the WebGPU layout-auto trap).
-      expect(calls.createBindGroupLayout.map((d) => d.label)).toEqual([
-        'test-bgl',
-        'focusUniforms-bgl',
-      ]);
-      const bgl = calls.createBindGroupLayout[0]!;
-      const entries = bgl.entries as ReadonlyArray<GPUBindGroupLayoutEntry>;
-      expect(entries).toHaveLength(3);
-      expect(entries[0]!.binding).toBe(0);
-      expect(entries[1]!.binding).toBe(1);
-      expect(entries[2]!.binding).toBe(2);
-      // Texture + sampler bindings are FRAGMENT-only — the vertex stage
-      // never samples.
-      expect(entries[1]!.visibility).toBe(GPUShaderStage.FRAGMENT);
-      expect(entries[2]!.visibility).toBe(GPUShaderStage.FRAGMENT);
-    });
-
-    it('builds a 1-binding BGL when atlas is omitted', () => {
-      const { ctx, calls } = makeStubContext();
-      createInstancedQuadRenderer(ctx.device, {
-        label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
-        capacity: { kind: 'grow' },
-        blend: 'additive',
-        targetFormat: 'rgba16float',
-      });
-
-      expect(calls.createBindGroupLayout.map((d) => d.label)).toEqual([
-        'test-bgl',
-        'focusUniforms-bgl',
-      ]);
-      const entries = calls.createBindGroupLayout[0]!
-        .entries as ReadonlyArray<GPUBindGroupLayoutEntry>;
-      expect(entries).toHaveLength(1);
-      expect(entries[0]!.binding).toBe(0);
-    });
-
-    it('honours uniformVisibility config when overridden', () => {
-      const { ctx, calls } = makeStubContext();
-      createInstancedQuadRenderer(ctx.device, {
-        label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
-        capacity: { kind: 'grow' },
-        blend: 'additive',
-        targetFormat: 'rgba16float',
-        // ProceduralDiskRenderer's BGL pre-Spec-G — preserve the
-        // VERTEX|FRAGMENT visibility on binding 0 even though only
-        // the vertex stage actually reads the uniform.
-        uniformVisibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-      });
-
-      const entries = calls.createBindGroupLayout[0]!
-        .entries as ReadonlyArray<GPUBindGroupLayoutEntry>;
-      expect(entries[0]!.visibility).toBe(GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT);
-    });
-  });
-
   describe('atlas binding', () => {
-    it('prebuilds the bind group at construction when no atlas (no late binding)', () => {
+    it('prebuilds the bind group at construction when no atlas (no late binding)', async () => {
       const { ctx, calls } = makeStubContext();
-      createInstancedQuadRenderer(ctx.device, {
+      await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'additive',
         targetFormat: 'rgba16float',
@@ -174,12 +105,13 @@ describe('createInstancedQuadRenderer', () => {
       expect(calls.createBindGroup).toHaveLength(1);
     });
 
-    it('defers bind-group creation until bindAtlas is called when atlas is configured', () => {
+    it('defers bind-group creation until bindAtlas is called when atlas is configured', async () => {
       const { ctx, calls } = makeStubContext();
-      const r = createInstancedQuadRenderer(ctx.device, {
+      const r = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: ATLAS_LAYOUT,
         atlas: {},
         capacity: { kind: 'fixed', max: 16 },
         blend: 'additive',
@@ -203,46 +135,13 @@ describe('createInstancedQuadRenderer', () => {
     // that don't sample the array (texturedQuad, proceduralDisk) keep
     // their 1- and 3-entry BGL shapes unchanged.
 
-    it('extends the BGL from 3 → 5 entries when atlas.hiResArray is true', () => {
+    it('defers bind-group composition until both bindAtlas + bindHiResArray are called', async () => {
       const { ctx, calls } = makeStubContext();
-      createInstancedQuadRenderer(ctx.device, {
+      const r = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
-        atlas: { hiResArray: true },
-        capacity: { kind: 'fixed', max: 256 },
-        blend: 'additive',
-        targetFormat: 'rgba16float',
-      });
-
-      expect(calls.createBindGroupLayout.map((d) => d.label)).toEqual([
-        'test-bgl',
-        'focusUniforms-bgl',
-      ]);
-      const entries = calls.createBindGroupLayout[0]!
-        .entries as ReadonlyArray<GPUBindGroupLayoutEntry>;
-      expect(entries).toHaveLength(5);
-      expect(entries[3]!.binding).toBe(3);
-      expect(entries[4]!.binding).toBe(4);
-      // Hi-res array texture: FRAGMENT-only, float sample type,
-      // '2d-array' view dimension. The viewDimension literal is what
-      // makes WGSL's `texture_2d_array<f32>` resolve at pipeline-link time.
-      expect(entries[3]!.visibility).toBe(GPUShaderStage.FRAGMENT);
-      expect(entries[3]!.texture).toBeDefined();
-      expect(entries[3]!.texture!.sampleType).toBe('float');
-      expect(entries[3]!.texture!.viewDimension).toBe('2d-array');
-      // Binding 4 is the linear sampler for the hi-res array.
-      expect(entries[4]!.visibility).toBe(GPUShaderStage.FRAGMENT);
-      expect(entries[4]!.sampler).toBeDefined();
-      expect(entries[4]!.sampler!.type).toBe('filtering');
-    });
-
-    it('defers bind-group composition until both bindAtlas + bindHiResArray are called', () => {
-      const { ctx, calls } = makeStubContext();
-      const r = createInstancedQuadRenderer(ctx.device, {
-        label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: HI_RES_LAYOUT,
         atlas: { hiResArray: true },
         capacity: { kind: 'fixed', max: 16 },
         blend: 'additive',
@@ -269,12 +168,13 @@ describe('createInstancedQuadRenderer', () => {
   });
 
   describe('capacity strategies', () => {
-    it('preallocates the instance buffer at construction with kind:fixed', () => {
+    it('preallocates the instance buffer at construction with kind:fixed', async () => {
       const { ctx, calls } = makeStubContext();
-      createInstancedQuadRenderer(ctx.device, {
+      await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: ATLAS_LAYOUT,
         atlas: {},
         capacity: { kind: 'fixed', max: 100 },
         blend: 'additive',
@@ -289,12 +189,13 @@ describe('createInstancedQuadRenderer', () => {
       expect(instanceBuf.size).toBe(100 * BYTES_PER_INSTANCE);
     });
 
-    it('does NOT allocate the instance buffer at construction with kind:grow', () => {
+    it('does NOT allocate the instance buffer at construction with kind:grow', async () => {
       const { ctx, calls } = makeStubContext();
-      createInstancedQuadRenderer(ctx.device, {
+      await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'additive',
         targetFormat: 'rgba16float',
@@ -304,29 +205,25 @@ describe('createInstancedQuadRenderer', () => {
       expect(calls.createBuffer[0]!.size).toBe(UNIFORM_BYTES);
     });
 
-    it('regrows the instance buffer when subsequent draws exceed capacity', () => {
+    it('regrows the instance buffer when subsequent draws exceed capacity', async () => {
       const { ctx, calls } = makeStubContext();
-      const r = createInstancedQuadRenderer(ctx.device, {
+      const r = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
 
-      const pass = {
-        setPipeline: vi.fn(),
-        setBindGroup: vi.fn(),
-        setVertexBuffer: vi.fn(),
-        draw: vi.fn(),
-      } as unknown as GPURenderPassEncoder;
+      const pass = renderPass(ctx.device);
 
       const viewProj = new Float32Array(16);
 
       // First draw: 10 instances → buffer sized at 64 (the floor).
       r.draw({
-        focusBindGroup: FOCUS_BIND_GROUP,
+        focusBindGroup: calls.focusBindGroup,
         pass,
         viewProj,
         viewport: [800, 600],
@@ -339,7 +236,7 @@ describe('createInstancedQuadRenderer', () => {
 
       // Second draw within capacity: no realloc.
       r.draw({
-        focusBindGroup: FOCUS_BIND_GROUP,
+        focusBindGroup: calls.focusBindGroup,
         pass,
         viewProj,
         viewport: [800, 600],
@@ -352,7 +249,7 @@ describe('createInstancedQuadRenderer', () => {
       // Third draw exceeds capacity: old buffer destroyed, new one
       // allocated at the requested size.
       r.draw({
-        focusBindGroup: FOCUS_BIND_GROUP,
+        focusBindGroup: calls.focusBindGroup,
         pass,
         viewProj,
         viewport: [800, 600],
@@ -366,26 +263,21 @@ describe('createInstancedQuadRenderer', () => {
       expect(calls.bufferDestroyed).toContain(1);
     });
 
-    it('skips draw entirely on instanceCount === 0', () => {
+    it('skips draw entirely on instanceCount === 0', async () => {
       const { ctx, calls } = makeStubContext();
-      const r = createInstancedQuadRenderer(ctx.device, {
+      const r = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
-      const drawSpy = vi.fn();
-      const pass = {
-        setPipeline: vi.fn(),
-        setBindGroup: vi.fn(),
-        setVertexBuffer: vi.fn(),
-        draw: drawSpy,
-      } as unknown as GPURenderPassEncoder;
+      const pass = renderPass(ctx.device);
 
       r.draw({
-        focusBindGroup: FOCUS_BIND_GROUP,
+        focusBindGroup: calls.focusBindGroup,
         pass,
         viewProj: new Float32Array(16),
         viewport: [100, 100],
@@ -394,33 +286,28 @@ describe('createInstancedQuadRenderer', () => {
         instanceCount: 0,
       });
 
-      expect(drawSpy).not.toHaveBeenCalled();
+      expect(commandsOf(calls).filter((c) => c.method === 'draw')).toHaveLength(0);
       // Still no instance buffer allocated.
       expect(calls.createBuffer).toHaveLength(1);
     });
 
-    it('skips draw silently when atlas-capable renderer has no atlas bound yet', () => {
+    it('skips draw silently when atlas-capable renderer has no atlas bound yet', async () => {
       const { ctx, calls } = makeStubContext();
-      const r = createInstancedQuadRenderer(ctx.device, {
+      const r = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: ATLAS_LAYOUT,
         atlas: {},
         capacity: { kind: 'fixed', max: 16 },
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
-      const drawSpy = vi.fn();
-      const pass = {
-        setPipeline: vi.fn(),
-        setBindGroup: vi.fn(),
-        setVertexBuffer: vi.fn(),
-        draw: drawSpy,
-      } as unknown as GPURenderPassEncoder;
+      const pass = renderPass(ctx.device);
 
       // No bindAtlas() call — bind group is undefined.
       r.draw({
-        focusBindGroup: FOCUS_BIND_GROUP,
+        focusBindGroup: calls.focusBindGroup,
         pass,
         viewProj: new Float32Array(16),
         viewport: [100, 100],
@@ -429,19 +316,20 @@ describe('createInstancedQuadRenderer', () => {
         instanceCount: 5,
       });
 
-      expect(drawSpy).not.toHaveBeenCalled();
+      expect(commandsOf(calls).filter((c) => c.method === 'draw')).toHaveLength(0);
       // No bind group ever built.
       expect(calls.createBindGroup).toHaveLength(0);
     });
   });
 
   describe('destroy', () => {
-    it('destroys uniform + instance buffers under fixed capacity', () => {
+    it('destroys uniform + instance buffers under fixed capacity', async () => {
       const { ctx, calls } = makeStubContext();
-      const r = createInstancedQuadRenderer(ctx.device, {
+      const r = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: ATLAS_LAYOUT,
         atlas: {},
         capacity: { kind: 'fixed', max: 16 },
         blend: 'additive',
@@ -452,12 +340,13 @@ describe('createInstancedQuadRenderer', () => {
       expect(calls.bufferDestroyed.sort()).toEqual([0, 1]);
     });
 
-    it('destroys only the uniform buffer under grow when no draw has happened', () => {
+    it('destroys only the uniform buffer under grow when no draw has happened', async () => {
       const { ctx, calls } = makeStubContext();
-      const r = createInstancedQuadRenderer(ctx.device, {
+      const r = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'additive',
         targetFormat: 'rgba16float',
@@ -469,12 +358,13 @@ describe('createInstancedQuadRenderer', () => {
   });
 
   describe('viewSlotCount (Task 13b)', () => {
-    it('allocates one @group(0) buffer per slot when viewSlotCount > 1', () => {
+    it('allocates one @group(0) buffer per slot when viewSlotCount > 1', async () => {
       const { ctx, calls } = makeStubContext();
-      createInstancedQuadRenderer(ctx.device, {
+      await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'additive',
         targetFormat: 'rgba16float',
@@ -489,35 +379,25 @@ describe('createInstancedQuadRenderer', () => {
       expect(calls.createBindGroup).toHaveLength(3);
     });
 
-    it('two draw() calls with different viewSlot write into DIFFERENT physical buffers — the writeBuffer/submit race this closes', () => {
+    it('two draw() calls with different viewSlot write into DIFFERENT physical buffers — the writeBuffer/submit race this closes', async () => {
       const { ctx, calls } = makeStubContext();
-      const writeBufferSpy = (
-        ctx.device as unknown as { queue: { writeBuffer: ReturnType<typeof vi.fn> } }
-      ).queue.writeBuffer;
-      const r = createInstancedQuadRenderer(ctx.device, {
+      const r = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'additive',
         targetFormat: 'rgba16float',
         viewSlotCount: 3,
       });
 
-      const bindGroupsSeen: unknown[] = [];
-      const pass = {
-        setPipeline: vi.fn(),
-        setBindGroup: (slot: number, bg: unknown) => {
-          if (slot === 0) bindGroupsSeen.push(bg);
-        },
-        setVertexBuffer: vi.fn(),
-        draw: vi.fn(),
-      } as unknown as GPURenderPassEncoder;
+      const pass = renderPass(ctx.device);
 
       // A sky-cubemap capture sweep: two `draw()` calls (different faces) in
       // the same frame, both before one `submit()`.
       r.draw({
-        focusBindGroup: FOCUS_BIND_GROUP,
+        focusBindGroup: calls.focusBindGroup,
         pass,
         viewProj: new Float32Array(16),
         viewport: [512, 512],
@@ -527,7 +407,7 @@ describe('createInstancedQuadRenderer', () => {
         viewSlot: 1,
       });
       r.draw({
-        focusBindGroup: FOCUS_BIND_GROUP,
+        focusBindGroup: calls.focusBindGroup,
         pass,
         viewProj: new Float32Array(16),
         viewport: [512, 512],
@@ -539,55 +419,51 @@ describe('createInstancedQuadRenderer', () => {
 
       // The @group(0) bind group resolves to a DIFFERENT physical bind group
       // (over a different uniform buffer) per view slot.
+      const bindGroupsSeen = commandsOf(calls)
+        .filter((c) => c.method === 'setBindGroup' && c.args[0] === 0)
+        .map((c) => c.args[1]);
       expect(bindGroupsSeen[0]).not.toBe(bindGroupsSeen[1]);
 
       // The uniform writeBuffer calls target different underlying buffers —
-      // slot 2's write can never land in slot 1's buffer. Identify the
-      // uniform-sized writes by their DATA byte length (24 floats), not
-      // buffer identity, since the mock's returned buffers carry a `size`
-      // only on the createBuffer call args, not on the object itself.
-      const uniformWriteTargets = writeBufferSpy.mock.calls
-        .filter((call) => (call[2] as Float32Array).length === UNIFORM_BYTES / 4)
-        .map((call) => (call[0] as { __index: number }).__index);
-      expect(uniformWriteTargets).toEqual([1, 2]); // slot 1's buffer, then slot 2's
+      // slot 2's write can never land in slot 1's buffer.
+      const uniformWriteTargets = calls.writeBuffer
+        .filter((w) => (w.data as Float32Array).length === UNIFORM_BYTES / 4)
+        .map((w) => (w.buffer as { label?: string }).label);
+      expect(uniformWriteTargets).toEqual(['test-uniforms-slot1', 'test-uniforms-slot2']);
     });
   });
 
   describe('blend mode', () => {
-    it('applies additive blend factors when blend = "additive"', () => {
-      const { ctx } = makeStubContext();
-      const createPipelineSpy = (
-        ctx.device as unknown as { createRenderPipeline: ReturnType<typeof vi.fn> }
-      ).createRenderPipeline;
-      createInstancedQuadRenderer(ctx.device, {
+    it('applies additive blend factors when blend = "additive"', async () => {
+      const { ctx, calls } = makeStubContext();
+      await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
-      const desc = createPipelineSpy.mock.calls[0]![0] as GPURenderPipelineDescriptor;
+      const desc = calls.createRenderPipelineAsync[0]!;
       const target = desc.fragment!.targets[0]!;
       // Both color + alpha use {one, one, add}.
       expect(target!.blend!.color.srcFactor).toBe('one');
       expect(target!.blend!.color.dstFactor).toBe('one');
     });
 
-    it('applies premultiplied-OVER blend factors when blend = "alpha"', () => {
-      const { ctx } = makeStubContext();
-      const createPipelineSpy = (
-        ctx.device as unknown as { createRenderPipeline: ReturnType<typeof vi.fn> }
-      ).createRenderPipeline;
-      createInstancedQuadRenderer(ctx.device, {
+    it('applies premultiplied-OVER blend factors when blend = "alpha"', async () => {
+      const { ctx, calls } = makeStubContext();
+      await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
-        vertexSource: '@vertex fn vs() {}',
-        fragmentSource: '@fragment fn fs() {}',
+        vertexSource: TEST_VERTEX,
+        fragmentSource: TEST_FRAGMENT,
+        uniformsLayout: PLAIN_LAYOUT,
         capacity: { kind: 'grow' },
         blend: 'alpha',
         targetFormat: 'rgba16float',
       });
-      const desc = createPipelineSpy.mock.calls[0]![0] as GPURenderPipelineDescriptor;
+      const desc = calls.createRenderPipelineAsync[0]!;
       const target = desc.fragment!.targets[0]!;
       expect(target!.blend!.color.srcFactor).toBe('src-alpha');
       expect(target!.blend!.color.dstFactor).toBe('one-minus-src-alpha');

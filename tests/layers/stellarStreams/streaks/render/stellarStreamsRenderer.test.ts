@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { createStellarStreamsRenderer } from '../../../../../src/layers/stellarStreams/streaks/render/stellarStreamsRenderer';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { CAMERA_UNIFORM_BYTES } from '../../../../../src/services/gpu/lib/cameraUniforms';
 import { STELLAR_STREAMS_LOOKS } from '../../../../../src/layers/stellarStreams/streaks/data/stellarStreamsLooks';
 import type { StellarStreamsLook } from '../../../../../src/layers/stellarStreams/streaks/@types/StellarStreamsLook';
@@ -10,32 +11,16 @@ import type { StellarStreamsPayload } from '../../../../../src/layers/stellarStr
 // `Uniforms` in streaks/io.wesl: eye xyz after the camera prefix, then the look lanes.
 const INTENSITY = CAMERA_UNIFORM_BYTES / 4 + 3;
 
-function setup() {
-  const writeBuffer =
-    vi.fn<(buffer: { label: string }, offset: number, data: Float32Array) => void>();
-  const device = {
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn(() => ({})),
-    createBuffer: vi.fn((desc: { label: string }) => ({ label: desc.label, destroy: vi.fn() })),
-    createBindGroup: vi.fn(() => ({})),
-    queue: { writeBuffer },
-  } as unknown as GPUDevice;
-  const renderer = createStellarStreamsRenderer(device, 'rgba16float');
+async function setup() {
+  const device = fakeGpuDevice();
+  const renderer = await createStellarStreamsRenderer(device, 'rgba16float');
   renderer.upload({
     records: new Float32Array(10),
     particleCount: 1,
   } as unknown as StellarStreamsPayload);
-  writeBuffer.mockClear();
-  const pass = {
-    setPipeline: vi.fn(),
-    setVertexBuffer: vi.fn(),
-    setBindGroup: vi.fn(),
-    draw: vi.fn(),
-  };
+  device.calls.writeBuffer.length = 0;
+  const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
+  const draws = () => device.calls.passes[0]!.commands.filter((c) => c.method === 'draw');
   const draw = (
     which: 'streak' | 'haze',
     look: StellarStreamsLook,
@@ -43,7 +28,7 @@ function setup() {
     focus: StellarStreamsFocus = { recede: 1, focusedStream: -1, focusBoost: 1 },
   ) =>
     renderer.draw(
-      pass as unknown as GPURenderPassEncoder,
+      pass,
       which,
       new Float32Array(16),
       [8, 8],
@@ -54,21 +39,21 @@ function setup() {
       opacity,
       focus,
     );
-  return { writeBuffer, pass, draw };
+  return { writes: device.calls.writeBuffer, draws, draw };
 }
 
 describe('createStellarStreamsRenderer draw', () => {
-  it("writes the haze look's lanes into its own block, apart from the streak's", () => {
-    const { writeBuffer, pass, draw } = setup();
+  it("writes the haze look's lanes into its own block, apart from the streak's", async () => {
+    const { writes, draws, draw } = await setup();
     const { streak, haze } = STELLAR_STREAMS_LOOKS;
     draw('streak', streak, 1);
     draw('haze', haze, 0.5);
 
-    expect(pass.draw).toHaveBeenCalledTimes(2);
-    const [streakWrite, hazeWrite] = writeBuffer.mock.calls;
+    expect(draws()).toHaveLength(2);
+    const [streakWrite, hazeWrite] = writes;
     // One block per look: two writes into one buffer before submit keep only the last.
-    expect(hazeWrite![0].label).not.toBe(streakWrite![0].label);
-    const lanes = Array.from(hazeWrite![2].subarray(INTENSITY, INTENSITY + 6));
+    expect(hazeWrite!.buffer).not.toBe(streakWrite!.buffer);
+    const lanes = Array.from((hazeWrite!.data as Float32Array).subarray(INTENSITY, INTENSITY + 6));
     expect(lanes).toEqual(
       [haze.intensity * 0.5, haze.sizeScale, haze.stretch, haze.minPx, 0, haze.flow].map(
         Math.fround,
@@ -76,14 +61,14 @@ describe('createStellarStreamsRenderer draw', () => {
     );
   });
 
-  it('writes the focused stream, the recede factor and the focus boost after the look lanes, where the WGSL reads them', () => {
-    const { writeBuffer, draw } = setup();
+  it('writes the focused stream, the recede factor and the focus boost after the look lanes, where the WGSL reads them', async () => {
+    const { writes, draw } = await setup();
     draw('streak', STELLAR_STREAMS_LOOKS.streak, 1, {
       recede: 0.15,
       focusedStream: 12,
       focusBoost: 2.5,
     });
-    const block = writeBuffer.mock.calls[0]![2];
+    const block = writes[0]!.data as Float32Array;
     // focusedStream at byte 116, recede at 120, focusBoost at 124: the 128-byte block's last lanes.
     expect(Array.from(block.subarray(INTENSITY + 6, INTENSITY + 9))).toEqual(
       [12, 0.15, 2.5].map(Math.fround),
@@ -91,11 +76,11 @@ describe('createStellarStreamsRenderer draw', () => {
     expect(block.byteLength).toBe(128);
   });
 
-  it('draws nothing when the look or the fade is 0', () => {
-    const { writeBuffer, pass, draw } = setup();
+  it('draws nothing when the look or the fade is 0', async () => {
+    const { writes, draws, draw } = await setup();
     draw('haze', { ...STELLAR_STREAMS_LOOKS.haze, intensity: 0 }, 1);
     draw('haze', STELLAR_STREAMS_LOOKS.haze, 0);
-    expect(pass.draw).not.toHaveBeenCalled();
-    expect(writeBuffer).not.toHaveBeenCalled();
+    expect(draws()).toHaveLength(0);
+    expect(writes).toHaveLength(0);
   });
 });
