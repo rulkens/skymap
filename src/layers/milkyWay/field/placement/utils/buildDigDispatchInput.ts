@@ -1,5 +1,6 @@
 /** Shared by the `place:dig` stage and the debug readback. */
 
+import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { GalaxyDescription } from '../../../../../@types/galaxy/GalaxyDescription';
 import type { FieldStageContext } from '../../stages/@types/FieldStageContext';
 import { ISM_MAP_RINGS } from '../../ismMap/data/ismMapRings';
@@ -31,6 +32,6 @@ export function buildDigDispatchInput(
       warpStartRadius: geo.warpStartRadius,
       outerRadius: geo.outerRadius,
     },
-    hiiCompsBuffer: ctx.field.resources.hiiComps.buffer,
+    hiiCompsBuffer: ensureBufferBytes(ctx.device, ctx.field.resources.hiiComps, 0),
   };
 }

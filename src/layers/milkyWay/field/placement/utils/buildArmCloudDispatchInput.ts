@@ -1,5 +1,6 @@
 /** Shared by the `place:arm` stage and the debug readback. */
 
+import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { GalaxyDescription } from '../../../../../@types/galaxy/GalaxyDescription';
 import type { GalaxyFieldMixtureResult } from '../../mixture/@types/GalaxyFieldMixtureResult';
 import type { FieldStageContext } from '../../stages/@types/FieldStageContext';
@@ -21,6 +22,6 @@ export function buildArmCloudDispatchInput(
     // A dead pass-through — `placeArmCloud.wesl` binds it and never samples
     // it, which is why `place:arm` declares no edge to `orientation:tex`.
     orientationTexture: ismTexture(ctx.ism, 'orientation'),
-    fieldCompsBuffer: ctx.field.resources.fieldComps.buffer,
+    fieldCompsBuffer: ensureBufferBytes(ctx.device, ctx.field.resources.fieldComps, 0),
   };
 }

@@ -1,6 +1,6 @@
 import type { ComputePipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
-import type { GrowableBufferSpec } from '../../../../../@types/rendering/resources/GrowableBufferSpec';
+import type { BufferSlotSpec } from '../../../../../@types/rendering/resources/BufferSlotSpec';
 import type { KeyedSpec } from '../../../../../@types/rendering/resources/KeyedSpec';
 import type { ReadbackBufferSpec } from '../../../../../@types/rendering/resources/ReadbackBufferSpec';
 import type { SamplerSpec } from '../../../../../@types/rendering/resources/SamplerSpec';
@@ -33,28 +33,28 @@ export type IsmMapDef = RendererDef<
     ComputePipelineSpec
   >,
   {
-    /** rMin/rMax of the log-polar grid: written by \`writeIsmMapGrid\` before every rebuild; read by the present, the cartesian bake and the orientation tensor. */
+    /** rMin/rMax of the log-polar grid: written by `writeIsmMapGrid` before every rebuild; read by the present, the cartesian bake and the orientation tensor. */
     mapGrid: UniformBufferSpec;
-    /** One f32 a ring (dust row means): written by \`dispatchRingMeans\` after each map rebuild; read by the present and both CDF scans. */
+    /** One f32 a ring (dust row means): written by `dispatchRingMeans` after each map rebuild; read by the present and both CDF scans. */
     ringMeans: StorageBufferSpec;
     fluidConstants: UniformBufferSpec;
-    /** Fluid event impulses, sized at the cap: \`dispatchIsmMapFluid\` rewrites the used prefix each rebuild and binds a sub-range of it. */
+    /** Fluid event impulses, sized at the cap: `dispatchIsmMapFluid` rewrites the used prefix each rebuild and binds a sub-range of it. */
     fluidEvents: StorageBufferSpec;
-    /** One aligned uniform slot per fluid step: regrown by \`dispatchIsmMapFluid\` when the step count rises. */
-    fluidStepIndex: GrowableBufferSpec;
+    /** One aligned uniform slot per fluid step: regrown by `dispatchIsmMapFluid` when the step count rises. */
+    fluidStepIndex: BufferSlotSpec;
     orientationSigma: UniformBufferSpec;
     orientationPedestal: UniformBufferSpec;
     survivorParams: UniformBufferSpec;
     armCloudFluxParams: UniformBufferSpec;
     armSpurFluxParams: UniformBufferSpec;
-    /** Larson dust renorm scale: written on the GPU by \`dispatchSurvivorSum\`, read by the dust-map fragment; the CPU never learns it. */
+    /** Larson dust renorm scale: written on the GPU by `dispatchSurvivorSum`, read by the dust-map fragment; the CPU never learns it. */
     dustRenorm: StorageBufferSpec;
-    /** Arm-cloud flux renorm scale: written by \`dispatchArmCloudFluxWeightSum\`, read by the splat fragment. */
+    /** Arm-cloud flux renorm scale: written by `dispatchArmCloudFluxWeightSum`, read by the splat fragment. */
     armCloudRenorm: StorageBufferSpec;
-    /** Spur-cloud flux renorm scale: written by \`dispatchArmSpurFluxWeightSum\`, read by the splat fragment. */
+    /** Spur-cloud flux renorm scale: written by `dispatchArmSpurFluxWeightSum`, read by the splat fragment. */
     spurCloudRenorm: StorageBufferSpec;
     mapSampler: SamplerSpec;
-    /** The 14 ISM textures (~130 MB): allocated by \`ensureIsmMapResources\` on the field's on edge, freed on its off edge. */
+    /** The 14 ISM textures (~130 MB): allocated by `ensureIsmMapResources` on the field's on edge, freed on its off edge. */
     textures: KeyedSpec<{ texture: TextureSpec }>;
     /** CPU-readable copies (map, orientation, ring means, renorms): allocated by the first readback job, freed on field-off. */
     staging: KeyedSpec<{ buffer: ReadbackBufferSpec }>;

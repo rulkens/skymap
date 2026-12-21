@@ -1,5 +1,6 @@
 import { createBufferResource } from '../../../../../services/gpu/resources/createBufferResource';
 import { readbackBuffer } from '../../../../../services/gpu/resources/readbackBuffer';
+import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { JobFn } from '../../../../../@types/rendering/JobFn';
 import type { GalaxyFieldDef } from '../../@types/GalaxyFieldDef';
 import { FIELD_COMPONENT_FLOATS } from '../../header/utils/packFieldUniforms';
@@ -12,7 +13,11 @@ export const peekFieldRecords: JobFn<
 > = async (field, which, offset, count) => {
   if (count <= 0) return new Float32Array(0);
   const { device, resources } = field;
-  const source = which === 'field' ? resources.fieldComps.buffer : resources.hiiComps.buffer;
+  const source = ensureBufferBytes(
+    device,
+    which === 'field' ? resources.fieldComps : resources.hiiComps,
+    0,
+  );
   const byteSize = count * FIELD_COMPONENT_FLOATS * 4;
   const staging = createBufferResource(device, readbackBuffer('galaxy:peekRecords', byteSize));
   try {

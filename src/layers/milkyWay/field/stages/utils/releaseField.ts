@@ -1,4 +1,4 @@
-import { resetGrowable } from '../../../../../services/gpu/resources/resetGrowable';
+import { clearBuffer } from '../../../../../services/gpu/resources/clearBuffer';
 import type { FieldRig } from '../@types/FieldRig';
 import type { FieldState } from '../@types/FieldState';
 import { releaseIsmMapResources } from '../../ismMap/resident/utils/releaseIsmMapResources';
@@ -16,8 +16,8 @@ export function releaseField(rig: FieldRig, state: FieldState): void {
   releaseFieldVolumes(rig.volumes);
   releaseIsmMapResources(rig.ism);
   releasePlacementResources(rig.placement);
-  resetGrowable(rig.field.device, rig.field.resources.fieldComps);
-  resetGrowable(rig.field.device, rig.field.resources.hiiComps);
+  clearBuffer(rig.field.resources.fieldComps);
+  clearBuffer(rig.field.resources.hiiComps);
   state.ledger.keys.clear();
   state.ledger.tokens.clear();
   state.ismCopy.release();

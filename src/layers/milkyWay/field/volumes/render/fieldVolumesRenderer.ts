@@ -8,10 +8,9 @@ import type { FieldVolumesRenderer } from '../@types/FieldVolumesRenderer';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
 import { keyed } from '../../../../../services/gpu/resources/keyed';
-import { textureSpec } from '../../../../../services/gpu/resources/textureSpec';
 import type { FieldVolumeName } from '../@types/FieldVolumeName';
-import { FIELD_VOLUME_BAKES } from '../data/fieldVolumeBakes';
 import { FIELD_VOLUME_SAMPLER } from './samplers/fieldVolumeSampler';
+import { fieldVolumeTextureSpec } from './textures/fieldVolumeTextureSpec';
 import { bakeVolumePipeline } from './pipelines/bakeVolumePipeline';
 
 export function createFieldVolumesRenderer(device: GPUDevice): FieldVolumesRenderer {
@@ -25,17 +24,9 @@ export function createFieldVolumesRenderer(device: GPUDevice): FieldVolumesRende
         starGrainBake: bakeVolumePipeline({ volume: 'starGrain' }),
       },
       resources: {
-        volumes: keyed('galaxy:fieldVolumes', (name) => {
-          const { size } = FIELD_VOLUME_BAKES[name as FieldVolumeName];
-          return {
-            texture: textureSpec(`galaxy:${name}Tex`, {
-              size: [size, size, size],
-              dimension: '3d',
-              format: 'rgba8unorm',
-              usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
-            }),
-          };
-        }),
+        volumes: keyed('galaxy:fieldVolumes', (name) => ({
+          texture: fieldVolumeTextureSpec(name as FieldVolumeName),
+        })),
         volumeSampler: FIELD_VOLUME_SAMPLER,
       },
     }),

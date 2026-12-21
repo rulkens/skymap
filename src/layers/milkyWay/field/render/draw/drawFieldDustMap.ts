@@ -1,3 +1,4 @@
+import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
@@ -22,7 +23,7 @@ export const drawFieldDustMap: DrawFn<
       device,
       DUST_MAP_LAYOUT,
       resources.fieldUniforms,
-      resources.fieldComps.buffer,
+      ensureBufferBytes(device, resources.fieldComps, 0),
       ism.resources.mapGrid,
       resources.dustMapSampler,
       textures.cartesian,

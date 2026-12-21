@@ -1,6 +1,6 @@
 import type { ComputePipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 import type { RendererDef } from '../../../../../../@types/rendering/RendererDef';
-import type { GrowableBufferSpec } from '../../../../../../@types/rendering/resources/GrowableBufferSpec';
+import type { BufferSlotSpec } from '../../../../../../@types/rendering/resources/BufferSlotSpec';
 import type { KeyedSpec } from '../../../../../../@types/rendering/resources/KeyedSpec';
 import type { ReadbackBufferSpec } from '../../../../../../@types/rendering/resources/ReadbackBufferSpec';
 import type { StorageBufferSpec } from '../../../../../../@types/rendering/resources/StorageBufferSpec';
@@ -27,17 +27,17 @@ export type PlacementDef = RendererDef<
     spurParams: UniformBufferSpec;
     armParams: UniformBufferSpec;
     digParams: UniformBufferSpec;
-    /** Per-slot dust mass (one f32 a slot): written by \`dispatchPlaceDust\`, read by the survivor sum in the same submit. */
+    /** Per-slot dust mass (one f32 a slot): written by `dispatchPlaceDust`, read by the survivor sum in the same submit. */
     dustMass: StorageBufferSpec;
-    /** Per-slot arm-cloud flux weights: written by \`dispatchPlaceArmCloud\`, summed into the renorm scale in the same submit. */
+    /** Per-slot arm-cloud flux weights: written by `dispatchPlaceArmCloud`, summed into the renorm scale in the same submit. */
     armFlux: StorageBufferSpec;
-    /** Per-slot spur-cloud flux weights: written by \`dispatchPlaceSpurCloud\`, summed into the renorm scale in the same submit. */
+    /** Per-slot spur-cloud flux weights: written by `dispatchPlaceSpurCloud`, summed into the renorm scale in the same submit. */
     spurFlux: StorageBufferSpec;
-    /** Per-arm pick-weight table: rewritten whole by \`dispatchPlaceArmCloud\`, regrown when the arm count rises. */
-    armRecords: GrowableBufferSpec;
-    /** Per-spur pick-weight table: rewritten whole by \`dispatchPlaceSpurCloud\`, regrown when the spur count rises. */
-    spurRecords: GrowableBufferSpec;
-    /** CDF tables (~3 MB a tier) for the dust and DIG tiers: filled by \`dispatchCdfScan\`, freed on field-off. */
+    /** Per-arm pick-weight table: rewritten whole by `dispatchPlaceArmCloud`, regrown when the arm count rises. */
+    armRecords: BufferSlotSpec;
+    /** Per-spur pick-weight table: rewritten whole by `dispatchPlaceSpurCloud`, regrown when the spur count rises. */
+    spurRecords: BufferSlotSpec;
+    /** CDF tables (~3 MB a tier) for the dust and DIG tiers: filled by `dispatchCdfScan`, freed on field-off. */
     scans: KeyedSpec<{
       params: UniformBufferSpec;
       prefix: StorageBufferSpec;

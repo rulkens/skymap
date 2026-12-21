@@ -1,7 +1,7 @@
 import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
 import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { writeGrowable } from '../../../../../../services/gpu/resources/writeGrowable';
+import { ensureBufferBytes } from '../../../../../../services/gpu/resources/ensureBufferBytes';
 import { COMPLEX_SPREAD_RATIO } from '../../../armClouds/data/complexSpreadRatio';
 import { COMPLEX_HEIGHT_RATIO } from '../../../armClouds/data/complexHeightRatio';
 import { tiltReferenceRadius } from '../../../armClouds/utils/tiltReferenceRadius';
@@ -30,7 +30,8 @@ export const dispatchPlaceArmCloud: DispatchFn<
   const { buffer: recordsData, weightSum } = packArmCloudArmRecords(input.geometry.arms);
   if (!(weightSum > 0)) return;
   const { device, resources, pipelines } = placement;
-  const records = writeGrowable(device, resources.armRecords, recordsData);
+  const records = ensureBufferBytes(device, resources.armRecords, recordsData.byteLength);
+  device.queue.writeBuffer(records, 0, recordsData);
 
   const { geometry, tuning } = input;
   const hLight = discLightScaleLength(geometry);

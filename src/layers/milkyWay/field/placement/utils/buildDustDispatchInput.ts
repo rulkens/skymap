@@ -1,5 +1,6 @@
 /** Shared by the `place:dust` stage and the debug readback — one input shape, one place that assembles it. */
 
+import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { GalaxyDescription } from '../../../../../@types/galaxy/GalaxyDescription';
 import type { FieldStageContext } from '../../stages/@types/FieldStageContext';
 import { ISM_MAP_RINGS } from '../../ismMap/data/ismMapRings';
@@ -41,6 +42,6 @@ export function buildDustDispatchInput(
     ringMeansBuffer: ctx.ism.resources.ringMeans,
     ismMapTexture: ismTexture(ctx.ism, 'map'),
     orientationTexture: ismTexture(ctx.ism, 'orientation'),
-    fieldCompsBuffer: ctx.field.resources.fieldComps.buffer,
+    fieldCompsBuffer: ensureBufferBytes(ctx.device, ctx.field.resources.fieldComps, 0),
   };
 }

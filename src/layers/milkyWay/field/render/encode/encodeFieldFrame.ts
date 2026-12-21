@@ -5,7 +5,9 @@ import type { GalaxyFieldDef } from '../../@types/GalaxyFieldDef';
 import { HII_TIER_KINDS } from '../../starFormation/data/hiiTiers';
 import { findHiiSegment } from '../../starFormation/utils/findHiiSegment';
 import { fieldTargetOf } from '../../utils/fieldTargetOf';
-import { packFieldHeaderUniforms } from '../../header/utils/packFieldUniforms';
+import { fieldHeaderValues } from '../../header/utils/fieldHeaderValues';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
+import { FIELD_UNIFORMS } from '../uniforms/fieldUniforms';
 import { drawFieldDustMap } from '../draw/drawFieldDustMap';
 import { drawFieldDustPresent } from '../draw/drawFieldDustPresent';
 import { drawFieldDustTransmit } from '../draw/drawFieldDustTransmit';
@@ -33,11 +35,8 @@ export const encodeFieldFrame: EncodeFn<GalaxyFieldDef, [args: FieldFrameEncodeA
   },
 ) => {
   const { device, resources } = field;
-  const scratch = resources.headerScratch;
-  const upload = (buffer: GPUBuffer, header: FieldFrameEncodeArgs['headers']['field']): void => {
-    packFieldHeaderUniforms(header, scratch);
-    device.queue.writeBuffer(buffer, 0, scratch);
-  };
+  const upload = (buffer: GPUBuffer, header: FieldFrameEncodeArgs['headers']['field']): void =>
+    writeUniformBuffer(device, buffer, FIELD_UNIFORMS, fieldHeaderValues(header));
   upload(resources.fieldUniforms, headers.field);
   upload(resources.hiiUniforms, headers.hii);
   const tierUbo = {

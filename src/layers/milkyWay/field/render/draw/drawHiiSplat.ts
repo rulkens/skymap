@@ -1,3 +1,4 @@
+import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
@@ -25,7 +26,7 @@ export const drawHiiSplat: DrawFn<
   const volumeSampler = sampler(device, FIELD_VOLUME_SAMPLER);
   const { mapGrid } = ism.resources;
   const { dustMapSampler } = resources;
-  const hii = resources.hiiComps.buffer;
+  const hii = ensureBufferBytes(device, resources.hiiComps, 0);
   pass.setPipeline(field.pipelines[HII_TARGET_PIPELINE[id]]);
   if (id === 'extras') {
     pass.setBindGroup(

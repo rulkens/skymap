@@ -8,7 +8,7 @@ import type { IsmStagingName } from '../@types/IsmStagingName';
 import type { IsmTextureName } from '../@types/IsmTextureName';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
-import { growableBuffer } from '../../../../../services/gpu/resources/growableBuffer';
+import { bufferSlot } from '../../../../../services/gpu/resources/bufferSlot';
 import { keyed } from '../../../../../services/gpu/resources/keyed';
 import { readbackBuffer } from '../../../../../services/gpu/resources/readbackBuffer';
 import { storageBuffer } from '../../../../../services/gpu/resources/storageBuffer';
@@ -18,8 +18,8 @@ import { ISM_MAP_FLUID_MAX_EVENTS } from '../data/ismMapFluidMaxEvents';
 import { ISM_MAP_RINGS } from '../data/ismMapRings';
 import { ISM_MAP_SAMPLER } from './samplers/ismMapSampler';
 import { ISM_STAGING_BYTES } from '../data/ismStagingBytes';
-import { ISM_TEXTURES } from '../data/ismTextures';
-import { ISM_MAP_FLUID_CONSTANTS_BUFFER_SIZE } from '../utils/packIsmMapFluidConstants';
+import { ISM_TEXTURES } from './textures/ismTextures';
+import { ISM_MAP_FLUID_CONSTANTS } from './uniforms/ismMapFluidConstants';
 import { ISM_MAP_FLUID_EVENT_STRIDE } from '../utils/packIsmMapFluidEvents';
 import { armCloudFluxWeightSumPipeline } from './pipelines/armCloudFluxWeightSumPipeline';
 import { armSpurFluxWeightSumPipeline } from './pipelines/armSpurFluxWeightSumPipeline';
@@ -36,8 +36,6 @@ import { survivorSumPipeline } from './pipelines/survivorSumPipeline';
 import { tensorBlurAzimuthPipeline } from './pipelines/tensorBlurAzimuthPipeline';
 import { tensorBlurRingPipeline } from './pipelines/tensorBlurRingPipeline';
 import { tensorPipeline } from './pipelines/tensorPipeline';
-
-const COPY_SRC = GPUBufferUsage.COPY_SRC;
 
 export function createIsmMapRenderer(device: GPUDevice): IsmMapRenderer {
   return createRenderer(
@@ -68,29 +66,32 @@ export function createIsmMapRenderer(device: GPUDevice): IsmMapRenderer {
           'galaxy:ismMapRingMeansBuf',
           ISM_MAP_RINGS * 4,
           undefined,
-          COPY_SRC,
+          GPUBufferUsage.COPY_SRC,
         ),
-        fluidConstants: uniformBuffer(
-          'galaxy:ismMapFluidConstUbo',
-          ISM_MAP_FLUID_CONSTANTS_BUFFER_SIZE,
-        ),
+        fluidConstants: uniformBuffer('galaxy:ismMapFluidConstUbo', ISM_MAP_FLUID_CONSTANTS.size),
         fluidEvents: storageBuffer(
           'galaxy:ismMapFluidEventsBuf',
           ISM_MAP_FLUID_MAX_EVENTS * ISM_MAP_FLUID_EVENT_STRIDE * 4,
         ),
-        fluidStepIndex: growableBuffer(
-          'galaxy:ismMapFluidStepIndexBuf',
-          256,
-          GPUBufferUsage.UNIFORM,
-        ),
+        fluidStepIndex: bufferSlot('galaxy:ismMapFluidStepIndexBuf', GPUBufferUsage.UNIFORM, 256),
         orientationSigma: uniformBuffer('galaxy:ismMapOrientationSigmaUbo', 16),
         orientationPedestal: uniformBuffer('galaxy:ismMapOrientationPedestalUbo', 32),
         survivorParams: uniformBuffer('galaxy:ismMapRingReduceSurvivorParams', 16),
         armCloudFluxParams: uniformBuffer('galaxy:ismMapRingReduceArmCloudFluxWeightSumParams', 16),
         armSpurFluxParams: uniformBuffer('galaxy:ismMapRingReduceArmSpurFluxWeightSumParams', 16),
-        dustRenorm: storageBuffer('galaxy:ismMapDustRenorm', 4, undefined, COPY_SRC),
-        armCloudRenorm: storageBuffer('galaxy:ismMapArmCloudRenorm', 4, undefined, COPY_SRC),
-        spurCloudRenorm: storageBuffer('galaxy:ismMapSpurCloudRenorm', 4, undefined, COPY_SRC),
+        dustRenorm: storageBuffer('galaxy:ismMapDustRenorm', 4, undefined, GPUBufferUsage.COPY_SRC),
+        armCloudRenorm: storageBuffer(
+          'galaxy:ismMapArmCloudRenorm',
+          4,
+          undefined,
+          GPUBufferUsage.COPY_SRC,
+        ),
+        spurCloudRenorm: storageBuffer(
+          'galaxy:ismMapSpurCloudRenorm',
+          4,
+          undefined,
+          GPUBufferUsage.COPY_SRC,
+        ),
         mapSampler: ISM_MAP_SAMPLER,
         textures: keyed('galaxy:ismMapTextures', (name) => ({
           texture: textureSpec(`galaxy:ismTex:${name}`, {

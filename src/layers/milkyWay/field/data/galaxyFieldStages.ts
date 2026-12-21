@@ -17,7 +17,7 @@ import { buildDustDispatchInput } from '../placement/utils/buildDustDispatchInpu
 import { buildSpurCloudDispatchInput } from '../placement/utils/buildSpurCloudDispatchInput';
 import { ismMapGridRadiusOrDefault } from '../ismMap/utils/ismMapGridRadiusOrDefault';
 import { ISM_MAP_AZ } from '../ismMap/data/ismMapAz';
-import { writeGrowable } from '../../../../services/gpu/resources/writeGrowable';
+import { uploadFieldComps } from '../utils/uploadFieldComps';
 import { clearIsmMapOutput } from '../ismMap/utils/clearIsmMapOutput';
 import { ismTexture } from '../ismMap/resident/utils/ismTexture';
 import { writeIsmMapGrid } from '../ismMap/utils/writeIsmMapGrid';
@@ -148,8 +148,8 @@ export const GALAXY_FIELD_STAGES: readonly FieldStage[] = [
     after: [],
     key: (ctx) => [ctx.model.fieldPack.get(ctx.input)],
     run: (ctx) => {
-      writeGrowable(
-        ctx.device,
+      uploadFieldComps(
+        ctx,
         ctx.field.resources.fieldComps,
         ctx.model.fieldPack.get(ctx.input).packed,
       );
@@ -161,11 +161,7 @@ export const GALAXY_FIELD_STAGES: readonly FieldStage[] = [
     after: [],
     key: (ctx) => [ctx.model.hiiPack.get(ctx.input)],
     run: (ctx) => {
-      writeGrowable(
-        ctx.device,
-        ctx.field.resources.hiiComps,
-        ctx.model.hiiPack.get(ctx.input).packed,
-      );
+      uploadFieldComps(ctx, ctx.field.resources.hiiComps, ctx.model.hiiPack.get(ctx.input).packed);
     },
   },
   {

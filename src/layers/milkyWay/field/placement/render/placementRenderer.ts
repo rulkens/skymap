@@ -7,7 +7,7 @@ import type { PlacementRenderer } from '../@types/PlacementRenderer';
 import type { PlacementStagingName } from '../@types/PlacementStagingName';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
-import { growableBuffer } from '../../../../../services/gpu/resources/growableBuffer';
+import { bufferSlot } from '../../../../../services/gpu/resources/bufferSlot';
 import { keyed } from '../../../../../services/gpu/resources/keyed';
 import { readbackBuffer } from '../../../../../services/gpu/resources/readbackBuffer';
 import { storageBuffer } from '../../../../../services/gpu/resources/storageBuffer';
@@ -35,8 +35,6 @@ import { placeDustPipeline } from './pipelines/placeDustPipeline';
 import { placeSpurCloudPipeline } from './pipelines/placeSpurCloudPipeline';
 import { ringScanPipeline } from './pipelines/ringScanPipeline';
 
-const COPY_SRC = GPUBufferUsage.COPY_SRC;
-
 export function createPlacementRenderer(device: GPUDevice): PlacementRenderer {
   return createRenderer(
     device,
@@ -63,23 +61,28 @@ export function createPlacementRenderer(device: GPUDevice): PlacementRenderer {
           'galaxy:placeDustMass',
           MAX_PARTICLE_COUNT * 4,
           undefined,
-          COPY_SRC,
+          GPUBufferUsage.COPY_SRC,
         ),
         armFlux: storageBuffer(
           'galaxy:placeArmCloudFluxWeight',
           ARM_CLOUD_MAX_COUNT * 4,
           undefined,
-          COPY_SRC,
+          GPUBufferUsage.COPY_SRC,
         ),
         spurFlux: storageBuffer(
           'galaxy:placeArmSpurCloudFluxWeight',
           SPUR_CLOUD_MAX_COUNT * 4,
           undefined,
-          COPY_SRC,
+          GPUBufferUsage.COPY_SRC,
         ),
-        armRecords: growableBuffer('galaxy:placeArmCloudRecords', ARM_CLOUD_ARM_RECORD_FLOATS * 4),
-        spurRecords: growableBuffer(
+        armRecords: bufferSlot(
+          'galaxy:placeArmCloudRecords',
+          GPUBufferUsage.STORAGE,
+          ARM_CLOUD_ARM_RECORD_FLOATS * 4,
+        ),
+        spurRecords: bufferSlot(
           'galaxy:placeArmSpurCloudRecords',
+          GPUBufferUsage.STORAGE,
           ARM_SPUR_CLOUD_RECORD_FLOATS * 4,
         ),
         scans: keyed('galaxy:ismMapCdfScans', (_key: string) => ({
@@ -88,7 +91,7 @@ export function createPlacementRenderer(device: GPUDevice): PlacementRenderer {
             'galaxy:ismMapDustCdfScanPrefix',
             ISM_MAP_RINGS * ISM_MAP_AZ * 4,
             undefined,
-            COPY_SRC,
+            GPUBufferUsage.COPY_SRC,
           ),
           ringTotals: storageBuffer('galaxy:ismMapDustCdfScanRingTotals', ISM_MAP_RINGS * 4),
           armEnvelope: storageBuffer(

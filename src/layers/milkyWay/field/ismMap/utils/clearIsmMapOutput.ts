@@ -1,6 +1,6 @@
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
 import type { IsmMapDef } from '../@types/IsmMapDef';
-import { ISM_TEXTURES } from '../data/ismTextures';
+import { ISM_TEXTURES } from '../render/textures/ismTextures';
 import { ismTexture } from '../resident/utils/ismTexture';
 
 /**

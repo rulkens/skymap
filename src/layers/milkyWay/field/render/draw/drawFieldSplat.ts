@@ -1,3 +1,4 @@
+import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
@@ -19,7 +20,7 @@ export const drawFieldSplat: DrawFn<
       device,
       FIELD_SPLAT_LAYOUT,
       resources.fieldUniforms,
-      resources.fieldComps.buffer,
+      ensureBufferBytes(device, resources.fieldComps, 0),
       // A filtered sample: the transmit target has the dust map's size, not this pass's.
       resources.dustMapSampler,
       textures.dustTransmit,

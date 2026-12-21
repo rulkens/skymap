@@ -1,7 +1,7 @@
 import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
 import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { writeGrowable } from '../../../../../../services/gpu/resources/writeGrowable';
+import { ensureBufferBytes } from '../../../../../../services/gpu/resources/ensureBufferBytes';
 import { discLightScaleLength } from '../../../mixture/utils/discLightScaleLength';
 import type { PlaceArmSpurCloudDispatchInput } from '../../@types/PlaceArmSpurCloudDispatchInput';
 import type { PlacementDef } from '../../@types/PlacementDef';
@@ -25,7 +25,8 @@ export const dispatchPlaceSpurCloud: DispatchFn<
   );
   if (!(weightSum > 0)) return;
   const { device, resources, pipelines } = placement;
-  const records = writeGrowable(device, resources.spurRecords, recordsData);
+  const records = ensureBufferBytes(device, resources.spurRecords, recordsData.byteLength);
+  device.queue.writeBuffer(records, 0, recordsData);
   device.queue.writeBuffer(
     resources.spurParams,
     0,

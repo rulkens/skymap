@@ -10,9 +10,11 @@ import { ISM_MAP_WORKGROUP_SIZE } from '../../data/ismMapWorkgroupSize';
 import { buildGalaxyIsmMapArmForcing } from '../../utils/buildGalaxyIsmMapArmForcing';
 import { buildGalaxyIsmMapFluidEvents } from '../../utils/buildGalaxyIsmMapFluidEvents';
 import { ismTexture } from '../../resident/utils/ismTexture';
-import { packIsmMapFluidConstants } from '../../utils/packIsmMapFluidConstants';
+import { ismMapFluidEventWindow } from '../../utils/ismMapFluidEventWindow';
 import { packIsmMapFluidEvents } from '../../utils/packIsmMapFluidEvents';
-import { packIsmMapFluidStepIndex } from '../../utils/packIsmMapFluidStepIndex';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
+import { ISM_MAP_FLUID_CONSTANTS } from '../uniforms/ismMapFluidConstants';
+import { ISM_MAP_FLUID_STEP_INDEX } from '../uniforms/ismMapFluidStepIndex';
 import { FLUID_PACK_LAYOUT } from '../layouts/fluidPackLayout';
 import { FLUID_STEP_LAYOUT } from '../layouts/fluidStepLayout';
 import { FLUID_VELOCITY_LAYOUT } from '../layouts/fluidVelocityLayout';
@@ -38,7 +40,11 @@ export const dispatchIsmMapFluid: DispatchFn<IsmMapDef, [input: IsmMapFluidDispa
   const velocity = ismTexture(ism, 'fluidVelocity');
   const starsVelocity = ismTexture(ism, 'fluidStarsVelocity');
 
-  device.queue.writeBuffer(resources.fluidConstants, 0, packIsmMapFluidConstants({ grid, fluid }));
+  writeUniformBuffer(device, resources.fluidConstants, ISM_MAP_FLUID_CONSTANTS, {
+    ...fluid,
+    rMin: grid.rMin,
+    rMax: grid.rMax,
+  });
   device.queue.writeTexture(
     { texture: ismTexture(ism, 'armForcing') },
     buildGalaxyIsmMapArmForcing(geometry, tuning),
@@ -53,11 +59,16 @@ export const dispatchIsmMapFluid: DispatchFn<IsmMapDef, [input: IsmMapFluidDispa
   const steps = fluid.steps;
   const stride = device.limits.minUniformBufferOffsetAlignment;
   const stepIndex = ensureBufferBytes(device, resources.fluidStepIndex, steps * stride);
-  device.queue.writeBuffer(
-    stepIndex,
-    0,
-    packIsmMapFluidStepIndex(events, steps, fluid.impulseDuration, stride),
-  );
+  for (let step = 0; step < steps; step++) {
+    const { start, end } = ismMapFluidEventWindow(events, step, fluid.impulseDuration);
+    writeUniformBuffer(
+      device,
+      stepIndex,
+      ISM_MAP_FLUID_STEP_INDEX,
+      { step, activeStart: start, activeEnd: end },
+      step * stride,
+    );
+  }
 
   for (let s = 0; s < steps; s++) {
     const prev = s % 2 === 0 ? stateA : stateB;
