@@ -137,6 +137,7 @@ function makeDevice(
   const passDescriptors: Array<Record<string, unknown>> = [];
   const copyOrigins: Array<{ x: number; y: number; z: number }> = [];
   const landCompiles: (() => void)[] = [];
+  const failCompiles: (() => void)[] = [];
   let commandEncoderCount = 0;
   let copyCount = 0;
 
@@ -202,14 +203,16 @@ function makeDevice(
     createPipelineLayout: vi.fn(() => ({})),
     createRenderPipelineAsync: vi.fn(
       () =>
-        new Promise<object>((resolve) => {
+        new Promise<object>((resolve, reject) => {
           landCompiles.push(() => resolve({}));
+          failCompiles.push(() => reject(new Error('compile failed')));
         }),
     ),
   };
 
   return {
     landCompiles: () => landCompiles.splice(0).forEach((land) => land()),
+    failCompiles: () => failCompiles.splice(0).forEach((fail) => fail()),
     device: device as unknown as GPUDevice,
     createTextureCalls,
     passDescriptors,
@@ -310,7 +313,7 @@ describe('createPickProgram', () => {
     expect(callLog).toEqual(['a', 'd']);
   });
 
-  it('pick skips a pass whose pick pipeline is compiling', async () => {
+  it('pick holds while a pick pipeline compiles, then resolves against it', async () => {
     const { device, landCompiles } = makeDevice();
     vi.mocked(pickFrameContext).mockReturnValue(makeCtx());
     const spec = trivialPipelineSpec('pick-row');
@@ -331,14 +334,48 @@ describe('createPickProgram', () => {
       ],
     });
 
-    // Compiling: the pass is skipped, so the click misses.
-    expect(await program.pick(10, 10)).toBeNull();
+    // Compiling: the pick is held (not resolved as a miss, which would deselect).
+    let settled = false;
+    const held = program.pick(10, 10).then((hit) => {
+      settled = true;
+      return hit;
+    });
+    await Promise.resolve();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(settled).toBe(false);
     expect(drawPick).not.toHaveBeenCalled();
 
     landCompiles();
-    await renderPipeline(device, spec);
-    await program.pick(10, 10);
+    await held;
     expect(drawPick).toHaveBeenCalledTimes(1);
+  });
+
+  it('pick resolves as a miss, not a hold, when the pick pipeline failed to compile', async () => {
+    const { device, failCompiles } = makeDevice();
+    vi.mocked(pickFrameContext).mockReturnValue(makeCtx());
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const spec = trivialPipelineSpec('pick-row-failed');
+    const drawPick = vi.fn();
+    const program = createPickProgram({
+      device,
+      canvas: CANVAS,
+      state: makeState(() => undefined),
+      passes: [
+        makeContentPass({
+          slab: COSMO,
+          enabled: true,
+          drawPick,
+          pickRenderers: () => ({
+            row: { label: 'pick', pipelines: { pick: spec } } as unknown as Renderer,
+          }),
+        }),
+      ],
+    });
+
+    const held = program.pick(10, 10);
+    failCompiles();
+    expect(await held).toBeNull();
+    expect(drawPick).not.toHaveBeenCalled();
   });
 
   it('admits a layer whose pickEnabled widens its enabled gate (pick set ⊃ draw set)', async () => {

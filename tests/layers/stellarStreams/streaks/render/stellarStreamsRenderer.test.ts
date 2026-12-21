@@ -5,7 +5,7 @@ import { uploadStellarStreams } from '../../../../../src/layers/stellarStreams/s
 import { ready } from '../../../../../src/services/gpu/ready';
 import { createStellarStreamsRenderer } from '../../../../../src/layers/stellarStreams/streaks/render/stellarStreamsRenderer';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
-import { CAMERA_UNIFORM_BYTES } from '../../../../../src/services/gpu/lib/cameraUniforms';
+import VERTEX from '../../../../../src/services/gpu/shaders/selectionRing/vertex.wesl?static';
 import { STELLAR_STREAMS_LOOKS } from '../../../../../src/layers/stellarStreams/streaks/data/stellarStreamsLooks';
 import type { StellarStreamsLook } from '../../../../../src/layers/stellarStreams/streaks/@types/StellarStreamsLook';
 import type { StellarStreamsFocus } from '../../../../../src/layers/stellarStreams/streaks/@types/StellarStreamsFocus';
@@ -14,8 +14,11 @@ import { STELLAR_STREAMS_RECORD_F32 } from '../../../../../src/layers/stellarStr
 import { STELLAR_STREAMS_VERTEX_LAYOUT } from '../../../../../src/layers/stellarStreams/streaks/render/layouts/stellarStreamsVertexLayout';
 import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
+// The generated struct size: the one place the camera prefix's byte count lives.
+const CAMERA_BYTES = VERTEX.structs.CameraUniforms.uniform.size;
+
 // `Uniforms` in streaks/io.wesl: eye xyz after the camera prefix, then the look lanes.
-const INTENSITY = CAMERA_UNIFORM_BYTES / 4 + 3;
+const INTENSITY = CAMERA_BYTES / 4 + 3;
 
 async function setup() {
   const device = fakeGpuDevice();
