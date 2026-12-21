@@ -6,6 +6,7 @@ import type { ShaderSource } from '../../../../../packages/shared/src/@types/ren
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { PREMULTIPLIED_OVER_BLEND } from '../../lib/blendStates';
 import { OCCLUSION_COVERAGE_LAYOUT } from '../labels/occlusionCoverageGroup';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'selectionRing.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'selectionRing.fragment', code: fsCode };
@@ -15,8 +16,8 @@ const FRAGMENT_OCCLUDE: ShaderSource = {
 };
 
 export const SELECTION_RING_LAYOUT = bindGroupLayoutSpec('selection-ring-bgl', [
-  { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-  { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
+  bufferEntry(1, GPUShaderStage.VERTEX, 'uniform'),
 ]);
 
 // Both pipelines draw the identical geometry into the identical target; only the

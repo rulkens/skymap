@@ -7,16 +7,13 @@ import type { ShaderSource } from '../../../../../packages/shared/src/@types/ren
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { STELLAR_STREAMS_RECORD_F32 } from '../../catalog/data/stellarStreamsFormat.constants';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'stellar-streams-vs', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'stellar-streams-fs', code: fsCode };
 
 export const STELLAR_STREAMS_LAYOUT = bindGroupLayoutSpec('stellar-streams-bgl', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
 export function stellarStreamsPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {

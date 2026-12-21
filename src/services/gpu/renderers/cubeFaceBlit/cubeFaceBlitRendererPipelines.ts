@@ -2,11 +2,12 @@ import blitCode from '../../shaders/cubeFaceBlit/cubeFaceBlit.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const BLIT: ShaderSource = { label: 'cubeFaceBlit', code: blitCode };
 
 export const CUBE_FACE_BLIT_LAYOUT = bindGroupLayoutSpec('cubeFaceBlit-bgl', [
-  { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.FRAGMENT, 'uniform'),
   {
     binding: 1,
     visibility: GPUShaderStage.FRAGMENT,

@@ -7,37 +7,28 @@
 import cutCode from '../shaders/octree/cut.wesl?static';
 import type { ComputePipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 import type { ShaderSource } from '../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
+import { bufferEntry } from '../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 
 const CUT: ShaderSource = { label: 'octree.cut', code: cutCode };
 
-const bufferEntry = (
-  binding: number,
-  visibility: GPUShaderStageFlags,
-  type: GPUBufferBindingType,
-): GPUBindGroupLayoutEntry => ({ binding, visibility, buffer: { type } });
-const computeEntry = (binding: number, type: GPUBufferBindingType) =>
-  bufferEntry(binding, GPUShaderStage.COMPUTE, type);
-const drawEntry = (binding: number, type: GPUBufferBindingType) =>
-  bufferEntry(binding, GPUShaderStage.VERTEX, type);
-
 export const STAR_CUT_COMPUTE_LAYOUT = bindGroupLayoutSpec('star-cut-compute-bgl', [
-  computeEntry(0, 'uniform'),
-  computeEntry(1, 'read-only-storage'),
-  computeEntry(2, 'storage'),
-  computeEntry(3, 'storage'),
-  computeEntry(4, 'storage'),
-  computeEntry(5, 'storage'),
-  computeEntry(6, 'storage'),
-  computeEntry(7, 'read-only-storage'),
+  bufferEntry(0, GPUShaderStage.COMPUTE, 'uniform'),
+  bufferEntry(1, GPUShaderStage.COMPUTE, 'read-only-storage'),
+  bufferEntry(2, GPUShaderStage.COMPUTE, 'storage'),
+  bufferEntry(3, GPUShaderStage.COMPUTE, 'storage'),
+  bufferEntry(4, GPUShaderStage.COMPUTE, 'storage'),
+  bufferEntry(5, GPUShaderStage.COMPUTE, 'storage'),
+  bufferEntry(6, GPUShaderStage.COMPUTE, 'storage'),
+  bufferEntry(7, GPUShaderStage.COMPUTE, 'read-only-storage'),
 ]);
 
 export const OCTREE_CUT_DRAW_LAYOUT = bindGroupLayoutSpec('star-cut-draw-bgl', [
-  drawEntry(0, 'uniform'),
-  drawEntry(1, 'read-only-storage'),
-  drawEntry(2, 'read-only-storage'),
-  drawEntry(3, 'read-only-storage'),
-  drawEntry(4, 'uniform'),
+  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
+  bufferEntry(1, GPUShaderStage.VERTEX, 'read-only-storage'),
+  bufferEntry(2, GPUShaderStage.VERTEX, 'read-only-storage'),
+  bufferEntry(3, GPUShaderStage.VERTEX, 'read-only-storage'),
+  bufferEntry(4, GPUShaderStage.VERTEX, 'uniform'),
 ]);
 
 const cutPipeline = (entryPoint: string): ComputePipelineSpec => ({

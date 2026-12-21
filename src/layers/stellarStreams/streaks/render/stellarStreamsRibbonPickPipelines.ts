@@ -9,13 +9,14 @@ import { NEAR0, SLAB_REVERSED_Z } from '../../../../services/engine/frame/slabs'
 import { pickDepthFormat } from '../../../../services/engine/frame/pickProgram';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { STELLAR_STREAM_RIBBON_RECORD_LANES } from '../data/stellarStreamRibbonRecord.constants';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'stellar-streams-ribbon-pick-vs', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'stellar-streams-ribbon-pick-fs', code: fsCode };
 
 export const STELLAR_STREAMS_RIBBON_PICK_LAYOUT = bindGroupLayoutSpec(
   'stellar-streams-ribbon-pick-bgl',
-  [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } }],
+  [bufferEntry(0, GPUShaderStage.VERTEX, 'uniform')],
 );
 
 export const STELLAR_STREAMS_RIBBON_PICK_PIPELINE: RenderPipelineSpec = {

@@ -37,6 +37,7 @@ import type { SampledDepthSceneOcclusion } from '../../../../@types/rendering/Sa
 import type { SampledDepthKmFrame } from '../../../../@types/rendering/SampledDepthKmFrame';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 // The group index the overlay pipelines bind this joint at. Named once here
 // so the TS `setBindGroup(OCCLUSION_COVERAGE_GROUP_INDEX, ...)` and the WESL
@@ -63,11 +64,7 @@ export const OCCLUSION_COVERAGE_LAYOUT = bindGroupLayoutSpec('occlusion-coverage
     visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX,
     texture: { sampleType: 'depth' },
   },
-  {
-    binding: 2,
-    visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(2, GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX, 'uniform'),
 ]);
 
 /**

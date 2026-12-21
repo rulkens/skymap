@@ -5,6 +5,7 @@ import type { ShaderSource } from '../../../../../packages/shared/src/@types/ren
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../lib/blendStates';
 import { UNIT_QUAD_VERTEX_LAYOUT } from '../../lib/unitQuad';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 /** Per-glyph instance-buffer stride — see the renderer header's byte table. */
 export const LABEL3D_GLYPH_INSTANCE_BYTES = 44;
@@ -17,12 +18,8 @@ const FRAGMENT: ShaderSource = { label: 'labels3d.fragment', code: fsCode };
 // bindings labelRenderer's BGL uses, which is what lets fragment.wesl
 // `import package::lib::msdf::shadeMsdf` instead of copying median3.
 export const LABEL3D_LAYOUT = bindGroupLayoutSpec('label3d-bgl', [
-  { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-  {
-    binding: 1,
-    visibility: GPUShaderStage.VERTEX,
-    buffer: { type: 'read-only-storage' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
+  bufferEntry(1, GPUShaderStage.VERTEX, 'read-only-storage'),
   {
     binding: 2,
     visibility: GPUShaderStage.FRAGMENT,

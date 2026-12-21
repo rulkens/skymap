@@ -12,6 +12,7 @@ import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { OCTREE_CUT_DRAW_LAYOUT } from '../../../../services/gpu/octree/octreeCutGpuPipelines';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'starCatalog.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'starCatalog.fragment', code: fsCode };
@@ -20,15 +21,11 @@ const PICK_FRAGMENT: ShaderSource = { label: 'starCatalogPick.pickFragment', cod
 
 export const STAR_CAMERA_LAYOUT = bindGroupLayoutSpec('star-catalog-camera-bgl', [
   // FRAGMENT for the pick fragment's `pickCode` read (starCatalog/pickFragment.wesl).
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
 export const STAR_RECORDS_LAYOUT = bindGroupLayoutSpec('star-catalog-records-bgl', [
-  { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
+  bufferEntry(0, GPUShaderStage.VERTEX, 'read-only-storage'),
 ]);
 
 // @group(1) is the octree cut's draw bind group.

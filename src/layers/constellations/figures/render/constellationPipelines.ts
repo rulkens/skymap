@@ -11,16 +11,13 @@ import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/
 import { UNIT_QUAD_VERTEX_LAYOUT } from '../../../../services/gpu/lib/unitQuad';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { FLOATS_PER_SEGMENT } from './buildConstellationInstances';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'constellations.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'constellations.fragment', code: fsCode };
 
 export const CONSTELLATION_UNIFORMS_LAYOUT = bindGroupLayoutSpec('constellations-bgl-uniforms', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
 export function constellationPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {

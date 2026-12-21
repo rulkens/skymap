@@ -6,16 +6,13 @@ import type { ShaderSource } from '../../../../../packages/shared/src/@types/ren
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import vsCode from '../../../../services/gpu/shaders/bodies/cloudShell/vertex.wesl?static';
 import fsCode from '../../../../services/gpu/shaders/bodies/cloudShell/fragment.wesl?static';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'cloudShell.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'cloudShell.fragment', code: fsCode };
 
 export const CLOUD_SHELL_LAYOUT = bindGroupLayoutSpec('cloudShell-bgl', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
   { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
   { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
 ]);

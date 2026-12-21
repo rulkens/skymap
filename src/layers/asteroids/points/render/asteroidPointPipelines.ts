@@ -9,18 +9,19 @@ import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { NEAR0, SLAB_REVERSED_Z } from '../../../../services/engine/frame/slabs';
 import { pickDepthFormat } from '../../../../services/engine/frame/pickProgram';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 const VERTEX: ShaderSource = { label: 'asteroidPoints.vertex', code: vsCode };
 const FRAGMENT: ShaderSource = { label: 'asteroidPoints.fragment', code: fsCode };
 
 export const ASTEROID_POINTS_LAYOUT = bindGroupLayoutSpec('asteroid-points-bgl', [
-  { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
   { binding: 1, visibility: GPUShaderStage.VERTEX, texture: { sampleType: 'depth' } },
-  { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-  { binding: 3, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-  { binding: 4, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-  { binding: 5, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-  { binding: 6, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
+  bufferEntry(2, GPUShaderStage.VERTEX, 'uniform'),
+  bufferEntry(3, GPUShaderStage.VERTEX, 'read-only-storage'),
+  bufferEntry(4, GPUShaderStage.VERTEX, 'read-only-storage'),
+  bufferEntry(5, GPUShaderStage.VERTEX, 'read-only-storage'),
+  bufferEntry(6, GPUShaderStage.VERTEX, 'read-only-storage'),
 ]);
 
 export function asteroidPointPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {

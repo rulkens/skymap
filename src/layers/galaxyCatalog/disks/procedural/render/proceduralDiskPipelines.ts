@@ -9,6 +9,7 @@ import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/servi
 import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
 import { FOCUS_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/focusUniforms';
 import { QUAD_INSTANCE_BUFFER } from '../../quad/render/instancedQuadPipelines';
+import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 export const PROCEDURAL_DISK_VERTEX: ShaderSource = {
   label: 'proceduralDisks.vertex',
@@ -24,11 +25,7 @@ const PICK_FRAGMENT: ShaderSource = { label: 'proceduralDisks.pick.fs', code: pi
 
 /** The visual pipeline's layout: no atlas. Tagged VERTEX | FRAGMENT though the fragment doesn't read `u`, so the signature matches the pick layout. */
 export const PROCEDURAL_DISK_LAYOUT = bindGroupLayoutSpec('proceduralDisks-bgl', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
 /**
@@ -38,13 +35,7 @@ export const PROCEDURAL_DISK_LAYOUT = bindGroupLayoutSpec('proceduralDisks-bgl',
  */
 export const PROCEDURAL_PICK_CAMERA_LAYOUT = bindGroupLayoutSpec(
   'proceduralDisks-pick-camera-bgl',
-  [
-    {
-      binding: 0,
-      visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-      buffer: { type: 'uniform' },
-    },
-  ],
+  [bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform')],
 );
 
 export function proceduralPickPipeline(reversedZ: boolean): RenderPipelineSpec {
