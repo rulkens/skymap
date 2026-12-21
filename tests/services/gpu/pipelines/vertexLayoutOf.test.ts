@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { vertexLayoutOf } from '../../../../packages/shared/src/services/gpu/pipelines/vertexLayoutOf';
-import GLINT from '../../../../src/services/gpu/shaders/bodies/bodyGlint/vertex.wesl?static';
-import EARTH from '../../../../src/services/gpu/shaders/bodies/earth/vertex.wesl?static';
+import {
+  INSTANCE_SHADER as GLINT,
+  UV_SHADER as EARTH,
+} from '../../../helpers/gpu/vertexShaderFixtures';
 
 describe('vertexLayoutOf', () => {
   it('packs every input in location order, formats from the WGSL types', () => {

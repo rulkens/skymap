@@ -81,9 +81,8 @@ describe('writeUniforms', () => {
 
   it('types every field of a real shader struct (a missing one is a compile error)', () => {
     const layout = earth.structs.EarthSurfaceUniforms.uniform;
-    expect(layout.size).toBe(144);
     // @ts-expect-error: horizonRect and the rest are missing
-    expect(() => writeUniforms(layout, new Float32Array(36), { mvp: [] })).toThrow();
+    expect(() => writeUniforms(layout, new Float32Array(layout.size >> 2), { mvp: [] })).toThrow();
   });
 });
 

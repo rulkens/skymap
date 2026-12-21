@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { vertexLayoutOf } from '../../../packages/shared/src/services/gpu/pipelines/vertexLayoutOf';
 import { writeVertices } from '../../../src/utils/gpu/writeVertices';
-import GLINT from '../../../src/services/gpu/shaders/bodies/bodyGlint/vertex.wesl?static';
-import STAR_PICK from '../../../src/services/gpu/shaders/bodies/starPointPick.wesl?static';
+import {
+  ID_SHADER as STAR_PICK,
+  INSTANCE_SHADER as GLINT,
+} from '../../helpers/gpu/vertexShaderFixtures';
 
 function recordingDevice() {
   const writes: { offset: number; bytes: ArrayBuffer }[] = [];

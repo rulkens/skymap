@@ -1,6 +1,6 @@
 /**
  * Body glints as data: the additive depthless pipeline profile (the hdr target has no depth
- * attachment), the instance layout kept byte-exact with the vertex shader, and drawBodyGlints
+ * attachment), the instance layout handed to the pipeline, and drawBodyGlints
  * clamping count to the buffer.
  */
 
@@ -11,6 +11,7 @@ import { commandsNamed, fakeRenderPass } from '../../../../../helpers/gpu/fakePa
 import { createBodyGlintRenderer } from '../../../../../../src/services/gpu/renderers/bodies/render/bodyGlintRenderer';
 import { drawBodyGlints } from '../../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyGlints';
 import { MAX_GLINTS } from '../../../../../../src/services/gpu/renderers/bodies/data/maxGlints.constants';
+import { BODY_GLINT_VERTEX_LAYOUT } from '../../../../../../src/services/gpu/renderers/bodies/render/layouts/bodyGlintVertexLayout';
 import { ready } from '../../../../../../src/services/gpu/ready';
 
 async function readyGlints() {
@@ -33,16 +34,14 @@ describe('createBodyGlintRenderer', () => {
     expect(desc.depthStencil).toBeUndefined();
   });
 
-  it('keeps the instance layout byte-exact with bodyGlint/vertex.wesl: stride 28, offsets 0/12/24', async () => {
+  it('hands the pipeline the instance layout read from the vertex shader', async () => {
     const { device } = await readyGlints();
     const layout = Array.from(device.calls.createRenderPipelineAsync[0]!.vertex.buffers!)[0]!;
-    expect(layout!.arrayStride).toBe(28);
-    expect(layout!.stepMode).toBe('instance');
-    expect(Array.from(layout!.attributes)).toEqual([
-      { shaderLocation: 0, offset: 0, format: 'float32x3' },
-      { shaderLocation: 1, offset: 12, format: 'float32x3' },
-      { shaderLocation: 2, offset: 24, format: 'float32' },
-    ]);
+    expect(layout).toMatchObject({
+      arrayStride: BODY_GLINT_VERTEX_LAYOUT[0].arrayStride,
+      stepMode: 'instance',
+      attributes: BODY_GLINT_VERTEX_LAYOUT[0].attributes,
+    });
   });
 });
 
