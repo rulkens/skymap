@@ -71,8 +71,16 @@ const PIPELINE_AS_DATA_SELECTORS = [
   },
 ];
 
+// A bind group is `cachedBindGroup(device, LAYOUT, ...resources)`: one group per set of resources.
+const BIND_GROUP_SELECTOR = {
+  selector: 'CallExpression[callee.property.name=createBindGroup]',
+  message:
+    'Bind groups come from cachedBindGroup(device, LAYOUT, ...resources) in services/gpu/resources.',
+};
+
 // A renderer declares its buffers, textures and samplers; services/gpu/resources makes them.
 const RESOURCE_SELECTORS = [
+  BIND_GROUP_SELECTOR,
   {
     selector: 'CallExpression[callee.property.name=/^(createBuffer|createTexture|createSampler)$/]',
     message:
@@ -151,6 +159,18 @@ export default tseslint.config(
       'packages/shared/src/services/gpu/shaderCompileLogger.ts',
     ],
     rules: { 'no-restricted-syntax': ['error', ...PIPELINE_AS_DATA_SELECTORS] },
+  },
+
+  // GPU helpers outside the renderer blocks below (those carry BIND_GROUP_SELECTOR themselves).
+  {
+    files: ['src/services/gpu/**/*.{ts,tsx}', 'src/utils/gpu/**/*.{ts,tsx}'],
+    ignores: [
+      'src/services/gpu/resources/cachedBindGroup.ts',
+      'packages/shared/src/services/gpu/pipelines/**',
+    ],
+    rules: {
+      'no-restricted-syntax': ['error', ...PIPELINE_AS_DATA_SELECTORS, BIND_GROUP_SELECTOR],
+    },
   },
 
   // Renderer code (a Layer, a shared renderer, the scene workbench's renderers) declares its GPU

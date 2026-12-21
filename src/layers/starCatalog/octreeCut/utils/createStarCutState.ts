@@ -1,7 +1,7 @@
 import type { OctreeCutState } from '../@types/OctreeCutState';
 import type { Octree } from '../../../../@types/octree/Octree';
 import type { OctreeDrawStream } from '../@types/OctreeDrawStream';
-import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { cachedBindGroup } from '../../../../services/gpu/resources/cachedBindGroup';
 import { createResource } from '../../../../services/gpu/resources/createResource';
 import { storageBuffer } from '../../../../services/gpu/resources/storageBuffer';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
@@ -54,41 +54,25 @@ export function createStarCutState(
     uniformBuffer(`star-cut-uniforms-${label}`, CUT_UNIFORM_BYTES),
   );
 
-  const bind = (binding: number, buffer: GPUBuffer): GPUBindGroupEntry => ({
-    binding,
-    resource: { buffer },
-  });
   const drawBindGroup = (stream: OctreeDrawStream, list: GPUBuffer): GPUBindGroup =>
-    device.createBindGroup({
-      label: `star-cut-draw-bg-${stream}-${label}`,
-      layout: bindGroupLayout(device, STAR_CUT_DRAW_LAYOUT),
-      entries: [
-        bind(0, uniforms),
-        bind(1, nodes),
-        bind(2, opacity),
-        bind(3, list),
-        bind(4, streams[stream]),
-      ],
-    });
+    cachedBindGroup(device, STAR_CUT_DRAW_LAYOUT, uniforms, nodes, opacity, list, streams[stream]);
   return {
     buffers: [opacity, leafList, aggList, draws, hist, uniforms],
     uniforms,
     opacity,
     draws,
-    computeBindGroup: device.createBindGroup({
-      label: `star-cut-compute-bg-${label}`,
-      layout: bindGroupLayout(device, STAR_CUT_COMPUTE_LAYOUT),
-      entries: [
-        bind(0, uniforms),
-        bind(1, nodes),
-        bind(2, opacity),
-        bind(3, leafList),
-        bind(4, aggList),
-        bind(5, draws),
-        bind(6, hist),
-        bind(7, slotRows),
-      ],
-    }),
+    computeBindGroup: cachedBindGroup(
+      device,
+      STAR_CUT_COMPUTE_LAYOUT,
+      uniforms,
+      nodes,
+      opacity,
+      leafList,
+      aggList,
+      draws,
+      hist,
+      slotRows,
+    ),
     drawBindGroups: {
       leaf: drawBindGroup('leaf', leafList),
       aggregate: drawBindGroup('aggregate', aggList),

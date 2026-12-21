@@ -1,6 +1,6 @@
 import type { Octree } from '../../../../@types/octree/Octree';
 import type { OctreeChunk } from '../../../../@types/octree/OctreeChunk';
-import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { cachedBindGroup } from '../../../../services/gpu/resources/cachedBindGroup';
 import { createResource } from '../../../../services/gpu/resources/createResource';
 import { storageBuffer } from '../../../../services/gpu/resources/storageBuffer';
 import { WORD_BYTES } from '../../../../services/gpu/octree/octreeCutLayout';
@@ -49,11 +49,7 @@ export function uploadStarCatalog(
     slotChunks: new Array<OctreeChunk<StarColumns> | null>(poolSlots).fill(null),
     pickSlotChunks: new Array<OctreeChunk<StarColumns> | null>(poolSlots).fill(null),
     recordsBuffer,
-    recordsBindGroup: device.createBindGroup({
-      label: `star-catalog-records-bg-${source}`,
-      layout: bindGroupLayout(device, STAR_RECORDS_LAYOUT),
-      entries: [{ binding: 0, resource: { buffer: recordsBuffer } }],
-    }),
+    recordsBindGroup: cachedBindGroup(device, STAR_RECORDS_LAYOUT, recordsBuffer),
   });
   return poolSlots;
 }
