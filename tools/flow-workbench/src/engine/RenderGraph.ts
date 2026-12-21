@@ -11,28 +11,36 @@
  * recreated whenever the drawable resizes, so a cached `GPUTextureView` would
  * dangle. Callers fetch the live view each frame.
  *
- * The blit pipeline uses `layout:'auto'`; its bind-group layout is therefore
- * derived from this pipeline and only valid here, so the bind group is rebuilt
- * (alongside the texture) inside `resize` rather than handed in from outside.
+ * The blit bind group is rebuilt alongside the texture inside `resize`: it
+ * binds the accum view, which dies with the texture.
  *
  * The blit uniform write order is `[exposure, contrast]`.
  */
 import type { RenderGraph } from '../../@types/engine/RenderGraph';
+import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bufferEntry } from '../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import blitWgsl from './shaders/blit.wesl?static';
 
 const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
 
-export function createRenderGraph(
+// Fragment-only: blit.wesl's `vsFullscreen` reads no binding.
+const BLIT_LAYOUT = bindGroupLayoutSpec('flow:blit-bgl', [
+  { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
+  { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
+  bufferEntry(2, GPUShaderStage.FRAGMENT, 'uniform'),
+]);
+
+export async function createRenderGraph(
   device: GPUDevice,
   swapFormat: GPUTextureFormat,
-  makeShader: (code: string, label: string) => GPUShaderModule,
-): RenderGraph {
-  const blitModule = makeShader(blitWgsl.code, 'blit');
-
-  const blitPipe = device.createRenderPipeline({
-    layout: 'auto',
-    vertex: { module: blitModule, entryPoint: 'vsFullscreen' },
-    fragment: { module: blitModule, entryPoint: 'fsTonemap', targets: [{ format: swapFormat }] },
+): Promise<RenderGraph> {
+  const blitPipe = await renderPipeline(device, {
+    label: 'flow:blit',
+    layout: [BLIT_LAYOUT],
+    vertex: { module: blitWgsl, entryPoint: 'vsFullscreen' },
+    fragment: { module: blitWgsl, entryPoint: 'fsTonemap', targets: [{ format: swapFormat }] },
     primitive: { topology: 'triangle-list' },
   });
 
@@ -66,7 +74,7 @@ export function createRenderGraph(
     accumTexView = accumTex.createView();
 
     blitBindGroup = device.createBindGroup({
-      layout: blitPipe.getBindGroupLayout(0),
+      layout: bindGroupLayout(device, BLIT_LAYOUT),
       entries: [
         { binding: 0, resource: accumTexView },
         { binding: 1, resource: blitSampler },

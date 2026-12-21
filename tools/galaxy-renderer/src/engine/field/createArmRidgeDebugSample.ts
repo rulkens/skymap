@@ -9,7 +9,15 @@
  * shared readback queue: this dispatch has no persistent source buffer
  * another stream could race, so a plain one-shot map/unmap suffices.
  */
+import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
 import armRidgeDebugSampleWgsl from '../shaders/milkyWay/field/armRidgeDebugSample.wesl?static';
+
+const DEBUG_SAMPLE_LAYOUT = bindGroupLayoutSpec('galaxy:armRidgeDebugSample-bgl', [
+  bufferEntry(0, GPUShaderStage.COMPUTE, 'storage'),
+]);
 
 /** Mirrors armRidgeDebugSample.wesl's own SAMPLE_COUNT/FLOATS_PER_SAMPLE — see that file for the fixture values this shape reads back. */
 export const ARM_RIDGE_DEBUG_SAMPLE_COUNT = 4;
@@ -21,13 +29,9 @@ export type ArmRidgeDebugSample = {
   dispose(): void;
 };
 
-export function createArmRidgeDebugSample(
-  device: GPUDevice,
-  deps: { readonly makeShader: (code: string, label: string) => GPUShaderModule },
-): ArmRidgeDebugSample {
+export async function createArmRidgeDebugSample(device: GPUDevice): Promise<ArmRidgeDebugSample> {
   const byteSize = ARM_RIDGE_DEBUG_SAMPLE_COUNT * ARM_RIDGE_DEBUG_FLOATS_PER_SAMPLE * 4;
 
-  const mod = deps.makeShader(armRidgeDebugSampleWgsl.code, 'galaxy:armRidgeDebugSample');
   const outBuffer = device.createBuffer({
     label: 'galaxy:armRidgeDebugSampleOut',
     size: byteSize,
@@ -38,14 +42,14 @@ export function createArmRidgeDebugSample(
     size: byteSize,
     usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
   });
-  const pipeline = device.createComputePipeline({
+  const pipeline = await computePipeline(device, {
     label: 'galaxy:armRidgeDebugSamplePipe',
-    layout: 'auto',
-    compute: { module: mod, entryPoint: 'csSample' },
+    layout: [DEBUG_SAMPLE_LAYOUT],
+    compute: { module: armRidgeDebugSampleWgsl, entryPoint: 'csSample' },
   });
   const bindGroup = device.createBindGroup({
     label: 'galaxy:armRidgeDebugSampleBG',
-    layout: pipeline.getBindGroupLayout(0),
+    layout: bindGroupLayout(device, DEBUG_SAMPLE_LAYOUT),
     entries: [{ binding: 0, resource: { buffer: outBuffer } }],
   });
 

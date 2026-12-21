@@ -18,7 +18,6 @@ import type { LodSettings } from '../../@types/engine/LodSettings';
 import type { GalaxyIsmMap } from '../../../../src/@types/galaxy/GalaxyIsmMap';
 import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
 
-import { createShaderModuleWithDevLog } from '../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { createGpuTimingService } from '../../../../src/services/gpu/timing/gpuTimingService';
 import { hasUrlGate } from '../../../../packages/shared/src/utils/url/hasUrlGate';
 
@@ -36,7 +35,8 @@ import { createPassTimingWindows } from './timing/createPassTimingWindows';
 import { beginClearPass } from '../../../../src/services/gpu/lib/beginClearPass';
 import { encodeBloom } from '../../../../src/services/gpu/passes/encodeBloom';
 import { toBloomPassInputs } from './post/toBloomPassInputs';
-import { createGradePipeline } from './post/createGradePipeline';
+import { createGradePipeline, GRADE_LAYOUT } from './post/createGradePipeline';
+import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { createCloudPipelines } from './sprites/createCloudPipelines';
 import { encodeFieldComposites } from '../../../../src/layers/milkyWay/field/host/render/encodeFieldComposites';
 import { encodeSplatPass } from '../../../../src/layers/milkyWay/field/render/encodeSplatPass';
@@ -141,9 +141,6 @@ export async function createGalaxyEngine(
   new Float32Array(quad.getMappedRange()).set([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]);
   quad.unmap();
 
-  const makeShader = (code: string, label: string): GPUShaderModule =>
-    createShaderModuleWithDevLog(device, code, label);
-
   // One internal render bag, merged by `setRender`. Seeded from the same two
   // constants the UI pushes on its first sync, so it can't drift from the
   // store slice + preset envelope — and, through them, the app's own
@@ -176,14 +173,14 @@ export async function createGalaxyEngine(
   // See that module's header for the "ONE uniform buffer per pass" and
   // "SEPARATE shader module per pass" landmines. `starUbo`/`dustUbo` are its
   // allocations, registered in this file's ownership ledger here.
-  const cloudPipelines = createCloudPipelines({ device, makeShader, hdrFormat: HDR });
+  const cloudPipelines = await createCloudPipelines({ device, hdrFormat: HDR });
   const starUbo = own(cloudPipelines.starUbo);
   const dustUbo = own(cloudPipelines.dustUbo);
   const { starPipe, dustPipe, starBG, dustBG } = cloudPipelines;
 
   // Numeric-validation exception (armRidge.wesl vs. arms/utils/armRidge*.ts) —
   // see createArmRidgeDebugSample.ts's own header.
-  const armRidgeDebugSample = createArmRidgeDebugSample(device, { makeShader });
+  const armRidgeDebugSample = await createArmRidgeDebugSample(device);
   // Numeric-validation exception (ismMapDustCdfScan.wesl vs.
   // buildIsmMapDustCdf.ts) — see createIsmMapDustCdfScanDebugSample.ts's own
   // header.
@@ -207,9 +204,8 @@ export async function createGalaxyEngine(
   });
 
   // ---- the one tool-only post pipeline: `createGradePipeline.ts` ----
-  const { gradePipe, gradeSampler } = createGradePipeline({
+  const { gradePipe, gradeSampler } = await createGradePipeline({
     device,
-    makeShader,
     swapFormat: format,
   });
 
@@ -376,7 +372,7 @@ export async function createGalaxyEngine(
       0,
       device.createBindGroup({
         label: 'galaxy:gradeBG',
-        layout: gradePipe.getBindGroupLayout(0),
+        layout: bindGroupLayout(device, GRADE_LAYOUT),
         entries: [
           { binding: 0, resource: gradeSampler },
           { binding: 1, resource: scratchView },
