@@ -28,6 +28,7 @@ import { isTexturedBodyKey } from '../../../textures/present/isTexturedBodyKey';
 import { prepareBodySurfaceFrame } from '../../../slabs/present/prepareBodySurfaceFrame';
 import { surfaceTileSpecOf } from '../../format/utils/surfaceTileSpecOf';
 import { defineContentPass } from '../../../../../services/engine/frame/defineContentPass';
+import { meshShadowMapView } from '../../../../../services/gpu/renderers/bodies/utils/meshShadowMapView';
 import { ensureMeshShadowMap } from '../../../../../services/gpu/renderers/bodies/utils/ensureMeshShadowMap';
 import { meshGroundCasters } from '../../../../../services/gpu/renderers/bodies/utils/meshGroundCasters';
 import { drawSurfaceTiles } from '../render/draw/drawSurfaceTiles';
@@ -134,8 +135,8 @@ export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
           meshBodies === null || noShadows || state.settings.debug.meshNoShadows
             ? null
             : {
-                view: ensureMeshShadowMap(meshBodies).view,
-                casters: meshGroundCasters(meshBodies, hostId, pose.eyeRelBodyM),
+                view: meshShadowMapView(ensureMeshShadowMap(meshBodies)),
+                casters: meshGroundCasters(state.meshShadows, hostId, pose.eyeRelBodyM),
                 tuning: state.settings.debug.meshShadowTuning,
               },
         atlasViews,

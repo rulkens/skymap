@@ -1,5 +1,5 @@
 /**
- * fakeMeshBodyRenderer: the registry and shadow state of a mesh body renderer, for tests of the
+ * fakeMeshBodyRenderer: the mesh residency of a mesh body renderer, for tests of the
  * frame code that asks which meshes are resident (and, via `probeOf`, what their probes are).
  */
 
@@ -12,13 +12,14 @@ export function fakeMeshBodyRenderer(
   return {
     resources: {
       meshes: {
-        has: resident,
-        get: (id: string) => {
-          const probe = probeOf(id);
-          return probe ? { probe } : undefined;
+        cache: {
+          has: resident,
+          get: (id: string) => {
+            const probe = probeOf(id) as { cube: unknown; depth: unknown } | null;
+            return probe ? { probeCube: probe.cube, probeDepth: probe.depth } : undefined;
+          },
         },
       },
-      shadow: { map: null, layers: [], ranked: [] },
     },
   } as unknown as MeshBodyRenderer;
 }

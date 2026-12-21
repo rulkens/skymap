@@ -55,6 +55,7 @@ export const meshShadowsCompute: ContentCompute = defineContentCompute({
     encodeMeshShadows(
       encoder,
       meshes,
+      state.meshShadows,
       casters,
       state.settings.debug.meshShadowTuning.mapPx,
       claimTimestampWrites,

@@ -7,6 +7,7 @@
  * path and not the other fails here.
  */
 
+import { createMeshShadowLedger } from '../../../../../src/utils/meshBodies/createMeshShadowLedger';
 import { fakeMeshBodyRenderer } from '../../../../helpers/gpu/fakeMeshBodyRenderer';
 import { positionedBodiesOf } from '../../../../helpers/frame/positionedBodiesOf';
 import { describe, it, expect, vi } from 'vitest';
@@ -169,6 +170,7 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
     },
     selectionRows: { select: row, focus: row, hover: null },
     settings: { galaxyCatalogs: { sizePx: 2 }, debug: { meshAmbient: 0 } },
+    meshShadows: createMeshShadowLedger(),
   } as unknown as EngineState;
 
   const hostRow = slabs.findIndex((s) => s.frame.kind === 'body-m' && s.frame.hostId === 'earth');

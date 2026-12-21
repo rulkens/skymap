@@ -69,11 +69,11 @@ export async function createLayers(state: EngineState, deps: BootstrapDeps): Pro
   const meshBodies: MeshBodiesSink = {
     setMesh: async (id, asset) => {
       const renderer = state.gpu.meshBodyRenderer;
-      if (renderer) await setMesh(renderer, id, asset);
+      if (renderer) await setMesh(renderer, id, asset, state.meshShadows);
     },
     clearMesh: (id) => {
       const renderer = state.gpu.meshBodyRenderer;
-      if (renderer) clearMesh(renderer, id);
+      if (renderer) clearMesh(renderer, id, state.meshShadows);
     },
   };
   // Core's "a source's catalog landed" pulse. The running total equals

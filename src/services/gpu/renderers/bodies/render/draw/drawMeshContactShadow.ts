@@ -17,17 +17,17 @@ export const drawMeshContactShadow: DrawFn<
   [id: string, uniforms: ContactShadowUniformValues, depthView: GPUTextureView]
 > = (pass, mesh, id, uniforms, depthView) => {
   const { device, pipelines, resources } = mesh;
-  const contact = resources.meshes.get(id)?.contactShadow;
+  const contact = resources.contacts.cache.get(id);
   if (contact === undefined) return;
-  writeUniformBuffer(device, contact.uniformBuffer, CONTACT_SHADOW_UNIFORMS, uniforms);
+  writeUniformBuffer(device, contact.uniforms, CONTACT_SHADOW_UNIFORMS, uniforms);
   pass.setPipeline(pipelines.contact);
   pass.setBindGroup(
     0,
     cachedBindGroup(
       device,
       MESH_CONTACT_LAYOUT,
-      contact.uniformBuffer,
-      contact.texture,
+      contact.uniforms,
+      contact.mask,
       resources.lutSampler,
       depthView,
     ),

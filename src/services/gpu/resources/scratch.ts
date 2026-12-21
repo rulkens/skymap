@@ -2,10 +2,9 @@ import type { ScratchSize } from '../../../@types/rendering/resources/ScratchSiz
 import type { ScratchSpec } from '../../../@types/rendering/resources/ScratchSpec';
 
 /**
- * CPU memory the renderer's functions refill each frame: an instance staging array (`{ floats }`,
- * a `Float32Array`) or a typed-view backing (`{ bytes }`, an `ArrayBuffer`). Not for a uniform
- * struct: `writeUniformBuffer` stages those itself. It cannot grow (use `scratchPool`
- * for a variable size). Never an app fact: those live in the store or an asset slot.
+ * A fixed-size CPU array (`{ floats }`) or byte buffer (`{ bytes }`) that a renderer refills
+ * before each upload, such as instance data. A uniform struct needs none: `writeUniformBuffer`
+ * has its own. For a size that changes, use `scratchPool`.
  */
 export function scratch<Size extends ScratchSize>(label: string, size: Size): ScratchSpec<Size> {
   return { kind: 'scratch', label, size };

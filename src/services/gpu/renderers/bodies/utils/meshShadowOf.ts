@@ -1,7 +1,7 @@
+import type { MeshShadowLedger } from '../../../../../@types/rendering/MeshShadowLedger';
 import type { MeshShadowSlot } from '../../../../../@types/rendering/MeshShadowSlot';
-import type { MeshBodyRenderer } from '../@types/MeshBodyRenderer';
 
 /** The body's layer as of the last `encodeMeshShadows`; null without one (it reads lit). */
-export function meshShadowOf(meshes: MeshBodyRenderer, id: string): MeshShadowSlot | null {
-  return meshes.resources.shadow.ranked.find((layer) => layer.caster.id === id)?.shadow ?? null;
+export function meshShadowOf(ledger: MeshShadowLedger, id: string): MeshShadowSlot | null {
+  return ledger.ranked.find((layer) => layer.caster.id === id)?.shadow ?? null;
 }

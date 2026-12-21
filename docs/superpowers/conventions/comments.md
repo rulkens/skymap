@@ -88,6 +88,29 @@ where editing this file alone breaks something in another.
   its reason. Drop what the code or a linked file already says. Clear beats short: no line cap.
   Bad: "Applies the MULTIPLY half over `foreground:0`." Good: "Hazes the drawn scene by the
   air in front of it: `dst = inScatter + dst * transmittance`."
+- **Five rules for a description.**
+  1. A doc comment says what the thing does or holds, for its caller, in plain words.
+  2. A design choice about the whole thing (why this shape, not the obvious one) is a
+     `@note` line in the doc comment.
+  3. An invariant, a landmine or the reason for one line is a `//` directly above that line.
+  4. Leave out what the code or a linked file already says; no internal jargon.
+  5. Clear beats short.
+
+  Before: "Draw the Earth into the current pass, once per frame (one non-dynamic uniform
+  buffer). `mirrored` is `viewFlipsWinding`." After: "Draws the Earth with this frame's
+  `uniforms`; `mirrored` when the view flips winding."
+
+  Before (header): "A cube-sphere (six level-0 faces), not `uvSphereMesh`, whose pole caps
+  degenerate... The uniform layout is `lib/sphere.wesl`'s `EarthSurfaceUniforms`." After:
+  "The textured Earth at true scale, drawn into the near-field foreground target.
+  `@note A cube-sphere, not uvSphereMesh: a UV sphere's pole caps degenerate and pucker the map.`"
+
+  Before (job): a paragraph on sRGB inside the JSDoc. After: "Uploads a mesh body's model as
+  `id`, replacing the old one. Resolves once it can draw." and, above the format line,
+  `// Linear, not sRGB: an sRGB decode would bend the normal and roughness values.`
+
+  Before (resource): "CPU memory the renderer's functions refill each frame..." After: "A
+  fixed-size CPU array that a renderer refills before each upload, such as instance data."
 - **Decorative banners.** A box-drawing divider carrying no information is
   formatting, not documentation.
 

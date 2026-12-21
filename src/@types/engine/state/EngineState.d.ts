@@ -29,6 +29,7 @@ import type { SlabRow } from '../frame/SlabRow';
 import type { VisibilityEntry } from '../layer/VisibilityEntry';
 import type { VisibilityGates } from './VisibilityGates';
 import type { SelectionKindRow } from '../layer/SelectionKindRow';
+import type { MeshShadowLedger } from '../../rendering/MeshShadowLedger';
 import type { PickCodeAllocator } from '../selection/PickCodeAllocator';
 import type { Label3DProducer } from '../subsystems/Label3DProducer';
 import type { TerrainHeightAtLookup } from '../../camera/terrain/TerrainHeightAtLookup';
@@ -116,6 +117,8 @@ export type EngineState = {
   terrainHeightAt: TerrainHeightAtLookup;
   /** `noTerrainHorizon` until `createLayers` folds the same provider; read by `drawMeshBodiesOnRow`. */
   terrainHorizonAt: TerrainHorizonLookup;
+  /** Which mesh bodies hold a layer of the sun-shadow array, and which are drawn this frame; `encodeMeshShadows` writes it, the draws read it. */
+  meshShadows: MeshShadowLedger;
   /** The composed resolver's dispatch table; NOT the saga display cache `selectionRows` above. */
   selectionKindRows: readonly SelectionKindRow[];
   /** The engine's pick-code allocator; `createLayers` builds it, the debug overlay reads `codeIfAsked`. */

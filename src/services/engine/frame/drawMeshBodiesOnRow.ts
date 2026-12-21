@@ -88,7 +88,7 @@ export function drawMeshBodiesOnRow(
       driver?.kind === 'surfaceFixed' && driver.hostId === hostId
         ? state.terrainHorizonAt(driver.hostId, up)
         : null;
-    const shadow = noMeshShadows ? null : meshShadowOf(meshes, body.id);
+    const shadow = noMeshShadows ? null : meshShadowOf(state.meshShadows, body.id);
     drawMeshBody(
       pass,
       meshes,

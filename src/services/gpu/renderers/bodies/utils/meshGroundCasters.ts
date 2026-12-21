@@ -4,18 +4,18 @@ import { MESH_SHADOW_GROUND_CASTERS } from '../../../../../data/mesh/meshShadowM
 import { meshShadowLightFromEye } from '../../../../../utils/meshBodies/meshShadowLightFromEye';
 import { meshShadowLightFromLocal } from '../../../../../utils/meshBodies/meshShadowLightFromLocal';
 import { narrowMat4 } from '../../../../../utils/math/narrowMat4';
-import type { MeshBodyRenderer } from '../@types/MeshBodyRenderer';
+import type { MeshShadowLedger } from '../../../../../@types/rendering/MeshShadowLedger';
 
 /**
  * Up to `MESH_SHADOW_GROUND_CASTERS` site bodies on `hostId` holding a layer, nearest first,
  * each with its matrix from a point relative to the eye at `eyeRelBodyM` (host axes, metres).
  */
 export function meshGroundCasters(
-  meshes: MeshBodyRenderer,
+  ledger: MeshShadowLedger,
   hostId: string,
   eyeRelBodyM: Readonly<Vec3>,
 ): readonly MeshGroundCaster[] {
-  return meshes.resources.shadow.ranked
+  return ledger.ranked
     .filter((layer) => layer.caster.groundHostId === hostId)
     .slice(0, MESH_SHADOW_GROUND_CASTERS)
     .map(({ shadow, caster }) => ({
