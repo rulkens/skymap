@@ -7,4 +7,11 @@ import type { TaskRow } from './@types/TaskRow';
  */
 export const TASKS = {
   ping: { load: () => import('./pingTask.task') },
+  pointBuffer: {
+    load: () =>
+      import('../../layers/galaxyCatalog/pointSprites/render/buildPointInterleavedBuffer.task'),
+  },
+  asteroidCatalog: {
+    load: () => import('../../layers/asteroids/catalog/load/parseAsteroidCatalog.task'),
+  },
 } as const satisfies Record<string, TaskRow>;

@@ -9,7 +9,7 @@ import {
 } from '../../../../../packages/shared/src/services/loading/fetchWithProgress';
 import { clearAsteroidRows } from '../../kepler/render/jobs/clearAsteroidRows';
 import { uploadAsteroidRows } from '../../kepler/render/jobs/uploadAsteroidRows';
-import { runDisposableWorker } from '../../../../utils/worker/runDisposableWorker';
+import { runTask } from '../../../../services/worker/runTask';
 import { ASTEROID_CATALOG_PATHS } from '../../../../data/asteroids/asteroidCatalogPaths';
 import { parseAsteroidDiameters } from './parseAsteroidDiameters';
 import { parseAsteroidNames } from './parseAsteroidNames';
@@ -22,7 +22,6 @@ import { parseAsteroidNames } from './parseAsteroidNames';
  * uploads the solver's rows and release destroys them.
  */
 export function createAsteroidsSlot(
-  DecodeWorker: new () => Worker,
   solver: AsteroidKeplerSolver,
 ): AssetSlot<LoadedAsteroids, void> {
   return createAssetSlot({
@@ -34,12 +33,7 @@ export function createAsteroidsSlot(
           signal,
           onProgress,
         );
-        return runDisposableWorker<ArrayBuffer, AsteroidCatalog>(
-          DecodeWorker,
-          file,
-          [file],
-          'asteroid-catalog',
-        );
+        return runTask('asteroidCatalog', file);
       };
       const [catalog, names, diameters] = await Promise.all([
         decodeCatalog(),

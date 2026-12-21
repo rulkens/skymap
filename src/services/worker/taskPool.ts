@@ -1,7 +1,3 @@
-/**
- * The worker pool behind `runTask`: lazy, persistent, FIFO, one in-flight task per worker.
- * A pinned job waits for worker 0 even while worker 1 idles: that is what pinning costs.
- */
 import type { Plain } from './@types/Plain';
 import type { PoolJob } from './@types/PoolJob';
 import type { PoolSlot } from './@types/PoolSlot';
@@ -45,6 +41,10 @@ function pump(): void {
   }
 }
 
+/**
+ * The worker pool behind `runTask`: lazy, persistent, FIFO, one in-flight task per worker.
+ * A pinned job waits for worker 0 even while worker 1 idles: that is what pinning costs.
+ */
 export function enqueueTask(name: TaskName, args: Plain[], pinned: boolean): Promise<Plain> {
   slots ??= spawn();
   return new Promise((resolve, reject) => {

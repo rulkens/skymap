@@ -8,7 +8,7 @@ import { createAsteroidPickRenderer } from './points/render/asteroidPickRenderer
 import { createAsteroidPointRenderer } from './points/render/asteroidPointRenderer';
 import { createOrbitTrailImpostorRenderer } from '../../services/gpu/renderers/bodies/render/orbitTrailImpostorRenderer';
 import { createOrbitTrailRenderer } from '../../services/gpu/renderers/bodies/render/orbitTrailRenderer';
-import AsteroidCatalogWorker from './catalog/load/parseAsteroidCatalog.worker?worker';
+import AsteroidCatalogWorker from './catalog/load/parseAsteroidCatalog.task?worker';
 
 /**
  * the Kepler solver, the dot renderer that reads its rows, the orbit renderer, then the slot; the demand loop
@@ -24,7 +24,7 @@ export async function create(deps: LayerCoreDeps<AsteroidsFacts>): Promise<Aster
   const pickRenderer = createAsteroidPickRenderer(deps.ctx.device);
   const orbitRenderer = createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
   const orbitImpostor = createOrbitTrailImpostorRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
-  const slot = createAsteroidsSlot(AsteroidCatalogWorker, solver);
+  const slot = createAsteroidsSlot(solver);
   slot.subscribe((state) => {
     if (state.kind === 'ready') deps.publish({ catalogReady: true });
     else if (state.kind === 'idle') deps.publish({ catalogReady: false });
