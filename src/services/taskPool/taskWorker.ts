@@ -6,6 +6,7 @@ import type { Plain } from './@types/Plain';
 import type { TaskFn } from './@types/TaskFn';
 import type { TaskReply } from './@types/TaskReply';
 import type { TaskRequest } from './@types/TaskRequest';
+import { encodeTaskError } from './encodeTaskError';
 import { TASKS } from './taskRegistry';
 import { transferablesOf } from './transferablesOf';
 
@@ -18,7 +19,12 @@ self.onmessage = async ({ data: { name, args } }: MessageEvent<TaskRequest>) => 
     const reply: TaskReply = { ok: true, value };
     self.postMessage(reply, { transfer: transferablesOf(value) });
   } catch (e) {
-    const reply: TaskReply = { ok: false, error: e instanceof Error ? e.message : String(e) };
-    self.postMessage(reply);
+    const reply = encodeTaskError(e);
+    try {
+      self.postMessage(reply);
+    } catch {
+      // A reply that cannot clone must still answer, or the job waits forever.
+      self.postMessage({ ok: false, error: reply.error } satisfies TaskReply);
+    }
   }
 };

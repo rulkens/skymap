@@ -1,3 +1,4 @@
+import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { BlackHoleLensingRenderer } from '../lensing/@types/BlackHoleLensingRenderer';
 import type { BodyGlintRenderer } from '../../../services/gpu/renderers/bodies/@types/BodyGlintRenderer';
 
@@ -9,6 +10,8 @@ import type { BodyGlintRenderer } from '../../../services/gpu/renderers/bodies/@
 export type BlackHolesRuntime = {
   readonly lensRenderer: BlackHoleLensingRenderer;
   readonly markerRenderer: BodyGlintRenderer;
+  /** The deflection LUT, built off-thread; its commit fills `lensRenderer`'s LUT texture. */
+  readonly lutSlot: AssetSlot<Float32Array, void>;
   /** The Layer's pick code; the marker stamp, caption and selection row all pack it. */
   readonly pickCode: number;
 };

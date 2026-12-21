@@ -23,4 +23,22 @@ describe('body destroy', () => {
     expect(requestRender).not.toHaveBeenCalled();
     vi.useRealTimers();
   });
+
+  it('cancels the Earth mesh slot, so an in-flight build commits nothing on a destroyed renderer', () => {
+    // Bug caught: the worker's reply landing after destroy and uploading into freed buffers.
+    const released = { destroy: () => {}, cancel: () => {} };
+    const earthMeshSlot = { cancel: vi.fn() };
+    const runtime = new Proxy(
+      {
+        earthMeshSlot,
+        readoutGate: released,
+        textureSlots: new Map(),
+        surfaceTiles: { stream: released },
+      },
+      { get: (target, key) => (key in target ? target[key as keyof typeof target] : released) },
+    ) as unknown as BodyRuntime;
+
+    destroy(runtime);
+    expect(earthMeshSlot.cancel).toHaveBeenCalledOnce();
+  });
 });

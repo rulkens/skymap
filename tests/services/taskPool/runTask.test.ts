@@ -137,3 +137,65 @@ it('inline (no Worker) a task cannot mutate the caller args', async () => {
   expect(spy).toHaveBeenCalled();
   expect(input.n).toBe(1);
 });
+
+it('a FormatVersionError thrown in a task reaches the caller as a FormatVersionError through the worker path', async () => {
+  const { FormatVersionError } =
+    await import('../../../packages/shared/src/data/formatVersionError');
+  const { encodeTaskError } = await import('../../../src/services/taskPool/encodeTaskError');
+  const runTask = await loadRunTask();
+  const call = runTask('ping', 1);
+  const [worker] = StubWorker.all as [StubWorker];
+  worker.reply(encodeTaskError(new FormatVersionError('asteroids', 1, 2, 'bad version')));
+  const error = await call.catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(FormatVersionError);
+  expect(error).toMatchObject({
+    format: 'asteroids',
+    found: 1,
+    expected: 2,
+    message: 'bad version',
+  });
+});
+
+it('a task throwing an error with an unclonable field still rejects its job through the worker body', async () => {
+  const posted: unknown[] = [];
+  const fake = {
+    onmessage: null as ((e: unknown) => Promise<void>) | null,
+    postMessage: (reply: unknown) => void posted.push(reply),
+  };
+  vi.stubGlobal('self', fake);
+  const { TASKS } = await import('../../../src/services/taskPool/taskRegistry');
+  const failure = Object.assign(new Error('boom'), { handler: () => {}, code: 7 });
+  vi.spyOn(TASKS.ping, 'load').mockResolvedValue({
+    ping: () => {
+      throw failure;
+    },
+  } as never);
+  await import('../../../src/services/taskPool/taskWorker');
+  await fake.onmessage!({ data: { name: 'ping', args: [1] } });
+  expect(posted).toEqual([{ ok: false, error: 'boom', name: 'Error', fields: { code: 7 } }]);
+});
+
+it('a reply that cannot be posted falls back to a plain failure', async () => {
+  const posted: unknown[] = [];
+  let first = true;
+  const fake = {
+    onmessage: null as ((e: unknown) => Promise<void>) | null,
+    postMessage: (reply: unknown) => {
+      if (first) {
+        first = false;
+        throw new Error('DataCloneError');
+      }
+      posted.push(reply);
+    },
+  };
+  vi.stubGlobal('self', fake);
+  const { TASKS } = await import('../../../src/services/taskPool/taskRegistry');
+  vi.spyOn(TASKS.ping, 'load').mockResolvedValue({
+    ping: () => {
+      throw new Error('boom');
+    },
+  } as never);
+  await import('../../../src/services/taskPool/taskWorker');
+  await fake.onmessage!({ data: { name: 'ping', args: [1] } });
+  expect(posted).toEqual([{ ok: false, error: 'boom' }]);
+});

@@ -13,6 +13,7 @@ import type { BodyTextureReq } from '../textures/@types/BodyTextureReq';
 import type { BodyTextureSlotKey } from './BodyTextureSlotKey';
 import type { SurfaceTileStream } from '../surfaceTiles/stream/@types/SurfaceTileStream';
 import type { SurfaceTilePlan } from '../surfaceTiles/plan/@types/SurfaceTilePlan';
+import type { CubeSphereMesh } from '../../../@types/math/CubeSphereMesh';
 import type { BodyFacts } from './BodyFacts';
 import type { TrailingThrottle } from '../../../@types/utils/TrailingThrottle';
 import type { CatalogPickCodes } from '../../../@types/engine/selection/CatalogPickCodes';
@@ -34,6 +35,8 @@ export type BodyRuntime = {
   readonly bodyGlintRenderer: BodyGlintRenderer;
   /** One slot per `(bodyId, kind)` map; their commits write the renderers above. */
   readonly textureSlots: ReadonlyMap<BodyTextureSlotKey, AssetSlot<ImageBitmap, BodyTextureReq>>;
+  /** Earth's cube-sphere, built off-thread; its commit fills `earthRenderer`'s empty mesh. */
+  readonly earthMeshSlot: AssetSlot<CubeSphereMesh, void>;
   /** The all-bodies placeholder atlas, seeding every textured body before its own map lands. */
   readonly atlasSlot: AssetSlot<ImageBitmap, void>;
   /** The stream owns residency; `plan` is the last planned frame's, written only by
