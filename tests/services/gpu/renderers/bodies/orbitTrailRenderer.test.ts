@@ -16,7 +16,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { fakeGpuDevice, type FakePass } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createOrbitTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer';
 import { ORBIT_TRAIL_INITIAL_TRAILS } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailInitialTrails.constants';
-import { orbitTrailColumnsOf } from '../../../../../src/services/gpu/renderers/bodies/utils/orbitTrailColumnsOf';
+import { columnsFor } from '../../../../../src/services/gpu/resources/columnsFor';
 import { ORBIT_TRAIL_VERTEX_LAYOUT } from '../../../../../src/services/gpu/renderers/bodies/render/layouts/orbitTrailVertexLayout';
 import { createOrbitTrailImpostorRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/orbitTrailImpostorRenderer';
 import { drawOrbitTrails } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails';
@@ -61,7 +61,7 @@ async function setup() {
 }
 
 const columnsOf = (r: Ready<OrbitTrailDef>, rows = 1) =>
-  orbitTrailColumnsOf(r.device, r.resources.columns, rows);
+  columnsFor(r.device, r.resources.columns, rows);
 const INSTANCE_STRIDE = ORBIT_TRAIL_VERTEX_LAYOUT[0].arrayStride;
 const VIEWPORT = [1920, 1080] as const;
 

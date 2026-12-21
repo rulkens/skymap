@@ -1,9 +1,9 @@
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
-import type { KeyedSpec } from '../../../../../@types/rendering/resources/KeyedSpec';
+import type { ColumnsSpec } from '../../../../../@types/rendering/resources/ColumnsSpec';
 import type { ResizableBufferSpec } from '../../../../../@types/rendering/resources/ResizableBufferSpec';
 import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
-import type { OrbitTrailColumnSpecs } from './OrbitTrailColumnSpecs';
+import type { ORBIT_TRAIL_COLUMNS } from '../data/orbitTrailColumns.constants';
 
 /** The orbit-trail renderer's definition: the ribbon, the occluder uniform, a growing instance buffer and the column scratches by capacity. */
 export type OrbitTrailDef = RendererDef<
@@ -13,7 +13,7 @@ export type OrbitTrailDef = RendererDef<
     occluders: UniformBufferSpec;
     /** Trail instance records; `drawOrbitTrails` grows and rewrites it each draw. */
     instances: ResizableBufferSpec;
-    /** One column per instance field, by capacity in trails (`orbitTrailColumnsOf`): a batch past a capacity moves to the next, none is freed. */
-    columns: KeyedSpec<OrbitTrailColumnSpecs, number>;
+    /** One column per instance field, by capacity in trails (`columnsFor`): a batch past a capacity moves to the next, none is freed. */
+    columns: ColumnsSpec<typeof ORBIT_TRAIL_COLUMNS>;
   }
 >;

@@ -11,11 +11,10 @@ import type { OrbitTrailRenderer } from '../@types/OrbitTrailRenderer';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
-import type { OrbitTrailColumnSpecs } from '../@types/OrbitTrailColumnSpecs';
+import { ORBIT_TRAIL_COLUMNS } from '../data/orbitTrailColumns.constants';
 import { ORBIT_TRAIL_INITIAL_TRAILS } from '../data/orbitTrailInitialTrails.constants';
-import { keyed } from '../../../resources/keyed';
+import { scratchColumns } from '../../../resources/scratchColumns';
 import { ORBIT_TRAIL_VERTEX_LAYOUT } from './layouts/orbitTrailVertexLayout';
-import { scratch } from '../../../resources/scratch';
 import { TRAIL_OCCLUSION_UNIFORMS } from './uniforms/trailOcclusionUniforms';
 import { orbitTrailPipeline } from './pipelines/orbitTrailPipeline';
 
@@ -35,22 +34,7 @@ export function createOrbitTrailRenderer(
           initialBytes: ORBIT_TRAIL_INITIAL_TRAILS * ORBIT_TRAIL_VERTEX_LAYOUT[0].arrayStride,
           vertex: true,
         }),
-        columns: keyed(
-          (key, rows: number): OrbitTrailColumnSpecs => ({
-            ginv0: scratch({ floats: rows * 4 }),
-            ginv1: scratch({ floats: rows * 4 }),
-            ginv2: scratch({ floats: rows * 4 }),
-            params: scratch({ floats: rows * 4 }),
-            phase: scratch({ floats: rows * 4 }),
-            cc: scratch({ floats: rows * 4 }),
-            ac: scratch({ floats: rows * 4 }),
-            bc: scratch({ floats: rows * 4 }),
-            arc: scratch({ floats: rows * 2 }),
-            occCentre: scratch({ floats: rows * 4 }),
-            occMajor: scratch({ floats: rows * 4 }),
-            occMinor: scratch({ floats: rows * 4 }),
-          }),
-        ),
+        columns: scratchColumns(ORBIT_TRAIL_COLUMNS),
       },
     }),
   );

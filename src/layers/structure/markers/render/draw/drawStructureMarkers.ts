@@ -38,11 +38,11 @@ export const drawStructureMarkers: DrawFn<
 > = (pass, markers, batch, descriptors, camPos, viewProj, viewportPx, pxPerRad) => {
   const { device, pipelines, resources } = markers;
   const { instances, camera, fade } = resources;
-  packStructureMarkers(batch, descriptors, camPos);
+  const columns = packStructureMarkers(device, resources.columns, batch, descriptors, camPos);
   if (batch.total === 0) return;
 
   const buffer = ensureBufferBytes(device, instances, batch.total * LAYOUT.arrayStride);
-  writeVertices(device, buffer, LAYOUT, batch.columns, batch.total);
+  writeVertices(device, buffer, LAYOUT, columns, batch.total);
 
   writeUniformBuffer(device, camera, MARKER_CAMERA_UNIFORMS, {
     viewProj: narrowMat4(rebaseViewProj(viewProj, batch.eye)),

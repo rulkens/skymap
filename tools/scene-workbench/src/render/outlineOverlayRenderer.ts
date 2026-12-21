@@ -8,10 +8,11 @@ import type { OutlineOverlayRenderer } from '../../@types/OutlineOverlayRenderer
 import type { SceneTargetOptions } from '../../@types/SceneTargetOptions';
 import { createRenderer } from '../../../../src/services/gpu/createRenderer';
 import { rendererDef } from '../../../../src/services/gpu/rendererDef';
-import { scratch } from '../../../../src/services/gpu/resources/scratch';
-import { MAX_OUTLINE_CORNERS } from './data/outlineOverlayLayout.constants';
-import { OUTLINE_EDGE_VERTEX_LAYOUT } from './layouts/outlineEdgeVertexLayout';
-import { OUTLINE_HANDLE_VERTEX_LAYOUT } from './layouts/outlineHandleVertexLayout';
+import { scratchColumns } from '../../../../src/services/gpu/resources/scratchColumns';
+import {
+  OUTLINE_CORNER_COLUMNS,
+  OUTLINE_EDGE_COLUMNS,
+} from './data/outlineOverlayLayout.constants';
 import { outlineOverlayPipeline } from './pipelines/outlineOverlayPipeline';
 
 export function createOutlineOverlayRenderer(
@@ -27,11 +28,10 @@ export function createOutlineOverlayRenderer(
         handle: outlineOverlayPipeline('handle', opts),
       },
       resources: {
-        edges: vertexBuffer(2 * MAX_OUTLINE_CORNERS * OUTLINE_EDGE_VERTEX_LAYOUT[0].arrayStride),
-        edgePosition: scratch({ floats: 2 * MAX_OUTLINE_CORNERS * 3 }),
-        corners: vertexBuffer(MAX_OUTLINE_CORNERS * OUTLINE_HANDLE_VERTEX_LAYOUT[0].arrayStride),
-        cornerPosition: scratch({ floats: MAX_OUTLINE_CORNERS * 3 }),
-        handlePx: scratch({ floats: MAX_OUTLINE_CORNERS }),
+        edges: vertexBuffer({ resizable: true }),
+        edgeColumns: scratchColumns(OUTLINE_EDGE_COLUMNS),
+        corners: vertexBuffer({ resizable: true }),
+        cornerColumns: scratchColumns(OUTLINE_CORNER_COLUMNS),
       },
     }),
   );

@@ -2,19 +2,24 @@ import type { StructureMarkerBatch } from '../@types/StructureMarkerBatch';
 import type { StructureMarkerDescriptor } from '../@types/StructureMarkerDescriptor';
 import type { StructureId } from '../../../../@types/data/structure/StructureId';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { markerColumns } from './markerColumns';
+import type { ColumnPool } from '../../../../@types/rendering/resources/ColumnPool';
+import type { ScratchColumns } from '../../../../@types/rendering/resources/ScratchColumns';
+import { columnsFor } from '../../../../services/gpu/resources/columnsFor';
+import type { MARKER_COLUMNS } from '../data/structureMarkerColumns.constants';
 
 /**
- * Partition `descriptors` by category into `batch.columns` (order kept within a category, growing
- * the array to fit: truncating would drop whole categories and desync the pick index), packed
+ * Partition `descriptors` by category into the pool's columns, returned (order kept within a category, growing
+ * the columns to fit: truncating would drop whole categories and desync the pick index), packed
  * relative to `camPos`. Positions subtract in f64 BEFORE the f32 write narrows them, or a
  * nearby marker would quantise onto a coarse grid.
  */
 export function packStructureMarkers(
+  device: GPUDevice,
+  pool: ColumnPool<typeof MARKER_COLUMNS>,
   batch: StructureMarkerBatch,
   descriptors: readonly StructureMarkerDescriptor[],
   camPos: Readonly<Vec3>,
-): void {
+): ScratchColumns<typeof MARKER_COLUMNS> {
   const { categories, owned, counts, offsets } = batch;
   batch.eye[0] = camPos[0];
   batch.eye[1] = camPos[1];
@@ -28,14 +33,10 @@ export function packStructureMarkers(
     offsets[c] = acc;
     acc += counts[c];
   }
-  if (batch.columns.pickable.length < acc) {
-    let rows = batch.columns.pickable.length;
-    while (rows < acc) rows *= 2;
-    batch.columns = markerColumns(rows);
-  }
+  const columns = columnsFor(device, pool, acc);
 
   const cursor: Record<StructureId, number> = { ...offsets };
-  const { positionAndRadius, haloColorAndAlpha, ringColorAndAlpha, pickable } = batch.columns;
+  const { positionAndRadius, haloColorAndAlpha, ringColorAndAlpha, pickable } = columns;
   for (const d of descriptors) {
     if (!owned.has(d.category)) continue;
     const row = cursor[d.category]++;
@@ -49,4 +50,5 @@ export function packStructureMarkers(
     pickable[row] = d.pickable ? 1 : 0;
     batch.total++;
   }
+  return columns;
 }

@@ -9,7 +9,7 @@ import type { OrbitTrailDef } from '../../gpu/renderers/bodies/@types/OrbitTrail
 import type { OrbitTrailImpostorDef } from '../../gpu/renderers/bodies/@types/OrbitTrailImpostorDef';
 import type { OrbitTrailView } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrailView';
 import { writeOrbitTrailRecord } from '../../../utils/orbit/writeOrbitTrailRecord';
-import { orbitTrailColumnsOf } from '../../gpu/renderers/bodies/utils/orbitTrailColumnsOf';
+import { columnsFor } from '../../gpu/resources/columnsFor';
 import { drawOrbitTrails } from '../../gpu/renderers/bodies/render/draw/drawOrbitTrails';
 
 export function drawOrbitConics(
@@ -20,7 +20,7 @@ export function drawOrbitConics(
   impostor?: Ready<OrbitTrailImpostorDef>,
 ): void {
   const { device, resources } = renderer;
-  const columns = orbitTrailColumnsOf(device, resources.columns, trails.length);
+  const columns = columnsFor(device, resources.columns, trails.length);
   let count = 0;
   for (const trail of trails) {
     const wrote = writeOrbitTrailRecord(
