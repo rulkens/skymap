@@ -4,6 +4,7 @@ import type { OrbitTrail } from '../../../../src/@types/rendering/orbitTrailRend
 import type { OrbitTrailView } from '../../../../src/@types/rendering/orbitTrailRenderer/OrbitTrailView';
 import type { Ready } from '../../../../src/@types/rendering/Ready';
 import type { OrbitTrailDef } from '../../../../src/services/gpu/renderers/bodies/@types/OrbitTrailDef';
+import { MAX_ORBIT_TRAILS } from '../../../../src/services/gpu/renderers/bodies/data/maxOrbitTrails.constants';
 import { drawOrbitTrails } from '../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails';
 
 vi.mock('../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails', () => ({
@@ -34,7 +35,23 @@ const trail = (radiusMpc: number): OrbitTrail => ({
   fade: 1,
 });
 
-const renderer = {} as Ready<OrbitTrailDef>;
+const column = (lanes: number) => new Float32Array(MAX_ORBIT_TRAILS * lanes);
+const renderer = {
+  resources: {
+    ginv0: column(4),
+    ginv1: column(4),
+    ginv2: column(4),
+    params: column(4),
+    phase: column(4),
+    cc: column(4),
+    ac: column(4),
+    bc: column(4),
+    arc: column(2),
+    occCentre: column(4),
+    occMajor: column(4),
+    occMinor: column(4),
+  },
+} as unknown as Ready<OrbitTrailDef>;
 const draw = vi.mocked(drawOrbitTrails);
 
 describe('drawOrbitConics', () => {
