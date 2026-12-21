@@ -1,7 +1,7 @@
 import type { OrbitCamera } from '../../../../../@types/camera/orbitCamera/OrbitCamera';
 import type { ViewFrustum } from '../../../../../@types/camera/projection/ViewFrustum';
 import type { PickWindow } from '../../../../../@types/engine/frame/PickWindow';
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { ZoneOfAvoidanceTuning } from '../../../@types/ZoneOfAvoidanceTuning';
 import type { ZoneOfAvoidanceDef } from '../../@types/ZoneOfAvoidanceDef';
@@ -17,18 +17,19 @@ import { ZONE_OF_AVOIDANCE_LAYOUT } from '../layouts/zoneOfAvoidanceLayout';
  * The rays keep the canvas frustum; `window` (a rectangle of the `canvasPx` canvas) says which
  * part the pick target covers. `pickCode` is the band's, packed into the stamp.
  */
-export function drawZoneOfAvoidancePick(
-  pass: GPURenderPassEncoder,
-  band: Ready<ZoneOfAvoidanceDef>,
-  cam: OrbitCamera,
-  frustum: ViewFrustum,
-  canvasPx: Vec2,
-  window: PickWindow,
-  tuning: ZoneOfAvoidanceTuning,
-  shell: ZoneOfAvoidanceShell,
-  fadeAlpha: number,
-  pickCode: number,
-): void {
+export const drawZoneOfAvoidancePick: DrawFn<
+  ZoneOfAvoidanceDef,
+  [
+    cam: OrbitCamera,
+    frustum: ViewFrustum,
+    canvasPx: Vec2,
+    window: PickWindow,
+    tuning: ZoneOfAvoidanceTuning,
+    shell: ZoneOfAvoidanceShell,
+    fadeAlpha: number,
+    pickCode: number,
+  ]
+> = (pass, band, cam, frustum, canvasPx, window, tuning, shell, fadeAlpha, pickCode) => {
   const { device, pipelines, resources } = band;
   writeZoneOfAvoidanceUniforms(
     resources.scratch,
@@ -44,4 +45,4 @@ export function drawZoneOfAvoidancePick(
   pass.setPipeline(pipelines.pick);
   pass.setBindGroup(0, cachedBindGroup(device, ZONE_OF_AVOIDANCE_LAYOUT, resources.uniforms));
   pass.draw(6, 1);
-}
+};

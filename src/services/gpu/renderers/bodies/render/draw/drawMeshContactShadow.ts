@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { ContactShadowUniformValues } from '../../@types/ContactShadowUniformValues';
 import type { MeshBodyDef } from '../../@types/MeshBodyDef';
 import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
@@ -12,13 +12,10 @@ import { MESH_CONTACT_LAYOUT } from '../layouts/meshContactLayout';
  * nothing for a body without one. Its own buffer per body, written right before its draw (the
  * `drawMeshBody` rule).
  */
-export function drawMeshContactShadow(
-  pass: GPURenderPassEncoder,
-  mesh: Ready<MeshBodyDef>,
-  id: string,
-  uniforms: ContactShadowUniformValues,
-  depthView: GPUTextureView,
-): void {
+export const drawMeshContactShadow: DrawFn<
+  MeshBodyDef,
+  [id: string, uniforms: ContactShadowUniformValues, depthView: GPUTextureView]
+> = (pass, mesh, id, uniforms, depthView) => {
   const { device, pipelines, resources } = mesh;
   const contact = resources.meshes.get(id)?.contactShadow;
   if (contact === undefined) return;
@@ -41,4 +38,4 @@ export function drawMeshContactShadow(
     ),
   );
   pass.draw(MESH_CONTACT_VERTEX_COUNT);
-}
+};

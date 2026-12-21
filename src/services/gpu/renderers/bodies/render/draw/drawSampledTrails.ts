@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { SampledTrailFrame } from '../../../../../../@types/rendering/sampledTrailRenderer/SampledTrailFrame';
 import type { SampledTrailDef } from '../../@types/SampledTrailDef';
 import type { SampledTrailDraw } from '../../@types/SampledTrailDraw';
@@ -35,12 +35,10 @@ const groups = new WeakMap<
  * Draw `draws` in order, draw `i` taking uniform slot `i`; the pieces must be in the last
  * `uploadTrailGeometry`. Draws past the slot count are skipped with one warning per call.
  */
-export function drawSampledTrails(
-  pass: GPURenderPassEncoder,
-  trails: Ready<SampledTrailDef>,
-  frame: SampledTrailFrame,
-  draws: readonly SampledTrailDraw[],
-): void {
+export const drawSampledTrails: DrawFn<
+  SampledTrailDef,
+  [frame: SampledTrailFrame, draws: readonly SampledTrailDraw[]]
+> = (pass, trails, frame, draws) => {
   const upload = trailGeometryUploads.get(trails.resources.geometry);
   if (upload === undefined || draws.length === 0) return;
   const { device, pipelines, resources } = trails;
@@ -115,4 +113,4 @@ export function drawSampledTrails(
       pass.draw(6, 1);
     }
   }
-}
+};

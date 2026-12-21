@@ -1,4 +1,6 @@
 import { PALETTE_LUT_SIZE } from '../../../../../../packages/shared/src/data/volume/scalarFieldPalettes';
+import { textureSpec } from '../../../resources/textureSpec';
+import { createTextureResource } from '../../../resources/createTextureResource';
 
 /**
  * N x 1 2D, not texture_1d: WGSL has no 1D textureSampleLevel overload, and the explicit-LOD
@@ -6,10 +8,13 @@ import { PALETTE_LUT_SIZE } from '../../../../../../packages/shared/src/data/vol
  * bind group's view stays valid.
  */
 export function createVolumePaletteTexture(device: GPUDevice): GPUTexture {
-  return device.createTexture({
-    size: { width: PALETTE_LUT_SIZE, height: 1, depthOrArrayLayers: 1 },
-    format: 'rgba8unorm',
-    dimension: '2d',
-    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
-  });
+  return createTextureResource(
+    device,
+    textureSpec('scalarVolume-palette', {
+      size: { width: PALETTE_LUT_SIZE, height: 1, depthOrArrayLayers: 1 },
+      format: 'rgba8unorm',
+      dimension: '2d',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+    }),
+  );
 }

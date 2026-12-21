@@ -1,23 +1,17 @@
-import type { Ready } from '../../../../@types/rendering/Ready';
-import type { ClaimTimestampWrites } from '../../../../@types/gpu/timing/ClaimTimestampWrites';
-import { NODE_FADE_MAX_DT_MS, NODE_FADE_MS } from '../../../../data/octree/octreeNodeFade';
-import type { StarCatalogDef } from '../../survey/@types/StarCatalogDef';
-import type { StarCutInputs } from '../@types/StarCutInputs';
-import { dispatchStarCut } from '../render/dispatch/dispatchStarCut';
-import { starCutSources } from './starCutSources';
-import { writeStarCutUniforms } from './writeStarCutUniforms';
+import type { EncodeFn } from '../../../../../@types/rendering/EncodeFn';
+import type { ClaimTimestampWrites } from '../../../../../@types/gpu/timing/ClaimTimestampWrites';
+import { NODE_FADE_MAX_DT_MS, NODE_FADE_MS } from '../../../../../data/octree/octreeNodeFade';
+import type { StarCatalogDef } from '../../../survey/@types/StarCatalogDef';
+import type { StarCutInputs } from '../../@types/StarCutInputs';
+import { dispatchStarCut } from '../dispatch/dispatchStarCut';
+import { starCutSources } from '../../utils/starCutSources';
+import { writeStarCutUniforms } from '../../utils/writeStarCutUniforms';
 
 /**
  * One compute pass: every source in `inputs` gets this frame's cut, or with `recut` false only
  * its uniforms, so the last cut's lists draw about this frame's eye.
  */
-export function encodeStarCut(
-  encoder: GPUCommandEncoder,
-  star: Ready<StarCatalogDef>,
-  inputs: StarCutInputs,
-  recut: boolean,
-  claimTimestampWrites: ClaimTimestampWrites,
-): void {
+export const encodeStarCut: EncodeFn<StarCatalogDef, [inputs: StarCutInputs, recut: boolean, claimTimestampWrites: ClaimTimestampWrites]> = (encoder, star, inputs, recut, claimTimestampWrites) => {
   const present = starCutSources(star, inputs);
   if (present.length === 0) return;
   const pass = encoder.beginComputePass({ label: 'star-cut', ...claimTimestampWrites() });
@@ -44,4 +38,4 @@ export function encodeStarCut(
     dispatchStarCut(pass, star, entry, entry.live);
   }
   pass.end();
-}
+};

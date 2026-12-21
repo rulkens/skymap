@@ -1,6 +1,7 @@
+import type { Ready } from '../../../../../@types/rendering/Ready';
 import type { SlabView } from '../../../../../@types/engine/frame/SlabView';
 import type { FocusUniformsValue } from '../../../../../@types/rendering/FocusUniformsValue';
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import { rebaseViewProj } from '../../../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../../utils/math/narrowMat4';
 import type { StarCatalogDef } from '../../../survey/@types/StarCatalogDef';
@@ -14,16 +15,17 @@ import { starFocusRelCam } from '../starFocusRelCam';
  * the last frame's GPU cut left, so a hover/click names exactly a star that frame drew. Rebased
  * about the CUT's origin, as `drawStarCut` does: the pick must land node for node on the visual draw.
  */
-export function drawStarPick(
-  pass: GPURenderPassEncoder,
-  pick: Ready<StarCatalogPickDef>,
-  survey: Ready<StarCatalogDef>,
-  view: SlabView,
-  inputs: StarCutInputs,
-  pxPerRad: number,
-  focus: FocusUniformsValue,
-  pickCode: number,
-): void {
+export const drawStarPick: DrawFn<
+  StarCatalogPickDef,
+  [
+    survey: Ready<StarCatalogDef>,
+    view: SlabView,
+    inputs: StarCutInputs,
+    pxPerRad: number,
+    focus: FocusUniformsValue,
+    pickCode: number,
+  ]
+> = (pass, pick, survey, view, inputs, pxPerRad, focus, pickCode) => {
   const vp = narrowMat4(rebaseViewProj(view.slab.vp, inputs.cut.originMpc));
   const focusSphere = starFocusRelCam(focus, inputs.cut.originMpc);
   for (const { source } of inputs.cut.sources) {
@@ -36,4 +38,4 @@ export function drawStarPick(
       pickCode,
     });
   }
-}
+};

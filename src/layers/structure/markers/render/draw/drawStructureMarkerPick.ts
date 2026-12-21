@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { StructureMarkersDef } from '../../@types/StructureMarkersDef';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
@@ -18,13 +18,10 @@ import { MARKER_SOURCE_LAYOUT } from '../layouts/structureMarkerSourceLayout';
  * to the pick's OWN camera buffer: the draw-time one holds the last visual frame's stale pose.
  * Voids are pickable, unlike their halo.
  */
-export function drawStructureMarkerPick(
-  pass: GPURenderPassEncoder,
-  markers: Ready<StructureMarkersDef>,
-  viewProj: Float64Array,
-  viewportPx: Vec2,
-  pxPerRad: number,
-): void {
+export const drawStructureMarkerPick: DrawFn<
+  StructureMarkersDef,
+  [viewProj: Float64Array, viewportPx: Vec2, pxPerRad: number]
+> = (pass, markers, viewProj, viewportPx, pxPerRad) => {
   const { device, pipelines, resources } = markers;
   const { batch, instances, pickCamera, fade } = resources;
   if (batch.total === 0 || instances.current === null) return;
@@ -44,4 +41,4 @@ export function drawStructureMarkerPick(
     pass.setVertexBuffer(0, instances.current, batch.offsets[cat] * MARKER_INSTANCE_BYTES);
     pass.draw(6, batch.counts[cat], 0, 0);
   }
-}
+};

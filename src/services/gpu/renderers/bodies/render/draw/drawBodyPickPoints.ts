@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { BodyPointPickArgs } from '../../../../../../@types/rendering/bodyPickRenderer/BodyPointPickArgs';
 import type { BodyPickDef } from '../../@types/BodyPickDef';
 import STAR_POINT_PICK from '../../../../shaders/bodies/starPointPick.wesl?static';
@@ -24,11 +24,11 @@ const CAMERA_SCRATCH = new Float32Array(CAMERA.size / 4);
  * glint variant carries a `bandClass` per point, required by its type so a forgotten class cannot
  * default to Earth's band. An empty batch costs no slot.
  */
-export function drawBodyPickPoints(
-  pass: GPURenderPassEncoder,
-  pick: Ready<BodyPickDef>,
-  args: BodyPointPickArgs,
-): void {
+export const drawBodyPickPoints: DrawFn<BodyPickDef, [args: BodyPointPickArgs]> = (
+  pass,
+  pick,
+  args,
+) => {
   const { vp, viewportPx, pxPerRad, points } = args;
   const n = points.length;
   if (n === 0) return;
@@ -68,4 +68,4 @@ export function drawBodyPickPoints(
   pass.setVertexBuffer(0, instances);
   // Six vertices per instanced billboard quad (lib/billboard's quadCorner).
   pass.draw(6, n);
-}
+};

@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import { packPickWord } from '../../../../../data/selectionEncoding';
@@ -17,17 +17,18 @@ import { STELLAR_STREAMS_RIBBON_PICK_LAYOUT } from '../layouts/stellarStreamsRib
  * all). `meta` is the slot's committed value the segment buffer was built from; `pickCode` is
  * the streams', packed into every stamp.
  */
-export function drawStellarStreamsRibbons(
-  pass: GPURenderPassEncoder,
-  ribbons: Ready<StellarStreamsRibbonPickDef>,
-  meta: readonly StellarStreamMeta[],
-  rebasedVp: Float32Array,
-  viewportPx: Readonly<Vec2>,
-  pxPerRad: number,
-  eye: Readonly<Vec3>,
-  focusedStream: number,
-  pickCode: number,
-): void {
+export const drawStellarStreamsRibbons: DrawFn<
+  StellarStreamsRibbonPickDef,
+  [
+    meta: readonly StellarStreamMeta[],
+    rebasedVp: Float32Array,
+    viewportPx: Readonly<Vec2>,
+    pxPerRad: number,
+    eye: Readonly<Vec3>,
+    focusedStream: number,
+    pickCode: number,
+  ]
+> = (pass, ribbons, meta, rebasedVp, viewportPx, pxPerRad, eye, focusedStream, pickCode) => {
   const { device, pipelines, resources } = ribbons;
   const { segments, scratch, uniforms } = resources;
   const segmentCount = segments.current
@@ -51,4 +52,4 @@ export function drawStellarStreamsRibbons(
   pass.setVertexBuffer(0, segments.current);
   pass.setBindGroup(0, cachedBindGroup(device, STELLAR_STREAMS_RIBBON_PICK_LAYOUT, uniforms));
   pass.draw(4, run.count, 0, run.first);
-}
+};

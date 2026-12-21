@@ -1,6 +1,6 @@
 import type { OrbitCamera } from '../../../../../@types/camera/orbitCamera/OrbitCamera';
 import type { ViewFrustum } from '../../../../../@types/camera/projection/ViewFrustum';
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { ZoneOfAvoidanceTuning } from '../../../@types/ZoneOfAvoidanceTuning';
 import type { ZoneOfAvoidanceDef } from '../../@types/ZoneOfAvoidanceDef';
 import type { ZoneOfAvoidanceShell } from '../../@types/ZoneOfAvoidanceShell';
@@ -15,15 +15,16 @@ import { ZONE_OF_AVOIDANCE_LAYOUT } from '../layouts/zoneOfAvoidanceLayout';
  * handed fade, multiplied into the additive contribution alongside `tuning.intensity`. Writes the
  * whole-canvas rect every call: the pick draw shares this buffer and leaves its own.
  */
-export function drawZoneOfAvoidance(
-  pass: GPURenderPassEncoder,
-  band: Ready<ZoneOfAvoidanceDef>,
-  cam: OrbitCamera,
-  frustum: ViewFrustum,
-  tuning: ZoneOfAvoidanceTuning,
-  shell: ZoneOfAvoidanceShell,
-  fadeAlpha: number,
-): void {
+export const drawZoneOfAvoidance: DrawFn<
+  ZoneOfAvoidanceDef,
+  [
+    cam: OrbitCamera,
+    frustum: ViewFrustum,
+    tuning: ZoneOfAvoidanceTuning,
+    shell: ZoneOfAvoidanceShell,
+    fadeAlpha: number,
+  ]
+> = (pass, band, cam, frustum, tuning, shell, fadeAlpha) => {
   const { device, pipelines, resources } = band;
   writeZoneOfAvoidanceUniforms(
     resources.scratch,
@@ -39,4 +40,4 @@ export function drawZoneOfAvoidance(
   pass.setPipeline(pipelines.band);
   pass.setBindGroup(0, cachedBindGroup(device, ZONE_OF_AVOIDANCE_LAYOUT, resources.uniforms));
   pass.draw(6, 1);
-}
+};

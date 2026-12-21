@@ -4,17 +4,17 @@
  */
 import { describe, it, expect } from 'vitest';
 
-import { descriptorOf, fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
-import { createStarCatalogRenderer } from '../../../../../src/layers/starCatalog/survey/render/starCatalogRenderer';
-import { FADE_STEP_FLOAT_INDEX } from '../../../../../src/services/gpu/octree/octreeCutLayout';
-import { NODE_FADE_MAX_DT_MS, NODE_FADE_MS } from '../../../../../src/data/octree/octreeNodeFade';
-import { starOctreeFromSkst } from '../../../../../src/layers/starCatalog/survey/utils/starOctreeFromSkst';
-import { uploadStarCatalog } from '../../../../../src/layers/starCatalog/survey/utils/uploadStarCatalog';
-import { encodeStarCut } from '../../../../../src/layers/starCatalog/octreeCut/utils/encodeStarCut';
-import { submitStarCaptureCut } from '../../../../../src/layers/starCatalog/octreeCut/utils/submitStarCaptureCut';
-import type { StarCutInputs } from '../../../../../src/layers/starCatalog/octreeCut/@types/StarCutInputs';
-import type { StarCatalogDef } from '../../../../../src/layers/starCatalog/survey/@types/StarCatalogDef';
-import type { Ready } from '../../../../../src/@types/rendering/Ready';
+import { descriptorOf, fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
+import { createStarCatalogRenderer } from '../../../../../../src/layers/starCatalog/survey/render/starCatalogRenderer';
+import { FADE_STEP_FLOAT_INDEX } from '../../../../../../src/services/gpu/octree/octreeCutLayout';
+import { NODE_FADE_MAX_DT_MS, NODE_FADE_MS } from '../../../../../../src/data/octree/octreeNodeFade';
+import { starOctreeFromSkst } from '../../../../../../src/layers/starCatalog/survey/utils/starOctreeFromSkst';
+import { uploadStarCatalog } from '../../../../../../src/layers/starCatalog/survey/utils/uploadStarCatalog';
+import { encodeStarCut } from '../../../../../../src/layers/starCatalog/octreeCut/render/encode/encodeStarCut';
+import { submitStarCaptureCut } from '../../../../../../src/layers/starCatalog/octreeCut/utils/submitStarCaptureCut';
+import type { StarCutInputs } from '../../../../../../src/layers/starCatalog/octreeCut/@types/StarCutInputs';
+import type { StarCatalogDef } from '../../../../../../src/layers/starCatalog/survey/@types/StarCatalogDef';
+import type { Ready } from '../../../../../../src/@types/rendering/Ready';
 
 const CATALOG = starOctreeFromSkst({
   starCount: 1,

@@ -8,7 +8,7 @@ import type { ContentCompute } from '../../../../@types/engine/frame/ContentComp
 import { defineContentCompute } from '../../../../services/engine/frame/defineContentCompute';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import { SKY_VIEW_LUT_SIZE_BY_TIER } from '../data/skyViewLutSizeByTier';
-import { encodeAtmosphereSkyView } from '../utils/encodeAtmosphereSkyView';
+import { encodeAtmosphereSkyView } from '../render/encode/encodeAtmosphereSkyView';
 import { resizeSkyViewLuts } from '../utils/bundle/resizeSkyViewLuts';
 
 export function skyViewCompute(runtime: BodyRuntime): ContentCompute {
@@ -18,7 +18,7 @@ export function skyViewCompute(runtime: BodyRuntime): ContentCompute {
     encodeRenderers: () => ({ atmosphere: runtime.atmosphereRenderer }),
     encode(encoder, ctx, state, claimTimestampWrites, { atmosphere }) {
       resizeSkyViewLuts(atmosphere, SKY_VIEW_LUT_SIZE_BY_TIER[state.tier]);
-      encodeAtmosphereSkyView(atmosphere, encoder, ctx, state, claimTimestampWrites);
+      encodeAtmosphereSkyView(encoder, atmosphere, ctx, state, claimTimestampWrites);
     },
   });
 }

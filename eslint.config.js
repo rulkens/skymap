@@ -44,6 +44,50 @@ const COMMENT_RULES = {
   '@eslint-community/eslint-comments/require-description': ['error', { ignore: [] }],
 };
 
+// Pipelines, shader modules and layouts are data: only the services/gpu/pipelines materialiser makes them.
+const PIPELINE_AS_DATA_SELECTORS = [
+  {
+    selector:
+      'CallExpression[callee.property.name=/^(createRenderPipeline|createRenderPipelineAsync|createComputePipeline|createComputePipelineAsync|createShaderModule|createBindGroupLayout|createPipelineLayout)$/]',
+    message:
+      'Pipelines, shader modules and layouts come from services/gpu/pipelines (renderPipeline, computePipeline, bindGroupLayout).',
+  },
+  {
+    selector: "Property[key.name='layout'][value.value='auto']",
+    message:
+      "No layout: 'auto'. Declare a BindGroupLayoutSpec and use bindGroupLayout(device, SPEC).",
+  },
+  {
+    selector: "CallExpression[callee.property.name='getBindGroupLayout']",
+    message: 'Take the layout from bindGroupLayout(device, SPEC), not from the pipeline.',
+  },
+  {
+    selector: "CallExpression[callee.name='createShaderModuleWithDevLog']",
+    message: 'Shader modules come from services/gpu/pipelines (shaderModule).',
+  },
+  {
+    selector: ":function CallExpression[callee.name='bindGroupLayoutSpec']",
+    message: 'Layout specs are module-level consts (one source of entries per layout).',
+  },
+];
+
+// A renderer declares its buffers, textures and samplers; services/gpu/resources makes them.
+const RESOURCE_SELECTORS = [
+  {
+    selector: 'CallExpression[callee.property.name=/^(createBuffer|createTexture|createSampler)$/]',
+    message:
+      'A renderer declares its resources: a ResourceSpec on the def (uniformBuffer, storageBuffer, textureSpec, samplerSpec, ...) or a helper in services/gpu/resources (setDynamicBuffer, createBufferResource, createTextureResource, sampler).',
+  },
+];
+
+// Outside a job, a renderer never compiles: its pipelines are `specs` entries and a draw reads `ready.pipelines`.
+const PIPELINE_CALL_SELECTOR = {
+  selector:
+    'CallExpression[callee.name=/^(pipeline|renderPipeline|computePipeline|computePipelineOf)$/]',
+  message:
+    'Declare the pipeline as a spec in render/pipelines/ and list it in the renderer def; a draw reads ready.pipelines. Only a render/jobs/ function may await a compile.',
+};
+
 const plugins = {
   '@typescript-eslint': tseslint.plugin,
   'react-hooks': reactHooks,
@@ -93,7 +137,8 @@ export default tseslint.config(
 
   // The pipelines materialiser is the only creator of pipelines, shader modules and layouts;
   // everything else describes them as data. Own block: a later `no-restricted-syntax` replaces
-  // an earlier one wholesale, so it cannot share the spec rule's block with this `ignores`.
+  // an earlier one wholesale, so it cannot share the spec rule's block with this `ignores`; the
+  // renderer blocks below repeat PIPELINE_AS_DATA_SELECTORS for the same reason.
   {
     files: [
       'src/**/*.{ts,tsx}',
@@ -105,33 +150,38 @@ export default tseslint.config(
       'packages/shared/src/services/gpu/pipelines/**',
       'packages/shared/src/services/gpu/shaderCompileLogger.ts',
     ],
+    rules: { 'no-restricted-syntax': ['error', ...PIPELINE_AS_DATA_SELECTORS] },
+  },
+
+  // Renderer code (a Layer, a shared renderer, the scene workbench's renderers) declares its GPU
+  // objects as data: buffers, textures and samplers come from `services/gpu/resources` (a spec on
+  // the renderer def, or a helper there), pipelines from the renderer's `specs`. Executors
+  // (`ready.ts`, `createRenderer.ts`) and `services/gpu/resources/` are outside this scope.
+  {
+    files: [
+      'src/layers/**/*.{ts,tsx}',
+      'src/services/gpu/renderers/**/*.{ts,tsx}',
+      'tools/scene-workbench/src/render/**/*.{ts,tsx}',
+    ],
+    ignores: [
+      // The Milky Way field stays legacy until its design is ruled (owner ruling pending).
+      'src/layers/milkyWay/field/**',
+    ],
     rules: {
       'no-restricted-syntax': [
         'error',
-        {
-          selector:
-            'CallExpression[callee.property.name=/^(createRenderPipeline|createRenderPipelineAsync|createComputePipeline|createComputePipelineAsync|createShaderModule|createBindGroupLayout|createPipelineLayout)$/]',
-          message:
-            'Pipelines, shader modules and layouts come from services/gpu/pipelines (renderPipeline, computePipeline, bindGroupLayout).',
-        },
-        {
-          selector: "Property[key.name='layout'][value.value='auto']",
-          message:
-            "No layout: 'auto'. Declare a BindGroupLayoutSpec and use bindGroupLayout(device, SPEC).",
-        },
-        {
-          selector: "CallExpression[callee.property.name='getBindGroupLayout']",
-          message: 'Take the layout from bindGroupLayout(device, SPEC), not from the pipeline.',
-        },
-        {
-          selector: "CallExpression[callee.name='createShaderModuleWithDevLog']",
-          message: 'Shader modules come from services/gpu/pipelines (shaderModule).',
-        },
-        {
-          selector: ":function CallExpression[callee.name='bindGroupLayoutSpec']",
-          message: 'Layout specs are module-level consts (one source of entries per layout).',
-        },
+        ...PIPELINE_AS_DATA_SELECTORS,
+        ...RESOURCE_SELECTORS,
+        PIPELINE_CALL_SELECTOR,
       ],
+    },
+  },
+
+  // A job (`render/jobs/`) may await a pipeline compile; it still creates no buffer, texture or sampler.
+  {
+    files: ['src/**/render/jobs/**/*.ts', 'tools/scene-workbench/src/render/jobs/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...PIPELINE_AS_DATA_SELECTORS, ...RESOURCE_SELECTORS],
     },
   },
 

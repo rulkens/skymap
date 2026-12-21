@@ -1,5 +1,5 @@
 import type { DomeResampleDef } from '../../../../../../@types/rendering/DomeResampleDef';
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { DOME_RESAMPLE_LAYOUT } from '../layouts/domeResampleLayout';
@@ -9,11 +9,11 @@ import { DOME_RESAMPLE_LAYOUT } from '../layouts/domeResampleLayout';
  * row, a `2d-array` view over its 5 layers; the bind group is rebuilt per draw because a cached
  * one could bind a view `reconcile()` replaced.
  */
-export function drawDomeResample(
-  pass: GPURenderPassEncoder,
-  dome: Ready<DomeResampleDef>,
-  faces: GPUTextureView,
-): void {
+export const drawDomeResample: DrawFn<DomeResampleDef, [faces: GPUTextureView]> = (
+  pass,
+  dome,
+  faces,
+) => {
   const { device, pipelines, resources } = dome;
   const bindGroup = device.createBindGroup({
     label: 'domeResample-bg',
@@ -24,4 +24,4 @@ export function drawDomeResample(
     ],
   });
   drawFullscreen(pass, pipelines.colour, bindGroup);
-}
+};

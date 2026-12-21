@@ -28,17 +28,19 @@ import { GEN_RECORD_BYTES } from '../../../../services/engine/galaxyGenerator/v1
 import { GENERATION_UBO } from '../../../../services/engine/galaxyGenerator/shared/generationUboLayout';
 import { packGenerationUniforms } from '../../../../services/engine/galaxyGenerator/v1/packGenerationUniforms';
 import { splitStarBudget } from '../../../../services/engine/galaxyGenerator/v1/splitStarBudget';
+import { gpuBuffer } from '../../../../services/gpu/resources/gpuBuffer';
 
 const GENERATION_SPECS = [GENERATE_STARS_PIPELINE, GENERATE_DUST_PIPELINE];
 
 export function createMilkyWayCloud(device: GPUDevice): MilkyWayCloud {
   // The UBO is a fixed size that only ever gets rewritten. The two generation pipelines compile
   // on the first `regenerate` (v2 never generates, so a v2 boot compiles neither).
-  const ubo = device.createBuffer({
-    label: 'galaxy:mwGenUbo',
-    size: GENERATION_UBO.byteLength,
-    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-  });
+  const ubo = gpuBuffer(
+    device,
+    'galaxy:mwGenUbo',
+    GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    GENERATION_UBO.byteLength,
+  );
 
   function generate(count: number): MilkyWayCloudBuffers {
     const params = {
@@ -53,22 +55,24 @@ export function createMilkyWayCloud(device: GPUDevice): MilkyWayCloud {
     // A zero-capacity star layout isn't expected for this preset (every
     // category's split seeds bulge/disk/halo), but a zero-size GPUBuffer is
     // invalid, so clamp to one record just in case — same guard as `setParams`.
-    const starBuf = device.createBuffer({
-      label: 'galaxy:mwStarVB',
-      size: Math.max(1, starLayout.capacity) * GEN_RECORD_BYTES,
-      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.STORAGE,
-    });
+    const starBuf = gpuBuffer(
+      device,
+      'galaxy:mwStarVB',
+      GPUBufferUsage.VERTEX | GPUBufferUsage.STORAGE,
+      Math.max(1, starLayout.capacity) * GEN_RECORD_BYTES,
+    );
 
     // The dust buffer is omitted when the carve yields no dust capacity (an
     // ineligible category). The Milky Way preset always carves dust, but the
     // guard keeps the code honest against a future preset change.
     const dustBuf =
       dustLayout.capacity > 0
-        ? device.createBuffer({
-            label: 'galaxy:mwDustVB',
-            size: dustLayout.capacity * GEN_RECORD_BYTES,
-            usage: GPUBufferUsage.VERTEX | GPUBufferUsage.STORAGE,
-          })
+        ? gpuBuffer(
+            device,
+            'galaxy:mwDustVB',
+            GPUBufferUsage.VERTEX | GPUBufferUsage.STORAGE,
+            dustLayout.capacity * GEN_RECORD_BYTES,
+          )
         : null;
 
     // Local frame: `extra = null`, placement is the draw-side model matrix.
@@ -79,8 +83,11 @@ export function createMilkyWayCloud(device: GPUDevice): MilkyWayCloud {
     );
 
     const encoder = device.createCommandEncoder({ label: 'galaxy:mwGenerate' });
+    // The generation pipelines compile on the first regenerate, outside any renderer def (pending the Milky Way field design).
     const pipelines = {
+      // eslint-disable-next-line no-restricted-syntax -- lazy generation compile, pending the Milky Way field design
       stars: computePipelineOf(device, GENERATE_STARS_PIPELINE),
+      // eslint-disable-next-line no-restricted-syntax -- lazy generation compile, pending the Milky Way field design
       dust: computePipelineOf(device, GENERATE_DUST_PIPELINE),
     };
     encodeGeneration({ device, encoder, pipelines, ubo, starBuf, starLayout, dustBuf, dustLayout });
@@ -108,11 +115,7 @@ export function createMilkyWayCloud(device: GPUDevice): MilkyWayCloud {
 
   // Handed out until the first generation lands: zero instances, so a draw records nothing.
   const empty: MilkyWayCloudBuffers = {
-    starBuf: device.createBuffer({
-      label: 'galaxy:mwStarVB-empty',
-      size: GEN_RECORD_BYTES,
-      usage: GPUBufferUsage.VERTEX,
-    }),
+    starBuf: gpuBuffer(device, 'galaxy:mwStarVB-empty', GPUBufferUsage.VERTEX, GEN_RECORD_BYTES),
     starCount: 0,
     dustBuf: null,
     dustCount: 0,

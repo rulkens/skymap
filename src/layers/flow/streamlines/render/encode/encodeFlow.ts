@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { EncodeFn } from '../../../../../@types/rendering/EncodeFn';
 import type { ClaimTimestampWrites } from '../../../../../@types/gpu/timing/ClaimTimestampWrites';
 import type { FlowSettings } from '../../../@types/FlowSettings';
 import type { FlowFieldDef } from '../../@types/FlowFieldDef';
@@ -20,14 +20,7 @@ import { flowFieldGpu } from '../../utils/flowFieldGpu';
  * The step's timing slot goes on the INTEGRATE pass, the one that runs every call: the seed's
  * would overwrite the same two query indices on a reseed frame. No-op until a cube is uploaded.
  */
-export function dispatchFlow(
-  encoder: GPUCommandEncoder,
-  flow: Ready<FlowFieldDef>,
-  sim: FlowSim,
-  settings: FlowSettings,
-  nowMs: number,
-  claimTimestampWrites?: ClaimTimestampWrites,
-): void {
+export const encodeFlow: EncodeFn<FlowFieldDef, [sim: FlowSim, settings: FlowSettings, nowMs: number, claimTimestampWrites?: ClaimTimestampWrites]> = (encoder, flow, sim, settings, nowMs, claimTimestampWrites) => {
   const gpu = flowFieldGpu(flow);
   if (gpu === null) return;
   const { device, pipelines, resources } = flow;
@@ -74,4 +67,4 @@ export function dispatchFlow(
   pass.setBindGroup(0, gpu.computeGroup);
   pass.dispatchWorkgroups(dispatchCount);
   pass.end();
-}
+};

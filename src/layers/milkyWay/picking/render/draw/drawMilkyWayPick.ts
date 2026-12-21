@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { MilkyWayPickDef } from '../../@types/MilkyWayPickDef';
 import type { MilkyWayPickFrame } from '../../@types/MilkyWayPickFrame';
 import { MILKY_WAY_CENTER_WORLD } from '../../../../../data/milkyWay/galacticCenter';
@@ -16,11 +16,11 @@ import { MILKY_WAY_PICK_SOURCE_LAYOUT } from '../layouts/milkyWayPickSourceLayou
  * camera facts; gating on disc visibility is the caller's. The source block is scene constants
  * plus the pick code, rewritten whole each pick (32 bytes).
  */
-export function drawMilkyWayPick(
-  pass: GPURenderPassEncoder,
-  pick: Ready<MilkyWayPickDef>,
-  frame: MilkyWayPickFrame,
-): void {
+export const drawMilkyWayPick: DrawFn<MilkyWayPickDef, [frame: MilkyWayPickFrame]> = (
+  pass,
+  pick,
+  frame,
+) => {
   const { device, pipelines, resources } = pick;
   const { Uniforms, MilkyWayPickUniforms } = PICK_VS.structs;
   writeUniformBuffer(device, resources.camera, Uniforms.uniform, {
@@ -39,4 +39,4 @@ export function drawMilkyWayPick(
   pass.setBindGroup(1, bufferBindGroup(device, FADE_UNIFORMS_LAYOUT, resources.fade));
   pass.setBindGroup(2, bufferBindGroup(device, MILKY_WAY_PICK_SOURCE_LAYOUT, resources.source));
   pass.draw(6, 1);
-}
+};

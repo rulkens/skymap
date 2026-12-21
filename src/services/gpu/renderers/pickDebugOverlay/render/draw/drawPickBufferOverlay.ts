@@ -1,5 +1,5 @@
 import type { PickDebugOverlayDef } from '../../../../../../@types/rendering/PickDebugOverlayDef';
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
 import { PICK_DEBUG_OVERLAY_DIM_CODE_SCRATCH } from '../../data/pickDebugOverlayDimCodeScratch';
@@ -11,12 +11,10 @@ import { PICK_DEBUG_OVERLAY_LAYOUT } from '../layouts/pickDebugOverlayLayout';
  * that would drown the sparse sources. The bind group is rebuilt per draw because the pick
  * texture is recreated on canvas resize.
  */
-export function drawPickBufferOverlay(
-  pass: GPURenderPassEncoder,
-  overlay: Ready<PickDebugOverlayDef>,
-  pickView: GPUTextureView,
-  dimCode: number,
-): void {
+export const drawPickBufferOverlay: DrawFn<
+  PickDebugOverlayDef,
+  [pickView: GPUTextureView, dimCode: number]
+> = (pass, overlay, pickView, dimCode) => {
   const { device, pipelines, resources } = overlay;
   PICK_DEBUG_OVERLAY_DIM_CODE_SCRATCH[0] = dimCode;
   device.queue.writeBuffer(resources.dimCode, 0, PICK_DEBUG_OVERLAY_DIM_CODE_SCRATCH);
@@ -29,4 +27,4 @@ export function drawPickBufferOverlay(
     ],
   });
   drawFullscreen(pass, pipelines.overlay, bindGroup);
-}
+};

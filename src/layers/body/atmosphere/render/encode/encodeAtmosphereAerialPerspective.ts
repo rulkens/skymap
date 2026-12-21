@@ -7,27 +7,21 @@
  * high enough that the apply reads the shell alone writes the record but no volume.
  */
 
-import type { PassState } from '../../../../@types/engine/frame/PassState';
-import type { Ready } from '../../../../@types/rendering/Ready';
-import type { AtmosphereDef } from '../@types/AtmosphereDef';
+import type { PassState } from '../../../../../@types/engine/frame/PassState';
+import type { EncodeFn } from '../../../../../@types/rendering/EncodeFn';
+import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import { ensureAtmosphereBaked } from './ensureAtmosphereBaked';
-import { dispatchAerialBake } from '../render/dispatch/dispatchAerialBake';
-import { writeAerialPerspectiveUniforms } from './writeAerialPerspectiveUniforms';
-import type { FrameView } from '../../../../@types/engine/frame/FrameView';
-import type { ClaimTimestampWrites } from '../../../../@types/gpu/timing/ClaimTimestampWrites';
-import { atmosphereEntry } from '../present/atmosphereEntry';
-import { drawsAtmosphere } from '../present/drawsAtmosphere';
-import { aerialBakeIsRead } from '../present/aerialBakeIsRead';
-import { atmosphereShellUniforms } from '../present/atmosphereShellUniforms';
-import { bodyRowSlabs } from '../../../../services/engine/frame/bodyRowSlabs';
+import { dispatchAerialBake } from '../dispatch/dispatchAerialBake';
+import { writeAerialPerspectiveUniforms } from '../../utils/writeAerialPerspectiveUniforms';
+import type { FrameView } from '../../../../../@types/engine/frame/FrameView';
+import type { ClaimTimestampWrites } from '../../../../../@types/gpu/timing/ClaimTimestampWrites';
+import { atmosphereEntry } from '../../present/atmosphereEntry';
+import { drawsAtmosphere } from '../../present/drawsAtmosphere';
+import { aerialBakeIsRead } from '../../present/aerialBakeIsRead';
+import { atmosphereShellUniforms } from '../../present/atmosphereShellUniforms';
+import { bodyRowSlabs } from '../../../../../services/engine/frame/bodyRowSlabs';
 
-export function encodeAtmosphereAerialPerspective(
-  atmosphere: Ready<AtmosphereDef>,
-  encoder: GPUCommandEncoder,
-  ctx: FrameView,
-  state: PassState,
-  claimTimestampWrites?: ClaimTimestampWrites,
-): void {
+export const encodeAtmosphereAerialPerspective: EncodeFn<AtmosphereDef, [ctx: FrameView, state: PassState, claimTimestampWrites?: ClaimTimestampWrites]> = (encoder, atmosphere, ctx, state, claimTimestampWrites) => {
   const insideRows = bodyRowSlabs(ctx).insideAtmosphere;
   if (insideRows.length === 0) return;
 
@@ -55,4 +49,4 @@ export function encodeAtmosphereAerialPerspective(
   });
   dispatchAerialBake(pass, atmosphere, entry.body.id);
   pass.end();
-}
+};

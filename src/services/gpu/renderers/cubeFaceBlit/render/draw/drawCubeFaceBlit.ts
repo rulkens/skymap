@@ -1,6 +1,6 @@
 import type { Mat3 } from '../../../../../../@types/math/Mat3';
 import type { CubeFaceBlitDef } from '../../../../../../@types/rendering/CubeFaceBlitDef';
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import BLIT from '../../../../shaders/cubeFaceBlit/cubeFaceBlit.wesl?static';
 import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
@@ -13,12 +13,10 @@ import { CUBE_FACE_BLIT_LAYOUT } from '../layouts/cubeFaceBlitLayout';
  * `cam.poseBasis`). The bind group is rebuilt around the caller's `cube` view: a cached one
  * could bind a view a `reconcile()` has replaced.
  */
-export function drawCubeFaceBlit(
-  pass: GPURenderPassEncoder,
-  blit: Ready<CubeFaceBlitDef>,
-  basis: Readonly<Mat3>,
-  cube: GPUTextureView,
-): void {
+export const drawCubeFaceBlit: DrawFn<
+  CubeFaceBlitDef,
+  [basis: Readonly<Mat3>, cube: GPUTextureView]
+> = (pass, blit, basis, cube) => {
   const { device, pipelines, resources } = blit;
   writeUniforms(BLIT.structs.BlitUniforms.uniform, CUBE_FACE_BLIT_UNIFORM_SCRATCH, { basis });
   device.queue.writeBuffer(resources.uniforms, 0, CUBE_FACE_BLIT_UNIFORM_SCRATCH);
@@ -32,4 +30,4 @@ export function drawCubeFaceBlit(
     ],
   });
   drawFullscreen(pass, pipelines.blit, bindGroup);
-}
+};

@@ -3,7 +3,7 @@
  * renderer: a shared particle buffer set (`part` / `trail` / `acc`), three compute kernels
  * (`seed` / `advect` / `streamline`) behind one compute layout, and the additive ribbon.
  * The committed cube arrives through `uploadFlowField` into `resources.field`; the dispatch and
- * the draw are `dispatchFlow` / `drawFlowRibbons`, and what carries between frames is `FlowSim`.
+ * the draw are `encodeFlow` / `drawFlowRibbons`, and what carries between frames is `FlowSim`.
  * Design: `docs/superpowers/specs/2026-06-04-flow-field-integration-design.md` (§1, §3, §5).
  *
  * One buffer set for both modes only works because a mode or count change reseeds before the

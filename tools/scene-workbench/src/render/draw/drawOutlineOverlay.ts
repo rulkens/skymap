@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import type { Ready } from '../../../../../src/@types/rendering/Ready';
+import type { DrawFn } from '../../../../../src/@types/rendering/DrawFn';
 import type { OutlineOverlayDef } from '../../../@types/OutlineOverlayDef';
 import {
   FLOATS_PER_HANDLE,
@@ -9,13 +9,10 @@ import {
 } from '../data/outlineOverlayLayout';
 import { stageOutlineFloats } from '../utils/stageOutlineFloats';
 
-export function drawOutlineOverlay(
-  pass: GPURenderPassEncoder,
-  overlay: Ready<OutlineOverlayDef>,
-  ringGroupM: readonly Vec3[],
-  closed: boolean,
-  devicePxPerCssPx: number,
-): void {
+export const drawOutlineOverlay: DrawFn<
+  OutlineOverlayDef,
+  [ringGroupM: readonly Vec3[], closed: boolean, devicePxPerCssPx: number]
+> = (pass, overlay, ringGroupM, closed, devicePxPerCssPx) => {
   const n = ringGroupM.length;
   if (n === 0) return;
   const { device, pipelines, resources } = overlay;
@@ -44,4 +41,4 @@ export function drawOutlineOverlay(
   pass.setPipeline(pipelines.handle);
   pass.setVertexBuffer(0, stage.buffer);
   pass.draw(VERTICES_PER_HANDLE, n);
-}
+};

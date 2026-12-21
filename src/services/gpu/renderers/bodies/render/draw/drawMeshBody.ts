@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { MeshBodyDef } from '../../@types/MeshBodyDef';
 import type { MeshBodyUniformValues } from '../../@types/MeshBodyUniformValues';
 import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
@@ -15,14 +15,15 @@ import { MESH_HORIZON_LAYOUT } from '../layouts/meshHorizonLayout';
  * buffer immediately before its draw: interleaving `writeBuffer` with `submit` does not
  * preserve order, so a shared buffer would let a later body's write decide this body's matrix.
  */
-export function drawMeshBody(
-  pass: GPURenderPassEncoder,
-  mesh: Ready<MeshBodyDef>,
-  id: string,
-  uniforms: MeshBodyUniformValues,
-  envBrdfLut: GPUTexture,
-  horizonAtlas: GPUTextureView | null,
-): void {
+export const drawMeshBody: DrawFn<
+  MeshBodyDef,
+  [
+    id: string,
+    uniforms: MeshBodyUniformValues,
+    envBrdfLut: GPUTexture,
+    horizonAtlas: GPUTextureView | null,
+  ]
+> = (pass, mesh, id, uniforms, envBrdfLut, horizonAtlas) => {
   const { device, pipelines, resources } = mesh;
   const res = resources.meshes.get(id);
   if (res === undefined) return;
@@ -60,4 +61,4 @@ export function drawMeshBody(
   }
   pass.setIndexBuffer(res.indexBuffer, 'uint32');
   pass.drawIndexed(res.indexCount);
-}
+};

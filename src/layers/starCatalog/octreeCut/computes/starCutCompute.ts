@@ -7,7 +7,7 @@
 import type { ContentCompute } from '../../../../@types/engine/frame/ContentCompute';
 import { defineContentCompute } from '../../../../services/engine/frame/defineContentCompute';
 import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
-import { encodeStarCut } from '../utils/encodeStarCut';
+import { encodeStarCut } from '../render/encode/encodeStarCut';
 
 export function starCutCompute(runtime: StarCatalogRuntime): ContentCompute {
   return defineContentCompute({

@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import { drawFullscreen } from '../../../../../services/gpu/resources/drawFullscreen';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
@@ -11,13 +11,10 @@ import { AERIAL_APPLY_LAYOUT } from '../layouts/aerialApplyLayout';
  * own uniform record and pipelines that carry the capture's depth format. A capture face is
  * its own submit, so one buffer per body serves all six faces in turn.
  */
-export function drawProbeSky(
-  pass: GPURenderPassEncoder,
-  atmosphere: Ready<AtmosphereDef>,
-  bodyId: string,
-  uniforms: Float32Array,
-  farDepthView: GPUTextureView,
-): void {
+export const drawProbeSky: DrawFn<
+  AtmosphereDef,
+  [bodyId: string, uniforms: Float32Array, farDepthView: GPUTextureView]
+> = (pass, atmosphere, bodyId, uniforms, farDepthView) => {
   const { device, pipelines } = atmosphere;
   const { aerial } = ensureAtmosphereBundle(atmosphere, bodyId);
   device.queue.writeBuffer(aerial.probeSkyUniformBuffer, 0, uniforms);
@@ -37,4 +34,4 @@ export function drawProbeSky(
   }
   drawFullscreen(pass, pipelines.probeSkyMultiply, aerial.probeSkyGroup.group);
   drawFullscreen(pass, pipelines.probeSkyAdd, aerial.probeSkyGroup.group);
-}
+};

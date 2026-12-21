@@ -3,6 +3,7 @@ import type { ProceduralDiskInstance } from '../@types/ProceduralDiskInstance';
 import type { ProceduralInstancesGpu } from '../@types/ProceduralInstancesGpu';
 import { packSelection } from '../../../../../data/selectionEncoding';
 import { FLOATS_PER_INSTANCE, BYTES_PER_INSTANCE } from '../../quad/data/quadInstanceLayout';
+import { gpuBuffer } from '../../../../../services/gpu/resources/gpuBuffer';
 
 // The floor keeps the first draw from allocating an undersized buffer.
 const MIN_CAPACITY = 64;
@@ -23,11 +24,12 @@ export function uploadProceduralInstances(
     entry?.buffer.destroy();
     const capacity = Math.max(instances.length, MIN_CAPACITY);
     entry = {
-      buffer: device.createBuffer({
-        label: 'proceduralDisks-instances',
-        size: capacity * BYTES_PER_INSTANCE,
-        usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
-      }),
+      buffer: gpuBuffer(
+        device,
+        'proceduralDisks-instances',
+        GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+        capacity * BYTES_PER_INSTANCE,
+      ),
       packed: new Float32Array(capacity * FLOATS_PER_INSTANCE),
     };
     gpu.set('instances', entry);

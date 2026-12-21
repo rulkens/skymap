@@ -1,5 +1,5 @@
 import type { Mat4 } from 'wgpu-matrix';
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import type { FilamentDef } from '../../@types/FilamentDef';
@@ -16,18 +16,30 @@ import { FILAMENT_LAYOUT } from '../layouts/filamentLayout';
  * Draw the committed skeleton, or nothing while no cloud is committed. `baseTint` and `hotTint`
  * are the density-ramp endpoints the fragment mixes between by per-vertex density.
  */
-export function drawFilaments(
-  pass: GPURenderPassEncoder,
-  skeleton: Ready<FilamentDef>,
-  viewProj: Mat4,
-  viewportPx: Vec2,
-  pxPerRad: number,
-  halfWidthPx: number,
-  intensityScale: number,
-  fadeOpacity: number,
-  baseTint: Readonly<Vec3>,
-  hotTint: Readonly<Vec3>,
-): void {
+export const drawFilaments: DrawFn<
+  FilamentDef,
+  [
+    viewProj: Mat4,
+    viewportPx: Vec2,
+    pxPerRad: number,
+    halfWidthPx: number,
+    intensityScale: number,
+    fadeOpacity: number,
+    baseTint: Readonly<Vec3>,
+    hotTint: Readonly<Vec3>,
+  ]
+> = (
+  pass,
+  skeleton,
+  viewProj,
+  viewportPx,
+  pxPerRad,
+  halfWidthPx,
+  intensityScale,
+  fadeOpacity,
+  baseTint,
+  hotTint,
+) => {
   const { device, pipelines, resources } = skeleton;
   const { segments, uniforms, uniformScratch, fade, fadeScratch, quad } = resources;
   if (!segments.current) return;
@@ -52,4 +64,4 @@ export function drawFilaments(
   pass.setVertexBuffer(0, quad.vertex[0]!);
   pass.setVertexBuffer(1, segments.current);
   pass.drawIndexed(quad.indexCount, segments.current.size / (FLOATS_PER_SEGMENT * 4));
-}
+};

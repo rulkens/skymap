@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { BodySpherePickArgs } from '../../../../../../@types/rendering/bodyPickRenderer/BodySpherePickArgs';
 import type { BodyPickDef } from '../../@types/BodyPickDef';
 import SPHERE_PICK from '../../../../shaders/bodies/spherePick.wesl?static';
@@ -19,11 +19,11 @@ const SCRATCH = new Float32Array(LAYOUT.size / 4);
  * Record ONE body sphere into an already-begun pick pass. Each call takes the next uniform slot of
  * the submit (`beginBodyPickSubmit` resets them); a call past the slot count is dropped.
  */
-export function drawBodyPickSphere(
-  pass: GPURenderPassEncoder,
-  pick: Ready<BodyPickDef>,
-  args: BodySpherePickArgs,
-): void {
+export const drawBodyPickSphere: DrawFn<BodyPickDef, [args: BodySpherePickArgs]> = (
+  pass,
+  pick,
+  args,
+) => {
   const { device, pipelines, resources } = pick;
   const cursors = bodyPickCursors.get(resources.sphereUniforms) ?? { sphere: 0, point: 0 };
   bodyPickCursors.set(resources.sphereUniforms, cursors);
@@ -49,4 +49,4 @@ export function drawBodyPickSphere(
   );
   drawMesh(pass, resources.sphereMesh);
   cursors.sphere += 1;
-}
+};

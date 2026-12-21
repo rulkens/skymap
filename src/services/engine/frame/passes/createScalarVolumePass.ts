@@ -10,6 +10,7 @@
 import type { ShowKey } from '../../../../@types/animation/ShowKey';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { ScalarVolumePassRow } from '../../../../@types/engine/frame/ScalarVolumePassRow';
+import type { VolumeFieldLiveness } from '../../../../@types/rendering/VolumeFieldLiveness';
 import type { Ready } from '../../../../@types/rendering/Ready';
 import type { VolumeFieldDef } from '../../../gpu/renderers/volumeField/@types/VolumeFieldDef';
 import type { VolumeLevelsDef } from '../../../gpu/renderers/volumeField/@types/VolumeLevelsDef';
@@ -44,7 +45,8 @@ export function createScalarVolumePass<Id extends string, K extends ShowKey = Sh
       };
       const { width: vw, height: vh } = ctx.snapshot.renderTargets.sizeOf(row.targetId);
       drawVolumeFields(pass, field, levels, {
-        ...liveness,
+        // The renderer's field map is keyed by plain string; `Id` is this row's own narrowing of it.
+        ...(liveness as VolumeFieldLiveness<string>),
         viewProj: view.vp,
         viewportPx: [vw, vh],
         // A target spanning the same frustum in fewer rows scales the focal

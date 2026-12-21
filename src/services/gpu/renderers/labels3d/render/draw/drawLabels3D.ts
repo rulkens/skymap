@@ -1,5 +1,5 @@
 import type { Vec2 } from '../../../../../../../packages/shared/src/@types/math/Vec2';
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { Label3DDef } from '../../@types/Label3DDef';
 import VERTEX from '../../../../shaders/labels3d/vertex.wesl?static';
 import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
@@ -11,14 +11,10 @@ const CAMERA = VERTEX.structs.Uniforms.uniform;
 const CAMERA_SCRATCH = new Float32Array(CAMERA.size / 4);
 
 /** Draw the `glyphCount` instances the last `uploadLabels3D` wrote, additively. */
-export function drawLabels3D(
-  pass: GPURenderPassEncoder,
-  labels: Ready<Label3DDef>,
-  glyphCount: number,
-  viewProj: Float32Array,
-  viewportPx: Vec2,
-  pxPerRad: number,
-): void {
+export const drawLabels3D: DrawFn<
+  Label3DDef,
+  [glyphCount: number, viewProj: Float32Array, viewportPx: Vec2, pxPerRad: number]
+> = (pass, labels, glyphCount, viewProj, viewportPx, pxPerRad) => {
   if (glyphCount === 0) return;
   const { device, pipelines, resources } = labels;
 
@@ -40,4 +36,4 @@ export function drawLabels3D(
   pass.setVertexBuffer(0, resources.corners);
   pass.setVertexBuffer(1, resources.instances);
   pass.draw(4, glyphCount, 0, 0);
-}
+};

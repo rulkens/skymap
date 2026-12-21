@@ -2,6 +2,8 @@ import { MESH_SHADOW_MAP_PX, MESH_SHADOW_SLOTS } from '../../../../../data/mesh/
 import type { MeshBodyRenderer } from '../@types/MeshBodyRenderer';
 import type { MeshShadowMap } from '../@types/MeshShadowMap';
 import { MESH_SHADOW_DEPTH_FORMAT } from '../data/meshShadowDepthFormat';
+import { textureSpec } from '../../../resources/textureSpec';
+import { createTextureResource } from '../../../resources/createTextureResource';
 
 /**
  * The shadow array at `mapPx` (absent: the size it has, else `MESH_SHADOW_MAP_PX`), made on
@@ -13,12 +15,14 @@ export function ensureMeshShadowMap(renderer: MeshBodyRenderer, mapPx?: number):
   const px = mapPx ?? state.map?.mapPx ?? MESH_SHADOW_MAP_PX;
   if (state.map?.mapPx === px) return state.map;
   state.map?.texture.destroy();
-  const texture = renderer.device.createTexture({
-    label: 'meshBody-shadow-map',
-    size: [px, px, MESH_SHADOW_SLOTS],
-    format: MESH_SHADOW_DEPTH_FORMAT,
-    usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
-  });
+  const texture = createTextureResource(
+    renderer.device,
+    textureSpec('meshBody-shadow-map', {
+      size: [px, px, MESH_SHADOW_SLOTS],
+      format: MESH_SHADOW_DEPTH_FORMAT,
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+    }),
+  );
   state.map = {
     mapPx: px,
     texture,

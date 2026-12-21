@@ -3,7 +3,7 @@
  * it hands the renderer: the frame's single encoder, never an out-of-band submit.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { dispatchFlow } from '../../../../../src/layers/flow/streamlines/render/dispatch/dispatchFlow';
+import { encodeFlow } from '../../../../../src/layers/flow/streamlines/render/encode/encodeFlow';
 import { flowCompute } from '../../../../../src/layers/flow/streamlines/computes/flowCompute';
 import type { FlowRuntime } from '../../../../../src/layers/flow/@types/FlowRuntime';
 import type { FlowFieldRenderer } from '../../../../../src/layers/flow/streamlines/@types/FlowFieldRenderer';
@@ -11,8 +11,8 @@ import type { FlowSettings } from '../../../../../src/layers/flow/@types/FlowSet
 import type { PassState } from '../../../../../src/@types/engine/frame/PassState';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 
-vi.mock('../../../../../src/layers/flow/streamlines/render/dispatch/dispatchFlow', () => ({
-  dispatchFlow: vi.fn(),
+vi.mock('../../../../../src/layers/flow/streamlines/render/encode/encodeFlow', () => ({
+  encodeFlow: vi.fn(),
 }));
 
 const RENDERER = { label: 'flow' } as unknown as FlowFieldRenderer;
@@ -67,24 +67,24 @@ function run(runtime: FlowRuntime, state: PassState, fade: number, claim = () =>
 }
 
 describe('flowCompute', () => {
-  beforeEach(() => vi.mocked(dispatchFlow).mockClear());
+  beforeEach(() => vi.mocked(encodeFlow).mockClear());
 
   // Off but still fading: the switch must not stop the integrator, or the ribbons freeze
   // mid fade-out while the pass still draws them.
   it('integrates while switched off but still fading', () => {
     run(makeRuntime(), stateStub({ enabled: false }), 0.4);
-    expect(dispatchFlow).toHaveBeenCalledTimes(1);
+    expect(encodeFlow).toHaveBeenCalledTimes(1);
   });
 
   it('skips at a handed value of 0, even with the switch on', () => {
     run(makeRuntime(), stateStub({ enabled: true }), 0);
-    expect(dispatchFlow).not.toHaveBeenCalled();
+    expect(encodeFlow).not.toHaveBeenCalled();
   });
 
   it('declares no renderer, and skips, when the cube is not loaded', () => {
     const renderers = run(makeRuntime({ slot: null }), stateStub(), 1);
     expect(renderers).toEqual({ flow: null });
-    expect(dispatchFlow).not.toHaveBeenCalled();
+    expect(encodeFlow).not.toHaveBeenCalled();
   });
 
   it('dispatches when visible + loaded, forwarding the sim, nowMs and the timing slot', () => {
@@ -95,7 +95,7 @@ describe('flowCompute', () => {
     // render pass opens next, reading there as that pass regressing.
     const claim = () => ({});
     run(runtime, state, 1, claim);
-    expect(dispatchFlow).toHaveBeenCalledWith(
+    expect(encodeFlow).toHaveBeenCalledWith(
       encoder,
       RENDERER,
       runtime.sim,

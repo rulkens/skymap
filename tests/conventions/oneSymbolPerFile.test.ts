@@ -59,7 +59,7 @@ describe('src/utils: one exported function per file', () => {
  * `render/draw|dispatch|jobs|pipelines|layouts/` exports exactly one symbol, named for the file.
  * Types go to `@types/`. Empty allow-list: these folders are new, so nothing is grandfathered.
  */
-const RENDER_SYMBOL_FOLDERS = ['draw', 'dispatch', 'jobs', 'pipelines', 'layouts'];
+const RENDER_SYMBOL_FOLDERS = ['draw', 'dispatch', 'encode', 'jobs', 'pipelines', 'layouts'];
 const RENDER_SYMBOL_ALLOWLIST: ReadonlySet<string> = new Set();
 
 const renderSymbolFiles = ['src', 'packages/desktop/src']

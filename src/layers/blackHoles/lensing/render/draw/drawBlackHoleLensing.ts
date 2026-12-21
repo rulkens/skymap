@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { BlackHoleLensingUniformValues } from '../../@types/BlackHoleLensingUniformValues';
 import type { BlackHoleLensingDef } from '../../@types/BlackHoleLensingDef';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
@@ -12,12 +12,10 @@ import { BLACK_HOLE_LENSING_LAYOUT } from '../layouts/blackHoleLensingLayout';
  * `sky-cubemap` target, read fresh by the caller (a `reconcile` replaces it), so a changed
  * view simply keys a new bind group.
  */
-export function drawBlackHoleLensing(
-  pass: GPURenderPassEncoder,
-  lens: Ready<BlackHoleLensingDef>,
-  values: BlackHoleLensingUniformValues,
-  skyCubemapView: GPUTextureView,
-): void {
+export const drawBlackHoleLensing: DrawFn<
+  BlackHoleLensingDef,
+  [values: BlackHoleLensingUniformValues, skyCubemapView: GPUTextureView]
+> = (pass, lens, values, skyCubemapView) => {
   const { device, pipelines, resources } = lens;
   writeUniforms(BLACK_HOLE_LENSING_UNIFORMS, resources.uniformWords, values);
   device.queue.writeBuffer(resources.uniforms, 0, resources.uniformWords);
@@ -36,4 +34,4 @@ export function drawBlackHoleLensing(
   // Three vertices, one fullscreen triangle: the vertex stage derives each corner's ray from
   // this view's own frustum tangents.
   pass.draw(3);
-}
+};

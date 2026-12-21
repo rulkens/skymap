@@ -6,12 +6,16 @@
  *     `device.createRenderPipeline*` / `createComputePipeline*` call (`render/jobs/` exempt: a job may await `r.specs.*`);
  *  2. no `pipelineSpecs` property;
  *  3. no pipeline-spec object literal (`vertex` / `fragment` / `compute` holding an object literal);
- *  4. (`*Renderer.ts` only) built as `createRenderer(device, rendererDef({...}))`, every `specs:`
- *     entry an identifier or call rooted in an import from a `/pipelines/` module.
- * Scope: every `*Renderer.ts` plus every file under `render/draw/` and `render/dispatch/`.
+ *  4. (every file that calls `createRenderer(` or is named `*Renderer.ts`) built as
+ *     `createRenderer(device, rendererDef({...}))`, `specs:` an object literal whose every entry
+ *     is an identifier or call rooted in an import from a `/pipelines/` module (a call or
+ *     identifier as the whole `specs` value is a violation; `cond ? spec() : undefined` is a
+ *     capability half and passes when its other branch does).
+ * Scope: every file calling `createRenderer(`, every `*Renderer.ts`, and every file under any
+ * `render/draw|dispatch|jobs|encode/` folder.
  * A ratchet like noInlineTypes.test.ts: an allowlisted file must still break its rules, or go.
  */
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Node, SyntaxKind, type SourceFile } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
@@ -19,6 +23,7 @@ import { parseOnlyProject } from '../helpers/conventions/parseOnlyProject';
 
 // Wave 2 of plan Task 21 empties this list; wave 3 deletes it.
 const ALLOWLIST = new Set([
+  // Legacy until the Milky Way field's design is ruled (owner ruling pending).
   'src/layers/milkyWay/field/render/createGalaxyFieldRenderer.ts', // rules 1,2,4
 ]);
 
@@ -53,7 +58,11 @@ const MACHINERY = new Set([
   'src/services/gpu/destroyRenderer.ts',
 ]);
 const files = [...sourceFilesUnder('src'), ...sourceFilesUnder('tools')].filter(
-  (f) => !MACHINERY.has(f) && (f.endsWith('Renderer.ts') || /\/render\/(draw|dispatch)\//.test(f)),
+  (f) =>
+    !MACHINERY.has(f) &&
+    (f.endsWith('Renderer.ts') ||
+      /\/render\/(draw|dispatch|jobs|encode)\//.test(f) ||
+      readFileSync(f, 'utf8').includes('createRenderer(')),
 );
 expect(files.length).toBeGreaterThan(0);
 
@@ -102,15 +111,23 @@ function rendererBreaksRule4(sf: SourceFile): boolean {
       );
     });
   if (!builtRight) return true;
+  const entryOk = (v: Node | undefined): boolean => {
+    if (!v) return false;
+    if (Node.isConditionalExpression(v)) {
+      const [t, f] = [v.getWhenTrue(), v.getWhenFalse()];
+      const isUndefined = (n: Node) => n.getText() === 'undefined';
+      return (isUndefined(f) && entryOk(t)) || (isUndefined(t) && entryOk(f));
+    }
+    const root = rootIdentifier(v);
+    return root !== undefined && pipelineImports.has(root);
+  };
   return sf.getDescendants().some((n) => {
     if (!Node.isPropertyAssignment(n) || n.getName() !== 'specs') return false;
     const value = n.getInitializer();
-    if (!value || !Node.isObjectLiteralExpression(value)) return false; // an identifier/call is checked below
+    if (!value || !Node.isObjectLiteralExpression(value)) return true; // a call or identifier hides the entries
     return value.getProperties().some((p) => {
-      if (!Node.isPropertyAssignment(p)) return true; // spread / shorthand: not a declared entry
-      const v = p.getInitializer();
-      const root = v && rootIdentifier(v);
-      return root === undefined || !pipelineImports.has(root);
+      if (Node.isShorthandPropertyAssignment(p)) return !pipelineImports.has(p.getName());
+      return !Node.isPropertyAssignment(p) || !entryOk(p.getInitializer());
     });
   });
 }
@@ -136,7 +153,11 @@ function brokenRules(file: string): number[] {
     )
       broken.add(3);
   }
-  if (file.endsWith('Renderer.ts') && rendererBreaksRule4(sf)) broken.add(4);
+  if (
+    (file.endsWith('Renderer.ts') || sf.getFullText().includes('createRenderer(')) &&
+    rendererBreaksRule4(sf)
+  )
+    broken.add(4);
   return [...broken].sort();
 }
 

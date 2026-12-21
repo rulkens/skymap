@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { OrbitTrailDef } from '../../@types/OrbitTrailDef';
 import type { OrbitTrailDrawArgs } from '../../@types/OrbitTrailDrawArgs';
 import { RIBBON_SEGMENTS } from '../../../../../../data/bodies/orbitTrailConstants';
@@ -21,11 +21,11 @@ const groups = new WeakMap<
  * Draw the first `count` packed records of `instances` as ribbons, growing the instance buffer to
  * fit; `impostor` (declared only while the overlay is on) adds the debug overlay over the same geometry. Zero draws nothing; a count the packed array cannot back throws.
  */
-export function drawOrbitTrails(
-  pass: GPURenderPassEncoder,
-  trails: Ready<OrbitTrailDef>,
-  args: OrbitTrailDrawArgs,
-): void {
+export const drawOrbitTrails: DrawFn<OrbitTrailDef, [args: OrbitTrailDrawArgs]> = (
+  pass,
+  trails,
+  args,
+) => {
   const { instances, count, occluders, depth, impostor } = args;
   if (count === 0) return;
   const slots = instances.length / ORBIT_TRAIL_INSTANCE_FLOATS;
@@ -74,4 +74,4 @@ export function drawOrbitTrails(
     pass.setPipeline(impostor.pipelines.impostor);
     pass.draw(RIBBON_SEGMENTS * 6, count, 0, 0);
   }
-}
+};

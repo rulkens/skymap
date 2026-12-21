@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { StarDef } from '../../@types/StarDef';
 import { bufferBindGroup } from '../../../../../services/gpu/resources/bufferBindGroup';
 import { drawMesh } from '../../../../../services/gpu/resources/drawMesh';
@@ -12,13 +12,13 @@ import { STAR_LAYOUT } from '../layouts/starLayout';
  * mat4 folding model scale, translate, view and projection; `color` the spectral tint in linear
  * RGB (the shader applies the HDR multiplier); `opacity` the straight alpha. Once per frame.
  */
-export function drawStar(
-  pass: GPURenderPassEncoder,
-  star: Ready<StarDef>,
-  mvp: Float32Array,
-  color: Vec3,
-  opacity: number,
-): void {
+export const drawStar: DrawFn<StarDef, [mvp: Float32Array, color: Vec3, opacity: number]> = (
+  pass,
+  star,
+  mvp,
+  color,
+  opacity,
+) => {
   const { device, pipelines, resources } = star;
   writeUniformBuffer(device, resources.uniforms, VERTEX.structs.TintedSphereUniforms.uniform, {
     mvp,
@@ -28,4 +28,4 @@ export function drawStar(
   pass.setPipeline(pipelines.sphere);
   pass.setBindGroup(0, bufferBindGroup(device, STAR_LAYOUT, resources.uniforms));
   drawMesh(pass, resources.mesh);
-}
+};

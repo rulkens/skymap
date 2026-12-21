@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { StructureMarkerDescriptor } from '../../@types/StructureMarkerDescriptor';
 import type { StructureMarkersDef } from '../../@types/StructureMarkersDef';
@@ -21,15 +21,16 @@ import { MARKER_SOURCE_LAYOUT } from '../layouts/structureMarkerSourceLayout';
  * shader's instance_index runs 0..count-1 per category: load-bearing for the pick path.
  * Voids skip the halo (a halo implies matter where the structure is an absence).
  */
-export function drawStructureMarkers(
-  pass: GPURenderPassEncoder,
-  markers: Ready<StructureMarkersDef>,
-  descriptors: readonly StructureMarkerDescriptor[],
-  camPos: Readonly<Vec3>,
-  viewProj: Float64Array,
-  viewportPx: Vec2,
-  pxPerRad: number,
-): void {
+export const drawStructureMarkers: DrawFn<
+  StructureMarkersDef,
+  [
+    descriptors: readonly StructureMarkerDescriptor[],
+    camPos: Readonly<Vec3>,
+    viewProj: Float64Array,
+    viewportPx: Vec2,
+    pxPerRad: number,
+  ]
+> = (pass, markers, descriptors, camPos, viewProj, viewportPx, pxPerRad) => {
   const { device, pipelines, resources } = markers;
   const { batch, instances, camera, fade } = resources;
   packStructureMarkers(batch, descriptors, camPos);
@@ -66,4 +67,4 @@ export function drawStructureMarkers(
   for (const cat of batch.categories) if (cat !== 'void' && batch.counts[cat] > 0) run(cat);
   pass.setPipeline(pipelines.ring);
   for (const cat of batch.categories) if (batch.counts[cat] > 0) run(cat);
-}
+};

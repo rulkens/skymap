@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { GalaxyPickDef } from '../../@types/GalaxyPickDef';
 import type { GalaxyPointDrawSettings } from '../../@types/GalaxyPointDrawSettings';
 import type { PickSourceDraw } from '../../@types/PickSourceDraw';
@@ -17,15 +17,16 @@ import { GALAXY_PICK_LAYOUT } from '../layouts/galaxyPickLayout';
  * with `drawGalaxyPoints`: both compile the same vertex shader, whose `triCorner` defines
  * corners for vertex_index 0..2 only.
  */
-export function drawGalaxyPick(
-  pass: GPURenderPassEncoder,
-  pick: Ready<GalaxyPickDef>,
-  sources: readonly PickSourceDraw[],
-  viewProj: Mat4,
-  viewportPx: readonly [number, number],
-  values: Omit<GalaxyPointDrawSettings, 'focusBindGroup' | 'fadeOpacityOf' | 'viewSlot'>,
-  focusBindGroup: GPUBindGroup,
-): void {
+export const drawGalaxyPick: DrawFn<
+  GalaxyPickDef,
+  [
+    sources: readonly PickSourceDraw[],
+    viewProj: Mat4,
+    viewportPx: readonly [number, number],
+    values: Omit<GalaxyPointDrawSettings, 'focusBindGroup' | 'fadeOpacityOf' | 'viewSlot'>,
+    focusBindGroup: GPUBindGroup,
+  ]
+> = (pass, pick, sources, viewProj, viewportPx, values, focusBindGroup) => {
   const { device, pipelines, resources } = pick;
   writeGalaxyPointUniforms(
     device,
@@ -45,4 +46,4 @@ export function drawGalaxyPick(
     pass.setVertexBuffer(0, src.vertexBuffer);
     pass.draw(3, src.count);
   }
-}
+};

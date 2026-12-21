@@ -1,5 +1,5 @@
 import type { LetterboxDef } from '../../../../../../@types/rendering/LetterboxDef';
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { Size } from '../../../../../../@types/rendering/Size';
 
 /**
@@ -7,12 +7,12 @@ import type { Size } from '../../../../../../@types/rendering/Size';
  * left and right bars, so the picture keeps the ratio either way. Bar size is in TARGET pixels
  * (`target`), floored so the picture never loses a row to rounding.
  */
-export function drawLetterbox(
-  pass: GPURenderPassEncoder,
-  letterbox: Ready<LetterboxDef>,
-  { width, height }: Size,
-  aspect: number,
-): void {
+export const drawLetterbox: DrawFn<LetterboxDef, [target: Size, aspect: number]> = (
+  pass,
+  letterbox,
+  { width, height },
+  aspect,
+) => {
   const rowPx = Math.floor((height - width / aspect) / 2);
   const columnPx = Math.floor((width - height * aspect) / 2);
   if (rowPx <= 0 && columnPx <= 0) return;
@@ -29,4 +29,4 @@ export function drawLetterbox(
     pass.draw(3);
   }
   pass.setScissorRect(0, 0, width, height);
-}
+};

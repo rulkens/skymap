@@ -7,6 +7,7 @@ import { VOLUME_UNIFORMS } from '../data/volumeUniforms';
 import { createVolumePaletteTexture } from './createVolumePaletteTexture';
 import { destroyVolumeField } from './destroyVolumeField';
 import { writeVolumePalette } from './writeVolumePalette';
+import { gpuBuffer } from '../../../resources/gpuBuffer';
 
 /** FadeUniforms: opacity f32 + 12 bytes pad. */
 const FADE_BYTES = 16;
@@ -36,15 +37,17 @@ export function uploadVolumeField(
     invModelMatrix: mat4.inverse(modelMatrix),
     volume,
     paletteTexture,
-    uniformBuffer: device.createBuffer({
-      label: `scalarVolume-uniform-${id}`,
-      size: VOLUME_UNIFORMS.size,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-    }),
-    fadeBuffer: device.createBuffer({
-      label: `scalarVolume-fade-uniform-${id}`,
-      size: FADE_BYTES,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-    }),
+    uniformBuffer: gpuBuffer(
+      device,
+      `scalarVolume-uniform-${id}`,
+      GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+      VOLUME_UNIFORMS.size,
+    ),
+    fadeBuffer: gpuBuffer(
+      device,
+      `scalarVolume-fade-uniform-${id}`,
+      GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+      FADE_BYTES,
+    ),
   });
 }

@@ -4,11 +4,11 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
-import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
-import { ready } from '../../../../../src/services/gpu/ready';
-import { createAtmosphereRenderer } from '../../../../../src/layers/body/atmosphere/render/atmosphereRenderer';
-import { ensureAtmosphereBaked } from '../../../../../src/layers/body/atmosphere/utils/ensureAtmosphereBaked';
+import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../../helpers/gpu/trivialPipelineSpec';
+import { ready } from '../../../../../../src/services/gpu/ready';
+import { createAtmosphereRenderer } from '../../../../../../src/layers/body/atmosphere/render/atmosphereRenderer';
+import { ensureAtmosphereBaked } from '../../../../../../src/layers/body/atmosphere/render/encode/ensureAtmosphereBaked';
 
 async function build() {
   const device = fakeGpuDevice();

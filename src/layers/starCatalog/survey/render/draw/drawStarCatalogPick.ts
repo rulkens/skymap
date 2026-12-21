@@ -1,4 +1,5 @@
 import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import STAR_VERTEX from '../../../../../services/gpu/shaders/starCatalog/vertex.wesl?static';
 import { bufferBindGroup } from '../../../../../services/gpu/resources/bufferBindGroup';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
@@ -17,13 +18,10 @@ const STAR_UNIFORMS = STAR_VERTEX.structs.StarUniforms.uniform;
  * lists are the visual renderer's; the pick owns only its uniforms, since writing the visual
  * camera buffer would race at submit.
  */
-export function drawStarCatalogPick(
-  pass: GPURenderPassEncoder,
-  { device, pipelines, resources }: Ready<StarCatalogPickDef>,
-  survey: Ready<StarCatalogDef>,
-  source: StarCatalogId,
-  args: StarCatalogPickDrawArgs,
-): void {
+export const drawStarCatalogPick: DrawFn<
+  StarCatalogPickDef,
+  [survey: Ready<StarCatalogDef>, source: StarCatalogId, args: StarCatalogPickDrawArgs]
+> = (pass, { device, pipelines, resources }, survey, source, args) => {
   const entry = survey.resources.sources.get(source);
   const leaves = entry?.live;
   if (entry === undefined || leaves === undefined || leaves.lastMs === null) return;
@@ -46,4 +44,4 @@ export function drawStarCatalogPick(
   pass.setBindGroup(1, leaves.drawBindGroups.leaf);
   pass.setBindGroup(2, entry.recordsBindGroup);
   pass.drawIndirect(leaves.draws, 0);
-}
+};

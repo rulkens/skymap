@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import { drawFullscreen } from '../../../../../services/gpu/resources/drawFullscreen';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
@@ -11,12 +11,10 @@ import { AERIAL_APPLY_LAYOUT } from '../layouts/aerialApplyLayout';
  * (geometry rays read the volume at their distance, sky rays the sky-view LUT). Reads the
  * record `writeAerialPerspectiveUniforms` wrote this frame; writes no buffer.
  */
-export function drawAerialPerspective(
-  pass: GPURenderPassEncoder,
-  atmosphere: Ready<AtmosphereDef>,
-  bodyId: string,
-  depthView: GPUTextureView,
-): void {
+export const drawAerialPerspective: DrawFn<
+  AtmosphereDef,
+  [bodyId: string, depthView: GPUTextureView]
+> = (pass, atmosphere, bodyId, depthView) => {
   const { device, pipelines } = atmosphere;
   const { aerial } = ensureAtmosphereBundle(atmosphere, bodyId);
   if (aerial.applyGroup === null || aerial.applyGroup.depthView !== depthView) {
@@ -34,4 +32,4 @@ export function drawAerialPerspective(
   drawFullscreen(pass, pipelines.aerialApply, aerial.applyGroup.group);
   if (pipelines.aerialApplyAdd)
     drawFullscreen(pass, pipelines.aerialApplyAdd, aerial.applyGroup.group);
-}
+};

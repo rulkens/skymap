@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { PositionedStar } from '../../@types/PositionedStar';
 import type { StarPointDef } from '../../@types/StarPointDef';
 import type { StarPointFrame } from '../../@types/StarPointFrame';
@@ -17,12 +17,10 @@ import { STAR_POINTS_LAYOUT } from '../layouts/starPointsLayout';
  * each, mapped through lib/billboard's `quadCorner`). Re-uploaded every frame because the
  * camera-relative positions move with the camera. Nothing is drawn for an empty set.
  */
-export function drawStarPoints(
-  pass: GPURenderPassEncoder,
-  points: Ready<StarPointDef>,
-  stars: readonly PositionedStar[],
-  frame: StarPointFrame,
-): void {
+export const drawStarPoints: DrawFn<
+  StarPointDef,
+  [stars: readonly PositionedStar[], frame: StarPointFrame]
+> = (pass, points, stars, frame) => {
   const { viewSlot } = frame;
   if (viewSlot < 0 || viewSlot >= VIEW_SLOT_COUNT) {
     throw new Error(`starPoints: view slot ${viewSlot} out of range (${VIEW_SLOT_COUNT} slots)`);
@@ -67,4 +65,4 @@ export function drawStarPoints(
   );
   pass.setVertexBuffer(0, resources.instances, instanceOffset);
   pass.draw(6, stars.length);
-}
+};

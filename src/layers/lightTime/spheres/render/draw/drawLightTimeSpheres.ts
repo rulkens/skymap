@@ -2,7 +2,7 @@ import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { OrbitCamera } from '../../../../../@types/camera/orbitCamera/OrbitCamera';
 import type { ViewFrustum } from '../../../../../@types/camera/projection/ViewFrustum';
 import type { ImagePlaneBasis } from '../../../../../@types/camera/pose/ImagePlaneBasis';
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { LightTimeLiveness } from '../../@types/LightTimeLiveness';
 import type { LightTimeSpheresDef } from '../../@types/LightTimeSpheresDef';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
@@ -40,14 +40,10 @@ const basis: ImagePlaneBasis = { rolledUp: [0, 0, 0], right: [0, 0, 0], up: [0, 
 const bindGroups = new WeakMap<GPUBuffer, GPUBindGroup>();
 
 /** `camPos` is the eye in the same absolute Mpc frame as `liveness.centre`. */
-export function drawLightTimeSpheres(
-  pass: GPURenderPassEncoder,
-  spheres: Ready<LightTimeSpheresDef>,
-  cam: OrbitCamera,
-  camPos: Readonly<Vec3>,
-  frustum: ViewFrustum,
-  liveness: LightTimeLiveness,
-): void {
+export const drawLightTimeSpheres: DrawFn<
+  LightTimeSpheresDef,
+  [cam: OrbitCamera, camPos: Readonly<Vec3>, frustum: ViewFrustum, liveness: LightTimeLiveness]
+> = (pass, spheres, cam, camPos, frustum, liveness) => {
   const { device, pipelines, resources } = spheres;
   // Same basis `computeViewProj`'s lookAt derives, so the rays match the scene.
   orbitForwardOf(cam, fwd);
@@ -121,4 +117,4 @@ export function drawLightTimeSpheres(
   pass.setPipeline(pipelines.spheres);
   pass.setBindGroup(0, bindGroup);
   pass.draw(6, 1);
-}
+};

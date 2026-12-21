@@ -1,5 +1,6 @@
 import type { VolumeFieldRenderer } from '../@types/VolumeFieldRenderer';
 import { VOLUME_REGION_UNIFORMS } from '../data/volumeRegionUniforms';
+import { gpuBuffer } from '../../../resources/gpuBuffer';
 
 /**
  * Bind `texture` as `id`'s detail region, kept across `uploadVolumeField`; null drops it. Borrowed:
@@ -19,10 +20,11 @@ export function attachVolumeRegion(
   }
   const uniformBuffer =
     existing?.uniformBuffer ??
-    renderer.device.createBuffer({
-      label: `density-region-uniform-${id}`,
-      size: VOLUME_REGION_UNIFORMS.size,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-    });
+    gpuBuffer(
+      renderer.device,
+      `density-region-uniform-${id}`,
+      GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+      VOLUME_REGION_UNIFORMS.size,
+    );
   regions.set(id, { uniformBuffer, view: texture.createView() });
 }

@@ -1,7 +1,7 @@
 import type { FrameView } from '../../../../../@types/engine/frame/FrameView';
 import type { SlabView } from '../../../../../@types/engine/frame/SlabView';
 import type { OctreeDrawStream } from '../../@types/OctreeDrawStream';
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import { rebaseViewProj } from '../../../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../../utils/math/narrowMat4';
 import type { StarCatalogDef } from '../../../survey/@types/StarCatalogDef';
@@ -14,14 +14,10 @@ import { starFocusRelCam } from '../starFocusRelCam';
  * Draw one stream of the frame's GPU cut into a view. A sky-cubemap face shares the frame's eye
  * and scalars but reads the capture cut (every direction, no fade), submitted by its first face.
  */
-export function drawStarCut(
-  pass: GPURenderPassEncoder,
-  star: Ready<StarCatalogDef>,
-  frame: StarCutFrame,
-  view: SlabView,
-  ctx: FrameView,
-  stream: OctreeDrawStream,
-): void {
+export const drawStarCut: DrawFn<
+  StarCatalogDef,
+  [frame: StarCutFrame, view: SlabView, ctx: FrameView, stream: OctreeDrawStream]
+> = (pass, star, frame, view, ctx, stream) => {
   const { inputs } = frame;
   if (inputs === null) return;
   const capture = ctx.viewKind === 'capture';
@@ -49,4 +45,4 @@ export function drawStarCut(
       viewSlot: ctx.viewSlot,
     });
   }
-}
+};

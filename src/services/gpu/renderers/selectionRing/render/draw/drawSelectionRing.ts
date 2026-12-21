@@ -1,5 +1,5 @@
 import type { Vec2 } from '../../../../../../../packages/shared/src/@types/math/Vec2';
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { SampledDepthSceneOcclusion } from '../../../../../../@types/rendering/SampledDepthSceneOcclusion';
 import type { SelectionRingDef } from '../../@types/SelectionRingDef';
 import type { SelectionRingHalo } from '../../@types/SelectionRingHalo';
@@ -23,15 +23,16 @@ const SELECTION_SCRATCH = new Float32Array(SelectionRingUniforms.uniform.size / 
  * selects the occluded pipeline, attenuating the ring where bodies cover its subject; without it
  * the ring draws plain, a valid draw and not an occluded one with group 1 unbound.
  */
-export function drawSelectionRing(
-  pass: GPURenderPassEncoder,
-  ring: Ready<SelectionRingDef>,
-  viewProj: Float32Array,
-  viewportSize: Vec2,
-  pxPerRad: number,
-  halo: SelectionRingHalo,
-  scene?: SampledDepthSceneOcclusion,
-): void {
+export const drawSelectionRing: DrawFn<
+  SelectionRingDef,
+  [
+    viewProj: Float32Array,
+    viewportSize: Vec2,
+    pxPerRad: number,
+    halo: SelectionRingHalo,
+    scene?: SampledDepthSceneOcclusion,
+  ]
+> = (pass, ring, viewProj, viewportSize, pxPerRad, halo, scene) => {
   const { device, pipelines, resources } = ring;
   writeUniforms(CameraUniforms.uniform, CAMERA_SCRATCH, {
     viewProj,
@@ -60,4 +61,4 @@ export function drawSelectionRing(
     );
   }
   pass.draw(6, 1, 0, 0);
-}
+};

@@ -1,6 +1,6 @@
 import type { Mat4 } from 'wgpu-matrix';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { GalaxyPointDef } from '../../@types/GalaxyPointDef';
 import type { GalaxyPointDrawSettings } from '../../@types/GalaxyPointDrawSettings';
 import { SOURCE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/sourceUniforms';
@@ -19,13 +19,10 @@ const FADE_SCRATCH = new Float32Array(4);
  * exactly 0 opacity is skipped (every instance would rasterise at alpha 0 into an additive
  * target: pure cost); a fade reaches 0 continuously, so no pop. No-op with nothing loaded.
  */
-export function drawGalaxyPoints(
-  pass: GPURenderPassEncoder,
-  points: Ready<GalaxyPointDef>,
-  viewProj: Mat4,
-  viewportPx: Vec2,
-  settings: GalaxyPointDrawSettings,
-): void {
+export const drawGalaxyPoints: DrawFn<
+  GalaxyPointDef,
+  [viewProj: Mat4, viewportPx: Vec2, settings: GalaxyPointDrawSettings]
+> = (pass, points, viewProj, viewportPx, settings) => {
   const { device, pipelines, resources } = points;
   if (resources.uploaded.size === 0) return;
   const { viewSlot } = settings;
@@ -50,4 +47,4 @@ export function drawGalaxyPoints(
     pass.setVertexBuffer(0, catalog.vertexBuffer);
     pass.draw(3, catalog.count);
   }
-}
+};

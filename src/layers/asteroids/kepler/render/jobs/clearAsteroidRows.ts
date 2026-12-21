@@ -1,7 +1,8 @@
-import type { AsteroidKeplerSolver } from '../../@types/AsteroidKeplerSolver';
+import type { JobFn } from '../../../../../@types/rendering/JobFn';
+import type { AsteroidKeplerDef } from '../../@types/AsteroidKeplerDef';
 
 /** Destroys the uploaded catalog's rows, if any. */
-export async function clearAsteroidRows(solver: AsteroidKeplerSolver): Promise<void> {
+export const clearAsteroidRows: JobFn<AsteroidKeplerDef, [], void> = async (solver) => {
   const rows = solver.resources.rows.get('rows');
   if (rows === undefined) return;
   for (const buffer of [
@@ -15,4 +16,4 @@ export async function clearAsteroidRows(solver: AsteroidKeplerSolver): Promise<v
     buffer.destroy();
   }
   solver.resources.rows.delete('rows');
-}
+};
