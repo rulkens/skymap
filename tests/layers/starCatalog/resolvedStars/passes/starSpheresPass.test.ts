@@ -382,4 +382,33 @@ describe('starSpheresPass.drawPick', () => {
     expect(seedIndex).toBeGreaterThan(0);
     expect(decoded.localIdx).not.toBe(0);
   });
+
+  it('keys each sphere pick by its draw index, so distinct stars never grow the pick-call key set', () => {
+    const keys = new Set<string>();
+    const bodyPickRenderer = {
+      label: 'bodyPickRenderer',
+      drawSphere: vi.fn((_pass: GPURenderPassEncoder, args: { callKey: string }) =>
+        keys.add(args.callKey),
+      ),
+      drawPoints: vi.fn(),
+      destroy: vi.fn(),
+    };
+    const state = { gpu: { bodyPickRenderer } } as unknown as EngineState;
+    const pass = starSpheresPass(makeRuntime({ draw: vi.fn() }));
+    for (const star of [SUN, SIRIUS]) {
+      const camPos = halfAuFrom(star.positionMpc);
+      pass.drawPick!(
+        PASS_STUB,
+        makeNear0View(camPos),
+        makeCtx(camPos),
+        state,
+        {
+          picks: bodyPickRenderer,
+        } as never,
+        ALL_ON,
+      );
+    }
+    expect(bodyPickRenderer.drawSphere).toHaveBeenCalledTimes(2);
+    expect(keys.size).toBe(1);
+  });
 });

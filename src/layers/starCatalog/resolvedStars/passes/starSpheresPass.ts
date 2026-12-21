@@ -94,7 +94,7 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
       // star is a flat-emissive sphere — rotation-invariant — so it carries the
       // identity orientation rather than a baked facing; `oblateness` (absent ⇒
       // 0 ⇒ sphere) flattens the polar axis in the compose.
-      for (const star of spheres) {
+      for (const [i, star] of spheres.entries()) {
         const mvp = composeBodyMvp(
           view.slab.vp,
           star.positionMpc,
@@ -128,7 +128,7 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
     // sphere pick's per-draw uniform), like every other pickable row.
     drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
       const spheres = positionedSeededStars(sceneBodyPresentation(ctx).resolved);
-      for (const star of spheres) {
+      for (const [i, star] of spheres.entries()) {
         const packedId = packPickWord(runtime.pickCodes.pickCodeOf(star.source), star.seedIndex);
         // Floor the PICK radius to the shared min footprint (visual sphere
         // untouched) via the shared `drawFlooredSpherePick` recipe: a just-resolved
@@ -144,7 +144,7 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
           orientation: IDENTITY_MAT3,
           oblateness: star.oblateness,
           packedId,
-          callKey: `star-${view.slab.index}-${packedId}`,
+          callKey: `star-${view.slab.index}-${i}`,
         });
       }
     },
