@@ -540,6 +540,56 @@ Owner ruling 2026-12-21, ask Wsv2: bake on first show plus a parallel multi-scat
 - the shots at `#focus=body-earth`, `#focus=body-jupiter` and `#focus=body-mars` match their before shots, which need a dash check;
 - phone: the boot freeze is gone, measured as 3 interleaved cold boots of the main preview against the branch.
 
+### Task 21: Renderers are data, drawing is functions
+
+Owner rulings 2026-12-21: no class-like renderers (asks KCu7, 4NkB, 1iFV, t75m; gap 1 accepted). The signed-off shape is `.claude/desk/renderers-as-data.md`, the folder map is `.claude/desk/renderer-folder-structure.md`, the rule is `.claude/rules/renderers.md`, and uniform layouts are `.claude/desk/uniform-layouts-as-data.md`. Done: phase 1 commit `31730cd8f` (named ready records, executor, `LegacyRenderer` adapter in `ready.ts`).
+
+**Contract (gap 1: a definition is data, one constructor, nothing can drift):**
+
+```ts
+export function rendererDef<const S extends SpecRecord, const R extends ResourceSpecRecord>(
+  def: Exact<{ label: string; specs: S; resources: R }>,
+): RendererDef<S, R>;
+type ResourceSpec = UniformBufferSpec | StorageBufferSpec | VertexBufferSpec | MeshBuffersSpec | SamplerSpec | MapLayersSpec | TextureSpec;
+type Materialized<R> = { readonly [K in keyof R]: GpuOf<R[K]> };
+declare const renderer: unique symbol;
+type Renderer<D extends RendererDef> = {
+  readonly label: string; readonly device: GPUDevice;
+  readonly specs: D['specs']; readonly resources: Materialized<D['resources']>;
+  readonly [renderer]: D;
+};
+export function createRenderer<D extends RendererDef>(device: GPUDevice, def: D): Renderer<D>;
+type Ready<D extends RendererDef> = Renderer<D> & { readonly pipelines: PipelinesOf<D['specs']> }; // only the executor makes one
+type DrawFn<D, A extends unknown[]> = (pass: GPURenderPassEncoder, r: Ready<D>, ...args: A) => void;
+type DispatchFn<D, A extends unknown[]> = (pass: GPUComputePassEncoder, r: Ready<D>, ...args: A) => void;
+type JobFn<D, A extends unknown[], T> = (r: Renderer<D>, ...args: A) => Promise<T>;
+```
+
+A resource that a function swaps (a committed map, a resized LUT) is a `MapLayersSpec` / `TextureSpec` whose materialised value holds the current object; only its named setter changes it.
+
+**Waves (parallel inside a wave; every agent in its own isolation worktree, merged by the controller):**
+
+| wave | agent | scope |
+| --- | --- | --- |
+| 1 | core | the contract above, the resource materialisers, `sampler(device, SPEC)` cache, `drawMesh`, `drawFullscreen`, `bodyMapBindGroup`; earth converted as the proof; rule + desk sheet updated to the final names |
+| 1 | hasMap | `earthPass`, `texturedBodiesPass`, `bodySceneBodyPartition` read residency from the asset slot, not the renderer |
+| 1 | conventions | `noInlineTypes` at any depth + the 5 moves; `concernFolderShape` learns `draw/ dispatch/ jobs/ pipelines/ layouts/` |
+| 1 | uniform core | Task 21 uniform part 1 (`?static` `structs`, `writeUniforms`, instance writer, perf gate) — running |
+| 2 | A1 | fullscreen family on `drawFullscreen` (additiveUpsample, starAggregateUpsample, cubeFaceBlit, domeResample, letterbox, occlusionMask, compositor/bloom where they fit) |
+| 2 | A2 | the rest of `services/gpu/renderers` (labels, label3D, bodyPick, orbitTrail, sampledTrails, glints, meshBody, volumeField, …), core passes, dev overlays |
+| 2 | B1 | body: texturedBody, clouds, rings, terrainPick, lightTime, probe/mesh bodies, planets |
+| 2 | B2 | atmosphere family + aerial perspective as ONE renderer (facets out), then Task 20b as its own commit |
+| 2 | C1 | milkyWay, starCatalog |
+| 2 | C2 | galaxyCatalog, flow, asteroids, satellites, tools (galaxy-renderer, flow-workbench, scene-workbench) |
+| 2 | D | constellations, cosmicWeb*, stellarStreams, structure, zoneOfAvoidance, blackHoles, localBubble, cosmicHorizon |
+| 3 | cleanup | adapter, `LegacyRenderer`, `pipelineSpecs`, `rendererFacet` deleted; purity ratchet with an empty allowlist; folder-signature convention test (`draw/` → `DrawFn`, `dispatch/` → `DispatchFn`, `jobs/` → `JobFn`); ESLint bans `createBuffer` / `createSampler` / `createTexture` / `pipeline()` outside the materialisers; one-symbol ratchet over the new folders |
+| 3 | docs | ADR 0018, spec, `RENDERER.md`, rule file tree; absorbed backlog items deleted |
+| 4 | audit | deletion-audit over renderer tests; perf:cpu vs `before.txt`; shots |
+
+**Per wave-2 area, one pass over each file (no second sweep later):** convert every renderer to `rendererDef` + `createRenderer`, methods → one-file `draw/` `dispatch/` `jobs/` functions, passes to named records; split its `*Pipelines.ts` into `render/pipelines/` (one spec per file, named options) and `render/layouts/`, tables and formats to `data/` (was phase 3b); replace its `pack*Uniforms` / `pack*Params` / hand-packed instance writers with `writeUniforms` / the instance writer and delete their parity tests (was uniform part 2). No `let` in a factory, no app-fact mirrors, types in `@types/`. Shared allowlists and ESLint config are wave 3's; an area reports rows instead of editing them.
+
+**Gate per commit:** typecheck, eslint + prettier on touched files, the area's tests; full suite before the area's last commit. Per wave: the controller merges, runs the full suite, pushes, CI green. After wave 2: shots `''`, `#focus=body-earth`, `body-saturn`, `body-mars`, `body-jupiter`, the Milky Way and a galaxy-catalog pose match their before shots (dash checks); picking clean.
+
 ## Definition of Done
 
 - [ ] `packages/shared/src/services/gpu/pipelines/` exists with `renderPipeline`, `computePipeline`,
