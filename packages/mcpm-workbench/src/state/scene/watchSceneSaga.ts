@@ -20,6 +20,7 @@ import {
 } from 'typed-redux-saga';
 
 import { initGpu } from '../../../../shared/src/services/gpu/device';
+import { shaderModule } from '../../../../shared/src/services/gpu/pipelines/shaderModule';
 import { hasUrlGate } from '../../../../shared/src/utils/url/hasUrlGate';
 import { deriveAgentWeights } from '../../catalog/weights/deriveAgentWeights';
 import { deriveGridBox } from '../../grid/deriveGridBox';
@@ -53,6 +54,12 @@ import { watchDeviceLoss } from './watchDeviceLoss';
 
 // Same shape as Viewport's old acquireGpu — the propagate kernel's compute
 // limits, requested here since this is now the one call site.
+// The render passes still take a module factory; the materialiser's cache backs it.
+const makeShaderFor =
+  (device: GPUDevice) =>
+  (code: string, label: string): GPUShaderModule =>
+    shaderModule(device, { code, label });
+
 const GPU_REQUEST_OPTIONS = {
   requiredFeatures: ['shader-f16'] as const,
   requiredLimits: {
@@ -133,9 +140,7 @@ function* buildScene() {
     const { createRenderGraph } = yield* call(() => import('../../render/RenderGraph'));
 
     if (points.count === 0) {
-      resources.graph = createRenderGraph(gpu.device, gpu.format, (code, label) =>
-        gpu.device.createShaderModule({ code, label }),
-      );
+      resources.graph = createRenderGraph(gpu.device, gpu.format, makeShaderFor(gpu.device));
       yield* put(
         setCatalogStatusMessage(
           'no catalog points — enable a source or pick a tier that carries one',
@@ -177,9 +182,11 @@ function* buildScene() {
     yield* put(resetStepCount());
     yield* put(resetHistogram());
 
-    const makeShader = (code: string, label: string): GPUShaderModule =>
-      harness.gpu.device.createShaderModule({ code, label });
-    const graph = createRenderGraph(harness.gpu.device, harness.gpu.format, makeShader);
+    const graph = createRenderGraph(
+      harness.gpu.device,
+      harness.gpu.format,
+      makeShaderFor(harness.gpu.device),
+    );
     const traceSource = {
       traceBuffer: harness.traceBuffer,
       box,

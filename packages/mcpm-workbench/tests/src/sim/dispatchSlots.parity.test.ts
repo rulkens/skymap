@@ -21,10 +21,10 @@ import {
   HISTOGRAM_STORAGE_SLOTS,
   PROPAGATE_SLOTS,
   TRACE_FLUSH_SLOTS,
-} from '../../../src/sim/createMcpmHarness';
+} from '../../../src/sim/mcpmPipelines';
 import { AGENT_LANES } from '../../../src/sim/agentLanes.constant';
 import { DECAY_TILE } from '../../../src/sim/decayTile.constant';
-import { AGENT_SORT_SLOTS } from '../../../src/sim/sort/createAgentSort';
+import { AGENT_SORT_SLOTS } from '../../../src/sim/sort/agentSortPipelines';
 import { AGENT_SORT_GROUP_SIZE } from '../../../src/sim/sort/agentSortGroupSize.constant';
 import countSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/count.wesl?static';
 import scanSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/scan.wesl?static';

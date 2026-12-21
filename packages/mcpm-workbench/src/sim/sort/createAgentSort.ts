@@ -7,33 +7,28 @@
 import type { AgentSort } from '../../../@types/sim/AgentSort';
 import type { GridBox } from '../../../@types/grid/GridBox';
 import type { GridBuffers } from '../../../@types/sim/GridBuffers';
-import { createShaderModuleWithDevLog } from '../../../../shared/src/services/gpu/shaderCompileLogger';
-import countSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/count.wesl?static';
-import scanSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/scan.wesl?static';
-import destSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/dest.wesl?static';
-import scatterSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/scatter.wesl?static';
+import { bindGroupLayout } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayout';
+import { computePipeline } from '../../../../shared/src/services/gpu/pipelines/computePipeline';
 import { AGENT_LANES } from '../agentLanes.constant';
-import { createStorageBindGroupLayout } from '../../utils/gpu/createStorageBindGroupLayout';
+import {
+  AGENT_SORT_ROWS_LAYOUT,
+  AGENT_SORT_SCAN_LAYOUT,
+  AGENT_SORT_SCATTER_LAYOUT,
+  AGENT_SORT_UNIFORM_LAYOUT,
+  agentSortPipelineSpecs,
+} from './agentSortPipelines';
 import { AGENT_SORT_GROUP_SIZE } from './agentSortGroupSize.constant';
 import { agentSortBricksPerAxis } from './agentSortBricksPerAxis';
 import { agentSortScanLevels } from './agentSortScanLevels';
 import { packAgentSortUniforms } from './packAgentSortUniforms';
 
-// agentSort/io.wesl's @group(1) slots per pass. Exported for dispatchSlots.parity.test.ts.
-export const AGENT_SORT_SLOTS = {
-  count: [0, 1, 2, 3, 4],
-  scan: [3, 5],
-  dest: [0, 1, 2, 3, 4],
-  scatter: [4, 6, 7],
-} as const;
-
-export function createAgentSort(opts: {
+export async function createAgentSort(opts: {
   readonly device: GPUDevice;
   readonly buffers: GridBuffers;
   readonly box: GridBox;
   readonly nDataPoints: number;
   readonly runCount: number;
-}): AgentSort {
+}): Promise<AgentSort> {
   const { device, buffers, nDataPoints, runCount } = opts;
   const bricksPerAxis = agentSortBricksPerAxis(opts.box.dims);
   const { levels, blockSumsLength } = agentSortScanLevels(
@@ -53,51 +48,21 @@ export function createAgentSort(opts: {
     usage: GPUBufferUsage.STORAGE,
   });
 
-  const uniformLayout = device.createBindGroupLayout({
-    label: 'mcpm-agent-sort-uniform-layout',
-    entries: [{ binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } }],
-  });
-  const layoutsFor = (label: string, slots: readonly number[]) => {
-    const storage = createStorageBindGroupLayout(device, label, slots);
-    const pipeline = device.createPipelineLayout({
-      label,
-      bindGroupLayouts: [uniformLayout, storage],
-    });
-    return { storage, pipeline };
-  };
-  const rowsLayout = layoutsFor('mcpm-agent-sort-rows-layout', AGENT_SORT_SLOTS.count);
-  const scanLayout = layoutsFor('mcpm-agent-sort-scan-layout', AGENT_SORT_SLOTS.scan);
-  const scatterLayout = layoutsFor('mcpm-agent-sort-scatter-layout', AGENT_SORT_SLOTS.scatter);
+  const uniformLayout = bindGroupLayout(device, AGENT_SORT_UNIFORM_LAYOUT);
+  const rowsLayout = bindGroupLayout(device, AGENT_SORT_ROWS_LAYOUT);
+  const scanLayout = bindGroupLayout(device, AGENT_SORT_SCAN_LAYOUT);
+  const scatterLayout = bindGroupLayout(device, AGENT_SORT_SCATTER_LAYOUT);
 
-  const pipelineWith = (
-    label: string,
-    layout: GPUPipelineLayout,
-    module: GPUShaderModule,
-    entryPoint: string,
-    constants: Record<string, number> = {},
-  ): GPUComputePipeline =>
-    device.createComputePipeline({ label, layout, compute: { module, entryPoint, constants } });
-  const moduleOf = (source: string, label: string): GPUShaderModule =>
-    createShaderModuleWithDevLog(device, source, label);
-
-  const countPipeline = pipelineWith(
-    'mcpm-agent-sort-count',
-    rowsLayout.pipeline,
-    moduleOf(countSource.code, 'mcpm-agent-sort-count'),
-    'cs',
-  );
-  const destPipeline = pipelineWith(
-    'mcpm-agent-sort-dest',
-    rowsLayout.pipeline,
-    moduleOf(destSource.code, 'mcpm-agent-sort-dest'),
-    'cs',
-  );
-  const scatterPipeline = pipelineWith(
-    'mcpm-agent-sort-scatter',
-    scatterLayout.pipeline,
-    moduleOf(scatterSource.code, 'mcpm-agent-sort-scatter'),
-    'cs',
-  );
+  const specs = agentSortPipelineSpecs(levels);
+  const [countPipeline, destPipeline, scatterPipeline, ...scanPipelineList] = await Promise.all([
+    computePipeline(device, specs.count),
+    computePipeline(device, specs.dest),
+    computePipeline(device, specs.scatter),
+    ...specs.scan.flatMap((level) => [
+      computePipeline(device, level.scan),
+      computePipeline(device, level.add),
+    ]),
+  ]);
 
   // Every sort dispatch spills into y past the per-dimension group limit, so neither the
   // row count nor the bucket count has a ceiling short of that limit squared.
@@ -107,22 +72,11 @@ export function createAgentSort(opts: {
     return [groupsX, Math.ceil(groups / groupsX)];
   };
 
-  const scanModule = moduleOf(scanSource.code, 'mcpm-agent-sort-scan');
-  const scanPipelines = levels.map((level, i) => {
-    const constants = {
-      SCAN_BUCKETS: i === 0 ? 1 : 0,
-      SCAN_DATA_OFFSET: level.dataOffset,
-      SCAN_COUNT: level.count,
-      SCAN_SUMS_OFFSET: level.sumsOffset,
-    };
-    const pipeline = (label: string, entryPoint: string): GPUComputePipeline =>
-      pipelineWith(label, scanLayout.pipeline, scanModule, entryPoint, constants);
-    return {
-      groups: spilled(Math.ceil(level.count / AGENT_SORT_GROUP_SIZE)),
-      scan: pipeline(`mcpm-agent-sort-scan-${i}`, 'scanBlock'),
-      add: pipeline(`mcpm-agent-sort-scan-add-${i}`, 'addBlockSums'),
-    };
-  });
+  const scanPipelines = levels.map((level, i) => ({
+    groups: spilled(Math.ceil(level.count / AGENT_SORT_GROUP_SIZE)),
+    scan: scanPipelineList[2 * i]!,
+    add: scanPipelineList[2 * i + 1]!,
+  }));
 
   const uniformBindGroup = device.createBindGroup({
     label: 'mcpm-agent-sort-uniforms',
@@ -131,7 +85,7 @@ export function createAgentSort(opts: {
   });
   const rowsBindGroup = device.createBindGroup({
     label: 'mcpm-agent-sort-rows',
-    layout: rowsLayout.storage,
+    layout: rowsLayout,
     entries: [
       { binding: 0, resource: { buffer: buffers.agentX } },
       { binding: 1, resource: { buffer: buffers.agentY } },
@@ -142,7 +96,7 @@ export function createAgentSort(opts: {
   });
   const scanBindGroup = device.createBindGroup({
     label: 'mcpm-agent-sort-scan',
-    layout: scanLayout.storage,
+    layout: scanLayout,
     entries: [
       { binding: 3, resource: { buffer: buffers.bucketCounts } },
       { binding: 5, resource: { buffer: blockSums } },
@@ -152,7 +106,7 @@ export function createAgentSort(opts: {
     lane: buffers[lane.buffer],
     bindGroup: device.createBindGroup({
       label: `mcpm-agent-sort-scatter-${lane.seeded}`,
-      layout: scatterLayout.storage,
+      layout: scatterLayout,
       entries: [
         { binding: 4, resource: { buffer: buffers.sortDest } },
         { binding: 6, resource: { buffer: buffers[lane.buffer] } },

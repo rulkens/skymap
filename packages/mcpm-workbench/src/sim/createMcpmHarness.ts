@@ -1,11 +1,7 @@
 /**
  * createMcpmHarness — the host that turns the mcpm WESL kernels into a
- * stepping simulation: device, buffers, explicit layouts, seeding, and the
- * per-step propagate → decay encode.
- *
- * Bind-group layouts are EXPLICIT, never 'auto': 'auto' dedupes entries, and
- * the deposit ping-pong needs two bind groups that differ only in which
- * physical buffer sits at slot 0.
+ * stepping simulation: device, buffers, seeding, and the per-step
+ * propagate → decay encode. Layouts and pipeline specs: mcpmPipelines.ts.
  */
 import type { SimLaneCounts } from '../../@types/sim/SimLaneCounts';
 import { AGENT_LANES } from './agentLanes.constant';
@@ -20,11 +16,8 @@ import type { HistogramReadback } from '../../@types/sim/HistogramReadback';
 import type { McpmHarness } from '../../@types/sim/McpmHarness';
 import type { McpmParams } from '../../@types/sim/McpmParams';
 import type { GpuContext } from '../../../shared/src/@types/rendering/GpuContext';
-import { createShaderModuleWithDevLog } from '../../../shared/src/services/gpu/shaderCompileLogger';
-import propagateSource from '../../../../src/services/gpu/shaders/mcpm/propagate.wesl?static';
-import decaySource from '../../../../src/services/gpu/shaders/mcpm/decay.wesl?static';
-import histogramSource from '../../../../src/services/gpu/shaders/mcpm/histogram.wesl?static';
-import traceFlushSource from '../../../../src/services/gpu/shaders/mcpm/traceFlush.wesl?static';
+import { bindGroupLayout } from '../../../shared/src/services/gpu/pipelines/bindGroupLayout';
+import { computePipeline } from '../../../shared/src/services/gpu/pipelines/computePipeline';
 import { buildOverlayCatalog } from '../catalog/buildOverlayCatalog';
 import { cullPointsToBox } from '../catalog/cullPointsToBox';
 import { createGridBuffers } from './createGridBuffers';
@@ -39,7 +32,6 @@ import { planGridBudget } from './memory/planGridBudget';
 import { readbackHistogram } from './readbackHistogram';
 import { readbackTrace } from './readbackTrace';
 import { seedAgents } from './seedAgents';
-import { specializeGridElement } from './specializeGridElement';
 import { AGENT_COUNT_STEP } from './agentCountStep.constant';
 import { PROPAGATE_ROWS_PER_SLICE } from './propagateRowsPerSlice.constant';
 import { MAX_OWED_TRACE_DECAYS } from './maxOwedTraceDecays.constant';
@@ -47,23 +39,18 @@ import { TRACE_SCALE_FIELD } from './traceScaleField.constant';
 import { propagateRunCount } from './propagateRunCount';
 import { createAgentSort } from './sort/createAgentSort';
 import { AGENT_SORT_INTERVAL } from './sort/agentSortInterval.constant';
-import { createStorageBindGroupLayout } from '../utils/gpu/createStorageBindGroupLayout';
+import {
+  DECAY_LAYOUT,
+  HISTOGRAM_OWN_LAYOUT,
+  HISTOGRAM_STORAGE_LAYOUT,
+  MCPM_UNIFORM_LAYOUT,
+  PROPAGATE_LAYOUT,
+  PROPAGATE_SLOTS,
+  TRACE_FLUSH_LAYOUT,
+  mcpmPipelineSpecs,
+} from './mcpmPipelines';
 import { PROPAGATE_DISPATCH } from './propagateDispatch.constant';
 import { computeLimitShortfall } from './computeLimitShortfall';
-
-// io.wesl's @group(1) slot contract: propagate binds 0 and 2..8, decay 0..1, the trace
-// flush 2, the histogram pass a subset of propagate's — trace, agent positions, and the
-// (dead-read) weight lane — at 2, 3, 4, 5, 8. Exported for dispatchSlots.parity.test.ts.
-export const PROPAGATE_SLOTS = [0, 2, 3, 4, 5, 6, 7, 8];
-export const DECAY_SLOTS = [0, 1];
-export const TRACE_FLUSH_SLOTS = [2];
-export const HISTOGRAM_STORAGE_SLOTS = [2, 3, 4, 5, 8];
-
-const uniformLayoutFor = (device: GPUDevice, label: string): GPUBindGroupLayout =>
-  device.createBindGroupLayout({
-    label,
-    entries: [{ binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } }],
-  });
 
 export async function createMcpmHarness(opts: {
   // Task R5: the caller owns "how do you get a GPUDevice" (a canvas/browser
@@ -138,106 +125,30 @@ export async function createMcpmHarness(opts: {
     );
   }
 
-  // Raw, not specialised: propagate reaches the grids only as gridWords.wesl's u32 words,
-  // so it has no GridElem alias to rewrite; GRID_ELEM_PACKED carries the element instead.
-  const propagateModule = createShaderModuleWithDevLog(
-    device,
-    propagateSource.code,
-    'mcpm-propagate',
-  );
-  const decayModule = createShaderModuleWithDevLog(
-    device,
-    specializeGridElement(decaySource.code, element),
-    'mcpm-decay',
-  );
-  // histogram.wesl transitively imports io::trace (via grid::loadTrace), so it needs the
-  // same f16/f32 GridElem specialization as decay, even though it declares no
-  // GridElem-typed storage of its own.
-  const histogramModule = createShaderModuleWithDevLog(
-    device,
-    specializeGridElement(histogramSource.code, element),
-    'mcpm-histogram',
-  );
-  const traceFlushModule = createShaderModuleWithDevLog(
-    device,
-    specializeGridElement(traceFlushSource.code, element),
-    'mcpm-trace-flush',
-  );
+  const uniformLayout = bindGroupLayout(device, MCPM_UNIFORM_LAYOUT);
+  const propagateLayout = bindGroupLayout(device, PROPAGATE_LAYOUT);
+  const decayLayout = bindGroupLayout(device, DECAY_LAYOUT);
+  const traceFlushLayout = bindGroupLayout(device, TRACE_FLUSH_LAYOUT);
+  const histogramStorageLayout = bindGroupLayout(device, HISTOGRAM_STORAGE_LAYOUT);
+  const histogramOwnLayout = bindGroupLayout(device, HISTOGRAM_OWN_LAYOUT);
 
-  const uniformLayout = uniformLayoutFor(device, 'mcpm-uniform-layout');
-  const propagateLayout = createStorageBindGroupLayout(
-    device,
-    'mcpm-propagate-layout',
-    PROPAGATE_SLOTS,
-  );
-  const decayLayout = createStorageBindGroupLayout(device, 'mcpm-decay-layout', DECAY_SLOTS);
-  const traceFlushLayout = createStorageBindGroupLayout(
-    device,
-    'mcpm-trace-flush-layout',
-    TRACE_FLUSH_SLOTS,
-  );
-  // histogram.wesl's own group(1)/group(2): group(0) is McpmUniforms, reused as-is — a
-  // second @group(0)@binding(0) uniform does not link (histogram.wesl's header). group(2)
-  // is its own set of resources: the sampleRandomly flag plus the histogram-counts/densities
-  // buffers — never io.wesl's group(1) contract.
-  const histogramStorageLayout = createStorageBindGroupLayout(
-    device,
-    'mcpm-histogram-storage-layout',
-    HISTOGRAM_STORAGE_SLOTS,
-  );
-  const histogramOwnLayout = device.createBindGroupLayout({
-    label: 'mcpm-histogram-own-layout',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
-      { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
-    ],
-  });
-
-  const propagatePipelineLayout = device.createPipelineLayout({
-    bindGroupLayouts: [uniformLayout, propagateLayout],
-  });
-  const decayPipelineLayout = device.createPipelineLayout({
-    bindGroupLayouts: [uniformLayout, decayLayout],
-  });
-  const propagatePipelineWith = (
-    label: string,
-    constants: Record<string, number>,
-  ): GPUComputePipeline =>
-    device.createComputePipeline({
-      label,
-      layout: propagatePipelineLayout,
-      compute: {
-        module: propagateModule,
-        entryPoint: 'cs',
-        constants: { ...constants, GRID_ELEM_PACKED: element === 'f16' ? 1 : 0 },
-      },
-    });
-  const propagatePipeline = propagatePipelineWith('mcpm-propagate', {});
-  // Frozen-deposit mode's propagate, which senses the deposit and never writes it.
-  const frozenPropagatePipeline = propagatePipelineWith('mcpm-propagate-frozen', {
-    FROZEN_DEPOSIT: 1,
-  });
-  const decayPipeline = device.createComputePipeline({
-    label: 'mcpm-decay',
-    layout: decayPipelineLayout,
-    compute: { module: decayModule, entryPoint: 'cs' },
-  });
-  const traceFlushPipeline = device.createComputePipeline({
-    label: 'mcpm-trace-flush',
-    layout: device.createPipelineLayout({ bindGroupLayouts: [uniformLayout, traceFlushLayout] }),
-    compute: { module: traceFlushModule, entryPoint: 'cs' },
-  });
-  const histogramPipeline = device.createComputePipeline({
-    label: 'mcpm-histogram',
-    layout: device.createPipelineLayout({
-      bindGroupLayouts: [uniformLayout, histogramStorageLayout, histogramOwnLayout],
-    }),
-    compute: { module: histogramModule, entryPoint: 'cs' },
-  });
+  const specs = mcpmPipelineSpecs(element);
+  const [
+    propagatePipeline,
+    frozenPropagatePipeline,
+    decayPipeline,
+    traceFlushPipeline,
+    histogramPipeline,
+  ] = await Promise.all([
+    computePipeline(device, specs.propagate),
+    computePipeline(device, specs.propagateFrozen),
+    computePipeline(device, specs.decay),
+    computePipeline(device, specs.traceFlush),
+    computePipeline(device, specs.histogram),
+  ]);
 
   const buffers = createGridBuffers(device, opts.box, lanes, element);
-  const agentSort = createAgentSort({
+  const agentSort = await createAgentSort({
     device,
     buffers,
     box: opts.box,
