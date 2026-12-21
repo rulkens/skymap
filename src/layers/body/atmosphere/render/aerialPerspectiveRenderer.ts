@@ -26,6 +26,7 @@ import {
   skyAddPipelineSpec,
   skyMultiplyPipelineSpec,
 } from './aerialPerspectivePipelines';
+import type { BodyBinding } from '../@types/BodyBinding';
 
 /** Matches `bake.wesl`'s `@workgroup_size(8, 8, 1)` over (x, y); z is its loop. */
 const BAKE_WORKGROUP_SIZE = 8;
@@ -64,18 +65,6 @@ export function createAerialPerspectiveRenderer(
   // The ground passes after the probe sky overdraw it.
   const skySpecs = [skyMultiplyPipelineSpec(targetFormat), skyAddPipelineSpec(targetFormat)];
 
-  type BodyBinding = {
-    readonly shellUniformBuffer: GPUBuffer;
-    /** Binds nothing `reconcile` replaces — the startup LUTs and three buffers. */
-    readonly bakeGroup: GPUBindGroup;
-    /** Bindings 0-7; only binding 8, the depth view, varies. */
-    applyEntries: readonly GPUBindGroupEntry[];
-    /** Last built apply group, keyed on the depth view it was built over. */
-    applyGroup: { readonly depthView: GPUTextureView; readonly group: GPUBindGroup } | null;
-    /** The probe faces' own uniform record, so `writeUniforms`' write stays the main view's alone. */
-    readonly probeSkyUniformBuffer: GPUBuffer;
-    probeSkyGroup: { readonly depthView: GPUTextureView; readonly group: GPUBindGroup } | null;
-  };
   const perBody = new Map<string, BodyBinding>();
 
   // Binding 5 is the SHELL's uniform buffer, the same record the apply binds at

@@ -35,6 +35,11 @@ const ROLE_FOLDERS = [
   'utils',
   'data',
   'computes',
+  'draw',
+  'dispatch',
+  'jobs',
+  'pipelines',
+  'layouts',
 ];
 
 /** Folder → current direct file count. */

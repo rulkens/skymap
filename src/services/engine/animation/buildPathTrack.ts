@@ -87,6 +87,7 @@ import {
 } from './pathDefaults';
 import { EASE } from './ease';
 import type { CompositeSample } from '../../../@types/animation/compiledClip/CompositeSample';
+import type { RawPathPose } from '../../../@types/animation/RawPathPose';
 
 /** A waypoint after focus resolution — always concrete (`at` + `distance`). */
 type AtWaypoint = {
@@ -435,8 +436,7 @@ export function buildPathTrack(params: BuildParams): CompositeTrack {
     return seg;
   };
 
-  type Raw = { tx: number; ty: number; tz: number; ld: number; yaw: number; pitch: number };
-  const poseAtTau = (t: number): Raw => {
+  const poseAtTau = (t: number): RawPathPose => {
     const seg = segOf(t);
     return {
       tx: evalCh(exTx, seg, t),

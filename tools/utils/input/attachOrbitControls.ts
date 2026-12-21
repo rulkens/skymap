@@ -12,13 +12,13 @@
 import type { InputGestureEvent } from '../../@types/input/InputGestureEvent';
 import type { OrbitControlsOptions } from '../../@types/input/OrbitControlsOptions';
 import { PINCH_WHEEL_GAIN } from '../../../src/data/camera/pinchWheelGain';
+import type { DragMode } from '../../@types/input/DragMode';
 
 export function attachOrbitControls(
   canvas: HTMLCanvasElement,
   emit: (event: InputGestureEvent) => void,
   options?: OrbitControlsOptions,
 ): () => void {
-  type DragMode = 'orbit' | 'pan' | 'pinch';
   let dragMode: DragMode | null = null;
 
   // Contacts other than `dragPointerId` are tracked only so they tear down

@@ -92,6 +92,7 @@ import {
   bodyPickPointPipeline,
   bodyPickSpherePipeline,
 } from './bodyPickRendererPipelines';
+import type { PointSlot } from '../../../../@types/gpu/PointSlot';
 
 /** f32 index of `camPosLocal`'s first component in the sphere scratch (byte 64 / 4). */
 const SPHERE_CAM_POS_LOCAL_F32_INDEX = 16;
@@ -194,17 +195,6 @@ export function createBodyPickRenderer(device: GPUDevice, reversedZ: boolean): B
   // Each `drawPoints` call claims the NEXT slot: its own uniform buffer + bind
   // group + grow-only instance buffer, created on first use and reused across
   // submits.
-  type PointSlot = {
-    uniformBuffer: GPUBuffer;
-    bindGroup: GPUBindGroup;
-    instanceBuffer: GPUBuffer | null;
-    // Allocated instance-buffer size in BYTES, NOT instance count. A slot is keyed
-    // by CALL ORDER (pointCursor), not by caller, so the SAME slot can be claimed
-    // by a different-STRIDE variant across submits (a 16-byte scene-star batch one
-    // submit, a 20-byte glint batch the next). Tracking bytes — not count — lets the
-    // grow check catch a stride widening that a count-only check would miss.
-    byteCapacity: number;
-  };
   const pointSlots: PointSlot[] = [];
 
   function pointSlotAt(index: number): PointSlot {

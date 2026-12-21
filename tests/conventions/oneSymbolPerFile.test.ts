@@ -31,7 +31,11 @@
  * `function` declaration, or a `const` initialised to an arrow/function
  * expression) — see `isFunctionShaped`.
  */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
+import { dirsNamed } from '../helpers/conventions/dirsNamed';
+import { walkFiles } from '../helpers/conventions/walkFiles';
 import { exportedDeclarations } from '../helpers/conventions/exportedDeclarations';
 import { isFunctionShaped } from '../helpers/conventions/isFunctionShaped';
 import { utilsFunctionSweepFiles } from '../helpers/conventions/utilsFunctionSweepFiles';
@@ -45,6 +49,31 @@ describe('src/utils: one exported function per file', () => {
         .filter(([, decls]) => decls.some(isFunctionShaped))
         .map(([name]) => name);
       return functionNames.length > 1 ? [`${file} exports ${functionNames.join(', ')}`] : [];
+    });
+    expect(offenders).toEqual([]);
+  });
+});
+
+/**
+ * Renderer frame/job/spec folders (docs/superpowers/conventions renderer folder shape): a file in
+ * `render/draw|dispatch|jobs|pipelines|layouts/` exports exactly one symbol, named for the file.
+ * Types go to `@types/`. Empty allow-list: these folders are new, so nothing is grandfathered.
+ */
+const RENDER_SYMBOL_FOLDERS = ['draw', 'dispatch', 'jobs', 'pipelines', 'layouts'];
+const RENDER_SYMBOL_ALLOWLIST: ReadonlySet<string> = new Set();
+
+const renderSymbolFiles = ['src', 'packages/desktop/src']
+  .flatMap((root) => dirsNamed(root, 'render'))
+  .flatMap((render) => RENDER_SYMBOL_FOLDERS.map((role) => join(render, role)))
+  .filter((dir) => existsSync(dir))
+  .flatMap((dir) => walkFiles(dir, ['.ts']))
+  .filter((file) => !RENDER_SYMBOL_ALLOWLIST.has(file));
+
+describe('render/draw|dispatch|jobs|pipelines|layouts: one exported symbol per file', () => {
+  it('every file exports exactly one symbol', () => {
+    const offenders = renderSymbolFiles.flatMap((file) => {
+      const names = [...exportedDeclarations(file).keys()];
+      return names.length === 1 ? [] : [`${file} exports ${names.join(', ') || 'nothing'}`];
     });
     expect(offenders).toEqual([]);
   });
