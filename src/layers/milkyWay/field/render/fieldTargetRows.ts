@@ -1,7 +1,7 @@
 /**
  * FIELD_TARGET_ROWS — one `mw-field-*` render-target row per app field target,
  * sized by the live divisor and held only while the field part draws, so the
- * default `'v1'` renderer allocates nothing for the field. The field passes
+ * `'v1'` renderer allocates nothing for the field. The field passes
  * clear these themselves: a compute's writes are invisible to `touched`. The
  * dust transmit row rides the dust map's divisor, so the two stay one size.
  */

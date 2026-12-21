@@ -5,7 +5,7 @@
  * Dust stays here, full-res in HDR — its per-channel transmittance has to
  * land on the real cosmological accumulation; the ADDITIVE star pass lives in
  * `milkyWayAggregatePass` (see that layer's header). `enabled` is the
- * `cloudDust` part over `isMilkyWayCloudLive`, the rule the aggregate
+ * `cloud` part over `isMilkyWayCloudLive`, the rule the aggregate
  * producer and its upsample consumer share.
  *
  * Slab is NEAR0, not COSMO: COSMO's near plane (10 kpc) would slice the
@@ -54,10 +54,8 @@ export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDis
     name: 'milky-way',
     fade: 'milkyWayDisk',
 
-    // The dust draws only with the cloud's own light; under the v2 field it is
-    // the field's dust that extincts.
     enabled: (state, ctx, _view, fade) =>
-      selectMilkyWayParts(state.settings.milkyWay).cloudDust &&
+      selectMilkyWayParts(state.settings.milkyWay).cloud &&
       isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
 
     pipelines: () => [runtime.cloudRenderer.dustSpec],
