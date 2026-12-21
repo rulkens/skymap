@@ -14,10 +14,29 @@ vi.mock('../../../../src/services/gpu/renderers/labels3d/utils/uploadLabels3D', 
   uploadLabels3D: vi.fn(() => 7),
 }));
 
-const METRICS = {};
-const gpu = { label3DRenderer: {}, fontAtlases: { metricsByFont: METRICS } };
+const ATLASES = { metricsByFont: {} };
+const gpu = { label3DRenderer: {} };
+const label3DAssets = (atlases: object | null = ATLASES) => ({
+  fontAtlases: { slot: { current: () => atlases } },
+});
+const label3DSubsystems = () => ({ label3DGlyphs: { count: 0 } });
 
 describe('runLabel3DProducers', () => {
+  it('uploads nothing and counts no glyphs before the font atlases land', () => {
+    vi.mocked(uploadLabels3D).mockClear();
+    const state = {
+      label3DProducers: [{ id: 'p', produceLabels3D: () => ({ labels: [{}], awake: false }) }],
+      gpu,
+      assets: label3DAssets(null),
+      subsystems: label3DSubsystems(),
+    } as unknown as EngineState;
+
+    runLabel3DProducers(state, {} as FrameView);
+
+    expect(uploadLabels3D).not.toHaveBeenCalled();
+    expect(state.subsystems.label3DGlyphs.count).toBe(0);
+  });
+
   it('walks state.label3DProducers, not the core constant', () => {
     const stubLabel = { id: 'stub-label' };
     const state = {
@@ -28,12 +47,13 @@ describe('runLabel3DProducers', () => {
         },
       ],
       gpu,
-      subsystems: { label3DGlyphs: { count: 0 } },
+      assets: label3DAssets(),
+      subsystems: label3DSubsystems(),
     } as unknown as EngineState;
 
     const awake = runLabel3DProducers(state, {} as FrameView);
 
-    expect(uploadLabels3D).toHaveBeenCalledWith(gpu.label3DRenderer, METRICS, [stubLabel]);
+    expect(uploadLabels3D).toHaveBeenCalledWith(gpu.label3DRenderer, ATLASES, [stubLabel]);
     expect(state.subsystems.label3DGlyphs.count).toBe(7);
     expect(awake).toBe(true);
   });
@@ -49,7 +69,8 @@ describe('runLabel3DProducers', () => {
       ],
       visibilityEntries: [{ label: 'fixture', cluster: 'fixture', recession: 'strong' }],
       gpu,
-      subsystems: { label3DGlyphs: { count: 0 } },
+      assets: label3DAssets(),
+      subsystems: label3DSubsystems(),
     } as unknown as EngineState;
     const ctx = { snapshot: { focusBlend: 1, focusPickId: null } } as unknown as FrameView;
 

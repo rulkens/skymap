@@ -17,7 +17,7 @@ import type { RenderSettings } from '../@types/engine/RenderSettings';
 import type { ViewPose } from '../@types/engine/ViewPose';
 import type { FieldPerfPose } from '../@types/perf/FieldPerfPose';
 import type { FieldPerfRow } from '../@types/perf/FieldPerfRow';
-import type { FieldPerfTier } from '../@types/perf/FieldPerfTier';
+import type { FieldPerfKnockout } from '../@types/perf/FieldPerfKnockout';
 import { DEFAULT_RENDER_SETTINGS } from '../src/data/defaultRenderSettings';
 import { FIELD_PERF_KNOCKOUTS } from './fieldPerfKnockouts';
 import { FIELD_PERF_POSES } from './fieldPerfPoses';
@@ -72,9 +72,9 @@ async function frameMs(
 
 async function measureRow(page: Page, { name, pose }: FieldPerfPose): Promise<FieldPerfRow> {
   const total = await frameMs(page, pose, {});
-  const drops = {} as Record<FieldPerfTier, number>;
-  for (const [tier, patch] of Object.entries(FIELD_PERF_KNOCKOUTS)) {
-    drops[tier as FieldPerfTier] = total - (await frameMs(page, pose, patch));
+  const drops = {} as Record<FieldPerfKnockout, number>;
+  for (const [knockout, patch] of Object.entries(FIELD_PERF_KNOCKOUTS)) {
+    drops[knockout as FieldPerfKnockout] = total - (await frameMs(page, pose, patch));
   }
   const fieldOff = await frameMs(page, pose, FIELD_OFF);
   const totalLast = await frameMs(page, pose, {});

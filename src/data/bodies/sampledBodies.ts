@@ -1,6 +1,7 @@
 /**
  * SAMPLED_BODIES — the bodies whose position comes from a loaded ephemeris track
- * instead of orbital elements; ids match `trajectoryRegistry` track ids.
+ * instead of orbital elements; ids match `trajectoryRegistry` track ids, and
+ * `sampledTracksAssetRow` loads one track per row.
  */
 
 import type { SampledBody } from '../../@types/scene/SampledBody';

@@ -1,7 +1,7 @@
 /**
  * Risk: a row skipped because its renderer is still compiling must run once when the renderer
- * is ready, and never twice. The gate is that no row runs (so none records a key) until the ISM
- * and placement renderers are ready.
+ * is ready, and never twice. The gate is that no row runs (so none records a key) until the volumes,
+ * ISM and placement renderers are ready.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -20,8 +20,11 @@ vi.mock(
 vi.mock('../../../../../../src/layers/milkyWay/field/stages/utils/startFieldVolumeBake', () => ({
   startFieldVolumeBake: () => {},
 }));
+vi.mock('../../../../../../src/layers/milkyWay/field/stages/utils/startStarGrainBake', () => ({
+  startStarGrainBake: () => {},
+}));
 vi.mock('../../../../../../src/layers/milkyWay/field/stages/utils/fieldMixtureInputOf', () => ({
-  fieldMixtureInputOf: () => ({ geometry: null }),
+  fieldMixtureInputOf: () => ({ geometry: null, fieldTuning: { hii: { shells: {} } } }),
 }));
 vi.mock('../../../../../../src/layers/milkyWay/field/data/galaxyFieldStages.constants', () => ({
   GALAXY_FIELD_STAGES: [
@@ -50,6 +53,7 @@ const fieldState = (): FieldState =>
     ledger: { keys: new Map(), tokens: new Map() },
     active: false,
     bake: { running: false, failed: false, abort: null },
+    grain: { contrast: null, running: false, abort: null },
     ismCopy: { current: () => null, release: () => {}, load: () => Promise.resolve() },
     input: null,
     youngMean: null,

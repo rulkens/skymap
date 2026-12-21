@@ -6,13 +6,15 @@ import { releasePlacementResources } from '../../placement/resident/utils/releas
 import { releaseFieldVolumes } from '../../volumes/utils/releaseFieldVolumes';
 
 /**
- * The field's off edge: aborts a bake in flight, frees every lazily held GPU resource (volumes,
+ * The field's off edge: aborts the bakes in flight, frees every lazily held GPU resource (volumes,
  * ISM textures, scan tables, probe staging, the grown component buffers) and forgets what the
  * stage rows ran, so switching back on rebuilds from scratch. A switch back to v1 pays nothing.
  */
 export function releaseField(rig: FieldRig, state: FieldState): void {
   state.bake.abort?.abort();
   state.bake = { running: false, failed: false, abort: null };
+  state.grain.abort?.abort();
+  state.grain = { contrast: null, running: false, abort: null };
   releaseFieldVolumes(rig.volumes);
   releaseIsmMapResources(rig.ism);
   releasePlacementResources(rig.placement);
