@@ -6,7 +6,7 @@ import type { TexturedBodyRenderer } from '../spheres/@types/TexturedBodyRendere
 import type { PlanetRenderer } from '../spheres/@types/PlanetRenderer';
 import type { RingRenderer } from '../rings/@types/RingRenderer';
 import type { CloudShellRenderer } from '../clouds/@types/CloudShellRenderer';
-import type { AtmosphereShellRenderer } from '../atmosphere/@types/AtmosphereShellRenderer';
+import type { AtmosphereRenderer } from '../atmosphere/@types/AtmosphereRenderer';
 import type { BodyGlintRenderer } from '../../../@types/rendering/BodyGlintRenderer';
 import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { BodyTextureReq } from '../textures/@types/BodyTextureReq';
@@ -29,8 +29,8 @@ export type BodyRuntime = {
   readonly planetRenderer: PlanetRenderer;
   readonly ringRenderer: RingRenderer;
   readonly cloudShellRenderer: CloudShellRenderer;
-  /** Owns the aerial-perspective renderer and the sky-view LUT. */
-  readonly atmosphereShellRenderer: AtmosphereShellRenderer;
+  /** Every atmosphere pipeline and every body's LUTs: shell, sky-view, aerial perspective, probes. */
+  readonly atmosphereRenderer: AtmosphereRenderer;
   readonly bodyGlintRenderer: BodyGlintRenderer;
   /** One slot per `(bodyId, kind)` map; their commits write the renderers above. */
   readonly textureSlots: ReadonlyMap<BodyTextureSlotKey, AssetSlot<ImageBitmap, BodyTextureReq>>;

@@ -5,26 +5,20 @@
  */
 
 import type { ContentCompute } from '../../../../@types/engine/frame/ContentCompute';
+import { defineContentCompute } from '../../../../services/engine/frame/defineContentCompute';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
-import { encodeAtmosphereSkyView } from '../render/encodeAtmosphereSkyView';
 import { SKY_VIEW_LUT_SIZE_BY_TIER } from '../data/skyViewLutSizeByTier';
+import { encodeAtmosphereSkyView } from '../utils/encodeAtmosphereSkyView';
+import { resizeSkyViewLuts } from '../utils/bundle/resizeSkyViewLuts';
 
 export function skyViewCompute(runtime: BodyRuntime): ContentCompute {
-  return {
+  return defineContentCompute({
     name: 'sky-view',
     scope: 'once',
-    encodeRenderers: () => ({ skyView: runtime.atmosphereShellRenderer.facets.skyView }),
-    encode(encoder, ctx, state, claimTimestampWrites) {
-      runtime.atmosphereShellRenderer.reconcile({
-        skyViewLutSize: SKY_VIEW_LUT_SIZE_BY_TIER[state.tier],
-      });
-      encodeAtmosphereSkyView(
-        runtime.atmosphereShellRenderer,
-        encoder,
-        ctx,
-        state,
-        claimTimestampWrites,
-      );
+    encodeRenderers: () => ({ atmosphere: runtime.atmosphereRenderer }),
+    encode(encoder, ctx, state, claimTimestampWrites, { atmosphere }) {
+      resizeSkyViewLuts(atmosphere, SKY_VIEW_LUT_SIZE_BY_TIER[state.tier]);
+      encodeAtmosphereSkyView(atmosphere, encoder, ctx, state, claimTimestampWrites);
     },
-  };
+  });
 }

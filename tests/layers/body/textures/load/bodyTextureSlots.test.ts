@@ -12,6 +12,7 @@ import { useFetchMock } from '../../../../setup/fetchMock';
 import { setBodyMap } from '../../../../../src/services/gpu/resources/setBodyMap';
 import { clearBodyMap } from '../../../../../src/services/gpu/resources/clearBodyMap';
 import { setBodyRingMap } from '../../../../../src/services/gpu/resources/setBodyRingMap';
+import { setAtmosphereRingTexture } from '../../../../../src/layers/body/atmosphere/utils/bundle/setAtmosphereRingTexture';
 import type { BodyTextureSinks } from '../../../../../src/layers/body/textures/@types/BodyTextureSinks';
 
 const fetch = useFetchMock();
@@ -23,6 +24,9 @@ vi.mock('../../../../../src/services/gpu/resources/clearBodyMap', () => ({
 }));
 vi.mock('../../../../../src/services/gpu/resources/setBodyRingMap', () => ({
   setBodyRingMap: vi.fn(),
+}));
+vi.mock('../../../../../src/layers/body/atmosphere/utils/bundle/setAtmosphereRingTexture', () => ({
+  setAtmosphereRingTexture: vi.fn(),
 }));
 const EARTH = { device: {}, resources: { maps: {} } };
 const CLOUD_SHELL = { device: {}, resources: { maps: {} } };
@@ -38,7 +42,7 @@ function makeSinks() {
     cloudShellRenderer: CLOUD_SHELL,
     texturedBodyRenderer: TEXTURED,
     ringRenderer: RING,
-    atmosphereShellRenderer: { setRingTexture: vi.fn() },
+    atmosphereRenderer: {},
   };
 }
 
@@ -177,8 +181,12 @@ describe('createBodyTextureSlots', () => {
       bitmap,
     );
     expect(setBodyRingMap).toHaveBeenCalledWith(RING.device, RING.resources.maps, bitmap);
-    expect(sinks.atmosphereShellRenderer.setRingTexture).toHaveBeenCalledTimes(1);
-    expect(sinks.atmosphereShellRenderer.setRingTexture).toHaveBeenCalledWith('saturn', bitmap);
+    expect(setAtmosphereRingTexture).toHaveBeenCalledTimes(1);
+    expect(setAtmosphereRingTexture).toHaveBeenCalledWith(
+      sinks.atmosphereRenderer,
+      'saturn',
+      bitmap,
+    );
     expect(setBodyMap).not.toHaveBeenCalled();
   });
 });

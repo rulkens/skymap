@@ -5,21 +5,16 @@
  */
 
 import type { ContentCompute } from '../../../../@types/engine/frame/ContentCompute';
+import { defineContentCompute } from '../../../../services/engine/frame/defineContentCompute';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
-import { encodeAtmosphereAerialPerspective } from '../render/encodeAtmosphereAerialPerspective';
+import { encodeAtmosphereAerialPerspective } from '../utils/encodeAtmosphereAerialPerspective';
 
 export function aerialPerspectiveCompute(runtime: BodyRuntime): ContentCompute {
-  return {
+  return defineContentCompute({
     name: 'aerial-perspective',
     scope: 'perView',
-    encodeRenderers: () => ({ aerialBake: runtime.atmosphereShellRenderer.facets.aerialBake }),
-    encode: (encoder, ctx, state, claimTimestampWrites) =>
-      encodeAtmosphereAerialPerspective(
-        runtime.atmosphereShellRenderer,
-        encoder,
-        ctx,
-        state,
-        claimTimestampWrites,
-      ),
-  };
+    encodeRenderers: () => ({ atmosphere: runtime.atmosphereRenderer }),
+    encode: (encoder, ctx, state, claimTimestampWrites, { atmosphere }) =>
+      encodeAtmosphereAerialPerspective(atmosphere, encoder, ctx, state, claimTimestampWrites),
+  });
 }

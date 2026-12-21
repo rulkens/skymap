@@ -13,6 +13,7 @@ import { hostBodyId } from '../present/hostBodyId';
 import { bodyTextureSlotKey } from './bodyTextureSlotKey';
 import { isTexturedBodyKey } from '../present/isTexturedBodyKey';
 import { clearBodyMap } from '../../../../services/gpu/resources/clearBodyMap';
+import { setAtmosphereRingTexture } from '../../atmosphere/utils/bundle/setAtmosphereRingTexture';
 import { setBodyMap } from '../../../../services/gpu/resources/setBodyMap';
 import { setBodyRingMap } from '../../../../services/gpu/resources/setBodyRingMap';
 import { texturedBodyResourcesOf } from '../../spheres/utils/texturedBodyResourcesOf';
@@ -66,7 +67,7 @@ async function commitBodyTexture(
       bitmap,
     );
     setBodyRingMap(sinks.ringRenderer.device, sinks.ringRenderer.resources.maps, bitmap);
-    sinks.atmosphereShellRenderer.setRingTexture(hostBodyId(entry.bodyId), bitmap);
+    setAtmosphereRingTexture(sinks.atmosphereRenderer, hostBodyId(entry.bodyId), bitmap);
   }
 }
 
