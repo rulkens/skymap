@@ -46,7 +46,7 @@ import { buildSwapRenderers } from '../../../../src/services/engine/phases/build
 
 /**
  * The six handle keys `buildSwapRenderers` owns on `state.gpu.*`, plus the
- * `uiCtx` / `fontAtlases` inputs it reads, plus one NOT-flagged row
+ * `uiCtx` input it reads, plus one NOT-flagged row
  * (`label3DRenderer`) — the untouched-identity proof's subject.
  */
 function makeState(): EngineState {
@@ -60,7 +60,6 @@ function makeState(): EngineState {
         context: { __mockContext: true },
         canvas: { __mockCanvas: true },
       },
-      fontAtlases: { __mockAtlases: true },
       labelRendererCosmo: null,
       debugLineRenderer: null,
       letterboxRenderer: null,

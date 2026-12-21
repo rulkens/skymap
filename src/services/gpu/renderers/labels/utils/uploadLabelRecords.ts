@@ -1,4 +1,7 @@
 import type { LabelRecords } from '../../../../../@types/rendering/LabelRecords';
+import type { LoadedFontAtlases } from '../../../../../@types/rendering/LoadedFontAtlases';
+import { resourcesFor } from '../../../resources/resourcesFor';
+import { FONT_ATLAS_KEY } from '../data/fontAtlasKey.constants';
 import { writeVertices } from '../../../../../utils/gpu/writeVertices';
 import { LABEL_RECORD_WORDS } from '../../../../../data/labels/labelRecordLayout';
 import type { LabelRenderer } from '../@types/LabelRenderer';
@@ -7,10 +10,16 @@ import { labelGlyphCountOf } from './labelGlyphCountOf';
 
 /**
  * Upload the records' dirty word range (all of it for records this renderer has not seen), and
- * every glyph after a re-encode. The caller clears the dirty range.
+ * every glyph after a re-encode. The caller clears the dirty range. The first call on a
+ * renderer also makes its font atlas texture from `atlases`.
  */
-export function uploadLabelRecords(labels: LabelRenderer, records: LabelRecords): void {
+export function uploadLabelRecords(
+  labels: LabelRenderer,
+  records: LabelRecords,
+  atlases: LoadedFontAtlases,
+): void {
   const { device, resources } = labels;
+  resourcesFor(device, resources.atlas, FONT_ATLAS_KEY, atlases);
   const last = records.uploadedGeneration.get(resources.records);
   const fresh = last === undefined;
   const glyphCount = labelGlyphCountOf(records);

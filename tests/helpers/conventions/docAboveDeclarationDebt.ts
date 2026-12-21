@@ -1260,7 +1260,6 @@ export const DOC_ABOVE_DECLARATION_DEBT: ReadonlySet<string> = new Set([
   'src/services/engine/wiring/syncVisibilityTarget.ts',
   'src/services/engine/wiring/syncVisibilityTargets.ts',
   'src/services/gpu/labelLayout/labelLayout.ts',
-  'src/services/gpu/labelLayout/loadFontAtlases.ts',
   'src/services/gpu/labelLayout/measureLabel.ts',
   'src/services/gpu/labelLayout/textLayoutOf.ts',
   'src/services/gpu/lib/createKeyedRebuild.ts',

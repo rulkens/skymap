@@ -19,6 +19,7 @@ function makeState(): EngineState {
       focusUniform: {},
       uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
     },
+    assets: {},
     subsystems: {
       fades: { opacityOf: () => 0.5 },
       clipPlayer: { clipOpacityOf: () => 1 },

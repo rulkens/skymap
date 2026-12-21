@@ -20,7 +20,6 @@ import type { OrbitTrailRenderer } from '../../../services/gpu/renderers/bodies/
 import type { SampledTrailRenderer } from '../../../services/gpu/renderers/bodies/@types/SampledTrailRenderer';
 import type { FocusUniformBuffer } from '../../rendering/FocusUniformBuffer';
 import type { CompositorRenderer } from '../../rendering/CompositorRenderer';
-import type { LoadedFontAtlases } from '../../rendering/LoadedFontAtlases';
 import type { GpuContext } from '../../../../packages/shared/src/@types/rendering/GpuContext';
 import type { GpuMemorySnapshot } from '../../gpu/memory/GpuMemorySnapshot';
 
@@ -66,12 +65,6 @@ export type EngineGpuHandles = {
   compositorFilm: CompositorRenderer | null;
   compositorOver: CompositorRenderer | null;
   compositorCopy: CompositorRenderer | null;
-  /**
-   * The decoded MSDF font atlas, retained so `buildSwapRenderers` can rebuild the label
-   * factories on a swap-format change without re-fetching. Decoded data, never released
-   * by `destroy()`.
-   */
-  fontAtlases: LoadedFontAtlases | null;
   /**
    * Live GPU-memory ledger snapshot fn (`trackGpuMemory.ts`), installed by `initGpu`
    * before any renderer allocates. `debug.gpuMemory` falls back to an empty snapshot

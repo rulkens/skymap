@@ -34,7 +34,7 @@ async function fetchTrack(id: string, signal: AbortSignal): Promise<SampledTrack
  */
 export function sampledTracksAssetRow(
   gpu: Pick<EngineGpuHandles, 'sampledTrailRenderer'>,
-): AssetWiringRow {
+): AssetWiringRow<SampledTracksAsset, void> {
   const ids = SAMPLED_BODIES.map((body) => body.id);
   return {
     key: SAMPLED_TRACKS_KEY,
