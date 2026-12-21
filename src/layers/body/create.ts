@@ -21,7 +21,6 @@ import { createPlanetRenderer } from './spheres/render/planetRenderer';
 import { createRingRenderer } from './rings/render/ringRenderer';
 import { createCloudShellRenderer } from './clouds/render/cloudShellRenderer';
 import { createAtmosphereRenderer } from './atmosphere/render/atmosphereRenderer';
-import { bakeAtmosphereLuts } from './atmosphere/render/jobs/bakeAtmosphereLuts';
 import { createBodyTextureSlots } from './textures/load/bodyTextureSlots';
 import { createBodyTextureAtlasSlot } from './textures/load/bodyTextureAtlasSlot';
 import { createSurfaceTileStream } from './surfaceTiles/stream/subsystems/surfaceTileStream';
@@ -85,11 +84,9 @@ export async function create(deps: LayerCoreDeps<BodyFacts>): Promise<BodyRuntim
     FOREGROUND_DEPTH_FORMAT,
     reversedZ,
   );
-  // Awaited at create: the atmosphere's startup LUT bake runs here.
   const atmosphereRenderer = createAtmosphereRenderer(device, {
     targetFormat: HDR_TARGET_FORMAT,
   });
-  await bakeAtmosphereLuts(atmosphereRenderer);
   const bodyGlintRenderer = createBodyGlintRenderer(device, HDR_TARGET_FORMAT);
   const renderers = {
     earthRenderer,

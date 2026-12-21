@@ -58,8 +58,14 @@ vi.mock('../../../../../src/layers/body/atmosphere/render/dispatch/dispatchSkyVi
   dispatchSkyView: (...args: unknown[]) => dispatchSpy(...args),
 }));
 
+const bakedSpy = vi.fn<(...args: unknown[]) => void>();
+vi.mock('../../../../../src/layers/body/atmosphere/utils/ensureAtmosphereBaked', () => ({
+  ensureAtmosphereBaked: (...args: unknown[]) => bakedSpy(...args),
+}));
+
 function spyRenderer(): Ready<AtmosphereDef> {
   dispatchSpy.mockClear();
+  bakedSpy.mockClear();
   return {
     resources: { skyViewScratch: new Float32Array(4) },
   } as unknown as Ready<AtmosphereDef>;
@@ -126,6 +132,11 @@ describe('encodeAtmosphereSkyView', () => {
     );
     expect(beginComputePass).toHaveBeenCalledTimes(1);
     expect(beginComputePass.mock.calls[0]![0]).toMatchObject({ timestampWrites: writes });
+    // The body's LUT bake is encoded before this pass opens, on the same encoder.
+    expect(bakedSpy).toHaveBeenCalledWith(encoder, renderer, SCENE_EARTH.id);
+    expect(bakedSpy.mock.invocationCallOrder[0]).toBeLessThan(
+      beginComputePass.mock.invocationCallOrder[0]!,
+    );
   });
 
   // Claiming a slot marks it LIVE for the frame, and a query set holds its last

@@ -10,6 +10,7 @@
 import type { PassState } from '../../../../@types/engine/frame/PassState';
 import type { Ready } from '../../../../@types/rendering/Ready';
 import type { AtmosphereDef } from '../@types/AtmosphereDef';
+import { ensureAtmosphereBaked } from './ensureAtmosphereBaked';
 import { dispatchAerialBake } from '../render/dispatch/dispatchAerialBake';
 import { writeAerialPerspectiveUniforms } from './writeAerialPerspectiveUniforms';
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
@@ -44,6 +45,8 @@ export function encodeAtmosphereAerialPerspective(
     entry.body.id,
     atmosphereShellUniforms(atmosphere, entry, row, ctx, state),
   );
+  // First, before any pass this encode opens; the apply reads the transmittance LUT even when the bake is skipped.
+  ensureAtmosphereBaked(encoder, atmosphere, entry.body.id);
   if (!aerialBakeIsRead(entry)) return;
 
   const pass = encoder.beginComputePass({

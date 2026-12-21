@@ -64,6 +64,7 @@ export function ensureAtmosphereBundle(
     multiScatterTex,
     skyViewTex,
     ringTexture: null,
+    baked: false,
     scatteringBuffer,
     skyViewParamsBuffer: buffer('skyview-params', SKY_VIEW_PARAMS_LAYOUT.size),
     shellUniformBuffer: buffer('shell-uniform', ATMOSPHERE_UNIFORMS_LAYOUT.size),

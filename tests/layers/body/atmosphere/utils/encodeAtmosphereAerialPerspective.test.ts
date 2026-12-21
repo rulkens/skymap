@@ -68,9 +68,15 @@ vi.mock('../../../../../src/layers/body/atmosphere/render/dispatch/dispatchAeria
   dispatchAerialBake: (...args: unknown[]) => bakeSpy(...args),
 }));
 
+const bakedSpy = vi.fn<(...args: unknown[]) => void>();
+vi.mock('../../../../../src/layers/body/atmosphere/utils/ensureAtmosphereBaked', () => ({
+  ensureAtmosphereBaked: (...args: unknown[]) => bakedSpy(...args),
+}));
+
 function spyRenderer(): Ready<AtmosphereDef> {
   writeUniformsSpy.mockClear();
   bakeSpy.mockClear();
+  bakedSpy.mockClear();
   return { resources: { uniformScratch: new Float32Array(44) } } as unknown as Ready<AtmosphereDef>;
 }
 
@@ -120,6 +126,10 @@ describe('encodeAtmosphereAerialPerspective', () => {
 
     expect(beginComputePass).toHaveBeenCalledTimes(1);
     expect(beginComputePass.mock.calls[0]![0]).toMatchObject({ label: 'atmosphere-aerial-bake' });
+    expect(bakedSpy).toHaveBeenCalledWith(encoder, renderer, 'earth');
+    expect(bakedSpy.mock.invocationCallOrder[0]).toBeLessThan(
+      beginComputePass.mock.invocationCallOrder[0]!,
+    );
     expect(bakeSpy).toHaveBeenCalledTimes(1);
     expect(bakeSpy).toHaveBeenCalledWith(computePass, renderer, 'earth');
     const [, bodyIdArg, uniforms] = writeUniformsSpy.mock.calls[0]! as [

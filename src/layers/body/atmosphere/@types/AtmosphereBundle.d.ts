@@ -10,6 +10,8 @@ export type AtmosphereBundle = {
   transmittanceTex: GPUTexture;
   multiScatterTex: GPUTexture;
   skyViewTex: GPUTexture;
+  /** The transmittance and multi-scatter LUTs are written (`ensureAtmosphereBaked`); they never change after. */
+  baked: boolean;
   /** `null` while the body binds the shared 1x1 transparent placeholder. */
   ringTexture: GPUTexture | null;
   scatteringBuffer: GPUBuffer;

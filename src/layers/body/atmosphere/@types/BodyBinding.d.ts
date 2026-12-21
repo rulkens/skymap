@@ -1,6 +1,6 @@
 /** One body's aerial-perspective bind groups, rebuilt only when the depth view changes. */
 export type BodyBinding = {
-  /** Binds nothing `resizeSkyViewLuts` replaces: the startup LUTs, three buffers and the froxel volumes. */
+  /** Binds nothing `resizeSkyViewLuts` replaces: the baked LUTs, three buffers and the froxel volumes. */
   readonly bakeGroup: GPUBindGroup;
   /** Bindings 0-7; only binding 8, the depth view, varies. */
   applyEntries: readonly GPUBindGroupEntry[];

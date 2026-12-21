@@ -17,6 +17,7 @@ import type { Ready } from '../../../../@types/rendering/Ready';
 import type { AtmosphereDef } from '../@types/AtmosphereDef';
 import { writeUniforms } from '../../../../utils/gpu/writeUniforms';
 import { SKY_VIEW_PARAMS_LAYOUT } from '../data/atmosphereStructLayouts';
+import { ensureAtmosphereBaked } from './ensureAtmosphereBaked';
 import { dispatchSkyView } from '../render/dispatch/dispatchSkyView';
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
 import type { ClaimTimestampWrites } from '../../../../@types/gpu/timing/ClaimTimestampWrites';
@@ -36,6 +37,8 @@ export function encodeAtmosphereSkyView(
     (bodyId) => atmosphereEntry(bodyId, ctx, state) ?? [],
   );
   if (entries.length === 0) return;
+  // Before the pass opens: a bake is two passes of its own on this encoder.
+  for (const { body } of entries) ensureAtmosphereBaked(encoder, atmosphere, body.id);
 
   const pass = encoder.beginComputePass({
     label: 'atmosphere-skyview-pass',
