@@ -1,13 +1,22 @@
 import { parseSize } from '../utils/record/parseSize';
 import { parseShotLink } from '../utils/shot/parseShotLink';
+import type { ShotBrowser } from './@types/ShotBrowser';
 import type { ShotLink } from './@types/ShotLink';
 import type { ShotOptions } from './@types/ShotOptions';
 
 const USAGE =
   'usage: npm run shot -- <link>... [--url URL | --build] [--out FILE] [--size WxH] [--dpr N] ' +
-  '[--hide-ui] [--hide-labels] [--png] [--timeout SECONDS]';
+  '[--hide-ui] [--hide-labels] [--png] [--timeout SECONDS] [--browser chromium|firefox]';
 
-const VALUE_FLAGS: readonly string[] = ['--url', '--out', '--size', '--dpr', '--timeout'];
+const VALUE_FLAGS: readonly string[] = [
+  '--url',
+  '--out',
+  '--size',
+  '--dpr',
+  '--timeout',
+  '--browser',
+];
+const BROWSERS: readonly ShotBrowser[] = ['chromium', 'firefox'];
 
 function positiveNumber(flag: string, raw: string): number {
   const n = Number(raw);
@@ -59,6 +68,13 @@ export function parseShotArgs(argv: readonly string[]): ShotOptions {
   const { width, height } = parseSize(values.get('--size') ?? '1600x900');
   const rawDpr = values.get('--dpr');
   const rawTimeout = values.get('--timeout');
+  const rawBrowser = values.get('--browser') ?? 'chromium';
+  const browser = BROWSERS.find((b) => b === rawBrowser);
+  if (browser === undefined) {
+    throw new Error(
+      `--browser must be one of ${BROWSERS.join(', ')} (got '${rawBrowser}')\n${USAGE}`,
+    );
+  }
   return {
     links,
     url: rawUrl?.replace(/\/+$/, ''),
@@ -71,5 +87,6 @@ export function parseShotArgs(argv: readonly string[]): ShotOptions {
     hideLabels,
     timeoutMs: (rawTimeout === undefined ? 30 : positiveNumber('--timeout', rawTimeout)) * 1000,
     format: png || outIsPng ? 'png' : 'jpeg',
+    browser,
   };
 }

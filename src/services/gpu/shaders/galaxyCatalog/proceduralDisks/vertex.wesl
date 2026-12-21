@@ -23,7 +23,7 @@
 // builds. The fragment stage doesn't declare the binding because it
 // doesn't read 'uniforms' — only the vertex stage consumes 'cam.viewProj'.
 
-import package::galaxyCatalog::proceduralDisks::io::Uniforms;
+import package::lib::camera::CameraPosUniforms;
 import package::galaxyCatalog::proceduralDisks::io::InstanceIn;
 import package::galaxyCatalog::proceduralDisks::io::VsOut;
 import package::lib::camera::worldToClip;
@@ -57,7 +57,7 @@ import package::lib::orientation::diskAxes;
 import package::lib::focusUniforms::FocusUniforms;
 import package::lib::focusUniforms::focusAlphaMultiplier;
 
-@group(0) @binding(0) var<uniform> uniforms: Uniforms;
+@group(0) @binding(0) var<uniform> uniforms: CameraPosUniforms;
 // @group(1) focus uniform — the impostor pipelines have no fade /
 // source groups, so focus takes the first free slot (the points pipeline
 // parks it at @group(3)). Single shared binding: one structure focused at a time.
@@ -146,11 +146,9 @@ fn vs(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
   // Cluster-focus dim, evaluated once per instance at the galaxy centre
   // (constant across the quad's corners). At rest (blend=0) this is 1.0.
   out.focusDim = focusAlphaMultiplier(pos, focus);
-  // Slot 6 carries the CPU-packed pick id as raw f32 bits; bitcast
-  // recovers the original u32 '(sourceCode << 26) | localIdx' written by
-  // the TS side in slot 6 = orientation.z. The visual fragment ignores this
-  // varying; the pick fragment reads it to write the r32uint pick texture.
-  out.pickId = bitcast<u32>(instance.orientation.z);
+  // The visual fragment ignores this varying; the pick fragment reads it to write the
+  // r32uint pick texture.
+  out.pickId = instance.pickId;
   // Effective surface-brightness amplitude, pre-scaled on the CPU by the
   // live sliders; forwarded unchanged so the fragment stage can multiply
   // its brightness profile by it.

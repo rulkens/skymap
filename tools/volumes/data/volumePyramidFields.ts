@@ -2,6 +2,7 @@ import type { VolumePyramidFieldRow } from '../../@types/volumes/VolumePyramidFi
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import { MCPM_ENTRY } from '../../../src/layers/cosmicWebDensity/sources/mcpm';
 import { MCPM_2MRS_ENTRY } from '../../../src/layers/cosmicWebDensity/sources/mcpm-2mrs';
+import { DUST_ZERO_BELOW_RAW } from './dustZeroBelowRaw';
 
 // MCPM grid constants from its export_metadata.txt (resolution, size, centre).
 const MCPM_GRID: Vec3 = [712, 1200, 728];
@@ -20,8 +21,9 @@ export const VOLUME_PYRAMID_FIELDS: Readonly<Record<string, VolumePyramidFieldRo
     npy: { dir: 'mcpm.dir', stem: 'mcpm_sdss' },
     nativePeak: 134143.296875,
     gridDims: MCPM_GRID,
-    voxelMpc: MCPM_VOXEL_MPC,
-    originMpc: [0, 1, 2].map(
+    unit: 'Mpc',
+    voxelSize: MCPM_VOXEL_MPC,
+    origin: [0, 1, 2].map(
       (a) => MCPM_CENTRE_MPC[a]! - 0.5 * MCPM_GRID[a]! * MCPM_VOXEL_MPC,
     ) as Vec3,
     frame: 'equatorial-cartesian',
@@ -33,11 +35,25 @@ export const VOLUME_PYRAMID_FIELDS: Readonly<Record<string, VolumePyramidFieldRo
     npy: { dir: 'mcpm-workbench.dir', stem: '2mrs/mcpm_2mrs' },
     nativePeak: 4080,
     gridDims: TWOMRS_GRID,
-    voxelMpc: 0.75,
-    originMpc: TWOMRS_ORIGIN_MPC,
+    unit: 'Mpc',
+    voxelSize: 0.75,
+    origin: TWOMRS_ORIGIN_MPC,
     frame: 'equatorial-cartesian',
     dataBox: { originVox: [0, 0, 0], dims: TWOMRS_GRID },
     // Codes below a fifth of the log scale: near-empty voxels that cost size without showing.
     zeroBelowRaw: Math.expm1(0.2 * Math.log1p(4080)),
+  },
+  // extractDustCube.py's grid: 1248 voxel centres at -1247..+1247 pc, so the box edge is ±1248.
+  'edenhofer-dust': {
+    id: 'edenhofer-dust',
+    npy: { dir: 'edenhofer.cache-dir', stem: 'edenhofer_median' },
+    nativePeak: 0.20548726618289948,
+    gridDims: [1248, 1248, 1248],
+    unit: 'pc',
+    voxelSize: 2,
+    origin: [-1248, -1248, -1248],
+    frame: 'galactic',
+    dataBox: { originVox: [0, 0, 0], dims: [1248, 1248, 1248] },
+    zeroBelowRaw: DUST_ZERO_BELOW_RAW,
   },
 };

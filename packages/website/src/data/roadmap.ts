@@ -22,18 +22,18 @@ export const ROADMAP: readonly RoadmapGroup[] = [
       {
         id: 'dust',
         title: 'Dust round the Sun',
-        text: 'A published three-dimensional map of the dust within 1,250 parsecs of the Sun, dimming and reddening the stars behind it. The tool that builds its data is written; the app does not draw it yet.',
+        text: 'A published three-dimensional map of the dust within 1,250 parsecs of the Sun, dimming and reddening the stars behind it. The tool that reads the published map is written; the app does not draw it yet.',
         state: 'in progress',
-        spec: `${SPECS}/2026-08-20-edenhofer-dust-volume.md`,
-        built: 'tools/volumes/buildDustVolume.ts',
+        spec: `${SPECS}/2026-12-06-interstellar-dust-layer-design.md`,
+        built: 'tools/volumes/extractDustCube.py',
       },
       {
         id: 'milky-way-model',
         title: 'A Milky Way drawn from a model',
         text: 'A second way of drawing the Milky Way, from a model of its light and dust, beside the cloud of points the app draws today. The model and its renderer are written; the app does not draw it yet.',
         state: 'in progress',
-        backlog: 'Milky Way v2 field at v1’s cost',
-        built: 'src/layers/milkyWay/field/render/createGalaxyFieldRenderer.ts',
+        backlog: 'Milky Way v2 field: the last millisecond',
+        built: 'src/layers/milkyWay/field/render/galaxyFieldRenderer.ts',
       },
       {
         id: 'galaxy-impostors',

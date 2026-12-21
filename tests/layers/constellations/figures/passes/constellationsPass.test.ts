@@ -1,9 +1,16 @@
 /**
- * constellationsPass — the draw call is gated on `runtime.renderer.hasData()` — the
- * slot commit's job, never this pass's.
+ * constellationsPass — the draw is gated on the slot holding an artifact; the slot commit's
+ * job is the upload, never this pass's.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
+import { createConstellationRenderer } from '../../../../../src/layers/constellations/figures/render/constellationRenderer';
+import { uploadConstellations } from '../../../../../src/layers/constellations/figures/render/jobs/uploadConstellations';
+import { ready } from '../../../../../src/services/gpu/ready';
+import type { ConstellationsArtifact } from '../../../../../src/layers/constellations/figures/@types/ConstellationsArtifact';
 import { constellationsPass } from '../../../../../src/layers/constellations/figures/passes/constellationsPass';
 import { NEAR0, slabViewOf } from '../../../../../src/services/engine/frame/slabs';
 import { makeSlab } from '../../../../fixtures/makeSlab';
@@ -47,52 +54,78 @@ function makeState(): EngineState {
   } as unknown as EngineState;
 }
 
-function makeRuntime(
-  hasData: boolean,
-  draw: (...args: unknown[]) => void = vi.fn(),
-): ConstellationsRuntime {
-  return { renderer: { hasData: () => hasData, draw } } as unknown as ConstellationsRuntime;
+const ARTIFACT: ConstellationsArtifact = {
+  version: 1,
+  constellations: [
+    {
+      name: 'Test',
+      labelAnchorPc: [0, 0, 0],
+      segments: [{ aPc: [1, 2, 3], aAppMag: 0.5, bPc: [4, 5, 6], bAppMag: 1.5 }],
+    },
+  ],
+};
+
+/** The pass over a real renderer on the fake device; `slot` holds the artifact (or nothing). */
+async function build(artifact: ConstellationsArtifact | null) {
+  const device = fakeGpuDevice();
+  const renderer = createConstellationRenderer(device, { targetFormat: 'rgba16float' });
+  await compiled(device, ...Object.values(renderer.pipelines));
+  await uploadConstellations(renderer, ARTIFACT);
+  const runtime = {
+    renderer,
+    slot: { current: () => artifact },
+  } as unknown as ConstellationsRuntime;
+  const figures = ready(device, renderer)!;
+  const { pass, commands } = fakeRenderPass(device);
+  return { device, renderer, figures, runtime, pass, commands };
 }
 
-const PASS_STUB = {} as GPURenderPassEncoder;
-
 describe('constellationsPass draw', () => {
-  it('skips the draw call when the renderer holds no data', () => {
-    const drawSpy = vi.fn();
+  it('skips the draw call when the slot holds no artifact', async () => {
+    const { runtime, pass, commands, figures } = await build(null);
     const ctx = makeCtx([0, 0, 0]);
-    constellationsPass(makeRuntime(false, drawSpy)).draw(
-      PASS_STUB,
+    constellationsPass(runtime).draw(
+      pass,
       slabViewOf(ctx, NEAR0),
       ctx,
       makeState(),
+      { figures },
       1,
     );
-    expect(drawSpy).not.toHaveBeenCalled();
+    expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(0);
   });
 
-  it('draws once the renderer has data', () => {
-    const drawSpy = vi.fn();
+  it('draws once the slot holds the artifact', async () => {
+    const { runtime, pass, commands, figures } = await build(ARTIFACT);
     const ctx = makeCtx([0, 0, 0]);
-    constellationsPass(makeRuntime(true, drawSpy)).draw(
-      PASS_STUB,
+    constellationsPass(runtime).draw(
+      pass,
       slabViewOf(ctx, NEAR0),
       ctx,
       makeState(),
+      { figures },
       1,
     );
-    expect(drawSpy).toHaveBeenCalledTimes(1);
+    expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(1);
   });
 
-  it('draws at the handed value times its recession', () => {
-    const opacityAt = (focusBlend: number): number => {
-      const drawSpy = vi.fn();
+  it('draws at the handed value times its recession', async () => {
+    const opacityAt = async (focusBlend: number): Promise<number> => {
+      const { device, renderer, runtime, pass, figures } = await build(ARTIFACT);
       const ctx = makeCtx([0, 0, 0], focusBlend);
-      const pass = constellationsPass(makeRuntime(true, drawSpy));
-      pass.draw(PASS_STUB, slabViewOf(ctx, NEAR0), ctx, makeState(), 1);
-      // Args: (pass, vp, viewport, pxPerRad, halfwidth, intensity, opacity, …).
-      return drawSpy.mock.calls[0]![6] as number;
+      constellationsPass(runtime).draw(
+        pass,
+        slabViewOf(ctx, NEAR0),
+        ctx,
+        makeState(),
+        { figures },
+        1,
+      );
+      const fade = device.calls.writeBuffer.find((w) => w.buffer === renderer.resources.fade)!;
+      return (fade.data as Float32Array)[0]!;
     };
-    expect(opacityAt(0)).toBeGreaterThan(0);
-    expect(opacityAt(1)).toBeCloseTo(opacityAt(0) * STRONG_RECESSION);
+    const full = await opacityAt(0);
+    expect(full).toBeGreaterThan(0);
+    expect(await opacityAt(1)).toBeCloseTo(full * STRONG_RECESSION);
   });
 });

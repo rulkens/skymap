@@ -21,12 +21,14 @@ const STILL: StellarStreamsSettings = {
   haze: { ...initialState.haze, flow: 0 },
 };
 
-const LOADED = { renderer: { hasData: () => true } } as unknown as StellarStreamsRuntime;
+const LOADED = { slot: { current: () => ({}) } } as unknown as StellarStreamsRuntime;
 const stateOf = (settings: StellarStreamsSettings) =>
   ({ settings: { stellarStreams: settings } }) as unknown as PassState;
 
 function plan(fade: number, loaded: boolean, settings = DRIFTING) {
-  const runtime = { renderer: { hasData: () => loaded } } as unknown as StellarStreamsRuntime;
+  const runtime = {
+    slot: { current: () => (loaded ? {} : null) },
+  } as unknown as StellarStreamsRuntime;
   return stellarStreamsPlanner(runtime).plan(
     {} as ReadyFrameContext,
     [{} as FrameView],

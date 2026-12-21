@@ -1,14 +1,4 @@
-/**
- * surfaceTilesPass: the resident virtual-texture detail patches over the base globe
- * `earthPass` stamps, into the same `foreground:0` target. Its own row so the patches
- * get a render toggle and GPU timing slot, and "tiles after the globe" is a named
- * line in `FRAME_ORDER`; both rows read the SAME `prepareBodySurfaceFrame` memo. An
- * empty cut or unengaged atlas is the ordinary pre-residency picture: `enabled`
- * returns false and the globe covers the cap. The engaged body's
- * `SURFACE_TILE_REGISTRY` row picks the shading; effect maps come from `earthRenderer`, the
- * site bodies' sun shadows from core's `meshBodyRenderer`.
- */
-
+import { bodyMapView } from '../../../../../services/gpu/resources/bodyMapView';
 import type { ContentPass } from '../../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../../@types/BodyRuntime';
 import type { BodyTextureId } from '../../../../../@types/data/BodyTextureId';
@@ -26,11 +16,28 @@ import { sunAngularRadiusRad } from '../../../../../utils/camera/bodyCompose/sun
 import { isTexturedBodyKey } from '../../../textures/present/isTexturedBodyKey';
 import { prepareBodySurfaceFrame } from '../../../slabs/present/prepareBodySurfaceFrame';
 import { surfaceTileSpecOf } from '../../format/utils/surfaceTileSpecOf';
+import { passDef } from '../../../../../services/engine/frame/passDef';
+import { meshShadowMapView } from '../../../../../services/gpu/renderers/bodies/utils/meshShadowMapView';
+import { ensureMeshShadowMap } from '../../../../../services/gpu/renderers/bodies/utils/ensureMeshShadowMap';
+import { meshGroundCasters } from '../../../../../services/gpu/renderers/bodies/utils/meshGroundCasters';
+import { drawSurfaceTiles } from '../render/draw/drawSurfaceTiles';
 import { viewFlipsWinding } from '../../../../../utils/camera/viewRig/viewFlipsWinding';
 
+/**
+ * surfaceTilesPass: the resident virtual-texture detail patches over the base globe
+ * `earthPass` stamps, into the same `foreground:0` target. Its own row so the patches
+ * get a render toggle and GPU timing slot, and "tiles after the globe" is a named
+ * line in `FRAME_ORDER`; both rows read the SAME `prepareBodySurfaceFrame` memo. An
+ * empty cut or unengaged atlas is the ordinary pre-residency picture: `enabled`
+ * returns false and the globe covers the cap. The engaged body's
+ * `SURFACE_TILE_REGISTRY` row picks the shading; effect maps come from Earth's map layers, the
+ * site bodies' sun shadows from core's mesh body renderer.
+ */
 export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
-  return {
+  return passDef({
     name: 'surface-tiles',
+
+    drawRenderers: () => ({ surfaceTiles: runtime.surfaceTileRenderer }),
 
     enabled(_state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;
@@ -46,13 +53,13 @@ export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
       );
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { surfaceTiles: surfaceTileRenderer }) {
       const surfaceTiles = runtime.surfaceTiles;
       if (view.slab.frame.kind !== 'body-m') return;
       const hostId = view.slab.frame.hostId;
       const spec = surfaceTileSpecOf(hostId);
       if (spec === null) return;
-      const earthRenderer = runtime.earthRenderer;
+      const earthMaps = runtime.earthRenderer.resources.maps;
 
       const prepared = prepareBodySurfaceFrame(state, ctx, view);
       if (prepared === null) return;
@@ -63,18 +70,18 @@ export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
       const effectInputs: SurfaceEffectInputs = {
         ...(has('materialMap') && {
           materialMap: {
-            view: earthRenderer.getMapView('material'),
+            view: bodyMapView(earthMaps, 'material'),
             oceanRoughness: state.settings.earth.oceanRoughness,
           },
         }),
         ...(has('nightLights') && {
           nightLights: {
-            view: earthRenderer.getMapView('night'),
+            view: bodyMapView(earthMaps, 'night'),
           },
         }),
         ...(has('cloudShadows') && {
           cloudShadows: {
-            view: earthRenderer.getMapView('clouds'),
+            view: bodyMapView(earthMaps, 'clouds'),
             // The shadow on a patch and on the base globe dissolve together.
             strength:
               EARTH_SURFACE_PARAMS.cloudShadowStrength *
@@ -98,11 +105,11 @@ export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
           surfaceTiles.stream.getAtlasView('night') ?? effectInputs.nightLights?.view ?? albedoView,
         horizon:
           surfaceTiles.stream.getAtlasView('horizon') ??
-          runtime.surfaceTileRenderer.horizonStandInView,
+          surfaceTileRenderer.resources.horizonStandIn.createView(),
       };
       const noShadows = state.settings.surfaceTileDebug.overlays['terrain-no-shadows'];
       const meshBodies = state.gpu.meshBodyRenderer;
-      runtime.surfaceTileRenderer.draw(pass, {
+      drawSurfaceTiles(pass, surfaceTileRenderer, {
         tiles: surfaceTiles.plan.cut,
         // Already eye-relative (body-m rows build vp about the eye): no rebase.
         vp: view.vp,
@@ -127,12 +134,12 @@ export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
           meshBodies === null || noShadows || state.settings.debug.meshNoShadows
             ? null
             : {
-                view: meshBodies.shadowMapView,
-                casters: meshBodies.groundCasters(hostId, pose.eyeRelBodyM),
+                view: meshShadowMapView(ensureMeshShadowMap(meshBodies)),
+                casters: meshGroundCasters(state.meshShadows, hostId, pose.eyeRelBodyM),
                 tuning: state.settings.debug.meshShadowTuning,
               },
         atlasViews,
       });
     },
-  };
+  });
 }

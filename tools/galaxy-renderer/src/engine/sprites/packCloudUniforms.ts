@@ -8,7 +8,7 @@
  * ## Why the tool packs the APP's struct
  *
  * The two passes are now literally the app's shaders (`milkyWay/sprites/`,
- * symlinked into this tool's WESL root — see `wesl.toml`), so the uniform
+ * linked through this tool's `wesl.toml` root), so the uniform
  * layout is not a choice this tool gets to make: `io.wesl` declares the single
  * `@group(0) @binding(0)` binding both passes read, and its module header
  * carries the canonical byte table. THAT HEADER IS THE OFFSET AUTHORITY. Every

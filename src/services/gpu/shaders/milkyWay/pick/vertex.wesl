@@ -12,7 +12,7 @@
 // The MW has no localIdx (always 0), so PICK_SENTINEL_OFFSET is added to keep
 // it distinct from the cleared-to-zero pick texture.
 
-import package::milkyWay::pick::io::Uniforms;
+import package::lib::camera::CameraPosUniforms;
 import package::milkyWay::pick::io::MilkyWayPickUniforms;
 import package::milkyWay::pick::io::VsOut;
 import package::lib::camera::worldToClip;
@@ -23,7 +23,7 @@ import package::lib::selectionEncoding::PICK_SENTINEL_OFFSET;
 import package::lib::pickDepthBands::PICK_BAND_BACKDROP_EPS;
 
 // 96-byte camera image packed by pickMilkyWay; byte layout in io.wesl.
-@group(0) @binding(0) var<uniform> view: Uniforms;
+@group(0) @binding(0) var<uniform> view: CameraPosUniforms;
 
 // Fully static, written once at construction.
 @group(2) @binding(0) var<uniform> milkyWay: MilkyWayPickUniforms;

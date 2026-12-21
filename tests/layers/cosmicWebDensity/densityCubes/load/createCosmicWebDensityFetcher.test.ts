@@ -19,6 +19,7 @@ const fakeCube: ScalarCube = {
   channels: 1,
   voxels: new Uint16Array(24),
   frameKind: 'equatorial-cartesian',
+  unit: 'Mpc',
   origin: [0, 0, 0],
   voxelSize: 1,
   rotation: [0, 0, 0, 1],
@@ -70,5 +71,19 @@ describe('createCosmicWebDensityFetcher', () => {
     );
     expect(volume.placement.dims).toEqual([2, 3, 4]);
     expect(volume.placement.frameKind).toBe('equatorial-cartesian');
+  });
+
+  it('places an scfd written in kpc in Mpc', async () => {
+    vi.mocked(fetchWithProgress).mockReset();
+    vi.mocked(fetchWithProgress).mockResolvedValueOnce(
+      encodeScalarField({ ...fakeCube, unit: 'kpc', origin: [-1250, 0, 500], voxelSize: 2 }),
+    );
+    const volume = await createCosmicWebDensityFetcher(mockDevice() as unknown as GPUDevice)(
+      { storage: 'scfd', binBaseName: 'mcpm-workbench' },
+      new AbortController().signal,
+      () => {},
+    );
+    expect(volume.placement.origin.map((o) => +o.toPrecision(12))).toEqual([-1.25, 0, 0.5]);
+    expect(volume.placement.voxelSize).toBeCloseTo(0.002, 15);
   });
 });

@@ -16,8 +16,8 @@ export type CosmicWebDensitySourceEntry = SourceEntryBase &
     /** Stem of the cube's files: the pyramid sidecar `<stem>.json`, or the `<stem>.scfd`. */
     readonly binBaseName: string;
     /**
-     * 'pyramid': `volume-pyramid/v1/` sidecar + level files, base level by tier.
-     * 'scfd': one SCFD v3 cube at every tier.
+     * 'pyramid': `volume-pyramid/v2/` sidecar + level files, base level by tier.
+     * 'scfd': one SCFD cube at every tier.
      */
     readonly storage: 'pyramid' | 'scfd';
     /** Asset-queue rank of this row's cube (`AssetWiringRow.priority`). */

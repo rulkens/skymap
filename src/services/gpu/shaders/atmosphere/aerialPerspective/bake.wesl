@@ -7,20 +7,10 @@
 import package::atmosphere::aerialPerspective::froxelSlices::froxelSliceStartKm;
 import package::atmosphere::scattering::ScatteringParams;
 import package::atmosphere::scattering::scatterStep;
+import package::atmosphere::skyViewParams::SkyViewParams;
 import package::lib::sceneDepthRay::sceneRayDir;
 import package::lib::sphere::AtmosphereUniforms;
 import package::lib::util::raySphere;
-
-// The twilight knobs ride the per-frame sky-view params buffer. Restated here
-// rather than imported from 'skyViewLut.wesl': that module owns its own
-// '@group(0)' declarations and importing through it would hoist a second,
-// conflicting set.
-struct SkyViewParams {
-  viewHeightKm: f32,
-  sunZenithCos: f32,
-  twilightSoftness: f32,
-  twilightIntensity: f32,
-};
 
 @group(0) @binding(0) var<uniform> params: ScatteringParams;
 @group(0) @binding(1) var<uniform> view: SkyViewParams;

@@ -1,6 +1,6 @@
 /**
- * Cross-language parity guard for the four tables the GPU generation shaders
- * hand-mirror from CPU-side TypeScript — two owned by `shared/`, two by `v1/`;
+ * Cross-language parity guard for the three tables the GPU generation shaders
+ * hand-mirror from CPU-side TypeScript, all owned by `shared/` or `v1/`;
  * it is one seam, so it stays one file. `?static` WESL linking does pure
  * build-time linking with NO value injection, so a shader can't import a TS
  * constant — the mirror is hand-written and a test, not the compiler, is what
@@ -8,8 +8,8 @@
  * `.wesl` sources as raw text (`readFileSync`) and asserts each mirror against
  * its authoritative TS export.
  *
- * Four mirrors are covered:
- *   a) the `GenUniforms` struct ↔ `GENERATION_UBO` (field order + byte total);
+ * Three mirrors are covered (the `GenUniforms` struct itself is no mirror: its layout is computed
+ * from the shader, `generationUniformsLayout.ts`):
  *   b) the population-id `case NNu:` switch labels ↔ `POPULATION_IDS`;
  *   c) the `gen.category == Nu` literals ↔ `CATEGORY_CODE`;
  *   d) each builder's `randomLuminosity(...) * K` ↔ `SPRITE_POPULATION_BRIGHTNESS`.
@@ -25,8 +25,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { GENERATION_UBO } from '../../../../../src/services/engine/galaxyGenerator/shared/generationUboLayout';
-import { CATEGORY_CODE } from '../../../../../src/services/engine/galaxyGenerator/v1/packGenerationUniforms';
+import { CATEGORY_CODE } from '../../../../../src/services/engine/galaxyGenerator/v1/categoryCode.constants';
 import { POPULATION_IDS } from '../../../../../src/services/engine/galaxyGenerator/shared/populationIds';
 import { SPRITE_POPULATION_BRIGHTNESS } from '../../../../../src/services/engine/galaxyGenerator/v1/spritePopulationBrightness';
 
@@ -35,76 +34,6 @@ const SHADERS = 'src/services/gpu/shaders/milkyWay/sprites';
 function readShader(rel: string): string {
   return readFileSync(join(process.cwd(), SHADERS, rel), 'utf-8');
 }
-
-// --- (a) GenUniforms struct ↔ GENERATION_UBO --------------------------------
-
-type WeslField = { readonly name: string; readonly bytes: number };
-
-/**
- * Extract the `struct GenUniforms { ... }` body from generate.wesl and
- * parse each field's name + byte size, in declaration order. Field types are
- * f32/u32 (4 bytes), vec4<..> (16), or array<vec4<..>, N> (N*16). The type
- * regex tolerates the comma inside `array<vec4<f32>, 32>` that a naive
- * `[^,]+` split would choke on.
- */
-function parseGenUniformsStruct(): WeslField[] {
-  const text = readShader('generate.wesl');
-  const block = /struct\s+GenUniforms\s*\{([\s\S]*?)\n\}/.exec(text);
-  if (!block) {
-    throw new Error(
-      'parity: could not find the `struct GenUniforms { ... }` block in generate.wesl',
-    );
-  }
-  const fieldRe = /(\w+)\s*:\s*(array<vec4<[uf]32>,\s*(\d+)>|vec4<[uf]32>|f32|u32)\s*,/g;
-  const fields: WeslField[] = [];
-  let m: RegExpExecArray | null;
-  while ((m = fieldRe.exec(block[1]!)) !== null) {
-    const name = m[1]!;
-    const type = m[2]!;
-    let bytes: number;
-    if (type.startsWith('array')) bytes = parseInt(m[3]!, 10) * 16;
-    else if (type.startsWith('vec4')) bytes = 16;
-    else bytes = 4;
-    fields.push({ name, bytes });
-  }
-  if (fields.length === 0) {
-    throw new Error('parity: `struct GenUniforms` block parsed to zero fields — regex drifted');
-  }
-  return fields;
-}
-
-/** The TS field inventory, ordered by word offset — the canonical declaration order. */
-function tsFieldOrder(): string[] {
-  const entries: Array<{ name: string; word: number }> = [];
-  for (const [name, idx] of Object.entries(GENERATION_UBO.f32)) entries.push({ name, word: idx });
-  for (const [name, idx] of Object.entries(GENERATION_UBO.u32)) entries.push({ name, word: idx });
-  for (const [name, region] of Object.entries(GENERATION_UBO.arrays)) {
-    entries.push({ name, word: region.offsetVec4 * 4 });
-  }
-  entries.sort((a, b) => a.word - b.word);
-  return entries.map((e) => e.name);
-}
-
-describe('GenUniforms ↔ GENERATION_UBO parity', () => {
-  it('field names, in declaration order (padding excluded), match the TS layout', () => {
-    const weslNames = parseGenUniformsStruct()
-      .map((f) => f.name)
-      .filter((n) => !n.startsWith('_pad'));
-    expect(weslNames).toEqual(tsFieldOrder());
-  });
-
-  it('the struct byte total equals GENERATION_UBO.byteLength', () => {
-    const structBytes = parseGenUniformsStruct().reduce((sum, f) => sum + f.bytes, 0);
-    expect(structBytes).toBe(GENERATION_UBO.byteLength);
-  });
-
-  it('the struct-total comment in generate.wesl agrees with the TS byteLength', () => {
-    const text = readShader('generate.wesl');
-    const claim = /total\s+(\d+)\s+bytes/.exec(text);
-    expect(claim, 'parity: no `total N bytes` comment found in generate.wesl').not.toBeNull();
-    expect(parseInt(claim![1]!, 10)).toBe(GENERATION_UBO.byteLength);
-  });
-});
 
 // --- (b) case NNu: switch labels ↔ POPULATION_IDS ---------------------------
 

@@ -2,7 +2,7 @@ import type { McpmParams } from '../../@types/sim/McpmParams';
 import type { GalaxyCatalogId } from '../../../../src/layers/galaxyCatalog/@types/GalaxyCatalogId';
 import type { Vec3 } from '../../../shared/src/@types/math/Vec3';
 import type { Vec4 } from '../../../shared/src/@types/math/Vec4';
-import { DECAY_WG_EDGE } from '../sim/decayWgEdge.constant';
+import { GRID_DIM_STEP } from '../grid/gridDimStep.constant';
 import { WORKBENCH_SOURCES } from '../catalog/workbenchSources.constant';
 import { MCPM_PARAMS_VERSION } from './mcpmParamsVersion.constant';
 import { MCPM_PARAM_KEYS } from './mcpmParamKeys.constant';
@@ -163,13 +163,10 @@ export function importParams(json: string): ImportedParams {
   const voxelSizeMpc = num(g, 'voxelSizeMpc');
   const rotation = vec4(g, 'rotation');
   if (dims.some((d) => d <= 0)) fail('"gridBox.dims" must be positive on every axis.');
-  // encodeStep.ts's decay-pass dispatch computes box.dims[i] / DECAY_WG_EDGE with no
-  // bounds tail — a dims value that isn't an exact multiple silently truncates the
-  // dispatch (the trailing voxels never decay-clear), so this must fail HERE rather
-  // than reach the sim. autoFitGridBox's own ceil8() is what guarantees this for every
-  // box it constructs; a hand-edited preset has no such guarantee.
-  if (dims.some((d) => !Number.isInteger(d) || d % DECAY_WG_EDGE !== 0)) {
-    fail(`"gridBox.dims" must be positive integer multiples of ${DECAY_WG_EDGE}.`);
+  // autoFitGridBox's ceil8() guarantees the step for every box it constructs; a
+  // hand-edited preset has no such guarantee, so it fails HERE rather than reach the sim.
+  if (dims.some((d) => !Number.isInteger(d) || d % GRID_DIM_STEP !== 0)) {
+    fail(`"gridBox.dims" must be positive integer multiples of ${GRID_DIM_STEP}.`);
   }
 
   const impliedVoxelSizes: Vec3 = [

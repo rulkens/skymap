@@ -1,6 +1,16 @@
 import { describe, it, expect, vi } from 'vitest';
+
+vi.mock(
+  '../../../../../src/services/gpu/renderers/volumeField/render/draw/drawVolumeFields',
+  () => ({
+    drawVolumeFields: vi.fn(),
+  }),
+);
+vi.mock('../../../../../src/services/gpu/ready', () => ({ ready: vi.fn() }));
 import type { Mat4 } from 'wgpu-matrix';
 
+import { drawVolumeFields } from '../../../../../src/services/gpu/renderers/volumeField/render/draw/drawVolumeFields';
+import { ready } from '../../../../../src/services/gpu/ready';
 import { cosmicWebDensityPass } from '../../../../../src/layers/cosmicWebDensity/densityCubes/passes/cosmicWebDensityPass';
 import { cosmicWebDensityUpsamplePass } from '../../../../../src/layers/cosmicWebDensity/densityCubes/passes/cosmicWebDensityUpsamplePass';
 import { cosmicWebDensityAccumulationPlanner } from '../../../../../src/layers/cosmicWebDensity/frame';
@@ -11,9 +21,17 @@ import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { CosmicWebDensityRuntime } from '../../../../../src/layers/cosmicWebDensity/@types/CosmicWebDensityRuntime';
 import type { VolumeAccumulationPlan } from '../../../../../src/layers/cosmicWebDensity/@types/VolumeAccumulationPlan';
 
-const draw = vi.fn();
+const draw = vi.mocked(drawVolumeFields);
+const LOADED = { texture: {}, gain: 1, nativeBox: { offset: [0, 0, 0], scale: [1, 1, 1] } };
 const RUNTIME = {
-  renderer: { hasActiveFields: () => true, draw },
+  renderer: { resources: {} },
+  levels: {},
+  slots: {
+    mcpm: { current: () => LOADED, committed: () => ({ loadedAtMs: 0 }) },
+    'mcpm-2mrs': { current: () => null, committed: () => null },
+    'mcpm-workbench': { current: () => null, committed: () => null },
+  },
+  regionTextures: new Map(),
 } as unknown as CosmicWebDensityRuntime;
 const PLANNER = cosmicWebDensityAccumulationPlanner(RUNTIME);
 
@@ -40,12 +58,11 @@ const ctxPlanning = (planned: Pick<VolumeAccumulationPlan, 'draw'>) =>
     drawCamPos: [0, 0, 1],
   }) as unknown as FrameView;
 
-const JITTER_MASK = {} as GPUTexture;
 const STATE = {
   settings: INITIAL_SETTINGS,
   frameIndex: 0,
   tier: 'medium',
-  gpu: { jitterMask: JITTER_MASK },
+  gpu: { jitterMask: {} },
 } as unknown as PassState;
 const FADE = { mcpm: 1, 'mcpm-2mrs': 0, 'mcpm-workbench': 0 };
 const VIEW = { vp: new Float32Array(16), camPos: [0, 0, 0] } as unknown as SlabView;
@@ -62,13 +79,87 @@ describe('cosmicWebDensityPass', () => {
     expect(upsample.enabled(STATE, ctx, VIEW, FADE)).toBe(true);
   });
 
-  it("below the cap both draw, and the march hands the renderer the plan's inputs and core's mask", () => {
+  it("below the cap both draw, and the march hands the renderer the plan's inputs", () => {
     const ctx = ctxPlanning({ draw: true });
     expect(march.enabled(STATE, ctx, VIEW, FADE)).toBe(true);
     expect(upsample.enabled(STATE, ctx, VIEW, FADE)).toBe(true);
 
-    march.draw({} as GPURenderPassEncoder, VIEW, ctx, STATE, FADE);
+    march.draw(
+      {} as GPURenderPassEncoder,
+      VIEW,
+      ctx,
+      STATE,
+      { field: RUNTIME.renderer } as never,
+      FADE,
+    );
     expect(draw).toHaveBeenCalledOnce();
-    expect(draw.mock.calls[0]!.slice(-2)).toEqual([INPUTS, JITTER_MASK]);
+    expect(draw.mock.calls[0]![3].inputs).toEqual(INPUTS);
+  });
+});
+
+describe('cosmicWebDensityAccumulationPlanner, compiling pipelines', () => {
+  const planWith = (pending: boolean, showLevels: boolean, fieldPending = false) => {
+    const items = Object.fromEntries(
+      Object.entries(INITIAL_SETTINGS.cosmicWebDensity.items).map(([id, s]) => [
+        id,
+        { ...s, enabled: true, intensity: 1, showLevels },
+      ]),
+    );
+    const state = {
+      ...STATE,
+      settings: {
+        ...INITIAL_SETTINGS,
+        cosmicWebDensity: { ...INITIAL_SETTINGS.cosmicWebDensity, items },
+      },
+    } as unknown as PassState;
+    const slots = Object.fromEntries(
+      Object.keys(items).map((id) => [
+        id,
+        { current: () => (id === 'mcpm' ? LOADED : null), committed: () => null },
+      ]),
+    );
+    const renderer = { device: {}, resources: {} };
+    const levelsReady = vi.mocked(ready);
+    levelsReady.mockReset();
+    levelsReady.mockImplementation(((_device: unknown, r: unknown) =>
+      (r === renderer ? fieldPending : pending) ? null : {}) as never);
+    const runtime = {
+      renderer,
+      levels: {},
+      slots,
+      regionTextures: new Map(),
+    } as unknown as CosmicWebDensityRuntime;
+    const planner = cosmicWebDensityAccumulationPlanner(runtime);
+    const ctx = {
+      stillFrames: 0,
+      snapshot: {
+        nowMs: 0,
+        focusBlend: 0,
+        focusPickId: null,
+        plans: { get: () => ({ draws: {} }) },
+      },
+    } as unknown as FrameView;
+    const result = planner.plan(ctx, state, undefined, FADE);
+    return { result, levelsReady };
+  };
+
+  it('the landing of the twins changes the key', () => {
+    // Skipped marches counted toward the sample cap, so a build landing after it drew nothing.
+    const pending = planWith(true, true);
+    const landed = planWith(false, true);
+    expect(landed.result.value.inputsKey).not.toBe(pending.result.value.inputsKey);
+  });
+
+  it('never starts the build when no field shows levels', () => {
+    const off = planWith(true, false);
+    expect(off.levelsReady).not.toHaveBeenCalledWith(expect.anything(), {});
+  });
+
+  it('the landing of the field renderer changes the key', () => {
+    // Marches skipped while the field compiles counted toward the cap and the mean restarted
+    // from nothing: the first drawn frame would blend at weight 1/n over a target nothing wrote.
+    const pending = planWith(false, false, true);
+    const landed = planWith(false, false, false);
+    expect(landed.result.value.inputsKey).not.toBe(pending.result.value.inputsKey);
   });
 });

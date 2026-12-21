@@ -6,7 +6,7 @@
 # the same file either way. See tools/flow-workbench/wesl.toml for the fuller
 # writeup of this arrangement.
 #
-# This tool keeps ONE shader of its own, src/render/shaders/blit.wesl — an
+# This tool keeps ONE shader of its own, src/render/shaders/mcpmBlit.wesl — an
 # HDR→swapchain tonemap, imported relatively (`?static`), no `package::`
 # imports in or out — so it can sit outside `root` and just be listed in
 # `include`.

@@ -105,6 +105,9 @@ function* buildScene() {
   // read live from inside `acceptBuiltHarness`'s promise continuation, which is
   // the only code that still runs if `takeLatest` cancels this generator.
   const cancellation = { aborted: false };
+  // Published to `resources` only once attached (the frame driver draws any published graph,
+  // and draws throw before attach); until then a cancel must dispose it from here.
+  const building: { graph?: { dispose: () => void } } = {};
   try {
     disposeScene(resources);
     // disposeScene just destroyed the packed-preview buffer; without this the toggle
@@ -126,16 +129,14 @@ function* buildScene() {
     const { points } = s.catalog;
     if (!points) return; // pre-boot gap before the first catalogLoaded
 
-    // Dynamic import: RenderGraph.ts pulls in this tool's OWN `./shaders/blit.wesl`,
+    // Dynamic import: RenderGraph.ts pulls in this tool's OWN `./shaders/mcpmBlit.wesl`,
     // which lives outside the shared shader tree — a static import here would drag a
     // GPU-only, WESL-linked module into every module graph that reaches this saga
     // (e.g. tests that only want a store, never render a frame).
     const { createRenderGraph } = yield* call(() => import('../../render/RenderGraph'));
 
     if (points.count === 0) {
-      resources.graph = createRenderGraph(gpu.device, gpu.format, (code, label) =>
-        gpu.device.createShaderModule({ code, label }),
-      );
+      resources.graph = yield* call(() => createRenderGraph(gpu.device, gpu.format));
       yield* put(
         setCatalogStatusMessage(
           'no catalog points — enable a source or pick a tier that carries one',
@@ -177,18 +178,19 @@ function* buildScene() {
     yield* put(resetStepCount());
     yield* put(resetHistogram());
 
-    const makeShader = (code: string, label: string): GPUShaderModule =>
-      harness.gpu.device.createShaderModule({ code, label });
-    const graph = createRenderGraph(harness.gpu.device, harness.gpu.format, makeShader);
+    const graph = yield* call(() => createRenderGraph(harness.gpu.device, harness.gpu.format));
+    building.graph = graph;
     const traceSource = {
       traceBuffer: harness.traceBuffer,
       box,
       element: harness.element,
       paletteId: s.view.raymarch.paletteId,
     };
-    graph.attachTrace(traceSource);
-    graph.attachVolpath({ ...traceSource, paletteId: s.view.pathTracer.paletteId });
-    graph.attachAgents(harness.agents, harness.overlayAgents, box);
+    yield* call(() => graph.attachTrace(traceSource));
+    yield* call(() =>
+      graph.attachVolpath({ ...traceSource, paletteId: s.view.pathTracer.paletteId }),
+    );
+    yield* call(() => graph.attachAgents(harness.agents, harness.overlayAgents, box));
     resources.graph = graph;
     if (hasUrlGate('probe')) (window as unknown as ProbeReadyWindow).__mcpmProbeReady = true;
   } catch (err) {
@@ -201,6 +203,7 @@ function* buildScene() {
     // `createMcpmHarness` result (unreachable here — that's its job). No-op on a clean finish.
     if (yield* cancelled()) {
       cancellation.aborted = true;
+      if (building.graph !== resources.graph) building.graph?.dispose();
       disposeScene(resources);
     }
   }

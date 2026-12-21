@@ -17,7 +17,7 @@ import {
   SCENE_CAMERA_BYTES,
   writeSceneCamera,
 } from '../../../../../tools/scene-workbench/src/render/writeSceneCamera';
-import { weslStructLayout } from '../../../../helpers/wesl/weslStructLayout';
+import { weslStructLayout } from '../../../../../tools/utils/wesl/weslStructLayout';
 
 // One distinct value per field, so a field written to a neighbour's slot shows up
 // as a wrong number rather than a coincidence. `upM` doubles as `lookAt`'s up and

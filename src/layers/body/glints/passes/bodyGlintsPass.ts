@@ -1,19 +1,3 @@
-/**
- * bodyGlintsPass: the `glints` branch of `sceneBodyPartition` (bodies whose apparent
- * diameter is below `BODY_GLINT_MAX_PX`) as additive point sprites in the HDR target.
- * `planetsPass` / `texturedBodiesPass` draw the other branches of the SAME partition,
- * so a body is a glint XOR a mesh. Body roster only: missions, earthScenes and the
- * black holes glint through their own Layers' instances of the pipeline.
- *
- * Brightness is `bodyGlintBrightness` (size x albedo x phase) times two fade bands:
- * `bodyGlint` (apparent px, full at 1 px, gone at 3 px: the popless handoff to the
- * mesh) and `bodyGlintBackdrop` (camera distance from the solar system, so the ~22
- * minimum-size sprites do not collapse into one bright dot on pull-back). A glint
- * rounding to 0 is not packed (opacity 0 means no render). Like `starPointsPass` it
- * projects through NEAR0 and hands the renderer f64 camera-relative anchors with
- * the REBASED vp, so the f32 upload does not cancel.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
@@ -29,7 +13,7 @@ import { bodyApparentDiameterPx } from '../../../../utils/scene/bodyApparentDiam
 import { bodyFootprintRadiusM } from '../../../../utils/scene/bodyFootprintRadiusM';
 import { bodyGlintBrightnessOf } from '../../../../utils/scene/bodyGlintBrightnessOf';
 import { bodyGlintBackdropFade } from '../../../../utils/scene/bodyGlintBackdropFade';
-import { packBodyGlints } from '../../../../utils/scene/packBodyGlints';
+import { bodyGlintsOf } from '../../../../utils/scene/bodyGlintsOf';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { bandValueOf } from '../../../../services/engine/presentation/bandValueOf';
@@ -38,21 +22,36 @@ import { visibilityEntryOf } from '../../../../utils/visibility/visibilityEntryO
 import { EARTH_ENTRY } from '../../sources/earth';
 import { PLANET_ENTRY } from '../../sources/planet';
 import { GLINT_MIN_BRIGHTNESS } from '../../../../data/rendering/glintMinBrightness';
-import { MAX_GLINTS } from '../../../../services/gpu/renderers/bodies/bodyGlintRenderer';
-import { BODY_GLINT_INSTANCE_FLOATS } from '../../../../data/rendering/bodyGlintInstanceFloats';
+import { drawBodyGlints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyGlints';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { SCENE_EARTH } from '../../../../data/bodies/sceneEarth';
-
-// Reused every frame: the hot path allocates nothing.
-const staging = new Float32Array(MAX_GLINTS * BODY_GLINT_INSTANCE_FLOATS);
+import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
 
 /** Picks follow the captions, so `pickEnabled` and `drawPick` read the caption's own band. */
 function captionShown(ctx: FrameView, item: string): boolean {
   return bandValueOf(visibilityEntryOf(bodyVisibility, 'label:body'), item, ctx) > 0;
 }
 
+/**
+ * the `glints` branch of `sceneBodyPartition` (bodies whose apparent
+ * diameter is below `BODY_GLINT_MAX_PX`) as additive point sprites in the HDR target.
+ * `planetsPass` / `texturedBodiesPass` draw the other branches of the SAME partition,
+ * so a body is a glint XOR a mesh. Body roster only: missions, earthScenes and the
+ * black holes glint through their own Layers' instances of the pipeline.
+ *
+ * Brightness is `bodyGlintBrightness` (size x albedo x phase) times two fade bands:
+ * `bodyGlint` (apparent px, full at 1 px, gone at 3 px: the popless handoff to the
+ * mesh) and `bodyGlintBackdrop` (camera distance from the solar system, so the ~22
+ * minimum-size sprites do not collapse into one bright dot on pull-back). A glint
+ * rounding to 0 is not packed (opacity 0 means no render). Like `starPointsPass` it
+ * projects through NEAR0 and hands the renderer f64 camera-relative anchors with
+ * the REBASED vp, so the f32 upload does not cancel.
+ */
 export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
-  return {
+  return passDef({
     name: 'body-glints',
+    drawRenderers: () => ({ bodyGlintRenderer: runtime.bodyGlintRenderer }),
+    pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
     enabled(state, ctx, _view) {
       // Opacity 0 means no render: disable rather than pack invisible points.
@@ -72,27 +71,27 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
       );
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { bodyGlintRenderer }) {
       const { glints } = bodySceneBodyPartition(state, ctx, runtime);
       // Live positions from the per-frame snapshot, not the baked record fields.
       const states = sceneBodyStates(state, ctx);
 
       const camPos = view.camPos;
 
-      const count = packBodyGlints(staging, glints, {
+      const instances = bodyGlintsOf(glints, {
         states,
         camPosMpc: camPos,
         pxPerRad: ctx.drawPxPerRad,
         backdropFade: bodyGlintBackdropFade(camPos, states),
       });
-      if (count === 0) return;
+      if (instances.length === 0) return;
 
       // The slab's f64 `vp`, not the f32 `view.vp`; narrowed here at the upload boundary.
       const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
-      runtime.bodyGlintRenderer.draw(
+      drawBodyGlints(
         pass,
-        staging,
-        count,
+        bodyGlintRenderer,
+        instances,
         rebasedVp,
         view.viewportPx,
         ctx.drawPxPerRad,
@@ -109,10 +108,7 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
     // carries a priority class (`glintBandClass`: 0 earth, 1 planet, 2 moon) that the
     // `'glint'` variant maps to a pick-depth band (`starPointPick.wesl`), so list
     // order carries no priority.
-    drawPick(pass, view, ctx, state) {
-      const pickRenderer = state.gpu.bodyPickRenderer;
-      if (pickRenderer === null) return;
-
+    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
       const { glints } = bodySceneBodyPartition(state, ctx, runtime);
       const states = sceneBodyStates(state, ctx);
 
@@ -176,7 +172,8 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
       }
 
       const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
-      pickRenderer.drawPoints(pass, {
+      drawBodyPickPoints(pass, pickRenderer, {
+        callKey: `glints-${view.slab.index}`,
         vp: rebasedVp,
         viewportPx: view.viewportPx,
         pxPerRad: ctx.drawPxPerRad,
@@ -184,5 +181,5 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
         variant: 'glint',
       });
     },
-  };
+  });
 }

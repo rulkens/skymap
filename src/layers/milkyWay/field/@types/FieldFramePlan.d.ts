@@ -11,4 +11,6 @@ export type FieldFramePlan = {
   readonly encodes: readonly FieldTargetId[];
   /** `encodes` minus `'dustMap'`, in the same order; never re-derived. */
   readonly composites: readonly FieldTargetId[];
+  /** The young tier's disc fade at the frame's anchor eye; every view's header uses it, so none disagrees with the gate on `'young'`. */
+  readonly youngDiscFade: number;
 };

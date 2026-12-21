@@ -43,6 +43,9 @@ export type PickProgram = {
    * enabled pickable layer, reads back the cursor texel from each, folds them
    * near→far (`frontmostPick`), and decodes the winner (`unpackPick`).
    *
+   * While an enabled layer's pick pipelines are compiling the promise stays pending and the
+   * pick re-runs once they land, so a first tap is never answered with a miss.
+   *
    * Returns `null` when the engine is not ready to pick, when no slab has an
    * enabled pickable layer (no GPU work issued), when a readback is already in
    * flight, or when the cursor is over background.

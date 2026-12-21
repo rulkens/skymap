@@ -1,11 +1,3 @@
-/**
- * wireGalaxyCatalogSourceSlot — one per-source galaxy-catalog slot, built by
- * `create`. WHEN it loads belongs to the Layer's asset rows, and the arrival
- * fade to core (the row's `gates`), not here. `subscribe` keeps the
- * provenance fact; the catalog-landed pulse rides the Layer's `sourceCounts`
- * feed, which subscribes to this same slot.
- */
-
 import type { GalaxyCatalog } from '../../../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { GalaxyCatalogRegistryEntry } from '../../@types/GalaxyCatalogRegistryEntry';
 import type { GalaxyCatalogId } from '../../@types/GalaxyCatalogId';
@@ -18,14 +10,26 @@ import type { GalaxyPointRenderer } from '../../pointSprites/@types/GalaxyPointR
 import type { GalaxyCatalogFacts } from '../../@types/GalaxyCatalogFacts';
 
 import { createAssetSlot } from '../../../../../packages/shared/src/services/loading/AssetSlot';
+import { uploadGalaxyCatalog } from '../../pointSprites/render/jobs/uploadGalaxyCatalog';
+import { unloadGalaxyCatalog } from '../../pointSprites/render/jobs/unloadGalaxyCatalog';
+import { loadedGalaxySources } from '../../pointSprites/utils/loadedGalaxySources';
+import { totalGalaxyPoints } from '../../pointSprites/utils/totalGalaxyPoints';
 import { galaxyCatalogFetcher } from './galaxyCatalogFetcher';
 import { flatGalaxyRecordSource } from './flatGalaxyRecordSource';
 
+/**
+ * one per-source galaxy-catalog slot, built by
+ * `create`. WHEN it loads belongs to the Layer's asset rows, and the arrival
+ * fade to core (the row's `gates`), not here. `subscribe` keeps the
+ * provenance fact; the catalog-landed pulse rides the Layer's `sourceCounts`
+ * feed, which subscribes to this same slot.
+ */
 export function wireGalaxyCatalogSourceSlot(
   entry: GalaxyCatalogRegistryEntry,
   deps: LayerCoreDeps<GalaxyCatalogFacts>,
   galaxy: {
     readonly pointRenderer: GalaxyPointRenderer;
+    readonly pickCodeOf: (source: GalaxyCatalogId) => number;
     readonly catalogs: Map<GalaxyCatalogId, GalaxyCatalog>;
     readonly records: Map<GalaxyCatalogId, GalaxyRecordSource>;
     readonly bumpCatalogsVersion: () => void;
@@ -41,7 +45,13 @@ export function wireGalaxyCatalogSourceSlot(
       console.log(`[engine] upload start ${id} count=${cloud.count}`);
       // Built first: the bake reads the source's stats instead of recomputing them.
       const record = flatGalaxyRecordSource(entry, cloud);
-      await galaxy.pointRenderer.upload(id, cloud, record.stats);
+      await uploadGalaxyCatalog(
+        galaxy.pointRenderer,
+        id,
+        cloud,
+        record.stats,
+        galaxy.pickCodeOf(id),
+      );
       galaxy.catalogs.set(id, cloud);
       galaxy.records.set(id, record);
       // A commit swaps this source's array, staling any built alias index.
@@ -49,10 +59,10 @@ export function wireGalaxyCatalogSourceSlot(
 
       const dtMs = Math.round(performance.now() - t0);
       // If this disagrees with `cloud.count`, a concurrent upload overwrote.
-      const onGpu = Array.from(galaxy.pointRenderer.loadedSources())
+      const onGpu = loadedGalaxySources(galaxy.pointRenderer)
         .map((e) => `${e.source}=${e.count}`)
         .join(', ');
-      const total = galaxy.pointRenderer.totalCount();
+      const total = totalGalaxyPoints(galaxy.pointRenderer);
       console.log(
         `[engine] upload done  ${id} count=${cloud.count} (${dtMs} ms) | on-GPU: ${onGpu} | total=${total}`,
       );
@@ -60,7 +70,7 @@ export function wireGalaxyCatalogSourceSlot(
     // `records` must leave with the GPU buffers or search and picking find
     // galaxies that are no longer drawn.
     onRelease: () => {
-      galaxy.pointRenderer.unload(id);
+      void unloadGalaxyCatalog(galaxy.pointRenderer, id);
       galaxy.catalogs.delete(id);
       galaxy.records.delete(id);
       galaxy.bumpCatalogsVersion();

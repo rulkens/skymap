@@ -1,7 +1,7 @@
 /**
  * deriveCosmicWebDensityLiveness — the state reads behind live density work:
  * each field's opacity is the value core hands, scaled only by its own distance
- * bands. The clamp, band fold and `hasActiveFields` gate are the pure core's tests.
+ * bands. The clamp, band fold and `hasActiveVolumeFields` gate are the pure core's tests.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -15,10 +15,12 @@ import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView
 import type { CosmicWebDensityRuntime } from '../../../../../src/layers/cosmicWebDensity/@types/CosmicWebDensityRuntime';
 
 const RUNTIME = {
-  renderer: {
-    hasActiveFields: (_settingsOf: unknown, fadeOpacityOf: (id: string) => number) =>
-      fadeOpacityOf('mcpm') > 0,
+  slots: {
+    mcpm: { current: () => ({ texture: {} }), committed: () => ({ loadedAtMs: 0 }) },
+    'mcpm-2mrs': { current: () => null, committed: () => null },
+    'mcpm-workbench': { current: () => null, committed: () => null },
   },
+  regionTextures: new Map(),
 } as unknown as CosmicWebDensityRuntime;
 
 const CTX = {

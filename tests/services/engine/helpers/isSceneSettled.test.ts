@@ -23,6 +23,7 @@ const settled = {
   booted: true,
   fadesAnimating: false,
   layersLoading: false,
+  pipelinesPending: false,
   slotsByKey: slots([
     ['a', slotIn(READY)],
     ['b', slotIn({ kind: 'idle' })],
@@ -47,6 +48,10 @@ describe('isSceneSettled', () => {
 
   it('is false while a Layer voted loading last frame', () => {
     expect(isSceneSettled({ ...settled, layersLoading: true })).toBe(false);
+  });
+
+  it('the scene is unsettled while a pipeline compiles', () => {
+    expect(isSceneSettled({ ...settled, pipelinesPending: true })).toBe(false);
   });
 
   it('is false while a fade is running', () => {

@@ -22,14 +22,20 @@ describe('gateComputeByFade', () => {
       visibilityEntries: APP_VISIBILITY_REGISTRY,
     } as unknown as EngineState;
     const encode = vi.fn();
-    const compute: ContentCompute<'flow'> = { name: 'c', scope: 'once', fade: 'flow', encode };
+    const compute: ContentCompute<'flow'> = {
+      name: 'c',
+      scope: 'once',
+      encodeRenderers: () => ({}),
+      fade: 'flow',
+      encode,
+    };
     const gated = gateComputeByFade(compute as ContentCompute, state);
     const encoder = {} as GPUCommandEncoder;
     const claim = () => ({});
 
-    gated.encode(encoder, at(0), {} as PassState, claim);
-    gated.encode(encoder, at(10), {} as PassState, claim);
+    gated.encode(encoder, at(0), {} as PassState, claim, {});
+    gated.encode(encoder, at(10), {} as PassState, claim, {});
 
-    expect(encode.mock.calls.map((call) => call[4])).toEqual([0, 1]);
+    expect(encode.mock.calls.map((call) => call[5])).toEqual([0, 1]);
   });
 });

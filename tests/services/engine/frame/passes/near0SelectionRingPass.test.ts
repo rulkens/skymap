@@ -17,6 +17,18 @@ import { installAppSelectionKinds } from '../../../../support/installAppSelectio
 import type { SelectionRowBase } from '../../../../../src/@types/engine/selection/SelectionRowBase';
 import type { StarCatalogSelectionRow } from '../../../../../src/layers/starCatalog/selection/@types/StarCatalogSelectionRow';
 
+vi.mock(
+  '../../../../../src/services/gpu/renderers/selectionRing/render/draw/drawSelectionRing',
+  () => ({
+    // The spy renderer keeps the old method shape; forward the data call to it.
+    drawSelectionRing: (
+      pass: unknown,
+      ring: { draw: (...a: unknown[]) => void },
+      ...rest: unknown[]
+    ) => ring.draw(pass, ...rest),
+  }),
+);
+
 installAppSelectionKinds();
 
 // The enable gate never touches ctx or view — bare casts stand in for both.
@@ -149,7 +161,9 @@ describe('near0SelectionRingPass.draw — far-plane clamp regression', () => {
     } as unknown as FrameView;
 
     const pass = {} as unknown as GPURenderPassEncoder;
-    near0SelectionRingPass.draw(pass, view, ctx, state);
+    near0SelectionRingPass.draw(pass, view, ctx, state, {
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
     const [, , , , opts] = renderer.draw.mock.calls[0]!;
@@ -201,7 +215,9 @@ describe('near0SelectionRingPass.draw — live body position', () => {
       drawPxPerRad: 1000,
     } as unknown as FrameView;
 
-    near0SelectionRingPass.draw({} as unknown as GPURenderPassEncoder, view, ctx, state);
+    near0SelectionRingPass.draw({} as unknown as GPURenderPassEncoder, view, ctx, state, {
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    });
 
     const [, , , , opts] = renderer.draw.mock.calls[0]!;
     const handed = opts.worldPos as [number, number, number];

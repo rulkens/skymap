@@ -1,11 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import type { VolumePyramidSidecar } from '../../../src/@types/data/volume/VolumePyramidSidecar';
+import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import { volumePyramidPlacement } from '../../../src/utils/volume/volumePyramidPlacement';
 
 const MCPM: VolumePyramidSidecar = {
   gridDims: [712, 1200, 728],
-  voxelMpc: 0.78131,
-  originMpc: [-517.61536, -485.3478, -83.12184],
+  unit: 'Mpc',
+  voxelSize: 0.78131,
+  origin: [-517.61536, -485.3478, -83.12184],
   frame: 'equatorial-cartesian',
   dataBox: { originVox: [40, 40, 40], dims: [672, 1152, 648] },
   levelMax: [134143.296875, 81543.546875, 40429.76953125, 12616.5263671875],
@@ -35,6 +37,21 @@ describe('volumePyramidPlacement', () => {
     const base2 = volumePyramidPlacement(MCPM, 2).placement;
     expect(base2.voxelSize).toBeCloseTo(3.12524, 5);
     expect(base2.dims).toEqual([168, 288, 162]);
+  });
+
+  it('places a pc sidecar where the equivalent Mpc sidecar sits', () => {
+    const inPc: VolumePyramidSidecar = {
+      ...MCPM,
+      unit: 'pc',
+      voxelSize: MCPM.voxelSize * 1e6,
+      origin: MCPM.origin.map((o) => o * 1e6) as Vec3,
+    };
+    const want = volumePyramidPlacement(MCPM, 1).placement;
+    const got = volumePyramidPlacement(inPc, 1).placement;
+    const relErr = (a: number, b: number) => Math.abs(a / b - 1);
+    expect(relErr(got.voxelSize, want.voxelSize)).toBeLessThan(1e-15);
+    got.origin.forEach((o, a) => expect(relErr(o, want.origin[a]!)).toBeLessThan(1e-15));
+    expect(got.dims).toEqual(want.dims);
   });
 
   it('the native box is the stored box over the grid', () => {

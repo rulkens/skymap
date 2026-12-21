@@ -9,7 +9,12 @@
  * shared readback queue: this dispatch has no persistent source buffer
  * another stream could race, so a plain one-shot map/unmap suffices.
  */
-import armRidgeDebugSampleWgsl from '../shaders/milkyWay/field/armRidgeDebugSample.wesl?static';
+import { bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { bindGroup } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
+import armRidgeDebugSampleWgsl from '../../../../../src/services/gpu/shaders/tools/galaxyRenderer/armRidgeDebugSample.wesl?static';
+
+const DEBUG_SAMPLE_LAYOUT = bindGroupLayoutOf(armRidgeDebugSampleWgsl, 0);
 
 /** Mirrors armRidgeDebugSample.wesl's own SAMPLE_COUNT/FLOATS_PER_SAMPLE — see that file for the fixture values this shape reads back. */
 export const ARM_RIDGE_DEBUG_SAMPLE_COUNT = 4;
@@ -21,13 +26,9 @@ export type ArmRidgeDebugSample = {
   dispose(): void;
 };
 
-export function createArmRidgeDebugSample(
-  device: GPUDevice,
-  deps: { readonly makeShader: (code: string, label: string) => GPUShaderModule },
-): ArmRidgeDebugSample {
+export async function createArmRidgeDebugSample(device: GPUDevice): Promise<ArmRidgeDebugSample> {
   const byteSize = ARM_RIDGE_DEBUG_SAMPLE_COUNT * ARM_RIDGE_DEBUG_FLOATS_PER_SAMPLE * 4;
 
-  const mod = deps.makeShader(armRidgeDebugSampleWgsl, 'galaxy:armRidgeDebugSample');
   const outBuffer = device.createBuffer({
     label: 'galaxy:armRidgeDebugSampleOut',
     size: byteSize,
@@ -38,16 +39,12 @@ export function createArmRidgeDebugSample(
     size: byteSize,
     usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
   });
-  const pipeline = device.createComputePipeline({
+  const pipeline = await computePipeline(device, {
     label: 'galaxy:armRidgeDebugSamplePipe',
-    layout: 'auto',
-    compute: { module: mod, entryPoint: 'csSample' },
+    layout: [DEBUG_SAMPLE_LAYOUT],
+    compute: { module: armRidgeDebugSampleWgsl, entryPoint: 'csSample' },
   });
-  const bindGroup = device.createBindGroup({
-    label: 'galaxy:armRidgeDebugSampleBG',
-    layout: pipeline.getBindGroupLayout(0),
-    entries: [{ binding: 0, resource: { buffer: outBuffer } }],
-  });
+  const group = bindGroup(device, DEBUG_SAMPLE_LAYOUT, { outBuf: outBuffer });
 
   // Debug-only, single caller (the probe) — a bare boolean guard is enough to
   // turn an accidental double-call into a clear error rather than the
@@ -62,7 +59,7 @@ export function createArmRidgeDebugSample(
         const enc = device.createCommandEncoder({ label: 'galaxy:armRidgeDebugSample' });
         const pass = enc.beginComputePass({ label: 'galaxy:armRidgeDebugSamplePass' });
         pass.setPipeline(pipeline);
-        pass.setBindGroup(0, bindGroup);
+        pass.setBindGroup(0, group);
         pass.dispatchWorkgroups(ARM_RIDGE_DEBUG_SAMPLE_COUNT);
         pass.end();
         enc.copyBufferToBuffer(outBuffer, 0, readbackBuffer, 0, byteSize);

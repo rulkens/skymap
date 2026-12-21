@@ -31,13 +31,14 @@ const NO_PLANNERS: readonly FrameContentPlanner<unknown>[] = [];
 function fakePass(name: string): ContentPass {
   return {
     name,
+    drawRenderers: () => ({}),
     enabled: vi.fn<ContentPass['enabled']>(() => true),
     draw: vi.fn<ContentPass['draw']>(),
   };
 }
 
 function fakeCompute(name: string, scope: SectionScope = 'once'): ContentCompute {
-  return { name, scope, encode: vi.fn<ContentCompute['encode']>() };
+  return { name, scope, encodeRenderers: () => ({}), encode: vi.fn<ContentCompute['encode']>() };
 }
 
 function fakePlanner(name: string, scope: SectionScope = 'once'): FrameContentPlanner<unknown> {
@@ -241,12 +242,12 @@ describe('checkFrameOrder', () => {
     ).toThrow(/'hdr'/);
   });
 
-  it('throws naming a sampled mask no earlier line of the program writes', () => {
+  it('rejects a samples row no earlier line writes', () => {
     const read: FrameStepSpec = {
       kind: 'render',
       target: 'swap',
       slab: 0,
-      mask: { sample: 'hdr' },
+      samples: ['hdr'],
       passes: ['a'],
     };
     const write: FrameStepSpec = { kind: 'render', target: 'hdr', slab: 0, passes: ['b'] };
@@ -258,7 +259,9 @@ describe('checkFrameOrder', () => {
         NO_PLANNERS,
         TARGETS,
       );
-    expect(check([read, write])).toThrow(/samples mask 'hdr'/);
+    expect(check([read, write])).toThrow(
+      "checkFrameOrder: step samples 'hdr', which no earlier line of its program writes",
+    );
     expect(check([write, read])).not.toThrow();
   });
 

@@ -1,14 +1,13 @@
 /**
  * packLogTraceVoxels — shared value transform for SCFD volume builders
  * whose source field is non-negative and heavy-tailed (MCPM trace
- * density, Edenhofer dust; the rhizome importer, the dust builder and the
- * workbench's `.scfd` export share it so they cannot drift apart).
+ * density; the rhizome importer and the workbench's
+ * `.scfd` export share it so they cannot drift apart).
  *
  * Maps log(1+v)/log(1+max) → [0,1] so a heavy tail (MCPM: min=0,
  * max≈40000, mean≈16, p99≈320) spans the LUT instead of collapsing to
  * one colour — a linear map put 99% of voxels under contrast's first
- * click. Packs the result to f16. `inputLayout` (default `'c-order'`,
- * every existing caller's contract, unchanged) also transposes C-order
+ * click. Packs the result to f16. `inputLayout` (default `'c-order'`) also transposes C-order
  * → WebGPU x-fastest; `'x-fastest'` is for a caller whose `values` are
  * ALREADY x-fastest (an MCPM trace-buffer GPU readback, grid.wesl's own
  * layout) — transposing that too would swap X and Z a second time.

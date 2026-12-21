@@ -1,11 +1,11 @@
 /**
  * buildRhizomeVolume.ts — convert one PolyPhy-exported MCPM trace `.npy` +
- * its `polyphy-trace` v1 sidecar into an SCFD v3 `.scfd`. Sidecar is
+ * its `polyphy-trace` v1 sidecar into an SCFD `.scfd`. Sidecar is
  * discovered at the npy's basename with a `.json` extension — no override
  * flag; a mismatched cube/sidecar pair is a provenance bug the tool
  * refuses to make expressible (spec Decision 2).
  *
- * Reuses `packLogTraceVoxels` (shared with `buildDustVolume.ts`), the same
+ * Reuses `packLogTraceVoxels` (shared with the workbench's `exportScfd`), the same
  * log normalisation the shipped MCPM reference was built with (spec
  * Decision 1). CLI usage: see `printUsage()`.
  *
@@ -126,6 +126,7 @@ export async function buildRhizomeVolume(args: {
     channels: 1,
     voxels,
     frameKind: sidecar.frame,
+    unit: 'Mpc',
     origin: sidecar.originMpc,
     voxelSize,
     // Identity — FRAME_TO_WORLD already applies the frame rotation; writing

@@ -3,8 +3,8 @@
  * beside the snapshot — never read off `snapshot.cam`), turned and offset by
  * a `ViewSpec`, through that view's own frustum and size. The frame context
  * rides along by reference as `snapshot`, so every view of a frame shares its
- * clock, body states and stamps. `previous` (this view id's last `vp`, size and
- * `stillFrames`) feeds only `stillFrames`.
+ * clock, body states and stamps. `previous` (this view id's `StillAnchor`) feeds
+ * only `stillFrames`.
  */
 
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
@@ -31,12 +31,13 @@ import { visibleBodyRows } from './visibleBodyRows';
 import { partitionBodiesByPresentation } from './partitionBodiesByPresentation';
 import { near0SphereBodies } from './near0SphereBodies';
 import type { PositionedId } from '../../../@types/scene/PositionedId';
+import type { StillAnchor } from '../../../@types/engine/frame/StillAnchor';
 
 export function deriveView(
   snapshot: ReadyFrameContext,
   cam: OrbitCamera,
   spec: ViewSpec,
-  previous?: Pick<FrameView, 'vp' | 'canvasSize' | 'stillFrames'>,
+  previous?: StillAnchor,
 ): FrameView {
   const { bodyStates, slabBodyCandidates, meshBodies, sceneBodies } = snapshot;
   const { id, rotation, eyeOffsetMpc, frustum, sizePx } = spec;
@@ -136,7 +137,12 @@ export function deriveView(
     snapshot,
     cam: viewCam,
     vp,
-    stillFrames: stillFramesOf(previous, vp, sizePx),
+    stillFrames: stillFramesOf(previous, {
+      vp,
+      drawCamPos,
+      canvasSize: sizePx,
+      drawPxPerRad: pxPerRad,
+    }),
     slabs,
     bodyPose,
     canvasSize: sizePx,

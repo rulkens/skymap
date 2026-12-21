@@ -28,6 +28,7 @@ export function exportScfd(values: Float32Array, box: GridBox): ArrayBuffer {
     channels: 1,
     voxels,
     frameKind: 'equatorial-cartesian',
+    unit: 'Mpc',
     origin,
     voxelSize: box.voxelSizeMpc,
     // Box tilt, not frame conversion — frameKind is 'equatorial-cartesian'

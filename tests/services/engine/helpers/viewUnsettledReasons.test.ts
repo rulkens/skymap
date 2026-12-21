@@ -13,7 +13,13 @@ import type { CameraIntentState } from '../../../../src/@types/camera/orbitCamer
 const loadingSlot = {
   state: () => ({ kind: 'loading', req: null, loaded: 0, total: 1, attempt: 0 }),
 } as unknown as AssetSlot<unknown, unknown>;
-const scene = { booted: true, fadesAnimating: false, layersLoading: false, slotsByKey: new Map() };
+const scene = {
+  booted: true,
+  fadesAnimating: false,
+  layersLoading: false,
+  pipelinesPending: false,
+  slotsByKey: new Map(),
+};
 const still = { tween: null, frameTween: null };
 
 describe('viewUnsettledReasons', () => {

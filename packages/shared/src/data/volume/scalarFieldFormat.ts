@@ -1,73 +1,19 @@
 /**
- * SCFD v3 — Scalar/Vector Field binary format.  Self-describing; one cube
- * per file.  Carries enough metadata that the renderer never needs
- * a sidecar JSON.
+ * SCFD v4 byte-layout contract: one self-describing scalar or vector cube per file, no sidecar.
+ * Palette and density scale are presentation and live on each field's source row. Other versions
+ * are rejected with a "regenerate" hint (a FormatVersionError, so the retry policy gives up);
+ * re-run the builder and re-sync R2 in lockstep with the deploy. Little-endian; 96-byte header, then
+ * Nx*Ny*Nz*channels f16 voxels (raw Uint16 bits), x-fastest, channels interleaved per cell.
  *
- * **Breaking change vs v2:** the binary carries a `channels` byte
- * (1 = single-channel `r16float`, 4 = `rgba16float`).  It reuses byte 22 —
- * the slot that held `palette_id` in v1 and was `reserved` in v2.  This
- * generalises the format from scalar-only density cubes to also carry
- * 4-component vector cubes (e.g. a flow / velocity field) without forking a
- * second cube type.  The voxel-array length is channel-aware:
- * `Nx*Ny*Nz*channels` f16 values.
+ *   0 magic "SCFD" · 4 version u32 = 4 · 8 dims u32×3 · 20 dtype u8 (0 = f16)
+ *  21 value_kind u8 (0 scalar in [0,1], 1 velocity + δ) · 22 channels u8 (1 | 4)
+ *  23 frame_kind u8 (FRAME_KIND_TO_ID) · 24 origin f32×3 · 36 voxel_size f32 (both in `unit`)
+ *  40 rotation f32×4 (x, y, z, w) · 56 value_min f32 · 60 value_max f32 (δ range when kind 1)
+ *  64 speed_max · 68 speed_p99 · 72 delta_p99 f32 (km/s, km/s, δ; kind 1 only, else zero)
+ *  76 unit u8 (index into VOLUME_UNIT_ORDER) · 77..95 reserved, zero
  *
- * **Breaking change vs v1 (still in force):** the binary no longer carries
- * `palette_id` (formerly at offset 22) or `density_scale` (formerly at
- * offsets 64..67).  The density-scale slot stays `reserved` and zero-filled.
- * Palette and density-scale are presentation, not data, and live on each
- * field's source row, keyed by the renderer's field handle.
- *
- * v1 and v2 files are rejected outright with a "regenerate" hint — same
- * precedent as the GalaxyCatalog and Filament decoders.  Operators run the
- * relevant builder (e.g. `npm run build-dust`) and re-sync R2 in lockstep
- * with the code deploy.
- *
- * Layout (little-endian):
- *
- *   ── HEADER (96 bytes) ────────────────────────────────────────────
- *   0    4   magic       = "SCFD"  (0x44464353)
- *   4    4   version     = 3
- *   8   12   dims        : uint32 × 3 (Nx, Ny, Nz)
- *  20    1   dtype       : uint8  (0 = f16; only value supported in v3)
- *  21    1   value_kind  : uint8  (0 = pre-normalised scalar [0,1];
- *                                    1 = velocity + overdensity field)
- *  22    1   channels    : uint8  (1 = r16float single-channel,
- *                                    4 = rgba16float; only these two in v3)
- *  23    1   frame_kind  : uint8  (0 = supergalactic-cartesian,
- *                                    1 = equatorial-cartesian,
- *                                    2 = galactic)
- *  24   12   origin      : float32 × 3
- *  36    4   voxel_size  : float32
- *  40   16   rotation    : float32 × 4 (unit quaternion x, y, z, w)
- *  56    4   value_min   : float32 (= δ_min  when value_kind = 1)
- *  60    4   value_max   : float32 (= δ_max  when value_kind = 1)
- *  64    4   speed_max   : float32 (value_kind = 1; was density_scale in v1)
- *  68    4   speed_p99   : float32 (value_kind = 1; reserved/zero otherwise)
- *  72    4   delta_p99   : float32 (value_kind = 1; reserved/zero otherwise)
- *  76   20   reserved    : uint8 × 20 (zero-filled)
- *
- *   ── value_kind = 1 (velocity + overdensity field) ────────────────
- *   A `channels = 4` cube whose voxels are (vx, vy, vz, δ).  Its renderer
- *   normalises particle speed and seeding weight from three derived stats
- *   that a per-channel min/max can't express — velocity magnitude is a
- *   *cross-channel* quantity, not the range of any single component.  Those
- *   stats fold into the reserved region (no JSON sidecar) and are discriminated
- *   by value_kind so a scalar reader never mis-reads stale bytes:
- *     - value_min / value_max double as the δ (overdensity) range;
- *     - byte 64 = max velocity magnitude (km/s);
- *     - byte 68 = 99th-percentile velocity magnitude (km/s);
- *     - byte 72 = 99th-percentile δ.
- *   For value_kind = 0 (the original density cubes) bytes 64..95 stay zero.
- *
- *   ── VOXEL ARRAY (Nx*Ny*Nz*channels × 2 bytes) ────────────────────
- *   voxels[i] : f16 (stored as Uint16 raw bits), channels interleaved per cell
- *
- * v3 keeps palette and densityScale out of the binary — those are
- * presentation concerns and live on each field's source row
- * (`src/layers/cosmicWebDensity/sources/`).
- * The format remains self-describing for everything that IS data: dims,
- * channels, dtype, frame, origin, voxelSize, rotation, valueMin/valueMax,
- * voxels.
+ * The velocity stats are cross-channel (a speed is no one component's range), so they ride the
+ * header, gated by value_kind so a scalar reader never reads them.
  */
 
 import type { ScalarCube } from '../../@types/data/volume/ScalarCube';
@@ -75,9 +21,10 @@ import type { ScalarFieldFrameKind } from '../../@types/data/volume/ScalarFieldF
 import type { Vec3 } from '../../@types/math/Vec3';
 import type { Vec4 } from '../../@types/math/Vec4';
 import { FormatVersionError } from '../formatVersionError';
+import { VOLUME_UNIT_ORDER } from './volumeUnitOrder';
 
 const MAGIC = 0x44464353; // "SCFD" little-endian
-const VERSION = 3;
+const VERSION = 4;
 export const SCFD_HEADER_BYTES = 96;
 
 // Version-stamped folder: hashed data files are immutable (DEPLOY.md, "Cache-Control
@@ -101,24 +48,9 @@ export const ID_TO_FRAME_KIND: ReadonlyArray<ScalarFieldFrameKind> = [
 ];
 
 /**
- * Encode a `ScalarCube` to an ArrayBuffer.  Pure — no I/O.
- *
- * Voxels are stored as raw Uint16 (f16 bit patterns), x-fastest, channels
- * interleaved per cell, matching the on-disk layout that the WebGPU
- * `r16float` / `rgba16float` 3D texture upload expects.  We copy the
- * Uint16Array bytes verbatim — no per-element conversion.
- *
- * Throws on a length mismatch between `cube.voxels` and
- * `dims[0]*dims[1]*dims[2]*channels`.
- *
- * The `value_kind` byte is *derived*, not passed: it is `1` iff
- * `cube.velocityStats` is present and `0` otherwise.  Tying the discriminator
- * to the presence of the stats keeps a single source of truth — there's no way
- * to produce a header claiming value_kind=1 with no stats, or vice versa.  We
- * additionally require that `velocityStats` only appears on a 4-channel cube
- * (the stats describe a velocity vector; a 1-channel scalar has none), and
- * throw a clear error otherwise rather than writing a self-contradictory
- * header.
+ * Encode a `ScalarCube`. Pure, no I/O. `value_kind` is derived (1 iff `velocityStats` is
+ * present) so header and stats can't disagree; stats on a non-4-channel cube throw.
+ * Throws on a voxel-count mismatch with dims*channels.
  */
 export function encodeScalarField(cube: ScalarCube): ArrayBuffer {
   const expectedVoxels = cube.dims[0] * cube.dims[1] * cube.dims[2] * cube.channels;
@@ -139,7 +71,7 @@ export function encodeScalarField(cube: ScalarCube): ArrayBuffer {
   dv.setUint32(8, cube.dims[0], true);
   dv.setUint32(12, cube.dims[1], true);
   dv.setUint32(16, cube.dims[2], true);
-  dv.setUint8(20, 0); // dtype = f16 (the only dtype supported in v3)
+  dv.setUint8(20, 0); // dtype = f16 (the only dtype supported)
   // value_kind: 0 = pre-normalised scalar, 1 = velocity + overdensity field.
   // Derived from velocityStats presence so the two can never disagree.
   dv.setUint8(21, cube.velocityStats !== undefined ? 1 : 0);
@@ -156,21 +88,18 @@ export function encodeScalarField(cube: ScalarCube): ArrayBuffer {
   dv.setFloat32(56, cube.valueMin, true); // = δ_min when value_kind = 1
   dv.setFloat32(60, cube.valueMax, true); // = δ_max when value_kind = 1
   if (cube.velocityStats !== undefined) {
-    // Velocity field: fold the three cross-channel normalisation stats into
-    // the reserved region (offsets 64/68/72).  Byte 64 was `density_scale`
-    // in v1 and reserved since v2; the value_kind discriminator means a
-    // scalar reader still sees zero there and never mis-reads these slots.
+    // Offsets 64/72 were density_scale in v1; value_kind keeps a scalar reader off these slots.
     dv.setFloat32(64, cube.velocityStats.speedKmsMax, true);
     dv.setFloat32(68, cube.velocityStats.speedKmsP99, true);
     dv.setFloat32(72, cube.velocityStats.deltaP99, true);
   }
-  // For value_kind = 0 (scalar density) bytes 64..95 stay zero — relying on
-  // ArrayBuffer's zero-init.  Bytes 76..95 are reserved for both kinds;
-  // future extensions land there without bumping the version, as long as
-  // decoders skip them unconditionally.
-
-  // Voxel array follows the header.  Source is Uint16Array of f16 bits
-  // — copy bytes directly, no per-element conversion.
+  const unitId = VOLUME_UNIT_ORDER.indexOf(cube.unit);
+  // setUint8(-1) would write 255 silently: a unit missing from the order table is a bug here.
+  if (unitId === -1) throw new Error(`encodeScalarField: unit ${cube.unit} has no SCFD id`);
+  dv.setUint8(76, unitId);
+  // Bytes 77..95 are reserved: future extensions land there without a version bump, as long
+  // as decoders skip them unconditionally.
+  // Voxels are f16 bits: copy bytes verbatim.
   new Uint8Array(buf, SCFD_HEADER_BYTES).set(
     new Uint8Array(cube.voxels.buffer, cube.voxels.byteOffset, cube.voxels.byteLength),
   );
@@ -178,23 +107,9 @@ export function encodeScalarField(cube: ScalarCube): ArrayBuffer {
 }
 
 /**
- * Decode an ArrayBuffer to a `ScalarCube`.  Throws on:
- *   - bad magic (not an SCFD file)
- *   - unsupported version (with a "regenerate" hint, matching the filament
- *     decoder's style so operators know what command to run).  In
- *     particular, v1 and v2 files are rejected outright — v3 dropped the
- *     palette/densityScale bytes and added the channels byte; both are
- *     hard breaks by design.
- *   - unknown frame_kind byte
- *   - unsupported channel count (anything other than 1 or 4)
- *   - unknown value_kind byte (anything other than 0 or 1)
- *   - byte-length mismatch between header dims/channels and actual buffer size
- *
- * When value_kind = 1 the decoded cube carries `velocityStats` read from the
- * reserved region; when value_kind = 0 `velocityStats` is omitted (undefined).
- *
- * Voxels are copied into a freshly-owned `Uint16Array` so the caller can
- * hold it independent of the source ArrayBuffer's lifetime.
+ * Decode an ArrayBuffer to a `ScalarCube` (voxels copied, so the caller owns them). Throws on
+ * bad magic, any other version (v1-v3 each changed a header byte's meaning), unknown
+ * frame_kind, unit or value_kind, a channel count other than 1 or 4, or a length mismatch.
  */
 export function decodeScalarField(buf: ArrayBuffer): ScalarCube {
   if (buf.byteLength < SCFD_HEADER_BYTES) {
@@ -219,12 +134,9 @@ export function decodeScalarField(buf: ArrayBuffer): ScalarCube {
   const dims: Vec3 = [dv.getUint32(8, true), dv.getUint32(12, true), dv.getUint32(16, true)];
   const dtype = dv.getUint8(20);
   if (dtype !== 0) {
-    throw new Error(`decodeScalarField: unsupported dtype ${dtype} (v3 supports f16 only)`);
+    throw new Error(`decodeScalarField: unsupported dtype ${dtype} (f16 only)`);
   }
-  // `getUint8` is typed `number`, so an explicit narrow to the `1 | 4`
-  // union the ScalarCube field demands is needed — TS won't infer it from
-  // the inequality guard alone.  We branch rather than cast so the union is
-  // proven, not asserted.
+  // Branch rather than cast so the `1 | 4` union is proven, not asserted.
   const channelsByte = dv.getUint8(22);
   let channels: 1 | 4;
   if (channelsByte === 1) {
@@ -232,24 +144,24 @@ export function decodeScalarField(buf: ArrayBuffer): ScalarCube {
   } else if (channelsByte === 4) {
     channels = 4;
   } else {
-    throw new Error(
-      `decodeScalarField: unsupported channel count ${channelsByte} (v3 supports 1 or 4)`,
-    );
+    throw new Error(`decodeScalarField: unsupported channel count ${channelsByte} (1 or 4 only)`);
   }
-  // value_kind discriminates a plain scalar (0) from a velocity + overdensity
-  // field (1).  It gates whether the reserved region holds velocity stats —
-  // read it before the stat slots so a scalar cube never interprets stale
-  // bytes.  Any other value is out of contract and rejected.
+  // Read before the stat slots so a scalar cube never interprets stale bytes.
   const valueKind = dv.getUint8(21);
   if (valueKind !== 0 && valueKind !== 1) {
     throw new Error(
-      `decodeScalarField: unknown value_kind ${valueKind} (v3 supports 0 = scalar, 1 = velocity field)`,
+      `decodeScalarField: unknown value_kind ${valueKind} (0 = scalar, 1 = velocity field)`,
     );
   }
   const frameKindIdx = dv.getUint8(23);
   const frameKind = ID_TO_FRAME_KIND[frameKindIdx];
   if (frameKind === undefined) {
     throw new Error(`decodeScalarField: unknown frameKind id ${frameKindIdx}`);
+  }
+  const unitIdx = dv.getUint8(76);
+  const unit = VOLUME_UNIT_ORDER[unitIdx];
+  if (unit === undefined) {
+    throw new Error(`decodeScalarField: unknown unit id ${unitIdx}`);
   }
   const origin: Vec3 = [dv.getFloat32(24, true), dv.getFloat32(28, true), dv.getFloat32(32, true)];
   const voxelSize = dv.getFloat32(36, true);
@@ -261,8 +173,6 @@ export function decodeScalarField(buf: ArrayBuffer): ScalarCube {
   ];
   const valueMin = dv.getFloat32(56, true);
   const valueMax = dv.getFloat32(60, true);
-  // Velocity stats live in the reserved region only when value_kind = 1.
-  // Read them here (not below) so the cube assembly stays a single return.
   const velocityStats =
     valueKind === 1
       ? {
@@ -279,27 +189,21 @@ export function decodeScalarField(buf: ArrayBuffer): ScalarCube {
       `decodeScalarField: byte length ${buf.byteLength} does not match expected ${expectedBytes} for dims ${dims.join('x')} × ${channels} channels`,
     );
   }
-  // Copy the voxels into a freshly-owned buffer so the caller can hold
-  // it independent of the underlying ArrayBuffer's lifetime (matches the
-  // GalaxyCatalog decoder's contract).
   const voxels = new Uint16Array(expectedVoxels);
   voxels.set(new Uint16Array(buf, SCFD_HEADER_BYTES, expectedVoxels));
 
-  // Decoded cube is data-only; presentation defaults flow through the
-  // field's source row at registration time.
   return {
     dims,
     channels,
     voxels,
     frameKind,
+    unit,
     origin,
     voxelSize,
     rotation,
     valueMin,
     valueMax,
-    // Spread conditionally so a scalar cube omits the key entirely rather
-    // than carrying an explicit `undefined` — keeps `'velocityStats' in cube`
-    // an honest presence check, mirroring the encoder's derive-from-presence.
+    // Omit the key for a scalar cube so `'velocityStats' in cube` stays an honest check.
     ...(velocityStats !== undefined ? { velocityStats } : {}),
   };
 }

@@ -11,8 +11,9 @@ import type { MilkyWayRuntime } from '../../../../../src/layers/milkyWay/@types/
 const RUNTIME = {} as unknown as MilkyWayRuntime;
 const PLANNER = milkyWayPlanner(RUNTIME);
 const LIVE: FieldPlannerValue = {
-  host: {} as never,
-  plan: { encodes: ['dustMap', 'field'], composites: ['field'] },
+  tuning: {} as never,
+  input: {} as never,
+  plan: { encodes: ['dustMap', 'field'], composites: ['field'], youngDiscFade: 1 },
 };
 
 // 720-px viewport, 60° fovY; framing the disc from 150 kpc, where it draws at full strength.
@@ -44,7 +45,7 @@ describe('milkyWayFieldAlpha', () => {
     ).toBeNull();
   });
 
-  it('is null without a host', () => {
+  it('is null without a plan', () => {
     expect(milkyWayFieldAlpha(RUNTIME, PLANNER, stateWith({}), makeCtx(null), 1)).toBeNull();
   });
 });

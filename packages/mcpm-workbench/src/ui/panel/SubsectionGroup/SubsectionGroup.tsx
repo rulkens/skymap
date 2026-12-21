@@ -4,13 +4,18 @@ import styles from './SubsectionGroup.module.css';
 
 export type SubsectionGroupProps = {
   readonly title: string;
+  /** A status mark in front of the title. */
+  readonly icon?: ReactNode;
   readonly children: ReactNode;
 };
 
-function SubsectionGroup({ title, children }: SubsectionGroupProps): ReactNode {
+function SubsectionGroup({ title, icon, children }: SubsectionGroupProps): ReactNode {
   return (
     <div className={styles.root} role="group" aria-label={title}>
-      <h3 className={styles.title}>{title}</h3>
+      <h3 className={styles.title}>
+        {icon}
+        {title}
+      </h3>
       {children}
     </div>
   );

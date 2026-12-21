@@ -1,5 +1,22 @@
+import type { ClipPathSnapshot } from '../../../@types/engine/debug/ClipPathSnapshot';
+import type { DebugLine } from '../../gpu/renderers/devTools/@types/DebugLine';
+import type { Vec4 } from '../../../../packages/shared/src/@types/math/Vec4';
+import { speedRamp } from '../../../utils/color/speedRamp';
+import { cameraGizmoLines } from './cameraGizmoLines';
+
+/** Full pixel width of the speed-coloured route (wider than the old 2px hint). */
+const ROUTE_WIDTH_PX = 3;
+
 /**
- * buildClipPathLines — render a precomputed `ClipPathSnapshot` as the debug
+ * The camera-target path: a muted violet, distinct from the route's blue→red
+ * speed ramp and the gizmo's amber, so the three layers stay readable together.
+ * Thinner than the route — it's the supporting "what it looks at" track.
+ */
+const TARGET_COLOR: Vec4 = [0.55, 0.4, 0.85, 1];
+const TARGET_WIDTH_PX = 1.5;
+
+/**
+ * render a precomputed `ClipPathSnapshot` as the debug
  * inspector's lines: a speed-coloured eye polyline, the camera-target (look-at)
  * polyline, and a scrub gizmo.
  *
@@ -21,24 +38,6 @@
  * on). The renderer rebuilds and uploads wholesale each frame, so — unlike the
  * old label-director path — these carry no ids or re-upload keys.
  */
-
-import type { ClipPathSnapshot } from '../../../@types/engine/debug/ClipPathSnapshot';
-import type { DebugLine } from '../../../@types/rendering/DebugLine';
-import type { Vec4 } from '../../../../packages/shared/src/@types/math/Vec4';
-import { speedRamp } from '../../../utils/color/speedRamp';
-import { cameraGizmoLines } from './cameraGizmoLines';
-
-/** Full pixel width of the speed-coloured route (wider than the old 2px hint). */
-const ROUTE_WIDTH_PX = 3;
-
-/**
- * The camera-target path: a muted violet, distinct from the route's blue→red
- * speed ramp and the gizmo's amber, so the three layers stay readable together.
- * Thinner than the route — it's the supporting "what it looks at" track.
- */
-const TARGET_COLOR: Vec4 = [0.55, 0.4, 0.85, 1];
-const TARGET_WIDTH_PX = 1.5;
-
 export function buildClipPathLines(
   snapshot: ClipPathSnapshot,
   scrub01: number,

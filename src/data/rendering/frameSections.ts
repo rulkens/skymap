@@ -383,9 +383,7 @@ function overlays({
   readonly occlusion: 'sampled-depth' | 'mask';
 }): FrameSection {
   const occludedBy =
-    occlusion === 'mask'
-      ? { mask: { sample: 'dome-occlusion' } }
-      : { depth: { sample: 'foreground:0' } };
+    occlusion === 'mask' ? { samples: ['dome-occlusion'] } : { depth: { sample: 'foreground:0' } };
   return {
     scope: 'once',
     steps: [

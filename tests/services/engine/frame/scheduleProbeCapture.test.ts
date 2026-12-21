@@ -7,6 +7,7 @@
  * rides each face — not the synthetic camera itself.
  */
 
+import { fakeMeshBodyRenderer } from '../../../helpers/gpu/fakeMeshBodyRenderer';
 import { positionedBodiesOf } from '../../../helpers/frame/positionedBodiesOf';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -62,7 +63,7 @@ const ALL_ON = (): boolean => true;
 function makeState(resident: readonly string[]): EngineState {
   return {
     gpu: {
-      meshBodyRenderer: { hasMesh: (id: string) => resident.includes(id) },
+      meshBodyRenderer: fakeMeshBodyRenderer((id) => resident.includes(id)),
     },
     cubemapCaptures: makeCubemapCaptureRuntimes(),
   } as unknown as EngineState;

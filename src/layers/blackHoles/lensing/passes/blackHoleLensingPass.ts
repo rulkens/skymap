@@ -1,5 +1,20 @@
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
+import { drawBlackHoleLensing } from '../render/draw/drawBlackHoleLensing';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { BlackHoleLensingUniformValues } from '../@types/BlackHoleLensingUniformValues';
+import type { BlackHolesRuntime } from '../../@types/BlackHolesRuntime';
+import { BLACK_HOLES } from '../../markers/data/blackHoles';
+import { BLACK_HOLE_SKY_CAPTURES } from '../data/blackHoleSkyCaptures';
+import { schwarzschildRadiusM } from '../../../../utils/physics/schwarzschildRadiusM';
+import { LUT_SAMPLE_COUNT } from '../data/blackHoleLensingLut.constants';
+import { MAX_IMPACT_PARAM_RS, MIN_IMPACT_PARAM_RS } from '../data/schwarzschildLutDomain';
+import { lensEdgeFadeEndRs } from '../utils/lensEdgeFadeEndRs';
+import { skyCaptureBandAlpha } from '../../../../services/engine/frame/skyCaptureBandAlpha';
+import { blackHoleAnchorId } from '../../markers/present/blackHoleAnchorId';
+
 /**
- * blackHoleLensingPass — the lens pass, one render step per `BLACK_HOLES` row
+ * the lens pass, one render step per `BLACK_HOLES` row
  * whose slab the frame resolved: `FRAME_ORDER`'s `lens` line expands per
  * body-m row, and this pass answers only the rows posed from a hole's anchor.
  * Its pipeline blends OVER, not the additive convention most `hdr` layers
@@ -8,24 +23,14 @@
  * negligible.
  * No `drawPick` — the hole's pick stamp lives in `blackHoleMarkerPass`.
  */
-
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import type { BlackHolesRuntime } from '../../@types/BlackHolesRuntime';
-import { BLACK_HOLES } from '../../markers/data/blackHoles';
-import { BLACK_HOLE_SKY_CAPTURES } from '../data/blackHoleSkyCaptures';
-import { schwarzschildRadiusM } from '../../../../utils/physics/schwarzschildRadiusM';
-import { packBlackHoleLensingUniforms } from '../render/packBlackHoleLensingUniforms';
-import { lensEdgeFadeEndRs } from '../utils/lensEdgeFadeEndRs';
-import { skyCaptureBandAlpha } from '../../../../services/engine/frame/skyCaptureBandAlpha';
-import { blackHoleAnchorId } from '../../markers/present/blackHoleAnchorId';
-
 export function blackHoleLensingPass(runtime: BlackHolesRuntime): ContentPass {
   // `ctx.snapshot.simDays` is Julian days; `flickerTimescaleS` is seconds.
   const SECONDS_PER_DAY = 86_400;
 
-  return {
+  return passDef({
     name: 'black-hole-lensing',
+
+    drawRenderers: () => ({ lens: runtime.lensRenderer }),
 
     enabled(_state, _ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;
@@ -33,12 +38,11 @@ export function blackHoleLensingPass(runtime: BlackHolesRuntime): ContentPass {
       return BLACK_HOLES.some((row) => blackHoleAnchorId(row) === hostId);
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { lens }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const hostId = view.slab.frame.hostId;
       const row = BLACK_HOLES.find((candidate) => blackHoleAnchorId(candidate) === hostId);
       if (row === undefined) return;
-      const renderer = runtime.lensRenderer;
       const schwarzschildM = schwarzschildRadiusM(row.massSolar);
 
       // The SAME pose-provider closure `deriveSlabs` built this row's
@@ -74,16 +78,10 @@ export function blackHoleLensingPass(runtime: BlackHolesRuntime): ContentPass {
       // Where the escape fade must reach zero — see lensEdgeFadeEndRs's doc.
       const distRs =
         Math.hypot(anchorPosRelCamM[0], anchorPosRelCamM[1], anchorPosRelCamM[2]) / schwarzschildM;
-      const edgeFadeEndRs = lensEdgeFadeEndRs(
-        distRs,
-        ctx.drawPxPerRad,
-        renderer.lut.maxImpactParamRs,
-      );
+      const edgeFadeEndRs = lensEdgeFadeEndRs(distRs, ctx.drawPxPerRad, MAX_IMPACT_PARAM_RS);
 
-      const uniforms = packBlackHoleLensingUniforms({
-        viewProj: view.vp,
-        viewportPx: view.viewportPx,
-        pxPerRad: ctx.drawPxPerRad,
+      const values: BlackHoleLensingUniformValues = {
+        cam: { viewProj: view.vp, viewportPx: view.viewportPx, pxPerRad: ctx.drawPxPerRad },
         schwarzschildRadiusM: schwarzschildM,
         innerRs: tuning.innerRs,
         outerRs: tuning.outerRs,
@@ -91,9 +89,9 @@ export function blackHoleLensingPass(runtime: BlackHolesRuntime): ContentPass {
         positionAngleRad: tuning.positionAngleRad,
         flickerAmp: tuning.flickerAmp,
         flickerPhase,
-        lutMinImpactParamRs: renderer.lut.minImpactParamRs,
-        lutMaxImpactParamRs: renderer.lut.maxImpactParamRs,
-        lutSampleCount: renderer.lut.samples.length,
+        lutMinImpactParamRs: MIN_IMPACT_PARAM_RS,
+        lutMaxImpactParamRs: MAX_IMPACT_PARAM_RS,
+        lutSampleCount: LUT_SAMPLE_COUNT,
         bandAlpha,
         anchorPosRelCamM,
         diskScaleHeightRs: tuning.diskScaleHeightRs,
@@ -103,15 +101,20 @@ export function blackHoleLensingPass(runtime: BlackHolesRuntime): ContentPass {
         edgeFadeEndRs,
         emissionTint: tuning.emissionTint,
         viewBasis: pose.basisM,
-        frustum: ctx.frustum,
-      });
+        frustumTan: [
+          ctx.frustum.tanLeft,
+          ctx.frustum.tanRight,
+          ctx.frustum.tanDown,
+          ctx.frustum.tanUp,
+        ],
+      };
 
       // Named by the CAPTURE the lens samples, not by the texture that
       // capture happens to own.
       const capturedSky = ctx.snapshot.renderTargets.cubeViewOf(
         BLACK_HOLE_SKY_CAPTURES[row.capture].target,
       );
-      renderer.draw(pass, uniforms, capturedSky);
+      drawBlackHoleLensing(pass, lens, values, capturedSky);
     },
-  };
+  });
 }

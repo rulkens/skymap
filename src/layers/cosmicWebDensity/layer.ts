@@ -15,7 +15,7 @@ import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from './sources/cosmicWebDensitySource
 import { create } from './create';
 import { destroy } from './destroy';
 import { cosmicWebDensityAccumulationPlanner } from './frame';
-import { detailRegionPlanner } from './detailRegion/plan/detailRegionPlanner';
+import { cosmicWebDensityRegionPlanner } from './densityCubes/plan/cosmicWebDensityRegionPlanner';
 import { COSMIC_WEB_DENSITY_TARGET_SCALE } from './densityCubes/data/cosmicWebDensityTargetScale';
 import { cosmicWebDensityPass } from './densityCubes/passes/cosmicWebDensityPass';
 import { cosmicWebDensityUpsamplePass } from './densityCubes/passes/cosmicWebDensityUpsamplePass';
@@ -44,7 +44,7 @@ export const cosmicWebDensityLayer = defineLayer({
   destroy,
   planners: (runtime) => [
     cosmicWebDensityAccumulationPlanner(runtime),
-    detailRegionPlanner(runtime),
+    cosmicWebDensityRegionPlanner(runtime),
   ],
   // A typed handle onto the accumulation planner's result above (the store keys by planner name).
   passes: (runtime) => [

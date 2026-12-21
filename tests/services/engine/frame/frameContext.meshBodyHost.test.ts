@@ -31,6 +31,7 @@ import type { Mat3 } from '../../../../src/@types/math/Mat3';
 import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import { datumOnlyTerrainHeight } from '../../../../src/utils/camera/terrain/datumOnlyTerrainHeight';
 import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
+import { STUB_COMPOSITORS } from '../../../helpers/frame/stubCompositors';
 
 const PROJECTION: CameraProjection = { fovYRad: 1, aspect: 16 / 9, near: 0.1, far: 10000 };
 const IDENTITY: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -42,7 +43,7 @@ const STATE = {
     galaxyPointRenderer: {},
     galaxyPickRenderer: {},
     renderTargets: {},
-    compositor: {},
+    ...STUB_COMPOSITORS,
   },
   terrainHeightAt: datumOnlyTerrainHeight,
   subsystems: { texturedDisks: {} },

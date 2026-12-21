@@ -4,6 +4,7 @@ import type { ViewSlice } from '../../../@types/view/ViewSlice';
 import type { ScalarFieldPaletteId } from '../../../../shared/src/@types/data/volume/ScalarFieldPaletteId';
 import { PITCH_LIMIT } from './pitchLimit.constant';
 import { CAMERA_DISTANCE_FLOOR } from './cameraDistanceFloor.constant';
+import { MAX_DRAWS_PER_SECOND } from './maxDrawsPerSecond.constant';
 
 /**
  * defaultViewSlice — the raymarch with the galaxy overlay, framing a box a few hundred Mpc across
@@ -24,6 +25,9 @@ export const defaultViewSlice: ViewSlice = {
   // pointSizePx 1 is the single-pixel footprint splatTransform.wesl always wrote.
   agents: { intensity: 1, pointSizePx: 1 },
   fps: 0,
+  // Twice a second keeps a running sim visibly live while the raymarch (~72 ms per draw
+  // at 1600x1000) leaves most of the GPU to the steps.
+  drawsPerSecond: 2,
   deviceLost: false,
   camera: { yaw: 0.6, pitch: 0.35, distance: 600, targetMpc: [0, 0, 0] },
   raymarch: {
@@ -109,6 +113,13 @@ export const viewSlice = createSlice({
     setFps: (state, action: PayloadAction<number>) => {
       state.fps = action.payload;
     },
+    setDrawsPerSecond: (state, action: PayloadAction<number>) => {
+      // frameNeedsRender divides by it: 0 would never redraw on a step again.
+      state.drawsPerSecond = Math.min(
+        MAX_DRAWS_PER_SECOND,
+        Math.max(1, Math.round(action.payload)),
+      );
+    },
     /** `watchSceneSaga`'s device-lost watcher only — never dispatched by the UI. */
     deviceLost: (state) => {
       state.deviceLost = true;
@@ -177,6 +188,7 @@ export const {
   setAgentIntensity,
   setAgentPointSize,
   setFps,
+  setDrawsPerSecond,
   deviceLost,
   commitCameraPose,
   setRaymarchPaletteId,

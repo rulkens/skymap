@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { bindGroupLayoutSpec } from '../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { renderPipeline } from '../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { fakeGpuDevice } from './fakeGpuDevice';
+
+const SHADER = {
+  label: 'shader',
+  code: '@group(0) @binding(0) var<uniform> u: vec4f; fn vs() -> vec4f { return u; }',
+};
+const ENTRIES = [{ binding: 0, visibility: 2, buffer: { type: 'uniform' as const } }];
+const LAYOUT = bindGroupLayoutSpec('layout', ENTRIES);
+
+const spec = (layout: (typeof LAYOUT)[]) => ({
+  label: 'pipe',
+  layout,
+  vertex: { module: SHADER, entryPoint: 'vs' },
+});
+
+function bindGroupOf(device: GPUDevice, layout: GPUBindGroupLayout, label: string) {
+  return device.createBindGroup({ label, layout, entries: [] });
+}
+
+function pass(device: GPUDevice, pipeline: GPURenderPipeline) {
+  const p = device.createCommandEncoder().beginRenderPass({ colorAttachments: [] });
+  p.setPipeline(pipeline);
+  return p;
+}
+
+describe('fakeGpuDevice setBindGroup', () => {
+  it("accepts a bind group from an equal-entries copy of the pipeline's layout", async () => {
+    const device = fakeGpuDevice();
+    const pipeline = await renderPipeline(device, spec([LAYOUT]));
+    const copy = device.createBindGroupLayout({ label: 'copy', entries: [...ENTRIES] });
+    expect(() =>
+      pass(device, pipeline).setBindGroup(0, bindGroupOf(device, copy, 'bg')),
+    ).not.toThrow();
+  });
+
+  it('throws on drifted entries', async () => {
+    const device = fakeGpuDevice();
+    const pipeline = await renderPipeline(device, spec([LAYOUT]));
+    const drifted = device.createBindGroupLayout({
+      label: 'drifted',
+      entries: [{ ...ENTRIES[0]!, visibility: 1 }],
+    });
+    expect(() =>
+      pass(device, pipeline).setBindGroup(0, bindGroupOf(device, drifted, 'bg')),
+    ).toThrow(/'bg'.*'pipe'.*'layout'/);
+  });
+});

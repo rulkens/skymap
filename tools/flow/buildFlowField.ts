@@ -1,19 +1,9 @@
 /**
  * buildFlowField.ts — convert the CF4++ mean *velocity* + *density* .npy
- * arrays into the runtime `flowfield.scfd` (SCFD v3, channels = 4,
+ * arrays into the runtime `flowfield.scfd` (SCFD, channels = 4,
  * value_kind = 1) consumed by the flow-field particle renderer.
  *
- * Data provenance:
- *   Upstream is `CF4pp_mean_std_grids.npz` (Courtois 2025) from
- *   https://projets.ip2i.in2p3.fr/cosmicflows/ — a numpy ZIP archive of six
- *   128³ arrays (mean + std for density, Cartesian velocity, radial velocity)
- *   over a 1000 Mpc supergalactic box.  The maintainer extracts the two mean
- *   entries once:
- *
- *       unzip -j CF4pp_mean_std_grids.npz v_mean_CF4pp.npy d_mean_CF4pp.npy
- *
- *   …and uploads them to R2.  Contributors curl those instead of the 167 MB
- *   .npz.  See `data/raw/cf4/README.md` for the full fetch + build recipe.
+ * Upstream and fetch recipe: `data/raw/cf4/README.md`.
  *
  * Same .npy loading, f16 packing, numpy-C-order → WebGPU-x-fastest axis
  * transpose, and observer-centred origin as every other SCFD volume builder.
@@ -245,6 +235,7 @@ export async function buildFlowField(args?: {
     channels: 4,
     voxels,
     frameKind: 'supergalactic-cartesian',
+    unit: 'Mpc',
     // Identity quaternion — the renderer composes the SG→EQ rotation from
     // frameKind; `rotation` is reserved for per-cube tilt offsets and ships
     // identity for vanilla SG cubes.

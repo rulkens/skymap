@@ -12,12 +12,17 @@
 
 import { describe, it, expect, vi } from 'vitest';
 
+vi.mock('../../../../../src/services/gpu/renderers/labels/render/draw/drawLabels', () => ({
+  drawLabels: vi.fn(),
+}));
+
 import { labelsPass } from '../../../../../src/services/engine/frame/passes/labelsPass';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { LabelRecordView } from '../../../../../src/@types/rendering/LabelRecordView';
-import type { LabelRenderer } from '../../../../../src/@types/rendering/LabelRenderer';
+import type { LabelRenderer } from '../../../../../src/services/gpu/renderers/labels/@types/LabelRenderer';
+import { drawLabels } from '../../../../../src/services/gpu/renderers/labels/render/draw/drawLabels';
 import { COSMO, NEAR0 } from '../../../../../src/services/engine/frame/slabs';
 
 const labelsCosmoPass = labelsPass({
@@ -39,12 +44,7 @@ const VIEW_STUB = {
 } as unknown as SlabView;
 
 function makeRenderer(): LabelRenderer {
-  return {
-    label: 'labelRenderer',
-    set: vi.fn(),
-    draw: vi.fn(),
-    destroy: vi.fn(),
-  } as unknown as LabelRenderer;
+  return { label: 'labelRenderer' } as unknown as LabelRenderer;
 }
 
 // What the director remembers of its last frame; the draw passes it on.
@@ -119,12 +119,13 @@ describe('labelsPass.draw', () => {
     const depthViewOf = vi.fn<(id: string) => GPUTextureView>(() => ({}) as GPUTextureView);
     const ctx = makeCtx(new Set(['foreground:0']), viewOf, depthViewOf);
 
-    labelsCosmoPass.draw(PASS_STUB, VIEW_STUB, ctx, makeState(renderer, 1));
+    labelsCosmoPass.draw(PASS_STUB, VIEW_STUB, ctx, makeState(renderer, 1), {
+      labels: renderer,
+    } as never);
 
     expect(viewOf).toHaveBeenCalledWith('foreground:0');
     expect(depthViewOf).not.toHaveBeenCalled();
-    const drawSpy = renderer.draw as unknown as ReturnType<typeof vi.fn>;
-    expect(drawSpy).toHaveBeenCalledWith(PASS_STUB, VIEW_RECORDS, {
+    expect(drawLabels).toHaveBeenCalledWith(PASS_STUB, renderer, { count: 1 }, VIEW_RECORDS, {
       kind: 'sampled-depth',
       colorView: sentinelColorView,
       depthView: FAR_DEPTH_VIEW,
@@ -137,10 +138,11 @@ describe('labelsPass.draw', () => {
     const viewOf = vi.fn<(id: string) => GPUTextureView>(() => ({}) as GPUTextureView);
     const ctx = makeCtx(new Set<string>(), viewOf, vi.fn());
 
-    labelsCosmoPass.draw(PASS_STUB, VIEW_STUB, ctx, makeState(renderer, 1));
+    labelsCosmoPass.draw(PASS_STUB, VIEW_STUB, ctx, makeState(renderer, 1), {
+      labels: renderer,
+    } as never);
 
     expect(viewOf).not.toHaveBeenCalled();
-    const drawSpy = renderer.draw as unknown as ReturnType<typeof vi.fn>;
-    expect(drawSpy.mock.calls[0]![2]).toBeUndefined();
+    expect(vi.mocked(drawLabels).mock.calls.at(-1)![4]).toBeUndefined();
   });
 });

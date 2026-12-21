@@ -1,7 +1,7 @@
 /**
  * checkFrameOrder — the once-at-boot cross-check over every `ViewRig`'s
  * program: catches a pass/compute/planner a Layer contributes but no line
- * runs, a name listed twice, a mistyped target, a mask sampled before it is
+ * runs, a name listed twice, a mistyped target, a row sampled before it is
  * written, or a plan row that doesn't lead its section. "Listed twice" is
  * checked PER PROGRAM (a section two rigs share, like `PRELUDE`, submits in
  * each rig's own encoder); "some program runs it" ACROSS every program. A
@@ -28,8 +28,8 @@ type StepFacts = {
   readonly targets: readonly string[];
   /** A `render` line's declared `{ sample }` source id, when it has one. */
   readonly sampled: readonly string[];
-  /** A `render` line's declared `mask: { sample }` source id, when it has one. */
-  readonly sampledMasks: readonly string[];
+  /** The rows a `render` line declares in `samples`. */
+  readonly sampledColours: readonly string[];
 };
 
 const NONE: StepFacts = {
@@ -38,7 +38,7 @@ const NONE: StepFacts = {
   captured: [],
   targets: [],
   sampled: [],
-  sampledMasks: [],
+  sampledColours: [],
 };
 
 // A table rather than a switch, for the reason `expandFrameOrder` gives.
@@ -65,7 +65,7 @@ const STEP_FACTS: {
     drawn: spec.passes,
     targets: [spec.target],
     sampled: typeof spec.depth === 'object' ? [spec.depth.sample] : [],
-    sampledMasks: spec.mask === undefined ? [] : [spec.mask.sample],
+    sampledColours: spec.samples ?? [],
   }),
   foreground: (spec) => ({
     ...NONE,
@@ -99,7 +99,7 @@ export function checkFrameOrder(
   const sampled: string[] = [];
 
   for (const program of programs) {
-    // Render targets this program has written so far, in authored order: a mask
+    // Render targets this program has written so far, in authored order: a row
     // sampled before any line writes it would read nothing, every frame.
     const written = new Set<string>();
     // Fresh per program: two rigs sharing a section (`PRELUDE`) each submit it
@@ -164,10 +164,10 @@ export function checkFrameOrder(
         if (!drops) {
           touchedTargets.push(...facts.targets);
           sampled.push(...facts.sampled);
-          for (const source of facts.sampledMasks) {
-            if (!written.has(source)) {
+          for (const row of facts.sampledColours) {
+            if (!written.has(row)) {
               throw new Error(
-                `checkFrameOrder: step samples mask '${source}', which no earlier line of its program writes`,
+                `checkFrameOrder: step samples '${row}', which no earlier line of its program writes`,
               );
             }
           }

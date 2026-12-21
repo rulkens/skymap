@@ -1,8 +1,7 @@
 /**
  * End-to-end smoke test for tools/volumes/buildRhizomeVolume.ts: write a
  * synthetic .npy and its sidecar into a tmpdir, build, decode the .scfd,
- * assert header fields. Local fixture helpers only, as in
- * buildDustVolume's smoke test, rather than a shared one.
+ * assert header fields. Local fixture helpers only.
  */
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
@@ -104,6 +103,7 @@ describe('buildRhizomeVolume (smoke)', () => {
 
     expect(cube.dims).toEqual(dims);
     expect(cube.frameKind).toBe('supergalactic-cartesian');
+    expect(cube.unit).toBe('Mpc');
     expect(cube.origin[0]).toBeCloseTo(-100, 3);
     expect(cube.origin[1]).toBeCloseTo(-50, 3);
     expect(cube.origin[2]).toBeCloseTo(25, 3);

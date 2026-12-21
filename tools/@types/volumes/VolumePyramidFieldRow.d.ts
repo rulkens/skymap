@@ -1,5 +1,6 @@
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import type { ScalarFieldFrameKind } from '../../../packages/shared/src/@types/data/volume/ScalarFieldFrameKind';
+import type { VolumeUnit } from '../../../packages/shared/src/@types/data/volume/VolumeUnit';
 import type { RawDataKey } from '../../utils/io/rawDataRegistry';
 
 /** One density field `buildVolumePyramid.ts` builds; the geometry members become its sidecar. */
@@ -11,8 +12,10 @@ export type VolumePyramidFieldRow = {
   /** levelMax[0]: the d2 file cannot know the native peak. */
   readonly nativePeak: number;
   readonly gridDims: Vec3;
-  readonly voxelMpc: number;
-  readonly originMpc: Vec3;
+  /** The unit of `voxelSize` and `origin`, copied to the sidecar as written. */
+  readonly unit: VolumeUnit;
+  readonly voxelSize: number;
+  readonly origin: Vec3;
   readonly frame: ScalarFieldFrameKind;
   readonly dataBox: { readonly originVox: Vec3; readonly dims: Vec3 };
   readonly zeroBelowRaw: number;
