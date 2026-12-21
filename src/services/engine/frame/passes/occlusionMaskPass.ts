@@ -8,25 +8,23 @@
  * The sampled row is this view's own fact (`sampledDepthFor`).
  */
 
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { drawOcclusionMask } from '../../../gpu/renderers/occlusionMask/render/draw/drawOcclusionMask';
+import { defineContentPass } from '../defineContentPass';
 import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
 
-export const occlusionMaskPass: ContentPass = {
+export const occlusionMaskPass = defineContentPass({
   name: 'occlusion-mask',
 
-  drawRenderers: (state) => ({ occlusionMaskRenderer: state.gpu.occlusionMaskRenderer }),
+  drawRenderers: (state) => ({ mask: state.gpu.occlusionMaskRenderer }),
 
   enabled(state) {
     return state.gpu.occlusionMaskRenderer !== null;
   },
 
-  draw(pass, view, ctx, state) {
-    const renderer = state.gpu.occlusionMaskRenderer;
-    if (renderer === null || view.sampledDepth === undefined || view.sampledDepth.row === null) {
-      return;
-    }
+  draw(pass, view, ctx, _state, { mask }) {
+    if (view.sampledDepth === undefined || view.sampledDepth.row === null) return;
     const scene = sampledDepthOcclusion(ctx, view);
     if (scene === undefined) return;
-    renderer.draw(pass, scene, [ctx.canvasSize.width, ctx.canvasSize.height]);
+    drawOcclusionMask(pass, mask, scene, [ctx.canvasSize.width, ctx.canvasSize.height]);
   },
-};
+});

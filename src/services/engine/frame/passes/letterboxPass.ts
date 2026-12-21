@@ -4,19 +4,20 @@
  * its step opens no pass at all, so the look off costs nothing.
  */
 
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { drawLetterbox } from '../../../gpu/renderers/letterbox/render/draw/drawLetterbox';
+import { defineContentPass } from '../defineContentPass';
 
-export const letterboxPass: ContentPass = {
+export const letterboxPass = defineContentPass({
   name: 'letterbox',
 
-  drawRenderers: (state) => ({ letterboxRenderer: state.gpu.letterboxRenderer }),
+  drawRenderers: (state) => ({ letterbox: state.gpu.letterboxRenderer }),
 
   enabled(state) {
     const { enabled, letterbox } = state.settings.film;
     return state.gpu.letterboxRenderer !== null && enabled && letterbox;
   },
 
-  draw(pass, _view, ctx, state) {
-    state.gpu.letterboxRenderer!.draw(pass, ctx.canvasSize, state.settings.film.letterboxAspect);
+  draw(pass, _view, ctx, state, { letterbox }) {
+    drawLetterbox(pass, letterbox, ctx.canvasSize, state.settings.film.letterboxAspect);
   },
-};
+});

@@ -10,9 +10,9 @@ import { createRenderTargets } from '../../gpu/renderTargets';
 import { composeRenderTargetRows } from '../layer/composeRenderTargetRows';
 import { createBloomPyramid } from '../../gpu/passes/bloomPyramid';
 import { createMeshBodyRenderer } from '../../gpu/renderers/bodies/meshBodyRenderer';
-import { createCubeFaceBlitRenderer } from '../../gpu/renderers/cubeFaceBlit/cubeFaceBlitRenderer';
-import { createDomeResampleRenderer } from '../../gpu/renderers/domeResample/domeResampleRenderer';
-import { createOcclusionMaskRenderer } from '../../gpu/renderers/occlusionMask/occlusionMaskRenderer';
+import { createCubeFaceBlitRenderer } from '../../gpu/renderers/cubeFaceBlit/render/cubeFaceBlitRenderer';
+import { createDomeResampleRenderer } from '../../gpu/renderers/domeResample/render/domeResampleRenderer';
+import { createOcclusionMaskRenderer } from '../../gpu/renderers/occlusionMask/render/occlusionMaskRenderer';
 import { createBodyPickRenderer } from '../../gpu/renderers/bodies/bodyPickRenderer';
 import { createOrbitTrailRenderer } from '../../gpu/renderers/bodies/orbitTrailRenderer';
 import { createSampledTrailRenderer } from '../../gpu/renderers/bodies/sampledTrailRenderer';
@@ -22,7 +22,7 @@ import { createLabelRenderer } from '../../gpu/renderers/labels/labelRenderer';
 import { createLabelPickRenderer } from '../../gpu/renderers/labels/labelPickRenderer';
 import { createLabel3DRenderer } from '../../gpu/renderers/labels3d/label3DRenderer';
 import { createDebugLineRenderer } from '../../gpu/renderers/devTools/debugLineRenderer';
-import { createLetterboxRenderer } from '../../gpu/renderers/letterbox/letterboxRenderer';
+import { createLetterboxRenderer } from '../../gpu/renderers/letterbox/render/letterboxRenderer';
 import { createSelectionRingRenderer } from '../../gpu/renderers/selectionRing/selectionRingRenderer';
 import { createPickDebugOverlay } from '../../gpu/passes/pickDebugOverlay';
 import { createPickProgram, pickDepthFormat } from '../frame/pickProgram';
@@ -86,7 +86,7 @@ export const GPU_HANDLE_ROWS = [
     key: 'letterboxRenderer',
     rebuildOnSwapFormat: true,
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createLetterboxRenderer({ device: deps.ctx.device, targetFormat: deps.ctx.format }),
+      createLetterboxRenderer(deps.ctx.device, { targetFormat: deps.ctx.format }),
   },
   {
     key: 'selectionRingRenderer',
@@ -140,13 +140,12 @@ export const GPU_HANDLE_ROWS = [
     // Draws into a probe's cube (`meshBodyRenderer` mints it in this format).
     key: 'cubeFaceBlitRenderer',
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createCubeFaceBlitRenderer({ device: deps.ctx.device, targetFormat: HDR_TARGET_FORMAT }),
+      createCubeFaceBlitRenderer(deps.ctx.device, { targetFormat: HDR_TARGET_FORMAT }),
   },
   {
     key: 'domeResampleRenderer',
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createDomeResampleRenderer({
-        device: deps.ctx.device,
+      createDomeResampleRenderer(deps.ctx.device, {
         targetFormat: HDR_TARGET_FORMAT,
         occlusionFormat: OCCLUSION_MASK_FORMAT,
       }),
@@ -154,7 +153,7 @@ export const GPU_HANDLE_ROWS = [
   {
     key: 'occlusionMaskRenderer',
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createOcclusionMaskRenderer({ device: deps.ctx.device, targetFormat: OCCLUSION_MASK_FORMAT }),
+      createOcclusionMaskRenderer(deps.ctx.device, { targetFormat: OCCLUSION_MASK_FORMAT }),
   },
   {
     key: 'bodyPickRenderer',

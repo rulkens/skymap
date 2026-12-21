@@ -12,6 +12,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('../../../../packages/shared/src/services/gpu/pipelines/pipelineReady', () => ({
   pipelineReady: () => true,
 }));
+vi.mock('../../../../src/services/gpu/renderers/letterbox/render/draw/drawLetterbox', () => ({
+  drawLetterbox: vi.fn(),
+}));
+import { drawLetterbox } from '../../../../src/services/gpu/renderers/letterbox/render/draw/drawLetterbox';
 import { ToneMapCurve } from '../../../../src/data/toneMapCurve';
 import { renderFrame } from '../../../../src/services/engine/frame/renderFrame';
 import { deriveView } from '../../../../src/services/engine/frame/deriveView';
@@ -175,13 +179,9 @@ describe('renderFrame', () => {
       const fx2 = makeRenderFrameFixture({
         settings: { film: { ...INITIAL_SETTINGS.film, ...film } },
       });
-      const letterboxRenderer = {
-        drawRenderers: () => ({}),
-        draw: vi.fn(),
-        pipelineSpecs: [],
-        destroy: vi.fn(),
-        label: 'letterboxRenderer',
-      };
+      vi.mocked(drawLetterbox).mockClear();
+      // No specs to compile, so it reads ready at once; `drawLetterbox` is the spy.
+      const letterboxRenderer = { label: 'letterbox', specs: {}, resources: {} };
       (fx2.input.state.gpu as { letterboxRenderer: unknown }).letterboxRenderer = letterboxRenderer;
       return { fx2, letterboxRenderer };
     }
@@ -194,8 +194,9 @@ describe('renderFrame', () => {
       const last = calls.at(-1)![0];
       expect(last.label).toBe('render-swap');
       expect(Array.from(last.colorAttachments)[0]!.view).toEqual({ __id: 'swap-view' });
-      expect(letterboxRenderer.draw).toHaveBeenCalledWith(
+      expect(drawLetterbox).toHaveBeenCalledWith(
         fx2.pass,
+        expect.objectContaining({ label: letterboxRenderer.label }),
         fx2.canvasSize,
         INITIAL_SETTINGS.film.letterboxAspect,
       );
@@ -206,10 +207,10 @@ describe('renderFrame', () => {
         { enabled: true, letterbox: false },
         { enabled: false, letterbox: true },
       ]) {
-        const { fx2, letterboxRenderer } = filmFixture(film);
+        const { fx2 } = filmFixture(film);
         renderFrame(fx2.input);
         expect(fx2.beginRenderPass.mock.calls).toHaveLength(4);
-        expect(letterboxRenderer.draw).not.toHaveBeenCalled();
+        expect(drawLetterbox).not.toHaveBeenCalled();
       }
     });
   });

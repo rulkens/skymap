@@ -4,17 +4,19 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
-import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
-import type { SampledDepthSceneOcclusion } from '../../../../../src/@types/rendering/SampledDepthSceneOcclusion';
-import { OCCLUSION_COVERAGE_GROUP_INDEX } from '../../../../../src/services/gpu/renderers/labels/occlusionCoverageGroup';
-import { createOcclusionMaskRenderer } from '../../../../../src/services/gpu/renderers/occlusionMask/occlusionMaskRenderer';
+import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../../helpers/gpu/trivialPipelineSpec';
+import type { SampledDepthSceneOcclusion } from '../../../../../../src/@types/rendering/SampledDepthSceneOcclusion';
+import { OCCLUSION_COVERAGE_GROUP_INDEX } from '../../../../../../src/services/gpu/renderers/labels/occlusionCoverageGroup';
+import { drawOcclusionMask } from '../../../../../../src/services/gpu/renderers/occlusionMask/render/draw/drawOcclusionMask';
+import { ready } from '../../../../../../src/services/gpu/ready';
+import { createOcclusionMaskRenderer } from '../../../../../../src/services/gpu/renderers/occlusionMask/render/occlusionMaskRenderer';
 
 describe('createOcclusionMaskRenderer', () => {
   it('binds the overlay joint at the group the shader declares it in', async () => {
     const device = fakeGpuDevice();
-    const renderer = createOcclusionMaskRenderer({ device, targetFormat: 'rg32float' });
-    await compiled(device, ...renderer.pipelineSpecs);
+    const renderer = createOcclusionMaskRenderer(device, { targetFormat: 'rg32float' });
+    await compiled(device, ...Object.values(renderer.specs));
     const scene = {
       kind: 'sampled-depth',
       colorView: { id: 'color' },
@@ -22,12 +24,12 @@ describe('createOcclusionMaskRenderer', () => {
       frame: null,
     } as unknown as SampledDepthSceneOcclusion;
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
-    renderer.draw(pass, scene, [640, 480]);
+    drawOcclusionMask(pass, ready(device, renderer)!, scene, [640, 480]);
 
     expect(Array.from(device.calls.createPipelineLayout[0]!.bindGroupLayouts)).toHaveLength(
       OCCLUSION_COVERAGE_GROUP_INDEX + 1,
     );
-    const joint = device.calls.createBindGroup.at(-1)!;
+    const joint = device.calls.createBindGroup.find((d) => d.label === 'occlusion-coverage-bg')!;
     const commands = device.calls.passes[0]!.commands;
     expect(
       commands.find(

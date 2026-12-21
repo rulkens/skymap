@@ -6,12 +6,13 @@
  * and draws unoccluded.
  */
 
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { drawDomeOcclusionResample } from '../../../gpu/renderers/domeResample/render/draw/drawDomeOcclusionResample';
+import { defineContentPass } from '../defineContentPass';
 
-export const domeOcclusionResamplePass: ContentPass = {
+export const domeOcclusionResamplePass = defineContentPass({
   name: 'dome-occlusion-resample',
 
-  drawRenderers: (state) => ({ occlusion: state.gpu.domeResampleRenderer?.occlusion ?? null }),
+  drawRenderers: (state) => ({ dome: state.gpu.domeResampleRenderer }),
 
   enabled(state, ctx) {
     return (
@@ -20,9 +21,7 @@ export const domeOcclusionResamplePass: ContentPass = {
     );
   },
 
-  draw(pass, _view, ctx, state) {
-    const renderer = state.gpu.domeResampleRenderer;
-    if (renderer === null) return;
-    renderer.drawOcclusion(pass, ctx.snapshot.renderTargets.viewOf('dome-cube-occlusion'));
+  draw(pass, _view, ctx, _state, { dome }) {
+    drawDomeOcclusionResample(pass, dome, ctx.snapshot.renderTargets.viewOf('dome-cube-occlusion'));
   },
-};
+});

@@ -6,23 +6,26 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
-import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
-import { createCubeFaceBlitRenderer } from '../../../../../src/services/gpu/renderers/cubeFaceBlit/cubeFaceBlitRenderer';
-import type { Mat3 } from '../../../../../src/@types/math/Mat3';
+import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../../helpers/gpu/trivialPipelineSpec';
+import { createCubeFaceBlitRenderer } from '../../../../../../src/services/gpu/renderers/cubeFaceBlit/render/cubeFaceBlitRenderer';
+import { drawCubeFaceBlit } from '../../../../../../src/services/gpu/renderers/cubeFaceBlit/render/draw/drawCubeFaceBlit';
+import { ready } from '../../../../../../src/services/gpu/ready';
+import type { Mat3 } from '../../../../../../src/@types/math/Mat3';
 
 describe('createCubeFaceBlitRenderer', () => {
   it('rebuilds its bind group per draw around the given cube view and writes the basis before the draw', async () => {
     const device = fakeGpuDevice();
-    const renderer = createCubeFaceBlitRenderer({ device, targetFormat: 'rgba16float' });
-    await compiled(device, ...renderer.pipelineSpecs);
+    const renderer = createCubeFaceBlitRenderer(device, { targetFormat: 'rgba16float' });
+    await compiled(device, ...Object.values(renderer.specs));
+    const blit = ready(device, renderer)!;
     const basis: Mat3 = [1, 2, 3, 4, 5, 6, 7, 8, 9];
     const cubeA = { __view: 'a' } as unknown as GPUTextureView;
     const cubeB = { __view: 'b' } as unknown as GPUTextureView;
     const encoder = device.createCommandEncoder();
 
-    renderer.draw(encoder.beginRenderPass({} as GPURenderPassDescriptor), basis, cubeA);
-    renderer.draw(encoder.beginRenderPass({} as GPURenderPassDescriptor), basis, cubeB);
+    drawCubeFaceBlit(encoder.beginRenderPass({} as GPURenderPassDescriptor), blit, basis, cubeA);
+    drawCubeFaceBlit(encoder.beginRenderPass({} as GPURenderPassDescriptor), blit, basis, cubeB);
 
     const cubeOf = (desc: GPUBindGroupDescriptor) =>
       Array.from(desc.entries).find((e) => e.binding === 1)!.resource;

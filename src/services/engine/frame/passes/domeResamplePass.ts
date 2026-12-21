@@ -4,20 +4,19 @@
  * rosters this, and `dome-cube` is allocated exactly then.
  */
 
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { drawDomeResample } from '../../../gpu/renderers/domeResample/render/draw/drawDomeResample';
+import { defineContentPass } from '../defineContentPass';
 
-export const domeResamplePass: ContentPass = {
+export const domeResamplePass = defineContentPass({
   name: 'dome-resample',
 
-  drawRenderers: (state) => ({ domeResampleRenderer: state.gpu.domeResampleRenderer }),
+  drawRenderers: (state) => ({ dome: state.gpu.domeResampleRenderer }),
 
   enabled(state) {
     return state.gpu.domeResampleRenderer !== null;
   },
 
-  draw(pass, _view, ctx, state) {
-    const renderer = state.gpu.domeResampleRenderer;
-    if (renderer === null) return;
-    renderer.draw(pass, ctx.snapshot.renderTargets.viewOf('dome-cube'));
+  draw(pass, _view, ctx, _state, { dome }) {
+    drawDomeResample(pass, dome, ctx.snapshot.renderTargets.viewOf('dome-cube'));
   },
-};
+});

@@ -5,31 +5,34 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { descriptorOf, fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
-import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
-import { createDomeResampleRenderer } from '../../../../../src/services/gpu/renderers/domeResample/domeResampleRenderer';
-import fsOcclusionCode from '../../../../../src/services/gpu/shaders/domeResample/fragmentOcclusion.wesl?static';
+import { descriptorOf, fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../../helpers/gpu/trivialPipelineSpec';
+import { drawDomeResample } from '../../../../../../src/services/gpu/renderers/domeResample/render/draw/drawDomeResample';
+import { drawDomeOcclusionResample } from '../../../../../../src/services/gpu/renderers/domeResample/render/draw/drawDomeOcclusionResample';
+import { ready } from '../../../../../../src/services/gpu/ready';
+import { createDomeResampleRenderer } from '../../../../../../src/services/gpu/renderers/domeResample/render/domeResampleRenderer';
+import fsOcclusionCode from '../../../../../../src/services/gpu/shaders/domeResample/fragmentOcclusion.wesl?static';
 
 async function setup() {
   const device = fakeGpuDevice();
-  const renderer = createDomeResampleRenderer({
-    device,
+  const renderer = createDomeResampleRenderer(device, {
     targetFormat: 'rgba16float',
     occlusionFormat: 'rg32float',
   });
-  await compiled(device, ...renderer.pipelineSpecs, ...renderer.occlusion.pipelineSpecs);
+  await compiled(device, ...Object.values(renderer.specs));
+  const dome = ready(device, renderer)!;
   const pass = () => device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
-  return { device, renderer, pass };
+  return { device, dome, pass };
 }
 
 describe('createDomeResampleRenderer', () => {
   it('rebuilds its bind group per draw around the given dome-cube view', async () => {
-    const { device, renderer, pass } = await setup();
+    const { device, dome, pass } = await setup();
     const facesA = { __view: 'a' } as unknown as GPUTextureView;
     const facesB = { __view: 'b' } as unknown as GPUTextureView;
 
-    renderer.draw(pass(), facesA);
-    renderer.draw(pass(), facesB);
+    drawDomeResample(pass(), dome, facesA);
+    drawDomeResample(pass(), dome, facesB);
 
     const facesOf = (desc: GPUBindGroupDescriptor) =>
       Array.from(desc.entries).find((e) => e.binding === 0)!.resource;
@@ -42,9 +45,9 @@ describe('createDomeResampleRenderer', () => {
   });
 
   it('resamples the masks through their own pipeline, around the given view', async () => {
-    const { device, renderer, pass } = await setup();
+    const { device, dome, pass } = await setup();
     const faceMasks = { __view: 'masks' } as unknown as GPUTextureView;
-    renderer.drawOcclusion(pass(), faceMasks);
+    drawDomeOcclusionResample(pass(), dome, faceMasks);
 
     // The colour pipeline writes rgba16float: bound to the mask target it fails validation.
     const setPipeline = device.calls.passes[0]!.commands[0]!;

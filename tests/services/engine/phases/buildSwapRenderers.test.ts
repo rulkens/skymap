@@ -22,7 +22,7 @@ vi.mock('../../../../src/services/gpu/renderers/labels/labelRenderer', () => ({
 vi.mock('../../../../src/services/gpu/renderers/devTools/debugLineRenderer', () => ({
   createDebugLineRenderer: vi.fn(() => makeStub()),
 }));
-vi.mock('../../../../src/services/gpu/renderers/letterbox/letterboxRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/letterbox/render/letterboxRenderer', () => ({
   createLetterboxRenderer: vi.fn(() => makeStub()),
 }));
 vi.mock('../../../../src/services/gpu/renderers/selectionRing/selectionRingRenderer', () => ({

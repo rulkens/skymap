@@ -6,32 +6,32 @@
  * sampling a released texture.
  */
 
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { drawCubeFaceBlit } from '../../../gpu/renderers/cubeFaceBlit/render/draw/drawCubeFaceBlit';
+import { defineContentPass } from '../defineContentPass';
 import { APP_CUBEMAP_CAPTURE_REGISTRY } from '../../../../compositions/appCubemapCaptures';
 import { skyCaptureBandAlpha } from '../skyCaptureBandAlpha';
 
-export const skyCubemapBlitPass: ContentPass = {
+export const skyCubemapBlitPass = defineContentPass({
   name: 'sky-cubemap-blit',
 
-  drawRenderers: (state) => ({ cubeFaceBlitRenderer: state.gpu.cubeFaceBlitRenderer }),
+  drawRenderers: (state) => ({ blit: state.gpu.cubeFaceBlitRenderer }),
 
   enabled(state, ctx) {
     if (state.gpu.cubeFaceBlitRenderer === null) return false;
     return skyCaptureBandAlpha('solarSystem', state, ctx) > 0;
   },
 
-  draw(pass, _view, ctx, state) {
-    const renderer = state.gpu.cubeFaceBlitRenderer;
-    if (renderer === null) return;
+  draw(pass, _view, ctx, _state, { blit }) {
     // A face view always carries `deriveView`'s turned basis; optional on the type.
     const basis = ctx.cam.poseBasis;
     if (basis === undefined) {
       throw new Error('skyCubemapBlitPass: the face context carries no poseBasis');
     }
-    renderer.draw(
+    drawCubeFaceBlit(
       pass,
+      blit,
       basis,
       ctx.snapshot.renderTargets.cubeViewOf(APP_CUBEMAP_CAPTURE_REGISTRY.solarSystem.target),
     );
   },
-};
+});
