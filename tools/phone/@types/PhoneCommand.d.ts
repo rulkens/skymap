@@ -7,4 +7,5 @@ export type PhoneCommand =
   | 'trace'
   | 'devices'
   | 'tap'
-  | 'swipe';
+  | 'swipe'
+  | 'close';
