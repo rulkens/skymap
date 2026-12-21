@@ -48,14 +48,16 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import type { DebugLine } from '../../../../@types/rendering/DebugLine';
+import type { DebugLine } from '../../../gpu/renderers/devTools/@types/DebugLine';
+import { drawDebugLines } from '../../../gpu/renderers/devTools/render/draw/drawDebugLines';
+import { defineContentPass } from '../defineContentPass';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { buildClipPathLines } from '../../presentation/buildClipPathLines';
 import { frustumFovYRad } from '../../../../utils/camera/frustum/frustumFovYRad';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 
-export const clipPathDebugPass: ContentPass = {
+export const clipPathDebugPass: ContentPass = defineContentPass({
   name: 'clip-path-debug',
 
   drawRenderers: (state) => ({ debugLineRenderer: state.gpu.debugLineRenderer }),
@@ -65,7 +67,7 @@ export const clipPathDebugPass: ContentPass = {
     return state.subsystems.clipPathInspector.current() !== null;
   },
 
-  draw(pass, view, ctx, state) {
+  draw(pass, view, ctx, state, { debugLineRenderer }) {
     // `enabled()` proved both are non-null; the framework only calls draw then.
     const snapshot = state.subsystems.clipPathInspector.current()!;
     const aspect = view.viewportPx[0] / view.viewportPx[1];
@@ -87,8 +89,6 @@ export const clipPathDebugPass: ContentPass = {
     // endpoints. Uses the slab's f64 `vp`, narrowed HERE at the upload boundary.
     const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, view.camPos));
 
-    const renderer = state.gpu.debugLineRenderer!;
-    renderer.setLines(rebased);
-    renderer.draw(pass, rebasedVp, view.viewportPx, ctx.drawPxPerRad);
+    drawDebugLines(pass, debugLineRenderer, rebased, rebasedVp, view.viewportPx, ctx.drawPxPerRad);
   },
-};
+});

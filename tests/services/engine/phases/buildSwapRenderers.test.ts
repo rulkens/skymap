@@ -19,15 +19,18 @@ function makeStub() {
 vi.mock('../../../../src/services/gpu/renderers/labels/labelRenderer', () => ({
   createLabelRenderer: vi.fn(() => makeStub()),
 }));
-vi.mock('../../../../src/services/gpu/renderers/devTools/debugLineRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/devTools/render/debugLineRenderer', () => ({
   createDebugLineRenderer: vi.fn(() => makeStub()),
 }));
 vi.mock('../../../../src/services/gpu/renderers/letterbox/letterboxRenderer', () => ({
   createLetterboxRenderer: vi.fn(() => makeStub()),
 }));
-vi.mock('../../../../src/services/gpu/renderers/selectionRing/selectionRingRenderer', () => ({
-  createSelectionRingRenderer: vi.fn(() => makeStub()),
-}));
+vi.mock(
+  '../../../../src/services/gpu/renderers/selectionRing/render/selectionRingRenderer',
+  () => ({
+    createSelectionRingRenderer: vi.fn(() => makeStub()),
+  }),
+);
 vi.mock('../../../../src/services/gpu/passes/pickDebugOverlay', () => ({
   createPickDebugOverlay: vi.fn(() => makeStub()),
 }));

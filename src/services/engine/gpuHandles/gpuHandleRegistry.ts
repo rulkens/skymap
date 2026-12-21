@@ -21,9 +21,9 @@ import { createFocusUniformBuffer } from '../../gpu/resources/createFocusUniform
 import { createLabelRenderer } from '../../gpu/renderers/labels/labelRenderer';
 import { createLabelPickRenderer } from '../../gpu/renderers/labels/labelPickRenderer';
 import { createLabel3DRenderer } from '../../gpu/renderers/labels3d/label3DRenderer';
-import { createDebugLineRenderer } from '../../gpu/renderers/devTools/debugLineRenderer';
+import { createDebugLineRenderer } from '../../gpu/renderers/devTools/render/debugLineRenderer';
 import { createLetterboxRenderer } from '../../gpu/renderers/letterbox/letterboxRenderer';
-import { createSelectionRingRenderer } from '../../gpu/renderers/selectionRing/selectionRingRenderer';
+import { createSelectionRingRenderer } from '../../gpu/renderers/selectionRing/render/selectionRingRenderer';
 import { createPickDebugOverlay } from '../../gpu/passes/pickDebugOverlay';
 import { createPickProgram, pickDepthFormat } from '../frame/pickProgram';
 import {
@@ -80,7 +80,7 @@ export const GPU_HANDLE_ROWS = [
     key: 'debugLineRenderer',
     rebuildOnSwapFormat: true,
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createDebugLineRenderer(deps.ctx, deps.ctx.format, 8192),
+      createDebugLineRenderer(deps.ctx.device, deps.ctx.format),
   },
   {
     key: 'letterboxRenderer',
@@ -92,9 +92,7 @@ export const GPU_HANDLE_ROWS = [
     key: 'selectionRingRenderer',
     rebuildOnSwapFormat: true,
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createSelectionRingRenderer(deps.ctx, deps.ctx.format, {
-        occludeAgainstScene: true,
-      }),
+      createSelectionRingRenderer(deps.ctx.device, deps.ctx.format),
   },
   {
     key: 'pickDebugOverlay',

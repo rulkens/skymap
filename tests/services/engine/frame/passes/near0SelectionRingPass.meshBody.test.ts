@@ -43,6 +43,18 @@ import { missionsPickCode } from '../../../../support/layerPickCodes';
 import { installAppSelectionKinds } from '../../../../support/installAppSelectionKinds';
 import type { SelectionRowBase } from '../../../../../src/@types/engine/selection/SelectionRowBase';
 
+vi.mock(
+  '../../../../../src/services/gpu/renderers/selectionRing/render/draw/drawSelectionRing',
+  () => ({
+    // The spy renderer keeps the old method shape; forward the data call to it.
+    drawSelectionRing: (
+      pass: unknown,
+      ring: { draw: (...a: unknown[]) => void },
+      ...rest: unknown[]
+    ) => ring.draw(pass, ...rest),
+  }),
+);
+
 installAppSelectionKinds();
 
 const VIEWPORT: Vec2 = [1000, 1000];
@@ -157,7 +169,9 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
     state,
     {},
   );
-  near0SelectionRingPass.draw({} as never, slabViewOf(ctx, NEAR0), ctx, state, {});
+  near0SelectionRingPass.draw({} as never, slabViewOf(ctx, NEAR0), ctx, state, {
+    selectionRingRenderer: state.gpu.selectionRingRenderer!,
+  });
 
   const meshCall = meshDraw.mock.calls.find((c) => c[1] === bodyId)!;
   const ringCall = ringDraw.mock.calls[0];
