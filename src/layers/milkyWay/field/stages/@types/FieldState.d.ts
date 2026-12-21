@@ -17,6 +17,8 @@ export type FieldState = {
   active: boolean;
   /** The noise bake: running while its job is in flight; `abort` cancels a bake whose field went off. */
   bake: { running: boolean; failed: boolean; abort: AbortController | null };
+  /** The star-grain bake: `contrast` is the exponent last started (null before the first), so an unchanged one never re-runs; `abort` cancels a bake a newer contrast or the off edge supersedes. */
+  grain: { contrast: number | null; running: boolean; abort: AbortController | null };
   /** The CPU copy of the packed map that `youngStars.invMeanNorm` reads, filled by `readbackIsmMap`; released when its grid moves. */
   readonly ismCopy: AssetSlot<GalaxyIsmMap, GalaxyIsmMapGridRadius>;
   /** `invMeanNorm` memoised on (map identity, gamma): gamma is a live knob that moves between landings. */

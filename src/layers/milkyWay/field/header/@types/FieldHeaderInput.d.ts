@@ -46,7 +46,7 @@ export type FieldHeaderInput = {
   readonly ismMapSeeding?: IsmMapSeedingLanes;
   /** Only the HII headers pass it. Absent packs a neutral (1, 1), so the young fragments' shaped-read multiply is a no-op if ever reached. */
   readonly youngStars?: YoungStarsLanes;
-  /** `deriveFieldFrameLanes`'s per-frame blend of `render.starGrainFeatureScaleNear`/`Far` by camera distance; packs to `dustDetail.w`. Only the HII headers pass it. */
+  /** `deriveFieldFrameLanes`'s per-frame blend of `render.starGrainFeatureScaleNear`/`Far` by camera distance; packs to `dustDetail.w`: the multiples of the baked point's sigma past which a grain octave counts as resolved. Only the HII headers pass it. */
   readonly starGrainFeatureScale?: number;
   /**
    * Packs to `io.wesl`'s `camRight.w`: the level, in the units this pass

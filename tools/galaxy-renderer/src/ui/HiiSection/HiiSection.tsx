@@ -18,6 +18,7 @@ import { useAppDispatch, useAppSelector } from '../../state/hooks';
 import { fieldTuningPatched } from '../../state/slices/fieldTuningSlice';
 import { renderPatched } from '../../state/slices/renderSlice';
 import { sectionToggled } from '../../state/slices/uiSlice';
+import SliderGroup from '../../../../../src/components/common/SliderGroup/SliderGroup';
 import CollapsibleSection from '../../../../../src/components/common/CollapsibleSection/CollapsibleSection';
 import ParamSlider from '../../../../../packages/shared/src/components/common/ParamSlider/ParamSlider';
 import styles from './HiiSection.module.css';
@@ -48,8 +49,17 @@ type HiiSliderSpec =
     })
   | (SliderFields & {
       readonly bag: 'render';
-      readonly key: 'youngDiscFadeGone' | 'youngDiscFadeFull';
+      readonly key: keyof YoungStarsRenderKnobs;
     });
+
+type YoungStarsRenderKnobs = Pick<
+  RenderSettings,
+  | 'youngDiscFadeGone'
+  | 'youngDiscFadeFull'
+  | 'starGrainFeatureScaleNear'
+  | 'starGrainFeatureScaleFar'
+  | 'starGrainWarpAmp'
+>;
 
 const HII_BAG_PATH_PREFIX: Record<HiiSliderSpec['bag'], string> = {
   hii: 'fieldTuning.hii',
@@ -335,13 +345,51 @@ const HII_YOUNG_STARS_SLIDERS: readonly HiiSliderSpec[] = [
   },
 ];
 
+const HII_YOUNG_STARS_GRAIN_SLIDERS: readonly HiiSliderSpec[] = [
+  {
+    bag: 'render',
+    key: 'starGrainFeatureScaleNear',
+    label: 'Grain feature near',
+    min: 1,
+    max: 16,
+    step: 0.5,
+    format: (v) => v.toFixed(1),
+    info: "Multiplier on the baked star-grain point's fixed sigma that sets the point's visible extent — the extent hiiSplat/starGrain.wesl compares to the pixel footprint when it picks each octave's mip level, not the bare sigma. Calibrated at close approach; the field blends this toward 'Grain feature far' as the camera pulls out.",
+  },
+  {
+    bag: 'render',
+    key: 'starGrainFeatureScaleFar',
+    label: 'Grain feature far',
+    min: 1,
+    max: 24,
+    step: 0.5,
+    format: (v) => v.toFixed(1),
+    info: "Same knob as 'Grain feature near', calibrated for whole-galaxy framing instead — one static value can't serve both distances.",
+  },
+  {
+    bag: 'render',
+    key: 'starGrainWarpAmp',
+    label: 'Grain warp amount',
+    min: 0,
+    max: 0.6,
+    step: 0.01,
+    format: (v) => v.toFixed(2),
+    info: 'Domain-warp displacement (world units) applied to the star-grain lookup before all three octaves — fixes the grain visibly repeating its own tile. Too large and the warp starts shredding the grain apart instead of just breaking the repeat; that begins around 1x the tile width.',
+  },
+];
+
 function HiiSection(): ReactNode {
   const dispatch = useAppDispatch();
   const hii = useAppSelector((state) => state.fieldTuning.hii);
   const starFormation = useAppSelector((state) => state.fieldTuning.starFormation);
-  const youngDiscFadeGone = useAppSelector((state) => state.render.youngDiscFadeGone);
-  const youngDiscFadeFull = useAppSelector((state) => state.render.youngDiscFadeFull);
-  const youngDiscFadeBand = { youngDiscFadeGone, youngDiscFadeFull };
+  const render = useAppSelector((state) => state.render);
+  const youngStarsRender: YoungStarsRenderKnobs = {
+    youngDiscFadeGone: render.youngDiscFadeGone,
+    youngDiscFadeFull: render.youngDiscFadeFull,
+    starGrainFeatureScaleNear: render.starGrainFeatureScaleNear,
+    starGrainFeatureScaleFar: render.starGrainFeatureScaleFar,
+    starGrainWarpAmp: render.starGrainWarpAmp,
+  };
   const open = useAppSelector((state) => state.ui.openSections.hii);
   const shellsOpen = useAppSelector((state) => state.ui.openSections.hiiShells);
   const digOpen = useAppSelector((state) => state.ui.openSections.hiiDig);
@@ -400,7 +448,7 @@ function HiiSection(): ReactNode {
         };
       case 'render':
         return {
-          value: youngDiscFadeBand[spec.key],
+          value: youngStarsRender[spec.key],
           patch: (v) => dispatch(renderPatched({ [spec.key]: v } as Partial<RenderSettings>)),
         };
     }
@@ -466,11 +514,14 @@ function HiiSection(): ReactNode {
         onHeaderToggleChange={(value) => patchYoungStars({ enabled: value })}
         copyPayload={{
           fieldTuning: { hii: { youngStars: hii.youngStars } },
-          render: youngDiscFadeBand,
+          render: youngStarsRender,
         }}
         variant="nested"
       >
         <div className={styles.root}>{HII_YOUNG_STARS_SLIDERS.map(renderHiiSlider)}</div>
+        <SliderGroup title="Grain">
+          {HII_YOUNG_STARS_GRAIN_SLIDERS.map(renderHiiSlider)}
+        </SliderGroup>
       </CollapsibleSection>
     </CollapsibleSection>
   );
