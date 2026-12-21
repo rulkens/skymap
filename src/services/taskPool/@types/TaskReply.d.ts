@@ -7,5 +7,5 @@ export type TaskReply =
       readonly ok: false;
       readonly error: string;
       readonly name?: string;
-      readonly fields?: Readonly<Record<string, string | number>>;
+      readonly fields?: Readonly<Record<string, string | number | boolean>>;
     };

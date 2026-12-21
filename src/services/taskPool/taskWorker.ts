@@ -19,6 +19,12 @@ self.onmessage = async ({ data: { name, args } }: MessageEvent<TaskRequest>) => 
     const reply: TaskReply = { ok: true, value };
     self.postMessage(reply, { transfer: transferablesOf(value) });
   } catch (e) {
-    self.postMessage(encodeTaskError(e));
+    const reply = encodeTaskError(e);
+    try {
+      self.postMessage(reply);
+    } catch {
+      // A reply that cannot clone must still answer, or the job waits forever.
+      self.postMessage({ ok: false, error: reply.error } satisfies TaskReply);
+    }
   }
 };
