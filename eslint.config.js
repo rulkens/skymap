@@ -95,7 +95,12 @@ export default tseslint.config(
   // everything else describes them as data. Own block: a later `no-restricted-syntax` replaces
   // an earlier one wholesale, so it cannot share the spec rule's block with this `ignores`.
   {
-    files: ['src/**/*.{ts,tsx}', 'packages/shared/src/**/*.{ts,tsx}'],
+    files: [
+      'src/**/*.{ts,tsx}',
+      'packages/shared/src/**/*.{ts,tsx}',
+      'packages/mcpm-workbench/src/**/*.{ts,tsx}',
+      'tools/**/*.{ts,tsx}',
+    ],
     ignores: [
       'packages/shared/src/services/gpu/pipelines/**',
       'packages/shared/src/services/gpu/shaderCompileLogger.ts',
