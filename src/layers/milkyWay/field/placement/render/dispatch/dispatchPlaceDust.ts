@@ -4,8 +4,9 @@ import { bindGroupLayout } from '../../../../../../../packages/shared/src/servic
 import type { PlaceDustDispatchInput } from '../../@types/PlaceDustDispatchInput';
 import type { PlacementDef } from '../../@types/PlacementDef';
 import { placementScan } from '../../resident/utils/placementScan';
-import { packPlaceDustParams } from '../../utils/packPlaceDustParams';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { PLACE_DUST_LAYOUT } from '../layouts/placeDustLayout';
+import { PLACE_DUST_UNIFORMS } from '../uniforms/placeDustUniforms';
 
 const WORKGROUP_SIZE = 256;
 
@@ -18,33 +19,29 @@ export const dispatchPlaceDust: DispatchFn<PlacementDef, [input: PlaceDustDispat
   const { budget } = input;
   if (budget.count <= 0) return;
   const { device, resources, pipelines } = placement;
-  device.queue.writeBuffer(
-    resources.dustParams,
-    0,
-    packPlaceDustParams({
-      seed: input.seed,
-      count: budget.count,
-      childrenPerComplex: budget.childrenPerComplex,
-      generatorIsFluid: input.generatorIsFluid,
-      dustOffset: input.dustOffset,
-      gridRings: input.grid.rings,
-      gridAz: input.grid.az,
-      rMin: input.grid.rMin,
-      rMax: input.grid.rMax,
-      complexSpread: budget.complexSpread,
-      elongation: budget.elongation,
-      sigmaZComplex: budget.sigmaZComplex,
-      discWeightSum: budget.discWeightSum,
-      sizeMin: budget.sizeMin,
-      sizeMax: budget.sizeMax,
-      discSigmaR: budget.discSigmaR,
-      warpStrength: input.warp.warpStrength,
-      warpTwist: input.warp.warpTwist,
-      warpStartRadius: input.warp.warpStartRadius,
-      outerRadius: input.warp.outerRadius,
-      extinctionRgb: budget.extinctionRgb,
-    }),
-  );
+  writeUniformBuffer(device, resources.dustParams, PLACE_DUST_UNIFORMS, {
+    seed: input.seed,
+    count: budget.count,
+    childrenPerComplex: budget.childrenPerComplex,
+    generatorIsFluid: input.generatorIsFluid ? 1 : 0,
+    dustOffset: input.dustOffset,
+    gridRings: input.grid.rings,
+    gridAz: input.grid.az,
+    rMin: input.grid.rMin,
+    rMax: input.grid.rMax,
+    complexSpread: budget.complexSpread,
+    elongation: budget.elongation,
+    sigmaZComplex: budget.sigmaZComplex,
+    discWeightSum: budget.discWeightSum,
+    sizeMin: budget.sizeMin,
+    sizeMax: budget.sizeMax,
+    discSigmaR: budget.discSigmaR,
+    warpStrength: input.warp.warpStrength,
+    warpTwist: input.warp.warpTwist,
+    warpStartRadius: input.warp.warpStartRadius,
+    outerRadius: input.warp.outerRadius,
+    extinctionRgb: budget.extinctionRgb,
+  });
   pass.setPipeline(pipelines.placeDust);
   pass.setBindGroup(
     0,

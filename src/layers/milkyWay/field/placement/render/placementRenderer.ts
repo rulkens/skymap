@@ -20,7 +20,7 @@ import { ARM_SPUR_CLOUD_RECORD_FLOATS } from '../utils/packArmSpurCloudRecords';
 import { PLACE_ARM_CLOUD_PARAMS_BUFFER_SIZE } from '../utils/packPlaceArmCloudParams';
 import { PLACE_ARM_SPUR_CLOUD_PARAMS_BUFFER_SIZE } from '../utils/packPlaceArmSpurCloudParams';
 import { PLACE_DIG_VEIL_PARAMS_BUFFER_SIZE } from '../utils/packPlaceDigVeilParams';
-import { PLACE_DUST_PARAMS_BUFFER_SIZE } from '../utils/packPlaceDustParams';
+import { PLACE_DUST_UNIFORMS } from './uniforms/placeDustUniforms';
 import { applyPipeline } from './pipelines/applyPipeline';
 import { foldPipeline } from './pipelines/foldPipeline';
 import { placeArmCloudPipeline } from './pipelines/placeArmCloudPipeline';
@@ -49,7 +49,7 @@ export function createPlacementRenderer(device: GPUDevice): PlacementRenderer {
         placeDigVeil: placeDigVeilPipeline(),
       },
       resources: {
-        dustParams: uniformBuffer(PLACE_DUST_PARAMS_BUFFER_SIZE),
+        dustParams: uniformBuffer(PLACE_DUST_UNIFORMS.size),
         spurParams: uniformBuffer(PLACE_ARM_SPUR_CLOUD_PARAMS_BUFFER_SIZE),
         armParams: uniformBuffer(PLACE_ARM_CLOUD_PARAMS_BUFFER_SIZE),
         digParams: uniformBuffer(PLACE_DIG_VEIL_PARAMS_BUFFER_SIZE),
