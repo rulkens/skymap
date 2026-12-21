@@ -6,8 +6,9 @@ import { discLightScaleLength } from '../../../mixture/utils/discLightScaleLengt
 import type { PlaceArmSpurCloudDispatchInput } from '../../@types/PlaceArmSpurCloudDispatchInput';
 import type { PlacementDef } from '../../@types/PlacementDef';
 import { packArmSpurCloudRecords } from '../../utils/packArmSpurCloudRecords';
-import { packPlaceArmSpurCloudParams } from '../../utils/packPlaceArmSpurCloudParams';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { PLACE_ARM_SPUR_CLOUD_LAYOUT } from '../layouts/placeSpurLayout';
+import { PLACE_ARM_SPUR_CLOUD_UNIFORMS } from '../uniforms/placeArmSpurCloudUniforms';
 
 const WORKGROUP_SIZE = 256;
 
@@ -27,33 +28,29 @@ export const dispatchPlaceSpurCloud: DispatchFn<
   const { device, resources, pipelines } = placement;
   const records = ensureBufferBytes(device, resources.spurRecords, recordsData.byteLength);
   device.queue.writeBuffer(records, 0, recordsData);
-  device.queue.writeBuffer(
-    resources.spurParams,
-    0,
-    packPlaceArmSpurCloudParams({
-      seed: input.seed,
-      count: input.count,
-      spurCount: input.spurArms.length,
-      reservationOffset: input.offset,
-      spurFlux: input.flux,
-      weightSum,
-      elongation: tuning.arms.spurs.elongation,
-      sizeScale: tuning.arms.spurs.sizeScale,
-      widthScale: tuning.arms.widthScale,
-      excessScaleRatio: tuning.arms.excessScaleRatio,
-      hLight: discLightScaleLength(geometry),
-      diskHeight: geometry.diskHeight,
-      armStartRadius: geometry.armStartRadius,
-      armInnerRampW: geometry.armInnerRampW,
-      armFullRadius: geometry.armFullRadius,
-      waveAmount: geometry.waveAmount,
-      diskScaleLen: geometry.diskScaleLen,
-      warpStrength: geometry.warpStrength,
-      warpTwist: geometry.warpTwist,
-      warpStartRadius: geometry.warpStartRadius,
-      outerRadius: geometry.outerRadius,
-    }),
-  );
+  writeUniformBuffer(device, resources.spurParams, PLACE_ARM_SPUR_CLOUD_UNIFORMS, {
+    seed: input.seed,
+    count: input.count,
+    spurCount: input.spurArms.length,
+    reservationOffset: input.offset,
+    spurFlux: input.flux,
+    weightSum,
+    elongation: tuning.arms.spurs.elongation,
+    sizeScale: tuning.arms.spurs.sizeScale,
+    widthScale: tuning.arms.widthScale,
+    excessScaleRatio: tuning.arms.excessScaleRatio,
+    hLight: discLightScaleLength(geometry),
+    diskHeight: geometry.diskHeight,
+    armStartRadius: geometry.armStartRadius,
+    armInnerRampW: geometry.armInnerRampW,
+    armFullRadius: geometry.armFullRadius,
+    waveAmount: geometry.waveAmount,
+    diskScaleLen: geometry.diskScaleLen,
+    warpStrength: geometry.warpStrength,
+    warpTwist: geometry.warpTwist,
+    warpStartRadius: geometry.warpStartRadius,
+    outerRadius: geometry.outerRadius,
+  });
   pass.setPipeline(pipelines.placeSpurCloud);
   pass.setBindGroup(
     0,

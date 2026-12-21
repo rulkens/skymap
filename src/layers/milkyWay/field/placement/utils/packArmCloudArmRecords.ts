@@ -16,7 +16,7 @@ export const ARM_CLOUD_ARM_RECORD_FLOATS = 12;
 
 type ArmCloudArmRecords = {
   readonly buffer: Float32Array;
-  /** Sum of every arm's own weight — `packPlaceArmCloudParams.ts`'s `armWeightSum` input. */
+  /** Sum of every arm's own weight — the params struct's `armWeightSum`. */
   readonly weightSum: number;
 };
 

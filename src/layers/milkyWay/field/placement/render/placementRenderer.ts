@@ -17,10 +17,10 @@ import { CDF_MAX_ARM_COUNT } from '../data/cdfMaxArmCount.constants';
 import { PLACEMENT_STAGING_BYTES } from '../data/placementStagingBytes.constants';
 import { ARM_CLOUD_ARM_RECORD_FLOATS } from '../utils/packArmCloudArmRecords';
 import { ARM_SPUR_CLOUD_RECORD_FLOATS } from '../utils/packArmSpurCloudRecords';
-import { PLACE_ARM_CLOUD_PARAMS_BUFFER_SIZE } from '../utils/packPlaceArmCloudParams';
-import { PLACE_ARM_SPUR_CLOUD_PARAMS_BUFFER_SIZE } from '../utils/packPlaceArmSpurCloudParams';
 import { PLACE_DUST_UNIFORMS } from './uniforms/placeDustUniforms';
 import { PLACE_DIG_VEIL_UNIFORMS } from './uniforms/placeDigVeilUniforms';
+import { PLACE_ARM_CLOUD_UNIFORMS } from './uniforms/placeArmCloudUniforms';
+import { PLACE_ARM_SPUR_CLOUD_UNIFORMS } from './uniforms/placeArmSpurCloudUniforms';
 import { applyPipeline } from './pipelines/applyPipeline';
 import { foldPipeline } from './pipelines/foldPipeline';
 import { placeArmCloudPipeline } from './pipelines/placeArmCloudPipeline';
@@ -50,8 +50,8 @@ export function createPlacementRenderer(device: GPUDevice): PlacementRenderer {
       },
       resources: {
         dustParams: uniformBuffer(PLACE_DUST_UNIFORMS.size),
-        spurParams: uniformBuffer(PLACE_ARM_SPUR_CLOUD_PARAMS_BUFFER_SIZE),
-        armParams: uniformBuffer(PLACE_ARM_CLOUD_PARAMS_BUFFER_SIZE),
+        spurParams: uniformBuffer(PLACE_ARM_SPUR_CLOUD_UNIFORMS.size),
+        armParams: uniformBuffer(PLACE_ARM_CLOUD_UNIFORMS.size),
         digParams: uniformBuffer(PLACE_DIG_VEIL_UNIFORMS.size),
         dustMass: storageBuffer(MAX_PARTICLE_COUNT * 4, { copySource: true }),
         armFlux: storageBuffer(ARM_CLOUD_MAX_COUNT * 4, { copySource: true }),

@@ -18,7 +18,7 @@ export const ARM_SPUR_CLOUD_RECORD_FLOATS = 8;
 
 type ArmSpurCloudRecords = {
   readonly buffer: Float32Array;
-  /** Sum of every spur's own weight — `packPlaceArmSpurCloudParams.ts`'s `weightSum` input. */
+  /** Sum of every spur's own weight — the params struct's `weightSum`. */
   readonly weightSum: number;
 };
 
