@@ -376,7 +376,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
       'solarSystem',
       'probe',
     ]);
-    expect(finishMock).toHaveBeenCalledWith('solarSystem', state, input.device);
+    expect(finishMock).toHaveBeenCalledWith('solarSystem', state, input.device, false);
     // Every face's submit precedes every finish; the frame's submit follows.
     const submit = input.device.queue.submit as unknown as ReturnType<typeof vi.fn>;
     const submitOrder = submit.mock.invocationCallOrder;
