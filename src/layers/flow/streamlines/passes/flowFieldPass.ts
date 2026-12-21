@@ -5,21 +5,23 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import type { FlowRuntime } from '../../@types/FlowRuntime';
 import { slotReady } from '../../../../services/loading/slotReady';
+import { drawFlowRibbons } from '../render/draw/drawFlowRibbons';
 
 export function flowFieldPass(runtime: FlowRuntime): ContentPass<'flow'> {
-  return {
+  return defineContentPass({
     name: 'flow',
     fade: 'flow',
 
-    drawRenderers: () => ({ renderer: runtime.renderer }),
+    drawRenderers: () => ({ flow: runtime.renderer }),
 
     // No cube committed → nothing to draw, even mid-fade.
     enabled: () => slotReady(runtime.slot),
 
-    draw(pass, view, _ctx, state, _renderers, fade) {
-      runtime.renderer.draw(pass, view.vp, view.viewportPx, state.settings.flow, fade);
+    draw(pass, view, _ctx, state, { flow }, fade) {
+      drawFlowRibbons(pass, flow, runtime.sim, view.vp, view.viewportPx, state.settings.flow, fade);
     },
-  };
+  });
 }

@@ -31,7 +31,6 @@ const ALLOWLIST = new Set([
   'src/layers/constellations/figures/render/constellationRenderer.ts', // rules 1,2,4
   'src/layers/cosmicHorizon/horizon/render/horizonShellRenderer.ts', // rules 1,2,4
   'src/layers/cosmicWebFilaments/filaments/render/filamentRenderer.ts', // rules 1,2,4
-  'src/layers/flow/streamlines/render/flowFieldRenderer.ts', // rules 1,2,3,4
   'src/layers/lightTime/spheres/render/lightTimeSpheresRenderer.ts', // rules 1,2,4
   'src/layers/localBubble/shell/render/localBubbleRenderer.ts', // rules 1,4
   'src/layers/milkyWay/cloud/render/milkyWayCloudRenderer.ts', // rules 1,2,4

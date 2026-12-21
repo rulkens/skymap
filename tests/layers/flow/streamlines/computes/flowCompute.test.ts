@@ -2,7 +2,8 @@
  * flowCompute — the row's own gate (handed value above 0 AND the cube committed) and what
  * it hands the renderer: the frame's single encoder, never an out-of-band submit.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { dispatchFlow } from '../../../../../src/layers/flow/streamlines/render/dispatch/dispatchFlow';
 import { flowCompute } from '../../../../../src/layers/flow/streamlines/computes/flowCompute';
 import type { FlowRuntime } from '../../../../../src/layers/flow/@types/FlowRuntime';
 import type { FlowFieldRenderer } from '../../../../../src/layers/flow/streamlines/@types/FlowFieldRenderer';
@@ -10,17 +11,11 @@ import type { FlowSettings } from '../../../../../src/layers/flow/@types/FlowSet
 import type { PassState } from '../../../../../src/@types/engine/frame/PassState';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 
-/** A spy flow renderer — only `encodeCompute` is exercised by these tests. */
-function spyRenderer(): FlowFieldRenderer & { encodeCompute: ReturnType<typeof vi.fn> } {
-  return {
-    label: 'flowFieldRenderer',
-    upload: vi.fn(),
-    reconcile: vi.fn(),
-    encodeCompute: vi.fn(),
-    draw: vi.fn(),
-    destroy: vi.fn(),
-  } as unknown as FlowFieldRenderer & { encodeCompute: ReturnType<typeof vi.fn> };
-}
+vi.mock('../../../../../src/layers/flow/streamlines/render/dispatch/dispatchFlow', () => ({
+  dispatchFlow: vi.fn(),
+}));
+
+const RENDERER = { label: 'flow' } as unknown as FlowFieldRenderer;
 
 function flowStub(over: Partial<FlowSettings> = {}): FlowSettings {
   return {
@@ -43,9 +38,10 @@ function readySlot() {
 }
 
 /** The runtime `flowCompute(runtime)` closes over: the renderer and the load status. */
-function makeRuntime(init: { renderer: FlowFieldRenderer; slot?: unknown }): FlowRuntime {
+function makeRuntime(init: { slot?: unknown } = {}): FlowRuntime {
   return {
-    renderer: init.renderer,
+    renderer: RENDERER,
+    sim: {},
     // `'slot' in init` (not `??`) so a caller can pass `slot: null` to model
     // the pre-wireSlots window — `null ?? readySlot()` would swallow it.
     slot: 'slot' in init ? init.slot : readySlot(),
@@ -62,49 +58,47 @@ const encoder = {} as unknown as GPUCommandEncoder;
 const NOW_MS = 12345;
 const ctxStub = { snapshot: { nowMs: NOW_MS } } as unknown as FrameView;
 
+/** Runs the row the way the executor does: the renderers it declares, then `encode` with them. */
+function run(runtime: FlowRuntime, state: PassState, fade: number, claim = () => ({})) {
+  const row = flowCompute(runtime);
+  const renderers = row.encodeRenderers(state);
+  row.encode(encoder, ctxStub, state, claim, renderers as never, fade);
+  return renderers;
+}
+
 describe('flowCompute', () => {
+  beforeEach(() => vi.mocked(dispatchFlow).mockClear());
+
   // Off but still fading: the switch must not stop the integrator, or the ribbons freeze
   // mid fade-out while the pass still draws them.
   it('integrates while switched off but still fading', () => {
-    const renderer = spyRenderer();
-    const runtime = makeRuntime({ renderer });
-    flowCompute(runtime).encode(
-      encoder,
-      ctxStub,
-      stateStub({ enabled: false }),
-      () => ({}),
-      {},
-      0.4,
-    );
-    expect(renderer.encodeCompute).toHaveBeenCalledTimes(1);
+    run(makeRuntime(), stateStub({ enabled: false }), 0.4);
+    expect(dispatchFlow).toHaveBeenCalledTimes(1);
   });
 
   it('skips at a handed value of 0, even with the switch on', () => {
-    const renderer = spyRenderer();
-    const runtime = makeRuntime({ renderer });
-    flowCompute(runtime).encode(encoder, ctxStub, stateStub({ enabled: true }), () => ({}), {}, 0);
-    expect(renderer.encodeCompute).not.toHaveBeenCalled();
+    run(makeRuntime(), stateStub({ enabled: true }), 0);
+    expect(dispatchFlow).not.toHaveBeenCalled();
   });
 
-  it('skips when the cube is not loaded', () => {
-    const renderer = spyRenderer();
-    const runtime = makeRuntime({ renderer, slot: null });
-    flowCompute(runtime).encode(encoder, ctxStub, stateStub(), () => ({}), {}, 1);
-    expect(renderer.encodeCompute).not.toHaveBeenCalled();
+  it('declares no renderer, and skips, when the cube is not loaded', () => {
+    const renderers = run(makeRuntime({ slot: null }), stateStub(), 1);
+    expect(renderers).toEqual({ flow: null });
+    expect(dispatchFlow).not.toHaveBeenCalled();
   });
 
-  it('delegates to encodeCompute when visible + loaded, forwarding nowMs and the timing slot', () => {
-    const renderer = spyRenderer();
-    const runtime = makeRuntime({ renderer });
+  it('dispatches when visible + loaded, forwarding the sim, nowMs and the timing slot', () => {
+    const runtime = makeRuntime();
     const state = stateStub({ enabled: true });
-    // The step's own GPU-timing slot rides through to the renderer — without it
+    // The step's own GPU-timing slot rides through to the dispatch — without it
     // the prelude's dispatch is untimed and its cost drains into whichever
     // render pass opens next, reading there as that pass regressing.
     const claim = () => ({});
-    flowCompute(runtime).encode(encoder, ctxStub, state, claim, {}, 1);
-    expect(renderer.encodeCompute).toHaveBeenCalledTimes(1);
-    expect(renderer.encodeCompute).toHaveBeenCalledWith(
+    run(runtime, state, 1, claim);
+    expect(dispatchFlow).toHaveBeenCalledWith(
       encoder,
+      RENDERER,
+      runtime.sim,
       (state as unknown as { settings: { flow: FlowSettings } }).settings.flow,
       NOW_MS,
       claim,

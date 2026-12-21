@@ -15,6 +15,7 @@ vi.mock('../../../src/layers/flow/streamlines/load/flowFieldFetcher', () => ({
 
 import { fakeGpuDevice } from '../../helpers/gpu/fakeGpuDevice';
 import { create } from '../../../src/layers/flow/create';
+import { flowFieldGpu } from '../../../src/layers/flow/streamlines/utils/flowFieldGpu';
 import { flowLayer } from '../../../src/layers/flow/layer';
 import type { LayerCoreDeps } from '../../../src/@types/engine/layer/LayerCoreDeps';
 import type { ScalarCube } from '../../../packages/shared/src/@types/data/volume/ScalarCube';
@@ -43,14 +44,13 @@ describe('flow create', () => {
 
     const cube = mockCube();
     mockFetch.mockResolvedValue(cube);
-    const uploadSpy = vi.spyOn(runtime.renderer, 'upload');
 
     runtime.slot.load(undefined as never);
     await vi.waitFor(() => expect(runtime.slot.state().kind).toBe('ready'));
 
-    // The slot's own renderer, not a second copy reached via `state.gpu` —
-    // there is no `state` argument for it to reach through.
-    expect(uploadSpy).toHaveBeenCalledWith(cube);
+    // The slot committed into the runtime's own renderer, and armed its first seed.
+    expect(flowFieldGpu(runtime.renderer)).not.toBeNull();
+    expect(runtime.sim.reseed.consume()).toBe(true);
   });
 
   it('contributes exactly one named "flow" row to each runtime-bound surface', async () => {

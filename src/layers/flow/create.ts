@@ -9,12 +9,11 @@ import type { FlowRuntime } from './@types/FlowRuntime';
 
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { createFlowFieldRenderer } from './streamlines/render/flowFieldRenderer';
+import { createFlowSim } from './streamlines/utils/createFlowSim';
 import { createFlowFieldSlot } from './streamlines/load/flowFieldSlot';
 
 export async function create(deps: LayerCoreDeps): Promise<FlowRuntime> {
-  const renderer = createFlowFieldRenderer({
-    device: deps.ctx.device,
-    targetFormat: HDR_TARGET_FORMAT,
-  });
-  return { renderer, slot: createFlowFieldSlot(renderer) };
+  const renderer = createFlowFieldRenderer(deps.ctx.device, { targetFormat: HDR_TARGET_FORMAT });
+  const sim = createFlowSim();
+  return { renderer, sim, slot: createFlowFieldSlot(renderer, sim) };
 }

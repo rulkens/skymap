@@ -7,25 +7,27 @@
  */
 
 import type { ContentCompute } from '../../../../@types/engine/frame/ContentCompute';
+import { defineContentCompute } from '../../../../services/engine/frame/defineContentCompute';
 import type { FlowRuntime } from '../../@types/FlowRuntime';
 import { slotReady } from '../../../../services/loading/slotReady';
+import { dispatchFlow } from '../render/dispatch/dispatchFlow';
 
 export function flowCompute(runtime: FlowRuntime): ContentCompute<'flow'> {
-  return {
+  return defineContentCompute({
     name: 'flow',
     scope: 'once',
     fade: 'flow',
-    encodeRenderers: (state) => ({
-      compute: slotReady(runtime.slot) ? runtime.renderer.compute[state.settings.flow.mode] : null,
-    }),
-    encode(encoder, ctx, state, claimTimestampWrites, _renderers, fade) {
-      if (fade === 0 || !slotReady(runtime.slot)) return;
-      runtime.renderer.encodeCompute(
+    encodeRenderers: () => ({ flow: slotReady(runtime.slot) ? runtime.renderer : null }),
+    encode(encoder, ctx, state, claimTimestampWrites, { flow }, fade) {
+      if (fade === 0 || flow === null) return;
+      dispatchFlow(
         encoder,
+        flow,
+        runtime.sim,
         state.settings.flow,
         ctx.snapshot.nowMs,
         claimTimestampWrites,
       );
     },
-  };
+  });
 }

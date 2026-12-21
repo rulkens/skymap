@@ -44,6 +44,6 @@ export function flowFieldFromCube(device: GPUDevice, cube: ScalarCube): FlowFiel
     textureView: texture.createView(),
     sampler,
     meta,
-    dispose: () => texture.destroy(),
+    texture,
   };
 }
