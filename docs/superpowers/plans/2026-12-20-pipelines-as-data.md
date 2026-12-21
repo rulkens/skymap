@@ -270,6 +270,75 @@ compositor's prewarmed set. **review: yes**
 
 Neutral or negative numbers halt the landing (the owner's ruling).
 
+### Task 12: Shared `bufferEntry`; sweep inline buffer entries
+
+Owner ruling 2026-12-21: no `'auto'` layouts, in this PR (Tasks 12–14). Helper shape: controller's call.
+
+**Files:**
+
+- create: `packages/shared/src/services/gpu/pipelines/bufferEntry.ts`, with a test beside the materialiser tests;
+- modify: every `…Pipelines.ts` (and `bindGroupLayouts/*.ts`) with an inline `{ binding, visibility, buffer: { type } }` entry, as `rg "buffer: \{ type: '" src packages/shared/src` lists them (74 lines, 47 files at plan time). This excludes the files Task 13 owns;
+- modify: `src/services/gpu/octree/octreeCutGpuPipelines.ts`, deleting its local `bufferEntry`, `computeEntry` and `drawEntry`.
+
+**Contract:**
+
+```ts
+function bufferEntry(binding: number, visibility: GPUShaderStageFlags, type: GPUBufferBindingType): GPUBindGroupLayoutEntry;
+```
+
+- Entries with extra buffer fields (`hasDynamicOffset`, `minBindingSize`) stay literal.
+- No test beyond one: `bufferEntry` builds the entry WebGPU expects.
+- Entries must stay byte-identical. The fake-device tests catch drift.
+
+### Task 13: Explicit layouts for every `'auto'` pipeline
+
+**review: yes**
+
+**Files:**
+
+- **13a, Milky Way:**
+  - `src/layers/milkyWay/{cloud,picking}/render/*Pipelines.ts` and their renderers;
+  - under `field/`: `{dustCdf,ismMap,pipelines,placement}/render/*Pipelines.ts` and `field/render/bakeVolumePipelines.ts`;
+  - the `create*` factories, `encodeSplatPass.ts` and `createFieldPipelines.ts` that call `getBindGroupLayout`.
+- **13b, the rest:**
+  - `src/layers/asteroids/kepler/render/asteroidKepler{Pipelines,Solver}.ts`;
+  - `src/layers/body/atmosphere/render/aerialPerspectivePipelines.ts` and `@types/AtmosphereShellRenderer.d.ts`;
+  - `src/services/engine/galaxyGenerator/v1/{generationPipelines,createGenerationPipelines,encodeGeneration}.ts`.
+- **Both:** their tests. Use `bufferEntry` for the plain buffer entries.
+
+**Contract:**
+
+- **Layouts.** Each `'auto'` pipeline gets module-level `bindGroupLayoutSpec` consts, one per `@group` its WGSL declares, named for what the group holds.
+- **Entries.** They mirror the shader's declarations exactly: binding numbers; visibility, meaning every stage that uses the binding; and buffer type. For textures, the `sampleType` (`float`, `unfilterable-float`, `uint`, `depth`), `viewDimension` and `multisampled`. For storage textures, `access`, `format` and `viewDimension`. For samplers, the type (`filtering`, `non-filtering`, `comparison`).
+  - Bindings the shader declares but its entry point never uses must still be listed. That is why `'auto'` broke here before.
+- **Shared groups.** Pipelines that share a group with identical entries share one const.
+- **Bind groups.** Every `pipeline.getBindGroupLayout(i)` becomes `bindGroupLayout(device, SPEC)`.
+- **Order.** Bind groups that waited for the pipeline only because of `'auto'` move to construction, where the code allows it without other changes.
+
+**Test:** the existing draw and dispatch tests now go through the fake's entry check. No new test per file.
+
+**Done when** `rg "layout: 'auto'|getBindGroupLayout\(" src packages/shared/src` finds nothing, and a real-GPU boot logs no pipeline or validation errors at:
+
+- the default pose;
+- a Milky Way field pose (v2 field on);
+- the ISM map;
+- an asteroid pose;
+- a galaxy-generator pose.
+
+Check them with `npm run shot -- '<link>' --url http://localhost:5173` and look for `page webgpu:` lines.
+
+### Task 14: Retire `'auto'`
+
+**Files:**
+
+- `packages/shared/src/@types/rendering/pipelines/PipelineLayoutSpec.d.ts`, which becomes `readonly BindGroupLayoutSpec[]`;
+- `pipelineLayout.ts`, which drops the `'auto'` branch;
+- `tests/helpers/gpu/fakeGpuDevice.ts`, which drops its `'auto'` path and the matching test;
+- `eslint.config.js`, which adds `Property[key.name='layout'][value.value='auto']` and `getBindGroupLayout` member calls to the ban;
+- the spec doc, at "Spec types", "Materialiser", "Layout-compatibility guard" and "Left alone".
+
+**Done when** typecheck and lint pass.
+
 ## Definition of Done
 
 - [ ] `packages/shared/src/services/gpu/pipelines/` exists with `renderPipeline`, `computePipeline`,
@@ -284,5 +353,5 @@ Neutral or negative numbers halt the landing (the owner's ruling).
 - [ ] Desktop smoke check: boot, HDR on/off/rapid toggle, the default-pose shot unchanged, and no
       `uncapturederror` in the console.
 - [x] The async-pipelines spec and plan are in `*/completed/`, marked superseded from PR B on.
-- [ ] Deferred: lazy compilation, device-loss recovery, explicit layouts in place of `'auto'`, and
-      `mcpm-workbench`.
+- [ ] No `'auto'` layout and no `getBindGroupLayout` remain; `PipelineLayoutSpec` has no `'auto'`; inline buffer entries use `bufferEntry`.
+- [ ] Deferred: device-loss recovery and `mcpm-workbench`.
