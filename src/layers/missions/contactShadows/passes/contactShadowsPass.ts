@@ -18,6 +18,7 @@ import { MISSION_CRAFT_IDS } from '../../craft/present/missionCraftIds';
 
 export const contactShadowsPass: ContentPass = {
   name: 'contact-shadows',
+  pipelines: (state) => state.gpu.meshBodyRenderer?.contactPipelineSpecs ?? [],
 
   // Gates on the step's own row before the mesh scan: a `{ sample }` step
   // that runs before anything has cleared its source, or that samples a

@@ -32,7 +32,6 @@ import { writeCameraPrefix } from '../../lib/cameraUniforms';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { allPipelinesReady } from '../../../../../packages/shared/src/services/gpu/pipelines/allPipelinesReady';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { FADE_UNIFORMS_LAYOUT } from '../../bindGroupLayouts/fadeUniforms';
 import {
   VOLUME_FIELD_LAYOUT,
@@ -71,11 +70,11 @@ const CUBE_INDICES = new Uint16Array([
   1, 3, 5, 3, 7, 5,
 ]);
 
-export async function createVolumeFieldRenderer<Id extends string>({
+export function createVolumeFieldRenderer<Id extends string>({
   device,
   targetFormat,
   jitterMask,
-}: VolumeFieldRendererDeps): Promise<VolumeFieldRenderer<Id>> {
+}: VolumeFieldRendererDeps): VolumeFieldRenderer<Id> {
   const jitterMaskView = jitterMask.createView();
   const cornerBuffer = device.createBuffer({
     size: CUBE_CORNERS.byteLength,
@@ -110,17 +109,11 @@ export async function createVolumeFieldRenderer<Id extends string>({
   const group0Layout = bindGroupLayout(device, VOLUME_FIELD_LAYOUT);
   const regionLayout = bindGroupLayout(device, VOLUME_REGION_LAYOUT);
 
-  // The LEVELS debug twins build on first use: the pass declares them only while a field shows levels.
+  // Every variant compiles on first use: the pass declares the LEVELS twins only while a field shows levels.
   const marchSpecs = [0, 1, 2].map((v) => volumeMarchPipeline(targetFormat, v, false));
   const levelSpecs = [0, 1, 2].map((v) => volumeMarchPipeline(targetFormat, v, true));
   const decaySpec = volumeDecayPipeline(targetFormat);
 
-  // The three march variants compile here, indexed by REGION variant, so a WGSL error in any of
-  // them shows at creation, region or not. The LEVELS debug twins compile on first use.
-  const [marchPipelines, decayPipeline] = await Promise.all([
-    Promise.all(marchSpecs.map((spec) => renderPipeline(device, spec))),
-    renderPipeline(device, decaySpec),
-  ]);
   // Shared by every field: `writeBuffer` copies it at call time.
   const fadeScratchBuffer = new ArrayBuffer(16);
   const fadeScratchF32 = new Float32Array(fadeScratchBuffer);
@@ -303,7 +296,7 @@ export async function createVolumeFieldRenderer<Id extends string>({
     pass.setBlendConstant({ r: w, g: w, b: w, a: w });
     // At w = 1 (a restart) the executor has just cleared the target, so the decay is skipped.
     if (w < 1) {
-      pass.setPipeline(decayPipeline);
+      pass.setPipeline(pipeline(device, decaySpec));
       pass.draw(3);
     }
     pass.setVertexBuffer(0, cornerBuffer);
@@ -390,7 +383,7 @@ export async function createVolumeFieldRenderer<Id extends string>({
       const variant = !bound ? 0 : region?.fade ? 2 : 1;
       const march = s.showLevels
         ? pipeline(device, levelSpecs[variant]!)
-        : marchPipelines[variant]!;
+        : pipeline(device, marchSpecs[variant]!);
       pass.setPipeline(march);
       pass.setBindGroup(0, e.bindGroup);
       pass.setBindGroup(1, e.fadeBindGroup);

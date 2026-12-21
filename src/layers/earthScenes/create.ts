@@ -7,7 +7,7 @@ import { createBodyGlintRenderer } from '../../services/gpu/renderers/bodies/bod
 
 export async function create(deps: LayerCoreDeps): Promise<EarthScenesRuntime> {
   return {
-    glintRenderer: await createBodyGlintRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
+    glintRenderer: createBodyGlintRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
     meshBodies: deps.meshBodies,
   };
 }

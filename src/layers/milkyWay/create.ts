@@ -23,14 +23,15 @@ import { APP_FIELD_TARGET_IDS } from './field/data/appFieldTargetIds';
 
 export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
   const pickCode = deps.pickCode(MILKY_WAY_ENTRY.id);
-  const [pickRenderer, cloudRenderer, cloud, additiveUpsample] = await Promise.all([
-    createMilkyWayPickRenderer(deps.ctx, SLAB_REVERSED_Z[NEAR0]!, pickCode),
-    createMilkyWayCloudRenderer({ device: deps.ctx.device, targetFormat: HDR_TARGET_FORMAT }),
-    // Generates nothing yet: `milkyWayPlanner` reconciles it on the live setting
-    // the first frame v1 draws.
-    createMilkyWayCloud(deps.ctx.device),
-    createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT),
-  ]);
+  const pickRenderer = createMilkyWayPickRenderer(deps.ctx, SLAB_REVERSED_Z[NEAR0]!, pickCode);
+  const cloudRenderer = createMilkyWayCloudRenderer({
+    device: deps.ctx.device,
+    targetFormat: HDR_TARGET_FORMAT,
+  });
+  const additiveUpsample = createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT);
+  // Generates nothing yet: `milkyWayPlanner` reconciles it on the live setting
+  // the first frame v1 draws.
+  const cloud = await createMilkyWayCloud(deps.ctx.device);
   return {
     pickCode,
     pickRenderer,

@@ -87,10 +87,12 @@ export async function create(deps: LayerCoreDeps<BodyFacts>): Promise<BodyRuntim
     reversedZ,
   );
   // Awaited at create: the atmosphere's startup LUT bake runs here.
-  const [atmosphereShellRenderer, bodyGlintRenderer] = await Promise.all([
-    createAtmosphereShellRenderer(device, HDR_TARGET_FORMAT, ATMOSPHERE_PARAMS),
-    createBodyGlintRenderer(device, HDR_TARGET_FORMAT),
-  ]);
+  const atmosphereShellRenderer = await createAtmosphereShellRenderer(
+    device,
+    HDR_TARGET_FORMAT,
+    ATMOSPHERE_PARAMS,
+  );
+  const bodyGlintRenderer = createBodyGlintRenderer(device, HDR_TARGET_FORMAT);
   const renderers = {
     earthRenderer,
     surfaceTileRenderer,

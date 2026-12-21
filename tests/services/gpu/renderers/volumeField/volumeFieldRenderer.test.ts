@@ -3,13 +3,13 @@ import { describe, it, expect, vi } from 'vitest';
 import type { Mat4 } from 'wgpu-matrix';
 import { descriptorOf, fakeGpuDevice, type FakePass } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createVolumeFieldRenderer } from '../../../../../src/services/gpu/renderers/volumeField/volumeFieldRenderer';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import { MCPM_ENTRY } from '../../../../../src/layers/cosmicWebDensity/sources/mcpm';
 import type { GpuVolume } from '../../../../../src/@types/rendering/GpuVolume';
 import type { VolumeFieldSettings } from '../../../../../src/@types/settings/VolumeFieldSettings';
 import type { VolumeFieldDrawInputs } from '../../../../../src/@types/rendering/VolumeFieldDrawInputs';
 import type { VolumeFieldRendererDeps } from '../../../../../src/@types/rendering/VolumeFieldRendererDeps';
 import type { DetailRegionDraw } from '../../../../../src/@types/rendering/DetailRegionDraw';
-import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 function fixture(): GpuVolume {
   return {
@@ -50,7 +50,8 @@ function trackedDevice() {
 
 async function build() {
   const { device, textures, buffers } = trackedDevice();
-  const renderer = await createVolumeFieldRenderer(deps(device));
+  const renderer = createVolumeFieldRenderer(deps(device));
+  await compiled(device, ...renderer.pipelineSpecs(false));
   return { device, renderer, textures, buffers };
 }
 

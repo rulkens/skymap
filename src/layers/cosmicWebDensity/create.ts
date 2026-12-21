@@ -29,14 +29,12 @@ export async function create(deps: LayerCoreDeps): Promise<CosmicWebDensityRunti
     format: 'r8unorm',
     usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
   });
-  const [renderer, upsample] = await Promise.all([
-    createVolumeFieldRenderer<CosmicWebDensityFieldId>({
-      device: deps.ctx.device,
-      targetFormat: HDR_TARGET_FORMAT,
-      jitterMask,
-    }),
-    createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT),
-  ]);
+  const renderer = createVolumeFieldRenderer<CosmicWebDensityFieldId>({
+    device: deps.ctx.device,
+    targetFormat: HDR_TARGET_FORMAT,
+    jitterMask,
+  });
+  const upsample = createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT);
   const slotDeps: CosmicWebDensitySlotDeps = {
     renderer,
     fetch: createCosmicWebDensityFetcher(deps.ctx.device),

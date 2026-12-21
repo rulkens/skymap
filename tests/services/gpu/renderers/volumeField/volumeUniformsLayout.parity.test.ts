@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { mat4, type Mat4 } from 'wgpu-matrix';
 import { descriptorOf, fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createVolumeFieldRenderer } from '../../../../../src/services/gpu/renderers/volumeField/volumeFieldRenderer';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import { buildCubeModelMatrix } from '../../../../../src/utils/math/buildCubeModelMatrix';
 import type { GpuVolume } from '../../../../../src/@types/rendering/GpuVolume';
 import type { VolumeFieldSettings } from '../../../../../src/@types/settings/VolumeFieldSettings';
@@ -41,11 +42,12 @@ describe('VolumeUniforms layout', () => {
 
   it('every field the WGSL struct declares lands at its offset', async () => {
     const device = fakeGpuDevice();
-    const renderer = await createVolumeFieldRenderer({
+    const renderer = createVolumeFieldRenderer({
       device,
       targetFormat: 'rgba16float',
       jitterMask: { createView: () => ({}) } as unknown as GPUTexture,
     });
+    await compiled(device, ...renderer.pipelineSpecs(true));
     renderer.upload('field', VOLUME, {
       paletteId: 'viridis',
       contrastCenter: 405,
@@ -127,11 +129,12 @@ describe('RegionUniforms layout', () => {
 
   it('every RegionUniforms field lands at its offset', async () => {
     const device = fakeGpuDevice();
-    const renderer = await createVolumeFieldRenderer({
+    const renderer = createVolumeFieldRenderer({
       device,
       targetFormat: 'rgba16float',
       jitterMask: { createView: () => ({}) } as unknown as GPUTexture,
     });
+    await compiled(device, ...renderer.pipelineSpecs(true));
     renderer.upload('field', VOLUME, {
       paletteId: 'viridis',
       contrastCenter: 0,
