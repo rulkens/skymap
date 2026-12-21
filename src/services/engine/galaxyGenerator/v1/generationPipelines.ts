@@ -1,5 +1,5 @@
 /**
- * generationPipelineSpecs — the two galaxy-generation compute pipelines as data.
+ * generationPipelines — the two galaxy-generation compute pipelines as data.
  * Both shaders declare the same `@group(0)` (in `milkyWay/sprites/generate.wesl`),
  * so they share one explicit layout and one bind-group shape.
  */

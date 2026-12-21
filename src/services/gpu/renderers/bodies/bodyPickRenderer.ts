@@ -26,11 +26,8 @@
  *     Earth stamp — `vsGlint` forces the shallow glint band so importance, not
  *     nearness, orders them).
  *
- * The sphere and points paths each compile their OWN `GPUShaderModule` (never a
- * shared module across the sphere/points pipelines — the WebGPU 'auto'-layout
- * trap). WITHIN the points path the two variant pipelines (`vs`/`vsGlint`) share
- * ONE `GPUShaderModule` AND one EXPLICIT bind-group layout, so a per-submit slot's
- * bind group binds to either.
+ * Within the points path the two variant pipelines (`vs`/`vsGlint`) share one
+ * EXPLICIT bind-group layout, so a per-submit slot's bind group binds to either.
  *
  * ### The writeBuffer-vs-submit trap — the one race this file guards, twice
  *

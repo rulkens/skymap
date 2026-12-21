@@ -158,8 +158,6 @@ export function createEngine(
       // Null until the async bootstrap constructs each; released in `destroy()`. See
       // `@types/EngineGpuHandles.d.ts` for the lifecycle.
       pickProgram: null,
-      // Canonical bind-group layouts shared by every renderer's createPipelineLayout
-      // (the layout:'auto' trap: services/gpu/bindGroupLayouts/fadeUniforms.ts).
       focusUniform: null,
       renderTargets: null,
       compositor: null,

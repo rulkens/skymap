@@ -72,6 +72,10 @@ function bindGroupLayoutSpec(label: string, entries: readonly GPUBindGroupLayout
 - Pipelines are not cached: Dawn already reuses identical descriptors (measured: neutral).
 - A pipeline layout is built from the `BindGroupLayoutSpec[]` through `bindGroupLayout`. `'auto'` is not
   legal: ESLint bans it (see the guard below).
+- `lazyCompile(label, build, wake)` defers a pipeline set the boot pose never draws to its first use.
+  The frame planner calls `get()`, which starts the build and returns `null` until it lands; the owning
+  row votes `loading` while `pending`, and `wake` (the scheduler's `requestRender`) re-arms the render
+  loop when the build resolves. A failed build logs once and is not retried.
 
 ### Spec files
 
@@ -222,4 +226,4 @@ Explore enabled 1.15 · freeze 4.02 s · Earth textures 5.73 · ready 8.02):
 
 ## Out of scope
 
-Lazy or per-pass compilation, and device-loss recovery.
+Device-loss recovery.

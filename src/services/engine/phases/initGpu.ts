@@ -1,6 +1,6 @@
 /**
  * initGpu — bootstrap phase that acquires the WebGPU device + swap-chain context,
- * builds the shared BGL/uiCtx/fontAtlases/env-BRDF prerequisites, then constructs every GPU
+ * builds the uiCtx/fontAtlases/env-BRDF prerequisites, then constructs every GPU
  * handle via `constructGpuHandles`/`GPU_HANDLE_ROWS` (see `../gpuHandles/`). Runs
  * first because every later phase needs the device.
  *

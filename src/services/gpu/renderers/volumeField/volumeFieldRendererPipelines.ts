@@ -54,7 +54,7 @@ const DECAY_COMPONENT: GPUBlendComponent = {
   operation: 'add',
 };
 
-// Explicit layouts, not 'auto': every march variant shares one layout (field group 0, the shared
+// Every march variant shares one layout (field group 0, the shared
 // fade layout at 1, region at 2), so any field's bind groups fit any variant. `variant` is the
 // REGION constant: 0 compiles the region code out (the spike measured an empty region branch at
 // +0.1 ms), 1 the steady march, 2 the fading one. `levels` is the debug view.

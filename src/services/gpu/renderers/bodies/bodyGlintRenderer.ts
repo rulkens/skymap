@@ -97,7 +97,7 @@ export async function createBodyGlintRenderer(
   });
   const uniformScratch = new Float32Array(CAMERA_UNIFORM_BYTES / 4);
 
-  // ── Bind group (explicit layout, not 'auto') ──────────────────────────────
+  // ── Bind group ──────────────────────────────
   const bindGroup = device.createBindGroup({
     label: 'body-glints-bg',
     layout: bindGroupLayout(device, BODY_GLINT_LAYOUT),

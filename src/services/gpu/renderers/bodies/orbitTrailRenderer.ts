@@ -39,7 +39,7 @@ export async function createOrbitTrailRenderer(
   requestRender: () => void,
 ): Promise<OrbitTrailRenderer> {
   // The frame's occluder spheres: the ONE uniform, per frame not per orbit,
-  // read by the fragment stage only. Explicit layout, never 'auto'.
+  // read by the fragment stage only.
   const occluderBuffer = device.createBuffer({
     label: 'orbit-trail-occluder-uniform',
     size: OCCLUDER_UNIFORM_BYTES,

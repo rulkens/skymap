@@ -21,10 +21,8 @@
  * the camera oscillates between two large galaxies (both "recently seen",
  * the third much-smaller layer would survive).
  *
- * This file owns the GPUTexture + view + bookkeeping ONLY. It does NOT
- * own the bind-group layout — auto-derived BGLs are pipeline-specific
- * (see the 'feedback_webgpu_auto_layout_trap' memory); the BGL lives
- * in 'texturedDiskRenderer.ts'.
+ * This file owns the GPUTexture + view + bookkeeping ONLY; the bind-group
+ * layout lives in 'texturedDiskRenderer.ts'.
  */
 
 import type { HiResFamousTexture } from '../@types/HiResFamousTexture';

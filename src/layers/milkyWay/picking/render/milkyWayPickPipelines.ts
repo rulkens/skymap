@@ -19,11 +19,8 @@ export const MILKY_WAY_PICK_SOURCE_LAYOUT = bindGroupLayoutSpec('milky-way-pick-
 ]);
 
 /**
- * EXPLICIT layout, never `layout: 'auto'`: auto-derived layouts are
- * pipeline-specific identities, so a bind group built against one pipeline
- * is invalid on another. @group(1) lists the shared `FADE_UNIFORMS_LAYOUT` so
- * whatever fade group a prior pass left bound at slot 1 stays
- * layout-compatible through our `setPipeline`.
+ * @group(1) lists the shared `FADE_UNIFORMS_LAYOUT` so whatever fade group a
+ * prior pass left bound at slot 1 stays layout-compatible through our `setPipeline`.
  */
 export function milkyWayPickPipeline(reversedZ: boolean): RenderPipelineSpec {
   return {

@@ -17,7 +17,7 @@ import SHELL_DUAL_SOURCE from '../../../../services/gpu/shaders/atmosphere/shell
 /** HDR in-scatter values exceed 1.0, so the LUTs cannot be an 8-bit format. */
 export const LUT_FORMAT: GPUTextureFormat = 'rgba16float';
 
-// Layouts are explicit, never 'auto', and mirror each module's `@group(0)` exactly;
+// Layouts mirror each module's `@group(0)` exactly;
 // a mismatch is a silent mis-index. group 0: [0] ScatteringParams, [1] storage tex.
 export const TRANSMITTANCE_LAYOUT = bindGroupLayoutSpec('atmosphere-transmittance-bgl', [
   bufferEntry(0, GPUShaderStage.COMPUTE, 'uniform'),

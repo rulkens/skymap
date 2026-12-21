@@ -6,7 +6,7 @@
  * grid, group(2) this pass's camera and palette. The pass owns its group(0) buffer
  * rather than sharing the sim's: it reads only the three dims (both sides derive them
  * from the same `GridBox`), and the sim's bind group is COMPUTE-visibility, which a
- * render pipeline cannot accept. Layouts are explicit, never 'auto'.
+ * render pipeline cannot accept.
  */
 import type { Vec3 } from '../../../../shared/src/@types/math/Vec3';
 import type { ScalarFieldPaletteId } from '../../../../shared/src/@types/data/volume/ScalarFieldPaletteId';

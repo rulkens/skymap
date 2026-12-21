@@ -5,11 +5,7 @@
  *
  * ## What this owns
  *
- *   - The bind-group layout (built explicitly, NOT via 'layout: auto' —
- *     auto-derived layouts are pipeline-specific identities and bite
- *     hard once you try to share resources or build bind groups against
- *     the same shape from a different pipeline; see the
- *     'feedback_webgpu_auto_layout_trap' memory note)
+ *   - The bind-group layout
  *   - The pipeline + pipeline layout
  *   - The 96-byte uniform buffer (its layout matches the shared
  *     'CameraUniforms' prefix — see the consumer-side files for the

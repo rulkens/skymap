@@ -38,10 +38,7 @@
  *
  * ### Pipeline layout
  *
- * Each pipeline gets its own GPUShaderModule (never share one across
- * pipelines — WebGPU `layout:'auto'` bites otherwise; see the MEMORY
- * note `feedback_webgpu_auto_layout_trap.md`).  All share an EXPLICIT
- * pipeline layout — CameraUniforms BGL at `@group(0)`, a placeholder
+ * All pipelines share an EXPLICIT pipeline layout — CameraUniforms BGL at `@group(0)`, a placeholder
  * FadeUniforms BGL at `@group(1)` (unused by these shaders but it must
  * match whatever a prior HDR pass left bound at slot 1), SourceUniforms
  * BGL at `@group(2)` — so one `device.createBindGroup(...)` is valid

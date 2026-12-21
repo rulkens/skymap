@@ -6,7 +6,7 @@
  * unit DISC (`annulusMesh` inner radius 0): `RingUniforms.innerRatio` punches the
  * hole per draw, so one geometry and pipeline serve any ring and `draw` needs no
  * ring identity. Depth-TESTED against the planet (reversed-Z `greater`), no depth
- * write; `cullMode: 'none'`. Explicit bind-group layout, never 'auto'.
+ * write; `cullMode: 'none'`.
  */
 
 import type { Renderer } from '../../../../@types/rendering/Renderer';

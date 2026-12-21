@@ -7,7 +7,7 @@
  * per frame (else `queue.writeBuffer` races the pending `queue.submit`).
  * Depth-TESTED against the opaque planet but never written. `draw`'s `inside`
  * picks the front-cull pipeline: back-cull would discard every triangle once the
- * camera is within the sphere. Pipelines use explicit layouts, never 'auto'.
+ * camera is within the sphere.
  */
 
 import type { Renderer } from '../../../../@types/rendering/Renderer';

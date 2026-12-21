@@ -7,8 +7,7 @@
  *
  * Each map kind has a 1x1 placeholder layer (`placeholders`) under a `committed`
  * layer; `setMap` writes the latter, `setPlaceholderMap` the former, so neither can
- * free the other's texture and arrival order is irrelevant. Explicit bind-group
- * layout, never 'auto'. Bitmaps upload with `flipY: true` to match the south-first v.
+ * free the other's texture and arrival order is irrelevant. Bitmaps upload with `flipY: true` to match the south-first v.
  */
 
 import type { Renderer } from '../../../../@types/rendering/Renderer';

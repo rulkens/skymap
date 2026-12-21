@@ -6,7 +6,6 @@
  * `@builtin(front_facing)` and classifies rays by SAMPLED `foreground:0` depth, so
  * its main-view pipelines declare no depth state. One bundle (LUTs, uniform buffers, bind
  * groups) per `paramsById` row, so per-frame writes never share a buffer.
- * Pipelines use explicit layouts, never `layout: 'auto'`.
  */
 
 import type { AtmosphereShellDepth } from './AtmosphereShellDepth';

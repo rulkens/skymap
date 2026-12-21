@@ -32,7 +32,6 @@ const INSTANCE_ATTRIBUTES: readonly GPUVertexAttribute[] = [
   { shaderLocation: 7, offset: 96, format: 'float32x4' }, // camPosLocal (xyz + pad)
 ];
 
-/** An explicit empty layout keeps this off the 'auto'-layout path. */
 export function planetPipelineSpec(
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,

@@ -49,7 +49,7 @@ export const INSTANCE_ATTRIBUTES: readonly GPUVertexAttribute[] = [
 // ONE vertex module, ONE fragment module — both shared with the debug pipeline.
 
 // The frame's occluder spheres: the ONE uniform, per frame not per orbit,
-// read by the fragment stage only. Explicit layout, never 'auto'.
+// read by the fragment stage only.
 export const ORBIT_TRAIL_LAYOUT = bindGroupLayoutSpec('orbit-trail-bgl', [
   bufferEntry(0, GPUShaderStage.FRAGMENT, 'uniform'),
   { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },

@@ -1,5 +1,5 @@
 /**
- * bloomPipelines — the bloom pyramid's pipelines as data. Every bloom shader
+ * bloomPyramidPipelines — the bloom pyramid's pipelines as data. Every bloom shader
  * binds sampler@0, texture@1, uniform@2, so one layout serves them all and any
  * bind group binds on any pipeline.
  */

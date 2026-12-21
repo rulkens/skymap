@@ -2,8 +2,8 @@
  * compositor — the single 'merge one offscreen texture into a target'
  * primitive: HDR → swap chain with tone-mapping (blend 'replace', tone set),
  * a foreground layer OVER the swap (blend 'over', tone null). Only the hdr→swap
- * tone-map draw takes a tone, and with it the film variant. Every (blend, film,
- * dst format) pipeline compiles at creation, so `draw` only looks keys up.
+ * tone-map draw takes a tone, and with it the film variant. Only the `variants` given
+ * at creation compile, so `draw` only looks keys up.
  *
  * Each WGSL tone curve has a JS twin below, matching `lib/tonemap.wesl`
  * byte-for-byte so `tests/services/gpu/passes/toneMap.test.ts` catches a

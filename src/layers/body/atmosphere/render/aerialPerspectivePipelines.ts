@@ -14,8 +14,7 @@ import DUAL_SOURCE from '../../../../services/gpu/shaders/atmosphere/aerialPersp
 /** HDR in-scatter exceeds 1.0, so the volumes cannot be an 8-bit format. */
 export const FROXEL_FORMAT: GPUTextureFormat = 'rgba16float';
 
-// Mirrors `bake.wesl`'s `@group(0)` exactly. Explicit, never `layout: 'auto'`
-// — auto-derived layouts are pipeline-specific even when the bindings match.
+// Mirrors `bake.wesl`'s `@group(0)` exactly.
 // `viewDimension: '3d'` is NOT optional: it defaults to '2d' and the bind
 // group would be rejected against a 3D view.
 export const BAKE_LAYOUT = bindGroupLayoutSpec('atmosphere-froxel-bgl', [

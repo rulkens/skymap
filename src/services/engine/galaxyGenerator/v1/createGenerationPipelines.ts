@@ -1,9 +1,6 @@
 /**
- * createGenerationPipelines — links the two galaxy-generation compute
- * shaders (`generateStars.wesl`, `generateDust.wesl`) into GPU pipelines.
- * Both import `milkyWay/sprites/generate.wesl`'s shared bindings via WESL's
- * `package::` syntax; `?static` (see `vite.config.ts`) resolves that graph
- * at build time into one flat WGSL string per entry point.
+ * createGenerationPipelines — compiles the two galaxy-generation compute
+ * pipelines from `generationPipelines.ts`.
  */
 import type { GenerationPipelines } from '../../../../@types/galaxy/GenerationPipelines';
 import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';

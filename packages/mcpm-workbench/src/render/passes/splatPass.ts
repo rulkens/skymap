@@ -6,7 +6,7 @@
  * Bind groups follow io.wesl's contract so the kernel reads the agent lanes unchanged —
  * group(0) a `McpmUniforms`-shaped buffer for the counts, group(1) slots 3..5, and
  * group(2) this pass's own camera, accumulation buffer, and footprint uniform.
- * Layouts are explicit, never 'auto'. It owns its group(0) buffer, like tracePass:
+ * It owns its group(0) buffer, like tracePass:
  * it reads only counts, and the sim's is COMPUTE-only.
  */
 import type { AgentBuffers } from '../../../@types/sim/AgentBuffers';

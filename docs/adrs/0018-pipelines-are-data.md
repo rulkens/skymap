@@ -53,7 +53,7 @@ creates a pipeline, shader module or layout.**
 - The shared fake device enforces WebGPU's layout-compatibility rule in `setBindGroup`. At pipeline
   creation it also checks each layout against the bindings the linked WGSL declares: each entry's kind
   must match its declaration, and every binding the shader uses must have an entry.
-- Every spec has a required `label`, and dev builds log `uncapturederror`.
+- Every spec has a required `label`, and `initGpu` installs an `uncapturederror` listener in every build.
 
 **Not decided here:** device-loss recovery, typed bind-group resources, choosing specs by device
 capability, and samplers as specs (the last three are backlog items).

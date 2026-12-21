@@ -18,14 +18,10 @@
  * the first integrate. Sharing halves the buffer footprint (the larger tiers
  * are not cheap) and avoids per-mode bookkeeping.
  *
- * ### ONE explicit compute bind-group layout, never layout:'auto'
+ * ### ONE explicit compute bind-group layout
  *
- * `layout:'auto'` is out: auto-derived layouts are pipeline-SPECIFIC even when
- * the binding declarations are identical (a known WebGPU trap — see project
- * memory). With one shared buffer set we want ONE bind group
- * reused across all three compute pipelines, so we build an explicit
- * `GPUBindGroupLayout` + `GPUPipelineLayout` and create all three pipelines off
- * it. The `acc` buffer at @5 is advect-only state, but the WESL declares it for
+ * One shared buffer set means ONE bind group reused across all three compute
+ * pipelines, so all three are built off one explicit layout. The `acc` buffer at @5 is advect-only state, but the WESL declares it for
  * all three entry points (an unused module-scope binding is legal), so one
  * layout — and one bind group — drives `seed`, `advect`, and `streamline`. The
  * render side gets its own explicit layout (VERTEX-only visibility, because the
