@@ -7,6 +7,7 @@
 import type { PhoneArgs } from './@types/PhoneArgs';
 import type { PhoneCommand } from './@types/PhoneCommand';
 import { bootCommand } from './bootCommand';
+import { closeCommand } from './closeCommand';
 import { devicesCommand } from './devicesCommand';
 import { netCommand } from './netCommand';
 import { openCommand } from './openCommand';
@@ -27,6 +28,7 @@ const COMMANDS: Record<PhoneCommand, (args: PhoneArgs) => Promise<void>> = {
   trace: traceCommand,
   tap: tapCommand,
   swipe: swipeCommand,
+  close: closeCommand,
 };
 
 async function main(): Promise<void> {

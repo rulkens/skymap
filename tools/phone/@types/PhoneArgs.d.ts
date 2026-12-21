@@ -16,4 +16,5 @@ export type PhoneArgs = {
   readonly target: TapTarget | undefined; // tap target, or swipe start
   readonly to: Point | undefined; // swipe end
   readonly ms: number | undefined; // swipe duration
+  readonly origins: readonly string[]; // close only: every --origin given
 };
