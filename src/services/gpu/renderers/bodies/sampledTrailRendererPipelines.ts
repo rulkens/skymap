@@ -1,7 +1,6 @@
-import vsCode from '../../shaders/bodies/sampledTrail/vertex.wesl?static';
-import fsCode from '../../shaders/bodies/sampledTrail/fragment.wesl?static';
+import VERTEX from '../../shaders/bodies/sampledTrail/vertex.wesl?static';
+import FRAGMENT from '../../shaders/bodies/sampledTrail/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../lib/blendStates';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
@@ -20,9 +19,6 @@ export function endpointAttributes(firstLocation: number): GPUVertexAttribute[] 
     { shaderLocation: firstLocation + 1, offset: 12, format: 'float32x3' },
   ];
 }
-
-const VERTEX: ShaderSource = { label: 'sampledTrail.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'sampledTrail.fragment', code: fsCode };
 
 export const SAMPLED_TRAIL_LAYOUT = bindGroupLayoutSpec('sampled-trail-bgl', [
   bufferEntry(0, GPUShaderStage.FRAGMENT, 'uniform'),

@@ -1,16 +1,12 @@
 /** stellarStreamsPipelines — the streak billboard pipeline as data. */
 
-import vsCode from '../../../../services/gpu/shaders/stellarStreams/streaks/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/stellarStreams/streaks/fragment.wesl?static';
+import VERTEX from '../../../../services/gpu/shaders/stellarStreams/streaks/vertex.wesl?static';
+import FRAGMENT from '../../../../services/gpu/shaders/stellarStreams/streaks/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { STELLAR_STREAMS_RECORD_F32 } from '../../catalog/data/stellarStreamsFormat.constants';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const VERTEX: ShaderSource = { label: 'stellar-streams-vs', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'stellar-streams-fs', code: fsCode };
 
 export const STELLAR_STREAMS_LAYOUT = bindGroupLayoutSpec('stellar-streams-bgl', [
   bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),

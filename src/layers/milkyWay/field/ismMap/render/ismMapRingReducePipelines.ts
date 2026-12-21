@@ -1,12 +1,9 @@
 /** The ring-reduce kernels as data: one module, four entry points. */
 import type { ComputePipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
-import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
-import ringReduceWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ringReduce.wesl?static';
-
-const RING_REDUCE: ShaderSource = { label: 'galaxy:ismMapRingReduce', code: ringReduceWgsl };
+import RING_REDUCE from '../../../../../services/gpu/shaders/milkyWay/ismMap/ringReduce.wesl?static';
 
 /** Each kernel owns a disjoint binding range of the one module, so each gets its own group-0 layout. */
 export const RING_MEANS_LAYOUT = bindGroupLayoutSpec('ism-map-ring-means-bgl', [

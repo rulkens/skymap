@@ -6,17 +6,12 @@
 
 import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import flowComputeWgsl from '../../../../services/gpu/shaders/flow/compute.wesl?static';
-import flowVertexWgsl from '../../../../services/gpu/shaders/flow/vertex.wesl?static';
-import flowFragmentWgsl from '../../../../services/gpu/shaders/flow/fragment.wesl?static';
+import COMPUTE from '../../../../services/gpu/shaders/flow/compute.wesl?static';
+import VERTEX from '../../../../services/gpu/shaders/flow/vertex.wesl?static';
+import FRAGMENT from '../../../../services/gpu/shaders/flow/fragment.wesl?static';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const COMPUTE: ShaderSource = { label: 'flow.compute', code: flowComputeWgsl };
-const VERTEX: ShaderSource = { label: 'flow.vertex', code: flowVertexWgsl };
-const FRAGMENT: ShaderSource = { label: 'flow.fragment', code: flowFragmentWgsl };
 
 // Visibility COMPUTE on every entry; bindings mirror flow/compute.wesl @group(0).
 export const FLOW_COMPUTE_LAYOUT = bindGroupLayoutSpec('flow-compute-bgl', [

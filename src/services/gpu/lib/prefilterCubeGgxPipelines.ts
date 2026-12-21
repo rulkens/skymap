@@ -2,12 +2,9 @@
  * prefilterCubeGgxPipelines — the GGX prefilter pipeline as data, for a probe cube's format.
  */
 
-import prefilterCode from '../shaders/prefilterCube/prefilterCube.wesl?static';
+import PREFILTER_CUBE from '../shaders/prefilterCube/prefilterCube.wesl?static';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-
-const PREFILTER_CUBE: ShaderSource = { label: 'prefilterCube', code: prefilterCode };
 
 /** `PrefilterParams` in the shader: face u32, roughness f32, sampleCount u32, pad. */
 export const PREFILTER_PARAMS_BYTES = 16;

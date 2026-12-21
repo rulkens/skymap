@@ -3,15 +3,11 @@
  */
 
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import vsCode from '../../../../services/gpu/shaders/bodies/blackHoleLensing/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/bodies/blackHoleLensing/fragment.wesl?static';
+import VERTEX from '../../../../services/gpu/shaders/bodies/blackHoleLensing/vertex.wesl?static';
+import FRAGMENT from '../../../../services/gpu/shaders/bodies/blackHoleLensing/fragment.wesl?static';
 import { PREMULTIPLIED_OVER_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const VERTEX: ShaderSource = { label: 'blackHoleLensing.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'blackHoleLensing.fragment', code: fsCode };
 
 export const BLACK_HOLE_LENSING_LAYOUT = bindGroupLayoutSpec('black-hole-lensing-bgl', [
   bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),

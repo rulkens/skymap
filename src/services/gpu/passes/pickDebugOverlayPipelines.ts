@@ -2,16 +2,12 @@
  * pickDebugOverlayPipelines — the pick overlay's pipeline as data.
  */
 
-import vsCode from '../shaders/pickDebugOverlay/vertex.wesl?static';
-import fsCode from '../shaders/pickDebugOverlay/fragment.wesl?static';
+import VERTEX from '../shaders/pickDebugOverlay/vertex.wesl?static';
+import FRAGMENT from '../shaders/pickDebugOverlay/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { PREMULTIPLIED_OVER_BLEND } from '../lib/blendStates';
 import { bufferEntry } from '../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const VERTEX: ShaderSource = { label: 'pickDebugOverlay.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'pickDebugOverlay.fragment', code: fsCode };
 
 export const PICK_DEBUG_OVERLAY_LAYOUT = bindGroupLayoutSpec('pickDebugOverlay-bgl', [
   {

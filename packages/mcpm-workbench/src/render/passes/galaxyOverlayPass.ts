@@ -43,7 +43,7 @@ export function createGalaxyOverlayPass(opts: {
 }): GalaxyOverlayPass {
   const { device, agents } = opts;
 
-  const module = opts.makeShader(pointsWgsl, 'mcpm-galaxy-points');
+  const module = opts.makeShader(pointsWgsl.code, 'mcpm-galaxy-points');
 
   const camLayout = device.createBindGroupLayout({
     label: 'mcpm-galaxy-camera-layout',

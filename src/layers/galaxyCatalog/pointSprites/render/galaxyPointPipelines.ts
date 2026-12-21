@@ -1,9 +1,8 @@
 /** galaxyPointPipelines — the galaxy point-sprite colour pipeline as data. */
 
-import vsCode from '../../../../services/gpu/shaders/galaxyCatalog/points/vertex.wesl?static';
-import colorFsCode from '../../../../services/gpu/shaders/galaxyCatalog/points/colorFragment.wesl?static';
+import VERTEX from '../../../../services/gpu/shaders/galaxyCatalog/points/vertex.wesl?static';
+import FRAGMENT from '../../../../services/gpu/shaders/galaxyCatalog/points/colorFragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
@@ -11,9 +10,6 @@ import { SOURCE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayout
 import { FOCUS_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/focusUniforms';
 import { POINT_STRIDE, GALAXY_POINT_VERTEX_ATTRIBUTES } from './galaxyPointVertexLayout';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const VERTEX: ShaderSource = { label: 'points.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'points.colorFragment', code: colorFsCode };
 
 /** `@group(0)`: the per-frame uniforms, specific to this pipeline. */
 export const GALAXY_POINT_LAYOUT = bindGroupLayoutSpec('points-bgl-group0', [

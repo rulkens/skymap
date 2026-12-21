@@ -1,16 +1,8 @@
-import vsCode from '../../shaders/domeResample/vertex.wesl?static';
-import fsCode from '../../shaders/domeResample/fragment.wesl?static';
-import fsOcclusionCode from '../../shaders/domeResample/fragmentOcclusion.wesl?static';
+import VERTEX from '../../shaders/domeResample/vertex.wesl?static';
+import FRAGMENT from '../../shaders/domeResample/fragment.wesl?static';
+import FRAGMENT_OCCLUSION from '../../shaders/domeResample/fragmentOcclusion.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-
-const VERTEX: ShaderSource = { label: 'domeResample.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'domeResample.fragment', code: fsCode };
-const FRAGMENT_OCCLUSION: ShaderSource = {
-  label: 'domeResample.fragmentOcclusion',
-  code: fsOcclusionCode,
-};
 
 export const DOME_RESAMPLE_LAYOUT = bindGroupLayoutSpec('domeResample-bgl', [
   {

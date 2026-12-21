@@ -1,19 +1,11 @@
 /** The fluid ISM-map kernels as data: velocity, step, pack. */
 import type { ComputePipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
-import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
-import ismMapFluidVelocityWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapFluidVelocity.wesl?static';
-import ismMapFluidStepWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapFluidStep.wesl?static';
-import ismMapFluidPackWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapFluidPack.wesl?static';
-
-const VELOCITY: ShaderSource = {
-  label: 'galaxy:ismMapFluidVelocity',
-  code: ismMapFluidVelocityWgsl,
-};
-const STEP: ShaderSource = { label: 'galaxy:ismMapFluidStep', code: ismMapFluidStepWgsl };
-const PACK: ShaderSource = { label: 'galaxy:ismMapFluidPack', code: ismMapFluidPackWgsl };
+import VELOCITY from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapFluidVelocity.wesl?static';
+import STEP from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapFluidStep.wesl?static';
+import PACK from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapFluidPack.wesl?static';
 
 const CS = GPUShaderStage.COMPUTE;
 // Every texture read here is textureLoad only, hence unfilterable-float.

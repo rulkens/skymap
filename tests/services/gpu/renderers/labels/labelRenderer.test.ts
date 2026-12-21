@@ -178,14 +178,14 @@ describe('LabelRenderer occlusion variant', () => {
   it('the mask stages link without the sampled-depth joint, and read the mask in both', () => {
     // group(1) is one texture in the mask layout: a stray `lib::sceneDepth` binding in
     // either stage is a pipeline-validation error only a device reports.
-    for (const code of [vsOccludeMaskCode, fsOccludeMaskCode]) {
+    for (const code of [vsOccludeMaskCode.code, fsOccludeMaskCode.code]) {
       expect(code).toContain('occlusionMaskTex');
       expect(code).not.toContain('sceneDepthTex');
       expect(code).not.toContain('sceneColorTex');
     }
-    expect(vsOccludeMaskCode).toContain('fn vsOccludeMask');
-    expect(vsOccludeMaskCode).toContain('fn vsLeaderOccludeMask');
-    expect(vsOccludeMaskCode).not.toContain('fn vsOcclude(');
+    expect(vsOccludeMaskCode.code).toContain('fn vsOccludeMask');
+    expect(vsOccludeMaskCode.code).toContain('fn vsLeaderOccludeMask');
+    expect(vsOccludeMaskCode.code).not.toContain('fn vsOcclude(');
   });
 
   it('draws the occlusion pipeline through vsOcclude, never vs — vs must stay clear of group(1)', async () => {

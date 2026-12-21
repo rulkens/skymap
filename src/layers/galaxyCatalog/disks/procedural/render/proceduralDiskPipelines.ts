@@ -1,27 +1,14 @@
 /** proceduralDiskPipelines — the procedural disks' shaders, `@group(0)` layouts and pick pipeline as data. */
 
-import vsCode from '../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/vertex.wesl?static';
-import fsCode from '../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/fragment.wesl?static';
-import pickFsCode from '../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/pickFragment.wesl?static';
+import PROCEDURAL_DISK_VERTEX from '../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/vertex.wesl?static';
+import PROCEDURAL_DISK_FRAGMENT from '../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/fragment.wesl?static';
+import PICK_FRAGMENT from '../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/pickFragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
 import { FOCUS_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/focusUniforms';
 import { QUAD_INSTANCE_BUFFER } from '../../quad/render/instancedQuadPipelines';
 import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-export const PROCEDURAL_DISK_VERTEX: ShaderSource = {
-  label: 'proceduralDisks.vertex',
-  code: vsCode,
-};
-export const PROCEDURAL_DISK_FRAGMENT: ShaderSource = {
-  label: 'proceduralDisks.fragment',
-  code: fsCode,
-};
-
-const PICK_VERTEX: ShaderSource = { label: 'proceduralDisks.pick.vs', code: vsCode };
-const PICK_FRAGMENT: ShaderSource = { label: 'proceduralDisks.pick.fs', code: pickFsCode };
 
 /** The visual pipeline's layout: no atlas. Tagged VERTEX | FRAGMENT though the fragment doesn't read `u`, so the signature matches the pick layout. */
 export const PROCEDURAL_DISK_LAYOUT = bindGroupLayoutSpec('proceduralDisks-bgl', [
@@ -42,7 +29,7 @@ export function proceduralPickPipeline(reversedZ: boolean): RenderPipelineSpec {
   return {
     label: 'proceduralDisks-pick-pipeline',
     layout: [PROCEDURAL_PICK_CAMERA_LAYOUT, FOCUS_UNIFORMS_LAYOUT],
-    vertex: { module: PICK_VERTEX, entryPoint: 'vs', buffers: [QUAD_INSTANCE_BUFFER] },
+    vertex: { module: PROCEDURAL_DISK_VERTEX, entryPoint: 'vs', buffers: [QUAD_INSTANCE_BUFFER] },
     fragment: {
       module: PICK_FRAGMENT,
       entryPoint: 'fsPick',

@@ -7,19 +7,12 @@ import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@typ
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { DUAL_SOURCE_BLEND } from '../../../../data/rendering/dualSourceBlend';
 import { PROBE_FACE_DEPTH_STATE } from '../data/probeFaceDepthState';
-import bakeCode from '../../../../services/gpu/shaders/atmosphere/aerialPerspective/bake.wesl?static';
-import applyCode from '../../../../services/gpu/shaders/atmosphere/aerialPerspective/fragment.wesl?static';
-import dualSourceCode from '../../../../services/gpu/shaders/atmosphere/aerialPerspective/fragmentDualSource.wesl?static';
+import BAKE from '../../../../services/gpu/shaders/atmosphere/aerialPerspective/bake.wesl?static';
+import APPLY from '../../../../services/gpu/shaders/atmosphere/aerialPerspective/fragment.wesl?static';
+import DUAL_SOURCE from '../../../../services/gpu/shaders/atmosphere/aerialPerspective/fragmentDualSource.wesl?static';
 
 /** HDR in-scatter exceeds 1.0, so the volumes cannot be an 8-bit format. */
 export const FROXEL_FORMAT: GPUTextureFormat = 'rgba16float';
-
-const BAKE: ShaderSource = { label: 'atmosphere.aerialPerspective.bake', code: bakeCode };
-const APPLY: ShaderSource = { label: 'atmosphere.aerialPerspective.fragment', code: applyCode };
-const DUAL_SOURCE: ShaderSource = {
-  label: 'atmosphere.aerialPerspective.fragmentDualSource',
-  code: dualSourceCode,
-};
 
 // Mirrors `bake.wesl`'s `@group(0)` exactly. Explicit, never `layout: 'auto'`
 // — auto-derived layouts are pipeline-specific even when the bindings match.

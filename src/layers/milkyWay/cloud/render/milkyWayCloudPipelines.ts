@@ -11,11 +11,8 @@ import type { ShaderSource } from '../../../../../packages/shared/src/@types/ren
 import { GEN_RECORD_BYTES } from '../../../../services/engine/galaxyGenerator/v1/genRecordBytes';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 
-import starsCode from '../../../../services/gpu/shaders/milkyWay/sprites/stars.wesl?static';
-import dustCode from '../../../../services/gpu/shaders/milkyWay/sprites/dust.wesl?static';
-
-const STARS: ShaderSource = { label: 'milkyWayCloud.stars', code: starsCode };
-const DUST: ShaderSource = { label: 'milkyWayCloud.dust', code: dustCode };
+import STARS from '../../../../services/gpu/shaders/milkyWay/sprites/stars.wesl?static';
+import DUST from '../../../../services/gpu/shaders/milkyWay/sprites/dust.wesl?static';
 
 // Dust's MULTIPLY blend: the fragment's transmittance T composes as `T * dst`,
 // exactly how extinction works (no light behind dust => 0). Swapped factors

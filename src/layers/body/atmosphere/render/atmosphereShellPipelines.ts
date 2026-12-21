@@ -6,28 +6,15 @@ import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@typ
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { PROBE_FACE_DEPTH_STATE } from '../data/probeFaceDepthState';
 import { DUAL_SOURCE_BLEND } from '../../../../data/rendering/dualSourceBlend';
-import transmittanceCode from '../../../../services/gpu/shaders/atmosphere/transmittanceLut.wesl?static';
-import multiScatterCode from '../../../../services/gpu/shaders/atmosphere/multiScatterLut.wesl?static';
-import skyViewCode from '../../../../services/gpu/shaders/atmosphere/skyViewLut.wesl?static';
-import shellVsCode from '../../../../services/gpu/shaders/atmosphere/shell/vertex.wesl?static';
-import shellFsCode from '../../../../services/gpu/shaders/atmosphere/shell/fragment.wesl?static';
-import shellDualSourceCode from '../../../../services/gpu/shaders/atmosphere/shell/fragmentDualSource.wesl?static';
+import TRANSMITTANCE from '../../../../services/gpu/shaders/atmosphere/transmittanceLut.wesl?static';
+import MULTI_SCATTER from '../../../../services/gpu/shaders/atmosphere/multiScatterLut.wesl?static';
+import SKY_VIEW from '../../../../services/gpu/shaders/atmosphere/skyViewLut.wesl?static';
+import SHELL_VERTEX from '../../../../services/gpu/shaders/atmosphere/shell/vertex.wesl?static';
+import SHELL_FRAGMENT from '../../../../services/gpu/shaders/atmosphere/shell/fragment.wesl?static';
+import SHELL_DUAL_SOURCE from '../../../../services/gpu/shaders/atmosphere/shell/fragmentDualSource.wesl?static';
 
 /** HDR in-scatter values exceed 1.0, so the LUTs cannot be an 8-bit format. */
 export const LUT_FORMAT: GPUTextureFormat = 'rgba16float';
-
-const TRANSMITTANCE: ShaderSource = {
-  label: 'atmosphere.transmittanceLut',
-  code: transmittanceCode,
-};
-const MULTI_SCATTER: ShaderSource = { label: 'atmosphere.multiScatterLut', code: multiScatterCode };
-const SKY_VIEW: ShaderSource = { label: 'atmosphere.skyViewLut', code: skyViewCode };
-const SHELL_VERTEX: ShaderSource = { label: 'atmosphere.shell.vertex', code: shellVsCode };
-const SHELL_FRAGMENT: ShaderSource = { label: 'atmosphere.shell.fragment', code: shellFsCode };
-const SHELL_DUAL_SOURCE: ShaderSource = {
-  label: 'atmosphere.shell.fragmentDualSource',
-  code: shellDualSourceCode,
-};
 
 // Layouts are explicit, never 'auto', and mirror each module's `@group(0)` exactly;
 // a mismatch is a silent mis-index. group 0: [0] ScatteringParams, [1] storage tex.

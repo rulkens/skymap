@@ -66,12 +66,12 @@ import {
 } from '../../quad/render/instancedQuadRenderer';
 import { FLOATS_PER_INSTANCE, BYTES_PER_INSTANCE } from '../../quad/render/instancedQuadPipelines';
 import {
-  PROCEDURAL_DISK_FRAGMENT,
   PROCEDURAL_DISK_LAYOUT,
-  PROCEDURAL_DISK_VERTEX,
   PROCEDURAL_PICK_CAMERA_LAYOUT,
   proceduralPickPipeline,
 } from './proceduralDiskPipelines';
+import PROCEDURAL_DISK_FRAGMENT from '../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/fragment.wesl?static';
+import PROCEDURAL_DISK_VERTEX from '../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/vertex.wesl?static';
 import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { packSelection } from '../../../../../data/selectionEncoding';
 import { writeCameraPrefix } from '../../../../../services/gpu/lib/cameraUniforms';

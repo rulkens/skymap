@@ -50,9 +50,8 @@ export const PLACE_DUST_LAYOUT = bindGroupLayoutSpec('ism-map-place-dust-bgl', [
 function placePipeline(
   name: string,
   layout: BindGroupLayoutSpec,
-  code: string,
+  shader: ShaderSource,
 ): ComputePipelineSpec {
-  const shader: ShaderSource = { label: `galaxy:${name}`, code };
   return {
     label: `galaxy:${name}Pipe`,
     layout: [layout],

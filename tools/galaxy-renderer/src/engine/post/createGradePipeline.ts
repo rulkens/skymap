@@ -20,7 +20,7 @@ export type GradePipeline = {
 
 export function createGradePipeline(deps: GradePipelineDeps): GradePipeline {
   const { device, makeShader, swapFormat } = deps;
-  const gradeMod = makeShader(gradeWgsl, 'galaxy:grade');
+  const gradeMod = makeShader(gradeWgsl.code, 'galaxy:grade');
   const gradePipe = device.createRenderPipeline({
     label: 'galaxy:gradePipe',
     layout: 'auto',

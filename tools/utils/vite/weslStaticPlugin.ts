@@ -1,6 +1,8 @@
 /**
- * weslStaticPlugin — links `import wgsl from './x.wesl?static'` into a WGSL
- * string module at build time, with the `wesl` linker.
+ * weslStaticPlugin — links `import SHADER from './x.wesl?static'` into a module
+ * whose default export is a `ShaderSource` (label = the `.wesl` path under the
+ * toml root, code = the linked WGSL), at build time, with the `wesl` linker.
+ * One module per `.wesl` file, so every importer shares one object.
  *
  * It reads its wesl.toml (`include` globs, `root`) and the shader sources ONCE
  * and shares them across every link; wesl-plugin, which this replaces, re-read
@@ -51,7 +53,8 @@ export function weslStaticPlugin(options: { weslToml?: string } = {}): Plugin {
       for (const f of files) this.addWatchFile(f);
       const rootModuleName = unixPath(path.relative(root, file)).replace(/\.wesl$/, '');
       const { dest } = await link({ weslSrc, rootModuleName, debugWeslRoot });
-      return `export const wgsl = ${JSON.stringify(dest)};\nexport default wgsl;\n`;
+      const label = unixPath(path.relative(root, file));
+      return `export const label = ${JSON.stringify(label)};\nexport const code = ${JSON.stringify(dest)};\nexport default { label, code };\n`;
     },
     watchChange(id) {
       if (id.endsWith('.wesl') || path.resolve(id) === tomlFile) project = null;

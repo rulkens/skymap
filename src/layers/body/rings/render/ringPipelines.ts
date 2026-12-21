@@ -2,14 +2,10 @@
 
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
-import vsCode from '../../../../services/gpu/shaders/bodies/ring/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/bodies/ring/fragment.wesl?static';
+import VERTEX from '../../../../services/gpu/shaders/bodies/ring/vertex.wesl?static';
+import FRAGMENT from '../../../../services/gpu/shaders/bodies/ring/fragment.wesl?static';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const VERTEX: ShaderSource = { label: 'ring.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'ring.fragment', code: fsCode };
 
 export const RING_LAYOUT = bindGroupLayoutSpec('ring-bgl', [
   bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),

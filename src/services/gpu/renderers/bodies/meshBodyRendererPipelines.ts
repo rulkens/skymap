@@ -1,10 +1,9 @@
-import vsCode from '../../shaders/bodies/meshBody/vertex.wesl?static';
-import fsCode from '../../shaders/bodies/meshBody/fragment.wesl?static';
-import contactVsCode from '../../shaders/bodies/contactShadow/vertex.wesl?static';
-import contactFsCode from '../../shaders/bodies/contactShadow/fragment.wesl?static';
-import shadowVsCode from '../../shaders/bodies/meshShadow/vertex.wesl?static';
+import VERTEX from '../../shaders/bodies/meshBody/vertex.wesl?static';
+import FRAGMENT from '../../shaders/bodies/meshBody/fragment.wesl?static';
+import CONTACT_VERTEX from '../../shaders/bodies/contactShadow/vertex.wesl?static';
+import CONTACT_FRAGMENT from '../../shaders/bodies/contactShadow/fragment.wesl?static';
+import SHADOW_VERTEX from '../../shaders/bodies/meshShadow/vertex.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { CONTACT_SHADOW_UNIFORM_BYTES } from '../../../../data/mesh/contactShadowUniformLayout';
 import { MESH_BODY_UNIFORM_BYTES } from '../../../../data/mesh/meshBodyUniformLayout';
@@ -23,12 +22,6 @@ export const PROBE_BINDING = 5;
 
 // `MeshShadowDepthUniforms` (shaders/bodies/meshShadow/io.wesl): one mat4.
 export const SHADOW_DEPTH_UNIFORM_BYTES = 64;
-
-const VERTEX: ShaderSource = { label: 'meshBody.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'meshBody.fragment', code: fsCode };
-const CONTACT_VERTEX: ShaderSource = { label: 'contactShadow.vertex', code: contactVsCode };
-const CONTACT_FRAGMENT: ShaderSource = { label: 'contactShadow.fragment', code: contactFsCode };
-const SHADOW_VERTEX: ShaderSource = { label: 'meshShadow.vertex', code: shadowVsCode };
 
 // Group 0 holds what a body owns, group 1 what the renderer owns. Binding 1
 // of group 0 is vacant: the sampler lives in group 1, and renumbering the

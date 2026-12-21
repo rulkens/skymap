@@ -8,25 +8,18 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import haloVsCode from '../../../../services/gpu/shaders/structureMarker/halo.wesl?static';
-import haloFsCode from '../../../../services/gpu/shaders/structureMarker/halo.wesl?static';
-import ringVsCode from '../../../../services/gpu/shaders/structureMarker/ring.wesl?static';
-import ringFsCode from '../../../../services/gpu/shaders/structureMarker/ring.wesl?static';
-import ringPickVsCode from '../../../../services/gpu/shaders/structureMarker/ring.wesl?static';
-import ringPickFsCode from '../../../../services/gpu/shaders/structureMarker/ringPick.wesl?static';
+import HALO_VS from '../../../../services/gpu/shaders/structureMarker/halo.wesl?static';
+import HALO_FS from '../../../../services/gpu/shaders/structureMarker/halo.wesl?static';
+import RING_VS from '../../../../services/gpu/shaders/structureMarker/ring.wesl?static';
+import RING_FS from '../../../../services/gpu/shaders/structureMarker/ring.wesl?static';
+import RING_PICK_VS from '../../../../services/gpu/shaders/structureMarker/ring.wesl?static';
+import RING_PICK_FS from '../../../../services/gpu/shaders/structureMarker/ringPick.wesl?static';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { ADDITIVE_BLEND, PREMULTIPLIED_OVER_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { COSMO, NEAR0, SLAB_REVERSED_Z } from '../../../../services/engine/frame/slabs';
 import { pickDepthFormat } from '../../../../services/engine/frame/pickProgram';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const HALO_VS: ShaderSource = { label: 'structureMarker.halo.vs', code: haloVsCode };
-const HALO_FS: ShaderSource = { label: 'structureMarker.halo.fs', code: haloFsCode };
-const RING_VS: ShaderSource = { label: 'structureMarker.ring.vs', code: ringVsCode };
-const RING_FS: ShaderSource = { label: 'structureMarker.ring.fs', code: ringFsCode };
-const RING_PICK_VS: ShaderSource = { label: 'structureMarker.pick.vs', code: ringPickVsCode };
-const RING_PICK_FS: ShaderSource = { label: 'structureMarker.pick.fs', code: ringPickFsCode };
 
 export const MARKER_CAMERA_LAYOUT = bindGroupLayoutSpec('structure-marker-camera-bgl', [
   bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),

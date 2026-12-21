@@ -2,15 +2,11 @@
 
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import type { TextureKind } from '../../../../@types/data/TextureKind';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
-import vsCode from '../../../../services/gpu/shaders/bodies/earth/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/bodies/earth/fragment.wesl?static';
+import VERTEX from '../../../../services/gpu/shaders/bodies/earth/vertex.wesl?static';
+import FRAGMENT from '../../../../services/gpu/shaders/bodies/earth/fragment.wesl?static';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const VERTEX: ShaderSource = { label: 'earth.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'earth.fragment', code: fsCode };
 
 /**
  * Per-kind binding and 1x1 placeholder texel (one byte per channel of the kind's

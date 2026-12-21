@@ -56,7 +56,7 @@ describe('createDomeResampleRenderer', () => {
 
   it('the mask resample takes a single texel', () => {
     // rg32float is unfilterable: a `textureSample` here fails validation on a device only.
-    expect(fsOcclusionCode).toContain('textureLoad');
-    expect(fsOcclusionCode).not.toContain('textureSample');
+    expect(fsOcclusionCode.code).toContain('textureLoad');
+    expect(fsOcclusionCode.code).not.toContain('textureSample');
   });
 });

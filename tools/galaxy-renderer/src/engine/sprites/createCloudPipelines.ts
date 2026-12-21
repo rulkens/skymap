@@ -47,7 +47,7 @@ export function createCloudPipelines(deps: CloudPipelineDeps): CloudPipelines {
   // The instance layout reads `pos@0, color@12, (size, brightness)@24` off
   // `generate.wesl`'s own record, unchanged from the tool's former star pass —
   // which is what makes the shader swap a shader swap and nothing more.
-  const starMod = makeShader(starWgsl, 'galaxy:star');
+  const starMod = makeShader(starWgsl.code, 'galaxy:star');
   const starPipe = device.createRenderPipeline({
     label: 'galaxy:starPipe',
     layout: 'auto',
@@ -85,7 +85,7 @@ export function createCloudPipelines(deps: CloudPipelineDeps): CloudPipelines {
   // The runtime's `milkyWay/sprites/dust.wesl`, drawn FULL-RES into `sceneTex`
   // (not the aggregate) — the app's split, because multiplicative
   // transmittance has to land on the real accumulation.
-  const dustMod = makeShader(dustWgsl, 'galaxy:dust');
+  const dustMod = makeShader(dustWgsl.code, 'galaxy:dust');
   const dustPipe = device.createRenderPipeline({
     label: 'galaxy:dustPipe',
     layout: 'auto',

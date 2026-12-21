@@ -1,15 +1,11 @@
 /** starPipelines — the resolved-star sphere pipeline (earthRenderer's depth profile, OVER-blended) as data. */
 
-import vsCode from '../../../../services/gpu/shaders/bodies/star/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/bodies/star/fragment.wesl?static';
+import VERTEX from '../../../../services/gpu/shaders/bodies/star/vertex.wesl?static';
+import FRAGMENT from '../../../../services/gpu/shaders/bodies/star/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const VERTEX: ShaderSource = { label: 'star.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'star.fragment', code: fsCode };
 
 /** Binding 0 is visible to both stages: the vertex stage reads `mvp`, the fragment `tint` and `opacity`. */
 export const STAR_LAYOUT = bindGroupLayoutSpec('star-bgl', [

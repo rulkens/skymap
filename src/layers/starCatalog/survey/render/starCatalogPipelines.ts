@@ -3,21 +3,15 @@
  * pick pipelines share (the pick twin is group-equivalent), as data.
  */
 
-import vsCode from '../../../../services/gpu/shaders/starCatalog/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/starCatalog/fragment.wesl?static';
-import pickFsCode from '../../../../services/gpu/shaders/starCatalog/pickFragment.wesl?static';
+import VERTEX from '../../../../services/gpu/shaders/starCatalog/vertex.wesl?static';
+import FRAGMENT from '../../../../services/gpu/shaders/starCatalog/fragment.wesl?static';
+import PICK_FRAGMENT from '../../../../services/gpu/shaders/starCatalog/pickFragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { OCTREE_CUT_DRAW_LAYOUT } from '../../../../services/gpu/octree/octreeCutGpuPipelines';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const VERTEX: ShaderSource = { label: 'starCatalog.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'starCatalog.fragment', code: fsCode };
-const PICK_VERTEX: ShaderSource = { label: 'starCatalogPick.vertex', code: vsCode };
-const PICK_FRAGMENT: ShaderSource = { label: 'starCatalogPick.pickFragment', code: pickFsCode };
 
 export const STAR_CAMERA_LAYOUT = bindGroupLayoutSpec('star-catalog-camera-bgl', [
   // FRAGMENT for the pick fragment's `pickCode` read (starCatalog/pickFragment.wesl).
@@ -56,7 +50,7 @@ export function starCatalogPickPipeline(reversedZ: boolean): RenderPipelineSpec 
   return {
     label: 'star-catalog-pick-pipeline',
     layout: STAR_LAYOUTS,
-    vertex: { module: PICK_VERTEX, entryPoint: 'vs' },
+    vertex: { module: VERTEX, entryPoint: 'vs' },
     fragment: {
       module: PICK_FRAGMENT,
       entryPoint: 'fsPick',

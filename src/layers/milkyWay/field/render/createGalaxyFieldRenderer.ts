@@ -53,7 +53,9 @@ import {
   FIELD_HEADER_FLOATS,
   packFieldHeaderUniforms,
 } from '../header/render/packFieldUniforms';
-import { DUST_NOISE_BAKE, STAR_GRAIN_BAKE, WARP_NOISE_BAKE } from './bakeVolumePipelines';
+import DUST_NOISE_BAKE from '../../../../services/gpu/shaders/milkyWay/field/dustNoiseBake.wesl?static';
+import STAR_GRAIN_BAKE from '../../../../services/gpu/shaders/milkyWay/field/starGrainBake.wesl?static';
+import WARP_NOISE_BAKE from '../../../../services/gpu/shaders/milkyWay/field/warpNoiseBake.wesl?static';
 import { bakeVolumeTexture } from './bakeVolumeTexture';
 import type { BakeVolumeTextureSpec } from './bakeVolumeTexture';
 import { createGrowOnlyRecordBuffer } from './createGrowOnlyRecordBuffer';
