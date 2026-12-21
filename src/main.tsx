@@ -67,6 +67,7 @@ import { installRecorderHook } from './state/recorder/installRecorderHook';
 import { initialTierFromViewport } from './utils/initialTierFromViewport';
 import { injectAnalytics } from './utils/analytics/injectAnalytics';
 import { renderUnsupportedPageHtml } from './unsupportedPage';
+import { pingWorkerHook } from './services/worker/pingWorkerHook';
 // Side-effect import — defines design-token custom properties on `:root`
 // and the page-level reset.  Loaded once at app boot so every CSS module
 // can reference `var(--token-name)`.
@@ -84,6 +85,7 @@ if (!root) {
 // before the WebGPU gate so visitors on unsupported browsers are counted too:
 // the <script> lands in <head> and survives the body.innerHTML swap below.
 injectAnalytics();
+if (hasUrlGate('pingworker')) pingWorkerHook();
 
 if (typeof navigator === 'undefined' || typeof navigator.gpu === 'undefined') {
   // No WebGPU — swap the entire document body for the static unsupported

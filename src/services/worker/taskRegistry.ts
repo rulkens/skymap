@@ -1,0 +1,10 @@
+import type { TaskRow } from './@types/TaskRow';
+
+/**
+ * TASKS: every function that runs off the main thread. Row key = the task module's single
+ * export. Rows import lazily so a task's code is fetched by a worker, never the main bundle.
+ * `ping` is the pool's smoke row: the tests run the real pool through it.
+ */
+export const TASKS = {
+  ping: { load: () => import('./pingTask.task') },
+} as const satisfies Record<string, TaskRow>;
