@@ -12,6 +12,7 @@
  * instance buffer, and the additive depthless hdr pipeline profile.
  */
 
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { describe, it, expect, vi } from 'vitest';
 import { fakeGpuDevice, type FakePass } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createOrbitTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/orbitTrailRenderer';
@@ -24,7 +25,7 @@ import {
   MAX_ORBIT_OCCLUDERS,
   RIBBON_SEGMENTS,
 } from '../../../../../src/data/bodies/orbitTrailConstants';
-import { compilesInFlight } from '../../../../../packages/shared/src/services/gpu/pipelines/compilesInFlight';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 // An empty per-frame occluder list — every draw below takes one.
 const NO_OCCLUDERS = { count: 0, spheresKm: new Float32Array(MAX_ORBIT_OCCLUDERS * 4) };
@@ -42,7 +43,8 @@ function noDepthFrame(view: GPUTextureView = mockDepthView()) {
 
 async function setup() {
   const device = fakeGpuDevice();
-  const renderer = await createOrbitTrailRenderer(device, 'rgba16float');
+  const renderer = createOrbitTrailRenderer(device, 'rgba16float');
+  await compiled(device, ...(renderer.pipelineSpecs(false) as RenderPipelineSpec[]));
   const newPass = (): { pass: GPURenderPassEncoder; record: FakePass } => {
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
     return { pass, record: device.calls.passes.at(-1)! };
@@ -102,17 +104,15 @@ describe('createOrbitTrailRenderer', () => {
     expect(Array.from(vbs[0]!.attributes)).toEqual(expectedAttributes);
   });
 
-  it('builds the production ribbon pipeline — vsRibbon + fs — and the debug one only on first use', async () => {
-    const { device, renderer, newPass } = await setup();
+  it('declares the production ribbon pipeline — vsRibbon + fs — and the debug one only for the overlay', async () => {
+    const { device, renderer } = await setup();
     const [production] = device.calls.createRenderPipelineAsync;
     expect(device.calls.createRenderPipelineAsync).toHaveLength(1);
     expect(production!.vertex.entryPoint).toBe('vsRibbon');
     expect(production!.fragment!.entryPoint).toBe('fs');
 
-    const instances = new Float32Array(INSTANCE_FLOATS);
-    const args = { instances, count: 1, occluders: NO_OCCLUDERS, depth: noDepthFrame() };
-    renderer.draw(newPass().pass, { ...args, showImpostor: true });
-    expect(device.calls.createRenderPipelineAsync).toHaveLength(2);
+    expect(renderer.pipelineSpecs(true)).toHaveLength(2);
+    await compiled(device, ...(renderer.pipelineSpecs(true) as RenderPipelineSpec[]));
     expect(device.calls.createRenderPipelineAsync[1]!.fragment!.entryPoint).toBe(
       'fsImpostorRibbon',
     );
@@ -283,11 +283,12 @@ describe('createOrbitTrailRenderer', () => {
     expect(argsOf(record, 'draw').at(-1)![1]).toBe(7);
   });
 
-  it('the impostor overlay draws the ribbon hull only when enabled and its pipeline is built', async () => {
+  it('the impostor overlay draws the ribbon hull only when enabled', async () => {
     // debug.overlays['orbit-trail-impostor']: the extra draw reuses the SAME
     // vertex count as the production draw — the overlay is a lens over the
     // real geometry, not an independently-derived footprint.
     const { device, renderer, newPass } = await setup();
+    await compiled(device, ...(renderer.pipelineSpecs(true) as RenderPipelineSpec[]));
     const instances = new Float32Array(10 * INSTANCE_FLOATS);
     const count = 7;
     const args = { instances, count, occluders: NO_OCCLUDERS, depth: noDepthFrame() };
@@ -296,13 +297,6 @@ describe('createOrbitTrailRenderer', () => {
     renderer.draw(off.pass, args);
     expect(argsOf(off.record, 'draw')).toHaveLength(1);
 
-    // The first enabled frame starts the build and draws only the production ribbon.
-    const pending = newPass();
-    renderer.draw(pending.pass, { ...args, showImpostor: true });
-    expect(argsOf(pending.record, 'draw')).toHaveLength(1);
-
-    expect(compilesInFlight(device)).toBeGreaterThan(0);
-    await vi.waitFor(() => expect(compilesInFlight(device)).toBe(0));
     const on = newPass();
     renderer.draw(on.pass, { ...args, showImpostor: true });
     expect(argsOf(on.record, 'draw')).toEqual([

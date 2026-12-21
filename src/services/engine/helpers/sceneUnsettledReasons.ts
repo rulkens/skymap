@@ -9,14 +9,14 @@ import type { EngineState } from '../../../@types/engine/state/EngineState';
 export function sceneUnsettledReasons(
   state: Pick<
     EngineState,
-    'booted' | 'fadesAnimating' | 'layersLoading' | 'pipelinesCompiling' | 'slotsByKey'
+    'booted' | 'fadesAnimating' | 'layersLoading' | 'pipelinesPending' | 'slotsByKey'
   >,
 ): string[] {
   if (!state.booted) return ['engine booting'];
   const reasons: string[] = [];
   if (state.fadesAnimating) reasons.push('fade running');
   if (state.layersLoading) reasons.push('layer streaming');
-  if (state.pipelinesCompiling) reasons.push('pipelines compiling');
+  if (state.pipelinesPending) reasons.push('pipelines compiling');
   for (const [key, slot] of state.slotsByKey) {
     const kind = slot.state().kind;
     if (kind === 'loading' || kind === 'committing') reasons.push(`asset ${String(key)} ${kind}`);

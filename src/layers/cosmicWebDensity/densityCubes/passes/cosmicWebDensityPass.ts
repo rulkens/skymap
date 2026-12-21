@@ -27,6 +27,8 @@ export function cosmicWebDensityPass(
       ctx.snapshot.plans.get(planner, ctx).draw
         ? deriveCosmicWebDensityLiveness(runtime, state, ctx, fade)
         : null,
+    levelsWanted: (state) =>
+      Object.values(state.settings.cosmicWebDensity.items).some((s) => s.enabled && s.showLevels),
     inputs: (_state, ctx) => ctx.snapshot.plans.get(planner, ctx).inputs,
   });
 }

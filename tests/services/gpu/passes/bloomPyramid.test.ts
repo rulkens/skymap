@@ -12,6 +12,9 @@
  *     frames into garbage or drop the pyramid's accumulation.
  */
 import { describe, it, expect } from 'vitest';
+import { DEFAULT_FILM } from '../../../../src/data/film/filmDefaults';
+import { compiled } from '../../../helpers/gpu/trivialPipelineSpec';
+import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { createBloomPyramid } from '../../../../src/services/gpu/passes/bloomPyramid';
 import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
 
@@ -41,10 +44,18 @@ function drawAndCapture(
   return { written, bound };
 }
 
+// Streak and veil on, so every stage's pipeline is declared.
+const FILM_ON = {
+  ...DEFAULT_FILM,
+  enabled: true,
+  glow: { ...DEFAULT_FILM.glow, streakStrength: 1, veil: 1 },
+};
+
 describe('createBloomPyramid', () => {
   it('upsample and fold blend additively, band reverse-subtracts; bright, downsample, streak and veil overwrite', async () => {
     const device = fakeGpuDevice();
-    await createBloomPyramid(device, 'rgba16float');
+    const bloom = createBloomPyramid(device, 'rgba16float');
+    await compiled(device, ...(bloom.pipelineSpecs(FILM_ON) as RenderPipelineSpec[]));
     const blendOf = (stage: string) =>
       (
         device.calls.createRenderPipelineAsync.find(
@@ -68,7 +79,8 @@ describe('createBloomPyramid', () => {
 
   it('each draw writes and binds its own per-level uniform buffer', async () => {
     const device = fakeGpuDevice();
-    const bloom = await createBloomPyramid(device, 'rgba16float');
+    const bloom = createBloomPyramid(device, 'rgba16float');
+    await compiled(device, ...(bloom.pipelineSpecs(FILM_ON) as RenderPipelineSpec[]));
     const pass = renderPass(device);
     const view = {} as GPUTextureView;
 
@@ -100,7 +112,7 @@ describe('createBloomPyramid', () => {
   });
 
   it('destroy() releases the uniform buffers without throwing', async () => {
-    const bloom = await createBloomPyramid(fakeGpuDevice(), 'rgba16float');
+    const bloom = createBloomPyramid(fakeGpuDevice(), 'rgba16float');
     expect(() => bloom.destroy()).not.toThrow();
   });
 });

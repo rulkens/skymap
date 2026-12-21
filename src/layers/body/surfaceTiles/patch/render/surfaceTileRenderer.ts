@@ -15,15 +15,13 @@
 
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
 import type { SurfaceEffect } from '../../format/@types/SurfaceEffect';
-import type { SurfaceTileVariantPipelines } from '../@types/SurfaceTileVariantPipelines';
 import type { SurfaceTileRenderer } from '../@types/SurfaceTileRenderer';
 import { IDENTITY_MAT3 } from '../../../../../utils/math/identityMat3';
 import { patchOriginRelEyeM } from '../subsystems/patchOriginRelEyeM';
 import { surfacePatchIndices } from '../subsystems/surfacePatchIndices';
 import { surfaceEffectsKey } from '../../plan/subsystems/surfaceEffectsKey';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { lazyCompile } from '../../../../../../packages/shared/src/services/gpu/pipelines/lazyCompile';
-import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   PATCH_INSTANCE_BYTES,
   SURFACE_TILE_UNIFORM_BYTES,
@@ -60,14 +58,14 @@ const NO_NIGHT_RECT: Readonly<Vec4> = [0, 0, 0, 0];
  *   `resolveDepthCompare` with intent `'nearer-or-equal'` (see the module header).
  * @param horizonConstants `horizonLookupConstants`, passed to the fragment stage as is.
  */
-export async function createSurfaceTileRenderer(
+export function createSurfaceTileRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
   resolution: number,
   horizonConstants: Record<string, GPUPipelineConstantValue>,
-): Promise<SurfaceTileRenderer> {
+): SurfaceTileRenderer {
   // Mirrors earthRenderer's whole-globe sampler: these views carry the base globe's mip chain.
   const baseSampler = device.createSampler({
     label: 'surface-tile-base-sampler',
@@ -148,30 +146,14 @@ export async function createSurfaceTileRenderer(
   );
   const sharedBindings = new Set(SHARED_LAYOUT_ENTRIES.map((entry) => entry.binding));
 
-  // Compiled on the first draw with tiles, not at boot: the globe beneath covers the
-  // gap, and an Earth-fragment compile would otherwise sit on every cold start.
-  const entries = Object.entries(SURFACE_TILE_SHADER_VARIANTS);
+  // Compiled on the first frame the row is enabled, not at boot: the globe beneath
+  // covers the gap, and an Earth-fragment compile would otherwise sit on every cold start.
   const specFor = (key: string, cullMode: GPUCullMode) =>
     surfaceTilePipelineSpec(key, cullMode, targetFormat, depthFormat, reversedZ, horizonConstants);
-  const variants = lazyCompile('surfaceTile', async () => {
-    const pipelines = await Promise.all(
-      entries.flatMap(([key]) => [
-        renderPipeline(device, specFor(key, 'back')),
-        renderPipeline(device, specFor(key, 'front')),
-      ]),
-    );
-    return new Map<string, SurfaceTileVariantPipelines>(
-      entries.map(([key, variant], i) => [
-        key,
-        {
-          bindGroupLayout: bindGroupLayout(device, variant.layout),
-          pipeline: pipelines[2 * i]!,
-          mirroredPipeline: pipelines[2 * i + 1]!,
-          bindings: variant.bindings,
-        },
-      ]),
-    );
-  });
+  const pipelineSpecs = Object.keys(SURFACE_TILE_SHADER_VARIANTS).flatMap((key) => [
+    specFor(key, 'back'),
+    specFor(key, 'front'),
+  ]);
 
   const uniformBuffer = device.createBuffer({
     label: 'surface-tile-uniform-buffer',
@@ -225,9 +207,6 @@ export async function createSurfaceTileRenderer(
     } = args;
     const tileCount = tiles.length;
     if (tileCount === 0) return;
-    const built = variants.get();
-    if (built === null) return;
-
     const key = surfaceEffectsKey(effects);
     const suppliedKey = surfaceEffectsKey(
       (Object.keys(effectInputs) as SurfaceEffect[]).filter(
@@ -239,7 +218,7 @@ export async function createSurfaceTileRenderer(
         `surfaceTileRenderer: effect inputs '${suppliedKey}' do not match effects '${key}'`,
       );
     }
-    const variant = built.get(key);
+    const variant = SURFACE_TILE_SHADER_VARIANTS[key];
     if (variant === undefined) {
       throw new Error(`surfaceTileRenderer: no shader variant for effects '${key}'`);
     }
@@ -351,7 +330,7 @@ export async function createSurfaceTileRenderer(
     })).filter(({ binding }) => sharedBindings.has(binding) || variant.bindings.includes(binding));
     const bindGroup = device.createBindGroup({
       label: `surface-tile-bg[${key}]`,
-      layout: variant.bindGroupLayout,
+      layout: bindGroupLayout(device, variant.layout),
       entries: [
         { binding: 0, resource: { buffer: uniformBuffer } },
         {
@@ -366,7 +345,7 @@ export async function createSurfaceTileRenderer(
       ],
     });
 
-    pass.setPipeline(args.mirrored ? variant.mirroredPipeline : variant.pipeline);
+    pass.setPipeline(pipeline(device, specFor(key, args.mirrored ? 'front' : 'back')));
     pass.setBindGroup(0, bindGroup);
     pass.setBindGroup(1, meshShadowBindGroup(meshShadows?.view ?? meshShadowStandInView));
     pass.setIndexBuffer(indexBuffer, 'uint16');
@@ -386,6 +365,7 @@ export async function createSurfaceTileRenderer(
   const renderer: SurfaceTileRenderer = {
     label: 'surfaceTileRenderer',
     draw,
+    pipelineSpecs,
     horizonStandInView,
     destroy,
   };

@@ -67,10 +67,6 @@ vi.mock('../../../../src/services/gpu/renderTargets', () => ({
 vi.mock('../../../../src/services/gpu/passes/compositor', () => ({
   createCompositor: vi.fn(() => makeStub('compositor')),
 }));
-// The renderTargets mock above has no rows for the program's composite dests to resolve against.
-vi.mock('../../../../src/services/gpu/passes/compositorVariants', () => ({
-  compositorVariants: vi.fn(() => []),
-}));
 
 vi.mock('../../../../src/layers/galaxyCatalog/disks/textured/render/texturedDiskRenderer', () => ({
   createTexturedDiskRenderer: vi.fn(() => makeStub('texturedDiskRenderer')),

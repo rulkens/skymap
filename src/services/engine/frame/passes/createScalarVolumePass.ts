@@ -20,6 +20,8 @@ export function createScalarVolumePass<Id extends string, K extends ShowKey = Sh
     name: erased.name,
     fade: erased.fade,
 
+    pipelines: (state) => erased.renderer.pipelineSpecs(erased.levelsWanted(state)),
+
     enabled(state, ctx, _view, fade) {
       return erased.liveness(state, ctx, fade) !== null;
     },

@@ -17,7 +17,7 @@ const scene = {
   booted: true,
   fadesAnimating: false,
   layersLoading: false,
-  pipelinesCompiling: false,
+  pipelinesPending: false,
   slotsByKey: new Map(),
 };
 const still = { tween: null, frameTween: null };

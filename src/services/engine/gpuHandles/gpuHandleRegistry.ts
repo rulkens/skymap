@@ -6,7 +6,6 @@
  */
 
 import { createCompositor } from '../../gpu/passes/compositor';
-import { compositorVariants } from '../../gpu/passes/compositorVariants';
 import { createRenderTargets } from '../../gpu/renderTargets';
 import { composeRenderTargetRows } from '../layer/composeRenderTargetRows';
 import { createBloomPyramid } from '../../gpu/passes/bloomPyramid';
@@ -50,13 +49,10 @@ export const GPU_HANDLE_ROWS = [
       createFocusUniformBuffer(deps.ctx.device),
   },
   {
+    // The destination format rides each draw, so a swap-format change needs no rebuild.
     key: 'compositor',
-    rebuildOnSwapFormat: true,
-    construct: async (state: EngineState, deps: GpuHandleConstructDeps) =>
-      createCompositor({
-        device: deps.ctx.device,
-        variants: compositorVariants(deps.ctx.format, state.layerTargets),
-      }),
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
+      createCompositor({ device: deps.ctx.device }),
   },
   {
     // `state`, not a defaults constant: `mw-aggregate`'s `scale` is a function of

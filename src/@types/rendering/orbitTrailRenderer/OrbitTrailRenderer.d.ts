@@ -21,6 +21,7 @@
  */
 
 import type { OrbitTrailDrawArgs } from './OrbitTrailDrawArgs';
+import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { Renderer } from '../Renderer';
 
 export type OrbitTrailRenderer = Renderer & {
@@ -30,4 +31,6 @@ export type OrbitTrailRenderer = Renderer & {
    * holding `args.depth.view` rebuilds only when that view's identity changes.
    */
   draw(pass: GPURenderPassEncoder, args: OrbitTrailDrawArgs): void;
+  /** Every pipeline `draw` fetches; `showImpostor` adds the debug ribbon. */
+  pipelineSpecs(showImpostor: boolean): readonly RenderPipelineSpec[];
 };

@@ -17,8 +17,9 @@ import type { FontMetrics } from '../../../../@types/rendering/FontMetrics';
 import type { LoadedFontAtlases } from '../../../../@types/rendering/LoadedFontAtlases';
 import { FONT_IDS } from '../../../../data/fonts';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { lazyCompile } from '../../../../../packages/shared/src/services/gpu/pipelines/lazyCompile';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
+import type { LabelVariant } from '../../../../@types/rendering/LabelVariant';
 import type { OverlaySceneOcclusion } from '../../../../@types/rendering/OverlaySceneOcclusion';
 import {
   OCCLUSION_COVERAGE_GROUP_INDEX,
@@ -50,13 +51,13 @@ import { packLabelStyleTable } from '../../../../utils/labels/packLabelStyleTabl
  * `targetFormat` is passed explicitly rather than read off `ctx.format`, so the target is
  * legible at the construction site. Labels are a post-tone-map overlay: the swap format.
  */
-export async function createLabelRenderer(
+export function createLabelRenderer(
   ctx: GpuContext,
   init: {
     targetFormat: GPUTextureFormat;
     atlases: LoadedFontAtlases;
   },
-): Promise<LabelRenderer> {
+): LabelRenderer {
   const { targetFormat, atlases } = init;
   const device = ctx.device;
 
@@ -71,19 +72,17 @@ export async function createLabelRenderer(
   const maskLayout = bindGroupLayout(device, LABEL_OCCLUSION_MASK_LAYOUT);
   const occlusionDepthFrameBuffer = createOcclusionDepthFrameBuffer(device, 'label-depth-frame');
 
-  const pair = async (variant: Parameters<typeof labelPipeline>[0]): Promise<LabelPipelines> => {
-    const [glyphs, leaders] = await Promise.all([
-      renderPipeline(device, labelPipeline(variant, 'glyphs', targetFormat)),
-      renderPipeline(device, labelPipeline(variant, 'leaders', targetFormat)),
-    ]);
-    return { glyphs, leaders };
-  };
+  const pairSpecs = (variant: LabelVariant): readonly RenderPipelineSpec[] => [
+    labelPipeline(variant, 'glyphs', targetFormat),
+    labelPipeline(variant, 'leaders', targetFormat),
+  ];
   // Picked per draw from the occlusion value handed over: a frame in which no foreground
   // body drew has none, and still paints its labels through a valid plain draw rather than
-  // an occlusion draw with group(1) unbound. The mask pair serves only the dome, so it
-  // compiles on first use.
-  const [plainPipelines, occludePipelines] = await Promise.all([pair('plain'), pair('occlude')]);
-  const maskPipelines = lazyCompile('label-mask', () => pair('mask'));
+  // an occlusion draw with group(1) unbound. The mask pair serves only the dome.
+  const pairOf = (variant: LabelVariant): LabelPipelines => ({
+    glyphs: pipeline(device, labelPipeline(variant, 'glyphs', targetFormat)),
+    leaders: pipeline(device, labelPipeline(variant, 'leaders', targetFormat)),
+  });
 
   const cornerBuffer = device.createBuffer({
     label: 'label-corners',
@@ -209,11 +208,9 @@ export async function createLabelRenderer(
     pass: GPURenderPassEncoder,
     scene: OverlaySceneOcclusion | undefined,
     sizePx: readonly [number, number],
-  ): LabelPipelines | null {
-    if (!scene) return plainPipelines;
+  ): LabelPipelines {
+    if (!scene) return pairOf('plain');
     if (scene.kind === 'mask') {
-      const masked = maskPipelines.get();
-      if (!masked) return null;
       // Rebuilt per draw, as the coverage group is: `reconcile()` replaces the view.
       pass.setBindGroup(
         OCCLUSION_COVERAGE_GROUP_INDEX,
@@ -223,7 +220,7 @@ export async function createLabelRenderer(
           entries: [{ binding: 0, resource: scene.maskView }],
         }),
       );
-      return masked;
+      return pairOf('mask');
     }
     writeOcclusionDepthFrame(device, occlusionDepthFrameBuffer, scene.frame, sizePx);
     pass.setBindGroup(
@@ -235,7 +232,7 @@ export async function createLabelRenderer(
         occlusionDepthFrameBuffer,
       ),
     );
-    return occludePipelines;
+    return pairOf('occlude');
   }
 
   function draw(
@@ -256,7 +253,6 @@ export async function createLabelRenderer(
     device.queue.writeBuffer(uniformBuffer, 0, uniformF32);
 
     const pipelines = bindScene(pass, scene, projection.sizePx);
-    if (!pipelines) return;
     // Leaders first, so the glyphs composite over the line where they meet; the shader
     // collapses the quad of a record without one.
     pass.setPipeline(pipelines.leaders);
@@ -283,6 +279,7 @@ export async function createLabelRenderer(
     label: 'labelRenderer',
     set,
     draw,
+    pipelinesFor: pairSpecs,
     destroy,
   };
   renderer satisfies Renderer;

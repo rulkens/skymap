@@ -20,7 +20,6 @@ import { mainViewSpec } from '../../../utils/camera/viewRig/mainViewSpec';
 import { ORIENTATION_FRAMES } from '../../../data/orientation/orientationFrames';
 import { resizeCanvasToDisplay } from '../../../../packages/shared/src/services/gpu/device';
 import { canvasDpr } from '../../../utils/browser/canvasDpr';
-import { compilesInFlight } from '../../../../packages/shared/src/services/gpu/pipelines/compilesInFlight';
 import { shouldKeepTicking } from '../helpers/shouldKeepTicking';
 import { runLabel3DProducers } from './runLabel3DProducers';
 import { runLabelDirector } from './runLabelDirector';
@@ -237,7 +236,7 @@ export function runFrame(state: EngineState, deps: RunFrameDeps, nowMs: number):
   const label3DAnimating = runLabel3DProducers(state, canvas);
   const labelsAnimating = cosmoLabelsAnimating || nearLabelsAnimating || label3DAnimating;
 
-  renderFrame({
+  const pipelinesPending = renderFrame({
     canvas,
     views,
     state,
@@ -257,7 +256,7 @@ export function runFrame(state: EngineState, deps: RunFrameDeps, nowMs: number):
   state.subsystems.fades.tick(nowMs);
   state.fadesAnimating = state.subsystems.fades.isAnyAnimating(nowMs) || labelsAnimating;
   state.layersLoading = snapshot.plans.loading;
-  state.pipelinesCompiling = compilesInFlight(deps.device) > 0;
+  state.pipelinesPending = pipelinesPending;
   const keepTicking = shouldKeepTicking(
     state,
     rootState,
@@ -266,7 +265,7 @@ export function runFrame(state: EngineState, deps: RunFrameDeps, nowMs: number):
       labelsAnimating,
       probeDue: state.cubemapCaptures.probe.due,
       // Read AFTER `renderFrame`: every planner row ran inside it.
-      layersAwake: snapshot.plans.awake || state.pipelinesCompiling,
+      layersAwake: snapshot.plans.awake || pipelinesPending,
     },
     deps.controlSchemes[next.scheme].drivers,
   );

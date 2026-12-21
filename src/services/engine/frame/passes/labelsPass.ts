@@ -18,6 +18,17 @@ export function labelsPass(row: LabelsPassRow): ContentPass {
     name: row.name,
     pickTarget: row.pickTarget,
 
+    // The mask pair serves only the dome; every other view reads the sampled body depth.
+    // `plain` is the fallback of a frame with no occlusion yet.
+    pipelines(state, view) {
+      const renderer = state.gpu[row.renderer];
+      if (renderer === null) return [];
+      return [
+        ...renderer.pipelinesFor('plain'),
+        ...renderer.pipelinesFor(view.sampledColour === undefined ? 'occlude' : 'mask'),
+      ];
+    },
+
     enabled(state, _ctx, _view) {
       return state.gpu[row.renderer] !== null && shownLabelRecords(state, row.slab) !== null;
     },

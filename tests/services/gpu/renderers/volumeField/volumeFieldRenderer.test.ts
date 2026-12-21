@@ -1,3 +1,4 @@
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { describe, it, expect, vi } from 'vitest';
 import type { Mat4 } from 'wgpu-matrix';
 import { descriptorOf, fakeGpuDevice, type FakePass } from '../../../../helpers/gpu/fakeGpuDevice';
@@ -8,7 +9,7 @@ import type { VolumeFieldSettings } from '../../../../../src/@types/settings/Vol
 import type { VolumeFieldDrawInputs } from '../../../../../src/@types/rendering/VolumeFieldDrawInputs';
 import type { VolumeFieldRendererDeps } from '../../../../../src/@types/rendering/VolumeFieldRendererDeps';
 import type { DetailRegionDraw } from '../../../../../src/@types/rendering/DetailRegionDraw';
-import { compilesInFlight } from '../../../../../packages/shared/src/services/gpu/pipelines/compilesInFlight';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 function fixture(): GpuVolume {
   return {
@@ -440,9 +441,9 @@ describe('createVolumeFieldRenderer detail regions', () => {
     expect(groupLabelOf(steady.group2)).not.toBe('density-region-placeholder');
   });
 
-  // The debug view must cost nothing until it is turned on: its pipelines start building on
-  // the first debug draw, which draws nothing, and the next draw goes through them.
-  it('showLevels draws the LEVELS twin of the chosen variant, built on first use only', async () => {
+  // The debug view must cost nothing until it is turned on: the pass declares its pipelines
+  // only while a field shows levels, and a draw through them needs them compiled.
+  it('showLevels draws the LEVELS twin of the chosen variant, declared on demand', async () => {
     const { device, renderer: r } = await build();
     const levelsBuilt = () =>
       device.calls.createRenderPipelineAsync.filter(
@@ -453,10 +454,11 @@ describe('createVolumeFieldRenderer detail regions', () => {
     r.attachRegion('mcpm', regionTexture());
     drawWith(device, r, FADING);
     expect(levelsBuilt()).toBe(0);
-    expect(drawWith(device, r, FADING, true).pipeline).toBe('none');
+    expect(r.pipelineSpecs(false)).toHaveLength(r.pipelineSpecs(true).length - 3);
+    expect(r.levelsReady()).toBe(false);
     expect(levelsBuilt()).toBe(3);
-    expect(compilesInFlight(device)).toBeGreaterThan(0);
-    await vi.waitFor(() => expect(compilesInFlight(device)).toBe(0));
+    await compiled(device, ...(r.pipelineSpecs(true) as RenderPipelineSpec[]));
+    expect(r.levelsReady()).toBe(true);
     expect(drawWith(device, r, FADING, true).pipeline).toBe('2-levels');
     expect(drawWith(device, r, STEADY, true).pipeline).toBe('1-levels');
     expect(drawWith(device, r, STEADY).pipeline).toBe('1');

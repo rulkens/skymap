@@ -17,6 +17,9 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
+import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
+import { compiled, trivialPipelineSpec } from '../../../helpers/gpu/trivialPipelineSpec';
 import { executeFrame } from '../../../../src/services/engine/frame/executeFrame';
 import { COSMO, NEAR0 } from '../../../../src/services/engine/frame/slabs';
 import { makeCosmoSlab } from '../../../fixtures/makeCosmoSlab';
@@ -34,6 +37,7 @@ import type { Slab } from '../../../../src/@types/engine/frame/Slab';
 import type { CubeFace } from '../../../../src/@types/rendering/CubeFace';
 import type { CaptureFaceContexts } from '../../../../src/@types/engine/frame/CaptureFaceContexts';
 import type { FrameContentPlanner } from '../../../../src/@types/engine/frame/FrameContentPlanner';
+import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RenderTargetSpec } from '../../../../src/@types/engine/frame/RenderTargetSpec';
 import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
 
@@ -275,9 +279,14 @@ function makeBodyCtx(bodyIds: readonly string[]): FrameView {
   return { ...base, slabs: [...base.slabs, ...bodySlabs] };
 }
 
+/** One device for the whole file, with the compositor's spec already compiled. */
+const DEVICE = fakeGpuDevice();
+const COMPOSITE_SPEC = trivialPipelineSpec('composite');
+await compiled(DEVICE, COMPOSITE_SPEC);
+
 type StateInit = {
   disabledPasses?: Record<string, boolean>;
-  compositor?: { draw: ReturnType<typeof vi.fn> };
+  compositor?: { draw: ReturnType<typeof vi.fn>; pipelineSpec?: () => RenderPipelineSpec };
   /** The probe row's subject this frame, and the renderer holding its probe. */
   probe?: { subject: string; probeOf: (id: string) => unknown };
 };
@@ -288,7 +297,7 @@ function makeState(init: StateInit = {}): EngineState {
       debug: { disabledPasses: init.disabledPasses ?? {} },
     },
     gpu: {
-      compositor: init.compositor ?? { draw: vi.fn() },
+      compositor: { pipelineSpec: () => COMPOSITE_SPEC, draw: vi.fn(), ...init.compositor },
       meshBodyRenderer: init.probe ? { probeOf: init.probe.probeOf } : null,
     },
     computes: [],
@@ -303,6 +312,7 @@ function makeArgs(over: {
   strategy?: RenderStrategy;
   timing?: GpuTimingService;
   state?: EngineState;
+  device?: GPUDevice;
   env?: ReturnType<typeof makeEncoderEnv>;
   ctx?: FrameView;
   /** The `sgrAStar` row's faces, body-less — wrapped into the keyed `captureContexts`. */
@@ -317,6 +327,7 @@ function makeArgs(over: {
   const env = over.env ?? makeEncoderEnv();
   const ctx = over.ctx ?? makeCtx();
   const args: ExecuteFrameArgs = {
+    device: over.device ?? DEVICE,
     encoder: env.encoder,
     ctx,
     state: over.state ?? makeState(),
@@ -360,6 +371,71 @@ function attachmentOfDraw(
 }
 
 // ── Tests ────────────────────────────────────────────────────────────────────
+
+describe('executeFrame — declared pipelines', () => {
+  /** A device whose compiles stay pending until `land()`. */
+  function slowDevice() {
+    const device = fakeGpuDevice();
+    const landers: (() => void)[] = [];
+    device.createRenderPipelineAsync = () =>
+      new Promise<GPURenderPipeline>((resolve) =>
+        landers.push(() => resolve({} as GPURenderPipeline)),
+      );
+    return { device, land: () => landers.splice(0).forEach((l) => l()) };
+  }
+  const SPEC = trivialPipelineSpec('declared');
+  const rowWith = (specs: readonly RenderPipelineSpec[]): SpyPass => ({
+    ...makeContentPass({ name: 'row' }),
+    pipelines: () => specs,
+  });
+  const programOf = (row: SpyPass): FrameStep[] => [
+    { kind: 'render', target: 'hdr', slab: COSMO, passes: [row] },
+  ];
+
+  it('the executor skips a row whose pipeline is compiling and votes pipelinesPending', () => {
+    const { device } = slowDevice();
+    const row = rowWith([SPEC]);
+    const { args } = makeArgs({ program: programOf(row), device });
+    expect(executeFrame(args)).toBe(true);
+    expect(row.draw).not.toHaveBeenCalled();
+  });
+
+  it('the executor draws the row once its pipeline lands', async () => {
+    const { device, land } = slowDevice();
+    const row = rowWith([SPEC]);
+    executeFrame(makeArgs({ program: programOf(row), device }).args);
+    land();
+    await renderPipeline(device, SPEC);
+
+    expect(executeFrame(makeArgs({ program: programOf(row), device }).args)).toBe(false);
+    expect(row.draw).toHaveBeenCalledTimes(1);
+  });
+
+  it('a row with no declaration draws and votes nothing', () => {
+    const row = makeContentPass({ name: 'row' });
+    expect(executeFrame(makeArgs({ program: programOf(row) }).args)).toBe(false);
+    expect(row.draw).toHaveBeenCalledTimes(1);
+  });
+
+  it('a composite whose variant is compiling is skipped, so nothing presents', () => {
+    const { device } = slowDevice();
+    const hdr = makeContentPass({ name: 'a' });
+    const draw = vi.fn();
+    const program: FrameStep[] = [
+      { kind: 'render', target: 'hdr', slab: COSMO, passes: [hdr] },
+      { kind: 'composite', step: { source: 'hdr', dest: 'swap', blend: 'replace', tone: null } },
+    ];
+    const { args } = makeArgs({
+      program,
+      device,
+      state: makeState({
+        compositor: { draw, pipelineSpec: () => trivialPipelineSpec('variant') },
+      }),
+    });
+    expect(executeFrame(args)).toBe(true);
+    expect(draw).not.toHaveBeenCalled();
+  });
+});
 
 describe('executeFrame', () => {
   it('runs steps in program order into a single encoder', () => {

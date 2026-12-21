@@ -1,12 +1,13 @@
 /**
  * compositorPipelines — the compositor's pipelines as data. One pipeline per
  * (blend, dst format, film): blend, target format and the FILM override are
- * baked in, so `createCompositor` compiles the whole key set up front.
+ * baked in, so each key compiles once, on the first frame a step needs it.
  */
 
 // Vertex and fragment are split so each stage compiles a strictly-smaller
 // module; both import their shared structs from `shaders/compositor/io.wesl`
 // so the vertex-to-fragment interface stays byte-identical.
+import { specFamily } from '../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import VERTEX from '../shaders/compositor/vertex.wesl?static';
 import FRAGMENT from '../shaders/compositor/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
@@ -54,7 +55,7 @@ export function compositorKey(
   return `${blend}:${dstFormat}:${film ? 'film' : 'plain'}`;
 }
 
-export function compositorPipeline(
+export const compositorPipeline = specFamily(function compositorPipeline(
   blend: CompositeBlend,
   dstFormat: GPUTextureFormat,
   film: boolean,
@@ -71,4 +72,4 @@ export function compositorPipeline(
     },
     primitive: { topology: 'triangle-list' },
   };
-}
+});

@@ -1,3 +1,4 @@
+import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import VERTEX from '../../shaders/scalarVolume/vertex.wesl?static';
 import FRAGMENT from '../../shaders/scalarVolume/fragment.wesl?static';
 import DECAY_VERTEX from '../../shaders/scalarVolume/vertexDecay.wesl?static';
@@ -58,7 +59,7 @@ const DECAY_COMPONENT: GPUBlendComponent = {
 // fade layout at 1, region at 2), so any field's bind groups fit any variant. `variant` is the
 // REGION constant: 0 compiles the region code out (the spike measured an empty region branch at
 // +0.1 ms), 1 the steady march, 2 the fading one. `levels` is the debug view.
-export function volumeMarchPipeline(
+export const volumeMarchPipeline = specFamily(function volumeMarchPipeline(
   targetFormat: GPUTextureFormat,
   variant: number,
   levels: boolean,
@@ -92,9 +93,11 @@ export function volumeMarchPipeline(
       cullMode: 'front', // ← back faces only; see fragment.wesl module header
     },
   };
-}
+});
 
-export function volumeDecayPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+export const volumeDecayPipeline = specFamily(function volumeDecayPipeline(
+  targetFormat: GPUTextureFormat,
+): RenderPipelineSpec {
   return {
     label: 'scalarVolume-decay-pipeline',
     layout: [],
@@ -107,4 +110,4 @@ export function volumeDecayPipeline(targetFormat: GPUTextureFormat): RenderPipel
       ],
     },
   };
-}
+});

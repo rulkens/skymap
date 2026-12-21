@@ -1,3 +1,5 @@
+import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
+import type { LabelVariant } from '../../../../@types/rendering/LabelVariant';
 import VERTEX from '../../shaders/labels/vertex.wesl?static';
 import VERTEX_OCCLUDE from '../../shaders/labels/vertexOcclude.wesl?static';
 import FRAGMENT from '../../shaders/labels/fragment.wesl?static';
@@ -83,8 +85,8 @@ const GLYPH_BUFFERS: readonly GPUVertexBufferLayout[] = [
 
 // One variant is the glyphs plus the leaders: the same modules and layout, one leader instance
 // per record instead of one per glyph. No depthStencil: labels are a pure UI overlay.
-export function labelPipeline(
-  variant: 'plain' | 'occlude' | 'mask',
+export const labelPipeline = specFamily(function labelPipeline(
+  variant: LabelVariant,
   entry: 'glyphs' | 'leaders',
   targetFormat: GPUTextureFormat,
 ): RenderPipelineSpec {
@@ -104,4 +106,4 @@ export function labelPipeline(
     },
     primitive: { topology: 'triangle-strip' },
   };
-}
+});

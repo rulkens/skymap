@@ -25,6 +25,9 @@ export function satelliteOrbitsPass(runtime: SatellitesRuntime): ContentPass<'sa
     name: 'satellite-orbits',
     fade: 'satellites',
 
+    pipelines: (state) =>
+      runtime.orbitRenderer.pipelineSpecs(state.settings.debug.overlays['orbit-trail-impostor']),
+
     enabled(state, ctx) {
       const catalog = runtime.propagator.catalog();
       if (selectedSatelliteIndices(state.selection, catalog).length === 0) return false;

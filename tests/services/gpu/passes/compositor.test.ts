@@ -2,9 +2,9 @@
  * Tests for the unified `createCompositor` primitive, on the shared fake GPUDevice
  * (whose passes also check bind-group layout compatibility). Coverage:
  *
- *   - every (blend, film, format) pipeline compiles at creation; `draw` only looks
- *     keys up and throws on a miss, naming the key;
- *   - every composite and copy step of the default frame program finds its key;
+ *   - a (blend, film, format) pipeline compiles only when asked for: `pipelineSpec` is
+ *     stable per key, and `draw` throws for a variant that is not ready;
+ *   - every composite and copy step of the default frame program draws once its spec compiled;
  *   - the blend-state table (replace = no blend, over = straight-alpha
  *     OVER) and the per-key dst format;
  *   - the packed uniform bytes (clamped exposure, whitepoint², curve,
@@ -17,14 +17,14 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createCompositor } from '../../../../src/services/gpu/passes/compositor';
 import { compositorKey } from '../../../../src/services/gpu/passes/compositorPipelines';
-import { compositorVariants } from '../../../../src/services/gpu/passes/compositorVariants';
 import { composeRenderTargetRows } from '../../../../src/services/engine/layer/composeRenderTargetRows';
 import { MAX_PROGRAM } from '../../../../src/services/engine/frame/timing/maxProgram';
 import { APP_COMPOSITION } from '../../../../src/compositions/app';
 import { DEFAULT_FILM } from '../../../../src/data/film/filmDefaults';
 import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
 import { fakeRenderPass, commandsNamed } from '../../../helpers/gpu/fakePass';
-import type { CompositorVariant } from '../../../../src/@types/rendering/CompositorVariant';
+import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
+import { compiled } from '../../../helpers/gpu/trivialPipelineSpec';
 import type { ToneMap } from '../../../../src/@types/rendering/ToneMap';
 
 // A basic tone-map for draws where the exact bytes don't matter.
@@ -33,14 +33,26 @@ const TONE: ToneMap = { exposure: 1, curve: 1, hdrKnee: 0, hdrHeadroom: 0, film:
 // SWAP mirrors the swap chain on macOS; HDR the rgba16float buffer.
 const SWAP: GPUTextureFormat = 'bgra8unorm';
 const HDR: GPUTextureFormat = 'rgba16float';
-const VARIANTS: readonly CompositorVariant[] = (['replace', 'over'] as const).flatMap((blend) =>
+const VARIANTS = (['replace', 'over'] as const).flatMap((blend) =>
   [SWAP, HDR].flatMap((format) => [false, true].map((film) => ({ blend, format, film }))),
 );
 
 const SRC = {} as unknown as GPUTextureView;
 
-function make(device: GPUDevice, variants: readonly CompositorVariant[] = VARIANTS) {
-  return createCompositor({ device, variants });
+/** A compositor with every variant compiled, as the executor leaves it once the steps ran. */
+async function make(device: GPUDevice) {
+  const c = createCompositor({ device });
+  await compiled(
+    device,
+    ...VARIANTS.map(({ blend, format, film }) =>
+      c.pipelineSpec(
+        blend,
+        film ? { ...TONE, film: { grade: DEFAULT_FILM.grade, seed: 1 } } : null,
+        format,
+      ),
+    ),
+  );
+  return c;
 }
 
 // The compositor reuses one scratch ArrayBuffer across draws, so copy right after each draw.
@@ -61,52 +73,53 @@ function target0(desc: GPURenderPipelineDescriptor): GPUColorTargetState {
 }
 
 describe('createCompositor', () => {
-  it('compiles every given variant up front, and draw compiles nothing', async () => {
+  it('compiles nothing until asked, and a spec is stable per key', async () => {
     const device = fakeGpuDevice();
-    const c = await make(device);
-    expect(device.calls.createRenderPipelineAsync).toHaveLength(VARIANTS.length);
-    const { pass } = fakeRenderPass(device);
-    c.draw(pass, SRC, 'replace', TONE, SWAP);
-    c.draw(pass, SRC, 'replace', TONE, SWAP);
-    expect(device.calls.createRenderPipelineAsync).toHaveLength(VARIANTS.length);
+    const c = createCompositor({ device });
+    expect(device.calls.createRenderPipelineAsync).toHaveLength(0);
+    expect(c.pipelineSpec('over', null, SWAP)).toBe(c.pipelineSpec('over', TONE, SWAP));
+    expect(c.pipelineSpec('over', null, SWAP)).not.toBe(c.pipelineSpec('over', null, HDR));
+    expect(c.pipelineSpec('over', null, SWAP)).not.toBe(
+      c.pipelineSpec('over', { ...TONE, film: { grade: DEFAULT_FILM.grade, seed: 1 } }, SWAP),
+    );
   });
 
-  it('draw throws, naming the key, for a format that was not prewarmed', async () => {
+  it('draw throws, naming the pipeline, for a variant that is not ready', () => {
     const device = fakeGpuDevice();
-    const c = await make(device, [{ blend: 'over', format: SWAP, film: false }]);
+    const c = createCompositor({ device });
     const { pass } = fakeRenderPass(device);
-    expect(() => c.draw(pass, SRC, 'over', TONE, HDR)).toThrow(compositorKey('over', HDR, false));
+    expect(() => c.draw(pass, SRC, 'over', TONE, HDR)).toThrow(
+      /compositor-pipeline-over.*before ready/,
+    );
   });
 
-  it('every composite step of the default frame program has a prewarmed pipeline', async () => {
+  it('every composite and copy step of the default frame program draws once its spec compiled', async () => {
     const device = fakeGpuDevice();
     const layerTargets = APP_COMPOSITION.layers.map((layer) => layer.targets ?? []);
     const rows = composeRenderTargetRows(SWAP, layerTargets);
-    const c = await make(device, compositorVariants(SWAP, layerTargets));
+    const c = createCompositor({ device });
     const formatOf = (id: string) => rows.find((row) => row.id === id)!.format;
-    const { pass } = fakeRenderPass(device);
-    let draws = 0;
+    const film = { grade: DEFAULT_FILM.grade, seed: 1 };
+    const specs: RenderPipelineSpec[] = [];
     for (const step of MAX_PROGRAM) {
-      // A copy draws plain `replace` into its source row's format (see executeFrame).
-      if (step.kind === 'copy') {
-        c.draw(pass, SRC, 'replace', null, formatOf(step.source));
-        draws++;
-      }
+      if (step.kind === 'copy') specs.push(c.pipelineSpec('replace', null, formatOf(step.source)));
       if (step.kind !== 'composite') continue;
-      const { source: _source, dest, blend, tone } = step.step;
-      c.draw(pass, SRC, blend, tone, formatOf(dest));
-      // Film is a per-frame toggle on the tone-map step, so its variant must exist too.
-      if (tone)
-        c.draw(
-          pass,
-          SRC,
-          blend,
-          { ...tone, film: { grade: DEFAULT_FILM.grade, seed: 1 } },
-          formatOf(dest),
-        );
-      draws++;
+      const { blend, dest, tone } = step.step;
+      specs.push(c.pipelineSpec(blend, tone, formatOf(dest)));
+      // Film is a per-frame toggle on the tone-map step, so its variant is reachable too.
+      if (tone) specs.push(c.pipelineSpec(blend, { ...tone, film }, formatOf(dest)));
     }
-    expect(draws).toBeGreaterThan(0);
+    await compiled(device, ...specs);
+
+    const { pass } = fakeRenderPass(device);
+    for (const step of MAX_PROGRAM) {
+      if (step.kind === 'copy') c.draw(pass, SRC, 'replace', null, formatOf(step.source));
+      if (step.kind !== 'composite') continue;
+      const { blend, dest, tone } = step.step;
+      c.draw(pass, SRC, blend, tone, formatOf(dest));
+      if (tone) c.draw(pass, SRC, blend, { ...tone, film }, formatOf(dest));
+    }
+    expect(specs.length).toBeGreaterThan(0);
   });
 
   it('replace has no blend state; over is straight-alpha OVER', async () => {
@@ -232,7 +245,11 @@ describe('createCompositor', () => {
       return buffer;
     };
     const c = await make(device);
-    expect(destroys).toHaveLength(VARIANTS.length);
+    // A uniform buffer exists once its key has drawn.
+    const { pass } = fakeRenderPass(device);
+    c.draw(pass, SRC, 'replace', TONE, SWAP);
+    c.draw(pass, SRC, 'over', TONE, SWAP);
+    expect(destroys).toHaveLength(2);
     c.destroy();
     for (const destroy of destroys) expect(destroy).toHaveBeenCalled();
   });

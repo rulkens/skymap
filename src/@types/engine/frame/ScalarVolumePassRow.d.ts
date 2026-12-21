@@ -27,6 +27,8 @@ export type ScalarVolumePassRow<Id extends string, K extends ShowKey = ShowKey> 
     ctx: FrameView,
     ...fade: FadeParam<K, ShowKey>
   ): VolumeFieldLiveness<Id> | null;
+  /** Whether any field draws the LEVELS debug view: its pipelines are declared only then. */
+  levelsWanted(state: PassState): boolean;
   /** This view's march inputs, read once per draw. */
   inputs(state: PassState, ctx: FrameView): VolumeFieldDrawInputs;
 } & ([ShowKey] extends [K] ? { readonly fade?: K } : { readonly fade: K });

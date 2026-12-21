@@ -1,8 +1,8 @@
 /**
  * Compositor — unified factory for all "merge offscreen texture into target" pipelines.
  *
- * The Compositor owns a single cache of render pipelines keyed by (blend, dstFormat)
- * to amortize pipeline creation across all use cases. Each caller supplies a source
+ * The Compositor fetches its pipelines, keyed by (blend, dstFormat, film), from the
+ * per-device pipeline cache. Each caller supplies a source
  * texture view, a blend mode, and optional tone-mapping parameters. When `tone` is
  * non-null, the draw call applies the shared `lib/tonemap.wesl` shader library to
  * compress HDR into the destination format. In phase 2 (CompositeStep as data),
@@ -11,6 +11,7 @@
  */
 
 import type { CompositeBlend } from './CompositeBlend';
+import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { ToneMap } from './ToneMap';
 
 export type Compositor = {
@@ -19,8 +20,7 @@ export type Compositor = {
   /**
    * Composite the source texture onto the target within the given render pass.
    *
-   * The implementation selects a pipeline from its internal cache keyed by
-   * (blend, dstFormat). When `tone` is non-null, the tone-map curve and
+   * The implementation fetches the pipeline for (blend, dstFormat, film), which must be ready. When `tone` is non-null, the tone-map curve and
    * exposure are applied; when null, the source is treated as already LDR and
    * passed through unchanged.
    *
@@ -46,6 +46,15 @@ export type Compositor = {
     tone: ToneMap | null,
     dstFormat: GPUTextureFormat,
   ): void;
+  /**
+   * The pipeline `draw` fetches for these arguments. The executor checks it ready before the
+   * step, so a variant compiles the first frame a step needs it (film is a per-frame toggle).
+   */
+  pipelineSpec(
+    blend: CompositeBlend,
+    tone: ToneMap | null,
+    dstFormat: GPUTextureFormat,
+  ): RenderPipelineSpec;
   /** Tear down — releases GPU resources (pipelines, bind groups, uniform buffers). */
   destroy(): void;
 };

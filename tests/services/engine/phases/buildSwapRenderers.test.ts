@@ -28,9 +28,6 @@ vi.mock('../../../../src/services/gpu/renderers/letterbox/letterboxRenderer', ()
 vi.mock('../../../../src/services/gpu/renderers/selectionRing/selectionRingRenderer', () => ({
   createSelectionRingRenderer: vi.fn(() => makeStub()),
 }));
-vi.mock('../../../../src/services/gpu/passes/compositor', () => ({
-  createCompositor: vi.fn(() => makeStub()),
-}));
 vi.mock('../../../../src/services/gpu/passes/pickDebugOverlay', () => ({
   createPickDebugOverlay: vi.fn(() => makeStub()),
 }));
@@ -39,7 +36,7 @@ vi.mock('../../../../src/services/gpu/passes/pickDebugOverlay', () => ({
 import { buildSwapRenderers } from '../../../../src/services/engine/phases/buildSwapRenderers';
 
 /**
- * The seven handle keys `buildSwapRenderers` owns on `state.gpu.*`, plus the
+ * The six handle keys `buildSwapRenderers` owns on `state.gpu.*`, plus the
  * `uiCtx` / `fontAtlases` inputs it reads, plus one NOT-flagged row
  * (`label3DRenderer`) — the untouched-identity proof's subject.
  */
@@ -60,7 +57,6 @@ function makeState(): EngineState {
       letterboxRenderer: null,
       selectionRingRenderer: null,
       pickDebugOverlay: null,
-      compositor: null,
       labelRendererNear: null,
       label3DRenderer: makeStub(),
     },
@@ -81,7 +77,6 @@ describe('buildSwapRenderers', () => {
     expect(state.gpu.labelRendererCosmo).toBe(live);
     expect(built.get('labelRendererCosmo')).toBeDefined();
     expect(built.get('labelRendererCosmo')).not.toBe(live);
-    expect(built.get('compositor')).toBeDefined();
     expect(built.has('label3DRenderer')).toBe(false);
   });
 });

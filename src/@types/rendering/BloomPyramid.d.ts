@@ -8,12 +8,16 @@
  */
 
 import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';
+import type { FilmSettings } from '../settings/FilmSettings';
+import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { BrightParams } from './BrightParams';
 import type { FoldKind } from './FoldKind';
 import type { StreakTaps } from './StreakTaps';
 
 export type BloomPyramid = {
   readonly label: string;
+  /** Every pipeline the passes fetch for this film look; `encodeBloom` draws only what the look turns on. */
+  pipelineSpecs(film: FilmSettings): readonly RenderPipelineSpec[];
   /** hdr → bloom0: soft threshold plus firefly cap. */
   bright(pass: GPURenderPassEncoder, srcView: GPUTextureView, params: BrightParams): void;
   /** `bloom[level-1]` → `bloom[level]` (1..4), overwriting; `karis` on level 1 only. */

@@ -35,6 +35,8 @@ import {
   PICK_SENTINEL_OFFSET,
   SELECTION_SOURCE_SHIFT,
 } from '../../../../src/data/selectionEncoding';
+import { trivialPipelineSpec } from '../../../helpers/gpu/trivialPipelineSpec';
+import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { makeSlab } from '../../../fixtures/makeSlab';
 import type { ContentPass } from '../../../../src/@types/engine/frame/ContentPass';
 import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
@@ -100,6 +102,7 @@ function makeContentPass(opts: {
   slab: number | 'body';
   enabled: boolean;
   pickEnabled?: boolean;
+  pickPipelines?: ContentPass['pickPipelines'];
   pickTarget?: 'overlay';
   drawPick?: ContentPass['drawPick'];
 }): ContentPass {
@@ -108,6 +111,7 @@ function makeContentPass(opts: {
     enabled: () => opts.enabled,
     draw: vi.fn(),
     ...(opts.pickEnabled !== undefined ? { pickEnabled: () => opts.pickEnabled } : {}),
+    ...(opts.pickPipelines ? { pickPipelines: opts.pickPipelines } : {}),
     ...(opts.pickTarget !== undefined ? { pickTarget: opts.pickTarget } : {}),
     ...(opts.drawPick ? { drawPick: opts.drawPick } : {}),
   } as ContentPass;
@@ -130,6 +134,7 @@ function makeDevice(
   }> = [];
   const passDescriptors: Array<Record<string, unknown>> = [];
   const copyOrigins: Array<{ x: number; y: number; z: number }> = [];
+  const landCompiles: (() => void)[] = [];
   let commandEncoderCount = 0;
   let copyCount = 0;
 
@@ -189,9 +194,20 @@ function makeDevice(
       };
     }),
     queue: { submit: vi.fn() },
+    // Pipeline creation for `pickPipelines`: stubs, with the compile held until a test lands it.
+    createShaderModule: vi.fn(() => ({ getCompilationInfo: async () => ({ messages: [] }) })),
+    createBindGroupLayout: vi.fn(() => ({})),
+    createPipelineLayout: vi.fn(() => ({})),
+    createRenderPipelineAsync: vi.fn(
+      () =>
+        new Promise<object>((resolve) => {
+          landCompiles.push(() => resolve({}));
+        }),
+    ),
   };
 
   return {
+    landCompiles: () => landCompiles.splice(0).forEach((land) => land()),
     device: device as unknown as GPUDevice,
     createTextureCalls,
     passDescriptors,
@@ -290,6 +306,30 @@ describe('createPickProgram', () => {
 
     await program.pick(10, 10);
     expect(callLog).toEqual(['a', 'd']);
+  });
+
+  it('pick skips a pass whose pick pipeline is compiling', async () => {
+    const { device, landCompiles } = makeDevice();
+    vi.mocked(pickFrameContext).mockReturnValue(makeCtx());
+    const spec = trivialPipelineSpec('pick-row');
+    const drawPick = vi.fn();
+    const program = createPickProgram({
+      device,
+      canvas: CANVAS,
+      state: makeState(() => undefined),
+      passes: [
+        makeContentPass({ slab: COSMO, enabled: true, drawPick, pickPipelines: () => [spec] }),
+      ],
+    });
+
+    // Compiling: the pass is skipped, so the click misses.
+    expect(await program.pick(10, 10)).toBeNull();
+    expect(drawPick).not.toHaveBeenCalled();
+
+    landCompiles();
+    await renderPipeline(device, spec);
+    await program.pick(10, 10);
+    expect(drawPick).toHaveBeenCalledTimes(1);
   });
 
   it('admits a layer whose pickEnabled widens its enabled gate (pick set ⊃ draw set)', async () => {

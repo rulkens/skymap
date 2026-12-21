@@ -22,6 +22,11 @@ import type { BodyRef } from '../../../../@types/engine/selection/BodyRef';
 export const orbitTrailsPass: ContentPass = {
   name: 'orbit-trails',
 
+  pipelines: (state) =>
+    state.gpu.orbitTrailRenderer?.pipelineSpecs(
+      state.settings.debug.overlays['orbit-trail-impostor'],
+    ) ?? [],
+
   enabled(state, ctx, _view) {
     if (state.gpu.orbitTrailRenderer === null) return false;
     if (state.orbitTrailGroups.every((group) => group.fade(ctx) === 0)) return false;

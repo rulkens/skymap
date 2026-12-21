@@ -16,6 +16,7 @@
  * pipeline over the same geometry.
  */
 
+import type { PipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/PipelineSpec';
 import type { SlabView } from './SlabView';
 import type { FrameView } from './FrameView';
 import type { PassState } from './PassState';
@@ -38,6 +39,16 @@ export type ContentPass<K extends ShowKey = ShowKey> = {
     view: SlabView,
     ...fade: FadeParam<K, ShowKey>
   ): boolean;
+  /**
+   * Every pipeline `draw` fetches with `pipeline()` this frame. The executor skips
+   * the row while any is compiling and records `pipelinesPending`; it is asked only
+   * once `enabled` is true, so a pipeline compiles on the first frame its row would
+   * draw. A row that draws a pipeline it did not declare throws. Optional until every
+   * row is swept; a row without it runs as before.
+   */
+  pipelines?(state: PassState, view: SlabView): readonly PipelineSpec[];
+  /** The same for `drawPick`: a pick whose pipelines are not ready skips the pass and so misses. */
+  pickPipelines?(state: PassState, view: SlabView): readonly PipelineSpec[];
   /**
    * Issue draw calls into the open render pass for this step. Called only when
    * `enabled` returned `true`. Must not call `pass.end()` — the pass lifetime

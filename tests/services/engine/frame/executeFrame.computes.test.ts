@@ -6,6 +6,7 @@
  * `resolve()`: an absent name drops rather than throws.
  */
 
+import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
 import { describe, it, expect, vi } from 'vitest';
 import { executeFrame } from '../../../../src/services/engine/frame/executeFrame';
 import type { ContentCompute } from '../../../../src/@types/engine/frame/ContentCompute';
@@ -51,8 +52,11 @@ function makeTiming(descriptorFor: ReturnType<typeof vi.fn> = vi.fn(() => undefi
   } as unknown as GpuTimingService;
 }
 
+const DEVICE = fakeGpuDevice();
+
 function makeArgs(program: readonly FrameStep[], state: EngineState, timing?: GpuTimingService) {
   const args: ExecuteFrameArgs = {
+    device: DEVICE,
     encoder: {} as GPUCommandEncoder,
     ctx: makeCtx(),
     state,

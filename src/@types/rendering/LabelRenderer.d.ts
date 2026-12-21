@@ -4,6 +4,8 @@
  */
 
 import type { OverlaySceneOcclusion } from './OverlaySceneOcclusion';
+import type { LabelVariant } from './LabelVariant';
+import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { LabelRecords } from './LabelRecords';
 import type { LabelRecordView } from './LabelRecordView';
 
@@ -20,6 +22,8 @@ export type LabelRenderer = {
    * lib/occlusionMask.wesl); without it the draw is plain.
    */
   draw(pass: GPURenderPassEncoder, view: LabelRecordView, scene?: OverlaySceneOcclusion): void;
+  /** The glyph and leader pipelines a draw through `variant` fetches; the pass declares them. */
+  pipelinesFor(variant: LabelVariant): readonly RenderPipelineSpec[];
   /** Release all GPU resources. */
   destroy(): void;
 };

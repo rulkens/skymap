@@ -50,6 +50,7 @@ function makeRenderer(
     unload: () => {},
     attachRegion: () => {},
     levelsReady: () => true,
+    pipelineSpecs: () => [],
     hasActiveFields: () => true,
     draw: drawSpy,
     destroy: () => {},
@@ -64,6 +65,7 @@ function makeRow(
     targetId: 'test-target',
     renderer: makeRenderer(vi.fn()),
     liveness: () => null,
+    levelsWanted: () => false,
     inputs: () => ({ jitterIndex: 0, steps: 128, weight: 1 }),
     ...overrides,
   };

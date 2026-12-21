@@ -1,6 +1,7 @@
 /** VolumeFieldRenderer — the multi-field scalar-volume raymarcher's handle. Cubes upload per id; the
  *  tunables are never set here, `draw` reads them each frame through `settingsOf`. */
 
+import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { Mat4 } from 'wgpu-matrix';
 import type { GpuVolume } from './GpuVolume';
 import type { VolumeFieldSettings } from '../settings/VolumeFieldSettings';
@@ -40,8 +41,10 @@ export type VolumeFieldRenderer<Id extends string = string> = {
     regionOf: (id: Id) => DetailRegionDraw | null,
     inputs: VolumeFieldDrawInputs,
   ): void;
-  /** Starts the LEVELS debug twins' first-use compile if idle; true once they are built. Until
-   *  then a `showLevels` field draws nothing, so the accumulation key must change on landing. */
+  /** Every pipeline `draw` fetches; `withLevels` adds the LEVELS debug twins a `showLevels` field draws through. */
+  pipelineSpecs(withLevels: boolean): readonly RenderPipelineSpec[];
+  /** Starts the LEVELS debug twins' first-use compile if idle; true once they are built. The pass skips
+   *  a `showLevels` frame until then, so the accumulation key must change on landing. */
   levelsReady(): boolean;
   destroy(): void;
 };

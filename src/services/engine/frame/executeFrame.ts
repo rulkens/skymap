@@ -96,6 +96,8 @@ import { captureTimingSlotName } from './timing/captureTimingSlotName';
 import { captureFaceAttachment } from './captureFaceAttachment';
 import { layerViewFor } from './layerViewFor';
 import { runBloom } from './runBloom';
+import { allPipelinesReady } from '../../../../packages/shared/src/services/gpu/pipelines/allPipelinesReady';
+import { pipelineReady } from '../../../../packages/shared/src/services/gpu/pipelines/pipelineReady';
 import { sampledDepthFor } from './sampledDepthFor';
 import { sampledColourFor } from './sampledColourFor';
 import { restartRequested } from './restartRequested';
@@ -177,8 +179,10 @@ type Destination = {
   readonly alreadyTouched: boolean;
 };
 
-export function executeFrame(args: ExecuteFrameArgs): void {
+/** Returns whether any row, composite or bloom step was skipped for a pipeline still compiling: the frame's `pipelinesPending` vote. */
+export function executeFrame(args: ExecuteFrameArgs): boolean {
   const {
+    device,
     encoder,
     ctx,
     state,
@@ -197,6 +201,7 @@ export function executeFrame(args: ExecuteFrameArgs): void {
   // view's steps can span several calls (one per contiguous batch): what a
   // `samples` step may read is `writtenInView`, which `renderFrame` keeps per view.
   // First touch stays per call: a view split across calls re-clears a row it draws again.
+  let pipelinesPending = false;
   const touched = new Set<string>();
   // Capture steps' own first-touch bookkeeping, keyed `<capture key>:<face>` —
   // see the module header. The key is what keeps two capture rows' face 0
@@ -237,6 +242,10 @@ export function executeFrame(args: ExecuteFrameArgs): void {
         // this frame, and these rows carry their own gates (an empty atmosphere
         // roster, flow switched off) — claiming up front would leave a row
         // reporting the query set's stale ticks from when it last ran.
+        if (!allPipelinesReady(device, compute.pipelines?.(state))) {
+          pipelinesPending = true;
+          break;
+        }
         const startMs = cpuSpans.on ? performance.now() : 0;
         compute.encode(encoder, ctx, state, () => timestampSpread(timing, slot));
         if (cpuSpans.on) cpuSpans.add(`compute:${step.name}`, startMs);
@@ -292,9 +301,14 @@ export function executeFrame(args: ExecuteFrameArgs): void {
                   ctx.snapshot.renderTargets,
                 ),
               };
-        const group = step.passes.filter(
-          (l) => l.enabled(state, stepCtx, view) && disabledPasses[l.name] !== true,
-        );
+        // Declared pipelines are asked only of a row that would draw, so a pipeline compiles on
+        // the first frame its row is wanted; a row still compiling is skipped and votes.
+        const group = step.passes.filter((l) => {
+          if (!l.enabled(state, stepCtx, view) || disabledPasses[l.name] === true) return false;
+          if (allPipelinesReady(device, l.pipelines?.(state, view))) return true;
+          pipelinesPending = true;
+          return false;
+        });
         if (group.length === 0) break;
         // The merged pass bills its whole group against this one slot. The key
         // comes from the shared `groupKeyOf` helper (slabs.ts) — the same
@@ -402,17 +416,6 @@ export function executeFrame(args: ExecuteFrameArgs): void {
         // best and reads garbage at worst.
         if (!touched.has(source)) break;
 
-        const pass = encoder.beginRenderPass({
-          label: `composite-${source}->${dest}`,
-          colorAttachments: [
-            colorAttachment(
-              viewFor(dest, ctx, swapView),
-              clearValueOf(ctx.snapshot.renderTargets.specOf(dest), state),
-              touched.has(dest),
-            ),
-          ],
-          ...timestampSpread(timing, `${source}→${dest}`),
-        });
         // The compositor is minted in the same bootstrap phase as the render
         // targets, and the executor only runs past the ready-context gate —
         // so a null here is a wiring bug, not a frame-skippable condition.
@@ -429,6 +432,23 @@ export function executeFrame(args: ExecuteFrameArgs): void {
         // a spec-table fact for every row including `swap` (whose spec carries
         // the swap-chain format), so it resolves uniformly with no swap branch.
         const dstFormat = ctx.snapshot.renderTargets.specOf(dest).format;
+        // Not ready ⇒ no composite and no present: the frame that lands it draws it.
+        if (!pipelineReady(device, compositor.pipelineSpec(blend, tone, dstFormat))) {
+          pipelinesPending = true;
+          break;
+        }
+
+        const pass = encoder.beginRenderPass({
+          label: `composite-${source}->${dest}`,
+          colorAttachments: [
+            colorAttachment(
+              viewFor(dest, ctx, swapView),
+              clearValueOf(ctx.snapshot.renderTargets.specOf(dest), state),
+              touched.has(dest),
+            ),
+          ],
+          ...timestampSpread(timing, `${source}→${dest}`),
+        });
         compositor.draw(pass, viewFor(source, ctx, swapView), blend, tone, dstFormat);
         pass.end();
         touched.add(dest);
@@ -440,6 +460,23 @@ export function executeFrame(args: ExecuteFrameArgs): void {
         // wiring bug, not a frame-skippable condition.
         if (ctx.output === undefined) {
           throw new Error('executeFrame: copy step has no view output');
+        }
+        const compositor = state.gpu.compositor;
+        if (!compositor) {
+          throw new Error('executeFrame: compositor missing for copy step');
+        }
+        // A view output has no target-row id to look up its own format, so
+        // this reads the source row's on the invariant that a view output's
+        // row must share the source's format.
+        const outputFormat = ctx.snapshot.renderTargets.specOf(step.source).format;
+        // Not ready ⇒ the whole step waits and the face keeps its last image; a face
+        // whose source is untouched has no draw to wait for.
+        if (
+          touched.has(step.source) &&
+          !pipelineReady(device, compositor.pipelineSpec('replace', null, outputFormat))
+        ) {
+          pipelinesPending = true;
+          break;
         }
         const pass = encoder.beginRenderPass({
           label: `copy-${step.source}`,
@@ -459,14 +496,6 @@ export function executeFrame(args: ExecuteFrameArgs): void {
           pass.end();
           break;
         }
-        const compositor = state.gpu.compositor;
-        if (!compositor) {
-          throw new Error('executeFrame: compositor missing for copy step');
-        }
-        // A view output has no target-row id to look up its own format, so
-        // this reads the source row's on the invariant that a view output's
-        // row must share the source's format.
-        const outputFormat = ctx.snapshot.renderTargets.specOf(step.source).format;
         compositor.draw(pass, viewFor(step.source, ctx, swapView), 'replace', null, outputFormat);
         pass.end();
         break;
@@ -478,11 +507,20 @@ export function executeFrame(args: ExecuteFrameArgs): void {
         // pyramid reuses targets, which that grouping cannot express without
         // stale re-fires. `hdr` is already touched here (the program places
         // bloom after the body composite), so the fold loads it.
+        const pyramid = state.gpu.bloomPyramid;
+        if (
+          pyramid !== null &&
+          !allPipelinesReady(device, pyramid.pipelineSpecs(state.settings.film))
+        ) {
+          pipelinesPending = true;
+          break;
+        }
         runBloom(encoder, ctx, state, timing);
         break;
       }
     }
   }
+  return pipelinesPending;
 }
 
 /** One render step's group → GPU passes, per the active strategy. */

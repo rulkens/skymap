@@ -16,8 +16,7 @@ import type { OrbitTrailDrawArgs } from '../../../../@types/rendering/orbitTrail
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { OrbitTrailRenderer } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrailRenderer';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { lazyCompile } from '../../../../../packages/shared/src/services/gpu/pipelines/lazyCompile';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { RIBBON_SEGMENTS } from '../../../../data/bodies/orbitTrailConstants';
 import { OCCLUDER_UNIFORM_BYTES, createTrailOcclusionUniforms } from './trailOcclusionUniforms';
 import {
@@ -33,10 +32,10 @@ import {
  *  keeps the two stages' idea of the viewport from ever diverging. */
 const INSTANCE_VIEWPORT_FLOAT = 18;
 
-export async function createOrbitTrailRenderer(
+export function createOrbitTrailRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): Promise<OrbitTrailRenderer> {
+): OrbitTrailRenderer {
   // The frame's occluder spheres: the ONE uniform, per frame not per orbit,
   // read by the fragment stage only.
   const occluderBuffer = device.createBuffer({
@@ -45,10 +44,8 @@ export async function createOrbitTrailRenderer(
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
   const occluderUniforms = createTrailOcclusionUniforms();
-  const ribbonPipeline = await renderPipeline(device, orbitTrailPipeline(targetFormat));
-  const debugRibbonPipeline = lazyCompile('orbit-trail-debug', () =>
-    renderPipeline(device, orbitTrailDebugPipeline(targetFormat)),
-  );
+  const ribbonSpec = orbitTrailPipeline(targetFormat);
+  const debugSpec = orbitTrailDebugPipeline(targetFormat);
 
   // Grown on demand, sized by SLOTS (`instances.length / INSTANCE_FLOATS`),
   // not by `count` — mirrors starPointRenderer's instance buffer. No fixed
@@ -116,16 +113,15 @@ export async function createOrbitTrailRenderer(
     }
     pass.setBindGroup(0, bindGroup.group);
 
-    pass.setPipeline(ribbonPipeline);
+    pass.setPipeline(pipeline(device, ribbonSpec));
     pass.draw(RIBBON_SEGMENTS * 6, count, 0, 0);
 
     // The debug overlay is a LENS over the real trail, not a replacement —
     // this draw is IN ADDITION to the production one above, reusing the
     // exact same vertex count so the overlay lands on the real geometry
     // rather than some independently-derived footprint.
-    const debug = showImpostor ? debugRibbonPipeline.get() : null;
-    if (debug) {
-      pass.setPipeline(debug);
+    if (showImpostor) {
+      pass.setPipeline(pipeline(device, debugSpec));
       pass.draw(RIBBON_SEGMENTS * 6, count, 0, 0);
     }
   }
@@ -142,6 +138,7 @@ export async function createOrbitTrailRenderer(
   const renderer: OrbitTrailRenderer = {
     label: 'orbitTrailRenderer',
     draw,
+    pipelineSpecs: (showImpostor) => (showImpostor ? [ribbonSpec, debugSpec] : [ribbonSpec]),
     destroy,
   };
   renderer satisfies Renderer;

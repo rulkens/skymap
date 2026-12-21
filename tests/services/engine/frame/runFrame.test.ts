@@ -20,7 +20,7 @@ vi.mock('../../../../src/services/engine/wiring/reevaluateDemand', () => ({
 // Real WebGPU calls against `deps.device`/`deps.context` that no JSDOM stub can service; mocked so
 // the wake-fold test can drive `runFrame` through a READY frame.
 vi.mock('../../../../src/services/engine/frame/renderFrame', () => ({
-  renderFrame: vi.fn(),
+  renderFrame: vi.fn(() => false),
 }));
 vi.mock('../../../../src/services/engine/frame/drawPickDebugOverlay', () => ({
   drawPickDebugOverlay: vi.fn(),
@@ -943,6 +943,7 @@ describe('runFrame — the planner keep-ticking fold', () => {
         settling: false,
         loading: false,
       });
+      return false;
     });
 
     runFrame(state, makeCamDeps(state), 0);

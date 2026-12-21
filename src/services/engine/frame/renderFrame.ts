@@ -23,7 +23,8 @@ import { runPlanSteps } from './runPlanSteps';
 import { scheduleCubemapCaptures } from './scheduleCubemapCaptures';
 import { VIEW_RIGS } from '../../../data/rendering/viewRigs';
 
-export function renderFrame(input: RenderFrameInput): void {
+/** Returns whether any step was skipped for a pipeline still compiling: the frame's `pipelinesPending` vote. */
+export function renderFrame(input: RenderFrameInput): boolean {
   const { canvas, views, state, device, context, timingService, renderedTargets } = input;
   state.frameIndex += 1;
 
@@ -84,6 +85,7 @@ export function renderFrame(input: RenderFrameInput): void {
     ),
   );
   const shared = {
+    device,
     state,
     strategy,
     timing: timingService,
@@ -121,6 +123,7 @@ export function renderFrame(input: RenderFrameInput): void {
 
   // Several sections' steps share ONE encoder while the view stays `===`; mono's rig
   // returns `canvas` for every section, so the whole frame is one submit.
+  let pipelinesPending = false;
   let pending: FrameStep[] = [];
   let currentView: FrameView | null = null;
 
@@ -136,13 +139,14 @@ export function renderFrame(input: RenderFrameInput): void {
     }
     const view = currentView;
     const encoder = device.createCommandEncoder();
-    executeFrame({
-      ...shared,
-      ctx: view,
-      encoder,
-      program: pending,
-      writtenInView: writtenIn(view),
-    });
+    pipelinesPending =
+      executeFrame({
+        ...shared,
+        ctx: view,
+        encoder,
+        program: pending,
+        writtenInView: writtenIn(view),
+      }) || pipelinesPending;
     if (isFinal) timingService.endFrame(timingCtx, encoder);
     device.queue.submit([encoder.finish()]);
     pending = [];
@@ -169,13 +173,14 @@ export function renderFrame(input: RenderFrameInput): void {
         flush(false);
         for (const face of faces) {
           const faceEncoder = device.createCommandEncoder();
-          executeFrame({
-            ...shared,
-            ctx: canvas,
-            encoder: faceEncoder,
-            program: face.steps,
-            writtenInView: writtenIn(canvas),
-          });
+          pipelinesPending =
+            executeFrame({
+              ...shared,
+              ctx: canvas,
+              encoder: faceEncoder,
+              program: face.steps,
+              writtenInView: writtenIn(canvas),
+            }) || pipelinesPending;
           device.queue.submit([faceEncoder.finish()]);
         }
         for (const key of new Set(faces.map((face) => face.key))) {
@@ -198,4 +203,5 @@ export function renderFrame(input: RenderFrameInput): void {
 
   flush(true);
   state.perViewPlanMemory = nextPlanMemory;
+  return pipelinesPending;
 }

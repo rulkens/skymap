@@ -57,6 +57,9 @@ import {
   packGradeUniforms,
 } from './post/packGradeUniforms';
 import { createBloomPyramid } from '../../../../src/services/gpu/passes/bloomPyramid';
+import { DEFAULT_FILM } from '../../../../src/data/film/filmDefaults';
+import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { createCompositor } from '../../../../src/services/gpu/passes/compositor';
 import { createAdditiveUpsample } from '../../../../src/services/gpu/passes/additiveUpsample';
 import type { ToolFrameView } from './frame/deriveFrameView';
@@ -197,11 +200,15 @@ export async function createGalaxyEngine(
   // Both factories own their pipelines, samplers, and uniform buffers, and
   // both link the runtime's shaders (symlinked into this tool's WESL root).
   // Nothing about the glow or the tone curve is re-implemented here.
-  const bloomPyramid = await createBloomPyramid(device, HDR);
-  const compositor = await createCompositor({
-    device,
-    variants: [{ blend: 'replace', format, film: false }],
-  });
+  const bloomPyramid = createBloomPyramid(device, HDR);
+  const compositor = createCompositor({ device });
+  // No frame executor here: compile what the bench draws before its first frame.
+  await Promise.all(
+    [
+      ...bloomPyramid.pipelineSpecs(DEFAULT_FILM),
+      compositor.pipelineSpec('replace', null, format),
+    ].map((spec) => renderPipeline(device, spec as RenderPipelineSpec)),
+  );
 
   // ---- the one tool-only post pipeline: `createGradePipeline.ts` ----
   const { gradePipe, gradeSampler } = await createGradePipeline({

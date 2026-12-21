@@ -144,7 +144,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
   // No active field: both density passes stay off until a test revives the
   // renderer IN PLACE (the raymarch row captured it at construction).
   const densityRuntime = {
-    renderer: { draw: vi.fn(), hasActiveFields: () => false },
+    renderer: { draw: vi.fn(), hasActiveFields: () => false, pipelineSpecs: () => [] },
     upsample: { draw: vi.fn(), destroy: vi.fn() },
     jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
     slots: {},
@@ -160,7 +160,12 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     cloudRenderer: milkyWayCloudRenderer,
     additiveUpsample: null,
   } as unknown as MilkyWayRuntime;
-  const compositor = { label: 'compositor', draw: logged('compositor.draw'), destroy: vi.fn() };
+  const compositor = {
+    label: 'compositor',
+    pipelineSpec: () => ({}),
+    draw: logged('compositor.draw'),
+    destroy: vi.fn(),
+  };
 
   const settings = {
     ...INITIAL_SETTINGS,

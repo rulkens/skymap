@@ -7,6 +7,11 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+// The fixture's gpu handles are stubs with no device to compile on: every pipeline reads ready.
+vi.mock('../../../../packages/shared/src/services/gpu/pipelines/pipelineReady', () => ({
+  pipelineReady: () => true,
+}));
 import { ToneMapCurve } from '../../../../src/data/toneMapCurve';
 import { renderFrame } from '../../../../src/services/engine/frame/renderFrame';
 import { deriveView } from '../../../../src/services/engine/frame/deriveView';

@@ -6,6 +6,11 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
+
+// The fixture's gpu handles are stubs with no device to compile on: every pipeline reads ready.
+vi.mock('../../../../packages/shared/src/services/gpu/pipelines/pipelineReady', () => ({
+  pipelineReady: () => true,
+}));
 import { createDisabledGpuTimingService } from '../../../../src/services/gpu/timing/gpuTimingService';
 import { renderFrame } from '../../../../src/services/engine/frame/renderFrame';
 import { makeRenderFrameFixture } from '../../../helpers/frame/makeRenderFrameFixture';

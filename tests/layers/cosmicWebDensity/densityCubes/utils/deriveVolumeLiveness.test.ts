@@ -39,6 +39,7 @@ function stubRenderer(
     unload: () => {},
     attachRegion: () => {},
     levelsReady: () => true,
+    pipelineSpecs: () => [],
     hasActiveFields,
     draw: () => {},
     destroy: () => {},

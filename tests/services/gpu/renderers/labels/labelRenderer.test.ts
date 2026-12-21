@@ -11,7 +11,7 @@ import { STAGE_CAMERA, stageRecords } from '../../../../helpers/labels/labelStag
 import type { OverlaySceneOcclusion } from '../../../../../src/@types/rendering/OverlaySceneOcclusion';
 import vsOccludeMaskCode from '../../../../../src/services/gpu/shaders/labels/vertexOccludeMask.wesl?static';
 import fsOccludeMaskCode from '../../../../../src/services/gpu/shaders/labels/fragmentOccludeMask.wesl?static';
-import { compilesInFlight } from '../../../../../packages/shared/src/services/gpu/pipelines/compilesInFlight';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 // Minimal BMFont fixture: just the uppercase A (codepoint 65), enough for the
 // factory to size its atlas.
@@ -71,10 +71,15 @@ async function build() {
     canvas: null as unknown as HTMLCanvasElement,
     hdrCapable: false,
   };
-  const renderer = await createLabelRenderer(ctx, {
+  const renderer = createLabelRenderer(ctx, {
     targetFormat: ctx.format,
     atlases: FIXTURE_ATLASES,
   });
+  // What the executor does once the row's declaration is ready.
+  await compiled(
+    device,
+    ...(['plain', 'occlude', 'mask'] as const).flatMap((v) => renderer.pipelinesFor(v)),
+  );
   const { calls } = device;
   return {
     renderer,
@@ -125,22 +130,14 @@ describe('LabelRenderer draw', () => {
 });
 
 describe('LabelRenderer occlusion variant', () => {
-  it('builds the plain and sampled-depth pairs up front, the mask pair on its first draw', async () => {
+  it('declares the plain, sampled-depth and mask pairs, each with its own layout shape', async () => {
     // A device-only pipeline-validation error (wrong group count) never surfaces in a
     // headless suite, so the layout shape is pinned here.
-    const { calls, renderPipelines, renderer, device } = await build();
-    const groupCounts = () =>
-      calls.createPipelineLayout.map((layout) => Array.from(layout.bindGroupLayouts).length);
-    expect(groupCounts()).toEqual([1, 1, 2, 2]);
-    expect(renderPipelines).toHaveLength(4);
-
-    renderer.set(stageRecords([{ text: 'A', position: [0, 0, -1] }]));
-    const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
-    const view = { projection: STAGE_CAMERA.output, hoveredPick: null, selectedPick: null };
-    renderer.draw(pass, view, { kind: 'mask', maskView: {} as GPUTextureView });
-    expect(compilesInFlight(device)).toBeGreaterThan(0);
-    await vi.waitFor(() => expect(compilesInFlight(device)).toBe(0));
-    expect(groupCounts()).toEqual([1, 1, 2, 2, 2, 2]);
+    const { calls, renderPipelines } = await build();
+    const groupCounts = calls.createPipelineLayout.map(
+      (layout) => Array.from(layout.bindGroupLayouts).length,
+    );
+    expect(groupCounts).toEqual([1, 1, 2, 2, 2, 2]);
     expect(renderPipelines).toHaveLength(6);
   });
 
@@ -161,9 +158,6 @@ describe('LabelRenderer occlusion variant', () => {
     const maskView = { id: 'mask' } as unknown as GPUTextureView;
 
     expect(leadersOf()).toBe('label-pipeline-leaders');
-    // The first mask draw starts the build and draws nothing; the next one goes through it.
-    expect(leadersOf({ kind: 'mask', maskView })).toBe('none');
-    await new Promise((resolve) => setTimeout(resolve));
     expect(leadersOf({ kind: 'mask', maskView })).toBe('label-pipeline-occlude-mask-leaders');
     const maskGroup = device.calls.createBindGroup.at(-1)!;
     expect(Array.from(maskGroup.entries)).toEqual([{ binding: 0, resource: maskView }]);

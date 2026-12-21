@@ -12,7 +12,7 @@
 
 import { clampExposure } from '../../../utils/tonemap/clampExposure';
 import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   COMPOSITE_BLENDS,
   COMPOSITOR_LAYOUT,
@@ -23,7 +23,6 @@ import { REINHARD_WHITEPOINT, ASINH_SOFTNESS } from '../../../data/toneMapCurve'
 import type { Compositor } from '../../../@types/rendering/Compositor';
 import type { CompositeBlend } from '../../../@types/rendering/CompositeBlend';
 import type { ToneMap } from '../../../@types/rendering/ToneMap';
-import type { CompositorVariant } from '../../../@types/rendering/CompositorVariant';
 import type { Renderer } from '../../../@types/rendering/Renderer';
 
 // ─── JS-mirror tone-map curves ────────────────────────────────────────────
@@ -85,14 +84,12 @@ export function acesFilmic(c: number, exposure: number): number {
  * createCompositor — build the unified composite primitive.
  *
  * A blend does not imply a single format — `over` can target the swap chain
- * OR the HDR buffer — so the dst format rides per draw. `variants` must cover
- * every draw: a miss throws rather than compiling mid-frame.
+ * OR the HDR buffer — so the dst format rides per draw. A variant compiles on
+ * the first frame its step runs: the executor asks `pipelineSpec` and skips the
+ * step until it is ready, so `draw` only fetches.
  */
-export async function createCompositor(init: {
-  device: GPUDevice;
-  variants: readonly CompositorVariant[];
-}): Promise<Compositor> {
-  const { device, variants } = init;
+export function createCompositor(init: { device: GPUDevice }): Compositor {
+  const { device } = init;
 
   // Nearest: source and dst are the same size, so the composite must stay a 1:1 copy.
   const sampler = device.createSampler({
@@ -111,34 +108,13 @@ export async function createCompositor(init: {
 
   const layout = bindGroupLayout(device, COMPOSITOR_LAYOUT);
 
-  // Each entry owns its uniform buffer: one shared buffer would let a later
+  // Each key owns its uniform buffer: one shared buffer would let a later
   // draw's `writeBuffer` land before an earlier draw reads it at submit.
   // That holds per key, not per draw: a key drawn twice in one frame would
   // need a per-draw ring of buffers first (every caller today draws each key
   // at most once).
   const UNIFORM_BYTES = 80;
-  const keys = variants.map((variant) => ({
-    ...variant,
-    key: compositorKey(variant.blend, variant.format, variant.film),
-  }));
-  const built = await Promise.all(
-    keys.map(({ blend, format, film }) =>
-      renderPipeline(device, compositorPipeline(blend, format, film)),
-    ),
-  );
-  const cache = new Map<string, { pipeline: GPURenderPipeline; uniformBuffer: GPUBuffer }>(
-    keys.map(({ key }, i) => [
-      key,
-      {
-        pipeline: built[i]!,
-        uniformBuffer: device.createBuffer({
-          label: `compositor-uniform-${key}`,
-          size: UNIFORM_BYTES,
-          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-        }),
-      },
-    ]),
-  );
+  const uniformBuffers = new Map<string, GPUBuffer>();
 
   // Mixed f32/u32 lanes over one scratch buffer, laid out per
   // `shaders/compositor/io.wesl`'s `CompositorUniforms` table: 20 lanes.
@@ -146,19 +122,23 @@ export async function createCompositor(init: {
   const uniformF32 = new Float32Array(uniformBytes);
   const uniformU32 = new Uint32Array(uniformBytes);
 
-  function entryFor(
-    blend: CompositeBlend,
-    dstFormat: GPUTextureFormat,
-    film: boolean,
-  ): { pipeline: GPURenderPipeline; uniformBuffer: GPUBuffer } {
-    const key = compositorKey(blend, dstFormat, film);
-    const entry = cache.get(key);
-    if (!entry) throw new Error(`compositor: no prewarmed pipeline for ${key}`);
-    return entry;
+  function uniformBufferFor(key: string): GPUBuffer {
+    let buffer = uniformBuffers.get(key);
+    if (!buffer) {
+      buffer = device.createBuffer({
+        label: `compositor-uniform-${key}`,
+        size: UNIFORM_BYTES,
+        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+      });
+      uniformBuffers.set(key, buffer);
+    }
+    return buffer;
   }
 
   const compositor: Compositor = {
     label: 'compositor',
+    pipelineSpec: (blend, tone, dstFormat) =>
+      compositorPipeline(blend, dstFormat, (tone?.film ?? null) !== null),
     draw(
       pass: GPURenderPassEncoder,
       src: GPUTextureView,
@@ -167,7 +147,9 @@ export async function createCompositor(init: {
       dstFormat: GPUTextureFormat,
     ): void {
       const film = tone?.film ?? null;
-      const entry = entryFor(blend, dstFormat, film !== null);
+      const key = compositorKey(blend, dstFormat, film !== null);
+      const uniformBuffer = uniformBufferFor(key);
+      const compiled = pipeline(device, compositorPipeline(blend, dstFormat, film !== null));
 
       if (tone) {
         // Clamp at point of use: the store holds raw intent, this pass
@@ -208,7 +190,7 @@ export async function createCompositor(init: {
       // preserveAlpha comes from the blend table, NOT the caller — alpha
       // handling is a property of the blend mode.
       uniformU32[5] = COMPOSITE_BLENDS[blend].preserveAlpha;
-      device.queue.writeBuffer(entry.uniformBuffer, 0, uniformBytes);
+      device.queue.writeBuffer(uniformBuffer, 0, uniformBytes);
 
       // Bind group is rebuilt per draw because `src` is recreated on
       // resize — caching across resize would bind a destroyed view (same
@@ -220,23 +202,21 @@ export async function createCompositor(init: {
         entries: [
           { binding: 0, resource: src },
           { binding: 1, resource: sampler },
-          { binding: 2, resource: { buffer: entry.uniformBuffer } },
+          { binding: 2, resource: { buffer: uniformBuffer } },
           { binding: 3, resource: linearSampler },
         ],
       });
 
       // No beginRenderPass here — the caller owns the pass (and its
       // timestampWrites). draw() only encodes into it.
-      pass.setPipeline(entry.pipeline);
+      pass.setPipeline(compiled);
       pass.setBindGroup(0, bindGroup);
       // Three vertices, one instance — the covering triangle.
       pass.draw(3, 1, 0, 0);
     },
     destroy(): void {
-      for (const { uniformBuffer } of cache.values()) {
-        uniformBuffer.destroy();
-      }
-      cache.clear();
+      for (const buffer of uniformBuffers.values()) buffer.destroy();
+      uniformBuffers.clear();
     },
   };
 

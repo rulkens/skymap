@@ -20,6 +20,9 @@ export function asteroidOrbitsPass(runtime: AsteroidsRuntime): ContentPass<'aste
     name: 'asteroid-orbits',
     fade: 'asteroids',
 
+    pipelines: (state) =>
+      runtime.orbitRenderer.pipelineSpecs(state.settings.debug.overlays['orbit-trail-impostor']),
+
     enabled(state, ctx) {
       const catalog = runtime.slot.current()?.catalog;
       if (catalog === undefined || asteroidWindowFade(ctx.snapshot.simDays) === 0) return false;

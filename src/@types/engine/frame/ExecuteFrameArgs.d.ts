@@ -18,6 +18,8 @@ import type { EngineState } from '../state/EngineState';
 import type { GpuTimingService } from '../../gpu/timing/GpuTimingService';
 
 export type ExecuteFrameArgs = {
+  /** The device whose pipeline cache the gates ask. */
+  device: GPUDevice;
   /** The single per-frame command encoder every step records into. */
   encoder: GPUCommandEncoder;
   /** This view — slab table, camera; frame-wide facts (render targets,
