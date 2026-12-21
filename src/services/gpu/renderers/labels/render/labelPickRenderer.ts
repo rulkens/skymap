@@ -7,7 +7,7 @@ import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { LABEL_PICK_INSTANCE_STRIDE } from '../data/labelPickInstanceStride.constants';
 import { labelPickPipeline } from './pipelines/labelPickPipeline';
-import { LABEL_PICK_UNIFORM_BYTES } from './uniforms/labelPickUniformBytes';
+import PICK from '../../../shaders/labels/pick.wesl?static';
 
 /**
  * labelPickRenderer: one instanced screen-space rectangle per legible label, stamping the label
@@ -26,7 +26,7 @@ export function createLabelPickRenderer(
       label: 'labelPick',
       pipelines: { pick: labelPickPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer(LABEL_PICK_UNIFORM_BYTES),
+        uniforms: uniformBuffer(PICK.structs.LabelPickUniforms.uniform.size),
         // One quad per label record at most, so the buffer never grows.
         instances: vertexBuffer(LABEL_RECORD_CAPACITY * LABEL_PICK_INSTANCE_STRIDE),
       },

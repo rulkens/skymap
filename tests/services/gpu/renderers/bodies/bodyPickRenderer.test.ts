@@ -11,7 +11,7 @@ import type { BodyGlintPick } from '../../../../../src/@types/rendering/bodyPick
 import type { BodyPointPick } from '../../../../../src/@types/rendering/bodyPickRenderer/BodyPointPick';
 import { ready } from '../../../../../src/services/gpu/ready';
 import { BODY_PICK_INITIAL_POINTS } from '../../../../../src/services/gpu/renderers/bodies/data/bodyPickInitialPoints.constants';
-import { BODY_PICK_SLOT_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/bodyPickSlotStride.constants';
+import { UNIFORM_SLOT_STRIDE } from '../../../../../src/services/gpu/resources/uniformSlotStride';
 import { drawBodyPickPoints } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
 import { drawBodyPickSphere } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickSphere';
 import { createBodyPickRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/bodyPickRenderer';

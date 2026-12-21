@@ -7,7 +7,7 @@ import type { SceneBodyId } from '../../../../../src/@types/scene/SceneBodyId';
 import { ready } from '../../../../../src/services/gpu/ready';
 import { SAMPLED_TRAIL_INITIAL_VERTICES } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailInitialVertices.constants';
 import { SAMPLED_TRAIL_VERTEX_LAYOUT } from '../../../../../src/services/gpu/renderers/bodies/render/layouts/sampledTrailVertexLayout';
-import { SAMPLED_TRAIL_SLOT_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailSlotStride.constants';
+import { UNIFORM_SLOT_STRIDE } from '../../../../../src/services/gpu/resources/uniformSlotStride';
 import { drawSampledTrails } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawSampledTrails';
 import { createSampledTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/sampledTrailRenderer';
 import { uploadTrailGeometry } from '../../../../../src/services/gpu/renderers/bodies/render/uploadTrailGeometry';
@@ -101,6 +101,6 @@ describe('sampledTrailRenderer', () => {
     };
     drawSampledTrails(pass, trails, upload, frame, [one, one]);
     const groups = commandsNamed(device.calls.passes.at(-1)!.commands, 'setBindGroup');
-    expect(groups.map((c) => c.args[2])).toEqual([[0], [SAMPLED_TRAIL_SLOT_STRIDE]]);
+    expect(groups.map((c) => c.args[2])).toEqual([[0], [UNIFORM_SLOT_STRIDE]]);
   });
 });

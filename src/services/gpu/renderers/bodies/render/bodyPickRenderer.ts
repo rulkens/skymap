@@ -13,7 +13,7 @@ import { uvSphereMesh } from '../../../../../utils/math/uvSphereMesh';
 import type { BodyPickSphereCallRecord } from '../@types/BodyPickSphereCallRecord';
 import type { BodyPickPointCallRecord } from '../@types/BodyPickPointCallRecord';
 import { BODY_PICK_INITIAL_POINTS } from '../data/bodyPickInitialPoints.constants';
-import { BODY_PICK_SLOT_STRIDE } from '../data/bodyPickSlotStride.constants';
+import { UNIFORM_SLOT_STRIDE } from '../../../resources/uniformSlotStride';
 import { BODY_PICK_GLINT_VERTEX_LAYOUT } from './layouts/bodyPickGlintVertexLayout';
 import { bodyPickGlintPipeline } from './pipelines/bodyPickGlintPipeline';
 import { bodyPickPointPipeline } from './pipelines/bodyPickPointPipeline';
@@ -41,12 +41,12 @@ export function createBodyPickRenderer(device: GPUDevice, reversedZ: boolean): B
         sphereMesh: meshBuffers({ positions: mesh.positions, indices: mesh.indices }),
         sphereCalls: keyed(
           (key): BodyPickSphereCallRecord => ({
-            uniforms: uniformBuffer(BODY_PICK_SLOT_STRIDE),
+            uniforms: uniformBuffer(UNIFORM_SLOT_STRIDE),
           }),
         ),
         pointCalls: keyed(
           (slot): BodyPickPointCallRecord => ({
-            uniforms: uniformBuffer(BODY_PICK_SLOT_STRIDE),
+            uniforms: uniformBuffer(UNIFORM_SLOT_STRIDE),
             instances: vertexBuffer({
               resizable: true,
               initialBytes: BODY_PICK_INITIAL_POINTS * BODY_PICK_GLINT_VERTEX_LAYOUT[0].arrayStride,

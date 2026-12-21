@@ -1,5 +1,5 @@
 import type { BodyGlintRenderer } from '../@types/BodyGlintRenderer';
-import { CAMERA_UNIFORM_BYTES } from '../../../lib/cameraUniforms';
+import VERTEX from '../../../shaders/bodies/bodyGlint/vertex.wesl?static';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { scratch } from '../../../resources/scratch';
@@ -25,7 +25,7 @@ export function createBodyGlintRenderer(
       label: 'bodyGlints',
       pipelines: { glints: bodyGlintPipeline({ targetFormat }) },
       resources: {
-        uniforms: uniformBuffer(CAMERA_UNIFORM_BYTES),
+        uniforms: uniformBuffer(VERTEX.structs.CameraUniforms.uniform.size),
         instances: vertexBuffer(MAX_GLINTS * BODY_GLINT_VERTEX_LAYOUT[0].arrayStride),
         position: scratch({ floats: MAX_GLINTS * 3 }),
         color: scratch({ floats: MAX_GLINTS * 3 }),
