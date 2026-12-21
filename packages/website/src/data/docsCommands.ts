@@ -304,8 +304,8 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
     title: 'Code',
     rows: [
       {
-        scripts: ['typecheck', 'typecheck:fast'],
-        does: 'Check the types of the app, the tools and this site. The second uses the preview of the TypeScript 7 compiler and is faster; a pull request has to pass the first.',
+        scripts: ['typecheck', 'typecheck:fast', 'typecheck:dts'],
+        does: 'Check the types of the app, the tools and this site. The second uses the preview of the TypeScript 7 compiler and is faster; a pull request has to pass the first. The third, which both run first, checks the type declaration files of the project itself, which the others skip.',
         manual: CONTRIBUTING,
       },
       {
