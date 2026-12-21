@@ -280,6 +280,9 @@ Items with a **→ details** link have a full write-up in [`backlog/`](backlog/)
 - [ ] **Sun bloom inflates the solar disc against a transiting Moon** `needs-design` — geometry is correct (eclipse ratio ≈ 1.006); the emissive-12 disc seeds a bloom halo the lit-albedo Moon never gets. → [details](backlog/2026-08-21-sun-bloom-inflates-eclipse-disc.md)
 - [ ] **Retained target reallocation must restart accumulation** `ready` — every reallocation path restarts today but nothing enforces the pairing; a path that reallocates without restarting would settle the density image too dark.
 - [ ] **Large tier switch fails in headless: "Maximum update depth exceeded"** `needs-debug` — on main since `61e001926`: dispatching `tier/requestTier` `large` errors the mcpm and mcpm-2mrs loads until several `forceReload()` calls; repro `#pose=a,0,0,0,0.6,0.3,600,0&layers=cosmicWebDensity,cosmicWebDensity:mcpm,cosmicWebDensity:mcpm-2mrs`.
+- [ ] **Capability-selected pipeline specs** `ready` — atmosphere shell + aerial perspective compile a multiply/add pair and a dual-source variant; dual-source desktops never draw 4 of them. → [details](backlog/2026-12-21-capability-selected-pipeline-specs.md)
+- [ ] **Samplers as spec consts** `deferred` — ~25 inline `createSampler` calls are the last device objects outside the materialiser; low value. → [details](backlog/2026-12-21-samplers-as-spec-consts.md)
+- [ ] **Typed bind groups checked against the layout spec** `needs-design` — `bindGroup(device, SPEC, resources)` typed from a tuple-typed spec, so a wrong resource kind is a type error. → [details](backlog/2026-12-21-typed-bind-groups.md)
 
 ## UI & UX
 
