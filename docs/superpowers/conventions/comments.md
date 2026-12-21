@@ -34,6 +34,7 @@ fewer and better, not more.
   `packEarthSurfaceUniforms`, not `packEarthSurfaceUniforms.ts:112-140`. Line
   numbers in another file rot on the next edit there, silently, and every
   comment fix round of the 2026-09-14 terrain run was a stale one.
+- **A symbol's doc sits directly above its declaration**, not as a file header above the imports (one-export files; `tests/conventions/docAboveDeclaration.test.ts`; fix with `npm run refactor -- doc-to-declaration <file>`).
 
 Not a lint gate — a default you should be able to justify departing from in a
 sentence. Two kinds of file legitimately run over, and both should say so in
