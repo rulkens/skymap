@@ -130,7 +130,7 @@ export const GALAXY_FIELD_STAGES: readonly FieldStage[] = [
           channelWeights: { gas: 0, stars: 0, activity: 1, dust: 0 },
           armBias,
           armCount: geo.arms.length,
-          entries: buildDigArmEnvelopeTable(geo, input.fieldTuning, {
+          envelope: buildDigArmEnvelopeTable(geo, input.fieldTuning, {
             rings: ISM_MAP_RINGS,
             rMin: grid.rMin,
             rMax: grid.rMax,
