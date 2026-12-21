@@ -10,7 +10,7 @@ import { SAMPLED_TRAIL_VERTEX_LAYOUT } from '../../../../../src/services/gpu/ren
 import { UNIFORM_SLOT_STRIDE } from '../../../../../src/services/gpu/resources/uniformSlotStride';
 import { drawSampledTrails } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawSampledTrails';
 import { createSampledTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/sampledTrailRenderer';
-import { uploadTrailGeometry } from '../../../../../src/services/gpu/renderers/bodies/render/uploadTrailGeometry';
+import { uploadTrailGeometry } from '../../../../../src/services/gpu/renderers/bodies/utils/uploadTrailGeometry';
 import { commandsNamed } from '../../../../helpers/gpu/fakePass';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';

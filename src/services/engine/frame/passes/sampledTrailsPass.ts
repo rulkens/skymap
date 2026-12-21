@@ -2,7 +2,7 @@ import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { SampledTrailDraw } from '../../../gpu/renderers/bodies/@types/SampledTrailDraw';
 import { passDef } from '../passDef';
 import { drawSampledTrails } from '../../../gpu/renderers/bodies/render/draw/drawSampledTrails';
-import { uploadTrailGeometry } from '../../../gpu/renderers/bodies/render/uploadTrailGeometry';
+import { uploadTrailGeometry } from '../../../gpu/renderers/bodies/utils/uploadTrailGeometry';
 import { memoSampledTrails } from '../../../../utils/trails/memoSampledTrails';
 import { trajectoryRegistry } from '../../../bodies/trajectoryRegistry';
 import { bodyPresent } from '../../../../utils/scene/bodyPresent';
