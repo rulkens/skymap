@@ -22,7 +22,7 @@ import { createTracePass } from './passes/tracePass';
 import type { VolpathParams, VolpathPass } from './passes/volpathPass';
 import { createVolpathPass } from './passes/volpathPass';
 import type { McpmCameraView } from '../../@types/render/camera/McpmCameraView';
-import { bindGroupLayout } from '../../../shared/src/services/gpu/pipelines/bindGroupLayout';
+import { bindGroup } from '../../../../src/services/gpu/resources/bindGroup';
 import { renderPipeline } from '../../../shared/src/services/gpu/pipelines/renderPipeline';
 import { BLIT_LAYOUT, blitPipeline } from './renderGraphPipelines';
 import { TRACE_UPSAMPLE_LAYOUT, traceUpsamplePipeline } from './traceUpsamplePipeline';
@@ -46,8 +46,6 @@ export async function createRenderGraph(
     renderPipeline(device, traceUpsamplePipeline('mcpm-trace-upsample', HDR_FORMAT, LAYER_BLEND)),
     createBoxPreviewPass({ device, targetFormat: HDR_FORMAT, blend: OVERLAY_BLEND }),
   ]);
-  const blitLayout = bindGroupLayout(device, BLIT_LAYOUT);
-  const traceUpsampleLayout = bindGroupLayout(device, TRACE_UPSAMPLE_LAYOUT);
 
   const blitSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   // 16 bytes: exposure (f32 @0) + contrast (f32 @4) + 8 bytes pad to the
@@ -107,13 +105,10 @@ export async function createRenderGraph(
     });
     accumTexView = accumTex.createView();
 
-    blitBindGroup = device.createBindGroup({
-      layout: blitLayout,
-      entries: [
-        { binding: 0, resource: accumTexView },
-        { binding: 1, resource: blitSampler },
-        { binding: 2, resource: { buffer: blitUniform } },
-      ],
+    blitBindGroup = bindGroup(device, BLIT_LAYOUT, {
+      accum: accumTexView,
+      samp: blitSampler,
+      bp: blitUniform,
     });
   }
 
@@ -187,13 +182,9 @@ export async function createRenderGraph(
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
     });
     reducedView = reducedTex.createView();
-    traceUpsampleBindGroup = device.createBindGroup({
-      label: 'mcpm-trace-upsample',
-      layout: traceUpsampleLayout,
-      entries: [
-        { binding: 0, resource: reducedView },
-        { binding: 1, resource: traceUpsampleSampler },
-      ],
+    traceUpsampleBindGroup = bindGroup(device, TRACE_UPSAMPLE_LAYOUT, {
+      reduced: reducedView,
+      reducedSampler: traceUpsampleSampler,
     });
   }
 

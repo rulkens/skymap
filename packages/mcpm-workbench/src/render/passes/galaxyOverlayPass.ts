@@ -13,9 +13,8 @@ import { writeMcpmCamera } from '../camera/writeMcpmCamera';
 import pointsWgsl from '../../../../../src/services/gpu/shaders/mcpm/galaxyPoints.wesl?static';
 import { MCPM_CAMERA_BYTES } from '../camera/mcpmCameraBytes.constant';
 import type { McpmCameraView } from '../../../@types/render/camera/McpmCameraView';
-import { bindGroupLayout } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayout';
-import { bindGroupLayoutSpec } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import { bindGroup } from '../../../../../src/services/gpu/resources/bindGroup';
 import { renderPipeline } from '../../../../shared/src/services/gpu/pipelines/renderPipeline';
 
 /** The layer's two live knobs; `pointSizePx` is galaxyPoints.wesl's screen-space `radiusPx`. */
@@ -37,16 +36,8 @@ export type GalaxyOverlayPass = {
 
 const VERTICES_PER_POINT = 6; // galaxyPoints.wesl's two-triangle quad
 
-const CAMERA_LAYOUT = bindGroupLayoutSpec('mcpm-galaxy-camera-layout', [
-  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
-]);
-const POINT_LAYOUT = bindGroupLayoutSpec('mcpm-galaxy-points-layout', [
-  bufferEntry(0, GPUShaderStage.VERTEX, 'read-only-storage'),
-  bufferEntry(1, GPUShaderStage.VERTEX, 'read-only-storage'),
-  bufferEntry(2, GPUShaderStage.VERTEX, 'read-only-storage'),
-  bufferEntry(3, GPUShaderStage.VERTEX, 'read-only-storage'),
-  bufferEntry(4, GPUShaderStage.VERTEX, 'uniform'),
-]);
+const CAMERA_LAYOUT = bindGroupLayoutOf(pointsWgsl, 0);
+const POINT_LAYOUT = bindGroupLayoutOf(pointsWgsl, 1);
 
 export async function createGalaxyOverlayPass(opts: {
   readonly device: GPUDevice;
@@ -56,9 +47,6 @@ export async function createGalaxyOverlayPass(opts: {
   readonly box: GridBox;
 }): Promise<GalaxyOverlayPass> {
   const { device, agents } = opts;
-
-  const camLayout = bindGroupLayout(device, CAMERA_LAYOUT);
-  const pointLayout = bindGroupLayout(device, POINT_LAYOUT);
 
   const pipeline = await renderPipeline(device, {
     label: 'mcpm-galaxy-points',
@@ -81,11 +69,7 @@ export async function createGalaxyOverlayPass(opts: {
   });
   const camF32 = new Float32Array(MCPM_CAMERA_BYTES / 4);
 
-  const camBindGroup = device.createBindGroup({
-    label: 'mcpm-galaxy-camera',
-    layout: camLayout,
-    entries: [{ binding: 0, resource: { buffer: camBuffer } }],
-  });
+  const camBindGroup = bindGroup(device, CAMERA_LAYOUT, { cam: camBuffer });
 
   // OverlayParams: [intensity, radiusPx] + pad to the 16-byte minimum. The weight lane is
   // already mean 1 (buildOverlayCatalog), so no scale rides along.
@@ -96,16 +80,12 @@ export async function createGalaxyOverlayPass(opts: {
   });
   const overlayF32 = new Float32Array(4);
 
-  const pointBindGroup = device.createBindGroup({
-    label: 'mcpm-galaxy-points',
-    layout: pointLayout,
-    entries: [
-      { binding: 0, resource: { buffer: agents.x } },
-      { binding: 1, resource: { buffer: agents.y } },
-      { binding: 2, resource: { buffer: agents.z } },
-      { binding: 3, resource: { buffer: agents.weight } },
-      { binding: 4, resource: { buffer: overlayParams } },
-    ],
+  const pointBindGroup = bindGroup(device, POINT_LAYOUT, {
+    pointX: agents.x,
+    pointY: agents.y,
+    pointZ: agents.z,
+    pointWeight: agents.weight,
+    overlay: overlayParams,
   });
 
   return {

@@ -4,14 +4,11 @@
  * texture plus a linear sampler, nothing else.
  */
 import type { RenderPipelineSpec } from '../../../shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import { bindGroupLayoutSpec } from '../../../shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bindGroupLayoutOf } from '../../../shared/src/services/gpu/pipelines/bindGroupLayoutOf';
 import vertexWgsl from '../../../../src/services/gpu/shaders/mcpm/vertex.wesl?static';
 import upsampleWgsl from '../../../../src/services/gpu/shaders/mcpm/traceUpsample.wesl?static';
 
-export const TRACE_UPSAMPLE_LAYOUT = bindGroupLayoutSpec('mcpm-trace-upsample-layout', [
-  { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-  { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-]);
+export const TRACE_UPSAMPLE_LAYOUT = bindGroupLayoutOf(upsampleWgsl, 0);
 
 export function traceUpsamplePipeline(
   label: string,
