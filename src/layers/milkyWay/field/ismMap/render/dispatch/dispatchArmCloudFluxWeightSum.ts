@@ -1,6 +1,5 @@
-import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
 import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
-import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import type { DispatchFluxWeightSumInput } from '../@types/DispatchFluxWeightSumInput';
 import type { IsmMapDef } from '../../@types/IsmMapDef';
 import { ARM_CLOUD_FLUX_WEIGHT_SUM_LAYOUT } from '../layouts/armCloudFluxWeightSumLayout';
@@ -17,13 +16,11 @@ export const dispatchArmCloudFluxWeightSum: DispatchFn<
   pass.setPipeline(pipelines.armCloudFluxWeightSum);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      ARM_CLOUD_FLUX_WEIGHT_SUM_LAYOUT,
-      resources.armCloudFluxParams,
-      input.fluxWeightBuffer,
-      resources.armCloudRenorm,
-    ),
+    bindGroup(device, ARM_CLOUD_FLUX_WEIGHT_SUM_LAYOUT, {
+      armCloudFluxWeightSumParams: resources.armCloudFluxParams,
+      armCloudFluxWeightBuf: input.fluxWeightBuffer,
+      armCloudRenormOut: resources.armCloudRenorm,
+    }),
   );
   pass.dispatchWorkgroups(1);
 };

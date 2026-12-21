@@ -1,7 +1,5 @@
-import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
-import type { BindableResource } from '../../../../../../@types/rendering/resources/BindableResource';
+import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
 import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
-import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import type { IsmMapDef } from '../../@types/IsmMapDef';
 import type { IsmMapOrientationDispatchInput } from '../@types/IsmMapOrientationDispatchInput';
 import type { OrientationStage } from '../@types/OrientationStage';
@@ -12,50 +10,56 @@ import { ismTexture } from '../../resident/utils/ismTexture';
 import { COHERENCE_LAYOUT } from '../layouts/coherenceLayout';
 import { FIELD_BLUR_AZIMUTH_LAYOUT } from '../layouts/fieldBlurAzimuthLayout';
 import { FIELD_BLUR_RING_LAYOUT } from '../layouts/fieldBlurRingLayout';
+import { TENSOR_BLUR_LAYOUT } from '../layouts/tensorBlurLayout';
 import { TENSOR_LAYOUT } from '../layouts/tensorLayout';
 
 /** Ordered as they dispatch: each stage reads the previous stage's write. The tensor takes the grid uniform, the coherence none. */
 const STAGES: readonly OrientationStage[] = [
   {
     pipeline: 'fieldBlurAzimuth',
-    layout: FIELD_BLUR_AZIMUTH_LAYOUT,
     src: 'map',
     dst: 'orientationFieldBlur',
-    uniform: 'orientationSigma',
+    bind: ({ device, resources }, srcTex, dst) =>
+      bindGroup(device, FIELD_BLUR_AZIMUTH_LAYOUT, {
+        srcTex,
+        dst,
+        sigma: resources.orientationSigma,
+        pedestal: resources.orientationPedestal,
+      }),
   },
   {
     pipeline: 'fieldBlurRing',
-    layout: FIELD_BLUR_RING_LAYOUT,
     src: 'orientationFieldBlur',
     dst: 'orientationFieldSmooth',
-    uniform: 'orientationSigma',
+    bind: ({ device, resources }, srcTex, dst) =>
+      bindGroup(device, FIELD_BLUR_RING_LAYOUT, { srcTex, dst, sigma: resources.orientationSigma }),
   },
   {
     pipeline: 'tensor',
-    layout: TENSOR_LAYOUT,
     src: 'orientationFieldSmooth',
     dst: 'orientationTensorRaw',
-    uniform: 'mapGrid',
+    bind: ({ device, resources }, srcTex, dst) =>
+      bindGroup(device, TENSOR_LAYOUT, { srcTex, dst, grid: resources.mapGrid }),
   },
   {
     pipeline: 'tensorBlurAzimuth',
-    layout: TENSOR_LAYOUT,
     src: 'orientationTensorRaw',
     dst: 'orientationTensorBlur',
-    uniform: 'orientationSigma',
+    bind: ({ device, resources }, srcTex, dst) =>
+      bindGroup(device, TENSOR_BLUR_LAYOUT, { srcTex, dst, sigma: resources.orientationSigma }),
   },
   {
     pipeline: 'tensorBlurRing',
-    layout: TENSOR_LAYOUT,
     src: 'orientationTensorBlur',
     dst: 'orientationTensorFinal',
-    uniform: 'orientationSigma',
+    bind: ({ device, resources }, srcTex, dst) =>
+      bindGroup(device, TENSOR_BLUR_LAYOUT, { srcTex, dst, sigma: resources.orientationSigma }),
   },
   {
     pipeline: 'coherence',
-    layout: COHERENCE_LAYOUT,
     src: 'orientationTensorFinal',
     dst: 'orientation',
+    bind: ({ device }, srcTex, dst) => bindGroup(device, COHERENCE_LAYOUT, { srcTex, dst }),
   },
 ];
 
@@ -82,14 +86,8 @@ export const dispatchOrientation: DispatchFn<IsmMapDef, [input: IsmMapOrientatio
     new Float32Array([gasFloor, gasScaleLength, grid.rMin, grid.rMax, ambient, 0, 0, 0]),
   );
   for (const stage of STAGES) {
-    const resourcesBound: BindableResource[] = [
-      ismTexture(ism, stage.src),
-      ismTexture(ism, stage.dst),
-    ];
-    if (stage.uniform) resourcesBound.push(resources[stage.uniform]);
-    if (stage.pipeline === 'fieldBlurAzimuth') resourcesBound.push(resources.orientationPedestal);
     pass.setPipeline(pipelines[stage.pipeline]);
-    pass.setBindGroup(0, cachedBindGroup(device, stage.layout, ...resourcesBound));
+    pass.setBindGroup(0, stage.bind(ism, ismTexture(ism, stage.src), ismTexture(ism, stage.dst)));
     pass.dispatchWorkgroups(
       ISM_MAP_AZ / ISM_MAP_WORKGROUP_SIZE,
       ISM_MAP_RINGS / ISM_MAP_WORKGROUP_SIZE,

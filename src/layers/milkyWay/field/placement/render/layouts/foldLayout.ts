@@ -1,9 +1,4 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import SHADER from '../../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapDustCdfScan.wesl?static';
 
-const CS = GPUShaderStage.COMPUTE;
-
-export const FOLD_LAYOUT = bindGroupLayoutSpec('ism-map-dust-cdf-fold-bgl', [
-  bufferEntry(1, CS, 'uniform'),
-  bufferEntry(4, CS, 'storage'),
-]);
+export const FOLD_LAYOUT = bindGroupLayoutOf(SHADER, 0, {}, { entry: 'csFoldRingOffsets' });

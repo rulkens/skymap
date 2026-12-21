@@ -108,7 +108,7 @@ export function bindGroupLayoutOf<
       throw new Error(`bindGroupLayoutOf: no variable '${name}' in group ${group}`);
   }
   return Object.freeze({
-    label: `${shaders[0]!.label}@group${group}`,
+    label: `${shaders[0]!.label}@group${group}${entry === undefined ? '' : `:${entry}`}`,
     entries: rows.map((row) =>
       entryOf(row, (overrides as Record<string, LooseBindingOverride>)[row.name] ?? {}),
     ),
