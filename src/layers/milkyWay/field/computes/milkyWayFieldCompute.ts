@@ -6,6 +6,7 @@
  * their own targets, which `touched` never sees.
  */
 import type { ContentCompute } from '../../../../@types/engine/frame/ContentCompute';
+import { defineContentCompute } from '../../../../services/engine/frame/defineContentCompute';
 import type { FrameContentPlanner } from '../../../../@types/engine/frame/FrameContentPlanner';
 import type { MilkyWayRuntime } from '../../@types/MilkyWayRuntime';
 import type { FieldPlannerValue } from '../host/@types/FieldPlannerValue';
@@ -15,31 +16,34 @@ import { fieldRenderTargetsOf } from '../utils/fieldRenderTargetsOf';
 import { spanTimestampWrites } from '../utils/spanTimestampWrites';
 import { milkyWayInverseModelCached } from '../../cloud/render/milkyWayInverseModelCached';
 import { MILKY_WAY_FIELD_COMPUTE_NAME } from '../data/milkyWayFieldComputeName';
+import { fieldRenderersFor } from '../utils/fieldRenderersFor';
+import { encodeField } from '../utils/encodeField';
 
 export function milkyWayFieldCompute(
   runtime: MilkyWayRuntime,
   planner: FrameContentPlanner<FieldPlannerValue>,
 ): ContentCompute<'milkyWayDisk'> {
-  return {
+  return defineContentCompute({
     name: MILKY_WAY_FIELD_COMPUTE_NAME,
     scope: 'perView',
     fade: 'milkyWayDisk',
-    // The host exists only while the field part is on: its pipelines compile on first show.
-    encodeRenderers: () => ({ host: runtime.fieldHost.host }),
-    encode(encoder, ctx, state, claim, _renderers, fade) {
+    // Declared only while the field part is on, so a field that is off compiles nothing; the
+    // executor waits (and the frame votes loading) until both are compiled.
+    encodeRenderers: (state) => fieldRenderersFor(runtime, state),
+    encode(encoder, ctx, state, claim, renderers, fade) {
       const alpha = milkyWayFieldAlpha(runtime, planner, state, ctx, fade);
       if (alpha === null) return;
       // Non-null: the gate above declines a null value.
-      const { host, plan } = ctx.snapshot.plans.get(planner, ctx)!;
-      host.encode(
-        encoder,
+      const { tuning, plan } = ctx.snapshot.plans.get(planner, ctx)!;
+      encodeField(encoder, runtime.field, runtime.fieldState, renderers, {
+        tuning,
         plan,
-        deriveFieldView(ctx, milkyWayInverseModelCached()),
-        state.settings.milkyWay.field.exposure,
-        alpha,
-        fieldRenderTargetsOf(ctx.snapshot.renderTargets),
-        spanTimestampWrites(claim, plan),
-      );
+        camera: deriveFieldView(ctx, milkyWayInverseModelCached()),
+        exposure: state.settings.milkyWay.field.exposure,
+        fade: alpha,
+        targets: fieldRenderTargetsOf(ctx.snapshot.renderTargets),
+        timestampWrites: spanTimestampWrites(claim, plan),
+      });
     },
-  };
+  });
 }

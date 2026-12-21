@@ -21,11 +21,8 @@ import { Node, SyntaxKind, type SourceFile } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
 import { parseOnlyProject } from '../helpers/conventions/parseOnlyProject';
 
-// Wave 2 of plan Task 21 empties this list; wave 3 deletes it.
-const ALLOWLIST = new Set([
-  // Legacy until the Milky Way field's design is ruled (owner ruling pending).
-  'src/layers/milkyWay/field/render/createGalaxyFieldRenderer.ts', // rules 1,2,4
-]);
+// Empty: every renderer declares its pipelines as data. A new entry is a regression to justify.
+const ALLOWLIST = new Set<string>();
 
 const PIPELINE_CALLS = new Set([
   'pipeline',

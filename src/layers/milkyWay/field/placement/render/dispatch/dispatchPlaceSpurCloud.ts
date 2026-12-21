@@ -1,0 +1,69 @@
+import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
+import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
+import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { writeGrowable } from '../../../../../../services/gpu/resources/writeGrowable';
+import { discLightScaleLength } from '../../../mixture/utils/discLightScaleLength';
+import type { PlaceArmSpurCloudDispatchInput } from '../../@types/PlaceArmSpurCloudDispatchInput';
+import type { PlacementDef } from '../../@types/PlacementDef';
+import { packArmSpurCloudRecords } from '../../utils/packArmSpurCloudRecords';
+import { packPlaceArmSpurCloudParams } from '../../utils/packPlaceArmSpurCloudParams';
+import { PLACE_ARM_SPUR_CLOUD_LAYOUT } from '../layouts/placeSpurLayout';
+
+const WORKGROUP_SIZE = 256;
+
+/** The spur-cloud tier; same split as the arm cloud, and the same refusal to dispatch against an empty or collapsed pick table. */
+export const dispatchPlaceSpurCloud: DispatchFn<
+  PlacementDef,
+  [input: PlaceArmSpurCloudDispatchInput]
+> = (pass, placement, input) => {
+  if (input.count <= 0 || input.spurArms.length === 0) return;
+  const { geometry, tuning } = input;
+  const { buffer: recordsData, weightSum } = packArmSpurCloudRecords(
+    input.spurArms,
+    geometry,
+    tuning,
+  );
+  if (!(weightSum > 0)) return;
+  const { device, resources, pipelines } = placement;
+  const records = writeGrowable(device, resources.spurRecords, recordsData);
+  device.queue.writeBuffer(
+    resources.spurParams,
+    0,
+    packPlaceArmSpurCloudParams({
+      seed: input.seed,
+      count: input.count,
+      spurCount: input.spurArms.length,
+      reservationOffset: input.offset,
+      spurFlux: input.flux,
+      weightSum,
+      elongation: tuning.arms.spurs.elongation,
+      sizeScale: tuning.arms.spurs.sizeScale,
+      widthScale: tuning.arms.widthScale,
+      excessScaleRatio: tuning.arms.excessScaleRatio,
+      hLight: discLightScaleLength(geometry),
+      diskHeight: geometry.diskHeight,
+      armStartRadius: geometry.armStartRadius,
+      armInnerRampW: geometry.armInnerRampW,
+      armFullRadius: geometry.armFullRadius,
+      waveAmount: geometry.waveAmount,
+      diskScaleLen: geometry.diskScaleLen,
+      warpStrength: geometry.warpStrength,
+      warpTwist: geometry.warpTwist,
+      warpStartRadius: geometry.warpStartRadius,
+      outerRadius: geometry.outerRadius,
+    }),
+  );
+  pass.setPipeline(pipelines.placeSpurCloud);
+  pass.setBindGroup(
+    0,
+    cachedBindGroup(
+      device,
+      PLACE_ARM_SPUR_CLOUD_LAYOUT,
+      resources.spurParams,
+      records,
+      input.fieldCompsBuffer,
+      resources.spurFlux,
+    ),
+  );
+  pass.dispatchWorkgroups(Math.ceil(input.count / WORKGROUP_SIZE));
+};

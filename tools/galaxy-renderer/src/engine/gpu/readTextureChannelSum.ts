@@ -5,7 +5,7 @@
  * ACTUAL rendered output rather than the compute kernel's own buffer, so
  * the check also validates the fragment shader's consumption of it, not
  * just the reduction. One-shot, own encoder/submit/buffer (no persistent
- * readback state, unlike `createIsmMapReadbacks.ts`'s streamed copies). No
+ * readback state, unlike `readbackIsmMap`'s streamed copy). No
  * production caller: nothing in `drawFrame` needs a scalar summary of a
  * target it just wrote.
  */

@@ -11,7 +11,7 @@ import { keyed } from '../../../../../services/gpu/resources/keyed';
 import { textureSpec } from '../../../../../services/gpu/resources/textureSpec';
 import type { FieldVolumeName } from '../@types/FieldVolumeName';
 import { FIELD_VOLUME_BAKES } from '../data/fieldVolumeBakes';
-import { FIELD_VOLUME_SAMPLER } from '../data/fieldVolumeSampler';
+import { FIELD_VOLUME_SAMPLER } from './samplers/fieldVolumeSampler';
 import { bakeVolumePipeline } from './pipelines/bakeVolumePipeline';
 
 export function createFieldVolumesRenderer(device: GPUDevice): FieldVolumesRenderer {

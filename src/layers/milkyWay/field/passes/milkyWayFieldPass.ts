@@ -14,6 +14,7 @@ import { defineContentPass } from '../../../../services/engine/frame/defineConte
 import { encodeFieldComposites } from '../host/render/encodeFieldComposites';
 import { milkyWayFieldAlpha } from '../present/milkyWayFieldAlpha';
 import { fieldRenderTargetsOf } from '../utils/fieldRenderTargetsOf';
+import { fieldRenderersFor } from '../utils/fieldRenderersFor';
 
 export function milkyWayFieldPass(
   runtime: MilkyWayRuntime,
@@ -25,9 +26,9 @@ export function milkyWayFieldPass(
     enabled: (state, ctx, _view, fade) =>
       milkyWayFieldAlpha(runtime, planner, state, ctx, fade) !== null,
     // With the compute's own set, so the composite never adds targets the compute has yet to write.
-    drawRenderers: () => ({
+    drawRenderers: (state) => ({
       additiveUpsample: runtime.additiveUpsample,
-      host: runtime.fieldHost.host,
+      ...fieldRenderersFor(runtime, state),
     }),
     draw(pass, _view, ctx, _state, { additiveUpsample }) {
       // Non-null: `enabled` declines a null value.

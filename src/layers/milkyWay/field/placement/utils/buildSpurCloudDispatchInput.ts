@@ -2,11 +2,11 @@
 
 import type { GalaxyDescription } from '../../../../../@types/galaxy/GalaxyDescription';
 import type { GalaxyFieldMixtureResult } from '../../mixture/@types/GalaxyFieldMixtureResult';
-import type { GalaxyFieldStageContext } from '../../@types/GalaxyFieldStageContext';
+import type { FieldStageContext } from '../../stages/@types/FieldStageContext';
 import type { PlaceArmSpurCloudDispatchInput } from '../@types/PlaceArmSpurCloudDispatchInput';
 
 export function buildSpurCloudDispatchInput(
-  ctx: GalaxyFieldStageContext,
+  ctx: FieldStageContext,
   geo: GalaxyDescription,
   reservation: NonNullable<GalaxyFieldMixtureResult['spurCloudReservation']>,
 ): PlaceArmSpurCloudDispatchInput {
@@ -18,6 +18,6 @@ export function buildSpurCloudDispatchInput(
     spurArms: reservation.spurArms,
     geometry: geo,
     tuning: ctx.input.fieldTuning,
-    fieldCompsBuffer: ctx.fieldComps.getBuffer(),
+    fieldCompsBuffer: ctx.field.resources.fieldComps.buffer,
   };
 }
