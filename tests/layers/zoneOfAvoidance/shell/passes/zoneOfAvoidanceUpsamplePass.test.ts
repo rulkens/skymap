@@ -5,6 +5,13 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
+
+vi.mock('../../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample', () => ({
+  drawUpsample: vi.fn(),
+}));
+import { drawUpsample } from '../../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample';
+import type { Ready } from '../../../../../src/@types/rendering/Ready';
+import type { UpsampleDef } from '../../../../../src/@types/rendering/UpsampleDef';
 import type { Mat4 } from 'wgpu-matrix';
 
 import { zoneOfAvoidanceUpsamplePass } from '../../../../../src/layers/zoneOfAvoidance/shell/passes/zoneOfAvoidanceUpsamplePass';
@@ -46,22 +53,18 @@ function makeCtx(): FrameView {
   } as unknown as FrameView;
 }
 
-function makeRuntime(upsampleDraw?: ReturnType<typeof vi.fn>): ZoneOfAvoidanceRuntime {
-  return {
-    upsample: { draw: upsampleDraw ?? vi.fn(), destroy: vi.fn() },
-  } as unknown as ZoneOfAvoidanceRuntime;
+function makeRuntime(): ZoneOfAvoidanceRuntime {
+  return { upsample: { label: 'upsample' } } as unknown as ZoneOfAvoidanceRuntime;
 }
 
 describe('zoneOfAvoidanceUpsamplePass.draw', () => {
   it('composites the zoa offscreen into HDR', () => {
-    const upsampleDraw = vi.fn();
-    const pass = zoneOfAvoidanceUpsamplePass(makeRuntime(upsampleDraw));
+    const upsample = { label: 'ready-upsample' } as unknown as Ready<UpsampleDef>;
+    const pass = zoneOfAvoidanceUpsamplePass(makeRuntime());
     const ctx = makeCtx();
     const view = slabViewOf(ctx, COSMO);
-    pass.draw(PASS_STUB, view, ctx, {} as EngineState, {}, 1);
+    pass.draw(PASS_STUB, view, ctx, {} as EngineState, { upsample }, 1);
 
-    expect(upsampleDraw).toHaveBeenCalledTimes(1);
-    expect(upsampleDraw.mock.calls[0]![0]).toBe(PASS_STUB);
-    expect(upsampleDraw.mock.calls[0]![1]).toBe(ZOA_VIEW);
+    expect(drawUpsample).toHaveBeenCalledExactlyOnceWith(PASS_STUB, upsample, ZOA_VIEW);
   });
 });

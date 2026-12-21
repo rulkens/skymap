@@ -1,6 +1,6 @@
 import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';
 import type { FilmSettings } from '../settings/FilmSettings';
-import type { BloomPyramid } from './BloomPyramid';
+import type { ReadyBloom } from './ReadyBloom';
 
 /**
  * BloomPassInputs — what `encodeBloom` needs, as plain values: the app's frame
@@ -9,7 +9,8 @@ import type { BloomPyramid } from './BloomPyramid';
  * on `streak0`/`streak1`, `veil0`/`veil1`.
  */
 export type BloomPassInputs = {
-  readonly pyramid: BloomPyramid;
+  /** `film` is null unless the look turns the streak or the veil on. */
+  readonly renderers: ReadyBloom;
   readonly viewOf: (target: string) => GPUTextureView;
   readonly clearOf: (target: string) => GPUColor;
   /** `1 / the target's allocated pixel size`, per axis. */

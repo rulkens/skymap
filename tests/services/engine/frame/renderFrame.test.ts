@@ -15,6 +15,13 @@ vi.mock('../../../../packages/shared/src/services/gpu/pipelines/pipelineReady', 
 vi.mock('../../../../src/services/gpu/renderers/letterbox/render/draw/drawLetterbox', () => ({
   drawLetterbox: vi.fn(),
 }));
+vi.mock('../../../../src/services/gpu/renderers/compositor/render/draw/drawComposite', () => ({
+  drawComposite: vi.fn(),
+}));
+vi.mock('../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample', () => ({
+  drawUpsample: vi.fn(),
+}));
+import { drawUpsample } from '../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample';
 import { drawLetterbox } from '../../../../src/services/gpu/renderers/letterbox/render/draw/drawLetterbox';
 import { ToneMapCurve } from '../../../../src/data/toneMapCurve';
 import { renderFrame } from '../../../../src/services/engine/frame/renderFrame';
@@ -35,6 +42,7 @@ describe('renderFrame', () => {
   let fx: ReturnType<typeof makeRenderFrameFixture>;
 
   beforeEach(() => {
+    vi.mocked(drawUpsample).mockClear();
     fx = makeRenderFrameFixture();
   });
 
@@ -111,10 +119,10 @@ describe('renderFrame', () => {
 
     expect(fx.compositor.draw).toHaveBeenCalledTimes(1);
     const args = fx.compositor.draw.mock.calls[0]!;
-    expect(args[1]).toBe(fx.renderTargetViews.hdr);
-    expect(args[2]).toBe('replace');
+    expect(args[2]).toBe(fx.renderTargetViews.hdr);
+    expect(args[3]).toBe('replace');
     const { tonemap } = fx.input.state.settings;
-    expect(args[3]).toEqual({
+    expect(args[4]).toEqual({
       exposure: tonemap.exposure,
       curve: tonemap.curve,
       hdrKnee: 0,
@@ -132,7 +140,7 @@ describe('renderFrame', () => {
     fx.renderTargets.specOf('swap').format = 'rgba16float';
     renderFrame(fx.input);
 
-    const tone = fx.compositor.draw.mock.calls[0]![3] as { hdrKnee: number; hdrHeadroom: number };
+    const tone = fx.compositor.draw.mock.calls[0]![4] as { hdrKnee: number; hdrHeadroom: number };
     expect(tone.hdrKnee).toBe(4);
     expect(tone.hdrHeadroom).toBe(0.25);
   });
@@ -148,7 +156,7 @@ describe('renderFrame', () => {
     fx2.renderTargets.specOf('swap').format = 'rgba16float';
     renderFrame(fx2.input);
 
-    const tone = fx2.compositor.draw.mock.calls[0]![3] as { hdrKnee: number; hdrHeadroom: number };
+    const tone = fx2.compositor.draw.mock.calls[0]![4] as { hdrKnee: number; hdrHeadroom: number };
     expect(tone.hdrKnee).toBe(0);
     expect(tone.hdrHeadroom).toBe(0);
   });
@@ -156,7 +164,7 @@ describe('renderFrame', () => {
   it("the tone-map's film is null while the look is off and carries the grade and the frame index when on", () => {
     type Tone = { film: { grade: unknown; seed: number } | null };
     const toneOf = (draw: typeof fx.compositor.draw, call: number) =>
-      draw.mock.calls[call]![3] as Tone;
+      draw.mock.calls[call]![4] as Tone;
     renderFrame(fx.input);
     expect(toneOf(fx.compositor.draw, 0).film).toBeNull();
 
@@ -249,7 +257,7 @@ describe('renderFrame', () => {
       expect((desc as any).label).not.toContain('foreground:0');
     }
     expect(fx.compositor.draw).toHaveBeenCalledTimes(1);
-    expect(fx.compositor.draw.mock.calls[0]![2]).toBe('replace');
+    expect(fx.compositor.draw.mock.calls[0]![3]).toBe('replace');
   });
 
   it('opens the density pass before the hdr pass when the density layer is live', () => {
@@ -279,7 +287,7 @@ describe('renderFrame', () => {
     // cannot disagree. Only the hdr + composite passes open.
     renderFrame(fx.input);
     expect(fx.beginRenderPass.mock.calls).toHaveLength(4);
-    expect(fx.densityRuntime.upsample.draw).not.toHaveBeenCalled();
+    expect(drawUpsample).not.toHaveBeenCalled();
   });
 
   it('skips a pass whose name appears in settings.debug.disabledPasses', () => {

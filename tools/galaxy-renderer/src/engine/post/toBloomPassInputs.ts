@@ -5,14 +5,15 @@
  * `bloomMips` is read per call, never captured: a resize reallocates them.
  */
 import type { BloomPassInputs } from '../../../../../src/@types/rendering/BloomPassInputs';
-import type { BloomPyramid } from '../../../../../src/@types/rendering/BloomPyramid';
+import type { BloomDef } from '../../../../../src/@types/rendering/BloomDef';
+import type { Ready } from '../../../../../src/@types/rendering/Ready';
 import type { GalaxyRenderTargets } from '../../../@types/engine/GalaxyRenderTargets';
 import { DEFAULT_FILM } from '../../../../../src/data/film/filmDefaults';
 
 const TRANSPARENT_BLACK = { r: 0, g: 0, b: 0, a: 0 };
 
 export function toBloomPassInputs(
-  pyramid: BloomPyramid,
+  bloom: Ready<BloomDef>,
   targets: GalaxyRenderTargets,
   settings: {
     readonly threshold: number;
@@ -26,7 +27,7 @@ export function toBloomPassInputs(
     return Number(level);
   };
   return {
-    pyramid,
+    renderers: { bloom, film: null },
     viewOf: (id) =>
       id === 'hdr' ? targets.sceneTex.createView() : targets.bloomMips[levelOf(id)]!.createView(),
     clearOf: () => TRANSPARENT_BLACK,

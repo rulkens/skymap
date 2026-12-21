@@ -1,5 +1,5 @@
 // compositor/io.wesl — the compositor's shared structs, and the byte-layout
-// contract for its uniform buffer: 'compositor.ts' packs 'CompositorUniforms'
+// contract for its uniform buffer: 'drawComposite' writes 'CompositorUniforms'
 // lane by lane against the table below, so this file runs over the comment
 // budget on purpose. Bindings live in fragment.wesl (WESL cannot export a
 // '@group @binding' var across modules); this struct is the one definition.
@@ -58,8 +58,8 @@ struct CompositorUniforms {
   squeeze: f32,
   // Per-frame grain seed, 'EngineState.frameIndex'.
   seed: u32,
-  pad0: f32,
-  pad1: f32,
+  _pad0: f32,
+  _pad1: f32,
 }
 
 // ── vertex-to-fragment interface ────────────────────────────────────

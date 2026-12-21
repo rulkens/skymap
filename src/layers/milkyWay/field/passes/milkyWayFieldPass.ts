@@ -10,6 +10,7 @@ import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { FrameContentPlanner } from '../../../../@types/engine/frame/FrameContentPlanner';
 import type { MilkyWayRuntime } from '../../@types/MilkyWayRuntime';
 import type { FieldPlannerValue } from '../host/@types/FieldPlannerValue';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import { encodeFieldComposites } from '../host/render/encodeFieldComposites';
 import { milkyWayFieldAlpha } from '../present/milkyWayFieldAlpha';
 import { fieldRenderTargetsOf } from '../utils/fieldRenderTargetsOf';
@@ -18,7 +19,7 @@ export function milkyWayFieldPass(
   runtime: MilkyWayRuntime,
   planner: FrameContentPlanner<FieldPlannerValue>,
 ): ContentPass<'milkyWayDisk'> {
-  return {
+  return defineContentPass({
     name: 'milky-way-field',
     fade: 'milkyWayDisk',
     enabled: (state, ctx, _view, fade) =>
@@ -28,15 +29,15 @@ export function milkyWayFieldPass(
       additiveUpsample: runtime.additiveUpsample,
       host: runtime.fieldHost.host,
     }),
-    draw(pass, _view, ctx) {
+    draw(pass, _view, ctx, _state, { additiveUpsample }) {
       // Non-null: `enabled` declines a null value.
       const { plan } = ctx.snapshot.plans.get(planner, ctx)!;
       encodeFieldComposites(
         pass,
-        runtime.additiveUpsample,
+        additiveUpsample,
         plan,
         fieldRenderTargetsOf(ctx.snapshot.renderTargets),
       );
     },
-  };
+  });
 }

@@ -27,7 +27,7 @@
  * ### Why the bind group is rebuilt every frame
  *
  * `createOcclusionCoverageBindGroup` mirrors the per-frame builder in
- * `passes/additiveUpsample.ts`: the colour view it wraps is recreated on
+ * `drawUpsample`: the colour view it wraps is recreated on
  * every `renderTargets.reconcile()`, so a cached bind group would eventually
  * reference a destroyed view. One bind-group allocation per frame is negligible
  * next to the caption pass it carries, and it sidesteps that trap entirely.

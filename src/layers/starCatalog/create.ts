@@ -23,7 +23,7 @@ import { createStarCatalogRenderer } from './survey/render/starCatalogRenderer';
 import { createStarCatalogPickRenderer } from './survey/render/starCatalogPickRenderer';
 import { createStarRenderer } from './resolvedStars/render/starRenderer';
 import { createStarPointRenderer } from './seededStars/render/starPointRenderer';
-import { createStarAggregateUpsample } from './survey/render/starAggregateUpsample';
+import { createStarAggregateUpsampleRenderer } from './survey/render/starAggregateUpsampleRenderer';
 import type { OctreePoolHost } from '../../@types/octree/OctreePoolHost';
 import { createStarCatalogSlot } from './survey/load/starCatalogSlot';
 import { createFamousStarsMetaSlot } from './card/load/famousStarsMetaSlot';
@@ -56,7 +56,9 @@ export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<Sta
     SLAB_REVERSED_Z[NEAR0]!,
   );
   const starPointRenderer = createStarPointRenderer(device, HDR_TARGET_FORMAT);
-  const aggregateUpsample = createStarAggregateUpsample(device, HDR_TARGET_FORMAT);
+  const aggregateUpsample = createStarAggregateUpsampleRenderer(device, {
+    targetFormat: HDR_TARGET_FORMAT,
+  });
   // Cross-handle read: borrows the visual renderer's records bind group and
   // leaf list, so `renderer` must construct first.
   const pickRenderer = createStarCatalogPickRenderer(

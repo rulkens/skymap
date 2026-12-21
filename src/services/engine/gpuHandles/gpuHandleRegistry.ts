@@ -5,10 +5,11 @@
  * first. `rebuildOnSwapFormat: true` marks rows `buildSwapRenderers.ts` rebuilds.
  */
 
-import { createCompositor } from '../../gpu/passes/compositor';
+import { createCompositorRenderer } from '../../gpu/renderers/compositor/render/compositorRenderer';
 import { createRenderTargets } from '../../gpu/renderTargets';
 import { composeRenderTargetRows } from '../layer/composeRenderTargetRows';
-import { createBloomPyramid } from '../../gpu/passes/bloomPyramid';
+import { createBloomFilmRenderer } from '../../gpu/renderers/bloom/render/bloomFilmRenderer';
+import { createBloomRenderer } from '../../gpu/renderers/bloom/render/bloomRenderer';
 import { createMeshBodyRenderer } from '../../gpu/renderers/bodies/meshBodyRenderer';
 import { createCubeFaceBlitRenderer } from '../../gpu/renderers/cubeFaceBlit/render/cubeFaceBlitRenderer';
 import { createDomeResampleRenderer } from '../../gpu/renderers/domeResample/render/domeResampleRenderer';
@@ -24,7 +25,7 @@ import { createLabel3DRenderer } from '../../gpu/renderers/labels3d/label3DRende
 import { createDebugLineRenderer } from '../../gpu/renderers/devTools/debugLineRenderer';
 import { createLetterboxRenderer } from '../../gpu/renderers/letterbox/render/letterboxRenderer';
 import { createSelectionRingRenderer } from '../../gpu/renderers/selectionRing/selectionRingRenderer';
-import { createPickDebugOverlay } from '../../gpu/passes/pickDebugOverlay';
+import { createPickDebugOverlayRenderer } from '../../gpu/renderers/pickDebugOverlay/render/pickDebugOverlayRenderer';
 import { createPickProgram, pickDepthFormat } from '../frame/pickProgram';
 import {
   HDR_TARGET_FORMAT,
@@ -48,11 +49,46 @@ export const GPU_HANDLE_ROWS = [
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createFocusUniformBuffer(deps.ctx.device),
   },
+  // The compositor variants (`compositorFor` picks one per step). Each is its own renderer so a
+  // variant compiles only when its step first runs; the two that draw into the swap chain bake
+  // its format and rebuild with it.
   {
-    // The destination format rides each draw, so a swap-format change needs no rebuild.
-    key: 'compositor',
+    key: 'compositorTonemap',
+    rebuildOnSwapFormat: true,
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createCompositor({ device: deps.ctx.device }),
+      createCompositorRenderer(deps.ctx.device, {
+        blend: 'replace',
+        dstFormat: deps.ctx.format,
+        film: false,
+      }),
+  },
+  {
+    key: 'compositorFilm',
+    rebuildOnSwapFormat: true,
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
+      createCompositorRenderer(deps.ctx.device, {
+        blend: 'replace',
+        dstFormat: deps.ctx.format,
+        film: true,
+      }),
+  },
+  {
+    key: 'compositorOver',
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
+      createCompositorRenderer(deps.ctx.device, {
+        blend: 'over',
+        dstFormat: HDR_TARGET_FORMAT,
+        film: false,
+      }),
+  },
+  {
+    key: 'compositorCopy',
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
+      createCompositorRenderer(deps.ctx.device, {
+        blend: 'replace',
+        dstFormat: HDR_TARGET_FORMAT,
+        film: false,
+      }),
   },
   {
     // `state`, not a defaults constant: `mw-aggregate`'s `scale` is a function of
@@ -100,7 +136,7 @@ export const GPU_HANDLE_ROWS = [
     key: 'pickDebugOverlay',
     rebuildOnSwapFormat: true,
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createPickDebugOverlay(deps.ctx.device, deps.ctx.format),
+      createPickDebugOverlayRenderer(deps.ctx.device, { targetFormat: deps.ctx.format }),
   },
   {
     key: 'labelRendererNear',
@@ -134,7 +170,12 @@ export const GPU_HANDLE_ROWS = [
   {
     key: 'bloomPyramid',
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createBloomPyramid(deps.ctx.device, HDR_TARGET_FORMAT),
+      createBloomRenderer(deps.ctx.device, { targetFormat: HDR_TARGET_FORMAT }),
+  },
+  {
+    key: 'bloomFilm',
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
+      createBloomFilmRenderer(deps.ctx.device, { targetFormat: HDR_TARGET_FORMAT }),
   },
   {
     // Draws into a probe's cube (`meshBodyRenderer` mints it in this format).

@@ -15,7 +15,7 @@ import type { CosmicWebDensitySlotDeps } from './@types/CosmicWebDensitySlotDeps
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { BLUE_NOISE_MASK_SIZE, BLUE_NOISE_MASK_SLICES } from '../../data/volume/blueNoiseMask';
 import { createVolumeFieldRenderer } from '../../services/gpu/renderers/volumeField/volumeFieldRenderer';
-import { createAdditiveUpsample } from '../../services/gpu/passes/additiveUpsample';
+import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/upsample/render/additiveUpsampleRenderer';
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from './sources/cosmicWebDensitySourceRows';
 import { createCosmicWebDensitySlot } from './densityCubes/load/createCosmicWebDensitySlot';
 import { createCosmicWebDensityFetcher } from './densityCubes/load/createCosmicWebDensityFetcher';
@@ -34,7 +34,9 @@ export async function create(deps: LayerCoreDeps): Promise<CosmicWebDensityRunti
     targetFormat: HDR_TARGET_FORMAT,
     jitterMask,
   });
-  const upsample = createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT);
+  const upsample = createAdditiveUpsampleRenderer(deps.ctx.device, {
+    targetFormat: HDR_TARGET_FORMAT,
+  });
   const slotDeps: CosmicWebDensitySlotDeps = {
     renderer,
     fetch: createCosmicWebDensityFetcher(deps.ctx.device),

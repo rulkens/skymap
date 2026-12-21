@@ -56,12 +56,14 @@ import {
   GRADE_UNIFORM_FLOATS,
   packGradeUniforms,
 } from './post/packGradeUniforms';
-import { createBloomPyramid } from '../../../../src/services/gpu/passes/bloomPyramid';
-import { DEFAULT_FILM } from '../../../../src/data/film/filmDefaults';
+import { createBloomRenderer } from '../../../../src/services/gpu/renderers/bloom/render/bloomRenderer';
+import { ready } from '../../../../src/services/gpu/ready';
+import { destroyRenderer } from '../../../../src/services/gpu/destroyRenderer';
 import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
-import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import { createCompositor } from '../../../../src/services/gpu/passes/compositor';
-import { createAdditiveUpsample } from '../../../../src/services/gpu/passes/additiveUpsample';
+import { createCompositorRenderer } from '../../../../src/services/gpu/renderers/compositor/render/compositorRenderer';
+import { drawComposite } from '../../../../src/services/gpu/renderers/compositor/render/draw/drawComposite';
+import { createAdditiveUpsampleRenderer } from '../../../../src/services/gpu/renderers/upsample/render/additiveUpsampleRenderer';
+import { drawUpsample } from '../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample';
 import type { ToolFrameView } from './frame/deriveFrameView';
 import { DEFAULT_RENDER_SETTINGS } from '../data/defaultRenderSettings';
 import { DEFAULT_LOD_SETTINGS } from '../data/defaultLodSettings';
@@ -200,21 +202,28 @@ export async function createGalaxyEngine(
   // handed, additively blended into an `rgba16float` target. Its `draw`
   // rebuilds its bind group per call, so a reallocated aggregate view needs no
   // invalidation here.
-  const aggregateUpsample = await createAdditiveUpsample(device, HDR);
+  const aggregateUpsampleRenderer = createAdditiveUpsampleRenderer(device, { targetFormat: HDR });
 
   // ---- post chain: the RUNTIME's bloom pyramid + compositor ----
   // Both factories own their pipelines, samplers, and uniform buffers, and
   // both link the runtime's shaders (symlinked into this tool's WESL root).
   // Nothing about the glow or the tone curve is re-implemented here.
-  const bloomPyramid = createBloomPyramid(device, HDR);
-  const compositor = createCompositor({ device });
-  // No frame executor here: compile what the bench draws before its first frame.
+  const bloomRenderer = createBloomRenderer(device, { targetFormat: HDR });
+  const compositorRenderer = createCompositorRenderer(device, {
+    blend: 'replace',
+    dstFormat: format,
+    film: false,
+  });
+  // No frame executor here: compile what the bench draws before its first frame, so `ready`
+  // hands each renderer back at once. The tool hosts no film look, so no film bloom renderer.
   await Promise.all(
-    [
-      ...bloomPyramid.pipelineSpecs(DEFAULT_FILM),
-      compositor.pipelineSpec('replace', null, format),
-    ].map((spec) => renderPipeline(device, spec as RenderPipelineSpec)),
+    [aggregateUpsampleRenderer, bloomRenderer, compositorRenderer].flatMap((renderer) =>
+      Object.values(renderer.specs).map((spec) => renderPipeline(device, spec)),
+    ),
   );
+  const aggregateUpsample = ready(device, aggregateUpsampleRenderer)!;
+  const bloom = ready(device, bloomRenderer)!;
+  const compositor = ready(device, compositorRenderer)!;
 
   // ---- the one tool-only post pipeline: `createGradePipeline.ts` ----
   const { gradePipe, gradeSampler } = await createGradePipeline({
@@ -360,15 +369,15 @@ export async function createGalaxyEngine(
       compositeWrites,
       1,
     );
-    compositor.draw(
+    drawComposite(
       tonePass,
+      compositor,
       targets.sceneTex.createView(),
       'replace',
       // Both HDR fields zero: the tool configures an SDR swap chain, where
       // spilled over-white energy would just clamp back to 1.0. The app's own
       // SDR path passes the same zeros — see ToneMap's field docs.
       { exposure: render.exposure, curve: render.tonemap, hdrKnee: 0, hdrHeadroom: 0, film: null },
-      format,
     );
     tonePass.end();
     if (!graded) return;
@@ -527,10 +536,10 @@ export async function createGalaxyEngine(
       // crossfade is just which of them ran this frame, each already carrying
       // its own weight — summation order carries no meaning. The tool-only
       // dust view shares the gate its pass ran under inside `host.encode`.
-      aggregateUpsample.draw(pass, targets.aggregateTex.createView());
+      drawUpsample(pass, aggregateUpsample, targets.aggregateTex.createView());
       if (fieldLive) {
         encodeFieldComposites(pass, aggregateUpsample, plan, fieldTargets);
-        if (debugViews.dust > 0) aggregateUpsample.draw(pass, fieldTargets.dustView.view);
+        if (debugViews.dust > 0) drawUpsample(pass, aggregateUpsample, fieldTargets.dustView.view);
         // The three diagnostics present straight into `sceneTex` at full
         // canvas resolution — a divisor-matched offscreen and the upsample's
         // 4-tap reconstruction are both wrong for them; see the field pass.
@@ -559,7 +568,7 @@ export async function createGalaxyEngine(
     }
     encodeBloom(
       enc,
-      toBloomPassInputs(bloomPyramid, targets, {
+      toBloomPassInputs(bloom, targets, {
         threshold: render.bloomThreshold,
         strength: render.bloom,
         timestamps: timing.descriptorFor('bloom'),
@@ -711,9 +720,9 @@ export async function createGalaxyEngine(
       rafLoop.stop();
       unsubscribeTiming();
       timing.destroy();
-      bloomPyramid.destroy();
-      compositor.destroy();
-      aggregateUpsample.destroy();
+      destroyRenderer(bloomRenderer);
+      destroyRenderer(compositorRenderer);
+      destroyRenderer(aggregateUpsampleRenderer);
       host.destroy();
       armRidgeDebugSample.dispose();
       ismMapDustCdfScanDebugSample.dispose();

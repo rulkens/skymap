@@ -14,8 +14,9 @@ import type { LabelRenderer } from '../../rendering/LabelRenderer';
 import type { LabelPickRenderer } from '../../rendering/LabelPickRenderer';
 import type { DebugLineRenderer } from '../../rendering/DebugLineRenderer';
 import type { SelectionRingRenderer } from '../../rendering/SelectionRingRenderer';
-import type { BloomPyramid } from '../../rendering/BloomPyramid';
-import type { PickDebugOverlay } from '../../rendering/PickDebugOverlay';
+import type { BloomFilmRenderer } from '../../rendering/BloomFilmRenderer';
+import type { BloomRenderer } from '../../rendering/BloomRenderer';
+import type { PickDebugOverlayRenderer } from '../../rendering/PickDebugOverlayRenderer';
 import type { Label3DRenderer } from '../../rendering/Label3DRenderer';
 import type { GpuTimingService } from '../../gpu/timing/GpuTimingService';
 import type { MeshBodyRenderer } from '../../rendering/MeshBodyRenderer';
@@ -27,7 +28,7 @@ import type { BodyPickRenderer } from '../../rendering/bodyPickRenderer/BodyPick
 import type { OrbitTrailRenderer } from '../../rendering/orbitTrailRenderer/OrbitTrailRenderer';
 import type { SampledTrailRenderer } from '../../rendering/sampledTrailRenderer/SampledTrailRenderer';
 import type { FocusUniformBuffer } from '../../rendering/FocusUniformBuffer';
-import type { Compositor } from '../../rendering/Compositor';
+import type { CompositorRenderer } from '../../rendering/CompositorRenderer';
 import type { LoadedFontAtlases } from '../../rendering/LoadedFontAtlases';
 import type { GpuContext } from '../../../../packages/shared/src/@types/rendering/GpuContext';
 import type { GpuMemorySnapshot } from '../../gpu/memory/GpuMemorySnapshot';
@@ -55,12 +56,16 @@ export type EngineGpuHandles = {
    */
   renderTargets: RenderTargets | null;
   /**
-   * The single pipeline cache every composite draw shares (tone-mapped HDR to swap,
-   * foreground OVER, additive field to HDR). The blend-to-dstFormat mapping is a
-   * constructor argument because a render-pass encoder cannot report its attachment
-   * format. `destroy()` must reach it: it owns uniform buffers.
+   * The compositor variants the frame program draws, one renderer each so a variant compiles
+   * only when its step first runs (`compositorFor` picks one from a step's blend and tone):
+   * the tone-map into the swap chain (plain, and with the film look), the foreground OVER the
+   * HDR buffer, and the dome face copy. The two swap variants bake the swap format, so they
+   * are `rebuildOnSwapFormat` rows.
    */
-  compositor: Compositor | null;
+  compositorTonemap: CompositorRenderer | null;
+  compositorFilm: CompositorRenderer | null;
+  compositorOver: CompositorRenderer | null;
+  compositorCopy: CompositorRenderer | null;
   /**
    * The decoded MSDF font atlas, retained so `buildSwapRenderers` can rebuild the label
    * factories on a swap-format change without re-fetching. Decoded data, never released
@@ -133,12 +138,14 @@ export type EngineGpuHandles = {
    * handle silently drops the whole bloom sub-program; `settings.bloom.enabled` gates at
    * frame-program build, not here.
    */
-  bloomPyramid: BloomPyramid | null;
+  bloomPyramid: BloomRenderer | null;
+  /** The film look's streak and veil; asked for (and so compiled) only while the look turns one on. */
+  bloomFilm: BloomFilmRenderer | null;
   /**
    * Fullscreen colour-map of the r32uint pick texture over the tone-mapped frame; debug-
    * only, null-checked with the `pick-buffer` overlay toggle.
    */
-  pickDebugOverlay: PickDebugOverlay | null;
+  pickDebugOverlay: PickDebugOverlayRenderer | null;
   /**
    * The shared lit triangle-mesh renderer for every mesh body: per-mesh
    * buffers/textures/uniform in a `Map` keyed by mesh id. Each Layer's mesh slots reach it

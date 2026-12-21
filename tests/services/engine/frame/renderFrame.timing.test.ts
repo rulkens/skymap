@@ -11,6 +11,12 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../../packages/shared/src/services/gpu/pipelines/pipelineReady', () => ({
   pipelineReady: () => true,
 }));
+vi.mock('../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample', () => ({
+  drawUpsample: vi.fn(),
+}));
+vi.mock('../../../../src/services/gpu/renderers/compositor/render/draw/drawComposite', () => ({
+  drawComposite: vi.fn(),
+}));
 import { createDisabledGpuTimingService } from '../../../../src/services/gpu/timing/gpuTimingService';
 import { renderFrame } from '../../../../src/services/engine/frame/renderFrame';
 import { makeRenderFrameFixture } from '../../../helpers/frame/makeRenderFrameFixture';
@@ -88,7 +94,7 @@ describe('renderFrame — timing service hookup', () => {
 
     // The timed path's composite takes the same tone gate as the merged one:
     // an SDR swap chain gets no headroom, whatever the settings knobs say.
-    expect(compositor.draw.mock.calls[0]![3]).toMatchObject({ hdrKnee: 0, hdrHeadroom: 0 });
+    expect(compositor.draw.mock.calls[0]![4]).toMatchObject({ hdrKnee: 0, hdrHeadroom: 0 });
 
     expect(endFrame).toHaveBeenCalledTimes(1);
     expect(endFrame.mock.calls[0]![1]).toBe(encoder);

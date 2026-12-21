@@ -79,31 +79,31 @@ declare module '*/bloom/brightFragment.wesl?static' {
 
 declare module '*/bloom/downsampleFragment.wesl?static' {
   type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
-  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly DownsampleUniforms: { readonly uniform: L<{ readonly texel: readonly [number, number] | Float32Array; readonly karis: number; readonly pad0: number }> } } };
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly DownsampleUniforms: { readonly uniform: L<{ readonly texel: readonly [number, number] | Float32Array; readonly karis: number }> } } };
   export default shader;
 }
 
 declare module '*/bloom/foldFragment.wesl?static' {
   type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
-  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly FoldUniforms: { readonly uniform: L<{ readonly strength: number; readonly pad0: number; readonly pad1: number; readonly pad2: number }> } } };
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly FoldUniforms: { readonly uniform: L<{ readonly strength: number }> } } };
   export default shader;
 }
 
 declare module '*/bloom/streakFragment.wesl?static' {
   type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
-  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly StreakUniforms: { readonly uniform: L<{ readonly texel: number; readonly stride: number; readonly threshold: number; readonly falloff: number; readonly tint: number; readonly pad0: number; readonly pad1: number; readonly pad2: number }> } } };
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly StreakUniforms: { readonly uniform: L<{ readonly texel: number; readonly stride: number; readonly threshold: number; readonly falloff: number; readonly tint: number }> } } };
   export default shader;
 }
 
 declare module '*/bloom/upsampleFragment.wesl?static' {
   type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
-  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly UpsampleUniforms: { readonly uniform: L<{ readonly texel: readonly [number, number] | Float32Array; readonly pad0: number; readonly pad1: number }> } } };
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly UpsampleUniforms: { readonly uniform: L<{ readonly texel: readonly [number, number] | Float32Array }> } } };
   export default shader;
 }
 
 declare module '*/bloom/veilFragment.wesl?static' {
   type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
-  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly VeilUniforms: { readonly uniform: L<{ readonly axisStep: readonly [number, number] | Float32Array; readonly sigmaTexels: number; readonly pad0: number }> } } };
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly VeilUniforms: { readonly uniform: L<{ readonly axisStep: readonly [number, number] | Float32Array; readonly sigmaTexels: number }> } } };
   export default shader;
 }
 
@@ -265,7 +265,7 @@ declare module '*/bodies/texturedBody/vertex.wesl?static' {
 
 declare module '*/compositor/fragment.wesl?static' {
   type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
-  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly CompositorUniforms: { readonly uniform: L<{ readonly exposure: number; readonly whitepointSq: number; readonly asinhSoftness: number; readonly curve: number; readonly toneEnabled: number; readonly preserveAlpha: number; readonly hdrKnee: number; readonly hdrHeadroom: number; readonly contrast: number; readonly lift: number; readonly splitTone: number; readonly grain: number; readonly grainSizePx: number; readonly vignette: number; readonly chromaticPx: number; readonly softnessPx: number; readonly squeeze: number; readonly seed: number; readonly pad0: number; readonly pad1: number }> } } };
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly CompositorUniforms: { readonly uniform: L<{ readonly exposure: number; readonly whitepointSq: number; readonly asinhSoftness: number; readonly curve: number; readonly toneEnabled: number; readonly preserveAlpha: number; readonly hdrKnee: number; readonly hdrHeadroom: number; readonly contrast: number; readonly lift: number; readonly splitTone: number; readonly grain: number; readonly grainSizePx: number; readonly vignette: number; readonly chromaticPx: number; readonly softnessPx: number; readonly squeeze: number; readonly seed: number }> } } };
   export default shader;
 }
 

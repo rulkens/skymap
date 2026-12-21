@@ -2,7 +2,7 @@
 // passes the source through untouched (display-ready, or additive HDR above 1.0);
 // toneEnabled 1 applies exposure, one of five curves (uniforms.curve: 0 Linear, 1
 // Reinhard-extended, 2 Asinh, 3 Gamma 2.0, 4 ACES; maths in 'lib/tonemap.wesl',
-// JS-mirrored in 'compositor.ts') and the HDR spill. The FILM pipeline variant
+// JS-mirrored in 'tests/helpers/tonemap/jsToneCurves.ts') and the HDR spill. The FILM pipeline variant
 // adds the film look around the curve; the plain variant compiles none of it.
 
 import package::compositor::io::CompositorUniforms;
@@ -16,7 +16,7 @@ import package::lib::film::filmGrain;
 import package::lib::film::caSpectrum;
 import package::lib::film::cellNoise;
 
-// Set to true by the compositor for a draw whose tone carries a film look.
+// Set to true by the film variant's pipeline for a draw whose tone carries a film look.
 override FILM: bool = false;
 
 @group(0) @binding(0) var srcTex: texture_2d<f32>;

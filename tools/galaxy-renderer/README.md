@@ -158,8 +158,8 @@ hand-matched: the shaders are the runtime's `shaders/milkyWay/sprites/`,
 `shaders/milkyWay/{sprites,field,ismMap}/`, `shaders/additiveUpsample/`,
 `shaders/bloom/` and `shaders/compositor/` trees, symlinked into this tool's
 WESL root (see `wesl.toml`), and the post passes that drive them are the
-runtime's `createAdditiveUpsample`, `createBloomPyramid` and
-`createCompositor`. Editing any of those shaders changes both apps.
+runtime's `createAdditiveUpsampleRenderer`, `createBloomRenderer` and
+`createCompositorRenderer`. Editing any of those shaders changes both apps.
 
 `src/engine/`'s own [README](src/engine/README.md) maps that tree: which folders
 are the sprite tier (v1), which the analytic field (v2), and which are neither.

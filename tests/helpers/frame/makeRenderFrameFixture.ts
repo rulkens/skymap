@@ -27,6 +27,7 @@ import { cosmicWebDensityPass } from '../../../src/layers/cosmicWebDensity/densi
 import { cosmicWebDensityUpsamplePass } from '../../../src/layers/cosmicWebDensity/densityCubes/passes/cosmicWebDensityUpsamplePass';
 import { cosmicWebDensityAccumulationPlanner } from '../../../src/layers/cosmicWebDensity/frame';
 import { milkyWayAggregatePass } from '../../../src/layers/milkyWay/cloud/passes/milkyWayAggregatePass';
+import { drawComposite } from '../../../src/services/gpu/renderers/compositor/render/draw/drawComposite';
 import { milkyWayUpsamplePass } from '../../../src/layers/milkyWay/cloud/passes/milkyWayUpsamplePass';
 import { milkyWayPass } from '../../../src/layers/milkyWay/cloud/passes/milkyWayPass';
 import { INITIAL_SETTINGS } from '../../../src/state/settings/initialSettings';
@@ -150,7 +151,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
       pipelineSpecs: [],
       levels: { label: 'levels', pipelineSpecs: [], destroy: vi.fn() },
     },
-    upsample: { draw: vi.fn(), pipelineSpecs: [], destroy: vi.fn() },
+    upsample: { label: 'upsample', specs: {}, resources: {} },
     jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
     slots: {},
   } as unknown as CosmicWebDensityRuntime;
@@ -171,12 +172,13 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     cloudRenderer: milkyWayCloudRenderer,
     additiveUpsample: null,
   } as unknown as MilkyWayRuntime;
-  const compositor = {
-    label: 'compositor',
-    pipelineSpec: () => ({}),
-    draw: logged('compositor.draw'),
-    destroy: vi.fn(),
-  };
+  // A renderer with no specs is ready at once; the tests mock `drawComposite` to record its calls.
+  const compositorStub = { label: 'compositor', specs: {}, resources: {} };
+  const compositor = { draw: vi.mocked(drawComposite) };
+  if (vi.isMockFunction(drawComposite)) {
+    compositor.draw.mockReset();
+    compositor.draw.mockImplementation(() => void log.push('compositor.draw'));
+  }
 
   const settings = {
     ...INITIAL_SETTINGS,
@@ -260,7 +262,10 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     // frame cannot run without.
     gpu: {
       ...Object.fromEntries(GPU_HANDLE_ROWS.map((row) => [row.key, null])),
-      compositor,
+      compositorTonemap: compositorStub,
+      compositorFilm: compositorStub,
+      compositorOver: compositorStub,
+      compositorCopy: compositorStub,
       focusUniform: { bindGroup: {}, write: () => {}, destroy: () => {} },
     },
     settings,

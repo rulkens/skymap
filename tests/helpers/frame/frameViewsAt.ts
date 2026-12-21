@@ -23,6 +23,7 @@ import { mat3FromColumns } from '../../../src/utils/math/mat3FromColumns';
 import { BODY_SLAB_ROWS } from '../../../src/layers/body/slabs/present/bodySlabRows';
 import { datumOnlyTerrainHeight } from '../../../src/utils/camera/terrain/datumOnlyTerrainHeight';
 import { CONST_J2000 } from '../../../src/data/time/constJ2000';
+import { STUB_COMPOSITORS } from './stubCompositors';
 
 const FOV_Y_RAD = 1;
 const SIZE_PX = { width: 1920, height: 1080 };
@@ -66,7 +67,12 @@ export function frameViewsAt(input: {
   const cam = assembleOrbitCamera(pose, projection, basis, basis);
   const state = {
     booted: true,
-    gpu: { galaxyPointRenderer: {}, renderTargets: {}, galaxyPickRenderer: {}, compositor: {} },
+    gpu: {
+      galaxyPointRenderer: {},
+      renderTargets: {},
+      galaxyPickRenderer: {},
+      ...STUB_COMPOSITORS,
+    },
     terrainHeightAt: datumOnlyTerrainHeight,
     subsystems: { texturedDisks: {} },
     selectionRows: { hover: null, select: null, focus: null },

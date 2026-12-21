@@ -58,6 +58,7 @@ import { renderFrame } from '../../../../src/services/engine/frame/renderFrame';
 import { runLabelDirector } from '../../../../src/services/engine/frame/runLabelDirector';
 import { COSMO, NEAR0 } from '../../../../src/services/engine/frame/slabs';
 import { CAMERA_DRIVERS } from '../../../../src/services/engine/camera/drivers/cameraDrivers';
+import { STUB_COMPOSITORS } from '../../../helpers/frame/stubCompositors';
 import { composeControlSchemes } from '../../../../src/services/engine/camera/composeControlSchemes';
 import { seedCameraRuntime } from '../../../../src/services/engine/camera/seedCameraRuntime';
 import { reevaluateDemand } from '../../../../src/services/engine/wiring/reevaluateDemand';
@@ -199,7 +200,7 @@ function makeReadyState(subsystems: Record<string, unknown> = {}): EngineState {
     previousViews: new Map(),
     gpu: {
       renderTargets: { reconcile: vi.fn(), reconcileViews: vi.fn() },
-      compositor: {},
+      ...STUB_COMPOSITORS,
       label3DRenderer: { setLabels: vi.fn() },
     },
     subsystems: {

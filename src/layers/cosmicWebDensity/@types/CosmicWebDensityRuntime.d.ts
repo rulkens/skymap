@@ -7,14 +7,14 @@
 import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { GpuVolume } from '../../../@types/rendering/GpuVolume';
 import type { CosmicWebDensityFieldId } from './CosmicWebDensityFieldId';
-import type { AdditiveUpsample } from '../../../@types/rendering/AdditiveUpsample';
+import type { UpsampleRenderer } from '../../../@types/rendering/UpsampleRenderer';
 import type { VolumeFieldRenderer } from '../../../@types/rendering/VolumeFieldRenderer';
 import type { CosmicWebDensityReq } from '../densityCubes/@types/CosmicWebDensityReq';
 import type { DetailRegionHost } from '../../../@types/loading/volume/detailRegion/DetailRegionHost';
 
 export type CosmicWebDensityRuntime = {
   readonly renderer: VolumeFieldRenderer<CosmicWebDensityFieldId>;
-  readonly upsample: AdditiveUpsample;
+  readonly upsample: UpsampleRenderer;
   /** Bound by the renderer from creation, zero until `jitterMaskSlot` commits; the Layer frees it. */
   readonly jitterMask: GPUTexture;
   readonly jitterMaskSlot: AssetSlot<ArrayBuffer, void>;

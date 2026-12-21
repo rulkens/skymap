@@ -64,8 +64,8 @@ vi.mock('../../../../src/services/gpu/renderTargets', () => ({
   renderTargetRows: vi.fn(() => []),
 }));
 
-vi.mock('../../../../src/services/gpu/passes/compositor', () => ({
-  createCompositor: vi.fn(() => makeStub('compositor')),
+vi.mock('../../../../src/services/gpu/renderers/compositor/render/compositorRenderer', () => ({
+  createCompositorRenderer: vi.fn(() => makeStub('compositor')),
 }));
 
 vi.mock('../../../../src/layers/galaxyCatalog/disks/textured/render/texturedDiskRenderer', () => ({
@@ -99,13 +99,16 @@ vi.mock('../../../../src/services/gpu/renderers/selectionRing/selectionRingRende
   createSelectionRingRenderer: vi.fn(() => makeStub('selectionRingRenderer')),
 }));
 
-vi.mock('../../../../src/services/gpu/passes/additiveUpsample', () => ({
-  createAdditiveUpsample: vi.fn(() => makeStub('additiveUpsample')),
+vi.mock('../../../../src/services/gpu/renderers/upsample/render/additiveUpsampleRenderer', () => ({
+  createAdditiveUpsampleRenderer: vi.fn(() => makeStub('additiveUpsample')),
 }));
 
-vi.mock('../../../../src/services/gpu/passes/pickDebugOverlay', () => ({
-  createPickDebugOverlay: vi.fn(() => makeStub('pickDebugOverlay')),
-}));
+vi.mock(
+  '../../../../src/services/gpu/renderers/pickDebugOverlay/render/pickDebugOverlayRenderer',
+  () => ({
+    createPickDebugOverlayRenderer: vi.fn(() => makeStub('pickDebugOverlay')),
+  }),
+);
 
 // The body pick renderer builds two r32uint pick pipelines (a dynamic-offset
 // sphere path + an instanced point path) against the full device API the plain
@@ -162,7 +165,10 @@ function makeState(): EngineState {
       galaxyPickRenderer: null,
       pickProgram: null,
       renderTargets: null,
-      compositor: null,
+      compositorTonemap: null,
+      compositorFilm: null,
+      compositorOver: null,
+      compositorCopy: null,
       labelRendererCosmo: null,
       labelRendererNear: null,
       selectionRingRenderer: null,
