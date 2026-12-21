@@ -40,8 +40,17 @@ import { absoluteArm } from '../../src/utils/camera/arms/absoluteArm';
 import { asSceneBodyId } from '../../src/utils/scene/asSceneBodyId';
 import type { PerfPose } from '../../src/@types/perf/PerfPose';
 import type { Vec3 } from '../../packages/shared/src/@types/math/Vec3';
+import type { UnknownAction } from '@reduxjs/toolkit';
+import { setMilkyWayRenderer } from '../../src/layers/milkyWay/state/milkyWay/slice';
 
-export type PerfScenario = { readonly name: string; readonly pose: PerfPose };
+export type PerfScenario = {
+  readonly name: string;
+  readonly pose: PerfPose;
+  /** Hash body the page boots with, e.g. `layers=interstellarDust`. */
+  readonly hash?: string;
+  /** Dispatched after boot, for settings no link carries (the v2 Milky Way). */
+  readonly actions?: readonly UnknownAction[];
+};
 
 // The shared look-at point for every scenario but `milky-way-outside` and
 // `milky-way-close`: Earth (its J2000 heliocentric position, matching
@@ -62,6 +71,11 @@ const GALACTIC_CENTRE_TARGET: Vec3 = [-0.00043726202, -0.0069827522, -0.00387942
 // ~178 pc off Sgr A* — ~550× the whole 0.325 pc S-star envelope, so reusing it
 // would frame empty space at this scale).
 const SGR_A_STAR_TARGET: Vec3 = [-0.0004469860712, -0.007138118108, -0.003965748015];
+
+// The dust scenarios measure the interstellar dust march under the v2 Milky Way, the renderer
+// the dust is checked against (spec 2026-12-06, visual checks). Their poses are not flown: the
+// angles come from galactic (l, b) through `orbitAnglesLookingAlong` at the ecliptic default.
+const DUST_ON_V2 = { hash: 'layers=interstellarDust', actions: [setMilkyWayRenderer('v2')] };
 
 const MARS = asSceneBodyId('mars');
 const EARTH = asSceneBodyId('earth');
@@ -226,6 +240,24 @@ export const PERF_SCENARIOS: readonly PerfScenario[] = [
       }),
       clearFocus: true,
     },
+  },
+  // 2 pc behind the Sun, looking through it at the ρ Oph clouds (l 353°, b +17°): the dust fades
+  // in between 0.1 and 1 pc from the Sun, so a camera AT the Sun would march nothing.
+  {
+    name: 'dust-sun-ophiuchus',
+    pose: {
+      framed: absoluteArm({ target: EARTH_TARGET, distance: 2e-6, yaw: 2.7693, pitch: 0.04673 }),
+    },
+    ...DUST_ON_V2,
+  },
+  // 500 pc out toward l 165°, b +5°, looking back at the Sun across the Radcliffe Wave's
+  // Perseus–Taurus stretch.
+  {
+    name: 'dust-radcliffe-500pc',
+    pose: {
+      framed: absoluteArm({ target: EARTH_TARGET, distance: 5e-4, yaw: 3.02933, pitch: 0.36665 }),
+    },
+    ...DUST_ON_V2,
   },
   {
     name: 'local-group',
