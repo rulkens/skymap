@@ -98,9 +98,11 @@ import { captureTimingSlotName } from './timing/captureTimingSlotName';
 import { captureFaceAttachment } from './captureFaceAttachment';
 import { layerViewFor } from './layerViewFor';
 import { runBloom } from './runBloom';
+import { readyBloom } from './readyBloom';
+import { compositorFor } from './compositorFor';
+import { ready } from '../../gpu/ready';
+import { drawComposite } from '../../gpu/renderers/compositor/render/draw/drawComposite';
 import { LOADING, NOT_BUILT, readyRecord } from '../../gpu/readyRecord';
-import { allPipelinesReady } from '../../../../packages/shared/src/services/gpu/pipelines/allPipelinesReady';
-import { pipelineReady } from '../../../../packages/shared/src/services/gpu/pipelines/pipelineReady';
 import { sampledDepthFor } from './sampledDepthFor';
 import { sampledColourFor } from './sampledColourFor';
 import { restartRequested } from './restartRequested';
@@ -428,24 +430,17 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
         // best and reads garbage at worst.
         if (!touched.has(source)) break;
 
-        // The compositor is minted in the same bootstrap phase as the render
-        // targets, and the executor only runs past the ready-context gate —
-        // so a null here is a wiring bug, not a frame-skippable condition.
-        // Fail loudly rather than silently dropping the composite (which
-        // would present an unmerged frame).
-        const compositor = state.gpu.compositor;
-        if (!compositor) {
+        // The compositor variants are minted in the same bootstrap phase as the render
+        // targets, and the executor only runs past the ready-context gate, so a null here
+        // is a wiring bug, not a frame-skippable condition. Fail loudly rather than
+        // silently dropping the composite (which would present an unmerged frame).
+        const renderer = compositorFor(state.gpu, blend, tone);
+        if (!renderer) {
           throw new Error('executeFrame: compositor missing for composite step');
         }
-        // The compositor's pipeline bakes its colour-attachment format, so it
-        // needs the dest's format up front (a pass encoder can't be queried for
-        // its own target). Unlike the VIEW — where `swap` is executor-resolved
-        // from the acquired frame texture, not the target table — the FORMAT is
-        // a spec-table fact for every row including `swap` (whose spec carries
-        // the swap-chain format), so it resolves uniformly with no swap branch.
-        const dstFormat = ctx.snapshot.renderTargets.specOf(dest).format;
         // Not ready ⇒ no composite and no present: the frame that lands it draws it.
-        if (!pipelineReady(device, compositor.pipelineSpec(blend, tone, dstFormat))) {
+        const compositor = ready(device, renderer);
+        if (compositor === null) {
           pipelinesPending = true;
           break;
         }
@@ -461,7 +456,7 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
           ],
           ...timestampSpread(timing, `${source}→${dest}`),
         });
-        compositor.draw(pass, viewFor(source, ctx, swapView), blend, tone, dstFormat);
+        drawComposite(pass, compositor, viewFor(source, ctx, swapView), blend, tone);
         pass.end();
         touched.add(dest);
         break;
@@ -473,20 +468,15 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
         if (ctx.output === undefined) {
           throw new Error('executeFrame: copy step has no view output');
         }
-        const compositor = state.gpu.compositor;
-        if (!compositor) {
+        const renderer = state.gpu.compositorCopy;
+        if (!renderer) {
           throw new Error('executeFrame: compositor missing for copy step');
         }
-        // A view output has no target-row id to look up its own format, so
-        // this reads the source row's on the invariant that a view output's
-        // row must share the source's format.
-        const outputFormat = ctx.snapshot.renderTargets.specOf(step.source).format;
         // Not ready ⇒ the whole step waits and the face keeps its last image; a face
         // whose source is untouched has no draw to wait for.
-        if (
-          touched.has(step.source) &&
-          !pipelineReady(device, compositor.pipelineSpec('replace', null, outputFormat))
-        ) {
+        const sourceTouched = touched.has(step.source);
+        const compositor = sourceTouched ? ready(device, renderer) : null;
+        if (sourceTouched && compositor === null) {
           pipelinesPending = true;
           break;
         }
@@ -504,11 +494,11 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
         // A source untouched this frame skips the draw but keeps the clear
         // above, so the face holds black rather than its own stale image
         // from the previous frame.
-        if (!touched.has(step.source)) {
+        if (compositor === null) {
           pass.end();
           break;
         }
-        compositor.draw(pass, viewFor(step.source, ctx, swapView), 'replace', null, outputFormat);
+        drawComposite(pass, compositor, viewFor(step.source, ctx, swapView), 'replace', null);
         pass.end();
         break;
       }
@@ -519,15 +509,11 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
         // pyramid reuses targets, which that grouping cannot express without
         // stale re-fires. `hdr` is already touched here (the program places
         // bloom after the body composite), so the fold loads it.
-        const pyramid = state.gpu.bloomPyramid;
-        if (
-          pyramid !== null &&
-          !allPipelinesReady(device, pyramid.pipelineSpecs(state.settings.film))
-        ) {
-          pipelinesPending = true;
-          break;
-        }
-        runBloom(encoder, ctx, state, timing);
+        // `settings.bloom.enabled` already gated this step out of the program; a null
+        // only means a pre-bootstrap or torn-down pyramid.
+        const bloom = readyBloom(device, state.gpu, state.settings.film);
+        if (bloom === LOADING) pipelinesPending = true;
+        else if (bloom !== null) runBloom(encoder, ctx, state, timing, bloom);
         break;
       }
     }

@@ -1,11 +1,11 @@
 /**
- * buildSwapRenderers — the re-runnable seam for the seven
+ * buildSwapRenderers — the re-runnable seam for the
  * `rebuildOnSwapFormat` renderers `GPU_HANDLE_ROWS` flags. Each factory
  * builds a real `GPURenderPipeline` against `device`, which JSDOM's stub
  * `GPUDevice` can't service — mocked so the run completes and the returned
  * set can be checked against the untouched `state.gpu.*`.
  * Importing this file also imports the REST of `GPU_HANDLE_ROWS`'s
- * factories transitively; those stay unmocked safely because only the 7
+ * factories transitively; those stay unmocked safely because only the
  * flagged rows' `construct` ever runs here.
  */
 
@@ -28,8 +28,14 @@ vi.mock('../../../../src/services/gpu/renderers/letterbox/render/letterboxRender
 vi.mock('../../../../src/services/gpu/renderers/selectionRing/selectionRingRenderer', () => ({
   createSelectionRingRenderer: vi.fn(() => makeStub()),
 }));
-vi.mock('../../../../src/services/gpu/passes/pickDebugOverlay', () => ({
-  createPickDebugOverlay: vi.fn(() => makeStub()),
+vi.mock(
+  '../../../../src/services/gpu/renderers/pickDebugOverlay/render/pickDebugOverlayRenderer',
+  () => ({
+    createPickDebugOverlayRenderer: vi.fn(() => makeStub()),
+  }),
+);
+vi.mock('../../../../src/services/gpu/renderers/compositor/render/compositorRenderer', () => ({
+  createCompositorRenderer: vi.fn(() => makeStub()),
 }));
 
 // Imported AFTER the mocks so buildSwapRenderers picks up the mocked factories.
@@ -57,6 +63,8 @@ function makeState(): EngineState {
       letterboxRenderer: null,
       selectionRingRenderer: null,
       pickDebugOverlay: null,
+      compositorTonemap: null,
+      compositorFilm: null,
       labelRendererNear: null,
       label3DRenderer: makeStub(),
     },

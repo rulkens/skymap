@@ -20,6 +20,10 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
 import { compiled, trivialPipelineSpec } from '../../../helpers/gpu/trivialPipelineSpec';
+vi.mock('../../../../src/services/gpu/renderers/compositor/render/draw/drawComposite', () => ({
+  drawComposite: vi.fn(),
+}));
+import { drawComposite } from '../../../../src/services/gpu/renderers/compositor/render/draw/drawComposite';
 import { executeFrame } from '../../../../src/services/engine/frame/executeFrame';
 import { COSMO, NEAR0 } from '../../../../src/services/engine/frame/slabs';
 import { makeCosmoSlab } from '../../../fixtures/makeCosmoSlab';
@@ -287,18 +291,31 @@ await compiled(DEVICE, COMPOSITE_SPEC);
 
 type StateInit = {
   disabledPasses?: Record<string, boolean>;
-  compositor?: { draw: ReturnType<typeof vi.fn>; pipelineSpec?: () => RenderPipelineSpec };
+  /** `draw` receives `drawComposite`'s arguments without the renderer: (pass, src, blend, tone). */
+  compositor?: { draw: ReturnType<typeof vi.fn>; spec?: RenderPipelineSpec };
   /** The probe row's subject this frame, and the renderer holding its probe. */
   probe?: { subject: string; probeOf: (id: string) => unknown };
 };
 
 function makeState(init: StateInit = {}): EngineState {
+  const compositor = {
+    label: 'compositor',
+    specs: { composite: init.compositor?.spec ?? COMPOSITE_SPEC },
+    resources: {},
+  };
+  const draw = (init.compositor?.draw ?? vi.fn()) as (...args: unknown[]) => void;
+  vi.mocked(drawComposite)
+    .mockReset()
+    .mockImplementation((pass, _renderer, src, blend, tone) => draw(pass, src, blend, tone));
   return {
     settings: {
       debug: { disabledPasses: init.disabledPasses ?? {} },
     },
     gpu: {
-      compositor: { pipelineSpec: () => COMPOSITE_SPEC, draw: vi.fn(), ...init.compositor },
+      compositorTonemap: compositor,
+      compositorFilm: compositor,
+      compositorOver: compositor,
+      compositorCopy: compositor,
       meshBodyRenderer: init.probe ? { probeOf: init.probe.probeOf } : null,
     },
     computes: [],
@@ -430,7 +447,7 @@ describe('executeFrame — declared pipelines', () => {
       program,
       device,
       state: makeState({
-        compositor: { draw, pipelineSpec: () => trivialPipelineSpec('variant') },
+        compositor: { draw, spec: trivialPipelineSpec('variant') },
       }),
     });
     expect(executeFrame(args)).toBe(true);
@@ -534,32 +551,10 @@ describe('executeFrame', () => {
     const { args } = makeArgs({ program, state: makeState({ compositor: { draw } }) });
     executeFrame(args);
     expect(draw).toHaveBeenCalledTimes(1);
-    // draw(pass, viewFor(source)=HDR_VIEW, blend, tone, dstFormat)
+    // draw(pass, viewFor(source)=HDR_VIEW, blend, tone)
     expect(draw.mock.calls[0]![1]).toBe(HDR_VIEW);
     expect(draw.mock.calls[0]![2]).toBe('replace');
     expect(draw.mock.calls[0]![3]).toBe(null);
-    // dstFormat threaded from the dest target's spec: dest 'swap' → its
-    // swap-chain format, resolved from the target table (not derived from blend).
-    expect(draw.mock.calls[0]![4]).toBe('bgra8unorm');
-  });
-
-  it("threads a non-swap dest's format from the target table", () => {
-    // A composite whose dest is an offscreen row resolves that row's format
-    // (rgba16float for foreground:0) — proving the dstFormat comes from the
-    // dest spec, not a swap-only special case.
-    const draw = vi.fn();
-    const hdr = makeContentPass({ name: 'hdr' });
-    const program: FrameStep[] = [
-      { kind: 'render', target: 'hdr', slab: COSMO, passes: [hdr] },
-      {
-        kind: 'composite',
-        step: { source: 'hdr', dest: 'foreground:0', blend: 'over', tone: null },
-      },
-    ];
-    const { args } = makeArgs({ program, state: makeState({ compositor: { draw } }) });
-    executeFrame(args);
-    expect(draw).toHaveBeenCalledTimes(1);
-    expect(draw.mock.calls[0]![4]).toBe('rgba16float');
   });
 
   it('copy step draws its source into ctx.output with replace and no tone', () => {
@@ -576,11 +571,10 @@ describe('executeFrame', () => {
     executeFrame(args);
 
     expect(draw).toHaveBeenCalledTimes(1);
-    // draw(pass, viewFor(source)=HDR_VIEW, 'replace', null, specOf(source).format)
+    // draw(pass, viewFor(source)=HDR_VIEW, 'replace', null)
     expect(draw.mock.calls[0]![1]).toBe(HDR_VIEW);
     expect(draw.mock.calls[0]![2]).toBe('replace');
     expect(draw.mock.calls[0]![3]).toBe(null);
-    expect(draw.mock.calls[0]![4]).toBe('rgba16float');
 
     // The copy pass's own attachment is ctx.output, cleared opaque black.
     const copyPassDesc = env.beginRenderPass.mock.calls.at(-1)![0] as GPURenderPassDescriptor;

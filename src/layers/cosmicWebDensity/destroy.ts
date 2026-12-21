@@ -4,12 +4,13 @@
  *  textures: the renderer only borrows them. */
 
 import type { CosmicWebDensityRuntime } from './@types/CosmicWebDensityRuntime';
+import { destroyRenderer } from '../../services/gpu/destroyRenderer';
 
 export function destroy(runtime: CosmicWebDensityRuntime): void {
   for (const slot of Object.values(runtime.slots)) slot.release();
   runtime.jitterMaskSlot.release();
   runtime.regions.destroy();
   runtime.renderer.destroy();
-  runtime.upsample.destroy();
+  destroyRenderer(runtime.upsample);
   runtime.jitterMask.destroy();
 }

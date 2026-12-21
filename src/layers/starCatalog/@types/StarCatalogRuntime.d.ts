@@ -12,7 +12,7 @@ import type { StarCatalogRenderer } from '../survey/@types/StarCatalogRenderer';
 import type { StarCatalogPickRenderer } from '../survey/@types/StarCatalogPickRenderer';
 import type { StarRenderer } from '../resolvedStars/@types/StarRenderer';
 import type { StarPointRenderer } from '../seededStars/@types/StarPointRenderer';
-import type { StarAggregateUpsample } from '../survey/@types/StarAggregateUpsample';
+import type { UpsampleRenderer } from '../../../@types/rendering/UpsampleRenderer';
 import type { StarCatalogFacts } from './StarCatalogFacts';
 import type { OctreeChunkStream } from '../../../@types/octree/OctreeChunkStream';
 import type { OctreePoolHost } from '../../../@types/octree/OctreePoolHost';
@@ -31,7 +31,7 @@ export type StarCatalogRuntime = {
   readonly pickRenderer: StarCatalogPickRenderer;
   readonly starRenderer: StarRenderer; // spheres (starSpheresPass, fieldStarSpherePass)
   readonly starPointRenderer: StarPointRenderer; // starPointsPass
-  readonly aggregateUpsample: StarAggregateUpsample;
+  readonly aggregateUpsample: UpsampleRenderer;
   /** Read by `resizeStarPools` (via `frame.ts`) to re-install pools; the slots hold the same object. */
   readonly poolHost: OctreePoolHost<StarColumns>;
   readonly publish: (patch: Partial<StarCatalogFacts>) => void;

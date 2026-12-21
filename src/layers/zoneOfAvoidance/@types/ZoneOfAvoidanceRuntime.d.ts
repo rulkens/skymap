@@ -4,12 +4,12 @@
  * returning, which is what lets the passes read them without a null check.
  */
 
-import type { AdditiveUpsample } from '../../../@types/rendering/AdditiveUpsample';
+import type { UpsampleRenderer } from '../../../@types/rendering/UpsampleRenderer';
 import type { ZoneOfAvoidanceRenderer } from '../shell/@types/ZoneOfAvoidanceRenderer';
 
 export type ZoneOfAvoidanceRuntime = {
   readonly renderer: ZoneOfAvoidanceRenderer;
-  readonly upsample: AdditiveUpsample;
+  readonly upsample: UpsampleRenderer;
   /** The band's pick code; the pick stamp and the selection row both pack it. */
   readonly pickCode: number;
 };

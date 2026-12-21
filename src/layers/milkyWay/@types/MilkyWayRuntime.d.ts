@@ -10,14 +10,14 @@
 import type { MilkyWayCloud } from '../cloud/@types/MilkyWayCloud';
 import type { MilkyWayCloudRenderer } from '../cloud/@types/MilkyWayCloudRenderer';
 import type { MilkyWayPickRenderer } from '../picking/@types/MilkyWayPickRenderer';
-import type { AdditiveUpsample } from '../../../@types/rendering/AdditiveUpsample';
+import type { UpsampleRenderer } from '../../../@types/rendering/UpsampleRenderer';
 import type { FieldHostSlot } from '../field/host/@types/FieldHostSlot';
 
 export type MilkyWayRuntime = {
   readonly cloud: MilkyWayCloud;
   readonly cloudRenderer: MilkyWayCloudRenderer;
   readonly pickRenderer: MilkyWayPickRenderer;
-  readonly additiveUpsample: AdditiveUpsample;
+  readonly additiveUpsample: UpsampleRenderer;
   /** Only `milkyWayPlanner` syncs it; the field's passes read the planner's value instead. */
   readonly fieldHost: FieldHostSlot;
   /** The disk's pick code; the pick impostor, label, emphasis and selection row all read it. */

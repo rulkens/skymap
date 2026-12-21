@@ -14,7 +14,7 @@ import { createMilkyWayPickRenderer } from './picking/render/milkyWayPickRendere
 import { createMilkyWayCloud } from './cloud/render/milkyWayCloud';
 import { createMilkyWayCloudRenderer } from './cloud/render/milkyWayCloudRenderer';
 import { MILKY_WAY_ENTRY } from './sources/milky-way';
-import { createAdditiveUpsample } from '../../services/gpu/passes/additiveUpsample';
+import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/upsample/render/additiveUpsampleRenderer';
 import { createFieldHostSlot } from './field/host/subsystems/createFieldHostSlot';
 import { createGalaxyFieldHost } from './field/host/subsystems/createGalaxyFieldHost';
 import { milkyWayFieldHostTuningFor } from './field/host/utils/milkyWayFieldHostTuningFor';
@@ -28,7 +28,9 @@ export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
     device: deps.ctx.device,
     targetFormat: HDR_TARGET_FORMAT,
   });
-  const additiveUpsample = createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT);
+  const additiveUpsample = createAdditiveUpsampleRenderer(deps.ctx.device, {
+    targetFormat: HDR_TARGET_FORMAT,
+  });
   // Generates nothing yet: `milkyWayPlanner` reconciles it on the live setting
   // the first frame v1 draws.
   const cloud = createMilkyWayCloud(deps.ctx.device);

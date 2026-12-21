@@ -32,6 +32,7 @@ import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
 import { missionsPickCode } from '../../../support/layerPickCodes';
 import { residentMapsRuntime } from '../../../helpers/residentMapsRuntime';
 import { BODY_TEXTURE_REGISTRY } from '../../../../src/layers/body/textures/data/bodyTextureRegistry';
+import { STUB_COMPOSITORS } from '../../../helpers/frame/stubCompositors';
 
 // One module instance per test file, so the registry set here stays out of the main suite.
 const T0 = 2444000.5;
@@ -43,7 +44,7 @@ const STATE = {
     galaxyPointRenderer: {},
     galaxyPickRenderer: {},
     renderTargets: {},
-    compositor: {},
+    ...STUB_COMPOSITORS,
   },
   terrainHeightAt: datumOnlyTerrainHeight,
   subsystems: {

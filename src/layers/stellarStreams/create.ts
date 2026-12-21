@@ -9,7 +9,7 @@ import type { LayerCoreDeps } from '../../@types/engine/layer/LayerCoreDeps';
 import type { StellarStreamsRuntime } from './@types/StellarStreamsRuntime';
 
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
-import { createAdditiveUpsample } from '../../services/gpu/passes/additiveUpsample';
+import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/upsample/render/additiveUpsampleRenderer';
 import { createStellarStreamsMetaSlot } from './catalog/load/stellarStreamsMetaSlot';
 import { createStellarStreamsSlot } from './catalog/load/stellarStreamsSlot';
 import { createStellarStreamsRenderer } from './streaks/render/stellarStreamsRenderer';
@@ -19,7 +19,9 @@ export async function create(deps: LayerCoreDeps): Promise<StellarStreamsRuntime
   const pickCode = deps.pickCode('stream');
   const renderer = createStellarStreamsRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
   const ribbonPick = createStellarStreamsRibbonPickRenderer(deps.ctx.device, pickCode);
-  const hazeUpsample = createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT);
+  const hazeUpsample = createAdditiveUpsampleRenderer(deps.ctx.device, {
+    targetFormat: HDR_TARGET_FORMAT,
+  });
   const slot = createStellarStreamsSlot(renderer, () => metaSlot.current()?.length ?? null);
   const metaSlot = createStellarStreamsMetaSlot(
     ribbonPick,

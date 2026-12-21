@@ -16,9 +16,9 @@ struct StreakUniforms {
   threshold: f32,
   falloff: f32,
   tint: f32,
-  pad0: f32,
-  pad1: f32,
-  pad2: f32,
+  _pad0: f32,
+  _pad1: f32,
+  _pad2: f32,
 }
 
 @group(0) @binding(0) var srcSamp: sampler;

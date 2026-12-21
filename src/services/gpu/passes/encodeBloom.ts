@@ -14,11 +14,19 @@ import type { BloomPassInputs } from '../../../@types/rendering/BloomPassInputs'
 import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
 import { BLOOM_LEVELS, STREAK_FALLOFF_TEXELS, STREAK_STRIDES } from '../../../data/bloomConstants';
 import { DEFAULT_BLOOM_CAP } from '../../../data/defaults';
+import { drawBloomBand } from '../renderers/bloom/render/draw/drawBloomBand';
+import { drawBloomBright } from '../renderers/bloom/render/draw/drawBloomBright';
+import { drawBloomDownsample } from '../renderers/bloom/render/draw/drawBloomDownsample';
+import { drawBloomFold } from '../renderers/bloom/render/draw/drawBloomFold';
+import { drawBloomStreak } from '../renderers/bloom/render/draw/drawBloomStreak';
+import { drawBloomUpsample } from '../renderers/bloom/render/draw/drawBloomUpsample';
+import { drawBloomVeil } from '../renderers/bloom/render/draw/drawBloomVeil';
 import { filmStreakOn } from '../../../utils/film/filmStreakOn';
 import { filmVeilOn } from '../../../utils/film/filmVeilOn';
 
 export function encodeBloom(encoder: GPUCommandEncoder, inputs: BloomPassInputs): void {
-  const { pyramid, viewOf, clearOf, texelOf, threshold, strength, film, timestamps } = inputs;
+  const { renderers, viewOf, clearOf, texelOf, threshold, strength, film, timestamps } = inputs;
+  const { bloom } = renderers;
   const { glow } = film;
   const cap = film.enabled ? glow.cap : DEFAULT_BLOOM_CAP;
   const squeeze = film.enabled ? film.grade.squeeze : 1;
@@ -55,14 +63,18 @@ export function encodeBloom(encoder: GPUCommandEncoder, inputs: BloomPassInputs)
     : undefined;
 
   const brightPass = open('bloom0', 'clear', beginWrites);
-  pyramid.bright(brightPass, viewOf('hdr'), { threshold, cap, capFloor: DEFAULT_BLOOM_CAP });
+  drawBloomBright(brightPass, bloom, viewOf('hdr'), {
+    threshold,
+    cap,
+    capFloor: DEFAULT_BLOOM_CAP,
+  });
   brightPass.end();
 
   // Karis only on level 1, the read off the raw bloom0 where fireflies live.
   for (let level = 1; level < BLOOM_LEVELS; level++) {
     const src = `bloom${level - 1}`;
     const pass = open(`bloom${level}`, 'clear');
-    pyramid.downsample(pass, viewOf(src), level, squeezedTexel(src), level === 1);
+    drawBloomDownsample(pass, bloom, viewOf(src), level, squeezedTexel(src), level === 1);
     pass.end();
   }
 
@@ -72,13 +84,15 @@ export function encodeBloom(encoder: GPUCommandEncoder, inputs: BloomPassInputs)
   // ping-pongs streak0 → streak1 → streak0 → streak1.
   const streakOn = filmStreakOn(film);
   if (streakOn) {
+    // Non-null: `readyBloom` hands the film renderer over whenever the look turns this on.
+    const filmPasses = renderers.film!;
     const seed = open('streak0', 'clear');
-    pyramid.band(seed, viewOf('bloom1'), viewOf('bloom2'), squeezedTexel('bloom2'));
+    drawBloomBand(seed, filmPasses, viewOf('bloom1'), viewOf('bloom2'), squeezedTexel('bloom2'));
     seed.end();
     for (const iteration of [0, 1, 2] as const) {
       const src = `streak${iteration % 2}`;
       const pass = open(`streak${(iteration + 1) % 2}`, 'clear');
-      pyramid.streak(pass, viewOf(src), iteration, {
+      drawBloomStreak(pass, filmPasses, viewOf(src), iteration, {
         texel: texelOf(src)[0],
         stride: STREAK_STRIDES[iteration],
         threshold: iteration === 0 ? glow.streakThreshold : 0,
@@ -92,31 +106,31 @@ export function encodeBloom(encoder: GPUCommandEncoder, inputs: BloomPassInputs)
   for (let level = BLOOM_LEVELS - 2; level >= 0; level--) {
     const src = `bloom${level + 1}`;
     const pass = open(`bloom${level}`, 'load');
-    pyramid.upsample(pass, viewOf(src), level, squeezedTexel(src));
+    drawBloomUpsample(pass, bloom, viewOf(src), level, squeezedTexel(src));
     pass.end();
   }
 
   if (filmVeilOn(film)) {
     const blurX = open('veil0', 'clear');
-    pyramid.veil(blurX, viewOf('bloom4'), 'x', texelOf('bloom4'));
+    drawBloomVeil(blurX, renderers.film!, viewOf('bloom4'), 'x', texelOf('bloom4'));
     blurX.end();
     const blurY = open('veil1', 'clear');
-    pyramid.veil(blurY, viewOf('veil0'), 'y', texelOf('veil0'));
+    drawBloomVeil(blurY, renderers.film!, viewOf('veil0'), 'y', texelOf('veil0'));
     blurY.end();
     const veilFold = open('hdr', 'load');
-    pyramid.fold(veilFold, viewOf('veil1'), 'veil', glow.veil);
+    drawBloomFold(veilFold, bloom, viewOf('veil1'), 'veil', glow.veil);
     veilFold.end();
   }
 
   if (streakOn) {
     const streakFold = open('hdr', 'load');
-    pyramid.fold(streakFold, viewOf('streak1'), 'streak', glow.streakStrength);
+    drawBloomFold(streakFold, bloom, viewOf('streak1'), 'streak', glow.streakStrength);
     streakFold.end();
   }
 
   // hdr already holds the composited scene: the caller places this sequence after
   // its scene reaches hdr and before the tone map.
   const foldPass = open('hdr', 'load', endWrites);
-  pyramid.fold(foldPass, viewOf('bloom0'), 'bloom', strength);
+  drawBloomFold(foldPass, bloom, viewOf('bloom0'), 'bloom', strength);
   foldPass.end();
 }

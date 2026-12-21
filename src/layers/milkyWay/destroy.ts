@@ -4,10 +4,11 @@
  */
 
 import type { MilkyWayRuntime } from './@types/MilkyWayRuntime';
+import { destroyRenderer } from '../../services/gpu/destroyRenderer';
 
 export function destroy(runtime: MilkyWayRuntime): void {
   runtime.fieldHost.destroy();
-  runtime.additiveUpsample.destroy();
+  destroyRenderer(runtime.additiveUpsample);
   runtime.cloudRenderer.destroy();
   runtime.cloud.destroy();
   runtime.pickRenderer.destroy();

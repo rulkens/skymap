@@ -10,7 +10,7 @@ struct VeilUniforms {
   // One source texel along the blur axis, in uv; zero on the other axis.
   axisStep: vec2<f32>,
   sigmaTexels: f32,
-  pad0: f32,
+  _pad0: f32,
 }
 
 @group(0) @binding(0) var srcSamp: sampler;

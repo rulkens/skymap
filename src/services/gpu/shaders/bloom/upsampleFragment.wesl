@@ -9,8 +9,8 @@ import package::bloom::io::FullscreenOut;
 
 struct UpsampleUniforms {
   texel: vec2<f32>,
-  pad0: f32,
-  pad1: f32,
+  _pad0: f32,
+  _pad1: f32,
 }
 
 @group(0) @binding(0) var srcSamp: sampler;

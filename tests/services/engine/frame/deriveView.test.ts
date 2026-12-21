@@ -68,7 +68,15 @@ const CANVAS_FRUSTUM = symmetricFrustum(CAM.fovYRad, CAM.aspect);
 function makeState(): EngineState {
   return {
     booted: true,
-    gpu: { galaxyPointRenderer: {}, renderTargets: {}, galaxyPickRenderer: {}, compositor: {} },
+    gpu: {
+      galaxyPointRenderer: {},
+      renderTargets: {},
+      galaxyPickRenderer: {},
+      compositorTonemap: {},
+      compositorFilm: {},
+      compositorOver: {},
+      compositorCopy: {},
+    },
     terrainHeightAt: datumOnlyTerrainHeight,
     subsystems: { texturedDisks: {} },
     selectionRows: { hover: null, select: null, focus: null },
@@ -357,7 +365,15 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
 
     return {
       booted: overrides.booted ?? true,
-      gpu: { galaxyPointRenderer, renderTargets, galaxyPickRenderer, compositor },
+      gpu: {
+        galaxyPointRenderer,
+        renderTargets,
+        galaxyPickRenderer,
+        compositorTonemap: compositor,
+        compositorFilm: compositor,
+        compositorOver: compositor,
+        compositorCopy: compositor,
+      },
       subsystems: { texturedDisks },
       settings: {
         orientation: 'equatorial',

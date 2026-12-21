@@ -160,7 +160,10 @@ export function createEngine(
       pickProgram: null,
       focusUniform: null,
       renderTargets: null,
-      compositor: null,
+      compositorTonemap: null,
+      compositorFilm: null,
+      compositorOver: null,
+      compositorCopy: null,
       envBrdfLut: null,
       memory: null,
       // Read by buildSwapRenderers to rebuild the swap-format renderers on a later
@@ -178,6 +181,7 @@ export function createEngine(
       // Every bloom content layer's enable gate is exactly `bloomPyramid !== null`,
       // so a null handle silently drops the whole bloom sub-program.
       bloomPyramid: null,
+      bloomFilm: null,
       pickDebugOverlay: null,
       // Lit triangle-mesh bodies attached to a host body's slab;
       // the Layers' mesh slots reach it through `LayerCoreDeps.meshBodies`.
