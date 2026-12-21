@@ -1,6 +1,6 @@
 import type { MapLayerKind } from '../../../@types/rendering/resources/MapLayerKind';
 import type { BodyMapLayers } from '../../../@types/rendering/resources/BodyMapLayers';
-import { cachedBindGroup } from './cachedBindGroup';
+import { bindGroup } from './bindGroup';
 
 /**
  * The bind group over `layers`' current textures: a steady frame allocates nothing, and a setter
@@ -21,9 +21,10 @@ export function bodyMapBindGroup(
   ][]) {
     byBinding.set(row.binding, layers.committed.get(kind) ?? layers.placeholders.get(kind)!);
   }
-  return cachedBindGroup(
+  const { order, vars } = layers.spec.layout;
+  return bindGroup(
     device,
     layers.spec.layout,
-    ...layers.spec.layout.entries.map((entry) => byBinding.get(entry.binding)!),
+    Object.fromEntries(order.map((name) => [name, byBinding.get(vars[name]!.binding)!])),
   );
 }
