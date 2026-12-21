@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bindGroupLayoutOf } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
 import KEPLER from '../../../../src/services/gpu/shaders/asteroids/kepler/compute.wesl?static';
+import RING_REDUCE from '../../../../src/services/gpu/shaders/milkyWay/ismMap/ringReduce.wesl?static';
 import CUBE_BLIT from '../../../../src/services/gpu/shaders/cubeFaceBlit/cubeFaceBlit.wesl?static';
 import CONSTELLATION_VERTEX from '../../../../src/services/gpu/shaders/constellations/vertex.wesl?static';
 import CONSTELLATION_FRAGMENT from '../../../../src/services/gpu/shaders/constellations/fragment.wesl?static';
@@ -40,5 +41,24 @@ describe('bindGroupLayoutOf', () => {
   it('ORs the stages a binding is used at across modules', () => {
     const layout = bindGroupLayoutOf([CONSTELLATION_VERTEX, CONSTELLATION_FRAGMENT], 0);
     expect(layout.entries[0]!.visibility).toBe(GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT);
+  });
+
+  it('with an entry, keeps only the variables that entry reaches', () => {
+    const layout = bindGroupLayoutOf(RING_REDUCE, 0, {}, { entry: 'csSurvivorSum' });
+    expect(layout.order).toEqual(['survivorParams', 'massBuf', 'renormScaleOut']);
+    expect(layout.entries.map((e) => e.binding)).toEqual([2, 3, 4]);
+    expect(bindGroupLayoutOf(RING_REDUCE, 0).order).toHaveLength(11);
+    // @ts-expect-error csNope is no entry point of the module
+    expect(() => bindGroupLayoutOf(RING_REDUCE, 0, {}, { entry: 'csNope' })).not.toThrow();
+  });
+
+  it('gives an entry the stage of that entry only', () => {
+    const layout = bindGroupLayoutOf(
+      [CONSTELLATION_VERTEX, CONSTELLATION_FRAGMENT],
+      0,
+      {},
+      { entry: 'fs' },
+    );
+    expect(layout.entries.every((e) => e.visibility === GPUShaderStage.FRAGMENT)).toBe(true);
   });
 });
