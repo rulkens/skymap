@@ -49,10 +49,11 @@ const RINGS = 64;
 /** The SINGLE home for each LUT's size: the bake shaders derive their bounds and uv
  *  divisor from `textureDimensions(outTex)`. */
 const TRANSMITTANCE_LUT_SIZE: readonly [number, number] = [256, 64];
+/** One workgroup per texel (`multiScatterLut.wesl`), so this is also its dispatch size. */
 const MULTI_SCATTER_LUT_SIZE: readonly [number, number] = [32, 32];
 const SKY_VIEW_LUT_SIZE: readonly [number, number] = [192, 108];
 
-/** Every bake dispatches an 8×8 workgroup grid (matches `@workgroup_size(8,8)`). */
+/** The transmittance and sky-view bakes dispatch 8×8 workgroups (`@workgroup_size(8,8)`). */
 const WORKGROUP_SIZE = 8;
 
 /** `SkyViewParams`: 4 f32 (see `skyViewLut.wesl`). */
@@ -391,10 +392,7 @@ export async function createAtmosphereShellRenderer(
       });
       multiScatterPass.setPipeline(multiScatterPipeline);
       multiScatterPass.setBindGroup(0, bundle.multiScatterBindGroup);
-      multiScatterPass.dispatchWorkgroups(
-        dispatchCount(MULTI_SCATTER_LUT_SIZE[0]),
-        dispatchCount(MULTI_SCATTER_LUT_SIZE[1]),
-      );
+      multiScatterPass.dispatchWorkgroups(MULTI_SCATTER_LUT_SIZE[0], MULTI_SCATTER_LUT_SIZE[1]);
       multiScatterPass.end();
     }
 
