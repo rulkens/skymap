@@ -17,6 +17,10 @@ import { cameraBasis } from '../camera/cameraBasis';
 import { UNIFORM_BYTES } from '../../sim/uniformBytes.constant';
 import { specializeGridElement } from '../../sim/specializeGridElement';
 import { uploadPaletteLut } from '../uploadPaletteLut';
+import { bindGroupLayout } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayout';
+import { bindGroupLayoutSpec } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bufferEntry } from '../../../../shared/src/services/gpu/pipelines/bufferEntry';
+import { renderPipeline } from '../../../../shared/src/services/gpu/pipelines/renderPipeline';
 import vertexWgsl from '../../../../../src/services/gpu/shaders/mcpm/vertex.wesl?static';
 import fragmentWgsl from '../../../../../src/services/gpu/shaders/mcpm/fragment.wesl?static';
 
@@ -61,59 +65,42 @@ const VIEW_UNIFORM_BYTES = 80;
 // An unbounded step count is a GPU hang, not a slow frame.
 const MAX_STEPS_CEILING = 4096;
 
+const FS = GPUShaderStage.FRAGMENT;
+const SIM_LAYOUT = bindGroupLayoutSpec('mcpm-trace-sim-layout', [bufferEntry(0, FS, 'uniform')]);
+const GRID_LAYOUT = bindGroupLayoutSpec('mcpm-trace-grid-layout', [bufferEntry(2, FS, 'storage')]);
+const VIEW_LAYOUT = bindGroupLayoutSpec('mcpm-trace-view-layout', [
+  bufferEntry(0, FS, 'uniform'),
+  { binding: 1, visibility: FS, texture: { sampleType: 'float' } },
+  { binding: 2, visibility: FS, sampler: { type: 'filtering' } },
+]);
+
 // RenderGraph.attachPreviewTrace calls this a second time for the packed-preview
 // view, over a `previewPackedTrace.ts` buffer instead of the harness's own trace.
-export function createTracePass(opts: {
+export async function createTracePass(opts: {
   readonly device: GPUDevice;
   readonly targetFormat: GPUTextureFormat;
   readonly blend: GPUBlendState;
-  readonly makeShader: (code: string, label: string) => GPUShaderModule;
   readonly source: TraceSource;
-}): TracePass {
+}): Promise<TracePass> {
   const { device, source } = opts;
 
-  const vertexModule = opts.makeShader(vertexWgsl.code, 'mcpm-trace-vertex');
-  const fragmentModule = opts.makeShader(
-    specializeGridElement(fragmentWgsl.code, source.element),
-    'mcpm-trace-fragment',
-  );
+  const simLayout = bindGroupLayout(device, SIM_LAYOUT);
+  const gridLayout = bindGroupLayout(device, GRID_LAYOUT);
+  const viewLayout = bindGroupLayout(device, VIEW_LAYOUT);
 
-  const simLayout = device.createBindGroupLayout({
-    label: 'mcpm-trace-sim-layout',
-    entries: [{ binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } }],
-  });
-  const gridLayout = device.createBindGroupLayout({
-    label: 'mcpm-trace-grid-layout',
-    entries: [{ binding: 2, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'storage' } }],
-  });
-  const viewLayout = device.createBindGroupLayout({
-    label: 'mcpm-trace-view-layout',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-    ],
-  });
-
-  const pipeline = device.createRenderPipeline({
+  const pipeline = await renderPipeline(device, {
     label: 'mcpm-trace',
-    layout: device.createPipelineLayout({
-      label: 'mcpm-trace-layout',
-      bindGroupLayouts: [simLayout, gridLayout, viewLayout],
-    }),
-    vertex: { module: vertexModule, entryPoint: 'vs' },
+    layout: [SIM_LAYOUT, GRID_LAYOUT, VIEW_LAYOUT],
+    vertex: { module: vertexWgsl, entryPoint: 'vs' },
     fragment: {
-      module: fragmentModule,
+      module: {
+        label: fragmentWgsl.label,
+        code: specializeGridElement(fragmentWgsl.code, source.element),
+      },
       entryPoint: 'fs',
-      targets: [
-        {
-          format: opts.targetFormat,
-          // LAYER_BLEND, taken as an argument like targetFormat — see its
-          // own doc comment. Orthogonal to the march's OWN 'additive' uniform, which
-          // chooses how the slabs composite with each other inside the fragment.
-          blend: opts.blend,
-        },
-      ],
+      // LAYER_BLEND, taken as an argument like targetFormat — orthogonal to the march's OWN
+      // 'additive' uniform, which chooses how the slabs composite inside the fragment.
+      targets: [{ format: opts.targetFormat, blend: opts.blend }],
     },
     primitive: { topology: 'triangle-list' },
   });

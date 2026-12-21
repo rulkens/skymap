@@ -13,6 +13,10 @@ import { writeMcpmCamera } from '../camera/writeMcpmCamera';
 import pointsWgsl from '../../../../../src/services/gpu/shaders/mcpm/galaxyPoints.wesl?static';
 import { MCPM_CAMERA_BYTES } from '../camera/mcpmCameraBytes.constant';
 import type { McpmCameraView } from '../../../@types/render/camera/McpmCameraView';
+import { bindGroupLayout } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayout';
+import { bindGroupLayoutSpec } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bufferEntry } from '../../../../shared/src/services/gpu/pipelines/bufferEntry';
+import { renderPipeline } from '../../../../shared/src/services/gpu/pipelines/renderPipeline';
 
 /** The layer's two live knobs; `pointSizePx` is galaxyPoints.wesl's screen-space `radiusPx`. */
 export type GalaxyOverlayOptions = {
@@ -33,52 +37,39 @@ export type GalaxyOverlayPass = {
 
 const VERTICES_PER_POINT = 6; // galaxyPoints.wesl's two-triangle quad
 
-export function createGalaxyOverlayPass(opts: {
+const CAMERA_LAYOUT = bindGroupLayoutSpec('mcpm-galaxy-camera-layout', [
+  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
+]);
+const POINT_LAYOUT = bindGroupLayoutSpec('mcpm-galaxy-points-layout', [
+  bufferEntry(0, GPUShaderStage.VERTEX, 'read-only-storage'),
+  bufferEntry(1, GPUShaderStage.VERTEX, 'read-only-storage'),
+  bufferEntry(2, GPUShaderStage.VERTEX, 'read-only-storage'),
+  bufferEntry(3, GPUShaderStage.VERTEX, 'read-only-storage'),
+  bufferEntry(4, GPUShaderStage.VERTEX, 'uniform'),
+]);
+
+export async function createGalaxyOverlayPass(opts: {
   readonly device: GPUDevice;
   readonly targetFormat: GPUTextureFormat;
   readonly blend: GPUBlendState;
-  readonly makeShader: (code: string, label: string) => GPUShaderModule;
   readonly agents: AgentBuffers;
   readonly box: GridBox;
-}): GalaxyOverlayPass {
+}): Promise<GalaxyOverlayPass> {
   const { device, agents } = opts;
 
-  const module = opts.makeShader(pointsWgsl.code, 'mcpm-galaxy-points');
+  const camLayout = bindGroupLayout(device, CAMERA_LAYOUT);
+  const pointLayout = bindGroupLayout(device, POINT_LAYOUT);
 
-  const camLayout = device.createBindGroupLayout({
-    label: 'mcpm-galaxy-camera-layout',
-    entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } }],
-  });
-  const pointLayout = device.createBindGroupLayout({
-    label: 'mcpm-galaxy-points-layout',
-    entries: [
-      ...[0, 1, 2, 3].map((binding) => ({
-        binding,
-        visibility: GPUShaderStage.VERTEX,
-        buffer: { type: 'read-only-storage' as const },
-      })),
-      { binding: 4, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' as const } },
-    ],
-  });
-
-  const pipeline = device.createRenderPipeline({
+  const pipeline = await renderPipeline(device, {
     label: 'mcpm-galaxy-points',
-    layout: device.createPipelineLayout({
-      label: 'mcpm-galaxy-points-layout',
-      bindGroupLayouts: [camLayout, pointLayout],
-    }),
-    vertex: { module, entryPoint: 'vs' },
+    layout: [CAMERA_LAYOUT, POINT_LAYOUT],
+    vertex: { module: pointsWgsl, entryPoint: 'vs' },
     fragment: {
-      module,
+      module: pointsWgsl,
       entryPoint: 'fs',
-      targets: [
-        {
-          format: opts.targetFormat,
-          // LAYER_BLEND: dots pile onto the trace rather than punching
-          // through it, and the overlay never darkens what it sits over.
-          blend: opts.blend,
-        },
-      ],
+      // LAYER_BLEND: dots pile onto the trace rather than punching
+      // through it, and the overlay never darkens what it sits over.
+      targets: [{ format: opts.targetFormat, blend: opts.blend }],
     },
     primitive: { topology: 'triangle-list' },
   });
