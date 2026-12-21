@@ -24,20 +24,22 @@ import { APP_FIELD_TARGET_IDS } from './field/data/appFieldTargetIds';
 
 export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
   const pickCode = deps.pickCode(MILKY_WAY_ENTRY.id);
-  const [pickRenderer, cloudRenderer] = await Promise.all([
+  const [pickRenderer, cloudRenderer, cloud, additiveUpsample] = await Promise.all([
     createMilkyWayPickRenderer(deps.ctx, SLAB_REVERSED_Z[NEAR0]!, pickCode),
     createMilkyWayCloudRenderer({ device: deps.ctx.device, targetFormat: HDR_TARGET_FORMAT }),
-  ]);
-  return {
-    pickCode,
-    pickRenderer,
     // `MILKY_WAY_CLOUD_TUNING_DEFAULTS.starCount`, not `deps.settings()`'s live setting:
     // `milkyWayPlanner` regenerates the cloud on divergence from the live
     // setting, so reading settings here would just add a second path to the
     // same answer.
-    cloud: await createMilkyWayCloud(deps.ctx.device, MILKY_WAY_CLOUD_TUNING_DEFAULTS.starCount),
+    createMilkyWayCloud(deps.ctx.device, MILKY_WAY_CLOUD_TUNING_DEFAULTS.starCount),
+    createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT),
+  ]);
+  return {
+    pickCode,
+    pickRenderer,
+    cloud,
     cloudRenderer,
-    additiveUpsample: await createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT),
+    additiveUpsample,
     fieldHost: createFieldHostSlot({
       create: async () =>
         (

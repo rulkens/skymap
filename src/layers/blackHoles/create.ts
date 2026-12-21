@@ -14,9 +14,13 @@ import { SGR_A_STAR_ENTRY } from './sources/sgrAStar';
 import { createBodyGlintRenderer } from '../../services/gpu/renderers/bodies/bodyGlintRenderer';
 
 export async function create(deps: LayerCoreDeps): Promise<BlackHolesRuntime> {
+  const [lensRenderer, markerRenderer] = await Promise.all([
+    createBlackHoleLensingRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
+    createBodyGlintRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
+  ]);
   return {
-    lensRenderer: await createBlackHoleLensingRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
-    markerRenderer: await createBodyGlintRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
+    lensRenderer,
+    markerRenderer,
     pickCode: deps.pickCode(SGR_A_STAR_ENTRY.id),
   };
 }

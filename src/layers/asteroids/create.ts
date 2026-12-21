@@ -14,8 +14,24 @@ import { createOrbitTrailRenderer } from '../../services/gpu/renderers/bodies/or
 import AsteroidCatalogWorker from './catalog/load/parseAsteroidCatalog.worker?worker';
 
 export async function create(deps: LayerCoreDeps<AsteroidsFacts>): Promise<AsteroidsRuntime> {
-  const solver = await createAsteroidKeplerSolver(deps.ctx.device);
   const pickCode = deps.pickCode('asteroid');
+  const orbitRendererPending = createOrbitTrailRenderer(
+    deps.ctx.device,
+    HDR_TARGET_FORMAT,
+    deps.requestRender,
+  );
+  const solver = await createAsteroidKeplerSolver(deps.ctx.device);
+  // The point renderer reads the solver's rows; the orbit renderer is independent, so it compiles beside it.
+  const [renderer, orbitRenderer] = await Promise.all([
+    createAsteroidPointRenderer({
+      device: deps.ctx.device,
+      targetFormat: HDR_TARGET_FORMAT,
+      pickCode,
+      solver,
+    }),
+    orbitRendererPending,
+  ]);
+  // After the compiles, so a rejected one leaves no slot (and its subscription) behind.
   const slot = createAsteroidsSlot(AsteroidCatalogWorker, solver);
   slot.subscribe((state) => {
     if (state.kind === 'ready') deps.publish({ catalogReady: true });
@@ -24,17 +40,8 @@ export async function create(deps: LayerCoreDeps<AsteroidsFacts>): Promise<Aster
   return {
     slot,
     solver,
-    renderer: await createAsteroidPointRenderer({
-      device: deps.ctx.device,
-      targetFormat: HDR_TARGET_FORMAT,
-      pickCode,
-      solver,
-    }),
-    orbitRenderer: await createOrbitTrailRenderer(
-      deps.ctx.device,
-      HDR_TARGET_FORMAT,
-      deps.requestRender,
-    ),
+    renderer,
+    orbitRenderer,
     pickCode,
   };
 }

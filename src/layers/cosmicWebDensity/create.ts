@@ -29,19 +29,22 @@ export async function create(deps: LayerCoreDeps): Promise<CosmicWebDensityRunti
     format: 'r8unorm',
     usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
   });
-  const renderer = await createVolumeFieldRenderer<CosmicWebDensityFieldId>({
-    device: deps.ctx.device,
-    targetFormat: HDR_TARGET_FORMAT,
-    jitterMask,
-    requestRender: deps.requestRender,
-  });
+  const [renderer, upsample] = await Promise.all([
+    createVolumeFieldRenderer<CosmicWebDensityFieldId>({
+      device: deps.ctx.device,
+      targetFormat: HDR_TARGET_FORMAT,
+      jitterMask,
+      requestRender: deps.requestRender,
+    }),
+    createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT),
+  ]);
   const slotDeps: CosmicWebDensitySlotDeps = {
     renderer,
     fetch: createCosmicWebDensityFetcher(deps.ctx.device),
   };
   return {
     renderer,
-    upsample: await createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT),
+    upsample,
     jitterMask,
     jitterMaskSlot: createJitterMaskSlot(deps.ctx.device, jitterMask),
     // `Object.fromEntries` widens keys to `string`; the rows tuple names every field id.
