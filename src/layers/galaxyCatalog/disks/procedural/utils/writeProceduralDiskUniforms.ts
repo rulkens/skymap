@@ -1,6 +1,6 @@
 import type { ProceduralDiskFrame } from '../@types/ProceduralDiskFrame';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { PROCEDURAL_DISK_UNIFORM_LAYOUT } from '../data/proceduralDiskUniformLayout.constants';
+import { PROCEDURAL_DISK_UNIFORM_LAYOUT } from '../render/uniforms/proceduralDiskUniforms';
 
 /** Packs the camera `Uniforms` image and uploads it to `buffer`. */
 export function writeProceduralDiskUniforms(

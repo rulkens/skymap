@@ -12,7 +12,7 @@ import { scratch } from '../../../../services/gpu/resources/scratch';
 import { storageBuffer } from '../../../../services/gpu/resources/storageBuffer';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { MAX_PARTICLES, TRAIL } from '../data/flowFieldConstants';
-import { FLOW_CAM_LAYOUT, FLOW_INTEGRATOR_LAYOUT } from '../data/flowUniformLayouts.constants';
+import { FLOW_CAM_LAYOUT, FLOW_INTEGRATOR_LAYOUT } from './uniforms/flowUniforms';
 import { FLOW_ADVECT_PIPELINE } from './pipelines/flowAdvectPipeline';
 import { flowRibbonPipeline } from './pipelines/flowRibbonPipeline';
 import { FLOW_SEED_PIPELINE } from './pipelines/flowSeedPipeline';

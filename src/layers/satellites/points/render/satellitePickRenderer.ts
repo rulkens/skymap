@@ -10,8 +10,8 @@ import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../services/gpu/renderers/bodies/data/trailOcclusionUniforms.constants';
-import { SATELLITE_UNIFORM_LAYOUT } from '../data/satelliteUniformLayout.constants';
+import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../services/gpu/renderers/bodies/render/uniforms/trailOcclusionUniforms';
+import { SATELLITE_UNIFORM_LAYOUT } from './uniforms/satelliteUniforms';
 import { SATELLITE_PICK_PIPELINE } from './pipelines/satellitePickPipeline';
 
 export function createSatellitePickRenderer(device: GPUDevice): SatellitePickRenderer {

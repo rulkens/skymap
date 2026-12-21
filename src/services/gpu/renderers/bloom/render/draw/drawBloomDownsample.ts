@@ -2,7 +2,7 @@ import type { Vec2 } from '../../../../../../../packages/shared/src/@types/math/
 import type { BloomDef } from '../../../../../../@types/rendering/BloomDef';
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import DOWNSAMPLE from '../../../../shaders/bloom/downsampleFragment.wesl?static';
-import { BLOOM_SLOTS } from '../../data/bloomUniformSlots.constants';
+import { BLOOM_SLOTS } from '../uniforms/bloomUniformSlots';
 import { drawBloomBlit } from '../../utils/drawBloomBlit';
 
 /** `bloom[level-1]` → `bloom[level]` (1..4), overwriting; `karis` on level 1 only. */

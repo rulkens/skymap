@@ -3,7 +3,7 @@ import type { MeshBodyDef } from '../../@types/MeshBodyDef';
 import type { MeshBodyUniformValues } from '../../@types/MeshBodyUniformValues';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
-import { MESH_BODY_UNIFORMS } from '../../data/meshBodyUniforms.constants';
+import { MESH_BODY_UNIFORMS } from '../uniforms/meshBodyUniforms';
 import { drawMesh } from '../../../../resources/drawMesh';
 import { textureView } from '../../../../resources/textureView';
 import { ensureMeshShadowMap } from '../../utils/ensureMeshShadowMap';

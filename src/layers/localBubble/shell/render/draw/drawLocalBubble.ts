@@ -6,7 +6,7 @@ import type { LocalBubbleDef } from '../../@types/LocalBubbleDef';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { LOCAL_BUBBLE_TINT } from '../../data/localBubbleTint';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { LOCAL_BUBBLE_UNIFORMS } from '../../data/localBubbleUniforms.constants';
+import { LOCAL_BUBBLE_UNIFORMS } from '../uniforms/localBubbleUniforms';
 import { localBubbleModelMatrix } from '../../utils/localBubbleModelMatrix';
 import { LOCAL_BUBBLE_LAYOUT } from '../layouts/localBubbleLayout';
 

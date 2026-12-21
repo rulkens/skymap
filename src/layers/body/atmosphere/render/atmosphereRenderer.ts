@@ -9,7 +9,7 @@ import { textureSpec } from '../../../../services/gpu/resources/textureSpec';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { DUAL_SOURCE_FEATURE } from '../../../../data/rendering/dualSourceBlend';
 import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
-import { ATMOSPHERE_LUT_SAMPLER } from '../data/atmosphereLutSampler.constants';
+import { ATMOSPHERE_LUT_SAMPLER } from './samplers/atmosphereLutSampler';
 import {
   ATMOSPHERE_MESH_RINGS,
   ATMOSPHERE_MESH_SEGMENTS,

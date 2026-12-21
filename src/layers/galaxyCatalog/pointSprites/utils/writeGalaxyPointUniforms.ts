@@ -2,7 +2,7 @@ import type { Mat4 } from 'wgpu-matrix';
 import type { GalaxyPointDrawSettings } from '../@types/GalaxyPointDrawSettings';
 import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
 import { PROVENANCE_FILTER_CODE } from '../../provenance/data/provenanceFilter';
-import { GALAXY_POINT_UNIFORM_LAYOUT } from '../data/galaxyPointUniformLayout.constants';
+import { GALAXY_POINT_UNIFORM_LAYOUT } from '../render/uniforms/galaxyPointUniforms';
 
 /**
  * Packs a `Uniforms` image for the visual pass (`pickPass` 0) or the pick pass

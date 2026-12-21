@@ -9,7 +9,7 @@ import { VIEW_SLOT_COUNT } from '../../../../../data/rendering/viewSlotCount.con
 import { vertexBuffer } from '../../../../../services/gpu/resources/vertexBuffer';
 import { BYTES_PER_INSTANCE } from '../../quad/data/quadInstanceLayout.constants';
 import { TEXTURED_DISK_MAX_INSTANCES } from '../data/texturedDiskMaxInstances.constants';
-import { TEXTURED_DISK_UNIFORM_LAYOUT } from '../data/texturedDiskUniformLayout.constants';
+import { TEXTURED_DISK_UNIFORM_LAYOUT } from './uniforms/texturedDiskUniforms';
 import { texturedDiskPipeline } from './pipelines/texturedDiskPipeline';
 import { TEXTURED_DISK_SAMPLER } from './samplers/texturedDiskSampler';
 

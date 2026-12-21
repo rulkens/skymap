@@ -19,7 +19,7 @@ import { SAMPLED_TRAIL_MAX_DRAWS } from '../data/sampledTrailMaxDraws.constants'
 import { SAMPLED_TRAIL_INITIAL_VERTICES } from '../data/sampledTrailInitialVertices.constants';
 import { SAMPLED_TRAIL_SLOT_STRIDE } from '../data/sampledTrailSlotStride.constants';
 import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../data/sampledTrailVertexStride.constants';
-import { TRAIL_OCCLUSION_UNIFORMS } from '../data/trailOcclusionUniforms.constants';
+import { TRAIL_OCCLUSION_UNIFORMS } from './uniforms/trailOcclusionUniforms';
 import { sampledTrailPipeline } from './pipelines/sampledTrailPipeline';
 
 export function createSampledTrailRenderer(

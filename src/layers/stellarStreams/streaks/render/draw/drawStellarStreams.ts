@@ -7,7 +7,7 @@ import type { StellarStreamsLook } from '../../@types/StellarStreamsLook';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { STELLAR_STREAMS_RECORD_F32 } from '../../../catalog/data/stellarStreamsFormat.constants';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { STELLAR_STREAMS_UNIFORMS } from '../../data/stellarStreamsUniforms.constants';
+import { STELLAR_STREAMS_UNIFORMS } from '../uniforms/stellarStreamsUniforms';
 import { STELLAR_STREAMS_LAYOUT } from '../layouts/stellarStreamsLayout';
 
 /**

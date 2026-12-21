@@ -18,8 +18,8 @@ import { scratch } from '../../../../services/gpu/resources/scratch';
 import { annulusMesh } from '../../../../utils/math/annulusMesh';
 import { RING_DISC_SEGMENTS } from '../data/ringDiscSegments.constants';
 import { RING_MAP_KINDS } from '../data/ringMapKinds.constants';
-import { RING_MAP_SAMPLER } from '../data/ringMapSampler.constants';
-import { RING_UNIFORMS } from '../data/ringUniforms.constants';
+import { RING_MAP_SAMPLER } from './samplers/ringMapSampler';
+import { RING_UNIFORMS } from './uniforms/ringUniforms';
 import { RING_LAYOUT } from './layouts/ringLayout';
 import { ringPipeline } from './pipelines/ringPipeline';
 

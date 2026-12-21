@@ -10,7 +10,7 @@ import { frameUp } from '../../../../utils/camera/orbitPose/frameUp';
 import { imagePlaneBasis } from '../../../../utils/camera/orbitPose/imagePlaneBasis';
 import { orbitForwardOf } from '../../../../utils/camera/orbitPose/orbitForwardOf';
 import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
-import { ZONE_OF_AVOIDANCE_UNIFORMS } from '../data/zoneOfAvoidanceUniforms.constants';
+import { ZONE_OF_AVOIDANCE_UNIFORMS } from '../render/uniforms/zoneOfAvoidanceUniforms';
 
 /**
  * Pack the band's uniform block (`ZONE_OF_AVOIDANCE_UNIFORMS`) and upload it to `buffer`,

@@ -7,7 +7,7 @@ import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBin
 import { setBufferData } from '../../../../../services/gpu/resources/setBufferData';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { MARKER_CAMERA_UNIFORMS } from '../../data/structureMarkerCameraUniforms.constants';
+import { MARKER_CAMERA_UNIFORMS } from '../uniforms/structureMarkerCameraUniforms';
 import { narrowMat4 } from '../../../../../utils/math/narrowMat4';
 import { rebaseViewProj } from '../../../../../utils/camera/projection/rebaseViewProj';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';

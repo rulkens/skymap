@@ -1,6 +1,6 @@
 import type { SatellitePointFrame } from '../@types/SatellitePointFrame';
 import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
-import { SATELLITE_UNIFORM_LAYOUT } from '../data/satelliteUniformLayout.constants';
+import { SATELLITE_UNIFORM_LAYOUT } from '../render/uniforms/satelliteUniforms';
 
 /**
  * Packs the frame's `SatelliteUniforms` and uploads it. `sweepSimMs` is the sim

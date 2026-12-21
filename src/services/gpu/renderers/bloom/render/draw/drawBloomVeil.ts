@@ -3,7 +3,7 @@ import type { BloomFilmDef } from '../../../../../../@types/rendering/BloomFilmD
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import VEIL from '../../../../shaders/bloom/veilFragment.wesl?static';
 import { VEIL_SIGMA_TEXELS } from '../../../../../../data/bloomConstants';
-import { BLOOM_FILM_SLOTS } from '../../data/bloomFilmUniformSlots.constants';
+import { BLOOM_FILM_SLOTS } from '../uniforms/bloomFilmUniformSlots';
 import { drawBloomBlit } from '../../utils/drawBloomBlit';
 
 /** One axis of the veiling-glare Gaussian, overwriting the target. */

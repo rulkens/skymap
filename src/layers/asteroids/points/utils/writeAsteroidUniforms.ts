@@ -4,7 +4,7 @@ import type { AsteroidClass } from '../../../../@types/asteroids/AsteroidClass';
 import { ASTEROID_CLASSES } from '../../../../data/asteroids/asteroidClasses';
 import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
 import { asteroidHCenti } from '../../catalog/utils/asteroidHCenti';
-import { ASTEROID_UNIFORM_LAYOUT } from '../data/asteroidUniformLayout.constants';
+import { ASTEROID_UNIFORM_LAYOUT } from '../render/uniforms/asteroidUniforms';
 import { ASTEROID_POINT_STYLE } from '../data/asteroidPointStyle';
 
 /**

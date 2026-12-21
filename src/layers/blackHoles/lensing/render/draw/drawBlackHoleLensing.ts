@@ -3,7 +3,7 @@ import type { BlackHoleLensingUniformValues } from '../../@types/BlackHoleLensin
 import type { BlackHoleLensingDef } from '../../@types/BlackHoleLensingDef';
 import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { BLACK_HOLE_LENSING_UNIFORMS } from '../../data/blackHoleLensingUniforms.constants';
+import { BLACK_HOLE_LENSING_UNIFORMS } from '../uniforms/blackHoleLensingUniforms';
 import { BLACK_HOLE_LENSING_LAYOUT } from '../layouts/blackHoleLensingLayout';
 
 /**

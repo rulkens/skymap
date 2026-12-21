@@ -22,7 +22,7 @@ import { ORBIT_TRAIL_INITIAL_TRAILS } from '../../../../../src/services/gpu/rend
 import { createOrbitTrailImpostorRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/orbitTrailImpostorRenderer';
 import { drawOrbitTrails } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails';
 import { ready } from '../../../../../src/services/gpu/ready';
-import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../../src/services/gpu/renderers/bodies/data/trailOcclusionUniforms.constants';
+import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../../src/services/gpu/renderers/bodies/render/uniforms/trailOcclusionUniforms';
 import {
   MAX_ORBIT_OCCLUDERS,
   RIBBON_SEGMENTS,

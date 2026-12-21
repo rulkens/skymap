@@ -13,7 +13,7 @@ import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { bufferSlot } from '../../../resources/bufferSlot';
 import { ORBIT_TRAIL_INSTANCE_STRIDE } from '../data/orbitTrailInstanceStride.constants';
 import { ORBIT_TRAIL_INITIAL_TRAILS } from '../data/orbitTrailInitialTrails.constants';
-import { TRAIL_OCCLUSION_UNIFORMS } from '../data/trailOcclusionUniforms.constants';
+import { TRAIL_OCCLUSION_UNIFORMS } from './uniforms/trailOcclusionUniforms';
 import { orbitTrailPipeline } from './pipelines/orbitTrailPipeline';
 
 export function createOrbitTrailRenderer(

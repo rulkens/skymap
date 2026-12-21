@@ -3,7 +3,7 @@ import type { ContactShadowUniformValues } from '../../@types/ContactShadowUnifo
 import type { MeshBodyDef } from '../../@types/MeshBodyDef';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
-import { CONTACT_SHADOW_UNIFORMS } from '../../data/contactShadowUniforms.constants';
+import { CONTACT_SHADOW_UNIFORMS } from '../uniforms/contactShadowUniforms';
 import { MESH_CONTACT_VERTEX_COUNT } from '../../data/meshContactVertexCount.constants';
 import { MESH_CONTACT_LAYOUT } from '../layouts/meshContactLayout';
 

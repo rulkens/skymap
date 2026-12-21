@@ -12,7 +12,7 @@ import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { scratch } from '../../../resources/scratch';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
-import { CUBE_FACE_BLIT_SAMPLER } from '../data/cubeFaceBlitSampler.constants';
+import { CUBE_FACE_BLIT_SAMPLER } from './samplers/cubeFaceBlitSampler';
 import { cubeFaceBlitPipeline } from './pipelines/cubeFaceBlitPipeline';
 
 export function createCubeFaceBlitRenderer(

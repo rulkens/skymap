@@ -4,7 +4,7 @@ import type { FlowSettings } from '../../../@types/FlowSettings';
 import type { FlowFieldDef } from '../../@types/FlowFieldDef';
 import type { FlowSim } from '../../@types/FlowSim';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { FLOW_INTEGRATOR_LAYOUT } from '../../data/flowUniformLayouts.constants';
+import { FLOW_INTEGRATOR_LAYOUT } from '../uniforms/flowUniforms';
 import { HEAD_SPEED_SCALE } from '../../data/flowFieldConstants';
 import { FLOW_MODE_CODE } from '../../data/flowModeCode.constants';
 import { FLOW_WORKGROUP_SIZE } from '../../data/flowWorkgroupSize.constants';

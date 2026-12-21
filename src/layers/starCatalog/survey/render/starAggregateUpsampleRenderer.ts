@@ -10,7 +10,7 @@ import type { TargetFormatOptions } from '../../../../@types/rendering/TargetFor
 import type { UpsampleRenderer } from '../../../../@types/rendering/UpsampleRenderer';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { UPSAMPLE_SAMPLER } from '../../../../services/gpu/renderers/upsample/data/upsampleSampler.constants';
+import { UPSAMPLE_SAMPLER } from '../../../../services/gpu/renderers/upsample/render/samplers/upsampleSampler';
 import { starAggregateUpsamplePipeline } from './pipelines/starAggregateUpsamplePipeline';
 
 export function createStarAggregateUpsampleRenderer(

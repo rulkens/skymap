@@ -7,7 +7,7 @@ import type { FlowSim } from '../../@types/FlowSim';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { TRAIL, RIBBON_WIDTH } from '../../data/flowFieldConstants';
-import { FLOW_CAM_LAYOUT } from '../../data/flowUniformLayouts.constants';
+import { FLOW_CAM_LAYOUT } from '../uniforms/flowUniforms';
 import { FLOW_MODE_CODE } from '../../data/flowModeCode.constants';
 import { clampFlowParams } from '../../utils/clampFlowParams';
 import { flowFieldGpu } from '../../utils/flowFieldGpu';

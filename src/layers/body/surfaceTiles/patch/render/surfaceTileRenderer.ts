@@ -9,17 +9,17 @@ import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuff
 import { MESH_SHADOW_CASTERS_BYTES } from '../../../../../data/mesh/meshShadowCastersLayout';
 import { SURFACE_TILE_MESH_RESOLUTION } from '../../format/data/surfaceTileParams';
 import { PATCH_INSTANCE } from '../data/patchInstance.constants';
-import { SURFACE_TILE_MESH_SHADOW_SAMPLER } from '../data/surfaceTileMeshShadowSampler.constants';
+import { SURFACE_TILE_MESH_SHADOW_SAMPLER } from './samplers/surfaceTileMeshShadowSampler';
 import { SURFACE_TILE_INITIAL_PATCH_CAPACITY } from '../data/surfaceTileInitialPatchCapacity.constants';
 import {
   SURFACE_TILE_ATLAS_SAMPLER,
   SURFACE_TILE_BASE_SAMPLER,
-} from '../data/surfaceTileSamplers.constants';
+} from './samplers/surfaceTileSamplers';
 import {
   SURFACE_TILE_HORIZON_STAND_IN,
   SURFACE_TILE_MESH_SHADOW_STAND_IN,
 } from '../data/surfaceTileStandIns.constants';
-import { SURFACE_TILE_UNIFORMS } from '../data/surfaceTileUniforms.constants';
+import { SURFACE_TILE_UNIFORMS } from './uniforms/surfaceTileUniforms';
 import { surfacePatchIndices } from '../subsystems/surfacePatchIndices';
 import { surfaceTilePipeline } from './pipelines/surfaceTilePipeline';
 

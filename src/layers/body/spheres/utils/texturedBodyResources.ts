@@ -4,8 +4,8 @@ import { keyed } from '../../../../services/gpu/resources/keyed';
 import { mapLayers } from '../../../../services/gpu/resources/mapLayers';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { TEXTURED_BODY_MAP_KINDS } from '../data/texturedBodyMapKinds.constants';
-import { TEXTURED_BODY_MAP_SAMPLER } from '../data/texturedBodyMapSampler.constants';
-import { TEXTURED_BODY_UNIFORMS } from '../data/texturedBodyUniforms.constants';
+import { TEXTURED_BODY_MAP_SAMPLER } from '../render/samplers/texturedBodyMapSampler';
+import { TEXTURED_BODY_UNIFORMS } from '../render/uniforms/texturedBodyUniforms';
 import { TEXTURED_BODY_LAYOUT } from '../render/layouts/texturedBodyLayout';
 
 /** The mesh, and the maps + uniform buffer a body gets on its first touch. */

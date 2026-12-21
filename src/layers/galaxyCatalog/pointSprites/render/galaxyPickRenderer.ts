@@ -13,7 +13,7 @@ import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { GALAXY_POINT_UNIFORM_LAYOUT } from '../data/galaxyPointUniformLayout.constants';
+import { GALAXY_POINT_UNIFORM_LAYOUT } from './uniforms/galaxyPointUniforms';
 import { galaxyPickPipeline } from './pipelines/galaxyPickPipeline';
 
 export function createGalaxyPickRenderer(

@@ -1,7 +1,7 @@
 import type { StructureId } from '../../../../@types/data/structure/StructureId';
 import type { StructureMarkerBatch } from '../@types/StructureMarkerBatch';
 import { STRUCTURE_IDS } from '../../../../data/structure/structureIds';
-import { MARKER_CAMERA_UNIFORMS } from '../data/structureMarkerCameraUniforms.constants';
+import { MARKER_CAMERA_UNIFORMS } from '../render/uniforms/structureMarkerCameraUniforms';
 import {
   MARKER_INITIAL_CAPACITY,
   MARKER_INSTANCE_FLOATS,

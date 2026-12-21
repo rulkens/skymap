@@ -11,7 +11,7 @@ import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass'
 import { createVolumeFieldRenderer } from '../../../../../src/services/gpu/renderers/volumeField/render/volumeFieldRenderer';
 import { createVolumeLevelsRenderer } from '../../../../../src/services/gpu/renderers/volumeField/render/volumeLevelsRenderer';
 import { drawVolumeFields } from '../../../../../src/services/gpu/renderers/volumeField/render/draw/drawVolumeFields';
-import { VOLUME_UNIFORMS } from '../../../../../src/services/gpu/renderers/volumeField/data/volumeUniforms.constants';
+import { VOLUME_UNIFORMS } from '../../../../../src/services/gpu/renderers/volumeField/render/uniforms/volumeUniforms';
 import { volumePaletteLut } from '../../../../../src/services/gpu/renderers/volumeField/utils/volumePaletteLut';
 import { hasActiveVolumeFields } from '../../../../../src/services/gpu/renderers/volumeField/utils/hasActiveVolumeFields';
 import { destroyRenderer } from '../../../../../src/services/gpu/destroyRenderer';
