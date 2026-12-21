@@ -1,13 +1,13 @@
 import type { Keyed } from '../../../@types/rendering/resources/Keyed';
 import type { Materialized } from '../../../@types/rendering/resources/Materialized';
-import type { ResourceSpecRecord } from '../../../@types/rendering/resources/ResourceSpecRecord';
+import type { LeafResourceSpecRecord } from '../../../@types/rendering/resources/LeafResourceSpecRecord';
 import { createResource } from './createResource';
 
 /**
  * The key's resources: materialised on the first call (from `args`, when the spec takes any), the
  * same object after. `destroyRenderer` frees every key; `releaseResources` frees one.
  */
-export function resourcesFor<R extends ResourceSpecRecord, A>(
+export function resourcesFor<R extends LeafResourceSpecRecord, A>(
   device: GPUDevice,
   keyedResources: Keyed<R, A>,
   key: string,

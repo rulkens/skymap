@@ -1,3 +1,4 @@
+import type { StructureId } from '../../../../@types/data/structure/StructureId';
 import type { COSMO, NEAR0 } from '../../../../services/engine/frame/slabs';
 
 export type StructureMarkerRendererOptions = {
