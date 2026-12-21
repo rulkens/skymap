@@ -432,7 +432,7 @@ Owner ruling 2026-12-21: the dev tools convert too, and the lint scope extends t
       `bindGroupLayout` and `bindGroupLayoutSpec`. It is the only creator of pipelines, modules and
       layouts (the ESLint rule passes).
 - [ ] No `fadeBgl` / `sourceBgl` / `focusBgl` field and no `*UniformsBgl` type remains.
-- [ ] Every pipeline site has a `<renderer>Pipelines.ts` sibling, dev tools included (Task 18).
+- [x] Every pipeline site has a `<renderer>Pipelines.ts` sibling, dev tools included (Task 18).
 - [ ] `tests/helpers/gpu/fakeGpuDevice.ts` enforces layout compatibility. The four compatibility tests
       pass, and no test hand-mocks `createRenderPipeline`.
 - [ ] Phone boot, cold, median of 3: the longest frame gap is under 500 ms, Earth textures are
