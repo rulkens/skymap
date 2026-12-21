@@ -280,7 +280,7 @@ Neutral or negative numbers halt the landing (the owner's ruling).
 - [ ] `tests/helpers/gpu/fakeGpuDevice.ts` enforces layout compatibility. The four compatibility tests
       pass, and no test hand-mocks `createRenderPipeline`.
 - [ ] Phone boot, cold, median of 3: the longest frame gap is under 500 ms, Earth textures are
-      requested before 2.5 s, and `__skymap.ready` is ≤ 8.02 s.
+      requested before 2.5 s, and `__cosmomap.ready` is ≤ 8.02 s.
 - [ ] Desktop smoke check: boot, HDR on/off/rapid toggle, the default-pose shot unchanged, and no
       `uncapturederror` in the console.
 - [x] The async-pipelines spec and plan are in `*/completed/`, marked superseded from PR B on.

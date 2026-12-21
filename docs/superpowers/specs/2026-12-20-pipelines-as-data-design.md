@@ -215,7 +215,7 @@ Explore enabled 1.15 · freeze 4.02 s · Earth textures 5.73 · ready 8.02):
 
 - the longest gap between frames during boot is under 500 ms;
 - Earth textures are requested before 2.5 s;
-- `__skymap.ready` is no later than the baseline;
+- `__cosmomap.ready` is no later than the baseline;
 - on desktop, an HDR on/off/rapid toggle switches format with no validation errors, and the frame looks
   unchanged (`npm run shot` at a default pose, before and after);
 - the ESLint rules pass: no device create call remains outside the materialiser, and no layout spec is
