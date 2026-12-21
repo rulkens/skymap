@@ -25,6 +25,7 @@ import { starCutInputs } from './octreeCut/render/starCutInputs';
 import { sameOctreeCut } from '../../utils/octree/sameOctreeCut';
 import { resizeStarPools } from './survey/load/resizeStarPools';
 import { planOctreeChunks } from '../../utils/octree/planOctreeChunks';
+import { loadedStarCatalogs } from './survey/utils/loadedStarCatalogs';
 import type { StarColumns } from './survey/@types/StarColumns';
 
 export function starCatalogPlanner(
@@ -72,7 +73,7 @@ export function starCatalogPlanner(
       else {
         const streams: { stream: OctreeChunkStream<StarColumns>; octree: Octree<StarColumns> }[] =
           [];
-        for (const { source, octree } of runtime.renderer.loadedCatalogs()) {
+        for (const { source, octree } of loadedStarCatalogs(runtime.renderer)) {
           const stream = runtime.chunkStreams.get(source);
           if (stream === undefined || !inputs.cut.sources.some((s) => s.source === source)) {
             continue;
@@ -126,7 +127,10 @@ export function starCatalogPlanner(
       const hidden = views.every((view) => viewBehindABody(state, view, NEAR0));
       const recut = !hidden && !(moving && recutLast);
       recutLast = recut;
-      runtime.renderer.setFrameCut(inputs, recut);
+      // Six capture faces share one capture cut, submitted by the first to draw.
+      runtime.frameCut.inputs = inputs;
+      runtime.frameCut.recut = recut;
+      runtime.frameCut.captured = false;
       const awake = inputs !== null && (nowMs - changedAtMs < NODE_FADE_MS || inFlight > 0);
       return { value: undefined, awake, settling: false, loading: false };
     },

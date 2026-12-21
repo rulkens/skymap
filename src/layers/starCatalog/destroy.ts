@@ -4,15 +4,15 @@
  * landing chunk writes into a destroyed renderer.
  */
 
-import type { StarCatalogRuntime } from './@types/StarCatalogRuntime';
 import { destroyRenderer } from '../../services/gpu/destroyRenderer';
+import type { StarCatalogRuntime } from './@types/StarCatalogRuntime';
 
 export function destroy(runtime: StarCatalogRuntime): void {
   for (const stream of runtime.chunkStreams.values()) stream.destroy();
   runtime.chunkStreams.clear();
   destroyRenderer(runtime.aggregateUpsample);
-  runtime.starPointRenderer.destroy();
-  runtime.starRenderer.destroy();
-  runtime.pickRenderer.destroy();
-  runtime.renderer.destroy();
+  destroyRenderer(runtime.starPointRenderer);
+  destroyRenderer(runtime.starRenderer);
+  destroyRenderer(runtime.pickRenderer);
+  destroyRenderer(runtime.renderer);
 }

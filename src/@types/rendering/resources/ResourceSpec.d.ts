@@ -2,6 +2,7 @@ import type { GrowableBufferSpec } from './GrowableBufferSpec';
 import type { KeyedSpec } from './KeyedSpec';
 import type { MapLayersSpec } from './MapLayersSpec';
 import type { MeshBuffersSpec } from './MeshBuffersSpec';
+import type { RegistrySpec } from './RegistrySpec';
 import type { SamplerSpec } from './SamplerSpec';
 import type { StateSpec } from './StateSpec';
 import type { StorageBufferSpec } from './StorageBufferSpec';
@@ -20,4 +21,5 @@ export type ResourceSpec =
   | TextureSpec
   | StateSpec
   | KeyedSpec
-  | GrowableBufferSpec;
+  | GrowableBufferSpec
+  | RegistrySpec;

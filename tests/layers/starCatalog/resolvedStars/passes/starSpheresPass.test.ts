@@ -49,6 +49,11 @@ import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 // object identity and (b) hand the layer a recognisable Float64Array — real
 // composeBodyMvp returns f64; the layer narrows its own copy at the GPU draw
 // call. The real composition math is covered by composeBodyMvp's own tests.
+const drawStarMock = vi.hoisted(() => vi.fn());
+vi.mock('../../../../../src/layers/starCatalog/resolvedStars/render/draw/drawStar', () => ({
+  drawStar: drawStarMock,
+}));
+const STAR_RECORD = { starRenderer: {} } as never;
 vi.mock('../../../../../src/utils/camera/bodyCompose/composeBodyMvp', () => ({
   composeBodyMvp: vi.fn<() => Float64Array>(() => new Float64Array(16)),
 }));
@@ -192,7 +197,8 @@ describe('starSpheresPass.enabled', () => {
 describe('starSpheresPass.draw', () => {
   it('the Sun is drawn via composeBodyMvp with the slab f64 vp', () => {
     composeMock.mockClear();
-    const drawSpy = vi.fn<(pass: GPURenderPassEncoder, mvp: Float32Array, color: Vec3) => void>();
+    const drawSpy = drawStarMock;
+    drawSpy.mockClear();
     // Camera half an AU off the Sun: it resolves while every other star stays
     // parsecs away and sub-pixel — exactly one sphere draw, matching
     // starRenderer's one-draw-per-frame uniform layout.
@@ -200,7 +206,7 @@ describe('starSpheresPass.draw', () => {
     const view = makeNear0View(camPos);
     const pass = starSpheresPass(makeRuntime({ draw: drawSpy }));
 
-    pass.draw!(PASS_STUB, view, makeCtx(camPos), makeState(), {}, ALL_ON);
+    pass.draw!(PASS_STUB, view, makeCtx(camPos), makeState(), STAR_RECORD, ALL_ON);
 
     expect(composeMock).toHaveBeenCalledTimes(1);
     const call = composeMock.mock.calls[0]!;
@@ -217,7 +223,7 @@ describe('starSpheresPass.draw', () => {
     // The renderer receives the pass + the composed f32 MVP + the Sun's
     // blackbody colour.
     expect(drawSpy).toHaveBeenCalledTimes(1);
-    const [passArg, mvp, color] = drawSpy.mock.calls[0]!;
+    const [passArg, , mvp, color] = drawSpy.mock.calls[0]!;
     expect(passArg).toBe(PASS_STUB);
     expect(mvp).toBeInstanceOf(Float32Array);
     expect(mvp).toHaveLength(16);
@@ -225,24 +231,18 @@ describe('starSpheresPass.draw', () => {
   });
 
   it("a sphere draws with its catalog's handed value", () => {
-    const drawSpy = vi.fn();
+    const drawSpy = drawStarMock;
+    drawSpy.mockClear();
     const camPos = halfAuFrom(SUN.positionMpc);
     const pass = starSpheresPass(makeRuntime({ draw: drawSpy }));
 
-    pass.draw!(
-      PASS_STUB,
-      makeNear0View(camPos),
-      makeCtx(camPos),
-      makeState(),
-      {},
-      {
-        ...ALL_ON,
-        sun: 0.5,
-      },
-    );
+    pass.draw!(PASS_STUB, makeNear0View(camPos), makeCtx(camPos), makeState(), STAR_RECORD, {
+      ...ALL_ON,
+      sun: 0.5,
+    });
 
     expect(drawSpy).toHaveBeenCalledTimes(1);
-    expect(drawSpy.mock.calls[0]![3]).toBe(0.5);
+    expect(drawSpy.mock.calls[0]![4]).toBe(0.5);
   });
 
   it('a famous star’s drawn position comes from the snapshot', () => {
@@ -255,7 +255,7 @@ describe('starSpheresPass.draw', () => {
     const camPos = halfAuFrom(SIRIUS.positionMpc);
     const pass = starSpheresPass(makeRuntime({ draw: vi.fn() }));
 
-    pass.draw!(PASS_STUB, makeNear0View(camPos), makeCtx(camPos), makeState(), {}, ALL_ON);
+    pass.draw!(PASS_STUB, makeNear0View(camPos), makeCtx(camPos), makeState(), STAR_RECORD, ALL_ON);
 
     expect(composeMock).toHaveBeenCalledTimes(1);
     expect(composeMock.mock.calls[0]![1]).toBe(
@@ -265,7 +265,8 @@ describe('starSpheresPass.draw', () => {
 
   it('starSpheresPass draws only the resolved stars', () => {
     composeMock.mockClear();
-    const drawSpy = vi.fn<(pass: GPURenderPassEncoder, mvp: Float32Array, color: Vec3) => void>();
+    const drawSpy = drawStarMock;
+    drawSpy.mockClear();
     // Mixed fixture, camera half an AU off Sirius: only Sirius resolves
     // (1.71 R☉). The Sun and Proxima stay parsecs away, sub-pixel, and belong
     // to starPointsPass — the complementary set its suite asserts over this
@@ -274,13 +275,13 @@ describe('starSpheresPass.draw', () => {
     const view = makeNear0View(camPos);
     const pass = starSpheresPass(makeRuntime({ draw: drawSpy }));
 
-    pass.draw!(PASS_STUB, view, makeCtx(camPos), makeState(), {}, ALL_ON);
+    pass.draw!(PASS_STUB, view, makeCtx(camPos), makeState(), STAR_RECORD, ALL_ON);
 
     // Exactly the resolved star composed, by identity.
     expect(composeMock).toHaveBeenCalledTimes(1);
     expect(composeMock.mock.calls.map((c) => c[1])).toEqual([SIRIUS.positionMpc]);
     expect(drawSpy).toHaveBeenCalledTimes(1);
-    expect(drawSpy.mock.calls.map((c) => c[2])).toEqual([
+    expect(drawSpy.mock.calls.map((c) => c[3])).toEqual([
       SCENE_STARS.find((star) => star.id === 'sirius')!.color,
     ]);
   });
@@ -303,7 +304,8 @@ describe('starSpheresPass.draw', () => {
 
     // Camera half an AU off the Sun: it resolves and is the sole composed sphere.
     composeMock.mockClear();
-    const drawSpy = vi.fn<(pass: GPURenderPassEncoder, mvp: Float32Array, color: Vec3) => void>();
+    const drawSpy = drawStarMock;
+    drawSpy.mockClear();
     const onSunPass = starSpheresPass(makeRuntime({ draw: drawSpy }));
     onSunPass.draw!(
       PASS_STUB,

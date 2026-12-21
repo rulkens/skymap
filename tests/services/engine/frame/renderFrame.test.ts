@@ -23,6 +23,13 @@ vi.mock('../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsampl
 }));
 import { drawUpsample } from '../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample';
 import { drawLetterbox } from '../../../../src/services/gpu/renderers/letterbox/render/draw/drawLetterbox';
+// The cloud's draws are tested with the renderer; here each forwards to the fixture's logged stub.
+vi.mock('../../../../src/layers/milkyWay/cloud/render/draw/drawMilkyWayCloudStars', () => ({
+  drawMilkyWayCloudStars: (_pass: unknown, cloud: { drawStars(): void }) => cloud.drawStars(),
+}));
+vi.mock('../../../../src/layers/milkyWay/cloud/render/draw/drawMilkyWayCloudDust', () => ({
+  drawMilkyWayCloudDust: (_pass: unknown, cloud: { drawDust(): void }) => cloud.drawDust(),
+}));
 import { ToneMapCurve } from '../../../../src/data/toneMapCurve';
 import { renderFrame } from '../../../../src/services/engine/frame/renderFrame';
 import { deriveView } from '../../../../src/services/engine/frame/deriveView';

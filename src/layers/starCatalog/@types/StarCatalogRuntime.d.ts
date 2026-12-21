@@ -17,6 +17,7 @@ import type { StarCatalogFacts } from './StarCatalogFacts';
 import type { OctreeChunkStream } from '../../../@types/octree/OctreeChunkStream';
 import type { OctreePoolHost } from '../../../@types/octree/OctreePoolHost';
 import type { StarColumns } from '../survey/@types/StarColumns';
+import type { StarCutFrame } from '../octreeCut/@types/StarCutFrame';
 import type { CatalogPickCodes } from '../../../@types/engine/selection/CatalogPickCodes';
 
 export type StarCatalogRuntime = {
@@ -28,6 +29,8 @@ export type StarCatalogRuntime = {
   /** Catalog ↔ pick code; every pick word this Layer stamps or decodes goes through it. */
   readonly pickCodes: CatalogPickCodes<StarCatalogId>;
   readonly renderer: StarCatalogRenderer;
+  /** The frame's one cut: written by the planner, read by the `star-cut` row and every draw. */
+  readonly frameCut: StarCutFrame;
   readonly pickRenderer: StarCatalogPickRenderer;
   readonly starRenderer: StarRenderer; // spheres (starSpheresPass, fieldStarSpherePass)
   readonly starPointRenderer: StarPointRenderer; // starPointsPass

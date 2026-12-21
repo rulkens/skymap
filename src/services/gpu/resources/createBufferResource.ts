@@ -12,5 +12,9 @@ export function createBufferResource(
   device: GPUDevice,
   spec: UniformBufferSpec | StorageBufferSpec | VertexBufferSpec,
 ): GPUBuffer {
-  return device.createBuffer({ label: spec.label, size: spec.bytes, usage: USAGE[spec.kind] });
+  return device.createBuffer({
+    label: spec.label,
+    size: spec.bytes,
+    usage: USAGE[spec.kind] | (spec.kind === 'storageBuffer' ? (spec.extraUsage ?? 0) : 0),
+  });
 }

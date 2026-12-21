@@ -18,24 +18,22 @@ import {
 } from '../../../../../src/services/gpu/octree/octreeCutLayout';
 import { NO_CHUNK_REF } from '../../../../../src/data/octree/octreeFormat';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
-import { STAR_FOCUS_AT_REST } from '../../../../fixtures/starFocusAtRest';
 import type { Octree } from '../../../../../src/@types/octree/Octree';
 import type { OctreeChunk } from '../../../../../src/@types/octree/OctreeChunk';
 import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@types/StarColumns';
 import type { StarCutInputs } from '../../../../../src/layers/starCatalog/octreeCut/@types/StarCutInputs';
 import { STAR_COLUMN_SCHEMA } from '../../../../../src/data/octree/starOctreeFamily';
-import { landSpecs } from '../../../../helpers/gpu/landSpecs';
-import {
-  STAR_CUT_EMIT_PIPELINE,
-  STAR_CUT_HISTOGRAM_PIPELINE,
-  STAR_CUT_PICK_THRESHOLD_PIPELINE,
-} from '../../../../../src/services/gpu/octree/octreeCutGpuPipelines';
-
-const CUT_SPECS = [
-  STAR_CUT_HISTOGRAM_PIPELINE,
-  STAR_CUT_PICK_THRESHOLD_PIPELINE,
-  STAR_CUT_EMIT_PIPELINE,
-];
+import { uploadStarCatalog } from '../../../../../src/layers/starCatalog/survey/utils/uploadStarCatalog';
+import { releaseStarCatalog } from '../../../../../src/layers/starCatalog/survey/utils/releaseStarCatalog';
+import { uploadStarChunk } from '../../../../../src/layers/starCatalog/survey/utils/uploadStarChunk';
+import { evictStarChunk } from '../../../../../src/layers/starCatalog/survey/utils/evictStarChunk';
+import { loadedStarCatalogs } from '../../../../../src/layers/starCatalog/survey/utils/loadedStarCatalogs';
+import { snapshotStarPickSlots } from '../../../../../src/layers/starCatalog/survey/utils/snapshotStarPickSlots';
+import { starRecordOrdinal } from '../../../../../src/layers/starCatalog/survey/utils/starRecordOrdinal';
+import { starPoolRecordIndex } from '../../../../../src/layers/starCatalog/survey/utils/starPoolRecordIndex';
+import { submitStarCaptureCut } from '../../../../../src/layers/starCatalog/octreeCut/utils/submitStarCaptureCut';
+import type { Ready } from '../../../../../src/@types/rendering/Ready';
+import type { StarCatalogDef } from '../../../../../src/layers/starCatalog/survey/@types/StarCatalogDef';
 
 type Write = { label: string; offset: number; bytes: number; data: ArrayBufferView | ArrayBuffer };
 
@@ -178,7 +176,12 @@ const word = (w: Write) => (w.data as Uint32Array)[0]!;
 describe('starCatalogRenderer chunk pool', () => {
   it('upload sizes the pool from the index and the slot count', async () => {
     const { device, sizeOf } = recordingDevice();
-    (await createStarCatalogRenderer(device, 'rgba16float')).upload('gaiaStars', octreeOf(), 2);
+    uploadStarCatalog(
+      createStarCatalogRenderer(device, { targetFormat: 'rgba16float' }),
+      'gaiaStars',
+      octreeOf(),
+      2,
+    );
     expect(sizeOf(NODES)).toBe((10 + 14) * 24);
     expect(sizeOf(OPACITY)).toBe(24 * 2 * 4);
     expect(sizeOf(RECORDS)).toBe((100 + 100) * 8);
@@ -186,68 +189,46 @@ describe('starCatalogRenderer chunk pool', () => {
 
   it("release frees the catalog's records and cut buffers; a reload uploads afresh", async () => {
     const { device, buffers } = recordingDevice();
-    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
-    await landSpecs(device, [
-      ...renderer.leaf.pipelineSpecs,
-      ...renderer.aggregate.pipelineSpecs,
-      ...CUT_SPECS,
-    ]);
-    renderer.upload('gaiaStars', octreeOf(), 2);
+    const renderer = createStarCatalogRenderer(device, { targetFormat: 'rgba16float' });
+    uploadStarCatalog(renderer, 'gaiaStars', octreeOf(), 2);
     const first = buffers.filter((b) => b.label.endsWith(`-${'gaiaStars'}`));
     expect(first.map((b) => b.label)).toEqual(expect.arrayContaining([NODES, RECORDS, OPACITY]));
-    renderer.release('gaiaStars');
+    releaseStarCatalog(renderer, 'gaiaStars');
     for (const b of first) expect(b.destroy, b.label).toHaveBeenCalledOnce();
-    expect([...renderer.loadedCatalogs()]).toEqual([]);
-    renderer.upload('gaiaStars', octreeOf(), 2);
-    expect([...renderer.loadedCatalogs()]).toHaveLength(1);
+    expect([...loadedStarCatalogs(renderer)]).toEqual([]);
+    uploadStarCatalog(renderer, 'gaiaStars', octreeOf(), 2);
+    expect([...loadedStarCatalogs(renderer)]).toHaveLength(1);
     for (const b of first) expect(b.destroy, b.label).toHaveBeenCalledOnce();
   });
 
   it('upload throws naming the slot count that fits when the record cap is exceeded', async () => {
     const { device } = recordingDevice();
-    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
-    await landSpecs(device, [
-      ...renderer.leaf.pipelineSpecs,
-      ...renderer.aggregate.pipelineSpecs,
-      ...CUT_SPECS,
-    ]);
-    expect(() => renderer.upload('gaiaStars', octreeOf({ chunkCapacity: 2 ** 25 }), 3)).toThrow(
-      /1 slot/,
-    );
-    expect([...renderer.loadedCatalogs()]).toEqual([]);
+    const renderer = createStarCatalogRenderer(device, { targetFormat: 'rgba16float' });
+    expect(() =>
+      uploadStarCatalog(renderer, 'gaiaStars', octreeOf({ chunkCapacity: 2 ** 25 }), 3),
+    ).toThrow(/1 slot/);
+    expect([...loadedStarCatalogs(renderer)]).toEqual([]);
   });
 
   it('an index with no chunks gets no pool rows and still draws', async () => {
-    const { device, sizeOf, encoder } = recordingDevice();
-    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
-    await landSpecs(device, [
-      ...renderer.leaf.pipelineSpecs,
-      ...renderer.aggregate.pipelineSpecs,
-      ...CUT_SPECS,
-    ]);
-    renderer.upload('gaiaStars', octreeOf({ chunks: 0 }), 256);
+    const { device, sizeOf } = recordingDevice();
+    const renderer = createStarCatalogRenderer(device, { targetFormat: 'rgba16float' });
+    uploadStarCatalog(renderer, 'gaiaStars', octreeOf({ chunks: 0 }), 256);
     expect(sizeOf(NODES)).toBe(10 * 24);
     expect(sizeOf(RECORDS)).toBe(100 * 8);
-    renderer.setFrameCut(frame(0), true);
-    renderer.encodeCut(encoder, () => ({}));
-    expect(renderer.pickResources().leafDraw('gaiaStars')).not.toBeNull();
-    expect([...renderer.loadedCatalogs()].map((c) => c.source)).toEqual(['gaiaStars']);
+    expect(renderer.resources.sources.get('gaiaStars')!.live).toBeDefined();
+    expect([...loadedStarCatalogs(renderer)].map((c) => c.source)).toEqual(['gaiaStars']);
   });
 
   it("uploadChunk writes the rows and records before the root's resident bit; evictChunk clears the bit first", async () => {
     const { device, writes } = recordingDevice();
-    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
-    await landSpecs(device, [
-      ...renderer.leaf.pipelineSpecs,
-      ...renderer.aggregate.pipelineSpecs,
-      ...CUT_SPECS,
-    ]);
-    renderer.upload('gaiaStars', octreeOf(), 2);
+    const renderer = createStarCatalogRenderer(device, { targetFormat: 'rgba16float' });
+    uploadStarCatalog(renderer, 'gaiaStars', octreeOf(), 2);
     const nodeBase = 10 + 1 * 7;
     const recordBase = 100 + 1 * 50;
 
     writes.length = 0;
-    renderer.uploadChunk('gaiaStars', 1, CHUNK, null);
+    uploadStarChunk(renderer, 'gaiaStars', 1, CHUNK, null);
     const landed = writes.map((w) => [w.label, w.offset, w.bytes]);
     expect(landed).toEqual([
       [RECORDS, recordBase * 8, 3 * 8],
@@ -260,7 +241,7 @@ describe('starCatalogRenderer chunk pool', () => {
     expect(word(writes.at(-2)!) & NODE_RESIDENT_BIT).toBe(NODE_RESIDENT_BIT);
 
     writes.length = 0;
-    renderer.evictChunk('gaiaStars', 1, null);
+    evictStarChunk(renderer, 'gaiaStars', 1, null);
     expect(writes.map((w) => [w.label, w.offset, w.bytes])).toEqual([
       ...rootWords(1).map((w) => [...w, WORD_BYTES]),
       [SLOT_ROWS, 1 * WORD_BYTES, WORD_BYTES],
@@ -272,12 +253,7 @@ describe('starCatalogRenderer chunk pool', () => {
 
   it('a chunk with several roots marks every root resident last and clears every root first', async () => {
     const { device, writes } = recordingDevice();
-    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
-    await landSpecs(device, [
-      ...renderer.leaf.pipelineSpecs,
-      ...renderer.aggregate.pipelineSpecs,
-      ...CUT_SPECS,
-    ]);
+    const renderer = createStarCatalogRenderer(device, { targetFormat: 'rgba16float' });
     const base = octreeOf({ chunks: 2 });
     // Chunk 1 holds the roots at index rows 1 and 2 (level 1, Morton 1 and 2).
     const octree: Octree<StarColumns> = {
@@ -306,10 +282,10 @@ describe('starCatalogRenderer chunk pool', () => {
       records: columns(5),
       chunks: [],
     };
-    renderer.upload('gaiaStars', octree, 2);
+    uploadStarCatalog(renderer, 'gaiaStars', octree, 2);
 
     writes.length = 0;
-    renderer.uploadChunk('gaiaStars', 0, chunk, null);
+    uploadStarChunk(renderer, 'gaiaStars', 0, chunk, null);
     expect(writes.map((w) => [w.label, w.offset])).toEqual([
       [RECORDS, 100 * 8],
       [NODES, 10 * ROW_BYTES],
@@ -326,7 +302,7 @@ describe('starCatalogRenderer chunk pool', () => {
     expect([roots[1], roots[3]]).toEqual([3 - 1, 2 - 1]);
 
     writes.length = 0;
-    renderer.evictChunk('gaiaStars', 0, null);
+    evictStarChunk(renderer, 'gaiaStars', 0, null);
     expect(writes.map((w) => [w.label, w.offset])).toEqual([
       ...rootWords(1),
       ...rootWords(2),
@@ -339,18 +315,14 @@ describe('starCatalogRenderer chunk pool', () => {
 
   it('a slot evicted and refilled between the pick draw and its readback resolves to the star that was drawn', async () => {
     const { device } = recordingDevice();
-    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
-    await landSpecs(device, [
-      ...renderer.leaf.pipelineSpecs,
-      ...renderer.aggregate.pipelineSpecs,
-      ...CUT_SPECS,
-    ]);
-    renderer.upload('gaiaStars', octreeOf(), 2);
-    renderer.uploadChunk('gaiaStars', 1, CHUNK, null);
-    renderer.snapshotPickSlots();
+    const renderer = createStarCatalogRenderer(device, { targetFormat: 'rgba16float' });
+    uploadStarCatalog(renderer, 'gaiaStars', octreeOf(), 2);
+    uploadStarChunk(renderer, 'gaiaStars', 1, CHUNK, null);
+    snapshotStarPickSlots(renderer);
 
-    renderer.evictChunk('gaiaStars', 1, null);
-    renderer.uploadChunk(
+    evictStarChunk(renderer, 'gaiaStars', 1, null);
+    uploadStarChunk(
+      renderer,
       'gaiaStars',
       1,
       {
@@ -361,39 +333,24 @@ describe('starCatalogRenderer chunk pool', () => {
       null,
     );
     // Chunk 1's third record as drawn (103 + 2), not chunk 2's (106 + 2).
-    expect(renderer.recordOrdinal('gaiaStars', 152)).toBe(105);
+    expect(starRecordOrdinal(renderer, 'gaiaStars', 152)).toBe(105);
     // The inverse reads the live table: chunk 1 has left it, chunk 2 holds slot 1.
-    expect(renderer.poolRecordIndex('gaiaStars', 105)).toBeNull();
-    expect(renderer.poolRecordIndex('gaiaStars', 108)).toBe(152);
+    expect(starPoolRecordIndex(renderer, 'gaiaStars', 105)).toBeNull();
+    expect(starPoolRecordIndex(renderer, 'gaiaStars', 108)).toBe(152);
   });
 
   it("a landed chunk's opacity rows are zeroed in both the live and the capture state", async () => {
     const { device, writes } = recordingDevice();
-    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
-    await landSpecs(device, [
-      ...renderer.leaf.pipelineSpecs,
-      ...renderer.aggregate.pipelineSpecs,
-      ...CUT_SPECS,
-    ]);
-    renderer.upload('gaiaStars', octreeOf(), 2);
-    renderer.setFrameCut(frame(0), true);
-    renderer.drawCut(device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor), {
-      source: 'gaiaStars',
-      focus: STAR_FOCUS_AT_REST,
-      stream: 'leaf',
-      capture: true,
-      vp: new Float32Array(16),
-      viewportPx: [64, 64],
-      pxPerRad: 100,
-      sizePx: 2.5,
-      brightness: 1,
-      glowOverlap: 1,
-      aggregateIntensityCap: 0.06,
-      viewSlot: 1,
-    });
+    const renderer = createStarCatalogRenderer(device, { targetFormat: 'rgba16float' });
+    uploadStarCatalog(renderer, 'gaiaStars', octreeOf(), 2);
+    const star = {
+      ...renderer,
+      pipelines: { histogram: {}, pickThreshold: {}, emit: {} },
+    } as unknown as Ready<StarCatalogDef>;
+    submitStarCaptureCut(star, { inputs: frame(0), recut: true, captured: false });
 
     writes.length = 0;
-    renderer.uploadChunk('gaiaStars', 1, CHUNK, null);
+    uploadStarChunk(renderer, 'gaiaStars', 1, CHUNK, null);
     const at = (10 + 7) * OPACITY_CHANNELS * 4;
     const zeroed = writes.filter((w) => w.label.startsWith('star-cut-opacity-'));
     expect(zeroed.map((w) => [w.label, w.offset])).toEqual([
@@ -404,12 +361,7 @@ describe('starCatalogRenderer chunk pool', () => {
   });
   it("a nested chunk's roots are written in its parent's slot rows", async () => {
     const { device, writes } = recordingDevice();
-    const renderer = await createStarCatalogRenderer(device, 'rgba16float');
-    await landSpecs(device, [
-      ...renderer.leaf.pipelineSpecs,
-      ...renderer.aggregate.pipelineSpecs,
-      ...CUT_SPECS,
-    ]);
+    const renderer = createStarCatalogRenderer(device, { targetFormat: 'rgba16float' });
     // Index: level-2 row 0 roots chunk 0; the level-3 root. Chunk 0's level-1 row roots chunk 1.
     const row = (level: number, childMask: number, ownCount: number, chunkRef: number) => ({
       count: 1,
@@ -462,11 +414,11 @@ describe('starCatalogRenderer chunk pool', () => {
       records: columns(3),
       chunks: [],
     };
-    renderer.upload('gaiaStars', octree, 2);
-    renderer.uploadChunk('gaiaStars', 1, parent, null);
+    uploadStarCatalog(renderer, 'gaiaStars', octree, 2);
+    uploadStarChunk(renderer, 'gaiaStars', 1, parent, null);
 
     writes.length = 0;
-    renderer.uploadChunk('gaiaStars', 0, child, 1);
+    uploadStarChunk(renderer, 'gaiaStars', 0, child, 1);
     // The parent's row sits in slot 1: pool row 2 + 1·7; the child's own row in slot 0, row 2.
     const parentRow = 2 + 1 * 7;
     expect(writes.slice(-2).map((w) => [w.label, w.offset])).toEqual(rootWords(parentRow));
@@ -476,7 +428,7 @@ describe('starCatalogRenderer chunk pool', () => {
     expect((childRows.data as Uint32Array)[NODE_PARENT_WORD]).toBe(parentRow);
 
     writes.length = 0;
-    renderer.evictChunk('gaiaStars', 0, 1);
+    evictStarChunk(renderer, 'gaiaStars', 0, 1);
     expect(writes.slice(0, 2).map((w) => [w.label, w.offset])).toEqual(rootWords(parentRow));
     expect(word(writes[0]!) & NODE_RESIDENT_BIT).toBe(0);
   });

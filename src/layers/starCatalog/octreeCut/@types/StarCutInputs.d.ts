@@ -3,7 +3,7 @@
  * cut's inputs plus the shade scalars the cut does not read.
  */
 
-import type { OctreeCutInputs } from '../../../../@types/octree/OctreeCutInputs';
+import type { OctreeCutInputs } from './OctreeCutInputs';
 import type { OctreeCutSourceInput } from '../../../../@types/octree/OctreeCutSourceInput';
 import type { StarCatalogId } from '../../@types/StarCatalogId';
 

@@ -46,6 +46,12 @@ import { catalogPickCodes } from '../../../../../src/utils/picking/catalogPickCo
 import { STAR_CATALOG_SOURCE_ROWS } from '../../../../../src/layers/starCatalog/sources/starCatalogSourceRows';
 import { testPickCode } from '../../../../support/testPickCode';
 
+const drawStarMock = vi.hoisted(() => vi.fn());
+vi.mock('../../../../../src/layers/starCatalog/resolvedStars/render/draw/drawStar', () => ({
+  drawStar: drawStarMock,
+}));
+const STAR_RECORD = { starRenderer: {} } as never;
+
 /** Codes from 40 up: a stamp that packs the catalog value instead fails. */
 const PICK_CODES = catalogPickCodes(STAR_CATALOG_SOURCE_ROWS, testPickCode('starCatalog'));
 
@@ -112,15 +118,11 @@ function makeRuntime(
   catalog: Octree<StarColumns> | null,
   overrides: Record<string, unknown> = {},
 ): StarCatalogRuntime {
-  const renderer =
-    catalog === null
-      ? { loadedCatalogs: () => [] }
-      : {
-          loadedCatalogs: () => [{ source: 'gaiaStars', octree: catalog }],
-          // A v1 catalog has no chunks: its pool index is its ordinal.
-          poolRecordIndex: (_source: unknown, ordinal: number) => ordinal,
-          snapshotPickSlots: () => {},
-        };
+  const renderer = {
+    resources: {
+      sources: new Map(catalog === null ? [] : [['gaiaStars', { octree: catalog }]]),
+    },
+  };
   return {
     renderer,
     chunkStreams: new Map(),
@@ -153,6 +155,14 @@ function makeNear0View(camPos: Vec3): SlabView {
     window: { originPx: [0, 0], sizePx: [1280, VIEWPORT_H] },
   };
 }
+
+// A v1 catalog has no chunks: its pool index is its ordinal.
+vi.mock('../../../../../src/layers/starCatalog/survey/utils/starPoolRecordIndex', () => ({
+  starPoolRecordIndex: (_renderer: unknown, _source: unknown, ordinal: number) => ordinal,
+}));
+vi.mock('../../../../../src/layers/starCatalog/survey/utils/snapshotStarPickSlots', () => ({
+  snapshotStarPickSlots: () => {},
+}));
 
 describe('fieldStarSpherePass.enabled', () => {
   it('is present for a nearby star with NO selection at all — the core un-braid', async () => {
@@ -229,27 +239,29 @@ describe('fieldStarSpherePass.draw', () => {
     const cat = await threeStarCatalog();
     const starPos = resolveStarRecord(cat, NO_CHUNKS, 1)!.positionMpc;
     const cam = camAt(starPos, ON_MPC * 0.5);
-    const drawSpy = vi.fn();
+    const drawSpy = drawStarMock;
+    drawSpy.mockClear();
     const pass = fieldStarSpherePass(makeRuntime(cat, { starRenderer: { draw: drawSpy } }));
     const state = makeState();
 
     // enabled runs first (the executor's contract) → stores the present star.
     expect(pass.enabled(state, makeCtx(cam), makeNear0View(cam), ALL_ON)).toBe(true);
-    pass.draw!(PASS_STUB, makeNear0View(cam), makeCtx(cam), state, {}, ALL_ON);
+    pass.draw!(PASS_STUB, makeNear0View(cam), makeCtx(cam), state, STAR_RECORD, ALL_ON);
     expect(drawSpy).toHaveBeenCalledTimes(1);
   });
 
   it("a sphere draws with its catalog's handed value", async () => {
     const cat = await threeStarCatalog();
     const cam = camAt(resolveStarRecord(cat, NO_CHUNKS, 1)!.positionMpc, ON_MPC * 0.5);
-    const drawSpy = vi.fn();
+    const drawSpy = drawStarMock;
+    drawSpy.mockClear();
     const pass = fieldStarSpherePass(makeRuntime(cat, { starRenderer: { draw: drawSpy } }));
     const state = makeState();
     const fade = { ...ALL_ON, gaiaStars: 0.5 };
 
     expect(pass.enabled(state, makeCtx(cam), makeNear0View(cam), fade)).toBe(true);
-    pass.draw!(PASS_STUB, makeNear0View(cam), makeCtx(cam), state, {}, fade);
-    expect(drawSpy.mock.calls[0]![3]).toBe(0.5);
+    pass.draw!(PASS_STUB, makeNear0View(cam), makeCtx(cam), state, STAR_RECORD, fade);
+    expect(drawSpy.mock.calls[0]![4]).toBe(0.5);
   });
 });
 

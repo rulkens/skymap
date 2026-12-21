@@ -56,6 +56,8 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { drawStar } from '../render/draw/drawStar';
 import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
 import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
 import { SCALE_UNITS } from '../../../../data/scaleUnits';
@@ -70,7 +72,7 @@ import { drawFlooredSpherePick } from '../render/drawFlooredSpherePick';
 import { packPickWord } from '../../../../data/selectionEncoding';
 
 export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
-  return {
+  return defineContentPass({
     name: 'star-spheres',
     fade: 'starCatalog',
 
@@ -84,7 +86,7 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
       return sceneBodyPresentation(ctx).resolved.some(({ body }) => SEEDED_STAR_REFS.has(body.id));
     },
 
-    draw(pass, view, ctx, _state, _renderers, fade) {
+    draw(pass, view, ctx, _state, { starRenderer }, fade) {
       const spheres = positionedSeededStars(sceneBodyPresentation(ctx).resolved);
 
       // Compose each resolved star's MVP from the slab's f64 vp — see the
@@ -105,7 +107,7 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
         // Narrow here, at the GPU draw call — composeBodyMvp returns f64. The sphere
         // blends at its catalog's value; core admits it only while that is above 0.
         const opacity = fade[SEEDED_STAR_REFS.get(star.id)!.item];
-        runtime.starRenderer.draw(pass, narrowMat4(mvp), star.color, opacity);
+        drawStar(pass, starRenderer, narrowMat4(mvp), star.color, opacity);
       }
     },
 
@@ -149,5 +151,5 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
         });
       }
     },
-  };
+  });
 }

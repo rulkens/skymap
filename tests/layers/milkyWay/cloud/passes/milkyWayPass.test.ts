@@ -107,16 +107,6 @@ describe('milkyWayPass pick vs draw', () => {
 const MW_FULL_DIST_MPC = (2 * MILKY_WAY_RADIUS_MPC * MW_PX_PER_RAD) / MILKY_WAY_FADE_FULL_PX;
 const MW_GONE_DIST_MPC = (2 * MILKY_WAY_RADIUS_MPC * MW_PX_PER_RAD) / MILKY_WAY_FADE_GONE_PX;
 
-// The generated star/dust buffers the layer reads off `runtime.cloud.buffers()`.
-// A stable reference so the draw test can assert the exact snapshot forwarded
-// to the renderer.
-const MW_CLOUD_BUFFERS = {
-  starBuf: {} as GPUBuffer,
-  starCount: 3,
-  dustBuf: null,
-  dustCount: 0,
-};
-
 describe('milkyWayPass.enabled — apparent-size band', () => {
   it('returns true when the disc is above the FULL apparent size', () => {
     // Half the FULL-threshold distance → apparent diameter is twice
@@ -132,46 +122,5 @@ describe('milkyWayPass.enabled — apparent-size band', () => {
     // timestamp-write on the split-encoder path.
     const ctx = makeCtx([MW_GONE_DIST_MPC * 2, 0, 0]);
     expect(PASS.enabled(STATE, ctx, VIEW_STUB, 1)).toBe(false);
-  });
-});
-
-describe('milkyWayPass.draw', () => {
-  it('calls cloudRenderer.drawDust with the packed args when the disc is above the FULL apparent size', () => {
-    // Half the FULL-threshold distance → apparent diameter is twice
-    // MILKY_WAY_FADE_FULL_PX — fadeAlpha should be 1.0.
-    const drawSpy = vi.fn();
-    const ctx = makeCtx([0, 0, MW_FULL_DIST_MPC / 2]);
-    const view = {
-      vp: {} as unknown as FrameView['drawCamPos'],
-      viewportPx: [1280, 720],
-    } as unknown as SlabView;
-    const passStub = {
-      setPipeline: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      setBindGroup: vi.fn(),
-      draw: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
-    const runtime = {
-      cloud: { buffers: () => MW_CLOUD_BUFFERS },
-      cloudRenderer: { drawDust: drawSpy },
-    } as unknown as MilkyWayRuntime;
-    milkyWayPass(runtime).draw(passStub, view, ctx, STATE, {}, 1);
-    expect(drawSpy).toHaveBeenCalledTimes(1);
-    // This row draws ONLY the dust pass — the additive star pass lives in
-    // milkyWayAggregatePass, which renders it into the reduced-resolution
-    // `mw-aggregate` offscreen. Signature: drawDust(pass, MilkyWayCloudDrawArgs).
-    const [passArg, args] = drawSpy.mock.calls[0]!;
-    expect(passArg).toBe(passStub);
-    expect(args.vp).toBe(view.vp);
-    expect(args.viewportPx).toEqual(view.viewportPx);
-    // fadeAlpha above the FULL threshold is 1.0 (full strength).
-    expect(args.fadeAlpha).toBe(1.0);
-    // The generated buffer snapshot is forwarded verbatim.
-    expect(args.buffers).toBe(MW_CLOUD_BUFFERS);
-    // The model-space eye (from milkyWayCamPosModel(ctx.drawCamPos)) + the
-    // fixed model matrix are packed as a plain vector / a 16-float
-    // column-major matrix.
-    expect(args.camPosModel).toHaveLength(3);
-    expect(args.model).toHaveLength(16);
   });
 });

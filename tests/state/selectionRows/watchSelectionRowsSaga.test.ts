@@ -124,8 +124,11 @@ describe('watchSelectionRowsSaga', () => {
     // `galaxies` above so the deferral case can land the bin mid-test.
     const stars = {
       renderer: {
-        loadedCatalogs: () =>
-          (starCatalog ? [{ source: 'gaiaStars', octree: starCatalog }] : [])[Symbol.iterator](),
+        resources: {
+          get sources() {
+            return new Map(starCatalog ? [['gaiaStars', { octree: starCatalog }]] : []);
+          },
+        },
       },
     } as unknown as StarRowFixture;
     sagaMiddleware.run(watchSelectionRowsSaga);

@@ -159,9 +159,10 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
   const milkyWayCloudRenderer = {
     drawStars: logged('milkyWayCloudRenderer.drawStars'),
     drawDust: logged('milkyWayCloudRenderer.drawDust'),
-    pipelineSpecs: [],
-    stars: { label: 'stars', pipelineSpecs: [], destroy: vi.fn() },
-    dust: { label: 'dust', pipelineSpecs: [], destroy: vi.fn() },
+    // A renderer value with no specs: every row it feeds is ready at once.
+    label: 'milkyWayCloudRenderer',
+    specs: {},
+    resources: {},
   };
   // `additiveUpsample: null`, not absent: the pass guards on `=== null`.
   const milkyWayRuntime = {

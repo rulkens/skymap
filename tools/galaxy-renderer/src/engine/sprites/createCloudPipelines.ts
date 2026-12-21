@@ -6,11 +6,9 @@
  * ONE uniform buffer per pass, never shared — two writes before either pass
  * runs would silently hand the star pass the dust pass's viewport.
  */
-import {
-  MILKY_WAY_CLOUD_LAYOUT,
-  milkyWayCloudDustPipeline,
-  milkyWayCloudStarPipeline,
-} from '../../../../../src/layers/milkyWay/cloud/render/milkyWayCloudPipelines';
+import { MILKY_WAY_CLOUD_LAYOUT } from '../../../../../src/layers/milkyWay/cloud/render/layouts/milkyWayCloudLayout';
+import { milkyWayCloudDustPipeline } from '../../../../../src/layers/milkyWay/cloud/render/pipelines/milkyWayCloudDustPipeline';
+import { milkyWayCloudStarPipeline } from '../../../../../src/layers/milkyWay/cloud/render/pipelines/milkyWayCloudStarPipeline';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { MILKY_WAY_CLOUD_UNIFORM_BUFFER_SIZE } from '../../../../../src/data/milkyWay/milkyWayCloudUniformBufferSize';
@@ -46,8 +44,8 @@ export async function createCloudPipelines(deps: CloudPipelineDeps): Promise<Clo
   // format describes both. Dust draws FULL-RES into `sceneTex`, not the
   // aggregate: multiplicative transmittance must land on the real accumulation.
   const [starPipe, dustPipe] = await Promise.all([
-    renderPipeline(device, milkyWayCloudStarPipeline(hdrFormat)),
-    renderPipeline(device, milkyWayCloudDustPipeline(hdrFormat)),
+    renderPipeline(device, milkyWayCloudStarPipeline({ targetFormat: hdrFormat })),
+    renderPipeline(device, milkyWayCloudDustPipeline({ targetFormat: hdrFormat })),
   ]);
 
   const layout = bindGroupLayout(device, MILKY_WAY_CLOUD_LAYOUT);

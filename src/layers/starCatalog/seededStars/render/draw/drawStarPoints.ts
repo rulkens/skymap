@@ -1,0 +1,70 @@
+import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { PositionedStar } from '../../@types/PositionedStar';
+import type { StarPointDef } from '../../@types/StarPointDef';
+import type { StarPointFrame } from '../../@types/StarPointFrame';
+import { bufferBindGroup } from '../../../../../services/gpu/resources/bufferBindGroup';
+import VERTEX from '../../../../../services/gpu/shaders/bodies/starPoints/vertex.wesl?static';
+import { VIEW_SLOT_COUNT } from '../../../../../utils/gpu/createViewSlotUniformRing';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
+import { STAR_POINT_CAPACITY } from '../../data/starPointCapacity';
+import { STAR_POINT_STRIDE_BYTES } from '../../data/starPointStrideBytes';
+import { STAR_POINT_UNIFORM_STRIDE_BYTES } from '../../data/starPointUniformStrideBytes';
+import { packStarPoints } from '../../utils/packStarPoints';
+import { STAR_POINTS_LAYOUT } from '../layouts/starPointsLayout';
+
+/**
+ * Upload `stars` into `frame.viewSlot`'s block and draw them as instanced billboards (six vertices
+ * each, mapped through lib/billboard's `quadCorner`). Re-uploaded every frame because the
+ * camera-relative positions move with the camera. Nothing is drawn for an empty set.
+ */
+export function drawStarPoints(
+  pass: GPURenderPassEncoder,
+  points: Ready<StarPointDef>,
+  stars: readonly PositionedStar[],
+  frame: StarPointFrame,
+): void {
+  const { viewSlot } = frame;
+  if (viewSlot < 0 || viewSlot >= VIEW_SLOT_COUNT) {
+    throw new Error(`starPoints: view slot ${viewSlot} out of range (${VIEW_SLOT_COUNT} slots)`);
+  }
+  if (stars.length === 0) return;
+  if (stars.length > STAR_POINT_CAPACITY) {
+    throw new Error(
+      `starPoints: ${stars.length} stars exceed the seeded roster ${STAR_POINT_CAPACITY}`,
+    );
+  }
+  const { device, pipelines, resources } = points;
+  const uniformOffset = viewSlot * STAR_POINT_UNIFORM_STRIDE_BYTES;
+  const instanceOffset = viewSlot * STAR_POINT_CAPACITY * STAR_POINT_STRIDE_BYTES;
+
+  device.queue.writeBuffer(
+    resources.instances,
+    instanceOffset,
+    packStarPoints(stars) as GPUAllowSharedBufferSource,
+  );
+  writeUniformBuffer(
+    device,
+    resources.uniforms,
+    VERTEX.structs.StarPointUniforms.uniform,
+    {
+      cam: { viewProj: frame.viewProj, viewportPx: frame.viewportPx, pxPerRad: frame.pxPerRad },
+      sizePx: frame.sizePx,
+      brightness: frame.brightness,
+      pxPerRad: frame.pxPerRad,
+    },
+    uniformOffset,
+  );
+  pass.setPipeline(pipelines.points);
+  pass.setBindGroup(
+    0,
+    bufferBindGroup(
+      device,
+      STAR_POINTS_LAYOUT,
+      resources.uniforms,
+      uniformOffset,
+      VERTEX.structs.StarPointUniforms.uniform.size,
+    ),
+  );
+  pass.setVertexBuffer(0, resources.instances, instanceOffset);
+  pass.draw(6, stars.length);
+}

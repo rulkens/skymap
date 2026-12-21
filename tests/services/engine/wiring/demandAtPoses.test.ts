@@ -106,7 +106,10 @@ const meshRows = MESH_PRESENTATIONS.map((p) =>
 const SELECTION_KIND_ROWS = [
   galaxyCatalogSelectionRow(galaxyRowRuntime({ catalogs: new Map() })),
   starCatalogSelectionRow(
-    starRowRuntime({ renderer: { loadedCatalogs: () => [] }, chunkStreams: new Map() } as never),
+    starRowRuntime({
+      renderer: { resources: { sources: new Map() } },
+      chunkStreams: new Map(),
+    } as never),
   ),
 ];
 const NO_SELECTION: SelectionState = {
