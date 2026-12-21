@@ -30,7 +30,11 @@ import {
 import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 // An empty per-frame occluder list — every draw below takes one.
-const NO_OCCLUDERS = { count: 0, spheresKm: new Float32Array(MAX_ORBIT_OCCLUDERS * 4) };
+const NO_OCCLUDERS = {
+  count: 0,
+  spheresKm: new Float32Array(MAX_ORBIT_OCCLUDERS * 4),
+  slotsKm: Array.from({ length: 16 }, () => new Float32Array(4)),
+};
 
 function mockDepthView(): GPUTextureView {
   return {} as GPUTextureView;

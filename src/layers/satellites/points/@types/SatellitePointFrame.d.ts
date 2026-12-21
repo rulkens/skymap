@@ -7,6 +7,7 @@ import type { Mat3 } from '../../../../@types/math/Mat3';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { SatelliteSweep } from '../../sweep/@types/SatelliteSweep';
 import type { SampledDepthBinding } from '../../../../@types/rendering/SampledDepthBinding';
+import type { OccluderSpheres } from '../../../../@types/rendering/OccluderSpheres';
 
 export type SatellitePointFrame = {
   readonly vp: Float32Array;
@@ -22,6 +23,6 @@ export type SatellitePointFrame = {
   readonly dotRadiusPx: number;
   readonly opacity: number;
   readonly classOpacity: readonly [number, number, number];
-  readonly occluders: { readonly count: number; readonly spheresKm: Float32Array };
+  readonly occluders: OccluderSpheres;
   readonly depth: SampledDepthBinding;
 };

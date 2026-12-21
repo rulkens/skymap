@@ -7,6 +7,7 @@ import type { AsteroidClass } from '../../../../@types/asteroids/AsteroidClass';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { AsteroidClassLook } from '../../@types/AsteroidClassLook';
 import type { SampledDepthBinding } from '../../../../@types/rendering/SampledDepthBinding';
+import type { OccluderSpheres } from '../../../../@types/rendering/OccluderSpheres';
 
 export type AsteroidPointFrame = {
   readonly vp: Float32Array;
@@ -31,6 +32,6 @@ export type AsteroidPointFrame = {
   readonly beltColors: readonly [Vec3, Vec3, Vec3];
   /** Tint lift on the dots the brightness budget keeps (`ASTEROID_THINNING.thinGainExponent`). */
   readonly thinGain: number;
-  readonly occluders: { readonly count: number; readonly spheresKm: Float32Array };
+  readonly occluders: OccluderSpheres;
   readonly depth: SampledDepthBinding;
 };

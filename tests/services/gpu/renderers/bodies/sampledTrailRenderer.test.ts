@@ -34,7 +34,11 @@ const frame = {
   camPosMpc: [0, 0, 0] as const,
   viewportPx: [100, 100] as const,
   pxPerRad: 1,
-  occluders: { count: 0, spheresKm: new Float32Array(64) },
+  occluders: {
+    count: 0,
+    spheresKm: new Float32Array(64),
+    slotsKm: Array.from({ length: 16 }, () => new Float32Array(4)),
+  },
   depth: { frame: null, view: {} as GPUTextureView },
 };
 
