@@ -9,6 +9,8 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { drawStar } from '../render/draw/drawStar';
 import type { Octree } from '../../../../@types/octree/Octree';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
@@ -95,7 +97,7 @@ function nextPresent(
 }
 
 export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
-  return {
+  return defineContentPass({
     name: 'field-star-sphere',
     fade: 'starCatalog',
 
@@ -130,7 +132,7 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
       return next !== null;
     },
 
-    draw(pass, view, _ctx, _state, _renderers, fade) {
+    draw(pass, view, _ctx, _state, { starRenderer }, fade) {
       const loaded = currentCatalog(runtime);
       if (loaded === null) return;
       const present = presentByCatalog.get(loaded.octree);
@@ -148,7 +150,7 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
       );
       // Narrow here, at the GPU draw call — composeBodyMvp returns f64.
       const opacity = fade[loaded.source];
-      runtime.starRenderer.draw(pass, narrowMat4(mvp), starTintFromBpRp(present.bpRp), opacity);
+      drawStar(pass, starRenderer, narrowMat4(mvp), starTintFromBpRp(present.bpRp), opacity);
     },
 
     // Pick aspect — stamps the present star's identity into the NEAR0 r32uint pick
@@ -181,5 +183,5 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
         packedId: packPickWord(runtime.pickCodes.pickCodeOf(loaded.source), poolIndex),
       });
     },
-  };
+  });
 }

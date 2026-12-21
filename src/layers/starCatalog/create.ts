@@ -49,12 +49,11 @@ export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<Sta
   const pickCodes = catalogPickCodes(STAR_CATALOG_SOURCE_ROWS, deps.pickCode);
 
   const renderer = createStarCatalogRenderer(device, HDR_TARGET_FORMAT);
-  const starRenderer = createStarRenderer(
-    device,
-    HDR_TARGET_FORMAT,
-    FOREGROUND_DEPTH_FORMAT,
-    SLAB_REVERSED_Z[NEAR0]!,
-  );
+  const starRenderer = createStarRenderer(device, {
+    targetFormat: HDR_TARGET_FORMAT,
+    depthFormat: FOREGROUND_DEPTH_FORMAT,
+    reversedZ: SLAB_REVERSED_Z[NEAR0]!,
+  });
   const starPointRenderer = createStarPointRenderer(device, HDR_TARGET_FORMAT);
   const aggregateUpsample = createStarAggregateUpsample(device, HDR_TARGET_FORMAT);
   // Cross-handle read: borrows the visual renderer's records bind group and
