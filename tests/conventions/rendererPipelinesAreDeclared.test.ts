@@ -40,7 +40,6 @@ const ALLOWLIST = new Set([
   'src/layers/galaxyCatalog/pointSprites/render/galaxyPointRenderer.ts', // rules 1,2,4
   'src/layers/lightTime/spheres/render/lightTimeSpheresRenderer.ts', // rules 1,2,4
   'src/layers/localBubble/shell/render/localBubbleRenderer.ts', // rules 1,4
-  'src/layers/milkyWay/cloud/render/milkyWayCloudRenderer.ts', // rules 1,2,4
   'src/layers/milkyWay/field/render/createGalaxyFieldRenderer.ts', // rules 1,2,4
   'src/layers/milkyWay/picking/render/milkyWayPickRenderer.ts', // rules 1,2,4
   'src/layers/satellites/points/render/satellitePointRenderer.ts', // rules 1,2,4

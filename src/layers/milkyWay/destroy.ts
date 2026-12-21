@@ -3,12 +3,13 @@
  * hand, in reverse construction order.
  */
 
+import { destroyRenderer } from '../../services/gpu/destroyRenderer';
 import type { MilkyWayRuntime } from './@types/MilkyWayRuntime';
 
 export function destroy(runtime: MilkyWayRuntime): void {
   runtime.fieldHost.destroy();
   runtime.additiveUpsample.destroy();
-  runtime.cloudRenderer.destroy();
+  destroyRenderer(runtime.cloudRenderer);
   runtime.cloud.destroy();
   runtime.pickRenderer.destroy();
 }

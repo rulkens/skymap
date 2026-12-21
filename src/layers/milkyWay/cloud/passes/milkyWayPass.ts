@@ -21,6 +21,8 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { drawMilkyWayCloudDust } from '../render/draw/drawMilkyWayCloudDust';
 import type { MilkyWayRuntime } from '../../@types/MilkyWayRuntime';
 import { deriveMilkyWayCloudAlpha } from '../present/deriveMilkyWayCloudAlpha';
 import { milkyWayCamPosModel } from '../render/milkyWayCamPosModel';
@@ -50,7 +52,7 @@ import { isMilkyWayCloudLive } from '../present/isMilkyWayCloudLive';
 const MILKY_WAY_PICK_MIN_DISTANCE_MPC = 0.0271;
 
 export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDisk'> {
-  return {
+  return defineContentPass({
     name: 'milky-way',
     fade: 'milkyWayDisk',
 
@@ -58,7 +60,7 @@ export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDis
       selectMilkyWayParts(state.settings.milkyWay).cloud &&
       isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
 
-    drawRenderers: () => ({ dust: runtime.cloudRenderer.dust }),
+    drawRenderers: () => ({ cloud: runtime.cloudRenderer }),
     pickRenderers: () => ({ pickRenderer: runtime.pickRenderer }),
 
     // Composed over the alpha, NOT over `enabled`: the impostor picks in every
@@ -71,11 +73,11 @@ export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDis
       return camDistMpc >= MILKY_WAY_PICK_MIN_DISTANCE_MPC;
     },
 
-    draw(pass, view, ctx, state, _renderers, fade) {
+    draw(pass, view, ctx, state, { cloud }, fade) {
       const fadeAlpha = deriveMilkyWayCloudAlpha(ctx, fade, runtime.pickCode);
       if (fadeAlpha === null) return;
 
-      runtime.cloudRenderer.drawDust(pass, {
+      drawMilkyWayCloudDust(pass, cloud, {
         vp: view.vp,
         // Full-res into HDR — canvas viewport is the target viewport.
         viewportPx: view.viewportPx,
@@ -106,5 +108,5 @@ export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDis
         ctx.drawPxPerRad,
       );
     },
-  };
+  });
 }

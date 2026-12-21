@@ -24,8 +24,7 @@ import { APP_FIELD_TARGET_IDS } from './field/data/appFieldTargetIds';
 export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
   const pickCode = deps.pickCode(MILKY_WAY_ENTRY.id);
   const pickRenderer = createMilkyWayPickRenderer(deps.ctx, SLAB_REVERSED_Z[NEAR0]!, pickCode);
-  const cloudRenderer = createMilkyWayCloudRenderer({
-    device: deps.ctx.device,
+  const cloudRenderer = createMilkyWayCloudRenderer(deps.ctx.device, {
     targetFormat: HDR_TARGET_FORMAT,
   });
   const additiveUpsample = createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT);
