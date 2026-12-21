@@ -61,9 +61,12 @@ const encoder = { beginComputePass } as unknown as GPUCommandEncoder;
 
 const writeUniformsSpy = vi.fn<(...args: unknown[]) => void>();
 const bakeSpy = vi.fn<(...args: unknown[]) => void>();
-vi.mock('../../../../../../src/layers/body/atmosphere/utils/writeAerialPerspectiveUniforms', () => ({
-  writeAerialPerspectiveUniforms: (...args: unknown[]) => writeUniformsSpy(...args),
-}));
+vi.mock(
+  '../../../../../../src/layers/body/atmosphere/utils/writeAerialPerspectiveUniforms',
+  () => ({
+    writeAerialPerspectiveUniforms: (...args: unknown[]) => writeUniformsSpy(...args),
+  }),
+);
 vi.mock('../../../../../../src/layers/body/atmosphere/render/dispatch/dispatchAerialBake', () => ({
   dispatchAerialBake: (...args: unknown[]) => bakeSpy(...args),
 }));

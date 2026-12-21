@@ -1,16 +1,16 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
-import type { RegistrySpec } from '../../../../@types/rendering/resources/RegistrySpec';
-import type { ScratchSpec } from '../../../../@types/rendering/resources/ScratchSpec';
-import type { UniformRingSpec } from '../../../../@types/rendering/resources/UniformRingSpec';
-import type { GalaxyCatalogGpu } from './GalaxyCatalogGpu';
+import type { KeyedSpec } from '../../../../@types/rendering/resources/KeyedSpec';
+import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
+import type { GalaxyCatalogRecord } from './GalaxyCatalogRecord';
 
-/** The galaxy point sprites: one pipeline, the per-view uniform ring, and one `GalaxyCatalogGpu` per loaded catalog id. */
+/** The galaxy point sprites: one pipeline, the per-view uniform ring, and one `GalaxyCatalogRecord` per loaded catalog id. */
 export type GalaxyPointDef = RendererDef<
   { points: RenderPipelineSpec },
   {
-    uniforms: UniformRingSpec;
-    scratch: ScratchSpec<Float32Array>;
-    uploaded: RegistrySpec<string, GalaxyCatalogGpu>;
+    uniforms: UniformBufferSpec;
+
+    /** One vertex buffer, fade block and source block per loaded catalog id; `uploadGalaxyCatalog` fills it, `unloadGalaxyCatalog` frees an entry. */
+    uploaded: KeyedSpec<GalaxyCatalogRecord>;
   }
 >;

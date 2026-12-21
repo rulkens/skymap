@@ -16,12 +16,12 @@ import type { TextureAtlas } from '../../../../services/gpu/resources/textureAtl
 import type { DiskPlannerWalk } from '../../lod/@types/DiskPlannerWalk';
 import type { ProceduralDiskSubsystem } from '../procedural/@types/ProceduralDiskSubsystem';
 import type { TexturedDiskSubsystem } from '../textured/@types/TexturedDiskSubsystem';
-import type { TexturedDiskRenderer } from '../textured/@types/TexturedDiskRenderer';
+import type { TexturedDiskViews } from '../textured/@types/TexturedDiskViews';
 
 export function wireImpostorSubsystems(deps: {
   readonly device: GPUDevice;
   readonly requestRender: () => void;
-  readonly texturedDiskRenderer: TexturedDiskRenderer;
+  readonly texturedDiskViews: TexturedDiskViews;
 }): {
   readonly galaxyAtlas: TileStreamSubsystem<ImageBitmap, TextureAtlas>;
   readonly texturedDisks: TexturedDiskSubsystem;
@@ -49,10 +49,10 @@ export function wireImpostorSubsystems(deps: {
   // planners' sticky maps carry the rest.
   const diskPlannerWalk = createDiskPlannerWalk({});
 
-  // Half of the renderer's `texturedDiskBindGroup` gate — the `hiResFamous`
+  // Half of the draw's `texturedDiskBindGroup` gate — the `hiResFamous`
   // slot's commit fires the other half, and until both land the textured-disk
   // pipeline has no bind group and skips every draw call.
-  bindTexturedDiskAtlas(deps.texturedDiskRenderer, galaxyAtlas.slots.getTextureView());
+  bindTexturedDiskAtlas(deps.texturedDiskViews, galaxyAtlas.slots.getTextureView());
 
   return { galaxyAtlas, texturedDisks, proceduralDisks, diskPlannerWalk };
 }

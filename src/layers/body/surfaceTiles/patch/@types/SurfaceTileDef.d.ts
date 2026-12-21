@@ -2,7 +2,7 @@ import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
 import type { MeshBuffersSpec } from '../../../../../@types/rendering/resources/MeshBuffersSpec';
 import type { SamplerSpec } from '../../../../../@types/rendering/resources/SamplerSpec';
-import type { GrowableBufferSpec } from '../../../../../@types/rendering/resources/GrowableBufferSpec';
+import type { BufferSlotSpec } from '../../../../../@types/rendering/resources/BufferSlotSpec';
 import type { TextureSpec } from '../../../../../@types/rendering/resources/TextureSpec';
 import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
 
@@ -20,13 +20,21 @@ export type SurfaceTileDef = RendererDef<
   },
   {
     uniforms: UniformBufferSpec;
-    patches: GrowableBufferSpec;
+
+    /** Per-tile patch records; `drawSurfaceTiles` rewrites it each draw and `ensureBufferBytes` grows it past the initial capacity. */
+    patches: BufferSlotSpec;
     indices: MeshBuffersSpec;
     baseSampler: SamplerSpec;
     atlasSampler: SamplerSpec;
+
+    /** 1x1 texture bound while a body has no horizon atlas, so the shared layout stays complete. */
     horizonStandIn: TextureSpec;
+
+    /** Mesh shadow casters of the frame, written by `drawSurfaceTiles` each draw. */
     meshShadowCasters: UniformBufferSpec;
     meshShadowSampler: SamplerSpec;
+
+    /** Depth stand-in bound while no mesh casts a shadow, so the shared layout stays complete. */
     meshShadowStandIn: TextureSpec;
   }
 >;

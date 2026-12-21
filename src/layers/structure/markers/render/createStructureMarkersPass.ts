@@ -15,7 +15,7 @@ import { STRUCTURE_IDS_BY_SCALE } from '../../../../data/structure/structureIdsB
 export function createStructureMarkersPass(
   spec: StructureMarkersPassSpec,
 ): ContentPass<'structureRing'> {
-  const { renderer, planner } = spec;
+  const { renderer, planner, batch } = spec;
   const ids = STRUCTURE_IDS_BY_SCALE[spec.scale];
   // Core skips the pass only when every category is 0; this pass owns one scale's, so it
   // drops out once its own are all 0 (the other scale's rings may still be live).
@@ -40,7 +40,7 @@ export function createStructureMarkersPass(
     // The pick program derives its own frame context, which no plan row has filled, so the
     // pick gate reads the instances the last drawn frame uploaded. Invisible => unpickable.
     pickEnabled(_state, _ctx, _view, fade) {
-      if (renderer.resources.batch.total === 0) return false;
+      if (batch.total === 0) return false;
       return live(fade);
     },
 
@@ -52,6 +52,7 @@ export function createStructureMarkersPass(
       drawStructureMarkers(
         pass,
         markers,
+        batch,
         ctx.snapshot.plans.get(planner, ctx),
         view.camPos,
         view.slab.vp,
@@ -63,7 +64,7 @@ export function createStructureMarkersPass(
     // One ring-pick draw per category; the renderer ORs each category's `sourceCode` into
     // the packed identity via its own @group(2).
     drawPick(pass, view, ctx, _state, { markers }) {
-      drawStructureMarkerPick(pass, markers, view.slab.vp, view.viewportPx, ctx.drawPxPerRad);
+      drawStructureMarkerPick(pass, markers, batch, view.slab.vp, view.viewportPx, ctx.drawPxPerRad);
     },
   });
 }

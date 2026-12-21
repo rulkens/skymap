@@ -13,6 +13,7 @@ import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { mapLayers } from '../../../../services/gpu/resources/mapLayers';
 import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
+import { scratch } from '../../../../services/gpu/resources/scratch';
 import { EARTH_CUBESPHERE_FACE_RESOLUTION } from '../data/earthCubesphereFaceResolution';
 import { EARTH_MAP_KINDS } from '../data/earthMapKinds';
 import { EARTH_MAP_SAMPLER } from '../data/earthMapSampler';

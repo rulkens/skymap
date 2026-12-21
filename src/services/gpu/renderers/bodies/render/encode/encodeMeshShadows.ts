@@ -9,7 +9,7 @@ import { assignMeshShadowSlots } from '../../../../../../utils/meshBodies/assign
 import { meshShadowLightFromMesh } from '../../../../../../utils/meshBodies/meshShadowLightFromMesh';
 import { meshShadowNeedsRender } from '../../../../../../utils/meshBodies/meshShadowNeedsRender';
 import { narrowMat4 } from '../../../../../../utils/math/narrowMat4';
-import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { resourcesFor } from '../../../../resources/resourcesFor';
 import type { MeshBodyDef } from '../../@types/MeshBodyDef';
@@ -23,7 +23,10 @@ import { MESH_SHADOW_LAYOUT } from '../layouts/meshShadowLayout';
  * it at that size and redraws every layer. One timing slot spans every layer drawn: it opens on
  * the first pass, closes on the last.
  */
-export const encodeMeshShadows: EncodeFn<MeshBodyDef, [casters: readonly MeshShadowCaster[], mapPx: number, claimTimestampWrites: ClaimTimestampWrites]> = (encoder, mesh, casters, mapPx, claimTimestampWrites) => {
+export const encodeMeshShadows: EncodeFn<
+  MeshBodyDef,
+  [casters: readonly MeshShadowCaster[], mapPx: number, claimTimestampWrites: ClaimTimestampWrites]
+> = (encoder, mesh, casters, mapPx, claimTimestampWrites) => {
   const { device, pipelines, resources } = mesh;
   const state = resources.shadow;
   // A new size starts from an empty array: every held layer redraws below.
@@ -74,10 +77,9 @@ export const encodeMeshShadows: EncodeFn<MeshBodyDef, [casters: readonly MeshSha
     // One uniform buffer per layer: every dirty layer is encoded into the same submit, so a
     // shared buffer would hand all of them the last layer's matrix.
     const { matrix } = resourcesFor(device, resources.shadowLayers, String(slot));
-    writeUniforms(MESH_SHADOW_DEPTH_UNIFORMS, resources.shadowScratch, {
+    writeUniformBuffer(device, matrix, MESH_SHADOW_DEPTH_UNIFORMS, {
       lightFromMesh: narrowMat4(layer.shadow.lightFromMesh),
     });
-    device.queue.writeBuffer(matrix, 0, resources.shadowScratch as GPUAllowSharedBufferSource);
     const pass = encoder.beginRenderPass({
       label: `meshBody-shadow-pass-${slot}`,
       colorAttachments: [],

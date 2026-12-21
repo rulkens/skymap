@@ -8,7 +8,7 @@ import type { StellarStreamsRibbonPickDef } from '../../@types/StellarStreamsRib
 import { STELLAR_STREAMS_PICK_MIN_ACROSS_PX } from '../../data/stellarStreamsPickMinAcrossPx.constants';
 import { STELLAR_STREAM_RIBBON_RECORD_LANES } from '../../data/stellarStreamRibbonRecord.constants';
 import { STELLAR_STREAMS_RIBBON_PICK_UNIFORMS } from '../../data/stellarStreamsRibbonPickUniforms';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { stellarStreamRibbons } from '../../utils/stellarStreamRibbons';
 import { STELLAR_STREAMS_RIBBON_PICK_LAYOUT } from '../layouts/stellarStreamsRibbonPickLayout';
 
@@ -30,7 +30,7 @@ export const drawStellarStreamsRibbons: DrawFn<
   ]
 > = (pass, ribbons, meta, rebasedVp, viewportPx, pxPerRad, eye, focusedStream, pickCode) => {
   const { device, pipelines, resources } = ribbons;
-  const { segments, scratch, uniforms } = resources;
+  const { segments, uniforms } = resources;
   const segmentCount = segments.current
     ? segments.current.size / (STELLAR_STREAM_RIBBON_RECORD_LANES * 4)
     : 0;
@@ -40,13 +40,12 @@ export const drawStellarStreamsRibbons: DrawFn<
       : stellarStreamRibbons(meta).ranges[focusedStream];
   if (segments.current === null || run === undefined || run.count === 0) return;
 
-  writeUniforms(STELLAR_STREAMS_RIBBON_PICK_UNIFORMS, scratch, {
+  writeUniformBuffer(device, uniforms, STELLAR_STREAMS_RIBBON_PICK_UNIFORMS, {
     cam: { viewProj: rebasedVp, viewportPx, pxPerRad },
     eye,
     minHalfWidthPx: STELLAR_STREAMS_PICK_MIN_ACROSS_PX / 2,
     pickBase: packPickWord(pickCode, 0),
   });
-  device.queue.writeBuffer(uniforms, 0, scratch);
 
   pass.setPipeline(pipelines.ribbons);
   pass.setVertexBuffer(0, segments.current);

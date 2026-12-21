@@ -1,7 +1,6 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
-import type { RegistrySpec } from '../../../../@types/rendering/resources/RegistrySpec';
-import type { ScratchSpec } from '../../../../@types/rendering/resources/ScratchSpec';
+import type { BufferSlotSpec } from '../../../../@types/rendering/resources/BufferSlotSpec';
 import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
 
 /**
@@ -13,10 +12,14 @@ export type SatellitePointDef = RendererDef<
   { dots: RenderPipelineSpec },
   {
     uniforms: UniformBufferSpec;
+
+    /** Trail-occlusion block, written by `uploadTrailOcclusion` each draw. */
     occluders: UniformBufferSpec;
+
+    /** The GPU profile table (colour, area, glint gain per code); `writeSatelliteProfiles` rewrites it when the colours change. */
     profiles: UniformBufferSpec;
-    scratch: ScratchSpec<Float32Array>;
-    profileScratch: ScratchSpec<Float32Array>;
-    instances: RegistrySpec<string, GPUBuffer>;
+
+    /** The sweep's satellite records; `uploadSatelliteSweep` replaces it with each sweep, `clearSatelliteSweep` empties it. */
+    instances: BufferSlotSpec;
   }
 >;

@@ -5,7 +5,7 @@ import type { ShellMesh } from '../../../@types/ShellMesh';
 import type { LocalBubbleDef } from '../../@types/LocalBubbleDef';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { LOCAL_BUBBLE_TINT } from '../../data/localBubbleTint';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { LOCAL_BUBBLE_UNIFORMS } from '../../data/localBubbleUniforms';
 import { localBubbleModelMatrix } from '../../utils/localBubbleModelMatrix';
 import { LOCAL_BUBBLE_LAYOUT } from '../layouts/localBubbleLayout';
@@ -22,17 +22,16 @@ export const drawLocalBubble: DrawFn<
   [mesh: ShellMesh, viewProj: Float32Array, eyeMpc: Readonly<Vec3>, opacity: number]
 > = (pass, bubble, mesh, viewProj, eyeMpc, opacity) => {
   const { device, pipelines, resources } = bubble;
-  const { positions, normals, indices, scratch, uniforms } = resources;
+  const { positions, normals, indices, uniforms } = resources;
   if (!positions.current || !normals.current || !indices.current) return;
 
-  writeUniforms(LOCAL_BUBBLE_UNIFORMS, scratch, {
+  writeUniformBuffer(device, uniforms, LOCAL_BUBBLE_UNIFORMS, {
     cam: { viewProj, viewportPx: UNREAD_VIEWPORT, pxPerRad: 0 },
     model: localBubbleModelMatrix(mesh),
     eye: eyeMpc,
     opacity,
     tint: LOCAL_BUBBLE_TINT,
   });
-  device.queue.writeBuffer(uniforms, 0, scratch);
 
   pass.setPipeline(pipelines[mesh.dtype]);
   pass.setBindGroup(0, cachedBindGroup(device, LOCAL_BUBBLE_LAYOUT, uniforms));

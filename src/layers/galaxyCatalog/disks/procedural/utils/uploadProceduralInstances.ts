@@ -1,40 +1,27 @@
 import type { GalaxyCatalogId } from '../../../@types/GalaxyCatalogId';
 import type { ProceduralDiskInstance } from '../@types/ProceduralDiskInstance';
-import type { ProceduralInstancesGpu } from '../@types/ProceduralInstancesGpu';
+import type { BufferSlot } from '../../../../../@types/rendering/resources/BufferSlot';
+import type { FloatScratchRecord } from '../../../../../@types/rendering/resources/FloatScratchRecord';
+import type { Keyed } from '../../../../../@types/rendering/resources/Keyed';
 import { packSelection } from '../../../../../data/selectionEncoding';
 import { FLOATS_PER_INSTANCE, BYTES_PER_INSTANCE } from '../../quad/data/quadInstanceLayout';
-import { gpuBuffer } from '../../../../../services/gpu/resources/gpuBuffer';
-
-// The floor keeps the first draw from allocating an undersized buffer.
-const MIN_CAPACITY = 64;
+import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
+import { scratchFloats } from '../../../../../services/gpu/resources/scratchFloats';
 
 /**
- * Packs `instances` into the grown-on-demand buffer under `instances.get('instances')` and
+ * Packs `instances` into the grown-on-demand `slot` buffer and
  * uploads them; returns the buffer. Pick ids go in as raw u32 bits (slot 6, which the pick
  * fragment bitcasts back): a local index above 2^24 is not exactly an f32.
  */
 export function uploadProceduralInstances(
   device: GPUDevice,
-  gpu: Map<string, ProceduralInstancesGpu>,
+  slot: BufferSlot,
+  pool: Keyed<FloatScratchRecord>,
   instances: ReadonlyArray<ProceduralDiskInstance>,
   pickCodeOf: (source: GalaxyCatalogId) => number,
 ): GPUBuffer {
-  let entry = gpu.get('instances');
-  if (entry === undefined || entry.packed.length < instances.length * FLOATS_PER_INSTANCE) {
-    entry?.buffer.destroy();
-    const capacity = Math.max(instances.length, MIN_CAPACITY);
-    entry = {
-      buffer: gpuBuffer(
-        device,
-        'proceduralDisks-instances',
-        GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
-        capacity * BYTES_PER_INSTANCE,
-      ),
-      packed: new Float32Array(capacity * FLOATS_PER_INSTANCE),
-    };
-    gpu.set('instances', entry);
-  }
-  const { packed, buffer } = entry;
+  const packed = scratchFloats(device, pool, instances.length * FLOATS_PER_INSTANCE);
+  const buffer = ensureBufferBytes(device, slot, instances.length * BYTES_PER_INSTANCE);
   const packedU32 = new Uint32Array(packed.buffer);
   for (let i = 0; i < instances.length; i++) {
     const o = i * FLOATS_PER_INSTANCE;

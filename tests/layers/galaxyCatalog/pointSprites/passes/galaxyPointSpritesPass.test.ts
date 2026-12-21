@@ -4,6 +4,7 @@
  * against stub state + ctx with no GPU device.
  */
 
+import { POINT_STRIDE } from '../../../../../src/layers/galaxyCatalog/pointSprites/data/galaxyPointVertexLayout';
 import { describe, it, expect, vi } from 'vitest';
 import type { Mat4 } from 'wgpu-matrix';
 
@@ -148,12 +149,14 @@ function makeStateWithRenderer(
     focusBindGroup: {} as GPUBindGroup,
     pointRenderer: {
       resources: {
-        uploaded: new Map(
-          loaded.map((source) => [
-            source,
-            { vertexBuffer: {}, count: 1, sourceBuffer: {}, fade: [] },
-          ]),
-        ),
+        uploaded: {
+          cache: new Map(
+            loaded.map((source) => [
+              source,
+              { vertex: { current: { size: POINT_STRIDE } }, source: {}, fade: {} },
+            ]),
+          ),
+        },
       },
     },
   } as unknown as GalaxyCatalogRuntime;

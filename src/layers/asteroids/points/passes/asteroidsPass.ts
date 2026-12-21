@@ -101,7 +101,7 @@ export function asteroidsPass(runtime: AsteroidsRuntime): ContentPass<'asteroids
 
     enabled(_state, ctx, _view, fade) {
       return (
-        asteroidKeplerRows(runtime.solver) !== null && asteroidsDrawn(fade, ctx.snapshot.simDays)
+        asteroidKeplerRows(runtime) !== null && asteroidsDrawn(fade, ctx.snapshot.simDays)
       );
     },
 
@@ -111,7 +111,7 @@ export function asteroidsPass(runtime: AsteroidsRuntime): ContentPass<'asteroids
         ctx.bodyPose,
         ctx.snapshot.renderTargets,
       );
-      const rows = asteroidKeplerRows(runtime.solver);
+      const rows = asteroidKeplerRows(runtime);
       if (rows === null) return;
       drawAsteroidPoints(pass, points, rows, frameOf(view, ctx, state, fade, depth));
     },
@@ -120,7 +120,7 @@ export function asteroidsPass(runtime: AsteroidsRuntime): ContentPass<'asteroids
 
     drawPick(pass, view, ctx, state, { pick }, fade) {
       const depth = { frame: null, view: ctx.snapshot.renderTargets.farDepthView() };
-      const rows = asteroidKeplerRows(runtime.solver);
+      const rows = asteroidKeplerRows(runtime);
       if (rows === null) return;
       drawAsteroidPick(
         pass,

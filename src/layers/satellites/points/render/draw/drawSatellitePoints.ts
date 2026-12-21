@@ -13,9 +13,9 @@ export const drawSatellitePoints: DrawFn<SatellitePointDef, [frame: SatellitePoi
   frame,
 ) => {
   const { device, pipelines, resources } = points;
-  const instances = resources.instances.get('instances');
+  const instances = resources.instances.current;
   const count = liveSatelliteCount(frame.sweep);
-  if (instances === undefined || count === 0) return;
+  if (instances === null || count === 0) return;
   uploadTrailOcclusion(
     device,
     resources.occluders,
@@ -23,14 +23,7 @@ export const drawSatellitePoints: DrawFn<SatellitePointDef, [frame: SatellitePoi
     frame.depth.frame,
     frame.viewportPx,
   );
-  writeSatelliteUniforms(
-    device,
-    resources.uniforms,
-    resources.scratch,
-    frame,
-    frame.dotRadiusPx,
-    0,
-  );
+  writeSatelliteUniforms(device, resources.uniforms, frame, frame.dotRadiusPx, 0);
   pass.setPipeline(pipelines.dots);
   pass.setBindGroup(
     0,

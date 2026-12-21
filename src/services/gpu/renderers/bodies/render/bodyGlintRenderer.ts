@@ -9,6 +9,7 @@ import type { BodyGlintRenderer } from '../@types/BodyGlintRenderer';
 import { CAMERA_UNIFORM_BYTES } from '../../../lib/cameraUniforms';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
+import { scratch } from '../../../resources/scratch';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { BODY_GLINT_STRIDE } from '../data/bodyGlintStride';

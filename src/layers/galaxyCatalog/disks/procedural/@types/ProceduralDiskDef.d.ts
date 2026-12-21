@@ -1,19 +1,22 @@
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
-import type { RegistrySpec } from '../../../../../@types/rendering/resources/RegistrySpec';
-import type { ScratchSpec } from '../../../../../@types/rendering/resources/ScratchSpec';
+import type { BufferSlotSpec } from '../../../../../@types/rendering/resources/BufferSlotSpec';
+import type { FloatScratchRecord } from '../../../../../@types/rendering/resources/FloatScratchRecord';
+import type { KeyedSpec } from '../../../../../@types/rendering/resources/KeyedSpec';
 import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
-import type { ProceduralInstancesGpu } from './ProceduralInstancesGpu';
 
 /**
- * The procedural galaxy disks. Instances live in `instances` under 'instances', grown on demand:
+ * The procedural galaxy disks. Instances live in the `instances` slot, grown on demand:
  * the count tracks every galaxy in the 8 px+ band, which has no atlas cap to preallocate against.
  */
 export type ProceduralDiskDef = RendererDef<
   { disk: RenderPipelineSpec },
   {
     uniforms: UniformBufferSpec;
-    scratch: ScratchSpec<Float32Array>;
-    instances: RegistrySpec<string, ProceduralInstancesGpu>;
+
+    /** Disk instance records; `uploadProceduralInstances` grows it and rewrites it each draw. */
+    instances: BufferSlotSpec;
+    /** The instance records are packed here before upload; see `scratchPool`. */
+    packed: KeyedSpec<FloatScratchRecord>;
   }
 >;

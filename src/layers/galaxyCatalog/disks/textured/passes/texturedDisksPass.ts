@@ -35,6 +35,7 @@ export function texturedDisksPass(runtime: GalaxyCatalogRuntime): ContentPass {
         ctx.drawPxPerRad,
         view.camPos,
         runtime.focusBindGroup,
+        runtime.texturedDiskViews,
         disks,
         // Each call's `@group(0)` camera uniform needs its own physical buffer (the
         // renderer's ring); the instance buffer needs none, every call re-uploads the same `disks`.

@@ -6,6 +6,7 @@
  */
 
 import type { StructureStore } from '../catalog/@types/StructureStore';
+import type { StructureMarkerBatch } from '../markers/@types/StructureMarkerBatch';
 import type { StructureMarkerRenderer } from '../markers/@types/StructureMarkerRenderer';
 import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { StructureCatalogPayload } from '../catalog/@types/StructureCatalogPayload';
@@ -17,6 +18,9 @@ export type StructureRuntime = {
   readonly store: StructureStore;
   readonly cosmoRenderer: StructureMarkerRenderer;
   readonly nearRenderer: StructureMarkerRenderer;
+  /** The markers each renderer last packed and uploaded: the ring pick reads what the draw wrote, so a draw and its pick share one batch. */
+  readonly cosmoBatch: StructureMarkerBatch;
+  readonly nearBatch: StructureMarkerBatch;
   /** Category ↔ pick code; the ring stamps, labels and selection row all read it. */
   readonly pickCodes: CatalogPickCodes<StructureId>;
   readonly slot: AssetSlot<StructureCatalogPayload, StructureCatalogReq>;

@@ -14,6 +14,7 @@ import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { mapLayers } from '../../../../services/gpu/resources/mapLayers';
 import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
+import { scratch } from '../../../../services/gpu/resources/scratch';
 import { annulusMesh } from '../../../../utils/math/annulusMesh';
 import { RING_DISC_SEGMENTS } from '../data/ringDiscSegments';
 import { RING_MAP_KINDS } from '../data/ringMapKinds';

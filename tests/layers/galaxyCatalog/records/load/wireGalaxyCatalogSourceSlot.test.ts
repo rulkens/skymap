@@ -54,7 +54,7 @@ function harness() {
   const unload = vi.mocked(unloadGalaxyCatalog);
   upload.mockClear();
   unload.mockClear();
-  const pointRenderer = { resources: { uploaded: new Map() } } as never;
+  const pointRenderer = { resources: { uploaded: { cache: new Map() } } } as never;
   const pickCodeOf = () => 7;
   const catalogs = new Map<GalaxyCatalogId, GalaxyCatalog>();
   const records = new Map<GalaxyCatalogId, GalaxyRecordSource>();

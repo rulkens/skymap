@@ -11,5 +11,6 @@ import type { UniformBufferSpec } from '../../../../@types/rendering/resources/U
  */
 export type TexturedBodyResourceSpecs = {
   readonly mesh: MeshBuffersSpec;
+  /** Maps and uniform buffer per body id, made on its first draw by `texturedBodyResourcesOf`. */
   readonly bodies: KeyedSpec<{ maps: MapLayersSpec; uniforms: UniformBufferSpec }>;
 };

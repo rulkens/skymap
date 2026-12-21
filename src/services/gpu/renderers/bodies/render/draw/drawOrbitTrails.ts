@@ -4,18 +4,11 @@ import type { OrbitTrailDrawArgs } from '../../@types/OrbitTrailDrawArgs';
 import { RIBBON_SEGMENTS } from '../../../../../../data/bodies/orbitTrailConstants';
 import { ORBIT_TRAIL_INSTANCE_FLOATS } from '../../data/orbitTrailInstanceFloats';
 import { ORBIT_TRAIL_VIEWPORT_FLOAT } from '../../data/orbitTrailViewportFloat';
-import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { uploadTrailOcclusion } from '../../uploadTrailOcclusion';
 import { ensureBufferBytes } from '../../../../resources/ensureBufferBytes';
 import { ORBIT_TRAIL_INSTANCE_STRIDE } from '../../data/orbitTrailInstanceStride';
 import { ORBIT_TRAIL_LAYOUT } from '../layouts/orbitTrailLayout';
-
-// Keyed on the occluder buffer (per renderer), rebuilt when the depth view is reallocated: a bind
-// group holding a destroyed texture is a validation error, on iOS a silently dropped frame.
-const groups = new WeakMap<
-  GPUBuffer,
-  { readonly view: GPUTextureView; readonly group: GPUBindGroup }
->();
 
 /**
  * Draw the first `count` packed records of `instances` as ribbons, growing the instance buffer to
@@ -50,22 +43,11 @@ export const drawOrbitTrails: DrawFn<OrbitTrailDef, [args: OrbitTrailDrawArgs]> 
     instances.subarray(ORBIT_TRAIL_VIEWPORT_FLOAT, ORBIT_TRAIL_VIEWPORT_FLOAT + 2),
   );
 
-  let cached = groups.get(resources.occluders);
-  if (cached === undefined || cached.view !== depth.view) {
-    cached = {
-      view: depth.view,
-      group: device.createBindGroup({
-        label: 'orbit-trail-bg',
-        layout: bindGroupLayout(device, ORBIT_TRAIL_LAYOUT),
-        entries: [
-          { binding: 0, resource: { buffer: resources.occluders } },
-          { binding: 1, resource: depth.view },
-        ],
-      }),
-    };
-    groups.set(resources.occluders, cached);
-  }
-  pass.setBindGroup(0, cached.group);
+  // `cachedBindGroup` keys on the depth view: a group holding a destroyed texture is a validation error, on iOS a silently dropped frame.
+  pass.setBindGroup(
+    0,
+    cachedBindGroup(device, ORBIT_TRAIL_LAYOUT, resources.occluders, depth.view),
+  );
   pass.setVertexBuffer(0, buffer);
   pass.setPipeline(pipelines.ribbon);
   pass.draw(RIBBON_SEGMENTS * 6, count, 0, 0);

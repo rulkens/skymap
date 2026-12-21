@@ -1,4 +1,8 @@
-/** A storage buffer of `bytes` bytes, written by queue or by compute. `extraUsage` adds flags such as INDIRECT. */
+/**
+ * A fixed-size storage buffer, written by queue or by compute (particles, counters); materialises
+ * to a `GPUBuffer` that never changes. `extraUsage` adds flags such as INDIRECT. Pick `bufferSlot`
+ * when the size is only known when the data arrives.
+ */
 export type StorageBufferSpec = {
   readonly kind: 'storageBuffer';
   readonly label: string;

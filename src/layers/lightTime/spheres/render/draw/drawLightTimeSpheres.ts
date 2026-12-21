@@ -11,7 +11,7 @@ import { frameUp } from '../../../../../utils/camera/orbitPose/frameUp';
 import { orbitForwardOf } from '../../../../../utils/camera/orbitPose/orbitForwardOf';
 import { frustumRayAxis } from '../../../../../utils/camera/frustum/frustumRayAxis';
 import { sphereNdcBounds } from '../../../../../utils/math/sphereNdcBounds';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { LIGHT_TIME_MAX_VISIBLE_SPHERES } from '../../data/lightTimeMaxVisibleSpheres';
 import { LIGHT_TIME_RECT_PAD } from '../../data/lightTimeRectPad';
 import { LIGHT_TIME_SPHERES } from '../../data/lightTimeSpheres';
@@ -32,7 +32,6 @@ const values = {
     c: new Float32Array(4),
   })),
 };
-const scratch = new Float32Array(LIGHT_TIME_UNIFORMS.size / 4);
 const fwd: Vec3 = [0, 0, 0];
 const rayAxis: Vec3 = [0, 0, 0];
 const upRef: Vec3 = [0, 0, 0];
@@ -102,8 +101,7 @@ export const drawLightTimeSpheres: DrawFn<
   values.camUp.set(up);
   values.count = count;
   values.rect.set([minX, minY, maxX, maxY]);
-  writeUniforms(LIGHT_TIME_UNIFORMS, scratch, values);
-  device.queue.writeBuffer(resources.uniforms, 0, scratch);
+  writeUniformBuffer(device, resources.uniforms, LIGHT_TIME_UNIFORMS, values);
 
   let bindGroup = bindGroups.get(resources.uniforms);
   if (bindGroup === undefined) {

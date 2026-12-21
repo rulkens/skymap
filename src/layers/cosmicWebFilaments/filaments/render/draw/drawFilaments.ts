@@ -5,7 +5,7 @@ import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { FilamentDef } from '../../@types/FilamentDef';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { FILAMENT_FADE_UNIFORMS } from '../../data/filamentFadeUniforms';
 import { FILAMENT_UNIFORMS } from '../../data/filamentUniforms';
 import { clampFilamentIntensity } from '../../utils/clampFilamentIntensity';
@@ -41,10 +41,10 @@ export const drawFilaments: DrawFn<
   hotTint,
 ) => {
   const { device, pipelines, resources } = skeleton;
-  const { segments, uniforms, uniformScratch, fade, fadeScratch, quad } = resources;
+  const { segments, uniforms, fade, quad } = resources;
   if (!segments.current) return;
 
-  writeUniforms(FILAMENT_UNIFORMS, uniformScratch, {
+  writeUniformBuffer(device, uniforms, FILAMENT_UNIFORMS, {
     cam: { viewProj, viewportPx, pxPerRad },
     halfWidthPx,
     // Clamped here, at the point of use: a negative value would drive a negative additive alpha
@@ -53,9 +53,7 @@ export const drawFilaments: DrawFn<
     baseTint,
     hotTint,
   });
-  device.queue.writeBuffer(uniforms, 0, uniformScratch);
-  writeUniforms(FILAMENT_FADE_UNIFORMS, fadeScratch, { opacity: fadeOpacity });
-  device.queue.writeBuffer(fade, 0, fadeScratch);
+  writeUniformBuffer(device, fade, FILAMENT_FADE_UNIFORMS, { opacity: fadeOpacity });
 
   pass.setPipeline(pipelines.ridges);
   pass.setBindGroup(0, cachedBindGroup(device, FILAMENT_LAYOUT, uniforms));

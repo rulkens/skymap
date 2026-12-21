@@ -12,14 +12,12 @@ import type { StructureMarkerSourceSpecs } from '../@types/StructureMarkerSource
 import { STRUCTURE_IDS } from '../../../../data/structure/structureIds';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { dynamicBuffer } from '../../../../services/gpu/resources/dynamicBuffer';
-import { scratch } from '../../../../services/gpu/resources/scratch';
+import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { MARKER_FADE_DUMMY_BYTES } from '../data/structureMarkerInstance';
 import { MARKER_CAMERA_UNIFORMS } from '../data/structureMarkerCameraUniforms';
 import { MARKER_SOURCE_UNIFORMS } from '../data/structureMarkerSourceUniforms';
-import { writeUniforms } from '../../../../utils/gpu/writeUniforms';
-import { createStructureMarkerBatch } from '../utils/createStructureMarkerBatch';
+import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
 import { structureMarkerHaloPipeline } from './pipelines/structureMarkerHaloPipeline';
 import { structureMarkerRingPickPipeline } from './pipelines/structureMarkerRingPickPipeline';
 import { structureMarkerRingPipeline } from './pipelines/structureMarkerRingPipeline';
@@ -48,22 +46,19 @@ export function createStructureMarkerRenderer(
         camera: uniformBuffer('structure-marker-uniforms', MARKER_CAMERA_UNIFORMS.size),
         pickCamera: uniformBuffer('structure-marker-pick-camera', MARKER_CAMERA_UNIFORMS.size),
         fade: uniformBuffer('structure-marker-fade-dummy', MARKER_FADE_DUMMY_BYTES),
-        instances: dynamicBuffer('structure-marker-instances', GPUBufferUsage.VERTEX),
-        batch: scratch('structure-marker-batch', () => createStructureMarkerBatch(opts.categories)),
+        instances: bufferSlot('structure-marker-instances', GPUBufferUsage.VERTEX),
         ...sourceSpecs,
       },
     }),
   );
   // A pick code is fixed for the renderer's life, so it is written once.
   for (const id of STRUCTURE_IDS) {
-    const words = new Uint32Array(MARKER_SOURCE_UNIFORMS.size / 4);
     // Only the ring-pick fragment reads the block, and only the code.
-    writeUniforms(MARKER_SOURCE_UNIFORMS, words, {
+    writeUniformBuffer(device, renderer.resources[`source-${id}`], MARKER_SOURCE_UNIFORMS, {
       sourceCode: opts.codeOf(id),
       sbBoost: 0,
       falloffHalfMpc: 0,
     });
-    device.queue.writeBuffer(renderer.resources[`source-${id}`], 0, words);
   }
   return renderer;
 }

@@ -10,7 +10,7 @@ import type { OrbitTrailRenderer } from '../@types/OrbitTrailRenderer';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
-import { growableBuffer } from '../../../resources/growableBuffer';
+import { bufferSlot } from '../../../resources/bufferSlot';
 import { ORBIT_TRAIL_INSTANCE_STRIDE } from '../data/orbitTrailInstanceStride';
 import { ORBIT_TRAIL_INITIAL_TRAILS } from '../data/orbitTrailInitialTrails';
 import { TRAIL_OCCLUSION_UNIFORMS } from '../data/trailOcclusionUniforms';
@@ -27,10 +27,10 @@ export function createOrbitTrailRenderer(
       specs: { ribbon: orbitTrailPipeline({ targetFormat }) },
       resources: {
         occluders: uniformBuffer('orbit-trail-occluder-uniform', TRAIL_OCCLUSION_UNIFORMS.size),
-        instances: growableBuffer(
+        instances: bufferSlot(
           'orbit-trail-instance-vbo',
+          GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX,
           ORBIT_TRAIL_INITIAL_TRAILS * ORBIT_TRAIL_INSTANCE_STRIDE,
-          GPUBufferUsage.VERTEX,
         ),
       },
     }),
