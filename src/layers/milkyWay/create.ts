@@ -10,7 +10,6 @@ import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/ups
 import { createFieldRig } from './field/stages/utils/createFieldRig';
 import { createFieldState } from './field/stages/utils/createFieldState';
 import { createFieldModelSlot } from './field/model/utils/createFieldModelSlot';
-import { milkyWayFieldInputFor } from './field/host/utils/milkyWayFieldInputFor';
 import { milkyWayFieldHostTuningFor } from './field/host/utils/milkyWayFieldHostTuningFor';
 import { DUST_MAP_FORMAT } from './field/host/data/dustMapFormat';
 
@@ -47,7 +46,6 @@ export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
     field,
     fieldState: createFieldState(field.ism, deps.requestRender),
     fieldModelSlot: createFieldModelSlot(deps.requestRender),
-    fieldInputFor: milkyWayFieldInputFor(fieldTuningFor),
     fieldTuningFor,
     requestRender: deps.requestRender,
   };

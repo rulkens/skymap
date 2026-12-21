@@ -8,7 +8,7 @@ import { evaluateAssetDemand } from '../../../../src/services/engine/wiring/eval
 import { fieldModelAssetRows } from '../../../../src/layers/milkyWay/field/fieldModelAssetRows';
 import { createFieldModelSlot } from '../../../../src/layers/milkyWay/field/model/utils/createFieldModelSlot';
 import { milkyWayFieldHostTuningFor } from '../../../../src/layers/milkyWay/field/host/utils/milkyWayFieldHostTuningFor';
-import { milkyWayFieldInputFor } from '../../../../src/layers/milkyWay/field/host/utils/milkyWayFieldInputFor';
+import { fieldMixtureInputOf } from '../../../../src/layers/milkyWay/field/stages/utils/fieldMixtureInputOf';
 import { milkyWayVisibility } from '../../../../src/layers/milkyWay/visibility';
 import { initialState } from '../../../../src/layers/milkyWay/state/milkyWay/initialState';
 import { CONST_J2000 } from '../../../../src/data/time/constJ2000';
@@ -21,8 +21,8 @@ import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 
 const fieldTuningFor = milkyWayFieldHostTuningFor();
 const slot = createFieldModelSlot(() => {});
-const fieldInputFor = milkyWayFieldInputFor(fieldTuningFor);
-const [ROW] = fieldModelAssetRows({ fieldModelSlot: slot, fieldInputFor } as MilkyWayRuntime);
+const fieldInputFor = (dust: boolean) => fieldMixtureInputOf(fieldTuningFor(dust));
+const [ROW] = fieldModelAssetRows({ fieldModelSlot: slot, fieldTuningFor } as MilkyWayRuntime);
 
 const settingsWith = (dust: boolean, renderer: 'v1' | 'v2' = 'v2') =>
   ({
@@ -61,6 +61,8 @@ describe('fieldModelAssetRows', () => {
 
   it('a dust toggle reloads in place and keeps the old model drawing until the new one commits', async () => {
     const req = (dust: boolean) => ROW!.req({ tier: 'medium', settings: settingsWith(dust) });
+    // A fresh outer object each call, stable values inside: the slot's sameRequest reads it as equal.
+    expect(req(true)).not.toBe(req(true));
     expect(sameRequest(req(true), req(true))).toBe(true);
     expect(sameRequest(req(true), req(false))).toBe(false);
 

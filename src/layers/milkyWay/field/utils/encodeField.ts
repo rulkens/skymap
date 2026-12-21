@@ -29,11 +29,8 @@ export function encodeField(
   const { field, ism } = renderers;
   const { tuning, plan, camera, targets } = args;
   if (!state.committed) throw new Error('encodeField: the field has not synced yet');
-  const { model } = state.committed;
-  const fieldCounts = model.fieldPack.counts;
-  const hiiPack = model.hiiPack;
-  const dustHeaderLanes = model.dustHeaderLanes;
-  const central = model.centralField;
+  const { fieldPack, hiiPack, dustHeaderLanes, centralField: central } = state.committed.model;
+  const fieldCounts = fieldPack.counts;
   const sizeOf = (target: {
     readonly sizePx: { readonly width: number; readonly height: number };
   }): [number, number] => [target.sizePx.width, target.sizePx.height];

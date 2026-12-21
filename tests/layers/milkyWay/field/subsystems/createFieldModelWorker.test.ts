@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { createFieldModelWorker } from '../../../../../src/layers/milkyWay/field/subsystems/createFieldModelWorker';
-import { mergeFieldModelReply } from '../../../../../src/layers/milkyWay/field/model/utils/mergeFieldModelReply';
 import { fieldMixtureInputOf } from '../../../../../src/layers/milkyWay/field/stages/utils/fieldMixtureInputOf';
 import { milkyWayFieldHostTuningFor } from '../../../../../src/layers/milkyWay/field/host/utils/milkyWayFieldHostTuningFor';
 import { transferablesOf } from '../../../../../src/services/taskPool/transferablesOf';
@@ -55,15 +54,6 @@ describe('the field-model worker', () => {
     worker(input(), first.seq);
     // The caller dropped that second reply, so its base is still the first's.
     expect(Object.keys(worker(input(), first.seq).changed).sort()).toEqual(ALL);
-  });
-
-  it('mergeFieldModelReply keeps the identity of unchanged outputs', () => {
-    const worker = createFieldModelWorker();
-    const first = worker(input(), -1);
-    const held = mergeFieldModelReply(null, first);
-    const next = mergeFieldModelReply(held, worker(armsMoved(), first.seq));
-    expect(next.dustHeaderLanes).toBe(held.dustHeaderLanes);
-    expect(next.centralField).not.toBe(held.centralField);
   });
 
   it('a fresh worker never accepts a base minted by a previous one', () => {

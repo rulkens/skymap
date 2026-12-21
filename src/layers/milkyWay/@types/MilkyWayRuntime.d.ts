@@ -31,8 +31,6 @@ export type MilkyWayRuntime = {
    * request and value are null under v1, which has no field to model.
    */
   readonly fieldModelSlot: AssetSlot<FieldModelAsset | null, GalaxyFieldMixtureInput | null>;
-  /** The model input of the tuning for a `dust` setting: the field model's request, one object per value. */
-  readonly fieldInputFor: (dust: boolean) => GalaxyFieldMixtureInput;
   /** The host tuning for a `dust` setting: stable identity per value, so an unchanged frame re-tunes nothing. */
   readonly fieldTuningFor: (dust: boolean) => FieldHostTuning;
   readonly requestRender: () => void;

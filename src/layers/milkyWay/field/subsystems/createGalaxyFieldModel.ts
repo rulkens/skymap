@@ -210,22 +210,14 @@ export function createGalaxyFieldModel(): GalaxyFieldModelGraph {
     input.fieldTuning.ismMap.generator !== 'none' &&
     input.fieldTuning.ismMapFluid.steps > 0;
 
-  /** The builder memoises on exactly the arm fields it reads, so a wider key here costs a lookup, not a rebuild. */
-  const armForcing = createDerived<IsmMapArmForcing, GalaxyFieldMixtureInput>({
-    key: (input) => [input.geometry, input.fieldTuning.arms, fluidOn(input)],
-    compute: (input) =>
-      input.geometry && fluidOn(input)
-        ? buildGalaxyIsmMapArmForcing(input.geometry, input.fieldTuning)
-        : NO_FORCING,
-  });
+  /** Plain call: the builder memoises on exactly the arm fields it reads, and returns the same array while they hold. */
+  const armForcing = (input: GalaxyFieldMixtureInput): IsmMapArmForcing =>
+    input.geometry && fluidOn(input)
+      ? buildGalaxyIsmMapArmForcing(input.geometry, input.fieldTuning)
+      : NO_FORCING;
 
   const fluidEvents = createDerived<IsmMapFluidEvents, GalaxyFieldMixtureInput>({
-    key: (input) => [
-      armForcing.get(input),
-      input.geometry,
-      input.fieldTuning.ismMapFluid,
-      input.seed,
-    ],
+    key: (input) => [armForcing(input), input.geometry, input.fieldTuning.ismMapFluid, input.seed],
     compute: (input) =>
       input.geometry && fluidOn(input)
         ? buildGalaxyIsmMapFluidEvents(input.geometry, input.fieldTuning, input.seed)
@@ -239,7 +231,7 @@ export function createGalaxyFieldModel(): GalaxyFieldModelGraph {
     digBudget: digBudget.get(input),
     fieldPack: fieldPack.get(input),
     hiiPack: hiiPack.get(input),
-    armForcing: armForcing.get(input),
+    armForcing: armForcing(input),
     fluidEvents: fluidEvents.get(input),
   });
 }

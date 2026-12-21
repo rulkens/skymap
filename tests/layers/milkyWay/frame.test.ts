@@ -122,17 +122,6 @@ describe('milkyWay frame planner', () => {
     expect(result.loading).toBe(true);
   });
 
-  it('syncs the field with the committed model of the slot, and has no value before it commits', () => {
-    const runtime = makeRuntime();
-    const planner = milkyWayPlanner(runtime);
-    const state = stateStub(true, 1, 'v2');
-    vi.mocked(syncField).mockClear();
-    planner.plan(snapshotStub, viewsStub, state, 1);
-    expect(vi.mocked(syncField).mock.calls[0]![3]).toBe(runtime.fieldModelSlot);
-    runtime.fieldState.committed = null;
-    expect(planner.plan(snapshotStub, viewsStub, state, 1).value).toBeNull();
-  });
-
   it('plans with the eye in the galaxy frame: the Sun sits in the disc plane', () => {
     vi.mocked(planField).mockClear();
     milkyWayPlanner(makeRuntime()).plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2'), 1);

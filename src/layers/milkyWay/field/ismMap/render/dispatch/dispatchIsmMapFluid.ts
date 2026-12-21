@@ -25,8 +25,7 @@ const GROUPS_Y = ISM_MAP_RINGS / ISM_MAP_WORKGROUP_SIZE;
  * dispatches in the one pass (velocity into `fluidVelocity`, then advect and difference it); a
  * storage write is ordered against a later read within a pass. Step 0 only seeds, so it skips
  * the velocity dispatch. The constants, forcing field, events and step index are uploaded here
- * because they exist only for this rebuild; the forcing and the events are built by the field
- * model, not here.
+ * because they exist only for this rebuild.
  */
 export const dispatchIsmMapFluid: DispatchFn<IsmMapDef, [input: IsmMapFluidDispatchInput]> = (
   pass,
