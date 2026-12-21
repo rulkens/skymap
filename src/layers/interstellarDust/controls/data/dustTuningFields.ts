@@ -5,7 +5,7 @@ import type { InterstellarDustView } from '../../@types/InterstellarDustView';
 const CONTRAST = { min: 1, max: 4, step: 0.05, format: (v: number) => v.toFixed(2) };
 const DENSITY = { min: 0, max: 30, step: 0.5, format: (v: number) => v.toFixed(1) };
 
-/** The dust's DebugPanel knobs, by the view they tune; the palettes are fixed, so they have none. */
+/** The dust's DebugPanel sliders, by the view they tune; the density palette is a select row of its own. */
 export const DUST_TUNING_FIELDS: Readonly<
   Record<InterstellarDustView, readonly SliderField<DustTuningKey>[]>
 > = {

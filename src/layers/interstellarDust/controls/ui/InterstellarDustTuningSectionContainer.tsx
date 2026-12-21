@@ -1,14 +1,17 @@
 /**
  * InterstellarDustTuningSectionContainer — the dust's DebugPanel knobs and their store boundary in
  * one file, as the Local Bubble's: the board is the shared `DebugTuningSection`, led by the view
- * select (the SettingsPanel's twin), with only the selected view's rows. The reddening law is core's (`settings.extinction`), since
- * the star consumers read it; this section is only its knobs.
+ * select (the SettingsPanel's twin), with only the selected view's rows; the density view adds its
+ * palette. The reddening law is core's (`settings.extinction`), since the star consumers read it;
+ * this section is only its knobs.
  */
 
 import { memo, useCallback, useMemo } from 'react';
 import DebugSelectRow from '../../../../components/DebugPanel/DebugSelectRow';
 import DebugTuningSection from '../../../../components/DebugPanel/DebugTuningSection';
 import { useAppDispatch, useAppSelector } from '../../../../store/hooks';
+import { PALETTE_IDS } from '../../../../../packages/shared/src/data/volume/scalarFieldPalettes';
+import type { ScalarFieldPaletteId } from '../../../../../packages/shared/src/@types/data/volume/ScalarFieldPaletteId';
 import {
   setExtinctionRedness,
   setExtinctionRv,
@@ -48,6 +51,12 @@ function InterstellarDustTuningSectionContainer(): React.ReactElement {
 
   const onViewChange = useCallback(
     (view: InterstellarDustView) => dispatch(writeInterstellarDust({ view })),
+    [dispatch],
+  );
+
+  const onPaletteChange = useCallback(
+    (paletteId: ScalarFieldPaletteId) =>
+      dispatch(writeInterstellarDustLook({ look: 'density', patch: { paletteId } })),
     [dispatch],
   );
 
@@ -92,14 +101,25 @@ function InterstellarDustTuningSectionContainer(): React.ReactElement {
       values={values}
       onSliderChange={onSliderChange}
       lead={
-        <DebugSelectRow
-          label="View"
-          value={dust.view}
-          options={DUST_VIEW_OPTIONS}
-          labels={DUST_VIEW_LABELS}
-          title="Extinction dims and reddens the stars behind the dust; glow and density draw the dust and leave the stars undimmed"
-          onChange={onViewChange}
-        />
+        <>
+          <DebugSelectRow
+            label="View"
+            value={dust.view}
+            options={DUST_VIEW_OPTIONS}
+            labels={DUST_VIEW_LABELS}
+            title="Extinction dims and reddens the stars behind the dust; glow and density draw the dust and leave the stars undimmed"
+            onChange={onViewChange}
+          />
+          {dust.view === 'density' && (
+            <DebugSelectRow
+              label="Palette"
+              value={dust.density.paletteId}
+              options={PALETTE_IDS}
+              title="Colour map of the density view"
+              onChange={onPaletteChange}
+            />
+          )}
+        </>
       }
     />
   );
