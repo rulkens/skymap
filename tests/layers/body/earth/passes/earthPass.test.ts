@@ -64,6 +64,7 @@ import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 import { createFramePlannerResultStore } from '../../../../../src/services/engine/frame/createFramePlannerResultStore';
 import { bodyPickCodes } from '../../../../support/layerPickCodes';
 import type { SurfaceTileProduct } from '../../../../../src/layers/body/surfaceTiles/format/@types/SurfaceTileProduct';
+import { residentMapsRuntime } from '../../../../helpers/residentMapsRuntime';
 
 // Codes from 40 up: a stamp that packs a catalog value fails every id match below.
 const PICK_CODES = bodyPickCodes();
@@ -172,13 +173,18 @@ function makeEarthBodyView(bodyId: 'earth' | 'mars' = 'earth'): SlabView {
 }
 
 function makeRuntime(
-  parts: { earthRenderer?: unknown; surfaceTileRenderer?: unknown; surfaceTiles?: unknown } = {},
+  parts: {
+    earthRenderer?: unknown;
+    surfaceTileRenderer?: unknown;
+    surfaceTiles?: unknown;
+    horizonResident?: boolean;
+  } = {},
 ): BodyRuntime {
   return {
     pickCodes: PICK_CODES,
-    // No horizon map committed: the pass packs the zero rect.
+    ...residentMapsRuntime(parts.horizonResident ? ['earth:horizon'] : []),
+    // Default: no horizon map committed, so the pass packs the zero rect.
     earthRenderer: {
-      hasMap: () => false,
       ...(parts.earthRenderer ?? {
         draw: vi.fn(),
         getMapView: vi.fn(() => ({}) as GPUTextureView),
@@ -482,9 +488,9 @@ describe('surfaceTilesPass', () => {
     const view = makeEarthBodyView('earth');
     const state = makeState();
     const runtime = makeRuntime({
+      horizonResident: true,
       earthRenderer: {
         draw: globeDraw,
-        hasMap: () => true,
         getMapView: vi.fn(() => ({}) as GPUTextureView),
       },
       surfaceTileRenderer: { draw: tileDraw },

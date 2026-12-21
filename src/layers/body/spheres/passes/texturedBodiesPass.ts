@@ -11,6 +11,7 @@
  * textured. Pose: `ctx.bodyPose`, the closure `deriveSlabs` built the vp from.
  */
 
+import { isBodyMapResident } from '../../textures/present/isBodyMapResident';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import type { BodyTextureId } from '../../../../@types/data/BodyTextureId';
@@ -87,7 +88,7 @@ export function texturedBodiesPass(runtime: BodyRuntime): ContentPass {
         bodySlabCamAltitudeSq(pose.eyeRelBodyM, radiusM),
         narrowMat4(composeBodySlabCamRelVp(view.slab.vp, radiusM)),
         sunAngularRadiusRad(bodyState.positionMpc, RENDER_ORIGIN_MPC),
-        runtime.texturedBodyRenderer.hasMap(body.id as BodyTextureId, 'horizon') &&
+        isBodyMapResident(runtime, body.id as BodyTextureId, 'horizon') &&
           !state.settings.surfaceTileDebug.overlays['terrain-no-shadows']
           ? WHOLE_GLOBE_HORIZON_RECT
           : NO_HORIZON_RECT,

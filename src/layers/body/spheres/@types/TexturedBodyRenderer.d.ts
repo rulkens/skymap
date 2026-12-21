@@ -48,13 +48,6 @@ export type TexturedBodyRenderer = LegacyRenderer & {
    */
   clearMap(bodyId: BodyTextureId, kind: TextureKind): void;
   /**
-   * True iff this (body, kind) has any texture bound other than the shared 1x1
-   * placeholder, i.e. whether the body currently RENDERS as textured. Asked of the
-   * renderer, not derived from the loading slot: an atlas tile is bound with no
-   * per-body slot behind it, and a slot-derived answer would double-draw it.
-   */
-  hasMap(bodyId: BodyTextureId, kind: TextureKind): boolean;
-  /**
    * Swap a body's ring-alpha texture (binding 3), Saturn's radial strip for the
    * ring-on-planet shadow. Other bodies keep the shared transparent 1x1.
    */
