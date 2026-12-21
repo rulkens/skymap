@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { writeUniforms } from '../../../../../../src/utils/gpu/writeUniforms';
-import { SCATTERING_PARAMS_LAYOUT } from '../../../../../../src/layers/body/atmosphere/data/atmosphereStructLayouts';
-import { ATMOSPHERE_PARAMS } from '../../../../../../src/layers/body/atmosphere/data/atmosphereParams';
-import { scatteringParamsValues } from '../../../../../../src/layers/body/atmosphere/utils/bundle/scatteringParamsValues';
+import { writeUniforms } from '../../../../../src/utils/gpu/writeUniforms';
+import { SCATTERING_PARAMS_LAYOUT } from '../../../../../src/layers/body/atmosphere/data/atmosphereStructLayouts';
+import { ATMOSPHERE_PARAMS } from '../../../../../src/layers/body/atmosphere/data/atmosphereParams';
+import { scatteringParamsValues } from '../../../../../src/layers/body/atmosphere/utils/scatteringParamsValues';
 
 describe('scatteringParamsValues', () => {
   it('pads to four slots, tags kinds as u32 and keeps a tent scale height finite', () => {

@@ -1,16 +1,15 @@
 import type { DispatchFn } from '../../../../../@types/rendering/DispatchFn';
+import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import { LUT_WORKGROUP_SIZE } from '../../data/lutSizes';
 import { SKY_VIEW_SUN_ZENITH_EPSILON } from '../../data/skyViewSunZenithEpsilon';
-import { ensureAtmosphereBundle } from '../../utils/bundle/ensureAtmosphereBundle';
+import { SKY_VIEW_LAYOUT } from '../layouts/skyViewLayout';
 
 /**
- * Regenerate body `bodyId`'s sky-view LUT into its own texture as one dispatch in the CALLER's
- * open compute pass (so the whole bake bills one GPU-timing slot). `record` is the 16-byte
- * `SkyViewParams`: viewHeightKm (camera radius in km, equal to |camPosLocal| x atmosphereTopKm),
- * sunZenithCos, twilightSoftness, twilightIntensity. It is written to the body's buffer
- * first; the dispatch is skipped when the record matches the one this body's current LUT
- * texture was baked from (sun zenith within a tolerance, the rest exactly).
+ * Regenerates body `bodyId`'s sky-view LUT (the sky colour at each view angle) in the caller's
+ * open compute pass. `record` is the 16-byte `SkyViewParams`: viewHeightKm, sunZenithCos,
+ * twilightSoftness, twilightIntensity. Skipped while it matches the record the LUT was last
+ * baked from (the sun zenith within a tolerance); a body not baked yet draws nothing.
  */
 export const dispatchSkyView: DispatchFn<AtmosphereDef, [bodyId: string, record: Float32Array]> = (
   pass,
@@ -19,29 +18,38 @@ export const dispatchSkyView: DispatchFn<AtmosphereDef, [bodyId: string, record:
   record,
 ) => {
   const { device, pipelines, resources } = atmosphere;
-  // Per-body params buffer and LUT make sharing the caller's pass hazard-free.
-  const bundle = ensureAtmosphereBundle(atmosphere, bodyId);
-  device.queue.writeBuffer(bundle.skyViewParamsBuffer, 0, record);
-  // The bake is a pure function of this record and the texture (its other inputs are baked
-  // once), so a matching record would redraw the same table. Only sun zenith gets a
-  // tolerance: the live clock drifts it every frame. It is measured from the last BAKE, so
-  // slow drift still re-bakes.
-  const baked = bundle.skyViewBaked;
+  const body = resources.bodies.cache.get(bodyId);
+  if (body === undefined) return;
+  device.queue.writeBuffer(body.skyViewParams, 0, record);
+  const baked = body.skyViewRecord;
+  // The bake is a pure function of this record, so a matching one would redraw the same table.
+  // Only the sun zenith gets a tolerance, measured from the last bake: the live clock drifts it
+  // every frame, and slow drift must still re-bake.
   if (
-    baked?.texture === bundle.skyViewTex &&
-    record[0] === baked.record[0] &&
-    Math.abs(record[1]! - baked.record[1]!) < SKY_VIEW_SUN_ZENITH_EPSILON &&
-    record[2] === baked.record[2] &&
-    record[3] === baked.record[3]
+    record[0] === baked[0] &&
+    Math.abs(record[1]! - baked[1]!) < SKY_VIEW_SUN_ZENITH_EPSILON &&
+    record[2] === baked[2] &&
+    record[3] === baked[3]
   ) {
     return;
   }
-  if (baked?.texture === bundle.skyViewTex) baked.record.set(record);
-  else bundle.skyViewBaked = { texture: bundle.skyViewTex, record: record.slice() };
+  baked.set(record);
   pass.setPipeline(pipelines.skyView);
-  pass.setBindGroup(0, bundle.skyViewBindGroup);
+  pass.setBindGroup(
+    0,
+    cachedBindGroup(
+      device,
+      SKY_VIEW_LAYOUT,
+      body.scattering,
+      body.skyViewParams,
+      body.transmittanceLut,
+      body.multiScatterLut,
+      resources.sampler,
+      body.skyViewLut,
+    ),
+  );
   pass.dispatchWorkgroups(
-    Math.ceil(resources.skyViewLut.size[0] / LUT_WORKGROUP_SIZE),
-    Math.ceil(resources.skyViewLut.size[1] / LUT_WORKGROUP_SIZE),
+    Math.ceil(body.skyViewLut.width / LUT_WORKGROUP_SIZE),
+    Math.ceil(body.skyViewLut.height / LUT_WORKGROUP_SIZE),
   );
 };

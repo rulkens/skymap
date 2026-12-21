@@ -25,7 +25,10 @@ import { atmosphereEntry } from '../../present/atmosphereEntry';
 import { atmosphereRosterPlanner } from '../../present/atmosphereRosterPlanner';
 import { sunZenithCos } from '../../utils/sunZenithCos';
 
-export const encodeAtmosphereSkyView: EncodeFn<AtmosphereDef, [ctx: FrameView, state: PassState, claimTimestampWrites?: ClaimTimestampWrites]> = (encoder, atmosphere, ctx, state, claimTimestampWrites) => {
+export const encodeAtmosphereSkyView: EncodeFn<
+  AtmosphereDef,
+  [ctx: FrameView, state: PassState, claimTimestampWrites?: ClaimTimestampWrites]
+> = (encoder, atmosphere, ctx, state, claimTimestampWrites) => {
   // Resolved from the canvas view, for the bodies some rig view draws.
   const entries = [...ctx.snapshot.plans.get(atmosphereRosterPlanner)].flatMap(
     (bodyId) => atmosphereEntry(bodyId, ctx, state) ?? [],

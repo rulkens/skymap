@@ -1,5 +1,6 @@
 import type { BufferSlotSpec } from './BufferSlotSpec';
 import type { KeyedSpec } from './KeyedSpec';
+import type { ResourceSpecRecord } from './ResourceSpecRecord';
 import type { MapLayersSpec } from './MapLayersSpec';
 import type { MeshBuffersSpec } from './MeshBuffersSpec';
 import type { RegistrySpec } from './RegistrySpec';
@@ -21,7 +22,7 @@ export type ResourceSpec =
   | TextureSpec
   | MapLayersSpec
   | BufferSlotSpec
-  | KeyedSpec
+  | KeyedSpec<ResourceSpecRecord, never>
   | ScratchSpec
   | RegistrySpec
   | StateSpec;

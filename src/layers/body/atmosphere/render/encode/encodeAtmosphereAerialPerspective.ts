@@ -21,7 +21,10 @@ import { aerialBakeIsRead } from '../../present/aerialBakeIsRead';
 import { atmosphereShellUniforms } from '../../present/atmosphereShellUniforms';
 import { bodyRowSlabs } from '../../../../../services/engine/frame/bodyRowSlabs';
 
-export const encodeAtmosphereAerialPerspective: EncodeFn<AtmosphereDef, [ctx: FrameView, state: PassState, claimTimestampWrites?: ClaimTimestampWrites]> = (encoder, atmosphere, ctx, state, claimTimestampWrites) => {
+export const encodeAtmosphereAerialPerspective: EncodeFn<
+  AtmosphereDef,
+  [ctx: FrameView, state: PassState, claimTimestampWrites?: ClaimTimestampWrites]
+> = (encoder, atmosphere, ctx, state, claimTimestampWrites) => {
   const insideRows = bodyRowSlabs(ctx).insideAtmosphere;
   if (insideRows.length === 0) return;
 
@@ -34,13 +37,14 @@ export const encodeAtmosphereAerialPerspective: EncodeFn<AtmosphereDef, [ctx: Fr
   if (!drawsAtmosphere(hostId, ctx, state)) return;
   const entry = atmosphereEntry(hostId, ctx, state);
   if (entry === null || !entry.inside) return;
+  // Before the uniforms (they need the body's resources) and before any pass this encode opens;
+  // the apply reads the transmittance LUT even when the volume bake is skipped.
+  ensureAtmosphereBaked(encoder, atmosphere, entry.body.id);
   writeAerialPerspectiveUniforms(
     atmosphere,
     entry.body.id,
     atmosphereShellUniforms(atmosphere, entry, row, ctx, state),
   );
-  // First, before any pass this encode opens; the apply reads the transmittance LUT even when the bake is skipped.
-  ensureAtmosphereBaked(encoder, atmosphere, entry.body.id);
   if (!aerialBakeIsRead(entry)) return;
 
   const pass = encoder.beginComputePass({

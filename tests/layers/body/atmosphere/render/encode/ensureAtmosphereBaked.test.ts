@@ -35,7 +35,7 @@ describe('ensureAtmosphereBaked', () => {
     expect(bakePasses(device).map((p) => (p.descriptor as GPUComputePassDescriptor).label)).toEqual(
       ['atmosphere-transmittance-pass', 'atmosphere-multiscatter-pass'],
     );
-    expect([...atmosphere.resources.bundles.keys()]).toEqual(['earth']);
+    expect([...atmosphere.resources.bodies.cache.keys()]).toEqual(['earth']);
   });
 
   it('a later encode does not bake it again, and another body bakes its own', async () => {

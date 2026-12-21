@@ -20,8 +20,8 @@ export type GpuOf<S extends ResourceSpec> = S extends { kind: 'state'; init: () 
           ? MeshBuffers
           : S extends { kind: 'bufferSlot' }
             ? BufferSlot
-            : S extends KeyedSpec<infer R>
-              ? Keyed<R>
+            : S extends KeyedSpec<infer R, infer A>
+              ? Keyed<R, A>
               : S extends { kind: 'sampler' }
                 ? GPUSampler
                 : S extends { kind: 'mapLayers' }

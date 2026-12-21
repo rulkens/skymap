@@ -9,7 +9,7 @@ import { defineContentCompute } from '../../../../services/engine/frame/defineCo
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import { SKY_VIEW_LUT_SIZE_BY_TIER } from '../data/skyViewLutSizeByTier';
 import { encodeAtmosphereSkyView } from '../render/encode/encodeAtmosphereSkyView';
-import { resizeSkyViewLuts } from '../utils/bundle/resizeSkyViewLuts';
+import { resizeSkyViewLuts } from '../utils/resizeSkyViewLuts';
 
 export function skyViewCompute(runtime: BodyRuntime): ContentCompute {
   return defineContentCompute({
