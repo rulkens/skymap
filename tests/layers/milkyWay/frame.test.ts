@@ -5,6 +5,7 @@
  * field's one plan.
  */
 import { describe, it, expect, vi } from 'vitest';
+import { reconcileMilkyWayCloud } from '../../../src/layers/milkyWay/cloud/utils/reconcileMilkyWayCloud';
 import { milkyWayPlanner } from '../../../src/layers/milkyWay/frame';
 import type { MilkyWayRuntime } from '../../../src/layers/milkyWay/@types/MilkyWayRuntime';
 import type { MilkyWayRenderer } from '../../../src/layers/milkyWay/@types/MilkyWayRenderer';
@@ -25,7 +26,7 @@ const PLAN: FieldFramePlan = {
 /** Lets the slot's `create().then(...)` run. */
 const landed = () => new Promise<void>((resolve) => setTimeout(resolve));
 
-function makeRuntime(reconcile = vi.fn(), cloudPending = false) {
+function makeRuntime(cloudPending = false) {
   const host = {
     setTuning: vi.fn(),
     ensureFresh: vi.fn(),
@@ -38,7 +39,7 @@ function makeRuntime(reconcile = vi.fn(), cloudPending = false) {
   });
   return {
     runtime: {
-      cloud: { reconcile, pending: () => cloudPending },
+      cloud: { inFlight: cloudPending },
       fieldHost,
     } as unknown as MilkyWayRuntime,
     host,
@@ -55,30 +56,36 @@ const snapshotStub = {} as ReadyFrameContext;
 // The world origin is the Sun.
 const viewsStub = [{ drawCamPos: [0, 0, 0] } as unknown as FrameView];
 
+vi.mock('../../../src/layers/milkyWay/cloud/utils/reconcileMilkyWayCloud', () => ({
+  reconcileMilkyWayCloud: vi.fn(),
+}));
+const reconcile = vi.mocked(reconcileMilkyWayCloud);
+// The count is the third argument; the renderer and record are the runtime's own.
+const countsAsked = () => reconcile.mock.calls.map((c) => c[2]);
+
 describe('milkyWay frame planner', () => {
   it('generates the v1 cloud only while v1 is the renderer', () => {
-    const reconcile = vi.fn();
-    const { runtime } = makeRuntime(reconcile);
+    reconcile.mockClear();
+    const { runtime } = makeRuntime();
     const planner = milkyWayPlanner(runtime);
     planner.plan(snapshotStub, viewsStub, stateStub(true, 1, 'v2'));
     expect(reconcile).not.toHaveBeenCalled();
     planner.plan(snapshotStub, viewsStub, stateStub(true, 7, 'v1'));
-    expect(reconcile).toHaveBeenCalledWith(7);
+    expect(countsAsked()).toEqual([7]);
   });
 
   it('votes loading while the cloud waits on its generation pipelines', () => {
-    const { runtime } = makeRuntime(vi.fn(), true);
+    const { runtime } = makeRuntime(true);
     const result = milkyWayPlanner(runtime).plan(snapshotStub, viewsStub, stateStub(true, 1, 'v1'));
     expect(result.loading).toBe(true);
   });
 
   it('reconciles even while the Milky Way is disabled', () => {
-    const reconcile = vi.fn();
-    const { runtime } = makeRuntime(reconcile);
+    reconcile.mockClear();
+    const { runtime } = makeRuntime();
     const state = stateStub(false, 100000);
     milkyWayPlanner(runtime).plan(snapshotStub, viewsStub, state);
-    expect(reconcile).toHaveBeenCalledTimes(1);
-    expect(reconcile).toHaveBeenCalledWith(100000);
+    expect(countsAsked()).toEqual([100000]);
   });
 
   it('the planner value carries the host and its plan only while the field part is on', async () => {

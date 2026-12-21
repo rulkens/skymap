@@ -7,14 +7,14 @@
  * read them without a null check; the slot itself holds its host lazily.
  */
 
-import type { MilkyWayCloud } from '../cloud/@types/MilkyWayCloud';
+import type { MilkyWayCloudGeneration } from '../cloud/@types/MilkyWayCloudGeneration';
 import type { MilkyWayCloudRenderer } from '../cloud/@types/MilkyWayCloudRenderer';
 import type { MilkyWayPickRenderer } from '../picking/@types/MilkyWayPickRenderer';
 import type { UpsampleRenderer } from '../../../@types/rendering/UpsampleRenderer';
 import type { FieldHostSlot } from '../field/host/@types/FieldHostSlot';
 
 export type MilkyWayRuntime = {
-  readonly cloud: MilkyWayCloud;
+  readonly cloud: MilkyWayCloudGeneration;
   readonly cloudRenderer: MilkyWayCloudRenderer;
   readonly pickRenderer: MilkyWayPickRenderer;
   readonly additiveUpsample: UpsampleRenderer;

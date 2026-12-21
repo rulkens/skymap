@@ -1,7 +1,7 @@
 /**
  * MilkyWayCloudBuffers — the GPU-filled instance buffers and draw-time
  * instance counts one generation pass produced for the Milky Way point
- * cloud. What `MilkyWayCloud.buffers()` hands the draw side each frame: a
+ * cloud. What `MilkyWayCloudGeneration.buffers` hands the draw side each frame: a
  * plain snapshot, replaced wholesale on every tier switch.
  */
 export type MilkyWayCloudBuffers = {

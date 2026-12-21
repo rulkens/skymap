@@ -32,7 +32,7 @@ export function milkyWayAggregatePass(runtime: MilkyWayRuntime): ContentPass<'mi
 
     draw(pass, view, ctx, state, { cloud }, fade) {
       const fadeAlpha = deriveMilkyWayCloudAlpha(ctx, fade, runtime.pickCode);
-      if (fadeAlpha === null) return;
+      if (fadeAlpha === null || runtime.cloud.buffers === null) return;
 
       // Load-bearing size, not cosmetic — see the module header.
       const { width: vw, height: vh } = ctx.snapshot.renderTargets.sizeOf('mw-aggregate');
@@ -51,7 +51,7 @@ export function milkyWayAggregatePass(runtime: MilkyWayRuntime): ContentPass<'mi
         // rather than in the renderer so a DebugPanel slider drag lands on the
         // next frame with no imperative setter in between.
         tuning: state.settings.milkyWay.cloud,
-        buffers: runtime.cloud.buffers(),
+        buffers: runtime.cloud.buffers,
       });
     },
   });

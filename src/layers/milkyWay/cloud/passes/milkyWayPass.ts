@@ -76,7 +76,7 @@ export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDis
 
     draw(pass, view, ctx, state, { cloud }, fade) {
       const fadeAlpha = deriveMilkyWayCloudAlpha(ctx, fade, runtime.pickCode);
-      if (fadeAlpha === null) return;
+      if (fadeAlpha === null || runtime.cloud.buffers === null) return;
 
       drawMilkyWayCloudDust(pass, cloud, {
         vp: view.vp,
@@ -92,7 +92,7 @@ export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDis
         // only the model scale and fade out of the shared uniform struct, but it
         // packs the whole struct, so the values still have to be present.
         tuning: state.settings.milkyWay.cloud,
-        buffers: runtime.cloud.buffers(),
+        buffers: runtime.cloud.buffers,
       });
     },
 
