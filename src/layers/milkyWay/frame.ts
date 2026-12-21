@@ -49,7 +49,7 @@ export function milkyWayPlanner(
       const { committed } = runtime.fieldState;
       return {
         value:
-          tuning === null || committed === null || !fieldDrawable(runtime.field)
+          tuning === null || committed === null || !fieldDrawable(runtime.field, runtime.fieldState)
             ? null
             : {
                 tuning,

@@ -510,7 +510,7 @@ export async function createGalaxyEngine(
       fieldReady !== null &&
       ismReady !== null &&
       overlayReady !== null &&
-      fieldDrawable(rig);
+      fieldDrawable(rig, fieldState);
     const plan =
       fieldLive && hostTuning
         ? planField(fieldState, hostTuning, FIELD_TARGET_IDS, frameView.camera.eye)
