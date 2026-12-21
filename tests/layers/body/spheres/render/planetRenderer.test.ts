@@ -10,8 +10,6 @@ import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { createPlanetRenderer } from '../../../../../src/layers/body/spheres/render/planetRenderer';
 import { drawPlanet } from '../../../../../src/layers/body/spheres/render/draw/drawPlanet';
-import { PLANET_INSTANCE_FLOATS } from '../../../../../src/layers/body/spheres/data/planetInstanceFloats.constants';
-import { PLANET_INSTANCE_STRIDE } from '../../../../../src/layers/body/spheres/data/planetInstanceStride.constants';
 import { ready } from '../../../../../src/services/gpu/ready';
 
 const OPTS = {
@@ -27,6 +25,15 @@ async function build() {
   return { device, renderer };
 }
 
+// Seven vec4s: four MVP columns, albedo, sun direction, camera position.
+const PLANET_STRIDE = 112;
+const INSTANCE = {
+  mvp: new Float32Array(16),
+  albedo: [1, 1, 1],
+  sunDir: [0, 0, 1],
+  camPos: [0, 0, 5],
+} as const;
+
 describe('createPlanetRenderer', () => {
   it('bakes the opaque foreground profile and the instance layout', async () => {
     const { device } = await build();
@@ -41,7 +48,7 @@ describe('createPlanetRenderer', () => {
     });
     const buffers = Array.from(desc!.vertex.buffers!);
     expect(buffers[1]!.stepMode).toBe('instance');
-    expect(buffers[1]!.arrayStride).toBe(PLANET_INSTANCE_STRIDE);
+    expect(buffers[1]!.arrayStride).toBe(PLANET_STRIDE);
   });
 
   // The mesh is a circumscribing proxy. Culling front faces keeps the body on screen once the
@@ -78,7 +85,7 @@ describe('createPlanetRenderer', () => {
       cursor += BYTES[attr.format]!;
     }
     expect(cursor).toBe(vbs[1]!.arrayStride);
-    expect(instance.length * 4).toBe(PLANET_INSTANCE_FLOATS);
+    expect(instance).toHaveLength(7);
   });
 });
 
@@ -87,9 +94,9 @@ describe('drawPlanet', () => {
     const { device, renderer } = await build();
     const view = ready(device, renderer)!;
     const { pass, commands } = fakeRenderPass(device);
-    drawPlanet(pass, view, 2, new Float32Array(PLANET_INSTANCE_FLOATS));
+    drawPlanet(pass, view, 2, INSTANCE);
     const write = device.calls.writeBuffer.find((w) => w.buffer === renderer.resources.instances)!;
-    expect(write.offset).toBe(2 * PLANET_INSTANCE_STRIDE);
+    expect(write.offset).toBe(2 * PLANET_STRIDE);
     expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(1);
     expect(commandsNamed(commands, 'drawIndexed')[0]!.args[1]).toBe(1);
   });
@@ -98,11 +105,11 @@ describe('drawPlanet', () => {
     const { device, renderer } = await build();
     const view = ready(device, renderer)!;
     const { pass, commands } = fakeRenderPass(device);
-    drawPlanet(pass, view, 0, new Float32Array(PLANET_INSTANCE_FLOATS));
-    drawPlanet(pass, view, 1, new Float32Array(PLANET_INSTANCE_FLOATS));
+    drawPlanet(pass, view, 0, INSTANCE);
+    drawPlanet(pass, view, 1, INSTANCE);
     const offsets = commandsNamed(commands, 'setVertexBuffer')
       .filter((c) => c.args[0] === 1)
       .map((c) => c.args[2]);
-    expect(offsets).toEqual([0, PLANET_INSTANCE_STRIDE]);
+    expect(offsets).toEqual([0, PLANET_STRIDE]);
   });
 });

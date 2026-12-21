@@ -13,12 +13,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { planetsPass } from '../../../../../src/layers/body/spheres/passes/planetsPass';
 import { texturedBodiesPass } from '../../../../../src/layers/body/spheres/passes/texturedBodiesPass';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
-import { PLANET_INSTANCE_FLOATS } from '../../../../../src/layers/body/spheres/data/planetInstanceFloats.constants';
 import { SCENE_PLANETS } from '../../../../../src/data/bodies/scenePlanets';
 import { BODY_PICK_MIN_RADIUS_PX } from '../../../../../src/services/engine/helpers/minPickRadiusMpc';
 import { RENDER_ORIGIN_MPC } from '../../../../../src/data/renderOrigin';
 import { sunDirLocal } from '../../../../../src/utils/camera/bodyCompose/sunDirLocal';
 import { makeSlab } from '../../../../fixtures/makeSlab';
+import type { PlanetInstance } from '../../../../../src/layers/body/spheres/@types/PlanetInstance';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
 import type { SceneBodyId } from '../../../../../src/@types/scene/SceneBodyId';
@@ -143,7 +143,7 @@ function makeBodyView(bodyId: SceneBodyId): SlabView {
 
 function makeRendererSpy() {
   return {
-    draw: vi.fn<(pass: GPURenderPassEncoder, bodyId: string, instance: Float32Array) => void>(),
+    draw: vi.fn<(pass: GPURenderPassEncoder, bodyId: string, instance: PlanetInstance) => void>(),
   };
 }
 
@@ -259,7 +259,7 @@ describe('planetsPass.draw — the f64 seam and packed record layout', () => {
     expect(renderer.draw).toHaveBeenCalledTimes(1);
   });
 
-  it('packs albedo@16..18, sunDirLocal@20..22 and camPosLocal@24..26 into a 28-float record', () => {
+  it('hands the renderer albedo, sunDirLocal and camPosLocal as named fields', () => {
     const { state, bodies, runtime, planets } = makePartitionFixture();
     const renderer = runtime.planetRenderer;
     const ctx = makeCtx(bodies);
@@ -269,25 +269,20 @@ describe('planetsPass.draw — the f64 seam and packed record layout', () => {
       planetRenderer: renderer,
     } as never);
 
-    const [, bodyId, staging] = renderer.draw.mock.calls[0]!;
+    const [, bodyId, instance] = renderer.draw.mock.calls[0]!;
     expect(bodyId).toBe('mercury');
-    expect(staging).toHaveLength(PLANET_INSTANCE_FLOATS);
-    expect(staging[16]).toBeCloseTo(mercury.albedo[0]);
-    expect(staging[17]).toBeCloseTo(mercury.albedo[1]);
-    expect(staging[18]).toBeCloseTo(mercury.albedo[2]);
-    expect(staging[19]).toBe(0); // albedo pad
+    expect(instance.mvp).toHaveLength(16);
+    expect(instance.albedo[0]).toBeCloseTo(mercury.albedo[0]);
+    expect(instance.albedo[1]).toBeCloseTo(mercury.albedo[1]);
+    expect(instance.albedo[2]).toBeCloseTo(mercury.albedo[2]);
 
     const expectedSun = sunDirLocal(mercury.positionMpc, RENDER_ORIGIN_MPC, mercury.orientation);
-    expect(staging[20]).toBeCloseTo(expectedSun[0]);
-    expect(staging[21]).toBeCloseTo(expectedSun[1]);
-    expect(staging[22]).toBeCloseTo(expectedSun[2]);
-    expect(staging[23]).toBe(0); // sunDir pad
+    expect(instance.sunDir[0]).toBeCloseTo(expectedSun[0]);
+    expect(instance.sunDir[1]).toBeCloseTo(expectedSun[1]);
+    expect(instance.sunDir[2]).toBeCloseTo(expectedSun[2]);
 
-    // camPosLocal is mocked: pin the PACKED value to the mock's return.
-    expect(staging[24]).toBe(Math.fround(MOCK_CAM_LOCAL[0]));
-    expect(staging[25]).toBe(Math.fround(MOCK_CAM_LOCAL[1]));
-    expect(staging[26]).toBe(Math.fround(MOCK_CAM_LOCAL[2]));
-    expect(staging[27]).toBe(0); // camPosLocal pad
+    // camPosLocal is mocked: pin the handed value to the mock's return.
+    expect(instance.camPos).toEqual(MOCK_CAM_LOCAL);
   });
 });
 

@@ -65,7 +65,6 @@ const ALLOWED: Readonly<Record<string, number>> = {
   'frame/drawOrbitConics': 1,
   'layers/body/glints/passes/bodyGlintsPass': 1,
   'layers/body/clouds/passes/cloudShellPass': 1,
-  'layers/body/spheres/passes/planetsPass': 1,
   'layers/body/rings/passes/ringsPass': 1,
   'layers/body/spheres/passes/texturedBodiesPass': 2,
   'layers/milkyWay/cloud/passes/milkyWayPass': 1,
