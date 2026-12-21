@@ -198,6 +198,7 @@ export function createEngine(
     },
     subsystems: {
       labelDirectors: LABEL_DIRECTORS.map(createLabelDirectorState),
+      label3DGlyphs: { count: 0 },
 
       recedingFocus: createRecedingFocusSubsystem({
         requestRender: () => state.subsystems.scheduler.requestRender(),

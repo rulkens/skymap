@@ -1,14 +1,17 @@
 import { describe, it, expect, vi } from 'vitest';
+import { drawLabels } from '../../../../../src/services/gpu/renderers/labels/render/draw/drawLabels';
+import { uploadLabelRecords } from '../../../../../src/services/gpu/renderers/labels/utils/uploadLabelRecords';
+import { ready } from '../../../../../src/services/gpu/ready';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
-import { createLabelRenderer } from '../../../../../src/services/gpu/renderers/labels/labelRenderer';
+import { createLabelRenderer } from '../../../../../src/services/gpu/renderers/labels/render/labelRenderer';
 import { parseFontMetrics } from '../../../../../src/services/gpu/labelLayout/fontMetrics';
 import type { LoadedFontAtlases } from '../../../../../src/@types/rendering/LoadedFontAtlases';
 import { GLYPH_INSTANCE_BYTES } from '../../../../../src/data/labels/glyphInstanceBytes';
 import { LABEL_RECORD_WORDS } from '../../../../../src/data/labels/labelRecordLayout';
-import { LABEL_RECORD_UNIFORM_OFFSETS as RU } from '../../../../../src/data/labels/labelRecordUniformLayout';
 import { LABEL_TEXT_PX } from '../../../../../src/data/labels/labelTextPx';
 import { STAGE_CAMERA, stageRecords } from '../../../../helpers/labels/labelStageFixture';
 import type { OverlaySceneOcclusion } from '../../../../../src/@types/rendering/OverlaySceneOcclusion';
+import VERTEX from '../../../../../src/services/gpu/shaders/labels/vertex.wesl?static';
 import vsOccludeMaskCode from '../../../../../src/services/gpu/shaders/labels/vertexOccludeMask.wesl?static';
 import fsOccludeMaskCode from '../../../../../src/services/gpu/shaders/labels/fragmentOccludeMask.wesl?static';
 import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
@@ -64,27 +67,17 @@ async function build() {
     },
   );
 
-  const ctx = {
-    device,
-    context: null as unknown as GPUCanvasContext,
-    format: 'rgba16float' as GPUTextureFormat,
-    canvas: null as unknown as HTMLCanvasElement,
-    hdrCapable: false,
-  };
-  const renderer = createLabelRenderer(ctx, {
-    targetFormat: ctx.format,
+  const renderer = createLabelRenderer(device, {
+    targetFormat: 'rgba16float',
     atlases: FIXTURE_ATLASES,
   });
   // What the executor does once the row's declaration is ready.
-  await compiled(
-    device,
-    ...renderer.pipelineSpecs,
-    ...renderer.occlude.pipelineSpecs,
-    ...renderer.mask.pipelineSpecs,
-  );
+  await compiled(device, ...Object.values(renderer.specs));
+  const view = ready(device, renderer)!;
   const { calls } = device;
   return {
     renderer,
+    view,
     device,
     writes,
     uniforms,
@@ -92,6 +85,8 @@ async function build() {
     renderPipelines: calls.createRenderPipelineAsync,
   };
 }
+
+const FIELDS = VERTEX.structs.RecordUniforms.uniform.fields;
 
 describe('LabelRenderer set', () => {
   it('a rebuilt renderer uploads every record and glyph, whatever the dirty range', async () => {
@@ -104,15 +99,15 @@ describe('LabelRenderer set', () => {
     const { renderer, writes } = await build();
     const uploads = () => writes.splice(0).filter((w) => w.label !== 'label-uniforms');
     uploads();
-    renderer.set(records);
+    uploadLabelRecords(renderer, records);
     expect(uploads()).toEqual([
       { label: 'label-glyphs', words: (3 * GLYPH_INSTANCE_BYTES) / 4 },
       { label: 'label-records', words: 2 * LABEL_RECORD_WORDS },
     ]);
-    renderer.set(records);
+    uploadLabelRecords(renderer, records);
     expect(uploads()).toEqual([]);
     records.generation++;
-    renderer.set(records);
+    uploadLabelRecords(renderer, records);
     expect(uploads()).toEqual([{ label: 'label-glyphs', words: (3 * GLYPH_INSTANCE_BYTES) / 4 }]);
   });
 });
@@ -120,14 +115,14 @@ describe('LabelRenderer set', () => {
 describe('LabelRenderer draw', () => {
   it.each([1, 2, 3])("clamps the drawn text to the CPU rect's px range at dpr %i", async (dpr) => {
     const records = stageRecords([{ text: 'A', position: [0, 0, -1] }]);
-    const { renderer, uniforms, device } = await build();
-    renderer.set(records);
+    const { renderer, view, uniforms, device } = await build();
+    uploadLabelRecords(renderer, records);
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
     const projection = { ...STAGE_CAMERA.output, pxScale: dpr };
-    renderer.draw(pass, { projection, hoveredPick: null, selectedPick: null });
+    drawLabels(pass, view, records, { projection, hoveredPick: null, selectedPick: null });
     const sent = uniforms.at(-1)!;
-    expect(sent[RU.minTextPx / 4]).toBe(LABEL_TEXT_PX.min * dpr);
-    expect(sent[RU.maxTextPx / 4]).toBe(LABEL_TEXT_PX.max * dpr);
+    expect(sent[FIELDS.minTextPx!.offset / 4]).toBe(LABEL_TEXT_PX.min * dpr);
+    expect(sent[FIELDS.maxTextPx!.offset / 4]).toBe(LABEL_TEXT_PX.max * dpr);
   });
 });
 
@@ -146,12 +141,14 @@ describe('LabelRenderer occlusion variant', () => {
   it('picks the pipeline pair from the occlusion it is handed', async () => {
     // The dome's labels must go through the mask pair: the sampled-depth pair bound to
     // a mask view is a device-only validation error, and the plain pair hides nothing.
-    const { renderer, device } = await build();
-    renderer.set(stageRecords([{ text: 'A', position: [0, 0, -1] }]));
+    const { renderer, view, device } = await build();
+    const records = stageRecords([{ text: 'A', position: [0, 0, -1] }]);
+    uploadLabelRecords(renderer, records);
+    const ready_ = view;
     const leadersOf = (scene?: OverlaySceneOcclusion): string => {
       const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
-      const view = { projection: STAGE_CAMERA.output, hoveredPick: null, selectedPick: null };
-      renderer.draw(pass, view, scene);
+      const viewArg = { projection: STAGE_CAMERA.output, hoveredPick: null, selectedPick: null };
+      drawLabels(pass, ready_, records, viewArg, scene);
       const setPipeline = device.calls.passes
         .at(-1)!
         .commands.find((c) => c.method === 'setPipeline');

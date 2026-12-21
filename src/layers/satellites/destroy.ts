@@ -7,5 +7,5 @@ export function destroy(runtime: SatellitesRuntime): void {
   runtime.propagator.stop();
   destroyRenderer(runtime.renderer);
   destroyRenderer(runtime.pickRenderer);
-  runtime.orbitRenderer.destroy();
+  destroyRenderer(runtime.orbitRenderer);
 }

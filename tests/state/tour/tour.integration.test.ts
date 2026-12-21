@@ -31,6 +31,16 @@ import type { EngineState } from '../../../src/@types/engine/state/EngineState';
 import type { EngineSettingsState } from '../../../src/@types/settings/EngineSettingsState';
 import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
 import type { SlabView } from '../../../src/@types/engine/frame/SlabView';
+// The draw function is the seam under test: route it to the stub renderer's `draw` spy.
+vi.mock('../../../src/layers/galaxyCatalog/pointSprites/render/draw/drawGalaxyPoints', () => ({
+  drawGalaxyPoints: (
+    pass: unknown,
+    r: { draw(...a: unknown[]): void },
+    vp: unknown,
+    viewportPx: unknown,
+    settings: unknown,
+  ) => r.draw(pass, vp, viewportPx, settings),
+}));
 import { makeGalaxyCatalogItems } from '../../fixtures/makeGalaxyCatalogItems';
 import { galaxyRowRuntime } from '../../support/layerPickCodes';
 import { milkyWayPickCode } from '../../support/layerPickCodes';
@@ -220,7 +230,7 @@ describe('cosmicFlows clip — clipOpacity end-to-end', () => {
       view,
       ctx,
       state,
-      {},
+      { pointRenderer: { draw: drawSpy } as never },
     );
     const settings = drawSpy.mock.calls[0]![3] as { fadeOpacityOf: (source: string) => number };
     return settings.fadeOpacityOf('sdss');

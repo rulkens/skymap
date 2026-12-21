@@ -79,25 +79,28 @@ vi.mock(
   }),
 );
 
-vi.mock('../../../../src/services/gpu/renderers/labels3d/label3DRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/labels3d/render/label3DRenderer', () => ({
   createLabel3DRenderer: vi.fn(() => makeStub('label3DRenderer')),
 }));
 
-vi.mock('../../../../src/services/gpu/renderers/labels/labelRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/labels/render/labelRenderer', () => ({
   createLabelRenderer: vi.fn(() => makeStub('labelRenderer')),
 }));
 
-vi.mock('../../../../src/services/gpu/renderers/labels/labelPickRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/labels/render/labelPickRenderer', () => ({
   createLabelPickRenderer: vi.fn(() => makeStub('labelPickRenderer')),
 }));
 
-vi.mock('../../../../src/services/gpu/renderers/devTools/debugLineRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/devTools/render/debugLineRenderer', () => ({
   createDebugLineRenderer: vi.fn(() => makeStub('debugLineRenderer')),
 }));
 
-vi.mock('../../../../src/services/gpu/renderers/selectionRing/selectionRingRenderer', () => ({
-  createSelectionRingRenderer: vi.fn(() => makeStub('selectionRingRenderer')),
-}));
+vi.mock(
+  '../../../../src/services/gpu/renderers/selectionRing/render/selectionRingRenderer',
+  () => ({
+    createSelectionRingRenderer: vi.fn(() => makeStub('selectionRingRenderer')),
+  }),
+);
 
 vi.mock('../../../../src/services/gpu/renderers/upsample/render/additiveUpsampleRenderer', () => ({
   createAdditiveUpsampleRenderer: vi.fn(() => makeStub('additiveUpsample')),
@@ -113,16 +116,16 @@ vi.mock(
 // The body pick renderer builds two r32uint pick pipelines (a dynamic-offset
 // sphere path + an instanced point path) against the full device API the plain
 // stub device can't service, so mock the factory like the other pick providers.
-vi.mock('../../../../src/services/gpu/renderers/bodies/bodyPickRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/bodies/render/bodyPickRenderer', () => ({
   createBodyPickRenderer: vi.fn(() => makeStub('bodyPickRenderer')),
 }));
 // Partial mock: orbitTrailsPass.ts (loaded transitively via the frame program's registry) reads the
 // real INSTANCE_FLOATS at module scope to size its staging buffer, so only the factory is stubbed.
 vi.mock(
-  '../../../../src/services/gpu/renderers/bodies/orbitTrailRenderer',
+  '../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer',
   async (importOriginal) => ({
     ...(await importOriginal<
-      typeof import('../../../../src/services/gpu/renderers/bodies/orbitTrailRenderer')
+      typeof import('../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer')
     >()),
     createOrbitTrailRenderer: vi.fn(() => makeStub('orbitTrailRenderer')),
   }),

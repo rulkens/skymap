@@ -21,11 +21,12 @@ import {
   MAX_ORBIT_OCCLUDERS,
   RIBBON_SEGMENTS,
 } from '../../../../src/data/bodies/orbitTrailConstants';
-import {
-  INSTANCE_ATTRIBUTES,
-  INSTANCE_FLOATS,
-  INSTANCE_STRIDE,
-} from '../../../../src/services/gpu/renderers/bodies/orbitTrailRendererPipelines';
+import { ORBIT_TRAIL_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../../../src/services/gpu/renderers/bodies/data/orbitTrailInstanceFloats';
+import { ORBIT_TRAIL_INSTANCE_STRIDE as INSTANCE_STRIDE } from '../../../../src/services/gpu/renderers/bodies/data/orbitTrailInstanceStride';
+import { ORBIT_TRAIL_VERTEX_LAYOUT } from '../../../../src/services/gpu/renderers/bodies/render/layouts/orbitTrailVertexLayout';
+
+const INSTANCE_ATTRIBUTES = ORBIT_TRAIL_VERTEX_LAYOUT[0]!
+  .attributes as readonly GPUVertexAttribute[];
 import {
   OCCLUDER_CAM_POS_OFFSET,
   OCCLUDER_COUNT_OFFSET,

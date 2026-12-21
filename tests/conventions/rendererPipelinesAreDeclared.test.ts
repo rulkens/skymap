@@ -20,16 +20,7 @@ import { parseOnlyProject } from '../helpers/conventions/parseOnlyProject';
 // Wave 2 of plan Task 21 empties this list; wave 3 deletes it.
 const ALLOWLIST = new Set([
   'src/layers/milkyWay/field/render/createGalaxyFieldRenderer.ts', // rules 1,2,4
-  'src/services/gpu/renderers/bodies/bodyGlintRenderer.ts', // rules 1,2,4
-  'src/services/gpu/renderers/bodies/bodyPickRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/bodies/meshBodyRenderer.ts', // rules 1,2,4
-  'src/services/gpu/renderers/bodies/orbitTrailRenderer.ts', // rules 1,2,4
-  'src/services/gpu/renderers/bodies/sampledTrailRenderer.ts', // rules 1,2,4
-  'src/services/gpu/renderers/devTools/debugLineRenderer.ts', // rules 1,2,4
-  'src/services/gpu/renderers/labels/labelPickRenderer.ts', // rules 1,2,4
-  'src/services/gpu/renderers/labels/labelRenderer.ts', // rules 1,2,4
-  'src/services/gpu/renderers/labels3d/label3DRenderer.ts', // rules 1,2,4
-  'src/services/gpu/renderers/selectionRing/selectionRingRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/volumeField/volumeFieldRenderer.ts', // rules 1,2,4
 ]);
 

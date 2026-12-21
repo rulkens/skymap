@@ -67,6 +67,8 @@
  * the live re-read at all.
  */
 
+import { drawSelectionRing } from '../../../gpu/renderers/selectionRing/render/draw/drawSelectionRing';
+import { defineContentPass } from '../defineContentPass';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { NEAR0 } from '../slabs';
@@ -85,7 +87,7 @@ import { subjectOccludedByBodies } from '../../../../utils/occlusion/subjectOccl
 import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
 import { pinInsideNearPlane } from '../../../../utils/camera/projection/pinInsideNearPlane';
 
-export const near0SelectionRingPass: ContentPass = {
+export const near0SelectionRingPass: ContentPass = defineContentPass({
   name: 'near0-selection-ring',
 
   drawRenderers: (state) => ({ selectionRingRenderer: state.gpu.selectionRingRenderer }),
@@ -101,7 +103,7 @@ export const near0SelectionRingPass: ContentPass = {
     return halo !== null && halo.slab === NEAR0;
   },
 
-  draw(pass, view, ctx, state) {
+  draw(pass, view, ctx, state, { selectionRingRenderer }) {
     const row = state.selectionRows.select;
     const halo = selectionHaloOf(row);
     if (halo === null) return;
@@ -181,8 +183,9 @@ export const near0SelectionRingPass: ContentPass = {
         bodies: sceneOccluderBodies(state, ctx),
       });
 
-    state.gpu.selectionRingRenderer!.draw(
+    drawSelectionRing(
       pass,
+      selectionRingRenderer,
       rebasedVp,
       view.viewportPx,
       ctx.drawPxPerRad,
@@ -190,4 +193,4 @@ export const near0SelectionRingPass: ContentPass = {
       occluded ? scene : undefined,
     );
   },
-};
+});

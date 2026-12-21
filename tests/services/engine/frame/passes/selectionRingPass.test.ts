@@ -21,6 +21,18 @@ import { installAppSelectionKinds } from '../../../../support/installAppSelectio
 import type { SelectionRowBase } from '../../../../../src/@types/engine/selection/SelectionRowBase';
 import type { StarCatalogSelectionRow } from '../../../../../src/layers/starCatalog/selection/@types/StarCatalogSelectionRow';
 
+vi.mock(
+  '../../../../../src/services/gpu/renderers/selectionRing/render/draw/drawSelectionRing',
+  () => ({
+    // The spy renderer keeps the old method shape; forward the data call to it.
+    drawSelectionRing: (
+      pass: unknown,
+      ring: { draw: (...a: unknown[]) => void },
+      ...rest: unknown[]
+    ) => ring.draw(pass, ...rest),
+  }),
+);
+
 installAppSelectionKinds();
 
 // ── fixtures ──────────────────────────────────────────────────────
@@ -212,7 +224,9 @@ describe('selectionRingPass.draw', () => {
   it('computes ringRadiusPx from the row and forwards to renderer', () => {
     const state = makeStateWithSizePx(galaxyRow(), 4);
     const ctx = makeCtx();
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {});
+    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    });
 
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
@@ -235,7 +249,9 @@ describe('selectionRingPass.draw', () => {
     const state = makeStateWithSizePx(galaxyRow({ z: 10 }), 4);
     const ctx = makeCtx();
 
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {});
+    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    });
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
     >;
@@ -248,7 +264,9 @@ describe('selectionRingPass.draw', () => {
   it('draws the ring at MILKY_WAY_CENTER_WORLD for a milkyWay row', () => {
     const state = makeStateWithSizePx(MILKY_WAY_ROW, 4);
     const ctx = makeCtx();
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {});
+    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    });
 
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
@@ -265,7 +283,9 @@ describe('selectionRingPass.draw', () => {
   it('calls renderer.draw() exactly once with viewProj + viewport', () => {
     const state = makeStateWithSizePx(galaxyRow(), 4);
     const ctx = makeCtx();
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {});
+    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    });
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
     >;
@@ -299,7 +319,9 @@ describe('selectionRingPass.draw', () => {
       },
     };
 
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {});
+    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    });
 
     expect(viewOf).toHaveBeenCalledWith('foreground:0');
     expect(depthViewOf).not.toHaveBeenCalled();

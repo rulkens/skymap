@@ -16,7 +16,7 @@
 
 import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import type { Vec4 } from '../../../../packages/shared/src/@types/math/Vec4';
-import type { DebugLine } from '../../../@types/rendering/DebugLine';
+import type { DebugLine } from '../../gpu/renderers/devTools/@types/DebugLine';
 
 const GIZMO_COLOR: Vec4 = [1, 0.85, 0.1, 1]; // amber — distinct from the speed-coloured route
 const GIZMO_WIDTH_PX = 2;

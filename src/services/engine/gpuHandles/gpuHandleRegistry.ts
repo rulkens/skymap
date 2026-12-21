@@ -14,17 +14,17 @@ import { createMeshBodyRenderer } from '../../gpu/renderers/bodies/meshBodyRende
 import { createCubeFaceBlitRenderer } from '../../gpu/renderers/cubeFaceBlit/render/cubeFaceBlitRenderer';
 import { createDomeResampleRenderer } from '../../gpu/renderers/domeResample/render/domeResampleRenderer';
 import { createOcclusionMaskRenderer } from '../../gpu/renderers/occlusionMask/render/occlusionMaskRenderer';
-import { createBodyPickRenderer } from '../../gpu/renderers/bodies/bodyPickRenderer';
-import { createOrbitTrailRenderer } from '../../gpu/renderers/bodies/orbitTrailRenderer';
-import { createSampledTrailRenderer } from '../../gpu/renderers/bodies/sampledTrailRenderer';
+import { createBodyPickRenderer } from '../../gpu/renderers/bodies/render/bodyPickRenderer';
+import { createOrbitTrailRenderer } from '../../gpu/renderers/bodies/render/orbitTrailRenderer';
+import { createSampledTrailRenderer } from '../../gpu/renderers/bodies/render/sampledTrailRenderer';
 import { SLAB_REVERSED_Z, NEAR0, COSMO } from '../frame/slabs';
 import { createFocusUniformBuffer } from '../../gpu/resources/createFocusUniformBuffer';
-import { createLabelRenderer } from '../../gpu/renderers/labels/labelRenderer';
-import { createLabelPickRenderer } from '../../gpu/renderers/labels/labelPickRenderer';
-import { createLabel3DRenderer } from '../../gpu/renderers/labels3d/label3DRenderer';
-import { createDebugLineRenderer } from '../../gpu/renderers/devTools/debugLineRenderer';
+import { createLabelRenderer } from '../../gpu/renderers/labels/render/labelRenderer';
+import { createLabelPickRenderer } from '../../gpu/renderers/labels/render/labelPickRenderer';
+import { createLabel3DRenderer } from '../../gpu/renderers/labels3d/render/label3DRenderer';
+import { createDebugLineRenderer } from '../../gpu/renderers/devTools/render/debugLineRenderer';
 import { createLetterboxRenderer } from '../../gpu/renderers/letterbox/render/letterboxRenderer';
-import { createSelectionRingRenderer } from '../../gpu/renderers/selectionRing/selectionRingRenderer';
+import { createSelectionRingRenderer } from '../../gpu/renderers/selectionRing/render/selectionRingRenderer';
 import { createPickDebugOverlayRenderer } from '../../gpu/renderers/pickDebugOverlay/render/pickDebugOverlayRenderer';
 import { createPickProgram, pickDepthFormat } from '../frame/pickProgram';
 import {
@@ -107,7 +107,7 @@ export const GPU_HANDLE_ROWS = [
     key: 'labelRendererCosmo',
     rebuildOnSwapFormat: true,
     construct: async (state: EngineState, deps: GpuHandleConstructDeps) =>
-      createLabelRenderer(deps.ctx, {
+      createLabelRenderer(deps.ctx.device, {
         targetFormat: deps.ctx.format,
         atlases: deps.fontAtlases,
       }),
@@ -116,7 +116,7 @@ export const GPU_HANDLE_ROWS = [
     key: 'debugLineRenderer',
     rebuildOnSwapFormat: true,
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createDebugLineRenderer(deps.ctx, deps.ctx.format, 8192),
+      createDebugLineRenderer(deps.ctx.device, deps.ctx.format),
   },
   {
     key: 'letterboxRenderer',
@@ -128,9 +128,7 @@ export const GPU_HANDLE_ROWS = [
     key: 'selectionRingRenderer',
     rebuildOnSwapFormat: true,
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createSelectionRingRenderer(deps.ctx, deps.ctx.format, {
-        occludeAgainstScene: true,
-      }),
+      createSelectionRingRenderer(deps.ctx.device, deps.ctx.format),
   },
   {
     key: 'pickDebugOverlay',
@@ -142,7 +140,7 @@ export const GPU_HANDLE_ROWS = [
     key: 'labelRendererNear',
     rebuildOnSwapFormat: true,
     construct: async (state: EngineState, deps: GpuHandleConstructDeps) =>
-      createLabelRenderer(deps.ctx, {
+      createLabelRenderer(deps.ctx.device, {
         targetFormat: deps.ctx.format,
         atlases: deps.fontAtlases,
       }),

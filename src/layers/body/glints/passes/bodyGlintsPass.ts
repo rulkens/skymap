@@ -38,9 +38,12 @@ import { visibilityEntryOf } from '../../../../utils/visibility/visibilityEntryO
 import { EARTH_ENTRY } from '../../sources/earth';
 import { PLANET_ENTRY } from '../../sources/planet';
 import { GLINT_MIN_BRIGHTNESS } from '../../../../data/rendering/glintMinBrightness';
-import { MAX_GLINTS } from '../../../../services/gpu/renderers/bodies/bodyGlintRenderer';
+import { MAX_GLINTS } from '../../../../services/gpu/renderers/bodies/data/maxGlints';
+import { drawBodyGlints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyGlints';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import { BODY_GLINT_INSTANCE_FLOATS } from '../../../../data/rendering/bodyGlintInstanceFloats';
 import { SCENE_EARTH } from '../../../../data/bodies/sceneEarth';
+import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
 
 // Reused every frame: the hot path allocates nothing.
 const staging = new Float32Array(MAX_GLINTS * BODY_GLINT_INSTANCE_FLOATS);
@@ -51,10 +54,10 @@ function captionShown(ctx: FrameView, item: string): boolean {
 }
 
 export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
-  return {
+  return defineContentPass({
     name: 'body-glints',
     drawRenderers: () => ({ bodyGlintRenderer: runtime.bodyGlintRenderer }),
-    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
+    pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
     enabled(state, ctx, _view) {
       // Opacity 0 means no render: disable rather than pack invisible points.
@@ -74,7 +77,7 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
       );
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { bodyGlintRenderer }) {
       const { glints } = bodySceneBodyPartition(state, ctx, runtime);
       // Live positions from the per-frame snapshot, not the baked record fields.
       const states = sceneBodyStates(state, ctx);
@@ -91,8 +94,9 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
 
       // The slab's f64 `vp`, not the f32 `view.vp`; narrowed here at the upload boundary.
       const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
-      runtime.bodyGlintRenderer.draw(
+      drawBodyGlints(
         pass,
+        bodyGlintRenderer,
         staging,
         count,
         rebasedVp,
@@ -111,10 +115,7 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
     // carries a priority class (`glintBandClass`: 0 earth, 1 planet, 2 moon) that the
     // `'glint'` variant maps to a pick-depth band (`starPointPick.wesl`), so list
     // order carries no priority.
-    drawPick(pass, view, ctx, state) {
-      const pickRenderer = state.gpu.bodyPickRenderer;
-      if (pickRenderer === null) return;
-
+    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
       const { glints } = bodySceneBodyPartition(state, ctx, runtime);
       const states = sceneBodyStates(state, ctx);
 
@@ -178,7 +179,7 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
       }
 
       const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
-      pickRenderer.drawPoints(pass, {
+      drawBodyPickPoints(pass, pickRenderer, {
         vp: rebasedVp,
         viewportPx: view.viewportPx,
         pxPerRad: ctx.drawPxPerRad,
@@ -186,5 +187,5 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
         variant: 'glint',
       });
     },
-  };
+  });
 }

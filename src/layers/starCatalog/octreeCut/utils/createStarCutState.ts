@@ -35,7 +35,12 @@ export function createStarCutState(
   const make = (name: string, words: number, extraUsage?: GPUBufferUsageFlags): GPUBuffer =>
     createResource(
       device,
-      storageBuffer(`star-cut-${name}-${label}`, Math.max(1, words) * WORD_BYTES, extraUsage),
+      storageBuffer(
+        `star-cut-${name}-${label}`,
+        Math.max(1, words) * WORD_BYTES,
+        undefined,
+        extraUsage,
+      ),
     );
   const rows = starCutPoolRows(octree, slots);
   const opacity = make('opacity', rows * OPACITY_CHANNELS);

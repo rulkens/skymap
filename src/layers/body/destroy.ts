@@ -15,7 +15,7 @@ export function destroy(runtime: BodyRuntime): void {
   runtime.surfaceTiles.stream.destroy();
   runtime.atlasSlot.cancel();
   for (const slot of runtime.textureSlots.values()) slot.cancel();
-  runtime.bodyGlintRenderer.destroy();
+  destroyRenderer(runtime.bodyGlintRenderer);
   destroyRenderer(runtime.atmosphereRenderer);
   destroyRenderer(runtime.cloudShellRenderer);
   destroyRenderer(runtime.ringRenderer);

@@ -3,9 +3,8 @@ import type { StorageBufferSpec } from '../../../@types/rendering/resources/Stor
 export function storageBuffer(
   label: string,
   bytes: number,
+  initial?: ArrayBufferView,
   extraUsage?: GPUBufferUsageFlags,
 ): StorageBufferSpec {
-  return extraUsage === undefined
-    ? { kind: 'storageBuffer', label, bytes }
-    : { kind: 'storageBuffer', label, bytes, extraUsage };
+  return { kind: 'storageBuffer', label, bytes, initial, extraUsage };
 }

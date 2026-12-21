@@ -11,7 +11,7 @@ import { createAsteroidsSlot } from './catalog/load/asteroidsSlot';
 import { createAsteroidKeplerSolver } from './kepler/render/asteroidKeplerSolver';
 import { createAsteroidPickRenderer } from './points/render/asteroidPickRenderer';
 import { createAsteroidPointRenderer } from './points/render/asteroidPointRenderer';
-import { createOrbitTrailRenderer } from '../../services/gpu/renderers/bodies/orbitTrailRenderer';
+import { createOrbitTrailRenderer } from '../../services/gpu/renderers/bodies/render/orbitTrailRenderer';
 import AsteroidCatalogWorker from './catalog/load/parseAsteroidCatalog.worker?worker';
 
 export async function create(deps: LayerCoreDeps<AsteroidsFacts>): Promise<AsteroidsRuntime> {

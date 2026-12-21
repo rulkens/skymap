@@ -2,7 +2,7 @@ import type { Ready } from '../../../../../../@types/rendering/Ready';
 import type { ProceduralDiskDef } from '../../@types/ProceduralDiskDef';
 import type { ProceduralDiskFrame } from '../../@types/ProceduralDiskFrame';
 import type { ProceduralDiskInstance } from '../../@types/ProceduralDiskInstance';
-import { uniformBindGroup } from '../../../../pointSprites/utils/uniformBindGroup';
+import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
 import { uploadProceduralInstances } from '../../utils/uploadProceduralInstances';
 import { writeProceduralDiskUniforms } from '../../utils/writeProceduralDiskUniforms';
 import { PROCEDURAL_DISK_LAYOUT } from '../layouts/proceduralDiskLayout';
@@ -24,7 +24,7 @@ export function drawProceduralDisks(
     frame.pickCodeOf,
   );
   pass.setPipeline(pipelines.disk);
-  pass.setBindGroup(0, uniformBindGroup(device, PROCEDURAL_DISK_LAYOUT, resources.uniforms));
+  pass.setBindGroup(0, cachedBindGroup(device, PROCEDURAL_DISK_LAYOUT, resources.uniforms));
   pass.setBindGroup(1, frame.focusBindGroup);
   pass.setVertexBuffer(0, buffer);
   pass.draw(6, instances.length);

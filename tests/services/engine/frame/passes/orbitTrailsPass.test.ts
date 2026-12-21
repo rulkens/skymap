@@ -16,7 +16,7 @@ import { positionedBodiesOf } from '../../../../helpers/frame/positionedBodiesOf
 import { describe, it, expect, vi } from 'vitest';
 import { mat4d } from 'wgpu-matrix';
 
-import { INSTANCE_FLOATS } from '../../../../../src/services/gpu/renderers/bodies/orbitTrailRendererPipelines';
+import { ORBIT_TRAIL_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailInstanceFloats';
 import { orbitTrailsPass } from '../../../../../src/services/engine/frame/passes/orbitTrailsPass';
 import { gateTrailGroup } from '../../../../../src/services/engine/layer/gateTrailGroup';
 import { APP_VISIBILITY_REGISTRY } from '../../../../../src/compositions/appVisibility';
@@ -37,7 +37,7 @@ import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { OrbitalElements } from '../../../../../src/@types/scene/OrbitalElements';
-import type { OrbitTrailDrawArgs } from '../../../../../src/@types/rendering/orbitTrailRenderer/OrbitTrailDrawArgs';
+import type { OrbitTrailDrawArgs } from '../../../../../src/services/gpu/renderers/bodies/@types/OrbitTrailDrawArgs';
 import { composeBodySlabMvp } from '../../../../../src/utils/camera/bodyCompose/composeBodySlabMvp';
 import { narrowMat4 } from '../../../../../src/utils/math/narrowMat4';
 import { SCENE_PLANETS } from '../../../../../src/data/bodies/scenePlanets';
@@ -269,6 +269,12 @@ function makeState(
   } as unknown as EngineState;
 }
 
+// The pass hands its record to drawOrbitTrails; forward to the spy so the packed args stay observable.
+vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails', () => ({
+  drawOrbitTrails: (pass: unknown, r: { draw(p: unknown, a: unknown): void }, args: unknown) =>
+    r.draw(pass, args),
+}));
+
 describe('orbitTrailsPass.enabled', () => {
   it("stays on while any group's fade is above 0, and is off when all are 0", () => {
     const group = (fade: number) => ({
@@ -361,7 +367,9 @@ describe('orbitTrailsPass.draw', () => {
     const renderer = makeRendererSpy();
     const view = makeNear0View();
 
-    orbitTrailsPass.draw(PASS_STUB, view, makeDrawCtx(), makeState(renderer), {});
+    orbitTrailsPass.draw(PASS_STUB, view, makeDrawCtx(), makeState(renderer), {
+      orbits: renderer,
+    } as never);
 
     const n = composeMock.mock.calls.length;
     expect(n).toBeGreaterThan(0);
@@ -418,7 +426,9 @@ describe('orbitTrailsPass.draw', () => {
     const renderer = makeRendererSpy();
     const view = makeNear0View();
 
-    orbitTrailsPass.draw(PASS_STUB, view, makeDrawCtx(), makeState(renderer), {});
+    orbitTrailsPass.draw(PASS_STUB, view, makeDrawCtx(), makeState(renderer), {
+      orbits: renderer,
+    } as never);
 
     const [, { instances: staging }] = renderer.draw.mock.calls[0]!;
     expect(staging[18]).toBe(view.viewportPx[0]);
@@ -438,7 +448,9 @@ describe('orbitTrailsPass.draw', () => {
     // km and radius its own. A wrong frame or unit fails one of these.
     const renderer = makeRendererSpy();
     const ctx = makeDrawCtx();
-    orbitTrailsPass.draw(PASS_STUB, makeNear0View(), ctx, makeState(renderer), {});
+    orbitTrailsPass.draw(PASS_STUB, makeNear0View(), ctx, makeState(renderer), {
+      orbits: renderer,
+    } as never);
     const [, { instances: staging, occluders }] = renderer.draw.mock.calls[0]!;
     const first = MERCURY_CONIC;
     const cam = ctx.drawCamPos;
@@ -461,7 +473,9 @@ describe('orbitTrailsPass.draw', () => {
     // reconstructed scene distance in the same km the trail points already use.
     const renderer = makeRendererSpy();
     const view = makeNear0View();
-    orbitTrailsPass.draw(PASS_STUB, view, makeDrawCtx(), makeState(renderer), {});
+    orbitTrailsPass.draw(PASS_STUB, view, makeDrawCtx(), makeState(renderer), {
+      orbits: renderer,
+    } as never);
 
     const [, { depth }] = renderer.draw.mock.calls[0]!;
     const { frame: depthFrame, view: depthView } = depth;
@@ -486,18 +500,16 @@ describe('orbitTrailsPass.draw', () => {
     // assumption about that texture's contents, is what makes it safe.
     const renderer = makeRendererSpy();
 
-    orbitTrailsPass.draw(PASS_STUB, makeNear0View(null), makeDrawCtx(), makeState(renderer), {});
+    orbitTrailsPass.draw(PASS_STUB, makeNear0View(null), makeDrawCtx(), makeState(renderer), {
+      orbits: renderer,
+    } as never);
     expect(renderer.draw.mock.calls[0]![1].depth.frame).toBeNull();
     expect(renderer.draw.mock.calls[0]![1].depth.view).toBe(FAR_DEPTH_VIEW_STUB);
 
     renderer.draw.mockClear();
-    orbitTrailsPass.draw(
-      PASS_STUB,
-      makeNear0View(makeSlab()),
-      makeDrawCtx(),
-      makeState(renderer),
-      {},
-    );
+    orbitTrailsPass.draw(PASS_STUB, makeNear0View(makeSlab()), makeDrawCtx(), makeState(renderer), {
+      orbits: renderer,
+    } as never);
     expect(renderer.draw.mock.calls[0]![1].depth.frame).toBeNull();
     expect(renderer.draw.mock.calls[0]![1].depth.view).toBe(FAR_DEPTH_VIEW_STUB);
   });
@@ -516,7 +528,7 @@ describe('orbitTrailsPass.draw', () => {
       makeNear0View(),
       makeDrawCtx(),
       makeState(renderer, { groups }),
-      {},
+      { orbits: renderer } as never,
     );
     const [, { instances: staging, count }] = renderer.draw.mock.calls[0]!;
     expect(count).toBe(2);
@@ -548,7 +560,7 @@ describe('orbitTrailsPass.draw', () => {
         makeNear0View(),
         makeDrawCtx(),
         makeState(renderer, { groups, selection: selection as Partial<EngineState['selection']> }),
-        {},
+        { orbits: renderer } as never,
       );
       expect(renderer.draw.mock.calls[0]![1].count).toBe(expected);
     },
@@ -585,7 +597,7 @@ describe('orbitTrailsPass.draw', () => {
       cam: { distance: 1e-13 },
     } as unknown as FrameView;
 
-    orbitTrailsPass.draw(PASS_STUB, view, ctx, makeState(renderer), {});
+    orbitTrailsPass.draw(PASS_STUB, view, ctx, makeState(renderer), { orbits: renderer } as never);
 
     // Expected Moon centre = Earth's SNAPSHOT position + the Moon's focus-relative offset at t. The
     // parent is READ from the snapshot, NOT re-derived (no mirror); only the Moon's focus-relative
@@ -659,7 +671,7 @@ describe('orbitTrailsPass.draw', () => {
           ...makeState(renderer),
           orbitTrailGroups: [{ show: 'orbitTrails', rows: [moonEl], fade: () => 1 }],
         } as unknown as EngineState,
-        {},
+        { orbits: renderer } as never,
       );
 
       const [, { instances: staging, count }] = renderer.draw.mock.calls[0]!;
@@ -723,7 +735,7 @@ describe('orbitTrailsPass.draw', () => {
           ...makeState(renderer),
           orbitTrailGroups: [{ show: 'orbitTrails', rows: [moonEl], fade: () => 1 }],
         } as unknown as EngineState,
-        {},
+        { orbits: renderer } as never,
       );
 
       const [, { instances: staging, count }] = renderer.draw.mock.calls[0]!;
@@ -764,7 +776,7 @@ describe('orbitTrailsPass.draw', () => {
           ...makeState(renderer),
           orbitTrailGroups: [{ show: 'orbitTrails', rows: [el], fade: () => 1 }],
         } as unknown as EngineState,
-        {},
+        { orbits: renderer } as never,
       );
 
       const [, { instances: staging, count }] = renderer.draw.mock.calls[0]!;
@@ -811,7 +823,7 @@ describe('orbitTrailsPass.draw', () => {
       cam: { distance: 1e-13 },
     } as unknown as FrameView;
 
-    orbitTrailsPass.draw(PASS_STUB, view, ctx, makeState(renderer), {});
+    orbitTrailsPass.draw(PASS_STUB, view, ctx, makeState(renderer), { orbits: renderer } as never);
 
     const moonEl = ORBITAL_ELEMENTS.find((e) => e.id === 'moon')!;
     const moonOffset = keplerianEllipse(propagateElements(moonEl, simDays)).centerOffsetMpc;
@@ -835,7 +847,9 @@ describe('orbitTrailsPass.draw', () => {
     // S-stars' envelope and kept them in the batch from every near-Sun pose.
     composeMock.mockClear();
     const renderer = makeRendererSpy();
-    orbitTrailsPass.draw(PASS_STUB, makeNear0View(), makeDrawCtx(), makeState(renderer), {});
+    orbitTrailsPass.draw(PASS_STUB, makeNear0View(), makeDrawCtx(), makeState(renderer), {
+      orbits: renderer,
+    } as never);
 
     // Every S-star conic centres within its own a·e of Sgr A* (1.4e-7 Mpc at the
     // widest), so a 1e-4 Mpc window around the anchor catches all 39 and no
@@ -869,7 +883,9 @@ describe('orbitTrailsPass.draw', () => {
       drawPxPerRad: FIXTURE_PX_PER_RAD,
       cam: { distance: 1 },
     } as unknown as FrameView;
-    orbitTrailsPass.draw(PASS_STUB, makeNear0View(), farCtx, makeState(renderer), {});
+    orbitTrailsPass.draw(PASS_STUB, makeNear0View(), farCtx, makeState(renderer), {
+      orbits: renderer,
+    } as never);
     expect(renderer.draw).not.toHaveBeenCalled();
     expect(composeMock).not.toHaveBeenCalled(); // culled before composing Ginv
   });
@@ -883,7 +899,9 @@ describe('orbitTrailsPass.draw', () => {
     composeMock.mockClear();
     renderer.draw.mockClear();
 
-    orbitTrailsPass.draw(PASS_STUB, view, makeDrawCtx(), makeState(renderer), {});
+    orbitTrailsPass.draw(PASS_STUB, view, makeDrawCtx(), makeState(renderer), {
+      orbits: renderer,
+    } as never);
     const baselineCount = renderer.draw.mock.calls[0]![1].count;
     expect(baselineCount).toBeGreaterThan(1); // need a second composed orbit to single out below
 
@@ -898,7 +916,9 @@ describe('orbitTrailsPass.draw', () => {
     });
     renderer.draw.mockClear();
 
-    orbitTrailsPass.draw(PASS_STUB, view, makeDrawCtx(), makeState(renderer), {});
+    orbitTrailsPass.draw(PASS_STUB, view, makeDrawCtx(), makeState(renderer), {
+      orbits: renderer,
+    } as never);
     expect(renderer.draw.mock.calls[0]![1].count).toBe(baselineCount - 1);
 
     composeMock.mockImplementation(defaultImpl); // restore the default for later tests
@@ -916,7 +936,7 @@ describe('orbitTrailsPass.draw', () => {
       view,
       makeDrawCtx(),
       makeState(renderer, { impostorOn: true }),
-      {},
+      { orbits: renderer } as never,
     );
     expect(renderer.draw.mock.calls[0]![1].showImpostor).toBe(true);
 
@@ -926,7 +946,7 @@ describe('orbitTrailsPass.draw', () => {
       view,
       makeDrawCtx(),
       makeState(renderer, { impostorOn: false }),
-      {},
+      { orbits: renderer } as never,
     );
     expect(renderer.draw.mock.calls[0]![1].showImpostor).toBe(false);
   });

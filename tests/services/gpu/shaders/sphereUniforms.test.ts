@@ -2,20 +2,16 @@
  * Sphere-family uniform byte-layout guards (the `testing.md` keep-rule for uniform layouts): a WGSL
  * struct and the CPU code that fills it must agree byte-for-byte, or the frame is wrong or, on iOS,
  * silently dropped. `LitBodyUniforms` (`shaders/lib/sphere.wesl`) ↔ `packLitBodyUniforms`;
- * `SpherePickUniforms` (`shaders/bodies/spherePick.wesl`) ↔ the scratch `bodyPickRenderer.drawSphere`
- * uploads per draw. Distinct, non-round values go into every slot and are read back at the struct's
+ * Distinct, non-round values go into every slot and are read back at the struct's
  * offsets, so a reordered field or lost write fails. `TexturedBodyUniforms` has its own guard in
  * `tests/layers/body/spheres/render/packTexturedBodyUniforms.test.ts`.
  */
 
 import { describe, it, expect } from 'vitest';
-import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
-import { compiled } from '../../../helpers/gpu/trivialPipelineSpec';
 import {
   packLitBodyUniforms,
   LIT_BODY_UNIFORM_FLOATS,
 } from '../../../../src/layers/body/spheres/render/packLitBodyUniforms';
-import { createBodyPickRenderer } from '../../../../src/services/gpu/renderers/bodies/bodyPickRenderer';
 import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 
 // A recognisable MVP: 1..16 so any transposition or off-by-one placement of a
@@ -44,44 +40,5 @@ describe('LitBodyUniforms byte offsets', () => {
     // byte 76 (float index 19) is the vec3's trailing pad — zeroed. Ambient is
     // NOT carried on the uniform; it lives in bodyLighting.wesl's AMBIENT const.
     expect(rec[19]).toBe(0); // byte 76 — _pad
-  });
-});
-
-// Distinct, non-round ray origin: a camera a few floored-pick-radii off-centre,
-// each lane unique so a swapped component shows up.
-const CAM_POS_LOCAL: Vec3 = [3.5, -1.25, 7.75];
-// High-bit-set so a signed read (or a lost `>>> 0`) would surface as a negative.
-const PACKED_ID = 0xdeadbeef;
-
-describe('SpherePickUniforms byte offsets', () => {
-  it('drawSphere uploads mvp + camPosLocal@64 + packedId@76 as one 80-byte record', async () => {
-    const device = fakeGpuDevice();
-    const renderer = createBodyPickRenderer(device, false);
-    await compiled(device, ...renderer.pipelineSpecs);
-    const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
-
-    renderer.drawSphere(pass, { mvp: MVP, camPosLocal: CAM_POS_LOCAL, packedId: PACKED_ID });
-
-    const uniformWrite = device.calls.writeBuffer.find(
-      (w) => w.buffer.label === 'body-pick-sphere-uniform',
-    )!;
-    const data = uniformWrite.data as ArrayBuffer;
-
-    // 80 bytes, NOT 96: `packedId` lives in the 4 bytes `camPosLocal`'s 16-byte
-    // alignment leaves over, so the struct did not grow a row. A 96-byte record
-    // here means the pad-slot trick was lost and `minBindingSize` drifted with it.
-    expect(data.byteLength).toBe(80);
-
-    const f32 = new Float32Array(data);
-    const u32 = new Uint32Array(data);
-
-    for (let i = 0; i < 16; i++) expect(f32[i]).toBe(MVP[i]);
-
-    expect(f32[16]).toBe(CAM_POS_LOCAL[0]); // byte 64
-    expect(f32[17]).toBe(CAM_POS_LOCAL[1]); // byte 68
-    expect(f32[18]).toBe(CAM_POS_LOCAL[2]); // byte 72
-
-    // packedId — u32 word 19 (byte 76), the vec3's trailing slot as a REAL field.
-    expect(u32[19]).toBe(PACKED_ID);
   });
 });

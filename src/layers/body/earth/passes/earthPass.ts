@@ -31,13 +31,14 @@ import { bodyCameraDistanceMpc } from '../../slabs/present/bodyCameraDistanceMpc
 import { bodySlabFlooredPick } from '../../../../services/engine/helpers/bodySlabFlooredPick';
 import { prepareBodySurfaceFrame } from '../../slabs/present/prepareBodySurfaceFrame';
 import { viewFlipsWinding } from '../../../../utils/camera/viewRig/viewFlipsWinding';
+import { drawBodyPickSphere } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickSphere';
 
 export function earthPass(runtime: BodyRuntime): ContentPass {
   return defineContentPass({
     name: 'earth',
 
     drawRenderers: () => ({ earth: runtime.earthRenderer }),
-    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
+    pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
     enabled(_state, _ctx, view) {
       return view.slab.frame.kind === 'body-m' && view.slab.frame.hostId === 'earth';
@@ -92,10 +93,7 @@ export function earthPass(runtime: BodyRuntime): ContentPass {
     },
 
     // Earth is the sole body of 'earth' (seed index 0).
-    drawPick(pass, view, ctx, state) {
-      const pickRenderer = state.gpu.bodyPickRenderer;
-      if (pickRenderer === null) return;
-
+    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
       const prepared = prepareBodySurfaceFrame(state, ctx, view);
       if (prepared === null) return;
       const { pose, radiusM } = prepared;
@@ -107,7 +105,7 @@ export function earthPass(runtime: BodyRuntime): ContentPass {
         ctx.drawPxPerRad,
       );
 
-      pickRenderer.drawSphere(pass, {
+      drawBodyPickSphere(pass, pickRenderer, {
         mvp,
         camPosLocal,
         packedId: packPickWord(runtime.pickCodes.pickCodeOf('earth'), 0),

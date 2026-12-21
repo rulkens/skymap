@@ -78,6 +78,14 @@ import { bodyPickCodes } from '../../../../support/layerPickCodes';
 import type { SurfaceTileProduct } from '../../../../../src/layers/body/surfaceTiles/format/@types/SurfaceTileProduct';
 import { residentMapsRuntime } from '../../../../helpers/residentMapsRuntime';
 
+vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickSphere', () => ({
+  drawBodyPickSphere: (
+    pass: unknown,
+    r: { drawSphere(p: unknown, a: unknown): void },
+    args: unknown,
+  ) => r.drawSphere(pass, args),
+}));
+
 // Codes from 40 up: a stamp that packs a catalog value fails every id match below.
 const PICK_CODES = bodyPickCodes();
 
@@ -661,7 +669,9 @@ describe('earthPass.drawPick', () => {
       gpu: { bodyPickRenderer: { drawSphere } },
     } as unknown as EngineState;
 
-    earthPass(makeRuntime()).drawPick!(PASS_STUB, view, ctx, state, {});
+    earthPass(makeRuntime()).drawPick!(PASS_STUB, view, ctx, state, {
+      picks: state.gpu.bodyPickRenderer,
+    } as never);
 
     expect(drawSphere).toHaveBeenCalledTimes(1);
     const [pass, args] = drawSphere.mock.calls[0]! as [

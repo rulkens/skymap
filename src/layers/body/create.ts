@@ -10,7 +10,7 @@ import type { BodyRuntime } from './@types/BodyRuntime';
 import type { BodyFacts } from './@types/BodyFacts';
 import { HDR_TARGET_FORMAT, FOREGROUND_DEPTH_FORMAT } from '../../data/renderTargetFormats';
 import { SLAB_REVERSED_Z, NEAR0 } from '../../services/engine/frame/slabs';
-import { createBodyGlintRenderer } from '../../services/gpu/renderers/bodies/bodyGlintRenderer';
+import { createBodyGlintRenderer } from '../../services/gpu/renderers/bodies/render/bodyGlintRenderer';
 import { createEarthRenderer } from './earth/render/earthRenderer';
 import { createSurfaceTileRenderer } from './surfaceTiles/patch/render/surfaceTileRenderer';
 import { createTerrainPickMarkerRenderer } from './terrainPick/render/terrainPickMarkerRenderer';

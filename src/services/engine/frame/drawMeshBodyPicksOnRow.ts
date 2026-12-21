@@ -12,20 +12,23 @@ import type { SlabView } from '../../../@types/engine/frame/SlabView';
 import type { MeshPresentation } from '../../../@types/scene/MeshPresentation';
 import { ANCHORED_MESH_BODY_IDS } from '../../../data/bodies/anchoredMeshBodyIds';
 import { bodyStateInHostFrame } from '../../../utils/scene/bodyStateInHostFrame';
+import type { Ready } from '../../../@types/rendering/Ready';
+import type { BodyPickDef } from '../../gpu/renderers/bodies/@types/BodyPickDef';
+import { drawBodyPickSphere } from '../../gpu/renderers/bodies/render/draw/drawBodyPickSphere';
 import { bodySlabFlooredPick } from '../helpers/bodySlabFlooredPick';
 import { sceneBodyStates } from './sceneBodyStates';
 import type { SceneBodyId } from '../../../@types/scene/SceneBodyId';
 
 export function drawMeshBodyPicksOnRow(
   pass: GPURenderPassEncoder,
+  pickRenderer: Ready<BodyPickDef>,
   view: SlabView,
   ctx: FrameView,
   state: PassState,
   bodies: readonly MeshPresentation[],
   pickIdOf: (bodyId: SceneBodyId) => number | null,
 ): void {
-  const pickRenderer = state.gpu.bodyPickRenderer;
-  if (pickRenderer === null || view.slab.frame.kind !== 'body-m' || bodies.length === 0) return;
+  if (view.slab.frame.kind !== 'body-m' || bodies.length === 0) return;
   const hostId = view.slab.frame.hostId;
   const bodyStates = sceneBodyStates(state, ctx);
   const hostState = bodyStates.get(hostId);
@@ -47,6 +50,6 @@ export function drawMeshBodyPicksOnRow(
       body.boundingRadiusM,
       ctx.drawPxPerRad,
     );
-    pickRenderer.drawSphere(pass, { mvp, camPosLocal, packedId });
+    drawBodyPickSphere(pass, pickRenderer, { mvp, camPosLocal, packedId });
   }
 }

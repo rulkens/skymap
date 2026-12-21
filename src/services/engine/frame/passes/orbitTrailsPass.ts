@@ -5,7 +5,7 @@
  * Each group's value carries its entry's distance band, so the pass is off past the foreground gate.
  */
 
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { defineContentPass } from '../defineContentPass';
 import { ORBIT_REACH_BY_REGION } from '../../../../data/bodies/orbitReachByRegion';
 import { CULL_PX } from '../../../../data/bodies/orbitTrailConstants';
 import { regionRelativeDistanceMpc } from '../../../../utils/regions/regionRelativeDistanceMpc';
@@ -19,18 +19,10 @@ import { isKind } from '../../../../utils/selection/isKind';
 import type { OrbitTrail } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrail';
 import type { BodyRef } from '../../../../@types/engine/selection/BodyRef';
 
-export const orbitTrailsPass: ContentPass = {
+export const orbitTrailsPass = defineContentPass({
   name: 'orbit-trails',
 
-  drawRenderers: (state) => {
-    const renderer = state.gpu.orbitTrailRenderer;
-    return {
-      renderer,
-      ...(state.settings.debug.overlays['orbit-trail-impostor']
-        ? { impostor: renderer?.impostor }
-        : {}),
-    };
-  },
+  drawRenderers: (state) => ({ orbits: state.gpu.orbitTrailRenderer }),
 
   enabled(state, ctx, _view) {
     if (state.gpu.orbitTrailRenderer === null) return false;
@@ -54,9 +46,7 @@ export const orbitTrailsPass: ContentPass = {
     return false;
   },
 
-  draw(pass, view, ctx, state) {
-    const renderer = state.gpu.orbitTrailRenderer;
-    if (renderer === null) return;
+  draw(pass, view, ctx, state, { orbits }) {
     // The shared snapshot, never a re-derivation, welds each trail to its body's instant.
     const states = sceneBodyStates(state, ctx);
     const { select, focus } = state.selection;
@@ -96,6 +86,6 @@ export const orbitTrailsPass: ContentPass = {
         });
       }
     }
-    drawOrbitConics(pass, renderer, trails, orbitTrailView(view, ctx, state));
+    drawOrbitConics(pass, orbits, trails, orbitTrailView(view, ctx, state));
   },
-};
+});

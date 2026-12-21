@@ -6,6 +6,6 @@ export function destroy(runtime: AsteroidsRuntime): void {
   runtime.slot.release();
   destroyRenderer(runtime.renderer);
   destroyRenderer(runtime.pickRenderer);
-  runtime.orbitRenderer.destroy();
+  destroyRenderer(runtime.orbitRenderer);
   destroyRenderer(runtime.solver);
 }

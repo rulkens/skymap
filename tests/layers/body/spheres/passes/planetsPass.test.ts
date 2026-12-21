@@ -47,6 +47,14 @@ import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 import { bodyPickCodes } from '../../../../support/layerPickCodes';
 import { residentMapsRuntime } from '../../../../helpers/residentMapsRuntime';
 
+vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickSphere', () => ({
+  drawBodyPickSphere: (
+    pass: unknown,
+    r: { drawSphere(p: unknown, a: unknown): void },
+    args: unknown,
+  ) => r.drawSphere(pass, args),
+}));
+
 type SeededPlanet = PlanetBody & Pick<BodyState, 'positionMpc' | 'orientation'>;
 // Production reads the static scene tables, so `makeCtx` pins the snapshot to the fixture bodies.
 vi.mock('../../../../../src/services/engine/frame/sceneBodyStates', () => ({
@@ -314,9 +322,15 @@ describe('planetsPass.drawPick', () => {
     } as unknown as BodyRuntime);
     const ctx = makeCtx(bodies);
 
-    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state, {}); // flat
-    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state, {}); // textured
-    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('moon')), ctx, state, {}); // glint
+    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state, {
+      picks: state.gpu.bodyPickRenderer,
+    } as never); // flat
+    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state, {
+      picks: state.gpu.bodyPickRenderer,
+    } as never); // textured
+    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('moon')), ctx, state, {
+      picks: state.gpu.bodyPickRenderer,
+    } as never); // glint
     expect(pickRenderer.drawSphere).toHaveBeenCalledTimes(2);
   });
 
@@ -343,7 +357,9 @@ describe('planetsPass.drawPick', () => {
       drawPxPerRad: pxPerRad,
     };
 
-    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state, {});
+    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state, {
+      picks: state.gpu.bodyPickRenderer,
+    } as never);
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const radiusArg = mvpMock.mock.calls[0]![2] as number;

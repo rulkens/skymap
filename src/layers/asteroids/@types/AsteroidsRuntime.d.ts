@@ -4,7 +4,7 @@
  * instance, not core's).
  */
 import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
-import type { OrbitTrailRenderer } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrailRenderer';
+import type { OrbitTrailRenderer } from '../../../services/gpu/renderers/bodies/@types/OrbitTrailRenderer';
 import type { LoadedAsteroids } from '../catalog/@types/LoadedAsteroids';
 import type { AsteroidKeplerSolver } from '../kepler/@types/AsteroidKeplerSolver';
 import type { AsteroidPickRenderer } from '../points/@types/AsteroidPickRenderer';

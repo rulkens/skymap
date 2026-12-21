@@ -78,7 +78,7 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
 
     drawRenderers: () => ({ starRenderer: runtime.starRenderer }),
 
-    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
+    pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
     enabled(_state, ctx, _view, fade) {
       // Fade first, sort last — see the module header's gate note.
@@ -127,10 +127,7 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
     //
     // This row self-binds its own @group(0) pick camera inside `drawSphere` (the
     // sphere pick's per-draw uniform), like every other pickable row.
-    drawPick(pass, view, ctx, state) {
-      const pickRenderer = state.gpu.bodyPickRenderer;
-      if (pickRenderer === null) return;
-
+    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
       const spheres = positionedSeededStars(sceneBodyPresentation(ctx).resolved);
       for (const star of spheres) {
         const packedId = packPickWord(runtime.pickCodes.pickCodeOf(star.source), star.seedIndex);

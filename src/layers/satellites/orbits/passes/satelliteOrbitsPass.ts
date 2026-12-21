@@ -8,6 +8,8 @@
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { SatellitesRuntime } from '../../@types/SatellitesRuntime';
 import type { OrbitTrail } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrail';
+import type { OrbitTrailRenderer } from '../../../../services/gpu/renderers/bodies/@types/OrbitTrailRenderer';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import { drawOrbitConics } from '../../../../services/engine/frame/drawOrbitConics';
 import { orbitTrailView } from '../../../../services/engine/frame/orbitTrailView';
 import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
@@ -21,16 +23,11 @@ import { selectedSatelliteIndices } from '../subsystems/selectedSatelliteIndices
 import { satrecOf } from '../../sweep/load/satrecOf';
 
 export function satelliteOrbitsPass(runtime: SatellitesRuntime): ContentPass<'satellites'> {
-  return {
+  return defineContentPass<'satellites', { orbits: OrbitTrailRenderer }>({
     name: 'satellite-orbits',
     fade: 'satellites',
 
-    drawRenderers: (state) => ({
-      orbitRenderer: runtime.orbitRenderer,
-      ...(state.settings.debug.overlays['orbit-trail-impostor']
-        ? { impostor: runtime.orbitRenderer.impostor }
-        : {}),
-    }),
+    drawRenderers: () => ({ orbits: runtime.orbitRenderer }),
 
     enabled(state, ctx) {
       const catalog = runtime.propagator.catalog();
@@ -38,7 +35,7 @@ export function satelliteOrbitsPass(runtime: SatellitesRuntime): ContentPass<'sa
       return satelliteLayerOpacity(catalog, ctx.snapshot.simDays) > 0;
     },
 
-    draw(pass, view, ctx, state, _renderers, fade) {
+    draw(pass, view, ctx, state, { orbits }, fade) {
       const earth = sceneBodyStates(state, ctx).get(SCENE_EARTH.id)!;
       const { simDays } = ctx.snapshot;
       const catalog = runtime.propagator.catalog()!;
@@ -65,7 +62,7 @@ export function satelliteOrbitsPass(runtime: SatellitesRuntime): ContentPass<'sa
           fade: classFade * opacity,
         });
       }
-      drawOrbitConics(pass, runtime.orbitRenderer, trails, orbitTrailView(view, ctx, state));
+      drawOrbitConics(pass, orbits, trails, orbitTrailView(view, ctx, state));
     },
-  };
+  });
 }

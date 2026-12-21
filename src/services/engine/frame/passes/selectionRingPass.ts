@@ -34,13 +34,15 @@
  * the full race argument.
  */
 
+import { drawSelectionRing } from '../../../gpu/renderers/selectionRing/render/draw/drawSelectionRing';
+import { defineContentPass } from '../defineContentPass';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { COSMO } from '../slabs';
 import { selectionHaloOf } from '../../helpers/selectionHaloOf';
 import { selectionRingRadiusPx } from '../../helpers/selectionRingRadiusPx';
 import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
 
-export const selectionRingPass: ContentPass = {
+export const selectionRingPass: ContentPass = defineContentPass({
   name: 'selection-ring',
 
   drawRenderers: (state) => ({ selectionRingRenderer: state.gpu.selectionRingRenderer }),
@@ -56,7 +58,7 @@ export const selectionRingPass: ContentPass = {
     return halo !== null && halo.slab === COSMO;
   },
 
-  draw(pass, view, ctx, state) {
+  draw(pass, view, ctx, state, { selectionRingRenderer }) {
     const row = state.selectionRows.select;
     // A null descriptor is the structure arm (it renders its ring through the
     // cluster marker pass).  The descriptor carries both the radius and the
@@ -76,8 +78,9 @@ export const selectionRingPass: ContentPass = {
       state.settings.galaxyCatalogs.sizePx,
     );
 
-    state.gpu.selectionRingRenderer!.draw(
+    drawSelectionRing(
       pass,
+      selectionRingRenderer,
       view.vp,
       view.viewportPx,
       ctx.drawPxPerRad,
@@ -89,4 +92,4 @@ export const selectionRingPass: ContentPass = {
       sampledDepthOcclusion(ctx, view),
     );
   },
-};
+});

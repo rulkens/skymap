@@ -1,20 +1,22 @@
 /**
  * drawOrbitConics — packs the trails that survive culling and issues the renderer's one draw.
- * The staging buffer is module-level and grown on demand: safe to share because `renderer.draw`
+ * The staging buffer is module-level and grown on demand: safe to share because `drawOrbitTrails`
  * copies it into the renderer's own buffer before returning.
  */
 
 import type { OrbitTrail } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrail';
-import type { OrbitTrailRenderer } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrailRenderer';
+import type { Ready } from '../../../@types/rendering/Ready';
+import type { OrbitTrailDef } from '../../gpu/renderers/bodies/@types/OrbitTrailDef';
 import type { OrbitTrailView } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrailView';
 import { writeOrbitTrailRecord } from '../../../utils/orbit/writeOrbitTrailRecord';
-import { INSTANCE_FLOATS } from '../../gpu/renderers/bodies/orbitTrailRendererPipelines';
+import { ORBIT_TRAIL_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../gpu/renderers/bodies/data/orbitTrailInstanceFloats';
+import { drawOrbitTrails } from '../../gpu/renderers/bodies/render/draw/drawOrbitTrails';
 
 let staging = new Float32Array(0);
 
 export function drawOrbitConics(
   pass: GPURenderPassEncoder,
-  renderer: OrbitTrailRenderer,
+  renderer: Ready<OrbitTrailDef>,
   trails: readonly OrbitTrail[],
   at: OrbitTrailView,
 ): void {
@@ -37,7 +39,7 @@ export function drawOrbitConics(
     if (wrote) count++;
   }
   if (count === 0) return;
-  renderer.draw(pass, {
+  drawOrbitTrails(pass, renderer, {
     instances: staging,
     count,
     occluders: at.occluders,

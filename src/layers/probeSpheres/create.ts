@@ -3,7 +3,7 @@
 import type { LayerCoreDeps } from '../../@types/engine/layer/LayerCoreDeps';
 import type { ProbeSpheresRuntime } from './@types/ProbeSpheresRuntime';
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
-import { createBodyGlintRenderer } from '../../services/gpu/renderers/bodies/bodyGlintRenderer';
+import { createBodyGlintRenderer } from '../../services/gpu/renderers/bodies/render/bodyGlintRenderer';
 
 export async function create(deps: LayerCoreDeps): Promise<ProbeSpheresRuntime> {
   return {

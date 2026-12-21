@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
-import { createLabel3DRenderer } from '../../../../../src/services/gpu/renderers/labels3d/label3DRenderer';
+import { createLabel3DRenderer } from '../../../../../src/services/gpu/renderers/labels3d/render/label3DRenderer';
+import { uploadLabels3D } from '../../../../../src/services/gpu/renderers/labels3d/utils/uploadLabels3D';
 import { parseFontMetrics } from '../../../../../src/services/gpu/labelLayout/fontMetrics';
 import type { LoadedFontAtlases } from '../../../../../src/@types/rendering/LoadedFontAtlases';
 import type { Label3D } from '../../../../../src/@types/rendering/Label3D';
@@ -64,6 +65,13 @@ function newCapturingDevice(writes: Map<string, Float32Array>) {
   );
   return device;
 }
+
+// What the engine does each frame: upload, then keep the glyph count it returns.
+const counts = new WeakMap<object, number>();
+function setLabels(r: ReturnType<typeof createLabel3DRenderer>, labels: readonly Label3D[]) {
+  counts.set(r, uploadLabels3D(r, FIXTURE_ATLASES.metricsByFont, labels));
+}
+const glyphCount = (r: ReturnType<typeof createLabel3DRenderer>) => counts.get(r);
 
 const newRenderer = (writes: Map<string, Float32Array>) =>
   createLabel3DRenderer(newCapturingDevice(writes), 'rgba16float', FIXTURE_ATLASES);
@@ -135,7 +143,7 @@ describe('label3DRenderer placement (WGSL/TS parity)', () => {
       repeatCount: 3,
       color: [1, 1, 1, 1],
     };
-    r.setLabels([label]);
+    setLabels(r, [label]);
 
     // Decode the packed per-label storage record (real production CPU
     // code — see label3DRenderer.ts's byte table).
@@ -264,7 +272,7 @@ describe('label3DRenderer WESL binding parity', () => {
 describe('label3DRenderer (CPU state)', () => {
   it('counts one glyph per repeat across repeatCount copies', async () => {
     const r = await newRenderer(new Map());
-    r.setLabels([
+    setLabels(r, [
       {
         id: 'a',
         text: 'A',
@@ -282,12 +290,12 @@ describe('label3DRenderer (CPU state)', () => {
       },
     ]);
     // One 'A' glyph per repeat.
-    expect(r.glyphCount()).toBe(3);
+    expect(glyphCount(r)).toBe(3);
   });
 
   it('drops glyphs not present in metrics', async () => {
     const r = await newRenderer(new Map());
-    r.setLabels([
+    setLabels(r, [
       {
         id: 'x',
         // 'A中A' — 'A' is in metrics (id=65), '中' is not (id=20013).
@@ -305,10 +313,10 @@ describe('label3DRenderer (CPU state)', () => {
         color: [1, 1, 1, 1],
       },
     ]);
-    expect(r.glyphCount()).toBe(2);
+    expect(glyphCount(r)).toBe(2);
   });
 
-  it('replaces (not appends) on subsequent setLabels', async () => {
+  it('replaces (not appends) on subsequent uploads', async () => {
     const r = await newRenderer(new Map());
     const placement = {
       center: [0, 0, 0] as Vec3,
@@ -319,9 +327,9 @@ describe('label3DRenderer (CPU state)', () => {
     };
     const font: Label3D['font'] = 'cormorant';
     const color: Label3D['color'] = [1, 1, 1, 1];
-    r.setLabels([{ id: 'a', text: 'A', font, placement, emMpc: 2, repeatCount: 1, color }]);
-    r.setLabels([{ id: 'b', text: 'A', font, placement, emMpc: 2, repeatCount: 3, color }]);
-    expect(r.glyphCount()).toBe(3);
+    setLabels(r, [{ id: 'a', text: 'A', font, placement, emMpc: 2, repeatCount: 1, color }]);
+    setLabels(r, [{ id: 'b', text: 'A', font, placement, emMpc: 2, repeatCount: 3, color }]);
+    expect(glyphCount(r)).toBe(3);
   });
 });
 
@@ -332,7 +340,7 @@ describe('label3DRenderer colour target + blend', () => {
     // ctx.format-style call: pass a DIFFERENT format than the swap chain
     // would use, so a regression to a hard-coded format fails this test.
     const renderer = createLabel3DRenderer(device, 'rgba16float', FIXTURE_ATLASES);
-    await compiled(device, ...renderer.pipelineSpecs);
+    await compiled(device, ...Object.values(renderer.specs));
     const renderPipelines = device.calls.createRenderPipelineAsync;
     expect(renderPipelines).toHaveLength(1);
     const target = Array.from(renderPipelines[0]!.fragment!.targets!)[0]!;

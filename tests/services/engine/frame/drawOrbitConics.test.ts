@@ -2,7 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { drawOrbitConics } from '../../../../src/services/engine/frame/drawOrbitConics';
 import type { OrbitTrail } from '../../../../src/@types/rendering/orbitTrailRenderer/OrbitTrail';
 import type { OrbitTrailView } from '../../../../src/@types/rendering/orbitTrailRenderer/OrbitTrailView';
-import type { OrbitTrailRenderer } from '../../../../src/@types/rendering/orbitTrailRenderer/OrbitTrailRenderer';
+import type { Ready } from '../../../../src/@types/rendering/Ready';
+import type { OrbitTrailDef } from '../../../../src/services/gpu/renderers/bodies/@types/OrbitTrailDef';
+import { drawOrbitTrails } from '../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails';
+
+vi.mock('../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails', () => ({
+  drawOrbitTrails: vi.fn(),
+}));
 
 // Eye at the origin looking down -z under a plain perspective; column-major f64.
 const vp = new Float64Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, -1, 0, 0, -0.02, 0]);
@@ -25,21 +31,19 @@ const trail = (radiusMpc: number): OrbitTrail => ({
   fade: 1,
 });
 
-function fake() {
-  const draw = vi.fn<OrbitTrailRenderer['draw']>();
-  return { renderer: { draw } as unknown as OrbitTrailRenderer, draw };
-}
+const renderer = {} as Ready<OrbitTrailDef>;
+const draw = vi.mocked(drawOrbitTrails);
 
 describe('drawOrbitConics', () => {
   it('draws only the trails writeOrbitTrailRecord accepts', () => {
-    const { renderer, draw } = fake();
+    draw.mockClear();
     drawOrbitConics({} as GPURenderPassEncoder, renderer, [trail(1e-12), trail(0.3)], at);
     expect(draw).toHaveBeenCalledTimes(1);
-    expect(draw.mock.calls[0]![1].count).toBe(1);
+    expect(draw.mock.calls[0]![2].count).toBe(1);
   });
 
   it('does not call draw when every trail is culled', () => {
-    const { renderer, draw } = fake();
+    draw.mockClear();
     drawOrbitConics({} as GPURenderPassEncoder, renderer, [trail(1e-12)], at);
     expect(draw).not.toHaveBeenCalled();
   });

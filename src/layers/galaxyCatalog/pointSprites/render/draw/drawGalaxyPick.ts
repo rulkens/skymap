@@ -5,7 +5,7 @@ import type { PickSourceDraw } from '../../@types/PickSourceDraw';
 import type { Mat4 } from 'wgpu-matrix';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 import { SOURCE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/sourceUniforms';
-import { uniformBindGroup } from '../../utils/uniformBindGroup';
+import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { writeGalaxyPointUniforms } from '../../utils/writeGalaxyPointUniforms';
 import { GALAXY_PICK_LAYOUT } from '../layouts/galaxyPickLayout';
 
@@ -37,11 +37,11 @@ export function drawGalaxyPick(
     1,
   );
   pass.setPipeline(pipelines.pick);
-  pass.setBindGroup(0, uniformBindGroup(device, GALAXY_PICK_LAYOUT, resources.uniforms));
-  pass.setBindGroup(1, uniformBindGroup(device, FADE_UNIFORMS_LAYOUT, resources.dummyFade));
+  pass.setBindGroup(0, cachedBindGroup(device, GALAXY_PICK_LAYOUT, resources.uniforms));
+  pass.setBindGroup(1, cachedBindGroup(device, FADE_UNIFORMS_LAYOUT, resources.dummyFade));
   pass.setBindGroup(3, focusBindGroup);
   for (const src of sources) {
-    pass.setBindGroup(2, uniformBindGroup(device, SOURCE_UNIFORMS_LAYOUT, src.sourceBuffer));
+    pass.setBindGroup(2, cachedBindGroup(device, SOURCE_UNIFORMS_LAYOUT, src.sourceBuffer));
     pass.setVertexBuffer(0, src.vertexBuffer);
     pass.draw(3, src.count);
   }

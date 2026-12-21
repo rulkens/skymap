@@ -92,6 +92,7 @@ import { regionOfBody } from '../../../../utils/regions/regionOfBody';
 import { projectToScreenPx } from '../../../../utils/camera/projection/projectToScreenPx';
 import { focusAlphaMultiplier } from '../../../../utils/structure/focusAlphaMultiplier';
 import { isPickableUnderFocus } from '../../../../utils/structure/isPickableUnderFocus';
+import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
 
 /** The regime whose satellites the Galactic Centre's click target covers. */
 const GALACTIC_CENTRE_REGION_ID: BodyRegionId = 'galactic-centre';
@@ -106,7 +107,7 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
 
     drawRenderers: () => ({ points: runtime.starPointRenderer }),
 
-    pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
+    pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
     // Fade before the sort, so the sort is not run at all when the camera is far.
     enabled(_state, ctx, _view, fade) {
@@ -212,10 +213,7 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
     // `draw` uses — the fade colour scale is a visual-only concern the pick
     // omits (pick has no opacity; the `enabled` gate already drops the whole
     // layer once every seeded set hands 0).
-    drawPick(pass, view, ctx, state) {
-      const pickRenderer = state.gpu.bodyPickRenderer;
-      if (pickRenderer === null) return;
-
+    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
       const points = positionedSeededStars(sceneBodyPresentation(ctx).unresolved);
 
       const camPos = view.camPos;
@@ -270,7 +268,7 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
         pickPoints.push({ posRelCamMpc, packedId });
       }
 
-      pickRenderer.drawPoints(pass, {
+      drawBodyPickPoints(pass, pickRenderer, {
         vp: rebasedVp,
         viewportPx: view.viewportPx,
         pxPerRad: ctx.drawPxPerRad,

@@ -6,7 +6,7 @@ import type { GalaxyPointDrawSettings } from '../../@types/GalaxyPointDrawSettin
 import { SOURCE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/sourceUniforms';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 import { GALAXY_CATALOG_SOURCES } from '../../../sources/galaxyCatalogSources';
-import { uniformBindGroup } from '../../utils/uniformBindGroup';
+import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { writeGalaxyPointUniforms } from '../../utils/writeGalaxyPointUniforms';
 import { GALAXY_POINT_LAYOUT } from '../layouts/galaxyPointLayout';
 
@@ -33,7 +33,7 @@ export function drawGalaxyPoints(
   writeGalaxyPointUniforms(device, uniforms, resources.scratch, viewProj, viewportPx, settings, 0);
 
   pass.setPipeline(pipelines.points);
-  pass.setBindGroup(0, uniformBindGroup(device, GALAXY_POINT_LAYOUT, uniforms));
+  pass.setBindGroup(0, cachedBindGroup(device, GALAXY_POINT_LAYOUT, uniforms));
   // @group(3): the engine's shared focus group, written once per frame; bound once, not per source.
   pass.setBindGroup(3, settings.focusBindGroup);
 
@@ -45,8 +45,8 @@ export function drawGalaxyPoints(
     FADE_SCRATCH[0] = fadeOpacity;
     const fade = catalog.fade[viewSlot]!;
     device.queue.writeBuffer(fade, 0, FADE_SCRATCH);
-    pass.setBindGroup(1, uniformBindGroup(device, FADE_UNIFORMS_LAYOUT, fade));
-    pass.setBindGroup(2, uniformBindGroup(device, SOURCE_UNIFORMS_LAYOUT, catalog.sourceBuffer));
+    pass.setBindGroup(1, cachedBindGroup(device, FADE_UNIFORMS_LAYOUT, fade));
+    pass.setBindGroup(2, cachedBindGroup(device, SOURCE_UNIFORMS_LAYOUT, catalog.sourceBuffer));
     pass.setVertexBuffer(0, catalog.vertexBuffer);
     pass.draw(3, catalog.count);
   }

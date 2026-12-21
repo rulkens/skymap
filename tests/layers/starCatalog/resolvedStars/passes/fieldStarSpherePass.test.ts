@@ -51,6 +51,13 @@ vi.mock('../../../../../src/layers/starCatalog/resolvedStars/render/draw/drawSta
   drawStar: drawStarMock,
 }));
 const STAR_RECORD = { starRenderer: {} } as never;
+vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickSphere', () => ({
+  drawBodyPickSphere: (
+    pass: unknown,
+    r: { drawSphere(p: unknown, a: unknown): void },
+    args: unknown,
+  ) => r.drawSphere(pass, args),
+}));
 
 /** Codes from 40 up: a stamp that packs the catalog value instead fails. */
 const PICK_CODES = catalogPickCodes(STAR_CATALOG_SOURCE_ROWS, testPickCode('starCatalog'));
@@ -279,7 +286,14 @@ describe('fieldStarSpherePass.drawPick', () => {
     const state = makeState({ bodyPickRenderer: { drawSphere } });
 
     expect(pass.enabled(state, makeCtx(cam), makeNear0View(cam), ALL_ON)).toBe(true);
-    pass.drawPick!(PASS_STUB, makeNear0View(cam), makeCtx(cam), state, {}, ALL_ON);
+    pass.drawPick!(
+      PASS_STUB,
+      makeNear0View(cam),
+      makeCtx(cam),
+      state,
+      { picks: state.gpu.bodyPickRenderer } as never,
+      ALL_ON,
+    );
 
     expect(drawSphere).toHaveBeenCalledTimes(1);
     // The nearest resolvable record is the middle star, index 1.
