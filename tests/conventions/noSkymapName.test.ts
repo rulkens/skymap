@@ -33,6 +33,7 @@ const ALLOWED: Allowed[] = [
       '.env.production',
       'package.json',
       'docs/DEPLOY.md',
+      '.github/workflows/live-dataset.yml',
       'tools/deploy/syncR2.ts',
       'tools/deploy/uploadSiteMedia.sh',
     ],

@@ -3,7 +3,7 @@ name: Live dataset (one)
 # Builds one live dataset and publishes it as dated, never-overwritten files plus a pointer
 # (live/v1/<id>.json). Called by live-datasets.yml.
 #
-# Secrets: R2_ACCESS_KEY_ID + R2_SECRET_ACCESS_KEY (an R2 token, Object Read & Write on cosmomap-data
+# Secrets: R2_ACCESS_KEY_ID + R2_SECRET_ACCESS_KEY (an R2 token, Object Read & Write on skymap-data
 # only) and CLOUDFLARE_ACCOUNT_ID. Uploads go over R2's S3 API because wrangler's REST API has no
 # bucket-scoped permission: its token would reach every bucket in the account.
 
@@ -119,6 +119,6 @@ jobs:
               src="$RUNNER_TEMP/upload.gz"
               args+=(--content-encoding gzip)
             fi
-            aws s3 cp "$src" "s3://cosmomap-data/$(jq -r .key <<<"$entry")" \
+            aws s3 cp "$src" "s3://skymap-data/$(jq -r .key <<<"$entry")" \
               --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" "${args[@]}" </dev/null
           done

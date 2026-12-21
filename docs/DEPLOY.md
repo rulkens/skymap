@@ -161,7 +161,7 @@ To close the form again, delete any one secret (`npx wrangler secret delete CONT
 
 ### Staging until the cut
 
-`cosmomap.org` is the `cosmomap` Worker, built from the long-lived `cosmomap-staging` branch; `skymap.rulkens.com` is the `skymap` Worker, still built from `main`. Both read the one bucket, `skymap-data`, which has two custom domains (`skymap-data.rulkens.com`, `data.cosmomap.org`); its CORS rule allows the old and the new origins. A Cloudflare response-header rule puts `X-Robots-Tag: noindex` on every `cosmomap.org` response so staging stays out of search. Code names the bucket `skymap-data` in `syncR2.ts`, `uploadSiteMedia.sh` and `r2-cors` until the cut flips it to `cosmomap-data`. The owner steps and the cut checklist are in [the rename plan](superpowers/plans/2026-12-20-cosmomap-rename.md).
+`cosmomap.org` is the `cosmomap` Worker, built from the long-lived `cosmomap-staging` branch; `skymap.rulkens.com` is the `skymap` Worker, still built from `main`. Both read the one bucket, `skymap-data`, which has two custom domains (`skymap-data.rulkens.com`, `data.cosmomap.org`); its CORS rule allows the old and the new origins. A Cloudflare response-header rule puts `X-Robots-Tag: noindex` on every `cosmomap.org` response so staging stays out of search. Code names the bucket `skymap-data` in `syncR2.ts`, `uploadSiteMedia.sh`, `r2-cors` and the `live-dataset.yml` workflow until the cut flips it to `cosmomap-data`. The owner steps and the cut checklist are in [the rename plan](superpowers/plans/2026-12-20-cosmomap-rename.md).
 
 ### Cache-Control + CORS
 
