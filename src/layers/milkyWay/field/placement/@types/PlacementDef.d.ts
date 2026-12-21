@@ -1,6 +1,6 @@
 import type { ComputePipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
-import type { BufferSlotSpec } from '../../../../../@types/rendering/resources/BufferSlotSpec';
+import type { ResizableBufferSpec } from '../../../../../@types/rendering/resources/ResizableBufferSpec';
 import type { KeyedSpec } from '../../../../../@types/rendering/resources/KeyedSpec';
 import type { ReadbackBufferSpec } from '../../../../../@types/rendering/resources/ReadbackBufferSpec';
 import type { StorageBufferSpec } from '../../../../../@types/rendering/resources/StorageBufferSpec';
@@ -34,9 +34,9 @@ export type PlacementDef = RendererDef<
     /** Per-slot spur-cloud flux weights: written by `dispatchPlaceSpurCloud`, summed into the renorm scale in the same submit. */
     spurFlux: StorageBufferSpec;
     /** Per-arm pick-weight table: rewritten whole by `dispatchPlaceArmCloud`, regrown when the arm count rises. */
-    armRecords: BufferSlotSpec;
+    armRecords: ResizableBufferSpec;
     /** Per-spur pick-weight table: rewritten whole by `dispatchPlaceSpurCloud`, regrown when the spur count rises. */
-    spurRecords: BufferSlotSpec;
+    spurRecords: ResizableBufferSpec;
     /** CDF tables (~3 MB a tier) for the dust and DIG tiers: filled by `dispatchCdfScan`, freed on field-off. */
     scans: KeyedSpec<{
       params: UniformBufferSpec;

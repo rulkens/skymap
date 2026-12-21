@@ -19,6 +19,10 @@ export function createResource(device: GPUDevice, spec: ResourceSpec, label: str
     case 'uniformBuffer':
     case 'storageBuffer':
     case 'vertexBuffer':
+    case 'indexBuffer':
+      return 'resizable' in spec
+        ? createBufferSlot(spec, label)
+        : createBufferResource(device, spec, label);
     case 'readbackBuffer':
       return createBufferResource(device, spec, label);
     case 'meshBuffers':
@@ -29,8 +33,6 @@ export function createResource(device: GPUDevice, spec: ResourceSpec, label: str
       return createBodyMapLayers(device, spec, label);
     case 'texture':
       return createTextureResource(device, spec, label);
-    case 'bufferSlot':
-      return createBufferSlot(spec, label);
     case 'keyed':
       return { spec, label, cache: new Map() };
     case 'scratch':

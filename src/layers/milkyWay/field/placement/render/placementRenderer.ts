@@ -7,7 +7,6 @@ import type { PlacementRenderer } from '../@types/PlacementRenderer';
 import type { PlacementStagingName } from '../@types/PlacementStagingName';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
-import { bufferSlot } from '../../../../../services/gpu/resources/bufferSlot';
 import { keyed } from '../../../../../services/gpu/resources/keyed';
 import { readbackBuffer } from '../../../../../services/gpu/resources/readbackBuffer';
 import { storageBuffer } from '../../../../../services/gpu/resources/storageBuffer';
@@ -54,14 +53,20 @@ export function createPlacementRenderer(device: GPUDevice): PlacementRenderer {
         spurParams: uniformBuffer(PLACE_ARM_SPUR_CLOUD_PARAMS_BUFFER_SIZE),
         armParams: uniformBuffer(PLACE_ARM_CLOUD_PARAMS_BUFFER_SIZE),
         digParams: uniformBuffer(PLACE_DIG_VEIL_PARAMS_BUFFER_SIZE),
-        dustMass: storageBuffer(MAX_PARTICLE_COUNT * 4, undefined, GPUBufferUsage.COPY_SRC),
-        armFlux: storageBuffer(ARM_CLOUD_MAX_COUNT * 4, undefined, GPUBufferUsage.COPY_SRC),
-        spurFlux: storageBuffer(SPUR_CLOUD_MAX_COUNT * 4, undefined, GPUBufferUsage.COPY_SRC),
-        armRecords: bufferSlot(GPUBufferUsage.STORAGE, ARM_CLOUD_ARM_RECORD_FLOATS * 4),
-        spurRecords: bufferSlot(GPUBufferUsage.STORAGE, ARM_SPUR_CLOUD_RECORD_FLOATS * 4),
+        dustMass: storageBuffer(MAX_PARTICLE_COUNT * 4, { copySource: true }),
+        armFlux: storageBuffer(ARM_CLOUD_MAX_COUNT * 4, { copySource: true }),
+        spurFlux: storageBuffer(SPUR_CLOUD_MAX_COUNT * 4, { copySource: true }),
+        armRecords: storageBuffer({
+          resizable: true,
+          initialBytes: ARM_CLOUD_ARM_RECORD_FLOATS * 4,
+        }),
+        spurRecords: storageBuffer({
+          resizable: true,
+          initialBytes: ARM_SPUR_CLOUD_RECORD_FLOATS * 4,
+        }),
         scans: keyed((_key: string) => ({
           params: uniformBuffer(ISM_MAP_CDF_PARAMS_BUFFER_SIZE),
-          prefix: storageBuffer(ISM_MAP_RINGS * ISM_MAP_AZ * 4, undefined, GPUBufferUsage.COPY_SRC),
+          prefix: storageBuffer(ISM_MAP_RINGS * ISM_MAP_AZ * 4, { copySource: true }),
           ringTotals: storageBuffer(ISM_MAP_RINGS * 4),
           armEnvelope: storageBuffer(
             ISM_MAP_RINGS * CDF_MAX_ARM_COUNT * ISM_MAP_CDF_ARM_ENVELOPE_FLOATS_PER_ENTRY * 4,

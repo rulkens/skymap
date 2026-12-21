@@ -18,7 +18,7 @@ export type GpuOf<S extends ResourceSpec> =
         ? ArrayBuffer
         : S extends MeshBuffersSpec<infer M>
           ? MeshBuffers<M>
-          : S extends { kind: 'bufferSlot' }
+          : S extends { readonly resizable: true }
             ? BufferSlot
             : S extends KeyedSpec<infer R, infer A>
               ? Keyed<R, A>

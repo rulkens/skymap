@@ -104,6 +104,13 @@ const INITIAL_CONTENTS_SELECTOR = {
     'A renderer factory and a Layer create.ts write nothing: give the resource its contents (uniformBuffer/textureSpec `initial`, storageBuffer/vertexBuffer `initial`).',
 };
 
+// A buffer's use is its role kind (`storageBuffer`, `vertexBuffer`, ...) plus named flags, never raw usage bits.
+const RAW_BUFFER_USAGE_SELECTOR = {
+  selector: "MemberExpression[object.name='GPUBufferUsage']",
+  message:
+    "Name the buffer's use with its role kind and flags (storageBuffer/vertexBuffer/uniformBuffer/indexBuffer, { resizable, indirect, vertex, copySource }), not GPUBufferUsage bits.",
+};
+
 const plugins = {
   '@typescript-eslint': tseslint.plugin,
   'react-hooks': reactHooks,
@@ -223,6 +230,7 @@ export default tseslint.config(
         ...RESOURCE_SELECTORS,
         PIPELINE_CALL_SELECTOR,
         INITIAL_CONTENTS_SELECTOR,
+        RAW_BUFFER_USAGE_SELECTOR,
       ],
     },
   },

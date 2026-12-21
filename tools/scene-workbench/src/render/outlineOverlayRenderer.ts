@@ -3,11 +3,11 @@
  * line list of its edges, then one instanced handle per corner. Depth-tested 'always' and never
  * writing depth, so it must draw after every scene pass.
  */
+import { vertexBuffer } from '../../../../src/services/gpu/resources/vertexBuffer';
 import type { OutlineOverlayRenderer } from '../../@types/OutlineOverlayRenderer';
 import type { SceneTargetOptions } from '../../@types/SceneTargetOptions';
 import { createRenderer } from '../../../../src/services/gpu/createRenderer';
 import { rendererDef } from '../../../../src/services/gpu/rendererDef';
-import { bufferSlot } from '../../../../src/services/gpu/resources/bufferSlot';
 import { scratchPool } from '../../../../src/services/gpu/resources/scratchPool';
 import { outlineOverlayPipeline } from './pipelines/outlineOverlayPipeline';
 
@@ -24,9 +24,9 @@ export function createOutlineOverlayRenderer(
         handle: outlineOverlayPipeline('handle', opts),
       },
       resources: {
-        edges: bufferSlot(GPUBufferUsage.VERTEX),
+        edges: vertexBuffer({ resizable: true }),
         edgeFloats: scratchPool(),
-        corners: bufferSlot(GPUBufferUsage.VERTEX),
+        corners: vertexBuffer({ resizable: true }),
         cornerFloats: scratchPool(),
       },
     }),

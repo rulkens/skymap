@@ -6,11 +6,11 @@
  * decayed object costs no vertex work. The pick (`satellitePickRenderer`) reads the same instances.
  */
 
+import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
 import type { SatellitePointRenderer } from '../@types/SatellitePointRenderer';
 import type { SatellitePointPipelineOptions } from '../@types/SatellitePointPipelineOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../services/gpu/renderers/bodies/render/uniforms/trailOcclusionUniforms';
@@ -33,7 +33,7 @@ export function createSatellitePointRenderer(
         uniforms: uniformBuffer(SATELLITE_UNIFORM_LAYOUT.size),
         occluders: uniformBuffer(TRAIL_OCCLUSION_UNIFORMS.size),
         profiles: uniformBuffer(profileBytes),
-        instances: bufferSlot(GPUBufferUsage.VERTEX),
+        instances: vertexBuffer({ resizable: true }),
       },
     }),
   );

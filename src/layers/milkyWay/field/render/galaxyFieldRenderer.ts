@@ -3,9 +3,9 @@
  * header uniforms and two one-record component buffers; the bigger memory lives with the ISM
  * and volume renderers and is filled by jobs when the field first shows.
  */
+import { storageBuffer } from '../../../../services/gpu/resources/storageBuffer';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import type { GalaxyFieldRenderer } from '../@types/GalaxyFieldRenderer';
 import { FIELD_COMPONENT_FLOATS } from '../header/utils/packFieldUniforms';
@@ -43,14 +43,16 @@ export function createGalaxyFieldRenderer(
         shellsUniforms: uniformBuffer(FIELD_UNIFORMS.size),
         youngUniforms: uniformBuffer(FIELD_UNIFORMS.size),
         digUniforms: uniformBuffer(FIELD_UNIFORMS.size),
-        fieldComps: bufferSlot(
-          GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
-          FIELD_COMPONENT_FLOATS * 4,
-        ),
-        hiiComps: bufferSlot(
-          GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
-          FIELD_COMPONENT_FLOATS * 4,
-        ),
+        fieldComps: storageBuffer({
+          resizable: true,
+          initialBytes: FIELD_COMPONENT_FLOATS * 4,
+          copySource: true,
+        }),
+        hiiComps: storageBuffer({
+          resizable: true,
+          initialBytes: FIELD_COMPONENT_FLOATS * 4,
+          copySource: true,
+        }),
         dustMapSampler: DUST_MAP_SAMPLER,
       },
     }),

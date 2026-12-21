@@ -4,11 +4,11 @@
  * is 1 px wide), drawn additively into the HDR target with a per-frame fade block.
  */
 
+import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
 import type { FilamentRenderer } from '../@types/FilamentRenderer';
 import type { FilamentRendererOptions } from '../@types/FilamentRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
@@ -30,7 +30,7 @@ export function createFilamentRenderer(
         uniforms: uniformBuffer(FILAMENT_UNIFORMS.size),
         fade: uniformBuffer(FILAMENT_FADE_UNIFORMS.size),
         quad: meshBuffers({ positions: UNIT_QUAD_STRIP_CORNERS, indices: UNIT_QUAD_INDICES }),
-        segments: bufferSlot(GPUBufferUsage.VERTEX),
+        segments: vertexBuffer({ resizable: true }),
       },
     }),
   );

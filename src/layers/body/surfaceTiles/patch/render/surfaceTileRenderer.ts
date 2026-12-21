@@ -1,8 +1,8 @@
+import { storageBuffer } from '../../../../../services/gpu/resources/storageBuffer';
 import type { SurfaceTileRenderer } from '../@types/SurfaceTileRenderer';
 import type { SurfaceTileRendererOptions } from '../@types/SurfaceTileRendererOptions';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
-import { bufferSlot } from '../../../../../services/gpu/resources/bufferSlot';
 import { meshBuffers } from '../../../../../services/gpu/resources/meshBuffers';
 import { scratch } from '../../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
@@ -45,10 +45,10 @@ export function createSurfaceTileRenderer(
       },
       resources: {
         uniforms: uniformBuffer(SURFACE_TILE_UNIFORMS.size),
-        patches: bufferSlot(
-          GPUBufferUsage.STORAGE,
-          SURFACE_TILE_INITIAL_PATCH_CAPACITY * PATCH_INSTANCE.size,
-        ),
+        patches: storageBuffer({
+          resizable: true,
+          initialBytes: SURFACE_TILE_INITIAL_PATCH_CAPACITY * PATCH_INSTANCE.size,
+        }),
         // Indices only: every vertex is derived from `vertex_index` and the patch record.
         indices: meshBuffers({ indices: surfacePatchIndices(SURFACE_TILE_MESH_RESOLUTION) }),
         baseSampler: SURFACE_TILE_BASE_SAMPLER,

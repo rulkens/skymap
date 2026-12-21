@@ -1,13 +1,17 @@
+import { storageBuffer } from '../../../../src/services/gpu/resources/storageBuffer';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
 import { createResource } from '../../../../src/services/gpu/resources/createResource';
 import { ensureBufferBytes } from '../../../../src/services/gpu/resources/ensureBufferBytes';
-import { bufferSlot } from '../../../../src/services/gpu/resources/bufferSlot';
 
 describe('ensureBufferBytes', () => {
   it('keeps the buffer while it fits, else doubles it and frees the old one', () => {
     const device = fakeGpuDevice();
-    const slot = createResource(device, bufferSlot(GPUBufferUsage.STORAGE, 100), 'test.slot');
+    const slot = createResource(
+      device,
+      storageBuffer({ resizable: true, initialBytes: 100 }),
+      'test.slot',
+    );
     const first = ensureBufferBytes(device, slot, 100);
     expect(ensureBufferBytes(device, slot, 100)).toBe(first);
     const destroy = vi.spyOn(first, 'destroy');

@@ -11,6 +11,15 @@ const USAGE = {
   readbackBuffer: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
 };
 
+/** The usage flags a storage spec's named uses add. */
+function storageUses(spec: StorageBufferSpec): GPUBufferUsageFlags {
+  return (
+    (spec.indirect ? GPUBufferUsage.INDIRECT : 0) |
+    (spec.vertex ? GPUBufferUsage.VERTEX : 0) |
+    (spec.copySource ? GPUBufferUsage.COPY_SRC : 0)
+  );
+}
+
 /** The GPU buffer a uniform, storage or vertex buffer spec describes, named `label`; a slotted uniform's slot may not exceed the slot stride. */
 export function createBufferResource(
   device: GPUDevice,
@@ -32,7 +41,7 @@ export function createBufferResource(
       spec.kind === 'uniformBuffer' && spec.slots !== undefined
         ? spec.slots * UNIFORM_SLOT_STRIDE
         : spec.bytes,
-    usage: USAGE[spec.kind] | (spec.kind === 'storageBuffer' ? (spec.extraUsage ?? 0) : 0),
+    usage: USAGE[spec.kind] | (spec.kind === 'storageBuffer' ? storageUses(spec) : 0),
   });
   if (spec.kind !== 'readbackBuffer' && spec.initial) {
     device.queue.writeBuffer(buffer, 0, spec.initial as GPUAllowSharedBufferSource);

@@ -1,8 +1,8 @@
+import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
 import type { StructureMarkerRenderer } from '../@types/StructureMarkerRenderer';
 import type { StructureMarkerRendererOptions } from '../@types/StructureMarkerRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { MARKER_FADE_DUMMY_BYTES } from '../data/structureMarkerInstance.constants';
 import { MARKER_CAMERA_UNIFORMS } from './uniforms/structureMarkerCameraUniforms';
@@ -35,7 +35,7 @@ export function createStructureMarkerRenderer(
         camera: uniformBuffer(MARKER_CAMERA_UNIFORMS.size),
         pickCamera: uniformBuffer(MARKER_CAMERA_UNIFORMS.size),
         fade: uniformBuffer(MARKER_FADE_DUMMY_BYTES),
-        instances: bufferSlot(GPUBufferUsage.VERTEX),
+        instances: vertexBuffer({ resizable: true }),
         ...structureMarkerSourceSpecs(opts.codeOf),
       },
     }),

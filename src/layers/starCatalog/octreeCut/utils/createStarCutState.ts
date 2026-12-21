@@ -1,3 +1,4 @@
+import type { StorageBufferOptions } from '../../../../@types/rendering/resources/StorageBufferOptions';
 import type { OctreeCutState } from '../@types/OctreeCutState';
 import type { Octree } from '../../../../@types/octree/Octree';
 import type { OctreeDrawStream } from '../@types/OctreeDrawStream';
@@ -32,18 +33,17 @@ export function createStarCutState(
   slotRows: GPUBuffer,
   streams: Readonly<Record<OctreeDrawStream, GPUBuffer>>,
 ): OctreeCutState {
-  const make = (name: string, words: number, extraUsage?: GPUBufferUsageFlags): GPUBuffer =>
+  const make = (name: string, words: number, options?: StorageBufferOptions): GPUBuffer =>
     createResource(
       device,
-      storageBuffer(Math.max(1, words) * WORD_BYTES, undefined, extraUsage),
+      storageBuffer(Math.max(1, words) * WORD_BYTES, options),
       `starCut.${name}[${label}]`,
     );
   const rows = starCutPoolRows(octree, slots);
   const opacity = make('opacity', rows * OPACITY_CHANNELS);
   const leafList = make('leaf-list', leafListCapacity(octree, slots));
   const aggList = make('agg-list', rows);
-  const draws = make('draws', CUT_DRAWS_WORDS, GPUBufferUsage.INDIRECT);
-  device.queue.writeBuffer(draws, 0, initialCutDraws());
+  const draws = make('draws', CUT_DRAWS_WORDS, { indirect: true, initial: initialCutDraws() });
   const hist = make('hist', CUT_HIST_WORDS);
   const uniforms = createResource(
     device,

@@ -6,11 +6,11 @@
  * buffer is rewritten on every draw, and grows to the batch it is given.
  */
 
+import { storageBuffer } from '../../../resources/storageBuffer';
 import type { OrbitTrailRenderer } from '../@types/OrbitTrailRenderer';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
-import { bufferSlot } from '../../../resources/bufferSlot';
 import { ORBIT_TRAIL_INSTANCE_STRIDE } from '../data/orbitTrailInstanceStride.constants';
 import { ORBIT_TRAIL_INITIAL_TRAILS } from '../data/orbitTrailInitialTrails.constants';
 import { TRAIL_OCCLUSION_UNIFORMS } from './uniforms/trailOcclusionUniforms';
@@ -27,10 +27,11 @@ export function createOrbitTrailRenderer(
       pipelines: { ribbon: orbitTrailPipeline({ targetFormat }) },
       resources: {
         occluders: uniformBuffer(TRAIL_OCCLUSION_UNIFORMS.size),
-        instances: bufferSlot(
-          GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX,
-          ORBIT_TRAIL_INITIAL_TRAILS * ORBIT_TRAIL_INSTANCE_STRIDE,
-        ),
+        instances: storageBuffer({
+          resizable: true,
+          initialBytes: ORBIT_TRAIL_INITIAL_TRAILS * ORBIT_TRAIL_INSTANCE_STRIDE,
+          vertex: true,
+        }),
       },
     }),
   );

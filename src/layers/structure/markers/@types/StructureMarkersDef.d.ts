@@ -1,6 +1,6 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
-import type { BufferSlotSpec } from '../../../../@types/rendering/resources/BufferSlotSpec';
+import type { ResizableBufferSpec } from '../../../../@types/rendering/resources/ResizableBufferSpec';
 import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
 import type { StructureMarkerSourceSpecs } from './StructureMarkerSourceSpecs';
 
@@ -21,6 +21,6 @@ export type StructureMarkersDef = RendererDef<
     fade: UniformBufferSpec;
 
     /** Marker instances; `drawStructureMarkers` grows and rewrites it each draw. */
-    instances: BufferSlotSpec;
+    instances: ResizableBufferSpec;
   } & StructureMarkerSourceSpecs
 >;

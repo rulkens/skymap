@@ -1,9 +1,9 @@
+import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
 import type { GalaxyCatalogRecord } from '../@types/GalaxyCatalogRecord';
 import type { GalaxyPointRenderer } from '../@types/GalaxyPointRenderer';
 import type { GalaxyPointPipelineOptions } from '../@types/GalaxyPointPipelineOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { keyed } from '../../../../services/gpu/resources/keyed';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
@@ -39,7 +39,7 @@ export function createGalaxyPointRenderer(
         uniforms: uniformBuffer(bytes, { slots: VIEW_SLOT_COUNT }),
         uploaded: keyed(
           (id): GalaxyCatalogRecord => ({
-            vertex: bufferSlot(GPUBufferUsage.VERTEX),
+            vertex: vertexBuffer({ resizable: true }),
             fade: uniformBuffer(GALAXY_FADE_UNIFORMS.size, {
               slots: VIEW_SLOT_COUNT,
             }),

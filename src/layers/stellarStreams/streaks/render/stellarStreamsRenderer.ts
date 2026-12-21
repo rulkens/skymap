@@ -3,11 +3,11 @@
  * look per frame, each look through its own uniform block.
  */
 
+import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
 import type { StellarStreamsRenderer } from '../@types/StellarStreamsRenderer';
 import type { StellarStreamsRendererOptions } from '../@types/StellarStreamsRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { STELLAR_STREAMS_UNIFORMS } from './uniforms/stellarStreamsUniforms';
@@ -25,7 +25,7 @@ export function createStellarStreamsRenderer(
       resources: {
         streakUniforms: uniformBuffer(STELLAR_STREAMS_UNIFORMS.size),
         hazeUniforms: uniformBuffer(STELLAR_STREAMS_UNIFORMS.size),
-        particles: bufferSlot(GPUBufferUsage.VERTEX),
+        particles: vertexBuffer({ resizable: true }),
       },
     }),
   );

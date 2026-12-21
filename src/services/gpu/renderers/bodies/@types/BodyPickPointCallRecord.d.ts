@@ -1,4 +1,4 @@
-import type { BufferSlotSpec } from '../../../../../@types/rendering/resources/BufferSlotSpec';
+import type { ResizableBufferSpec } from '../../../../../@types/rendering/resources/ResizableBufferSpec';
 import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
 
 /**
@@ -7,5 +7,5 @@ import type { UniformBufferSpec } from '../../../../../@types/rendering/resource
  */
 export type BodyPickPointCallRecord = {
   uniforms: UniformBufferSpec;
-  instances: BufferSlotSpec;
+  instances: ResizableBufferSpec;
 };

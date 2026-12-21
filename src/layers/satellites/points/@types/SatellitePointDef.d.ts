@@ -1,6 +1,6 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
-import type { BufferSlotSpec } from '../../../../@types/rendering/resources/BufferSlotSpec';
+import type { ResizableBufferSpec } from '../../../../@types/rendering/resources/ResizableBufferSpec';
 import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
 
 /**
@@ -20,6 +20,6 @@ export type SatellitePointDef = RendererDef<
     profiles: UniformBufferSpec;
 
     /** The sweep's satellite records; `uploadSatelliteSweep` replaces it with each sweep, `clearSatelliteSweep` empties it. */
-    instances: BufferSlotSpec;
+    instances: ResizableBufferSpec;
   }
 >;

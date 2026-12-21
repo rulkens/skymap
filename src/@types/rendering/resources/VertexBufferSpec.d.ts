@@ -1,7 +1,7 @@
 /**
  * A fixed-size vertex buffer: a static quad (`initial`) or an instance buffer of a known cap a draw
  * refills; materialises to a `GPUBuffer` that never changes. Pick `meshBuffers` for a mesh in hand,
- * `bufferSlot` for a size that grows or arrives with data.
+ * a `resizable` vertex buffer for a size that grows or arrives with data.
  */
 export type VertexBufferSpec = {
   readonly kind: 'vertexBuffer';

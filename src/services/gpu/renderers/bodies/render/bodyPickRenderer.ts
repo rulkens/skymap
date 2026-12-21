@@ -4,12 +4,12 @@
  * `drawBodyPickSphere`, and a sub-pixel point partition per `drawBodyPickPoints`.
  */
 
+import { vertexBuffer } from '../../../resources/vertexBuffer';
 import type { BodyPickRenderer } from '../@types/BodyPickRenderer';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { meshBuffers } from '../../../resources/meshBuffers';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
-import { bufferSlot } from '../../../resources/bufferSlot';
 import { keyed } from '../../../resources/keyed';
 import { scratchPool } from '../../../resources/scratchPool';
 import {
@@ -48,10 +48,10 @@ export function createBodyPickRenderer(device: GPUDevice, reversedZ: boolean): B
         pointCalls: keyed(
           (slot): BodyPickPointCallRecord => ({
             uniforms: uniformBuffer(BODY_PICK_SLOT_STRIDE),
-            instances: bufferSlot(
-              GPUBufferUsage.VERTEX,
-              BODY_PICK_INITIAL_POINTS * BODY_PICK_GLINT_STRIDE,
-            ),
+            instances: vertexBuffer({
+              resizable: true,
+              initialBytes: BODY_PICK_INITIAL_POINTS * BODY_PICK_GLINT_STRIDE,
+            }),
           }),
         ),
         staging: scratchPool(),

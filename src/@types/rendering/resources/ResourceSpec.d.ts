@@ -1,9 +1,9 @@
-import type { BufferSlotSpec } from './BufferSlotSpec';
 import type { KeyedSpec } from './KeyedSpec';
 import type { ResourceSpecRecord } from './ResourceSpecRecord';
 import type { MapLayersSpec } from './MapLayersSpec';
 import type { MeshBuffersSpec } from './MeshBuffersSpec';
 import type { ReadbackBufferSpec } from './ReadbackBufferSpec';
+import type { ResizableBufferSpec } from './ResizableBufferSpec';
 import type { RegistrySpec } from './RegistrySpec';
 import type { SamplerSpec } from './SamplerSpec';
 import type { ScratchSpec } from './ScratchSpec';
@@ -22,7 +22,7 @@ export type ResourceSpec =
   | SamplerSpec
   | TextureSpec
   | MapLayersSpec
-  | BufferSlotSpec
+  | ResizableBufferSpec
   | KeyedSpec<ResourceSpecRecord, never>
   | ScratchSpec
   | RegistrySpec;

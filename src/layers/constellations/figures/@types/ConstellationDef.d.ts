@@ -1,6 +1,6 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
-import type { BufferSlotSpec } from '../../../../@types/rendering/resources/BufferSlotSpec';
+import type { ResizableBufferSpec } from '../../../../@types/rendering/resources/ResizableBufferSpec';
 import type { MeshBuffersSpec } from '../../../../@types/rendering/resources/MeshBuffersSpec';
 import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
 
@@ -16,6 +16,6 @@ export type ConstellationDef = RendererDef<
     quad: MeshBuffersSpec<'positions'>;
 
     /** Line-segment instances; replaced when a constellation artifact commits, rewritten each draw with camera-relative positions. */
-    instances: BufferSlotSpec;
+    instances: ResizableBufferSpec;
   }
 >;

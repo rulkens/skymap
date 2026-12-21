@@ -7,13 +7,13 @@
  * uniform slot and head record, so two draws in one frame never share a pending write.
  */
 
+import { storageBuffer } from '../../../resources/storageBuffer';
 import type { SampledTrailRenderer } from '../@types/SampledTrailRenderer';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import VERTEX from '../../../shaders/bodies/sampledTrail/vertex.wesl?static';
 import { scratch } from '../../../resources/scratch';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
-import { bufferSlot } from '../../../resources/bufferSlot';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { SAMPLED_TRAIL_MAX_DRAWS } from '../data/sampledTrailMaxDraws.constants';
 import { SAMPLED_TRAIL_INITIAL_VERTICES } from '../data/sampledTrailInitialVertices.constants';
@@ -34,10 +34,11 @@ export function createSampledTrailRenderer(
       resources: {
         occluders: uniformBuffer(TRAIL_OCCLUSION_UNIFORMS.size),
         slots: uniformBuffer(SAMPLED_TRAIL_SLOT_STRIDE * SAMPLED_TRAIL_MAX_DRAWS),
-        geometry: bufferSlot(
-          GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX,
-          SAMPLED_TRAIL_INITIAL_VERTICES * SAMPLED_TRAIL_VERTEX_STRIDE,
-        ),
+        geometry: storageBuffer({
+          resizable: true,
+          initialBytes: SAMPLED_TRAIL_INITIAL_VERTICES * SAMPLED_TRAIL_VERTEX_STRIDE,
+          vertex: true,
+        }),
         heads: vertexBuffer(2 * SAMPLED_TRAIL_VERTEX_STRIDE * SAMPLED_TRAIL_MAX_DRAWS),
         headScratch: scratch({
           floats: (2 * SAMPLED_TRAIL_VERTEX_STRIDE) / 4,

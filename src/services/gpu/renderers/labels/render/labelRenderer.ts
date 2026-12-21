@@ -52,7 +52,7 @@ export function createLabelRenderer(
         records: storageBuffer(
           LABEL_RECORD_CAPACITY * LABEL_RECORD_WORDS * Float32Array.BYTES_PER_ELEMENT,
         ),
-        styles: storageBuffer(styleTable.byteLength, styleTable),
+        styles: storageBuffer(styleTable.byteLength, { initial: styleTable }),
         glyphs: vertexBuffer(LABEL_GLYPH_CAPACITY * GLYPH_INSTANCE_BYTES),
         corners: vertexBuffer(UNIT_QUAD_STRIP_CORNERS.byteLength, UNIT_QUAD_STRIP_CORNERS),
         depthFrame: uniformBuffer(OCCLUSION_DEPTH_UNIFORM_BYTES),
