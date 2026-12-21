@@ -14,6 +14,7 @@ import { COSMO, NEAR0, deriveSlabs } from '../../../../src/services/engine/frame
 import type { CaptureFaceInput } from '../../../../src/@types/engine/frame/CaptureFaceInput';
 import type { ContentPass } from '../../../../src/@types/engine/frame/ContentPass';
 import type { CubeFace } from '../../../../src/@types/rendering/CubeFace';
+import type { DepthSampledPasses } from '../../../../src/@types/engine/frame/DepthSampledPasses';
 import type { FrameStep } from '../../../../src/@types/engine/frame/FrameStep';
 import type { FrameStepSpec } from '../../../../src/@types/engine/frame/FrameStepSpec';
 import type { FrameInputs } from '../../../../src/services/engine/frame/expandFrameOrder';
@@ -341,21 +342,22 @@ describe('expandFrameOrder — the per-frame fan-outs', () => {
   });
 
   it('the real body roster samples depth after every opaque row and both shells', () => {
-    // The two rows in the marker READ that depth: the contact decals project
-    // onto it, and the atmosphere shell classifies each ray by it. Anything
-    // that stamps depth must therefore be listed before them, and only the
-    // meshes — which want the shell already drawn behind them — after.
+    // The marker's passes READ that depth (decals project onto it, the atmosphere shell classifies
+    // each ray by it), so whatever stamps depth is listed before the marker and only the meshes,
+    // which want the shell already drawn behind them, after. Names come from the roster itself.
+    const roster = FRAME_ORDER.flatMap((spec) =>
+      spec.kind === 'foreground' ? [spec.bodyPasses] : [],
+    )[0]!;
+    const at = roster.findIndex((entry) => typeof entry !== 'string');
+    const marker = roster[at] as DepthSampledPasses;
     const steps = program({ foregroundChain: [3] });
     const first = steps.findIndex(
       (step) => step.kind === 'render' && step.target === 'foreground:0',
     );
-    expect(namesOf(steps[first + 1])).toEqual(['contact-shadows', 'atmosphere-shell']);
-    expect(namesOf(steps[first + 2])).toEqual([
-      'mission-meshes',
-      'body-meshes',
-      'earth-scene-meshes',
-      'probe-sphere-meshes',
-    ]);
+    expect(at).toBeGreaterThan(0);
+    expect(namesOf(steps[first])).toEqual(roster.slice(0, at));
+    expect(namesOf(steps[first + 1])).toEqual(marker.sampleDepth);
+    expect(namesOf(steps[first + 2])).toEqual(roster.slice(at + 1));
   });
 
   it('refuses a body roster with a second marker', () => {
