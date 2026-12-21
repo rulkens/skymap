@@ -22,6 +22,15 @@ export function createResource(device: GPUDevice, spec: ResourceSpec): unknown {
       return createBodyMapLayers(device, spec);
     case 'texture':
       return createTextureResource(device, spec);
+    case 'growableBuffer':
+      return {
+        spec,
+        buffer: createBufferResource(device, {
+          kind: 'storageBuffer',
+          label: spec.label,
+          bytes: spec.bytes,
+        }),
+      };
     case 'keyed':
       return { spec, cache: new Map() };
   }

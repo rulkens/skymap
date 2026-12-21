@@ -7,6 +7,8 @@ import { descriptorOf, fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuD
 import { commandsNamed, fakeRenderPass } from '../../../../../helpers/gpu/fakePass';
 import { compiled } from '../../../../../helpers/gpu/trivialPipelineSpec';
 import { drawSurfaceTiles } from '../../../../../../src/layers/body/surfaceTiles/patch/render/draw/drawSurfaceTiles';
+import { PATCH_INSTANCE } from '../../../../../../src/layers/body/surfaceTiles/patch/data/patchInstance';
+import { SURFACE_TILE_INITIAL_PATCH_CAPACITY } from '../../../../../../src/layers/body/surfaceTiles/patch/data/surfaceTileInitialPatchCapacity';
 import { ready } from '../../../../../../src/services/gpu/ready';
 
 const RADIUS_M = 6_371_000;
@@ -99,6 +101,26 @@ describe('drawSurfaceTiles', () => {
     const { pass, commands } = fakeRenderPass(device);
     drawSurfaceTiles(pass, view, drawArgs(BARE, false, []));
     expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(0);
+  });
+
+  it('writes a cut longer than the initial buffer in full, growing the buffer', async () => {
+    const { device, view } = await build();
+    const { pass, commands } = fakeRenderPass(device);
+    const count = SURFACE_TILE_INITIAL_PATCH_CAPACITY + 5;
+    drawSurfaceTiles(
+      pass,
+      view,
+      drawArgs(
+        BARE,
+        false,
+        Array.from({ length: count }, () => TILE),
+      ),
+    );
+    expect(commandsNamed(commands, 'drawIndexed')[0]!.args[1]).toBe(count);
+    const patches = view.resources.patches.buffer;
+    expect(patches.size).toBeGreaterThanOrEqual(count * PATCH_INSTANCE.size);
+    const written = device.calls.writeBuffer.find((w) => w.buffer === patches)!;
+    expect(written.size).toBe((count * PATCH_INSTANCE.size) / 4);
   });
 
   it('both variants draw in both cull modes through the fake pass', async () => {

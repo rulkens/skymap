@@ -29,7 +29,13 @@ export type FakeGpuCalls = {
   readonly createRenderPipelineAsync: GPURenderPipelineDescriptor[];
   readonly createComputePipeline: GPUComputePipelineDescriptor[];
   readonly createComputePipelineAsync: GPUComputePipelineDescriptor[];
-  readonly writeBuffer: { buffer: GPUBuffer; offset: number; data: unknown }[];
+  readonly writeBuffer: {
+    buffer: GPUBuffer;
+    offset: number;
+    data: unknown;
+    /** The element count passed to `writeBuffer`, when given. */
+    size?: number;
+  }[];
   readonly writeTexture: { destination: GPUTexelCopyTextureInfo; data: unknown }[];
   /** Command encoder copy*, clearBuffer and resolveQuerySet calls, in order. */
   readonly copies: FakePassCommand[];
@@ -172,8 +178,13 @@ export function fakeGpuDevice(): GPUDevice & { readonly calls: FakeGpuCalls } {
   }
 
   const queue = {
-    writeBuffer: (buffer: GPUBuffer, offset: number, data: unknown) =>
-      void calls.writeBuffer.push({ buffer, offset, data }),
+    writeBuffer: (
+      buffer: GPUBuffer,
+      offset: number,
+      data: unknown,
+      _dataOffset?: number,
+      size?: number,
+    ) => void calls.writeBuffer.push({ buffer, offset, data, size }),
     writeTexture: (destination: GPUTexelCopyTextureInfo, data: unknown) =>
       void calls.writeTexture.push({ destination, data }),
     copyExternalImageToTexture: () => undefined,

@@ -11,14 +11,14 @@ import type { SurfaceTileRenderer } from '../@types/SurfaceTileRenderer';
 import type { SurfaceTileRendererOptions } from '../@types/SurfaceTileRendererOptions';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
+import { growableBuffer } from '../../../../../services/gpu/resources/growableBuffer';
 import { meshBuffers } from '../../../../../services/gpu/resources/meshBuffers';
-import { storageBuffer } from '../../../../../services/gpu/resources/storageBuffer';
 import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
 import { MESH_SHADOW_CASTERS_BYTES } from '../../../../../data/mesh/meshShadowCastersLayout';
 import { SURFACE_TILE_MESH_RESOLUTION } from '../../format/data/surfaceTileParams';
 import { PATCH_INSTANCE } from '../data/patchInstance';
 import { SURFACE_TILE_MESH_SHADOW_SAMPLER } from '../data/surfaceTileMeshShadowSampler';
-import { SURFACE_TILE_PATCH_CAPACITY } from '../data/surfaceTilePatchCapacity';
+import { SURFACE_TILE_INITIAL_PATCH_CAPACITY } from '../data/surfaceTileInitialPatchCapacity';
 import { SURFACE_TILE_ATLAS_SAMPLER, SURFACE_TILE_BASE_SAMPLER } from '../data/surfaceTileSamplers';
 import {
   SURFACE_TILE_HORIZON_STAND_IN,
@@ -44,9 +44,9 @@ export function createSurfaceTileRenderer(
       },
       resources: {
         uniforms: uniformBuffer('surface-tile-uniform-buffer', SURFACE_TILE_UNIFORMS.size),
-        patches: storageBuffer(
+        patches: growableBuffer(
           'surface-tile-patch-instances',
-          SURFACE_TILE_PATCH_CAPACITY * PATCH_INSTANCE.size,
+          SURFACE_TILE_INITIAL_PATCH_CAPACITY * PATCH_INSTANCE.size,
         ),
         // Indices only: every vertex is derived from `vertex_index` and the patch record.
         indices: meshBuffers('surface-tile', [], surfacePatchIndices(SURFACE_TILE_MESH_RESOLUTION)),

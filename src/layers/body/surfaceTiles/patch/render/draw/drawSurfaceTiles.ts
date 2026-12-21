@@ -2,6 +2,7 @@ import type { SurfaceEffect } from '../../../format/@types/SurfaceEffect';
 import type { Ready } from '../../../../../../@types/rendering/Ready';
 import type { SurfaceTileDef } from '../../@types/SurfaceTileDef';
 import type { SurfaceTileDrawArgs } from '../../@types/SurfaceTileDrawArgs';
+import { ensureBufferBytes } from '../../../../../../services/gpu/resources/ensureBufferBytes';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { IDENTITY_MAT3 } from '../../../../../../utils/math/identityMat3';
 import { packMeshShadowCasters } from '../../../../../../utils/gpu/packMeshShadowCasters';
@@ -13,12 +14,11 @@ import { SURFACE_TILE_PRODUCTS } from '../../../format/data/surfaceTileProducts'
 import { surfaceEffectsKey } from '../../../plan/subsystems/surfaceEffectsKey';
 import { SURFACE_TILE_LANE_SPECS } from '../../../stream/data/surfaceTileLaneSpecs';
 import { PATCH_INSTANCE } from '../../data/patchInstance';
-import { SURFACE_TILE_PATCH_CAPACITY } from '../../data/surfaceTilePatchCapacity';
 import { SURFACE_TILE_SHARED_LAYOUT_ENTRIES } from '../../data/surfaceTileSharedLayoutEntries';
 import { SURFACE_TILE_UNIFORMS } from '../../data/surfaceTileUniforms';
 import { SURFACE_TILE_VARIANTS } from '../../data/surfaceTileVariants';
 import { fillPatchInstanceColumns } from '../../utils/fillPatchInstanceColumns';
-import { PATCH_INSTANCE_SCRATCH } from '../../utils/patchInstanceScratch';
+import { patchInstanceScratch } from '../../utils/patchInstanceScratch';
 import { surfaceTileMeshShadowBindGroup } from '../../utils/surfaceTileMeshShadowBindGroup';
 
 const uniformScratch = new Float32Array(SURFACE_TILE_UNIFORMS.size / 4);
@@ -41,7 +41,7 @@ export function drawSurfaceTiles(
   const { tiles, eyeRelBodyM, radiusM, effects, effectInputs, shading, meshShadows, atlasViews } =
     args;
   if (tiles.length === 0) return;
-  const tileCount = Math.min(tiles.length, SURFACE_TILE_PATCH_CAPACITY);
+  const tileCount = tiles.length;
 
   const key = surfaceEffectsKey(effects);
   const suppliedKey = surfaceEffectsKey(
@@ -61,7 +61,8 @@ export function drawSurfaceTiles(
   const { materialMap, nightLights, cloudShadows } = effectInputs;
 
   // REAL time, read once per draw: the fade must run while the sim clock is paused or scaled.
-  const { columns, bytes } = PATCH_INSTANCE_SCRATCH;
+  const { columns, bytes } = patchInstanceScratch(tileCount);
+  const patches = ensureBufferBytes(device, resources.patches, tileCount * PATCH_INSTANCE.size);
   fillPatchInstanceColumns(
     columns,
     tiles,
@@ -72,7 +73,7 @@ export function drawSurfaceTiles(
     args.noShadows,
   );
   writeInstances(PATCH_INSTANCE, bytes, columns, tileCount);
-  device.queue.writeBuffer(resources.patches, 0, bytes, 0, (tileCount * PATCH_INSTANCE.size) / 4);
+  device.queue.writeBuffer(patches, 0, bytes, 0, (tileCount * PATCH_INSTANCE.size) / 4);
 
   writeUniforms(SURFACE_TILE_UNIFORMS, uniformScratch, {
     vp: args.vp,
@@ -127,7 +128,7 @@ export function drawSurfaceTiles(
       { binding: 0, resource: { buffer: resources.uniforms } },
       {
         binding: 1,
-        resource: { buffer: resources.patches, size: tileCount * PATCH_INSTANCE.size },
+        resource: { buffer: patches, size: tileCount * PATCH_INSTANCE.size },
       },
       { binding: 4, resource: resources.atlasSampler },
       ...atlasEntries,
