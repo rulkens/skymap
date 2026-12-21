@@ -5,7 +5,4 @@ import type { EngineGpuHandles } from './EngineGpuHandles';
 // reasoning is on its `EngineGpuHandles` field doc).
 // pickRenderer / pickProgram ARE covered (rows constructed from wireInput.ts,
 // not initGpu.ts — see the "in scope, later phase" note).
-export type GpuHandleKey = Exclude<
-  keyof EngineGpuHandles,
-  'fontAtlases' | 'uiCtx' | 'timingService' | 'memory'
->;
+export type GpuHandleKey = Exclude<keyof EngineGpuHandles, 'uiCtx' | 'timingService' | 'memory'>;

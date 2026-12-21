@@ -32,6 +32,7 @@ import { bodyMeshesPass } from './meshes/passes/bodyMeshesPass';
 import { skyViewCompute } from './atmosphere/computes/skyViewCompute';
 import { atmosphereRosterPlanner } from './atmosphere/present/atmosphereRosterPlanner';
 import { aerialPerspectiveCompute } from './atmosphere/computes/aerialPerspectiveCompute';
+import { holdUntilEarthMesh } from './earth/passes/holdUntilEarthMesh';
 import { bodyAssetRows } from './textures/load/bodyAssetRows';
 import { BODY_BODY_ROWS } from './bodies/bodyBodyRows';
 import { meshPresentationsOf } from '../../utils/meshBodies/meshPresentationsOf';
@@ -43,8 +44,6 @@ import { bodySearch } from './selection/present/bodySearch';
 import { BODY_TRAIL_ELEMENTS } from './orbitTrails/data/bodyTrailElements';
 import { SMALL_BODY_TRAIL_IDS } from './orbitTrails/data/smallBodyTrailIds';
 import { BODY_SAMPLED_TRAIL_ROWS } from './sampledTrails/data/bodySampledTrailRows';
-import { BODY_TRACK_IDS } from './sampledTrails/data/bodyTrackIds';
-import { loadSampledTracksSaga } from '../../services/bodies/loadSampledTracksSaga';
 import { bodyLabelSource } from './labels/present/bodyLabelSource';
 import { bodyLayerExhibits } from './exhibits/exhibits';
 import BodyDetailCardContainer from './card/ui/BodyDetailCardContainer';
@@ -74,18 +73,20 @@ export const bodyLayer = defineLayer({
   create,
   destroy,
   passes: (runtime) => [
-    earthPass(runtime),
-    surfaceTilesPass(runtime),
+    ...[
+      earthPass(runtime),
+      surfaceTilesPass(runtime),
+      cloudShellPass(runtime),
+      atmosphereShellPass(runtime),
+      aerialPerspectivePass(runtime),
+      atmosphereProbeSkyPass(runtime),
+      atmosphereProbeShellPass(runtime),
+    ].map((pass) => holdUntilEarthMesh(runtime, pass)),
     terrainPickMarkerPass(runtime),
-    cloudShellPass(runtime),
     planetsPass(runtime),
     texturedBodiesPass(runtime),
     ringsPass(runtime),
     bodyGlintsPass(runtime),
-    atmosphereShellPass(runtime),
-    aerialPerspectivePass(runtime),
-    atmosphereProbeSkyPass(runtime),
-    atmosphereProbeShellPass(runtime),
     bodyMeshesPass(runtime),
   ],
   computes: (runtime) => [skyViewCompute(runtime), aerialPerspectiveCompute(runtime)],
@@ -94,7 +95,7 @@ export const bodyLayer = defineLayer({
     ...meshPresentationsOf(BODY_BODY_ROWS).map((p) => meshAssetRow(runtime.meshBodies, p)),
   ],
   planners: (runtime) => [surfaceTilePlanner(runtime), atmosphereRosterPlanner],
-  sagas: [watchDebugPanelWakeSaga, loadSampledTracksSaga(BODY_TRACK_IDS)],
+  sagas: [watchDebugPanelWakeSaga],
   terrain,
   guides: (runtime) => ({
     screenLabels: [bodyLabelSource(runtime)],

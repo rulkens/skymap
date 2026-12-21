@@ -1,5 +1,4 @@
 import type { GpuContext } from '../../../../packages/shared/src/@types/rendering/GpuContext';
-import type { LoadedFontAtlases } from '../../rendering/LoadedFontAtlases';
 
 // Shared prerequisites every row's `construct` may read — and ONLY what a
 // row may read: a `construct` closure must close over nothing but its
@@ -14,5 +13,4 @@ import type { LoadedFontAtlases } from '../../rendering/LoadedFontAtlases';
 // instead of re-spreading it from parts.
 export type GpuHandleConstructDeps = {
   readonly ctx: GpuContext;
-  readonly fontAtlases: LoadedFontAtlases;
 };

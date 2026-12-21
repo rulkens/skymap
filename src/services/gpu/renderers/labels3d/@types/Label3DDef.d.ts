@@ -1,5 +1,7 @@
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
+import type { LoadedFontAtlases } from '../../../../../@types/rendering/LoadedFontAtlases';
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
+import type { KeyedSpec } from '../../../../../@types/rendering/resources/KeyedSpec';
 import type { FloatScratchSpec } from '../../../../../@types/rendering/resources/FloatScratchSpec';
 import type { SamplerSpec } from '../../../../../@types/rendering/resources/SamplerSpec';
 import type { StorageBufferSpec } from '../../../../../@types/rendering/resources/StorageBufferSpec';
@@ -29,7 +31,8 @@ export type Label3DDef = RendererDef<
     repeatIndex: FloatScratchSpec;
     /** Column: each glyph's atlas layer. */
     fontIndex: FloatScratchSpec;
-    atlas: TextureSpec;
+    /** The font atlas under its one key, made by the first `uploadLabels3D`; empty until the fonts land. */
+    atlas: KeyedSpec<{ texture: TextureSpec }, LoadedFontAtlases>;
     sampler: SamplerSpec;
   }
 >;

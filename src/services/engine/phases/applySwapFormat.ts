@@ -12,7 +12,7 @@ import type { SwapRendererSet } from '../../../@types/engine/handles/SwapRendere
  * repoints the `swap` row and swaps the rows. The store's desired format
  * (`state.desiredSwapFormat`) decides staleness: a build it no longer wants, or
  * one finishing after `destroy()`, is dropped. Builds nothing when `desired` is
- * live, nor before `renderTargets`/`uiCtx`/`fontAtlases` all exist (initGpu
+ * live, nor before `renderTargets`/`uiCtx` both exist (initGpu
  * builds them at different points). A repeated dispatch of one format during a
  * build starts a second build whose swap replaces the first: redundant, correct.
  */
@@ -21,7 +21,6 @@ export async function applySwapFormat(
   desired: GPUTextureFormat,
 ): Promise<void> {
   if (state.gpu.renderTargets === null || state.gpu.uiCtx === null) return;
-  if (state.gpu.fontAtlases === null) return;
 
   const renderTargets = state.gpu.renderTargets;
   if (renderTargets.specOf('swap').format === desired) return;

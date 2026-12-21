@@ -6,23 +6,23 @@
 
 ## Problem
 
-`deriveBodyStates(simDays)` looks like a function of time alone, but its result also depends on `trajectoryRegistry`, a module-level store that `loadSampledTracksSaga` fills after boot, once per Layer that lists it with its bodies' ids. The same `simDays` gives Voyager at Earth before the tracks load and at its real position afterwards.
+`deriveBodyStates(simDays)` looks like a function of time alone, but its result also depends on `trajectoryRegistry`, a module-level store that core's `sampled-tracks` asset row fills after boot, once for every sampled body. The same `simDays` gives Voyager at Earth before the tracks load and at its real position afterwards.
 
 The rest of the design copes with that:
 
 - `trajectoryRegistry.version()` exists so the `deriveBodyStates` memo can notice the store changing.
 - `bodyPositionMpcAt` parks a craft with no track at Earth, so lookups stay total.
 - `bodyPresent` keeps a parked craft undrawn and its mesh unrequested.
-- `loadSampledTracksSaga` requests a frame itself, because a paused loop never re-reads the snapshot.
+- The asset slot's ready wake requests the frame, because a paused loop never re-reads the snapshot.
 
-The store is also a side door: each Layer's loader writes straight into core, where every other body hands core its position as data on its `LayerBody` row. `orbit` rows carry elements and `site` rows carry a point on a host. A `sampled` row carries everything except the track, which arrives late.
+The store is also a side door: core's tracks row writes straight into core, where every other body hands core its position as data on its `LayerBody` row. `orbit` rows carry elements and `site` rows carry a point on a host. A `sampled` row carries everything except the track, which arrives late.
 
 Core has no mission-specific rows here. Tracks are keyed by id, and adding a sampled craft edits no core file.
 
 ## Current state
 
-- **Writer:** `src/services/bodies/loadSampledTracksSaga.ts`, run by each Layer that lists it (missions: `loadSampledTracksSaga(MISSION_TRACK_IDS)`).
-- **Core readers:** `deriveBodyStates`, `bodyPositionMpcAt`, `bodyPresent`, `sampledTrailsPass`, `buildSampledTrails`.
+- **Writer:** the commit of `src/services/bodies/sampledTracksAssetRow.ts`, core's one row.
+- **Core readers:** `deriveBodyStates`, `bodyPositionMpcAt`, `bodyPresent`, `sampledTrailsPass`.
 - **Missions readers:** `bodyRelativeState`.
 
 ## Options that only move the knot
