@@ -48,8 +48,7 @@ export function drawMeshBodiesOnRow(
   bodies: readonly MeshPresentation[],
   material: MeshMaterialFactors = NEUTRAL_MESH_MATERIAL_FACTORS,
 ): void {
-  const envBrdfLut = state.gpu.envBrdfLut;
-  if (envBrdfLut === null || view.slab.frame.kind !== 'body-m' || bodies.length === 0) return;
+  if (view.slab.frame.kind !== 'body-m' || bodies.length === 0) return;
   const hostId = view.slab.frame.hostId;
   const bodyStates = sceneBodyStates(state, ctx);
   const hostState = bodyStates.get(hostId);
@@ -128,7 +127,6 @@ export function drawMeshBodiesOnRow(
             }
           : NO_MESH_SHADOW_VALUES),
       },
-      envBrdfLut,
       horizon?.atlas ?? null,
     );
   }

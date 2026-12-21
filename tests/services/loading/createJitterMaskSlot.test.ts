@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-import { createJitterMaskSlot } from '../../../../src/services/loading/volume/createJitterMaskSlot';
-import { useFetchMock } from '../../../setup/fetchMock';
+import { createJitterMaskSlot } from '../../../src/services/loading/createJitterMaskSlot';
+import { useFetchMock } from '../../setup/fetchMock';
 
 const WIDTH = 4;
 const HEIGHT = 8;

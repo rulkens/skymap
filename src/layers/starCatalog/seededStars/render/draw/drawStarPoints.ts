@@ -9,7 +9,7 @@ import { VIEW_SLOT_COUNT } from '../../../../../data/rendering/viewSlotCount.con
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { STAR_POINT_CAPACITY } from '../../data/starPointCapacity.constants';
 import { STAR_POINT_UNIFORM_STRIDE_BYTES } from '../../data/starPointUniformStrideBytes.constants';
-import { writeVertices } from '../../../../../utils/gpu/writeVertices';
+import { uploadVertices } from '../../../../../utils/gpu/uploadVertices';
 import { STAR_POINTS_INSTANCE_LAYOUT } from '../layouts/starPointsInstanceLayout';
 import { STAR_POINTS_LAYOUT } from '../layouts/starPointsLayout';
 
@@ -38,18 +38,28 @@ export const drawStarPoints: DrawFn<
   const instanceOffset = viewSlot * STAR_POINT_CAPACITY * instance.arrayStride;
 
   // f64 to f32 narrowing is deliberate: the caller hands positions in already camera-relative.
-  const { position, color, absMag } = resources;
-  for (let i = 0; i < stars.length; i++) {
+  const staging = resources.records;
+  const stride = instance.arrayStride >> 2;
+  const { fields } = instance.record;
+  const positionAt = fields.position!.offset >> 2;
+  const colorAt = fields.color!.offset >> 2;
+  const absMagAt = fields.absMag!.offset >> 2;
+  for (let i = 0, w = 0; i < stars.length; i++, w += stride) {
     const star = stars[i]!;
-    position.set(star.positionMpc, i * 3);
-    color.set(star.color, i * 3);
-    absMag[i] = star.absMag;
+    const { positionMpc: p, color: c } = star;
+    staging[w + positionAt] = p[0];
+    staging[w + positionAt + 1] = p[1];
+    staging[w + positionAt + 2] = p[2];
+    staging[w + colorAt] = c[0];
+    staging[w + colorAt + 1] = c[1];
+    staging[w + colorAt + 2] = c[2];
+    staging[w + absMagAt] = star.absMag;
   }
-  writeVertices(
+  uploadVertices(
     device,
     resources.instances,
     instance,
-    { position, color, absMag },
+    staging,
     stars.length,
     viewSlot * STAR_POINT_CAPACITY,
   );

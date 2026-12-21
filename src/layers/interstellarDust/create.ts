@@ -3,7 +3,7 @@ import type { InterstellarDustFieldId } from './@types/InterstellarDustFieldId';
 import type { InterstellarDustRuntime } from './@types/InterstellarDustRuntime';
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { createDetailRegionHost } from '../../services/loading/volume/detailRegion/load/createDetailRegionHost';
-import { createJitterMaskSlot } from '../../services/loading/volume/createJitterMaskSlot';
+import { createJitterMaskSlot } from '../../services/loading/createJitterMaskSlot';
 import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/upsample/render/additiveUpsampleRenderer';
 import { createVolumeFieldRenderer } from '../../services/gpu/renderers/volumeField/render/volumeFieldRenderer';
 import { createVolumeLevelsRenderer } from '../../services/gpu/renderers/volumeField/render/volumeLevelsRenderer';

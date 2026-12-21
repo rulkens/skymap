@@ -11,7 +11,7 @@ import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/ups
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from './sources/cosmicWebDensitySourceRows';
 import { createCosmicWebDensitySlot } from './densityCubes/load/createCosmicWebDensitySlot';
 import { createCosmicWebDensityFetcher } from './densityCubes/load/createCosmicWebDensityFetcher';
-import { createJitterMaskSlot } from '../../services/loading/volume/createJitterMaskSlot';
+import { createJitterMaskSlot } from '../../services/loading/createJitterMaskSlot';
 import { createDetailRegionHost } from '../../services/loading/volume/detailRegion/load/createDetailRegionHost';
 
 /**
