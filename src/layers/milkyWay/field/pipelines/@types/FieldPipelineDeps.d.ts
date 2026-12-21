@@ -3,7 +3,6 @@ import type { IsmMapGenerator } from '../../ismMap/@types/IsmMapGenerator';
 
 export type FieldPipelineDeps = {
   readonly device: GPUDevice;
-  readonly makeShader: (code: string, label: string) => GPUShaderModule;
   readonly hdrFormat: GPUTextureFormat;
   readonly dustMapFormat: GPUTextureFormat;
   readonly fieldUbo: GPUBuffer;

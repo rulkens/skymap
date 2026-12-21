@@ -154,8 +154,7 @@ export async function createGalaxyEngine(
   // `debug` carries the renderer and readbacks only the tool's diagnostics
   // reach. Both hooks feed `model`, which is in scope by the time either fires
   // (nothing rebuilds at construction).
-  const { host, debug } = createGalaxyFieldHost(device, {
-    makeShader,
+  const { host, debug } = await createGalaxyFieldHost(device, {
     hdrFormat: HDR,
     dustMapFormat: DUST_MAP_FORMAT,
     targetIds: FIELD_TARGET_IDS,
@@ -188,7 +187,7 @@ export async function createGalaxyEngine(
   // Numeric-validation exception (ismMapDustCdfScan.wesl vs.
   // buildIsmMapDustCdf.ts) — see createIsmMapDustCdfScanDebugSample.ts's own
   // header.
-  const ismMapDustCdfScanDebugSample = createIsmMapDustCdfScanDebugSample(device, { makeShader });
+  const ismMapDustCdfScanDebugSample = await createIsmMapDustCdfScanDebugSample(device);
 
   // ---- the aggregate composite: the RUNTIME's additive upsample ----
   // Fully generic — a covering-triangle 4-tap low-pass of whatever view it is

@@ -7,7 +7,8 @@
  * scatter. `dispatchPlaceArmCloud` rebuilds its bind group every call: the
  * per-arm records buffer is recreated whenever its byte size changes.
  */
-import placeArmCloudWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/placeArmCloud.wesl?static';
+import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { PLACE_ARM_CLOUD_PIPELINE } from './ismMapPlacePipelines';
 
 import {
   packPlaceArmCloudParams,
@@ -28,16 +29,8 @@ import { COMPLEX_HEIGHT_RATIO } from '../../armClouds/data/complexHeightRatio';
 
 const PLACE_ARM_CLOUD_WORKGROUP_SIZE = 256;
 
-export function createIsmMapPlaceArmCloud(
-  device: GPUDevice,
-  deps: { readonly makeShader: (code: string, label: string) => GPUShaderModule },
-): IsmMapPlaceArmCloud {
-  const mod = deps.makeShader(placeArmCloudWgsl, 'galaxy:placeArmCloud');
-  const pipeline = device.createComputePipeline({
-    label: 'galaxy:placeArmCloudPipe',
-    layout: 'auto',
-    compute: { module: mod, entryPoint: 'cs' },
-  });
+export async function createIsmMapPlaceArmCloud(device: GPUDevice): Promise<IsmMapPlaceArmCloud> {
+  const pipeline = await computePipeline(device, PLACE_ARM_CLOUD_PIPELINE);
   const paramsBuffer = device.createBuffer({
     label: 'galaxy:placeArmCloudParams',
     size: PLACE_ARM_CLOUD_PARAMS_BUFFER_SIZE,

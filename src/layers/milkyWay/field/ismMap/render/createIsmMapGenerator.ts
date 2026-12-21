@@ -13,17 +13,16 @@ import { createIsmMapFluidRunner } from './createIsmMapFluidRunner';
 import type { IsmMapGenerator } from '../@types/IsmMapGenerator';
 import type { GalaxyIsmMapGridRadius } from '../@types/GalaxyIsmMapGridRadius';
 
-export function createIsmMapGenerator(
+export async function createIsmMapGenerator(
   device: GPUDevice,
   deps: {
-    readonly makeShader: (code: string, label: string) => GPUShaderModule;
     readonly hdrFormat: GPUTextureFormat;
     /** io.wesl's per-frame camera uniform — the present bind group's binding 0. */
     readonly fieldUbo: GPUBuffer;
   },
-): IsmMapGenerator {
-  const output = createIsmMapOutput(device, deps);
-  const fluidRunner = createIsmMapFluidRunner(device, { makeShader: deps.makeShader, output });
+): Promise<IsmMapGenerator> {
+  const output = await createIsmMapOutput(device, deps);
+  const fluidRunner = await createIsmMapFluidRunner(device, { output });
 
   return {
     texture: output.texture,

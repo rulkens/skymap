@@ -16,7 +16,6 @@ import { MILKY_WAY_CLOUD_TUNING_DEFAULTS } from '../../services/engine/galaxyGen
 import { createMilkyWayCloudRenderer } from './cloud/render/milkyWayCloudRenderer';
 import { MILKY_WAY_ENTRY } from './sources/milky-way';
 import { createAdditiveUpsample } from '../../services/gpu/passes/additiveUpsample';
-import { createShaderModuleWithDevLog } from '../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { createFieldHostSlot } from './field/host/subsystems/createFieldHostSlot';
 import { createGalaxyFieldHost } from './field/host/subsystems/createGalaxyFieldHost';
 import { milkyWayFieldHostTuningFor } from './field/host/utils/milkyWayFieldHostTuningFor';
@@ -25,29 +24,31 @@ import { APP_FIELD_TARGET_IDS } from './field/data/appFieldTargetIds';
 
 export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
   const pickCode = deps.pickCode(MILKY_WAY_ENTRY.id);
+  const [pickRenderer, cloudRenderer] = await Promise.all([
+    createMilkyWayPickRenderer(deps.ctx, SLAB_REVERSED_Z[NEAR0]!, pickCode),
+    createMilkyWayCloudRenderer({ device: deps.ctx.device, targetFormat: HDR_TARGET_FORMAT }),
+  ]);
   return {
     pickCode,
-    pickRenderer: createMilkyWayPickRenderer(deps.ctx, SLAB_REVERSED_Z[NEAR0]!, pickCode),
+    pickRenderer,
     // `MILKY_WAY_CLOUD_TUNING_DEFAULTS.starCount`, not `deps.settings()`'s live setting:
     // `milkyWayPlanner` regenerates the cloud on divergence from the live
     // setting, so reading settings here would just add a second path to the
     // same answer.
     cloud: createMilkyWayCloud(deps.ctx.device, MILKY_WAY_CLOUD_TUNING_DEFAULTS.starCount),
-    cloudRenderer: createMilkyWayCloudRenderer({
-      device: deps.ctx.device,
-      targetFormat: HDR_TARGET_FORMAT,
-    }),
+    cloudRenderer,
     additiveUpsample: createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT),
     fieldHost: createFieldHostSlot({
-      create: () =>
-        createGalaxyFieldHost(deps.ctx.device, {
-          makeShader: (code, label) => createShaderModuleWithDevLog(deps.ctx.device, code, label),
-          hdrFormat: HDR_TARGET_FORMAT,
-          dustMapFormat: DUST_MAP_FORMAT,
-          targetIds: APP_FIELD_TARGET_IDS,
-          // The app renders on demand, and the landing sets `invMeanNorm`.
-          onIsmMapLanded: deps.requestRender,
-        }).host,
+      create: async () =>
+        (
+          await createGalaxyFieldHost(deps.ctx.device, {
+            hdrFormat: HDR_TARGET_FORMAT,
+            dustMapFormat: DUST_MAP_FORMAT,
+            targetIds: APP_FIELD_TARGET_IDS,
+            // The app renders on demand, and the landing sets `invMeanNorm`.
+            onIsmMapLanded: deps.requestRender,
+          })
+        ).host,
       tuningFor: milkyWayFieldHostTuningFor(),
     }),
   };

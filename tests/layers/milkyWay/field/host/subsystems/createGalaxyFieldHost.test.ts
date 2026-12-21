@@ -6,7 +6,7 @@ import type { GalaxyFieldRenderTargets } from '../../../../../../src/layers/milk
 const encode = vi.fn();
 const teardown: string[] = [];
 vi.mock('../../../../../../src/layers/milkyWay/field/render/createGalaxyFieldRenderer', () => ({
-  createGalaxyFieldRenderer: () => ({
+  createGalaxyFieldRenderer: async () => ({
     encode,
     hiiSegments: [{ label: 'hii:young', first: 0, count: 3 }],
     dispose: () => teardown.push('dispose'),
@@ -19,19 +19,20 @@ vi.mock('../../../../../../src/layers/milkyWay/field/host/render/createIsmMapRea
 const { createGalaxyFieldHost } =
   await import('../../../../../../src/layers/milkyWay/field/host/subsystems/createGalaxyFieldHost');
 
-const makeHost = () =>
-  createGalaxyFieldHost({} as GPUDevice, {
-    makeShader: () => ({}) as GPUShaderModule,
-    hdrFormat: 'rgba16float',
-    dustMapFormat: 'rgba16float',
-    targetIds: [],
-    onIsmMapLanded: () => {},
-    onOrientationRebuilt: () => {},
-  }).host;
+const makeHost = async () =>
+  (
+    await createGalaxyFieldHost({} as GPUDevice, {
+      hdrFormat: 'rgba16float',
+      dustMapFormat: 'rgba16float',
+      targetIds: [],
+      onIsmMapLanded: () => {},
+      onOrientationRebuilt: () => {},
+    })
+  ).host;
 
 describe('createGalaxyFieldHost', () => {
-  it('plans nothing and encodes nothing until its first tuning', () => {
-    const host = makeHost();
+  it('plans nothing and encodes nothing until its first tuning', async () => {
+    const host = await makeHost();
     const plan = host.plan([0, 0, 0]);
     expect(plan).toEqual({ encodes: [], composites: [], youngDiscFade: 0 });
     host.encode(
@@ -45,10 +46,10 @@ describe('createGalaxyFieldHost', () => {
     expect(encode).not.toHaveBeenCalled();
   });
 
-  it('cancels the ISM readbacks before disposing the renderer', () => {
+  it('cancels the ISM readbacks before disposing the renderer', async () => {
     // A v2 -> v1 switch destroys the host mid-readback; cancelling first is
     // what keeps that landing off a disposed renderer and `requestRender`.
-    makeHost().destroy();
+    (await makeHost()).destroy();
     expect(teardown).toEqual(['cancel', 'dispose']);
   });
 });

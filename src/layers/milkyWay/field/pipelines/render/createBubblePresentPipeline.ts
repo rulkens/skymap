@@ -8,44 +8,17 @@
  * every `encode`).
  */
 
-import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
-import { BUBBLE_RECORD_FLOATS } from '../../render/packBubbleInstances';
+import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { bubblePresentPipeline } from './bubblePresentPipelines';
 
-import bubblePresentVsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/bubblePresent/vertex.wesl?static';
-import bubblePresentFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/bubblePresent/fragment.wesl?static';
-
-export function createBubblePresentPipeline(deps: {
+export async function createBubblePresentPipeline(deps: {
   readonly device: GPUDevice;
-  readonly makeShader: (code: string, label: string) => GPUShaderModule;
   readonly hdrFormat: GPUTextureFormat;
   readonly fieldUbo: GPUBuffer;
-}): { readonly pipeline: GPURenderPipeline; readonly bindGroup: GPUBindGroup } {
-  const { device, makeShader, hdrFormat, fieldUbo } = deps;
+}): Promise<{ readonly pipeline: GPURenderPipeline; readonly bindGroup: GPUBindGroup }> {
+  const { device, hdrFormat, fieldUbo } = deps;
 
-  const pipeline = device.createRenderPipeline({
-    label: 'galaxy:bubblePresentPipe',
-    layout: 'auto',
-    vertex: {
-      module: makeShader(bubblePresentVsWgsl, 'galaxy:bubblePresent.vertex'),
-      entryPoint: 'vs',
-      buffers: [
-        {
-          arrayStride: BUBBLE_RECORD_FLOATS * 4,
-          stepMode: 'instance',
-          attributes: [
-            { shaderLocation: 0, offset: 0, format: 'float32x4' },
-            { shaderLocation: 1, offset: 16, format: 'float32' },
-          ],
-        },
-      ],
-    },
-    fragment: {
-      module: makeShader(bubblePresentFsWgsl, 'galaxy:bubblePresent.fragment'),
-      entryPoint: 'fs',
-      targets: [{ format: hdrFormat, blend: ADDITIVE_BLEND }],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
+  const pipeline = await renderPipeline(device, bubblePresentPipeline(hdrFormat));
 
   return {
     pipeline,

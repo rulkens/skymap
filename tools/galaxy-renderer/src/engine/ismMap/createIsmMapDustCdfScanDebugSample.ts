@@ -54,10 +54,9 @@ export type IsmMapDustCdfScanDebugSample = {
   dispose(): void;
 };
 
-export function createIsmMapDustCdfScanDebugSample(
+export async function createIsmMapDustCdfScanDebugSample(
   device: GPUDevice,
-  deps: { readonly makeShader: (code: string, label: string) => GPUShaderModule },
-): IsmMapDustCdfScanDebugSample {
+): Promise<IsmMapDustCdfScanDebugSample> {
   const grid: IsmMapDustCdfScanDebugGrid = {
     rings: FIXTURE_RINGS,
     az: FIXTURE_AZ,
@@ -79,8 +78,7 @@ export function createIsmMapDustCdfScanDebugSample(
     { width: FIXTURE_AZ, height: FIXTURE_RINGS },
   );
 
-  const scan = createIsmMapDustCdfScan(device, {
-    makeShader: deps.makeShader,
+  const scan = await createIsmMapDustCdfScan(device, {
     maxRings: FIXTURE_RINGS,
     maxAz: FIXTURE_AZ,
   });

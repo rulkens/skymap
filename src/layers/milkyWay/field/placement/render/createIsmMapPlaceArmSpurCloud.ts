@@ -7,7 +7,8 @@
  * `dispatchPlaceArmSpurCloud` rebuilds its bind group every call: the
  * per-spur records buffer is recreated whenever its byte size changes.
  */
-import placeArmSpurCloudWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/placeArmSpurCloud.wesl?static';
+import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { PLACE_ARM_SPUR_CLOUD_PIPELINE } from './ismMapPlacePipelines';
 
 import {
   packPlaceArmSpurCloudParams,
@@ -23,16 +24,10 @@ import type { IsmMapPlaceArmSpurCloud } from '../@types/IsmMapPlaceArmSpurCloud'
 
 const PLACE_ARM_SPUR_CLOUD_WORKGROUP_SIZE = 256;
 
-export function createIsmMapPlaceArmSpurCloud(
+export async function createIsmMapPlaceArmSpurCloud(
   device: GPUDevice,
-  deps: { readonly makeShader: (code: string, label: string) => GPUShaderModule },
-): IsmMapPlaceArmSpurCloud {
-  const mod = deps.makeShader(placeArmSpurCloudWgsl, 'galaxy:placeArmSpurCloud');
-  const pipeline = device.createComputePipeline({
-    label: 'galaxy:placeArmSpurCloudPipe',
-    layout: 'auto',
-    compute: { module: mod, entryPoint: 'cs' },
-  });
+): Promise<IsmMapPlaceArmSpurCloud> {
+  const pipeline = await computePipeline(device, PLACE_ARM_SPUR_CLOUD_PIPELINE);
   const paramsBuffer = device.createBuffer({
     label: 'galaxy:placeArmSpurCloudParams',
     size: PLACE_ARM_SPUR_CLOUD_PARAMS_BUFFER_SIZE,

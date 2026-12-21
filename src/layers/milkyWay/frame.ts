@@ -5,8 +5,9 @@
  * frame. UNCONDITIONAL — not gated on `enabled` — so re-enabling after a tier
  * change never draws a stale cloud for one frame. The value carries the one
  * `plan()` of the frame, at the anchor view's eye, so the compute and the
- * composite cannot disagree. No wake vote: the cloud regenerates
- * synchronously, and the field's ISM landing requests its own frame.
+ * composite cannot disagree. The cloud regenerates
+ * synchronously and the field's ISM landing requests its own frame; only the
+ * field host's async build votes `loading`.
  */
 
 import type { FrameContentPlanner } from '../../@types/engine/frame/FrameContentPlanner';
@@ -32,7 +33,8 @@ export function milkyWayPlanner(
             : { host, plan: host.plan(milkyWayCamPosModel(views[0]!.drawCamPos)) },
         awake: false,
         settling: false,
-        loading: false,
+        // Held while the field host compiles, so capture waits for the field.
+        loading: runtime.fieldHost.pending,
       };
     },
   };

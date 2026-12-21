@@ -7,7 +7,8 @@
  * `dispatchPlaceDigVeil` rebuilds its bind group every call: the CDF prefix
  * buffer and `hiiComps` buffer can both change identity.
  */
-import placeDigVeilWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/placeDigVeil.wesl?static';
+import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { PLACE_DIG_VEIL_PIPELINE } from './ismMapPlacePipelines';
 
 import {
   packPlaceDigVeilParams,
@@ -49,16 +50,8 @@ function toUniformInput(input: PlaceDigVeilDispatchInput): PlaceDigVeilParamsInp
   };
 }
 
-export function createIsmMapPlaceDigVeil(
-  device: GPUDevice,
-  deps: { readonly makeShader: (code: string, label: string) => GPUShaderModule },
-): IsmMapPlaceDigVeil {
-  const mod = deps.makeShader(placeDigVeilWgsl, 'galaxy:placeDigVeil');
-  const pipeline = device.createComputePipeline({
-    label: 'galaxy:placeDigVeilPipe',
-    layout: 'auto',
-    compute: { module: mod, entryPoint: 'cs' },
-  });
+export async function createIsmMapPlaceDigVeil(device: GPUDevice): Promise<IsmMapPlaceDigVeil> {
+  const pipeline = await computePipeline(device, PLACE_DIG_VEIL_PIPELINE);
   const paramsBuffer = device.createBuffer({
     label: 'galaxy:placeDigVeilParams',
     size: PLACE_DIG_VEIL_PARAMS_BUFFER_SIZE,
