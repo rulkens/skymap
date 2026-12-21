@@ -1,6 +1,6 @@
 import type { FlowFieldGpu } from '../@types/FlowFieldGpu';
 import type { FlowFieldRenderer } from '../@types/FlowFieldRenderer';
-import { cachedBindGroup } from '../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../services/gpu/resources/bindGroup';
 import { FLOW_COMPUTE_LAYOUT } from '../render/layouts/flowComputeLayout';
 
 /** The committed cube, or null before the first upload and after `clearFlowField`. */
@@ -10,15 +10,13 @@ export function flowFieldGpu(flow: FlowFieldRenderer): FlowFieldGpu | null {
   if (entry.done) return null;
   return {
     modelMatrix: resources.cubeModel,
-    computeGroup: cachedBindGroup(
-      device,
-      FLOW_COMPUTE_LAYOUT,
-      resources.part,
-      entry.value.cube,
-      resources.cubeSampler,
-      resources.integratorUniforms,
-      resources.trail,
-      resources.acc,
-    ),
+    computeGroup: bindGroup(device, FLOW_COMPUTE_LAYOUT, {
+      parts: resources.part,
+      velTex: entry.value.cube,
+      velSamp: resources.cubeSampler,
+      params: resources.integratorUniforms,
+      trail: resources.trail,
+      acc: resources.acc,
+    }),
   };
 }

@@ -4,9 +4,9 @@ import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { ToneMap } from '../../../../../../@types/rendering/ToneMap';
 import COMPOSITOR from '../../../../shaders/compositor/fragment.wesl?static';
 import { ASINH_SOFTNESS, REINHARD_WHITEPOINT } from '../../../../../../data/toneMapCurve';
-import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { clampExposure } from '../../../../../../utils/tonemap/clampExposure';
 import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
 import { COMPOSITE_BLENDS } from '../../data/compositeBlends';
 import { COMPOSITOR_UNIFORM_SCRATCH } from '../../data/compositorUniformScratch';
@@ -69,15 +69,11 @@ export const drawComposite: DrawFn<
     preserveAlpha: COMPOSITE_BLENDS[blend].preserveAlpha,
   });
   device.queue.writeBuffer(resources.uniforms, 0, COMPOSITOR_UNIFORM_SCRATCH);
-  const bindGroup = device.createBindGroup({
-    label: `compositor-bg-${blend}`,
-    layout: bindGroupLayout(device, COMPOSITOR_LAYOUT),
-    entries: [
-      { binding: 0, resource: src },
-      { binding: 1, resource: resources.nearest },
-      { binding: 2, resource: { buffer: resources.uniforms } },
-      { binding: 3, resource: resources.linear },
-    ],
+  const group = bindGroup(device, COMPOSITOR_LAYOUT, {
+    srcTex: src,
+    srcSamp: resources.nearest,
+    uniforms: resources.uniforms,
+    linSamp: resources.linear,
   });
-  drawFullscreen(pass, pipelines.composite, bindGroup);
+  drawFullscreen(pass, pipelines.composite, group);
 };

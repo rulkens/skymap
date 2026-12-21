@@ -1,9 +1,5 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../../../../shaders/compositor/vertex.wesl?static';
+import FRAGMENT from '../../../../shaders/compositor/fragment.wesl?static';
 
-export const COMPOSITOR_LAYOUT = bindGroupLayoutSpec('compositor-bgl', [
-  { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-  { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-  bufferEntry(2, GPUShaderStage.FRAGMENT, 'uniform'),
-  { binding: 3, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-]);
+export const COMPOSITOR_LAYOUT = bindGroupLayoutOf([VERTEX, FRAGMENT], 0);

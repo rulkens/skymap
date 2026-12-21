@@ -9,6 +9,8 @@ import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { createEarthRenderer } from '../../../../../src/layers/body/earth/render/earthRenderer';
 import { drawEarth } from '../../../../../src/layers/body/earth/render/draw/drawEarth';
+import { EARTH_MAP_KINDS } from '../../../../../src/layers/body/earth/data/earthMapKinds';
+import { EARTH_LAYOUT } from '../../../../../src/layers/body/earth/render/layouts/earthLayout';
 import { ready } from '../../../../../src/services/gpu/ready';
 
 const OPTS = {
@@ -79,5 +81,14 @@ describe('drawEarth', () => {
     expect(commandsNamed(commands, 'setVertexBuffer')).toHaveLength(3);
     expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(1);
     expect(device.calls.writeBuffer.some((w) => w.buffer === earth.resources.uniforms)).toBe(true);
+  });
+});
+
+describe('EARTH_MAP_KINDS', () => {
+  it('numbers each map at the binding the shader declares for it', () => {
+    const bound = Object.values(EARTH_LAYOUT.vars)
+      .filter((row) => row.kind === 'texture')
+      .map((row) => row.binding);
+    expect(bound).toEqual(Object.values(EARTH_MAP_KINDS).map((row) => row.binding));
   });
 });
