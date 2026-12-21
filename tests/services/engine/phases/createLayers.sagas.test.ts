@@ -20,6 +20,7 @@ function makeState(): EngineState {
       focusUniform: {},
       uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
     },
+    assets: {},
     subsystems: { fades: {}, scheduler: { requestRender: vi.fn() } },
     layers: [],
     layerSagaTasks: [],

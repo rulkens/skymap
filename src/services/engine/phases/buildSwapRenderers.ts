@@ -18,9 +18,7 @@ export async function buildSwapRenderers(
   format: GPUTextureFormat,
 ): Promise<SwapRendererSet> {
   const uiCtx = state.gpu.uiCtx!;
-  const fontAtlases = state.gpu.fontAtlases!;
-
-  const deps: GpuHandleConstructDeps = { ctx: { ...uiCtx, format }, fontAtlases };
+  const deps: GpuHandleConstructDeps = { ctx: { ...uiCtx, format } };
 
   // `=== true`, not truthiness: the flag is absent (not `false`) on unflagged
   // rows, so the value test doubles as the presence check.
