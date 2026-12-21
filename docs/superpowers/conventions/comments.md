@@ -83,6 +83,11 @@ where editing this file alone breaks something in another.
   point at it or say nothing.
 - **Essays on a type.** A `.d.ts` exporting one type needs a line of purpose plus
   units on the non-obvious fields, not a page.
+- **Jargon first.** A description opens in plain words with what the code does or what
+  the viewer sees, then gives only the inputs or branch reasons a caller needs, each with
+  its reason. Drop what the code or a linked file already says. Clear beats short: no line cap.
+  Bad: "Applies the MULTIPLY half over `foreground:0`." Good: "Hazes the drawn scene by the
+  air in front of it: `dst = inScatter + dst * transmittance`."
 - **Decorative banners.** A box-drawing divider carrying no information is
   formatting, not documentation.
 
