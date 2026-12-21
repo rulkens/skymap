@@ -9,7 +9,6 @@ import { trackGpuMemory } from '../../gpu/memory/trackGpuMemory';
 import { createGpuTimingService } from '../../gpu/timing/gpuTimingService';
 import { TIMED_SLOTS } from '../frame/timing/timedSlots';
 import { loadFontAtlases } from '../../gpu/labelLayout/loadFontAtlases';
-import { loadEnvBrdfLut } from '../../gpu/resources/loadEnvBrdfLut';
 import { loadDataManifest } from '../../../../packages/shared/src/services/loading/dataManifest';
 import { engineHdrCapabilityChanged } from '../../../state/engine/engineSlice';
 import { hasUrlGate } from '../../../../packages/shared/src/utils/url/hasUrlGate';
@@ -24,7 +23,7 @@ import type { GpuHandleRow } from '../../../@types/engine/handles/GpuHandleRow';
 
 /**
  * bootstrap phase that acquires the WebGPU device + swap-chain context,
- * builds the uiCtx/fontAtlases/env-BRDF prerequisites, then constructs every GPU
+ * builds the uiCtx/fontAtlases prerequisites, then constructs every GPU
  * handle via `constructGpuHandles`/`GPU_HANDLE_ROWS` (see `../gpuHandles/`). Runs
  * first because every later phase needs the device.
  *
@@ -60,7 +59,7 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
   );
   deps.phaseLocals = { device, context, format, unwatchHdrCapability };
 
-  // timingService/uiCtx/fontAtlases/envBrdfLut: the `GpuHandleKey`-excluded
+  // timingService/uiCtx/fontAtlases: the `GpuHandleKey`-excluded
   // state.gpu fields (see GpuHandleKey.d.ts) — built here, not as rows.
   // No-ops unless `?gpuTimings`/`?perf` AND `timestamp-query` support.
   state.gpu.timingService = createGpuTimingService(
@@ -73,10 +72,7 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
   // In parallel, with the manifest `wireSlots` awaits already on its way: each
   // serial request costs a round trip, ~0.3 s apiece on a slow mobile link.
   void loadDataManifest();
-  [state.gpu.fontAtlases, state.gpu.envBrdfLut] = await Promise.all([
-    loadFontAtlases(),
-    loadEnvBrdfLut(device),
-  ]);
+  state.gpu.fontAtlases = await loadFontAtlases();
 
   const handleDeps: GpuHandleConstructDeps = {
     ctx: { device, context, canvas, format, hdrCapable },

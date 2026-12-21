@@ -12,6 +12,7 @@ import { missionsLayer } from '../../../../src/layers/missions/layer';
 import { earthScenesLayer } from '../../../../src/layers/earthScenes/layer';
 import { probeSpheresLayer } from '../../../../src/layers/probeSpheres/layer';
 import type { MeshAsset } from '../../../../src/@types/data/mesh/MeshAsset';
+import { reqCtxAt } from '../../../helpers/loading/reqCtxAt';
 
 const NO_SINK = { setMesh: async () => {}, clearMesh: () => {} };
 
@@ -19,7 +20,7 @@ describe('meshAssetRow', () => {
   it("clamps a mesh body's tier to its tierCeiling", () => {
     // Curiosity ships `small` only, so any app tier above it must still fetch the `small` files.
     const curiosity = MESH_PRESENTATIONS.find((p) => p.id === 'curiosity')!;
-    expect(meshAssetRow(NO_SINK, curiosity).req('large')).toEqual({
+    expect(meshAssetRow(NO_SINK, curiosity).req(reqCtxAt('large'))).toEqual({
       meshKey: 'curiosity',
       tier: 'small',
     });
@@ -38,7 +39,7 @@ describe('meshAssetRow', () => {
       buildMesh: async () => asset,
     });
 
-    await row.slot.load(row.req('small'));
+    await row.slot.load(row.req(reqCtxAt('small')));
     expect(sink.setMesh).toHaveBeenCalledWith('pot', asset);
     row.slot.release();
     expect(sink.clearMesh).toHaveBeenCalledWith('pot');

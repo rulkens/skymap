@@ -34,7 +34,7 @@ function bodyTextureRow(
   return {
     key,
     slot: runtime.textureSlots.get(key)!,
-    req: (tier) => ({
+    req: ({ tier }) => ({
       bodyId: entry.bodyId,
       kind: entry.kind,
       tier: clampTier(tier, ceilingOf(entry.bodyId, entry.kind)),

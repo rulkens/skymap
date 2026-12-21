@@ -14,12 +14,14 @@ import { evaluateAssetDemand } from './evaluateAssetDemand';
 import { sameRequest } from '../../../utils/loading/sameRequest';
 
 import type { EngineState } from '../../../@types/engine/state/EngineState';
+import type { AssetReqCtx } from '../../../@types/loading/AssetReqCtx';
 import type { AssetWiringRow } from '../../../@types/loading/AssetWiringRow';
 import type { QueueEntry } from '../../../@types/loading/QueueEntry';
 
 /** Evaluate `rows` against `state`; tests pass a stub array to exercise the guarded loop. */
 export function evaluateRows(state: EngineState, rows: readonly AssetWiringRow[]): void {
   const ctx = buildDemandCtx(state);
+  const reqCtx: AssetReqCtx = { tier: state.tier, settings: state.settings };
   const queue = state.subsystems.assetQueue;
   // Submitted in ONE call at the end: enqueueing inside the loop would start the first
   // `ASSET_QUEUE_CONCURRENCY` demanded rows in array order, before a better-ranked row
@@ -46,7 +48,7 @@ export function evaluateRows(state: EngineState, rows: readonly AssetWiringRow[]
               return;
             }
             // Built HERE so it carries the tier in force when the fetch runs, not when queued.
-            await slot.load(row.req(state.tier));
+            await slot.load(row.req({ tier: state.tier, settings: state.settings }));
           },
           onResult: () => {},
         });
@@ -67,13 +69,13 @@ export function evaluateRows(state: EngineState, rows: readonly AssetWiringRow[]
       }
       // Drift edge: reload in place, directly, not queued. After evict so a row with
       // both reasons evicts. Null `lastRequest()` is never drift, and is tested before
-      // `req(tier)`, which allocates on every row of every frame.
+      // `req(reqCtx)`, which allocates on every row of every frame.
       else if (
         verdict.demand &&
         lastRequest !== null &&
-        !sameRequest(lastRequest, row.req(state.tier))
+        !sameRequest(lastRequest, row.req(reqCtx))
       ) {
-        void slot.load(row.req(state.tier));
+        void slot.load(row.req(reqCtx));
       }
     } catch (err) {
       // A throwing declaration costs one asset, not the whole table.

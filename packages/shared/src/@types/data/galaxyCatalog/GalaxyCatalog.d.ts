@@ -206,8 +206,8 @@ export type GalaxyCatalog = {
    * zero-point `galaxySbAmp` normalises against (see
    * `layers/galaxyCatalog/appearance/utils/galaxySbAmp.ts` and `utils/galaxy/galaxyMedianAbsMag.ts`).
    *
-   * Populated by every runtime construction path: `decodeGalaxyCatalog`,
-   * `emptyGalaxyCatalog`, and `cloneGalaxyCatalogForTransfer`. Optional ONLY so lightweight test
+   * Populated by every runtime construction path: `decodeGalaxyCatalog`
+   * and `emptyGalaxyCatalog`. Optional ONLY so lightweight test
    * fixtures may omit it — consumers that need a value fall back
    * themselves (the point bake recomputes via `galaxyMedianAbsMag`; the
    * disk planner falls back to -20.5).
