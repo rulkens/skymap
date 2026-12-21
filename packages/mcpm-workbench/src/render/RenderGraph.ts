@@ -22,28 +22,32 @@ import { createTracePass } from './passes/tracePass';
 import type { VolpathParams, VolpathPass } from './passes/volpathPass';
 import { createVolpathPass } from './passes/volpathPass';
 import type { McpmCameraView } from '../../@types/render/camera/McpmCameraView';
-import blitWgsl from './shaders/blit.wesl?static';
-import mcpmVertexWgsl from '../../../../src/services/gpu/shaders/mcpm/vertex.wesl?static';
-import traceUpsampleWgsl from '../../../../src/services/gpu/shaders/mcpm/traceUpsample.wesl?static';
+import { bindGroupLayout } from '../../../shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../shared/src/services/gpu/pipelines/renderPipeline';
+import { BLIT_LAYOUT, blitPipeline } from './renderGraphPipelines';
+import { TRACE_UPSAMPLE_LAYOUT, traceUpsamplePipeline } from './traceUpsamplePipeline';
 import { LAYER_BLEND } from './layerBlend.constant';
 import { OVERLAY_BLEND } from './overlayBlend.constant';
 import type { RenderGraph } from '../../@types/render/RenderGraph';
 
 const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
 
-export function createRenderGraph(
+export async function createRenderGraph(
   device: GPUDevice,
   swapFormat: GPUTextureFormat,
-  makeShader: (code: string, label: string) => GPUShaderModule,
-): RenderGraph {
-  const blitModule = makeShader(blitWgsl.code, 'blit');
-
-  const blitPipe = device.createRenderPipeline({
-    layout: 'auto',
-    vertex: { module: blitModule, entryPoint: 'vsFullscreen' },
-    fragment: { module: blitModule, entryPoint: 'fsTonemap', targets: [{ format: swapFormat }] },
-    primitive: { topology: 'triangle-list' },
-  });
+): Promise<RenderGraph> {
+  // The trace-preview upsample (drawTracePass, divisor > 1) is built eagerly with the rest:
+  // it needs no harness to compile, so a broken traceUpsample.wesl fails at boot rather than
+  // the first time someone raises the divisor slider. The box preview is eager for the same
+  // reason (a broken boxLines.wesl fails at boot, not on the first grid-box drag); this is
+  // about ONE graph's construction — watchSceneSaga rebuilds the whole graph per harness.
+  const [blitPipe, upsamplePipe, boxPreviewPass] = await Promise.all([
+    renderPipeline(device, blitPipeline(swapFormat)),
+    renderPipeline(device, traceUpsamplePipeline('mcpm-trace-upsample', HDR_FORMAT, LAYER_BLEND)),
+    createBoxPreviewPass({ device, targetFormat: HDR_FORMAT, blend: OVERLAY_BLEND }),
+  ]);
+  const blitLayout = bindGroupLayout(device, BLIT_LAYOUT);
+  const traceUpsampleLayout = bindGroupLayout(device, TRACE_UPSAMPLE_LAYOUT);
 
   const blitSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   // 16 bytes: exposure (f32 @0) + contrast (f32 @4) + 8 bytes pad to the
@@ -53,37 +57,6 @@ export function createRenderGraph(
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
 
-  // The trace-preview upsample (drawTracePass, divisor > 1) — built eagerly, same
-  // reasoning as boxPreviewPass below: it needs no harness to compile, so a broken
-  // traceUpsample.wesl fails at boot rather than the first time someone raises the
-  // divisor slider. Explicit layout, never 'auto' — group(0): the reduced target's
-  // texture + a linear sampler, nothing else.
-  const traceUpsampleVertexModule = makeShader(mcpmVertexWgsl.code, 'mcpm-trace-upsample-vertex');
-  const traceUpsampleFragmentModule = makeShader(
-    traceUpsampleWgsl.code,
-    'mcpm-trace-upsample-fragment',
-  );
-  const traceUpsampleLayout = device.createBindGroupLayout({
-    label: 'mcpm-trace-upsample-layout',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-    ],
-  });
-  const traceUpsamplePipeline = device.createRenderPipeline({
-    label: 'mcpm-trace-upsample',
-    layout: device.createPipelineLayout({
-      label: 'mcpm-trace-upsample-pipeline-layout',
-      bindGroupLayouts: [traceUpsampleLayout],
-    }),
-    vertex: { module: traceUpsampleVertexModule, entryPoint: 'vs' },
-    fragment: {
-      module: traceUpsampleFragmentModule,
-      entryPoint: 'fs',
-      targets: [{ format: HDR_FORMAT, blend: LAYER_BLEND }],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
   const traceUpsampleSampler = device.createSampler({
     label: 'mcpm-trace-upsample-sampler',
     magFilter: 'linear',
@@ -103,6 +76,8 @@ export function createRenderGraph(
   let volpathPass: VolpathPass | null = null;
   let splatPass: SplatPass | null = null;
   let galaxyOverlayPass: GalaxyOverlayPass | null = null;
+  // An attach*() still compiling when the graph is disposed must free what it builds.
+  let disposed = false;
   // The shared offscreen trace target (drawTracePass, divisor > 1) — one texture reused
   // by whichever pass draws this frame (the live trace or the packed preview). `reducedDivisor` starts at 0 (not 1) so the FIRST divisor-1 frame
   // still skips allocating it — the lazy check in drawTracePass below never runs for
@@ -113,19 +88,6 @@ export function createRenderGraph(
   let reducedHeight = 0;
   let reducedDivisor = 0;
   let traceUpsampleBindGroup: GPUBindGroup | null = null;
-  // Eager, not lazy like the agent-fed passes above (attachTrace/attachAgents, called
-  // once the harness exists): it needs neither the harness nor a box to compile, so
-  // building it here (graph construction) is what makes a broken boxLines.wesl fail at
-  // boot instead of surviving until someone drags a grid-box slider. This is about
-  // WITHIN one graph's construction, not across rebuilds — createRenderGraph itself runs
-  // inside watchSceneSaga's build, so every pass here, this one included, is torn
-  // down and rebuilt with the rest of the graph on every harness rebuild.
-  const boxPreviewPass: BoxPreviewPass = createBoxPreviewPass({
-    device,
-    targetFormat: HDR_FORMAT,
-    blend: OVERLAY_BLEND,
-    makeShader,
-  });
 
   function resize(width: number, height: number): void {
     // No-op on an unchanged drawable size — recreating the texture every frame
@@ -146,7 +108,7 @@ export function createRenderGraph(
     accumTexView = accumTex.createView();
 
     blitBindGroup = device.createBindGroup({
-      layout: blitPipe.getBindGroupLayout(0),
+      layout: blitLayout,
       entries: [
         { binding: 0, resource: accumTexView },
         { binding: 1, resource: blitSampler },
@@ -177,15 +139,21 @@ export function createRenderGraph(
     pass.end();
   }
 
-  function attachTrace(source: TraceSource): void {
-    tracePass?.dispose();
-    tracePass = createTracePass({
+  // Each attach builds the replacement first and swaps after: the old pass keeps drawing
+  // while the new compile runs, and a graph disposed meanwhile frees the newcomer.
+  async function attachTrace(source: TraceSource): Promise<void> {
+    const next = await createTracePass({
       device,
       targetFormat: HDR_FORMAT,
       blend: LAYER_BLEND,
-      makeShader,
       source,
     });
+    if (disposed) {
+      next.dispose();
+      return;
+    }
+    tracePass?.dispose();
+    tracePass = next;
   }
 
   function drawTrace(encoder: GPUCommandEncoder, view: TraceView, divisor: number): void {
@@ -267,21 +235,25 @@ export function createRenderGraph(
       label: 'mcpm-trace-upsample',
       colorAttachments: [{ view: accumView(), loadOp: 'load', storeOp: 'store' }],
     });
-    upsample.setPipeline(traceUpsamplePipeline);
+    upsample.setPipeline(upsamplePipe);
     upsample.setBindGroup(0, traceUpsampleBindGroup);
     upsample.draw(3);
     upsample.end();
   }
 
-  function attachPreviewTrace(source: TraceSource): void {
-    previewTracePass?.dispose();
-    previewTracePass = createTracePass({
+  async function attachPreviewTrace(source: TraceSource): Promise<void> {
+    const next = await createTracePass({
       device,
       targetFormat: HDR_FORMAT,
       blend: LAYER_BLEND,
-      makeShader,
       source,
     });
+    if (disposed) {
+      next.dispose();
+      return;
+    }
+    previewTracePass?.dispose();
+    previewTracePass = next;
   }
 
   function hasPreviewTrace(): boolean {
@@ -302,15 +274,19 @@ export function createRenderGraph(
     previewTracePass = null;
   }
 
-  function attachVolpath(source: TraceSource): void {
-    volpathPass?.dispose();
-    volpathPass = createVolpathPass({
+  async function attachVolpath(source: TraceSource): Promise<void> {
+    const next = await createVolpathPass({
       device,
       targetFormat: HDR_FORMAT,
       blend: LAYER_BLEND,
-      makeShader,
       source,
     });
+    if (disposed) {
+      next.dispose();
+      return;
+    }
+    volpathPass?.dispose();
+    volpathPass = next;
   }
 
   function drawVolpath(
@@ -329,12 +305,25 @@ export function createRenderGraph(
     volpathPass?.reset();
   }
 
-  function attachAgents(agents: AgentBuffers, overlayAgents: AgentBuffers, box: GridBox): void {
+  async function attachAgents(
+    agents: AgentBuffers,
+    overlayAgents: AgentBuffers,
+    box: GridBox,
+  ): Promise<void> {
+    const shared = { device, targetFormat: HDR_FORMAT, blend: LAYER_BLEND, box };
+    const [nextSplat, nextOverlay] = await Promise.all([
+      createSplatPass({ ...shared, agents }),
+      createGalaxyOverlayPass({ ...shared, agents: overlayAgents }),
+    ]);
+    if (disposed) {
+      nextSplat.dispose();
+      nextOverlay.dispose();
+      return;
+    }
     splatPass?.dispose();
     galaxyOverlayPass?.dispose();
-    const shared = { device, targetFormat: HDR_FORMAT, blend: LAYER_BLEND, makeShader, box };
-    splatPass = createSplatPass({ ...shared, agents });
-    galaxyOverlayPass = createGalaxyOverlayPass({ ...shared, agents: overlayAgents });
+    splatPass = nextSplat;
+    galaxyOverlayPass = nextOverlay;
     // A pass attached after the first resize would otherwise never be sized: resize()
     // returns early once the drawable stops changing, which is the steady state.
     if (curWidth > 0) splatPass.resize(curWidth, curHeight);
@@ -404,6 +393,7 @@ export function createRenderGraph(
   }
 
   function dispose(): void {
+    disposed = true;
     tracePass?.dispose();
     tracePass = null;
     disposePreviewTrace();

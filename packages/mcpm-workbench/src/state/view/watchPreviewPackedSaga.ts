@@ -48,12 +48,14 @@ export function* watchPreviewPackedSaga() {
       const paletteId = yield* select((s: RootState) => s.view.raymarch.paletteId);
       const packed = previewPackedTrace(h.gpu.device, values, h.box);
       resources.previewBuffer = packed.buffer;
-      graph.attachPreviewTrace({
-        traceBuffer: packed.buffer,
-        box: h.box,
-        element: packed.element,
-        paletteId,
-      });
+      yield* call(() =>
+        graph.attachPreviewTrace({
+          traceBuffer: packed.buffer,
+          box: h.box,
+          element: packed.element,
+          paletteId,
+        }),
+      );
       const stepCount = yield* select((s: RootState) => s.sim.stepCount);
       yield* put(setPreviewPackedAtStep(stepCount));
     } catch (err) {

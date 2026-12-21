@@ -13,9 +13,17 @@ import type { AgentBuffers } from '../../../@types/sim/AgentBuffers';
 import type { GridBox } from '../../../@types/grid/GridBox';
 import { UNIFORM_BYTES } from '../../sim/uniformBytes.constant';
 import { writeMcpmCamera } from '../camera/writeMcpmCamera';
-import vertexWgsl from '../../../../../src/services/gpu/shaders/mcpm/vertex.wesl?static';
-import transformWgsl from '../../../../../src/services/gpu/shaders/mcpm/splatTransform.wesl?static';
-import blitWgsl from '../../../../../src/services/gpu/shaders/mcpm/splatBlit.wesl?static';
+import { bindGroupLayout } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayout';
+import { computePipeline } from '../../../../shared/src/services/gpu/pipelines/computePipeline';
+import { renderPipeline } from '../../../../shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  SPLAT_AGENT_LAYOUT,
+  SPLAT_BLIT_LAYOUT,
+  SPLAT_SIM_LAYOUT,
+  SPLAT_TRANSFORM_LAYOUT,
+  SPLAT_TRANSFORM_PIPELINE,
+  splatBlitPipeline,
+} from './splatPipelines';
 import { MCPM_CAMERA_BYTES } from '../camera/mcpmCameraBytes.constant';
 import type { McpmCameraView } from '../../../@types/render/camera/McpmCameraView';
 
@@ -49,76 +57,25 @@ const BLIT_UNIFORM_BYTES = 16;
 // SplatFootprint is 4 bytes of payload (pointSizePx); same 16-byte minimum.
 const FOOTPRINT_UNIFORM_BYTES = 16;
 
-export function createSplatPass(opts: {
+export async function createSplatPass(opts: {
   readonly device: GPUDevice;
   readonly targetFormat: GPUTextureFormat;
   readonly blend: GPUBlendState;
-  readonly makeShader: (code: string, label: string) => GPUShaderModule;
   readonly agents: AgentBuffers;
   readonly box: GridBox;
-}): SplatPass {
+}): Promise<SplatPass> {
   const { device, agents } = opts;
 
-  const transformModule = opts.makeShader(transformWgsl.code, 'mcpm-splat-transform');
-  const vertexModule = opts.makeShader(vertexWgsl.code, 'mcpm-splat-vertex');
-  const blitModule = opts.makeShader(blitWgsl.code, 'mcpm-splat-blit');
+  const simLayout = bindGroupLayout(device, SPLAT_SIM_LAYOUT);
+  const agentLayout = bindGroupLayout(device, SPLAT_AGENT_LAYOUT);
+  const transformLayout = bindGroupLayout(device, SPLAT_TRANSFORM_LAYOUT);
+  const blitLayout = bindGroupLayout(device, SPLAT_BLIT_LAYOUT);
 
-  const simLayout = device.createBindGroupLayout({
-    label: 'mcpm-splat-sim-layout',
-    entries: [{ binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } }],
-  });
-  const agentLayout = device.createBindGroupLayout({
-    label: 'mcpm-splat-agent-layout',
-    entries: [3, 4, 5].map((binding) => ({
-      binding,
-      visibility: GPUShaderStage.COMPUTE,
-      buffer: { type: 'storage' as const },
-    })),
-  });
-  const transformLayout = device.createBindGroupLayout({
-    label: 'mcpm-splat-transform-layout',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
-      { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-    ],
-  });
-  const blitLayout = device.createBindGroupLayout({
-    label: 'mcpm-splat-blit-layout',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
-    ],
-  });
-
-  const transformPipeline = device.createComputePipeline({
-    label: 'mcpm-splat-transform',
-    layout: device.createPipelineLayout({
-      label: 'mcpm-splat-transform-layout',
-      bindGroupLayouts: [simLayout, agentLayout, transformLayout],
-    }),
-    compute: { module: transformModule, entryPoint: 'cs' },
-  });
-  const blitPipeline = device.createRenderPipeline({
-    label: 'mcpm-splat-blit',
-    layout: device.createPipelineLayout({
-      label: 'mcpm-splat-blit-layout',
-      bindGroupLayouts: [blitLayout],
-    }),
-    vertex: { module: vertexModule, entryPoint: 'vs' },
-    fragment: {
-      module: blitModule,
-      entryPoint: 'fs',
-      targets: [
-        {
-          format: opts.targetFormat,
-          // LAYER_BLEND, taken as an argument like targetFormat.
-          blend: opts.blend,
-        },
-      ],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
+  // LAYER_BLEND arrives as an argument, like targetFormat.
+  const [transformPipeline, blitPipeline] = await Promise.all([
+    computePipeline(device, SPLAT_TRANSFORM_PIPELINE),
+    renderPipeline(device, splatBlitPipeline(opts.targetFormat, opts.blend)),
+  ]);
 
   const simBuffer = device.createBuffer({
     label: 'mcpm-splat-sim',
