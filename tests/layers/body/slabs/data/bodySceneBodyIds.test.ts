@@ -4,6 +4,7 @@
  * or a double-bright glint); a body in none vanishes.
  */
 
+import { fakeMeshBodyRenderer } from '../../../../helpers/gpu/fakeMeshBodyRenderer';
 import { describe, expect, it } from 'vitest';
 
 import { positionedBodiesOf } from '../../../../helpers/frame/positionedBodiesOf';
@@ -29,7 +30,7 @@ import { residentMapsRuntime } from '../../../../helpers/residentMapsRuntime';
 const SIM_DAYS = 0;
 const STATES = deriveBodyStates(SIM_DAYS);
 const STATE = {
-  gpu: { meshBodyRenderer: { hasMesh: () => true } },
+  gpu: { meshBodyRenderer: fakeMeshBodyRenderer() },
 } as unknown as PassState;
 const NO_MAPS = residentMapsRuntime() as BodyRuntime;
 

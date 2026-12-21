@@ -1,5 +1,5 @@
 // contactShadow/io.wesl -- uniforms for the projected contact-shadow box.
-// 'packContactShadowUniforms.ts' writes this layout; keep the two in step.
+// 'drawMeshContactShadow' writes it through the struct layout this file declares.
 //
 // ## Byte layout (uniform address space) -- 128 bytes, 32 f32
 //

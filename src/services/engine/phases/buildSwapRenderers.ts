@@ -21,15 +21,7 @@ export async function buildSwapRenderers(
   const uiCtx = state.gpu.uiCtx!;
   const fontAtlases = state.gpu.fontAtlases!;
 
-  // envBrdfLut: none of the flagged rows read it; the getter keeps that true
-  // instead of widening this call's state requirement.
-  const deps: GpuHandleConstructDeps = {
-    ctx: { ...uiCtx, format },
-    fontAtlases,
-    get envBrdfLut() {
-      return state.gpu.envBrdfLut!;
-    },
-  };
+  const deps: GpuHandleConstructDeps = { ctx: { ...uiCtx, format }, fontAtlases };
 
   // `=== true`, not truthiness: the flag is absent (not `false`) on unflagged
   // rows, so the value test doubles as the presence check.

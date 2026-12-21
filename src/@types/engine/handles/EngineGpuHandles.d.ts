@@ -19,7 +19,7 @@ import type { BloomRenderer } from '../../rendering/BloomRenderer';
 import type { PickDebugOverlayRenderer } from '../../rendering/PickDebugOverlayRenderer';
 import type { Label3DRenderer } from '../../../services/gpu/renderers/labels3d/@types/Label3DRenderer';
 import type { GpuTimingService } from '../../gpu/timing/GpuTimingService';
-import type { MeshBodyRenderer } from '../../rendering/MeshBodyRenderer';
+import type { MeshBodyRenderer } from '../../../services/gpu/renderers/bodies/@types/MeshBodyRenderer';
 import type { CubeFaceBlitRenderer } from '../../rendering/CubeFaceBlitRenderer';
 import type { DomeResampleRenderer } from '../../rendering/DomeResampleRenderer';
 import type { OcclusionMaskRenderer } from '../../rendering/OcclusionMaskRenderer';
@@ -73,10 +73,9 @@ export type EngineGpuHandles = {
    */
   fontAtlases: LoadedFontAtlases | null;
   /**
-   * The split-sum environment BRDF (`public/lut/envBrdf.bin`), uploaded once at boot as
-   * a `meshBodyRenderer` construction input. Not a `GPU_HANDLE_ROWS` row (it is a
-   * fetched input the rows read through `deps`), but a GPU resource, so `destroy()`
-   * releases it.
+   * The split-sum environment BRDF (`public/lut/envBrdf.bin`), uploaded once at boot and
+   * handed to `drawMeshBody` by the mesh rows. Not a `GPU_HANDLE_ROWS` row, but a GPU
+   * resource, so `destroy()` releases it.
    */
   envBrdfLut: GPUTexture | null;
   /**

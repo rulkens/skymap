@@ -5,10 +5,12 @@
 
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 import type { MeshProbe } from '../../../@types/rendering/MeshProbe';
+import { meshProbeOf } from '../../gpu/renderers/bodies/utils/meshProbeOf';
 
 export function subjectProbe(state: EngineState): MeshProbe {
   const subject = state.cubemapCaptures.probe.subject;
-  const probe = subject === null ? null : state.gpu.meshBodyRenderer?.probeOf(subject);
+  const renderer = state.gpu.meshBodyRenderer;
+  const probe = subject === null || renderer === null ? null : meshProbeOf(renderer, subject);
   if (!probe) throw new Error(`subjectProbe: no probe for subject '${subject}'`);
   return probe;
 }

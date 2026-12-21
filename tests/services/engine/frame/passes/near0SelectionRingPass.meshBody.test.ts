@@ -7,6 +7,7 @@
  * path and not the other fails here.
  */
 
+import { fakeMeshBodyRenderer } from '../../../../helpers/gpu/fakeMeshBodyRenderer';
 import { positionedBodiesOf } from '../../../../helpers/frame/positionedBodiesOf';
 import { describe, it, expect, vi } from 'vitest';
 import { missionMeshesPass } from '../../../../../src/layers/missions/craft/passes/missionMeshesPass';
@@ -54,6 +55,14 @@ vi.mock(
     ) => ring.draw(pass, ...rest),
   }),
 );
+
+const meshDraw = vi.hoisted(() => vi.fn());
+
+vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawMeshBody', () => ({
+  // Record the draw as (pass, id, mvp): the ring's alignment is read off the matrix.
+  drawMeshBody: (pass: unknown, _meshes: unknown, id: string, uniforms: { mvp: Float32Array }) =>
+    meshDraw(pass, id, uniforms.mvp),
+}));
 
 installAppSelectionKinds();
 
@@ -150,11 +159,12 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
     radiusMpc: footprintRadiusMpc(bodyDriverGeometry(bodyId)),
     driver: bodyDriverGeometry(bodyId),
   } as SelectionRowBase;
-  const meshDraw = vi.fn();
+  meshDraw.mockClear();
   const ringDraw = vi.fn();
   const state = {
     gpu: {
-      meshBodyRenderer: { hasMesh: () => true, draw: meshDraw, shadowOf: () => null },
+      meshBodyRenderer: fakeMeshBodyRenderer(),
+      envBrdfLut: {},
       selectionRingRenderer: { draw: ringDraw },
     },
     selectionRows: { select: row, focus: row, hover: null },
@@ -167,7 +177,7 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
     slabViewOf(ctx, hostRow),
     ctx,
     state,
-    {},
+    { meshes: state.gpu.meshBodyRenderer! as never },
   );
   near0SelectionRingPass.draw({} as never, slabViewOf(ctx, NEAR0), ctx, state, {
     selectionRingRenderer: state.gpu.selectionRingRenderer! as never,

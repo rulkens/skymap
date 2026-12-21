@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fakeMeshBodyRenderer } from '../../../helpers/gpu/fakeMeshBodyRenderer';
 import { deriveBodyStates } from '../../../../src/services/engine/frame/deriveBodyStates';
 
 import { canvasViewOf } from '../../../helpers/frame/canvasViewOf';
@@ -173,7 +174,7 @@ function partition(
   extra: readonly PositionedSceneBody[] = [],
 ) {
   const state = {
-    gpu: { meshBodyRenderer: { hasMesh: (id: string) => resident(id) } },
+    gpu: { meshBodyRenderer: fakeMeshBodyRenderer(resident) },
   } as unknown as PassState;
   const runtime = residentMapsRuntime(
     Object.keys(BODY_TEXTURE_REGISTRY)
@@ -244,7 +245,7 @@ describe('sceneBodyPartition routing', () => {
   // earthScenes' roster holds the MeshBody; core's holds none, so these run on that roster.
   const earthSceneRouting = (scene: PositionedSceneBody, resident: boolean) => {
     const state = {
-      gpu: { meshBodyRenderer: { hasMesh: () => resident } },
+      gpu: { meshBodyRenderer: fakeMeshBodyRenderer(() => resident) },
     } as unknown as PassState;
     const ctx = {
       snapshot: { meshBodies: [scene.body], sceneBodies: [scene] },

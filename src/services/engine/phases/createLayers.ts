@@ -45,6 +45,8 @@ import { gatePlannerByFade } from '../layer/gatePlannerByFade';
 import { gateWorldLabelProducer } from '../layer/gateWorldLabelProducer';
 import { LAYER_SLAB_ROW_HEADROOM } from '../../../data/rendering/layerSlabRowHeadroom';
 import { CONTENT_PASSES } from '../frame/passes';
+import { setMesh } from '../../gpu/renderers/bodies/render/jobs/setMesh';
+import { clearMesh } from '../../gpu/renderers/bodies/utils/clearMesh';
 import { CORE_COMPUTES } from '../frame/computes/coreComputes';
 
 export async function createLayers(state: EngineState, deps: BootstrapDeps): Promise<void> {
@@ -66,9 +68,13 @@ export async function createLayers(state: EngineState, deps: BootstrapDeps): Pro
   // Re-read at call time, so a Layer's mesh slots can be minted before that renderer exists.
   const meshBodies: MeshBodiesSink = {
     setMesh: async (id, asset) => {
-      await state.gpu.meshBodyRenderer?.setMesh(id, asset);
+      const renderer = state.gpu.meshBodyRenderer;
+      if (renderer) await setMesh(renderer, id, asset);
     },
-    clearMesh: (id) => state.gpu.meshBodyRenderer?.clearMesh(id),
+    clearMesh: (id) => {
+      const renderer = state.gpu.meshBodyRenderer;
+      if (renderer) clearMesh(renderer, id);
+    },
   };
   // Core's "a source's catalog landed" pulse. The running total equals
   // `galaxyPointRenderer.totalCount()` by construction (per-source last count, summed,

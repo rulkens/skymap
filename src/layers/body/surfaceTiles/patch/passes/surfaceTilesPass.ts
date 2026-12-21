@@ -6,7 +6,7 @@
  * empty cut or unengaged atlas is the ordinary pre-residency picture: `enabled`
  * returns false and the globe covers the cap. The engaged body's
  * `SURFACE_TILE_REGISTRY` row picks the shading; effect maps come from Earth's map layers, the
- * site bodies' sun shadows from core's `meshBodyRenderer`.
+ * site bodies' sun shadows from core's mesh body renderer.
  */
 
 import { bodyMapView } from '../../../../../services/gpu/resources/bodyMapView';
@@ -28,6 +28,8 @@ import { isTexturedBodyKey } from '../../../textures/present/isTexturedBodyKey';
 import { prepareBodySurfaceFrame } from '../../../slabs/present/prepareBodySurfaceFrame';
 import { surfaceTileSpecOf } from '../../format/utils/surfaceTileSpecOf';
 import { defineContentPass } from '../../../../../services/engine/frame/defineContentPass';
+import { ensureMeshShadowMap } from '../../../../../services/gpu/renderers/bodies/utils/ensureMeshShadowMap';
+import { meshGroundCasters } from '../../../../../services/gpu/renderers/bodies/utils/meshGroundCasters';
 import { drawSurfaceTiles } from '../render/draw/drawSurfaceTiles';
 import { viewFlipsWinding } from '../../../../../utils/camera/viewRig/viewFlipsWinding';
 
@@ -132,8 +134,8 @@ export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
           meshBodies === null || noShadows || state.settings.debug.meshNoShadows
             ? null
             : {
-                view: meshBodies.shadowMapView,
-                casters: meshBodies.groundCasters(hostId, pose.eyeRelBodyM),
+                view: ensureMeshShadowMap(meshBodies).view,
+                casters: meshGroundCasters(meshBodies, hostId, pose.eyeRelBodyM),
                 tuning: state.settings.debug.meshShadowTuning,
               },
         atlasViews,

@@ -83,7 +83,6 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
   const handleDeps: GpuHandleConstructDeps = {
     ctx: { device, context, canvas, format, hdrCapable },
     fontAtlases: state.gpu.fontAtlases!,
-    envBrdfLut: state.gpu.envBrdfLut!,
   };
   await constructGpuHandles(
     GPU_HANDLE_ROWS.filter((row: GpuHandleRow) => row.constructPhase !== 'wireInput'),

@@ -16,6 +16,7 @@
  * inline tone-map + UI-overlay call chain produced.
  */
 
+import { fakeMeshBodyRenderer } from '../../../helpers/gpu/fakeMeshBodyRenderer';
 import { describe, it, expect, vi } from 'vitest';
 import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
@@ -316,7 +317,7 @@ function makeState(init: StateInit = {}): EngineState {
       compositorFilm: compositor,
       compositorOver: compositor,
       compositorCopy: compositor,
-      meshBodyRenderer: init.probe ? { probeOf: init.probe.probeOf } : null,
+      meshBodyRenderer: init.probe ? fakeMeshBodyRenderer(() => true, init.probe.probeOf) : null,
     },
     computes: [],
     cubemapCaptures: { probe: { subject: init.probe?.subject ?? null } },

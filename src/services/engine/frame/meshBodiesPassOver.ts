@@ -23,7 +23,7 @@ export function meshBodiesPassOver(
   return defineContentPass({
     name,
 
-    drawRenderers: (state) => ({ meshBodyRenderer: state.gpu.meshBodyRenderer }),
+    drawRenderers: (state) => ({ meshes: state.gpu.meshBodyRenderer }),
     pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
     enabled(state, ctx, view) {
@@ -31,10 +31,10 @@ export function meshBodiesPassOver(
       return drawableMeshBodies(state, ctx, view.slab.frame.hostId, roster).length > 0;
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { meshes }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const bodies = drawableMeshBodies(state, ctx, view.slab.frame.hostId, roster);
-      drawMeshBodiesOnRow(pass, view, ctx, state, bodies, materialOf?.(state));
+      drawMeshBodiesOnRow(pass, meshes, view, ctx, state, bodies, materialOf?.(state));
     },
 
     drawPick(pass, view, ctx, state, { picks }) {

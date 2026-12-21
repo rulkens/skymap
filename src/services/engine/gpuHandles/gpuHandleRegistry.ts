@@ -10,7 +10,7 @@ import { createRenderTargets } from '../../gpu/renderTargets';
 import { composeRenderTargetRows } from '../layer/composeRenderTargetRows';
 import { createBloomFilmRenderer } from '../../gpu/renderers/bloom/render/bloomFilmRenderer';
 import { createBloomRenderer } from '../../gpu/renderers/bloom/render/bloomRenderer';
-import { createMeshBodyRenderer } from '../../gpu/renderers/bodies/meshBodyRenderer';
+import { createMeshBodyRenderer } from '../../gpu/renderers/bodies/render/meshBodyRenderer';
 import { createCubeFaceBlitRenderer } from '../../gpu/renderers/cubeFaceBlit/render/cubeFaceBlitRenderer';
 import { createDomeResampleRenderer } from '../../gpu/renderers/domeResample/render/domeResampleRenderer';
 import { createOcclusionMaskRenderer } from '../../gpu/renderers/occlusionMask/render/occlusionMaskRenderer';
@@ -214,12 +214,10 @@ export const GPU_HANDLE_ROWS = [
     // row's own (data/renderTargetFormats.ts).
     key: 'meshBodyRenderer',
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createMeshBodyRenderer({
-        device: deps.ctx.device,
+      createMeshBodyRenderer(deps.ctx.device, {
         targetFormat: HDR_TARGET_FORMAT,
         depthFormat: FOREGROUND_DEPTH_FORMAT,
         reversedZ: SLAB_REVERSED_Z[NEAR0]!,
-        envBrdfLut: deps.envBrdfLut,
       }),
   },
 

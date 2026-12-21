@@ -1,6 +1,6 @@
 /**
  * MeshShadowCaster — one resident mesh body as the `mesh-shadows` compute hands it to
- * `meshBodyRenderer.renderShadows`: its pose on its slab host this frame, in the HOST's fixed
+ * `dispatchMeshShadows`: its pose on its slab host this frame, in the HOST's fixed
  * axes (`bodyStateInHostFrame`), and the sun in its own mesh frame (`rotMᵀ · sunDirLocal`).
  */
 
