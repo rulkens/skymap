@@ -63,6 +63,11 @@ describe('weslStructLayouts', () => {
     });
   });
 
+  it('resolves an array count named by a literal const', () => {
+    const src = 'const N: u32 = 4u;\nstruct S { a: f32, v: array<vec4<f32>, N>, b: f32 }';
+    expect(weslStructLayouts(src).S!.uniform.fields.v).toMatchObject({ count: 4, size: 64 });
+  });
+
   it('strides arrays by 16 in uniform and by element alignment in storage', () => {
     const src =
       'struct In { a: f32 }\nstruct S { f: array<f32, 3>, v: array<vec4<f32>, 2>, n: array<In, 2> }';

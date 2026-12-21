@@ -1,11 +1,10 @@
 import type { ZoneOfAvoidanceScratch } from '../@types/ZoneOfAvoidanceScratch';
-import { ZONE_OF_AVOIDANCE_UNIFORM_BYTES } from '../data/zoneOfAvoidanceUniformBytes';
+import { ZONE_OF_AVOIDANCE_UNIFORMS } from '../data/zoneOfAvoidanceUniforms';
 
 export function createZoneOfAvoidanceScratch(): ZoneOfAvoidanceScratch {
-  const f32 = new Float32Array(ZONE_OF_AVOIDANCE_UNIFORM_BYTES / 4);
+  const f32 = new Float32Array(ZONE_OF_AVOIDANCE_UNIFORMS.size / 4);
   return {
     f32,
-    u32: new Uint32Array(f32.buffer),
     fwd: [0, 0, 0],
     rayAxis: [0, 0, 0],
     upRef: [0, 0, 0],

@@ -1,7 +1,7 @@
 /**
  * The one implementation of WGSL struct layout (alignment, size, array stride) for both address
  * spaces. `weslStaticPlugin` emits its result per shader; tests and parity checks reuse it through
- * `weslStructLayout`. Anything it cannot lay out (runtime-sized arrays, f16, named array counts) is
+ * `weslStructLayout`. Anything it cannot lay out (runtime-sized arrays, f16, array counts that are not a literal or a literal `const`) is
  * left out of the result, so a missing struct is a compile error at its use, never a wrong offset.
  */
 import type { FieldLayout } from '../../../packages/shared/src/@types/rendering/pipelines/FieldLayout';
@@ -136,7 +136,14 @@ export function weslStructLayouts(
   source: string,
 ): Record<string, Record<WeslAddressSpace, StructLayout>> {
   // Comments go first, per physical line: doc comments may hold commas or braces.
-  const code = source.replace(/\/\/.*$/gm, '');
+  const uncommented = source.replace(/\/\/.*$/gm, '');
+  // An array count named by a literal `const N: u32 = 16u;` is that literal.
+  const counts = new Map<string, string>();
+  for (const match of uncommented.matchAll(/\bconst\s+(\w+)\s*:\s*[iu]32\s*=\s*(\d+)[iu]?\s*;/g))
+    counts.set(match[1]!, match[2]!);
+  const code = uncommented.replace(/,\s*([A-Za-z_]\w*)\s*>/g, (whole, id: string) =>
+    counts.has(id) ? `, ${counts.get(id)}>` : whole,
+  );
   const declared = new Map<string, string>();
   for (const match of code.matchAll(/struct\s+(\w+)\s*\{([^}]*)\}/g))
     declared.set(match[1]!, match[2]!);

@@ -16,7 +16,7 @@ import { SAMPLED_TRAIL_MAX_DRAWS } from '../data/sampledTrailMaxDraws';
 import { SAMPLED_TRAIL_MAX_VERTICES } from '../data/sampledTrailMaxVertices';
 import { SAMPLED_TRAIL_SLOT_STRIDE } from '../data/sampledTrailSlotStride';
 import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../data/sampledTrailVertexStride';
-import { OCCLUDER_UNIFORM_BYTES } from '../trailOcclusionUniforms';
+import { TRAIL_OCCLUSION_UNIFORMS } from '../data/trailOcclusionUniforms';
 import { sampledTrailPipeline } from './pipelines/sampledTrailPipeline';
 
 export function createSampledTrailRenderer(
@@ -29,7 +29,7 @@ export function createSampledTrailRenderer(
       label: 'sampledTrails',
       specs: { trails: sampledTrailPipeline({ targetFormat }) },
       resources: {
-        occluders: uniformBuffer('sampled-trail-occluder-uniform', OCCLUDER_UNIFORM_BYTES),
+        occluders: uniformBuffer('sampled-trail-occluder-uniform', TRAIL_OCCLUSION_UNIFORMS.size),
         slots: uniformBuffer(
           'sampled-trail-uniform',
           SAMPLED_TRAIL_SLOT_STRIDE * SAMPLED_TRAIL_MAX_DRAWS,

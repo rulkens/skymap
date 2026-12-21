@@ -6,11 +6,12 @@ import { frustumRayAxis } from '../../../../utils/camera/frustum/frustumRayAxis'
 import { frameUp } from '../../../../utils/camera/orbitPose/frameUp';
 import { imagePlaneBasis } from '../../../../utils/camera/orbitPose/imagePlaneBasis';
 import { orbitForwardOf } from '../../../../utils/camera/orbitPose/orbitForwardOf';
+import { writeUniforms } from '../../../../utils/gpu/writeUniforms';
 import { HORIZON_RADIUS_GPC } from '../data/horizonRadiusGpc';
+import { HORIZON_SHELL_UNIFORMS } from '../data/horizonShellUniforms';
 
 /**
- * Fill `scratch.f32` with the shell's uniform block (layout: `shaders/horizonShell/io.wesl`):
- * rayAxis + tanHalfY, camRight + tanHalfX, camUp + radiusGpc, cameraPosGpc + fadeAlpha. The
+ * Fill `scratch.f32` with the shell's uniform block (`HORIZON_SHELL_UNIFORMS`). The
  * basis is built from the camera directly, not by inverting the view-projection (unstable at
  * the shell's near:far ratio), through the shared `imagePlaneBasis` so the shell rolls in
  * lockstep with `computeViewProj`.
@@ -21,19 +22,22 @@ export function writeHorizonShellUniforms(
   frustum: ViewFrustum,
   fadeAlpha: number,
 ): void {
-  const { f32, fwd, rayAxis, upRef, basis } = scratch;
+  const { f32, fwd, rayAxis, upRef, basis, posGpc } = scratch;
   orbitForwardOf(cam, fwd);
   imagePlaneBasis(fwd, cam.roll ?? 0, frameUp(cam.upBasis, upRef), basis);
   const { right, up } = basis;
   frustumRayAxis(fwd, right, up, frustum, rayAxis);
-  f32.set(rayAxis, 0);
-  f32[3] = (frustum.tanUp - frustum.tanDown) / 2;
-  f32.set(right, 4);
-  f32[7] = (frustum.tanRight - frustum.tanLeft) / 2;
-  f32.set(up, 8);
-  f32[11] = HORIZON_RADIUS_GPC;
-  f32[12] = cam.position[0]! / SCALE_UNITS.GPC_TO_MPC;
-  f32[13] = cam.position[1]! / SCALE_UNITS.GPC_TO_MPC;
-  f32[14] = cam.position[2]! / SCALE_UNITS.GPC_TO_MPC;
-  f32[15] = fadeAlpha;
+  posGpc[0] = cam.position[0]! / SCALE_UNITS.GPC_TO_MPC;
+  posGpc[1] = cam.position[1]! / SCALE_UNITS.GPC_TO_MPC;
+  posGpc[2] = cam.position[2]! / SCALE_UNITS.GPC_TO_MPC;
+  writeUniforms(HORIZON_SHELL_UNIFORMS, f32, {
+    rayAxis,
+    tanHalfY: (frustum.tanUp - frustum.tanDown) / 2,
+    camRight: right,
+    tanHalfX: (frustum.tanRight - frustum.tanLeft) / 2,
+    camUp: up,
+    radiusGpc: HORIZON_RADIUS_GPC,
+    cameraPosGpc: posGpc,
+    fadeAlpha,
+  });
 }

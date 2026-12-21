@@ -21,7 +21,7 @@ import { ORBIT_TRAIL_INSTANCE_STRIDE as INSTANCE_STRIDE } from '../../../../../s
 import { ORBIT_TRAIL_MAX_TRAILS } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailMaxTrails';
 import { drawOrbitTrails } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails';
 import { ready } from '../../../../../src/services/gpu/ready';
-import { OCCLUDER_VIEWPORT_OFFSET } from '../../../../../src/services/gpu/renderers/bodies/trailOcclusionUniforms';
+import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../../src/services/gpu/renderers/bodies/data/trailOcclusionUniforms';
 import {
   MAX_ORBIT_OCCLUDERS,
   RIBBON_SEGMENTS,
@@ -208,8 +208,11 @@ describe('createOrbitTrailRenderer', () => {
       depth: noDepthFrame(),
     });
 
-    const occluderScratch = device.calls.writeBuffer[1]!.data as ArrayBuffer;
-    const viewport = new Float32Array(occluderScratch, OCCLUDER_VIEWPORT_OFFSET, 2);
+    const occluderWords = device.calls.writeBuffer[1]!.data as Float32Array;
+    const viewport = occluderWords.subarray(
+      TRAIL_OCCLUSION_UNIFORMS.fields.viewportPx!.offset / 4,
+      TRAIL_OCCLUSION_UNIFORMS.fields.viewportPx!.offset / 4 + 2,
+    );
     expect(Array.from(viewport)).toEqual([1920, 1080]);
   });
 

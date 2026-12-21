@@ -4,14 +4,10 @@ import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import type { FilamentDef } from '../../@types/FilamentDef';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
-import { writeCameraPrefix } from '../../../../../services/gpu/lib/cameraUniforms';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
-import {
-  FILAMENT_BASE_TINT_F32,
-  FILAMENT_HALFWIDTH_F32,
-  FILAMENT_HOT_TINT_F32,
-  FILAMENT_INTENSITY_F32,
-} from '../../data/filamentUniforms';
+import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { FILAMENT_FADE_UNIFORMS } from '../../data/filamentFadeUniforms';
+import { FILAMENT_UNIFORMS } from '../../data/filamentUniforms';
 import { clampFilamentIntensity } from '../../utils/clampFilamentIntensity';
 import { FLOATS_PER_SEGMENT } from '../../utils/buildSegmentInstances';
 import { FILAMENT_LAYOUT } from '../layouts/filamentLayout';
@@ -36,15 +32,17 @@ export function drawFilaments(
   const { segments, uniforms, uniformScratch, fade, fadeScratch, quad } = resources;
   if (!segments.current) return;
 
-  writeCameraPrefix(uniformScratch, viewProj, viewportPx, pxPerRad);
-  uniformScratch[FILAMENT_HALFWIDTH_F32] = halfWidthPx;
-  // Clamped here, at the point of use: a negative value would drive a negative additive alpha
-  // (undefined). The store holds raw intent.
-  uniformScratch[FILAMENT_INTENSITY_F32] = clampFilamentIntensity(intensityScale);
-  uniformScratch.set(baseTint, FILAMENT_BASE_TINT_F32);
-  uniformScratch.set(hotTint, FILAMENT_HOT_TINT_F32);
+  writeUniforms(FILAMENT_UNIFORMS, uniformScratch, {
+    cam: { viewProj, viewportPx, pxPerRad },
+    halfWidthPx,
+    // Clamped here, at the point of use: a negative value would drive a negative additive alpha
+    // (undefined). The store holds raw intent.
+    intensityScale: clampFilamentIntensity(intensityScale),
+    baseTint,
+    hotTint,
+  });
   device.queue.writeBuffer(uniforms, 0, uniformScratch);
-  fadeScratch[0] = fadeOpacity;
+  writeUniforms(FILAMENT_FADE_UNIFORMS, fadeScratch, { opacity: fadeOpacity });
   device.queue.writeBuffer(fade, 0, fadeScratch);
 
   pass.setPipeline(pipelines.ridges);

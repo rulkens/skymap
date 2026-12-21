@@ -4,13 +4,10 @@ import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { ConstellationDef } from '../../@types/ConstellationDef';
 import type { ConstellationsArtifact } from '../../@types/ConstellationsArtifact';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
-import { writeCameraPrefix } from '../../../../../services/gpu/lib/cameraUniforms';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
-import {
-  CONSTELLATION_COLOR_F32,
-  CONSTELLATION_HALFWIDTH_F32,
-  CONSTELLATION_INTENSITY_F32,
-} from '../../data/constellationUniforms';
+import { CONSTELLATION_FADE_UNIFORMS } from '../../data/constellationFadeUniforms';
+import { CONSTELLATION_UNIFORMS } from '../../data/constellationUniforms';
+import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
 import { constellationInstanceSet } from '../../utils/constellationInstanceSet';
 import { writeConstellationRelativeInstances } from '../../utils/writeConstellationRelativeInstances';
 import { CONSTELLATION_LAYOUT } from '../layouts/constellationLayout';
@@ -41,12 +38,14 @@ export function drawConstellations(
   writeConstellationRelativeInstances(set, camPos);
   device.queue.writeBuffer(instances.current, 0, set.relative);
 
-  writeCameraPrefix(uniformScratch, viewProj, viewportPx, pxPerRad);
-  uniformScratch[CONSTELLATION_HALFWIDTH_F32] = halfWidthPx;
-  uniformScratch[CONSTELLATION_INTENSITY_F32] = intensity;
-  uniformScratch.set(lineColor, CONSTELLATION_COLOR_F32);
+  writeUniforms(CONSTELLATION_UNIFORMS, uniformScratch, {
+    cam: { viewProj, viewportPx, pxPerRad },
+    halfWidthPx,
+    intensity,
+    lineColor,
+  });
   device.queue.writeBuffer(uniforms, 0, uniformScratch);
-  fadeScratch[0] = fadeOpacity;
+  writeUniforms(CONSTELLATION_FADE_UNIFORMS, fadeScratch, { opacity: fadeOpacity });
   device.queue.writeBuffer(fade, 0, fadeScratch);
 
   pass.setPipeline(pipelines.lines);

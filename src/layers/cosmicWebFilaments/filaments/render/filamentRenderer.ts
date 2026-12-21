@@ -13,10 +13,9 @@ import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { UNIT_QUAD_INDICES, UNIT_QUAD_STRIP_CORNERS } from '../../../../services/gpu/lib/unitQuad';
-import { FILAMENT_UNIFORM_BYTES } from '../data/filamentUniforms';
+import { FILAMENT_FADE_UNIFORMS } from '../data/filamentFadeUniforms';
+import { FILAMENT_UNIFORMS } from '../data/filamentUniforms';
 import { filamentPipeline } from './pipelines/filamentPipeline';
-
-const FADE_BYTES = 16;
 
 export function createFilamentRenderer(
   device: GPUDevice,
@@ -28,13 +27,16 @@ export function createFilamentRenderer(
       label: 'filaments',
       specs: { ridges: filamentPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer('filaments-uniform-buffer', FILAMENT_UNIFORM_BYTES),
-        fade: uniformBuffer('filaments-fade-uniform', FADE_BYTES),
+        uniforms: uniformBuffer('filaments-uniform-buffer', FILAMENT_UNIFORMS.size),
+        fade: uniformBuffer('filaments-fade-uniform', FILAMENT_FADE_UNIFORMS.size),
         uniformScratch: scratch(
           'filaments-uniform-scratch',
-          () => new Float32Array(FILAMENT_UNIFORM_BYTES / 4),
+          () => new Float32Array(FILAMENT_UNIFORMS.size / 4),
         ),
-        fadeScratch: scratch('filaments-fade-scratch', () => new Float32Array(FADE_BYTES / 4)),
+        fadeScratch: scratch(
+          'filaments-fade-scratch',
+          () => new Float32Array(FILAMENT_FADE_UNIFORMS.size / 4),
+        ),
         quad: meshBuffers('filaments-quad', [UNIT_QUAD_STRIP_CORNERS], UNIT_QUAD_INDICES),
         segments: dynamicBuffer('filaments-instance-buffer', GPUBufferUsage.VERTEX),
       },

@@ -10,7 +10,7 @@ import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { OCCLUDER_UNIFORM_BYTES } from '../../../../services/gpu/renderers/bodies/trailOcclusionUniforms';
+import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../services/gpu/renderers/bodies/data/trailOcclusionUniforms';
 import { SATELLITE_UNIFORM_LAYOUT } from '../data/satelliteUniformLayout';
 import { SATELLITE_PICK_PIPELINE } from './pipelines/satellitePickPipeline';
 
@@ -22,7 +22,10 @@ export function createSatellitePickRenderer(device: GPUDevice): SatellitePickRen
       specs: { pick: SATELLITE_PICK_PIPELINE },
       resources: {
         uniforms: uniformBuffer('satellite-points-pick-uniform', SATELLITE_UNIFORM_LAYOUT.size),
-        occluders: uniformBuffer('satellite-points-pick-occluder-uniform', OCCLUDER_UNIFORM_BYTES),
+        occluders: uniformBuffer(
+          'satellite-points-pick-occluder-uniform',
+          TRAIL_OCCLUSION_UNIFORMS.size,
+        ),
         scratch: scratch(
           'satellite-points-pick-scratch',
           () => new Float32Array(SATELLITE_UNIFORM_LAYOUT.size / 4),

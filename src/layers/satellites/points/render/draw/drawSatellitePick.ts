@@ -2,13 +2,11 @@ import type { Ready } from '../../../../../@types/rendering/Ready';
 import type { SatellitePickDef } from '../../@types/SatellitePickDef';
 import type { SatellitePointFrame } from '../../@types/SatellitePointFrame';
 import type { SatellitePointRenderer } from '../../@types/SatellitePointRenderer';
-import { createTrailOcclusionUniforms } from '../../../../../services/gpu/renderers/bodies/trailOcclusionUniforms';
+import { uploadTrailOcclusion } from '../../../../../services/gpu/renderers/bodies/uploadTrailOcclusion';
 import { SATELLITE_PICK_RADIUS_PX } from '../../data/satellitePickRadiusPx';
 import { liveSatelliteCount } from '../../utils/liveSatelliteCount';
 import { satellitePointBindGroup } from '../../utils/satellitePointBindGroup';
 import { writeSatelliteUniforms } from '../../utils/writeSatelliteUniforms';
-
-const occlusion = createTrailOcclusionUniforms();
 
 /**
  * The dots' instances as pick ids, never narrower than the dot (a dot tuned large stays
@@ -26,8 +24,13 @@ export function drawSatellitePick(
   const instances = points.resources.instances.get('instances');
   const count = liveSatelliteCount(frame.sweep);
   if (instances === undefined || count === 0) return;
-  occlusion.write(frame.occluders, frame.depth.frame, frame.viewportPx);
-  device.queue.writeBuffer(resources.occluders, 0, occlusion.scratch);
+  uploadTrailOcclusion(
+    device,
+    resources.occluders,
+    frame.occluders,
+    frame.depth.frame,
+    frame.viewportPx,
+  );
   writeSatelliteUniforms(
     device,
     resources.uniforms,
