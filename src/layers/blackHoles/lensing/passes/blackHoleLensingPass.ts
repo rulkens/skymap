@@ -13,11 +13,11 @@ import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import { drawBlackHoleLensing } from '../render/draw/drawBlackHoleLensing';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { BlackHoleLensingUniformValues } from '../@types/BlackHoleLensingUniformValues';
 import type { BlackHolesRuntime } from '../../@types/BlackHolesRuntime';
 import { BLACK_HOLES } from '../../markers/data/blackHoles';
 import { BLACK_HOLE_SKY_CAPTURES } from '../data/blackHoleSkyCaptures';
 import { schwarzschildRadiusM } from '../../../../utils/physics/schwarzschildRadiusM';
-import { packBlackHoleLensingUniforms } from '../render/packBlackHoleLensingUniforms';
 import { lensEdgeFadeEndRs } from '../utils/lensEdgeFadeEndRs';
 import { skyCaptureBandAlpha } from '../../../../services/engine/frame/skyCaptureBandAlpha';
 import { blackHoleAnchorId } from '../../markers/present/blackHoleAnchorId';
@@ -80,10 +80,8 @@ export function blackHoleLensingPass(runtime: BlackHolesRuntime): ContentPass {
         Math.hypot(anchorPosRelCamM[0], anchorPosRelCamM[1], anchorPosRelCamM[2]) / schwarzschildM;
       const edgeFadeEndRs = lensEdgeFadeEndRs(distRs, ctx.drawPxPerRad, lut.maxImpactParamRs);
 
-      const uniforms = packBlackHoleLensingUniforms({
-        viewProj: view.vp,
-        viewportPx: view.viewportPx,
-        pxPerRad: ctx.drawPxPerRad,
+      const values: BlackHoleLensingUniformValues = {
+        cam: { viewProj: view.vp, viewportPx: view.viewportPx, pxPerRad: ctx.drawPxPerRad },
         schwarzschildRadiusM: schwarzschildM,
         innerRs: tuning.innerRs,
         outerRs: tuning.outerRs,
@@ -103,15 +101,20 @@ export function blackHoleLensingPass(runtime: BlackHolesRuntime): ContentPass {
         edgeFadeEndRs,
         emissionTint: tuning.emissionTint,
         viewBasis: pose.basisM,
-        frustum: ctx.frustum,
-      });
+        frustumTan: [
+          ctx.frustum.tanLeft,
+          ctx.frustum.tanRight,
+          ctx.frustum.tanDown,
+          ctx.frustum.tanUp,
+        ],
+      };
 
       // Named by the CAPTURE the lens samples, not by the texture that
       // capture happens to own.
       const capturedSky = ctx.snapshot.renderTargets.cubeViewOf(
         BLACK_HOLE_SKY_CAPTURES[row.capture].target,
       );
-      drawBlackHoleLensing(pass, lens, uniforms, capturedSky);
+      drawBlackHoleLensing(pass, lens, values, capturedSky);
     },
   });
 }

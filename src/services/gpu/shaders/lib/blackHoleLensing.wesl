@@ -47,12 +47,9 @@
 // The 12 scalar fields (80..127, 48 bytes) exactly fill the run up to 128,
 // so 'anchorPosRelCamM' lands on a 16-byte boundary with no implicit padding
 // — the same "count the scalars before a vec3" check 'camera.wesl' and
-// 'milkyWay/sprites/io.wesl' document. The CPU-side 'Float32Array' must
-// write each field at the matching f32 index (see 'packBlackHoleLensingUniforms.ts',
-// the single source of truth for that half of the contract) or the GPU
-// silently reads garbage — no compile error, no runtime error, just a wrong
-// (or on iOS, dropped) frame.
-//
+// 'milkyWay/sprites/io.wesl' document. The CPU writes by these offsets through
+// 'writeUniforms' over the layout `npm run wesl-types` computes from this struct.
+
 // Every field from 'diskScaleHeightRs' through 'emissionTint' is either a
 // DebugPanel tuning knob ('settings.blackHoleLensingTuning') or a per-frame
 // layer-derived scalar, as marked above; 'viewBasis'/'frustumTan' feed the

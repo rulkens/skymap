@@ -2,12 +2,13 @@ import type { Ready } from '../../../../../@types/rendering/Ready';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import { packPickWord } from '../../../../../data/selectionEncoding';
-import { writeCameraPrefix } from '../../../../../services/gpu/lib/cameraUniforms';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import type { StellarStreamMeta } from '../../../catalog/@types/StellarStreamMeta';
 import type { StellarStreamsRibbonPickDef } from '../../@types/StellarStreamsRibbonPickDef';
+import { STELLAR_STREAMS_PICK_MIN_ACROSS_PX } from '../../data/stellarStreamsPickMinAcrossPx.constants';
 import { STELLAR_STREAM_RIBBON_RECORD_LANES } from '../../data/stellarStreamRibbonRecord.constants';
-import { RIBBON_EYE_F32, RIBBON_PICK_BASE_F32 } from '../../data/stellarStreamsRibbonPickUniforms';
+import { STELLAR_STREAMS_RIBBON_PICK_UNIFORMS } from '../../data/stellarStreamsRibbonPickUniforms';
+import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
 import { stellarStreamRibbons } from '../../utils/stellarStreamRibbons';
 import { STELLAR_STREAMS_RIBBON_PICK_LAYOUT } from '../layouts/stellarStreamsRibbonPickLayout';
 
@@ -38,10 +39,13 @@ export function drawStellarStreamsRibbons(
       : stellarStreamRibbons(meta).ranges[focusedStream];
   if (segments.current === null || run === undefined || run.count === 0) return;
 
-  writeCameraPrefix(scratch.f32, rebasedVp, viewportPx, pxPerRad);
-  scratch.f32.set(eye, RIBBON_EYE_F32);
-  scratch.u32[RIBBON_PICK_BASE_F32] = packPickWord(pickCode, 0);
-  device.queue.writeBuffer(uniforms, 0, scratch.f32);
+  writeUniforms(STELLAR_STREAMS_RIBBON_PICK_UNIFORMS, scratch, {
+    cam: { viewProj: rebasedVp, viewportPx, pxPerRad },
+    eye,
+    minHalfWidthPx: STELLAR_STREAMS_PICK_MIN_ACROSS_PX / 2,
+    pickBase: packPickWord(pickCode, 0),
+  });
+  device.queue.writeBuffer(uniforms, 0, scratch);
 
   pass.setPipeline(pipelines.ribbons);
   pass.setVertexBuffer(0, segments.current);

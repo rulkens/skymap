@@ -33,6 +33,7 @@ export function drawZoneOfAvoidance(
     shell,
     fadeAlpha,
     WHOLE_CANVAS_NDC,
+    0,
   );
   device.queue.writeBuffer(resources.uniforms, 0, resources.scratch.f32);
   pass.setPipeline(pipelines.band);

@@ -14,6 +14,7 @@ export type BlackHoleLensingDef = RendererDef<
   { lens: RenderPipelineSpec },
   {
     uniforms: UniformBufferSpec;
+    uniformWords: ScratchSpec<Float32Array>;
     lutTexture: TextureSpec;
     lut: ScratchSpec<SchwarzschildDeflectionLut>;
     sampler: SamplerSpec;

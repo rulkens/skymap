@@ -13,10 +13,10 @@ import { scratch } from '../../../../services/gpu/resources/scratch';
 import { textureSpec } from '../../../../services/gpu/resources/textureSpec';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { LUT_SAMPLE_COUNT } from '../data/blackHoleLensingLut';
+import { BLACK_HOLE_LENSING_UNIFORMS } from '../data/blackHoleLensingUniforms';
 import { BLACK_HOLE_LENSING_SAMPLER } from '../data/blackHoleLensingSampler';
 import { buildSchwarzschildDeflectionLut } from '../utils/buildSchwarzschildDeflectionLut';
 import { writeBlackHoleLensingLut } from '../utils/writeBlackHoleLensingLut';
-import { BLACK_HOLE_LENSING_UNIFORM_FLOATS } from './packBlackHoleLensingUniforms';
 import { blackHoleLensingPipeline } from './pipelines/blackHoleLensingPipeline';
 
 export function createBlackHoleLensingRenderer(
@@ -29,11 +29,13 @@ export function createBlackHoleLensingRenderer(
       label: 'blackHoleLensing',
       specs: { lens: blackHoleLensingPipeline(opts) },
       resources: {
-        // Sized off the packer's own float count, so a new struct field can't leave this
-        // buffer one `writeBuffer` validation error short at runtime.
         uniforms: uniformBuffer(
           'black-hole-lensing-uniform-buffer',
-          BLACK_HOLE_LENSING_UNIFORM_FLOATS * 4,
+          BLACK_HOLE_LENSING_UNIFORMS.size,
+        ),
+        uniformWords: scratch(
+          'black-hole-lensing-uniform-words',
+          () => new Float32Array(BLACK_HOLE_LENSING_UNIFORMS.size / 4),
         ),
         lutTexture: textureSpec('black-hole-lensing-lut-texture', {
           format: 'r32float',

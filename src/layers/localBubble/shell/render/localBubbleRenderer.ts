@@ -12,7 +12,7 @@ import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { dynamicBuffer } from '../../../../services/gpu/resources/dynamicBuffer';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { LOCAL_BUBBLE_UNIFORM_BYTES } from '../data/localBubbleUniforms';
+import { LOCAL_BUBBLE_UNIFORMS } from '../data/localBubbleUniforms';
 import { localBubblePipeline } from './pipelines/localBubblePipeline';
 
 export function createLocalBubbleRenderer(
@@ -28,10 +28,10 @@ export function createLocalBubbleRenderer(
         f32: localBubblePipeline({ ...opts, dtype: 'f32' }),
       },
       resources: {
-        uniforms: uniformBuffer('local-bubble-uniforms-buffer', LOCAL_BUBBLE_UNIFORM_BYTES),
+        uniforms: uniformBuffer('local-bubble-uniforms-buffer', LOCAL_BUBBLE_UNIFORMS.size),
         scratch: scratch(
           'local-bubble-scratch',
-          () => new Float32Array(LOCAL_BUBBLE_UNIFORM_BYTES / 4),
+          () => new Float32Array(LOCAL_BUBBLE_UNIFORMS.size / 4),
         ),
         positions: dynamicBuffer('local-bubble-position-buffer', GPUBufferUsage.VERTEX),
         normals: dynamicBuffer('local-bubble-normal-buffer', GPUBufferUsage.VERTEX),

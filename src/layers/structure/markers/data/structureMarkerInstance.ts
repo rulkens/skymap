@@ -12,7 +12,5 @@ export const MARKER_RING_BYTE_OFFSET = 8 * 4;
 export const MARKER_PICKABLE_BYTE_OFFSET = MARKER_PICKABLE_FLOAT * 4;
 /** The instances the CPU array and GPU buffer start with; both double past it. */
 export const MARKER_INITIAL_CAPACITY = 64;
-/** SourceUniforms: a u32 pick code, padded to 16 bytes. */
-export const MARKER_SOURCE_UNIFORM_BYTES = 16;
 /** The zeroed FadeUniforms the shaders never read but the pipeline layout lists at group 1. */
 export const MARKER_FADE_DUMMY_BYTES = 16;

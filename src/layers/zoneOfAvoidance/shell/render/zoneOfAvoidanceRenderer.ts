@@ -11,7 +11,7 @@ import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { ZONE_OF_AVOIDANCE_UNIFORM_BYTES } from '../data/zoneOfAvoidanceUniformBytes';
+import { ZONE_OF_AVOIDANCE_UNIFORMS } from '../data/zoneOfAvoidanceUniforms';
 import { createZoneOfAvoidanceScratch } from '../utils/createZoneOfAvoidanceScratch';
 import { zoneOfAvoidanceBandPipeline } from './pipelines/zoneOfAvoidanceBandPipeline';
 import { zoneOfAvoidancePickPipeline } from './pipelines/zoneOfAvoidancePickPipeline';
@@ -26,7 +26,7 @@ export function createZoneOfAvoidanceRenderer(
       label: 'zoneOfAvoidance',
       specs: { band: zoneOfAvoidanceBandPipeline(opts), pick: zoneOfAvoidancePickPipeline() },
       resources: {
-        uniforms: uniformBuffer('zoneOfAvoidance-uniform-buffer', ZONE_OF_AVOIDANCE_UNIFORM_BYTES),
+        uniforms: uniformBuffer('zoneOfAvoidance-uniform-buffer', ZONE_OF_AVOIDANCE_UNIFORMS.size),
         scratch: scratch('zoneOfAvoidance-scratch', createZoneOfAvoidanceScratch),
       },
     }),

@@ -1,17 +1,17 @@
 import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import type { ShellMesh } from '../../../@types/ShellMesh';
 import type { LocalBubbleDef } from '../../@types/LocalBubbleDef';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
-import {
-  LOCAL_BUBBLE_EYE_F32,
-  LOCAL_BUBBLE_MODEL_F32,
-  LOCAL_BUBBLE_OPACITY_F32,
-  LOCAL_BUBBLE_TINT_F32,
-} from '../../data/localBubbleUniforms';
 import { LOCAL_BUBBLE_TINT } from '../../data/localBubbleTint';
+import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { LOCAL_BUBBLE_UNIFORMS } from '../../data/localBubbleUniforms';
 import { localBubbleModelMatrix } from '../../utils/localBubbleModelMatrix';
 import { LOCAL_BUBBLE_LAYOUT } from '../layouts/localBubbleLayout';
+
+/** The shell never reads the camera's viewport or pixel scale. */
+const UNREAD_VIEWPORT: Vec2 = [0, 0];
 
 /**
  * Draw the committed `mesh` (the slot's value, which `uploadLocalBubbleMesh` filled the buffers
@@ -29,11 +29,13 @@ export function drawLocalBubble(
   const { positions, normals, indices, scratch, uniforms } = resources;
   if (!positions.current || !normals.current || !indices.current) return;
 
-  scratch.set(viewProj, 0);
-  scratch.set(localBubbleModelMatrix(mesh), LOCAL_BUBBLE_MODEL_F32);
-  scratch.set(eyeMpc, LOCAL_BUBBLE_EYE_F32);
-  scratch[LOCAL_BUBBLE_OPACITY_F32] = opacity;
-  scratch.set(LOCAL_BUBBLE_TINT, LOCAL_BUBBLE_TINT_F32);
+  writeUniforms(LOCAL_BUBBLE_UNIFORMS, scratch, {
+    cam: { viewProj, viewportPx: UNREAD_VIEWPORT, pxPerRad: 0 },
+    model: localBubbleModelMatrix(mesh),
+    eye: eyeMpc,
+    opacity,
+    tint: LOCAL_BUBBLE_TINT,
+  });
   device.queue.writeBuffer(uniforms, 0, scratch);
 
   pass.setPipeline(pipelines[mesh.dtype]);

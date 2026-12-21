@@ -38,8 +38,8 @@ export function drawZoneOfAvoidancePick(
     shell,
     fadeAlpha,
     pickWindowNdc(window, canvasPx),
+    packPickWord(pickCode, 0),
   );
-  resources.scratch.u32[25] = packPickWord(pickCode, 0);
   device.queue.writeBuffer(resources.uniforms, 0, resources.scratch.f32);
   pass.setPipeline(pipelines.pick);
   pass.setBindGroup(0, cachedBindGroup(device, ZONE_OF_AVOIDANCE_LAYOUT, resources.uniforms));

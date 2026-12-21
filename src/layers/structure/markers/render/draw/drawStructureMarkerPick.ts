@@ -3,7 +3,8 @@ import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { StructureMarkersDef } from '../../@types/StructureMarkersDef';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
-import { writeCameraPrefix } from '../../../../../services/gpu/lib/cameraUniforms';
+import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { MARKER_CAMERA_UNIFORMS } from '../../data/structureMarkerCameraUniforms';
 import { narrowMat4 } from '../../../../../utils/math/narrowMat4';
 import { rebaseViewProj } from '../../../../../utils/camera/projection/rebaseViewProj';
 import { MARKER_INSTANCE_BYTES } from '../../data/structureMarkerInstance';
@@ -28,12 +29,11 @@ export function drawStructureMarkerPick(
   const { batch, instances, pickCamera, fade } = resources;
   if (batch.total === 0 || instances.current === null) return;
 
-  writeCameraPrefix(
-    batch.camera,
-    narrowMat4(rebaseViewProj(viewProj, batch.eye)),
+  writeUniforms(MARKER_CAMERA_UNIFORMS, batch.camera, {
+    viewProj: narrowMat4(rebaseViewProj(viewProj, batch.eye)),
     viewportPx,
     pxPerRad,
-  );
+  });
   device.queue.writeBuffer(pickCamera, 0, batch.camera);
   pass.setPipeline(pipelines.ringPick);
   pass.setBindGroup(0, cachedBindGroup(device, MARKER_CAMERA_LAYOUT, pickCamera));

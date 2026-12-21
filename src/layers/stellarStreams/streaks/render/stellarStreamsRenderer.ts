@@ -10,7 +10,7 @@ import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { dynamicBuffer } from '../../../../services/gpu/resources/dynamicBuffer';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { STELLAR_STREAMS_UNIFORM_BYTES } from '../data/stellarStreamsUniforms';
+import { STELLAR_STREAMS_UNIFORMS } from '../data/stellarStreamsUniforms';
 import { stellarStreamsPipeline } from './pipelines/stellarStreamsPipeline';
 
 export function createStellarStreamsRenderer(
@@ -25,12 +25,12 @@ export function createStellarStreamsRenderer(
       resources: {
         streakUniforms: uniformBuffer(
           'stellar-streams-uniforms-streak',
-          STELLAR_STREAMS_UNIFORM_BYTES,
+          STELLAR_STREAMS_UNIFORMS.size,
         ),
-        hazeUniforms: uniformBuffer('stellar-streams-uniforms-haze', STELLAR_STREAMS_UNIFORM_BYTES),
+        hazeUniforms: uniformBuffer('stellar-streams-uniforms-haze', STELLAR_STREAMS_UNIFORMS.size),
         scratch: scratch(
           'stellar-streams-scratch',
-          () => new Float32Array(STELLAR_STREAMS_UNIFORM_BYTES / 4),
+          () => new Float32Array(STELLAR_STREAMS_UNIFORMS.size / 4),
         ),
         particles: dynamicBuffer('stellar-streams-instances', GPUBufferUsage.VERTEX),
       },
