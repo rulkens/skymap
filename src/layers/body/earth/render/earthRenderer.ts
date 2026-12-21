@@ -20,40 +20,15 @@ import { generateMipChain, mipLevelCount } from '../../../../services/gpu/lib/ge
 import { compileMipChainPipelines } from '../../../../services/gpu/lib/mipChainPipelines';
 import { bodyTextureFormat } from '../../../../utils/bodyTextures/bodyTextureFormat';
 import { EARTH_SURFACE_UNIFORM_FLOATS } from './packEarthSurfaceUniforms';
-import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
-import vsCode from '../../../../services/gpu/shaders/bodies/earth/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/bodies/earth/fragment.wesl?static';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout as bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { EARTH_LAYOUT, KIND_CFG, MAP_KINDS, earthPipelineSpec } from './earthPipelines';
 
 /** Per-face grid subdivision: 6 x 48^2 quads in total. */
 const CUBESPHERE_FACE_RESOLUTION = 48;
 
 /** Derived from the packer's f32 count so it cannot drift from the layout. */
 const UNIFORM_BUFFER_SIZE = EARTH_SURFACE_UNIFORM_FLOATS * 4;
-
-/**
- * Per-kind binding and 1x1 placeholder texel (one byte per channel of the kind's
- * format); the layout, placeholders and bind group all iterate it. Format is not a
- * row: `bodyTextureFormat` picks it, so a placeholder cannot contradict the real
- * map. Total over `TextureKind`.
- */
-const KIND_CFG = {
-  // Mid-blue, opaque.
-  surface: { binding: 2, placeholder: [70, 110, 160, 255] },
-  // roughness=1 (R), ocean mask=0 (G): matte, glint-free.
-  material: { binding: 3, placeholder: [255, 0, 0, 255] },
-  // Black: no emissive term.
-  night: { binding: 4, placeholder: [0, 0, 0, 255] },
-  // Flat tangent-space normal: RG=128 gives nxy=(0,0), nz=1.
-  normal: { binding: 5, placeholder: [128, 128, 255, 255] },
-  // No cloud: coverage 0 keeps the fragment's cloud shadow and night occlusion inert.
-  clouds: { binding: 6, placeholder: [0] },
-  // Byte 0 in every sector: the horizon at −3°, fully lit, the whole sky open.
-  horizon: { binding: 7, placeholder: [0, 0, 0, 0] },
-} as const satisfies Record<TextureKind, { binding: number; placeholder: readonly number[] }>;
-
-/** Every `TextureKind`, in `KIND_CFG` order. */
-const MAP_KINDS = Object.keys(KIND_CFG) as TextureKind[];
 
 /** Concatenate the six faces into one indexed mesh. Two passes because per-triangle seam duplication makes sizes unknown up front. */
 function concatCubeSphereFaces(resolution: number): {
@@ -116,11 +91,6 @@ export async function createEarthRenderer(
   reversedZ: boolean,
   horizonConstants: Record<string, GPUPipelineConstantValue>,
 ): Promise<EarthRenderer> {
-  const mipPipelineFor = await compileMipChainPipelines(
-    device,
-    MAP_KINDS.map((kind) => bodyTextureFormat(kind)),
-  );
-
   // Tangents (unit +u=east) feed the fragment's tangent-space normal mapping.
   const mesh = concatCubeSphereFaces(CUBESPHERE_FACE_RESOLUTION);
   const indexCount = mesh.indices.length;
@@ -190,26 +160,7 @@ export async function createEarthRenderer(
 
   const committed = new Map<TextureKind, GPUTexture>();
 
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'earth-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-      {
-        binding: 1,
-        visibility: GPUShaderStage.FRAGMENT,
-        sampler: { type: 'filtering' },
-      },
-      ...MAP_KINDS.map((kind) => ({
-        binding: KIND_CFG[kind].binding,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'float' as const },
-      })),
-    ],
-  });
+  const bindGroupLayout = bindGroupLayoutOf(device, EARTH_LAYOUT);
 
   function buildBindGroup(): GPUBindGroup {
     return device.createBindGroup({
@@ -227,54 +178,21 @@ export async function createEarthRenderer(
   }
   let bindGroup = buildBindGroup();
 
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'earth.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'earth.fragment');
-
   // `cullMode` is the one difference: a capture face mirrors winding (`viewFlipsWinding`).
-  const createPipeline = (cullMode: GPUCullMode): GPURenderPipeline =>
-    device.createRenderPipeline({
-      label: `earth-pipeline-cull-${cullMode}`,
-      layout: device.createPipelineLayout({
-        label: 'earth-pipeline-layout',
-        bindGroupLayouts: [bindGroupLayout],
-      }),
-      vertex: {
-        module: vsModule,
-        entryPoint: 'vs',
-        buffers: [
-          {
-            arrayStride: 12, // 3 × f32 position
-            attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }],
-          },
-          {
-            arrayStride: 8, // 2 × f32 uv
-            attributes: [{ shaderLocation: 1, offset: 0, format: 'float32x2' }],
-          },
-          {
-            arrayStride: 12, // 3 × f32 tangent (unit +u=east)
-            attributes: [{ shaderLocation: 2, offset: 0, format: 'float32x3' }],
-          },
-        ],
-      },
-      fragment: {
-        module: fsModule,
-        entryPoint: 'fs',
-        constants: horizonConstants,
-        targets: [{ format: targetFormat }],
-      },
-      primitive: {
-        topology: 'triangle-list',
-        frontFace: 'ccw', // CCW = outward-facing (matches cubeSphereMesh winding)
-        cullMode, // 'back' discards inward-facing (inner-surface) triangles
-      },
-      depthStencil: {
-        format: depthFormat,
-        depthWriteEnabled: true,
-        depthCompare: resolveDepthCompare('nearer', reversedZ),
-      },
-    });
-  const pipeline = createPipeline('back');
-  const mirroredPipeline = createPipeline('front');
+  const [mipPipelineFor, pipeline, mirroredPipeline] = await Promise.all([
+    compileMipChainPipelines(
+      device,
+      MAP_KINDS.map((kind) => bodyTextureFormat(kind)),
+    ),
+    renderPipeline(
+      device,
+      earthPipelineSpec('back', targetFormat, depthFormat, reversedZ, horizonConstants),
+    ),
+    renderPipeline(
+      device,
+      earthPipelineSpec('front', targetFormat, depthFormat, reversedZ, horizonConstants),
+    ),
+  ]);
 
   function setMap(kind: TextureKind, bitmap: ImageBitmap): void {
     // Horizon posts are read by `textureLoad` in their baked row order (north first, 2 × 2

@@ -18,16 +18,26 @@ import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
 import { ATMOSPHERE_UNIFORM_FLOATS } from './packAtmosphereUniforms';
 import { packScatteringParams, SCATTERING_PARAMS_BYTES } from './packScatteringParams';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { createAerialPerspectiveRenderer } from './aerialPerspectiveRenderer';
-import { PROBE_FACE_DEPTH_STATE } from '../data/probeFaceDepthState';
-import { DUAL_SOURCE_BLEND, DUAL_SOURCE_FEATURE } from '../../../../data/rendering/dualSourceBlend';
-import transmittanceCode from '../../../../services/gpu/shaders/atmosphere/transmittanceLut.wesl?static';
-import multiScatterCode from '../../../../services/gpu/shaders/atmosphere/multiScatterLut.wesl?static';
-import skyViewCode from '../../../../services/gpu/shaders/atmosphere/skyViewLut.wesl?static';
-import shellVsCode from '../../../../services/gpu/shaders/atmosphere/shell/vertex.wesl?static';
-import shellFsCode from '../../../../services/gpu/shaders/atmosphere/shell/fragment.wesl?static';
-import shellDualSourceCode from '../../../../services/gpu/shaders/atmosphere/shell/fragmentDualSource.wesl?static';
+import {
+  LUT_FORMAT,
+  MULTI_SCATTER_LAYOUT,
+  MULTI_SCATTER_PIPELINE,
+  SHELL_LAYOUT,
+  SKY_VIEW_LAYOUT,
+  SKY_VIEW_PIPELINE,
+  TRANSMITTANCE_LAYOUT,
+  TRANSMITTANCE_PIPELINE,
+  probeShellAddPipelineSpec,
+  probeShellMultiplyPipelineSpec,
+  shellAddPipelineSpec,
+  shellDualSourcePipelineSpec,
+  shellMultiplyPipelineSpec,
+} from './atmosphereShellPipelines';
+import { DUAL_SOURCE_FEATURE } from '../../../../data/rendering/dualSourceBlend';
 
 /** 128x64. Only the proxy's far wall rasterises, so its silhouette IS the limb, and a
  *  coarse UV sphere polygonises it inward by ~cos(pi/SEGMENTS). Sized off the THINNEST
@@ -44,9 +54,6 @@ const SKY_VIEW_LUT_SIZE: readonly [number, number] = [192, 108];
 
 /** Every bake dispatches an 8×8 workgroup grid (matches `@workgroup_size(8,8)`). */
 const WORKGROUP_SIZE = 8;
-
-/** HDR in-scatter values exceed 1.0, so the LUTs cannot be an 8-bit format. */
-const LUT_FORMAT: GPUTextureFormat = 'rgba16float';
 
 /** `SkyViewParams`: 4 f32 (see `skyViewLut.wesl`). */
 const SKY_VIEW_PARAMS_BYTES = 16;
@@ -104,11 +111,11 @@ type AtmosphereBundle = {
   probeDepthView: GPUTextureView | null;
 };
 
-export function createAtmosphereShellRenderer(
+export async function createAtmosphereShellRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat, // 'rgba16float' (foreground:0)
   paramsById: Readonly<Record<string, AtmosphereParams>>, // one bundle per row (Earth, six planets, Pluto)
-): AtmosphereShellRenderer {
+): Promise<AtmosphereShellRenderer> {
   // The LUT parametrisations assume clamped edges (no sub-uv edge correction).
   const sampler = device.createSampler({
     label: 'atmosphere-lut-sampler',
@@ -137,117 +144,10 @@ export function createAtmosphereShellRenderer(
   });
   device.queue.writeBuffer(indexBuffer, 0, mesh.indices);
 
-  const transmittanceModule = createShaderModuleWithDevLog(
-    device,
-    transmittanceCode,
-    'atmosphere.transmittanceLut',
-  );
-  const multiScatterModule = createShaderModuleWithDevLog(
-    device,
-    multiScatterCode,
-    'atmosphere.multiScatterLut',
-  );
-  const skyViewModule = createShaderModuleWithDevLog(device, skyViewCode, 'atmosphere.skyViewLut');
-  const shellVsModule = createShaderModuleWithDevLog(
-    device,
-    shellVsCode,
-    'atmosphere.shell.vertex',
-  );
-  const shellFsModule = createShaderModuleWithDevLog(
-    device,
-    shellFsCode,
-    'atmosphere.shell.fragment',
-  );
-
-  // Layouts are explicit, never 'auto', and mirror each module's `@group(0)` exactly;
-  // a mismatch is a silent mis-index. group 0: [0] ScatteringParams, [1] storage tex.
-  const transmittanceBgl = device.createBindGroupLayout({
-    label: 'atmosphere-transmittance-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-      {
-        binding: 1,
-        visibility: GPUShaderStage.COMPUTE,
-        storageTexture: { access: 'write-only', format: LUT_FORMAT },
-      },
-    ],
-  });
-  const transmittancePipeline = device.createComputePipeline({
-    label: 'atmosphere-transmittance-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'atmosphere-transmittance-pipeline-layout',
-      bindGroupLayouts: [transmittanceBgl],
-    }),
-    compute: { module: transmittanceModule, entryPoint: 'cs' },
-  });
-
-  // group 0: [0] ScatteringParams, [1] transmittance tex, [2] sampler, [3] storage tex.
-  const multiScatterBgl = device.createBindGroupLayout({
-    label: 'atmosphere-multiscatter-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.COMPUTE, texture: { sampleType: 'float' } },
-      { binding: 2, visibility: GPUShaderStage.COMPUTE, sampler: { type: 'filtering' } },
-      {
-        binding: 3,
-        visibility: GPUShaderStage.COMPUTE,
-        storageTexture: { access: 'write-only', format: LUT_FORMAT },
-      },
-    ],
-  });
-  const multiScatterPipeline = device.createComputePipeline({
-    label: 'atmosphere-multiscatter-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'atmosphere-multiscatter-pipeline-layout',
-      bindGroupLayouts: [multiScatterBgl],
-    }),
-    compute: { module: multiScatterModule, entryPoint: 'cs' },
-  });
-
-  // group 0: [0] ScatteringParams, [1] SkyViewParams, [2] transmittance tex,
-  //          [3] multiScatter tex, [4] sampler, [5] storage tex.
-  const skyViewBgl = device.createBindGroupLayout({
-    label: 'atmosphere-skyview-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-      { binding: 2, visibility: GPUShaderStage.COMPUTE, texture: { sampleType: 'float' } },
-      { binding: 3, visibility: GPUShaderStage.COMPUTE, texture: { sampleType: 'float' } },
-      { binding: 4, visibility: GPUShaderStage.COMPUTE, sampler: { type: 'filtering' } },
-      {
-        binding: 5,
-        visibility: GPUShaderStage.COMPUTE,
-        storageTexture: { access: 'write-only', format: LUT_FORMAT },
-      },
-    ],
-  });
-  const skyViewPipeline = device.createComputePipeline({
-    label: 'atmosphere-skyview-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'atmosphere-skyview-pipeline-layout',
-      bindGroupLayouts: [skyViewBgl],
-    }),
-    compute: { module: skyViewModule, entryPoint: 'cs' },
-  });
-
-  // group 0: [0] AtmosphereUniforms, [1] sampler, [2] skyView tex, [3] transmittance
-  //          tex, [4] ring-alpha strip, [5] sampled scene depth, [6] its unproject frame.
-  const shellBgl = device.createBindGroupLayout({
-    label: 'atmosphere-shell-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      { binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      { binding: 5, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
-      { binding: 6, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-    ],
-  });
+  const transmittanceBgl = bindGroupLayout(device, TRANSMITTANCE_LAYOUT);
+  const multiScatterBgl = bindGroupLayout(device, MULTI_SCATTER_LAYOUT);
+  const skyViewBgl = bindGroupLayout(device, SKY_VIEW_LAYOUT);
+  const shellBgl = bindGroupLayout(device, SHELL_LAYOUT);
 
   // Shared 1x1 transparent ring placeholder for every body without a committed strip;
   // never sampled ('ringOuterRatio == 0'), it keeps ONE bind-group layout.
@@ -262,98 +162,6 @@ export function createAtmosphereShellRenderer(
     new Uint8Array([0, 0, 0, 0]),
     { bytesPerRow: 4 },
     [1, 1, 1],
-  );
-
-  // The two passes differ ONLY in fragment entry point and blend; everything else is
-  // built once, since any drift in cull mode would make them cover different pixels
-  // and double-count or drop the limb.
-  const shellPipelineLayout = device.createPipelineLayout({
-    label: 'atmosphere-shell-pipeline-layout',
-    bindGroupLayouts: [shellBgl],
-  });
-  const shellVertexState: GPUVertexState = {
-    module: shellVsModule,
-    entryPoint: 'vs',
-    buffers: [
-      {
-        arrayStride: 12, // 3 × f32 position
-        attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }],
-      },
-    ],
-  };
-  const shellPrimitiveState: GPUPrimitiveState = {
-    topology: 'triangle-list',
-    // Both walls: the fragment splits duty by front_facing (see `fragment.wesl`).
-    frontFace: 'ccw',
-    cullMode: 'none',
-  };
-
-  // NO depthStencil for the main view: the step SAMPLES `foreground:0`'s depth rather than
-  // attaching it, and a pipeline naming a depth format is rejected by a pass that has none.
-  // A probe face attaches one, so the probe pair names it.
-  function createShellPipeline(
-    label: string,
-    entryPoint: string,
-    blend: GPUBlendState,
-    depthStencil?: GPUDepthStencilState,
-    fragmentModule: GPUShaderModule = shellFsModule,
-  ): GPURenderPipeline {
-    return device.createRenderPipeline({
-      label,
-      layout: shellPipelineLayout,
-      vertex: shellVertexState,
-      fragment: { module: fragmentModule, entryPoint, targets: [{ format: targetFormat, blend }] },
-      primitive: shellPrimitiveState,
-      ...(depthStencil === undefined ? {} : { depthStencil }),
-    });
-  }
-
-  // MULTIPLY: `dstFactor: 'src'` takes the source's OWN component, a per-channel `dst *= transmittance`.
-  const multiplyBlend: GPUBlendState = {
-    color: { srcFactor: 'zero', dstFactor: 'src', operation: 'add' },
-    alpha: { srcFactor: 'zero', dstFactor: 'src', operation: 'add' },
-  };
-  const shellMultiplyPipeline = createShellPipeline(
-    'atmosphere-shell-multiply-pipeline',
-    'fsMultiply',
-    multiplyBlend,
-  );
-
-  // ADD: the compositor reads `foreground:0` alpha as STRAIGHT alpha (the background
-  // weight), which the two passes together leave as a single OVER draw would.
-  const addBlend: GPUBlendState = {
-    color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
-    alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
-  };
-  const shellAddPipeline = createShellPipeline('atmosphere-shell-add-pipeline', 'fsAdd', addBlend);
-  // One draw where the device blends two sources, so `sampleShell` runs once per
-  // pixel, not twice; the pair is the fallback. In draw order either way.
-  const shellPipelines = device.features.has(DUAL_SOURCE_FEATURE)
-    ? [
-        createShellPipeline(
-          'atmosphere-shell-dual-source-pipeline',
-          'fsDualSource',
-          DUAL_SOURCE_BLEND,
-          undefined,
-          createShaderModuleWithDevLog(
-            device,
-            shellDualSourceCode,
-            'atmosphere.shell.fragmentDualSource',
-          ),
-        ),
-      ]
-    : [shellMultiplyPipeline, shellAddPipeline];
-  const probeShellMultiplyPipeline = createShellPipeline(
-    'atmosphere-probe-shell-multiply-pipeline',
-    'fsMultiply',
-    multiplyBlend,
-    PROBE_FACE_DEPTH_STATE,
-  );
-  const probeShellAddPipeline = createShellPipeline(
-    'atmosphere-probe-shell-add-pipeline',
-    'fsAdd',
-    addBlend,
-    PROBE_FACE_DEPTH_STATE,
   );
 
   // ScatteringParams is written once; SkyViewParams every frame; AtmosphereUniforms
@@ -524,6 +332,42 @@ export function createAtmosphereShellRenderer(
     bundles.set(bodyId, createBundle(bodyId, params));
   }
 
+  // One draw where the device blends two sources, so `sampleShell` runs once per
+  // pixel, not twice; the pair is the fallback. In draw order either way.
+  const dualSource = device.features.has(DUAL_SOURCE_FEATURE);
+  const [
+    transmittancePipeline,
+    multiScatterPipeline,
+    skyViewPipeline,
+    shellMultiplyPipeline,
+    shellAddPipeline,
+    shellDualSourcePipeline,
+    probeShellMultiplyPipeline,
+    probeShellAddPipeline,
+    aerial,
+  ] = await Promise.all([
+    computePipeline(device, TRANSMITTANCE_PIPELINE),
+    computePipeline(device, MULTI_SCATTER_PIPELINE),
+    computePipeline(device, SKY_VIEW_PIPELINE),
+    renderPipeline(device, shellMultiplyPipelineSpec(targetFormat)),
+    renderPipeline(device, shellAddPipelineSpec(targetFormat)),
+    dualSource ? renderPipeline(device, shellDualSourcePipelineSpec(targetFormat)) : null,
+    renderPipeline(device, probeShellMultiplyPipelineSpec(targetFormat)),
+    renderPipeline(device, probeShellAddPipelineSpec(targetFormat)),
+    // The inside-the-shell half over the SAME bundles, so it is built after the bundle loop.
+    createAerialPerspectiveRenderer(
+      device,
+      targetFormat,
+      sampler,
+      placeholderRing.createView(),
+      bundles,
+    ),
+  ]);
+  const shellPipelines =
+    shellDualSourcePipeline === null
+      ? [shellMultiplyPipeline, shellAddPipeline]
+      : [shellDualSourcePipeline];
+
   // Transmittance THEN multi-scatter, per body, in ONE encoder and one submit: the
   // compute-pass boundary is the barrier WebGPU inserts between the two. Do NOT
   // submit per body. Sky-view is not baked here (per-frame camera and sun state).
@@ -556,16 +400,6 @@ export function createAtmosphereShellRenderer(
 
     device.queue.submit([encoder.finish()]);
   }
-
-  // The inside-the-shell half over the SAME bundles; built after the bundle loop.
-  const placeholderRingView = placeholderRing.createView();
-  const aerial = createAerialPerspectiveRenderer(
-    device,
-    targetFormat,
-    sampler,
-    placeholderRingView,
-    bundles,
-  );
 
   /** An unknown id is a programming error: `ATMOSPHERE_BODIES` ids come from the same `paramsById` table. */
   function bundleFor(bodyId: string): AtmosphereBundle {

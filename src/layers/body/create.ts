@@ -40,54 +40,57 @@ export async function create(deps: LayerCoreDeps<BodyFacts>): Promise<BodyRuntim
   const reversedZ = SLAB_REVERSED_Z[NEAR0]!;
   // Read once: pipelines are built here and never rebuilt, so no live listener.
   const horizonConstants = horizonLookupConstants(!isCoarsePointer());
-  const renderers = {
-    earthRenderer: await createEarthRenderer(
+  const [
+    earthRenderer,
+    surfaceTileRenderer,
+    terrainPickMarkerRenderer,
+    texturedBodyRenderer,
+    planetRenderer,
+    ringRenderer,
+    cloudShellRenderer,
+    atmosphereShellRenderer,
+    bodyGlintRenderer,
+  ] = await Promise.all([
+    createEarthRenderer(
       device,
       HDR_TARGET_FORMAT,
       FOREGROUND_DEPTH_FORMAT,
       reversedZ,
       horizonConstants,
     ),
-    surfaceTileRenderer: createSurfaceTileRenderer(
+    createSurfaceTileRenderer(
       device,
       HDR_TARGET_FORMAT,
       FOREGROUND_DEPTH_FORMAT,
       reversedZ,
       SURFACE_TILE_MESH_RESOLUTION,
       horizonConstants,
+      deps.requestRender,
     ),
-    terrainPickMarkerRenderer: createTerrainPickMarkerRenderer(
-      device,
-      HDR_TARGET_FORMAT,
-      FOREGROUND_DEPTH_FORMAT,
-      reversedZ,
-    ),
-    texturedBodyRenderer: await createTexturedBodyRenderer(
+    createTerrainPickMarkerRenderer(device, HDR_TARGET_FORMAT, FOREGROUND_DEPTH_FORMAT, reversedZ),
+    createTexturedBodyRenderer(
       device,
       HDR_TARGET_FORMAT,
       FOREGROUND_DEPTH_FORMAT,
       reversedZ,
       horizonConstants,
     ),
-    planetRenderer: createPlanetRenderer(
-      device,
-      HDR_TARGET_FORMAT,
-      FOREGROUND_DEPTH_FORMAT,
-      reversedZ,
-    ),
-    ringRenderer: createRingRenderer(device, HDR_TARGET_FORMAT, FOREGROUND_DEPTH_FORMAT, reversedZ),
-    cloudShellRenderer: await createCloudShellRenderer(
-      device,
-      HDR_TARGET_FORMAT,
-      FOREGROUND_DEPTH_FORMAT,
-      reversedZ,
-    ),
-    atmosphereShellRenderer: createAtmosphereShellRenderer(
-      device,
-      HDR_TARGET_FORMAT,
-      ATMOSPHERE_PARAMS,
-    ),
-    bodyGlintRenderer: await createBodyGlintRenderer(device, HDR_TARGET_FORMAT),
+    createPlanetRenderer(device, HDR_TARGET_FORMAT, FOREGROUND_DEPTH_FORMAT, reversedZ),
+    createRingRenderer(device, HDR_TARGET_FORMAT, FOREGROUND_DEPTH_FORMAT, reversedZ),
+    createCloudShellRenderer(device, HDR_TARGET_FORMAT, FOREGROUND_DEPTH_FORMAT, reversedZ),
+    createAtmosphereShellRenderer(device, HDR_TARGET_FORMAT, ATMOSPHERE_PARAMS),
+    createBodyGlintRenderer(device, HDR_TARGET_FORMAT),
+  ]);
+  const renderers = {
+    earthRenderer,
+    surfaceTileRenderer,
+    terrainPickMarkerRenderer,
+    texturedBodyRenderer,
+    planetRenderer,
+    ringRenderer,
+    cloudShellRenderer,
+    atmosphereShellRenderer,
+    bodyGlintRenderer,
   };
   return {
     ...renderers,

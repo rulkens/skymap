@@ -12,10 +12,9 @@
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { RingRenderer } from '../@types/RingRenderer';
 import { annulusMesh } from '../../../../utils/math/annulusMesh';
-import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import vsCode from '../../../../services/gpu/shaders/bodies/ring/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/bodies/ring/fragment.wesl?static';
+import { bindGroupLayout as bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { RING_LAYOUT, ringPipelineSpec } from './ringPipelines';
 
 /** Radial tessellation of the ring disc. */
 const SEGMENTS = 128;
@@ -24,12 +23,12 @@ const SEGMENTS = 128;
 const UNIFORM_BUFFER_SIZE = 96;
 
 /** @param reversedZ this slab's depth convention (`SLAB_REVERSED_Z`), resolved by `resolveDepthCompare`. */
-export function createRingRenderer(
+export async function createRingRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
-): RingRenderer {
+): Promise<RingRenderer> {
   // Positions only: the fragment derives the strip u from the local position and inner ratio.
   const mesh = annulusMesh(SEGMENTS, 0);
   const indexCount = mesh.indices.length;
@@ -77,18 +76,7 @@ export function createRingRenderer(
     [1, 1, 1],
   );
 
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'ring-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-    ],
-  });
+  const bindGroupLayout = bindGroupLayoutOf(device, RING_LAYOUT);
 
   function buildBindGroup(): GPUBindGroup {
     return device.createBindGroup({
@@ -103,58 +91,10 @@ export function createRingRenderer(
   }
   let bindGroup = buildBindGroup();
 
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'ring.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'ring.fragment');
-
-  const pipeline = device.createRenderPipeline({
-    label: 'ring-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'ring-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: {
-      module: vsModule,
-      entryPoint: 'vs',
-      buffers: [
-        {
-          arrayStride: 12, // 3 × f32 position
-          attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }],
-        },
-      ],
-    },
-    fragment: {
-      module: fsModule,
-      entryPoint: 'fs',
-      targets: [
-        {
-          format: targetFormat,
-          // Premultiplied OVER: the fragment premultiplies its reflected colour by
-          // coverage itself (see its header), hence 'one', not 'src-alpha'.
-          blend: {
-            color: {
-              srcFactor: 'one',
-              dstFactor: 'one-minus-src-alpha',
-              operation: 'add',
-            },
-            alpha: {
-              srcFactor: 'one',
-              dstFactor: 'one-minus-src-alpha',
-              operation: 'add',
-            },
-          },
-        },
-      ],
-    },
-    primitive: {
-      topology: 'triangle-list',
-      cullMode: 'none',
-    },
-    depthStencil: {
-      format: depthFormat,
-      depthWriteEnabled: false,
-      depthCompare: resolveDepthCompare('nearer', reversedZ),
-    },
-  });
+  const pipeline = await renderPipeline(
+    device,
+    ringPipelineSpec(targetFormat, depthFormat, reversedZ),
+  );
 
   function setTexture(bitmap: ImageBitmap): void {
     texture.destroy();

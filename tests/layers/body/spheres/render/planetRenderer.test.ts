@@ -1,6 +1,5 @@
 /**
- * planetRenderer construction + structural tests. Node has no WebGPU surface, so every `create*` call
- * returns a plausibly-shaped stand-in (mirrors `earthRenderer.test.ts`). Pins the `Renderer` contract,
+ * planetRenderer construction + structural tests. Pins the `Renderer` contract,
  * the `draw(pass, bodyId, instance)` arity, per-body instancing (one `writeBuffer` into THAT body's own
  * buffer + one `drawIndexed(indexCount, 1)`) and the opaque foreground pipeline profile.
  *
@@ -10,81 +9,46 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
+import { createPlanetRenderer } from '../../../../../src/layers/body/spheres/render/planetRenderer';
 import {
-  createPlanetRenderer,
   INSTANCE_FLOATS,
   INSTANCE_STRIDE,
-} from '../../../../../src/layers/body/spheres/render/planetRenderer';
+} from '../../../../../src/layers/body/spheres/render/planetPipelines';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 
-type BufferDesc = { label?: string; size: number };
-
-function mockDevice(opts?: {
-  renderPipelines?: GPURenderPipelineDescriptor[];
-  buffers?: BufferDesc[];
-  shaderCode?: string[];
-}): GPUDevice {
-  return {
-    createShaderModule: vi.fn((desc: GPUShaderModuleDescriptor) => {
-      opts?.shaderCode?.push(desc.code);
-      return { getCompilationInfo: () => Promise.resolve({ messages: [] }) };
-    }),
-    createBuffer: vi.fn((desc: BufferDesc) => {
-      opts?.buffers?.push(desc);
-      // Carries the label onto the stand-in so a test can trace a writeBuffer target or vertex buffer
-      // back to its body.
-      return { label: desc.label, destroy: vi.fn() };
-    }),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createBindGroup: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-      opts?.renderPipelines?.push(desc);
-      return {};
-    }),
-    queue: { writeBuffer: vi.fn() },
-  } as unknown as GPUDevice;
-}
-
-function mockPass(): GPURenderPassEncoder {
-  return {
-    setPipeline: vi.fn(),
-    setBindGroup: vi.fn(),
-    setVertexBuffer: vi.fn(),
-    setIndexBuffer: vi.fn(),
-    drawIndexed: vi.fn(),
-  } as unknown as GPURenderPassEncoder;
-}
-
 describe('createPlanetRenderer', () => {
-  it('allocates the geometry buffers but no instance buffer at construction', () => {
+  it('allocates the geometry buffers but no instance buffer at construction', async () => {
     // Position + index geometry is fixed-size and allocated eagerly; the instance buffer is deferred
     // to the first draw, since it has nothing to size against until a caller says how many planets.
-    const buffers: BufferDesc[] = [];
-    createPlanetRenderer(mockDevice({ buffers }), 'rgba16float', 'depth32float', false);
+    const device = fakeGpuDevice();
+    await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    const buffers = device.calls.createBuffer;
     expect(buffers.find((b) => b.label === 'planet-position-vbo')).toBeDefined();
     expect(buffers.find((b) => b.label === 'planet-index-ibo')).toBeDefined();
     expect(buffers.find((b) => b.label?.startsWith('planet-instance-vbo'))).toBeUndefined();
   });
 
-  it('draw is callable with (pass, bodyId, instance) and records ONE indexed draw', () => {
-    const renderer = createPlanetRenderer(mockDevice(), 'rgba16float', 'depth32float', false);
+  it('draw is callable with (pass, bodyId, instance) and records ONE indexed draw', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
 
-    const pass = mockPass();
+    const { pass, commands } = fakeRenderPass(device);
     const instance = new Float32Array(INSTANCE_FLOATS);
     expect(() => renderer.draw(pass, asSceneBodyId('jupiter'), instance)).not.toThrow();
-    expect(pass.drawIndexed).toHaveBeenCalledTimes(1);
-    expect((pass.drawIndexed as ReturnType<typeof vi.fn>).mock.calls[0]![1]).toBe(1);
+    const draws = commandsNamed(commands, 'drawIndexed');
+    expect(draws).toHaveLength(1);
+    expect(draws[0]!.args[1]).toBe(1);
   });
 
-  it('draw does exactly one writeBuffer of the caller`s record, all 28 float elements', () => {
-    const device = mockDevice();
-    const renderer = createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
-    const pass = mockPass();
+  it('draw does exactly one writeBuffer of the caller`s record, all 28 float elements', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    const { pass, commands } = fakeRenderPass(device);
     const instance = new Float32Array(INSTANCE_FLOATS);
 
-    const writeMock = device.queue.writeBuffer as ReturnType<typeof vi.fn>;
-    writeMock.mockClear(); // drop the construction-time geometry uploads
+    const writeMock = vi.spyOn(device.queue, 'writeBuffer'); // spied after construction: no geometry uploads
     renderer.draw(pass, asSceneBodyId('mars'), instance);
 
     expect(writeMock).toHaveBeenCalledTimes(1);
@@ -94,29 +58,28 @@ describe('createPlanetRenderer', () => {
     expect(dataOffset).toBe(0);
     expect(size).toBe(INSTANCE_FLOATS);
 
-    expect((pass.setVertexBuffer as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0])).toEqual([
-      0, 1,
-    ]);
-    expect(pass.setBindGroup).not.toHaveBeenCalled();
+    expect(commandsNamed(commands, 'setVertexBuffer').map((c) => c.args[0])).toEqual([0, 1]);
+    expect(commandsNamed(commands, 'setBindGroup')).toHaveLength(0);
   });
 
-  it('two different bodies drawn in one submit get DISTINCT instance buffers (no clobber)', () => {
+  it('two different bodies drawn in one submit get DISTINCT instance buffers (no clobber)', async () => {
     // `planetsPass` calls `draw` once PER BODY-M SLAB ROW inside one encoder + submit. A single shared
     // instance buffer would let mars' writeBuffer clobber mercury's bytes before the GPU ran either draw,
     // so both rows must land in DIFFERENT buffers at DIFFERENT vertex-buffer bindings.
-    const device = mockDevice();
-    const renderer = createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
-    const pass = mockPass();
+    const device = fakeGpuDevice();
+    const renderer = await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    const writeMock = vi.spyOn(device.queue, 'writeBuffer');
+    const { pass, commands } = fakeRenderPass(device);
 
     renderer.draw(pass, asSceneBodyId('mercury'), new Float32Array(INSTANCE_FLOATS));
     renderer.draw(pass, asSceneBodyId('mars'), new Float32Array(INSTANCE_FLOATS));
 
-    const setVbo = pass.setVertexBuffer as unknown as ReturnType<typeof vi.fn>;
-    const instanceVbos = setVbo.mock.calls.filter((c) => c[0] === 1).map((c) => c[1]);
+    const instanceVbos = commandsNamed(commands, 'setVertexBuffer')
+      .filter((c) => c.args[0] === 1)
+      .map((c) => c.args[1]);
     expect(instanceVbos).toHaveLength(2);
     expect(instanceVbos[0]).not.toBe(instanceVbos[1]);
 
-    const writeMock = device.queue.writeBuffer as unknown as ReturnType<typeof vi.fn>;
     const targets = writeMock.mock.calls
       .map((c) => c[0] as { label?: string })
       .filter((buf) => buf.label?.startsWith('planet-instance-vbo'));
@@ -124,20 +87,21 @@ describe('createPlanetRenderer', () => {
     expect(targets[0]!.label).not.toBe(targets[1]!.label);
   });
 
-  it('re-drawing the SAME body reuses its buffer, not a fresh allocation', () => {
-    const buffers: BufferDesc[] = [];
-    const device = mockDevice({ buffers });
-    const renderer = createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
-    const pass = mockPass();
+  it('re-drawing the SAME body reuses its buffer, not a fresh allocation', async () => {
+    const device = fakeGpuDevice();
+    const renderer = await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    const buffers = device.calls.createBuffer;
+    const { pass } = fakeRenderPass(device);
 
     renderer.draw(pass, asSceneBodyId('mars'), new Float32Array(INSTANCE_FLOATS));
     renderer.draw(pass, asSceneBodyId('mars'), new Float32Array(INSTANCE_FLOATS));
     expect(buffers.filter((b) => b.label?.startsWith('planet-instance-vbo'))).toHaveLength(1);
   });
 
-  it('bakes the opaque foreground profile — targetFormat colour target + depth state', () => {
-    const renderPipelines: GPURenderPipelineDescriptor[] = [];
-    createPlanetRenderer(mockDevice({ renderPipelines }), 'rgba16float', 'depth32float', false);
+  it('bakes the opaque foreground profile — targetFormat colour target + depth state', async () => {
+    const device = fakeGpuDevice();
+    await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    const renderPipelines = device.calls.createRenderPipelineAsync;
     expect(renderPipelines).toHaveLength(1);
     const desc = renderPipelines[0]!;
     const target = Array.from(desc.fragment!.targets!)[0]!;
@@ -154,50 +118,43 @@ describe('createPlanetRenderer', () => {
     expect(vbs[1]!.arrayStride).toBe(INSTANCE_STRIDE);
   });
 
-  it('draws the proxy shell`s FAR hemisphere — cullMode front, not back', () => {
+  it('draws the proxy shell`s FAR hemisphere — cullMode front, not back', async () => {
     // The mesh is a circumscribing proxy, not the surface. Culling the FRONT
     // faces is what keeps the body on screen once the camera crosses inside the
     // 5% shell (a legal close approach); culling back faces instead makes the
     // whole body vanish at the moment of closest approach and at no other time,
     // which no other assertion here would catch.
-    const renderPipelines: GPURenderPipelineDescriptor[] = [];
-    createPlanetRenderer(mockDevice({ renderPipelines }), 'rgba16float', 'depth32float', false);
-    expect(renderPipelines[0]!.primitive).toMatchObject({ frontFace: 'ccw', cullMode: 'front' });
+    const device = fakeGpuDevice();
+    await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    expect(device.calls.createRenderPipelineAsync[0]!.primitive).toMatchObject({
+      frontFace: 'ccw',
+      cullMode: 'front',
+    });
   });
 
-  it('names entry points the linked WESL modules actually declare', () => {
+  it('names entry points the linked WESL modules actually declare', async () => {
     // The TS `entryPoint` string and the `fn` name in the .wesl are a cross-file
     // contract with no compiler check; a rename on one side fails only when the
     // browser builds the pipeline.
-    const renderPipelines: GPURenderPipelineDescriptor[] = [];
-    const shaderCode: string[] = [];
-    createPlanetRenderer(
-      mockDevice({ renderPipelines, shaderCode }),
-      'rgba16float',
-      'depth32float',
-      false,
-    );
-    const linked = shaderCode.join('\n');
+    const device = fakeGpuDevice();
+    await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    const renderPipelines = device.calls.createRenderPipelineAsync;
+    const linked = device.calls.createShaderModule.map((m) => m.code).join('\n');
     const desc = renderPipelines[0]!;
     for (const entryPoint of [desc.vertex.entryPoint, desc.fragment!.entryPoint]) {
       expect(linked).toMatch(new RegExp(`fn\\s+${entryPoint!}\\s*\\(`));
     }
   });
 
-  it('every vertex attribute is declared by the linked WESL, and the records tile the stride', () => {
+  it('every vertex attribute is declared by the linked WESL, and the records tile the stride', async () => {
     // The layout is a byte-for-byte contract between the pipeline descriptor and the `@location` list
     // in planet/vertex.wesl: a slot added on one side alone reads garbage, showing up as a mis-lit planet,
     // not an error. So the shader must declare exactly the locations the descriptor binds, at matching
     // widths, and the instance record must tile its stride with no gap and no overlap.
-    const renderPipelines: GPURenderPipelineDescriptor[] = [];
-    const shaderCode: string[] = [];
-    createPlanetRenderer(
-      mockDevice({ renderPipelines, shaderCode }),
-      'rgba16float',
-      'depth32float',
-      false,
-    );
-    const linked = shaderCode.join('\n');
+    const device = fakeGpuDevice();
+    await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    const renderPipelines = device.calls.createRenderPipelineAsync;
+    const linked = device.calls.createShaderModule.map((m) => m.code).join('\n');
 
     // Only the `fn vs(...)` parameter list — the inter-stage struct carries its
     // own unrelated `@location`s.

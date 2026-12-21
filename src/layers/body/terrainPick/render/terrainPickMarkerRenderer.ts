@@ -11,10 +11,13 @@
 
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { TerrainPickMarkerRenderer } from '../@types/TerrainPickMarkerRenderer';
-import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import vsCode from '../../../../services/gpu/shaders/devTools/terrainPickMarker/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/devTools/terrainPickMarker/fragment.wesl?static';
+import { bindGroupLayout as bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  TERRAIN_PICK_MARKER_LAYOUT,
+  markerPipelineSpec,
+  occludedMarkerPipelineSpec,
+} from './terrainPickMarkerPipelines';
 
 /** The one matching statement of `terrainPickMarker/io.wesl`'s byte layout. */
 const UNIFORM_BYTES = 112;
@@ -31,64 +34,17 @@ const QUAD_VERTEX_COUNT = 4;
  * @param reversedZ this slab's depth convention, resolved through
  *   `resolveDepthCompare` — never a hardcoded `'greater'` (see that file).
  */
-export function createTerrainPickMarkerRenderer(
+export async function createTerrainPickMarkerRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
-): TerrainPickMarkerRenderer {
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'terrain-pick-marker-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform' },
-      },
-    ],
-  });
-
-  const layout = device.createPipelineLayout({
-    label: 'terrain-pick-marker-pipeline-layout',
-    bindGroupLayouts: [bindGroupLayout],
-  });
-  const vertexModule = createShaderModuleWithDevLog(device, vsCode, 'terrainPickMarker.vertex');
-  const fragmentModule = createShaderModuleWithDevLog(device, fsCode, 'terrainPickMarker.fragment');
-
-  /** The two draws differ only in fragment entry point and depth state. */
-  function markerPipeline(
-    label: string,
-    entryPoint: string,
-    depthStencil: GPUDepthStencilState,
-  ): GPURenderPipeline {
-    return device.createRenderPipeline({
-      label,
-      layout,
-      vertex: { module: vertexModule, entryPoint: 'vs' },
-      fragment: {
-        module: fragmentModule,
-        entryPoint,
-        targets: [{ format: targetFormat }], // opaque replace, alpha=1
-      },
-      // No culling: the quad is built about the camera axes, so its winding
-      // depends on which way those axes happen to face.
-      primitive: { topology: 'triangle-strip', cullMode: 'none' },
-      depthStencil,
-    });
-  }
-
-  // `'always'`: deliberately depth-blind, writes none. Lays the WHOLE silhouette
-  // down dim; the pass below covers the visible part, leaving what the terrain buries.
-  const occludedPipeline = markerPipeline('terrain-pick-marker-occluded-pipeline', 'fsOccluded', {
-    format: depthFormat,
-    depthWriteEnabled: false,
-    depthCompare: 'always',
-  });
-  const pipeline = markerPipeline('terrain-pick-marker-pipeline', 'fs', {
-    format: depthFormat,
-    depthWriteEnabled: true,
-    depthCompare: resolveDepthCompare('nearer', reversedZ),
-  });
+): Promise<TerrainPickMarkerRenderer> {
+  const bindGroupLayout = bindGroupLayoutOf(device, TERRAIN_PICK_MARKER_LAYOUT);
+  const [occludedPipeline, pipeline] = await Promise.all([
+    renderPipeline(device, occludedMarkerPipelineSpec(targetFormat, depthFormat)),
+    renderPipeline(device, markerPipelineSpec(targetFormat, depthFormat, reversedZ)),
+  ]);
 
   const uniformBuffer = device.createBuffer({
     label: 'terrain-pick-marker-uniforms',

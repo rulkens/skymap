@@ -3,7 +3,8 @@
  * view, apply it to the stream, and keep the result on the runtime, where the passes,
  * capture faces and the terrain seam read it (a capture face's plans store is empty).
  * The value is unused; the wake vote carries a manifest or tile fetch through, and the
- * same fetch votes `loading`, so the cold-load gate (`sceneSettled`) waits for it. While
+ * same fetch (and the renderer's first pipeline compile) votes `loading`, so the
+ * cold-load gate (`sceneSettled`) waits for it. While
  * the DebugPanel is open it publishes the tile readouts through the runtime's
  * `readoutGate`: a dispatch per frame would re-render the panel at the loop's rate.
  */
@@ -48,11 +49,14 @@ export function surfaceTilePlanner(
       const fading = tiles.plan.cut.some(
         (t) => surfaceTileFadeWeight(t.albedo, snapshot.nowMs) < 1,
       );
+      // The renderer draws no tiles while it compiles; hold the loop and the settle gate for it.
+      if (tiles.plan.cut.length > 0) runtime.surfaceTileRenderer.ensureCompiling();
+      const compiling = runtime.surfaceTileRenderer.pending;
       return {
         value: undefined,
-        awake: tiles.plan.awake || fading,
+        awake: tiles.plan.awake || fading || compiling,
         settling: false,
-        loading: tiles.plan.awake || fading,
+        loading: tiles.plan.awake || fading || compiling,
       };
     },
   };

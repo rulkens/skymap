@@ -8,28 +8,34 @@
 
 import type { AerialBundleResources } from '../@types/AerialBundleResources';
 import type { AerialPerspectiveRenderer } from '../@types/AerialPerspectiveRenderer';
-import { DUAL_SOURCE_BLEND, DUAL_SOURCE_FEATURE } from '../../../../data/rendering/dualSourceBlend';
+import { DUAL_SOURCE_FEATURE } from '../../../../data/rendering/dualSourceBlend';
 import { FROXEL_DIMS } from '../data/froxelVolume';
 import { ATMOSPHERE_UNIFORM_FLOATS } from './packAtmosphereUniforms';
-import { PROBE_FACE_DEPTH_STATE } from '../data/probeFaceDepthState';
-import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import bakeCode from '../../../../services/gpu/shaders/atmosphere/aerialPerspective/bake.wesl?static';
-import applyCode from '../../../../services/gpu/shaders/atmosphere/aerialPerspective/fragment.wesl?static';
-import dualSourceCode from '../../../../services/gpu/shaders/atmosphere/aerialPerspective/fragmentDualSource.wesl?static';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  APPLY_LAYOUT,
+  BAKE_LAYOUT,
+  BAKE_PIPELINE,
+  FROXEL_FORMAT,
+  applyAddPipelineSpec,
+  applyDualSourcePipelineSpec,
+  applyMultiplyPipelineSpec,
+  skyAddPipelineSpec,
+  skyMultiplyPipelineSpec,
+} from './aerialPerspectivePipelines';
 
 /** Matches `bake.wesl`'s `@workgroup_size(8, 8, 1)` over (x, y); z is its loop. */
 const BAKE_WORKGROUP_SIZE = 8;
 
-/** HDR in-scatter exceeds 1.0, so the volumes cannot be an 8-bit format. */
-const FROXEL_FORMAT: GPUTextureFormat = 'rgba16float';
-
-export function createAerialPerspectiveRenderer(
+export async function createAerialPerspectiveRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   sampler: GPUSampler,
   placeholderRingView: GPUTextureView,
   bodies: ReadonlyMap<string, AerialBundleResources>,
-): AerialPerspectiveRenderer {
+): Promise<AerialPerspectiveRenderer> {
   // ONE pair for the whole renderer, not one per body: the volume is keyed on
   // the CAMERA's screen rays, and the camera is inside at most one atmosphere.
   function createVolume(label: string): GPUTexture {
@@ -46,154 +52,29 @@ export function createAerialPerspectiveRenderer(
   const froxelInScatterView = froxelInScatterTex.createView();
   const froxelTransmittanceView = froxelTransmittanceTex.createView();
 
-  const bakeModule = createShaderModuleWithDevLog(
-    device,
-    bakeCode,
-    'atmosphere.aerialPerspective.bake',
-  );
-
-  // Mirrors `bake.wesl`'s `@group(0)` exactly. Explicit, never `layout: 'auto'`
-  // — auto-derived layouts are pipeline-specific even when the bindings match.
-  // `viewDimension: '3d'` is NOT optional: it defaults to '2d' and the bind
-  // group would be rejected against a 3D view.
-  const bakeBgl = device.createBindGroupLayout({
-    label: 'atmosphere-froxel-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-      { binding: 2, visibility: GPUShaderStage.COMPUTE, texture: { sampleType: 'float' } },
-      { binding: 3, visibility: GPUShaderStage.COMPUTE, texture: { sampleType: 'float' } },
-      { binding: 4, visibility: GPUShaderStage.COMPUTE, sampler: { type: 'filtering' } },
-      { binding: 5, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-      {
-        binding: 6,
-        visibility: GPUShaderStage.COMPUTE,
-        storageTexture: { access: 'write-only', format: FROXEL_FORMAT, viewDimension: '3d' },
-      },
-      {
-        binding: 7,
-        visibility: GPUShaderStage.COMPUTE,
-        storageTexture: { access: 'write-only', format: FROXEL_FORMAT, viewDimension: '3d' },
-      },
-    ],
-  });
-  const bakePipeline = device.createComputePipeline({
-    label: 'atmosphere-froxel-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'atmosphere-froxel-pipeline-layout',
-      bindGroupLayouts: [bakeBgl],
-    }),
-    compute: { module: bakeModule, entryPoint: 'cs' },
-  });
-
-  const applyModule = createShaderModuleWithDevLog(
-    device,
-    applyCode,
-    'atmosphere.aerialPerspective.fragment',
-  );
-
-  // Mirrors the fragment's `@group(0)`. Binding 0 is FRAGMENT-only: the covering
-  // triangle reads no uniform.
-  const applyBgl = device.createBindGroupLayout({
-    label: 'atmosphere-aerial-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      { binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      { binding: 5, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-      {
-        binding: 6,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'float', viewDimension: '3d' },
-      },
-      {
-        binding: 7,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'float', viewDimension: '3d' },
-      },
-      { binding: 8, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
-    ],
-  });
-  const applyPipelineLayout = device.createPipelineLayout({
-    label: 'atmosphere-aerial-pipeline-layout',
-    bindGroupLayouts: [applyBgl],
-  });
-
-  // No `depthStencil` state: the step declares `depth: { sample }` and opens the
-  // pass with NO depth attachment (WebGPU forbids sampling a view attached to
-  // the same pass), and a pipeline carrying a depth state is invalid against an
-  // attachment-less pass. Scene depth arrives at binding 8 instead.
-  function createApplyPipeline(
-    label: string,
-    entryPoint: string,
-    blend: GPUBlendState,
-    depthStencil?: GPUDepthStencilState,
-    fragmentModule: GPUShaderModule = applyModule,
-  ): GPURenderPipeline {
-    return device.createRenderPipeline({
-      label,
-      layout: applyPipelineLayout,
-      vertex: { module: applyModule, entryPoint: 'vs' },
-      fragment: { module: fragmentModule, entryPoint, targets: [{ format: targetFormat, blend }] },
-      primitive: { topology: 'triangle-list' },
-      ...(depthStencil === undefined ? {} : { depthStencil }),
-    });
-  }
-
-  // The shell's two blends, by the same argument: one alpha channel cannot
-  // attenuate three wavelengths, so extinction rides a MULTIPLY draw
-  // (`dstFactor: 'src'` takes the source's own component, i.e. `dst *= src`)
-  // and the in-scatter an ADD draw over the same pixels.
-  const MULTIPLY_BLEND: GPUBlendState = {
-    color: { srcFactor: 'zero', dstFactor: 'src', operation: 'add' },
-    alpha: { srcFactor: 'zero', dstFactor: 'src', operation: 'add' },
-  };
-  const applyMultiplyPipeline = createApplyPipeline(
-    'atmosphere-aerial-multiply-pipeline',
-    'fsAerialMultiply',
-    MULTIPLY_BLEND,
-  );
-  const ADD_BLEND: GPUBlendState = {
-    color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
-    alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
-  };
-  const applyAddPipeline = createApplyPipeline(
-    'atmosphere-aerial-add-pipeline',
-    'fsAerialAdd',
-    ADD_BLEND,
-  );
+  const bakeBgl = bindGroupLayout(device, BAKE_LAYOUT);
+  const applyBgl = bindGroupLayout(device, APPLY_LAYOUT);
+  const dualSource = device.features.has(DUAL_SOURCE_FEATURE);
   // One draw where the device blends two sources, so `aerialSample` runs once per
   // pixel, not twice; the pair is the fallback. In draw order either way.
-  const applyPipelines = device.features.has(DUAL_SOURCE_FEATURE)
-    ? [
-        createApplyPipeline(
-          'atmosphere-aerial-dual-source-pipeline',
-          'fsAerialDualSource',
-          DUAL_SOURCE_BLEND,
-          undefined,
-          createShaderModuleWithDevLog(
-            device,
-            dualSourceCode,
-            'atmosphere.aerialPerspective.fragmentDualSource',
-          ),
-        ),
-      ]
-    : [applyMultiplyPipeline, applyAddPipeline];
-  // The ground passes after the probe sky overdraw it.
-  const skyMultiplyPipeline = createApplyPipeline(
-    'atmosphere-probe-sky-multiply-pipeline',
-    'fsProbeSkyMultiply',
-    MULTIPLY_BLEND,
-    PROBE_FACE_DEPTH_STATE,
-  );
-  const skyAddPipeline = createApplyPipeline(
-    'atmosphere-probe-sky-add-pipeline',
-    'fsAerialAdd',
-    ADD_BLEND,
-    PROBE_FACE_DEPTH_STATE,
-  );
+  const [
+    bakePipeline,
+    applyMultiplyPipeline,
+    applyAddPipeline,
+    dualSourcePipeline,
+    skyMultiplyPipeline,
+    skyAddPipeline,
+  ] = await Promise.all([
+    computePipeline(device, BAKE_PIPELINE),
+    renderPipeline(device, applyMultiplyPipelineSpec(targetFormat)),
+    renderPipeline(device, applyAddPipelineSpec(targetFormat)),
+    dualSource ? renderPipeline(device, applyDualSourcePipelineSpec(targetFormat)) : null,
+    // The ground passes after the probe sky overdraw it.
+    renderPipeline(device, skyMultiplyPipelineSpec(targetFormat)),
+    renderPipeline(device, skyAddPipelineSpec(targetFormat)),
+  ]);
+  const applyPipelines =
+    dualSourcePipeline === null ? [applyMultiplyPipeline, applyAddPipeline] : [dualSourcePipeline];
 
   type BodyBinding = {
     readonly shellUniformBuffer: GPUBuffer;
