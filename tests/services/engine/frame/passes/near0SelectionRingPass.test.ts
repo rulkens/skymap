@@ -162,7 +162,7 @@ describe('near0SelectionRingPass.draw — far-plane clamp regression', () => {
 
     const pass = {} as unknown as GPURenderPassEncoder;
     near0SelectionRingPass.draw(pass, view, ctx, state, {
-      selectionRingRenderer: state.gpu.selectionRingRenderer!,
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
     });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
@@ -216,7 +216,7 @@ describe('near0SelectionRingPass.draw — live body position', () => {
     } as unknown as FrameView;
 
     near0SelectionRingPass.draw({} as unknown as GPURenderPassEncoder, view, ctx, state, {
-      selectionRingRenderer: state.gpu.selectionRingRenderer!,
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
     });
 
     const [, , , , opts] = renderer.draw.mock.calls[0]!;

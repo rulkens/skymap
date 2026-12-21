@@ -145,7 +145,7 @@ describe('clipPathDebugPass.draw', () => {
     const state = makeState({ renderer, snapshot: SNAPSHOT, scrub01: 0 });
     const ctx = makeCtx();
     clipPathDebugPass.draw(PASS_STUB, slabViewOf(ctx, NEAR0), ctx, state, {
-      debugLineRenderer: state.gpu.debugLineRenderer!,
+      debugLineRenderer: state.gpu.debugLineRenderer! as never,
     });
 
     expect(renderer.setLines).toHaveBeenCalledOnce();
@@ -169,7 +169,7 @@ describe('clipPathDebugPass.draw', () => {
     const state = makeState({ renderer, snapshot: SNAPSHOT, scrub01: 0 });
     const ctx = makeCtx();
     clipPathDebugPass.draw(PASS_STUB, slabViewOf(ctx, NEAR0), ctx, state, {
-      debugLineRenderer: state.gpu.debugLineRenderer!,
+      debugLineRenderer: state.gpu.debugLineRenderer! as never,
     });
 
     const routeSeg = renderer.setLines.mock.calls[0]![0]![0]!;
@@ -189,7 +189,7 @@ describe('clipPathDebugPass.draw', () => {
     const ctx = makeCtx();
     const view = slabViewOf(ctx, NEAR0);
     clipPathDebugPass.draw(PASS_STUB, view, ctx, state, {
-      debugLineRenderer: state.gpu.debugLineRenderer!,
+      debugLineRenderer: state.gpu.debugLineRenderer! as never,
     });
 
     const usedVp = renderer.draw.mock.calls[0]![1]! as Float32Array;

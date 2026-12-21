@@ -225,7 +225,7 @@ describe('selectionRingPass.draw', () => {
     const state = makeStateWithSizePx(galaxyRow(), 4);
     const ctx = makeCtx();
     selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {
-      selectionRingRenderer: state.gpu.selectionRingRenderer!,
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
     });
 
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
@@ -250,7 +250,7 @@ describe('selectionRingPass.draw', () => {
     const ctx = makeCtx();
 
     selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {
-      selectionRingRenderer: state.gpu.selectionRingRenderer!,
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
     });
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
@@ -265,7 +265,7 @@ describe('selectionRingPass.draw', () => {
     const state = makeStateWithSizePx(MILKY_WAY_ROW, 4);
     const ctx = makeCtx();
     selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {
-      selectionRingRenderer: state.gpu.selectionRingRenderer!,
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
     });
 
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
@@ -284,7 +284,7 @@ describe('selectionRingPass.draw', () => {
     const state = makeStateWithSizePx(galaxyRow(), 4);
     const ctx = makeCtx();
     selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {
-      selectionRingRenderer: state.gpu.selectionRingRenderer!,
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
     });
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
@@ -320,7 +320,7 @@ describe('selectionRingPass.draw', () => {
     };
 
     selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {
-      selectionRingRenderer: state.gpu.selectionRingRenderer!,
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
     });
 
     expect(viewOf).toHaveBeenCalledWith('foreground:0');
