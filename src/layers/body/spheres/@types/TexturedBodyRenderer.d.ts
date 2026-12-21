@@ -8,19 +8,23 @@
  * Normal maps are LINEAR `rgba8unorm` (RG is slope data), never sRGB.
  */
 
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { AtlasTileRect } from '../../../../@types/data/AtlasTileRect';
 import type { BodyTextureId } from '../../../../@types/data/BodyTextureId';
 import type { TextureKind } from '../../../../@types/data/TextureKind';
 
 export type TexturedBodyRenderer = Renderer & {
+  /** What `draw` fetches with `pipeline()`; the pass declares them. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /**
    * Replace a body's map for one `TextureKind` with the supplied equirectangular
    * bitmap: fresh texture in the kind's configured format with a full mip chain,
    * level 0 uploaded with `flipY`, bind group rebuilt. `horizon` is the exception:
    * one level, unflipped, since its posts are read in their baked row order.
+   * Resolves once the mips are filled and the map is bound.
    */
-  setMap(bodyId: BodyTextureId, kind: TextureKind, bitmap: ImageBitmap): void;
+  setMap(bodyId: BodyTextureId, kind: TextureKind, bitmap: ImageBitmap): Promise<void>;
   /**
    * Seed a body's per-(body, kind) PLACEHOLDER from one tile of the shared
    * low-resolution body atlas. `rect` is in UNFLIPPED source coordinates
@@ -34,7 +38,7 @@ export type TexturedBodyRenderer = Renderer & {
     kind: TextureKind,
     atlas: ImageBitmap,
     rect: AtlasTileRect,
-  ): void;
+  ): Promise<void>;
   /**
    * Free ONE `TextureKind`'s map for a body and revert that binding to the 1x1
    * placeholder; called from the `bodyTextures` slot's `onRelease`. Per-kind is

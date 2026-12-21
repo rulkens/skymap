@@ -16,10 +16,11 @@ import type { AtlasTileRect } from '../../../../@types/data/AtlasTileRect';
 import type { TextureKind } from '../../../../@types/data/TextureKind';
 import { cubeSphereMesh } from '../../../../utils/math/cubeSphereMesh';
 import { generateMipChain, mipLevelCount } from '../../../../services/gpu/lib/generateMipChain';
-import { compileMipChainPipelines } from '../../../../services/gpu/lib/mipChainPipelines';
+import { mipChainPipeline } from '../../../../services/gpu/lib/mipChainPipelines';
 import { bodyTextureFormat } from '../../../../utils/bodyTextures/bodyTextureFormat';
 import { EARTH_SURFACE_UNIFORM_FLOATS } from './packEarthSurfaceUniforms';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { EARTH_LAYOUT, KIND_CFG, MAP_KINDS, earthPipelineSpec } from './earthPipelines';
 
@@ -83,13 +84,13 @@ function concatCubeSphereFaces(resolution: number): {
  * @param reversedZ this slab's depth convention (`SLAB_REVERSED_Z`), resolved by `resolveDepthCompare`.
  * @param horizonConstants `horizonLookupConstants`, passed to the fragment stage as is.
  */
-export async function createEarthRenderer(
+export function createEarthRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
   horizonConstants: Record<string, GPUPipelineConstantValue>,
-): Promise<EarthRenderer> {
+): EarthRenderer {
   // Tangents (unit +u=east) feed the fragment's tangent-space normal mapping.
   const mesh = concatCubeSphereFaces(CUBESPHERE_FACE_RESOLUTION);
   const indexCount = mesh.indices.length;
@@ -178,25 +179,24 @@ export async function createEarthRenderer(
   let bindGroup = buildBindGroup();
 
   // `cullMode` is the one difference: a capture face mirrors winding (`viewFlipsWinding`).
-  const [mipPipelineFor, pipeline, mirroredPipeline] = await Promise.all([
-    compileMipChainPipelines(
-      device,
-      MAP_KINDS.map((kind) => bodyTextureFormat(kind)),
-    ),
-    renderPipeline(
-      device,
-      earthPipelineSpec('back', targetFormat, depthFormat, reversedZ, horizonConstants),
-    ),
-    renderPipeline(
-      device,
-      earthPipelineSpec('front', targetFormat, depthFormat, reversedZ, horizonConstants),
-    ),
-  ]);
+  const spec = earthPipelineSpec('back', targetFormat, depthFormat, reversedZ, horizonConstants);
+  const mirroredSpec = earthPipelineSpec(
+    'front',
+    targetFormat,
+    depthFormat,
+    reversedZ,
+    horizonConstants,
+  );
 
-  function setMap(kind: TextureKind, bitmap: ImageBitmap): void {
+  // The setters await the mip pipeline before touching any state, so the bind group
+  // never holds a retired texture.
+  async function setMap(kind: TextureKind, bitmap: ImageBitmap): Promise<void> {
     // Horizon posts are read by `textureLoad` in their baked row order (north first, 2 × 2
     // texels each): flipped, the block rows would swap sectors; mipped, nothing reads it.
     const postLattice = kind === 'horizon';
+    const mipPipeline = postLattice
+      ? null
+      : await renderPipeline(device, mipChainPipeline(bodyTextureFormat(kind)));
     const levels = postLattice ? 1 : mipLevelCount(bitmap.width, bitmap.height);
     const fresh = device.createTexture({
       label: `earth-${kind}`,
@@ -215,7 +215,7 @@ export async function createEarthRenderer(
       { texture: fresh },
       [bitmap.width, bitmap.height, 1],
     );
-    if (!postLattice) generateMipChain(device, fresh, mipPipelineFor(fresh.format));
+    if (mipPipeline !== null) generateMipChain(device, fresh, mipPipeline);
     // Retire ONLY a prior committed texture, never the placeholder underneath.
     committed.get(kind)?.destroy();
     committed.set(kind, fresh);
@@ -232,7 +232,12 @@ export async function createEarthRenderer(
   }
 
   /** `setMap`'s twin: the texture lands in `placeholders`, and only `rect` of the bitmap is copied. */
-  function setPlaceholderMap(kind: TextureKind, atlas: ImageBitmap, rect: AtlasTileRect): void {
+  async function setPlaceholderMap(
+    kind: TextureKind,
+    atlas: ImageBitmap,
+    rect: AtlasTileRect,
+  ): Promise<void> {
+    const mipPipeline = await renderPipeline(device, mipChainPipeline(bodyTextureFormat(kind)));
     const levels = mipLevelCount(rect.w, rect.h);
     const fresh = device.createTexture({
       label: `earth-placeholder-${kind}`,
@@ -252,7 +257,7 @@ export async function createEarthRenderer(
       { texture: fresh },
       [rect.w, rect.h, 1],
     );
-    generateMipChain(device, fresh, mipPipelineFor(fresh.format));
+    generateMipChain(device, fresh, mipPipeline);
     // Retire ONLY the prior PLACEHOLDER, never the committed map.
     placeholders.get(kind)?.destroy();
     placeholders.set(kind, fresh);
@@ -270,7 +275,7 @@ export async function createEarthRenderer(
 
   function draw(pass: GPURenderPassEncoder, uniforms: Float32Array, mirrored: boolean): void {
     device.queue.writeBuffer(uniformBuffer, 0, uniforms);
-    pass.setPipeline(mirrored ? mirroredPipeline : pipeline);
+    pass.setPipeline(pipeline(device, mirrored ? mirroredSpec : spec));
     pass.setBindGroup(0, bindGroup);
     pass.setVertexBuffer(0, positionBuffer);
     pass.setVertexBuffer(1, uvBuffer);
@@ -294,6 +299,7 @@ export async function createEarthRenderer(
 
   const renderer: EarthRenderer = {
     label: 'earthRenderer',
+    pipelineSpecs: [spec, mirroredSpec],
     setMap,
     clearMap,
     setPlaceholderMap,

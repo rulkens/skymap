@@ -1,11 +1,14 @@
 /**
  * mipChainPipelines — the mip-blit pipeline as data, one per destination format.
- * Owners compile theirs when constructed, so `generateMipChain` stays synchronous.
+ * A texture upload is a job: it awaits `renderPipeline(device, mipChainPipeline(format))`
+ * (one shared compile per format), then `generateMipChain` runs synchronously.
+ * `compileMipChainPipelines` remains only for `meshBodyRenderer`'s synchronous `setMesh`.
  */
 
 import MIP_BLIT from '../shaders/lib/mipBlit.wesl?static';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { specFamily } from '../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 
 export const MIP_BLIT_LAYOUT = bindGroupLayoutSpec('mipBlit-bgl', [
@@ -14,7 +17,9 @@ export const MIP_BLIT_LAYOUT = bindGroupLayoutSpec('mipBlit-bgl', [
 ]);
 
 /** The colour target is the texture being filled, so the format is the texture's own. */
-export function mipChainPipeline(format: GPUTextureFormat): RenderPipelineSpec {
+export const mipChainPipeline = specFamily(function mipChainPipeline(
+  format: GPUTextureFormat,
+): RenderPipelineSpec {
   return {
     label: 'mipBlit-pipeline',
     layout: [MIP_BLIT_LAYOUT],
@@ -22,7 +27,7 @@ export function mipChainPipeline(format: GPUTextureFormat): RenderPipelineSpec {
     fragment: { module: MIP_BLIT, entryPoint: 'fs', targets: [{ format }] },
     primitive: { topology: 'triangle-list' },
   };
-}
+});
 
 /** Compiles one pipeline per format; the returned lookup throws on a format not listed. */
 export async function compileMipChainPipelines(

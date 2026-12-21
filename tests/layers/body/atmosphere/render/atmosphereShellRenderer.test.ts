@@ -6,6 +6,7 @@ import {
 } from '../../../../helpers/gpu/fakeGpuDevice';
 import { commandsNamed, fakeComputePass, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { FOREGROUND_DEPTH_FORMAT } from '../../../../../src/data/renderTargetFormats';
+import { withCompiledPipelines } from '../../../../helpers/gpu/withCompiledPipelines';
 import { createAtmosphereShellRenderer } from '../../../../../src/layers/body/atmosphere/render/atmosphereShellRenderer';
 import { ATMOSPHERE_PARAMS } from '../../../../../src/layers/body/atmosphere/data/atmosphereParams';
 import { ATMOSPHERE_UNIFORM_FLOATS } from '../../../../../src/layers/body/atmosphere/render/packAtmosphereUniforms';
@@ -28,9 +29,12 @@ async function build(features: readonly string[] = []) {
   const device = fakeGpuDevice();
   for (const feature of features) (device.features as Set<string>).add(feature);
   const createTexture = vi.spyOn(device, 'createTexture');
-  const renderer = await createAtmosphereShellRenderer(device, 'rgba16float', {
-    earth: ATMOSPHERE_PARAMS.earth!,
-  });
+  const renderer = await withCompiledPipelines(
+    device,
+    await createAtmosphereShellRenderer(device, 'rgba16float', {
+      earth: ATMOSPHERE_PARAMS.earth!,
+    }),
+  );
   const renderPipelines = device.calls.createRenderPipelineAsync;
   const shaderCode = device.calls.createShaderModule.map((m) => m.code);
   const bindGroupLabels = () => device.calls.createBindGroup.map((d) => d.label ?? '');
@@ -292,10 +296,13 @@ describe('dispatchSkyView — re-bake only a stale LUT', () => {
 
   it('keeps one record per body, so a body baking the same record still gets its own table', async () => {
     const device = fakeGpuDevice();
-    const renderer = await createAtmosphereShellRenderer(device, 'rgba16float', {
-      earth: ATMOSPHERE_PARAMS.earth!,
-      mars: ATMOSPHERE_PARAMS.mars!,
-    });
+    const renderer = await withCompiledPipelines(
+      device,
+      await createAtmosphereShellRenderer(device, 'rgba16float', {
+        earth: ATMOSPHERE_PARAMS.earth!,
+        mars: ATMOSPHERE_PARAMS.mars!,
+      }),
+    );
     const { pass: gpuPass, commands } = fakeComputePass(device);
     const dispatches = () => commandsNamed(commands, 'dispatchWorkgroups').length;
     renderer.dispatchSkyView(gpuPass, 'earth', STILL);

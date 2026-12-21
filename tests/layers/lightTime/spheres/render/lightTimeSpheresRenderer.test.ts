@@ -5,6 +5,7 @@ import { LIGHT_TIME_SPHERES } from '../../../../../src/layers/lightTime/spheres/
 import type { OrbitCamera } from '../../../../../src/@types/camera/orbitCamera/OrbitCamera';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { ViewFrustum } from '../../../../../src/@types/camera/projection/ViewFrustum';
+import { withCompiledPipelines } from '../../../../helpers/gpu/withCompiledPipelines';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { symmetricFrustum } from '../../../../../src/utils/camera/frustum/symmetricFrustum';
 
@@ -29,7 +30,10 @@ async function drawUniforms(
   const pass = device
     .createCommandEncoder()
     .beginRenderPass({ colorAttachments: [] } as GPURenderPassDescriptor);
-  const renderer = await createLightTimeSpheresRenderer(device, 'rgba16float');
+  const renderer = await withCompiledPipelines(
+    device,
+    createLightTimeSpheresRenderer(device, 'rgba16float'),
+  );
   renderer.draw(pass, CAM, camPos, frustum, { centre: CENTRE, opacities });
   return device.calls.writeBuffer[0]!.data as Float32Array;
 }

@@ -28,8 +28,8 @@ export function mipLevelCount(width: number, height: number): number {
  * Fill `texture`'s mip levels 1..mipLevelCount-1 by rendering each as a
  * fullscreen 2× downsample of the level above. No-op for a single-level
  * texture. The texture must have been created with `RENDER_ATTACHMENT` usage
- * (see the module header). `pipeline` is the owner's `mipChainPipeline` for the
- * texture's format, compiled at construction.
+ * (see the module header). `pipeline` is the compiled `mipChainPipeline` for the
+ * texture's format, awaited by the upload job.
  */
 export function generateMipChain(
   device: GPUDevice,

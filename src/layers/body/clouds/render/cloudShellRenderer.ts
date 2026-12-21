@@ -15,8 +15,9 @@ import type { CloudShellRenderer } from '../@types/CloudShellRenderer';
 import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
 import { CLOUD_SHELL_UNIFORM_FLOATS } from './packCloudShellUniforms';
 import { generateMipChain, mipLevelCount } from '../../../../services/gpu/lib/generateMipChain';
-import { compileMipChainPipelines } from '../../../../services/gpu/lib/mipChainPipelines';
+import { mipChainPipeline } from '../../../../services/gpu/lib/mipChainPipelines';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { bodyTextureFormat } from '../../../../utils/bodyTextures/bodyTextureFormat';
 import { CLOUD_SHELL_LAYOUT, cloudShellPipelineSpec } from './cloudShellPipelines';
@@ -36,12 +37,12 @@ const UNIFORM_BUFFER_SIZE = CLOUD_SHELL_UNIFORM_FLOATS * 4;
  *   `SLAB_REVERSED_Z`): `false` ⇒ smaller-z-wins (`depthCompare: 'less'`),
  *   `true` ⇒ reversed-Z greater-wins. Resolved through `resolveDepthCompare`.
  */
-export async function createCloudShellRenderer(
+export function createCloudShellRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
-): Promise<CloudShellRenderer> {
+): CloudShellRenderer {
   const mesh = uvSphereMesh(SEGMENTS, RINGS);
   const indexCount = mesh.indices.length;
 
@@ -101,11 +102,8 @@ export async function createCloudShellRenderer(
 
   const layout = bindGroupLayout(device, CLOUD_SHELL_LAYOUT);
   // The pair differs ONLY in `cullMode`, so they cannot cover different pixels.
-  const [mipPipelineFor, outsidePipeline, insidePipeline] = await Promise.all([
-    compileMipChainPipelines(device, [format]),
-    renderPipeline(device, cloudShellPipelineSpec('back', targetFormat, depthFormat, reversedZ)),
-    renderPipeline(device, cloudShellPipelineSpec('front', targetFormat, depthFormat, reversedZ)),
-  ]);
+  const outsideSpec = cloudShellPipelineSpec('back', targetFormat, depthFormat, reversedZ);
+  const insideSpec = cloudShellPipelineSpec('front', targetFormat, depthFormat, reversedZ);
 
   // The real map, or null while the placeholder stands in (before commit, after release).
   let committed: GPUTexture | null = null;
@@ -122,7 +120,9 @@ export async function createCloudShellRenderer(
   }
   let bindGroup = buildBindGroup();
 
-  function setTexture(bitmap: ImageBitmap): void {
+  // The mip pipeline is awaited before any state changes, so the bind group never holds a retired texture.
+  async function setTexture(bitmap: ImageBitmap): Promise<void> {
+    const mipPipeline = await renderPipeline(device, mipChainPipeline(format));
     committed?.destroy();
     const levels = mipLevelCount(bitmap.width, bitmap.height);
     const texture = device.createTexture({
@@ -142,7 +142,7 @@ export async function createCloudShellRenderer(
       bitmap.height,
       1,
     ]);
-    generateMipChain(device, texture, mipPipelineFor(format));
+    generateMipChain(device, texture, mipPipeline);
     committed = texture;
     bindGroup = buildBindGroup();
   }
@@ -162,7 +162,7 @@ export async function createCloudShellRenderer(
   ): void {
     device.queue.writeBuffer(uniformBuffer, 0, uniforms);
     // A mirrored view swaps which wall each cull mode keeps.
-    pass.setPipeline(inside !== mirrored ? insidePipeline : outsidePipeline);
+    pass.setPipeline(pipeline(device, inside !== mirrored ? insideSpec : outsideSpec));
     pass.setBindGroup(0, bindGroup);
     pass.setVertexBuffer(0, positionBuffer);
     pass.setVertexBuffer(1, uvBuffer);
@@ -181,6 +181,7 @@ export async function createCloudShellRenderer(
 
   const renderer: CloudShellRenderer = {
     label: 'cloudShellRenderer',
+    pipelineSpecs: [outsideSpec, insideSpec],
     setTexture,
     clearTexture,
     draw,

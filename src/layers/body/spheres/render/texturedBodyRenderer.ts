@@ -20,8 +20,9 @@ import {
   BODY_SPHERE_SEGMENTS,
 } from '../../../../data/bodies/sphereTessellation';
 import { generateMipChain, mipLevelCount } from '../../../../services/gpu/lib/generateMipChain';
-import { compileMipChainPipelines } from '../../../../services/gpu/lib/mipChainPipelines';
+import { mipChainPipeline } from '../../../../services/gpu/lib/mipChainPipelines';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { TEXTURED_BODY_UNIFORM_FLOATS } from './packTexturedBodyUniforms';
 import {
@@ -52,13 +53,13 @@ type BodyResources = {
  *   through `resolveDepthCompare`.
  * @param horizonConstants `horizonLookupConstants`, passed to the fragment stage as is.
  */
-export async function createTexturedBodyRenderer(
+export function createTexturedBodyRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
   horizonConstants: Record<string, GPUPipelineConstantValue>,
-): Promise<TexturedBodyRenderer> {
+): TexturedBodyRenderer {
   const mesh = uvSphereMesh(BODY_SPHERE_SEGMENTS, BODY_SPHERE_RINGS);
   const indexCount = mesh.indices.length;
 
@@ -128,16 +129,7 @@ export async function createTexturedBodyRenderer(
   );
 
   const layout = bindGroupLayout(device, TEXTURED_BODY_LAYOUT);
-  const [mipPipelineFor, pipeline] = await Promise.all([
-    compileMipChainPipelines(
-      device,
-      SPHERE_MAP_KINDS.map((kind) => KIND_CFG[kind].format),
-    ),
-    renderPipeline(
-      device,
-      texturedBodyPipelineSpec(targetFormat, depthFormat, reversedZ, horizonConstants),
-    ),
-  ]);
+  const spec = texturedBodyPipelineSpec(targetFormat, depthFormat, reversedZ, horizonConstants);
 
   const bodies = new Map<BodyTextureId, BodyResources>();
 
@@ -186,13 +178,22 @@ export async function createTexturedBodyRenderer(
   }
 
   // The full mip chain stops shimmer as the body shrinks toward the sub-pixel glint handoff.
-  function setMap(bodyId: BodyTextureId, kind: TextureKind, bitmap: ImageBitmap): void {
+  // The setters await the mip pipeline before touching any state, so the bind group
+  // never holds a retired texture.
+  async function setMap(
+    bodyId: BodyTextureId,
+    kind: TextureKind,
+    bitmap: ImageBitmap,
+  ): Promise<void> {
     const cfg = KIND_CFG[kind as SphereMapKind];
+    const postLattice = kind === 'horizon';
+    const mipPipeline = postLattice
+      ? null
+      : await renderPipeline(device, mipChainPipeline(cfg.format));
     const res = resourcesFor(bodyId);
     res.maps.get(kind)?.destroy();
     // Horizon posts are read by `textureLoad` in their baked row order (north first, 2 × 2
     // texels each): flipped, the block rows would swap sectors; mipped, nothing reads it.
-    const postLattice = kind === 'horizon';
     const levels = postLattice ? 1 : mipLevelCount(bitmap.width, bitmap.height);
     const texture = device.createTexture({
       label: `texturedBody-${kind}-${bodyId}`,
@@ -211,7 +212,7 @@ export async function createTexturedBodyRenderer(
       bitmap.height,
       1,
     ]);
-    if (!postLattice) generateMipChain(device, texture, mipPipelineFor(texture.format));
+    if (mipPipeline !== null) generateMipChain(device, texture, mipPipeline);
     res.maps.set(kind, texture);
     res.bindGroup = buildBindGroup(bodyId, res);
   }
@@ -219,13 +220,14 @@ export async function createTexturedBodyRenderer(
   // Lands in `res.placeholders`, not `res.maps`, so a committed hi-res map shadows
   // it in either arrival order and `clearMap` falls back onto it. Only `rect` is
   // copied: the atlas stays a transport format (no UV remap, no atlas bound).
-  function setPlaceholderMap(
+  async function setPlaceholderMap(
     bodyId: BodyTextureId,
     kind: TextureKind,
     atlas: ImageBitmap,
     rect: AtlasTileRect,
-  ): void {
+  ): Promise<void> {
     const cfg = KIND_CFG[kind as SphereMapKind];
+    const mipPipeline = await renderPipeline(device, mipChainPipeline(cfg.format));
     const res = resourcesFor(bodyId);
     res.placeholders.get(kind)?.destroy();
     const levels = mipLevelCount(rect.w, rect.h);
@@ -248,7 +250,7 @@ export async function createTexturedBodyRenderer(
       { texture },
       [rect.w, rect.h, 1],
     );
-    generateMipChain(device, texture, mipPipelineFor(texture.format));
+    generateMipChain(device, texture, mipPipeline);
     // Store BEFORE the rebuild: `buildBindGroup` resolves the placeholder through `bodies`.
     res.placeholders.set(kind, texture);
     res.bindGroup = buildBindGroup(bodyId, res);
@@ -305,7 +307,7 @@ export async function createTexturedBodyRenderer(
     // Per-body buffer: `writeBuffer` interleaved with `submit` does not preserve
     // order, so a shared buffer would let a later body's write decide this matrix.
     device.queue.writeBuffer(res.uniformBuffer, 0, uniforms);
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
     pass.setBindGroup(0, res.bindGroup);
     pass.setVertexBuffer(0, positionBuffer);
     pass.setVertexBuffer(1, uvBuffer);
@@ -330,6 +332,7 @@ export async function createTexturedBodyRenderer(
 
   const renderer: TexturedBodyRenderer = {
     label: 'texturedBodyRenderer',
+    pipelineSpecs: [spec],
     setMap,
     setPlaceholderMap,
     clearMap,

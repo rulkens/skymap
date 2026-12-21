@@ -5,10 +5,18 @@
  * stop a ray at geometry).
  */
 
+import type { PipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/PipelineSpec';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { AerialBundleResources } from './AerialBundleResources';
 
 export type AerialPerspectiveRenderer = Renderer & {
+  /** What each method fetches with `pipeline()`/`computePipelineOf()`; the row that calls it declares them. */
+  readonly pipelineSpecs: {
+    readonly bake: readonly PipelineSpec[];
+    readonly apply: readonly PipelineSpec[];
+    readonly sky: readonly PipelineSpec[];
+  };
+
   /**
    * The frame's ONLY write of body `bodyId`'s shell uniform record, which `bake` and
    * `draw` both unproject with. THROWS on an unknown `bodyId`.

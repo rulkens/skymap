@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
+import { withCompiledPipelines } from '../../../../helpers/gpu/withCompiledPipelines';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { createEarthRenderer } from '../../../../../src/layers/body/earth/render/earthRenderer';
@@ -15,7 +16,10 @@ const isEarth = (d: GPURenderPipelineDescriptor) => d.label?.startsWith('earth-p
 describe('createEarthRenderer', () => {
   it('setMap and draw are callable with the right arity', async () => {
     const device = fakeGpuDevice();
-    const renderer = await createEarthRenderer(device, 'rgba16float', 'depth32float', false, {});
+    const renderer = await withCompiledPipelines(
+      device,
+      createEarthRenderer(device, 'rgba16float', 'depth32float', false, {}),
+    );
 
     expect(typeof renderer.setMap).toBe('function');
     expect(renderer.setMap.length).toBe(2);
@@ -23,9 +27,9 @@ describe('createEarthRenderer', () => {
     expect(renderer.draw.length).toBe(3);
 
     const bitmap = { width: 4, height: 2 } as unknown as ImageBitmap;
-    expect(() => renderer.setMap('surface', bitmap)).not.toThrow();
+    await expect(renderer.setMap('surface', bitmap)).resolves.toBeUndefined();
 
-    expect(() => renderer.setMap('material', bitmap)).not.toThrow();
+    await expect(renderer.setMap('material', bitmap)).resolves.toBeUndefined();
 
     // draw writes the EarthSurfaceUniforms record and records the indexed draw.
     const { pass, commands } = fakeRenderPass(device);
@@ -35,7 +39,10 @@ describe('createEarthRenderer', () => {
 
   it('bakes the given targetFormat into the pipeline colour target', async () => {
     const device = fakeGpuDevice();
-    await createEarthRenderer(device, 'rgba16float', 'depth32float', false, {});
+    await withCompiledPipelines(
+      device,
+      createEarthRenderer(device, 'rgba16float', 'depth32float', false, {}),
+    );
     const renderPipelines = device.calls.createRenderPipelineAsync.filter(isEarth);
     // The pair differs only in cull mode: back, and front for a mirrored capture face.
     expect(renderPipelines.map((d) => d.primitive!.cullMode)).toEqual(['back', 'front']);
@@ -47,7 +54,10 @@ describe('createEarthRenderer', () => {
   it('passes the horizon constants to both pipelines', async () => {
     const device = fakeGpuDevice();
     const constants = { HORIZON_SKY: 0 };
-    await createEarthRenderer(device, 'rgba16float', 'depth32float', false, constants);
+    await withCompiledPipelines(
+      device,
+      createEarthRenderer(device, 'rgba16float', 'depth32float', false, constants),
+    );
     const renderPipelines = device.calls.createRenderPipelineAsync.filter(isEarth);
     expect(renderPipelines.map((d) => d.fragment!.constants)).toEqual([constants, constants]);
   });
@@ -57,9 +67,12 @@ describe('createEarthRenderer', () => {
     // sub-pixel glint handoff: setTexture sizes the texture with mipLevelCount(w,h) levels, keeps
     // RENDER_ATTACHMENT (generateMipChain's per-level passes), and submits a downsample command buffer.
     const device = fakeGpuDevice();
-    const renderer = await createEarthRenderer(device, 'rgba16float', 'depth32float', false, {});
+    const renderer = await withCompiledPipelines(
+      device,
+      createEarthRenderer(device, 'rgba16float', 'depth32float', false, {}),
+    );
     const bitmap = { width: 8, height: 4 } as unknown as ImageBitmap;
-    renderer.setMap('surface', bitmap);
+    await renderer.setMap('surface', bitmap);
     const earthTex = device.calls.createTexture.find(
       (t) => Array.isArray(t.size) && t.size[0] === 8,
     );
@@ -75,8 +88,11 @@ describe('createEarthRenderer', () => {
   it('clearMap destroys the committed map and falls back to the placeholder', async () => {
     const device = fakeGpuDevice();
     const createTexture = vi.spyOn(device, 'createTexture');
-    const renderer = await createEarthRenderer(device, 'rgba16float', 'depth32float', false, {});
-    renderer.setMap('surface', { width: 4, height: 2 } as unknown as ImageBitmap);
+    const renderer = await withCompiledPipelines(
+      device,
+      createEarthRenderer(device, 'rgba16float', 'depth32float', false, {}),
+    );
+    await renderer.setMap('surface', { width: 4, height: 2 } as unknown as ImageBitmap);
 
     const textureLabelled = (label: string) =>
       createTexture.mock.results.map((r) => r.value).find((t) => t.label === label)!;

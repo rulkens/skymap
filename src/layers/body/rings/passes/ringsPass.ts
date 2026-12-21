@@ -69,6 +69,8 @@ export function ringsPass(runtime: BodyRuntime): ContentPass {
   return {
     name: 'rings',
 
+    pipelines: () => runtime.ringRenderer.pipelineSpecs,
+
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;
       return ringDrawForBody(ctx, view.slab.frame.hostId, runtime) !== null;

@@ -13,6 +13,7 @@ export function skyViewCompute(runtime: BodyRuntime): ContentCompute {
   return {
     name: 'sky-view',
     scope: 'once',
+    pipelines: () => runtime.atmosphereShellRenderer.pipelineSpecs.skyView,
     encode(encoder, ctx, state, claimTimestampWrites) {
       runtime.atmosphereShellRenderer.reconcile({
         skyViewLutSize: SKY_VIEW_LUT_SIZE_BY_TIER[state.tier],

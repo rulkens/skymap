@@ -14,6 +14,7 @@ import {
   INSTANCE_FLOATS,
   INSTANCE_STRIDE,
 } from '../../../../../src/layers/body/spheres/render/planetPipelines';
+import { withCompiledPipelines } from '../../../../helpers/gpu/withCompiledPipelines';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
@@ -23,7 +24,10 @@ describe('createPlanetRenderer', () => {
     // Position + index geometry is fixed-size and allocated eagerly; the instance buffer is deferred
     // to the first draw, since it has nothing to size against until a caller says how many planets.
     const device = fakeGpuDevice();
-    await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    await withCompiledPipelines(
+      device,
+      createPlanetRenderer(device, 'rgba16float', 'depth32float', false),
+    );
     const buffers = device.calls.createBuffer;
     expect(buffers.find((b) => b.label === 'planet-position-vbo')).toBeDefined();
     expect(buffers.find((b) => b.label === 'planet-index-ibo')).toBeDefined();
@@ -32,7 +36,10 @@ describe('createPlanetRenderer', () => {
 
   it('draw is callable with (pass, bodyId, instance) and records ONE indexed draw', async () => {
     const device = fakeGpuDevice();
-    const renderer = await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    const renderer = await withCompiledPipelines(
+      device,
+      createPlanetRenderer(device, 'rgba16float', 'depth32float', false),
+    );
 
     const { pass, commands } = fakeRenderPass(device);
     const instance = new Float32Array(INSTANCE_FLOATS);
@@ -44,7 +51,10 @@ describe('createPlanetRenderer', () => {
 
   it('draw does exactly one writeBuffer of the caller`s record, all 28 float elements', async () => {
     const device = fakeGpuDevice();
-    const renderer = await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    const renderer = await withCompiledPipelines(
+      device,
+      createPlanetRenderer(device, 'rgba16float', 'depth32float', false),
+    );
     const { pass, commands } = fakeRenderPass(device);
     const instance = new Float32Array(INSTANCE_FLOATS);
 
@@ -67,7 +77,10 @@ describe('createPlanetRenderer', () => {
     // instance buffer would let mars' writeBuffer clobber mercury's bytes before the GPU ran either draw,
     // so both rows must land in DIFFERENT buffers at DIFFERENT vertex-buffer bindings.
     const device = fakeGpuDevice();
-    const renderer = await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    const renderer = await withCompiledPipelines(
+      device,
+      createPlanetRenderer(device, 'rgba16float', 'depth32float', false),
+    );
     const writeMock = vi.spyOn(device.queue, 'writeBuffer');
     const { pass, commands } = fakeRenderPass(device);
 
@@ -89,7 +102,10 @@ describe('createPlanetRenderer', () => {
 
   it('re-drawing the SAME body reuses its buffer, not a fresh allocation', async () => {
     const device = fakeGpuDevice();
-    const renderer = await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    const renderer = await withCompiledPipelines(
+      device,
+      createPlanetRenderer(device, 'rgba16float', 'depth32float', false),
+    );
     const buffers = device.calls.createBuffer;
     const { pass } = fakeRenderPass(device);
 
@@ -100,7 +116,10 @@ describe('createPlanetRenderer', () => {
 
   it('bakes the opaque foreground profile — targetFormat colour target + depth state', async () => {
     const device = fakeGpuDevice();
-    await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    await withCompiledPipelines(
+      device,
+      createPlanetRenderer(device, 'rgba16float', 'depth32float', false),
+    );
     const renderPipelines = device.calls.createRenderPipelineAsync;
     expect(renderPipelines).toHaveLength(1);
     const desc = renderPipelines[0]!;
@@ -125,7 +144,10 @@ describe('createPlanetRenderer', () => {
     // whole body vanish at the moment of closest approach and at no other time,
     // which no other assertion here would catch.
     const device = fakeGpuDevice();
-    await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    await withCompiledPipelines(
+      device,
+      createPlanetRenderer(device, 'rgba16float', 'depth32float', false),
+    );
     expect(device.calls.createRenderPipelineAsync[0]!.primitive).toMatchObject({
       frontFace: 'ccw',
       cullMode: 'front',
@@ -137,7 +159,10 @@ describe('createPlanetRenderer', () => {
     // contract with no compiler check; a rename on one side fails only when the
     // browser builds the pipeline.
     const device = fakeGpuDevice();
-    await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    await withCompiledPipelines(
+      device,
+      createPlanetRenderer(device, 'rgba16float', 'depth32float', false),
+    );
     const renderPipelines = device.calls.createRenderPipelineAsync;
     const linked = device.calls.createShaderModule.map((m) => m.code).join('\n');
     const desc = renderPipelines[0]!;
@@ -152,7 +177,10 @@ describe('createPlanetRenderer', () => {
     // not an error. So the shader must declare exactly the locations the descriptor binds, at matching
     // widths, and the instance record must tile its stride with no gap and no overlap.
     const device = fakeGpuDevice();
-    await createPlanetRenderer(device, 'rgba16float', 'depth32float', false);
+    await withCompiledPipelines(
+      device,
+      createPlanetRenderer(device, 'rgba16float', 'depth32float', false),
+    );
     const renderPipelines = device.calls.createRenderPipelineAsync;
     const linked = device.calls.createShaderModule.map((m) => m.code).join('\n');
 

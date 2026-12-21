@@ -17,6 +17,8 @@ export function atmosphereShellPass(runtime: BodyRuntime): ContentPass {
   return {
     name: 'atmosphere-shell',
 
+    pipelines: () => runtime.atmosphereShellRenderer.pipelineSpecs.shell,
+
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;
       const bodyId = view.slab.frame.hostId;

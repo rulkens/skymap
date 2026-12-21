@@ -5,11 +5,14 @@
  * the shell radius by the caller), so `draw` needs no body identity.
  */
 
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 
 export type CloudShellRenderer = Renderer & {
-  /** Swap in the grey cloud map (own copy; `.r` is the coverage). */
-  setTexture(bitmap: ImageBitmap): void;
+  /** What `draw` fetches with `pipeline()`; the pass declares them. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
+  /** Swap in the grey cloud map (own copy; `.r` is the coverage). Resolves once the mips are filled and the map is bound. */
+  setTexture(bitmap: ImageBitmap): Promise<void>;
   /** Destroy the map (no-op if none); the zero-coverage placeholder binds again. */
   clearTexture(): void;
   /**

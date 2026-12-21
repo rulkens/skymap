@@ -7,6 +7,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
+import { withCompiledPipelines } from '../../../../helpers/gpu/withCompiledPipelines';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { createTexturedBodyRenderer } from '../../../../../src/layers/body/spheres/render/texturedBodyRenderer';
@@ -20,12 +21,9 @@ const textureOfWidth = (textures: readonly GPUTextureDescriptor[], width: number
 
 async function build(horizonConstants: Record<string, GPUPipelineConstantValue> = {}) {
   const device = fakeGpuDevice();
-  const renderer = await createTexturedBodyRenderer(
+  const renderer = await withCompiledPipelines(
     device,
-    'rgba16float',
-    'depth32float',
-    false,
-    horizonConstants,
+    createTexturedBodyRenderer(device, 'rgba16float', 'depth32float', false, horizonConstants),
   );
   return { device, renderer };
 }
@@ -93,7 +91,7 @@ describe('createTexturedBodyRenderer', () => {
   it('setMap sizes the body surface texture with a full mip chain and runs the downsample passes', async () => {
     const { device, renderer } = await build();
     const bitmap = { width: 8, height: 4 } as unknown as ImageBitmap;
-    renderer.setMap('mars', 'surface', bitmap);
+    await renderer.setMap('mars', 'surface', bitmap);
     const bodyTex = textureOfWidth(device.calls.createTexture, 8);
     expect(bodyTex).toBeDefined();
     expect(bodyTex!.mipLevelCount).toBe(mipLevelCount(8, 4));
@@ -105,7 +103,7 @@ describe('createTexturedBodyRenderer', () => {
   it("setMap('moon','normal', …) creates a LINEAR rgba8unorm normal texture", async () => {
     const { device, renderer } = await build();
     const bitmap = { width: 16, height: 8 } as unknown as ImageBitmap;
-    renderer.setMap('moon', 'normal', bitmap);
+    await renderer.setMap('moon', 'normal', bitmap);
     const normalTex = textureOfWidth(device.calls.createTexture, 16);
     expect(normalTex).toBeDefined();
     // LINEAR, never `-srgb`: the RG channels carry tangent-space slope data and an
@@ -156,7 +154,7 @@ describe('createTexturedBodyRenderer', () => {
     // owns a real texture whose `.destroy()` clearMap calls, and the bind group is rebuilt.
     const { device, renderer } = await build();
     const bitmap = { width: 8, height: 4 } as unknown as ImageBitmap;
-    renderer.setMap('mars', 'surface', bitmap);
+    await renderer.setMap('mars', 'surface', bitmap);
     expect(() => renderer.clearMap('mars', 'surface')).not.toThrow();
     expect(() => renderer.clearMap('mars', 'surface')).not.toThrow();
     expect(() => renderer.clearMap('venus', 'surface')).not.toThrow();
@@ -171,15 +169,12 @@ describe('createTexturedBodyRenderer', () => {
     // must be per-kind.
     const device = fakeGpuDevice();
     const createTexture = vi.spyOn(device, 'createTexture');
-    const renderer = await createTexturedBodyRenderer(
+    const renderer = await withCompiledPipelines(
       device,
-      'rgba16float',
-      'depth32float',
-      false,
-      {},
+      createTexturedBodyRenderer(device, 'rgba16float', 'depth32float', false, {}),
     );
-    renderer.setMap('mars', 'surface', { width: 8, height: 4 } as unknown as ImageBitmap);
-    renderer.setMap('mars', 'normal', { width: 16, height: 8 } as unknown as ImageBitmap);
+    await renderer.setMap('mars', 'surface', { width: 8, height: 4 } as unknown as ImageBitmap);
+    await renderer.setMap('mars', 'normal', { width: 16, height: 8 } as unknown as ImageBitmap);
     const created = (width: number): GPUTexture =>
       createTexture.mock.results.map((r) => r.value).find((t) => t.width === width)!;
     const surface = created(8);
@@ -204,15 +199,12 @@ describe('createTexturedBodyRenderer', () => {
   it('clearMap calls destroy on the body surface texture (no leak)', async () => {
     const device = fakeGpuDevice();
     const createTexture = vi.spyOn(device, 'createTexture');
-    const renderer = await createTexturedBodyRenderer(
+    const renderer = await withCompiledPipelines(
       device,
-      'rgba16float',
-      'depth32float',
-      false,
-      {},
+      createTexturedBodyRenderer(device, 'rgba16float', 'depth32float', false, {}),
     );
     const bitmap = { width: 8, height: 4 } as unknown as ImageBitmap;
-    renderer.setMap('mars', 'surface', bitmap);
+    await renderer.setMap('mars', 'surface', bitmap);
     const surface = createTexture.mock.results.map((r) => r.value).find((t) => t.width === 8)!;
     const surfaceDestroy = vi.spyOn(surface, 'destroy');
     renderer.clearMap('mars', 'surface');

@@ -1,6 +1,7 @@
 /** cloudShellPipelines — the shell's bind-group layout and its outside/inside cull variants. */
 
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import VERTEX from '../../../../services/gpu/shaders/bodies/cloudShell/vertex.wesl?static';
@@ -14,7 +15,7 @@ export const CLOUD_SHELL_LAYOUT = bindGroupLayoutSpec('cloudShell-bgl', [
 ]);
 
 /** `'back'` is the outside pipeline, `'front'` the inside one. */
-export function cloudShellPipelineSpec(
+export const cloudShellPipelineSpec = specFamily(function cloudShellPipelineSpec(
   cullMode: 'back' | 'front',
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
@@ -65,4 +66,4 @@ export function cloudShellPipelineSpec(
       depthCompare: resolveDepthCompare('nearer', reversedZ),
     },
   };
-}
+});

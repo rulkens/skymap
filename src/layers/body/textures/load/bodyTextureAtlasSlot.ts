@@ -33,9 +33,9 @@ export function createBodyTextureAtlasSlot(
         });
         // Both sinks write the PLACEHOLDER layer, so a late tile cannot clobber a hi-res map that landed first.
         if (bodyId === 'earth') {
-          renderers.earthRenderer.setPlaceholderMap('surface', atlas, rect);
+          await renderers.earthRenderer.setPlaceholderMap('surface', atlas, rect);
         } else {
-          renderers.texturedBodyRenderer.setPlaceholderMap(bodyId, 'surface', atlas, rect);
+          await renderers.texturedBodyRenderer.setPlaceholderMap(bodyId, 'surface', atlas, rect);
         }
       }
       atlas.close();

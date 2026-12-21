@@ -1,6 +1,7 @@
 /** earthPipelines — the map-kind rows, the bind-group layout derived from them, and the two cull variants. */
 
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { TextureKind } from '../../../../@types/data/TextureKind';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
@@ -47,7 +48,7 @@ export const EARTH_LAYOUT = bindGroupLayoutSpec('earth-bgl', [
 ]);
 
 /** @param horizonConstants `horizonLookupConstants`, passed to the fragment stage as is. */
-export function earthPipelineSpec(
+export const earthPipelineSpec = specFamily(function earthPipelineSpec(
   cullMode: GPUCullMode,
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
@@ -92,4 +93,4 @@ export function earthPipelineSpec(
       depthCompare: resolveDepthCompare('nearer', reversedZ),
     },
   };
-}
+});

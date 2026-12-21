@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { withCompiledPipelines } from '../../../../helpers/gpu/withCompiledPipelines';
 import { descriptorOf, fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { createCloudShellRenderer } from '../../../../../src/layers/body/clouds/render/cloudShellRenderer';
@@ -16,7 +17,10 @@ const isShell = (d: GPURenderPipelineDescriptor) => d.label?.startsWith('cloudSh
 async function build() {
   const device = fakeGpuDevice();
   const createTexture = vi.spyOn(device, 'createTexture');
-  const renderer = await createCloudShellRenderer(device, 'rgba16float', 'depth32float', true);
+  const renderer = await withCompiledPipelines(
+    device,
+    createCloudShellRenderer(device, 'rgba16float', 'depth32float', true),
+  );
   return { device, createTexture, renderer };
 }
 
@@ -59,7 +63,7 @@ describe('createCloudShellRenderer — outside/inside pipeline pair', () => {
   // while keeping a transparent stand-in bound.
   it('clearTexture destroys the map and rebinds the transparent placeholder', async () => {
     const { device, createTexture, renderer } = await build();
-    renderer.setTexture({ width: 4, height: 2 } as unknown as ImageBitmap);
+    await renderer.setTexture({ width: 4, height: 2 } as unknown as ImageBitmap);
     const placeholder = createTexture.mock.results[0]!.value;
     const map = createTexture.mock.results.at(-1)!.value;
     const placeholderDestroy = vi.spyOn(placeholder, 'destroy');

@@ -12,6 +12,8 @@ export function lightTimeSpheresPass(runtime: LightTimeRuntime): ContentPass<'li
     name: 'light-time-spheres',
     fade: 'lightTime',
 
+    pipelines: () => runtime.renderer.pipelineSpecs,
+
     enabled: (_state, ctx, _view, fade) => deriveLightTimeLiveness(ctx, fade) !== null,
 
     // `ctx.cam`, not `view.vp`: the renderer builds its own view rays from the
