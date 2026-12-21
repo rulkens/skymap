@@ -12,7 +12,6 @@ import fsCode from '../shaders/compositor/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { ShaderSource } from '../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { ADDITIVE_BLEND } from '../lib/blendStates';
 import type { CompositeBlend } from '../../../@types/rendering/CompositeBlend';
 
 const VERTEX: ShaderSource = { label: 'compositor.vertex', code: vsCode };
@@ -27,11 +26,6 @@ export const COMPOSITOR_LAYOUT = bindGroupLayoutSpec('compositor-bgl', [
 
 // Blend semantics are DATA, not branches: alpha handling is a column here,
 // never a draw argument, because coverage is a property of the blend mode.
-// Blend semantics are DATA, not branches: each mode maps to its GPU
-// blend state (or `undefined` = no blending) and the `preserveAlpha`
-// flag the shader reads.  Alpha is a *column* of this table, derived
-// from the blend at pack time — never a separate draw argument, because
-// coverage handling is a property of the blend mode, not of the caller.
 
 export const COMPOSITE_BLENDS: Record<
   CompositeBlend,
@@ -51,13 +45,6 @@ export const COMPOSITE_BLENDS: Record<
       color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
       alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
     },
-    preserveAlpha: 1,
-  },
-  // Additive — matches the scalar-volume pipeline's blend byte-for-byte
-  // (see additiveUpsample.ts). Source coverage is carried straight
-  // (preserveAlpha 1) so the sum of contributions is order-independent.
-  additive: {
-    blend: ADDITIVE_BLEND,
     preserveAlpha: 1,
   },
 };

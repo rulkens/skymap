@@ -132,7 +132,7 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
       // pipeline is one/one additive into the depthless HDR target, so each
       // fragment's rgb contribution scales linearly with the uploaded colour, and
       // the hdr→swap composite runs `blend: 'replace'` (`preserveAlpha 0`,
-      // `compositor.ts` BLEND_TABLE), which discards the fragment's unscaled alpha
+      // `compositorPipelines.ts` COMPOSITE_BLENDS), which discards the fragment's unscaled alpha
       // channel — so multiplying rgb here is the whole story.
       const rebasedPoints = points.map((star) => {
         // Stars outside a focused structure's sphere recede with the survey; each fades

@@ -6,7 +6,7 @@
  */
 
 import { createCompositor } from '../../gpu/passes/compositor';
-import { compositorFormats } from '../../gpu/passes/compositorFormats';
+import { compositorVariants } from '../../gpu/passes/compositorVariants';
 import { createRenderTargets } from '../../gpu/renderTargets';
 import { composeRenderTargetRows } from '../layer/composeRenderTargetRows';
 import { createBloomPyramid } from '../../gpu/passes/bloomPyramid';
@@ -55,7 +55,7 @@ export const GPU_HANDLE_ROWS = [
     construct: async (state: EngineState, deps: GpuHandleConstructDeps) =>
       createCompositor({
         device: deps.ctx.device,
-        formats: compositorFormats(deps.ctx.format, state.layerTargets),
+        variants: compositorVariants(deps.ctx.format, state.layerTargets),
       }),
   },
   {

@@ -76,7 +76,10 @@ export default tseslint.config(
 
   // Layout caches key on the spec object, so a spec built per call defeats them.
   {
-    files: ['src/**/*.{ts,tsx}', 'packages/shared/src/**/*.{ts,tsx}'],
+    files: [
+      'packages/shared/src/services/gpu/pipelines/**/*.ts',
+      'packages/shared/src/services/gpu/shaderCompileLogger.ts',
+    ],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -105,6 +108,10 @@ export default tseslint.config(
             'CallExpression[callee.property.name=/^(createRenderPipeline|createRenderPipelineAsync|createComputePipeline|createComputePipelineAsync|createShaderModule|createBindGroupLayout|createPipelineLayout)$/]',
           message:
             'Pipelines, shader modules and layouts come from services/gpu/pipelines (renderPipeline, computePipeline, bindGroupLayout).',
+        },
+        {
+          selector: "CallExpression[callee.name='createShaderModuleWithDevLog']",
+          message: 'Shader modules come from services/gpu/pipelines (shaderModule).',
         },
         {
           selector: ":function CallExpression[callee.name='bindGroupLayoutSpec']",

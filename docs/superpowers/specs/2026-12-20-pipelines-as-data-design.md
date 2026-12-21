@@ -113,8 +113,9 @@ Call sites stay synchronous.
 ### Compositor
 
 `compositor.ts:190-205` compiles on a cache miss inside `draw`. Instead, `createCompositor` becomes
-async. It compiles the whole key set up front: every `CompositeBlend` × {film, plain} × the destination
-formats the frame program composites into (the render-target formats plus the swap format).
+async. It compiles the frame program's reachable keys up front, not the full product: each composite
+step's (blend, destination format), plus `replace` for each copy step, derived from `MAX_PROGRAM` against
+the composed render-target rows. A tone-mapped step also gets its film variant.
 
 - On a swap-format change it becomes one of the `rebuildOnSwapFormat` rows.
 - `draw` only looks keys up.

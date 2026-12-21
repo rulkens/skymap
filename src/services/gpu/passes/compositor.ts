@@ -1,8 +1,7 @@
 /**
  * compositor — the single 'merge one offscreen texture into a target'
  * primitive: HDR → swap chain with tone-mapping (blend 'replace', tone set),
- * a foreground layer OVER the swap (blend 'over', tone null), an additive
- * field contribution → HDR (blend 'additive', tone null). Only the hdr→swap
+ * a foreground layer OVER the swap (blend 'over', tone null). Only the hdr→swap
  * tone-map draw takes a tone, and with it the film variant. Every (blend, film,
  * dst format) pipeline compiles at creation, so `draw` only looks keys up.
  *
@@ -24,6 +23,7 @@ import { REINHARD_WHITEPOINT, ASINH_SOFTNESS } from '../../../data/toneMapCurve'
 import type { Compositor } from '../../../@types/rendering/Compositor';
 import type { CompositeBlend } from '../../../@types/rendering/CompositeBlend';
 import type { ToneMap } from '../../../@types/rendering/ToneMap';
+import type { CompositorVariant } from '../../../@types/rendering/CompositorVariant';
 import type { Renderer } from '../../../@types/rendering/Renderer';
 
 // ─── JS-mirror tone-map curves ────────────────────────────────────────────
@@ -85,14 +85,14 @@ export function acesFilmic(c: number, exposure: number): number {
  * createCompositor — build the unified composite primitive.
  *
  * A blend does not imply a single format — `over` can target the swap chain
- * OR the HDR buffer — so the dst format rides per draw. `formats` must cover
- * every format a draw can name: a miss throws rather than compiling mid-frame.
+ * OR the HDR buffer — so the dst format rides per draw. `variants` must cover
+ * every draw: a miss throws rather than compiling mid-frame.
  */
 export async function createCompositor(init: {
   device: GPUDevice;
-  formats: readonly GPUTextureFormat[];
+  variants: readonly CompositorVariant[];
 }): Promise<Compositor> {
-  const { device, formats } = init;
+  const { device, variants } = init;
 
   // Nearest: source and dst are the same size, so the composite must stay a 1:1 copy.
   const sampler = device.createSampler({
@@ -117,16 +117,10 @@ export async function createCompositor(init: {
   // need a per-draw ring of buffers first (every caller today draws each key
   // at most once).
   const UNIFORM_BYTES = 80;
-  const keys = (Object.keys(COMPOSITE_BLENDS) as CompositeBlend[]).flatMap((blend) =>
-    formats.flatMap((format) =>
-      [false, true].map((film) => ({
-        key: compositorKey(blend, format, film),
-        blend,
-        format,
-        film,
-      })),
-    ),
-  );
+  const keys = variants.map((variant) => ({
+    ...variant,
+    key: compositorKey(variant.blend, variant.format, variant.film),
+  }));
   const built = await Promise.all(
     keys.map(({ blend, format, film }) =>
       renderPipeline(device, compositorPipeline(blend, format, film)),

@@ -6,7 +6,7 @@
  *     keys up and throws on a miss, naming the key;
  *   - every composite and copy step of the default frame program finds its key;
  *   - the blend-state table (replace = no blend, over = straight-alpha
- *     OVER, additive = one/one) and the per-key dst format;
+ *     OVER) and the per-key dst format;
  *   - the packed uniform bytes (clamped exposure, whitepoint², curve,
  *     toneEnabled, preserveAlpha-from-blend, film lanes);
  *   - the covering-triangle encode (draw(3,1,0,0), no beginRenderPass);
@@ -17,13 +17,14 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createCompositor } from '../../../../src/services/gpu/passes/compositor';
 import { compositorKey } from '../../../../src/services/gpu/passes/compositorPipelines';
-import { compositorFormats } from '../../../../src/services/gpu/passes/compositorFormats';
+import { compositorVariants } from '../../../../src/services/gpu/passes/compositorVariants';
 import { composeRenderTargetRows } from '../../../../src/services/engine/layer/composeRenderTargetRows';
 import { MAX_PROGRAM } from '../../../../src/services/engine/frame/timing/maxProgram';
 import { APP_COMPOSITION } from '../../../../src/compositions/app';
 import { DEFAULT_FILM } from '../../../../src/data/film/filmDefaults';
 import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
 import { fakeRenderPass, commandsNamed } from '../../../helpers/gpu/fakePass';
+import type { CompositorVariant } from '../../../../src/@types/rendering/CompositorVariant';
 import type { ToneMap } from '../../../../src/@types/rendering/ToneMap';
 
 // A basic tone-map for draws where the exact bytes don't matter.
@@ -32,12 +33,14 @@ const TONE: ToneMap = { exposure: 1, curve: 1, hdrKnee: 0, hdrHeadroom: 0, film:
 // SWAP mirrors the swap chain on macOS; HDR the rgba16float buffer.
 const SWAP: GPUTextureFormat = 'bgra8unorm';
 const HDR: GPUTextureFormat = 'rgba16float';
-const FORMATS = [SWAP, HDR];
+const VARIANTS: readonly CompositorVariant[] = (['replace', 'over'] as const).flatMap((blend) =>
+  [SWAP, HDR].flatMap((format) => [false, true].map((film) => ({ blend, format, film }))),
+);
 
 const SRC = {} as unknown as GPUTextureView;
 
-function make(device: GPUDevice, formats: readonly GPUTextureFormat[] = FORMATS) {
-  return createCompositor({ device, formats });
+function make(device: GPUDevice, variants: readonly CompositorVariant[] = VARIANTS) {
+  return createCompositor({ device, variants });
 }
 
 // The compositor reuses one scratch ArrayBuffer across draws, so copy right after each draw.
@@ -58,19 +61,19 @@ function target0(desc: GPURenderPipelineDescriptor): GPUColorTargetState {
 }
 
 describe('createCompositor', () => {
-  it('compiles every blend × {film, plain} × format up front, and draw compiles nothing', async () => {
+  it('compiles every given variant up front, and draw compiles nothing', async () => {
     const device = fakeGpuDevice();
     const c = await make(device);
-    expect(device.calls.createRenderPipelineAsync).toHaveLength(3 * 2 * FORMATS.length);
+    expect(device.calls.createRenderPipelineAsync).toHaveLength(VARIANTS.length);
     const { pass } = fakeRenderPass(device);
     c.draw(pass, SRC, 'replace', TONE, SWAP);
     c.draw(pass, SRC, 'replace', TONE, SWAP);
-    expect(device.calls.createRenderPipelineAsync).toHaveLength(3 * 2 * FORMATS.length);
+    expect(device.calls.createRenderPipelineAsync).toHaveLength(VARIANTS.length);
   });
 
   it('draw throws, naming the key, for a format that was not prewarmed', async () => {
     const device = fakeGpuDevice();
-    const c = await make(device, [SWAP]);
+    const c = await make(device, [{ blend: 'over', format: SWAP, film: false }]);
     const { pass } = fakeRenderPass(device);
     expect(() => c.draw(pass, SRC, 'over', TONE, HDR)).toThrow(compositorKey('over', HDR, false));
   });
@@ -79,7 +82,7 @@ describe('createCompositor', () => {
     const device = fakeGpuDevice();
     const layerTargets = APP_COMPOSITION.layers.map((layer) => layer.targets ?? []);
     const rows = composeRenderTargetRows(SWAP, layerTargets);
-    const c = await make(device, compositorFormats(SWAP, layerTargets));
+    const c = await make(device, compositorVariants(SWAP, layerTargets));
     const formatOf = (id: string) => rows.find((row) => row.id === id)!.format;
     const { pass } = fakeRenderPass(device);
     let draws = 0;
@@ -106,7 +109,7 @@ describe('createCompositor', () => {
     expect(draws).toBeGreaterThan(0);
   });
 
-  it('replace has no blend state; over is straight-alpha OVER; additive is one/one', async () => {
+  it('replace has no blend state; over is straight-alpha OVER', async () => {
     const device = fakeGpuDevice();
     await make(device);
     expect(
@@ -115,10 +118,6 @@ describe('createCompositor', () => {
     expect(target0(pipelineFor(device, compositorKey('over', SWAP, false))).blend).toEqual({
       color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
       alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
-    });
-    expect(target0(pipelineFor(device, compositorKey('additive', HDR, false))).blend).toEqual({
-      color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
-      alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
     });
   });
 
@@ -233,7 +232,7 @@ describe('createCompositor', () => {
       return buffer;
     };
     const c = await make(device);
-    expect(destroys).toHaveLength(3 * 2 * FORMATS.length);
+    expect(destroys).toHaveLength(VARIANTS.length);
     c.destroy();
     for (const destroy of destroys) expect(destroy).toHaveBeenCalled();
   });
