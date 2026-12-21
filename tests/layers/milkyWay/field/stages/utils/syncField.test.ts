@@ -20,9 +20,6 @@ vi.mock(
 vi.mock('../../../../../../src/layers/milkyWay/field/stages/utils/startFieldVolumeBake', () => ({
   startFieldVolumeBake: () => {},
 }));
-vi.mock('../../../../../../src/layers/milkyWay/field/stages/utils/fieldMixtureInputOf', () => ({
-  fieldMixtureInputOf: () => ({ geometry: null }),
-}));
 vi.mock('../../../../../../src/layers/milkyWay/field/data/galaxyFieldStages.constants', () => ({
   GALAXY_FIELD_STAGES: [
     { name: 'ismMap', phase: 'sync', after: [], key: () => [1], run: () => void state.runs++ },
@@ -32,6 +29,7 @@ vi.mock('../../../../../../src/layers/milkyWay/field/data/galaxyFieldStages.cons
 import type { FieldRig } from '../../../../../../src/layers/milkyWay/field/stages/@types/FieldRig';
 import type { FieldState } from '../../../../../../src/layers/milkyWay/field/stages/@types/FieldState';
 import type { FieldHostTuning } from '../../../../../../src/layers/milkyWay/field/host/@types/FieldHostTuning';
+import type { FieldModelAsset } from '../../../../../../src/layers/milkyWay/field/@types/FieldModelAsset';
 import { syncField } from '../../../../../../src/layers/milkyWay/field/stages/utils/syncField';
 
 const device = {
@@ -46,18 +44,25 @@ const rig = {
 } as unknown as FieldRig;
 const fieldState = (): FieldState =>
   ({
-    computeModel: () => ({}),
-    model: null,
+    committed: null,
     ledger: { keys: new Map(), tokens: new Map() },
     active: false,
     bake: { running: false, failed: false, abort: null },
     ismCopy: { current: () => null, release: () => {}, load: () => Promise.resolve() },
-    input: null,
     youngMean: null,
   }) as unknown as FieldState;
 const tuning = {} as FieldHostTuning;
+const COMMITTED = { input: { geometry: null }, model: {}, seq: 1 } as unknown as FieldModelAsset;
 
 describe('syncField', () => {
+  it('allocates and runs nothing until the model has committed', () => {
+    const s = fieldState();
+    state.compiled = true;
+    expect(syncField(rig, s, tuning, null, () => {}).pending).toBe(false);
+    expect(s.active).toBe(false);
+    expect(state.runs).toBe(0);
+  });
+
   beforeEach(() => {
     state.compiled = false;
     state.runs = 0;
@@ -65,13 +70,13 @@ describe('syncField', () => {
 
   it('runs a row exactly once when its renderers become ready, not before and not twice', () => {
     const s = fieldState();
-    expect(syncField(rig, s, tuning, () => {}).pending).toBe(true);
-    syncField(rig, s, tuning, () => {});
+    expect(syncField(rig, s, tuning, COMMITTED, () => {}).pending).toBe(true);
+    syncField(rig, s, tuning, COMMITTED, () => {});
     expect(state.runs).toBe(0);
 
     state.compiled = true;
-    syncField(rig, s, tuning, () => {});
-    syncField(rig, s, tuning, () => {});
+    syncField(rig, s, tuning, COMMITTED, () => {});
+    syncField(rig, s, tuning, COMMITTED, () => {});
     expect(state.runs).toBe(1);
   });
 });

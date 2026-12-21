@@ -1,4 +1,4 @@
-import type { GalaxyFieldMixtureInput } from '../mixture/@types/GalaxyFieldMixtureInput';
+import type { GalaxyFieldMixtureInput } from '../../mixture/@types/GalaxyFieldMixtureInput';
 
 /**
  * The previous input's objects wherever `next` is deep-equal, at every depth: a structured clone

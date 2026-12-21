@@ -28,8 +28,8 @@ export function encodeField(
 ): void {
   const { field, ism } = renderers;
   const { tuning, plan, camera, targets } = args;
-  const { model } = state;
-  if (!model) throw new Error('encodeField: the field has not synced yet');
+  if (!state.committed) throw new Error('encodeField: the field has not synced yet');
+  const { model } = state.committed;
   const fieldCounts = model.fieldPack.counts;
   const hiiPack = model.hiiPack;
   const dustHeaderLanes = model.dustHeaderLanes;

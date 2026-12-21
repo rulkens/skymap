@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createFieldModelWorker } from '../../../../../src/layers/milkyWay/field/subsystems/createFieldModelWorker';
-import { mergeFieldModelReply } from '../../../../../src/layers/milkyWay/field/utils/mergeFieldModelReply';
+import { mergeFieldModelReply } from '../../../../../src/layers/milkyWay/field/model/utils/mergeFieldModelReply';
 import { fieldMixtureInputOf } from '../../../../../src/layers/milkyWay/field/stages/utils/fieldMixtureInputOf';
 import { milkyWayFieldHostTuningFor } from '../../../../../src/layers/milkyWay/field/host/utils/milkyWayFieldHostTuningFor';
 import { transferablesOf } from '../../../../../src/services/taskPool/transferablesOf';

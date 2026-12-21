@@ -1,5 +1,5 @@
-import type { FieldModelReply } from '../@types/FieldModelReply';
-import type { GalaxyFieldModel } from '../@types/GalaxyFieldModel';
+import type { FieldModelReply } from '../../@types/FieldModelReply';
+import type { GalaxyFieldModel } from '../../@types/GalaxyFieldModel';
 
 /**
  * The model the reply describes: `prev` with the changed outputs laid over it, so every output

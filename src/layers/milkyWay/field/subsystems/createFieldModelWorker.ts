@@ -1,7 +1,7 @@
 import type { FieldModelReply } from '../@types/FieldModelReply';
 import type { GalaxyFieldModel } from '../@types/GalaxyFieldModel';
 import type { GalaxyFieldMixtureInput } from '../mixture/@types/GalaxyFieldMixtureInput';
-import { reuseEqualInput } from '../utils/reuseEqualInput';
+import { reuseEqualInput } from '../model/utils/reuseEqualInput';
 import { createGalaxyFieldModel } from './createGalaxyFieldModel';
 
 /**

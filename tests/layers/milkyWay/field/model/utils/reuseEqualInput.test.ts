@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { reuseEqualInput } from '../../../../../src/layers/milkyWay/field/utils/reuseEqualInput';
-import { fieldMixtureInputOf } from '../../../../../src/layers/milkyWay/field/stages/utils/fieldMixtureInputOf';
-import { milkyWayFieldHostTuningFor } from '../../../../../src/layers/milkyWay/field/host/utils/milkyWayFieldHostTuningFor';
+import { reuseEqualInput } from '../../../../../../src/layers/milkyWay/field/model/utils/reuseEqualInput';
+import { fieldMixtureInputOf } from '../../../../../../src/layers/milkyWay/field/stages/utils/fieldMixtureInputOf';
+import { milkyWayFieldHostTuningFor } from '../../../../../../src/layers/milkyWay/field/host/utils/milkyWayFieldHostTuningFor';
 
 it('reuses the previous object for every deep-equal sub-object and only the moved path is new', () => {
   const prev = structuredClone(fieldMixtureInputOf(milkyWayFieldHostTuningFor()(true)));

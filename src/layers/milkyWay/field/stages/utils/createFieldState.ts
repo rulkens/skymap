@@ -4,7 +4,6 @@ import type { FieldState } from '../@types/FieldState';
 import type { GalaxyIsmMapGridRadius } from '../../ismMap/@types/GalaxyIsmMapGridRadius';
 import type { IsmMapRenderer } from '../../ismMap/@types/IsmMapRenderer';
 import { readbackIsmMap } from '../../ismMap/render/jobs/readbackIsmMap';
-import { createGalaxyFieldModel } from '../../subsystems/createGalaxyFieldModel';
 
 /**
  * The field's app facts, empty. The ISM copy is an asset slot used as a plain holder: nothing
@@ -13,8 +12,7 @@ import { createGalaxyFieldModel } from '../../subsystems/createGalaxyFieldModel'
  */
 export function createFieldState(ism: IsmMapRenderer, requestRender: () => void): FieldState {
   return {
-    computeModel: createGalaxyFieldModel(),
-    model: null,
+    committed: null,
     ledger: { keys: new Map(), tokens: new Map() },
     active: false,
     bake: { running: false, failed: false, abort: null },
@@ -30,7 +28,6 @@ export function createFieldState(ism: IsmMapRenderer, requestRender: () => void)
       commit: async () => requestRender(),
       retry: () => 'give-up',
     }),
-    input: null,
     youngMean: null,
   };
 }

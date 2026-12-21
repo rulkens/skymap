@@ -40,8 +40,8 @@ export function createFieldProbe(rig: FieldRig, state: FieldState): GalaxyFieldP
     ctx.device.queue.submit([encoder.finish()]);
   };
   const model = () => {
-    if (!state.model) throw new Error('probe: the field has not synced yet');
-    return state.model;
+    if (!state.committed) throw new Error('probe: the field has not synced yet');
+    return state.committed.model;
   };
 
   return {
