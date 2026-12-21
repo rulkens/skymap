@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import type { ConstellationDef } from '../../@types/ConstellationDef';
@@ -17,19 +17,32 @@ import { CONSTELLATION_LAYOUT } from '../layouts/constellationLayout';
  * buffer from). `camPos` is the NEAR0-origin eye the instances are made relative to, paired with
  * the caller's f64-rebased `viewProj`; `lineColor` is the tone every figure emits.
  */
-export function drawConstellations(
-  pass: GPURenderPassEncoder,
-  figures: Ready<ConstellationDef>,
-  artifact: ConstellationsArtifact,
-  viewProj: Float32Array,
-  viewportPx: Vec2,
-  pxPerRad: number,
-  halfWidthPx: number,
-  intensity: number,
-  fadeOpacity: number,
-  camPos: Readonly<Vec3>,
-  lineColor: Readonly<Vec3>,
-): void {
+export const drawConstellations: DrawFn<
+  ConstellationDef,
+  [
+    artifact: ConstellationsArtifact,
+    viewProj: Float32Array,
+    viewportPx: Vec2,
+    pxPerRad: number,
+    halfWidthPx: number,
+    intensity: number,
+    fadeOpacity: number,
+    camPos: Readonly<Vec3>,
+    lineColor: Readonly<Vec3>,
+  ]
+> = (
+  pass,
+  figures,
+  artifact,
+  viewProj,
+  viewportPx,
+  pxPerRad,
+  halfWidthPx,
+  intensity,
+  fadeOpacity,
+  camPos,
+  lineColor,
+) => {
   const { device, pipelines, resources } = figures;
   const { instances, uniforms, uniformScratch, fade, fadeScratch, quad } = resources;
   if (!instances.current) return;
@@ -55,4 +68,4 @@ export function drawConstellations(
   pass.setVertexBuffer(0, quad.vertex[0]!);
   pass.setVertexBuffer(1, instances.current);
   pass.drawIndexed(quad.indexCount, set.segmentCount);
-}
+};

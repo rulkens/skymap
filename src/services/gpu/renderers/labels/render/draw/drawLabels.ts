@@ -1,7 +1,7 @@
 import type { LabelRecords } from '../../../../../../@types/rendering/LabelRecords';
 import type { LabelRecordView } from '../../../../../../@types/rendering/LabelRecordView';
 import type { OverlaySceneOcclusion } from '../../../../../../@types/rendering/OverlaySceneOcclusion';
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { LabelDef } from '../../@types/LabelDef';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import VERTEX from '../../../../shaders/labels/vertex.wesl?static';
@@ -34,13 +34,10 @@ const UNIFORM_SCRATCH = new Float32Array(RECORD_UNIFORMS.size / 4);
  * behind the foreground bodies, through the pipeline pair of its kind; without it the draw is
  * plain, a valid draw and not an occlusion draw with group 1 unbound.
  */
-export function drawLabels(
-  pass: GPURenderPassEncoder,
-  labels: Ready<LabelDef>,
-  records: LabelRecords,
-  view: LabelRecordView,
-  scene?: OverlaySceneOcclusion,
-): void {
+export const drawLabels: DrawFn<
+  LabelDef,
+  [records: LabelRecords, view: LabelRecordView, scene?: OverlaySceneOcclusion]
+> = (pass, labels, records, view, scene) => {
   if (records.count === 0) return;
   const { device, pipelines, resources } = labels;
   const { projection } = view;
@@ -107,4 +104,4 @@ export function drawLabels(
   pass.setPipeline(glyphs);
   pass.setVertexBuffer(1, resources.glyphs);
   pass.draw(4, glyphCount, 0, 0);
-}
+};

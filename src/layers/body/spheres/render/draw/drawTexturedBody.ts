@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { TexturedBodyDef } from '../../@types/TexturedBodyDef';
 import type { TexturedBodyId } from '../../@types/TexturedBodyId';
 import type { TexturedBodyUniformValues } from '../../@types/TexturedBodyUniformValues';
@@ -15,12 +15,10 @@ const scratch = new Float32Array(TEXTURED_BODY_UNIFORMS.size / 4);
  * interleaved with `submit` does not preserve order, so a shared one would let a later body's
  * write decide this matrix.
  */
-export function drawTexturedBody(
-  pass: GPURenderPassEncoder,
-  body: Ready<TexturedBodyDef>,
-  bodyId: TexturedBodyId,
-  uniforms: TexturedBodyUniformValues,
-): void {
+export const drawTexturedBody: DrawFn<
+  TexturedBodyDef,
+  [bodyId: TexturedBodyId, uniforms: TexturedBodyUniformValues]
+> = (pass, body, bodyId, uniforms) => {
   const { device, pipelines, resources } = body;
   const own = texturedBodyResourcesOf(body, bodyId);
   writeUniforms(TEXTURED_BODY_UNIFORMS, scratch, uniforms);
@@ -28,4 +26,4 @@ export function drawTexturedBody(
   pass.setPipeline(pipelines.body);
   pass.setBindGroup(0, bodyMapBindGroup(device, own.maps, own.uniforms));
   drawMesh(pass, resources.mesh);
-}
+};

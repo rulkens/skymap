@@ -1,7 +1,7 @@
 import type { Mat4 } from 'wgpu-matrix';
 import type { Vec2 } from '../../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../../packages/shared/src/@types/math/Vec3';
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { DiskInstance } from '../../@types/DiskInstance';
 import type { TexturedDiskDef } from '../../@types/TexturedDiskDef';
 import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
@@ -15,17 +15,18 @@ import { texturedDiskBindGroup } from '../../utils/texturedDiskBindGroup';
  * the atlas and hi-res views are bound. `viewSlot` keeps a sky-capture sweep's several calls in
  * one frame from racing on one buffer.
  */
-export function drawTexturedDisks(
-  pass: GPURenderPassEncoder,
-  disks: Ready<TexturedDiskDef>,
-  viewProj: Mat4,
-  viewportPx: Vec2,
-  pxPerRad: number,
-  camPos: Readonly<Vec3>,
-  focusBindGroup: GPUBindGroup,
-  instances: ReadonlyArray<DiskInstance>,
-  viewSlot: number,
-): void {
+export const drawTexturedDisks: DrawFn<
+  TexturedDiskDef,
+  [
+    viewProj: Mat4,
+    viewportPx: Vec2,
+    pxPerRad: number,
+    camPos: Readonly<Vec3>,
+    focusBindGroup: GPUBindGroup,
+    instances: ReadonlyArray<DiskInstance>,
+    viewSlot: number,
+  ]
+> = (pass, disks, viewProj, viewportPx, pxPerRad, camPos, focusBindGroup, instances, viewSlot) => {
   if (instances.length === 0) return;
   const { device, pipelines, resources } = disks;
   const uniforms = resources.uniforms[viewSlot]!;
@@ -74,4 +75,4 @@ export function drawTexturedDisks(
   pass.setBindGroup(1, focusBindGroup);
   pass.setVertexBuffer(0, resources.instances);
   pass.draw(6, instances.length);
-}
+};

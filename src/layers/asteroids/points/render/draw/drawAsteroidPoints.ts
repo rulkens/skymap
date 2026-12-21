@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { AsteroidKeplerRows } from '../../../kepler/@types/AsteroidKeplerRows';
 import type { AsteroidPointDef } from '../../@types/AsteroidPointDef';
 import type { AsteroidPointFrame } from '../../@types/AsteroidPointFrame';
@@ -7,12 +7,10 @@ import { asteroidPointBindGroup } from '../../utils/asteroidPointBindGroup';
 import { writeAsteroidUniforms } from '../../utils/writeAsteroidUniforms';
 
 /** The kept dots, one indirect draw over the solver's list; each class at its own `dotRadiusPx`. */
-export function drawAsteroidPoints(
-  pass: GPURenderPassEncoder,
-  points: Ready<AsteroidPointDef>,
-  rows: AsteroidKeplerRows,
-  frame: AsteroidPointFrame,
-): void {
+export const drawAsteroidPoints: DrawFn<
+  AsteroidPointDef,
+  [rows: AsteroidKeplerRows, frame: AsteroidPointFrame]
+> = (pass, points, rows, frame) => {
   const { device, pipelines, resources } = points;
   uploadTrailOcclusion(
     device,
@@ -35,4 +33,4 @@ export function drawAsteroidPoints(
     asteroidPointBindGroup(device, resources.uniforms, resources.occluders, frame.depth.view, rows),
   );
   pass.drawIndirect(rows.draws, 0);
-}
+};

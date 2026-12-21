@@ -1,6 +1,6 @@
 import type { PickWindow } from '../../../../../../@types/engine/frame/PickWindow';
 import type { LabelPickQuad } from '../../../../../../@types/rendering/LabelPickQuad';
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { LabelPickDef } from '../../@types/LabelPickDef';
 import PICK from '../../../../shaders/labels/pick.wesl?static';
 import { LABEL_RECORD_CAPACITY } from '../../../../../../data/labels/labelRecordCapacity';
@@ -21,12 +21,10 @@ const UNIFORM_SCRATCH = new Float32Array(PICK.structs.LabelPickUniforms.uniform.
  * wins the pixel: pass the nearest subject first. Binds its own group 0; a COSMO caller restores
  * the shared point-pick camera prefix afterwards.
  */
-export function drawLabelPicks(
-  pass: GPURenderPassEncoder,
-  picks: Ready<LabelPickDef>,
-  quads: readonly LabelPickQuad[],
-  window: PickWindow,
-): void {
+export const drawLabelPicks: DrawFn<
+  LabelPickDef,
+  [quads: readonly LabelPickQuad[], window: PickWindow]
+> = (pass, picks, quads, window) => {
   const n = Math.min(quads.length, LABEL_RECORD_CAPACITY);
   if (n === 0) return;
   const { device, pipelines, resources } = picks;
@@ -53,4 +51,4 @@ export function drawLabelPicks(
   pass.setVertexBuffer(0, resources.instances);
   // Six vertices per quad (lib/billboard's quadCorner triangle list).
   pass.draw(6, n);
-}
+};

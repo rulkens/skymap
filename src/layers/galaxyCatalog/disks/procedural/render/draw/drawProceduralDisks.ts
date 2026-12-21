@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { ProceduralDiskDef } from '../../@types/ProceduralDiskDef';
 import type { ProceduralDiskFrame } from '../../@types/ProceduralDiskFrame';
 import type { ProceduralDiskInstance } from '../../@types/ProceduralDiskInstance';
@@ -8,12 +8,10 @@ import { writeProceduralDiskUniforms } from '../../utils/writeProceduralDiskUnif
 import { PROCEDURAL_DISK_LAYOUT } from '../layouts/proceduralDiskLayout';
 
 /** One instanced draw over `instances`; no-op when empty. */
-export function drawProceduralDisks(
-  pass: GPURenderPassEncoder,
-  disks: Ready<ProceduralDiskDef>,
-  frame: ProceduralDiskFrame,
-  instances: ReadonlyArray<ProceduralDiskInstance>,
-): void {
+export const drawProceduralDisks: DrawFn<
+  ProceduralDiskDef,
+  [frame: ProceduralDiskFrame, instances: ReadonlyArray<ProceduralDiskInstance>]
+> = (pass, disks, frame, instances) => {
   if (instances.length === 0) return;
   const { device, pipelines, resources } = disks;
   writeProceduralDiskUniforms(device, resources.uniforms, resources.scratch, frame);
@@ -28,4 +26,4 @@ export function drawProceduralDisks(
   pass.setBindGroup(1, frame.focusBindGroup);
   pass.setVertexBuffer(0, buffer);
   pass.draw(6, instances.length);
-}
+};

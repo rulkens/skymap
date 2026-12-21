@@ -1,6 +1,6 @@
 import type { ClaimTimestampWrites } from '../../../../../../@types/gpu/timing/ClaimTimestampWrites';
 import type { MeshShadowCaster } from '../../../../../../@types/rendering/MeshShadowCaster';
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { EncodeFn } from '../../../../../../@types/rendering/EncodeFn';
 import {
   MESH_SHADOW_SLOTS,
   MESH_SHADOW_SPHERE_PAD,
@@ -23,13 +23,7 @@ import { MESH_SHADOW_LAYOUT } from '../layouts/meshShadowLayout';
  * it at that size and redraws every layer. One timing slot spans every layer drawn: it opens on
  * the first pass, closes on the last.
  */
-export function dispatchMeshShadows(
-  encoder: GPUCommandEncoder,
-  mesh: Ready<MeshBodyDef>,
-  casters: readonly MeshShadowCaster[],
-  mapPx: number,
-  claimTimestampWrites: ClaimTimestampWrites,
-): void {
+export const encodeMeshShadows: EncodeFn<MeshBodyDef, [casters: readonly MeshShadowCaster[], mapPx: number, claimTimestampWrites: ClaimTimestampWrites]> = (encoder, mesh, casters, mapPx, claimTimestampWrites) => {
   const { device, pipelines, resources } = mesh;
   const state = resources.shadow;
   // A new size starts from an empty array: every held layer redraws below.
@@ -114,4 +108,4 @@ export function dispatchMeshShadows(
     pass.drawIndexed(res.indexCount);
     pass.end();
   });
-}
+};

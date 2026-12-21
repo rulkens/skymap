@@ -8,7 +8,7 @@
  * the HOST's fixed axes, the frame `posM`/`rotM` land in, so `sunDirLocal` is fed the HOST's
  * orientation, not the body's own. A body standing on its row's host also reads the baked
  * terrain horizon at its anchor (`state.terrainHorizonAt`), one sample for the whole body.
- * Its own sun shadow layer, if it holds one (`dispatchMeshShadows`), is re-based onto this draw's `rotM`.
+ * Its own sun shadow layer, if it holds one (`encodeMeshShadows`), is re-based onto this draw's `rotM`.
  */
 
 import type { Ready } from '../../../@types/rendering/Ready';

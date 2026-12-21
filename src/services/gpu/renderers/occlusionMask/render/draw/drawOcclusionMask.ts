@@ -1,6 +1,6 @@
 import type { Vec2 } from '../../../../../../../packages/shared/src/@types/math/Vec2';
 import type { OcclusionMaskDef } from '../../../../../../@types/rendering/OcclusionMaskDef';
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { SampledDepthSceneOcclusion } from '../../../../../../@types/rendering/SampledDepthSceneOcclusion';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
@@ -17,12 +17,10 @@ import { OCCLUSION_MASK_EMPTY_LAYOUT } from '../layouts/occlusionMaskEmptyLayout
  * `viewportPx`. Both bind groups are rebuilt per draw: `reconcile()` replaces the views the
  * joint wraps.
  */
-export function drawOcclusionMask(
-  pass: GPURenderPassEncoder,
-  mask: Ready<OcclusionMaskDef>,
-  scene: SampledDepthSceneOcclusion,
-  viewportPx: Readonly<Vec2>,
-): void {
+export const drawOcclusionMask: DrawFn<
+  OcclusionMaskDef,
+  [scene: SampledDepthSceneOcclusion, viewportPx: Readonly<Vec2>]
+> = (pass, mask, scene, viewportPx) => {
   const { device, pipelines, resources } = mask;
   writeOcclusionDepthFrame(device, resources.depthFrame, scene.frame, viewportPx);
   pass.setBindGroup(
@@ -40,4 +38,4 @@ export function drawOcclusionMask(
     entries: [],
   });
   drawFullscreen(pass, pipelines.mask, emptyGroup);
-}
+};

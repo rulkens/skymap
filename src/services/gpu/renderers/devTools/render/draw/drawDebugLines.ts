@@ -1,5 +1,5 @@
 import type { Vec2 } from '../../../../../../../packages/shared/src/@types/math/Vec2';
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { DebugLine } from '../../@types/DebugLine';
 import type { DebugLineDef } from '../../@types/DebugLineDef';
 import VERTEX from '../../../../shaders/debugLines/vertex.wesl?static';
@@ -19,14 +19,10 @@ const CAMERA_SCRATCH = new Float32Array(VERTEX.structs.Uniforms.uniform.size / 4
  * Upload `lines` (clamped to the buffer's capacity) and draw them as thick screen-aligned quads;
  * `viewProj` pairs with endpoints the caller already made camera-relative.
  */
-export function drawDebugLines(
-  pass: GPURenderPassEncoder,
-  debugLines: Ready<DebugLineDef>,
-  lines: readonly DebugLine[],
-  viewProj: Float32Array,
-  viewportSize: Vec2,
-  pxPerRad: number,
-): void {
+export const drawDebugLines: DrawFn<
+  DebugLineDef,
+  [lines: readonly DebugLine[], viewProj: Float32Array, viewportSize: Vec2, pxPerRad: number]
+> = (pass, debugLines, lines, viewProj, viewportSize, pxPerRad) => {
   const count = Math.min(lines.length, DEBUG_LINE_MAX_LINES);
   if (count === 0) return;
   const { device, pipelines, resources } = debugLines;
@@ -60,4 +56,4 @@ export function drawDebugLines(
   pass.setVertexBuffer(0, resources.corners);
   pass.setVertexBuffer(1, resources.instances);
   pass.draw(4, count, 0, 0);
-}
+};

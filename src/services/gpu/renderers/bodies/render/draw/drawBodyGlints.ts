@@ -1,5 +1,5 @@
 import type { Vec2 } from '../../../../../../../packages/shared/src/@types/math/Vec2';
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { BodyGlintDef } from '../../@types/BodyGlintDef';
 import VERTEX from '../../../../shaders/bodies/bodyGlint/vertex.wesl?static';
 import { BODY_GLINT_INSTANCE_FLOATS } from '../../../../../../data/rendering/bodyGlintInstanceFloats';
@@ -16,15 +16,16 @@ const CAMERA_SCRATCH = new Float32Array(VERTEX.structs.CameraUniforms.uniform.si
  * brightness f32) as billboards; `viewProj` is rebased into the same camera-relative frame.
  * `count` is clamped to the buffer; zero draws nothing.
  */
-export function drawBodyGlints(
-  pass: GPURenderPassEncoder,
-  glints: Ready<BodyGlintDef>,
-  instances: Float32Array,
-  count: number,
-  viewProj: Float32Array,
-  viewportPx: Vec2,
-  pxPerRad: number,
-): void {
+export const drawBodyGlints: DrawFn<
+  BodyGlintDef,
+  [
+    instances: Float32Array,
+    count: number,
+    viewProj: Float32Array,
+    viewportPx: Vec2,
+    pxPerRad: number,
+  ]
+> = (pass, glints, instances, count, viewProj, viewportPx, pxPerRad) => {
   const n = Math.min(Math.max(count, 0), MAX_GLINTS);
   if (n === 0) return;
   const { device, pipelines, resources } = glints;
@@ -41,4 +42,4 @@ export function drawBodyGlints(
   pass.setBindGroup(0, cachedBindGroup(device, BODY_GLINT_LAYOUT, resources.uniforms));
   pass.setVertexBuffer(0, resources.instances);
   pass.draw(6, n);
-}
+};

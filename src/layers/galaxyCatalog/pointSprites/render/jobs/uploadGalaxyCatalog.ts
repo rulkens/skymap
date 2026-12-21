@@ -1,7 +1,8 @@
 import type { GalaxyCatalog } from '../../../../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { GalaxyCatalogId } from '../../../@types/GalaxyCatalogId';
 import type { BuildRunner } from '../../@types/BuildRunner';
-import type { GalaxyPointRenderer } from '../../@types/GalaxyPointRenderer';
+import type { JobFn } from '../../../../../@types/rendering/JobFn';
+import type { GalaxyPointDef } from '../../@types/GalaxyPointDef';
 import type { GalaxyPointStats } from '../../@types/GalaxyPointStats';
 import { VIEW_SLOT_COUNT } from '../../../../../utils/gpu/createViewSlotUniformRing';
 import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
@@ -17,14 +18,17 @@ import { unloadGalaxyCatalog } from './unloadGalaxyCatalog';
  * its own bake resolves, so the later one destroys the earlier one's buffers. `buildRunner`
  * defaults to the worker bake; tests inject a synchronous one.
  */
-export async function uploadGalaxyCatalog(
-  points: GalaxyPointRenderer,
-  id: GalaxyCatalogId,
-  galaxyCatalog: GalaxyCatalog,
-  stats: GalaxyPointStats,
-  pickCode: number,
-  buildRunner: BuildRunner = bakePointBufferInWorker,
-): Promise<void> {
+export const uploadGalaxyCatalog: JobFn<
+  GalaxyPointDef,
+  [
+    id: GalaxyCatalogId,
+    galaxyCatalog: GalaxyCatalog,
+    stats: GalaxyPointStats,
+    pickCode: number,
+    buildRunner?: BuildRunner,
+  ],
+  void
+> = async (points, id, galaxyCatalog, stats, pickCode, buildRunner = bakePointBufferInWorker) => {
   const { device } = points;
   const { interleaved } = await buildRunner({ cloud: galaxyCatalog, source: id, stats });
   await unloadGalaxyCatalog(points, id);
@@ -65,4 +69,4 @@ export async function uploadGalaxyCatalog(
     fade,
     sourceBuffer,
   });
-}
+};

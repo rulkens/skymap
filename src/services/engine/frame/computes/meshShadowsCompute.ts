@@ -1,7 +1,7 @@
 /**
  * meshShadowsCompute — core's `mesh-shadows` row: every mesh body DRAWN this frame (the mesh
  * passes' own `sceneBodyPartition` bucket; a glint takes no layer) posed on its slab host and
- * handed to `dispatchMeshShadows`, which redraws only the stale layers. Poses come
+ * handed to `encodeMeshShadows`, which redraws only the stale layers. Poses come
  * from the helpers `drawMeshBodiesOnRow` uses, so a layer and the draw that reads it agree.
  * Once per frame, ahead of SCENE: a shadow depends on the sun, never on the view.
  */
@@ -16,7 +16,7 @@ import { bodyStateInHostFrame } from '../../../../utils/scene/bodyStateInHostFra
 import { sunDirLocal } from '../../../../utils/camera/bodyCompose/sunDirLocal';
 import { rotateByTranspose } from '../../../../utils/math/rotateByTranspose';
 import { defineContentCompute } from '../defineContentCompute';
-import { dispatchMeshShadows } from '../../../gpu/renderers/bodies/render/dispatch/dispatchMeshShadows';
+import { encodeMeshShadows } from '../../../gpu/renderers/bodies/render/encode/encodeMeshShadows';
 import { sceneBodyStates } from '../sceneBodyStates';
 import { sceneBodyPartition } from '../sceneBodyPartition';
 
@@ -52,7 +52,7 @@ export const meshShadowsCompute: ContentCompute = defineContentCompute({
         groundHostId: driver?.kind === 'surfaceFixed' && driver.hostId === hostId ? hostId : null,
       });
     }
-    dispatchMeshShadows(
+    encodeMeshShadows(
       encoder,
       meshes,
       casters,

@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DispatchFn } from '../../../../../@types/rendering/DispatchFn';
 import { CUT_WORKGROUP } from '../../../../../services/gpu/octree/octreeCutLayout';
 import type { StarCatalogDef } from '../../../survey/@types/StarCatalogDef';
 import type { OctreeCutSource } from '../../@types/OctreeCutSource';
@@ -6,12 +6,10 @@ import type { OctreeCutState } from '../../@types/OctreeCutState';
 import { starCutPoolRows } from '../../utils/starCutPoolRows';
 
 /** One source's cut: histogram, then the pick threshold, then the emit of the leaf and aggregate lists. */
-export function dispatchStarCut(
-  pass: GPUComputePassEncoder,
-  { pipelines }: Ready<StarCatalogDef>,
-  { octree, slots }: OctreeCutSource,
-  state: OctreeCutState,
-): void {
+export const dispatchStarCut: DispatchFn<
+  StarCatalogDef,
+  [source: OctreeCutSource, state: OctreeCutState]
+> = (pass, { pipelines }, { octree, slots }, state) => {
   const groups = Math.ceil(starCutPoolRows(octree, slots) / CUT_WORKGROUP);
   pass.setBindGroup(0, state.computeBindGroup);
   pass.setPipeline(pipelines.histogram);
@@ -20,4 +18,4 @@ export function dispatchStarCut(
   pass.dispatchWorkgroups(1);
   pass.setPipeline(pipelines.emit);
   pass.dispatchWorkgroups(groups);
-}
+};

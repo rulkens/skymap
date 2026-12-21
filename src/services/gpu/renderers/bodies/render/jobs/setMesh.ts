@@ -1,6 +1,6 @@
 import type { MeshAsset } from '../../../../../../@types/data/mesh/MeshAsset';
 import type { MeshResources } from '../../../../../../@types/rendering/MeshResources';
-import type { Renderer } from '../../../../../../@types/rendering/Renderer';
+import type { JobFn } from '../../../../../../@types/rendering/JobFn';
 import { renderPipeline } from '../../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { MESH_TEXTURE_SLOTS } from '../../../../../../data/mesh/meshTextureSlots';
 import { MESH_VERTEX_SLOTS } from '../../../../../../data/mesh/meshVertexSlots';
@@ -20,11 +20,11 @@ import { MESH_BODY_LAYOUT } from '../layouts/meshBodyLayout';
  * normal maps are LINEAR `rgba8unorm`: an sRGB decode would corrupt slope and roughness data.
  * Resolves once the mip blits are compiled and the textures filled: a mesh is resident only then.
  */
-export async function setMesh(
-  mesh: Renderer<MeshBodyDef>,
-  id: string,
-  asset: MeshAsset,
-): Promise<void> {
+export const setMesh: JobFn<MeshBodyDef, [id: string, asset: MeshAsset], void> = async (
+  mesh,
+  id,
+  asset,
+) => {
   const { device, resources } = mesh;
   const mipPipelines = await Promise.all(
     MESH_TEXTURE_SLOTS.map((slot) => renderPipeline(device, mipChainPipeline(slot.format))),
@@ -94,4 +94,4 @@ export async function setMesh(
     }),
   };
   resources.meshes.set(id, resident);
-}
+};

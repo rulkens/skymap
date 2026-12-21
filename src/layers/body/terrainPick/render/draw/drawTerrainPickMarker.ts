@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { TerrainPickMarkerDef } from '../../@types/TerrainPickMarkerDef';
 import type { TerrainPickMarkerUniformValues } from '../../@types/TerrainPickMarkerUniformValues';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
@@ -11,11 +11,10 @@ const scratch = new Float32Array(TERRAIN_PICK_MARKER_UNIFORMS.size / 4);
 const bindGroups = new WeakMap<GPUBuffer, GPUBindGroup>();
 
 /** Draw the underlay, then the depth-tested marker ON TOP of it, into the open pass. */
-export function drawTerrainPickMarker(
-  pass: GPURenderPassEncoder,
-  marker: Ready<TerrainPickMarkerDef>,
-  uniforms: TerrainPickMarkerUniformValues,
-): void {
+export const drawTerrainPickMarker: DrawFn<
+  TerrainPickMarkerDef,
+  [uniforms: TerrainPickMarkerUniformValues]
+> = (pass, marker, uniforms) => {
   const { device, pipelines, resources } = marker;
   writeUniforms(TERRAIN_PICK_MARKER_UNIFORMS, scratch, uniforms);
   device.queue.writeBuffer(resources.uniforms, 0, scratch);
@@ -34,4 +33,4 @@ export function drawTerrainPickMarker(
   pass.draw(TERRAIN_PICK_MARKER_QUAD_VERTEX_COUNT, 1, 0, 0);
   pass.setPipeline(pipelines.marker);
   pass.draw(TERRAIN_PICK_MARKER_QUAD_VERTEX_COUNT, 1, 0, 0);
-}
+};

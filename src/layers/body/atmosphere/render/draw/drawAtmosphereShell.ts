@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import type { AtmosphereShellDepth } from '../../@types/AtmosphereShellDepth';
 import { drawShellMesh } from '../../utils/drawShellMesh';
@@ -12,13 +12,10 @@ import { writeShellDepthFrame } from '../../utils/writeShellDepthFrame';
  * only; inside it, `drawAerialPerspective`. `depth.view` keys the bind group, so a new view
  * (after a `renderTargets` reallocation) rebuilds it rather than pointing at a destroyed texture.
  */
-export function drawAtmosphereShell(
-  pass: GPURenderPassEncoder,
-  atmosphere: Ready<AtmosphereDef>,
-  bodyId: string,
-  uniforms: Float32Array,
-  depth: AtmosphereShellDepth,
-): void {
+export const drawAtmosphereShell: DrawFn<
+  AtmosphereDef,
+  [bodyId: string, uniforms: Float32Array, depth: AtmosphereShellDepth]
+> = (pass, atmosphere, bodyId, uniforms, depth) => {
   const { device, pipelines, resources } = atmosphere;
   const bundle = ensureAtmosphereBundle(atmosphere, bodyId);
   device.queue.writeBuffer(bundle.shellUniformBuffer, 0, uniforms);
@@ -35,4 +32,4 @@ export function drawAtmosphereShell(
     );
   }
   drawShellMesh(pass, resources.mesh, bundle.shellBindGroup, [pipelines.shell, pipelines.shellAdd]);
-}
+};

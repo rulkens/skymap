@@ -37,6 +37,7 @@ const ROLE_FOLDERS = [
   'computes',
   'draw',
   'dispatch',
+  'encode',
   'jobs',
   'pipelines',
   'layouts',

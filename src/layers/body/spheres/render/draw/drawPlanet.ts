@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { PlanetDef } from '../../@types/PlanetDef';
 import { PLANET_INSTANCE_FLOATS } from '../../data/planetInstanceFloats';
 import { PLANET_INSTANCE_STRIDE } from '../../data/planetInstanceStride';
@@ -9,12 +9,12 @@ import { PLANET_INSTANCE_STRIDE } from '../../data/planetInstanceStride';
  * 24..26 camPosLocal; each vec3 is followed by one pad float. `planetIndex` is the planet's
  * `SCENE_PLANETS` index, which names its own slice of the instance buffer.
  */
-export function drawPlanet(
-  pass: GPURenderPassEncoder,
-  planet: Ready<PlanetDef>,
-  planetIndex: number,
-  instance: Float32Array,
-): void {
+export const drawPlanet: DrawFn<PlanetDef, [planetIndex: number, instance: Float32Array]> = (
+  pass,
+  planet,
+  planetIndex,
+  instance,
+) => {
   const { device, pipelines, resources } = planet;
   const offset = planetIndex * PLANET_INSTANCE_STRIDE;
   device.queue.writeBuffer(resources.instances, offset, instance, 0, PLANET_INSTANCE_FLOATS);
@@ -23,4 +23,4 @@ export function drawPlanet(
   pass.setVertexBuffer(1, resources.instances, offset, PLANET_INSTANCE_STRIDE);
   pass.setIndexBuffer(resources.mesh.index, resources.mesh.indexFormat);
   pass.drawIndexed(resources.mesh.indexCount, 1);
-}
+};

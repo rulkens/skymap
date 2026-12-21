@@ -1,5 +1,5 @@
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import { drawShellMesh } from '../../utils/drawShellMesh';
 import { ensureAtmosphereBundle } from '../../utils/bundle/ensureAtmosphereBundle';
@@ -12,14 +12,10 @@ import { writeShellDepthFrame } from '../../utils/writeShellDepthFrame';
  * rays that hit the planet), pipelines that carry the face's depth format, and its own uniform
  * buffers and bind group. Each capture face is its own submit, so one buffer serves six.
  */
-export function drawProbeShell(
-  pass: GPURenderPassEncoder,
-  atmosphere: Ready<AtmosphereDef>,
-  bodyId: string,
-  uniforms: Float32Array,
-  farDepthView: GPUTextureView,
-  viewportPx: Vec2,
-): void {
+export const drawProbeShell: DrawFn<
+  AtmosphereDef,
+  [bodyId: string, uniforms: Float32Array, farDepthView: GPUTextureView, viewportPx: Vec2]
+> = (pass, atmosphere, bodyId, uniforms, farDepthView, viewportPx) => {
   const { device, pipelines, resources } = atmosphere;
   const bundle = ensureAtmosphereBundle(atmosphere, bodyId);
   device.queue.writeBuffer(bundle.probeUniformBuffer, 0, uniforms);
@@ -45,4 +41,4 @@ export function drawProbeShell(
     pipelines.probeShellMultiply,
     pipelines.probeShellAdd,
   ]);
-}
+};

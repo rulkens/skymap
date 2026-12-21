@@ -1,3 +1,4 @@
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { Ready } from '../../../../../../@types/rendering/Ready';
 import type { VolumeFieldDrawArgs } from '../../@types/VolumeFieldDrawArgs';
 import type { VolumeFieldDef } from '../../@types/VolumeFieldDef';
@@ -29,12 +30,10 @@ const NO_FADE = [0, 0, 0] as const;
  * mean; at 1 the executor has just cleared it. `levels` is declared only while a field shows
  * levels (`settingsOf(id).showLevels`) and supplies that field's pipeline.
  */
-export function drawVolumeFields<Id extends string>(
-  pass: GPURenderPassEncoder,
-  field: Ready<VolumeFieldDef>,
-  levels: Ready<VolumeLevelsDef> | undefined,
-  args: VolumeFieldDrawArgs<Id>,
-): void {
+export const drawVolumeFields: DrawFn<
+  VolumeFieldDef,
+  [levels: Ready<VolumeLevelsDef> | undefined, args: VolumeFieldDrawArgs<string>]
+> = (pass, field, levels, args) => {
   const { device, pipelines, resources } = field;
   const { settingsOf, fadeOpacityOf, regionOf, inputs } = args;
   // WebGPU's default blend constant is 0, which would erase every field.
@@ -52,7 +51,7 @@ export function drawVolumeFields<Id extends string>(
   const paletteSampler = sampler(device, VOLUME_PALETTE_SAMPLER);
   const regionSampler = sampler(device, VOLUME_REGION_SAMPLER);
   for (const [key, e] of resources.fields) {
-    const id = key as Id;
+    const id = key;
     const s = settingsOf(id);
     // Before the skip gate: a palette changed while the field was off must show the moment it
     // is back on.
@@ -140,4 +139,4 @@ export function drawVolumeFields<Id extends string>(
     );
     pass.drawIndexed(cube.indexCount);
   }
-}
+};

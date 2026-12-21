@@ -1,6 +1,6 @@
 import type { CompositeBlend } from '../../../../../../@types/rendering/CompositeBlend';
 import type { CompositorDef } from '../../../../../../@types/rendering/CompositorDef';
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { ToneMap } from '../../../../../../@types/rendering/ToneMap';
 import COMPOSITOR from '../../../../shaders/compositor/fragment.wesl?static';
 import { ASINH_SOFTNESS, REINHARD_WHITEPOINT } from '../../../../../../data/toneMapCurve';
@@ -43,13 +43,10 @@ const NO_FILM = {
  * `src` is recreated on resize. A renderer draws at most once a frame: it owns one uniform
  * buffer, and a second `writeBuffer` before submit would feed both draws the last write.
  */
-export function drawComposite(
-  pass: GPURenderPassEncoder,
-  compositor: Ready<CompositorDef>,
-  src: GPUTextureView,
-  blend: CompositeBlend,
-  tone: ToneMap | null,
-): void {
+export const drawComposite: DrawFn<
+  CompositorDef,
+  [src: GPUTextureView, blend: CompositeBlend, tone: ToneMap | null]
+> = (pass, compositor, src, blend, tone) => {
   const { device, pipelines, resources } = compositor;
   const film = tone?.film ?? null;
   writeUniforms(COMPOSITOR.structs.CompositorUniforms.uniform, COMPOSITOR_UNIFORM_SCRATCH, {
@@ -83,4 +80,4 @@ export function drawComposite(
     ],
   });
   drawFullscreen(pass, pipelines.composite, bindGroup);
-}
+};

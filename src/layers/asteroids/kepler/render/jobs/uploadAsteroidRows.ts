@@ -1,15 +1,17 @@
 import type { AsteroidCatalog } from '../../../catalog/@types/AsteroidCatalog';
-import type { AsteroidKeplerSolver } from '../../@types/AsteroidKeplerSolver';
+import type { JobFn } from '../../../../../@types/rendering/JobFn';
+import type { AsteroidKeplerDef } from '../../@types/AsteroidKeplerDef';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { ASTEROID_DRAW_ARGS } from '../../data/asteroidDrawArgs';
 import { ASTEROID_KEPLER_LAYOUT } from '../layouts/asteroidKeplerLayout';
 import { clearAsteroidRows } from './clearAsteroidRows';
 
 /** Replaces the solver's rows with `catalog`'s: the element columns, and the empty kept list the compute fills. */
-export async function uploadAsteroidRows(
-  solver: AsteroidKeplerSolver,
-  catalog: AsteroidCatalog,
-): Promise<void> {
+export const uploadAsteroidRows: JobFn<
+  AsteroidKeplerDef,
+  [catalog: AsteroidCatalog],
+  void
+> = async (solver, catalog) => {
   const { device } = solver;
   await clearAsteroidRows(solver);
   const storage = (label: string, data: Float32Array | Uint32Array): GPUBuffer => {
@@ -64,4 +66,4 @@ export async function uploadAsteroidRows(
     draws,
     computeGroup,
   });
-}
+};

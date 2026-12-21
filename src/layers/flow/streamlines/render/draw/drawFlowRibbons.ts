@@ -1,6 +1,6 @@
 import type { Mat4 } from 'wgpu-matrix';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { FlowSettings } from '../../../@types/FlowSettings';
 import type { FlowFieldDef } from '../../@types/FlowFieldDef';
 import type { FlowSim } from '../../@types/FlowSim';
@@ -21,15 +21,10 @@ const groups = new WeakMap<GPUBuffer, GPUBindGroup>();
  * instances. `opacity` (the layer's handed value, 0..1) folds into the pre-blend intensity so
  * the whole overlay fades with the toggle. No-op until a cube is uploaded.
  */
-export function drawFlowRibbons(
-  pass: GPURenderPassEncoder,
-  flow: Ready<FlowFieldDef>,
-  sim: FlowSim,
-  viewProj: Mat4,
-  viewportPx: Vec2,
-  settings: FlowSettings,
-  opacity: number,
-): void {
+export const drawFlowRibbons: DrawFn<
+  FlowFieldDef,
+  [sim: FlowSim, viewProj: Mat4, viewportPx: Vec2, settings: FlowSettings, opacity: number]
+> = (pass, flow, sim, viewProj, viewportPx, settings, opacity) => {
   const gpu = flowFieldGpu(flow);
   if (gpu === null) return;
   const { device, pipelines, resources } = flow;
@@ -67,4 +62,4 @@ export function drawFlowRibbons(
   pass.setPipeline(pipelines.ribbon);
   pass.setBindGroup(0, group);
   pass.draw(2 * TRAIL, f.count);
-}
+};

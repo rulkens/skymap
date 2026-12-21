@@ -12,26 +12,20 @@
  * so the slot stays unwritten and the panel drops the row.
  */
 
-import type { PassState } from '../../../../@types/engine/frame/PassState';
-import type { Ready } from '../../../../@types/rendering/Ready';
-import type { AtmosphereDef } from '../@types/AtmosphereDef';
-import { writeUniforms } from '../../../../utils/gpu/writeUniforms';
-import { SKY_VIEW_PARAMS_LAYOUT } from '../data/atmosphereStructLayouts';
+import type { PassState } from '../../../../../@types/engine/frame/PassState';
+import type { EncodeFn } from '../../../../../@types/rendering/EncodeFn';
+import type { AtmosphereDef } from '../../@types/AtmosphereDef';
+import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { SKY_VIEW_PARAMS_LAYOUT } from '../../data/atmosphereStructLayouts';
 import { ensureAtmosphereBaked } from './ensureAtmosphereBaked';
-import { dispatchSkyView } from '../render/dispatch/dispatchSkyView';
-import type { FrameView } from '../../../../@types/engine/frame/FrameView';
-import type { ClaimTimestampWrites } from '../../../../@types/gpu/timing/ClaimTimestampWrites';
-import { atmosphereEntry } from '../present/atmosphereEntry';
-import { atmosphereRosterPlanner } from '../present/atmosphereRosterPlanner';
-import { sunZenithCos } from './sunZenithCos';
+import { dispatchSkyView } from '../dispatch/dispatchSkyView';
+import type { FrameView } from '../../../../../@types/engine/frame/FrameView';
+import type { ClaimTimestampWrites } from '../../../../../@types/gpu/timing/ClaimTimestampWrites';
+import { atmosphereEntry } from '../../present/atmosphereEntry';
+import { atmosphereRosterPlanner } from '../../present/atmosphereRosterPlanner';
+import { sunZenithCos } from '../../utils/sunZenithCos';
 
-export function encodeAtmosphereSkyView(
-  atmosphere: Ready<AtmosphereDef>,
-  encoder: GPUCommandEncoder,
-  ctx: FrameView,
-  state: PassState,
-  claimTimestampWrites?: ClaimTimestampWrites,
-): void {
+export const encodeAtmosphereSkyView: EncodeFn<AtmosphereDef, [ctx: FrameView, state: PassState, claimTimestampWrites?: ClaimTimestampWrites]> = (encoder, atmosphere, ctx, state, claimTimestampWrites) => {
   // Resolved from the canvas view, for the bodies some rig view draws.
   const entries = [...ctx.snapshot.plans.get(atmosphereRosterPlanner)].flatMap(
     (bodyId) => atmosphereEntry(bodyId, ctx, state) ?? [],
@@ -57,4 +51,4 @@ export function encodeAtmosphereSkyView(
     dispatchSkyView(pass, atmosphere, body.id, atmosphere.resources.skyViewScratch);
   }
   pass.end();
-}
+};

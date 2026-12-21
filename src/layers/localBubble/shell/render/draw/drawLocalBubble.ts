@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import type { ShellMesh } from '../../../@types/ShellMesh';
@@ -17,14 +17,10 @@ const UNREAD_VIEWPORT: Vec2 = [0, 0];
  * Draw the committed `mesh` (the slot's value, which `uploadLocalBubbleMesh` filled the buffers
  * from) as one additive `drawIndexed`. The mesh's dtype picks the pipeline.
  */
-export function drawLocalBubble(
-  pass: GPURenderPassEncoder,
-  bubble: Ready<LocalBubbleDef>,
-  mesh: ShellMesh,
-  viewProj: Float32Array,
-  eyeMpc: Readonly<Vec3>,
-  opacity: number,
-): void {
+export const drawLocalBubble: DrawFn<
+  LocalBubbleDef,
+  [mesh: ShellMesh, viewProj: Float32Array, eyeMpc: Readonly<Vec3>, opacity: number]
+> = (pass, bubble, mesh, viewProj, eyeMpc, opacity) => {
   const { device, pipelines, resources } = bubble;
   const { positions, normals, indices, scratch, uniforms } = resources;
   if (!positions.current || !normals.current || !indices.current) return;
@@ -45,4 +41,4 @@ export function drawLocalBubble(
   pass.setIndexBuffer(indices.current, 'uint32');
   // Counted off the buffer, not `mesh`: between an upload and the slot's commit they can differ.
   pass.drawIndexed(indices.current.size / Uint32Array.BYTES_PER_ELEMENT);
-}
+};

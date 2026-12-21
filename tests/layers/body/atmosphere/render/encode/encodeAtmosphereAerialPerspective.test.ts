@@ -12,19 +12,19 @@
 
 import { describe, it, expect, vi } from 'vitest';
 
-import { SCENE_EARTH } from '../../../../../src/data/bodies/sceneEarth';
-import { ATMOSPHERE_PARAMS } from '../../../../../src/layers/body/atmosphere/data/atmosphereParams';
-import { BODY_SLAB_ROWS } from '../../../../../src/layers/body/slabs/present/bodySlabRows';
-import { makeSlab } from '../../../../fixtures/makeSlab';
-import { seededBodyStates } from '../../../../helpers/frame/seededBodyStates';
-import type { SeededBody } from '../../../../helpers/frame/SeededBody';
-import type { Ready } from '../../../../../src/@types/rendering/Ready';
-import type { AtmosphereDef } from '../../../../../src/layers/body/atmosphere/@types/AtmosphereDef';
-import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
-import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
-import type { BodyPoseProvider } from '../../../../../src/@types/engine/camera/BodyPoseProvider';
-import type { BodyState } from '../../../../../src/@types/scene/BodyState';
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import { SCENE_EARTH } from '../../../../../../src/data/bodies/sceneEarth';
+import { ATMOSPHERE_PARAMS } from '../../../../../../src/layers/body/atmosphere/data/atmosphereParams';
+import { BODY_SLAB_ROWS } from '../../../../../../src/layers/body/slabs/present/bodySlabRows';
+import { makeSlab } from '../../../../../fixtures/makeSlab';
+import { seededBodyStates } from '../../../../../helpers/frame/seededBodyStates';
+import type { SeededBody } from '../../../../../helpers/frame/SeededBody';
+import type { Ready } from '../../../../../../src/@types/rendering/Ready';
+import type { AtmosphereDef } from '../../../../../../src/layers/body/atmosphere/@types/AtmosphereDef';
+import type { EngineState } from '../../../../../../src/@types/engine/state/EngineState';
+import type { FrameView } from '../../../../../../src/@types/engine/frame/FrameView';
+import type { BodyPoseProvider } from '../../../../../../src/@types/engine/camera/BodyPoseProvider';
+import type { BodyState } from '../../../../../../src/@types/scene/BodyState';
+import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 
 // 720-px viewport, 60° fovY, tangent-exact — the apparent-size gate's scale.
 const FIXTURE_PX_PER_RAD = 720 / (2 * Math.tan((60 * Math.PI) / 180 / 2));
@@ -32,15 +32,15 @@ const FIXTURE_PX_PER_RAD = 720 / (2 * Math.tan((60 * Math.PI) / 180 / 2));
 const MOCK_MVP = new Float64Array(16);
 // Mutable so a test can lift the eye; restored by the test that moves it.
 const MOCK_CAM_LOCAL: [number, number, number] = [0.5, 0, 0];
-vi.mock('../../../../../src/utils/camera/bodyCompose/composeBodySlabMvp', () => ({
+vi.mock('../../../../../../src/utils/camera/bodyCompose/composeBodySlabMvp', () => ({
   composeBodySlabMvp: vi.fn<() => Float64Array>(() => MOCK_MVP),
 }));
-vi.mock('../../../../../src/utils/camera/bodyCompose/bodySlabCamLocal', () => ({
+vi.mock('../../../../../../src/utils/camera/bodyCompose/bodySlabCamLocal', () => ({
   bodySlabCamLocal: vi.fn<() => Vec3>(() => MOCK_CAM_LOCAL),
 }));
 
-import { encodeAtmosphereAerialPerspective } from '../../../../../src/layers/body/atmosphere/utils/encodeAtmosphereAerialPerspective';
-import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
+import { encodeAtmosphereAerialPerspective } from '../../../../../../src/layers/body/atmosphere/render/encode/encodeAtmosphereAerialPerspective';
+import { asSceneBodyId } from '../../../../../../src/utils/scene/asSceneBodyId';
 
 // atmosphereEntry reads body positions off this snapshot; stub it to the fixture's own refs.
 const IDENTITY_MAT3 = [1, 0, 0, 0, 1, 0, 0, 0, 1] as unknown as BodyState['orientation'];
@@ -51,7 +51,7 @@ const SEEDED_EARTH: SeededBody = {
   positionMpc: [-1e-15, 0, 0],
   orientation: IDENTITY_MAT3,
 };
-vi.mock('../../../../../src/services/engine/frame/sceneBodyStates', () => ({
+vi.mock('../../../../../../src/services/engine/frame/sceneBodyStates', () => ({
   sceneBodyStates: vi.fn(() => seededBodyStates(0, [SEEDED_EARTH])),
 }));
 
@@ -61,15 +61,15 @@ const encoder = { beginComputePass } as unknown as GPUCommandEncoder;
 
 const writeUniformsSpy = vi.fn<(...args: unknown[]) => void>();
 const bakeSpy = vi.fn<(...args: unknown[]) => void>();
-vi.mock('../../../../../src/layers/body/atmosphere/utils/writeAerialPerspectiveUniforms', () => ({
+vi.mock('../../../../../../src/layers/body/atmosphere/utils/writeAerialPerspectiveUniforms', () => ({
   writeAerialPerspectiveUniforms: (...args: unknown[]) => writeUniformsSpy(...args),
 }));
-vi.mock('../../../../../src/layers/body/atmosphere/render/dispatch/dispatchAerialBake', () => ({
+vi.mock('../../../../../../src/layers/body/atmosphere/render/dispatch/dispatchAerialBake', () => ({
   dispatchAerialBake: (...args: unknown[]) => bakeSpy(...args),
 }));
 
 const bakedSpy = vi.fn<(...args: unknown[]) => void>();
-vi.mock('../../../../../src/layers/body/atmosphere/utils/ensureAtmosphereBaked', () => ({
+vi.mock('../../../../../../src/layers/body/atmosphere/render/encode/ensureAtmosphereBaked', () => ({
   ensureAtmosphereBaked: (...args: unknown[]) => bakedSpy(...args),
 }));
 
@@ -112,7 +112,7 @@ describe('encodeAtmosphereAerialPerspective', () => {
   it('opens no compute pass and never claims the timing slot when no body is inside the shell', () => {
     beginComputePass.mockClear();
     const claim = vi.fn(() => ({}));
-    encodeAtmosphereAerialPerspective(spyRenderer(), encoder, makeCtx(false), makeState(), claim);
+    encodeAtmosphereAerialPerspective(encoder, spyRenderer(), makeCtx(false), makeState(), claim);
     expect(beginComputePass).not.toHaveBeenCalled();
     expect(claim).not.toHaveBeenCalled();
   });
@@ -122,7 +122,7 @@ describe('encodeAtmosphereAerialPerspective', () => {
     const renderer = spyRenderer();
     const claim = vi.fn(() => ({}));
 
-    encodeAtmosphereAerialPerspective(renderer, encoder, makeCtx(true), makeState(), claim);
+    encodeAtmosphereAerialPerspective(encoder, renderer, makeCtx(true), makeState(), claim);
 
     expect(beginComputePass).toHaveBeenCalledTimes(1);
     expect(beginComputePass.mock.calls[0]![0]).toMatchObject({ label: 'atmosphere-aerial-bake' });
@@ -149,7 +149,7 @@ describe('encodeAtmosphereAerialPerspective', () => {
     const claim = vi.fn(() => ({}));
     MOCK_CAM_LOCAL[0] = 0.999;
     try {
-      encodeAtmosphereAerialPerspective(renderer, encoder, makeCtx(true), makeState(), claim);
+      encodeAtmosphereAerialPerspective(encoder, renderer, makeCtx(true), makeState(), claim);
     } finally {
       MOCK_CAM_LOCAL[0] = 0.5;
     }
@@ -168,7 +168,7 @@ describe('encodeAtmosphereAerialPerspective', () => {
     const ctx = makeCtx(true, 1e-30);
 
     expect(() =>
-      encodeAtmosphereAerialPerspective(renderer, encoder, ctx, makeState(), vi.fn()),
+      encodeAtmosphereAerialPerspective(encoder, renderer, ctx, makeState(), vi.fn()),
     ).not.toThrow();
     expect(beginComputePass).not.toHaveBeenCalled();
     expect(bakeSpy).not.toHaveBeenCalled();

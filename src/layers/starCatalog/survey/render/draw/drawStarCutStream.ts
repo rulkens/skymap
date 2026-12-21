@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import { AGG_DRAW_BYTE_OFFSET } from '../../../../../services/gpu/octree/octreeCutLayout';
 import { bufferBindGroup } from '../../../../../services/gpu/resources/bufferBindGroup';
 import STAR_VERTEX from '../../../../../services/gpu/shaders/starCatalog/vertex.wesl?static';
@@ -16,11 +16,11 @@ const STAR_UNIFORMS = STAR_VERTEX.structs.StarUniforms.uniform;
  * for `star-upsample` to knee; a capture face has no upsample pass, so its aggregates take the
  * knee'd pipeline. A source whose cut has not run yet draws nothing.
  */
-export function drawStarCutStream(
-  pass: GPURenderPassEncoder,
-  { device, pipelines, resources }: Ready<StarCatalogDef>,
-  args: StarCatalogCutDrawArgs,
-): void {
+export const drawStarCutStream: DrawFn<StarCatalogDef, [args: StarCatalogCutDrawArgs]> = (
+  pass,
+  { device, pipelines, resources },
+  args,
+) => {
   const entry = resources.sources.get(args.source);
   const state = args.capture ? entry?.capture : entry?.live;
   if (entry === undefined || state === undefined || state === null || state.lastMs === null) return;
@@ -55,4 +55,4 @@ export function drawStarCutStream(
   pass.setBindGroup(1, state.drawBindGroups[args.stream]);
   pass.setBindGroup(2, entry.recordsBindGroup);
   pass.drawIndirect(state.draws, args.stream === 'leaf' ? 0 : AGG_DRAW_BYTE_OFFSET);
-}
+};

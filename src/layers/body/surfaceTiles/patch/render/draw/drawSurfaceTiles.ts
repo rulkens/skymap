@@ -1,5 +1,5 @@
 import type { SurfaceEffect } from '../../../format/@types/SurfaceEffect';
-import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { SurfaceTileDef } from '../../@types/SurfaceTileDef';
 import type { SurfaceTileDrawArgs } from '../../@types/SurfaceTileDrawArgs';
 import { ensureBufferBytes } from '../../../../../../services/gpu/resources/ensureBufferBytes';
@@ -32,11 +32,11 @@ const sharedBindings = new Set(SURFACE_TILE_SHARED_LAYOUT_ENTRIES.map((entry) =>
  * the tile subsystem is engaged (altitude-gated, near the body); `vertex.wesl`'s `toCentreLocal`
  * is f32-safe only then, and a far-camera call silently flattens every tile's shading normal.
  */
-export function drawSurfaceTiles(
-  pass: GPURenderPassEncoder,
-  surface: Ready<SurfaceTileDef>,
-  args: SurfaceTileDrawArgs,
-): void {
+export const drawSurfaceTiles: DrawFn<SurfaceTileDef, [args: SurfaceTileDrawArgs]> = (
+  pass,
+  surface,
+  args,
+) => {
   const { device, pipelines, resources } = surface;
   const { tiles, eyeRelBodyM, radiusM, effects, effectInputs, shading, meshShadows, atlasViews } =
     args;
@@ -143,4 +143,4 @@ export function drawSurfaceTiles(
   pass.setBindGroup(1, surfaceTileMeshShadowBindGroup(surface, meshShadows?.view ?? null));
   pass.setIndexBuffer(resources.indices.index, resources.indices.indexFormat);
   pass.drawIndexed(resources.indices.indexCount, tileCount);
-}
+};

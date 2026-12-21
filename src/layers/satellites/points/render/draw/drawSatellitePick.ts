@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { SatellitePickDef } from '../../@types/SatellitePickDef';
 import type { SatellitePointFrame } from '../../@types/SatellitePointFrame';
 import type { SatellitePointRenderer } from '../../@types/SatellitePointRenderer';
@@ -13,13 +13,10 @@ import { writeSatelliteUniforms } from '../../utils/writeSatelliteUniforms';
  * clickable to its edge). `points` supplies the instances and profile table; `pickBase` is the
  * packed pick word of the layer (`packPickWord(pickCode, 0)`); `frame` is the pick window's.
  */
-export function drawSatellitePick(
-  pass: GPURenderPassEncoder,
-  pick: Ready<SatellitePickDef>,
-  points: SatellitePointRenderer,
-  frame: SatellitePointFrame,
-  pickBase: number,
-): void {
+export const drawSatellitePick: DrawFn<
+  SatellitePickDef,
+  [points: SatellitePointRenderer, frame: SatellitePointFrame, pickBase: number]
+> = (pass, pick, points, frame, pickBase) => {
   const { device, pipelines, resources } = pick;
   const instances = points.resources.instances.get('instances');
   const count = liveSatelliteCount(frame.sweep);
@@ -52,4 +49,4 @@ export function drawSatellitePick(
   );
   pass.setVertexBuffer(0, instances);
   pass.draw(6, count);
-}
+};

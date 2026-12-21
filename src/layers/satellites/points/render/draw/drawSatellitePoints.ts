@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { SatellitePointDef } from '../../@types/SatellitePointDef';
 import type { SatellitePointFrame } from '../../@types/SatellitePointFrame';
 import { uploadTrailOcclusion } from '../../../../../services/gpu/renderers/bodies/uploadTrailOcclusion';
@@ -7,11 +7,11 @@ import { satellitePointBindGroup } from '../../utils/satellitePointBindGroup';
 import { writeSatelliteUniforms } from '../../utils/writeSatelliteUniforms';
 
 /** One dot per satellite of the uploaded sweep; nothing before an upload. */
-export function drawSatellitePoints(
-  pass: GPURenderPassEncoder,
-  points: Ready<SatellitePointDef>,
-  frame: SatellitePointFrame,
-): void {
+export const drawSatellitePoints: DrawFn<SatellitePointDef, [frame: SatellitePointFrame]> = (
+  pass,
+  points,
+  frame,
+) => {
   const { device, pipelines, resources } = points;
   const instances = resources.instances.get('instances');
   const count = liveSatelliteCount(frame.sweep);
@@ -44,4 +44,4 @@ export function drawSatellitePoints(
   );
   pass.setVertexBuffer(0, instances);
   pass.draw(6, count);
-}
+};

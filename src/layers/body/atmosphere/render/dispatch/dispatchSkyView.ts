@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { DispatchFn } from '../../../../../@types/rendering/DispatchFn';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import { LUT_WORKGROUP_SIZE } from '../../data/lutSizes';
 import { SKY_VIEW_SUN_ZENITH_EPSILON } from '../../data/skyViewSunZenithEpsilon';
@@ -12,12 +12,12 @@ import { ensureAtmosphereBundle } from '../../utils/bundle/ensureAtmosphereBundl
  * first; the dispatch is skipped when the record matches the one this body's current LUT
  * texture was baked from (sun zenith within a tolerance, the rest exactly).
  */
-export function dispatchSkyView(
-  pass: GPUComputePassEncoder,
-  atmosphere: Ready<AtmosphereDef>,
-  bodyId: string,
-  record: Float32Array,
-): void {
+export const dispatchSkyView: DispatchFn<AtmosphereDef, [bodyId: string, record: Float32Array]> = (
+  pass,
+  atmosphere,
+  bodyId,
+  record,
+) => {
   const { device, pipelines, resources } = atmosphere;
   // Per-body params buffer and LUT make sharing the caller's pass hazard-free.
   const bundle = ensureAtmosphereBundle(atmosphere, bodyId);
@@ -44,4 +44,4 @@ export function dispatchSkyView(
     Math.ceil(resources.skyViewLut.size[0] / LUT_WORKGROUP_SIZE),
     Math.ceil(resources.skyViewLut.size[1] / LUT_WORKGROUP_SIZE),
   );
-}
+};

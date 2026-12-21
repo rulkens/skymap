@@ -3,7 +3,7 @@
  * `doubleSided` sheets), no proxy inflation, no analytic silhouette recovery. One pipeline for
  * every mesh; per-mesh buffers, textures and probe live in `meshes`, filled by `setMesh`. An id
  * with no asset draws nothing. It also owns the sun shadow array: one depth layer per slot,
- * re-rendered only when its body's mesh or mesh-frame sun moves (`dispatchMeshShadows`), and the
+ * re-rendered only when its body's mesh or mesh-frame sun moves (`encodeMeshShadows`), and the
  * contact decal pipeline the missions' contact-shadows pass draws with.
  */
 

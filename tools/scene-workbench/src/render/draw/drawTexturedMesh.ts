@@ -1,15 +1,13 @@
-import type { Ready } from '../../../../../src/@types/rendering/Ready';
+import type { DrawFn } from '../../../../../src/@types/rendering/DrawFn';
 import type { SceneDisplay } from '../../../@types/SceneDisplay';
 import type { TexturedMeshDef } from '../../../@types/TexturedMeshDef';
 import type { MeshGpuAsset } from '../renderResources';
 import { meshAssetBindGroup } from '../utils/meshAssetBindGroup';
 
-export function drawTexturedMesh(
-  pass: GPURenderPassEncoder,
-  mesh: Ready<TexturedMeshDef>,
-  assets: readonly MeshGpuAsset[],
-  display: SceneDisplay,
-): void {
+export const drawTexturedMesh: DrawFn<
+  TexturedMeshDef,
+  [assets: readonly MeshGpuAsset[], display: SceneDisplay]
+> = (pass, mesh, assets, display) => {
   const { device, pipelines, resources } = mesh;
   pass.setPipeline(pipelines.mesh);
   for (const asset of assets) {
@@ -33,4 +31,4 @@ export function drawTexturedMesh(
     pass.setIndexBuffer(asset.openEdges, 'uint32');
     pass.drawIndexed(asset.openEdgeIndexCount);
   }
-}
+};

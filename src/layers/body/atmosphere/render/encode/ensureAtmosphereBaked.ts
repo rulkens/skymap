@@ -1,7 +1,7 @@
-import type { Ready } from '../../../../@types/rendering/Ready';
-import type { AtmosphereDef } from '../@types/AtmosphereDef';
-import { encodeAtmosphereLutBake } from './encodeAtmosphereLutBake';
-import { ensureAtmosphereBundle } from './bundle/ensureAtmosphereBundle';
+import type { EncodeFn } from '../../../../../@types/rendering/EncodeFn';
+import type { AtmosphereDef } from '../../@types/AtmosphereDef';
+import { encodeAtmosphereLutBake } from '../../utils/encodeAtmosphereLutBake';
+import { ensureAtmosphereBundle } from '../../utils/bundle/ensureAtmosphereBundle';
 
 /**
  * Encode body `bodyId`'s transmittance and multi-scatter bakes the first time it is called
@@ -9,11 +9,7 @@ import { ensureAtmosphereBundle } from './bundle/ensureAtmosphereBundle';
  * its own encoder, before any pass it opens: pass order supplies the barrier, so the LUTs are
  * valid the same frame and no fallback is drawn. Only bodies an encode asks for are ever baked.
  */
-export function ensureAtmosphereBaked(
-  encoder: GPUCommandEncoder,
-  atmosphere: Ready<AtmosphereDef>,
-  bodyId: string,
-): void {
+export const ensureAtmosphereBaked: EncodeFn<AtmosphereDef, [bodyId: string]> = (encoder, atmosphere, bodyId) => {
   const bundle = ensureAtmosphereBundle(atmosphere, bodyId);
   if (bundle.baked) return;
   bundle.baked = true;
@@ -23,4 +19,4 @@ export function ensureAtmosphereBaked(
     atmosphere.pipelines.transmittance,
     atmosphere.pipelines.multiScatter,
   );
-}
+};

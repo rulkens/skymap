@@ -10,33 +10,33 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { encodeAtmosphereSkyView } from '../../../../../src/layers/body/atmosphere/utils/encodeAtmosphereSkyView';
-import { SCENE_EARTH } from '../../../../../src/data/bodies/sceneEarth';
-import { deriveBodyStates } from '../../../../../src/services/engine/frame/deriveBodyStates';
-import { CONST_J2000 } from '../../../../../src/data/time/constJ2000';
-import { ATMOSPHERE_PARAMS } from '../../../../../src/layers/body/atmosphere/data/atmosphereParams';
-import { RENDER_ORIGIN_MPC } from '../../../../../src/data/renderOrigin';
-import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
-import { bodySlabCamLocal } from '../../../../../src/utils/camera/bodyCompose/bodySlabCamLocal';
-import { sunDirLocal } from '../../../../../src/utils/camera/bodyCompose/sunDirLocal';
-import { IDENTITY_MAT3 } from '../../../../../src/utils/math/identityMat3';
-import type { PositionedId } from '../../../../../src/@types/scene/PositionedId';
-import { createFramePlannerResultStore } from '../../../../../src/services/engine/frame/createFramePlannerResultStore';
-import { atmosphereRosterPlanner } from '../../../../../src/layers/body/atmosphere/present/atmosphereRosterPlanner';
-import type { AtmosphereDef } from '../../../../../src/layers/body/atmosphere/@types/AtmosphereDef';
-import type { Ready } from '../../../../../src/@types/rendering/Ready';
-import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
-import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
-import type { BodyPoseProvider } from '../../../../../src/@types/engine/camera/BodyPoseProvider';
-import { seededBodyStates } from '../../../../helpers/frame/seededBodyStates';
-import type { SeededBody } from '../../../../helpers/frame/SeededBody';
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import type { Mat3 } from '../../../../../src/@types/math/Mat3';
-import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
+import { encodeAtmosphereSkyView } from '../../../../../../src/layers/body/atmosphere/render/encode/encodeAtmosphereSkyView';
+import { SCENE_EARTH } from '../../../../../../src/data/bodies/sceneEarth';
+import { deriveBodyStates } from '../../../../../../src/services/engine/frame/deriveBodyStates';
+import { CONST_J2000 } from '../../../../../../src/data/time/constJ2000';
+import { ATMOSPHERE_PARAMS } from '../../../../../../src/layers/body/atmosphere/data/atmosphereParams';
+import { RENDER_ORIGIN_MPC } from '../../../../../../src/data/renderOrigin';
+import { SCALE_UNITS } from '../../../../../../src/data/scaleUnits';
+import { bodySlabCamLocal } from '../../../../../../src/utils/camera/bodyCompose/bodySlabCamLocal';
+import { sunDirLocal } from '../../../../../../src/utils/camera/bodyCompose/sunDirLocal';
+import { IDENTITY_MAT3 } from '../../../../../../src/utils/math/identityMat3';
+import type { PositionedId } from '../../../../../../src/@types/scene/PositionedId';
+import { createFramePlannerResultStore } from '../../../../../../src/services/engine/frame/createFramePlannerResultStore';
+import { atmosphereRosterPlanner } from '../../../../../../src/layers/body/atmosphere/present/atmosphereRosterPlanner';
+import type { AtmosphereDef } from '../../../../../../src/layers/body/atmosphere/@types/AtmosphereDef';
+import type { Ready } from '../../../../../../src/@types/rendering/Ready';
+import type { EngineState } from '../../../../../../src/@types/engine/state/EngineState';
+import type { FrameView } from '../../../../../../src/@types/engine/frame/FrameView';
+import type { BodyPoseProvider } from '../../../../../../src/@types/engine/camera/BodyPoseProvider';
+import { seededBodyStates } from '../../../../../helpers/frame/seededBodyStates';
+import type { SeededBody } from '../../../../../helpers/frame/SeededBody';
+import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
+import type { Mat3 } from '../../../../../../src/@types/math/Mat3';
+import { asSceneBodyId } from '../../../../../../src/utils/scene/asSceneBodyId';
 
 // `atmosphereEntry` resolves positions/orientations (for `sunDirLocal`) from this snapshot; stub
 // it from the SeededBody fixtures, reusing their refs so the sun-direction recompute is bit-for-bit.
-vi.mock('../../../../../src/services/engine/frame/sceneBodyStates', () => ({
+vi.mock('../../../../../../src/services/engine/frame/sceneBodyStates', () => ({
   sceneBodyStates: vi.fn(() => seededBodyStates(0, [SEEDED_EARTH])),
 }));
 
@@ -54,12 +54,12 @@ const beginComputePass = vi.fn((_descriptor?: GPUComputePassDescriptor) => compu
 const encoder = { beginComputePass } as unknown as GPUCommandEncoder;
 
 const dispatchSpy = vi.fn<(...args: unknown[]) => void>();
-vi.mock('../../../../../src/layers/body/atmosphere/render/dispatch/dispatchSkyView', () => ({
+vi.mock('../../../../../../src/layers/body/atmosphere/render/dispatch/dispatchSkyView', () => ({
   dispatchSkyView: (...args: unknown[]) => dispatchSpy(...args),
 }));
 
 const bakedSpy = vi.fn<(...args: unknown[]) => void>();
-vi.mock('../../../../../src/layers/body/atmosphere/utils/ensureAtmosphereBaked', () => ({
+vi.mock('../../../../../../src/layers/body/atmosphere/render/encode/ensureAtmosphereBaked', () => ({
   ensureAtmosphereBaked: (...args: unknown[]) => bakedSpy(...args),
 }));
 
@@ -124,8 +124,8 @@ describe('encodeAtmosphereSkyView', () => {
       timestampWrites: writes as unknown as GPUComputePassTimestampWrites,
     }));
     encodeAtmosphereSkyView(
-      renderer,
       encoder,
+      renderer,
       makeCtx({ bodyPose: makeBodyPose(EYE_REL_BODY_M) }),
       makeState(),
       claim,
@@ -145,8 +145,8 @@ describe('encodeAtmosphereSkyView', () => {
   it('claims no timing slot and opens no pass when the roster is empty', () => {
     const claim = vi.fn(() => ({}));
     encodeAtmosphereSkyView(
-      spyRenderer(),
       encoder,
+      spyRenderer(),
       makeCtx({
         bodyPose: makeBodyPose(EYE_REL_BODY_M),
         roster: [],
@@ -161,8 +161,8 @@ describe('encodeAtmosphereSkyView', () => {
   it('is a no-op when no view draws an atmosphere', () => {
     const renderer = spyRenderer();
     encodeAtmosphereSkyView(
-      renderer,
       encoder,
+      renderer,
       makeCtx({
         bodyPose: makeBodyPose(EYE_REL_BODY_M),
         roster: [],
@@ -175,8 +175,8 @@ describe('encodeAtmosphereSkyView', () => {
   it('bakes the SkyViewParams from ctx.bodyPose (the M1 body-slab pose seam), via bodySlabCamLocal', () => {
     const renderer = spyRenderer();
     encodeAtmosphereSkyView(
-      renderer,
       encoder,
+      renderer,
       makeCtx({ bodyPose: makeBodyPose(EYE_REL_BODY_M) }),
       makeState(),
     );
@@ -213,8 +213,8 @@ describe('encodeAtmosphereSkyView', () => {
     const fartherPose: Vec3 = [0, 0, 20 * SEEDED_EARTH.surface.datumRadiusM];
     const fartherRenderer = spyRenderer();
     encodeAtmosphereSkyView(
-      fartherRenderer,
       encoder,
+      fartherRenderer,
       makeCtx({ bodyPose: makeBodyPose(fartherPose) }),
       makeState(),
     );
