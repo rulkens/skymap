@@ -27,7 +27,8 @@ export function interstellarDustExtinctionPass(
     name: 'interstellar-dust-extinction',
     fade: 'interstellarDust',
 
-    drawRenderers: () => ({ extinction: runtime.extinction }),
+    // The glow renderer owns the one jitter mask, which its slot fills; the march binds it.
+    drawRenderers: () => ({ extinction: runtime.extinction, glow: runtime.renderer }),
 
     // Before the mask lands the march would show its unjittered step grid; a mask the loader gave
     // up on marches unjittered rather than keeping the dust off for the session.
@@ -40,13 +41,12 @@ export function interstellarDustExtinctionPass(
       );
     },
 
-    draw(pass, view, ctx, state, { extinction }, fade) {
+    draw(pass, view, ctx, state, { extinction, glow }, fade) {
       const committed = runtime.volume.committed();
       if (committed === null) return;
       const volume = committed.value;
       const { height } = ctx.snapshot.renderTargets.sizeOf(EXTINCTION_TARGET_ID);
-      // The glow renderer owns the one jitter mask, which its slot fills.
-      drawDustExtinction(pass, extinction, runtime.renderer.resources.jitterMask, {
+      drawDustExtinction(pass, extinction, glow.resources.jitterMask, {
         volume,
         // PRELUDE plans the region before SCENE, so every view reads this frame's value.
         region: ctx.snapshot.plans.get(regions).draws[EDENHOFER_DUST_ENTRY.id] ?? null,
