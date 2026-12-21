@@ -64,7 +64,9 @@ describe('sampledTrailRenderer', () => {
     const tracks = [long];
     const upload = uploadTrailGeometry(trails, tracks, null);
     const buffer = trails.resources.geometry.current!;
-    expect(buffer.size).toBeGreaterThanOrEqual(vertices * SAMPLED_TRAIL_VERTEX_LAYOUT[0].arrayStride);
+    expect(buffer.size).toBeGreaterThanOrEqual(
+      vertices * SAMPLED_TRAIL_VERTEX_LAYOUT[0].arrayStride,
+    );
     const write = device.calls.writeBuffer.at(-1)!;
     expect(write.buffer).toBe(buffer);
     expect((write.data as Float32Array).length).toBe(vertices * 6);
