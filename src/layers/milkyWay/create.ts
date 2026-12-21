@@ -31,7 +31,7 @@ export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
   const additiveUpsample = createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT);
   // Generates nothing yet: `milkyWayPlanner` reconciles it on the live setting
   // the first frame v1 draws.
-  const cloud = await createMilkyWayCloud(deps.ctx.device);
+  const cloud = createMilkyWayCloud(deps.ctx.device);
   return {
     pickCode,
     pickRenderer,

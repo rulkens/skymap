@@ -14,8 +14,9 @@
  * `settings.milkyWay.cloud.starCount` from `MILKY_WAY_STARS_PER_TIER[tier]` on an
  * explicit tier change) — a fact this handle doesn't need to know to do its job.
  *
- * Nothing is generated at creation: `buffers()` throws until the first
- * `reconcile`, which only runs while v1 draws.
+ * Nothing is generated or compiled at creation: `buffers()` is empty (zero instances) until the
+ * first `reconcile` that finds both generation pipelines compiled; the first `reconcile` only runs
+ * while v1 draws, and starts those compiles.
  *
  * `buffers()` returns the CURRENT generation's buffers as a snapshot; the draw
  * side calls it each frame and never caches across a `regenerate`. `starCount()`
@@ -30,6 +31,8 @@ import type { MilkyWayCloudBuffers } from './MilkyWayCloudBuffers';
 
 export type MilkyWayCloud = {
   readonly buffers: () => MilkyWayCloudBuffers;
+  /** True while a requested generation waits on the generation pipelines; the planner votes `loading`. */
+  readonly pending: () => boolean;
   /** The starCount the CURRENT `buffers()` snapshot was generated with. */
   readonly starCount: () => number;
   /**

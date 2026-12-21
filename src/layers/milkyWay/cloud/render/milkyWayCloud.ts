@@ -16,7 +16,12 @@ import { MILKY_WAY_GALAXY_PARAMS } from '../../../../data/milkyWay/milkyWayGalax
 import { carveDustLayout } from '../../../../services/engine/galaxyGenerator/v1/carveDustLayout';
 import { carveStarLayout } from '../../../../services/engine/galaxyGenerator/v1/carveStarLayout';
 import { classifyHubbleType } from '../../../../services/engine/galaxyGenerator/shared/classifyHubbleType';
-import { createGenerationPipelines } from '../../../../services/engine/galaxyGenerator/v1/createGenerationPipelines';
+import {
+  GENERATE_DUST_PIPELINE,
+  GENERATE_STARS_PIPELINE,
+} from '../../../../services/engine/galaxyGenerator/v1/generationPipelines';
+import { allPipelinesReady } from '../../../../../packages/shared/src/services/gpu/pipelines/allPipelinesReady';
+import { computePipelineOf } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipelineOf';
 import { describeGalaxy } from '../../../../services/engine/galaxyGenerator/shared/describeGalaxy';
 import { encodeGeneration } from '../../../../services/engine/galaxyGenerator/v1/encodeGeneration';
 import { GEN_RECORD_BYTES } from '../../../../services/engine/galaxyGenerator/v1/genRecordBytes';
@@ -24,10 +29,11 @@ import { GENERATION_UBO } from '../../../../services/engine/galaxyGenerator/shar
 import { packGenerationUniforms } from '../../../../services/engine/galaxyGenerator/v1/packGenerationUniforms';
 import { splitStarBudget } from '../../../../services/engine/galaxyGenerator/v1/splitStarBudget';
 
-export async function createMilkyWayCloud(device: GPUDevice): Promise<MilkyWayCloud> {
-  // Built once, reused by every regenerate: pipelines are stateless shader
-  // compilation, and the UBO is a fixed size that only ever gets rewritten.
-  const pipelines = await createGenerationPipelines(device);
+const GENERATION_SPECS = [GENERATE_STARS_PIPELINE, GENERATE_DUST_PIPELINE];
+
+export function createMilkyWayCloud(device: GPUDevice): MilkyWayCloud {
+  // The UBO is a fixed size that only ever gets rewritten. The two generation pipelines compile
+  // on the first `regenerate` (v2 never generates, so a v2 boot compiles neither).
   const ubo = device.createBuffer({
     label: 'galaxy:mwGenUbo',
     size: GENERATION_UBO.byteLength,
@@ -73,6 +79,10 @@ export async function createMilkyWayCloud(device: GPUDevice): Promise<MilkyWayCl
     );
 
     const encoder = device.createCommandEncoder({ label: 'galaxy:mwGenerate' });
+    const pipelines = {
+      stars: computePipelineOf(device, GENERATE_STARS_PIPELINE),
+      dust: computePipelineOf(device, GENERATE_DUST_PIPELINE),
+    };
     encodeGeneration({ device, encoder, pipelines, ubo, starBuf, starLayout, dustBuf, dustLayout });
     device.queue.submit([encoder.finish()]);
 
@@ -93,11 +103,27 @@ export async function createMilkyWayCloud(device: GPUDevice): Promise<MilkyWayCl
   // the first `reconcile` (which the planner calls only while v1 draws) does.
   let current: MilkyWayCloudBuffers | null = null;
   let currentCount = 0;
+  let waiting = false;
   let destroyed = false;
 
+  // Handed out until the first generation lands: zero instances, so a draw records nothing.
+  const empty: MilkyWayCloudBuffers = {
+    starBuf: device.createBuffer({
+      label: 'galaxy:mwStarVB-empty',
+      size: GEN_RECORD_BYTES,
+      usage: GPUBufferUsage.VERTEX,
+    }),
+    starCount: 0,
+    dustBuf: null,
+    dustCount: 0,
+  };
+
   function buffers(): MilkyWayCloudBuffers {
-    if (current === null) throw new Error('milkyWayCloud: buffers() before the first reconcile');
-    return current;
+    return current ?? empty;
+  }
+
+  function pending(): boolean {
+    return waiting;
   }
 
   function starCountOf(): number {
@@ -105,6 +131,9 @@ export async function createMilkyWayCloud(device: GPUDevice): Promise<MilkyWayCl
   }
 
   function regenerate(count: number): void {
+    // Asking starts both compiles; generation waits until they land (the planner votes `loading`).
+    waiting = !allPipelinesReady(device, GENERATION_SPECS);
+    if (waiting) return;
     // Tear down only the vertex buffers — the UBO is reused (fixed size,
     // rewritten by `generate`). Then dispatch the new generation at the given
     // count.
@@ -123,8 +152,9 @@ export async function createMilkyWayCloud(device: GPUDevice): Promise<MilkyWayCl
     destroyed = true;
     current?.starBuf.destroy();
     current?.dustBuf?.destroy();
+    empty.starBuf.destroy();
     ubo.destroy();
   }
 
-  return { buffers, starCount: starCountOf, reconcile, regenerate, destroy };
+  return { buffers, pending, starCount: starCountOf, reconcile, regenerate, destroy };
 }

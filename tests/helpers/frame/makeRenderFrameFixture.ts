@@ -164,7 +164,10 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
   };
   // `additiveUpsample: null`, not absent: the pass guards on `=== null`.
   const milkyWayRuntime = {
-    cloud: { buffers: () => ({ starBuf: {}, starCount: 0, dustBuf: null, dustCount: 0 }) },
+    cloud: {
+      buffers: () => ({ starBuf: {}, starCount: 0, dustBuf: null, dustCount: 0 }),
+      pending: () => false,
+    },
     cloudRenderer: milkyWayCloudRenderer,
     additiveUpsample: null,
   } as unknown as MilkyWayRuntime;

@@ -25,7 +25,7 @@ const PLAN: FieldFramePlan = {
 /** Lets the slot's `create().then(...)` run. */
 const landed = () => new Promise<void>((resolve) => setTimeout(resolve));
 
-function makeRuntime(reconcile = vi.fn()) {
+function makeRuntime(reconcile = vi.fn(), cloudPending = false) {
   const host = {
     setTuning: vi.fn(),
     ensureFresh: vi.fn(),
@@ -36,7 +36,13 @@ function makeRuntime(reconcile = vi.fn()) {
     create: async () => host,
     tuningFor: () => ({}) as FieldHostTuning,
   });
-  return { runtime: { cloud: { reconcile }, fieldHost } as unknown as MilkyWayRuntime, host };
+  return {
+    runtime: {
+      cloud: { reconcile, pending: () => cloudPending },
+      fieldHost,
+    } as unknown as MilkyWayRuntime,
+    host,
+  };
 }
 
 function stateStub(enabled: boolean, starCount: number, renderer: MilkyWayRenderer = 'v1') {
@@ -58,6 +64,12 @@ describe('milkyWay frame planner', () => {
     expect(reconcile).not.toHaveBeenCalled();
     planner.plan(snapshotStub, viewsStub, stateStub(true, 7, 'v1'));
     expect(reconcile).toHaveBeenCalledWith(7);
+  });
+
+  it('votes loading while the cloud waits on its generation pipelines', () => {
+    const { runtime } = makeRuntime(vi.fn(), true);
+    const result = milkyWayPlanner(runtime).plan(snapshotStub, viewsStub, stateStub(true, 1, 'v1'));
+    expect(result.loading).toBe(true);
   });
 
   it('reconciles even while the Milky Way is disabled', () => {

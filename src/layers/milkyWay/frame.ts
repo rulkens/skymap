@@ -7,8 +7,8 @@
  * the cloud's first draw; under v2 nothing regenerates. The value carries the one
  * `plan()` of the frame, at the anchor view's eye, so the compute and the
  * composite cannot disagree. The cloud regenerates
- * synchronously and the field's ISM landing requests its own frame; only the
- * field host's async build votes `loading`.
+ * synchronously once its generation pipelines are compiled and the field's ISM landing requests
+ * its own frame; the field host's async build and the cloud's compiles vote `loading`.
  */
 
 import type { FrameContentPlanner } from '../../@types/engine/frame/FrameContentPlanner';
@@ -36,7 +36,7 @@ export function milkyWayPlanner(
         awake: false,
         settling: false,
         // Held while the field host compiles, so capture waits for the field.
-        loading: runtime.fieldHost.pending,
+        loading: runtime.fieldHost.pending || runtime.cloud.pending(),
       };
     },
   };
