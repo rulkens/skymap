@@ -11,7 +11,6 @@ import type { BodyGlintPick } from '../../../../../src/@types/rendering/bodyPick
 import type { BodyPointPick } from '../../../../../src/@types/rendering/bodyPickRenderer/BodyPointPick';
 import { ready } from '../../../../../src/services/gpu/ready';
 import { BODY_PICK_INITIAL_POINTS } from '../../../../../src/services/gpu/renderers/bodies/data/bodyPickInitialPoints.constants';
-import { BODY_PICK_POINT_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/bodyPickPointStride.constants';
 import { BODY_PICK_SLOT_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/bodyPickSlotStride.constants';
 import { drawBodyPickPoints } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
 import { drawBodyPickSphere } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickSphere';
@@ -86,10 +85,11 @@ describe('drawBodyPickPoints', () => {
       drawBodyPickPoints(pass, pick, points([pt(9, call)], `call${call}`));
     expect(argsOf('draw').map((a) => a[1])).toEqual([big, 1, 1, 1, 1, 1]);
     const writes = (device as unknown as ReturnType<typeof fakeGpuDevice>).calls.writeBuffer;
-    const instanceWrites = writes.filter((w) => w.data instanceof ArrayBuffer);
-    expect(instanceWrites[0]!.size).toBe(big * BODY_PICK_POINT_STRIDE);
+    // Four words per point record (16 bytes), after the camera uniform writes.
+    const instanceWrites = writes.filter((w) => w.size === big * 4);
+    expect(instanceWrites).toHaveLength(1);
     // The last point of the big batch landed in the staging bytes the buffer was written from.
-    const last = new Uint32Array(instanceWrites[0]!.data as ArrayBuffer)[(big - 1) * 4 + 3];
+    const last = new Uint32Array(instanceWrites[0]!.bytes!.buffer)[(big - 1) * 4 + 3];
     expect(last).toBe(big);
     expect(argsOf('setVertexBuffer')).toHaveLength(6);
   });
@@ -137,6 +137,5 @@ describe('drawBodyPickSphere', () => {
     const [a, b] = first.argsOf('setBindGroup');
     expect(a![1]).not.toBe(b![1]);
     expect(second.argsOf('setBindGroup')[0]![1]).toBe(a![1]);
-    expect(first.argsOf('setBindGroup').map((x) => x[2])).toEqual([[0], [0]]);
   });
 });

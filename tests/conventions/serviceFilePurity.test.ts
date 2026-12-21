@@ -63,7 +63,7 @@ const ALLOWED: Readonly<Record<string, number>> = {
   'frame/slabs': 18,
   'frame/visibleSlabBodies': 2,
   'frame/drawOrbitConics': 1,
-  'layers/body/glints/passes/bodyGlintsPass': 2,
+  'layers/body/glints/passes/bodyGlintsPass': 1,
   'layers/body/clouds/passes/cloudShellPass': 1,
   'layers/body/spheres/passes/planetsPass': 1,
   'layers/body/rings/passes/ringsPass': 1,

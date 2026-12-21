@@ -34,7 +34,6 @@ export const drawBodyPickSphere: DrawFn<BodyPickDef, [args: BodySpherePickArgs]>
     bindGroup(device, BODY_PICK_SPHERE_LAYOUT, {
       uniforms: sizedBufferBinding(uniforms, LAYOUT.size),
     }),
-    [0],
   );
   drawMesh(pass, resources.sphereMesh);
 };

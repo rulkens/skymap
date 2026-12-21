@@ -182,7 +182,6 @@ const ALLOWED: readonly string[] = [
   'src/data/remote/roomCodeLength.ts',
   'src/data/remote/roomRotatedCloseCode.ts',
   'src/data/remote/sheetLeaveMs.ts',
-  'src/data/rendering/bodyGlintInstanceFloats.ts',
   'src/data/rendering/cubeFaceBases.ts',
   'src/data/rendering/cubemapCaptures.ts',
   'src/data/rendering/domeFaces.ts',
