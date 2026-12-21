@@ -18,20 +18,25 @@ export function bodyPositionMpcAtFrom(
   id: string,
   simDays: number,
 ): Vec3 {
-  const at = (bodyId: string, days: number): Vec3 => bodyPositionMpcAtFrom(lookup, bodyId, days);
   const driver = positionDriverById(id);
   switch (driver.kind) {
     case 'anchor':
       return driver.positionMpc;
     case 'orbit':
-      return orbitRowPlacement(driver, at(driver.elements.focusId, simDays), simDays).positionMpc;
+      return orbitRowPlacement(
+        driver,
+        bodyPositionMpcAtFrom(lookup, driver.elements.focusId, simDays),
+        simDays,
+      ).positionMpc;
     case 'sampled': {
       const track = lookup(id);
-      if (track === undefined) return at('earth', simDays);
-      const body = findByIdOrThrow(SAMPLED_BODIES, id, 'bodyPositionMpcAt');
-      return sampledCraftPositionMpc(body, track, simDays, at);
+      if (track === undefined) return bodyPositionMpcAtFrom(lookup, 'earth', simDays);
+      const body = findByIdOrThrow(SAMPLED_BODIES, id, 'bodyPositionMpcAtFrom');
+      return sampledCraftPositionMpc(body, track, simDays, (other, days) =>
+        bodyPositionMpcAtFrom(lookup, other, days),
+      );
     }
     case 'surfaceFixed':
-      throw new Error(`bodyPositionMpcAt: '${id}' is a surface site`);
+      throw new Error(`bodyPositionMpcAtFrom: '${id}' is a surface site`);
   }
 }
