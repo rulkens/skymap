@@ -339,6 +339,65 @@ Check them with `npm run shot -- '<link>' --url http://localhost:5173` and look 
 
 **Done when** typecheck and lint pass.
 
+### Task 15: `?static` imports yield a `ShaderSource`
+
+Owner ruling 2026-12-21, ask EWj5: in this PR.
+
+**Files:**
+
+- `src/@types/wesl.d.ts`: the default export becomes `ShaderSource`;
+- `weslStaticPlugin`: find it from `vite.config.ts` and `vitest.config.ts`. It emits `export default { label, code }`, where `label` is the `.wesl` path relative to the shaders root;
+- every `?static` importer: 242 imports across `src`, `packages` and `tools` at plan time.
+
+**Contract:**
+
+- In each `…Pipelines.ts`, the module-level `const X: ShaderSource = { label, code: xCode }` is deleted, and the import itself is the `ShaderSource`: `import VERTEX from '…/vertex.wesl?static'`.
+- Consumers that need the string (tools, the mcpm-workbench, tests, `createShaderModuleWithDevLog` callers) read `.code`.
+- One object per `.wesl` file means the materialiser's module cache dedupes across files. Two renderers importing the same shader get one `GPUShaderModule`.
+
+**Test:** `the same .wesl imported from two files yields one object` (the plugin's module identity).
+
+**Done when** `rg ": ShaderSource = \{" src` finds nothing.
+
+### Task 16: The fake device checks layouts against the linked WGSL
+
+**review: yes**
+
+**Files:**
+
+- `tests/helpers/gpu/fakeGpuDevice.ts`;
+- a WGSL declaration reader in `tests/helpers/gpu/` (use the `wesl` package's parser if it exposes declarations, otherwise a narrow regex over `@group(g) @binding(b) var…` lines with a test of its own);
+- fixes to any spec the check exposes.
+
+**Contract:** on `create{Render,Compute}Pipeline{,Async}` with an explicit layout, the fake reads the bindings declared in each stage module's code, then throws, naming the pipeline and the binding, when either of these fails:
+
+1. **Entry → declaration:** every layout entry has a declaration at the same `@group/@binding`, of a matching kind:
+   - `var<uniform>` ↔ `'uniform'`, `var<storage, read>` ↔ `'read-only-storage'`, `var<storage, read_write>` ↔ `'storage'`;
+   - `texture_*` ↔ `texture` with a matching `viewDimension`, `multisampled` and depth-vs-colour `sampleType`;
+   - `texture_storage_*<fmt, access>` ↔ `storageTexture` with a matching `format` and `access`;
+   - `sampler` / `sampler_comparison` ↔ the sampler `type`.
+2. **Declaration → entry:** every declaration whose identifier is referenced in the module outside its own declaration has an entry in the pipeline's layout at that `@group`.
+
+Visibility is not checked, because it needs call-graph reachability.
+
+**Tests:**
+
+- `the fake rejects a layout entry whose kind differs from the WGSL declaration`;
+- `the fake rejects a used binding the layout omits`;
+- `the fake accepts a declared but unreferenced binding the layout omits`.
+
+Every existing renderer test that builds a pipeline now runs the check, spec-function variants included.
+
+**Done when** the full `tests/` suite passes with the check on.
+
+### Task 17: Backlog the three smaller items
+
+This is a controller inline edit: three `docs/BACKLOG.md` lines, each with a detail file at `docs/backlog/2026-12-21-<slug>.md`:
+
+- typed bind groups checked against the spec (a tuple-typed `bindGroupLayoutSpec`, and `bindGroup(device, SPEC, resources)`);
+- capability-selected specs, so that dual-source devices compile no multiply/add pair;
+- samplers as spec consts with a per-device cache.
+
 ## Definition of Done
 
 - [ ] `packages/shared/src/services/gpu/pipelines/` exists with `renderPipeline`, `computePipeline`,
@@ -354,4 +413,6 @@ Check them with `npm run shot -- '<link>' --url http://localhost:5173` and look 
       `uncapturederror` in the console.
 - [x] The async-pipelines spec and plan are in `*/completed/`, marked superseded from PR B on.
 - [ ] No `'auto'` layout and no `getBindGroupLayout` remain; `PipelineLayoutSpec` has no `'auto'`; inline buffer entries use `bufferEntry`.
-- [ ] Deferred: device-loss recovery and `mcpm-workbench`.
+- [ ] `?static` imports are `ShaderSource`s; no hand-written `ShaderSource` consts remain.
+- [ ] The fake device rejects layout/WGSL mismatches (kind, format, access, missing used binding).
+- [ ] Deferred: device-loss recovery and `mcpm-workbench`; backlog: typed bind groups, capability-selected specs, samplers as specs.
