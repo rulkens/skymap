@@ -11,8 +11,9 @@ import { discLightScaleLength } from '../../../mixture/utils/discLightScaleLengt
 import type { PlaceArmCloudDispatchInput } from '../../@types/PlaceArmCloudDispatchInput';
 import type { PlacementDef } from '../../@types/PlacementDef';
 import { packArmCloudArmRecords } from '../../utils/packArmCloudArmRecords';
-import { packPlaceArmCloudParams } from '../../utils/packPlaceArmCloudParams';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { PLACE_ARM_CLOUD_LAYOUT } from '../layouts/placeArmCloudLayout';
+import { PLACE_ARM_CLOUD_UNIFORMS } from '../uniforms/placeArmCloudUniforms';
 
 const WORKGROUP_SIZE = 256;
 
@@ -36,45 +37,41 @@ export const dispatchPlaceArmCloud: DispatchFn<
   const { geometry, tuning } = input;
   const hLight = discLightScaleLength(geometry);
   const cloud = tuning.arms.cloud;
-  device.queue.writeBuffer(
-    resources.armParams,
-    0,
-    packPlaceArmCloudParams({
-      seed: input.seed,
-      count: input.count,
-      armCount: geometry.arms.length,
-      reservationOffset: input.offset,
-      childrenPerComplex: Math.max(1, Math.round(1 + 15 * cloud.clumpiness)),
-      armWeightSum: weightSum,
-      elongation: cloud.elongation,
-      sizeScale: cloud.sizeScale,
-      complexSpread: armCrossSigma(hLight, geometry, tuning) * COMPLEX_SPREAD_RATIO,
-      sigmaZComplex: geometry.diskHeight * COMPLEX_HEIGHT_RATIO,
-      widthScale: tuning.arms.widthScale,
-      excessScaleRatio: tuning.arms.excessScaleRatio,
-      hLight,
-      tiltRefRadius: tiltReferenceRadius(geometry),
-      radialBias: Math.max(0, cloud.radialBias),
-      youngFraction: geometry.youngFraction,
-      discSigmaR: [
-        DISC_SIGMA_RATIOS[0] * hLight,
-        DISC_SIGMA_RATIOS[1] * hLight,
-        DISC_SIGMA_RATIOS[2] * hLight,
-        DISC_SIGMA_RATIOS[3] * hLight,
-      ],
-      discWeightSum: DISC_SURFACE_WEIGHTS.reduce((s, w) => s + w, 0),
-      warpStrength: geometry.warpStrength,
-      warpTwist: geometry.warpTwist,
-      warpStartRadius: geometry.warpStartRadius,
-      outerRadius: geometry.outerRadius,
-      armStartRadius: geometry.armStartRadius,
-      armInnerRampW: geometry.armInnerRampW,
-      armFullRadius: geometry.armFullRadius,
-      waveAmount: geometry.waveAmount,
-      diskScaleLen: geometry.diskScaleLen,
-      cloudFlux: input.flux,
-    }),
-  );
+  writeUniformBuffer(device, resources.armParams, PLACE_ARM_CLOUD_UNIFORMS, {
+    seed: input.seed,
+    count: input.count,
+    armCount: geometry.arms.length,
+    reservationOffset: input.offset,
+    childrenPerComplex: Math.max(1, Math.round(1 + 15 * cloud.clumpiness)),
+    armWeightSum: weightSum,
+    elongation: cloud.elongation,
+    sizeScale: cloud.sizeScale,
+    complexSpread: armCrossSigma(hLight, geometry, tuning) * COMPLEX_SPREAD_RATIO,
+    sigmaZComplex: geometry.diskHeight * COMPLEX_HEIGHT_RATIO,
+    widthScale: tuning.arms.widthScale,
+    excessScaleRatio: tuning.arms.excessScaleRatio,
+    hLight,
+    tiltRefRadius: tiltReferenceRadius(geometry),
+    radialBias: Math.max(0, cloud.radialBias),
+    youngFraction: geometry.youngFraction,
+    discSigmaR: [
+      DISC_SIGMA_RATIOS[0] * hLight,
+      DISC_SIGMA_RATIOS[1] * hLight,
+      DISC_SIGMA_RATIOS[2] * hLight,
+      DISC_SIGMA_RATIOS[3] * hLight,
+    ],
+    discWeightSum: DISC_SURFACE_WEIGHTS.reduce((s, w) => s + w, 0),
+    warpStrength: geometry.warpStrength,
+    warpTwist: geometry.warpTwist,
+    warpStartRadius: geometry.warpStartRadius,
+    outerRadius: geometry.outerRadius,
+    armStartRadius: geometry.armStartRadius,
+    armInnerRampW: geometry.armInnerRampW,
+    armFullRadius: geometry.armFullRadius,
+    waveAmount: geometry.waveAmount,
+    diskScaleLen: geometry.diskScaleLen,
+    cloudFlux: input.flux,
+  });
   pass.setPipeline(pipelines.placeArmCloud);
   pass.setBindGroup(
     0,

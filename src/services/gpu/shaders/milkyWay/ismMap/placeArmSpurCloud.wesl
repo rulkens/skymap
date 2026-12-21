@@ -58,9 +58,8 @@ struct SpurRecord {
   _pad1: f32,
 }
 
-// PlaceArmSpurCloudParams — SSoT for packPlaceArmSpurCloudParams.ts. u32
-// fields travel as REAL u32s (placeDust.wesl's own precedent): 'seed' can
-// exceed f32's 24-bit exact-integer range.
+// PlaceArmSpurCloudParams — u32 fields are REAL u32s: 'seed' can exceed
+// f32's 24-bit exact-integer range.
 struct PlaceArmSpurCloudParams {
   seed: u32,
   count: u32,

@@ -1,13 +1,15 @@
 import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
-import { packIsmMapCdfArmEnvelope } from '../../../dustCdf/utils/packIsmMapCdfArmEnvelope';
-import { packIsmMapCdfParams } from '../../../dustCdf/utils/packIsmMapCdfParams';
+import { writeInstances } from '../../../../../../utils/gpu/writeInstances';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
+import { ISM_MAP_CDF_ARM_ENVELOPE_ENTRY } from '../../data/ismMapCdfArmEnvelopeEntry.constants';
 import type { CdfScanDispatchInput } from '../../@types/CdfScanDispatchInput';
 import type { PlacementDef } from '../../@types/PlacementDef';
 import { placementScan } from '../../resident/utils/placementScan';
 import { APPLY_LAYOUT } from '../layouts/applyLayout';
 import { FOLD_LAYOUT } from '../layouts/foldLayout';
 import { RING_SCAN_LAYOUT } from '../layouts/ringScanLayout';
+import { ISM_MAP_CDF_UNIFORMS } from '../uniforms/ismMapCdfUniforms';
 
 /**
  * The CDF prefix sum over the map for one tier: ring scan, fold of the ring totals, then the
@@ -22,27 +24,27 @@ export const dispatchCdfScan: DispatchFn<PlacementDef, [input: CdfScanDispatchIn
   const { device, pipelines } = placement;
   const scan = placementScan(placement, key);
   const armBiased = weights.kind === 'armBiased';
-  device.queue.writeBuffer(
-    scan.params,
-    0,
-    packIsmMapCdfParams({
-      rMin: grid.rMin,
-      rMax: grid.rMax,
-      rings: grid.rings,
-      az: grid.az,
-      channelWeights: weights.channelWeights,
-      armBias: armBiased ? weights.armBias : 0,
-      armCount: armBiased ? weights.armCount : 0,
-      cap: armBiased ? 0 : (weights.ringCap ?? 0),
-    }),
-  );
+  const { gas, stars, activity, dust } = weights.channelWeights;
+  writeUniformBuffer(device, scan.params, ISM_MAP_CDF_UNIFORMS, {
+    channelWeights: [gas, stars, activity, dust],
+    rMin: grid.rMin,
+    rMax: grid.rMax,
+    rings: grid.rings,
+    az: grid.az,
+    armBias: armBiased ? weights.armBias : 0,
+    armCount: armBiased ? weights.armCount : 0,
+    cap: armBiased ? 0 : (weights.ringCap ?? 0),
+  });
   if (armBiased) {
-    if (weights.entries.length !== grid.rings * weights.armCount) {
+    const count = grid.rings * weights.armCount;
+    if (weights.envelope.weight.length !== count) {
       throw new Error(
-        `dispatchCdfScan: armBiased entries.length ${weights.entries.length} !== rings*armCount ${grid.rings * weights.armCount}`,
+        `dispatchCdfScan: armBiased envelope length ${weights.envelope.weight.length} !== rings*armCount ${count}`,
       );
     }
-    device.queue.writeBuffer(scan.armEnvelope, 0, packIsmMapCdfArmEnvelope(weights.entries));
+    const entries = new Float32Array((count * ISM_MAP_CDF_ARM_ENVELOPE_ENTRY.size) >> 2);
+    writeInstances(ISM_MAP_CDF_ARM_ENVELOPE_ENTRY, entries, weights.envelope, count);
+    device.queue.writeBuffer(scan.armEnvelope, 0, entries);
   }
   const params = { buffer: scan.params };
   const ringTotals = { buffer: scan.ringTotals };

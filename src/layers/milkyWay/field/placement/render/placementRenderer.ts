@@ -11,16 +11,16 @@ import { ISM_MAP_RINGS } from '../../ismMap/data/ismMapRings';
 import { ARM_CLOUD_MAX_COUNT } from '../../armClouds/data/armCloudMaxCount';
 import { SPUR_CLOUD_MAX_COUNT } from '../../armClouds/data/spurCloudMaxCount';
 import { MAX_PARTICLE_COUNT } from '../../dust/utils/dustParticleCloud';
-import { ISM_MAP_CDF_ARM_ENVELOPE_FLOATS_PER_ENTRY } from '../../dustCdf/utils/packIsmMapCdfArmEnvelope';
-import { ISM_MAP_CDF_PARAMS_BUFFER_SIZE } from '../../dustCdf/utils/packIsmMapCdfParams';
+import { ISM_MAP_CDF_ARM_ENVELOPE_ENTRY } from '../data/ismMapCdfArmEnvelopeEntry.constants';
 import { CDF_MAX_ARM_COUNT } from '../data/cdfMaxArmCount.constants';
 import { PLACEMENT_STAGING_BYTES } from '../data/placementStagingBytes.constants';
 import { ARM_CLOUD_ARM_RECORD_FLOATS } from '../utils/packArmCloudArmRecords';
 import { ARM_SPUR_CLOUD_RECORD_FLOATS } from '../utils/packArmSpurCloudRecords';
-import { PLACE_ARM_CLOUD_PARAMS_BUFFER_SIZE } from '../utils/packPlaceArmCloudParams';
-import { PLACE_ARM_SPUR_CLOUD_PARAMS_BUFFER_SIZE } from '../utils/packPlaceArmSpurCloudParams';
-import { PLACE_DIG_VEIL_PARAMS_BUFFER_SIZE } from '../utils/packPlaceDigVeilParams';
-import { PLACE_DUST_PARAMS_BUFFER_SIZE } from '../utils/packPlaceDustParams';
+import { ISM_MAP_CDF_UNIFORMS } from './uniforms/ismMapCdfUniforms';
+import { PLACE_DUST_UNIFORMS } from './uniforms/placeDustUniforms';
+import { PLACE_DIG_VEIL_UNIFORMS } from './uniforms/placeDigVeilUniforms';
+import { PLACE_ARM_CLOUD_UNIFORMS } from './uniforms/placeArmCloudUniforms';
+import { PLACE_ARM_SPUR_CLOUD_UNIFORMS } from './uniforms/placeArmSpurCloudUniforms';
 import { applyPipeline } from './pipelines/applyPipeline';
 import { foldPipeline } from './pipelines/foldPipeline';
 import { placeArmCloudPipeline } from './pipelines/placeArmCloudPipeline';
@@ -49,10 +49,10 @@ export function createPlacementRenderer(device: GPUDevice): PlacementRenderer {
         placeDigVeil: placeDigVeilPipeline(),
       },
       resources: {
-        dustParams: uniformBuffer(PLACE_DUST_PARAMS_BUFFER_SIZE),
-        spurParams: uniformBuffer(PLACE_ARM_SPUR_CLOUD_PARAMS_BUFFER_SIZE),
-        armParams: uniformBuffer(PLACE_ARM_CLOUD_PARAMS_BUFFER_SIZE),
-        digParams: uniformBuffer(PLACE_DIG_VEIL_PARAMS_BUFFER_SIZE),
+        dustParams: uniformBuffer(PLACE_DUST_UNIFORMS.size),
+        spurParams: uniformBuffer(PLACE_ARM_SPUR_CLOUD_UNIFORMS.size),
+        armParams: uniformBuffer(PLACE_ARM_CLOUD_UNIFORMS.size),
+        digParams: uniformBuffer(PLACE_DIG_VEIL_UNIFORMS.size),
         dustMass: storageBuffer(MAX_PARTICLE_COUNT * 4, { copySource: true }),
         armFlux: storageBuffer(ARM_CLOUD_MAX_COUNT * 4, { copySource: true }),
         spurFlux: storageBuffer(SPUR_CLOUD_MAX_COUNT * 4, { copySource: true }),
@@ -65,14 +65,14 @@ export function createPlacementRenderer(device: GPUDevice): PlacementRenderer {
           initialBytes: ARM_SPUR_CLOUD_RECORD_FLOATS * 4,
         }),
         scans: keyed((_key: string) => ({
-          params: uniformBuffer(ISM_MAP_CDF_PARAMS_BUFFER_SIZE),
+          params: uniformBuffer(ISM_MAP_CDF_UNIFORMS.size),
           prefix: storageBuffer(ISM_MAP_RINGS * ISM_MAP_AZ * 4, { copySource: true }),
           ringTotals: storageBuffer(ISM_MAP_RINGS * 4),
           armEnvelope: storageBuffer(
-            ISM_MAP_RINGS * CDF_MAX_ARM_COUNT * ISM_MAP_CDF_ARM_ENVELOPE_FLOATS_PER_ENTRY * 4,
+            ISM_MAP_RINGS * CDF_MAX_ARM_COUNT * ISM_MAP_CDF_ARM_ENVELOPE_ENTRY.size,
           ),
           // 'channel' mode never reads the envelope, but the layout has the binding.
-          dummyArmEnvelope: storageBuffer(ISM_MAP_CDF_ARM_ENVELOPE_FLOATS_PER_ENTRY * 4),
+          dummyArmEnvelope: storageBuffer(ISM_MAP_CDF_ARM_ENVELOPE_ENTRY.size),
         })),
         staging: keyed((name: string) => ({
           buffer: readbackBuffer(PLACEMENT_STAGING_BYTES[name as PlacementStagingName]),

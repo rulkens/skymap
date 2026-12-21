@@ -70,9 +70,8 @@ struct ArmCloudArmRecord {
   weight: f32,
 }
 
-// PlaceArmCloudParams — SSoT for packPlaceArmCloudParams.ts. u32 fields
-// travel as REAL u32s (placeDust.wesl's own precedent): 'seed' can exceed
-// f32's 24-bit exact-integer range.
+// PlaceArmCloudParams — u32 fields are REAL u32s: 'seed' can exceed f32's
+// 24-bit exact-integer range.
 struct PlaceArmCloudParams {
   seed: u32,
   count: u32,
