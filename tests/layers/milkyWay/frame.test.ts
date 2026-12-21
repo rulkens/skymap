@@ -26,6 +26,7 @@ const PLAN: FieldFramePlan = {
 
 const TUNING = {} as FieldHostTuning;
 const INPUT = { seed: 1 };
+const SLOT = { current: () => COMMITTED };
 const COMMITTED = { input: INPUT, model: {}, seq: 1 };
 
 vi.mock('../../../src/layers/milkyWay/field/stages/utils/syncField', () => ({
@@ -43,7 +44,7 @@ function makeRuntime(cloudPending = false) {
     cloud: { inFlight: cloudPending },
     field: {},
     fieldState: { active: false, committed: COMMITTED },
-    fieldModelSlot: { current: () => COMMITTED },
+    fieldModelSlot: SLOT,
     fieldTuningFor: () => TUNING,
     requestRender: () => {},
   } as unknown as MilkyWayRuntime;
@@ -127,7 +128,7 @@ describe('milkyWay frame planner', () => {
     const state = stateStub(true, 1, 'v2');
     vi.mocked(syncField).mockClear();
     planner.plan(snapshotStub, viewsStub, state, 1);
-    expect(vi.mocked(syncField).mock.calls[0]![3]).toBe(COMMITTED);
+    expect(vi.mocked(syncField).mock.calls[0]![3]).toBe(runtime.fieldModelSlot);
     runtime.fieldState.committed = null;
     expect(planner.plan(snapshotStub, viewsStub, state, 1).value).toBeNull();
   });

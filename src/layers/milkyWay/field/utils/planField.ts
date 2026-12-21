@@ -18,9 +18,6 @@ export function planField(
     targetIds,
     eye,
     tuning.geometry.outerRadius,
-    {
-      gone: tuning.render.youngDiscFadeGone,
-      full: tuning.render.youngDiscFadeFull,
-    },
+    { gone: tuning.render.youngDiscFadeGone, full: tuning.render.youngDiscFadeFull },
   );
 }

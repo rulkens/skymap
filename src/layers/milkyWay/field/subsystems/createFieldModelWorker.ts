@@ -16,6 +16,9 @@ export function createFieldModelWorker(): (
   base: number,
 ) => FieldModelReply {
   const graph = createGalaxyFieldModel();
+  // A random base: a respawned worker restarts here, so a base minted by its predecessor cannot
+  // match a seq of its own and is answered in full.
+  const epoch = Math.floor(Math.random() * 2 ** 30);
   let previousInput: GalaxyFieldMixtureInput | null = null;
   let last: { readonly seq: number; readonly model: GalaxyFieldModel } | null = null;
 
@@ -28,7 +31,7 @@ export function createFieldModelWorker(): (
         .filter((key) => since === null || since[key] !== model[key])
         .map((key) => [key, model[key]]),
     );
-    const seq = (last?.seq ?? 0) + 1;
+    const seq = (last?.seq ?? epoch) + 1;
     last = { seq, model };
     return { seq, changed: structuredClone(changed) };
   };

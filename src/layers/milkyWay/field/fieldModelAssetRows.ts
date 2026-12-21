@@ -1,5 +1,6 @@
 import type { AssetWiringRow } from '../../../@types/loading/AssetWiringRow';
 import type { MilkyWayAssetKey } from '../@types/MilkyWayAssetKey';
+import { selectMilkyWayParts } from '../state/milkyWay/selectors';
 import type { MilkyWayRuntime } from '../@types/MilkyWayRuntime';
 
 /**
@@ -7,7 +8,8 @@ import type { MilkyWayRuntime } from '../@types/MilkyWayRuntime';
  * disk to start fading in (the `approachSun` edge, with lead), so a sky that never leaves the
  * Solar System never builds it; `gates` holds the disk at fade 0 until the model commits. The
  * request is the mixture input for the dust setting, one stable object per value: an unchanged
- * frame never reloads and a dust toggle reloads in place.
+ * frame never reloads and a dust toggle reloads in place. Under v1 the request is null: nothing is
+ * built, and the slot commits at once so the gate does not hold v1's disk.
  */
 export function fieldModelAssetRows(
   runtime: MilkyWayRuntime,
@@ -16,7 +18,12 @@ export function fieldModelAssetRows(
     {
       key: 'milkyWayFieldModel',
       slot: runtime.fieldModelSlot,
-      req: ({ settings }) => runtime.fieldInputFor(settings.milkyWay.field.dust),
+      req: ({ settings }) => {
+        const { field } = settings.milkyWay;
+        return selectMilkyWayParts(settings.milkyWay).field
+          ? runtime.fieldInputFor(field.dust)
+          : null;
+      },
       demand: { near: { band: 'approachSun', edge: 'in', lead: 1.5, release: 2.5 } },
       priority: 87, // next free rung after asteroids (86)
       gates: 'milkyWayDisk',

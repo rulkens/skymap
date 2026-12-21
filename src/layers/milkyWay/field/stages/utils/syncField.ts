@@ -7,6 +7,7 @@ import { GALAXY_FIELD_STAGES } from '../../data/galaxyFieldStages.constants';
 import type { FieldHostTuning } from '../../host/@types/FieldHostTuning';
 import { ensureIsmMapResources } from '../../ismMap/resident/utils/ensureIsmMapResources';
 import { ismMapGridRadiusOrDefault } from '../../ismMap/utils/ismMapGridRadiusOrDefault';
+import type { AssetSlot } from '../../../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { FieldModelAsset } from '../../@types/FieldModelAsset';
 import { fieldStageContext } from './fieldStageContext';
 import { releaseField } from './releaseField';
@@ -16,29 +17,30 @@ import { startFieldVolumeBake } from './startFieldVolumeBake';
 const NOTHING: FieldSyncResult = { pending: false, rebuilt: {} };
 
 /**
- * The planner's whole reconcile of the field, once a frame. Off: releases on the edge. On, with the
- * model committed: the on edge allocates the ISM textures and starts the noise bake, then every frame asks for each
- * renderer's pipelines (so they compile in parallel) and, once the ISM and placement renderers
- * are ready, runs the stage rows. Until then no row runs and none records a key, so a row
- * skipped while unready runs exactly once when ready, never twice. `pending` is the loading vote.
+ * The planner's whole reconcile of the field, once a frame. Off: releases on the edge. On: the
+ * first frame its model is requested allocates the ISM textures and starts the noise bake, so they
+ * run beside the model's build; each frame asks for every renderer's pipelines (so they compile in
+ * parallel) and, once the model is committed and the ISM and placement renderers are ready, runs
+ * the stage rows. Until then no row runs and none records a key, so a row skipped while unready
+ * runs exactly once when ready, never twice. `pending` is the loading vote.
  */
 export function syncField(
   rig: FieldRig,
   state: FieldState,
   tuning: FieldHostTuning | null,
-  committed: FieldModelAsset | null,
+  modelSlot: AssetSlot<FieldModelAsset | null, unknown>,
   requestRender: () => void,
 ): FieldSyncResult {
   if (tuning === null) {
     if (state.active) releaseField(rig, state);
     return NOTHING;
   }
-  // The field's resources wait for the model: the model's demand is what starts the field, so a
-  // sky that never shows the disk never pays for it. A released model leaves the field resident.
+  const committed = modelSlot.current();
   state.committed = committed;
-  if (committed === null) return NOTHING;
   const { device } = rig.field;
   if (!state.active) {
+    // No model requested (the disk is far from view, or v1): no field resources.
+    if (modelSlot.state().kind === 'idle') return NOTHING;
     state.active = true;
     ensureIsmMapResources(rig.ism);
     startFieldVolumeBake(rig, state, requestRender);
@@ -46,13 +48,14 @@ export function syncField(
   const field = ready(device, rig.field);
   const ism = ready(device, rig.ism);
   const placement = ready(device, rig.placement);
+  const pending = state.bake.running || field === null;
+  if (committed === null) return { pending, rebuilt: {} };
   const { input } = committed;
   // Only a moved grid invalidates the CPU copy: content one rebuild stale over the same grid is kept.
   const grid = ismMapGridRadiusOrDefault(input.geometry);
   const copy = state.ismCopy.current();
   if (copy && (copy.rMin !== grid.rMin || copy.rMax !== grid.rMax)) state.ismCopy.release();
 
-  const pending = state.bake.running || field === null;
   if (ism === null || placement === null) return { pending: true, rebuilt: {} };
 
   const ctx = fieldStageContext(rig, state)!;

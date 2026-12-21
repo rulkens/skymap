@@ -24,8 +24,9 @@ const GROUPS_Y = ISM_MAP_RINGS / ISM_MAP_WORKGROUP_SIZE;
  * The fluid generator: N advection steps, then its straight repack into the map. A step is two
  * dispatches in the one pass (velocity into `fluidVelocity`, then advect and difference it); a
  * storage write is ordered against a later read within a pass. Step 0 only seeds, so it skips
- * the velocity dispatch. The inputs (constants, forcing, events, step index) are uploaded here
- * because they exist only for this rebuild; the forcing field and event list arrive prebuilt in the field model.
+ * the velocity dispatch. The constants, forcing field, events and step index are uploaded here
+ * because they exist only for this rebuild; the forcing and the events are built by the field
+ * model, not here.
  */
 export const dispatchIsmMapFluid: DispatchFn<IsmMapDef, [input: IsmMapFluidDispatchInput]> = (
   pass,

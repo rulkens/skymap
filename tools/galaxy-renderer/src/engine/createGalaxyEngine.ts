@@ -489,9 +489,13 @@ export async function createGalaxyEngine(
       // Every knob edit reaches the worker as a new input; the slot keeps the old model drawing
       // until the new one lands.
       const input = fieldMixtureInputOf(hostTuning);
-      if (!sameRequest(fieldModelSlot.lastRequest(), input)) void fieldModelSlot.load(input);
+      // One build in flight: a drag's newer inputs wait, and the latest goes out when it lands.
+      const busy = ['loading', 'committing'].includes(fieldModelSlot.state().kind);
+      if (!busy && !sameRequest(fieldModelSlot.lastRequest(), input)) {
+        void fieldModelSlot.load(input);
+      }
     }
-    const { rebuilt } = syncField(rig, fieldState, hostTuning, fieldModelSlot.current(), () =>
+    const { rebuilt } = syncField(rig, fieldState, hostTuning, fieldModelSlot, () =>
       model.noteIsmMapLanded(),
     );
     if (rebuilt.orientationGrid) model.noteOrientationRebuilt(rebuilt.orientationGrid);

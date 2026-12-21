@@ -29,6 +29,7 @@ vi.mock('../../../../../../src/layers/milkyWay/field/data/galaxyFieldStages.cons
 import type { FieldRig } from '../../../../../../src/layers/milkyWay/field/stages/@types/FieldRig';
 import type { FieldState } from '../../../../../../src/layers/milkyWay/field/stages/@types/FieldState';
 import type { FieldHostTuning } from '../../../../../../src/layers/milkyWay/field/host/@types/FieldHostTuning';
+import type { AssetSlot } from '../../../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { FieldModelAsset } from '../../../../../../src/layers/milkyWay/field/@types/FieldModelAsset';
 import { syncField } from '../../../../../../src/layers/milkyWay/field/stages/utils/syncField';
 
@@ -54,29 +55,45 @@ const fieldState = (): FieldState =>
 const tuning = {} as FieldHostTuning;
 const COMMITTED = { input: { geometry: null }, model: {}, seq: 1 } as unknown as FieldModelAsset;
 
-describe('syncField', () => {
-  it('allocates and runs nothing until the model has committed', () => {
-    const s = fieldState();
-    state.compiled = true;
-    expect(syncField(rig, s, tuning, null, () => {}).pending).toBe(false);
-    expect(s.active).toBe(false);
-    expect(state.runs).toBe(0);
-  });
+const modelSlot = (committed: FieldModelAsset | null, kind: 'idle' | 'loading' | 'ready') =>
+  ({ current: () => committed, state: () => ({ kind }) }) as unknown as AssetSlot<
+    FieldModelAsset | null,
+    unknown
+  >;
+const COMMITTED_SLOT = modelSlot(COMMITTED, 'ready');
 
+describe('syncField', () => {
   beforeEach(() => {
     state.compiled = false;
     state.runs = 0;
   });
 
+  it('allocates nothing while no model is requested', () => {
+    const s = fieldState();
+    state.compiled = true;
+    expect(syncField(rig, s, tuning, modelSlot(null, 'idle'), () => {}).pending).toBe(false);
+    expect(s.active).toBe(false);
+  });
+
+  it('starts allocating while the model builds, and runs no row until it commits', () => {
+    const s = fieldState();
+    state.compiled = true;
+    syncField(rig, s, tuning, modelSlot(null, 'loading'), () => {});
+    expect(s.active).toBe(true);
+    expect(state.runs).toBe(0);
+    syncField(rig, s, tuning, COMMITTED_SLOT, () => {});
+    expect(state.runs).toBe(1);
+  });
+
   it('runs a row exactly once when its renderers become ready, not before and not twice', () => {
     const s = fieldState();
-    expect(syncField(rig, s, tuning, COMMITTED, () => {}).pending).toBe(true);
-    syncField(rig, s, tuning, COMMITTED, () => {});
+    expect(syncField(rig, s, tuning, COMMITTED_SLOT, () => {}).pending).toBe(true);
+    syncField(rig, s, tuning, COMMITTED_SLOT, () => {});
     expect(state.runs).toBe(0);
 
     state.compiled = true;
-    syncField(rig, s, tuning, COMMITTED, () => {});
-    syncField(rig, s, tuning, COMMITTED, () => {});
+    syncField(rig, s, tuning, COMMITTED_SLOT, () => {});
+    syncField(rig, s, tuning, COMMITTED_SLOT, () => {});
     expect(state.runs).toBe(1);
   });
 });

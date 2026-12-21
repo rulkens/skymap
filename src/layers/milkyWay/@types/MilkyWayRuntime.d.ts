@@ -26,11 +26,14 @@ export type MilkyWayRuntime = {
   readonly field: FieldRig;
   /** The field's app facts. Only `milkyWayPlanner` syncs it; the field's passes read the planner's value instead. */
   readonly fieldState: FieldState;
-  /** The host tuning for a `dust` setting: stable identity per value, so an unchanged frame re-tunes nothing. */
-  /** The field model's slot: the demand loop loads it, the planner reads its committed value. */
-  readonly fieldModelSlot: AssetSlot<FieldModelAsset, GalaxyFieldMixtureInput>;
+  /**
+   * The field model's slot: the demand loop loads it, the planner reads its committed value. Its
+   * request and value are null under v1, which has no field to model.
+   */
+  readonly fieldModelSlot: AssetSlot<FieldModelAsset | null, GalaxyFieldMixtureInput | null>;
   /** The model input of the tuning for a `dust` setting: the field model's request, one object per value. */
   readonly fieldInputFor: (dust: boolean) => GalaxyFieldMixtureInput;
+  /** The host tuning for a `dust` setting: stable identity per value, so an unchanged frame re-tunes nothing. */
   readonly fieldTuningFor: (dust: boolean) => FieldHostTuning;
   readonly requestRender: () => void;
   /** The disk's pick code; the pick impostor, label, emphasis and selection row all read it. */

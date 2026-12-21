@@ -66,6 +66,13 @@ describe('the field-model worker', () => {
     expect(next.centralField).not.toBe(held.centralField);
   });
 
+  it('a fresh worker never accepts a base minted by a previous one', () => {
+    const old = createFieldModelWorker()(input(), -1);
+    const fresh = createFieldModelWorker();
+    fresh(input(), -1);
+    expect(Object.keys(fresh(input(), old.seq).changed).sort()).toEqual(ALL);
+  });
+
   it('a reply the pool transfers leaves the worker its own cached outputs', () => {
     const worker = createFieldModelWorker();
     const first = worker(input(), -1);

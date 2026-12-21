@@ -24,9 +24,9 @@ const slot = createFieldModelSlot(() => {});
 const fieldInputFor = milkyWayFieldInputFor(fieldTuningFor);
 const [ROW] = fieldModelAssetRows({ fieldModelSlot: slot, fieldInputFor } as MilkyWayRuntime);
 
-const settingsWith = (dust: boolean) =>
+const settingsWith = (dust: boolean, renderer: 'v1' | 'v2' = 'v2') =>
   ({
-    milkyWay: { ...initialState, field: { ...initialState.field, dust } },
+    milkyWay: { ...initialState, renderer, field: { ...initialState.field, dust } },
   }) as unknown as Readonly<EngineSettingsState>;
 
 function verdict(cameraPosMpc: Vec3) {
@@ -47,6 +47,16 @@ describe('fieldModelAssetRows', () => {
   it('the field model slot loads when milkyWayDisk becomes visible and not before', () => {
     expect(verdict([0, 0, 0]).demand).toBe(false);
     expect(verdict([0.01, 0, 0]).demand).toBe(true);
+  });
+
+  it('with the v1 renderer selected the field model never loads and the v1 disk fades in without waiting', async () => {
+    const v1 = ROW!.req({ tier: 'medium', settings: settingsWith(true, 'v1') });
+    expect(v1).toBeNull();
+    const fresh = createFieldModelSlot(() => {});
+    await fresh.load(v1 as null);
+    // Ready at once with nothing built: the gate on `milkyWayDisk` is open for v1's cloud.
+    expect(fresh.state().kind).toBe('ready');
+    expect(fresh.current()).toBeNull();
   });
 
   it('a dust toggle reloads in place and keeps the old model drawing until the new one commits', async () => {

@@ -43,7 +43,7 @@ export function milkyWayPlanner(
         runtime.field,
         runtime.fieldState,
         tuning,
-        runtime.fieldModelSlot.current(),
+        runtime.fieldModelSlot,
         runtime.requestRender,
       );
       const { committed } = runtime.fieldState;
