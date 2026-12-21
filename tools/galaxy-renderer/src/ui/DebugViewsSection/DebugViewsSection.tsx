@@ -11,7 +11,6 @@ import { sectionToggled } from '../../state/slices/uiSlice';
 import CollapsibleSection from '../../../../../src/components/common/CollapsibleSection/CollapsibleSection';
 import { DEBUG_VIEW_SLIDER_GROUPS } from '../../data/debugViewSliderGroups';
 import RenderSliderGroups from '../RenderSliderGroups/RenderSliderGroups';
-import styles from './DebugViewsSection.module.css';
 
 function DebugViewsSection(): ReactNode {
   const dispatch = useAppDispatch();
@@ -23,9 +22,7 @@ function DebugViewsSection(): ReactNode {
       open={open}
       onToggle={() => dispatch(sectionToggled('debugViews'))}
     >
-      <div className={styles.root}>
-        <RenderSliderGroups groups={DEBUG_VIEW_SLIDER_GROUPS} />
-      </div>
+      <RenderSliderGroups groups={DEBUG_VIEW_SLIDER_GROUPS} />
     </CollapsibleSection>
   );
 }

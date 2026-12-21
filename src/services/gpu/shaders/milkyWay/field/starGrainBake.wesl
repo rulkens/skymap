@@ -27,21 +27,8 @@
 // texels just past the seam on the far side.
 
 import package::lib::util::integerHash3;
-
-// TAU/saturate stay local rather than importing lib::math: the tool's own
-// WESL root (tools/galaxy-renderer/wesl.toml) symlinks lib/camera.wesl,
-// lib/tonemap.wesl etc. leaf by leaf, and 'lib/math.wesl' is not among them —
-// importing package::lib::math::TAU/saturate resolves fine in the MAIN app's
-// build but fails to link ('module not found') in the tool's. WGSL has no
-// built-in 'saturate' (see lib/math.wesl's own header); this is
-// 'clamp(value, 0.0, 1.0)' under a name that reads as intent, same as that
-// module's version. integerHash3 above has no such constraint — lib/util.wesl
-// IS symlinked leaf-by-leaf (see wesl.toml) — so it imports from there.
-const TAU: f32 = 6.28318530717958;
-
-fn saturate(value: f32) -> f32 {
-  return clamp(value, 0.0, 1.0);
-}
+import package::lib::math::TAU;
+import package::lib::math::saturate;
 
 @group(0) @binding(0) var dst: texture_storage_3d<r32float, write>;
 // .x: the grain contrast exponent (GalaxyHiiShellsTuning.textureContrast).
