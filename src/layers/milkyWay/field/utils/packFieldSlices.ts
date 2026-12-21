@@ -10,7 +10,7 @@
 
 import type { FieldSliceCounts } from '../@types/FieldSliceCounts';
 import type { GalaxyFieldComponent } from '../mixture/@types/GalaxyFieldComponent';
-import { FIELD_COMPONENT_FLOATS, packFieldComponents } from '../header/render/packFieldUniforms';
+import { FIELD_COMPONENT_FLOATS, packFieldComponents } from '../header/utils/packFieldUniforms';
 
 export function packFieldSlices(
   primary: readonly GalaxyFieldComponent[],

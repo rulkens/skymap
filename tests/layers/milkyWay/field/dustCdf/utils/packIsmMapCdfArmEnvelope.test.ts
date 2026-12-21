@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import {
   packIsmMapCdfArmEnvelope,
   ISM_MAP_CDF_ARM_ENVELOPE_FLOATS_PER_ENTRY,
-} from '../../../../../../src/layers/milkyWay/field/dustCdf/render/packIsmMapCdfArmEnvelope';
+} from '../../../../../../src/layers/milkyWay/field/dustCdf/utils/packIsmMapCdfArmEnvelope';
 import type { IsmMapCdfArmEnvelopeEntry } from '../../../../../../src/layers/milkyWay/field/dustCdf/@types/IsmMapCdfArmEnvelopeEntry';
 import { layoutWgslStruct } from '../../../../../../tools/utils/wgsl/layoutWgslStruct';
 import { parseWgslStructFields } from '../../../../../../tools/utils/wgsl/parseWgslStructFields';

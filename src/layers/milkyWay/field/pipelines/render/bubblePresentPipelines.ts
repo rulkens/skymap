@@ -4,7 +4,7 @@ import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
-import { BUBBLE_RECORD_FLOATS } from '../../render/packBubbleInstances';
+import { BUBBLE_RECORD_FLOATS } from '../../overlay/utils/packBubbleInstances';
 
 import BUBBLE_PRESENT_VS from '../../../../../services/gpu/shaders/milkyWay/field/bubblePresent/vertex.wesl?static';
 import BUBBLE_PRESENT_FS from '../../../../../services/gpu/shaders/milkyWay/field/bubblePresent/fragment.wesl?static';

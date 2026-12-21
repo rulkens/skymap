@@ -13,8 +13,8 @@ import { computePlaceDustBudget } from '../../../../../../src/layers/milkyWay/fi
 import {
   packPlaceDustParams,
   PLACE_DUST_PARAMS_FLOATS,
-} from '../../../../../../src/layers/milkyWay/field/placement/render/packPlaceDustParams';
-import type { PlaceDustParamsInput } from '../../../../../../src/layers/milkyWay/field/placement/render/packPlaceDustParams';
+} from '../../../../../../src/layers/milkyWay/field/placement/utils/packPlaceDustParams';
+import type { PlaceDustParamsInput } from '../../../../../../src/layers/milkyWay/field/placement/utils/packPlaceDustParams';
 import { MILKY_WAY_GALAXY_PARAMS } from '../../../../../../src/data/milkyWay/milkyWayGalaxyParams';
 import { describeGalaxy } from '../../../../../../src/services/engine/galaxyGenerator/shared/describeGalaxy';
 import { DEFAULT_GALAXY_DUST_PARAMS } from '../../../../../../src/layers/milkyWay/field/dust/data/defaultGalaxyDustParams';

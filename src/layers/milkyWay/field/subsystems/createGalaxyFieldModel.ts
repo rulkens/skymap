@@ -23,8 +23,8 @@ import { buildHiiShellsAndYoungWithSegments } from '../starFormation/utils/build
 import type { HiiShellsAndYoungResult } from '../starFormation/@types/HiiShellsAndYoungResult';
 import { createDerived } from '../../../../services/gpu/lib/createDerived';
 import { deriveDustHeaderLanes } from '../dust/utils/deriveDustHeaderLanes';
-import { packFieldSlices } from '../render/packFieldSlices';
-import { packHiiSlices } from '../render/packHiiSlices';
+import { packFieldSlices } from '../utils/packFieldSlices';
+import { packHiiSlices } from '../utils/packHiiSlices';
 import { computeDigVeilBudget } from '../placement/utils/computeDigVeilBudget';
 import type { DigVeilBudget } from '../placement/@types/DigVeilBudget';
 import { computePlaceDustBudget } from '../placement/utils/computePlaceDustBudget';

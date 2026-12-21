@@ -15,12 +15,12 @@ import { ISM_MAP_FLUID_MAX_EVENTS } from '../data/ismMapFluidMaxEvents';
 import type { GalaxyDescription } from '../../../../../@types/galaxy/GalaxyDescription';
 import type { GalaxyFieldTuning } from '../../mixture/@types/GalaxyFieldTuning';
 
-import { packIsmMapFluidStepIndex } from './packIsmMapFluidStepIndex';
+import { packIsmMapFluidStepIndex } from '../utils/packIsmMapFluidStepIndex';
 import {
   packIsmMapFluidConstants,
   ISM_MAP_FLUID_CONSTANTS_BUFFER_SIZE,
-} from './packIsmMapFluidConstants';
-import { packIsmMapFluidEvents, ISM_MAP_FLUID_EVENT_STRIDE } from './packIsmMapFluidEvents';
+} from '../utils/packIsmMapFluidConstants';
+import { packIsmMapFluidEvents, ISM_MAP_FLUID_EVENT_STRIDE } from '../utils/packIsmMapFluidEvents';
 import type { IsmMapOutput } from './createIsmMapOutput';
 
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';

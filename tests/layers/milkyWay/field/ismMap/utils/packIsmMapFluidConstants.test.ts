@@ -11,8 +11,8 @@ import { describe, expect, it } from 'vitest';
 import {
   packIsmMapFluidConstants,
   ISM_MAP_FLUID_CONSTANTS_FLOATS,
-} from '../../../../../../src/layers/milkyWay/field/ismMap/render/packIsmMapFluidConstants';
-import type { IsmMapFluidConstantsInput } from '../../../../../../src/layers/milkyWay/field/ismMap/render/packIsmMapFluidConstants';
+} from '../../../../../../src/layers/milkyWay/field/ismMap/utils/packIsmMapFluidConstants';
+import type { IsmMapFluidConstantsInput } from '../../../../../../src/layers/milkyWay/field/ismMap/utils/packIsmMapFluidConstants';
 import { layoutWgslStruct } from '../../../../../../tools/utils/wgsl/layoutWgslStruct';
 import { parseWgslStructFields } from '../../../../../../tools/utils/wgsl/parseWgslStructFields';
 import { readShaderSource } from '../../../../../../tools/utils/wgsl/readShaderSource';

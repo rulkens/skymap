@@ -10,8 +10,8 @@ import { describe, expect, it } from 'vitest';
 import {
   packIsmMapCdfParams,
   ISM_MAP_CDF_PARAMS_FLOATS,
-} from '../../../../../../src/layers/milkyWay/field/dustCdf/render/packIsmMapCdfParams';
-import type { IsmMapCdfParamsInput } from '../../../../../../src/layers/milkyWay/field/dustCdf/render/packIsmMapCdfParams';
+} from '../../../../../../src/layers/milkyWay/field/dustCdf/utils/packIsmMapCdfParams';
+import type { IsmMapCdfParamsInput } from '../../../../../../src/layers/milkyWay/field/dustCdf/utils/packIsmMapCdfParams';
 import { layoutWgslStruct } from '../../../../../../tools/utils/wgsl/layoutWgslStruct';
 import { parseWgslStructFields } from '../../../../../../tools/utils/wgsl/parseWgslStructFields';
 import { readShaderSource } from '../../../../../../tools/utils/wgsl/readShaderSource';

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   packIsmMapFluidEvents,
   ISM_MAP_FLUID_EVENT_STRIDE,
-} from '../../../../../../src/layers/milkyWay/field/ismMap/render/packIsmMapFluidEvents';
+} from '../../../../../../src/layers/milkyWay/field/ismMap/utils/packIsmMapFluidEvents';
 import type { IsmMapFluidEvent } from '../../../../../../src/layers/milkyWay/field/ismMap/@types/IsmMapFluidEvent';
 import { readShaderSource } from '../../../../../../tools/utils/wgsl/readShaderSource';
 

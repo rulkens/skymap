@@ -10,8 +10,8 @@ import { describe, expect, it } from 'vitest';
 import {
   packPlaceDigVeilParams,
   PLACE_DIG_VEIL_PARAMS_FLOATS,
-} from '../../../../../../src/layers/milkyWay/field/placement/render/packPlaceDigVeilParams';
-import type { PlaceDigVeilParamsInput } from '../../../../../../src/layers/milkyWay/field/placement/render/packPlaceDigVeilParams';
+} from '../../../../../../src/layers/milkyWay/field/placement/utils/packPlaceDigVeilParams';
+import type { PlaceDigVeilParamsInput } from '../../../../../../src/layers/milkyWay/field/placement/utils/packPlaceDigVeilParams';
 import { layoutWgslStruct } from '../../../../../../tools/utils/wgsl/layoutWgslStruct';
 import { parseWgslStructFields } from '../../../../../../tools/utils/wgsl/parseWgslStructFields';
 import { readShaderSource } from '../../../../../../tools/utils/wgsl/readShaderSource';

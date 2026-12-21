@@ -14,14 +14,14 @@ import { PLACE_ARM_CLOUD_LAYOUT, PLACE_ARM_CLOUD_PIPELINE } from './ismMapPlaceP
 import {
   packPlaceArmCloudParams,
   PLACE_ARM_CLOUD_PARAMS_BUFFER_SIZE,
-} from './packPlaceArmCloudParams';
-import { ARM_CLOUD_ARM_RECORD_FLOATS, packArmCloudArmRecords } from './packArmCloudArmRecords';
+} from '../utils/packPlaceArmCloudParams';
+import { ARM_CLOUD_ARM_RECORD_FLOATS, packArmCloudArmRecords } from '../utils/packArmCloudArmRecords';
 import { createGrowOnlyRecordBuffer } from '../../render/createGrowOnlyRecordBuffer';
 import { discLightScaleLength } from '../../mixture/utils/discLightScaleLength';
 import { armCrossSigma } from '../../arms/utils/armCrossSigma';
 import { COMPLEX_SPREAD_RATIO } from '../../armClouds/data/complexSpreadRatio';
 import { DISC_SIGMA_RATIOS, DISC_SURFACE_WEIGHTS } from '../../mixture/data/discSurfaceFit';
-import { FIELD_COMPONENT_FLOATS } from '../../header/render/packFieldUniforms';
+import { FIELD_COMPONENT_FLOATS } from '../../header/utils/packFieldUniforms';
 import type { PlaceArmCloudDispatchInput } from '../@types/PlaceArmCloudDispatchInput';
 import type { IsmMapPlaceArmCloud } from '../@types/IsmMapPlaceArmCloud';
 import { tiltReferenceRadius } from '../../armClouds/utils/tiltReferenceRadius';

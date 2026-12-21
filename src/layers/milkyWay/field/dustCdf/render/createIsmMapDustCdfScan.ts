@@ -19,12 +19,12 @@ import {
   RING_SCAN_PIPELINE,
 } from './ismMapDustCdfScanPipelines';
 
-import { packIsmMapCdfParams, ISM_MAP_CDF_PARAMS_BUFFER_SIZE } from './packIsmMapCdfParams';
+import { packIsmMapCdfParams, ISM_MAP_CDF_PARAMS_BUFFER_SIZE } from '../utils/packIsmMapCdfParams';
 import type { IsmMapCdfChannelWeights } from '../@types/IsmMapCdfChannelWeights';
 import {
   packIsmMapCdfArmEnvelope,
   ISM_MAP_CDF_ARM_ENVELOPE_FLOATS_PER_ENTRY,
-} from './packIsmMapCdfArmEnvelope';
+} from '../utils/packIsmMapCdfArmEnvelope';
 import type { IsmMapCdfArmEnvelopeEntry } from '../@types/IsmMapCdfArmEnvelopeEntry';
 import type { IsmMapDustCdfScan } from '../@types/IsmMapDustCdfScan';
 

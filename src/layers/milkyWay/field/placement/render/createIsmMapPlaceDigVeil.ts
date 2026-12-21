@@ -14,9 +14,9 @@ import { PLACE_DIG_VEIL_LAYOUT, PLACE_DIG_VEIL_PIPELINE } from './ismMapPlacePip
 import {
   packPlaceDigVeilParams,
   PLACE_DIG_VEIL_PARAMS_BUFFER_SIZE,
-} from './packPlaceDigVeilParams';
-import type { PlaceDigVeilParamsInput } from './packPlaceDigVeilParams';
-import { FIELD_COMPONENT_FLOATS } from '../../header/render/packFieldUniforms';
+} from '../utils/packPlaceDigVeilParams';
+import type { PlaceDigVeilParamsInput } from '../utils/packPlaceDigVeilParams';
+import { FIELD_COMPONENT_FLOATS } from '../../header/utils/packFieldUniforms';
 import { DIG_MAX_COUNT } from '../../starFormation/data/digVeilBudget';
 import type { PlaceDigVeilDispatchInput } from '../@types/PlaceDigVeilDispatchInput';
 import type { IsmMapPlaceDigVeil } from '../@types/IsmMapPlaceDigVeil';

@@ -12,9 +12,9 @@ import { bindGroupLayout } from '../../../../../../packages/shared/src/services/
 import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
 import { PLACE_DUST_LAYOUT, PLACE_DUST_PIPELINE } from './ismMapPlacePipelines';
 
-import { packPlaceDustParams, PLACE_DUST_PARAMS_BUFFER_SIZE } from './packPlaceDustParams';
-import type { PlaceDustParamsInput } from './packPlaceDustParams';
-import { FIELD_COMPONENT_FLOATS } from '../../header/render/packFieldUniforms';
+import { packPlaceDustParams, PLACE_DUST_PARAMS_BUFFER_SIZE } from '../utils/packPlaceDustParams';
+import type { PlaceDustParamsInput } from '../utils/packPlaceDustParams';
+import { FIELD_COMPONENT_FLOATS } from '../../header/utils/packFieldUniforms';
 import { MAX_PARTICLE_COUNT } from '../../dust/utils/dustParticleCloud';
 import type { PlaceDustDispatchInput } from '../@types/PlaceDustDispatchInput';
 import type { IsmMapPlaceDust } from '../@types/IsmMapPlaceDust';

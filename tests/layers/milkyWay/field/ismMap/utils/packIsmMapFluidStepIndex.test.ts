@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import {
   packIsmMapFluidStepIndex,
   ISM_MAP_FLUID_STEP_INDEX_FLOATS,
-} from '../../../../../../src/layers/milkyWay/field/ismMap/render/packIsmMapFluidStepIndex';
+} from '../../../../../../src/layers/milkyWay/field/ismMap/utils/packIsmMapFluidStepIndex';
 import type { IsmMapFluidEvent } from '../../../../../../src/layers/milkyWay/field/ismMap/@types/IsmMapFluidEvent';
 import { layoutWgslStruct } from '../../../../../../tools/utils/wgsl/layoutWgslStruct';
 import { parseWgslStructFields } from '../../../../../../tools/utils/wgsl/parseWgslStructFields';

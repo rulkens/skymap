@@ -14,7 +14,7 @@
  * the tool's `createGalaxyModel.ts` `rebuildBubblePlacements` sizes the buffer to
  * `relics.length + cavities.length` and expects that contiguous layout.
  */
-import type { DustBubblePlacement } from '../dust/@types/DustBubblePlacement';
+import type { DustBubblePlacement } from '../../dust/@types/DustBubblePlacement';
 
 /** Floats per instance: a vec4 (center.xyz, radius) then a kind lane. */
 export const BUBBLE_RECORD_FLOATS = 5;

@@ -37,7 +37,7 @@ import { HII_TIER_KINDS, mapHiiTiers } from '../starFormation/data/hiiTiers';
 
 import { createStageGraph } from '../../../../services/gpu/lib/createStageGraph';
 
-import { buildFieldHeaderInputs } from '../header/render/buildFieldHeaderInputs';
+import { buildFieldHeaderInputs } from '../header/utils/buildFieldHeaderInputs';
 import { createBubblePresentPipeline } from '../pipelines/render/createBubblePresentPipeline';
 import { createFieldPipelines } from '../pipelines/render/createFieldPipelines';
 import type { FieldBindGroups } from '../pipelines/@types/FieldBindGroups';
@@ -52,7 +52,7 @@ import {
   FIELD_HEADER_BUFFER_SIZE,
   FIELD_HEADER_FLOATS,
   packFieldHeaderUniforms,
-} from '../header/render/packFieldUniforms';
+} from '../header/utils/packFieldUniforms';
 import DUST_NOISE_BAKE from '../../../../services/gpu/shaders/milkyWay/field/dustNoiseBake.wesl?static';
 import STAR_GRAIN_BAKE from '../../../../services/gpu/shaders/milkyWay/field/starGrainBake.wesl?static';
 import WARP_NOISE_BAKE from '../../../../services/gpu/shaders/milkyWay/field/warpNoiseBake.wesl?static';

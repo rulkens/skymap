@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import {
   packFieldComponents,
   FIELD_COMPONENT_FLOATS,
-} from '../../../../src/layers/milkyWay/field/header/render/packFieldUniforms';
+} from '../../../../src/layers/milkyWay/field/header/utils/packFieldUniforms';
 import type { GalaxyFieldComponent } from '../../../../src/layers/milkyWay/field/mixture/@types/GalaxyFieldComponent';
 import { layoutWgslStruct } from '../../../../tools/utils/wgsl/layoutWgslStruct';
 import { parseWgslStructFields } from '../../../../tools/utils/wgsl/parseWgslStructFields';

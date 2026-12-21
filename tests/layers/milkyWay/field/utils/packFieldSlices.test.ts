@@ -5,8 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { packFieldSlices } from '../../../../../src/layers/milkyWay/field/render/packFieldSlices';
-import { FIELD_COMPONENT_FLOATS } from '../../../../../src/layers/milkyWay/field/header/render/packFieldUniforms';
+import { packFieldSlices } from '../../../../../src/layers/milkyWay/field/utils/packFieldSlices';
+import { FIELD_COMPONENT_FLOATS } from '../../../../../src/layers/milkyWay/field/header/utils/packFieldUniforms';
 import type { GalaxyFieldComponent } from '../../../../../src/layers/milkyWay/field/mixture/@types/GalaxyFieldComponent';
 
 const component = (amplitude: number): GalaxyFieldComponent => ({

@@ -11,8 +11,8 @@ import { describe, expect, it } from 'vitest';
 import {
   packPlaceArmSpurCloudParams,
   PLACE_ARM_SPUR_CLOUD_PARAMS_FLOATS,
-} from '../../../../../../src/layers/milkyWay/field/placement/render/packPlaceArmSpurCloudParams';
-import type { PlaceArmSpurCloudParamsInput } from '../../../../../../src/layers/milkyWay/field/placement/render/packPlaceArmSpurCloudParams';
+} from '../../../../../../src/layers/milkyWay/field/placement/utils/packPlaceArmSpurCloudParams';
+import type { PlaceArmSpurCloudParamsInput } from '../../../../../../src/layers/milkyWay/field/placement/utils/packPlaceArmSpurCloudParams';
 import { layoutWgslStruct } from '../../../../../../tools/utils/wgsl/layoutWgslStruct';
 import { parseWgslStructFields } from '../../../../../../tools/utils/wgsl/parseWgslStructFields';
 import { readShaderSource } from '../../../../../../tools/utils/wgsl/readShaderSource';

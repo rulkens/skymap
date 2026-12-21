@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { buildFieldHeaderInputs } from '../../../../../../src/layers/milkyWay/field/header/render/buildFieldHeaderInputs';
+import { buildFieldHeaderInputs } from '../../../../../../src/layers/milkyWay/field/header/utils/buildFieldHeaderInputs';
 import { deriveFrameView } from '../../../../../../tools/galaxy-renderer/src/engine/frame/deriveFrameView';
 import { deriveFieldFrameLanes } from '../../../../../../src/layers/milkyWay/field/host/utils/deriveFieldFrameLanes';
 import { FIELD_CALIBRATION } from '../../../../../../src/layers/milkyWay/field/data/fieldCalibration';

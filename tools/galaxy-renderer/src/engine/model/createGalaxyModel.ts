@@ -42,7 +42,7 @@ import { orientationCoherenceStats } from '../ismMap/orientationCoherenceStats';
 import {
   BUBBLE_RECORD_FLOATS,
   packBubbleInstances,
-} from '../../../../../src/layers/milkyWay/field/render/packBubbleInstances';
+} from '../../../../../src/layers/milkyWay/field/overlay/utils/packBubbleInstances';
 import type { GalaxyFieldExtra } from '../../../../../src/layers/milkyWay/field/mixture/@types/GalaxyFieldExtra';
 import { BUBBLE_BUDGET } from '../../../../../src/layers/milkyWay/field/dust/data/bubbleBudget';
 import { HII_CAVITY_BUDGET } from '../../../../../src/layers/milkyWay/field/dust/data/hiiCavityBudget';

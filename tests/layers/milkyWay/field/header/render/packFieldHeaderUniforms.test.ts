@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import {
   FIELD_HEADER_FLOATS,
   packFieldHeaderUniforms,
-} from '../../../../../../src/layers/milkyWay/field/header/render/packFieldUniforms';
+} from '../../../../../../src/layers/milkyWay/field/header/utils/packFieldUniforms';
 import type { FieldHeaderInput } from '../../../../../../src/layers/milkyWay/field/header/@types/FieldHeaderInput';
 import { layoutWgslStruct } from '../../../../../../tools/utils/wgsl/layoutWgslStruct';
 import { parseWgslStructFields } from '../../../../../../tools/utils/wgsl/parseWgslStructFields';

@@ -10,8 +10,8 @@ import { describe, expect, it } from 'vitest';
 import {
   packPlaceDustParams,
   PLACE_DUST_PARAMS_FLOATS,
-} from '../../../../../../src/layers/milkyWay/field/placement/render/packPlaceDustParams';
-import type { PlaceDustParamsInput } from '../../../../../../src/layers/milkyWay/field/placement/render/packPlaceDustParams';
+} from '../../../../../../src/layers/milkyWay/field/placement/utils/packPlaceDustParams';
+import type { PlaceDustParamsInput } from '../../../../../../src/layers/milkyWay/field/placement/utils/packPlaceDustParams';
 import { layoutWgslStruct } from '../../../../../../tools/utils/wgsl/layoutWgslStruct';
 import { parseWgslStructFields } from '../../../../../../tools/utils/wgsl/parseWgslStructFields';
 import { readShaderSource } from '../../../../../../tools/utils/wgsl/readShaderSource';

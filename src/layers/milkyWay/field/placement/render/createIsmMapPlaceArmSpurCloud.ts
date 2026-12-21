@@ -14,11 +14,11 @@ import { PLACE_ARM_SPUR_CLOUD_LAYOUT, PLACE_ARM_SPUR_CLOUD_PIPELINE } from './is
 import {
   packPlaceArmSpurCloudParams,
   PLACE_ARM_SPUR_CLOUD_PARAMS_BUFFER_SIZE,
-} from './packPlaceArmSpurCloudParams';
-import { ARM_SPUR_CLOUD_RECORD_FLOATS, packArmSpurCloudRecords } from './packArmSpurCloudRecords';
+} from '../utils/packPlaceArmSpurCloudParams';
+import { ARM_SPUR_CLOUD_RECORD_FLOATS, packArmSpurCloudRecords } from '../utils/packArmSpurCloudRecords';
 import { createGrowOnlyRecordBuffer } from '../../render/createGrowOnlyRecordBuffer';
 import { discLightScaleLength } from '../../mixture/utils/discLightScaleLength';
-import { FIELD_COMPONENT_FLOATS } from '../../header/render/packFieldUniforms';
+import { FIELD_COMPONENT_FLOATS } from '../../header/utils/packFieldUniforms';
 import { SPUR_CLOUD_MAX_COUNT } from '../../armClouds/data/spurCloudMaxCount';
 import type { PlaceArmSpurCloudDispatchInput } from '../@types/PlaceArmSpurCloudDispatchInput';
 import type { IsmMapPlaceArmSpurCloud } from '../@types/IsmMapPlaceArmSpurCloud';
