@@ -1,9 +1,7 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
 import type { ResizableBufferSpec } from '../../../../@types/rendering/resources/ResizableBufferSpec';
-import type { ColumnsSpec } from '../../../../@types/rendering/resources/ColumnsSpec';
 import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
-import type { MARKER_COLUMNS } from '../data/structureMarkerColumns.constants';
 import type { StructureMarkerSourceSpecs } from './StructureMarkerSourceSpecs';
 
 /**
@@ -24,8 +22,5 @@ export type StructureMarkersDef = RendererDef<
 
     /** Marker instances; `drawStructureMarkers` grows and rewrites it each draw. */
     instances: ResizableBufferSpec;
-
-    /** The markers as one column per vertex field, packed here before the `instances` upload; see `scratchColumns`. */
-    columns: ColumnsSpec<typeof MARKER_COLUMNS>;
   } & StructureMarkerSourceSpecs
 >;

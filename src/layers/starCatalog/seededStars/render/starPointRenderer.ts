@@ -1,6 +1,5 @@
 import type { StarPointRenderer } from '../@types/StarPointRenderer';
 import type { StarPointRendererOptions } from '../@types/StarPointRendererOptions';
-import { scratch } from '../../../../services/gpu/resources/scratch';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
@@ -33,10 +32,6 @@ export function createStarPointRenderer(
         instances: vertexBuffer(
           VIEW_SLOT_COUNT * STAR_POINT_CAPACITY * STAR_POINTS_INSTANCE_LAYOUT[0].arrayStride,
         ),
-        // One view's stars as columns, packed by `drawStarPoints` then uploaded to its block.
-        position: scratch({ floats: STAR_POINT_CAPACITY * 3 }),
-        color: scratch({ floats: STAR_POINT_CAPACITY * 3 }),
-        absMag: scratch({ floats: STAR_POINT_CAPACITY }),
       },
     }),
   );

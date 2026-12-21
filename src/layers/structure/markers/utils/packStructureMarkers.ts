@@ -2,24 +2,22 @@ import type { StructureMarkerBatch } from '../@types/StructureMarkerBatch';
 import type { StructureMarkerDescriptor } from '../@types/StructureMarkerDescriptor';
 import type { StructureId } from '../../../../@types/data/structure/StructureId';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import type { ColumnPool } from '../../../../@types/rendering/resources/ColumnPool';
-import type { ScratchColumns } from '../../../../@types/rendering/resources/ScratchColumns';
-import { columnsFor } from '../../../../services/gpu/resources/columnsFor';
-import type { MARKER_COLUMNS } from '../data/structureMarkerColumns.constants';
+import { stageVertices } from '../../../../utils/gpu/stageVertices';
+import { MARKER_VERTEX_BUFFERS } from '../render/layouts/structureMarkerVertexLayout';
+
+const LAYOUT = MARKER_VERTEX_BUFFERS[0];
 
 /**
- * Partition `descriptors` by category into the pool's columns, returned (order kept within a category, growing
- * the columns to fit: truncating would drop whole categories and desync the pick index), packed
+ * Partition `descriptors` by category into the shared vertex staging, returned (order kept within a
+ * category, growing it to fit: truncating would drop whole categories and desync the pick index), packed
  * relative to `camPos`. Positions subtract in f64 BEFORE the f32 write narrows them, or a
  * nearby marker would quantise onto a coarse grid.
  */
 export function packStructureMarkers(
-  device: GPUDevice,
-  pool: ColumnPool<typeof MARKER_COLUMNS>,
   batch: StructureMarkerBatch,
   descriptors: readonly StructureMarkerDescriptor[],
   camPos: Readonly<Vec3>,
-): ScratchColumns<typeof MARKER_COLUMNS> {
+): Float32Array {
   const { categories, owned, counts, offsets } = batch;
   batch.eye[0] = camPos[0];
   batch.eye[1] = camPos[1];
@@ -33,22 +31,33 @@ export function packStructureMarkers(
     offsets[c] = acc;
     acc += counts[c];
   }
-  const columns = columnsFor(device, pool, acc);
+  const staging = stageVertices(LAYOUT, acc);
+  const stride = LAYOUT.arrayStride >> 2;
+  const { fields } = LAYOUT.record;
+  const positionAt = fields.positionAndRadius!.offset >> 2;
+  const haloAt = fields.haloColorAndAlpha!.offset >> 2;
+  const ringAt = fields.ringColorAndAlpha!.offset >> 2;
+  const pickableAt = fields.pickable!.offset >> 2;
 
   const cursor: Record<StructureId, number> = { ...offsets };
-  const { positionAndRadius, haloColorAndAlpha, ringColorAndAlpha, pickable } = columns;
   for (const d of descriptors) {
     if (!owned.has(d.category)) continue;
-    const row = cursor[d.category]++;
-    const at = row * 4;
-    positionAndRadius[at] = d.worldPos[0] - camPos[0];
-    positionAndRadius[at + 1] = d.worldPos[1] - camPos[1];
-    positionAndRadius[at + 2] = d.worldPos[2] - camPos[2];
-    positionAndRadius[at + 3] = d.radiusMpc;
-    haloColorAndAlpha.set(d.haloColor, at);
-    ringColorAndAlpha.set(d.ringColor, at);
-    pickable[row] = d.pickable ? 1 : 0;
+    const w = cursor[d.category]++ * stride;
+    const { worldPos, haloColor: h, ringColor: r } = d;
+    staging[w + positionAt] = worldPos[0] - camPos[0];
+    staging[w + positionAt + 1] = worldPos[1] - camPos[1];
+    staging[w + positionAt + 2] = worldPos[2] - camPos[2];
+    staging[w + positionAt + 3] = d.radiusMpc;
+    staging[w + haloAt] = h[0];
+    staging[w + haloAt + 1] = h[1];
+    staging[w + haloAt + 2] = h[2];
+    staging[w + haloAt + 3] = h[3];
+    staging[w + ringAt] = r[0];
+    staging[w + ringAt + 1] = r[1];
+    staging[w + ringAt + 2] = r[2];
+    staging[w + ringAt + 3] = r[3];
+    staging[w + pickableAt] = d.pickable ? 1 : 0;
     batch.total++;
   }
-  return columns;
+  return staging;
 }

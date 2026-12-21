@@ -11,7 +11,7 @@ import { MARKER_CAMERA_UNIFORMS } from '../uniforms/structureMarkerCameraUniform
 import { narrowMat4 } from '../../../../../utils/math/narrowMat4';
 import { rebaseViewProj } from '../../../../../utils/camera/projection/rebaseViewProj';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
-import { writeVertices } from '../../../../../utils/gpu/writeVertices';
+import { uploadVertices } from '../../../../../utils/gpu/uploadVertices';
 import { packStructureMarkers } from '../../utils/packStructureMarkers';
 import { MARKER_CAMERA_LAYOUT } from '../layouts/structureMarkerCameraLayout';
 import { MARKER_SOURCE_LAYOUT } from '../layouts/structureMarkerSourceLayout';
@@ -38,11 +38,11 @@ export const drawStructureMarkers: DrawFn<
 > = (pass, markers, batch, descriptors, camPos, viewProj, viewportPx, pxPerRad) => {
   const { device, pipelines, resources } = markers;
   const { instances, camera, fade } = resources;
-  const columns = packStructureMarkers(device, resources.columns, batch, descriptors, camPos);
+  const staging = packStructureMarkers(batch, descriptors, camPos);
   if (batch.total === 0) return;
 
   const buffer = ensureBufferBytes(device, instances, batch.total * LAYOUT.arrayStride);
-  writeVertices(device, buffer, LAYOUT, columns, batch.total);
+  uploadVertices(device, buffer, LAYOUT, staging, batch.total);
 
   writeUniformBuffer(device, camera, MARKER_CAMERA_UNIFORMS, {
     viewProj: narrowMat4(rebaseViewProj(viewProj, batch.eye)),
