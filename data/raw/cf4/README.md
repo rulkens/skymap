@@ -91,9 +91,9 @@ slices (`v_mean` for the velocity RGB, `d_mean` for the δ alpha channel).
 
 ```
 curl -L -o data/raw/cf4/v_mean_CF4pp.npy \
-  https://skymap-data.rulkens.com/data/raw/cf4/v_mean_CF4pp.npy
+  https://data.cosmomap.org/data/raw/cf4/v_mean_CF4pp.npy
 curl -L -o data/raw/cf4/d_mean_CF4pp.npy \
-  https://skymap-data.rulkens.com/data/raw/cf4/d_mean_CF4pp.npy
+  https://data.cosmomap.org/data/raw/cf4/d_mean_CF4pp.npy
 npm run build-flow-field    # pure-TS → public/data/flowfield.scfd
 ```
 

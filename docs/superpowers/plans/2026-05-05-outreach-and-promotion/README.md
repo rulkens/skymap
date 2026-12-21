@@ -134,7 +134,7 @@ CosmoMap is a personal didactic project that happens to be a useful tool. Outrea
   - Hero GIF: `file` + `ls -lh` + visual loop check
   - DOI: `curl -sI` returns 302 redirect
   - CITATION.cff: `grep` for non-TODO `doi:` line, GitHub sidebar widget renders BibTeX
-  - HyperLEDA R2 upload: `curl -sI https://skymap-data.rulkens.com/data/hyperleda_pa.csv.gz` returns 200
+  - HyperLEDA R2 upload: `curl -sI https://data.cosmomap.org/data/hyperleda_pa.csv.gz` returns 200
   - JOSS paper: `wc -w` and citekey diff against bib
   - HN: HN Firebase API for score/comments
   - Bluesky/Reddit: visit profile, confirm thread is live and chained

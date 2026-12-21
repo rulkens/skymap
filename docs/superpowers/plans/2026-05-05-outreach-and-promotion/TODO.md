@@ -36,7 +36,7 @@ locally (it's resumable and the README still documents the fallback).
 
 - [x] CSV exists at `data/raw/hyperleda_pa.csv` — 52,178 rows queried, 41,332 with PA
 - [x] Compressed `hyperleda_pa.csv.gz` synced to R2
-- [x] Verify upload: `curl -sI https://skymap-data.rulkens.com/data/hyperleda_pa.csv.gz` returns 200 (verified 2026-05-07)
+- [x] Verify upload: `curl -sI https://data.cosmomap.org/data/hyperleda_pa.csv.gz` returns 200 (verified 2026-05-07)
 
 ## Task 3: JOSS paper draft
 

@@ -57,7 +57,7 @@ gh release create v0.2.0 \
 
 - **Deep-link focus** — `#focus=m81`-style URLs fly the camera to any named galaxy on load; shareable links to specific galaxies now work.
 - **App.tsx hook refactor** — React state model cleaned up; camera, selection, and UI hooks are now properly separated (#15).
-- **R2 catalog distribution** — `.bin` catalog files served from `skymap-data.rulkens.com` (Cloudflare R2) instead of bundled in the Workers deploy; no per-file size cap, egress-free.
+- **R2 catalog distribution** — `.bin` catalog files served from `data.cosmomap.org` (Cloudflare R2) instead of bundled in the Workers deploy; no per-file size cap, egress-free.
 - **HyperLEDA cache via R2** — `hyperleda_pa.csv.gz` downloadable from R2; contributors no longer need a 1-hour `npm run fetch-hyperleda` run before building with real orientation data.
 
 ## Cite this release
