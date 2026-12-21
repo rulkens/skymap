@@ -45,4 +45,24 @@ describe('InterstellarDustTuningSectionContainer', () => {
     expect(selectInterstellarDust(store.getState()).view).toBe('density');
     expect(sliders(container)).toEqual(['Density', 'Contrast']);
   });
+
+  it("offers a palette in the density view only, and writes the density look's", () => {
+    const { store } = createTestStore();
+    const { getByLabelText, queryByLabelText } = render(
+      <Provider store={store}>
+        <InterstellarDustTuningSectionContainer />
+      </Provider>,
+    );
+    expect(queryByLabelText('Palette')).toBeNull();
+    fireEvent.change(getByLabelText('View'), { target: { value: 'glow' } });
+    expect(queryByLabelText('Palette')).toBeNull();
+
+    fireEvent.change(getByLabelText('View'), { target: { value: 'density' } });
+    const palette = getByLabelText('Palette') as HTMLSelectElement;
+    expect(palette.value).toBe('inferno');
+    fireEvent.change(palette, { target: { value: 'magma' } });
+    const dust = selectInterstellarDust(store.getState());
+    expect(dust.density.paletteId).toBe('magma');
+    expect(dust.glow.paletteId).toBe('dust');
+  });
 });
