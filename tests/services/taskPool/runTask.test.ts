@@ -12,8 +12,17 @@ class StubWorker {
   constructor() {
     StubWorker.all.push(this);
   }
+  terminated = false;
+  throwOnPost: Error | null = null;
   postMessage(request: TaskRequest): void {
+    if (this.throwOnPost) throw this.throwOnPost;
     this.sent.push(request);
+  }
+  terminate(): void {
+    this.terminated = true;
+  }
+  fail(message: string): void {
+    this.onerror?.({ message } as ErrorEvent);
   }
   reply(reply: TaskReply): void {
     this.onmessage?.({ data: reply } as MessageEvent<TaskReply>);
@@ -44,8 +53,8 @@ it('runTask resolves in call order through a one-worker FIFO', async () => {
   expect(StubWorker.all).toHaveLength(1);
   expect(worker.sent.map((r) => r.args[0])).toEqual([1]);
   for (let step = 0; step < 3; step++) {
-    const { id } = requestAt(worker, step);
-    worker.reply({ id, ok: true, value: { pong: step, bytes: new Uint8Array(0) } });
+    requestAt(worker, step);
+    worker.reply({ ok: true, value: { pong: step, bytes: new Uint8Array(0) } });
     await Promise.resolve();
     expect(worker.sent.map((r) => r.args[0])).toEqual([1, 2, 3].slice(0, step + 2));
   }
@@ -58,13 +67,54 @@ it('a task throw rejects with its message', async () => {
   const failing = runTask('ping', 1);
   const next = runTask('ping', 2);
   const [worker] = StubWorker.all as [StubWorker];
-  worker.reply({ id: requestAt(worker, 0).id, ok: false, error: 'bad input' });
+  worker.reply({ ok: false, error: 'bad input' });
   await expect(failing).rejects.toThrow('bad input');
   // The failed task freed its worker: the queued call still runs.
   worker.reply({
-    id: requestAt(worker, 1).id,
     ok: true,
     value: { pong: 3, bytes: new Uint8Array(0) },
   });
   await expect(next).resolves.toMatchObject({ pong: 3 });
+});
+
+it('a worker error rejects its job and the next job runs on a fresh worker', async () => {
+  const runTask = await loadRunTask();
+  const failing = runTask('ping', 1);
+  const [dead] = StubWorker.all as [StubWorker];
+  dead.fail('chunk 404');
+  await expect(failing).rejects.toThrow('chunk 404');
+  expect(dead.terminated).toBe(true);
+  const retry = runTask('ping', 2);
+  expect(StubWorker.all).toHaveLength(2);
+  const fresh = StubWorker.all[1] as StubWorker;
+  expect(fresh.sent.map((r) => r.args[0])).toEqual([2]);
+  fresh.reply({ ok: true, value: { pong: 2, bytes: new Uint8Array(0) } });
+  await expect(retry).resolves.toMatchObject({ pong: 2 });
+});
+
+it('a postMessage throw rejects that job and frees the worker', async () => {
+  const runTask = await loadRunTask();
+  // Spawn the pool, then make the first post throw.
+  const warm = runTask('ping', 0);
+  const [worker] = StubWorker.all as [StubWorker];
+  worker.reply({ ok: true, value: { pong: 0, bytes: new Uint8Array(0) } });
+  await warm;
+  worker.throwOnPost = new Error('DataCloneError');
+  await expect(runTask('ping', 1)).rejects.toThrow('DataCloneError');
+  worker.throwOnPost = null;
+  const next = runTask('ping', 2);
+  expect(worker.sent.map((r) => r.args[0])).toEqual([0, 2]);
+  worker.reply({ ok: true, value: { pong: 2, bytes: new Uint8Array(0) } });
+  await expect(next).resolves.toMatchObject({ pong: 2 });
+});
+
+it('an unpinned job takes the highest free worker, leaving worker 0 for pinned jobs', async () => {
+  vi.stubGlobal('navigator', { hardwareConcurrency: 3 });
+  const runTask = await loadRunTask();
+  const call = runTask('ping', 1);
+  const [w0, w1] = StubWorker.all as [StubWorker, StubWorker];
+  expect(w0.sent).toHaveLength(0);
+  expect(w1.sent.map((r) => r.args[0])).toEqual([1]);
+  w1.reply({ ok: true, value: { pong: 1, bytes: new Uint8Array(0) } });
+  await call;
 });

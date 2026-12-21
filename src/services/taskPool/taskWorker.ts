@@ -9,16 +9,16 @@ import type { TaskRequest } from './@types/TaskRequest';
 import { TASKS } from './taskRegistry';
 import { transferablesOf } from './transferablesOf';
 
-self.onmessage = async ({ data: { id, name, args } }: MessageEvent<TaskRequest>) => {
+self.onmessage = async ({ data: { name, args } }: MessageEvent<TaskRequest>) => {
   try {
     const mod: Record<string, TaskFn> = await TASKS[name].load();
     const value = (await (mod[name] as (...a: Plain[]) => Plain | Promise<Plain>)(
       ...args,
     )) as Plain;
-    const reply: TaskReply = { id, ok: true, value };
+    const reply: TaskReply = { ok: true, value };
     self.postMessage(reply, { transfer: transferablesOf(value) });
   } catch (e) {
-    const reply: TaskReply = { id, ok: false, error: e instanceof Error ? e.message : String(e) };
+    const reply: TaskReply = { ok: false, error: e instanceof Error ? e.message : String(e) };
     self.postMessage(reply);
   }
 };

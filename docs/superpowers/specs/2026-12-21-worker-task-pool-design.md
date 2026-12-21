@@ -80,7 +80,7 @@ export function runTask<N extends TaskName>(
 
 - `TaskFnOf<N>` is the module's single export, resolved from the `import()` type.
 - Return type must extend `Plain`; the compiler refuses a task returning a function or class instance.
-- Worker protocol: `{ id, name, args }` in, `{ id, ok, value | error }` out. `transfer` = every `ArrayBuffer` found by a shallow walk of the result (typed-array `.buffer`s, own enumerable props, arrays). Args are cloned, not transferred (callers keep their data).
+- Worker protocol: `{ name, args }` in, `{ ok, value | error }` out; a reply pairs with its job by the worker slot. `transfer` = every `ArrayBuffer` found by a shallow walk of the result (typed-array `.buffer`s, own enumerable props, arrays). Args are cloned, not transferred (callers keep their data).
 - The worker holds no state except the loaded module cache; a stateful task (field model) keeps its state in its own module scope. Tasks route to the pool FIFO; a stateful task must run on ONE worker (see below).
 - Rejection: a task throw becomes a rejected promise carrying the message; the asset slot's retry applies.
 - Inline under Node: `typeof Worker === 'undefined'` -> `await TASKS[name]()` then call. Same code path in tests, no injection.

@@ -1,6 +1,6 @@
 import type { Plain } from './Plain';
 
-/** TaskReply: worker to main; a task throw arrives as `ok: false` with the message. */
+/** TaskReply: worker to main, paired with its job by the slot; a task throw is `ok: false` with the message. */
 export type TaskReply =
-  | { readonly id: number; readonly ok: true; readonly value: Plain }
-  | { readonly id: number; readonly ok: false; readonly error: string };
+  | { readonly ok: true; readonly value: Plain }
+  | { readonly ok: false; readonly error: string };
