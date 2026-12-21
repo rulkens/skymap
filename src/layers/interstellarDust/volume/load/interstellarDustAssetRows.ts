@@ -20,7 +20,7 @@ export function interstellarDustAssetRows(
     {
       key: EDENHOFER_DUST_ENTRY.id,
       slot: runtime.volume,
-      req: (tier): VolumePyramidRequest => ({
+      req: ({ tier }): VolumePyramidRequest => ({
         binBaseName: EDENHOFER_DUST_ENTRY.binBaseName,
         baseLevel: DUST_BASE_LEVEL_BY_TIER[tier],
       }),

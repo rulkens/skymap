@@ -16,7 +16,7 @@ export function starCatalogAssetRows(
       return {
         key: id,
         slot: runtime.catalogs.get(id)!,
-        req: (tier) => ({ source: id, tier }),
+        req: ({ tier }) => ({ source: id, tier }),
         demand: { near: { band: 'survey', edge: 'out', lead: 10, release: 100 } },
         priority: 50, // one rank for every star catalog: the Earth boot view's own scale rung
         gates: { address: 'starCatalog', item: id },

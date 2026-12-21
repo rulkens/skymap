@@ -52,7 +52,6 @@ export const drawDustExtinction: DrawFn<
       volume: volume.texture,
       volumeSampler: resources.volumeSampler,
       jitterMask,
-      occupancy: volume.occupancyTexture,
     }),
   );
   pass.setBindGroup(

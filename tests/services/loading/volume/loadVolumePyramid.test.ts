@@ -27,6 +27,8 @@ const SIDECAR: VolumePyramidSidecar = {
   frame: 'equatorial-cartesian',
   dataBox: { originVox: [0, 0, 0], dims: [16, 16, 8] },
   levelMax: [4, 3, 2, 1],
+  codeCurve: 'log1p',
+  codeTop: 4,
 };
 const PREFIX = '/data/volume-pyramid/v2/tiny';
 const LEVEL_BYTES = { 1: 256, 2: 32, 3: 4 };

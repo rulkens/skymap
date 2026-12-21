@@ -25,7 +25,7 @@ export function cosmicWebDensityAssetRows(
       slot: runtime.slots[entry.id],
       // The workbench request carries no `baseLevel`, so a tier flip leaves it unchanged and the
       // demand loop never reloads it.
-      req: (tier): CosmicWebDensityReq =>
+      req: ({ tier }): CosmicWebDensityReq =>
         entry.storage === 'pyramid'
           ? {
               storage: 'pyramid',

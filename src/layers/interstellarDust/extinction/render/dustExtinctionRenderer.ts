@@ -12,7 +12,7 @@ import { dustExtinctionPipeline } from './pipelines/dustExtinctionPipeline';
 
 /**
  * dustExtinctionRenderer — the fullscreen extinction march into the `rgba32uint` extinction row
- * (`shaders/dustExtinction/`). The pyramid, its occupancy texture and the region texture belong to
+ * (`shaders/dustExtinction/`). The pyramid and the region texture belong to
  * the slot and the region host, the jitter mask to the glow's volume renderer: the march binds them
  * per draw, so a replaced one is a new bind group by itself.
  */

@@ -7,7 +7,7 @@ import type { DustVolume } from '../../../../../src/layers/interstellarDust/volu
 
 describe('dustGlowVolume', () => {
   it('divides the gain by the populated range ceiling and leaves the slot volume alone', () => {
-    const slot = { gain: 1, nativePeak: 5 } as unknown as DustVolume;
+    const slot = { gain: 1, codeTop: 5 } as unknown as DustVolume;
     const glow = dustGlowVolume(slot);
     expect(glow.gain).toBe(1 / EDENHOFER_DUST_ENTRY.valueCeiling);
     expect(slot.gain).toBe(1);
