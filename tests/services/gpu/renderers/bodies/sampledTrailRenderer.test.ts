@@ -5,6 +5,8 @@ import type { SampledTrail } from '../../../../../src/@types/rendering/sampledTr
 import type { SampledTrailGeometry } from '../../../../../src/@types/rendering/sampledTrailRenderer/SampledTrailGeometry';
 import type { SceneBodyId } from '../../../../../src/@types/scene/SceneBodyId';
 import { ready } from '../../../../../src/services/gpu/ready';
+import { SAMPLED_TRAIL_INITIAL_VERTICES } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailInitialVertices';
+import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailVertexStride';
 import { SAMPLED_TRAIL_SLOT_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailSlotStride';
 import { drawSampledTrails } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawSampledTrails';
 import { createSampledTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/sampledTrailRenderer';
@@ -45,6 +47,26 @@ describe('sampledTrailRenderer', () => {
     expect(device.calls.writeBuffer).toHaveLength(1);
     uploadTrailGeometry(trails, [track()]);
     expect(device.calls.writeBuffer).toHaveLength(2);
+  });
+
+  it('grows the track buffer for tracks past the initial capacity and writes every vertex', async () => {
+    const { device, trails } = await setup();
+    const vertices = SAMPLED_TRAIL_INITIAL_VERTICES + 10;
+    const long: SampledTrail = {
+      id: 'probe',
+      whole: { ...piece(), relMpc: new Float64Array(vertices * 3) },
+      near: [],
+    };
+    const tracks = [long];
+    uploadTrailGeometry(trails, tracks);
+    const buffer = trails.resources.geometry.buffer;
+    expect(buffer.size).toBeGreaterThanOrEqual(vertices * SAMPLED_TRAIL_VERTEX_STRIDE);
+    const write = device.calls.writeBuffer.at(-1)!;
+    expect(write.buffer).toBe(buffer);
+    expect((write.data as Float32Array).length).toBe(vertices * 6);
+    // The key survives the regrow, so the same tracks array is not uploaded twice.
+    uploadTrailGeometry(trails, tracks);
+    expect(device.calls.writeBuffer.at(-1)).toBe(write);
   });
 
   it('gives draw i uniform slot i', async () => {

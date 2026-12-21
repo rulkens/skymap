@@ -19,6 +19,7 @@ export function ensureBufferBytes(
       kind: 'storageBuffer',
       label: growable.spec.label,
       bytes: size,
+      extraUsage: growable.spec.extraUsage,
     });
   }
   return growable.buffer;

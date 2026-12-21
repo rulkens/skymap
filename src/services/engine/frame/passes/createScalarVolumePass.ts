@@ -10,6 +10,10 @@
 import type { ShowKey } from '../../../../@types/animation/ShowKey';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { ScalarVolumePassRow } from '../../../../@types/engine/frame/ScalarVolumePassRow';
+import type { Ready } from '../../../../@types/rendering/Ready';
+import type { VolumeFieldDef } from '../../../gpu/renderers/volumeField/@types/VolumeFieldDef';
+import type { VolumeLevelsDef } from '../../../gpu/renderers/volumeField/@types/VolumeLevelsDef';
+import { drawVolumeFields } from '../../../gpu/renderers/volumeField/render/draw/drawVolumeFields';
 
 export function createScalarVolumePass<Id extends string, K extends ShowKey = ShowKey>(
   row: ScalarVolumePassRow<Id, K>,
@@ -21,32 +25,34 @@ export function createScalarVolumePass<Id extends string, K extends ShowKey = Sh
     fade: erased.fade,
 
     drawRenderers: (state) => ({
-      renderer: erased.renderer,
-      ...(erased.levelsWanted(state) ? { levels: erased.renderer.levels } : {}),
+      field: erased.renderer,
+      ...(erased.levelsWanted(state) ? { levels: erased.levels } : {}),
     }),
 
     enabled(state, ctx, _view, fade) {
       return erased.liveness(state, ctx, fade) !== null;
     },
 
-    draw(pass, view, ctx, state, _renderers, fade) {
+    draw(pass, view, ctx, state, renderers, fade) {
       const liveness = erased.liveness(state, ctx, fade);
       if (liveness === null) return;
 
+      // `levels` is absent unless `levelsWanted` declared it.
+      const { field, levels } = renderers as {
+        field: Ready<VolumeFieldDef>;
+        levels?: Ready<VolumeLevelsDef>;
+      };
       const { width: vw, height: vh } = ctx.snapshot.renderTargets.sizeOf(row.targetId);
-      row.renderer.draw(
-        pass,
-        view.vp,
-        [vw, vh],
+      drawVolumeFields(pass, field, levels, {
+        ...liveness,
+        viewProj: view.vp,
+        viewportPx: [vw, vh],
         // A target spanning the same frustum in fewer rows scales the focal
         // term with its height (as `drawStarCut` does for its half-res row).
-        ctx.drawPxPerRad * (vh / ctx.canvasSize.height),
-        view.camPos,
-        liveness.settingsOf,
-        liveness.fadeOpacityOf,
-        liveness.regionOf,
-        erased.inputs(state, ctx),
-      );
+        pxPerRad: ctx.drawPxPerRad * (vh / ctx.canvasSize.height),
+        cameraPosWorld: view.camPos,
+        inputs: erased.inputs(state, ctx),
+      });
     },
   } as ContentPass as ContentPass<K>;
 }

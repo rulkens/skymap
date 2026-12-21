@@ -11,6 +11,8 @@ import type { BodyGlintPick } from '../../../../../src/@types/rendering/bodyPick
 import type { BodyPointPick } from '../../../../../src/@types/rendering/bodyPickRenderer/BodyPointPick';
 import { ready } from '../../../../../src/services/gpu/ready';
 import { BODY_PICK_MAX_SPHERE_DRAWS } from '../../../../../src/services/gpu/renderers/bodies/data/bodyPickMaxSphereDraws';
+import { BODY_PICK_INITIAL_POINTS } from '../../../../../src/services/gpu/renderers/bodies/data/bodyPickInitialPoints';
+import { BODY_PICK_POINT_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/bodyPickPointStride';
 import { BODY_PICK_SLOT_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/bodyPickSlotStride';
 import { drawBodyPickPoints } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
 import { drawBodyPickSphere } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickSphere';
@@ -56,15 +58,32 @@ const sphere = (packedId: number) => ({
 });
 
 describe('drawBodyPickPoints', () => {
-  it('gives two same-submit callers different uniform and instance offsets', async () => {
+  it('gives two same-submit callers their own instance buffer and bind group', async () => {
     const { pick, newPass } = await build();
     const { pass, argsOf } = newPass();
     drawBodyPickPoints(pass, pick, points([pt(1, 0)]));
     drawBodyPickPoints(pass, pick, points([pt(2, 0)]));
     const [a, b] = argsOf('setVertexBuffer');
-    expect(a![2]).not.toBe(b![2]);
+    expect(a![1]).not.toBe(b![1]);
     const [ga, gb] = argsOf('setBindGroup');
-    expect(ga![2]).not.toEqual(gb![2]);
+    expect(ga![1]).not.toBe(gb![1]);
+  });
+
+  it('writes every point of a batch past the initial capacity, and every call past four', async () => {
+    const { pick, newPass } = await build();
+    const { device } = pick;
+    const { pass, argsOf } = newPass();
+    const big = BODY_PICK_INITIAL_POINTS + 476;
+    drawBodyPickPoints(pass, pick, points(Array.from({ length: big }, (_, i) => pt(i + 1, i))));
+    for (let call = 0; call < 5; call++) drawBodyPickPoints(pass, pick, points([pt(9, call)]));
+    expect(argsOf('draw').map((a) => a[1])).toEqual([big, 1, 1, 1, 1, 1]);
+    const writes = (device as unknown as ReturnType<typeof fakeGpuDevice>).calls.writeBuffer;
+    const instanceWrites = writes.filter((w) => w.data instanceof ArrayBuffer);
+    expect(instanceWrites[0]!.size).toBe(big * BODY_PICK_POINT_STRIDE);
+    // The last point of the big batch landed in the staging bytes the buffer was written from.
+    const last = new Uint32Array(instanceWrites[0]!.data as ArrayBuffer)[(big - 1) * 4 + 3];
+    expect(last).toBe(big);
+    expect(argsOf('setVertexBuffer')).toHaveLength(6);
   });
 
   it('beginBodyPickSubmit hands slot 0 out again', async () => {
@@ -74,7 +93,7 @@ describe('drawBodyPickPoints', () => {
     beginBodyPickSubmit(renderer);
     drawBodyPickPoints(pass, pick, points([pt(2, 0)]));
     const [a, b] = argsOf('setVertexBuffer');
-    expect(b![2]).toBe(a![2]);
+    expect(b![1]).toBe(a![1]);
   });
 
   it('an empty batch costs no slot and draws nothing', async () => {
@@ -83,7 +102,7 @@ describe('drawBodyPickPoints', () => {
     drawBodyPickPoints(pass, pick, points([]));
     drawBodyPickPoints(pass, pick, points([pt(1, 0)]));
     expect(argsOf('draw')).toEqual([[6, 1]]);
-    expect(argsOf('setVertexBuffer')[0]![2]).toBe(0);
+    expect(argsOf('setVertexBuffer')).toHaveLength(1);
   });
 
   it('the glint variant draws on its own pipeline with the wider 20-byte records', async () => {

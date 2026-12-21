@@ -924,30 +924,29 @@ describe('orbitTrailsPass.draw', () => {
     composeMock.mockImplementation(defaultImpl); // restore the default for later tests
   });
 
-  it('the layer forwards the debug flag to the renderer', () => {
-    // `enabled()` never forces the layer on for this flag — draw() just reads
-    // it alongside settings.orbitTrails.enabled and passes it straight through
-    // as renderer.draw's last argument.
+  it('declares the impostor overlay renderer only while the overlay is on', () => {
+    // A declared renderer is compiled by the executor, so off must not name it.
     const renderer = makeRendererSpy();
-    const view = makeNear0View();
+    const impostor = { label: 'impostor' };
+    const declared = (impostorOn: boolean) => {
+      const state = makeState(renderer, { impostorOn });
+      (state.gpu as unknown as Record<string, unknown>).orbitTrailImpostorRenderer = impostor;
+      return orbitTrailsPass.drawRenderers!(state, makeNear0View());
+    };
+    expect(declared(false)).toEqual({ orbits: renderer });
+    expect(declared(true)).toEqual({ orbits: renderer, impostor });
+  });
 
+  it('hands the declared impostor to the draw', () => {
+    const renderer = makeRendererSpy();
+    const impostor = { label: 'impostor' };
     orbitTrailsPass.draw(
       PASS_STUB,
-      view,
+      makeNear0View(),
       makeDrawCtx(),
       makeState(renderer, { impostorOn: true }),
-      { orbits: renderer } as never,
+      { orbits: renderer, impostor } as never,
     );
-    expect(renderer.draw.mock.calls[0]![1].showImpostor).toBe(true);
-
-    renderer.draw.mockClear();
-    orbitTrailsPass.draw(
-      PASS_STUB,
-      view,
-      makeDrawCtx(),
-      makeState(renderer, { impostorOn: false }),
-      { orbits: renderer } as never,
-    );
-    expect(renderer.draw.mock.calls[0]![1].showImpostor).toBe(false);
+    expect(renderer.draw.mock.calls[0]![1].impostor).toBe(impostor);
   });
 });

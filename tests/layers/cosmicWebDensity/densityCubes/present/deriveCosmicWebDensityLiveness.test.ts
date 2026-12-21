@@ -1,7 +1,7 @@
 /**
  * deriveCosmicWebDensityLiveness — the state reads behind live density work:
  * each field's opacity is the value core hands, scaled only by its own distance
- * bands. The clamp, band fold and `hasActiveFields` gate are the pure core's tests.
+ * bands. The clamp, band fold and `hasActiveVolumeFields` gate are the pure core's tests.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -17,10 +17,7 @@ import type { LoadState } from '../../../../../packages/shared/src/@types/loadin
 
 const runtimeWithMask = (kind: LoadState<unknown>['kind']) =>
   ({
-    renderer: {
-      hasActiveFields: (_settingsOf: unknown, fadeOpacityOf: (id: string) => number) =>
-        fadeOpacityOf('mcpm') > 0,
-    },
+    renderer: { resources: { fields: new Map([['mcpm', {}]]) } },
     jitterMaskSlot: { state: () => ({ kind }) },
   }) as unknown as CosmicWebDensityRuntime;
 const RUNTIME = runtimeWithMask('ready');

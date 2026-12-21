@@ -14,15 +14,25 @@ import { keplerianEllipse } from '../../../../utils/orbit/keplerianEllipse';
 import { apparentSizePx } from '../../../../utils/math/apparentSizePx';
 import { sceneBodyStates } from '../sceneBodyStates';
 import { drawOrbitConics } from '../drawOrbitConics';
+import { orbitImpostorRenderers } from '../orbitImpostorRenderers';
+import type { ShowKey } from '../../../../@types/animation/ShowKey';
+import type { OrbitTrailImpostorRenderer } from '../../../gpu/renderers/bodies/@types/OrbitTrailImpostorRenderer';
+import type { OrbitTrailRenderer } from '../../../gpu/renderers/bodies/@types/OrbitTrailRenderer';
 import { orbitTrailView } from '../orbitTrailView';
 import { isKind } from '../../../../utils/selection/isKind';
 import type { OrbitTrail } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrail';
 import type { BodyRef } from '../../../../@types/engine/selection/BodyRef';
 
-export const orbitTrailsPass = defineContentPass({
+export const orbitTrailsPass = defineContentPass<
+  ShowKey,
+  { orbits: OrbitTrailRenderer | null; impostor?: OrbitTrailImpostorRenderer }
+>({
   name: 'orbit-trails',
 
-  drawRenderers: (state) => ({ orbits: state.gpu.orbitTrailRenderer }),
+  drawRenderers: (state) => ({
+    orbits: state.gpu.orbitTrailRenderer,
+    ...orbitImpostorRenderers(state, state.gpu.orbitTrailImpostorRenderer),
+  }),
 
   enabled(state, ctx, _view) {
     if (state.gpu.orbitTrailRenderer === null) return false;
@@ -46,7 +56,7 @@ export const orbitTrailsPass = defineContentPass({
     return false;
   },
 
-  draw(pass, view, ctx, state, { orbits }) {
+  draw(pass, view, ctx, state, { orbits, impostor }) {
     // The shared snapshot, never a re-derivation, welds each trail to its body's instant.
     const states = sceneBodyStates(state, ctx);
     const { select, focus } = state.selection;
@@ -86,6 +96,6 @@ export const orbitTrailsPass = defineContentPass({
         });
       }
     }
-    drawOrbitConics(pass, orbits, trails, orbitTrailView(view, ctx, state));
+    drawOrbitConics(pass, orbits, trails, orbitTrailView(view, ctx, state), impostor);
   },
 });

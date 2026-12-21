@@ -7,9 +7,11 @@
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { AsteroidsRuntime } from '../../@types/AsteroidsRuntime';
 import type { OrbitTrail } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrail';
+import type { OrbitTrailImpostorRenderer } from '../../../../services/gpu/renderers/bodies/@types/OrbitTrailImpostorRenderer';
 import type { OrbitTrailRenderer } from '../../../../services/gpu/renderers/bodies/@types/OrbitTrailRenderer';
 import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import { drawOrbitConics } from '../../../../services/engine/frame/drawOrbitConics';
+import { orbitImpostorRenderers } from '../../../../services/engine/frame/orbitImpostorRenderers';
 import { orbitTrailView } from '../../../../services/engine/frame/orbitTrailView';
 import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
 import { asteroidClassOf } from '../../catalog/utils/asteroidClassOf';
@@ -18,11 +20,17 @@ import { selectedAsteroidRows } from '../../selection/utils/selectedAsteroidRows
 import { asteroidOrbitTrail } from '../utils/asteroidOrbitTrail';
 
 export function asteroidOrbitsPass(runtime: AsteroidsRuntime): ContentPass<'asteroids'> {
-  return defineContentPass<'asteroids', { orbits: OrbitTrailRenderer }>({
+  return defineContentPass<
+    'asteroids',
+    { orbits: OrbitTrailRenderer; impostor?: OrbitTrailImpostorRenderer }
+  >({
     name: 'asteroid-orbits',
     fade: 'asteroids',
 
-    drawRenderers: () => ({ orbits: runtime.orbitRenderer }),
+    drawRenderers: (state) => ({
+      orbits: runtime.orbitRenderer,
+      ...orbitImpostorRenderers(state, runtime.orbitImpostor),
+    }),
 
     enabled(state, ctx) {
       const catalog = runtime.slot.current()?.catalog;
@@ -30,7 +38,7 @@ export function asteroidOrbitsPass(runtime: AsteroidsRuntime): ContentPass<'aste
       return selectedAsteroidRows(state.selection, catalog).length > 0;
     },
 
-    draw(pass, view, ctx, state, { orbits }, fade) {
+    draw(pass, view, ctx, state, { orbits, impostor }, fade) {
       const catalog = runtime.slot.current()!.catalog;
       const { simDays } = ctx.snapshot;
       const windowFade = asteroidWindowFade(simDays);
@@ -50,7 +58,7 @@ export function asteroidOrbitsPass(runtime: AsteroidsRuntime): ContentPass<'aste
           ),
         );
       }
-      drawOrbitConics(pass, orbits, trails, orbitTrailView(view, ctx, state));
+      drawOrbitConics(pass, orbits, trails, orbitTrailView(view, ctx, state), impostor);
     },
   });
 }

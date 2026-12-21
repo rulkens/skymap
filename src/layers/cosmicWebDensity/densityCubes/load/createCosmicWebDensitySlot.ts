@@ -5,6 +5,8 @@ import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../sources/cosmicWebDensitySo
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { GpuVolume } from '../../../../@types/rendering/GpuVolume';
 import type { CosmicWebDensityReq } from '../@types/CosmicWebDensityReq';
+import { uploadVolumeField } from '../../../../services/gpu/renderers/volumeField/utils/uploadVolumeField';
+import { unloadVolumeField } from '../../../../services/gpu/renderers/volumeField/utils/unloadVolumeField';
 import type { CosmicWebDensitySlotDeps } from '../../@types/CosmicWebDensitySlotDeps';
 
 export function createCosmicWebDensitySlot(
@@ -15,8 +17,8 @@ export function createCosmicWebDensitySlot(
   return createAssetSlot<GpuVolume, CosmicWebDensityReq>({
     name: id,
     fetch,
-    commit: async (volume) => renderer.upload(id, volume, entry),
-    onRelease: () => renderer.unload(id),
+    commit: async (volume) => uploadVolumeField(renderer, id, volume, entry),
+    onRelease: () => unloadVolumeField(renderer, id),
     dispose: (volume) => volume.texture.destroy(),
   });
 }

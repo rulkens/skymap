@@ -9,6 +9,7 @@ import type { FrameContentPlanner } from '../../@types/engine/frame/FrameContent
 import type { CosmicWebDensityFieldId } from './@types/CosmicWebDensityFieldId';
 import type { CosmicWebDensityRuntime } from './@types/CosmicWebDensityRuntime';
 import type { VolumeAccumulationPlan } from './@types/VolumeAccumulationPlan';
+import { ready } from '../../services/gpu/ready';
 import { deriveCosmicWebDensityLiveness } from './densityCubes/present/deriveCosmicWebDensityLiveness';
 import { densityAccumulationKey } from './densityCubes/utils/densityAccumulationKey';
 import { planVolumeAccumulation } from './densityCubes/utils/planVolumeAccumulation';
@@ -27,7 +28,7 @@ export function cosmicWebDensityAccumulationPlanner(
       const levelsReady =
         live === null ||
         !ids.some((id) => live.settingsOf(id).enabled && live.settingsOf(id).showLevels) ||
-        runtime.renderer.levelsReady();
+        ready(runtime.renderer.device, runtime.levels) !== null;
       const inputsKey =
         live === null
           ? null

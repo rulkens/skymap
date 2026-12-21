@@ -6,7 +6,8 @@
  * `UpsamplePassRow`, one stage earlier in the producer/consumer pair.
  */
 
-import type { VolumeFieldRenderer } from '../../rendering/VolumeFieldRenderer';
+import type { VolumeFieldRenderer } from '../../../services/gpu/renderers/volumeField/@types/VolumeFieldRenderer';
+import type { VolumeLevelsRenderer } from '../../../services/gpu/renderers/volumeField/@types/VolumeLevelsRenderer';
 import type { VolumeFieldLiveness } from '../../rendering/VolumeFieldLiveness';
 import type { VolumeFieldDrawInputs } from '../../rendering/VolumeFieldDrawInputs';
 import type { FadeParam } from '../../animation/FadeParam';
@@ -20,7 +21,9 @@ export type ScalarVolumePassRow<Id extends string, K extends ShowKey = ShowKey> 
   readonly name: string;
   /** `RenderTargetSpec.id` this raymarch draws into; its `sizeOf` is the viewport. */
   readonly targetId: string;
-  readonly renderer: VolumeFieldRenderer<Id>;
+  readonly renderer: VolumeFieldRenderer;
+  /** The LEVELS debug twins, declared only while `levelsWanted`. */
+  readonly levels: VolumeLevelsRenderer;
   /** `null` = nothing to march this frame. */
   liveness(
     state: PassState,

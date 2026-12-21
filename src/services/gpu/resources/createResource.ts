@@ -35,6 +35,7 @@ export function createResource(device: GPUDevice, spec: ResourceSpec): unknown {
           kind: 'storageBuffer',
           label: spec.label,
           bytes: spec.bytes,
+          extraUsage: spec.extraUsage,
         }),
       };
     case 'keyed':

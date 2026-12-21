@@ -11,9 +11,10 @@ import type { SampledTrailRenderer } from '../@types/SampledTrailRenderer';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
+import { growableBuffer } from '../../../resources/growableBuffer';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { SAMPLED_TRAIL_MAX_DRAWS } from '../data/sampledTrailMaxDraws';
-import { SAMPLED_TRAIL_MAX_VERTICES } from '../data/sampledTrailMaxVertices';
+import { SAMPLED_TRAIL_INITIAL_VERTICES } from '../data/sampledTrailInitialVertices';
 import { SAMPLED_TRAIL_SLOT_STRIDE } from '../data/sampledTrailSlotStride';
 import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../data/sampledTrailVertexStride';
 import { TRAIL_OCCLUSION_UNIFORMS } from '../data/trailOcclusionUniforms';
@@ -34,9 +35,10 @@ export function createSampledTrailRenderer(
           'sampled-trail-uniform',
           SAMPLED_TRAIL_SLOT_STRIDE * SAMPLED_TRAIL_MAX_DRAWS,
         ),
-        geometry: vertexBuffer(
+        geometry: growableBuffer(
           'sampled-trail-vbo',
-          SAMPLED_TRAIL_MAX_VERTICES * SAMPLED_TRAIL_VERTEX_STRIDE,
+          SAMPLED_TRAIL_INITIAL_VERTICES * SAMPLED_TRAIL_VERTEX_STRIDE,
+          GPUBufferUsage.VERTEX,
         ),
         heads: vertexBuffer(
           'sampled-trail-head-vbo',

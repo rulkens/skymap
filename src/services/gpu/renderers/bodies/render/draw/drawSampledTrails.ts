@@ -100,8 +100,8 @@ export function drawSampledTrails(
     pass.setBindGroup(0, cached.group, [slotOffset]);
 
     if (d.segmentCount > 0) {
-      pass.setVertexBuffer(0, resources.geometry, first * SAMPLED_TRAIL_VERTEX_STRIDE);
-      pass.setVertexBuffer(1, resources.geometry, (first + 1) * SAMPLED_TRAIL_VERTEX_STRIDE);
+      pass.setVertexBuffer(0, resources.geometry.buffer, first * SAMPLED_TRAIL_VERTEX_STRIDE);
+      pass.setVertexBuffer(1, resources.geometry.buffer, (first + 1) * SAMPLED_TRAIL_VERTEX_STRIDE);
       pass.draw(6, d.segmentCount);
     }
     if (d.headMpc !== null) {

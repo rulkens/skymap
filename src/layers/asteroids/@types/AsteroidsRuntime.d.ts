@@ -4,6 +4,7 @@
  * instance, not core's).
  */
 import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
+import type { OrbitTrailImpostorRenderer } from '../../../services/gpu/renderers/bodies/@types/OrbitTrailImpostorRenderer';
 import type { OrbitTrailRenderer } from '../../../services/gpu/renderers/bodies/@types/OrbitTrailRenderer';
 import type { LoadedAsteroids } from '../catalog/@types/LoadedAsteroids';
 import type { AsteroidKeplerSolver } from '../kepler/@types/AsteroidKeplerSolver';
@@ -16,6 +17,8 @@ export type AsteroidsRuntime = {
   readonly renderer: AsteroidPointRenderer;
   readonly pickRenderer: AsteroidPickRenderer;
   readonly orbitRenderer: OrbitTrailRenderer;
+  /** The `orbit-trail-impostor` debug overlay, declared by the orbits pass only while it is on. */
+  readonly orbitImpostor: OrbitTrailImpostorRenderer;
   /** The Layer's pick code; the dot stamp and the selection row both pack it. */
   readonly pickCode: number;
 };

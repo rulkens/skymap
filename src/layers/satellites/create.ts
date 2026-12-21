@@ -10,6 +10,7 @@ import { SATELLITE_SWEEP_TIMING } from './sweep/data/satelliteSweepTiming';
 import { createSatellitePickRenderer } from './points/render/satellitePickRenderer';
 import { createSatellitePointRenderer } from './points/render/satellitePointRenderer';
 import { SATELLITES_ENTRY } from './sources/satellites';
+import { createOrbitTrailImpostorRenderer } from '../../services/gpu/renderers/bodies/render/orbitTrailImpostorRenderer';
 import { createOrbitTrailRenderer } from '../../services/gpu/renderers/bodies/render/orbitTrailRenderer';
 import { createSatellitePropagator } from './sweep/subsystems/createSatellitePropagator';
 import { createSatellitesSlot } from './catalog/load/satellitesSlot';
@@ -23,6 +24,7 @@ export async function create(deps: LayerCoreDeps): Promise<SatellitesRuntime> {
   });
   const pickRenderer = createSatellitePickRenderer(deps.ctx.device);
   const orbitRenderer = createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
+  const orbitImpostor = createOrbitTrailImpostorRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
   const propagator = createSatellitePropagator(SatellitePropagationWorker, deps.requestRender);
   let wake: ReturnType<typeof setTimeout> | null = null;
   const cancelWake = (): void => {
@@ -34,6 +36,7 @@ export async function create(deps: LayerCoreDeps): Promise<SatellitesRuntime> {
     renderer,
     pickRenderer,
     orbitRenderer,
+    orbitImpostor,
     propagator,
     slot,
     simRate: createSimRateTracker(),
