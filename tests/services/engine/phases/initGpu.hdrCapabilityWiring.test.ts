@@ -34,27 +34,7 @@ function makeStub(name: string): Stub {
 
 vi.mock('../../../../packages/shared/src/services/gpu/device', () => ({
   initGpu: vi.fn(async () => ({
-    // `initGpu` constructs the real `createBloomPyramid(device, ...)`, so the stub device needs the
-    // shader-module/sampler/layout/pipeline/buffer methods; the shader module carries
-    // `getCompilationInfo` because `createShaderModuleWithDevLog` consumes it under vitest's DEV env.
-    device: {
-      __mockDevice: true,
-      addEventListener: vi.fn(),
-      createShaderModule: vi.fn(() => ({
-        getCompilationInfo: () => Promise.resolve({ messages: [] }),
-      })),
-      createSampler: vi.fn(() => ({})),
-      createBindGroupLayout: vi.fn(() => ({})),
-      createBindGroup: vi.fn(() => ({})),
-      createPipelineLayout: vi.fn(() => ({})),
-      createRenderPipeline: vi.fn(() => ({})),
-      createRenderPipelineAsync: vi.fn(async () => ({})),
-      createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-      // `trackGpuMemory` (installed by the real, un-mocked `initGpu` phase)
-      // wraps both create calls on whatever device `gpu/device`'s mocked
-      // `initGpu` hands back, so the stub needs this method too.
-      createTexture: vi.fn(() => ({ createView: vi.fn(() => ({})), destroy: vi.fn() })),
-    } as unknown as GPUDevice,
+    device: (await import('../../../helpers/gpu/fakeGpuDevice')).fakeGpuDevice(),
     context: { __mockContext: true } as unknown as GPUCanvasContext,
     format: 'bgra8unorm' as GPUTextureFormat,
     hdrCapable: false,
