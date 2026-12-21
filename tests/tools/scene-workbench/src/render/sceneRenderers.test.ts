@@ -50,7 +50,7 @@ describe('SCENE_DRAW_ORDER', () => {
 });
 
 describe('createSceneRenderers', () => {
-  it('gives each kind its own non-hidden assets, in draw order', () => {
+  it('gives each kind its own non-hidden assets, in draw order', async () => {
     const assets: [string, GpuAsset][] = [
       ['cloud', { kind: 'pointCloud' } as GpuAsset],
       ['hidden-mesh', { kind: 'mesh' } as GpuAsset],
@@ -62,11 +62,11 @@ describe('createSceneRenderers', () => {
     const display = { mesh: { wireframe: true } };
 
     drawn.length = 0;
-    createSceneRenderers(
+    const renderers = await createSceneRenderers(
       {} as Parameters<typeof createSceneRenderers>[0],
       'rgba8unorm',
-      {} as GPUBindGroupLayout,
-    ).draw(pass, resources, ['hidden-mesh'], display, 'perspective');
+    );
+    renderers.draw(pass, resources, ['hidden-mesh'], display, 'perspective');
 
     expect(drawn).toEqual([
       ['pointCloud', [pass, [resources.gpuAssets.get('cloud')], display]],
@@ -75,17 +75,17 @@ describe('createSceneRenderers', () => {
     ]);
   });
 
-  it('skips splats under an orthographic projection', () => {
+  it('skips splats under an orthographic projection', async () => {
     const resources = {
       gpuAssets: new Map([['splats', { kind: 'gaussianSplat' } as GpuAsset]]),
     } as RenderResources;
 
     drawn.length = 0;
-    createSceneRenderers(
+    const renderers = await createSceneRenderers(
       {} as Parameters<typeof createSceneRenderers>[0],
       'rgba8unorm',
-      {} as GPUBindGroupLayout,
-    ).draw(
+    );
+    renderers.draw(
       {} as GPURenderPassEncoder,
       resources,
       [],

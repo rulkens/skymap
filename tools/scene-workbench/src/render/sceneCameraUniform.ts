@@ -4,21 +4,24 @@
  * per-frame write. Device-lifetime: `Viewport` builds it once after
  * `initGpu` resolves and disposes it only on unmount, never per group switch.
  */
+import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bufferEntry } from '../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import type { SceneCameraView } from './sceneCameraView';
 import { SCENE_CAMERA_BYTES, writeSceneCamera } from './writeSceneCamera';
 
+/** Group 0 of every scene pipeline; only the vertex stages read `cam`. */
+export const SCENE_CAMERA_LAYOUT = bindGroupLayoutSpec('scene-camera-layout', [
+  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
+]);
+
 export type SceneCameraUniform = {
-  readonly layout: GPUBindGroupLayout;
   readonly bindGroup: GPUBindGroup;
   write(view: SceneCameraView, pointSizePx: number, splatScale: number, opacityScale: number): void;
   dispose(): void;
 };
 
 export function createSceneCameraUniform(device: GPUDevice): SceneCameraUniform {
-  const layout = device.createBindGroupLayout({
-    label: 'scene-camera-layout',
-    entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } }],
-  });
   const buffer = device.createBuffer({
     label: 'scene-camera',
     size: SCENE_CAMERA_BYTES,
@@ -27,12 +30,11 @@ export function createSceneCameraUniform(device: GPUDevice): SceneCameraUniform 
   const scratch = new Float32Array(SCENE_CAMERA_BYTES / 4);
   const bindGroup = device.createBindGroup({
     label: 'scene-camera',
-    layout,
+    layout: bindGroupLayout(device, SCENE_CAMERA_LAYOUT),
     entries: [{ binding: 0, resource: { buffer } }],
   });
 
   return {
-    layout,
     bindGroup,
     write(view, pointSizePx, splatScale, opacityScale): void {
       writeSceneCamera(scratch, view, pointSizePx, splatScale, opacityScale);

@@ -57,15 +57,14 @@ function visibleAssetsOfKind<K extends GpuAsset['kind']>(
   return drawn;
 }
 
-export function createSceneRenderers(
+export async function createSceneRenderers(
   gpu: GpuContext,
   targetFormat: GPUTextureFormat,
-  cameraLayout: GPUBindGroupLayout,
-): SceneRenderers {
+): Promise<SceneRenderers> {
   const renderers: KindRenderers = {
-    pointCloud: createLidarPointRenderer(gpu, targetFormat, cameraLayout),
-    mesh: createTexturedMeshRenderer(gpu, targetFormat, cameraLayout),
-    gaussianSplat: createSplatRenderer(gpu, targetFormat, cameraLayout),
+    pointCloud: await createLidarPointRenderer(gpu, targetFormat),
+    mesh: await createTexturedMeshRenderer(gpu, targetFormat),
+    gaussianSplat: await createSplatRenderer(gpu, targetFormat),
   };
 
   return {
