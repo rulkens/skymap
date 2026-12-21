@@ -3,7 +3,7 @@
 Successor to [async pipelines](completed/2026-12-20-async-pipelines-design.md), whose prep (async seams, #1228) has
 landed. That spec's factory step ("`await Promise.all(create*PipelineAsync)` in ~90 factories") is
 replaced by this one: each pipeline site converts once, from inline device calls to a spec, and the
-async compile comes with it.
+async compile comes with it. The decision is recorded in [ADR 0018](../../adrs/0018-pipelines-are-data.md).
 
 ## Problem
 
