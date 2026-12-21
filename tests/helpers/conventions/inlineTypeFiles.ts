@@ -256,7 +256,5 @@ export const INLINE_TYPE_FILES: ReadonlySet<string> = new Set([
   'tools/utils/refactor/classifyLocalDeps.ts',
   'tools/utils/refactor/detectPassthrough.ts',
   'tools/utils/refactor/planExtract.ts',
-  'tools/utils/wgsl/parseWgslStructFields.ts',
-  'tools/utils/wgsl/wgslPrimitiveLayout.ts',
   'tools/volumes/renderCubeMips.ts',
 ]);

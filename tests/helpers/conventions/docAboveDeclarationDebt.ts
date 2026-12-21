@@ -2092,7 +2092,6 @@ export const DOC_ABOVE_DECLARATION_DEBT: ReadonlySet<string> = new Set([
   'tools/utils/vite/restartOnPluginChange.ts',
   'tools/utils/vite/satelliteJsDistAlias.ts',
   'tools/utils/volume/blockAverageCube.ts',
-  'tools/utils/wgsl/layoutWgslStruct.ts',
   'tools/utils/wgsl/readShaderSource.ts',
   'tools/volumes/buildRhizomeVolume.ts',
   'tools/volumes/promoteWorkbenchExport.ts',

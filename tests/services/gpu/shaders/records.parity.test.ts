@@ -14,25 +14,13 @@ import {
   FIELD_COMPONENT_FLOATS,
 } from '../../../../src/layers/milkyWay/field/header/utils/packFieldUniforms';
 import type { GalaxyFieldComponent } from '../../../../src/layers/milkyWay/field/mixture/@types/GalaxyFieldComponent';
-import { layoutWgslStruct } from '../../../../tools/utils/wgsl/layoutWgslStruct';
-import { parseWgslStructFields } from '../../../../tools/utils/wgsl/parseWgslStructFields';
-import { readShaderSource } from '../../../../tools/utils/wgsl/readShaderSource';
-import { wgslPrimitiveLayout } from '../../../../tools/utils/wgsl/wgslPrimitiveLayout';
+import PLACE_DUST from '../../../../src/services/gpu/shaders/milkyWay/ismMap/placeDust.wesl?static';
 
-const struct = layoutWgslStruct(
-  parseWgslStructFields(
-    readShaderSource('src/services/gpu/shaders/milkyWay/field/records.wesl'),
-    'FieldComponentRec',
-  ),
-  (type) => {
-    const p = wgslPrimitiveLayout(type);
-    if (!p) throw new Error(`FieldComponentRec field type ${type} has no layout entry`);
-    return p;
-  },
-);
+// `FieldComponentRec` as the GPU compiles it (placeDust binds `comps` as `array<FieldComponentRec>`).
+const struct = PLACE_DUST.structs.FieldComponentRec.storage;
 
 // Each vec3 field's sentinel rides its .x lane — a vec3 has no named
-// sub-members for parseWgslStructFields to check offsets against, so this
+// sub-members to check offsets against, so this
 // asserts where the FIELD starts, not its internal x/y/z order (unchecked
 // because a WGSL vec3 has no other order to have).
 const SENTINEL = {
@@ -69,13 +57,15 @@ function observed(value: number): number {
 
 describe('packFieldComponents ↔ milkyWay/field/records.wesl FieldComponentRec', () => {
   it('packs a buffer the shader can bind', () => {
-    expect(FIELD_COMPONENT_FLOATS * 4).toBeGreaterThanOrEqual(struct.layout.size);
+    expect(FIELD_COMPONENT_FLOATS * 4).toBeGreaterThanOrEqual(struct.size);
   });
 
   it('puts every member the struct declares where it declares it', () => {
-    expect([...struct.offsets.keys()].sort()).toEqual(Object.keys(SENTINEL).sort());
-    for (const [member, offset] of struct.offsets) {
-      expect(observed(SENTINEL[member as keyof typeof SENTINEL]), `member ${member}`).toBe(offset);
+    expect(Object.keys(struct.fields).sort()).toEqual(Object.keys(SENTINEL).sort());
+    for (const [member, field] of Object.entries(struct.fields)) {
+      expect(observed(SENTINEL[member as keyof typeof SENTINEL]), `member ${member}`).toBe(
+        field.offset,
+      );
     }
   });
 });
