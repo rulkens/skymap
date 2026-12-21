@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
 import type { SlabView } from '../../../../src/@types/engine/frame/SlabView';
-import { EXTINCTION_TARGET_ID } from '../../../../src/data/rendering/extinctionTarget';
+import { EXTINCTION_TARGET_ID } from '../../../../src/data/rendering/extinctionTarget.constants';
 import { overlaySceneOcclusion } from '../../../../src/services/engine/frame/overlaySceneOcclusion';
 import { sampledColourFor } from '../../../../src/services/engine/frame/sampledColourFor';
 

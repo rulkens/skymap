@@ -2,7 +2,7 @@
 
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import { EXTINCTION_BUILD_RV } from '../../../data/rendering/extinctionBuildRv';
+import { EXTINCTION_BUILD_RV } from '../../../data/rendering/extinctionBuildRv.constants';
 import type { ExtinctionSettings } from '../../../@types/settings/ExtinctionSettings';
 
 const initialState: ExtinctionSettings = { rv: EXTINCTION_BUILD_RV, redness: 1 };

@@ -31,6 +31,24 @@ import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@
 // The star entry's handed value with every catalog fully faded in.
 const ALL_ON = { famousStar: 1, gaiaStars: 1, sStar: 1, sun: 1 } as const;
 
+// The draws are the renderer's (`starCatalogRenderer.viewSlot.test.ts`); here they are spies.
+const spies = vi.hoisted(() => ({ drawCut: vi.fn(), pickDraw: vi.fn() }));
+vi.mock('../../../../../src/services/gpu/renderers/extinction/utils/extinctionBindGroup', () => ({
+  extinctionBindGroup: (_: unknown, view: unknown, extinction: unknown) => ({ view, extinction }),
+}));
+vi.mock('../../../../../src/layers/starCatalog/survey/render/draw/drawStarCutStream', () => ({
+  drawStarCutStream: spies.drawCut,
+}));
+vi.mock('../../../../../src/layers/starCatalog/survey/render/draw/drawStarCatalogPick', () => ({
+  drawStarCatalogPick: spies.pickDraw,
+}));
+
+vi.mock('../../../../../src/layers/starCatalog/octreeCut/utils/submitStarCaptureCut', () => ({
+  submitStarCaptureCut: vi.fn(),
+}));
+
+const RENDERERS = { survey: {}, pick: {} } as never;
+
 const PASS_STUB = {} as unknown as GPURenderPassEncoder;
 
 function camAtPc(distPc: number): Vec3 {
@@ -75,25 +93,20 @@ function makeFrame(originMpc: Vec3): StarCutInputs {
   };
 }
 
-// The group stands for the (view, R_V) it was resolved for, so a test can name both.
-const EXTINCTION = {
-  bindGroupFor: (view: SlabView, extinction: unknown) => ({ view, extinction }),
-};
+// The mocked `extinctionBindGroup` returns {view, law}, so a test can name both.
+const EXTINCTION = {} as never;
 
 function makeRuntime(frame: StarCutInputs | null) {
-  const drawCut = vi.fn<(pass: GPURenderPassEncoder, args: StarCatalogCutDrawArgs) => void>();
+  const { drawCut, pickDraw } = spies;
+  drawCut.mockClear();
+  pickDraw.mockClear();
   const catalog = { starCount: 1 } as unknown as Octree<StarColumns>;
-  const renderer = {
-    loadedCatalogs: () => [{ source: 'gaiaStars', octree: catalog }][Symbol.iterator](),
-    getFrameCut: () => frame,
-    snapshotPickSlots: () => {},
-    drawCut,
-  };
-  const pickDraw = vi.fn<(pass: GPURenderPassEncoder, args: StarCatalogPickDrawArgs) => void>();
+  const surveys = new Map([['gaiaStars', { octree: catalog, slotChunks: [], pickSlotChunks: [] }]]);
   const runtime = {
-    renderer,
-    pickRenderer: { draw: pickDraw },
-    extinction: EXTINCTION,
+    renderer: {},
+    surveys,
+    frameCut: { inputs: frame },
+    pickCodes: { pickCodeOf: () => 5 },
   } as unknown as StarCatalogRuntime;
   return { runtime, drawCut, pickDraw };
 }
@@ -129,10 +142,10 @@ describe('starCatalogPass.draw', () => {
     const { runtime, drawCut } = makeRuntime(frame);
     const view = makeNear0View(camPos);
 
-    starCatalogPass(runtime).draw!(PASS_STUB, view, makeCtx(camPos), STATE, ALL_ON);
+    starCatalogPass(runtime).draw!(PASS_STUB, view, makeCtx(camPos), STATE, RENDERERS, ALL_ON);
 
     expect(drawCut).toHaveBeenCalledTimes(2);
-    const [a, b] = drawCut.mock.calls.map((c) => c[1]);
+    const [a, b] = drawCut.mock.calls.map((c) => c[3] as StarCatalogCutDrawArgs);
     expect(a!.stream).toBe('leaf');
     expect(a!.vp).toBe(b!.vp);
     expect(a!.vp).not.toBe(view.vp);
@@ -151,13 +164,15 @@ describe('starCatalogPass.draw', () => {
     const view = makeNear0View(camPos);
     const pass = starCatalogPass(runtime);
 
-    pass.draw!(PASS_STUB, view, focused, STATE, ALL_ON);
-    pass.drawPick!(PASS_STUB, view, focused, STATE, ALL_ON);
+    pass.draw!(PASS_STUB, view, focused, STATE, RENDERERS, ALL_ON);
+    pass.drawPick!(PASS_STUB, view, focused, STATE, RENDERERS, ALL_ON);
 
-    for (const args of [drawCut.mock.calls[0]![1], pickDraw.mock.calls[0]![1]]) {
-      expect(args.focus.centerRelCamMpc).toEqual([3, 4, 5]);
-      expect(args.focus.blend).toBe(1);
-      expect(args.extinction).toEqual({ view, extinction: { rv: 3.1, redness: 1 } });
+    for (const sphere of [
+      (drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs).focus,
+      (pickDraw.mock.calls[0]![5] as StarCatalogPickDrawArgs).focus,
+    ]) {
+      expect(sphere.centerRelCamMpc).toEqual([3, 4, 5]);
+      expect(sphere.blend).toBe(1);
     }
   });
 
@@ -169,6 +184,7 @@ describe('starCatalogPass.draw', () => {
       makeNear0View(camPos),
       makeCtx(camPos),
       STATE,
+      {},
       ALL_ON,
     );
     expect(drawCut).not.toHaveBeenCalled();

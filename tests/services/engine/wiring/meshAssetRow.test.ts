@@ -13,7 +13,7 @@ import { earthScenesLayer } from '../../../../src/layers/earthScenes/layer';
 import { probeSpheresLayer } from '../../../../src/layers/probeSpheres/layer';
 import type { MeshAsset } from '../../../../src/@types/data/mesh/MeshAsset';
 
-const NO_SINK = { setMesh: () => {}, clearMesh: () => {} };
+const NO_SINK = { setMesh: async () => {}, clearMesh: () => {} };
 
 describe('meshAssetRow', () => {
   it("clamps a mesh body's tier to its tierCeiling", () => {
@@ -29,7 +29,7 @@ describe('meshAssetRow', () => {
     const asset = Object.fromEntries(
       MESH_TEXTURE_SLOTS.map(({ field }) => [field, { close: () => {} }]),
     ) as unknown as MeshAsset;
-    const sink = { setMesh: vi.fn(), clearMesh: vi.fn() };
+    const sink = { setMesh: vi.fn(async () => {}), clearMesh: vi.fn() };
     const row = meshAssetRow(sink, {
       id: asSceneBodyId('pot'),
       meshKey: 'pot',

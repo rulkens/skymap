@@ -1,13 +1,3 @@
-/**
- * surfaceTilePlanner — the Layer's once-per-frame tile row: plan the cut over every
- * view, apply it to the stream, and keep the result on the runtime, where the passes,
- * capture faces and the terrain seam read it (a capture face's plans store is empty).
- * The value is unused; the wake vote carries a manifest or tile fetch through, and the
- * same fetch votes `loading`, so the cold-load gate (`sceneSettled`) waits for it. While
- * the DebugPanel is open it publishes the tile readouts through the runtime's
- * `readoutGate`: a dispatch per frame would re-render the panel at the loop's rate.
- */
-
 import type { FrameContentPlanner } from '../../@types/engine/frame/FrameContentPlanner';
 import type { BodyRuntime } from './@types/BodyRuntime';
 import { planSurfaceTiles } from './surfaceTiles/plan/subsystems/planSurfaceTiles';
@@ -20,6 +10,16 @@ import {
   terrainPickMarkerReadoutOf,
 } from './terrainPick/present/terrainPickMarkerReadoutOf';
 
+/**
+ * the Layer's once-per-frame tile row: plan the cut over every
+ * view, apply it to the stream, and keep the result on the runtime, where the passes,
+ * capture faces and the terrain seam read it (a capture face's plans store is empty).
+ * The value is unused; the wake vote carries a manifest or tile fetch through, and the
+ * same fetch (and the renderer's first pipeline compile) votes `loading`, so the
+ * cold-load gate (`sceneSettled`) waits for it. While
+ * the DebugPanel is open it publishes the tile readouts through the runtime's
+ * `readoutGate`: a dispatch per frame would re-render the panel at the loop's rate.
+ */
 export function surfaceTilePlanner(
   runtime: BodyRuntime,
 ): Extract<FrameContentPlanner<void>, { scope: 'once' }> {

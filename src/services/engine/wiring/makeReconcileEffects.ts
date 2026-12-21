@@ -28,6 +28,6 @@ export function makeReconcileEffects(
       logCameraState(cam, canvas, focusRow, simDays, state.cameraRuntime.outputs.displayed);
       return cam === null ? null : { framed: state.cameraRuntime.outputs.displayed, simDays };
     },
-    applySwapFormat: (desired) => applySwapFormat(state, desired),
+    applySwapFormat: (desired) => void applySwapFormat(state, desired),
   };
 }

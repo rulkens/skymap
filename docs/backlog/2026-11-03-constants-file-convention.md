@@ -32,3 +32,9 @@ start allow-listed, and the list only shrinks: each moves to the `utils/` beside
   the same PR.
 - `move-files` renames each file; merging two constant files into one is a hand edit plus importer
   repoints through `npm run refactor`.
+
+## Progress
+
+The `data/` files #1232 touched (156 under `src/`, plus `tools/scene-workbench/src/render/data/outlineOverlayLayout`)
+are renamed to `.constants.ts`, none merged. `tests/conventions/constantsFileSuffix.test.ts` guards `src/**/data/`;
+its allow-list holds the repo-wide rest and only shrinks. The `tools/` files and the function-in-`data/` ratchet stay open.

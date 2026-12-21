@@ -15,7 +15,7 @@ const grouped = (n: number): string => n.toLocaleString('en');
 
 const LOD = 'src/layers/galaxyCatalog/lod/data/galaxyLodBands.ts';
 const TILES = 'src/layers/body/surfaceTiles/format/data/surfaceTileParams.ts';
-const SHELL = 'src/layers/body/atmosphere/render/atmosphereShellRenderer.ts';
+const SHELL = 'src/layers/body/atmosphere/data/lutSizes.constants.ts';
 const SLABS = 'src/services/engine/frame/slabs.ts';
 const STARS = 'src/data/octree/octreeFormat.ts';
 // One megaparsec in metres, to the figures a rounded sentence needs.
@@ -109,7 +109,7 @@ describe('rendering rows and the constants behind them', () => {
     expect(text('render-density-march')).toContain(`up to ${Math.max(...densitySteps)} steps`);
     const lens = text('render-lens');
     expect(lens).toContain(
-      `For ${one('src/layers/blackHoles/lensing/render/blackHoleLensingRenderer.ts', 'LUT_SAMPLE_COUNT')} rays`,
+      `For ${one('src/layers/blackHoles/lensing/data/blackHoleLensingLut.constants.ts', 'LUT_SAMPLE_COUNT')} rays`,
     );
     expect(lens).toContain(
       `in ${one('src/services/gpu/shaders/bodies/blackHoleLensing/fragment.wesl', 'MARCH_STEPS')} steps`,

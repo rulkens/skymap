@@ -10,20 +10,28 @@
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { MilkyWayRuntime } from '../../@types/MilkyWayRuntime';
+import { passDef } from '../../../../services/engine/frame/passDef';
+import { drawExtinctedUpsample } from '../../../../services/gpu/renderers/upsample/render/draw/drawExtinctedUpsample';
+import { extinctionBindGroup } from '../../../../services/gpu/renderers/extinction/utils/extinctionBindGroup';
 import { MILKY_WAY_AGGREGATE_TARGET } from '../render/milkyWayAggregateTarget';
 import { isMilkyWayCloudLive } from '../present/isMilkyWayCloudLive';
 
 export function milkyWayUpsamplePass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDisk'> {
-  return {
+  return passDef({
     name: 'milky-way-upsample',
     fade: 'milkyWayDisk',
+    drawRenderers: () => ({
+      extinctedUpsample: runtime.extinctedUpsample,
+      extinction: runtime.extinction,
+    }),
     enabled: (state, ctx, _view, fade) => isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
-    draw(pass, view, ctx, state) {
-      runtime.extinctedUpsample.draw(
+    draw(pass, view, ctx, state, { extinctedUpsample, extinction }) {
+      drawExtinctedUpsample(
         pass,
+        extinctedUpsample,
         ctx.snapshot.renderTargets.viewOf(MILKY_WAY_AGGREGATE_TARGET.id, ctx.id),
-        runtime.extinction.bindGroupFor(view, state.settings.extinction),
+        extinctionBindGroup(extinction, view, state.settings.extinction),
       );
     },
-  };
+  });
 }

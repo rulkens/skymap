@@ -91,3 +91,42 @@ All four waves, option A, the CI test step under 60 s as well (so sharding is in
 - **A. Selection kinds in their own file per Layer.** `layer.ts` re-exports them; `installAppSelectionKinds` imports a light `APP_SELECTION_KINDS` list next to `app.ts`. A test pins it equal to `layerSelectionKinds(APP_COMPOSITION.layers)`. The composition list exists twice, but that test guards it. The three components get `layers` from the container instead of importing the root.
 - **B. Lazy `create`.** `layer.ts` imports `create.ts` dynamically, so importing a Layer costs nothing until boot. One change fixes every route, but `create` becomes async: **a Layer-contract change**.
 - **C. Test-side only.** Each of the 51 tests installs only the kinds of the Layers it drives, and container tests stub the heavy children. No src change, but each test carries its own wiring and drifts.
+
+## Results (2026-12-09)
+
+All four waves merged: #1216 (module cache, CI shards, site modes out of `npm test`, `node_modules` cache), #1217 (selection kinds without booting the app), #1218 (in-process CLI tests, injected reconnect delay, smaller texture fixtures), #1219 (one test per convention rule, `noStoredRegimeFlag` mostly syntactic).
+
+### Mac
+
+One run, warm module cache, machine loaded (load average ~10 before, ~50 during).
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Wall | 100–120 s | 100 s |
+| Transform CPU | n/a | 107 s (cold cache: 197 s) |
+| Import CPU | 484 s | 455 s |
+| Tests CPU | 148 s | 115 s |
+| Setup / env CPU | n/a | 53 s / 45 s |
+| Tests | 38,903 | 12,786 |
+| Files | n/a | 2,189 passed, 2 skipped |
+
+### CI on main, warm caches
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Whole run | 8 m 01 s | ~2 m 42 s |
+| Test step | 5 m 07 s in one job | 40 / 65 / 46 / 42 / 68 / 62 s across 6 shards |
+| Install | 47–57 s | 4–6 s (`node_modules` restored); a miss installs in 10–17 s with `--no-audit --no-fund` |
+| `site:modes` | 42 s inside the tests | 22 s in the `checks` job |
+
+The slowest job was `typecheck · lint` at 162 s (typecheck 63, lint 80). This PR splits it into two jobs.
+
+### What fell short
+
+- Wave 2 cut import CPU by only ~30 s, not the ~160 s estimated. Most import cost is spread over many mid-size files, not the app boot.
+- Transform stays 14–28 s per CI shard even with a warm cache. The cause is not investigated.
+- Vitest shards by file, not duration, so shards run 40–68 s.
+
+### Rulings (2026-12-09)
+
+Accept CI shards at 40–68 s. Accept ~100 s on the Mac and close the effort. Split typecheck and lint.

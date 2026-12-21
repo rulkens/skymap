@@ -1,5 +1,3 @@
-/** InterstellarDustSectionContainer — store boundary for the SettingsPanel's "Interstellar dust". */
-
 import { memo, useCallback } from 'react';
 import InterstellarDustSection from './InterstellarDustSection';
 import { useAppDispatch, useAppSelector } from '../../../../store/hooks';
@@ -32,4 +30,5 @@ function InterstellarDustSectionContainer({ title }: LayerMainSectionProps): Rea
   );
 }
 
+/** InterstellarDustSectionContainer — store boundary for the SettingsPanel's "Interstellar dust". */
 export default memo(InterstellarDustSectionContainer);

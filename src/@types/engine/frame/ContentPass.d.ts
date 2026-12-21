@@ -1,5 +1,15 @@
+import type { ReadyRecord } from '../../rendering/ReadyRecord';
+import type { RendererRecord } from '../../rendering/RendererRecord';
+import type { SlabView } from './SlabView';
+import type { FrameView } from './FrameView';
+import type { PassState } from './PassState';
+import type { FadeParam } from '../../animation/FadeParam';
+import type { ShowKey } from '../../animation/ShowKey';
+
+// `K` types the handed value: a pass written as `ContentPass<'flow'>` must declare
+// `fade: 'flow'`, gets a `number`, and still sits in a plain `readonly ContentPass[]`.
 /**
- * ContentPass — one renderer call and its enable gate. WHERE it draws is not
+ * one renderer call and its enable gate. WHERE it draws is not
  * here: `FRAME_ORDER` (`frameOrder.ts`) names the pass on the line that states
  * the target, the slab and the draw order, so a row and the order cannot
  * disagree.
@@ -15,15 +25,6 @@
  * is the canonical example, because `r32uint` + `depth24plus` is a second
  * pipeline over the same geometry.
  */
-
-import type { SlabView } from './SlabView';
-import type { FrameView } from './FrameView';
-import type { PassState } from './PassState';
-import type { FadeParam } from '../../animation/FadeParam';
-import type { ShowKey } from '../../animation/ShowKey';
-
-// `K` types the handed value: a pass written as `ContentPass<'flow'>` must declare
-// `fade: 'flow'`, gets a `number`, and still sits in a plain `readonly ContentPass[]`.
 export type ContentPass<K extends ShowKey = ShowKey> = {
   /** Stable identifier: what `FRAME_ORDER` names, and the timing-slot list derives. */
   readonly name: string;
@@ -39,6 +40,14 @@ export type ContentPass<K extends ShowKey = ShowKey> = {
     ...fade: FadeParam<K, ShowKey>
   ): boolean;
   /**
+   * The renderers `draw` draws through, by the name `draw` reads them under: the executor
+   * compiles their specs and hands `draw` the ready record, skipping the row (and voting
+   * `pipelinesPending`) while any is compiling. Asked only once `enabled` is true, so a
+   * pipeline compiles on the first frame its row would draw. A row with no renderer returns
+   * `{}`; a renderer not built yet is `null` and skips the row silently.
+   */
+  drawRenderers(state: PassState, view: SlabView): RendererRecord;
+  /**
    * Issue draw calls into the open render pass for this step. Called only when
    * `enabled` returned `true`. Must not call `pass.end()` — the pass lifetime
    * is owned by the executor's render step.
@@ -48,6 +57,7 @@ export type ContentPass<K extends ShowKey = ShowKey> = {
     view: SlabView,
     ctx: FrameView,
     state: PassState,
+    renderers: ReadyRecord<RendererRecord>,
     ...fade: FadeParam<K, ShowKey>
   ): void;
   /**
@@ -104,25 +114,36 @@ export type ContentPass<K extends ShowKey = ShowKey> = {
     view: SlabView,
     ...fade: FadeParam<K, ShowKey>
   ): boolean;
-  /**
-   * Issue pick-ID draw calls for this pass, into the parallel pick
-   * program's render pass. Optional: passes that don't participate in
-   * picking simply omit it.
-   */
-  drawPick?(
-    pass: GPURenderPassEncoder,
-    view: SlabView,
-    ctx: FrameView,
-    state: PassState,
-    ...fade: FadeParam<K, ShowKey>
-  ): void;
-} & ([ShowKey] extends [K]
-  ? {
+} & (
+  | { readonly drawPick?: undefined; readonly pickRenderers?: undefined }
+  | {
       /**
-       * The show entry this pass draws. Core resolves its value (fade × clip),
-       * skips the pass while it is 0 (every item 0), and hands the same value to all four
-       * methods, so one value gates draw and pick.
+       * Issue pick-ID draw calls for this pass, into the parallel pick
+       * program's render pass. A pass that does not participate in picking
+       * omits both this and `pickRenderers`.
        */
-      readonly fade?: K;
+      drawPick(
+        pass: GPURenderPassEncoder,
+        view: SlabView,
+        ctx: FrameView,
+        state: PassState,
+        renderers: ReadyRecord<RendererRecord>,
+        ...fade: FadeParam<K, ShowKey>
+      ): void;
+      /**
+       * The renderers `drawPick` draws through. Required beside `drawPick` by the type: a pick
+       * whose pipelines are not ready skips the pass and so misses.
+       */
+      pickRenderers(state: PassState, view: SlabView): RendererRecord;
     }
-  : { readonly fade: K });
+) &
+  ([ShowKey] extends [K]
+    ? {
+        /**
+         * The show entry this pass draws. Core resolves its value (fade × clip),
+         * skips the pass while it is 0 (every item 0), and hands the same value to all four
+         * methods, so one value gates draw and pick.
+         */
+        readonly fade?: K;
+      }
+    : { readonly fade: K });

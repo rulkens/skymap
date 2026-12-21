@@ -1,5 +1,5 @@
-// dustExtinction/io.wesl — the uniform block fragment.wesl and dustExtinctionRenderer.ts agree on
-// (packDustExtinctionUniforms packs it by hand-literal index; its parity test pins the offsets).
+// dustExtinction/io.wesl — the uniform block fragment.wesl reads and drawDustExtinction writes
+// through its generated layout.
 // The varyings are fullscreenTri's FullscreenOut.
 
 struct DustExtinctionUniforms {

@@ -1,14 +1,3 @@
-/**
- * createLayers — bootstrap phase, between `initGpu` and `wireSlots` (D8).
- * `create`s every composed Layer, seeding its facts key first (D6, Ruling 6),
- * then composes each instance's contributions onto core's `state.passes` /
- * `.computes` / `.assetRows` / `.slotsByKey` / `.visibilityEntries` / `.selectionKindRows`,
- * asserting the keyed sets stay disjoint (D5) — a bad composition throws at boot.
- * `.label3DProducers`, `.orbitTrailGroups` and `.sampledTrailGroups` are unkeyed
- * concatenations instead.
- * Last, it installs the composition's selection kinds for `selectionKindOf`.
- */
-
 import { put } from 'typed-redux-saga';
 import type { SagaIterator, Task } from 'redux-saga';
 import type { EngineState } from '../../../@types/engine/state/EngineState';
@@ -45,8 +34,20 @@ import { gatePlannerByFade } from '../layer/gatePlannerByFade';
 import { gateWorldLabelProducer } from '../layer/gateWorldLabelProducer';
 import { LAYER_SLAB_ROW_HEADROOM } from '../../../data/rendering/layerSlabRowHeadroom';
 import { CONTENT_PASSES } from '../frame/passes';
+import { setMesh } from '../../gpu/renderers/bodies/render/jobs/setMesh';
+import { clearMesh } from '../../gpu/renderers/bodies/utils/clearMesh';
 import { CORE_COMPUTES } from '../frame/computes/coreComputes';
 
+/**
+ * createLayers — bootstrap phase, between `initGpu` and `wireSlots` (D8).
+ * `create`s every composed Layer, seeding its facts key first (D6, Ruling 6),
+ * then composes each instance's contributions onto core's `state.passes` /
+ * `.computes` / `.assetRows` / `.slotsByKey` / `.visibilityEntries` / `.selectionKindRows`,
+ * asserting the keyed sets stay disjoint (D5) — a bad composition throws at boot.
+ * `.label3DProducers`, `.orbitTrailGroups` and `.sampledTrailGroups` are unkeyed
+ * concatenations instead.
+ * Last, it installs the composition's selection kinds for `selectionKindOf`.
+ */
 export async function createLayers(state: EngineState, deps: BootstrapDeps): Promise<void> {
   const phaseLocals = deps.phaseLocals;
   if (!phaseLocals) {
@@ -55,12 +56,6 @@ export async function createLayers(state: EngineState, deps: BootstrapDeps): Pro
   // Narrowed to `const` locals, not read back off `state.gpu.*` inside the `.map`
   // below: a property narrow does not survive a closure boundary, but a `const`
   // binding's does. The contract is "throw naming the missing field", never `!`.
-  const fadeBgl = state.gpu.fadeBgl;
-  if (fadeBgl === null) throw new Error('createLayers: state.gpu.fadeBgl is null');
-  const sourceBgl = state.gpu.sourceBgl;
-  if (sourceBgl === null) throw new Error('createLayers: state.gpu.sourceBgl is null');
-  const focusBgl = state.gpu.focusBgl;
-  if (focusBgl === null) throw new Error('createLayers: state.gpu.focusBgl is null');
   const focusUniform = state.gpu.focusUniform;
   if (focusUniform === null) throw new Error('createLayers: state.gpu.focusUniform is null');
   const uiCtx = state.gpu.uiCtx;
@@ -71,8 +66,14 @@ export async function createLayers(state: EngineState, deps: BootstrapDeps): Pro
   const requestRender = (): void => state.subsystems.scheduler.requestRender();
   // Re-read at call time, so a Layer's mesh slots can be minted before that renderer exists.
   const meshBodies: MeshBodiesSink = {
-    setMesh: (id, asset) => state.gpu.meshBodyRenderer?.setMesh(id, asset),
-    clearMesh: (id) => state.gpu.meshBodyRenderer?.clearMesh(id),
+    setMesh: async (id, asset) => {
+      const renderer = state.gpu.meshBodyRenderer;
+      if (renderer) await setMesh(renderer, id, asset, state.meshShadows);
+    },
+    clearMesh: (id) => {
+      const renderer = state.gpu.meshBodyRenderer;
+      if (renderer) clearMesh(renderer, id, state.meshShadows);
+    },
   };
   // Core's "a source's catalog landed" pulse. The running total equals
   // `galaxyPointRenderer.totalCount()` by construction (per-source last count, summed,
@@ -93,59 +94,58 @@ export async function createLayers(state: EngineState, deps: BootstrapDeps): Pro
   // Collected so `state.layers` and `state.layerSagaTasks` assign together below
   // (`RunSaga`'s doc says why `destroy()` needs them).
   const layerSagaTasks: Task[] = [];
-  const instances = deps.composition.layers.map((layer) => {
-    const common = {
-      ctx: {
-        device: phaseLocals.device,
-        context: phaseLocals.context,
-        format: phaseLocals.format,
-        canvas: deps.canvas,
-        hdrCapable: uiCtx.hdrCapable,
-      },
-      fadeBgl,
-      sourceBgl,
-      focusBgl,
-      focusUniform,
-      settings: () => deps.readRoot().settings,
-      debugPanelOpen: () => deps.readRoot().ui.debugPanelOpen,
-      tier: () => deps.readRoot().tier,
-      requestRender,
-      pickCode: (pickSourceId: string) => pickCodes.codeOf(layer.name, pickSourceId),
-      meshBodies,
-    };
-    // Facts is erased to `undefined` at this boundary (`Layer<string, unknown>`), so
-    // `publish` cannot appear in `LayerCoreDeps<undefined>`; the cast below bridges it.
-    // Built into the literal because `publish` is `readonly`.
-    const declaresFacts = layer.facts !== undefined;
-    if (declaresFacts) {
-      deps.cb.store.dispatch(
-        layerFactsSeeded({ layer: layer.name, facts: layer.facts as Record<string, unknown> }),
-      );
-    }
-    // The only place a Layer's `sagas` ever run — see `RunSaga`'s doc comment.
-    for (const sagaFactory of layer.sagas ?? []) {
-      layerSagaTasks.push(deps.cb.runSaga(sagaFactory));
-    }
-    const coreDeps = declaresFacts
-      ? {
-          ...common,
-          publish: (patch: Record<string, unknown>) =>
-            deps.cb.store.dispatch(factsReported({ layer: layer.name, patch })),
-        }
-      : common;
-    const instance = instantiateLayer(layer, coreDeps as LayerCoreDeps<unknown>);
-    // Feeds are tasks on the same array as `sagas`, so teardown cancels (and closes) them alike.
-    const { search, sourceCounts } = instance;
-    if (search) {
-      layerSagaTasks.push(deps.cb.runSaga(() => runLayerSearchSaga(layer.name, search)));
-    }
-    if (sourceCounts) {
-      layerSagaTasks.push(
-        deps.cb.runSaga(() => runLayerFeedSaga(sourceCounts, consumeSourceCountSaga)),
-      );
-    }
-    return instance;
-  });
+  const instances = await Promise.all(
+    deps.composition.layers.map(async (layer) => {
+      const common = {
+        ctx: {
+          device: phaseLocals.device,
+          context: phaseLocals.context,
+          format: phaseLocals.format,
+          canvas: deps.canvas,
+          hdrCapable: uiCtx.hdrCapable,
+        },
+        focusUniform,
+        settings: () => deps.readRoot().settings,
+        debugPanelOpen: () => deps.readRoot().ui.debugPanelOpen,
+        tier: () => deps.readRoot().tier,
+        requestRender,
+        pickCode: (pickSourceId: string) => pickCodes.codeOf(layer.name, pickSourceId),
+        meshBodies,
+      };
+      // Facts is erased to `undefined` at this boundary (`Layer<string, unknown>`), so
+      // `publish` cannot appear in `LayerCoreDeps<undefined>`; the cast below bridges it.
+      // Built into the literal because `publish` is `readonly`.
+      const declaresFacts = layer.facts !== undefined;
+      if (declaresFacts) {
+        deps.cb.store.dispatch(
+          layerFactsSeeded({ layer: layer.name, facts: layer.facts as Record<string, unknown> }),
+        );
+      }
+      // The only place a Layer's `sagas` ever run — see `RunSaga`'s doc comment.
+      for (const sagaFactory of layer.sagas ?? []) {
+        layerSagaTasks.push(deps.cb.runSaga(sagaFactory));
+      }
+      const coreDeps = declaresFacts
+        ? {
+            ...common,
+            publish: (patch: Record<string, unknown>) =>
+              deps.cb.store.dispatch(factsReported({ layer: layer.name, patch })),
+          }
+        : common;
+      const instance = await instantiateLayer(layer, coreDeps as LayerCoreDeps<unknown>);
+      // Feeds are tasks on the same array as `sagas`, so teardown cancels (and closes) them alike.
+      const { search, sourceCounts } = instance;
+      if (search) {
+        layerSagaTasks.push(deps.cb.runSaga(() => runLayerSearchSaga(layer.name, search)));
+      }
+      if (sourceCounts) {
+        layerSagaTasks.push(
+          deps.cb.runSaga(() => runLayerFeedSaga(sourceCounts, consumeSourceCountSaga)),
+        );
+      }
+      return instance;
+    }),
+  );
 
   state.layers = instances;
   state.layerSagaTasks = layerSagaTasks;

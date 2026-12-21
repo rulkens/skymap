@@ -199,7 +199,9 @@ function makeState(opts: MakeStateOptions = {}): EngineState {
   // the catalog Layers', folded once, with every row's slot indexed by its key. The mesh
   // rows mint real slots; the far resting pose keeps them undemanded.
   state.assetRows = expandCompanionRows([
-    ...MESH_PRESENTATIONS.map((p) => meshAssetRow({ setMesh: () => {}, clearMesh: () => {} }, p)),
+    ...MESH_PRESENTATIONS.map((p) =>
+      meshAssetRow({ setMesh: async () => {}, clearMesh: () => {} }, p),
+    ),
     ...galaxyCatalogAssetRows(galaxyRuntime),
     ...cosmicWebDensityAssetRows(densityRuntime),
     ...structureAssetRows(structureRuntime),

@@ -1,19 +1,19 @@
-/**
- * deriveDustGlowLiveness — "is there a volume to draw this frame?", shared by the march, its
- * upsample and the accumulation planner, so the producer and consumer of `dust-glow` and the mean's
- * restart cannot disagree. It requires a volume view (glow or density, each with its own look), a
- * committed pyramid and a settled jitter mask. Pure: the slot's commit binds the pyramid
- * (`createDustVolumeSlot`'s `onCommit`).
- */
-
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
 import type { PassState } from '../../../../@types/engine/frame/PassState';
 import type { VolumeFieldLiveness } from '../../../../@types/rendering/VolumeFieldLiveness';
 import type { InterstellarDustFieldId } from '../../@types/InterstellarDustFieldId';
 import type { InterstellarDustRuntime } from '../../@types/InterstellarDustRuntime';
 import { deriveVolumeLiveness } from '../../../../utils/volume/deriveVolumeLiveness';
+import { residentDustFields } from './residentDustFields';
 import { interstellarDustRegionPlanner } from '../../volume/plan/interstellarDustRegionPlanner';
 
+/**
+ * "is there a volume to draw this frame?", shared by the march, its
+ * upsample and the accumulation planner, so the producer and consumer of `dust-glow` and the mean's
+ * restart cannot disagree. It requires a volume view (glow or density, each with its own look), a
+ * committed pyramid and a settled jitter mask. Pure: the field is resident once the slot's
+ * pyramid is committed.
+ */
 export function deriveDustGlowLiveness(
   runtime: InterstellarDustRuntime,
   state: PassState,
@@ -27,11 +27,11 @@ export function deriveDustGlowLiveness(
   if (dust.view === 'extinction' || runtime.volume.committed() === null || !maskSettled)
     return null;
   // Density scale is the looks' one brightness knob; intensity would only multiply into it.
-  const look = { ...dust[dust.view], enabled: true, intensity: 1 };
+  const look = { ...dust[dust.view], enabled: true, intensity: 1, showLevels: false };
   // A typed handle only: the result store files a once value by planner name.
   const regions = interstellarDustRegionPlanner(runtime);
   return deriveVolumeLiveness(
-    runtime.glow.renderer,
+    residentDustFields(runtime),
     () => look,
     () => fade,
     // PRELUDE plans the region before SCENE, so every view reads this frame's value.

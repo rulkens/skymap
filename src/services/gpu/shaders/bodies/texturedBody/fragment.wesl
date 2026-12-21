@@ -46,6 +46,7 @@ import package::lib::analyticSphere::equirectUvFromDir;
 import package::lib::analyticSphere::equirectUvGradients;
 import package::lib::analyticSphere::fragDepthFromClip;
 import package::lib::analyticSphere::hitUnitSphere;
+import package::lib::analyticSphere::SphereFragOut;
 import package::lib::sphere::TexturedBodyUniforms;
 import package::lib::bodyLighting::AMBIENT;
 import package::lib::bodyLighting::bodyDirectShade;
@@ -62,15 +63,6 @@ import package::lib::horizonLookup::localSunAngles;
 @group(0) @binding(4) var normalTexture: texture_2d<f32>;
 // The whole-globe horizon map (or its lit 1 × 1 placeholder), read by 'lib/horizonLookup.wesl'.
 @group(0) @binding(5) var horizonTexture: texture_2d<f32>;
-
-// Colour + analytic depth. No '@builtin(position)' anywhere in this struct --
-// the entry point's position comes in through 'TexturedBodyVSOut', and a second
-// position-bearing struct in one linked module is rejected at
-// 'createShaderModule' having passed both the build and the WESL linker.
-struct FSOut {
-  @location(0) colour: vec4<f32>,
-  @builtin(frag_depth) depth: f32,
-};
 
 // The ring-on-planet half of the ring system: how much of the sun a point on
 // this body still sees through Saturn's rings. Its twin -- the planet's shadow
@@ -98,7 +90,7 @@ fn ringSunVisibility(surfacePoint: vec3<f32>, sunDir: vec3<f32>, innerRatio: f32
 }
 
 @fragment
-fn fs(in: TexturedBodyVSOut) -> FSOut {
+fn fs(in: TexturedBodyVSOut) -> SphereFragOut {
   // ── The ray ───────────────────────────────────────────────────────────────
   let rayOrigin = uniforms.camPosLocal;
   // Renormalize AFTER interpolation: 'in.localPos' rides the 'PROXY_SCALE'-scaled
@@ -145,7 +137,7 @@ fn fs(in: TexturedBodyVSOut) -> FSOut {
     horizon.y,
   );
 
-  var out: FSOut;
+  var out: SphereFragOut;
   out.colour = vec4<f32>(colour, 1.0);
   // Eye-relative frame: the hit relative to the eye, through the
   // translation-free 'uniforms.vpCamRelLocal' -- see 'lib/analyticSphere.wesl's depth

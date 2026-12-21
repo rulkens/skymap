@@ -1,14 +1,5 @@
-/**
- * loadVolumePyramid — a volume pyramid into one `GpuVolume`: the sidecar, one texture in the best
- * format the device takes, then the level files coarse to fine, each held whole for one writeTexture.
- * Peak CPU is about twice the largest level for a moment (MCPM ASTC L1 ≈ 55 MB, r8 ≈ 125 MB), the
- * price of no streaming code; nothing is kept after. Each write passes its error check before the
- * next fetch, so a failed write stops the load and no frame samples a level still being filled; on
- * any error, abort included, the texture is destroyed. Spec:
- * `docs/superpowers/specs/completed/2026-11-26-volume-halfres-compressed-cubes-design.md` §6.
- */
-
 import type { VolumePyramidRequest } from '../../../@types/data/volume/VolumePyramidRequest';
+import { cubeModelMatrices } from '../../../utils/math/cubeModelMatrices';
 import type { GpuVolume } from '../../../@types/rendering/GpuVolume';
 import { TEXTURE_BYTES_PER_TEXEL } from '../../../data/gpu/textureBytesPerTexel';
 import { levelByteLength } from '../../../utils/gpu/memory/levelByteLength';
@@ -23,6 +14,15 @@ import {
 } from '../../../../packages/shared/src/services/loading/fetchWithProgress';
 import { fetchVolumePyramidSidecar } from './fetchVolumePyramidSidecar';
 
+/**
+ * loadVolumePyramid — a volume pyramid into one `GpuVolume`: the sidecar, one texture in the best
+ * format the device takes, then the level files coarse to fine, each held whole for one writeTexture.
+ * Peak CPU is about twice the largest level for a moment (MCPM ASTC L1 ≈ 55 MB, r8 ≈ 125 MB), the
+ * price of no streaming code; nothing is kept after. Each write passes its error check before the
+ * next fetch, so a failed write stops the load and no frame samples a level still being filled; on
+ * any error, abort included, the texture is destroyed. Spec:
+ * `docs/superpowers/specs/completed/2026-11-26-volume-halfres-compressed-cubes-design.md` §6.
+ */
 export async function loadVolumePyramid(
   device: GPUDevice,
   req: VolumePyramidRequest,
@@ -79,7 +79,8 @@ export async function loadVolumePyramid(
       );
       done += byteLength;
     }
-    return { texture: target, ...volumePyramidPlacement(sidecar, baseLevel) };
+    const placed = volumePyramidPlacement(sidecar, baseLevel);
+    return { texture: target, ...placed, ...cubeModelMatrices(placed.placement) };
   } catch (error) {
     texture?.destroy();
     throw error;

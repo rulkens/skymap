@@ -36,3 +36,5 @@ steps per frame.
 - Total throughput drops a little from the waits.
 - The probe must count completed steps, not frames (the same fix its wall-time flakiness
   needs).
+
+2026-12-10: after the agent sort (exact adds, a sort every 16 steps) per-step GPU ms at the anchor box are: normal propagate 6.0 (was 98), decay 56; frozen propagate 5.4 (was 73), decay 13.7; a sort ~3.7 ms. Steps/s: normal 13.0 (was 5.3), frozen 40.2 (was 9.4). A propagate slice by row range must not straddle a sort, which reorders the rows.

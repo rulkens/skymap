@@ -1,27 +1,10 @@
-import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import type { StellarStreamsPayload } from '../../catalog/@types/StellarStreamsPayload';
-import type { StellarStreamsLook } from './StellarStreamsLook';
-import type { StellarStreamsFocus } from './StellarStreamsFocus';
+import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { StellarStreamsDef } from './StellarStreamsDef';
 
-export type StellarStreamsRenderer = {
-  hasData(): boolean;
-  upload(payload: StellarStreamsPayload): void;
-  /** Frees the instance buffer; `hasData()` is false after. */
-  clear(): void;
-  /** Draws one look; `which` names its uniform block, so both looks can draw in one submit. */
-  draw(
-    pass: GPURenderPassEncoder,
-    which: 'streak' | 'haze',
-    rebasedVp: Float32Array,
-    viewportPx: Readonly<Vec2>,
-    pxPerRad: number,
-    eye: Readonly<Vec3>,
-    timeSec: number,
-    look: StellarStreamsLook,
-    /** Multiplies the look's intensity: the handed fade. A product of 0 draws nothing. */
-    opacity: number,
-    focus: StellarStreamsFocus,
-  ): void;
-  destroy(): void;
-};
+/**
+ * Instanced streak billboards, one per stream particle (40-byte records: pos xyz Mpc, unit
+ * tangent xyz, size Mpc, luminosity, colour t, stream id), drawn once per look per frame: sharp
+ * streaks full-res, the wide haze into its half-res target. It draws with `drawStellarStreams`
+ * and takes its payload through `uploadStellarStreams` / `clearStellarStreams`.
+ */
+export type StellarStreamsRenderer = Renderer<StellarStreamsDef>;

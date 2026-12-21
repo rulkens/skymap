@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import type { DustOccupancy } from '../@types/DustOccupancy';
+import type { DustOccupancy } from '../../../../@types/data/volume/DustOccupancy';
 import { VOLUME_BRICK_EDGE } from '../../../../data/volume/volumeBrickEdge';
 import {
   dataUrl,

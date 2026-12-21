@@ -1,17 +1,16 @@
-/**
- * planVolumeAccumulation — a volume's running mean as a fold over last frame's value: a moving
- * view, a new view or changed inputs restart at sample 1; a still view counts up at weight 1/n
- * until the tier's cap, then stops drawing. `loading` holds only at rest, so continuous motion
- * (auto-rotate) never holds `settled()`. Nothing live votes nothing: a stop with the volume off
- * must not re-render a cap's worth of frames. The caller's tables set the cap and march steps.
- */
-
 import type { Tier } from '../../../packages/shared/src/@types/data/Tier';
 import type { FrameView } from '../../@types/engine/frame/FrameView';
 import type { PassState } from '../../@types/engine/frame/PassState';
 import type { PlannerResult } from '../../@types/engine/frame/PlannerResult';
 import type { VolumeAccumulationPlan } from '../../@types/rendering/VolumeAccumulationPlan';
 
+/**
+ * a volume's running mean as a fold over last frame's value: a moving
+ * view, a new view or changed inputs restart at sample 1; a still view counts up at weight 1/n
+ * until the tier's cap, then stops drawing. `loading` holds only at rest, so continuous motion
+ * (auto-rotate) never holds `settled()`. Nothing live votes nothing: a stop with the volume off
+ * must not re-render a cap's worth of frames. The caller's tables set the cap and march steps.
+ */
 export function planVolumeAccumulation(
   prev: VolumeAccumulationPlan | undefined,
   view: Pick<FrameView, 'stillFrames'>,

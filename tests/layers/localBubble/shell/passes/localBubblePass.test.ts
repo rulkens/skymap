@@ -1,4 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { fakeRenderPass } from '../../../../helpers/gpu/fakePass';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
+import { createLocalBubbleRenderer } from '../../../../../src/layers/localBubble/shell/render/localBubbleRenderer';
+import { uploadLocalBubbleMesh } from '../../../../../src/layers/localBubble/shell/render/jobs/uploadLocalBubbleMesh';
+import { ready } from '../../../../../src/services/gpu/ready';
+import type { ShellMesh } from '../../../../../src/layers/localBubble/@types/ShellMesh';
 
 import { localBubblePass } from '../../../../../src/layers/localBubble/shell/passes/localBubblePass';
 import { STRONG_RECESSION } from '../../../../../src/data/strongRecession';
@@ -15,18 +22,33 @@ const VIEW = {
 } as unknown as SlabView;
 const STATE = { settings: { localBubble: { intensity: 1 } } } as unknown as EngineState;
 
-function opacityAt(focusBlend: number): number {
-  const draw = vi.fn();
-  const runtime = { renderer: { hasMesh: () => true, draw } } as unknown as LocalBubbleRuntime;
+const MESH = {
+  dtype: 'f32',
+  frame: 'galactic',
+  centrePc: [0, 0, 0],
+  positions: new Float32Array(4),
+  normals: new Float32Array(4),
+  indices: new Uint32Array([0, 0, 0]),
+} as unknown as ShellMesh;
+
+/** The shell's opacity word as the pass uploads it. */
+async function opacityAt(focusBlend: number): Promise<number> {
+  const device = fakeGpuDevice();
+  const renderer = createLocalBubbleRenderer(device, { targetFormat: 'rgba16float' });
+  await compiled(device, ...Object.values(renderer.pipelines));
+  await uploadLocalBubbleMesh(renderer, MESH);
+  const runtime = { renderer, slot: { current: () => MESH } } as unknown as LocalBubbleRuntime;
   const ctx = { snapshot: { focusBlend, focusPickId: null } } as unknown as FrameView;
-  localBubblePass(runtime).draw({} as GPURenderPassEncoder, VIEW, ctx, STATE, 1);
-  // Args: (pass, vp, camPos, opacity).
-  return draw.mock.calls[0]![3] as number;
+  const { pass } = fakeRenderPass(device);
+  localBubblePass(runtime).draw(pass, VIEW, ctx, STATE, { bubble: ready(device, renderer)! }, 1);
+  const uniforms = device.calls.writeBuffer.find((w) => w.buffer === renderer.resources.uniforms)!;
+  return (uniforms.data as Float32Array)[39]!;
 }
 
 describe('localBubblePass draw', () => {
-  it('draws at the handed value times its recession', () => {
-    expect(opacityAt(0)).toBeGreaterThan(0);
-    expect(opacityAt(1)).toBeCloseTo(opacityAt(0) * STRONG_RECESSION);
+  it('draws at the handed value times its recession', async () => {
+    const full = await opacityAt(0);
+    expect(full).toBeGreaterThan(0);
+    expect(await opacityAt(1)).toBeCloseTo(full * STRONG_RECESSION);
   });
 });

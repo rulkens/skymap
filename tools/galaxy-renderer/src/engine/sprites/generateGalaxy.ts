@@ -18,7 +18,9 @@ import { carveDustLayout } from '../../../../../src/services/engine/galaxyGenera
 import { carveStarLayout } from '../../../../../src/services/engine/galaxyGenerator/v1/carveStarLayout';
 import { classifyHubbleType } from '../../../../../src/services/engine/galaxyGenerator/shared/classifyHubbleType';
 import { describeGalaxy } from '../../../../../src/services/engine/galaxyGenerator/shared/describeGalaxy';
-import { packGenerationUniforms } from '../../../../../src/services/engine/galaxyGenerator/v1/packGenerationUniforms';
+import { generationUniformValues } from '../../../../../src/services/engine/galaxyGenerator/v1/generationUniformValues';
+import { GENERATION_UNIFORMS } from '../../../../../src/services/engine/galaxyGenerator/shared/generationUniformsLayout';
+import { writeUniformBuffer } from '../../../../../src/utils/gpu/writeUniformBuffer';
 import { splitStarBudget } from '../../../../../src/services/engine/galaxyGenerator/v1/splitStarBudget';
 import { encodeGeneration } from '../../../../../src/services/engine/galaxyGenerator/v1/encodeGeneration';
 import { GEN_RECORD_BYTES } from '../../../../../src/services/engine/galaxyGenerator/v1/genRecordBytes';
@@ -83,8 +85,12 @@ export function generateGalaxy(input: {
         })
       : null;
 
-  const genUniforms = packGenerationUniforms(description, params, budget, spec);
-  device.queue.writeBuffer(ubo, 0, genUniforms);
+  writeUniformBuffer(
+    device,
+    ubo,
+    GENERATION_UNIFORMS,
+    generationUniformValues(description, params, budget, spec),
+  );
   encodeGeneration({
     device,
     encoder,

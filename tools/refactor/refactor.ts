@@ -31,6 +31,10 @@ import { readManifest } from '../utils/refactor/readManifest';
 import { renderRefReport } from '../utils/refactor/renderRefReport';
 import { renderTypeErrors } from '../utils/refactor/renderTypeErrors';
 import { writePlan } from '../utils/refactor/writePlan';
+import {
+  DOC_TO_DECLARATION_USAGE,
+  runDocToDeclaration,
+} from '../utils/refactor/runDocToDeclaration';
 import { SUBCOMMANDS } from './subcommands';
 import { validateOp } from '../utils/refactor/validateOp';
 import type { DiskView } from '../@types/refactor/DiskView';
@@ -57,6 +61,7 @@ const FLAG_SCHEMA = {
 const USAGE = `Usage: refactor <subcommand> <args...> [--dry] [--json]
 
 ${SUBCOMMANDS.map((row) => `  ${row.usage}`).join('\n')}
+  ${DOC_TO_DECLARATION_USAGE}
 
 Batch form (any subcommand): refactor <subcommand> --manifest <ops.json>`;
 
@@ -207,6 +212,7 @@ function entryToPositionals(entry: unknown): readonly string[] {
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   const name = argv[0];
+  if (name === 'doc-to-declaration') return runDocToDeclaration(argv);
   const row = SUBCOMMANDS.find((candidate) => candidate.name === name);
   if (row === undefined) {
     const lead =

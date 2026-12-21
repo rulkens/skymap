@@ -73,7 +73,7 @@ export type Layer<
 
   // Every member below is invoked from `instantiateLayer`.
   /** Mints the private Runtime, after `initGpu` and before `wireSlots`. */
-  create(deps: LayerCoreDeps<Facts>): Runtime;
+  create(deps: LayerCoreDeps<Facts>): Promise<Runtime>;
   /** Run at teardown via the instance closure. WebGPU frees nothing on GC: release
    * what `create` took, subsystems before the renderers they hold. */
   destroy(runtime: Runtime): void;

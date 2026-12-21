@@ -40,10 +40,8 @@ const CHILD_POLE_RATIO: f32 = 0.4;
 // (2*PI)^1.5 — the anisotropic Gaussian's own normalisation constant.
 const TAU_ROOT3: f32 = 15.749609945722418;
 
-// PlaceDustParams — SSoT for packPlaceDustParams.ts. u32 fields travel as
-// REAL u32s (not f32-cast, unlike ismMapDustCdfScan.wesl's IsmMapCdfParams):
-// 'seed' can exceed f32's 24-bit exact-integer range, so the packer aliases
-// one ArrayBuffer with both a Uint32Array and a Float32Array view.
+// PlaceDustParams — u32 fields are REAL u32s: 'seed' can exceed f32's 24-bit
+// exact-integer range, so it is never f32-cast.
 struct PlaceDustParams {
   seed: u32,
   count: u32,

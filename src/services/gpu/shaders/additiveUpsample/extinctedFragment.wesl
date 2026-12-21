@@ -3,7 +3,7 @@
 // dust, the Milky Way's. One load and one exp per pixel; under the τ = 0 placeholder T is exactly
 // 1, so the glow is bit for bit the plain blit. Alpha stays: it is coverage, not light.
 
-import package::additiveUpsample::io::VSOut;
+import package::lib::fullscreenTri::FullscreenOut;
 import package::additiveUpsample::lowPass::upsampleLowPass;
 import package::lib::extinction::extinctionTauColumn;
 import package::lib::extinction::extinctionT;
@@ -14,7 +14,7 @@ import package::lib::extinction::extinctionT;
 @group(1) @binding(1) var<uniform> extinctionKRgb: vec3<f32>;
 
 @fragment
-fn fs(in: VSOut) -> @location(0) vec4<f32> {
+fn fs(in: FullscreenOut) -> @location(0) vec4<f32> {
   let glow = upsampleLowPass(offscreenTex, offscreenSampler, in.uv);
   // Clamped: the placeholder is 1×1, and the row is smaller than the screen.
   let size = textureDimensions(extinctionRow);

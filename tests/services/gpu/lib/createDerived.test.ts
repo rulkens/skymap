@@ -95,4 +95,15 @@ describe('createDerived', () => {
     keyElement = 0;
     expect(derived.get()).toBeGreaterThan(afterNegativeZero);
   });
+
+  it('recomputes with the argument when the key derived from it changes', () => {
+    const derived = createDerived<string, { n: number; tag: string }>({
+      key: (arg) => [arg.n],
+      compute: (arg) => `${arg.tag}${arg.n}`,
+    });
+    expect(derived.get({ n: 1, tag: 'a' })).toBe('a1');
+    // Same key: the memoized value stands even though the argument differs elsewhere.
+    expect(derived.get({ n: 1, tag: 'b' })).toBe('a1');
+    expect(derived.get({ n: 2, tag: 'b' })).toBe('b2');
+  });
 });

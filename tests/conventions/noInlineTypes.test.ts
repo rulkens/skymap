@@ -44,15 +44,15 @@ const files = [
 ];
 expect(files.length).toBeGreaterThan(0);
 
-/** The first top-level `type`/`interface` other than a `.tsx` file's `*Props` (componentPropsName.test.ts names those). */
+/** The first `type`/`interface` at any depth other than a `.tsx` file's `*Props` (componentPropsName.test.ts names those). */
 function inlineTypeLine(file: string): number | undefined {
   const sourceFile = parseOnlyProject.addSourceFileAtPath(file);
   const isTsx = file.endsWith('.tsx');
   return sourceFile
-    .getStatements()
-    .find((stmt) => {
-      if (!Node.isTypeAliasDeclaration(stmt) && !Node.isInterfaceDeclaration(stmt)) return false;
-      return !(isTsx && stmt.getName().endsWith('Props'));
+    .getDescendants()
+    .find((node) => {
+      if (!Node.isTypeAliasDeclaration(node) && !Node.isInterfaceDeclaration(node)) return false;
+      return !(isTsx && node.getName().endsWith('Props'));
     })
     ?.getStartLineNumber();
 }

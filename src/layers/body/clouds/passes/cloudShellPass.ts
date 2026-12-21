@@ -1,17 +1,3 @@
-/**
- * cloudShellPass: Earth's translucent cloud deck as a `'body'`-slab content row in
- * the depth-bearing `foreground:0` target, a shell at `datumRadiusM x
- * CLOUD_SHELL_PARAMS.radiusRatio` just above the surface `earthPass` stamps.
- * Registered immediately AFTER `earthPass` (and before `atmosphereShellPass`): it
- * depth-TESTS against the surface (reversed-Z `greater`) but writes no depth, and
- * blends straight-alpha OVER. `insideShell` (camera below the shell radius) picks
- * the renderer's front-cull pipeline so the deck survives a descent through it.
- * The pose is `ctx.bodyPose(hostId)`, the closure `deriveSlabs` built `view.slab.vp`
- * from. Non-pickable (a translucent overlay has no silhouette; the click hits the
- * surface), so no `drawPick`. `enabled` and `draw` share ONE `cloudShellDraw`
- * derivation: a row that would draw nothing leaves the pass plan.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import type { PassState } from '../../../../@types/engine/frame/PassState';
@@ -25,7 +11,8 @@ import { cloudDeckFade } from '../present/cloudDeckFade';
 import { composeBodySlabMvp } from '../../../../utils/camera/bodyCompose/composeBodySlabMvp';
 import { sunDirLocal } from '../../../../utils/camera/bodyCompose/sunDirLocal';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
-import { packCloudShellUniforms } from '../render/packCloudShellUniforms';
+import { drawCloudShell } from '../render/draw/drawCloudShell';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { apparentSizePx } from '../../../../utils/math/apparentSizePx';
 import { SUB_PIXEL_BODY_CULL_PX } from '../../../../services/engine/frame/subPixelBodyCullPx';
 import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
@@ -75,16 +62,31 @@ function cloudShellDraw(
   return diameterPx >= SUB_PIXEL_BODY_CULL_PX ? { deckFade, insideShell } : null;
 }
 
+/**
+ * Earth's translucent cloud deck as a `'body'`-slab content row in
+ * the depth-bearing `foreground:0` target, a shell at `datumRadiusM x
+ * CLOUD_SHELL_PARAMS.radiusRatio` just above the surface `earthPass` stamps.
+ * Registered immediately AFTER `earthPass` (and before `atmosphereShellPass`): it
+ * depth-TESTS against the surface (reversed-Z `greater`) but writes no depth, and
+ * blends straight-alpha OVER. `insideShell` (camera below the shell radius) picks
+ * the renderer's front-cull pipeline so the deck survives a descent through it.
+ * The pose is `ctx.bodyPose(hostId)`, the closure `deriveSlabs` built `view.slab.vp`
+ * from. Non-pickable (a translucent overlay has no silhouette; the click hits the
+ * surface), so no `drawPick`. `enabled` and `draw` share ONE `cloudShellDraw`
+ * derivation: a row that would draw nothing leaves the pass plan.
+ */
 export function cloudShellPass(runtime: BodyRuntime): ContentPass {
-  return {
+  return passDef({
     name: 'cloud-shell',
+
+    drawRenderers: () => ({ cloudShell: runtime.cloudShellRenderer }),
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;
       return cloudShellDraw(state, ctx, view.slab.frame.hostId, runtime) !== null;
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { cloudShell }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const drawInputs = cloudShellDraw(state, ctx, view.slab.frame.hostId, runtime);
       if (drawInputs === null) return;
@@ -100,19 +102,20 @@ export function cloudShellPass(runtime: BodyRuntime): ContentPass {
       // Rotated into Earth's local frame (axial tilt), co-framed with the surface.
       const sun = sunDirLocal(earthState.positionMpc, RENDER_ORIGIN_MPC, earthState.orientation);
       // Irradiance and ambient are the SAME values the surface reads, so the deck matches the ground.
-      runtime.cloudShellRenderer.draw(
+      drawCloudShell(
         pass,
-        packCloudShellUniforms(
-          // Narrow here, at the GPU uniform write — composeBodySlabMvp returns f64.
-          narrowMat4(mvp),
-          sun,
-          CLOUD_SHELL_PARAMS.opacity * deckFade,
-          EARTH_SURFACE_PARAMS.sunIrradiance,
-          state.settings.earth.ambientLight,
-        ),
+        cloudShell,
+        {
+          // Narrow here, at the GPU uniform write: composeBodySlabMvp returns f64.
+          mvp: narrowMat4(mvp),
+          sunDirLocal: sun,
+          cloudOpacity: CLOUD_SHELL_PARAMS.opacity * deckFade,
+          sunIrradiance: EARTH_SURFACE_PARAMS.sunIrradiance,
+          ambientLight: state.settings.earth.ambientLight,
+        },
         insideShell,
         viewFlipsWinding(ctx),
       );
     },
-  };
+  });
 }

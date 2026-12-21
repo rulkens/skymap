@@ -17,9 +17,6 @@ import type { BootstrapDeps } from '../../../../src/@types/engine/BootstrapDeps'
 function makeState(): EngineState {
   return {
     gpu: {
-      fadeBgl: {},
-      sourceBgl: {},
-      focusBgl: {},
       focusUniform: {},
       uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
     },
@@ -55,7 +52,7 @@ describe('createLayers — Layer sagas', () => {
     }
     const layer: Layer<string, unknown> = {
       name: 'stub',
-      create: () => ({}),
+      create: async () => ({}),
       destroy: () => {},
       passes: () => [],
       sagas: [watchMarkerSaga],
@@ -78,7 +75,7 @@ describe('createLayers — Layer sagas', () => {
     }
     const layer: Layer<string, unknown> = {
       name: 'stub',
-      create: () => ({}),
+      create: async () => ({}),
       destroy: () => {},
       passes: () => [],
       sagas: [watchMarkerSaga],

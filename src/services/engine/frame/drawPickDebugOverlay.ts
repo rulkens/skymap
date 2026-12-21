@@ -46,6 +46,8 @@
  */
 
 import type { EngineState } from '../../../@types/engine/state/EngineState';
+import { ready } from '../../gpu/ready';
+import { drawPickBufferOverlay } from '../../gpu/renderers/pickDebugOverlay/render/draw/drawPickBufferOverlay';
 
 /**
  * Narrow dep bag for the overlay helper — only the GPU handles it actually
@@ -83,6 +85,9 @@ export function drawPickDebugOverlay(state: EngineState, deps: DrawPickDebugOver
 
   const pickTextures = state.gpu.pickProgram.renderForDebug();
   if (pickTextures.length === 0) return;
+  // A dev overlay outside the frame rows: no row declares it, so it waits out its own compile.
+  const overlay = ready(deps.device, state.gpu.pickDebugOverlay);
+  if (overlay === null) return;
 
   const overlayEncoder = deps.device.createCommandEncoder({
     label: 'pick-debug-overlay-encoder',
@@ -107,7 +112,7 @@ export function drawPickDebugOverlay(state: EngineState, deps: DrawPickDebugOver
   // 0 is never a real code, so a Gaia-less engine dims nothing.
   const gaiaCode = state.pickCodes.codeIfAsked('starCatalog', 'gaiaStars') ?? 0;
   for (const pickTex of pickTextures) {
-    state.gpu.pickDebugOverlay.draw(overlayPass, pickTex.createView(), gaiaCode);
+    drawPickBufferOverlay(overlayPass, overlay, pickTex.createView(), gaiaCode);
   }
   overlayPass.end();
   deps.device.queue.submit([overlayEncoder.finish()]);

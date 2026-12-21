@@ -71,7 +71,7 @@ const STATE = {} as unknown as EngineState;
 describe('atmosphereProbeSkyPass.enabled', () => {
   it('draws the sky only into a probe captured inside the shell', () => {
     const pass = atmosphereProbeSkyPass({
-      atmosphereShellRenderer: { drawProbeSky: vi.fn() },
+      atmosphereRenderer: {},
     } as unknown as BodyRuntime);
     const view = makeBodyView(asSceneBodyId('earth'));
 
@@ -85,7 +85,7 @@ describe('atmosphereProbeSkyPass.enabled', () => {
 describe('atmosphereProbeShellPass.enabled', () => {
   it('draws the shell only into a probe captured outside it', () => {
     const pass = atmosphereProbeShellPass({
-      atmosphereShellRenderer: { drawProbeShell: vi.fn() },
+      atmosphereRenderer: {},
     } as unknown as BodyRuntime);
     const view = makeBodyView(asSceneBodyId('earth'));
 

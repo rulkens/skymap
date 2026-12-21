@@ -12,15 +12,24 @@ import type { FieldPlannerValue } from '../../../../../src/layers/milkyWay/field
 import { milkyWayFieldPass } from '../../../../../src/layers/milkyWay/field/passes/milkyWayFieldPass';
 import { milkyWayPlanner } from '../../../../../src/layers/milkyWay/frame';
 
+const compositeDraw = vi.hoisted(() => vi.fn());
+vi.mock(
+  '../../../../../src/services/gpu/renderers/upsample/render/draw/drawExtinctedUpsample',
+  () => ({ drawExtinctedUpsample: compositeDraw }),
+);
+vi.mock('../../../../../src/services/gpu/renderers/extinction/utils/extinctionBindGroup', () => ({
+  extinctionBindGroup: (_: unknown, view: SlabView, extinction: unknown) => ({
+    view,
+    extinction,
+  }),
+}));
+
 describe('milkyWayFieldPass', () => {
   it('composites every planned target through its view’s extinction group at the frame’s reddening law', () => {
-    const draw = vi.fn();
-    const runtime = {
-      extinction: { bindGroupFor: (view: SlabView, extinction: unknown) => ({ view, extinction }) },
-      extinctedUpsample: { draw },
-    } as unknown as MilkyWayRuntime;
+    const runtime = { extinction: {}, extinctedUpsample: {} } as unknown as MilkyWayRuntime;
     const value: FieldPlannerValue = {
-      host: {} as never,
+      tuning: {} as never,
+      input: {} as never,
       plan: {
         encodes: ['dustMap', 'field', 'shells'],
         composites: ['field', 'shells'],
@@ -47,11 +56,21 @@ describe('milkyWayFieldPass', () => {
     const state = { settings: { extinction: { rv: 3.6, redness: 1 } } } as unknown as PassState;
     const pass = {} as GPURenderPassEncoder;
 
-    milkyWayFieldPass(runtime, milkyWayPlanner(runtime)).draw(pass, view, ctx, state, 1);
+    const renderers = { extinctedUpsample: {}, extinction: {} };
 
-    expect(draw.mock.calls).toEqual([
-      [pass, rowView('mw-field-field'), { view, extinction: { rv: 3.6, redness: 1 } }],
-      [pass, rowView('mw-field-shells'), { view, extinction: { rv: 3.6, redness: 1 } }],
+    milkyWayFieldPass(runtime, milkyWayPlanner(runtime)).draw(
+      pass,
+      view,
+      ctx,
+      state,
+      renderers as never,
+      1,
+    );
+
+    const law = { view, extinction: { rv: 3.6, redness: 1 } };
+    expect(compositeDraw.mock.calls).toEqual([
+      [pass, renderers.extinctedUpsample, rowView('mw-field-field'), law],
+      [pass, renderers.extinctedUpsample, rowView('mw-field-shells'), law],
     ]);
   });
 });

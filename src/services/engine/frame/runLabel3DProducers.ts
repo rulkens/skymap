@@ -1,17 +1,17 @@
-/**
- * runLabel3DProducers — concatenate Label3D descriptors in producer order,
- * flush them to `label3DRenderer`, and fold `awake` across producers. Walks
- * `state.label3DProducers` (core + every Layer's, composed by `createLayers`).
- * Concatenates only: no sort, filter or dedupe. A producer naming its `label`
- * entry recedes by that entry alone: a `Label3D` names no subject to exempt.
- */
-
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
 import type { Label3D } from '../../../@types/rendering/Label3D';
 import { visibilityEntryOf } from '../../../utils/visibility/visibilityEntryOf';
+import { uploadLabels3D } from '../../gpu/renderers/labels3d/utils/uploadLabels3D';
 import { emphasisOf } from '../presentation/emphasisOf';
 
+/**
+ * concatenate Label3D descriptors in producer order,
+ * upload them to `label3DRenderer`, and fold `awake` across producers. Walks
+ * `state.label3DProducers` (core + every Layer's, composed by `createLayers`).
+ * Concatenates only: no sort, filter or dedupe. A producer naming its `label`
+ * entry recedes by that entry alone: a `Label3D` names no subject to exempt.
+ */
 export function runLabel3DProducers(state: EngineState, ctx: FrameView): boolean {
   const labels: Label3D[] = [];
   let awake = false;
@@ -30,6 +30,10 @@ export function runLabel3DProducers(state: EngineState, ctx: FrameView): boolean
     }
     awake = awake || output.awake;
   }
-  state.gpu.label3DRenderer?.setLabels(labels);
+  const { label3DRenderer, fontAtlases } = state.gpu;
+  state.subsystems.label3DGlyphs.count =
+    label3DRenderer && fontAtlases
+      ? uploadLabels3D(label3DRenderer, fontAtlases.metricsByFont, labels)
+      : 0;
   return awake;
 }

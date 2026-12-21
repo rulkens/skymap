@@ -1,10 +1,3 @@
-/**
- * create — the galaxy family's whole construction, in dependency order:
- * renderers, then subsystems, then slots. Everything is a local here and a field
- * on the returned runtime; nothing lands on `EngineState`, and no consumer
- * re-checks a null handle.
- */
-
 import type { GalaxyCatalog } from '../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { GalaxyCatalogId } from './@types/GalaxyCatalogId';
 import type { GalaxyRecordSource } from './records/@types/GalaxyRecordSource';
@@ -23,8 +16,10 @@ import { SLAB_REVERSED_Z, COSMO } from '../../services/engine/frame/slabs';
 
 import { createGalaxyPointRenderer } from './pointSprites/render/galaxyPointRenderer';
 import { createGalaxyPickRenderer } from './pointSprites/render/galaxyPickRenderer';
+import type { TexturedDiskViews } from './disks/textured/@types/TexturedDiskViews';
 import { createTexturedDiskRenderer } from './disks/textured/render/texturedDiskRenderer';
 import { createProceduralDiskRenderer } from './disks/procedural/render/proceduralDiskRenderer';
+import { createProceduralDiskPickRenderer } from './disks/procedural/render/proceduralDiskPickRenderer';
 import { wireImpostorSubsystems } from './disks/load/wireImpostorSubsystems';
 import { wireGalaxyCatalogSourceSlot } from './records/load/wireGalaxyCatalogSourceSlot';
 import { createFamousGalaxiesMetaSlot } from './famousGalaxies/load/famousGalaxiesMetaSlot';
@@ -34,7 +29,15 @@ import { galaxySourceCanLoad } from './records/load/galaxySourceCanLoad';
 import { galaxyRecordBridge } from './selection/present/galaxyRecordBridge';
 import { catalogPickCodes } from '../../utils/picking/catalogPickCodes';
 
-export function create(deps: LayerCoreDeps<GalaxyCatalogFacts>): GalaxyCatalogRuntime {
+/**
+ * the galaxy family's whole construction, in dependency order:
+ * renderers, then subsystems, then slots. Everything is a local here and a field
+ * on the returned runtime; nothing lands on `EngineState`, and no consumer
+ * re-checks a null handle.
+ */
+export async function create(
+  deps: LayerCoreDeps<GalaxyCatalogFacts>,
+): Promise<GalaxyCatalogRuntime> {
   const device = deps.ctx.device;
   const catalogs = new Map<GalaxyCatalogId, GalaxyCatalog>();
   const records = new Map<GalaxyCatalogId, GalaxyRecordSource>();
@@ -46,44 +49,23 @@ export function create(deps: LayerCoreDeps<GalaxyCatalogFacts>): GalaxyCatalogRu
   let catalogsVersion = 0;
   const pickCodes = catalogPickCodes(GALAXY_CATALOG_SOURCE_ROWS, deps.pickCode);
 
-  const pointRenderer = createGalaxyPointRenderer({
-    device,
-    pickCodeOf: pickCodes.pickCodeOf,
+  const pointRenderer = createGalaxyPointRenderer(device, { targetFormat: HDR_TARGET_FORMAT });
+  const texturedDiskRenderer = createTexturedDiskRenderer(device, {
     targetFormat: HDR_TARGET_FORMAT,
-    fadeBgl: deps.fadeBgl,
-    sourceBgl: deps.sourceBgl,
-    focusBgl: deps.focusBgl,
   });
-
-  const texturedDiskRenderer = createTexturedDiskRenderer(
-    { device, context: deps.ctx.context, targetFormat: HDR_TARGET_FORMAT, canvas: deps.ctx.canvas },
-    deps.focusBgl,
-  );
-  const proceduralDiskRenderer = createProceduralDiskRenderer({
-    device,
-    context: deps.ctx.context,
+  const texturedDiskViews: TexturedDiskViews = { atlas: null, hiRes: null };
+  const proceduralDiskRenderer = createProceduralDiskRenderer(device, {
     targetFormat: HDR_TARGET_FORMAT,
-    canvas: deps.ctx.canvas,
-    focusBgl: deps.focusBgl,
+  });
+  const proceduralDiskPickRenderer = createProceduralDiskPickRenderer(device, {
     reversedZ: SLAB_REVERSED_Z[COSMO]!,
-    pickCodeOf: pickCodes.pickCodeOf,
   });
-
-  // Captures `focusUniform.bindGroup` at construction, which is why core
-  // destroys the focus uniform after every Layer (D8).
-  const pickRenderer = createGalaxyPickRenderer(
-    device,
-    deps.fadeBgl,
-    deps.sourceBgl,
-    deps.focusBgl,
-    deps.focusUniform.bindGroup,
-    SLAB_REVERSED_Z[COSMO]!,
-  );
+  const pickRenderer = createGalaxyPickRenderer(device, { reversedZ: SLAB_REVERSED_Z[COSMO]! });
 
   const { galaxyAtlas, texturedDisks, proceduralDisks, diskPlannerWalk } = wireImpostorSubsystems({
     device,
     requestRender: deps.requestRender,
-    texturedDiskRenderer,
+    texturedDiskViews,
   });
 
   const points = new Map<GalaxyCatalogId, AssetSlot<GalaxyCatalog, GalaxyCatalogReq>>(
@@ -91,6 +73,7 @@ export function create(deps: LayerCoreDeps<GalaxyCatalogFacts>): GalaxyCatalogRu
       id,
       wireGalaxyCatalogSourceSlot(GALAXY_CATALOG_SOURCE_RECORD[id], deps, {
         pointRenderer,
+        pickCodeOf: pickCodes.pickCodeOf,
         catalogs,
         records,
         bumpCatalogsVersion: () => {
@@ -107,7 +90,7 @@ export function create(deps: LayerCoreDeps<GalaxyCatalogFacts>): GalaxyCatalogRu
   const hiResFamous = wireHiResFamousSlot({
     device,
     requestRender: deps.requestRender,
-    texturedDiskRenderer,
+    texturedDiskViews,
     texturedDisks,
   });
 
@@ -133,7 +116,9 @@ export function create(deps: LayerCoreDeps<GalaxyCatalogFacts>): GalaxyCatalogRu
     pointRenderer,
     pickRenderer,
     texturedDiskRenderer,
+    texturedDiskViews,
     proceduralDiskRenderer,
+    proceduralDiskPickRenderer,
     galaxyAtlas,
     texturedDisks,
     proceduralDisks,

@@ -70,7 +70,7 @@ const STATE = {} as unknown as EngineState;
 describe('aerialPerspectivePass.enabled', () => {
   it('is true only for a body whose shell encloses the camera', () => {
     const pass = aerialPerspectivePass({
-      atmosphereShellRenderer: { drawAerialPerspective: vi.fn() },
+      atmosphereRenderer: {},
     } as unknown as BodyRuntime);
     const view = makeBodyView(asSceneBodyId('earth'));
 

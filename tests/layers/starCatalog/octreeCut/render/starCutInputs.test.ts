@@ -42,11 +42,7 @@ function runtime(committedTier: Tier, requestedTier: Tier = committedTier): Star
     lastRequest: () => ({ source: 'gaiaStars', tier: requestedTier }),
   };
   return {
-    renderer: {
-      loadedCatalogs: vi.fn(() =>
-        [{ source: 'gaiaStars', octree: {} as Octree<StarColumns> }][Symbol.iterator](),
-      ),
-    },
+    surveys: new Map([['gaiaStars', { octree: {} as Octree<StarColumns> }]]),
     catalogs: new Map([['gaiaStars', slot]]),
   } as unknown as StarCatalogRuntime;
 }

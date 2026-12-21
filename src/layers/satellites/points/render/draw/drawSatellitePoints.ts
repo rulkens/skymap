@@ -1,0 +1,40 @@
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
+import type { SatellitePointDef } from '../../@types/SatellitePointDef';
+import type { SatellitePointFrame } from '../../@types/SatellitePointFrame';
+import { uploadTrailOcclusion } from '../../../../../services/gpu/renderers/bodies/uploadTrailOcclusion';
+import { liveSatelliteCount } from '../../utils/liveSatelliteCount';
+import { satellitePointBindGroup } from '../../utils/satellitePointBindGroup';
+import { writeSatelliteUniforms } from '../../utils/writeSatelliteUniforms';
+
+/** One dot per satellite of the uploaded sweep; nothing before an upload. */
+export const drawSatellitePoints: DrawFn<SatellitePointDef, [frame: SatellitePointFrame]> = (
+  pass,
+  points,
+  frame,
+) => {
+  const { device, pipelines, resources } = points;
+  const instances = resources.instances.current;
+  const count = liveSatelliteCount(frame.sweep);
+  if (instances === null || count === 0) return;
+  uploadTrailOcclusion(
+    device,
+    resources.occluders,
+    frame.occluders,
+    frame.depth.frame,
+    frame.viewportPx,
+  );
+  writeSatelliteUniforms(device, resources.uniforms, frame, frame.dotRadiusPx, 0);
+  pass.setPipeline(pipelines.dots);
+  pass.setBindGroup(
+    0,
+    satellitePointBindGroup(
+      device,
+      resources.uniforms,
+      resources.occluders,
+      resources.profiles,
+      frame.depth.view,
+    ),
+  );
+  pass.setVertexBuffer(0, instances);
+  pass.draw(6, count);
+};

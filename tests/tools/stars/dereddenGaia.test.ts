@@ -7,7 +7,7 @@ import { GAIA_EXTINCTION_PER_AV } from '../../../tools/stars/data/gaiaExtinction
 import { dustColumnTau } from '../../../tools/volumes/dust/dustColumnTau';
 import { readDustBricks } from '../../../tools/volumes/dust/readDustBricks';
 import { galToEq } from '../../../tools/utils/math/galToEq';
-import { EXTINCTION_BUILD_RV } from '../../../src/data/rendering/extinctionBuildRv';
+import { EXTINCTION_BUILD_RV } from '../../../src/data/rendering/extinctionBuildRv.constants';
 import {
   DUST_FIXTURE_ID,
   writeDustBrickFixture,

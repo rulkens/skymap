@@ -5,7 +5,47 @@
  * trace covers only point-sprites and the Milky-Way cloud's three rows.
  */
 
+import { loadDensityVolume } from '../../../helpers/frame/loadDensityVolume';
 import { describe, it, expect, vi } from 'vitest';
+
+// The fixture's gpu handles are stubs with no device to compile on: every pipeline reads ready.
+vi.mock('../../../../packages/shared/src/services/gpu/pipelines/pipelineReady', () => ({
+  pipelineReady: () => true,
+}));
+vi.mock('../../../../src/services/gpu/renderers/volumeField/render/draw/drawVolumeFields', () => ({
+  drawVolumeFields: vi.fn(),
+}));
+vi.mock('../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample', () => ({
+  drawUpsample: vi.fn(),
+}));
+vi.mock(
+  '../../../../src/services/gpu/renderers/upsample/render/draw/drawExtinctedUpsample',
+  () => ({
+    drawExtinctedUpsample: (_pass: unknown, upsample: { draw(): void }) => upsample.draw(),
+  }),
+);
+vi.mock('../../../../src/services/gpu/renderers/extinction/utils/extinctionBindGroup', () => ({
+  extinctionBindGroup: () => ({}),
+}));
+vi.mock('../../../../src/services/gpu/renderers/compositor/render/draw/drawComposite', () => ({
+  drawComposite: vi.fn(),
+}));
+// The cloud's draws are tested with the renderer; here each forwards to the fixture's logged stub.
+vi.mock('../../../../src/layers/milkyWay/cloud/render/draw/drawMilkyWayCloudStars', () => ({
+  drawMilkyWayCloudStars: (_pass: unknown, cloud: { drawStars(): void }) => cloud.drawStars(),
+}));
+vi.mock('../../../../src/layers/milkyWay/cloud/render/draw/drawMilkyWayCloudDust', () => ({
+  drawMilkyWayCloudDust: (_pass: unknown, cloud: { drawDust(): void }) => cloud.drawDust(),
+}));
+// The fixture's point renderer is a stub with a logged `draw`; the pass's draw function is a free
+// function now, so route it to that stub.
+vi.mock('../../../../src/layers/galaxyCatalog/pointSprites/render/draw/drawGalaxyPoints', () => ({
+  drawGalaxyPoints: (
+    pass: unknown,
+    renderer: { draw: (...a: unknown[]) => void },
+    ...rest: unknown[]
+  ) => renderer.draw(pass, ...rest),
+}));
 import { createDisabledGpuTimingService } from '../../../../src/services/gpu/timing/gpuTimingService';
 import { renderFrame } from '../../../../src/services/engine/frame/renderFrame';
 import { makeRenderFrameFixture } from '../../../helpers/frame/makeRenderFrameFixture';
@@ -53,7 +93,7 @@ describe('renderFrame — timing service hookup', () => {
 
     // 'perLayerTimed' strategy: descriptorFor fires once per enabled layer plus once for the hdr→swap
     // composite. Enabled here: point-sprites and the cloud's three rows (milky-way-aggregate in its
-    // reduced-res offscreen, milky-way-upsample and milky-way in HDR), which share one liveness gate;
+    // reduced-res offscreen, milky-way in HDR), which share one liveness gate;
     // MW_ALIVE_DIST_MPC is the close framing that lights the cloud.
     const slotsCalled = descriptorFor.mock.calls.map((c) => c[0]);
     expect(slotsCalled).toContain('point-sprites');
@@ -88,7 +128,7 @@ describe('renderFrame — timing service hookup', () => {
 
     // The timed path's composite takes the same tone gate as the merged one:
     // an SDR swap chain gets no headroom, whatever the settings knobs say.
-    expect(compositor.draw.mock.calls[0]![3]).toMatchObject({ hdrKnee: 0, hdrHeadroom: 0 });
+    expect(compositor.draw.mock.calls[0]![4]).toMatchObject({ hdrKnee: 0, hdrHeadroom: 0 });
 
     expect(endFrame).toHaveBeenCalledTimes(1);
     expect(endFrame.mock.calls[0]![1]).toBe(encoder);
@@ -114,7 +154,7 @@ describe('renderFrame — timing service hookup', () => {
       timingService: svc,
     });
 
-    Object.assign(densityRuntime.renderer, { hasActiveFields: () => true });
+    loadDensityVolume(densityRuntime, 'mcpm');
     const reducedView = { __id: 'reduced' } as unknown as GPUTextureView;
     renderTargetViews['cosmic-web-density'] = reducedView;
 

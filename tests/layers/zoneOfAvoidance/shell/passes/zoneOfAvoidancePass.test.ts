@@ -1,13 +1,17 @@
 /**
  * zoneOfAvoidancePass — the reduced-res producer half of the band (the upsample
  * layer is the consumer). The executor owns the pass and the additive-identity
- * clear, so what is pinned here is the draw-arg contract.
+ * clear, so what is pinned here is what reaches the uniform block: the handed fade composed
+ * with the focus recession, and the pick's window rect.
  */
 
 import { describe, it, expect, vi } from 'vitest';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
+import { createZoneOfAvoidanceRenderer } from '../../../../../src/layers/zoneOfAvoidance/shell/render/zoneOfAvoidanceRenderer';
+import { ready } from '../../../../../src/services/gpu/ready';
 
 import { zoneOfAvoidancePass } from '../../../../../src/layers/zoneOfAvoidance/shell/passes/zoneOfAvoidancePass';
-import { ZONE_OF_AVOIDANCE_SHELL } from '../../../../../src/layers/zoneOfAvoidance/shell/data/zoneOfAvoidanceShell';
 import { MILKY_WAY_RADIUS_MPC } from '../../../../../src/data/milkyWay/milkyWayRadiusMpc';
 import { symmetricFrustum } from '../../../../../src/utils/camera/frustum/symmetricFrustum';
 import { STRONG_RECESSION } from '../../../../../src/data/strongRecession';
@@ -21,6 +25,17 @@ const PASS_STUB = {
   setBindGroup: vi.fn(),
   draw: vi.fn(),
 } as unknown as GPURenderPassEncoder;
+
+/** The pass over a real renderer on the fake device; `lastWords` reads the newest uniform write. */
+async function build() {
+  const device = fakeGpuDevice();
+  const renderer = createZoneOfAvoidanceRenderer(device, { targetFormat: 'rgba16float' });
+  await compiled(device, ...Object.values(renderer.pipelines));
+  const band = ready(device, renderer)!;
+  const pass = zoneOfAvoidancePass({ renderer, pickCode: 37 } as unknown as ZoneOfAvoidanceRuntime);
+  const lastWords = () => Float32Array.from(device.calls.writeBuffer.at(-1)!.data as Float32Array);
+  return { pass, band, lastWords };
+}
 
 const INSIDE_CAM_DIST = MILKY_WAY_RADIUS_MPC * 10;
 
@@ -40,77 +55,35 @@ function liveState(): EngineState {
   } as unknown as EngineState;
 }
 
-function makeRuntime(
-  over: { draw?: ReturnType<typeof vi.fn>; drawPick?: ReturnType<typeof vi.fn> } = {},
-): ZoneOfAvoidanceRuntime {
-  return {
-    renderer: {
-      draw: over.draw ?? vi.fn(),
-      drawPick: over.drawPick ?? vi.fn(),
-    },
-  } as unknown as ZoneOfAvoidanceRuntime;
-}
-
 describe('zoneOfAvoidancePass.draw', () => {
-  it('draws with ctx.cam, the canvas frustum, and the composed opacity', () => {
-    const drawSpy = vi.fn();
-    const runtime = makeRuntime({ draw: drawSpy });
-    const pass = zoneOfAvoidancePass(runtime);
-    const state = liveState();
-    const ctx = makeCtx();
-    pass.draw(PASS_STUB, {} as never, ctx, state, 0.5);
-    expect(drawSpy).toHaveBeenCalledTimes(1);
-    const args = drawSpy.mock.calls[0]!;
-    // draw(pass, cam, frustum, tuning, shell, opacity)
-    expect(args[0]).toBe(PASS_STUB);
-    expect(args[1]).toBe(ctx.cam);
-    // The canvas frustum, not one off the 'zoa' downsample: it is the canvas, resampled.
-    expect(args[2]).toBe(ctx.frustum);
-    expect(args[3]).toBe(state.settings.zoneOfAvoidance);
-    expect(args[4]).toBe(ZONE_OF_AVOIDANCE_SHELL);
-    expect(args[5]).toBeCloseTo(0.5, 6); // the handed value, inside the window
+  it('writes the handed fade as the band alpha', async () => {
+    const { pass, band, lastWords } = await build();
+    pass.draw(PASS_STUB, {} as never, makeCtx(), liveState(), { band }, 0.5);
+    expect(lastWords()[24]).toBeCloseTo(0.5, 6);
   });
 
-  it('recedes under a focus like the other guides', () => {
-    const drawSpy = vi.fn();
-    zoneOfAvoidancePass(makeRuntime({ draw: drawSpy })).draw(
-      PASS_STUB,
-      {} as never,
-      makeCtx(1),
-      liveState(),
-      0.5,
-    );
-    expect(drawSpy.mock.calls[0]![5]).toBeCloseTo(0.5 * STRONG_RECESSION, 6);
+  it('recedes under a focus like the other guides', async () => {
+    const { pass, band, lastWords } = await build();
+    pass.draw(PASS_STUB, {} as never, makeCtx(1), liveState(), { band }, 0.5);
+    expect(lastWords()[24]).toBeCloseTo(0.5 * STRONG_RECESSION, 6);
   });
 });
 
 describe('zoneOfAvoidancePass.pickEnabled', () => {
-  it('takes no pick while a focus fades in or is held, and takes it at rest', () => {
-    const pass = zoneOfAvoidancePass(makeRuntime());
+  it('takes no pick while a focus fades in or is held, and takes it at rest', async () => {
+    const { pass } = await build();
     expect(pass.pickEnabled!(liveState(), makeCtx(0), {} as never, 1)).toBe(true);
     expect(pass.pickEnabled!(liveState(), makeCtx(0.05), {} as never, 1)).toBe(false);
   });
 });
 
 describe('zoneOfAvoidancePass.drawPick', () => {
-  it('draws with ctx.cam, the canvas frustum and size, the view window, and the composed opacity', () => {
-    const drawPickSpy = vi.fn();
-    const runtime = makeRuntime({ drawPick: drawPickSpy });
-    const pass = zoneOfAvoidancePass(runtime);
-    const state = liveState();
-    const ctx = makeCtx();
-    const window = { originPx: [10, 20], sizePx: [1, 1] };
-    pass.drawPick!(PASS_STUB, { window } as never, ctx, state, 0.5);
-    expect(drawPickSpy).toHaveBeenCalledTimes(1);
-    const args = drawPickSpy.mock.calls[0]!;
-    // drawPick(pass, cam, frustum, canvasPx, window, tuning, shell, opacity)
-    expect(args[0]).toBe(PASS_STUB);
-    expect(args[1]).toBe(ctx.cam);
-    // The pick rays are the canvas's, whatever window the target covers.
-    expect(args[2]).toBe(ctx.frustum);
-    expect(args[3]).toEqual([1280, 720]);
-    expect(args[4]).toBe(window);
-    expect(args[5]).toBe(state.settings.zoneOfAvoidance);
-    expect(args[7]).toBeCloseTo(0.5, 6); // the handed value, inside the window
+  it('stamps the view window as canvas NDC, with the handed fade unrecessed', async () => {
+    const { pass, band, lastWords } = await build();
+    const window = { originPx: [0, 0], sizePx: [1, 1] };
+    pass.drawPick!(PASS_STUB, { window } as never, makeCtx(), liveState(), { band }, 0.5);
+    const words = lastWords();
+    expect(words[24]).toBeCloseTo(0.5, 6);
+    expect(words[30]).toBeCloseTo(1 / 1280, 6); // half the one-pixel window, in NDC
   });
 });

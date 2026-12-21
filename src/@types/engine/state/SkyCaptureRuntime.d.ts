@@ -1,6 +1,6 @@
 /**
  * SkyCaptureRuntime — cross-frame memory for ONE sky row's bake.
- * Single-writer: only `scheduleSkyCaptures` writes it, only the row's
+ * Written by `scheduleSkyCaptures`, and by `finishCubemapCapture` to forget an incomplete bake; only the row's
  * `allocateWhen` (`renderTargets.ts`) reads it.
  *
  * Both `last…` fields are LAST-frame values, not live ones: `allocateWhen` runs

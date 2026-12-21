@@ -48,13 +48,13 @@
 // ((one, one) for both color and alpha) then adds that value to HDR.
 // Break the additivity at either end and the equivalence goes with it.
 
-import package::additiveUpsample::io::VSOut;
+import package::lib::fullscreenTri::FullscreenOut;
 import package::additiveUpsample::lowPass::upsampleLowPass;
 
 @group(0) @binding(0) var offscreenTex: texture_2d<f32>;
 @group(0) @binding(1) var offscreenSampler: sampler;
 
 @fragment
-fn fs(in: VSOut) -> @location(0) vec4<f32> {
+fn fs(in: FullscreenOut) -> @location(0) vec4<f32> {
   return upsampleLowPass(offscreenTex, offscreenSampler, in.uv);
 }

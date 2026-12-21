@@ -7,7 +7,7 @@ import { eqToGal } from '../../../../tools/utils/math/eqToGal';
 import { galToEq } from '../../../../tools/utils/math/galToEq';
 import { GAIA_EXTINCTION_PER_AV } from '../../../../tools/stars/data/gaiaExtinctionPerAv';
 import { HIPPARCOS_EXTINCTION_PER_AV } from '../../../../tools/stars/data/hipparcosExtinctionPerAv';
-import { EXTINCTION_BUILD_RV } from '../../../../src/data/rendering/extinctionBuildRv';
+import { EXTINCTION_BUILD_RV } from '../../../../src/data/rendering/extinctionBuildRv.constants';
 import { volumeBrickArchivePath } from '../../../../src/utils/volume/volumeBrickArchivePath';
 import {
   DUST_FIXTURE_ID,

@@ -1,6 +1,6 @@
 /**
  * The v1 glow takes the dust's full column through its view's extinction group: the row where
- * its step samples it, the τ = 0 placeholder elsewhere (`createExtinctionBinding`), which leaves
+ * its step samples it, the τ = 0 placeholder elsewhere (`extinctionBindGroup`), which leaves
  * the glow bit for bit.
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -12,21 +12,30 @@ import type { ExtinctionSettings } from '../../../../../src/@types/settings/Exti
 import type { MilkyWayRuntime } from '../../../../../src/layers/milkyWay/@types/MilkyWayRuntime';
 import { milkyWayUpsamplePass } from '../../../../../src/layers/milkyWay/cloud/passes/milkyWayUpsamplePass';
 import { SCENE } from '../../../../../src/data/rendering/frameSections';
-import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extinctionTarget';
+import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extinctionTarget.constants';
 import { dustExtinctionRgb } from '../../../../../src/utils/rendering/dustExtinctionRgb';
 import { extinctionTauColumn } from '../../../../helpers/extinction/extinctionWgslPort';
 
 const f32 = Math.fround;
 
+const upsampleDraw = vi.hoisted(() => vi.fn());
+vi.mock(
+  '../../../../../src/services/gpu/renderers/upsample/render/draw/drawExtinctedUpsample',
+  () => ({ drawExtinctedUpsample: upsampleDraw }),
+);
+vi.mock('../../../../../src/services/gpu/renderers/extinction/utils/extinctionBindGroup', () => ({
+  extinctionBindGroup: (_: unknown, view: SlabView, extinction: ExtinctionSettings) => ({
+    view,
+    extinction,
+  }),
+}));
+
 describe('milkyWayUpsamplePass', () => {
   it('composites the glow through its view’s extinction group at the frame’s reddening law', () => {
     const aggregateView = {} as GPUTextureView;
-    const draw = vi.fn();
     const runtime = {
-      extinction: {
-        bindGroupFor: (view: SlabView, extinction: ExtinctionSettings) => ({ view, extinction }),
-      },
-      extinctedUpsample: { draw },
+      extinction: {},
+      extinctedUpsample: {},
     } as unknown as MilkyWayRuntime;
     const ctx = {
       id: 'main',
@@ -38,10 +47,14 @@ describe('milkyWayUpsamplePass', () => {
     const extinction: ExtinctionSettings = { rv: 3.6, redness: 1.5 };
     const state = { settings: { extinction } } as unknown as PassState;
     const pass = {} as GPURenderPassEncoder;
+    const renderers = { extinctedUpsample: {}, extinction: {} };
 
-    milkyWayUpsamplePass(runtime).draw(pass, view, ctx, state, 1);
+    milkyWayUpsamplePass(runtime).draw(pass, view, ctx, state, renderers as never, 1);
 
-    expect(draw).toHaveBeenCalledWith(pass, aggregateView, { view, extinction });
+    expect(upsampleDraw).toHaveBeenCalledWith(pass, renderers.extinctedUpsample, aggregateView, {
+      view,
+      extinction,
+    });
   });
 
   it('draws on a step that samples the extinction row, beside the v2 composite', () => {

@@ -1,12 +1,6 @@
-/**
- * filamentsPass — cosmic-web skeleton from the optional `npm run build-filaments`
- * pipeline (DisPerSE → `filaments.bin`), drawn as additive screen-space ridges.
- *
- * `filaments.bin` is optional: unshipped, the renderer holds no cloud and its
- * own `draw` early-returns, so the toggle is a no-op rather than an error path.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
+import { drawFilaments } from '../render/draw/drawFilaments';
 import type { CosmicWebFilamentsRuntime } from '../../@types/CosmicWebFilamentsRuntime';
 import { FILAMENT_LINE_HALFWIDTH_PX } from '../data/filamentLineHalfwidthPx';
 import { FILAMENT_BASE_TINT } from '../data/filamentBaseTint';
@@ -15,19 +9,29 @@ import { visibilityEntryOf } from '../../../../utils/visibility/visibilityEntryO
 import { emphasisOf } from '../../../../services/engine/presentation/emphasisOf';
 import { cosmicWebFilamentsVisibility } from '../../visibility';
 
+/**
+ * cosmic-web skeleton from the optional `npm run build-filaments`
+ * pipeline (DisPerSE → `filaments.bin`), drawn as additive screen-space ridges.
+ *
+ * `filaments.bin` is optional: unshipped, the segment buffer stays empty and `drawFilaments`
+ * returns early, so the toggle is a no-op rather than an error path.
+ */
 export function filamentsPass(
   runtime: CosmicWebFilamentsRuntime,
 ): ContentPass<'cosmicWebFilaments'> {
   const entry = visibilityEntryOf(cosmicWebFilamentsVisibility, 'cosmicWebFilaments');
-  return {
+  return passDef({
     name: 'cosmic-web-filaments',
     fade: 'cosmicWebFilaments',
 
+    drawRenderers: () => ({ skeleton: runtime.renderer }),
+
     enabled: () => true,
 
-    draw(pass, view, ctx, state, fade) {
-      runtime.renderer.draw(
+    draw(pass, view, ctx, state, { skeleton }, fade) {
+      drawFilaments(
         pass,
+        skeleton,
         view.vp,
         view.viewportPx,
         ctx.drawPxPerRad,
@@ -38,5 +42,5 @@ export function filamentsPass(
         FILAMENT_HOT_TINT,
       );
     },
-  };
+  });
 }

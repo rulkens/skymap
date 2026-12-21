@@ -1,18 +1,10 @@
-/**
- * makeRenderFrameFixture — the one mocked-GPU `RenderFrameInput` the renderFrame
- * suites share. Everything a legitimate change adds is DERIVED: settings from
- * `INITIAL_SETTINGS`, core GPU handles (all null) from `GPU_HANDLE_ROWS`, planner
- * stubs from the rig's own plan rows. Hand-wired here, once: three Layers' passes
- * (galaxy points and disks, cosmic-web density, the Milky-Way cloud) over mock
- * renderers, so a frame draws real content. `log` records the encoder lifecycle
- * and those renderers' draws in call order.
- */
-
+import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../../src/layers/cosmicWebDensity/sources/cosmicWebDensitySourceRows';
 import { vi } from 'vitest';
 import type { Mat4 } from 'wgpu-matrix';
 import { CONTENT_PASSES } from '../../../src/services/engine/frame/passes';
 import { createFramePlannerResultStore } from '../../../src/services/engine/frame/createFramePlannerResultStore';
 import { GPU_HANDLE_ROWS } from '../../../src/services/engine/gpuHandles/gpuHandleRegistry';
+import { gatePlannerByFade } from '../../../src/services/engine/layer/gatePlannerByFade';
 import { gatePassByFade } from '../../../src/services/engine/layer/gatePassByFade';
 import { ZERO_FOCUS } from '../../../src/services/engine/subsystems/recedingFocusSubsystem';
 import { createDisabledGpuTimingService } from '../../../src/services/gpu/timing/gpuTimingService';
@@ -27,6 +19,7 @@ import { cosmicWebDensityPass } from '../../../src/layers/cosmicWebDensity/densi
 import { cosmicWebDensityUpsamplePass } from '../../../src/layers/cosmicWebDensity/densityCubes/passes/cosmicWebDensityUpsamplePass';
 import { cosmicWebDensityAccumulationPlanner } from '../../../src/layers/cosmicWebDensity/frame';
 import { milkyWayAggregatePass } from '../../../src/layers/milkyWay/cloud/passes/milkyWayAggregatePass';
+import { drawComposite } from '../../../src/services/gpu/renderers/compositor/render/draw/drawComposite';
 import { milkyWayUpsamplePass } from '../../../src/layers/milkyWay/cloud/passes/milkyWayUpsamplePass';
 import { milkyWayPass } from '../../../src/layers/milkyWay/cloud/passes/milkyWayPass';
 import { INITIAL_SETTINGS } from '../../../src/state/settings/initialSettings';
@@ -57,6 +50,15 @@ const MW_ALIVE_DIST_MPC =
   (2 * MILKY_WAY_RADIUS_MPC * (CANVAS.height / (2 * Math.tan(FOV_Y_RAD / 2)))) /
   (2 * MILKY_WAY_FADE_FULL_PX);
 
+/**
+ * the one mocked-GPU `RenderFrameInput` the renderFrame
+ * suites share. Everything a legitimate change adds is DERIVED: settings from
+ * `INITIAL_SETTINGS`, core GPU handles (all null) from `GPU_HANDLE_ROWS`, planner
+ * stubs from the rig's own plan rows. Hand-wired here, once: three Layers' passes
+ * (galaxy points and disks, cosmic-web density, the Milky-Way cloud) over mock
+ * renderers, so a frame draws real content. `log` records the encoder lifecycle
+ * and those renderers' draws in call order.
+ */
 export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) {
   const log: string[] = [];
   const logged = (name: string) => vi.fn((..._args: unknown[]) => void log.push(name));
@@ -133,7 +135,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     farDepthView: () => ({ __id: 'far-depth-view' }) as unknown as GPUTextureView,
   };
 
-  const galaxyPointRenderer = { draw: logged('galaxyPointRenderer.draw') };
+  const galaxyPointRenderer = { draw: logged('galaxyPointRenderer.draw'), pipelines: {} };
   // Empty planner outputs: both disk passes report `enabled: false`.
   const galaxyRuntime = {
     ...galaxyRowRuntime({ catalogs: new Map() }),
@@ -141,26 +143,51 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     proceduralDisks: { lastOutput: { instances: [] } },
     texturedDisks: { lastOutput: { disks: [] } },
   } as unknown as GalaxyCatalogRuntime;
-  // No active field: both density passes stay off until a test revives the
-  // renderer IN PLACE (the raymarch row captured it at construction).
+  // No loaded field: both density passes stay off until a test calls `loadDensityVolume`.
   const densityRuntime = {
-    renderer: { draw: vi.fn(), hasActiveFields: () => false },
-    upsample: { draw: vi.fn(), destroy: vi.fn() },
+    renderer: { label: 'volumeField', pipelines: {}, resources: {} },
+    levels: { label: 'volumeLevels', pipelines: {}, resources: {} },
+    upsample: { label: 'upsample', pipelines: {}, resources: {} },
     jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
-    slots: {},
+    slots: Object.fromEntries(
+      COSMIC_WEB_DENSITY_SOURCE_ROWS.map((row) => [
+        row.id,
+        { current: () => null, committed: () => null },
+      ]),
+    ),
+    regionTextures: new Map(),
   } as unknown as CosmicWebDensityRuntime;
   const densityPlanner = cosmicWebDensityAccumulationPlanner(densityRuntime);
   const milkyWayCloudRenderer = {
     drawStars: logged('milkyWayCloudRenderer.drawStars'),
     drawDust: logged('milkyWayCloudRenderer.drawDust'),
+    // A renderer value with no specs: every row it feeds is ready at once.
+    label: 'milkyWayCloudRenderer',
+    pipelines: {},
+    resources: {},
   };
   const milkyWayRuntime = {
-    cloud: { buffers: () => ({ starBuf: {}, starCount: 0, dustBuf: null, dustCount: 0 }) },
+    cloud: {
+      buffers: () => ({ starBuf: {}, starCount: 0, dustBuf: null, dustCount: 0 }),
+      pending: () => false,
+    },
     cloudRenderer: milkyWayCloudRenderer,
-    extinction: { bindGroupFor: () => ({}) },
-    extinctedUpsample: { draw: logged('milkyWayUpsample.draw') },
+    extinction: { label: 'extinction', pipelines: {}, resources: {} },
+    // A renderer value with no specs is ready at once; the tests mock `drawExtinctedUpsample`.
+    extinctedUpsample: {
+      label: 'extinctedUpsample',
+      pipelines: {},
+      resources: {},
+      draw: logged('milkyWayUpsample.draw'),
+    },
   } as unknown as MilkyWayRuntime;
-  const compositor = { label: 'compositor', draw: logged('compositor.draw'), destroy: vi.fn() };
+  // A renderer with no specs is ready at once; the tests mock `drawComposite` to record its calls.
+  const compositorStub = { label: 'compositor', pipelines: {}, resources: {} };
+  const compositor = { draw: vi.mocked(drawComposite) };
+  if (vi.isMockFunction(drawComposite)) {
+    compositor.draw.mockReset();
+    compositor.draw.mockImplementation(() => void log.push('compositor.draw'));
+  }
 
   const settings = {
     ...INITIAL_SETTINGS,
@@ -244,7 +271,10 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     // frame cannot run without.
     gpu: {
       ...Object.fromEntries(GPU_HANDLE_ROWS.map((row) => [row.key, null])),
-      compositor,
+      compositorTonemap: compositorStub,
+      compositorFilm: compositorStub,
+      compositorOver: compositorStub,
+      compositorCopy: compositorStub,
       focusUniform: { bindGroup: {}, write: () => {}, destroy: () => {} },
     },
     settings,
@@ -266,9 +296,21 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     ].map((contentPass) => gatePassByFade(contentPass, gateState)),
     computes: [],
     // The density passes read their planner's value, so it plans for real.
-    planners: VIEW_RIGS.mono.program
-      .flatMap(stubPlannersFor)
-      .map((stub) => (stub.name === densityPlanner.name ? densityPlanner : stub)),
+    planners: VIEW_RIGS.mono.program.flatMap(stubPlannersFor).map((stub) =>
+      stub.name === densityPlanner.name
+        ? gatePlannerByFade(densityPlanner, gateState)
+        : stub.name === 'cosmic-web-density-region'
+          ? {
+              ...stub,
+              plan: () => ({
+                value: { draws: {} },
+                awake: false,
+                settling: false,
+                loading: false,
+              }),
+            }
+          : stub,
+    ),
   } as unknown as EngineState;
 
   const input: RenderFrameInput = {

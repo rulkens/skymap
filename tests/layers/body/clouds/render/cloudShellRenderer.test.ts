@@ -1,125 +1,57 @@
-import { describe, it, expect, vi } from 'vitest';
-import { createCloudShellRenderer } from '../../../../../src/layers/body/clouds/render/cloudShellRenderer';
-import { CLOUD_SHELL_UNIFORM_FLOATS } from '../../../../../src/layers/body/clouds/render/packCloudShellUniforms';
-
 /**
  * The shell is a CLOSED sphere: `cullMode: 'back'` culls every triangle once the camera moves
- * inside it, with no fallback (spec §5c). Pinned: a second, front-cull pipeline sharing every other
- * pipeline state, selected by `draw`'s `inside` argument (the discriminant shape of
- * `atmosphereShellRenderer`'s inside/outside pair).
+ * inside it, with no fallback. Pinned: a second, front-cull pipeline sharing every other state,
+ * selected by drawCloudShell's `inside` argument (swapped for a mirrored view).
  */
 
-type Harness = {
-  device: GPUDevice;
-  renderPipelines: GPURenderPipelineDescriptor[];
-  descOf: Map<unknown, GPURenderPipelineDescriptor>;
-};
+import { describe, it, expect, vi } from 'vitest';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
+import { descriptorOf, fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
+import { createCloudShellRenderer } from '../../../../../src/layers/body/clouds/render/cloudShellRenderer';
+import { drawCloudShell } from '../../../../../src/layers/body/clouds/render/draw/drawCloudShell';
+import { ready } from '../../../../../src/services/gpu/ready';
 
-function mockDevice(): Harness {
-  const renderPipelines: GPURenderPipelineDescriptor[] = [];
-  const descOf = new Map<unknown, GPURenderPipelineDescriptor>();
-  const device = {
-    createSampler: vi.fn(() => ({})),
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createTexture: vi.fn((desc: GPUTextureDescriptor) => ({
-      createView: vi.fn(() => ({})),
-      destroy: vi.fn(),
-      // generateMipChain reads these off the texture.
-      mipLevelCount: desc.mipLevelCount ?? 1,
-      format: desc.format,
-    })),
-    createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createBindGroup: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-      renderPipelines.push(desc);
-      const handle = {};
-      descOf.set(handle, desc);
-      return handle;
-    }),
-    createCommandEncoder: vi.fn(() => ({
-      beginRenderPass: vi.fn(() => ({
-        setPipeline: vi.fn(),
-        setBindGroup: vi.fn(),
-        draw: vi.fn(),
-        end: vi.fn(),
-      })),
-      finish: vi.fn(() => ({})),
-    })),
-    queue: {
-      writeBuffer: vi.fn(),
-      writeTexture: vi.fn(),
-      copyExternalImageToTexture: vi.fn(),
-      submit: vi.fn(),
-    },
-  } as unknown as GPUDevice;
-  return { device, renderPipelines, descOf };
-}
+vi.mock('../../../../../src/utils/gpu/writeUniforms', () => ({ writeUniforms: vi.fn() }));
 
-function build() {
-  const h = mockDevice();
-  const renderer = createCloudShellRenderer(h.device, 'rgba16float', 'depth32float', true);
-  return { ...h, renderer };
-}
+const OPTS = { targetFormat: 'rgba16float', depthFormat: 'depth32float', reversedZ: true } as const;
+const isShell = (d: GPURenderPipelineDescriptor) => d.label?.startsWith('cloudShell-pipeline');
 
-describe('createCloudShellRenderer — outside/inside pipeline pair', () => {
-  it('builds two shell pipelines identical except cullMode', () => {
-    const { renderPipelines } = build();
-    expect(renderPipelines).toHaveLength(2);
-    const [outside, inside] = renderPipelines as [
+describe('createCloudShellRenderer', () => {
+  it('builds two shell pipelines identical except cullMode', async () => {
+    const device = fakeGpuDevice();
+    const shell = createCloudShellRenderer(device, OPTS);
+    await compiled(device, ...Object.values(shell.pipelines));
+    const pipelines = device.calls.createRenderPipelineAsync.filter(isShell);
+    expect(pipelines).toHaveLength(2);
+    const [outside, inside] = pipelines as [
       GPURenderPipelineDescriptor,
       GPURenderPipelineDescriptor,
     ];
     expect(inside.vertex).toEqual(outside.vertex);
     expect(inside.fragment).toEqual(outside.fragment);
     expect(inside.depthStencil).toEqual(outside.depthStencil);
-    expect(inside.layout).toBe(outside.layout);
     expect(outside.primitive!.cullMode).toBe('back');
     expect(inside.primitive!.cullMode).toBe('front');
   });
 
-  // A capture face mirrors winding, so the outside wall then needs the front cull.
-  it('draws front-cull inside and back-cull outside, swapped in a mirrored view', () => {
-    const { descOf, renderer } = build();
-    const cullModeOf = (p: unknown): GPUCullMode | undefined => descOf.get(p)?.primitive?.cullMode;
-    const pass = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      setIndexBuffer: vi.fn(),
-      drawIndexed: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+  it('draws front-cull inside and back-cull outside, swapped in a mirrored view', async () => {
+    const device = fakeGpuDevice();
+    const shell = createCloudShellRenderer(device, OPTS);
+    await compiled(device, ...Object.values(shell.pipelines));
+    const view = ready(device, shell)!;
+    const { pass, commands } = fakeRenderPass(device);
+    const u = {} as never;
 
-    renderer.draw(pass, new Float32Array(CLOUD_SHELL_UNIFORM_FLOATS), false, false);
-    renderer.draw(pass, new Float32Array(CLOUD_SHELL_UNIFORM_FLOATS), true, false);
-    renderer.draw(pass, new Float32Array(CLOUD_SHELL_UNIFORM_FLOATS), false, true);
-    renderer.draw(pass, new Float32Array(CLOUD_SHELL_UNIFORM_FLOATS), true, true);
+    drawCloudShell(pass, view, u, false, false);
+    drawCloudShell(pass, view, u, true, false);
+    drawCloudShell(pass, view, u, false, true);
+    drawCloudShell(pass, view, u, true, true);
 
-    const setPipelineSpy = pass.setPipeline as unknown as ReturnType<typeof vi.fn>;
-    const culls = setPipelineSpy.mock.calls.map((call) => cullModeOf(call[0]));
-    expect(culls).toEqual(['back', 'front', 'front', 'back']);
-  });
-
-  // The shell's map is a second full copy of Earth's clouds; release must free it
-  // while keeping a transparent stand-in bound.
-  it('clearTexture destroys the map and rebinds the transparent placeholder', () => {
-    const { device, renderer } = build();
-    const created = (device.createTexture as unknown as ReturnType<typeof vi.fn>).mock.results;
-    renderer.setTexture({ width: 4, height: 2 } as unknown as ImageBitmap);
-    const placeholder = created[0]!.value;
-    const map = created.at(-1)!.value;
-
-    renderer.clearTexture();
-
-    expect(map.destroy).toHaveBeenCalledOnce();
-    expect(placeholder.destroy).not.toHaveBeenCalled();
-    const bindGroups = (device.createBindGroup as unknown as ReturnType<typeof vi.fn>).mock.calls;
-    const lastEntries = bindGroups.at(-1)![0].entries as GPUBindGroupEntry[];
-    expect(lastEntries.find((e) => e.binding === 2)!.resource).toBe(
-      placeholder.createView.mock.results.at(-1)!.value,
+    const culls = commandsNamed(commands, 'setPipeline').map(
+      (c) => descriptorOf<GPURenderPipelineDescriptor>(c.args[0] as object).primitive?.cullMode,
     );
+    expect(culls).toEqual(['back', 'front', 'front', 'back']);
+    expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(4);
   });
 });

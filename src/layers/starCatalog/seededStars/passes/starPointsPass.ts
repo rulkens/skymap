@@ -1,5 +1,33 @@
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
+import { extinctionBindGroup } from '../../../../services/gpu/renderers/extinction/utils/extinctionBindGroup';
+import { drawStarPoints } from '../render/draw/drawStarPoints';
+import type { BodyRegionId } from '../../../../@types/data/BodyRegionId';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { BodyPointPick } from '../../../../@types/rendering/bodyPickRenderer/BodyPointPick';
+import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
+import { sceneBodyPresentation } from '../../../../services/engine/frame/sceneBodyPresentation';
+import { positionedSeededStars } from '../present/positionedSeededStars';
+import { SEEDED_STAR_REFS } from '../present/seededStarRefs';
+import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
+import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
+import { narrowMat4 } from '../../../../utils/math/narrowMat4';
+import { seededStarsHandedZero } from '../present/seededStarsHandedZero';
+import { starExposureRamp } from '../../photometry/utils/starExposureRamp';
+import { GALACTIC_CENTRE_ANCHOR } from '../../../../data/places/galacticCentre';
+import { packPickWord } from '../../../../data/selectionEncoding';
+import { FAMOUS_STAR_PICK_RADIUS_PX } from '../data/famousStarPickRadiusPx';
+import { regionOfBody } from '../../../../utils/regions/regionOfBody';
+import { projectToScreenPx } from '../../../../utils/camera/projection/projectToScreenPx';
+import { focusAlphaMultiplier } from '../../../../utils/structure/focusAlphaMultiplier';
+import { isPickableUnderFocus } from '../../../../utils/structure/isPickableUnderFocus';
+import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
+
+/** The regime whose satellites the Galactic Centre's click target covers. */
+const GALACTIC_CENTRE_REGION_ID: BodyRegionId = 'galactic-centre';
+
 /**
- * starPointsPass — the unresolved seeded stars (everything not resolved to a
+ * the unresolved seeded stars (everything not resolved to a
  * sphere) as additive point sprites in the depthless HDR accumulation.
  *
  * ### What it draws
@@ -69,38 +97,17 @@
  * `view.camPos` (NEAR0's origin-relative frame); the two coincide because
  * `RENDER_ORIGIN_MPC` is the heliocentric origin [0,0,0].
  */
-
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import type { BodyRegionId } from '../../../../@types/data/BodyRegionId';
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import type { BodyPointPick } from '../../../../@types/rendering/bodyPickRenderer/BodyPointPick';
-import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
-import { sceneBodyPresentation } from '../../../../services/engine/frame/sceneBodyPresentation';
-import { positionedSeededStars } from '../present/positionedSeededStars';
-import { SEEDED_STAR_REFS } from '../present/seededStarRefs';
-import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
-import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
-import { narrowMat4 } from '../../../../utils/math/narrowMat4';
-import { seededStarsHandedZero } from '../present/seededStarsHandedZero';
-import { starExposureRamp } from '../../photometry/utils/starExposureRamp';
-import { GALACTIC_CENTRE_ANCHOR } from '../../../../data/places/galacticCentre';
-import { packPickWord } from '../../../../data/selectionEncoding';
-import { FAMOUS_STAR_PICK_RADIUS_PX } from '../data/famousStarPickRadiusPx';
-import { regionOfBody } from '../../../../utils/regions/regionOfBody';
-import { projectToScreenPx } from '../../../../utils/camera/projection/projectToScreenPx';
-import { focusAlphaMultiplier } from '../../../../utils/structure/focusAlphaMultiplier';
-import { isPickableUnderFocus } from '../../../../utils/structure/isPickableUnderFocus';
-
-/** The regime whose satellites the Galactic Centre's click target covers. */
-const GALACTIC_CENTRE_REGION_ID: BodyRegionId = 'galactic-centre';
-
 export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
-  return {
+  return passDef({
     name: 'star-points',
     fade: 'starCatalog',
     // Deliberately OFF the sky-cubemap capture roster: the S-stars need
     // finite-distance lensing rather than an at-infinity cubemap — see
     // `docs/backlog/2026-09-03-s-star-analytic-lensing.md`.
+
+    drawRenderers: () => ({ points: runtime.starPointRenderer, extinction: runtime.extinction }),
+
+    pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
     // Fade before the sort, so the sort is not run at all when the camera is far.
     enabled(_state, ctx, _view, fade) {
@@ -110,8 +117,8 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
       );
     },
 
-    draw(pass, view, ctx, state, catalogFade) {
-      const points = positionedSeededStars(sceneBodyPresentation(ctx).unresolved);
+    draw(pass, view, ctx, state, { points: pointRenderer, extinction }, catalogFade) {
+      const stars = positionedSeededStars(sceneBodyPresentation(ctx).unresolved);
 
       // Rebase into the camera-relative frame in f64 so the f32 upload carries no
       // catastrophic cancellation — see the module header's f64-seam note.
@@ -132,9 +139,9 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
       // pipeline is one/one additive into the depthless HDR target, so each
       // fragment's rgb contribution scales linearly with the uploaded colour, and
       // the hdr→swap composite runs `blend: 'replace'` (`preserveAlpha 0`,
-      // `compositor.ts` BLEND_TABLE), which discards the fragment's unscaled alpha
+      // `compositorPipelines.ts` COMPOSITE_BLENDS), which discards the fragment's unscaled alpha
       // channel — so multiplying rgb here is the whole story.
-      const rebasedPoints = points.map((star) => {
+      const rebasedPoints = stars.map((star) => {
         // Stars outside a focused structure's sphere recede with the survey; each fades
         // with its own catalog's handed value.
         const fade =
@@ -150,8 +157,6 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
           color: [star.color[0] * fade, star.color[1] * fade, star.color[2] * fade] as Vec3,
         };
       });
-      runtime.starPointRenderer.setStars(rebasedPoints, ctx.viewSlot);
-
       // Fold the eye offset into the vp so it pairs with the camera-relative
       // anchors. Uses the slab's f64 `vp`, NOT the f32-narrowed `view.vp` —
       // narrowed HERE, at the GPU-upload boundary (`rebaseViewProj` stays f64
@@ -175,7 +180,9 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
           state.settings.starCatalogs.exposureMidX,
           state.settings.starCatalogs.exposureFarX,
         );
-      runtime.starPointRenderer.draw(pass, rebasedVp, view.viewportPx, {
+      drawStarPoints(pass, pointRenderer, rebasedPoints, {
+        viewProj: rebasedVp,
+        viewportPx: view.viewportPx,
         sizePx,
         brightness,
         // This row draws straight into `hdr` at the view's own size (the NEAR0
@@ -183,7 +190,7 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
         // already is the target's — no offscreen-height rescale needed here.
         pxPerRad: ctx.drawPxPerRad,
         viewSlot: ctx.viewSlot,
-        extinction: runtime.extinction.bindGroupFor(view, state.settings.extinction),
+        extinction: extinctionBindGroup(extinction, view, state.settings.extinction),
       });
     },
 
@@ -207,10 +214,7 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
     // `draw` uses — the fade colour scale is a visual-only concern the pick
     // omits (pick has no opacity; the `enabled` gate already drops the whole
     // layer once every seeded set hands 0).
-    drawPick(pass, view, ctx, state) {
-      const pickRenderer = state.gpu.bodyPickRenderer;
-      if (pickRenderer === null) return;
-
+    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
       const points = positionedSeededStars(sceneBodyPresentation(ctx).unresolved);
 
       const camPos = view.camPos;
@@ -265,12 +269,13 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
         pickPoints.push({ posRelCamMpc, packedId });
       }
 
-      pickRenderer.drawPoints(pass, {
+      drawBodyPickPoints(pass, pickRenderer, {
+        callKey: `seeded-stars-${view.slab.index}`,
         vp: rebasedVp,
         viewportPx: view.viewportPx,
         pxPerRad: ctx.drawPxPerRad,
         points: pickPoints,
       });
     },
-  };
+  });
 }

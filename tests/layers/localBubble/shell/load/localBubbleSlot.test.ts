@@ -8,6 +8,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createLocalBubbleSlot } from '../../../../../src/layers/localBubble/shell/load/localBubbleSlot';
 import { encodeShellMesh } from '../../../../../src/layers/localBubble/shell/data/shellMeshFormat';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { createLocalBubbleRenderer } from '../../../../../src/layers/localBubble/shell/render/localBubbleRenderer';
 import { useFetchMock } from '../../../../setup/fetchMock';
 import type { LocalBubbleRenderer } from '../../../../../src/layers/localBubble/shell/@types/LocalBubbleRenderer';
 
@@ -25,14 +27,7 @@ function fixtureBuffer(): ArrayBuffer {
 }
 
 function makeRenderer(): LocalBubbleRenderer {
-  return {
-    label: 'stub',
-    upload: vi.fn(),
-    hasMesh: vi.fn(),
-    clearMesh: vi.fn(),
-    draw: vi.fn(),
-    destroy: vi.fn(),
-  };
+  return createLocalBubbleRenderer(fakeGpuDevice(), { targetFormat: 'rgba16float' });
 }
 
 describe('createLocalBubbleSlot', () => {
@@ -43,9 +38,9 @@ describe('createLocalBubbleSlot', () => {
 
     slot.load();
     await vi.waitFor(() => expect(slot.state().kind).toBe('ready'));
-    expect(renderer.upload).toHaveBeenCalledTimes(1);
+    expect(renderer.resources.indices.current).not.toBeNull();
 
     slot.release();
-    expect(renderer.clearMesh).toHaveBeenCalledTimes(1);
+    expect(renderer.resources.indices.current).toBeNull();
   });
 });

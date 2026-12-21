@@ -1,13 +1,12 @@
+import type { VolumeFieldDefaults } from '../../@types/data/volume/VolumeFieldDefaults';
+import type { VolumeFieldSettings } from '../../@types/settings/VolumeFieldSettings';
+
 /**
  * Build the look-only fields a volume's settings row shares with every
  * other field of its kind, from its own source row. `enabled` and
  * `intensity` are the caller's to set — they're boot-state decisions the
  * owning Layer's `initialState` literal makes, not asset presentation.
  */
-
-import type { VolumeFieldDefaults } from '../../@types/data/volume/VolumeFieldDefaults';
-import type { VolumeFieldSettings } from '../../@types/settings/VolumeFieldSettings';
-
 export function buildVolumeFieldSettings(
   entry: VolumeFieldDefaults,
 ): Omit<VolumeFieldSettings, 'enabled' | 'intensity'> {

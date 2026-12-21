@@ -6,6 +6,11 @@
 
 import { describe, it, expect, vi } from 'vitest';
 
+vi.mock('../../../../../src/services/gpu/renderers/labels3d/render/draw/drawLabels3D', () => ({
+  drawLabels3D: vi.fn(),
+}));
+
+import { drawLabels3D } from '../../../../../src/services/gpu/renderers/labels3d/render/draw/drawLabels3D';
 import { labelsWorldPass } from '../../../../../src/services/engine/frame/passes/labelsWorldPass';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
@@ -15,8 +20,11 @@ const PASS_STUB = {} as GPURenderPassEncoder;
 const VIEW_STUB = { vp: new Float32Array(16), viewportPx: [1280, 720] } as unknown as SlabView;
 const CTX_STUB = { drawPxPerRad: 42 } as unknown as FrameView;
 
-function makeState(renderer: unknown): EngineState {
-  return { gpu: { label3DRenderer: renderer } } as unknown as EngineState;
+function makeState(renderer: unknown, glyphs = 0): EngineState {
+  return {
+    gpu: { label3DRenderer: renderer },
+    subsystems: { label3DGlyphs: { count: glyphs } },
+  } as unknown as EngineState;
 }
 
 describe('labelsWorldPass', () => {
@@ -25,15 +33,24 @@ describe('labelsWorldPass', () => {
   });
 
   it('is off when no glyphs were fed this frame', () => {
-    const state = makeState({ glyphCount: () => 0 });
+    const state = makeState({}, 0);
     expect(labelsWorldPass.enabled(state, CTX_STUB, VIEW_STUB)).toBe(false);
   });
 
   it('is on with glyphs, and draws with the slab vp, viewport and pixel scale', () => {
-    const draw = vi.fn();
-    const state = makeState({ glyphCount: () => 3, draw });
+    const renderer = {};
+    const state = makeState(renderer, 3);
     expect(labelsWorldPass.enabled(state, CTX_STUB, VIEW_STUB)).toBe(true);
-    labelsWorldPass.draw(PASS_STUB, VIEW_STUB, CTX_STUB, state);
-    expect(draw).toHaveBeenCalledWith(PASS_STUB, VIEW_STUB.vp, VIEW_STUB.viewportPx, 42);
+    labelsWorldPass.draw(PASS_STUB, VIEW_STUB, CTX_STUB, state, {
+      label3DRenderer: renderer,
+    } as never);
+    expect(drawLabels3D).toHaveBeenCalledWith(
+      PASS_STUB,
+      renderer,
+      3,
+      VIEW_STUB.vp,
+      VIEW_STUB.viewportPx,
+      42,
+    );
   });
 });

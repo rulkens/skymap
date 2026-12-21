@@ -1,11 +1,3 @@
-/**
- * InterstellarDustTuningSectionContainer — the dust's DebugPanel knobs and their store boundary in
- * one file, as the Local Bubble's: the board is the shared `DebugTuningSection`, led by the view
- * select (the SettingsPanel's twin), with only the selected view's rows; the density view adds its
- * palette. The reddening law is core's (`settings.extinction`), since the star consumers read it;
- * this section is only its knobs.
- */
-
 import { memo, useCallback, useMemo } from 'react';
 import DebugSelectRow from '../../../../components/DebugPanel/DebugSelectRow';
 import DebugTuningSection from '../../../../components/DebugPanel/DebugTuningSection';
@@ -22,9 +14,9 @@ import {
   writeInterstellarDustExtinction,
   writeInterstellarDustLook,
 } from '../../state/interstellarDust/slice';
-import { DUST_TUNING_FIELDS } from '../data/dustTuningFields';
-import { DUST_VIEW_OPTIONS } from '../data/dustViewOptions';
-import { DUST_VIEW_LABELS } from '../data/dustViewLabels';
+import { DUST_TUNING_FIELDS } from '../data/dustTuningFields.constants';
+import { DUST_VIEW_OPTIONS } from '../data/dustViewOptions.constants';
+import { DUST_VIEW_LABELS } from '../data/dustViewLabels.constants';
 import type { DustTuningKey } from '../@types/DustTuningKey';
 import type { InterstellarDustView } from '../../@types/InterstellarDustView';
 
@@ -125,4 +117,11 @@ function InterstellarDustTuningSectionContainer(): React.ReactElement {
   );
 }
 
+/**
+ * InterstellarDustTuningSectionContainer — the dust's DebugPanel knobs and their store boundary in
+ * one file, as the Local Bubble's: the board is the shared `DebugTuningSection`, led by the view
+ * select (the SettingsPanel's twin), with only the selected view's rows; the density view adds its
+ * palette. The reddening law is core's (`settings.extinction`), since the star consumers read it;
+ * this section is only its knobs.
+ */
 export default memo(InterstellarDustTuningSectionContainer);
