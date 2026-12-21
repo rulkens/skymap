@@ -12,8 +12,8 @@ import type { GalaxyIsmMapGridRadius } from '../@types/GalaxyIsmMapGridRadius';
 import { alignedBytesPerRow } from '../../../../../utils/gpu/alignedBytesPerRow';
 
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
-import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import {
   CARTESIAN_BAKE_LAYOUT,
   CARTESIAN_BAKE_PIPELINE,
@@ -42,7 +42,7 @@ export type IsmMapOutput = {
   readonly texture: GPUTexture;
   readonly readbackBuffer: GPUBuffer;
   readonly readbackBytesPerRow: number;
-  readonly presentPipeline: GPURenderPipeline;
+  readonly presentSpec: RenderPipelineSpec;
   readonly presentBindGroup: GPUBindGroup;
   /** 8x-downsampled gas x activity density, S4's low-pass divisor — see ismMapDustBlur.wesl. */
   readonly dustBlurTexture: GPUTexture;
@@ -95,10 +95,9 @@ export async function createIsmMapOutput(
     readonly fieldUbo: GPUBuffer;
   },
 ): Promise<IsmMapOutput> {
-  const [dustBlurPipe, cartesianBakePipe, presentPipe] = await Promise.all([
+  const [dustBlurPipe, cartesianBakePipe] = await Promise.all([
     computePipeline(device, DUST_BLUR_PIPELINE),
     computePipeline(device, CARTESIAN_BAKE_PIPELINE),
-    renderPipeline(device, ismMapPresentPipeline(deps.hdrFormat)),
   ]);
   // 'repeat' in U (azimuth wraps at theta=0/2*PI), 'clamp-to-edge' in V
   // (radius does not) — ismMapPresent.wesl's fs resamples through this, and
@@ -244,7 +243,7 @@ export async function createIsmMapOutput(
     texture,
     readbackBuffer,
     readbackBytesPerRow,
-    presentPipeline: presentPipe,
+    presentSpec: ismMapPresentPipeline(deps.hdrFormat),
     presentBindGroup,
     dustBlurTexture: ismMapDustBlurTex,
     cartesianTexture,

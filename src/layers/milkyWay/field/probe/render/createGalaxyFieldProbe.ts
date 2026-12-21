@@ -19,7 +19,7 @@ import { buildSpurCloudDispatchInput } from '../../placement/utils/buildSpurClou
 export function createGalaxyFieldProbe(deps: {
   readonly ctx: () => GalaxyFieldStageContext;
   readonly peekScratchBuffer: GPUBuffer;
-  readonly fieldSplatPipe: GPURenderPipeline;
+  readonly fieldSplatPipe: () => GPURenderPipeline;
   readonly bindGroups: () => FieldBindGroups | null;
 }): GalaxyFieldProbe {
   const { ctx, peekScratchBuffer, fieldSplatPipe, bindGroups } = deps;
@@ -138,7 +138,9 @@ export function createGalaxyFieldProbe(deps: {
       };
     },
 
-    fieldSplatPipe,
+    get fieldSplatPipe(): GPURenderPipeline {
+      return fieldSplatPipe();
+    },
     get fieldSplatBG(): GPUBindGroup | null {
       return bindGroups()?.fieldSplat ?? null;
     },

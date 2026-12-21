@@ -131,6 +131,8 @@ export async function createGalaxyFieldHost(
       });
     },
 
+    pipelineSpecs: renderer.pipelineSpecs,
+
     destroy(): void {
       readbacks.cancel();
       renderer.dispose();

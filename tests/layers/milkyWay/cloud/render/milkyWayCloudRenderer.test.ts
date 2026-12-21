@@ -1,9 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import type { FakeGpuCalls } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createMilkyWayCloudRenderer } from '../../../../../src/layers/milkyWay/cloud/render/milkyWayCloudRenderer';
 import { GEN_RECORD_BYTES } from '../../../../../src/services/engine/galaxyGenerator/v1/genRecordBytes';
 import { MILKY_WAY_MODEL_SCALE } from '../../../../../src/data/milkyWay/milkyWayModelScale';
+import type { MilkyWayCloudRenderer } from '../../../../../src/layers/milkyWay/cloud/@types/MilkyWayCloudRenderer';
 import type { MilkyWayCloudBuffers } from '../../../../../src/layers/milkyWay/cloud/@types/MilkyWayCloudBuffers';
 import type { MilkyWayCloudDrawArgs } from '../../../../../src/layers/milkyWay/cloud/@types/MilkyWayCloudDrawArgs';
 
@@ -28,6 +30,13 @@ function findPipeline(device: { calls: FakeGpuCalls }, label: string): GPURender
   const desc = device.calls.createRenderPipelineAsync.find((d) => d.label === label);
   if (desc === undefined) throw new Error(`no pipeline created with label ${label}`);
   return desc;
+}
+
+/** The renderer with both its pipelines landed, as the passes' declarations would have them. */
+async function readyRenderer(device: GPUDevice): Promise<MilkyWayCloudRenderer> {
+  const renderer = createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+  await compiled(device, renderer.starSpec, renderer.dustSpec);
+  return renderer;
 }
 
 const starBuf = { destroy: vi.fn() } as unknown as GPUBuffer;
@@ -74,7 +83,7 @@ function drawArgs(withDust: boolean): MilkyWayCloudDrawArgs {
 describe('createMilkyWayCloudRenderer — pipeline blend states', () => {
   it('star pipeline blends one/one additive on color and alpha', async () => {
     const device = fakeGpuDevice();
-    await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+    await readyRenderer(device);
     const star = findPipeline(device, 'milkyWayCloud-star-pipeline');
     const blend = Array.from(star.fragment!.targets!)[0]!.blend!;
     expect(blend.color).toEqual({ srcFactor: 'one', dstFactor: 'one', operation: 'add' });
@@ -83,7 +92,7 @@ describe('createMilkyWayCloudRenderer — pipeline blend states', () => {
 
   it('dust pipeline blends srcFactor dst / dstFactor zero on color and zero/one on alpha', async () => {
     const device = fakeGpuDevice();
-    await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+    await readyRenderer(device);
     const dust = findPipeline(device, 'milkyWayCloud-dust-pipeline');
     const blend = Array.from(dust.fragment!.targets!)[0]!.blend!;
     // The load-bearing multiply: src*dst on colour multiplies the sprite's
@@ -97,7 +106,7 @@ describe('createMilkyWayCloudRenderer — pipeline blend states', () => {
 describe('createMilkyWayCloudRenderer — colour target', () => {
   it('bakes the given targetFormat into both pipeline colour targets', async () => {
     const device = fakeGpuDevice();
-    await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+    await readyRenderer(device);
     for (const label of ['milkyWayCloud-star-pipeline', 'milkyWayCloud-dust-pipeline']) {
       const desc = findPipeline(device, label);
       const target = Array.from(desc.fragment!.targets!)[0]!;
@@ -109,7 +118,7 @@ describe('createMilkyWayCloudRenderer — colour target', () => {
 describe('createMilkyWayCloudRenderer — vertex layout & depth', () => {
   it('both pipelines take the instance buffer at arrayStride GEN_RECORD_BYTES', async () => {
     const device = fakeGpuDevice();
-    await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+    await readyRenderer(device);
     for (const label of ['milkyWayCloud-star-pipeline', 'milkyWayCloud-dust-pipeline']) {
       const desc = findPipeline(device, label);
       // Slot 0 is the shared corner quad (stride 8); slot 1 is the per-instance
@@ -122,7 +131,7 @@ describe('createMilkyWayCloudRenderer — vertex layout & depth', () => {
 
   it('neither pipeline declares depthStencil', async () => {
     const device = fakeGpuDevice();
-    await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+    await readyRenderer(device);
     for (const label of ['milkyWayCloud-star-pipeline', 'milkyWayCloud-dust-pipeline']) {
       const desc = findPipeline(device, label);
       expect(desc.depthStencil).toBeUndefined();
@@ -138,7 +147,7 @@ describe('createMilkyWayCloudRenderer — the two entry points', () => {
   // plus the Layer's own `passes`, not this module's concern.
   it('drawStars records only the star pipeline', async () => {
     const device = fakeGpuDevice();
-    const renderer = await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+    const renderer = await readyRenderer(device);
 
     renderer.drawStars(newPass(device), drawArgs(true));
     expect(recorded(device, 0)).toEqual([
@@ -149,7 +158,7 @@ describe('createMilkyWayCloudRenderer — the two entry points', () => {
 
   it('drawDust records only the dust pipeline, and is a no-op when dustBuf is null', async () => {
     const device = fakeGpuDevice();
-    const renderer = await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+    const renderer = await readyRenderer(device);
 
     renderer.drawDust(newPass(device), drawArgs(true));
     expect(recorded(device, 0)).toEqual([
@@ -169,7 +178,7 @@ describe('createMilkyWayCloudRenderer — the two entry points', () => {
   // feeding the star pass the dust pass's (full-res) viewport.
   it('writes each pass its own uniform buffer', async () => {
     const device = fakeGpuDevice();
-    const renderer = await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+    const renderer = await readyRenderer(device);
     const pass = newPass(device);
 
     renderer.drawStars(pass, drawArgs(true));
@@ -184,7 +193,7 @@ describe('createMilkyWayCloudRenderer — the two entry points', () => {
 describe('createMilkyWayCloudRenderer — uniform packing', () => {
   it('packs model at f32 20..35, camRight at 36..39, and the params scalars', async () => {
     const device = fakeGpuDevice();
-    const renderer = await createMilkyWayCloudRenderer({ device, targetFormat: 'rgba16float' });
+    const renderer = await readyRenderer(device);
     const pass = newPass(device);
     const args = drawArgs(true);
     renderer.drawStars(pass, args);

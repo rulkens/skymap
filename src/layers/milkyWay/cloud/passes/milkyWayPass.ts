@@ -60,6 +60,9 @@ export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDis
       selectMilkyWayParts(state.settings.milkyWay).cloudDust &&
       isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
 
+    pipelines: () => [runtime.cloudRenderer.dustSpec],
+    pickPipelines: () => [runtime.pickRenderer.pickSpec],
+
     // Composed over the alpha, NOT over `enabled`: the impostor picks in every
     // renderer mode, so the disc stays clickable when the dust is off. It is
     // narrower than the alpha; see `MILKY_WAY_PICK_MIN_DISTANCE_MPC` above.

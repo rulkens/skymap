@@ -4,6 +4,7 @@
  * in each view. What only the tool needs comes back beside it as
  * `GalaxyFieldHostDebug`.
  */
+import type { PipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/PipelineSpec';
 import type { FieldFramePlan } from '../../@types/FieldFramePlan';
 import type { FieldHostTuning } from './FieldHostTuning';
 import type { FieldTargetId } from '../../@types/FieldTargetId';
@@ -31,5 +32,7 @@ export type GalaxyFieldHost = {
     timestampWrites?: (id: FieldTargetId) => GPURenderPassTimestampWrites | undefined,
   ): void;
   setTuning(tuning: FieldHostTuning): void;
+  /** Every pipeline `encode` fetches; the frame row declares them so the executor waits for the compile. */
+  readonly pipelineSpecs: readonly PipelineSpec[];
   destroy(): void;
 };

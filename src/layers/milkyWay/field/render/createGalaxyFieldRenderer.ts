@@ -56,6 +56,7 @@ import {
 import DUST_NOISE_BAKE from '../../../../services/gpu/shaders/milkyWay/field/dustNoiseBake.wesl?static';
 import STAR_GRAIN_BAKE from '../../../../services/gpu/shaders/milkyWay/field/starGrainBake.wesl?static';
 import WARP_NOISE_BAKE from '../../../../services/gpu/shaders/milkyWay/field/warpNoiseBake.wesl?static';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { bakeVolumeTexture } from './bakeVolumeTexture';
 import type { BakeVolumeTextureSpec } from './bakeVolumeTexture';
 import { createGrowOnlyRecordBuffer } from './createGrowOnlyRecordBuffer';
@@ -197,30 +198,26 @@ export async function createGalaxyFieldRenderer(
   // ---- field/HII splat pipelines + their bind-group apparatus ----
   // Must come after everything above: it takes all three UBOs, the generator,
   // all three noise volumes and the ring-reduce renorm buffers.
-  const [fieldPipelines, bubblePresent] = await orDispose(
-    Promise.all([
-      createFieldPipelines({
-        device,
-        hdrFormat,
-        dustMapFormat,
-        fieldUbo,
-        hiiUbo,
-        tierUbo,
-        ismMapGenerator: chain.generator,
-        dustNoiseTex: baked.dustNoise.texture,
-        dustNoiseSampler: baked.dustNoise.sampler,
-        warpNoiseTex: baked.warpNoise.texture,
-        warpNoiseSampler: baked.warpNoise.sampler,
-        starGrainTex: baked.starGrain.texture,
-        starGrainSampler: baked.starGrain.sampler,
-        dustMapSampler,
-        dustRenormBuffer: chain.ringReduce.dustRenormBuffer,
-        armRenormBuffer: chain.ringReduce.armCloudRenormBuffer,
-        spurRenormBuffer: chain.ringReduce.spurCloudRenormBuffer,
-      }),
-      createBubblePresentPipeline({ device, hdrFormat, fieldUbo }),
-    ]),
-  );
+  const fieldPipelines = createFieldPipelines({
+    device,
+    hdrFormat,
+    dustMapFormat,
+    fieldUbo,
+    hiiUbo,
+    tierUbo,
+    ismMapGenerator: chain.generator,
+    dustNoiseTex: baked.dustNoise.texture,
+    dustNoiseSampler: baked.dustNoise.sampler,
+    warpNoiseTex: baked.warpNoise.texture,
+    warpNoiseSampler: baked.warpNoise.sampler,
+    starGrainTex: baked.starGrain.texture,
+    starGrainSampler: baked.starGrain.sampler,
+    dustMapSampler,
+    dustRenormBuffer: chain.ringReduce.dustRenormBuffer,
+    armRenormBuffer: chain.ringReduce.armCloudRenormBuffer,
+    spurRenormBuffer: chain.ringReduce.spurCloudRenormBuffer,
+  });
+  const bubblePresent = createBubblePresentPipeline({ device, hdrFormat, fieldUbo });
 
   // ---- the scene's component buffers ----
   // `comps` (io.wesl binding 1): every mixture's Gaussians, already
@@ -395,7 +392,7 @@ export async function createGalaxyFieldRenderer(
           enc: encoder,
           timestampWrites: timestampWrites(id),
           targetView: frameTargets.dustMap.view,
-          pipeline: fieldPipelines.dustMapPipe,
+          pipeline: pipeline(device, fieldPipelines.dustMapSpec),
           bindGroup: groups.dustMap,
           instanceCount: fieldCounts.dust,
         });
@@ -404,7 +401,7 @@ export async function createGalaxyFieldRenderer(
         encodeDustTransmitPass({
           enc: encoder,
           layerViews: frameTargets.dustTransmit.layers,
-          pipeline: fieldPipelines.dustTransmitPipe,
+          pipeline: pipeline(device, fieldPipelines.dustTransmitSpec),
           bindGroup: groups.dustTransmit,
         });
         // JWST dust-view presentation, into its OWN target, beside the emission
@@ -415,7 +412,7 @@ export async function createGalaxyFieldRenderer(
           encodeDustPresentPass({
             enc: encoder,
             targetView: dustView.view,
-            pipeline: fieldPipelines.dustPresentPipe,
+            pipeline: pipeline(device, fieldPipelines.dustPresentSpec),
             bindGroup: groups.dustPresent,
           });
         }
@@ -428,7 +425,7 @@ export async function createGalaxyFieldRenderer(
           label: 'galaxy:fieldPass',
           timestampWrites: timestampWrites(id),
           targetView: frameTargets.field.view,
-          pipeline: fieldPipelines.fieldSplatPipe,
+          pipeline: pipeline(device, fieldPipelines.fieldSplatSpec),
           bindGroup: groups.fieldSplat,
           instanceCount: fieldCounts.emission,
         });
@@ -445,7 +442,10 @@ export async function createGalaxyFieldRenderer(
           label: `galaxy:hiiPass:${id}`,
           timestampWrites: timestampWrites(id),
           targetView: fieldTargetOf(frameTargets, id).view,
-          pipeline: extras ? fieldPipelines.hiiExtrasPipe : fieldPipelines.hiiTierPipeline(id),
+          pipeline: pipeline(
+            device,
+            extras ? fieldPipelines.hiiExtrasSpec : fieldPipelines.hiiTierSpec(id),
+          ),
           bindGroup: extras ? groups.hii : groups.tier(id),
           instanceCount: segment?.count ?? 0,
           firstInstance: segment?.first ?? 0,
@@ -462,12 +462,12 @@ export async function createGalaxyFieldRenderer(
    */
   function encodeOverlays(pass: GPURenderPassEncoder, overlays: GalaxyFieldOverlays): void {
     if (overlays.ismMap) {
-      pass.setPipeline(chain.generator.presentPipeline);
+      pass.setPipeline(pipeline(device, chain.generator.presentSpec));
       pass.setBindGroup(0, chain.generator.presentBindGroup);
       pass.draw(3);
     }
     if (overlays.orientation) {
-      pass.setPipeline(chain.orientation.presentPipeline);
+      pass.setPipeline(pipeline(device, chain.orientation.presentSpec));
       pass.setBindGroup(0, chain.orientation.presentBindGroup);
       pass.draw(3);
     }
@@ -476,7 +476,7 @@ export async function createGalaxyFieldRenderer(
     // second, unrelated star-formation model, not another lens on the same
     // generator.
     if (overlays.bubbles) {
-      pass.setPipeline(bubblePresent.pipeline);
+      pass.setPipeline(pipeline(device, bubblePresent.spec));
       pass.setBindGroup(0, bubblePresent.bindGroup);
       pass.setVertexBuffer(0, overlays.bubbles.buf);
       pass.draw(6, overlays.bubbles.count);
@@ -510,9 +510,16 @@ export async function createGalaxyFieldRenderer(
     probe: createGalaxyFieldProbe({
       ctx: stageContext,
       peekScratchBuffer,
-      fieldSplatPipe: fieldPipelines.fieldSplatPipe,
+      fieldSplatPipe: () => pipeline(device, fieldPipelines.fieldSplatSpec),
       bindGroups: () => bindGroups,
     }),
+
+    pipelineSpecs: fieldPipelines.specs,
+    overlayPipelineSpecs: [
+      chain.generator.presentSpec,
+      chain.orientation.presentSpec,
+      bubblePresent.spec,
+    ],
 
     dispose: disposeOwned,
   };

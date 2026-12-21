@@ -63,6 +63,9 @@ export function createFieldHostSlot(deps: FieldHostSlotDeps): FieldHostSlot {
       host.ensureFresh();
       return host;
     },
+    get host() {
+      return host;
+    },
     get pending() {
       return building;
     },

@@ -28,7 +28,7 @@ export async function createIsmMapGenerator(
     texture: output.texture,
     readbackBuffer: output.readbackBuffer,
     readbackBytesPerRow: output.readbackBytesPerRow,
-    presentPipeline: output.presentPipeline,
+    presentSpec: output.presentSpec,
     presentBindGroup: output.presentBindGroup,
     dustBlurTexture: output.dustBlurTexture,
     cartesianTexture: output.cartesianTexture,

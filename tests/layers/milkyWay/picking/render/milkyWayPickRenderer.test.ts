@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import { createMilkyWayPickRenderer } from '../../../../../src/layers/milkyWay/picking/render/milkyWayPickRenderer';
 import { MILKY_WAY_CENTER_WORLD } from '../../../../../src/data/milkyWay/galacticCenter';
 import { MILKY_WAY_RADIUS_MPC } from '../../../../../src/data/milkyWay/milkyWayRadiusMpc';
@@ -36,7 +37,7 @@ function ctxOf(device: GPUDevice) {
 
 describe('milkyWayPickRenderer (null device)', () => {
   it('constructs under a null device', async () => {
-    const r = await newRenderer();
+    const r = newRenderer();
     expect(r).toBeDefined();
     // pickMilkyWay / destroy are callable no-ops with no GPU device.
     expect(() =>
@@ -60,7 +61,7 @@ describe('milkyWayPickRenderer (stub device)', () => {
     // buffer's whole lifetime.
     const device = fakeGpuDevice();
     const writeBufferCalls = device.calls.writeBuffer;
-    await createMilkyWayPickRenderer(ctxOf(device), false, PICK_CODE);
+    createMilkyWayPickRenderer(ctxOf(device), false, PICK_CODE);
 
     expect(writeBufferCalls).toHaveLength(1);
     const { offset, data } = writeBufferCalls[0]!;
@@ -91,7 +92,8 @@ describe('milkyWayPickRenderer (stub device)', () => {
     // drops the whole pick submit.
     const device = fakeGpuDevice();
     const writeBufferCalls = device.calls.writeBuffer;
-    const r = await createMilkyWayPickRenderer(ctxOf(device), false, PICK_CODE);
+    const r = createMilkyWayPickRenderer(ctxOf(device), false, PICK_CODE);
+    await compiled(device, r.pickSpec);
 
     writeBufferCalls.length = 0; // discard the construction write
     const pass = device.createCommandEncoder().beginRenderPass({ colorAttachments: [] });

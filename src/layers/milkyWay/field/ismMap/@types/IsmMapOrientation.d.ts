@@ -1,10 +1,11 @@
+import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { GalaxyIsmMapGridRadius } from './GalaxyIsmMapGridRadius';
 
 export type IsmMapOrientation = {
   readonly texture: GPUTexture;
   readonly readbackBuffer: GPUBuffer;
   readonly readbackBytesPerRow: number;
-  readonly presentPipeline: GPURenderPipeline;
+  readonly presentSpec: RenderPipelineSpec;
   readonly presentBindGroup: GPUBindGroup;
   /** Run the six passes over the current source texture. The caller gates this; it does not gate itself. */
   dispatchOrientation(input: {

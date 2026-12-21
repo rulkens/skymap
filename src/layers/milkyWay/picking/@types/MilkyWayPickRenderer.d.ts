@@ -4,11 +4,14 @@
  * the r32uint pick texture, identity `packPickWord(pickCode, 0)`.
  */
 
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
 export type MilkyWayPickRenderer = {
   readonly label: string;
+  /** The pipeline `pickMilkyWay` fetches: the pass declares it as a pick pipeline. */
+  readonly pickSpec: RenderPipelineSpec;
   /**
    * Record ONE pick billboard at `MILKY_WAY_CENTER_WORLD`, sized in the vertex
    * shader from the camera facts; gating on disc visibility is the caller's. The

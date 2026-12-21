@@ -1,16 +1,16 @@
 /**
- * createFieldPipelines — the analytic field's seven render pipelines (field
+ * createFieldPipelines — the analytic field's seven render pipeline specs (field
  * splat, three HII splats, dust-column map, dust transmittance, dust-map
  * presentation) and every bind group built against their layouts,
  * pulled from the resources `sync` is handed rather than pushed at allocation.
- * The pipelines themselves are data in `galaxyFieldPipelines.ts`.
+ * The specs are data in `galaxyFieldPipelines.ts`; the encode fetches them.
  */
 import type { HiiTier } from '../../starFormation/@types/HiiTier';
 
 import { mapHiiTiers } from '../../starFormation/data/hiiTiers';
+import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { BindGroupLayoutSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/BindGroupLayoutSpec';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import {
   DUST_MAP_LAYOUT,
   DUST_MAP_READER_LAYOUT,
@@ -47,7 +47,7 @@ const BIND_GROUP_DEPS: Record<BindGroupRole, readonly BindGroupResourceKey[]> = 
   dustPresent: ['dustMap'],
 };
 
-export async function createFieldPipelines(deps: FieldPipelineDeps): Promise<FieldPipelines> {
+export function createFieldPipelines(deps: FieldPipelineDeps): FieldPipelines {
   const {
     device,
     hdrFormat,
@@ -71,28 +71,18 @@ export async function createFieldPipelines(deps: FieldPipelineDeps): Promise<Fie
   // ---- field/HII splat pipelines: one instanced quad per component ----
   // Each pipeline's binding set is its layout in `galaxyFieldPipelines.ts`:
   // fieldSplat has no HII texture machinery; young keeps the starGrainTerm
-  // branch only; erosion (the 'shells' AND 'dig' tiers, see hiiTierPipeline)
+  // branch only; erosion (the 'shells' AND 'dig' tiers, see hiiTierSpec)
   // its ridged-noise term only; extras imports both.
-  const [
-    fieldSplatPipe,
-    hiiYoungPipe,
-    hiiErosionPipe,
-    hiiExtrasPipe,
-    dustMapPipe,
-    dustTransmitPipe,
-    dustPresentPipe,
-  ] = await Promise.all([
-    renderPipeline(device, fieldSplatPipeline(hdrFormat)),
-    renderPipeline(device, hiiYoungPipeline(hdrFormat)),
-    renderPipeline(device, hiiErosionPipeline(hdrFormat)),
-    renderPipeline(device, hiiExtrasPipeline(hdrFormat)),
-    renderPipeline(device, dustMapPipeline(dustMapFormat)),
-    renderPipeline(device, dustTransmitPipeline(dustMapFormat)),
-    renderPipeline(device, dustPresentPipeline(hdrFormat)),
-  ]);
+  const fieldSplatSpec = fieldSplatPipeline(hdrFormat);
+  const hiiYoungSpec = hiiYoungPipeline(hdrFormat);
+  const hiiErosionSpec = hiiErosionPipeline(hdrFormat);
+  const hiiExtrasSpec = hiiExtrasPipeline(hdrFormat);
+  const dustMapSpec = dustMapPipeline(dustMapFormat);
+  const dustTransmitSpec = dustTransmitPipeline(dustMapFormat);
+  const dustPresentSpec = dustPresentPipeline(hdrFormat);
 
-  function hiiTierPipeline(kind: HiiTier): GPURenderPipeline {
-    return kind === 'young' ? hiiYoungPipe : hiiErosionPipe;
+  function hiiTierSpec(kind: HiiTier): RenderPipelineSpec {
+    return kind === 'young' ? hiiYoungSpec : hiiErosionSpec;
   }
 
   // ---- bind groups ----
@@ -307,14 +297,23 @@ export async function createFieldPipelines(deps: FieldPipelineDeps): Promise<Fie
   }
 
   return {
-    fieldSplatPipe,
-    hiiYoungPipe,
-    hiiErosionPipe,
-    hiiExtrasPipe,
-    dustMapPipe,
-    dustTransmitPipe,
-    dustPresentPipe,
-    hiiTierPipeline,
+    fieldSplatSpec,
+    hiiYoungSpec,
+    hiiErosionSpec,
+    hiiExtrasSpec,
+    dustMapSpec,
+    dustTransmitSpec,
+    dustPresentSpec,
+    specs: [
+      fieldSplatSpec,
+      hiiYoungSpec,
+      hiiErosionSpec,
+      hiiExtrasSpec,
+      dustMapSpec,
+      dustTransmitSpec,
+      dustPresentSpec,
+    ],
+    hiiTierSpec,
     sync,
   };
 }

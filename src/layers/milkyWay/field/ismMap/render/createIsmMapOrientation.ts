@@ -14,7 +14,6 @@ import { alignedBytesPerRow } from '../../../../../utils/gpu/alignedBytesPerRow'
 import type { BindGroupLayoutSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/BindGroupLayoutSpec';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
-import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import {
   COHERENCE_LAYOUT,
   COHERENCE_PIPELINE,
@@ -43,23 +42,15 @@ export async function createIsmMapOrientation(
     readonly sourceTexture: GPUTexture;
   },
 ): Promise<IsmMapOrientation> {
-  const [
-    presentPipe,
-    fieldBlurAzimuth,
-    fieldBlurRing,
-    tensor,
-    tensorBlurAzimuth,
-    tensorBlurRing,
-    coherence,
-  ] = await Promise.all([
-    renderPipeline(device, orientationPresentPipeline(deps.hdrFormat)),
-    computePipeline(device, FIELD_BLUR_AZIMUTH_PIPELINE),
-    computePipeline(device, FIELD_BLUR_RING_PIPELINE),
-    computePipeline(device, TENSOR_PIPELINE),
-    computePipeline(device, TENSOR_BLUR_AZIMUTH_PIPELINE),
-    computePipeline(device, TENSOR_BLUR_RING_PIPELINE),
-    computePipeline(device, COHERENCE_PIPELINE),
-  ]);
+  const [fieldBlurAzimuth, fieldBlurRing, tensor, tensorBlurAzimuth, tensorBlurRing, coherence] =
+    await Promise.all([
+      computePipeline(device, FIELD_BLUR_AZIMUTH_PIPELINE),
+      computePipeline(device, FIELD_BLUR_RING_PIPELINE),
+      computePipeline(device, TENSOR_PIPELINE),
+      computePipeline(device, TENSOR_BLUR_AZIMUTH_PIPELINE),
+      computePipeline(device, TENSOR_BLUR_RING_PIPELINE),
+      computePipeline(device, COHERENCE_PIPELINE),
+    ]);
   // Bilinear sampling is safe here BECAUSE the two channels are the packed
   // (cos2theta, sin2theta) double-angle vector, not a bare angle — only that
   // representation interpolates across the pi wrap without a false
@@ -243,7 +234,7 @@ export async function createIsmMapOrientation(
     texture,
     readbackBuffer,
     readbackBytesPerRow,
-    presentPipeline: presentPipe,
+    presentSpec: orientationPresentPipeline(deps.hdrFormat),
     presentBindGroup,
 
     dispatchOrientation({

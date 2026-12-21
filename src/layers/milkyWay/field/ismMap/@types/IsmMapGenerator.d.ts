@@ -1,3 +1,4 @@
+import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { type GalaxyIsmMapGridRadius } from './GalaxyIsmMapGridRadius';
 import type { GalaxyDescription } from '../../../../../@types/galaxy/GalaxyDescription';
 import type { GalaxyFieldTuning } from '../../mixture/@types/GalaxyFieldTuning';
@@ -6,7 +7,7 @@ export type IsmMapGenerator = {
   readonly texture: GPUTexture;
   readonly readbackBuffer: GPUBuffer;
   readonly readbackBytesPerRow: number;
-  readonly presentPipeline: GPURenderPipeline;
+  readonly presentSpec: RenderPipelineSpec;
   readonly presentBindGroup: GPUBindGroup;
   readonly dustBlurTexture: GPUTexture;
   /** Cartesian re-bake of the packed map (stage 1 of the dust-seeding perf spike) — see IsmMapOutput's own doc. Not yet bound by any consumer (stage 2). */
