@@ -4,15 +4,12 @@ import type { Keyed } from './Keyed';
 import type { KeyedSpec } from './KeyedSpec';
 import type { MeshBuffers } from './MeshBuffers';
 import type { MeshBuffersSpec } from './MeshBuffersSpec';
-import type { RegistrySpec } from './RegistrySpec';
 import type { ResourceSpec } from './ResourceSpec';
 import type { ScratchSpec } from './ScratchSpec';
 
 /** What a `ResourceSpec` becomes on the GPU, by its `kind`. */
 export type GpuOf<S extends ResourceSpec> =
-  S extends RegistrySpec<infer K, infer V>
-    ? Map<K, V>
-    : S extends ScratchSpec<{ readonly floats: number }>
+  S extends ScratchSpec<{ readonly floats: number }>
       ? Float32Array
       : S extends ScratchSpec<{ readonly bytes: number }>
         ? ArrayBuffer

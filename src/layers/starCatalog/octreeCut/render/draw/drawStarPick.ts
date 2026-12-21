@@ -7,6 +7,7 @@ import { narrowMat4 } from '../../../../../utils/math/narrowMat4';
 import type { StarCatalogDef } from '../../../survey/@types/StarCatalogDef';
 import type { StarCatalogPickDef } from '../../../survey/@types/StarCatalogPickDef';
 import { drawStarCatalogPick } from '../../../survey/render/draw/drawStarCatalogPick';
+import type { StarSurveyLedger } from '../../../survey/@types/StarSurveyLedger';
 import type { StarCutInputs } from '../../@types/StarCutInputs';
 import { starFocusRelCam } from '../starFocusRelCam';
 
@@ -19,17 +20,18 @@ export const drawStarPick: DrawFn<
   StarCatalogPickDef,
   [
     survey: Ready<StarCatalogDef>,
+    surveys: StarSurveyLedger,
     view: SlabView,
     inputs: StarCutInputs,
     pxPerRad: number,
     focus: FocusUniformsValue,
     pickCode: number,
   ]
-> = (pass, pick, survey, view, inputs, pxPerRad, focus, pickCode) => {
+> = (pass, pick, survey, surveys, view, inputs, pxPerRad, focus, pickCode) => {
   const vp = narrowMat4(rebaseViewProj(view.slab.vp, inputs.cut.originMpc));
   const focusSphere = starFocusRelCam(focus, inputs.cut.originMpc);
   for (const { source } of inputs.cut.sources) {
-    drawStarCatalogPick(pass, pick, survey, source, {
+    drawStarCatalogPick(pass, pick, survey, surveys, source, {
       vp,
       viewportPx: view.viewportPx,
       pxPerRad,

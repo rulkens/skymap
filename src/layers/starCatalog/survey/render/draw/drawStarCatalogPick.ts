@@ -5,9 +5,12 @@ import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import type { StarCatalogId } from '../../../@types/StarCatalogId';
 import type { StarCatalogDef } from '../../@types/StarCatalogDef';
+import type { StarSurveyLedger } from '../../@types/StarSurveyLedger';
 import type { StarCatalogPickDef } from '../../@types/StarCatalogPickDef';
 import type { StarCatalogPickDrawArgs } from '../../@types/StarCatalogPickDrawArgs';
+import { starCutDrawGroup } from '../../../octreeCut/utils/starCutDrawGroup';
 import { starFocusUniforms } from '../../utils/starFocusUniforms';
+import { starRecordsGroup } from '../../utils/gpu/starRecordsGroup';
 import { STAR_CAMERA_LAYOUT } from '../layouts/starCameraLayout';
 
 const STAR_UNIFORMS = STAR_VERTEX.structs.StarUniforms.uniform;
@@ -20,11 +23,15 @@ const STAR_UNIFORMS = STAR_VERTEX.structs.StarUniforms.uniform;
  */
 export const drawStarCatalogPick: DrawFn<
   StarCatalogPickDef,
-  [survey: Ready<StarCatalogDef>, source: StarCatalogId, args: StarCatalogPickDrawArgs]
-> = (pass, { device, pipelines, resources }, survey, source, args) => {
-  const entry = survey.resources.sources.get(source);
-  const leaves = entry?.live;
-  if (entry === undefined || leaves === undefined || leaves.lastMs === null) return;
+  [
+    survey: Ready<StarCatalogDef>,
+    surveys: StarSurveyLedger,
+    source: StarCatalogId,
+    args: StarCatalogPickDrawArgs,
+  ]
+> = (pass, { device, pipelines, resources }, survey, surveys, source, args) => {
+  const gpu = survey.resources.sources.cache.get(source);
+  if (gpu === undefined || surveys.get(source)?.live.lastMs == null) return;
 
   // Source-independent, so the repeated write per source is idempotent.
   writeUniformBuffer(device, resources.uniforms, STAR_UNIFORMS, {
@@ -41,7 +48,7 @@ export const drawStarCatalogPick: DrawFn<
 
   pass.setPipeline(pipelines.pick);
   pass.setBindGroup(0, bindGroup(device, STAR_CAMERA_LAYOUT, { uniforms: resources.uniforms }));
-  pass.setBindGroup(1, leaves.drawBindGroups.leaf);
-  pass.setBindGroup(2, entry.recordsBindGroup);
-  pass.drawIndirect(leaves.draws, 0);
+  pass.setBindGroup(1, starCutDrawGroup(survey, gpu, gpu, 'leaf'));
+  pass.setBindGroup(2, starRecordsGroup(device, gpu));
+  pass.drawIndirect(gpu.draws, 0);
 };

@@ -1,9 +1,9 @@
 import type { OctreeChunkHost } from '../../octreeCut/@types/OctreeChunkHost';
-import type { StarSourceGpu } from '../@types/StarSourceGpu';
+import type { StarSurveyEntry } from '../@types/StarSurveyEntry';
 
 /** The rows holding a chunk's roots: the index (`hostSlot` null), or another chunk's slot. */
 export function starChunkHost(
-  { octree, slotChunks }: StarSourceGpu,
+  { octree, slotChunks }: StarSurveyEntry,
   hostSlot: number | null,
 ): OctreeChunkHost {
   if (hostSlot === null) return { nodes: octree.nodes, nodeBase: 0 };

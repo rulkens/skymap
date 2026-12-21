@@ -142,9 +142,7 @@ const structures: StructureRowFixture = {
 /** The starCatalog Layer's slice of the composed resolver — its own live read. */
 function starsFixture(catalog: Octree<StarColumns> | null): StarRowFixture {
   return {
-    renderer: {
-      resources: { sources: new Map(catalog ? [['gaiaStars', { octree: catalog }]] : []) },
-    },
+    surveys: new Map(catalog ? [['gaiaStars', { octree: catalog }]] : []),
     chunkStreams: new Map(),
   } as unknown as StarRowFixture;
 }

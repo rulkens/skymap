@@ -125,13 +125,8 @@ function makeRuntime(
   catalog: Octree<StarColumns> | null,
   overrides: Record<string, unknown> = {},
 ): StarCatalogRuntime {
-  const renderer = {
-    resources: {
-      sources: new Map(catalog === null ? [] : [['gaiaStars', { octree: catalog }]]),
-    },
-  };
   return {
-    renderer,
+    surveys: new Map(catalog === null ? [] : [['gaiaStars', { octree: catalog }]]),
     chunkStreams: new Map(),
     starRenderer: { draw: vi.fn() },
     pickCodes: PICK_CODES,

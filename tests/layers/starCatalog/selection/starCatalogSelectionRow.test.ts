@@ -30,7 +30,7 @@ vi.mock('../../../../src/layers/starCatalog/survey/utils/starPoolRecordIndex', (
  */
 function runtime(resident: boolean) {
   const stars = {
-    renderer: { resources: { sources: new Map() } },
+    surveys: new Map(),
     chunkStreams: new Map(),
   } as unknown as StarRowFixture;
   residency.resident = resident;
@@ -68,7 +68,7 @@ describe('starCatalogSelectionRow', () => {
     const stars = SEEDED_STAR_CATALOGS_BY_SOURCE.get('famousStar')!.stars;
     const index = stars.findIndex((star) => star.id === 'alpha-centauri');
     const row = starCatalogSelectionRow(
-      starRowRuntime({ renderer: null as never, chunkStreams: new Map() }),
+      starRowRuntime({ surveys: new Map(), chunkStreams: new Map() }),
     ).extractRow({ type: 'starCatalog', source: 'famousStar', index }, 0) as PlacedRow;
     expect(relErr(row.radiusMpc, 2.7531547855022603e-14)).toBeLessThan(1e-12);
   });

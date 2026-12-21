@@ -30,6 +30,7 @@ import { createFamousStarsMetaSlot } from './card/load/famousStarsMetaSlot';
 import { STAR_CATALOG_SOURCE_ROWS } from './sources/starCatalogSourceRows';
 import { catalogPickCodes } from '../../utils/picking/catalogPickCodes';
 import type { StarColumns } from './survey/@types/StarColumns';
+import type { StarSurveyLedger } from './survey/@types/StarSurveyLedger';
 
 export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<StarCatalogRuntime> {
   // `star-<id>` splits seeded from survey on the all-digits test
@@ -62,17 +63,18 @@ export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<Sta
     reversedZ: SLAB_REVERSED_Z[NEAR0]!,
   });
 
+  const surveys: StarSurveyLedger = new Map();
   const chunkStreams = new Map<StarCatalogId, OctreeChunkStream<StarColumns>>();
   const poolHost: OctreePoolHost<StarColumns> = {
     renderer: {
       // Methods on the host type, so the narrower source id is accepted here.
       upload: (source: StarCatalogId, octree, slots) =>
-        uploadStarCatalog(renderer, source, octree, slots),
+        uploadStarCatalog(renderer, surveys, source, octree, slots),
       uploadChunk: (source: StarCatalogId, slot, chunk, hostSlot) =>
-        uploadStarChunk(renderer, source, slot, chunk, hostSlot),
+        uploadStarChunk(renderer, surveys, source, slot, chunk, hostSlot),
       evictChunk: (source: StarCatalogId, slot, hostSlot) =>
-        evictStarChunk(renderer, source, slot, hostSlot),
-      release: (source: StarCatalogId) => releaseStarCatalog(renderer, source),
+        evictStarChunk(renderer, surveys, source, slot, hostSlot),
+      release: (source: StarCatalogId) => releaseStarCatalog(renderer, surveys, source),
     },
     chunkStreams,
     requestRender: deps.requestRender,
@@ -99,6 +101,7 @@ export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<Sta
     famousStarsMeta,
     pickCodes,
     renderer,
+    surveys,
     frameCut: { inputs: null, recut: true, captured: false },
     pickRenderer,
     starRenderer,

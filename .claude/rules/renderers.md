@@ -43,7 +43,7 @@ paths:
   | draw + pick | `<x>Renderer.ts` + `<x>PickRenderer.ts`; the pick value borrows the draw value's instance buffer via `source: XRenderer` held outside `resources`, so pick pipelines compile on first hover; `destroyRenderer` frees only what a value created |
   | compute + draw | one renderer; `dispatch/` and `draw/` functions; rows in `computes/` and `passes/` |
   | one renderer, many rows | one `<x>Renderer.ts`; one `draw/`, `dispatch/` or `encode/` function per row |
-  | lazy per-key resources | a `Map` in `resources`, filled by a `jobs/` function |
+  | lazy per-key resources | a `keyed` resource, made by `resourcesFor` (a CPU ledger beside it lives in the Layer runtime) |
   | resizable resources, uploads, one-off bakes | `jobs/` (a job may await `r.pipelines.*`; never inside a pass) |
   | fullscreen blit | no `draw/` file: rows call the shared `drawFullscreen` |
   | uniform values | `present/` computes the field values; `draw/` calls `writeUniforms(shader.structs.X.uniform, scratch, values)` |

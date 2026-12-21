@@ -6,8 +6,11 @@ import STAR_VERTEX from '../../../../../services/gpu/shaders/starCatalog/vertex.
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import type { StarCatalogCutDrawArgs } from '../../../octreeCut/@types/StarCatalogCutDrawArgs';
 import type { StarCatalogDef } from '../../@types/StarCatalogDef';
+import type { StarSurveyLedger } from '../../@types/StarSurveyLedger';
 import { STAR_CAMERA_STRIDE_BYTES } from '../../data/starCameraStrideBytes.constants';
+import { starCutDrawGroup } from '../../../octreeCut/utils/starCutDrawGroup';
 import { starFocusUniforms } from '../../utils/starFocusUniforms';
+import { starRecordsGroup } from '../../utils/gpu/starRecordsGroup';
 import { STAR_CAMERA_LAYOUT } from '../layouts/starCameraLayout';
 
 const STAR_UNIFORMS = STAR_VERTEX.structs.StarUniforms.uniform;
@@ -17,14 +20,16 @@ const STAR_UNIFORMS = STAR_VERTEX.structs.StarUniforms.uniform;
  * for `star-upsample` to knee; a capture face has no upsample pass, so its aggregates take the
  * knee'd pipeline. A source whose cut has not run yet draws nothing.
  */
-export const drawStarCutStream: DrawFn<StarCatalogDef, [args: StarCatalogCutDrawArgs]> = (
-  pass,
-  { device, pipelines, resources },
-  args,
-) => {
-  const entry = resources.sources.get(args.source);
-  const state = args.capture ? entry?.capture : entry?.live;
-  if (entry === undefined || state === undefined || state === null || state.lastMs === null) return;
+export const drawStarCutStream: DrawFn<
+  StarCatalogDef,
+  [surveys: StarSurveyLedger, args: StarCatalogCutDrawArgs]
+> = (pass, star, surveys, args) => {
+  const { device, pipelines, resources } = star;
+  const entry = surveys.get(args.source);
+  const gpu = resources.sources.cache.get(args.source);
+  const fade = args.capture ? entry?.capture : entry?.live;
+  const cut = args.capture ? resources.captureCuts.cache.get(args.source) : gpu;
+  if (gpu === undefined || cut === undefined || fade == null || fade.lastMs === null) return;
 
   // Identical bytes for every source within one view slot, so the repeated write is idempotent.
   const camera = args.stream === 'leaf' ? resources.leafCamera : resources.aggregateCamera;
@@ -55,7 +60,7 @@ export const drawStarCutStream: DrawFn<StarCatalogDef, [args: StarCatalogCutDraw
       uniforms: sizedBufferBinding(camera, STAR_UNIFORMS.size, offset),
     }),
   );
-  pass.setBindGroup(1, state.drawBindGroups[args.stream]);
-  pass.setBindGroup(2, entry.recordsBindGroup);
-  pass.drawIndirect(state.draws, args.stream === 'leaf' ? 0 : AGG_DRAW_BYTE_OFFSET);
+  pass.setBindGroup(1, starCutDrawGroup(star, gpu, cut, args.stream));
+  pass.setBindGroup(2, starRecordsGroup(device, gpu));
+  pass.drawIndirect(cut.draws, args.stream === 'leaf' ? 0 : AGG_DRAW_BYTE_OFFSET);
 };
