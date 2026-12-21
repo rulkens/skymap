@@ -21,6 +21,7 @@ paths:
       <x>Renderer.ts      the value: create<X>Renderer(device, opts); a *Pick<X>Renderer.ts beside it borrows its buffers
       draw/               frame functions inside a render pass, take Ready<X>:      draw<X>.ts   (DrawFn)
       dispatch/           frame functions inside a compute pass, take Ready<X>:     dispatch<X>.ts (DispatchFn)
+      encode/             functions that open their own passes on a GPUCommandEncoder: encode<X>.ts (EncodeFn)
       jobs/               async work outside the frame (uploads, bakes, mips):      set<X>Map.ts (JobFn)
       pipelines/          one pipeline spec per file, named options:                <name>Pipeline.ts
       layouts/            one bind-group or vertex-buffer layout per file:          <name>Layout.ts
@@ -31,9 +32,22 @@ paths:
     @types/               the def, the renderer type, its options and values
   ```
 
-  A `render/` root holds only `*Renderer.ts`. Shaders stay in `src/services/gpu/shaders/`; uniform and storage struct layouts are not files: they come from the shader (`sphere.wesl?static` `.structs`) through `writeUniforms` / `writeInstances` (`utils/gpu/`). Case by case (variants, pick, compute+draw, one renderer for many rows, lazy per-key resources, uploads, bakes): `.claude/desk/renderer-folder-structure.md`.
+  A `render/` root holds only `*Renderer.ts`. Shaders stay in `src/services/gpu/shaders/`; uniform and storage struct layouts are not files: they come from the shader (`sphere.wesl?static` `.structs`) through `writeUniforms` / `writeInstances` (`utils/gpu/`). Case by case:
+
+  | case | where it lives |
+  | --- | --- |
+  | variants the renderer picks | two keys in `specs`, one `pipelines/<x>Pipeline.ts` taking `{ cullMode }` |
+  | draw + pick | `<x>Renderer.ts` + `<x>PickRenderer.ts`; the pick value borrows the draw value's instance buffer via `source: XRenderer` held outside `resources`, so pick pipelines compile on first hover; `destroyRenderer` frees only what a value created |
+  | compute + draw | one renderer; `dispatch/` and `draw/` functions; rows in `computes/` and `passes/` |
+  | one renderer, many rows | one `<x>Renderer.ts`; one `draw/`, `dispatch/` or `encode/` function per row |
+  | lazy per-key resources | a `Map` in `resources`, filled by a `jobs/` function |
+  | resizable resources, uploads, one-off bakes | `jobs/` (a job may await `r.specs.*`; never inside a pass) |
+  | fullscreen blit | no `draw/` file: rows call the shared `drawFullscreen` |
+  | uniform values | `present/` computes the field values; `draw/` calls `writeUniforms(shader.structs.X.uniform, scratch, values)` |
+  | resources shared by renderers (body maps) | the helper in `services/gpu/resources/`, each renderer holds its own instance |
+
 - **Rows**: `drawRenderers` / `pickRenderers` / `encodeRenderers` return a named record (`{ earth: runtime.earth }`) and the method receives it ready. A row never names a spec and never reaches into `runtime`/`state.gpu` for a renderer. A renderer shared by several rows is declared whole by each row (no facets, no per-row subsets).
 - **State**: a renderer holds GPU objects, caches derived purely from them, and scratch. App facts (what is loaded, which version, how many) come from the store or the asset slots. No call depends on another call having run first (`beginFrame` then `drawTrail`): one function per operation.
 - **Specs**: built once at create, never per frame. Spec functions take named options (`earthPipeline({ ...opts, cullMode: 'back' })`).
 
-Enforced by `serviceFilePurity.test.ts` (renderer files, empty allowlist) and `noInlineTypes.test.ts` (any depth). Worked example: `src/layers/body/earth/render/earthRenderer.ts`, `draw/drawEarth.ts`, `pipelines/earthPipeline.ts`, `layouts/{earthLayout,earthVertexLayout}.ts`, `data/`, `utils/concatCubeSphereFaces.ts`, `@types/{EarthDef,EarthRenderer,EarthRendererOptions,EarthPipelineOptions}.d.ts`. Earth still packs its uniforms with `render/packEarthSurfaceUniforms.ts` (to become `writeUniforms` over `sphere.structs`); a new renderer starts from `writeUniforms`, not a pack function.
+Enforced by `serviceFilePurity.test.ts` (renderer files, empty allowlist) and `noInlineTypes.test.ts` (any depth). Worked example: `src/layers/body/earth/render/earthRenderer.ts`, `draw/drawEarth.ts`, `pipelines/earthPipeline.ts`, `layouts/{earthLayout,earthVertexLayout}.ts`, `data/`, `utils/concatCubeSphereFaces.ts`, `@types/{EarthDef,EarthRenderer,EarthRendererOptions,EarthPipelineOptions}.d.ts`. Earth writes its uniforms with `writeUniforms` over `data/earthSurfaceUniforms.ts`; a new renderer starts there, not from a pack function.

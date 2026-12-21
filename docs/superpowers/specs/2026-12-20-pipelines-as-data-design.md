@@ -79,16 +79,19 @@ function bindGroupLayoutSpec(label: string, entries: readonly GPUBindGroupLayout
 
 ### Spec files
 
-- Each renderer or pass gets a sibling `<renderer>Pipelines.ts`. It holds its `ShaderSource` consts and
-  its spec consts, or spec functions where a value differs per instance (target format, constants,
-  variant).
+Built as: each pipeline is one file in the renderer's `render/pipelines/` (`<name>Pipeline.ts`), a
+const, or a function taking one named options object where a value differs per instance (target
+format, constants, variant). The old sibling `<renderer>Pipelines.ts` files are gone; the shape, and
+why the renderer is data, are in [ADR 0018](../../adrs/0018-pipelines-are-data.md) and
+`.claude/rules/renderers.md`.
+
 - A spec function returns a fresh object; the pipeline cache keys specs by content (`specKey`), so
   equal specs compile once. `ShaderSource` and `BindGroupLayoutSpec` are module-level consts (the
   shader-module and layout caches key on them, and one const is one source of entries).
-- The factory imports the spec, awaits `renderPipeline(device, spec)`, and builds its bind groups
-  against `bindGroupLayout(device, SOME_LAYOUT)`.
-- The 9 variant helpers (for example `starCatalogRenderer.ts:110 makePipeline` and the 7 in
-  `createFieldPipelines.ts:78`) become spec functions.
+- The renderer declares them in `specs`, `ready()` compiles them when a row first asks, and a frame
+  function reads `ready.pipelines.<key>`. Nothing awaits a pipeline in a factory.
+- The 9 variant helpers (for example `starCatalogRenderer.ts` `makePipeline` and the 7 in
+  `createFieldPipelines.ts`) became spec functions or spec keys (`back` / `front`).
 
 ### Shared layouts
 
@@ -178,7 +181,7 @@ Owner rulings:
 
 - the materialiser takes `device`, with caches per device;
 - bind groups use `bindGroupLayout` identity;
-- spec files are siblings;
+- spec files are siblings (built later as `render/pipelines/`);
 - packaging: a prep PR, then one migration PR.
 
 Counts come from `rg` over `src` and `packages/shared/src`, tests excluded:
@@ -194,7 +197,7 @@ Counts come from `rg` over `src` and `packages/shared/src`, tests excluded:
 | --- | --- | --- |
 | spec types + materialiser | contract (new) | prep 1 |
 | fade / focus / source layouts threaded through deps | bolt-on: one object passed through 3 dep types | prep 2: layout spec consts, deps fields removed |
-| 73 pipeline files | growth | a `<renderer>Pipelines.ts` sibling; factory awaits |
+| 73 pipeline files | growth | spec files in `render/pipelines/`; the renderer declares them |
 | compositor draw-time cache | bolt-on: a sync create inside `draw` | migration: async prewarm, swap-format row |
 | `generateMipChain`, `prefilterCubeGgx` | bolt-on: a sync create at call time | migration: pipeline passed in |
 | 53 test files hand-mocking `createRenderPipeline` | growth | one shared fake device in `tests/helpers/gpu/`, which checks layout compatibility |
@@ -231,6 +234,6 @@ Device-loss recovery.
 
 ### Rows declare renderers
 
-A pass names its renderers (`drawRenderers`, `pickRenderers`; a compute `encodeRenderers`), never
-pipelines. `Renderer.pipelineSpecs` is built once at create and the executor reads it, so the
-information lives in one place. A renderer serving several rows exposes one facet per row.
+A pass names its renderers (`drawRenderers`, `pickRenderers`, a compute's `encodeRenderers`) as a
+named record, never pipelines, and receives them ready. A renderer shared by several rows is declared
+whole by each row: there are no facets and no per-row subsets.
