@@ -72,9 +72,20 @@ function findByLabel(buffers: readonly StubBuffer[], label: string): StubBuffer[
 }
 
 describe('createMilkyWayCloud', () => {
+  it('generates nothing at creation; the first reconcile generates', async () => {
+    const { device, submit } = makeStubDevice();
+    const cloud = await createMilkyWayCloud(device);
+    expect(submit).not.toHaveBeenCalled();
+    expect(() => cloud.buffers()).toThrow();
+
+    cloud.reconcile(MILKY_WAY_STARS_PER_TIER.medium);
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(cloud.buffers().starCount).toBeGreaterThan(0);
+  });
+
   it('creates star and dust VBs with the pinned labels, VERTEX|STORAGE usage, and capacity x GEN_RECORD_BYTES sizes', async () => {
     const { device, buffers } = makeStubDevice();
-    await createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
+    (await createMilkyWayCloud(device)).reconcile(MILKY_WAY_STARS_PER_TIER.medium);
 
     const expected = expectedCapacities(MILKY_WAY_STARS_PER_TIER.medium);
     // The preset is barred (SBb) with dust > 0, so both layouts carve capacity.
@@ -106,7 +117,7 @@ describe('createMilkyWayCloud', () => {
     // lane back confirms the requested count itself reached generation.
     const readPackedStarCapacity = async (starCount: number): Promise<number> => {
       const { device, writes } = makeStubDevice();
-      await createMilkyWayCloud(device, starCount);
+      (await createMilkyWayCloud(device)).reconcile(starCount);
       // One generation => one UBO write.
       expect(writes).toHaveLength(1);
       const u32 = new Uint32Array(writes[0]!.data as ArrayBuffer);
@@ -124,7 +135,8 @@ describe('createMilkyWayCloud', () => {
 
   it('regenerate destroys the old buffers and submits a new generation', async () => {
     const { device, submit } = makeStubDevice();
-    const cloud = await createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
+    const cloud = await createMilkyWayCloud(device);
+    cloud.reconcile(MILKY_WAY_STARS_PER_TIER.medium);
 
     // Grab the initial generation's buffers before they're replaced.
     const before = cloud.buffers();
@@ -151,7 +163,8 @@ describe('createMilkyWayCloud', () => {
     // on regenerate), that comparison would regenerate every single frame
     // once the two disagreed even once. Pin that it tracks the latest call.
     const { device } = makeStubDevice();
-    const cloud = await createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
+    const cloud = await createMilkyWayCloud(device);
+    cloud.reconcile(MILKY_WAY_STARS_PER_TIER.medium);
     expect(cloud.starCount()).toBe(MILKY_WAY_STARS_PER_TIER.medium);
 
     cloud.regenerate(MILKY_WAY_STARS_PER_TIER.small);
@@ -160,7 +173,8 @@ describe('createMilkyWayCloud', () => {
 
   it('reconcile regenerates at the wanted count when it differs from the resident one', async () => {
     const { device, submit } = makeStubDevice();
-    const cloud = await createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
+    const cloud = await createMilkyWayCloud(device);
+    cloud.reconcile(MILKY_WAY_STARS_PER_TIER.medium);
 
     const before = cloud.buffers();
     const oldStar = before.starBuf as StubBuffer;
@@ -177,7 +191,8 @@ describe('createMilkyWayCloud', () => {
 
   it('reconcile does nothing when the resident count already matches', async () => {
     const { device, submit } = makeStubDevice();
-    const cloud = await createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
+    const cloud = await createMilkyWayCloud(device);
+    cloud.reconcile(MILKY_WAY_STARS_PER_TIER.medium);
     const before = cloud.buffers();
     const star = before.starBuf as StubBuffer;
     const dust = before.dustBuf as StubBuffer;
@@ -192,7 +207,8 @@ describe('createMilkyWayCloud', () => {
 
   it("reconcile regenerates again when the resident count is reset behind the caller's back", async () => {
     const { device, submit } = makeStubDevice();
-    const cloud = await createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
+    const cloud = await createMilkyWayCloud(device);
+    cloud.reconcile(MILKY_WAY_STARS_PER_TIER.medium);
 
     cloud.reconcile(MILKY_WAY_STARS_PER_TIER.large);
     expect(submit).toHaveBeenCalledTimes(2);
@@ -209,7 +225,8 @@ describe('createMilkyWayCloud', () => {
 
   it('destroy releases buffers and UBO', async () => {
     const { device, buffers } = makeStubDevice();
-    const cloud = await createMilkyWayCloud(device, MILKY_WAY_STARS_PER_TIER.medium);
+    const cloud = await createMilkyWayCloud(device);
+    cloud.reconcile(MILKY_WAY_STARS_PER_TIER.medium);
 
     const snapshot = cloud.buffers();
     const star = snapshot.starBuf as StubBuffer;

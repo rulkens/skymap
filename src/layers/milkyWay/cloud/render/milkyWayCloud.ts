@@ -24,10 +24,7 @@ import { GENERATION_UBO } from '../../../../services/engine/galaxyGenerator/shar
 import { packGenerationUniforms } from '../../../../services/engine/galaxyGenerator/v1/packGenerationUniforms';
 import { splitStarBudget } from '../../../../services/engine/galaxyGenerator/v1/splitStarBudget';
 
-export async function createMilkyWayCloud(
-  device: GPUDevice,
-  starCount: number,
-): Promise<MilkyWayCloud> {
+export async function createMilkyWayCloud(device: GPUDevice): Promise<MilkyWayCloud> {
   // Built once, reused by every regenerate: pipelines are stateless shader
   // compilation, and the UBO is a fixed size that only ever gets rewritten.
   const pipelines = await createGenerationPipelines(device);
@@ -92,11 +89,14 @@ export async function createMilkyWayCloud(
   // rather than mutated field-by-field. `currentCount` is what lets
   // `reconcile` detect a stale generation without keeping its own shadow copy
   // of the value — the generator is the one place that fact is true.
-  let current = generate(starCount);
-  let currentCount = starCount;
+  // Nothing is generated at creation: the v2 field never draws this cloud, so
+  // the first `reconcile` (which the planner calls only while v1 draws) does.
+  let current: MilkyWayCloudBuffers | null = null;
+  let currentCount = 0;
   let destroyed = false;
 
   function buffers(): MilkyWayCloudBuffers {
+    if (current === null) throw new Error('milkyWayCloud: buffers() before the first reconcile');
     return current;
   }
 
@@ -108,21 +108,21 @@ export async function createMilkyWayCloud(
     // Tear down only the vertex buffers — the UBO is reused (fixed size,
     // rewritten by `generate`). Then dispatch the new generation at the given
     // count.
-    current.starBuf.destroy();
-    current.dustBuf?.destroy();
+    current?.starBuf.destroy();
+    current?.dustBuf?.destroy();
     current = generate(count);
     currentCount = count;
   }
 
   function reconcile(wantedCount: number): void {
-    if (currentCount !== wantedCount) regenerate(wantedCount);
+    if (current === null || currentCount !== wantedCount) regenerate(wantedCount);
   }
 
   function destroy(): void {
     if (destroyed) return;
     destroyed = true;
-    current.starBuf.destroy();
-    current.dustBuf?.destroy();
+    current?.starBuf.destroy();
+    current?.dustBuf?.destroy();
     ubo.destroy();
   }
 

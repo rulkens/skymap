@@ -1,7 +1,7 @@
 /**
  * createFieldHostSlot — the lazily held field host: nothing exists until the
  * field part first turns on, and turning it off frees every field GPU
- * resource, so the default `'v1'` renderer pays nothing. Switching back on
+ * resource, so the `'v1'` renderer pays nothing. Switching back on
  * re-bakes the noise volumes, an accepted cost for a debug switch (spec §11).
  * The host compiles its pipelines asynchronously, so `sync` answers null until
  * it lands; `pending` tells the planner to hold the frame loop and the settle gate.
