@@ -6,7 +6,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SAMPLED_TRAIL_VERTEX_LAYOUT } from '../../../../src/services/gpu/renderers/bodies/render/layouts/sampledTrailVertexLayout';
-import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../../../../src/services/gpu/renderers/bodies/data/sampledTrailVertexStride.constants';
 
 const io = readFileSync(
   join(process.cwd(), 'src/services/gpu/shaders/bodies/sampledTrail/io.wesl'),
@@ -32,6 +31,6 @@ describe('sampledTrail/io.wesl parity', () => {
       expect(a.format).toBe('float32x3');
       expect(a.offset).toBe((f.location % 2) * 12);
     }
-    expect(SAMPLED_TRAIL_VERTEX_STRIDE).toBe(24);
+    expect(SAMPLED_TRAIL_VERTEX_LAYOUT[0].arrayStride).toBe(24);
   });
 });

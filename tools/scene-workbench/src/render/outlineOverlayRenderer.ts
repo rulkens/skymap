@@ -8,7 +8,11 @@ import type { OutlineOverlayRenderer } from '../../@types/OutlineOverlayRenderer
 import type { SceneTargetOptions } from '../../@types/SceneTargetOptions';
 import { createRenderer } from '../../../../src/services/gpu/createRenderer';
 import { rendererDef } from '../../../../src/services/gpu/rendererDef';
-import { scratchPool } from '../../../../src/services/gpu/resources/scratchPool';
+import { scratchColumns } from '../../../../src/services/gpu/resources/scratchColumns';
+import {
+  OUTLINE_CORNER_COLUMNS,
+  OUTLINE_EDGE_COLUMNS,
+} from './data/outlineOverlayLayout.constants';
 import { outlineOverlayPipeline } from './pipelines/outlineOverlayPipeline';
 
 export function createOutlineOverlayRenderer(
@@ -25,9 +29,9 @@ export function createOutlineOverlayRenderer(
       },
       resources: {
         edges: vertexBuffer({ resizable: true }),
-        edgeFloats: scratchPool(),
+        edgeColumns: scratchColumns(OUTLINE_EDGE_COLUMNS),
         corners: vertexBuffer({ resizable: true }),
-        cornerFloats: scratchPool(),
+        cornerColumns: scratchColumns(OUTLINE_CORNER_COLUMNS),
       },
     }),
   );

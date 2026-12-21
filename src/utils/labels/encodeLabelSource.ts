@@ -57,7 +57,7 @@ export function encodeLabelSource<Item>(
       alignY: row.placement === 'above' ? 'bottom' : 'center',
     });
     if (glyph + quads.length > into.glyphCapacity) continue;
-    writeGlyphInstances(quads, at, FONT_IDS.indexOf(row.font), into, glyph);
+    writeGlyphInstances(quads, at, FONT_IDS.indexOf(row.font), into.glyphs, glyph);
     writeLabelRecord(into, at, description, style, glyph, quads.length);
 
     const { position, pick } = description;

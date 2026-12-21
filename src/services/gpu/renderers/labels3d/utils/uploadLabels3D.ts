@@ -3,15 +3,15 @@ import type { Label3D } from '../../../../../@types/rendering/Label3D';
 import type { LoadedFontAtlases } from '../../../../../@types/rendering/LoadedFontAtlases';
 import { FONT_IDS } from '../../../../../data/fonts';
 import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeVertices } from '../../../../../utils/gpu/writeVertices';
 import { layoutLabel } from '../../../labelLayout/labelLayout';
 import VERTEX from '../../../shaders/labels3d/vertex.wesl?static';
-import { LABEL3D_GLYPH_INSTANCE_BYTES } from '../data/label3DGlyphInstanceBytes.constants';
 import { LABEL3D_MAX_GLYPHS } from '../data/label3DMaxGlyphs.constants';
 import { LABEL3D_MAX_LABELS } from '../data/label3DMaxLabels.constants';
 import type { Label3DRenderer } from '../@types/Label3DRenderer';
+import { LABEL3D_VERTEX_LAYOUT } from '../render/layouts/label3DVertexLayout';
 
 const LABEL_LAYOUT = VERTEX.structs.Label3DData.storage;
-const GLYPH_WORDS = LABEL3D_GLYPH_INSTANCE_BYTES / 4;
 // FontId -> texture_2d_array layer, so a glyph costs a lookup and not a FONT_IDS.indexOf.
 const LAYER_OF: Readonly<Record<string, number>> = Object.fromEntries(
   FONT_IDS.map((id, layer) => [id, layer]),
@@ -27,10 +27,8 @@ export function uploadLabels3D(
   labels: readonly Label3D[],
 ): number {
   const { device, resources } = renderer;
-  const { labelStaging } = resources;
-  // f32 and u32 views of one buffer: the glyph's index fields are u32 beside its f32 rect.
-  const glyphF32 = new Float32Array(resources.glyphStaging);
-  const glyphU32 = new Uint32Array(resources.glyphStaging);
+  const { labelStaging, localOffset, localSize, uvRect, labelIndex, repeatIndex, fontIndex } =
+    resources;
   const labelCount = Math.min(labels.length, LABEL3D_MAX_LABELS);
   let glyphCount = 0;
   for (let li = 0; li < labelCount; li++) {
@@ -56,22 +54,21 @@ export function uploadLabels3D(
     );
 
     const quads = layoutLabel(label.text, metricsByFont[label.font as FontId], 'center', 'center');
-    const fontIndex = LAYER_OF[label.font]!;
+    const fontLayer = LAYER_OF[label.font]!;
     for (let rep = 0; rep < label.repeatCount && glyphCount < LABEL3D_MAX_GLYPHS; rep++) {
       for (const q of quads) {
         if (glyphCount >= LABEL3D_MAX_GLYPHS) break;
-        const at = glyphCount * GLYPH_WORDS;
-        glyphF32[at + 0] = q.localOffsetX;
-        glyphF32[at + 1] = q.localOffsetY;
-        glyphF32[at + 2] = q.localSizeW;
-        glyphF32[at + 3] = q.localSizeH;
-        glyphF32[at + 4] = q.uvU0;
-        glyphF32[at + 5] = q.uvV0;
-        glyphF32[at + 6] = q.uvU1;
-        glyphF32[at + 7] = q.uvV1;
-        glyphU32[at + 8] = li;
-        glyphU32[at + 9] = rep;
-        glyphU32[at + 10] = fontIndex;
+        localOffset[glyphCount * 2] = q.localOffsetX;
+        localOffset[glyphCount * 2 + 1] = q.localOffsetY;
+        localSize[glyphCount * 2] = q.localSizeW;
+        localSize[glyphCount * 2 + 1] = q.localSizeH;
+        uvRect[glyphCount * 4] = q.uvU0;
+        uvRect[glyphCount * 4 + 1] = q.uvV0;
+        uvRect[glyphCount * 4 + 2] = q.uvU1;
+        uvRect[glyphCount * 4 + 3] = q.uvV1;
+        labelIndex[glyphCount] = li;
+        repeatIndex[glyphCount] = rep;
+        fontIndex[glyphCount] = fontLayer;
         glyphCount++;
       }
     }
@@ -87,7 +84,13 @@ export function uploadLabels3D(
     );
   }
   if (glyphCount > 0) {
-    device.queue.writeBuffer(resources.instances, 0, glyphF32, 0, glyphCount * GLYPH_WORDS);
+    writeVertices(
+      device,
+      resources.instances,
+      LABEL3D_VERTEX_LAYOUT[1],
+      { localOffset, localSize, uvRect, labelIndex, repeatIndex, fontIndex },
+      glyphCount,
+    );
   }
   return glyphCount;
 }

@@ -1,2 +1,2 @@
-/** Instance-buffer capacity at creation; a batch past it grows the buffer (`ensureBufferBytes`). */
+/** Trail rows the instance buffer and the column scratches start with; both double past it. */
 export const ORBIT_TRAIL_INITIAL_TRAILS = 512;

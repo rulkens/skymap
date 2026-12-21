@@ -12,10 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   OCCLUSION_COVERAGE_LAYOUT,
-  OCCLUSION_DEPTH_CAM_POS_OFFSET,
-  OCCLUSION_DEPTH_INV_MVP_OFFSET,
   OCCLUSION_DEPTH_UNIFORM_BYTES,
-  OCCLUSION_DEPTH_VIEWPORT_OFFSET,
 } from '../../../../../src/services/gpu/renderers/labels/occlusionCoverageGroup';
 
 const SCENE_DEPTH_WESL = readFileSync(
@@ -62,20 +59,9 @@ describe('occlusionCoverageGroup', () => {
     expect(byBinding.get(2)!.visibility).toBe(GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX);
   });
 
-  it('names the binding-2 offsets in the order and at the strides WGSL lays the struct out', () => {
-    // Reordering the WESL struct moves every field the TS offsets name, and
-    // writes the camera where the shader reads padding — silently.
-    const fields = /struct SampledDepthFrame \{([^}]*)\}/.exec(SCENE_DEPTH_WESL)![1]!;
-    expect([...fields.matchAll(/(\w+)\s*:/g)].map((m) => m[1])).toEqual([
-      'invMvp',
-      'camPosKm',
-      'viewportPx',
-    ]);
-    // mat4x4<f32> is 64; vec3<f32> aligns to 16 and ends at 76; vec2<f32>
-    // aligns to 8 ⇒ 80; the struct rounds up to its own 16-byte alignment.
-    expect(OCCLUSION_DEPTH_INV_MVP_OFFSET).toBe(0);
-    expect(OCCLUSION_DEPTH_CAM_POS_OFFSET).toBe(64);
-    expect(OCCLUSION_DEPTH_VIEWPORT_OFFSET).toBe(80);
+  it('sizes the binding-2 buffer to the struct WGSL lays out', () => {
+    // mat4x4<f32> is 64; vec3<f32> aligns to 16 and ends at 76; vec2<f32> aligns to 8, so 80
+    // and 88; the struct rounds up to its own 16-byte alignment.
     expect(OCCLUSION_DEPTH_UNIFORM_BYTES).toBe(96);
   });
 });

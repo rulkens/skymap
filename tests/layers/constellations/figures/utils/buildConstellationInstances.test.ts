@@ -1,17 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { buildConstellationInstances } from '../../../../../src/layers/constellations/figures/utils/buildConstellationInstances';
-import { FLOATS_PER_SEGMENT } from '../../../../../src/layers/constellations/figures/data/constellationSegmentFloats.constants';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import type { ConstellationsArtifact } from '../../../../../src/layers/constellations/figures/@types/ConstellationsArtifact';
 
 /**
- * The instance builder is the TS half of the byte-layout parity with
- * `shaders/constellations/io.wesl` — the vertex stage reads aWorld@offset0,
- * aAppMag@12, bWorld@16, bAppMag@28 (8 f32 / 32-byte stride). A drift between
- * the two is invisible until the GPU reads garbage (or iOS drops the frame), so
- * this pins the f32 slot each field lands in, plus the parsec→Mpc scale the
- * builder applies (the shader receives world Mpc). This is the WESL/TS parity
- * keep-rule, not a constant restatement.
+ * The builder fills one column per `ConstellationSegment` field (`constellations/io.wesl`): this
+ * pins which segment lands in which row, and the parsec→Mpc scale it applies (the shader
+ * receives world Mpc).
  */
 describe('buildConstellationInstances', () => {
   const artifact: ConstellationsArtifact = {
@@ -33,36 +28,35 @@ describe('buildConstellationInstances', () => {
     ],
   };
 
-  it('emits one 8-float instance per segment across all figures', () => {
-    const { data, segmentCount } = buildConstellationInstances(artifact);
+  it('emits one row per segment across all figures', () => {
+    const { aWorld, aAppMag, bWorld, bAppMag, segmentCount } =
+      buildConstellationInstances(artifact);
     expect(segmentCount).toBe(3);
-    expect(FLOATS_PER_SEGMENT).toBe(8);
-    expect(data.length).toBe(3 * 8);
+    expect(aWorld.length).toBe(9);
+    expect(bWorld.length).toBe(9);
+    expect(aAppMag.length).toBe(3);
+    expect(bAppMag.length).toBe(3);
   });
 
-  it('packs each endpoint at the pinned f32 slots, scaling parsecs to Mpc', () => {
-    const { data } = buildConstellationInstances(artifact);
+  it('writes each endpoint into its column row, scaling parsecs to Mpc', () => {
+    const { aWorld, aAppMag, bWorld, bAppMag } = buildConstellationInstances(artifact);
     const s = SCALE_UNITS.PC_TO_MPC;
-    // f32-exact comparison — the buffer is a Float32Array, so the stored value is
-    // Math.fround of the double product.
-    // First segment of the first figure.
-    expect(data[0]).toBe(Math.fround(1 * s)); // aWorld.x (slot 0)
-    expect(data[1]).toBe(Math.fround(2 * s)); // aWorld.y (slot 1)
-    expect(data[2]).toBe(Math.fround(3 * s)); // aWorld.z (slot 2)
-    expect(data[3]).toBe(0.5); //              aAppMag  (slot 3, unscaled)
-    expect(data[4]).toBe(Math.fround(4 * s)); // bWorld.x (slot 4)
-    expect(data[5]).toBe(Math.fround(5 * s)); // bWorld.y (slot 5)
-    expect(data[6]).toBe(Math.fround(6 * s)); // bWorld.z (slot 6)
-    expect(data[7]).toBe(1.5); //              bAppMag  (slot 7, unscaled)
-    // Second figure's only segment starts at instance index 2 (float offset 16).
-    expect(data[16]).toBe(Math.fround(-1 * s));
-    expect(data[19]).toBe(4.5);
-    expect(data[23]).toBe(5.5);
+    // f32-exact comparison: the columns are Float32Arrays, so the stored value is Math.fround
+    // of the double product.
+    expect(Array.from(aWorld.subarray(0, 3))).toEqual([1, 2, 3].map((v) => Math.fround(v * s)));
+    expect(Array.from(bWorld.subarray(0, 3))).toEqual([4, 5, 6].map((v) => Math.fround(v * s)));
+    expect([aAppMag[0], bAppMag[0]]).toEqual([0.5, 1.5]); // unscaled
+    // The second figure's only segment is row 2.
+    expect(aWorld[6]).toBe(Math.fround(-1 * s));
+    expect([aAppMag[2], bAppMag[2]]).toEqual([4.5, 5.5]);
   });
 
-  it('yields an empty buffer for an artifact with no segments', () => {
-    const { data, segmentCount } = buildConstellationInstances({ version: 1, constellations: [] });
+  it('yields empty columns for an artifact with no segments', () => {
+    const { aWorld, segmentCount } = buildConstellationInstances({
+      version: 1,
+      constellations: [],
+    });
     expect(segmentCount).toBe(0);
-    expect(data.length).toBe(0);
+    expect(aWorld.length).toBe(0);
   });
 });

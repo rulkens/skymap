@@ -3,7 +3,9 @@ import type { StructureMarkerRenderer } from '../@types/StructureMarkerRenderer'
 import type { StructureMarkerRendererOptions } from '../@types/StructureMarkerRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
+import { scratchColumns } from '../../../../services/gpu/resources/scratchColumns';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
+import { MARKER_COLUMNS } from '../data/structureMarkerColumns.constants';
 import { MARKER_FADE_DUMMY_BYTES } from '../data/structureMarkerInstance.constants';
 import { MARKER_CAMERA_UNIFORMS } from './uniforms/structureMarkerCameraUniforms';
 import { structureMarkerHaloPipeline } from './pipelines/structureMarkerHaloPipeline';
@@ -36,6 +38,7 @@ export function createStructureMarkerRenderer(
         pickCamera: uniformBuffer(MARKER_CAMERA_UNIFORMS.size),
         fade: uniformBuffer(MARKER_FADE_DUMMY_BYTES),
         instances: vertexBuffer({ resizable: true }),
+        columns: scratchColumns(MARKER_COLUMNS),
         ...structureMarkerSourceSpecs(opts.codeOf),
       },
     }),

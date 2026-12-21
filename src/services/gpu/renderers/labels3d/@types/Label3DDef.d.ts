@@ -1,6 +1,5 @@
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
-import type { BytesScratchSpec } from '../../../../../@types/rendering/resources/BytesScratchSpec';
 import type { FloatScratchSpec } from '../../../../../@types/rendering/resources/FloatScratchSpec';
 import type { SamplerSpec } from '../../../../../@types/rendering/resources/SamplerSpec';
 import type { StorageBufferSpec } from '../../../../../@types/rendering/resources/StorageBufferSpec';
@@ -18,8 +17,18 @@ export type Label3DDef = RendererDef<
     corners: VertexBufferSpec;
     /** Every label's storage record, packed here before it is uploaded to `labels`. */
     labelStaging: FloatScratchSpec;
-    /** Every glyph instance (f32 rect and u32 indices), packed here before it is uploaded to `instances`. */
-    glyphStaging: BytesScratchSpec;
+    /** Glyph instance columns (one per `VsIn` field, `LABEL3D_MAX_GLYPHS` rows), filled before `uploadLabels3D` packs them into `instances`; the indices are whole numbers in floats. */
+    localOffset: FloatScratchSpec;
+    /** Glyph plane size column, atlas px. */
+    localSize: FloatScratchSpec;
+    /** Atlas UV rect column (u0, v0, u1, v1). */
+    uvRect: FloatScratchSpec;
+    /** Column: each glyph's index into `labels`. */
+    labelIndex: FloatScratchSpec;
+    /** Column: which of its label's `repeatCount` copies each glyph belongs to. */
+    repeatIndex: FloatScratchSpec;
+    /** Column: each glyph's atlas layer. */
+    fontIndex: FloatScratchSpec;
     atlas: TextureSpec;
     sampler: SamplerSpec;
   }

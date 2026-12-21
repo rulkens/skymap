@@ -3,7 +3,7 @@ import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
 import type { MeshBuffersSpec } from '../../../../../@types/rendering/resources/MeshBuffersSpec';
 import type { SamplerSpec } from '../../../../../@types/rendering/resources/SamplerSpec';
 import type { ResizableBufferSpec } from '../../../../../@types/rendering/resources/ResizableBufferSpec';
-import type { BytesScratchSpec } from '../../../../../@types/rendering/resources/BytesScratchSpec';
+import type { BytesScratchSpec } from './BytesScratchSpec';
 import type { TextureSpec } from '../../../../../@types/rendering/resources/TextureSpec';
 import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
 

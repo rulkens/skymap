@@ -1,7 +1,8 @@
 import type { LabelRecords } from '../../../../../@types/rendering/LabelRecords';
-import { GLYPH_INSTANCE_BYTES } from '../../../../../data/labels/glyphInstanceBytes';
+import { writeVertices } from '../../../../../utils/gpu/writeVertices';
 import { LABEL_RECORD_WORDS } from '../../../../../data/labels/labelRecordLayout';
 import type { LabelRenderer } from '../@types/LabelRenderer';
+import { LABEL_GLYPH_VERTEX_LAYOUT } from '../render/layouts/labelGlyphVertexLayout';
 import { labelGlyphCountOf } from './labelGlyphCountOf';
 
 /**
@@ -14,12 +15,12 @@ export function uploadLabelRecords(labels: LabelRenderer, records: LabelRecords)
   const fresh = last === undefined;
   const glyphCount = labelGlyphCountOf(records);
   if ((fresh || records.generation !== last) && glyphCount > 0) {
-    device.queue.writeBuffer(
+    writeVertices(
+      device,
       resources.glyphs,
-      0,
-      records.glyphF32,
-      0,
-      (glyphCount * GLYPH_INSTANCE_BYTES) / 4,
+      LABEL_GLYPH_VERTEX_LAYOUT[1],
+      records.glyphs,
+      glyphCount,
     );
   }
   records.uploadedGeneration.set(resources.records, records.generation);

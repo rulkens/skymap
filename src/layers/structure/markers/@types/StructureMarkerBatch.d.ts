@@ -13,8 +13,4 @@ export type StructureMarkerBatch = {
   readonly offsets: Record<StructureId, number>;
   readonly counts: Record<StructureId, number>;
   total: number;
-  /** Doubles to fit the descriptor set: the count is data-driven, and a cap would drop whole categories. */
-  cpu: Float32Array;
-  /** The 80-byte camera prefix, rewritten per upload. */
-  readonly camera: Float32Array;
 };

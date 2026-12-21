@@ -8,9 +8,11 @@ import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { CONSTELLATION_FADE_UNIFORMS } from '../uniforms/constellationFadeUniforms';
 import { CONSTELLATION_UNIFORMS } from '../uniforms/constellationUniforms';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
+import { writeVertices } from '../../../../../utils/gpu/writeVertices';
 import { constellationInstanceSet } from '../../utils/constellationInstanceSet';
 import { writeConstellationRelativeInstances } from '../../utils/writeConstellationRelativeInstances';
 import { CONSTELLATION_LAYOUT } from '../layouts/constellationLayout';
+import { CONSTELLATION_VERTEX_LAYOUT } from '../layouts/constellationVertexLayout';
 
 /**
  * Draw `artifact`'s figures (the slot's committed value, which `uploadConstellations` sized the
@@ -49,7 +51,18 @@ export const drawConstellations: DrawFn<
 
   const set = constellationInstanceSet(artifact);
   writeConstellationRelativeInstances(set, camPos);
-  device.queue.writeBuffer(instances.current, 0, set.relative);
+  writeVertices(
+    device,
+    instances.current,
+    CONSTELLATION_VERTEX_LAYOUT[1],
+    {
+      aWorld: set.relativeA,
+      aAppMag: set.aAppMag,
+      bWorld: set.relativeB,
+      bAppMag: set.bAppMag,
+    },
+    set.segmentCount,
+  );
 
   writeUniformBuffer(device, uniforms, CONSTELLATION_UNIFORMS, {
     cam: { viewProj, viewportPx, pxPerRad },

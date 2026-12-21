@@ -3,8 +3,7 @@
  *
  * Load-bearing: (1) the f64 seam, every conic's Ginv composes from `view.slab.vp`, NOT the
  * f32-narrowed `view.vp` (identity-pinned via a mocked `composeOrbitConic`); (2) ONE
- * `renderer.draw` paints every VISIBLE conic at stride `INSTANCE_FLOATS`, in the layout of
- * `orbitTrailsPass`'s staging writes, with sub-cull orbits dropped from the batch.
+ * `renderer.draw` paints every VISIBLE conic at as one row of the renderer's columns, with sub-cull orbits dropped from the batch.
  *
  * Plus the handle gates: `enabled` is renderer presence AND the foreground distance gate AND the
  * per-REGION sub-pixel bound, and `draw` no-ops on a null handle. The roster is
@@ -16,7 +15,8 @@ import { positionedBodiesOf } from '../../../../helpers/frame/positionedBodiesOf
 import { describe, it, expect, vi } from 'vitest';
 import { mat4d } from 'wgpu-matrix';
 
-import { ORBIT_TRAIL_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailInstanceFloats.constants';
+import { createOrbitTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { orbitTrailsPass } from '../../../../../src/services/engine/frame/passes/orbitTrailsPass';
 import { gateTrailGroup } from '../../../../../src/services/engine/layer/gateTrailGroup';
 import { APP_VISIBILITY_REGISTRY } from '../../../../../src/compositions/appVisibility';
@@ -242,9 +242,41 @@ function makeEyeCtx(simDays: number, eye: Vec3): FrameView {
 }
 
 function makeRendererSpy() {
+  const device = fakeGpuDevice();
   return {
     draw: vi.fn<(pass: GPURenderPassEncoder, args: OrbitTrailDrawArgs) => void>(),
+    device,
+    resources: createOrbitTrailRenderer(device, 'rgba16float').resources,
   };
+}
+
+// The 46-float record of each row, the columns laid end to end in `OrbitInstance` order: the
+// asserts below address floats by that position (colour 12..15, phase 16..19, occluder basis 34..45).
+const RECORD_FLOATS = 46;
+function recordsOf({ columns, count }: OrbitTrailDrawArgs): Float32Array {
+  const out = new Float32Array(count * RECORD_FLOATS);
+  const order = [
+    ['ginv0', 4],
+    ['ginv1', 4],
+    ['ginv2', 4],
+    ['params', 4],
+    ['phase', 4],
+    ['cc', 4],
+    ['ac', 4],
+    ['bc', 4],
+    ['arc', 2],
+    ['occCentre', 4],
+    ['occMajor', 4],
+    ['occMinor', 4],
+  ] as const;
+  for (let row = 0; row < count; row++) {
+    let at = row * RECORD_FLOATS;
+    for (const [name, lanes] of order) {
+      out.set(columns[name].subarray(row * lanes, row * lanes + lanes), at);
+      at += lanes;
+    }
+  }
+  return out;
 }
 
 // The default roster is core's group at fade 1; `groups` swaps in groups with their own fades,
@@ -401,10 +433,10 @@ describe('orbitTrailsPass.draw', () => {
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
     const [passArg, args] = renderer.draw.mock.calls[0]!;
-    const { instances: staging, count } = args;
+    const { count } = args;
+    const staging = recordsOf(args);
     expect(passArg).toBe(PASS_STUB);
     expect(count).toBe(n);
-    expect(staging).toBeInstanceOf(Float32Array);
 
     // Staging layout for the first conic (instance 0, stride 34): colour + eccentricity at floats
     // 12..15, mean anomaly at 16, fade alpha at 17 (saturated: Mercury's orbit is large from the Sun),
@@ -430,7 +462,8 @@ describe('orbitTrailsPass.draw', () => {
       orbits: renderer,
     } as never);
 
-    const [, { instances: staging }] = renderer.draw.mock.calls[0]!;
+    const [, args] = renderer.draw.mock.calls[0]!;
+    const staging = recordsOf(args);
     expect(staging[18]).toBe(view.viewportPx[0]);
     expect(staging[19]).toBe(view.viewportPx[1]);
     expect(Array.from(staging.slice(20, 24))).toEqual([301, 302, 303, 0]);
@@ -451,7 +484,9 @@ describe('orbitTrailsPass.draw', () => {
     orbitTrailsPass.draw(PASS_STUB, makeNear0View(), ctx, makeState(renderer), {
       orbits: renderer,
     } as never);
-    const [, { instances: staging, occluders }] = renderer.draw.mock.calls[0]!;
+    const [, args] = renderer.draw.mock.calls[0]!;
+    const { occluders } = args;
+    const staging = recordsOf(args);
     const first = MERCURY_CONIC;
     const cam = ctx.drawCamPos;
     const kmPerMpc = 1 / SCALE_UNITS.KM_TO_MPC;
@@ -530,10 +565,12 @@ describe('orbitTrailsPass.draw', () => {
       makeState(renderer, { groups }),
       { orbits: renderer } as never,
     );
-    const [, { instances: staging, count }] = renderer.draw.mock.calls[0]!;
+    const [, args] = renderer.draw.mock.calls[0]!;
+    const { count } = args;
+    const staging = recordsOf(args);
     expect(count).toBe(2);
     expect(staging[17]).toBeCloseTo(0.5);
-    expect(staging[INSTANCE_FLOATS + 17]).toBeCloseTo(0.25);
+    expect(staging[RECORD_FLOATS + 17]).toBeCloseTo(0.25);
   });
 
   it.each([
@@ -674,7 +711,9 @@ describe('orbitTrailsPass.draw', () => {
         { orbits: renderer } as never,
       );
 
-      const [, { instances: staging, count }] = renderer.draw.mock.calls[0]!;
+      const [, args] = renderer.draw.mock.calls[0]!;
+      const { count } = args;
+      const staging = recordsOf(args);
       expect(count).toBe(1);
       const { eccentricity, meanAnomalyRad } = propagateElements(moonEl, simDays);
       const eAnom = eccentricAnomalyFromMean(meanAnomalyRad, eccentricity);
@@ -738,7 +777,9 @@ describe('orbitTrailsPass.draw', () => {
         { orbits: renderer } as never,
       );
 
-      const [, { instances: staging, count }] = renderer.draw.mock.calls[0]!;
+      const [, args] = renderer.draw.mock.calls[0]!;
+      const { count } = args;
+      const staging = recordsOf(args);
       expect(count).toBe(1);
       const kmPerMpc = 1 / SCALE_UNITS.KM_TO_MPC;
       for (let axis = 0; axis < 3; axis++) {
@@ -779,7 +820,9 @@ describe('orbitTrailsPass.draw', () => {
         { orbits: renderer } as never,
       );
 
-      const [, { instances: staging, count }] = renderer.draw.mock.calls[0]!;
+      const [, args] = renderer.draw.mock.calls[0]!;
+      const { count } = args;
+      const staging = recordsOf(args);
       expect(count).toBe(1);
       const centreOff = [0, 1, 2].map(
         (a) => staging[34 + a]! - (saturnMpc[a]! + offset[a]! - eye[a]!) * kmPerMpc,

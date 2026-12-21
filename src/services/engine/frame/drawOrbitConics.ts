@@ -1,7 +1,6 @@
 /**
- * drawOrbitConics — packs the trails that survive culling and issues the renderer's one draw.
- * The staging buffer is module-level and grown on demand: safe to share because `drawOrbitTrails`
- * copies it into the renderer's own buffer before returning.
+ * drawOrbitConics — writes the trails that survive culling into the renderer's columns and issues
+ * its one draw.
  */
 
 import type { OrbitTrail } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrail';
@@ -10,10 +9,8 @@ import type { OrbitTrailDef } from '../../gpu/renderers/bodies/@types/OrbitTrail
 import type { OrbitTrailImpostorDef } from '../../gpu/renderers/bodies/@types/OrbitTrailImpostorDef';
 import type { OrbitTrailView } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrailView';
 import { writeOrbitTrailRecord } from '../../../utils/orbit/writeOrbitTrailRecord';
-import { ORBIT_TRAIL_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../gpu/renderers/bodies/data/orbitTrailInstanceFloats.constants';
+import { columnsFor } from '../../gpu/resources/columnsFor';
 import { drawOrbitTrails } from '../../gpu/renderers/bodies/render/draw/drawOrbitTrails';
-
-let staging = new Float32Array(0);
 
 export function drawOrbitConics(
   pass: GPURenderPassEncoder,
@@ -22,9 +19,8 @@ export function drawOrbitConics(
   at: OrbitTrailView,
   impostor?: Ready<OrbitTrailImpostorDef>,
 ): void {
-  if (staging.length < trails.length * INSTANCE_FLOATS) {
-    staging = new Float32Array(trails.length * INSTANCE_FLOATS);
-  }
+  const { device, resources } = renderer;
+  const columns = columnsFor(device, resources.columns, trails.length);
   let count = 0;
   for (const trail of trails) {
     const wrote = writeOrbitTrailRecord(
@@ -35,15 +31,16 @@ export function drawOrbitConics(
         pxPerRad: at.pxPerRad,
         ...trail,
       },
-      staging,
-      count * INSTANCE_FLOATS,
+      columns,
+      count,
     );
     if (wrote) count++;
   }
   if (count === 0) return;
   drawOrbitTrails(pass, renderer, {
-    instances: staging,
+    columns,
     count,
+    viewportPx: at.viewportPx,
     occluders: at.occluders,
     depth: at.depth,
     impostor,

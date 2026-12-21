@@ -17,7 +17,7 @@ export function outlineOverlayPipeline(
     vertex: {
       module: vsCode,
       entryPoint: name === 'edge' ? 'vsEdge' : 'vsHandle',
-      buffers: [name === 'edge' ? OUTLINE_EDGE_VERTEX_LAYOUT : OUTLINE_HANDLE_VERTEX_LAYOUT],
+      buffers: name === 'edge' ? OUTLINE_EDGE_VERTEX_LAYOUT : OUTLINE_HANDLE_VERTEX_LAYOUT,
     },
     fragment: {
       module: fsCode,

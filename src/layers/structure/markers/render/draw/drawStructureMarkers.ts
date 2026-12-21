@@ -4,20 +4,20 @@ import type { StructureMarkerBatch } from '../../@types/StructureMarkerBatch';
 import type { StructureMarkerDescriptor } from '../../@types/StructureMarkerDescriptor';
 import type { StructureMarkersDef } from '../../@types/StructureMarkersDef';
 import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
-import { setBufferData } from '../../../../../services/gpu/resources/setBufferData';
+import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { MARKER_CAMERA_UNIFORMS } from '../uniforms/structureMarkerCameraUniforms';
 import { narrowMat4 } from '../../../../../utils/math/narrowMat4';
 import { rebaseViewProj } from '../../../../../utils/camera/projection/rebaseViewProj';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
-import {
-  MARKER_INSTANCE_BYTES,
-  MARKER_INSTANCE_FLOATS,
-} from '../../data/structureMarkerInstance.constants';
+import { writeVertices } from '../../../../../utils/gpu/writeVertices';
 import { packStructureMarkers } from '../../utils/packStructureMarkers';
 import { MARKER_CAMERA_LAYOUT } from '../layouts/structureMarkerCameraLayout';
 import { MARKER_SOURCE_LAYOUT } from '../layouts/structureMarkerSourceLayout';
+import { MARKER_VERTEX_BUFFERS } from '../layouts/structureMarkerVertexLayout';
+
+const LAYOUT = MARKER_VERTEX_BUFFERS[0];
 
 /**
  * Pack `descriptors` against `camPos`, upload them, and draw halos then rings, one draw per
@@ -38,21 +38,11 @@ export const drawStructureMarkers: DrawFn<
 > = (pass, markers, batch, descriptors, camPos, viewProj, viewportPx, pxPerRad) => {
   const { device, pipelines, resources } = markers;
   const { instances, camera, fade } = resources;
-  packStructureMarkers(batch, descriptors, camPos);
+  const columns = packStructureMarkers(device, resources.columns, batch, descriptors, camPos);
   if (batch.total === 0) return;
 
-  if (instances.current === null || instances.current.size < batch.cpu.byteLength) {
-    setBufferData(device, instances, batch.cpu);
-  } else {
-    device.queue.writeBuffer(
-      instances.current,
-      0,
-      batch.cpu,
-      0,
-      batch.total * MARKER_INSTANCE_FLOATS,
-    );
-  }
-  const buffer = instances.current!;
+  const buffer = ensureBufferBytes(device, instances, batch.total * LAYOUT.arrayStride);
+  writeVertices(device, buffer, LAYOUT, columns, batch.total);
 
   writeUniformBuffer(device, camera, MARKER_CAMERA_UNIFORMS, {
     viewProj: narrowMat4(rebaseViewProj(viewProj, batch.eye)),
@@ -67,7 +57,7 @@ export const drawStructureMarkers: DrawFn<
       2,
       bindGroup(device, MARKER_SOURCE_LAYOUT, { source: resources[`source-${cat}`] }),
     );
-    pass.setVertexBuffer(0, buffer, batch.offsets[cat] * MARKER_INSTANCE_BYTES);
+    pass.setVertexBuffer(0, buffer, batch.offsets[cat] * LAYOUT.arrayStride);
     pass.draw(6, batch.counts[cat], 0, 0);
   };
   pass.setPipeline(pipelines.halo);

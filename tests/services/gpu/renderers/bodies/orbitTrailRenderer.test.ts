@@ -3,24 +3,25 @@
  *
  * Vitest runs in Node without a WebGPU surface, so every `create*` call the
  * renderer issues at construction returns a plausibly-shaped stand-in. These
- * tests pin the `Renderer` contract, the 34-float / 136-byte instance
+ * tests pin the `Renderer` contract, the 184-byte instance
  * record (locations 1..9, the ribbon impostor's clip-basis addition at
  * 6/7/8 and the visible-arc interval at 9), the one-pipeline-one-module-
  * one-VBO construction (every orbit is CPU-clipped to its in-front-of-
  * camera arc, so there is no fallback pipeline), the single-count `draw`
- * call (`draw(pass, instances, count)`), the count guard, the grow-on-slots
- * instance buffer, and the additive depthless hdr pipeline profile.
+ * call, the count guard, the growing instance buffer, and the additive depthless hdr pipeline profile.
  */
 
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { describe, it, expect, vi } from 'vitest';
 import { fakeGpuDevice, type FakePass } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createOrbitTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer';
-import { ORBIT_TRAIL_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailInstanceFloats.constants';
-import { ORBIT_TRAIL_INSTANCE_STRIDE as INSTANCE_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailInstanceStride.constants';
 import { ORBIT_TRAIL_INITIAL_TRAILS } from '../../../../../src/services/gpu/renderers/bodies/data/orbitTrailInitialTrails.constants';
+import { columnsFor } from '../../../../../src/services/gpu/resources/columnsFor';
+import { ORBIT_TRAIL_VERTEX_LAYOUT } from '../../../../../src/services/gpu/renderers/bodies/render/layouts/orbitTrailVertexLayout';
 import { createOrbitTrailImpostorRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/orbitTrailImpostorRenderer';
 import { drawOrbitTrails } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails';
+import type { Ready } from '../../../../../src/@types/rendering/Ready';
+import type { OrbitTrailDef } from '../../../../../src/services/gpu/renderers/bodies/@types/OrbitTrailDef';
 import { ready } from '../../../../../src/services/gpu/ready';
 import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../../src/services/gpu/renderers/bodies/render/uniforms/trailOcclusionUniforms';
 import {
@@ -59,6 +60,11 @@ async function setup() {
   return { device, renderer, trails, newPass };
 }
 
+const columnsOf = (r: Ready<OrbitTrailDef>, rows = 1) =>
+  columnsFor(r.device, r.resources.columns, rows);
+const INSTANCE_STRIDE = ORBIT_TRAIL_VERTEX_LAYOUT[0].arrayStride;
+const VIEWPORT = [1920, 1080] as const;
+
 const argsOf = (record: FakePass, method: string) =>
   record.commands.filter((c) => c.method === method).map((c) => c.args);
 
@@ -66,7 +72,8 @@ describe('createOrbitTrailRenderer', () => {
   it('allocates one instance buffer on first draw, sized for the initial trails', async () => {
     const { device, trails, newPass } = await setup();
     drawOrbitTrails(newPass().pass, trails, {
-      instances: new Float32Array(INSTANCE_FLOATS),
+      columns: columnsOf(trails),
+      viewportPx: VIEWPORT,
       count: 1,
       occluders: NO_OCCLUDERS,
       depth: noDepthFrame(),
@@ -75,7 +82,6 @@ describe('createOrbitTrailRenderer', () => {
     expect(buffers).toHaveLength(1);
     expect(buffers[0]!.size).toBe(ORBIT_TRAIL_INITIAL_TRAILS * INSTANCE_STRIDE);
     expect(INSTANCE_STRIDE).toBe(184);
-    expect(INSTANCE_FLOATS).toBe(46);
   });
 
   it('pins the FULL instance attribute layout — ONE instance buffer, no position VBO', async () => {
@@ -147,12 +153,11 @@ describe('createOrbitTrailRenderer', () => {
   it('issues one ribbon draw for the whole count', async () => {
     const { trails: renderer, newPass } = await setup();
     const { pass, record } = newPass();
-    const slots = 10;
-    const instances = new Float32Array(slots * INSTANCE_FLOATS);
     const count = 7;
 
     drawOrbitTrails(pass, renderer, {
-      instances,
+      columns: columnsOf(renderer),
+      viewportPx: VIEWPORT,
       count,
       occluders: NO_OCCLUDERS,
       depth: noDepthFrame(),
@@ -167,11 +172,11 @@ describe('createOrbitTrailRenderer', () => {
   it('a zero count is a whole-call no-op, including the upload', async () => {
     const { device, trails: renderer, newPass } = await setup();
     const { pass, record } = newPass();
-    const slots = 5;
     const writesBefore = device.calls.writeBuffer.length;
 
     drawOrbitTrails(pass, renderer, {
-      instances: new Float32Array(slots * INSTANCE_FLOATS),
+      columns: columnsOf(renderer),
+      viewportPx: VIEWPORT,
       count: 0,
       occluders: NO_OCCLUDERS,
       depth: noDepthFrame(),
@@ -184,11 +189,10 @@ describe('createOrbitTrailRenderer', () => {
   it('draw uploads the instances in ONE writeBuffer covering every slot, and sets the vertex buffer once', async () => {
     const { device, trails: renderer, newPass } = await setup();
     const { pass, record } = newPass();
-    const slots = 6;
-    const instances = new Float32Array(slots * INSTANCE_FLOATS);
 
     drawOrbitTrails(pass, renderer, {
-      instances,
+      columns: columnsOf(renderer),
+      viewportPx: VIEWPORT,
       count: 4,
       occluders: NO_OCCLUDERS,
       depth: noDepthFrame(),
@@ -198,7 +202,7 @@ describe('createOrbitTrailRenderer', () => {
     expect(device.calls.writeBuffer).toHaveLength(2);
     const upload = device.calls.writeBuffer[0]!;
     expect(upload.offset).toBe(0);
-    expect(upload.data).toBe(instances); // the caller's array, uploaded directly
+    expect(upload.size).toBe((4 * INSTANCE_STRIDE) / 4);
 
     expect(argsOf(record, 'setVertexBuffer').map((a) => a[0])).toEqual([0]);
     // The one bind group: the frame's occluder spheres plus the sampled scene
@@ -206,19 +210,13 @@ describe('createOrbitTrailRenderer', () => {
     expect(argsOf(record, 'setBindGroup').map((a) => a[0])).toEqual([0]);
   });
 
-  it('packs the occluder uniform viewport from the instance record, not a re-derived value', async () => {
-    // `occluderViewport.set(instances.subarray(18, 20))` is a hand-written
-    // index into a foreign record — nothing else in this suite reads the
-    // packed bytes back, so a drifted offset or a wrong slice would pass
-    // silently.
+  it('writes the occluder uniform viewport from the draw args', async () => {
     const { device, trails: renderer, newPass } = await setup();
     const { pass } = newPass();
-    const instances = new Float32Array(1 * INSTANCE_FLOATS);
-    instances[18] = 1920;
-    instances[19] = 1080;
 
     drawOrbitTrails(pass, renderer, {
-      instances,
+      columns: columnsOf(renderer),
+      viewportPx: VIEWPORT,
       count: 1,
       occluders: NO_OCCLUDERS,
       depth: noDepthFrame(),
@@ -239,7 +237,6 @@ describe('createOrbitTrailRenderer', () => {
     const { device, trails: renderer, newPass } = await setup();
     const bindGroups = device.calls.createBindGroup;
     const { pass } = newPass();
-    const instances = new Float32Array(2 * INSTANCE_FLOATS);
     const first = mockDepthView();
     const second = mockDepthView();
 
@@ -247,7 +244,8 @@ describe('createOrbitTrailRenderer', () => {
     expect(bindGroups).toHaveLength(0);
 
     drawOrbitTrails(pass, renderer, {
-      instances,
+      columns: columnsOf(renderer),
+      viewportPx: VIEWPORT,
       count: 2,
       occluders: NO_OCCLUDERS,
       depth: noDepthFrame(first),
@@ -258,7 +256,8 @@ describe('createOrbitTrailRenderer', () => {
 
     // Same view again — reuse.
     drawOrbitTrails(pass, renderer, {
-      instances,
+      columns: columnsOf(renderer),
+      viewportPx: VIEWPORT,
       count: 2,
       occluders: NO_OCCLUDERS,
       depth: noDepthFrame(first),
@@ -267,33 +266,14 @@ describe('createOrbitTrailRenderer', () => {
 
     // A new view — one rebuild, over that view.
     drawOrbitTrails(pass, renderer, {
-      instances,
+      columns: columnsOf(renderer),
+      viewportPx: VIEWPORT,
       count: 2,
       occluders: NO_OCCLUDERS,
       depth: noDepthFrame(second),
     });
     expect(bindGroups).toHaveLength(2);
     expect(Array.from(bindGroups[1]!.entries)[1]!.resource).toBe(second);
-  });
-
-  it('grows the instance buffer to a batch past the initial capacity and draws all of it', async () => {
-    const { trails, device, newPass } = await setup();
-    const { pass, record } = newPass();
-    const slots = ORBIT_TRAIL_INITIAL_TRAILS + 5;
-    const instances = new Float32Array(slots * INSTANCE_FLOATS);
-    drawOrbitTrails(pass, trails, {
-      instances,
-      count: slots,
-      occluders: NO_OCCLUDERS,
-      depth: noDepthFrame(),
-    });
-    expect(argsOf(record, 'draw').at(-1)![1]).toBe(slots);
-    // Every record is written, none truncated, into a buffer that holds them.
-    const write = device.calls.writeBuffer.filter((w) => w.data === instances).at(-1)!;
-    expect(write.size).toBe(slots * INSTANCE_FLOATS);
-    expect(trails.resources.instances.current!.size).toBeGreaterThanOrEqual(
-      slots * INSTANCE_STRIDE,
-    );
   });
 
   it('the impostor overlay draws the ribbon hull only when enabled', async () => {
@@ -304,9 +284,14 @@ describe('createOrbitTrailRenderer', () => {
     const impostor = createOrbitTrailImpostorRenderer(device, 'rgba16float');
     await compiled(device, ...Object.values(impostor.pipelines));
     const overlay = ready(device, impostor)!;
-    const instances = new Float32Array(10 * INSTANCE_FLOATS);
     const count = 7;
-    const args = { instances, count, occluders: NO_OCCLUDERS, depth: noDepthFrame() };
+    const args = {
+      columns: columnsOf(renderer),
+      viewportPx: VIEWPORT,
+      count,
+      occluders: NO_OCCLUDERS,
+      depth: noDepthFrame(),
+    };
 
     const off = newPass();
     drawOrbitTrails(off.pass, renderer, args);
@@ -320,29 +305,35 @@ describe('createOrbitTrailRenderer', () => {
     ]);
   });
 
-  it('a count that overruns the packed array throws', async () => {
-    // A count the caller's own packed array cannot back is a programming
-    // error, not a runtime condition to paper over — it must throw at the
-    // call site instead of reading past the array or silently drawing fewer
-    // instances than asked.
+  it('grows the instance buffer and the columns for a batch past the initial capacity and writes every trail', async () => {
+    const { device, trails, newPass } = await setup();
+    const { pass, record } = newPass();
+    const n = ORBIT_TRAIL_INITIAL_TRAILS + 5;
+    drawOrbitTrails(pass, trails, {
+      columns: columnsOf(trails, n),
+      viewportPx: VIEWPORT,
+      count: n,
+      occluders: NO_OCCLUDERS,
+      depth: noDepthFrame(),
+    });
+    expect(argsOf(record, 'draw').at(-1)![1]).toBe(n);
+    const write = device.calls.writeBuffer.find((w) => w.size === (n * INSTANCE_STRIDE) / 4)!;
+    expect(write).toBeDefined();
+    expect(trails.resources.instances.current!.size).toBeGreaterThanOrEqual(n * INSTANCE_STRIDE);
+  });
+
+  it('a count the columns cannot back throws', async () => {
     const { trails: renderer, newPass } = await setup();
     const { pass } = newPass();
-    const instances = new Float32Array(4 * INSTANCE_FLOATS); // only 4 slots
+    const args = {
+      columns: columnsOf(renderer),
+      viewportPx: VIEWPORT,
+      occluders: NO_OCCLUDERS,
+      depth: noDepthFrame(),
+    };
     expect(() =>
-      drawOrbitTrails(pass, renderer, {
-        instances,
-        count: 5,
-        occluders: NO_OCCLUDERS,
-        depth: noDepthFrame(),
-      }),
-    ).toThrow(); // 5 > 4
-    expect(() =>
-      drawOrbitTrails(pass, renderer, {
-        instances,
-        count: -1,
-        occluders: NO_OCCLUDERS,
-        depth: noDepthFrame(),
-      }),
-    ).toThrow(); // negative
+      drawOrbitTrails(pass, renderer, { ...args, count: ORBIT_TRAIL_INITIAL_TRAILS + 1 }),
+    ).toThrow();
+    expect(() => drawOrbitTrails(pass, renderer, { ...args, count: -1 })).toThrow();
   });
 });
