@@ -16,7 +16,7 @@ import type { HistogramReadback } from '../../@types/sim/HistogramReadback';
 import type { McpmHarness } from '../../@types/sim/McpmHarness';
 import type { McpmParams } from '../../@types/sim/McpmParams';
 import type { GpuContext } from '../../../shared/src/@types/rendering/GpuContext';
-import { bindGroupLayout } from '../../../shared/src/services/gpu/pipelines/bindGroupLayout';
+import { bindGroup } from '../../../../src/services/gpu/resources/bindGroup';
 import { computePipeline } from '../../../shared/src/services/gpu/pipelines/computePipeline';
 import { buildOverlayCatalog } from '../catalog/buildOverlayCatalog';
 import { cullPointsToBox } from '../catalog/cullPointsToBox';
@@ -45,7 +45,6 @@ import {
   HISTOGRAM_STORAGE_LAYOUT,
   MCPM_UNIFORM_LAYOUT,
   PROPAGATE_LAYOUT,
-  PROPAGATE_SLOTS,
   TRACE_FLUSH_LAYOUT,
   mcpmPipelineSpecs,
 } from './mcpmPipelines';
@@ -100,7 +99,7 @@ export async function createMcpmHarness(opts: {
   // initGpu clamps each requested limit to the adapter's, so a short adapter would
   // otherwise surface only as an invalid pipeline and a sim that never moves.
   const shortfall = computeLimitShortfall(device.limits, {
-    maxStorageBuffersPerShaderStage: PROPAGATE_SLOTS.length,
+    maxStorageBuffersPerShaderStage: PROPAGATE_LAYOUT.entries.length,
     maxComputeInvocationsPerWorkgroup: PROPAGATE_DISPATCH.invocationsPerGroup,
   });
   if (shortfall) {
@@ -124,13 +123,6 @@ export async function createMcpmHarness(opts: {
         `${limitBytes}-byte limit. Largest long axis that fits: ${maxLongAxis}.`,
     );
   }
-
-  const uniformLayout = bindGroupLayout(device, MCPM_UNIFORM_LAYOUT);
-  const propagateLayout = bindGroupLayout(device, PROPAGATE_LAYOUT);
-  const decayLayout = bindGroupLayout(device, DECAY_LAYOUT);
-  const traceFlushLayout = bindGroupLayout(device, TRACE_FLUSH_LAYOUT);
-  const histogramStorageLayout = bindGroupLayout(device, HISTOGRAM_STORAGE_LAYOUT);
-  const histogramOwnLayout = bindGroupLayout(device, HISTOGRAM_OWN_LAYOUT);
 
   const specs = mcpmPipelineSpecs(element);
   const [
@@ -175,74 +167,47 @@ export async function createMcpmHarness(opts: {
     weight: overlayLane('mcpm-overlay-weight', overlayCatalog.weight),
   };
 
-  const uniformBindGroup = device.createBindGroup({
-    label: 'mcpm-uniforms',
-    layout: uniformLayout,
-    entries: [{ binding: 0, resource: { buffer: buffers.uniform } }],
-  });
+  const uniformBindGroup = bindGroup(device, MCPM_UNIFORM_LAYOUT, { sim: buffers.uniform });
   // Static, unlike propagate/decay's ping-ponged pair: trace, the agent lanes, and the
   // histogram/densities buffers never swap sides.
-  const histogramStorageBindGroup = device.createBindGroup({
-    label: 'mcpm-histogram-storage',
-    layout: histogramStorageLayout,
-    entries: [
-      { binding: 2, resource: { buffer: buffers.trace } },
-      { binding: 3, resource: { buffer: buffers.agentX } },
-      { binding: 4, resource: { buffer: buffers.agentY } },
-      { binding: 5, resource: { buffer: buffers.agentZ } },
-      { binding: 8, resource: { buffer: buffers.agentWeight } },
-    ],
+  const histogramStorageBindGroup = bindGroup(device, HISTOGRAM_STORAGE_LAYOUT, {
+    trace: buffers.trace,
+    agentX: buffers.agentX,
+    agentY: buffers.agentY,
+    agentZ: buffers.agentZ,
+    agentWeight: buffers.agentWeight,
   });
-  const histogramOwnBindGroup = device.createBindGroup({
-    label: 'mcpm-histogram-own',
-    layout: histogramOwnLayout,
-    entries: [
-      { binding: 0, resource: { buffer: buffers.histogramFlags } },
-      { binding: 1, resource: { buffer: buffers.histogram } },
-      { binding: 2, resource: { buffer: buffers.densities } },
-    ],
+  const histogramOwnBindGroup = bindGroup(device, HISTOGRAM_OWN_LAYOUT, {
+    flags: buffers.histogramFlags,
+    histogramCounts: buffers.histogram,
+    densities: buffers.densities,
   });
-  const traceFlushBindGroup = device.createBindGroup({
-    label: 'mcpm-trace-flush',
-    layout: traceFlushLayout,
-    entries: [{ binding: 2, resource: { buffer: buffers.trace } }],
-  });
+  const traceFlushBindGroup = bindGroup(device, TRACE_FLUSH_LAYOUT, { trace: buffers.trace });
 
   // The fork's is_a ping-pong: propagate accumulates into the deposit grid that
   // decay reads this step, and decay writes the other one, which the next
   // step's flipped parity hands back to propagate (main.cpp:1107/1162).
-  const agentEntries = AGENT_LANES.map((lane, i) => ({
-    binding: 3 + i,
-    resource: { buffer: buffers[lane.buffer] },
-  }));
-
-  const propagateBindGroup = (deposit: GPUBuffer, label: string): GPUBindGroup =>
-    device.createBindGroup({
-      label,
-      layout: propagateLayout,
-      entries: [
-        { binding: 0, resource: { buffer: deposit } },
-        { binding: 2, resource: { buffer: buffers.trace } },
-        ...agentEntries,
-      ],
+  const propagateBindGroup = (deposit: GPUBuffer): GPUBindGroup =>
+    bindGroup(device, PROPAGATE_LAYOUT, {
+      depositWords: deposit,
+      traceWords: buffers.trace,
+      agentX: buffers.agentX,
+      agentY: buffers.agentY,
+      agentZ: buffers.agentZ,
+      agentPhi: buffers.agentPhi,
+      agentTheta: buffers.agentTheta,
+      agentWeight: buffers.agentWeight,
     });
-  const decayBindGroup = (deposit: GPUBuffer, out: GPUBuffer, label: string): GPUBindGroup =>
-    device.createBindGroup({
-      label,
-      layout: decayLayout,
-      entries: [
-        { binding: 0, resource: { buffer: deposit } },
-        { binding: 1, resource: { buffer: out } },
-      ],
-    });
+  const decayBindGroup = (deposit: GPUBuffer, out: GPUBuffer): GPUBindGroup =>
+    bindGroup(device, DECAY_LAYOUT, { deposit, depositOut: out });
 
   const propagateBindGroups = [
-    propagateBindGroup(buffers.depositA, 'mcpm-propagate-a'),
-    propagateBindGroup(buffers.depositB, 'mcpm-propagate-b'),
+    propagateBindGroup(buffers.depositA),
+    propagateBindGroup(buffers.depositB),
   ] as const;
   const decayBindGroups = [
-    decayBindGroup(buffers.depositA, buffers.depositB, 'mcpm-decay-a'),
-    decayBindGroup(buffers.depositB, buffers.depositA, 'mcpm-decay-b'),
+    decayBindGroup(buffers.depositA, buffers.depositB),
+    decayBindGroup(buffers.depositB, buffers.depositA),
   ] as const;
 
   const histogram: HistogramPass = {

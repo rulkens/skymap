@@ -1,45 +1,22 @@
 /**
- * The agent counting sort as data (mcpm/agentSort/): explicit layouts per pass, and the
+ * The agent counting sort as data (mcpm/agentSort/): layouts per pass, and the
  * pipeline specs, whose scan constants vary with the brick count.
  */
 import type { ComputePipelineSpec } from '../../../../shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 import type { AgentSortScanLevels } from '../../../@types/sim/AgentSortScanLevels';
-import { bindGroupLayoutSpec } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayoutOf';
 import countSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/count.wesl?static';
 import scanSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/scan.wesl?static';
 import destSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/dest.wesl?static';
 import scatterSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/scatter.wesl?static';
 
-// agentSort/io.wesl's @group(1) slots per pass. Exported for dispatchSlots.parity.test.ts.
-export const AGENT_SORT_SLOTS = {
-  count: [0, 1, 2, 3, 4],
-  scan: [3, 5],
-  dest: [0, 1, 2, 3, 4],
-  scatter: [4, 6, 7],
-} as const;
+// Count and dest read the same rows but name the bucket buffer differently (counts, then offsets).
+export const AGENT_SORT_UNIFORM_LAYOUT = bindGroupLayoutOf(countSource, 0);
+export const AGENT_SORT_COUNT_LAYOUT = bindGroupLayoutOf(countSource, 1);
+export const AGENT_SORT_DEST_LAYOUT = bindGroupLayoutOf(destSource, 1);
+export const AGENT_SORT_SCAN_LAYOUT = bindGroupLayoutOf(scanSource, 1);
+export const AGENT_SORT_SCATTER_LAYOUT = bindGroupLayoutOf(scatterSource, 1);
 
-const storageEntries = (slots: readonly number[]): GPUBindGroupLayoutEntry[] =>
-  slots.map((binding) => bufferEntry(binding, GPUShaderStage.COMPUTE, 'storage'));
-
-export const AGENT_SORT_UNIFORM_LAYOUT = bindGroupLayoutSpec('mcpm-agent-sort-uniform-layout', [
-  bufferEntry(0, GPUShaderStage.COMPUTE, 'uniform'),
-]);
-// count and dest bind the same slots, so they share one layout.
-export const AGENT_SORT_ROWS_LAYOUT = bindGroupLayoutSpec(
-  'mcpm-agent-sort-rows-layout',
-  storageEntries(AGENT_SORT_SLOTS.count),
-);
-export const AGENT_SORT_SCAN_LAYOUT = bindGroupLayoutSpec(
-  'mcpm-agent-sort-scan-layout',
-  storageEntries(AGENT_SORT_SLOTS.scan),
-);
-export const AGENT_SORT_SCATTER_LAYOUT = bindGroupLayoutSpec(
-  'mcpm-agent-sort-scatter-layout',
-  storageEntries(AGENT_SORT_SLOTS.scatter),
-);
-
-const ROWS = [AGENT_SORT_UNIFORM_LAYOUT, AGENT_SORT_ROWS_LAYOUT];
 const SCAN = [AGENT_SORT_UNIFORM_LAYOUT, AGENT_SORT_SCAN_LAYOUT];
 
 export function agentSortPipelineSpecs(levels: AgentSortScanLevels['levels']) {
@@ -63,12 +40,12 @@ export function agentSortPipelineSpecs(levels: AgentSortScanLevels['levels']) {
   return {
     count: {
       label: 'mcpm-agent-sort-count',
-      layout: ROWS,
+      layout: [AGENT_SORT_UNIFORM_LAYOUT, AGENT_SORT_COUNT_LAYOUT],
       compute: { module: countSource, entryPoint: 'cs' },
     } satisfies ComputePipelineSpec,
     dest: {
       label: 'mcpm-agent-sort-dest',
-      layout: ROWS,
+      layout: [AGENT_SORT_UNIFORM_LAYOUT, AGENT_SORT_DEST_LAYOUT],
       compute: { module: destSource, entryPoint: 'cs' },
     } satisfies ComputePipelineSpec,
     scatter: {
