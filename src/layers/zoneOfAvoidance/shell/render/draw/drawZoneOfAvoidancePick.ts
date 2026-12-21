@@ -7,7 +7,7 @@ import type { ZoneOfAvoidanceTuning } from '../../../@types/ZoneOfAvoidanceTunin
 import type { ZoneOfAvoidanceDef } from '../../@types/ZoneOfAvoidanceDef';
 import type { ZoneOfAvoidanceShell } from '../../@types/ZoneOfAvoidanceShell';
 import { packPickWord } from '../../../../../data/selectionEncoding';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { pickWindowNdc } from '../../../../../utils/gpu/pickWindowNdc';
 import { writeZoneOfAvoidanceUniforms } from '../../utils/writeZoneOfAvoidanceUniforms';
 import { ZONE_OF_AVOIDANCE_LAYOUT } from '../layouts/zoneOfAvoidanceLayout';

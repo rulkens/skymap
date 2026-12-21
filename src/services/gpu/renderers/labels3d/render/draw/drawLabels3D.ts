@@ -4,7 +4,7 @@ import type { Label3DDef } from '../../@types/Label3DDef';
 import VERTEX from '../../../../shaders/labels3d/vertex.wesl?static';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { texture2dArrayView } from '../../../../resources/texture2dArrayView';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { LABEL3D_LAYOUT } from '../layouts/label3DLayout';
 
 const CAMERA = VERTEX.structs.CameraOnlyUniforms.uniform;

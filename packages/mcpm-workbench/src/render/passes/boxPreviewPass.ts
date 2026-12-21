@@ -24,7 +24,7 @@ import { encodeGizmoHandleId } from '../../gizmo/encodeGizmoHandleId';
 import { gizmoArrowLengthMpc } from '../../gizmo/gizmoArrowLengthMpc';
 import { gizmoHandleGeometry } from '../../gizmo/gizmoHandleGeometry';
 import { writeMcpmCamera } from '../camera/writeMcpmCamera';
-import { bindGroupLayout } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayout';
+import { bindGroup } from '../../../../shared/src/services/gpu/pipelines/bindGroup';
 import { renderPipeline } from '../../../../shared/src/services/gpu/pipelines/renderPipeline';
 import {
   BOX_PREVIEW_BOX_LAYOUT,
@@ -209,9 +209,6 @@ export async function createBoxPreviewPass(opts: {
   readonly blend: GPUBlendState;
 }): Promise<BoxPreviewPass> {
   const { device } = opts;
-  const camLayout = bindGroupLayout(device, BOX_PREVIEW_CAMERA_LAYOUT);
-  const boxLayout = bindGroupLayout(device, BOX_PREVIEW_BOX_LAYOUT);
-
   const [pipeline, glyphPipeline] = await Promise.all([
     renderPipeline(device, boxPreviewLinePipeline(opts.targetFormat, opts.blend)),
     renderPipeline(device, boxPreviewGlyphPipeline(opts.targetFormat, opts.blend)),
@@ -223,11 +220,7 @@ export async function createBoxPreviewPass(opts: {
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
   const camF32 = new Float32Array(MCPM_CAMERA_BYTES / 4);
-  const camBindGroup = device.createBindGroup({
-    label: 'mcpm-box-preview-camera',
-    layout: camLayout,
-    entries: [{ binding: 0, resource: { buffer: camBuffer } }],
-  });
+  const camBindGroup = bindGroup(device, BOX_PREVIEW_CAMERA_LAYOUT, { cam: camBuffer });
 
   const boxBuffer = device.createBuffer({
     label: 'mcpm-box-preview-box',
@@ -251,14 +244,10 @@ export async function createBoxPreviewPass(opts: {
   });
   const gizmoI32 = new Int32Array(GIZMO_UNIFORM_BYTES / 4);
 
-  const boxBindGroup = device.createBindGroup({
-    label: 'mcpm-box-preview-box',
-    layout: boxLayout,
-    entries: [
-      { binding: 0, resource: { buffer: boxBuffer } },
-      { binding: 1, resource: { buffer: glyphBuffer } },
-      { binding: 2, resource: { buffer: gizmoBuffer } },
-    ],
+  const boxBindGroup = bindGroup(device, BOX_PREVIEW_BOX_LAYOUT, {
+    box: boxBuffer,
+    glyphSegs: glyphBuffer,
+    gizmo: gizmoBuffer,
   });
 
   return {

@@ -9,7 +9,7 @@
  */
 
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import { bindGroup } from '../resources/bindGroup';
+import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { sizedBufferBinding } from '../resources/sizedBufferBinding';
 import { pipeline } from '../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { PREFILTER_CUBE_LAYOUT, PREFILTER_PARAMS_BYTES } from './prefilterCubeGgxPipelines';

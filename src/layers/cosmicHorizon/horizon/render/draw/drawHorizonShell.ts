@@ -2,7 +2,7 @@ import type { OrbitCamera } from '../../../../../@types/camera/orbitCamera/Orbit
 import type { ViewFrustum } from '../../../../../@types/camera/projection/ViewFrustum';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { HorizonShellDef } from '../../@types/HorizonShellDef';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { writeHorizonShellUniforms } from '../../utils/writeHorizonShellUniforms';
 import { HORIZON_SHELL_LAYOUT } from '../layouts/horizonShellLayout';
 

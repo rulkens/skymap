@@ -3,7 +3,7 @@ import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import type { ShellMesh } from '../../../@types/ShellMesh';
 import type { LocalBubbleDef } from '../../@types/LocalBubbleDef';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { LOCAL_BUBBLE_TINT } from '../../data/localBubbleTint';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { LOCAL_BUBBLE_UNIFORMS } from '../uniforms/localBubbleUniforms';

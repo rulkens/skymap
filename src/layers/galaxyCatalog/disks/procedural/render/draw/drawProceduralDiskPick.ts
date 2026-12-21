@@ -2,7 +2,7 @@ import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { ProceduralDiskFrame } from '../../@types/ProceduralDiskFrame';
 import type { ProceduralDiskInstance } from '../../@types/ProceduralDiskInstance';
 import type { ProceduralDiskPickDef } from '../../@types/ProceduralDiskPickDef';
-import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { uploadProceduralInstances } from '../../utils/uploadProceduralInstances';
 import { writeProceduralDiskUniforms } from '../../utils/writeProceduralDiskUniforms';
 import { PROCEDURAL_DISK_LAYOUT } from '../layouts/proceduralDiskLayout';

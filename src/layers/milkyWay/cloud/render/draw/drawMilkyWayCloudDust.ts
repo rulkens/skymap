@@ -1,7 +1,7 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { MilkyWayCloudDef } from '../../@types/MilkyWayCloudDef';
 import type { MilkyWayCloudDrawArgs } from '../../@types/MilkyWayCloudDrawArgs';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import DUST from '../../../../../services/gpu/shaders/milkyWay/sprites/dust.wesl?static';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { cloudUniformValues } from '../../utils/cloudUniformValues';

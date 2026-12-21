@@ -1,5 +1,5 @@
 import type { AsteroidKeplerRows } from '../../kepler/@types/AsteroidKeplerRows';
-import { bindGroup } from '../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { ASTEROID_POINTS_LAYOUT } from '../render/layouts/asteroidPointsLayout';
 
 /** The group over the renderer's own buffers, `depthView` and the solver's `rows`; rebuilt when any of them is replaced. */

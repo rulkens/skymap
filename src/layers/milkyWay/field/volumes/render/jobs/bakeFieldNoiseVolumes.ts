@@ -1,4 +1,4 @@
-import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import type { JobFn } from '../../../../../../@types/rendering/JobFn';
 import type { FieldVolumesDef } from '../../@types/FieldVolumesDef';
 import { compilePipeline } from '../../../../../../../packages/shared/src/services/gpu/pipelines/compilePipeline';

@@ -1,6 +1,6 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { SceneTargetOptions } from '../../../@types/SceneTargetOptions';
-import { SCENE_CAMERA_LAYOUT } from '../sceneCameraUniform';
+import { SCENE_CAMERA_LAYOUT } from '../layouts/sceneCameraLayout';
 import { SPLAT_ASSET_DEG0_LAYOUT } from '../layouts/splatAssetDeg0Layout';
 import { SPLAT_ASSET_DEG1_LAYOUT } from '../layouts/splatAssetDeg1Layout';
 import { SPLAT_ORDER_VERTEX_LAYOUT } from '../layouts/splatOrderVertexLayout';

@@ -13,7 +13,7 @@ import type { AgentBuffers } from '../../../@types/sim/AgentBuffers';
 import type { GridBox } from '../../../@types/grid/GridBox';
 import { UNIFORM_BYTES } from '../../sim/uniformBytes.constant';
 import { writeMcpmCamera } from '../camera/writeMcpmCamera';
-import { bindGroupLayout } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayout';
+import { bindGroup } from '../../../../shared/src/services/gpu/pipelines/bindGroup';
 import { computePipeline } from '../../../../shared/src/services/gpu/pipelines/computePipeline';
 import { renderPipeline } from '../../../../shared/src/services/gpu/pipelines/renderPipeline';
 import {
@@ -66,11 +66,6 @@ export async function createSplatPass(opts: {
 }): Promise<SplatPass> {
   const { device, agents } = opts;
 
-  const simLayout = bindGroupLayout(device, SPLAT_SIM_LAYOUT);
-  const agentLayout = bindGroupLayout(device, SPLAT_AGENT_LAYOUT);
-  const transformLayout = bindGroupLayout(device, SPLAT_TRANSFORM_LAYOUT);
-  const blitLayout = bindGroupLayout(device, SPLAT_BLIT_LAYOUT);
-
   // LAYER_BLEND arrives as an argument, like targetFormat.
   const [transformPipeline, blitPipeline] = await Promise.all([
     computePipeline(device, SPLAT_TRANSFORM_PIPELINE),
@@ -110,19 +105,11 @@ export async function createSplatPass(opts: {
   });
   const footprintF32 = new Float32Array(FOOTPRINT_UNIFORM_BYTES / 4);
 
-  const simBindGroup = device.createBindGroup({
-    label: 'mcpm-splat-sim',
-    layout: simLayout,
-    entries: [{ binding: 0, resource: { buffer: simBuffer } }],
-  });
-  const agentBindGroup = device.createBindGroup({
-    label: 'mcpm-splat-agents',
-    layout: agentLayout,
-    entries: [
-      { binding: 3, resource: { buffer: agents.x } },
-      { binding: 4, resource: { buffer: agents.y } },
-      { binding: 5, resource: { buffer: agents.z } },
-    ],
+  const simBindGroup = bindGroup(device, SPLAT_SIM_LAYOUT, { sim: simBuffer });
+  const agentBindGroup = bindGroup(device, SPLAT_AGENT_LAYOUT, {
+    agentX: agents.x,
+    agentY: agents.y,
+    agentZ: agents.z,
   });
 
   let curWidth = 0;
@@ -143,23 +130,12 @@ export async function createSplatPass(opts: {
       // COPY_DST for the per-frame clearBuffer: a stale frame's counts would accumulate.
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
     });
-    transformBindGroup = device.createBindGroup({
-      label: 'mcpm-splat-transform',
-      layout: transformLayout,
-      entries: [
-        { binding: 0, resource: { buffer: camBuffer } },
-        { binding: 1, resource: { buffer: accumBuffer } },
-        { binding: 2, resource: { buffer: footprintUniform } },
-      ],
+    transformBindGroup = bindGroup(device, SPLAT_TRANSFORM_LAYOUT, {
+      cam: camBuffer,
+      splat: accumBuffer,
+      footprint: footprintUniform,
     });
-    blitBindGroup = device.createBindGroup({
-      label: 'mcpm-splat-blit',
-      layout: blitLayout,
-      entries: [
-        { binding: 0, resource: { buffer: blitUniform } },
-        { binding: 1, resource: { buffer: accumBuffer } },
-      ],
-    });
+    blitBindGroup = bindGroup(device, SPLAT_BLIT_LAYOUT, { blit: blitUniform, splat: accumBuffer });
   }
 
   return {

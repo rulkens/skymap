@@ -1,6 +1,6 @@
 import type { DispatchFn } from '../../../../../@types/rendering/DispatchFn';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import type { SkyViewParamValues } from '../../@types/SkyViewParamValues';
 import { SKY_VIEW_PARAMS_LAYOUT } from '../../data/atmosphereStructLayouts.constants';

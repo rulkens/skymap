@@ -6,27 +6,16 @@
 import type { ComputePipelineSpec } from '../../../../shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 import type { RenderPipelineSpec } from '../../../../shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { ShaderSource } from '../../../../shared/src/@types/rendering/pipelines/ShaderSource';
-import { bindGroupLayoutSpec } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import volpathWgsl from '../../../../../src/services/gpu/shaders/mcpm/volpath.wesl?static';
 import vertexWgsl from '../../../../../src/services/gpu/shaders/mcpm/vertex.wesl?static';
 import volpathBlitWgsl from '../../../../../src/services/gpu/shaders/mcpm/volpathBlit.wesl?static';
 
-const CS = GPUShaderStage.COMPUTE;
-
-export const VOLPATH_FRAME_LAYOUT = bindGroupLayoutSpec('mcpm-volpath-frame-layout', [
-  bufferEntry(0, CS, 'uniform'),
-  bufferEntry(1, CS, 'uniform'),
-  bufferEntry(2, CS, 'storage'),
-]);
-export const VOLPATH_SCENE_LAYOUT = bindGroupLayoutSpec('mcpm-volpath-scene-layout', [
-  bufferEntry(0, CS, 'read-only-storage'),
-  { binding: 1, visibility: CS, texture: { sampleType: 'float' } },
-  { binding: 2, visibility: CS, sampler: { type: 'filtering' } },
-]);
-export const VOLPATH_BLIT_LAYOUT = bindGroupLayoutSpec('mcpm-volpath-blit-layout', [
-  bufferEntry(0, GPUShaderStage.FRAGMENT, 'uniform'),
-  bufferEntry(1, GPUShaderStage.FRAGMENT, 'read-only-storage'),
-]);
+// Read from the raw module: the pipeline's copy is specialised to the grid element, which
+// changes no binding.
+export const VOLPATH_FRAME_LAYOUT = bindGroupLayoutOf(volpathWgsl, 0);
+export const VOLPATH_SCENE_LAYOUT = bindGroupLayoutOf(volpathWgsl, 1);
+export const VOLPATH_BLIT_LAYOUT = bindGroupLayoutOf(volpathBlitWgsl, 0);
 
 /** `module` is volpath.wesl specialised to the grid element, so it is per pass, not static. */
 export function volpathTracePipeline(module: ShaderSource): ComputePipelineSpec {

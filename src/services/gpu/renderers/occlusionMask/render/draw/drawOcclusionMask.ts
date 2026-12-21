@@ -2,7 +2,7 @@ import type { Vec2 } from '../../../../../../../packages/shared/src/@types/math/
 import type { OcclusionMaskDef } from '../../../../../../@types/rendering/OcclusionMaskDef';
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { SampledDepthSceneOcclusion } from '../../../../../../@types/rendering/SampledDepthSceneOcclusion';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
 import {
   OCCLUSION_COVERAGE_GROUP_INDEX,

@@ -1,7 +1,7 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { BlackHoleLensingUniformValues } from '../../@types/BlackHoleLensingUniformValues';
 import type { BlackHoleLensingDef } from '../../@types/BlackHoleLensingDef';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { BLACK_HOLE_LENSING_UNIFORMS } from '../uniforms/blackHoleLensingUniforms';
 import { BLACK_HOLE_LENSING_LAYOUT } from '../layouts/blackHoleLensingLayout';

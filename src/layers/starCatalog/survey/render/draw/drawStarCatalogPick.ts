@@ -1,7 +1,7 @@
 import type { Ready } from '../../../../../@types/rendering/Ready';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import STAR_VERTEX from '../../../../../services/gpu/shaders/starCatalog/vertex.wesl?static';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import type { StarCatalogId } from '../../../@types/StarCatalogId';
 import type { StarCatalogDef } from '../../@types/StarCatalogDef';

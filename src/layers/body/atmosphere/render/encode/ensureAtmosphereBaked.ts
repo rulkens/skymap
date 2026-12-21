@@ -10,7 +10,7 @@ import {
   TRANSMITTANCE_LUT_SIZE,
 } from '../../data/lutSizes.constants';
 import { scatteringParamsValues } from '../../utils/scatteringParamsValues';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { MULTI_SCATTER_LAYOUT } from '../layouts/multiScatterLayout';
 import { TRANSMITTANCE_LAYOUT } from '../layouts/transmittanceLayout';
 

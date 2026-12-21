@@ -7,11 +7,12 @@
 import type { AgentSort } from '../../../@types/sim/AgentSort';
 import type { GridBox } from '../../../@types/grid/GridBox';
 import type { GridBuffers } from '../../../@types/sim/GridBuffers';
-import { bindGroupLayout } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayout';
+import { bindGroup } from '../../../../shared/src/services/gpu/pipelines/bindGroup';
 import { computePipeline } from '../../../../shared/src/services/gpu/pipelines/computePipeline';
 import { AGENT_LANES } from '../agentLanes.constant';
 import {
-  AGENT_SORT_ROWS_LAYOUT,
+  AGENT_SORT_COUNT_LAYOUT,
+  AGENT_SORT_DEST_LAYOUT,
   AGENT_SORT_SCAN_LAYOUT,
   AGENT_SORT_SCATTER_LAYOUT,
   AGENT_SORT_UNIFORM_LAYOUT,
@@ -48,11 +49,6 @@ export async function createAgentSort(opts: {
     usage: GPUBufferUsage.STORAGE,
   });
 
-  const uniformLayout = bindGroupLayout(device, AGENT_SORT_UNIFORM_LAYOUT);
-  const rowsLayout = bindGroupLayout(device, AGENT_SORT_ROWS_LAYOUT);
-  const scanLayout = bindGroupLayout(device, AGENT_SORT_SCAN_LAYOUT);
-  const scatterLayout = bindGroupLayout(device, AGENT_SORT_SCATTER_LAYOUT);
-
   const specs = agentSortPipelineSpecs(levels);
   const [countPipeline, destPipeline, scatterPipeline, ...scanPipelineList] = await Promise.all([
     computePipeline(device, specs.count),
@@ -78,40 +74,32 @@ export async function createAgentSort(opts: {
     add: scanPipelineList[2 * i + 1]!,
   }));
 
-  const uniformBindGroup = device.createBindGroup({
-    label: 'mcpm-agent-sort-uniforms',
-    layout: uniformLayout,
-    entries: [{ binding: 0, resource: { buffer: uniform } }],
+  const uniformBindGroup = bindGroup(device, AGENT_SORT_UNIFORM_LAYOUT, { sortInfo: uniform });
+  const rows = {
+    posX: buffers.agentX,
+    posY: buffers.agentY,
+    posZ: buffers.agentZ,
+    sortDest: buffers.sortDest,
+  };
+  // One buffer: the scan turns the counts into offsets in place.
+  const countBindGroup = bindGroup(device, AGENT_SORT_COUNT_LAYOUT, {
+    ...rows,
+    bucketCounts: buffers.bucketCounts,
   });
-  const rowsBindGroup = device.createBindGroup({
-    label: 'mcpm-agent-sort-rows',
-    layout: rowsLayout,
-    entries: [
-      { binding: 0, resource: { buffer: buffers.agentX } },
-      { binding: 1, resource: { buffer: buffers.agentY } },
-      { binding: 2, resource: { buffer: buffers.agentZ } },
-      { binding: 3, resource: { buffer: buffers.bucketCounts } },
-      { binding: 4, resource: { buffer: buffers.sortDest } },
-    ],
+  const destBindGroup = bindGroup(device, AGENT_SORT_DEST_LAYOUT, {
+    ...rows,
+    bucketOffsets: buffers.bucketCounts,
   });
-  const scanBindGroup = device.createBindGroup({
-    label: 'mcpm-agent-sort-scan',
-    layout: scanLayout,
-    entries: [
-      { binding: 3, resource: { buffer: buffers.bucketCounts } },
-      { binding: 5, resource: { buffer: blockSums } },
-    ],
+  const scanBindGroup = bindGroup(device, AGENT_SORT_SCAN_LAYOUT, {
+    bucketOffsets: buffers.bucketCounts,
+    blockSums,
   });
   const scatterBindGroups = AGENT_LANES.map((lane) => ({
     lane: buffers[lane.buffer],
-    bindGroup: device.createBindGroup({
-      label: `mcpm-agent-sort-scatter-${lane.seeded}`,
-      layout: scatterLayout,
-      entries: [
-        { binding: 4, resource: { buffer: buffers.sortDest } },
-        { binding: 6, resource: { buffer: buffers[lane.buffer] } },
-        { binding: 7, resource: { buffer: buffers.laneScratch } },
-      ],
+    bindGroup: bindGroup(device, AGENT_SORT_SCATTER_LAYOUT, {
+      sortDest: buffers.sortDest,
+      lane: buffers[lane.buffer],
+      laneScratch: buffers.laneScratch,
     }),
   }));
 
@@ -135,7 +123,7 @@ export async function createAgentSort(opts: {
       const pass = encoder.beginComputePass({ label: 'mcpm-agent-sort' });
       pass.setBindGroup(0, uniformBindGroup);
       pass.setPipeline(countPipeline);
-      pass.setBindGroup(1, rowsBindGroup);
+      pass.setBindGroup(1, countBindGroup);
       pass.dispatchWorkgroups(...rowGroups);
       pass.setBindGroup(1, scanBindGroup);
       for (const level of scanPipelines) {
@@ -148,7 +136,7 @@ export async function createAgentSort(opts: {
         pass.dispatchWorkgroups(...level.groups);
       }
       pass.setPipeline(destPipeline);
-      pass.setBindGroup(1, rowsBindGroup);
+      pass.setBindGroup(1, destBindGroup);
       pass.dispatchWorkgroups(...rowGroups);
       pass.end();
       // Copies sit between passes, so a lane's scatter overwrites the scratch lane only

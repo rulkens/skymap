@@ -4,7 +4,7 @@ import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import type { FilamentDef } from '../../@types/FilamentDef';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { FILAMENT_FADE_UNIFORMS } from '../uniforms/filamentFadeUniforms';
 import { FILAMENT_UNIFORMS } from '../uniforms/filamentUniforms';

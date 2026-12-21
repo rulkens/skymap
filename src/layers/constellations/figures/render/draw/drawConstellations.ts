@@ -4,7 +4,7 @@ import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { ConstellationDef } from '../../@types/ConstellationDef';
 import type { ConstellationsArtifact } from '../../@types/ConstellationsArtifact';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { CONSTELLATION_FADE_UNIFORMS } from '../uniforms/constellationFadeUniforms';
 import { CONSTELLATION_UNIFORMS } from '../uniforms/constellationUniforms';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';

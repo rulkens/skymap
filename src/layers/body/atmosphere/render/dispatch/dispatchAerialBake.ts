@@ -1,5 +1,5 @@
 import type { DispatchFn } from '../../../../../@types/rendering/DispatchFn';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import { FROXEL_DIMS } from '../../data/froxelVolume';
 import { FROXEL_BAKE_WORKGROUP_SIZE } from '../../data/lutSizes.constants';

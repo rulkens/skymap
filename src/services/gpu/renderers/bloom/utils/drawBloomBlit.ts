@@ -1,7 +1,7 @@
 import type { StructLayout } from '../../../../../../packages/shared/src/@types/rendering/pipelines/StructLayout';
 import type { BloomBlitTarget } from '../../../../../@types/rendering/BloomBlitTarget';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
-import { bindGroup } from '../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { sizedBufferBinding } from '../../../resources/sizedBufferBinding';
 import { drawFullscreen } from '../../../resources/drawFullscreen';
 import { BLOOM_SLOT_BYTES } from '../data/bloomSlotBytes.constants';

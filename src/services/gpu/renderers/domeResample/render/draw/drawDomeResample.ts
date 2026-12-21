@@ -1,7 +1,7 @@
 import type { DomeResampleDef } from '../../../../../../@types/rendering/DomeResampleDef';
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { DOME_RESAMPLE_LAYOUT } from '../layouts/domeResampleLayout';
 
 /**

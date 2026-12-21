@@ -1,4 +1,4 @@
-import { bindGroup } from '../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { SATELLITE_POINTS_LAYOUT } from '../render/layouts/satellitePointsLayout';
 
 /** The group over a renderer's own uniform and occluder buffers, `depthView` and the dots' profile table. */

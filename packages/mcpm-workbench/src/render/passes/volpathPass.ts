@@ -13,7 +13,7 @@ import { reducedTraceSize } from '../reducedTraceSize';
 import { specializeGridElement } from '../../sim/specializeGridElement';
 import { uploadPaletteLut } from '../uploadPaletteLut';
 import { writeMcpmCamera } from '../camera/writeMcpmCamera';
-import { bindGroupLayout } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayout';
+import { bindGroup } from '../../../../shared/src/services/gpu/pipelines/bindGroup';
 import { computePipeline } from '../../../../shared/src/services/gpu/pipelines/computePipeline';
 import { renderPipeline } from '../../../../shared/src/services/gpu/pipelines/renderPipeline';
 import { TRACE_UPSAMPLE_LAYOUT, traceUpsamplePipeline } from '../traceUpsamplePipeline';
@@ -100,11 +100,6 @@ export async function createVolpathPass(opts: {
 }): Promise<VolpathPass> {
   const { device, source } = opts;
 
-  const frameLayout = bindGroupLayout(device, VOLPATH_FRAME_LAYOUT);
-  const sceneLayout = bindGroupLayout(device, VOLPATH_SCENE_LAYOUT);
-  const blitLayout = bindGroupLayout(device, VOLPATH_BLIT_LAYOUT);
-  const upsampleLayout = bindGroupLayout(device, TRACE_UPSAMPLE_LAYOUT);
-
   // Built eagerly: the upsample needs no accumulator to compile, so a broken
   // traceUpsample.wesl link fails at construction rather than the first time the
   // divisor slider crosses 1.
@@ -163,14 +158,10 @@ export async function createVolpathPass(opts: {
     addressModeV: 'clamp-to-edge',
   });
 
-  const sceneBindGroup = device.createBindGroup({
-    label: 'mcpm-volpath-scene',
-    layout: sceneLayout,
-    entries: [
-      { binding: 0, resource: { buffer: source.traceBuffer } },
-      { binding: 1, resource: palette.createView() },
-      { binding: 2, resource: paletteSampler },
-    ],
+  const sceneBindGroup = bindGroup(device, VOLPATH_SCENE_LAYOUT, {
+    traceGrid: source.traceBuffer,
+    palette,
+    paletteSampler,
   });
 
   let curWidth = 0;
@@ -204,22 +195,14 @@ export async function createVolpathPass(opts: {
       // worse than no samples.
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
     });
-    frameBindGroup = device.createBindGroup({
-      label: 'mcpm-volpath-frame',
-      layout: frameLayout,
-      entries: [
-        { binding: 0, resource: { buffer: camBuffer } },
-        { binding: 1, resource: { buffer: paramsBuffer } },
-        { binding: 2, resource: { buffer: accumBuffer } },
-      ],
+    frameBindGroup = bindGroup(device, VOLPATH_FRAME_LAYOUT, {
+      cam: camBuffer,
+      params: paramsBuffer,
+      accum: accumBuffer,
     });
-    blitBindGroup = device.createBindGroup({
-      label: 'mcpm-volpath-blit',
-      layout: blitLayout,
-      entries: [
-        { binding: 0, resource: { buffer: blitBuffer } },
-        { binding: 1, resource: { buffer: accumBuffer } },
-      ],
+    blitBindGroup = bindGroup(device, VOLPATH_BLIT_LAYOUT, {
+      blit: blitBuffer,
+      accum: accumBuffer,
     });
     // A fresh buffer holds whatever the driver left there, and .a is read as a count.
     pendingClear = true;
@@ -249,13 +232,9 @@ export async function createVolpathPass(opts: {
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
     });
     reducedTexView = reducedTex.createView();
-    upsampleBindGroup = device.createBindGroup({
-      label: 'mcpm-volpath-upsample',
-      layout: upsampleLayout,
-      entries: [
-        { binding: 0, resource: reducedTexView },
-        { binding: 1, resource: upsampleSampler },
-      ],
+    upsampleBindGroup = bindGroup(device, TRACE_UPSAMPLE_LAYOUT, {
+      reduced: reducedTexView,
+      reducedSampler: upsampleSampler,
     });
   }
 

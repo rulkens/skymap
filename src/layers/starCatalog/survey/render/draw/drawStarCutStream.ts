@@ -1,6 +1,6 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import { AGG_DRAW_BYTE_OFFSET } from '../../../../../services/gpu/octree/octreeCutLayout';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { sizedBufferBinding } from '../../../../../services/gpu/resources/sizedBufferBinding';
 import STAR_VERTEX from '../../../../../services/gpu/shaders/starCatalog/vertex.wesl?static';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';

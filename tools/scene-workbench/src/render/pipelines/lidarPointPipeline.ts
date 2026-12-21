@@ -1,6 +1,6 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { SceneTargetOptions } from '../../../@types/SceneTargetOptions';
-import { SCENE_CAMERA_LAYOUT } from '../sceneCameraUniform';
+import { SCENE_CAMERA_LAYOUT } from '../layouts/sceneCameraLayout';
 import { LIDAR_POINT_VERTEX_LAYOUT } from '../layouts/lidarPointVertexLayout';
 import fsCode from '../shaders/lidarPoint/fragment.wesl?static';
 import vsCode from '../shaders/lidarPoint/vertex.wesl?static';

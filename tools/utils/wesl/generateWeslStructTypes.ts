@@ -18,11 +18,21 @@ export async function generateWeslStructTypes(tomlFiles: readonly string[]): Pro
     bindings: WeslBindings;
     vertexInputs: WeslVertexInputs;
   }[] = [];
+  const seen = new Map<string, string>();
   for (const tomlFile of tomlFiles) {
     const { root, debugWeslRoot, files, weslSrc } = await loadWeslProject(tomlFile);
     for (const file of [...files].sort()) {
-      const label = unixPath(path.relative(root, file));
-      const rootModuleName = label.replace(/\.wesl$/, '');
+      const rel = unixPath(path.relative(root, file));
+      // A tool's own shader outside the project root is imported by a relative path, so it
+      // is declared by file name: two projects must not share one.
+      const label = rel.startsWith('..') ? path.basename(file) : rel;
+      // projects sharing a shader tree (flow and galaxy workbenches) list each shader once
+      const owner = seen.get(label);
+      if (owner === file) continue;
+      if (owner !== undefined)
+        throw new Error(`${label}: two shaders (${owner}, ${file}) share one import name`);
+      seen.set(label, file);
+      const rootModuleName = rel.replace(/\.wesl$/, '');
       try {
         const { dest } = await link({ weslSrc, rootModuleName, debugWeslRoot });
         shaders.push({

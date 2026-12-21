@@ -17,9 +17,8 @@ import { cameraBasis } from '../camera/cameraBasis';
 import { UNIFORM_BYTES } from '../../sim/uniformBytes.constant';
 import { specializeGridElement } from '../../sim/specializeGridElement';
 import { uploadPaletteLut } from '../uploadPaletteLut';
-import { bindGroupLayout } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayout';
-import { bindGroupLayoutSpec } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import { bindGroup } from '../../../../shared/src/services/gpu/pipelines/bindGroup';
 import { renderPipeline } from '../../../../shared/src/services/gpu/pipelines/renderPipeline';
 import vertexWgsl from '../../../../../src/services/gpu/shaders/mcpm/vertex.wesl?static';
 import fragmentWgsl from '../../../../../src/services/gpu/shaders/mcpm/fragment.wesl?static';
@@ -65,14 +64,9 @@ const VIEW_UNIFORM_BYTES = 80;
 // An unbounded step count is a GPU hang, not a slow frame.
 const MAX_STEPS_CEILING = 4096;
 
-const FS = GPUShaderStage.FRAGMENT;
-const SIM_LAYOUT = bindGroupLayoutSpec('mcpm-trace-sim-layout', [bufferEntry(0, FS, 'uniform')]);
-const GRID_LAYOUT = bindGroupLayoutSpec('mcpm-trace-grid-layout', [bufferEntry(2, FS, 'storage')]);
-const VIEW_LAYOUT = bindGroupLayoutSpec('mcpm-trace-view-layout', [
-  bufferEntry(0, FS, 'uniform'),
-  { binding: 1, visibility: FS, texture: { sampleType: 'float' } },
-  { binding: 2, visibility: FS, sampler: { type: 'filtering' } },
-]);
+const SIM_LAYOUT = bindGroupLayoutOf(fragmentWgsl, 0);
+const GRID_LAYOUT = bindGroupLayoutOf(fragmentWgsl, 1);
+const VIEW_LAYOUT = bindGroupLayoutOf(fragmentWgsl, 2);
 
 // RenderGraph.attachPreviewTrace calls this a second time for the packed-preview
 // view, over a `previewPackedTrace.ts` buffer instead of the harness's own trace.
@@ -83,10 +77,6 @@ export async function createTracePass(opts: {
   readonly source: TraceSource;
 }): Promise<TracePass> {
   const { device, source } = opts;
-
-  const simLayout = bindGroupLayout(device, SIM_LAYOUT);
-  const gridLayout = bindGroupLayout(device, GRID_LAYOUT);
-  const viewLayout = bindGroupLayout(device, VIEW_LAYOUT);
 
   const pipeline = await renderPipeline(device, {
     label: 'mcpm-trace',
@@ -134,24 +124,12 @@ export async function createTracePass(opts: {
     addressModeV: 'clamp-to-edge',
   });
 
-  const simBindGroup = device.createBindGroup({
-    label: 'mcpm-trace-sim',
-    layout: simLayout,
-    entries: [{ binding: 0, resource: { buffer: simBuffer } }],
-  });
-  const gridBindGroup = device.createBindGroup({
-    label: 'mcpm-trace-grid',
-    layout: gridLayout,
-    entries: [{ binding: 2, resource: { buffer: source.traceBuffer } }],
-  });
-  const viewBindGroup = device.createBindGroup({
-    label: 'mcpm-trace-view',
-    layout: viewLayout,
-    entries: [
-      { binding: 0, resource: { buffer: viewBuffer } },
-      { binding: 1, resource: palette.createView() },
-      { binding: 2, resource: paletteSampler },
-    ],
+  const simBindGroup = bindGroup(device, SIM_LAYOUT, { sim: simBuffer });
+  const gridBindGroup = bindGroup(device, GRID_LAYOUT, { trace: source.traceBuffer });
+  const viewBindGroup = bindGroup(device, VIEW_LAYOUT, {
+    view: viewBuffer,
+    palette,
+    paletteSampler,
   });
 
   function writeView(view: TraceView): void {

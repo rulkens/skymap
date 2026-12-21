@@ -46,7 +46,7 @@ import { beginClearPass } from '../../../../src/services/gpu/lib/beginClearPass'
 import { encodeBloom } from '../../../../src/services/gpu/renderers/bloom/render/encode/encodeBloom';
 import { toBloomPassInputs } from './post/toBloomPassInputs';
 import { createGradePipeline, GRADE_LAYOUT } from './post/createGradePipeline';
-import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { createCloudPipelines } from './sprites/createCloudPipelines';
 import { encodeFieldComposites } from '../../../../src/layers/milkyWay/field/host/render/encodeFieldComposites';
 import { encodeStarPass } from './sprites/encodeStarPass';
@@ -397,14 +397,10 @@ export async function createGalaxyEngine(
     gradePass.setPipeline(gradePipe);
     gradePass.setBindGroup(
       0,
-      device.createBindGroup({
-        label: 'galaxy:gradeBG',
-        layout: bindGroupLayout(device, GRADE_LAYOUT),
-        entries: [
-          { binding: 0, resource: gradeSampler },
-          { binding: 1, resource: scratchView },
-          { binding: 2, resource: { buffer: gradeBuf } },
-        ],
+      bindGroup(device, GRADE_LAYOUT, {
+        gradeSampler,
+        gradeSource: scratchView,
+        gradeParams: gradeBuf,
       }),
     );
     gradePass.draw(3);

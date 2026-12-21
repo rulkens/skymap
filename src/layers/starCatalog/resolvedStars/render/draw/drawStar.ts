@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { StarDef } from '../../@types/StarDef';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { drawMesh } from '../../../../../services/gpu/resources/drawMesh';
 import VERTEX from '../../../../../services/gpu/shaders/bodies/star/vertex.wesl?static';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';

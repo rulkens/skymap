@@ -6,7 +6,7 @@ import VERTEX from '../../../../shaders/debugLines/vertex.wesl?static';
 import { DEBUG_LINE_VERTEX_LAYOUT } from '../../../../lib/debugLineVertexLayout';
 import { writeVertices } from '../../../../../../utils/gpu/writeVertices';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { DEBUG_LINE_CHUNK_LINES } from '../../data/debugLineChunkLines.constants';
 import { DEBUG_LINE_MAX_LINES } from '../../data/debugLineMaxLines.constants';
 import { DEBUG_LINE_LAYOUT } from '../layouts/debugLineLayout';

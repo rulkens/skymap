@@ -18,7 +18,7 @@
  * `lib/focusUniforms.wesl`.
  */
 
-import { bindGroup } from './bindGroup';
+import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { FOCUS_UNIFORMS_LAYOUT } from '../bindGroupLayouts/focusUniforms';
 import type { FocusUniformsValue } from '../../../@types/rendering/FocusUniformsValue';
 import type { FocusUniformBuffer } from '../../../@types/rendering/FocusUniformBuffer';

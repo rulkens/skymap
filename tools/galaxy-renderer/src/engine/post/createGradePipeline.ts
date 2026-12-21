@@ -5,18 +5,13 @@
  * default — see `gradeIsActive`), so it costs nothing in the app-parity
  * configuration.
  */
-import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
 import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import gradeVertexWgsl from '../../../../../src/services/gpu/shaders/tools/galaxyRenderer/grade/vertex.wesl?static';
 import gradeFragmentWgsl from '../../../../../src/services/gpu/shaders/tools/galaxyRenderer/grade/fragment.wesl?static';
 
 /** Fragment-only: grade's `vs` reads no binding. The scratch view is the sampled LDR tonemap output. */
-export const GRADE_LAYOUT = bindGroupLayoutSpec('galaxy:grade-bgl', [
-  { binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-  { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-  bufferEntry(2, GPUShaderStage.FRAGMENT, 'uniform'),
-]);
+export const GRADE_LAYOUT = bindGroupLayoutOf(gradeFragmentWgsl, 0);
 
 export type GradePipelineDeps = {
   readonly device: GPUDevice;

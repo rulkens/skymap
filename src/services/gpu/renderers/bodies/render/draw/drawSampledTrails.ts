@@ -8,7 +8,7 @@ import { SCALE_UNITS } from '../../../../../../data/scaleUnits';
 import { writeVertices } from '../../../../../../utils/gpu/writeVertices';
 import { writeHiLoColumns } from '../../../../../../utils/math/writeHiLoColumns';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { sizedBufferBinding } from '../../../../resources/sizedBufferBinding';
 import { SAMPLED_TRAIL_MAX_DRAWS } from '../../data/sampledTrailMaxDraws.constants';
 import { SAMPLED_TRAIL_SLOT_STRIDE } from '../../data/sampledTrailSlotStride.constants';
@@ -34,7 +34,7 @@ export const drawSampledTrails: DrawFn<
   const { vp, camPosMpc, viewportPx, pxPerRad, occluders, depth } = frame;
 
   uploadTrailOcclusion(device, resources.occluders, occluders, depth.frame, viewportPx);
-  // A bind group holding a destroyed depth view is a validation error: `cachedBindGroup` keys on the view, so a reallocation makes a new group.
+  // A bind group holding a destroyed depth view is a validation error: `bindGroup` keys on the view, so a reallocation makes a new group.
   const group = bindGroup(device, SAMPLED_TRAIL_LAYOUT, {
     occ: resources.occluders,
     sceneDepth: depth.view,

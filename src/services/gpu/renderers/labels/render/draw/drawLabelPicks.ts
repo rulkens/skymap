@@ -5,7 +5,7 @@ import type { LabelPickDef } from '../../@types/LabelPickDef';
 import PICK from '../../../../shaders/labels/pick.wesl?static';
 import { LABEL_RECORD_CAPACITY } from '../../../../../../data/labels/labelRecordCapacity';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { LABEL_PICK_INSTANCE_STRIDE } from '../../data/labelPickInstanceStride.constants';
 import { LABEL_PICK_LAYOUT } from '../layouts/labelPickLayout';
 

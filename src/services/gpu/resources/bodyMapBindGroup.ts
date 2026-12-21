@@ -1,6 +1,6 @@
 import type { MapLayerKind } from '../../../@types/rendering/resources/MapLayerKind';
 import type { BodyMapLayers } from '../../../@types/rendering/resources/BodyMapLayers';
-import { bindGroup } from './bindGroup';
+import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 
 /**
  * The bind group over `layers`' current textures: a steady frame allocates nothing, and a setter

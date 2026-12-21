@@ -2,7 +2,7 @@ import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { MeshBodyDef } from '../../@types/MeshBodyDef';
 import type { MeshBodyUniformValues } from '../../@types/MeshBodyUniformValues';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { MESH_BODY_UNIFORMS } from '../uniforms/meshBodyUniforms';
 import { drawMesh } from '../../../../resources/drawMesh';
 import { textureView } from '../../../../resources/textureView';

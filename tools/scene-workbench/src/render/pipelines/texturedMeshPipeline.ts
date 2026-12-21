@@ -1,6 +1,6 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { SceneTargetOptions } from '../../../@types/SceneTargetOptions';
-import { SCENE_CAMERA_LAYOUT } from '../sceneCameraUniform';
+import { SCENE_CAMERA_LAYOUT } from '../layouts/sceneCameraLayout';
 import { MESH_ASSET_LAYOUT } from '../layouts/meshAssetLayout';
 import { MESH_POSITION_VERTEX_LAYOUT } from '../layouts/meshPositionVertexLayout';
 import { MESH_UV_VERTEX_LAYOUT } from '../layouts/meshUvVertexLayout';

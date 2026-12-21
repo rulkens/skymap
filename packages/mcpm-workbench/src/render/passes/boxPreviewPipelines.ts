@@ -1,19 +1,12 @@
 /** boxPreviewPipelines — the wireframe and glyph pipelines as data; they share both layouts. */
 import type { RenderPipelineSpec } from '../../../../shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import { bindGroupLayoutSpec } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayoutOf';
 import boxLinesWgsl from '../../../../../src/services/gpu/shaders/mcpm/boxLines.wesl?static';
 
-export const BOX_PREVIEW_CAMERA_LAYOUT = bindGroupLayoutSpec('mcpm-box-preview-camera-layout', [
-  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
-]);
-// Both draws share this: binding 0 (box vs) and bindings 1-2 (glyph vs/fs) each read only the
-// subset their own entry point needs — one bind group serves both pipelines.
-export const BOX_PREVIEW_BOX_LAYOUT = bindGroupLayoutSpec('mcpm-box-preview-box-layout', [
-  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
-  bufferEntry(1, GPUShaderStage.VERTEX, 'read-only-storage'),
-  bufferEntry(2, GPUShaderStage.FRAGMENT, 'uniform'),
-]);
+export const BOX_PREVIEW_CAMERA_LAYOUT = bindGroupLayoutOf(boxLinesWgsl, 0);
+// Both draws share this: the box (box vs) and the glyph segments and gizmo (glyph vs/fs) are
+// each reached by only their own entry points, so the layout is the union.
+export const BOX_PREVIEW_BOX_LAYOUT = bindGroupLayoutOf(boxLinesWgsl, 1);
 
 const LAYOUT = [BOX_PREVIEW_CAMERA_LAYOUT, BOX_PREVIEW_BOX_LAYOUT];
 

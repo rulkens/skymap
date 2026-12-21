@@ -129,7 +129,7 @@ function* buildScene() {
     const { points } = s.catalog;
     if (!points) return; // pre-boot gap before the first catalogLoaded
 
-    // Dynamic import: RenderGraph.ts pulls in this tool's OWN `./shaders/blit.wesl`,
+    // Dynamic import: RenderGraph.ts pulls in this tool's OWN `./shaders/mcpmBlit.wesl`,
     // which lives outside the shared shader tree — a static import here would drag a
     // GPU-only, WESL-linked module into every module graph that reaches this saga
     // (e.g. tests that only want a store, never render a frame).

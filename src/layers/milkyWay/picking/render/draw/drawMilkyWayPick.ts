@@ -4,7 +4,7 @@ import type { MilkyWayPickFrame } from '../../@types/MilkyWayPickFrame';
 import { MILKY_WAY_CENTER_WORLD } from '../../../../../data/milkyWay/galacticCenter';
 import { MILKY_WAY_RADIUS_MPC } from '../../../../../data/milkyWay/milkyWayRadiusMpc';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import PICK_VS from '../../../../../services/gpu/shaders/milkyWay/pick/vertex.wesl?static';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { MILKY_WAY_PICK_MIN_SIZE_PX } from '../../data/milkyWayPickMinSizePx';

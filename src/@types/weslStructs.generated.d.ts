@@ -1181,6 +1181,18 @@ declare module '*/texturedMesh/vertex.wesl?static' {
   export default shader;
 }
 
+declare module '*/flowBlit.wesl?static' {
+  type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly Blit: { readonly uniform: L<{ readonly exposure: number; readonly contrast: number }> } }; readonly bindings: { readonly 0: { readonly accum: { readonly binding: 0; readonly entries: "fsTonemap"; readonly kind: "texture"; readonly viewDimension: "2d"; readonly sampleType: "float"; readonly multisampled: false }; readonly samp: { readonly binding: 1; readonly entries: "fsTonemap"; readonly kind: "sampler"; readonly type: "filtering" }; readonly bp: { readonly binding: 2; readonly entries: "fsTonemap"; readonly kind: "uniform"; readonly type: "Blit" } } }; readonly vertexInputs: { readonly vsFullscreen: {  } } };
+  export default shader;
+}
+
+declare module '*/mcpmBlit.wesl?static' {
+  type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly Blit: { readonly uniform: L<{ readonly exposure: number; readonly contrast: number }> } }; readonly bindings: { readonly 0: { readonly accum: { readonly binding: 0; readonly entries: "fsTonemap"; readonly kind: "texture"; readonly viewDimension: "2d"; readonly sampleType: "float"; readonly multisampled: false }; readonly samp: { readonly binding: 1; readonly entries: "fsTonemap"; readonly kind: "sampler"; readonly type: "filtering" }; readonly bp: { readonly binding: 2; readonly entries: "fsTonemap"; readonly kind: "uniform"; readonly type: "Blit" } } }; readonly vertexInputs: { readonly vsFullscreen: {  } } };
+  export default shader;
+}
+
 declare module '*.wesl?static' {
   const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & {
     readonly structs: {};

@@ -43,7 +43,7 @@
  * @module
  */
 
-import { bindGroup } from '../resources/bindGroup';
+import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { FADE_UNIFORMS_LAYOUT } from '../bindGroupLayouts/fadeUniforms';
 
 /**

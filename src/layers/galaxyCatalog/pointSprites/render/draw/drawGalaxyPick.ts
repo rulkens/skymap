@@ -5,7 +5,7 @@ import type { PickSourceDraw } from '../../@types/PickSourceDraw';
 import type { Mat4 } from 'wgpu-matrix';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 import { SOURCE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/sourceUniforms';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { writeGalaxyPointUniforms } from '../../utils/writeGalaxyPointUniforms';
 import { GALAXY_PICK_LAYOUT } from '../layouts/galaxyPickLayout';
 
