@@ -15,7 +15,9 @@ import { createBodyGlintRenderer } from '../../services/gpu/renderers/bodies/bod
 
 export async function create(deps: LayerCoreDeps): Promise<BlackHolesRuntime> {
   return {
-    lensRenderer: createBlackHoleLensingRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
+    lensRenderer: createBlackHoleLensingRenderer(deps.ctx.device, {
+      targetFormat: HDR_TARGET_FORMAT,
+    }),
     markerRenderer: createBodyGlintRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
     pickCode: deps.pickCode(SGR_A_STAR_ENTRY.id),
   };
