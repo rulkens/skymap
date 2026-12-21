@@ -12,7 +12,8 @@ import type { AsteroidKeplerFrame } from '../@types/AsteroidKeplerFrame';
 import type { AsteroidCatalog } from '../../catalog/@types/AsteroidCatalog';
 import type { ClaimTimestampWrites } from '../../../../@types/gpu/timing/ClaimTimestampWrites';
 import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
-import { ASTEROID_KEPLER_PIPELINE } from './asteroidKeplerPipelines';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { ASTEROID_KEPLER_LAYOUT, ASTEROID_KEPLER_PIPELINE } from './asteroidKeplerPipelines';
 import { ASTEROID_CLASSES } from '../../../../data/asteroids/asteroidClasses';
 
 /** Byte offsets inside `KeplerUniforms` (`asteroids/kepler/compute.wesl`). */
@@ -92,7 +93,7 @@ export async function createAsteroidKeplerSolver(device: GPUDevice): Promise<Ast
     device.queue.writeBuffer(draws, 0, DRAW_ARGS);
     const computeGroup = device.createBindGroup({
       label: 'asteroid-kepler-bg',
-      layout: pipeline.getBindGroupLayout(0),
+      layout: bindGroupLayout(device, ASTEROID_KEPLER_LAYOUT),
       entries: [
         { binding: 0, resource: { buffer: uniformBuffer } },
         { binding: 1, resource: { buffer: elementsA } },

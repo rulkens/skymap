@@ -1,6 +1,7 @@
 /** aerialPerspectivePipelines — the froxel bake, the depth-keyed apply, and the probe-sky variants. */
 
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
@@ -25,12 +26,12 @@ const DUAL_SOURCE: ShaderSource = {
 // `viewDimension: '3d'` is NOT optional: it defaults to '2d' and the bind
 // group would be rejected against a 3D view.
 export const BAKE_LAYOUT = bindGroupLayoutSpec('atmosphere-froxel-bgl', [
-  { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-  { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.COMPUTE, 'uniform'),
+  bufferEntry(1, GPUShaderStage.COMPUTE, 'uniform'),
   { binding: 2, visibility: GPUShaderStage.COMPUTE, texture: { sampleType: 'float' } },
   { binding: 3, visibility: GPUShaderStage.COMPUTE, texture: { sampleType: 'float' } },
   { binding: 4, visibility: GPUShaderStage.COMPUTE, sampler: { type: 'filtering' } },
-  { binding: 5, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
+  bufferEntry(5, GPUShaderStage.COMPUTE, 'uniform'),
   {
     binding: 6,
     visibility: GPUShaderStage.COMPUTE,
@@ -52,12 +53,12 @@ export const BAKE_PIPELINE: ComputePipelineSpec = {
 // Mirrors the fragment's `@group(0)`. Binding 0 is FRAGMENT-only: the covering
 // triangle reads no uniform.
 export const APPLY_LAYOUT = bindGroupLayoutSpec('atmosphere-aerial-bgl', [
-  { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.FRAGMENT, 'uniform'),
   { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
   { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
   { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
   { binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-  { binding: 5, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+  bufferEntry(5, GPUShaderStage.FRAGMENT, 'uniform'),
   {
     binding: 6,
     visibility: GPUShaderStage.FRAGMENT,
