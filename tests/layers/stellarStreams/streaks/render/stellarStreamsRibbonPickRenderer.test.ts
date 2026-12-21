@@ -7,9 +7,12 @@ import { createStellarStreamsRibbonPickRenderer } from '../../../../../src/layer
 import { STELLAR_STREAMS_RIBBON_PICK_VERTEX_LAYOUT } from '../../../../../src/layers/stellarStreams/streaks/render/layouts/stellarStreamsRibbonPickVertexLayout';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { GD_1, SAGITTARIUS, SHORT } from '../../fixtures/streamMeta';
-import { CAMERA_UNIFORM_BYTES } from '../../../../../src/services/gpu/lib/cameraUniforms';
+import VERTEX from '../../../../../src/services/gpu/shaders/selectionRing/vertex.wesl?static';
 import { packPickWord } from '../../../../../src/data/selectionEncoding';
 import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
+
+// The generated struct size: the one place the camera prefix's byte count lives.
+const CAMERA_BYTES = VERTEX.structs.CameraUniforms.uniform.size;
 
 async function setup() {
   const device = fakeGpuDevice();
@@ -71,7 +74,7 @@ describe('createStellarStreamsRibbonPickRenderer', () => {
     draw(-1);
     const block = writes.at(-1)!.data as Float32Array;
     // `Uniforms`: eye xyz at byte 80, minHalfWidthPx at 92, pickBase (u32) at 96; 112 bytes.
-    const eye = CAMERA_UNIFORM_BYTES / 4;
+    const eye = CAMERA_BYTES / 4;
     expect(block.byteLength).toBe(112);
     expect(block[eye + 3]).toBe(2);
     expect(new Uint32Array(block.buffer)[eye + 4]).toBe(packPickWord(7, 0));

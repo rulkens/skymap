@@ -8,7 +8,7 @@ import { drawStructureMarkers } from '../../../../../src/layers/structure/marker
 import { drawStructureMarkerPick } from '../../../../../src/layers/structure/markers/render/draw/drawStructureMarkerPick';
 import type { StructureMarkerDescriptor } from '../../../../../src/layers/structure/markers/@types/StructureMarkerDescriptor';
 import type { StructureId } from '../../../../../src/@types/data/structure/StructureId';
-import { CAMERA_UNIFORM_BYTES } from '../../../../../src/services/gpu/lib/cameraUniforms';
+import VERTEX from '../../../../../src/services/gpu/shaders/selectionRing/vertex.wesl?static';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { STRUCTURE_IDS } from '../../../../../src/data/structure/structureIds';
@@ -17,6 +17,9 @@ import { narrowMat4 } from '../../../../../src/utils/math/narrowMat4';
 import { structurePickCodes } from '../../../../support/layerPickCodes';
 import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 import { ready } from '../../../../../src/services/gpu/ready';
+
+// The generated struct size: the one place the camera prefix's byte count lives.
+const CAMERA_BYTES = VERTEX.structs.CameraUniforms.uniform.size;
 
 const CODE_OF = structurePickCodes().pickCodeOf;
 const IDENTITY = Float64Array.from({ length: 16 }, (_, i) => (i % 5 === 0 ? 1 : 0));
@@ -188,14 +191,14 @@ describe('drawStructureMarkerPick', () => {
     const pickCameraDesc = device.calls.createBuffer.find(
       (d) => d.label === 'structureMarkers.pickCamera',
     );
-    expect(pickCameraDesc?.size).toBe(CAMERA_UNIFORM_BYTES);
+    expect(pickCameraDesc?.size).toBe(CAMERA_BYTES);
 
     // Regression: writing to the draw-time buffer reintroduces the stale-pose pick bug.
     const writes = device.calls.writeBuffer;
     const { buffer, data } = writes.at(-1)!;
     const payload = data as Float32Array;
     expect(labelOf(buffer)).toBe('structureMarkers.pickCamera');
-    expect(payload.byteLength).toBe(CAMERA_UNIFORM_BYTES);
+    expect(payload.byteLength).toBe(CAMERA_BYTES);
     expect(Array.from(payload.subarray(0, 16))).toEqual(
       Array.from(narrowMat4(rebaseViewProj(viewProj, [0, 0, 0]))),
     );
