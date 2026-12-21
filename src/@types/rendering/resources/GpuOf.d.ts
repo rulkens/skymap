@@ -14,18 +14,20 @@ export type GpuOf<S extends ResourceSpec> =
     ? Map<K, V>
     : S extends ScratchSpec<{ readonly floats: number }>
       ? Float32Array
-      : S extends ScratchSpec<{ readonly bytes: number }>
-        ? ArrayBuffer
-        : S extends MeshBuffersSpec<infer M>
-          ? MeshBuffers<M>
-          : S extends { readonly resizable: true }
-            ? BufferSlot
-            : S extends KeyedSpec<infer R, infer A>
-              ? Keyed<R, A>
-              : S extends { kind: 'sampler' }
-                ? GPUSampler
-                : S extends { kind: 'mapLayers' }
-                  ? BodyMapLayers
-                  : S extends { kind: 'texture' }
-                    ? GPUTexture
-                    : GPUBuffer;
+      : S extends ScratchSpec<{ readonly u32s: number }>
+        ? Uint32Array
+        : S extends ScratchSpec<{ readonly bytes: number }>
+          ? ArrayBuffer
+          : S extends MeshBuffersSpec<infer M>
+            ? MeshBuffers<M>
+            : S extends { readonly resizable: true }
+              ? BufferSlot
+              : S extends KeyedSpec<infer R, infer A>
+                ? Keyed<R, A>
+                : S extends { kind: 'sampler' }
+                  ? GPUSampler
+                  : S extends { kind: 'mapLayers' }
+                    ? BodyMapLayers
+                    : S extends { kind: 'texture' }
+                      ? GPUTexture
+                      : GPUBuffer;

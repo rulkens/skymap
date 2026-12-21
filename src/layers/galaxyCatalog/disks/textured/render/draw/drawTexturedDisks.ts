@@ -7,7 +7,8 @@ import type { TexturedDiskViews } from '../../@types/TexturedDiskViews';
 import type { TexturedDiskDef } from '../../@types/TexturedDiskDef';
 import { UNIFORM_SLOT_STRIDE } from '../../../../../../services/gpu/resources/uniformSlotStride';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { FLOATS_PER_INSTANCE } from '../../../quad/data/quadInstanceLayout.constants';
+import { writeVertices } from '../../../../../../utils/gpu/writeVertices';
+import { TEXTURED_DISK_VERTEX_LAYOUT } from '../layouts/texturedDiskVertexLayout';
 import { TEXTURED_DISK_UNIFORM_LAYOUT } from '../uniforms/texturedDiskUniforms';
 import { texturedDiskBindGroup } from '../../utils/texturedDiskBindGroup';
 
@@ -59,35 +60,34 @@ export const drawTexturedDisks: DrawFn<
     offset,
   );
 
-  const data = resources.instanceScratch;
+  const { posSize, uvRect, orient, hiRes } = resources;
   for (let i = 0; i < instances.length; i++) {
     const ins = instances[i]!;
-    const o = i * FLOATS_PER_INSTANCE;
-    data[o + 0] = ins.x;
-    data[o + 1] = ins.y;
-    data[o + 2] = ins.z;
-    data[o + 3] = ins.sizeWorld;
-    data[o + 4] = ins.u0;
-    data[o + 5] = ins.v0;
-    data[o + 6] = ins.u1;
-    data[o + 7] = ins.v1;
-    data[o + 8] = ins.axisRatio;
-    data[o + 9] = ins.positionAngleDeg;
-    data[o + 10] = ins.fadeAlpha;
-    data[o + 11] = 0;
+    const o = 4 * i;
+    posSize[o] = ins.x;
+    posSize[o + 1] = ins.y;
+    posSize[o + 2] = ins.z;
+    posSize[o + 3] = ins.sizeWorld;
+    uvRect[o] = ins.u0;
+    uvRect[o + 1] = ins.v0;
+    uvRect[o + 2] = ins.u1;
+    uvRect[o + 3] = ins.v1;
+    orient[o] = ins.axisRatio;
+    orient[o + 1] = ins.positionAngleDeg;
+    orient[o + 2] = ins.fadeAlpha;
     // Layer index (negative = atlas only) and crossfade, then the calibrated nucleus offset the
     // vertex stage subtracts from each corner (local corner frame, [0, 0] = centred).
-    data[o + 12] = ins.hiResLayerIdx;
-    data[o + 13] = ins.hiResCrossfadeAlpha;
-    data[o + 14] = ins.nucleusOffset[0];
-    data[o + 15] = ins.nucleusOffset[1];
+    hiRes[o] = ins.hiResLayerIdx;
+    hiRes[o + 1] = ins.hiResCrossfadeAlpha;
+    hiRes[o + 2] = ins.nucleusOffset[0];
+    hiRes[o + 3] = ins.nucleusOffset[1];
   }
-  device.queue.writeBuffer(
+  writeVertices(
+    device,
     resources.instances,
-    0,
-    data as GPUAllowSharedBufferSource,
-    0,
-    instances.length * FLOATS_PER_INSTANCE,
+    TEXTURED_DISK_VERTEX_LAYOUT,
+    { posSize, uvRect, orient, hiRes },
+    instances.length,
   );
 
   pass.setPipeline(pipelines.disk);
