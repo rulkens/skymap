@@ -21,7 +21,7 @@ function pointRow(
   return {
     key: id,
     slot: runtime.points.get(id)!,
-    req: (tier) => galaxyCatalogRequest(id, tier),
+    req: ({ tier }) => galaxyCatalogRequest(id, tier),
     // Famous stays resident when switched off: its ids are the names focus links and tour
     // beats resolve through, and a tour shows it in the clip that first needs one resolved.
     // Target 0 means the tier ships no file for this source (SDSS at `small`); a source
@@ -70,7 +70,7 @@ export function galaxyCatalogAssetRows(
     {
       key: 'hiResFamous',
       slot: runtime.hiResFamous,
-      req: (tier) => ({ layerSide: HI_RES_LAYER_SIDE_BY_TIER[tier] }),
+      req: ({ tier }) => ({ layerSide: HI_RES_LAYER_SIDE_BY_TIER[tier] }),
       demand: 'always',
       priority: 1,
     },

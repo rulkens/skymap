@@ -1,7 +1,7 @@
 /**
  * uploadGalaxyCatalog / unloadGalaxyCatalog: the per-catalog GPU bookkeeping in `resources.uploaded`
- * (upload, replace, unload, draw order, counts), none of which touches a pipeline. The bake is
- * injected synchronous: `Worker` does not exist in Node.
+ * (upload, replace, unload, draw order, counts), none of which touches a pipeline. The bake runs
+ * inline under Node, through the task registry.
  */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -9,18 +9,15 @@ import { SOURCE_IDS } from '../../../../../../src/data/sourceIds';
 import { createGalaxyPointRenderer } from '../../../../../../src/layers/galaxyCatalog/pointSprites/render/galaxyPointRenderer';
 import { uploadGalaxyCatalog } from '../../../../../../src/layers/galaxyCatalog/pointSprites/render/jobs/uploadGalaxyCatalog';
 import { unloadGalaxyCatalog } from '../../../../../../src/layers/galaxyCatalog/pointSprites/render/jobs/unloadGalaxyCatalog';
-import { buildPointInterleavedBuffer } from '../../../../../../src/layers/galaxyCatalog/pointSprites/render/buildPointInterleavedBuffer';
 import { loadedGalaxySources } from '../../../../../../src/layers/galaxyCatalog/pointSprites/utils/loadedGalaxySources';
 import { galaxyCatalogCount } from '../../../../../../src/layers/galaxyCatalog/pointSprites/utils/galaxyCatalogCount';
 import { totalGalaxyPoints } from '../../../../../../src/layers/galaxyCatalog/pointSprites/utils/totalGalaxyPoints';
-import type { BuildRunner } from '../../../../../../src/layers/galaxyCatalog/pointSprites/@types/BuildRunner';
 import type { GalaxyCatalogId } from '../../../../../../src/layers/galaxyCatalog/@types/GalaxyCatalogId';
 import { destroyRenderer } from '../../../../../../src/services/gpu/destroyRenderer';
 import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
 import { makeGalaxyCatalog } from '../../../../../fixtures/makeGalaxyCatalog';
 
 const STATS = { magOffset: 0, medianAbsMag: -20.5 };
-const runner: BuildRunner = async (input) => buildPointInterleavedBuffer(input);
 /** Distinct from the source id, so an upload that writes the id instead of the pick code fails. */
 const pickCodeOf = (source: GalaxyCatalogId): number => SOURCE_IDS.indexOf(source) + 40;
 
@@ -34,7 +31,7 @@ function setup() {
   const device = fakeGpuDevice();
   const points = createGalaxyPointRenderer(device, { targetFormat: 'rgba16float' });
   const upload = (id: GalaxyCatalogId, count: number) =>
-    uploadGalaxyCatalog(points, id, cloud(count), STATS, pickCodeOf(id), runner);
+    uploadGalaxyCatalog(points, id, cloud(count), STATS, pickCodeOf(id));
   return { device, points, upload };
 }
 

@@ -165,7 +165,6 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
   const state = {
     gpu: {
       meshBodyRenderer: fakeMeshBodyRenderer(),
-      envBrdfLut: {},
       selectionRingRenderer: { draw: ringDraw },
     },
     selectionRows: { select: row, focus: row, hover: null },

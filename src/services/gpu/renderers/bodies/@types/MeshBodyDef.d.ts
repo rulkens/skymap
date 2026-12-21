@@ -1,5 +1,6 @@
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { MeshAsset } from '../../../../../@types/data/mesh/MeshAsset';
+import type { EnvBrdfTable } from '../../../../../@types/rendering/EnvBrdfTable';
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
 import type { KeyedSpec } from '../../../../../@types/rendering/resources/KeyedSpec';
 import type { SamplerSpec } from '../../../../../@types/rendering/resources/SamplerSpec';
@@ -25,6 +26,8 @@ export type MeshBodyDef = RendererDef<
     horizonStandIn: TextureSpec;
     /** One entry per resident mesh body, made from its `MeshAsset` by `setMesh`: its geometry, textures and uniforms. */
     meshes: KeyedSpec<MeshBodySpecs, MeshAsset>;
+    /** The environment BRDF under its one key, made from the fetched table by `setEnvBrdf`; empty until it lands. */
+    envBrdf: KeyedSpec<{ lut: TextureSpec }, EnvBrdfTable>;
     /** One entry per body with a contact decal, made from the decal's mask image. */
     contacts: KeyedSpec<MeshContactSpecs, ImageBitmap>;
     /** The sun shadow array, one depth layer per slot: 1x1 until `ensureMeshShadowMap` re-makes it at the tuned size. */
