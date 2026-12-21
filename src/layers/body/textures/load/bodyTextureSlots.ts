@@ -12,6 +12,8 @@ import { ALL_BODY_TEXTURE_KEYS } from '../data/bodyTextureKeys';
 import { hostBodyId } from '../present/hostBodyId';
 import { bodyTextureSlotKey } from './bodyTextureSlotKey';
 import { isTexturedBodyKey } from '../present/isTexturedBodyKey';
+import { clearBodyMap } from '../../../../services/gpu/resources/clearBodyMap';
+import { setBodyMap } from '../../../../services/gpu/resources/setBodyMap';
 import { closeBitmap } from '../../../../utils/gpu/closeBitmap';
 
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
@@ -27,7 +29,12 @@ async function commitBodyTexture(
   bitmap: ImageBitmap,
 ): Promise<void> {
   if (entry.bodyId === 'earth') {
-    await sinks.earthRenderer.setMap(entry.kind, bitmap);
+    await setBodyMap(
+      sinks.earthRenderer.device,
+      sinks.earthRenderer.resources.maps,
+      entry.kind,
+      bitmap,
+    );
     // One cloud bitmap, two consumers: the surface pipeline (ring shadow + night
     // occlusion) and the translucent shell.
     if (entry.kind === 'clouds') await sinks.cloudShellRenderer.setTexture(bitmap);
@@ -50,7 +57,7 @@ async function commitBodyTexture(
  */
 function releaseBodyTexture(sinks: BodyTextureSinks, entry: BodyTextureKey): void {
   if (entry.bodyId === 'earth') {
-    sinks.earthRenderer.clearMap(entry.kind);
+    clearBodyMap(sinks.earthRenderer.resources.maps, entry.kind);
     if (entry.kind === 'clouds') sinks.cloudShellRenderer.clearTexture();
   } else if (isTexturedBodyKey(entry.bodyId)) {
     sinks.texturedBodyRenderer.clearMap(entry.bodyId, entry.kind);

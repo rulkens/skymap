@@ -10,13 +10,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBodyTextureSlots } from '../../../../../src/layers/body/textures/load/bodyTextureSlots';
 import { useFetchMock } from '../../../../setup/fetchMock';
+import { setBodyMap } from '../../../../../src/services/gpu/resources/setBodyMap';
+import { clearBodyMap } from '../../../../../src/services/gpu/resources/clearBodyMap';
 import type { BodyTextureSinks } from '../../../../../src/layers/body/textures/@types/BodyTextureSinks';
 
 const fetch = useFetchMock();
 
+// The setters are shared functions with their own suite: here they are spies on the earth map layers.
+vi.mock('../../../../../src/services/gpu/resources/setBodyMap', () => ({ setBodyMap: vi.fn() }));
+vi.mock('../../../../../src/services/gpu/resources/clearBodyMap', () => ({
+  clearBodyMap: vi.fn(),
+}));
+const EARTH = { device: {}, resources: { maps: {} } };
+
 function makeSinks() {
   return {
-    earthRenderer: { setMap: vi.fn(), clearMap: vi.fn() },
+    earthRenderer: EARTH,
     cloudShellRenderer: { setTexture: vi.fn(), clearTexture: vi.fn() },
     texturedBodyRenderer: { setMap: vi.fn(), clearMap: vi.fn(), setRingTexture: vi.fn() },
     ringRenderer: { setTexture: vi.fn() },
@@ -29,6 +38,8 @@ describe('createBodyTextureSlots', () => {
   let bitmap: ImageBitmap;
 
   beforeEach(() => {
+    vi.mocked(setBodyMap).mockClear();
+    vi.mocked(clearBodyMap).mockClear();
     bitmap = { __bitmap: true, close: vi.fn() } as unknown as ImageBitmap;
     originalCreateImageBitmap = globalThis.createImageBitmap;
     globalThis.createImageBitmap = vi
@@ -53,8 +64,8 @@ describe('createBodyTextureSlots', () => {
 
     // One committed cloud bitmap reaches BOTH resident consumers: the surface
     // pipeline (shadow + night occlusion) and the translucent shell.
-    expect(sinks.earthRenderer.setMap).toHaveBeenCalledTimes(1);
-    expect(sinks.earthRenderer.setMap).toHaveBeenCalledWith('clouds', bitmap);
+    expect(setBodyMap).toHaveBeenCalledTimes(1);
+    expect(setBodyMap).toHaveBeenCalledWith(EARTH.device, EARTH.resources.maps, 'clouds', bitmap);
     expect(sinks.cloudShellRenderer.setTexture).toHaveBeenCalledTimes(1);
     expect(sinks.cloudShellRenderer.setTexture).toHaveBeenCalledWith(bitmap);
   });
@@ -69,7 +80,7 @@ describe('createBodyTextureSlots', () => {
     expect(sinks.texturedBodyRenderer.setMap).toHaveBeenCalledTimes(1);
     expect(sinks.texturedBodyRenderer.setMap).toHaveBeenCalledWith('moon', 'normal', bitmap);
     expect(sinks.texturedBodyRenderer.setMap).not.toHaveBeenCalledWith('moon', 'surface', bitmap);
-    expect(sinks.earthRenderer.setMap).not.toHaveBeenCalled();
+    expect(setBodyMap).not.toHaveBeenCalled();
   });
 
   it("a non-'earth' body slot's onRelease frees its texture via texturedBody.clearMap(bodyId, kind)", async () => {
@@ -90,7 +101,7 @@ describe('createBodyTextureSlots', () => {
     await vi.waitFor(() => expect(slot.state().kind).toBe('ready'));
     slot.release();
 
-    expect(sinks.earthRenderer.clearMap).toHaveBeenCalledWith('clouds');
+    expect(clearBodyMap).toHaveBeenCalledWith(EARTH.resources.maps, 'clouds');
     expect(sinks.cloudShellRenderer.clearTexture).toHaveBeenCalledOnce();
     expect(sinks.texturedBodyRenderer.clearMap).not.toHaveBeenCalled();
   });
@@ -142,6 +153,6 @@ describe('createBodyTextureSlots', () => {
     expect(sinks.atmosphereShellRenderer.setRingTexture).toHaveBeenCalledTimes(1);
     expect(sinks.atmosphereShellRenderer.setRingTexture).toHaveBeenCalledWith('saturn', bitmap);
     expect(sinks.texturedBodyRenderer.setMap).not.toHaveBeenCalled();
-    expect(sinks.earthRenderer.setMap).not.toHaveBeenCalled();
+    expect(setBodyMap).not.toHaveBeenCalled();
   });
 });

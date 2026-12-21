@@ -5,10 +5,11 @@
  * line in `FRAME_ORDER`; both rows read the SAME `prepareBodySurfaceFrame` memo. An
  * empty cut or unengaged atlas is the ordinary pre-residency picture: `enabled`
  * returns false and the globe covers the cap. The engaged body's
- * `SURFACE_TILE_REGISTRY` row picks the shading; effect maps come from `earthRenderer`, the
+ * `SURFACE_TILE_REGISTRY` row picks the shading; effect maps come from Earth's map layers, the
  * site bodies' sun shadows from core's `meshBodyRenderer`.
  */
 
+import { bodyMapView } from '../../../../../services/gpu/resources/bodyMapView';
 import type { ContentPass } from '../../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../../@types/BodyRuntime';
 import type { BodyTextureId } from '../../../../../@types/data/BodyTextureId';
@@ -54,7 +55,7 @@ export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
       const hostId = view.slab.frame.hostId;
       const spec = surfaceTileSpecOf(hostId);
       if (spec === null) return;
-      const earthRenderer = runtime.earthRenderer;
+      const earthMaps = runtime.earthRenderer.resources.maps;
 
       const prepared = prepareBodySurfaceFrame(state, ctx, view);
       if (prepared === null) return;
@@ -65,18 +66,18 @@ export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
       const effectInputs: SurfaceEffectInputs = {
         ...(has('materialMap') && {
           materialMap: {
-            view: earthRenderer.getMapView('material'),
+            view: bodyMapView(earthMaps, 'material'),
             oceanRoughness: state.settings.earth.oceanRoughness,
           },
         }),
         ...(has('nightLights') && {
           nightLights: {
-            view: earthRenderer.getMapView('night'),
+            view: bodyMapView(earthMaps, 'night'),
           },
         }),
         ...(has('cloudShadows') && {
           cloudShadows: {
-            view: earthRenderer.getMapView('clouds'),
+            view: bodyMapView(earthMaps, 'clouds'),
             // The shadow on a patch and on the base globe dissolve together.
             strength:
               EARTH_SURFACE_PARAMS.cloudShadowStrength *

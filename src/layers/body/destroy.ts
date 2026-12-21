@@ -7,6 +7,7 @@
  */
 
 import type { BodyRuntime } from './@types/BodyRuntime';
+import { destroyRenderer } from '../../services/gpu/destroyRenderer';
 
 export function destroy(runtime: BodyRuntime): void {
   runtime.readoutGate.cancel();
@@ -22,5 +23,5 @@ export function destroy(runtime: BodyRuntime): void {
   runtime.texturedBodyRenderer.destroy();
   runtime.terrainPickMarkerRenderer.destroy();
   runtime.surfaceTileRenderer.destroy();
-  runtime.earthRenderer.destroy();
+  destroyRenderer(runtime.earthRenderer);
 }

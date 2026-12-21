@@ -40,13 +40,12 @@ export async function create(deps: LayerCoreDeps<BodyFacts>): Promise<BodyRuntim
   const reversedZ = SLAB_REVERSED_Z[NEAR0]!;
   // Read once: pipelines are built here and never rebuilt, so no live listener.
   const horizonConstants = horizonLookupConstants(!isCoarsePointer());
-  const earthRenderer = createEarthRenderer(
-    device,
-    HDR_TARGET_FORMAT,
-    FOREGROUND_DEPTH_FORMAT,
+  const earthRenderer = createEarthRenderer(device, {
+    targetFormat: HDR_TARGET_FORMAT,
+    depthFormat: FOREGROUND_DEPTH_FORMAT,
     reversedZ,
     horizonConstants,
-  );
+  });
   const surfaceTileRenderer = createSurfaceTileRenderer(
     device,
     HDR_TARGET_FORMAT,

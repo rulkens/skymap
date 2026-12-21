@@ -1,6 +1,6 @@
 import { compilePipeline } from '../../../packages/shared/src/services/gpu/pipelines/compilePipeline';
 import type { LegacyRenderer } from '../../@types/rendering/LegacyRenderer';
-import type { Ready } from '../../@types/rendering/Ready';
+import type { ReadyView } from '../../@types/rendering/ReadyView';
 import type { Renderer } from '../../@types/rendering/Renderer';
 
 const views = new WeakMap<Renderer, object>();
@@ -17,16 +17,16 @@ const views = new WeakMap<Renderer, object>();
 export function ready<T extends Renderer | LegacyRenderer>(
   device: GPUDevice,
   renderer: T,
-): Ready<T> | null {
+): ReadyView<T> | null {
   if ('pipelineSpecs' in renderer) {
     let allReady = true;
     for (const spec of renderer.pipelineSpecs) {
       if (compilePipeline(device, spec).value === null) allReady = false;
     }
-    return allReady ? (renderer as Ready<T>) : null;
+    return allReady ? (renderer as ReadyView<T>) : null;
   }
   const cached = views.get(renderer);
-  if (cached) return cached as Ready<T>;
+  if (cached) return cached as ReadyView<T>;
   const pipelines: Record<string, GPURenderPipeline | GPUComputePipeline | null> = {};
   let allReady = true;
   for (const [name, spec] of Object.entries(renderer.specs)) {
@@ -36,5 +36,5 @@ export function ready<T extends Renderer | LegacyRenderer>(
   if (!allReady) return null;
   const view = { ...renderer, pipelines };
   views.set(renderer, view);
-  return view as Ready<T>;
+  return view as ReadyView<T>;
 }

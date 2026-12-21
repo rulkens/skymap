@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fakeGpuDevice } from '../../helpers/gpu/fakeGpuDevice';
+import type { Renderer } from '../../../src/@types/rendering/Renderer';
 import { destroyRenderer } from '../../../src/services/gpu/destroyRenderer';
 
 describe('destroyRenderer', () => {
@@ -20,7 +21,7 @@ describe('destroyRenderer', () => {
         scalar: 3,
         none: null,
       },
-    });
+    } as unknown as Renderer);
     expect(destroy).toHaveBeenCalledTimes(4);
     expect(device_destroy).not.toHaveBeenCalled();
   });

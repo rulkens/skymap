@@ -2,12 +2,13 @@
  * earthPass: Earth's `'body'`-slab content row, the base globe in `foreground:0`;
  * the detail patches over it are `surfaceTilesPass`. Earth's `body-m` row is itself
  * the visibility gate (culled at sub-pixel, absent past the foreground band), so
- * `enabled` checks only the host id. `earthRenderer.draw` writes ONE non-dynamic
+ * `enabled` checks only the host id. `drawEarth` writes ONE non-dynamic
  * uniform buffer, so draw at most once per frame. The globe is ALWAYS drawn, at the
  * datum's inner bound, so it cannot occlude relief and covers ground no resident
  * patch does yet.
  */
 
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
@@ -20,6 +21,7 @@ import { sunDirLocal } from '../../../../utils/camera/bodyCompose/sunDirLocal';
 import { sunAngularRadiusRad } from '../../../../utils/camera/bodyCompose/sunAngularRadiusRad';
 import { NO_HORIZON_RECT, WHOLE_GLOBE_HORIZON_RECT } from '../../../../data/gpu/horizonRects';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
+import { drawEarth } from '../render/draw/drawEarth';
 import { packEarthSurfaceUniforms } from '../render/packEarthSurfaceUniforms';
 import { EARTH_SURFACE_PARAMS } from '../../surfaceTiles/format/data/earthSurfaceParams';
 import { CLOUD_SHELL_PARAMS } from '../../clouds/data/cloudShellParams';
@@ -30,17 +32,17 @@ import { prepareBodySurfaceFrame } from '../../slabs/present/prepareBodySurfaceF
 import { viewFlipsWinding } from '../../../../utils/camera/viewRig/viewFlipsWinding';
 
 export function earthPass(runtime: BodyRuntime): ContentPass {
-  return {
+  return defineContentPass({
     name: 'earth',
 
-    drawRenderers: () => ({ earthRenderer: runtime.earthRenderer }),
+    drawRenderers: () => ({ earth: runtime.earthRenderer }),
     pickRenderers: (state) => ({ bodyPickRenderer: state.gpu.bodyPickRenderer }),
 
     enabled(_state, _ctx, view) {
       return view.slab.frame.kind === 'body-m' && view.slab.frame.hostId === 'earth';
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { earth }) {
       const prepared = prepareBodySurfaceFrame(state, ctx, view);
       if (prepared === null) return;
       const { body, bodyState: earthState, radiusM } = prepared;
@@ -62,8 +64,9 @@ export function earthPass(runtime: BodyRuntime): ContentPass {
       );
       const cloudShadowStrength = EARTH_SURFACE_PARAMS.cloudShadowStrength * cloudFade;
 
-      runtime.earthRenderer.draw(
+      drawEarth(
         pass,
+        earth,
         packEarthSurfaceUniforms(
           mvp,
           sun,
@@ -78,7 +81,7 @@ export function earthPass(runtime: BodyRuntime): ContentPass {
           state.settings.earth.ambientLight,
           state.settings.earth.oceanRoughness,
           sunAngularRadiusRad(earthState.positionMpc, RENDER_ORIGIN_MPC),
-          runtime.earthRenderer.hasMap('horizon') &&
+          earth.resources.maps.committed.has('horizon') &&
             !state.settings.surfaceTileDebug.overlays['terrain-no-shadows']
             ? WHOLE_GLOBE_HORIZON_RECT
             : NO_HORIZON_RECT,
@@ -109,5 +112,5 @@ export function earthPass(runtime: BodyRuntime): ContentPass {
         packedId: packPickWord(runtime.pickCodes.pickCodeOf('earth'), 0),
       });
     },
-  };
+  });
 }
