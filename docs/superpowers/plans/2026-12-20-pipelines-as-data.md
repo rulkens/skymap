@@ -500,6 +500,47 @@ Renderer tests drop their compile assertions, so a renderer test stays a draw te
 - spec and ADR 0018, edited in place: the Decision says "first use, gated by the executor"; the Rejected list gains "await at boot", with the numbers above;
 - `docs/RENDERER.md`: a landmine entry saying that a row must declare every pipeline it draws, or `pipeline()` throws.
 
+### Task 20: The atmosphere bake runs on first show, with parallel multi-scatter rays
+
+Owner ruling 2026-12-21, ask Wsv2: bake on first show plus a parallel multi-scatter shader, in this PR as its own commits.
+
+**Why:** the remaining 1.3 s boot freeze on the phone is the `atmosphere-startup-bake` submit (`atmosphereShellRenderer.ts`, about lines 375–401).
+
+- It is real GPU work, about 150 ms per body. A 1×1 warm-up dispatch took 31–35 ms and changed nothing.
+- The cost is linear in body count, and 9 bodies are baked.
+- The boot view draws one atmosphere, Earth's.
+- `multiScatterLut.wesl` runs each texel's 64 rays × 20 steps serially in one thread, which makes 1,024 threads per body.
+
+**20a: parallel multi-scatter.**
+
+- One workgroup per texel, with `SQRT_SAMPLES²` = 64 threads, one ray each. `lum` and `fms` are summed in `var<workgroup>` memory, and one thread writes the texel.
+- The dispatch becomes (32, 32) workgroups.
+- The math per ray is unchanged.
+
+**Verification:**
+
+- On a real GPU, read back the LUT from the old and the new shader for Earth and Jupiter. The maximum relative difference must be below 1e-3, with only summation order differing. Use a scratch Playwright page against the dev server; this is not a unit test.
+- On the phone, measure the per-body bake time before and after.
+
+**20b: bake on first show.**
+
+- The startup-bake block is deleted.
+- The renderer exposes `ensureBaked(encoder, bodyId)`, which encodes that body's transmittance and multi-scatter passes once.
+- Every encode that reads a body's LUTs calls it first, in the same encoder: sky-view, aerial perspective, and the probe sky. Pass order supplies the barrier, so the LUTs are valid in the same frame and no fallback is drawn.
+- The body roster (`atmosphereRosterPlanner.ts`) decides which bodies encode, so only bodies that are shown are ever baked.
+
+**Tests (fake device):**
+
+- `no bake is encoded at create`;
+- `the first encode for a body bakes that body only`;
+- `a later encode does not bake it again`.
+
+**Done when:**
+
+- typecheck, lint and tests pass;
+- the shots at `#focus=body-earth`, `#focus=body-jupiter` and `#focus=body-mars` match their before shots, which need a dash check;
+- phone: the boot freeze is gone, measured as 3 interleaved cold boots of the main preview against the branch.
+
 ## Definition of Done
 
 - [ ] `packages/shared/src/services/gpu/pipelines/` exists with `renderPipeline`, `computePipeline`,
