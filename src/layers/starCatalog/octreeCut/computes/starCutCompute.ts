@@ -1,18 +1,26 @@
-/**
- * starCutCompute — the survey stars' octree cut, taken on the GPU from the
- * inputs the Layer's planner set this frame. A sky capture's own cut is not
- * this row's: the first capture face to draw submits it (`octreeCutGpu`).
- */
-
 import type { ContentCompute } from '../../../../@types/engine/frame/ContentCompute';
+import { computeDef } from '../../../../services/engine/frame/computeDef';
 import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
+import { encodeStarCut } from '../render/encode/encodeStarCut';
 
+/**
+ * the survey stars' octree cut, taken on the GPU from the inputs the Layer's
+ * planner set this frame. A sky capture's own cut is not this row's: the first capture face to
+ * draw submits it (`submitStarCaptureCut`).
+ */
 export function starCutCompute(runtime: StarCatalogRuntime): ContentCompute {
-  return {
+  return computeDef({
     name: 'star-cut',
     scope: 'once',
-    encode(encoder, _ctx, _state, claimTimestampWrites) {
-      runtime.renderer.encodeCut(encoder, claimTimestampWrites);
+    // The cut's kernels compile only once a catalog is committed and a cut planned.
+    encodeRenderers: () => ({
+      survey:
+        runtime.frameCut.inputs !== null && runtime.surveys.size > 0 ? runtime.renderer : null,
+    }),
+    encode(encoder, _ctx, _state, claimTimestampWrites, { survey }) {
+      const { inputs, recut } = runtime.frameCut;
+      if (inputs !== null)
+        encodeStarCut(encoder, survey, runtime.surveys, inputs, recut, claimTimestampWrites);
     },
-  };
+  });
 }

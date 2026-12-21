@@ -1,51 +1,49 @@
-/**
- * create — the five handles, in construction order: the pick impostor, the
- * generated cloud, its two-pass renderer, the additive upsample (shared by
- * the aggregate offscreen and the field targets), and the v2 field's slot,
- * which builds no host until the field part is on.
- */
-
 import type { LayerCoreDeps } from '../../@types/engine/layer/LayerCoreDeps';
 import type { MilkyWayRuntime } from './@types/MilkyWayRuntime';
 
 import { SLAB_REVERSED_Z, NEAR0 } from '../../services/engine/frame/slabs';
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { createMilkyWayPickRenderer } from './picking/render/milkyWayPickRenderer';
-import { createMilkyWayCloud } from './cloud/render/milkyWayCloud';
 import { createMilkyWayCloudRenderer } from './cloud/render/milkyWayCloudRenderer';
 import { MILKY_WAY_ENTRY } from './sources/milky-way';
-import { createAdditiveUpsample } from '../../services/gpu/passes/additiveUpsample';
-import { createShaderModuleWithDevLog } from '../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { createFieldHostSlot } from './field/host/subsystems/createFieldHostSlot';
-import { createGalaxyFieldHost } from './field/host/subsystems/createGalaxyFieldHost';
+import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/upsample/render/additiveUpsampleRenderer';
+import { createFieldRig } from './field/stages/utils/createFieldRig';
+import { createFieldState } from './field/stages/utils/createFieldState';
 import { milkyWayFieldHostTuningFor } from './field/host/utils/milkyWayFieldHostTuningFor';
 import { DUST_MAP_FORMAT } from './field/host/data/dustMapFormat';
-import { APP_FIELD_TARGET_IDS } from './field/data/appFieldTargetIds';
 
+/**
+ * the five handles, in construction order: the pick impostor, the
+ * cloud's generation record, its two-pass renderer, the additive upsample (shared by
+ * the aggregate offscreen and the field targets), and the v2 field's renderers and state,
+ * which allocate and compile nothing until the field part is on.
+ */
 export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
   const pickCode = deps.pickCode(MILKY_WAY_ENTRY.id);
+  const pickRenderer = createMilkyWayPickRenderer(deps.ctx.device, {
+    reversedZ: SLAB_REVERSED_Z[NEAR0]!,
+  });
+  const cloudRenderer = createMilkyWayCloudRenderer(deps.ctx.device, {
+    targetFormat: HDR_TARGET_FORMAT,
+  });
+  const additiveUpsample = createAdditiveUpsampleRenderer(deps.ctx.device, {
+    targetFormat: HDR_TARGET_FORMAT,
+  });
+  const field = createFieldRig(deps.ctx.device, {
+    hdrFormat: HDR_TARGET_FORMAT,
+    dustMapFormat: DUST_MAP_FORMAT,
+  });
   return {
     pickCode,
-    pickRenderer: createMilkyWayPickRenderer(deps.ctx, SLAB_REVERSED_Z[NEAR0]!, pickCode),
-    // Generates nothing yet: `milkyWayPlanner` reconciles it on the live setting
-    // the first frame v1 draws.
-    cloud: createMilkyWayCloud(deps.ctx.device),
-    cloudRenderer: createMilkyWayCloudRenderer({
-      device: deps.ctx.device,
-      targetFormat: HDR_TARGET_FORMAT,
-    }),
-    additiveUpsample: createAdditiveUpsample(deps.ctx.device, HDR_TARGET_FORMAT),
-    fieldHost: createFieldHostSlot({
-      create: () =>
-        createGalaxyFieldHost(deps.ctx.device, {
-          makeShader: (code, label) => createShaderModuleWithDevLog(deps.ctx.device, code, label),
-          hdrFormat: HDR_TARGET_FORMAT,
-          dustMapFormat: DUST_MAP_FORMAT,
-          targetIds: APP_FIELD_TARGET_IDS,
-          // The app renders on demand, and the landing sets `invMeanNorm`.
-          onIsmMapLanded: deps.requestRender,
-        }).host,
-      tuningFor: milkyWayFieldHostTuningFor(),
-    }),
+    pickRenderer,
+    // Generates nothing yet: `milkyWayPlanner` reconciles it on the live setting the first frame
+    // v1 draws.
+    cloud: { buffers: null, starCount: 0, inFlight: false, released: false },
+    cloudRenderer,
+    additiveUpsample,
+    field,
+    fieldState: createFieldState(field.ism, deps.requestRender),
+    fieldTuningFor: milkyWayFieldHostTuningFor(),
+    requestRender: deps.requestRender,
   };
 }

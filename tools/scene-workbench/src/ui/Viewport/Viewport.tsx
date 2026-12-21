@@ -22,10 +22,11 @@ import {
 } from '../../render/renderResources';
 import { createSceneCameraUniform, type SceneCameraUniform } from '../../render/sceneCameraUniform';
 import { sceneCameraView } from '../../render/sceneCameraView';
-import {
-  createOutlineOverlayRenderer,
-  type OutlineOverlayRenderer,
-} from '../../render/outlineOverlayRenderer';
+import { createOutlineOverlayRenderer } from '../../render/outlineOverlayRenderer';
+import { drawOutlineOverlay } from '../../render/draw/drawOutlineOverlay';
+import type { OutlineOverlayRenderer } from '../../../@types/OutlineOverlayRenderer';
+import { destroyRenderer } from '../../../../../src/services/gpu/destroyRenderer';
+import { ready } from '../../../../../src/services/gpu/ready';
 import { createSceneRenderers, type SceneRenderers } from '../../render/sceneRenderers';
 import { selectDraftRingGroupM } from '../../state/outline/selectDraftRingGroupM';
 import { deviceLost } from '../../state/view/viewSlice';
@@ -140,7 +141,17 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
       const draftRing = selectDraftRingGroupM(state);
       if (draftRing) {
         const devicePxPerCssPx = canvas.width / Math.max(canvas.clientWidth, 1);
-        outlineOverlay.draw(pass, draftRing.ringGroupM, draftRing.closed, devicePxPerCssPx);
+        // Null while the overlay's pipelines compile: the ring simply waits a frame.
+        const overlay = ready(gpu.device, outlineOverlay);
+        if (overlay) {
+          drawOutlineOverlay(
+            pass,
+            overlay,
+            draftRing.ringGroupM,
+            draftRing.closed,
+            devicePxPerCssPx,
+          );
+        }
       }
       pass.end();
       gpu.device.queue.submit([encoder.finish()]);
@@ -160,10 +171,12 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
     })
       .then((gpu) => {
         if (disposed) return;
+        const builtRenderers = createSceneRenderers(gpu, gpu.format);
+        const builtOutline = createOutlineOverlayRenderer(gpu.device, { targetFormat: gpu.format });
         resources.gpu = gpu;
         cameraUniform = createSceneCameraUniform(gpu.device);
-        renderers = createSceneRenderers(gpu, gpu.format, cameraUniform.layout);
-        outlineOverlay = createOutlineOverlayRenderer(gpu, gpu.format, cameraUniform.layout);
+        renderers = builtRenderers;
+        outlineOverlay = builtOutline;
         void gpu.device.lost.then((info) => {
           // 'destroyed' is our own teardown, not a failure.
           if (disposed || info.reason === 'destroyed') return;
@@ -183,7 +196,7 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
       unsubscribe();
       input.destroy();
       cameraUniform?.dispose();
-      outlineOverlay?.dispose();
+      if (outlineOverlay) destroyRenderer(outlineOverlay);
       disposeScene(resources);
     };
   }, [store, registerSagaContext]);

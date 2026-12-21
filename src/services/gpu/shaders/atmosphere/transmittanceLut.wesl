@@ -7,7 +7,7 @@
 // Every other stage reads it — the multi-scatter bake and the sky-view bake use
 // it for the sun's attenuation to each march point, and the shell fragment uses
 // a RATIO of two lookups for the view-segment opacity. It is baked ONCE at
-// startup ('createAtmosphereShellRenderer', Task 5).
+// startup ('bakeAtmosphereLuts').
 //
 // ## Why a compute storage-texture write (and the fallback)
 //

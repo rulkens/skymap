@@ -5,6 +5,7 @@
  * the set, while the same body a decade closer must be in it.
  */
 
+import { fakeMeshBodyRenderer } from '../../../helpers/gpu/fakeMeshBodyRenderer';
 import { describe, expect, it } from 'vitest';
 
 import { sceneOccluderSpheres } from '../../../../src/services/engine/frame/sceneOccluderSpheres';
@@ -29,7 +30,7 @@ const STATES = deriveBodyStates(CONST_J2000);
 
 function makeState(): EngineState {
   return {
-    gpu: { meshBodyRenderer: { hasMesh: () => true } },
+    gpu: { meshBodyRenderer: fakeMeshBodyRenderer() },
   } as unknown as EngineState;
 }
 

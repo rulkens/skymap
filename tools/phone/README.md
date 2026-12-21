@@ -28,6 +28,7 @@ npm run phone -- swipe 200,780 200,300 --ms 400           # drag between two CSS
 npm run phone -- net 'focus=body-saturn' --for 20000      # cold load: /data/ requests + console
 npm run phone -- boot --url https://skymap.rulkens.com --for 15000 [--trace]  # cold boot: milestones, freeze, requests, filmstrip
 npm run phone -- trace 'tour=long-way-out' --for 5000     # frame-time summary + raw trace
+npm run phone -- close [--origin https://skymap.rulkens.com]  # close the last tool tab, or every page tab on the origin(s)
 ```
 
 A link is anything `npm run shot` takes: a share URL, a bare hash body or `?query#hash`. Its origin
@@ -54,6 +55,10 @@ native scrolling, in CSS pixels. A selector that matches nothing, or has no box,
 a link they make one. Every tab the tool attaches to ignores certificate errors and is brought to
 the front: a background tab draws nothing.
 
+Close your tabs when done: `npm run phone -- close`. `boot` closes its own tab when it finishes.
+`close --origin <o>` (repeatable) closes every page tab on that origin, background tabs included, and prints what it closed; other
+origins are never touched.
+
 ## Output
 
 - `shot`: `data/shots/phone-<subject>-<YYYYMMDD-HHMMSS>.jpg`, named like `npm run shot` from the
@@ -62,7 +67,7 @@ the front: a background tab draws nothing.
   window closed first): request count, MB on the wire, directory with its origin. `200 text/html`
   means a missing file: Vite answers it with `index.html`. Then the first 20
   console errors, warnings and uncaught exceptions. The cache is disabled for the load.
-- `boot`: opens a fresh tab, clears the origin's storage and the cache, and loads cold. Prints, in
+- `boot`: opens a fresh tab (closed again at the end), clears the origin's storage and the cache, and loads cold. Prints, in
   seconds since the document request: `fcp`, `mounted`, `ctaReady`, `loaded` (`window.__skymap.ready`),
   the longest gap between screencast frames (the splash freeze; a still page emits no frames, so the
   tail after the last frame is not counted), and the requests by directory (count, MB, first start,

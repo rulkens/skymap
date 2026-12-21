@@ -1,10 +1,3 @@
-/**
- * asteroidsSlot — the catalog's asset slot. It fetches the names and diameters files beside the
- * catalog (a few percent of its size each), so a linked asteroid's card is named and sized with no
- * palette open; both are read as views on the main thread, no decode to speak of. The committed
- * catalog is the decoded one, so the GPU upload and the CPU mirror read the same columns; commit
- * uploads the solver's rows and release destroys them.
- */
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { AsteroidCatalog } from '../@types/AsteroidCatalog';
 import type { LoadedAsteroids } from '../@types/LoadedAsteroids';
@@ -14,11 +7,20 @@ import {
   dataUrl,
   fetchWithProgress,
 } from '../../../../../packages/shared/src/services/loading/fetchWithProgress';
+import { clearAsteroidRows } from '../../kepler/render/jobs/clearAsteroidRows';
+import { uploadAsteroidRows } from '../../kepler/render/jobs/uploadAsteroidRows';
 import { runDisposableWorker } from '../../../../utils/worker/runDisposableWorker';
 import { ASTEROID_CATALOG_PATHS } from '../../../../data/asteroids/asteroidCatalogPaths';
 import { parseAsteroidDiameters } from './parseAsteroidDiameters';
 import { parseAsteroidNames } from './parseAsteroidNames';
 
+/**
+ * asteroidsSlot — the catalog's asset slot. It fetches the names and diameters files beside the
+ * catalog (a few percent of its size each), so a linked asteroid's card is named and sized with no
+ * palette open; both are read as views on the main thread, no decode to speak of. The committed
+ * catalog is the decoded one, so the GPU upload and the CPU mirror read the same columns; commit
+ * uploads the solver's rows and release destroys them.
+ */
 export function createAsteroidsSlot(
   DecodeWorker: new () => Worker,
   solver: AsteroidKeplerSolver,
@@ -52,8 +54,8 @@ export function createAsteroidsSlot(
       return { catalog, names, diameters };
     },
     commit: async ({ catalog }) => {
-      solver.upload(catalog);
+      await uploadAsteroidRows(solver, catalog);
     },
-    onRelease: () => solver.clear(),
+    onRelease: () => void clearAsteroidRows(solver),
   });
 }

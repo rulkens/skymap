@@ -1,0 +1,27 @@
+import type { TargetFormatOptions } from '../../../../../@types/rendering/TargetFormatOptions';
+import type { UpsampleRenderer } from '../../../../../@types/rendering/UpsampleRenderer';
+import { createRenderer } from '../../../createRenderer';
+import { rendererDef } from '../../../rendererDef';
+import { UPSAMPLE_SAMPLER } from './samplers/upsampleSampler';
+import { additiveUpsamplePipeline } from './pipelines/additiveUpsamplePipeline';
+
+/**
+ * additiveUpsampleRenderer — a 4-tap low-pass blit of a reduced-res offscreen, added into an
+ * `rgba16float` HDR target. It knows nothing of what the offscreen holds; the caller must
+ * satisfy two facts: the offscreen was drawn one/one additive on colour AND alpha (so it holds
+ * a per-fragment sum, not an order-dependent composite), and the summed signal is bandlimited
+ * for its resolution. Then upsampling the sum equals drawing every contributor into HDR.
+ */
+export function createAdditiveUpsampleRenderer(
+  device: GPUDevice,
+  opts: TargetFormatOptions,
+): UpsampleRenderer {
+  return createRenderer(
+    device,
+    rendererDef({
+      label: 'additiveUpsample',
+      pipelines: { upsample: additiveUpsamplePipeline(opts) },
+      resources: { sampler: UPSAMPLE_SAMPLER },
+    }),
+  );
+}

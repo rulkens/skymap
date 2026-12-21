@@ -1,5 +1,5 @@
 /**
- * packGradeUniforms — the tool-only grade trailer's uniform. `grade.wesl`'s
+ * packGradeUniforms — the tool-only grade trailer's uniform. `grade/`'s
  * binding 2 IS THE LANE AUTHORITY, and it is a bare `vec4<f32>` rather than a
  * named struct, so nothing scrapes it: a lane written to the wrong index
  * throws nothing, it just ships a vignette where a saturation belonged.
@@ -8,13 +8,13 @@
  * `u.z > 0.5`, so the boolean is carried as 1/0.
  */
 
-/** Float count of `grade.wesl`'s uniform: one `vec4<f32>`, `w` unused. */
+/** Float count of `grade/`'s uniform: one `vec4<f32>`, `w` unused. */
 export const GRADE_UNIFORM_FLOATS = 4;
 
 /** Byte size of the same, for `createBuffer`. */
 export const GRADE_UNIFORM_BUFFER_SIZE = GRADE_UNIFORM_FLOATS * 4;
 
-/** The three knobs the app has no equivalent for — see `grade.wesl`'s header. */
+/** The three knobs the app has no equivalent for — see `grade/`'s header. */
 export type GradeUniformsInput = {
   /** 1 = identity; 0 is greyscale, >1 pushes. */
   readonly saturation: number;

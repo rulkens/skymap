@@ -5,7 +5,7 @@
 // Fresnel rim needs no hit point and no normalisation.
 
 import package::lightTime::io::Uniforms;
-import package::lightTime::io::VsOut;
+import package::lib::ndcQuad::NdcQuadOut;
 
 @group(0) @binding(0) var<uniform> uniforms: Uniforms;
 
@@ -16,7 +16,7 @@ const INTENSITY: f32 = 0.35;
 const VISIBLE_FLOOR: f32 = 0.0005;
 
 @fragment
-fn fs(input: VsOut) -> @location(0) vec4<f32> {
+fn fs(input: NdcQuadOut) -> @location(0) vec4<f32> {
   let rayDir = normalize(
     uniforms.rayAxis
     + input.ndc.x * uniforms.tanHalfX * uniforms.camRight

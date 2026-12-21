@@ -1,5 +1,25 @@
+import { drawSelectionRing } from '../../../gpu/renderers/selectionRing/render/draw/drawSelectionRing';
+import { passDef } from '../passDef';
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import { NEAR0 } from '../slabs';
+import { selectionHaloOf } from '../../helpers/selectionHaloOf';
+import { liveBodyPosition } from '../../camera/bodyFrame/liveBodyPosition';
+import { sceneBodyStates } from '../sceneBodyStates';
+import { sceneOccluderBodies } from '../sceneOccluderBodies';
+import { near0RingRadiusPx } from '../../helpers/near0RingRadiusPx';
+import { overflowFade } from '../../../../utils/scene/overflowFade';
+import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
+import { near0OverlayClipScale } from '../near0OverlayClipScale';
+import { near0OverlayVpF32 } from '../near0OverlayVpF32';
+import { clampVec3Length } from '../../../../utils/math/clampVec3Length';
+import { NEAR0_FAR_CLAMP_FRACTION } from '../../../../utils/camera/frustum/foregroundFrustum';
+import { subjectOccludedByBodies } from '../../../../utils/occlusion/subjectOccludedByBodies';
+import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
+import { pinInsideNearPlane } from '../../../../utils/camera/projection/pinInsideNearPlane';
+
 /**
- * near0SelectionRingPass — the selection halo for a picked NEAR0-slab thing
+ * the selection halo for a picked NEAR0-slab thing
  * (today: a survey star), drawn OVER onto the swap chain post-tone-map.
  *
  * ## Why a NEAR0 sibling to `selectionRingPass`, and why they partition by slab
@@ -66,27 +86,10 @@
  * same authored value for anything static — only a body the clock moves needs
  * the live re-read at all.
  */
-
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { NEAR0 } from '../slabs';
-import { selectionHaloOf } from '../../helpers/selectionHaloOf';
-import { liveBodyPosition } from '../../camera/bodyFrame/liveBodyPosition';
-import { sceneBodyStates } from '../sceneBodyStates';
-import { sceneOccluderBodies } from '../sceneOccluderBodies';
-import { near0RingRadiusPx } from '../../helpers/near0RingRadiusPx';
-import { overflowFade } from '../../../../utils/scene/overflowFade';
-import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
-import { near0OverlayClipScale } from '../near0OverlayClipScale';
-import { near0OverlayVpF32 } from '../near0OverlayVpF32';
-import { clampVec3Length } from '../../../../utils/math/clampVec3Length';
-import { NEAR0_FAR_CLAMP_FRACTION } from '../../../../utils/camera/frustum/foregroundFrustum';
-import { subjectOccludedByBodies } from '../../../../utils/occlusion/subjectOccludedByBodies';
-import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
-import { pinInsideNearPlane } from '../../../../utils/camera/projection/pinInsideNearPlane';
-
-export const near0SelectionRingPass: ContentPass = {
+export const near0SelectionRingPass: ContentPass = passDef({
   name: 'near0-selection-ring',
+
+  drawRenderers: (state) => ({ selectionRingRenderer: state.gpu.selectionRingRenderer }),
 
   enabled(state, _ctx, _view) {
     if (state.gpu.selectionRingRenderer === null) return false;
@@ -99,7 +102,7 @@ export const near0SelectionRingPass: ContentPass = {
     return halo !== null && halo.slab === NEAR0;
   },
 
-  draw(pass, view, ctx, state) {
+  draw(pass, view, ctx, state, { selectionRingRenderer }) {
     const row = state.selectionRows.select;
     const halo = selectionHaloOf(row);
     if (halo === null) return;
@@ -179,8 +182,9 @@ export const near0SelectionRingPass: ContentPass = {
         bodies: sceneOccluderBodies(state, ctx),
       });
 
-    state.gpu.selectionRingRenderer!.draw(
+    drawSelectionRing(
       pass,
+      selectionRingRenderer,
       rebasedVp,
       view.viewportPx,
       ctx.drawPxPerRad,
@@ -188,4 +192,4 @@ export const near0SelectionRingPass: ContentPass = {
       occluded ? scene : undefined,
     );
   },
-};
+});

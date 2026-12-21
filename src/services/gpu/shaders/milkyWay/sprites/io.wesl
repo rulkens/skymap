@@ -31,26 +31,9 @@
 // GPUShaderModule from this shared io — so each pipeline derives its own
 // consistent layout and the trap cannot fire.
 //
-// ## Byte layout (canonical — the offset authority for the CPU packer)
-//
-//   offset 0   : cam: CameraUniforms  (80 B; viewProj 0..63, viewportPx
-//                                       64..71, pxPerRad 72..75, _pad0 76..79)
-//   offset 80  : model: mat4x4<f32>   (64 B; per-cloud world placement)
-//   offset 144 : camPosModel: vec4<f32> (the eye in the cloud's model
-//                                     space, xyz; w unused)
-//   offset 160 : _reserved: vec4<f32>  (zero, unused)
-//   offset 176 : params0: vec4<f32>   (fadeAlpha, exposure, modelScale,
-//                                       softness)
-//   offset 192 : params1: vec4<f32>   (starPxMin, starPxMax, starSizeScale,
-//                                       lodApparent)
-//   total: 208 bytes (MILKY_WAY_CLOUD_UNIFORM_BUFFER_SIZE).
-//
 // Every group is 16-byte aligned: mat4x4 and vec4 both align to 16, and the
 // embedded CameraUniforms ends at 80 (a 16-byte boundary), so 'model' lands
-// at 80 with no implicit padding. The CPU-side Float32Array must write each
-// field at the matching f32 index (viewProj 0..15, viewportPx 16..17,
-// model 20..35, camPosModel 36..39, _reserved 40..43, params0 44..47,
-// params1 48..51) or the uniforms are silently garbage.
+// at 80 with no implicit padding.
 
 import package::lib::camera::CameraUniforms;
 

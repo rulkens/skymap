@@ -93,6 +93,7 @@ import { dMaxFromAbsolute } from '../../src/utils/math/dMaxFromAbsolute';
 import { mulberry32 } from '../../packages/shared/src/utils/random/mulberry32';
 import { computeAngularWeights } from '../catalog/bias/computeAngularWeights';
 import { gaussian } from '../utils/random/gaussian';
+import type { LoadedCloud } from '../@types/catalog/LoadedCloud';
 
 /**
  * Default persistence cut in σ.  Lower = more filaments accepted as
@@ -530,7 +531,6 @@ function readMergedPositions(activeSources: ReadonlySet<SourceKey>): TaggedPosit
   // and render-time Malmquist treatments consistent.
   const sourceFiles = ALL_SOURCE_FILES.filter((s) => activeSources.has(s.key));
 
-  type LoadedCloud = { cloud: GalaxyCatalog; source: GalaxyCatalogId; angular: Float32Array };
   const loaded: LoadedCloud[] = [];
   for (const { name, source } of sourceFiles) {
     // `name` is the bare, un-tiered filename (`sdss.bin`/`glade.bin` are

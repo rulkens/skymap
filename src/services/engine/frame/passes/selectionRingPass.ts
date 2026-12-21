@@ -1,5 +1,13 @@
+import { drawSelectionRing } from '../../../gpu/renderers/selectionRing/render/draw/drawSelectionRing';
+import { passDef } from '../passDef';
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { COSMO } from '../slabs';
+import { selectionHaloOf } from '../../helpers/selectionHaloOf';
+import { selectionRingRadiusPx } from '../../helpers/selectionRingRadiusPx';
+import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
+
 /**
- * selectionRingPass — per-galaxy selection halo overlay.
+ * per-galaxy selection halo overlay.
  *
  * Lives at the HEAD of the swap-target layers (drawn post-tone-map) so
  * labels composite OVER the ring — labels carry information that should stay
@@ -33,15 +41,10 @@
  * a COSMO ring is actually visible.  See `near0SelectionRingPass`'s header for
  * the full race argument.
  */
-
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { COSMO } from '../slabs';
-import { selectionHaloOf } from '../../helpers/selectionHaloOf';
-import { selectionRingRadiusPx } from '../../helpers/selectionRingRadiusPx';
-import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
-
-export const selectionRingPass: ContentPass = {
+export const selectionRingPass: ContentPass = passDef({
   name: 'selection-ring',
+
+  drawRenderers: (state) => ({ selectionRingRenderer: state.gpu.selectionRingRenderer }),
 
   enabled(state, _ctx, _view) {
     if (state.gpu.selectionRingRenderer === null) return false;
@@ -54,7 +57,7 @@ export const selectionRingPass: ContentPass = {
     return halo !== null && halo.slab === COSMO;
   },
 
-  draw(pass, view, ctx, state) {
+  draw(pass, view, ctx, state, { selectionRingRenderer }) {
     const row = state.selectionRows.select;
     // A null descriptor is the structure arm (it renders its ring through the
     // cluster marker pass).  The descriptor carries both the radius and the
@@ -74,8 +77,9 @@ export const selectionRingPass: ContentPass = {
       state.settings.galaxyCatalogs.sizePx,
     );
 
-    state.gpu.selectionRingRenderer!.draw(
+    drawSelectionRing(
       pass,
+      selectionRingRenderer,
       view.vp,
       view.viewportPx,
       ctx.drawPxPerRad,
@@ -87,4 +91,4 @@ export const selectionRingPass: ContentPass = {
       sampledDepthOcclusion(ctx, view),
     );
   },
-};
+});

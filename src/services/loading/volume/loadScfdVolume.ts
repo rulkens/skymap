@@ -1,8 +1,4 @@
-/**
- * loadScfdVolume — one `.scfd` under the scalar-field prefix into a `GpuVolume`. The decoded cube
- * is garbage once this returns: only the texture and a copied placement, converted to Mpc, leave.
- */
-
+import { cubeModelMatrices } from '../../../utils/math/cubeModelMatrices';
 import type { GpuVolume } from '../../../@types/rendering/GpuVolume';
 import {
   decodeScalarField,
@@ -15,7 +11,12 @@ import {
   fetchWithProgress,
 } from '../../../../packages/shared/src/services/loading/fetchWithProgress';
 
-/** `stem` is the file name under the scalar-field prefix, without `.scfd`. */
+/**
+ * one `.scfd` under the scalar-field prefix into a `GpuVolume`. The decoded cube
+ * is garbage once this returns: only the texture and a copied placement, converted to Mpc, leave.
+ *
+ * `stem` is the file name under the scalar-field prefix, without `.scfd`.
+ */
 export async function loadScfdVolume(
   device: GPUDevice,
   stem: string,
@@ -48,15 +49,17 @@ export async function loadScfdVolume(
   // and it would keep its voxels alive. The copy converts both lengths and drops the voxels.
   const { frameKind, rotation, unit, origin, voxelSize, dims } = cube;
   const toMpc = VOLUME_UNIT_TO_MPC[unit];
+  const placement: GpuVolume['placement'] = {
+    frameKind,
+    rotation,
+    origin: [origin[0] * toMpc, origin[1] * toMpc, origin[2] * toMpc],
+    voxelSize: voxelSize * toMpc,
+    dims,
+  };
   return {
     texture,
-    placement: {
-      frameKind,
-      rotation,
-      origin: [origin[0] * toMpc, origin[1] * toMpc, origin[2] * toMpc],
-      voxelSize: voxelSize * toMpc,
-      dims,
-    },
+    placement,
+    ...cubeModelMatrices(placement),
     gain: 1,
     nativeBox: { offset: [0, 0, 0], scale: [1, 1, 1] },
   };

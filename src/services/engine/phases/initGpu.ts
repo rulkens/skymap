@@ -1,14 +1,3 @@
-/**
- * initGpu — bootstrap phase that acquires the WebGPU device + swap-chain context,
- * builds the shared BGL/uiCtx/fontAtlases/env-BRDF prerequisites, then constructs every GPU
- * handle via `constructGpuHandles`/`GPU_HANDLE_ROWS` (see `../gpuHandles/`). Runs
- * first because every later phase needs the device.
- *
- * `device` / `context` survive past this phase via the `phaseLocals` carrier (see
- * `BootstrapDeps`); `state.gpu.uiCtx` is a narrower home for the same two values +
- * `canvas`, also read by `applySwapFormat`/`buildSwapRenderers` on a later rebuild.
- */
-
 import { DUAL_SOURCE_FEATURE } from '../../../data/rendering/dualSourceBlend';
 import { VOLUME_PYRAMID_FORMATS } from '../../../data/volume/volumePyramidFormats';
 import {
@@ -34,6 +23,15 @@ import type { GpuHandleConstructDeps } from '../../../@types/engine/handles/GpuH
 import type { GpuHandleRow } from '../../../@types/engine/handles/GpuHandleRow';
 
 /**
+ * bootstrap phase that acquires the WebGPU device + swap-chain context,
+ * builds the uiCtx/fontAtlases/env-BRDF prerequisites, then constructs every GPU
+ * handle via `constructGpuHandles`/`GPU_HANDLE_ROWS` (see `../gpuHandles/`). Runs
+ * first because every later phase needs the device.
+ *
+ * `device` / `context` survive past this phase via the `phaseLocals` carrier (see
+ * `BootstrapDeps`); `state.gpu.uiCtx` is a narrower home for the same two values +
+ * `canvas`, also read by `applySwapFormat`/`buildSwapRenderers` on a later rebuild.
+ *
  * Bootstrap phase 1: writes every `GPU_HANDLE_ROWS` handle except the `'wireInput'`
  * rows (`pickProgram`). Mints no asset slot. Stashes `device`/`context`/`format`/
  * `unwatchHdrCapability` on `deps.phaseLocals` for `createLayers` and `destroy()`.
@@ -50,6 +48,10 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
     requiredFeatures: [DUAL_SOURCE_FEATURE, ...VOLUME_PYRAMID_FORMATS.flatMap((r) => r.features)],
   });
   state.gpu.memory = trackGpuMemory(device);
+  // Validation errors otherwise surface far from the call that caused them; logged, never thrown.
+  device.addEventListener('uncapturederror', (e) =>
+    console.error('[webgpu] uncaptured error:', e.error.message),
+  );
 
   // Assigned now so a later throw still lets `destroy()` remove the HDR listener.
   deps.cb.store.dispatch(engineHdrCapabilityChanged(hdrCapable));
@@ -79,7 +81,6 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
   const handleDeps: GpuHandleConstructDeps = {
     ctx: { device, context, canvas, format, hdrCapable },
     fontAtlases: state.gpu.fontAtlases!,
-    envBrdfLut: state.gpu.envBrdfLut!,
   };
   await constructGpuHandles(
     GPU_HANDLE_ROWS.filter((row: GpuHandleRow) => row.constructPhase !== 'wireInput'),

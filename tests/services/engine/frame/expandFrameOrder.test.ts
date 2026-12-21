@@ -14,6 +14,7 @@ import { COSMO, NEAR0, deriveSlabs } from '../../../../src/services/engine/frame
 import type { CaptureFaceInput } from '../../../../src/@types/engine/frame/CaptureFaceInput';
 import type { ContentPass } from '../../../../src/@types/engine/frame/ContentPass';
 import type { CubeFace } from '../../../../src/@types/rendering/CubeFace';
+import type { DepthSampledPasses } from '../../../../src/@types/engine/frame/DepthSampledPasses';
 import type { FrameStep } from '../../../../src/@types/engine/frame/FrameStep';
 import type { FrameStepSpec } from '../../../../src/@types/engine/frame/FrameStepSpec';
 import type { FrameInputs } from '../../../../src/services/engine/frame/expandFrameOrder';
@@ -38,6 +39,7 @@ function skyFace(face: CubeFace): CaptureFaceInput {
 function fakePass(name: string): ContentPass {
   return {
     name,
+    drawRenderers: () => ({}),
     enabled: vi.fn<ContentPass['enabled']>(() => true),
     draw: vi.fn<ContentPass['draw']>(),
   };
@@ -95,25 +97,16 @@ describe('expandFrameOrder', () => {
 
     expect(hdrNear0).toHaveLength(1);
     const merged = hdrNear0[0];
-    expect(namesOf(merged)).toEqual([
-      'milky-way-upsample',
-      'milky-way-field',
-      'milky-way',
-      'local-bubble',
-      'stellar-streams-haze-upsample',
-      'stellar-streams',
-      'light-time-spheres',
-      'star-points',
-      'star-catalog',
-      'star-upsample',
-      'structure-markers-near',
-      'constellations',
-      'body-glints',
-      'mission-glints',
-      'earth-scene-glints',
-      'probe-sphere-glints',
-      'black-hole-marker',
-    ]);
+    // The two authored hdr·NEAR0 lines (the lens line sits between them), joined in order.
+    const authored = FRAME_ORDER.filter(
+      (line) =>
+        line.kind === 'render' &&
+        line.target === 'hdr' &&
+        line.slab === NEAR0 &&
+        line.depth === undefined,
+    ).flatMap((line) => (line.kind === 'render' ? line.passes : []));
+    const composed = new Set(COMPOSED_PASSES.map((p) => p.name));
+    expect(namesOf(merged)).toEqual(authored.filter((name) => composed.has(name)));
     // The merged step bills the bare group key, as today: the roster line
     // authors no slot, and the merge keeps the first line's.
     expect(slotOf(merged)).toBeUndefined();
@@ -214,13 +207,9 @@ describe('expandFrameOrder — the per-frame fan-outs', () => {
     // The captures ride the PRELUDE computes, ahead of every other render
     // step, so a same-frame lensing draw can sample a cubemap this frame
     // actually wrote.
-    expect(steps[0]).toEqual({ kind: 'compute', name: 'flow' });
-    expect(steps[1]).toEqual({ kind: 'compute', name: 'sky-view' });
-    expect(steps[2]).toEqual({ kind: 'compute', name: 'star-cut' });
-    expect(steps[3]).toEqual({ kind: 'compute', name: 'asteroid-kepler' });
-    expect(steps[4]).toEqual({ kind: 'compute', name: 'mesh-shadows' });
-    expect(steps[5]).toBe(capture[0]);
-    expect(steps[capture.length + 5]).toEqual({ kind: 'compute', name: 'aerial-perspective' });
+    const firstCapture = steps.indexOf(capture[0]!);
+    expect(firstCapture).toBeGreaterThan(0);
+    expect(steps.slice(0, firstCapture).every((step) => step.kind === 'compute')).toBe(true);
   });
 
   it("expands a face's body slabs into depth-clearing capture steps after its COSMO/NEAR0 pair", () => {
@@ -353,21 +342,22 @@ describe('expandFrameOrder — the per-frame fan-outs', () => {
   });
 
   it('the real body roster samples depth after every opaque row and both shells', () => {
-    // The two rows in the marker READ that depth: the contact decals project
-    // onto it, and the atmosphere shell classifies each ray by it. Anything
-    // that stamps depth must therefore be listed before them, and only the
-    // meshes — which want the shell already drawn behind them — after.
+    // The marker's passes READ that depth (decals project onto it, the atmosphere shell classifies
+    // each ray by it), so whatever stamps depth is listed before the marker and only the meshes,
+    // which want the shell already drawn behind them, after. Names come from the roster itself.
+    const roster = FRAME_ORDER.flatMap((spec) =>
+      spec.kind === 'foreground' ? [spec.bodyPasses] : [],
+    )[0]!;
+    const at = roster.findIndex((entry) => typeof entry !== 'string');
+    const marker = roster[at] as DepthSampledPasses;
     const steps = program({ foregroundChain: [3] });
     const first = steps.findIndex(
       (step) => step.kind === 'render' && step.target === 'foreground:0',
     );
-    expect(namesOf(steps[first + 1])).toEqual(['contact-shadows', 'atmosphere-shell']);
-    expect(namesOf(steps[first + 2])).toEqual([
-      'mission-meshes',
-      'body-meshes',
-      'earth-scene-meshes',
-      'probe-sphere-meshes',
-    ]);
+    expect(at).toBeGreaterThan(0);
+    expect(namesOf(steps[first])).toEqual(roster.slice(0, at));
+    expect(namesOf(steps[first + 1])).toEqual(marker.sampleDepth);
+    expect(namesOf(steps[first + 2])).toEqual(roster.slice(at + 1));
   });
 
   it('refuses a body roster with a second marker', () => {

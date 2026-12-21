@@ -67,6 +67,6 @@ export function galaxyRowRuntime(
 export function starRowRuntime(
   stars: StarRowFixture,
   pickCode = testPickCode('starCatalog'),
-): Pick<StarCatalogRuntime, 'renderer' | 'chunkStreams' | 'pickCodes'> {
+): Pick<StarCatalogRuntime, 'surveys' | 'chunkStreams' | 'pickCodes'> {
   return { ...stars, pickCodes: catalogPickCodes(STAR_CATALOG_SOURCE_ROWS, pickCode) };
 }

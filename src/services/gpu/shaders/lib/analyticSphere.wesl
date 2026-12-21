@@ -91,6 +91,20 @@ import package::lib::math::PI;
 import package::lib::math::TAU;
 import package::lib::sphere::clip_from_local;
 
+// Fragment outputs of an analytic-sphere draw: the shaded colour (or pick id) and the
+// hit's own depth. Neither carries '@builtin(position)': the entry point's position
+// arrives through its input struct, and a second position-bearing struct in one linked
+// module is rejected at 'createShaderModule' after passing both the build and the linker.
+struct SphereFragOut {
+  @location(0) colour: vec4<f32>,
+  @builtin(frag_depth) depth: f32,
+};
+
+struct SpherePickOut {
+  @location(0) id: vec4<u32>,
+  @builtin(frag_depth) depth: f32,
+};
+
 // The equirectangular map-centre registration offset. WESL cannot import the TS
 // 'TEXTURE_PRIME_MERIDIAN_U', so the 0.5 is re-encoded here -- the same
 // greppable-not-importable arrangement 'earth/fragment.wesl' documents. Source

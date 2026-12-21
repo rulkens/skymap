@@ -1,7 +1,6 @@
-/** Shared by the `place:dig` stage and the debug readback. */
-
+import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { GalaxyDescription } from '../../../../../@types/galaxy/GalaxyDescription';
-import type { GalaxyFieldStageContext } from '../../@types/GalaxyFieldStageContext';
+import type { FieldStageContext } from '../../stages/@types/FieldStageContext';
 import { ISM_MAP_RINGS } from '../../ismMap/data/ismMapRings';
 import { findHiiSegment } from '../../starFormation/utils/findHiiSegment';
 import type { DigVeilBudget } from '../@types/DigVeilBudget';
@@ -9,8 +8,9 @@ import type { PlaceDigVeilDispatchInput } from '../@types/PlaceDigVeilDispatchIn
 import { ismMapGridRadiusOrDefault } from '../../ismMap/utils/ismMapGridRadiusOrDefault';
 import { ISM_MAP_AZ } from '../../ismMap/data/ismMapAz';
 
+/** Shared by the `place:dig` stage and the debug readback. */
 export function buildDigDispatchInput(
-  ctx: GalaxyFieldStageContext,
+  ctx: FieldStageContext,
   geo: GalaxyDescription,
   budget: DigVeilBudget,
 ): PlaceDigVeilDispatchInput {
@@ -18,7 +18,8 @@ export function buildDigDispatchInput(
   return {
     seed: ctx.input.seed,
     budget,
-    reservationOffset: findHiiSegment(ctx.model.hiiPack.get().segments, 'hii:dig')?.first ?? 0,
+    reservationOffset:
+      findHiiSegment(ctx.model.hiiPack.get(ctx.input).segments, 'hii:dig')?.first ?? 0,
     generatorIsFluid: ctx.input.fieldTuning.ismMap.generator === 'fluid',
     cdfRings: ISM_MAP_RINGS,
     cdfAz: ISM_MAP_AZ,
@@ -30,7 +31,6 @@ export function buildDigDispatchInput(
       warpStartRadius: geo.warpStartRadius,
       outerRadius: geo.outerRadius,
     },
-    prefixBuffer: ctx.chain.digCdfScan.prefixBuffer,
-    hiiCompsBuffer: ctx.hiiComps.getBuffer(),
+    hiiCompsBuffer: ensureBufferBytes(ctx.device, ctx.field.resources.hiiComps, 0),
   };
 }

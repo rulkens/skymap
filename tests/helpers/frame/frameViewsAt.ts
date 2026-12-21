@@ -1,11 +1,3 @@
-/**
- * Real views of a real frame — the shipped scene bodies at `simDays`, the eye at
- * `eyeMpc` looking along `forward` — one per rig `rotation` (the canvas view
- * alone by default). `distanceMpc` is the orbit distance, separate from the eye
- * so a test can put the eye anywhere and still pick which side of a
- * `cam.distance` gate it sits on.
- */
-
 import type { EngineState } from '../../../src/@types/engine/state/EngineState';
 import { deriveBodyStates } from '../../../src/services/engine/frame/deriveBodyStates';
 import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
@@ -23,11 +15,19 @@ import { mat3FromColumns } from '../../../src/utils/math/mat3FromColumns';
 import { BODY_SLAB_ROWS } from '../../../src/layers/body/slabs/present/bodySlabRows';
 import { datumOnlyTerrainHeight } from '../../../src/utils/camera/terrain/datumOnlyTerrainHeight';
 import { CONST_J2000 } from '../../../src/data/time/constJ2000';
+import { STUB_COMPOSITORS } from './stubCompositors';
 
 const FOV_Y_RAD = 1;
 const SIZE_PX = { width: 1920, height: 1080 };
 const IDENTITY: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 
+/**
+ * Real views of a real frame — the shipped scene bodies at `simDays`, the eye at
+ * `eyeMpc` looking along `forward` — one per rig `rotation` (the canvas view
+ * alone by default). `distanceMpc` is the orbit distance, separate from the eye
+ * so a test can put the eye anywhere and still pick which side of a
+ * `cam.distance` gate it sits on.
+ */
 export function frameViewsAt(input: {
   readonly eyeMpc: Readonly<Vec3>;
   readonly forward: Readonly<Vec3>;
@@ -66,7 +66,12 @@ export function frameViewsAt(input: {
   const cam = assembleOrbitCamera(pose, projection, basis, basis);
   const state = {
     booted: true,
-    gpu: { galaxyPointRenderer: {}, renderTargets: {}, galaxyPickRenderer: {}, compositor: {} },
+    gpu: {
+      galaxyPointRenderer: {},
+      renderTargets: {},
+      galaxyPickRenderer: {},
+      ...STUB_COMPOSITORS,
+    },
     terrainHeightAt: datumOnlyTerrainHeight,
     subsystems: { texturedDisks: {} },
     selectionRows: { hover: null, select: null, focus: null },

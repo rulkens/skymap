@@ -1,8 +1,8 @@
 // lib/trailOcclusion.wesl — how much of a trail point survives the frame's
 // opaque bodies: analytic eye-relative spheres plus ONE sampled depth row.
 // Declares its own '@group(0)' bindings 0-1 (as lib/sceneDepth.wesl does), so
-// every importer reserves them and puts its own resources elsewhere; trailOcclusionUniforms.ts mirrors the block
-// byte-for-byte, pinned by orbitTrailConstants.parity.test.ts.
+// every importer reserves them and puts its own resources elsewhere;
+// uploadTrailOcclusion.ts writes the block through this struct's computed layout.
 
 import package::lib::sceneDepthRay::FAR_DEPTH;
 import package::lib::sceneDepthRay::sceneRayDistance;
@@ -23,9 +23,9 @@ const DEPTH_CLEARANCE_REL: f32 = 0.01;
 // 'sceneDepth'.
 struct OcclusionUniforms {
   count: u32,
-  pad0: u32,
-  pad1: u32,
-  pad2: u32,
+  _pad0: u32,
+  _pad1: u32,
+  _pad2: u32,
   spheres: array<vec4<f32>, MAX_OCCLUDERS>,
   invMvp: mat4x4<f32>,
   camPosKm: vec3<f32>,

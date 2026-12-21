@@ -12,9 +12,6 @@ import type { GalaxyCatalogId } from '../../../@types/GalaxyCatalogId';
  *   - `procFadeOut` fades the disk out in lockstep with a famous WebP fading in;
  *     1.0 otherwise (SDSS / DSS thumbnails rely on the procedural pattern
  *     filling the ellipse).
- *
- * Layout: 12 floats = 48 bytes, three `float32x4` slots; `@location` attributes
- * step in vec4 quanta, so the nine semantic floats cost three padding floats.
  */
 export type ProceduralDiskInstance = {
   x: number;
@@ -32,8 +29,7 @@ export type ProceduralDiskInstance = {
   localIdx: number;
   /**
    * Effective amplitude `min(rawSbAmp, sbMax) * sbScale * sbBoost * brightness`,
-   * pre-scaled per frame so slider moves need no uniform change. Packed into
-   * `extras.w` (float slot 11), a padding float.
+   * pre-scaled per frame so slider moves need no uniform change.
    */
   sbAmp: number;
 };

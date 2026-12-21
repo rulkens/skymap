@@ -13,11 +13,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { planetsPass } from '../../../../../src/layers/body/spheres/passes/planetsPass';
 import { texturedBodiesPass } from '../../../../../src/layers/body/spheres/passes/texturedBodiesPass';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
-import { INSTANCE_FLOATS } from '../../../../../src/layers/body/spheres/render/planetRenderer';
+import { SCENE_PLANETS } from '../../../../../src/data/bodies/scenePlanets';
 import { BODY_PICK_MIN_RADIUS_PX } from '../../../../../src/services/engine/helpers/minPickRadiusMpc';
 import { RENDER_ORIGIN_MPC } from '../../../../../src/data/renderOrigin';
 import { sunDirLocal } from '../../../../../src/utils/camera/bodyCompose/sunDirLocal';
 import { makeSlab } from '../../../../fixtures/makeSlab';
+import type { PlanetInstance } from '../../../../../src/layers/body/spheres/@types/PlanetInstance';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
 import type { SceneBodyId } from '../../../../../src/@types/scene/SceneBodyId';
@@ -44,11 +45,37 @@ import { composeBodySlabMvp } from '../../../../../src/utils/camera/bodyCompose/
 import { bodySlabCamLocal } from '../../../../../src/utils/camera/bodyCompose/bodySlabCamLocal';
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 import { bodyPickCodes } from '../../../../support/layerPickCodes';
+import { residentMapsRuntime } from '../../../../helpers/residentMapsRuntime';
+
+vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickSphere', () => ({
+  drawBodyPickSphere: (
+    pass: unknown,
+    r: { drawSphere(p: unknown, a: unknown): void },
+    args: unknown,
+  ) => r.drawSphere(pass, args),
+}));
 
 type SeededPlanet = PlanetBody & Pick<BodyState, 'positionMpc' | 'orientation'>;
 // Production reads the static scene tables, so `makeCtx` pins the snapshot to the fixture bodies.
 vi.mock('../../../../../src/services/engine/frame/sceneBodyStates', () => ({
   sceneBodyStates: vi.fn(),
+}));
+
+// The draw functions are their own files (tested with the renderers); here the stubs' `draw` spies stand in.
+vi.mock('../../../../../src/layers/body/spheres/render/draw/drawPlanet', () => ({
+  drawPlanet: (
+    pass: unknown,
+    planet: { draw: (...a: unknown[]) => void },
+    index: number,
+    instance: unknown,
+  ) => planet.draw(pass, SCENE_PLANETS[index]!.id, instance),
+}));
+vi.mock('../../../../../src/layers/body/spheres/render/draw/drawTexturedBody', () => ({
+  drawTexturedBody: (
+    pass: unknown,
+    body: { draw: (...a: unknown[]) => void },
+    ...rest: unknown[]
+  ) => body.draw(pass, ...rest),
 }));
 
 const mvpMock = composeBodySlabMvp as unknown as ReturnType<typeof vi.fn>;
@@ -116,7 +143,7 @@ function makeBodyView(bodyId: SceneBodyId): SlabView {
 
 function makeRendererSpy() {
   return {
-    draw: vi.fn<(pass: GPURenderPassEncoder, bodyId: string, instance: Float32Array) => void>(),
+    draw: vi.fn<(pass: GPURenderPassEncoder, bodyId: string, instance: PlanetInstance) => void>(),
   };
 }
 
@@ -131,10 +158,8 @@ function makePartitionFixture() {
   const runtime = {
     pickCodes: bodyPickCodes(),
     planetRenderer: makeRendererSpy(),
-    texturedBodyRenderer: {
-      draw: vi.fn(),
-      hasMap: (id: string, kind: string) => id === 'mars' && kind === 'surface',
-    },
+    texturedBodyRenderer: { draw: vi.fn() },
+    ...residentMapsRuntime(['mars:surface']),
   };
   const state = { gpu: {} } as unknown as EngineState;
   return {
@@ -161,11 +186,17 @@ describe('planetsPass.draw — one body per row (partition boundary)', () => {
     const renderer = runtime.planetRenderer;
     const ctx = makeCtx(bodies);
 
-    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state); // textured row
-    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('moon')), ctx, state); // glint row
+    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state, {
+      planetRenderer: renderer,
+    } as never); // textured row
+    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('moon')), ctx, state, {
+      planetRenderer: renderer,
+    } as never); // glint row
     expect(renderer.draw).not.toHaveBeenCalled();
 
-    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state); // flat row
+    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state, {
+      planetRenderer: renderer,
+    } as never); // flat row
     expect(renderer.draw).toHaveBeenCalledTimes(1);
     expect(renderer.draw.mock.calls[0]![1]).toBe('mercury'); // this row's bodyId
   });
@@ -183,11 +214,13 @@ describe('planetsPass.draw — one body per row (partition boundary)', () => {
       const view = makeBodyView(asSceneBodyId(id));
 
       const beforeP = planetsRenderer.draw.mock.calls.length;
-      planets.draw(PASS_STUB, view, ctx, state);
+      planets.draw(PASS_STUB, view, ctx, state, {
+        planetRenderer: planetsRenderer,
+      } as never);
       if (planetsRenderer.draw.mock.calls.length > beforeP) drawnByPlanets.add(id);
 
       const beforeT = texturedRenderer.draw.mock.calls.length;
-      textured.draw(PASS_STUB, view, ctx, state);
+      textured.draw(PASS_STUB, view, ctx, state, { texturedBody: texturedRenderer } as never);
       if (texturedRenderer.draw.mock.calls.length > beforeT) drawnByTextured.add(id);
     }
 
@@ -207,7 +240,9 @@ describe('planetsPass.draw — the f64 seam and packed record layout', () => {
     const view = makeBodyView(asSceneBodyId('mercury'));
     const mercury = bodies[0]!;
 
-    planets.draw(PASS_STUB, view, ctx, state);
+    planets.draw(PASS_STUB, view, ctx, state, {
+      planetRenderer: renderer,
+    } as never);
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const call = mvpMock.mock.calls[0]!;
@@ -224,33 +259,30 @@ describe('planetsPass.draw — the f64 seam and packed record layout', () => {
     expect(renderer.draw).toHaveBeenCalledTimes(1);
   });
 
-  it('packs albedo@16..18, sunDirLocal@20..22 and camPosLocal@24..26 into a 28-float record', () => {
+  it('hands the renderer albedo, sunDirLocal and camPosLocal as named fields', () => {
     const { state, bodies, runtime, planets } = makePartitionFixture();
     const renderer = runtime.planetRenderer;
     const ctx = makeCtx(bodies);
     const mercury = bodies[0]!;
 
-    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state);
+    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state, {
+      planetRenderer: renderer,
+    } as never);
 
-    const [, bodyId, staging] = renderer.draw.mock.calls[0]!;
+    const [, bodyId, instance] = renderer.draw.mock.calls[0]!;
     expect(bodyId).toBe('mercury');
-    expect(staging).toHaveLength(INSTANCE_FLOATS);
-    expect(staging[16]).toBeCloseTo(mercury.albedo[0]);
-    expect(staging[17]).toBeCloseTo(mercury.albedo[1]);
-    expect(staging[18]).toBeCloseTo(mercury.albedo[2]);
-    expect(staging[19]).toBe(0); // albedo pad
+    expect(instance.mvp).toHaveLength(16);
+    expect(instance.albedo[0]).toBeCloseTo(mercury.albedo[0]);
+    expect(instance.albedo[1]).toBeCloseTo(mercury.albedo[1]);
+    expect(instance.albedo[2]).toBeCloseTo(mercury.albedo[2]);
 
     const expectedSun = sunDirLocal(mercury.positionMpc, RENDER_ORIGIN_MPC, mercury.orientation);
-    expect(staging[20]).toBeCloseTo(expectedSun[0]);
-    expect(staging[21]).toBeCloseTo(expectedSun[1]);
-    expect(staging[22]).toBeCloseTo(expectedSun[2]);
-    expect(staging[23]).toBe(0); // sunDir pad
+    expect(instance.sunDir[0]).toBeCloseTo(expectedSun[0]);
+    expect(instance.sunDir[1]).toBeCloseTo(expectedSun[1]);
+    expect(instance.sunDir[2]).toBeCloseTo(expectedSun[2]);
 
-    // camPosLocal is mocked: pin the PACKED value to the mock's return.
-    expect(staging[24]).toBe(Math.fround(MOCK_CAM_LOCAL[0]));
-    expect(staging[25]).toBe(Math.fround(MOCK_CAM_LOCAL[1]));
-    expect(staging[26]).toBe(Math.fround(MOCK_CAM_LOCAL[2]));
-    expect(staging[27]).toBe(0); // camPosLocal pad
+    // camPosLocal is mocked: pin the handed value to the mock's return.
+    expect(instance.camPos).toEqual(MOCK_CAM_LOCAL);
   });
 });
 
@@ -281,15 +313,19 @@ describe('planetsPass.drawPick', () => {
     const planets = planetsPass({
       pickCodes: bodyPickCodes(),
       planetRenderer: makeRendererSpy(),
-      texturedBodyRenderer: {
-        hasMap: (id: string, kind: string) => id === 'mars' && kind === 'surface',
-      },
+      ...residentMapsRuntime(['mars:surface']),
     } as unknown as BodyRuntime);
     const ctx = makeCtx(bodies);
 
-    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state); // flat
-    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state); // textured
-    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('moon')), ctx, state); // glint
+    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state, {
+      picks: state.gpu.bodyPickRenderer,
+    } as never); // flat
+    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state, {
+      picks: state.gpu.bodyPickRenderer,
+    } as never); // textured
+    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('moon')), ctx, state, {
+      picks: state.gpu.bodyPickRenderer,
+    } as never); // glint
     expect(pickRenderer.drawSphere).toHaveBeenCalledTimes(2);
   });
 
@@ -306,7 +342,7 @@ describe('planetsPass.drawPick', () => {
     const planets = planetsPass({
       pickCodes: bodyPickCodes(),
       planetRenderer: makeRendererSpy(),
-      texturedBodyRenderer: { hasMap: () => false },
+      ...residentMapsRuntime(),
     } as unknown as BodyRuntime);
     const state = { gpu: { bodyPickRenderer: { drawSphere: vi.fn() } } } as unknown as EngineState;
     const bodies: SeededPlanet[] = [{ ...bodyAt('mercury', radiusM), positionMpc: [0, 0, 0] }];
@@ -316,7 +352,9 @@ describe('planetsPass.drawPick', () => {
       drawPxPerRad: pxPerRad,
     };
 
-    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state);
+    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state, {
+      picks: state.gpu.bodyPickRenderer,
+    } as never);
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const radiusArg = mvpMock.mock.calls[0]![2] as number;

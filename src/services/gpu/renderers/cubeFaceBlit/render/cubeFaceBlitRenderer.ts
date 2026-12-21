@@ -1,0 +1,32 @@
+import type { CubeFaceBlitRenderer } from '../../../../../@types/rendering/CubeFaceBlitRenderer';
+import type { TargetFormatOptions } from '../../../../../@types/rendering/TargetFormatOptions';
+import BLIT from '../../../shaders/cubeFaceBlit/cubeFaceBlit.wesl?static';
+import { createRenderer } from '../../../createRenderer';
+import { rendererDef } from '../../../rendererDef';
+import { scratch } from '../../../resources/scratch';
+import { uniformBuffer } from '../../../resources/uniformBuffer';
+import { CUBE_FACE_BLIT_SAMPLER } from './samplers/cubeFaceBlitSampler';
+import { cubeFaceBlitPipeline } from './pipelines/cubeFaceBlitPipeline';
+
+/**
+ * cubeFaceBlitRenderer — a covering triangle that paints the current colour
+ * attachment with a cube sampled through a basis (`shaders/cubeFaceBlit`). One
+ * uniform buffer, rewritten per draw: a capture face is its own command buffer
+ * (`renderFrame`), so no second write lands before this one's submit.
+ */
+export function createCubeFaceBlitRenderer(
+  device: GPUDevice,
+  opts: TargetFormatOptions,
+): CubeFaceBlitRenderer {
+  return createRenderer(
+    device,
+    rendererDef({
+      label: 'cubeFaceBlit',
+      pipelines: { blit: cubeFaceBlitPipeline(opts) },
+      resources: {
+        uniforms: uniformBuffer(BLIT.structs.BlitUniforms.uniform.size),
+        sampler: CUBE_FACE_BLIT_SAMPLER,
+      },
+    }),
+  );
+}

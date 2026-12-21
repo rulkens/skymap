@@ -1,4 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { fakeRenderPass } from '../../../../helpers/gpu/fakePass';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
+import { ready } from '../../../../../src/services/gpu/ready';
+import { createStellarStreamsRenderer } from '../../../../../src/layers/stellarStreams/streaks/render/stellarStreamsRenderer';
+import { uploadStellarStreams } from '../../../../../src/layers/stellarStreams/streaks/render/jobs/uploadStellarStreams';
+import type { StellarStreamsPayload } from '../../../../../src/layers/stellarStreams/catalog/@types/StellarStreamsPayload';
 
 import { stellarStreamsHazePass } from '../../../../../src/layers/stellarStreams/streaks/passes/stellarStreamsHazePass';
 import { initialState } from '../../../../../src/layers/stellarStreams/state/stellarStreams/initialState';
@@ -20,17 +27,28 @@ const VIEW = {
 } as unknown as SlabView;
 
 describe('stellarStreamsHazePass', () => {
-  it("draws the haze in the target's pixels: its size, and pxPerRad scaled to its height", () => {
-    const draw = vi.fn();
-    const runtime = {
-      renderer: { hasData: () => true, draw },
-      meta: () => null,
-    } as unknown as StellarStreamsRuntime;
-    stellarStreamsHazePass(runtime).draw({} as GPURenderPassEncoder, VIEW, CTX, STATE, 1);
-    const [, which, , viewportPx, pxPerRad, , , look] = draw.mock.calls[0]!;
-    expect(which).toBe('haze');
-    expect(viewportPx).toEqual([640, 360]);
-    expect(pxPerRad).toBe(500);
-    expect(look).toBe(initialState.haze);
+  it("draws the haze in the target's pixels: its size, and pxPerRad scaled to its height", async () => {
+    const device = fakeGpuDevice();
+    const renderer = createStellarStreamsRenderer(device, { targetFormat: 'rgba16float' });
+    await compiled(device, ...Object.values(renderer.pipelines));
+    await uploadStellarStreams(renderer, {
+      records: new Float32Array(10),
+      particleCount: 1,
+    } as unknown as StellarStreamsPayload);
+    device.calls.writeBuffer.length = 0;
+    const runtime = { renderer, meta: () => null } as unknown as StellarStreamsRuntime;
+    const { pass } = fakeRenderPass(device);
+    stellarStreamsHazePass(runtime).draw(
+      pass,
+      VIEW,
+      CTX,
+      STATE,
+      { streams: ready(device, renderer)! },
+      1,
+    );
+    const words = device.calls.writeBuffer[0]!.data as Float32Array;
+    // The camera prefix: viewportPx at f32 16..17, pxPerRad at 18.
+    expect(Array.from(words.subarray(16, 18))).toEqual([640, 360]);
+    expect(words[18]).toBe(500);
   });
 });

@@ -13,8 +13,7 @@ import { describe, expect, it } from 'vitest';
 const REPO_DIR = fileURLToPath(new URL('../../', import.meta.url));
 const SHADERS = 'src/services/gpu/shaders';
 
-const ALLOWED: Readonly<Record<string, number>> = {
-};
+const ALLOWED: Readonly<Record<string, number>> = {};
 
 const TOO_SHORT = /^[A-Za-z][A-Za-z0-9]?$/;
 const SHORT_WORDS: ReadonlySet<string> = new Set(['uv', 'in', 'up', 'ao', 'PI']);

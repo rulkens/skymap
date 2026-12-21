@@ -1,16 +1,13 @@
-/**
- * milkyWayInverseModelCached — world → Milky Way model space, the inverse of
- * `milkyWayModelCached`, memoised beside it because the placement never
- * changes. The cloud's eye (`milkyWayCamPosModel`) and the field's camera
- * (`deriveFieldView`) both go through this one matrix, so the two frames
- * can't disagree. Returns the SAME `Float32Array` every call; don't mutate it.
- */
 import { mat4 } from 'wgpu-matrix';
 import { milkyWayModelCached } from './milkyWayModelCached';
 
-let cached: Float32Array | null = null;
+const INVERSE = mat4.inverse(milkyWayModelCached()) as Float32Array;
 
+/**
+ * World to Milky Way model space, the inverse of `milkyWayModelCached`. The cloud's eye and the
+ * field's camera both go through this one matrix, so the two frames cannot disagree. The same
+ * array every call: never mutate it.
+ */
 export function milkyWayInverseModelCached(): Float32Array {
-  cached ??= mat4.inverse(milkyWayModelCached()) as Float32Array;
-  return cached;
+  return INVERSE;
 }

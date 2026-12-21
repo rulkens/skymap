@@ -1,14 +1,3 @@
-/**
- * DEFAULT_RENDER_SETTINGS — the tool's boot compositing knobs. Every knob the
- * app also has is seeded from the app's OWN default constant, never a
- * hand-copied number, so a look tuned here transfers. The three tool-only
- * knobs (`saturation`, `vignette`, `gammaEncode`) default to IDENTITY, where
- * the engine skips the `grade.wesl` trailer. `starIntensity` seeds from the
- * Milky Way tuning's `exposure` (the star sprite's emission factor), NOT
- * `DEFAULT_EXPOSURE` (the post-chain multiplier). The fade block is the one
- * deliberate break from app parity.
- */
-
 import type { RenderSettings } from '../../@types/engine/RenderSettings';
 import {
   DEFAULT_BLOOM_STRENGTH,
@@ -23,6 +12,16 @@ import {
 } from '../../../../src/services/engine/galaxyGenerator/v1/milkyWayCalibration';
 import { FIELD_CALIBRATION } from '../../../../src/layers/milkyWay/field/data/fieldCalibration';
 
+/**
+ * the tool's boot compositing knobs. Every knob the
+ * app also has is seeded from the app's OWN default constant, never a
+ * hand-copied number, so a look tuned here transfers. The three tool-only
+ * knobs (`saturation`, `vignette`, `gammaEncode`) default to IDENTITY, where
+ * the engine skips the `grade/` trailer. `starIntensity` seeds from the
+ * Milky Way tuning's `exposure` (the star sprite's emission factor), NOT
+ * `DEFAULT_EXPOSURE` (the post-chain multiplier). The fade block is the one
+ * deliberate break from app parity.
+ */
 export const DEFAULT_RENDER_SETTINGS: RenderSettings = {
   exposure: DEFAULT_EXPOSURE,
   bloom: DEFAULT_BLOOM_STRENGTH,

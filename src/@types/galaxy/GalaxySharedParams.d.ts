@@ -12,7 +12,7 @@ export type GalaxySharedParams = {
   readonly diskThickness?: number;
   /**
    * Disc scale length as a FRACTION of `outerRadius`. Absent means 1/3.2, the
-   * ratio every galaxy type shares (`packGenerationUniforms`); set, it retunes
+   * ratio every galaxy type shares (`generationUniformValues`); set, it retunes
    * one galaxy's radial light profile without moving that shared constant.
    */
   readonly diskScaleLenFrac?: number;

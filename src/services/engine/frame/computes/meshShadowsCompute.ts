@@ -1,11 +1,3 @@
-/**
- * meshShadowsCompute — core's `mesh-shadows` row: every mesh body DRAWN this frame (the mesh
- * passes' own `sceneBodyPartition` bucket; a glint takes no layer) posed on its slab host and
- * handed to `meshBodyRenderer.renderShadows`, which redraws only the stale layers. Poses come
- * from the helpers `drawMeshBodiesOnRow` uses, so a layer and the draw that reads it agree.
- * Once per frame, ahead of SCENE: a shadow depends on the sun, never on the view.
- */
-
 import type { ContentCompute } from '../../../../@types/engine/frame/ContentCompute';
 import type { MeshShadowCaster } from '../../../../@types/rendering/MeshShadowCaster';
 import { MESH_PRESENTATION_IDS } from '../../../../data/bodies/meshPresentationIds';
@@ -15,15 +7,26 @@ import { meshBodySlabHostId } from '../../../../utils/meshBodies/meshBodySlabHos
 import { bodyStateInHostFrame } from '../../../../utils/scene/bodyStateInHostFrame';
 import { sunDirLocal } from '../../../../utils/camera/bodyCompose/sunDirLocal';
 import { rotateByTranspose } from '../../../../utils/math/rotateByTranspose';
+import { computeDef } from '../computeDef';
+import { encodeMeshShadows } from '../../../gpu/renderers/bodies/render/encode/encodeMeshShadows';
 import { sceneBodyStates } from '../sceneBodyStates';
 import { sceneBodyPartition } from '../sceneBodyPartition';
 
-export const meshShadowsCompute: ContentCompute = {
+/**
+ * meshShadowsCompute — core's `mesh-shadows` row: every mesh body DRAWN this frame (the mesh
+ * passes' own `sceneBodyPartition` bucket; a glint takes no layer) posed on its slab host and
+ * handed to `encodeMeshShadows`, which redraws only the stale layers. Poses come
+ * from the helpers `drawMeshBodiesOnRow` uses, so a layer and the draw that reads it agree.
+ * Once per frame, ahead of SCENE: a shadow depends on the sun, never on the view.
+ */
+export const meshShadowsCompute: ContentCompute = computeDef({
   name: 'mesh-shadows',
   scope: 'once',
-  encode(encoder, ctx, state, claimTimestampWrites) {
-    const renderer = state.gpu.meshBodyRenderer;
-    if (renderer === null || state.settings.debug.meshNoShadows) return;
+  encodeRenderers: (state) => ({
+    meshes: state.settings.debug.meshNoShadows ? null : state.gpu.meshBodyRenderer,
+  }),
+  encode(encoder, ctx, state, claimTimestampWrites, { meshes }) {
+    if (state.settings.debug.meshNoShadows) return;
     const bodyStates = sceneBodyStates(state, ctx);
     const casters: MeshShadowCaster[] = [];
     // Surface maps only split `flat` from `textured`; `meshes` never reads them.
@@ -48,11 +51,13 @@ export const meshShadowsCompute: ContentCompute = {
         groundHostId: driver?.kind === 'surfaceFixed' && driver.hostId === hostId ? hostId : null,
       });
     }
-    renderer.renderShadows(
+    encodeMeshShadows(
       encoder,
+      meshes,
+      state.meshShadows,
       casters,
       state.settings.debug.meshShadowTuning.mapPx,
       claimTimestampWrites,
     );
   },
-};
+});

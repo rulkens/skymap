@@ -1,7 +1,7 @@
 # `shared/` — the generation front-end both tiers read
 
 Turns one `GalaxyParams` preset into one `GalaxyDescription`, then hands that to
-each tier: `v1/` packs it into `GENERATION_UBO` bytes and binds them to its
+each tier: `v1/` packs it into `GENERATION_UNIFORMS` bytes and binds them to its
 compute shaders; the milkyWay Layer's `field/` builds its Gaussian mixtures from it. That is the whole
 reason this folder exists: **one galaxy, one description, two renderings.**
 
@@ -16,19 +16,17 @@ GalaxyParams
 describeGalaxy(params) → GalaxyDescription   ← every construction-time RNG draw
   ├──► v1: galaxyPopulationCountShares (light ÷ SPRITE_POPULATION_BRIGHTNESS) →
   │        splitStarBudget → carveStarLayout/carveDustLayout →
-  │        packGenerationUniforms → queue.writeBuffer → generate.wesl
+  │        generationUniformValues → writeUniformBuffer → generate.wesl
   └──► field/: buildGalaxyFieldMixture(description, …)
 ```
 
 The whole right-hand branch — how many sprites, carved into which slots, packed
 at which offset — lives under `v1/`. This folder stops at the light.
 
-`generationUboLayout.ts` (`GENERATION_UBO`) is the offset authority for every
-lane; `populationIds.ts` names the population codes the shader switches on. Both
-are hand-mirrored into `gpu/shaders/milkyWay/sprites/generate.wesl`, guarded by
-`tests/…/shared/generationShaderParity.test.ts` — no compiler enforces that seam.
-They stay here because `describeGalaxy` sizes its own arm/clump/cloud loops off
-`GENERATION_UBO`; nothing else here reads them.
+`generationUniformsLayout.ts` (`GENERATION_UNIFORMS`) is the `GenUniforms` struct's layout,
+computed from `generate.wesl`; `describeGalaxy` sizes its arm/clump/cloud loops off its array
+counts. `populationIds.ts` names the population codes the shader switches on, hand-mirrored into
+the shader and guarded by `tests/…/shared/generationShaderParity.test.ts`.
 
 ## Landmines
 
@@ -78,6 +76,5 @@ Both scale off `GalaxyDescription.luminosity`, a function of size alone.
 **Arm-table lane 7 (`age`) is analytic-field-only.** The sprite shader never
 reads it. Lanes 0-6 are what `armStarSample` consumes.
 
-**Layout edits append, never renumber.** A renumbered `GENERATION_UBO` field
-desyncs anything already reading the old offset — no error, just a float landing
-in the wrong lane.
+**Uniform edits are shader edits.** The layout comes from `GenUniforms`, so adding a field is
+a WGSL change plus a name in `generationUniformValues`; a missing or renamed one is a type error.
