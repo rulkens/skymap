@@ -68,14 +68,7 @@ export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
       }
       if (instances.length === 0) return;
       const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
-      drawBodyGlints(
-        pass,
-        markerRenderer,
-        instances,
-        rebasedVp,
-        view.viewportPx,
-        ctx.drawPxPerRad,
-      );
+      drawBodyGlints(pass, markerRenderer, instances, rebasedVp, view.viewportPx, ctx.drawPxPerRad);
     },
 
     drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
