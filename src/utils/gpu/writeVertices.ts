@@ -1,4 +1,5 @@
 import type { VertexLayout } from '../../../packages/shared/src/@types/rendering/pipelines/VertexLayout';
+import { uploadVertices } from './uploadVertices';
 import { writeInstances } from './writeInstances';
 
 // One staging per layout: `queue.writeBuffer` copies at the call, so callers share it safely.
@@ -25,11 +26,5 @@ export function writeVertices<Fields extends string>(
   }
   // The columns' type is `Fields`-generic here; `VertexLayout` ties them to the record's fields.
   writeInstances(layout.record, staging, columns as never, count);
-  device.queue.writeBuffer(
-    buffer,
-    firstVertex * layout.arrayStride,
-    staging as GPUAllowSharedBufferSource,
-    0,
-    words,
-  );
+  uploadVertices(device, buffer, layout, staging, count, firstVertex);
 }
