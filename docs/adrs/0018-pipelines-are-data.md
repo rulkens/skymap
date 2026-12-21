@@ -33,22 +33,50 @@ created inline, many with `layout: 'auto'` plus `getBindGroupLayout(i)`. That sh
 **Every pipeline is described by module-level data and built by one async materialiser. No other code
 creates a pipeline, shader module or layout.**
 
-- **Specs.** Each renderer has a sibling `<renderer>Pipelines.ts` (68 under `src/` and
-  `packages/shared/src/`). Bind-group layouts are `bindGroupLayoutSpec(…)` consts, branded and frozen;
-  shader sources are `{ label, code }` objects that come straight from the `?static` import.
-- **Materialiser.** `renderPipeline(device, spec)` and `computePipeline(device, spec)` are async and are
-  the only callers of `create*PipelineAsync`. Pipelines are cached per device, keyed by the spec's
-  content (`specKey`, so a spec function may build a fresh object per call); shader modules and layouts
-  are keyed by their module-level const. A bind group takes its layout from `bindGroupLayout(device, SPEC)`, never from a
-  pipeline.
-- **Renderers own their pipelines; rows name renderers.** `Renderer.pipelineSpecs` is built once at
-  create. A pass declares `drawRenderers` (and `pickRenderers`, a compute `encodeRenderers`), and the
-  executor derives readiness from them, so a row never repeats which pipelines its renderer fetches. A
-  renderer serving several rows hands each a facet.
+- **Specs.** Each pipeline is one file under its renderer's `render/pipelines/` (`earthPipeline.ts`,
+  a function of named options such as `{ cullMode }`); each layout is one file under `render/layouts/`.
+  Bind-group layouts are `bindGroupLayoutSpec(…)` consts, branded and frozen; shader sources are
+  `{ label, code }` objects that come straight from the `?static` import.
+- **Materialiser.** `compilePipeline(device, spec)` is the only caller of `create*PipelineAsync`
+  (through `renderPipeline` / `computePipeline`). It starts a compile on first ask and shares it with
+  every later caller; compiles are cached per device, keyed by the spec's content (`specKey`, so a
+  spec function may build a fresh object per call), and a failure logs once and is not retried.
+  Shader modules and layouts are keyed by their module-level const. A bind group takes its layout
+  from `bindGroupLayout(device, SPEC)`, never from a pipeline.
+- **Renderers are data, drawing is functions** (owner rulings 2026-12-21). A renderer is a plain
+  value, not a closure with methods and private state:
+  - **One constructor.** `createRenderer(device, rendererDef({ label, specs, resources }))` is the
+    only maker of a `Renderer` (`{ label, device, specs, resources }`, branded). `rendererDef`
+    refuses any other key. `specs` is the named record of every pipeline the renderer can draw with,
+    built once at create; `resources` is a record of `ResourceSpec`s that `createRenderer` replaces
+    with GPU objects. The kinds are listed in `src/@types/rendering/resources/`; see
+    `.claude/desk/resource-kinds.md` for the pending consolidation.
+  - **Rows declare named renderer records, the executor compiles.** A pass returns
+    `drawRenderers: () => ({ earth: runtime.earth })` (likewise `pickRenderers`, a compute row's
+    `encodeRenderers`). On first use `ready()` starts compiling every spec of each declared
+    renderer, and the row is skipped (the frame votes `loading`) until all are done. Then the row's
+    function receives `Ready<D>`: the renderer plus `pipelines`. Only `ready()` makes one, so a
+    frame function cannot be handed an uncompiled renderer and never calls `pipeline()` itself. A
+    row never names a spec, and a renderer serving several rows is declared whole by each (no facets).
+  - **Drawing is functions.** Draws, dispatches and uploads are free functions, one per file,
+    typed `DrawFn` (`draw/`), `DispatchFn` (`dispatch/`) and `JobFn` (`jobs/`). They take the
+    renderer as their first data argument: `drawEarth(pass, earth: Ready<EarthDef>, uniforms, mirrored)`.
+  - **A resource that changes holds its current GPU object in its value** (`BodyMapLayers.committed`,
+    a `GrowableBuffer`), and only its named setter swaps it (`setBodyMap`, `ensureBufferBytes`).
+  - **Uniform and instance layouts come from the shader.** The `?static` WESL import carries each
+    struct's layout (`shader.structs.X.uniform`, computed by the WGSL alignment rules).
+    `writeUniforms(layout, target, values)` and `writeInstances(layout, target, columns)` write
+    named fields at those offsets, so a hand-packed offset table cannot drift from the WGSL.
+  - **Teardown** is `destroyRenderer(renderer)`: it destroys every buffer, texture and query set
+    reachable from `resources`.
+  - **Where it lives.** The folder shape (`render/`, `draw/`, `dispatch/`, `jobs/`, `pipelines/`,
+    `layouts/`, `data/`, `utils/`, `@types/`) is in `.claude/rules/renderers.md`; the worked
+    example is Earth (`src/layers/body/earth/`).
 - **Explicit layouts only.** `'auto'` is not a legal layout.
-- **When pipelines compile.** Boot-time renderers await their pipelines in parallel. A pipeline that is
-  used only later is wrapped in `lazyCompile`: it starts compiling on first use, draws nothing while
-  pending, and wakes the render loop when it resolves.
+- **When pipelines compile.** On a renderer's first use: the executor asks every renderer a row
+  declares, so all of a renderer's specs compile in parallel on worker threads, and the row draws
+  nothing (the frame votes `loading`) until they land. A renderer a row does not declare yet (an
+  overlay that is off) compiles nothing.
 - **Scope.** The app, `packages/shared`, the dev tools under `tools/` and `packages/mcpm-workbench`.
 
 **Guards.**
@@ -69,6 +97,13 @@ capability, and samplers as specs (the last three are backlog items).
   leaves layouts untestable.
 - **Lazy compilation per pass, everywhere.** The first visible frame would then wait on compiles. It is
   kept only for pipelines that are not used at boot.
+- **A class-like `defineRenderer`** (a closure with bound methods and private `let` state; owner
+  ruling 2026-12-21). It hid state the next reader had to trace, could not be checked without a
+  device, and each method was a second way to say what a function says. Replaced by plain data plus
+  free functions.
+- **Per-row facets** (a renderer hands each row a sub-view naming the specs that row needs). Two
+  ways to declare a renderer, and a facet's spec list drifts from the draw that uses it. A renderer
+  that serves rows with different needs is split instead (see Consequences).
 - **A registry of all specs, or a builder DSL.** Nothing needs the whole set at once, and a DSL is a second
   language for what `GPURenderPipelineDescriptor` already says.
 - **Keeping `'auto'` where a layout is used by one pipeline only.** That makes two ways to declare a layout,
@@ -85,6 +120,8 @@ capability, and samplers as specs (the last three are backlog items).
 
 ### Negative
 
+- A renderer serving several rows makes every row wait for all of its specs. A variant wanted only
+  lazily is its own renderer (compositor variants, bloom film, orbit impostor, volume levels).
 - Renderer and layer factories are async, and so are the engine phases that build them.
 - A layout is written out by hand, binding by binding, where `'auto'` once inferred it.
 - The fake device's WGSL check does not cover stage visibility, which needs call-graph reachability.

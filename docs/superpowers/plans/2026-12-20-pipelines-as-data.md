@@ -569,22 +569,22 @@ A resource that a function swaps (a committed map, a resized LUT) is a `MapLayer
 
 **Waves (parallel inside a wave; every agent in its own isolation worktree, merged by the controller):**
 
-| wave | agent | scope |
-| --- | --- | --- |
-| 1 | core | the contract above, the resource materialisers, `sampler(device, SPEC)` cache, `drawMesh`, `drawFullscreen`, `bodyMapBindGroup`; earth converted as the proof; rule + desk sheet updated to the final names |
-| 1 | hasMap | `earthPass`, `texturedBodiesPass`, `bodySceneBodyPartition` read residency from the asset slot, not the renderer |
-| 1 | conventions | `noInlineTypes` at any depth + the 5 moves; `concernFolderShape` learns `draw/ dispatch/ jobs/ pipelines/ layouts/` |
-| 1 | uniform core | Task 21 uniform part 1 (`?static` `structs`, `writeUniforms`, instance writer, perf gate) — running |
-| 2 | A1 | fullscreen family on `drawFullscreen` (additiveUpsample, starAggregateUpsample, cubeFaceBlit, domeResample, letterbox, occlusionMask, compositor/bloom where they fit) |
-| 2 | A2 | the rest of `services/gpu/renderers` (labels, label3D, bodyPick, orbitTrail, sampledTrails, glints, meshBody, volumeField, …), core passes, dev overlays |
-| 2 | B1 | body: texturedBody, clouds, rings, terrainPick, lightTime, probe/mesh bodies, planets |
-| 2 | B2 | atmosphere family + aerial perspective as ONE renderer (facets out), then Task 20b as its own commit |
-| 2 | C1 | milkyWay, starCatalog |
-| 2 | C2 | galaxyCatalog, flow, asteroids, satellites, tools (galaxy-renderer, flow-workbench, scene-workbench) |
-| 2 | D | constellations, cosmicWeb*, stellarStreams, structure, zoneOfAvoidance, blackHoles, localBubble, cosmicHorizon |
-| 3 | cleanup | adapter, `LegacyRenderer`, `pipelineSpecs`, `rendererFacet` deleted; purity ratchet with an empty allowlist; folder-signature convention test (`draw/` → `DrawFn`, `dispatch/` → `DispatchFn`, `jobs/` → `JobFn`); ESLint bans `createBuffer` / `createSampler` / `createTexture` / `pipeline()` outside the materialisers; one-symbol ratchet over the new folders |
-| 3 | docs | ADR 0018, spec, `RENDERER.md`, rule file tree; absorbed backlog items deleted |
-| 4 | audit | deletion-audit over renderer tests; perf:cpu vs `before.txt`; shots |
+| wave | agent | scope | status |
+| --- | --- | --- | --- |
+| 1 | core | the contract above, the resource materialisers, `sampler(device, SPEC)` cache, `drawMesh`, `drawFullscreen`, `bodyMapBindGroup`; earth converted as the proof; rule + desk sheet updated to the final names | done (`4045937d4`) |
+| 1 | hasMap | `earthPass`, `texturedBodiesPass`, `bodySceneBodyPartition` read residency from the asset slot, not the renderer | done (`da446bfb5`) |
+| 1 | conventions | `noInlineTypes` at any depth + the 5 moves; `concernFolderShape` learns `draw/ dispatch/ jobs/ pipelines/ layouts/` | done (`9c59765a3`, ratchet `ce693d3d4` with 52 allowlisted) |
+| 1 | uniform core | Task 21 uniform part 1 (`?static` `structs`, `writeUniforms`, instance writer, perf gate) | done (`ecac258db`) |
+| 2 | A1 | fullscreen family on `drawFullscreen` (additiveUpsample, starAggregateUpsample, cubeFaceBlit, domeResample, letterbox, occlusionMask, compositor/bloom where they fit) | done (`97f4ba462`, `29c114598`) |
+| 2 | A2 | the rest of `services/gpu/renderers` (labels, label3D, bodyPick, orbitTrail, sampledTrails, glints, meshBody, volumeField, …), core passes, dev overlays | done (`d380664d4`, `f9f962fe0`, `6c944cf4f`, `d46c0bc78`, `d92ff6a8c`, `5e4fd40a8`, `8fc208e6b`, `809ad800a`); grow-on-demand fixes `0ee52506d`, `7328fcef2`, `6ba54dc1d`, `c68e238ce` |
+| 2 | B1 | body: texturedBody, clouds, rings, terrainPick, lightTime, probe/mesh bodies, planets | done (`d25e667dd`, `128236749`) |
+| 2 | B2 | atmosphere family + aerial perspective as ONE renderer (facets out), then Task 20b as its own commit | done (`e950e16b5`, `47ffb2f3d`) |
+| 2 | C1 | milkyWay, starCatalog | done (`e1e55264c`, `e7ca40d51`, `f7ec835d6`, `d4ee6f057`, `2e6c27136`) |
+| 2 | C2 | galaxyCatalog, flow, asteroids, satellites, tools (galaxy-renderer, flow-workbench, scene-workbench) | done (`c63687baf`, `54d7fc7f3`, `bc9ec4ffb`, `b416dff87`, `4d4b59352`, `9ecf1346a`, `f860b0e44`) |
+| 2 | D | constellations, cosmicWeb*, stellarStreams, structure, zoneOfAvoidance, blackHoles, localBubble, cosmicHorizon | done (`28160250d`, `90cfcdaf3`, `111b7636f`, `d7ba452ee`, `5c0f07ab4`, `0d4d9dafe`, `cff962740`) |
+| 3 | cleanup | adapter, `LegacyRenderer`, `pipelineSpecs`, `rendererFacet` deleted; purity ratchet with an empty allowlist; folder-signature convention test (`draw/` → `DrawFn`, `dispatch/` → `DispatchFn`, `jobs/` → `JobFn`); ESLint bans `createBuffer` / `createSampler` / `createTexture` / `pipeline()` outside the materialisers; one-symbol ratchet over the new folders; resource-kind consolidation (`.claude/desk/resource-kinds.md`, pending owner ruling) | not started at `71422a4bf` (`LegacyRenderer`, `rendererFacet`, the `ready()` adapter branch and `stateSpec` still in the tree) |
+| 3 | docs | ADR 0018, spec, `RENDERER.md`, rule file tree; absorbed backlog items deleted | ADR 0018, `RENDERER.md`, `.claude/rules/renderers.md` and the `CLAUDE.md` pointer done on `pdata-w3b`; spec and backlog items left |
+| 4 | audit | deletion-audit over renderer tests; perf:cpu vs `before.txt`; shots | not started |
 
 **Per wave-2 area, one pass over each file (no second sweep later):** convert every renderer to `rendererDef` + `createRenderer`, methods → one-file `draw/` `dispatch/` `jobs/` functions, passes to named records; split its `*Pipelines.ts` into `render/pipelines/` (one spec per file, named options) and `render/layouts/`, tables and formats to `data/` (was phase 3b); replace its `pack*Uniforms` / `pack*Params` / hand-packed instance writers with `writeUniforms` / the instance writer and delete their parity tests (was uniform part 2). No `let` in a factory, no app-fact mirrors, types in `@types/`. Shared allowlists and ESLint config are wave 3's; an area reports rows instead of editing them.
 
