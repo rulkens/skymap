@@ -24,8 +24,6 @@ import {
   SHELL_DEPTH_FRAME_LAYOUT,
   SKY_VIEW_PARAMS_LAYOUT,
 } from '../data/atmosphereStructLayouts';
-import { FROXEL_DIMS } from '../data/froxelVolume';
-import { FROXEL_FORMAT } from '../data/lutFormat';
 import { SKY_VIEW_LUT_SIZE } from '../data/lutSizes';
 import type { AtmosphereBundle } from '../@types/AtmosphereBundle';
 import { aerialApplyAddPipeline } from './pipelines/aerialApplyAddPipeline';
@@ -40,13 +38,7 @@ import { shellAddPipeline } from './pipelines/shellAddPipeline';
 import { shellPipeline } from './pipelines/shellPipeline';
 import { skyViewPipeline } from './pipelines/skyViewPipeline';
 import { transmittancePipeline } from './pipelines/transmittancePipeline';
-
-const FROXEL_VOLUME: Omit<GPUTextureDescriptor, 'label'> = {
-  dimension: '3d',
-  size: [FROXEL_DIMS.x, FROXEL_DIMS.y, FROXEL_DIMS.z],
-  format: FROXEL_FORMAT,
-  usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
-};
+import { FROXEL_VOLUME_TEXTURE } from './textures/froxelVolumeTexture';
 
 export function createAtmosphereRenderer(
   device: GPUDevice,
@@ -84,8 +76,8 @@ export function createAtmosphereRenderer(
           format: 'rgba8unorm',
           usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
         }),
-        froxelInScatter: textureSpec('atmosphere-froxel-inscatter', FROXEL_VOLUME),
-        froxelTransmittance: textureSpec('atmosphere-froxel-transmittance', FROXEL_VOLUME),
+        froxelInScatter: textureSpec('atmosphere-froxel-inscatter', FROXEL_VOLUME_TEXTURE),
+        froxelTransmittance: textureSpec('atmosphere-froxel-transmittance', FROXEL_VOLUME_TEXTURE),
         bundles: stateSpec('atmosphere-bundles', () => new Map<string, AtmosphereBundle>()),
         skyViewLut: stateSpec('atmosphere-skyview-lut-size', () => ({
           size: SKY_VIEW_LUT_SIZE as readonly [number, number],

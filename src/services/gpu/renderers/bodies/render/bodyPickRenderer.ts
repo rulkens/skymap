@@ -19,8 +19,6 @@ import {
 } from '../../../../../data/bodies/sphereTessellation';
 import { uvSphereMesh } from '../../../../../utils/math/uvSphereMesh';
 import type { BodyPickPointCallRecord } from '../@types/BodyPickPointCallRecord';
-import SPHERE_PICK from '../../../shaders/bodies/spherePick.wesl?static';
-import STAR_POINT_PICK from '../../../shaders/bodies/starPointPick.wesl?static';
 import { BODY_PICK_GLINT_STRIDE } from '../data/bodyPickGlintStride';
 import { BODY_PICK_INITIAL_POINTS } from '../data/bodyPickInitialPoints';
 import { BODY_PICK_MAX_SPHERE_DRAWS } from '../data/bodyPickMaxSphereDraws';
@@ -28,9 +26,6 @@ import { BODY_PICK_SLOT_STRIDE } from '../data/bodyPickSlotStride';
 import { bodyPickGlintPipeline } from './pipelines/bodyPickGlintPipeline';
 import { bodyPickPointPipeline } from './pipelines/bodyPickPointPipeline';
 import { bodyPickSpherePipeline } from './pipelines/bodyPickSpherePipeline';
-
-const SPHERE_LAYOUT = SPHERE_PICK.structs.SpherePickUniforms.uniform;
-const CAMERA_LAYOUT = STAR_POINT_PICK.structs.CameraUniforms.uniform;
 
 /** `reversedZ` is the NEAR0 slab's depth convention (`SLAB_REVERSED_Z`), shared by all three pipelines. */
 export function createBodyPickRenderer(device: GPUDevice, reversedZ: boolean): BodyPickRenderer {

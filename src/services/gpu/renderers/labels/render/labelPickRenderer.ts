@@ -13,9 +13,7 @@ import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { LABEL_PICK_INSTANCE_STRIDE } from '../data/labelPickInstanceStride';
 import { labelPickPipeline } from './pipelines/labelPickPipeline';
-
-/** `LabelPickUniforms` (pick.wesl): vec2<f32> viewportPx, padded to 16 bytes. */
-const UNIFORM_BYTES = 16;
+import { LABEL_PICK_UNIFORM_BYTES } from './uniforms/labelPickUniformBytes';
 
 export function createLabelPickRenderer(
   device: GPUDevice,
@@ -29,7 +27,7 @@ export function createLabelPickRenderer(
       label: 'labelPick',
       specs: { pick: labelPickPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer('label-pick-uniform', UNIFORM_BYTES),
+        uniforms: uniformBuffer('label-pick-uniform', LABEL_PICK_UNIFORM_BYTES),
         // One quad per label record at most, so the buffer never grows.
         instances: vertexBuffer(
           'label-pick-instance-vbo',

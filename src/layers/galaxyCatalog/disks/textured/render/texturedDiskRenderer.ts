@@ -20,16 +20,7 @@ import { BYTES_PER_INSTANCE } from '../../quad/data/quadInstanceLayout';
 import { TEXTURED_DISK_MAX_INSTANCES } from '../data/texturedDiskMaxInstances';
 import { TEXTURED_DISK_UNIFORM_LAYOUT } from '../data/texturedDiskUniformLayout';
 import { texturedDiskPipeline } from './pipelines/texturedDiskPipeline';
-
-const LINEAR_CLAMP: Pick<
-  GPUSamplerDescriptor,
-  'magFilter' | 'minFilter' | 'addressModeU' | 'addressModeV'
-> = {
-  magFilter: 'linear',
-  minFilter: 'linear',
-  addressModeU: 'clamp-to-edge',
-  addressModeV: 'clamp-to-edge',
-};
+import { TEXTURED_DISK_SAMPLER } from './samplers/texturedDiskSampler';
 
 export function createTexturedDiskRenderer(
   device: GPUDevice,
@@ -50,8 +41,8 @@ export function createTexturedDiskRenderer(
         instanceScratch: scratch('disk-instance-scratch', {
           floats: (TEXTURED_DISK_MAX_INSTANCES * BYTES_PER_INSTANCE) / 4,
         }),
-        atlasSampler: samplerSpec('disk-sampler', LINEAR_CLAMP),
-        hiResSampler: samplerSpec('disk-hires-sampler', LINEAR_CLAMP),
+        atlasSampler: samplerSpec('disk-sampler', TEXTURED_DISK_SAMPLER),
+        hiResSampler: samplerSpec('disk-hires-sampler', TEXTURED_DISK_SAMPLER),
       },
     }),
   );
