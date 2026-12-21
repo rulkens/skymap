@@ -3,7 +3,11 @@ import type { Materialized } from '../../../@types/rendering/resources/Materiali
 import type { ResourceSpecRecord } from '../../../@types/rendering/resources/ResourceSpecRecord';
 import { createResource } from './createResource';
 
-/** The key's resources: materialised on the first call, the same object after. `destroyRenderer` frees every key. */
+/**
+ * The key's resources: materialised on the first call, the same object after. `destroyRenderer`
+ * frees every key; `releaseResources` frees one.
+ */
+
 export function resourcesFor<R extends ResourceSpecRecord>(
   device: GPUDevice,
   keyedResources: Keyed<R>,
