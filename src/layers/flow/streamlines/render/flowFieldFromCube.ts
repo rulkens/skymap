@@ -20,17 +20,29 @@ import type { FlowField } from '../@types/FlowField';
 import type { ScalarCube } from '../../../../../packages/shared/src/@types/data/volume/ScalarCube';
 import { gpuTextureFormatForChannels } from '../../../../utils/gpu/gpuTextureFormatForChannels';
 import { flowFieldMetaFromCube } from '../utils/flowFieldMetaFromCube';
+import { textureSpec } from '../../../../services/gpu/resources/textureSpec';
+import { createTextureResource } from '../../../../services/gpu/resources/createTextureResource';
+import { sampler } from '../../../../services/gpu/resources/sampler';
+import { samplerSpec } from '../../../../services/gpu/resources/samplerSpec';
+
+const FLOW_CUBE_SAMPLER = samplerSpec('flow-field-cube', {
+  magFilter: 'linear',
+  minFilter: 'linear',
+});
 
 export function flowFieldFromCube(device: GPUDevice, cube: ScalarCube): FlowField {
   const meta = flowFieldMetaFromCube(cube);
 
   const n = meta.n;
-  const texture = device.createTexture({
-    size: [n, n, n],
-    dimension: '3d',
-    format: gpuTextureFormatForChannels(cube.channels),
-    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
-  });
+  const texture = createTextureResource(
+    device,
+    textureSpec('flow-field-cube', {
+      size: [n, n, n],
+      dimension: '3d',
+      format: gpuTextureFormatForChannels(cube.channels),
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+    }),
+  );
   // bytesPerRow = n voxels * 4 channels * 2 bytes (f16); rowsPerImage = n.
   device.queue.writeTexture({ texture }, cube.voxels, { bytesPerRow: n * 4 * 2, rowsPerImage: n }, [
     n,
@@ -38,11 +50,11 @@ export function flowFieldFromCube(device: GPUDevice, cube: ScalarCube): FlowFiel
     n,
   ]);
 
-  const sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+  const flowSampler = sampler(device, FLOW_CUBE_SAMPLER);
 
   return {
     textureView: texture.createView(),
-    sampler,
+    sampler: flowSampler,
     meta,
     texture,
   };

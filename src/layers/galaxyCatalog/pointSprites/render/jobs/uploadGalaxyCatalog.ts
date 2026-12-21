@@ -10,6 +10,7 @@ import { GALAXY_CATALOG_SOURCE_RECORD } from '../../../sources/galaxyCatalogSour
 import { GALAXY_SOURCE_LAYOUT } from '../../data/galaxySourceLayout';
 import { bakePointBufferInWorker } from '../../utils/bakePointBufferInWorker';
 import { unloadGalaxyCatalog } from './unloadGalaxyCatalog';
+import { gpuBuffer } from '../../../../../services/gpu/resources/gpuBuffer';
 
 /**
  * Bakes `galaxyCatalog` into a GPU vertex buffer for `id` and replaces any previous one.
@@ -33,27 +34,29 @@ export const uploadGalaxyCatalog: JobFn<
   const { interleaved } = await buildRunner({ cloud: galaxyCatalog, source: id, stats });
   await unloadGalaxyCatalog(points, id);
 
-  const vertexBuffer = device.createBuffer({
-    label: `points-vertex-buffer-${id}`,
-    size: interleaved.byteLength,
-    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
-  });
-  device.queue.writeBuffer(vertexBuffer, 0, interleaved);
+  const vertexBuffer = gpuBuffer(
+    device,
+    `points-vertex-buffer-${id}`,
+    GPUBufferUsage.VERTEX,
+    interleaved,
+  );
 
   const fade = Array.from({ length: VIEW_SLOT_COUNT }, (_, slot) =>
-    device.createBuffer({
-      label: `points-fade-${id}-slot${slot}`,
-      size: 16,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-    }),
+    gpuBuffer(
+      device,
+      `points-fade-${id}-slot${slot}`,
+      GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+      16,
+    ),
   );
 
   // Constant per source, so written once.
-  const sourceBuffer = device.createBuffer({
-    label: `points-source-uniform-${id}`,
-    size: GALAXY_SOURCE_LAYOUT.size,
-    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-  });
+  const sourceBuffer = gpuBuffer(
+    device,
+    `points-source-uniform-${id}`,
+    GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    GALAXY_SOURCE_LAYOUT.size,
+  );
   const entry = GALAXY_CATALOG_SOURCE_RECORD[id];
   const source = new Float32Array(GALAXY_SOURCE_LAYOUT.size / 4);
   writeUniforms(GALAXY_SOURCE_LAYOUT, source, {

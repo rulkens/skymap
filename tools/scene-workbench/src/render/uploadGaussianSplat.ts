@@ -1,6 +1,7 @@
 import type { GpuContext } from '../../../../packages/shared/src/@types/rendering/GpuContext';
 import type { ParsedGaussianSplats } from '../scene/parseSplats';
 import type { SplatGpuAsset } from './renderResources';
+import { gpuBuffer } from '../../../../src/services/gpu/resources/gpuBuffer';
 
 /**
  * Uploads a parsed `splats.bin` as the three buffers the splat pipeline binds.
@@ -12,19 +13,21 @@ import type { SplatGpuAsset } from './renderResources';
 export function uploadGaussianSplat(gpu: GpuContext, parsed: ParsedGaussianSplats): SplatGpuAsset {
   const { splatCount, shDegree, records, positionsM, boundsM } = parsed;
 
-  const data = gpu.device.createBuffer({
-    label: `scene-workbench-splats-${splatCount}`,
-    size: records.byteLength,
-    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-  });
+  const data = gpuBuffer(
+    gpu.device,
+    `scene-workbench-splats-${splatCount}`,
+    GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    records.byteLength,
+  );
   gpu.device.queue.writeBuffer(data, 0, records);
 
   const uploadSh1 = (block: Uint8Array): GPUBuffer => {
-    const buffer = gpu.device.createBuffer({
-      label: `scene-workbench-splats-sh1-${splatCount}`,
-      size: block.byteLength,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-    });
+    const buffer = gpuBuffer(
+      gpu.device,
+      `scene-workbench-splats-sh1-${splatCount}`,
+      GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+      block.byteLength,
+    );
     gpu.device.queue.writeBuffer(buffer, 0, block);
     return buffer;
   };
@@ -32,11 +35,12 @@ export function uploadGaussianSplat(gpu: GpuContext, parsed: ParsedGaussianSplat
 
   const identity = new Uint32Array(splatCount);
   for (let i = 0; i < splatCount; i++) identity[i] = i;
-  const order = gpu.device.createBuffer({
-    label: `scene-workbench-splats-order-${splatCount}`,
-    size: identity.byteLength,
-    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
-  });
+  const order = gpuBuffer(
+    gpu.device,
+    `scene-workbench-splats-order-${splatCount}`,
+    GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+    identity.byteLength,
+  );
   gpu.device.queue.writeBuffer(order, 0, identity);
 
   return {

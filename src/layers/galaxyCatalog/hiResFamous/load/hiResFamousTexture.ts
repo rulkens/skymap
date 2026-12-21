@@ -27,6 +27,8 @@
 
 import type { HiResFamousTexture } from '../@types/HiResFamousTexture';
 import type { CreateHiResFamousTextureArgs } from '../@types/CreateHiResFamousTextureArgs';
+import { textureSpec } from '../../../../services/gpu/resources/textureSpec';
+import { createTextureResource } from '../../../../services/gpu/resources/createTextureResource';
 
 /**
  * Per-layer bookkeeping. 'recentPx' drives eviction (see module header).
@@ -64,24 +66,26 @@ export function createHiResFamousTexture(args: CreateHiResFamousTextureArgs): Hi
   function initTexture(): void {
     if (texture) return;
     if (destroyed) throw new Error('HiResFamousTexture: handle is destroyed.');
-    texture = device.createTexture({
-      label: 'hi-res-famous-array',
-      dimension: '2d',
-      size: [layerSide, layerSide, layerCount],
-      format: 'rgba8unorm-srgb',
-      // TEXTURE_BINDING   — fragment shader samples as 'texture_2d_array<f32>'.
-      // COPY_DST          — uploadBitmap writes layers in.
-      // RENDER_ATTACHMENT — required by 'copyExternalImageToTexture' even when
-      //                     we never draw into the texture; the implementation
-      //                     may use an internal render pass for sRGB encoding
-      //                     and unpremul-to-premul conversion when copying
-      //                     from an ImageBitmap source. Omitting this flag
-      //                     trips a WebGPU validation error at upload time.
-      usage:
-        GPUTextureUsage.TEXTURE_BINDING |
-        GPUTextureUsage.COPY_DST |
-        GPUTextureUsage.RENDER_ATTACHMENT,
-    });
+    texture = createTextureResource(
+      device,
+      textureSpec('hi-res-famous-array', {
+        dimension: '2d',
+        size: [layerSide, layerSide, layerCount],
+        format: 'rgba8unorm-srgb',
+        // TEXTURE_BINDING   — fragment shader samples as 'texture_2d_array<f32>'.
+        // COPY_DST          — uploadBitmap writes layers in.
+        // RENDER_ATTACHMENT — required by 'copyExternalImageToTexture' even when
+        //                     we never draw into the texture; the implementation
+        //                     may use an internal render pass for sRGB encoding
+        //                     and unpremul-to-premul conversion when copying
+        //                     from an ImageBitmap source. Omitting this flag
+        //                     trips a WebGPU validation error at upload time.
+        usage:
+          GPUTextureUsage.TEXTURE_BINDING |
+          GPUTextureUsage.COPY_DST |
+          GPUTextureUsage.RENDER_ATTACHMENT,
+      }),
+    );
   }
 
   function uploadBitmap(layerIdx: number, bitmap: ImageBitmap): void {

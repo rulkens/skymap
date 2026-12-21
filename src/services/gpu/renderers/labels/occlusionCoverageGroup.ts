@@ -38,6 +38,7 @@ import type { SampledDepthKmFrame } from '../../../../@types/rendering/SampledDe
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { gpuBuffer } from '../../resources/gpuBuffer';
 
 // The group index the overlay pipelines bind this joint at. Named once here
 // so the TS `setBindGroup(OCCLUSION_COVERAGE_GROUP_INDEX, ...)` and the WESL
@@ -122,9 +123,10 @@ export function createOcclusionCoverageBindGroup(
 
 /** The binding-2 buffer an occluding renderer owns, one per instance. */
 export function createOcclusionDepthFrameBuffer(device: GPUDevice, label: string): GPUBuffer {
-  return device.createBuffer({
+  return gpuBuffer(
+    device,
     label,
-    size: OCCLUSION_DEPTH_UNIFORM_BYTES,
-    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-  });
+    GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    OCCLUSION_DEPTH_UNIFORM_BYTES,
+  );
 }

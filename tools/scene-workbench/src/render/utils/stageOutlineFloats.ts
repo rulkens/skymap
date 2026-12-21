@@ -1,4 +1,5 @@
 import type { OutlineStage } from '../../../@types/OutlineStage';
+import { gpuBuffer } from '../../../../../src/services/gpu/resources/gpuBuffer';
 
 /** The stage under `name`, grown (the old buffer destroyed) until it holds `floats`; contents are the caller's to fill and `uploadOutlineStage`. */
 export function stageOutlineFloats(
@@ -11,11 +12,12 @@ export function stageOutlineFloats(
   if (held !== undefined && held.data.length >= floats) return held;
   held?.buffer.destroy();
   const grown: OutlineStage = {
-    buffer: device.createBuffer({
-      label: `scene-outline-overlay-${name}`,
-      size: floats * Float32Array.BYTES_PER_ELEMENT,
-      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
-    }),
+    buffer: gpuBuffer(
+      device,
+      `scene-outline-overlay-${name}`,
+      GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+      floats * Float32Array.BYTES_PER_ELEMENT,
+    ),
     data: new Float32Array(floats),
   };
   stages.set(name, grown);

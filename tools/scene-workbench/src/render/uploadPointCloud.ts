@@ -1,5 +1,6 @@
 import type { GpuContext } from '../../../../packages/shared/src/@types/rendering/GpuContext';
 import type { LidarGpuAsset } from './renderResources';
+import { gpuBuffer } from '../../../../src/services/gpu/resources/gpuBuffer';
 
 /**
  * Uploads a parsed `points.bin` record array as one instance buffer, stride
@@ -12,11 +13,12 @@ export function uploadPointCloud(
   records: Uint8Array,
   pointCount: number,
 ): LidarGpuAsset {
-  const vertexBuffer = gpu.device.createBuffer({
-    label: `scene-workbench-points-${pointCount}`,
-    size: records.byteLength,
-    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
-  });
+  const vertexBuffer = gpuBuffer(
+    gpu.device,
+    `scene-workbench-points-${pointCount}`,
+    GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+    records.byteLength,
+  );
   gpu.device.queue.writeBuffer(vertexBuffer, 0, records);
   return { kind: 'pointCloud', vertexBuffer, pointCount, dispose: () => vertexBuffer.destroy() };
 }

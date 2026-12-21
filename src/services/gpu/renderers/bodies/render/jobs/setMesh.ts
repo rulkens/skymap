@@ -14,6 +14,7 @@ import { mintMeshProbe } from '../../utils/mintMeshProbe';
 import { uploadMeshContactMask } from '../../utils/uploadMeshContactMask';
 import { uploadMeshTexture } from '../../utils/uploadMeshTexture';
 import { MESH_BODY_LAYOUT } from '../layouts/meshBodyLayout';
+import { gpuBuffer } from '../../../../resources/gpuBuffer';
 
 /**
  * Upload `asset` as `id`'s mesh, replacing any it had. Albedo is sRGB; the metal-rough and
@@ -34,20 +35,14 @@ export const setMesh: JobFn<MeshBodyDef, [id: string, asset: MeshAsset], void> =
 
   const vertexBuffers = MESH_VERTEX_SLOTS.map((slot) => {
     const data = asset[slot.field];
-    const buffer = device.createBuffer({
-      label: `meshBody-${slot.field}-${id}`,
-      size: data.byteLength,
-      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
-    });
-    device.queue.writeBuffer(buffer, 0, data);
-    return buffer;
+    return gpuBuffer(device, `meshBody-${slot.field}-${id}`, GPUBufferUsage.VERTEX, data);
   });
-  const indexBuffer = device.createBuffer({
-    label: `meshBody-index-${id}`,
-    size: asset.indices.byteLength,
-    usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
-  });
-  device.queue.writeBuffer(indexBuffer, 0, asset.indices);
+  const indexBuffer = gpuBuffer(
+    device,
+    `meshBody-index-${id}`,
+    GPUBufferUsage.INDEX,
+    asset.indices,
+  );
 
   const textures = MESH_TEXTURE_SLOTS.map((slot, i) =>
     uploadMeshTexture(
@@ -59,11 +54,12 @@ export const setMesh: JobFn<MeshBodyDef, [id: string, asset: MeshAsset], void> =
     ),
   );
   const probe = mintMeshProbe(device, id);
-  const uniformBuffer = device.createBuffer({
-    label: `meshBody-uniform-${id}`,
-    size: MESH_BODY_UNIFORMS.size,
-    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-  });
+  const uniformBuffer = gpuBuffer(
+    device,
+    `meshBody-uniform-${id}`,
+    GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    MESH_BODY_UNIFORMS.size,
+  );
   const resident: MeshResources = {
     boundingRadiusM: asset.boundingRadiusM,
     vertexBuffers,
