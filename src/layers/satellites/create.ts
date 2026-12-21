@@ -7,6 +7,7 @@ import type { LayerCoreDeps } from '../../@types/engine/layer/LayerCoreDeps';
 import type { SatellitesRuntime } from './@types/SatellitesRuntime';
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { SATELLITE_SWEEP_TIMING } from './sweep/data/satelliteSweepTiming';
+import { createSatellitePickRenderer } from './points/render/satellitePickRenderer';
 import { createSatellitePointRenderer } from './points/render/satellitePointRenderer';
 import { SATELLITES_ENTRY } from './sources/satellites';
 import { createOrbitTrailRenderer } from '../../services/gpu/renderers/bodies/orbitTrailRenderer';
@@ -17,11 +18,10 @@ import SatellitePropagationWorker from './sweep/load/satellitePropagation.worker
 
 export async function create(deps: LayerCoreDeps): Promise<SatellitesRuntime> {
   const pickCode = deps.pickCode(SATELLITES_ENTRY.id);
-  const renderer = createSatellitePointRenderer({
-    device: deps.ctx.device,
+  const renderer = createSatellitePointRenderer(deps.ctx.device, {
     targetFormat: HDR_TARGET_FORMAT,
-    pickCode,
   });
+  const pickRenderer = createSatellitePickRenderer(deps.ctx.device);
   const orbitRenderer = createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
   const propagator = createSatellitePropagator(SatellitePropagationWorker, deps.requestRender);
   let wake: ReturnType<typeof setTimeout> | null = null;
@@ -32,6 +32,7 @@ export async function create(deps: LayerCoreDeps): Promise<SatellitesRuntime> {
   const slot = createSatellitesSlot(propagator, renderer);
   return {
     renderer,
+    pickRenderer,
     orbitRenderer,
     propagator,
     slot,

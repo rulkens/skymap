@@ -42,7 +42,6 @@ const ALLOWLIST = new Set([
   'src/layers/milkyWay/cloud/render/milkyWayCloudRenderer.ts', // rules 1,2,4
   'src/layers/milkyWay/field/render/createGalaxyFieldRenderer.ts', // rules 1,2,4
   'src/layers/milkyWay/picking/render/milkyWayPickRenderer.ts', // rules 1,2,4
-  'src/layers/satellites/points/render/satellitePointRenderer.ts', // rules 1,2,4
   'src/layers/starCatalog/resolvedStars/render/starRenderer.ts', // rules 1,2,4
   'src/layers/starCatalog/seededStars/render/starPointRenderer.ts', // rules 1,2,4
   'src/layers/starCatalog/survey/render/starCatalogPickRenderer.ts', // rules 1,2,4
