@@ -23,7 +23,6 @@ import { sunAngularRadiusRad } from '../../../../utils/camera/bodyCompose/sunAng
 import { NO_HORIZON_RECT, WHOLE_GLOBE_HORIZON_RECT } from '../../../../data/gpu/horizonRects';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { drawEarth } from '../render/draw/drawEarth';
-import { packEarthSurfaceUniforms } from '../render/packEarthSurfaceUniforms';
 import { EARTH_SURFACE_PARAMS } from '../../surfaceTiles/format/data/earthSurfaceParams';
 import { CLOUD_SHELL_PARAMS } from '../../clouds/data/cloudShellParams';
 import { cloudDeckFade } from '../../clouds/present/cloudDeckFade';
@@ -69,25 +68,26 @@ export function earthPass(runtime: BodyRuntime): ContentPass {
       drawEarth(
         pass,
         earth,
-        packEarthSurfaceUniforms(
+        {
           mvp,
-          sun,
-          camLocal,
-          EARTH_SURFACE_PARAMS.roughnessBase,
-          EARTH_SURFACE_PARAMS.f0,
-          EARTH_SURFACE_PARAMS.sunIrradiance,
+          sunDirLocal: sun,
+          roughnessBase: EARTH_SURFACE_PARAMS.roughnessBase,
+          camPosLocal: camLocal,
+          f0: EARTH_SURFACE_PARAMS.f0,
+          sunIrradiance: EARTH_SURFACE_PARAMS.sunIrradiance,
           cloudShadowStrength,
           // The SAME shell cloudShellPass draws.
-          CLOUD_SHELL_PARAMS.radiusRatio,
+          cloudShellRadius: CLOUD_SHELL_PARAMS.radiusRatio,
           // Live user settings, not the WESL consts.
-          state.settings.earth.ambientLight,
-          state.settings.earth.oceanRoughness,
-          sunAngularRadiusRad(earthState.positionMpc, RENDER_ORIGIN_MPC),
-          isBodyMapResident(runtime, 'earth', 'horizon') &&
+          ambientLight: state.settings.earth.ambientLight,
+          oceanRoughness: state.settings.earth.oceanRoughness,
+          sunAngularRadiusRad: sunAngularRadiusRad(earthState.positionMpc, RENDER_ORIGIN_MPC),
+          horizonRect:
+            isBodyMapResident(runtime, 'earth', 'horizon') &&
             !state.settings.surfaceTileDebug.overlays['terrain-no-shadows']
-            ? WHOLE_GLOBE_HORIZON_RECT
-            : NO_HORIZON_RECT,
-        ),
+              ? WHOLE_GLOBE_HORIZON_RECT
+              : NO_HORIZON_RECT,
+        },
         viewFlipsWinding(ctx),
       );
     },

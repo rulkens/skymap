@@ -3,7 +3,7 @@
  * A cube-sphere (six level-0 `cubeSphereMesh` faces, one indexed mesh), not `uvSphereMesh`,
  * whose pole caps degenerate and pucker the equirectangular map. Its one uniform slot is
  * not dynamic: draw at most once per frame, or `queue.writeBuffer` races the pending submit.
- * The uniform layout is `lib/sphere.wesl`'s `EarthSurfaceUniforms` (`packEarthSurfaceUniforms`).
+ * The uniform layout is `lib/sphere.wesl`'s `EarthSurfaceUniforms` (`EARTH_SURFACE_UNIFORMS`).
  */
 
 import type { EarthRenderer } from '../@types/EarthRenderer';
@@ -16,9 +16,9 @@ import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer'
 import { EARTH_CUBESPHERE_FACE_RESOLUTION } from '../data/earthCubesphereFaceResolution';
 import { EARTH_MAP_KINDS } from '../data/earthMapKinds';
 import { EARTH_MAP_SAMPLER } from '../data/earthMapSampler';
+import { EARTH_SURFACE_UNIFORMS } from '../data/earthSurfaceUniforms';
 import { concatCubeSphereFaces } from '../utils/concatCubeSphereFaces';
 import { EARTH_LAYOUT } from './layouts/earthLayout';
-import { EARTH_SURFACE_UNIFORM_FLOATS } from './packEarthSurfaceUniforms';
 import { earthPipeline } from './pipelines/earthPipeline';
 
 export function createEarthRenderer(device: GPUDevice, opts: EarthRendererOptions): EarthRenderer {
@@ -33,7 +33,7 @@ export function createEarthRenderer(device: GPUDevice, opts: EarthRendererOption
         front: earthPipeline({ ...opts, cullMode: 'front' }),
       },
       resources: {
-        uniforms: uniformBuffer('earth-uniform-buffer', EARTH_SURFACE_UNIFORM_FLOATS * 4),
+        uniforms: uniformBuffer('earth-uniform-buffer', EARTH_SURFACE_UNIFORMS.size),
         // Tangents (unit +u=east) feed the fragment's tangent-space normal mapping.
         mesh: meshBuffers('earth', [mesh.positions, mesh.uvs, mesh.tangents], mesh.indices),
         maps: mapLayers('earth', {

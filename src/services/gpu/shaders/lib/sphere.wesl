@@ -1,10 +1,9 @@
 // lib/sphere.wesl — shared sphere uniform layouts + local-to-clip helper.
 //
-// Byte-layout contract: each struct's CPU packer (named per struct) must agree
-// byte-for-byte, and the layout tables below run longer than the comment budget
-// on that account. A vec3 is 16-byte aligned, so its 4-byte tail is filled with
-// a REAL field where one is listed. Every struct below that begins with the
-// 80-byte `mvp` + `sunDirLocal` prefix reuses `packLitBodyUniforms` for it.
+// Byte-layout contract: the CPU writes each struct through `writeUniforms` over the
+// layout computed from this file, so the tables below document, not define, offsets.
+// A vec3 is 16-byte aligned, so its 4-byte tail is filled with a REAL field where
+// one is listed.
 
 struct SphereUniforms {
   mvp: mat4x4<f32>,
@@ -25,24 +24,6 @@ struct TintedSphereUniforms {
   mvp: mat4x4<f32>,
   tint: vec3<f32>,
   opacity: f32,
-};
-
-// ── LitBodyUniforms ──────────────────────────────────────────────────
-//
-// `sunDirLocal` is rotated into the body's LOCAL frame CPU-side
-// (`utils/camera/bodyCompose/sunDirLocal.ts`), so the fragment stays a plain dot product under
-// axial tilt. The 4-byte tail is padding, not an ambient field: lit paths read the
-// shared `AMBIENT` const in `lib/bodyLighting.wesl` directly.
-//
-//   offset  0..63: mvp         (mat4x4<f32>, column-major)
-//   offset 64..75: sunDirLocal (vec3<f32>)
-//   offset 76..79: _pad        (f32, zeroed)
-//   total: 80 bytes (20 f32s). Packer: `layers/body/spheres/render/packLitBodyUniforms.ts`.
-
-struct LitBodyUniforms {
-  mvp: mat4x4<f32>,
-  sunDirLocal: vec3<f32>,
-  _pad: f32,
 };
 
 // ── TexturedBodyUniforms ─────────────────────────────────────────────
@@ -126,7 +107,7 @@ struct RingUniforms {
 //   offset 116..119: sunAngularRadiusRad (f32, the horizon shadow's penumbra)
 //   offset 120..127: _pad1, _pad2        (f32, zeroed, align the vec4)
 //   offset 128..143: horizonRect         (vec4<f32>, `lib/horizonLookup.wesl`'s rect; zero = no map)
-//   total: 144 bytes (36 f32s). Packer: `layers/body/earth/render/packEarthSurfaceUniforms.ts`.
+//   total: 144 bytes (36 f32s). Written by `drawEarth`.
 
 struct EarthSurfaceUniforms {
   mvp: mat4x4<f32>,

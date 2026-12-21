@@ -45,10 +45,6 @@
 //   offset 292..295: shadowFilterRadiusTexels  (f32    (lib/meshShadow.wesl), unpacked)
 //   offset 296..299: shadowFilterSide          (i32)
 //   offset 300..303: struct padding to a 16-byte multiple
-//
-// The first 80 bytes match 'LitBodyUniforms' byte-for-byte, but
-// 'packLitBodyUniforms' can NOT be reused: it zeroes byte 76 that
-// 'sunVisibleFraction' owns here.
 
 struct MeshBodyUniforms {
   mvp: mat4x4<f32>,

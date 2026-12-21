@@ -17,6 +17,20 @@ const OPTS = {
   reversedZ: false,
   horizonConstants: {},
 } as const;
+const EARTH_VALUES = {
+  mvp: new Float32Array(16),
+  sunDirLocal: [0, 0, 1],
+  roughnessBase: 0,
+  camPosLocal: [0, 0, 1],
+  f0: 0,
+  sunIrradiance: 0,
+  cloudShadowStrength: 0,
+  cloudShellRadius: 1,
+  ambientLight: 0,
+  oceanRoughness: 0,
+  sunAngularRadiusRad: 0,
+  horizonRect: [0, 0, 0, 0],
+} as const;
 const isEarth = (d: GPURenderPipelineDescriptor) => d.label?.startsWith('earth-pipeline');
 
 describe('createEarthRenderer', () => {
@@ -59,7 +73,7 @@ describe('drawEarth', () => {
     const view = ready(device, earth)!;
     const { pass, commands } = fakeRenderPass(device);
 
-    drawEarth(pass, view, new Float32Array(36), true);
+    drawEarth(pass, view, EARTH_VALUES, true);
 
     expect(commandsNamed(commands, 'setPipeline')[0]!.args[0]).toBe(view.pipelines.front);
     expect(commandsNamed(commands, 'setVertexBuffer')).toHaveLength(3);
