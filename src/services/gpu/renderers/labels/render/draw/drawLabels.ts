@@ -19,6 +19,7 @@ import {
   writeOcclusionDepthFrame,
 } from '../../occlusionCoverageGroup';
 import { OUTPUT_PROJECTION_KIND_CODE } from '../../data/outputProjectionKindCode.constants';
+import { FONT_ATLAS_KEY } from '../../data/fontAtlasKey.constants';
 import { labelGlyphCountOf } from '../../utils/labelGlyphCountOf';
 import { LABEL_LAYOUT } from '../layouts/labelLayout';
 import { LABEL_OCCLUSION_MASK_LAYOUT } from '../layouts/labelOcclusionMaskLayout';
@@ -35,8 +36,10 @@ export const drawLabels: DrawFn<
   LabelDef,
   [records: LabelRecords, view: LabelRecordView, scene?: OverlaySceneOcclusion]
 > = (pass, labels, records, view, scene) => {
-  if (records.count === 0) return;
   const { device, pipelines, resources } = labels;
+  // A renderer rebuilt for a new swap format has no atlas until its next upload.
+  const atlas = resources.atlas.cache.get(FONT_ATLAS_KEY);
+  if (records.count === 0 || atlas === undefined) return;
   const { projection } = view;
 
   writeUniformBuffer(device, resources.uniforms, RECORD_UNIFORMS, {
@@ -75,7 +78,7 @@ export const drawLabels: DrawFn<
     bindGroup(device, LABEL_LAYOUT, {
       recordUniforms: resources.uniforms,
       records: resources.records,
-      atlas: texture2dArrayView(resources.atlas),
+      atlas: texture2dArrayView(atlas.texture),
       atlasSampler: resources.sampler,
       styles: resources.styles,
     }),

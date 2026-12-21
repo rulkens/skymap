@@ -1,6 +1,6 @@
 import type { LabelRenderer } from '../@types/LabelRenderer';
 import type { LabelRendererOptions } from '../@types/LabelRendererOptions';
-import { FONT_IDS } from '../../../../../data/fonts';
+import type { LoadedFontAtlases } from '../../../../../@types/rendering/LoadedFontAtlases';
 import {
   LABEL_GLYPH_CAPACITY,
   LABEL_RECORD_CAPACITY,
@@ -12,27 +12,27 @@ import { UNIT_QUAD_STRIP_CORNERS } from '../../../lib/unitQuad';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { storageBuffer } from '../../../resources/storageBuffer';
-import { textureSpec } from '../../../resources/textureSpec';
+import { keyed } from '../../../resources/keyed';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { OCCLUSION_DEPTH_UNIFORM_BYTES } from '../occlusionCoverageGroup';
 import { LABEL_GLYPH_VERTEX_LAYOUT } from './layouts/labelGlyphVertexLayout';
 import { LABEL_ATLAS_SAMPLER } from './samplers/labelAtlasSampler';
 import { labelPipeline } from './pipelines/labelPipeline';
+import { fontAtlasTexture } from './textures/fontAtlasTexture';
 
 /**
  * labelRenderer: one label director's records as MSDF glyph quads plus a leader quad per record,
  * premultiplied OVER on the swap chain (post tone-map UI overlay, not emissive). All three
  * occlusion variants (none, sampled body depth, dome mask) are declared up front; a draw picks
  * its pair from the occlusion it is handed. Buffers are sized to the director's fixed record
- * and glyph capacity, so nothing grows.
+ * and glyph capacity, so nothing grows. The font atlas arrives with the first upload after the
+ * fonts land; nothing draws before it.
  */
 export function createLabelRenderer(
   device: GPUDevice,
-  { targetFormat, atlases }: LabelRendererOptions,
+  { targetFormat }: LabelRendererOptions,
 ): LabelRenderer {
-  // Every atlas layer has the same size (buildFontAtlas asserts it), so the first font sizes the texture.
-  const { atlas } = atlases.metricsByFont[FONT_IDS[0]!];
   const styleTable = packLabelStyleTable();
   return createRenderer(
     device,
@@ -55,19 +55,9 @@ export function createLabelRenderer(
         glyphs: vertexBuffer(LABEL_GLYPH_CAPACITY * LABEL_GLYPH_VERTEX_LAYOUT[1].arrayStride),
         corners: vertexBuffer(UNIT_QUAD_STRIP_CORNERS.byteLength, UNIT_QUAD_STRIP_CORNERS),
         depthFrame: uniformBuffer(OCCLUSION_DEPTH_UNIFORM_BYTES),
-        // One 2D-array texture, a layer per font. RENDER_ATTACHMENT is required by
-        // `copyExternalImageToTexture` on some platforms.
-        atlas: textureSpec(
-          {
-            size: [atlas.width, atlas.height, FONT_IDS.length],
-            format: 'rgba8unorm',
-            usage:
-              GPUTextureUsage.TEXTURE_BINDING |
-              GPUTextureUsage.COPY_DST |
-              GPUTextureUsage.RENDER_ATTACHMENT,
-          },
-          { layers: atlases.bitmaps },
-        ),
+        atlas: keyed((key, atlases: LoadedFontAtlases) => ({
+          texture: fontAtlasTexture(atlases),
+        })),
         sampler: LABEL_ATLAS_SAMPLER,
       },
     }),

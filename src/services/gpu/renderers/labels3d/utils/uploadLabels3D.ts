@@ -5,6 +5,8 @@ import { FONT_IDS } from '../../../../../data/fonts';
 import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
 import { writeVertices } from '../../../../../utils/gpu/writeVertices';
 import { layoutLabel } from '../../../labelLayout/labelLayout';
+import { resourcesFor } from '../../../resources/resourcesFor';
+import { FONT_ATLAS_KEY } from '../../labels/data/fontAtlasKey.constants';
 import VERTEX from '../../../shaders/labels3d/vertex.wesl?static';
 import { LABEL3D_MAX_GLYPHS } from '../data/label3DMaxGlyphs.constants';
 import { LABEL3D_MAX_LABELS } from '../data/label3DMaxLabels.constants';
@@ -18,15 +20,18 @@ const LAYER_OF: Readonly<Record<string, number>> = Object.fromEntries(
 );
 
 /**
- * Pack and upload `labels` (laid out with `metricsByFont`), dropping any past the buffers'
- * capacity, and return the glyph instances written; a later call replaces the earlier one.
+ * Pack and upload `labels` (laid out with the atlases' metrics), dropping any past the buffers'
+ * capacity, and return the glyph instances written; a later call replaces the earlier one. The
+ * first call also makes the renderer's font atlas texture.
  */
 export function uploadLabels3D(
   renderer: Label3DRenderer,
-  metricsByFont: LoadedFontAtlases['metricsByFont'],
+  atlases: LoadedFontAtlases,
   labels: readonly Label3D[],
 ): number {
   const { device, resources } = renderer;
+  const { metricsByFont } = atlases;
+  resourcesFor(device, resources.atlas, FONT_ATLAS_KEY, atlases);
   const { labelStaging, localOffset, localSize, uvRect, labelIndex, repeatIndex, fontIndex } =
     resources;
   const labelCount = Math.min(labels.length, LABEL3D_MAX_LABELS);

@@ -206,8 +206,8 @@ function makeReadyState(subsystems: Record<string, unknown> = {}): EngineState {
       renderTargets: { reconcile: vi.fn(), reconcileViews: vi.fn() },
       ...STUB_COMPOSITORS,
       label3DRenderer: {},
-      fontAtlases: { metricsByFont: {} },
     },
+    assets: { fontAtlases: { slot: { current: () => ({ metricsByFont: {} }) } } },
     subsystems: {
       ...base.subsystems,
       label3DGlyphs: { count: 0 },

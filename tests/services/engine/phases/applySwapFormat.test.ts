@@ -56,7 +56,6 @@ function makeState(liveFormat: GPUTextureFormat) {
     gpu: {
       renderTargets: { specs, specOf: () => specs[0]!, setSwapFormat },
       uiCtx: { device, context: { configure }, canvas: {} },
-      fontAtlases: {},
       labelRendererCosmo: oldRenderer,
     },
     subsystems: { scheduler: { requestRender } },
