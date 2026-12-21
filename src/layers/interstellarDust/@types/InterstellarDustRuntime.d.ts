@@ -3,7 +3,6 @@ import type { VolumePyramidRequest } from '../../../@types/data/volume/VolumePyr
 import type { DetailRegionHost } from '../../../@types/loading/volume/detailRegion/DetailRegionHost';
 import type { UpsampleRenderer } from '../../../@types/rendering/UpsampleRenderer';
 import type { VolumeFieldRenderer } from '../../../services/gpu/renderers/volumeField/@types/VolumeFieldRenderer';
-import type { VolumeLevelsRenderer } from '../../../services/gpu/renderers/volumeField/@types/VolumeLevelsRenderer';
 import type { DustVolume } from '../volume/@types/DustVolume';
 import type { DustExtinctionRenderer } from '../extinction/@types/DustExtinctionRenderer';
 import type { InterstellarDustFieldId } from './InterstellarDustFieldId';
@@ -22,8 +21,6 @@ export type InterstellarDustRuntime = {
   readonly extinction: DustExtinctionRenderer;
   /** The glow and density views' march; its `resources.jitterMask` is zero until `jitterMaskSlot` commits. */
   readonly renderer: VolumeFieldRenderer;
-  /** The scalar-volume pass row asks for it; the dust has no LEVELS control, so it never draws. */
-  readonly levels: VolumeLevelsRenderer;
   readonly upsample: UpsampleRenderer;
   readonly jitterMaskSlot: AssetSlot<ArrayBuffer, void>;
 };

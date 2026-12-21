@@ -18,6 +18,8 @@ import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extincti
 const runtime = {
   volume: { committed: () => ({ value: {}, loadedAtMs: 1 }) },
   jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
+  extinction: { label: 'extinction' },
+  renderer: { label: 'glow' },
 } as unknown as InterstellarDustRuntime;
 
 const settingsIn = (view: InterstellarDustView) => ({
@@ -41,5 +43,17 @@ describe('the extinction march and its row', () => {
       slotsByKey: new Map([[EDENHOFER_DUST_ENTRY.id, { committed: () => ({}) }]]),
     } as unknown as EngineState;
     expect(extinctionRow.allocateWhen!(engine, true)).toBe(on);
+  });
+});
+
+describe('the extinction row', () => {
+  // The march binds the glow renderer's jitter mask, so the row declares that renderer
+  // rather than the draw reaching into the runtime for its resource.
+  it('declares the glow renderer beside its own, for the shared jitter mask', () => {
+    const pass = interstellarDustExtinctionPass(runtime);
+    expect(pass.drawRenderers?.({} as PassState, {} as SlabView)).toEqual({
+      extinction: runtime.extinction,
+      glow: runtime.renderer,
+    });
   });
 });

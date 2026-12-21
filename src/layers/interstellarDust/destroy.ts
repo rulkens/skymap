@@ -10,6 +10,5 @@ export function destroy(runtime: InterstellarDustRuntime): void {
   runtime.regions.destroy();
   destroyRenderer(runtime.extinction);
   destroyRenderer(runtime.renderer);
-  destroyRenderer(runtime.levels);
   destroyRenderer(runtime.upsample);
 }

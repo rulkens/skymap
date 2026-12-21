@@ -6,7 +6,6 @@ import { createDetailRegionHost } from '../../services/loading/volume/detailRegi
 import { createJitterMaskSlot } from '../../services/loading/createJitterMaskSlot';
 import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/upsample/render/additiveUpsampleRenderer';
 import { createVolumeFieldRenderer } from '../../services/gpu/renderers/volumeField/render/volumeFieldRenderer';
-import { createVolumeLevelsRenderer } from '../../services/gpu/renderers/volumeField/render/volumeLevelsRenderer';
 import { releaseResources } from '../../services/gpu/resources/releaseResources';
 import { INTERSTELLAR_DUST_SOURCE_ROWS } from './sources/interstellarDustSourceRows';
 import { createDustVolumeSlot } from './volume/load/createDustVolumeSlot';
@@ -39,7 +38,6 @@ export async function create(deps: LayerCoreDeps): Promise<InterstellarDustRunti
     regionTextures,
     extinction: createDustExtinctionRenderer(device),
     renderer,
-    levels: createVolumeLevelsRenderer(device, options),
     upsample: createAdditiveUpsampleRenderer(device, options),
     jitterMaskSlot: createJitterMaskSlot(device, renderer.resources.jitterMask, 'dust-jitter-mask'),
   };

@@ -26,7 +26,7 @@ export function createScalarVolumePass<Id extends string, K extends ShowKey = Sh
 
     drawRenderers: (state) => ({
       field: erased.renderer,
-      ...(erased.levelsWanted(state) ? { levels: erased.levels } : {}),
+      ...(erased.levels && erased.levelsWanted?.(state) ? { levels: erased.levels } : {}),
     }),
 
     enabled(state, ctx, _view, fade) {
