@@ -22,7 +22,13 @@ describe('gateComputeByFade', () => {
       visibilityEntries: APP_VISIBILITY_REGISTRY,
     } as unknown as EngineState;
     const encode = vi.fn();
-    const compute: ContentCompute<'flow'> = { name: 'c', scope: 'once', fade: 'flow', encode };
+    const compute: ContentCompute<'flow'> = {
+      name: 'c',
+      scope: 'once',
+      pipelines: () => [],
+      fade: 'flow',
+      encode,
+    };
     const gated = gateComputeByFade(compute as ContentCompute, state);
     const encoder = {} as GPUCommandEncoder;
     const claim = () => ({});

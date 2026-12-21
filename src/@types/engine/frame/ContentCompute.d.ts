@@ -21,8 +21,8 @@ export type ContentCompute<K extends ShowKey = ShowKey> = {
   /** Must equal the scope of the section its `{ kind: 'compute' }` line sits
    *  in — `checkFrameOrder` rejects a mismatch at boot. */
   readonly scope: SectionScope;
-  /** Every pipeline `encode` fetches; the executor skips the row while any is compiling. Optional until every row is swept. */
-  pipelines?(state: PassState): readonly PipelineSpec[];
+  /** Every pipeline `encode` fetches; the executor skips the row while any is compiling. */
+  pipelines(state: PassState): readonly PipelineSpec[];
   /**
    * Encode into the frame's single command encoder. Carries its own gate — a
    * row that declines encodes nothing. `claimTimestampWrites` is LAZY: claim it

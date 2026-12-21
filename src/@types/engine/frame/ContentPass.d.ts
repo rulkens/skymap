@@ -43,12 +43,9 @@ export type ContentPass<K extends ShowKey = ShowKey> = {
    * Every pipeline `draw` fetches with `pipeline()` this frame. The executor skips
    * the row while any is compiling and records `pipelinesPending`; it is asked only
    * once `enabled` is true, so a pipeline compiles on the first frame its row would
-   * draw. A row that draws a pipeline it did not declare throws. Optional until every
-   * row is swept; a row without it runs as before.
+   * draw. A row that draws a pipeline it did not declare throws.
    */
-  pipelines?(state: PassState, view: SlabView): readonly PipelineSpec[];
-  /** The same for `drawPick`: a pick whose pipelines are not ready skips the pass and so misses. */
-  pickPipelines?(state: PassState, view: SlabView): readonly PipelineSpec[];
+  pipelines(state: PassState, view: SlabView): readonly PipelineSpec[];
   /**
    * Issue draw calls into the open render pass for this step. Called only when
    * `enabled` returned `true`. Must not call `pass.end()` — the pass lifetime
@@ -115,25 +112,35 @@ export type ContentPass<K extends ShowKey = ShowKey> = {
     view: SlabView,
     ...fade: FadeParam<K, ShowKey>
   ): boolean;
-  /**
-   * Issue pick-ID draw calls for this pass, into the parallel pick
-   * program's render pass. Optional: passes that don't participate in
-   * picking simply omit it.
-   */
-  drawPick?(
-    pass: GPURenderPassEncoder,
-    view: SlabView,
-    ctx: FrameView,
-    state: PassState,
-    ...fade: FadeParam<K, ShowKey>
-  ): void;
-} & ([ShowKey] extends [K]
-  ? {
+} & (
+  | { readonly drawPick?: undefined; readonly pickPipelines?: undefined }
+  | {
       /**
-       * The show entry this pass draws. Core resolves its value (fade × clip),
-       * skips the pass while it is 0 (every item 0), and hands the same value to all four
-       * methods, so one value gates draw and pick.
+       * Issue pick-ID draw calls for this pass, into the parallel pick
+       * program's render pass. A pass that does not participate in picking
+       * omits both this and `pickPipelines`.
        */
-      readonly fade?: K;
+      drawPick(
+        pass: GPURenderPassEncoder,
+        view: SlabView,
+        ctx: FrameView,
+        state: PassState,
+        ...fade: FadeParam<K, ShowKey>
+      ): void;
+      /**
+       * Every pipeline `drawPick` fetches. Required beside `drawPick` by the type: a pick
+       * whose pipelines are not ready skips the pass and so misses.
+       */
+      pickPipelines(state: PassState, view: SlabView): readonly PipelineSpec[];
     }
-  : { readonly fade: K });
+) &
+  ([ShowKey] extends [K]
+    ? {
+        /**
+         * The show entry this pass draws. Core resolves its value (fade × clip),
+         * skips the pass while it is 0 (every item 0), and hands the same value to all four
+         * methods, so one value gates draw and pick.
+         */
+        readonly fade?: K;
+      }
+    : { readonly fade: K });

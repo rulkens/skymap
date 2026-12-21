@@ -39,12 +39,11 @@ export function gatePassByFade(
     };
   }
   if (pass.drawPick !== undefined) {
-    gated.drawPick = (
-      encoder: GPURenderPassEncoder,
-      view: SlabView,
-      ctx: FrameView,
-      s: PassState,
-    ) => pass.drawPick!(encoder, view, ctx, s, valueOf(ctx));
+    // `Object.assign`: the pick pair is a union member, so a plain write to it has type `never`.
+    Object.assign(gated, {
+      drawPick: (encoder: GPURenderPassEncoder, view: SlabView, ctx: FrameView, s: PassState) =>
+        pass.drawPick!(encoder, view, ctx, s, valueOf(ctx)),
+    });
   }
   return gated;
 }

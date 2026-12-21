@@ -38,6 +38,7 @@ function skyFace(face: CubeFace): CaptureFaceInput {
 function fakePass(name: string): ContentPass {
   return {
     name,
+    pipelines: () => [],
     enabled: vi.fn<ContentPass['enabled']>(() => true),
     draw: vi.fn<ContentPass['draw']>(),
   };

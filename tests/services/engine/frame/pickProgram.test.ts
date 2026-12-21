@@ -108,6 +108,7 @@ function makeContentPass(opts: {
 }): ContentPass {
   return {
     name: borrowedName(opts.slab),
+    pipelines: () => [],
     enabled: () => opts.enabled,
     draw: vi.fn(),
     ...(opts.pickEnabled !== undefined ? { pickEnabled: () => opts.pickEnabled } : {}),

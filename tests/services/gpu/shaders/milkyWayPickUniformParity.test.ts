@@ -14,6 +14,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../helpers/gpu/trivialPipelineSpec';
 
 import { createMilkyWayPickRenderer } from '../../../../src/layers/milkyWay/picking/render/milkyWayPickRenderer';
 import { layoutWgslStruct } from '../../../../tools/utils/wgsl/layoutWgslStruct';
@@ -71,7 +72,7 @@ const SENTINEL = {
 async function uploadedCameraImage(): Promise<Float32Array> {
   const device = fakeGpuDevice();
   const uploads = device.calls.writeBuffer;
-  const renderer = await createMilkyWayPickRenderer(
+  const renderer = createMilkyWayPickRenderer(
     {
       device,
       context: null as unknown as GPUCanvasContext,
@@ -82,6 +83,7 @@ async function uploadedCameraImage(): Promise<Float32Array> {
     false,
     37,
   );
+  await compiled(device, renderer.pickSpec);
   uploads.length = 0; // discard the static @group(2) write
 
   const viewProj = new Float32Array(16);

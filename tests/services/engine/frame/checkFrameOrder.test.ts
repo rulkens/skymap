@@ -31,13 +31,14 @@ const NO_PLANNERS: readonly FrameContentPlanner<unknown>[] = [];
 function fakePass(name: string): ContentPass {
   return {
     name,
+    pipelines: () => [],
     enabled: vi.fn<ContentPass['enabled']>(() => true),
     draw: vi.fn<ContentPass['draw']>(),
   };
 }
 
 function fakeCompute(name: string, scope: SectionScope = 'once'): ContentCompute {
-  return { name, scope, encode: vi.fn<ContentCompute['encode']>() };
+  return { name, scope, pipelines: () => [], encode: vi.fn<ContentCompute['encode']>() };
 }
 
 function fakePlanner(name: string, scope: SectionScope = 'once'): FrameContentPlanner<unknown> {
