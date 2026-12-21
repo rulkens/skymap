@@ -5,6 +5,7 @@ import { filmStreakOn } from '../../../utils/film/filmStreakOn';
 import { filmVeilOn } from '../../../utils/film/filmVeilOn';
 import { ready } from '../../gpu/ready';
 import { LOADING } from '../../gpu/readyRecord';
+import { rendererFailed } from '../../gpu/rendererFailed';
 
 /**
  * The bloom renderers this frame draws, or `LOADING` while any it needs still compiles, or
@@ -20,6 +21,8 @@ export function readyBloom(
   const bloom = ready(device, gpu.bloomPyramid);
   const wantsFilm = filmStreakOn(film) || filmVeilOn(film);
   const filmBloom = wantsFilm && gpu.bloomFilm !== null ? ready(device, gpu.bloomFilm) : null;
+  if (rendererFailed(device, gpu.bloomPyramid)) return null;
+  if (wantsFilm && gpu.bloomFilm !== null && rendererFailed(device, gpu.bloomFilm)) return null;
   if (bloom === null || (wantsFilm && filmBloom === null)) return LOADING;
   return { bloom, film: filmBloom };
 }
