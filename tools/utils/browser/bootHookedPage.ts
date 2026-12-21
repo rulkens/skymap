@@ -9,7 +9,7 @@
 import type { Page } from '@playwright/test';
 import { isNavigationInterruption } from './isNavigationInterruption';
 import { wasReloaded } from './wasReloaded';
-import type { SkymapWindow } from '../../../src/@types/automation/SkymapWindow';
+import type { CosmoMapWindow } from '../../../src/@types/automation/CosmoMapWindow';
 
 const HOOK_TIMEOUT_MS = 15_000;
 const MAX_BOOT_NAVIGATIONS = 2;
@@ -36,7 +36,7 @@ export async function bootHookedPage(page: Page, url: string): Promise<void> {
 async function waitForHookReady(page: Page, url: string): Promise<void> {
   try {
     await page.waitForFunction(
-      () => (window as unknown as SkymapWindow).__skymap !== undefined,
+      () => (window as unknown as CosmoMapWindow).__skymap !== undefined,
       undefined,
       { timeout: HOOK_TIMEOUT_MS, polling: 100 },
     );
@@ -50,5 +50,5 @@ async function waitForHookReady(page: Page, url: string): Promise<void> {
   }
   // `ready` already debounces "engine ready + loads settled" over a ~1 s
   // window, so awaiting it (no harness-side timeout) is the whole boot wait.
-  await page.evaluate(() => (window as unknown as SkymapWindow).__skymap!.ready);
+  await page.evaluate(() => (window as unknown as CosmoMapWindow).__skymap!.ready);
 }

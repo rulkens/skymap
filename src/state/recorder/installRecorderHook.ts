@@ -57,7 +57,7 @@ import { selectTourActive } from '../tour/selectors';
 import { startClip } from '../camera/clipActions';
 import { selectClipActive } from '../camera/selectors';
 import type { AppStore } from '../../store/types';
-import type { SkymapRecorderHook } from '../../@types/recorder/SkymapRecorderHook';
+import type { CosmoMapRecorderHook } from '../../@types/recorder/CosmoMapRecorderHook';
 import type { RecorderWindow } from '../../@types/recorder/RecorderWindow';
 import type { TourId } from '../../@types/animation/tour/TourId';
 import type { BeatRange } from '../../@types/animation/tour/BeatRange';
@@ -132,7 +132,7 @@ export function installRecorderHook(store: AppStore): void {
     });
   }
 
-  const hook: SkymapRecorderHook = {
+  const hook: CosmoMapRecorderHook = {
     startTour: (id: TourId, beats?: BeatRange) => runTour(store, id, beats),
     startClip: (id: ClipId) => runClip(id),
   };

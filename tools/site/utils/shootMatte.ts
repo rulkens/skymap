@@ -3,7 +3,7 @@ import type { UnknownAction } from '@reduxjs/toolkit';
 import sharp from 'sharp';
 
 import type { SiteShot } from '../../../packages/website/src/@types/SiteShot';
-import type { SkymapWindow } from '../../../src/@types/automation/SkymapWindow';
+import type { CosmoMapWindow } from '../../../src/@types/automation/CosmoMapWindow';
 import { setMatteWhite, setPassDisabled } from '../../../src/state/settings/core/debugSlice';
 import { dispatchActions } from '../../utils/browser/dispatchActions';
 import { readCanvas } from '../../utils/shot/readCanvas';
@@ -33,7 +33,7 @@ export async function shootMatte(
   let size = { width: 0, height: 0 };
   const frame = async (actions: UnknownAction[]): Promise<Uint8Array> => {
     await dispatchActions(page, actions);
-    await page.evaluate(() => (window as unknown as SkymapWindow).__skymap!.settled());
+    await page.evaluate(() => (window as unknown as CosmoMapWindow).__skymap!.settled());
     const { data, info } = await sharp(await readCanvas(page, 'png'))
       .ensureAlpha()
       .raw()

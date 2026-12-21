@@ -42,7 +42,7 @@ Every phone eye check gets its own deep link (`#focus=body-<id>&…`) and its ow
 ## Set app state by dispatch, never by tapping settings
 
 Settings taps are slow and break with every layout change; `window.__skymap`
-(`src/state/automation/installSkymapHook.ts`, present in every build including prod) exposes
+(`src/state/automation/installCosmoMapHook.ts`, present in every build including prod) exposes
 `dispatch`/`getState`/`ready`/`settled`. The tool has no dispatch command, so this is the one raw CDP
 step: register a script with `Page.addScriptToEvaluateOnNewDocument` before navigating that polls for
 `window.__skymap` and then dispatches, so no `Runtime.evaluate` reply is awaited (if you must

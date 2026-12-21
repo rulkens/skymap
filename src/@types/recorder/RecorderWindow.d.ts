@@ -11,6 +11,6 @@
  * drift between them.
  */
 
-import type { SkymapRecorderHook } from './SkymapRecorderHook';
+import type { CosmoMapRecorderHook } from './CosmoMapRecorderHook';
 
-export type RecorderWindow = Window & { __skymapRecorder?: SkymapRecorderHook };
+export type RecorderWindow = Window & { __skymapRecorder?: CosmoMapRecorderHook };

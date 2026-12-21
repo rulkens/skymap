@@ -10,7 +10,7 @@ import { MARK_COLOURS, MARK_LINE_OPACITY } from '../data/markColours';
 import { squirclePath } from './squirclePath';
 import { voidMark } from './voidMark';
 
-export function skymapIcon(tile: IconTile, drawing: MarkDrawing): string {
+export function cosmoMapIcon(tile: IconTile, drawing: MarkDrawing): string {
   const { ground, panel, fg } = MARK_COLOURS;
   const fill = `<radialGradient id="tile" cx="0.5" cy="0" r="1.1"><stop offset="0" stop-color="${panel}"/><stop offset="1" stop-color="${ground}"/></radialGradient>`;
   const svg = (size: number, body: string) =>

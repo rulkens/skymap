@@ -15,7 +15,7 @@ import { writeThumbnail } from './writeThumbnail';
 import { VIEWPORT } from './shotDefaults';
 import { mergeSnapshot } from '../../../src/state/settings/mergeSnapshotAction';
 import { setAutoRotate } from '../../../src/state/camera/cameraIntentSlice';
-import type { SkymapWindow } from '../../../src/@types/automation/SkymapWindow';
+import type { CosmoMapWindow } from '../../../src/@types/automation/CosmoMapWindow';
 import type { SceneShot } from '../../@types/capture/SceneShot';
 import type { CaptureOutcome } from '../../@types/capture/CaptureOutcome';
 import { appUrl } from '../browser/appUrl';
@@ -62,7 +62,7 @@ export async function captureScene(
     }
     // Escape and the pose-less dispatches land after any applyPose wait; the
     // shot needs a frame that drew them.
-    await page.evaluate(() => (window as unknown as SkymapWindow).__skymap!.settled());
+    await page.evaluate(() => (window as unknown as CosmoMapWindow).__skymap!.settled());
 
     const bytes = await writeThumbnail(await page.screenshot({ type: 'png' }), shot.outPath);
     return { status: 'captured', label: shot.label, bytes };

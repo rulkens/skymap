@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import type { SiteShot } from '../../../packages/website/src/@types/SiteShot';
-import type { SkymapWindow } from '../../../src/@types/automation/SkymapWindow';
+import type { CosmoMapWindow } from '../../../src/@types/automation/CosmoMapWindow';
 
 const CONNECT_TIMEOUT_MS = 20_000;
 
@@ -16,7 +16,7 @@ export async function shootPairedRemote(
   shot: Pick<SiteShot, 'size'>,
 ): Promise<Buffer> {
   const code = await dome.evaluate(
-    () => (window as unknown as SkymapWindow).__skymap!.getState().remote.code,
+    () => (window as unknown as CosmoMapWindow).__skymap!.getState().remote.code,
   );
   if (!code) throw new Error('the dome has no room code; is it open with ?remote?');
   const phone = await dome.context().newPage();

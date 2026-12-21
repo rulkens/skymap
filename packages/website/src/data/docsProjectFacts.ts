@@ -138,7 +138,7 @@ export const DOCS_PROJECT_FACTS: readonly Fact[] = [
     id: 'debug-hook',
     about: 'app',
     text: 'On every page load the app sets window.__skymap, an object our own tools drive it through: the store’s dispatch and getState, and three promises, for the app being ready, for the next frame, and for a frame with nothing still fading in.',
-    source: `${REPO_BLOB}/src/state/automation/installSkymapHook.ts`,
+    source: `${REPO_BLOB}/src/state/automation/installCosmoMapHook.ts`,
     sourceLabel: `the hook for tools, ${IN_REPO}`,
     checked: CHECKED,
   },

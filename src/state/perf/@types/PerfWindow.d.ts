@@ -10,6 +10,6 @@
  * name so the shape can't drift between them.
  */
 
-import type { SkymapPerfHook } from './SkymapPerfHook';
+import type { CosmoMapPerfHook } from './CosmoMapPerfHook';
 
-export type PerfWindow = Window & { __skymapPerf?: SkymapPerfHook };
+export type PerfWindow = Window & { __skymapPerf?: CosmoMapPerfHook };

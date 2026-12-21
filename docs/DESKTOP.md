@@ -255,7 +255,7 @@ Code: `src/main/sync/`, with `tools/deploy/r2/buildOfflineInventory.ts` on the p
   (`src/brand/`, mode `brand`) and shoots it with Playwright's Chromium into `resources/`: `icon.icns`,
   `icon.ico`, `icon.png`, `volume.icns` (the mounted dmg's drive icon, `dmg.icon`), the dmg background
   at 1x and 2x, and the NSIS header and sidebar bitmaps. The icons draw the Skymap mark from
-  `packages/website/src/utils/skymapIcon.ts`, the favicon's source too; slots of 32 px and under get
+  `packages/website/src/utils/cosmoMapIcon.ts`, the favicon's source too; slots of 32 px and under get
   its heavier small drawing (`?drawing=small`). The encoders are in `scripts/utils/`. `resources/` is
   gitignored, so a changed mark is a source change. It needs `npx playwright install chromium`.
 - The dmg background's twilight band sits under Finder's icon labels, which are black in light mode

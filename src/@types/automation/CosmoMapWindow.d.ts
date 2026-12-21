@@ -4,6 +4,6 @@
  * augmentation, for the same reason as `PerfWindow`.
  */
 
-import type { SkymapHook } from './SkymapHook';
+import type { CosmoMapHook } from './CosmoMapHook';
 
-export type SkymapWindow = Window & { __skymap?: SkymapHook };
+export type CosmoMapWindow = Window & { __skymap?: CosmoMapHook };

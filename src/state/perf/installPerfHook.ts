@@ -21,7 +21,7 @@ import { selectTier } from '../tier/selectors';
 import { TIMED_SLOT_GROUPS } from '../../services/engine/frame/timing/timedSlotGroups';
 import type { AppStore } from '../../store/types';
 import type { EngineHandle } from '../../@types/engine/EngineHandle';
-import type { SkymapPerfHook } from './@types/SkymapPerfHook';
+import type { CosmoMapPerfHook } from './@types/CosmoMapPerfHook';
 import type { PerfWindow } from './@types/PerfWindow';
 import type { PerfPose } from '../../@types/perf/PerfPose';
 import type { PerfSample } from '../../@types/perf/PerfSample';
@@ -125,7 +125,7 @@ function setTier(store: AppStore, tier: Tier): Promise<void> {
 
 export function installPerfHook(store: AppStore, engine: EngineHandle): void {
   if (!isPerfMode()) return;
-  const hook: SkymapPerfHook = {
+  const hook: CosmoMapPerfHook = {
     setPose: (pose: PerfPose) => setPose(store, engine, pose),
     setStrategy: (s: RenderStrategy) => store.dispatch(setRenderStrategy(s)),
     collectTimings: (frames: number) => collectTimings(engine, frames),

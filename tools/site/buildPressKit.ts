@@ -24,7 +24,7 @@ import sharp from 'sharp';
 
 import { PRESS_PICTURES } from '../../packages/website/src/data/pressPictures';
 import { siteShot } from '../../packages/website/src/data/siteShot';
-import { skymapIcon } from '../../packages/website/src/utils/skymapIcon';
+import { cosmoMapIcon } from '../../packages/website/src/utils/cosmoMapIcon';
 import { PRESS_KIT } from './pressKitPlan';
 import { SITE_SHOTS_DIR } from './SITE_SHOTS_DIR';
 import { pressCredits } from './utils/pressCredits';
@@ -94,7 +94,7 @@ try {
   }
 
   // The app icon as macOS draws it, on Apple's 1024 grid with its shadow.
-  const icon = Buffer.from(skymapIcon('mac', 'large'));
+  const icon = Buffer.from(cosmoMapIcon('mac', 'large'));
   put('icon/skymap-icon.svg', icon);
   for (const size of PRESS_KIT.iconSizes) {
     put(

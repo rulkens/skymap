@@ -6,7 +6,7 @@ import {
   setAutoRotate,
 } from '../../../src/state/camera/cameraIntentSlice';
 import type { CameraPose } from '../../../src/@types/camera/pose/CameraPose';
-import type { SkymapWindow } from '../../../src/@types/automation/SkymapWindow';
+import type { CosmoMapWindow } from '../../../src/@types/automation/CosmoMapWindow';
 import { dispatchActions } from './dispatchActions';
 
 export async function applyPose(page: Page, pose: CameraPose): Promise<void> {
@@ -23,5 +23,5 @@ export async function applyPose(page: Page, pose: CameraPose): Promise<void> {
     commitCameraPose(arm),
     setAutoRotate({ active: false, rate: 0 }),
   ]);
-  await page.evaluate(() => (window as unknown as SkymapWindow).__skymap!.nextFrame());
+  await page.evaluate(() => (window as unknown as CosmoMapWindow).__skymap!.nextFrame());
 }

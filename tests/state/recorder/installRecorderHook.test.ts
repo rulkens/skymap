@@ -28,7 +28,7 @@ import { clipStarted, clipEnded } from '../../../src/state/camera/cameraIntentSl
 import { engineLoadProgressChanged } from '../../../src/state/engine/engineSlice';
 import { DEFAULT_ORIENTATION } from '../../../src/data/defaults';
 import { isCinemaMode } from '../../../src/utils/url/isCinemaMode';
-import type { SkymapRecorderHook } from '../../../src/@types/recorder/SkymapRecorderHook';
+import type { CosmoMapRecorderHook } from '../../../src/@types/recorder/CosmoMapRecorderHook';
 import type { RecorderWindow } from '../../../src/@types/recorder/RecorderWindow';
 import type { BeatRange } from '../../../src/@types/animation/tour/BeatRange';
 import type { ClipData } from '../../../src/@types/animation/ClipData';
@@ -37,7 +37,7 @@ vi.mock('../../../src/utils/url/isCinemaMode', () => ({
   isCinemaMode: vi.fn<() => boolean>(() => false),
 }));
 
-const getHook = (): SkymapRecorderHook | undefined => (window as RecorderWindow).__skymapRecorder;
+const getHook = (): CosmoMapRecorderHook | undefined => (window as RecorderWindow).__skymapRecorder;
 
 // Real reducer + a recording middleware, so tests can assert on the exact
 // actions the hook dispatches while state transitions stay authentic.

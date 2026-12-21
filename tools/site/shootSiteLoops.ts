@@ -14,7 +14,7 @@ import { join } from 'node:path';
 
 import { siteShot } from '../../packages/website/src/data/siteShot';
 import { SITE_LOOPS } from '../../packages/website/src/data/siteLoops';
-import type { SkymapWindow } from '../../src/@types/automation/SkymapWindow';
+import type { CosmoMapWindow } from '../../src/@types/automation/CosmoMapWindow';
 import { cancelCameraTween, commitCameraPose } from '../../src/state/camera/cameraIntentSlice';
 import { setSimDays } from '../../src/state/time/timeSlice';
 import { dispatchActions } from '../utils/browser/dispatchActions';
@@ -66,7 +66,7 @@ try {
         const page = await context.newPage();
         await openSiteShot(page, base!, shot);
         const start = await page.evaluate(() => {
-          const state = (window as unknown as SkymapWindow).__skymap!.getState();
+          const state = (window as unknown as CosmoMapWindow).__skymap!.getState();
           return { camera: state.camera.intent.base, simDays: state.time.anchor.simDays };
         });
         // Frame 0 is the still; the frame after the last would be frame 0 again, which is the seam.
@@ -97,7 +97,7 @@ try {
             ]);
           }
           // One frame for the store change to reach the renderer; readCanvas draws the next and reads it.
-          await page.evaluate(() => (window as unknown as SkymapWindow).__skymap!.nextFrame());
+          await page.evaluate(() => (window as unknown as CosmoMapWindow).__skymap!.nextFrame());
           writeFileSync(
             join(framesDir, `${String(frame).padStart(4, '0')}.png`),
             await readCanvas(page, 'png'),
