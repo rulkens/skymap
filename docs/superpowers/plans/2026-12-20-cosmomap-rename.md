@@ -34,7 +34,8 @@ So two Workers, each connected to one branch, give two sites from one repo: `sky
 `#focus=…` hashes (not designed here; backlog item `2026-12-21-path-deep-links`). Two constraints for
 this plan: (1) don't add anything that assumes `/app/` is the only app document (the `404-page`
 setting in `wrangler.toml` and the desktop's `resolveAppPath` will need an `/app/*` → app fallback);
-(2) at the cut, hash links from the old host still arrive, so the app keeps reading the hash form.
+(2) the new app reads paths only: old `#focus=…` links are translated on `skymap.rulkens.com`
+(cut step 4), never by the cosmomap.org app.
 
 ## Owner steps for staging (dashboard)
 
@@ -59,9 +60,12 @@ The implementer lists these in the staging PR body and runs none of them.
    `data/live/v1/files/` 30 d; commands in DEPLOY.md), new R2 token on `cosmomap-data` only (repo
    secrets `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` and Keychain). The code's bucket name flips in
    the same merge (Task 10).
-4. Redirect rules on `skymap.rulkens.com`, in order: exact path `/` (any query) → `https://cosmomap.org/app/` + query;
-   `/home/*` → `https://cosmomap.org/*`; everything else → `https://cosmomap.org/<same path>` + query.
-   `skymap-data.rulkens.com/*` → `https://data.cosmomap.org/*`. Browsers carry the `#…` across a 301.
+4. Old hosts. The hash never reaches a server, so no 301 rule can translate `#focus=…`. The `skymap`
+   Worker gets one last deploy: a small redirect page at `/` that reads `location.hash` and the query
+   and calls `location.replace` with the matching `https://cosmomap.org/app/<path>` (its mapping comes
+   with the path deep links design). Every other path on `skymap.rulkens.com` is a 301 rule: `/home/*` →
+   `https://cosmomap.org/*`, the rest → `https://cosmomap.org/<same path>` + query.
+   `skymap-data.rulkens.com/*` → `https://data.cosmomap.org/*`.
 5. Delete the `noindex` header rule.
 6. Rename the GitHub repo to `rulkens/cosmomap`; `git remote set-url` in each checkout.
 7. Cut a release (`/release`) so Zenodo mints a version under the new title; check the GitHub integration triggered.
@@ -241,7 +245,7 @@ Part 1 renamed the bucket in code to `cosmomap-data`; until the cut there is one
 - `https://cosmomap.org/app/#focus=body-earth` opens the app on Earth; `/app` redirects to `/app/`.
 - `https://cosmomap.app/anything?x=1` lands on `https://cosmomap.org/app/anything?x=1`.
 - The app loads every catalog tier from `data.cosmomap.org` with no CORS error.
-- Until the cut, `https://skymap.rulkens.com/#focus=body-earth` serves `main` unchanged; after it, the same link opens `https://cosmomap.org/app/#focus=body-earth`.
+- Until the cut, `https://skymap.rulkens.com/#focus=body-earth` serves `main` unchanged; after it, the same link lands on the app's path URL for Earth on cosmomap.org.
 - Until the cut, every `cosmomap.org` response carries `X-Robots-Tag: noindex`.
 - The contact form on `/domes/` sends on `cosmomap.org`.
 - The desktop app installs as CosmoMap and mirrors from `data.cosmomap.org`.
