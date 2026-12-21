@@ -7,6 +7,7 @@
  * `CameraPose` lands in `state.cameraRuntime.register.pose`, which the fixtures read.
  */
 
+import { uploadLabels3D } from '../../../../src/services/gpu/renderers/labels3d/utils/uploadLabels3D';
 import { describe, it, expect, vi } from 'vitest';
 import { configureStore } from '@reduxjs/toolkit';
 import { RECEDE_ALL_FOCUS_SPHERE } from '../../../../src/data/selection/recedeAllFocusSphere';
@@ -26,6 +27,9 @@ vi.mock('../../../../src/services/engine/frame/drawPickDebugOverlay', () => ({
   drawPickDebugOverlay: vi.fn(),
 }));
 // Mocked so a case can make one director vote to keep animating, and read the frame view it saw.
+vi.mock('../../../../src/services/gpu/renderers/labels3d/utils/uploadLabels3D', () => ({
+  uploadLabels3D: vi.fn(() => 0),
+}));
 vi.mock('../../../../src/services/engine/frame/runLabelDirector', () => ({
   runLabelDirector: vi.fn(() => false),
 }));
@@ -200,10 +204,12 @@ function makeReadyState(subsystems: Record<string, unknown> = {}): EngineState {
     gpu: {
       renderTargets: { reconcile: vi.fn(), reconcileViews: vi.fn() },
       compositor: {},
-      label3DRenderer: { setLabels: vi.fn() },
+      label3DRenderer: {},
+      fontAtlases: { metricsByFont: {} },
     },
     subsystems: {
       ...base.subsystems,
+      label3DGlyphs: { count: 0 },
       scheduler: { requestRender: vi.fn(), requestIdleFrame: vi.fn() },
       clipPlayer: { ...base.subsystems.clipPlayer, clipOpacityOf: () => 1 },
       recedingFocus: createRecedingFocusSubsystem({ requestRender: vi.fn() }),
@@ -790,11 +796,12 @@ describe('runFrame — the label-director wake fold', () => {
     const state = makeReadyState();
     const deps = makeCamDeps(state);
     vi.mocked(runLabelDirector).mockClear().mockReturnValueOnce(true);
+    vi.mocked(uploadLabels3D).mockClear();
 
     runFrame(state, deps, 0);
 
     expect(vi.mocked(runLabelDirector).mock.calls.map((call) => call[2])).toEqual([COSMO, NEAR0]);
-    expect(state.gpu.label3DRenderer!.setLabels).toHaveBeenCalledTimes(1);
+    expect(uploadLabels3D).toHaveBeenCalledTimes(1);
     // One vote is enough to keep the loop awake: the three fold with OR.
     expect(state.subsystems.scheduler.requestRender).toHaveBeenCalled();
   });

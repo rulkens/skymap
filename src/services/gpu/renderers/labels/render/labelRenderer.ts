@@ -26,7 +26,7 @@ import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { OCCLUSION_DEPTH_UNIFORM_BYTES } from '../occlusionCoverageGroup';
 import { LABEL_ATLAS_SAMPLER } from '../data/labelAtlasSampler';
-import { uploadFontAtlases } from '../utils/uploadFontAtlases';
+import { uploadFontAtlases } from '../../../resources/uploadFontAtlases';
 import { labelPipeline } from './pipelines/labelPipeline';
 
 export function createLabelRenderer(

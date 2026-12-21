@@ -79,7 +79,7 @@ vi.mock(
   }),
 );
 
-vi.mock('../../../../src/services/gpu/renderers/labels3d/label3DRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/labels3d/render/label3DRenderer', () => ({
   createLabel3DRenderer: vi.fn(() => makeStub('label3DRenderer')),
 }));
 

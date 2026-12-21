@@ -58,6 +58,8 @@ export type EngineSubsystemHandles = {
   /** One per `LABEL_DIRECTORS` row: the slab's label sources and their records, run by
    *  `runLabelDirector` each frame. */
   labelDirectors: readonly LabelDirectorState[];
+  /** Glyph instances `runLabel3DProducers` last uploaded to the world-lettering renderer; `labelsWorldPass` draws that many. */
+  label3DGlyphs: { count: number };
   /**
    * Focus-mode subsystem — drives the recession of the rest of the scene,
    * and a structure's "dim everything outside it" sphere. Selection-driven: `runFrame` calls

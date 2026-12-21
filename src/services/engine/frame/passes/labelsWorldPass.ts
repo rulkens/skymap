@@ -10,18 +10,26 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { drawLabels3D } from '../../../gpu/renderers/labels3d/render/draw/drawLabels3D';
+import { defineContentPass } from '../defineContentPass';
 
-export const labelsWorldPass: ContentPass = {
+export const labelsWorldPass: ContentPass = defineContentPass({
   name: 'labels-world',
 
   drawRenderers: (state) => ({ label3DRenderer: state.gpu.label3DRenderer }),
 
   enabled(state) {
-    const r = state.gpu.label3DRenderer;
-    return r !== null && r.glyphCount() > 0;
+    return state.gpu.label3DRenderer !== null && state.subsystems.label3DGlyphs.count > 0;
   },
 
-  draw(pass, view, ctx, state) {
-    state.gpu.label3DRenderer!.draw(pass, view.vp, view.viewportPx, ctx.drawPxPerRad);
+  draw(pass, view, ctx, state, { label3DRenderer }) {
+    drawLabels3D(
+      pass,
+      label3DRenderer,
+      state.subsystems.label3DGlyphs.count,
+      view.vp,
+      view.viewportPx,
+      ctx.drawPxPerRad,
+    );
   },
-};
+});

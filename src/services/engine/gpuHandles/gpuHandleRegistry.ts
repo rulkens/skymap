@@ -20,7 +20,7 @@ import { SLAB_REVERSED_Z, NEAR0, COSMO } from '../frame/slabs';
 import { createFocusUniformBuffer } from '../../gpu/resources/createFocusUniformBuffer';
 import { createLabelRenderer } from '../../gpu/renderers/labels/render/labelRenderer';
 import { createLabelPickRenderer } from '../../gpu/renderers/labels/render/labelPickRenderer';
-import { createLabel3DRenderer } from '../../gpu/renderers/labels3d/label3DRenderer';
+import { createLabel3DRenderer } from '../../gpu/renderers/labels3d/render/label3DRenderer';
 import { createDebugLineRenderer } from '../../gpu/renderers/devTools/render/debugLineRenderer';
 import { createLetterboxRenderer } from '../../gpu/renderers/letterbox/letterboxRenderer';
 import { createSelectionRingRenderer } from '../../gpu/renderers/selectionRing/render/selectionRingRenderer';

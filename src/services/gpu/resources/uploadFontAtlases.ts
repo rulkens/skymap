@@ -1,4 +1,4 @@
-import type { LoadedFontAtlases } from '../../../../../@types/rendering/LoadedFontAtlases';
+import type { LoadedFontAtlases } from '../../../@types/rendering/LoadedFontAtlases';
 
 /** Copy each font's bitmap into its layer of the atlas array texture (every layer has the same size). */
 export function uploadFontAtlases(
