@@ -118,3 +118,22 @@ it('an unpinned job takes the highest free worker, leaving worker 0 for pinned j
   w1.reply({ ok: true, value: { pong: 1, bytes: new Uint8Array(0) } });
   await call;
 });
+
+it('inline (no Worker) a task cannot mutate the caller args', async () => {
+  vi.unstubAllGlobals();
+  const runTask = await loadRunTask();
+  const input = { n: 1 };
+  const spy = vi.fn();
+  const { TASKS } = await import('../../../src/services/taskPool/taskRegistry');
+  const row = TASKS.ping;
+  vi.spyOn(row, 'load').mockResolvedValue({
+    ping: (arg: { n: number }) => {
+      arg.n = 99;
+      spy();
+      return { pong: 0, bytes: new Uint8Array(0) };
+    },
+  } as never);
+  await runTask('ping', input as never);
+  expect(spy).toHaveBeenCalled();
+  expect(input.n).toBe(1);
+});
