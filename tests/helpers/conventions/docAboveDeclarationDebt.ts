@@ -1194,7 +1194,6 @@ export const DOC_ABOVE_DECLARATION_DEBT: ReadonlySet<string> = new Set([
   'src/services/engine/galaxyGenerator/shared/computeBarGeometry.ts',
   'src/services/engine/galaxyGenerator/shared/describeGalaxy.ts',
   'src/services/engine/galaxyGenerator/shared/galaxyLightDecomposition.ts',
-  'src/services/engine/galaxyGenerator/shared/generationUboLayout.ts',
   'src/services/engine/galaxyGenerator/shared/hiiPalette.ts',
   'src/services/engine/galaxyGenerator/shared/hubbleStageOf.ts',
   'src/services/engine/galaxyGenerator/shared/outerRadiusOf.ts',

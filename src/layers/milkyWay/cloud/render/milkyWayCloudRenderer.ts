@@ -5,7 +5,7 @@ import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import STARS from '../../../../services/gpu/shaders/milkyWay/sprites/stars.wesl?static';
-import { GENERATION_UBO } from '../../../../services/engine/galaxyGenerator/shared/generationUboLayout';
+import { GENERATION_UNIFORMS } from '../../../../services/engine/galaxyGenerator/shared/generationUniformsLayout';
 import { MILKY_WAY_CLOUD_CORNER_INDICES } from '../data/milkyWayCloudCornerIndices.constants';
 import { MILKY_WAY_CLOUD_CORNER_POSITIONS } from '../data/milkyWayCloudCornerQuad.constants';
 import { milkyWayCloudDustPipeline } from './pipelines/milkyWayCloudDustPipeline';
@@ -40,7 +40,7 @@ export function createMilkyWayCloudRenderer(
       resources: {
         starUniforms: uniformBuffer(uniformBytes),
         dustUniforms: uniformBuffer(uniformBytes),
-        generationUniforms: uniformBuffer(GENERATION_UBO.byteLength),
+        generationUniforms: uniformBuffer(GENERATION_UNIFORMS.size),
         corner: meshBuffers({
           positions: MILKY_WAY_CLOUD_CORNER_POSITIONS,
           indices: MILKY_WAY_CLOUD_CORNER_INDICES,

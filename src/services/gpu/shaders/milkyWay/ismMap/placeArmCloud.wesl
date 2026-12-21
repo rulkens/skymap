@@ -51,10 +51,10 @@ const TAU_ROOT3: f32 = 15.749609945722418;
 const ARM_CLOUD_POP_COMPLEX: u32 = 0x41524D43u; // "ARMC"
 const ARM_CLOUD_POP_CHILD: u32 = 0x41524D63u; // "ARMc"
 
-// ArmCloudArmRecord — packArmCloudArmRecords.ts's own per-arm storage
+// ArmCloudArmRecord — dispatchPlaceArmCloud.ts's own per-arm storage
 // record: armRidge.wesl's ArmRec fields (phase..fadeRadius) plus
 // spanStartLogR (this arm's own rendered-span start) and weight
-// (armAgeWeight(arm), precomputed in the packer, not derived in-shader).
+// (armAgeWeight(arm), precomputed on the CPU, not derived in-shader).
 struct ArmCloudArmRecord {
   phase: f32,
   pitch: f32,

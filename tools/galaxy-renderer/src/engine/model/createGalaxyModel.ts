@@ -25,7 +25,7 @@ import type { GalaxyIsmMap } from '../../../../../src/@types/galaxy/GalaxyIsmMap
 import type { GalaxyIsmMapOrientation } from '../../../../../src/layers/milkyWay/field/ismMap/@types/GalaxyIsmMapOrientation';
 
 import { createGenerationPipelines } from '../../../../../src/services/engine/galaxyGenerator/v1/createGenerationPipelines';
-import { GENERATION_UBO } from '../../../../../src/services/engine/galaxyGenerator/shared/generationUboLayout';
+import { GENERATION_UNIFORMS } from '../../../../../src/services/engine/galaxyGenerator/shared/generationUniformsLayout';
 import { buildDustBubblePlacements } from '../../../../../src/layers/milkyWay/field/dust/utils/buildDustBubblePlacements';
 import { DEFAULT_GALAXY_FIELD_TUNING } from '../../../../../src/layers/milkyWay/field/mixture/utils/galaxyFieldMixture';
 import type { GalaxyIsmMapGridRadius } from '../../../../../src/layers/milkyWay/field/ismMap/@types/GalaxyIsmMapGridRadius';
@@ -138,7 +138,7 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
   const genPipelines = await createGenerationPipelines(device);
   const genUbo = device.createBuffer({
     label: 'galaxy:genUbo',
-    size: GENERATION_UBO.byteLength,
+    size: GENERATION_UNIFORMS.size,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
 
@@ -340,7 +340,7 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
       // can't serve N extras in one submit (see `genUbo`'s declaration).
       const ubo = device.createBuffer({
         label: 'galaxy:extraGenUbo',
-        size: GENERATION_UBO.byteLength,
+        size: GENERATION_UNIFORMS.size,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
       });
       const generated = generateGalaxy({

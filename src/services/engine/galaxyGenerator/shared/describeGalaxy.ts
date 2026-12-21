@@ -17,7 +17,7 @@ import { computeBarGeometry } from './computeBarGeometry';
 import { galaxyLightDecomposition } from './galaxyLightDecomposition';
 import { hiiPalette } from './hiiPalette';
 import { outerRadiusOf } from './outerRadiusOf';
-import { GENERATION_UBO } from './generationUboLayout';
+import { generationArrayCount } from './generationArrayCount';
 import type { GalaxyDescription } from '../../../../@types/galaxy/GalaxyDescription';
 import type { GalaxyFieldArmRecord } from '../../../../@types/galaxy/GalaxyFieldArmRecord';
 import type { GalaxyParams } from '../../../../@types/galaxy/GalaxyParams';
@@ -77,9 +77,9 @@ const ARM_SPAN_START_FRAC = 1.05;
  * model constants all the same, and the loop bounds below must match or the
  * draw sequence moves.
  */
-const MAX_ARMS = GENERATION_UBO.arrays.armTable.countVec4 / 4;
-const IRREGULAR_CLUMPS = GENERATION_UBO.arrays.clumpCenters.countVec4;
-const LENTICULAR_CLOUDS = GENERATION_UBO.arrays.cloudCenters.countVec4;
+const MAX_ARMS = generationArrayCount('armTable') / 4;
+const IRREGULAR_CLUMPS = generationArrayCount('clumpCenters');
+const LENTICULAR_CLOUDS = generationArrayCount('cloudCenters');
 
 const ZERO_ARM = (): GalaxyFieldArmRecord => ({
   phase: 0,

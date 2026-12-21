@@ -30,7 +30,7 @@ import { carveDustLayout } from '../../../../../../src/services/engine/galaxyGen
 import { classifyHubbleType } from '../../../../../../src/services/engine/galaxyGenerator/shared/classifyHubbleType';
 import { splitStarBudget } from '../../../../../../src/services/engine/galaxyGenerator/v1/splitStarBudget';
 import { GEN_RECORD_BYTES } from '../../../../../../src/services/engine/galaxyGenerator/v1/genRecordBytes';
-import { GENERATION_UBO } from '../../../../../../src/services/engine/galaxyGenerator/shared/generationUboLayout';
+import { GENERATION_UNIFORMS } from '../../../../../../src/services/engine/galaxyGenerator/shared/generationUniformsLayout';
 
 /** A stub GPUBuffer that records its descriptor and whether it was destroyed. */
 type StubBuffer = GPUBuffer & {
@@ -120,7 +120,7 @@ describe('generateMilkyWayCloud', () => {
     // The UBO is the fixed generation-uniform size, UNIFORM | COPY_DST.
     const ubos = findByLabel(buffers, 'milkyWayCloud.generationUniforms');
     expect(ubos).toHaveLength(1);
-    expect(ubos[0]!.__desc.size).toBe(GENERATION_UBO.byteLength);
+    expect(ubos[0]!.__desc.size).toBe(GENERATION_UNIFORMS.size);
     expect(ubos[0]!.__desc.usage).toBe(GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
   });
 
@@ -134,8 +134,9 @@ describe('generateMilkyWayCloud', () => {
         (w) => (w.buffer as GPUBuffer).label === 'milkyWayCloud.generationUniforms',
       );
       expect(uboWrites).toHaveLength(1);
-      const u32 = new Uint32Array(uboWrites[0]!.data as ArrayBuffer);
-      return u32[GENERATION_UBO.u32.starCapacity]!;
+      const bytes = uboWrites[0]!.data as Float32Array;
+      const u32 = new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.length);
+      return u32[GENERATION_UNIFORMS.fields.starCapacity!.offset >> 2]!;
     };
 
     const smallCap = await readPackedStarCapacity(MILKY_WAY_STARS_PER_TIER.medium);
