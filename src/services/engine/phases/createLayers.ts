@@ -25,6 +25,7 @@ import { installSelectionKinds } from '../selection/selectionKindOf';
 import { layerSelectionKinds } from '../../../utils/layer/layerSelectionKinds';
 import { expandCompanionRows } from '../../../utils/loading/expandCompanionRows';
 import { assertAssetDemands } from '../wiring/assertAssetDemands';
+import { coreAssetRows } from '../wiring/coreAssetRows';
 import { concatUniqueRows } from '../../../utils/object/concatUniqueRows';
 import { visibilityAddressOf } from '../../../utils/visibility/visibilityAddressOf';
 import { gateComputeByFade } from '../layer/gateComputeByFade';
@@ -171,11 +172,10 @@ export async function createLayers(state: EngineState, deps: BootstrapDeps): Pro
   // companion's parent may sit in another Layer's rows, and `expandCompanionRows` is
   // only correct over a list holding both.
   state.assetRows = expandCompanionRows(
-    concatUniqueRows(
-      'createLayers: asset keys',
-      (row) => row.key,
-      instances.map((instance) => instance.assets),
-    ),
+    concatUniqueRows('createLayers: asset keys', (row) => row.key, [
+      coreAssetRows(state.gpu),
+      ...instances.map((instance) => instance.assets),
+    ]),
   );
   state.slotsByKey = new Map(state.assetRows.map((row) => [row.key, row.slot]));
   // Static, read off the composition. The ceiling sizes the GPU query set before any

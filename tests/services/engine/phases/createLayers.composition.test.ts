@@ -129,11 +129,22 @@ describe('createLayers composition', () => {
       'a-pass',
       'b-pass',
     ]);
-    expect(state.assetRows.map((row) => row.key)).toEqual(['a-asset', 'b-asset']);
+    expect(state.assetRows.map((row) => row.key)).toEqual(['env-brdf', 'a-asset', 'b-asset']);
     expect(state.slotsByKey.get('a-asset' as never)).toBe(slotA);
     expect(state.slotsByKey.get('b-asset' as never)).toBe(slotB);
     const cosmo = state.subsystems.labelDirectors.find((d) => d.row.slab === COSMO)!;
     expect(cosmo.sources.map((source) => source.toggle)).toEqual(['a-labels', 'b-labels']);
+  });
+
+  it("puts core's environment BRDF row first in fetch order, always demanded", async () => {
+    const { store } = createAppStore();
+    const state = makeState();
+
+    await createLayers(state, makeDeps([contributingLayer('a', 'a-asset', {})], store));
+
+    const byRank = [...state.assetRows].sort((a, b) => a.priority - b.priority);
+    expect(byRank.map((row) => row.key)).toEqual(['env-brdf', 'a-asset']);
+    expect(byRank[0]!.demand).toBe('always');
   });
 
   it("createLayers composes only the Layers' orbit-trail groups", async () => {

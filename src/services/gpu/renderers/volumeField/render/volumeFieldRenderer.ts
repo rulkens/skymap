@@ -6,6 +6,10 @@ import { meshBuffers } from '../../../resources/meshBuffers';
 import { keyed } from '../../../resources/keyed';
 import { textureSpec } from '../../../resources/textureSpec';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
+import {
+  BLUE_NOISE_MASK_SIZE,
+  BLUE_NOISE_MASK_SLICES,
+} from '../../../../../data/volume/blueNoiseMask';
 import { VOLUME_CUBE_CORNERS } from '../data/volumeCubeCorners.constants';
 import { VOLUME_CUBE_INDICES } from '../data/volumeCubeIndices.constants';
 import { VOLUME_FADE_UNIFORMS } from './uniforms/volumeFadeUniforms';
@@ -38,6 +42,11 @@ export function createVolumeFieldRenderer(
       },
       resources: {
         cube: meshBuffers({ positions: VOLUME_CUBE_CORNERS, indices: VOLUME_CUBE_INDICES }),
+        jitterMask: textureSpec({
+          size: [BLUE_NOISE_MASK_SIZE, BLUE_NOISE_MASK_SIZE * BLUE_NOISE_MASK_SLICES],
+          format: 'r8unorm',
+          usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+        }),
         placeholderTexture: textureSpec({
           size: { width: 1, height: 1, depthOrArrayLayers: 1 },
           format: 'r8unorm',

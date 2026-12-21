@@ -138,18 +138,6 @@ vi.mock('../../../../src/services/gpu/labelLayout/loadFontAtlases', () => ({
   })),
 }));
 
-// The env-BRDF loader fetches its two static assets; mock it to the one thing
-// the unmocked `createMeshBodyRenderer` asks of the texture — a view.
-vi.mock('../../../../src/services/gpu/resources/loadEnvBrdfLut', () => ({
-  loadEnvBrdfLut: vi.fn(
-    async () => ({ createView: () => ({ __mockLutView: true }) }) as unknown as GPUTexture,
-  ),
-}));
-
-vi.mock('../../../../src/services/gpu/resources/loadJitterMask', () => ({
-  loadJitterMask: vi.fn(async () => ({}) as GPUTexture),
-}));
-
 import { initGpu } from '../../../../src/services/engine/phases/initGpu';
 // The mocked `watchHdrCapability`: tests read `.mock.calls` to recover the callback `initGpu`
 // actually registered and invoke it directly.

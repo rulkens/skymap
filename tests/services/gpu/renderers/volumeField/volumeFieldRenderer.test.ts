@@ -93,7 +93,6 @@ function draw(b: Built, o: DrawOptions = {}) {
     viewportPx: [320, 180],
     pxPerRad: 1000,
     cameraPosWorld: [0, 0, 5],
-    jitterMask: {} as GPUTexture,
     settingsOf: () => fullSettings(o.settings),
     fadeOpacityOf: () => o.opacity ?? 1,
     regionOf: () => o.region ?? null,

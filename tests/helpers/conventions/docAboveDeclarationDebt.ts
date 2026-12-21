@@ -1269,7 +1269,6 @@ export const DOC_ABOVE_DECLARATION_DEBT: ReadonlySet<string> = new Set([
   'src/services/gpu/labelLayout/measureLabel.ts',
   'src/services/gpu/labelLayout/textLayoutOf.ts',
   'src/services/gpu/lib/createKeyedRebuild.ts',
-  'src/services/gpu/resources/loadEnvBrdfLut.ts',
   'src/services/gpu/resources/textureAtlas.ts',
   'src/services/gpu/timing/decodeTimestampBuffer.ts',
   'src/services/input/createDeviceChannel.ts',
