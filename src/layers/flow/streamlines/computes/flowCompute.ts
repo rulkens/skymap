@@ -7,13 +7,13 @@
  */
 
 import type { ContentCompute } from '../../../../@types/engine/frame/ContentCompute';
-import { defineContentCompute } from '../../../../services/engine/frame/defineContentCompute';
+import { computeDef } from '../../../../services/engine/frame/computeDef';
 import type { FlowRuntime } from '../../@types/FlowRuntime';
 import { slotReady } from '../../../../services/loading/slotReady';
 import { encodeFlow } from '../render/encode/encodeFlow';
 
 export function flowCompute(runtime: FlowRuntime): ContentCompute<'flow'> {
-  return defineContentCompute({
+  return computeDef({
     name: 'flow',
     scope: 'once',
     fade: 'flow',

@@ -1,5 +1,5 @@
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawStar } from '../render/draw/drawStar';
 import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
 import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
@@ -71,7 +71,7 @@ import { packPickWord } from '../../../../data/selectionEncoding';
  * zoom-to-earth fold.
  */
 export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
-  return defineContentPass({
+  return passDef({
     name: 'star-spheres',
     fade: 'starCatalog',
 

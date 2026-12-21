@@ -29,7 +29,7 @@ import { sunAngularRadiusRad } from '../../../../utils/camera/bodyCompose/sunAng
 import { NO_HORIZON_RECT, WHOLE_GLOBE_HORIZON_RECT } from '../../../../data/gpu/horizonRects';
 import { innerBoundRadiusM } from '../../../../utils/occlusion/innerBoundRadiusM';
 import { drawTexturedBody } from '../render/draw/drawTexturedBody';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import type { TexturedBodyId } from '../@types/TexturedBodyId';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { bodySceneBodyPartition } from '../../slabs/present/bodySceneBodyPartition';
@@ -50,7 +50,7 @@ function limbParams(body: PlanetBody): { strength: number; exponent: number } {
 }
 
 export function texturedBodiesPass(runtime: BodyRuntime): ContentPass {
-  return defineContentPass({
+  return passDef({
     name: 'textured-bodies',
 
     drawRenderers: () => ({ texturedBody: runtime.texturedBodyRenderer }),

@@ -1,5 +1,5 @@
 import { drawBodyGlints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyGlints';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyPointPick } from '../../../../@types/rendering/bodyPickRenderer/BodyPointPick';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
@@ -32,7 +32,7 @@ export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
   // Reused across frames: the hot path allocates nothing.
   const staging = new Float32Array(BLACK_HOLES.length * BODY_GLINT_INSTANCE_FLOATS);
 
-  return defineContentPass({
+  return passDef({
     name: 'black-hole-marker',
 
     drawRenderers: () => ({ markerRenderer: runtime.markerRenderer }),

@@ -8,7 +8,7 @@ import type { RendererRecord } from '../../../@types/rendering/RendererRecord';
  * row's own `drawRenderers` and `pickRenderers` declare, then erases the record types so the
  * row sits in a plain `ContentPass[]`.
  */
-export function defineContentPass<
+export function passDef<
   K extends ShowKey = ShowKey,
   D extends RendererRecord = RendererRecord,
   Pk extends RendererRecord = RendererRecord,

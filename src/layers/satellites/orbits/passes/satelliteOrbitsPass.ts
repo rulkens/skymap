@@ -10,7 +10,7 @@ import type { SatellitesRuntime } from '../../@types/SatellitesRuntime';
 import type { OrbitTrail } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrail';
 import type { OrbitTrailImpostorRenderer } from '../../../../services/gpu/renderers/bodies/@types/OrbitTrailImpostorRenderer';
 import type { OrbitTrailRenderer } from '../../../../services/gpu/renderers/bodies/@types/OrbitTrailRenderer';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawOrbitConics } from '../../../../services/engine/frame/drawOrbitConics';
 import { orbitImpostorRenderers } from '../../../../services/engine/frame/orbitImpostorRenderers';
 import { orbitTrailView } from '../../../../services/engine/frame/orbitTrailView';
@@ -25,7 +25,7 @@ import { selectedSatelliteIndices } from '../subsystems/selectedSatelliteIndices
 import { satrecOf } from '../../sweep/load/satrecOf';
 
 export function satelliteOrbitsPass(runtime: SatellitesRuntime): ContentPass<'satellites'> {
-  return defineContentPass<
+  return passDef<
     'satellites',
     { orbits: OrbitTrailRenderer; impostor?: OrbitTrailImpostorRenderer }
   >({

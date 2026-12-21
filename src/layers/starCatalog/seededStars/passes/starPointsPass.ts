@@ -71,7 +71,7 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawStarPoints } from '../render/draw/drawStarPoints';
 import type { BodyRegionId } from '../../../../@types/data/BodyRegionId';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
@@ -98,7 +98,7 @@ import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/re
 const GALACTIC_CENTRE_REGION_ID: BodyRegionId = 'galactic-centre';
 
 export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
-  return defineContentPass({
+  return passDef({
     name: 'star-points',
     fade: 'starCatalog',
     // Deliberately OFF the sky-cubemap capture roster: the S-stars need

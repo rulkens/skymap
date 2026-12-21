@@ -28,7 +28,7 @@ import { composeBodySlabMvp } from '../../../../utils/camera/bodyCompose/compose
 import { bodySlabCamLocal } from '../../../../utils/camera/bodyCompose/bodySlabCamLocal';
 import { sunDirLocal } from '../../../../utils/camera/bodyCompose/sunDirLocal';
 import { drawRing } from '../render/draw/drawRing';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { apparentSizePx } from '../../../../utils/math/apparentSizePx';
 import { SUB_PIXEL_BODY_CULL_PX } from '../../../../services/engine/frame/subPixelBodyCullPx';
@@ -67,7 +67,7 @@ function ringDrawForBody(
 }
 
 export function ringsPass(runtime: BodyRuntime): ContentPass {
-  return defineContentPass({
+  return passDef({
     name: 'rings',
 
     drawRenderers: () => ({ ring: runtime.ringRenderer }),

@@ -5,7 +5,7 @@
  * keys on `cam.distance`, the eye-to-target range: how far out the view frames, wherever the eye sits.
  */
 import type { ContentCompute } from '../../../../@types/engine/frame/ContentCompute';
-import { defineContentCompute } from '../../../../services/engine/frame/defineContentCompute';
+import { computeDef } from '../../../../services/engine/frame/computeDef';
 import type { AsteroidsRuntime } from '../../@types/AsteroidsRuntime';
 import { SELECTION_NONE_SENTINEL } from '../../../../data/selectionEncoding';
 import { asteroidKeplerRows } from '../utils/asteroidKeplerRows';
@@ -21,7 +21,7 @@ import { asteroidHLimitCenti } from '../utils/asteroidHLimitCenti';
 import { asteroidClassRecord } from '../utils/asteroidClassRecord';
 
 export function asteroidKeplerCompute(runtime: AsteroidsRuntime): ContentCompute<'asteroids'> {
-  return defineContentCompute({
+  return computeDef({
     name: 'asteroid-kepler',
     scope: 'once',
     fade: 'asteroids',

@@ -50,14 +50,14 @@
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { DebugLine } from '../../../gpu/renderers/devTools/@types/DebugLine';
 import { drawDebugLines } from '../../../gpu/renderers/devTools/render/draw/drawDebugLines';
-import { defineContentPass } from '../defineContentPass';
+import { passDef } from '../passDef';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { buildClipPathLines } from '../../presentation/buildClipPathLines';
 import { frustumFovYRad } from '../../../../utils/camera/frustum/frustumFovYRad';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 
-export const clipPathDebugPass: ContentPass = defineContentPass({
+export const clipPathDebugPass: ContentPass = passDef({
   name: 'clip-path-debug',
 
   drawRenderers: (state) => ({ debugLineRenderer: state.gpu.debugLineRenderer }),

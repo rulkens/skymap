@@ -7,14 +7,14 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import { atmosphereEntry } from '../present/atmosphereEntry';
 import { drawAerialPerspective } from '../render/draw/drawAerialPerspective';
 import { drawsAtmosphere } from '../present/drawsAtmosphere';
 
 export function aerialPerspectivePass(runtime: BodyRuntime): ContentPass {
-  return defineContentPass({
+  return passDef({
     name: 'aerial-perspective',
 
     drawRenderers: () => ({ atmosphere: runtime.atmosphereRenderer }),

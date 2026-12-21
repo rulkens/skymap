@@ -6,7 +6,7 @@
  * The pick stamps the overlay target with the far placeholder for depth, as satellites do.
  */
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import type { AsteroidsRuntime } from '../../@types/AsteroidsRuntime';
 import type { SlabView } from '../../../../@types/engine/frame/SlabView';
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
@@ -91,7 +91,7 @@ export function asteroidsPass(runtime: AsteroidsRuntime): ContentPass<'asteroids
     };
   };
 
-  return defineContentPass({
+  return passDef({
     name: 'asteroids',
     fade: 'asteroids',
 
@@ -100,9 +100,7 @@ export function asteroidsPass(runtime: AsteroidsRuntime): ContentPass<'asteroids
     pickRenderers: () => ({ pick: runtime.pickRenderer }),
 
     enabled(_state, ctx, _view, fade) {
-      return (
-        asteroidKeplerRows(runtime) !== null && asteroidsDrawn(fade, ctx.snapshot.simDays)
-      );
+      return asteroidKeplerRows(runtime) !== null && asteroidsDrawn(fade, ctx.snapshot.simDays);
     },
 
     draw(pass, view, ctx, state, { points }, fade) {

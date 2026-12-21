@@ -9,7 +9,7 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawStar } from '../render/draw/drawStar';
 import type { Octree } from '../../../../@types/octree/Octree';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
@@ -100,7 +100,7 @@ function nextPresent(
 }
 
 export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
-  return defineContentPass({
+  return passDef({
     name: 'field-star-sphere',
     fade: 'starCatalog',
 

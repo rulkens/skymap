@@ -11,7 +11,7 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawMilkyWayCloudStars } from '../render/draw/drawMilkyWayCloudStars';
 import type { MilkyWayRuntime } from '../../@types/MilkyWayRuntime';
 import { deriveMilkyWayCloudAlpha } from '../present/deriveMilkyWayCloudAlpha';
@@ -20,7 +20,7 @@ import { milkyWayModelCached } from '../render/milkyWayModelCached';
 import { isMilkyWayCloudLive } from '../present/isMilkyWayCloudLive';
 
 export function milkyWayAggregatePass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDisk'> {
-  return defineContentPass({
+  return passDef({
     name: 'milky-way-aggregate',
     fade: 'milkyWayDisk',
 

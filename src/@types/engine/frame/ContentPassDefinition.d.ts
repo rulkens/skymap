@@ -10,7 +10,7 @@ import type { SlabView } from './SlabView';
 /**
  * A `ContentPass` as one row writes it: `D` and `Pk` are the renderer records its
  * `drawRenderers` and `pickRenderers` return, and type the `renderers` its `draw` and
- * `drawPick` receive (ready, non-null). `defineContentPass` erases them to a `ContentPass`.
+ * `drawPick` receive (ready, non-null). `passDef` erases them to a `ContentPass`.
  */
 export type ContentPassDefinition<
   K extends ShowKey,

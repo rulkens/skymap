@@ -1,5 +1,5 @@
 import type { ContentCompute } from '../../../../@types/engine/frame/ContentCompute';
-import { defineContentCompute } from '../../../../services/engine/frame/defineContentCompute';
+import { computeDef } from '../../../../services/engine/frame/computeDef';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import { SKY_VIEW_LUT_SIZE_BY_TIER } from '../data/skyViewLutSizeByTier';
 import { encodeAtmosphereSkyView } from '../render/encode/encodeAtmosphereSkyView';
@@ -11,7 +11,7 @@ import { resizeSkyViewLuts } from '../utils/resizeSkyViewLuts';
  * of the LUT, so a tier change lands before the bake writes it and the shell samples it.
  */
 export function skyViewCompute(runtime: BodyRuntime): ContentCompute {
-  return defineContentCompute({
+  return computeDef({
     name: 'sky-view',
     scope: 'once',
     encodeRenderers: () => ({ atmosphere: runtime.atmosphereRenderer }),

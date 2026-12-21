@@ -16,7 +16,7 @@ import { sunAngularRadiusRad } from '../../../../../utils/camera/bodyCompose/sun
 import { isTexturedBodyKey } from '../../../textures/present/isTexturedBodyKey';
 import { prepareBodySurfaceFrame } from '../../../slabs/present/prepareBodySurfaceFrame';
 import { surfaceTileSpecOf } from '../../format/utils/surfaceTileSpecOf';
-import { defineContentPass } from '../../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../../services/engine/frame/passDef';
 import { meshShadowMapView } from '../../../../../services/gpu/renderers/bodies/utils/meshShadowMapView';
 import { ensureMeshShadowMap } from '../../../../../services/gpu/renderers/bodies/utils/ensureMeshShadowMap';
 import { meshGroundCasters } from '../../../../../services/gpu/renderers/bodies/utils/meshGroundCasters';
@@ -34,7 +34,7 @@ import { viewFlipsWinding } from '../../../../../utils/camera/viewRig/viewFlipsW
  * site bodies' sun shadows from core's mesh body renderer.
  */
 export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
-  return defineContentPass({
+  return passDef({
     name: 'surface-tiles',
 
     drawRenderers: () => ({ surfaceTiles: runtime.surfaceTileRenderer }),

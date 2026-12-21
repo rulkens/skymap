@@ -7,7 +7,7 @@ import { meshBodySlabHostId } from '../../../../utils/meshBodies/meshBodySlabHos
 import { bodyStateInHostFrame } from '../../../../utils/scene/bodyStateInHostFrame';
 import { sunDirLocal } from '../../../../utils/camera/bodyCompose/sunDirLocal';
 import { rotateByTranspose } from '../../../../utils/math/rotateByTranspose';
-import { defineContentCompute } from '../defineContentCompute';
+import { computeDef } from '../computeDef';
 import { encodeMeshShadows } from '../../../gpu/renderers/bodies/render/encode/encodeMeshShadows';
 import { sceneBodyStates } from '../sceneBodyStates';
 import { sceneBodyPartition } from '../sceneBodyPartition';
@@ -19,7 +19,7 @@ import { sceneBodyPartition } from '../sceneBodyPartition';
  * from the helpers `drawMeshBodiesOnRow` uses, so a layer and the draw that reads it agree.
  * Once per frame, ahead of SCENE: a shadow depends on the sun, never on the view.
  */
-export const meshShadowsCompute: ContentCompute = defineContentCompute({
+export const meshShadowsCompute: ContentCompute = computeDef({
   name: 'mesh-shadows',
   scope: 'once',
   encodeRenderers: (state) => ({

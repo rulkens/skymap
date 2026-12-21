@@ -26,7 +26,7 @@ import { composeBodySlabMvp } from '../../../../utils/camera/bodyCompose/compose
 import { sunDirLocal } from '../../../../utils/camera/bodyCompose/sunDirLocal';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { drawCloudShell } from '../render/draw/drawCloudShell';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { apparentSizePx } from '../../../../utils/math/apparentSizePx';
 import { SUB_PIXEL_BODY_CULL_PX } from '../../../../services/engine/frame/subPixelBodyCullPx';
 import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
@@ -77,7 +77,7 @@ function cloudShellDraw(
 }
 
 export function cloudShellPass(runtime: BodyRuntime): ContentPass {
-  return defineContentPass({
+  return passDef({
     name: 'cloud-shell',
 
     drawRenderers: () => ({ cloudShell: runtime.cloudShellRenderer }),

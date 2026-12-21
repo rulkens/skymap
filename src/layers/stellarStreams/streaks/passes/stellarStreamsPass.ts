@@ -7,7 +7,7 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawStellarStreams } from '../render/draw/drawStellarStreams';
 import { drawStellarStreamsRibbons } from '../render/draw/drawStellarStreamsRibbons';
 import type { StellarStreamsRuntime } from '../../@types/StellarStreamsRuntime';
@@ -18,7 +18,7 @@ import { stellarStreamsLookLive } from '../present/stellarStreamsLookLive';
 import { stellarStreamsFocus } from '../present/stellarStreamsFocus';
 
 export function stellarStreamsPass(runtime: StellarStreamsRuntime): ContentPass<'stellarStreams'> {
-  return defineContentPass({
+  return passDef({
     name: 'stellar-streams',
     fade: 'stellarStreams',
 

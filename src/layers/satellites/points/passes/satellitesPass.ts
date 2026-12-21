@@ -9,7 +9,7 @@
  * no scene depth of its own; the occluder spheres still drop dots behind Earth.
  */
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import type { SatellitesRuntime } from '../../@types/SatellitesRuntime';
 import type { SlabView } from '../../../../@types/engine/frame/SlabView';
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
@@ -88,7 +88,7 @@ export function satellitesPass(runtime: SatellitesRuntime): ContentPass<'satelli
     };
   };
 
-  return defineContentPass({
+  return passDef({
     name: 'satellites',
     fade: 'satellites',
 

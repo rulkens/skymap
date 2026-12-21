@@ -5,12 +5,12 @@
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { LightTimeRuntime } from '../../@types/LightTimeRuntime';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawLightTimeSpheres } from '../render/draw/drawLightTimeSpheres';
 import { deriveLightTimeLiveness } from '../present/deriveLightTimeLiveness';
 
 export function lightTimeSpheresPass(runtime: LightTimeRuntime): ContentPass<'lightTime'> {
-  return defineContentPass({
+  return passDef({
     name: 'light-time-spheres',
     fade: 'lightTime',
 

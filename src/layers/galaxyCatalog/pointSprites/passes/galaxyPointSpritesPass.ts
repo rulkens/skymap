@@ -8,7 +8,7 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import type { GalaxyCatalogRuntime } from '../../@types/GalaxyCatalogRuntime';
 import { PICK_SENTINEL_OFFSET, SELECTION_NONE_SENTINEL } from '../../../../data/selectionEncoding';
 import { galaxyCatalogSelectionRow } from '../../selection/galaxyCatalogSelectionRow';
@@ -25,7 +25,7 @@ import type { GalaxyCatalogRef } from '../../selection/@types/GalaxyCatalogRef';
 
 export function galaxyPointSpritesPass(runtime: GalaxyCatalogRuntime): ContentPass<'survey'> {
   const row = galaxyCatalogSelectionRow(runtime);
-  return defineContentPass({
+  return passDef({
     name: 'point-sprites',
     fade: 'survey',
 

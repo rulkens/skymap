@@ -10,14 +10,14 @@ import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { LabelsPassRow } from '../../../../@types/engine/frame/LabelsPassRow';
 import { drawLabelPicks } from '../../../gpu/renderers/labels/render/draw/drawLabelPicks';
 import { drawLabels } from '../../../gpu/renderers/labels/render/draw/drawLabels';
-import { defineContentPass } from '../defineContentPass';
+import { passDef } from '../passDef';
 import { overlaySceneOcclusion } from '../overlaySceneOcclusion';
 import { shownLabelRecords } from '../../labels/shownLabelRecords';
 import { recordPickQuads } from '../../../../utils/labels/recordPickQuads';
 import { hasClickableRecord } from '../../../../utils/labels/hasClickableRecord';
 
 export function labelsPass(row: LabelsPassRow): ContentPass {
-  return defineContentPass({
+  return passDef({
     name: row.name,
     pickTarget: row.pickTarget,
 

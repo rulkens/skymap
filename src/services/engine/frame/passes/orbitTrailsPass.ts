@@ -5,7 +5,7 @@
  * Each group's value carries its entry's distance band, so the pass is off past the foreground gate.
  */
 
-import { defineContentPass } from '../defineContentPass';
+import { passDef } from '../passDef';
 import { ORBIT_REACH_BY_REGION } from '../../../../data/bodies/orbitReachByRegion';
 import { CULL_PX } from '../../../../data/bodies/orbitTrailConstants';
 import { regionRelativeDistanceMpc } from '../../../../utils/regions/regionRelativeDistanceMpc';
@@ -23,7 +23,7 @@ import { isKind } from '../../../../utils/selection/isKind';
 import type { OrbitTrail } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrail';
 import type { BodyRef } from '../../../../@types/engine/selection/BodyRef';
 
-export const orbitTrailsPass = defineContentPass<
+export const orbitTrailsPass = passDef<
   ShowKey,
   { orbits: OrbitTrailRenderer | null; impostor?: OrbitTrailImpostorRenderer }
 >({

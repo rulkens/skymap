@@ -6,12 +6,12 @@
  */
 
 import type { ContentPass } from '../../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../../services/engine/frame/passDef';
 import { drawTexturedDisks } from '../render/draw/drawTexturedDisks';
 import type { GalaxyCatalogRuntime } from '../../../@types/GalaxyCatalogRuntime';
 
 export function texturedDisksPass(runtime: GalaxyCatalogRuntime): ContentPass {
-  return defineContentPass({
+  return passDef({
     name: 'textured-disks',
 
     drawRenderers: () => ({ renderer: runtime.texturedDiskRenderer }),

@@ -6,7 +6,7 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawLocalBubble } from '../render/draw/drawLocalBubble';
 import type { LocalBubbleRuntime } from '../../@types/LocalBubbleRuntime';
 import { clampLocalBubbleIntensity } from '../utils/clampLocalBubbleIntensity';
@@ -16,7 +16,7 @@ import { localBubbleVisibility } from '../../visibility';
 
 export function localBubblePass(runtime: LocalBubbleRuntime): ContentPass<'localBubble'> {
   const entry = visibilityEntryOf(localBubbleVisibility, 'localBubble');
-  return defineContentPass({
+  return passDef({
     name: 'local-bubble',
     fade: 'localBubble',
 

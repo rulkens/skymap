@@ -10,7 +10,7 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawBlackHoleLensing } from '../render/draw/drawBlackHoleLensing';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { BlackHoleLensingUniformValues } from '../@types/BlackHoleLensingUniformValues';
@@ -28,7 +28,7 @@ export function blackHoleLensingPass(runtime: BlackHolesRuntime): ContentPass {
   // `ctx.snapshot.simDays` is Julian days; `flickerTimescaleS` is seconds.
   const SECONDS_PER_DAY = 86_400;
 
-  return defineContentPass({
+  return passDef({
     name: 'black-hole-lensing',
 
     drawRenderers: () => ({ lens: runtime.lensRenderer }),
