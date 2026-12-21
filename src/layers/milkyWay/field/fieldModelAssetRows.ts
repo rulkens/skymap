@@ -26,7 +26,7 @@ export function fieldModelAssetRows(
           : null;
       },
       demand: { near: { band: 'approachSun', edge: 'in', lead: 1.5, release: 2.5 } },
-      priority: 87, // next free rung after asteroids (86)
+      priority: 89, // after the catalogs and the dust volumes (88), before the galaxy catalog (90)
       gates: 'milkyWayDisk',
     },
   ];
