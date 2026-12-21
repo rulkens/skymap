@@ -12,7 +12,6 @@ import { SLAB_REVERSED_Z, NEAR0 } from '../../services/engine/frame/slabs';
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { createMilkyWayPickRenderer } from './picking/render/milkyWayPickRenderer';
 import { createMilkyWayCloud } from './cloud/render/milkyWayCloud';
-import { MILKY_WAY_CLOUD_TUNING_DEFAULTS } from '../../services/engine/galaxyGenerator/v1/milkyWayCalibration';
 import { createMilkyWayCloudRenderer } from './cloud/render/milkyWayCloudRenderer';
 import { MILKY_WAY_ENTRY } from './sources/milky-way';
 import { createAdditiveUpsample } from '../../services/gpu/passes/additiveUpsample';
@@ -33,11 +32,9 @@ export function create(deps: LayerCoreDeps): MilkyWayRuntime {
       SLAB_REVERSED_Z[NEAR0]!,
       pickCode,
     ),
-    // `MILKY_WAY_CLOUD_TUNING_DEFAULTS.starCount`, not `deps.settings()`'s live setting:
-    // `milkyWayPlanner` regenerates the cloud on divergence from the live
-    // setting, so reading settings here would just add a second path to the
-    // same answer.
-    cloud: createMilkyWayCloud(deps.ctx.device, MILKY_WAY_CLOUD_TUNING_DEFAULTS.starCount),
+    // Generates nothing yet: `milkyWayPlanner` reconciles it on the live setting
+    // the first frame v1 draws.
+    cloud: createMilkyWayCloud(deps.ctx.device),
     cloudRenderer: createMilkyWayCloudRenderer({
       device: deps.ctx.device,
       targetFormat: HDR_TARGET_FORMAT,

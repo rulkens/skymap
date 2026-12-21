@@ -14,6 +14,9 @@
  * `settings.milkyWay.cloud.starCount` from `MILKY_WAY_STARS_PER_TIER[tier]` on an
  * explicit tier change) — a fact this handle doesn't need to know to do its job.
  *
+ * Nothing is generated at creation: `buffers()` throws until the first
+ * `reconcile`, which only runs while v1 draws.
+ *
  * `buffers()` returns the CURRENT generation's buffers as a snapshot; the draw
  * side calls it each frame and never caches across a `regenerate`. `starCount()`
  * returns the count THOSE buffers were generated with — the generator is the
