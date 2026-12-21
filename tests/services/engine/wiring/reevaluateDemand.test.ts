@@ -1,6 +1,6 @@
 /**
  * reevaluateDemand — the guarded demand-evaluation loop, via `evaluateRows(state, rows)` with stub
- * rows and slots. A demanded row with an idle slot triggers `slot.load(row.req(tier))`; an undemanded
+ * rows and slots. A demanded row with an idle slot triggers `slot.load(row.req(ctx))`; an undemanded
  * row does not load; a loading/ready slot is left alone (the idle-guard against a re-fetch storm); a
  * non-idle slot whose request drifted reloads in place, never releases; a throwing predicate is caught
  * and does not stop later rows. Each stub row carries its stub slot, also indexed in
