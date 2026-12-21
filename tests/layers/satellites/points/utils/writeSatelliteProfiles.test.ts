@@ -13,13 +13,13 @@ describe('writeSatelliteProfiles', () => {
     ) as Record<SatelliteProfileId, Vec3>;
     colors['starlink-v2-mini'] = [0.25, 0.5, 0.75];
     const writeBuffer = vi.fn();
-    const profileScratch = new Float32Array(16 * (SATELLITE_PROFILE_LAYOUT.size / 4));
     const points = {
       device: { queue: { writeBuffer } },
-      resources: { profiles: {}, profileScratch },
+      resources: { profiles: {} },
     } as unknown as SatellitePointRenderer;
 
     writeSatelliteProfiles(points, colors);
+    const profileScratch = writeBuffer.mock.calls[0]![2] as Float32Array;
 
     const row = SATELLITE_PROFILE_LAYOUT.size / 4;
     expect([...profileScratch.subarray(row, row + 3)]).toEqual([0.25, 0.5, 0.75]);
