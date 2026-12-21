@@ -27,7 +27,7 @@ export function createConstellationRenderer(
     device,
     rendererDef({
       label: 'constellations',
-      specs: { lines: constellationPipeline(opts) },
+      pipelines: { lines: constellationPipeline(opts) },
       resources: {
         uniforms: uniformBuffer('constellations-uniform-buffer', CONSTELLATION_UNIFORMS.size),
         fade: uniformBuffer('constellations-fade-uniform', CONSTELLATION_FADE_UNIFORMS.size),

@@ -26,7 +26,7 @@ export function createBlackHoleLensingRenderer(
     device,
     rendererDef({
       label: 'blackHoleLensing',
-      specs: { lens: blackHoleLensingPipeline(opts) },
+      pipelines: { lens: blackHoleLensingPipeline(opts) },
       resources: {
         uniforms: uniformBuffer(
           'black-hole-lensing-uniform-buffer',

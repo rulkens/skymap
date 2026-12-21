@@ -22,7 +22,7 @@ export function createHorizonShellRenderer(
     device,
     rendererDef({
       label: 'horizonShell',
-      specs: { shell: horizonShellPipeline(opts) },
+      pipelines: { shell: horizonShellPipeline(opts) },
       resources: {
         uniforms: uniformBuffer('horizonShell-uniform-buffer', HORIZON_SHELL_UNIFORMS.size),
       },

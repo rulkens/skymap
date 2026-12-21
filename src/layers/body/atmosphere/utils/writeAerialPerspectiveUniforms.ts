@@ -1,3 +1,4 @@
+import type { Resourced } from '../../../../@types/rendering/Resourced';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { AtmosphereDef } from '../@types/AtmosphereDef';
 import type { AtmosphereUniformValues } from '../@types/AtmosphereUniformValues';
@@ -10,7 +11,7 @@ import { ATMOSPHERE_UNIFORMS_LAYOUT } from '../data/atmosphereStructLayouts.cons
  * baked (`ensureAtmosphereBaked`) first.
  */
 export function writeAerialPerspectiveUniforms(
-  atmosphere: Renderer<AtmosphereDef>,
+  atmosphere: Resourced<AtmosphereDef>,
   bodyId: string,
   uniforms: AtmosphereUniformValues,
 ): void {

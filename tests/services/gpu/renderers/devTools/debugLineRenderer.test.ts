@@ -21,7 +21,7 @@ describe('DebugLineRenderer vertex state', () => {
   it('feeds every VsIn location of its shader', async () => {
     const device = fakeGpuDevice();
     const renderer = createDebugLineRenderer(device, 'rgba8unorm');
-    await compiled(device, ...Object.values(renderer.specs));
+    await compiled(device, ...Object.values(renderer.pipelines));
 
     const fed = Array.from(device.calls.createRenderPipelineAsync[0]!.vertex.buffers!)
       .flatMap((b) => Array.from(b!.attributes))

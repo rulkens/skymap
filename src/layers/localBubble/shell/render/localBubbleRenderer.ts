@@ -23,7 +23,7 @@ export function createLocalBubbleRenderer(
     device,
     rendererDef({
       label: 'localBubble',
-      specs: {
+      pipelines: {
         f16: localBubblePipeline({ ...opts, dtype: 'f16' }),
         f32: localBubblePipeline({ ...opts, dtype: 'f32' }),
       },

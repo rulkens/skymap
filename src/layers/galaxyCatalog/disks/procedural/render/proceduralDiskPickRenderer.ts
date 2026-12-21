@@ -26,7 +26,7 @@ export function createProceduralDiskPickRenderer(
     device,
     rendererDef({
       label: 'procedural-disks-pick',
-      specs: { pick: proceduralDiskPickPipeline(opts) },
+      pipelines: { pick: proceduralDiskPickPipeline(opts) },
       resources: {
         uniforms: uniformBuffer('proceduralDisks-pick-uniforms', bytes),
         instances: bufferSlot(

@@ -23,7 +23,7 @@ export function createCompositorRenderer(
     device,
     rendererDef({
       label: `compositor-${opts.blend}-${opts.film ? 'film' : 'plain'}`,
-      specs: { composite: compositorPipeline(opts) },
+      pipelines: { composite: compositorPipeline(opts) },
       resources: {
         uniforms: uniformBuffer(
           'compositor-uniform',

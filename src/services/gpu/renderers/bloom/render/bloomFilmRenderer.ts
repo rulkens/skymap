@@ -23,7 +23,7 @@ export function createBloomFilmRenderer(
     device,
     rendererDef({
       label: 'bloomFilm',
-      specs: {
+      pipelines: {
         copy: bloomPipeline({ ...opts, stage: 'fold' }),
         band: bloomPipeline({ ...opts, stage: 'band' }),
         streak: bloomPipeline({ ...opts, stage: 'streak' }),

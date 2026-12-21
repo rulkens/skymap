@@ -95,7 +95,7 @@ describe('horizonShellPass.draw', () => {
   it('uploads the handed fade and the view frustum, and records one quad draw', async () => {
     const device = fakeGpuDevice();
     const renderer = createHorizonShellRenderer(device, { targetFormat: 'rgba16float' });
-    await compiled(device, ...Object.values(renderer.specs));
+    await compiled(device, ...Object.values(renderer.pipelines));
     const shell = ready(device, renderer)!;
     const ctx = makeCtx();
     const { pass, commands } = fakeRenderPass(device);

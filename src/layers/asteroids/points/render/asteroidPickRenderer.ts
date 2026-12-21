@@ -18,7 +18,7 @@ export function createAsteroidPickRenderer(device: GPUDevice): AsteroidPickRende
     device,
     rendererDef({
       label: 'asteroid-points-pick',
-      specs: { pick: ASTEROID_PICK_PIPELINE },
+      pipelines: { pick: ASTEROID_PICK_PIPELINE },
       resources: {
         uniforms: uniformBuffer('asteroid-points-pick-uniform', ASTEROID_UNIFORM_LAYOUT.size),
         occluders: uniformBuffer(

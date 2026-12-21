@@ -11,5 +11,10 @@ export function createRenderer<D extends RendererDef>(device: GPUDevice, def: D)
   for (const [name, spec] of Object.entries(def.resources)) {
     resources[name] = createResource(device, spec);
   }
-  return { label: def.label, device, specs: def.specs, resources } as unknown as Renderer<D>;
+  return {
+    label: def.label,
+    device,
+    pipelines: def.pipelines,
+    resources,
+  } as unknown as Renderer<D>;
 }

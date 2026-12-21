@@ -1,3 +1,4 @@
+import type { Resourced } from '../../../../@types/rendering/Resourced';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import { createTextureResource } from '../../../../services/gpu/resources/createTextureResource';
 import type { AtmosphereDef } from '../@types/AtmosphereDef';
@@ -9,7 +10,7 @@ import { lutTexture } from '../render/textures/lutTexture';
  * old texture is never reused, since `cachedBindGroup` keys on the texture.
  */
 export function resizeSkyViewLuts(
-  atmosphere: Renderer<AtmosphereDef>,
+  atmosphere: Resourced<AtmosphereDef>,
   size: readonly [number, number],
 ): void {
   for (const [bodyId, body] of atmosphere.resources.bodies.cache) {

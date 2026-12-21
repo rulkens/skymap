@@ -13,7 +13,7 @@ function build() {
     device,
     rendererDef({
       label: 'k',
-      specs: {},
+      pipelines: {},
       resources: { bodies: keyed('k', (id) => ({ ubo: uniformBuffer(`ubo-${id}`, 16) })) },
     }),
   );

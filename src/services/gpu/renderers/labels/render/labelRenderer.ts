@@ -39,7 +39,7 @@ export function createLabelRenderer(
     device,
     rendererDef({
       label: 'label',
-      specs: {
+      pipelines: {
         plainGlyphs: labelPipeline({ variant: 'plain', entry: 'glyphs', targetFormat }),
         plainLeaders: labelPipeline({ variant: 'plain', entry: 'leaders', targetFormat }),
         occludeGlyphs: labelPipeline({ variant: 'occlude', entry: 'glyphs', targetFormat }),

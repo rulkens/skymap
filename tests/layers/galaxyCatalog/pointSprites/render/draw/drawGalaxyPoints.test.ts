@@ -33,7 +33,7 @@ async function setup(sources: GalaxyCatalogId[]) {
       async (input) => buildPointInterleavedBuffer(input),
     );
   }
-  await compiled(device, ...Object.values(points.specs));
+  await compiled(device, ...Object.values(points.pipelines));
   return { device, view: ready(device, points)! };
 }
 

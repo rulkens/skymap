@@ -32,7 +32,7 @@ export function createLabel3DRenderer(
     device,
     rendererDef({
       label: 'label3D',
-      specs: { glyphs: label3DPipeline({ targetFormat }) },
+      pipelines: { glyphs: label3DPipeline({ targetFormat }) },
       resources: {
         uniforms: uniformBuffer('label3d-uniforms', CAMERA_UNIFORM_BYTES),
         labels: storageBuffer(

@@ -39,7 +39,7 @@ export function createMeshBodyRenderer(
     device,
     rendererDef({
       label: 'meshBody',
-      specs: {
+      pipelines: {
         body: meshBodyPipeline(opts),
         contact: meshContactPipeline(opts),
         shadow: meshShadowPipeline,

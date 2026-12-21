@@ -28,7 +28,7 @@ export function createSatellitePointRenderer(
     device,
     rendererDef({
       label: 'satellite-points',
-      specs: { dots: satellitePointPipeline(opts) },
+      pipelines: { dots: satellitePointPipeline(opts) },
       resources: {
         uniforms: uniformBuffer('satellite-points-uniform', SATELLITE_UNIFORM_LAYOUT.size),
         occluders: uniformBuffer(

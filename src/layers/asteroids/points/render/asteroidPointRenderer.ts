@@ -23,7 +23,7 @@ export function createAsteroidPointRenderer(
     device,
     rendererDef({
       label: 'asteroid-points',
-      specs: { dots: asteroidPointPipeline(opts) },
+      pipelines: { dots: asteroidPointPipeline(opts) },
       resources: {
         uniforms: uniformBuffer('asteroid-points-uniform', ASTEROID_UNIFORM_LAYOUT.size),
         occluders: uniformBuffer('asteroid-points-occluder-uniform', TRAIL_OCCLUSION_UNIFORMS.size),

@@ -19,7 +19,7 @@ export function createOutlineOverlayRenderer(
     device,
     rendererDef({
       label: 'scene-outline-overlay',
-      specs: {
+      pipelines: {
         edge: outlineOverlayPipeline('edge', opts),
         handle: outlineOverlayPipeline('handle', opts),
       },

@@ -24,7 +24,7 @@ export function createStarRenderer(device: GPUDevice, opts: StarRendererOptions)
     device,
     rendererDef({
       label: 'star',
-      specs: { sphere: starPipeline(opts) },
+      pipelines: { sphere: starPipeline(opts) },
       resources: {
         uniforms: uniformBuffer(
           'star-uniform-buffer',

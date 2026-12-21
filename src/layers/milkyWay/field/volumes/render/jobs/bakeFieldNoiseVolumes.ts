@@ -19,8 +19,8 @@ export const bakeFieldNoiseVolumes: JobFn<FieldVolumesDef, [signal?: AbortSignal
   volumes,
   signal,
 ) => {
-  const { device, specs, resources } = volumes;
-  const pipelines = await Promise.all(
+  const { device, pipelines: specs, resources } = volumes;
+  const compiled = await Promise.all(
     FIELD_VOLUME_NAMES.map((name) => compilePipeline(device, specs[`${name}Bake`]).promise),
   );
   if (signal?.aborted) return;
@@ -30,7 +30,7 @@ export const bakeFieldNoiseVolumes: JobFn<FieldVolumesDef, [signal?: AbortSignal
     const { texture } = resourcesFor(device, resources.volumes, name);
     const { size, workgroupSize } = FIELD_VOLUME_BAKES[name];
     const pass = encoder.beginComputePass({ label: `galaxy:${name}BakePass` });
-    pass.setPipeline(pipelines[i] as GPUComputePipeline);
+    pass.setPipeline(compiled[i] as GPUComputePipeline);
     pass.setBindGroup(0, cachedBindGroup(device, BAKE_VOLUME_LAYOUT, texture));
     const groups = size / workgroupSize;
     pass.dispatchWorkgroups(groups, groups, groups);

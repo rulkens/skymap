@@ -25,7 +25,7 @@ export function createDebugLineRenderer(
     device,
     rendererDef({
       label: 'debugLines',
-      specs: { lines: debugLinePipeline({ targetFormat }) },
+      pipelines: { lines: debugLinePipeline({ targetFormat }) },
       resources: {
         uniforms: uniformBuffer('debug-line-uniforms', CAMERA_UNIFORM_BYTES),
         corners: vertexBuffer(

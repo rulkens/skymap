@@ -42,7 +42,7 @@ export function createIsmMapRenderer(device: GPUDevice): IsmMapRenderer {
     device,
     rendererDef({
       label: 'ismMap',
-      specs: {
+      pipelines: {
         fluidVelocity: fluidVelocityPipeline(),
         fluidStep: fluidStepPipeline(),
         fluidPack: fluidPackPipeline(),

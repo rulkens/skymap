@@ -18,7 +18,7 @@ const INTENSITY = CAMERA_UNIFORM_BYTES / 4 + 3;
 async function setup() {
   const device = fakeGpuDevice();
   const renderer = createStellarStreamsRenderer(device, { targetFormat: 'rgba16float' });
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   const streams = ready(device, renderer)!;
   await uploadStellarStreams(renderer, {
     records: new Float32Array(10),

@@ -22,7 +22,7 @@ describe.each(MAKERS)('%s renderer', (_name, make) => {
   it('adds into HDR on colour and alpha, through a linear sampler', async () => {
     const device = fakeGpuDevice();
     const renderer = make(device, { targetFormat: 'rgba16float' });
-    await compiled(device, ...Object.values(renderer.specs));
+    await compiled(device, ...Object.values(renderer.pipelines));
     const descs = device.calls.createRenderPipelineAsync;
     expect(descs).toHaveLength(1);
     const target = (descs[0]!.fragment as GPUFragmentState).targets![0]!;
@@ -38,7 +38,7 @@ describe.each(MAKERS)('%s renderer', (_name, make) => {
   it('draws one covering triangle around the view it is handed', async () => {
     const device = fakeGpuDevice();
     const renderer = make(device, { targetFormat: 'rgba16float' });
-    await compiled(device, ...Object.values(renderer.specs));
+    await compiled(device, ...Object.values(renderer.pipelines));
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
     const view = { __id: 'half-res' } as unknown as GPUTextureView;
 

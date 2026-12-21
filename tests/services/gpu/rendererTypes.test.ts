@@ -14,7 +14,7 @@ import { trivialPipelineSpec } from '../../helpers/gpu/trivialPipelineSpec';
 
 const def = rendererDef({
   label: 'guard',
-  specs: { main: trivialPipelineSpec('guard') },
+  pipelines: { main: trivialPipelineSpec('guard') },
   resources: { ubo: uniformBuffer('ubo', 16) },
 });
 type Def = typeof def;
@@ -31,7 +31,7 @@ function typeChecks() {
     // A key beyond label / specs / resources is an error.
     rendererDef({
       label: 'x',
-      specs: {},
+      pipelines: {},
       resources: {},
       // @ts-expect-error an extra key
       state: { n: 1 },
@@ -45,7 +45,7 @@ function typeChecks() {
     const forged: Renderer<Def> = {
       label: 'x',
       device: null as never,
-      specs: def.specs,
+      pipelines: def.pipelines,
       resources: { ubo: null as never },
     };
     void forged;

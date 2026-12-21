@@ -28,7 +28,7 @@ export function createGalaxyFieldRenderer(
     device,
     rendererDef({
       label: 'galaxyField',
-      specs: {
+      pipelines: {
         fieldSplat: fieldSplatPipeline(hdrFormat),
         hiiYoung: hiiYoungPipeline(hdrFormat),
         hiiErosion: hiiErosionPipeline(hdrFormat),

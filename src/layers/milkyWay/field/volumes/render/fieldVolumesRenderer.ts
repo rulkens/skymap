@@ -18,7 +18,7 @@ export function createFieldVolumesRenderer(device: GPUDevice): FieldVolumesRende
     device,
     rendererDef({
       label: 'fieldVolumes',
-      specs: {
+      pipelines: {
         dustNoiseBake: bakeVolumePipeline({ volume: 'dustNoise' }),
         warpNoiseBake: bakeVolumePipeline({ volume: 'warpNoise' }),
         starGrainBake: bakeVolumePipeline({ volume: 'starGrain' }),

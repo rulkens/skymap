@@ -55,7 +55,7 @@ async function build(features: readonly string[] = []) {
   for (const feature of features) (device.features as Set<string>).add(feature);
   const createTexture = vi.spyOn(device, 'createTexture');
   const created = createAtmosphereRenderer(device, { targetFormat: 'rgba16float' });
-  await compiled(device, ...Object.values(created.specs).filter((spec) => spec !== undefined));
+  await compiled(device, ...Object.values(created.pipelines).filter((spec) => spec !== undefined));
   const renderer = ready(device, created)!;
   ensureAtmosphereBaked(device.createCommandEncoder(), renderer, 'earth');
   const renderPipelines = device.calls.createRenderPipelineAsync;

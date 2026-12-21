@@ -24,7 +24,7 @@ export const generateMilkyWayCloud: JobFn<
   [count: number],
   MilkyWayCloudBuffers
 > = async (cloud, count) => {
-  const { device, specs, resources } = cloud;
+  const { device, pipelines: specs, resources } = cloud;
   const [stars, dust] = (await Promise.all([
     compilePipeline(device, specs.generateStars).promise,
     compilePipeline(device, specs.generateDust).promise,

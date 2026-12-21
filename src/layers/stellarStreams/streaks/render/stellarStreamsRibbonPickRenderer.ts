@@ -20,7 +20,7 @@ export function createStellarStreamsRibbonPickRenderer(
     device,
     rendererDef({
       label: 'stellarStreamsRibbonPick',
-      specs: { ribbons: stellarStreamsRibbonPickPipeline() },
+      pipelines: { ribbons: stellarStreamsRibbonPickPipeline() },
       resources: {
         uniforms: uniformBuffer(
           'stellar-streams-ribbon-pick-uniforms',

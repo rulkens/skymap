@@ -19,7 +19,7 @@ export function createSatellitePickRenderer(device: GPUDevice): SatellitePickRen
     device,
     rendererDef({
       label: 'satellite-points-pick',
-      specs: { pick: SATELLITE_PICK_PIPELINE },
+      pipelines: { pick: SATELLITE_PICK_PIPELINE },
       resources: {
         uniforms: uniformBuffer('satellite-points-pick-uniform', SATELLITE_UNIFORM_LAYOUT.size),
         occluders: uniformBuffer(

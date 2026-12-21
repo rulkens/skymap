@@ -37,7 +37,7 @@ async function makeRenderer(device: GPUDevice) {
     depthFormat: 'depth32float',
     reversedZ: false,
   });
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   return renderer;
 }
 

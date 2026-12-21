@@ -14,7 +14,7 @@ export function createFieldOverlayRenderer(
     device,
     rendererDef({
       label: 'fieldOverlay',
-      specs: {
+      pipelines: {
         ismMapPresent: ismMapPresentPipeline(hdrFormat),
         orientationPresent: orientationPresentPipeline(hdrFormat),
         bubblePresent: bubblePresentPipeline(hdrFormat),

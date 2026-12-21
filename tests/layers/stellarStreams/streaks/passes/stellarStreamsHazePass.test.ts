@@ -30,7 +30,7 @@ describe('stellarStreamsHazePass', () => {
   it("draws the haze in the target's pixels: its size, and pxPerRad scaled to its height", async () => {
     const device = fakeGpuDevice();
     const renderer = createStellarStreamsRenderer(device, { targetFormat: 'rgba16float' });
-    await compiled(device, ...Object.values(renderer.specs));
+    await compiled(device, ...Object.values(renderer.pipelines));
     await uploadStellarStreams(renderer, {
       records: new Float32Array(10),
       particleCount: 1,

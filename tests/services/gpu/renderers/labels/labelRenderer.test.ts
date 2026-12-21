@@ -72,7 +72,7 @@ async function build() {
     atlases: FIXTURE_ATLASES,
   });
   // What the executor does once the row's declaration is ready.
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   const view = ready(device, renderer)!;
   const { calls } = device;
   return {

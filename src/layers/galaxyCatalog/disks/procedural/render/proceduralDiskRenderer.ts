@@ -31,7 +31,7 @@ export function createProceduralDiskRenderer(
     device,
     rendererDef({
       label: 'procedural-disks',
-      specs: { disk: proceduralDiskPipeline(opts) },
+      pipelines: { disk: proceduralDiskPipeline(opts) },
       resources: {
         uniforms: uniformBuffer('proceduralDisks-uniforms', bytes),
         instances: bufferSlot(

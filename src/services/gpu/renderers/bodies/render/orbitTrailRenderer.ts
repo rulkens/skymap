@@ -24,7 +24,7 @@ export function createOrbitTrailRenderer(
     device,
     rendererDef({
       label: 'orbitTrails',
-      specs: { ribbon: orbitTrailPipeline({ targetFormat }) },
+      pipelines: { ribbon: orbitTrailPipeline({ targetFormat }) },
       resources: {
         occluders: uniformBuffer('orbit-trail-occluder-uniform', TRAIL_OCCLUSION_UNIFORMS.size),
         instances: bufferSlot(

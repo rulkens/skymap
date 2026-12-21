@@ -40,7 +40,7 @@ export function createPlacementRenderer(device: GPUDevice): PlacementRenderer {
     device,
     rendererDef({
       label: 'placement',
-      specs: {
+      pipelines: {
         ringScan: ringScanPipeline(),
         fold: foldPipeline(),
         apply: applyPipeline(),

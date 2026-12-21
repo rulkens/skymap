@@ -1,3 +1,5 @@
+import type { Resourced } from '../../../../../@types/rendering/Resourced';
+import type { TexturedDiskDef } from '../@types/TexturedDiskDef';
 import type { TexturedDiskViews } from '../@types/TexturedDiskViews';
 import type { TexturedDiskRenderer } from '../@types/TexturedDiskRenderer';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
@@ -8,7 +10,7 @@ import { TEXTURED_DISK_LAYOUT } from '../render/layouts/texturedDiskLayout';
 
 /** This view slot's `@group(0)`, or null until both the atlas and the hi-res view are bound. */
 export function texturedDiskBindGroup(
-  disks: TexturedDiskRenderer,
+  disks: Resourced<TexturedDiskDef>,
   views: TexturedDiskViews,
   viewSlot: number,
 ): GPUBindGroup | null {

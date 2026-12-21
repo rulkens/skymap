@@ -26,7 +26,7 @@ export function createStructureMarkerRenderer(
     device,
     rendererDef({
       label: 'structureMarkers',
-      specs: {
+      pipelines: {
         halo: structureMarkerHaloPipeline(opts),
         ring: structureMarkerRingPipeline(opts),
         ringPick: structureMarkerRingPickPipeline(opts),

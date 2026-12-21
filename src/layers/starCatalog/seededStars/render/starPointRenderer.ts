@@ -26,7 +26,7 @@ export function createStarPointRenderer(
     device,
     rendererDef({
       label: 'starPoints',
-      specs: { points: starPointPipeline(opts) },
+      pipelines: { points: starPointPipeline(opts) },
       resources: {
         uniforms: uniformBuffer(
           'star-points-uniform',

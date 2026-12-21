@@ -57,7 +57,7 @@ async function build() {
   const device = fakeGpuDevice();
   const renderer = createVolumeFieldRenderer(device, OPTS);
   const levels = createVolumeLevelsRenderer(device, OPTS);
-  await compiled(device, ...Object.values(renderer.specs), ...Object.values(levels.specs));
+  await compiled(device, ...Object.values(renderer.pipelines), ...Object.values(levels.pipelines));
   return { device, renderer, field: ready(device, renderer)!, levels: ready(device, levels)! };
 }
 
@@ -252,10 +252,10 @@ describe('detail regions', () => {
   // The debug view must cost nothing until it is turned on: the normal renderer holds no twin.
   it('the field renderer declares no LEVELS pipeline', async () => {
     const b = await build();
-    for (const spec of Object.values(b.renderer.specs)) {
+    for (const spec of Object.values(b.renderer.pipelines)) {
       expect(spec.fragment?.constants?.LEVELS ?? 0).toBe(0);
     }
-    expect(Object.keys(b.levels.specs)).toHaveLength(3);
+    expect(Object.keys(b.levels.pipelines)).toHaveLength(3);
   });
 
   it('teardown spares the region texture, which its host owns', async () => {

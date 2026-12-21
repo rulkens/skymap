@@ -18,7 +18,7 @@ import { fakeRenderPass, commandsNamed } from '../../helpers/gpu/fakePass';
 const SAMPLER = samplerSpec('s', { magFilter: 'linear' });
 const def = rendererDef({
   label: 'all',
-  specs: {},
+  pipelines: {},
   resources: {
     ubo: uniformBuffer('ubo', 64),
     sbo: storageBuffer('sbo', 128),

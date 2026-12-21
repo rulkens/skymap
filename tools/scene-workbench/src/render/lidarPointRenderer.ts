@@ -17,7 +17,7 @@ export function createLidarPointRenderer(
     device,
     rendererDef({
       label: 'scene-lidar-point',
-      specs: { points: lidarPointPipeline(opts) },
+      pipelines: { points: lidarPointPipeline(opts) },
       resources: {},
     }),
   );

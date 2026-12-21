@@ -19,7 +19,7 @@ async function setup() {
     targetFormat: 'rgba16float',
     occlusionFormat: 'rg32float',
   });
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   const dome = ready(device, renderer)!;
   const pass = () => device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
   return { device, dome, pass };

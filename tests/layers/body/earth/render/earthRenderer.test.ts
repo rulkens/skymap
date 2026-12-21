@@ -57,7 +57,7 @@ describe('createEarthRenderer', () => {
     const device = fakeGpuDevice();
     const constants = { HORIZON_SKY: 0 };
     const earth = createEarthRenderer(device, { ...OPTS, horizonConstants: constants });
-    await compiled(device, ...Object.values(earth.specs));
+    await compiled(device, ...Object.values(earth.pipelines));
     const pipelines = device.calls.createRenderPipelineAsync.filter(isEarth);
     // The pair differs only in cull mode: back, and front for a mirrored capture face.
     expect(pipelines.map((d) => d.primitive!.cullMode)).toEqual(['back', 'front']);
@@ -71,7 +71,7 @@ describe('drawEarth', () => {
   it('writes the uniforms and records one indexed draw with the mirrored pipeline when asked', async () => {
     const device = fakeGpuDevice();
     const earth = createEarthRenderer(device, OPTS);
-    await compiled(device, ...Object.values(earth.specs));
+    await compiled(device, ...Object.values(earth.pipelines));
     const view = ready(device, earth)!;
     const { pass, commands } = fakeRenderPass(device);
 

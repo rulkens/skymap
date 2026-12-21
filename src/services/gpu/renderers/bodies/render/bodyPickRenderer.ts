@@ -33,7 +33,7 @@ export function createBodyPickRenderer(device: GPUDevice, reversedZ: boolean): B
     device,
     rendererDef({
       label: 'bodyPick',
-      specs: {
+      pipelines: {
         sphere: bodyPickSpherePipeline({ reversedZ }),
         points: bodyPickPointPipeline({ reversedZ }),
         glints: bodyPickGlintPipeline({ reversedZ }),

@@ -21,7 +21,7 @@ export function createStellarStreamsRenderer(
     device,
     rendererDef({
       label: 'stellarStreams',
-      specs: { streaks: stellarStreamsPipeline(opts) },
+      pipelines: { streaks: stellarStreamsPipeline(opts) },
       resources: {
         streakUniforms: uniformBuffer(
           'stellar-streams-uniforms-streak',

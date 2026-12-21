@@ -20,7 +20,7 @@ export function createAsteroidKeplerSolver(device: GPUDevice): AsteroidKeplerSol
     device,
     rendererDef({
       label: 'asteroid-kepler',
-      specs: { solve: ASTEROID_KEPLER_PIPELINE },
+      pipelines: { solve: ASTEROID_KEPLER_PIPELINE },
       resources: {
         uniforms: uniformBuffer('asteroid-kepler-uniform', KEPLER_UNIFORM_LAYOUT.size),
         elementsA: bufferSlot('asteroid-elements-a', GPUBufferUsage.STORAGE),

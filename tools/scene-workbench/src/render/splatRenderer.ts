@@ -15,7 +15,7 @@ export function createSplatRenderer(device: GPUDevice, opts: SceneTargetOptions)
     device,
     rendererDef({
       label: 'scene-splat',
-      specs: { deg0: splatPipeline(0, opts), deg1: splatPipeline(1, opts) },
+      pipelines: { deg0: splatPipeline(0, opts), deg1: splatPipeline(1, opts) },
       resources: {},
     }),
   );

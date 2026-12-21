@@ -9,7 +9,7 @@ import { ready } from '../../../../../src/services/gpu/ready';
 async function newRing() {
   const device = fakeGpuDevice();
   const renderer = createSelectionRingRenderer(device, 'bgra8unorm');
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   return { renderer, device, view: ready(device, renderer)! };
 }
 

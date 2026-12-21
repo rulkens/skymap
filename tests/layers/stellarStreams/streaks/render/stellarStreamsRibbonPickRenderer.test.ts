@@ -14,7 +14,7 @@ import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 async function setup() {
   const device = fakeGpuDevice();
   const renderer = createStellarStreamsRibbonPickRenderer(device);
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   const ribbons = ready(device, renderer)!;
   // Sagittarius 2 segments, GD-1 1, a one-point stream none, Pal 5 1.
   const meta = [SAGITTARIUS, GD_1, { ...GD_1, centrelineMpc: [GD_1.anchorMpc] }, SHORT];

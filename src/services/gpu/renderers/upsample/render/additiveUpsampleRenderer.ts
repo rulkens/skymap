@@ -21,7 +21,7 @@ export function createAdditiveUpsampleRenderer(
     device,
     rendererDef({
       label: 'additiveUpsample',
-      specs: { upsample: additiveUpsamplePipeline(opts) },
+      pipelines: { upsample: additiveUpsamplePipeline(opts) },
       resources: { sampler: UPSAMPLE_SAMPLER },
     }),
   );

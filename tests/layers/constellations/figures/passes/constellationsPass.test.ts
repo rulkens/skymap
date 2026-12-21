@@ -69,7 +69,7 @@ const ARTIFACT: ConstellationsArtifact = {
 async function build(artifact: ConstellationsArtifact | null) {
   const device = fakeGpuDevice();
   const renderer = createConstellationRenderer(device, { targetFormat: 'rgba16float' });
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   await uploadConstellations(renderer, ARTIFACT);
   const runtime = {
     renderer,

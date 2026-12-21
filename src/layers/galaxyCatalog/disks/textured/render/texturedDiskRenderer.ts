@@ -30,7 +30,7 @@ export function createTexturedDiskRenderer(
     device,
     rendererDef({
       label: 'textured-disks',
-      specs: { disk: texturedDiskPipeline(opts) },
+      pipelines: { disk: texturedDiskPipeline(opts) },
       resources: {
         // One buffer per view slot: the sky-capture sweep's draws (one per face, one submit) each
         // carry their own camera. The instance buffer needs no ring, every draw re-uploads the

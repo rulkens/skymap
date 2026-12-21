@@ -23,7 +23,7 @@ import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 async function build() {
   const device = fakeGpuDevice();
   const renderer = createBodyPickRenderer(device, false);
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   const pick = ready(device, renderer)!;
   const newPass = () => {
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);

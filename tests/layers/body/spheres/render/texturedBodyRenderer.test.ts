@@ -25,7 +25,7 @@ const OPTS = {
 async function build() {
   const device = fakeGpuDevice();
   const renderer = createTexturedBodyRenderer(device, OPTS);
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   return { device, renderer };
 }
 

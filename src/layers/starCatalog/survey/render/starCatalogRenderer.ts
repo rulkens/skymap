@@ -31,7 +31,7 @@ export function createStarCatalogRenderer(
     device,
     rendererDef({
       label: 'starCatalogRenderer',
-      specs: {
+      pipelines: {
         kneed: starCatalogPipeline({
           label: 'star-catalog-kneed-pipeline',
           entryPoint: 'fs',

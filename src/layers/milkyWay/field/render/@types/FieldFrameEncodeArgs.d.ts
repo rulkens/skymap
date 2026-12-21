@@ -1,3 +1,4 @@
+import type { Resourced } from '../../../../../@types/rendering/Resourced';
 import type { FieldHeaderInput } from '../../header/@types/FieldHeaderInput';
 import type { HiiTier } from '../../starFormation/@types/HiiTier';
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
@@ -13,7 +14,7 @@ import type { HiiSegment } from '../../starFormation/@types/HiiSegment';
 export type FieldFrameEncodeArgs = {
   readonly plan: FieldFramePlan;
   readonly targets: GalaxyFieldRenderTargets;
-  readonly ism: Renderer<IsmMapDef>;
+  readonly ism: Resourced<IsmMapDef>;
   readonly textures: FieldFrameTextures;
   readonly headers: {
     readonly field: FieldHeaderInput;

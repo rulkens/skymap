@@ -12,8 +12,10 @@ describe('survey star pipeline specs', () => {
   it('every spec materialises through the fake device, layout checked against its WGSL', async () => {
     const device = fakeGpuDevice();
     const specs = [
-      ...Object.values(createStarCatalogRenderer(device, { targetFormat: 'rgba16float' }).specs),
-      ...Object.values(createStarCatalogPickRenderer(device, { reversedZ: true }).specs),
+      ...Object.values(
+        createStarCatalogRenderer(device, { targetFormat: 'rgba16float' }).pipelines,
+      ),
+      ...Object.values(createStarCatalogPickRenderer(device, { reversedZ: true }).pipelines),
     ] as { label: string; compute?: unknown }[];
     expect(specs).toHaveLength(6);
     for (const spec of specs) {

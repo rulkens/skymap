@@ -24,7 +24,7 @@ export function createTerrainPickMarkerRenderer(
     device,
     rendererDef({
       label: 'terrainPickMarker',
-      specs: {
+      pipelines: {
         occluded: terrainPickMarkerPipeline({ ...opts, variant: 'occluded' }),
         marker: terrainPickMarkerPipeline({ ...opts, variant: 'marker' }),
       },

@@ -21,7 +21,7 @@ export function createStarCatalogPickRenderer(
     device,
     rendererDef({
       label: 'starCatalogPickRenderer',
-      specs: { pick: starCatalogPickPipeline(options) },
+      pipelines: { pick: starCatalogPickPipeline(options) },
       resources: {
         uniforms: uniformBuffer(
           'star-catalog-pick-uniform',

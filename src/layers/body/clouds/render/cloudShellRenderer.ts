@@ -31,7 +31,7 @@ export function createCloudShellRenderer(
     device,
     rendererDef({
       label: 'cloudShell',
-      specs: {
+      pipelines: {
         outside: cloudShellPipeline({ ...opts, cullMode: 'back' }),
         inside: cloudShellPipeline({ ...opts, cullMode: 'front' }),
       },

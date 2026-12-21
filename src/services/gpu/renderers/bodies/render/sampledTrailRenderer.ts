@@ -30,7 +30,7 @@ export function createSampledTrailRenderer(
     device,
     rendererDef({
       label: 'sampledTrails',
-      specs: { trails: sampledTrailPipeline({ targetFormat }) },
+      pipelines: { trails: sampledTrailPipeline({ targetFormat }) },
       resources: {
         occluders: uniformBuffer('sampled-trail-occluder-uniform', TRAIL_OCCLUSION_UNIFORMS.size),
         slots: uniformBuffer(

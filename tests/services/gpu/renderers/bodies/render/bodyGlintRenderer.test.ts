@@ -17,7 +17,7 @@ import { BODY_GLINT_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../../../../..
 async function readyGlints() {
   const device = fakeGpuDevice();
   const renderer = createBodyGlintRenderer(device, 'rgba16float');
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   return { device, view: ready(device, renderer)! };
 }
 

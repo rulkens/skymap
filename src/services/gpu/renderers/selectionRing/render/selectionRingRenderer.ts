@@ -25,7 +25,7 @@ export function createSelectionRingRenderer(
     rendererDef({
       label: 'selectionRing',
       // The occluded pipeline draws when a frame hands over its scene colour; otherwise the plain one.
-      specs: {
+      pipelines: {
         plain: selectionRingPipeline({ targetFormat }),
         occlude: selectionRingOcclusionPipeline({ targetFormat }),
       },

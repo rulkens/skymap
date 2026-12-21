@@ -37,7 +37,7 @@ export function createSurfaceTileRenderer(
     device,
     rendererDef({
       label: 'surfaceTile',
-      specs: {
+      pipelines: {
         bareBack: surfaceTilePipeline({ ...opts, variant: 'bare', cullMode: 'back' }),
         bareFront: surfaceTilePipeline({ ...opts, variant: 'bare', cullMode: 'front' }),
         earthBack: surfaceTilePipeline({ ...opts, variant: 'earth', cullMode: 'back' }),

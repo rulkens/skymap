@@ -41,7 +41,7 @@ export function createFlowFieldRenderer(
     device,
     rendererDef({
       label: 'flow',
-      specs: {
+      pipelines: {
         seed: FLOW_SEED_PIPELINE,
         advect: FLOW_ADVECT_PIPELINE,
         streamline: FLOW_STREAMLINE_PIPELINE,

@@ -14,7 +14,7 @@ describe('releaseKeyed', () => {
       device,
       rendererDef({
         label: 'k',
-        specs: {},
+        pipelines: {},
         resources: { staging: keyed('k', (id) => ({ buffer: readbackBuffer(`rb-${id}`, 64) })) },
       }),
     );

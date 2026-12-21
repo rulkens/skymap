@@ -32,7 +32,7 @@ export function createGalaxyPointRenderer(
     device,
     rendererDef({
       label: 'galaxy-points',
-      specs: { points: galaxyPointPipeline(opts) },
+      pipelines: { points: galaxyPointPipeline(opts) },
       resources: {
         // One buffer per view slot: a sky-cubemap capture sweep draws several times (different
         // camera, one submit) and a recorded draw reads its buffer only at submit.

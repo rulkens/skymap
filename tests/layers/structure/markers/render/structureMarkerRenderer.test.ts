@@ -33,7 +33,7 @@ async function build(
     slab,
     codeOf: CODE_OF,
   });
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   const markers = ready(device, renderer)!;
   const { pass, commands } = fakeRenderPass(device);
   const draw = (descriptors: readonly StructureMarkerDescriptor[], eye: Vec3 = [0, 0, 0]) =>

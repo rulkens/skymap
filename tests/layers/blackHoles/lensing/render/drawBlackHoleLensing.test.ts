@@ -36,7 +36,7 @@ describe('drawBlackHoleLensing', () => {
   it('draws one fullscreen triangle, binding a group valid against the lens layout', async () => {
     const device = fakeGpuDevice();
     const renderer = createBlackHoleLensingRenderer(device, { targetFormat: 'rgba16float' });
-    await compiled(device, ...Object.values(renderer.specs));
+    await compiled(device, ...Object.values(renderer.pipelines));
     const { pass, commands } = fakeRenderPass(device);
     const cube = device.createTexture({ size: [4, 4, 6], format: 'rgba16float', usage: 0 });
     drawBlackHoleLensing(

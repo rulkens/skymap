@@ -152,7 +152,7 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
     device,
     rendererDef({
       label: 'galaxy:bubbleComps',
-      specs: {},
+      pipelines: {},
       resources: {
         buffer: bufferSlot(
           'galaxy:bubbleComps',

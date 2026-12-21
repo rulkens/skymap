@@ -34,7 +34,7 @@ export function createVolumeFieldRenderer(
     device,
     rendererDef({
       label: 'volumeField',
-      specs: {
+      pipelines: {
         march0: volumeMarchPipeline({ targetFormat, region: 0, levels: false }),
         march1: volumeMarchPipeline({ targetFormat, region: 1, levels: false }),
         march2: volumeMarchPipeline({ targetFormat, region: 2, levels: false }),

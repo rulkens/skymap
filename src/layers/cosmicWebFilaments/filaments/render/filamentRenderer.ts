@@ -25,7 +25,7 @@ export function createFilamentRenderer(
     device,
     rendererDef({
       label: 'filaments',
-      specs: { ridges: filamentPipeline(opts) },
+      pipelines: { ridges: filamentPipeline(opts) },
       resources: {
         uniforms: uniformBuffer('filaments-uniform-buffer', FILAMENT_UNIFORMS.size),
         fade: uniformBuffer('filaments-fade-uniform', FILAMENT_FADE_UNIFORMS.size),

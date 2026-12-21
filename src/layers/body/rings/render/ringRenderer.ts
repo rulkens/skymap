@@ -29,7 +29,7 @@ export function createRingRenderer(device: GPUDevice, opts: RingRendererOptions)
     device,
     rendererDef({
       label: 'ring',
-      specs: { ring: ringPipeline(opts) },
+      pipelines: { ring: ringPipeline(opts) },
       resources: {
         uniforms: uniformBuffer('ring-uniform-buffer', RING_UNIFORMS.size),
         mesh: meshBuffers('ring', [mesh.positions], mesh.indices),

@@ -25,7 +25,7 @@ export function createGalaxyPickRenderer(
     device,
     rendererDef({
       label: 'galaxy-pick',
-      specs: { pick: galaxyPickPipeline(opts) },
+      pipelines: { pick: galaxyPickPipeline(opts) },
       resources: {
         uniforms: uniformBuffer('pick-uniform-buffer', bytes),
         // The shared vertex layout declares @group(1) FadeUniforms though the pick fragment never reads it.

@@ -25,7 +25,7 @@ export function createEarthRenderer(device: GPUDevice, opts: EarthRendererOption
     rendererDef({
       label: 'earth',
       // A capture face mirrors winding (`viewFlipsWinding`), so both culls draw.
-      specs: {
+      pipelines: {
         back: earthPipeline({ ...opts, cullMode: 'back' }),
         front: earthPipeline({ ...opts, cullMode: 'front' }),
       },

@@ -13,7 +13,7 @@ import { ensureAtmosphereBaked } from '../../../../../../src/layers/body/atmosph
 async function build() {
   const device = fakeGpuDevice();
   const created = createAtmosphereRenderer(device, { targetFormat: 'rgba16float' });
-  await compiled(device, ...Object.values(created.specs).filter((spec) => spec !== undefined));
+  await compiled(device, ...Object.values(created.pipelines).filter((spec) => spec !== undefined));
   return { device, atmosphere: ready(device, created)! };
 }
 

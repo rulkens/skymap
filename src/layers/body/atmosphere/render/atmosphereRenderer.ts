@@ -63,7 +63,7 @@ export function createAtmosphereRenderer(
     device,
     rendererDef({
       label: 'atmosphere',
-      specs: {
+      pipelines: {
         transmittance: transmittancePipeline(),
         multiScatter: multiScatterPipeline(),
         skyView: skyViewPipeline(),

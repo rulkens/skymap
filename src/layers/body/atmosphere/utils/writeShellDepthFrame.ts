@@ -1,3 +1,4 @@
+import type { Resourced } from '../../../../@types/rendering/Resourced';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
 import type { AtmosphereDef } from '../@types/AtmosphereDef';
@@ -6,7 +7,7 @@ import { SHELL_DEPTH_FRAME_LAYOUT } from '../data/atmosphereStructLayouts.consta
 import { NO_DEPTH_FRAME } from '../data/noDepthFrame.constants';
 
 export function writeShellDepthFrame(
-  atmosphere: Renderer<AtmosphereDef>,
+  atmosphere: Resourced<AtmosphereDef>,
   buffer: GPUBuffer,
   depth: AtmosphereShellDepth,
 ): void {

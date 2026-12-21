@@ -32,7 +32,7 @@ export function createMilkyWayCloudRenderer(
     rendererDef({
       label: 'milkyWayCloud',
       // `ready()` asks for the generation pipelines only once v1 draws; v2 never compiles them.
-      specs: {
+      pipelines: {
         stars: milkyWayCloudStarPipeline(opts),
         dust: milkyWayCloudDustPipeline(opts),
         generateStars: MILKY_WAY_GENERATE_STARS_PIPELINE,

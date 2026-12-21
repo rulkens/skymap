@@ -20,7 +20,7 @@ export function createBloomRenderer(device: GPUDevice, opts: TargetFormatOptions
     device,
     rendererDef({
       label: 'bloom',
-      specs: {
+      pipelines: {
         bright: bloomPipeline({ ...opts, stage: 'bright' }),
         downsample: bloomPipeline({ ...opts, stage: 'downsample' }),
         upsample: bloomPipeline({ ...opts, stage: 'upsample' }),

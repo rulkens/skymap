@@ -1,3 +1,4 @@
+import type { Resourced } from '../../../../../@types/rendering/Resourced';
 import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
@@ -10,7 +11,7 @@ import { FIELD_SPLAT_LAYOUT } from '../layouts/fieldSplatLayout';
 /** One instanced quad per emission component of the primary field, from record `first` (the probe isolates a reservation's range). */
 export const drawFieldSplat: DrawFn<
   GalaxyFieldDef,
-  [ism: Renderer<IsmMapDef>, textures: FieldFrameTextures, count: number, first?: number]
+  [ism: Resourced<IsmMapDef>, textures: FieldFrameTextures, count: number, first?: number]
 > = (pass, field, ism, textures, count, first = 0) => {
   const { device, resources } = field;
   pass.setPipeline(field.pipelines.fieldSplat);

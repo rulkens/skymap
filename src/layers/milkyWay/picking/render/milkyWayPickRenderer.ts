@@ -21,7 +21,7 @@ export function createMilkyWayPickRenderer(
     device,
     rendererDef({
       label: 'milkyWayPick',
-      specs: { pick: milkyWayPickPipeline(opts) },
+      pipelines: { pick: milkyWayPickPipeline(opts) },
       resources: {
         camera: uniformBuffer('milky-way-pick-camera', CameraPosUniforms.uniform.size),
         source: uniformBuffer('milky-way-pick-uniform', MilkyWayPickUniforms.uniform.size),
