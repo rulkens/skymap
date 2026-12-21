@@ -207,7 +207,7 @@ function makeReadyState(subsystems: Record<string, unknown> = {}): EngineState {
       ...STUB_COMPOSITORS,
       label3DRenderer: {},
     },
-    assets: { fontAtlases: { current: () => ({ metricsByFont: {} }) } },
+    assets: { fontAtlases: { slot: { current: () => ({ metricsByFont: {} }) } } },
     subsystems: {
       ...base.subsystems,
       label3DGlyphs: { count: 0 },

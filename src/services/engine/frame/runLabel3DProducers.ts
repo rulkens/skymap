@@ -31,7 +31,7 @@ export function runLabel3DProducers(state: EngineState, ctx: FrameView): boolean
     awake = awake || output.awake;
   }
   const { label3DRenderer } = state.gpu;
-  const fontAtlases = state.assets.fontAtlases.current();
+  const fontAtlases = state.assets.fontAtlases.slot.current();
   state.subsystems.label3DGlyphs.count =
     label3DRenderer && fontAtlases ? uploadLabels3D(label3DRenderer, fontAtlases, labels) : 0;
   return awake;

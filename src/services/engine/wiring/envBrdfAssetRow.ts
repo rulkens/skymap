@@ -12,7 +12,9 @@ import { envBrdfFetcher } from '../../loading/fetchers/envBrdfFetcher';
  * at call time, like the `meshBodies` sink. Always demanded and ranked ahead of every Layer row
  * (theirs start at 0), so it is fetched first.
  */
-export function envBrdfAssetRow(gpu: Pick<EngineGpuHandles, 'meshBodyRenderer'>): AssetWiringRow {
+export function envBrdfAssetRow(
+  gpu: Pick<EngineGpuHandles, 'meshBodyRenderer'>,
+): AssetWiringRow<EnvBrdfTable, void> {
   return {
     key: 'env-brdf',
     slot: createAssetSlot<EnvBrdfTable, void>({

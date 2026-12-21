@@ -17,7 +17,7 @@ vi.mock('../../../../src/services/gpu/renderers/labels3d/utils/uploadLabels3D', 
 const ATLASES = { metricsByFont: {} };
 const gpu = { label3DRenderer: {} };
 const label3DAssets = (atlases: object | null = ATLASES) => ({
-  fontAtlases: { current: () => atlases },
+  fontAtlases: { slot: { current: () => atlases } },
 });
 const label3DSubsystems = () => ({ label3DGlyphs: { count: 0 } });
 

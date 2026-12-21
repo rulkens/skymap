@@ -1,11 +1,14 @@
-import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
+import type { AssetWiringRow } from '../../loading/AssetWiringRow';
+import type { EnvBrdfTable } from '../../rendering/EnvBrdfTable';
 import type { LoadedFontAtlases } from '../../rendering/LoadedFontAtlases';
 
-/** The slots of core's own asset rows (`coreAssetRows`), one field per row. */
+/** Core's own asset rows, each with its slot inside; `createLayers` composes them ahead of the Layers'. */
 export type EngineAssetHandles = {
   /**
-   * The MSDF font atlases, loaded through core's asset row (`fontAtlasesAssetRow`). Boot does
-   * not wait for it: the label paths read `current()` and lay out nothing while it is null.
+   * The MSDF font atlases (`fontAtlasesAssetRow`). Boot does not wait for it: the label paths
+   * read `slot.current()` and lay out nothing while it is null.
    */
-  fontAtlases: AssetSlot<LoadedFontAtlases, void>;
+  fontAtlases: AssetWiringRow<LoadedFontAtlases, void>;
+  /** The environment BRDF table (`envBrdfAssetRow`), committed into core's one mesh renderer. */
+  envBrdf: AssetWiringRow<EnvBrdfTable, void>;
 };

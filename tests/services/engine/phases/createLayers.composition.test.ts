@@ -10,6 +10,8 @@ import { createLabelDirectorState } from '../../../../src/services/engine/labels
 import { LABEL_DIRECTORS } from '../../../../src/data/labels/labelDirectors';
 import { createAppStore } from '../../../../src/store/createAppStore';
 import { CONTENT_PASSES } from '../../../../src/services/engine/frame/passes';
+import { envBrdfAssetRow } from '../../../../src/services/engine/wiring/envBrdfAssetRow';
+import { fontAtlasesAssetRow } from '../../../../src/services/engine/wiring/fontAtlasesAssetRow';
 import type { Layer } from '../../../../src/@types/engine/layer/Layer';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { BootstrapDeps } from '../../../../src/@types/engine/BootstrapDeps';
@@ -31,12 +33,13 @@ import type { LayerGuides } from '../../../../src/@types/engine/layer/LayerGuide
 import type { SampledTrailRow } from '../../../../src/@types/engine/layer/SampledTrailRow';
 
 function makeState(): EngineState {
+  const gpu = {
+    focusUniform: {},
+    uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
+  } as unknown as EngineState['gpu'];
   return {
-    gpu: {
-      focusUniform: {},
-      uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
-    },
-    assets: {},
+    gpu,
+    assets: { fontAtlases: fontAtlasesAssetRow(), envBrdf: envBrdfAssetRow(gpu) },
     subsystems: {
       fades: {},
       scheduler: { requestRender: vi.fn() },

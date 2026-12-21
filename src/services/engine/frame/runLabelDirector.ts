@@ -32,7 +32,7 @@ export function runLabelDirector(state: EngineState, ctx: FrameView, slab: numbe
   const director: LabelDirectorState = state.subsystems.labelDirectors.find(
     (d) => d.row.slab === slab,
   )!;
-  const fontAtlases = state.assets.fontAtlases.current();
+  const fontAtlases = state.assets.fontAtlases.slot.current();
   if (director.sources.length === 0 || fontAtlases === null) return false;
   if (director.records === null) {
     director.records = createLabelRecords(
