@@ -43,8 +43,7 @@ export const sampledTrailsPass = passDef({
     const states = sceneBodyStates(state, ctx);
     const ids = groups.flatMap((group) => group.rows.map((row) => row.id));
     const trails = memoSampledTrails(trajectoryRegistry.version(), ids);
-    const upload = uploadTrailGeometry(renderer, trails, state.sampledTrailUpload.last);
-    state.sampledTrailUpload.last = upload;
+    const upload = uploadTrailGeometry(renderer, trails);
     const draws: SampledTrailDraw[] = [];
 
     for (const group of groups) {
