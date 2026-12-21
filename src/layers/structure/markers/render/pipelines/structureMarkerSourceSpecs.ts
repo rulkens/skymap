@@ -1,6 +1,6 @@
 import { STRUCTURE_IDS } from '../../../../../data/structure/structureIds';
 import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
-import { uniformBytes } from '../../../../../utils/gpu/uniformBytes';
+import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
 import type { StructureMarkerRendererOptions } from '../../@types/StructureMarkerRendererOptions';
 import type { StructureMarkerSourceSpecs } from '../../@types/StructureMarkerSourceSpecs';
 import { MARKER_SOURCE_UNIFORMS } from '../uniforms/structureMarkerSourceUniforms';
@@ -13,15 +13,14 @@ export function structureMarkerSourceSpecs(
   codeOf: StructureMarkerRendererOptions['codeOf'],
 ): StructureMarkerSourceSpecs {
   return Object.fromEntries(
-    STRUCTURE_IDS.map((id) => [
-      `source-${id}`,
-      uniformBuffer(MARKER_SOURCE_UNIFORMS.size, {
-        initial: uniformBytes(MARKER_SOURCE_UNIFORMS, {
-          sourceCode: codeOf(id),
-          sbBoost: 0,
-          falloffHalfMpc: 0,
-        }),
-      }),
-    ]),
+    STRUCTURE_IDS.map((id) => {
+      const initial = new Float32Array(MARKER_SOURCE_UNIFORMS.size >> 2);
+      writeUniforms(MARKER_SOURCE_UNIFORMS, initial, {
+        sourceCode: codeOf(id),
+        sbBoost: 0,
+        falloffHalfMpc: 0,
+      });
+      return [`source-${id}`, uniformBuffer(MARKER_SOURCE_UNIFORMS.size, { initial })];
+    }),
   ) as StructureMarkerSourceSpecs;
 }
