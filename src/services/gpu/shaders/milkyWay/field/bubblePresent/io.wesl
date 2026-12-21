@@ -12,3 +12,7 @@ struct VsOut {
   @location(0) uv: vec2<f32>,
   @location(1) @interpolate(flat) kind: f32,
 }
+
+// Falloff reach of the shell band beyond |uv| == 1, in UV units. The vertex
+// stage grows the quad by 1 + this so the band is not clipped to a square.
+const SHELL_OUTER: f32 = 0.55;

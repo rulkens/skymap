@@ -4,9 +4,8 @@
  * `setRender`'s edge triggers and `drawFrame`'s pass gates all read off it,
  * so a fifth view is one new row here. A `Record` keyed by `DebugViewKind`,
  * not an array: the compiler then demands a row per kind. The `label`/`info`
- * strings live here rather than in DebugViewsSection so the panel can read
- * them without a second copy — its four view sliders are deliberately
- * interleaved with five non-view ones, so it cannot simply map this table.
+ * strings live here, once: `debugViewSliderGroups.ts` reads them to build the
+ * panel's view sliders, which sit among non-view rows in their groups.
  */
 
 import type { DebugViewKind } from '../../../../src/layers/milkyWay/field/header/@types/DebugViewKind';
@@ -31,7 +30,7 @@ export const DEBUG_VIEWS: Readonly<Record<DebugViewKind, DebugViewSpec>> = {
   bubble: {
     intensityKey: 'bubbleViewIntensity',
     label: 'Bubble view',
-    info: "Crossfades in the SF-event catalog's own bubble/cavity placements — a second, independent star-formation model nobody has ever seen, resolved from the same events the ISM-map generator never reads. Amber shells are old relic bubbles, cyan shells are actively-swept HII cavities. The only way to compare this model against the ISM map view above.",
+    info: "Crossfades in the SF-event catalog's own bubble/cavity placements — a second, independent star-formation model nobody has ever seen, resolved from the same events the ISM-map generator never reads. Dashed violet shells are old relic bubbles, solid cyan shells are actively-swept HII cavities. The only way to compare this model against the ISM map view above.",
   },
 };
 

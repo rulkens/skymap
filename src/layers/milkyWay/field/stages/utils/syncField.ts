@@ -12,14 +12,15 @@ import { fieldStageContext } from './fieldStageContext';
 import { releaseField } from './releaseField';
 import { runFieldStages } from './runFieldStages';
 import { startFieldVolumeBake } from './startFieldVolumeBake';
+import { startStarGrainBake } from './startStarGrainBake';
 
 const NOTHING: FieldSyncResult = { pending: false, rebuilt: {} };
 
 /**
  * The planner's whole reconcile of the field, once a frame. Off: releases on the edge. On: the
- * on edge allocates the ISM textures and starts the noise bake, then every frame asks for each
- * renderer's pipelines (so they compile in parallel) and, once the ISM and placement renderers
- * are ready, runs the stage rows. Until then no row runs and none records a key, so a row
+ * on edge allocates the ISM textures and starts the noise bake, a moved grain contrast starts the grain bake, then every frame asks for each
+ * renderer's pipelines (so they compile in parallel) and, once the volumes, ISM and placement
+ * renderers are ready, runs the stage rows. Until then no row runs and none records a key, so a row
  * skipped while unready runs exactly once when ready, never twice. `pending` is the loading vote.
  */
 export function syncField(
@@ -39,19 +40,22 @@ export function syncField(
     startFieldVolumeBake(rig, state, requestRender);
   }
   const field = ready(device, rig.field);
+  const volumes = ready(device, rig.volumes);
   const ism = ready(device, rig.ism);
   const placement = ready(device, rig.placement);
   if (state.input?.tuning !== tuning) {
     state.input = { tuning, value: fieldMixtureInputOf(tuning) };
   }
   const input = state.input.value;
+  // One contrast knob serves the whole HII tier (`hiiTextureLanes`); the grain bakes it into the volume.
+  startStarGrainBake(rig, state, input.fieldTuning.hii.shells.textureContrast ?? 1, requestRender);
   // Only a moved grid invalidates the CPU copy: content one rebuild stale over the same grid is kept.
   const grid = ismMapGridRadiusOrDefault(input.geometry);
   const copy = state.ismCopy.current();
   if (copy && (copy.rMin !== grid.rMin || copy.rMax !== grid.rMax)) state.ismCopy.release();
 
-  const pending = state.bake.running || field === null;
-  if (ism === null || placement === null) return { pending: true, rebuilt: {} };
+  const pending = state.bake.running || state.grain.running || field === null;
+  if (volumes === null || ism === null || placement === null) return { pending: true, rebuilt: {} };
 
   const ctx = fieldStageContext(rig, state)!;
   const sync = runFieldStages(GALAXY_FIELD_STAGES, state.ledger, ctx, 'sync');

@@ -10,7 +10,7 @@ import { fieldVolumeTexture } from '../../utils/fieldVolumeTexture';
 import { BAKE_VOLUME_LAYOUT } from '../layouts/bakeVolumeLayout';
 
 /**
- * Fills the three noise volumes once, in an encoder of their own and never the frame's. Awaits
+ * Fills the two noise volumes once, in an encoder of their own and never the frame's. Awaits
  * only the bake pipelines, skips a volume already resident, and drops out without allocating
  * when `signal` aborted while it waited (the field went off), so a late bake cannot resurrect
  * what `releaseFieldVolumes` freed.
