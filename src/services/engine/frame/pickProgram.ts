@@ -59,6 +59,7 @@ import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
 import type { PickResult } from '../../../@types/data/PickResult';
 import { pickFrameContext } from '../helpers/pickFrameContext';
 import { slabViewOf, foregroundChainOrder, isBodySlabIndex, COSMO, NEAR0 } from './slabs';
+import { compilePipeline } from '../../../../packages/shared/src/services/gpu/pipelines/compilePipeline';
 import { passSlabOf } from './passSlabOf';
 import { windowedSlabView } from './windowedSlabView';
 import { OVERLAY_PICK_SLAB } from './overlayPickSlab';
@@ -304,6 +305,7 @@ export function createPickProgram(deps: {
   // and even let COSMO(1) beat a body row(2+).
   function pickablesBySlab(
     ctx: FrameView,
+    compiling: Promise<unknown>[],
   ): { slabIndex: number; view: SlabView; passes: ContentPass[] }[] {
     // A pass with no FRAME_ORDER line draws nowhere, so it picks nowhere —
     // `checkFrameOrder` is what makes that unreachable for a real registry.
@@ -339,11 +341,19 @@ export function createPickProgram(deps: {
     // the caption stamps, the Milky Way's narrower close-range gate), else
     // `enabled` (pick set == draw set, the common case). See
     // `ContentPass.pickEnabled`.
-    // A pass whose `pickRenderers` are not built, or still compiling, is skipped, so a click on
-    // it misses until they land (asking starts the compile).
+    // A pass whose `pickRenderers` are not built (or failed) is skipped: a click on it misses. One
+    // still compiling is skipped too, but its compiles go to `compiling` so `pick` can hold.
     const pickGated = (pass: ContentPass, view: SlabView): boolean => {
       if (!(pass.pickEnabled ?? pass.enabled)(state, ctx, view)) return false;
-      const renderers = readyRecord(device, pass.pickRenderers!(state, view), pass, 'pick');
+      const declared = pass.pickRenderers!(state, view);
+      const renderers = readyRecord(device, declared, pass, 'pick');
+      if (renderers === LOADING) {
+        for (const renderer of Object.values(declared)) {
+          for (const spec of Object.values(renderer?.pipelines ?? {})) {
+            if (spec !== undefined) compiling.push(compilePipeline(device, spec).promise);
+          }
+        }
+      }
       return renderers !== NOT_BUILT && renderers !== LOADING;
     };
     // The overlay group borrows NEAR0's view for its depth clear (the
@@ -375,7 +385,16 @@ export function createPickProgram(deps: {
     const ctx = pickFrameContext(state, canvas);
     if (ctx === null) return null;
 
-    const groups = pickablesBySlab(ctx);
+    const compiling: Promise<unknown>[] = [];
+    const groups = pickablesBySlab(ctx, compiling);
+    // An enabled row whose pick pipelines are still compiling holds the pick, so a first touch
+    // tap is not answered with a miss (which would deselect). The caller (`createPickDriver`)
+    // keeps one pick in flight and coalesces newer requests, so there is one pending pick, the
+    // newest once this one resolves. A failed compile settles too and then counts as a miss.
+    if (compiling.length > 0) {
+      await Promise.allSettled(compiling);
+      return destroyed ? null : pick(pickXPx, pickYPx);
+    }
     if (groups.length === 0) return null; // no pickable layer → no GPU work
 
     const canvasPx: Vec2 = [canvas.width, canvas.height];
@@ -442,7 +461,7 @@ export function createPickProgram(deps: {
     // not just the cosmological slab. Reuse the same slab enumeration the real
     // `pick()` path uses (`pickablesBySlab`, near→far) so star / Milky-Way picks
     // on NEAR0 show up in the overlay too.
-    const groups = pickablesBySlab(ctx);
+    const groups = pickablesBySlab(ctx, []);
     if (groups.length === 0) return [];
 
     const w = canvas.width;
