@@ -61,7 +61,7 @@ describe('writeVertices', () => {
     );
     const words = new Uint32Array(writes[0]!.bytes);
     expect(words[3]).toBe(0xffffffff);
-    expect(writes[0]!.offset).toBe(3 * points.layout.arrayStride);
+    expect(writes[0]!.offset).toBe(3 * points.arrayStride);
   });
 
   it('is a type error to leave out, add or misname a column', () => {

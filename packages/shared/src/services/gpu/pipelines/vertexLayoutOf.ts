@@ -51,7 +51,9 @@ export function vertexLayoutOf<
   }
   const stride = Math.ceil(offset / 4) * 4;
   return Object.freeze({
-    layout: { arrayStride: stride, stepMode: options.stepMode, attributes },
+    arrayStride: stride,
+    stepMode: options.stepMode,
+    attributes,
     fields: names,
     record: { size: stride, align: 4, fields },
   });

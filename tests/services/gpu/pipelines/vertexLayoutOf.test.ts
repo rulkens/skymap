@@ -5,7 +5,13 @@ import EARTH from '../../../../src/services/gpu/shaders/bodies/earth/vertex.wesl
 
 describe('vertexLayoutOf', () => {
   it('packs every input in location order, formats from the WGSL types', () => {
-    const { layout, fields } = vertexLayoutOf(GLINT, 'vs', { stepMode: 'instance' });
+    const {
+      fields,
+      record: _record,
+      ...layout
+    } = vertexLayoutOf(GLINT, 'vs', {
+      stepMode: 'instance',
+    });
     expect(fields).toEqual(['position', 'color', 'brightness']);
     expect(layout).toEqual({
       arrayStride: 28,
@@ -20,7 +26,7 @@ describe('vertexLayoutOf', () => {
 
   it('gives one buffer per attribute when each input is picked alone', () => {
     const uv = vertexLayoutOf(EARTH, 'vs', { stepMode: 'vertex', fields: ['uv'] });
-    expect(uv.layout).toEqual({
+    expect(uv).toMatchObject({
       arrayStride: 8,
       stepMode: 'vertex',
       attributes: [{ shaderLocation: 1, offset: 0, format: 'float32x2' }],
@@ -32,12 +38,12 @@ describe('vertexLayoutOf', () => {
       stepMode: 'instance',
       overrides: { color: 'unorm8x4' },
     });
-    expect(packed.layout.attributes).toEqual([
+    expect(packed.attributes).toEqual([
       { shaderLocation: 0, offset: 0, format: 'float32x3' },
       { shaderLocation: 1, offset: 12, format: 'unorm8x4' },
       { shaderLocation: 2, offset: 16, format: 'float32' },
     ]);
-    expect(packed.layout.arrayStride).toBe(20);
+    expect(packed.arrayStride).toBe(20);
     expect(packed.record.fields.color).toMatchObject({ kind: 'scalar', scalar: 'u32', offset: 12 });
   });
 

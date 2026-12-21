@@ -17,7 +17,7 @@ export function writeVertices<Fields extends string>(
   count: number,
   firstVertex = 0,
 ): void {
-  const words = (count * layout.layout.arrayStride) >> 2;
+  const words = (count * layout.arrayStride) >> 2;
   let staging = stagingByLayout.get(layout);
   if (staging === undefined || staging.length < words) {
     staging = new Float32Array(words);
@@ -27,7 +27,7 @@ export function writeVertices<Fields extends string>(
   writeInstances(layout.record, staging, columns as never, count);
   device.queue.writeBuffer(
     buffer,
-    firstVertex * layout.layout.arrayStride,
+    firstVertex * layout.arrayStride,
     staging as GPUAllowSharedBufferSource,
     0,
     words,
