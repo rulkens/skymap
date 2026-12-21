@@ -36,6 +36,7 @@ import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 import { viewBandOf } from '../../../../../src/services/engine/presentation/viewBandOf';
 import { APP_VISIBILITY_REGISTRY } from '../../../../../src/compositions/appVisibility';
 import { bodyPickCodes } from '../../../../support/layerPickCodes';
+import { residentMapsRuntime } from '../../../../helpers/residentMapsRuntime';
 
 // Codes from 40 up: a stamp that packs a catalog value fails every id match below.
 const PICK_CODES = bodyPickCodes();
@@ -155,7 +156,7 @@ function glintsWith(renderer: unknown) {
   return bodyGlintsPass({
     pickCodes: PICK_CODES,
     bodyGlintRenderer: renderer,
-    texturedBodyRenderer: { hasMap: () => false },
+    ...residentMapsRuntime(),
   } as unknown as BodyRuntime);
 }
 

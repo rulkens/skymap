@@ -44,6 +44,7 @@ import { composeBodySlabMvp } from '../../../../../src/utils/camera/bodyCompose/
 import { bodySlabCamLocal } from '../../../../../src/utils/camera/bodyCompose/bodySlabCamLocal';
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 import { bodyPickCodes } from '../../../../support/layerPickCodes';
+import { residentMapsRuntime } from '../../../../helpers/residentMapsRuntime';
 
 type SeededPlanet = PlanetBody & Pick<BodyState, 'positionMpc' | 'orientation'>;
 // Production reads the static scene tables, so `makeCtx` pins the snapshot to the fixture bodies.
@@ -131,10 +132,8 @@ function makePartitionFixture() {
   const runtime = {
     pickCodes: bodyPickCodes(),
     planetRenderer: makeRendererSpy(),
-    texturedBodyRenderer: {
-      draw: vi.fn(),
-      hasMap: (id: string, kind: string) => id === 'mars' && kind === 'surface',
-    },
+    texturedBodyRenderer: { draw: vi.fn() },
+    ...residentMapsRuntime(['mars:surface']),
   };
   const state = { gpu: {} } as unknown as EngineState;
   return {
@@ -281,9 +280,7 @@ describe('planetsPass.drawPick', () => {
     const planets = planetsPass({
       pickCodes: bodyPickCodes(),
       planetRenderer: makeRendererSpy(),
-      texturedBodyRenderer: {
-        hasMap: (id: string, kind: string) => id === 'mars' && kind === 'surface',
-      },
+      ...residentMapsRuntime(['mars:surface']),
     } as unknown as BodyRuntime);
     const ctx = makeCtx(bodies);
 
@@ -306,7 +303,7 @@ describe('planetsPass.drawPick', () => {
     const planets = planetsPass({
       pickCodes: bodyPickCodes(),
       planetRenderer: makeRendererSpy(),
-      texturedBodyRenderer: { hasMap: () => false },
+      ...residentMapsRuntime(),
     } as unknown as BodyRuntime);
     const state = { gpu: { bodyPickRenderer: { drawSphere: vi.fn() } } } as unknown as EngineState;
     const bodies: SeededPlanet[] = [{ ...bodyAt('mercury', radiusM), positionMpc: [0, 0, 0] }];

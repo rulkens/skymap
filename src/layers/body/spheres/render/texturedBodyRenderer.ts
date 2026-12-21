@@ -271,15 +271,6 @@ export function createTexturedBodyRenderer(
     res.bindGroup = buildBindGroup(bodyId, res);
   }
 
-  // The flat-vs-textured split asks HERE, not the loading system: a committed slot is
-  // only a proxy, and when the two diverge both layers draw the body twice into
-  // `foreground:0`. Either texture layer counts.
-  function hasMap(bodyId: BodyTextureId, kind: TextureKind): boolean {
-    const res = bodies.get(bodyId);
-    if (res === undefined) return false;
-    return res.maps.has(kind) || res.placeholders.has(kind);
-  }
-
   function setRingTexture(bodyId: BodyTextureId, bitmap: ImageBitmap): void {
     const res = resourcesFor(bodyId);
     res.ringTexture?.destroy();
@@ -336,7 +327,6 @@ export function createTexturedBodyRenderer(
     setMap,
     setPlaceholderMap,
     clearMap,
-    hasMap,
     setRingTexture,
     draw,
     destroy,

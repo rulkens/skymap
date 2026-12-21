@@ -30,6 +30,8 @@ import type { Mat3 } from '../../../../src/@types/math/Mat3';
 import { datumOnlyTerrainHeight } from '../../../../src/utils/camera/terrain/datumOnlyTerrainHeight';
 import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
 import { missionsPickCode } from '../../../support/layerPickCodes';
+import { residentMapsRuntime } from '../../../helpers/residentMapsRuntime';
+import { BODY_TEXTURE_REGISTRY } from '../../../../src/layers/body/textures/data/bodyTextureRegistry';
 
 // One module instance per test file, so the registry set here stays out of the main suite.
 const T0 = 2444000.5;
@@ -172,7 +174,11 @@ function partition(
   const state = {
     gpu: { meshBodyRenderer: { hasMesh: (id: string) => resident(id) } },
   } as unknown as PassState;
-  const runtime = { texturedBodyRenderer: { hasMap: (id: string) => resident(id) } };
+  const runtime = residentMapsRuntime(
+    Object.keys(BODY_TEXTURE_REGISTRY)
+      .filter(resident)
+      .map((id) => `${id}:surface`),
+  );
   const ctx = {
     snapshot: {
       meshBodies: own.filter((p) => 'meshKey' in p.body).map((p) => p.body),

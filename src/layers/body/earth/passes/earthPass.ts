@@ -8,6 +8,7 @@
  * patch does yet.
  */
 
+import { isBodyMapResident } from '../../textures/present/isBodyMapResident';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
@@ -78,7 +79,7 @@ export function earthPass(runtime: BodyRuntime): ContentPass {
           state.settings.earth.ambientLight,
           state.settings.earth.oceanRoughness,
           sunAngularRadiusRad(earthState.positionMpc, RENDER_ORIGIN_MPC),
-          runtime.earthRenderer.hasMap('horizon') &&
+          isBodyMapResident(runtime, 'earth', 'horizon') &&
             !state.settings.surfaceTileDebug.overlays['terrain-no-shadows']
             ? WHOLE_GLOBE_HORIZON_RECT
             : NO_HORIZON_RECT,

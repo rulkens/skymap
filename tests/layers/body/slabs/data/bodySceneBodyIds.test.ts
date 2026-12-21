@@ -24,13 +24,14 @@ import type { PassState } from '../../../../../src/@types/engine/frame/PassState
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { BodyRuntime } from '../../../../../src/layers/body/@types/BodyRuntime';
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
+import { residentMapsRuntime } from '../../../../helpers/residentMapsRuntime';
 
 const SIM_DAYS = 0;
 const STATES = deriveBodyStates(SIM_DAYS);
 const STATE = {
   gpu: { meshBodyRenderer: { hasMesh: () => true } },
 } as unknown as PassState;
-const NO_MAPS = { texturedBodyRenderer: { hasMap: () => false } } as unknown as BodyRuntime;
+const NO_MAPS = residentMapsRuntime() as BodyRuntime;
 
 function ctxAt(camPosMpc: Readonly<Vec3>, pxPerRad: number): FrameView {
   return {
