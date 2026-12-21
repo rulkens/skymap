@@ -11,7 +11,7 @@ export function destroy(runtime: StarCatalogRuntime): void {
   for (const stream of runtime.chunkStreams.values()) stream.destroy();
   runtime.chunkStreams.clear();
   runtime.aggregateUpsample.destroy();
-  runtime.starPointRenderer.destroy();
+  destroyRenderer(runtime.starPointRenderer);
   destroyRenderer(runtime.starRenderer);
   runtime.pickRenderer.destroy();
   runtime.renderer.destroy();

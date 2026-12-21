@@ -1,7 +1,7 @@
 /**
  * create — the star family's whole construction, in dependency order: the
  * four renderers (the pick renderer must follow the visual renderer — it
- * borrows its exposed BGLs), the boot-seeded point renderer, the survey
+ * borrows its exposed BGLs), the survey
  * slots, and the famous-star meta sidecar. The three seeded catalogs' counts
  * are the first yields of `starCatalogSourceCounts`, not a call from here.
  */
@@ -14,10 +14,7 @@ import type { StarCatalogId } from './@types/StarCatalogId';
 
 import { HDR_TARGET_FORMAT, FOREGROUND_DEPTH_FORMAT } from '../../data/renderTargetFormats';
 import { SLAB_REVERSED_Z, NEAR0 } from '../../services/engine/frame/slabs';
-import { CONST_J2000 } from '../../data/time/constJ2000';
-import { deriveBodyStates } from '../../services/engine/frame/deriveBodyStates';
 import { SEEDED_STAR_CATALOGS } from './seededStars/data/seededStarCatalogs';
-import { positionedSeededStars } from './seededStars/present/positionedSeededStars';
 
 import { createStarCatalogRenderer } from './survey/render/starCatalogRenderer';
 import { createStarCatalogPickRenderer } from './survey/render/starCatalogPickRenderer';
@@ -54,7 +51,7 @@ export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<Sta
     depthFormat: FOREGROUND_DEPTH_FORMAT,
     reversedZ: SLAB_REVERSED_Z[NEAR0]!,
   });
-  const starPointRenderer = createStarPointRenderer(device, HDR_TARGET_FORMAT);
+  const starPointRenderer = createStarPointRenderer(device, { targetFormat: HDR_TARGET_FORMAT });
   const aggregateUpsample = createStarAggregateUpsample(device, HDR_TARGET_FORMAT);
   // Cross-handle read: borrows the visual renderer's records bind group and
   // leaf list, so `renderer` must construct first.
@@ -63,20 +60,6 @@ export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<Sta
     renderer.pickResources(),
     SLAB_REVERSED_Z[NEAR0]!,
     pickCodes.pickCodeOf('gaiaStars'),
-  );
-
-  // The camera-free boot seed: the whole star list, positioned at the fixed
-  // J2000 epoch (a star is a static anchor, so the epoch cannot move it).
-  const bootBodyStates = deriveBodyStates(CONST_J2000);
-  starPointRenderer.setStars(
-    positionedSeededStars(
-      Object.values(SEEDED_STAR_CATALOGS)
-        .flat()
-        .map((body) => ({ body, positionMpc: bootBodyStates.get(body.id)!.positionMpc })),
-    ),
-    // Boot seed, no frame yet — the main view's slot. `starPointsPass`
-    // re-uploads every real frame, so this is overwritten before the first draw.
-    0,
   );
 
   const chunkStreams = new Map<StarCatalogId, OctreeChunkStream<StarColumns>>();
