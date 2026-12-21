@@ -15,6 +15,7 @@ export function createResource(device: GPUDevice, spec: ResourceSpec): unknown {
     case 'uniformBuffer':
     case 'storageBuffer':
     case 'vertexBuffer':
+    case 'readbackBuffer':
       return createBufferResource(device, spec);
     case 'meshBuffers':
       return createMeshBuffers(device, spec);

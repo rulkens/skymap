@@ -3,6 +3,7 @@ import type { KeyedSpec } from './KeyedSpec';
 import type { DynamicBufferSpec } from './DynamicBufferSpec';
 import type { MapLayersSpec } from './MapLayersSpec';
 import type { MeshBuffersSpec } from './MeshBuffersSpec';
+import type { ReadbackBufferSpec } from './ReadbackBufferSpec';
 import type { RegistrySpec } from './RegistrySpec';
 import type { SamplerSpec } from './SamplerSpec';
 import type { StateSpec } from './StateSpec';
@@ -18,6 +19,7 @@ export type ResourceSpec =
   | UniformBufferSpec
   | StorageBufferSpec
   | VertexBufferSpec
+  | ReadbackBufferSpec
   | MeshBuffersSpec
   | SamplerSpec
   | MapLayersSpec
