@@ -10,6 +10,7 @@ import { createLabelDirectorState } from '../../../../src/services/engine/labels
 import { LABEL_DIRECTORS } from '../../../../src/data/labels/labelDirectors';
 import { createAppStore } from '../../../../src/store/createAppStore';
 import { CONTENT_PASSES } from '../../../../src/services/engine/frame/passes';
+import { sampledTracksAssetRow } from '../../../../src/services/bodies/sampledTracksAssetRow';
 import { envBrdfAssetRow } from '../../../../src/services/engine/wiring/envBrdfAssetRow';
 import { fontAtlasesAssetRow } from '../../../../src/services/engine/wiring/fontAtlasesAssetRow';
 import type { Layer } from '../../../../src/@types/engine/layer/Layer';
@@ -39,7 +40,11 @@ function makeState(): EngineState {
   } as unknown as EngineState['gpu'];
   return {
     gpu,
-    assets: { fontAtlases: fontAtlasesAssetRow(), envBrdf: envBrdfAssetRow(gpu) },
+    assets: {
+      fontAtlases: fontAtlasesAssetRow(),
+      envBrdf: envBrdfAssetRow(gpu),
+      sampledTracks: sampledTracksAssetRow(gpu),
+    },
     subsystems: {
       fades: {},
       scheduler: { requestRender: vi.fn() },
@@ -136,6 +141,7 @@ describe('createLayers composition', () => {
     expect(state.assetRows.map((row) => row.key)).toEqual([
       'font-atlases',
       'env-brdf',
+      'sampled-tracks',
       'a-asset',
       'b-asset',
     ]);
@@ -152,7 +158,12 @@ describe('createLayers composition', () => {
     await createLayers(state, makeDeps([contributingLayer('a', 'a-asset', {})], store));
 
     const byRank = [...state.assetRows].sort((a, b) => a.priority - b.priority);
-    expect(byRank.map((row) => row.key)).toEqual(['font-atlases', 'env-brdf', 'a-asset']);
+    expect(byRank.map((row) => row.key)).toEqual([
+      'font-atlases',
+      'env-brdf',
+      'a-asset',
+      'sampled-tracks',
+    ]);
     expect(byRank.slice(0, 2).map((row) => row.demand)).toEqual(['always', 'always']);
   });
 

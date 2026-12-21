@@ -14,4 +14,5 @@ export const TASKS = {
   asteroidCatalog: {
     load: () => import('../../layers/asteroids/catalog/load/parseAsteroidCatalog.task'),
   },
+  sampledTrails: { load: () => import('../../utils/trails/sampledTrails.task') },
 } as const satisfies Record<string, TaskRow>;

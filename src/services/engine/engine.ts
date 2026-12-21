@@ -4,6 +4,7 @@ import type { EngineComposition } from '../../@types/engine/EngineComposition';
 import type { Layer } from '../../@types/engine/layer/Layer';
 import type { EngineState } from '../../@types/engine/state/EngineState';
 import type { EngineGpuHandles } from '../../@types/engine/handles/EngineGpuHandles';
+import { sampledTracksAssetRow } from '../bodies/sampledTracksAssetRow';
 import { envBrdfAssetRow } from './wiring/envBrdfAssetRow';
 import { fontAtlasesAssetRow } from './wiring/fontAtlasesAssetRow';
 import type { RootState } from '../../store/types';
@@ -202,6 +203,7 @@ export function createEngine(
     assets: {
       fontAtlases: fontAtlasesAssetRow(),
       envBrdf: envBrdfAssetRow(gpu),
+      sampledTracks: sampledTracksAssetRow(gpu),
     },
     subsystems: {
       labelDirectors: LABEL_DIRECTORS.map(createLabelDirectorState),

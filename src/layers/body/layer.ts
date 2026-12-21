@@ -43,8 +43,6 @@ import { bodySearch } from './selection/present/bodySearch';
 import { BODY_TRAIL_ELEMENTS } from './orbitTrails/data/bodyTrailElements';
 import { SMALL_BODY_TRAIL_IDS } from './orbitTrails/data/smallBodyTrailIds';
 import { BODY_SAMPLED_TRAIL_ROWS } from './sampledTrails/data/bodySampledTrailRows';
-import { BODY_TRACK_IDS } from './sampledTrails/data/bodyTrackIds';
-import { loadSampledTracksSaga } from '../../services/bodies/loadSampledTracksSaga';
 import { bodyLabelSource } from './labels/present/bodyLabelSource';
 import { bodyLayerExhibits } from './exhibits/exhibits';
 import BodyDetailCardContainer from './card/ui/BodyDetailCardContainer';
@@ -94,7 +92,7 @@ export const bodyLayer = defineLayer({
     ...meshPresentationsOf(BODY_BODY_ROWS).map((p) => meshAssetRow(runtime.meshBodies, p)),
   ],
   planners: (runtime) => [surfaceTilePlanner(runtime), atmosphereRosterPlanner],
-  sagas: [watchDebugPanelWakeSaga, loadSampledTracksSaga(BODY_TRACK_IDS)],
+  sagas: [watchDebugPanelWakeSaga],
   terrain,
   guides: (runtime) => ({
     screenLabels: [bodyLabelSource(runtime)],
