@@ -1,3 +1,4 @@
+import type { IndexBufferSpec } from './IndexBufferSpec';
 import type { KeyedSpec } from './KeyedSpec';
 import type { ResourceSpecRecord } from './ResourceSpecRecord';
 import type { MapLayersSpec } from './MapLayersSpec';
@@ -16,6 +17,7 @@ export type ResourceSpec =
   | UniformBufferSpec
   | StorageBufferSpec
   | VertexBufferSpec
+  | IndexBufferSpec
   | ReadbackBufferSpec
   | MeshBuffersSpec
   | SamplerSpec

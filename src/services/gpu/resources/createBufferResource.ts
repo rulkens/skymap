@@ -1,3 +1,4 @@
+import type { IndexBufferSpec } from '../../../@types/rendering/resources/IndexBufferSpec';
 import type { ReadbackBufferSpec } from '../../../@types/rendering/resources/ReadbackBufferSpec';
 import type { StorageBufferSpec } from '../../../@types/rendering/resources/StorageBufferSpec';
 import type { UniformBufferSpec } from '../../../@types/rendering/resources/UniformBufferSpec';
@@ -8,6 +9,7 @@ const USAGE = {
   uniformBuffer: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   storageBuffer: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
   vertexBuffer: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+  indexBuffer: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
   readbackBuffer: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
 };
 
@@ -20,10 +22,15 @@ function storageUses(spec: StorageBufferSpec): GPUBufferUsageFlags {
   );
 }
 
-/** The GPU buffer a uniform, storage or vertex buffer spec describes, named `label`; a slotted uniform's slot may not exceed the slot stride. */
+/** The GPU buffer a uniform, storage, vertex or index buffer spec describes, named `label`; a slotted uniform's slot may not exceed the slot stride. */
 export function createBufferResource(
   device: GPUDevice,
-  spec: UniformBufferSpec | StorageBufferSpec | VertexBufferSpec | ReadbackBufferSpec,
+  spec:
+    | UniformBufferSpec
+    | StorageBufferSpec
+    | VertexBufferSpec
+    | IndexBufferSpec
+    | ReadbackBufferSpec,
   label: string,
 ): GPUBuffer {
   if (
