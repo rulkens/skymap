@@ -68,7 +68,13 @@ export default defineConfig(({ command }) => ({
     remoteRelayPlugin(),
   ],
   resolve: { alias: satelliteJsDistAlias },
-  server: { port: DEV_PORTS.main, ...lanHttpsServer() },
+  server: {
+    port: DEV_PORTS.main,
+    ...lanHttpsServer(),
+    // Agent worktrees live in .claude/worktrees (.agents is a symlink to it); their
+    // symlinked node_modules and own tsconfigs made the main dev server run out of heap.
+    watch: { ignored: ['**/.claude/**', '**/.agents/**'] },
+  },
   // Dev only: a built bundle must not carry this machine's absolute path.
   define: {
     __SKYMAP_PROJECT_ROOT__: JSON.stringify(command === 'serve' ? import.meta.dirname : ''),

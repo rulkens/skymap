@@ -5,8 +5,8 @@ import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { scratchColumns } from '../../../../services/gpu/resources/scratchColumns';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { MARKER_COLUMNS } from '../data/structureMarkerColumns.constants';
 import { MARKER_FADE_DUMMY_BYTES } from '../data/structureMarkerInstance.constants';
+import { MARKER_VERTEX_BUFFERS } from './layouts/structureMarkerVertexLayout';
 import { MARKER_CAMERA_UNIFORMS } from './uniforms/structureMarkerCameraUniforms';
 import { structureMarkerHaloPipeline } from './pipelines/structureMarkerHaloPipeline';
 import { structureMarkerRingPickPipeline } from './pipelines/structureMarkerRingPickPipeline';
@@ -38,7 +38,8 @@ export function createStructureMarkerRenderer(
         pickCamera: uniformBuffer(MARKER_CAMERA_UNIFORMS.size),
         fade: uniformBuffer(MARKER_FADE_DUMMY_BYTES),
         instances: vertexBuffer({ resizable: true }),
-        columns: scratchColumns(MARKER_COLUMNS),
+        // Interleaved marker records, packed by `packStructureMarkers` then uploaded.
+        columns: scratchColumns({ records: { floats: MARKER_VERTEX_BUFFERS[0].arrayStride >> 2 } }),
         ...structureMarkerSourceSpecs(opts.codeOf),
       },
     }),
