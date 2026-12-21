@@ -15,10 +15,11 @@ const runtimeStub: never = new Proxy(function () {}, {
 const ALLOWED_SHARED: ReadonlySet<number> = new Set<number>([10, 11, 82]); // body textures, mesh bodies, MCPM cubes: a family on one rank;
 
 const sharedRanks = (rows: readonly { key: string; priority: number }[]): string[] => {
-  const byRank = Map.groupBy(rows, (row) => row.priority);
+  const byRank = new Map<number, string[]>();
+  for (const row of rows) byRank.set(row.priority, [...(byRank.get(row.priority) ?? []), row.key]);
   return [...byRank]
     .filter(([rank, group]) => group.length > 1 && !ALLOWED_SHARED.has(rank))
-    .map(([rank, group]) => `${rank}: ${group.map((row) => row.key).join(', ')}`);
+    .map(([rank, group]) => `${rank}: ${group.join(', ')}`);
 };
 
 describe('asset row priorities', () => {
