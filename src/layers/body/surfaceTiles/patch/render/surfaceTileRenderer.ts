@@ -15,10 +15,8 @@ import {
   SURFACE_TILE_ATLAS_SAMPLER,
   SURFACE_TILE_BASE_SAMPLER,
 } from './samplers/surfaceTileSamplers';
-import {
-  SURFACE_TILE_HORIZON_STAND_IN,
-  SURFACE_TILE_MESH_SHADOW_STAND_IN,
-} from '../data/surfaceTileStandIns.constants';
+import { SURFACE_TILE_HORIZON_STAND_IN } from './textures/surfaceTileHorizonStandInTexture';
+import { SURFACE_TILE_MESH_SHADOW_STAND_IN } from './textures/surfaceTileMeshShadowStandInTexture';
 import { SURFACE_TILE_UNIFORMS } from './uniforms/surfaceTileUniforms';
 import { surfacePatchIndices } from '../subsystems/surfacePatchIndices';
 import { surfaceTilePipeline } from './pipelines/surfaceTilePipeline';
