@@ -8,7 +8,7 @@ import { SCALE_UNITS } from '../../../../../../data/scaleUnits';
 import { writeVertices } from '../../../../../../utils/gpu/writeVertices';
 import { writeHiLoColumns } from '../../../../../../utils/math/writeHiLoColumns';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { sizedBufferBinding } from '../../../../resources/sizedBufferBinding';
 import { SAMPLED_TRAIL_MAX_DRAWS } from '../../data/sampledTrailMaxDraws.constants';
 import { SAMPLED_TRAIL_SLOT_STRIDE } from '../../data/sampledTrailSlotStride.constants';

@@ -1,4 +1,4 @@
-import { bindGroup } from '../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import type { StarCatalogRenderer } from '../../survey/@types/StarCatalogRenderer';
 import type { StarSourceGpu } from '../../survey/@types/StarSourceGpu';
 import type { OctreeDrawStream } from '../@types/OctreeDrawStream';

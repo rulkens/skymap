@@ -4,7 +4,7 @@ import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { ZoneOfAvoidanceTuning } from '../../../@types/ZoneOfAvoidanceTuning';
 import type { ZoneOfAvoidanceDef } from '../../@types/ZoneOfAvoidanceDef';
 import type { ZoneOfAvoidanceShell } from '../../@types/ZoneOfAvoidanceShell';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { WHOLE_CANVAS_NDC } from '../../data/zoneOfAvoidanceWholeCanvas.constants';
 import { writeZoneOfAvoidanceUniforms } from '../../utils/writeZoneOfAvoidanceUniforms';
 import { ZONE_OF_AVOIDANCE_LAYOUT } from '../layouts/zoneOfAvoidanceLayout';

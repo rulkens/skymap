@@ -5,7 +5,7 @@ import type { VolumeFieldDef } from '../../@types/VolumeFieldDef';
 import type { VolumeLevelsDef } from '../../@types/VolumeLevelsDef';
 import { resourcesFor } from '../../../../resources/resourcesFor';
 import { textureView } from '../../../../resources/textureView';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { sampler } from '../../../../resources/sampler';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { JITTER_INDEX_WRAP } from '../../data/jitterIndexWrap.constants';

@@ -7,7 +7,7 @@
 import type { AgentSort } from '../../../@types/sim/AgentSort';
 import type { GridBox } from '../../../@types/grid/GridBox';
 import type { GridBuffers } from '../../../@types/sim/GridBuffers';
-import { bindGroup } from '../../../../../src/services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../shared/src/services/gpu/pipelines/bindGroup';
 import { computePipeline } from '../../../../shared/src/services/gpu/pipelines/computePipeline';
 import { AGENT_LANES } from '../agentLanes.constant';
 import {

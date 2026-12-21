@@ -1,5 +1,5 @@
 import type { Ready } from '../../../../../@types/rendering/Ready';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { textureView } from '../../../../../services/gpu/resources/textureView';
 import type { SurfaceTileDef } from '../@types/SurfaceTileDef';
 import { SURFACE_TILE_MESH_SHADOW_LAYOUT } from '../render/layouts/surfaceTileMeshShadowLayout';

@@ -5,7 +5,7 @@ import type { SelectionRingDef } from '../../@types/SelectionRingDef';
 import type { SelectionRingHalo } from '../../@types/SelectionRingHalo';
 import VERTEX from '../../../../shaders/selectionRing/vertex.wesl?static';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import {
   OCCLUSION_COVERAGE_GROUP_INDEX,
   createOcclusionCoverageBindGroup,

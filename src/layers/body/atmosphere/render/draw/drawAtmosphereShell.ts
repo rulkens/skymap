@@ -1,5 +1,5 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import type { AtmosphereUniformValues } from '../../@types/AtmosphereUniformValues';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';

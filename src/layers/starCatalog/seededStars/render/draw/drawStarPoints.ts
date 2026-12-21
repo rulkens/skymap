@@ -2,7 +2,7 @@ import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { PositionedStar } from '../../@types/PositionedStar';
 import type { StarPointDef } from '../../@types/StarPointDef';
 import type { StarPointFrame } from '../../@types/StarPointFrame';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { sizedBufferBinding } from '../../../../../services/gpu/resources/sizedBufferBinding';
 import VERTEX from '../../../../../services/gpu/shaders/bodies/starPoints/vertex.wesl?static';
 import { VIEW_SLOT_COUNT } from '../../../../../data/rendering/viewSlotCount.constants';

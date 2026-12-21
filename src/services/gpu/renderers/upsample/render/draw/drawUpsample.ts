@@ -1,6 +1,6 @@
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { UpsampleDef } from '../../../../../../@types/rendering/UpsampleDef';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
 import { UPSAMPLE_LAYOUT } from '../layouts/upsampleLayout';
 

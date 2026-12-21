@@ -4,7 +4,7 @@ import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { StellarStreamsDef } from '../../@types/StellarStreamsDef';
 import type { StellarStreamsFocus } from '../../@types/StellarStreamsFocus';
 import type { StellarStreamsLook } from '../../@types/StellarStreamsLook';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { STELLAR_STREAMS_UNIFORMS } from '../uniforms/stellarStreamsUniforms';
 import { STELLAR_STREAMS_VERTEX_LAYOUT } from '../layouts/stellarStreamsVertexLayout';

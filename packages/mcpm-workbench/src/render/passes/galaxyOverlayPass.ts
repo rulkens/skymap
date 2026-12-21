@@ -14,7 +14,7 @@ import pointsWgsl from '../../../../../src/services/gpu/shaders/mcpm/galaxyPoint
 import { MCPM_CAMERA_BYTES } from '../camera/mcpmCameraBytes.constant';
 import type { McpmCameraView } from '../../../@types/render/camera/McpmCameraView';
 import { bindGroupLayoutOf } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayoutOf';
-import { bindGroup } from '../../../../../src/services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../shared/src/services/gpu/pipelines/bindGroup';
 import { renderPipeline } from '../../../../shared/src/services/gpu/pipelines/renderPipeline';
 
 /** The layer's two live knobs; `pointSizePx` is galaxyPoints.wesl's screen-space `radiusPx`. */

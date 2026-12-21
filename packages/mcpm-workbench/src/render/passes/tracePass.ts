@@ -18,7 +18,7 @@ import { UNIFORM_BYTES } from '../../sim/uniformBytes.constant';
 import { specializeGridElement } from '../../sim/specializeGridElement';
 import { uploadPaletteLut } from '../uploadPaletteLut';
 import { bindGroupLayoutOf } from '../../../../shared/src/services/gpu/pipelines/bindGroupLayoutOf';
-import { bindGroup } from '../../../../../src/services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../shared/src/services/gpu/pipelines/bindGroup';
 import { renderPipeline } from '../../../../shared/src/services/gpu/pipelines/renderPipeline';
 import vertexWgsl from '../../../../../src/services/gpu/shaders/mcpm/vertex.wesl?static';
 import fragmentWgsl from '../../../../../src/services/gpu/shaders/mcpm/fragment.wesl?static';

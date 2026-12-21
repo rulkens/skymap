@@ -13,7 +13,7 @@ import type { AgentBuffers } from '../../../@types/sim/AgentBuffers';
 import type { GridBox } from '../../../@types/grid/GridBox';
 import { UNIFORM_BYTES } from '../../sim/uniformBytes.constant';
 import { writeMcpmCamera } from '../camera/writeMcpmCamera';
-import { bindGroup } from '../../../../../src/services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../shared/src/services/gpu/pipelines/bindGroup';
 import { computePipeline } from '../../../../shared/src/services/gpu/pipelines/computePipeline';
 import { renderPipeline } from '../../../../shared/src/services/gpu/pipelines/renderPipeline';
 import {

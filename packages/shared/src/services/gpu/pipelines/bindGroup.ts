@@ -1,9 +1,9 @@
-import type { BindingResource } from '../../../../packages/shared/src/@types/rendering/pipelines/BindingResource';
-import type { NamedBindGroupLayout } from '../../../../packages/shared/src/@types/rendering/pipelines/NamedBindGroupLayout';
-import type { WeslBindingKind } from '../../../../packages/shared/src/@types/rendering/pipelines/WeslBindingKind';
-import type { BindableResource } from '../../../@types/rendering/resources/BindableResource';
-import type { BindGroupCacheNode } from '../../../@types/rendering/resources/BindGroupCacheNode';
-import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import type { BindingResource } from '../../../@types/rendering/pipelines/BindingResource';
+import type { NamedBindGroupLayout } from '../../../@types/rendering/pipelines/NamedBindGroupLayout';
+import type { WeslBindingKind } from '../../../@types/rendering/pipelines/WeslBindingKind';
+import type { BindableResource } from '../../../@types/rendering/pipelines/BindableResource';
+import type { BindGroupCacheNode } from '../../../@types/rendering/pipelines/BindGroupCacheNode';
+import { bindGroupLayout } from './bindGroupLayout';
 
 const roots = new WeakMap<object, BindGroupCacheNode>();
 const node = (): BindGroupCacheNode => ({ next: new WeakMap() });

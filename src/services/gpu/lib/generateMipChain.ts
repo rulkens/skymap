@@ -10,7 +10,7 @@
  * @module
  */
 
-import { bindGroup } from '../resources/bindGroup';
+import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { MIP_BLIT_LAYOUT } from './mipChainPipelines';
 
 /**

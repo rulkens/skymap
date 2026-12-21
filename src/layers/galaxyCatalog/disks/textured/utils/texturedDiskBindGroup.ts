@@ -2,7 +2,7 @@ import type { Resourced } from '../../../../../@types/rendering/Resourced';
 import type { TexturedDiskDef } from '../@types/TexturedDiskDef';
 import type { TexturedDiskViews } from '../@types/TexturedDiskViews';
 import type { TexturedDiskRenderer } from '../@types/TexturedDiskRenderer';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { sizedBufferBinding } from '../../../../../services/gpu/resources/sizedBufferBinding';
 import { UNIFORM_SLOT_STRIDE } from '../../../../../services/gpu/resources/uniformSlotStride';
 import { TEXTURED_DISK_UNIFORM_LAYOUT } from '../render/uniforms/texturedDiskUniforms';

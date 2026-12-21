@@ -9,7 +9,7 @@ import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer'
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 import { GALAXY_CATALOG_SOURCES } from '../../../sources/galaxyCatalogSources';
 import { sizedBufferBinding } from '../../../../../services/gpu/resources/sizedBufferBinding';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { UNIFORM_SLOT_STRIDE } from '../../../../../services/gpu/resources/uniformSlotStride';
 import { GALAXY_POINT_UNIFORM_LAYOUT } from '../uniforms/galaxyPointUniforms';
 import { galaxyCatalogCount } from '../../utils/galaxyCatalogCount';

@@ -11,7 +11,7 @@
  */
 import { bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
 import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
-import { bindGroup } from '../../../../../src/services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import armRidgeDebugSampleWgsl from '../../../../../src/services/gpu/shaders/tools/galaxyRenderer/armRidgeDebugSample.wesl?static';
 
 const DEBUG_SAMPLE_LAYOUT = bindGroupLayoutOf(armRidgeDebugSampleWgsl, 0);

@@ -1,6 +1,6 @@
 import type { AsteroidKeplerRows } from '../@types/AsteroidKeplerRows';
 import type { AsteroidsRuntime } from '../../@types/AsteroidsRuntime';
-import { bindGroup } from '../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { ASTEROID_KEPLER_LAYOUT } from '../render/layouts/asteroidKeplerLayout';
 
 /** The uploaded catalog's rows, or null before an upload and after `clearAsteroidRows`. */

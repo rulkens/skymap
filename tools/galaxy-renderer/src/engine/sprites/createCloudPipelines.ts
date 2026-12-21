@@ -9,7 +9,7 @@
 import { MILKY_WAY_CLOUD_LAYOUT } from '../../../../../src/layers/milkyWay/cloud/render/layouts/milkyWayCloudLayout';
 import { milkyWayCloudDustPipeline } from '../../../../../src/layers/milkyWay/cloud/render/pipelines/milkyWayCloudDustPipeline';
 import { milkyWayCloudStarPipeline } from '../../../../../src/layers/milkyWay/cloud/render/pipelines/milkyWayCloudStarPipeline';
-import { bindGroup } from '../../../../../src/services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { MILKY_WAY_CLOUD_UNIFORM_BUFFER_SIZE } from '../../../../../src/data/milkyWay/milkyWayCloudUniformBufferSize';
 

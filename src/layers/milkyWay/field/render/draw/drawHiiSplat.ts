@@ -2,7 +2,7 @@ import type { Resourced } from '../../../../../@types/rendering/Resourced';
 import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { sampler } from '../../../../../services/gpu/resources/sampler';
 import type { GalaxyFieldDef } from '../../@types/GalaxyFieldDef';
 import { HII_TARGET_PIPELINE } from '../../data/hiiTierDraw.constants';

@@ -11,7 +11,7 @@ import { meshShadowLightFromMesh } from '../../../../../../utils/meshBodies/mesh
 import { meshShadowNeedsRender } from '../../../../../../utils/meshBodies/meshShadowNeedsRender';
 import { narrowMat4 } from '../../../../../../utils/math/narrowMat4';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { resourcesFor } from '../../../../resources/resourcesFor';
 import type { MeshBodyDef } from '../../@types/MeshBodyDef';
 import { MESH_SHADOW_DEPTH_UNIFORMS } from '../uniforms/meshShadowDepthUniforms';

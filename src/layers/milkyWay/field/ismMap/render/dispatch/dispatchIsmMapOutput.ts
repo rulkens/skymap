@@ -1,4 +1,4 @@
-import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import type { IsmMapDef } from '../../@types/IsmMapDef';

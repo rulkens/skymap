@@ -6,7 +6,7 @@ import type { ImagePlaneBasis } from '../../../../../@types/camera/pose/ImagePla
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { LightTimeLiveness } from '../../@types/LightTimeLiveness';
 import type { LightTimeSpheresDef } from '../../@types/LightTimeSpheresDef';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { imagePlaneBasis } from '../../../../../utils/camera/orbitPose/imagePlaneBasis';
 import { frameUp } from '../../../../../utils/camera/orbitPose/frameUp';
 import { orbitForwardOf } from '../../../../../utils/camera/orbitPose/orbitForwardOf';

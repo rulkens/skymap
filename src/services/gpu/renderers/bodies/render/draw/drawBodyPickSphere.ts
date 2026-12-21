@@ -4,7 +4,7 @@ import type { BodyPickDef } from '../../@types/BodyPickDef';
 import SPHERE_PICK from '../../../../shaders/bodies/spherePick.wesl?static';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { drawMesh } from '../../../../resources/drawMesh';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { sizedBufferBinding } from '../../../../resources/sizedBufferBinding';
 import { resourcesFor } from '../../../../resources/resourcesFor';
 import { BODY_PICK_SPHERE_LAYOUT } from '../layouts/bodyPickSphereLayout';

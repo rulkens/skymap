@@ -1,4 +1,4 @@
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { STAR_RECORDS_LAYOUT } from '../../render/layouts/starRecordsLayout';
 import type { StarSourceGpu } from '../../@types/StarSourceGpu';
 

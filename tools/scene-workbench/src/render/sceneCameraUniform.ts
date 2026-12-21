@@ -7,7 +7,7 @@
 import { SCENE_CAMERA_LAYOUT } from './layouts/sceneCameraLayout';
 import type { SceneCameraView } from './sceneCameraView';
 import { SCENE_CAMERA_BYTES, writeSceneCamera } from './writeSceneCamera';
-import { bindGroup } from '../../../../src/services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { gpuBuffer } from '../../../../src/services/gpu/resources/gpuBuffer';
 
 export type SceneCameraUniform = {

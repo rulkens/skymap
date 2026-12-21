@@ -24,7 +24,7 @@ import { encodeGizmoHandleId } from '../../gizmo/encodeGizmoHandleId';
 import { gizmoArrowLengthMpc } from '../../gizmo/gizmoArrowLengthMpc';
 import { gizmoHandleGeometry } from '../../gizmo/gizmoHandleGeometry';
 import { writeMcpmCamera } from '../camera/writeMcpmCamera';
-import { bindGroup } from '../../../../../src/services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../shared/src/services/gpu/pipelines/bindGroup';
 import { renderPipeline } from '../../../../shared/src/services/gpu/pipelines/renderPipeline';
 import {
   BOX_PREVIEW_BOX_LAYOUT,

@@ -5,7 +5,7 @@ import type { BodyGlintDef } from '../../@types/BodyGlintDef';
 import VERTEX from '../../../../shaders/bodies/bodyGlint/vertex.wesl?static';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { writeVertices } from '../../../../../../utils/gpu/writeVertices';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { MAX_GLINTS } from '../../data/maxGlints.constants';
 import { BODY_GLINT_VERTEX_LAYOUT } from '../layouts/bodyGlintVertexLayout';
 import { BODY_GLINT_LAYOUT } from '../layouts/bodyGlintLayout';

@@ -1,4 +1,4 @@
-import { bindGroup } from '../../../../../src/services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { MESH_ASSET_LAYOUT } from '../layouts/meshAssetLayout';
 import type { MeshGpuAsset } from '../renderResources';
 

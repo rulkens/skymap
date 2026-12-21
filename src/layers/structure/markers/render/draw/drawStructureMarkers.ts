@@ -3,7 +3,7 @@ import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { StructureMarkerBatch } from '../../@types/StructureMarkerBatch';
 import type { StructureMarkerDescriptor } from '../../@types/StructureMarkerDescriptor';
 import type { StructureMarkersDef } from '../../@types/StructureMarkersDef';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';

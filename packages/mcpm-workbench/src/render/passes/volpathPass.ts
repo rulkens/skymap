@@ -13,7 +13,7 @@ import { reducedTraceSize } from '../reducedTraceSize';
 import { specializeGridElement } from '../../sim/specializeGridElement';
 import { uploadPaletteLut } from '../uploadPaletteLut';
 import { writeMcpmCamera } from '../camera/writeMcpmCamera';
-import { bindGroup } from '../../../../../src/services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../shared/src/services/gpu/pipelines/bindGroup';
 import { computePipeline } from '../../../../shared/src/services/gpu/pipelines/computePipeline';
 import { renderPipeline } from '../../../../shared/src/services/gpu/pipelines/renderPipeline';
 import { TRACE_UPSAMPLE_LAYOUT, traceUpsamplePipeline } from '../traceUpsamplePipeline';

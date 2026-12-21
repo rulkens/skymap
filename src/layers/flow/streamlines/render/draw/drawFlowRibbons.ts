@@ -4,7 +4,7 @@ import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { FlowSettings } from '../../../@types/FlowSettings';
 import type { FlowFieldDef } from '../../@types/FlowFieldDef';
 import type { FlowSim } from '../../@types/FlowSim';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { TRAIL, RIBBON_WIDTH } from '../../data/flowFieldConstants';
 import { FLOW_CAM_LAYOUT } from '../uniforms/flowUniforms';

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { bindGroupLayoutOf } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
-import { bindGroup } from '../../../../src/services/gpu/resources/bindGroup';
-import CONSTELLATION_FRAGMENT from '../../../../src/services/gpu/shaders/constellations/fragment.wesl?static';
-import CUBE_BLIT from '../../../../src/services/gpu/shaders/cubeFaceBlit/cubeFaceBlit.wesl?static';
+import { bindGroupLayoutOf } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
+import CONSTELLATION_FRAGMENT from '../../../../../../src/services/gpu/shaders/constellations/fragment.wesl?static';
+import CUBE_BLIT from '../../../../../../src/services/gpu/shaders/cubeFaceBlit/cubeFaceBlit.wesl?static';
 
 const LAYOUT = bindGroupLayoutOf(CUBE_BLIT, 0);
 

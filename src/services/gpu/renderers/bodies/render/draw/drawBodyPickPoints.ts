@@ -3,7 +3,7 @@ import type { BodyPointPickArgs } from '../../../../../../@types/rendering/bodyP
 import type { BodyPickDef } from '../../@types/BodyPickDef';
 import STAR_POINT_PICK from '../../../../shaders/bodies/starPointPick.wesl?static';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { sizedBufferBinding } from '../../../../resources/sizedBufferBinding';
 import { bodyPickPointCall } from '../../utils/bodyPickPointCall';
 import { writeVertices } from '../../../../../../utils/gpu/writeVertices';

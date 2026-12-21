@@ -4,7 +4,7 @@ import type { TerrainPickMarkerUniformValues } from '../../@types/TerrainPickMar
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { TERRAIN_PICK_MARKER_UNIFORMS } from '../uniforms/terrainPickMarkerUniforms';
 import { TERRAIN_PICK_MARKER_QUAD_VERTEX_COUNT } from '../../data/terrainPickMarkerQuadVertexCount.constants';
-import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { TERRAIN_PICK_MARKER_LAYOUT } from '../layouts/terrainPickMarkerLayout';
 
 /** Draw the underlay, then the depth-tested marker ON TOP of it, into the open pass. */

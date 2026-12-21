@@ -1,6 +1,6 @@
 import type { PickDebugOverlayDef } from '../../../../../../@types/rendering/PickDebugOverlayDef';
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
 import { PICK_DEBUG_OVERLAY_LAYOUT } from '../layouts/pickDebugOverlayLayout';
 

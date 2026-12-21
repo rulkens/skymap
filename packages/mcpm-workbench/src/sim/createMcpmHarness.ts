@@ -16,7 +16,7 @@ import type { HistogramReadback } from '../../@types/sim/HistogramReadback';
 import type { McpmHarness } from '../../@types/sim/McpmHarness';
 import type { McpmParams } from '../../@types/sim/McpmParams';
 import type { GpuContext } from '../../../shared/src/@types/rendering/GpuContext';
-import { bindGroup } from '../../../../src/services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../shared/src/services/gpu/pipelines/bindGroup';
 import { computePipeline } from '../../../shared/src/services/gpu/pipelines/computePipeline';
 import { buildOverlayCatalog } from '../catalog/buildOverlayCatalog';
 import { cullPointsToBox } from '../catalog/cullPointsToBox';

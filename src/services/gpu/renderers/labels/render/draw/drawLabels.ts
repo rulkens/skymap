@@ -11,7 +11,7 @@ import {
 } from '../../../../../../data/labels/labelHighlightWhiten';
 import { LABEL_TEXT_PX } from '../../../../../../data/labels/labelTextPx';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { texture2dArrayView } from '../../../../resources/texture2dArrayView';
 import {
   OCCLUSION_COVERAGE_GROUP_INDEX,

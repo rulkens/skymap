@@ -42,7 +42,7 @@ import RING_OCCLUDE from '../../shaders/selectionRing/fragmentOcclude.wesl?stati
 import MASK_VERTEX from '../../shaders/occlusionMask/vertex.wesl?static';
 import MASK_FRAGMENT from '../../shaders/occlusionMask/fragment.wesl?static';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
-import { bindGroup } from '../../resources/bindGroup';
+import { bindGroup } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
 
 // The group index the overlay pipelines bind this joint at, named once so `setBindGroup` and the

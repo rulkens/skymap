@@ -22,7 +22,7 @@ import { createTracePass } from './passes/tracePass';
 import type { VolpathParams, VolpathPass } from './passes/volpathPass';
 import { createVolpathPass } from './passes/volpathPass';
 import type { McpmCameraView } from '../../@types/render/camera/McpmCameraView';
-import { bindGroup } from '../../../../src/services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../shared/src/services/gpu/pipelines/bindGroup';
 import { renderPipeline } from '../../../shared/src/services/gpu/pipelines/renderPipeline';
 import { BLIT_LAYOUT, blitPipeline } from './renderGraphPipelines';
 import { TRACE_UPSAMPLE_LAYOUT, traceUpsamplePipeline } from './traceUpsamplePipeline';

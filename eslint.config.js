@@ -188,10 +188,7 @@ export default tseslint.config(
   // GPU helpers outside the renderer blocks below (those carry BIND_GROUP_SELECTOR themselves).
   {
     files: ['src/services/gpu/**/*.{ts,tsx}', 'src/utils/gpu/**/*.{ts,tsx}'],
-    ignores: [
-      'src/services/gpu/resources/bindGroup.ts',
-      'packages/shared/src/services/gpu/pipelines/**',
-    ],
+    ignores: ['packages/shared/src/services/gpu/pipelines/**'],
     rules: {
       'no-restricted-syntax': ['error', ...PIPELINE_AS_DATA_SELECTORS, BIND_GROUP_SELECTOR],
     },

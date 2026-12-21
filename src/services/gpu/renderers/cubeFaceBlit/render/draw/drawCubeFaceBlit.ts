@@ -4,7 +4,7 @@ import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import BLIT from '../../../../shaders/cubeFaceBlit/cubeFaceBlit.wesl?static';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
-import { bindGroup } from '../../../../resources/bindGroup';
+import { bindGroup } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { CUBE_FACE_BLIT_LAYOUT } from '../layouts/cubeFaceBlitLayout';
 
 /**

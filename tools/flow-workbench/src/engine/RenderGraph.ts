@@ -19,7 +19,7 @@
 import type { RenderGraph } from '../../@types/engine/RenderGraph';
 import { bindGroupLayoutOf } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
 import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
-import { bindGroup } from '../../../../src/services/gpu/resources/bindGroup';
+import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import blitWgsl from './shaders/flowBlit.wesl?static';
 
 const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
