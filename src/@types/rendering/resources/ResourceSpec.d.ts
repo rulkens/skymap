@@ -2,6 +2,7 @@ import type { BufferSlotSpec } from './BufferSlotSpec';
 import type { KeyedSpec } from './KeyedSpec';
 import type { MapLayersSpec } from './MapLayersSpec';
 import type { MeshBuffersSpec } from './MeshBuffersSpec';
+import type { ReadbackBufferSpec } from './ReadbackBufferSpec';
 import type { RegistrySpec } from './RegistrySpec';
 import type { SamplerSpec } from './SamplerSpec';
 import type { ScratchSpec } from './ScratchSpec';
@@ -16,6 +17,7 @@ export type ResourceSpec =
   | UniformBufferSpec
   | StorageBufferSpec
   | VertexBufferSpec
+  | ReadbackBufferSpec
   | MeshBuffersSpec
   | SamplerSpec
   | TextureSpec

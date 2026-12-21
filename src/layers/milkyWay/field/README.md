@@ -10,7 +10,7 @@ that replaces `v1/`'s star bag.
 The builders are **pure** `(geometry, tuning, params, seed) → flat data`: no
 `Math.random`, no `Date`, no device handle. That invariant is what keeps a
 Worker or compute-pass port open, and it is worth preserving. The device lives
-only in the GPU halves: the `render/` folders, `subsystems/` and `host/`.
+only in the GPU halves: the five renderers' `render/` folders and `stages/`.
 
 ## The three builders
 
@@ -40,18 +40,33 @@ The `arms/utils/armRidge*.ts` files hold the ridge curve/width/colour vocabulary
 consumer shares; re-deriving a ridge anywhere else is the mistake it exists to
 prevent.
 
-## `host/` — the one way in
+## The renderers and the stage runner
 
-`host/subsystems/createGalaxyFieldHost.ts` is the narrow `GalaxyFieldHost` the
-app and the tool share: per frame `setTuning`, `ensureFresh`, `plan`, then
-`encode` with that plan. It owns the renderer, the ISM-map readbacks behind
-`youngStars.invMeanNorm`, and the per-frame lane derivation
-(`host/utils/deriveFieldFrameLanes.ts`). Until its first `setTuning` it plans
-and encodes nothing. `plan` takes the eye: near the disc the app shows its own
-stars, so `host/utils/youngDiscFade.ts` fades the young tier out there and the
-plan drops its pass. The app draws it by default; the `renderer` debug setting switches to v1
-(the milkyWay Layer's `computes` and `passes`); the tool and the app share
-`host/`.
+The field is five renderers (ADR 0018), each a value with free functions over it:
+
+| renderer               | holds                                                           | functions                                    |
+| ---------------------- | --------------------------------------------------------------- | -------------------------------------------- |
+| `render/` (field draw) | the splat, HII and dust pipelines, the five header uniforms     | `render/draw/`, `render/encode/`             |
+| `ismMap/`              | the fluid, blur, tensor and ring-mean kernels; the ISM textures | `render/dispatch/`, `render/jobs/` readbacks |
+| `placement/`           | the CDF scans and the four placement kernels                    | `render/dispatch/`, `render/jobs/` readbacks |
+| `volumes/`             | the three noise volumes                                         | `render/jobs/bakeFieldNoiseVolumes`          |
+| `overlay/` (tool only) | the ISM, orientation and bubble debug views                     | `render/draw/drawFieldOverlay`               |
+
+The ISM textures, the scan buffers and the noise volumes are `keyed` resources, allocated on
+the field's on edge and released on its off edge (`releaseKeyed`); what is resident is a GPU
+fact, never a flag. `create.ts` allocates nothing large and compiles nothing.
+
+`data/galaxyFieldStages.ts` is the effect table. `stages/utils/syncField.ts` runs it once a
+frame from the planner: it asks each renderer for `ready()` (so pipelines compile in
+parallel), and runs the rows through `runFieldStages` only once the ISM and placement
+renderers are compiled. No row records a key before that, so a row skipped while unready runs
+exactly once when ready. `FieldState` (on the Milky Way runtime) holds the ledger, the bake's
+progress and the CPU copy of the ISM map (an asset slot, read by `youngStars.invMeanNorm`).
+`utils/encodeField.ts` is the one encode the app's compute row and the tool share; the tool
+also builds the overlay and `probe/utils/createFieldProbe.ts`. Bind groups come from
+`cachedBindGroup` at each call site. `plan` takes the eye: near the disc the app shows its
+own stars, so `host/utils/youngDiscFade.ts` fades the young tier out there and the plan drops
+its pass. The app draws it by default; the `renderer` debug setting switches to v1.
 
 ## Per-frame passes
 
@@ -63,52 +78,4 @@ transmittance. The app then adds the emission targets into `hdr`. Every quad
 bounds its component's cut ellipsoid exactly
 (`src/services/gpu/shaders/lib/splatSilhouette.wesl`), and an emission
 component's cut ends where its column falls under `render.cutFloor`, a floor
-the host scales by the caller's fade.
-
-## `pipelines/` — the render pipelines
-
-`pipelines/render/` holds the field's pipeline factories (`createFieldPipelines`, `createBubblePresentPipeline`); `pipelines/@types/` holds the types of their bind-group and dependency contracts.
-
-## Landmines
-
-**There is no MGE of the Milky Way, and there cannot be.** MGE deprojects an
-observed surface-brightness image and we are inside the object. This is the
-single most likely thing a reader will try to "fix" by searching harder. The
-substitute is a Gaussian mixture we fit ourselves to a published NIR emissivity
-model. See
-[`docs/research/milky-way/analytic-field.md`](../../../../docs/research/milky-way/analytic-field.md).
-
-**Emission-only is closed form; emission with self-absorption is not.** That is
-why dust is a separate multiplicative screen rather than a component in the
-emission mixture, and why the base/detail seam cannot be additive. It bites for a
-single Gaussian, not just across layers — better ordering does not fix it.
-
-**A shear on an origin-centred component does NOT model the warp. Do not
-re-propose it.** It was implemented and measured wrong: a shear about the galaxy
-origin traces a straight line through it, while the generator's warp is
-identically zero inside `warpStartRadius` and then bends as `rel²`. The
-components fanned apart into flat sheets. The warp instead comes from **where
-blobs are placed** — `GalaxyFieldComponent.center` on the `warpSurfaceFrame`
-tangent plane at `warpHeight`. The diagnostic trap that let the shear ship:
-checking it at each component's own linearisation radius always passes, because a
-tangent is exact there by construction. The honest check is the ridge across the
-whole disc.
-
-**HII draws into its own target, never folded into the emission mixture.** A
-shell sprite is small and bright by construction; sharing the smooth field's
-downsampled target collapsed it into a bloom firefly.
-
-**`GALAXY_FIELD_MAX_COMPONENTS` is a per-galaxy cap, not a shader limit.** The
-`comps` binding is a runtime-sized storage array the engine grows on demand, and
-extras sum past the cap freely. `pushArmRidges` budgets against it so arm
-overflow is impossible; other populations are silently CLAMPED by
-`packFieldUniforms`.
-
-**Dust components live in the same `comps` array as emission, appended after
-it.** The dust map pass draws them as quads; an emission draw's instance count
-is the emission count only. `counts.w` (`primaryCount`) is what stops an
-extra's emission from reading the primary galaxy's dust.
-
-**Nothing here imports `shared/`.** The geometry arrives as an argument. Keep it
-that way; a `v2 → shared` import edge would tie this tier to the packed UBO
-layout it is meant to outlive.
+the encode scales by the caller's fade.

@@ -3,7 +3,7 @@
  * app also has is seeded from the app's OWN default constant, never a
  * hand-copied number, so a look tuned here transfers. The three tool-only
  * knobs (`saturation`, `vignette`, `gammaEncode`) default to IDENTITY, where
- * the engine skips the `grade.wesl` trailer. `starIntensity` seeds from the
+ * the engine skips the `grade/` trailer. `starIntensity` seeds from the
  * Milky Way tuning's `exposure` (the star sprite's emission factor), NOT
  * `DEFAULT_EXPOSURE` (the post-chain multiplier). The fade block is the one
  * deliberate break from app parity.

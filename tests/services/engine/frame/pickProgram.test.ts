@@ -1,3 +1,4 @@
+import type { Renderer } from '../../../../src/@types/rendering/Renderer';
 /**
  * pickProgram — the parallel per-slab pick program over the content-layer
  * registry.
@@ -327,7 +328,9 @@ describe('createPickProgram', () => {
           slab: COSMO,
           enabled: true,
           drawPick,
-          pickRenderers: () => ({ row: { label: 'pick', pipelineSpecs: [spec], destroy() {} } }),
+          pickRenderers: () => ({
+            row: { label: 'pick', specs: { pick: spec } } as unknown as Renderer,
+          }),
         }),
       ],
     });

@@ -21,8 +21,7 @@ import type { GalaxyDescription } from '../../../../../src/@types/galaxy/GalaxyD
 import type { GalaxyFieldTuning } from '../../../../../src/layers/milkyWay/field/mixture/@types/GalaxyFieldTuning';
 import type { GalaxyParams } from '../../../../../src/@types/galaxy/GalaxyParams';
 import type { GalaxyIsmMap } from '../../../../../src/@types/galaxy/GalaxyIsmMap';
-import type { IsmMapGenerator } from '../../../../../src/layers/milkyWay/field/ismMap/@types/IsmMapGenerator';
-import type { IsmMapReadbacks } from '../../../../../src/layers/milkyWay/field/host/@types/IsmMapReadbacks';
+import type { GalaxyIsmMapOrientation } from '../../../../../src/layers/milkyWay/field/ismMap/@types/GalaxyIsmMapOrientation';
 
 import { createGenerationPipelines } from '../../../../../src/services/engine/galaxyGenerator/v1/createGenerationPipelines';
 import { GENERATION_UBO } from '../../../../../src/services/engine/galaxyGenerator/shared/generationUboLayout';
@@ -35,14 +34,17 @@ import { arrayMean } from '../../../../../src/utils/math/arrayMean';
 
 import { DEBUG_VIEWS } from '../../data/debugViews';
 import { createKeyedRebuild } from '../../../../../src/services/gpu/lib/createKeyedRebuild';
-import { createGrowOnlyRecordBuffer } from '../../../../../src/layers/milkyWay/field/render/createGrowOnlyRecordBuffer';
-import type { GrowOnlyRecordBuffer } from '../../../../../src/layers/milkyWay/field/@types/GrowOnlyRecordBuffer';
+import { createRenderer } from '../../../../../src/services/gpu/createRenderer';
+import { destroyRenderer } from '../../../../../src/services/gpu/destroyRenderer';
+import { rendererDef } from '../../../../../src/services/gpu/rendererDef';
+import { bufferSlot } from '../../../../../src/services/gpu/resources/bufferSlot';
+import { ensureBufferBytes } from '../../../../../src/services/gpu/resources/ensureBufferBytes';
 import { generateGalaxy } from '../sprites/generateGalaxy';
 import { orientationCoherenceStats } from '../ismMap/orientationCoherenceStats';
 import {
   BUBBLE_RECORD_FLOATS,
   packBubbleInstances,
-} from '../../../../../src/layers/milkyWay/field/render/packBubbleInstances';
+} from '../../../../../src/layers/milkyWay/field/overlay/utils/packBubbleInstances';
 import type { GalaxyFieldExtra } from '../../../../../src/layers/milkyWay/field/mixture/@types/GalaxyFieldExtra';
 import { BUBBLE_BUDGET } from '../../../../../src/layers/milkyWay/field/dust/data/bubbleBudget';
 import { HII_CAVITY_BUDGET } from '../../../../../src/layers/milkyWay/field/dust/data/hiiCavityBudget';
@@ -67,10 +69,14 @@ type Extra = {
 
 export type GalaxyModelDeps = {
   readonly device: GPUDevice;
-  /** The field host's ISM readbacks (`GalaxyFieldHostDebug`): the seeding view and the orientation diagnostics read them. */
-  readonly readbacks: IsmMapReadbacks;
-  /** Only for `writeRingMeans`, the non-fluid generator's seeding-view fallback. */
-  readonly ismMapGenerator: IsmMapGenerator;
+  /** The CPU copy of the ISM map the field's asset slot holds; null until its first readback lands or while its grid moves. */
+  readonly ismMapData: () => GalaxyIsmMap | null;
+  /** One CPU read of the orientation field; null when the field went off. */
+  readonly readOrientation: (
+    grid: GalaxyIsmMapGridRadius,
+  ) => Promise<GalaxyIsmMapOrientation | null>;
+  /** Writes the per-ring means the ISM overlay reads: the non-fluid generator's seeding-view fallback. */
+  readonly writeRingMeans: (means: Float32Array) => void;
   /** The engine's live bag, merged in place by `setRender`. Read for the bubble and seeding views. */
   readonly render: Readonly<RenderSettings & LodSettings>;
   readonly onStats?: (stats: EngineStats) => void;
@@ -99,7 +105,8 @@ export type GalaxyModel = {
   readonly fieldExtras: readonly GalaxyFieldExtra[];
   readonly fieldTuning: GalaxyFieldTuning;
   readonly seed: number;
-  readonly bubbleComps: GrowOnlyRecordBuffer;
+  /** The overlay's instance buffer and its live record count; read the buffer afresh each frame, a regrow replaces it. */
+  readonly bubbleComps: { getBuffer(): GPUBuffer; readonly count: number };
   /**
    * The ISM-map "seeding" debug view's three scalar lanes. `globalMean` is
    * cached at the readback landing, not recomputed per frame; `weight` and
@@ -118,7 +125,8 @@ export type GalaxyModel = {
 };
 
 export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyModel> {
-  const { device, readbacks, render } = deps;
+  const { device, render } = deps;
+  let orientationGeneration = 0;
 
   // One debug view's live weight, through `DEBUG_VIEWS` rather than a named
   // settings key — what the rebuild gates' `wanted` predicates read.
@@ -140,13 +148,27 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
   // index, just one instance-stepped attribute pair per placement, so it binds
   // into no 'auto'-layout bind group. Sized at both placement builders'
   // admission ceilings, so the first activation never regrows.
-  const bubbleComps = createGrowOnlyRecordBuffer({
+  const bubbleStore = createRenderer(
     device,
-    label: 'galaxy:bubbleComps',
-    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
-    floatsPerRecord: BUBBLE_RECORD_FLOATS,
-    initialCapacity: BUBBLE_BUDGET + HII_CAVITY_BUDGET,
-  });
+    rendererDef({
+      label: 'galaxy:bubbleComps',
+      specs: {},
+      resources: {
+        buffer: bufferSlot(
+          'galaxy:bubbleComps',
+          GPUBufferUsage.VERTEX,
+          (BUBBLE_BUDGET + HII_CAVITY_BUDGET) * BUBBLE_RECORD_FLOATS * 4,
+        ),
+      },
+    }),
+  );
+  let bubbleCount = 0;
+  const bubbleComps = {
+    getBuffer: (): GPUBuffer => ensureBufferBytes(device, bubbleStore.resources.buffer, 0),
+    get count(): number {
+      return bubbleCount;
+    },
+  };
 
   // ---- instance buffers (recreated on setParams) ----
   let starBuf: GPUBuffer | null = null;
@@ -168,7 +190,7 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
   const currentSeed = (): number => normalizeGenerationSeed(lastParams?.shared.seed);
   // The seeding debug view's own global mean, cached at the ismMap readback
   // landing — never per frame, and never reset back to 0 on a grid move: the
-  // `ismMapSeedingView` getter gates on `readbacks.ismMapData` being non-null
+  // `ismMapSeedingView` getter gates on `ismMapData()` being non-null
   // instead, so a stale value sitting here between a drop and the next landing
   // is simply never read.
   let ismMapGlobalMeanDust = 0;
@@ -188,7 +210,7 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
     const ringMeans = ismMapRingMeans(map, (texel) => texel.dust);
     ismMapGlobalMeanDust = arrayMean(ringMeans);
     if (fieldTuning.ismMap.generator !== 'fluid') {
-      deps.ismMapGenerator.writeRingMeans(ringMeans);
+      deps.writeRingMeans(ringMeans);
     }
   }
 
@@ -220,7 +242,10 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
           currentSeed(),
         )
       : [];
-    bubbleComps.write(packBubbleInstances(relics, cavities));
+    const packed = packBubbleInstances(relics, cavities);
+    bubbleCount = packed.length / BUBBLE_RECORD_FLOATS;
+    const bubbleBuffer = ensureBufferBytes(device, bubbleStore.resources.buffer, packed.byteLength);
+    if (packed.length > 0) device.queue.writeBuffer(bubbleBuffer, 0, packed);
   }
 
   /** Nothing here is worth building while the overlay nobody is looking at is off. */
@@ -358,7 +383,8 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
 
     /** The seeding view's means; the host already holds the landed map for `invMeanNorm`. */
     noteIsmMapLanded(): void {
-      if (readbacks.ismMapData) recomputeIsmMapSeedingMeans(readbacks.ismMapData);
+      const map = deps.ismMapData();
+      if (map) recomputeIsmMapSeedingMeans(map);
     },
 
     /**
@@ -367,12 +393,13 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
      * directly.
      */
     noteOrientationRebuilt(grid: GalaxyIsmMapGridRadius): void {
-      readbacks.requestOrientation(grid, ({ data }) => {
+      void deps.readOrientation(grid).then((orientation) => {
+        if (!orientation) return;
         // Folded in once here, at the one point a fresh grid exists — not per
         // frame or per dust build.
-        const stats = orientationCoherenceStats(data);
+        const stats = orientationCoherenceStats(orientation.data);
         deps.onOrientationDiagnostics?.({
-          generation: readbacks.orientationGeneration,
+          generation: ++orientationGeneration,
           meanCoherence: stats.mean,
           maxCoherence: stats.max,
         });
@@ -400,7 +427,7 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
       // `ismMapData` while the mean above still holds the previous grid's
       // number, and reading it here would flash a stale view for one frame
       // instead of going dark.
-      if (!readbacks.ismMapData || ismMapGlobalMeanDust <= 0) {
+      if (!deps.ismMapData() || ismMapGlobalMeanDust <= 0) {
         return { weight: 0, cap: 0, globalMean: 0 };
       }
       return {
@@ -436,7 +463,7 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
       destroyExtras(extras);
       starBuf?.destroy();
       dustBuf?.destroy();
-      bubbleComps.destroy();
+      destroyRenderer(bubbleStore);
       genUbo.destroy();
     },
   };

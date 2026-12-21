@@ -1,8 +1,8 @@
 /**
  * create — the five handles, in construction order: the pick impostor, the
  * cloud's generation record, its two-pass renderer, the additive upsample (shared by
- * the aggregate offscreen and the field targets), and the v2 field's slot,
- * which builds no host until the field part is on.
+ * the aggregate offscreen and the field targets), and the v2 field's renderers and state,
+ * which allocate and compile nothing until the field part is on.
  */
 
 import type { LayerCoreDeps } from '../../@types/engine/layer/LayerCoreDeps';
@@ -14,11 +14,10 @@ import { createMilkyWayPickRenderer } from './picking/render/milkyWayPickRendere
 import { createMilkyWayCloudRenderer } from './cloud/render/milkyWayCloudRenderer';
 import { MILKY_WAY_ENTRY } from './sources/milky-way';
 import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/upsample/render/additiveUpsampleRenderer';
-import { createFieldHostSlot } from './field/host/subsystems/createFieldHostSlot';
-import { createGalaxyFieldHost } from './field/host/subsystems/createGalaxyFieldHost';
+import { createFieldRig } from './field/stages/utils/createFieldRig';
+import { createFieldState } from './field/stages/utils/createFieldState';
 import { milkyWayFieldHostTuningFor } from './field/host/utils/milkyWayFieldHostTuningFor';
 import { DUST_MAP_FORMAT } from './field/host/data/dustMapFormat';
-import { APP_FIELD_TARGET_IDS } from './field/data/appFieldTargetIds';
 
 export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
   const pickCode = deps.pickCode(MILKY_WAY_ENTRY.id);
@@ -31,6 +30,10 @@ export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
   const additiveUpsample = createAdditiveUpsampleRenderer(deps.ctx.device, {
     targetFormat: HDR_TARGET_FORMAT,
   });
+  const field = createFieldRig(deps.ctx.device, {
+    hdrFormat: HDR_TARGET_FORMAT,
+    dustMapFormat: DUST_MAP_FORMAT,
+  });
   return {
     pickCode,
     pickRenderer,
@@ -39,18 +42,9 @@ export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
     cloud: { buffers: null, starCount: 0, inFlight: false, released: false },
     cloudRenderer,
     additiveUpsample,
-    fieldHost: createFieldHostSlot({
-      create: async () =>
-        (
-          await createGalaxyFieldHost(deps.ctx.device, {
-            hdrFormat: HDR_TARGET_FORMAT,
-            dustMapFormat: DUST_MAP_FORMAT,
-            targetIds: APP_FIELD_TARGET_IDS,
-            // The app renders on demand, and the landing sets `invMeanNorm`.
-            onIsmMapLanded: deps.requestRender,
-          })
-        ).host,
-      tuningFor: milkyWayFieldHostTuningFor(),
-    }),
+    field,
+    fieldState: createFieldState(field.ism, deps.requestRender),
+    fieldTuningFor: milkyWayFieldHostTuningFor(),
+    requestRender: deps.requestRender,
   };
 }

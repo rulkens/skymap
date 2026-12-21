@@ -135,7 +135,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     farDepthView: () => ({ __id: 'far-depth-view' }) as unknown as GPUTextureView,
   };
 
-  const galaxyPointRenderer = { draw: logged('galaxyPointRenderer.draw'), pipelineSpecs: [] };
+  const galaxyPointRenderer = { draw: logged('galaxyPointRenderer.draw'), specs: {} };
   // Empty planner outputs: both disk passes report `enabled: false`.
   const galaxyRuntime = {
     ...galaxyRowRuntime({ catalogs: new Map() }),

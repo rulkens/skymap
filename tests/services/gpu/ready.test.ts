@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeGpuDevice } from '../../helpers/gpu/fakeGpuDevice';
 import { compiled, trivialPipelineSpec } from '../../helpers/gpu/trivialPipelineSpec';
-import type { LegacyRenderer } from '../../../src/@types/rendering/LegacyRenderer';
 import { createRenderer } from '../../../src/services/gpu/createRenderer';
 import { rendererDef } from '../../../src/services/gpu/rendererDef';
 import { uniformBuffer } from '../../../src/services/gpu/resources/uniformBuffer';
@@ -28,18 +27,6 @@ describe('ready', () => {
     expect(view.pipelines.alt).not.toBe(view.pipelines.main);
     expect(view.resources).toBe(renderer.resources);
     expect(ready(device, renderer)).toBe(view);
-  });
-
-  it('hands a legacy renderer back as itself once its pipelineSpecs compiled', async () => {
-    const device = fakeGpuDevice();
-    const legacy: LegacyRenderer = {
-      label: 'legacy',
-      pipelineSpecs: [specs.main],
-      destroy() {},
-    };
-    expect(ready(device, legacy)).toBeNull();
-    await compiled(device, specs.main);
-    expect(ready(device, legacy)).toBe(legacy);
   });
 });
 

@@ -1,0 +1,8 @@
+import type { FieldVolumesRenderer } from '../@types/FieldVolumesRenderer';
+import { FIELD_VOLUME_NAMES } from '../data/fieldVolumeNames';
+import { fieldVolumeTexture } from './fieldVolumeTexture';
+
+/** True once every volume is resident: the bake's whole outcome, read off the GPU objects, never a flag. */
+export function fieldVolumesBaked(volumes: FieldVolumesRenderer): boolean {
+  return FIELD_VOLUME_NAMES.every((name) => fieldVolumeTexture(volumes, name) !== undefined);
+}

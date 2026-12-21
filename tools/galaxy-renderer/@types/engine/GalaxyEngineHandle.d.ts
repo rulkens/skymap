@@ -33,7 +33,7 @@ export type GalaxyEngineHandle = {
   // log-polar) — see the field renderer's `ismMap` stage row.
   getIsmMapTexture(): GPUTexture;
   // The same output read back to the CPU, once per generation — null until
-  // the first readback lands (the field host's `createIsmMapReadbacks`).
+  // the first readback lands (`readbackIsmMap`).
   // Not on the placement path (`placeDust.wesl` reads the GPU texture
   // directly): this feeds the seeding debug view and `youngStars.invMeanNorm`.
   getIsmMapData(): GalaxyIsmMap | null;

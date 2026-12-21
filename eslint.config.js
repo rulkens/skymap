@@ -163,10 +163,6 @@ export default tseslint.config(
       'src/services/gpu/renderers/**/*.{ts,tsx}',
       'tools/scene-workbench/src/render/**/*.{ts,tsx}',
     ],
-    ignores: [
-      // The Milky Way field stays legacy until its design is ruled (owner ruling pending).
-      'src/layers/milkyWay/field/**',
-    ],
     rules: {
       'no-restricted-syntax': [
         'error',

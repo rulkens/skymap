@@ -13,7 +13,8 @@ function entryOf(resource: BindableResource, binding: number): GPUBindGroupEntry
 }
 
 /**
- * The bind group for `layout` over `resources` (binding i = resources[i]), made on the first
+ * The bind group for `layout` over `resources` (resource i fills the layout's i-th entry, so a
+ * layout with gaps in its binding numbers is fine), made on the first
  * call for that exact set and reused after, so a draw allocates no group per frame. A texture
  * binds its default view. A resource that is replaced (a resized target, a regrown buffer)
  * is a new key, so the stale group is never returned.
@@ -23,6 +24,11 @@ export function cachedBindGroup(
   layout: BindGroupLayoutSpec,
   ...resources: readonly BindableResource[]
 ): GPUBindGroup {
+  if (resources.length !== layout.entries.length) {
+    throw new Error(
+      `cachedBindGroup '${layout.label}': ${resources.length} resources for ${layout.entries.length} entries`,
+    );
+  }
   let at: BindGroupCacheNode = roots.get(layout) ?? node();
   roots.set(layout, at);
   for (const resource of resources) {
@@ -33,7 +39,7 @@ export function cachedBindGroup(
   at.group ??= device.createBindGroup({
     label: layout.label,
     layout: bindGroupLayout(device, layout),
-    entries: resources.map(entryOf),
+    entries: resources.map((resource, i) => entryOf(resource, layout.entries[i]!.binding)),
   });
   return at.group;
 }
