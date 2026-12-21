@@ -21,18 +21,18 @@ import type { BodyTextureSlotKey } from '../../@types/BodyTextureSlotKey';
 import type { BodyTextureSinks } from '../@types/BodyTextureSinks';
 
 /** Route a committed bitmap to every renderer that consumes `entry`. */
-function commitBodyTexture(
+async function commitBodyTexture(
   sinks: BodyTextureSinks,
   entry: BodyTextureKey,
   bitmap: ImageBitmap,
-): void {
+): Promise<void> {
   if (entry.bodyId === 'earth') {
-    sinks.earthRenderer.setMap(entry.kind, bitmap);
+    await sinks.earthRenderer.setMap(entry.kind, bitmap);
     // One cloud bitmap, two consumers: the surface pipeline (ring shadow + night
     // occlusion) and the translucent shell.
-    if (entry.kind === 'clouds') sinks.cloudShellRenderer.setTexture(bitmap);
+    if (entry.kind === 'clouds') await sinks.cloudShellRenderer.setTexture(bitmap);
   } else if (isTexturedBodyKey(entry.bodyId)) {
-    sinks.texturedBodyRenderer.setMap(entry.bodyId, entry.kind, bitmap);
+    await sinks.texturedBodyRenderer.setMap(entry.bodyId, entry.kind, bitmap);
   } else {
     // One ring strip, three consumers: the ring-on-planet SHADOW (binding 3 of the host
     // sphere), the translucent OVERLAY, and the atmosphere shell's ring-in-front
@@ -70,7 +70,7 @@ export function createBodyTextureSlots(
       // the slot keeps the closed handle as its "resident" marker, which
       // ringsPass/cloudShellPass test for presence only.
       commit: async (bitmap) => {
-        commitBodyTexture(sinks, entry, bitmap);
+        await commitBodyTexture(sinks, entry, bitmap);
         bitmap.close();
       },
       dispose: closeBitmap,

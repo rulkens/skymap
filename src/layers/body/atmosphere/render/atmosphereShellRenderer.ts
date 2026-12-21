@@ -10,6 +10,7 @@
  * `shell/fragment.wesl` for why one alpha cannot do it.
  */
 
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { AtmosphereShellDepth } from '../@types/AtmosphereShellDepth';
 import type { AtmosphereShellRenderer } from '../@types/AtmosphereShellRenderer';
@@ -20,7 +21,8 @@ import { ATMOSPHERE_UNIFORM_FLOATS } from './packAtmosphereUniforms';
 import { packScatteringParams, SCATTERING_PARAMS_BYTES } from './packScatteringParams';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { computePipelineOf } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipelineOf';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { createAerialPerspectiveRenderer } from './aerialPerspectiveRenderer';
 import {
   LUT_FORMAT,
@@ -336,38 +338,27 @@ export async function createAtmosphereShellRenderer(
   // One draw where the device blends two sources, so `sampleShell` runs once per
   // pixel, not twice; the pair is the fallback. In draw order either way.
   const dualSource = device.features.has(DUAL_SOURCE_FEATURE);
-  const [
-    transmittancePipeline,
-    multiScatterPipeline,
-    skyViewPipeline,
-    shellMultiplyPipeline,
-    shellAddPipeline,
-    shellDualSourcePipeline,
-    probeShellMultiplyPipeline,
-    probeShellAddPipeline,
-    aerial,
-  ] = await Promise.all([
+  // The startup bake below runs at create, so its two pipelines are awaited here; every
+  // other pipeline is fetched at draw and declared by the row that draws it.
+  const [transmittancePipeline, multiScatterPipeline] = await Promise.all([
     computePipeline(device, TRANSMITTANCE_PIPELINE),
     computePipeline(device, MULTI_SCATTER_PIPELINE),
-    computePipeline(device, SKY_VIEW_PIPELINE),
-    renderPipeline(device, shellMultiplyPipelineSpec(targetFormat)),
-    renderPipeline(device, shellAddPipelineSpec(targetFormat)),
-    dualSource ? renderPipeline(device, shellDualSourcePipelineSpec(targetFormat)) : null,
-    renderPipeline(device, probeShellMultiplyPipelineSpec(targetFormat)),
-    renderPipeline(device, probeShellAddPipelineSpec(targetFormat)),
-    // The inside-the-shell half over the SAME bundles, so it is built after the bundle loop.
-    createAerialPerspectiveRenderer(
-      device,
-      targetFormat,
-      sampler,
-      placeholderRing.createView(),
-      bundles,
-    ),
   ]);
-  const shellPipelines =
-    shellDualSourcePipeline === null
-      ? [shellMultiplyPipeline, shellAddPipeline]
-      : [shellDualSourcePipeline];
+  // The inside-the-shell half over the SAME bundles, so it is built after the bundle loop.
+  const aerial = createAerialPerspectiveRenderer(
+    device,
+    targetFormat,
+    sampler,
+    placeholderRing.createView(),
+    bundles,
+  );
+  const shellSpecs = dualSource
+    ? [shellDualSourcePipelineSpec(targetFormat)]
+    : [shellMultiplyPipelineSpec(targetFormat), shellAddPipelineSpec(targetFormat)];
+  const probeShellSpecs = [
+    probeShellMultiplyPipelineSpec(targetFormat),
+    probeShellAddPipelineSpec(targetFormat),
+  ];
 
   // Transmittance THEN multi-scatter, per body, in ONE encoder and one submit: the
   // compute-pass boundary is the barrier WebGPU inserts between the two. Do NOT
@@ -431,7 +422,7 @@ export async function createAtmosphereShellRenderer(
       return;
     }
     bundle.skyViewBaked = { texture: bundle.skyViewTex, record: skyViewUniforms.slice() };
-    pass.setPipeline(skyViewPipeline);
+    pass.setPipeline(computePipelineOf(device, SKY_VIEW_PIPELINE));
     pass.setBindGroup(0, bundle.skyViewBindGroup);
     pass.dispatchWorkgroups(
       dispatchCount(currentSkyViewLutSize[0]),
@@ -501,15 +492,15 @@ export async function createAtmosphereShellRenderer(
   function drawShell(
     pass: GPURenderPassEncoder,
     bindGroup: GPUBindGroup,
-    pipelines: readonly GPURenderPipeline[],
+    specs: readonly RenderPipelineSpec[],
   ): void {
     pass.setBindGroup(0, bindGroup);
     pass.setVertexBuffer(0, positionBuffer);
     pass.setIndexBuffer(indexBuffer, 'uint16');
     // A pair is MULTIPLY strictly BEFORE ADD, or the multiply would attenuate this
     // body's own in-scatter.
-    for (const pipeline of pipelines) {
-      pass.setPipeline(pipeline);
+    for (const spec of specs) {
+      pass.setPipeline(pipeline(device, spec));
       pass.drawIndexed(indexCount);
     }
   }
@@ -533,7 +524,7 @@ export async function createAtmosphereShellRenderer(
         depth.view,
       );
     }
-    drawShell(pass, bundle.shellBindGroup, shellPipelines);
+    drawShell(pass, bundle.shellBindGroup, shellSpecs);
   }
 
   // With FAR depth every pixel takes the far wall, and the analytic ground sphere ends the
@@ -564,7 +555,7 @@ export async function createAtmosphereShellRenderer(
         farDepthView,
       );
     }
-    drawShell(pass, bundle.probeBindGroup, [probeShellMultiplyPipeline, probeShellAddPipeline]);
+    drawShell(pass, bundle.probeBindGroup, probeShellSpecs);
   }
 
   function writeAerialPerspectiveUniforms(bodyId: string, uniforms: Float32Array): void {
@@ -614,6 +605,14 @@ export async function createAtmosphereShellRenderer(
 
   const renderer: AtmosphereShellRenderer = {
     label: 'atmosphereShellRenderer',
+    pipelineSpecs: {
+      skyView: [SKY_VIEW_PIPELINE],
+      shell: shellSpecs,
+      probeShell: probeShellSpecs,
+      aerialBake: aerial.pipelineSpecs.bake,
+      aerialApply: aerial.pipelineSpecs.apply,
+      probeSky: aerial.pipelineSpecs.sky,
+    },
     dispatchSkyView,
     setRingTexture,
     draw,

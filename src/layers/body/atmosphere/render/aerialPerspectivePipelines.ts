@@ -3,6 +3,7 @@
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
+import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { DUAL_SOURCE_BLEND } from '../../../../data/rendering/dualSourceBlend';
@@ -98,25 +99,31 @@ function applyPipelineSpec(
   };
 }
 
-export function applyMultiplyPipelineSpec(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+export const applyMultiplyPipelineSpec = specFamily(function applyMultiplyPipelineSpec(
+  targetFormat: GPUTextureFormat,
+): RenderPipelineSpec {
   return applyPipelineSpec(
     'atmosphere-aerial-multiply-pipeline',
     'fsAerialMultiply',
     targetFormat,
     MULTIPLY_BLEND,
   );
-}
+});
 
-export function applyAddPipelineSpec(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+export const applyAddPipelineSpec = specFamily(function applyAddPipelineSpec(
+  targetFormat: GPUTextureFormat,
+): RenderPipelineSpec {
   return applyPipelineSpec(
     'atmosphere-aerial-add-pipeline',
     'fsAerialAdd',
     targetFormat,
     ADD_BLEND,
   );
-}
+});
 
-export function applyDualSourcePipelineSpec(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+export const applyDualSourcePipelineSpec = specFamily(function applyDualSourcePipelineSpec(
+  targetFormat: GPUTextureFormat,
+): RenderPipelineSpec {
   return applyPipelineSpec(
     'atmosphere-aerial-dual-source-pipeline',
     'fsAerialDualSource',
@@ -125,9 +132,11 @@ export function applyDualSourcePipelineSpec(targetFormat: GPUTextureFormat): Ren
     undefined,
     DUAL_SOURCE,
   );
-}
+});
 
-export function skyMultiplyPipelineSpec(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+export const skyMultiplyPipelineSpec = specFamily(function skyMultiplyPipelineSpec(
+  targetFormat: GPUTextureFormat,
+): RenderPipelineSpec {
   return applyPipelineSpec(
     'atmosphere-probe-sky-multiply-pipeline',
     'fsProbeSkyMultiply',
@@ -135,9 +144,11 @@ export function skyMultiplyPipelineSpec(targetFormat: GPUTextureFormat): RenderP
     MULTIPLY_BLEND,
     PROBE_FACE_DEPTH_STATE,
   );
-}
+});
 
-export function skyAddPipelineSpec(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+export const skyAddPipelineSpec = specFamily(function skyAddPipelineSpec(
+  targetFormat: GPUTextureFormat,
+): RenderPipelineSpec {
   return applyPipelineSpec(
     'atmosphere-probe-sky-add-pipeline',
     'fsAerialAdd',
@@ -145,4 +156,4 @@ export function skyAddPipelineSpec(targetFormat: GPUTextureFormat): RenderPipeli
     ADD_BLEND,
     PROBE_FACE_DEPTH_STATE,
   );
-}
+});

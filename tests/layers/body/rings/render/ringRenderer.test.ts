@@ -6,6 +6,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
+import { withCompiledPipelines } from '../../../../helpers/gpu/withCompiledPipelines';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { createRingRenderer } from '../../../../../src/layers/body/rings/render/ringRenderer';
@@ -17,7 +18,10 @@ import {
 describe('createRingRenderer', () => {
   it('setTexture / draw are callable with the right arity', async () => {
     const device = fakeGpuDevice();
-    const renderer = await createRingRenderer(device, 'rgba16float', 'depth32float', false);
+    const renderer = await withCompiledPipelines(
+      device,
+      createRingRenderer(device, 'rgba16float', 'depth32float', false),
+    );
     expect(typeof renderer.setTexture).toBe('function');
     expect(renderer.setTexture.length).toBe(1);
     expect(typeof renderer.draw).toBe('function');
@@ -36,7 +40,10 @@ describe('createRingRenderer', () => {
     // WebGPU runtime rule no compiler check catches); without it Dawn rejects the upload and the ring
     // samples a zeroed strip.
     const device = fakeGpuDevice();
-    const renderer = await createRingRenderer(device, 'rgba16float', 'depth32float', false);
+    const renderer = await withCompiledPipelines(
+      device,
+      createRingRenderer(device, 'rgba16float', 'depth32float', false),
+    );
     renderer.setTexture({ width: 512, height: 1 } as unknown as ImageBitmap);
     const stripTex = device.calls.createTexture.find(
       (t) => Array.isArray(t.size) && t.size[0] === 512,
@@ -47,7 +54,10 @@ describe('createRingRenderer', () => {
 
   it('bakes the foreground profile: over blend, two-sided, depth read / no write', async () => {
     const device = fakeGpuDevice();
-    await createRingRenderer(device, 'rgba16float', 'depth32float', false);
+    await withCompiledPipelines(
+      device,
+      createRingRenderer(device, 'rgba16float', 'depth32float', false),
+    );
     expect(device.calls.createRenderPipelineAsync).toHaveLength(1);
     const pipeline = device.calls.createRenderPipelineAsync[0]!;
     const target = Array.from(pipeline.fragment!.targets!)[0]!;
@@ -65,7 +75,10 @@ describe('createRingRenderer', () => {
 
   it('declares a three-binding layout: uniform, sampler, ring strip', async () => {
     const device = fakeGpuDevice();
-    await createRingRenderer(device, 'rgba16float', 'depth32float', false);
+    await withCompiledPipelines(
+      device,
+      createRingRenderer(device, 'rgba16float', 'depth32float', false),
+    );
     const entries = Array.from(device.calls.createBindGroupLayout[0]!.entries);
     const byBinding = new Map(entries.map((e) => [e.binding, e]));
     expect(byBinding.get(0)!.buffer!.type).toBe('uniform');

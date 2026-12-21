@@ -3,6 +3,7 @@
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
+import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { PROBE_FACE_DEPTH_STATE } from '../data/probeFaceDepthState';
@@ -135,20 +136,26 @@ function shellPipelineSpec(
   };
 }
 
-export function shellMultiplyPipelineSpec(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+export const shellMultiplyPipelineSpec = specFamily(function shellMultiplyPipelineSpec(
+  targetFormat: GPUTextureFormat,
+): RenderPipelineSpec {
   return shellPipelineSpec(
     'atmosphere-shell-multiply-pipeline',
     'fsMultiply',
     targetFormat,
     MULTIPLY_BLEND,
   );
-}
+});
 
-export function shellAddPipelineSpec(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+export const shellAddPipelineSpec = specFamily(function shellAddPipelineSpec(
+  targetFormat: GPUTextureFormat,
+): RenderPipelineSpec {
   return shellPipelineSpec('atmosphere-shell-add-pipeline', 'fsAdd', targetFormat, ADD_BLEND);
-}
+});
 
-export function shellDualSourcePipelineSpec(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+export const shellDualSourcePipelineSpec = specFamily(function shellDualSourcePipelineSpec(
+  targetFormat: GPUTextureFormat,
+): RenderPipelineSpec {
   return shellPipelineSpec(
     'atmosphere-shell-dual-source-pipeline',
     'fsDualSource',
@@ -157,9 +164,11 @@ export function shellDualSourcePipelineSpec(targetFormat: GPUTextureFormat): Ren
     undefined,
     SHELL_DUAL_SOURCE,
   );
-}
+});
 
-export function probeShellMultiplyPipelineSpec(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+export const probeShellMultiplyPipelineSpec = specFamily(function probeShellMultiplyPipelineSpec(
+  targetFormat: GPUTextureFormat,
+): RenderPipelineSpec {
   return shellPipelineSpec(
     'atmosphere-probe-shell-multiply-pipeline',
     'fsMultiply',
@@ -167,9 +176,11 @@ export function probeShellMultiplyPipelineSpec(targetFormat: GPUTextureFormat): 
     MULTIPLY_BLEND,
     PROBE_FACE_DEPTH_STATE,
   );
-}
+});
 
-export function probeShellAddPipelineSpec(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+export const probeShellAddPipelineSpec = specFamily(function probeShellAddPipelineSpec(
+  targetFormat: GPUTextureFormat,
+): RenderPipelineSpec {
   return shellPipelineSpec(
     'atmosphere-probe-shell-add-pipeline',
     'fsAdd',
@@ -177,4 +188,4 @@ export function probeShellAddPipelineSpec(targetFormat: GPUTextureFormat): Rende
     ADD_BLEND,
     PROBE_FACE_DEPTH_STATE,
   );
-}
+});

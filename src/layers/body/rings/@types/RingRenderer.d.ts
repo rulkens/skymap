@@ -7,9 +7,12 @@
  * `texture_1d`).
  */
 
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 
 export type RingRenderer = Renderer & {
+  /** What `draw` fetches with `pipeline()`; the pass declares them. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /** Swap in the radial alpha strip (an N×1 `texture_2d`) as the ring surface. */
   setTexture(bitmap: ImageBitmap): void;
   /** Draw the ring for one `RingUniforms` record (96 B) into the open pass. */

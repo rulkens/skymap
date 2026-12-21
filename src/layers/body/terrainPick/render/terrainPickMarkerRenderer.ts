@@ -12,7 +12,7 @@
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { TerrainPickMarkerRenderer } from '../@types/TerrainPickMarkerRenderer';
 import { bindGroupLayout as bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   TERRAIN_PICK_MARKER_LAYOUT,
   markerPipelineSpec,
@@ -34,17 +34,15 @@ const QUAD_VERTEX_COUNT = 4;
  * @param reversedZ this slab's depth convention, resolved through
  *   `resolveDepthCompare` — never a hardcoded `'greater'` (see that file).
  */
-export async function createTerrainPickMarkerRenderer(
+export function createTerrainPickMarkerRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
-): Promise<TerrainPickMarkerRenderer> {
+): TerrainPickMarkerRenderer {
   const bindGroupLayout = bindGroupLayoutOf(device, TERRAIN_PICK_MARKER_LAYOUT);
-  const [occludedPipeline, pipeline] = await Promise.all([
-    renderPipeline(device, occludedMarkerPipelineSpec(targetFormat, depthFormat)),
-    renderPipeline(device, markerPipelineSpec(targetFormat, depthFormat, reversedZ)),
-  ]);
+  const occludedSpec = occludedMarkerPipelineSpec(targetFormat, depthFormat);
+  const markerSpec = markerPipelineSpec(targetFormat, depthFormat, reversedZ);
 
   const uniformBuffer = device.createBuffer({
     label: 'terrain-pick-marker-uniforms',
@@ -61,6 +59,7 @@ export async function createTerrainPickMarkerRenderer(
 
   const renderer: TerrainPickMarkerRenderer = {
     label: 'terrainPickMarkerRenderer',
+    pipelineSpecs: [occludedSpec, markerSpec],
 
     draw(pass, args) {
       uniformScratch.set(args.vp, F32_VP);
@@ -72,9 +71,9 @@ export async function createTerrainPickMarkerRenderer(
 
       pass.setBindGroup(0, bindGroup);
       // Underlay first: the depth-tested draw has to land ON TOP of it.
-      pass.setPipeline(occludedPipeline);
+      pass.setPipeline(pipeline(device, occludedSpec));
       pass.draw(QUAD_VERTEX_COUNT, 1, 0, 0);
-      pass.setPipeline(pipeline);
+      pass.setPipeline(pipeline(device, markerSpec));
       pass.draw(QUAD_VERTEX_COUNT, 1, 0, 0);
     },
 

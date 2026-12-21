@@ -12,8 +12,8 @@ import { DUAL_SOURCE_FEATURE } from '../../../../data/rendering/dualSourceBlend'
 import { FROXEL_DIMS } from '../data/froxelVolume';
 import { ATMOSPHERE_UNIFORM_FLOATS } from './packAtmosphereUniforms';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { computePipelineOf } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipelineOf';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   APPLY_LAYOUT,
   BAKE_LAYOUT,
@@ -29,13 +29,13 @@ import {
 /** Matches `bake.wesl`'s `@workgroup_size(8, 8, 1)` over (x, y); z is its loop. */
 const BAKE_WORKGROUP_SIZE = 8;
 
-export async function createAerialPerspectiveRenderer(
+export function createAerialPerspectiveRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   sampler: GPUSampler,
   placeholderRingView: GPUTextureView,
   bodies: ReadonlyMap<string, AerialBundleResources>,
-): Promise<AerialPerspectiveRenderer> {
+): AerialPerspectiveRenderer {
   // ONE pair for the whole renderer, not one per body: the volume is keyed on
   // the CAMERA's screen rays, and the camera is inside at most one atmosphere.
   function createVolume(label: string): GPUTexture {
@@ -57,24 +57,11 @@ export async function createAerialPerspectiveRenderer(
   const dualSource = device.features.has(DUAL_SOURCE_FEATURE);
   // One draw where the device blends two sources, so `aerialSample` runs once per
   // pixel, not twice; the pair is the fallback. In draw order either way.
-  const [
-    bakePipeline,
-    applyMultiplyPipeline,
-    applyAddPipeline,
-    dualSourcePipeline,
-    skyMultiplyPipeline,
-    skyAddPipeline,
-  ] = await Promise.all([
-    computePipeline(device, BAKE_PIPELINE),
-    renderPipeline(device, applyMultiplyPipelineSpec(targetFormat)),
-    renderPipeline(device, applyAddPipelineSpec(targetFormat)),
-    dualSource ? renderPipeline(device, applyDualSourcePipelineSpec(targetFormat)) : null,
-    // The ground passes after the probe sky overdraw it.
-    renderPipeline(device, skyMultiplyPipelineSpec(targetFormat)),
-    renderPipeline(device, skyAddPipelineSpec(targetFormat)),
-  ]);
-  const applyPipelines =
-    dualSourcePipeline === null ? [applyMultiplyPipeline, applyAddPipeline] : [dualSourcePipeline];
+  const applySpecs = dualSource
+    ? [applyDualSourcePipelineSpec(targetFormat)]
+    : [applyMultiplyPipelineSpec(targetFormat), applyAddPipelineSpec(targetFormat)];
+  // The ground passes after the probe sky overdraw it.
+  const skySpecs = [skyMultiplyPipelineSpec(targetFormat), skyAddPipelineSpec(targetFormat)];
 
   type BodyBinding = {
     readonly shellUniformBuffer: GPUBuffer;
@@ -169,7 +156,7 @@ export async function createAerialPerspectiveRenderer(
   }
 
   function bake(pass: GPUComputePassEncoder, bodyId: string): void {
-    pass.setPipeline(bakePipeline);
+    pass.setPipeline(computePipelineOf(device, BAKE_PIPELINE));
     pass.setBindGroup(0, bindingFor(bodyId).bakeGroup);
     pass.dispatchWorkgroups(bakeDispatchX, bakeDispatchY, 1);
   }
@@ -192,8 +179,8 @@ export async function createAerialPerspectiveRenderer(
     // MULTIPLY strictly before ADD: the multiply draw scales whatever is
     // already in the target, so running it second would attenuate this pass's
     // own in-scatter by its own transmittance.
-    for (const pipeline of applyPipelines) {
-      pass.setPipeline(pipeline);
+    for (const spec of applySpecs) {
+      pass.setPipeline(pipeline(device, spec));
       pass.draw(3);
     }
   }
@@ -223,10 +210,10 @@ export async function createAerialPerspectiveRenderer(
       };
     }
     pass.setBindGroup(0, binding.probeSkyGroup.group);
-    pass.setPipeline(skyMultiplyPipeline);
-    pass.draw(3);
-    pass.setPipeline(skyAddPipeline);
-    pass.draw(3);
+    for (const spec of skySpecs) {
+      pass.setPipeline(pipeline(device, spec));
+      pass.draw(3);
+    }
   }
 
   function destroy(): void {
@@ -238,6 +225,7 @@ export async function createAerialPerspectiveRenderer(
 
   return {
     label: 'aerialPerspectiveRenderer',
+    pipelineSpecs: { bake: [BAKE_PIPELINE], apply: applySpecs, sky: skySpecs },
     writeUniforms,
     bake,
     draw,

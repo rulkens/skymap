@@ -5,6 +5,7 @@ import {
   type FakePassCommand,
 } from '../../../../helpers/gpu/fakeGpuDevice';
 import { commandsNamed, fakeComputePass, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
+import { withCompiledPipelines } from '../../../../helpers/gpu/withCompiledPipelines';
 import { createAerialPerspectiveRenderer } from '../../../../../src/layers/body/atmosphere/render/aerialPerspectiveRenderer';
 import { FROXEL_DIMS } from '../../../../../src/layers/body/atmosphere/data/froxelVolume';
 import { ATMOSPHERE_UNIFORM_FLOATS } from '../../../../../src/layers/body/atmosphere/render/packAtmosphereUniforms';
@@ -36,12 +37,15 @@ async function build(bodyIds: readonly string[] = ['earth'], features: readonly 
   const device = fakeGpuDevice();
   for (const feature of features) (device.features as Set<string>).add(feature);
   const bodies = new Map(bodyIds.map((id) => [id, bundle()]));
-  const renderer = await createAerialPerspectiveRenderer(
+  const renderer = await withCompiledPipelines(
     device,
-    'rgba16float',
-    {} as GPUSampler,
-    {} as GPUTextureView,
-    bodies,
+    createAerialPerspectiveRenderer(
+      device,
+      'rgba16float',
+      {} as GPUSampler,
+      {} as GPUTextureView,
+      bodies,
+    ),
   );
   return { device, renderer, bodies };
 }

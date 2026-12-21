@@ -21,17 +21,17 @@ import {
   BODY_SPHERE_RINGS,
   BODY_SPHERE_SEGMENTS,
 } from '../../../../data/bodies/sphereTessellation';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { INSTANCE_FLOATS, INSTANCE_STRIDE, planetPipelineSpec } from './planetPipelines';
 import type { PositionedId } from '../../../../@types/scene/PositionedId';
 
 /** @param reversedZ this slab's depth convention (`SLAB_REVERSED_Z`), resolved by `resolveDepthCompare`. */
-export async function createPlanetRenderer(
+export function createPlanetRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
-): Promise<PlanetRenderer> {
+): PlanetRenderer {
   const mesh = uvSphereMesh(BODY_SPHERE_SEGMENTS, BODY_SPHERE_RINGS);
   const indexCount = mesh.indices.length;
 
@@ -49,10 +49,7 @@ export async function createPlanetRenderer(
   });
   device.queue.writeBuffer(indexBuffer, 0, mesh.indices);
 
-  const pipeline = await renderPipeline(
-    device,
-    planetPipelineSpec(targetFormat, depthFormat, reversedZ),
-  );
+  const spec = planetPipelineSpec(targetFormat, depthFormat, reversedZ);
 
   // One fixed one-instance buffer per `hostId` (see the module header).
   const bodies = new Map<PositionedId, GPUBuffer>();
@@ -70,7 +67,7 @@ export async function createPlanetRenderer(
 
     device.queue.writeBuffer(buffer, 0, instance, 0, INSTANCE_FLOATS);
 
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
     pass.setVertexBuffer(0, positionBuffer);
     pass.setVertexBuffer(1, buffer);
     pass.setIndexBuffer(indexBuffer, 'uint16');
@@ -86,6 +83,7 @@ export async function createPlanetRenderer(
 
   const renderer: PlanetRenderer = {
     label: 'planetRenderer',
+    pipelineSpecs: [spec],
     draw,
     destroy,
   };

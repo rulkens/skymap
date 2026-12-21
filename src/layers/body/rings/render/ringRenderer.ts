@@ -13,7 +13,7 @@ import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { RingRenderer } from '../@types/RingRenderer';
 import { annulusMesh } from '../../../../utils/math/annulusMesh';
 import { bindGroupLayout as bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { RING_LAYOUT, ringPipelineSpec } from './ringPipelines';
 
 /** Radial tessellation of the ring disc. */
@@ -23,12 +23,12 @@ const SEGMENTS = 128;
 const UNIFORM_BUFFER_SIZE = 96;
 
 /** @param reversedZ this slab's depth convention (`SLAB_REVERSED_Z`), resolved by `resolveDepthCompare`. */
-export async function createRingRenderer(
+export function createRingRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
-): Promise<RingRenderer> {
+): RingRenderer {
   // Positions only: the fragment derives the strip u from the local position and inner ratio.
   const mesh = annulusMesh(SEGMENTS, 0);
   const indexCount = mesh.indices.length;
@@ -91,10 +91,7 @@ export async function createRingRenderer(
   }
   let bindGroup = buildBindGroup();
 
-  const pipeline = await renderPipeline(
-    device,
-    ringPipelineSpec(targetFormat, depthFormat, reversedZ),
-  );
+  const spec = ringPipelineSpec(targetFormat, depthFormat, reversedZ);
 
   function setTexture(bitmap: ImageBitmap): void {
     texture.destroy();
@@ -118,7 +115,7 @@ export async function createRingRenderer(
 
   function draw(pass: GPURenderPassEncoder, uniforms: Float32Array): void {
     device.queue.writeBuffer(uniformBuffer, 0, uniforms);
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
     pass.setBindGroup(0, bindGroup);
     pass.setVertexBuffer(0, positionBuffer);
     pass.setIndexBuffer(indexBuffer, 'uint16');
@@ -134,6 +131,7 @@ export async function createRingRenderer(
 
   const renderer: RingRenderer = {
     label: 'ringRenderer',
+    pipelineSpecs: [spec],
     setTexture,
     draw,
     destroy,

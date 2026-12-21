@@ -9,10 +9,24 @@
  */
 
 import type { AtmosphereShellDepth } from './AtmosphereShellDepth';
+import type { PipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/PipelineSpec';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 
 export type AtmosphereShellRenderer = Renderer & {
+  /**
+   * What each method fetches, by the row that calls it; that row declares them. The two
+   * startup LUT bakes are not here: they run at create.
+   */
+  readonly pipelineSpecs: {
+    readonly skyView: readonly PipelineSpec[];
+    readonly shell: readonly PipelineSpec[];
+    readonly probeShell: readonly PipelineSpec[];
+    readonly aerialBake: readonly PipelineSpec[];
+    readonly aerialApply: readonly PipelineSpec[];
+    readonly probeSky: readonly PipelineSpec[];
+  };
+
   /**
    * Regenerate body `bodyId`'s per-frame sky-view LUT into its own texture, as
    * one dispatch into the CALLER's open compute pass (`encodeAtmosphereSkyView`

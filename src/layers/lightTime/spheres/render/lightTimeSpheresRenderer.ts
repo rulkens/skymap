@@ -21,7 +21,7 @@ import { frustumRayAxis } from '../../../../utils/camera/frustum/frustumRayAxis'
 import { sphereNdcBounds } from '../../../../utils/math/sphereNdcBounds';
 import { LIGHT_TIME_SPHERES } from '../data/lightTimeSpheres';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { LIGHT_TIME_UNIFORMS_LAYOUT, lightTimePipeline } from './lightTimePipelines';
 
 /** Slots in the WESL `spheres` array; the distance window never opens more at once. */
@@ -43,10 +43,10 @@ const UNIFORM_BUFFER_SIZE = UNIFORM_FLOATS * Float32Array.BYTES_PER_ELEMENT;
 /** NDC slack: the rim is brightest exactly on the silhouette the rect is cut to. */
 const RECT_PAD = 0.01;
 
-export async function createLightTimeSpheresRenderer(
+export function createLightTimeSpheresRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): Promise<LightTimeSpheresRenderer> {
+): LightTimeSpheresRenderer {
   const uniformBuffer = device.createBuffer({
     label: 'lightTime-uniform-buffer',
     size: UNIFORM_BUFFER_SIZE,
@@ -58,7 +58,7 @@ export async function createLightTimeSpheresRenderer(
     layout: uniformsLayout,
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
-  const pipeline = await renderPipeline(device, lightTimePipeline(targetFormat));
+  const spec = lightTimePipeline(targetFormat);
 
   // Per-frame scratch, allocated once.
   const f32 = new Float32Array(UNIFORM_FLOATS);
@@ -125,13 +125,14 @@ export async function createLightTimeSpheresRenderer(
     f32[RECT_FLOAT_OFFSET + 3] = maxY;
     device.queue.writeBuffer(uniformBuffer, 0, f32);
 
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
     pass.setBindGroup(0, bindGroup);
     pass.draw(6, 1);
   }
 
   return {
     label: 'lightTimeSpheresRenderer',
+    pipelineSpecs: [spec],
     draw,
     destroy: () => uniformBuffer.destroy(),
   };

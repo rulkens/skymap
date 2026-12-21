@@ -7,9 +7,12 @@ import type { OrbitCamera } from '../../../../@types/camera/orbitCamera/OrbitCam
 import type { ViewFrustum } from '../../../../@types/camera/projection/ViewFrustum';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { LightTimeLiveness } from './LightTimeLiveness';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 
 export type LightTimeSpheresRenderer = Renderer & {
+  /** What `draw` fetches with `pipeline()`; the pass declares them. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /** `camPos` is the eye in the same absolute Mpc frame as `liveness.centre`. */
   draw(
     pass: GPURenderPassEncoder,

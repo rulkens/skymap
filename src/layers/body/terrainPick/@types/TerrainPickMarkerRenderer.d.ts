@@ -1,3 +1,4 @@
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
@@ -9,6 +10,8 @@ import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
  * (see `devTools/terrainPickMarker/io.wesl`).
  */
 export type TerrainPickMarkerRenderer = Renderer & {
+  /** What `draw` fetches with `pipeline()`; the pass declares them. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   draw(
     pass: GPURenderPassEncoder,
     args: {

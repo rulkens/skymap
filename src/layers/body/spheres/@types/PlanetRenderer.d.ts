@@ -5,10 +5,13 @@
  * `hostId` with its own instance buffer, so same-submit writes never clobber.
  */
 
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { PositionedId } from '../../../../@types/scene/PositionedId';
 
 export type PlanetRenderer = Renderer & {
+  /** What `draw` fetches with `pipeline()`; the pass declares them. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /**
    * Draw the slab host's planet into the current (opaque, depth-tested) pass.
    * `instance` is 28 floats: 0..15 column-major MVP, 16..18 linear-RGB albedo,
