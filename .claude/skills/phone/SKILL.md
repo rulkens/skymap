@@ -30,6 +30,7 @@ something a command below does; extend the tool instead.
 | reach a UI state (open a panel)    | `npm run phone -- tap '<selector>\|x,y'` then `shot` |
 | scroll / drag a sheet              | `npm run phone -- swipe x,y x,y [--ms 400]` then `shot` |
 | leave it open for the user         | `npm run phone -- open '<link>'`                 |
+| close what you opened (always, when done) | `npm run phone -- close` · `close --origin <o>` |
 
 `shot`, `net` and `trace` without a link reuse the last tab the tool used.
 
