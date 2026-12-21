@@ -23,7 +23,7 @@ import { ASTEROID_HIDDEN_FLAG } from '../../../../src/layers/asteroids/catalog/d
 import { ASTEROID_CLASSES } from '../../../../src/data/asteroids/asteroidClasses';
 import { KEPLER_FIXED } from '../../../../src/data/orbit/keplerFixed';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
-import { weslStructLayout } from '../../../helpers/wesl/weslStructLayout';
+import { weslStructLayout } from '../../../../tools/utils/wesl/weslStructLayout';
 
 const SHADERS = join(process.cwd(), 'src/services/gpu/shaders/asteroids');
 const io = readFileSync(join(SHADERS, 'points/io.wesl'), 'utf-8');

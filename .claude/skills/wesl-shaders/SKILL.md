@@ -131,6 +131,10 @@ The two reserved pad bytes (72–79) exist because WGSL requires 16-byte alignme
 
 The CPU-side `Float32Array` write must match the WGSL struct byte-for-byte. Mismatch = silent garbage uniforms = visible-but-wrong rendering. Document the offset table in a docblock on the renderer's TS file (the skymap project does this for every uniform-bearing renderer).
 
+## Struct layouts: `structs` on a `?static` import
+
+A shader's `?static` default export also carries `structs`: the byte layout (`offset`, `size`, field kinds, array `stride`) of every struct it binds as `var<uniform>` or `var<storage>`, as `structs.X.uniform` / `.storage`, computed at build time from the linked WGSL by `tools/utils/wesl/weslStructLayouts.ts` (the one implementation of the alignment rules). `writeUniforms(layout, scratch, values)` and `writeInstances(layout, scratch, columns, count)` (`src/utils/gpu/`) write by those offsets, so a reordered field moves the TS write with it. Fields named `_…` are padding: not required, never written. Types come from `src/@types/weslStructs.generated.d.ts`: after you add, remove or reorder a bound struct field run `npm run wesl-types` (a test fails when it is stale). That file lists every shader before a catch-all `*.wesl?static`, because TypeScript takes the first of equally specific wildcard modules.
+
 ## TS ↔ WESL constant parity
 
 `?static` linking is pure build-time text linking; there is NO value injection from TS into the shader. When a constant must exist on both sides, keep the TS export authoritative, hand-mirror it into the `.wesl`, and pin the pair with a Vitest parity test that reads the `.wesl` as text and regex-extracts each declaration:

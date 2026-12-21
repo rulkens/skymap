@@ -328,6 +328,11 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         does: 'Move or rename files and rewrite every import that names them; the second also renames, extracts, inlines and deletes a symbol across the repository.',
         manual: '.claude/skills/refactor/SKILL.md',
       },
+      {
+        scripts: ['wesl-types'],
+        does: 'Regenerate the TypeScript types of every shader’s bound struct layouts after a uniform or storage struct changes.',
+        manual: '.claude/skills/wesl-shaders/SKILL.md',
+      },
     ],
   },
   {

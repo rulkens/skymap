@@ -16,7 +16,7 @@ import { buildCubeModelMatrix } from '../../../../../src/utils/math/buildCubeMod
 import type { GpuVolume } from '../../../../../src/@types/rendering/GpuVolume';
 import type { VolumeFieldSettings } from '../../../../../src/@types/settings/VolumeFieldSettings';
 import type { DetailRegionDraw } from '../../../../../src/@types/rendering/DetailRegionDraw';
-import { weslStructLayout } from '../../../../helpers/wesl/weslStructLayout';
+import { weslStructLayout } from '../../../../../tools/utils/wesl/weslStructLayout';
 
 const SHADERS = join(process.cwd(), 'src/services/gpu/shaders/scalarVolume');
 const io = readFileSync(join(SHADERS, 'io.wesl'), 'utf-8');

@@ -138,6 +138,7 @@
     "format": "tools/dev/format-changed.sh",
     "format:all": "prettier --write .",
     "format:check": "prettier --check .",
+    "wesl-types": "tsx tools/wesl/writeStructTypes.ts",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "move-files": "tsx packages/move-files/src/cli.ts",
