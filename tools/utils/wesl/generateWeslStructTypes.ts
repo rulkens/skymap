@@ -18,10 +18,14 @@ export async function generateWeslStructTypes(tomlFiles: readonly string[]): Pro
     bindings: WeslBindings;
     vertexInputs: WeslVertexInputs;
   }[] = [];
+  const seen = new Set<string>();
   for (const tomlFile of tomlFiles) {
     const { root, debugWeslRoot, files, weslSrc } = await loadWeslProject(tomlFile);
     for (const file of [...files].sort()) {
       const label = unixPath(path.relative(root, file));
+      // projects sharing a shader tree (flow and galaxy workbenches) list each shader once
+      if (seen.has(label)) continue;
+      seen.add(label);
       const rootModuleName = label.replace(/\.wesl$/, '');
       try {
         const { dest } = await link({ weslSrc, rootModuleName, debugWeslRoot });
