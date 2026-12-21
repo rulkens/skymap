@@ -11,7 +11,7 @@ import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/ups
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from './sources/cosmicWebDensitySourceRows';
 import { createCosmicWebDensitySlot } from './densityCubes/load/createCosmicWebDensitySlot';
 import { createCosmicWebDensityFetcher } from './densityCubes/load/createCosmicWebDensityFetcher';
-import { createJitterMaskSlot } from './densityCubes/load/createJitterMaskSlot';
+import { createJitterMaskSlot } from '../../services/loading/createJitterMaskSlot';
 import { createDetailRegionHost } from '../../services/loading/volume/detailRegion/load/createDetailRegionHost';
 
 /**
@@ -36,7 +36,11 @@ export async function create(deps: LayerCoreDeps): Promise<CosmicWebDensityRunti
     renderer,
     levels: createVolumeLevelsRenderer(deps.ctx.device, options),
     upsample,
-    jitterMaskSlot: createJitterMaskSlot(deps.ctx.device, renderer.resources.jitterMask),
+    jitterMaskSlot: createJitterMaskSlot(
+      deps.ctx.device,
+      renderer.resources.jitterMask,
+      'jitter-mask',
+    ),
     // `Object.fromEntries` widens keys to `string`; the rows tuple names every field id.
     slots: Object.fromEntries(
       COSMIC_WEB_DENSITY_SOURCE_ROWS.map((entry) => [

@@ -6,14 +6,14 @@ import type { UniformBufferSpec } from '../../../../@types/rendering/resources/U
 
 /**
  * The lens's definition: one fullscreen-triangle pipeline over its uniform block, the
- * deflection LUT texture (built once at creation from `buildSchwarzschildDeflectionLut`) and the sky sampler.
+ * deflection LUT texture (contents written by the `deflectionLut` task's commit) and the sky sampler.
  */
 export type BlackHoleLensingDef = RendererDef<
   { lens: RenderPipelineSpec },
   {
     uniforms: UniformBufferSpec;
 
-    /** Deflection LUT, uploaded once at creation from `buildSchwarzschildDeflectionLut`; never rewritten. */
+    /** Deflection LUT, empty at creation, written once by `uploadBlackHoleLensingLut`. */
     lutTexture: TextureSpec;
     sampler: SamplerSpec;
   }

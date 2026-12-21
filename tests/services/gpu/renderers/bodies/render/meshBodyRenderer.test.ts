@@ -9,6 +9,12 @@ import { descriptorOf, fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuD
 import { compiled } from '../../../../../helpers/gpu/trivialPipelineSpec';
 import { createMeshBodyRenderer } from '../../../../../../src/services/gpu/renderers/bodies/render/meshBodyRenderer';
 import { setMesh } from '../../../../../../src/services/gpu/renderers/bodies/render/jobs/setMesh';
+import { setEnvBrdf } from '../../../../../../src/services/gpu/renderers/bodies/render/jobs/setEnvBrdf';
+import { drawMeshBody } from '../../../../../../src/services/gpu/renderers/bodies/render/draw/drawMeshBody';
+import { clearEnvBrdf } from '../../../../../../src/services/gpu/renderers/bodies/utils/clearEnvBrdf';
+import { ready } from '../../../../../../src/services/gpu/ready';
+import { commandsNamed, fakeRenderPass } from '../../../../../helpers/gpu/fakePass';
+import type { MeshBodyUniformValues } from '../../../../../../src/services/gpu/renderers/bodies/@types/MeshBodyUniformValues';
 import { clearMesh } from '../../../../../../src/services/gpu/renderers/bodies/utils/clearMesh';
 import { isMeshResident } from '../../../../../../src/services/gpu/renderers/bodies/utils/isMeshResident';
 import { meshProbeOf } from '../../../../../../src/services/gpu/renderers/bodies/utils/meshProbeOf';
@@ -40,6 +46,9 @@ async function makeRenderer(device: GPUDevice) {
   await compiled(device, ...Object.values(renderer.pipelines));
   return renderer;
 }
+
+// The draw's residency gates are under test, not the values it writes.
+const UNIFORMS = new Proxy({}, { get: () => new Float32Array(16) }) as MeshBodyUniformValues;
 
 const descOf = (texture: GPUTexture) => descriptorOf<GPUTextureDescriptor>(texture);
 
@@ -90,6 +99,34 @@ describe('createMeshBodyRenderer', () => {
     expect(depth.destroy).toHaveBeenCalledTimes(1);
     expect(isMeshResident(renderer, 'a')).toBe(false);
     expect(meshProbeOf(renderer, 'a')).toBeNull();
+  });
+
+  it('draws no mesh until the environment BRDF lands, and none after it is cleared', async () => {
+    const { device, textures } = trackedDevice();
+    const renderer = await makeRenderer(device);
+    await setMesh(renderer, 'a', stubAsset(), createMeshShadowLedger());
+    const mesh = ready(device, renderer)!;
+    const draws = () => {
+      const { pass, commands } = fakeRenderPass(device);
+      drawMeshBody(pass, mesh, 'a', UNIFORMS, null);
+      return commandsNamed(commands, 'drawIndexed').length;
+    };
+    expect(draws()).toBe(0);
+
+    // Deliberately non-square: a square table would hide a swapped width and height.
+    await setEnvBrdf(renderer, {
+      width: 8,
+      height: 4,
+      format: 'rg16float',
+      texels: new Uint8Array(8 * 4 * 4),
+    });
+    const lut = textures.find((t) => descOf(t).format === 'rg16float')!;
+    expect(descOf(lut).size).toEqual([8, 4]);
+    expect(draws()).toBe(1);
+
+    clearEnvBrdf(renderer);
+    expect(lut.destroy).toHaveBeenCalledTimes(1);
+    expect(draws()).toBe(0);
   });
 
   it('uploads a contact shadow as r8unorm and frees it on clear', async () => {

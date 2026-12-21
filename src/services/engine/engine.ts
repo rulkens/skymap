@@ -3,6 +3,10 @@ import type { EngineHandle } from '../../@types/engine/EngineHandle';
 import type { EngineComposition } from '../../@types/engine/EngineComposition';
 import type { Layer } from '../../@types/engine/layer/Layer';
 import type { EngineState } from '../../@types/engine/state/EngineState';
+import type { EngineGpuHandles } from '../../@types/engine/handles/EngineGpuHandles';
+import { sampledTracksAssetRow } from '../bodies/sampledTracksAssetRow';
+import { envBrdfAssetRow } from './wiring/envBrdfAssetRow';
+import { fontAtlasesAssetRow } from './wiring/fontAtlasesAssetRow';
 import type { RootState } from '../../store/types';
 
 import { seedCameraRuntime } from './camera/seedCameraRuntime';
@@ -127,6 +131,48 @@ export function createEngine(
     ]),
   ) as CubemapCaptureRuntimes;
 
+  const gpu: EngineGpuHandles = {
+    // Null until the async bootstrap constructs each; released in `destroy()`. See
+    // `@types/EngineGpuHandles.d.ts` for the lifecycle.
+    pickProgram: null,
+    focusUniform: null,
+    renderTargets: null,
+    compositorTonemap: null,
+    compositorFilm: null,
+    compositorOver: null,
+    compositorCopy: null,
+    memory: null,
+    // Read by buildSwapRenderers to rebuild the swap-format renderers on a later
+    // format change without re-threading bootstrap deps.
+    uiCtx: null,
+    labelRendererCosmo: null,
+    labelRendererNear: null,
+    labelPickRendererCosmo: null,
+    labelPickRendererNear: null,
+    debugLineRenderer: null,
+    letterboxRenderer: null,
+    selectionRingRenderer: null,
+    label3DRenderer: null,
+    // Every bloom content layer's enable gate is exactly `bloomPyramid !== null`,
+    // so a null handle silently drops the whole bloom sub-program.
+    bloomPyramid: null,
+    bloomFilm: null,
+    pickDebugOverlay: null,
+    // Lit triangle-mesh bodies attached to a host body's slab;
+    // the Layers' mesh slots reach it through `LayerCoreDeps.meshBodies`.
+    meshBodyRenderer: null,
+    cubeFaceBlitRenderer: null,
+    domeResampleRenderer: null,
+    occlusionMaskRenderer: null,
+    bodyPickRenderer: null,
+    orbitTrailRenderer: null,
+    orbitTrailImpostorRenderer: null,
+    sampledTrailRenderer: null,
+    // The one exception to the null rule: always non-null, a no-op stub until
+    // initGpu swaps in the device-aware service. Consumers gate on `.enabled`.
+    timingService: createDisabledGpuTimingService(),
+  };
+
   const state: EngineState = {
     // These getters delegate straight to the root: sagas and sub-handle
     // setters own the writes, per-frame readers reach the authoritative object
@@ -153,48 +199,11 @@ export function createEngine(
       // Pick-throttle state only; hover/select live on the Redux `selection` slice.
       pickInFlight: false,
     },
-    gpu: {
-      // Null until the async bootstrap constructs each; released in `destroy()`. See
-      // `@types/EngineGpuHandles.d.ts` for the lifecycle.
-      pickProgram: null,
-      focusUniform: null,
-      renderTargets: null,
-      compositorTonemap: null,
-      compositorFilm: null,
-      compositorOver: null,
-      compositorCopy: null,
-      envBrdfLut: null,
-      memory: null,
-      // Read by buildSwapRenderers to rebuild the swap-format renderers on a later
-      // format change without re-threading bootstrap deps.
-      fontAtlases: null,
-      uiCtx: null,
-      labelRendererCosmo: null,
-      labelRendererNear: null,
-      labelPickRendererCosmo: null,
-      labelPickRendererNear: null,
-      debugLineRenderer: null,
-      letterboxRenderer: null,
-      selectionRingRenderer: null,
-      label3DRenderer: null,
-      // Every bloom content layer's enable gate is exactly `bloomPyramid !== null`,
-      // so a null handle silently drops the whole bloom sub-program.
-      bloomPyramid: null,
-      bloomFilm: null,
-      pickDebugOverlay: null,
-      // Lit triangle-mesh bodies attached to a host body's slab;
-      // the Layers' mesh slots reach it through `LayerCoreDeps.meshBodies`.
-      meshBodyRenderer: null,
-      cubeFaceBlitRenderer: null,
-      domeResampleRenderer: null,
-      occlusionMaskRenderer: null,
-      bodyPickRenderer: null,
-      orbitTrailRenderer: null,
-      orbitTrailImpostorRenderer: null,
-      sampledTrailRenderer: null,
-      // The one exception to the null rule: always non-null, a no-op stub until
-      // initGpu swaps in the device-aware service. Consumers gate on `.enabled`.
-      timingService: createDisabledGpuTimingService(),
+    gpu,
+    assets: {
+      fontAtlases: fontAtlasesAssetRow(),
+      envBrdf: envBrdfAssetRow(gpu),
+      sampledTracks: sampledTracksAssetRow(gpu),
     },
     subsystems: {
       labelDirectors: LABEL_DIRECTORS.map(createLabelDirectorState),
@@ -403,11 +412,7 @@ export function createEngine(
     // — so `focusUniform` is destroyed last, after the pick renderer that captured
     // its bind group at construction.
     destroyGpuHandles(GPU_HANDLE_ROWS, state);
-    state.gpu.fontAtlases = null;
     state.gpu.uiCtx = null;
-    // The LUT does own one, and it is no row, so nothing else releases it.
-    state.gpu.envBrdfLut?.destroy();
-    state.gpu.envBrdfLut = null;
     state.gpu.memory = null;
     state.gpu.timingService.destroy();
     state.gpu.timingService = createDisabledGpuTimingService();

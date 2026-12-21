@@ -171,11 +171,10 @@ export async function createLayers(state: EngineState, deps: BootstrapDeps): Pro
   // companion's parent may sit in another Layer's rows, and `expandCompanionRows` is
   // only correct over a list holding both.
   state.assetRows = expandCompanionRows(
-    concatUniqueRows(
-      'createLayers: asset keys',
-      (row) => row.key,
-      instances.map((instance) => instance.assets),
-    ),
+    concatUniqueRows('createLayers: asset keys', (row) => row.key, [
+      Object.values(state.assets),
+      ...instances.map((instance) => instance.assets),
+    ]),
   );
   state.slotsByKey = new Map(state.assetRows.map((row) => [row.key, row.slot]));
   // Static, read off the composition. The ceiling sizes the GPU query set before any

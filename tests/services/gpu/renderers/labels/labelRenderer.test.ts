@@ -67,10 +67,7 @@ async function build() {
     },
   );
 
-  const renderer = createLabelRenderer(device, {
-    targetFormat: 'rgba16float',
-    atlases: FIXTURE_ATLASES,
-  });
+  const renderer = createLabelRenderer(device, { targetFormat: 'rgba16float' });
   // What the executor does once the row's declaration is ready.
   await compiled(device, ...Object.values(renderer.pipelines));
   const view = ready(device, renderer)!;
@@ -99,15 +96,15 @@ describe('LabelRenderer set', () => {
     const { renderer, writes } = await build();
     const uploads = () => writes.splice(0).filter((w) => w.label !== 'label.uniforms');
     uploads();
-    uploadLabelRecords(renderer, records);
+    uploadLabelRecords(renderer, records, FIXTURE_ATLASES);
     expect(uploads()).toEqual([
       { label: 'label.glyphs', words: (3 * LABEL_GLYPH_VERTEX_LAYOUT[1].arrayStride) / 4 },
       { label: 'label.records', words: 2 * LABEL_RECORD_WORDS },
     ]);
-    uploadLabelRecords(renderer, records);
+    uploadLabelRecords(renderer, records, FIXTURE_ATLASES);
     expect(uploads()).toEqual([]);
     records.generation++;
-    uploadLabelRecords(renderer, records);
+    uploadLabelRecords(renderer, records, FIXTURE_ATLASES);
     expect(uploads()).toEqual([
       { label: 'label.glyphs', words: (3 * LABEL_GLYPH_VERTEX_LAYOUT[1].arrayStride) / 4 },
     ]);
@@ -118,13 +115,34 @@ describe('LabelRenderer draw', () => {
   it.each([1, 2, 3])("clamps the drawn text to the CPU rect's px range at dpr %i", async (dpr) => {
     const records = stageRecords([{ text: 'A', position: [0, 0, -1] }]);
     const { renderer, view, uniforms, device } = await build();
-    uploadLabelRecords(renderer, records);
+    uploadLabelRecords(renderer, records, FIXTURE_ATLASES);
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
     const projection = { ...STAGE_CAMERA.output, pxScale: dpr };
     drawLabels(pass, view, records, { projection, hoveredPick: null, selectedPick: null });
     const sent = uniforms.at(-1)!;
     expect(sent[FIELDS.minTextPx!.offset / 4]).toBe(LABEL_TEXT_PX.min * dpr);
     expect(sent[FIELDS.maxTextPx!.offset / 4]).toBe(LABEL_TEXT_PX.max * dpr);
+  });
+});
+
+describe('LabelRenderer font atlas', () => {
+  // The engine starts drawing before the fonts land, and a swap-format rebuild makes a
+  // renderer that has seen no upload yet.
+  it('draws nothing before its first upload, and draws after it', async () => {
+    const records = stageRecords([{ text: 'A', position: [0, 0, -1] }]);
+    const { renderer, view, device } = await build();
+    const draws = () => {
+      const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
+      drawLabels(pass, view, records, {
+        projection: STAGE_CAMERA.output,
+        hoveredPick: null,
+        selectedPick: null,
+      });
+      return device.calls.passes.at(-1)!.commands.filter((c) => c.method === 'draw').length;
+    };
+    expect(draws()).toBe(0);
+    uploadLabelRecords(renderer, records, FIXTURE_ATLASES);
+    expect(draws()).toBeGreaterThan(0);
   });
 });
 
@@ -145,7 +163,7 @@ describe('LabelRenderer occlusion variant', () => {
     // a mask view is a device-only validation error, and the plain pair hides nothing.
     const { renderer, view, device } = await build();
     const records = stageRecords([{ text: 'A', position: [0, 0, -1] }]);
-    uploadLabelRecords(renderer, records);
+    uploadLabelRecords(renderer, records, FIXTURE_ATLASES);
     const ready_ = view;
     const leadersOf = (scene?: OverlaySceneOcclusion): string => {
       const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);

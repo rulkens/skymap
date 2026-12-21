@@ -25,7 +25,7 @@ export const FIELD_CALIBRATION = {
     // the spike into a firefly (`docs/research/milky-way/hii-regions.md`).
     extras: 1,
     shells: 1,
-    // 2: the grain band-limit (hiiSplat/starGrain.wesl's starGrainTerm) makes
+    // 2: the grain's footprint mips (hiiSplat/starGrain.wesl's starGrainTerm) make
     // the half-res young target alias-free, and the tier is the HII pass's
     // worst overdraw contributor.
     young: 2,
@@ -48,8 +48,8 @@ export const FIELD_CALIBRATION = {
     cutFloor: 1e-3,
     // One static value could not serve both regimes; `deriveFieldFrameLanes`
     // blends them by camera distance.
-    starGrainFeatureScaleNear: 4,
-    starGrainFeatureScaleFar: 15,
+    starGrainFeatureScaleNear: 6,
+    starGrainFeatureScaleFar: 24,
     // DERIVATIVE scale (noise suppression before the gradient), then the
     // INTEGRATION scale (averaging after the tensor), conventionally 2-3x it.
     orientationSigmaDerivTexels: 1.5,

@@ -1,7 +1,7 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
-import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
 import type { FloatScratchSpec } from '../../../../@types/rendering/resources/FloatScratchSpec';
+import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
 import type { VertexBufferSpec } from '../../../../@types/rendering/resources/VertexBufferSpec';
 
 /**
@@ -14,11 +14,8 @@ export type StarPointDef = RendererDef<
   {
     uniforms: UniformBufferSpec;
     instances: VertexBufferSpec;
-    /** Instance column `position` (camera-relative xyz), one view's stars. */
-    position: FloatScratchSpec;
-    /** Instance column `color` (linear RGB tint). */
-    color: FloatScratchSpec;
-    /** Instance column `absMag`. */
-    absMag: FloatScratchSpec;
+
+    /** One view's stars as interleaved instance records, filled then uploaded each draw. */
+    records: FloatScratchSpec;
   }
 >;

@@ -101,6 +101,7 @@ and its row is registered in `src/services/engine/frame/passes/index.ts`.
    calls `ensureBufferBytes` once and uses its return value for both groups, so the two never bind different generations.
 7. Tests that hand-build a renderer with fixed buffers (`tests/layers/flow/streamlines/render/encode/encodeFlow.test.ts`) break: grep `tests/` for the factory.
 8. Per-item CPU columns grow through `scratchColumns` + `columnsFor`, never a fixed `scratch` (a 512 trail cap slipped in that way).
+9. Every array a row writes is a declared resource (`scratch` / `scratchColumns`); a helper never hands back a buffer to fill (`rendererNoModuleState.test.ts` bans module scratch in `src/utils/gpu/` and kin).
 
 ### Add a pick twin
 1. `render/<x>PickRenderer.ts` beside the draw renderer: its own `createRenderer`, its own uniform buffers (a pick must not rewrite what the frame drew with), a pipeline into `r32uint`.

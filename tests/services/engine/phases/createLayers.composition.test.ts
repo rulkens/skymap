@@ -10,6 +10,9 @@ import { createLabelDirectorState } from '../../../../src/services/engine/labels
 import { LABEL_DIRECTORS } from '../../../../src/data/labels/labelDirectors';
 import { createAppStore } from '../../../../src/store/createAppStore';
 import { CONTENT_PASSES } from '../../../../src/services/engine/frame/passes';
+import { sampledTracksAssetRow } from '../../../../src/services/bodies/sampledTracksAssetRow';
+import { envBrdfAssetRow } from '../../../../src/services/engine/wiring/envBrdfAssetRow';
+import { fontAtlasesAssetRow } from '../../../../src/services/engine/wiring/fontAtlasesAssetRow';
 import type { Layer } from '../../../../src/@types/engine/layer/Layer';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { BootstrapDeps } from '../../../../src/@types/engine/BootstrapDeps';
@@ -31,10 +34,16 @@ import type { LayerGuides } from '../../../../src/@types/engine/layer/LayerGuide
 import type { SampledTrailRow } from '../../../../src/@types/engine/layer/SampledTrailRow';
 
 function makeState(): EngineState {
+  const gpu = {
+    focusUniform: {},
+    uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
+  } as unknown as EngineState['gpu'];
   return {
-    gpu: {
-      focusUniform: {},
-      uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
+    gpu,
+    assets: {
+      fontAtlases: fontAtlasesAssetRow(),
+      envBrdf: envBrdfAssetRow(gpu),
+      sampledTracks: sampledTracksAssetRow(gpu),
     },
     subsystems: {
       fades: {},
@@ -129,11 +138,33 @@ describe('createLayers composition', () => {
       'a-pass',
       'b-pass',
     ]);
-    expect(state.assetRows.map((row) => row.key)).toEqual(['a-asset', 'b-asset']);
+    expect(state.assetRows.map((row) => row.key)).toEqual([
+      'font-atlases',
+      'env-brdf',
+      'sampled-tracks',
+      'a-asset',
+      'b-asset',
+    ]);
     expect(state.slotsByKey.get('a-asset' as never)).toBe(slotA);
     expect(state.slotsByKey.get('b-asset' as never)).toBe(slotB);
     const cosmo = state.subsystems.labelDirectors.find((d) => d.row.slab === COSMO)!;
     expect(cosmo.sources.map((source) => source.toggle)).toEqual(['a-labels', 'b-labels']);
+  });
+
+  it("puts core's rows first in fetch order, always demanded", async () => {
+    const { store } = createAppStore();
+    const state = makeState();
+
+    await createLayers(state, makeDeps([contributingLayer('a', 'a-asset', {})], store));
+
+    const byRank = [...state.assetRows].sort((a, b) => a.priority - b.priority);
+    expect(byRank.map((row) => row.key)).toEqual([
+      'font-atlases',
+      'env-brdf',
+      'a-asset',
+      'sampled-tracks',
+    ]);
+    expect(byRank.slice(0, 2).map((row) => row.demand)).toEqual(['always', 'always']);
   });
 
   it("createLayers composes only the Layers' orbit-trail groups", async () => {

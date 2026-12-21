@@ -33,6 +33,8 @@ export function blackHoleLensingPass(runtime: BlackHolesRuntime): ContentPass {
     drawRenderers: () => ({ lens: runtime.lensRenderer }),
 
     enabled(_state, _ctx, view) {
+      // The LUT texture is zeroed until its asset commits: a lens drawn off it would be wrong.
+      if (runtime.lutSlot.committed() === null) return false;
       if (view.slab.frame.kind !== 'body-m') return false;
       const hostId = view.slab.frame.hostId;
       return BLACK_HOLES.some((row) => blackHoleAnchorId(row) === hostId);

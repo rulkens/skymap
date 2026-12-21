@@ -34,7 +34,7 @@ function bodyTextureRow(
   return {
     key,
     slot: runtime.textureSlots.get(key)!,
-    req: (tier) => ({
+    req: ({ tier }) => ({
       bodyId: entry.bodyId,
       kind: entry.kind,
       tier: clampTier(tier, ceilingOf(entry.bodyId, entry.kind)),
@@ -54,6 +54,15 @@ export function bodyAssetRows(
       req: () => undefined,
       demand: 'always',
       priority: 0,
+    },
+    // The globe draws nothing until this commits, so it loads at once, just behind the atlas.
+    {
+      key: 'earthMesh',
+      slot: runtime.earthMeshSlot,
+      req: () => undefined,
+      demand: 'always',
+      priority: 2, // behind the atlas (0) and the hi-res famous layers (1); ahead of body textures (10)
+      // No `gates`: the mesh is not one item's drawn data. `holdUntilEarthMesh` keeps Earth's passes off until it commits.
     },
     ...ALL_BODY_TEXTURE_KEYS.map((entry) => bodyTextureRow(runtime, entry)),
   ];

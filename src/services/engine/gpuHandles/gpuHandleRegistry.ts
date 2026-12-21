@@ -107,10 +107,7 @@ export const GPU_HANDLE_ROWS = [
     key: 'labelRendererCosmo',
     rebuildOnSwapFormat: true,
     construct: async (state: EngineState, deps: GpuHandleConstructDeps) =>
-      createLabelRenderer(deps.ctx.device, {
-        targetFormat: deps.ctx.format,
-        atlases: deps.fontAtlases,
-      }),
+      createLabelRenderer(deps.ctx.device, { targetFormat: deps.ctx.format }),
   },
   {
     key: 'debugLineRenderer',
@@ -140,10 +137,7 @@ export const GPU_HANDLE_ROWS = [
     key: 'labelRendererNear',
     rebuildOnSwapFormat: true,
     construct: async (state: EngineState, deps: GpuHandleConstructDeps) =>
-      createLabelRenderer(deps.ctx.device, {
-        targetFormat: deps.ctx.format,
-        atlases: deps.fontAtlases,
-      }),
+      createLabelRenderer(deps.ctx.device, { targetFormat: deps.ctx.format }),
   },
 
   // The two label pick providers are NOT `rebuildOnSwapFormat` rows: they draw into the
@@ -163,7 +157,7 @@ export const GPU_HANDLE_ROWS = [
     // Draws into HDR (rgba16float), not the swap chain: no rebuildOnSwapFormat.
     key: 'label3DRenderer',
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createLabel3DRenderer(deps.ctx.device, HDR_TARGET_FORMAT, deps.fontAtlases),
+      createLabel3DRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
   },
   {
     key: 'bloomPyramid',
