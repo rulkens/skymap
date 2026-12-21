@@ -16,10 +16,10 @@ vi.mock('../../../../src/services/gpu/renderers/labels3d/utils/uploadLabels3D', 
 
 const ATLASES = { metricsByFont: {} };
 const gpu = { label3DRenderer: {} };
-const label3DSubsystems = (atlases: object | null = ATLASES) => ({
-  label3DGlyphs: { count: 0 },
+const label3DAssets = (atlases: object | null = ATLASES) => ({
   fontAtlases: { current: () => atlases },
 });
+const label3DSubsystems = () => ({ label3DGlyphs: { count: 0 } });
 
 describe('runLabel3DProducers', () => {
   it('uploads nothing and counts no glyphs before the font atlases land', () => {
@@ -27,7 +27,8 @@ describe('runLabel3DProducers', () => {
     const state = {
       label3DProducers: [{ id: 'p', produceLabels3D: () => ({ labels: [{}], awake: false }) }],
       gpu,
-      subsystems: label3DSubsystems(null),
+      assets: label3DAssets(null),
+      subsystems: label3DSubsystems(),
     } as unknown as EngineState;
 
     runLabel3DProducers(state, {} as FrameView);
@@ -46,6 +47,7 @@ describe('runLabel3DProducers', () => {
         },
       ],
       gpu,
+      assets: label3DAssets(),
       subsystems: label3DSubsystems(),
     } as unknown as EngineState;
 
@@ -67,6 +69,7 @@ describe('runLabel3DProducers', () => {
       ],
       visibilityEntries: [{ label: 'fixture', cluster: 'fixture', recession: 'strong' }],
       gpu,
+      assets: label3DAssets(),
       subsystems: label3DSubsystems(),
     } as unknown as EngineState;
     const ctx = { snapshot: { focusBlend: 1, focusPickId: null } } as unknown as FrameView;

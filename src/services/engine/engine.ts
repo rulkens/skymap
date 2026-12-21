@@ -197,11 +197,13 @@ export function createEngine(
       // initGpu swaps in the device-aware service. Consumers gate on `.enabled`.
       timingService: createDisabledGpuTimingService(),
     },
-    subsystems: {
+    assets: {
       fontAtlases: createAssetSlot<LoadedFontAtlases, void>({
         name: 'font-atlases',
         fetch: fontAtlasesFetcher,
       }),
+    },
+    subsystems: {
       labelDirectors: LABEL_DIRECTORS.map(createLabelDirectorState),
       label3DGlyphs: { count: 0 },
 

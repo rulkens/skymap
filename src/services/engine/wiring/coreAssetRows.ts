@@ -5,7 +5,7 @@ import { fontAtlasesAssetRow } from './fontAtlasesAssetRow';
 
 /** Core's own asset rows, composed ahead of the Layers' in `createLayers`. */
 export function coreAssetRows(
-  state: Pick<EngineState, 'gpu' | 'subsystems'>,
+  state: Pick<EngineState, 'assets' | 'gpu'>,
 ): readonly AssetWiringRow[] {
-  return [fontAtlasesAssetRow(state.subsystems), envBrdfAssetRow(state.gpu)];
+  return [fontAtlasesAssetRow(state.assets), envBrdfAssetRow(state.gpu)];
 }

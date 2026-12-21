@@ -4,6 +4,7 @@ import type { ViewRigKey } from '../frame/ViewRigKey';
 import type { EngineSettingsState } from '../../settings/EngineSettingsState';
 import type { EnginePickingState } from './EnginePickingState';
 import type { EngineGpuHandles } from '../handles/EngineGpuHandles';
+import type { EngineAssetHandles } from '../handles/EngineAssetHandles';
 import type { EngineSubsystemHandles } from '../handles/EngineSubsystemHandles';
 import type { CameraRuntime } from './CameraRuntime';
 import type { CubemapCaptureRuntimes } from './CubemapCaptureRuntimes';
@@ -63,6 +64,8 @@ export type EngineState = {
   ui: UiState;
   picking: EnginePickingState;
   gpu: EngineGpuHandles;
+  /** The slots of core's own asset rows. */
+  assets: EngineAssetHandles;
   subsystems: EngineSubsystemHandles;
   /** A getter onto `selectDesiredSwapFormat(store.getState())`; `applySwapFormat` drops a
    *  finished build whose format the store no longer wants. */

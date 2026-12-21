@@ -52,8 +52,8 @@ function harness(descriptions: readonly LabelDescription[]) {
   const state = {
     subsystems: {
       labelDirectors: [director],
-      fontAtlases: { current: () => ({ metricsByFont: LETTER_A_METRICS }) },
     },
+    assets: { fontAtlases: { current: () => ({ metricsByFont: LETTER_A_METRICS }) } },
     gpu: { labelRendererNear: null },
     viewRig: 'mono',
     selectionKindRows: [{ type: 'body', encodePick: () => JUPITER_PICK }],

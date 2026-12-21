@@ -1,4 +1,4 @@
-import type { EngineSubsystemHandles } from '../../../@types/engine/handles/EngineSubsystemHandles';
+import type { EngineAssetHandles } from '../../../@types/engine/handles/EngineAssetHandles';
 import type { AssetWiringRow } from '../../../@types/loading/AssetWiringRow';
 
 /**
@@ -6,11 +6,11 @@ import type { AssetWiringRow } from '../../../@types/loading/AssetWiringRow';
  * seen at first paint. Nothing commits: the label paths read the slot each frame.
  */
 export function fontAtlasesAssetRow(
-  subsystems: Pick<EngineSubsystemHandles, 'fontAtlases'>,
+  assets: Pick<EngineAssetHandles, 'fontAtlases'>,
 ): AssetWiringRow {
   return {
     key: 'font-atlases',
-    slot: subsystems.fontAtlases,
+    slot: assets.fontAtlases,
     req: () => undefined,
     demand: 'always',
     priority: -2,

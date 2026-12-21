@@ -207,9 +207,9 @@ function makeReadyState(subsystems: Record<string, unknown> = {}): EngineState {
       ...STUB_COMPOSITORS,
       label3DRenderer: {},
     },
+    assets: { fontAtlases: { current: () => ({ metricsByFont: {} }) } },
     subsystems: {
       ...base.subsystems,
-      fontAtlases: { current: () => ({ metricsByFont: {} }) },
       label3DGlyphs: { count: 0 },
       scheduler: { requestRender: vi.fn(), requestIdleFrame: vi.fn() },
       clipPlayer: { ...base.subsystems.clipPlayer, clipOpacityOf: () => 1 },
