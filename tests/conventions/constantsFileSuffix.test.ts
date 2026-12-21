@@ -117,7 +117,6 @@ const ALLOWED: readonly string[] = [
   'src/data/labels/captionPriorityScale.ts',
   'src/data/labels/domeLabelScale.ts',
   'src/data/labels/fillSpanRad.ts',
-  'src/data/labels/glyphInstanceBytes.ts',
   'src/data/labels/labelDeclutterPadPx.ts',
   'src/data/labels/labelDirectors.ts',
   'src/data/labels/labelFadeMs.ts',

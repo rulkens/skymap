@@ -63,7 +63,7 @@ describe('encodeLabelSource', () => {
     expect(into.f32[LABEL_RECORD_WORDS + 15]).toBe(Infinity);
     expect(into.anchorIds.slice(0, 2)).toEqual([null, 'earth']);
     expect(into.fadeKeys.slice(0, 2)).toEqual([null, 'planets']);
-    expect(into.glyphU32[10 * 2 + 8]).toBe(1);
+    expect(into.glyphs.labelIndex[2]).toBe(1);
   });
 
   it('a source is described again only when its change value differs', () => {

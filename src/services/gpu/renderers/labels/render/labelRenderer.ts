@@ -9,7 +9,6 @@
 import type { LabelRenderer } from '../@types/LabelRenderer';
 import type { LabelRendererOptions } from '../@types/LabelRendererOptions';
 import { FONT_IDS } from '../../../../../data/fonts';
-import { GLYPH_INSTANCE_BYTES } from '../../../../../data/labels/glyphInstanceBytes';
 import {
   LABEL_GLYPH_CAPACITY,
   LABEL_RECORD_CAPACITY,
@@ -25,6 +24,7 @@ import { textureSpec } from '../../../resources/textureSpec';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { OCCLUSION_DEPTH_UNIFORM_BYTES } from '../occlusionCoverageGroup';
+import { LABEL_GLYPH_VERTEX_LAYOUT } from './layouts/labelGlyphVertexLayout';
 import { LABEL_ATLAS_SAMPLER } from './samplers/labelAtlasSampler';
 import { labelPipeline } from './pipelines/labelPipeline';
 
@@ -53,7 +53,7 @@ export function createLabelRenderer(
           LABEL_RECORD_CAPACITY * LABEL_RECORD_WORDS * Float32Array.BYTES_PER_ELEMENT,
         ),
         styles: storageBuffer(styleTable.byteLength, { initial: styleTable }),
-        glyphs: vertexBuffer(LABEL_GLYPH_CAPACITY * GLYPH_INSTANCE_BYTES),
+        glyphs: vertexBuffer(LABEL_GLYPH_CAPACITY * LABEL_GLYPH_VERTEX_LAYOUT[1].arrayStride),
         corners: vertexBuffer(UNIT_QUAD_STRIP_CORNERS.byteLength, UNIT_QUAD_STRIP_CORNERS),
         depthFrame: uniformBuffer(OCCLUSION_DEPTH_UNIFORM_BYTES),
         // One 2D-array texture, a layer per font. RENDER_ATTACHMENT is required by

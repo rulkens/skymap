@@ -6,7 +6,7 @@ import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createLabelRenderer } from '../../../../../src/services/gpu/renderers/labels/render/labelRenderer';
 import { parseFontMetrics } from '../../../../../src/services/gpu/labelLayout/fontMetrics';
 import type { LoadedFontAtlases } from '../../../../../src/@types/rendering/LoadedFontAtlases';
-import { GLYPH_INSTANCE_BYTES } from '../../../../../src/data/labels/glyphInstanceBytes';
+import { LABEL_GLYPH_VERTEX_LAYOUT } from '../../../../../src/services/gpu/renderers/labels/render/layouts/labelGlyphVertexLayout';
 import { LABEL_RECORD_WORDS } from '../../../../../src/data/labels/labelRecordLayout';
 import { LABEL_TEXT_PX } from '../../../../../src/data/labels/labelTextPx';
 import { STAGE_CAMERA, stageRecords } from '../../../../helpers/labels/labelStageFixture';
@@ -101,14 +101,16 @@ describe('LabelRenderer set', () => {
     uploads();
     uploadLabelRecords(renderer, records);
     expect(uploads()).toEqual([
-      { label: 'label.glyphs', words: (3 * GLYPH_INSTANCE_BYTES) / 4 },
+      { label: 'label.glyphs', words: (3 * LABEL_GLYPH_VERTEX_LAYOUT[1].arrayStride) / 4 },
       { label: 'label.records', words: 2 * LABEL_RECORD_WORDS },
     ]);
     uploadLabelRecords(renderer, records);
     expect(uploads()).toEqual([]);
     records.generation++;
     uploadLabelRecords(renderer, records);
-    expect(uploads()).toEqual([{ label: 'label.glyphs', words: (3 * GLYPH_INSTANCE_BYTES) / 4 }]);
+    expect(uploads()).toEqual([
+      { label: 'label.glyphs', words: (3 * LABEL_GLYPH_VERTEX_LAYOUT[1].arrayStride) / 4 },
+    ]);
   });
 });
 
