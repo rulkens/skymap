@@ -4,18 +4,7 @@
 // redeclare @group/@binding over these structs; WGSL accepts the repeat as
 // long as the layout matches, which importing one struct guarantees.
 
-import package::lib::camera::CameraUniforms;
-
-// @group(0), packed per pick — 96 bytes:
-//   0  cam          CameraUniforms (80 B)
-//   80 camPosWorld  vec3<f32>   } the two facts the apparent-size
-//   92 pxPerRad     f32         } derivation reads, as points/vertexBody.wesl does
-// The vec3 at 80 is already 16-aligned, so no pad precedes it.
-struct Uniforms {
-  cam: CameraUniforms,
-  camPosWorld: vec3<f32>,
-  pxPerRad: f32,
-};
+// The @group(0) camera block is lib/camera.wesl's CameraPosUniforms, packed per pick.
 
 // @group(2), written once at construction — 32 bytes, all scene constants:
 //   0  centerWorld  vec3<f32>  (Sgr A*)      16 radiusMpc  f32 (MILKY_WAY_RADIUS_MPC)

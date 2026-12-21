@@ -93,6 +93,19 @@ struct CameraUniforms {
   _pad0:      f32,
 };
 
+// The camera prefix alone: renderers whose per-draw state rides instance attributes.
+struct CameraOnlyUniforms {
+  cam: CameraUniforms,
+};
+
+// The prefix plus the camera's world position and the pixels-per-radian factor, at
+// offsets 80 and 92 (96 bytes): what a billboard needs to derive its apparent size.
+struct CameraPosUniforms {
+  cam: CameraUniforms,
+  camPosWorld: vec3<f32>,
+  pxPerRad: f32,
+};
+
 // ── worldToClip ─────────────────────────────────────────────────────
 //
 // The single most-repeated camera operation: take a world-space point

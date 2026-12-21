@@ -8,7 +8,7 @@
 // frame to frame as it drifts (bloom flicker). Deeper levels are already smooth,
 // so they take the cheaper /8 path.
 
-import package::bloom::io::FullscreenOut;
+import package::lib::fullscreenTri::FullscreenOut;
 
 struct DownsampleUniforms {
   texel: vec2<f32>,

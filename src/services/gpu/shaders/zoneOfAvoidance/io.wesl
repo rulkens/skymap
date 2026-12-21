@@ -61,13 +61,3 @@ struct Uniforms {
   windowNdcCentre: vec2<f32>,
   windowNdcHalf: vec2<f32>,
 };
-
-// ── Vertex-to-fragment interface ────────────────────────────────────
-
-struct VsOut {
-  @builtin(position) clipPos: vec4<f32>,
-  // Canvas NDC of this fragment, interpolated linearly across the quad;
-  // the target's own NDC only when the window is the whole canvas. The
-  // fragment builds the view ray from it.
-  @location(0) ndc: vec2<f32>,
-};

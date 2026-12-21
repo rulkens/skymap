@@ -4,7 +4,7 @@
 // folded into hdr through one bilinear tap, so the skirt is smooth by
 // construction. Taps past the frame read zero: light out of frame does not scatter.
 
-import package::bloom::io::FullscreenOut;
+import package::lib::fullscreenTri::FullscreenOut;
 
 struct VeilUniforms {
   // One source texel along the blur axis, in uv; zero on the other axis.

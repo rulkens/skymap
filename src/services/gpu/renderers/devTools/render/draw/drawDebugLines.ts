@@ -13,7 +13,7 @@ const INSTANCE_FLOATS = DEBUG_LINE_INSTANCE_LAYOUT.arrayStride / 4;
 // Lines go up in chunks through this scratch, so a long route allocates nothing and the scratch stays small.
 const CHUNK_LINES = 256;
 const CHUNK = new Float32Array(CHUNK_LINES * INSTANCE_FLOATS);
-const CAMERA_SCRATCH = new Float32Array(VERTEX.structs.Uniforms.uniform.size / 4);
+const CAMERA_SCRATCH = new Float32Array(VERTEX.structs.CameraOnlyUniforms.uniform.size / 4);
 
 /**
  * Upload `lines` (clamped to the buffer's capacity) and draw them as thick screen-aligned quads;
@@ -46,7 +46,7 @@ export const drawDebugLines: DrawFn<
     );
   }
 
-  writeUniforms(VERTEX.structs.Uniforms.uniform, CAMERA_SCRATCH, {
+  writeUniforms(VERTEX.structs.CameraOnlyUniforms.uniform, CAMERA_SCRATCH, {
     cam: { viewProj, viewportPx: viewportSize, pxPerRad },
   });
   device.queue.writeBuffer(resources.uniforms, 0, CAMERA_SCRATCH);

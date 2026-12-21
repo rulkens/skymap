@@ -6,7 +6,7 @@
 // adds the film look around the curve; the plain variant compiles none of it.
 
 import package::compositor::io::CompositorUniforms;
-import package::compositor::io::VSOut;
+import package::lib::fullscreenTri::FullscreenOut;
 import package::lib::tonemap::applyLinear;
 import package::lib::tonemap::applyReinhard;
 import package::lib::tonemap::applyAsinh;
@@ -79,7 +79,7 @@ fn filmGrade(colour: vec3<f32>, uv: vec2<f32>) -> vec3<f32> {
 }
 
 @fragment
-fn fs(in: VSOut) -> @location(0) vec4<f32> {
+fn fs(in: FullscreenOut) -> @location(0) vec4<f32> {
   // 'textureSample' takes implicit derivatives, so it stays out of any branch
   // that could vary across a quad; the film taps use 'textureSampleLevel'.
   var sample = textureSample(srcTex, srcSamp, in.uv);

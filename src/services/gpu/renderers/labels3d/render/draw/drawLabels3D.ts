@@ -7,7 +7,7 @@ import { texture2dArrayView } from '../../../../resources/texture2dArrayView';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { LABEL3D_LAYOUT } from '../layouts/label3DLayout';
 
-const CAMERA = VERTEX.structs.Uniforms.uniform;
+const CAMERA = VERTEX.structs.CameraOnlyUniforms.uniform;
 const CAMERA_SCRATCH = new Float32Array(CAMERA.size / 4);
 
 /** Draw the `glyphCount` instances the last `uploadLabels3D` wrote, additively. */

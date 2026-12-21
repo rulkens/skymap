@@ -54,12 +54,3 @@ struct Uniforms {
   cameraPosGpc: vec3<f32>,
   fadeAlpha: f32,
 };
-
-// ── Vertex-to-fragment interface ────────────────────────────────────
-
-struct VsOut {
-  @builtin(position) clipPos: vec4<f32>,
-  // NDC of this fragment in [-1, 1]², interpolated linearly across the
-  // fullscreen quad.  The fragment builds the view ray from it.
-  @location(0) ndc: vec2<f32>,
-};

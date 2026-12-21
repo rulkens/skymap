@@ -24,8 +24,3 @@ struct Uniforms {
   rect: vec4<f32>,
   spheres: array<Sphere, 4>,
 };
-
-struct VsOut {
-  @builtin(position) clipPos: vec4<f32>,
-  @location(0) ndc: vec2<f32>,
-};
