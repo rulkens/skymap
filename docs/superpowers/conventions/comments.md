@@ -111,6 +111,12 @@ where editing this file alone breaks something in another.
 
   Before (resource): "CPU memory the renderer's functions refill each frame..." After: "A
   fixed-size CPU array that a renderer refills before each upload, such as instance data."
+- **A symbol's description sits on the symbol.** The doc comment goes directly above the
+  declaration, after the imports, never as a file header above them. In a one-symbol file
+  there is no separate module header. Before: a header "earthPipeline: Earth's lit-sphere
+  pipeline; `cullMode` is the one variant" above the imports. After, above `export function
+  earthPipeline`: "The pipeline that draws the lit, textured Earth; `cullMode` flips for a
+  mirrored view."
 - **Decorative banners.** A box-drawing divider carrying no information is
   formatting, not documentation.
 

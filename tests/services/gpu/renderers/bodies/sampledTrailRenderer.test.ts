@@ -46,10 +46,10 @@ describe('sampledTrailRenderer', () => {
   it('uploads the track buffer once per tracks array', async () => {
     const { device, trails } = await setup();
     const tracks = [track()];
-    uploadTrailGeometry(trails, tracks);
-    uploadTrailGeometry(trails, tracks);
+    const first = uploadTrailGeometry(trails, tracks, null);
+    expect(uploadTrailGeometry(trails, tracks, first)).toBe(first);
     expect(device.calls.writeBuffer).toHaveLength(1);
-    uploadTrailGeometry(trails, [track()]);
+    uploadTrailGeometry(trails, [track()], first);
     expect(device.calls.writeBuffer).toHaveLength(2);
   });
 
@@ -62,21 +62,21 @@ describe('sampledTrailRenderer', () => {
       near: [],
     };
     const tracks = [long];
-    uploadTrailGeometry(trails, tracks);
+    const upload = uploadTrailGeometry(trails, tracks, null);
     const buffer = trails.resources.geometry.current!;
     expect(buffer.size).toBeGreaterThanOrEqual(vertices * SAMPLED_TRAIL_VERTEX_STRIDE);
     const write = device.calls.writeBuffer.at(-1)!;
     expect(write.buffer).toBe(buffer);
     expect((write.data as Float32Array).length).toBe(vertices * 6);
     // The key survives the regrow, so the same tracks array is not uploaded twice.
-    uploadTrailGeometry(trails, tracks);
+    uploadTrailGeometry(trails, tracks, upload);
     expect(device.calls.writeBuffer.at(-1)).toBe(write);
   });
 
   it('gives draw i uniform slot i', async () => {
     const { device, trails } = await setup();
     const tracks = [track()];
-    uploadTrailGeometry(trails, tracks);
+    const upload = uploadTrailGeometry(trails, tracks, null);
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
     const one = {
       piece: tracks[0]!.whole,
@@ -88,7 +88,7 @@ describe('sampledTrailRenderer', () => {
       fadeMpc: [0, 0, 0] as const,
       fadeRadiusMpc: 0,
     };
-    drawSampledTrails(pass, trails, frame, [one, one]);
+    drawSampledTrails(pass, trails, upload, frame, [one, one]);
     const groups = commandsNamed(device.calls.passes.at(-1)!.commands, 'setBindGroup');
     expect(groups.map((c) => c.args[2])).toEqual([[0], [SAMPLED_TRAIL_SLOT_STRIDE]]);
   });

@@ -60,6 +60,9 @@ export function createSurfaceTileRenderer(
           MESH_SHADOW_CASTERS_BYTES,
         ),
         meshShadowSampler: SURFACE_TILE_MESH_SHADOW_SAMPLER,
+        noMeshCasters: scratch('surface-tile-no-mesh-casters', {
+          bytes: MESH_SHADOW_CASTERS_BYTES,
+        }),
         meshShadowStandIn: SURFACE_TILE_MESH_SHADOW_STAND_IN,
       },
     }),

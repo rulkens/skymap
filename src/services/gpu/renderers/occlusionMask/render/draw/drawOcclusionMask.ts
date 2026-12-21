@@ -2,11 +2,10 @@ import type { Vec2 } from '../../../../../../../packages/shared/src/@types/math/
 import type { OcclusionMaskDef } from '../../../../../../@types/rendering/OcclusionMaskDef';
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { SampledDepthSceneOcclusion } from '../../../../../../@types/rendering/SampledDepthSceneOcclusion';
-import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
 import {
   OCCLUSION_COVERAGE_GROUP_INDEX,
-  OCCLUSION_COVERAGE_LAYOUT,
   createOcclusionCoverageBindGroup,
   writeOcclusionDepthFrame,
 } from '../../../labels/occlusionCoverageGroup';
@@ -14,8 +13,7 @@ import { OCCLUSION_MASK_EMPTY_LAYOUT } from '../layouts/occlusionMaskEmptyLayout
 
 /**
  * Write the mask for `scene` (the overlay joint this view resolved) into a target of
- * `viewportPx`. Both bind groups are rebuilt per draw: `reconcile()` replaces the views the
- * joint wraps.
+ * `viewportPx`.
  */
 export const drawOcclusionMask: DrawFn<
   OcclusionMaskDef,
@@ -25,17 +23,7 @@ export const drawOcclusionMask: DrawFn<
   writeOcclusionDepthFrame(device, resources.depthFrame, scene.frame, viewportPx);
   pass.setBindGroup(
     OCCLUSION_COVERAGE_GROUP_INDEX,
-    createOcclusionCoverageBindGroup(
-      device,
-      bindGroupLayout(device, OCCLUSION_COVERAGE_LAYOUT),
-      scene,
-      resources.depthFrame,
-    ),
+    createOcclusionCoverageBindGroup(device, scene, resources.depthFrame),
   );
-  const emptyGroup = device.createBindGroup({
-    label: 'occlusionMask-bg',
-    layout: bindGroupLayout(device, OCCLUSION_MASK_EMPTY_LAYOUT),
-    entries: [],
-  });
-  drawFullscreen(pass, pipelines.mask, emptyGroup);
+  drawFullscreen(pass, pipelines.mask, cachedBindGroup(device, OCCLUSION_MASK_EMPTY_LAYOUT));
 };

@@ -11,6 +11,7 @@ import { CAMERA_UNIFORM_BYTES } from '../../../lib/cameraUniforms';
 import { UNIT_QUAD_STRIP_CORNERS } from '../../../lib/unitQuad';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
+import { scratch } from '../../../resources/scratch';
 import { storageBuffer } from '../../../resources/storageBuffer';
 import { textureSpec } from '../../../resources/textureSpec';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
@@ -49,6 +50,12 @@ export function createLabel3DRenderer(
           UNIT_QUAD_STRIP_CORNERS.byteLength,
           UNIT_QUAD_STRIP_CORNERS,
         ),
+        labelStaging: scratch('label3d-label-staging', {
+          floats: (LABEL3D_MAX_LABELS * VERTEX.structs.Label3DData.storage.size) / 4,
+        }),
+        glyphStaging: scratch('label3d-glyph-staging', {
+          bytes: LABEL3D_MAX_GLYPHS * LABEL3D_GLYPH_INSTANCE_BYTES,
+        }),
         // One texture_2d_array layer per registered font; a glyph's fontIndex picks the layer.
         atlas: textureSpec('label3d-atlas', {
           size: [atlas.width, atlas.height, FONT_IDS.length],

@@ -20,4 +20,5 @@ export type PassState = Pick<
   | 'frameIndex'
   | 'terrainHorizonAt'
   | 'meshShadows'
+  | 'sampledTrailUpload'
 >;

@@ -6,9 +6,9 @@
  */
 import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { bufferEntry } from '../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import type { SceneCameraView } from './sceneCameraView';
 import { SCENE_CAMERA_BYTES, writeSceneCamera } from './writeSceneCamera';
+import { cachedBindGroup } from '../../../../src/services/gpu/resources/cachedBindGroup';
 import { gpuBuffer } from '../../../../src/services/gpu/resources/gpuBuffer';
 
 /** Group 0 of every scene pipeline; only the vertex stages read `cam`. */
@@ -30,11 +30,7 @@ export function createSceneCameraUniform(device: GPUDevice): SceneCameraUniform 
     SCENE_CAMERA_BYTES,
   );
   const scratch = new Float32Array(SCENE_CAMERA_BYTES / 4);
-  const bindGroup = device.createBindGroup({
-    label: 'scene-camera',
-    layout: bindGroupLayout(device, SCENE_CAMERA_LAYOUT),
-    entries: [{ binding: 0, resource: { buffer } }],
-  });
+  const bindGroup = cachedBindGroup(device, SCENE_CAMERA_LAYOUT, buffer);
 
   return {
     bindGroup,

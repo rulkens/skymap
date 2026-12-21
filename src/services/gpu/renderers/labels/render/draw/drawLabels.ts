@@ -3,7 +3,6 @@ import type { LabelRecordView } from '../../../../../../@types/rendering/LabelRe
 import type { OverlaySceneOcclusion } from '../../../../../../@types/rendering/OverlaySceneOcclusion';
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { LabelDef } from '../../@types/LabelDef';
-import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import VERTEX from '../../../../shaders/labels/vertex.wesl?static';
 import { LABEL_EM_PX_RETUNE } from '../../../../../../data/labels/labelSizingDefaults';
 import {
@@ -11,12 +10,11 @@ import {
   SELECTED_LABEL_WHITEN,
 } from '../../../../../../data/labels/labelHighlightWhiten';
 import { LABEL_TEXT_PX } from '../../../../../../data/labels/labelTextPx';
-import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { texture2dArrayView } from '../../../../resources/texture2dArrayView';
 import {
   OCCLUSION_COVERAGE_GROUP_INDEX,
-  OCCLUSION_COVERAGE_LAYOUT,
   createOcclusionCoverageBindGroup,
   writeOcclusionDepthFrame,
 } from '../../occlusionCoverageGroup';
@@ -26,7 +24,6 @@ import { LABEL_LAYOUT } from '../layouts/labelLayout';
 import { LABEL_OCCLUSION_MASK_LAYOUT } from '../layouts/labelOcclusionMaskLayout';
 
 const RECORD_UNIFORMS = VERTEX.structs.RecordUniforms.uniform;
-const UNIFORM_SCRATCH = new Float32Array(RECORD_UNIFORMS.size / 4);
 
 /**
  * Draw the records (leaders first, so the glyphs composite over the line where they meet; the
@@ -42,7 +39,7 @@ export const drawLabels: DrawFn<
   const { device, pipelines, resources } = labels;
   const { projection } = view;
 
-  writeUniforms(RECORD_UNIFORMS, UNIFORM_SCRATCH, {
+  writeUniformBuffer(device, resources.uniforms, RECORD_UNIFORMS, {
     out: { ...projection, kind: OUTPUT_PROJECTION_KIND_CODE[projection.kind] },
     hoveredPick: view.hoveredPick ?? 0,
     selectedPick: view.selectedPick ?? 0,
@@ -52,19 +49,13 @@ export const drawLabels: DrawFn<
     hoveredWhiten: HOVERED_LABEL_WHITEN,
     selectedWhiten: SELECTED_LABEL_WHITEN,
   });
-  device.queue.writeBuffer(resources.uniforms, 0, UNIFORM_SCRATCH);
 
   let leaders = pipelines.plainLeaders;
   let glyphs = pipelines.plainGlyphs;
   if (scene?.kind === 'mask') {
-    // Rebuilt per draw, as the coverage group is: `reconcile()` replaces the view.
     pass.setBindGroup(
       OCCLUSION_COVERAGE_GROUP_INDEX,
-      device.createBindGroup({
-        label: 'label-occlusion-mask-bg',
-        layout: bindGroupLayout(device, LABEL_OCCLUSION_MASK_LAYOUT),
-        entries: [{ binding: 0, resource: scene.maskView }],
-      }),
+      cachedBindGroup(device, LABEL_OCCLUSION_MASK_LAYOUT, scene.maskView),
     );
     leaders = pipelines.maskLeaders;
     glyphs = pipelines.maskGlyphs;
@@ -72,12 +63,7 @@ export const drawLabels: DrawFn<
     writeOcclusionDepthFrame(device, resources.depthFrame, scene.frame, projection.sizePx);
     pass.setBindGroup(
       OCCLUSION_COVERAGE_GROUP_INDEX,
-      createOcclusionCoverageBindGroup(
-        device,
-        bindGroupLayout(device, OCCLUSION_COVERAGE_LAYOUT),
-        scene,
-        resources.depthFrame,
-      ),
+      createOcclusionCoverageBindGroup(device, scene, resources.depthFrame),
     );
     leaders = pipelines.occludeLeaders;
     glyphs = pipelines.occludeGlyphs;

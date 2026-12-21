@@ -3,8 +3,8 @@ import type { RendererDef } from '../../@types/rendering/RendererDef';
 import { createResource } from './resources/createResource';
 
 /**
- * The only maker of a `Renderer`: materialises every resource the def declares. Pipelines are
- * not built here; `ready()` compiles `specs` when a row first asks.
+ * Turns a renderer definition into a renderer: creates every GPU buffer, texture and sampler its
+ * `resources` declare. Pipelines are compiled later, by `ready()`, the first time a row draws with it.
  */
 export function createRenderer<D extends RendererDef>(device: GPUDevice, def: D): Renderer<D> {
   const resources: Record<string, unknown> = {};

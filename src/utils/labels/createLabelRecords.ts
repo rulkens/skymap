@@ -29,6 +29,7 @@ export function createLabelRecords(
     toggleAddresses: [],
     encoded: new Map(),
     generation: 0,
+    uploadedGeneration: new WeakMap(),
     dirtyFrom: 0,
     dirtyTo: 0,
   };

@@ -38,6 +38,7 @@ import type { SampledDepthKmFrame } from '../../../../@types/rendering/SampledDe
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { cachedBindGroup } from '../../resources/cachedBindGroup';
 import { gpuBuffer } from '../../resources/gpuBuffer';
 
 // The group index the overlay pipelines bind this joint at. Named once here
@@ -80,16 +81,9 @@ export const OCCLUSION_DEPTH_CAM_POS_OFFSET = 64; // mat4x4<f32>
 export const OCCLUSION_DEPTH_VIEWPORT_OFFSET = 80;
 export const OCCLUSION_DEPTH_UNIFORM_BYTES = 96;
 
-// One scratch for all three overlay drawRenderers: `writeBuffer` copies at call
-// time, so nothing outlives the call that filled it.
-const frameScratch = new ArrayBuffer(OCCLUSION_DEPTH_UNIFORM_BYTES);
-const frameInvMvp = new Float32Array(frameScratch, OCCLUSION_DEPTH_INV_MVP_OFFSET, 16);
-const frameCamPosKm = new Float32Array(frameScratch, OCCLUSION_DEPTH_CAM_POS_OFFSET, 3);
-const frameViewportPx = new Float32Array(frameScratch, OCCLUSION_DEPTH_VIEWPORT_OFFSET, 2);
-
 /** Upload the binding-2 record. A null frame always arrives with the
  *  far-cleared placeholder view, so the shader never reads invMvp/camPosKm
- *  in that case — skip writing them rather than fill in an unread value. */
+ *  in that case: only the viewport is written then. */
 export function writeOcclusionDepthFrame(
   device: GPUDevice,
   buffer: GPUBuffer,
@@ -97,28 +91,31 @@ export function writeOcclusionDepthFrame(
   viewportPx: Readonly<Vec2>,
 ): void {
   if (frame !== null) {
-    frameInvMvp.set(frame.invMvp);
-    frameCamPosKm.set(frame.camPosKm);
+    const camera = new Float32Array(OCCLUSION_DEPTH_VIEWPORT_OFFSET / 4);
+    camera.set(frame.invMvp, OCCLUSION_DEPTH_INV_MVP_OFFSET / 4);
+    camera.set(frame.camPosKm, OCCLUSION_DEPTH_CAM_POS_OFFSET / 4);
+    device.queue.writeBuffer(buffer, 0, camera);
   }
-  frameViewportPx.set(viewportPx);
-  device.queue.writeBuffer(buffer, 0, frameScratch);
+  device.queue.writeBuffer(
+    buffer,
+    OCCLUSION_DEPTH_VIEWPORT_OFFSET,
+    new Float32Array([viewportPx[0], viewportPx[1]]),
+  );
 }
 
+/** The group-1 bind group for `scene`; a resized target's new views make a new group. */
 export function createOcclusionCoverageBindGroup(
   device: GPUDevice,
-  layout: GPUBindGroupLayout,
   scene: SampledDepthSceneOcclusion,
   frameBuffer: GPUBuffer,
 ): GPUBindGroup {
-  return device.createBindGroup({
-    label: 'occlusion-coverage-bg',
-    layout,
-    entries: [
-      { binding: 0, resource: scene.colorView },
-      { binding: 1, resource: scene.depthView },
-      { binding: 2, resource: { buffer: frameBuffer } },
-    ],
-  });
+  return cachedBindGroup(
+    device,
+    OCCLUSION_COVERAGE_LAYOUT,
+    scene.colorView,
+    scene.depthView,
+    frameBuffer,
+  );
 }
 
 /** The binding-2 buffer an occluding renderer owns, one per instance. */

@@ -7,7 +7,10 @@ import { describe, expect, it } from 'vitest';
 import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
 import { compiled } from '../../../../../helpers/gpu/trivialPipelineSpec';
 import type { SampledDepthSceneOcclusion } from '../../../../../../src/@types/rendering/SampledDepthSceneOcclusion';
-import { OCCLUSION_COVERAGE_GROUP_INDEX } from '../../../../../../src/services/gpu/renderers/labels/occlusionCoverageGroup';
+import {
+  OCCLUSION_COVERAGE_GROUP_INDEX,
+  OCCLUSION_COVERAGE_LAYOUT,
+} from '../../../../../../src/services/gpu/renderers/labels/occlusionCoverageGroup';
 import { drawOcclusionMask } from '../../../../../../src/services/gpu/renderers/occlusionMask/render/draw/drawOcclusionMask';
 import { ready } from '../../../../../../src/services/gpu/ready';
 import { createOcclusionMaskRenderer } from '../../../../../../src/services/gpu/renderers/occlusionMask/render/occlusionMaskRenderer';
@@ -29,7 +32,9 @@ describe('createOcclusionMaskRenderer', () => {
     expect(Array.from(device.calls.createPipelineLayout[0]!.bindGroupLayouts)).toHaveLength(
       OCCLUSION_COVERAGE_GROUP_INDEX + 1,
     );
-    const joint = device.calls.createBindGroup.find((d) => d.label === 'occlusion-coverage-bg')!;
+    const joint = device.calls.createBindGroup.find(
+      (d) => d.label === OCCLUSION_COVERAGE_LAYOUT.label,
+    )!;
     const commands = device.calls.passes[0]!.commands;
     expect(
       commands.find(

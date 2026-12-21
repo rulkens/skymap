@@ -44,7 +44,8 @@ export const sampledTrailsPass = defineContentPass({
     const states = sceneBodyStates(state, ctx);
     const ids = groups.flatMap((group) => group.rows.map((row) => row.id));
     const trails = memoSampledTrails(trajectoryRegistry.version(), ids);
-    uploadTrailGeometry(renderer, trails);
+    const upload = uploadTrailGeometry(renderer, trails, state.sampledTrailUpload.last);
+    state.sampledTrailUpload.last = upload;
     const draws: SampledTrailDraw[] = [];
 
     for (const group of groups) {
@@ -89,6 +90,7 @@ export const sampledTrailsPass = defineContentPass({
     drawSampledTrails(
       pass,
       renderer,
+      upload,
       {
         vp: near0OverlayVpF32(
           rebaseViewProj(view.slab.vp, view.camPos),
