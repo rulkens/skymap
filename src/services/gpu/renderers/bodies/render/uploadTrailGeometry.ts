@@ -8,9 +8,6 @@ import { ensureBufferBytes } from '../../../resources/ensureBufferBytes';
 import { SAMPLED_TRAIL_VERTEX_LAYOUT } from './layouts/sampledTrailVertexLayout';
 import type { TrailGeometryUpload } from '../@types/TrailGeometryUpload';
 
-// Keyed by the renderer's own geometry slot, so a rebuilt renderer (fresh slot) uploads again.
-const uploads = new WeakMap<object, TrailGeometryUpload>();
-
 /**
  * Puts every piece of `tracks` (the Sun trail and each planet stay, hi/lo split) in the renderer's
  * one track buffer, growing it to fit, and returns where each piece starts. While `tracks` is the
@@ -21,7 +18,7 @@ export function uploadTrailGeometry(
   tracks: readonly SampledTrail[],
 ): TrailGeometryUpload {
   const { device, resources } = trails;
-  const last = uploads.get(resources.geometry);
+  const last = resources.geometry.uploaded as TrailGeometryUpload | null;
   if (last?.tracks === tracks) return last;
 
   const pieces = tracks.flatMap((t) => [t.whole, ...t.near.map((n) => n.piece)]);
@@ -40,6 +37,6 @@ export function uploadTrailGeometry(
   const buffer = ensureBufferBytes(device, resources.geometry, total * layout.arrayStride);
   if (total > 0) writeVertices(device, buffer, layout, { aHi, aLo }, total);
   const upload = { tracks, firstVertex };
-  uploads.set(resources.geometry, upload);
+  resources.geometry.uploaded = upload;
   return upload;
 }

@@ -19,5 +19,6 @@ export function createBufferSlot(spec: ResizableBufferSpec, label: string): Buff
       (spec.copySource ? GPUBufferUsage.COPY_SRC : 0),
     initialBytes: spec.initialBytes ?? 0,
     current: null,
+    uploaded: null,
   };
 }

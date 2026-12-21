@@ -7,4 +7,6 @@ export type BufferSlot = {
   readonly usage: GPUBufferUsageFlags;
   readonly initialBytes: number;
   current: GPUBuffer | null;
+  /** What the caller last wrote into `current`, kept so an unchanged write is skipped; null after `clearBuffer`. Its shape is the caller's. */
+  uploaded: object | null;
 };
