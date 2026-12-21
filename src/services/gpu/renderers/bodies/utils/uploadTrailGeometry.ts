@@ -5,7 +5,7 @@ import type { SampledTrailDef } from '../@types/SampledTrailDef';
 import { writeVertices } from '../../../../../utils/gpu/writeVertices';
 import { writeHiLoColumns } from '../../../../../utils/math/writeHiLoColumns';
 import { ensureBufferBytes } from '../../../resources/ensureBufferBytes';
-import { SAMPLED_TRAIL_VERTEX_LAYOUT } from './layouts/sampledTrailVertexLayout';
+import { SAMPLED_TRAIL_VERTEX_LAYOUT } from '../render/layouts/sampledTrailVertexLayout';
 import type { TrailGeometryUpload } from '../@types/TrailGeometryUpload';
 
 /**
