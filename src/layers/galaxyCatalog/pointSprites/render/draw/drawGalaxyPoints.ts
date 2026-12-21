@@ -8,7 +8,7 @@ import { GALAXY_FADE_UNIFORMS } from '../../data/galaxyFadeUniforms';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 import { GALAXY_CATALOG_SOURCES } from '../../../sources/galaxyCatalogSources';
-import { bufferBindGroup } from '../../../../../services/gpu/resources/bufferBindGroup';
+import { sizedBufferBinding } from '../../../../../services/gpu/resources/sizedBufferBinding';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { UNIFORM_SLOT_STRIDE } from '../../../../../services/gpu/resources/uniformSlotStride';
 import { GALAXY_POINT_UNIFORM_LAYOUT } from '../../data/galaxyPointUniformLayout';
@@ -36,12 +36,10 @@ export const drawGalaxyPoints: DrawFn<
   pass.setPipeline(pipelines.points);
   pass.setBindGroup(
     0,
-    bufferBindGroup(
+    cachedBindGroup(
       device,
       GALAXY_POINT_LAYOUT,
-      uniforms,
-      offset,
-      GALAXY_POINT_UNIFORM_LAYOUT.size,
+      sizedBufferBinding(uniforms, GALAXY_POINT_UNIFORM_LAYOUT.size, offset),
     ),
   );
   // @group(3): the engine's shared focus group, written once per frame; bound once, not per source.
@@ -62,12 +60,10 @@ export const drawGalaxyPoints: DrawFn<
     );
     pass.setBindGroup(
       1,
-      bufferBindGroup(
+      cachedBindGroup(
         device,
         FADE_UNIFORMS_LAYOUT,
-        catalog.fade,
-        offset,
-        GALAXY_FADE_UNIFORMS.size,
+        sizedBufferBinding(catalog.fade, GALAXY_FADE_UNIFORMS.size, offset),
       ),
     );
     pass.setBindGroup(2, cachedBindGroup(device, SOURCE_UNIFORMS_LAYOUT, catalog.source));

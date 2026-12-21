@@ -28,10 +28,8 @@ export function createBodyMapLayers(device: GPUDevice, spec: MapLayersSpec): Bod
   }
   return {
     spec,
-    layout: bindGroupLayout(device, spec.layout),
     sampler: sampler(device, spec.sampler),
     placeholders,
     committed: new Map(),
-    bindGroup: null,
   };
 }

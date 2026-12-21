@@ -9,7 +9,7 @@ import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { registry } from '../../../../services/gpu/resources/registry';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { VIEW_SLOT_COUNT } from '../../../../utils/gpu/createViewSlotUniformRing';
+import { VIEW_SLOT_COUNT } from '../../../../data/rendering/viewSlotCount';
 import { CUT_STREAM_BYTES } from '../../../../services/gpu/octree/octreeCutLayout';
 import type { StarCatalogId } from '../../@types/StarCatalogId';
 import { starCutPipeline } from '../../octreeCut/render/pipelines/starCutPipeline';

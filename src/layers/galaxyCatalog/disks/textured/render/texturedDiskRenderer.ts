@@ -14,7 +14,7 @@ import { rendererDef } from '../../../../../services/gpu/rendererDef';
 import { samplerSpec } from '../../../../../services/gpu/resources/samplerSpec';
 import { scratch } from '../../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
-import { VIEW_SLOT_COUNT } from '../../../../../utils/gpu/createViewSlotUniformRing';
+import { VIEW_SLOT_COUNT } from '../../../../../data/rendering/viewSlotCount';
 import { vertexBuffer } from '../../../../../services/gpu/resources/vertexBuffer';
 import { BYTES_PER_INSTANCE } from '../../quad/data/quadInstanceLayout';
 import { TEXTURED_DISK_MAX_INSTANCES } from '../data/texturedDiskMaxInstances';

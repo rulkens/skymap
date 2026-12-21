@@ -9,7 +9,8 @@
  */
 
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { cachedBindGroup } from '../resources/cachedBindGroup';
+import { sizedBufferBinding } from '../resources/sizedBufferBinding';
 import { pipeline } from '../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { PREFILTER_CUBE_LAYOUT, PREFILTER_PARAMS_BYTES } from './prefilterCubeGgxPipelines';
 
@@ -60,23 +61,18 @@ export function prefilterCubeGgx(
   });
   device.queue.writeBuffer(paramsBuffer, 0, params);
 
-  const bindGroup = device.createBindGroup({
-    label: 'prefilterCube-bg',
-    layout: bindGroupLayout(device, PREFILTER_CUBE_LAYOUT),
-    entries: [
-      {
-        binding: 0,
-        resource: cube.createView({
-          label: 'prefilterCube-src',
-          dimension: 'cube',
-          baseMipLevel: 0,
-          mipLevelCount: 1,
-        }),
-      },
-      { binding: 1, resource: sampler },
-      { binding: 2, resource: { buffer: paramsBuffer, offset: 0, size: PREFILTER_PARAMS_BYTES } },
-    ],
-  });
+  const bindGroup = cachedBindGroup(
+    device,
+    PREFILTER_CUBE_LAYOUT,
+    cube.createView({
+      label: 'prefilterCube-src',
+      dimension: 'cube',
+      baseMipLevel: 0,
+      mipLevelCount: 1,
+    }),
+    sampler,
+    sizedBufferBinding(paramsBuffer, PREFILTER_PARAMS_BYTES),
+  );
 
   const encoder = device.createCommandEncoder({ label: 'prefilterCube-encoder' });
   for (let mip = 1; mip < levels; mip++) {

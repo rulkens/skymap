@@ -1,7 +1,7 @@
 import type { Ready } from '../../../../../@types/rendering/Ready';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import STAR_VERTEX from '../../../../../services/gpu/shaders/starCatalog/vertex.wesl?static';
-import { bufferBindGroup } from '../../../../../services/gpu/resources/bufferBindGroup';
+import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import type { StarCatalogId } from '../../../@types/StarCatalogId';
 import type { StarCatalogDef } from '../../@types/StarCatalogDef';
@@ -40,7 +40,7 @@ export const drawStarCatalogPick: DrawFn<
   });
 
   pass.setPipeline(pipelines.pick);
-  pass.setBindGroup(0, bufferBindGroup(device, STAR_CAMERA_LAYOUT, resources.uniforms));
+  pass.setBindGroup(0, cachedBindGroup(device, STAR_CAMERA_LAYOUT, resources.uniforms));
   pass.setBindGroup(1, leaves.drawBindGroups.leaf);
   pass.setBindGroup(2, entry.recordsBindGroup);
   pass.drawIndirect(leaves.draws, 0);

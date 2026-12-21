@@ -4,7 +4,7 @@ import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { ToneMap } from '../../../../../../@types/rendering/ToneMap';
 import COMPOSITOR from '../../../../shaders/compositor/fragment.wesl?static';
 import { ASINH_SOFTNESS, REINHARD_WHITEPOINT } from '../../../../../../data/toneMapCurve';
-import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { clampExposure } from '../../../../../../utils/tonemap/clampExposure';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
@@ -67,15 +67,16 @@ export const drawComposite: DrawFn<
     // From the blend table, NOT the caller: alpha handling is a property of the blend mode.
     preserveAlpha: COMPOSITE_BLENDS[blend].preserveAlpha,
   });
-  const bindGroup = device.createBindGroup({
-    label: `compositor-bg-${blend}`,
-    layout: bindGroupLayout(device, COMPOSITOR_LAYOUT),
-    entries: [
-      { binding: 0, resource: src },
-      { binding: 1, resource: resources.nearest },
-      { binding: 2, resource: { buffer: resources.uniforms } },
-      { binding: 3, resource: resources.linear },
-    ],
-  });
-  drawFullscreen(pass, pipelines.composite, bindGroup);
+  drawFullscreen(
+    pass,
+    pipelines.composite,
+    cachedBindGroup(
+      device,
+      COMPOSITOR_LAYOUT,
+      src,
+      resources.nearest,
+      resources.uniforms,
+      resources.linear,
+    ),
+  );
 };

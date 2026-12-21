@@ -60,7 +60,7 @@ export type GalaxyPointDrawSettings = {
    * per-frame uniform/fade writes land in (Task 13b). `0` for the main view;
    * `viewSlotBase + face` for a capture face. Lets several `draw()` calls with
    * different cameras share one submit without one overwriting another's
-   * bytes before the GPU reads them (see `createViewSlotUniformRing`'s doc).
+   * bytes before the GPU reads them (see `VIEW_SLOT_COUNT`'s doc).
    */
   viewSlot: number;
 };

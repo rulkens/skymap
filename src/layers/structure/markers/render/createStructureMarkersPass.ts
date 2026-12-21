@@ -64,7 +64,14 @@ export function createStructureMarkersPass(
     // One ring-pick draw per category; the renderer ORs each category's `sourceCode` into
     // the packed identity via its own @group(2).
     drawPick(pass, view, ctx, _state, { markers }) {
-      drawStructureMarkerPick(pass, markers, batch, view.slab.vp, view.viewportPx, ctx.drawPxPerRad);
+      drawStructureMarkerPick(
+        pass,
+        markers,
+        batch,
+        view.slab.vp,
+        view.viewportPx,
+        ctx.drawPxPerRad,
+      );
     },
   });
 }

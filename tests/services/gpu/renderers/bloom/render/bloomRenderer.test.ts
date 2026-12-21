@@ -102,31 +102,32 @@ describe('bloom renderers', () => {
     const bloom = ready(device, baseRenderer)!;
     const film = ready(device, filmRenderer)!;
     const pass = renderPass(device);
-    const view = {} as GPUTextureView;
+    // A new view per draw, as a resized target gives: one view and slot would share a cached group.
+    const view = () => ({}) as GPUTextureView;
 
     const d1 = drawAndCapture(device, () =>
-      drawBloomDownsample(pass, bloom, view, 1, [0.5, 0.5], true),
+      drawBloomDownsample(pass, bloom, view(), 1, [0.5, 0.5], true),
     );
     const d2 = drawAndCapture(device, () =>
-      drawBloomDownsample(pass, bloom, view, 2, [0.25, 0.25], false),
+      drawBloomDownsample(pass, bloom, view(), 2, [0.25, 0.25], false),
     );
-    const u3 = drawAndCapture(device, () => drawBloomUpsample(pass, bloom, view, 3, [0.1, 0.1]));
+    const u3 = drawAndCapture(device, () => drawBloomUpsample(pass, bloom, view(), 3, [0.1, 0.1]));
     const d3 = drawAndCapture(device, () =>
-      drawBloomDownsample(pass, bloom, view, 3, [0.05, 0.05], false),
+      drawBloomDownsample(pass, bloom, view(), 3, [0.05, 0.05], false),
     );
     const folds = (['bloom', 'streak', 'veil'] as const).map((kind) =>
-      drawAndCapture(device, () => drawBloomFold(pass, bloom, view, kind, 1)),
+      drawAndCapture(device, () => drawBloomFold(pass, bloom, view(), kind, 1)),
     );
     const taps = { texel: 0.01, stride: 1, threshold: 0, falloff: 48, tint: 0.7 };
     const streaks = ([0, 1, 2] as const).map((iteration) =>
-      drawAndCapture(device, () => drawBloomStreak(pass, film, view, iteration, taps)),
+      drawAndCapture(device, () => drawBloomStreak(pass, film, view(), iteration, taps)),
     );
     const veils = (['x', 'y'] as const).map((axis) =>
-      drawAndCapture(device, () => drawBloomVeil(pass, film, view, axis, [0.1, 0.1])),
+      drawAndCapture(device, () => drawBloomVeil(pass, film, view(), axis, [0.1, 0.1])),
     );
     // band's copy draw runs the fold pipeline, so it must not reuse a fold's slot.
     const bands = [0, 1].map((nth) =>
-      drawAndCapture(device, () => drawBloomBand(pass, film, view, view, [0.1, 0.1]), nth),
+      drawAndCapture(device, () => drawBloomBand(pass, film, view(), view(), [0.1, 0.1]), nth),
     );
     const all = [d1, d2, u3, d3, ...folds];
     const filmDraws = [...streaks, ...veils, ...bands];
