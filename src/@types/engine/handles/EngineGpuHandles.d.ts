@@ -73,12 +73,6 @@ export type EngineGpuHandles = {
    */
   fontAtlases: LoadedFontAtlases | null;
   /**
-   * The split-sum environment BRDF (`public/lut/envBrdf.bin`), uploaded once at boot and
-   * handed to `drawMeshBody` by the mesh rows. Not a `GPU_HANDLE_ROWS` row, but a GPU
-   * resource, so `destroy()` releases it.
-   */
-  envBrdfLut: GPUTexture | null;
-  /**
    * Live GPU-memory ledger snapshot fn (`trackGpuMemory.ts`), installed by `initGpu`
    * before any renderer allocates. `debug.gpuMemory` falls back to an empty snapshot
    * before boot.

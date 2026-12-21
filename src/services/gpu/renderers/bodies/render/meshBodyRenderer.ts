@@ -8,6 +8,7 @@ import { scratch } from '../../../resources/scratch';
 import { textureSpec } from '../../../resources/textureSpec';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import type { MeshAsset } from '../../../../../@types/data/mesh/MeshAsset';
+import type { EnvBrdfTable } from '../../../../../@types/rendering/EnvBrdfTable';
 import { CONTACT_SHADOW_UNIFORMS } from './uniforms/contactShadowUniforms';
 import { MESH_BODY_SAMPLER } from './samplers/meshBodySampler';
 import { MESH_BODY_UNIFORMS } from './uniforms/meshBodyUniforms';
@@ -18,6 +19,7 @@ import { meshBodyPipeline } from './pipelines/meshBodyPipeline';
 import { meshContactPipeline } from './pipelines/meshContactPipeline';
 import { meshShadowPipeline } from './pipelines/meshShadowPipeline';
 import { meshContactMaskTexture } from './textures/meshContactMaskTexture';
+import { meshEnvBrdfTexture } from './textures/meshEnvBrdfTexture';
 import { meshMapTextures } from './textures/meshMapTextures';
 import { meshProbeTextures } from './textures/meshProbeTextures';
 import { MESH_SHADOW_MAP_PLACEHOLDER } from './textures/meshShadowMapPlaceholder';
@@ -26,7 +28,8 @@ import { MESH_SHADOW_MAP_PLACEHOLDER } from './textures/meshShadowMapPlaceholder
  * meshBodyRenderer: lit triangle-mesh bodies, the AUTHORED surface in metres: unculled (glTF
  * `doubleSided` sheets), no proxy inflation, no analytic silhouette recovery. One pipeline for
  * every mesh; per-mesh buffers, textures and probe live in `meshes`, made by `setMesh`. An id
- * with no asset draws nothing. It also owns the sun shadow array: one depth layer per slot,
+ * with no asset draws nothing, and none draws before the environment BRDF lands
+ * (`setEnvBrdf`). It also owns the sun shadow array: one depth layer per slot,
  * re-rendered only when its body's mesh or mesh-frame sun moves (`encodeMeshShadows`), and the
  * contact decal pipeline the missions' contact-shadows pass draws with.
  */
@@ -67,6 +70,7 @@ export function createMeshBodyRenderer(
           uniforms: uniformBuffer(MESH_BODY_UNIFORMS.size),
           boundingRadiusM: scratch({ floats: 1 }),
         })),
+        envBrdf: keyed((key, table: EnvBrdfTable) => ({ lut: meshEnvBrdfTexture(table) })),
         contacts: keyed((id, mask: ImageBitmap) => ({
           mask: meshContactMaskTexture(id, mask),
           uniforms: uniformBuffer(CONTACT_SHADOW_UNIFORMS.size),

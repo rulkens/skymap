@@ -51,7 +51,6 @@ export const INLINE_TYPE_FILES: ReadonlySet<string> = new Set([
   'packages/shared/src/services/gpu/device.ts',
   'src/layers/milkyWay/field/header/utils/buildFieldHeaderInputs.ts',
   'src/layers/galaxyCatalog/hiResFamous/load/hiResFamousTexture.ts',
-  'src/services/gpu/resources/loadEnvBrdfLut.ts',
   'src/state/camera/flyToLonLatActions.ts',
   'src/state/tour/pausableDwellSaga.ts',
   'src/store/createAppStore.ts',
