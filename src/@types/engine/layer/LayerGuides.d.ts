@@ -16,6 +16,6 @@ export type LayerGuides = {
    * asserts both non-null. */
   readonly orbitTrails?: OrbitTrailGroup;
   /** Bodies on sampled tracks whose trails core's sampled-trails pass draws, faded by the
-   * group's `show` entry; each row's track must be in `trajectoryRegistry`. */
+   * group's `show` entry; each row's track is committed to `trajectoryRegistry` by core's `sampledTracksAssetRow`. */
   readonly sampledTrails?: SampledTrailGroup;
 };
