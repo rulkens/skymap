@@ -189,7 +189,7 @@ npm run move-files -- \
 
 ### Task 6: new wordmark (the ringed o)
 
-**Files:** `packages/website/src/components/shared/text/Wordmark/Wordmark.tsx`, `Wordmark.constants.ts`, `Wordmark.module.css`,
+**Files:** `packages/website/src/components/shared/text/Wordmark/Wordmark.tsx`, `Wordmark.module.css`, `packages/website/src/data/wordmarkDrawing.ts` (the ring geometry the press kit shares),
 the press kit's logo files (`tools/site/`, `npm run site:press-kit`), the desktop brand page (`packages/desktop/src/brand/`)
 
 Today's mark is "skymap" with the **y**'s tail running on as a trajectory (`Wordmark.tsx:1-5`, `TRAIL` measured off
