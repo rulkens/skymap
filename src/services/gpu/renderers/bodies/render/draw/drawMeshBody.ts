@@ -1,7 +1,7 @@
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { MeshBodyDef } from '../../@types/MeshBodyDef';
 import type { MeshBodyUniformValues } from '../../@types/MeshBodyUniformValues';
-import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { MESH_BODY_UNIFORMS } from '../../data/meshBodyUniforms';
 import { ensureMeshShadowMap } from '../../utils/ensureMeshShadowMap';
@@ -27,12 +27,7 @@ export const drawMeshBody: DrawFn<
   const { device, pipelines, resources } = mesh;
   const res = resources.meshes.get(id);
   if (res === undefined) return;
-  writeUniforms(MESH_BODY_UNIFORMS, resources.bodyScratch, uniforms);
-  device.queue.writeBuffer(
-    res.uniformBuffer,
-    0,
-    resources.bodyScratch as GPUAllowSharedBufferSource,
-  );
+  writeUniformBuffer(device, res.uniformBuffer, MESH_BODY_UNIFORMS, uniforms);
   pass.setPipeline(pipelines.body);
   pass.setBindGroup(0, res.bindGroup);
   pass.setBindGroup(

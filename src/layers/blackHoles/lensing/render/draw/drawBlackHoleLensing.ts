@@ -2,7 +2,7 @@ import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { BlackHoleLensingUniformValues } from '../../@types/BlackHoleLensingUniformValues';
 import type { BlackHoleLensingDef } from '../../@types/BlackHoleLensingDef';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { BLACK_HOLE_LENSING_UNIFORMS } from '../../data/blackHoleLensingUniforms';
 import { BLACK_HOLE_LENSING_LAYOUT } from '../layouts/blackHoleLensingLayout';
 
@@ -17,8 +17,7 @@ export const drawBlackHoleLensing: DrawFn<
   [values: BlackHoleLensingUniformValues, skyCubemapView: GPUTextureView]
 > = (pass, lens, values, skyCubemapView) => {
   const { device, pipelines, resources } = lens;
-  writeUniforms(BLACK_HOLE_LENSING_UNIFORMS, resources.uniformWords, values);
-  device.queue.writeBuffer(resources.uniforms, 0, resources.uniformWords);
+  writeUniformBuffer(device, resources.uniforms, BLACK_HOLE_LENSING_UNIFORMS, values);
   pass.setPipeline(pipelines.lens);
   pass.setBindGroup(
     0,

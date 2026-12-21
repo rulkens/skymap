@@ -4,7 +4,6 @@ import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
 import type { KeyedSpec } from '../../../../../@types/rendering/resources/KeyedSpec';
 import type { RegistrySpec } from '../../../../../@types/rendering/resources/RegistrySpec';
 import type { SamplerSpec } from '../../../../../@types/rendering/resources/SamplerSpec';
-import type { ScratchSpec } from '../../../../../@types/rendering/resources/ScratchSpec';
 import type { StateSpec } from '../../../../../@types/rendering/resources/StateSpec';
 import type { TextureSpec } from '../../../../../@types/rendering/resources/TextureSpec';
 import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
@@ -22,12 +21,11 @@ export type MeshBodyDef = RendererDef<
     bodySampler: SamplerSpec;
     lutSampler: SamplerSpec;
     shadowSampler: SamplerSpec;
+
+    /** 1x1 texture bound off the ground, where every horizon rect is zero and the lookup reads nothing. */
     horizonStandIn: TextureSpec;
     meshes: RegistrySpec<string, MeshResources>;
     shadow: StateSpec<MeshShadowState>;
     shadowLayers: KeyedSpec<{ matrix: UniformBufferSpec }>;
-    bodyScratch: ScratchSpec<Float32Array>;
-    contactScratch: ScratchSpec<Float32Array>;
-    shadowScratch: ScratchSpec<Float32Array>;
   }
 >;

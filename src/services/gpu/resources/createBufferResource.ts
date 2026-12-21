@@ -2,6 +2,7 @@ import type { ReadbackBufferSpec } from '../../../@types/rendering/resources/Rea
 import type { StorageBufferSpec } from '../../../@types/rendering/resources/StorageBufferSpec';
 import type { UniformBufferSpec } from '../../../@types/rendering/resources/UniformBufferSpec';
 import type { VertexBufferSpec } from '../../../@types/rendering/resources/VertexBufferSpec';
+import { UNIFORM_SLOT_STRIDE } from './uniformSlotStride';
 
 const USAGE = {
   uniformBuffer: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
@@ -14,9 +15,21 @@ export function createBufferResource(
   device: GPUDevice,
   spec: UniformBufferSpec | StorageBufferSpec | VertexBufferSpec | ReadbackBufferSpec,
 ): GPUBuffer {
+  if (
+    spec.kind === 'uniformBuffer' &&
+    spec.slots !== undefined &&
+    spec.bytes > UNIFORM_SLOT_STRIDE
+  ) {
+    throw new Error(
+      `${spec.label}: a slot of ${spec.bytes} bytes exceeds the ${UNIFORM_SLOT_STRIDE}-byte stride`,
+    );
+  }
   const buffer = device.createBuffer({
     label: spec.label,
-    size: spec.bytes,
+    size:
+      spec.kind === 'uniformBuffer' && spec.slots !== undefined
+        ? spec.slots * UNIFORM_SLOT_STRIDE
+        : spec.bytes,
     usage: USAGE[spec.kind] | (spec.kind === 'storageBuffer' ? (spec.extraUsage ?? 0) : 0),
   });
   if ((spec.kind === 'storageBuffer' || spec.kind === 'vertexBuffer') && spec.initial) {

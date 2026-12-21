@@ -6,11 +6,13 @@
 
 import type { ProceduralDiskPickRenderer } from '../@types/ProceduralDiskPickRenderer';
 import type { ProceduralDiskPickPipelineOptions } from '../@types/ProceduralDiskPickPipelineOptions';
-import type { ProceduralInstancesGpu } from '../@types/ProceduralInstancesGpu';
+import { BYTES_PER_INSTANCE } from '../../quad/data/quadInstanceLayout';
+import { PROCEDURAL_INSTANCE_MIN_CAPACITY } from '../data/proceduralInstanceMinCapacity';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
-import { registry } from '../../../../../services/gpu/resources/registry';
+import { bufferSlot } from '../../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../../services/gpu/resources/scratch';
+import { scratchPool } from '../../../../../services/gpu/resources/scratchPool';
 import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
 import { PROCEDURAL_DISK_UNIFORM_LAYOUT } from '../data/proceduralDiskUniformLayout';
 import { proceduralDiskPickPipeline } from './pipelines/proceduralDiskPickPipeline';
@@ -27,8 +29,12 @@ export function createProceduralDiskPickRenderer(
       specs: { pick: proceduralDiskPickPipeline(opts) },
       resources: {
         uniforms: uniformBuffer('proceduralDisks-pick-uniforms', bytes),
-        scratch: scratch('proceduralDisks-pick-uniform-scratch', () => new Float32Array(bytes / 4)),
-        instances: registry<string, ProceduralInstancesGpu>('proceduralDisks-pick-instances'),
+        instances: bufferSlot(
+          'proceduralDisks-pick-instances',
+          GPUBufferUsage.VERTEX,
+          PROCEDURAL_INSTANCE_MIN_CAPACITY * BYTES_PER_INSTANCE,
+        ),
+        packed: scratchPool('proceduralDisks-pick-instances-packed'),
       },
     }),
   );

@@ -27,7 +27,8 @@ export const drawZoneOfAvoidance: DrawFn<
 > = (pass, band, cam, frustum, tuning, shell, fadeAlpha) => {
   const { device, pipelines, resources } = band;
   writeZoneOfAvoidanceUniforms(
-    resources.scratch,
+    device,
+    resources.uniforms,
     cam,
     frustum,
     tuning,
@@ -36,7 +37,6 @@ export const drawZoneOfAvoidance: DrawFn<
     WHOLE_CANVAS_NDC,
     0,
   );
-  device.queue.writeBuffer(resources.uniforms, 0, resources.scratch.f32);
   pass.setPipeline(pipelines.band);
   pass.setBindGroup(0, cachedBindGroup(device, ZONE_OF_AVOIDANCE_LAYOUT, resources.uniforms));
   pass.draw(6, 1);

@@ -10,8 +10,10 @@
 import type { SampledTrailRenderer } from '../@types/SampledTrailRenderer';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
+import VERTEX from '../../../shaders/bodies/sampledTrail/vertex.wesl?static';
+import { scratch } from '../../../resources/scratch';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
-import { growableBuffer } from '../../../resources/growableBuffer';
+import { bufferSlot } from '../../../resources/bufferSlot';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { SAMPLED_TRAIL_MAX_DRAWS } from '../data/sampledTrailMaxDraws';
 import { SAMPLED_TRAIL_INITIAL_VERTICES } from '../data/sampledTrailInitialVertices';
@@ -35,15 +37,22 @@ export function createSampledTrailRenderer(
           'sampled-trail-uniform',
           SAMPLED_TRAIL_SLOT_STRIDE * SAMPLED_TRAIL_MAX_DRAWS,
         ),
-        geometry: growableBuffer(
+        geometry: bufferSlot(
           'sampled-trail-vbo',
+          GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX,
           SAMPLED_TRAIL_INITIAL_VERTICES * SAMPLED_TRAIL_VERTEX_STRIDE,
-          GPUBufferUsage.VERTEX,
         ),
         heads: vertexBuffer(
           'sampled-trail-head-vbo',
           2 * SAMPLED_TRAIL_VERTEX_STRIDE * SAMPLED_TRAIL_MAX_DRAWS,
         ),
+        headScratch: scratch('sampled-trail-head-scratch', {
+          floats: (2 * SAMPLED_TRAIL_VERTEX_STRIDE) / 4,
+        }),
+        eyeHiLo: scratch('sampled-trail-eye-hilo', { floats: 6 }),
+        eyeRel: scratch('sampled-trail-eye-rel', { bytes: 3 * Float64Array.BYTES_PER_ELEMENT }),
+        eyeMpc: scratch('sampled-trail-eye-mpc', { bytes: 3 * Float64Array.BYTES_PER_ELEMENT }),
+        fadeRelKm: scratch('sampled-trail-fade-rel-km', { floats: 3 }),
       },
     }),
   );

@@ -1,6 +1,6 @@
 import type { SampledDepthBinding } from '../../../../@types/rendering/SampledDepthBinding';
 import { MAX_ORBIT_OCCLUDERS } from '../../../../data/bodies/orbitTrailConstants';
-import { writeUniforms } from '../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
 import { TRAIL_OCCLUSION_UNIFORMS } from './data/trailOcclusionUniforms';
 
 // Written and uploaded within one call, so one module-wide block is never read stale.
@@ -34,12 +34,11 @@ export function uploadTrailOcclusion(
   depthFrame: SampledDepthBinding['frame'],
   viewportPx: ArrayLike<number>,
 ): void {
-  writeUniforms(TRAIL_OCCLUSION_UNIFORMS, words, {
+  writeUniformBuffer(device, buffer, TRAIL_OCCLUSION_UNIFORMS, {
     count: Math.min(occluders.count, MAX_ORBIT_OCCLUDERS),
     spheres: sphereViews(occluders.spheresKm),
     invMvp: depthFrame?.invMvp ?? NO_MATRIX,
     camPosKm: depthFrame?.camPosKm ?? NO_POSITION,
     viewportPx: [viewportPx[0]!, viewportPx[1]!],
   });
-  device.queue.writeBuffer(buffer, 0, words);
 }

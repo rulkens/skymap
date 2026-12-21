@@ -9,14 +9,18 @@
  * `instance_index` into the packed identity `fsPick` writes.
  */
 
+import type { GalaxyCatalogRecord } from '../@types/GalaxyCatalogRecord';
 import type { GalaxyPointRenderer } from '../@types/GalaxyPointRenderer';
 import type { GalaxyPointPipelineOptions } from '../@types/GalaxyPointPipelineOptions';
-import type { GalaxyCatalogGpu } from '../@types/GalaxyCatalogGpu';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { registry } from '../../../../services/gpu/resources/registry';
+import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
+import { keyed } from '../../../../services/gpu/resources/keyed';
 import { scratch } from '../../../../services/gpu/resources/scratch';
-import { uniformRing } from '../../../../services/gpu/resources/uniformRing';
+import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
+import { VIEW_SLOT_COUNT } from '../../../../utils/gpu/createViewSlotUniformRing';
+import { GALAXY_FADE_UNIFORMS } from '../data/galaxyFadeUniforms';
+import { GALAXY_SOURCE_LAYOUT } from '../data/galaxySourceLayout';
 import { GALAXY_POINT_UNIFORM_LAYOUT } from '../data/galaxyPointUniformLayout';
 import { galaxyPointPipeline } from './pipelines/galaxyPointPipeline';
 
@@ -33,9 +37,15 @@ export function createGalaxyPointRenderer(
       resources: {
         // One buffer per view slot: a sky-cubemap capture sweep draws several times (different
         // camera, one submit) and a recorded draw reads its buffer only at submit.
-        uniforms: uniformRing('points-uniform', bytes),
-        scratch: scratch('points-uniform-scratch', () => new Float32Array(bytes / 4)),
-        uploaded: registry<string, GalaxyCatalogGpu>('points-catalogs'),
+        uniforms: uniformBuffer('points-uniform', bytes, VIEW_SLOT_COUNT),
+        uploaded: keyed(
+          'points-catalogs',
+          (id): GalaxyCatalogRecord => ({
+            vertex: bufferSlot(`points-vertex-buffer-${id}`, GPUBufferUsage.VERTEX),
+            fade: uniformBuffer(`points-fade-${id}`, GALAXY_FADE_UNIFORMS.size, VIEW_SLOT_COUNT),
+            source: uniformBuffer(`points-source-uniform-${id}`, GALAXY_SOURCE_LAYOUT.size),
+          }),
+        ),
       },
     }),
   );

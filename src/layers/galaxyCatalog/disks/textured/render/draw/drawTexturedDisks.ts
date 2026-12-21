@@ -3,8 +3,10 @@ import type { Vec2 } from '../../../../../../../packages/shared/src/@types/math/
 import type { Vec3 } from '../../../../../../../packages/shared/src/@types/math/Vec3';
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { DiskInstance } from '../../@types/DiskInstance';
+import type { TexturedDiskViews } from '../../@types/TexturedDiskViews';
 import type { TexturedDiskDef } from '../../@types/TexturedDiskDef';
-import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
+import { UNIFORM_SLOT_STRIDE } from '../../../../../../services/gpu/resources/uniformSlotStride';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { FLOATS_PER_INSTANCE } from '../../../quad/data/quadInstanceLayout';
 import { TEXTURED_DISK_UNIFORM_LAYOUT } from '../../data/texturedDiskUniformLayout';
 import { texturedDiskBindGroup } from '../../utils/texturedDiskBindGroup';
@@ -23,21 +25,39 @@ export const drawTexturedDisks: DrawFn<
     pxPerRad: number,
     camPos: Readonly<Vec3>,
     focusBindGroup: GPUBindGroup,
+    views: TexturedDiskViews,
     instances: ReadonlyArray<DiskInstance>,
     viewSlot: number,
   ]
-> = (pass, disks, viewProj, viewportPx, pxPerRad, camPos, focusBindGroup, instances, viewSlot) => {
+> = (
+  pass,
+  disks,
+  viewProj,
+  viewportPx,
+  pxPerRad,
+  camPos,
+  focusBindGroup,
+  views,
+  instances,
+  viewSlot,
+) => {
   if (instances.length === 0) return;
   const { device, pipelines, resources } = disks;
-  const uniforms = resources.uniforms[viewSlot]!;
-  const bindGroup = texturedDiskBindGroup(disks, uniforms);
+  const { uniforms } = resources;
+  const offset = viewSlot * UNIFORM_SLOT_STRIDE;
+  const bindGroup = texturedDiskBindGroup(disks, views, viewSlot);
   if (bindGroup === null) return;
 
-  writeUniforms(TEXTURED_DISK_UNIFORM_LAYOUT, resources.uniformScratch, {
-    cam: { viewProj, viewportPx, pxPerRad },
-    camPos,
-  });
-  device.queue.writeBuffer(uniforms, 0, resources.uniformScratch as GPUAllowSharedBufferSource);
+  writeUniformBuffer(
+    device,
+    uniforms,
+    TEXTURED_DISK_UNIFORM_LAYOUT,
+    {
+      cam: { viewProj, viewportPx, pxPerRad },
+      camPos,
+    },
+    offset,
+  );
 
   const data = resources.instanceScratch;
   for (let i = 0; i < instances.length; i++) {

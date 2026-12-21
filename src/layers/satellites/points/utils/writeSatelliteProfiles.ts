@@ -17,9 +17,11 @@ export function writeSatelliteProfiles(
   const count = SATELLITE_PROFILES.length;
   const color = new Float32Array(count * 3);
   SATELLITE_PROFILES.forEach(({ id }, code) => color.set(colors[id], code * 3));
+  // Runs on a colour-tuning change, not per frame: a local array beats a held scratch.
+  const words = new Float32Array((count * SATELLITE_PROFILE_LAYOUT.size) / 4);
   writeInstances(
     SATELLITE_PROFILE_LAYOUT,
-    resources.profileScratch,
+    words,
     {
       color,
       areaM2: SATELLITE_PROFILES.map((p) => p.areaM2),
@@ -27,9 +29,5 @@ export function writeSatelliteProfiles(
     },
     count,
   );
-  device.queue.writeBuffer(
-    resources.profiles,
-    0,
-    resources.profileScratch as GPUAllowSharedBufferSource,
-  );
+  device.queue.writeBuffer(resources.profiles, 0, words as GPUAllowSharedBufferSource);
 }

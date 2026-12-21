@@ -14,6 +14,7 @@ import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/A
 import type { FamousGalaxiesPayload } from '../famousGalaxies/@types/FamousGalaxiesPayload';
 import type { FamousGalaxyMetaEntry } from '../../../@types/loading/FamousGalaxyMetaEntry';
 import type { GalaxyCatalogReq } from './GalaxyCatalogReq';
+import type { TexturedDiskViews } from '../disks/textured/@types/TexturedDiskViews';
 import type { HiResFamousReq } from '../hiResFamous/@types/HiResFamousReq';
 import type { HiResFamousPair } from '../hiResFamous/@types/HiResFamousPair';
 import type { PgcAliasMap } from '../aliases/@types/PgcAliasMap';
@@ -55,6 +56,7 @@ export type GalaxyCatalogRuntime = {
   readonly pointRenderer: GalaxyPointRenderer;
   readonly pickRenderer: GalaxyPickRenderer;
   readonly texturedDiskRenderer: TexturedDiskRenderer;
+  readonly texturedDiskViews: TexturedDiskViews;
   readonly proceduralDiskRenderer: ProceduralDiskRenderer;
   readonly proceduralDiskPickRenderer: ProceduralDiskPickRenderer;
 

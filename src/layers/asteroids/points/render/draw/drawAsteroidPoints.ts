@@ -22,7 +22,6 @@ export const drawAsteroidPoints: DrawFn<
   writeAsteroidUniforms(
     device,
     resources.uniforms,
-    resources.scratch,
     frame,
     (cls) => frame.classLook[cls].dotRadiusPx,
     0,

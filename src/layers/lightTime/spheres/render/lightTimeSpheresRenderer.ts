@@ -10,6 +10,7 @@ import type { LightTimeSpheresRendererOptions } from '../@types/LightTimeSpheres
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
+import { scratch } from '../../../../services/gpu/resources/scratch';
 import { LIGHT_TIME_UNIFORMS } from '../data/lightTimeUniforms';
 import { lightTimePipeline } from './pipelines/lightTimePipeline';
 
@@ -22,7 +23,9 @@ export function createLightTimeSpheresRenderer(
     rendererDef({
       label: 'lightTimeSpheres',
       specs: { spheres: lightTimePipeline(opts) },
-      resources: { uniforms: uniformBuffer('lightTime-uniform-buffer', LIGHT_TIME_UNIFORMS.size) },
+      resources: {
+        uniforms: uniformBuffer('lightTime-uniform-buffer', LIGHT_TIME_UNIFORMS.size),
+      },
     }),
   );
 }

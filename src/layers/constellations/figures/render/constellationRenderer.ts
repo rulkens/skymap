@@ -10,7 +10,7 @@ import type { ConstellationRenderer } from '../@types/ConstellationRenderer';
 import type { ConstellationRendererOptions } from '../@types/ConstellationRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { dynamicBuffer } from '../../../../services/gpu/resources/dynamicBuffer';
+import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
@@ -31,16 +31,8 @@ export function createConstellationRenderer(
       resources: {
         uniforms: uniformBuffer('constellations-uniform-buffer', CONSTELLATION_UNIFORMS.size),
         fade: uniformBuffer('constellations-fade-uniform', CONSTELLATION_FADE_UNIFORMS.size),
-        uniformScratch: scratch(
-          'constellations-uniform-scratch',
-          () => new Float32Array(CONSTELLATION_UNIFORMS.size / 4),
-        ),
-        fadeScratch: scratch(
-          'constellations-fade-scratch',
-          () => new Float32Array(CONSTELLATION_FADE_UNIFORMS.size / 4),
-        ),
         quad: meshBuffers('constellations-quad', [UNIT_QUAD_STRIP_CORNERS], UNIT_QUAD_INDICES),
-        instances: dynamicBuffer('constellations-instance-buffer', GPUBufferUsage.VERTEX),
+        instances: bufferSlot('constellations-instance-buffer', GPUBufferUsage.VERTEX),
       },
     }),
   );

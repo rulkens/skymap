@@ -1,7 +1,6 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
-import type { DynamicBufferSpec } from '../../../../@types/rendering/resources/DynamicBufferSpec';
-import type { ScratchSpec } from '../../../../@types/rendering/resources/ScratchSpec';
+import type { BufferSlotSpec } from '../../../../@types/rendering/resources/BufferSlotSpec';
 import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
 
 /**
@@ -12,9 +11,13 @@ import type { UniformBufferSpec } from '../../../../@types/rendering/resources/U
 export type StellarStreamsDef = RendererDef<
   { streaks: RenderPipelineSpec },
   {
+    /** Uniform block of the streak look; one buffer per look, since two writes before a submit keep only the last. */
     streakUniforms: UniformBufferSpec;
+
+    /** Uniform block of the haze look; see `streakUniforms`. */
     hazeUniforms: UniformBufferSpec;
-    scratch: ScratchSpec<Float32Array>;
-    particles: DynamicBufferSpec;
+
+    /** Particle records; replaced when a payload commits, empty before. */
+    particles: BufferSlotSpec;
   }
 >;

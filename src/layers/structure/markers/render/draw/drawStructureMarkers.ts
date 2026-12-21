@@ -1,11 +1,12 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
+import type { StructureMarkerBatch } from '../../@types/StructureMarkerBatch';
 import type { StructureMarkerDescriptor } from '../../@types/StructureMarkerDescriptor';
 import type { StructureMarkersDef } from '../../@types/StructureMarkersDef';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
-import { setDynamicBuffer } from '../../../../../services/gpu/resources/setDynamicBuffer';
+import { setBufferData } from '../../../../../services/gpu/resources/setBufferData';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { MARKER_CAMERA_UNIFORMS } from '../../data/structureMarkerCameraUniforms';
 import { narrowMat4 } from '../../../../../utils/math/narrowMat4';
 import { rebaseViewProj } from '../../../../../utils/camera/projection/rebaseViewProj';
@@ -24,20 +25,21 @@ import { MARKER_SOURCE_LAYOUT } from '../layouts/structureMarkerSourceLayout';
 export const drawStructureMarkers: DrawFn<
   StructureMarkersDef,
   [
+    batch: StructureMarkerBatch,
     descriptors: readonly StructureMarkerDescriptor[],
     camPos: Readonly<Vec3>,
     viewProj: Float64Array,
     viewportPx: Vec2,
     pxPerRad: number,
   ]
-> = (pass, markers, descriptors, camPos, viewProj, viewportPx, pxPerRad) => {
+> = (pass, markers, batch, descriptors, camPos, viewProj, viewportPx, pxPerRad) => {
   const { device, pipelines, resources } = markers;
-  const { batch, instances, camera, fade } = resources;
+  const { instances, camera, fade } = resources;
   packStructureMarkers(batch, descriptors, camPos);
   if (batch.total === 0) return;
 
   if (instances.current === null || instances.current.size < batch.cpu.byteLength) {
-    setDynamicBuffer(device, instances, batch.cpu);
+    setBufferData(device, instances, batch.cpu);
   } else {
     device.queue.writeBuffer(
       instances.current,
@@ -49,12 +51,11 @@ export const drawStructureMarkers: DrawFn<
   }
   const buffer = instances.current!;
 
-  writeUniforms(MARKER_CAMERA_UNIFORMS, batch.camera, {
+  writeUniformBuffer(device, camera, MARKER_CAMERA_UNIFORMS, {
     viewProj: narrowMat4(rebaseViewProj(viewProj, batch.eye)),
     viewportPx,
     pxPerRad,
   });
-  device.queue.writeBuffer(camera, 0, batch.camera);
   pass.setBindGroup(0, cachedBindGroup(device, MARKER_CAMERA_LAYOUT, camera));
   pass.setBindGroup(1, cachedBindGroup(device, FADE_UNIFORMS_LAYOUT, fade));
 

@@ -10,6 +10,7 @@ export function structureMarkersNearPass(runtime: StructureRuntime): ContentPass
     name: 'structure-markers-near',
     scale: 'milkyWay',
     renderer: runtime.nearRenderer,
+    batch: runtime.nearBatch,
     planner: structureMarkersPlanner(runtime),
   });
 }

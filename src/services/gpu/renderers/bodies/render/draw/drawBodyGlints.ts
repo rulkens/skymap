@@ -3,13 +3,10 @@ import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { BodyGlintDef } from '../../@types/BodyGlintDef';
 import VERTEX from '../../../../shaders/bodies/bodyGlint/vertex.wesl?static';
 import { BODY_GLINT_INSTANCE_FLOATS } from '../../../../../../data/rendering/bodyGlintInstanceFloats';
-import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { MAX_GLINTS } from '../../data/maxGlints';
 import { BODY_GLINT_LAYOUT } from '../layouts/bodyGlintLayout';
-
-// Written and uploaded within one call, so one scratch serves every instance.
-const CAMERA_SCRATCH = new Float32Array(VERTEX.structs.CameraUniforms.uniform.size / 4);
 
 /**
  * Draw the first `count` records of `instances` (position f32x3 camera-relative, colour f32x3,
@@ -30,12 +27,11 @@ export const drawBodyGlints: DrawFn<
   if (n === 0) return;
   const { device, pipelines, resources } = glints;
 
-  writeUniforms(VERTEX.structs.CameraUniforms.uniform, CAMERA_SCRATCH, {
+  writeUniformBuffer(device, resources.uniforms, VERTEX.structs.CameraUniforms.uniform, {
     viewProj,
     viewportPx,
     pxPerRad,
   });
-  device.queue.writeBuffer(resources.uniforms, 0, CAMERA_SCRATCH);
   device.queue.writeBuffer(resources.instances, 0, instances, 0, n * BODY_GLINT_INSTANCE_FLOATS);
 
   pass.setPipeline(pipelines.glints);

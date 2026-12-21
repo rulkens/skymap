@@ -6,12 +6,12 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { SOURCE_IDS } from '../../../../../../src/data/sourceIds';
-import { VIEW_SLOT_COUNT } from '../../../../../../src/utils/gpu/createViewSlotUniformRing';
 import { createGalaxyPointRenderer } from '../../../../../../src/layers/galaxyCatalog/pointSprites/render/galaxyPointRenderer';
 import { uploadGalaxyCatalog } from '../../../../../../src/layers/galaxyCatalog/pointSprites/render/jobs/uploadGalaxyCatalog';
 import { unloadGalaxyCatalog } from '../../../../../../src/layers/galaxyCatalog/pointSprites/render/jobs/unloadGalaxyCatalog';
 import { buildPointInterleavedBuffer } from '../../../../../../src/layers/galaxyCatalog/pointSprites/render/buildPointInterleavedBuffer';
 import { loadedGalaxySources } from '../../../../../../src/layers/galaxyCatalog/pointSprites/utils/loadedGalaxySources';
+import { galaxyCatalogCount } from '../../../../../../src/layers/galaxyCatalog/pointSprites/utils/galaxyCatalogCount';
 import { totalGalaxyPoints } from '../../../../../../src/layers/galaxyCatalog/pointSprites/utils/totalGalaxyPoints';
 import type { BuildRunner } from '../../../../../../src/layers/galaxyCatalog/pointSprites/@types/BuildRunner';
 import type { GalaxyCatalogId } from '../../../../../../src/layers/galaxyCatalog/@types/GalaxyCatalogId';
@@ -60,20 +60,20 @@ describe('uploadGalaxyCatalog', () => {
   it('replaces, not appends: the prior buffers are destroyed and the count is the new one', async () => {
     const { points, upload } = setup();
     await upload('sdss', 1000);
-    const first = points.resources.uploaded.get('sdss')!;
-    const spy = vi.spyOn(first.vertexBuffer, 'destroy');
+    const first = points.resources.uploaded.cache.get('sdss')!;
+    const spy = vi.spyOn(first.vertex.current!, 'destroy');
     await upload('sdss', 500);
     expect(spy).toHaveBeenCalledTimes(1);
-    const second = points.resources.uploaded.get('sdss')!;
-    expect(second.count).toBe(500);
-    expect(second.vertexBuffer).not.toBe(first.vertexBuffer);
+    const second = points.resources.uploaded.cache.get('sdss')!;
+    expect(galaxyCatalogCount(second.vertex.current!)).toBe(500);
+    expect(second.vertex.current).not.toBe(first.vertex.current);
   });
 
-  it('allocates a vertex buffer, a fade buffer per view slot and a source buffer', async () => {
+  it('allocates a vertex buffer, one slotted fade buffer and a source buffer', async () => {
     const { device, upload } = setup();
     const before = device.calls.createBuffer.length;
     await upload('sdss', 4);
-    expect(device.calls.createBuffer.length - before).toBe(VIEW_SLOT_COUNT + 2);
+    expect(device.calls.createBuffer.length - before).toBe(3);
   });
 
   it('writes the pick code, not the catalog id, into SourceUniforms.sourceCode', async () => {
@@ -90,8 +90,8 @@ describe('unloadGalaxyCatalog', () => {
   it('destroys every buffer of the catalog and forgets it, then takes a fresh upload', async () => {
     const { points, upload } = setup();
     await upload('sdss', 10);
-    const entry = points.resources.uploaded.get('sdss')!;
-    const spies = [entry.vertexBuffer, entry.sourceBuffer, ...entry.fade].map((b) =>
+    const entry = points.resources.uploaded.cache.get('sdss')!;
+    const spies = [entry.vertex.current!, entry.source, entry.fade].map((b) =>
       vi.spyOn(b, 'destroy'),
     );
     await unloadGalaxyCatalog(points, 'sdss');
@@ -105,12 +105,12 @@ describe('unloadGalaxyCatalog', () => {
     const { points, upload } = setup();
     await upload('sdss', 2);
     await upload('2mrs', 3);
-    const buffers = [...points.resources.uploaded.values()].flatMap((e) => [
-      e.vertexBuffer,
-      e.sourceBuffer,
-      ...e.fade,
+    const buffers = [...points.resources.uploaded.cache.values()].flatMap((e) => [
+      e.vertex.current!,
+      e.source,
+      e.fade,
     ]);
-    const spies = [...buffers, ...points.resources.uniforms].map((b) => vi.spyOn(b, 'destroy'));
+    const spies = [...buffers, points.resources.uniforms].map((b) => vi.spyOn(b, 'destroy'));
     destroyRenderer(points);
     for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1);
   });

@@ -62,7 +62,7 @@ creates a pipeline, shader module or layout.**
     typed `DrawFn` (`draw/`), `DispatchFn` (`dispatch/`) and `JobFn` (`jobs/`). They take the
     renderer as their first data argument: `drawEarth(pass, earth: Ready<EarthDef>, uniforms, mirrored)`.
   - **A resource that changes holds its current GPU object in its value** (`BodyMapLayers.committed`,
-    a `GrowableBuffer`), and only its named setter swaps it (`setBodyMap`, `ensureBufferBytes`).
+    a `BufferSlot`), and only its named setter swaps it (`setBodyMap`, `ensureBufferBytes`).
   - **Uniform and instance layouts come from the shader.** The `?static` WESL import carries each
     struct's layout (`shader.structs.X.uniform`, computed by the WGSL alignment rules).
     `writeUniforms(layout, target, values)` and `writeInstances(layout, target, columns)` write

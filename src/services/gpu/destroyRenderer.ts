@@ -1,7 +1,10 @@
 import type { Renderer } from '../../@types/rendering/Renderer';
-import { destroyResources } from './destroyResources';
+import { destroyReachable } from './destroyReachable';
 
-/** Frees every GPU object `renderer.resources` holds (`destroyResources`). Teardown of a whole renderer; never the device. */
+/**
+ * Destroys every GPU buffer, texture and query set reachable from `renderer.resources`
+ * (`destroyReachable`). A texture shared between two renderers must live in one.
+ */
 export function destroyRenderer(renderer: Renderer): void {
-  destroyResources(renderer.resources);
+  destroyReachable(renderer.resources);
 }

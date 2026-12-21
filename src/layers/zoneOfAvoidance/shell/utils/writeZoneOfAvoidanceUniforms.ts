@@ -2,23 +2,25 @@ import type { OrbitCamera } from '../../../../@types/camera/orbitCamera/OrbitCam
 import type { ViewFrustum } from '../../../../@types/camera/projection/ViewFrustum';
 import type { PickWindowNdc } from '../../../../@types/engine/frame/PickWindowNdc';
 import type { ZoneOfAvoidanceTuning } from '../../@types/ZoneOfAvoidanceTuning';
-import type { ZoneOfAvoidanceScratch } from '../@types/ZoneOfAvoidanceScratch';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { ImagePlaneBasis } from '../../../../@types/camera/pose/ImagePlaneBasis';
 import type { ZoneOfAvoidanceShell } from '../@types/ZoneOfAvoidanceShell';
 import { frustumRayAxis } from '../../../../utils/camera/frustum/frustumRayAxis';
 import { frameUp } from '../../../../utils/camera/orbitPose/frameUp';
 import { imagePlaneBasis } from '../../../../utils/camera/orbitPose/imagePlaneBasis';
 import { orbitForwardOf } from '../../../../utils/camera/orbitPose/orbitForwardOf';
-import { writeUniforms } from '../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
 import { ZONE_OF_AVOIDANCE_UNIFORMS } from '../data/zoneOfAvoidanceUniforms';
 
 /**
- * Fill `scratch.f32` with the band's uniform block (`ZONE_OF_AVOIDANCE_UNIFORMS`),
+ * Pack the band's uniform block (`ZONE_OF_AVOIDANCE_UNIFORMS`) and upload it to `buffer`,
  * shared by the visual and pick draws: the pick fragment reruns the same alpha to decide whether
  * a fragment is hit-testable. The basis is the horizon shell's (rolled frame pole, so the rays
  * agree with `computeViewProj`). `packedId` is the pick draw's stamp; the visual draw passes 0.
  */
 export function writeZoneOfAvoidanceUniforms(
-  scratch: ZoneOfAvoidanceScratch,
+  device: GPUDevice,
+  buffer: GPUBuffer,
   cam: OrbitCamera,
   frustum: ViewFrustum,
   tuning: ZoneOfAvoidanceTuning,
@@ -27,7 +29,11 @@ export function writeZoneOfAvoidanceUniforms(
   windowNdc: PickWindowNdc,
   packedId: number,
 ): void {
-  const { f32, fwd, rayAxis, upRef, basis } = scratch;
+  // Per-draw temporaries: a few 3-vectors once a frame, not worth a resource.
+  const fwd: Vec3 = [0, 0, 0];
+  const rayAxis: Vec3 = [0, 0, 0];
+  const upRef: Vec3 = [0, 0, 0];
+  const basis: ImagePlaneBasis = { rolledUp: [0, 0, 0], right: [0, 0, 0], up: [0, 0, 0] };
   orbitForwardOf(cam, fwd);
   imagePlaneBasis(fwd, cam.roll ?? 0, frameUp(cam.upBasis, upRef), basis);
   const { right, up } = basis;
@@ -36,7 +42,7 @@ export function writeZoneOfAvoidanceUniforms(
   // decay wants an absolute Mpc e-folding length, converted here and nowhere else.
   const radialFalloffMpc = tuning.radialFalloff * (shell.outerRadiusMpc - shell.innerRadiusMpc);
 
-  writeUniforms(ZONE_OF_AVOIDANCE_UNIFORMS, f32, {
+  writeUniformBuffer(device, buffer, ZONE_OF_AVOIDANCE_UNIFORMS, {
     rayAxis,
     tanHalfY: (frustum.tanUp - frustum.tanDown) / 2,
     camRight: right,

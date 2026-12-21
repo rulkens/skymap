@@ -3,6 +3,7 @@ import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@typ
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
 import type { MeshBuffersSpec } from '../../../../@types/rendering/resources/MeshBuffersSpec';
 import type { SamplerSpec } from '../../../../@types/rendering/resources/SamplerSpec';
+import type { FloatScratchSpec } from '../../../../@types/rendering/resources/FloatScratchSpec';
 import type { StateSpec } from '../../../../@types/rendering/resources/StateSpec';
 import type { TextureSpec } from '../../../../@types/rendering/resources/TextureSpec';
 import type { AtmosphereBundle } from './AtmosphereBundle';
@@ -42,8 +43,8 @@ export type AtmosphereDef = RendererDef<
     /** The sky-view size the bundles hold; `resizeSkyViewLuts` is its only writer. */
     skyViewLut: StateSpec<{ size: readonly [number, number] }>;
     /** One scratch per record: `writeBuffer` copies at call time, so bodies can share them. */
-    uniformScratch: StateSpec<Float32Array>;
-    depthFrameScratch: StateSpec<Float32Array>;
-    skyViewScratch: StateSpec<Float32Array>;
+    uniformScratch: FloatScratchSpec;
+    depthFrameScratch: FloatScratchSpec;
+    skyViewScratch: FloatScratchSpec;
   }
 >;

@@ -12,6 +12,7 @@ import type { AtmosphereRendererOptions } from '../@types/AtmosphereRendererOpti
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
+import { scratch } from '../../../../services/gpu/resources/scratch';
 import { stateSpec } from '../../../../services/gpu/resources/stateSpec';
 import { textureSpec } from '../../../../services/gpu/resources/textureSpec';
 import { DUAL_SOURCE_FEATURE } from '../../../../data/rendering/dualSourceBlend';
@@ -89,18 +90,15 @@ export function createAtmosphereRenderer(
         skyViewLut: stateSpec('atmosphere-skyview-lut-size', () => ({
           size: SKY_VIEW_LUT_SIZE as readonly [number, number],
         })),
-        uniformScratch: stateSpec(
-          'atmosphere-uniform-scratch',
-          () => new Float32Array(ATMOSPHERE_UNIFORMS_LAYOUT.size / 4),
-        ),
-        depthFrameScratch: stateSpec(
-          'atmosphere-depth-frame-scratch',
-          () => new Float32Array(SHELL_DEPTH_FRAME_LAYOUT.size / 4),
-        ),
-        skyViewScratch: stateSpec(
-          'atmosphere-skyview-scratch',
-          () => new Float32Array(SKY_VIEW_PARAMS_LAYOUT.size / 4),
-        ),
+        uniformScratch: scratch('atmosphere-uniform-scratch', {
+          floats: ATMOSPHERE_UNIFORMS_LAYOUT.size / 4,
+        }),
+        depthFrameScratch: scratch('atmosphere-depth-frame-scratch', {
+          floats: SHELL_DEPTH_FRAME_LAYOUT.size / 4,
+        }),
+        skyViewScratch: scratch('atmosphere-skyview-scratch', {
+          floats: SKY_VIEW_PARAMS_LAYOUT.size / 4,
+        }),
       },
     }),
   );

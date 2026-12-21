@@ -18,6 +18,8 @@ import type { BlackHolesRuntime } from '../../@types/BlackHolesRuntime';
 import { BLACK_HOLES } from '../../markers/data/blackHoles';
 import { BLACK_HOLE_SKY_CAPTURES } from '../data/blackHoleSkyCaptures';
 import { schwarzschildRadiusM } from '../../../../utils/physics/schwarzschildRadiusM';
+import { LUT_SAMPLE_COUNT } from '../data/blackHoleLensingLut';
+import { MAX_IMPACT_PARAM_RS, MIN_IMPACT_PARAM_RS } from '../data/schwarzschildLutDomain';
 import { lensEdgeFadeEndRs } from '../utils/lensEdgeFadeEndRs';
 import { skyCaptureBandAlpha } from '../../../../services/engine/frame/skyCaptureBandAlpha';
 import { blackHoleAnchorId } from '../../markers/present/blackHoleAnchorId';
@@ -42,7 +44,6 @@ export function blackHoleLensingPass(runtime: BlackHolesRuntime): ContentPass {
       const hostId = view.slab.frame.hostId;
       const row = BLACK_HOLES.find((candidate) => blackHoleAnchorId(candidate) === hostId);
       if (row === undefined) return;
-      const { lut } = runtime.lensRenderer.resources;
       const schwarzschildM = schwarzschildRadiusM(row.massSolar);
 
       // The SAME pose-provider closure `deriveSlabs` built this row's
@@ -78,7 +79,7 @@ export function blackHoleLensingPass(runtime: BlackHolesRuntime): ContentPass {
       // Where the escape fade must reach zero — see lensEdgeFadeEndRs's doc.
       const distRs =
         Math.hypot(anchorPosRelCamM[0], anchorPosRelCamM[1], anchorPosRelCamM[2]) / schwarzschildM;
-      const edgeFadeEndRs = lensEdgeFadeEndRs(distRs, ctx.drawPxPerRad, lut.maxImpactParamRs);
+      const edgeFadeEndRs = lensEdgeFadeEndRs(distRs, ctx.drawPxPerRad, MAX_IMPACT_PARAM_RS);
 
       const values: BlackHoleLensingUniformValues = {
         cam: { viewProj: view.vp, viewportPx: view.viewportPx, pxPerRad: ctx.drawPxPerRad },
@@ -89,9 +90,9 @@ export function blackHoleLensingPass(runtime: BlackHolesRuntime): ContentPass {
         positionAngleRad: tuning.positionAngleRad,
         flickerAmp: tuning.flickerAmp,
         flickerPhase,
-        lutMinImpactParamRs: lut.minImpactParamRs,
-        lutMaxImpactParamRs: lut.maxImpactParamRs,
-        lutSampleCount: lut.samples.length,
+        lutMinImpactParamRs: MIN_IMPACT_PARAM_RS,
+        lutMaxImpactParamRs: MAX_IMPACT_PARAM_RS,
+        lutSampleCount: LUT_SAMPLE_COUNT,
         bandAlpha,
         anchorPosRelCamM,
         diskScaleHeightRs: tuning.diskScaleHeightRs,

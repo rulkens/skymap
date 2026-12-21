@@ -1,9 +1,8 @@
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
-import type { RegistrySpec } from '../../../../../@types/rendering/resources/RegistrySpec';
 import type { SamplerSpec } from '../../../../../@types/rendering/resources/SamplerSpec';
-import type { ScratchSpec } from '../../../../../@types/rendering/resources/ScratchSpec';
-import type { UniformRingSpec } from '../../../../../@types/rendering/resources/UniformRingSpec';
+import type { FloatScratchSpec } from '../../../../../@types/rendering/resources/FloatScratchSpec';
+import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
 import type { VertexBufferSpec } from '../../../../../@types/rendering/resources/VertexBufferSpec';
 
 /**
@@ -14,11 +13,11 @@ import type { VertexBufferSpec } from '../../../../../@types/rendering/resources
 export type TexturedDiskDef = RendererDef<
   { disk: RenderPipelineSpec },
   {
-    uniforms: UniformRingSpec;
-    uniformScratch: ScratchSpec<Float32Array>;
+    uniforms: UniformBufferSpec;
     instances: VertexBufferSpec;
-    instanceScratch: ScratchSpec<Float32Array>;
-    views: RegistrySpec<string, GPUTextureView>;
+
+    /** CPU image of the instance records, packed by `drawTexturedDisks` then uploaded to `instances` each draw. */
+    instanceScratch: FloatScratchSpec;
     atlasSampler: SamplerSpec;
     hiResSampler: SamplerSpec;
   }

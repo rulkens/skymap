@@ -26,10 +26,6 @@ export function createSatellitePickRenderer(device: GPUDevice): SatellitePickRen
           'satellite-points-pick-occluder-uniform',
           TRAIL_OCCLUSION_UNIFORMS.size,
         ),
-        scratch: scratch(
-          'satellite-points-pick-scratch',
-          () => new Float32Array(SATELLITE_UNIFORM_LAYOUT.size / 4),
-        ),
       },
     }),
   );

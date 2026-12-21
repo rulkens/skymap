@@ -1,8 +1,8 @@
 import type { FlowFieldRenderer } from '../@types/FlowFieldRenderer';
-import { flowFieldGpu } from './flowFieldGpu';
+import { releaseResources } from '../../../../services/gpu/resources/releaseResources';
 
 /** Frees the velocity texture; dispatch and draw no-op until the next upload. */
 export function clearFlowField(flow: FlowFieldRenderer): void {
-  flowFieldGpu(flow)?.field.texture.destroy();
-  flow.resources.field.delete('field');
+  const { cubes } = flow.resources;
+  for (const key of [...cubes.cache.keys()]) releaseResources(cubes, key);
 }

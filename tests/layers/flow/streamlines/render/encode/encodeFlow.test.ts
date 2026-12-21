@@ -20,10 +20,19 @@ function makeFlow(withField: boolean) {
   } as unknown as GPUCommandEncoder;
   const pipelines = { seed: 'seed', advect: 'advect', streamline: 'streamline' };
   const flow = {
-    device: { queue: { writeBuffer: vi.fn() } },
+    device: {
+      queue: { writeBuffer: vi.fn() },
+      createBindGroup: vi.fn(() => ({})),
+      createBindGroupLayout: vi.fn(() => ({})),
+    },
     pipelines,
     resources: {
-      field: new Map(withField ? [['field', { computeGroup: {} }]] : []),
+      cubes: { cache: new Map(withField ? [['1:1', { cube: {} }]] : []) },
+      part: {},
+      trail: {},
+      acc: {},
+      cubeSampler: {},
+      cubeModel: new Float32Array(16),
       integratorUniforms: {},
       integratorScratch: new Float32Array(FLOW_INTEGRATOR_LAYOUT.size / 4),
     },

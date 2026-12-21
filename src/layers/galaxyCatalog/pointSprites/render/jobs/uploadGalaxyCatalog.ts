@@ -4,13 +4,13 @@ import type { BuildRunner } from '../../@types/BuildRunner';
 import type { JobFn } from '../../../../../@types/rendering/JobFn';
 import type { GalaxyPointDef } from '../../@types/GalaxyPointDef';
 import type { GalaxyPointStats } from '../../@types/GalaxyPointStats';
-import { VIEW_SLOT_COUNT } from '../../../../../utils/gpu/createViewSlotUniformRing';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { GALAXY_CATALOG_SOURCE_RECORD } from '../../../sources/galaxyCatalogSourceRecord';
 import { GALAXY_SOURCE_LAYOUT } from '../../data/galaxySourceLayout';
 import { bakePointBufferInWorker } from '../../utils/bakePointBufferInWorker';
 import { unloadGalaxyCatalog } from './unloadGalaxyCatalog';
-import { gpuBuffer } from '../../../../../services/gpu/resources/gpuBuffer';
+import { resourcesFor } from '../../../../../services/gpu/resources/resourcesFor';
+import { setBufferData } from '../../../../../services/gpu/resources/setBufferData';
 
 /**
  * Bakes `galaxyCatalog` into a GPU vertex buffer for `id` and replaces any previous one.
@@ -34,42 +34,15 @@ export const uploadGalaxyCatalog: JobFn<
   const { interleaved } = await buildRunner({ cloud: galaxyCatalog, source: id, stats });
   await unloadGalaxyCatalog(points, id);
 
-  const vertexBuffer = gpuBuffer(
-    device,
-    `points-vertex-buffer-${id}`,
-    GPUBufferUsage.VERTEX,
-    interleaved,
-  );
-
-  const fade = Array.from({ length: VIEW_SLOT_COUNT }, (_, slot) =>
-    gpuBuffer(
-      device,
-      `points-fade-${id}-slot${slot}`,
-      GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-      16,
-    ),
-  );
+  const gpu = resourcesFor(device, points.resources.uploaded, id);
+  setBufferData(device, gpu.vertex, interleaved);
 
   // Constant per source, so written once.
-  const sourceBuffer = gpuBuffer(
-    device,
-    `points-source-uniform-${id}`,
-    GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-    GALAXY_SOURCE_LAYOUT.size,
-  );
   const entry = GALAXY_CATALOG_SOURCE_RECORD[id];
   const source = new Float32Array(GALAXY_SOURCE_LAYOUT.size / 4);
-  writeUniforms(GALAXY_SOURCE_LAYOUT, source, {
+  writeUniformBuffer(device, gpu.source, GALAXY_SOURCE_LAYOUT, {
     sourceCode: pickCode >>> 0,
     sbBoost: entry.sbBoost,
     falloffHalfMpc: entry.falloffHalfMpc,
-  });
-  device.queue.writeBuffer(sourceBuffer, 0, source);
-
-  points.resources.uploaded.set(id, {
-    vertexBuffer,
-    count: galaxyCatalog.count,
-    fade,
-    sourceBuffer,
   });
 };

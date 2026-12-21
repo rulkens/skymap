@@ -1,10 +1,13 @@
+import type { ScratchSize } from './ScratchSize';
+
 /**
- * CPU-side data a renderer's functions reuse (a uniform scratch, a cache derived from its GPU
- * contents), made once by `make` when the renderer is. Never an app fact: those live in the
- * store or an asset slot.
+ * CPU memory a renderer's functions reuse each frame (a uniform image, an instance staging
+ * array), made once at the given size: `{ floats }` yields a `Float32Array`, `{ bytes }` an
+ * `ArrayBuffer`. Not for a uniform struct (`writeUniformBuffer` stages those itself). It cannot grow
+ * (`scratchPool` for a variable size) and is never an app fact: those live in the store or an asset slot.
  */
-export type ScratchSpec<T = unknown> = {
+export type ScratchSpec<Size extends ScratchSize = ScratchSize> = {
   readonly kind: 'scratch';
   readonly label: string;
-  readonly make: () => T;
+  readonly size: Size;
 };

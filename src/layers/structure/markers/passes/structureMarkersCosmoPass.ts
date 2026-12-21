@@ -14,6 +14,7 @@ export function structureMarkersCosmoPass(runtime: StructureRuntime): ContentPas
     name: 'structure-markers-cosmo',
     scale: 'cosmic',
     renderer: runtime.cosmoRenderer,
+    batch: runtime.cosmoBatch,
     planner: structureMarkersPlanner(runtime),
   });
 }

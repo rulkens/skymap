@@ -1,4 +1,7 @@
-/** AsteroidKeplerRows — one uploaded catalog's GPU buffers, created and destroyed together. */
+/**
+ * AsteroidKeplerRows: the uploaded catalog as one frame reads it, assembled by
+ * `asteroidKeplerRows` from the solver's buffer slots and the catalog slot, never stored.
+ */
 export type AsteroidKeplerRows = {
   readonly count: number;
   /** The element epoch, JD (TT); the compute's dt is measured from it. */

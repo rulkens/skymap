@@ -96,6 +96,6 @@ describe('texturedDisksPass', () => {
       renderer: {},
     } as never);
     expect(drawTexturedDisks).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(drawTexturedDisks).mock.calls[0]![8]).toBe(3);
+    expect(vi.mocked(drawTexturedDisks).mock.calls[0]![9]).toBe(3);
   });
 });
