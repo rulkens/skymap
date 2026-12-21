@@ -16,3 +16,4 @@ export const FADE_STOPS = [
   [0.7, 0],
   [1, 1],
 ] as const;
+export const RING_TRANSFORM = `rotate(${RING.tilt} ${PLANET.cx} ${PLANET.cy})`;

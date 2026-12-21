@@ -5,6 +5,7 @@
  */
 import { useId } from 'react';
 
+import { wordmarkRingArc as arc } from '../../../../utils/wordmarkRingArc.ts';
 import styles from './Wordmark.module.css';
 import {
   FADE,
@@ -12,14 +13,10 @@ import {
   LETTER_SPACING_EM,
   PLANET,
   RING,
+  RING_TRANSFORM,
   VIEW_BOX,
   WORD,
 } from './Wordmark.constants.ts';
-
-const { cx, cy, r } = PLANET;
-const tilt = `rotate(${RING.tilt} ${cx} ${cy})`;
-const arc = (sweep: 0 | 1) =>
-  `M ${cx - RING.rx} ${cy} A ${RING.rx} ${RING.ry} 0 0 ${sweep} ${cx + RING.rx} ${cy}`;
 
 function Wordmark() {
   // An id per drawing: the nav and the footer both hold one.
@@ -31,8 +28,8 @@ function Wordmark() {
         <linearGradient
           id={`ring-${id}`}
           gradientUnits="userSpaceOnUse"
-          x1={cx - RING.rx}
-          x2={cx + RING.rx}
+          x1={PLANET.cx - RING.rx}
+          x2={PLANET.cx + RING.rx}
           y1="0"
           y2="0"
         >
@@ -49,12 +46,12 @@ function Wordmark() {
           height={height}
         >
           <rect x={x} y={y} width={width} height={height} fill="#fff" />
-          <circle cx={cx} cy={cy} r={r} fill="#000" />
+          <circle cx={PLANET.cx} cy={PLANET.cy} r={PLANET.r} fill="#000" />
         </mask>
       </defs>
       <g
         className={styles.ring}
-        transform={tilt}
+        transform={RING_TRANSFORM}
         stroke={`url(#ring-${id})`}
         strokeWidth={RING.stroke}
       >
@@ -72,7 +69,7 @@ function Wordmark() {
       </text>
       <g
         className={styles.ring}
-        transform={tilt}
+        transform={RING_TRANSFORM}
         stroke={`url(#ring-${id})`}
         strokeWidth={RING.stroke}
       >
