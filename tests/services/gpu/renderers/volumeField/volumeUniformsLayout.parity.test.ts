@@ -59,7 +59,6 @@ describe('VolumeUniforms layout', () => {
     const renderer = createVolumeFieldRenderer({
       device,
       targetFormat: 'rgba16float',
-      fadeBgl: {} as never,
       jitterMask: { createView: () => ({}) } as unknown as GPUTexture,
     });
     renderer.upload('field', VOLUME, {
@@ -156,7 +155,6 @@ describe('RegionUniforms layout', () => {
     const renderer = createVolumeFieldRenderer({
       device,
       targetFormat: 'rgba16float',
-      fadeBgl: {} as never,
       jitterMask: { createView: () => ({}) } as unknown as GPUTexture,
     });
     renderer.upload('field', VOLUME, {

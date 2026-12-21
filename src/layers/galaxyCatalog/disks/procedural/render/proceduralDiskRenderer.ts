@@ -63,7 +63,6 @@ import type { ProceduralDiskRenderer } from '../@types/ProceduralDiskRenderer';
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
-import type { FocusUniformsBgl } from '../../../../../@types/rendering/FocusUniformsBgl';
 import {
   FLOATS_PER_INSTANCE,
   BYTES_PER_INSTANCE,
@@ -74,6 +73,8 @@ import { packSelection } from '../../../../../data/selectionEncoding';
 import { createShaderModuleWithDevLog } from '../../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { writeCameraPrefix } from '../../../../../services/gpu/lib/cameraUniforms';
 import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
+import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { FOCUS_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/focusUniforms';
 
 type Init = {
   device: GPUDevice;
@@ -85,8 +86,6 @@ type Init = {
    */
   targetFormat: GPUTextureFormat;
   canvas: HTMLCanvasElement;
-  /** Shared focus layout, bound at @group(1) — see instancedQuadRenderer. */
-  focusBgl: FocusUniformsBgl;
   /**
    * Selects the COSMO slab's depth convention (single-sourced in
    * `SLAB_REVERSED_Z`): `false` ⇒ smaller-z-wins (`depthCompare: 'less'`),
@@ -106,7 +105,6 @@ export function createProceduralDiskRenderer(init: Init): ProceduralDiskRenderer
     // No atlas — the procedural fragment shader generates the
     // brightness profile from scratch.
     capacity: { kind: 'grow' },
-    focusBgl: init.focusBgl,
     // Procedural disks are EMISSIVE; same rationale as quad/disk.
     blend: 'additive',
     targetFormat: init.targetFormat,
@@ -130,8 +128,7 @@ export function createProceduralDiskRenderer(init: Init): ProceduralDiskRenderer
   //               `uniformVisibility` flag passed to the visual pipeline
   //               above (see the module-header rationale for widening to
   //               FRAGMENT even though the vertex stage is the only reader).
-  //   @group(1) — focusBgl (shared with the visual pipeline; identical
-  //               layout identity).
+  //   @group(1) — FOCUS_UNIFORMS_LAYOUT (shared with the visual pipeline).
   //
   // The vertex source is the SAME 'vertex.wesl' the visual pipeline uses
   // (same @group declarations), but compiled into a SEPARATE
@@ -175,7 +172,7 @@ export function createProceduralDiskRenderer(init: Init): ProceduralDiskRenderer
     label: 'proceduralDisks-pick-pipeline',
     layout: init.device.createPipelineLayout({
       label: 'proceduralDisks-pick-pipeline-layout',
-      bindGroupLayouts: [pickCameraBgl, init.focusBgl],
+      bindGroupLayouts: [pickCameraBgl, bindGroupLayout(init.device, FOCUS_UNIFORMS_LAYOUT)],
     }),
     vertex: {
       module: pickVsModule,

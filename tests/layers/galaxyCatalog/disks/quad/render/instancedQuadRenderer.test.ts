@@ -20,11 +20,9 @@ import {
   UNIFORM_BYTES,
 } from '../../../../../../src/layers/galaxyCatalog/disks/quad/render/instancedQuadRenderer';
 import type { GpuContext } from '../../../../../../packages/shared/src/@types/rendering/GpuContext';
-import type { FocusUniformsBgl } from '../../../../../../src/@types/rendering/FocusUniformsBgl';
 
 // Stub focus BGL — the factory only forwards it into the pipeline layout;
 // the mock device returns {} for it, so a branded empty object suffices.
-const FOCUS_BGL = {} as unknown as FocusUniformsBgl;
 // Stub shared focus bind group passed into draw(). The factory only binds
 // it (setBindGroup) — never introspected — so {} is enough.
 const FOCUS_BIND_GROUP = {} as unknown as GPUBindGroup;
@@ -91,7 +89,6 @@ describe('createInstancedQuadRenderer', () => {
     it('builds a 3-binding BGL when atlas is configured', () => {
       const { ctx, calls } = makeStubContext();
       createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -103,7 +100,10 @@ describe('createInstancedQuadRenderer', () => {
 
       // Exactly one BGL created — the factory builds it explicitly
       // (NOT via `layout: 'auto'`, per the WebGPU layout-auto trap).
-      expect(calls.createBindGroupLayout).toHaveLength(1);
+      expect(calls.createBindGroupLayout.map((d) => d.label)).toEqual([
+        'test-bgl',
+        'focusUniforms-bgl',
+      ]);
       const bgl = calls.createBindGroupLayout[0]!;
       const entries = bgl.entries as ReadonlyArray<GPUBindGroupLayoutEntry>;
       expect(entries).toHaveLength(3);
@@ -119,7 +119,6 @@ describe('createInstancedQuadRenderer', () => {
     it('builds a 1-binding BGL when atlas is omitted', () => {
       const { ctx, calls } = makeStubContext();
       createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -128,7 +127,10 @@ describe('createInstancedQuadRenderer', () => {
         targetFormat: 'rgba16float',
       });
 
-      expect(calls.createBindGroupLayout).toHaveLength(1);
+      expect(calls.createBindGroupLayout.map((d) => d.label)).toEqual([
+        'test-bgl',
+        'focusUniforms-bgl',
+      ]);
       const entries = calls.createBindGroupLayout[0]!
         .entries as ReadonlyArray<GPUBindGroupLayoutEntry>;
       expect(entries).toHaveLength(1);
@@ -138,7 +140,6 @@ describe('createInstancedQuadRenderer', () => {
     it('honours uniformVisibility config when overridden', () => {
       const { ctx, calls } = makeStubContext();
       createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -161,7 +162,6 @@ describe('createInstancedQuadRenderer', () => {
     it('prebuilds the bind group at construction when no atlas (no late binding)', () => {
       const { ctx, calls } = makeStubContext();
       createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -177,7 +177,6 @@ describe('createInstancedQuadRenderer', () => {
     it('defers bind-group creation until bindAtlas is called when atlas is configured', () => {
       const { ctx, calls } = makeStubContext();
       const r = createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -207,7 +206,6 @@ describe('createInstancedQuadRenderer', () => {
     it('extends the BGL from 3 → 5 entries when atlas.hiResArray is true', () => {
       const { ctx, calls } = makeStubContext();
       createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -217,7 +215,10 @@ describe('createInstancedQuadRenderer', () => {
         targetFormat: 'rgba16float',
       });
 
-      expect(calls.createBindGroupLayout).toHaveLength(1);
+      expect(calls.createBindGroupLayout.map((d) => d.label)).toEqual([
+        'test-bgl',
+        'focusUniforms-bgl',
+      ]);
       const entries = calls.createBindGroupLayout[0]!
         .entries as ReadonlyArray<GPUBindGroupLayoutEntry>;
       expect(entries).toHaveLength(5);
@@ -239,7 +240,6 @@ describe('createInstancedQuadRenderer', () => {
     it('defers bind-group composition until both bindAtlas + bindHiResArray are called', () => {
       const { ctx, calls } = makeStubContext();
       const r = createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -272,7 +272,6 @@ describe('createInstancedQuadRenderer', () => {
     it('preallocates the instance buffer at construction with kind:fixed', () => {
       const { ctx, calls } = makeStubContext();
       createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -293,7 +292,6 @@ describe('createInstancedQuadRenderer', () => {
     it('does NOT allocate the instance buffer at construction with kind:grow', () => {
       const { ctx, calls } = makeStubContext();
       createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -309,7 +307,6 @@ describe('createInstancedQuadRenderer', () => {
     it('regrows the instance buffer when subsequent draws exceed capacity', () => {
       const { ctx, calls } = makeStubContext();
       const r = createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -372,7 +369,6 @@ describe('createInstancedQuadRenderer', () => {
     it('skips draw entirely on instanceCount === 0', () => {
       const { ctx, calls } = makeStubContext();
       const r = createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -406,7 +402,6 @@ describe('createInstancedQuadRenderer', () => {
     it('skips draw silently when atlas-capable renderer has no atlas bound yet', () => {
       const { ctx, calls } = makeStubContext();
       const r = createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -444,7 +439,6 @@ describe('createInstancedQuadRenderer', () => {
     it('destroys uniform + instance buffers under fixed capacity', () => {
       const { ctx, calls } = makeStubContext();
       const r = createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -461,7 +455,6 @@ describe('createInstancedQuadRenderer', () => {
     it('destroys only the uniform buffer under grow when no draw has happened', () => {
       const { ctx, calls } = makeStubContext();
       const r = createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -479,7 +472,6 @@ describe('createInstancedQuadRenderer', () => {
     it('allocates one @group(0) buffer per slot when viewSlotCount > 1', () => {
       const { ctx, calls } = makeStubContext();
       createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -503,7 +495,6 @@ describe('createInstancedQuadRenderer', () => {
         ctx.device as unknown as { queue: { writeBuffer: ReturnType<typeof vi.fn> } }
       ).queue.writeBuffer;
       const r = createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -569,7 +560,6 @@ describe('createInstancedQuadRenderer', () => {
         ctx.device as unknown as { createRenderPipeline: ReturnType<typeof vi.fn> }
       ).createRenderPipeline;
       createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',
@@ -590,7 +580,6 @@ describe('createInstancedQuadRenderer', () => {
         ctx.device as unknown as { createRenderPipeline: ReturnType<typeof vi.fn> }
       ).createRenderPipeline;
       createInstancedQuadRenderer(ctx.device, {
-        focusBgl: FOCUS_BGL,
         label: 'test',
         vertexSource: '@vertex fn vs() {}',
         fragmentSource: '@fragment fn fs() {}',

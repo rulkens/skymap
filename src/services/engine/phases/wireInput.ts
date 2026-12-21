@@ -46,9 +46,6 @@ export async function wireInput(state: EngineState, deps: BootstrapDeps): Promis
         return state.gpu.uiCtx!.hdrCapable;
       },
     },
-    fadeBgl: state.gpu.fadeBgl!,
-    sourceBgl: state.gpu.sourceBgl!,
-    focusBgl: state.gpu.focusBgl!,
     get fontAtlases() {
       return state.gpu.fontAtlases!;
     },
@@ -58,7 +55,7 @@ export async function wireInput(state: EngineState, deps: BootstrapDeps): Promis
   };
   // Complement of initGpu.ts's filter, by construction: this phase builds
   // only the rows marked `constructPhase: 'wireInput'`.
-  constructGpuHandles(
+  await constructGpuHandles(
     GPU_HANDLE_ROWS.filter((row: GpuHandleRow) => row.constructPhase === 'wireInput'),
     state,
     handleDeps,

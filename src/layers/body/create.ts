@@ -35,7 +35,7 @@ import { horizonLookupConstants } from '../../utils/gpu/horizonLookupConstants';
 /** The rate every textual DebugPanel readout refreshes at. */
 const READOUT_INTERVAL_MS = 250;
 
-export function create(deps: LayerCoreDeps<BodyFacts>): BodyRuntime {
+export async function create(deps: LayerCoreDeps<BodyFacts>): Promise<BodyRuntime> {
   const { device } = deps.ctx;
   const reversedZ = SLAB_REVERSED_Z[NEAR0]!;
   // Read once: pipelines are built here and never rebuilt, so no live listener.

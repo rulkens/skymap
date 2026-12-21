@@ -20,7 +20,7 @@ import { STRUCTURE_IDS } from '../../data/structure/structureIds';
 import { createStructureCatalogSlot } from './catalog/load/structureCatalogSlot';
 import { wireStructureProjection } from './catalog/load/wireStructureProjection';
 
-export function create(deps: LayerCoreDeps<StructureFacts>): StructureRuntime {
+export async function create(deps: LayerCoreDeps<StructureFacts>): Promise<StructureRuntime> {
   const store = createStructureStore();
   const pickCodes = catalogPickCodes(
     STRUCTURE_IDS.map((id) => ({ id })),
@@ -29,7 +29,6 @@ export function create(deps: LayerCoreDeps<StructureFacts>): StructureRuntime {
   const cosmoRenderer = createStructureMarkerRenderer(
     deps.ctx,
     HDR_TARGET_FORMAT,
-    deps.fadeBgl,
     COSMO,
     STRUCTURE_IDS_BY_SCALE.cosmic,
     pickCodes.pickCodeOf,
@@ -39,7 +38,6 @@ export function create(deps: LayerCoreDeps<StructureFacts>): StructureRuntime {
   const nearRenderer = createStructureMarkerRenderer(
     deps.ctx,
     HDR_TARGET_FORMAT,
-    deps.fadeBgl,
     NEAR0,
     STRUCTURE_IDS_BY_SCALE.milkyWay,
     pickCodes.pickCodeOf,

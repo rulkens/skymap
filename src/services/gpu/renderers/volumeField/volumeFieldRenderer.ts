@@ -34,6 +34,8 @@ import decayFsCode from '../../shaders/scalarVolume/decayFragment.wesl?static';
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { buildCubeModelMatrix } from '../../../../utils/math/buildCubeModelMatrix';
 import { writeCameraPrefix } from '../../lib/cameraUniforms';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { FADE_UNIFORMS_LAYOUT } from '../../bindGroupLayouts/fadeUniforms';
 
 // Fields through nativeBoxScale (300 B), rounded up to 16 for a uniform struct. Pinned against
 // io.wesl by volumeUniformsLayout.parity.test.ts.
@@ -82,7 +84,6 @@ const CUBE_INDICES = new Uint16Array([
 export function createVolumeFieldRenderer<Id extends string>({
   device,
   targetFormat,
-  fadeBgl,
   jitterMask,
 }: VolumeFieldRendererDeps): VolumeFieldRenderer<Id> {
   const jitterMaskView = jitterMask.createView();
@@ -120,7 +121,7 @@ export function createVolumeFieldRenderer<Id extends string>({
   const fsModule = createShaderModuleWithDevLog(device, fsCode, 'scalarVolume.fragment');
 
   // Explicit layouts, not 'auto': every march variant shares one pipeline layout (field group 0,
-  // core's fadeBgl at 1, region at 2), so any field's bind groups fit any variant. Group 0 holds the
+  // the shared fade layout at 1, region at 2), so any field's bind groups fit any variant. Group 0 holds the
   // uniforms, the volume and its sampler, the palette LUT (2D, see createPaletteTexture) and its
   // sampler, and the jitter mask.
   const group0Bgl = device.createBindGroupLayout({
@@ -166,7 +167,7 @@ export function createVolumeFieldRenderer<Id extends string>({
 
   const pipelineLayout = device.createPipelineLayout({
     label: 'scalarVolume-pipeline-layout',
-    bindGroupLayouts: [group0Bgl, fadeBgl, group2Bgl],
+    bindGroupLayouts: [group0Bgl, bindGroupLayout(device, FADE_UNIFORMS_LAYOUT), group2Bgl],
   });
 
   // Indexed by REGION: 0 compiles the region code out (the spike measured an empty region branch
@@ -329,7 +330,7 @@ export function createVolumeFieldRenderer<Id extends string>({
     });
     const fadeBindGroup = device.createBindGroup({
       label: `scalarVolume-fade-bg-${id}`,
-      layout: fadeBgl,
+      layout: bindGroupLayout(device, FADE_UNIFORMS_LAYOUT),
       entries: [{ binding: 0, resource: { buffer: fadeBuffer } }],
     });
     fields.set(id, {

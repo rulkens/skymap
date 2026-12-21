@@ -6,7 +6,7 @@ import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { createBodyGlintRenderer } from '../../services/gpu/renderers/bodies/bodyGlintRenderer';
 import { CRAFT_ENTRY } from './sources/craft';
 
-export function create(deps: LayerCoreDeps): MissionsRuntime {
+export async function create(deps: LayerCoreDeps): Promise<MissionsRuntime> {
   return {
     glintRenderer: createBodyGlintRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
     pickCode: deps.pickCode(CRAFT_ENTRY.id),

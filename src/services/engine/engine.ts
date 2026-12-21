@@ -46,6 +46,7 @@ import { cameraDebugSnapshotOf } from './camera/debug/cameraDebugSnapshotOf';
 import { readOrientDeltas } from './camera/orientation/orientDeltas';
 import { deriveSimDays } from '../../utils/time/deriveSimDays';
 import { selectTimeState } from '../../state/time/selectors';
+import { selectDesiredSwapFormat } from '../../state/engine/selectors';
 import { engineStatusChanged } from '../../state/engine/engineSlice';
 import type { AssetSlot } from '../../../packages/shared/src/@types/loading/AssetSlot';
 
@@ -134,6 +135,9 @@ export function createEngine(
     get settings() {
       return readRoot().settings;
     },
+    get desiredSwapFormat() {
+      return selectDesiredSwapFormat(readRoot());
+    },
     get tier() {
       return readRoot().tier;
     },
@@ -156,9 +160,6 @@ export function createEngine(
       pickProgram: null,
       // Canonical bind-group layouts shared by every renderer's createPipelineLayout
       // (the layout:'auto' trap: services/gpu/bindGroupLayouts/fadeUniforms.ts).
-      fadeBgl: null,
-      sourceBgl: null,
-      focusBgl: null,
       focusUniform: null,
       renderTargets: null,
       compositor: null,

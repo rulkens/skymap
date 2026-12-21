@@ -13,7 +13,7 @@ import { createAsteroidPointRenderer } from './points/render/asteroidPointRender
 import { createOrbitTrailRenderer } from '../../services/gpu/renderers/bodies/orbitTrailRenderer';
 import AsteroidCatalogWorker from './catalog/load/parseAsteroidCatalog.worker?worker';
 
-export function create(deps: LayerCoreDeps<AsteroidsFacts>): AsteroidsRuntime {
+export async function create(deps: LayerCoreDeps<AsteroidsFacts>): Promise<AsteroidsRuntime> {
   const solver = createAsteroidKeplerSolver(deps.ctx.device);
   const pickCode = deps.pickCode('asteroid');
   const slot = createAsteroidsSlot(AsteroidCatalogWorker, solver);

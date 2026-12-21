@@ -75,6 +75,7 @@ function makeStubDevice(): GPUDevice {
     }) as unknown as GPUBuffer;
 
   return {
+    createBindGroupLayout: () => ({}),
     createBuffer: () => stubBuffer(),
     createBindGroup: () => ({}) as unknown as GPUBindGroup,
     queue: {
@@ -83,24 +84,12 @@ function makeStubDevice(): GPUDevice {
   } as unknown as GPUDevice;
 }
 
-// Stub BGLs — createCatalogStore requires fadeBgl + sourceBgl as canonical
-// shared layouts (it mints the per-source bind groups against them). These
-// stubs satisfy the branded opaque-newtype shape structurally.
-function makeStubFadeBgl() {
-  return {} as import('../../../../../src/@types/rendering/FadeUniformsBgl').FadeUniformsBgl;
-}
-function makeStubSourceBgl() {
-  return {} as import('../../../../../src/@types/rendering/SourceUniformsBgl').SourceUniformsBgl;
-}
-
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 describe('catalogStore.totalCount', () => {
   it('sums counts across multiple sources', async () => {
     const store = createCatalogStore({
       device: makeStubDevice(),
-      fadeBgl: makeStubFadeBgl(),
-      sourceBgl: makeStubSourceBgl(),
       pickCodeOf: PICK_CODE_OF,
       buildRunner: testRunner,
     });
@@ -122,8 +111,6 @@ describe('catalogStore.unload', () => {
     };
     const store = createCatalogStore({
       device,
-      fadeBgl: makeStubFadeBgl(),
-      sourceBgl: makeStubSourceBgl(),
       pickCodeOf: PICK_CODE_OF,
       buildRunner: testRunner,
     });
@@ -139,8 +126,6 @@ describe('catalogStore.unload', () => {
   it('leaves the store able to take a fresh upload afterwards (tier down, then up)', async () => {
     const store = createCatalogStore({
       device: makeStubDevice(),
-      fadeBgl: makeStubFadeBgl(),
-      sourceBgl: makeStubSourceBgl(),
       pickCodeOf: PICK_CODE_OF,
       buildRunner: testRunner,
     });
@@ -156,8 +141,6 @@ describe('catalogStore.loadedSources', () => {
   it('iterates clouds in `GALAXY_CATALOG_SOURCES` order regardless of upload order', async () => {
     const store = createCatalogStore({
       device: makeStubDevice(),
-      fadeBgl: makeStubFadeBgl(),
-      sourceBgl: makeStubSourceBgl(),
       pickCodeOf: PICK_CODE_OF,
       buildRunner: testRunner,
     });
@@ -192,8 +175,6 @@ describe('catalogStore.upload — regression: replace, not append', () => {
     // sum (1500) in the bookkeeping; a correct "replace" leaves only 500.
     const store = createCatalogStore({
       device: makeStubDevice(),
-      fadeBgl: makeStubFadeBgl(),
-      sourceBgl: makeStubSourceBgl(),
       pickCodeOf: PICK_CODE_OF,
       buildRunner: testRunner,
     });
@@ -260,8 +241,6 @@ describe('catalogStore.upload — regression: parallel-upload rebake race', () =
     // pick it up — the whole point of injecting it at construction.
     const store = createCatalogStore({
       device: makeStubDevice(),
-      fadeBgl: makeStubFadeBgl(),
-      sourceBgl: makeStubSourceBgl(),
       pickCodeOf: PICK_CODE_OF,
       buildRunner: delayedRunner,
     });
@@ -303,8 +282,6 @@ describe('catalogStore SourceUniforms', () => {
     };
     const store = createCatalogStore({
       device,
-      fadeBgl: makeStubFadeBgl(),
-      sourceBgl: makeStubSourceBgl(),
       pickCodeOf: PICK_CODE_OF,
       buildRunner: testRunner,
     });

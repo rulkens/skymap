@@ -45,19 +45,19 @@ export const GPU_HANDLE_ROWS = [
   // Layer's pick renderer captures its bind group at construction.
   {
     key: 'focusUniform',
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createFocusUniformBuffer(deps.ctx.device, deps.focusBgl),
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
+      createFocusUniformBuffer(deps.ctx.device),
   },
   {
     key: 'compositor',
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createCompositor({ device: deps.ctx.device }),
   },
   {
     // `state`, not a defaults constant: `mw-aggregate`'s `scale` is a function of
     // `settings.milkyWay.cloud.aggregateDivisor`, which every reconcile re-reads.
     key: 'renderTargets',
-    construct: (state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (state: EngineState, deps: GpuHandleConstructDeps) =>
       createRenderTargets(
         deps.ctx.device,
         composeRenderTargetRows(deps.ctx.format, state.layerTargets),
@@ -65,11 +65,11 @@ export const GPU_HANDLE_ROWS = [
         state,
       ),
   },
-  // The swap-chain-format rows, in buildSwapRenderers.ts order.
+  // The swap-chain-format rows `buildSwapRenderers` rebuilds.
   {
     key: 'labelRendererCosmo',
     rebuildOnSwapFormat: true,
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createLabelRenderer(deps.ctx, {
         targetFormat: deps.ctx.format,
         atlases: deps.fontAtlases,
@@ -78,19 +78,19 @@ export const GPU_HANDLE_ROWS = [
   {
     key: 'debugLineRenderer',
     rebuildOnSwapFormat: true,
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createDebugLineRenderer(deps.ctx, deps.ctx.format, 8192),
   },
   {
     key: 'letterboxRenderer',
     rebuildOnSwapFormat: true,
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createLetterboxRenderer({ device: deps.ctx.device, targetFormat: deps.ctx.format }),
   },
   {
     key: 'selectionRingRenderer',
     rebuildOnSwapFormat: true,
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createSelectionRingRenderer(deps.ctx, deps.ctx.format, {
         occludeAgainstScene: true,
       }),
@@ -98,13 +98,13 @@ export const GPU_HANDLE_ROWS = [
   {
     key: 'pickDebugOverlay',
     rebuildOnSwapFormat: true,
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createPickDebugOverlay(deps.ctx.device, deps.ctx.format),
   },
   {
     key: 'labelRendererNear',
     rebuildOnSwapFormat: true,
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createLabelRenderer(deps.ctx, {
         targetFormat: deps.ctx.format,
         atlases: deps.fontAtlases,
@@ -116,34 +116,34 @@ export const GPU_HANDLE_ROWS = [
   // Depth format comes from `pickDepthFormat`, the function that sizes the target.
   {
     key: 'labelPickRendererCosmo',
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createLabelPickRenderer(deps.ctx.device, pickDepthFormat(COSMO), SLAB_REVERSED_Z[COSMO]!),
   },
   {
     key: 'labelPickRendererNear',
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createLabelPickRenderer(deps.ctx.device, pickDepthFormat(NEAR0), SLAB_REVERSED_Z[NEAR0]!),
   },
   {
     // Draws into HDR (rgba16float), not the swap chain: no rebuildOnSwapFormat.
     key: 'label3DRenderer',
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createLabel3DRenderer(deps.ctx.device, HDR_TARGET_FORMAT, deps.fontAtlases),
   },
   {
     key: 'bloomPyramid',
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createBloomPyramid(deps.ctx.device, HDR_TARGET_FORMAT),
   },
   {
     // Draws into a probe's cube (`meshBodyRenderer` mints it in this format).
     key: 'cubeFaceBlitRenderer',
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createCubeFaceBlitRenderer({ device: deps.ctx.device, targetFormat: HDR_TARGET_FORMAT }),
   },
   {
     key: 'domeResampleRenderer',
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createDomeResampleRenderer({
         device: deps.ctx.device,
         targetFormat: HDR_TARGET_FORMAT,
@@ -152,29 +152,29 @@ export const GPU_HANDLE_ROWS = [
   },
   {
     key: 'occlusionMaskRenderer',
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createOcclusionMaskRenderer({ device: deps.ctx.device, targetFormat: OCCLUSION_MASK_FORMAT }),
   },
   {
     key: 'bodyPickRenderer',
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createBodyPickRenderer(deps.ctx.device, SLAB_REVERSED_Z[NEAR0]!),
   },
   {
     key: 'orbitTrailRenderer',
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
   },
   {
     key: 'sampledTrailRenderer',
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createSampledTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
   },
   {
     // Mesh bodies ride a host's body slab: pipeline formats are the `foreground:0`
     // row's own (data/renderTargetFormats.ts).
     key: 'meshBodyRenderer',
-    construct: (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createMeshBodyRenderer({
         device: deps.ctx.device,
         targetFormat: HDR_TARGET_FORMAT,
@@ -189,7 +189,7 @@ export const GPU_HANDLE_ROWS = [
   {
     key: 'pickProgram',
     constructPhase: 'wireInput',
-    construct: (state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (state: EngineState, deps: GpuHandleConstructDeps) =>
       createPickProgram({
         device: deps.ctx.device,
         canvas: deps.ctx.canvas,

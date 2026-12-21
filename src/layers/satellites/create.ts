@@ -15,7 +15,7 @@ import { createSatellitesSlot } from './catalog/load/satellitesSlot';
 import { createSimRateTracker } from './sweep/subsystems/createSimRateTracker';
 import SatellitePropagationWorker from './sweep/load/satellitePropagation.worker?worker';
 
-export function create(deps: LayerCoreDeps): SatellitesRuntime {
+export async function create(deps: LayerCoreDeps): Promise<SatellitesRuntime> {
   const pickCode = deps.pickCode(SATELLITES_ENTRY.id);
   const renderer = createSatellitePointRenderer({
     device: deps.ctx.device,
