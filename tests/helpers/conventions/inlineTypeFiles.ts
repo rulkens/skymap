@@ -56,7 +56,6 @@ export const INLINE_TYPE_FILES: ReadonlySet<string> = new Set([
   'src/layers/milkyWay/field/dustCdf/utils/packIsmMapCdfParams.ts',
   'src/layers/milkyWay/field/placement/utils/packPlaceArmCloudParams.ts',
   'src/layers/milkyWay/field/placement/utils/packPlaceArmSpurCloudParams.ts',
-  'src/layers/milkyWay/field/placement/utils/packPlaceDigVeilParams.ts',
   'src/layers/galaxyCatalog/hiResFamous/load/hiResFamousTexture.ts',
   'src/services/gpu/resources/loadEnvBrdfLut.ts',
   'src/state/camera/flyToLonLatActions.ts',
