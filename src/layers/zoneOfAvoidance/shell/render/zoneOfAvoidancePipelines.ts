@@ -11,16 +11,13 @@ import FRAGMENT_PICK from '../../../../services/gpu/shaders/zoneOfAvoidance/frag
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 export const ZONE_OF_AVOIDANCE_UNIFORMS_LAYOUT = bindGroupLayoutSpec(
   'zoneOfAvoidance-bgl-uniforms',
   [bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform')],
 );
 
-export const zoneOfAvoidancePipeline = specFamily(function zoneOfAvoidancePipeline(
-  targetFormat: GPUTextureFormat,
-): RenderPipelineSpec {
+export function zoneOfAvoidancePipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
   return {
     label: 'zoneOfAvoidance-pipeline',
     layout: [ZONE_OF_AVOIDANCE_UNIFORMS_LAYOUT],
@@ -34,7 +31,7 @@ export const zoneOfAvoidancePipeline = specFamily(function zoneOfAvoidancePipeli
     primitive: { topology: 'triangle-list' },
     // No depth test: the band draws into the depthless HDR target.
   };
-});
+}
 
 export const ZONE_OF_AVOIDANCE_PICK_PIPELINE: RenderPipelineSpec = {
   label: 'zoneOfAvoidance-pick-pipeline',

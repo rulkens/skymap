@@ -12,7 +12,6 @@ import VERTEX from '../../../../services/gpu/shaders/flow/vertex.wesl?static';
 import FRAGMENT from '../../../../services/gpu/shaders/flow/fragment.wesl?static';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 // Visibility COMPUTE on every entry; bindings mirror flow/compute.wesl @group(0).
 export const FLOW_COMPUTE_LAYOUT = bindGroupLayoutSpec('flow-compute-bgl', [
@@ -54,9 +53,7 @@ export const FLOW_STREAMLINE_PIPELINE: ComputePipelineSpec = {
   compute: { module: COMPUTE, entryPoint: 'streamline' },
 };
 
-export const flowRibbonPipeline = specFamily(function flowRibbonPipeline(
-  targetFormat: GPUTextureFormat,
-): RenderPipelineSpec {
+export function flowRibbonPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
   return {
     label: 'flow-render',
     layout: [FLOW_RENDER_LAYOUT],
@@ -68,4 +65,4 @@ export const flowRibbonPipeline = specFamily(function flowRibbonPipeline(
     },
     primitive: { topology: 'triangle-strip' },
   };
-});
+}

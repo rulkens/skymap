@@ -8,15 +8,12 @@ import VERTEX from '../../../../services/gpu/shaders/horizonShell/vertex.wesl?st
 import FRAGMENT from '../../../../services/gpu/shaders/horizonShell/fragment.wesl?static';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 export const HORIZON_SHELL_UNIFORMS_LAYOUT = bindGroupLayoutSpec('horizonShell-bgl-uniforms', [
   bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
-export const horizonShellPipeline = specFamily(function horizonShellPipeline(
-  targetFormat: GPUTextureFormat,
-): RenderPipelineSpec {
+export function horizonShellPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
   return {
     label: 'horizonShell-pipeline',
     layout: [HORIZON_SHELL_UNIFORMS_LAYOUT],
@@ -29,4 +26,4 @@ export const horizonShellPipeline = specFamily(function horizonShellPipeline(
     },
     primitive: { topology: 'triangle-list' },
   };
-});
+}

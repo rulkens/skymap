@@ -37,8 +37,9 @@ creates a pipeline, shader module or layout.**
   `packages/shared/src/`). Bind-group layouts are `bindGroupLayoutSpec(…)` consts, branded and frozen;
   shader sources are `{ label, code }` objects that come straight from the `?static` import.
 - **Materialiser.** `renderPipeline(device, spec)` and `computePipeline(device, spec)` are async and are
-  the only callers of `create*PipelineAsync`. Shader modules and layouts are cached per device, keyed by
-  the spec object. A bind group takes its layout from `bindGroupLayout(device, SPEC)`, never from a
+  the only callers of `create*PipelineAsync`. Pipelines are cached per device, keyed by the spec's
+  content (`specKey`, so a spec function may build a fresh object per call); shader modules and layouts
+  are keyed by their module-level const. A bind group takes its layout from `bindGroupLayout(device, SPEC)`, never from a
   pipeline.
 - **Explicit layouts only.** `'auto'` is not a legal layout.
 - **When pipelines compile.** Boot-time renderers await their pipelines in parallel. A pipeline that is
@@ -75,7 +76,8 @@ capability, and samplers as specs (the last three are backlog items).
 
 - Pipeline compilation leaves the GPU main thread. The phone boot numbers are in the plan's Task 11.
 - A drifted or mismatched layout fails a unit test in CI, not only on a real GPU.
-- A shader imported by two renderers compiles once per device.
+- A shader imported by two renderers compiles once per device, and so does a pipeline whose spec two
+  callers build separately: no memoising of spec functions.
 
 ### Negative
 
@@ -83,6 +85,7 @@ capability, and samplers as specs (the last three are backlog items).
 - A layout is written out by hand, binding by binding, where `'auto'` once inferred it.
 - The fake device's WGSL check does not cover stage visibility, which needs call-graph reachability.
   Visibility errors still show up only on a real GPU.
+- A spec built per frame pays a key walk per fresh object; hold such a spec in a module const.
 
 ### Neutral / forward-looking
 

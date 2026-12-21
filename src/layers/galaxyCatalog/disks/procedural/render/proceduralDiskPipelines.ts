@@ -9,7 +9,6 @@ import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompar
 import { FOCUS_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/focusUniforms';
 import { QUAD_INSTANCE_BUFFER } from '../../quad/render/instancedQuadPipelines';
 import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import { specFamily } from '../../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 /** The visual pipeline's layout: no atlas. Tagged VERTEX | FRAGMENT though the fragment doesn't read `u`, so the signature matches the pick layout. */
 export const PROCEDURAL_DISK_LAYOUT = bindGroupLayoutSpec('proceduralDisks-bgl', [
@@ -26,9 +25,7 @@ export const PROCEDURAL_PICK_CAMERA_LAYOUT = bindGroupLayoutSpec(
   [bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform')],
 );
 
-export const proceduralPickPipeline = specFamily(function proceduralPickPipeline(
-  reversedZ: boolean,
-): RenderPipelineSpec {
+export function proceduralPickPipeline(reversedZ: boolean): RenderPipelineSpec {
   return {
     label: 'proceduralDisks-pick-pipeline',
     layout: [PROCEDURAL_PICK_CAMERA_LAYOUT, FOCUS_UNIFORMS_LAYOUT],
@@ -49,4 +46,4 @@ export const proceduralPickPipeline = specFamily(function proceduralPickPipeline
       depthCompare: resolveDepthCompare('nearer', reversedZ),
     },
   };
-});
+}

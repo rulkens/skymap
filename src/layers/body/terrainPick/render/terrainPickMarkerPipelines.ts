@@ -1,7 +1,6 @@
 /** terrainPickMarkerPipelines — the marker's bind-group layout and its two draw pipelines. */
 
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import VERTEX from '../../../../services/gpu/shaders/devTools/terrainPickMarker/vertex.wesl?static';
@@ -36,7 +35,7 @@ function markerPipeline(
 }
 
 /** `'always'`: deliberately depth-blind, writes none. Lays the WHOLE silhouette down dim; the pass after it covers the visible part, leaving what the terrain buries. */
-export const occludedMarkerPipelineSpec = specFamily(function occludedMarkerPipelineSpec(
+export function occludedMarkerPipelineSpec(
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
 ): RenderPipelineSpec {
@@ -45,9 +44,9 @@ export const occludedMarkerPipelineSpec = specFamily(function occludedMarkerPipe
     depthWriteEnabled: false,
     depthCompare: 'always',
   });
-});
+}
 
-export const markerPipelineSpec = specFamily(function markerPipelineSpec(
+export function markerPipelineSpec(
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
@@ -57,4 +56,4 @@ export const markerPipelineSpec = specFamily(function markerPipelineSpec(
     depthWriteEnabled: true,
     depthCompare: resolveDepthCompare('nearer', reversedZ),
   });
-});
+}

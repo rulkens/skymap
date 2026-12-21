@@ -2,7 +2,6 @@
 import type { ComputePipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { specFamily } from '../../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
 
@@ -48,23 +47,21 @@ export const CARTESIAN_BAKE_PIPELINE: ComputePipelineSpec = {
   compute: { module: CARTESIAN_BAKE, entryPoint: 'cs' },
 };
 
-export const ismMapPresentPipeline = specFamily(
-  (hdrFormat: GPUTextureFormat): RenderPipelineSpec => {
-    return {
-      label: 'galaxy:ismMapPresentPipe',
-      layout: [ISM_MAP_PRESENT_LAYOUT],
-      vertex: { module: PRESENT, entryPoint: 'vs' },
-      // Additive, not a bare overwrite: this pass draws straight into the scene
-      // pass's `sceneTex`, which already carries any background extras' sprite
-      // glow by the time this draw runs — a replace blend would erase them under
-      // the diagnostic. Against a freshly-cleared target the two are identical,
-      // so this is a strict fix, not a behaviour trade.
-      fragment: {
-        module: PRESENT,
-        entryPoint: 'fs',
-        targets: [{ format: hdrFormat, blend: ADDITIVE_BLEND }],
-      },
-      primitive: { topology: 'triangle-list' },
-    };
-  },
-);
+export function ismMapPresentPipeline(hdrFormat: GPUTextureFormat): RenderPipelineSpec {
+  return {
+    label: 'galaxy:ismMapPresentPipe',
+    layout: [ISM_MAP_PRESENT_LAYOUT],
+    vertex: { module: PRESENT, entryPoint: 'vs' },
+    // Additive, not a bare overwrite: this pass draws straight into the scene
+    // pass's `sceneTex`, which already carries any background extras' sprite
+    // glow by the time this draw runs — a replace blend would erase them under
+    // the diagnostic. Against a freshly-cleared target the two are identical,
+    // so this is a strict fix, not a behaviour trade.
+    fragment: {
+      module: PRESENT,
+      entryPoint: 'fs',
+      targets: [{ format: hdrFormat, blend: ADDITIVE_BLEND }],
+    },
+    primitive: { topology: 'triangle-list' },
+  };
+}

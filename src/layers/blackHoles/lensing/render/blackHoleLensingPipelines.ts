@@ -8,7 +8,6 @@ import VERTEX from '../../../../services/gpu/shaders/bodies/blackHoleLensing/ver
 import FRAGMENT from '../../../../services/gpu/shaders/bodies/blackHoleLensing/fragment.wesl?static';
 import { PREMULTIPLIED_OVER_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 export const BLACK_HOLE_LENSING_LAYOUT = bindGroupLayoutSpec('black-hole-lensing-bgl', [
   bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
@@ -27,9 +26,7 @@ export const BLACK_HOLE_LENSING_LAYOUT = bindGroupLayoutSpec('black-hole-lensing
   { binding: 3, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
 ]);
 
-export const blackHoleLensingPipeline = specFamily(function blackHoleLensingPipeline(
-  targetFormat: GPUTextureFormat,
-): RenderPipelineSpec {
+export function blackHoleLensingPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
   return {
     label: 'black-hole-lensing-pipeline',
     layout: [BLACK_HOLE_LENSING_LAYOUT],
@@ -42,4 +39,4 @@ export const blackHoleLensingPipeline = specFamily(function blackHoleLensingPipe
     primitive: { topology: 'triangle-list' },
     // NO depthStencil: the hdr target has no depth attachment.
   };
-});
+}

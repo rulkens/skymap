@@ -12,7 +12,6 @@ import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { OCTREE_CUT_DRAW_LAYOUT } from '../../../../services/gpu/octree/octreeCutGpuPipelines';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 export const STAR_CAMERA_LAYOUT = bindGroupLayoutSpec('star-catalog-camera-bgl', [
   // FRAGMENT for the pick fragment's `pickCode` read (starCatalog/pickFragment.wesl).
@@ -26,7 +25,7 @@ export const STAR_RECORDS_LAYOUT = bindGroupLayoutSpec('star-catalog-records-bgl
 // @group(1) is the octree cut's draw bind group.
 const STAR_LAYOUTS = [STAR_CAMERA_LAYOUT, OCTREE_CUT_DRAW_LAYOUT, STAR_RECORDS_LAYOUT] as const;
 
-export const starCatalogPipeline = specFamily(function starCatalogPipeline(
+export function starCatalogPipeline(
   label: string,
   entryPoint: 'fs' | 'fsLinear',
   targetFormat: GPUTextureFormat,
@@ -45,11 +44,9 @@ export const starCatalogPipeline = specFamily(function starCatalogPipeline(
     primitive: { topology: 'triangle-list' },
     // NO depthStencil: neither the hdr nor the star-aggregates target has depth.
   };
-});
+}
 
-export const starCatalogPickPipeline = specFamily(function starCatalogPickPipeline(
-  reversedZ: boolean,
-): RenderPipelineSpec {
+export function starCatalogPickPipeline(reversedZ: boolean): RenderPipelineSpec {
   return {
     label: 'star-catalog-pick-pipeline',
     layout: STAR_LAYOUTS,
@@ -67,4 +64,4 @@ export const starCatalogPickPipeline = specFamily(function starCatalogPickPipeli
       depthCompare: resolveDepthCompare('nearer', reversedZ),
     },
   };
-});
+}

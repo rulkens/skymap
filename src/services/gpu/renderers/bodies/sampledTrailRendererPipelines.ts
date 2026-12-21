@@ -1,4 +1,3 @@
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import VERTEX from '../../shaders/bodies/sampledTrail/vertex.wesl?static';
 import FRAGMENT from '../../shaders/bodies/sampledTrail/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
@@ -31,34 +30,32 @@ export const SAMPLED_TRAIL_LAYOUT = bindGroupLayoutSpec('sampled-trail-bgl', [
   },
 ]);
 
-export const sampledTrailPipeline = specFamily(
-  (targetFormat: GPUTextureFormat): RenderPipelineSpec => {
-    return {
-      label: 'sampled-trail-pipeline',
-      layout: [SAMPLED_TRAIL_LAYOUT],
-      vertex: {
-        module: VERTEX,
-        entryPoint: 'vs',
-        buffers: [
-          {
-            arrayStride: TRAIL_VERTEX_STRIDE,
-            stepMode: 'instance',
-            attributes: endpointAttributes(0),
-          },
-          {
-            arrayStride: TRAIL_VERTEX_STRIDE,
-            stepMode: 'instance',
-            attributes: endpointAttributes(2),
-          },
-        ],
-      },
-      // No depthStencil: the hdr target has no depth attachment.
-      fragment: {
-        module: FRAGMENT,
-        entryPoint: 'fs',
-        targets: [{ format: targetFormat, blend: ADDITIVE_BLEND }],
-      },
-      primitive: { topology: 'triangle-list', cullMode: 'none' },
-    };
-  },
-);
+export function sampledTrailPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+  return {
+    label: 'sampled-trail-pipeline',
+    layout: [SAMPLED_TRAIL_LAYOUT],
+    vertex: {
+      module: VERTEX,
+      entryPoint: 'vs',
+      buffers: [
+        {
+          arrayStride: TRAIL_VERTEX_STRIDE,
+          stepMode: 'instance',
+          attributes: endpointAttributes(0),
+        },
+        {
+          arrayStride: TRAIL_VERTEX_STRIDE,
+          stepMode: 'instance',
+          attributes: endpointAttributes(2),
+        },
+      ],
+    },
+    // No depthStencil: the hdr target has no depth attachment.
+    fragment: {
+      module: FRAGMENT,
+      entryPoint: 'fs',
+      targets: [{ format: targetFormat, blend: ADDITIVE_BLEND }],
+    },
+    primitive: { topology: 'triangle-list', cullMode: 'none' },
+  };
+}

@@ -4,7 +4,6 @@
  * bind group binds on any pipeline.
  */
 
-import { specFamily } from '../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import VERTEX from '../shaders/bloom/vertex.wesl?static';
 import BRIGHT_FRAGMENT from '../shaders/bloom/brightFragment.wesl?static';
 import DOWNSAMPLE_FRAGMENT from '../shaders/bloom/downsampleFragment.wesl?static';
@@ -41,7 +40,7 @@ const STAGES = {
   veil: { fragment: VEIL_FRAGMENT },
 } satisfies Record<string, { fragment: ShaderSource; blend?: GPUBlendState }>;
 
-export const bloomPipeline = specFamily(function bloomPipeline(
+export function bloomPipeline(
   stage: keyof typeof STAGES,
   hdrFormat: GPUTextureFormat,
 ): RenderPipelineSpec {
@@ -54,4 +53,4 @@ export const bloomPipeline = specFamily(function bloomPipeline(
     fragment: { module: fragment, entryPoint: 'fs', targets: [target] },
     primitive: { topology: 'triangle-list' },
   };
-});
+}

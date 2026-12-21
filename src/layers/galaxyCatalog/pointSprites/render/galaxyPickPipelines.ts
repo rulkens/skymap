@@ -10,7 +10,6 @@ import { SOURCE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayout
 import { FOCUS_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/focusUniforms';
 import { POINT_STRIDE, GALAXY_POINT_VERTEX_ATTRIBUTES } from './galaxyPointVertexLayout';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 /** `@group(0)`: the pick frame's own uniforms. */
 export const GALAXY_PICK_LAYOUT = bindGroupLayoutSpec('pick-bgl-group0', [
@@ -21,9 +20,7 @@ export const GALAXY_PICK_LAYOUT = bindGroupLayoutSpec('pick-bgl-group0', [
  * `reversedZ` selects the COSMO slab's depth convention (single-sourced in `SLAB_REVERSED_Z`).
  * Groups 1-3 are the point pipeline's specs, so its bind groups work in either pipeline.
  */
-export const galaxyPickPipeline = specFamily(function galaxyPickPipeline(
-  reversedZ: boolean,
-): RenderPipelineSpec {
+export function galaxyPickPipeline(reversedZ: boolean): RenderPipelineSpec {
   return {
     label: 'pick-pipeline',
     layout: [
@@ -62,4 +59,4 @@ export const galaxyPickPipeline = specFamily(function galaxyPickPipeline(
       depthCompare: resolveDepthCompare('nearer', reversedZ),
     },
   };
-});
+}

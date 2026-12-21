@@ -442,11 +442,11 @@ Owner ruling 2026-12-21: the dev tools convert too, and the lint scope extends t
 
 **Contract:**
 
-1. **Stable spec identity.** Every spec function that takes arguments (a format, depth, `reversedZ`, slab and so on) is memoised, so equal arguments give the same frozen object. A `specFamily` helper in `packages/shared/src/services/gpu/pipelines/` memoises by argument tuple.
+1. **Specs are keyed by content.** A spec function may return a fresh object per call. `specKey(spec)` (`packages/shared/src/services/gpu/pipelines/specKey.ts`) walks a spec generically (primitives by value, arrays and plain objects by structure with sorted keys, `ShaderSource` by an id interned from its code) and caches the string per spec object, so equal specs share one compile.
    ```ts
-   export function specFamily<A extends readonly unknown[], S>(build: (...args: A) => S): (...args: A) => S;
+   export function specKey(spec: object): string;
    ```
-2. **A per-device pipeline cache keyed by spec object.** It replaces `compilesInFlight` and `lazyCompile`, which are deleted. `renderPipeline` and `computePipeline` stay as the async door for jobs and tools, and they return the cached promise, so a job and a row share one compile.
+2. **A per-device pipeline cache keyed by `specKey`.** It replaces `compilesInFlight` and `lazyCompile`, which are deleted. `renderPipeline` and `computePipeline` stay as the async door for jobs and tools, and they return the cached promise, so a job and a row share one compile.
    ```ts
    export type PipelineSpec = RenderPipelineSpec | ComputePipelineSpec;
    export function pipelineReady(device: GPUDevice, spec: PipelineSpec): boolean; // starts the compile on the first call
@@ -477,7 +477,7 @@ Owner ruling 2026-12-21: the dev tools convert too, and the lint scope extends t
 
 **Tests:**
 
-- `specFamily returns the same object for equal arguments`;
+- `two equal specs built separately resolve to the one compile`, and `specs that differ in a blend factor, a constant or the shader compile apart`;
 - `pipelineReady starts one compile, is false until it lands, then true`;
 - `a failed compile is never retried and stays not ready`;
 - `the executor skips a row whose pipeline is compiling and votes pipelinesPending`;

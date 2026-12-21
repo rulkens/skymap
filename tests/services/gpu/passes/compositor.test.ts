@@ -73,13 +73,13 @@ function target0(desc: GPURenderPipelineDescriptor): GPUColorTargetState {
 }
 
 describe('createCompositor', () => {
-  it('compiles nothing until asked, and a spec is stable per key', async () => {
+  it('compiles nothing until asked, and a spec is equal per key', async () => {
     const device = fakeGpuDevice();
     const c = createCompositor({ device });
     expect(device.calls.createRenderPipelineAsync).toHaveLength(0);
-    expect(c.pipelineSpec('over', null, SWAP)).toBe(c.pipelineSpec('over', TONE, SWAP));
-    expect(c.pipelineSpec('over', null, SWAP)).not.toBe(c.pipelineSpec('over', null, HDR));
-    expect(c.pipelineSpec('over', null, SWAP)).not.toBe(
+    expect(c.pipelineSpec('over', null, SWAP)).toEqual(c.pipelineSpec('over', TONE, SWAP));
+    expect(c.pipelineSpec('over', null, SWAP)).not.toEqual(c.pipelineSpec('over', null, HDR));
+    expect(c.pipelineSpec('over', null, SWAP)).not.toEqual(
       c.pipelineSpec('over', { ...TONE, film: { grade: DEFAULT_FILM.grade, seed: 1 } }, SWAP),
     );
   });

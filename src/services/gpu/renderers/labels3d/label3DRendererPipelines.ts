@@ -1,4 +1,3 @@
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import VERTEX from '../../shaders/labels3d/vertex.wesl?static';
 import FRAGMENT from '../../shaders/labels3d/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
@@ -25,7 +24,7 @@ export const LABEL3D_LAYOUT = bindGroupLayoutSpec('label3d-bgl', [
   { binding: 3, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
 ]);
 
-export const label3DPipeline = specFamily((targetFormat: GPUTextureFormat): RenderPipelineSpec => {
+export function label3DPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
   return {
     label: 'label3d-pipeline',
     layout: [LABEL3D_LAYOUT],
@@ -59,4 +58,4 @@ export const label3DPipeline = specFamily((targetFormat: GPUTextureFormat): Rend
     // No depthStencil — world-geometry text, drawn depthless like the ZoA
     // band it generalizes.
   };
-});
+}

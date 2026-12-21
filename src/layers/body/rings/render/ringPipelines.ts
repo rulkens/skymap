@@ -1,7 +1,6 @@
 /** ringPipelines — the ring's bind-group layout and its one translucent pipeline. */
 
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import VERTEX from '../../../../services/gpu/shaders/bodies/ring/vertex.wesl?static';
@@ -14,7 +13,7 @@ export const RING_LAYOUT = bindGroupLayoutSpec('ring-bgl', [
   { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
 ]);
 
-export const ringPipelineSpec = specFamily(function ringPipelineSpec(
+export function ringPipelineSpec(
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
@@ -65,4 +64,4 @@ export const ringPipelineSpec = specFamily(function ringPipelineSpec(
       depthCompare: resolveDepthCompare('nearer', reversedZ),
     },
   };
-});
+}

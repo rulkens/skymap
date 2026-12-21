@@ -5,16 +5,13 @@ import FRAGMENT from '../../../../services/gpu/shaders/starAggregateUpsample/fra
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 export const STAR_AGGREGATE_UPSAMPLE_LAYOUT = bindGroupLayoutSpec('starAggregateUpsample-bgl', [
   { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
   { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
 ]);
 
-export const starAggregateUpsamplePipeline = specFamily(function starAggregateUpsamplePipeline(
-  hdrFormat: GPUTextureFormat,
-): RenderPipelineSpec {
+export function starAggregateUpsamplePipeline(hdrFormat: GPUTextureFormat): RenderPipelineSpec {
   return {
     label: 'starAggregateUpsample-pipeline',
     layout: [STAR_AGGREGATE_UPSAMPLE_LAYOUT],
@@ -29,4 +26,4 @@ export const starAggregateUpsamplePipeline = specFamily(function starAggregateUp
     },
     primitive: { topology: 'triangle-list' },
   };
-});
+}

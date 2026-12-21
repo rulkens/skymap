@@ -3,7 +3,6 @@ import type { ComputePipelineSpec } from '../../../../../../packages/shared/src/
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { specFamily } from '../../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import type { BindGroupLayoutSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/BindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
@@ -102,20 +101,18 @@ export const COHERENCE_PIPELINE = stage(
   'cs',
 );
 
-export const orientationPresentPipeline = specFamily(
-  (hdrFormat: GPUTextureFormat): RenderPipelineSpec => {
-    return {
-      label: 'galaxy:orientationPresentPipe',
-      layout: [ORIENTATION_PRESENT_LAYOUT],
-      vertex: { module: PRESENT, entryPoint: 'vs' },
-      // Additive into sceneTex, same reasoning as the ismMap present pass: this
-      // draw must sum with whatever background extras' sprites already put there.
-      fragment: {
-        module: PRESENT,
-        entryPoint: 'fs',
-        targets: [{ format: hdrFormat, blend: ADDITIVE_BLEND }],
-      },
-      primitive: { topology: 'triangle-list' },
-    };
-  },
-);
+export function orientationPresentPipeline(hdrFormat: GPUTextureFormat): RenderPipelineSpec {
+  return {
+    label: 'galaxy:orientationPresentPipe',
+    layout: [ORIENTATION_PRESENT_LAYOUT],
+    vertex: { module: PRESENT, entryPoint: 'vs' },
+    // Additive into sceneTex, same reasoning as the ismMap present pass: this
+    // draw must sum with whatever background extras' sprites already put there.
+    fragment: {
+      module: PRESENT,
+      entryPoint: 'fs',
+      targets: [{ format: hdrFormat, blend: ADDITIVE_BLEND }],
+    },
+    primitive: { topology: 'triangle-list' },
+  };
+}

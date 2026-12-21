@@ -1,4 +1,3 @@
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import BLIT from '../../shaders/cubeFaceBlit/cubeFaceBlit.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
@@ -14,16 +13,14 @@ export const CUBE_FACE_BLIT_LAYOUT = bindGroupLayoutSpec('cubeFaceBlit-bgl', [
   { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
 ]);
 
-export const cubeFaceBlitPipeline = specFamily(
-  (targetFormat: GPUTextureFormat): RenderPipelineSpec => {
-    return {
-      label: 'cubeFaceBlit-pipeline',
-      layout: [CUBE_FACE_BLIT_LAYOUT],
-      vertex: { module: BLIT, entryPoint: 'vs' },
-      // No blend and no depthStencil: the blit is the face's first, opaque draw
-      // into a depthless COSMO capture step.
-      fragment: { module: BLIT, entryPoint: 'fs', targets: [{ format: targetFormat }] },
-      primitive: { topology: 'triangle-list' },
-    };
-  },
-);
+export function cubeFaceBlitPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+  return {
+    label: 'cubeFaceBlit-pipeline',
+    layout: [CUBE_FACE_BLIT_LAYOUT],
+    vertex: { module: BLIT, entryPoint: 'vs' },
+    // No blend and no depthStencil: the blit is the face's first, opaque draw
+    // into a depthless COSMO capture step.
+    fragment: { module: BLIT, entryPoint: 'fs', targets: [{ format: targetFormat }] },
+    primitive: { topology: 'triangle-list' },
+  };
+}

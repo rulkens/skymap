@@ -1,4 +1,3 @@
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import VERTEX from '../../shaders/bodies/meshBody/vertex.wesl?static';
 import FRAGMENT from '../../shaders/bodies/meshBody/fragment.wesl?static';
 import CONTACT_VERTEX from '../../shaders/bodies/contactShadow/vertex.wesl?static';
@@ -85,76 +84,72 @@ export const MESH_SHADOW_LAYOUT = bindGroupLayoutSpec('meshBody-shadow-bgl', [
 ]);
 
 /** `reversedZ` selects this slab's depth convention (single-sourced in `SLAB_REVERSED_Z`). */
-export const meshBodyPipeline = specFamily(
-  (
-    targetFormat: GPUTextureFormat,
-    depthFormat: GPUTextureFormat,
-    reversedZ: boolean,
-  ): RenderPipelineSpec => {
-    return {
-      label: 'meshBody-pipeline',
-      layout: [MESH_BODY_LAYOUT, MESH_GLOBAL_LAYOUT, MESH_HORIZON_LAYOUT],
-      vertex: {
-        module: VERTEX,
-        entryPoint: 'vs',
-        buffers: MESH_VERTEX_SLOTS.map((slot, location) => ({
-          arrayStride: slot.bytes,
-          attributes: [{ shaderLocation: location, offset: 0, format: slot.format }],
-        })),
-      },
-      fragment: {
-        module: FRAGMENT,
-        entryPoint: 'fs',
-        // The sun alone: a mesh body has no sky term to dim.
-        constants: horizonLookupConstants(false),
-        // No blend descriptor = opaque replace; the foreground composite blends
-        // the whole layer.
-        targets: [{ format: targetFormat }],
-      },
-      primitive: {
-        topology: 'triangle-list',
-        frontFace: 'ccw',
-        // Both approved sources declare glTF `doubleSided`: a petal or leaf is a
-        // single sheet with no interior, so culling its far side deletes half the
-        // plant. A closed mesh loses only the cull. `frontFace` still earns its
-        // keep — the fragment stage reads `front_facing` to flip the normal.
-        cullMode: 'none',
-      },
-      depthStencil: {
-        format: depthFormat,
-        depthWriteEnabled: true,
-        depthCompare: resolveDepthCompare('nearer', reversedZ),
-      },
-    };
-  },
-);
+export function meshBodyPipeline(
+  targetFormat: GPUTextureFormat,
+  depthFormat: GPUTextureFormat,
+  reversedZ: boolean,
+): RenderPipelineSpec {
+  return {
+    label: 'meshBody-pipeline',
+    layout: [MESH_BODY_LAYOUT, MESH_GLOBAL_LAYOUT, MESH_HORIZON_LAYOUT],
+    vertex: {
+      module: VERTEX,
+      entryPoint: 'vs',
+      buffers: MESH_VERTEX_SLOTS.map((slot, location) => ({
+        arrayStride: slot.bytes,
+        attributes: [{ shaderLocation: location, offset: 0, format: slot.format }],
+      })),
+    },
+    fragment: {
+      module: FRAGMENT,
+      entryPoint: 'fs',
+      // The sun alone: a mesh body has no sky term to dim.
+      constants: horizonLookupConstants(false),
+      // No blend descriptor = opaque replace; the foreground composite blends
+      // the whole layer.
+      targets: [{ format: targetFormat }],
+    },
+    primitive: {
+      topology: 'triangle-list',
+      frontFace: 'ccw',
+      // Both approved sources declare glTF `doubleSided`: a petal or leaf is a
+      // single sheet with no interior, so culling its far side deletes half the
+      // plant. A closed mesh loses only the cull. `frontFace` still earns its
+      // keep — the fragment stage reads `front_facing` to flip the normal.
+      cullMode: 'none',
+    },
+    depthStencil: {
+      format: depthFormat,
+      depthWriteEnabled: true,
+      depthCompare: resolveDepthCompare('nearer', reversedZ),
+    },
+  };
+}
 
-export const meshContactPipeline = specFamily(
-  (targetFormat: GPUTextureFormat): RenderPipelineSpec => {
-    return {
-      label: 'meshBody-contact-pipeline',
-      layout: [MESH_CONTACT_LAYOUT],
-      vertex: { module: CONTACT_VERTEX, entryPoint: 'vs' },
-      fragment: {
-        module: CONTACT_FRAGMENT,
-        entryPoint: 'fs',
-        targets: [
-          {
-            format: targetFormat,
-            // colour × shade. Alpha is the overlays' transmittance and stays put.
-            blend: {
-              color: { srcFactor: 'dst', dstFactor: 'zero' },
-              alpha: { srcFactor: 'zero', dstFactor: 'one' },
-            },
+export function meshContactPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+  return {
+    label: 'meshBody-contact-pipeline',
+    layout: [MESH_CONTACT_LAYOUT],
+    vertex: { module: CONTACT_VERTEX, entryPoint: 'vs' },
+    fragment: {
+      module: CONTACT_FRAGMENT,
+      entryPoint: 'fs',
+      targets: [
+        {
+          format: targetFormat,
+          // colour × shade. Alpha is the overlays' transmittance and stays put.
+          blend: {
+            color: { srcFactor: 'dst', dstFactor: 'zero' },
+            alpha: { srcFactor: 'zero', dstFactor: 'one' },
           },
-        ],
-      },
-      // Back faces only, so the box still rasterises with the eye inside it. No
-      // depthStencil: this draws in a 'sample' step, which attaches no depth.
-      primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode: 'front' },
-    };
-  },
-);
+        },
+      ],
+    },
+    // Back faces only, so the box still rasterises with the eye inside it. No
+    // depthStencil: this draws in a 'sample' step, which attaches no depth.
+    primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode: 'front' },
+  };
+}
 
 // Depth only, from the position stream alone. Unculled for the main pipeline's reason
 // (single sheets); the bias is the caster's half of the acne guard, the fragment's normal

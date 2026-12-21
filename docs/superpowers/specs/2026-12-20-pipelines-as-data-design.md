@@ -82,8 +82,9 @@ function bindGroupLayoutSpec(label: string, entries: readonly GPUBindGroupLayout
 - Each renderer or pass gets a sibling `<renderer>Pipelines.ts`. It holds its `ShaderSource` consts and
   its spec consts, or spec functions where a value differs per instance (target format, constants,
   variant).
-- A spec function returns a fresh object. `ShaderSource` and `BindGroupLayoutSpec` are module-level
-  consts (the caches key on them, and one const is one source of entries).
+- A spec function returns a fresh object; the pipeline cache keys specs by content (`specKey`), so
+  equal specs compile once. `ShaderSource` and `BindGroupLayoutSpec` are module-level consts (the
+  shader-module and layout caches key on them, and one const is one source of entries).
 - The factory imports the spec, awaits `renderPipeline(device, spec)`, and builds its bind groups
   against `bindGroupLayout(device, SOME_LAYOUT)`.
 - The 9 variant helpers (for example `starCatalogRenderer.ts:110 makePipeline` and the 7 in

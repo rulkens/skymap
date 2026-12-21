@@ -2,7 +2,6 @@
  * lightTimePipelines — the light-time spheres' pipeline as data.
  */
 
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import VERTEX from '../../../../services/gpu/shaders/lightTime/vertex.wesl?static';
@@ -14,9 +13,7 @@ export const LIGHT_TIME_UNIFORMS_LAYOUT = bindGroupLayoutSpec('lightTime-bgl-uni
   bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
-export const lightTimePipeline = specFamily(function lightTimePipeline(
-  targetFormat: GPUTextureFormat,
-): RenderPipelineSpec {
+export function lightTimePipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
   return {
     label: 'lightTime-pipeline',
     layout: [LIGHT_TIME_UNIFORMS_LAYOUT],
@@ -28,4 +25,4 @@ export const lightTimePipeline = specFamily(function lightTimePipeline(
     },
     primitive: { topology: 'triangle-list' },
   };
-});
+}

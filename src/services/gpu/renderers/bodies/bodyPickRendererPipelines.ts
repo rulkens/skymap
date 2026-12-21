@@ -1,4 +1,3 @@
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import SPHERE_PICK from '../../shaders/bodies/spherePick.wesl?static';
 import STAR_POINT_PICK from '../../shaders/bodies/starPointPick.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
@@ -44,7 +43,7 @@ export const BODY_PICK_POINT_LAYOUT = bindGroupLayoutSpec('body-pick-point-bgl',
   bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
 ]);
 
-export const bodyPickSpherePipeline = specFamily((reversedZ: boolean): RenderPipelineSpec => {
+export function bodyPickSpherePipeline(reversedZ: boolean): RenderPipelineSpec {
   return {
     label: 'body-pick-sphere-pipeline',
     layout: [BODY_PICK_SPHERE_LAYOUT],
@@ -82,7 +81,7 @@ export const bodyPickSpherePipeline = specFamily((reversedZ: boolean): RenderPip
       depthCompare: resolveDepthCompare('nearer', reversedZ),
     },
   };
-});
+}
 
 // One pipeline per vertex entry of starPointPick.wesl: 'vs' clamps true depth
 // onto the scene-star band (the famous stars, whose within-far members sort
@@ -93,42 +92,43 @@ export const bodyPickSpherePipeline = specFamily((reversedZ: boolean): RenderPip
 // so the buffer layout follows the entry; the fragment, r32uint target, and NEAR0
 // depth profile are identical. Both share ONE explicit layout, so a per-submit
 // slot's bind group binds to either.
-export const bodyPickPointPipeline = specFamily(
-  (entryPoint: 'vs' | 'vsGlint', reversedZ: boolean): RenderPipelineSpec => {
-    const glint = entryPoint === 'vsGlint';
-    return {
-      label: glint ? 'body-pick-point-glint-pipeline' : 'body-pick-point-pipeline',
-      layout: [BODY_PICK_POINT_LAYOUT],
-      vertex: {
-        module: STAR_POINT_PICK,
-        entryPoint,
-        buffers: [
-          {
-            arrayStride: glint ? POINT_INSTANCE_STRIDE_GLINT : POINT_INSTANCE_STRIDE,
-            stepMode: 'instance',
-            attributes: [
-              { shaderLocation: 0, offset: 0, format: 'float32x3' }, // posRelCamMpc
-              { shaderLocation: 1, offset: 12, format: 'uint32' }, // packedId
-              ...(glint
-                ? ([
-                    { shaderLocation: 2, offset: 16, format: 'uint32' }, // bandClass (glint only)
-                  ] as const)
-                : []),
-            ],
-          },
-        ],
-      },
-      fragment: {
-        module: STAR_POINT_PICK,
-        entryPoint: 'fsPick',
-        targets: [{ format: 'r32uint' }],
-      },
-      primitive: { topology: 'triangle-list' },
-      depthStencil: {
-        format: 'depth32float',
-        depthWriteEnabled: true,
-        depthCompare: resolveDepthCompare('nearer', reversedZ),
-      },
-    };
-  },
-);
+export function bodyPickPointPipeline(
+  entryPoint: 'vs' | 'vsGlint',
+  reversedZ: boolean,
+): RenderPipelineSpec {
+  const glint = entryPoint === 'vsGlint';
+  return {
+    label: glint ? 'body-pick-point-glint-pipeline' : 'body-pick-point-pipeline',
+    layout: [BODY_PICK_POINT_LAYOUT],
+    vertex: {
+      module: STAR_POINT_PICK,
+      entryPoint,
+      buffers: [
+        {
+          arrayStride: glint ? POINT_INSTANCE_STRIDE_GLINT : POINT_INSTANCE_STRIDE,
+          stepMode: 'instance',
+          attributes: [
+            { shaderLocation: 0, offset: 0, format: 'float32x3' }, // posRelCamMpc
+            { shaderLocation: 1, offset: 12, format: 'uint32' }, // packedId
+            ...(glint
+              ? ([
+                  { shaderLocation: 2, offset: 16, format: 'uint32' }, // bandClass (glint only)
+                ] as const)
+              : []),
+          ],
+        },
+      ],
+    },
+    fragment: {
+      module: STAR_POINT_PICK,
+      entryPoint: 'fsPick',
+      targets: [{ format: 'r32uint' }],
+    },
+    primitive: { topology: 'triangle-list' },
+    depthStencil: {
+      format: 'depth32float',
+      depthWriteEnabled: true,
+      depthCompare: resolveDepthCompare('nearer', reversedZ),
+    },
+  };
+}

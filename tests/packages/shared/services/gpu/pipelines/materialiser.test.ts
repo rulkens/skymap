@@ -3,7 +3,6 @@ import type { ShaderSource } from '../../../../../../packages/shared/src/@types/
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { pipelineReady } from '../../../../../../packages/shared/src/services/gpu/pipelines/pipelineReady';
-import { specFamily } from '../../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
 import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 
@@ -70,10 +69,38 @@ describe('materialiser', () => {
 });
 
 describe('pipeline cache', () => {
-  it('specFamily returns the same object for equal arguments', () => {
-    const family = specFamily((format: string, reversedZ: boolean) => ({ format, reversedZ }));
-    expect(family('rgba8unorm', true)).toBe(family('rgba8unorm', true));
-    expect(family('rgba8unorm', true)).not.toBe(family('rgba8unorm', false));
+  it('two equal specs built separately resolve to the one compile', () => {
+    const device = fakeGpuDevice();
+    const create = vi.spyOn(device, 'createRenderPipelineAsync');
+    const build = () => ({
+      ...specWith([LAYOUT]),
+      vertex: { module: { ...SHADER }, entryPoint: 'vs' },
+    });
+    pipelineReady(device, build());
+    pipelineReady(device, build());
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('specs that differ in a blend factor, a constant or the shader compile apart', () => {
+    const device = fakeGpuDevice();
+    const create = vi.spyOn(device, 'createRenderPipelineAsync');
+    const target = (srcFactor: GPUBlendFactor) => ({
+      format: 'rgba8unorm' as const,
+      blend: {
+        color: { srcFactor, dstFactor: 'one' as const },
+        alpha: { srcFactor: 'one' as const, dstFactor: 'one' as const },
+      },
+    });
+    const spec = (srcFactor: GPUBlendFactor, k: number, shader: ShaderSource) => ({
+      ...specWith([LAYOUT]),
+      vertex: { module: shader, entryPoint: 'vs', constants: { k } },
+      fragment: { module: shader, entryPoint: 'fs', targets: [target(srcFactor)] },
+    });
+    pipelineReady(device, spec('one', 1, SHADER));
+    pipelineReady(device, spec('src-alpha', 1, SHADER));
+    pipelineReady(device, spec('one', 2, SHADER));
+    pipelineReady(device, spec('one', 1, { label: 'test-shader', code: 'fn other() {}' }));
+    expect(create).toHaveBeenCalledTimes(4);
   });
 
   it('pipelineReady starts one compile, is false until it lands, then true', async () => {

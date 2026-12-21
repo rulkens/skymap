@@ -65,6 +65,8 @@ Read this before touching `src/services/gpu/`, `engine`, shaders, or debugging a
 - **A capture face mirrors triangle winding**: every cubemap face negates clip-Y (`faceViewSpec`'s `clipYFlip`, the cube texture's convention), so CCW triangles rasterise CW. A `cullMode: 'back'` pipeline drawing into a face keeps a globe's FAR side: probes showed Earth's night hemisphere from inside, and tiles looked broken. A culling renderer swaps its cull mode when `viewFlipsWinding(ctx)` (earth, surface tiles, cloud shell).
 - **A probe refresh must be woken at rest**: a probe captured before its scene loaded (clouds land after the first capture) stays stale once the loop sleeps, since the asset wake falls inside `PROBE_REFRESH_INTERVAL_MS`. `scheduleProbeCapture` reports `refreshOwedInMs` for bodies drawn after their last capture, and `runFrame` arms one idle wake for it.
 
+- **Pipelines are cached by spec content, not identity** (`pipelines/specKey.ts`): a spec function may return a fresh object per call and still compile once. Two things stay identity-keyed, so keep them module consts: `ShaderSource` and `bindGroupLayoutSpec` (a spec built in a function would make a new layout and module per call).
+
 - **WebGPU `queue.writeBuffer` race**: interleaving `writeBuffer` with `submit` in the same frame doesn't preserve order — bake per-instance data into the vertex buffer instead of a uniform you mutate per draw.
 - **Selection halo on wrong galaxy**: same root cause — selection index must come from a per-vertex attribute, not a uniform updated mid-frame.
 - **CORS on DSS thumbnails**: ESO's DSS endpoint blocks browsers. Use CDS hips2fits (`https://alasky.cds.unistra.fr/hips-image-services/hips2fits`).

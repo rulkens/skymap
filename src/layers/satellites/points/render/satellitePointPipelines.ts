@@ -10,7 +10,6 @@ import { NEAR0, SLAB_REVERSED_Z } from '../../../../services/engine/frame/slabs'
 import { pickDepthFormat } from '../../../../services/engine/frame/pickProgram';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 /** One instance record: posKm and velKmS (3 floats each), then catalog index, class, profile (u32). */
 export const SATELLITE_INSTANCE_STRIDE = 36;
@@ -35,9 +34,7 @@ const INSTANCES: GPUVertexBufferLayout = {
   attributes: [...SATELLITE_INSTANCE_ATTRIBUTES],
 };
 
-export const satellitePointPipeline = specFamily(function satellitePointPipeline(
-  targetFormat: GPUTextureFormat,
-): RenderPipelineSpec {
+export function satellitePointPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
   return {
     label: 'satellite-points-pipeline',
     layout: [SATELLITE_POINTS_LAYOUT],
@@ -50,7 +47,7 @@ export const satellitePointPipeline = specFamily(function satellitePointPipeline
     },
     primitive: { topology: 'triangle-list', cullMode: 'none' },
   };
-});
+}
 
 export const SATELLITE_POINT_PICK_PIPELINE: RenderPipelineSpec = {
   label: 'satellite-points-pick-pipeline',

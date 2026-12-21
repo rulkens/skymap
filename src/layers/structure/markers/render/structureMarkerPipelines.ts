@@ -20,7 +20,6 @@ import { COSMO, NEAR0, SLAB_REVERSED_Z } from '../../../../services/engine/frame
 import { pickDepthFormat } from '../../../../services/engine/frame/pickProgram';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 export const MARKER_CAMERA_LAYOUT = bindGroupLayoutSpec('structure-marker-camera-bgl', [
   bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
@@ -61,9 +60,7 @@ const VERTEX_BUFFERS: GPUVertexBufferLayout[] = [
   },
 ];
 
-export const markerHaloPipeline = specFamily(function markerHaloPipeline(
-  format: GPUTextureFormat,
-): RenderPipelineSpec {
+export function markerHaloPipeline(format: GPUTextureFormat): RenderPipelineSpec {
   return {
     label: 'structure-marker-halo-pipeline',
     layout: MARKER_LAYOUT,
@@ -77,11 +74,9 @@ export const markerHaloPipeline = specFamily(function markerHaloPipeline(
     primitive: { topology: 'triangle-list' },
     // No depthStencil: markers are a UI overlay.
   };
-});
+}
 
-export const markerRingPipeline = specFamily(function markerRingPipeline(
-  format: GPUTextureFormat,
-): RenderPipelineSpec {
+export function markerRingPipeline(format: GPUTextureFormat): RenderPipelineSpec {
   return {
     label: 'structure-marker-ring-pipeline',
     layout: MARKER_LAYOUT,
@@ -94,16 +89,14 @@ export const markerRingPipeline = specFamily(function markerRingPipeline(
     },
     primitive: { topology: 'triangle-list' },
   };
-});
+}
 
 /**
  * A second batch inside the galaxy pick pass: the pick depth attachment is shared,
  * so a closer galaxy fragment wins the pixel over an occluded ring. Integer target,
  * hence no blend.
  */
-export const markerRingPickPipeline = specFamily(function markerRingPickPipeline(
-  slab: typeof NEAR0 | typeof COSMO,
-): RenderPipelineSpec {
+export function markerRingPickPipeline(slab: typeof NEAR0 | typeof COSMO): RenderPipelineSpec {
   return {
     label: 'structure-marker-ring-pick-pipeline',
     layout: MARKER_LAYOUT,
@@ -120,4 +113,4 @@ export const markerRingPickPipeline = specFamily(function markerRingPickPipeline
       depthCompare: resolveDepthCompare('nearer', SLAB_REVERSED_Z[slab]!),
     },
   };
-});
+}

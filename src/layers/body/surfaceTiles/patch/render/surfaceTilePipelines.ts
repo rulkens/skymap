@@ -8,7 +8,6 @@
  */
 
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { specFamily } from '../../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { SurfaceTileVariant } from '../@types/SurfaceTileVariant';
 import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
@@ -98,7 +97,7 @@ export const SURFACE_TILE_SHADER_VARIANTS: Readonly<Record<string, SurfaceTileVa
 };
 
 /** `cullMode` is the one difference between the pair: a capture face mirrors winding (`viewFlipsWinding`). */
-export const surfaceTilePipelineSpec = specFamily(function surfaceTilePipelineSpec(
+export function surfaceTilePipelineSpec(
   key: string,
   cullMode: GPUCullMode,
   targetFormat: GPUTextureFormat,
@@ -128,4 +127,4 @@ export const surfaceTilePipelineSpec = specFamily(function surfaceTilePipelineSp
       depthCompare: resolveDepthCompare('nearer-or-equal', reversedZ),
     },
   };
-});
+}

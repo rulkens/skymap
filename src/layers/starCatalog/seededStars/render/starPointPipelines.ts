@@ -6,7 +6,6 @@ import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@typ
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 /**
  * Per-star instance record: position (f32x3) + colour (f32x3) + absMag (f32) = 7 floats, 28 bytes.
@@ -19,9 +18,7 @@ export const STAR_POINTS_LAYOUT = bindGroupLayoutSpec('star-points-bgl', [
   bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
 ]);
 
-export const starPointPipeline = specFamily(function starPointPipeline(
-  targetFormat: GPUTextureFormat,
-): RenderPipelineSpec {
+export function starPointPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
   return {
     label: 'star-points-pipeline',
     layout: [STAR_POINTS_LAYOUT],
@@ -55,4 +52,4 @@ export const starPointPipeline = specFamily(function starPointPipeline(
     primitive: { topology: 'triangle-list' },
     // NO depthStencil: the hdr target has no depth attachment.
   };
-});
+}

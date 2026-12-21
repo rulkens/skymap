@@ -1,7 +1,6 @@
 /** texturedBodyPipelines — the sphere-map rows, the bind-group layout derived from them, and the pipeline. */
 
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { TextureKind } from '../../../../@types/data/TextureKind';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
@@ -45,7 +44,7 @@ export const TEXTURED_BODY_LAYOUT = bindGroupLayoutSpec('texturedBody-bgl', [
 ]);
 
 /** @param horizonConstants `horizonLookupConstants`, passed to the fragment stage as is. */
-export const texturedBodyPipelineSpec = specFamily(function texturedBodyPipelineSpec(
+export function texturedBodyPipelineSpec(
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
@@ -87,4 +86,4 @@ export const texturedBodyPipelineSpec = specFamily(function texturedBodyPipeline
       depthCompare: resolveDepthCompare('nearer', reversedZ),
     },
   };
-});
+}

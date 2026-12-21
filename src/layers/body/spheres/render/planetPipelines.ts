@@ -1,6 +1,5 @@
 /** planetPipelines — the planet's per-instance record contract and its one pipeline (no bind groups). */
 
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import VERTEX from '../../../../services/gpu/shaders/bodies/planet/vertex.wesl?static';
@@ -33,7 +32,7 @@ const INSTANCE_ATTRIBUTES: readonly GPUVertexAttribute[] = [
   { shaderLocation: 7, offset: 96, format: 'float32x4' }, // camPosLocal (xyz + pad)
 ];
 
-export const planetPipelineSpec = specFamily(function planetPipelineSpec(
+export function planetPipelineSpec(
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
@@ -80,4 +79,4 @@ export const planetPipelineSpec = specFamily(function planetPipelineSpec(
       depthCompare: resolveDepthCompare('nearer', reversedZ),
     },
   };
-});
+}

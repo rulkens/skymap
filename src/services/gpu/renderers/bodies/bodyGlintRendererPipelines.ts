@@ -1,4 +1,3 @@
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import VERTEX from '../../shaders/bodies/bodyGlint/vertex.wesl?static';
 import FRAGMENT from '../../shaders/bodies/bodyGlint/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
@@ -13,40 +12,38 @@ export const BODY_GLINT_LAYOUT = bindGroupLayoutSpec('body-glints-bgl', [
   bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
 ]);
 
-export const bodyGlintPipeline = specFamily(
-  (targetFormat: GPUTextureFormat): RenderPipelineSpec => {
-    return {
-      label: 'body-glints-pipeline',
-      layout: [BODY_GLINT_LAYOUT],
-      vertex: {
-        module: VERTEX,
-        entryPoint: 'vs',
-        buffers: [
-          {
-            arrayStride: BODY_GLINT_STRIDE,
-            stepMode: 'instance',
-            attributes: [
-              { shaderLocation: 0, offset: 0, format: 'float32x3' }, // position
-              { shaderLocation: 1, offset: 12, format: 'float32x3' }, // color
-              { shaderLocation: 2, offset: 24, format: 'float32' }, // brightness
-            ],
-          },
-        ],
-      },
-      fragment: {
-        module: FRAGMENT,
-        entryPoint: 'fs',
-        targets: [
-          {
-            format: targetFormat,
-            // One/one additive blend on premultiplied output — overlapping glints
-            // brighten, matching the star points' HDR convention.
-            blend: ADDITIVE_BLEND,
-          },
-        ],
-      },
-      primitive: { topology: 'triangle-list' },
-      // NO depthStencil: the hdr target has no depth attachment.
-    };
-  },
-);
+export function bodyGlintPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+  return {
+    label: 'body-glints-pipeline',
+    layout: [BODY_GLINT_LAYOUT],
+    vertex: {
+      module: VERTEX,
+      entryPoint: 'vs',
+      buffers: [
+        {
+          arrayStride: BODY_GLINT_STRIDE,
+          stepMode: 'instance',
+          attributes: [
+            { shaderLocation: 0, offset: 0, format: 'float32x3' }, // position
+            { shaderLocation: 1, offset: 12, format: 'float32x3' }, // color
+            { shaderLocation: 2, offset: 24, format: 'float32' }, // brightness
+          ],
+        },
+      ],
+    },
+    fragment: {
+      module: FRAGMENT,
+      entryPoint: 'fs',
+      targets: [
+        {
+          format: targetFormat,
+          // One/one additive blend on premultiplied output — overlapping glints
+          // brighten, matching the star points' HDR convention.
+          blend: ADDITIVE_BLEND,
+        },
+      ],
+    },
+    primitive: { topology: 'triangle-list' },
+    // NO depthStencil: the hdr target has no depth attachment.
+  };
+}

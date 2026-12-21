@@ -7,7 +7,6 @@
 import MIP_BLIT from '../shaders/lib/mipBlit.wesl?static';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { specFamily } from '../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 export const MIP_BLIT_LAYOUT = bindGroupLayoutSpec('mipBlit-bgl', [
   { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
@@ -15,9 +14,7 @@ export const MIP_BLIT_LAYOUT = bindGroupLayoutSpec('mipBlit-bgl', [
 ]);
 
 /** The colour target is the texture being filled, so the format is the texture's own. */
-export const mipChainPipeline = specFamily(function mipChainPipeline(
-  format: GPUTextureFormat,
-): RenderPipelineSpec {
+export function mipChainPipeline(format: GPUTextureFormat): RenderPipelineSpec {
   return {
     label: 'mipBlit-pipeline',
     layout: [MIP_BLIT_LAYOUT],
@@ -25,4 +22,4 @@ export const mipChainPipeline = specFamily(function mipChainPipeline(
     fragment: { module: MIP_BLIT, entryPoint: 'fs', targets: [{ format }] },
     primitive: { topology: 'triangle-list' },
   };
-});
+}

@@ -8,7 +8,6 @@ import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@
 import type { BindGroupLayoutSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/BindGroupLayoutSpec';
 import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { specFamily } from '../../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
 import { DUST_TRANSMIT_LAYER_COUNT } from '../../data/dustTransmitRow';
@@ -108,7 +107,7 @@ export const DUST_MAP_READER_LAYOUT = bindGroupLayoutSpec('galaxy-dust-map-reade
   { binding: 2, visibility: FS, texture: { sampleType: 'unfilterable-float' } },
 ]);
 
-export const fieldSplatPipeline = specFamily((hdrFormat: GPUTextureFormat): RenderPipelineSpec => {
+export function fieldSplatPipeline(hdrFormat: GPUTextureFormat): RenderPipelineSpec {
   return {
     label: 'galaxy:fieldSplatPipe',
     layout: [FIELD_SPLAT_LAYOUT],
@@ -120,7 +119,7 @@ export const fieldSplatPipeline = specFamily((hdrFormat: GPUTextureFormat): Rend
     },
     primitive: { topology: 'triangle-list' },
   };
-});
+}
 
 function hiiPipeline(
   label: string,
@@ -141,24 +140,21 @@ function hiiPipeline(
   };
 }
 
-export const hiiYoungPipeline = specFamily(
-  (hdrFormat: GPUTextureFormat): RenderPipelineSpec =>
-    hiiPipeline('galaxy:hiiYoungPipe', HII_YOUNG_LAYOUT, HII_YOUNG_FS, hdrFormat),
-);
+export function hiiYoungPipeline(hdrFormat: GPUTextureFormat): RenderPipelineSpec {
+  return hiiPipeline('galaxy:hiiYoungPipe', HII_YOUNG_LAYOUT, HII_YOUNG_FS, hdrFormat);
+}
 
 /** Serves both the 'shells' and 'dig' tiers. */
-export const hiiErosionPipeline = specFamily(
-  (hdrFormat: GPUTextureFormat): RenderPipelineSpec =>
-    hiiPipeline('galaxy:hiiErosionPipe', HII_EROSION_LAYOUT, HII_EROSION_FS, hdrFormat),
-);
+export function hiiErosionPipeline(hdrFormat: GPUTextureFormat): RenderPipelineSpec {
+  return hiiPipeline('galaxy:hiiErosionPipe', HII_EROSION_LAYOUT, HII_EROSION_FS, hdrFormat);
+}
 
-export const hiiExtrasPipeline = specFamily(
-  (hdrFormat: GPUTextureFormat): RenderPipelineSpec =>
-    hiiPipeline('galaxy:hiiExtrasPipe', HII_EXTRAS_LAYOUT, HII_EXTRAS_FS, hdrFormat),
-);
+export function hiiExtrasPipeline(hdrFormat: GPUTextureFormat): RenderPipelineSpec {
+  return hiiPipeline('galaxy:hiiExtrasPipe', HII_EXTRAS_LAYOUT, HII_EXTRAS_FS, hdrFormat);
+}
 
 /** One instanced quad per primary dust component, accumulating four depth-sliced optical depths. */
-export const dustMapPipeline = specFamily((dustMapFormat: GPUTextureFormat): RenderPipelineSpec => {
+export function dustMapPipeline(dustMapFormat: GPUTextureFormat): RenderPipelineSpec {
   return {
     label: 'galaxy:dustMapPipe',
     layout: [DUST_MAP_LAYOUT],
@@ -170,29 +166,27 @@ export const dustMapPipeline = specFamily((dustMapFormat: GPUTextureFormat): Ren
     },
     primitive: { topology: 'triangle-list' },
   };
-});
+}
 
 /** A fullscreen triangle over the dust map, one attachment per layer of the transmit target. */
-export const dustTransmitPipeline = specFamily(
-  (dustMapFormat: GPUTextureFormat): RenderPipelineSpec => {
-    return {
-      label: 'galaxy:dustTransmitPipe',
-      layout: [DUST_MAP_READER_LAYOUT],
-      vertex: { module: DUST_TRANSMIT_VS, entryPoint: 'vs' },
-      fragment: {
-        module: DUST_TRANSMIT_FS,
-        entryPoint: 'fs',
-        targets: Array.from({ length: DUST_TRANSMIT_LAYER_COUNT }, () => ({
-          format: dustMapFormat,
-        })),
-      },
-      primitive: { topology: 'triangle-list' },
-    };
-  },
-);
+export function dustTransmitPipeline(dustMapFormat: GPUTextureFormat): RenderPipelineSpec {
+  return {
+    label: 'galaxy:dustTransmitPipe',
+    layout: [DUST_MAP_READER_LAYOUT],
+    vertex: { module: DUST_TRANSMIT_VS, entryPoint: 'vs' },
+    fragment: {
+      module: DUST_TRANSMIT_FS,
+      entryPoint: 'fs',
+      targets: Array.from({ length: DUST_TRANSMIT_LAYER_COUNT }, () => ({
+        format: dustMapFormat,
+      })),
+    },
+    primitive: { topology: 'triangle-list' },
+  };
+}
 
 /** The "JWST" dust view: no blend, it is the only draw into a freshly cleared target. */
-export const dustPresentPipeline = specFamily((hdrFormat: GPUTextureFormat): RenderPipelineSpec => {
+export function dustPresentPipeline(hdrFormat: GPUTextureFormat): RenderPipelineSpec {
   return {
     label: 'galaxy:dustPresentPipe',
     layout: [DUST_MAP_READER_LAYOUT],
@@ -200,4 +194,4 @@ export const dustPresentPipeline = specFamily((hdrFormat: GPUTextureFormat): Ren
     fragment: { module: DUST_PRESENT_FS, entryPoint: 'fs', targets: [{ format: hdrFormat }] },
     primitive: { topology: 'triangle-list' },
   };
-});
+}

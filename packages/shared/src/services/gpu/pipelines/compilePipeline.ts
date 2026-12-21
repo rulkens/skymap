@@ -3,19 +3,21 @@ import type { PipelineCompile } from '../../../@types/rendering/pipelines/Pipeli
 import type { PipelineSpec } from '../../../@types/rendering/pipelines/PipelineSpec';
 import { pipelineLayout } from './pipelineLayout';
 import { shaderModule } from './shaderModule';
+import { specKey } from './specKey';
 
-const caches = new WeakMap<GPUDevice, WeakMap<PipelineSpec, PipelineCompile>>();
+const caches = new WeakMap<GPUDevice, Map<string, PipelineCompile>>();
 
 /**
- * The one compile of `spec` on `device`, started on first ask and shared by every
- * caller, so a job and a row never compile twice. Async so it runs off the main
+ * The one compile of `spec` on `device`, started on first ask and shared by every caller,
+ * so a job and a row never compile twice. Specs equal by content share it (`specKey`). Async so it runs off the main
  * thread. A failure logs once and is never retried: a WGSL or descriptor error
  * fails the same way every time, so a per-frame retry would recompile in a loop.
  */
 export function compilePipeline(device: GPUDevice, spec: PipelineSpec): PipelineCompile {
   let cache = caches.get(device);
-  if (!cache) caches.set(device, (cache = new WeakMap()));
-  let compile = cache.get(spec);
+  if (!cache) caches.set(device, (cache = new Map()));
+  const key = specKey(spec);
+  let compile = cache.get(key);
   if (!compile) {
     const promise = create(device, spec);
     compile = { promise, value: null, failed: false };
@@ -29,7 +31,7 @@ export function compilePipeline(device: GPUDevice, spec: PipelineSpec): Pipeline
         console.error(`[${spec.label}] pipeline compile failed`, error);
       },
     );
-    cache.set(spec, compile);
+    cache.set(key, compile);
   }
   return compile;
 }

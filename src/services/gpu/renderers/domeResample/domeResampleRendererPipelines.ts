@@ -1,4 +1,3 @@
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import VERTEX from '../../shaders/domeResample/vertex.wesl?static';
 import FRAGMENT from '../../shaders/domeResample/fragment.wesl?static';
 import FRAGMENT_OCCLUSION from '../../shaders/domeResample/fragmentOcclusion.wesl?static';
@@ -23,31 +22,29 @@ export const DOME_RESAMPLE_OCCLUSION_LAYOUT = bindGroupLayoutSpec('domeResample-
   },
 ]);
 
-export const domeResamplePipeline = specFamily(
-  (targetFormat: GPUTextureFormat): RenderPipelineSpec => {
-    return {
-      label: 'domeResample-pipeline',
-      layout: [DOME_RESAMPLE_LAYOUT],
-      vertex: { module: VERTEX, entryPoint: 'vs' },
-      // No blend and no depth: the resample replaces every hdr pixel outright.
-      fragment: { module: FRAGMENT, entryPoint: 'fs', targets: [{ format: targetFormat }] },
-      primitive: { topology: 'triangle-list' },
-    };
-  },
-);
+export function domeResamplePipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+  return {
+    label: 'domeResample-pipeline',
+    layout: [DOME_RESAMPLE_LAYOUT],
+    vertex: { module: VERTEX, entryPoint: 'vs' },
+    // No blend and no depth: the resample replaces every hdr pixel outright.
+    fragment: { module: FRAGMENT, entryPoint: 'fs', targets: [{ format: targetFormat }] },
+    primitive: { topology: 'triangle-list' },
+  };
+}
 
-export const domeResampleOcclusionPipeline = specFamily(
-  (occlusionFormat: GPUTextureFormat): RenderPipelineSpec => {
-    return {
-      label: 'domeResample-occlusion-pipeline',
-      layout: [DOME_RESAMPLE_OCCLUSION_LAYOUT],
-      vertex: { module: VERTEX, entryPoint: 'vs' },
-      fragment: {
-        module: FRAGMENT_OCCLUSION,
-        entryPoint: 'fs',
-        targets: [{ format: occlusionFormat }],
-      },
-      primitive: { topology: 'triangle-list' },
-    };
-  },
-);
+export function domeResampleOcclusionPipeline(
+  occlusionFormat: GPUTextureFormat,
+): RenderPipelineSpec {
+  return {
+    label: 'domeResample-occlusion-pipeline',
+    layout: [DOME_RESAMPLE_OCCLUSION_LAYOUT],
+    vertex: { module: VERTEX, entryPoint: 'vs' },
+    fragment: {
+      module: FRAGMENT_OCCLUSION,
+      entryPoint: 'fs',
+      targets: [{ format: occlusionFormat }],
+    },
+    primitive: { topology: 'triangle-list' },
+  };
+}

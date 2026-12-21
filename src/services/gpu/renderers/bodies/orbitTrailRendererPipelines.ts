@@ -1,4 +1,3 @@
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import VERTEX from '../../shaders/bodies/orbitTrail/vertex.wesl?static';
 import FRAGMENT from '../../shaders/bodies/orbitTrail/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
@@ -87,14 +86,12 @@ function ribbonPipeline(
   };
 }
 
-export const orbitTrailPipeline = specFamily(
-  (targetFormat: GPUTextureFormat): RenderPipelineSpec =>
-    ribbonPipeline('orbit-trail-ribbon-pipeline', 'fs', targetFormat),
-);
+export function orbitTrailPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+  return ribbonPipeline('orbit-trail-ribbon-pipeline', 'fs', targetFormat);
+}
 
 // The `debug.overlays['orbit-trail-impostor']` overlay: the production vertex stage and profile
 // with the constant-colour `fsImpostorRibbon` entry point.
-export const orbitTrailDebugPipeline = specFamily(
-  (targetFormat: GPUTextureFormat): RenderPipelineSpec =>
-    ribbonPipeline('orbit-trail-debug-ribbon-pipeline', 'fsImpostorRibbon', targetFormat),
-);
+export function orbitTrailDebugPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+  return ribbonPipeline('orbit-trail-debug-ribbon-pipeline', 'fsImpostorRibbon', targetFormat);
+}

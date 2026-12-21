@@ -6,7 +6,6 @@
  */
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { GEN_RECORD_BYTES } from '../../../../services/engine/galaxyGenerator/v1/genRecordBytes';
@@ -75,24 +74,22 @@ function cloudPipeline(
   };
 }
 
-export const milkyWayCloudStarPipeline = specFamily(
-  (targetFormat: GPUTextureFormat): RenderPipelineSpec =>
-    cloudPipeline(
-      'milkyWayCloud-star-pipeline',
-      STARS,
-      STAR_INSTANCE_LAYOUT,
-      ADDITIVE_BLEND,
-      targetFormat,
-    ),
-);
+export function milkyWayCloudStarPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+  return cloudPipeline(
+    'milkyWayCloud-star-pipeline',
+    STARS,
+    STAR_INSTANCE_LAYOUT,
+    ADDITIVE_BLEND,
+    targetFormat,
+  );
+}
 
-export const milkyWayCloudDustPipeline = specFamily(
-  (targetFormat: GPUTextureFormat): RenderPipelineSpec =>
-    cloudPipeline(
-      'milkyWayCloud-dust-pipeline',
-      DUST,
-      DUST_INSTANCE_LAYOUT,
-      DUST_BLEND,
-      targetFormat,
-    ),
-);
+export function milkyWayCloudDustPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+  return cloudPipeline(
+    'milkyWayCloud-dust-pipeline',
+    DUST,
+    DUST_INSTANCE_LAYOUT,
+    DUST_BLEND,
+    targetFormat,
+  );
+}

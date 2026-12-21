@@ -7,7 +7,6 @@
 // Vertex and fragment are split so each stage compiles a strictly-smaller
 // module; both import their shared structs from `shaders/compositor/io.wesl`
 // so the vertex-to-fragment interface stays byte-identical.
-import { specFamily } from '../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 import VERTEX from '../shaders/compositor/vertex.wesl?static';
 import FRAGMENT from '../shaders/compositor/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
@@ -55,7 +54,7 @@ export function compositorKey(
   return `${blend}:${dstFormat}:${film ? 'film' : 'plain'}`;
 }
 
-export const compositorPipeline = specFamily(function compositorPipeline(
+export function compositorPipeline(
   blend: CompositeBlend,
   dstFormat: GPUTextureFormat,
   film: boolean,
@@ -72,4 +71,4 @@ export const compositorPipeline = specFamily(function compositorPipeline(
     },
     primitive: { topology: 'triangle-list' },
   };
-});
+}
