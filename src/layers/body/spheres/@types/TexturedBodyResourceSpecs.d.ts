@@ -1,4 +1,3 @@
-import type { FloatScratchSpec } from '../../../../@types/rendering/resources/FloatScratchSpec';
 import type { KeyedSpec } from '../../../../@types/rendering/resources/KeyedSpec';
 import type { MapLayersSpec } from '../../../../@types/rendering/resources/MapLayersSpec';
 import type { MeshBuffersSpec } from '../../../../@types/rendering/resources/MeshBuffersSpec';
@@ -12,7 +11,5 @@ import type { UniformBufferSpec } from '../../../../@types/rendering/resources/U
  */
 export type TexturedBodyResourceSpecs = {
   readonly mesh: MeshBuffersSpec;
-  /** Written and uploaded within one draw, so one serves every body. */
-  readonly scratch: FloatScratchSpec;
   readonly bodies: KeyedSpec<{ maps: MapLayersSpec; uniforms: UniformBufferSpec }>;
 };

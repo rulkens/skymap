@@ -46,9 +46,6 @@ export function createSampledTrailRenderer(
           'sampled-trail-head-vbo',
           2 * SAMPLED_TRAIL_VERTEX_STRIDE * SAMPLED_TRAIL_MAX_DRAWS,
         ),
-        uniformScratch: scratch('sampled-trail-uniform-scratch', {
-          floats: VERTEX.structs.TrailUniforms.uniform.size / 4,
-        }),
         headScratch: scratch('sampled-trail-head-scratch', {
           floats: (2 * SAMPLED_TRAIL_VERTEX_STRIDE) / 4,
         }),

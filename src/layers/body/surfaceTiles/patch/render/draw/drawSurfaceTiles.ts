@@ -7,7 +7,7 @@ import { bindGroupLayout } from '../../../../../../../packages/shared/src/servic
 import { IDENTITY_MAT3 } from '../../../../../../utils/math/identityMat3';
 import { packMeshShadowCasters } from '../../../../../../utils/gpu/packMeshShadowCasters';
 import { writeInstances } from '../../../../../../utils/gpu/writeInstances';
-import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { MESH_SHADOW_CASTERS_BYTES } from '../../../../../../data/mesh/meshShadowCastersLayout';
 import { SURFACE_TILE_MESH_RESOLUTION } from '../../../format/data/surfaceTileParams';
 import { SURFACE_TILE_PRODUCTS } from '../../../format/data/surfaceTileProducts';
@@ -74,7 +74,7 @@ export const drawSurfaceTiles: DrawFn<SurfaceTileDef, [args: SurfaceTileDrawArgs
   writeInstances(PATCH_INSTANCE, bytes, columns, tileCount);
   device.queue.writeBuffer(patches, 0, bytes, 0, (tileCount * PATCH_INSTANCE.size) / 4);
 
-  writeUniforms(SURFACE_TILE_UNIFORMS, resources.uniformScratch, {
+  writeUniformBuffer(device, resources.uniforms, SURFACE_TILE_UNIFORMS, {
     vp: args.vp,
     // Identity under the body-slab frame, so rotCol0/1/2 are inert.
     rotCol0: [IDENTITY_MAT3[0], IDENTITY_MAT3[1], IDENTITY_MAT3[2]],
@@ -98,7 +98,6 @@ export const drawSurfaceTiles: DrawFn<SurfaceTileDef, [args: SurfaceTileDrawArgs
     noSkirts: args.noSkirts ? 1 : 0,
     sunAngularRadiusRad: args.sunAngularRadiusRad,
   });
-  device.queue.writeBuffer(resources.uniforms, 0, resources.uniformScratch);
   device.queue.writeBuffer(
     resources.meshShadowCasters,
     0,

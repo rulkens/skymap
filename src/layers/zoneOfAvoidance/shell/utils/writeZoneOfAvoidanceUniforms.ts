@@ -9,17 +9,18 @@ import { frustumRayAxis } from '../../../../utils/camera/frustum/frustumRayAxis'
 import { frameUp } from '../../../../utils/camera/orbitPose/frameUp';
 import { imagePlaneBasis } from '../../../../utils/camera/orbitPose/imagePlaneBasis';
 import { orbitForwardOf } from '../../../../utils/camera/orbitPose/orbitForwardOf';
-import { writeUniforms } from '../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
 import { ZONE_OF_AVOIDANCE_UNIFORMS } from '../data/zoneOfAvoidanceUniforms';
 
 /**
- * Fill `f32` with the band's uniform block (`ZONE_OF_AVOIDANCE_UNIFORMS`),
+ * Pack the band's uniform block (`ZONE_OF_AVOIDANCE_UNIFORMS`) and upload it to `buffer`,
  * shared by the visual and pick draws: the pick fragment reruns the same alpha to decide whether
  * a fragment is hit-testable. The basis is the horizon shell's (rolled frame pole, so the rays
  * agree with `computeViewProj`). `packedId` is the pick draw's stamp; the visual draw passes 0.
  */
 export function writeZoneOfAvoidanceUniforms(
-  f32: Float32Array,
+  device: GPUDevice,
+  buffer: GPUBuffer,
   cam: OrbitCamera,
   frustum: ViewFrustum,
   tuning: ZoneOfAvoidanceTuning,
@@ -41,7 +42,7 @@ export function writeZoneOfAvoidanceUniforms(
   // decay wants an absolute Mpc e-folding length, converted here and nowhere else.
   const radialFalloffMpc = tuning.radialFalloff * (shell.outerRadiusMpc - shell.innerRadiusMpc);
 
-  writeUniforms(ZONE_OF_AVOIDANCE_UNIFORMS, f32, {
+  writeUniformBuffer(device, buffer, ZONE_OF_AVOIDANCE_UNIFORMS, {
     rayAxis,
     tanHalfY: (frustum.tanUp - frustum.tanDown) / 2,
     camRight: right,

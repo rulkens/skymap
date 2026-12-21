@@ -17,8 +17,6 @@ export type BodyPickDef = RendererDef<
     pointCalls: KeyedSpec<BodyPickPointCallRecord>;
     /** The point records are packed here before upload; see `scratchPool`. */
     staging: KeyedSpec<FloatScratchRecord>;
-    sphereScratch: FloatScratchSpec;
-    cameraScratch: FloatScratchSpec;
     /** The next free slot of the sphere buffer within the current submit, `[0]`; reset by `beginBodyPickSubmit`, never per pass (one submit records several passes). */
     sphereCursor: FloatScratchSpec;
     /** The next free point-call slot within the current submit, `[0]`. */

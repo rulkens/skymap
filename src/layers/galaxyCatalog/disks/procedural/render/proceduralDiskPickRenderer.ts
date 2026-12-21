@@ -29,7 +29,6 @@ export function createProceduralDiskPickRenderer(
       specs: { pick: proceduralDiskPickPipeline(opts) },
       resources: {
         uniforms: uniformBuffer('proceduralDisks-pick-uniforms', bytes),
-        scratch: scratch('proceduralDisks-pick-uniform-scratch', { floats: bytes / 4 }),
         instances: bufferSlot(
           'proceduralDisks-pick-instances',
           GPUBufferUsage.VERTEX,

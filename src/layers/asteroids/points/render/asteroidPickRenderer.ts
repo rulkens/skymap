@@ -25,9 +25,6 @@ export function createAsteroidPickRenderer(device: GPUDevice): AsteroidPickRende
           'asteroid-points-pick-occluder-uniform',
           TRAIL_OCCLUSION_UNIFORMS.size,
         ),
-        scratch: scratch('asteroid-points-pick-scratch', {
-          floats: ASTEROID_UNIFORM_LAYOUT.size / 4,
-        }),
       },
     }),
   );

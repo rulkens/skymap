@@ -4,7 +4,7 @@ import type { StructureMarkerBatch } from '../../@types/StructureMarkerBatch';
 import type { StructureMarkersDef } from '../../@types/StructureMarkersDef';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { MARKER_CAMERA_UNIFORMS } from '../../data/structureMarkerCameraUniforms';
 import { narrowMat4 } from '../../../../../utils/math/narrowMat4';
 import { rebaseViewProj } from '../../../../../utils/camera/projection/rebaseViewProj';
@@ -27,12 +27,11 @@ export const drawStructureMarkerPick: DrawFn<
   const { instances, pickCamera, fade } = resources;
   if (batch.total === 0 || instances.current === null) return;
 
-  writeUniforms(MARKER_CAMERA_UNIFORMS, batch.camera, {
+  writeUniformBuffer(device, pickCamera, MARKER_CAMERA_UNIFORMS, {
     viewProj: narrowMat4(rebaseViewProj(viewProj, batch.eye)),
     viewportPx,
     pxPerRad,
   });
-  device.queue.writeBuffer(pickCamera, 0, batch.camera);
   pass.setPipeline(pipelines.ringPick);
   pass.setBindGroup(0, cachedBindGroup(device, MARKER_CAMERA_LAYOUT, pickCamera));
   pass.setBindGroup(1, cachedBindGroup(device, FADE_UNIFORMS_LAYOUT, fade));

@@ -25,7 +25,6 @@ export function createHorizonShellRenderer(
       specs: { shell: horizonShellPipeline(opts) },
       resources: {
         uniforms: uniformBuffer('horizonShell-uniform-buffer', HORIZON_SHELL_UNIFORMS.size),
-        scratch: scratch('horizonShell-scratch', { floats: HORIZON_SHELL_UNIFORMS.size / 4 }),
       },
     }),
   );

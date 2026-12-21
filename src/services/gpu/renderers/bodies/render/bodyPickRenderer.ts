@@ -62,8 +62,6 @@ export function createBodyPickRenderer(device: GPUDevice, reversedZ: boolean): B
           }),
         ),
         staging: scratchPool('body-pick-staging'),
-        sphereScratch: scratch('body-pick-sphere-scratch', { floats: SPHERE_LAYOUT.size / 4 }),
-        cameraScratch: scratch('body-pick-camera-scratch', { floats: CAMERA_LAYOUT.size / 4 }),
         sphereCursor: scratch('body-pick-sphere-cursor', { floats: 1 }),
         pointCursor: scratch('body-pick-point-cursor', { floats: 1 }),
       },

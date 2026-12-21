@@ -32,7 +32,6 @@ export function createRingRenderer(device: GPUDevice, opts: RingRendererOptions)
       specs: { ring: ringPipeline(opts) },
       resources: {
         uniforms: uniformBuffer('ring-uniform-buffer', RING_UNIFORMS.size),
-        scratch: scratch('ring-scratch', { floats: RING_UNIFORMS.size / 4 }),
         mesh: meshBuffers('ring', [mesh.positions], mesh.indices),
         maps: mapLayers('ring', {
           maps: RING_MAP_KINDS,

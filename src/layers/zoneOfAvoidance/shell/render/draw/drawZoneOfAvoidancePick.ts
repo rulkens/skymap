@@ -32,7 +32,8 @@ export const drawZoneOfAvoidancePick: DrawFn<
 > = (pass, band, cam, frustum, canvasPx, window, tuning, shell, fadeAlpha, pickCode) => {
   const { device, pipelines, resources } = band;
   writeZoneOfAvoidanceUniforms(
-    resources.scratch,
+    device,
+    resources.uniforms,
     cam,
     frustum,
     tuning,
@@ -41,7 +42,6 @@ export const drawZoneOfAvoidancePick: DrawFn<
     pickWindowNdc(window, canvasPx),
     packPickWord(pickCode, 0),
   );
-  device.queue.writeBuffer(resources.uniforms, 0, resources.scratch);
   pass.setPipeline(pipelines.pick);
   pass.setBindGroup(0, cachedBindGroup(device, ZONE_OF_AVOIDANCE_LAYOUT, resources.uniforms));
   pass.draw(6, 1);

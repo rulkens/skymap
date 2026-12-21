@@ -3,7 +3,6 @@ import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
 import type { BufferSlotSpec } from '../../../../../@types/rendering/resources/BufferSlotSpec';
 import type { FloatScratchRecord } from '../../../../../@types/rendering/resources/FloatScratchRecord';
 import type { KeyedSpec } from '../../../../../@types/rendering/resources/KeyedSpec';
-import type { FloatScratchSpec } from '../../../../../@types/rendering/resources/FloatScratchSpec';
 import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
 
 /**
@@ -14,7 +13,6 @@ export type ProceduralDiskDef = RendererDef<
   { disk: RenderPipelineSpec },
   {
     uniforms: UniformBufferSpec;
-    scratch: FloatScratchSpec;
     instances: BufferSlotSpec;
     /** The instance records are packed here before upload; see `scratchPool`. */
     packed: KeyedSpec<FloatScratchRecord>;

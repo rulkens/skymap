@@ -7,7 +7,7 @@ import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayou
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { CONSTELLATION_FADE_UNIFORMS } from '../../data/constellationFadeUniforms';
 import { CONSTELLATION_UNIFORMS } from '../../data/constellationUniforms';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { constellationInstanceSet } from '../../utils/constellationInstanceSet';
 import { writeConstellationRelativeInstances } from '../../utils/writeConstellationRelativeInstances';
 import { CONSTELLATION_LAYOUT } from '../layouts/constellationLayout';
@@ -44,22 +44,20 @@ export const drawConstellations: DrawFn<
   lineColor,
 ) => {
   const { device, pipelines, resources } = figures;
-  const { instances, uniforms, uniformScratch, fade, fadeScratch, quad } = resources;
+  const { instances, uniforms, fade, quad } = resources;
   if (!instances.current) return;
 
   const set = constellationInstanceSet(artifact);
   writeConstellationRelativeInstances(set, camPos);
   device.queue.writeBuffer(instances.current, 0, set.relative);
 
-  writeUniforms(CONSTELLATION_UNIFORMS, uniformScratch, {
+  writeUniformBuffer(device, uniforms, CONSTELLATION_UNIFORMS, {
     cam: { viewProj, viewportPx, pxPerRad },
     halfWidthPx,
     intensity,
     lineColor,
   });
-  device.queue.writeBuffer(uniforms, 0, uniformScratch);
-  writeUniforms(CONSTELLATION_FADE_UNIFORMS, fadeScratch, { opacity: fadeOpacity });
-  device.queue.writeBuffer(fade, 0, fadeScratch);
+  writeUniformBuffer(device, fade, CONSTELLATION_FADE_UNIFORMS, { opacity: fadeOpacity });
 
   pass.setPipeline(pipelines.lines);
   pass.setBindGroup(0, cachedBindGroup(device, CONSTELLATION_LAYOUT, uniforms));

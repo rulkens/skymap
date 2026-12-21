@@ -31,12 +31,6 @@ export function createConstellationRenderer(
       resources: {
         uniforms: uniformBuffer('constellations-uniform-buffer', CONSTELLATION_UNIFORMS.size),
         fade: uniformBuffer('constellations-fade-uniform', CONSTELLATION_FADE_UNIFORMS.size),
-        uniformScratch: scratch('constellations-uniform-scratch', {
-          floats: CONSTELLATION_UNIFORMS.size / 4,
-        }),
-        fadeScratch: scratch('constellations-fade-scratch', {
-          floats: CONSTELLATION_FADE_UNIFORMS.size / 4,
-        }),
         quad: meshBuffers('constellations-quad', [UNIT_QUAD_STRIP_CORNERS], UNIT_QUAD_INDICES),
         instances: bufferSlot('constellations-instance-buffer', GPUBufferUsage.VERTEX),
       },

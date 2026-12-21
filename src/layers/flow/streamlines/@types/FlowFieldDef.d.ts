@@ -25,9 +25,7 @@ export type FlowFieldDef = RendererDef<
     trail: StorageBufferSpec;
     acc: StorageBufferSpec;
     integratorUniforms: UniformBufferSpec;
-    integratorScratch: FloatScratchSpec;
     camUniforms: UniformBufferSpec;
-    camScratch: FloatScratchSpec;
     /** The committed cube's texture, keyed by its shape (`flowCubeKey`); empty until `uploadFlowField`. */
     cubes: KeyedSpec<FlowCubeRecord>;
     cubeSampler: SamplerSpec;

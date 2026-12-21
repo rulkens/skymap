@@ -6,7 +6,7 @@ import type { StellarStreamsFocus } from '../../@types/StellarStreamsFocus';
 import type { StellarStreamsLook } from '../../@types/StellarStreamsLook';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { STELLAR_STREAMS_RECORD_F32 } from '../../../catalog/data/stellarStreamsFormat.constants';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { STELLAR_STREAMS_UNIFORMS } from '../../data/stellarStreamsUniforms';
 import { STELLAR_STREAMS_LAYOUT } from '../layouts/stellarStreamsLayout';
 
@@ -29,11 +29,12 @@ export const drawStellarStreams: DrawFn<
   ]
 > = (pass, streams, which, rebasedVp, viewportPx, pxPerRad, eye, timeSec, look, opacity, focus) => {
   const { device, pipelines, resources } = streams;
-  const { particles, scratch } = resources;
+  const { particles } = resources;
   const intensity = look.intensity * opacity;
   if (particles.current === null || intensity <= 0) return;
 
-  writeUniforms(STELLAR_STREAMS_UNIFORMS, scratch, {
+  const uniforms = which === 'streak' ? resources.streakUniforms : resources.hazeUniforms;
+  writeUniformBuffer(device, uniforms, STELLAR_STREAMS_UNIFORMS, {
     cam: { viewProj: rebasedVp, viewportPx, pxPerRad },
     eye,
     intensity,
@@ -46,8 +47,6 @@ export const drawStellarStreams: DrawFn<
     recede: focus.recede,
     focusBoost: focus.focusBoost,
   });
-  const uniforms = which === 'streak' ? resources.streakUniforms : resources.hazeUniforms;
-  device.queue.writeBuffer(uniforms, 0, scratch);
 
   pass.setPipeline(pipelines.streaks);
   pass.setVertexBuffer(0, particles.current);

@@ -4,7 +4,7 @@ import type { AsteroidKeplerDef } from '../../@types/AsteroidKeplerDef';
 import type { AsteroidKeplerFrame } from '../../@types/AsteroidKeplerFrame';
 import type { AsteroidKeplerRows } from '../../@types/AsteroidKeplerRows';
 import { ASTEROID_CLASSES } from '../../../../../data/asteroids/asteroidClasses';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { KEPLER_UNIFORM_LAYOUT } from '../../data/keplerUniformLayout';
 import { KEPLER_WORKGROUP_SIZE } from '../../data/keplerWorkgroupSize';
 
@@ -18,7 +18,7 @@ export const dispatchAsteroidKepler: DispatchFn<
   const whole = Math.trunc(dt);
   const lanes = (of: (cls: (typeof ASTEROID_CLASSES)[number]) => number) =>
     [...ASTEROID_CLASSES.map(of), 0].slice(0, 4) as Vec4;
-  writeUniforms(KEPLER_UNIFORM_LAYOUT, resources.scratch, {
+  writeUniformBuffer(device, resources.uniforms, KEPLER_UNIFORM_LAYOUT, {
     dtWholeDays: whole,
     dtFracDays: dt - whole,
     count: rows.count,
@@ -30,7 +30,6 @@ export const dispatchAsteroidKepler: DispatchFn<
     exposure: lanes((cls) => frame.exposure[cls]),
     minFlux: lanes((cls) => frame.minFlux[cls]),
   });
-  device.queue.writeBuffer(resources.uniforms, 0, resources.scratch as GPUAllowSharedBufferSource);
   pass.setPipeline(pipelines.solve);
   pass.setBindGroup(0, rows.computeGroup);
   pass.dispatchWorkgroups(Math.ceil(rows.count / KEPLER_WORKGROUP_SIZE));

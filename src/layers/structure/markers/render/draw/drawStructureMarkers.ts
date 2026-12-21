@@ -6,7 +6,7 @@ import type { StructureMarkersDef } from '../../@types/StructureMarkersDef';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { setBufferData } from '../../../../../services/gpu/resources/setBufferData';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { MARKER_CAMERA_UNIFORMS } from '../../data/structureMarkerCameraUniforms';
 import { narrowMat4 } from '../../../../../utils/math/narrowMat4';
 import { rebaseViewProj } from '../../../../../utils/camera/projection/rebaseViewProj';
@@ -51,12 +51,11 @@ export const drawStructureMarkers: DrawFn<
   }
   const buffer = instances.current!;
 
-  writeUniforms(MARKER_CAMERA_UNIFORMS, batch.camera, {
+  writeUniformBuffer(device, camera, MARKER_CAMERA_UNIFORMS, {
     viewProj: narrowMat4(rebaseViewProj(viewProj, batch.eye)),
     viewportPx,
     pxPerRad,
   });
-  device.queue.writeBuffer(camera, 0, batch.camera);
   pass.setBindGroup(0, cachedBindGroup(device, MARKER_CAMERA_LAYOUT, camera));
   pass.setBindGroup(1, cachedBindGroup(device, FADE_UNIFORMS_LAYOUT, fade));
 

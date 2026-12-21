@@ -46,7 +46,6 @@ export function createTexturedDiskRenderer(
         // carry their own camera. The instance buffer needs no ring, every draw re-uploads the
         // same disks (computed once per frame, upstream of the sweep).
         uniforms: uniformBuffer('disk-uniforms', bytes, VIEW_SLOT_COUNT),
-        uniformScratch: scratch('disk-uniform-scratch', { floats: bytes / 4 }),
         instances: vertexBuffer('disk-instances', TEXTURED_DISK_MAX_INSTANCES * BYTES_PER_INSTANCE),
         instanceScratch: scratch('disk-instance-scratch', {
           floats: (TEXTURED_DISK_MAX_INSTANCES * BYTES_PER_INSTANCE) / 4,

@@ -14,7 +14,6 @@ export type TexturedDiskDef = RendererDef<
   { disk: RenderPipelineSpec },
   {
     uniforms: UniformBufferSpec;
-    uniformScratch: FloatScratchSpec;
     instances: VertexBufferSpec;
     instanceScratch: FloatScratchSpec;
     atlasSampler: SamplerSpec;

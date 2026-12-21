@@ -3,7 +3,7 @@ import type { CloudShellDef } from '../../@types/CloudShellDef';
 import type { CloudShellUniformValues } from '../../@types/CloudShellUniformValues';
 import { bodyMapBindGroup } from '../../../../../services/gpu/resources/bodyMapBindGroup';
 import { drawMesh } from '../../../../../services/gpu/resources/drawMesh';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { CLOUD_SHELL_UNIFORMS } from '../../data/cloudShellUniforms';
 
 /**
@@ -16,8 +16,7 @@ export const drawCloudShell: DrawFn<
   [uniforms: CloudShellUniformValues, inside: boolean, mirrored: boolean]
 > = (pass, shell, uniforms, inside, mirrored) => {
   const { device, pipelines, resources } = shell;
-  writeUniforms(CLOUD_SHELL_UNIFORMS, resources.scratch, uniforms);
-  device.queue.writeBuffer(resources.uniforms, 0, resources.scratch);
+  writeUniformBuffer(device, resources.uniforms, CLOUD_SHELL_UNIFORMS, uniforms);
   pass.setPipeline(inside !== mirrored ? pipelines.inside : pipelines.outside);
   pass.setBindGroup(0, bodyMapBindGroup(device, resources.maps, resources.uniforms));
   drawMesh(pass, resources.mesh);

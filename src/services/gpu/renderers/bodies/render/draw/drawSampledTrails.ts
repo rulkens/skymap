@@ -6,7 +6,7 @@ import VERTEX from '../../../../shaders/bodies/sampledTrail/vertex.wesl?static';
 import { SAMPLED_TRAIL_WIDTH_PX } from '../../../../../../data/bodies/sampledTrailStyle';
 import { SCALE_UNITS } from '../../../../../../data/scaleUnits';
 import { writeHiLoVertex } from '../../../../../../utils/math/writeHiLoVertex';
-import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { sizedBufferBinding } from '../../../../resources/sizedBufferBinding';
 import { SAMPLED_TRAIL_MAX_DRAWS } from '../../data/sampledTrailMaxDraws';
@@ -44,7 +44,7 @@ export const drawSampledTrails: DrawFn<
   pass.setPipeline(pipelines.trails);
   const eyeMpc = new Float64Array(resources.eyeMpc);
   const eyeRel = new Float64Array(resources.eyeRel);
-  const { eyeHiLo, fadeRelKm, uniformScratch, headScratch } = resources;
+  const { eyeHiLo, fadeRelKm, headScratch } = resources;
   eyeMpc.set(camPosMpc);
 
   if (draws.length > SAMPLED_TRAIL_MAX_DRAWS) {
@@ -63,23 +63,32 @@ export const drawSampledTrails: DrawFn<
     writeHiLoVertex(eyeRel, 0, eyeHiLo, 0);
     // Eye-relative km in plain f32: a fade tens of millions of km wide needs no hi/lo pair.
     for (let k = 0; k < 3; k++) fadeRelKm[k] = (d.fadeMpc[k]! - eyeMpc[k]!) / KM_TO_MPC;
-    writeUniforms(VERTEX.structs.TrailUniforms.uniform, uniformScratch, {
-      cam: { viewProj: vp, viewportPx, pxPerRad },
-      camHi: eyeHiLo.subarray(0, 3),
-      opacity: d.opacity,
-      camLo: eyeHiLo.subarray(3, 6),
-      widthPx: SAMPLED_TRAIL_WIDTH_PX,
-      color: d.color,
-      fadeInvKm: d.fadeRadiusMpc > 0 ? KM_TO_MPC / d.fadeRadiusMpc : 0,
-      fadeRelKm: fadeRelKm,
-    });
     const slotOffset = slot * SAMPLED_TRAIL_SLOT_STRIDE;
-    device.queue.writeBuffer(resources.slots, slotOffset, uniformScratch);
+    writeUniformBuffer(
+      device,
+      resources.slots,
+      VERTEX.structs.TrailUniforms.uniform,
+      {
+        cam: { viewProj: vp, viewportPx, pxPerRad },
+        camHi: eyeHiLo.subarray(0, 3),
+        opacity: d.opacity,
+        camLo: eyeHiLo.subarray(3, 6),
+        widthPx: SAMPLED_TRAIL_WIDTH_PX,
+        color: d.color,
+        fadeInvKm: d.fadeRadiusMpc > 0 ? KM_TO_MPC / d.fadeRadiusMpc : 0,
+        fadeRelKm: fadeRelKm,
+      },
+      slotOffset,
+    );
     pass.setBindGroup(0, group, [slotOffset]);
 
     if (d.segmentCount > 0) {
       pass.setVertexBuffer(0, resources.geometry.current!, first * SAMPLED_TRAIL_VERTEX_STRIDE);
-      pass.setVertexBuffer(1, resources.geometry.current!, (first + 1) * SAMPLED_TRAIL_VERTEX_STRIDE);
+      pass.setVertexBuffer(
+        1,
+        resources.geometry.current!,
+        (first + 1) * SAMPLED_TRAIL_VERTEX_STRIDE,
+      );
       pass.draw(6, d.segmentCount);
     }
     if (d.headMpc !== null) {

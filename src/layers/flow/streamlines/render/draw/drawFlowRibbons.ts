@@ -5,7 +5,7 @@ import type { FlowSettings } from '../../../@types/FlowSettings';
 import type { FlowFieldDef } from '../../@types/FlowFieldDef';
 import type { FlowSim } from '../../@types/FlowSim';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { TRAIL, RIBBON_WIDTH } from '../../data/flowFieldConstants';
 import { FLOW_CAM_LAYOUT } from '../../data/flowUniformLayouts';
 import { FLOW_MODE_CODE } from '../../data/flowModeCode';
@@ -27,7 +27,7 @@ export const drawFlowRibbons: DrawFn<
   const { device, pipelines, resources } = flow;
   // Clamped at the point of use: the instance count must never exceed the MAX_PARTICLES buffers.
   const f = clampFlowParams(settings);
-  writeUniforms(FLOW_CAM_LAYOUT, resources.camScratch, {
+  writeUniformBuffer(device, resources.camUniforms, FLOW_CAM_LAYOUT, {
     mvp: viewProj,
     model: gpu.modelMatrix,
     width: RIBBON_WIDTH,
@@ -37,16 +37,17 @@ export const drawFlowRibbons: DrawFn<
     intensity: f.intensity * opacity,
     boundaryFadeWidth: f.boundaryFadeWidth,
   });
-  device.queue.writeBuffer(
-    resources.camUniforms,
-    0,
-    resources.camScratch as GPUAllowSharedBufferSource,
-  );
 
   pass.setPipeline(pipelines.ribbon);
   pass.setBindGroup(
     0,
-    cachedBindGroup(device, FLOW_RENDER_LAYOUT, resources.camUniforms, resources.trail, resources.part),
+    cachedBindGroup(
+      device,
+      FLOW_RENDER_LAYOUT,
+      resources.camUniforms,
+      resources.trail,
+      resources.part,
+    ),
   );
   pass.draw(2 * TRAIL, f.count);
 };

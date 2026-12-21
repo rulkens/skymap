@@ -4,7 +4,6 @@ import type { MeshBuffersSpec } from '../../../../../@types/rendering/resources/
 import type { SamplerSpec } from '../../../../../@types/rendering/resources/SamplerSpec';
 import type { BufferSlotSpec } from '../../../../../@types/rendering/resources/BufferSlotSpec';
 import type { TextureSpec } from '../../../../../@types/rendering/resources/TextureSpec';
-import type { FloatScratchSpec } from '../../../../../@types/rendering/resources/FloatScratchSpec';
 import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
 
 /**
@@ -21,7 +20,6 @@ export type SurfaceTileDef = RendererDef<
   },
   {
     uniforms: UniformBufferSpec;
-    uniformScratch: FloatScratchSpec;
     patches: BufferSlotSpec;
     indices: MeshBuffersSpec;
     baseSampler: SamplerSpec;

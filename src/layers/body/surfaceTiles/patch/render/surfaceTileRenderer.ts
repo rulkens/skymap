@@ -45,9 +45,6 @@ export function createSurfaceTileRenderer(
       },
       resources: {
         uniforms: uniformBuffer('surface-tile-uniform-buffer', SURFACE_TILE_UNIFORMS.size),
-        uniformScratch: scratch('surface-tile-uniform-scratch', {
-          floats: SURFACE_TILE_UNIFORMS.size / 4,
-        }),
         patches: bufferSlot(
           'surface-tile-patch-instances',
           GPUBufferUsage.STORAGE,

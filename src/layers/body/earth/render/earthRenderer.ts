@@ -35,7 +35,6 @@ export function createEarthRenderer(device: GPUDevice, opts: EarthRendererOption
       },
       resources: {
         uniforms: uniformBuffer('earth-uniform-buffer', EARTH_SURFACE_UNIFORMS.size),
-        scratch: scratch('earth-scratch', { floats: EARTH_SURFACE_UNIFORMS.size / 4 }),
         // Tangents (unit +u=east) feed the fragment's tangent-space normal mapping.
         mesh: meshBuffers('earth', [mesh.positions, mesh.uvs, mesh.tangents], mesh.indices),
         maps: mapLayers('earth', {

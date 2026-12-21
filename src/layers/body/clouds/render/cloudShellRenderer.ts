@@ -38,7 +38,6 @@ export function createCloudShellRenderer(
       },
       resources: {
         uniforms: uniformBuffer('cloudShell-uniform-buffer', CLOUD_SHELL_UNIFORMS.size),
-        scratch: scratch('cloudShell-scratch', { floats: CLOUD_SHELL_UNIFORMS.size / 4 }),
         mesh: meshBuffers('cloudShell', [mesh.positions, mesh.uvs], mesh.indices),
         maps: mapLayers('cloudShell', {
           maps: CLOUD_SHELL_MAP_KINDS,

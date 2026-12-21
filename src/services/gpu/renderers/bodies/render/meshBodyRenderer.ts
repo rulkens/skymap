@@ -68,13 +68,6 @@ export function createMeshBodyRenderer(
             MESH_SHADOW_DEPTH_UNIFORMS.size,
           ),
         })),
-        bodyScratch: scratch('meshBody-uniform-scratch', { floats: MESH_BODY_UNIFORMS.size / 4 }),
-        contactScratch: scratch('meshBody-contact-scratch', {
-          floats: CONTACT_SHADOW_UNIFORMS.size / 4,
-        }),
-        shadowScratch: scratch('meshBody-shadow-scratch', {
-          floats: MESH_SHADOW_DEPTH_UNIFORMS.size / 4,
-        }),
       },
     }),
   );

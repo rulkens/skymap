@@ -1,7 +1,7 @@
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { ContactShadowUniformValues } from '../../@types/ContactShadowUniformValues';
 import type { MeshBodyDef } from '../../@types/MeshBodyDef';
-import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { CONTACT_SHADOW_UNIFORMS } from '../../data/contactShadowUniforms';
 import { MESH_CONTACT_VERTEX_COUNT } from '../../data/meshContactVertexCount';
@@ -19,12 +19,7 @@ export const drawMeshContactShadow: DrawFn<
   const { device, pipelines, resources } = mesh;
   const contact = resources.meshes.get(id)?.contactShadow;
   if (contact === undefined) return;
-  writeUniforms(CONTACT_SHADOW_UNIFORMS, resources.contactScratch, uniforms);
-  device.queue.writeBuffer(
-    contact.uniformBuffer,
-    0,
-    resources.contactScratch as GPUAllowSharedBufferSource,
-  );
+  writeUniformBuffer(device, contact.uniformBuffer, CONTACT_SHADOW_UNIFORMS, uniforms);
   pass.setPipeline(pipelines.contact);
   pass.setBindGroup(
     0,

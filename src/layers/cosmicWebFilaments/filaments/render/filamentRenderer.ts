@@ -29,10 +29,6 @@ export function createFilamentRenderer(
       resources: {
         uniforms: uniformBuffer('filaments-uniform-buffer', FILAMENT_UNIFORMS.size),
         fade: uniformBuffer('filaments-fade-uniform', FILAMENT_FADE_UNIFORMS.size),
-        uniformScratch: scratch('filaments-uniform-scratch', {
-          floats: FILAMENT_UNIFORMS.size / 4,
-        }),
-        fadeScratch: scratch('filaments-fade-scratch', { floats: FILAMENT_FADE_UNIFORMS.size / 4 }),
         quad: meshBuffers('filaments-quad', [UNIT_QUAD_STRIP_CORNERS], UNIT_QUAD_INDICES),
         segments: bufferSlot('filaments-instance-buffer', GPUBufferUsage.VERTEX),
       },

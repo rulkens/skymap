@@ -31,7 +31,6 @@ export const drawSatellitePick: DrawFn<
   writeSatelliteUniforms(
     device,
     resources.uniforms,
-    resources.scratch,
     frame,
     Math.max(SATELLITE_PICK_RADIUS_PX, frame.dotRadiusPx),
     pickBase,

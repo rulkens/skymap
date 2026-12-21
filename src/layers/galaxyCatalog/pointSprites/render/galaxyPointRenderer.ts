@@ -19,7 +19,7 @@ import { keyed } from '../../../../services/gpu/resources/keyed';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { VIEW_SLOT_COUNT } from '../../../../utils/gpu/createViewSlotUniformRing';
-import { GALAXY_FADE_BYTES } from '../data/galaxyFadeBytes';
+import { GALAXY_FADE_UNIFORMS } from '../data/galaxyFadeUniforms';
 import { GALAXY_SOURCE_LAYOUT } from '../data/galaxySourceLayout';
 import { GALAXY_POINT_UNIFORM_LAYOUT } from '../data/galaxyPointUniformLayout';
 import { galaxyPointPipeline } from './pipelines/galaxyPointPipeline';
@@ -38,13 +38,11 @@ export function createGalaxyPointRenderer(
         // One buffer per view slot: a sky-cubemap capture sweep draws several times (different
         // camera, one submit) and a recorded draw reads its buffer only at submit.
         uniforms: uniformBuffer('points-uniform', bytes, VIEW_SLOT_COUNT),
-        scratch: scratch('points-uniform-scratch', { floats: bytes / 4 }),
-        fadeScratch: scratch('points-fade-scratch', { floats: GALAXY_FADE_BYTES / 4 }),
         uploaded: keyed(
           'points-catalogs',
           (id): GalaxyCatalogRecord => ({
             vertex: bufferSlot(`points-vertex-buffer-${id}`, GPUBufferUsage.VERTEX),
-            fade: uniformBuffer(`points-fade-${id}`, GALAXY_FADE_BYTES, VIEW_SLOT_COUNT),
+            fade: uniformBuffer(`points-fade-${id}`, GALAXY_FADE_UNIFORMS.size, VIEW_SLOT_COUNT),
             source: uniformBuffer(`points-source-uniform-${id}`, GALAXY_SOURCE_LAYOUT.size),
           }),
         ),

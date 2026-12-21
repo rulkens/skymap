@@ -26,9 +26,6 @@ export function createStellarStreamsRibbonPickRenderer(
           'stellar-streams-ribbon-pick-uniforms',
           STELLAR_STREAMS_RIBBON_PICK_UNIFORMS.size,
         ),
-        scratch: scratch('stellar-streams-ribbon-pick-scratch', {
-          floats: STELLAR_STREAMS_RIBBON_PICK_UNIFORMS.size / 4,
-        }),
         segments: bufferSlot('stellar-streams-ribbon-segments', GPUBufferUsage.VERTEX),
       },
     }),

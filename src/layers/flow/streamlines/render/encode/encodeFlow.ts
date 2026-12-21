@@ -3,7 +3,7 @@ import type { ClaimTimestampWrites } from '../../../../../@types/gpu/timing/Clai
 import type { FlowSettings } from '../../../@types/FlowSettings';
 import type { FlowFieldDef } from '../../@types/FlowFieldDef';
 import type { FlowSim } from '../../@types/FlowSim';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { FLOW_INTEGRATOR_LAYOUT } from '../../data/flowUniformLayouts';
 import { HEAD_SPEED_SCALE } from '../../data/flowFieldConstants';
 import { FLOW_MODE_CODE } from '../../data/flowModeCode';
@@ -20,7 +20,10 @@ import { flowFieldGpu } from '../../utils/flowFieldGpu';
  * The step's timing slot goes on the INTEGRATE pass, the one that runs every call: the seed's
  * would overwrite the same two query indices on a reseed frame. No-op until a cube is uploaded.
  */
-export const encodeFlow: EncodeFn<FlowFieldDef, [sim: FlowSim, settings: FlowSettings, nowMs: number, claimTimestampWrites?: ClaimTimestampWrites]> = (encoder, flow, sim, settings, nowMs, claimTimestampWrites) => {
+export const encodeFlow: EncodeFn<
+  FlowFieldDef,
+  [sim: FlowSim, settings: FlowSettings, nowMs: number, claimTimestampWrites?: ClaimTimestampWrites]
+> = (encoder, flow, sim, settings, nowMs, claimTimestampWrites) => {
   const gpu = flowFieldGpu(flow);
   if (gpu === null) return;
   const { device, pipelines, resources } = flow;
@@ -33,7 +36,7 @@ export const encodeFlow: EncodeFn<FlowFieldDef, [sim: FlowSim, settings: FlowSet
   sim.lastNowMs = nowMs;
   sim.phase += dtSec * f.flowSpeed;
 
-  writeUniforms(FLOW_INTEGRATOR_LAYOUT, resources.integratorScratch, {
+  writeUniformBuffer(device, resources.integratorUniforms, FLOW_INTEGRATOR_LAYOUT, {
     dt: dtSec,
     // Already floored at MIN_TRAIL_STEP by clampFlowParams, the one home of the GPU-hang guard.
     trailStep: f.trail,
@@ -46,11 +49,6 @@ export const encodeFlow: EncodeFn<FlowFieldDef, [sim: FlowSim, settings: FlowSet
     bias: f.densityBias,
     wander: f.wander,
   });
-  device.queue.writeBuffer(
-    resources.integratorUniforms,
-    0,
-    resources.integratorScratch as GPUAllowSharedBufferSource,
-  );
 
   const dispatchCount = Math.ceil(n / FLOW_WORKGROUP_SIZE);
 

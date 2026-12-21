@@ -26,7 +26,6 @@ export const drawAsteroidPick: DrawFn<
   writeAsteroidUniforms(
     device,
     resources.uniforms,
-    resources.scratch,
     frame,
     () => ASTEROID_POINT_STYLE.pickRadiusPx,
     pickBase,

@@ -56,11 +56,7 @@ export function createFlowFieldRenderer(
         // Advect's carried distance, one f32 per particle (streamline ignores it).
         acc: storageBuffer('flow-acc', MAX_PARTICLES * 4),
         integratorUniforms: uniformBuffer('flow-compPrm', FLOW_INTEGRATOR_LAYOUT.size),
-        integratorScratch: scratch('flow-compPrm-scratch', {
-          floats: FLOW_INTEGRATOR_LAYOUT.size / 4,
-        }),
         camUniforms: uniformBuffer('flow-camBuf', FLOW_CAM_LAYOUT.size),
-        camScratch: scratch('flow-camBuf-scratch', { floats: FLOW_CAM_LAYOUT.size / 4 }),
         cubes: keyed('flow-field-cube', (key): FlowCubeRecord => {
           const { n, channels } = parseFlowCubeKey(key);
           return {

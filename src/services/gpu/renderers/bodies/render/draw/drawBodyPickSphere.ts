@@ -2,7 +2,7 @@ import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { BodySpherePickArgs } from '../../../../../../@types/rendering/bodyPickRenderer/BodySpherePickArgs';
 import type { BodyPickDef } from '../../@types/BodyPickDef';
 import SPHERE_PICK from '../../../../shaders/bodies/spherePick.wesl?static';
-import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { drawMesh } from '../../../../resources/drawMesh';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { sizedBufferBinding } from '../../../../resources/sizedBufferBinding';
@@ -25,13 +25,18 @@ export const drawBodyPickSphere: DrawFn<BodyPickDef, [args: BodySpherePickArgs]>
   const slot = resources.sphereCursor[0]!;
   if (slot >= BODY_PICK_MAX_SPHERE_DRAWS) return;
 
-  writeUniforms(LAYOUT, resources.sphereScratch, {
-    mvp: args.mvp,
-    camPosLocal: args.camPosLocal,
-    packedId: args.packedId >>> 0,
-  });
   const offset = slot * BODY_PICK_SLOT_STRIDE;
-  device.queue.writeBuffer(resources.sphereUniforms, offset, resources.sphereScratch);
+  writeUniformBuffer(
+    device,
+    resources.sphereUniforms,
+    LAYOUT,
+    {
+      mvp: args.mvp,
+      camPosLocal: args.camPosLocal,
+      packedId: args.packedId >>> 0,
+    },
+    offset,
+  );
 
   pass.setPipeline(pipelines.sphere);
   pass.setBindGroup(

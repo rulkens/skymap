@@ -14,7 +14,6 @@ export type SampledTrailDef = RendererDef<
     slots: UniformBufferSpec;
     geometry: BufferSlotSpec;
     heads: VertexBufferSpec;
-    uniformScratch: FloatScratchSpec;
     headScratch: FloatScratchSpec;
     eyeHiLo: FloatScratchSpec;
     /** Three f64 (read as a Float64Array): the eye relative to a draw's centre. */

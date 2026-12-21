@@ -36,8 +36,6 @@ export function createSatellitePointRenderer(
           TRAIL_OCCLUSION_UNIFORMS.size,
         ),
         profiles: uniformBuffer('satellite-points-profiles', profileBytes),
-        scratch: scratch('satellite-points-scratch', { floats: SATELLITE_UNIFORM_LAYOUT.size / 4 }),
-        profileScratch: scratch('satellite-points-profile-scratch', { floats: profileBytes / 4 }),
         instances: bufferSlot('satellite-points-instances', GPUBufferUsage.VERTEX),
       },
     }),

@@ -1,7 +1,7 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { TerrainPickMarkerDef } from '../../@types/TerrainPickMarkerDef';
 import type { TerrainPickMarkerUniformValues } from '../../@types/TerrainPickMarkerUniformValues';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { TERRAIN_PICK_MARKER_UNIFORMS } from '../../data/terrainPickMarkerUniforms';
 import { TERRAIN_PICK_MARKER_QUAD_VERTEX_COUNT } from '../../data/terrainPickMarkerQuadVertexCount';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
@@ -13,8 +13,7 @@ export const drawTerrainPickMarker: DrawFn<
   [uniforms: TerrainPickMarkerUniformValues]
 > = (pass, marker, uniforms) => {
   const { device, pipelines, resources } = marker;
-  writeUniforms(TERRAIN_PICK_MARKER_UNIFORMS, resources.scratch, uniforms);
-  device.queue.writeBuffer(resources.uniforms, 0, resources.scratch);
+  writeUniformBuffer(device, resources.uniforms, TERRAIN_PICK_MARKER_UNIFORMS, uniforms);
 
   pass.setBindGroup(0, cachedBindGroup(device, TERRAIN_PICK_MARKER_LAYOUT, resources.uniforms));
   pass.setPipeline(pipelines.occluded);

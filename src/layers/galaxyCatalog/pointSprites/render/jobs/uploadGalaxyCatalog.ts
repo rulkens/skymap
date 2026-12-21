@@ -4,7 +4,7 @@ import type { BuildRunner } from '../../@types/BuildRunner';
 import type { JobFn } from '../../../../../@types/rendering/JobFn';
 import type { GalaxyPointDef } from '../../@types/GalaxyPointDef';
 import type { GalaxyPointStats } from '../../@types/GalaxyPointStats';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { GALAXY_CATALOG_SOURCE_RECORD } from '../../../sources/galaxyCatalogSourceRecord';
 import { GALAXY_SOURCE_LAYOUT } from '../../data/galaxySourceLayout';
 import { bakePointBufferInWorker } from '../../utils/bakePointBufferInWorker';
@@ -40,10 +40,9 @@ export const uploadGalaxyCatalog: JobFn<
   // Constant per source, so written once.
   const entry = GALAXY_CATALOG_SOURCE_RECORD[id];
   const source = new Float32Array(GALAXY_SOURCE_LAYOUT.size / 4);
-  writeUniforms(GALAXY_SOURCE_LAYOUT, source, {
+  writeUniformBuffer(device, gpu.source, GALAXY_SOURCE_LAYOUT, {
     sourceCode: pickCode >>> 0,
     sbBoost: entry.sbBoost,
     falloffHalfMpc: entry.falloffHalfMpc,
   });
-  device.queue.writeBuffer(gpu.source, 0, source);
 };

@@ -1,7 +1,7 @@
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
 import { createResource } from '../../../../../services/gpu/resources/createResource';
 import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
-import { writeUniforms } from '../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import type { AtmosphereBundle } from '../../@types/AtmosphereBundle';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
@@ -54,8 +54,12 @@ export function ensureAtmosphereBundle(
   );
   const scatteringBuffer = buffer('scattering-params', SCATTERING_PARAMS_LAYOUT.size);
   const scattering = new Float32Array(SCATTERING_PARAMS_LAYOUT.size / 4);
-  writeUniforms(SCATTERING_PARAMS_LAYOUT, scattering, scatteringParamsValues(params));
-  device.queue.writeBuffer(scatteringBuffer, 0, scattering);
+  writeUniformBuffer(
+    device,
+    scatteringBuffer,
+    SCATTERING_PARAMS_LAYOUT,
+    scatteringParamsValues(params),
+  );
 
   const transmittanceView = transmittanceTex.createView();
   const multiScatterView = multiScatterTex.createView();

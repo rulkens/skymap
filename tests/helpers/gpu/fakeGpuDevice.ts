@@ -35,6 +35,8 @@ export type FakeGpuCalls = {
     data: unknown;
     /** The element count passed to `writeBuffer`, when given. */
     size?: number;
+    /** The bytes at the call: `data` is a live reference a later write may overwrite, as a shared staging array is. */
+    bytes?: Uint8Array;
   }[];
   readonly writeTexture: { destination: GPUTexelCopyTextureInfo; data: unknown }[];
   /** Command encoder copy*, clearBuffer and resolveQuerySet calls, in order. */
@@ -184,7 +186,16 @@ export function fakeGpuDevice(): GPUDevice & { readonly calls: FakeGpuCalls } {
       data: unknown,
       _dataOffset?: number,
       size?: number,
-    ) => void calls.writeBuffer.push({ buffer, offset, data, size }),
+    ) =>
+      void calls.writeBuffer.push({
+        buffer,
+        offset,
+        data,
+        size,
+        bytes: ArrayBuffer.isView(data)
+          ? new Uint8Array(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength))
+          : undefined,
+      }),
     writeTexture: (destination: GPUTexelCopyTextureInfo, data: unknown) =>
       void calls.writeTexture.push({ destination, data }),
     copyExternalImageToTexture: () => undefined,

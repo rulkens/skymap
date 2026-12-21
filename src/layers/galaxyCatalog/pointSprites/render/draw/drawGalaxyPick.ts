@@ -28,16 +28,7 @@ export const drawGalaxyPick: DrawFn<
   ]
 > = (pass, pick, sources, viewProj, viewportPx, values, focusBindGroup) => {
   const { device, pipelines, resources } = pick;
-  writeGalaxyPointUniforms(
-    device,
-    resources.uniforms,
-    0,
-    resources.scratch,
-    viewProj,
-    viewportPx,
-    values,
-    1,
-  );
+  writeGalaxyPointUniforms(device, resources.uniforms, 0, viewProj, viewportPx, values, 1);
   pass.setPipeline(pipelines.pick);
   pass.setBindGroup(0, cachedBindGroup(device, GALAXY_PICK_LAYOUT, resources.uniforms));
   pass.setBindGroup(1, cachedBindGroup(device, FADE_UNIFORMS_LAYOUT, resources.dummyFade));

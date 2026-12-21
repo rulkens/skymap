@@ -29,7 +29,6 @@ export function createLocalBubbleRenderer(
       },
       resources: {
         uniforms: uniformBuffer('local-bubble-uniforms-buffer', LOCAL_BUBBLE_UNIFORMS.size),
-        scratch: scratch('local-bubble-scratch', { floats: LOCAL_BUBBLE_UNIFORMS.size / 4 }),
         positions: bufferSlot('local-bubble-position-buffer', GPUBufferUsage.VERTEX),
         normals: bufferSlot('local-bubble-normal-buffer', GPUBufferUsage.VERTEX),
         indices: bufferSlot('local-bubble-index-buffer', GPUBufferUsage.INDEX),

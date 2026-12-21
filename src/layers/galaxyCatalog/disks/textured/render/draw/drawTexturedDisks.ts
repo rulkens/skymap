@@ -6,7 +6,7 @@ import type { DiskInstance } from '../../@types/DiskInstance';
 import type { TexturedDiskViews } from '../../@types/TexturedDiskViews';
 import type { TexturedDiskDef } from '../../@types/TexturedDiskDef';
 import { UNIFORM_SLOT_STRIDE } from '../../../../../../services/gpu/resources/uniformSlotStride';
-import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { FLOATS_PER_INSTANCE } from '../../../quad/data/quadInstanceLayout';
 import { TEXTURED_DISK_UNIFORM_LAYOUT } from '../../data/texturedDiskUniformLayout';
 import { texturedDiskBindGroup } from '../../utils/texturedDiskBindGroup';
@@ -29,7 +29,18 @@ export const drawTexturedDisks: DrawFn<
     instances: ReadonlyArray<DiskInstance>,
     viewSlot: number,
   ]
-> = (pass, disks, viewProj, viewportPx, pxPerRad, camPos, focusBindGroup, views, instances, viewSlot) => {
+> = (
+  pass,
+  disks,
+  viewProj,
+  viewportPx,
+  pxPerRad,
+  camPos,
+  focusBindGroup,
+  views,
+  instances,
+  viewSlot,
+) => {
   if (instances.length === 0) return;
   const { device, pipelines, resources } = disks;
   const { uniforms } = resources;
@@ -37,11 +48,16 @@ export const drawTexturedDisks: DrawFn<
   const bindGroup = texturedDiskBindGroup(disks, views, viewSlot);
   if (bindGroup === null) return;
 
-  writeUniforms(TEXTURED_DISK_UNIFORM_LAYOUT, resources.uniformScratch, {
-    cam: { viewProj, viewportPx, pxPerRad },
-    camPos,
-  });
-  device.queue.writeBuffer(uniforms, offset, resources.uniformScratch as GPUAllowSharedBufferSource);
+  writeUniformBuffer(
+    device,
+    uniforms,
+    TEXTURED_DISK_UNIFORM_LAYOUT,
+    {
+      cam: { viewProj, viewportPx, pxPerRad },
+      camPos,
+    },
+    offset,
+  );
 
   const data = resources.instanceScratch;
   for (let i = 0; i < instances.length; i++) {

@@ -30,7 +30,6 @@ export function createTerrainPickMarkerRenderer(
       },
       resources: {
         uniforms: uniformBuffer('terrain-pick-marker-uniforms', TERRAIN_PICK_MARKER_UNIFORMS.size),
-        scratch: scratch('terrain-pick-marker-scratch', { floats: TERRAIN_PICK_MARKER_UNIFORMS.size / 4 }),
       },
     }),
   );

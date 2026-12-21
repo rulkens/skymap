@@ -2,7 +2,7 @@ import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { BodyPointPickArgs } from '../../../../../../@types/rendering/bodyPickRenderer/BodyPointPickArgs';
 import type { BodyPickDef } from '../../@types/BodyPickDef';
 import STAR_POINT_PICK from '../../../../shaders/bodies/starPointPick.wesl?static';
-import { writeUniforms } from '../../../../../../utils/gpu/writeUniforms';
+import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
 import { sizedBufferBinding } from '../../../../resources/sizedBufferBinding';
 import { BODY_PICK_GLINT_STRIDE } from '../../data/bodyPickGlintStride';
@@ -49,8 +49,7 @@ export const drawBodyPickPoints: DrawFn<BodyPickDef, [args: BodyPointPickArgs]> 
   }
 
   const call = bodyPickPointCall(pick, slot);
-  writeUniforms(CAMERA, resources.cameraScratch, { viewProj: vp, viewportPx, pxPerRad });
-  device.queue.writeBuffer(call.uniforms, 0, resources.cameraScratch);
+  writeUniformBuffer(device, call.uniforms, CAMERA, { viewProj: vp, viewportPx, pxPerRad });
   const instances = ensureBufferBytes(device, call.instances, n * stride);
   device.queue.writeBuffer(instances, 0, f32.buffer, 0, n * stride);
 

@@ -170,7 +170,7 @@ describe('structure marker pipelines', () => {
       const w = device.calls.writeBuffer.find(
         (x) => labelOf(x.buffer) === `structure-marker-source-${id}`,
       )!;
-      return (w.data as Uint32Array)[0];
+      return new Uint32Array(w.bytes!.buffer, 0, 1)[0];
     };
     for (const id of STRUCTURE_IDS) expect(code(id)).toBe(CODE_OF(id));
   });

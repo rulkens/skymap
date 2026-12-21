@@ -27,7 +27,6 @@ export function createBodyGlintRenderer(
       specs: { glints: bodyGlintPipeline({ targetFormat }) },
       resources: {
         uniforms: uniformBuffer('body-glints-uniform-buffer', CAMERA_UNIFORM_BYTES),
-        scratch: scratch('body-glints-scratch', { floats: CAMERA_UNIFORM_BYTES / 4 }),
         instances: vertexBuffer('body-glints-instance-buffer', MAX_GLINTS * BODY_GLINT_STRIDE),
       },
     }),

@@ -34,7 +34,6 @@ export function createProceduralDiskRenderer(
       specs: { disk: proceduralDiskPipeline(opts) },
       resources: {
         uniforms: uniformBuffer('proceduralDisks-uniforms', bytes),
-        scratch: scratch('proceduralDisks-uniform-scratch', { floats: bytes / 4 }),
         instances: bufferSlot(
           'proceduralDisks-instances',
           GPUBufferUsage.VERTEX,

@@ -4,13 +4,14 @@ import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { GalaxyPointDef } from '../../@types/GalaxyPointDef';
 import type { GalaxyPointDrawSettings } from '../../@types/GalaxyPointDrawSettings';
 import { SOURCE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/sourceUniforms';
+import { GALAXY_FADE_UNIFORMS } from '../../data/galaxyFadeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 import { GALAXY_CATALOG_SOURCES } from '../../../sources/galaxyCatalogSources';
 import { bufferBindGroup } from '../../../../../services/gpu/resources/bufferBindGroup';
 import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
 import { UNIFORM_SLOT_STRIDE } from '../../../../../services/gpu/resources/uniformSlotStride';
 import { GALAXY_POINT_UNIFORM_LAYOUT } from '../../data/galaxyPointUniformLayout';
-import { GALAXY_FADE_BYTES } from '../../data/galaxyFadeBytes';
 import { galaxyCatalogCount } from '../../utils/galaxyCatalogCount';
 import { writeGalaxyPointUniforms } from '../../utils/writeGalaxyPointUniforms';
 import { GALAXY_POINT_LAYOUT } from '../layouts/galaxyPointLayout';
@@ -30,7 +31,7 @@ export const drawGalaxyPoints: DrawFn<
   const { viewSlot } = settings;
   const { uniforms } = resources;
   const offset = viewSlot * UNIFORM_SLOT_STRIDE;
-  writeGalaxyPointUniforms(device, uniforms, offset, resources.scratch, viewProj, viewportPx, settings, 0);
+  writeGalaxyPointUniforms(device, uniforms, offset, viewProj, viewportPx, settings, 0);
 
   pass.setPipeline(pipelines.points);
   pass.setBindGroup(
@@ -52,11 +53,22 @@ export const drawGalaxyPoints: DrawFn<
     if (catalog === undefined || !vertexBuffer) continue;
     const fadeOpacity = settings.fadeOpacityOf(source);
     if (fadeOpacity === 0) continue;
-    resources.fadeScratch[0] = fadeOpacity;
-    device.queue.writeBuffer(catalog.fade, offset, resources.fadeScratch);
+    writeUniformBuffer(
+      device,
+      catalog.fade,
+      GALAXY_FADE_UNIFORMS,
+      { opacity: fadeOpacity },
+      offset,
+    );
     pass.setBindGroup(
       1,
-      bufferBindGroup(device, FADE_UNIFORMS_LAYOUT, catalog.fade, offset, GALAXY_FADE_BYTES),
+      bufferBindGroup(
+        device,
+        FADE_UNIFORMS_LAYOUT,
+        catalog.fade,
+        offset,
+        GALAXY_FADE_UNIFORMS.size,
+      ),
     );
     pass.setBindGroup(2, cachedBindGroup(device, SOURCE_UNIFORMS_LAYOUT, catalog.source));
     pass.setVertexBuffer(0, vertexBuffer);

@@ -28,7 +28,6 @@ export function createStellarStreamsRenderer(
           STELLAR_STREAMS_UNIFORMS.size,
         ),
         hazeUniforms: uniformBuffer('stellar-streams-uniforms-haze', STELLAR_STREAMS_UNIFORMS.size),
-        scratch: scratch('stellar-streams-scratch', { floats: STELLAR_STREAMS_UNIFORMS.size / 4 }),
         particles: bufferSlot('stellar-streams-instances', GPUBufferUsage.VERTEX),
       },
     }),

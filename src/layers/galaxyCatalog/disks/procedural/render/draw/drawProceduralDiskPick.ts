@@ -17,7 +17,7 @@ export const drawProceduralDiskPick: DrawFn<
 > = (pass, pick, frame, instances) => {
   if (instances.length === 0) return;
   const { device, pipelines, resources } = pick;
-  writeProceduralDiskUniforms(device, resources.uniforms, resources.scratch, frame);
+  writeProceduralDiskUniforms(device, resources.uniforms, frame);
   const buffer = uploadProceduralInstances(
     device,
     resources.instances,
