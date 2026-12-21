@@ -15,8 +15,8 @@ import {
 } from '../../dust/utils/dustParticleCloud';
 import { dustDiscShape } from '../../dust/utils/dustDiscShape';
 import { DISC_SIGMA_RATIOS, DISC_SURFACE_WEIGHTS } from '../../mixture/data/discSurfaceFit';
-import { dustExtinctionRgb } from '../../dust/utils/dustExtinctionRgb';
-import { stretchExtinctionChroma } from '../../dust/utils/stretchExtinctionChroma';
+import { dustExtinctionRgb } from '../../../../../utils/rendering/dustExtinctionRgb';
+import { stretchExtinctionChroma } from '../../../../../utils/rendering/stretchExtinctionChroma';
 import { pcToUnits } from '../../mixture/utils/pcToUnits';
 import type { GalaxyDescription } from '../../../../../@types/galaxy/GalaxyDescription';
 import type { GalaxyDustParams } from '../../dust/@types/GalaxyDustParams';

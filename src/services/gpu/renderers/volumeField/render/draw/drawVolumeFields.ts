@@ -12,15 +12,14 @@ import { JITTER_INDEX_WRAP } from '../../data/jitterIndexWrap.constants';
 import { VOLUME_FADE_UNIFORMS } from '../uniforms/volumeFadeUniforms';
 import { VOLUME_PALETTE_SAMPLER } from '../samplers/volumePaletteSampler';
 import { VOLUME_REGION_SAMPLER } from '../samplers/volumeRegionSampler';
-import { VOLUME_REGION_UNIFORMS } from '../uniforms/volumeRegionUniforms';
 import { VOLUME_SAMPLER } from '../samplers/volumeSampler';
 import { VOLUME_UNIFORMS } from '../uniforms/volumeUniforms';
 import { volumePaletteLut } from '../../utils/volumePaletteLut';
+import { volumeRegionVariant } from '../../utils/volumeRegionVariant';
+import { writeVolumeRegionUniforms } from '../../utils/writeVolumeRegionUniforms';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../bindGroupLayouts/fadeUniforms';
 import { VOLUME_FIELD_LAYOUT } from '../layouts/volumeFieldLayout';
 import { VOLUME_REGION_LAYOUT } from '../layouts/volumeRegionLayout';
-
-const NO_FADE = [0, 0, 0] as const;
 
 /**
  * One additive raymarch per active field, scaled by the blend constant `inputs.weight`. Below
@@ -80,22 +79,8 @@ export const drawVolumeFields: DrawFn<
 
     const region = regionOf(id);
     const bound = region && e.region ? resourcesFor(device, resources.regions, id) : undefined;
-    if (region && e.region && bound) {
-      // The fade members stay 0 while steady.
-      const fade = region.fade;
-      writeUniformBuffer(device, bound.uniforms, VOLUME_REGION_UNIFORMS, {
-        settledLo: region.settledLo,
-        voxelMpc: region.voxelMpc,
-        settledHi: region.settledHi,
-        fadeW: fade ? fade.w : 0,
-        texScale: region.texScale,
-        intoLo: fade ? fade.intoLo : NO_FADE,
-        intoHi: fade ? fade.intoHi : NO_FADE,
-        outLo: fade ? fade.outLo : NO_FADE,
-        outHi: fade ? fade.outHi : NO_FADE,
-      });
-    }
-    const variant = !bound ? 0 : region?.fade ? 2 : 1;
+    if (region && e.region && bound) writeVolumeRegionUniforms(device, bound.uniforms, region);
+    const variant = volumeRegionVariant(bound ? region : null);
     const march = `march${variant}` as const;
     pass.setPipeline(s.showLevels && levels ? levels.pipelines[march] : pipelines[march]);
     pass.setBindGroup(

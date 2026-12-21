@@ -1,11 +1,13 @@
 import type { FrameContentPlanner } from '../../@types/engine/frame/FrameContentPlanner';
 import type { CosmicWebDensityFieldId } from './@types/CosmicWebDensityFieldId';
 import type { CosmicWebDensityRuntime } from './@types/CosmicWebDensityRuntime';
-import type { VolumeAccumulationPlan } from './@types/VolumeAccumulationPlan';
+import type { VolumeAccumulationPlan } from '../../@types/rendering/VolumeAccumulationPlan';
 import { ready } from '../../services/gpu/ready';
 import { deriveCosmicWebDensityLiveness } from './densityCubes/present/deriveCosmicWebDensityLiveness';
-import { densityAccumulationKey } from './densityCubes/utils/densityAccumulationKey';
-import { planVolumeAccumulation } from './densityCubes/utils/planVolumeAccumulation';
+import { volumeAccumulationKey } from '../../utils/volume/volumeAccumulationKey';
+import { planVolumeAccumulation } from '../../utils/volume/planVolumeAccumulation';
+import { DENSITY_SAMPLE_CAP_BY_TIER } from './densityCubes/data/densitySampleCapByTier';
+import { DENSITY_MARCH_STEPS_BY_TIER } from './densityCubes/data/densityMarchStepsByTier';
 
 /**
  * per view, this frame's step of the density running mean
@@ -34,7 +36,7 @@ export function cosmicWebDensityAccumulationPlanner(
       const inputsKey =
         live === null
           ? null
-          : densityAccumulationKey(
+          : volumeAccumulationKey(
               ids,
               live.settingsOf,
               live.fadeOpacityOf,
@@ -43,7 +45,14 @@ export function cosmicWebDensityAccumulationPlanner(
               state.tier,
               pipelinesReady,
             );
-      return planVolumeAccumulation(prev, view, state, inputsKey);
+      return planVolumeAccumulation(
+        prev,
+        view,
+        state,
+        inputsKey,
+        DENSITY_SAMPLE_CAP_BY_TIER,
+        DENSITY_MARCH_STEPS_BY_TIER,
+      );
     },
   };
 }

@@ -15,7 +15,7 @@ import styles from './DensityFieldTuningRow.module.css';
 const INTENSITY_MIN = 0;
 const INTENSITY_MAX = 1;
 const INTENSITY_STEP = 0.01;
-const CONTRAST_MIN = 0.25;
+const CONTRAST_MIN = 1;
 const CONTRAST_MAX = 4.0;
 const CONTRAST_STEP = 0.05;
 const TRIM_MIN = 0;
