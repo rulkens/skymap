@@ -69,10 +69,11 @@ export const GPU_HANDLE_ROWS = [
   {
     key: 'labelRendererCosmo',
     rebuildOnSwapFormat: true,
-    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (state: EngineState, deps: GpuHandleConstructDeps) =>
       createLabelRenderer(deps.ctx, {
         targetFormat: deps.ctx.format,
         atlases: deps.fontAtlases,
+        requestRender: () => state.subsystems.scheduler.requestRender(),
       }),
   },
   {
@@ -104,10 +105,11 @@ export const GPU_HANDLE_ROWS = [
   {
     key: 'labelRendererNear',
     rebuildOnSwapFormat: true,
-    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
+    construct: async (state: EngineState, deps: GpuHandleConstructDeps) =>
       createLabelRenderer(deps.ctx, {
         targetFormat: deps.ctx.format,
         atlases: deps.fontAtlases,
+        requestRender: () => state.subsystems.scheduler.requestRender(),
       }),
   },
 
@@ -162,8 +164,10 @@ export const GPU_HANDLE_ROWS = [
   },
   {
     key: 'orbitTrailRenderer',
-    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
+    construct: async (state: EngineState, deps: GpuHandleConstructDeps) =>
+      createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT, () =>
+        state.subsystems.scheduler.requestRender(),
+      ),
   },
   {
     key: 'sampledTrailRenderer',

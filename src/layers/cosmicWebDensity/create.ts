@@ -33,6 +33,7 @@ export async function create(deps: LayerCoreDeps): Promise<CosmicWebDensityRunti
     device: deps.ctx.device,
     targetFormat: HDR_TARGET_FORMAT,
     jitterMask,
+    requestRender: deps.requestRender,
   });
   const slotDeps: CosmicWebDensitySlotDeps = {
     renderer,

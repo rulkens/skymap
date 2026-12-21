@@ -12,7 +12,7 @@
  * instance buffer, and the additive depthless hdr pipeline profile.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { fakeGpuDevice, type FakePass } from '../../../../helpers/gpu/fakeGpuDevice';
 import { createOrbitTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/orbitTrailRenderer';
 import {
@@ -41,12 +41,13 @@ function noDepthFrame(view: GPUTextureView = mockDepthView()) {
 
 async function setup() {
   const device = fakeGpuDevice();
-  const renderer = await createOrbitTrailRenderer(device, 'rgba16float');
+  const requestRender = vi.fn();
+  const renderer = await createOrbitTrailRenderer(device, 'rgba16float', requestRender);
   const newPass = (): { pass: GPURenderPassEncoder; record: FakePass } => {
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
     return { pass, record: device.calls.passes.at(-1)! };
   };
-  return { device, renderer, newPass };
+  return { device, renderer, newPass, requestRender };
 }
 
 const argsOf = (record: FakePass, method: string) =>
@@ -286,7 +287,7 @@ describe('createOrbitTrailRenderer', () => {
     // debug.overlays['orbit-trail-impostor']: the extra draw reuses the SAME
     // vertex count as the production draw — the overlay is a lens over the
     // real geometry, not an independently-derived footprint.
-    const { renderer, newPass } = await setup();
+    const { renderer, newPass, requestRender } = await setup();
     const instances = new Float32Array(10 * INSTANCE_FLOATS);
     const count = 7;
     const args = { instances, count, occluders: NO_OCCLUDERS, depth: noDepthFrame() };
@@ -300,7 +301,9 @@ describe('createOrbitTrailRenderer', () => {
     renderer.draw(pending.pass, { ...args, showImpostor: true });
     expect(argsOf(pending.record, 'draw')).toHaveLength(1);
 
+    expect(requestRender).not.toHaveBeenCalled();
     await new Promise((resolve) => setTimeout(resolve));
+    expect(requestRender).toHaveBeenCalledTimes(1);
     const on = newPass();
     renderer.draw(on.pass, { ...args, showImpostor: true });
     expect(argsOf(on.record, 'draw')).toEqual([
