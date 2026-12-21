@@ -3,7 +3,7 @@ import type { BlackHoleLensingRenderer } from '../@types/BlackHoleLensingRendere
 import { createAssetSlot } from '../../../../../packages/shared/src/services/loading/AssetSlot';
 import { runTask } from '../../../../services/taskPool/runTask';
 import { LUT_SAMPLE_COUNT } from '../data/blackHoleLensingLut.constants';
-import { setBlackHoleLensingLut } from './setBlackHoleLensingLut';
+import { uploadBlackHoleLensingLut } from '../render/jobs/uploadBlackHoleLensingLut';
 
 /** The Schwarzschild deflection LUT, built in a worker; the lens pass waits for its commit. */
 export function createBlackHoleLutSlot(
@@ -12,6 +12,6 @@ export function createBlackHoleLutSlot(
   return createAssetSlot({
     name: 'black-hole-lut',
     fetch: () => runTask('deflectionLut', LUT_SAMPLE_COUNT),
-    commit: async (texels) => setBlackHoleLensingLut(lens, texels),
+    commit: (texels) => uploadBlackHoleLensingLut(lens, texels),
   });
 }

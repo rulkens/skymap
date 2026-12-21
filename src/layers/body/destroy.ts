@@ -13,6 +13,7 @@ export function destroy(runtime: BodyRuntime): void {
   runtime.terrainPickCursor.destroy();
   runtime.surfaceTiles.stream.destroy();
   runtime.atlasSlot.cancel();
+  runtime.earthMeshSlot.cancel();
   for (const slot of runtime.textureSlots.values()) slot.cancel();
   destroyRenderer(runtime.bodyGlintRenderer);
   destroyRenderer(runtime.atmosphereRenderer);

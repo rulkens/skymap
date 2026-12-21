@@ -13,7 +13,7 @@ export type BlackHoleLensingDef = RendererDef<
   {
     uniforms: UniformBufferSpec;
 
-    /** Deflection LUT, empty at creation, written once by `setBlackHoleLensingLut`. */
+    /** Deflection LUT, empty at creation, written once by `uploadBlackHoleLensingLut`. */
     lutTexture: TextureSpec;
     sampler: SamplerSpec;
   }

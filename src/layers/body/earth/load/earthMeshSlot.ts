@@ -4,7 +4,7 @@ import type { EarthRenderer } from '../@types/EarthRenderer';
 import { createAssetSlot } from '../../../../../packages/shared/src/services/loading/AssetSlot';
 import { runTask } from '../../../../services/taskPool/runTask';
 import { EARTH_CUBESPHERE_FACE_RESOLUTION } from '../data/earthCubesphereFaceResolution.constants';
-import { setEarthMesh } from './setEarthMesh';
+import { uploadEarthMesh } from '../render/jobs/uploadEarthMesh';
 
 /** Earth's cube-sphere, built in a worker; the commit fills the renderer's empty mesh and wakes a frame. */
 export function createEarthMeshSlot(
@@ -15,7 +15,7 @@ export function createEarthMeshSlot(
     name: 'earth-mesh',
     fetch: () => runTask('earthMesh', EARTH_CUBESPHERE_FACE_RESOLUTION),
     commit: async (mesh) => {
-      setEarthMesh(earth, mesh);
+      await uploadEarthMesh(earth, mesh);
       requestRender();
     },
   });

@@ -13,7 +13,7 @@ import { blackHoleLensingPipeline } from './pipelines/blackHoleLensingPipeline';
  * blackHoleLensingRenderer — the black-hole lens pass: one fullscreen-triangle draw per view
  * classifying capture/escape/annulus rays against the deflection LUT and the sky cubemap.
  * The 2 KB LUT texture is created empty; the `blackHoleLut`
- * asset row fills it (`setBlackHoleLensingLut`) and the pass draws only after that commit.
+ * asset row fills it (`uploadBlackHoleLensingLut`) and the pass draws only after that commit.
  */
 export function createBlackHoleLensingRenderer(
   device: GPUDevice,
