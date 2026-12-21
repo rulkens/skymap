@@ -178,7 +178,7 @@ describe('importParams', () => {
     expect(() => importParams(JSON.stringify(preset))).toThrow(/cubic/i);
   });
 
-  it("rejects a payload whose grid box is cubic but not a multiple-of-8 dims — encodeStep.ts's decay dispatch has no bounds tail", () => {
+  it('rejects a payload whose grid box is cubic but not a multiple-of-8 dims', () => {
     const json = exportParams({
       params: PARAMS,
       agentCount: 5_300_000,
@@ -188,7 +188,7 @@ describe('importParams', () => {
     });
     const preset = JSON.parse(json) as { gridBox: GridBox };
     // Perfectly cubic (voxelSizeMpc 1 on every axis, sizeMpc === dims), positive —
-    // passes every OTHER check, and would silently truncate the decay dispatch.
+    // passes every OTHER check but the dims step.
     preset.gridBox = {
       centerMpc: [0, 0, 0],
       sizeMpc: [100, 100, 100],

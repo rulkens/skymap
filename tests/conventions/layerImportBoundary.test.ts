@@ -279,6 +279,12 @@ function typesModulesOf(file: string): string[] {
   );
 }
 
+// The function kinds of `render/draw|dispatch|encode|jobs/` are contracts the renderer machinery
+// defines for every Layer; a tree where one Layer happens to use one is not that Layer's type.
+const SHARED_CONTRACT_TYPES: ReadonlySet<string> = new Set(
+  ['DrawFn', 'DispatchFn', 'EncodeFn', 'JobFn'].map((name) => `@types/rendering/${name}`),
+);
+
 /** `src/layers/<name>/…` → `<name>`; any other importer → `core`. */
 function areaOf(file: string): string {
   return /^src\/layers\/([^/]+)\//.exec(file)?.[1] ?? 'core';
@@ -310,7 +316,10 @@ function layerOwnedTypes(): Map<string, string> {
     }
     const next = new Map(
       [...areasByType]
-        .filter(([, areas]) => areas.size === 1 && !areas.has('core'))
+        .filter(
+          ([key, areas]) =>
+            areas.size === 1 && !areas.has('core') && !SHARED_CONTRACT_TYPES.has(key),
+        )
         .map(([key, areas]) => [key, [...areas][0]!] as const),
     );
     if (next.size === owners.size) return next;

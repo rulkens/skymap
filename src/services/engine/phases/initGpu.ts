@@ -1,14 +1,3 @@
-/**
- * initGpu — bootstrap phase that acquires the WebGPU device + swap-chain context,
- * builds the shared BGL/uiCtx/fontAtlases/env-BRDF prerequisites, then constructs every GPU
- * handle via `constructGpuHandles`/`GPU_HANDLE_ROWS` (see `../gpuHandles/`). Runs
- * first because every later phase needs the device.
- *
- * `device` / `context` survive past this phase via the `phaseLocals` carrier (see
- * `BootstrapDeps`); `state.gpu.uiCtx` is a narrower home for the same two values +
- * `canvas`, also read by `applySwapFormat`/`buildSwapRenderers` on a later rebuild.
- */
-
 import { DUAL_SOURCE_FEATURE } from '../../../data/rendering/dualSourceBlend';
 import { VOLUME_PYRAMID_FORMATS } from '../../../data/volume/volumePyramidFormats';
 import {
@@ -20,14 +9,10 @@ import { trackGpuMemory } from '../../gpu/memory/trackGpuMemory';
 import { createGpuTimingService } from '../../gpu/timing/gpuTimingService';
 import { TIMED_SLOTS } from '../frame/timing/timedSlots';
 import { loadFontAtlases } from '../../gpu/labelLayout/loadFontAtlases';
-import { loadEnvBrdfLut } from '../../gpu/resources/loadEnvBrdfLut';
 import { loadDataManifest } from '../../../../packages/shared/src/services/loading/dataManifest';
 import { engineHdrCapabilityChanged } from '../../../state/engine/engineSlice';
 import { hasUrlGate } from '../../../../packages/shared/src/utils/url/hasUrlGate';
 import { isPerfMode } from '../../../utils/url/isPerfMode';
-import { createFadeUniformsBgl } from '../../gpu/bindGroupLayouts/fadeUniforms';
-import { createSourceUniformsBgl } from '../../gpu/bindGroupLayouts/sourceUniforms';
-import { createFocusUniformsBgl } from '../../gpu/bindGroupLayouts/focusUniforms';
 import { constructGpuHandles } from '../gpuHandles/constructGpuHandles';
 import { GPU_HANDLE_ROWS } from '../gpuHandles/gpuHandleRegistry';
 
@@ -37,6 +22,15 @@ import type { GpuHandleConstructDeps } from '../../../@types/engine/handles/GpuH
 import type { GpuHandleRow } from '../../../@types/engine/handles/GpuHandleRow';
 
 /**
+ * bootstrap phase that acquires the WebGPU device + swap-chain context,
+ * builds the uiCtx/fontAtlases prerequisites, then constructs every GPU
+ * handle via `constructGpuHandles`/`GPU_HANDLE_ROWS` (see `../gpuHandles/`). Runs
+ * first because every later phase needs the device.
+ *
+ * `device` / `context` survive past this phase via the `phaseLocals` carrier (see
+ * `BootstrapDeps`); `state.gpu.uiCtx` is a narrower home for the same two values +
+ * `canvas`, also read by `applySwapFormat`/`buildSwapRenderers` on a later rebuild.
+ *
  * Bootstrap phase 1: writes every `GPU_HANDLE_ROWS` handle except the `'wireInput'`
  * rows (`pickProgram`). Mints no asset slot. Stashes `device`/`context`/`format`/
  * `unwatchHdrCapability` on `deps.phaseLocals` for `createLayers` and `destroy()`.
@@ -53,6 +47,10 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
     requiredFeatures: [DUAL_SOURCE_FEATURE, ...VOLUME_PYRAMID_FORMATS.flatMap((r) => r.features)],
   });
   state.gpu.memory = trackGpuMemory(device);
+  // Validation errors otherwise surface far from the call that caused them; logged, never thrown.
+  device.addEventListener('uncapturederror', (e) =>
+    console.error('[webgpu] uncaptured error:', e.error.message),
+  );
 
   // Assigned now so a later throw still lets `destroy()` remove the HDR listener.
   deps.cb.store.dispatch(engineHdrCapabilityChanged(hdrCapable));
@@ -61,13 +59,8 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
   );
   deps.phaseLocals = { device, context, format, unwatchHdrCapability };
 
-  // fadeBgl/sourceBgl/focusBgl/timingService/uiCtx/fontAtlases/envBrdfLut: the
-  // 7 `GpuHandleKey`-excluded state.gpu fields (see GpuHandleKey.d.ts) — built
-  // here, not as rows. All but uiCtx/timingService also feed `handleDeps` below.
-  state.gpu.fadeBgl = createFadeUniformsBgl(device);
-  state.gpu.sourceBgl = createSourceUniformsBgl(device);
-  state.gpu.focusBgl = createFocusUniformsBgl(device);
-
+  // timingService/uiCtx/fontAtlases: the `GpuHandleKey`-excluded
+  // state.gpu fields (see GpuHandleKey.d.ts) — built here, not as rows.
   // No-ops unless `?gpuTimings`/`?perf` AND `timestamp-query` support.
   state.gpu.timingService = createGpuTimingService(
     device,
@@ -79,20 +72,13 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
   // In parallel, with the manifest `wireSlots` awaits already on its way: each
   // serial request costs a round trip, ~0.3 s apiece on a slow mobile link.
   void loadDataManifest();
-  [state.gpu.fontAtlases, state.gpu.envBrdfLut] = await Promise.all([
-    loadFontAtlases(),
-    loadEnvBrdfLut(device),
-  ]);
+  state.gpu.fontAtlases = await loadFontAtlases();
 
   const handleDeps: GpuHandleConstructDeps = {
     ctx: { device, context, canvas, format, hdrCapable },
-    fadeBgl: state.gpu.fadeBgl!,
-    sourceBgl: state.gpu.sourceBgl!,
-    focusBgl: state.gpu.focusBgl!,
     fontAtlases: state.gpu.fontAtlases!,
-    envBrdfLut: state.gpu.envBrdfLut!,
   };
-  constructGpuHandles(
+  await constructGpuHandles(
     GPU_HANDLE_ROWS.filter((row: GpuHandleRow) => row.constructPhase !== 'wireInput'),
     state,
     handleDeps,

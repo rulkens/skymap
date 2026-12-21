@@ -4,7 +4,7 @@ import { brickEntryBytes } from '../../../tools/volumes/utils/brickEntryBytes';
 import { cutBrick } from '../../../tools/volumes/utils/cutBrick';
 import { encodeVolumeLevel } from '../../../tools/volumes/utils/encodeVolumeLevel';
 import { writeBrickArchive } from '../../../tools/volumes/utils/writeBrickArchive';
-import { DUST_CODE_CURVE } from '../../../src/layers/interstellarDust/volume/data/dustCodeCurve';
+import { DUST_CODE_CURVE } from '../../../src/layers/interstellarDust/volume/data/dustCodeCurve.constants';
 import { VOLUME_PYRAMID_DATA_PREFIX } from '../../../src/data/volume/volumePyramidDataPrefix';
 import type { VolumePyramidSidecar } from '../../../src/@types/data/volume/VolumePyramidSidecar';
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';

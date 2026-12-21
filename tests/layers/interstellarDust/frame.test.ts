@@ -1,18 +1,21 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
 import type { PassState } from '../../../src/@types/engine/frame/PassState';
 import type { VolumeAccumulationPlan } from '../../../src/@types/rendering/VolumeAccumulationPlan';
 import type { InterstellarDustRuntime } from '../../../src/layers/interstellarDust/@types/InterstellarDustRuntime';
 import type { InterstellarDustSettings } from '../../../src/layers/interstellarDust/@types/InterstellarDustSettings';
+// The fixture's renderers hold no device to compile on: the pipelines read ready.
+vi.mock('../../../src/services/gpu/ready', () => ({ ready: () => ({}) }));
 import { interstellarDustGlowAccumulationPlanner } from '../../../src/layers/interstellarDust/frame';
-import { DUST_GLOW_SAMPLE_CAP_BY_TIER } from '../../../src/layers/interstellarDust/glow/data/dustGlowSampleCapByTier';
+import { DUST_GLOW_SAMPLE_CAP_BY_TIER } from '../../../src/layers/interstellarDust/glow/data/dustGlowSampleCapByTier.constants';
 import { initialState } from '../../../src/layers/interstellarDust/state/interstellarDust/initialState';
 
 const runtime = {
   volume: { committed: () => ({ value: {}, loadedAtMs: 1 }) },
   jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
-  glow: { renderer: { hasActiveFields: () => true } },
+  regionTextures: new Map(),
+  renderer: {},
 } as unknown as InterstellarDustRuntime;
 
 const planner = interstellarDustGlowAccumulationPlanner(runtime);

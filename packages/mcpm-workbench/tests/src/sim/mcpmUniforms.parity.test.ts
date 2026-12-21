@@ -1,6 +1,6 @@
 /**
  * TS↔WESL parity: io.wesl's `McpmUniforms` struct vs. `UNIFORM_BYTES`
- * (uniformBytes.constant.ts, the buffer's allocated size) and encodeStep.ts's
+ * (uniformBytes.constant.ts, the buffer's allocated size) and writeMcpmUniforms.ts's
  * field-by-index `Float32Array`/`Int32Array` write (the layout that write
  * actually encodes — see its inline comments for the field each index
  * represents). `?static` WESL linking is pure text substitution with no value
@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { TRACE_SCALE_FIELD } from '../../../src/sim/traceScaleField.constant';
 import { UNIFORM_BYTES } from '../../../src/sim/uniformBytes.constant';
 
 const WGSL_SCALAR_BYTES: Record<string, number> = { f32: 4, i32: 4, u32: 4 };
@@ -28,7 +29,7 @@ function parseWeslStructFields(text: string, structName: string): Array<[string,
   return fields;
 }
 
-describe('McpmUniforms TS↔WESL parity (io.wesl ↔ uniformBytes.constant.ts + encodeStep.ts)', () => {
+describe('McpmUniforms TS↔WESL parity (io.wesl ↔ uniformBytes.constant.ts + writeMcpmUniforms.ts)', () => {
   const text = readFileSync(join(process.cwd(), 'src/services/gpu/shaders/mcpm/io.wesl'), 'utf-8');
   const fields = parseWeslStructFields(text, 'McpmUniforms');
 
@@ -42,8 +43,8 @@ describe('McpmUniforms TS↔WESL parity (io.wesl ↔ uniformBytes.constant.ts + 
     expect(fields.length * 4).toBe(UNIFORM_BYTES);
   });
 
-  it('field order matches encodeStep.ts’s index-by-index write (its inline comments name each field)', () => {
-    // Mirrors encodeStep.ts: f32[0..6]/i32[7..15] in this exact order — see its
+  it('field order matches writeMcpmUniforms.ts’s index-by-index write (its inline comments name each field)', () => {
+    // Mirrors writeMcpmUniforms.ts: f32[0..6]/i32[7..15] in this exact order — see its
     // `f32[N] = params.X` / `i32[N] = ...` lines.
     const expected = [
       'senseSpread',
@@ -61,8 +62,12 @@ describe('McpmUniforms TS↔WESL parity (io.wesl ↔ uniformBytes.constant.ts + 
       'nDataPoints',
       'nAgents',
       'nIteration',
-      '_pad0',
+      'traceScale',
     ];
     expect(fields.map(([name]) => name)).toEqual(expected);
+  });
+
+  it('TRACE_SCALE_FIELD indexes traceScale, the field a trace flush rewrites alone', () => {
+    expect(fields[TRACE_SCALE_FIELD]?.[0]).toBe('traceScale');
   });
 });

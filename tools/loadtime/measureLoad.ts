@@ -6,6 +6,7 @@
 import { mkdirSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import type { Browser } from '@playwright/test';
+import { LOAD_MARKS_SCRIPT } from '../utils/browser/loadMarksScript';
 import { launchChromium } from '../utils/browser/launchChromium';
 import { ensureDataSymlink } from '../utils/serve/ensureDataSymlink';
 import { ensureServeBuild } from '../utils/serve/ensureServeBuild';
@@ -34,33 +35,6 @@ const KBPS_TO_BYTES_PER_SECOND = 1000 / 8;
 const SURFACE_REQUEST = /(earth|mars)-tiles\/v\d+\//;
 const SURFACE_ALBEDO_TILE = /-tiles\/v\d+\/albedo\/.+\.pack$/;
 
-// Runs in the page before any app script. A string, because tsx wraps a nested
-// named function in a `__name` helper that exists only in Node. It wraps
-// `getCurrentTexture` rather than reading a mark back so that a build without
-// marks measures the same way.
-const INSTALL_MARKS = `
-  const marks = (window.__loadMarks = {});
-  const mark = (key) => { marks[key] ??= performance.now(); };
-  new PerformanceObserver((list) => {
-    for (const entry of list.getEntries()) {
-      if (entry.name === 'first-contentful-paint') marks.fcp = entry.startTime;
-    }
-  }).observe({ type: 'paint', buffered: true });
-  new MutationObserver(() => {
-    if (document.getElementById('root')?.firstElementChild) mark('mounted');
-    if (document.querySelector('[data-splash-primary]:not([disabled])')) mark('ctaReady');
-  }).observe(document, {
-    subtree: true, childList: true, attributes: true, attributeFilter: ['disabled'],
-  });
-  if (typeof GPUCanvasContext !== 'undefined') {
-    const original = GPUCanvasContext.prototype.getCurrentTexture;
-    GPUCanvasContext.prototype.getCurrentTexture = function () {
-      mark('firstFrame');
-      return original.call(this);
-    };
-  }
-`;
-
 async function measure(
   browser: Browser,
   url: string,
@@ -78,7 +52,7 @@ async function measure(
   });
   try {
     const page = await context.newPage();
-    await page.addInitScript(INSTALL_MARKS);
+    await page.addInitScript(LOAD_MARKS_SCRIPT);
     const cdp = await context.newCDPSession(page);
     if (profile.downKbps > 0) {
       await cdp.send('Network.emulateNetworkConditions', {
@@ -115,14 +89,16 @@ async function measure(
         .catch(() => {});
     });
     await page.goto(url, { waitUntil: 'commit', timeout: timeoutMs });
-    const loaded = page.evaluate(async () => {
-      const w = window as unknown as MarkedWindow;
-      while (w.__skymap === undefined) await new Promise((resolve) => setTimeout(resolve, 100));
-      await w.__skymap.ready;
-      w.__loadMarks.loaded = performance.now();
-    });
-    const remaining = Math.max(0, timeoutMs - (Date.now() - start));
-    await Promise.race([loaded, new Promise((resolve) => setTimeout(resolve, remaining))]);
+    // Floor of 1: Playwright reads a timeout of 0 as "wait forever".
+    const remaining = Math.max(1, timeoutMs - (Date.now() - start));
+    // A timeout is the expected way out: `loaded` then stays unset and prints as `>timeout`.
+    await page
+      .waitForFunction(
+        () => (window as unknown as MarkedWindow).__loadMarks.loaded !== undefined,
+        null,
+        { timeout: remaining, polling: 100 },
+      )
+      .catch(() => {});
     // Frozen here: the filmstrip wait below must not count requests made after `loaded`.
     const surfaceCount = surfaceRequests;
     await Promise.all(shots);

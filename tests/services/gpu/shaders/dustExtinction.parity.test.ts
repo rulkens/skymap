@@ -15,15 +15,11 @@ import type { DustBricks } from '../../../../tools/@types/volumes/DustBricks';
 import {
   EXTINCTION_SLICE_EDGES_PC,
   EXTINCTION_TAU_MAX_SLICE,
-} from '../../../../src/data/rendering/extinctionSlices';
+} from '../../../../src/data/rendering/extinctionSlices.constants';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
 import { VOLUME_BRICK_EDGE as E } from '../../../../src/data/volume/volumeBrickEdge';
-import { DUST_MARCH_STEPS_BY_TIER } from '../../../../src/layers/interstellarDust/extinction/data/dustMarchStepsByTier';
-import {
-  DUST_EXTINCTION_UNIFORM_BYTES,
-  packDustExtinctionUniforms,
-} from '../../../../src/layers/interstellarDust/extinction/render/packDustExtinctionUniforms';
-import { DUST_CODE_CURVE } from '../../../../src/layers/interstellarDust/volume/data/dustCodeCurve';
+import { DUST_MARCH_STEPS_BY_TIER } from '../../../../src/layers/interstellarDust/extinction/data/dustMarchStepsByTier.constants';
+import { DUST_CODE_CURVE } from '../../../../src/layers/interstellarDust/volume/data/dustCodeCurve.constants';
 import { dustColumnTau } from '../../../../tools/volumes/dust/dustColumnTau';
 import { readDustBricks } from '../../../../tools/volumes/dust/readDustBricks';
 import { ZGR23_TO_AV } from '../../../../tools/volumes/dust/data/zgr23ToAv';
@@ -34,7 +30,6 @@ import {
   DUST_FIXTURE_ID,
   writeDustBrickFixture,
 } from '../../../helpers/volumes/writeDustBrickFixture';
-import { weslStructLayout } from '../../../helpers/wesl/weslStructLayout';
 
 const SOURCE = readFileSync(
   join(process.cwd(), 'src/services/gpu/shaders/dustExtinction/fragment.wesl'),
@@ -81,28 +76,8 @@ const brickCode =
     return bricks[brick]![(z % E) * E * E + (y % E) * E + (x % E)]!;
   };
 
-const uniformLayout = weslStructLayout(
-  readFileSync(join(process.cwd(), 'src/services/gpu/shaders/dustExtinction/io.wesl'), 'utf-8'),
-  'DustExtinctionUniforms',
-  'uniform',
-);
-
-// The decode scale the runtime packs, read back at the struct's own field offset.
-function packedTop(codeTop: number): number {
-  const out = new Float32Array(DUST_EXTINCTION_UNIFORM_BYTES / 4);
-  packDustExtinctionUniforms(out, {
-    invViewProj: new Float32Array(16),
-    invModelMatrix: new Float32Array(16),
-    cameraPosWorld: [0, 0, 0],
-    pxPerRad: 1,
-    codeTop,
-    baseVoxelMpc: 1,
-    steps: 1,
-    densityScale: 1,
-    supportRadiusMpc: 1,
-  });
-  return out[uniformLayout.fields.find((f) => f.name === 'codeTop')!.offset / 4]!;
-}
+// The uniform is an f32, as the pass writes it (`interstellarDustExtinctionPass`).
+const packedTop = (codeTop: number): number => Math.fround(codeTop);
 
 // A step is radius / steps, so the 96 pc fixture gets a sphere its own size: under the map's 1250
 // pc it would march about ten steps. It still holds every box exit the cases below reach.

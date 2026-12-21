@@ -9,7 +9,7 @@
 // reads left-to-right rather than mirrored — this depends on the exact
 // order of 'binormal = cross(planeNormal, referenceDir)'.
 
-import package::labels3d::io::Uniforms;
+import package::lib::camera::CameraOnlyUniforms;
 import package::labels3d::io::Label3DData;
 import package::labels3d::io::VsIn;
 import package::labels3d::io::VsOut;
@@ -20,7 +20,7 @@ import package::lib::camera::worldToClip;
 const ATLAS_EM_PX: f32 = 84.0;
 const TAU: f32 = 6.283185307179586;
 
-@group(0) @binding(0) var<uniform> uniforms: Uniforms;
+@group(0) @binding(0) var<uniform> uniforms: CameraOnlyUniforms;
 @group(0) @binding(1) var<storage, read> labels: array<Label3DData>;
 
 @vertex

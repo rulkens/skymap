@@ -27,7 +27,7 @@
  * ### Why the bind group is rebuilt every frame
  *
  * `createOcclusionCoverageBindGroup` mirrors the per-frame builder in
- * `passes/additiveUpsample.ts`: the colour view it wraps is recreated on
+ * `drawUpsample`: the colour view it wraps is recreated on
  * every `renderTargets.reconcile()`, so a cached bind group would eventually
  * reference a destroyed view. One bind-group allocation per frame is negligible
  * next to the caption pass it carries, and it sidesteps that trap entirely.
@@ -35,102 +35,62 @@
 
 import type { SampledDepthSceneOcclusion } from '../../../../@types/rendering/SampledDepthSceneOcclusion';
 import type { SampledDepthKmFrame } from '../../../../@types/rendering/SampledDepthKmFrame';
+import { bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX_OCCLUDE from '../../shaders/labels/vertexOcclude.wesl?static';
+import FRAGMENT_OCCLUDE from '../../shaders/labels/fragmentOcclude.wesl?static';
+import RING_OCCLUDE from '../../shaders/selectionRing/fragmentOcclude.wesl?static';
+import MASK_VERTEX from '../../shaders/occlusionMask/vertex.wesl?static';
+import MASK_FRAGMENT from '../../shaders/occlusionMask/fragment.wesl?static';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
+import { bindGroup } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
+import { writeUniformBuffer } from '../../../../utils/gpu/writeUniformBuffer';
 
-// The group index the overlay pipelines bind this joint at. Named once here
-// so the TS `setBindGroup(OCCLUSION_COVERAGE_GROUP_INDEX, ...)` and the WESL
-// `@group(1)` in sceneDepth.wesl reference a single source of truth.
+// The group index the overlay pipelines bind this joint at, named once so `setBindGroup` and the
+// `@group(1)` in sceneDepth.wesl share one source of truth.
 export const OCCLUSION_COVERAGE_GROUP_INDEX = 1;
 
-// The bind-group-layout descriptor for the occlusion joint. Binding 0 matches
-// the WESL `texture_2d<f32>` read via `textureLoad` — `unfilterable-float` is
-// the narrowest sampleType a `rgba16float` target needs for an unfiltered load.
-// Bindings 1 and 2 add VERTEX visibility: the overlays' `vsOcclude` entries
-// (labels) call `sceneDepthOccludes` once at the SUBJECT's own
-// anchor, in the vertex stage, so they statically read the depth texture and
-// the km frame there too. Binding 0 (`sceneColorTex`) stays FRAGMENT-only —
-// `sceneTransmittance` is a fragment-only per-pixel read, never called from a
-// vertex stage.
-export const OCCLUSION_COVERAGE_LAYOUT_DESC: GPUBindGroupLayoutDescriptor = {
-  label: 'occlusion-coverage-bgl',
-  entries: [
-    {
-      binding: 0,
-      visibility: GPUShaderStage.FRAGMENT,
-      texture: { sampleType: 'unfilterable-float' },
-    },
-    {
-      binding: 1,
-      visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX,
-      texture: { sampleType: 'depth' },
-    },
-    {
-      binding: 2,
-      visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX,
-      buffer: { type: 'uniform' },
-    },
-  ],
-};
+// Read via `textureLoad` at both stages (the labels' `vsOcclude` samples the depth at the subject's anchor).
+export const OCCLUSION_COVERAGE_LAYOUT = bindGroupLayoutOf(
+  [VERTEX_OCCLUDE, FRAGMENT_OCCLUDE, RING_OCCLUDE, MASK_VERTEX, MASK_FRAGMENT],
+  1,
+  {
+    // The scene colour is rgba16float, which is not filterable: textureLoad only.
+    sceneColorTex: { sampleType: 'unfilterable-float' },
+  },
+);
 
-/**
- * Byte offsets of the binding-2 uniform, mirroring `SampledDepthFrame` in
- * `shaders/lib/sceneDepth.wesl`. Named rather than inline because a silent
- * drift here writes the camera where the shader reads padding — the same trap
- * `OCCLUDER_*_OFFSET` in `trailOcclusionUniforms.ts` names for its own twin. The
- * `vec3` ends at 76 and the following `vec2` aligns to 8, so 80, and WGSL
- * rounds the struct up to its 16-byte alignment.
- */
-export const OCCLUSION_DEPTH_INV_MVP_OFFSET = 0;
-export const OCCLUSION_DEPTH_CAM_POS_OFFSET = 64; // mat4x4<f32>
-export const OCCLUSION_DEPTH_VIEWPORT_OFFSET = 80;
-export const OCCLUSION_DEPTH_UNIFORM_BYTES = 96;
+const SAMPLED_DEPTH_FRAME = VERTEX_OCCLUDE.structs.SampledDepthFrame.uniform;
 
-// One scratch for all three overlay renderers: `writeBuffer` copies at call
-// time, so nothing outlives the call that filled it.
-const frameScratch = new ArrayBuffer(OCCLUSION_DEPTH_UNIFORM_BYTES);
-const frameInvMvp = new Float32Array(frameScratch, OCCLUSION_DEPTH_INV_MVP_OFFSET, 16);
-const frameCamPosKm = new Float32Array(frameScratch, OCCLUSION_DEPTH_CAM_POS_OFFSET, 3);
-const frameViewportPx = new Float32Array(frameScratch, OCCLUSION_DEPTH_VIEWPORT_OFFSET, 2);
+/** The binding-2 buffer's size: `SampledDepthFrame` (`shaders/lib/sceneDepth.wesl`) as the shader lays it out. */
+export const OCCLUSION_DEPTH_UNIFORM_BYTES = SAMPLED_DEPTH_FRAME.size;
 
-/** Upload the binding-2 record. A null frame always arrives with the
- *  far-cleared placeholder view, so the shader never reads invMvp/camPosKm
- *  in that case — skip writing them rather than fill in an unread value. */
+// A null frame arrives with the far-cleared placeholder view, so the shader never reads these.
+const NO_MATRIX: readonly number[] = new Array<number>(16).fill(0);
+const NO_POSITION = [0, 0, 0] as const;
+
+/** Upload the binding-2 record. */
 export function writeOcclusionDepthFrame(
   device: GPUDevice,
   buffer: GPUBuffer,
   frame: SampledDepthKmFrame | null,
   viewportPx: Readonly<Vec2>,
 ): void {
-  if (frame !== null) {
-    frameInvMvp.set(frame.invMvp);
-    frameCamPosKm.set(frame.camPosKm);
-  }
-  frameViewportPx.set(viewportPx);
-  device.queue.writeBuffer(buffer, 0, frameScratch);
-}
-
-export function createOcclusionCoverageBindGroup(
-  device: GPUDevice,
-  layout: GPUBindGroupLayout,
-  scene: SampledDepthSceneOcclusion,
-  frameBuffer: GPUBuffer,
-): GPUBindGroup {
-  return device.createBindGroup({
-    label: 'occlusion-coverage-bg',
-    layout,
-    entries: [
-      { binding: 0, resource: scene.colorView },
-      { binding: 1, resource: scene.depthView },
-      { binding: 2, resource: { buffer: frameBuffer } },
-    ],
+  writeUniformBuffer(device, buffer, SAMPLED_DEPTH_FRAME, {
+    invMvp: frame?.invMvp ?? NO_MATRIX,
+    camPosKm: frame?.camPosKm ?? NO_POSITION,
+    viewportPx: [viewportPx[0], viewportPx[1]],
   });
 }
 
-/** The binding-2 buffer an occluding renderer owns, one per instance. */
-export function createOcclusionDepthFrameBuffer(device: GPUDevice, label: string): GPUBuffer {
-  return device.createBuffer({
-    label,
-    size: OCCLUSION_DEPTH_UNIFORM_BYTES,
-    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+/** The group-1 bind group for `scene`; a resized target's new views make a new group. */
+export function createOcclusionCoverageBindGroup(
+  device: GPUDevice,
+  scene: SampledDepthSceneOcclusion,
+  frameBuffer: GPUBuffer,
+): GPUBindGroup {
+  return bindGroup(device, OCCLUSION_COVERAGE_LAYOUT, {
+    sceneColorTex: scene.colorView,
+    sceneDepthTex: scene.depthView,
+    depthFrame: frameBuffer,
   });
 }

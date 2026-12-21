@@ -16,7 +16,7 @@ export function estimateBoxGpuBytes(
 ): number {
   return estimateGridBudgetBytes(
     deriveGridBox(grid).dims,
-    pointCount + agentCount,
+    { agentCount, pointCount },
     gridElementOf(grid),
   );
 }

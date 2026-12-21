@@ -70,9 +70,7 @@ describe('SelectionKindRow.encodePick', () => {
     const star = { type: 'starCatalog', source: 'famousStar', index: 3 } as const;
     expect(
       roundTrip(
-        starCatalogSelectionRow(
-          starRowRuntime({ renderer: null as never, chunkStreams: new Map() }),
-        ),
+        starCatalogSelectionRow(starRowRuntime({ surveys: new Map(), chunkStreams: new Map() })),
         star,
       ),
     ).toEqual(star);

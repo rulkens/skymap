@@ -133,36 +133,9 @@ struct VSOut {
 // cancellation-free replacement, kept for the same reason it was needed
 // before).
 //
-// Byte layout (std140; the sibling-trick pattern 'lib/sphere.wesl' uses
-// throughout -- each vec3's trailing 4-byte pad is filled by the next
-// real scalar; 'sunDirLocal' is declared before 'sunIrradiance' so it
-// lands on a 16-byte boundary with no padding gap):
-//
-//   offset   0..63:  vp                  mat4x4<f32>
-//   offset  64..75:  rotCol0             vec3<f32>
-//   offset  76..79:  radiusM             f32
-//   offset  80..91:  rotCol1             vec3<f32>
-//   offset  92..95:  meshResolution      u32
-//   offset  96..107: rotCol2             vec3<f32>
-//   offset 108..111: roughnessBase       f32
-//   offset 112..123: camPosRelBodyM      vec3<f32>
-//   offset 124..127: f0                  f32
-//   offset 128..139: sunDirLocal         vec3<f32>
-//   offset 140..143: sunIrradiance       f32
-//   offset 144..147: ambientLight        f32
-//   offset 148..151: oceanRoughness      f32
-//   offset 152..155: cloudShadowStrength f32
-//   offset 156..159: cloudShellRadius    f32
-//   offset 160..163: debugLodOverlay     f32
-//   offset 164..167: noDisplacement      f32
-//   offset 168..171: noSkirts            f32
-//   offset 172..175: sunAngularRadiusRad f32
-//   total: 176 bytes.
-//
-// The CPU side uploads 44 f32 words via a mixed Float32Array/Uint32Array
-// DataView (only 'meshResolution', word 23, is written as a u32). The single
-// source of truth for that packing is 'writeSurfaceTileUniforms' in
-// 'surfaceTileLayout.ts'.
+// Each vec3's trailing 4-byte pad is filled by the next real scalar (the sibling
+// trick 'lib/sphere.wesl' uses throughout); 'sunDirLocal' is declared before
+// 'sunIrradiance' so it lands on a 16-byte boundary with no padding gap.
 struct SurfaceTileUniforms {
   vp: mat4x4<f32>,
   rotCol0: vec3<f32>,

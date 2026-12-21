@@ -1,5 +1,12 @@
+import type { VolumeFieldSettings } from '../../@types/settings/VolumeFieldSettings';
+import { clampVolumeContrast } from './clampVolumeContrast';
+import { clampVolumeDensityScale } from './clampVolumeDensityScale';
+import { clampVolumeExposure } from './clampVolumeExposure';
+import { clampVolumeIntensity } from './clampVolumeIntensity';
+import { clampVolumeTrim } from './clampVolumeTrim';
+
 /**
- * clampVolumeFieldSettings — read-edge clamp for a scalar-volume field's
+ * read-edge clamp for a scalar-volume field's
  * GPU-bound render knobs.
  *
  * The store holds raw Intent (set by UI dispatch or programmatic callers
@@ -16,14 +23,6 @@
  * The return value is always a NEW object — the store's raw record is never
  * mutated.
  */
-
-import type { VolumeFieldSettings } from '../../@types/settings/VolumeFieldSettings';
-import { clampVolumeContrast } from './clampVolumeContrast';
-import { clampVolumeDensityScale } from './clampVolumeDensityScale';
-import { clampVolumeExposure } from './clampVolumeExposure';
-import { clampVolumeIntensity } from './clampVolumeIntensity';
-import { clampVolumeTrim } from './clampVolumeTrim';
-
 export function clampVolumeFieldSettings(raw: VolumeFieldSettings): VolumeFieldSettings {
   return {
     ...raw,

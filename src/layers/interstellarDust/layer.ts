@@ -1,10 +1,3 @@
-/**
- * The interstellarDust Layer: the Edenhofer 2024 dust map. It loads the pyramid, streams its detail
- * region, and in its extinction view marches the `extinction` row the star consumers sample; its glow
- * and density views accumulate in the retained half-res `dust-glow` row instead, and nothing dims.
- * One SettingsPanel section and one DebugPanel section.
- */
-
 import { defineLayer } from '../../services/engine/layer/defineLayer';
 import { interstellarDustLayerSettings } from './state/slices';
 import { interstellarDustVisibility } from './visibility';
@@ -15,15 +8,21 @@ import { interstellarDustGlowAccumulationPlanner } from './frame';
 import { interstellarDustRegionPlanner } from './volume/plan/interstellarDustRegionPlanner';
 import { interstellarDustAssetRows } from './volume/load/interstellarDustAssetRows';
 import { interstellarDustExtinctionPass } from './extinction/passes/interstellarDustExtinctionPass';
-import { EXTINCTION_TARGET_ID } from '../../data/rendering/extinctionTarget';
+import { EXTINCTION_TARGET_ID } from '../../data/rendering/extinctionTarget.constants';
 import { EDENHOFER_DUST_ENTRY } from './sources/edenhofer-dust';
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
-import { DUST_GLOW_TARGET_SCALE } from './glow/data/dustGlowTargetScale';
+import { DUST_GLOW_TARGET_SCALE } from './glow/data/dustGlowTargetScale.constants';
 import { interstellarDustGlowPass } from './glow/passes/interstellarDustGlowPass';
 import { interstellarDustGlowUpsamplePass } from './glow/passes/interstellarDustGlowUpsamplePass';
 import InterstellarDustSectionContainer from './controls/ui/InterstellarDustSectionContainer';
 import InterstellarDustTuningSectionContainer from './controls/ui/InterstellarDustTuningSectionContainer';
 
+/**
+ * The interstellarDust Layer: the Edenhofer 2024 dust map. It loads the pyramid, streams its detail
+ * region, and in its extinction view marches the `extinction` row the star consumers sample; its glow
+ * and density views accumulate in the retained half-res `dust-glow` row instead, and nothing dims.
+ * One SettingsPanel section and one DebugPanel section.
+ */
 export const interstellarDustLayer = defineLayer({
   name: 'interstellarDust',
   settings: interstellarDustLayerSettings,

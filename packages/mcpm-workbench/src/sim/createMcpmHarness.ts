@@ -1,63 +1,56 @@
-/**
- * createMcpmHarness — the host that turns the mcpm WESL kernels into a
- * stepping simulation: device, buffers, explicit layouts, seeding, and the
- * per-step propagate → decay encode.
- *
- * Bind-group layouts are EXPLICIT, never 'auto': 'auto' dedupes entries, and
- * the deposit ping-pong needs two bind groups that differ only in which
- * physical buffer sits at slot 0.
- */
+import type { SimLaneCounts } from '../../@types/sim/SimLaneCounts';
+import { AGENT_LANES } from './agentLanes.constant';
 import type { AgentInitMode } from '../../@types/sim/AgentInitMode';
+import type { McpmStep } from '../../@types/sim/McpmStep';
 import type { AgentWeights } from '../../@types/catalog/AgentWeights';
 import type { CatalogPoints } from '../../@types/catalog/CatalogPoints';
 import type { GridBox } from '../../@types/grid/GridBox';
 import type { GridElement } from '../../@types/grid/GridElement';
+import type { HistogramPass } from '../../@types/sim/HistogramPass';
 import type { HistogramReadback } from '../../@types/sim/HistogramReadback';
 import type { McpmHarness } from '../../@types/sim/McpmHarness';
 import type { McpmParams } from '../../@types/sim/McpmParams';
 import type { GpuContext } from '../../../shared/src/@types/rendering/GpuContext';
-import { createShaderModuleWithDevLog } from '../../../shared/src/services/gpu/shaderCompileLogger';
-import propagateSource from '../../../../src/services/gpu/shaders/mcpm/propagate.wesl?static';
-import decaySource from '../../../../src/services/gpu/shaders/mcpm/decay.wesl?static';
-import histogramSource from '../../../../src/services/gpu/shaders/mcpm/histogram.wesl?static';
+import { bindGroup } from '../../../shared/src/services/gpu/pipelines/bindGroup';
+import { computePipeline } from '../../../shared/src/services/gpu/pipelines/computePipeline';
 import { buildOverlayCatalog } from '../catalog/buildOverlayCatalog';
 import { cullPointsToBox } from '../catalog/cullPointsToBox';
 import { createGridBuffers } from './createGridBuffers';
+import { decayDispatch } from './decayDispatch';
+import { encodeHistogram } from './encodeHistogram';
+import { encodeDepositWarmup } from './encodeDepositWarmup';
 import { encodeStep } from './encodeStep';
+import { traceScale } from './traceScale';
+import { advanceTraceDebt } from './advanceTraceDebt';
+import { writeMcpmUniforms } from './writeMcpmUniforms';
 import { planGridBudget } from './memory/planGridBudget';
 import { readbackHistogram } from './readbackHistogram';
 import { readbackTrace } from './readbackTrace';
 import { seedAgents } from './seedAgents';
-import { specializeGridElement } from './specializeGridElement';
 import { AGENT_COUNT_STEP } from './agentCountStep.constant';
+import { PROPAGATE_ROWS_PER_SLICE } from './propagateRowsPerSlice.constant';
+import { MAX_OWED_TRACE_DECAYS } from './maxOwedTraceDecays.constant';
+import { TRACE_SCALE_FIELD } from './traceScaleField.constant';
+import { propagateRunCount } from './propagateRunCount';
+import { createAgentSort } from './sort/createAgentSort';
+import { AGENT_SORT_INTERVAL } from './sort/agentSortInterval.constant';
+import {
+  DECAY_LAYOUT,
+  HISTOGRAM_OWN_LAYOUT,
+  HISTOGRAM_STORAGE_LAYOUT,
+  MCPM_UNIFORM_LAYOUT,
+  PROPAGATE_LAYOUT,
+  TRACE_FLUSH_LAYOUT,
+  mcpmPipelineSpecs,
+} from './mcpmPipelines';
+import { PROPAGATE_DISPATCH } from './propagateDispatch.constant';
+import { computeLimitShortfall } from './computeLimitShortfall';
 
-// io.wesl's @group(1) slot contract: propagate binds 0 and 2..8, decay 0..2, the
-// histogram pass a subset of propagate's — trace, agent positions, and the (dead-read)
-// weight lane — at 2, 3, 4, 5, 8. Exported for dispatchSlots.parity.test.ts.
-export const PROPAGATE_SLOTS = [0, 2, 3, 4, 5, 6, 7, 8];
-export const DECAY_SLOTS = [0, 1, 2];
-export const HISTOGRAM_STORAGE_SLOTS = [2, 3, 4, 5, 8];
-
-const storageLayout = (
-  device: GPUDevice,
-  label: string,
-  slots: readonly number[],
-): GPUBindGroupLayout =>
-  device.createBindGroupLayout({
-    label,
-    entries: slots.map((binding) => ({
-      binding,
-      visibility: GPUShaderStage.COMPUTE,
-      buffer: { type: 'storage' as const },
-    })),
-  });
-
-const uniformLayoutFor = (device: GPUDevice, label: string): GPUBindGroupLayout =>
-  device.createBindGroupLayout({
-    label,
-    entries: [{ binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } }],
-  });
-
+/**
+ * the host that turns the mcpm WESL kernels into a
+ * stepping simulation: device, buffers, seeding, and the per-step
+ * propagate → decay encode. Layouts and pipeline specs: mcpmPipelines.ts.
+ */
 export async function createMcpmHarness(opts: {
   // Task R5: the caller owns "how do you get a GPUDevice" (a canvas/browser
   // concern, one call site) — this function only builds/steps the sim on top of
@@ -103,13 +96,26 @@ export async function createMcpmHarness(opts: {
 
   const { gpu } = opts;
   const { device } = gpu;
+  // initGpu clamps each requested limit to the adapter's, so a short adapter would
+  // otherwise surface only as an invalid pipeline and a sim that never moves.
+  const shortfall = computeLimitShortfall(device.limits, {
+    maxStorageBuffersPerShaderStage: PROPAGATE_LAYOUT.entries.length,
+    maxComputeInvocationsPerWorkgroup: PROPAGATE_DISPATCH.invocationsPerGroup,
+  });
+  if (shortfall) {
+    const { limit, needed, available } = shortfall;
+    throw new Error(
+      `createMcpmHarness: the sim needs ${limit} >= ${needed}; this device allows ${available}.`,
+    );
+  }
 
   // The device's own answer picks the element, so the flag and the device can
   // never disagree — there is deliberately no user toggle.
   const element: GridElement = device.features.has('shader-f16') ? 'f16' : 'f32';
 
   const agentBufferLength = culled.points.count + opts.agentCount;
-  const budget = planGridBudget(opts.box, agentBufferLength, element, device.limits);
+  const lanes: SimLaneCounts = { agentCount: opts.agentCount, pointCount: culled.points.count };
+  const budget = planGridBudget(opts.box, lanes, element, device.limits);
   if (budget.refusal) {
     const { buffer, requestedBytes, limitBytes, maxLongAxis } = budget.refusal;
     throw new Error(
@@ -118,65 +124,29 @@ export async function createMcpmHarness(opts: {
     );
   }
 
-  const propagateModule = createShaderModuleWithDevLog(
-    device,
-    specializeGridElement(propagateSource, element),
-    'mcpm-propagate',
-  );
-  const decayModule = createShaderModuleWithDevLog(
-    device,
-    specializeGridElement(decaySource, element),
-    'mcpm-decay',
-  );
-  // histogram.wesl transitively imports io::trace (via grid::loadTrace), so it needs the
-  // same f16/f32 GridElem specialization as propagate/decay, even though it declares no
-  // GridElem-typed storage of its own.
-  const histogramModule = createShaderModuleWithDevLog(
-    device,
-    specializeGridElement(histogramSource, element),
-    'mcpm-histogram',
-  );
+  const specs = mcpmPipelineSpecs(element);
+  const [
+    propagatePipeline,
+    frozenPropagatePipeline,
+    decayPipeline,
+    traceFlushPipeline,
+    histogramPipeline,
+  ] = await Promise.all([
+    computePipeline(device, specs.propagate),
+    computePipeline(device, specs.propagateFrozen),
+    computePipeline(device, specs.decay),
+    computePipeline(device, specs.traceFlush),
+    computePipeline(device, specs.histogram),
+  ]);
 
-  const uniformLayout = uniformLayoutFor(device, 'mcpm-uniform-layout');
-  const propagateLayout = storageLayout(device, 'mcpm-propagate-layout', PROPAGATE_SLOTS);
-  const decayLayout = storageLayout(device, 'mcpm-decay-layout', DECAY_SLOTS);
-  // histogram.wesl's own group(1)/group(2): group(0) is McpmUniforms, reused as-is — a
-  // second @group(0)@binding(0) uniform does not link (histogram.wesl's header). group(2)
-  // is its own set of resources: the sampleRandomly flag plus the histogram-counts/densities
-  // buffers — never io.wesl's group(1) contract.
-  const histogramStorageLayout = storageLayout(
+  const buffers = createGridBuffers(device, opts.box, lanes, element);
+  const agentSort = await createAgentSort({
     device,
-    'mcpm-histogram-storage-layout',
-    HISTOGRAM_STORAGE_SLOTS,
-  );
-  const histogramOwnLayout = device.createBindGroupLayout({
-    label: 'mcpm-histogram-own-layout',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
-      { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
-    ],
+    buffers,
+    box: opts.box,
+    nDataPoints: culled.points.count,
+    runCount: propagateRunCount(agentBufferLength),
   });
-
-  const propagatePipeline = device.createComputePipeline({
-    label: 'mcpm-propagate',
-    layout: device.createPipelineLayout({ bindGroupLayouts: [uniformLayout, propagateLayout] }),
-    compute: { module: propagateModule, entryPoint: 'cs' },
-  });
-  const decayPipeline = device.createComputePipeline({
-    label: 'mcpm-decay',
-    layout: device.createPipelineLayout({ bindGroupLayouts: [uniformLayout, decayLayout] }),
-    compute: { module: decayModule, entryPoint: 'cs' },
-  });
-  const histogramPipeline = device.createComputePipeline({
-    label: 'mcpm-histogram',
-    layout: device.createPipelineLayout({
-      bindGroupLayouts: [uniformLayout, histogramStorageLayout, histogramOwnLayout],
-    }),
-    compute: { module: histogramModule, entryPoint: 'cs' },
-  });
-
-  const buffers = createGridBuffers(device, opts.box, agentBufferLength, element);
 
   // A one-time upload, separate from `buffers.agent*`: the compute kernels never touch
   // these, only createGalaxyOverlayPass's vertex stage reads them, so they don't ride
@@ -197,78 +167,108 @@ export async function createMcpmHarness(opts: {
     weight: overlayLane('mcpm-overlay-weight', overlayCatalog.weight),
   };
 
-  const uniformBindGroup = device.createBindGroup({
-    label: 'mcpm-uniforms',
-    layout: uniformLayout,
-    entries: [{ binding: 0, resource: { buffer: buffers.uniform } }],
-  });
+  const uniformBindGroup = bindGroup(device, MCPM_UNIFORM_LAYOUT, { sim: buffers.uniform });
   // Static, unlike propagate/decay's ping-ponged pair: trace, the agent lanes, and the
   // histogram/densities buffers never swap sides.
-  const histogramStorageBindGroup = device.createBindGroup({
-    label: 'mcpm-histogram-storage',
-    layout: histogramStorageLayout,
-    entries: [
-      { binding: 2, resource: { buffer: buffers.trace } },
-      { binding: 3, resource: { buffer: buffers.agentX } },
-      { binding: 4, resource: { buffer: buffers.agentY } },
-      { binding: 5, resource: { buffer: buffers.agentZ } },
-      { binding: 8, resource: { buffer: buffers.agentWeight } },
-    ],
+  const histogramStorageBindGroup = bindGroup(device, HISTOGRAM_STORAGE_LAYOUT, {
+    trace: buffers.trace,
+    agentX: buffers.agentX,
+    agentY: buffers.agentY,
+    agentZ: buffers.agentZ,
+    agentWeight: buffers.agentWeight,
   });
-  const histogramOwnBindGroup = device.createBindGroup({
-    label: 'mcpm-histogram-own',
-    layout: histogramOwnLayout,
-    entries: [
-      { binding: 0, resource: { buffer: buffers.histogramFlags } },
-      { binding: 1, resource: { buffer: buffers.histogram } },
-      { binding: 2, resource: { buffer: buffers.densities } },
-    ],
+  const histogramOwnBindGroup = bindGroup(device, HISTOGRAM_OWN_LAYOUT, {
+    flags: buffers.histogramFlags,
+    histogramCounts: buffers.histogram,
+    densities: buffers.densities,
   });
+  const traceFlushBindGroup = bindGroup(device, TRACE_FLUSH_LAYOUT, { trace: buffers.trace });
 
   // The fork's is_a ping-pong: propagate accumulates into the deposit grid that
   // decay reads this step, and decay writes the other one, which the next
   // step's flipped parity hands back to propagate (main.cpp:1107/1162).
-  const agentEntries = [
-    buffers.agentX,
-    buffers.agentY,
-    buffers.agentZ,
-    buffers.agentPhi,
-    buffers.agentTheta,
-    buffers.agentWeight,
-  ].map((buffer, i) => ({ binding: 3 + i, resource: { buffer } }));
-
-  const propagateBindGroup = (deposit: GPUBuffer, label: string): GPUBindGroup =>
-    device.createBindGroup({
-      label,
-      layout: propagateLayout,
-      entries: [
-        { binding: 0, resource: { buffer: deposit } },
-        { binding: 2, resource: { buffer: buffers.trace } },
-        ...agentEntries,
-      ],
+  const propagateBindGroup = (deposit: GPUBuffer): GPUBindGroup =>
+    bindGroup(device, PROPAGATE_LAYOUT, {
+      depositWords: deposit,
+      traceWords: buffers.trace,
+      agentX: buffers.agentX,
+      agentY: buffers.agentY,
+      agentZ: buffers.agentZ,
+      agentPhi: buffers.agentPhi,
+      agentTheta: buffers.agentTheta,
+      agentWeight: buffers.agentWeight,
     });
-  const decayBindGroup = (deposit: GPUBuffer, out: GPUBuffer, label: string): GPUBindGroup =>
-    device.createBindGroup({
-      label,
-      layout: decayLayout,
-      entries: [
-        { binding: 0, resource: { buffer: deposit } },
-        { binding: 1, resource: { buffer: out } },
-        { binding: 2, resource: { buffer: buffers.trace } },
-      ],
-    });
+  const decayBindGroup = (deposit: GPUBuffer, out: GPUBuffer): GPUBindGroup =>
+    bindGroup(device, DECAY_LAYOUT, { deposit, depositOut: out });
 
   const propagateBindGroups = [
-    propagateBindGroup(buffers.depositA, 'mcpm-propagate-a'),
-    propagateBindGroup(buffers.depositB, 'mcpm-propagate-b'),
+    propagateBindGroup(buffers.depositA),
+    propagateBindGroup(buffers.depositB),
   ] as const;
   const decayBindGroups = [
-    decayBindGroup(buffers.depositA, buffers.depositB, 'mcpm-decay-a'),
-    decayBindGroup(buffers.depositB, buffers.depositA, 'mcpm-decay-b'),
+    decayBindGroup(buffers.depositA, buffers.depositB),
+    decayBindGroup(buffers.depositB, buffers.depositA),
   ] as const;
+
+  const histogram: HistogramPass = {
+    pipeline: histogramPipeline,
+    uniformBindGroup,
+    storageBindGroup: histogramStorageBindGroup,
+    ownBindGroup: histogramOwnBindGroup,
+    countsBuffer: buffers.histogram,
+    gridZ: Math.ceil(propagateRunCount(agentBufferLength) / PROPAGATE_ROWS_PER_SLICE),
+  };
 
   let parity: 0 | 1 = 0;
   let iteration = 0;
+  // Steps whose trace decay is still owed: the trace is stored times traceScale(owedDecays).
+  // Every trace reader flushes first, so only the steps themselves see a scaled trace.
+  let owedDecays = 0;
+  // Frozen-deposit mode. At the fixed point of the normal step, the deposit side
+  // propagate binds holds D* + S (converged field plus catalog deposits; what agents
+  // sense) and the other side holds D* (what decay writes). The warm-up leaves both
+  // there, and frozen steps hold parity still so they stay put; a normal step afterwards
+  // flips onto D* and carries on as if never frozen.
+
+  const flipParity = (): void => {
+    parity = parity === 0 ? 1 : 0;
+  };
+  const stepWith = (
+    propagate: GPUComputePipeline,
+    decays: boolean,
+    nAgents: number,
+    addScale: number,
+  ): McpmStep => ({
+    propagatePipeline: propagate,
+    decayPipeline,
+    uniformBuffer: buffers.uniform,
+    uniformBindGroup,
+    propagateBindGroup: propagateBindGroups[parity],
+    decayBindGroup: decayBindGroups[parity],
+    box: opts.box,
+    nDataPoints: culled.points.count,
+    nAgents,
+    iteration,
+    traceScale: addScale,
+    decays,
+  });
+
+  // Divides the owed scale out of the trace. Only that one uniform field changes; the next
+  // step rewrites them all.
+  function flushTrace(): void {
+    if (owedDecays === 0) return;
+    const scale = new Float32Array([traceScale(owedDecays)]);
+    device.queue.writeBuffer(buffers.uniform, TRACE_SCALE_FIELD * 4, scale);
+    const encoder = device.createCommandEncoder({ label: 'mcpm-trace-flush' });
+    const pass = encoder.beginComputePass({ label: 'mcpm-trace-flush' });
+    pass.setBindGroup(0, uniformBindGroup);
+    pass.setPipeline(traceFlushPipeline);
+    pass.setBindGroup(1, traceFlushBindGroup);
+    pass.dispatchWorkgroups(...decayDispatch(opts.box.dims));
+    pass.end();
+    device.queue.submit([encoder.finish()]);
+    owedDecays = 0;
+  }
 
   function uploadAgents(mode: AgentInitMode, seed: number): void {
     const seeded = seedAgents({
@@ -279,12 +279,9 @@ export async function createMcpmHarness(opts: {
       mode,
       seed,
     });
-    device.queue.writeBuffer(buffers.agentX, 0, seeded.x);
-    device.queue.writeBuffer(buffers.agentY, 0, seeded.y);
-    device.queue.writeBuffer(buffers.agentZ, 0, seeded.z);
-    device.queue.writeBuffer(buffers.agentPhi, 0, seeded.phi);
-    device.queue.writeBuffer(buffers.agentTheta, 0, seeded.theta);
-    device.queue.writeBuffer(buffers.agentWeight, 0, seeded.weight);
+    for (const lane of AGENT_LANES) {
+      device.queue.writeBuffer(buffers[lane.buffer], 0, seeded[lane.seeded]);
+    }
   }
 
   function clearBuffers(targets: readonly GPUBuffer[]): void {
@@ -319,56 +316,62 @@ export async function createMcpmHarness(opts: {
       nDataPoints: opts.points.count,
       count: opts.points.count,
     },
-    step(params: McpmParams, sampleRandomly: boolean): void {
-      // Flip BEFORE encoding, as the fork does at the top of its propagate block.
-      parity = parity === 0 ? 1 : 0;
+    warmUpDeposit(params: McpmParams): void {
+      // Flips like a normal step, so the last iteration leaves D* + S on `parity`. No agent
+      // runs, so the trace neither gains nor owes anything.
+      flipParity();
+      const warmup = stepWith(propagatePipeline, true, 0, traceScale(owedDecays));
+      writeMcpmUniforms(device, warmup, params);
+      const encoder = device.createCommandEncoder({ label: 'mcpm-deposit-warmup' });
+      encodeDepositWarmup(encoder, warmup);
+      device.queue.submit([encoder.finish()]);
+    },
+    step(params: McpmParams, frozen: boolean): void {
+      // A normal step flips BEFORE encoding, as the fork does at the top of its propagate
+      // block; a frozen one holds still, so propagate keeps sensing D* + S on `parity`.
+      if (!frozen) flipParity();
+      const debt = advanceTraceDebt(owedDecays, MAX_OWED_TRACE_DECAYS);
+      const step = frozen
+        ? stepWith(frozenPropagatePipeline, false, opts.agentCount, debt.addScale)
+        : stepWith(propagatePipeline, true, opts.agentCount, debt.addScale);
       const encoder = device.createCommandEncoder({ label: 'mcpm-step' });
-      encodeStep(
-        device,
-        encoder,
-        {
-          propagatePipeline,
-          decayPipeline,
-          uniformBuffer: buffers.uniform,
-          uniformBindGroup,
-          propagateBindGroups,
-          decayBindGroups,
-          box: opts.box,
-          nDataPoints: culled.points.count,
-          nAgents: opts.agentCount,
-          parity,
-          iteration,
-          histogramPipeline,
-          histogramFlagsBuffer: buffers.histogramFlags,
-          histogramCountsBuffer: buffers.histogram,
-          histogramStorageBindGroup,
-          histogramOwnBindGroup,
-        },
-        params,
-        sampleRandomly,
-      );
+      // Reset and a new harness restart iteration at 0, so their first step sorts.
+      if (iteration % AGENT_SORT_INTERVAL === 0) agentSort.encode(encoder);
+      encodeStep(device, encoder, step, params);
       device.queue.submit([encoder.finish()]);
       iteration += 1; // the fork increments at the END of the frame
+      owedDecays = debt.owedAfter;
+      if (debt.flushes) flushTrace();
     },
+    flushTrace,
     clearTrace(): void {
       clearBuffers([buffers.trace]);
+      owedDecays = 0;
     },
     reset(mode: AgentInitMode, seed: number): void {
       uploadAgents(mode, seed);
       clearBuffers([buffers.depositA, buffers.depositB, buffers.trace]);
       iteration = 0;
+      owedDecays = 0;
     },
     dispose(): void {
       // The device stays alive because the harness never acquired it — it only reads
       // opts.gpu.device (post-R5). disposeScene() tears down the render graph and
       // this harness together, so ownership isn't "outlives", it's "never owned".
       buffers.destroy();
+      agentSort.destroy();
       for (const buffer of Object.values(overlayBuffers)) buffer.destroy();
     },
     readbackTrace() {
+      flushTrace();
       return readbackTrace(device, buffers.trace, opts.box, element);
     },
-    readHistogram(): Promise<HistogramReadback> {
+    readHistogram(sampleRandomly: boolean): Promise<HistogramReadback> {
+      flushTrace();
+      device.queue.writeBuffer(buffers.histogramFlags, 0, new Int32Array([sampleRandomly ? 1 : 0]));
+      const encoder = device.createCommandEncoder({ label: 'mcpm-histogram' });
+      encodeHistogram(encoder, histogram);
+      device.queue.submit([encoder.finish()]);
       return readbackHistogram(device, buffers.histogram, buffers.densities, culled.points.count);
     },
   };

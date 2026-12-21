@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "skipLibCheck": false },
+  "include": ["src/**/*.d.ts", "packages/**/*.d.ts", "tools/**/*.d.ts"],
+  "exclude": [
+    "**/node_modules",
+    "**/dist",
+    "**/release",
+    "packages/website/.astro",
+    "tools/stars-rs/target"
+  ]
+}

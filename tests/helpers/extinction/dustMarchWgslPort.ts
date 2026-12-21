@@ -4,7 +4,7 @@
  * read is the caller's `codeAt`. It mirrors the WGSL, so a change to one side needs the same here.
  */
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
-import { EXTINCTION_SLICE_EDGES_PC } from '../../../src/data/rendering/extinctionSlices';
+import { EXTINCTION_SLICE_EDGES_PC } from '../../../src/data/rendering/extinctionSlices.constants';
 import { SCALE_UNITS } from '../../../src/data/scaleUnits';
 import { raySphereRoots } from '../../../src/utils/math/raySphereRoots';
 import { ZGR23_TO_AV } from '../../../tools/volumes/dust/data/zgr23ToAv';

@@ -7,7 +7,7 @@ import { decodeArchiveIndex } from '../../../src/utils/archive/decodeArchiveInde
 import { findArchiveEntry } from '../../../src/utils/archive/findArchiveEntry';
 import { volumeBrickArchivePath } from '../../../src/utils/volume/volumeBrickArchivePath';
 import { VOLUME_UNIT_TO_MPC } from '../../../packages/shared/src/data/volume/volumeUnitToMpc';
-import { DUST_CODE_CURVE } from '../../../src/layers/interstellarDust/volume/data/dustCodeCurve';
+import { DUST_CODE_CURVE } from '../../../src/layers/interstellarDust/volume/data/dustCodeCurve.constants';
 import type { DustBricks } from '../../@types/volumes/DustBricks';
 import type { VolumePyramidSidecar } from '../../../src/@types/data/volume/VolumePyramidSidecar';
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';

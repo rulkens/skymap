@@ -8,8 +8,8 @@ import { ceil8 } from '../../utils/math/ceil8';
  * decision record, Q2): every axis's dims is `ceil8((extent + 2·padding) /
  * voxelSizeMpc)`, and the box absorbs the ceil8 rounding — sizeMpc grows to
  * dims × voxelSizeMpc exactly, so the returned voxelSizeMpc always equals the
- * requested one, no spread. Dims are multiples of 8: the decay kernel
- * dispatches dims/8 with no bounds tail. A manual override derives bounds
+ * requested one, no spread. Dims are multiples of 8 (GRID_DIM_STEP, the
+ * fork's grid rounding). A manual override derives bounds
  * from a center+size and calls this function, so the invariant survives it.
  * `paddingMpc` is real per-axis margin — deriving dims from the raw extent
  * instead left short axes pinned to the box faces.

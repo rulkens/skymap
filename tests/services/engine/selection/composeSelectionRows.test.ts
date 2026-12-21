@@ -6,6 +6,14 @@
  * the composer's own dispatch behaviour that no single row's test could.
  */
 
+// No chunks: a pool index is its ordinal.
+vi.mock('../../../../src/layers/starCatalog/survey/utils/starRecordOrdinal', () => ({
+  starRecordOrdinal: (_renderer: unknown, _source: unknown, poolIndex: number) => poolIndex,
+}));
+vi.mock('../../../../src/layers/starCatalog/survey/utils/starPoolRecordIndex', () => ({
+  starPoolRecordIndex: (_renderer: unknown, _source: unknown, ordinal: number) => ordinal,
+}));
+
 import { describe, it, expect, vi } from 'vitest';
 import { residencyOf } from '../../../fixtures/residencyOf';
 
@@ -134,13 +142,7 @@ const structures: StructureRowFixture = {
 /** The starCatalog Layer's slice of the composed resolver — its own live read. */
 function starsFixture(catalog: Octree<StarColumns> | null): StarRowFixture {
   return {
-    renderer: {
-      loadedCatalogs: () =>
-        (catalog ? [{ source: 'gaiaStars', octree: catalog }] : [])[Symbol.iterator](),
-      // No chunks: a pool index is its ordinal.
-      recordOrdinal: (_source: unknown, poolIndex: number) => poolIndex,
-      poolRecordIndex: (_source: unknown, ordinal: number) => ordinal,
-    },
+    surveys: new Map(catalog ? [['gaiaStars', { octree: catalog }]] : []),
     chunkStreams: new Map(),
   } as unknown as StarRowFixture;
 }

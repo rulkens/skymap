@@ -2,12 +2,12 @@
 // expansion is 'lib::segmentQuad' (WebGPU 'line-list' is 1 px wide, with no
 // setLineWidth); this shader owns only the far-plane z clamp.
 
-import package::debugLines::io::Uniforms;
+import package::lib::camera::CameraOnlyUniforms;
 import package::debugLines::io::VsIn;
 import package::debugLines::io::VsOut;
 import package::lib::segmentQuad::expandSegmentQuad;
 
-@group(0) @binding(0) var<uniform> uniforms: Uniforms;
+@group(0) @binding(0) var<uniform> uniforms: CameraOnlyUniforms;
 
 // Pull a clamped clip-z this far inside the far plane (ndc-z) so an endpoint
 // sitting exactly ON it still passes the clip test.

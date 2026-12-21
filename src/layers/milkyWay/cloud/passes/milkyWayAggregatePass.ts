@@ -1,5 +1,14 @@
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
+import { drawMilkyWayCloudStars } from '../render/draw/drawMilkyWayCloudStars';
+import type { MilkyWayRuntime } from '../../@types/MilkyWayRuntime';
+import { deriveMilkyWayCloudAlpha } from '../present/deriveMilkyWayCloudAlpha';
+import { milkyWayCamPosModel } from '../render/milkyWayCamPosModel';
+import { milkyWayModelCached } from '../render/milkyWayModelCached';
+import { isMilkyWayCloudLive } from '../present/isMilkyWayCloudLive';
+
 /**
- * milkyWayAggregatePass — the Milky Way cloud's ADDITIVE star pass, drawn
+ * the Milky Way cloud's ADDITIVE star pass, drawn
  * into the reduced-resolution `mw-aggregate` offscreen (full rationale in
  * `milkyWayAggregateTarget.ts`). The DUST pass stays in `milkyWayPass`,
  * full-res in HDR, since its multiplicative transmittance has to land on the
@@ -9,16 +18,8 @@
  * sprite in pixels OF THE TARGET BEING RENDERED (see `milkyWayAggregateTarget.ts`).
  * Slab is NEAR0, not COSMO — see `milkyWayPass`'s header for the full note.
  */
-
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import type { MilkyWayRuntime } from '../../@types/MilkyWayRuntime';
-import { deriveMilkyWayCloudAlpha } from '../present/deriveMilkyWayCloudAlpha';
-import { milkyWayCamPosModel } from '../render/milkyWayCamPosModel';
-import { milkyWayModelCached } from '../render/milkyWayModelCached';
-import { isMilkyWayCloudLive } from '../present/isMilkyWayCloudLive';
-
 export function milkyWayAggregatePass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDisk'> {
-  return {
+  return passDef({
     name: 'milky-way-aggregate',
     fade: 'milkyWayDisk',
 
@@ -26,14 +27,16 @@ export function milkyWayAggregatePass(runtime: MilkyWayRuntime): ContentPass<'mi
     // the upsample never read a released row.
     enabled: (state, ctx, _view, fade) => isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
 
-    draw(pass, view, ctx, state, fade) {
+    drawRenderers: () => ({ cloud: runtime.cloudRenderer }),
+
+    draw(pass, view, ctx, state, { cloud }, fade) {
       const fadeAlpha = deriveMilkyWayCloudAlpha(ctx, fade, runtime.pickCode);
-      if (fadeAlpha === null) return;
+      if (fadeAlpha === null || runtime.cloud.buffers === null) return;
 
       // Load-bearing size, not cosmetic — see the module header.
       const { width: vw, height: vh } = ctx.snapshot.renderTargets.sizeOf('mw-aggregate');
 
-      runtime.cloudRenderer.drawStars(pass, {
+      drawMilkyWayCloudStars(pass, cloud, {
         vp: view.vp,
         viewportPx: [vw, vh],
         // A target spanning the same frustum in fewer rows scales the focal
@@ -47,8 +50,8 @@ export function milkyWayAggregatePass(runtime: MilkyWayRuntime): ContentPass<'mi
         // rather than in the renderer so a DebugPanel slider drag lands on the
         // next frame with no imperative setter in between.
         tuning: state.settings.milkyWay.cloud,
-        buffers: runtime.cloud.buffers(),
+        buffers: runtime.cloud.buffers,
       });
     },
-  };
+  });
 }

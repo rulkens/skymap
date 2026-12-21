@@ -8,8 +8,8 @@ import { memo } from 'react';
 import CollapsibleSection from '../../../../components/SettingsPanel/CollapsibleSection';
 import styles from '../../../../components/SettingsPanel/SettingsPanel.module.css';
 import type { InterstellarDustView } from '../../@types/InterstellarDustView';
-import { DUST_VIEW_OPTIONS } from '../data/dustViewOptions';
-import { DUST_VIEW_LABELS } from '../data/dustViewLabels';
+import { DUST_VIEW_OPTIONS } from '../data/dustViewOptions.constants';
+import { DUST_VIEW_LABELS } from '../data/dustViewLabels.constants';
 
 export type InterstellarDustSectionProps = {
   title: string;

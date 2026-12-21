@@ -11,7 +11,7 @@ import {
   EXTINCTION_SLICE_EDGES_PC,
   EXTINCTION_TAU_MAX_COLUMN,
   EXTINCTION_TAU_MAX_SLICE,
-} from '../../../../src/data/rendering/extinctionSlices';
+} from '../../../../src/data/rendering/extinctionSlices.constants';
 import {
   extinctionPack,
   extinctionTauAt,

@@ -49,6 +49,11 @@ import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 // object identity and (b) hand the layer a recognisable Float64Array — real
 // composeBodyMvp returns f64; the layer narrows its own copy at the GPU draw
 // call. The real composition math is covered by composeBodyMvp's own tests.
+const drawStarMock = vi.hoisted(() => vi.fn());
+vi.mock('../../../../../src/layers/starCatalog/resolvedStars/render/draw/drawStar', () => ({
+  drawStar: drawStarMock,
+}));
+const STAR_RECORD = { starRenderer: {} } as never;
 vi.mock('../../../../../src/utils/camera/bodyCompose/composeBodyMvp', () => ({
   composeBodyMvp: vi.fn<() => Float64Array>(() => new Float64Array(16)),
 }));
@@ -57,6 +62,14 @@ import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 import { catalogPickCodes } from '../../../../../src/utils/picking/catalogPickCodes';
 import { STAR_CATALOG_SOURCE_ROWS } from '../../../../../src/layers/starCatalog/sources/starCatalogSourceRows';
 import { testPickCode } from '../../../../support/testPickCode';
+
+vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickSphere', () => ({
+  drawBodyPickSphere: (
+    pass: unknown,
+    r: { drawSphere(p: unknown, a: unknown): void },
+    args: unknown,
+  ) => r.drawSphere(pass, args),
+}));
 
 /** Codes from 40 up: a stamp that packs the catalog value instead fails. */
 const PICK_CODES = catalogPickCodes(STAR_CATALOG_SOURCE_ROWS, testPickCode('starCatalog'));
@@ -192,7 +205,8 @@ describe('starSpheresPass.enabled', () => {
 describe('starSpheresPass.draw', () => {
   it('the Sun is drawn via composeBodyMvp with the slab f64 vp', () => {
     composeMock.mockClear();
-    const drawSpy = vi.fn<(pass: GPURenderPassEncoder, mvp: Float32Array, color: Vec3) => void>();
+    const drawSpy = drawStarMock;
+    drawSpy.mockClear();
     // Camera half an AU off the Sun: it resolves while every other star stays
     // parsecs away and sub-pixel — exactly one sphere draw, matching
     // starRenderer's one-draw-per-frame uniform layout.
@@ -200,7 +214,7 @@ describe('starSpheresPass.draw', () => {
     const view = makeNear0View(camPos);
     const pass = starSpheresPass(makeRuntime({ draw: drawSpy }));
 
-    pass.draw!(PASS_STUB, view, makeCtx(camPos), makeState(), ALL_ON);
+    pass.draw!(PASS_STUB, view, makeCtx(camPos), makeState(), STAR_RECORD, ALL_ON);
 
     expect(composeMock).toHaveBeenCalledTimes(1);
     const call = composeMock.mock.calls[0]!;
@@ -217,7 +231,7 @@ describe('starSpheresPass.draw', () => {
     // The renderer receives the pass + the composed f32 MVP + the Sun's
     // blackbody colour.
     expect(drawSpy).toHaveBeenCalledTimes(1);
-    const [passArg, mvp, color] = drawSpy.mock.calls[0]!;
+    const [passArg, , mvp, color] = drawSpy.mock.calls[0]!;
     expect(passArg).toBe(PASS_STUB);
     expect(mvp).toBeInstanceOf(Float32Array);
     expect(mvp).toHaveLength(16);
@@ -225,17 +239,18 @@ describe('starSpheresPass.draw', () => {
   });
 
   it("a sphere draws with its catalog's handed value", () => {
-    const drawSpy = vi.fn();
+    const drawSpy = drawStarMock;
+    drawSpy.mockClear();
     const camPos = halfAuFrom(SUN.positionMpc);
     const pass = starSpheresPass(makeRuntime({ draw: drawSpy }));
 
-    pass.draw!(PASS_STUB, makeNear0View(camPos), makeCtx(camPos), makeState(), {
+    pass.draw!(PASS_STUB, makeNear0View(camPos), makeCtx(camPos), makeState(), STAR_RECORD, {
       ...ALL_ON,
       sun: 0.5,
     });
 
     expect(drawSpy).toHaveBeenCalledTimes(1);
-    expect(drawSpy.mock.calls[0]![3]).toBe(0.5);
+    expect(drawSpy.mock.calls[0]![4]).toBe(0.5);
   });
 
   it('a famous star’s drawn position comes from the snapshot', () => {
@@ -248,7 +263,7 @@ describe('starSpheresPass.draw', () => {
     const camPos = halfAuFrom(SIRIUS.positionMpc);
     const pass = starSpheresPass(makeRuntime({ draw: vi.fn() }));
 
-    pass.draw!(PASS_STUB, makeNear0View(camPos), makeCtx(camPos), makeState(), ALL_ON);
+    pass.draw!(PASS_STUB, makeNear0View(camPos), makeCtx(camPos), makeState(), STAR_RECORD, ALL_ON);
 
     expect(composeMock).toHaveBeenCalledTimes(1);
     expect(composeMock.mock.calls[0]![1]).toBe(
@@ -258,7 +273,8 @@ describe('starSpheresPass.draw', () => {
 
   it('starSpheresPass draws only the resolved stars', () => {
     composeMock.mockClear();
-    const drawSpy = vi.fn<(pass: GPURenderPassEncoder, mvp: Float32Array, color: Vec3) => void>();
+    const drawSpy = drawStarMock;
+    drawSpy.mockClear();
     // Mixed fixture, camera half an AU off Sirius: only Sirius resolves
     // (1.71 R☉). The Sun and Proxima stay parsecs away, sub-pixel, and belong
     // to starPointsPass — the complementary set its suite asserts over this
@@ -267,13 +283,13 @@ describe('starSpheresPass.draw', () => {
     const view = makeNear0View(camPos);
     const pass = starSpheresPass(makeRuntime({ draw: drawSpy }));
 
-    pass.draw!(PASS_STUB, view, makeCtx(camPos), makeState(), ALL_ON);
+    pass.draw!(PASS_STUB, view, makeCtx(camPos), makeState(), STAR_RECORD, ALL_ON);
 
     // Exactly the resolved star composed, by identity.
     expect(composeMock).toHaveBeenCalledTimes(1);
     expect(composeMock.mock.calls.map((c) => c[1])).toEqual([SIRIUS.positionMpc]);
     expect(drawSpy).toHaveBeenCalledTimes(1);
-    expect(drawSpy.mock.calls.map((c) => c[2])).toEqual([
+    expect(drawSpy.mock.calls.map((c) => c[3])).toEqual([
       SCENE_STARS.find((star) => star.id === 'sirius')!.color,
     ]);
   });
@@ -289,19 +305,22 @@ describe('starSpheresPass.draw', () => {
       makeNear0View(halfAuFrom(SIRIUS.positionMpc)),
       makeCtx(halfAuFrom(SIRIUS.positionMpc), SUN_ONLY),
       makeState(),
+      {},
       ALL_ON,
     );
     expect(composeMock).not.toHaveBeenCalled();
 
     // Camera half an AU off the Sun: it resolves and is the sole composed sphere.
     composeMock.mockClear();
-    const drawSpy = vi.fn<(pass: GPURenderPassEncoder, mvp: Float32Array, color: Vec3) => void>();
+    const drawSpy = drawStarMock;
+    drawSpy.mockClear();
     const onSunPass = starSpheresPass(makeRuntime({ draw: drawSpy }));
     onSunPass.draw!(
       PASS_STUB,
       makeNear0View(halfAuFrom(SUN.positionMpc)),
       makeCtx(halfAuFrom(SUN.positionMpc), SUN_ONLY),
       makeState(),
+      {},
       ALL_ON,
     );
     expect(composeMock).toHaveBeenCalledTimes(1);
@@ -341,7 +360,14 @@ describe('starSpheresPass.drawPick', () => {
     const state = { gpu: { bodyPickRenderer } } as unknown as EngineState;
     const pass = starSpheresPass(makeRuntime({ draw: vi.fn() }));
 
-    pass.drawPick!(PASS_STUB, view, makeCtx(camPos), state, ALL_ON);
+    pass.drawPick!(
+      PASS_STUB,
+      view,
+      makeCtx(camPos),
+      state,
+      { picks: state.gpu.bodyPickRenderer } as never,
+      ALL_ON,
+    );
 
     // Exactly one sphere pick recorded — only Sirius resolved.
     expect(bodyPickRenderer.drawSphere).toHaveBeenCalledTimes(1);
@@ -355,5 +381,34 @@ describe('starSpheresPass.drawPick', () => {
     // Stamping the pack-loop slot would decode to 0, aliasing the first seed.
     expect(seedIndex).toBeGreaterThan(0);
     expect(decoded.localIdx).not.toBe(0);
+  });
+
+  it('keys each sphere pick by its draw index, so distinct stars never grow the pick-call key set', () => {
+    const keys = new Set<string>();
+    const bodyPickRenderer = {
+      label: 'bodyPickRenderer',
+      drawSphere: vi.fn((_pass: GPURenderPassEncoder, args: { callKey: string }) =>
+        keys.add(args.callKey),
+      ),
+      drawPoints: vi.fn(),
+      destroy: vi.fn(),
+    };
+    const state = { gpu: { bodyPickRenderer } } as unknown as EngineState;
+    const pass = starSpheresPass(makeRuntime({ draw: vi.fn() }));
+    for (const star of [SUN, SIRIUS]) {
+      const camPos = halfAuFrom(star.positionMpc);
+      pass.drawPick!(
+        PASS_STUB,
+        makeNear0View(camPos),
+        makeCtx(camPos),
+        state,
+        {
+          picks: bodyPickRenderer,
+        } as never,
+        ALL_ON,
+      );
+    }
+    expect(bodyPickRenderer.drawSphere).toHaveBeenCalledTimes(2);
+    expect(keys.size).toBe(1);
   });
 });

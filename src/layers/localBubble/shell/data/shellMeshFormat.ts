@@ -25,7 +25,7 @@
  *
  * Four components for both dtypes — WebGPU has no `float16x3`, and one
  * layout for both dtypes keeps "which GPUVertexFormat" a table lookup
- * (`SHELL_VERTEX_FORMAT`) rather than a branch. `32 + vertexCount·4·s` is a
+ * (`LOCAL_BUBBLE_VERTEX_LAYOUTS`) rather than a branch. `32 + vertexCount·4·s` is a
  * multiple of 4 for both `s` (2 for f16, 4 for f32), so every block below the
  * header is a plain typed-array view with no padding to reason about.
  */

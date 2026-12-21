@@ -8,7 +8,7 @@
 import type { FrameSection } from '../../@types/engine/frame/FrameSection';
 import { APP_SKY_CAPTURE_KEYS } from '../../compositions/appCubemapCaptures';
 import { COSMO, NEAR0 } from '../../services/engine/frame/slabs';
-import { EXTINCTION_TARGET_ID } from './extinctionTarget';
+import { EXTINCTION_TARGET_ID } from './extinctionTarget.constants';
 
 export const PRELUDE: FrameSection = {
   scope: 'once',

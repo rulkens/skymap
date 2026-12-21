@@ -11,7 +11,13 @@ import texturedBody from '../../../src/services/gpu/shaders/bodies/texturedBody/
 import meshBody from '../../../src/services/gpu/shaders/bodies/meshBody/fragment.wesl?static';
 import { horizonLookupConstants } from '../../../src/utils/gpu/horizonLookupConstants';
 
-const LINKED = { surfaceTileBare, surfaceTileEarth, earthGlobe, texturedBody, meshBody };
+const LINKED = {
+  surfaceTileBare: surfaceTileBare.code,
+  surfaceTileEarth: surfaceTileEarth.code,
+  earthGlobe: earthGlobe.code,
+  texturedBody: texturedBody.code,
+  meshBody: meshBody.code,
+};
 
 describe('horizonLookupConstants', () => {
   it.each(Object.entries(LINKED))(

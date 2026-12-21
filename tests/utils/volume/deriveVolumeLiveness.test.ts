@@ -1,5 +1,5 @@
 /**
- * deriveVolumeLiveness (pure core) — the clamp and the `hasActiveFields` gate,
+ * deriveVolumeLiveness (pure core) — the clamp and the `hasActiveVolumeFields` gate,
  * isolated from any state/settings/fade read. A stub renderer + plain closures
  * stand in for the
  * `PassState`/`FrameView` a Layer's wrapper (e.g. `deriveCosmicWebDensityLiveness`) reads.
@@ -9,7 +9,7 @@ import { describe, it, expect } from 'vitest';
 
 import { deriveVolumeLiveness } from '../../../src/utils/volume/deriveVolumeLiveness';
 import { clampVolumeIntensity } from '../../../src/utils/volume/clampVolumeIntensity';
-import type { VolumeFieldRenderer } from '../../../src/@types/rendering/VolumeFieldRenderer';
+import type { VolumeFieldResident } from '../../../src/@types/rendering/VolumeFieldResident';
 import type { VolumeFieldSettings } from '../../../src/@types/settings/VolumeFieldSettings';
 
 type FieldId = 'mcpm';
@@ -30,27 +30,27 @@ function rawSettings(over: Partial<VolumeFieldSettings> = {}): VolumeFieldSettin
   };
 }
 
-function stubRenderer(
-  hasActiveFields: VolumeFieldRenderer<FieldId>['hasActiveFields'] = () => true,
-): VolumeFieldRenderer<FieldId> {
-  return {
-    label: 'stub',
-    upload: () => {},
-    borrow: () => {},
-    unload: () => {},
-    attachRegion: () => {},
-    hasActiveFields,
-    draw: () => {},
-    destroy: () => {},
-  };
+/** One resident field, or none. */
+function stubFields(hasField = true): VolumeFieldResident<FieldId>[] {
+  return hasField
+    ? [
+        {
+          id: FIELD_ID,
+          volume: {} as never,
+          contrastCenter: 0,
+          envelope: { inner: 2, outer: 2 },
+          region: null,
+        },
+      ]
+    : [];
 }
 
 describe('deriveVolumeLiveness (pure core)', () => {
-  it('returns null when no field is active (hasActiveFields false)', () => {
-    const renderer = stubRenderer(() => false);
+  it('returns null when no field is active (no loaded field)', () => {
+    const fields = stubFields(false);
     expect(
       deriveVolumeLiveness(
-        renderer,
+        fields,
         () => rawSettings(),
         () => 1,
         () => null,
@@ -59,9 +59,9 @@ describe('deriveVolumeLiveness (pure core)', () => {
   });
 
   it('settingsOf clamps the raw row at the read edge', () => {
-    const renderer = stubRenderer();
+    const fields = stubFields();
     const liveness = deriveVolumeLiveness(
-      renderer,
+      fields,
       () => rawSettings({ intensity: 5 }),
       () => 1,
       () => null,

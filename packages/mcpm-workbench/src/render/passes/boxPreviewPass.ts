@@ -24,7 +24,14 @@ import { encodeGizmoHandleId } from '../../gizmo/encodeGizmoHandleId';
 import { gizmoArrowLengthMpc } from '../../gizmo/gizmoArrowLengthMpc';
 import { gizmoHandleGeometry } from '../../gizmo/gizmoHandleGeometry';
 import { writeMcpmCamera } from '../camera/writeMcpmCamera';
-import boxLinesWgsl from '../../../../../src/services/gpu/shaders/mcpm/boxLines.wesl?static';
+import { bindGroup } from '../../../../shared/src/services/gpu/pipelines/bindGroup';
+import { renderPipeline } from '../../../../shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  BOX_PREVIEW_BOX_LAYOUT,
+  BOX_PREVIEW_CAMERA_LAYOUT,
+  boxPreviewGlyphPipeline,
+  boxPreviewLinePipeline,
+} from './boxPreviewPipelines';
 import { MCPM_CAMERA_BYTES } from '../camera/mcpmCameraBytes.constant';
 import { PICK_TOLERANCE_FRACTION } from '../../gizmo/pickToleranceFraction.constant';
 import type { McpmCameraView } from '../../../@types/render/camera/McpmCameraView';
@@ -196,66 +203,16 @@ function buildGlyphSegments(box: GridBox, arrowLengthMpc: number): GlyphSegment[
   return segs;
 }
 
-export function createBoxPreviewPass(opts: {
+export async function createBoxPreviewPass(opts: {
   readonly device: GPUDevice;
   readonly targetFormat: GPUTextureFormat;
   readonly blend: GPUBlendState;
-  readonly makeShader: (code: string, label: string) => GPUShaderModule;
-}): BoxPreviewPass {
+}): Promise<BoxPreviewPass> {
   const { device } = opts;
-  const module = opts.makeShader(boxLinesWgsl, 'mcpm-box-preview');
-
-  const camLayout = device.createBindGroupLayout({
-    label: 'mcpm-box-preview-camera-layout',
-    entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } }],
-  });
-  // Shared by both draws below: binding 0 (box vs) and bindings 1-2 (glyph vs/fs) each read
-  // only the subset their own entry point needs — one bind group serves both pipelines.
-  const boxLayout = device.createBindGroupLayout({
-    label: 'mcpm-box-preview-box-layout',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-    ],
-  });
-  const pipelineLayout = device.createPipelineLayout({
-    label: 'mcpm-box-preview-layout',
-    bindGroupLayouts: [camLayout, boxLayout],
-  });
-
-  const pipeline = device.createRenderPipeline({
-    label: 'mcpm-box-preview',
-    layout: pipelineLayout,
-    vertex: { module, entryPoint: 'vs' },
-    fragment: {
-      module,
-      entryPoint: 'fs',
-      targets: [
-        {
-          format: opts.targetFormat,
-          // OVERLAY_BLEND (premultiplied-over) — this pass is the one
-          // exception to every other layer's additive LAYER_BLEND; see layerBlend.constant.ts.
-          blend: opts.blend,
-        },
-      ],
-    },
-    primitive: { topology: 'line-list' },
-  });
-
-  const glyphPipeline = device.createRenderPipeline({
-    label: 'mcpm-box-preview-glyphs',
-    layout: pipelineLayout,
-    vertex: { module, entryPoint: 'vsGlyph' },
-    fragment: {
-      module,
-      entryPoint: 'fsGlyph',
-      targets: [{ format: opts.targetFormat, blend: opts.blend }],
-    },
-    // Triangle quads (vsGlyph expands each GlyphSegment to 2 tris), not the hairline box's
-    // line-list — pixel-space thickness needs real triangle coverage.
-    primitive: { topology: 'triangle-list' },
-  });
+  const [pipeline, glyphPipeline] = await Promise.all([
+    renderPipeline(device, boxPreviewLinePipeline(opts.targetFormat, opts.blend)),
+    renderPipeline(device, boxPreviewGlyphPipeline(opts.targetFormat, opts.blend)),
+  ]);
 
   const camBuffer = device.createBuffer({
     label: 'mcpm-box-preview-camera',
@@ -263,11 +220,7 @@ export function createBoxPreviewPass(opts: {
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
   const camF32 = new Float32Array(MCPM_CAMERA_BYTES / 4);
-  const camBindGroup = device.createBindGroup({
-    label: 'mcpm-box-preview-camera',
-    layout: camLayout,
-    entries: [{ binding: 0, resource: { buffer: camBuffer } }],
-  });
+  const camBindGroup = bindGroup(device, BOX_PREVIEW_CAMERA_LAYOUT, { cam: camBuffer });
 
   const boxBuffer = device.createBuffer({
     label: 'mcpm-box-preview-box',
@@ -291,14 +244,10 @@ export function createBoxPreviewPass(opts: {
   });
   const gizmoI32 = new Int32Array(GIZMO_UNIFORM_BYTES / 4);
 
-  const boxBindGroup = device.createBindGroup({
-    label: 'mcpm-box-preview-box',
-    layout: boxLayout,
-    entries: [
-      { binding: 0, resource: { buffer: boxBuffer } },
-      { binding: 1, resource: { buffer: glyphBuffer } },
-      { binding: 2, resource: { buffer: gizmoBuffer } },
-    ],
+  const boxBindGroup = bindGroup(device, BOX_PREVIEW_BOX_LAYOUT, {
+    box: boxBuffer,
+    glyphSegs: glyphBuffer,
+    gizmo: gizmoBuffer,
   });
 
   return {

@@ -26,12 +26,13 @@ import { CONST_J2000 } from '../../../../src/data/time/constJ2000';
 import type { CameraPose } from '../../../../src/@types/camera/pose/CameraPose';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { Mat3 } from '../../../../src/@types/math/Mat3';
+import { STUB_COMPOSITORS } from '../../../helpers/frame/stubCompositors';
 
 const IDENTITY: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 const POSE: CameraPose = { target: [0, 0, 0], yaw: 0, pitch: 0, distance: 1 };
 const STATE = {
   booted: true,
-  gpu: { galaxyPointRenderer: {}, galaxyPickRenderer: {}, renderTargets: {}, compositor: {} },
+  gpu: { galaxyPointRenderer: {}, galaxyPickRenderer: {}, renderTargets: {}, ...STUB_COMPOSITORS },
   terrainHeightAt: datumOnlyTerrainHeight,
   subsystems: { texturedDisks: {} },
   // The planet's own slab row, unbanded, as the body Layer authors one per planet.

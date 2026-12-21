@@ -304,8 +304,8 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
     title: 'Code',
     rows: [
       {
-        scripts: ['typecheck', 'typecheck:fast'],
-        does: 'Check the types of the app, the tools and this site. The second uses the preview of the TypeScript 7 compiler and is faster; a pull request has to pass the first.',
+        scripts: ['typecheck', 'typecheck:fast', 'typecheck:dts'],
+        does: 'Check the types of the app, the tools and this site. The second uses the preview of the TypeScript 7 compiler and is faster; a pull request has to pass the first. The third, which both run first, checks the type declaration files of the project itself, which the others skip.',
         manual: CONTRIBUTING,
       },
       {
@@ -327,6 +327,11 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         scripts: ['move-files', 'refactor'],
         does: 'Move or rename files and rewrite every import that names them; the second also renames, extracts, inlines and deletes a symbol across the repository.',
         manual: '.claude/skills/refactor/SKILL.md',
+      },
+      {
+        scripts: ['wesl-types'],
+        does: 'Regenerate the TypeScript types of every shader’s bound struct layouts after a uniform or storage struct changes.',
+        manual: '.claude/skills/wesl-shaders/SKILL.md',
       },
     ],
   },
@@ -390,6 +395,11 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
       {
         scripts: ['site:repeats'],
         does: 'Reads every page of the built site and fails when one sourced sentence is printed in full on more pages than the set limit.',
+        manual: SITE_TOOLS,
+      },
+      {
+        scripts: ['site:modes'],
+        does: 'Builds the home page as a preview and as the live site, and fails when the robots tag, canonical address, sitemap or asset folder does not match the mode.',
         manual: SITE_TOOLS,
       },
       {

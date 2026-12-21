@@ -11,7 +11,8 @@ import type { MilkyWayRuntime } from '../../../../../src/layers/milkyWay/@types/
 const RUNTIME = {} as unknown as MilkyWayRuntime;
 const PLANNER = milkyWayPlanner(RUNTIME);
 const LIVE: FieldPlannerValue = {
-  host: {} as never,
+  tuning: {} as never,
+  input: {} as never,
   plan: { encodes: ['dustMap', 'field'], composites: ['field'], youngDiscFade: 1 },
 };
 
@@ -44,7 +45,7 @@ describe('milkyWayFieldAlpha', () => {
     ).toBeNull();
   });
 
-  it('is null without a host', () => {
+  it('is null without a plan', () => {
     expect(milkyWayFieldAlpha(RUNTIME, PLANNER, stateWith({}), makeCtx(null), 1)).toBeNull();
   });
 });

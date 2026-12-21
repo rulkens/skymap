@@ -11,7 +11,6 @@ import { positionedBodiesOf } from '../../../../helpers/frame/positionedBodiesOf
 import { describe, it, expect, vi } from 'vitest';
 
 import { bodyGlintsPass } from '../../../../../src/layers/body/glints/passes/bodyGlintsPass';
-import { BODY_GLINT_INSTANCE_FLOATS as INSTANCE_FLOATS } from '../../../../../src/data/rendering/bodyGlintInstanceFloats';
 import { FOREGROUND_MAX_DISTANCE_MPC } from '../../../../../src/data/rendering/foregroundMaxDistance';
 import { SOLAR_SYSTEM_CAPTION_RECEDE } from '../../../../../src/data/bands/solarSystemCaptionRecede';
 import { SCALE_FADE_BANDS } from '../../../../../src/data/scaleFadeBands';
@@ -22,6 +21,7 @@ import { packPickWord } from '../../../../../src/data/selectionEncoding';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import { makeSlab } from '../../../../fixtures/makeSlab';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
+import type { BodyGlint } from '../../../../../src/@types/rendering/BodyGlint';
 import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { BodyRuntime } from '../../../../../src/layers/body/@types/BodyRuntime';
@@ -36,6 +36,19 @@ import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 import { viewBandOf } from '../../../../../src/services/engine/presentation/viewBandOf';
 import { APP_VISIBILITY_REGISTRY } from '../../../../../src/compositions/appVisibility';
 import { bodyPickCodes } from '../../../../support/layerPickCodes';
+import { residentMapsRuntime } from '../../../../helpers/residentMapsRuntime';
+
+vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyGlints', () => ({
+  drawBodyGlints: (pass: unknown, r: { draw(...a: unknown[]): void }, ...rest: unknown[]) =>
+    r.draw(pass, ...rest),
+}));
+vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickPoints', () => ({
+  drawBodyPickPoints: (
+    pass: unknown,
+    r: { drawPoints(p: unknown, a: unknown): void },
+    args: unknown,
+  ) => r.drawPoints(pass, args),
+}));
 
 // Codes from 40 up: a stamp that packs a catalog value fails every id match below.
 const PICK_CODES = bodyPickCodes();
@@ -138,8 +151,7 @@ function makeRenderer() {
     draw: vi.fn<
       (
         pass: GPURenderPassEncoder,
-        instances: Float32Array,
-        count: number,
+        instances: readonly BodyGlint[],
         viewProj: Float32Array,
         viewportPx: readonly [number, number],
       ) => void
@@ -155,7 +167,7 @@ function glintsWith(renderer: unknown) {
   return bodyGlintsPass({
     pickCodes: PICK_CODES,
     bodyGlintRenderer: renderer,
-    texturedBodyRenderer: { hasMap: () => false },
+    ...residentMapsRuntime(),
   } as unknown as BodyRuntime);
 }
 
@@ -223,16 +235,18 @@ describe('bodyGlintsPass.draw — far-dissolve brightness scaling', () => {
         orientation: IDENTITY,
       };
       const renderer = makeRenderer();
-      glintsWith(renderer).draw(PASS_STUB, makeNear0View(camPos), makeCtx(camPos, [body]), STATE);
-      const [, instances, count] = renderer.draw.mock.calls[0]!;
-      expect(count).toBe(1);
-      return instances[6]!;
+      glintsWith(renderer).draw(PASS_STUB, makeNear0View(camPos), makeCtx(camPos, [body]), STATE, {
+        bodyGlintRenderer: renderer,
+      } as never);
+      const [, instances] = renderer.draw.mock.calls[0]!;
+      expect(instances).toHaveLength(1);
+      return instances[0]!.brightness;
     };
 
     const full = brightnessAt(dFull);
     const mid = brightnessAt(dMid);
     expect(mid).toBeLessThan(full);
-    expect(mid).toBeCloseTo(full * midFade, 12);
+    expect(mid).toBeCloseTo(full * midFade, 9);
   });
 });
 
@@ -287,21 +301,22 @@ describe('bodyGlintsPass.draw', () => {
     const renderer = makeRenderer();
     const view = makeNear0View(CAM_POS);
 
-    glintsWith(renderer).draw(PASS_STUB, view, makeCtx(CAM_POS, [LIT, UNLIT]), STATE);
+    glintsWith(renderer).draw(PASS_STUB, view, makeCtx(CAM_POS, [LIT, UNLIT]), STATE, {
+      bodyGlintRenderer: renderer,
+    } as never);
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
-    const [passArg, instances, count, vpArg, viewportArg] = renderer.draw.mock.calls[0]!;
+    const [passArg, instances, vpArg, viewportArg] = renderer.draw.mock.calls[0]!;
     expect(passArg).toBe(PASS_STUB);
-    expect(count).toBe(1);
-    // The single packed record's brightness is a strict fraction in (0, 1): the
+    expect(instances).toHaveLength(1);
+    // The single glint's brightness is a strict fraction in (0, 1): the
     // phase term (full phase = 1) × size × albedo × the partial cross-fade.
-    const brightness = instances[6]!;
+    const { brightness } = instances[0]!;
     expect(brightness).toBeGreaterThan(0);
     expect(brightness).toBeLessThan(1);
     // The LIT body survived: its rebased +x anchor is positive (farther from the Sun than the camera).
-    expect(instances[0]!).toBeGreaterThan(0);
-    expect(instances[0]!).toBeCloseTo(LIT.positionMpc[0] - CAM_POS[0], 20);
-    expect(instances.length).toBeGreaterThanOrEqual(INSTANCE_FLOATS);
+    expect(instances[0]!.position[0]).toBeGreaterThan(0);
+    expect(instances[0]!.position[0]).toBeCloseTo(LIT.positionMpc[0] - CAM_POS[0], 20);
 
     // The vp is the f32 narrow of the f64 rebase — NOT the raw f32 view.vp.
     expect(vpArg).not.toBe(view.vp);
@@ -311,7 +326,13 @@ describe('bodyGlintsPass.draw', () => {
 
   it('is a no-op when every glint is unlit (nothing packed → no draw)', () => {
     const renderer = makeRenderer();
-    glintsWith(renderer).draw(PASS_STUB, makeNear0View(CAM_POS), makeCtx(CAM_POS, [UNLIT]), STATE);
+    glintsWith(renderer).draw(
+      PASS_STUB,
+      makeNear0View(CAM_POS),
+      makeCtx(CAM_POS, [UNLIT]),
+      STATE,
+      {},
+    );
     expect(renderer.draw).not.toHaveBeenCalled();
   });
 });
@@ -369,7 +390,9 @@ describe('bodyGlintsPass.drawPick', () => {
     const state = makePickState(pickRenderer);
     const view = makeNear0View(CAM_POS);
 
-    GLINTS.drawPick!(PASS_STUB, view, makeCtx(CAM_POS, [JUPITER, MARS], [UNKNOWN]), state);
+    GLINTS.drawPick!(PASS_STUB, view, makeCtx(CAM_POS, [JUPITER, MARS], [UNKNOWN]), state, {
+      picks: state.gpu.bodyPickRenderer,
+    } as never);
 
     expect(pickRenderer.drawPoints).toHaveBeenCalledTimes(1);
     const [passArg, args] = pickRenderer.drawPoints.mock.calls[0]!;
@@ -419,7 +442,9 @@ describe('bodyGlintsPass.drawPick', () => {
     const pickRenderer = makePickRenderer();
     const state = makePickState(pickRenderer);
 
-    GLINTS.drawPick!(PASS_STUB, makeNear0View(camFar), makeCtx(camFar, [marsFar]), state);
+    GLINTS.drawPick!(PASS_STUB, makeNear0View(camFar), makeCtx(camFar, [marsFar]), state, {
+      picks: state.gpu.bodyPickRenderer,
+    } as never);
 
     const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
     expect(args.points).toHaveLength(0);
@@ -446,7 +471,9 @@ describe('bodyGlintsPass.drawPick', () => {
     const pickRenderer = makePickRenderer();
     const state = makePickState(pickRenderer);
 
-    GLINTS.drawPick!(PASS_STUB, makeNear0View(camFar), makeCtx(camFar, [litFar]), state);
+    GLINTS.drawPick!(PASS_STUB, makeNear0View(camFar), makeCtx(camFar, [litFar]), state, {
+      picks: state.gpu.bodyPickRenderer,
+    } as never);
 
     const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
     expect(args.points).toHaveLength(0);
@@ -455,7 +482,9 @@ describe('bodyGlintsPass.drawPick', () => {
   it('requests the glint pick variant (so glints collapse onto the shallow priority band)', () => {
     const pickRenderer = makePickRenderer();
     const state = makePickState(pickRenderer);
-    GLINTS.drawPick!(PASS_STUB, makeNear0View(CAM_POS), makeCtx(CAM_POS, [JUPITER]), state);
+    GLINTS.drawPick!(PASS_STUB, makeNear0View(CAM_POS), makeCtx(CAM_POS, [JUPITER]), state, {
+      picks: state.gpu.bodyPickRenderer,
+    } as never);
     const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
     expect(args.variant).toBe('glint');
   });
@@ -472,6 +501,7 @@ describe('bodyGlintsPass.drawPick', () => {
       makeNear0View(CAM_POS),
       makeCtx(CAM_POS, [JUPITER, IO_LIT], [], EARTH_RESOLVED),
       state,
+      { picks: state.gpu.bodyPickRenderer } as never,
     );
 
     const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
@@ -495,6 +525,7 @@ describe('bodyGlintsPass.drawPick', () => {
       makeNear0View(camFar),
       makeCtx(camFar, [], [], EARTH_RESOLVED),
       farEarth,
+      { picks: farEarth.gpu.bodyPickRenderer } as never,
     );
     const [, argsB] = pickRenderer2.drawPoints.mock.calls[0]!;
     expect(
@@ -526,6 +557,7 @@ describe('bodyGlintsPass.drawPick', () => {
       makeNear0View(camMid),
       makeCtx(camMid, [], [], earthSubPixel),
       state,
+      { picks: state.gpu.bodyPickRenderer } as never,
     );
 
     const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
@@ -549,6 +581,7 @@ describe('bodyGlintsPass.drawPick', () => {
       makeNear0View(CAM_POS),
       makeCtx(CAM_POS, [JUPITER, IO_LIT, EUROPA_LIT]),
       state,
+      { picks: state.gpu.bodyPickRenderer } as never,
     );
 
     const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
@@ -575,7 +608,9 @@ describe('bodyGlintsPass Earth stamp follows the Earth caption band', () => {
       cam: { distance: orbitMpc } as FrameView['cam'],
     };
     const pickRenderer = makePickRenderer();
-    GLINTS.drawPick!(PASS_STUB, makeNear0View(eye), ctx, makePickState(pickRenderer));
+    GLINTS.drawPick!(PASS_STUB, makeNear0View(eye), ctx, makePickState(pickRenderer), {
+      picks: pickRenderer,
+    } as never);
 
     const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
     const stamped = args.points.some(

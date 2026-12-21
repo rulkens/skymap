@@ -1,59 +1,51 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
+import { descriptorOf, fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
 import { COSMO, NEAR0 } from '../../../../../src/services/engine/frame/slabs';
+import { createStructureMarkerBatch } from '../../../../../src/layers/structure/markers/utils/createStructureMarkerBatch';
 import { createStructureMarkerRenderer } from '../../../../../src/layers/structure/markers/render/structureMarkerRenderer';
+import { drawStructureMarkers } from '../../../../../src/layers/structure/markers/render/draw/drawStructureMarkers';
+import { drawStructureMarkerPick } from '../../../../../src/layers/structure/markers/render/draw/drawStructureMarkerPick';
 import type { StructureMarkerDescriptor } from '../../../../../src/layers/structure/markers/@types/StructureMarkerDescriptor';
-import type { FadeUniformsBgl } from '../../../../../src/@types/rendering/FadeUniformsBgl';
-import { CAMERA_UNIFORM_BYTES } from '../../../../../src/services/gpu/lib/cameraUniforms';
+import type { StructureId } from '../../../../../src/@types/data/structure/StructureId';
+import VERTEX from '../../../../../src/services/gpu/shaders/selectionRing/vertex.wesl?static';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { STRUCTURE_IDS } from '../../../../../src/data/structure/structureIds';
 import { rebaseViewProj } from '../../../../../src/utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../../src/utils/math/narrowMat4';
 import { structurePickCodes } from '../../../../support/layerPickCodes';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
+import { ready } from '../../../../../src/services/gpu/ready';
+
+// The generated struct size: the one place the camera prefix's byte count lives.
+const CAMERA_BYTES = VERTEX.structs.CameraUniforms.uniform.size;
 
 const CODE_OF = structurePickCodes().pickCodeOf;
+const IDENTITY = Float64Array.from({ length: 16 }, (_, i) => (i % 5 === 0 ? 1 : 0));
 
-// Null-device pattern, mirrors labelRenderer.test.ts.
-const newRenderer = (initialCapacity?: number) => {
-  const ctx = {
-    device: null as unknown as GPUDevice,
-    context: null as unknown as GPUCanvasContext,
-    format: 'rgba16float' as GPUTextureFormat,
-    canvas: null as unknown as HTMLCanvasElement,
-    hdrCapable: false,
-  };
-  return createStructureMarkerRenderer(
-    ctx,
-    'rgba16float',
-    null as unknown as FadeUniformsBgl,
-    COSMO,
-    STRUCTURE_IDS,
-    CODE_OF,
-    initialCapacity,
-  );
-};
-
-// A device whose creators return inert stubs; `over` swaps in the ones a test inspects.
-const fakeDevice = (over: Record<string, unknown> = {}): GPUDevice =>
-  ({
-    createBindGroupLayout: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createRenderPipeline: vi.fn(() => ({ getBindGroupLayout: () => ({}) })),
-    createBuffer: vi.fn((desc: GPUBufferDescriptor) => ({ label: desc.label, destroy: vi.fn() })),
-    createBindGroup: vi.fn(() => ({})),
-    queue: { writeBuffer: vi.fn() },
-    ...over,
-  }) as unknown as GPUDevice;
-
-const ctxOf = (device: GPUDevice) => ({
-  device,
-  context: null as unknown as GPUCanvasContext,
-  format: 'bgra8unorm' as GPUTextureFormat,
-  canvas: null as unknown as HTMLCanvasElement,
-  hdrCapable: false,
-});
+/** A real renderer on the fake device, its specs landed; `draw` uploads a marker set. */
+async function build(
+  slab: typeof COSMO | typeof NEAR0 = COSMO,
+  categories: readonly StructureId[] = STRUCTURE_IDS,
+) {
+  const device = fakeGpuDevice();
+  const batch = createStructureMarkerBatch(categories);
+  const renderer = createStructureMarkerRenderer(device, {
+    targetFormat: 'rgba16float',
+    slab,
+    codeOf: CODE_OF,
+  });
+  await compiled(device, ...Object.values(renderer.pipelines));
+  const markers = ready(device, renderer)!;
+  const { pass, commands } = fakeRenderPass(device);
+  const draw = (descriptors: readonly StructureMarkerDescriptor[], eye: Vec3 = [0, 0, 0]) =>
+    drawStructureMarkers(pass, markers, batch, descriptors, eye, IDENTITY, [8, 8], 1000);
+  const pick = (vp = IDENTITY, viewportPx: Vec2 = [8, 8]) =>
+    drawStructureMarkerPick(pass, markers, batch, vp, viewportPx, 1000);
+  const total = () => batch.total;
+  return { device, renderer, draw, pick, total, commands };
+}
 
 const cluster = (id: number): StructureMarkerDescriptor => ({
   // `id` is CPU-side metadata used by the selection / pick paths;
@@ -89,274 +81,148 @@ const group = (id: number): StructureMarkerDescriptor => ({
   pickable: true,
 });
 
-describe('StructureMarkerRenderer (CPU state)', () => {
-  it('replaces (not appends) on subsequent setMarkers', () => {
-    const r = newRenderer();
-    r.setMarkers([cluster(1)], [0, 0, 0]);
-    r.setMarkers([cluster(2), cluster(3)], [0, 0, 0]);
-    expect(r.markerCount()).toBe(2);
+const labelOf = (o: object) => descriptorOf<{ label?: string }>(o).label;
+
+describe('drawStructureMarkers batching', () => {
+  it('replaces (not appends) on subsequent draws', async () => {
+    const { draw, total } = await build();
+    draw([cluster(1)]);
+    draw([cluster(2), cluster(3)]);
+    expect(total()).toBe(2);
   });
 
-  it('grows past the initial capacity instead of truncating', () => {
-    // Regression: the buffer must grow to hold the full set — a fixed cap
-    // drops descriptors in insertion order (clusters saturate the buffer
-    // and superclusters/voids never pack).
-    const r = newRenderer(2);
-    r.setMarkers([cluster(1), cluster(2), cluster(3), cluster(4), cluster(5)], [0, 0, 0]);
-    expect(r.markerCount()).toBe(5);
+  it('grows past the initial capacity instead of truncating', async () => {
+    // Regression: a fixed cap drops descriptors in insertion order (clusters saturate the
+    // buffer and superclusters/voids never pack).
+    const { draw, total } = await build();
+    draw(Array.from({ length: 200 }, (_, i) => cluster(i)));
+    expect(total()).toBe(200);
   });
 
-  it('counts group descriptors alongside cluster / void', () => {
-    // Regression guard: group descriptors must NOT be skipped by the
-    // write-pass guard.  Feed a mix of all four marker-bearing categories
-    // and assert every descriptor is counted.
-    const r = newRenderer();
-    r.setMarkers([cluster(1), void_(2), group(3), group(4)], [0, 0, 0]);
-    expect(r.markerCount()).toBe(4);
+  it('counts every marker-bearing category, each in its own run', async () => {
+    const { draw, total, commands } = await build();
+    draw([cluster(1), cluster(2), void_(3), group(4), group(5), group(6)]);
+    expect(total()).toBe(6);
+    // Halo then ring, one draw per non-empty category (the void has no halo).
+    const counts = commandsNamed(commands, 'draw').map((c) => c.args[1]);
+    expect(counts.sort()).toEqual([1, 2, 2, 3, 3]);
   });
 
-  it('group descriptors do not affect cluster or void counts', () => {
-    // Buckets are independent: adding group markers must not bleed into
-    // the cluster or void buckets (which would desync pick indices).
-    const r = newRenderer();
-    r.setMarkers([cluster(1), cluster(2), void_(3), group(4), group(5), group(6)], [0, 0, 0]);
-    // Total = 6; if any bucket bleed occurred markerCount would be wrong.
-    expect(r.markerCount()).toBe(6);
+  it('a renderer ignores descriptors outside its categories', async () => {
+    const { draw, total } = await build(COSMO, ['void']);
+    draw([cluster(1), void_(2), group(3), void_(4)]);
+    expect(total()).toBe(2);
+  });
+
+  it('skips the void halo but not its ring', async () => {
+    const { draw, commands } = await build(COSMO, ['void']);
+    draw([void_(1)]);
+    expect(commandsNamed(commands, 'draw')).toHaveLength(1);
+  });
+
+  it('packs positions relative to the camera, and the pickable lane after the ring colour', async () => {
+    const { device, draw } = await build();
+    draw(
+      [
+        { ...cluster(1), worldPos: [100, 0, 0] },
+        { ...cluster(2), pickable: false },
+      ],
+      [99.5, 0, 0],
+    );
+    const upload = device.calls.writeBuffer.find(
+      (w) => labelOf(w.buffer) === 'structureMarkers.instances',
+    )!;
+    const packed = new Float32Array(
+      (upload.data as Float32Array).buffer,
+      (upload.data as Float32Array).byteOffset,
+    );
+    expect(Array.from(packed.subarray(0, 3))).toEqual([0.5, 0, 0]);
+    // Two 13-float instances: the flag is the last lane of each; descriptor order is the pick index.
+    expect(packed[12]).toBe(1);
+    expect(packed[25]).toBe(0);
+    expect(packed[13]).toBe(-97.5);
   });
 });
 
-describe('StructureMarkerRenderer categories', () => {
-  it('a renderer ignores descriptors outside its categories', () => {
-    const r = createStructureMarkerRenderer(
-      {
-        device: null as unknown as GPUDevice,
-        context: null as unknown as GPUCanvasContext,
-        format: 'rgba16float' as GPUTextureFormat,
-        canvas: null as unknown as HTMLCanvasElement,
-        hdrCapable: false,
-      },
-      'rgba16float',
-      null as unknown as FadeUniformsBgl,
-      COSMO,
-      ['void'],
-      CODE_OF,
-    );
-    r.setMarkers([cluster(1), void_(2), group(3), void_(4)], [0, 0, 0]);
-    expect(r.markerCount()).toBe(2);
-  });
-});
-
-describe('StructureMarkerRenderer colour target', () => {
-  it('bakes the given targetFormat into the halo + ring pipelines (pick stays r32uint)', () => {
-    const captured: GPURenderPipelineDescriptor[] = [];
-    const device = fakeDevice({
-      createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-        captured.push(desc);
-        return { getBindGroupLayout: () => ({}) };
-      }),
-    });
-    createStructureMarkerRenderer(
-      ctxOf(device),
-      'rgba16float',
-      {} as unknown as FadeUniformsBgl,
-      COSMO,
-      STRUCTURE_IDS,
-      CODE_OF,
-    );
-
+describe('structure marker pipelines', () => {
+  it('bakes the target format into the halo + ring pipelines; pick stays r32uint', async () => {
+    const { device } = await build();
     const formatByLabel = new Map(
-      captured.map((p) => [p.label, Array.from(p.fragment!.targets!)[0]!.format]),
+      device.calls.createRenderPipelineAsync.map((p) => [
+        p.label,
+        Array.from(p.fragment!.targets!)[0]!.format,
+      ]),
     );
-    // Halo + ring write into the HDR target; the pick pipeline is the integer
-    // r32uint texture and must NOT pick up the colour target format.
     expect(formatByLabel.get('structure-marker-halo-pipeline')).toBe('rgba16float');
     expect(formatByLabel.get('structure-marker-ring-pipeline')).toBe('rgba16float');
     expect(formatByLabel.get('structure-marker-ring-pick-pipeline')).toBe('r32uint');
   });
 
-  it("builds the pick pipeline with its slab's pick depth format", () => {
-    // The NEAR0 pick pass carries depth32float; a pipeline built with the
-    // COSMO format invalidates the whole pick encoder on the first pick.
-    const captured: GPURenderPipelineDescriptor[] = [];
-    const device = fakeDevice({
-      createRenderPipeline: vi.fn((desc: GPURenderPipelineDescriptor) => {
-        captured.push(desc);
-        return { getBindGroupLayout: () => ({}) };
-      }),
-    });
-    createStructureMarkerRenderer(
-      ctxOf(device),
-      'rgba16float',
-      {} as unknown as FadeUniformsBgl,
-      NEAR0,
-      STRUCTURE_IDS,
-      CODE_OF,
+  it("builds the pick pipeline with its slab's pick depth format", async () => {
+    // The NEAR0 pick pass carries depth32float; a COSMO-format pipeline invalidates the encoder.
+    const { device } = await build(NEAR0);
+    const pick = device.calls.createRenderPipelineAsync.find(
+      (p) => p.label === 'structure-marker-ring-pick-pipeline',
     );
-    const pick = captured.find((p) => p.label === 'structure-marker-ring-pick-pipeline');
     expect(pick?.depthStencil?.format).toBe('depth32float');
+  });
+
+  it('writes each category its pick code into its own source buffer', async () => {
+    const { device } = await build();
+    const code = (id: string) => {
+      const w = device.calls.writeBuffer.find(
+        (x) => labelOf(x.buffer) === `structureMarkers.source-${id}`,
+      )!;
+      return new Uint32Array(w.bytes!.buffer, 0, 1)[0];
+    };
+    for (const id of STRUCTURE_IDS) expect(code(id)).toBe(CODE_OF(id));
   });
 });
 
-describe('StructureMarkerRenderer pick camera', () => {
-  it("pickRing uploads the caller's pick camera to its own buffer and binds it at slot 0", () => {
-    const buffersByLabel = new Map<string, GPUBuffer>();
-    const bufferSizesByLabel = new Map<string, number>();
-    const bindGroupsByLabel = new Map<string, GPUBindGroup>();
-    const device = fakeDevice({
-      createBuffer: vi.fn((desc: GPUBufferDescriptor) => {
-        const buf = { label: desc.label, destroy: vi.fn() } as unknown as GPUBuffer;
-        buffersByLabel.set(desc.label!, buf);
-        bufferSizesByLabel.set(desc.label!, desc.size);
-        return buf;
-      }),
-      createBindGroup: vi.fn((desc: GPUBindGroupDescriptor) => {
-        const bg = { label: desc.label } as unknown as GPUBindGroup;
-        bindGroupsByLabel.set(desc.label!, bg);
-        return bg;
-      }),
-    });
-    const ctx = ctxOf(device);
-    const renderer = createStructureMarkerRenderer(
-      ctx,
-      'rgba16float',
-      {} as unknown as FadeUniformsBgl,
-      COSMO,
-      STRUCTURE_IDS,
-      CODE_OF,
-    );
-    renderer.setMarkers([cluster(1)], [0, 0, 0]);
-    (device.queue.writeBuffer as ReturnType<typeof vi.fn>).mockClear();
+describe('drawStructureMarkerPick', () => {
+  it("uploads the caller's pick camera to its own buffer and binds it at slot 0", async () => {
+    const { device, draw, pick, commands } = await build();
+    draw([cluster(1)]);
+    device.calls.writeBuffer.length = 0;
 
     const viewProj = Float64Array.from({ length: 16 }, (_, i) => i + 1);
-    const viewportPx: Vec2 = [1920, 1080];
+    pick(viewProj, [1920, 1080]);
 
-    const passEncoder = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      draw: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
+    const pickCameraDesc = device.calls.createBuffer.find(
+      (d) => d.label === 'structureMarkers.pickCamera',
+    );
+    expect(pickCameraDesc?.size).toBe(CAMERA_BYTES);
 
-    renderer.pickRing(passEncoder, viewProj, viewportPx, 1000);
-
-    const pickCameraBuffer = buffersByLabel.get('structure-marker-pick-camera');
-    const drawTimeBuffer = buffersByLabel.get('structure-marker-uniforms');
-    expect(pickCameraBuffer).toBeDefined();
-    expect(drawTimeBuffer).toBeDefined();
-    expect(bufferSizesByLabel.get('structure-marker-pick-camera')).toBe(CAMERA_UNIFORM_BYTES);
-
-    // The pick-time pose lands on pickRing's OWN buffer as the prefix —
-    // never on the draw-time `structure-marker-uniforms` buffer, which still
-    // holds the last VISUAL frame's pose. Regression: writing to the
-    // draw-time buffer here reintroduces the stale-pose pick bug.
-    const [target, offset, payload] = (
-      device.queue.writeBuffer as ReturnType<typeof vi.fn>
-    ).mock.calls.at(-1) as [GPUBuffer, number, Float32Array];
-    expect(target).toBe(pickCameraBuffer);
-    expect(offset).toBe(0);
-    expect(payload.byteLength).toBe(CAMERA_UNIFORM_BYTES);
+    // Regression: writing to the draw-time buffer reintroduces the stale-pose pick bug.
+    const writes = device.calls.writeBuffer;
+    const { buffer, data } = writes.at(-1)!;
+    const payload = data as Float32Array;
+    expect(labelOf(buffer)).toBe('structureMarkers.pickCamera');
+    expect(payload.byteLength).toBe(CAMERA_BYTES);
     expect(Array.from(payload.subarray(0, 16))).toEqual(
       Array.from(narrowMat4(rebaseViewProj(viewProj, [0, 0, 0]))),
     );
-    expect(payload[16]).toBe(viewportPx[0]);
-    expect(payload[17]).toBe(viewportPx[1]);
-    expect(device.queue.writeBuffer).not.toHaveBeenCalledWith(
-      drawTimeBuffer,
-      expect.anything(),
-      expect.anything(),
-    );
-
-    const pickCameraBindGroup = bindGroupsByLabel.get('structure-marker-pick-camera-bg');
-    expect(pickCameraBindGroup).toBeDefined();
-
-    const setBindGroupMock = passEncoder.setBindGroup as ReturnType<typeof vi.fn>;
-    const slot0PickCameraCallIndex = setBindGroupMock.mock.calls.findIndex(
-      (args: unknown[]) => args[0] === 0 && args[1] === pickCameraBindGroup,
-    );
-    expect(slot0PickCameraCallIndex).toBeGreaterThanOrEqual(0);
-
-    const drawMock = passEncoder.draw as ReturnType<typeof vi.fn>;
-    expect(drawMock.mock.calls.length).toBeGreaterThan(0);
-    const setBindGroupOrder = setBindGroupMock.mock.invocationCallOrder[slot0PickCameraCallIndex]!;
-    const firstDrawOrder = drawMock.mock.invocationCallOrder[0]!;
-    expect(setBindGroupOrder).toBeLessThan(firstDrawOrder);
-  });
-});
-
-describe('StructureMarkerRenderer instance eye', () => {
-  it('setMarkers packs positions relative to the camera', () => {
-    const writes: Float32Array[] = [];
-    const device = fakeDevice({
-      queue: {
-        writeBuffer: vi.fn((_b: GPUBuffer, _o: number, data: Float32Array) => writes.push(data)),
-      },
-    });
-    const renderer = createStructureMarkerRenderer(
-      ctxOf(device),
-      'rgba16float',
-      {} as unknown as FadeUniformsBgl,
-      COSMO,
-      STRUCTURE_IDS,
-      CODE_OF,
-    );
-    writes.length = 0;
-    renderer.setMarkers([{ ...cluster(1), worldPos: [100, 0, 0] }], [99.5, 0, 0]);
-    const packed = writes.at(-1)!;
-    expect(Array.from(packed.subarray(0, 3))).toEqual([0.5, 0, 0]);
+    expect(Array.from(payload.subarray(16, 18))).toEqual([1920, 1080]);
+    expect(writes.some((w) => labelOf(w.buffer) === 'structureMarkers.camera')).toBe(false);
+    expect(commandsNamed(commands, 'draw').length).toBeGreaterThan(0);
   });
 
-  it('setMarkers carries pickability in the lane after the ring colour', () => {
-    const writes: Float32Array[] = [];
-    const device = fakeDevice({
-      queue: {
-        writeBuffer: vi.fn((_b: GPUBuffer, _o: number, data: Float32Array) => writes.push(data)),
-      },
-    });
-    const renderer = createStructureMarkerRenderer(
-      ctxOf(device),
-      'rgba16float',
-      {} as unknown as FadeUniformsBgl,
-      COSMO,
-      STRUCTURE_IDS,
-      CODE_OF,
-    );
-    renderer.setMarkers([cluster(1), { ...cluster(2), pickable: false }], [0, 0, 0]);
-    const packed = writes.at(-1)!;
-    // Two 13-float instances: the flag is the last lane of each, and the
-    // descriptor order (the pick index) is untouched.
-    expect(packed[12]).toBe(1);
-    expect(packed[25]).toBe(0);
-    expect(packed[13]).toBe(2);
-  });
-
-  it("pickRing rebases against the eye the instances were packed with, not the pick view's", () => {
-    const writes: Float32Array[] = [];
-    const device = fakeDevice({
-      queue: {
-        writeBuffer: vi.fn((_b: GPUBuffer, _o: number, data: Float32Array) => writes.push(data)),
-      },
-    });
-    const renderer = createStructureMarkerRenderer(
-      ctxOf(device),
-      'rgba16float',
-      {} as unknown as FadeUniformsBgl,
-      COSMO,
-      STRUCTURE_IDS,
-      CODE_OF,
-    );
-    const eyeA: [number, number, number] = [10, 20, 30];
-    renderer.setMarkers([cluster(1)], eyeA);
-    writes.length = 0;
+  it("rebases against the eye the instances were packed with, not the pick view's", async () => {
+    const { device, draw, pick } = await build();
+    const eyeA: Vec3 = [10, 20, 30];
+    draw([cluster(1)], eyeA);
+    device.calls.writeBuffer.length = 0;
     const vp = Float64Array.from({ length: 16 }, (_, i) => (i % 5 === 0 ? 1 : i * 0.01));
-    const passEncoder = {
-      setPipeline: vi.fn(),
-      setBindGroup: vi.fn(),
-      setVertexBuffer: vi.fn(),
-      draw: vi.fn(),
-    } as unknown as GPURenderPassEncoder;
-    renderer.pickRing(passEncoder, vp, [800, 600], 1000);
-    expect(Array.from(writes.at(-1)!.subarray(0, 16))).toEqual(
+    pick(vp, [800, 600]);
+    const last = device.calls.writeBuffer.at(-1)!.data as Float32Array;
+    expect(Array.from(last.subarray(0, 16))).toEqual(
       Array.from(narrowMat4(rebaseViewProj(vp, eyeA))),
     );
+  });
+
+  it('stamps nothing before any marker was uploaded', async () => {
+    const { pick, commands } = await build();
+    pick();
+    expect(commandsNamed(commands, 'draw')).toHaveLength(0);
   });
 });

@@ -6,9 +6,16 @@
  * row's handle.
  */
 import { describe, it, expect, vi } from 'vitest';
+
+vi.mock('../../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample', () => ({
+  drawUpsample: vi.fn(),
+}));
+import { drawUpsample } from '../../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample';
 import { createUpsamplePass } from '../../../../../src/services/engine/frame/passes/createUpsamplePass';
 import type { UpsamplePassRow } from '../../../../../src/@types/engine/frame/UpsamplePassRow';
-import type { Upsample } from '../../../../../src/@types/rendering/Upsample';
+import type { Ready } from '../../../../../src/@types/rendering/Ready';
+import type { UpsampleDef } from '../../../../../src/@types/rendering/UpsampleDef';
+import type { UpsampleRenderer } from '../../../../../src/@types/rendering/UpsampleRenderer';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
@@ -108,14 +115,12 @@ function makeRow(overrides: Partial<UpsamplePassRow> = {}): UpsamplePassRow {
 describe('createUpsamplePass', () => {
   it("blits the source target's view through the row's handle", () => {
     const offscreenView = {} as GPUTextureView;
-    const drawSpy = vi.fn();
-    const handle: Upsample = { draw: drawSpy };
+    const handle = { label: 'upsample' } as unknown as UpsampleRenderer;
+    const ready = { label: 'ready' } as unknown as Ready<UpsampleDef>;
     const layer = createUpsamplePass(makeRow({ handleOf: () => handle }));
 
-    layer.draw(PASS_STUB, VIEW_STUB, makeCtx(offscreenView), STATE_STUB);
+    layer.draw(PASS_STUB, VIEW_STUB, makeCtx(offscreenView), STATE_STUB, { upsample: ready });
 
-    expect(drawSpy).toHaveBeenCalledTimes(1);
-    expect((drawSpy as ReturnType<typeof vi.fn>).mock.calls[0]![0]).toBe(PASS_STUB);
-    expect((drawSpy as ReturnType<typeof vi.fn>).mock.calls[0]![1]).toBe(offscreenView);
+    expect(drawUpsample).toHaveBeenCalledExactlyOnceWith(PASS_STUB, ready, offscreenView);
   });
 });

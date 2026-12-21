@@ -34,25 +34,7 @@ function makeStub(name: string): Stub {
 
 vi.mock('../../../../packages/shared/src/services/gpu/device', () => ({
   initGpu: vi.fn(async () => ({
-    // `initGpu` constructs the real `createBloomPyramid(device, ...)`, so the stub device needs the
-    // shader-module/sampler/layout/pipeline/buffer methods; the shader module carries
-    // `getCompilationInfo` because `createShaderModuleWithDevLog` consumes it under vitest's DEV env.
-    device: {
-      __mockDevice: true,
-      createShaderModule: vi.fn(() => ({
-        getCompilationInfo: () => Promise.resolve({ messages: [] }),
-      })),
-      createSampler: vi.fn(() => ({})),
-      createBindGroupLayout: vi.fn(() => ({})),
-      createBindGroup: vi.fn(() => ({})),
-      createPipelineLayout: vi.fn(() => ({})),
-      createRenderPipeline: vi.fn(() => ({})),
-      createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-      // `trackGpuMemory` (installed by the real, un-mocked `initGpu` phase)
-      // wraps both create calls on whatever device `gpu/device`'s mocked
-      // `initGpu` hands back, so the stub needs this method too.
-      createTexture: vi.fn(() => ({ createView: vi.fn(() => ({})), destroy: vi.fn() })),
-    } as unknown as GPUDevice,
+    device: (await import('../../../helpers/gpu/fakeGpuDevice')).fakeGpuDevice(),
     context: { __mockContext: true } as unknown as GPUCanvasContext,
     format: 'bgra8unorm' as GPUTextureFormat,
     hdrCapable: false,
@@ -61,18 +43,6 @@ vi.mock('../../../../packages/shared/src/services/gpu/device', () => ({
   // No-op cleanup; the dispatch-wiring tests recover the registered callback via `.mock.calls` and
   // invoke it directly.
   watchHdrCapability: vi.fn(() => () => {}),
-}));
-
-// initGpu builds the canonical BGLs via device.createBindGroupLayout, which the plain-object mock
-// device lacks, so the BGL factories are mocked directly.
-vi.mock('../../../../src/services/gpu/bindGroupLayouts/fadeUniforms', () => ({
-  createFadeUniformsBgl: vi.fn(() => ({ __mockFadeBgl: true })),
-}));
-vi.mock('../../../../src/services/gpu/bindGroupLayouts/sourceUniforms', () => ({
-  createSourceUniformsBgl: vi.fn(() => ({ __mockSourceBgl: true })),
-}));
-vi.mock('../../../../src/services/gpu/bindGroupLayouts/focusUniforms', () => ({
-  createFocusUniformsBgl: vi.fn(() => ({ __mockFocusBgl: true })),
 }));
 
 // The shared focus uniform allocates a real GPU buffer; the minimal device
@@ -94,8 +64,8 @@ vi.mock('../../../../src/services/gpu/renderTargets', () => ({
   renderTargetRows: vi.fn(() => []),
 }));
 
-vi.mock('../../../../src/services/gpu/passes/compositor', () => ({
-  createCompositor: vi.fn(() => makeStub('compositor')),
+vi.mock('../../../../src/services/gpu/renderers/compositor/render/compositorRenderer', () => ({
+  createCompositorRenderer: vi.fn(() => makeStub('compositor')),
 }));
 
 vi.mock('../../../../src/layers/galaxyCatalog/disks/textured/render/texturedDiskRenderer', () => ({
@@ -109,47 +79,53 @@ vi.mock(
   }),
 );
 
-vi.mock('../../../../src/services/gpu/renderers/labels3d/label3DRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/labels3d/render/label3DRenderer', () => ({
   createLabel3DRenderer: vi.fn(() => makeStub('label3DRenderer')),
 }));
 
-vi.mock('../../../../src/services/gpu/renderers/labels/labelRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/labels/render/labelRenderer', () => ({
   createLabelRenderer: vi.fn(() => makeStub('labelRenderer')),
 }));
 
-vi.mock('../../../../src/services/gpu/renderers/labels/labelPickRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/labels/render/labelPickRenderer', () => ({
   createLabelPickRenderer: vi.fn(() => makeStub('labelPickRenderer')),
 }));
 
-vi.mock('../../../../src/services/gpu/renderers/devTools/debugLineRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/devTools/render/debugLineRenderer', () => ({
   createDebugLineRenderer: vi.fn(() => makeStub('debugLineRenderer')),
 }));
 
-vi.mock('../../../../src/services/gpu/renderers/selectionRing/selectionRingRenderer', () => ({
-  createSelectionRingRenderer: vi.fn(() => makeStub('selectionRingRenderer')),
+vi.mock(
+  '../../../../src/services/gpu/renderers/selectionRing/render/selectionRingRenderer',
+  () => ({
+    createSelectionRingRenderer: vi.fn(() => makeStub('selectionRingRenderer')),
+  }),
+);
+
+vi.mock('../../../../src/services/gpu/renderers/upsample/render/additiveUpsampleRenderer', () => ({
+  createAdditiveUpsampleRenderer: vi.fn(() => makeStub('additiveUpsample')),
 }));
 
-vi.mock('../../../../src/services/gpu/passes/additiveUpsample', () => ({
-  createAdditiveUpsample: vi.fn(() => makeStub('additiveUpsample')),
-}));
-
-vi.mock('../../../../src/services/gpu/passes/pickDebugOverlay', () => ({
-  createPickDebugOverlay: vi.fn(() => makeStub('pickDebugOverlay')),
-}));
+vi.mock(
+  '../../../../src/services/gpu/renderers/pickDebugOverlay/render/pickDebugOverlayRenderer',
+  () => ({
+    createPickDebugOverlayRenderer: vi.fn(() => makeStub('pickDebugOverlay')),
+  }),
+);
 
 // The body pick renderer builds two r32uint pick pipelines (a dynamic-offset
 // sphere path + an instanced point path) against the full device API the plain
 // stub device can't service, so mock the factory like the other pick providers.
-vi.mock('../../../../src/services/gpu/renderers/bodies/bodyPickRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/bodies/render/bodyPickRenderer', () => ({
   createBodyPickRenderer: vi.fn(() => makeStub('bodyPickRenderer')),
 }));
 // Partial mock: orbitTrailsPass.ts (loaded transitively via the frame program's registry) reads the
 // real INSTANCE_FLOATS at module scope to size its staging buffer, so only the factory is stubbed.
 vi.mock(
-  '../../../../src/services/gpu/renderers/bodies/orbitTrailRenderer',
+  '../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer',
   async (importOriginal) => ({
     ...(await importOriginal<
-      typeof import('../../../../src/services/gpu/renderers/bodies/orbitTrailRenderer')
+      typeof import('../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer')
     >()),
     createOrbitTrailRenderer: vi.fn(() => makeStub('orbitTrailRenderer')),
   }),
@@ -160,14 +136,6 @@ vi.mock('../../../../src/services/gpu/labelLayout/loadFontAtlases', () => ({
     metricsByFont: { cormorant: { __mockMetrics: true } },
     bitmaps: [{ __mockBitmap: true } as unknown as ImageBitmap],
   })),
-}));
-
-// The env-BRDF loader fetches its two static assets; mock it to the one thing
-// the unmocked `createMeshBodyRenderer` asks of the texture — a view.
-vi.mock('../../../../src/services/gpu/resources/loadEnvBrdfLut', () => ({
-  loadEnvBrdfLut: vi.fn(
-    async () => ({ createView: () => ({ __mockLutView: true }) }) as unknown as GPUTexture,
-  ),
 }));
 
 import { initGpu } from '../../../../src/services/engine/phases/initGpu';
@@ -192,7 +160,10 @@ function makeState(): EngineState {
       galaxyPickRenderer: null,
       pickProgram: null,
       renderTargets: null,
-      compositor: null,
+      compositorTonemap: null,
+      compositorFilm: null,
+      compositorOver: null,
+      compositorCopy: null,
       labelRendererCosmo: null,
       labelRendererNear: null,
       selectionRingRenderer: null,

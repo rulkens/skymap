@@ -1,15 +1,16 @@
-/** Shared by the `place:dust` stage and the debug readback — one input shape, one place that assembles it. */
-
+import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { GalaxyDescription } from '../../../../../@types/galaxy/GalaxyDescription';
-import type { GalaxyFieldStageContext } from '../../@types/GalaxyFieldStageContext';
+import type { FieldStageContext } from '../../stages/@types/FieldStageContext';
 import { ISM_MAP_RINGS } from '../../ismMap/data/ismMapRings';
 import type { PlaceDustBudget } from '../@types/PlaceDustBudget';
 import type { PlaceDustDispatchInput } from '../@types/PlaceDustDispatchInput';
 import { ismMapGridRadiusOrDefault } from '../../ismMap/utils/ismMapGridRadiusOrDefault';
+import { ismTexture } from '../../ismMap/resident/utils/ismTexture';
 import { ISM_MAP_AZ } from '../../ismMap/data/ismMapAz';
 
+/** Shared by the `place:dust` stage and the debug readback — one input shape, one place that assembles it. */
 export function buildDustDispatchInput(
-  ctx: GalaxyFieldStageContext,
+  ctx: FieldStageContext,
   geo: GalaxyDescription,
   budget: PlaceDustBudget,
   /**
@@ -28,7 +29,7 @@ export function buildDustDispatchInput(
   return {
     seed: ctx.input.seed,
     budget,
-    dustOffset: ctx.model.fieldPack.get().counts.emission,
+    dustOffset: ctx.model.fieldPack.get(ctx.input).counts.emission,
     generatorIsFluid: forceGeneratorIsFluid ?? ctx.input.fieldTuning.ismMap.generator === 'fluid',
     grid: { rings: ISM_MAP_RINGS, az: ISM_MAP_AZ, rMin: grid.rMin, rMax: grid.rMax },
     warp: {
@@ -37,10 +38,9 @@ export function buildDustDispatchInput(
       warpStartRadius: geo.warpStartRadius,
       outerRadius: geo.outerRadius,
     },
-    prefixBuffer: ctx.chain.dustCdfScan.prefixBuffer,
-    ringMeansBuffer: ctx.chain.generator.ringMeansBuffer,
-    ismMapTexture: ctx.chain.generator.texture,
-    orientationTexture: ctx.chain.orientation.texture,
-    fieldCompsBuffer: ctx.fieldComps.getBuffer(),
+    ringMeansBuffer: ctx.ism.resources.ringMeans,
+    ismMapTexture: ismTexture(ctx.ism, 'map'),
+    orientationTexture: ismTexture(ctx.ism, 'orientation'),
+    fieldCompsBuffer: ensureBufferBytes(ctx.device, ctx.field.resources.fieldComps, 0),
   };
 }

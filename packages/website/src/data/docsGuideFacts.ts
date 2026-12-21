@@ -247,7 +247,7 @@ export const DOCS_GUIDE_FACTS: readonly Fact[] = [
     id: 'selection-ring',
     about: 'app',
     text: 'The selected object is marked in the scene with a white ring.',
-    source: `${REPO_BLOB}/src/services/gpu/renderers/selectionRing/selectionRingRenderer.ts`,
+    source: `${REPO_BLOB}/src/services/gpu/renderers/selectionRing/render/selectionRingRenderer.ts`,
     sourceLabel: `the selection ring, ${IN_REPO}`,
     checked: CHECKED,
   },

@@ -14,7 +14,7 @@ function runtimeWith(committed: { value: object } | null) {
   return {
     volume: { committed: () => committed },
     jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
-    glow: { renderer: { hasActiveFields: () => true } },
+    regionTextures: new Map(),
   } as unknown as InterstellarDustRuntime;
 }
 

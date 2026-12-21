@@ -13,7 +13,7 @@ import { interstellarDustExtinctionPass } from '../../../../../src/layers/inters
 import { interstellarDustLayer } from '../../../../../src/layers/interstellarDust/layer';
 import { initialState } from '../../../../../src/layers/interstellarDust/state/interstellarDust/initialState';
 import { EDENHOFER_DUST_ENTRY } from '../../../../../src/layers/interstellarDust/sources/edenhofer-dust';
-import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extinctionTarget';
+import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extinctionTarget.constants';
 
 const runtime = {
   volume: { committed: () => ({ value: {}, loadedAtMs: 1 }) },

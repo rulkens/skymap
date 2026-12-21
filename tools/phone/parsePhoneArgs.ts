@@ -10,9 +10,11 @@ const PHONE_USAGE = `usage: npm run phone -- <command> [link] [flags]
   open <link> [--url URL]                   open the link in a new phone tab
   shot [link] [--wait MS] [--out FILE]      screenshot the last tab, or a new tab at the link
   net [link] [--for MS]                     cold-load the last tab and tabulate /data/ requests + console
+  boot [link] [--for MS] [--trace]          cold-load milestones, freeze, request timeline and filmstrip
   trace [link] [--wait MS] [--for MS]       trace the last tab; frame-time summary + raw trace
   tap <x,y|selector> [link] [--wait MS]     touch a CSS-pixel point or element on the last tab (or a new tab at the link)
   swipe <x,y> <x,y> [link] [--ms MS]        drag between two CSS-pixel points (default 300 ms)
+  close [--origin O]...                     close the last tool tab, or every tab on the given origins
 URL defaults to https://<lan-ip>:<--port>, the server \`serve --build\` starts.`;
 
 const COMMANDS: readonly PhoneCommand[] = [
@@ -20,12 +22,22 @@ const COMMANDS: readonly PhoneCommand[] = [
   'open',
   'shot',
   'net',
+  'boot',
   'trace',
   'devices',
   'tap',
   'swipe',
+  'close',
 ];
-const VALUE_FLAGS: readonly string[] = ['--url', '--port', '--wait', '--out', '--for', '--ms'];
+const VALUE_FLAGS: readonly string[] = [
+  '--url',
+  '--port',
+  '--wait',
+  '--out',
+  '--for',
+  '--ms',
+  '--origin',
+];
 
 function nonNegative(flag: string, raw: string | undefined): number | undefined {
   if (raw === undefined) return undefined;
@@ -41,14 +53,18 @@ export function parsePhoneArgs(argv: readonly string[]): PhoneArgs {
   }
   const values = new Map<string, string>();
   const positionals: string[] = [];
+  const origins: string[] = [];
   let build = false;
+  let trace = false;
   for (let i = 0; i < rest.length; i++) {
     const arg = rest[i] as string;
     if (arg === '--build') build = true;
+    else if (arg === '--trace') trace = true;
     else if (VALUE_FLAGS.includes(arg)) {
       const value = rest[++i];
       if (value === undefined || value.startsWith('--')) throw new Error(`${arg} requires a value`);
-      values.set(arg, value);
+      if (arg === '--origin') origins.push(value);
+      else values.set(arg, value);
     } else if (arg.startsWith('--')) throw new Error(`unknown flag '${arg}'\n${PHONE_USAGE}`);
     else positionals.push(arg);
   }
@@ -76,6 +92,7 @@ export function parsePhoneArgs(argv: readonly string[]): PhoneArgs {
     link: links[0] === undefined ? undefined : parseShotLink(links[0]),
     url: url?.replace(/\/+$/, ''),
     build,
+    trace,
     port: nonNegative('--port', values.get('--port')) ?? 4443,
     waitMs: nonNegative('--wait', values.get('--wait')),
     out: values.get('--out'),
@@ -83,5 +100,6 @@ export function parsePhoneArgs(argv: readonly string[]): PhoneArgs {
     to,
     ms: nonNegative('--ms', values.get('--ms')),
     forMs: nonNegative('--for', values.get('--for')),
+    origins,
   };
 }

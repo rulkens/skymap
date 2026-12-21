@@ -1,5 +1,10 @@
+import type { InputGestureEvent } from '../../@types/input/InputGestureEvent';
+import type { OrbitControlsOptions } from '../../@types/input/OrbitControlsOptions';
+import { PINCH_WHEEL_GAIN } from '../../../src/data/camera/pinchWheelGain';
+import type { DragMode } from '../../@types/input/DragMode';
+
 /**
- * attachOrbitControls — the dev workbenches' DOM gesture recognizer (the app
+ * the dev workbenches' DOM gesture recognizer (the app
  * reads the canvas through `createDeviceChannel` + `recognize`). Emits
  * `InputGestureEvent`s, touching no camera: `createInputAggregator` folds a
  * frame's events and the workbench applies them once per frame, so a second
@@ -8,17 +13,11 @@
  * Pointer events, not mouse events: `mousedown`/`mousemove` are never dispatched
  * for touch at all.
  */
-
-import type { InputGestureEvent } from '../../@types/input/InputGestureEvent';
-import type { OrbitControlsOptions } from '../../@types/input/OrbitControlsOptions';
-import { PINCH_WHEEL_GAIN } from '../../../src/data/camera/pinchWheelGain';
-
 export function attachOrbitControls(
   canvas: HTMLCanvasElement,
   emit: (event: InputGestureEvent) => void,
   options?: OrbitControlsOptions,
 ): () => void {
-  type DragMode = 'orbit' | 'pan' | 'pinch';
   let dragMode: DragMode | null = null;
 
   // Contacts other than `dragPointerId` are tracked only so they tear down

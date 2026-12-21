@@ -1,11 +1,3 @@
-/**
- * createDustVolumeSlot — the dust pyramid's asset slot, construction-pure. The slot is the texture's
- * one owner, since two renderers borrow it: a commit frees the volume it replaces (a tier switch),
- * which the slot itself never does once a commit has run, then hands the new one to `onCommit` (the
- * glow's borrow). The sidecar is read before the load for its code curve and code top (the load's
- * own read is an HTTP-cache hit).
- */
-
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { DustVolume } from '../@types/DustVolume';
 import type { VolumePyramidRequest } from '../../../../@types/data/volume/VolumePyramidRequest';
@@ -13,11 +5,16 @@ import { createAssetSlot } from '../../../../../packages/shared/src/services/loa
 import { loadVolumePyramid } from '../../../../services/loading/volume/loadVolumePyramid';
 import { fetchVolumePyramidSidecar } from '../../../../services/loading/volume/fetchVolumePyramidSidecar';
 import { EDENHOFER_DUST_ENTRY } from '../../sources/edenhofer-dust';
-import { DUST_CODE_CURVE } from '../data/dustCodeCurve';
+import { DUST_CODE_CURVE } from '../data/dustCodeCurve.constants';
 
+/**
+ * the dust pyramid's asset slot, construction-pure. The slot is the texture's one owner, since two
+ * renderers read it: a commit frees the volume it replaces (a tier switch), which the slot itself
+ * never does once a commit has run. The sidecar is read before the load for its code curve and
+ * code top (the load's own read is an HTTP-cache hit).
+ */
 export function createDustVolumeSlot(
   device: GPUDevice,
-  onCommit: (volume: DustVolume) => void,
 ): AssetSlot<DustVolume, VolumePyramidRequest> {
   let held: DustVolume | null = null;
   return createAssetSlot<DustVolume, VolumePyramidRequest>({
@@ -38,7 +35,6 @@ export function createDustVolumeSlot(
     commit: async (volume) => {
       held?.texture.destroy();
       held = volume;
-      onCommit(volume);
     },
     onRelease: (volume) => {
       volume.texture.destroy();

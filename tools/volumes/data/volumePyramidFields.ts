@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import { MCPM_ENTRY } from '../../../src/layers/cosmicWebDensity/sources/mcpm';
 import { MCPM_2MRS_ENTRY } from '../../../src/layers/cosmicWebDensity/sources/mcpm-2mrs';
 import { EDENHOFER_DUST_ENTRY } from '../../../src/layers/interstellarDust/sources/edenhofer-dust';
-import { DUST_CODE_CURVE } from '../../../src/layers/interstellarDust/volume/data/dustCodeCurve';
+import { DUST_CODE_CURVE } from '../../../src/layers/interstellarDust/volume/data/dustCodeCurve.constants';
 import { DUST_ZERO_BELOW_RAW } from './dustZeroBelowRaw';
 
 // MCPM grid constants from its export_metadata.txt (resolution, size, centre).

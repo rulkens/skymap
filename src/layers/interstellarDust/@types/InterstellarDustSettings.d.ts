@@ -1,12 +1,11 @@
-/**
- * InterstellarDustSettings — the dust Layer's one settings cluster. `enabled` is its one show key
- * (`layerSwitchRows` needs exactly one); `view` picks what it shows, so the two volume looks carry
- * no second `enabled`. Only the extinction view dims the stars.
- */
-
 import type { VolumeFieldSettings } from '../../../@types/settings/VolumeFieldSettings';
 import type { InterstellarDustView } from './InterstellarDustView';
 
+/**
+ * the dust Layer's one settings cluster. `enabled` is its one show key
+ * (`layerSwitchRows` needs exactly one); `view` picks what it shows, so the two volume looks carry
+ * no second `enabled`. Only the extinction view dims the stars.
+ */
 export type InterstellarDustSettings = {
   enabled: boolean;
   view: InterstellarDustView;

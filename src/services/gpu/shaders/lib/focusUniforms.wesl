@@ -21,17 +21,11 @@
 // @group(1). A single shared bind group serves both — it binds to a layout,
 // not a group number.
 //
-// Byte layout (32 bytes total).  centerApparent is a vec4 rather than a
+// centerApparent (xyz = centre Mpc, w = apparentRadiusMpc) is a vec4 rather than a
 // vec3 + separate f32 ON PURPOSE: WGSL packs a scalar that follows a
-// vec3<f32> into the vec3's empty 4th lane (byte offset 12), but a naive
-// std140-style CPU packer pads the vec3 to 16 bytes and writes the scalar
-// at byte 16 — a one-slot skew that corrupts every field after it.  A
-// vec4 has a single unambiguous 16-byte slot, so CPU and GPU agree.
-//   offset  0 : centerApparent     vec4<f32>  (xyz = center Mpc, w = apparentRadiusMpc)
-//   offset 16 : blend              f32        0..1 smoothstep
-//   offset 20 : physicalRadiusMpc  f32        core radius — smoothstep inner edge
-//   offset 24 : _pad1              f32
-//   offset 28 : _pad2              f32
+// vec3<f32> into the vec3's empty 4th lane, but a naive std140-style CPU packer
+// pads the vec3 to 16 bytes and writes the scalar a slot later, skewing every
+// field after it. A vec4 has a single unambiguous 16-byte slot.
 
 struct FocusUniforms {
   centerApparent: vec4<f32>,

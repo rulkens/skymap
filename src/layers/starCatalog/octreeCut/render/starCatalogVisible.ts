@@ -14,7 +14,7 @@ import { starSourcesInBand } from './starSourcesInBand';
  * aggregate producer and its upsample consumer never disagree.
  */
 export function starCatalogVisible(
-  runtime: Pick<StarCatalogRuntime, 'renderer'>,
+  runtime: Pick<StarCatalogRuntime, 'surveys'>,
   fade: Readonly<Record<StarCatalogId, number>>,
   state: PassState,
   ctx: FrameView,

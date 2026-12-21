@@ -6,7 +6,44 @@
  * WebGPU context.
  */
 
+import { loadDensityVolume } from '../../../helpers/frame/loadDensityVolume';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+// The fixture's gpu handles are stubs with no device to compile on: every pipeline reads ready.
+vi.mock('../../../../packages/shared/src/services/gpu/pipelines/pipelineReady', () => ({
+  pipelineReady: () => true,
+}));
+vi.mock('../../../../src/services/gpu/renderers/volumeField/render/draw/drawVolumeFields', () => ({
+  drawVolumeFields: vi.fn(),
+}));
+import { drawVolumeFields } from '../../../../src/services/gpu/renderers/volumeField/render/draw/drawVolumeFields';
+vi.mock('../../../../src/services/gpu/renderers/letterbox/render/draw/drawLetterbox', () => ({
+  drawLetterbox: vi.fn(),
+}));
+vi.mock('../../../../src/services/gpu/renderers/compositor/render/draw/drawComposite', () => ({
+  drawComposite: vi.fn(),
+}));
+vi.mock('../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample', () => ({
+  drawUpsample: vi.fn(),
+}));
+import { drawUpsample } from '../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample';
+import { drawLetterbox } from '../../../../src/services/gpu/renderers/letterbox/render/draw/drawLetterbox';
+// The cloud's draws are tested with the renderer; here each forwards to the fixture's logged stub.
+vi.mock('../../../../src/layers/milkyWay/cloud/render/draw/drawMilkyWayCloudStars', () => ({
+  drawMilkyWayCloudStars: (_pass: unknown, cloud: { drawStars(): void }) => cloud.drawStars(),
+}));
+vi.mock('../../../../src/layers/milkyWay/cloud/render/draw/drawMilkyWayCloudDust', () => ({
+  drawMilkyWayCloudDust: (_pass: unknown, cloud: { drawDust(): void }) => cloud.drawDust(),
+}));
+// The fixture's point renderer is a stub with a logged `draw`; the pass's draw function is a free
+// function now, so route it to that stub.
+vi.mock('../../../../src/layers/galaxyCatalog/pointSprites/render/draw/drawGalaxyPoints', () => ({
+  drawGalaxyPoints: (
+    pass: unknown,
+    renderer: { draw: (...a: unknown[]) => void },
+    ...rest: unknown[]
+  ) => renderer.draw(pass, ...rest),
+}));
 import { ToneMapCurve } from '../../../../src/data/toneMapCurve';
 import { renderFrame } from '../../../../src/services/engine/frame/renderFrame';
 import { deriveView } from '../../../../src/services/engine/frame/deriveView';
@@ -26,6 +63,7 @@ describe('renderFrame', () => {
   let fx: ReturnType<typeof makeRenderFrameFixture>;
 
   beforeEach(() => {
+    vi.mocked(drawUpsample).mockClear();
     fx = makeRenderFrameFixture();
   });
 
@@ -102,10 +140,10 @@ describe('renderFrame', () => {
 
     expect(fx.compositor.draw).toHaveBeenCalledTimes(1);
     const args = fx.compositor.draw.mock.calls[0]!;
-    expect(args[1]).toBe(fx.renderTargetViews.hdr);
-    expect(args[2]).toBe('replace');
+    expect(args[2]).toBe(fx.renderTargetViews.hdr);
+    expect(args[3]).toBe('replace');
     const { tonemap } = fx.input.state.settings;
-    expect(args[3]).toEqual({
+    expect(args[4]).toEqual({
       exposure: tonemap.exposure,
       curve: tonemap.curve,
       hdrKnee: 0,
@@ -123,7 +161,7 @@ describe('renderFrame', () => {
     fx.renderTargets.specOf('swap').format = 'rgba16float';
     renderFrame(fx.input);
 
-    const tone = fx.compositor.draw.mock.calls[0]![3] as { hdrKnee: number; hdrHeadroom: number };
+    const tone = fx.compositor.draw.mock.calls[0]![4] as { hdrKnee: number; hdrHeadroom: number };
     expect(tone.hdrKnee).toBe(4);
     expect(tone.hdrHeadroom).toBe(0.25);
   });
@@ -139,7 +177,7 @@ describe('renderFrame', () => {
     fx2.renderTargets.specOf('swap').format = 'rgba16float';
     renderFrame(fx2.input);
 
-    const tone = fx2.compositor.draw.mock.calls[0]![3] as { hdrKnee: number; hdrHeadroom: number };
+    const tone = fx2.compositor.draw.mock.calls[0]![4] as { hdrKnee: number; hdrHeadroom: number };
     expect(tone.hdrKnee).toBe(0);
     expect(tone.hdrHeadroom).toBe(0);
   });
@@ -147,7 +185,7 @@ describe('renderFrame', () => {
   it("the tone-map's film is null while the look is off and carries the grade and the frame index when on", () => {
     type Tone = { film: { grade: unknown; seed: number } | null };
     const toneOf = (draw: typeof fx.compositor.draw, call: number) =>
-      draw.mock.calls[call]![3] as Tone;
+      draw.mock.calls[call]![4] as Tone;
     renderFrame(fx.input);
     expect(toneOf(fx.compositor.draw, 0).film).toBeNull();
 
@@ -170,7 +208,9 @@ describe('renderFrame', () => {
       const fx2 = makeRenderFrameFixture({
         settings: { film: { ...INITIAL_SETTINGS.film, ...film } },
       });
-      const letterboxRenderer = { draw: vi.fn(), destroy: vi.fn(), label: 'letterboxRenderer' };
+      vi.mocked(drawLetterbox).mockClear();
+      // No specs to compile, so it reads ready at once; `drawLetterbox` is the spy.
+      const letterboxRenderer = { label: 'letterbox', pipelines: {}, resources: {} };
       (fx2.input.state.gpu as { letterboxRenderer: unknown }).letterboxRenderer = letterboxRenderer;
       return { fx2, letterboxRenderer };
     }
@@ -183,8 +223,9 @@ describe('renderFrame', () => {
       const last = calls.at(-1)![0];
       expect(last.label).toBe('render-swap');
       expect(Array.from(last.colorAttachments)[0]!.view).toEqual({ __id: 'swap-view' });
-      expect(letterboxRenderer.draw).toHaveBeenCalledWith(
+      expect(drawLetterbox).toHaveBeenCalledWith(
         fx2.pass,
+        expect.objectContaining({ label: letterboxRenderer.label }),
         fx2.canvasSize,
         INITIAL_SETTINGS.film.letterboxAspect,
       );
@@ -195,10 +236,10 @@ describe('renderFrame', () => {
         { enabled: true, letterbox: false },
         { enabled: false, letterbox: true },
       ]) {
-        const { fx2, letterboxRenderer } = filmFixture(film);
+        const { fx2 } = filmFixture(film);
         renderFrame(fx2.input);
         expect(fx2.beginRenderPass.mock.calls).toHaveLength(4);
-        expect(letterboxRenderer.draw).not.toHaveBeenCalled();
+        expect(drawLetterbox).not.toHaveBeenCalled();
       }
     });
   });
@@ -237,15 +278,15 @@ describe('renderFrame', () => {
       expect((desc as any).label).not.toContain('foreground:0');
     }
     expect(fx.compositor.draw).toHaveBeenCalledTimes(1);
-    expect(fx.compositor.draw.mock.calls[0]![2]).toBe('replace');
+    expect(fx.compositor.draw.mock.calls[0]![3]).toBe('replace');
   });
 
   it('opens the density pass before the hdr pass when the density layer is live', () => {
     // The density render step precedes the hdr step, so with non-null density liveness the density
     // pass is the FIRST beginRenderPass.
-    const drawSpy = vi.fn();
-    // Mutated in place: the raymarch row captured this renderer at construction.
-    Object.assign(fx.densityRuntime.renderer, { draw: drawSpy, hasActiveFields: () => true });
+    const drawSpy = vi.mocked(drawVolumeFields);
+    drawSpy.mockClear();
+    loadDensityVolume(fx.densityRuntime, 'mcpm');
     const reducedResView = { __id: 'reduced-res' } as unknown as GPUTextureView;
     fx.renderTargetViews['cosmic-web-density'] = reducedResView;
 
@@ -267,7 +308,7 @@ describe('renderFrame', () => {
     // cannot disagree. Only the hdr + composite passes open.
     renderFrame(fx.input);
     expect(fx.beginRenderPass.mock.calls).toHaveLength(4);
-    expect(fx.densityRuntime.upsample.draw).not.toHaveBeenCalled();
+    expect(drawUpsample).not.toHaveBeenCalled();
   });
 
   it('skips a pass whose name appears in settings.debug.disabledPasses', () => {
@@ -344,7 +385,12 @@ describe('renderFrame', () => {
   });
 
   it('a perView section with two views submits twice, each expanded from its own view', () => {
-    const stubPass = { name: 'stub-foreground', enabled: () => true, draw: vi.fn() };
+    const stubPass = {
+      name: 'stub-foreground',
+      enabled: () => true,
+      drawRenderers: () => ({}),
+      draw: vi.fn(),
+    };
     (fx.input.state as any).passes = [...(fx.input.state as any).passes, stubPass];
 
     // view1's chain is NEAR0 alone (one foreground step); view2 adds a
@@ -391,10 +437,16 @@ describe('renderFrame', () => {
     // clear-vs-load — stays private: view B's own first touch of `hdr`
     // still CLEARS, even though view A already drew into it moments
     // earlier in the same frame.
-    const stubHdrPass = { name: 'stub-hdr', enabled: () => true, draw: vi.fn() };
+    const stubHdrPass = {
+      name: 'stub-hdr',
+      enabled: () => true,
+      drawRenderers: () => ({}),
+      draw: vi.fn(),
+    };
     const seenContentFact: boolean[] = [];
     const overlayPass = {
       name: 'stub-overlay',
+      drawRenderers: () => ({}),
       enabled: () => true,
       draw: vi.fn((_pass: unknown, _view: unknown, ctx: FrameView) => {
         seenContentFact.push(ctx.snapshot.renderedTargets.has('hdr'));

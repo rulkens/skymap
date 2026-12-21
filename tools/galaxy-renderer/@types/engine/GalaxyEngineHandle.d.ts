@@ -1,13 +1,3 @@
-/**
- * GalaxyEngineHandle — public API for the galaxy renderer engine. Owns the
- * WebGPU device, the generation compute pipelines, the render loop, and all
- * state mutations; consumed by the React bridge/matcher. `setParams` /
- * `setExtras` pack the generation UBO and dispatch the compute passes that
- * fill the GPU vertex buffers; their promises resolve once that work is
- * submitted to the shared queue — no CPU readback, since queue ordering
- * guarantees the buffers are filled before any later frame draws them.
- */
-
 import type { GalaxyParams } from '../../../../src/@types/galaxy/GalaxyParams';
 import type { GalaxyFieldTuning } from '../../../../src/layers/milkyWay/field/mixture/@types/GalaxyFieldTuning';
 import type { GalaxyIsmMap } from '../../../../src/@types/galaxy/GalaxyIsmMap';
@@ -17,6 +7,15 @@ import type { ViewPose } from './ViewPose';
 import type { ExtraGalaxySpec } from '../../../../src/@types/galaxy/ExtraGalaxySpec';
 import type { GalaxyProbeApi } from './GalaxyProbeApi';
 
+/**
+ * public API for the galaxy renderer engine. Owns the
+ * WebGPU device, the generation compute pipelines, the render loop, and all
+ * state mutations; consumed by the React bridge/matcher. `setParams` /
+ * `setExtras` pack the generation UBO and dispatch the compute passes that
+ * fill the GPU vertex buffers; their promises resolve once that work is
+ * submitted to the shared queue — no CPU readback, since queue ordering
+ * guarantees the buffers are filled before any later frame draws them.
+ */
 export type GalaxyEngineHandle = {
   setParams(params: GalaxyParams): Promise<void>; // pack UBO, dispatch generation compute
   setRender(patch: Partial<RenderSettings & LodSettings>): void; // live, no regen
@@ -33,7 +32,7 @@ export type GalaxyEngineHandle = {
   // log-polar) — see the field renderer's `ismMap` stage row.
   getIsmMapTexture(): GPUTexture;
   // The same output read back to the CPU, once per generation — null until
-  // the first readback lands (the field host's `createIsmMapReadbacks`).
+  // the first readback lands (`readbackIsmMap`).
   // Not on the placement path (`placeDust.wesl` reads the GPU texture
   // directly): this feeds the seeding debug view and `youngStars.invMeanNorm`.
   getIsmMapData(): GalaxyIsmMap | null;

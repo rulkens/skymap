@@ -1,7 +1,7 @@
-export type Derived<T> = {
+export type Derived<T, A = void> = {
   /**
-   * The value for the CURRENT key. Recomputes iff the key tuple moved since the
+   * The value for the CURRENT key (read off `arg`). Recomputes iff the key tuple moved since the
    * last call; a node cannot go stale, because its key is re-read on every read.
    */
-  get(): T;
+  get(arg: A): T;
 };
