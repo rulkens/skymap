@@ -4,10 +4,8 @@
  * `setRender`'s edge triggers and `drawFrame`'s pass gates all read off it,
  * so a fifth view is one new row here. A `Record` keyed by `DebugViewKind`,
  * not an array: the compiler then demands a row per kind. The `label`/`info`
- * strings live here rather than in DebugViewsSection so the panel can read
- * them without a second copy — its four view sliders are deliberately
- * interleaved with non-view ones (the ISM channel sliders, the orientation
- * group), so it cannot simply map this table.
+ * strings live here, once: `debugViewSliderGroups.ts` reads them to build the
+ * panel's view sliders, which sit among non-view rows in their groups.
  */
 
 import type { DebugViewKind } from '../../../../src/layers/milkyWay/field/header/@types/DebugViewKind';
