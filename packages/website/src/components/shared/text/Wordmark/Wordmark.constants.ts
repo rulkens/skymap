@@ -1,11 +1,18 @@
-// The trail in the drawing's units (the face at 100, the baseline at 0), measured off the set word: it starts
-// at the y's ball terminal and ends half an em past the p.
-export const TRAIL = { from: [92.25, 27.12], bend: [219.2, 43.79], to: [346.2, -4.54] } as const;
-// The trail's fade, start to end, at the offsets 0, 0.55 and 1; the press kit's logo files draw the same.
-export const FADE = [
-  'rgb(232 238 255 / 0.95)',
-  'rgb(200 220 255 / 0.45)',
-  'rgb(168 208 255 / 0)',
+// The drawing's units: the face at 100, the baseline at 0, set in Cormorant Garamond 600. The second o's origin
+// is 191.3 (measured in the browser, ink 194.6 to 236.5), so its counter centre is the point below.
+export const WORD = 'cosmomap';
+// Set explicitly, as the page's tracking is not the drawing's: the planet sits on the o at this spacing.
+export const LETTER_SPACING_EM = -0.024;
+export const VIEW_BOX = [-2, -82, 405, 113] as const;
+export const PLANET = { cx: 215.5, cy: -19.3, r: 21.5 } as const;
+// Shorter and flatter than the mock's 28 and -22: those tips reached the neighbouring m stems at hero size.
+export const RING = { rx: 25, ry: 8, tilt: -18, stroke: 3, halo: 6 } as const;
+// The ring's colour: its core, and its two ends fading out.
+export const FADE = ['rgb(232 238 255 / 0.95)', 'rgb(200 220 255 / 0.45)'] as const;
+// Where along the ring (tip to tip) the colour is the core's and where the end's.
+export const FADE_STOPS = [
+  [0, 1],
+  [0.3, 0],
+  [0.7, 0],
+  [1, 1],
 ] as const;
-// The drawing's box, the word and its trail with room for the stroke.
-export const VIEW_BOX = [-2, -82, 352, 113] as const;

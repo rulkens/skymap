@@ -16,10 +16,11 @@ export const PRESS_KIT: PressKitPlan = {
   iconSizes: [512, 1024],
   jpegQuality: 92,
   inks: {
-    light: { word: '#e8eeff', fade: FADE },
+    light: { word: '#e8eeff', fade: FADE, halo: 'rgb(0 0 0 / 0.7)' },
     dark: {
       word: '#0b0e17',
-      fade: ['rgb(11 14 23 / 0.9)', 'rgb(40 60 100 / 0.45)', 'rgb(60 90 140 / 0)'],
+      fade: ['rgb(11 14 23 / 0.9)', 'rgb(40 60 100 / 0.45)'],
+      halo: 'rgb(255 255 255 / 0.7)',
     },
   },
   portrait: 'packages/website/src/assets/maker/alexander-rulkens-1000.avif',
