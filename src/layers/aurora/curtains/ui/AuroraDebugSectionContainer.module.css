@@ -1,0 +1,19 @@
+/*
+ * AuroraDebugSectionContainer — the band bake's status line. One line of fixed height, always
+ * there, so a bake starting or ending moves nothing below it.
+ */
+
+.status {
+  flex: 1 1 auto;
+  min-height: 1lh;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.8;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}

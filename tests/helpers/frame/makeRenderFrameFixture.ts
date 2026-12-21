@@ -146,7 +146,6 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
   const densityRuntime = {
     renderer: { draw: vi.fn(), hasActiveFields: () => false },
     upsample: { draw: vi.fn(), destroy: vi.fn() },
-    jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
     slots: {},
   } as unknown as CosmicWebDensityRuntime;
   const densityPlanner = cosmicWebDensityAccumulationPlanner(densityRuntime);
@@ -246,6 +245,8 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
       ...Object.fromEntries(GPU_HANDLE_ROWS.map((row) => [row.key, null])),
       compositor,
       focusUniform: { bindGroup: {}, write: () => {}, destroy: () => {} },
+      // Loaded at boot in the app, so a revived density march draws.
+      jitterMask: {},
     },
     settings,
     selection: { hover: null, select: null, focus: null },

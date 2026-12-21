@@ -7,6 +7,7 @@
  */
 
 import type { EngineComposition } from '../@types/engine/EngineComposition';
+import { auroraLayer } from '../layers/aurora/layer';
 import { asteroidsLayer } from '../layers/asteroids/layer';
 import { APP_HOME } from './appHome';
 import { blackHolesLayer } from '../layers/blackHoles/layer';
@@ -38,6 +39,7 @@ export const APP_COMPOSITION = {
     flowLayer,
     missionsLayer,
     satellitesLayer,
+    auroraLayer,
     asteroidsLayer,
     zoneOfAvoidanceLayer,
     localBubbleLayer,
@@ -62,6 +64,7 @@ export const APP_COMPOSITION = {
     typeof flowLayer,
     typeof missionsLayer,
     typeof satellitesLayer,
+    typeof auroraLayer,
     typeof asteroidsLayer,
     typeof zoneOfAvoidanceLayer,
     typeof localBubbleLayer,

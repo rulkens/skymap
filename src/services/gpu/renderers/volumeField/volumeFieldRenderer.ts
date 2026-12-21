@@ -83,9 +83,10 @@ export function createVolumeFieldRenderer<Id extends string>({
   device,
   targetFormat,
   fadeBgl,
-  jitterMask,
 }: VolumeFieldRendererDeps): VolumeFieldRenderer<Id> {
-  const jitterMaskView = jitterMask.createView();
+  // Core's texture, handed in per draw: every field's group 0 is built against this view.
+  let boundMask: GPUTexture | null = null;
+  let boundMaskView: GPUTextureView | null = null;
   const cornerBuffer = device.createBuffer({
     size: CUBE_CORNERS.byteLength,
     usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
@@ -290,6 +291,20 @@ export function createVolumeFieldRenderer<Id extends string>({
     );
   }
 
+  function createFieldBindGroup(e: FieldEntry, maskView: GPUTextureView): GPUBindGroup {
+    return device.createBindGroup({
+      layout: group0Bgl,
+      entries: [
+        { binding: 0, resource: { buffer: e.uniformBuffer } },
+        { binding: 1, resource: e.volume.texture.createView() },
+        { binding: 2, resource: volumeSampler },
+        { binding: 3, resource: e.paletteTexture.createView() },
+        { binding: 4, resource: paletteSampler },
+        { binding: 5, resource: maskView },
+      ],
+    });
+  }
+
   function upload(
     id: Id,
     volume: GpuVolume,
@@ -311,17 +326,6 @@ export function createVolumeFieldRenderer<Id extends string>({
       size: UNIFORM_BYTES,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
-    const bindGroup = device.createBindGroup({
-      layout: group0Bgl,
-      entries: [
-        { binding: 0, resource: { buffer: uniformBuffer } },
-        { binding: 1, resource: volume.texture.createView() },
-        { binding: 2, resource: volumeSampler },
-        { binding: 3, resource: paletteTexture.createView() },
-        { binding: 4, resource: paletteSampler },
-        { binding: 5, resource: jitterMaskView },
-      ],
-    });
     const fadeBuffer = device.createBuffer({
       label: `scalarVolume-fade-uniform-${id}`,
       size: 16,
@@ -342,7 +346,7 @@ export function createVolumeFieldRenderer<Id extends string>({
       volume,
       paletteTexture,
       uniformBuffer,
-      bindGroup,
+      bindGroup: null,
       fadeBuffer,
       fadeBindGroup,
     });
@@ -401,7 +405,14 @@ export function createVolumeFieldRenderer<Id extends string>({
     fadeOpacityOf: (id: Id) => number,
     regionOf: (id: Id) => DetailRegionDraw | null,
     inputs: VolumeFieldDrawInputs,
+    jitterMask: GPUTexture,
   ): void {
+    if (jitterMask !== boundMask) {
+      boundMask = jitterMask;
+      boundMaskView = jitterMask.createView();
+      for (const e of fields.values()) e.bindGroup = null;
+    }
+    const maskView = boundMaskView!;
     // WebGPU's default blend constant is 0, which would erase every field.
     const w = inputs.weight;
     pass.setBlendConstant({ r: w, g: w, b: w, a: w });
@@ -497,7 +508,7 @@ export function createVolumeFieldRenderer<Id extends string>({
           ? (levelPipelines[variant] ??= createMarchPipeline(variant, true))
           : marchPipelines[variant]!,
       );
-      pass.setBindGroup(0, e.bindGroup);
+      pass.setBindGroup(0, (e.bindGroup ??= createFieldBindGroup(e, maskView)));
       pass.setBindGroup(1, e.fadeBindGroup);
       pass.setBindGroup(2, bound ? bound.bindGroup : placeholderBindGroup);
       pass.drawIndexed(CUBE_INDICES.length);

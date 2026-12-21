@@ -53,7 +53,6 @@ function deps(device: GPUDevice): VolumeFieldRendererDeps {
     device,
     targetFormat: 'bgra8unorm',
     fadeBgl: {} as never,
-    jitterMask: { createView: () => ({}) } as unknown as GPUTexture,
   };
 }
 
@@ -69,6 +68,7 @@ function makeFakePass() {
   } as unknown as GPURenderPassEncoder;
 }
 
+const JITTER_MASK = { createView: () => ({}) } as unknown as GPUTexture;
 const INPUTS: VolumeFieldDrawInputs = { jitterIndex: 1, steps: 128, weight: 1 };
 
 function fullSettings(overrides: Record<string, unknown> = {}): VolumeFieldSettings {
@@ -110,6 +110,7 @@ describe('createVolumeFieldRenderer draw', () => {
       () => 1,
       () => null,
       INPUTS,
+      JITTER_MASK,
     );
     const s = uniformScratch(device);
     expect(s?.[55]).toBeCloseTo(0.9); // intensity
@@ -139,6 +140,7 @@ describe('createVolumeFieldRenderer draw', () => {
       () => 1,
       () => null,
       INPUTS,
+      JITTER_MASK,
     );
     const s = uniformScratch(device);
     expect(s?.[58]).toBeCloseTo(statics.contrastCenter); // contrastCenter
@@ -163,6 +165,7 @@ describe('createVolumeFieldRenderer draw', () => {
       () => 1,
       () => null,
       INPUTS,
+      JITTER_MASK,
     );
     expect(
       (device.queue.writeTexture as unknown as { mock: { calls: unknown[] } }).mock.calls.length,
@@ -178,6 +181,7 @@ describe('createVolumeFieldRenderer draw', () => {
       () => 1,
       () => null,
       INPUTS,
+      JITTER_MASK,
     );
     expect(
       (device.queue.writeTexture as unknown as { mock: { calls: unknown[] } }).mock.calls.length,
@@ -193,6 +197,7 @@ describe('createVolumeFieldRenderer draw', () => {
       () => 1,
       () => null,
       INPUTS,
+      JITTER_MASK,
     );
     expect(
       (device.queue.writeTexture as unknown as { mock: { calls: unknown[] } }).mock.calls.length,
@@ -216,6 +221,7 @@ describe('createVolumeFieldRenderer draw', () => {
       () => 0,
       () => null,
       INPUTS,
+      JITTER_MASK,
     );
     expect(pass.drawIndexed).not.toHaveBeenCalled();
     expect(uniformScratch(device)).toBeUndefined();
@@ -235,6 +241,7 @@ describe('createVolumeFieldRenderer draw', () => {
       () => 1,
       () => null,
       { ...INPUTS, jitterIndex: 1_000_005 },
+      JITTER_MASK,
     );
     expect(uniformScratch(device)?.[63]).toBe(5);
   });
@@ -272,6 +279,7 @@ describe('createVolumeFieldRenderer draw', () => {
       () => 1,
       () => null,
       { ...INPUTS, weight: 0.25 },
+      JITTER_MASK,
     );
 
     const decayComponent = { srcFactor: 'zero', dstFactor: 'one-minus-constant', operation: 'add' };
@@ -313,6 +321,7 @@ describe('createVolumeFieldRenderer draw', () => {
       () => 1,
       () => null,
       INPUTS,
+      JITTER_MASK,
     );
     expect(pass.draw).not.toHaveBeenCalled();
     expect(pass.drawIndexed).toHaveBeenCalledOnce();
@@ -345,6 +354,7 @@ function fieldsDrawn(r: ReturnType<typeof createVolumeFieldRenderer>): number {
     () => 1,
     () => null,
     INPUTS,
+    JITTER_MASK,
   );
   return (pass.drawIndexed as unknown as { mock: { calls: unknown[] } }).mock.calls.length;
 }
@@ -453,6 +463,7 @@ function drawWith(
     () => 1,
     () => region,
     INPUTS,
+    JITTER_MASK,
   );
   const group2 = vi.mocked(pass.setBindGroup).mock.calls.find(([index]) => index === 2)?.[1];
   return { pipeline: vi.mocked(pass.setPipeline).mock.calls.at(-1)?.[0], group2 };

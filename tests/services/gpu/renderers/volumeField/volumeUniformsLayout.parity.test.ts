@@ -19,6 +19,7 @@ import { weslStructLayout } from '../../../../helpers/wesl/weslStructLayout';
 const SHADERS = join(process.cwd(), 'src/services/gpu/shaders/scalarVolume');
 const io = readFileSync(join(SHADERS, 'io.wesl'), 'utf-8');
 
+const JITTER_MASK = { createView: () => ({}) } as unknown as GPUTexture;
 const VOLUME: GpuVolume = {
   texture: {
     createView: () => ({}),
@@ -60,7 +61,6 @@ describe('VolumeUniforms layout', () => {
       device,
       targetFormat: 'rgba16float',
       fadeBgl: {} as never,
-      jitterMask: { createView: () => ({}) } as unknown as GPUTexture,
     });
     renderer.upload('field', VOLUME, {
       paletteId: 'viridis',
@@ -96,6 +96,7 @@ describe('VolumeUniforms layout', () => {
       () => 1,
       () => null,
       { jitterIndex: 409, steps: 410, weight: 1 },
+      JITTER_MASK,
     );
 
     const writes = vi.mocked(device.queue.writeBuffer).mock.calls;
@@ -157,7 +158,6 @@ describe('RegionUniforms layout', () => {
       device,
       targetFormat: 'rgba16float',
       fadeBgl: {} as never,
-      jitterMask: { createView: () => ({}) } as unknown as GPUTexture,
     });
     renderer.upload('field', VOLUME, {
       paletteId: 'viridis',
@@ -199,6 +199,7 @@ describe('RegionUniforms layout', () => {
       () => 1,
       () => region,
       { jitterIndex: 0, steps: 1, weight: 1 },
+      JITTER_MASK,
     );
 
     const write = vi.mocked(device.queue.writeBuffer).mock.calls.find((c) => c[0] === regionBuffer);

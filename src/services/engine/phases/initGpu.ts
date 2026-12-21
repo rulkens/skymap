@@ -21,6 +21,7 @@ import { createGpuTimingService } from '../../gpu/timing/gpuTimingService';
 import { TIMED_SLOTS } from '../frame/timing/timedSlots';
 import { loadFontAtlases } from '../../gpu/labelLayout/loadFontAtlases';
 import { loadEnvBrdfLut } from '../../gpu/resources/loadEnvBrdfLut';
+import { loadJitterMask } from '../../gpu/resources/loadJitterMask';
 import { loadDataManifest } from '../../../../packages/shared/src/services/loading/dataManifest';
 import { engineHdrCapabilityChanged } from '../../../state/engine/engineSlice';
 import { hasUrlGate } from '../../../../packages/shared/src/utils/url/hasUrlGate';
@@ -61,9 +62,9 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
   );
   deps.phaseLocals = { device, context, format, unwatchHdrCapability };
 
-  // fadeBgl/sourceBgl/focusBgl/timingService/uiCtx/fontAtlases/envBrdfLut: the
-  // 7 `GpuHandleKey`-excluded state.gpu fields (see GpuHandleKey.d.ts) — built
-  // here, not as rows. All but uiCtx/timingService also feed `handleDeps` below.
+  // fadeBgl/sourceBgl/focusBgl/timingService/uiCtx/fontAtlases/envBrdfLut/jitterMask:
+  // the 8 `GpuHandleKey`-excluded state.gpu fields (see GpuHandleKey.d.ts) — built
+  // here, not as rows. All but uiCtx/timingService/jitterMask also feed `handleDeps` below.
   state.gpu.fadeBgl = createFadeUniformsBgl(device);
   state.gpu.sourceBgl = createSourceUniformsBgl(device);
   state.gpu.focusBgl = createFocusUniformsBgl(device);
@@ -79,9 +80,10 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
   // In parallel, with the manifest `wireSlots` awaits already on its way: each
   // serial request costs a round trip, ~0.3 s apiece on a slow mobile link.
   void loadDataManifest();
-  [state.gpu.fontAtlases, state.gpu.envBrdfLut] = await Promise.all([
+  [state.gpu.fontAtlases, state.gpu.envBrdfLut, state.gpu.jitterMask] = await Promise.all([
     loadFontAtlases(),
     loadEnvBrdfLut(device),
+    loadJitterMask(device),
   ]);
 
   const handleDeps: GpuHandleConstructDeps = {

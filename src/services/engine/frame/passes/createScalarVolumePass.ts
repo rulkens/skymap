@@ -26,7 +26,8 @@ export function createScalarVolumePass<Id extends string, K extends ShowKey = Sh
 
     draw(pass, view, ctx, state, fade) {
       const liveness = erased.liveness(state, ctx, fade);
-      if (liveness === null) return;
+      const jitterMask = state.gpu.jitterMask;
+      if (liveness === null || jitterMask === null) return;
 
       const { width: vw, height: vh } = ctx.snapshot.renderTargets.sizeOf(row.targetId);
       row.renderer.draw(
@@ -41,6 +42,7 @@ export function createScalarVolumePass<Id extends string, K extends ShowKey = Sh
         liveness.fadeOpacityOf,
         liveness.regionOf,
         erased.inputs(state, ctx),
+        jitterMask,
       );
     },
   } as ContentPass as ContentPass<K>;

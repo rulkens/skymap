@@ -18,7 +18,8 @@ export type FieldEntry = {
   volume: GpuVolume;
   paletteTexture: GPUTexture;
   uniformBuffer: GPUBuffer;
-  bindGroup: GPUBindGroup;
+  /** Group 0. Null until the field's first draw: it binds the jitter mask, which arrives per draw. */
+  bindGroup: GPUBindGroup | null;
   /** FadeUniforms, 16 bytes: opacity f32 + 12 bytes pad. */
   fadeBuffer: GPUBuffer;
   fadeBindGroup: GPUBindGroup;

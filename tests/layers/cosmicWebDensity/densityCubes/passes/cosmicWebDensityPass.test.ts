@@ -14,7 +14,6 @@ import type { VolumeAccumulationPlan } from '../../../../../src/layers/cosmicWeb
 const draw = vi.fn();
 const RUNTIME = {
   renderer: { hasActiveFields: () => true, draw },
-  jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
 } as unknown as CosmicWebDensityRuntime;
 const PLANNER = cosmicWebDensityAccumulationPlanner(RUNTIME);
 
@@ -41,7 +40,13 @@ const ctxPlanning = (planned: Pick<VolumeAccumulationPlan, 'draw'>) =>
     drawCamPos: [0, 0, 1],
   }) as unknown as FrameView;
 
-const STATE = { settings: INITIAL_SETTINGS, frameIndex: 0, tier: 'medium' } as unknown as PassState;
+const JITTER_MASK = {} as GPUTexture;
+const STATE = {
+  settings: INITIAL_SETTINGS,
+  frameIndex: 0,
+  tier: 'medium',
+  gpu: { jitterMask: JITTER_MASK },
+} as unknown as PassState;
 const FADE = { mcpm: 1, 'mcpm-2mrs': 0, 'mcpm-workbench': 0 };
 const VIEW = { vp: new Float32Array(16), camPos: [0, 0, 0] } as unknown as SlabView;
 
@@ -57,13 +62,13 @@ describe('cosmicWebDensityPass', () => {
     expect(upsample.enabled(STATE, ctx, VIEW, FADE)).toBe(true);
   });
 
-  it("below the cap both draw, and the march hands the renderer the plan's inputs", () => {
+  it("below the cap both draw, and the march hands the renderer the plan's inputs and core's mask", () => {
     const ctx = ctxPlanning({ draw: true });
     expect(march.enabled(STATE, ctx, VIEW, FADE)).toBe(true);
     expect(upsample.enabled(STATE, ctx, VIEW, FADE)).toBe(true);
 
     march.draw({} as GPURenderPassEncoder, VIEW, ctx, STATE, FADE);
     expect(draw).toHaveBeenCalledOnce();
-    expect(draw.mock.calls[0]!.at(-1)).toEqual(INPUTS);
+    expect(draw.mock.calls[0]!.slice(-2)).toEqual([INPUTS, JITTER_MASK]);
   });
 });

@@ -68,6 +68,7 @@ function makeSnapshot(
       zoneOfAvoidance: { ...f.zoneOfAvoidance, enabled: !f.zoneOfAvoidance.enabled },
       lightTime: { ...f.lightTime, enabled: !f.lightTime.enabled },
       cosmicHorizon: { ...f.cosmicHorizon, enabled: !f.cosmicHorizon.enabled },
+      aurora: { ...f.aurora, enabled: !f.aurora.enabled },
       flow: { ...f.flow, flowSpeed: 7 },
       localBubble: { ...f.localBubble, enabled: !f.localBubble.enabled },
       probeSpheres: { ...f.probeSpheres, enabled: !f.probeSpheres.enabled },

@@ -170,6 +170,10 @@ vi.mock('../../../../src/services/gpu/resources/loadEnvBrdfLut', () => ({
   ),
 }));
 
+vi.mock('../../../../src/services/gpu/resources/loadJitterMask', () => ({
+  loadJitterMask: vi.fn(async () => ({}) as GPUTexture),
+}));
+
 import { initGpu } from '../../../../src/services/engine/phases/initGpu';
 // The mocked `watchHdrCapability`: tests read `.mock.calls` to recover the callback `initGpu`
 // actually registered and invoke it directly.

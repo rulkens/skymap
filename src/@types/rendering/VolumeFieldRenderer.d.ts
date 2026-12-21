@@ -28,7 +28,8 @@ export type VolumeFieldRenderer<Id extends string = string> = {
     fadeOpacityOf: (id: Id) => number,
   ): boolean;
   /** One additive raymarch per active field. A changed `settingsOf(id).paletteId` re-uploads the LUT
-   *  in place; `inputs` holds for every field of the call. */
+   *  in place; `inputs` holds for every field of the call. `jitterMask` is core's
+   *  (`state.gpu.jitterMask`), borrowed: r8unorm, slices stacked vertically (`blueNoiseMask`). */
   draw(
     pass: GPURenderPassEncoder,
     viewProj: Mat4,
@@ -39,6 +40,7 @@ export type VolumeFieldRenderer<Id extends string = string> = {
     fadeOpacityOf: (id: Id) => number,
     regionOf: (id: Id) => DetailRegionDraw | null,
     inputs: VolumeFieldDrawInputs,
+    jitterMask: GPUTexture,
   ): void;
   destroy(): void;
 };

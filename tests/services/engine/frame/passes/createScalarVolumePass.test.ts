@@ -38,7 +38,7 @@ const VIEW_STUB = {
   camPos: [0, 0, 5],
 } as unknown as SlabView;
 
-const STATE_STUB = {} as EngineState;
+const STATE_STUB = { gpu: { jitterMask: {} } } as EngineState;
 const PASS_STUB = {} as GPURenderPassEncoder;
 
 function makeRenderer(
